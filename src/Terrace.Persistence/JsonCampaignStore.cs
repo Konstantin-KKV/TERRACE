@@ -67,6 +67,7 @@ public sealed partial class JsonCampaignStore
     internal const int AwayDayFormatVersion = 38;
     internal const int OpeningFormatVersion = 39;
     internal const int EditionFormatVersion = 40;
+    internal const int AccessPolicyFormatVersion = 41;
     internal const int PressFormatVersion = 42;
     internal const int CircuitFormatVersion = 43;
     public const int CurrentFormatVersion = CircuitFormatVersion;
@@ -87,6 +88,7 @@ public sealed partial class JsonCampaignStore
             CircuitOrigin = world.CircuitOrigin,
             FormatVersion = world.CircuitOrigin != null ? CircuitFormatVersion
                 : world.Career?.Press != null ? PressFormatVersion
+                : world.ClubTransitions.Any(t => t.AccessReviews != null) ? AccessPolicyFormatVersion
                 : world.Choreographies.Any(c => c.Edition != null) ? EditionFormatVersion
                 : world.Career?.Opening is not null ? OpeningFormatVersion
                 : world.Career?.AwayDays is { Count: > 0 } ? AwayDayFormatVersion
@@ -290,7 +292,7 @@ public sealed partial class JsonCampaignStore
     /// </summary>
     private WorldState Materialize(CampaignSnapshot snapshot)
     {
-        if (snapshot.FormatVersion is < 1 or 41 or > CurrentFormatVersion)
+        if (snapshot.FormatVersion is < 1 or > CurrentFormatVersion)
             throw new InvalidDataException($"Unsupported campaign format version: {snapshot.FormatVersion}");
 
         ValidateRequiredRecords(snapshot.Clubs, nameof(snapshot.Clubs));
@@ -529,6 +531,7 @@ public sealed partial class JsonCampaignStore
         LoadHeadquarters(snapshot, world);
         LoadInternationalPrograms(snapshot, world);
         LoadClubInstitutions(snapshot, world);
+        ValidateAccessPolicy(world, snapshot.FormatVersion);
         ValidateStandEditions(world, snapshot.FormatVersion);
         RecordPhase("institutions");
         ValidateCareerProgression(snapshot, world);

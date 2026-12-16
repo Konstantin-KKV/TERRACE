@@ -99,7 +99,9 @@ public sealed partial class JsonCampaignStore
 
             if (item.Result is { } result && (result.Participation is null || result.Participation.Any(member => !item.Pledged.Contains(member))
                 || result.Participation.Distinct().Count() != result.Participation.Count || result.Influence < 0
-                || result.ClubStandingChange != (result.AccessSimplified ? 8 : -8)
+                || (result.ClubStandingChange == 0
+                    ? policy.AccessReviews == null || result.AccessSimplified || result.Participation.Count != 0 || result.Influence != 0
+                    : result.ClubStandingChange != (result.AccessSimplified ? 8 : -8))
                 || !InstitutionRecord(world, result.RecordId, "BoycottResolved", fixture.Date, policy.Id.Value, fixture.Id.Value)))
                 throw new InvalidDataException($"Boycott vote {item.RecordId.Value} has an invalid outcome.");
         }

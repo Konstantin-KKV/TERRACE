@@ -27,7 +27,7 @@ public sealed partial class CampaignSimulator
 {
     private FixturePressure PressureFor(Organization group, Fixture game, Choreography? display)
     {
-        if (_world.ClubTransitions.SelectMany(t => t.Boycotts).Any(b => b.Approved && b.OrganizationId == group.Id && b.FixtureId == game.Id))
+        if (_world.StadiumIdentificationOn(game)?.Boycotts.Any(b => b.Approved && b.OrganizationId == group.Id && b.FixtureId == game.Id) == true)
             return FixturePressure.Boycott;
         if (game.Kind != FootballFixtureKind.Club) return FixturePressure.International;
         // Never reconstruct a table from the standings at the time the archive is read.

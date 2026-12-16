@@ -42,10 +42,17 @@ public sealed partial class CampaignSimulator
     {
         if (VenueOf(group, fixture) is not { } venue || MatchdayPlanFor(group.Id, fixture.Id) is not null) return;
         var eligible = FixtureRoster(group, fixture).Count;
-        if (eligible == 0) return;
-
         var available = group.Cash - _world.MonthlyDues(group, _world.CurrentDate) - RegionalHospitalityReserve(group, fixture);
         if (venue == MatchdayVenue.Home) available -= TravelReserve(group);
+        if (eligible == 0)
+        {
+            var paid = SponsorNpcDelegation(group, fixture, venue, available);
+            if (paid == 0) return;
+            available -= paid;
+            // Payment replaced the organization record. Never debit a booking against its old balance.
+            group = GetOrganization(group.Id);
+            eligible = FixtureRoster(group, fixture).Count;
+        }
         var option = AvailableMatchdayOptions(group, fixture, venue)
             .Select(candidate => QuoteMatchdayOption(group, candidate, fixture))
             .Where(candidate => candidate.Cost <= available && MatchdayPlanBlockedReason(group, fixture, candidate) is null)
@@ -56,5 +63,30 @@ public sealed partial class CampaignSimulator
 
         if (option is not null)
             RecordPaidMatchdayPlan(group, fixture, option);
+    }
+
+    // Otherwise an association-wide rule can empty every NPC stand indefinitely.
+    // Use the ordinary payment and history path, limited to a delegation that could actually travel.
+    private decimal SponsorNpcDelegation(Organization group, Fixture fixture, MatchdayVenue venue, decimal available)
+    {
+        const decimal fee = ClubTransition.CredentialPrice;
+        if (fixture.Kind != FootballFixtureKind.Club || IsPlayerControlled(group.Id) || group.LeaderId == null ||
+            available < fee || _world.IsDissolved(group.Id) || MatchdayPlanRecord(group.Id, fixture.Id) != null ||
+            _world.StadiumIdentificationOn(fixture) is not { TransferId: not null } policy ||
+            _world.CountryOf(group.ClubId)?.Id != policy.CountryId ||
+            WorldState.AdoptedAccessOn(policy, fixture.Date) == null)
+            return 0;
+        var willing = MatchdayRoster(group).Where(member => member != _world.Career?.CharacterId &&
+            !SupportsBoycott(member) && !BoycottsFixture(group, fixture, member) &&
+            AvailableForGroupAway(group, fixture, member) && _world.RequiresIdentification(fixture, member)).ToList();
+        if (willing.Count == 0) return 0;
+        var seats = AvailableMatchdayOptions(group, fixture, venue)
+            .Select(candidate => QuoteMatchdayOption(group, candidate, fixture))
+            .Where(option => option.Venue == venue && option.Cost + fee <= available &&
+                fixture.Date.DayNumber - _world.CurrentDate.DayNumber >= MatchdayBookingDays(group.Id, fixture.Id, option))
+            .Select(option => (int)Math.Min(SeatsFor(option.Capacity, willing.Count), (available - option.Cost) / fee))
+            .DefaultIfEmpty().Max();
+        if (seats == 0) return 0;
+        return fee * SponsorCredentials(group, policy, willing.Take(seats).ToArray());
     }
 }

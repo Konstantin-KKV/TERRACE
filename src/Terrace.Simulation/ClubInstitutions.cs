@@ -18,8 +18,9 @@ public sealed partial class CampaignSimulator
         return null;
     }
 
-    public ClubTransition FollowClubTransition(OrganizationId id)
+    public ClubTransition FollowClubTransition(OrganizationId id, AccessClimate climate = AccessClimate.Standard)
     {
+        if (!Enum.IsDefined(climate)) throw new ArgumentOutOfRangeException(nameof(climate));
         if (ClubTransitionUnavailableReason(id) is { } reason) throw new InvalidOperationException(reason);
         var organization = GetOrganization(id);
         var start = _world.CurrentDate;
@@ -32,6 +33,8 @@ public sealed partial class CampaignSimulator
             key.Value, organization.ClubId.Value);
         var transition = new ClubTransition(key, organization.ClubId, _world.CountryOf(organization.ClubId)!.Id, id,
             "Club members' trust", "Standbridge Cooperative", start, date, history.Id);
+        if (AccessInquiry.CanOpen(start))
+            transition = transition with { AccessReviews = [OpenAccessInquiry(transition, start, climate)] };
         _world.ClubTransitions.Add(transition);
         return transition;
     }
@@ -51,7 +54,8 @@ public sealed partial class CampaignSimulator
     public string? RequestCredentialsUnavailableReason(OrganizationId id)
     {
         if (!IsPlayerControlled(id)) return OnlySelected;
-        if (DomesticInstitutionOf(id) is not { TransferId: not null }) return "Registration opens when the new owner takes control.";
+        if (DomesticInstitutionOf(id) is not { TransferId: not null } policy) return "Registration opens when the new owner takes control.";
+        if (!_world.RegistrationRelevant(policy)) return "Registration is closed while identification is inactive.";
         var pending = PendingCredentials(id).Count;
         if (pending == 0) return "All current attendees already have a Fan ID.";
         if (GetOrganization(id).Cash < pending * ClubTransition.CredentialPrice) return "The organization cannot afford to sponsor the remaining registrations.";
@@ -61,9 +65,12 @@ public sealed partial class CampaignSimulator
     public int RequestSupporterCredentials(OrganizationId id)
     {
         if (RequestCredentialsUnavailableReason(id) is { } reason) throw new InvalidOperationException(reason);
-        var organization = GetOrganization(id);
-        var policy = DomesticInstitutionOf(id)!;
-        var members = PendingCredentials(id);
+        return SponsorCredentials(GetOrganization(id), DomesticInstitutionOf(id)!, PendingCredentials(id));
+    }
+
+    private int SponsorCredentials(Organization organization, ClubTransition policy, IReadOnlyList<CharacterId> members)
+    {
+        var id = organization.Id;
         var cost = members.Count * ClubTransition.CredentialPrice;
         var paymentId = PayInstitution(organization, cost, "Fan ID registration");
         var history = AddHistory(_world.CurrentDate, "CredentialsIssued",
@@ -103,7 +110,8 @@ public sealed partial class CampaignSimulator
         var organization = GetOrganization(id);
         return DomesticInstitutionOf(id) is { TransferId: not null } policy && policy.ClubId == organization.ClubId
             && !policy.Boycotts.Any(item => item.OrganizationId == id && item.Approved && item.Result is null)
-            ? UpcomingMatchdays(id).FirstOrDefault(fixture => _world.StadiumIdentificationOn(fixture) == policy
+            ? UpcomingMatchdays(id).FirstOrDefault(fixture => fixture.HomeClubId == policy.ClubId
+                && _world.StadiumIdentificationOn(fixture) == policy
                 && fixture.Kind == FootballFixtureKind.Club)
             : null;
     }
@@ -149,8 +157,8 @@ public sealed partial class CampaignSimulator
         BeliefOf(id, BeliefDimension.SupporterIndependence) is { Value: >= 25 };
 
     private bool BoycottsFixture(Organization organization, Fixture fixture, CharacterId member) =>
-        _world.ClubTransitions.SelectMany(item => item.Boycotts).Any(item =>
-            item.FixtureId == fixture.Id && item.OrganizationId == organization.Id && item.Approved && item.Pledged.Contains(member) && SupportsBoycott(member));
+        _world.StadiumIdentificationOn(fixture)?.Boycotts.Any(item =>
+            item.FixtureId == fixture.Id && item.OrganizationId == organization.Id && item.Approved && item.Pledged.Contains(member) && SupportsBoycott(member)) == true;
 
     private IReadOnlyList<CharacterId> FixtureRoster(Organization organization, Fixture fixture) =>
         MatchdayRoster(organization).Where(member => CanAttendFixture(organization, fixture, member)
@@ -193,6 +201,7 @@ public sealed partial class CampaignSimulator
                     item.Id.Value, item.CountryId.Value);
                 ReplaceTransition(item with { Federation = review with { ClearanceId = history.Id } });
             }
+            AdvanceAccess(_world.ClubTransitions.Single(entry => entry.Id == item.Id), date);
         }
     }
 
@@ -205,12 +214,22 @@ public sealed partial class CampaignSimulator
                 var vote = policy.Boycotts[index];
                 if (vote.FixtureId != fixture.Id || !vote.Approved || vote.Result is not null) continue;
                 var organization = GetOrganization(vote.OrganizationId);
+                if (_world.StadiumIdentificationOn(fixture) == null)
+                {
+                    var closed = AddHistory(fixture.Date, "BoycottResolved",
+                        $"{organization.Name} called off the boycott after the identification requirement ended.",
+                        policy.Id.Value, organization.Id.Value, fixture.Id.Value);
+                    policy.Boycotts[index] = vote with { Result = new BoycottResult([], 0, false, 0, closed.Id) };
+                    continue;
+                }
                 var roster = MatchdayRoster(organization);
                 var participation = roster.Where(id => vote.Pledged.Contains(id) && SupportsBoycott(id)).ToArray();
                 var influence = participation.Length * 20 + organization.LeadershipConfidence / 5;
-                var success = participation.Length >= 2 && participation.Length * 2 >= roster.Count && influence >= 50;
+                // A club concession cannot set aside a binding association ruling.
+                var binding = WorldState.AdoptedAccessOn(policy, fixture.Date) != null;
+                var success = !binding && participation.Length >= 2 && participation.Length * 2 >= roster.Count && influence >= 50;
                 var standing = success ? 8 : -8;
-                var response = success ? "The club suspended Fan ID at its grounds for subsequent dates." : "The club kept its Fan ID policy.";
+                var response = success ? "The club suspended Fan ID at its grounds for subsequent dates." : binding ? "The association reviews stadium conditions separately." : "The club kept its Fan ID policy.";
                 var history = AddHistory(fixture.Date, "BoycottResolved",
                     $"{participation.Length} supporters of {organization.Name} stayed away in protest (influence {influence}). {response} Administration standing: {standing:+0;-0}.",
                     policy.Id.Value, organization.Id.Value, fixture.Id.Value);

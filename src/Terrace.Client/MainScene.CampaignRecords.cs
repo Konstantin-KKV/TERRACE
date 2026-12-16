@@ -869,6 +869,10 @@ public partial class MainScene
     /// <summary>"FixtureResult" → "Fixture result": the record's own type, spaced for reading.</summary>
     private string ArchiveKind(string type) => type switch
     {
+        AccessInquiry.Opened => BiographyText("Stadium consultation", "Обсуждение правил входа"),
+        AccessInquiry.Submission => BiographyText("Supporter report", "Обращение группы"),
+        AccessInquiry.Adopted => BiographyText("Association ruling", "Решение ассоциации"),
+        AccessInquiry.Applied => BiographyText("Stadium rules in force", "Правила вступили в силу"),
         _ when SeasonOffice.IsOrder(type) || SeasonOffice.IsReview(type) || SeasonOffice.IsOutcome(type) => OfficeKind(type),
         GroupService.Source => BiographyText("Years on the terrace", ServiceTitleRu),
         GroupService.Paid => BiographyText("Anniversary booklet", "Юбилейный сборник"),
@@ -943,6 +947,8 @@ public partial class MainScene
 
     private string ArchiveText(VisibleHistoryEntry entry)
     {
+        if (entry.Type is AccessInquiry.Opened or AccessInquiry.Submission or AccessInquiry.Adopted or AccessInquiry.Applied)
+            return AccessRecord(entry.Id);
         if (entry.Type == StandEdition.Ordered && StandRecord(GetSelectedOrganization().Id, entry.Id) is { Edition: { } edition })
         {
             var name = EditionName(edition.Programme);

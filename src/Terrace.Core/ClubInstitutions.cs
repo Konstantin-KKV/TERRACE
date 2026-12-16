@@ -10,6 +10,8 @@ public sealed record ClubTransition(ClubTransitionId Id, ClubId ClubId, CountryI
     public const decimal ClearanceFee = 35m;
 
     public EventId? TransferId { get; init; }
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public List<AccessInquiry>? AccessReviews { get; init; }
     public FederationReview? Federation { get; init; }
     public List<SupporterCredential> Credentials { get; init; } = new();
     public List<SupporterBoycott> Boycotts { get; init; } = new();
@@ -37,12 +39,7 @@ public sealed partial class WorldState
     public List<ClubTransition> ClubTransitions { get; } = new();
 
     public ClubTransition? StadiumIdentificationOn(Fixture fixture) =>
-        ClubTransitions.SingleOrDefault(item =>
-            fixture.Kind is FootballFixtureKind.Club or FootballFixtureKind.InternationalClubFriendly
-            && fixture.HomeClubId == item.ClubId && GroundIdOf(fixture) == Clubs[item.ClubId].HomeVenueId
-            && fixture.Date >= item.TransferOn
-            && !item.Boycotts.Any(boycott => boycott.Result?.AccessSimplified == true && Fixtures.Any(match =>
-                match.Id == boycott.FixtureId && match.Date < fixture.Date)));
+        ClubTransitions.SingleOrDefault(item => CoversFixture(item, fixture));
 
     public bool RequiresIdentification(Fixture fixture, CharacterId characterId) =>
         StadiumIdentificationOn(fixture) is { } policy && policy.Credentials.All(item => item.CharacterId != characterId || item.IssuedOn > fixture.Date);

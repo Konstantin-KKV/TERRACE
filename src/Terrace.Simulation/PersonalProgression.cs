@@ -134,7 +134,7 @@ public sealed partial class CampaignSimulator
         var career = ActiveCareer();
         var club = GetCharacter(career.CharacterId).ClubAffinity;
         if (_world.CountryOf(club) is not { } country || _world.ClubTransitions.SingleOrDefault(item =>
-                item.CountryId == country.Id && item.TransferId is not null) is not { } policy)
+                item.CountryId == country.Id && item.TransferId is not null) is not { } policy || !_world.RegistrationRelevant(policy))
             return "The fictional stadium office is not open for registrations.";
         if (policy.Credentials.Any(item => item.CharacterId == career.CharacterId)) return "You already have Fan ID.";
         if (PersonalFreeHours(_world.CurrentDate) < 1) return "Registration takes one free hour.";

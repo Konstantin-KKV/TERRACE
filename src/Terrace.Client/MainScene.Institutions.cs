@@ -59,9 +59,15 @@ public partial class MainScene
             EditorialLabel(notice, BiographyText("Ownership file", "Дело о смене владельца"), 27, Burgundy);
             OverviewLabel(notice, BiographyText("Follow the transfer to see the date, admission conditions and federation decision.",
                 "Откройте дело о смене владельца. Здесь появятся сроки, условия прохода и решение федерации."), 19, MutedInk);
+            var climate = StudyOptions(notice, "access-climate", BiographyText("Review frequency", "Частота пересмотра правил"),
+                BiographyText("Stable · rare reviews", "Стабильный сценарий · редкий пересмотр"),
+                BiographyText("Usual review frequency", "Обычная частота пересмотра"),
+                BiographyText("Volatile · frequent reviews", "Переменчивый сценарий · частый пересмотр"));
+            climate.Select((int)AccessClimate.Standard);
+            climate.Disabled = _simulator.ClubTransitionUnavailableReason(id) != null;
             var follow = AddButton(notice, BiographyText("Follow the club ownership transfer", "Следить за сменой владельца клуба"), () => RunCultureAction(() =>
             {
-                var transfer = _simulator.FollowClubTransition(id);
+                var transfer = _simulator.FollowClubTransition(id, (AccessClimate)climate.Selected);
                 return BiographyText($"Ownership transfer announced for {FormatDate(transfer.TransferOn)}.", $"Смена владельца назначена на {MatchDate(transfer.TransferOn)}.");
             }));
             follow.Name = "ownership-follow";
@@ -70,13 +76,12 @@ public partial class MainScene
         }
 
         var owner = policy.TransferId is null ? policy.PreviousOwner : policy.IncomingOwner;
+        if (_russian && owner == "Club members' trust") owner = "Объединение членов клуба";
         OverviewLabel(statusPage, BiographyText("Owner · ", "Владелец · ") + owner, 19, Ink);
         if (policy.TransferId is null)
             OverviewLabel(statusPage, MatchDate(policy.TransferOn) + "   /   " + policy.IncomingOwner, 18, Burgundy);
         var access = policy.TransferId is null ? BiographyText("Trial announced", "Анонсирован пробный режим")
-            : policy.Boycotts.Any(item => item.Result?.AccessSimplified == true)
-                ? BiographyText("Trial suspended for future matches", "Пробный режим приостановлен")
-                : BiographyText("Fan ID required at the club's stadium", "Для входа нужен паспорт болельщика");
+            : AccessScopeLabel(_world.AccessOn(policy, _world.CurrentDate), policy);
         var international = policy.TransferId is null ? BiographyText("Review announced", "Назначена проверка")
             : policy.Federation?.ClearanceId is not null ? BiographyText("International club licence restored", "Лицензия восстановлена")
             : BiographyText("International club licence suspended. National friendlies continue.", "Лицензия приостановлена. Товарищеские матчи сборных продолжаются.");
@@ -85,6 +90,7 @@ public partial class MainScene
         OverviewLabel(notice, BiographyText("Federation", "Федерация") + "   /   " + international, 19, Ink);
         PrintLine(notice, BiographyText("Standing with the club", "Отношения с администрацией"),
             _world.AdministrationStanding(id, policy.ClubId).ToString("+0;-0;0"));
+        AccessNotice(notice, policy, id);
         var orders = Columns(_institutions, 8);
         _institutions.MoveChild(orders, 1);
         Button Decision(string label, System.Action action)
@@ -101,7 +107,9 @@ public partial class MainScene
                 var count = _simulator.RequestSupporterCredentials(id);
                 return BiographyText($"{count} Fan ID registrations approved.", $"Оформлено паспортов болельщика · {count}.");
             })),
-            _simulator.RequestCredentialsUnavailableReason(id));
+            _simulator.RequestCredentialsUnavailableReason(id) == "Registration is closed while identification is inactive."
+                ? BiographyText("Registration closed while Fan ID is inactive.", "Пока Fan ID не требуется, оформление закрыто.")
+                : _simulator.RequestCredentialsUnavailableReason(id));
         SetAvailability(Decision(BiographyText($"Request federation licensing review ({ClubTransition.ClearanceFee:0.00} units)", $"Подать документы в федерацию · {Money(ClubTransition.ClearanceFee)}"), () =>
             RunCultureAction(() =>
             {
@@ -121,11 +129,15 @@ public partial class MainScene
         foreach (var vote in policy.Boycotts.Where(item => item.OrganizationId == id))
         {
             var match = _world.Fixtures.Single(item => item.Id == vote.FixtureId);
-            var status = vote.Result is { } result
+            var status = vote.Approved && _world.StadiumIdentificationOn(match) == null
+                ? BiographyText("Called off · Fan ID no longer required", "Отменён · Fan ID уже не требуется")
+                : vote.Result is { } result
                 ? BiographyText($"{result.Participation.Count} took part | {result.Influence} influence | ",
                     $"Участников · {result.Participation.Count} | Влияние · {result.Influence} | ")
                     + (result.AccessSimplified ? BiographyText("Club suspended the trial", "Пробный режим приостановлен")
-                        : BiographyText("Club retained Fan ID", "Паспорта болельщика сохранены"))
+                        : WorldState.AdoptedAccessOn(policy, match.Date) != null
+                            ? BiographyText("Association rules apply", "Решает ассоциация")
+                            : BiographyText("Club retained Fan ID", "Паспорта болельщика сохранены"))
                 : vote.Approved ? BiographyText($"{vote.Pledged.Count} pledged", $"Заявлено участников · {vote.Pledged.Count}")
                     : BiographyText($"Declined ({vote.Consent} of {vote.Required} needed)", $"Отклонено · {vote.Consent} из {vote.Required}");
             CultureLabel(_institutions).Text = BiographyText("Boycott", "Бойкот") + $" | {MatchDate(match.Date)} | {status}";
