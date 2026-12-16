@@ -44,7 +44,11 @@ public sealed record Dispatch(FixtureId Fixture, CharacterId Reporter, string By
 public sealed record PublishedCopy(EventId Id, DateOnly Day, Guid Payment);
 public sealed record DispatchCorrection(EventId Id, DateOnly Day, string Copy);
 public sealed record PressPost(EventId Id, DateOnly Day, ReaderLetter? Reply = null);
-public sealed record ReaderLetter(EventId Id, DateOnly Day, CharacterId Reader, string Byline, ReaderVoice Voice);
+public sealed record ReaderLetter(EventId Id, DateOnly Day, CharacterId Reader, string Byline, ReaderVoice Voice)
+{
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)]
+    public StandQuestion? Question {get;init;}
+}
 
 /// <summary>Personal commissions only. Group issues keep their separate print and circulation terms.</summary>
 public sealed class PressBook
@@ -91,13 +95,20 @@ public sealed class PressBook
         if (report.Published is not { } issue) yield break;
         yield return Entry(Issued, issue.Day, report.SignedCopy, report.DraftId.Value, issue.Payment);
         if (report.Correction is { } update)
-            yield return Entry(Updated, update.Day, update.Copy, issue.Id.Value);
+            yield return report.Post?.Reply is {Question.Source:{ } fact} witness
+                ? Entry(Updated,update.Day,update.Copy,issue.Id.Value,witness.Id.Value,fact.Source.Value)
+                : Entry(Updated,update.Day,update.Copy,issue.Id.Value);
         if (report.Circle is { } copy)
             yield return Entry(StandCopy.Evidence,copy.Day,report.SignedCopy,issue.Id.Value,copy.Group.Value,copy.Attendance.Value);
         if (report.Post is not { } post) yield break;
         yield return Entry(Shared, post.Day, report.Citation, issue.Id.Value);
         if (post.Reply is { } reply)
-            yield return Entry(Replied, reply.Day, reply.Byline + " · " + reply.Voice, post.Id.Value, reply.Reader.Value);
+        {
+            var heading=reply.Byline+" · "+reply.Voice;
+            yield return reply.Question is {Source:{ } source} question
+                ? Entry(Replied,reply.Day,heading+" · "+question.Focus,post.Id.Value,reply.Reader.Value,source.Source.Value)
+                : Entry(Replied,reply.Day,heading,post.Id.Value,reply.Reader.Value);
+        }
     }
 }
 

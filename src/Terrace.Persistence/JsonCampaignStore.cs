@@ -135,7 +135,8 @@ public sealed partial class JsonCampaignStore
     internal const int PortfolioVersion = 106;
     internal const int ReaderReactionVersion = 107;
     internal const int StandCopyVersion = 108;
-    public const int CurrentFormatVersion = StandCopyVersion;
+    internal const int QuestionVersion = 109;
+    public const int CurrentFormatVersion = QuestionVersion;
 
     private static bool UsesTypefaces(WorldState world) => world.StandDesigns.Any(d =>
         d.Revisions.Any(r => r.Layers.Any(l => l.Typeface != StandTypeface.Campaign)));
@@ -165,7 +166,8 @@ public sealed partial class JsonCampaignStore
             NorthRoom = world.NorthRoom,
             Harbour = world.Harbour,
             SectionsPausedOn = world.SectionsPausedOn,
-            FormatVersion = world.Career?.Press?.Reports.Any(r=>r.Circle!=null)==true ? StandCopyVersion
+            FormatVersion = world.Career?.Press?.Reports.Any(r=>r.Post?.Reply?.Question!=null)==true ? QuestionVersion
+                : world.Career?.Press?.Reports.Any(r=>r.Circle!=null)==true ? StandCopyVersion
                 : world.Career?.Responses?.Any(r=>r.Reaction!=null)==true ? ReaderReactionVersion
                 : world.Career?.Portfolio!=null ? PortfolioVersion
                 : world.Career?.FeaturedColumn!=null ? FeaturedColumnVersion
@@ -715,6 +717,7 @@ public sealed partial class JsonCampaignStore
         LoadRegionalEconomy(snapshot, world);
         ValidateDepotPlacement(world,snapshot.FormatVersion);
         ValidateCivicSignals(world);
+        ValidateQuestions(world, snapshot.FormatVersion);
         ValidateIndependentPrinting(world, snapshot.FormatVersion);
         ValidatePortfolio(world, snapshot.FormatVersion);
         ValidatePersonalPayroll(snapshot, world);

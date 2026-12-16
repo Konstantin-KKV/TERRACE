@@ -248,7 +248,9 @@ public partial class MainScene
                 }
                 if (item.Statement is { } statement)
                     EditorialLabel(paper,OfficialCopy(statement),21,Ink);
-                if (item.Voice is { } voice)
+                if (item.Question is { } question)
+                    PrintWitnessQuestion(paper,question,item.Correction,false,"profile-question-"+question.Source.Source.Value.ToString("N"));
+                else if (item.Voice is { } voice)
                     EditorialLabel(paper,ReaderLine(voice),22,Ink).Name="profile-letter";
                 if (item.Copy!=null)
                     EditorialLabel(paper,T("Opinion · ","Мнение · ")+item.Copy,22,Ink);

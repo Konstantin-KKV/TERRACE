@@ -148,18 +148,21 @@ public sealed partial class CampaignSimulator
                 foreach (var mark in marks) rotation[authors[mark.Letter]]=mark.Reaction!.Value;
             }
         }
+        var waiting=press.Reports.Where(r=>r.Correction==null && r.Post?.Reply?.Question?.Paused(day)==true)
+            .Select(r=>r.Post!.Reply!.Reader).ToHashSet();
         var answered = new HashSet<CharacterId>();
         foreach (var report in pending)
         {
             var stamp = _world.PassportStamps.Single(s => s.CharacterId == career.CharacterId && s.FixtureId == report.Fixture);
             var visitors = _world.PassportStamps.Where(s => s.FixtureId == report.Fixture
                 && s.CharacterId!=career.CharacterId && !answered.Contains(s.CharacterId)
-                && rotation.GetValueOrDefault(s.CharacterId)!=ReaderReaction.OtherVoices)
+                && !waiting.Contains(s.CharacterId) && rotation.GetValueOrDefault(s.CharacterId)!=ReaderReaction.OtherVoices)
                 .OrderByDescending(s=>rotation.ContainsKey(s.CharacterId)).ThenBy(s=>s.CharacterId.Value);
             foreach (var other in visitors)
             {
                 var reader = GetCharacter(other.CharacterId);
-                if (reader.SteppedBackOn <= day || _world.Fixtures.Any(f => f.Date == day &&
+                if (reader.SteppedBackOn <= day || _world.SectionDuty(reader.Id,day) || _world.CourtDuty(reader.Id,day) ||
+                    _world.Fixtures.Any(f => f.Date == day &&
                     (f.HomeClubId == reader.ClubAffinity || f.AwayClubId == reader.ClubAffinity))) continue;
                 if (_world.CommunityEvents.Any(e => e.EventDate == day &&
                     _world.Organizations[e.OrganizationId].Members.TryGetValue(reader.Id,out var role) && WorldState.IsCurrentMember(role))) continue;
@@ -168,7 +171,8 @@ public sealed partial class CampaignSimulator
                     && report.Desk != PressDesk.InTheEnd)) continue;
                 var voice = report.Correction != null ? ReaderVoice.Correction
                     : other.Venue == stamp.Venue ? ReaderVoice.SharedEnd : ReaderVoice.OtherEnd;
-                var letter = new ReaderLetter(PressKey(career,report.Fixture,PressBook.Replied),day,reader.Id,reader.Name,voice);
+                var letter = new ReaderLetter(PressKey(career,report.Fixture,PressBook.Replied),day,reader.Id,reader.Name,voice)
+                    {Question=StandQuestion.Ask(_world,report,reader,day)};
                 UpdateDispatch(career,report with { Post = report.Post! with { Reply = letter } },PressBook.Replied);
                 answered.Add(reader.Id);
                 break;

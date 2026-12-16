@@ -4,6 +4,43 @@ namespace Terrace.Persistence;
 
 public sealed partial class JsonCampaignStore
 {
+    // Run after the displays have been reconstructed. Witness interests can
+    // change later, but their actual participation and citation cannot.
+    private static void ValidateQuestions(WorldState world,int version)
+    {
+        if (world.Career?.Press is not { } book || !book.Reports.Any(a=>a.Post?.Reply?.Question!=null))
+        {
+            if (version==QuestionVersion) throw new InvalidDataException("A witness question is missing.");
+            return;
+        }
+        if (version<QuestionVersion) throw new InvalidDataException("Unsupported witness question.");
+        var file=new OfficialPressFile(world);
+        var order=world.History.Select((h,i)=>(h.Id,i)).ToDictionary(h=>h.Id,h=>h.i);
+        var displays=world.Choreographies.Where(c=>c.Outcome!=null).ToDictionary(c=>c.Outcome!.HistoryId);
+        var silence=new Dictionary<CharacterId,List<StandQuestion>>();
+        foreach (var article in book.Reports.Where(a=>a.Post?.Reply!=null).OrderBy(a=>a.Post!.Reply!.Day))
+        {
+            var reply=article.Post!.Reply!;
+            if (silence.TryGetValue(reply.Reader,out var prior) && prior.Any(q=>q.Paused(reply.Day)))
+                throw new InvalidDataException("An unresolved question still affects this witness.");
+            if (reply.Question is not { } ask) continue;
+            if (article.Desk!=PressDesk.InTheEnd || !Enum.IsDefined(ask.Focus) ||
+                ask.Deadline!=PressBook.Close(article.Published!.Day,PressDesk.InTheEnd) || reply.Day>ask.Deadline ||
+                ask.Source is not {Question:true,Subject:PressSubject.Display} subject ||
+                file.Find(subject.Source)!=subject || subject.Participants>=subject.Needed ||
+                !displays.TryGetValue(subject.Source,out var performance) || performance.FixtureId!=article.Fixture ||
+                performance.Outcome is not {Result:ChoreographyResult.Partial} show ||
+                !show.OrganizerParticipants.Contains(reply.Reader) && !show.PartnerParticipants.Contains(reply.Reader) ||
+                order[subject.Source]>=order[reply.Id] ||
+                article.Correction is { } edit && (edit.Day<reply.Day || order[edit.Id]<=order[reply.Id]))
+                throw new InvalidDataException("The questioned display needs its original participant, outcome and correction order.");
+            if (article.Correction!=null) continue;
+            if (prior==null) silence[reply.Reader]=prior=[];
+            prior.RemoveAll(q=>reply.Day.DayNumber-q.Deadline.DayNumber>StandQuestion.WaitDays);
+            prior.Add(ask);
+        }
+    }
+
     private static void ValidatePress(WorldState world,int version)
     {
         bool restricted=world.Career?.Press?.Reports?.Any(r=>r?.Circle!=null)==true;

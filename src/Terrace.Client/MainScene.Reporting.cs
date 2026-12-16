@@ -56,6 +56,37 @@ public partial class MainScene
         }
     }
 
+    private void PrintWitnessQuestion(VBoxContainer page,StandQuestion question,DispatchCorrection correction,
+        bool personal,string key)
+    {
+        string T(string en,string ru)=>BiographyText(en,ru);
+        var text=question.Focus==WitnessFocus.Pattern
+            ? T("I held a piece of it. Could anyone see the whole pattern with so many gaps?",
+                "Я тоже из этого ряда. Через такие просветы вообще было видно весь узор?")
+            : T("Our row was short. Can you include how many people actually took part?",
+                "В нашем ряду не хватало людей. Напишете, сколько нас было на самом деле?");
+        EditorialLabel(page,text,19,Ink).Name=key;
+        var source=question.Source;
+        var record=PublicWork(source);
+        if (personal) BoldLabel(page,record,16,Burgundy);
+        else SeasonLink(page,record,key+"-source",()=>OpenArchiveRecord(source.Source));
+        if (correction!=null)
+            OverviewLabel(page,T("The correction includes the original display record.",
+                "К уточнению приложен исходный отчёт о перформансе."),16,MutedInk).Name=key+"-proof";
+        else if (personal)
+        {
+            var today=_world.CurrentDate;
+            string line=today<=question.Deadline ?
+                T($"Add a correction by {LongDate(question.Deadline)}. Otherwise this witness will pause their letters for six weeks.",
+                    $"Добавьте уточнение до {LongDate(question.Deadline)}. Без него этот очевидец не будет писать шесть недель.") :
+                question.Paused(today) ? T("This witness is taking a break from your column.",
+                    "Этот очевидец пока не пишет в вашу колонку.") :
+                T("The question remains open. The witness can write again.",
+                    "Вопрос остался открытым. Очевидец снова может писать.");
+            OverviewLabel(page,line,16,Burgundy).Name=key+"-window";
+        }
+    }
+
     private void PrintLetters(VBoxContainer page,DispatchCorrection correction,PressPost post,PersonalCareer owner=null)
     {
         if (correction != null)
@@ -64,7 +95,9 @@ public partial class MainScene
         if (post?.Reply is not { } reply || owner?.Muted(reply.Reader)==true) return;
         BoldLabel(page,PressAction(PressBook.Replied) + "   /   " + reply.Byline + "   /   " +
             LongDate(reply.Day),17,Ink);
-        OverviewLabel(page,ReaderLine(reply),18,Ink).Name = "press-reader";
+        if (reply.Question is { } question)
+            PrintWitnessQuestion(page,question,correction,owner!=null,"press-question");
+        else OverviewLabel(page,ReaderLine(reply),18,Ink).Name = "press-reader";
         if (_simulator.PublishedResponse(reply.Id) is { } answer)
         {
             var when=answer.Correction!=null ? BiographyText("After correction","После уточнения")
@@ -208,7 +241,9 @@ public partial class MainScene
                         _showStoryPayment?.Invoke(issue.Payment);
                     }).Name = "press-fee";
                 if (article.Correction == null && _world.CurrentDate.DayNumber - issue.Day.DayNumber <= PressBook.UpdateDays)
-                    WriteLine(sheet,fixture,BiographyText("Append correction · 1h","Добавить уточнение · 1 ч"),
+                    WriteLine(sheet,fixture,article.Post?.Reply?.Question!=null ?
+                        BiographyText("Clarify with display record · 1 h","Уточнить и приложить отчёт · 1 ч") :
+                        BiographyText("Append correction · 1h","Добавить уточнение · 1 ч"),
                         _simulator.PersonalFreeHours(_world.CurrentDate) < 1 ? BiographyText("You need a free hour.","Нужен свободный час.") : null,
                         article.Copy,copy => Perform(() =>
                         {

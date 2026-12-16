@@ -27,6 +27,9 @@ func ink_before() -> bool:
 func ink_after(_article: Dictionary) -> bool:
     return true
 
+func prepare_home_display() -> bool:
+    return true
+
 func continue_after_issue(_report: Dictionary) -> bool:
     return true
 
@@ -45,6 +48,7 @@ func run() -> void:
     await process_frame
     if not await click(choose("New campaign","Новая кампания")): return
     if not await click("nav-matchday",true) or not await click("matchday-book-on-ticket-home-banner",true): return
+    if not await prepare_home_display():return
     if not await click(choose("Personal career","Личная карьера")): return
     var candidates := current_scene.find_child("career-candidate",true,false) as OptionButton
     for i in candidates.item_count:
