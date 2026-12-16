@@ -126,6 +126,7 @@ public sealed partial class PersonalCareerPersistenceTests
         sim.SetPersonalMark(a,SymbolContext.Yearbook,0);
         Assert.Equal(publicCard.Views,sim.IntroductionOf(person).Views);
         Assert.Equal(SelfDescription.Blank,career.CurrentDescription);
+        Assert.Equal(4,sim.PersonalHistory(person).Count(h => h.Type == SymbolChoice.Evidence));
         Assert.All(world.History.Where(h => h.Type==SymbolChoice.Evidence),e =>
         {
             Assert.Empty(e.RestrictedTo!);

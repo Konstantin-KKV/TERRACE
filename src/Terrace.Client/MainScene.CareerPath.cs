@@ -89,7 +89,7 @@ public partial class MainScene
                         ? BiographyText("Practice","Занятие") : PersonActionLabel(role.Kind)) + " · " + CharacterName(participant)
                     : CareerRecordText(role, career.CharacterId, record.Description), Commitment: role));
             else
-                entries.Add(new(record, id == career.StartedId || record.Type is "PersonalShiftChanged" or PersonalCareer.CoverStarted or RoomLease.Evidence or CareerAimEntry.Evidence or Nameplate.Evidence or SelfRecord.Evidence or SymbolChoice.Evidence ? StoryKind.Life : StoryKind.Groups,
+                entries.Add(new(record, id == career.StartedId || record.Type is "PersonalShiftChanged" or PersonalCareer.CoverStarted or RoomLease.Evidence or CareerAimEntry.Evidence or Nameplate.Evidence or SelfRecord.Evidence or SymbolChoice.Evidence or SportingMemory.Evidence ? StoryKind.Life : StoryKind.Groups,
                     BiographyRecordText(record, career)));
         }
         // Group arrivals have passport stamps even without a personal booking. Only show this
@@ -461,6 +461,9 @@ public partial class MainScene
             PrintLine(note,LongDate(entry.Date),entry.Heading);
             Link("ticket-box","Tickets and court fund","Билеты и фонд площадки");
         }
+        else if (entry.Event?.Type == SportingMemory.Evidence &&
+            career.SportingMemories?.Find(m => m.Entry(career).Id == entry.Id) is { } favourite)
+            SportingMemoryDetail(note,links,favourite);
         else if (entry.Sport is { } session)
         {
             PrintLine(note, MatchDate(session.Day), _world.Venues[session.Venue].Name);

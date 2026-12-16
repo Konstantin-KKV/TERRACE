@@ -72,12 +72,23 @@ public partial class MainScene
     private void BuildAmateurSport(VBoxContainer page, PersonalCareer career, Character supporter)
     {
         var society=SportingSociety.For(_world,supporter.ClubAffinity);
-        if (_sectionsOpen && society!=null)
+        if (_sectionsOpen && _sportBook==null && society!=null)
         {
             BuildSociety(page,career,society);
             return;
         }
         var today = _world.CurrentDate;
+        if (_sportBook is { } selected)
+        {
+            _sportBook = null;
+            _sectionsOpen=false;
+            if (career.Sport?.Any(s => SportingFigure.Played(s).Any()) == true)
+            {
+                SportingBook(page,career,selected);
+                return;
+            }
+        }
+        var followed = career.FavouritesOn(today).Select(entry => entry.Figure).ToHashSet();
         var me = career.Conditioning(supporter, today);
         var calendar = _simulator.CourtCalendar(_courtHelper, _courtSelection, _courtPreferred);
         var last = career.Sport?.LastOrDefault();
@@ -87,6 +98,14 @@ public partial class MainScene
         CareerKicker(dates, BiographyText("SPORT   /   NEXT 14 DAYS", "СПОРТ   /   БЛИЖАЙШИЕ 14 ДНЕЙ"), Burgundy);
         EditorialLabel(dates, supporter.Name, 28, Ink);
         CourtRoleSwitch(dates, last);
+        if (career.Sport?.Any(s => SportingFigure.Played(s).Any()) == true)
+            SeasonLink(dates,BiographyText($"Teammates and coaches · {followed.Count} favourites",
+                $"Игроки и тренеры · в избранном {followed.Count}"),"sport-book",() =>
+            {
+                _sportBook = default(SportingFigure);
+                ReadPaper(_journalDesk,"sport");
+                FocusCareer("sport-book-people");
+            });
         if (society!=null) SocietySwitch(dates,true);
         var interest = me.Interest is { } preferred ? CourtTitle(preferred) : BiographyText("Casual", "По настроению");
         if (_courtHelper) CourtServiceRecord(dates, career, today);
@@ -116,6 +135,12 @@ public partial class MainScene
             var day = offer.Slot.Day;
             var booking = career.Sport?.FindLast(s => s.Day == day);
             var mark = booking != null ? "   ·   " + CourtNotice(booking) : "";
+            if (followed.Count>0 && booking?.Result == null && (booking != null || offer.Block == null))
+            {
+                var people = SportingFigure.At(offer.Slot,booking?.Entered ?? offer.Partners)
+                    .Where(followed.Contains).Select(FigureName).ToArray();
+                if (people.Length>0) mark += "   /   + "+string.Join(", ",people);
+            }
             var option = RoomLink(dates, $"{day:dd.MM}   /   {CourtTitle(offer.Slot.Class)}{mark}", () =>
             {
                 SelectCourtPage(_courtHelper, day);

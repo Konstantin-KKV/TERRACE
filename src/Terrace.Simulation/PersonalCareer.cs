@@ -116,6 +116,8 @@ public sealed partial class CampaignSimulator
         foreach (var aim in career.Aims ?? []) yield return aim.Record;
         foreach (var name in career.Names ?? []) yield return name.Entry(career).Id;
         foreach (var entry in career.Descriptions ?? []) yield return entry.Entry(career).Id;
+        foreach (var choice in career.SymbolChoices ?? []) yield return choice.Entry(career).Id;
+        foreach (var memory in career.SportingMemories ?? []) yield return memory.Entry(career).Id;
         foreach (var day in career.AwayDays ?? [])
         {
             yield return day.Decision;

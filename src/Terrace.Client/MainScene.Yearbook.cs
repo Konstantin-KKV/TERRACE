@@ -167,7 +167,11 @@ public partial class MainScene
                 "    /    " + year + "    ·    " + (closed ? BiographyText("Year closed","Год завершён")
                     : BiographyText("Final after 31 December","Итог после 31 декабря")),Burgundy);
             Rule(stage,Ink,2);
-            if (book.Personal && scope == HonoursScope.Local) AnnualPractice(stage,year);
+            if (book.Personal && scope == HonoursScope.Local)
+            {
+                AnnualSportingFigures(stage,closed ? new DateOnly(year,12,31) : _world.CurrentDate);
+                AnnualPractice(stage,year);
+            }
             if (rows.Count == 0)
             {
                 MemberPrint(stage,"year-blank",TerraceKitArt.Photo("world_ground_gate"),year.ToString(),

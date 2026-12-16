@@ -98,6 +98,7 @@ public sealed partial class JsonCampaignStore
     internal const int SymbolFormatVersion = 69;
     internal const int AwayShiftFormatVersion = 70;
     internal const int JointCoverFormatVersion = 71;
+    internal const int SportingMemoryVersion = 72;
     internal const int SocietyVersion = 74;
     public const int CurrentFormatVersion = SocietyVersion;
 
@@ -120,11 +121,13 @@ public sealed partial class JsonCampaignStore
             GuestSectors = world.GuestSectors.Count == 0 ? null : world.GuestSectors.Values.OrderBy(p => p.Match.Value).ToList(),
             OfficialLetters = world.OfficialLetters.Count > 0 ? world.OfficialLetters : null,
             FormatVersion = world.Career?.SectionPasses is { Count: > 0 } ? SocietyVersion
+                : world.Career?.SportingMemories != null ? SportingMemoryVersion
                 : world.Career?.Press?.Publication?.Any(e=>e.Cover!=null)==true ? JointCoverFormatVersion
                 : world.Career?.AwayShifts().Any() == true ? AwayShiftFormatVersion
                 : UsesSymbols(world) ? SymbolFormatVersion
                 : world.Sandbox != null ? SandboxFormatVersion
                 : world.History.Any(h => h.Type == MatchChronicle.Link) ? MatchChronicleFormatVersion
+                : world.Career?.SportingMemories != null ? SportingMemoryVersion
                 : world.Career?.Press?.Publication?.Any(e => e.Contract != null) == true ? PrintSupplierFormatVersion
                 : world.Career?.DesignCommissions is { Count: > 0 } ? DesignCommissionFormatVersion
                 : world.ClubTransitions.Any(t => t.Regional != null) ? RegionalReviewVersion
@@ -622,6 +625,7 @@ public sealed partial class JsonCampaignStore
         ValidateSelfRecords(world, snapshot.FormatVersion);
         ValidateAmateurSport(world, snapshot.FormatVersion);
         ValidateSociety(world,snapshot.FormatVersion);
+        ValidateSportingMemories(world,snapshot.FormatVersion);
         ValidateTicketCharity(world, snapshot.FormatVersion);
         ValidateTicketGifts(world, snapshot.FormatVersion);
         ValidateHeadquartersCases(world, snapshot.FormatVersion);
