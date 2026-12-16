@@ -119,6 +119,8 @@ CASES = {
     "cupcredit": ("yearbook_cup", "CUP CREDIT", []),
     "favourites": ("sporting_favourites", "SPORTING FAVOURITES", []),
     "jointcover": ("joint_cover", "JOINT COVER", []),
+    "readermeet": ("reader", "BOARD READER", ["--meet"]),
+    "readerwrite": ("reader", "BOARD READER", []),
     "ticketincome": ("gate_income", "GATE INCOME", ["--attend"]),
     "ticketnone": ("gate_income", "GATE INCOME", []),
     "members": ("continuity", "CONTINUITY", []),
@@ -291,6 +293,10 @@ PROOFS = {
     "sectionfriend": (["SECTION JOURNAL PASS {lang} {size} visits=2 entries=6 source=returned purchase=linked",
                        "SECTION CONTACT PASS {lang} {size} visits=2 conversation=2h shift=3h"],
                       ["01-other-stand", "02-exchange", "03-shift", "04-filed", "05-year", "06-journal", "07-proof"]),
+    "readermeet": (["BOARD READER PASS {size} {lang} meeting=true mute=1 reply=1 reload=2 fee=0"],
+                   ["01-opening","02-pitch","03-draft","04-letter","05-quiet","06-memory","07-edition"]),
+    "readerwrite": (["BOARD READER PASS {size} {lang} meeting=false mute=1 reply=1 reload=2 fee=0"],
+                    ["01-opening","02-pitch","03-draft","04-letter","05-quiet","06-memory","07-edition"]),
     "ticketincome": (["GATE INCOME PASS {size} {lang} paid=true club=10 group=25 returned=35 reload=2"],
                      ["01-gap","02-filed","03-cleared"]),
     "ticketnone": (["GATE INCOME PASS {size} {lang} paid=false club=0 group=35 returned=35 reload=2"],
@@ -346,7 +352,7 @@ PROOFS = {
              ["01-terms", "02-confirmed"]),
 }
 SIZES = {"ru": (1280,720), "en": (1920,1080)}
-ERROR = re.compile(r"ERROR:|Unhandled exception|ObjectDB instances leaked|FATAL:|SCRIPT ERROR")
+ERROR = re.compile(r"ERROR:|Unhandled exception|ObjectDB instances leaked|FATAL:|SCRIPT ERROR|ReportCampaignLoadFailure|WriteCampaignSave")
 
 
 def digest(file):

@@ -437,6 +437,8 @@ public partial class MainScene
             return GiftHeading(gift);
         if (record.Type==HouseholdMove.Evidence && career.Moves?.Find(m=>m.Record==record.Id) is { } move)
             return MoveTitle(move);
+        if (record.Type==ReaderResponse.Evidence && career.Responses?.Find(r=>r.Record==record.Id) is { } line)
+            return ResponseTitle(line);
         if (record.Type==ClubContinuity.Evidence && career.Continuity is { } choice)
             return ContinuityTitle(choice);
         if (record.Type == ClubOrigin.Evidence && career.Origin is { } start)

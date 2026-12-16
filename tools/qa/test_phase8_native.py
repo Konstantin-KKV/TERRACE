@@ -32,7 +32,7 @@ class TestPhase8Gate(unittest.TestCase):
             return verdict(0, log, case, lang, size, captures)
 
     def test_recent_observers_require_their_own_ordered_outcomes_and_evidence(self):
-        names = {"ticketincome", "ticketnone", "members", "stayteam", "form", "hall", "halt", "haltprint", "duesmove", "dueslink", "grantride", "grantcloth", "duesheld", "duespaid", "port", "portlocal", "repeat", "amend", "neutral", "appeal", "brief", "standcover", "standrest", "arrears", "playcup", "byline", "mediated", "bytalk", "bywait", "bydecline", "pantry", "pantryhold", "printteach", "printlocal", "printstay", "printreturn", "newtown", "staying", "posting", "shuttle", "familyroots", "hometown", "bychoice", "compare", "decline", "otherclub", "otherreturn", "roomstudy", "roombare", "plate", "gate", "honour", "reopen", "typeface", "resale", "share", "repay", "nobid",
+        names = {"readermeet", "readerwrite", "ticketincome", "ticketnone", "members", "stayteam", "form", "hall", "halt", "haltprint", "duesmove", "dueslink", "grantride", "grantcloth", "duesheld", "duespaid", "port", "portlocal", "repeat", "amend", "neutral", "appeal", "brief", "standcover", "standrest", "arrears", "playcup", "byline", "mediated", "bytalk", "bywait", "bydecline", "pantry", "pantryhold", "printteach", "printlocal", "printstay", "printreturn", "newtown", "staying", "posting", "shuttle", "familyroots", "hometown", "bychoice", "compare", "decline", "otherclub", "otherreturn", "roomstudy", "roombare", "plate", "gate", "honour", "reopen", "typeface", "resale", "share", "repay", "nobid",
                  "signedvote", "signednote", "shirts", "civic", "sandbox", "localportrait", "symbols", "artcredit", "cupcredit", "favourites",
                  "jointcover", "society", "shift", "newjob", "pledge", "rail", "symboloptions",
                  "sectionfriend", "sectionprints", "chapter", "chaptergift", "chapterskip",
@@ -191,6 +191,11 @@ class TestPhase8Gate(unittest.TestCase):
         line += "\nGODOT BALANCE PASS RU"
         self.assertEqual(self.check_run(line,case="private"),"incorrect career outcome")
         self.assertEqual(self.check_run(line,case="witness"),"pass")
+
+    def test_load_or_save_warnings_cannot_pass_on_a_stale_scene(self):
+        for fault in ("ReportCampaignLoadFailure", "WriteCampaignSave"):
+            self.assertEqual(self.check_run("WARNING: invalid data\n  at MainScene."+fault+
+                                           "(Exception)\nGODOT PHASE8 PEER PASS RU\nGODOT BALANCE PASS RU"),"engine failure")
 
     def test_engine_error_and_timeout(self):
         self.assertEqual(self.check_run(code=124),"engine failure")

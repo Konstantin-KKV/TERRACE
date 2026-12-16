@@ -154,6 +154,7 @@ public sealed partial class CampaignSimulator
             yield return pass.Receipt;
             if (pass.Result is { } report) yield return report.Record;
         }
+        foreach (var response in career.Responses ?? []) yield return response.Record;
         foreach (var entry in career.Press?.Publication ?? []) yield return entry.Id;
         foreach (var report in career.Press?.Reports ?? [])
             foreach (var id in report.RecordIds()) yield return id;
@@ -297,6 +298,7 @@ public sealed partial class CampaignSimulator
         + (career.Keepsakes?.Count(item => item.FiledOn == day) ?? 0)
         + career.StudioHours(day)
         + (career.Press?.Reports.Sum(r => r.Hours(day)) ?? 0)
+        + (career.Responses?.Count(r=>r.Copy!=null && r.Day==day) ?? 0)
         + (career.Press?.Publication?.Where(r => r.Day == day).Sum(r => r.Hours) ?? 0)
         + career.Activities.Where(item => item.On == day).Sum(item => item.Hours)
         + career.Commitments.Where(item => item.On == day).Sum(item => item.Hours);

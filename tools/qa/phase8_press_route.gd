@@ -27,6 +27,9 @@ func ink_before() -> bool:
 func ink_after(_article: Dictionary) -> bool:
     return true
 
+func continue_after_letter(_report: Dictionary) -> bool:
+    return true
+
 func run() -> void:
     var isolated := "terrace-culture-press-" + Crypto.new().generate_random_bytes(12).hex_encode()
     ProjectSettings.set_setting("application/config/use_custom_user_dir",true)
@@ -75,6 +78,7 @@ func run() -> void:
     if not check(after.Post.Reply != null and after.Copy == original and after.Correction.Copy == clarification,
         "The discussed original or witness was lost."): return
     if not await click(choose("Load","Загрузить")) or not await click("read-reporting",true): return
+    if not await continue_after_letter(after): return
     if not await capture("04-portfolio.png"): return
     var saved := await read_pointer_save()
     if not check(not saved.PersonalCareer.Press.FollowFinalScore and saved.PersonalCareer.Press.Reports[0] == after,

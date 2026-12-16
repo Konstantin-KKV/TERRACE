@@ -2015,6 +2015,8 @@ public partial class MainScene
             yield return (duty.Hours, DutyLabel(duty.Kind));
         foreach (var printTask in (career.Press?.Publication ?? []).Where(e => e.Day == day && e.Hours > 0))
             yield return (printTask.Hours, BiographyText("My zine · ", "Мой фанзин · ") + PrintActionName(printTask.Action));
+        foreach (var reply in (career.Responses??[]).Where(r=>r.Copy!=null && r.Day==day))
+            yield return (1,ResponseTitle(reply));
         foreach (var item in career.Press?.Reports ?? [])
             if (item.Hours(day) is var hours && hours > 0) yield return (hours, PaperName(item.Desk) + " · " + item.Match);
         foreach (var keepsake in (career.Keepsakes ?? []).Where(item => item.FiledOn == day))

@@ -12,6 +12,7 @@ public partial class MainScene
     private PressDesk _pitch = PressDesk.InTheEnd;
     private PersonalCareer _reporter;
     private readonly Dictionary<FixtureId,string> _pressPencil = new();
+    private readonly Dictionary<EventId,string> _boardPencil = new();
 
     private string PaperName(PressDesk desk) => desk == PressDesk.FinalScore ?
         BiographyText("Final Score","После свистка") : BiographyText("In the End","С сектора");
@@ -52,15 +53,23 @@ public partial class MainScene
         }
     }
 
-    private void PrintLetters(VBoxContainer page,DispatchCorrection correction,PressPost post)
+    private void PrintLetters(VBoxContainer page,DispatchCorrection correction,PressPost post,PersonalCareer owner=null)
     {
         if (correction != null)
             OverviewLabel(page,PressAction(PressBook.Updated) + "  /  " + LongDate(correction.Day) + "  ·  " +
                 correction.Copy,18,Burgundy).Name = "press-clarification";
-        if (post?.Reply is not { } reply) return;
+        if (post?.Reply is not { } reply || owner?.Muted(reply.Reader)==true) return;
         BoldLabel(page,PressAction(PressBook.Replied) + "   /   " + reply.Byline + "   /   " +
             LongDate(reply.Day),17,Ink);
         OverviewLabel(page,ReaderLine(reply),18,Ink).Name = "press-reader";
+        if (_simulator.PublishedResponse(reply.Id) is { } answer)
+        {
+            var when=answer.Correction!=null ? BiographyText("After correction","После уточнения")
+                : correction!=null ? BiographyText("Before correction","До уточнения")
+                : BiographyText("Author’s reply","Ответ автора");
+            BoldLabel(page,when+"   /   "+answer.Byline+"   /   "+LongDate(answer.On),17,Burgundy);
+            OverviewLabel(page,answer.Copy,18,Ink).Name="board-answer";
+        }
     }
 
     private void SelectReporter(PersonalCareer career)
@@ -68,6 +77,7 @@ public partial class MainScene
         if (!ReferenceEquals(_reporter,career))
         {
             _pressPencil.Clear();
+            _boardPencil.Clear();
             _printSupplier = PrintSupplier.CopyShop;
             _printRun = 8;
             _coverPrice = 3;
@@ -147,7 +157,7 @@ public partial class MainScene
             {
                 BoldLabel(sheet,$"{article.Byline}   /   {LongDate(issue.Day)}   /   " + BiographyText("OPINION","МНЕНИЕ"),17,Burgundy);
                 EditorialLabel(sheet,article.Copy,23,Ink).Name = "press-text";
-                PrintLetters(sheet,article.Correction,article.Post);
+                PrintLetters(sheet,article.Correction,article.Post,career);
                 var actions = Columns(sheet,15);
                 if (article.Post == null)
                     AddButton(actions,BiographyText("Share on supporter board","На доску болельщиков"),() => Perform(() =>
@@ -238,6 +248,11 @@ public partial class MainScene
             }
         }
         BuildIndependentPrinting(margin,career,article);
+        if (article?.Post?.Reply is { } letter)
+        {
+            Rule(sheet,RuleInk,1);
+            ReaderDesk(sheet,career,article,letter);
+        }
         BuildPressDigest(margin,career,supporter);
     }
 
@@ -264,6 +279,63 @@ public partial class MainScene
         Validate(input.Text);
         input.TextChanged += Validate;
     }
+
+    private void ReaderDesk(VBoxContainer margin,PersonalCareer career,Dispatch article,ReaderLetter letter)
+    {
+        string T(string en,string ru)=>BiographyText(en,ru);
+        bool quiet=career.Muted(letter.Reader);
+        var head=Columns(margin,7);
+        BoldLabel(head,letter.Byline,20,Ink).SizeFlagsHorizontal=SizeFlags.ExpandFill;
+        RoomLink(head,quiet ? T("Show letters","Показать письма") : T("Mute","Скрыть письма"),()=>
+        {
+            _simulator.MuteReader(letter.Reader,!quiet);
+            _pressFixture=article.Fixture;
+            ReadPaper(_journalDesk,"reporting");
+            FocusCareer("board-mute");
+        },false).Name="board-mute";
+        if (quiet)
+            OverviewLabel(margin,T("Hidden in your own copy only.","Скрыто только в вашем экземпляре."),17,MutedInk).Name="board-quiet";
+        else if (career.ResponseTo(letter.Id) is { } response)
+        {
+            RoomLink(margin,ResponseTitle(response)+"  /  "+OverviewDate(response.Day),
+                ()=>OpenLifeSource(response.Record)).Name="board-receipt";
+        }
+        else if (_simulator.ReaderChoices(article.Fixture) is { } offer)
+        {
+            void Answer(string copy)=>RunCareerAction(()=>
+            {
+                var decision=_simulator.AnswerReader(offer,copy);
+                _boardPencil.Remove(letter.Id);
+                _pressFixture=article.Fixture;
+                return ResponseTitle(decision);
+            },"board-receipt");
+            var editor=new LineEdit{Name="board-copy",MaxLength=PressBook.Limit,
+                PlaceholderText=T("Public reply to the witness","Публичный ответ очевидцу"),
+                Text=_boardPencil.GetValueOrDefault(letter.Id,""),SizeFlagsHorizontal=SizeFlags.ExpandFill};
+            margin.AddChild(editor);
+            var publish=RoomLink(margin,T("Reply on the board · 1 h","Ответить на доске · 1 ч"),()=>Answer(editor.Text.Trim()));
+            publish.Name="board-write";
+            void Validate(string value)
+            {
+                if (value.Length>0) _boardPencil[letter.Id]=value;
+                else _boardPencil.Remove(letter.Id);
+                SetAvailability(publish,!offer.CanWrite ? T("No free hour","Нет свободного часа") :
+                    PressBook.ValidCopy(value.Trim()) ? null : T("Enter your reply.","Введите ответ."));
+            }
+            Validate(editor.Text);
+            editor.TextChanged+=Validate;
+            if (offer.Meeting!=null)
+            {
+                var meet=RoomLink(margin,T("Compare notes in person · 2 h","Сверить воспоминания лично · 2 ч"),()=>Answer(null));
+                meet.Name="board-meet";
+                OverviewLabel(margin,T("Choose one. A meeting stays out of print.",
+                    "Выберите один вариант. Встреча останется между вами."),17,MutedInk);
+            }
+        }
+    }
+
+    private string ResponseTitle(ReaderResponse response)=>response.Meeting==null ?
+        BiographyText("My public reply","Мой ответ на доске") : BiographyText("Meeting with a reader","Встреча с читателем");
 
     private void BuildPressDigest(VBoxContainer margin,PersonalCareer career,Character supporter)
     {

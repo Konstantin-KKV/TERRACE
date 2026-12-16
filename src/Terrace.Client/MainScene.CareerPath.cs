@@ -70,7 +70,7 @@ public partial class MainScene
         {
             var id = record.Id;
             if (publications.Contains(id)) continue;
-            if (StubAuction.Private(record.Type) || record.Type is TicketGift.Given or ShirtSlip.Checked or ShirtSlip.Bought or ShirtTransfer.Evidence or SupporterTrust.PrivatePledge or SupporterTrust.PrivateRefund or ClubFollowing.Evidence or ClubConversation.Evidence or ClubOrigin.Evidence or ClubContinuity.Evidence or HouseholdMove.Evidence)
+            if (StubAuction.Private(record.Type) || record.Type is TicketGift.Given or ShirtSlip.Checked or ShirtSlip.Bought or ShirtTransfer.Evidence or SupporterTrust.PrivatePledge or SupporterTrust.PrivateRefund or ClubFollowing.Evidence or ClubConversation.Evidence or ClubOrigin.Evidence or ClubContinuity.Evidence or ReaderResponse.Evidence or HouseholdMove.Evidence)
                 entries.Add(new(record, StoryKind.Life, BiographyRecordText(record,career)));
             else if (tickets.TryGetValue(id,out var pass))
                 entries.Add(new(record, StoryKind.Matches, SectionHeading(pass,id), Hall: pass));
@@ -618,6 +618,21 @@ public partial class MainScene
                 RoomLink(links,BiographyText("Previous move","Предыдущий переезд"),()=>OpenLifeSource(previous)).Name="move-previous";
             Link("city-life","In town","В городе");
         }
+        else if (entry.Event?.Type==ReaderResponse.Evidence && career.Responses?.Find(r=>r.Record==entry.Id) is { } answer)
+        {
+            var dispatch=career.Press.Reports.Single(r=>r.Post?.Id==answer.Post);
+            PrintLine(note,PaperName(dispatch.Desk),dispatch.Post.Reply.Byline);
+            OverviewLabel(note,dispatch.Citation,17,Ink);
+            OverviewLabel(note,answer.Copy ?? BiographyText("Compared our accounts in person. No public reply.",
+                "Сверили впечатления лично. На доске ответа нет."),19,Burgundy).Name="board-memory";
+            RoomLink(links,BiographyText("Original column","К статье"),()=>
+            {
+                _pressFixture=dispatch.Fixture;
+                VisitStorySource("reporting");
+            }).Name="board-source";
+            if (answer.Meeting is { } meet)
+                RoomLink(links,BiographyText("Appointment","Запись о встрече"),()=>OpenLifeSource(meet,StoryKind.Groups)).Name="board-appointment";
+        }
         else if (career.Continuity is { } opinion && entry.Id==opinion.Record)
             ContinuityStory(note,links,career,opinion);
         else if (career.Origin is { } origin && entry.Id == origin.Record)
@@ -649,6 +664,7 @@ public partial class MainScene
         if (entry.Event?.Type is StubAuction.Opened or TicketGift.Given || shirtSlip != null || sale != null || entry.Event?.Type == SupporterTrust.PrivatePledge) hours = 1;
         if (entry.Sport?.Record == entry.Id) hours = entry.Sport.ReservedHours();
         if (entry.Event?.Type == ClubOrigin.Evidence) hours=1;
+        if (entry.Event?.Type==ReaderResponse.Evidence && career.Responses?.Any(r=>r.Record==entry.Id && r.Copy!=null)==true) hours=1;
         if (entry.Event?.Type==ClubContinuity.Evidence && career.Continuity?.Ticket==null)
             hours=ClubContinuity.ArchiveHours;
         var moveReceipt=career.Moves?.Find(m=>m.Record==entry.Id);

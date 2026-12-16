@@ -8,8 +8,10 @@ public sealed partial class JsonCampaignStore
     {
         var index = IndexFor(world);
         var lessons = world.History.Where(h => h.Type == ServiceRecord.Lesson).ToArray();
+        // A private witness appointment has its own letter and separate receipt.
+        var readers=(world.Career?.Responses??[]).Where(r=>r?.Meeting!=null).Select(r=>r.Meeting!.Value).ToHashSet();
         var meetings = (world.Career?.Commitments ?? []).Where(c => c.Kind == CareerCommitmentKind.MeetSupporter
-            && c.Subject == null && index.History[c.RecordId] is [{ RestrictedTo.Count: 0 }]).ToArray();
+            && c.Subject == null && !readers.Contains(c.RecordId) && index.History[c.RecordId] is [{ RestrictedTo.Count: 0 }]).ToArray();
         if (meetings.Length != lessons.Length)
             throw new InvalidDataException("A private service meeting needs one practice record.");
         var teachers = new HashSet<CharacterId>();
