@@ -32,6 +32,8 @@ CASES = {
     "match": ("study_match", "MATCH PRACTICE", ["--manual-archive"]),
     "still": ("study_match", "MATCH PRACTICE", ["--reduced"]),
     "alias": ("signature", "PHASE8 PRESS", []),
+    "venuefirst": ("matchbook","MATCHBOOK",[]),
+    "venueback": ("matchbook","MATCHBOOK",["--return"]),
     "voice": ("self", "SELF", []),
     "reply": ("official", "PHASE8 OFFICIAL PRESS", []),
     "cup": ("sport", "COURT", []),
@@ -217,6 +219,10 @@ SHIRT_RECEIPTS = "SHIRT PROVENANCE PASS {lang} {size} 3 receipts, fee 3 + 3, pur
 ROOT_IMAGES = ["01-memory","02-cities","03-day","04-choice"]
 CLUB_IMAGES = ["01-ground","02-choice","03-ticket","05-visit","06-pause","07-proof"]
 PROOFS = {
+    "venuefirst": (["MATCHBOOK PASS {lang} {size} report=14828 city=709717 venue=702550 fee=12 hours=3 double=blocked reload=2"],
+                   ["01-birth","02-address","03-filed","04-reverse","05-reload","06-public"]),
+    "venueback": (["MATCHBOOK PASS {lang} {size} report=14941 city=702658 venue=703448 fee=12 hours=3 double=blocked reload=2"],
+                  ["01-birth","02-address","03-filed","04-reverse","05-reload","06-public"]),
     "duesmove": (["CIRCUIT DUES PASS {lang} {size} stayed=false years=3 old=1 pause=1 paid=0 reload=1",
                   "BALANCE PASS {lang} 2029-06-30 {size}"], ["01-forecast","02-receipt"]),
     "dueslink": (["CIRCUIT DUES PASS {lang} {size} stayed=true years=3 old=1 pause=1 paid=0 reload=1",

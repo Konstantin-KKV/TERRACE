@@ -345,7 +345,19 @@ public sealed partial class CampaignSimulator
         return null;
     }
 
-    public void DoPersonalActivity(PersonalActionKind kind)
+    public void DoPersonalActivity(PersonalActionKind kind) => DoPersonalActivity(kind, null);
+
+    public void StudyMatchReport(int number, CityId venue)
+    {
+        var career = ActiveCareer();
+        var book = Matchbook.First;
+        if (book.Sheet(number) is not { } sheet || _world.CurrentDate < book.Released ||
+            venue != book.City(sheet.Venue).Id || career.Activities.Any(a => a.ReportNumber == number))
+            throw new InvalidOperationException("Check the date, ground and previous logistics sessions.");
+        DoPersonalActivity(PersonalActionKind.Study, sheet);
+    }
+
+    private void DoPersonalActivity(PersonalActionKind kind, BookMatch? sheet)
     {
         var career = ActiveCareer();
         if (PersonalActivityUnavailableReason(kind) is { } reason) throw new InvalidOperationException(reason);
@@ -373,8 +385,9 @@ public sealed partial class CampaignSimulator
                 break;
         }
         var references = payment is { } id ? new[] { career.CharacterId.Value, id } : new[] { career.CharacterId.Value };
+        if (sheet != null) references = sheet.Links(career.CharacterId, payment!.Value, Matchbook.First).ToArray();
         var history = AddPersonalHistory("PersonalActivity", $"{Name(career.CharacterId)}: {ActivityLabel(kind)} ({hours} hours).", references);
-        career.Activities.Add(new PersonalActivity(kind, _world.CurrentDate, hours, history.Id, payment));
+        career.Activities.Add(new PersonalActivity(kind, _world.CurrentDate, hours, history.Id, payment) { ReportNumber = sheet?.Number });
         if (kind == PersonalActionKind.Volunteer) UpdateRecognition(career);
     }
 

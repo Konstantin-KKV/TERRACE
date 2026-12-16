@@ -145,7 +145,8 @@ public sealed partial class JsonCampaignStore
     internal const int ReturnVersion = 116;
     internal const int MillhavenVersion = 117;
     internal const int ReaderVersion = 118;
-    public const int CurrentFormatVersion = ReaderVersion;
+    internal const int MatchbookVersion = 119;
+    public const int CurrentFormatVersion = MatchbookVersion;
 
     private static bool UsesTypefaces(WorldState world) => world.StandDesigns.Any(d =>
         d.Revisions.Any(r => r.Layers.Any(l => l.Typeface != StandTypeface.Campaign)));
@@ -181,7 +182,8 @@ public sealed partial class JsonCampaignStore
             Homecoming = world.Homecoming,
             MillhavenLetters = world.MillhavenLetters.Count==0 ? null : world.MillhavenLetters,
             ArchiveRequest = world.ArchiveRequest,
-            FormatVersion = world.ArchiveRequest!=null ? ReaderVersion
+            FormatVersion = world.Career?.HasMatchbook == true ? MatchbookVersion
+                : world.ArchiveRequest!=null ? ReaderVersion
                 : world.MillhavenLetters.Count!=0 ? MillhavenVersion
                 : world.Homecoming!=null ? ReturnVersion
                 : world.Interruption!=null ? InterruptedVersion
@@ -769,6 +771,7 @@ public sealed partial class JsonCampaignStore
         ValidatePersonalRefunds(snapshot, world);
         ValidateSignatures(world, snapshot.FormatVersion);
         ValidateSelfRecords(world, snapshot.FormatVersion);
+        ValidateMatchbook(world, snapshot.FormatVersion);
         ValidateAmateurSport(world, snapshot.FormatVersion);
         ValidateSociety(world,snapshot.FormatVersion);
         ValidateSectionContacts(world,snapshot.FormatVersion);

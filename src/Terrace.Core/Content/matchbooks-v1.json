@@ -1,0 +1,22 @@
+{
+  "Version": 1,
+  "Released": "2026-06-26",
+  "Places": [
+    {"Key":709717,"Name":"Donetsk","Local":"Донецьк","Ru":"Донецк","Alias":"Donets'k","Latitude":48.02300,"Longitude":37.80224},
+    {"Key":702658,"Name":"Luhansk","Local":"Луганськ","Ru":"Луганск","Alias":"Lugansk","Latitude":48.56814,"Longitude":39.30553},
+    {"Key":702550,"Name":"Lviv","Local":"Львів","Ru":"Львов","Alias":"Lvov","Latitude":49.83826,"Longitude":24.02324},
+    {"Key":703448,"Name":"Kyiv","Local":"Київ","Ru":"Киев","Alias":"Kiev","Latitude":50.45466,"Longitude":30.52380}
+  ],
+  "Regions":[
+    {"City":709717,"Region":"Donetsk Oblast","RegionRu":"Донецкая область","Recognition":"UA","RecognisedOn":"2022-10-12","Administration":"partial-occupation-RF","ObservedOn":"2025-12-31"},
+    {"City":702658,"Region":"Luhansk Oblast","RegionRu":"Луганская область","Recognition":"UA","RecognisedOn":"2022-10-12","Administration":"partial-occupation-RF","ObservedOn":"2025-12-31"}
+  ],
+  "Clubs":[
+    {"Key":"shakhtar","City":709717,"Name":"Shakhtar","Local":"Шахтар","Ru":"Шахтёр","Association":"UAF","League":"UPL","Edition":"2026/27","ListedOn":"2026-06-26"},
+    {"Key":"zorya","City":702658,"Name":"Zorya","Local":"Зоря","Ru":"Заря","Association":"UAF","League":"UPL","Edition":"2026/27","ListedOn":"2026-06-26"}
+  ],
+  "Reports":[
+    {"Number":14828,"On":"2025-09-22","Home":"shakhtar","Away":"zorya","Venue":702550,"Ground":"Arena Lviv","GroundRu":"Арена Львов"},
+    {"Number":14941,"On":"2026-04-23","Home":"zorya","Away":"shakhtar","Venue":703448,"Ground":"Dynamo · V. Lobanovskyi","GroundRu":"Динамо им. В. Лобановского"}
+  ]
+}

@@ -29,11 +29,16 @@ public sealed record SelfDescription(string Birthplace, string Nationality, stri
     string[] Cultures, LocalIdentity Belonging, PoliticalLife Politics, string Affiliation, string Tradition,
     string Practice, bool SharePlace, bool ShareCultures, bool SharePolitics)
 {
+    // Only an explicit link pins a register entry. Identical free text from
+    // older saves remains private text without any inferred civic attributes.
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public CityId? BirthCity { get; init; }
     public static SelfDescription Blank => new("","","","",[],LocalIdentity.Unspecified,PoliticalLife.Unspecified,
         "","","",false,false,false);
     private static bool ValidPart(string? text) => text is { Length: <= SupporterIdentity.MaximumTerm }
         && text.Trim() == text && !text.Any(c => char.IsControl(c) || char.GetUnicodeCategory(c) == System.Globalization.UnicodeCategory.Format);
-    public bool Valid() => Enum.IsDefined(Belonging) && Enum.IsDefined(Politics) &&
+    public bool Valid() => (BirthCity == null || Matchbook.First.Places.Any(p => p.Id == BirthCity && p.Named(Birthplace))) &&
+        Enum.IsDefined(Belonging) && Enum.IsDefined(Politics) &&
         new[] { Birthplace,Nationality,Ethnicity,Region,Affiliation,Tradition,Practice }.All(ValidPart) &&
         Cultures is { Length: <= SupporterIdentity.MaximumEntries } && Cultures.All(t => ValidPart(t) &&
             t.Length != 0 && !t.Contains(';')) && Cultures.Distinct(StringComparer.OrdinalIgnoreCase).Count()==Cultures.Length &&

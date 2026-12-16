@@ -112,7 +112,7 @@ public sealed partial class JsonCampaignStore
                     closings[visit.Venue!.Value].Any(end => positions[end.Id] < shift))
                     throw new InvalidDataException("An exhibition invitation requires an actual shift before closure.");
             }
-            else if (!activities.TryGetValue(work,out var session) || session.On != visit.On ||
+            else if (!activities.TryGetValue(work,out var session) || session.On != visit.On || session.ReportNumber != null ||
                 session.Kind != (visit.Activity == CityActivity.Training ? PersonalActionKind.Study : PersonalActionKind.Volunteer))
                 throw new InvalidDataException("A city invitation needs the agreed activity.");
         }

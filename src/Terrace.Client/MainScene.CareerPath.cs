@@ -538,6 +538,11 @@ public partial class MainScene
             if (activity.Kind == PersonalActionKind.Study)
                 PrintLine(note, BiographyText("Logistics sessions to date", "Занятий по логистике на сегодня"),
                     $"{career.EducationSessions} / {PersonalCareer.EducationTarget}");
+            if (activity.ReportNumber is { } number && Matchbook.First.Sheet(number) is { } report)
+            {
+                PrintLine(note, BiographyText("Ground in the report","Стадион по протоколу"), BookCaption(report));
+                Link("matchbook", "Read the match report", "Открыть протокол", () => OpenPersonalReport(number));
+            }
             if (activity.Kind == PersonalActionKind.Volunteer)
                 PrintLine(note, BiographyText("Workshop weeks to date", "Недель практики на сегодня"),
                     _simulator.CareerPractice().WorkshopWeeks.ToString(UiCulture));
@@ -553,6 +558,11 @@ public partial class MainScene
         {
             if (disclosure.Description is { } details)
             {
+                if (details.BirthCity is { } home && Matchbook.First.Places.FirstOrDefault(c => c.Id == home) is { } town)
+                {
+                    var sheet = Matchbook.First.Reports.First(s => s.Venue == town.Key || Matchbook.First.Team(s.Home).City == town.Key);
+                    Link("birthplace", "Find birthplace in the atlas", "Найти место рождения в атласе", () => OpenPersonalReport(sheet.Number));
+                }
                 foreach (var (key, value) in new[] {
                     (BiographyText("Birthplace","Место рождения"),details.Birthplace),
                     (BiographyText("Nationality","Национальная идентичность"),details.Nationality),

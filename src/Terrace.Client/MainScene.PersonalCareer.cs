@@ -156,6 +156,12 @@ public partial class MainScene
     private void ToggleCareerMode()
     {
         _careerRejection = null;
+        _personalReport = null;
+        if (_bookNumber != null)
+        {
+            _bookNumber = null;
+            ShowMatchbook();
+        }
         if (_world.Career is { } career) _simulator.SetPersonalMode(!career.IsPersonalMode);
         else
         {

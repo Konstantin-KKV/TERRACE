@@ -105,6 +105,11 @@ public partial class MainScene
 
     private void BuildCityLife(VBoxContainer page,PersonalCareer career,Character supporter)
     {
+        if (_personalReport is { } number)
+        {
+            PersonalReportShelf(page,number);
+            return;
+        }
         var city = supporter.Locality ?? _world.Clubs[supporter.ClubAffinity].City;
         var hosts = _simulator.CareerOrganizations().Where(o => _simulator.LocalityOf(o) == city && !_world.IsDissolved(o.Id)).ToList();
         var spread = Columns(page,9);
@@ -114,7 +119,10 @@ public partial class MainScene
         var hours = _simulator.PersonalFreeHours(_world.CurrentDate);
         CareerKicker(calendar,BiographyText($"MY TOWN   /   {hours}h FREE   ·   {Money(cash)} IN HAND",
             $"МОЙ ГОРОД   /   СВОБОДНО {hours} Ч   ·   НА РУКАХ {Money(cash)}"),Burgundy);
-        EditorialLabel(calendar,AtlasCityLabel(city),34,Ink);
+        var cityHeader = Columns(calendar,8);
+        EditorialLabel(cityHeader,AtlasCityLabel(city),34,Ink).SizeFlagsHorizontal = SizeFlags.ExpandFill;
+        RoomLink(cityHeader,BiographyText("Match reports","Протоколы"),
+            ()=>OpenPersonalReport(Matchbook.First.Reports[0].Number)).Name="city-reports";
         Rule(calendar,Ink,2);
         if (hosts.Count == 0)
         {

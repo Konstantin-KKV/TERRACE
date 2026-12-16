@@ -186,6 +186,28 @@ public partial class MainScene
             return button;
         }
         var birth = Entry(left,"birth",card.Birthplace,T("Birthplace","Место рождения"));
+        var link = RoomLink(left,"",()=>{},arrow:false);
+        link.Name = "self-birth-index";
+        link.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+        link.ToggleMode = true;
+        link.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+        BookTown linkedTown = null;
+        void Suggest(string text)
+        {
+            linkedTown = Matchbook.First.Places.FirstOrDefault(t => t.Named(text.Trim()));
+            link.Visible = linkedTown != null;
+            link.SetPressedNoSignal(linkedTown != null && linkedTown.Id == card.BirthCity);
+            if (linkedTown != null) LabelLink(link.ButtonPressed);
+        }
+        void LabelLink(bool attached)
+        {
+            if (linkedTown == null) return;
+            link.Text = (attached ? T("In my atlas · ","В моём атласе · ") : T("Link to my atlas · ","Связать с моим атласом · ")) +
+                linkedTown.Local+" / "+linkedTown.Name;
+        }
+        link.Toggled += LabelLink;
+        birth.TextChanged += Suggest;
+        Suggest(birth.Text);
         var nation = Entry(left,"nation",card.Nationality,T("National identity","Национальная идентичность"));
         var ethnicity = Entry(left,"ethnicity",card.Ethnicity,T("Ethnic identity","Этническая идентичность"));
         var cultures = Entry(left,"culture",string.Join("; ",card.Cultures),T("Cultures · use semicolons","Культуры · через точку с запятой"),496);
@@ -208,7 +230,8 @@ public partial class MainScene
             var names = cultures.Text.Split(';',StringSplitOptions.RemoveEmptyEntries|StringSplitOptions.TrimEntries);
             var data = new SelfDescription(birth.Text.Trim(),nation.Text.Trim(),ethnicity.Text.Trim(),region.Text.Trim(),
                 names,(LocalIdentity)local.Selected,(PoliticalLife)politics.Selected,faith.Text.Trim(),tradition.Text.Trim(),practice.Text.Trim(),
-                exposePlace.ButtonPressed,exposeCultures.ButtonPressed,exposePolitics.ButtonPressed);
+                exposePlace.ButtonPressed,exposeCultures.ButtonPressed,exposePolitics.ButtonPressed)
+                { BirthCity = link.ButtonPressed ? linkedTown?.Id : null };
             if (!data.Valid() || data.Same(card))
             {
                 notice.Text = data.Same(card) ? T("Nothing has changed.","Изменений нет.") :

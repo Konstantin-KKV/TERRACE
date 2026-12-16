@@ -91,9 +91,15 @@ public partial class MainScene
             if (_atlasMatches.Visible && _atlasMatches.GetChildren().OfType<Button>().FirstOrDefault() is { } first)
                 first.EmitSignal(BaseButton.SignalName.Pressed);
         };
+        var reports = RoomLink(directory, BiographyText("Match reports", "Протоколы"), () =>
+            OpenMatchbook(_bookNumber == null ? Matchbook.First.Reports[0].Number : null),arrow:false);
+        reports.Name = "atlas-reports";
+        reports.TooltipText = BiographyText("Club city and match ground · logistics practice", "Город клуба и поле матча · практика логистики");
         var groundBook = RoomLink(directory, FanzineCopy("World ground atlas", "Атлас стадионов мира"), OpenVerifiedGroundBook);
         groundBook.Name = "world-open-ground-atlas";
         groundBook.SizeFlagsHorizontal = SizeFlags.ShrinkEnd;
+        _bookShelf = new VBoxContainer { Name="matchbook", Visible=false };
+        _atlasRoot.AddChild(_bookShelf);
         var spread = new HBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
         spread.AddThemeConstantOverride("separation", 0);
         _atlasRoot.AddChild(spread);
@@ -243,6 +249,7 @@ public partial class MainScene
         if (_atlasCities.Count == 0) return;
 
         FindAtlasPlaces(_atlasFind.Text);
+        ShowMatchbook();
         _atlasDirectory.Clear();
         _atlasDirectory.AddItem(_world.Sandbox != null ? BiographyText("Pilot map", "Карта пилотной лиги") : AtlasUi(norhaven ? "foreign-directory" : "veyland-directory"));
         foreach (var city in _atlasDirectoryCities)
@@ -309,7 +316,8 @@ public partial class MainScene
             .OrderByDescending(item => Whole(item.City.Name) || Whole(AtlasCityLabel(item.City.Name))
                 || item.City.Ids.Any(id => _world.RegionFor(id) is { } area && Whole(area.Cities[id.Value])))
             .ThenBy(item => item.City.Name, StringComparer.Ordinal).ToList();
-        if (matches.Count == 0)
+        var sheets = ReportSearch(Match);
+        if (matches.Count == 0 && sheets.Length == 0)
             OverviewLabel(_atlasMatches, BiographyText("No matching places", "Мест не найдено"), 18, TerraceDesign.Text);
         foreach (var item in matches.Take(6))
         {
@@ -323,6 +331,11 @@ public partial class MainScene
                 _atlasFind.GrabFocus();
             });
             pick.SetMeta("city", item.City.Name);
+        }
+        foreach (var sheet in sheets)
+        {
+            var title = BiographyText("Report", "Протокол") + $"   {sheet.On:dd.MM.yyyy}   /   " + BookCaption(sheet);
+            RoomLink(_atlasMatches,title,() => OpenMatchbook(sheet.Number)).Name = "atlas-report-"+sheet.Number;
         }
         if (matches.Count > 6)
             OverviewLabel(_atlasMatches, BiographyText($"6 of {matches.Count} · Narrow your search",

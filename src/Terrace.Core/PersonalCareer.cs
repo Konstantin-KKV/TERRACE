@@ -146,7 +146,11 @@ public sealed partial record PersonalCareer(CharacterId CharacterId, DateOnly St
     public bool IsRetired => CurrentRetirement() is not null;
 }
 
-public sealed record PersonalActivity(PersonalActionKind Kind, DateOnly On, int Hours, EventId RecordId, Guid? TransactionId);
+public sealed record PersonalActivity(PersonalActionKind Kind, DateOnly On, int Hours, EventId RecordId, Guid? TransactionId)
+{
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public int? ReportNumber { get; init; }
+}
 
 public sealed record CareerCommitment(CareerCommitmentKind Kind, DateOnly On, int Hours, EventId RecordId,
     OrganizationId? OrganizationId = null, CharacterId? Counterpart = null, Guid? Subject = null);
