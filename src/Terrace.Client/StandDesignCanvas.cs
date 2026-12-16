@@ -63,7 +63,8 @@ public partial class StandDesignCanvas : Control
     public Action<int> ZoomStep { get; set; }
     internal string Metres { get; set; } = "m";
     private Vector2 Pitch => new(_cell, _cell * _columns * StandPrintFormat.Workshop.HeightMm / StandPrintFormat.Workshop.WidthMm / _rows);
-    private bool _registration;
+    private bool _registration, _safeArea;
+    public void ShowSafeArea(bool enabled) { _safeArea = enabled; QueueRedraw(); }
     public void SetRegistration(bool enabled) { _registration = enabled; QueueRedraw(); }
     public void SetGrid(bool value) { _showGrid = value; QueueRedraw(); }
     public void SetZoom(float factor)
@@ -339,6 +340,12 @@ public partial class StandDesignCanvas : Control
                 DrawDashedLine(grid.Position + v, grid.End - new Vector2(grid.Size.X-v.X, 0), ink, 2, 6);
                 DrawDashedLine(grid.Position + h, grid.End - new Vector2(0, grid.Size.Y-h.Y), ink, 2, 6);
             }
+        }
+        if (_safeArea && _rows > 2 && _columns > 2)
+        {
+            var inset = new Rect2(origin + Pitch,grid.Size - Pitch * 2);
+            Dashed(inset,Ink,4f);
+            Dashed(inset,Paper,2f);
         }
         Dashed(grid, TerraceDesign.Focus, 1f);
         for (var index = 0; index < _layers.Count; index++)

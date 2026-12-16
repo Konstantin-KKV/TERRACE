@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Godot;
+using Terrace.Application;
 using Terrace.Core;
 using Terrace.Simulation;
 
@@ -105,7 +106,9 @@ public partial class MainScene
             ("left", BiographyText("Left", "Влево")), ("right", BiographyText("Right", "Вправо")),
             ("up", BiographyText("Up", "Вверх")), ("down", BiographyText("Down", "Вниз")),
             ("flip", BiographyText("Reflect", "Отразить")), ("copy", BiographyText("Copy set", "Копия набора")),
-            ("ink", BiographyText("Apply ink", "Нанести цвет")) })
+            ("ink", BiographyText("Apply ink", "Нанести цвет")),
+            ("across", BiographyText("Space across","Распределить по ширине")),
+            ("downward", BiographyText("Space vertically","Распределить по высоте")) })
         {
             var button = AddButton(row, label, () => ApplyBatch(action));
             button.Name = "design-batch-" + action;
@@ -152,7 +155,25 @@ public partial class MainScene
                 "up" => layer.Row == 0, "down" => layer.Row + layer.Height >= sector.Rows, _ => false
             })) return WorkshopUi("align-no-room");
         }
+        if (action is "across" or "downward")
+        {
+            if (ids.Length < 2) return BiographyText("Mark at least two layers.","Включите в группу хотя бы два слоя.");
+            if (ids.Any(i => _draftLayers[i].Hidden))
+                return BiographyText("Show hidden layers in the set first.","Сначала покажите скрытые слои в группе.");
+            var layout = SpacedCuts(ids,sector,action == "across");
+            if (layout == null) return WorkshopUi("align-no-room");
+            if (layout.SequenceEqual(ids.Select(i => _draftLayers[i]))) return WorkshopUi("align-already");
+        }
         return null;
+    }
+
+    private DesignElement[] SpacedCuts(int[] ids, StandSector sector, bool across)
+    {
+        var cuts = ids.Select(i => _draftLayers[i]).ToArray();
+        var offsets = CutSpacing.Spread(cuts.Select(c => across ? (c.Column,c.Width) : (c.Row,c.Height)).ToArray(),
+            across ? sector.Columns : sector.Rows,SafeInset);
+        return offsets == null ? null : cuts.Select((cut,i) => across
+            ? cut with { Column = offsets[i] } : cut with { Row = offsets[i] }).ToArray();
     }
 
     private void ApplyBatch(string action)
@@ -160,7 +181,7 @@ public partial class MainScene
         var ids = BatchIndices();
         if (BatchProblem(ids, action) is not null) return;
         var axis = ids.Min(i => _draftLayers[i].Column) + ids.Max(i => _draftLayers[i].Column + _draftLayers[i].Width);
-        var next = ids.Select(i => {
+        var next = action is "across" or "downward" ? SpacedCuts(ids,DesignSector(),action == "across") : ids.Select(i => {
             var cut = _draftLayers[i];
             return action switch
             {

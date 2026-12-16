@@ -339,11 +339,13 @@ public partial class MainScene
         zoom.ItemSelected += index => _designCanvas.SetZoom(zoom.GetItemId((int)index) / 100f);
         header.AddChild(zoom);
         BuildSketchEntrance(header);
-        var marks = AddButton(registration, BiographyText("Guides", "Оси"), () => { });
-        marks.Name = "design-guides";
-        marks.ToggleMode = true;
+        var guides = new HFlowContainer();
+        registration.AddChild(guides);
+        var marks = new CheckButton { Text = BiographyText("Guides", "Оси"), Name = "design-guides" };
+        guides.AddChild(marks);
         marks.TooltipText = BiographyText("Centre and thirds · excluded from the print", "Центр и трети · не печатаются");
         marks.Toggled += value => _designCanvas.SetRegistration(value);
+        AddPlacementControls(guides);
         var proofExtras = BuildOppositeTerrace(projection);
         var supplies = DraftWell(projection, "design-supply-scroll", 130);
         supplies.AddThemeConstantOverride("separation", 5);

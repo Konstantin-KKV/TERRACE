@@ -681,11 +681,46 @@ public partial class MainScene
         return ImageTexture.CreateFromImage(sample);
     }
 
+    private CheckButton _snapToGuide, _marginGuide;
+    private Label _alignmentCaption;
+    private int SafeInset => _marginGuide.ButtonPressed ? 1 : 0;
+
+    private void AddPlacementControls(Container guides)
+    {
+        _snapToGuide = new CheckButton { Text = BiographyText("Snap moves","Привязка"), Name = "design-snap" };
+        guides.AddChild(_snapToGuide);
+        _snapToGuide.TooltipText = _snapToGuide.AccessibilityDescription = BiographyText(
+            "Drag or nudge to within one seat of the centre or an edge to snap. Turn off to place by hand.",
+            "При сдвиге мышью или стрелками слой притягивается к центру или краю за одну ячейку. Отключите для ручной расстановки.");
+        _marginGuide = new CheckButton { Text = BiographyText("One-cell margin","Поле в одну ячейку"), Name = "design-safe-area" };
+        guides.AddChild(_marginGuide);
+        _marginGuide.TooltipText = _marginGuide.AccessibilityDescription = BiographyText(
+            "Inset alignment, spacing and snapping by a seat. The guide stays off the print.",
+            "Сдвигает линии выравнивания, распределения и привязки внутрь на одну ячейку. На печать линия не попадает.");
+        _marginGuide.Toggled += enabled =>
+        {
+            _alignmentCaption.Text = enabled ? BiographyText("Inside margin","Внутри поля") : WorkshopUi("align");
+            _designCanvas.ShowSafeArea(enabled);
+            UpdateEditingControls();
+            RefreshLinkedCuts();
+        };
+    }
+
+    private DesignElement SnapMove(DesignElement before, DesignElement moved, StandSector sector)
+    {
+        if (!_snapToGuide.ButtonPressed || before.Width != moved.Width || before.Height != moved.Height) return moved;
+        return moved with
+        {
+            Column = CutSpacing.Snap(before.Column,moved.Column,moved.Width,sector.Columns,SafeInset),
+            Row = CutSpacing.Snap(before.Row,moved.Row,moved.Height,sector.Rows,SafeInset)
+        };
+    }
+
     private void BuildLayerAlignment(VBoxContainer board)
     {
         var row = new HFlowContainer();
         board.AddChild(row);
-        var caption = new Label { Text = WorkshopUi("align") };
+        var caption = _alignmentCaption = new Label { Text = WorkshopUi("align") };
         caption.AddThemeColorOverride("font_color", BoardNote);
         row.AddChild(caption);
         foreach (var edge in AlignEdges)
@@ -789,6 +824,7 @@ public partial class MainScene
         if (CutLocked(index) || index != _selectedLayer || !HasSelectedLayer || DesignSector() is not { } sector) return;
         var current = _draftLayers[index];
         var candidate = current with { Row = box.Position.Y, Column = box.Position.X, Height = box.Size.Y, Width = box.Size.X };
+        candidate = SnapMove(_gestureBefore?.Layers[index] ?? current,candidate,sector);
         if (candidate == current || !CanPlace(current, candidate, sector)) return;
         _gestureBefore ??= new LayerDraftStep(_draftLayers.ToArray(), _selectedLayer, "move");
         _draftLayers[index] = candidate;
@@ -834,11 +870,12 @@ public partial class MainScene
 
     private void NudgeLayer(Vector2I delta, bool resize)
     {
-        if (!HasSelectedLayer) return;
+        if (!HasSelectedLayer || DesignSector() is not { } sector) return;
         var current = _draftLayers[_selectedLayer];
         TransformLayer(resize
             ? current with { Width = current.Width + delta.X, Height = current.Height + delta.Y }
-            : current with { Row = current.Row + delta.Y, Column = current.Column + delta.X }, resize ? "resize" : "move", coalesce: true);
+            : SnapMove(current,current with { Row = current.Row + delta.Y, Column = current.Column + delta.X },sector),
+            resize ? "resize" : "move", coalesce: true);
     }
 
     // ---- duplicate, alignment ----
@@ -869,14 +906,14 @@ public partial class MainScene
             TransformLayer(Aligned(_draftLayers[_selectedLayer], sector, edge), "align");
     }
 
-    private static DesignElement Aligned(DesignElement element, StandSector sector, string edge) => edge switch
+    private DesignElement Aligned(DesignElement element, StandSector sector, string edge) => edge switch
     {
-        "left" => element with { Column = 0 },
+        "left" => element with { Column = SafeInset },
         "centre" => element with { Column = (sector.Columns - element.Width) / 2 },
-        "right" => element with { Column = sector.Columns - element.Width },
-        "top" => element with { Row = 0 },
+        "right" => element with { Column = sector.Columns - element.Width - SafeInset },
+        "top" => element with { Row = SafeInset },
         "middle" => element with { Row = (sector.Rows - element.Height) / 2 },
-        "bottom" => element with { Row = sector.Rows - element.Height },
+        "bottom" => element with { Row = sector.Rows - element.Height - SafeInset },
         _ => element
     };
 
@@ -1192,13 +1229,18 @@ public partial class MainScene
             if (element is not null && sector is not null)
             {
                 var target = Aligned(element, sector, edge);
-                reason = target == element ? WorkshopUi("align-already")
+                bool horizontal = edge is "left" or "right" or "centre";
+                var room = horizontal ? sector.Columns - element.Width : sector.Rows - element.Height;
+                reason = room < SafeInset * 2 ? WorkshopUi("align-no-room")
+                    : target == element ? WorkshopUi("align-already")
                     : CanPlace(element, target, sector) ? null : WorkshopUi("align-no-room");
             }
             if (CutLocked(_selectedLayer)) reason = LockedReason;
             SetAvailability(button, reason);
             if (reason is null && element is not null && sector is not null)
-                button.TooltipText = WorkshopUi($"align-tip-{edge}") + (CentreIsUneven(element, sector, edge) ? " " + WorkshopUi("align-half") : string.Empty);
+                button.TooltipText = SafeInset > 0 && edge is not ("centre" or "middle")
+                    ? BiographyText("Align to the one-cell margin.","Выровнять по полю в одну ячейку.")
+                    : WorkshopUi($"align-tip-{edge}") + (CentreIsUneven(element, sector, edge) ? " " + WorkshopUi("align-half") : string.Empty);
         }
         _designInspectorTitle.Text = element is null ? WorkshopUi("inspector-new") : WorkshopUi("inspector-selected", _selectedLayer + 1);
     }
