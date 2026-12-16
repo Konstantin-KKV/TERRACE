@@ -119,7 +119,12 @@ public sealed partial class CampaignSimulator
             throw new InvalidOperationException("Recheck the host, time, fee and venue.");
         // The established two-hour commitment supplies relationship changes, scheduling,
         // personal receipts and shift consequences. Do not book a second two-hour action.
-        DoCareerChoice(CareerCommitmentKind.MeetSupporter,session.Group,host);
+        // This is the host of a published activity, even if both parties recently travelled.
+        // Never reinterpret a city fee as a private introduction or album conversation.
+        const CareerCommitmentKind kind = CareerCommitmentKind.MeetSupporter;
+        if (CareerChoiceBlockedReason(career,kind,GetOrganization(session.Group),host,null) is { } problem)
+            throw new InvalidOperationException(problem);
+        RecordCareerCommitment(career,kind,MeetCareerSupporter(career.CharacterId,host),session.Group,host);
         var meeting = career.Commitments[^1].RecordId;
         var payment = PersonalPayment(career.CharacterId,-session.Cost,CityVisit.Fee);
         var receipt = AddPersonalHistory(CityVisit.HistoryType,

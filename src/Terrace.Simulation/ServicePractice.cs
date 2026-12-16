@@ -28,7 +28,8 @@ public sealed partial class CampaignSimulator
             foreach (var record in ServiceRecord.ForTeam(_world,group.Id,day.AddDays(-1)))
             {
                 var id = record.Member;
-                if (actor.Skills.Contains(record.Skill) || id == actor.Id || used.Contains(id.Value) || meetings.ContainsKey(id)
+                if (actor.Skills.Contains(record.Skill) || id == actor.Id || used.Contains(id.Value)
+                    || meetings.TryGetValue(id,out var invite) && invite.Block is null or GuestInvitation.Later or GuestInvitation.Declined
                     || !voters.Contains(id) || !record.WorkedTogether(actor.Id)
                     || !ServiceRecord.HadMeeting(career,group.Id,id,day)
                     || TieOf(id,actor.Id) is not { Known: true, Trust: > 0 }

@@ -21,6 +21,29 @@ func run() -> void:
     while node("read-day") == null and Time.get_ticks_msec() < deadline: await process_frame
     for frame in 5: await process_frame
     if not check(node("read-day") != null, "Missing career after load"): return
+    if args.has("--city-witness"):
+        if not await click("read-city-life",true):return
+        var hosts := node("city-group") as OptionButton
+        for i in hosts.item_count:
+            if hosts.get_item_text(i) == "Test party 3":
+                hosts.select(i)
+                hosts.item_selected.emit(i)
+                break
+        for frame in 6:await process_frame
+        if not await capture("01-midweek.png") or not await click("city-attend",true):return
+        var attended := await read_pointer_save()
+        var fees: Array = attended.Transactions.filter(func(t):return t.Category == "Personal: City session")
+        var guests: Array = attended.History.filter(func(r):return r.Type == "PrivateGuestConversation")
+        if not check(attended.PersonalCareer.CityVisits.size() == 1 and fees.size() == 1 and guests.is_empty(),
+            "Print session consumed guest topic or double charged"):return
+        if not await capture("02-print.png") or not await click(choose("Load","Загрузить")):return
+        if not await click("read-city-life",true):return
+        var resumed := await read_pointer_save()
+        if not check(resumed.PersonalCareer.CityVisits == attended.PersonalCareer.CityVisits and
+            FileAccess.get_sha256(source) == checksum,"Lost the city visit or changed the source"):return
+        print("GODOT LOCAL WITNESS PASS ", choose("EN","RU"), " ", root.size, " fee=",fees[0].Amount)
+        root.close_requested.emit()
+        return
     if args.has("--desk"):
         if not await click("campaign-career-mode", true): return
         if not select_group("Test party 8"): return

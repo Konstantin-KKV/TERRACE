@@ -33,7 +33,7 @@ if (args[0] == "--legacy")
     return;
 }
 
-if (args is ["--slot" or "--quota-slot", var destination])
+if (args is ["--slot" or "--quota-slot" or "--city-witness", var destination])
 {
     if (Directory.Exists(destination)) throw new ArgumentException("Use an unused scratch directory.");
     using var pack = typeof(RegionalCircuitCampaign).Assembly.GetManifestResourceStream("Terrace.Content.regional-rhine.json")!;
@@ -44,7 +44,7 @@ if (args is ["--slot" or "--quota-slot", var destination])
     world.Fixtures.Add(new Fixture(new FixtureId(world.NextDeterministicGuid()), clubs[0], clubs[13], world.CurrentDate.AddDays(17)));
     world.Fixtures.Add(new Fixture(new FixtureId(world.NextDeterministicGuid()), clubs[1], clubs[13], world.CurrentDate.AddDays(24)));
     sim.AdvanceTo(world.CurrentDate.AddDays(12));
-    if (args[0] == "--quota-slot")
+    if (args[0] is "--quota-slot" or "--city-witness")
     {
         sim.SetPersonalMode(false);
         var first = world.Fixtures.Single(f => f.HomeClubId == clubs[0] && f.AwayClubId == clubs[13]);
@@ -57,6 +57,8 @@ if (args is ["--slot" or "--quota-slot", var destination])
             {
                 var member = new CharacterId(world.NextDeterministicGuid());
                 world.Characters.Add(member, new Character(member, $"Traveller {size}-{i}", new DateOnly(1990, 5, 1), clubs[13]));
+                if (args[0] == "--city-witness" && size == 3 && i == 1)
+                    world.Characters[member].Skills.Add(CharacterSkill.CulturalWork);
                 group.Members.Add(member, i == 0 ? MembershipStatus.Organizer : MembershipStatus.RegularMember);
                 if (i == 0) group = group with { LeaderId = member };
             }
@@ -67,6 +69,16 @@ if (args is ["--slot" or "--quota-slot", var destination])
         world.SelectOrganization(initial);
         sim.SetPersonalMode(true);
         if (sim.GuestTickets(first.Id) is not { Remaining: 1, Protected: 1 }) throw new InvalidDataException("Guest pool setup failed.");
+        if (args[0] == "--city-witness")
+        {
+            sim.BookPersonalTrip(first.Id,PersonalTravel.AwayRail);
+            sim.AdvanceTo(first.Date.AddDays(4));
+            var host = world.Organizations.Values.Single(g => g.Name == "Test party 3");
+            var offer = sim.PreviewCitySession(host.Id,CityActivity.PrintTable,world.CurrentDate);
+            if (offer.Block != null || !sim.PersonalProgressionChoices(host.Id)
+                .Any(c => c.Counterpart == offer.Host && c.GuestInvitation?.Block == GuestInvitation.Familiar))
+                throw new InvalidDataException("A city host with a separate blocked guest topic is required.");
+        }
     }
     string slot = Path.Combine(Directory.CreateDirectory(destination).FullName, "sample.json.gz");
     var store = new JsonCampaignStore();

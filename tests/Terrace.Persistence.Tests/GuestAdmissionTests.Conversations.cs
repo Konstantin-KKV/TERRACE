@@ -8,6 +8,42 @@ public sealed partial class GuestAdmissionTests
     private static CareerChoice Meeting(CampaignSimulator sim, OrganizationId group, CharacterId guest) =>
         sim.PersonalProgressionChoices(group).Single(c => c.Kind == CareerCommitmentKind.MeetSupporter && c.Counterpart == guest);
 
+    [Theory]
+    [InlineData(true,false)]
+    [InlineData(false,false)]
+    [InlineData(true,true)]
+    public void APrintTableWithAnAwayWitnessIsAnIndependentAppointment(bool organizer, bool met)
+    {
+        var (world, sim, a, _, match, _) = Start();
+        var actor = world.Career!.CharacterId;
+        var owner = world.Organizations[a];
+        var host = organizer ? owner.LeaderId!.Value : owner.Members.Keys.First(id => id != owner.LeaderId);
+        world.Characters[host].Skills.Add(CharacterSkill.CulturalWork);
+        Pay(world,sim,a,match);
+        sim.BookPersonalTrip(match.Id,PersonalTravel.AwayRail);
+        sim.AdvanceTo(match.Date.AddDays(1));
+        if (met) sim.DoCareerChoice(CareerCommitmentKind.MeetSupporter,a,host);
+        sim.AdvanceTo(match.Date.AddDays(4));
+        var today = world.CurrentDate;
+        var invitation = Meeting(sim,a,host).GuestInvitation!;
+        Assert.Equal(met ? GuestInvitation.Previous : organizer ? null : GuestInvitation.Familiar, invitation.Block);
+        var offer = sim.PreviewCitySession(a,CityActivity.PrintTable,today);
+        Assert.Null(offer.Block);
+        Assert.Equal(host,offer.Host);
+        var hours = sim.PersonalFreeHours(today);
+        var cash = world.PersonalBalance(actor);
+        var local = sim.AttendCitySession(offer);
+        Assert.Equal(hours - CityVisit.Hours,sim.PersonalFreeHours(today));
+        Assert.Equal(cash - offer.Cost,world.PersonalBalance(actor));
+        Assert.Throws<InvalidOperationException>(() => sim.AttendCitySession(offer));
+        var reopened = Reload(world);
+        var meeting = Assert.Single(reopened.Career!.Commitments,c => c.RecordId == local.Meeting);
+        Assert.Null(meeting.Subject);
+        Assert.Equal("CareerCommitment",reopened.History.Single(e => e.Id == meeting.RecordId).Type);
+        Assert.Equal(met ? 1 : 0,reopened.History.Count(e => e.Type == GuestConversation.Evidence));
+        Assert.Single(reopened.Career.CityVisits!);
+    }
+
     [Fact]
     public void Actual_shared_admission_opens_a_private_introduction_without_creating_trust()
     {
