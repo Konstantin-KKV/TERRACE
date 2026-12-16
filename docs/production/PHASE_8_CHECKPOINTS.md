@@ -179,3 +179,5 @@ This history records exact implementation revisions in subsequent evidence commi
 | db2ad6a | [Licence funding](../qa/PHASE_8_CONTINUITY.md) | 416 + 948 tests, 15 observers, eight native cases and 28 captures. |
 | effbe53 | Recovery and Mac build | 1,364 tests from a fresh clone. Both installed art and fallback save and load passed. Verified 502 gallery captures, six earlier recordings and checksums. |
 | a9140e5 | [Reader letters](../qa/PHASE_8_LETTERS.md) | 416 + 954 tests, 16 observers, eight native runs and 44 captures. Stricter observer rechecked 158 historical case/language pairs. |
+| 7a25aae | Recovery and Mac build | Restored 1,370 tests, 510 gallery frames and six prior recordings with verified checksums. Save and reload passed with and without local art. |
+| 56d9d38 | [Local newspaper profiles](../qa/PHASE_8_LETTERS.md) | 416 + 961 tests, 16 observer checks, 8 native runs, 50 captures and 50/100-year result paging. |

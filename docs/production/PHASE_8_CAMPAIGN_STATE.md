@@ -201,3 +201,7 @@ The registers have 169 implemented (104 scoped passes and 65 to recheck), 558 pa
 ## Through a9140e5
 
 199 implemented (137 scoped passes and 62 to recheck), 549 partial, 41 missing, one blocked. 1,370 automated tests passed. The local board connects an existing co-attendee and a dated article to public correspondence or a private meeting. Next extend profiles and source selection. V731 remains open beyond the domestic ownership and licensing pilots.
+
+## Through 56d9d38
+
+200 implemented (138 scoped passes and 62 to recheck), 549 partial, 40 missing, one blocked. 1,377 automated tests passed. Newspaper source links and publication ownership now survive personal and group changes. Next connect optional creative credits to the joint issue, a sold copy, and a real deployed revision. Preserve separate institutional accounts.

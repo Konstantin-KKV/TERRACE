@@ -158,3 +158,7 @@ In the northern pilot try a split trust bid, register the delegation and book th
 ### Reader letters
 
 Book a home banner with North Stand Collective. Begin as Aida, attend and file a short column for In the End. Publish, share and advance one day. Correct the account. Hide the witness's letters, save and reload, then show them again. Compare replying in public with meeting privately. In My path reopen the source. Switch to organization mode and verify that the newspaper contains only the public conversation.
+
+### Local profiles
+
+From Personal career → Press, publish a report and keep it off the board first. Check that the newspaper does not list the reporter. Share the report, pin it to the profile, save and reload. In organization mode use Accounts and archive → Terrace paper → Contributors and clubs. Check the reporter, witness, club and paper against the same result. Only the reporter pins the observation. Open a signed group statement from its profile and compare its signer after changing leadership. A dated clipping has no link to the current directory.

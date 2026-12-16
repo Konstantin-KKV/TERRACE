@@ -220,7 +220,7 @@ Existing evidence or nearest integration point — `src/Terrace.Simulation/Publi
 
 ### V325
 
-P8-325–337 · The filtered paper is read-only. Add offline identities, verified shares, visibility, replies and bounded contextual NPC reactions without changing authority.
+P8-325–337 · The local board has attributed profiles, posts, letters, statements, corrections, personal pins, local mute and dated links. Extend creative ownership, visibility, reactions and audience decisions without changing authority.
 
 Existing evidence or nearest integration point — `src/Terrace.Client/MainScene.NewsDesk.cs`, `tests/Terrace.Simulation.Tests/PublicNewsTests.cs`
 
@@ -537,3 +537,5 @@ V731 and V756 now share a [first home decision](../qa/PHASE_8_CONTINUITY.md). Ne
 The [limited gate contribution](../qa/PHASE_8_CONTINUITY.md) links V731 to paid attendance. The wider institution gate still needs operating finances and successors. V325 can proceed on published local dispatches and recorded match results. Check source ownership, privacy, independent profiles, correction links and capped replies without duplicating existing reporting.
 
 V325 now has a [two-way local board](../qa/PHASE_8_LETTERS.md). Extend it through the real individual, club, organization and publication sources. Keep historic attribution, private correspondence and current posting authority separate. Preserve signed issues, office succession and the annual recap.
+
+V325 now has [separate profiles and source links](../qa/PHASE_8_LETTERS.md). Connect the portfolio to an actual shared report, the original approved revision, both contributors and a settled joint sale. Check that ordinary issues, private drafts and unperformed commissions cannot claim the cover, and that displaying credit creates neither ownership nor income.
