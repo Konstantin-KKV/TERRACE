@@ -100,6 +100,7 @@ public partial class MainScene
         })
             PrintLine(notices, (stage == phase ? "→  " : "") + label, MatchDate(date), stage == phase ? Burgundy : Ink);
 
+        PrintDepotPlacement(notices,crisis);
         if (crisis.Response is { } response && (crisis.OrganizerId == id || response.PartnerId == id))
         {
             CultureLabel(_regionalEconomy).Text = response.Kind == CrisisResponseKind.MutualAid
@@ -112,7 +113,7 @@ public partial class MainScene
                 ? BiographyText($"The authority accelerated recovery after receiving {hearing.Endorsements} endorsements.", $"Срок восстановления сокращён. Получено подтверждений · {hearing.Endorsements}.")
                 : BiographyText("The authority kept the original timetable.", "Сроки восстановления оставлены без изменений.");
         }
-        if (crisis.OrganizerId != id || crisis.Response is not null || stage is EconomicStage.Recovering or EconomicStage.Stable) return;
+        if (crisis.OrganizerId != id || crisis.Response is not null || crisis.Hearing is not null || stage is EconomicStage.Recovering or EconomicStage.Stable) return;
 
         var partner = _simulator.MutualAidPartner(id);
         if (partner is not null)
@@ -184,12 +185,66 @@ public partial class MainScene
         PrintLine(sheet, summary, CashbookRemainder(available - allocated), allocated > available ? Burgundy : Ink);
     }
 
+    private string PlacementText(string kind)
+    {
+        var person=CharacterName(DepotPlacement.Worker);
+        var town=AtlasCityLabel(_world.Cities[DepotPlacement.Origin].Name);
+        var city=AtlasCityLabel(_world.Cities[DepotPlacement.Destination].Name);
+        var club=_world.Clubs[DepotPlacement.Club].Name;
+        return kind==DepotPlacement.Outward
+            ? BiographyText($"{person} · {town} → {city}\nFour weeks without depot service. Temporary work on the {club} match buses until the full timetable returns.",
+                $"{person} · {town} → {city}\nДепо стоит четыре недели. До восстановления движения — работа на автобусах для болельщиков {club}.")
+            : BiographyText($"{person} · {city} → {town}\nLocal shifts resumed. The temporary posting is over. Still supporting {club}.",
+                $"{person} · {city} → {town}\nВ депо снова есть смены. Временная работа закончилась. Клуб прежний — {club}.");
+    }
+
+    private void PrintDepotPlacement(VBoxContainer notices,EconomicCrisis crisis)
+    {
+        if (!DepotPlacement.Connected(_world,crisis)) return;
+        var source=_world.History.LastOrDefault(h=>DepotPlacement.IsRecord(h.Type));
+        string text;
+        if (source!=null) text=PlacementText(source.Type);
+        else if (!DepotPlacement.Available(_world,crisis)) return;
+        else if (DepotPlacement.SharedJourney(_world,crisis))
+            text=BiographyText("The shared coach lets the minibus bookkeeper commute. No move needed.",
+                "Совместный автобус позволяет кассиру ездить на смены из дома. Переезд не нужен.");
+        else if (crisis.Hearing?.Accepted==true)
+            text=BiographyText("Local shifts will resume before the temporary posting starts.",
+                "Местные смены возобновятся до начала временной работы.");
+        else if (_world.CurrentDate<DepotPlacement.ShiftOn(crisis))
+        {
+            var day=MatchDate(DepotPlacement.ShiftOn(crisis));
+            text=BiographyText($"If service is still suspended on {day}, the minibus bookkeeper may move for work. A shared coach or earlier reopening can keep the crew together.",
+                $"Если к {day} депо не заработает, кассир может уехать на заработки. Помогут совместный автобус или досрочное открытие.");
+        }
+        else return;
+        Rule(notices,RuleInk,1);
+        var residents=_world.Characters.Values.Count(c=>c.ClubAffinity==DepotPlacement.Club &&
+            c.Locality==_world.Cities[DepotPlacement.Origin].Name);
+        BoldLabel(notices,BiographyText($"Kalinovka · local Red Stars supporters  {residents}",
+            $"Калиновка · местных болельщиков Red Stars  {residents}"),18,Burgundy).Name="depot-residents";
+        OverviewLabel(notices,text,18,Ink).Name="depot-placement";
+        var commands=new HFlowContainer();
+        notices.AddChild(commands);
+        if (source!=null)
+            RoomLink(commands,BiographyText("Read dispatch","Читать запись")+"   /   "+MatchDate(source.Date),
+                ()=>OpenArchiveRecord(source.Id)).Name="depot-placement-source";
+        if (GetSelectedOrganization().ClubId==DepotPlacement.Club)
+            RoomLink(commands,BiographyText("Check branch founders","Проверить состав отделения"),()=>
+            {
+                ShowWorkspace(Workspace.Group);
+                ReadPaper(_councilDesk,"branches");
+            }).Name="depot-branch";
+    }
+
     private void AddCrisisResponse(OrganizationId id, CrisisResponseKind kind, string label, string result)
     {
-        SetAvailability(AddButton(_regionalEconomy, label, () => RunCultureAction(() =>
+        var action=AddButton(_regionalEconomy, label, () => RunCultureAction(() =>
         {
             _simulator.SetRegionalCrisisResponse(id, kind);
             return result;
-        })), _simulator.RegionalCrisisResponseUnavailableReason(id, kind));
+        }));
+        action.Name=kind==CrisisResponseKind.MutualAid ? "depot-share" : "depot-petition";
+        SetAvailability(action,_simulator.RegionalCrisisResponseUnavailableReason(id,kind));
     }
 }

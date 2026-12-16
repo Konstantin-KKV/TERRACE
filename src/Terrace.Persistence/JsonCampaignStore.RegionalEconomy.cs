@@ -33,6 +33,32 @@ public sealed partial class JsonCampaignStore
         }
     }
 
+    private static void ValidateDepotPlacement(WorldState world,int version)
+    {
+        var records=world.History.Where(h=>DepotPlacement.IsRecord(h.Type)).ToArray();
+        if (records.Length==0 && version!=DepotPlacementVersion) return;
+        var crisis=world.EconomicCrises.FirstOrDefault(e=>e.DepotCityId==DepotPlacement.Origin);
+        if (version<DepotPlacementVersion || crisis==null || !DepotPlacement.Connected(world,crisis) ||
+            crisis.Hearing==null || crisis.DisruptionId==null || crisis.StartsOn.DayNumber+28>world.CurrentDate.DayNumber ||
+            crisis.StageOn(DepotPlacement.ShiftOn(crisis))!=EconomicStage.Disrupted || DepotPlacement.SharedJourney(world,crisis))
+            throw new InvalidDataException("Temporary shifts require a prolonged depot interruption.");
+        var back=world.CurrentDate>=crisis.EndsOn;
+        var city=world.Cities[back ? DepotPlacement.Origin : DepotPlacement.Destination];
+        if (records.Length!=(back ? 2 : 1) || world.Characters[DepotPlacement.Worker].Locality!=city.Name)
+            throw new InvalidDataException("The worker's address must agree with the placement dates.");
+        for (var i=0;i<records.Length;i++)
+        {
+            var h=records[i];
+            var expected=DepotPlacement.Record(world,crisis,i==1);
+            if (h.Id!=expected.Id || h.Date!=expected.Date || h.Type!=expected.Type || h.Description!=expected.Description ||
+                h.Provenance!=DataProvenance.Simulated || h.RestrictedTo!=null ||
+                !h.RelatedEntityIds.SequenceEqual(expected.RelatedEntityIds) ||
+                world.History.Count(e=>e.Id==h.Id)!=1 ||
+                world.History.FindIndex(e=>e.Id.Value==h.RelatedEntityIds.ElementAt(5))>=world.History.IndexOf(h))
+                throw new InvalidDataException("A placement must reference the actual decision, both towns and the worker.");
+        }
+    }
+
     private static bool CrisisStageMatches(WorldState world, EconomicCrisisId id, EventId? record, string type, DateOnly on) =>
         record is { } saved ? on <= world.CurrentDate && InstitutionRecord(world, saved, type, on, id.Value) : world.CurrentDate < on;
 

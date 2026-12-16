@@ -184,7 +184,7 @@ public static class CampaignFactory
 
     public static readonly CharacterId PilotVeraId = new(Guid.Parse("30000000-0000-0000-0000-000000000009"));
     public static readonly CharacterId PilotYuriId = new(Guid.Parse("30000000-0000-0000-0000-00000000000a"));
-    public static readonly CharacterId PilotTimurId = new(Guid.Parse("30000000-0000-0000-0000-00000000000b"));
+    public static readonly CharacterId PilotTimurId = DepotPlacement.Worker;
 
     /// <summary>
     /// Fictional Red Stars supporters in Kalinovka, a fictional rail town away from the club's city, for the regional-branch pilot.

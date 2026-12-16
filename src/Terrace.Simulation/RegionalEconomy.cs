@@ -130,7 +130,24 @@ public sealed partial class CampaignSimulator
                 crisis = crisis with { StabilizationId = history.Id };
             }
             if (crisis != current) ReplaceCrisis(crisis);
+            if (crisis.DepotCityId!=DepotPlacement.Origin) continue;
+            if (date==crisis.EndsOn)
+            {
+                if (_world.History.Any(h=>h.Type==DepotPlacement.Outward && h.Id==DepotPlacement.Key(crisis,false)))
+                    Relocate(crisis,true);
+            }
+            else if (date.DayNumber-crisis.StartsOn.DayNumber==28 && crisis.Hearing!=null &&
+                crisis.StageOn(date)==EconomicStage.Disrupted && !DepotPlacement.SharedJourney(_world,crisis) &&
+                DepotPlacement.Available(_world,crisis)) Relocate(crisis,false);
         }
+    }
+
+    private void Relocate(EconomicCrisis crisis,bool returning)
+    {
+        var person=_world.Characters[DepotPlacement.Worker];
+        var city=_world.Cities[returning ? DepotPlacement.Origin : DepotPlacement.Destination];
+        _world.Characters[person.Id]=person with { Locality=city.Name };
+        _world.History.Add(DepotPlacement.Record(_world,crisis,returning));
     }
 
     private void ReplaceCrisis(EconomicCrisis crisis)

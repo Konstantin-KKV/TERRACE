@@ -939,6 +939,8 @@ public partial class MainScene
         StandHandover.Invitation => BiographyText("A lesson from the stand", "Урок у старших"),
         StandHandover.Followup => BiographyText("An apprentice returns", "Ученик вернулся"),
         StandHandover.Taught => BiographyText("Apprentice lesson", "Занятие с наставником"),
+        DepotPlacement.Outward => BiographyText("Temporary move","Временный переезд"),
+        DepotPlacement.Homeward => BiographyText("Back at the depot","Возвращение в депо"),
         IndependentRole.Chosen => BiographyText("Apprentice choice","Выбор ученика"),
         IndependentRole.Earned => BiographyText("Independent practice","Своя практика"),
         StandHandover.Proposed => BiographyText("Apprentice nomination", "Кандидатура ученика"),
@@ -1044,6 +1046,7 @@ public partial class MainScene
 
     private string ArchiveText(VisibleHistoryEntry entry)
     {
+        if (DepotPlacement.IsRecord(entry.Type)) return PlacementText(entry.Type);
         if (IndependentRole.IsRecord(entry.Type)) return IndependentRoleText(entry);
         if (PrintedLetter(entry) is { } letter) return OfficialCopy(letter);
         if (entry.Type is "ClubTransferAnnounced" or "ClubOwnershipChanged" &&

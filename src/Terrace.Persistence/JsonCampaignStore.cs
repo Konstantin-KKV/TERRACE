@@ -117,7 +117,8 @@ public sealed partial class JsonCampaignStore
     internal const int ConversationVersion = 88;
     internal const int OriginVersion = 89;
     internal const int IndependentRoleVersion = 90;
-    public const int CurrentFormatVersion = IndependentRoleVersion;
+    internal const int DepotPlacementVersion = 91;
+    public const int CurrentFormatVersion = DepotPlacementVersion;
 
     private static bool UsesTypefaces(WorldState world) => world.StandDesigns.Any(d =>
         d.Revisions.Any(r => r.Layers.Any(l => l.Typeface != StandTypeface.Campaign)));
@@ -145,7 +146,8 @@ public sealed partial class JsonCampaignStore
             OldEnd = world.OldEnd,
             ClubTrust = world.ClubTrust,
             NorthRoom = world.NorthRoom,
-            FormatVersion = world.History.Any(h=>IndependentRole.IsRecord(h.Type)) ? IndependentRoleVersion
+            FormatVersion = world.History.Any(h=>DepotPlacement.IsRecord(h.Type)) ? DepotPlacementVersion
+                : world.History.Any(h=>IndependentRole.IsRecord(h.Type)) ? IndependentRoleVersion
                 : world.Career?.Origin != null ? OriginVersion
                 : world.Career?.Conversations != null ? ConversationVersion
                 : world.Career?.OtherClubs != null ? FollowingVersion
@@ -664,6 +666,7 @@ public sealed partial class JsonCampaignStore
         ValidateCityVisits(world,snapshot.FormatVersion);
         RecordPhase("career");
         LoadRegionalEconomy(snapshot, world);
+        ValidateDepotPlacement(world,snapshot.FormatVersion);
         ValidateCivicSignals(world);
         ValidateIndependentPrinting(world, snapshot.FormatVersion);
         ValidatePersonalPayroll(snapshot, world);
