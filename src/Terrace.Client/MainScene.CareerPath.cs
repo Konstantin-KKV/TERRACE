@@ -11,7 +11,8 @@ public partial class MainScene
     private sealed record StoryEntry(HistoricalEvent Event, StoryKind Kind, string Heading,
         PersonalActivity Activity = null, PersonalTrip Trip = null, CareerDuty Duty = null,
         CareerCommitment Commitment = null, PassportKeepsake Keepsake = null, PassportStamp Visit = null,
-        FanzineIssue Issue = null, PersonalAwayDay AwayDay = null, Dispatch Report = null, CourtSession Sport = null)
+        FanzineIssue Issue = null, PersonalAwayDay AwayDay = null, Dispatch Report = null, CourtSession Sport = null,
+        SectionPass Hall = null, SectionExchange Contact = null)
     {
         public EventId Id => Event?.Id ?? Visit.HistoryId;
         public DateOnly Date => Event?.Date ?? Visit.Date;
@@ -34,6 +35,11 @@ public partial class MainScene
         var duties = (career.Duties ?? []).ToLookup(item => item.Record);
         var keepsakes = (career.Keepsakes ?? []).ToLookup(item => item.HistoryId);
         var entries = new List<StoryEntry>();
+        var tickets = (career.SectionPasses ?? []).ToDictionary(p => p.Receipt);
+        var games = tickets.Values.ToDictionary(p => p.Match);
+        foreach (var pass in games.Values)
+            if (pass.Result is { } result) tickets.Add(result.Record,pass);
+        var contacts = (career.SectionFriends ?? []).ToDictionary(e => e.Receipt);
         var sport = (career.Sport ?? []).ToDictionary(s => s.Reservation);
         foreach (var s in career.Sport ?? [])
             if (s.Record is { } attended) sport[attended] = s;
@@ -58,6 +64,10 @@ public partial class MainScene
             if (publications.Contains(id)) continue;
             if (StubAuction.Private(record.Type) || record.Type == TicketGift.Given)
                 entries.Add(new(record, StoryKind.Life, BiographyRecordText(record,career)));
+            else if (tickets.TryGetValue(id,out var pass))
+                entries.Add(new(record, StoryKind.Matches, SectionHeading(pass,id), Hall: pass));
+            else if (contacts.TryGetValue(id,out var contact))
+                entries.Add(new(record, StoryKind.Groups, ExchangeHeading(contact), Hall: games[contact.Match], Contact: contact));
             else if (sport.TryGetValue(id, out var session))
                 entries.Add(new(record, StoryKind.Life, CourtHeading(session, id), Sport: session));
             else if (reports.TryGetValue(id,out var article))
@@ -256,6 +266,7 @@ public partial class MainScene
             (CareerDutyKind.ArrangeTravel, _) => TerraceKitArt.Photo("world_station_platform"),
             (CareerDutyKind.EditIssue, _) or (_, PersonalActionKind.Volunteer) => PhaseSixArt.Environment("print-workshop"),
             (_, PersonalActionKind.Study) => TerraceKitArt.Photo("world_station_hall"),
+            _ when entry.Contact?.Introduction != null => PhaseSixArt.Environment("print-workshop"),
             _ when entry.Sport != null => StandSectionProof.GroundPhoto(StandSectionProof.ForFixture(entry.Sport.Venue.Value)),
             _ when entry.Event?.Type == CareerAimEntry.Evidence => TerraceKitArt.Photo("hq_native"),
             _ when entry.Event?.Type == RoomLease.Evidence => TerraceKitArt.Photo("world_station_hall"),
@@ -452,6 +463,8 @@ public partial class MainScene
                     _showStoryPerson?.Invoke(target);
             });
         }
+        else if (entry.Hall is { } pass)
+            SectionProof(note,links,career,pass,entry.Id,entry.Contact);
         else if (entry.Event?.Type == TicketGift.Given)
         {
             PrintLine(note, LongDate(entry.Date),entry.Heading);
@@ -570,6 +583,7 @@ public partial class MainScene
         if (hours > 0) PrintLine(note, BiographyText("Time spent", "Затрачено времени"), CareerUi("hours-short", hours));
         var transaction = entry.Activity?.TransactionId ?? entry.Trip?.TransactionId ?? print?.Payment(career)?.Id;
         if (entry.Sport?.Record == entry.Id) transaction = entry.Sport.Charge;
+        if (entry.Hall != null && entry.Contact == null) transaction = entry.Hall.Payment;
         if (entry.AwayDay is { } settledDay && settledDay.Outcome == entry.Id)
         {
             transaction = settledDay.Wage;

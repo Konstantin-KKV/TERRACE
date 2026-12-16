@@ -424,6 +424,12 @@ public partial class MainScene
     private string BiographyRecordText(HistoricalEvent record, PersonalCareer career)
     {
         if (LifeChapter.IsRecord(record.Type)) return ChapterText(record.Type);
+        if (record.Type is SectionPass.Ordered or SectionPass.Played &&
+            career.SectionPasses?.Find(p=>p.Receipt==record.Id || p.Result?.Record==record.Id) is { } ticket)
+            return SectionHeading(ticket,record.Id);
+        if (record.Type == SectionExchange.Evidence &&
+            career.SectionFriends?.Find(e=>e.Receipt==record.Id) is { } contact)
+            return ExchangeHeading(contact);
         if (record.Type == TicketGift.Given && career.TicketGifts?.Find(g => g.Receipt == record.Id) is { } gift)
             return GiftHeading(gift);
         if (StubAuction.Private(record.Type)) return StubHeadline(career,record.Id);

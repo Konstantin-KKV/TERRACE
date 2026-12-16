@@ -171,6 +171,7 @@ public partial class MainScene
             {
                 AnnualSportingFigures(stage,closed ? new DateOnly(year,12,31) : _world.CurrentDate);
                 AnnualPractice(stage,year);
+                AnnualSectionTickets(stage,year);
             }
             if (rows.Count == 0)
             {

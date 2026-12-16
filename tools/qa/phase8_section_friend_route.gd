@@ -55,5 +55,34 @@ func run() -> void:
         contacts[0].Receipt==contacts[1].Introduction and contacts[0].Contact==contacts[1].Contact and
         contacts[1].Action==saved.PersonalCareer.Activities[-1].RecordId and saved.PersonalCareer.Activities[-1].Hours==3,
         "Broken personal connection"):return
+    if OS.get_cmdline_user_args().has("--journal"):
+        if not await check_journal(saved.PersonalCareer):return
     print("GODOT SECTION CONTACT PASS ",choose("EN","RU")," ",root.size," visits=2 conversation=2h shift=3h")
     root.close_requested.emit()
+
+func check_journal(career: Dictionary) -> bool:
+    if not await click("read-annual",true):return false
+    var picker := node("section-year-list") as OptionButton
+    var totals := node("section-annual-totals") as Label
+    if not check(picker!=null and picker.item_count==6 and totals!=null and "25" in totals.text
+        and choose("2 of 2","2 из 2") in totals.text and choose("Joint workshop","Общая смена") in picker.text,
+        "Expected two visits, two purchases and both meetings"):return false
+    if not await capture("05-year.png") or not await click("section-year-source",true):return false
+    var pair: Array=career.SectionFriends
+    if not check(node("career-path-detail").get_meta("history_id")==pair[1].Receipt.Value,"Wrong workshop"):return false
+    if not await capture("06-journal.png") or not await click("section-action-source",true):return false
+    if not check(node("career-path-detail").get_meta("history_id")==pair[1].Action.Value,"Unrelated activity"):return false
+    if not await click("read-annual",true) or not await click("section-year-source",true):return false
+    if not await click("section-intro-source",true):return false
+    if not check(node("career-path-detail").get_meta("history_id")==pair[0].Receipt.Value,"Wrong introduction"):return false
+    if not await click("section-ticket-source",true):return false
+    if not check(node("society-score").get_meta("match")==pair[0].Match,"Different source ticket"):return false
+    if not await capture("07-proof.png") or not await click("career-source-return",true):return false
+    if not check(node("career-path-detail").get_meta("history_id")==pair[0].Receipt.Value,"Wrong journal on return"):return false
+    if not await click("read-annual",true):return false
+    picker=node("section-year-list") as OptionButton
+    picker.select(5)
+    picker.item_selected.emit(5)
+    if not await click("section-year-source",true):return false
+    return check(node("career-path-detail").get_meta("history_id")==career.SectionPasses[1].Receipt.Value
+        and node("career-path-amount")!=null,"Missing original purchase")

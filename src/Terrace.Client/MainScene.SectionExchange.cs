@@ -4,6 +4,84 @@ using Terrace.Core;
 
 public partial class MainScene
 {
+    private string ExchangeHeading(SectionExchange e) =>
+        (e.Introduction==null ? BiographyText("Programme exchange","Обмен программками")
+            : BiographyText("Joint workshop shift","Общая смена в мастерской"))+" · "+CharacterName(e.Contact);
+
+    private string SectionHeading(SectionPass pass,EventId id) => SectionTitle(pass.Game)+" · "+
+        (pass.Receipt==id ? BiographyText("Ticket bought","Билет куплен")+" · "+Money(pass.Cost)
+            : SectionMessage(pass.Result.Entry));
+
+    private void SectionJournal(EventId id)
+    {
+        _storyOwner=_world.Career.CharacterId;
+        _storyFilter=StoryKind.All;
+        _storySelection=id;
+        ReadPaper(_journalDesk,"career-path");
+        FocusCareer("career-path-events");
+    }
+
+    private void SectionProof(Container note,Container links,PersonalCareer career,SectionPass pass,
+        EventId id,SectionExchange exchange)
+    {
+        string T(string en,string ru)=>BiographyText(en,ru);
+        PrintLine(note,SectionTitle(pass.Game),LongDate(pass.Day));
+        if (exchange!=null)
+        {
+            PrintLine(note,CharacterName(exchange.Contact),OrganizationName(exchange.Circle));
+            var hours=exchange.Introduction==null
+                ? career.Commitments.Single(c=>c.RecordId==exchange.Action).Hours
+                : career.Activities.Single(a=>a.RecordId==exchange.Action).Hours;
+            SeasonLink(links,T("Time spent","Затрачено времени")+" · "+CareerUi("hours-short",hours),
+                "section-action-source",()=>SectionJournal(exchange.Action));
+            if (exchange.Introduction is { } first)
+                SeasonLink(links,T("First meeting","Знакомство"),"section-intro-source",()=>SectionJournal(first));
+        }
+        else if (pass.Result is { } result && result.Record==id)
+        {
+            PrintLine(note,$"{result.Home}–{result.Away}",T("Attendance","Зрители")+" · "+result.Gate);
+            PrintLine(note,T("Entry","Посещение"),SectionMessage(result.Entry));
+        }
+        SeasonLink(links,T("Original ticket","Исходный билет"),"section-ticket-source",()=>
+        {
+            _sectionsOpen=true;
+            _sectionFilter=null;
+            _selectedGame=pass.Match;
+            VisitStorySource("sport");
+        });
+    }
+
+    private void AnnualSectionTickets(Container page,int year)
+    {
+        var career=_world.Career;
+        if (career.SectionPasses is not { Count:>0 } all) return;
+        var receipts=all.Where(p=>p.Bought.Year==year).ToArray();
+        var games=all.Where(p=>p.Day.Year==year && p.Result!=null).ToArray();
+        var meetings=(career.SectionFriends??[]).Where(e=>e.Day.Year==year).ToArray();
+        if (receipts.Length+games.Length+meetings.Length==0) return;
+        var attended=games.Count(p=>p.Result.Entry==SectionEntry.Present);
+        var cost=Money(receipts.Sum(p=>p.Cost));
+        var title=BiographyText($"Other sections   /   attended {attended} of {games.Length}   ·   paid {cost}",
+            $"Другие секции   /   посещено {attended} из {games.Length}   ·   оплачено {cost}");
+        BoldLabel(page,title,18,Ink).Name="section-annual-totals";
+        var line=Columns(page,10);
+        var picker=new OptionButton{Name="section-year-list",FitToLongestItem=false,ClipText=true,
+            SizeFlagsHorizontal=SizeFlags.ExpandFill,SizeFlagsStretchRatio=2,AccessibilityName=title};
+        line.AddChild(picker);
+        var entries=meetings.Select(e=>(e.Day,e.Receipt,ExchangeHeading(e)))
+            .Concat(games.Select(p=>(p.Day,p.Result.Record,SectionHeading(p,p.Result.Record))))
+            .Concat(receipts.Select(p=>(p.Bought,p.Receipt,SectionHeading(p,p.Receipt))))
+            .OrderByDescending(item=>item.Item1).ToArray();
+        foreach (var (day,_,text) in entries)
+        {
+            var name=MatchDate(day)+"   /   "+text;
+            picker.AddItem(name);
+            picker.SetItemTooltip(picker.ItemCount-1,name);
+        }
+        SeasonLink(line,BiographyText("My journal","В дневник"),"section-year-source",
+            ()=>SectionJournal(entries[picker.Selected].Item2));
+    }
+
     private void ProgrammeExchange(Container page,PersonalCareer career,SectionPass pass)
     {
         if (pass.Result?.Entry!=SectionEntry.Present) return;
