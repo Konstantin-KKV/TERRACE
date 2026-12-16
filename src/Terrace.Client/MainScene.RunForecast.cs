@@ -8,11 +8,16 @@ using Terrace.Simulation;
 
 public partial class MainScene
 {
-    private Button _runStudy;
+    private Button _runStudy, _awayStudy;
 
     private void BuildRunStudy(Container job)
     {
-        _runStudy = AddButton(job,BiographyText("Rehearse with this crew","Репетиция с этим составом"),OpenRunStudy);
+        var row = Columns(job,6);
+        _runStudy = AddButton(row,BiographyText("Home rehearsal","Дома"),() => OpenRunStudy());
+        _awayStudy = AddButton(row,BiographyText("Away rehearsal","На выезде"),() => OpenRunStudy(AwayFixtures(GetSelectedOrganization()).FirstOrDefault()));
+        _awayStudy.Name = "design-away-study";
+        _awayStudy.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+        _awayStudy.CustomMinimumSize = new Vector2(0,44);
         _runStudy.Name = "design-run-study";
         _runStudy.SizeFlagsHorizontal = SizeFlags.ExpandFill;
         _runStudy.CustomMinimumSize = new Vector2(0,44);
@@ -27,32 +32,45 @@ public partial class MainScene
             : _simulator.ChoreographyFor(group.Id,fixture.Id) != null
                 ? BiographyText("See the paid order on Matchday.","Оплаченный заказ доступен в дне матча.") : null;
         SetAvailability(_runStudy,reason);
+        SetAvailability(_awayStudy,!quote.IsValid ? WorkshopDesignReason(quote.Problems.First()) :
+            !AwayFixtures(group).Any() ? BiographyText("No future away fixture.","Нет предстоящих выездов.") : null);
         if (reason == null) _runStudy.TooltipText = BiographyText(
             "Forecast openings and compare reversible material or layer changes.",
             "Посмотреть прогноз раскрытия, сравнить материалы и состав слоёв.");
     }
 
-    private void OpenRunStudy()
+    private IEnumerable<Fixture> AwayFixtures(Organization group) =>
+        _simulator.UpcomingMatchdays(group.Id).Where(f=>f.Kind==FootballFixtureKind.Club && f.AwayClubId==group.ClubId);
+
+    private void OpenRunStudy(Fixture away = null, int fareIndex = 0, bool sparse = false)
     {
         var group = GetSelectedOrganization();
-        var fixture = WorkshopEstimateFixture(group);
+        var fixture = away ?? WorkshopEstimateFixture(group);
         var sector = DesignSector();
-        if (_runStudy.Disabled || fixture == null || sector == null) return;
+        if ((away==null ? _runStudy : _awayStudy).Disabled || fixture == null || sector == null) return;
         var original = _draftLayers.ToArray();
         var locks = _lockedCuts.ToHashSet();
         var design = _editedDesign;
         var today = _world.CurrentDate;
         var crew = _simulator.ProjectedMatchdayMembers(group.Id,fixture.Id);
-        var runs = WorkshopRun.Compare(_simulator,group,sector,original,locks,crew.Count,fixture.Date.DayNumber-today.DayNumber);
+        int days = fixture.Date.DayNumber-today.DayNumber;
+        var fares = away==null ? Array.Empty<AwayRun>() : AwayRun.Options(_simulator,group,fixture);
+        var trip = fares.ElementAtOrDefault(fareIndex);
+        if (away!=null && trip==null) return;
+        var rehearsal = sparse && trip!=null ? trip with { Hands=Math.Max(0,trip.Hands-1) } : trip;
+        var runs = rehearsal?.Rehearse(_simulator,group,sector,original,locks,days)
+            ?? WorkshopRun.Compare(_simulator,group,sector,original,locks,crew.Count,days);
         if (runs.Count == 0) return;
         bool Apply(WorkshopRun choice)
         {
             if (_world.CurrentDate!=today || GetSelectedOrganization().Id!=group.Id || GetSelectedOrganization().Cash!=group.Cash ||
                 design!=_editedDesign || !original.SequenceEqual(_draftLayers) || !_lockedCuts.SetEquals(locks) ||
-                WorkshopEstimateFixture(group)?.Id!=fixture.Id || DesignSector()!=sector ||
+                (away==null ? WorkshopEstimateFixture(group)?.Id!=fixture.Id :
+                    !AwayFixtures(group).Contains(away) || !AwayRun.Options(_simulator,group,fixture).Contains(trip)) ||
+                DesignSector()!=sector ||
                 _simulator.ChoreographyFor(group.Id,fixture.Id) != null ||
                 _simulator.ProjectedMatchdayMembers(group.Id,fixture.Id).Count!=crew.Count ||
-                !runs.Contains(choice) || choice.Option is not (RunOption.Economy or RunOption.Reduced)) return false;
+                !runs.Contains(choice) || choice.Option is not (RunOption.Economy or RunOption.Reduced or RunOption.Centred)) return false;
             for (int i=0;i<original.Length;i++)
                 if ((CutLocked(i) || original[i].Hidden) && original[i]!=choice.Layers[i]) return false;
             RecordLayerEdit("edit");
@@ -61,7 +79,7 @@ public partial class MainScene
             ShowDesign();
             return true;
         }
-        ShowRunStudy(_runStudy,group,fixture,sector.Id,runs,Apply);
+        ShowRunStudy(away==null ? _runStudy : _awayStudy,group,fixture,sector.Id,runs,Apply,fares,fareIndex,sparse);
     }
 
     private void ReservedStudy(Container ticket,Organization group,Fixture fixture,PrintMaterialLot lot)
@@ -83,10 +101,11 @@ public partial class MainScene
     }
 
     private void ShowRunStudy(Button source,Organization group,Fixture fixture,string sectorId,IReadOnlyList<WorkshopRun> runs,
-        Func<WorkshopRun,bool> apply)
+        Func<WorkshopRun,bool> apply, IReadOnlyList<AwayRun> fares = null, int fareIndex = 0, bool sparse = false)
     {
         string T(string en,string ru) => BiographyText(en,ru);
         var record = runs[0];
+        var trip = fares?.ElementAtOrDefault(fareIndex);
         bool paid = record.Option==RunOption.Reserved;
         var window = new Window { Name = "run-desk", Title = source.Text, Transient = true, Exclusive = true,
             Theme = _campaignFrame, Borderless = true, Visible = false };
@@ -116,8 +135,34 @@ public partial class MainScene
         void Close()
         {
             window.Hide();
+            window.Name = "run-closing-" + window.GetInstanceId();
             window.QueueFree();
             if (IsInstanceValid(source) && source.IsVisibleInTree()) source.GrabFocus();
+        }
+        var travelButtons = new List<Button>();
+        if (trip != null)
+        {
+            var games = AwayFixtures(group).ToArray();
+            int game = Array.FindIndex(games,f=>f.Id==fixture.Id);
+            void Swap(string name,string label,Fixture next,int fare,bool thin)
+            {
+                var button = Key(head,name,label);
+                travelButtons.Add(button);
+                button.Pressed += () =>
+                {
+                    Close();
+                    Callable.From(()=>OpenRunStudy(next,fare,thin)).CallDeferred();
+                };
+            }
+            if (games.Length>1) Swap("ground",T($"Away {game+1}/{games.Length} →",$"Выезд {game+1}/{games.Length} →"),
+                games[(game+1)%games.Length],0,false);
+            if (fares.Count>1) Swap("transport",T($"Fare {fareIndex+1}/{fares.Count} →",$"Тариф {fareIndex+1}/{fares.Count} →"),
+                fixture,(fareIndex+1)%fares.Count,sparse);
+            if (trip.Hands>0) Swap("sparse",sparse ? T("Restore crew","Весь состав") : T("One absent","Без одного"),
+                fixture,fareIndex,!sparse);
+            title.Text = MatchDate(fixture.Date)+"  /  "+ground;
+            title.Name = "run-venue";
+            title.TooltipText = title.Text;
         }
         var close = Key(head,"close",T("Close","Закрыть"));
         close.Pressed += Close;
@@ -125,11 +170,13 @@ public partial class MainScene
         var choices = new Dictionary<RunOption,Button>();
         if (!paid)
         {
-            foreach (var mode in new[]{RunOption.Original,RunOption.Economy,RunOption.Reduced})
+            foreach (var mode in new[]{RunOption.Original,RunOption.Economy,RunOption.Reduced,RunOption.Centred})
             {
+                if (mode==RunOption.Centred && runs.All(r=>r.Option!=mode)) continue;
                 var option = Key(strip,mode.ToString().ToLowerInvariant(),mode switch
                 {
                     RunOption.Original => T("As drawn","Как в эскизе"),
+                    RunOption.Centred => T("Centre print","В центр"),
                     RunOption.Economy => T("Lower material cost","Дешевле по материалам"),
                     _ => T("Fit the crew","По силам группы")
                 });
@@ -164,6 +211,32 @@ public partial class MainScene
             meta.Text = T($"Solo · Cash {Money(group.Cash)} · Days left {days}",
                 $"Без партнёра · Касса {Money(group.Cash)} · До матча {days} дн.");
         }
+        if (trip!=null)
+        {
+            var booking = trip.Status switch
+            {
+                AwayRunStatus.Booked => T("Travel paid","Проезд оплачен"),
+                AwayRunStatus.Quote => T("Travel quote","Проезд по тарифу"),
+                AwayRunStatus.Cancelled => T("Trip cancelled","Поездка отменена"),
+                _ => T("No bookable travel","Нет доступных поездок")
+            };
+            var fare = trip.Option==null ? "" : $" · {TravelContract(trip.Option,trip.Seats)} · {Money(trip.Travel)}";
+            var gate = trip.Gate==null ? T("Admission quota unknown","Нет данных о квоте") :
+                trip.Status==AwayRunStatus.Booked
+                    ? T($"Held {trip.Gate.Allocated} · waiting {trip.Gate.Waiting}",$"Выдано {trip.Gate.Allocated} · в очереди {trip.Gate.Waiting}")
+                    : T($"Open to groups {trip.Gate.ForGroups} of {trip.Gate.Capacity}",
+                        $"Доступно группам {trip.Gate.ForGroups} из {trip.Gate.Capacity}");
+            var seats = trip.Seats is int n ? T($" · {n} seats",$" · мест {n}") : "";
+            var tripLabel = OverviewLabel(sheet,$"{booking}{fare}{seats}   /   {gate}",18,TerraceDesign.Text);
+            tripLabel.Name = "run-trip";
+            tripLabel.SetMeta("transport",trip.Option ?? "");
+            tripLabel.SetMeta("seats",trip.Admission ?? -1);
+            tripLabel.SetMeta("crew",trip.Hands);
+            tripLabel.SetMeta("sparse",sparse);
+            tripLabel.SetMeta("booking",trip.Booking?.Value.ToString() ?? "");
+            meta.Text = (sparse ? T("One absent · ","Без одного · ") : "")+
+                T($"Print budget {Money(trip.PrintBudget)}",$"На печать {Money(trip.PrintBudget)}");
+        }
         var body = Columns(sheet,12);
         body.SizeFlagsVertical = SizeFlags.ExpandFill;
         var left = ColumnBody(body);
@@ -175,7 +248,7 @@ public partial class MainScene
         end.VerticalAlignment = VerticalAlignment.Center;
         var stage = new StandSectionProof { Name = "run-stage", Palette = CultureCellColour, PrintFont = _displayFont,
             MouseFilter = MouseFilterEnum.Ignore, SizeFlagsHorizontal = SizeFlags.ExpandFill,
-            SizeFlagsVertical = SizeFlags.ExpandFill, CustomMinimumSize = new Vector2(0,440) };
+            SizeFlagsVertical = SizeFlags.ExpandFill, CustomMinimumSize = new Vector2(0,trip==null ? 420 : 340) };
         AddStandCamera(bar,stage);
         var frame = new MarginContainer { ClipContents = true, MouseFilter = MouseFilterEnum.Ignore,
             SizeFlagsVertical = SizeFlags.ExpandFill };
@@ -193,9 +266,13 @@ public partial class MainScene
             end.Text += T(" · illustrative"," · условный вид");
         }
         stage.MatchEnvironment(EndAtmosphere.ForFixture(fixture.Id,null,null,false),fixture.Date.Month,
-            T("Illustrative crowd","Зрители показаны условно"),false);
+            sparse ? T("Sparse crowd study · 22%","Разреженные трибуны · 22%") :
+                T("Illustrative crowd","Зрители показаны условно"),trip!=null);
+        if (sparse) stage.SetPublicOccupancy(.22f,false);
         var outcome = BoldLabel(left,"",21,TerraceDesign.Focus);
         outcome.Name = "run-extent";
+        var sight = OverviewLabel(left,"",17,TerraceDesign.Text);
+        sight.Name = "run-sight";
         var side = DocumentSurface(body,"document",Sheet,1,14,12);
         var summary = BoldLabel(side,"",22,Ink);
         summary.Name = "run-stats";
@@ -225,6 +302,8 @@ public partial class MainScene
         var actions = Columns(sheet,8);
         var caution = OverviewLabel(actions,T("Forecast only. The final roster and display can change.",
             "Это прогноз. Состав и результат в день матча могут измениться."),18,TerraceDesign.Muted);
+        if (trip!=null) caution.Text = T("Away rehearsal. No charges or changes to travel. Save a revision separately.",
+            "Примерка на выезд. Без списаний и изменений брони. Версию сохраните отдельно.");
         caution.SizeFlagsHorizontal = SizeFlags.ExpandFill;
         caution.VerticalAlignment = VerticalAlignment.Center;
         var back = Key(actions,"back",T("Back","Назад"));
@@ -235,6 +314,7 @@ public partial class MainScene
         void Draw(WorkshopRun run,bool confirm)
         {
             current = run;
+            foreach (var button in travelButtons) button.Disabled = confirm;
             reviewing = confirm;
             foreach (var (mode,button) in choices)
             {
@@ -247,6 +327,7 @@ public partial class MainScene
             stage.ShowPattern(run.Pattern,(r,c)=>top[r,c]<0 ? null : StandDesignGeometry.Letter(run.Layers[top[r,c]],r,c),
                 (r,c)=>top[r,c]<0 ? null : run.Layers[top[r,c]].Material,(r,c)=>top[r,c]<0 ? null : run.Layers[top[r,c]].Kind);
             stage.Stage(run.Hands,run.Extent,holders:run.Hands);
+            ObservePrintFit(stage,sight,run,top);
             var pct = Math.Round(100*run.Extent);
             outcome.Text = T($"Lift {pct}% · Open {run.Full} · Partial {run.Partial} · Missing {run.Missing}",
                 $"Раскрытие {pct}% · Полностью {run.Full} · Частично {run.Partial} · Пропуски {run.Missing}");
@@ -270,6 +351,8 @@ public partial class MainScene
                 var state = layer.Hidden ? before.Hidden ? T("hidden","скрыт") : T("hide this layer","скрыть слой")
                     : lift.Visible == 0 ? T("no exposed cells","нет открытых мест")
                     : T($"lift {lift.Full}/{lift.Visible}",$"открыто {lift.Full}/{lift.Visible}");
+                if (before.Column!=layer.Column || before.Row!=layer.Row)
+                    state += $" · ({before.Column+1},{before.Row+1}) → ({layer.Column+1},{layer.Row+1})";
                 if (lift.Partial>0) state += T($" · partial {lift.Partial}",$" · частично {lift.Partial}");
                 lines[i].Text = $"{i+1}  {tag} · {ink} · {state}";
                 if (!paid && CutLocked(i)) lines[i].Text += T(" · locked"," · замок");
@@ -283,8 +366,12 @@ public partial class MainScene
                         "Самые дешёвые подходящие материалы для свободных слоёв. Движение и качество могут измениться."),
                     RunOption.Reduced => T("Hide selected cuts to fit the crew, time and cash. Prioritise lettering, then the original visible positions.",
                         "Чтобы уложиться в состав, сроки и бюджет, часть слоёв скроется. В приоритете надписи, затем видимые места."),
+                    RunOption.Centred => T("Move the feasible print as one piece. Cut dimensions stay fixed. Check changes to materials or visibility.",
+                        "Сдвиг всех открытых слоёв без изменения размера. Проверьте замену материалов и скрытые слои."),
                     RunOption.Reserved => T("This projection uses the reserved print and expected holders. The paid order stays unchanged.",
                         "Прогноз по оплаченному раскрою и ожидаемому составу. Заказ останется без изменений."),
+                    _ when trip!=null => T("Compare the guest end before travel. A seat in the vehicle does not guarantee entry.",
+                        "Сравните гостевой сектор до поездки. Место в транспорте не гарантирует вход."),
                     _ => T("Estimate for this draft. Materials are included in the quote and remain unreserved until payment.",
                         "Расчёт по текущему эскизу. Материалы входят в смету и резервируются при оплате.")
                 };
@@ -311,6 +398,37 @@ public partial class MainScene
         Draw(current,false);
         window.PopupCentered(new Vector2I(1420,810));
         close.GrabFocus();
+    }
+
+    private void ObservePrintFit(StandSectionProof stage,Label label,WorkshopRun run,int[,] top)
+    {
+        int letters=0;
+        for(int r=0;r<run.Rows;r++)
+        for(int c=0;c<run.Columns;c++)
+            if (top[r,c]>=0 && StandDesignGeometry.Letter(run.Layers[top[r,c]],r,c) is char mark && !char.IsWhiteSpace(mark)) letters++;
+        var cuts = run.Layers.Where(c=>!c.Hidden).ToArray();
+        int left=cuts.Min(c=>c.Column), right=run.Columns-cuts.Max(c=>c.Column+c.Width);
+        int above=cuts.Min(c=>c.Row), below=run.Rows-cuts.Max(c=>c.Row+c.Height);
+        var margin = BiographyText($"Free cells L/R {left}/{right} · T/B {above}/{below}",$"Поля в ячейках ←/→ {left}/{right} · ↑/↓ {above}/{below}");
+        (int,int,int,int)? last = null;
+        stage.ObservePrint = (pieces,cropped,read,pitch) =>
+        {
+            if (last == (pieces,cropped,read,pitch)) return;
+            last = (pieces,cropped,read,pitch);
+            var crop = BiographyText($"Cropped {cropped}/{pieces}",$"За кадром {cropped}/{pieces}");
+            var type = letters>0 ? BiographyText($" · Letters in full {read}/{letters}",$" · Буквы целиком {read}/{letters}") : "";
+            var action = cropped>0 ? BiographyText(" · Try wide view"," · Включите общий план") :
+                pieces==0 ? BiographyText(" · Check crew and cost"," · Проверьте состав и смету") :
+                read<letters ? BiographyText(" · Check missing letters"," · Проверьте пропуски букв") :
+                BiographyText(" · Zoom for detail"," · Приблизьте для деталей");
+            var scale = pitch>0 ? BiographyText($" · Min. cell height {pitch} px",$" · Мин. высота ячейки {pitch} пкс") : "";
+            var message = $"{margin}{scale}\n{crop}{type}{action}";
+            label.SetDeferred("text",message);
+            label.SetMeta("crop",cropped);
+            label.SetMeta("pieces",pieces);
+            label.SetMeta("letters",read);
+            label.SetMeta("pitch",pitch);
+        };
     }
 
     private static void DrawRunGrid(Control grid,WorkshopRun run)

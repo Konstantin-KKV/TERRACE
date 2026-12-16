@@ -345,10 +345,15 @@ public partial class StandSectionProof
         return y + free * (sag + slack*breath + hem + ripple * (.45f + .55f*slack)) - slack * lift / weight;
     }
 
+    // Optional Workshop observer. Measure the same projected material corners the player sees,
+    // including the current venue, crop, hand positions and partially lifted cloth.
+    internal Action<int,int,int,int> ObservePrint { get; set; }
+
     private void PaintDeployment(Func<float, float, Vector2> project)
     {
         if (_coverage <= 0 || _pattern.Count == 0 || _pattern[0].Length == 0)
         {
+            ObservePrint?.Invoke(0,0,0,0);
             StampMaterials(0);
             StampRigging(0,0,0,0);
             if (_paintedHands != 0) SetMeta("visible_gripping_hands", _paintedHands = 0);
@@ -363,6 +368,8 @@ public partial class StandSectionProof
         float light = _night ? .84f : 1f;
         float wind = Air;
         bool Open(int r, int c) => r >= 0 && c >= 0 && r < rows && c < columns && _sheet.Fraction(r, c, _coverage) > .0001f;
+        float printScale = ObservePrint==null ? 1f : GetScreenTransform().Scale.Y;
+        int clipped = 0, letters = 0, minPitch = int.MaxValue;
         int sockets = 0, handheld = 0, suspended = 0, fabric = 0;
         DrawPanelLines(columns,rows,project);
         for (int row = 0; row < rows; row++)
@@ -392,6 +399,19 @@ public partial class StandSectionProof
                 var corners = _corners;
                 corners[0] = At(u, v); corners[1] = At(end, v);
                 corners[2] = At(end, foot); corners[3] = At(u, foot);
+                if (ObservePrint != null)
+                {
+                    bool cropped = false;
+                    for (int i=0;i<4;i++)
+                        if (corners[i].X < 0 || corners[i].Y < 0 || corners[i].X > Size.X || corners[i].Y > Size.Y) cropped=true;
+                    if (cropped) clipped++;
+                    else
+                    {
+                        if (_letter?.Invoke(row,col) is char mark && !char.IsWhiteSpace(mark) && portion>=.9999f) letters++;
+                        var pitch = MathF.Min(corners[0].DistanceTo(corners[3]),corners[1].DistanceTo(corners[2]));
+                        minPitch = Math.Min(minPitch,(int)(pitch*printScale));
+                    }
+                }
                 bool bottom = !cloth || !Open(row + 1, col);
                 if (bottom)
                 {
@@ -506,6 +526,7 @@ public partial class StandSectionProof
                     PrintProjectedGlyph(font, letter, colour);
             }
         FlushFabric(linen, font);
+        ObservePrint?.Invoke(pieces,clipped,letters,minPitch==int.MaxValue ? 0 : minPitch);
         StampMaterials(mask);
         for (int i = 0; i < _gripCount; i++)
             if (_supports[i].Cloth && _grips[i].Engaged) fabric++;

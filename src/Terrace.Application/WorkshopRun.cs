@@ -3,7 +3,7 @@ using Terrace.Simulation;
 
 namespace Terrace.Application;
 
-public enum RunOption { Original, Economy, Reduced, Reserved }
+public enum RunOption { Original, Economy, Reduced, Reserved, Centred }
 
 /// <summary>Visible positions on one layer. A fractional cloth seam is neither fully lifted nor absent.</summary>
 public sealed record LayerLift(int Full, int Partial, int Missing)
