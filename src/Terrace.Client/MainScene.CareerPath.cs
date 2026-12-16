@@ -70,7 +70,7 @@ public partial class MainScene
         {
             var id = record.Id;
             if (publications.Contains(id)) continue;
-            if (StubAuction.Private(record.Type) || record.Type is TicketGift.Given or ShirtSlip.Checked or ShirtSlip.Bought or ShirtTransfer.Evidence or SupporterTrust.PrivatePledge or SupporterTrust.PrivateRefund or ClubFollowing.Evidence or ClubConversation.Evidence)
+            if (StubAuction.Private(record.Type) || record.Type is TicketGift.Given or ShirtSlip.Checked or ShirtSlip.Bought or ShirtTransfer.Evidence or SupporterTrust.PrivatePledge or SupporterTrust.PrivateRefund or ClubFollowing.Evidence or ClubConversation.Evidence or ClubOrigin.Evidence)
                 entries.Add(new(record, StoryKind.Life, BiographyRecordText(record,career)));
             else if (tickets.TryGetValue(id,out var pass))
                 entries.Add(new(record, StoryKind.Matches, SectionHeading(pass,id), Hall: pass));
@@ -306,7 +306,7 @@ public partial class MainScene
         var following = career.OtherClubs?.Find(e => e.Record == entry.Id);
         if (following != null)
         {
-            var venue = OtherStamp(career,following.Away);
+            var venue = OtherStamp(career,following.FamilyStory.HasValue ? following.Home : following.Away);
             var ground = _world.Fixtures.Single(f => f.Id == venue.FixtureId);
             picture = StandSectionProof.GroundPhoto(StandSectionProof.ForFixture(_world.GroundIdOf(ground)?.Value));
         }
@@ -600,6 +600,8 @@ public partial class MainScene
             Link("day","Work and match","Работа и матч");
             Link("personal-money","Personal cashbook","Личная касса");
         }
+        else if (career.Origin is { } origin && entry.Id == origin.Record)
+            OriginStory(note,links,career,origin);
         else if (conversation != null)
             ConversationStory(note,links,career,conversation);
         else if (following != null)
@@ -624,6 +626,7 @@ public partial class MainScene
             ? career.ShirtSlips?.Find(s => s.Record == entry.Id) : null;
         if (entry.Event?.Type is StubAuction.Opened or TicketGift.Given || shirtSlip != null || sale != null || entry.Event?.Type == SupporterTrust.PrivatePledge) hours = 1;
         if (entry.Sport?.Record == entry.Id) hours = entry.Sport.ReservedHours();
+        if (entry.Event?.Type == ClubOrigin.Evidence) hours=1;
         if (hours > 0) PrintLine(note, BiographyText("Time spent", "Затрачено времени"), CareerUi("hours-short", hours));
         var trustPayment = entry.Event?.Type switch
         {

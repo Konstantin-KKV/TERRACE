@@ -70,6 +70,9 @@ CASES = {
     "gate": ("ground_heritage", "GROUND HERITAGE", ["--gate"]),
     "honour": ("two_coasts", "TWO COASTS", ["--honour", "--keyboard"]),
     "reopen": ("two_coasts", "TWO COASTS", []),
+    "familyroots": ("club_origin", "CLUB ORIGIN", ["--keyboard"]),
+    "hometown": ("club_origin", "CLUB ORIGIN", ["--hometown"]),
+    "bychoice": ("club_origin", "CLUB ORIGIN", ["--choice"]),
     "compare": ("second_colours", "CLUB TALK", ["--keyboard","--compare"]),
     "decline": ("second_colours", "CLUB TALK", ["--different-priorities"]),
     "otherclub": ("second_colours", "SECOND CLUB", ["--keyboard"]),
@@ -125,8 +128,13 @@ END_IMAGES = ["01-invitation","02-review","03-filed","04-decision","06-reload"]
 SHIRT_IMAGES = ["00-admission","01-claim","02-review","03-contradiction","04-fee","05-inconclusive",
                 "06-owned","06b-debit","07-demand","08-reloaded"]
 SHIRT_RECEIPTS = "SHIRT PROVENANCE PASS {lang} {size} 3 receipts, fee 3 + 3, purchase 23.0"
+ROOT_IMAGES = ["01-memory","02-cities","03-day","04-choice"]
 CLUB_IMAGES = ["01-ground","02-choice","03-ticket","05-visit","06-pause","07-proof"]
 PROOFS = {
+    "familyroots": (["CLUB ORIGIN PASS {lang} {size} reason=2 stamps=2 at-home=1"],
+                    ROOT_IMAGES+["05-provenance","06-stamp"]),
+    "hometown": (["CLUB ORIGIN PASS {lang} {size} reason=0 stamps=1 at-home=1"], ROOT_IMAGES+["06-stamp"]),
+    "bychoice": (["CLUB ORIGIN PASS {lang} {size} reason=1 stamps=1 at-home=1"], ROOT_IMAGES+["06-stamp"]),
     "compare": (["CLUB TALK PASS {lang} {size} declined=false entries=2 private=true"],
                 CLUB_IMAGES[:4]+["06-reply","07-meeting","08-record"]),
     "decline": (["CLUB TALK PASS {lang} {size} declined=true entries=1 private=true"],
@@ -333,7 +341,7 @@ def main():
                 if case in slots:
                     env["TERRACE_QA_CAREER_SLOT"] = str(slots[case].resolve(strict=True))
                 cmd = [args.godot,"--path",str(CLIENT),"--windowed","--max-fps","75","--resolution",resolution,
-                       "--rendering-method","gl_compatibility","--audio-driver","Dummy","--quit-after","14000" if script in {"two_coasts","club_trust","ground_heritage","second_colours"} else
+                       "--rendering-method","gl_compatibility","--audio-driver","Dummy","--quit-after","14000" if script in {"two_coasts","club_trust","ground_heritage","second_colours","club_origin"} else
                        "9500" if case in HANDOVER_SLOTS else "4600",
                        "--script",str(ROOT/"tools"/"qa"/("phase8_"+script+"_route.gd")),
                        "--","--language="+lang,"--window-size="+resolution,"--qa-draw",*switches]

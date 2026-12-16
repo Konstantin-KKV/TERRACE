@@ -23,6 +23,14 @@ public partial class MainScene
         PrintLine(note,BiographyText("Also following","Дополнительная симпатия"),_world.Clubs[side.Other].Name);
         foreach (var home in new[]{true,false})
         {
+            if (!home && side.FamilyStory is { } family)
+            {
+                var day = career.AwayDays.Single(d=>d.Outcome==side.Away);
+                PrintLine(note,MatchDate(day.Day),BiographyText("At home · no admission","С семьёй дома · без билета"));
+                RoomLink(links,BiographyText("Family day","День с семьёй"),()=>OpenLifeSource(side.Away)).Name="other-day";
+                RoomLink(links,BiographyText("Club memory","История клуба"),()=>OpenLifeSource(family)).Name="other-origin";
+                continue;
+            }
             var stamp = OtherStamp(career,home ? side.Home : side.Away);
             PrintLine(note,MatchDate(stamp.Date),stamp.Ground);
             var name = home ? BiographyText("Home stamp","Домашний штамп") : BiographyText("Away stamp","Штамп выезда");
@@ -69,9 +77,13 @@ public partial class MainScene
         title.SizeFlagsHorizontal = SizeFlags.ExpandFill;
         title.SizeFlagsVertical = SizeFlags.ShrinkCenter;
         var first = MatchDate(OtherStamp(career,side.Home).Date);
-        var second = MatchDate(OtherStamp(career,side.Away).Date);
+        var family = side.FamilyStory.HasValue;
+        var second = MatchDate(family ? career.AwayDays.Single(d=>d.Outcome==side.Away).Day : OtherStamp(career,side.Away).Date);
         var primary = _world.Clubs[side.Primary].Name;
-        OverviewLabel(paper,BiographyText($"With {primary} · home {first}, away {second}",
+        if (family)
+            OverviewLabel(paper,BiographyText($"With {primary} · home stamp {first}. Followed the return with family on {second}.",
+                $"За {primary} · штамп {first}. Ответный матч {second} провели дома с близкими."),17,Ink);
+        else OverviewLabel(paper,BiographyText($"With {primary} · home {first}, away {second}",
             $"За {primary} · дома {first}, на выезде {second}"),17,Ink);
         if (item.Current == null)
             OverviewLabel(paper,BiographyText($"You can follow both. {primary} stays your main club. Your group stays the same.",
@@ -113,6 +125,7 @@ public partial class MainScene
         {
             var label = action.Response switch
             {
+                ClubResponse.Follow when family => BiographyText("Share this family interest","Разделить семейную симпатию"),
                 ClubResponse.Follow => BiographyText("Follow this club too","Болеть и за этот клуб"),
                 ClubResponse.Pause => BiographyText("Take a break","Сделать перерыв"),
                 _ => BiographyText("Follow again","Снова болеть за клуб")

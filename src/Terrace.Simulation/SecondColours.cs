@@ -19,6 +19,8 @@ public sealed partial class CampaignSimulator
         var primary = GetCharacter(who).ClubAffinity;
         var grounds = _world.PassportStamps.Where(s => s.CharacterId == who && s.Venue == MatchdayVenue.Away &&
                 s.Date >= career.StartedOn).Select(s => s.HostClubId)
+            .Concat((career.AwayDays ?? []).Where(d=>career.Origin?.Reason == ClubReason.Family &&
+                d.Result==AwayDayResult.FamilyTime).Select(d=>GetFixture(d.Fixture).HomeClubId))
             .Concat((career.OtherClubs ?? []).Select(e => e.Other)).Distinct().OrderBy(id => id.Value);
         var result = new List<ClubChoice>();
         foreach (var team in grounds)

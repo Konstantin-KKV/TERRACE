@@ -4,17 +4,21 @@ namespace Terrace.Core;
 
 public enum ClubResponse { Follow, Pause, Return }
 
-/// <summary>Two actual passport entries anchor a voluntary, private following.
+/// <summary>Home attendance plus either an away stamp or documented family time anchor a private choice.
 /// A separate ticket can reference only an active entry. The primary club stays on the character.</summary>
 public sealed record ClubFollowing(ClubId Primary, ClubId Other, EventId Home, EventId Away, DateOnly On,
     ClubResponse Response, EventId? Prior, EventId Record)
 {
+    // When present, Away links the resolved family day and must never be treated as a stamp.
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public EventId? FamilyStory { get; init; }
     public const string Evidence = "PrivateClubFollowing";
     public bool Active() => Response != ClubResponse.Pause;
     public string Caption() => FormattableString.Invariant(
-        $"Two grounds · {Response} · {On:yyyy-MM-dd} · primary unchanged");
+        $"{(FamilyStory.HasValue ? "Family day" : "Two grounds")} · {Response} · {On:yyyy-MM-dd} · primary unchanged");
     public Guid[] References(CharacterId fan) =>
-        [fan.Value,Primary.Value,Other.Value,Home.Value,Away.Value,..Prior.HasValue ? new[]{Prior.Value.Value} : []];
+        [fan.Value,Primary.Value,Other.Value,Home.Value,Away.Value,..Prior.HasValue ? new[]{Prior.Value.Value} : [],
+            ..FamilyStory.HasValue ? new[]{FamilyStory.Value.Value} : []];
 
     public static bool Covers(WorldState world, ClubId home, ClubId other) =>
         home != other && GroundTransfer.Pilot(world) && world.Clubs.TryGetValue(home,out var a) &&
@@ -42,10 +46,14 @@ public sealed record ClubFollowing(ClubId Primary, ClubId Other, EventId Home, E
             .OrderByDescending(s => s.Date).ThenBy(s => s.FixtureId.Value).ToList();
         var home = stamps.FirstOrDefault(s => s.Venue == MatchdayVenue.Home && s.HostClubId == primary);
         var away = stamps.FirstOrDefault(s => s.Venue == MatchdayVenue.Away && s.HostClubId == other);
-        if (home == null || away == null || home.Date == away.Date ||
-            previous != null && away.Date <= previous.On && home.Date <= previous.On) return null;
-        return new(primary,other,home.HistoryId,away.HistoryId,on,previous == null ? ClubResponse.Follow : ClubResponse.Return,
-            previous?.Record,default);
+        if (home == null) return null;
+        var family = away == null ? ClubOrigin.FamilyDay(world,career,other,on) : null;
+        var date = away?.Date ?? family?.Day;
+        if (date == null || date == home.Date || previous != null && date <= previous.On && home.Date <= previous.On)
+            return null;
+        return new(primary,other,home.HistoryId,away?.HistoryId ?? family!.Outcome!.Value,on,
+            previous == null ? ClubResponse.Follow : ClubResponse.Return,previous?.Record,default)
+            { FamilyStory = family == null ? null : career.Origin!.Record };
     }
 }
 

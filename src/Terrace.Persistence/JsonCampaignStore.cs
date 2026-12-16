@@ -115,7 +115,8 @@ public sealed partial class JsonCampaignStore
     internal const int RoomVersion = 86;
     internal const int FollowingVersion = 87;
     internal const int ConversationVersion = 88;
-    public const int CurrentFormatVersion = ConversationVersion;
+    internal const int OriginVersion = 89;
+    public const int CurrentFormatVersion = OriginVersion;
 
     private static bool UsesTypefaces(WorldState world) => world.StandDesigns.Any(d =>
         d.Revisions.Any(r => r.Layers.Any(l => l.Typeface != StandTypeface.Campaign)));
@@ -143,7 +144,8 @@ public sealed partial class JsonCampaignStore
             OldEnd = world.OldEnd,
             ClubTrust = world.ClubTrust,
             NorthRoom = world.NorthRoom,
-            FormatVersion = world.Career?.Conversations != null ? ConversationVersion
+            FormatVersion = world.Career?.Origin != null ? OriginVersion
+                : world.Career?.Conversations != null ? ConversationVersion
                 : world.Career?.OtherClubs != null ? FollowingVersion
                 : world.NorthRoom != null ? RoomVersion
                 : world.ClubTrust != null ? TrustVersion
@@ -659,14 +661,15 @@ public sealed partial class JsonCampaignStore
         ValidateCityVisits(world,snapshot.FormatVersion);
         RecordPhase("career");
         LoadRegionalEconomy(snapshot, world);
-        ValidateFollowing(world,snapshot.FormatVersion);
-        ValidateClubConversations(world,snapshot.FormatVersion);
         ValidateCivicSignals(world);
         ValidateIndependentPrinting(world, snapshot.FormatVersion);
         ValidatePersonalPayroll(snapshot, world);
         ValidatePersonalHousehold(snapshot, world);
         ValidateMemberContributions(world);
         ValidateAwayDays(snapshot, world);
+        ValidateClubOrigin(world,snapshot.FormatVersion);
+        ValidateFollowing(world,snapshot.FormatVersion);
+        ValidateClubConversations(world,snapshot.FormatVersion);
         ValidatePersonalItineraries(snapshot, world);
         ValidatePersonalRefunds(snapshot, world);
         ValidateSignatures(world, snapshot.FormatVersion);

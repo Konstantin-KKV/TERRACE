@@ -96,6 +96,7 @@ public partial class MainScene
             FieldLine(holder, BiographyText("Cities", "Города"), string.Join(", ", passport.Cities.Select(AtlasCityLabel)));
         if (passport.Countries.Count > 0)
             FieldLine(holder, BiographyText("Countries", "Страны"), string.Join(", ", passport.Countries.Select(PassportCountry)));
+        OriginCard(holder,career);
         var toCome = career.Trips.Count(trip => trip.Result is null);
         if (toCome > 0)
             BoldLabel(holder, BiographyText($"Tickets for matches to come: {toCome}", $"Билеты на предстоящие матчи: {toCome}"), 18, Ink)
@@ -433,6 +434,8 @@ public partial class MainScene
             return ExchangeHeading(contact);
         if (record.Type == TicketGift.Given && career.TicketGifts?.Find(g => g.Receipt == record.Id) is { } gift)
             return GiftHeading(gift);
+        if (record.Type == ClubOrigin.Evidence && career.Origin is { } start)
+            return _world.Clubs[start.Primary].Name+" · "+ClubReasonText(start.Reason);
         if (record.Type == ClubConversation.Evidence && career.Conversations?.Find(e => e.Record == record.Id) is { } talk)
             return ConversationTitle(talk);
         if (record.Type == ClubFollowing.Evidence && career.OtherClubs?.Find(e => e.Record == record.Id) is { } side)
