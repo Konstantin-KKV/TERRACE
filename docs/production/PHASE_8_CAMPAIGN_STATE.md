@@ -87,3 +87,9 @@ Optional artwork overrides now distinguish successive intake years. Format 69 in
 The active branch includes voluntary shift changes (70), joint covers (71), sporting memories (72), handover votes (73), the pilot society (74) and exchange records (75). The store selects the highest actual feature. A chronicle and a teaching proposal can legitimately coexist. Avoid a test that assigns a format to an entire type of campaign regardless of the decisions made.
 
 Use the [playtest notes](PHASE_8_PLAYTEST_GUIDE.md), [native checks](PHASE_8_CHECKPOINTS.md) and [remaining issues](PHASE_8_ISSUES.md). Next integrate a paid society project and optional ambitions. Recheck that the same volunteer cannot accept a conflicting meeting and that the workshop, archive, journal and cashbook refer to the same entry. Keep the 50th season tests in both configurations. Validate appearance on the actual 2068 application. Do not copy QA player data into the repository.
+
+## Through 08baa4f
+
+The candidate, section project (76), optional projects (77) and private yearbook links passed the integrated checks. Current inventory covers 790 IDs with 147 implemented, 542 partial, 100 missing and one requiring human evaluation. The [checkpoint log](PHASE_8_CHECKPOINTS.md) separates proof by commit. The recovered 0b348b3 build predates these four increments.
+
+Next connect fictional local marks to member review and actual deployment. Keep orphan or mismatched approvals out of the store, leave earlier paid displays intact and check both sectors. Independent paths are local presentation preferences, collectible provenance and fictional institutions. Rebuild from a clean bundle after integrating.

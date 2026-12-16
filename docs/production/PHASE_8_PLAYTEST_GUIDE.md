@@ -75,3 +75,5 @@ python3 -B tools/qa/test_phase8_native.py
 python3 -B tools/qa/phase8_native.py --only sandbox localportrait symbols artcredit cupcredit favourites jointcover society shift newjob pledge rail \
   --shift-slot "$OUT/opening/shift.json.gz" --league-slot "$OUT/comparison/8d000000-0001-0002-07ea-000000000089.json.gz"
 ```
+
+From the pilot, select Mikhail, open Sport and choose the other sections. Buy 10 and 18 July from personal funds. Check the first game's contacts on the 10th and the following day. Meet Elena and return after basketball. Compare free hours before and after the workshop. Reload. Under the local yearbook choose the joint shift, then the introduction and original ticket. Return to the journal. Contrast this with a group print via Workshop and Projects. Track its vote, available delegate and charge to the group cashbook. Follow [My match album](../qa/PHASE_8_LIFE_CHAPTERS.md) for private and museum alternatives.

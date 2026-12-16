@@ -445,3 +445,7 @@ Existing evidence or nearest integration point — `src/Terrace.Simulation/Seaso
 P8-786–790 · Internal playtest starts are test fixtures. Add normal validated scenarios, branching goals and decade-long continued play through the standard scheduler.
 
 Existing evidence or nearest integration point — `src/Terrace.Client/StartScene.cs`, `tools/qa/InternalExportCheck.cs`
+
+## Dependencies after 08baa4f
+
+The V745 project branch now reuses the saved design, group vote, dated delegate and ledger. Private participation is traceable through the annual book. V786 can draw on the existing passport and the museum intake. Additional arcs need independent causes and an option to leave an unfinished goal alone. For V521, distinguish the registry, personal presentation preferences, a particular review and the venue decision. Reuse the immutable revision and charter electorate. Compare one plate to a proposed endorsement and verify that changing a draft does not retrospectively change an order.
