@@ -30,23 +30,17 @@ The standalone ResidenceRegisterTests advanced two independent civic pilots. Eac
 
 | Seed | Years | Characters | Historical entries | Compressed bytes | Last interval ms | Summary ms |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-EOF
-python3 -B - <<'PY'
-import os,sys,pathlib,re
-p=pathlib.Path(os.environ['OUT'])
-sys.path.insert(0,str(p/'audit'))
-from mark import mark
-mark([721],'65fe898','ResidenceRegister · annual flows, household and closure branches','Pilot flows pass',True)
-mark([729],'65fe898','ResidenceRegister · on-demand summaries measured at 12 checkpoints','Partial',False)
-rows=[]
-for line in (p/'tally1.log').read_text().splitlines():
- if not line.startswith('ROLL '):continue
- d=dict(item.split('=') for item in line.split()[1:])
- rows.append([d[k] for k in ('seed','years','people','events','bytes','step_ms','read_ms')])
-assert len(rows)==12
-with open('docs/qa/PHASE_8_DEPOT.md','a') as f:
- for r in sorted(rows,key=lambda a:(int(a[0]),int(a[1]))): f.write('| '+' | '.join(r)+' |\n')
-PY
-cat >>docs/qa/PHASE_8_DEPOT.md <<'EOT'
+| 7 | 1 | 11 | 73 | 18007 | 11.92 | 0.0080 |
+| 7 | 5 | 27 | 298 | 72106 | 21.39 | 0.0109 |
+| 7 | 10 | 47 | 622 | 178226 | 30.49 | 0.0193 |
+| 7 | 25 | 107 | 1554 | 616116 | 146.48 | 0.0453 |
+| 7 | 50 | 207 | 3181 | 2057447 | 520.85 | 0.0954 |
+| 7 | 100 | 407 | 6141 | 5866770 | 1447.67 | 0.2075 |
+| 99 | 1 | 11 | 73 | 17958 | 231.50 | 0.0125 |
+| 99 | 5 | 27 | 298 | 72088 | 168.79 | 0.0253 |
+| 99 | 10 | 47 | 622 | 177826 | 107.09 | 0.0315 |
+| 99 | 25 | 107 | 1554 | 615518 | 282.42 | 0.0682 |
+| 99 | 50 | 207 | 3181 | 2058141 | 1001.38 | 0.1446 |
+| 99 | 100 | 407 | 6186 | 6047076 | 1698.52 | 0.2310 |
 
 Elapsed interval advances from the preceding row for that seed. Summary is the mean of 32 in-process reads, excluding file I/O and UI rendering. No separate cache, periodic task, RNG draw or save field is created for the summary. All 1,253 automated cases passed. The 15 observer tests and four native runs passed, including a return to the ordinary city ticket. Rechecked 56 distinct archived runs with 348 images, using the new versions for the four updated routes. The two century runs retain just two groups and one depot episode. They are evidence for continuity and counts, not sufficient for an assessment of strategic variety.
