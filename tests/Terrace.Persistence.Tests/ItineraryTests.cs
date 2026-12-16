@@ -41,7 +41,7 @@ public sealed class ItineraryTests
             if (mutate != null)
             {
                 var json = JsonNode.Parse(File.ReadAllText(path))!;
-                Assert.Equal(48, json["FormatVersion"]!.GetValue<int>());
+                Assert.Equal(51, json["FormatVersion"]!.GetValue<int>());
                 mutate(json);
                 File.WriteAllText(path, json.ToJsonString());
             }

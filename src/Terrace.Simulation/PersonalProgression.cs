@@ -338,7 +338,7 @@ public sealed partial class CampaignSimulator
             return "The newcomer is ready to work independently.";
         bool shared = _world.MatchdayPlans.Any(plan => plan.OrganizationId == group.Id
             && plan.Outcome is { } visit && visit.ResolvedOn > previous.On
-            && visit.Attendees.Contains(learner) && visit.Attendees.Contains(career.CharacterId))
+            && visit.Attendees.Contains(learner) && _world.SharedMatch(plan, career.CharacterId))
             || _world.CommunityEvents.Any(meeting => meeting.OrganizationId == group.Id
                 && meeting.Outcome is { Result: CommunityEventResult.Completed } held && held.Date > previous.On
                 && held.Participants.Contains(learner) && held.Participants.Contains(career.CharacterId));

@@ -38,6 +38,10 @@ public partial class MainScene
             CareerKicker(ticket, BiographyText("TWO MATCHES BY RAIL", "ДВА МАТЧА НА ПОЕЗДЕ"), Burgundy);
             BoldLabel(ticket, RouteLine(route), 20, Ink).Name = $"itinerary-terms-{next.Id.Value}";
             OverviewLabel(ticket, ThroughDates(route) + " · " + FixtureLabel(next), 17, Ink);
+            if (_simulator.GuestTickets(first.Id) is { } left && _simulator.GuestTickets(next.Id) is { } right)
+                OverviewLabel(ticket, BiographyText($"Guest tickets open · {left.Remaining}/{left.Capacity} and {right.Remaining}/{right.Capacity}",
+                    $"Гостевые билеты в продаже · {left.Remaining}/{left.Capacity} и {right.Remaining}/{right.Capacity}"),
+                    17, Ink).Name = $"itinerary-open-{next.Id.Value}";
             var nights = route.Nights;
             var rooms = Money(offer.Stay);
             var fares = Money(offer.Total - offer.Stay);
@@ -47,6 +51,7 @@ public partial class MainScene
             var date = OverviewDate(offer.ConflictDay ?? route.Deadline);
             var blocked = offer.Block switch
             {
+                ItineraryBlock.SoldOut => BiographyText($"Sold out on {date}", $"На {date} билетов нет"),
                 ItineraryBlock.Access => BiographyText($"No admission on {date}", $"Нет допуска на {date}"),
                 ItineraryBlock.Deadline => BiographyText($"Booking closed on {date}", $"Бронь закрылась {date}"),
                 ItineraryBlock.Committed => BiographyText($"Already committed on {date}", $"На {date} уже есть планы"),

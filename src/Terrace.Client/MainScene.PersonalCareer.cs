@@ -903,6 +903,7 @@ public partial class MainScene
         decision.AddThemeConstantOverride("separation", 8);
         ticket.AddChild(decision);
 
+        if (venue == MatchdayVenue.Away) GuestPlaces(decision, match);
         var trip = career.Trips.SingleOrDefault(item => item.FixtureId == match.Id);
         var balance = _simulator.PersonalHoursBalance(match.Date);
         if (career.AwayDays?.FirstOrDefault(d => d.Day == match.Date) is { } planForDay)
@@ -1009,6 +1010,7 @@ public partial class MainScene
                 text += "\n" + GroupTripHours(route);
             var reason = offer.Block switch
             {
+                AwayDayBlock.SoldOut => BiographyText("No places for this group", "Для этой группы мест нет"),
                 AwayDayBlock.Deadline => BiographyText("Group booking closed", "Срок бронирования истёк"),
                 AwayDayBlock.Hours => BiographyText("Too few free hours", "Не хватает времени"),
                 AwayDayBlock.Health => BiographyText("Rest first", "Сначала нужен отдых"),
@@ -1054,6 +1056,7 @@ public partial class MainScene
             if (plan.Journey is { } route && route.Outward + route.Return > 0)
                 OverviewLabel(ticket, GroupTripHours(route), 17, Ink).Name = "away-day-hours";
             var transport = _simulator.MatchdayPlanFor(group, plan.Fixture);
+            if (transport != null) GuestPlaces(ticket, _world.Fixtures.Single(f => f.Id == plan.Fixture), group);
             var withdrawn = _simulator.CancelledMatchdayPlanFor(group, plan.Fixture) != null;
             string status;
             if (transport == null)
@@ -1924,6 +1927,7 @@ public partial class MainScene
             "There are fewer than four weeks left on the calendar." => "В календаре осталось меньше четырёх недель.",
             "Family Sundays are already booked." => "Встречи с семьёй уже оплачены.",
             "No household bill this week." => "На этой неделе нет расходов на хозяйство.",
+            CampaignSimulator.SoldOut => "Гостевая квота исчерпана.",
             "The day is already committed." => "Этот день уже занят.",
             "You have already booked this match." => "Билет на этот матч уже куплен.",
             "You need to rest before taking this trip." => "Перед поездкой нужно отдохнуть.",

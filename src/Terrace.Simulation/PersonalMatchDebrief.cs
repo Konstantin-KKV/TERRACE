@@ -15,7 +15,7 @@ public sealed partial class CampaignSimulator
         var plans = _world.MatchdayPlans.Where(p => p.OrganizationId == group.Id && p.Cost > 0
             && p.Outcome is { } result && result.ResolvedOn < today
             && today.DayNumber - result.ResolvedOn.DayNumber <= PersonalCareer.DebriefDays
-            && result.Attendees.Contains(career.CharacterId)).OrderBy(p => p.Outcome!.ResolvedOn).ToArray();
+            && _world.SharedMatch(p, career.CharacterId)).OrderBy(p => p.Outcome!.ResolvedOn).ToArray();
         if (plans.Length == 0) yield break;
 
         var reviews = career.Commitments.Where(c => c.Kind == CareerCommitmentKind.MatchDebrief

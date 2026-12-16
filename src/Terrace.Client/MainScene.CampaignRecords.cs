@@ -918,6 +918,7 @@ public partial class MainScene
         CampaignSimulator.NpcContactFaded => BiographyText("Lost contact", "Редкие встречи"),
         WorldState.SeasonCompletedHistoryType => BiographyText("Season completed", "Итоги сезона"),
         "CampaignStarted" => Ui("archive-start-kind"),
+        GuestOrder.Evidence => BiographyText("Guest allocation", "Гостевая квота"),
         "MatchdayPlanConfirmed" => Ui("archive-booking-kind"),
         MatchdayPlanCancellation.HistoryType => BiographyText("Away travel cancelled", "Отмена выезда"),
         CampaignSimulator.ExchangeTravelWithdrawalHistoryType => ExchangeUi("withdrawal-record"),
@@ -947,6 +948,12 @@ public partial class MainScene
 
     private string ArchiveText(VisibleHistoryEntry entry)
     {
+        if (entry.Type == GuestOrder.Evidence
+            && _world.History.FirstOrDefault(e => e.Id == entry.Id)?.RelatedEntityIds.ToArray() is [_, var game, _, var payment]
+            && _world.GuestSectors.TryGetValue(new FixtureId(game), out var pool)
+            && pool.Orders.FirstOrDefault(order => order.Payment == payment) is { } admission)
+            return BiographyText($"Guests · {admission.Guaranteed} of {admission.Requested} issued at purchase.",
+                $"Гостевая квота · при покупке выдано {admission.Guaranteed} из {admission.Requested}.");
         if (entry.Type is AccessInquiry.Opened or AccessInquiry.Submission or AccessInquiry.Adopted or AccessInquiry.Applied)
             return AccessRecord(entry.Id);
         if (entry.Type == StandEdition.Ordered && StandRecord(GetSelectedOrganization().Id, entry.Id) is { Edition: { } edition })

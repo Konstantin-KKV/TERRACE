@@ -209,7 +209,7 @@ public sealed partial class JsonCampaignStore
             if (review.Hours != 2 || review.Subject is not { } id || !used.Add(id) || review.Counterpart is not { } guest
                 || review.OrganizationId is not { } group
                 || world.MatchdayPlans.FirstOrDefault(p => p.Id.Value == id && p.OrganizationId == group && p.Cost > 0) is not { } plan
-                || plan.Outcome is not { } played || !played.Attendees.Contains(guest) || !played.Attendees.Contains(career.CharacterId)
+                || plan.Outcome is not { } played || !played.Attendees.Contains(guest) || !world.SharedMatch(plan, career.CharacterId)
                 || review.On <= played.ResolvedOn || review.On.DayNumber - played.ResolvedOn.DayNumber > PersonalCareer.DebriefDays
                 || !world.Fixtures.Any(f => f.Id == plan.FixtureId && f.Kind == FootballFixtureKind.Club)
                 || !career.Commitments.Any(c => c?.Kind == CareerCommitmentKind.VouchForTrainee && c.OrganizationId == group

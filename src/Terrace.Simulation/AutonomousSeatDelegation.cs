@@ -19,13 +19,14 @@ public sealed partial class CampaignSimulator
     // failed to relieve the pressure for another season before they intervene.
     // This is a projection until settlement, never a promise or a new booking.
     private IReadOnlyList<CharacterId> AssignAwaySeats(Organization group, Fixture fixture, MatchdayPlan? plan,
-        IReadOnlyList<CharacterId> eligible, out SeatDelegation? choice)
+        IReadOnlyList<CharacterId> eligible, bool transportLimited, out SeatDelegation? choice)
     {
         choice = null;
         if (ManagementSeason(group) && fixture.Kind == FootballFixtureKind.Club && fixture.AwayClubId == group.ClubId
             && HasIntake(group))
             return CouncilSeats(group, fixture, plan, eligible);
-        if (!_autonomousSeasonReview || !_autonomousMentorship || fixture.Kind != FootballFixtureKind.Club
+        // The voluntary transfer mandate concerns seats on a paid vehicle, not an admission quota.
+        if (!transportLimited || !_autonomousSeasonReview || !_autonomousMentorship || fixture.Kind != FootballFixtureKind.Club
             || plan is not { Venue: MatchdayVenue.Away, Cost: > 0, Outcome: null, Cancellation: null, Capacity: > 0 }
             || plan.Capacity.Value >= eligible.Count || group.LeaderId is not { } leader
             || !CanSimulateMembershipFor(group) || LeadershipQuestionPending(group.Id) || OpenDispute(group.Id) is not null)

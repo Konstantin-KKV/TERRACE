@@ -341,7 +341,7 @@ public sealed class CityTravelTests
         try
         {
             store.Save(world,path);
-            Assert.Equal(46, JsonNode.Parse(File.ReadAllText(path))!["FormatVersion"]!.GetValue<int>());
+            Assert.Equal(51, JsonNode.Parse(File.ReadAllText(path))!["FormatVersion"]!.GetValue<int>());
             var loaded = store.Load(path);
             var active = new CampaignSimulator(loaded);
             active.AdvanceTo(notice.AnnouncedOn.AddDays(40));

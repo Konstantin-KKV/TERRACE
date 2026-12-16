@@ -61,6 +61,7 @@ public partial class MainScene
         var showRoute = BuildTravelHeading(board, group, fixture, fares);
         var book = DocumentSurface(board, "document", Sheet, 1, 16, 11);
         book.Name = "travel-fare-book";
+        GuestPlaces(book, fixture, group.Id);
         var row = Columns(book, 18);
         var keys = new ButtonGroup();
         var strips = new Dictionary<string, ColorRect>();
@@ -479,6 +480,13 @@ public partial class MainScene
     private string TravelShortfall(MatchdayPlanPreview offer)
     {
         var held = Math.Min(offer.Option.Capacity ?? offer.EligibleRoster, offer.EligibleRoster);
+        if (offer.GuestLimit is { } quota && quota < held)
+        {
+            var waiting = held - quota;
+            var missing = quota - offer.ProjectedAttendance;
+            var limited = BiographyText($"Guest tickets · {quota} · waiting {waiting}", $"Гостевых билетов · {quota} · в очереди {waiting}");
+            return missing <= 0 ? limited : limited + BiographyText($" · unconfirmed {missing}", $" · не подтверждено {missing}");
+        }
         var noSeat = offer.EligibleRoster - held;
         var pending = held - offer.ProjectedAttendance;
         var seats = noSeat > 0 ? BiographyText($"Without seats · {noSeat}", $"Без мест · {noSeat}") : "";
@@ -625,7 +633,9 @@ public partial class MainScene
                 $"НА МАТЧЕ · {actual.Attendance} из {actual.EligibleRoster} · {MatchDate(fixture.Date)}");
         else if (booking is not null)
             entry = booking.Capacity is { } seats
-                ? BiographyText($"RESERVED SEATS   {seats}", $"МЕСТ ПО БРОНИ   {seats}")
+                ? _simulator.GuestTickets(fixture.Id, group.Id) != null
+                    ? BiographyText($"TRANSPORT SEATS   {seats}", $"МЕСТ В ТРАНСПОРТЕ   {seats}")
+                    : BiographyText($"RESERVED SEATS   {seats}", $"МЕСТ ПО БРОНИ   {seats}")
                 : BiographyText("NO SEAT LIMIT", "БЕЗ ОГРАНИЧЕНИЯ МЕСТ");
         else if (fixture.Result is not null)
             entry = BiographyText("NO GROUP BOOKING", "ГРУППОВОЙ БРОНИ НЕ БЫЛО");
@@ -649,6 +659,7 @@ public partial class MainScene
         line.AddChild(terms);
         BoldLabel(terms, BiographyText("GROUP TRAVEL", "ВЕДОМОСТЬ ВЫЕЗДА") + "   /   " + group.Name, 16, MutedInk);
         SpreadLabel(terms, entry, 21, cancelled == null ? Ink : Burgundy, bold: true).Name = "travel-manifest-state";
+        GuestPlaces(terms, fixture, group.Id);
         var destination = _world.VenueOf(fixture);
         var previous = _world.PassportStamps.Where(s => s.OrganizationId == group.Id && s.Venue == MatchdayVenue.Away
             && s.Date < fixture.Date && s.City == destination.City && s.Ground == destination.Ground)

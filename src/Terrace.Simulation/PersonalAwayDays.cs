@@ -2,7 +2,7 @@ using Terrace.Core;
 
 namespace Terrace.Simulation;
 
-public enum AwayDayBlock { Hours, Health, Access, Deadline }
+public enum AwayDayBlock { Hours, Health, Access, Deadline, SoldOut }
 public sealed record AwayDayOffer(AwayDayChoice Choice, OrganizationId? Group, AwayDayBlock? Block)
 {
     public GroupTravelHours? Journey { get; init; }
@@ -36,6 +36,8 @@ public sealed partial class CampaignSimulator
                     PersonalFreeHours(stage.Day) >= stage.Hours);
             AwayDayBlock? block = !access ? AwayDayBlock.Access
                 : missed ? AwayDayBlock.Deadline
+                : group is { } groupId && GuestTickets(fixture.Id, groupId) is { Allocated: 0 } blockSeats
+                    && blockSeats.Remaining <= blockSeats.TotalWaiting ? AwayDayBlock.SoldOut
                 : !time ? AwayDayBlock.Hours
                 : career.Health < PersonalAwayDay.MinimumHealth(choice) ? AwayDayBlock.Health : null;
             offers.Add(new(choice, group, block) { Journey = journey });
@@ -77,7 +79,8 @@ public sealed partial class CampaignSimulator
             (fixture.Kind == FootballFixtureKind.Club && ManagementSeason(group) && HasIntake(group)
                 || CanSimulateMembershipFor(group) && LatestService(group.Id,member)?.Type == SeasonOffice.Veteran)) return false;
         if (_world.Career is not { } career || member != career.CharacterId) return true;
-        if (ItineraryAt(career, fixture.Date) != null) return false;
+        if (ItineraryAt(career, fixture.Date) != null ||
+            _world.GuestSectors.TryGetValue(fixture.Id, out var block) && block.Orders.Any(o => o.Group == null)) return false;
         if (fixture.Kind != FootballFixtureKind.Club
             || GetCharacter(member).ClubAffinity != fixture.AwayClubId || group.ClubId != fixture.AwayClubId) return true;
         var answer = career.AwayDays?.FirstOrDefault(d => d.Day == fixture.Date);

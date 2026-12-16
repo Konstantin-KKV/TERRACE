@@ -48,13 +48,15 @@ public sealed class PhaseEightOverlapTests
     }
 
     [Theory]
-    [InlineData("terrace-rhine")]
-    [InlineData("terrace-danube")]
-    public void NamedArtworkCannotHideMissingBookingOrVisitReceipts(string key)
+    [InlineData("terrace-rhine", false)]
+    [InlineData("terrace-rhine", true)]
+    [InlineData("terrace-danube", false)]
+    [InlineData("terrace-danube", true)]
+    public void NamedArtworkCannotHideMissingBookingOrVisitReceipts(string key, bool npcBookings)
     {
         var world = CircuitStarts.CreateCountry(key,101,null);
         var owner = world.SelectedOrganizationId!.Value;
-        var sim = CampaignSimulator.ForLivePilot(world);
+        var sim = npcBookings ? CampaignSimulator.ForLivePilot(world) : new CampaignSimulator(world);
         var club = world.Organizations[owner].ClubId;
         var layer = new DesignElement(DesignElementKind.Cards,0,0,2,3,DesignColour.White,DesignMaterial.Card)
         {
@@ -75,16 +77,17 @@ public sealed class PhaseEightOverlapTests
         store.Save(world,file);
         var raw = File.ReadAllText(file);
         var copy = store.Load(file);
-        Assert.Equal(47,(int)JsonNode.Parse(raw)!["FormatVersion"]!);
+        Assert.Equal(npcBookings ? 51 : 47,(int)JsonNode.Parse(raw)!["FormatVersion"]!);
+        Assert.Equal(npcBookings,copy.GuestSectors.Count > 0);
         Assert.Equal(world.CircuitOrigin,copy.CircuitOrigin);
         Assert.Equal(visit.Receipt,Assert.Single(copy.Career!.CityVisits!).Receipt);
         Assert.Equal(fixture.Id,Assert.Single(copy.Career!.AwayDays!).Fixture);
         Assert.Equal(layer.LayerName,copy.StandDesigns.Single().Revisions.Single().Layers.Single().LayerName);
-        foreach (var missing in new [] { "AwayDays","CityVisits","CircuitOrigin","LayerName" })
+        foreach (var missing in new [] { "AwayDays","CityVisits","CircuitOrigin",npcBookings ? "GuestSectors" : "LayerName" })
         {
             var json = JsonNode.Parse(raw)!;
             if (missing == "LayerName") json["StandDesigns"]![0]!["Revisions"]![0]!["Layers"]![0]!.AsObject().Remove(missing);
-            else (missing == "CircuitOrigin" ? json : json["PersonalCareer"]!).AsObject().Remove(missing);
+            else (missing is "CircuitOrigin" or "GuestSectors" ? json : json["PersonalCareer"]!).AsObject().Remove(missing);
             File.WriteAllText(file,json.ToJsonString());
             Assert.Throws<InvalidDataException>(()=>store.Load(file));
         }

@@ -72,6 +72,7 @@ public sealed record MatchdayPlanPreview(
     string? UnavailableReason)
 {
     public int BookingDays { get; init; }
+    public int? GuestLimit { get; init; }
 }
 
 /// <summary>Why confirmed away travel cannot be cancelled now. Stable values for the presentation layer to word and localize.</summary>
@@ -149,8 +150,11 @@ public sealed partial class CampaignSimulator
         var organization = GetOrganization(organizationId);
         var fixture = GetFixture(fixtureId);
         if (VenueOf(organization, fixture) is null) return [];
-        return AssignAwaySeats(organization, fixture, MatchdayPlanFor(organizationId, fixtureId),
-            FixtureRoster(organization, fixture), out _);
+        var plan = MatchdayPlanFor(organizationId, fixtureId);
+        var limited = WithGuestLimit(plan);
+        var projected = AssignAwaySeats(organization, fixture, limited, FixtureRoster(organization, fixture), limited == plan, out _);
+        return plan != null && _world.GuestSectors.ContainsKey(fixture.Id) && plan.Venue == MatchdayVenue.Away
+            ? projected.Take(limited!.Capacity!.Value).ToArray() : projected;
     }
 
     public decimal LowestExchangeAttendanceQuote(OrganizationId organizationId, InternationalProgramKind kind)
@@ -178,11 +182,15 @@ public sealed partial class CampaignSimulator
         var ready = FixtureRoster(organization, fixture);
         var roster = ready.Count;
         var staffed = RotaFor(organization, fixture, ready).Places;
+        var guest = GroupWindow(organization, fixture);
+        var limit = guest is { Allocated: > 0 } ? guest.Allocated : guest?.ForGroups;
+        if (limit.HasValue) staffed = Math.Min(staffed, limit.Value);
         return AvailableMatchdayOptions(organization, fixture, venue.Value)
             .Select(option => QuoteMatchdayOption(organization, option, fixture))
             .Select(option => new MatchdayPlanPreview(option, roster, Math.Min(staffed, SeatsFor(option.Capacity, roster)),
                 organization.Cash - option.Cost, MatchdayPlanUnavailableReason(organization, fixture, option))
             {
+                GuestLimit = limit,
                 BookingDays = MatchdayBookingDays(organization.Id, fixture.Id, option)
             })
             .ToList();
@@ -218,6 +226,8 @@ public sealed partial class CampaignSimulator
 
     private MatchdayPlan RecordPaidMatchdayPlan(Organization organization, Fixture fixture, MatchdayPlanOption option)
     {
+        var sector = option.Venue == MatchdayVenue.Away ? GuestWindow(fixture) : null;
+        var demand = sector == null ? 0 : SeatsFor(option.Capacity, Math.Max(1, FixtureRoster(organization, fixture).Count));
         var planId = new MatchdayPlanId(_world.NextDeterministicGuid());
         var transactionId = _world.NextDeterministicGuid();
         _world.Organizations[organization.Id] = organization with { Cash = organization.Cash - option.Cost };
@@ -229,6 +239,7 @@ public sealed partial class CampaignSimulator
         var plan = new MatchdayPlan(planId, organization.Id, fixture.Id, option.Id, option.Venue, option.Cost, option.Capacity,
             _world.CurrentDate, transactionId, history.Id);
         _world.MatchdayPlans.Add(plan);
+        IssueGuestTicket(sector, transactionId, organization.Id.Value, organization.Id, demand);
         return plan;
     }
 
@@ -307,6 +318,7 @@ public sealed partial class CampaignSimulator
             Cancellation = new MatchdayPlanCancellation(_world.CurrentDate, refund, refundId, history.Id)
         };
         _world.MatchdayPlans[index] = cancelled;
+        ReturnGuestTickets(booking);
         RecordExchangeTravelWithdrawal(organization, fixture);
         return cancelled;
     }
@@ -367,6 +379,8 @@ public sealed partial class CampaignSimulator
         if (_world.StadiumIdentificationOn(fixture) is not null && MatchdayRoster(organization).Any(m => AvailableForGroupAway(organization, fixture, m))
             && FixtureRoster(organization, fixture).Count == 0)
             return "No available attendees can enter under Fan ID or the group's boycott.";
+        if (GroupWindow(organization, fixture) is { ForGroups: 0 } quota)
+            return quota.Remaining > 0 ? OpenSaleOnly : SoldOut;
         if (option.Cost > organization.Cash)
             return $"{organization.Name} cannot afford {option.Label}: {option.Cost:0.00} units needed, {organization.Cash:0.00} available.";
         return null;
@@ -398,6 +412,7 @@ public sealed partial class CampaignSimulator
             .Where(entry => entry.Plan.FixtureId == fixture.Id && entry.Plan.Outcome is null && entry.Plan.Cancellation is null)
             .OrderBy(entry => entry.Plan.Id.Value)
             .ToList();
+        var admitted = _world.GuestSectors.ContainsKey(fixture.Id) ? new HashSet<CharacterId>() : null;
         foreach (var (plan, index) in pending)
         {
             var organization = GetOrganization(plan.OrganizationId);
@@ -405,15 +420,22 @@ public sealed partial class CampaignSimulator
             // neither a capacity refusal nor an access/identification refusal.
             IReadOnlyList<CharacterId> roster = MatchdayRoster(organization)
                 .Where(member => AvailableForGroupAway(organization, fixture, member)).ToArray();
-            var eligible = AssignAwaySeats(organization, fixture, plan,
-                FixtureRoster(organization, fixture), out var delegation);
+            var limited = WithGuestLimit(plan)!;
+            var ready = FixtureRoster(organization, fixture);
+            if (admitted != null && plan.Venue == MatchdayVenue.Away && admitted.Count > 0)
+            {
+                roster = roster.Where(id => !admitted.Contains(id)).ToArray();
+                ready = ready.Where(id => !admitted.Contains(id)).ToArray();
+            }
+            var eligible = AssignAwaySeats(organization, fixture, limited, ready, limited == plan, out var delegation);
             // A volunteer is neither denied admission nor turned down for lack of places.
             if (delegation is { Refusal: null })
                 roster = roster.Where(id => id != delegation.Organizer).ToArray();
             var staffing = RotaFor(organization, fixture, eligible);
-            var seats = Math.Min(SeatsFor(plan.Capacity, eligible.Count), staffing.Places);
+            var seats = Math.Min(SeatsFor(limited.Capacity, eligible.Count), staffing.Places);
             var attendees = eligible.Take(seats).ToArray();
-            var ticketed = SeatsFor(plan.Capacity, eligible.Count);
+            if (plan.Venue == MatchdayVenue.Away) admitted?.UnionWith(attendees);
+            var ticketed = SeatsFor(limited.Capacity, eligible.Count);
             var capacityExcluded = eligible.Skip(ticketed).ToArray();
             var unconfirmed = ticketed - seats;
             var accessExcluded = roster.Except(eligible).ToArray();
@@ -457,8 +479,9 @@ public sealed partial class CampaignSimulator
             };
             // Passports are stamped from the attendance just recorded. This draws no identifiers and adds no records.
             _world.StampPassports(plan.Id);
-            FileTravelWork(organization, plan, history, staffing, eligible, seats);
-            RecordNpcSeatShortage(organization, fixture, plan, history, capacityExcluded);
+            FileTravelWork(organization, limited, history, staffing, eligible, seats);
+            // Capacity lost at the gate is not a shortage of charter seats.
+            if (plan == limited) RecordNpcSeatShortage(organization, fixture, plan, history, capacityExcluded);
             if (delegation is not null) RecordSeatDelegation(organization, history, delegation);
         }
         DistributeFanzines(fixture);

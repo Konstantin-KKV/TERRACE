@@ -21,9 +21,49 @@ func run() -> void:
     while node("read-day") == null and Time.get_ticks_msec() < deadline: await process_frame
     for frame in 5: await process_frame
     if not check(node("read-day") != null, "Missing career after load"): return
+    if args.has("--desk"):
+        if not await click("campaign-career-mode", true): return
+        if not select_group("Test party 8"): return
+        if not await click("nav-matchday", true): return
+        for frame in 6: await process_frame
+        var seats := node("guest-group-places") as Label
+        if seats == null: await capture("desk-failure.png")
+        if not check(seats != null and seats.text.contains(choose("group holds 2","у группы 2")) and
+            seats.text.contains(choose("waiting 6","в очереди 6")), "Missing group queue or quota"): return
+        if not await capture("00-party.png"): return
+        if not check(checksum == FileAccess.get_sha256(source), "Source changed"): return
+        print("GODOT ITINERARY PASS ", choose("EN","RU"), " group receipt ", root.size)
+        root.close_requested.emit()
+        return
     var posts := current_scene.find_children("post-*", "Button", true, false)
     if not check(posts.size() >= 2, "Two personal fixtures required"): return
     if not await click_button(posts[0]): return
+    var guest := args.has("--guest")
+    if guest:
+        var inventory := node("guest-individual-places") as Label
+        var paired := current_scene.find_child("itinerary-open-*",true,false) as Label
+        if not check(inventory != null and paired != null and paired.text.contains("1/6") and paired.text.contains("8/8"), "Guest quote is stale"): return
+        if not await capture_folio("00-guest.png",node("career-fixture-page")): return
+        var waiting := find_button("away-day-WithGroup", true, true)
+        if not check(waiting != null and waiting.disabled, "A waiting party cannot claim the independent ticket"): return
+        if args.has("--release"):
+            for day in 3:
+                if not await click("campaign-advance-day", true): return
+            var closed := await read_pointer_save()
+            if not check(closed.CurrentDate == "2026-07-16" and closed.PersonalCareer.Trips.is_empty(), "Release charged a private buyer"): return
+            if not await reload_career(): return
+            var after := current_scene.find_children("post-*", "Button", true, false)
+            if not await click_button(after[0]): return
+            if not check(node("trip-AwayRail").disabled and node("trip-AwayExpress").disabled, "Sold-out sale is still open"): return
+            if not await capture_folio("01-sold.png",node("career-fixture-page")): return
+            if not await click("campaign-advance-fixture", true): return
+            var result := await read_pointer_save()
+            var teams: Array = result.PassportStamps.filter(func(s): return s.Date == "2026-07-18")
+            if not check(teams.size() == 6 and result.PersonalCareer.Trips.is_empty() and checksum == FileAccess.get_sha256(source),
+                "Released capacity did not reach the waiting parties"): return
+            print("GODOT ITINERARY PASS ", choose("EN","RU"), " release to queue ", root.size)
+            root.close_requested.emit()
+            return
     var pair := find_button("itinerary-", true, true)
     if not check(pair != null, "Missing two-match quote"): return
     var terms := current_scene.find_child("itinerary-terms-*", true, false) as Label
@@ -40,7 +80,11 @@ func run() -> void:
     for frame in 6: await process_frame
     var pending := await read_pointer_save()
     if pending.is_empty(): return
-    if not check(pending.FormatVersion >= 48 and pending.PersonalCareer.Trips.size() == 2, "Two receipts required"): return
+    if not check(pending.FormatVersion >= 51 and pending.PersonalCareer.Trips.size() == 2, "Two receipts required"): return
+    if guest:
+        var pools: Array = pending.GuestSectors.filter(func(pool): return pool.Capacity == 6)
+        if not check(pools.size() == 1 and pools[0].Orders.size() == 3 and pools[0].Orders[2].Guaranteed == 1,
+            "The protected seat was not issued"): return
     var first: Dictionary = pending.PersonalCareer.Trips[0]
     var last: Dictionary = pending.PersonalCareer.Trips[1]
     if not check(first.TransactionId != last.TransactionId and first.Cost + last.Cost <= 167.20 and
@@ -58,6 +102,9 @@ func run() -> void:
     var halfway := await read_pointer_save()
     if not check(halfway.CurrentDate == "2026-07-18" and halfway.PersonalCareer.Trips[0].Result == 0
         and halfway.PersonalCareer.Trips[1].Result == null, "First fixture outcome missing on "+str(halfway.CurrentDate)): return
+    if guest:
+        var all_seats: Array = halfway.PassportStamps.filter(func(s): return s.FixtureId == first.FixtureId.Value)
+        if not check(all_seats.size() == 6, "The guest block should admit exactly six"): return
     if not await click("campaign-advance-day", true): return
     var stop := await read_pointer_save()
     if not check(stop.CurrentDate == "2026-07-19", "Failed to reach the stopover"): return

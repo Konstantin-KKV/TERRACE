@@ -77,7 +77,8 @@ public sealed partial class JsonCampaignStore
     internal const int ItineraryFormatVersion = 48;
     internal const int LinkedFormatVersion = 49;
     internal const int LocalMosaicFormatVersion = 50;
-    public const int CurrentFormatVersion = LocalMosaicFormatVersion;
+    internal const int GuestAdmissionFormatVersion = 51;
+    public const int CurrentFormatVersion = GuestAdmissionFormatVersion;
 
     private const string AwayTravelLedgerCategory = "Away travel";
     private const string MatchdayPlanConfirmedHistoryType = "MatchdayPlanConfirmed";
@@ -94,7 +95,9 @@ public sealed partial class JsonCampaignStore
         {
             CircuitOrigin = world.CircuitOrigin,
             LinkedCircuit = world.LinkedCircuit,
-            FormatVersion = world.StandDesigns.Any(d => d.Revisions.Any(r => r.Layers.Any(l => l.LocalMosaic != null)))
+            GuestSectors = world.GuestSectors.Count == 0 ? null : world.GuestSectors.Values.OrderBy(p => p.Match.Value).ToList(),
+            FormatVersion = world.GuestSectors.Count > 0 ? GuestAdmissionFormatVersion
+                : world.StandDesigns.Any(d => d.Revisions.Any(r => r.Layers.Any(l => l.LocalMosaic != null)))
                 ? LocalMosaicFormatVersion
                 : world.LinkedCircuit != null ? LinkedFormatVersion
                 : PersonalItinerary.HasReservations(world.Career) ? ItineraryFormatVersion
@@ -446,6 +449,7 @@ public sealed partial class JsonCampaignStore
         RecordPhase("personal");
         LoadTerraceCulture(snapshot, world);
         ValidatePersonalAttendance(world);
+        LoadGuestSectors(snapshot, world);
         ValidatePress(world, snapshot.FormatVersion);
         RecordPhase("culture");
         LoadChantPlans(snapshot, world);
@@ -1277,6 +1281,8 @@ public sealed partial class JsonCampaignStore
         public List<EconomicCrisis>? EconomicCrises { get; init; }
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         public PersonalCareer? PersonalCareer { get; init; }
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public List<GuestSector>? GuestSectors { get; init; }
         public List<OrganizationSnapshot> Organizations { get; init; } = new();
         public List<CharacterSnapshot> Characters { get; init; } = new();
         public List<FixtureSnapshot> Fixtures { get; init; } = new();

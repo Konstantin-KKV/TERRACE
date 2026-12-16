@@ -353,6 +353,7 @@ public sealed partial class CampaignSimulator
         var offer = QuotePersonalTrip(career, fixture, travel);
         if (offer.UnavailableReason is { } reason) throw new InvalidOperationException(reason);
         var character = GetCharacter(career.CharacterId);
+        var sector = travel == PersonalTravel.HomeTicket ? null : GuestWindow(fixture);
         var key = new PersonalTripId(_world.NextDeterministicGuid());
         var payment = PersonalPayment(character.Id, -offer.Cost, offer.Label);
         var history = AddPersonalHistory("PersonalTripBooked",
@@ -360,6 +361,7 @@ public sealed partial class CampaignSimulator
             key.Value, character.Id.Value, fixture.Id.Value, payment);
         career.Trips.Add(new PersonalTrip(key, id, travel, _world.CurrentDate, offer.Cost, offer.Hours,
             _world.SupporterVenueOf(character.ClubAffinity, fixture)!.Value, payment, history.Id));
+        IssueGuestTicket(sector, payment, character.Id.Value, null, 1);
     }
 
     private PersonalTripOffer QuotePersonalTrip(PersonalCareer career, Fixture fixture, PersonalTravel travel)
@@ -397,6 +399,8 @@ public sealed partial class CampaignSimulator
         else if (career.Trips.Any(item => item.FixtureId == fixture.Id))
             reason = "You have already booked this match.";
         else if (!PersonalAccess(career, fixture)) reason = "Stadium admission, club licensing or the group's boycott prevents entry.";
+        else if (side == MatchdayVenue.Away && GuestWindow(fixture)?.Availability(_world.CurrentDate).Remaining == 0)
+            reason = SoldOut;
         else if (PersonalFreeHours(fixture.Date) < hours) reason = $"Your current schedule cannot spare {hours} hours on matchday.";
         else if (career.Health < MinimumTripHealth(travel)) reason = "You need to rest before taking this trip.";
         else if (_world.PersonalBalance(character.Id) < cost) reason = $"Your personal funds do not cover the {cost:0.00} unit ticket.";

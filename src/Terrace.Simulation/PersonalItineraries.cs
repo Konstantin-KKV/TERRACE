@@ -2,7 +2,7 @@ using Terrace.Core;
 
 namespace Terrace.Simulation;
 
-public enum ItineraryBlock { Dates, Committed, Access, Deadline, Hours, Funds, Health, Home }
+public enum ItineraryBlock { Dates, Committed, Access, Deadline, Hours, Funds, Health, Home, SoldOut }
 public sealed record ItineraryOffer(PersonalItinerary Journey, decimal First, decimal Last, decimal Stay,
     ItineraryBlock? Block, DateOnly? ConflictDay)
 {
@@ -58,7 +58,11 @@ public sealed partial class CampaignSimulator
             return Quote(ItineraryBlock.Dates);
         if (_world.CurrentDate > route.Deadline) return Quote(ItineraryBlock.Deadline, route.Deadline);
         foreach (var fixture in new[] { first, last })
+        {
             if (!PersonalAccess(career, fixture)) return Quote(ItineraryBlock.Access, fixture.Date);
+            if (GuestWindow(fixture)?.Availability(_world.CurrentDate).Remaining == 0)
+                return Quote(ItineraryBlock.SoldOut, fixture.Date);
+        }
         for (int i = 0; i <= route.Nights; ++i)
         {
             var day = first.Date.AddDays(i);
@@ -87,6 +91,7 @@ public sealed partial class CampaignSimulator
         var b = new PersonalTripId(_world.NextDeterministicGuid());
         void Record(PersonalTripId key, PersonalTripId other, Fixture match, PersonalTravel kind, decimal cost, string label)
         {
+            var sector = GuestWindow(match);
             var payment = PersonalPayment(owner, -cost, label);
             var entry = AddPersonalHistory("PersonalTripBooked",
                 $"{Name(owner)} booked {label} for {FixtureLabel(match)} ({cost:0.00} units).",
@@ -94,6 +99,7 @@ public sealed partial class CampaignSimulator
                 route.Home.Id.Value, route.Stop.Id.Value, route.End.Id.Value);
             career.Trips.Add(new PersonalTrip(key, match.Id, kind, _world.CurrentDate, cost, route.RequiredHours(match.Date),
                 MatchdayVenue.Away, payment, entry.Id));
+            IssueGuestTicket(sector, payment, owner.Value, null, 1);
         }
         Record(a, b, route.First, PersonalTravel.AwayFirst, offer.First, PersonalItinerary.FirstLabel);
         Record(b, a, route.Last, PersonalTravel.AwayReturn, offer.Last, PersonalItinerary.LastLabel);

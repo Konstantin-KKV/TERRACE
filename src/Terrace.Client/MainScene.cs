@@ -981,6 +981,8 @@ public partial class MainScene : Control
 
     private string MatchdayBookingReason(string reason, Fixture fixture = null, MatchdayPlanPreview preview = null) => reason switch
     {
+        CampaignSimulator.SoldOut => BiographyText("Guest allocation sold out", "Гостевая квота исчерпана"),
+        CampaignSimulator.OpenSaleOnly => BiographyText("Last ticket held for an individual", "Последний билет пока доступен только для личной покупки"),
         "Plans must be confirmed before matchday." => Ui("matchday-booking-too-late"),
         "No available attendees can enter under Fan ID or the group's boycott." => Ui("matchday-booking-access-block"),
         "The club's international competition licence is suspended until the federation clears it." => Ui("matchday-booking-licence"),

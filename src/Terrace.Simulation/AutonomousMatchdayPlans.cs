@@ -41,6 +41,8 @@ public sealed partial class CampaignSimulator
     private void ConsiderNpcMatchday(Organization group, Fixture fixture)
     {
         if (VenueOf(group, fixture) is not { } venue || MatchdayPlanFor(group.Id, fixture.Id) is not null) return;
+        int quota = GroupWindow(group, fixture)?.ForGroups ?? int.MaxValue;
+        if (quota == 0) return;
         var eligible = FixtureRoster(group, fixture).Count;
         var available = group.Cash - _world.MonthlyDues(group, _world.CurrentDate) - RegionalHospitalityReserve(group, fixture);
         if (venue == MatchdayVenue.Home) available -= TravelReserve(group);
@@ -56,7 +58,7 @@ public sealed partial class CampaignSimulator
         var option = AvailableMatchdayOptions(group, fixture, venue)
             .Select(candidate => QuoteMatchdayOption(group, candidate, fixture))
             .Where(candidate => candidate.Cost <= available && MatchdayPlanBlockedReason(group, fixture, candidate) is null)
-            .OrderByDescending(candidate => SeatsFor(candidate.Capacity, eligible))
+            .OrderByDescending(candidate => SeatsFor(candidate.Capacity, Math.Min(eligible, quota)))
             .ThenBy(candidate => candidate.Cost)
             .ThenBy(candidate => candidate.Id, StringComparer.Ordinal)
             .FirstOrDefault();

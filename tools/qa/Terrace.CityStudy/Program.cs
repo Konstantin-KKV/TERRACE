@@ -5,17 +5,63 @@ using Terrace.Simulation;
 
 // Read-only coverage study for selected packs. The optional tiny native fixture uses an unused directory.
 if (args.Length < 2) throw new ArgumentException("Expected --slot DESTINATION or --grid PACK [PACK ...].");
-if (args is ["--slot", var destination])
+if (args[0] == "--legacy")
+{
+    foreach (var source in args.Skip(1))
+    {
+        var before = System.Security.Cryptography.SHA256.HashData(File.ReadAllBytes(source));
+        var legacy = new JsonCampaignStore().Load(source);
+        var original = legacy.Career!.Trips.ToList();
+        var answers = (legacy.Career.AwayDays ?? []).ToList();
+        if (legacy.GuestSectors.Count != 0 || (original.Count + answers.Count) == 0) throw new InvalidDataException("Expected a pre-inventory travel profile.");
+        var game = CampaignSimulator.ForLivePilot(legacy);
+        var dates = original.Select(t => legacy.Fixtures.Single(f => f.Id == t.FixtureId).Date).Concat(answers.Select(a => a.Day));
+        game.AdvanceTo(dates.Max());
+        if (legacy.Career.Trips.Where((trip,i) => trip.Cost != original[i].Cost || trip.TransactionId != original[i].TransactionId
+            || trip.Result is not (PersonalTripResult.Attended or PersonalTripResult.AttendedWithGroup)).Any()
+            || answers.Any(a => legacy.Career.AwayDays!.Single(t => t.Fixture == a.Fixture).Result != AwayDayResult.Travelled)
+            || !before.SequenceEqual(System.Security.Cryptography.SHA256.HashData(File.ReadAllBytes(source))))
+            throw new InvalidDataException("Legacy commitment changed.");
+        Console.WriteLine($"LEGACY CITY PASS tickets={original.Count} answers={answers.Count}");
+    }
+    return;
+}
+
+if (args is ["--slot" or "--quota-slot", var destination])
 {
     if (Directory.Exists(destination)) throw new ArgumentException("Use an unused scratch directory.");
     using var pack = typeof(RegionalCircuitCampaign).Assembly.GetManifestResourceStream("Terrace.Content.regional-rhine.json")!;
     var world = CampaignFactory.CreateNewCampaign(94);
     var clubs = FootballContentImporter.Import(world, pack);
-    var sim = Open(world, clubs[13], CareerOpening.Regular, out _);
+    var sim = Open(world, clubs[13], CareerOpening.Regular, out var initial);
     // Two test Saturdays, first to Augsburg and then to Berlin. Neither date is an actual league fixture.
     world.Fixtures.Add(new Fixture(new FixtureId(world.NextDeterministicGuid()), clubs[0], clubs[13], world.CurrentDate.AddDays(17)));
     world.Fixtures.Add(new Fixture(new FixtureId(world.NextDeterministicGuid()), clubs[1], clubs[13], world.CurrentDate.AddDays(24)));
     sim.AdvanceTo(world.CurrentDate.AddDays(12));
+    if (args[0] == "--quota-slot")
+    {
+        sim.SetPersonalMode(false);
+        var first = world.Fixtures.Single(f => f.HomeClubId == clubs[0] && f.AwayClubId == clubs[13]);
+        foreach (int size in new[] { 3, 8 })
+        {
+            var id = new OrganizationId(world.NextDeterministicGuid());
+            var group = new Organization(id, $"Test party {size}", clubs[13], 1200m, GovernanceKind.Democratic)
+                { Provenance = DataProvenance.Fictional };
+            for (int i = 0; i < size; ++i)
+            {
+                var member = new CharacterId(world.NextDeterministicGuid());
+                world.Characters.Add(member, new Character(member, $"Traveller {size}-{i}", new DateOnly(1990, 5, 1), clubs[13]));
+                group.Members.Add(member, i == 0 ? MembershipStatus.Organizer : MembershipStatus.RegularMember);
+                if (i == 0) group = group with { LeaderId = member };
+            }
+            world.Organizations.Add(id, group);
+            world.SelectOrganization(id);
+            sim.ConfirmMatchdayPlan(id, first.Id, MatchdayPlanCatalog.AwayCharter);
+        }
+        world.SelectOrganization(initial);
+        sim.SetPersonalMode(true);
+        if (sim.GuestTickets(first.Id) is not { Remaining: 1, Protected: 1 }) throw new InvalidDataException("Guest pool setup failed.");
+    }
     string slot = Path.Combine(Directory.CreateDirectory(destination).FullName, "sample.json.gz");
     var store = new JsonCampaignStore();
     store.Save(world, slot, compress: true);
