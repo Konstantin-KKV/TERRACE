@@ -50,8 +50,8 @@ public partial class StandSectionProof
         public readonly Color[] Colours = new Color[Capacity];
         public readonly int[] Triangles = new int[Limit*MaxFolds*6];
         public readonly (int First,int Last,bool Top,Vector2? LeftEye,Vector2? RightEye,
-            bool Hem, char? Letter,char Colour,Color? Roll)[] Edges =
-            new (int,int,bool,Vector2?,Vector2?,bool,char?,char,Color?)[Limit];
+            bool Hem, StandLetter? Letter,char Colour,Color? Roll)[] Edges =
+            new (int,int,bool,Vector2?,Vector2?,bool,StandLetter?,char,Color?)[Limit];
         public int Count, Vertices, Indices;
     }
 
@@ -408,7 +408,7 @@ public partial class StandSectionProof
                     if (cropped) clipped++;
                     else
                     {
-                        if (_letter?.Invoke(row,col) is char mark && !char.IsWhiteSpace(mark) && portion>=.9999f) letters++;
+                        if (_letter?.Invoke(row,col) is { } mark && !char.IsWhiteSpace(mark.Value) && portion>=.9999f) letters++;
                         var pitch = MathF.Min(corners[0].DistanceTo(corners[3]),corners[1].DistanceTo(corners[2]));
                         minPitch = Math.Min(minPitch,(int)(pitch*printScale));
                     }
@@ -593,13 +593,19 @@ public partial class StandSectionProof
 
     // Conform the baseline to the same folded surface as the cell. A glyph entering
     // the roll is foreshortened instead of extending into undeployed material.
-    private void PrintProjectedGlyph(Font font, char glyph, char colour)
+    private int _printedStyles;
+    private void PrintProjectedGlyph(Font font, StandLetter glyph, char colour)
     {
         var right = (_corners[1] - _corners[0] + _corners[2] - _corners[3]) * .5f;
         var down = (_corners[3] - _corners[0] + _corners[2] - _corners[1]) * .5f;
         int size = Math.Max(6, (int)Math.Min(right.Length() * 1.4f, down.Length() * 1.08f));
         if (right.Length() < 2 || down.Length() < 3) return;
-        var text = glyph.ToString();
+        var mark = glyph.Resolve(font);
+        font = mark.Font;
+        var text = mark.Text;
+        var bit = 1 << (int)glyph.Typeface;
+        if (mark.Supported && !mark.Substituted && (_printedStyles & bit) == 0)
+            SetMeta("print_styles", _printedStyles |= bit);
         float length = Math.Max(1, font.GetStringSize(text, fontSize: size).X);
         var ink = colour is 'W' or 'Y' ? Colors.Black : Colors.White;
         bool detail = _stand == null && !_wide && _lens > 0;

@@ -107,7 +107,11 @@ public sealed partial class JsonCampaignStore
     internal const int MotifVersion = 78;
     internal const int ShirtFormatVersion = 79;
     internal const int CivicLifeVersion = 80;
-    public const int CurrentFormatVersion = CivicLifeVersion;
+    internal const int TypefaceVersion = 82;
+    public const int CurrentFormatVersion = TypefaceVersion;
+
+    private static bool UsesTypefaces(WorldState world) => world.StandDesigns.Any(d =>
+        d.Revisions.Any(r => r.Layers.Any(l => l.Typeface != StandTypeface.Campaign)));
 
     private const string AwayTravelLedgerCategory = "Away travel";
     private const string MatchdayPlanConfirmedHistoryType = "MatchdayPlanConfirmed";
@@ -129,7 +133,8 @@ public sealed partial class JsonCampaignStore
             OfficialLetters = world.OfficialLetters.Count > 0 ? world.OfficialLetters : null,
             MotifReviews = world.MotifReviews.Count > 0 ? world.MotifReviews : null,
             SectionPrints = world.SectionPrints.Count > 0 ? world.SectionPrints : null,
-            FormatVersion = world.CivicLife.Count != 0 ? CivicLifeVersion
+            FormatVersion = UsesTypefaces(world) ? TypefaceVersion
+                : world.CivicLife.Count != 0 ? CivicLifeVersion
                 : world.Career?.ShirtSlips != null ? ShirtFormatVersion
                 : world.MotifReviews.Count > 0 ? MotifVersion
                 : world.History.Any(h => LifeChapter.IsRecord(h.Type)) ? LifeChapterVersion
@@ -377,7 +382,7 @@ public sealed partial class JsonCampaignStore
     /// </summary>
     private WorldState Materialize(CampaignSnapshot snapshot)
     {
-        if (snapshot.FormatVersion is < 1 or > CurrentFormatVersion)
+        if (snapshot.FormatVersion is < 1 or > CurrentFormatVersion or 81)
             throw new InvalidDataException($"Unsupported campaign format version: {snapshot.FormatVersion}");
 
         ValidateRequiredRecords(snapshot.Clubs, nameof(snapshot.Clubs));
@@ -687,6 +692,8 @@ public sealed partial class JsonCampaignStore
             throw new InvalidDataException("Invalid companion country or format.");
         if (snapshot.CircuitOrigin != null) world.BindCircuit(snapshot.CircuitOrigin,snapshot.LinkedCircuit);
         ValidateSymbols(world,snapshot.FormatVersion);
+        if (UsesTypefaces(world) ? snapshot.FormatVersion < TypefaceVersion : snapshot.FormatVersion == TypefaceVersion)
+            throw new InvalidDataException("Missing lettering style or incompatible format.");
         if ((snapshot.Sandbox != null ? snapshot.FormatVersion < SandboxFormatVersion : snapshot.FormatVersion == SandboxFormatVersion) ||
             snapshot.Sandbox == null && world.Seasons.Any(SandboxCountry.IsLocal))
             throw new InvalidDataException("Missing local world or incompatible version.");

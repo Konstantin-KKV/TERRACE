@@ -907,6 +907,7 @@ public partial class MainScene
             TransparencyPercent = kept?.TransparencyPercent ?? 0,
             SecondaryColour = !UsesSecondColour(kind) ? kept?.SecondaryColour
                 : Enum.TryParse<DesignColour>(DraftField(_elementAccent), out var accent) ? accent : null,
+            Typeface = kind == DesignElementKind.Text ? _selectedTypeface : StandTypeface.Campaign,
             Text = kind == DesignElementKind.Text ? _elementLetters.Text : kept?.Text,
             Shape = kind == DesignElementKind.Shape ? DraftEnum<DesignShape>(_elementShape) : kept?.Shape
         };
@@ -1127,20 +1128,28 @@ public partial class MainScene
             var viewportHeight = Mathf.Max(1f,canvas.GetViewport().GetVisibleRect().Size.Y);
             var pixelScale = canvas.GetWindow().Size.Y * canvas.GetGlobalTransform().Y.Length() / viewportHeight;
             var size = Mathf.RoundToInt(canvas.GlyphSize * pixelScale);
+            bool substituted = false;
             var proof = LetteringProof.Inspect(target,_draftLayers,dye =>
             {
                 var cell = StandDesignGeometry.Code(dye);
                 return TerraceDesign.ContrastRatio(StandDesignCanvas.LetterInk(cell),CultureCellColour(cell));
-            }, c => face.HasChar(c),size);
+            }, (style, c) =>
+            {
+                var mark = new StandLetter(c, style).Resolve(face);
+                substituted |= mark.Substituted;
+                return mark.Supported;
+            },size);
             var lines = new List<string>();
+            if (substituted) lines.Add(T("Some letters use a substitute font. Original text kept.",
+                "Часть букв набрана запасным шрифтом. Исходный текст сохранён."));
             if (proof.Covered > 0) lines.Add(T($"Covered letters: {proof.Covered}. Raise the text layer.",
                 $"Перекрыто букв: {proof.Covered}. Поднимите слой надписи."));
             if (proof.Gaps > 0) lines.Add(T($"Missing letters: {proof.Gaps}. Increase the layer coverage.",
                 $"Пропущено букв: {proof.Gaps}. Увеличьте плотность слоя."));
             if (proof.LowContrast > 0) lines.Add(T("Low contrast. Try a darker backing or white.",
                 "Слабый контраст. Попробуйте тёмный или белый фон под буквами."));
-            if (proof.MissingGlyphs > 0) lines.Add(T("Some characters do not fit the print alphabet. Check the lettering.",
-                "Не все знаки доступны для печати. Проверьте надпись."));
+            if (proof.MissingGlyphs > 0) lines.Add(T("Some characters do not fit the print alphabet. Printed as “?”. Original text kept.",
+                "Не все знаки доступны для печати. Вместо них виден «?». Исходный текст сохранён."));
             if (proof.OnEdge > 0) lines.Add(T($"Letters on the edge: {proof.OnEdge}. Leave one clear cell if possible.",
                 $"Букв у края: {proof.OnEdge}. По возможности оставьте одну ячейку поля."));
             if (proof.Small) lines.Add(T($"Letters are {size} px in this view. Zoom in to inspect them.",
@@ -1173,7 +1182,7 @@ public partial class MainScene
             .Select(layer => new StandDesignCanvas.LayerBox(new Rect2I(layer.Column, layer.Row, layer.Width, layer.Height), LayerSound(layer, sector), layer.Material, layer.Hidden))
             .ToArray();
         var pattern = StandDesignGeometry.Pattern(sector.Rows, sector.Columns, sound);
-        char? Letter(int row, int column) => composed[row, column] < 0 ? null : StandDesignGeometry.Letter(sound[composed[row, column]], row, column);
+        StandLetter? Letter(int row, int column) => composed[row, column] < 0 ? null : StandLetter.At(sound[composed[row, column]], row, column);
         var club = _world.Clubs[GetSelectedOrganization().ClubId];
         var livery = TerraceDesign.ResolveClubTheme(club);
         stage.ClubInk = livery.Palette.Accent;
@@ -1372,6 +1381,7 @@ public partial class MainScene
                     : WorkshopUi($"align-tip-{edge}") + (CentreIsUneven(element, sector, edge) ? " " + WorkshopUi("align-half") : string.Empty);
         }
         _elementKind.Disabled = element?.LocalMosaic != null;
+        _faceButton.Disabled = HasSelectedLayer && CutLocked(_selectedLayer);
         _elementKind.TooltipText = _elementKind.Disabled
             ? BiographyText("PNG masks remain editable card layers.","Маска PNG сохраняется в слое карточек.") : "";
         SyncLayerName(element);

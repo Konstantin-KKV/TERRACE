@@ -437,16 +437,18 @@ public partial class StandSectionProof : Control
     }
     private IReadOnlyList<string> _pattern = Array.Empty<string>();
 
-    private Func<int, int, char?> _letter;
+    private Func<int, int, StandLetter?> _letter;
 
     private Func<int, int, DesignMaterial?> _material;
     private Func<int, int, DesignElementKind?> _element;
     private float _rigClearance;
-    internal void ShowPattern(IReadOnlyList<string> pattern, Func<int, int, char?> letter = null,
+    internal void ShowPattern(IReadOnlyList<string> pattern, Func<int, int, StandLetter?> letter = null,
         Func<int, int, DesignMaterial?> material = null, Func<int, int, DesignElementKind?> element = null)
     {
         _pattern = pattern;
         _letter = letter;
+        _printedStyles = 0;
+        SetMeta("print_styles", 0);
         _material = material;
         _element = element;
         _sheet = new Terrace.Application.StandDeployment(pattern, material, element);

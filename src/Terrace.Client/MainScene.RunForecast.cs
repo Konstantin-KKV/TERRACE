@@ -324,7 +324,7 @@ public partial class MainScene
             back.Visible = accept.Visible = confirm;
             review.Visible = !paid && !confirm && run.Option!=RunOption.Original;
             var top = StandDesignGeometry.Compose(run.Rows,run.Columns,run.Layers);
-            stage.ShowPattern(run.Pattern,(r,c)=>top[r,c]<0 ? null : StandDesignGeometry.Letter(run.Layers[top[r,c]],r,c),
+            stage.ShowPattern(run.Pattern,(r,c)=>top[r,c]<0 ? null : StandLetter.At(run.Layers[top[r,c]],r,c),
                 (r,c)=>top[r,c]<0 ? null : run.Layers[top[r,c]].Material,(r,c)=>top[r,c]<0 ? null : run.Layers[top[r,c]].Kind);
             stage.Stage(run.Hands,run.Extent,holders:run.Hands);
             ObservePrintFit(stage,sight,run,top);

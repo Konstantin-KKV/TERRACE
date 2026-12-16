@@ -24,6 +24,9 @@ public sealed record StandPrintFormat(int WidthMm, int HeightMm, int BleedMm)
 
 public enum DesignElementKind { Text, Flags, Cards, FabricBanner, Shape }
 
+/// <summary>Stable print identifiers. Campaign keeps the pre-selector lettering of existing designs.</summary>
+public enum StandTypeface { Campaign = 0, RobotoCondensed = 1, IBMPlexSans = 2, PTSerif = 3, PTSans = 4 }
+
 public enum DesignMaterial { Paper, Card, Foil, Cloth, HeavyFabric }
 
 public enum DesignColour { Red, White, Black, Blue, Yellow, Green, Orange, Purple }
@@ -65,6 +68,8 @@ public sealed record DesignElement(DesignElementKind Kind, int Row, int Column, 
     public DesignColour? SecondaryColour { get; init; }
     /// <summary>Required for <see cref="DesignElementKind.Text"/> (one letter per cell); optional lettering on a fabric banner.</summary>
     public string? Text { get; init; }
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public StandTypeface Typeface { get; init; }
     /// <summary>Required for <see cref="DesignElementKind.Shape"/>.</summary>
     public DesignShape? Shape { get; init; }
 }
@@ -274,6 +279,8 @@ public static class StandDesignGeometry
 
     public static string? ElementProblem(DesignElement element, int rows, int columns)
     {
+        if (!Enum.IsDefined(element.Typeface) || element.Typeface != StandTypeface.Campaign && element.Kind != DesignElementKind.Text)
+            return "invalid lettering style.";
         if (!ValidLayerName(element.LayerName))
             return "invalid layer name.";
         if (element.LocalMosaic is { } mosaic)

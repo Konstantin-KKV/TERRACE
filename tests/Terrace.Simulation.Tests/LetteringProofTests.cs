@@ -45,4 +45,17 @@ public sealed class LetteringProofTests
         Assert.Equal(0,proof.LowContrast);
         Assert.False(proof.Small);
     }
+
+    [Fact]
+    public void Glyph_checks_follow_the_face_of_each_visible_cut_and_reject_non_text_styles()
+    {
+        var first = Line with { Typeface = StandTypeface.PTSans, QuarterTurns = 1, Width = 1, Height = 3 };
+        var second = Line with { Typeface = StandTypeface.PTSerif, Column = 4, Mirrored = true };
+        var proof = LetteringProof.Inspect(Sector,[first,second,Line with { Hidden = true }],_ => 7,
+            (style,c) => style == StandTypeface.PTSerif || c == 'Я',24);
+        Assert.Equal(4,proof.Printed);
+        Assert.Equal(1,proof.MissingGlyphs);
+        Assert.NotNull(StandDesignGeometry.ElementProblem(second with { Kind = DesignElementKind.Flags },6,16));
+        Assert.NotNull(StandDesignGeometry.ElementProblem(second with { Typeface = (StandTypeface)(-1) },6,16));
+    }
 }

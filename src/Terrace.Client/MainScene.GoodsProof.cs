@@ -56,9 +56,9 @@ public partial class MainScene
         var ground = CultureCellColour(StandDesignGeometry.Code(proof.Field));
         var stripe = CultureCellColour(StandDesignGeometry.Code(proof.Band));
         static Color Writing(Color colour) => (colour.R*.2126f + colour.G*.7152f + colour.B*.0722f) > .54f ? new Color("191b1d") : new Color("fff7dd");
-        void Type(Rect2 region, string text, int limit, Color ink, bool figure = false)
+        void Type(Rect2 region, string text, int limit, Color ink, bool figure = false, Font lettering = null)
         {
-            var face = figure ? _figureFont : _displayFont;
+            var face = lettering ?? (figure ? _figureFont : _displayFont);
             int size = Math.Min(limit,(int)(region.Size.Y * .8f));
             while (size > 9 && face.GetStringSize(text, HorizontalAlignment.Left, -1, size).X > region.Size.X) size--;
             float baseY = region.GetCenter().Y + (face.GetAscent(size)-face.GetDescent(size))*.5f;
@@ -79,8 +79,11 @@ public partial class MainScene
                 var cell = new Rect2(corner + new Vector2(col-minX,row-minY)*unit,new Vector2(unit,unit));
                 var ink = CultureCellColour(pattern[row][col]);
                 mount.DrawRect(cell,ink);
-                if (unit > 10 && StandDesignGeometry.Letter(art.Layers[top[row,col]],row,col) is { } letter)
-                    Type(cell,letter.ToString(),(int)unit,Writing(ink));
+                if (unit > 10 && StandLetter.At(art.Layers[top[row,col]],row,col) is { } letter)
+                {
+                    var mark = letter.Resolve(_displayFont);
+                    Type(cell, mark.Text, (int)unit, Writing(ink), lettering: mark.Font);
+                }
             }
         }
         bool scarf = proof.Kind == GoodsKind.Scarf;

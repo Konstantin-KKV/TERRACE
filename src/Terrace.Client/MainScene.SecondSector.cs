@@ -381,7 +381,7 @@ public partial class MainScene
     {
         var top = StandDesignGeometry.Compose(rows, columns, layers);
         var pattern = StandDesignGeometry.Pattern(rows, columns, layers);
-        stage.ShowPattern(pattern, (r,c) => top[r,c] < 0 ? null : StandDesignGeometry.Letter(layers[top[r,c]], r, c),
+        stage.ShowPattern(pattern, (r,c) => top[r,c] < 0 ? null : StandLetter.At(layers[top[r,c]], r, c),
             (r,c) => top[r,c] < 0 ? null : layers[top[r,c]].Material,
             (r,c) => top[r,c] < 0 ? null : layers[top[r,c]].Kind);
         stage.SetMeta("design", designId.Value.ToString());

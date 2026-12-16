@@ -19,6 +19,20 @@ public sealed class WorkshopDraftTests
     }
 
     [Fact]
+    public void Draft_recovery_preserves_style_and_original_unprintable_letters()
+    {
+        var seed = Draft();
+        var cut = seed.Layers[0] with { Kind = DesignElementKind.Text, Text = "ǿЯΩ漢", Shape = null, Typeface = StandTypeface.PTSerif };
+        var original = seed with { Layers = [cut,seed.Layers[1]] };
+        Assert.True(original.Checkpoint(_folder));
+        var invalid = original with { Layers = [cut with { Typeface = (StandTypeface)222 }, seed.Layers[1]] };
+        Assert.False(invalid.Checkpoint(_folder));
+        var copy = Assert.IsType<WorkshopDraft>(WorkshopDraft.Read(_folder,original.Origin));
+        Assert.True(original.SameContent(copy));
+        Assert.False(original.SameContent(original with { Layers = [cut with { Typeface = StandTypeface.PTSans }, seed.Layers[1]] }));
+    }
+
+    [Fact]
     public void Restore_keeps_layer_marks_and_identity_and_requires_the_same_scope()
     {
         var original = Draft();

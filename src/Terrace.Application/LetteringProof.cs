@@ -10,7 +10,11 @@ public readonly record struct LetteringProof(int Printed, int Covered, int Gaps,
     public bool Small => Printed != 0 && ScreenPixels <= 16;
 
     public static LetteringProof Inspect(StandSector sector, IReadOnlyList<DesignElement> cuts,
-        Func<DesignColour,double> contrast, Func<char,bool> supported, int pixels)
+        Func<DesignColour,double> contrast, Func<char,bool> supported, int pixels) =>
+        Inspect(sector, cuts, contrast, (_, glyph) => supported(glyph), pixels);
+
+    public static LetteringProof Inspect(StandSector sector, IReadOnlyList<DesignElement> cuts,
+        Func<DesignColour,double> contrast, Func<StandTypeface,char,bool> supported, int pixels)
     {
         if (!cuts.Any(c => c.Kind == DesignElementKind.Text && !c.Hidden)) return default;
         var layers = cuts.Where(c => !c.Hidden && StandDesignGeometry.ElementProblem(c,sector.Rows,sector.Columns) == null
@@ -32,7 +36,7 @@ public readonly record struct LetteringProof(int Printed, int Covered, int Gaps,
                 printed++;
                 if (row == 0 || column == 0 || row == sector.Rows - 1 || column == sector.Columns - 1) edge++;
                 if (faint) pale++;
-                if (char.IsSurrogate(letter) || char.IsControl(letter) || !supported(letter)) missing++;
+                if (char.IsSurrogate(letter) || char.IsControl(letter) || !supported(cut.Typeface,letter)) missing++;
             }
         }
         return new LetteringProof(printed,covered,gaps,edge,pale,missing,pixels);

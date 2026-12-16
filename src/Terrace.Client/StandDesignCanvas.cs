@@ -47,7 +47,7 @@ public partial class StandDesignCanvas : Control
 
     private IReadOnlyList<string> _pattern = Array.Empty<string>();
     private IReadOnlyList<LayerBox> _layers = Array.Empty<LayerBox>();
-    private char?[,] _letters = new char?[1, 1];
+    private StandLetter?[,] _letters = new StandLetter?[1, 1];
     private int[,] _top = { { -1 } };
     private int _rows = 1, _columns = 1, _selected = -1, _hover = -1;
     private bool _canDraw;
@@ -121,7 +121,7 @@ public partial class StandDesignCanvas : Control
     /// Replaces what is drawn. <paramref name="top"/> gives, for each cell, the index in <paramref name="layers"/> of the layer
     /// seen there or -1. A gesture in progress carries on as long as the same layer stays selected.
     /// </summary>
-    public void Present(int rows, int columns, IReadOnlyList<string> pattern, Func<int, int, char?> letter, int[,] top,
+    public void Present(int rows, int columns, IReadOnlyList<string> pattern, Func<int, int, StandLetter?> letter, int[,] top,
         IReadOnlyList<LayerBox> layers, int selected, bool canDraw)
     {
         _rows = Math.Max(1, rows);
@@ -130,7 +130,7 @@ public partial class StandDesignCanvas : Control
         _layers = layers ?? Array.Empty<LayerBox>();
         if (_letters.GetLength(0) != _rows || _letters.GetLength(1) != _columns)
         {
-            _letters = new char?[_rows, _columns];
+            _letters = new StandLetter?[_rows, _columns];
             _top = new int[_rows, _columns];
         }
         for (var row = 0; row < _rows; row++)
@@ -317,8 +317,11 @@ public partial class StandDesignCanvas : Control
                         DrawDashedLine(cell.End - new Vector2(Pitch.X,2), cell.End - new Vector2(0,2), thread, heavy ? 2 : 1, 4);
                 }
                 if (_letters[row, column] is { } glyph && font is not null)
-                    DrawString(PrintFont ?? font, new Vector2(cell.Position.X, cell.Position.Y + cell.Size.Y / 2f + glyphSize * 0.36f), glyph.ToString(),
+                {
+                    var mark = glyph.Resolve(PrintFont ?? font);
+                    DrawString(mark.Font, new Vector2(cell.Position.X, cell.Position.Y + cell.Size.Y / 2f + glyphSize * 0.36f), mark.Text,
                         HorizontalAlignment.Center, cell.Size.X, glyphSize, LetterInk(code));
+                }
             }
 
         if (_showGrid)

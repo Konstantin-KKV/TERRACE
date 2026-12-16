@@ -217,10 +217,11 @@ public partial class MainScene
             var lower = StandSurface.Lower;
             var cells = StandDesignGeometry.Compose(lower.Rows,lower.Columns,layers);
             var pattern = StandDesignGeometry.Pattern(lower.Rows,lower.Columns,layers);
-            stage.ShowPattern(pattern,null,(r,c) => cells[r,c]<0 ? null : layers[cells[r,c]].Material,
+            StandLetter? Letter(int r, int c) => cells[r,c] < 0 ? null : StandLetter.At(layers[cells[r,c]], r, c);
+            stage.ShowPattern(pattern,Letter,(r,c) => cells[r,c]<0 ? null : layers[cells[r,c]].Material,
                 (r,c) => cells[r,c]<0 ? null : layers[cells[r,c]].Kind);
             stage.Stage(hands,1,holders:hands);
-            DrawCultureGrid(grid,pattern,cellSize:30);
+            DrawCultureGrid(grid,pattern,Letter,cellSize:30);
             grid.SetMeta("pattern",pattern.ToArray());
             stage.SetMeta("fixture",brief.Fixture.Value.ToString("N"));
         }

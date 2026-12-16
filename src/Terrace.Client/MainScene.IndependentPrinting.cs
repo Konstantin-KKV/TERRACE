@@ -59,7 +59,7 @@ public partial class MainScene
         grid.AddThemeConstantOverride("v_separation",1);
         grid.AddThemeConstantOverride("h_separation",1);
         DrawCultureGrid(grid,item.Pattern,(r,c)=>r>=revision.Rows || c>=revision.Columns || composition[r,c]<0
-            ? null : StandDesignGeometry.Letter(revision.Layers[composition[r,c]],r,c),Math.Min(14,150/revision.Columns));
+            ? null : StandLetter.At(revision.Layers[composition[r,c]],r,c),Math.Min(14,150/revision.Columns));
         grid.SetMeta("pattern",item.Pattern.ToArray());
         var name=CharacterName(cover.Partner);
         var byline=OverviewLabel(strip,BiographyText($"First print   /   {name} · 25% of sales",

@@ -505,7 +505,7 @@ public partial class MainScene
                 var revision = _simulator.GetStandDesign(terms.DesignId).Revisions.Single(r => r.Number == terms.Revision);
                 var cells = StandDesignGeometry.Compose(revision.Rows, revision.Columns, revision.Layers);
                 stage.ShowPattern(filed.Pattern, (r, c) => cells[r,c] < 0 ? null
-                    : StandDesignGeometry.Letter(revision.Layers[cells[r,c]], r, c),
+                    : StandLetter.At(revision.Layers[cells[r,c]], r, c),
                     (r, c) => cells[r,c] < 0 ? null : revision.Layers[cells[r,c]].Material,
                     (r, c) => cells[r,c] < 0 ? null : revision.Layers[cells[r,c]].Kind);
             }

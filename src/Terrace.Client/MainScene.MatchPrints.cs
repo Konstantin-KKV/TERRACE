@@ -105,10 +105,13 @@ public partial class MainScene
                     var anchor = start + new Vector2(c * size, r * size);
                     var ink = CultureCellColour(show.Pattern[r][c]);
                     preview.DrawRect(new Rect2(anchor, cell), ink);
-                    var glyph = StandDesignGeometry.Letter(revision.Layers[cells[r,c]], r, c);
-                    if (size >= 8 && glyph != null)
-                        preview.DrawString(_displayFont, anchor + new Vector2(0, size * .82f), glyph.ToString(),
+                    var glyph = StandLetter.At(revision.Layers[cells[r,c]], r, c);
+                    if (size >= 8 && glyph is { } mark)
+                    {
+                        var letter = mark.Resolve(_displayFont);
+                        preview.DrawString(letter.Font, anchor + new Vector2(0, size * .82f), letter.Text,
                             HorizontalAlignment.Center, size, (int)(size * .84f), TerraceDesign.ReadableTextOn(ink));
+                    }
                 }
         };
         var text = ColumnBody(record);

@@ -54,7 +54,7 @@ public partial class MainScene
         grid.AddThemeConstantOverride("h_separation",1);
         spread.AddChild(grid);
         DrawCultureGrid(grid,display.Pattern,(row,col) => row >= revision.Rows || col >= revision.Columns ||
-            composition[row,col] < 0 ? null : StandDesignGeometry.Letter(revision.Layers[composition[row,col]],row,col),
+            composition[row,col] < 0 ? null : StandLetter.At(revision.Layers[composition[row,col]],row,col),
             Math.Min(26,320/revision.Columns));
         grid.SetMeta("pattern",display.Pattern.ToArray());
         grid.SetMeta("source",proof.Source.Value.ToString());

@@ -66,7 +66,7 @@ public partial class MainScene
         proof.AddChild(print);
         var cells = StandDesignGeometry.Compose(revision.Rows, revision.Columns, revision.Layers);
         print.ShowPattern(display.Pattern, (r, c) => cells[r,c] < 0 ? null
-            : StandDesignGeometry.Letter(revision.Layers[cells[r,c]], r, c),
+            : StandLetter.At(revision.Layers[cells[r,c]], r, c),
             (r, c) => cells[r,c] < 0 ? null : revision.Layers[cells[r,c]].Material,
             (r, c) => cells[r,c] < 0 ? null : revision.Layers[cells[r,c]].Kind);
         OverviewLabel(proof, BiographyText($"Required holders: {display.MinimumParticipants} · estimated quality {terms.EstimatedQuality}/100",

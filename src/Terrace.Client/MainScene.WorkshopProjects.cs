@@ -211,7 +211,9 @@ public partial class MainScene
                 {
                     var estimate = _simulator.EstimateStandDesign(owner,target.Id,_draftLayers);
                     grid.Visible = true;
-                    DrawCultureGrid(grid,estimate.Pattern,cellSize:Math.Min(40,Math.Min(670/target.Columns,340/target.Rows)));
+                    var top = StandDesignGeometry.Compose(target.Rows,target.Columns,_draftLayers);
+                    DrawCultureGrid(grid, estimate.Pattern, (r,c) => top[r,c] < 0 ? null
+                        : StandLetter.At(_draftLayers[top[r,c]],r,c),Math.Min(40,Math.Min(670/target.Columns,340/target.Rows)));
                 }
                 if (grid.Visible || goods) caption.Text += "  /  "+T("Workbench","Рабочий стол");
                 usage.Text = "";

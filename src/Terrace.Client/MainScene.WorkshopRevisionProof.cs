@@ -14,7 +14,7 @@ public partial class MainScene
     private const int RevisionProofCell = 24;
 
     private sealed record RevisionProofSheet(Label Title, Label Sector, GridContainer Grid);
-    private sealed record RevisionProofView(StandDesignRevision Revision, StandSector Sector, StandDesignEstimate Terms, char?[,] Letters);
+    private sealed record RevisionProofView(StandDesignRevision Revision, StandSector Sector, StandDesignEstimate Terms, StandLetter?[,] Letters);
 
     private VBoxContainer _revisionProof, _revisionComparisonHost;
     private Button _reviewEarlierPrint, _reviewLatestPrint, _revisionJump;
@@ -193,10 +193,10 @@ public partial class MainScene
         var sector = new StandSector(revision.SectorId, revision.SectorLabel, revision.Rows, revision.Columns, revision.Capacity);
         var sound = revision.Layers.Where(layer => LayerSound(layer, sector)).ToArray();
         var top = StandDesignGeometry.Compose(revision.Rows, revision.Columns, sound);
-        var letters = new char?[revision.Rows, revision.Columns];
+        var letters = new StandLetter?[revision.Rows, revision.Columns];
         for (var row = 0; row < revision.Rows; row++)
             for (var column = 0; column < revision.Columns; column++)
-                letters[row, column] = top[row, column] < 0 ? null : StandDesignGeometry.Letter(sound[top[row, column]], row, column);
+                letters[row, column] = top[row, column] < 0 ? null : StandLetter.At(sound[top[row, column]], row, column);
         return new RevisionProofView(revision, sector, _simulator.EstimateStandDesign(design.Id, revision.Number), letters);
     }
 
@@ -248,5 +248,5 @@ public partial class MainScene
         WorkshopUi("sector-size", WorkshopSector(view.Sector), view.Sector.Columns, view.Sector.Rows);
 
     private static string RevisionProofLetters(RevisionProofView view) =>
-        string.Concat(view.Letters.Cast<char?>().Select(letter => letter ?? StandDesignGeometry.EmptyCell));
+        string.Concat(view.Letters.Cast<StandLetter?>().Select(letter => letter?.Value ?? StandDesignGeometry.EmptyCell));
 }

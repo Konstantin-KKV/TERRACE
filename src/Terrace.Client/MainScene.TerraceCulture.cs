@@ -522,6 +522,7 @@ public partial class MainScene
         _elementLetters.Name = "design-lettering";
         _elementLetters.CustomMinimumSize = new Vector2(182, 44);
         _elementLetters.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+        BuildLetterFaces(element);
         var coordinates = new HFlowContainer();
         coordinates.AddThemeConstantOverride("h_separation", 6);
         var geometry = new FoldableContainer { Name = "design-cut-measures", Folded = true, Title = BiographyText("Exact position and size", "Точное положение и размер") };
@@ -870,6 +871,7 @@ public partial class MainScene
         SetDraftField(_elementAccent, element.SecondaryColour?.ToString() ?? string.Empty);
         SetDraftField(_elementShape, (element.Shape ?? DesignShape.Rectangle).ToString());
         _elementLetters.Text = element.Text ?? string.Empty;
+        SetLetterFace(element.Typeface);
         _elementRow.Value = element.Row + 1;
         _elementColumn.Value = element.Column + 1;
         _elementHeight.Value = element.Height;
@@ -884,6 +886,7 @@ public partial class MainScene
         Fill(_elementMaterial, StandDesignCatalog.MaterialsFor(kind).Select(material => (WorkshopDesignMaterial(material), material.ToString())), current);
         EnsureDraftSelection(_elementMaterial);
         _elementLetters.Visible = kind == DesignElementKind.Text;
+        _faceButton.Visible = _elementLetters.Visible;
         _elementShape.GetParent<Control>().Visible = kind == DesignElementKind.Shape;
         _elementAccent.GetParent<Control>().Visible = UsesSecondColour(kind);
     }
@@ -1173,7 +1176,7 @@ public partial class MainScene
         }
     }
 
-    private static void DrawCultureGrid(GridContainer grid, IReadOnlyList<string> pattern, Func<int, int, char?> letter = null, int cellSize = 16)
+    private static void DrawCultureGrid(GridContainer grid, IReadOnlyList<string> pattern, Func<int, int, StandLetter?> letter = null, int cellSize = 16)
     {
         ClearChildren(grid);
         grid.Columns = Math.Max(1, pattern.Count == 0 ? 1 : pattern.Max(row => row.Length));
@@ -1190,8 +1193,11 @@ public partial class MainScene
                 };
                 if (letter?.Invoke(row, column) is { } glyph)
                 {
-                    var text = new Label { Text = glyph.ToString(), HorizontalAlignment = HorizontalAlignment.Center };
-                    text.AddThemeFontSizeOverride("font_size", cellSize - 5);
+                    var mark = glyph.Resolve(grid.GetThemeDefaultFont());
+                    var text = new Label { Text = mark.Text, HorizontalAlignment = HorizontalAlignment.Center,
+                        VerticalAlignment = VerticalAlignment.Center, MouseFilter = Control.MouseFilterEnum.Ignore };
+                    text.AddThemeFontOverride("font", mark.Font);
+                    text.AddThemeFontSizeOverride("font_size", Math.Max(6, cellSize - 5));
                     text.AddThemeColorOverride("font_color", cells[column] is 'W' or 'Y' ? Colors.Black : Colors.White);
                     cell.AddChild(text);
                     text.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);

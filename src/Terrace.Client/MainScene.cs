@@ -606,7 +606,7 @@ public partial class MainScene : Control
         var revision = _simulator.GetStandDesign(design.DesignId).Revisions.Single(item => item.Number == design.Revision);
         var top = StandDesignGeometry.Compose(revision.Rows, revision.Columns, revision.Layers);
         DrawCultureGrid(_choreoGrid, pattern, (row, column) => row >= revision.Rows || column >= revision.Columns || top[row, column] < 0
-            ? null : StandDesignGeometry.Letter(revision.Layers[top[row, column]], row, column));
+            ? null : StandLetter.At(revision.Layers[top[row, column]], row, column));
     }
 
     private void OnChoreographyLayoutSelected(long index)
