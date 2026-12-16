@@ -26,6 +26,8 @@ public sealed class LinkedCountryTests
         var path = NewFile();
         var sim = CampaignSimulator.ForLivePilot(world);
         sim.AdvanceTo(new DateOnly(2028,7,1));
+        var firstWave = CheckCohort(world, 2027);
+        Assert.DoesNotContain(world.Organizations[first.Group].Members.Keys, firstWave.Contains);
         Assert.Single(world.History,h => h.Type == LeagueCalendar.CutRecord);
         Assert.Equal(4,world.History.Count(h => h.Type == LeagueCalendar.MoveRecord));
         var results = world.Fixtures.Where(f => f.Result != null).ToArray();
@@ -54,13 +56,83 @@ public sealed class LinkedCountryTests
             Assert.Equal(local.Cash,state.Organizations[first.Group].Cash);
             Assert.Equal(local.Members,state.Organizations[first.Group].Members);
             Assert.Equal(CircuitStarts.Germany,state.ActiveCircuit!.Key);
-            CampaignSimulator.ForLivePilot(state).AdvanceTo(new DateOnly(2028,8,31));
+            CampaignSimulator.ForLivePilot(state).AdvanceTo(new DateOnly(2028,9,3));
+        }
+        foreach (var state in new[] { world,copy })
+        {
+            var nextWave = CheckCohort(state, 2028);
+            Assert.False(nextWave.Overlaps(firstWave));
+            var accepted = state.MembershipCandidacies.Where(b => b.NominatedByNpc
+                && firstWave.Contains(b.CharacterId) && b.Status == CandidacyStatus.Admitted).ToArray();
+            Assert.NotEmpty(accepted);
+            Assert.All(accepted,b =>
+            {
+                Assert.NotEqual(first.Group,b.OrganizationId);
+                Assert.NotNull(b.Recommendation);
+                Assert.Equal(state.Characters[b.CharacterId].ClubAffinity,state.Organizations[b.OrganizationId].ClubId);
+            });
         }
         var other = NewFile();
         _store.Save(world,path);
         _store.Save(copy,other);
         Assert.True(File.ReadAllBytes(path).AsSpan().SequenceEqual(File.ReadAllBytes(other)));
         Console.WriteLine($"PAIRED_2Y ms={clock.ElapsedMilliseconds} results={results.Length} memories={copy.Memories.Count} bytes={new FileInfo(path).Length}");
+    }
+
+    private static HashSet<CharacterId> CheckCohort(WorldState world, int year)
+    {
+        var ids = new HashSet<CharacterId>();
+        var births = world.History.Where(h => h.Type == SupporterIntake.HistoryType).ToDictionary(h => h.Id);
+        foreach (var edition in world.Circuits)
+        {
+            var calendar = edition.Schedule!;
+            var clubs = edition.Regions.Single().Memberships;
+            for (var i = 0; i < clubs.Length; i++)
+            {
+                var club = new ClubId(clubs[i].Club);
+                var slot = 100000 + calendar.Code * 1000 + i + 1;
+                var entry = births[SupporterIntake.HistoryIdFor(year, slot)];
+                var person = world.Characters[SupporterIntake.CharacterIdFor(year, slot)];
+                Assert.True(ids.Add(person.Id));
+                Assert.Equal(club, person.ClubAffinity);
+                Assert.Equal(18, person.Age(entry.Date));
+                Assert.Contains(person.Id.Value,entry.RelatedEntityIds);
+                Assert.Contains(club.Value,entry.RelatedEntityIds);
+                var match = Assert.Single(world.Seasons.Where(s => entry.RelatedEntityIds.Contains(s.Id.Value)));
+                Assert.True(calendar.IsScheduledSeason(match, entry.Date));
+                Assert.Contains(club,match.Participants);
+            }
+        }
+        Assert.Equal(54,ids.Count);
+        return ids;
+    }
+
+    [Fact]
+    public void ExistingCalendarCatchesUpOnceWithoutCreatingPastGenerationsOrDisclosingPrivateRecords()
+    {
+        var world = CircuitStarts.CreateCountry(CircuitStarts.Germany, 99, null);
+        var target = new DateOnly(2028,9,5);
+        new CampaignSimulator(world,recurringPilotSeasons:true).AdvanceTo(target);
+        var path = NewFile();
+        _store.Save(world,path,compress:true);
+        var copy = _store.Load(path);
+        var sim = CampaignSimulator.ForLivePilot(copy);
+        var clubs = copy.Circuits.Single().Regions.Single().Memberships.Select(m => new ClubId(m.Club)).ToArray();
+        Assert.All(clubs,club => Assert.Null(sim.RecentPublicArrival(club)));
+        sim.AdvanceTo(target.AddDays(1));
+        sim.AdvanceTo(target.AddDays(2));
+        foreach (var club in clubs)
+        {
+            var entry = Assert.Single(copy.History.Where(h => h.Type == SupporterIntake.HistoryType
+                && h.RelatedEntityIds.Contains(club.Value)));
+            Assert.Equal(target.AddDays(1),entry.Date);
+            var arrival = sim.RecentPublicArrival(club);
+            Assert.True(arrival.HasValue);
+            Assert.Contains(arrival.Value.Person.Id.Value,entry.RelatedEntityIds);
+            Assert.DoesNotContain(copy.Organizations.Values,o => o.Members.ContainsKey(arrival.Value.Person.Id));
+            copy.History[copy.History.IndexOf(entry)] = entry with { RestrictedTo = [copy.Organizations.Keys.First()] };
+            Assert.Null(sim.RecentPublicArrival(club));
+        }
     }
 
     [Fact]

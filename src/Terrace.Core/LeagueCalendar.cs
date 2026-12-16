@@ -73,6 +73,17 @@ public sealed record LeagueCalendar(int Code, Guid Lower, string TopName, string
         }
     }
 
+    public bool IsScheduledSeason(LeagueSeason season, DateOnly first) =>
+        Includes(season.CompetitionId) && season.Id == Id(first.Year, season.CompetitionId == Upper)
+        && first == FirstRound(first.Year, season.CompetitionId == Upper);
+
+    public DateOnly FirstRound(int year, bool upper)
+    {
+        var anchor = (upper ? TopDates : FeederDates)[0];
+        var start = new DateOnly(year,anchor.Month,anchor.Day);
+        return start.AddDays(((int)anchor.DayOfWeek - (int)start.DayOfWeek + 7) % 7);
+    }
+
     private (LeagueSeason Season, Fixture[] Matches) Schedule(int year, ClubId[] clubs, bool upper)
     {
         var n = 2*(clubs.Length-1);
@@ -82,8 +93,7 @@ public sealed record LeagueCalendar(int Code, Guid Lower, string TopName, string
         if (year == Epoch) days = opening[..n];
         else
         {
-            var start = new DateOnly(year,opening[0].Month,opening[0].Day);
-            start = start.AddDays(((int)opening[0].DayOfWeek - (int)start.DayOfWeek + 7) % 7);
+            var start = FirstRound(year,upper);
             var end = new DateOnly(year+1,5,24);
             var autumn = new DateOnly(year,12,20).DayNumber - start.DayNumber;
             var weeks = (end.DayNumber - start.DayNumber) / 7 - 5;

@@ -15,11 +15,9 @@ public sealed partial class CampaignSimulator
     private void AdvanceNpcRecruitment(DateOnly date)
     {
         if (!_autonomousRecruitment || date.Year < FirstAutonomousRecruitmentYear) return;
-        // Eves and openings of generated seasons fall in the July window (the day before the window day up to the latest shift).
-        if (date.Month != PilotLeagueCalendar.WindowMonth
-            || date.Day < PilotLeagueCalendar.WindowDay - 1
-            || date.Day > PilotLeagueCalendar.WindowDay + PilotLeagueCalendar.MaxShiftDays)
-            return;
+        // A recommendation can be made on the eve, then reviewed when that division opens.
+        if (!InOpeningWindow(date) && !CountryOpening(date) && (date == DateOnly.MaxValue
+            || !InOpeningWindow(date.AddDays(1)) && !CountryOpening(date.AddDays(1)))) return;
 
         var active = SupportedIntakeSeasons()
             .Where(entry => entry.Opening == date || entry.Opening.AddDays(-1) == date)

@@ -388,6 +388,11 @@ public partial class MainScene
                         $"   {wins}  {draws}  {games.Count-wins-draws}";
                 }
             }
+            foreach (var club in clubs)
+                if (_simulator.RecentPublicArrival(club.Id) is { } publicDebut)
+                    _atlasRegistration.Text += "\n" + BiographyText("New on the stand", "Новый болельщик") +
+                        $"   /   {publicDebut.Since:dd.MM.yy}   {publicDebut.Person.Name}" +
+                        (clubs.Count > 1 ? $" · {club.Name}" : "");
             _atlasRegistration.Show();
         }
         if (city.Ids.Count == 1 && _world.Clubs[GetSelectedOrganization().ClubId].HomeVenueId is { } departureVenue

@@ -14,7 +14,8 @@ namespace Terrace.Simulation;
 /// becomes of them.
 ///
 /// Identifiers are fixed by opening year and participant slot. The domestic divisions use slots 1–8, Veyland uses 9–12 and
-/// Norhaven uses 13–16.
+/// Norhaven uses 13–16. Pinned country editions use 100000 + country code × 1000 + founding
+/// club ordinal. Moving between divisions does not change that club's cohort slot.
 /// Characters use 31000000-0000-0000-YYYY-SSSSSSSSSSSS and their arrival records use
 /// 31100000-0000-0000-YYYY-SSSSSSSSSSSS. Neither namespace overlaps the pilot fixtures (40000000-…), seasons (51000000-…) or
 /// hand-authored characters (30000000-…).
@@ -158,17 +159,34 @@ public sealed partial class CampaignSimulator
     private void AdmitSupporterIntake(DateOnly date, bool firstDayAdvanced)
     {
         if (!_generateSupporterIntake) return;
-        // Ordinary days can only be a generated opening inside the July window (window day plus the allowed shift), so every
-        // other day returns before any lookup. First-day catch-up stays available on any date.
-        if (!firstDayAdvanced && !InOpeningWindow(date)) return;
+        // Pinned country divisions may open in different months. Keep the existing catch-up rule.
+        if (!firstDayAdvanced && !InOpeningWindow(date) && !CountryOpening(date)) return;
         if (!firstDayAdvanced && !_world.Fixtures.Any(fixture => fixture.Date == date)) return;
         var supported = SupportedIntakeSeasons();
         var due = firstDayAdvanced
             ? supported.Where(entry => entry.Opening <= date).GroupBy(entry => entry.Season.CompetitionId)
                 .Select(group => group.MaxBy(entry => entry.Opening))
             : supported.Where(entry => entry.Opening == date);
+        // One scan for all divisions. Keep the index in step with every accepted cohort.
+        HashSet<EventId>? recorded = null;
         foreach (var (season, opening) in due.ToList())
-            AdmitSeasonIntake(season, opening, date);
+            AdmitSeasonIntake(season, opening, date, recorded ??= _world.History.Select(item => item.Id).ToHashSet());
+    }
+
+    /// <summary>A public arrival is evidence of a new supporter, never of membership or private contacts.</summary>
+    public (Character Person, DateOnly Since)? RecentPublicArrival(ClubId club)
+    {
+        foreach (var item in _world.History.Where(h => h.Type == SupporterIntake.HistoryType
+            && h.RestrictedTo is null && h.Provenance == DataProvenance.Simulated && h.Date <= _world.CurrentDate
+            && _world.CurrentDate.DayNumber - h.Date.DayNumber < 365 && h.RelatedEntityIds.Contains(club.Value))
+            .OrderByDescending(h => h.Date))
+        {
+            if (TryReadArrival(item, out var person) && _world.Characters.TryGetValue(person, out var newcomer)
+                && newcomer.ClubAffinity == club && newcomer.Provenance == DataProvenance.Simulated
+                && newcomer.Age(item.Date) >= 18)
+                return (newcomer, item.Date);
+        }
+        return null;
     }
 
     private static bool InOpeningWindow(DateOnly date) =>
@@ -176,13 +194,22 @@ public sealed partial class CampaignSimulator
         && date.Day >= PilotLeagueCalendar.WindowDay
         && date.Day <= PilotLeagueCalendar.WindowDay + PilotLeagueCalendar.MaxShiftDays;
 
+    private bool CountryOpening(DateOnly date)
+    {
+        if (date.Year < SupporterIntake.FirstIntakeYear) return false;
+        foreach (var calendar in _world.Calendars)
+            if (calendar.FirstRound(date.Year,true)==date || calendar.FirstRound(date.Year,false)==date) return true;
+        return false;
+    }
+
     private bool IsLiveCompetition(CompetitionId id) => id == PilotLeagueCalendar.CompetitionId
+        || _world.Calendars.Any(c => c.Includes(id))
         || id == PilotPyramid.SecondCompetitionId && PilotPyramid.IsEnrolled(_world)
         || id == VeylandLeague.Competition && VeylandLeague.IsEnrolled(_world)
         || id == NorhavenLeague.Competition && NorhavenLeague.IsEnrolled(_world)
         || !FourClubLeague.IsBuiltIn(id) && RegionalLeagueCatalog.Find(id)?.League.IsEnrolled(_world) == true;
 
-    /// <summary>Generated pilot seasons from <see cref="SupporterIntake.FirstIntakeYear"/> on, with their first-round dates.</summary>
+    /// <summary>Generated supported seasons from <see cref="SupporterIntake.FirstIntakeYear"/> on, with their first-round dates.</summary>
     private List<(LeagueSeason Season, DateOnly Opening)> SupportedIntakeSeasons()
     {
         var result = new List<(LeagueSeason, DateOnly)>();
@@ -201,6 +228,12 @@ public sealed partial class CampaignSimulator
             if (dates.Count == 0 || dates.Any(item => item is null)) continue;
             var opening = dates.Min()!.Value;
             if (opening.Year < SupporterIntake.FirstIntakeYear) continue;
+            if (_world.Calendars.FirstOrDefault(c => c.Includes(season.CompetitionId)) is { } calendar)
+            {
+                if (calendar.IsScheduledSeason(season, opening))
+                    result.Add((season,opening));
+                continue;
+            }
             var generatedId = regional is not null ? regional.League.SeasonIdFor(opening.Year)
                 : veyland ? VeylandLeague.SeasonIdFor(opening.Year)
                 : norhaven ? NorhavenLeague.SeasonIdFor(opening.Year)
@@ -213,7 +246,7 @@ public sealed partial class CampaignSimulator
         return result;
     }
 
-    private void AdmitSeasonIntake(LeagueSeason season, DateOnly opening, DateOnly arrival)
+    private void AdmitSeasonIntake(LeagueSeason season, DateOnly opening, DateOnly arrival, HashSet<EventId> historyIds)
     {
         var year = opening.Year;
         var veyland = season.CompetitionId == VeylandLeague.Competition;
@@ -223,13 +256,16 @@ public sealed partial class CampaignSimulator
             : norhaven ? 3 * PilotLeagueCalendar.ParticipantCount
             : veyland ? 2 * PilotLeagueCalendar.ParticipantCount
             : season.CompetitionId == PilotPyramid.SecondCompetitionId ? PilotLeagueCalendar.ParticipantCount : 0;
+        var country = _world.Circuits.FirstOrDefault(c=>c.Schedule?.Includes(season.CompetitionId)==true);
+        var countrySlots = country?.Regions.Single().Memberships
+            .Select((m,i)=>(Club:new ClubId(m.Club),Slot:100000 + country.Schedule!.Code*1000 + i + 1))
+            .ToDictionary(item=>item.Club,item=>item.Slot);
         var slots = season.Participants
-            .Select((club, index) => (Club: club, Slot: offset + index + 1))
+            .Select((club, index) => (Club: club, Slot: countrySlots?[club] ?? offset + index + 1))
             .Select(entry => (entry.Club, CharacterId: SupporterIntake.CharacterIdFor(year, entry.Slot),
                 HistoryId: SupporterIntake.HistoryIdFor(year, entry.Slot), entry.Slot))
             .ToList();
 
-        var historyIds = _world.History.Select(item => item.Id).ToHashSet();
         if (slots.All(slot => _world.Characters.ContainsKey(slot.CharacterId) && historyIds.Contains(slot.HistoryId)))
             return; // already admitted (same run, reload, or an earlier chunk)
 
@@ -260,8 +296,9 @@ public sealed partial class CampaignSimulator
 
         var taken = new HashSet<string>(_world.Characters.Values.Select(character => character.Name), StringComparer.OrdinalIgnoreCase);
         // Re-use the fictional founding cohort's name pool for the regional league. Imported real people never supply names.
-        var regionalNames = regional is null ? [] : _world.Characters.Values
-            .Where(item => item.Provenance == DataProvenance.Fictional && regional.Clubs.Contains(item.ClubAffinity))
+        var regionalNames = regional is null && countrySlots == null ? [] : _world.Characters.Values
+            .Where(item => item.Provenance == DataProvenance.Fictional &&
+                (countrySlots?.ContainsKey(item.ClubAffinity) ?? regional!.Clubs.Contains(item.ClubAffinity)))
             .Select(item => item.Name.Split(' ', 2, StringSplitOptions.RemoveEmptyEntries))
             .Where(parts => parts.Length == 2).ToArray();
         var givenNames = regionalNames.Select(parts => parts[0]).Distinct().Order(StringComparer.Ordinal).ToArray();
@@ -293,6 +330,7 @@ public sealed partial class CampaignSimulator
         {
             _world.Characters[character.Id] = character;
             _world.History.Add(history);
+            historyIds.Add(history.Id);
         }
 
         SupporterIntakeProblem = null;
