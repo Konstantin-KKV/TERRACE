@@ -1,6 +1,7 @@
 using System.Linq;
 using Godot;
 using Terrace.Core;
+using Terrace.Simulation;
 
 public partial class MainScene
 {
@@ -92,10 +93,101 @@ public partial class MainScene
         }
     }
 
+    private string PrintStayTitle(string kind) => kind switch
+    {
+        PrintResidency.Stayed=>BiographyText("A second home for the printmaker","Новый дом для печатника"),
+        PrintResidency.Left=>BiographyText("Back to Northport","Возвращение в Нортпорт"),
+        _=>BiographyText("A printmaker from Northport","Печатник из Нортпорта")
+    };
+
+    private string PrintStayNote(string kind)
+    {
+        var stay=_world.PrintStay;
+        var artist=CharacterName(PrintResidency.Guest);
+        var club=_world.Clubs[PrintResidency.Athletic].Name;
+        if (kind==PrintResidency.Began)
+            return BiographyText($"{artist} · {club}. The group paid {Money(PrintResidency.Cost)} for lodging in Moscow until {MatchDate(stay.ReviewOn())}.",
+                $"{artist} · {club}. Группа оплатила жильё в Москве до {MatchDate(stay.ReviewOn())}. Расход — {Money(PrintResidency.Cost)}.");
+        var dates=stay.Work(_world).Where(e=>e.EventDate<stay.ReviewOn()).Select(e=>MatchDate(e.EventDate)).ToArray();
+        var result=kind==PrintResidency.Stayed
+            ? BiographyText($"{artist} stayed in Moscow and still supports {club}. One further evening each calendar year.",
+                $"{artist} остался в Москве и продолжает болеть за {club}. Теперь он может вести ещё один вечер в календарный год.")
+            : BiographyText($"{artist} returned to Northport. The lodging payment is final.",
+                $"{artist} вернулся в Нортпорт. Оплата жилья не возвращается.");
+        return result+"\n"+BiographyText("Joint evenings","Совместные вечера")+$"   {dates.Length} / 2   "+string.Join(" · ",dates);
+    }
+
+    private void PrintTableInvitation(Organization owner)
+    {
+        var agreed=_world.PrintStay;
+        if (agreed==null)
+        {
+            var offer=_simulator.PrintStayOffer(owner.Id);
+            if (offer==null)
+            {
+                var visit=_world.InternationalPrograms.LastOrDefault(p=>p.OrganizerId==owner.Id && p.PartnerId==PrintResidency.Assembly &&
+                    p.Kind==InternationalProgramKind.VisitAbroad && p.Outcome is {Participants.Count:>=2});
+                if (visit!=null && owner.ClubId==DepotPlacement.Club &&
+                    _world.CurrentDate.DayNumber-visit.Outcome.On.DayNumber<=60 && visit.Outcome.On.DayNumber<=System.DateOnly.MaxValue.DayNumber-60)
+                    OverviewLabel(_exchangeLead,BiographyText(
+                        $"Print table · {MatchDate(visit.Outcome.On.AddDays(7))} — {MatchDate(visit.Outcome.On.AddDays(60))}. Requires a visitor agreement without fees and a returning host.",
+                        $"Мастерская · {MatchDate(visit.Outcome.On.AddDays(7))} — {MatchDate(visit.Outcome.On.AddDays(60))}. Нужны безвизовый обмен и участник той поездки."),17,MutedInk);
+                return;
+            }
+            BoldLabel(_exchangeLead,PrintStayTitle(PrintResidency.Began),20,Burgundy).Name="guest-grant";
+            var artist=CharacterName(PrintResidency.Guest);
+            OverviewLabel(_exchangeLead,BiographyText(
+                $"{artist} offers to work in Moscow. Six weeks of lodging cost 90. Two local evenings cost 35 each. Hold them at least a week apart with someone from your trip. Without both, the guest goes home. No refund.",
+                $"{artist} готов поработать в Москве. Жильё на шесть недель стоит 90. Два вечера по 35 нужно провести с участником выезда с интервалом от недели. Если не успеете, гость уедет. Деньги за жильё не вернутся."),18,Ink);
+            var hire=RoomLink(_exchangeLead,BiographyText("Pay for lodging","Оплатить жильё")+"   /   "+Money(PrintResidency.Cost),
+                ()=>RunCultureAction(()=>
+                {
+                    _simulator.HostPrintGuest(offer);
+                    return PrintStayTitle(PrintResidency.Began);
+                }));
+            hire.Name="guest-house";
+            hire.Disabled=owner.Cash<PrintResidency.Cost;
+            return;
+        }
+        if (agreed.Host!=owner.Id) return;
+        var kind=agreed.Decision==null ? PrintResidency.Began : agreed.Settled ? PrintResidency.Stayed : PrintResidency.Left;
+        BoldLabel(_exchangeLead,PrintStayTitle(kind),20,Burgundy).Name="guest-grant";
+        OverviewLabel(_exchangeLead,PrintStayNote(kind),18,Ink).Name="guest-outcome";
+        var joined=agreed.Work(_world);
+        if (agreed.Decision==null)
+            BoldLabel(_exchangeLead,BiographyText("Joint evenings","Совместные вечера")+$"   {joined.Length} / 2",18,Ink).Name="guest-count";
+        var links=new HFlowContainer();
+        _exchangeLead.AddChild(links);
+        RoomLink(links,BiographyText("Lodging","Жильё"),()=>OpenArchiveRecord(agreed.Opening)).Name="guest-opening";
+        if (agreed.Decision is { } verdict)
+            RoomLink(links,BiographyText("Decision","Решение"),()=>OpenArchiveRecord(verdict)).Name="guest-decision";
+        if (joined.LastOrDefault()?.Outcome is { } recent)
+            RoomLink(links,BiographyText("Last evening","Последний вечер"),()=>OpenArchiveRecord(recent.HistoryId)).Name="guest-evening";
+        if (agreed.Decision!=null && !agreed.Settled) return;
+        if (_simulator.NextSharedEvening(owner.Id) is { } proposal)
+        {
+            var quote=MatchDate(proposal.Date)+"   /   "+Money(proposal.Cost);
+            var pay=RoomLink(_exchangeLead,BiographyText("Book story evening","Оплатить вечер историй")+"   /   "+quote,
+                ()=>RunCultureAction(()=>
+                {
+                    _simulator.ScheduleCommunityEvent(owner.Id,CommunityEventKind.Culture,CommunityEventScale.Local,proposal.Date,null);
+                    return quote;
+                }));
+            pay.Name="guest-session";
+            pay.Disabled=proposal.Funding.First(f=>f.FundId==null).UnavailableReason!=null;
+            OverviewLabel(_exchangeLead,BiographyText(
+                $"Expected participants · {proposal.ExpectedParticipants}   /   Stories · {proposal.EstimatedImpact}",
+                $"Ожидается участников · {proposal.ExpectedParticipants}   /   Историй · {proposal.EstimatedImpact}"),17,Ink);
+        }
+        else if (_world.CommunityEvents.FirstOrDefault(e=>e.OrganizationId==owner.Id && e.Kind==CommunityEventKind.Culture && e.Outcome==null) is { } pending)
+            OverviewLabel(_exchangeLead,BiographyText("Next story evening","Ближайший вечер историй")+"   /   "+MatchDate(pending.EventDate),17,Burgundy).Name="guest-pending";
+    }
+
     private void ShowPassageQuote(Organization owner)
     {
         if (_world.CoastOn(_world.CurrentDate) is not { } current) return;
         var next = _world.CoastAgreements.Last();
+        PrintTableInvitation(owner);
         string Terms(CoastAgreement p) => Passage(p.Entry) + BiographyText(" · Club agreement · "," · Договор клубов · ") + ClubAccord(p);
         SeasonLink(_exchangeLead,BiographyText("Two Coasts · ","Два берега · ") + Terms(current),
             "exchange-coasts",ShowCoastChronicle);

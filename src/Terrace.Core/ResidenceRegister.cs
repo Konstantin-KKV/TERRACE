@@ -43,6 +43,12 @@ public sealed record ResidenceRegister(IReadOnlyDictionary<CityId,int> Residents
                     Count(DepotPlacement.Worker,item.Date,new CityId(item.RelatedEntityIds.ElementAt(3)),
                         new CityId(item.RelatedEntityIds.ElementAt(4)));
         }
+        if (world.PrintStay is { } stay)
+        {
+            Count(PrintResidency.Guest,stay.Arrival,PrintResidency.Port,DepotPlacement.Destination);
+            if (stay.Decision!=null && !stay.Settled)
+                Count(PrintResidency.Guest,stay.ReviewOn(),DepotPlacement.Destination,PrintResidency.Port);
+        }
         if (world.Career is { Moves:{ } moves } career)
             foreach (var m in moves) Count(career.CharacterId,m.On,m.From,m.To);
 

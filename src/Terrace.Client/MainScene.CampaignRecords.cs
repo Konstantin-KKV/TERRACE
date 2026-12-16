@@ -211,6 +211,7 @@ public partial class MainScene
                 "Restricted funds spent off purpose" => BiographyText("Off-purpose use", "Нецелевой расход"),
                 "Allocation returned at split" => BiographyText("Returned grant", "Возврат средств"),
                 "Restriction released at split" => BiographyText("Funds released", "Снят запрет"),
+                PrintResidency.Account => BiographyText("Guest lodging","Жильё для гостя"),
                 "International program" => BiographyText("Exchange", "Обмен групп"),
                 "Organizational expense" => LedgerCounterparty(entry, owner),
                 _ => LedgerCategoryText(entry.Category)
@@ -730,6 +731,7 @@ public partial class MainScene
         MatchdayPlanCancellation.RefundLedgerCategory => BiographyText("Away travel refund", "Возврат за выезд"),
         "Matchday preparation" => Ui("ledger-preparation"),
         "Organizational expense" => Ui("ledger-group-expense"),
+        PrintResidency.Account => BiographyText("Guest lodging","Жильё для гостя"),
         "International program" => Ui("matchday-exchange-arrangement"),
         HeadquartersCatalog.LedgerCategory => PremisesCopy("Headquarters", "Помещение штаба"),
         BannerCatalog.LedgerCategory => BiographyText("Banner", "Изготовление баннера"),
@@ -790,6 +792,7 @@ public partial class MainScene
                 HeadquartersChargeKind.FitOut => "Обустройство помещения",
                 _ => counterparty
             };
+        if (transaction.Category == PrintResidency.Account) return "Жильё для печатника из Нортпорта";
         if (transaction.Category == "International program" && _world.InternationalPrograms.FirstOrDefault(item =>
                 item.OrganizerId == organization && item.TransactionId == transaction.Id) is { } program)
             return program.PartnerId is { } partner
@@ -924,6 +927,7 @@ public partial class MainScene
     {
         OfficialStatement.Reply => BiographyText("Official reply", "Ответ группы"),
         OfficialStatement.Published => BiographyText("Official statement", "Заявление группы"),
+        PrintResidency.Began or PrintResidency.Stayed or PrintResidency.Left => PrintStayTitle(type),
         CoastAgreement.Source => BiographyText("Two Coasts agreement","Соглашение «Два берега»"),
         NationalInstitutionalProfile.Source => BiographyText("World chronicle","Хроника мира"),
         AccessInquiry.Opened => BiographyText("Stadium consultation", "Обсуждение правил входа"),
@@ -1046,6 +1050,7 @@ public partial class MainScene
 
     private string ArchiveText(VisibleHistoryEntry entry)
     {
+        if (PrintResidency.IsRecord(entry.Type)) return PrintStayNote(entry.Type);
         if (DepotPlacement.IsRecord(entry.Type)) return PlacementText(entry.Type);
         if (IndependentRole.IsRecord(entry.Type)) return IndependentRoleText(entry);
         if (PrintedLetter(entry) is { } letter) return OfficialCopy(letter);

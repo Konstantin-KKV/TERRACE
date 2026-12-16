@@ -95,11 +95,13 @@ public sealed partial class CampaignSimulator
         Organization organization, CommunityEventKind kind, DateOnly date)
     {
         var roster = MatchdayRoster(organization);
-        if (!HeadquartersCatalog.IsIndoor(kind) || !_world.HeadquartersDecisions.Any(item =>
-            item.OrganizationId == organization.Id && item.EffectiveOn <= date))
-            return (roster, null);
-        var room = IndoorEventCapacity(organization.Id, date);
-        return (roster.Take(room.Capacity).ToArray(), room);
+        var room = HeadquartersCatalog.IsIndoor(kind) && _world.HeadquartersDecisions.Any(item =>
+            item.OrganizationId == organization.Id && item.EffectiveOn <= date) ? IndoorEventCapacity(organization.Id,date) : null;
+        if (room!=null) roster=roster.Take(room.Capacity).ToArray();
+        if (kind==CommunityEventKind.Culture && _world.PrintStay is { } stay && stay.Host==organization.Id &&
+            (room==null || roster.Count<room.Capacity) && stay.CanHelp(_world,date,roster))
+            roster=roster.Append(PrintResidency.Guest).ToArray();
+        return (roster,room);
     }
 
     private static (int LeadDays, int Required, decimal Cost) CommunityTerms(CommunityEventTemplate template, CommunityEventScale scale) =>

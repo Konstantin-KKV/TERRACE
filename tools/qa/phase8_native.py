@@ -72,6 +72,8 @@ CASES = {
     "reopen": ("two_coasts", "TWO COASTS", []),
     "newtown": ("household_move", "RESIDENCE", ["--keyboard"]),
     "staying": ("household_move", "RESIDENCE", ["--stay"]),
+    "printstay": ("print_guest", "PRINT GUEST", ["--keyboard"]),
+    "printreturn": ("print_guest", "PRINT GUEST", ["--leave"]),
     "posting": ("depot_placement", "DEPOT", ["--keyboard"]),
     "shuttle": ("depot_placement", "DEPOT", ["--share"]),
     "familyroots": ("club_origin", "CLUB ORIGIN", ["--keyboard"]),
@@ -142,6 +144,10 @@ PROOFS = {
                 ["01-town","02-offer","03-receipt","04-debit","05-capital","06-family","07-back"]),
     "staying": (["RESIDENCE PASS {lang} {size} moves=0 fare=0"],
                 ["01-town","02-offer","03-stay"]),
+    "printstay": (["PRINT GUEST PASS {lang} {size} nights=2 settled=true"],
+                ["01-start","02-offer","03-first","04-work","05-choice","06-letter"]),
+    "printreturn": (["PRINT GUEST PASS {lang} {size} nights=1 settled=false"],
+                ["01-start","02-offer","03-first","04-work","05-choice","06-letter"]),
     "posting": (["DEPOT PASS {lang} {size} moves=2 residents=3"],
                 ["01-crew","03-shifts","03b-roll","04-outward","05-return","06-homeward","07-register"]),
     "shuttle": (["DEPOT PASS {lang} {size} moves=0 residents=3"],
@@ -362,7 +368,7 @@ def main():
                 if case in slots:
                     env["TERRACE_QA_CAREER_SLOT"] = str(slots[case].resolve(strict=True))
                 cmd = [args.godot,"--path",str(CLIENT),"--windowed","--max-fps","75","--resolution",resolution,
-                       "--rendering-method","gl_compatibility","--audio-driver","Dummy","--quit-after","14000" if script in {"two_coasts","club_trust","ground_heritage","second_colours","club_origin","depot_placement","household_move"} else
+                       "--rendering-method","gl_compatibility","--audio-driver","Dummy","--quit-after","14000" if script in {"two_coasts","club_trust","ground_heritage","second_colours","club_origin","depot_placement","household_move","print_guest"} else
                        "9500" if case in HANDOVER_SLOTS else "4600",
                        "--script",str(ROOT/"tools"/"qa"/("phase8_"+script+"_route.gd")),
                        "--","--language="+lang,"--window-size="+resolution,"--qa-draw",*switches]
