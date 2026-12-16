@@ -2,8 +2,8 @@ using System.Text.Json.Serialization;
 
 namespace Terrace.Core;
 
-public enum CourtClass { Football, Fitness, CupSemi, CupPlaces }
-public enum CourtResult { Completed, Withdrawn, VenueClosed, NoTime, RestNeeded, InsufficientFunds, TeamUnavailable, Weather }
+public enum CourtClass { Football, Fitness, CupSemi, CupPlaces, Organize, Coach }
+public enum CourtResult { Completed, Withdrawn, VenueClosed, NoTime, RestNeeded, InsufficientFunds, TeamUnavailable, Weather, ParticipantUnavailable }
 
 /// <summary>Fictional municipal staff rotate independently of a supporter's club and its elected officers.
 /// Instructor codes are local to the venue. A specialist can supervise a smaller class.</summary>
@@ -17,13 +17,20 @@ public readonly record struct CourtSlot(VenueId Venue, DateOnly Day, CourtClass 
     public const int MinimumCondition = 35;
 
     public bool IsCup => Class is CourtClass.CupSemi or CourtClass.CupPlaces;
-    public int Hours => Class == CourtClass.Fitness ? 2 : 3;
-    public int Load => IsCup ? 22 : Class == CourtClass.Football ? 18 : 12;
-    public int HealthCost => IsCup ? 7 : Class == CourtClass.Football ? 5 : 3;
+    public bool IsShift => Class is CourtClass.Organize or CourtClass.Coach;
+    public int Hours => Class is CourtClass.Fitness or CourtClass.Coach ? 2 : 3;
+    public int Load => IsShift ? 6 : IsCup ? 22 : Class == CourtClass.Football ? 18 : 12;
+    public int HealthCost => IsShift ? 2 : IsCup ? 7 : Class == CourtClass.Football ? 5 : 3;
     public int Tuition(CourtClass? interest, int motivation) =>
         (Instructor.Specialty == Class ? Instructor.Grade + 1 : 1) +
         (interest == Class ? 1 : 0) + (motivation >= 3 ? 1 : 0);
-    public decimal Fee(decimal rate) => decimal.Round(rate * (IsCup ? 6m : Class == CourtClass.Football ? 8m : 4m), 2);
+    public decimal Fee(decimal rate) => decimal.Round(rate * (Class switch
+    {
+        CourtClass.Coach => 3m,
+        CourtClass.Fitness => 4m,
+        CourtClass.Football => 8m,
+        _ => 6m
+    }), 2);
 
     // Monday/Wednesdays are supervised sessions, distinct from Saturday's supporter gathering.
     // The timetable is published in advance. Looking at it never draws from the campaign RNG.
@@ -31,6 +38,12 @@ public readonly record struct CourtSlot(VenueId Venue, DateOnly Day, CourtClass 
     {
         var site = (venue.Value.ToByteArray()[15] + 255) % 256;
         var week = day.DayNumber / 7;
+        if (day.DayOfWeek is DayOfWeek.Tuesday or DayOfWeek.Thursday)
+        {
+            var host = day.DayOfWeek == DayOfWeek.Tuesday;
+            var lead = new CourtInstructor(host ? "H-01" : "M-01", CourtClass.Football, 2, (week + site) % 13 != 0);
+            return new(venue, day, host ? CourtClass.Organize : CourtClass.Coach, lead, host ? 3 : 2, 0);
+        }
         if (day.DayOfWeek == DayOfWeek.Sunday && week % 4 is 2 or 3)
         {
             if (week % 4 == 2 && day.DayNumber > DateOnly.MaxValue.DayNumber - 7) return null;
@@ -52,7 +65,7 @@ public readonly record struct CourtSlot(VenueId Venue, DateOnly Day, CourtClass 
         $"{Day:yyyy-MM-dd} · {Class} · {Instructor.Badge} · {Instructor.Grade} · {Taken}/{Places} · {Hours} · {rate:G29} · {Fee(rate):0.00}");
 }
 
-public sealed record CourtSession(VenueId Venue, DateOnly Day, DateOnly BookedOn, decimal Rate, EventId Reservation)
+public sealed partial record CourtSession(VenueId Venue, DateOnly Day, DateOnly BookedOn, decimal Rate, EventId Reservation)
 {
     public const string Booked = "PersonalCourtReservation";
     public const string Settled = "PersonalCourtResult";
@@ -105,6 +118,7 @@ public sealed partial record PersonalCareer
         var fitness = 0;
         var general = 0;
         CourtSlot? last = null;
+        CourtSlot? lastWorkout = null;
         // A Saturday meetup can sustain interest. Only actual supervised attendance earns skill.
         int cityIndex = 0;
         DateOnly? meeting = null;
@@ -117,13 +131,15 @@ public sealed partial record PersonalCareer
             }
             return (interest.HasValue ? 2 : 1)
                 + (meeting is { } date && on.DayNumber - date.DayNumber < 28 ? 1 : 0)
-                + (last is { } prior && on.DayNumber - prior.Day.DayNumber < 28 ? 1 : 0);
+                + (lastWorkout is { } prior && on.DayNumber - prior.Day.DayNumber < 28 ? 1 : 0);
         }
         foreach (var session in Sport ?? [])
         {
             if (session.Result != CourtResult.Completed || session.Day > day) continue;
             var slot = session.Slot();
-            if (last is { } prior)
+            last = slot;
+            if (slot.IsShift) continue;
+            if (lastWorkout is { } prior)
                 general = Math.Max(0, general - (slot.Day.DayNumber - prior.Day.DayNumber) / 28);
             int progress = slot.Tuition(interest, Motivation(slot.Day));
             if (slot.Class == CourtClass.Football)
@@ -132,18 +148,20 @@ public sealed partial record PersonalCareer
                 practice += progress;
             }
             else if (slot.Class == CourtClass.Fitness) fitness++;
-            else practice++;
+            else if (slot.IsCup) practice++;
             general += slot.Class == CourtClass.Fitness ? progress + 1 : 1;
             general = Math.Min(40, general);
-            last = slot;
+            lastWorkout = slot;
         }
+        int inactive = lastWorkout is { } workout ? day.DayNumber - workout.Day.DayNumber : 0;
         int gap = last is { } attended ? day.DayNumber - attended.Day.DayNumber : 0;
         int restDays = last == null || gap > 7 ? 0 : Activities.Count(a => a.Kind == PersonalActionKind.Rest &&
             a.On > last.Value.Day && a.On < day);
+        general = Math.Max(0, general - inactive / 28);
         recovery += general / 12;
         int fatigue = Math.Max(0, (last?.Load ?? 0) - gap * recovery - restDays * 4);
         int baseFitness = age >= 60 ? 36 : age >= 45 ? 40 : 44;
-        int capacity = baseFitness + Math.Max(0, general - gap / 28);
+        int capacity = baseFitness + general;
         int motivation = Motivation(day);
         return new(capacity, Math.Max(0, Math.Min(capacity, Health) - fatigue),
             Math.Min(100, practice), fatigue, recovery, football, fitness, interest, motivation);

@@ -2,15 +2,15 @@ using Terrace.Core;
 
 namespace Terrace.Simulation;
 
-public enum CourtBlock { Adults, Location, Staff, Full, Fixture, Busy, Booked, Closed, Time, Health, Fatigue, Money, Qualify, NoSemi, Team, Weather }
-public sealed record CourtOffer(CourtSlot Slot, decimal Rate, CourtBlock? Block, CupPartners? Partners = null)
+public enum CourtBlock { Adults, Location, Staff, Full, Fixture, Busy, Booked, Closed, Time, Health, Fatigue, Money, Qualify, NoSemi, Team, Weather, HostExperience, CoachExperience, Volunteers }
+public sealed record CourtOffer(CourtSlot Slot, decimal Rate, CourtBlock? Block, CupPartners? Partners = null, CourtShift? Shift = null)
 {
     public decimal Fee => Slot.Fee(Rate);
 }
 
 public sealed partial class CampaignSimulator
 {
-    public IReadOnlyList<CourtOffer> CourtCalendar()
+    public IReadOnlyList<CourtOffer> CourtCalendar(bool shifts = false, DateOnly? selected = null, CharacterId? preferred = null)
     {
         var career = ActiveCareer();
         var person = GetCharacter(career.CharacterId);
@@ -20,8 +20,13 @@ public sealed partial class CampaignSimulator
         var list = new List<CourtOffer>();
         for (int i = 0; i < CourtSlot.Window && _world.CurrentDate.DayNumber + i <= DateOnly.MaxValue.DayNumber; ++i)
         {
-            if (CourtSlot.At(site, _world.CurrentDate.AddDays(i)) is { } slot)
+            if (CourtSlot.At(site, _world.CurrentDate.AddDays(i)) is { } slot && shifts == slot.IsShift)
             {
+                if (shifts)
+                {
+                    list.Add(VolunteerOffer(career, slot, rate, slot.Day == selected ? preferred : null));
+                    continue;
+                }
                 var team = slot.IsCup ? CourtVolunteers(person, slot.Day, career.Qualifier(slot.Day)?.Round?.Partners) : null;
                 list.Add(new(slot, rate, CourtBlocked(career, slot, rate, false, team), team));
             }
@@ -33,11 +38,13 @@ public sealed partial class CampaignSimulator
     {
         // Only local adults who opted in to this date and are free on the day. Keep returning
         // players where possible and fill vacancies from the same volunteer register.
+        var returning = _world.Career!.CourtAlumni(day).Distinct().Take(8).ToList();
         var crew = _world.Characters.Values.Where(p => p.Id != player.Id && p.ClubAffinity == player.ClubAffinity &&
                 LocalityOf(p) == LocalityOf(player) && CupPartners.Available(p, day) &&
                 !_world.CommunityEvents.Any(e => e.EventDate == day &&
                     _world.Organizations[e.OrganizationId].Members.TryGetValue(p.Id, out var role) && WorldState.IsCurrentMember(role)))
             .OrderBy(p => p.Id == prior?.First ? 0 : p.Id == prior?.Second ? 1 : 2)
+            .ThenBy(p => returning.IndexOf(p.Id) is var rank && rank >= 0 ? rank : int.MaxValue)
             .ThenBy(p => p.Id.Value).Take(2).ToList();
         return crew.Count < 2 ? null : new(crew[0].Id, crew[1].Id);
     }
@@ -55,6 +62,8 @@ public sealed partial class CampaignSimulator
         var club = _world.Clubs[player.ClubAffinity];
         if (club.HomeVenueId != slot.Venue || !_world.Venues.ContainsKey(slot.Venue) || LocalityOf(player) != club.City)
             return CourtBlock.Location;
+        if (slot.IsShift && !settling && career.CourtGrade(slot.Class, _world.CurrentDate) == 0)
+            return slot.Class == CourtClass.Organize ? CourtBlock.HostExperience : CourtBlock.CoachExperience;
         if (!slot.Instructor.Present) return CourtBlock.Staff;
         if (slot.Taken >= slot.Places) return CourtBlock.Full;
         if (_world.Fixtures.Any(f => f.Date == day && (_world.GroundIdOf(f) == slot.Venue ||
@@ -81,13 +90,14 @@ public sealed partial class CampaignSimulator
     public CourtSession RegisterForCourt(CourtOffer offer)
     {
         var career = ActiveCareer();
-        if (offer.Block != null || !CourtCalendar().Contains(offer))
+        if (offer.Block != null || !CourtCalendar(offer.Slot.IsShift, offer.Slot.Day, offer.Shift?.Volunteers?.First).Contains(offer))
             throw new InvalidOperationException("The selected court session is unavailable.");
         var day = _world.CurrentDate;
         var slot = offer.Slot;
-        var receipt = AddPersonalHistory(CourtSession.Booked, slot.Summary(offer.Rate),
-            CupPartners.Booking(career.CharacterId, slot.Venue, offer.Partners));
-        var session = new CourtSession(slot.Venue, slot.Day, day, offer.Rate, receipt.Id) { Entered = offer.Partners };
+        var receipt = AddPersonalHistory(CourtSession.Booked, CourtSession.BookingText(slot, offer.Rate, offer.Shift),
+            CourtSession.BookingLinks(career.CharacterId, slot.Venue, offer.Partners, offer.Shift));
+        var session = new CourtSession(slot.Venue, slot.Day, day, offer.Rate, receipt.Id)
+            { Entered = offer.Partners, Shift = offer.Shift };
         (career.Sport ??= []).Add(session);
         return slot.Day == day ? SettleCourt(career, session) : session;
     }
@@ -116,6 +126,8 @@ public sealed partial class CampaignSimulator
             CourtBlock.Weather => CourtResult.Weather,
             _ => CourtResult.VenueClosed
         };
+        if (result == CourtResult.Completed && !SubmittedRosterAvailable(player, session))
+            result = CourtResult.ParticipantUnavailable;
         if (result == CourtResult.Completed && slot.IsCup)
         {
             var form = career.Conditioning(player, slot.Day.AddDays(-1));

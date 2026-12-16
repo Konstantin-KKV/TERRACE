@@ -316,7 +316,7 @@ public partial class MainScene
                     SelectReporter(career);
                     _pressFixture = entry.Report.Fixture;
                 }
-                if (key == "sport" && entry.Sport != null) _courtSelection = entry.Sport.Day;
+                if (key == "sport" && entry.Sport != null) SelectCourtPage(entry.Sport.Slot().IsShift, entry.Sport.Day);
                 VisitStorySource(key);
                 after?.Invoke();
             });
@@ -438,7 +438,9 @@ public partial class MainScene
             var slot = session.Slot();
             PrintLine(note, slot.IsCup ? BiographyText("Referee", "Судья") : BiographyText("Instructor", "Тренер"),
                 slot.Instructor.Badge);
-            if (session.Round != null && session.Record == entry.Id) CupScorecard(note, career, session);
+            if (session.Shift != null) CourtAttendance(note, session.Shift,
+                entry.Id == session.Record && session.Result == CourtResult.Completed);
+            else if (session.Round != null && session.Record == entry.Id) CupScorecard(note, career, session);
             else if (session.Entered != null) CupRoster(note, career.CharacterId, session.Entered);
             Link("sport", "Court timetable", "Расписание занятий");
         }

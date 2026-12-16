@@ -39,8 +39,10 @@ public sealed partial class JsonCampaignStore
                 player.Age(s.Day) < CourtSlot.MinimumAge || !sessionsByDay.Add(s.Day) ||
                 CourtSlot.At(s.Venue, s.Day) is not { } slot || !slot.Instructor.Present || slot.Taken >= slot.Places ||
                 s.Rate is <= 0m or > 10m || slot.Fee(s.Rate) <= 0m ||
-                !Receipt(s.Reservation, s.BookedOn, CourtSession.Booked, slot.Summary(s.Rate),
-                    CupPartners.Booking(player.Id, s.Venue, s.Entered)))
+                slot.IsShift != (s.Shift != null) || s.Shift is { Volunteers: null } ||
+                !slot.IsShift && s.Result == CourtResult.ParticipantUnavailable ||
+                !Receipt(s.Reservation, s.BookedOn, CourtSession.Booked, CourtSession.BookingText(slot, s.Rate, s.Shift),
+                    CourtSession.BookingLinks(player.Id, s.Venue, s.Entered, s.Shift)))
                 throw new InvalidDataException("Invalid court registration, site or schedule.");
 
             if (slot.IsCup != (s.Entered != null) || (slot.IsCup && s.Result == CourtResult.Completed) != (s.Round != null) ||
@@ -71,6 +73,8 @@ public sealed partial class JsonCampaignStore
 
         // All session shapes and links are now known to be safe. Reconstruct the bracket from
         // earlier records, never from the current date or a player's current condition.
+        foreach (var s in sessions.Where(s => s.Shift != null))
+            ValidateCourtVolunteer(world, career, player, s);
         foreach (var s in sessions.Where(s => s.Entered != null))
         {
             var slot = s.Slot();

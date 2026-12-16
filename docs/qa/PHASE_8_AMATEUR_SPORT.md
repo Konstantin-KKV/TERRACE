@@ -41,4 +41,24 @@ The seeded score calculation uses the previous day's earned football skill, moti
 
 The full solution passed 406 simulation and 568 persistence tests. `PersonalCareerPersistenceTests.LocalCup.cs` covers three seeded draws, a winning run, save/load between rounds, a volunteer replacement, weather closure, withdrawal, premature entry, duplicate registration and invalid result evidence. The extended native route runs the two rounds after the original class checks. It verifies the rejection before qualifying, the 12 July semifinal, 19 July placement game, both six-unit charges and the restored table. The default pilot finished fourth. The native cases used Russian pointer input at 1280×720 and focused English keyboard input at 1920×1080.
 
-Outstanding sports work includes separate coach and organizer careers, other regulated disciplines, wider tournament tiers and individual rosters for opponents. Fatigue is abstract and no separate injury simulation has been verified here.
+## Voluntary hosting and supervised coaching
+
+A separate rota inside Sport schedules Tuesday organizers and Thursday assistant coaches. The player can enter either role outside a supporter group. A prior supervised class opens organizing. A volunteer or print-table day also qualifies from the next day. Assisting a coach takes two completed football classes including one with a football specialist. A local lead instructor must be on duty.
+
+The organizer chooses a list of two adults for a local session, reserves three personal hours and contributes six base units towards the pitch. The assistant chooses a trainee, sets aside two hours and contributes three units. Fees follow the same regional price lock as player sessions. Each role advances independently after two completed shifts. From the following day an organizer may host three participants and an assistant may support two trainees. Supervisors remain responsible for the sessions.
+
+Consent is simulated for each date. Only local, available adults can be selected. The game records the agreed roster at booking and rechecks every participant on arrival. It does not silently replace a lost participant. A failed session or withdrawal releases the hours and earns no credit or charge. Returning attendees have priority for new vacancies on the player's cup team only if they volunteer again for that date. Running a session does not increase the player's own football skill, fitness, club authority or general supporter reputation.
+
+Optional format 54 keeps prior sports entries readable. Moving to another city after booking does not erase the original consent record. The load checks the role, grade at booking, eligible participant count, date-specific consent, personal payment and private receipt.
+
+```sh
+"$GODOT_BIN" --path src/Terrace.Client --windowed --resolution 1280x720 \
+  --rendering-method gl_compatibility --audio-driver Dummy \
+  --script "$PWD/tools/qa/phase8_court_roles_route.gd" -- --language=ru --qa-draw
+```
+
+The native route uses the same slot isolation as the cup route. It checks refusal before qualification, free withdrawal, a guest selection that survives reload, hosting on 14 July and assisting on 16 July. Both actual contributions are reached from their original records. Integration cases in `PersonalCareerPersistenceTests.CourtVolunteering.cs` additionally exercise workshop entry, lack of consent, a participant moving away, promotion, fatigue, repeated commands, unauthorized changes, an independent career and priority for returning local volunteers.
+
+Remaining scope includes independent head-coach work, organizing a tournament series, other regulated disciplines, wider tournament tiers and individual rosters for opponents. Fatigue is abstract. No separate injury simulation has been verified here.
+
+This worktree passed all 406 simulation and 572 persistence tests with no skips. Both Godot routes passed in Russian at 1280×720 using pointer input and in English at 1920×1080 with keyboard activation. These runs used isolated save directories and dummy audio.
