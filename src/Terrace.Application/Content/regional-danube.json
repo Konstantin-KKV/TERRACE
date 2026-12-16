@@ -1,0 +1,306 @@
+{
+  "version": 1,
+  "id": "regional-danube",
+  "source": "Localities from the 2026/27 initial competition calendar, see PHASE_8_REGION_DATA. All entities, homes and economic parameters beyond country and city names are fictional.",
+  "countries": [
+    {
+      "id": "71000000-0000-0008-0001-000000000001",
+      "name": "Serbia",
+      "provenance": "verified",
+      "simulatedEconomy": {
+        "transport": 0.94,
+        "materials": 1.03,
+        "householdIncome": 0.94,
+        "duesRate": 0.95
+      }
+    }
+  ],
+  "cities": [
+    {
+      "id": "72000000-0000-0008-0001-000000000001",
+      "name": "Beograd",
+      "provenance": "verified",
+      "countryId": "71000000-0000-0008-0001-000000000001"
+    },
+    {
+      "id": "72000000-0000-0008-0001-000000000002",
+      "name": "Novi Sad",
+      "provenance": "verified",
+      "countryId": "71000000-0000-0008-0001-000000000001"
+    },
+    {
+      "id": "72000000-0000-0008-0001-000000000003",
+      "name": "Niš",
+      "provenance": "verified",
+      "countryId": "71000000-0000-0008-0001-000000000001"
+    },
+    {
+      "id": "72000000-0000-0008-0001-000000000004",
+      "name": "Pančevo",
+      "provenance": "verified",
+      "countryId": "71000000-0000-0008-0001-000000000001"
+    },
+    {
+      "id": "72000000-0000-0008-0001-000000000005",
+      "name": "Surdulica",
+      "provenance": "verified",
+      "countryId": "71000000-0000-0008-0001-000000000001"
+    },
+    {
+      "id": "72000000-0000-0008-0001-000000000006",
+      "name": "Loznica",
+      "provenance": "verified",
+      "countryId": "71000000-0000-0008-0001-000000000001"
+    },
+    {
+      "id": "72000000-0000-0008-0001-000000000007",
+      "name": "Novi Pazar",
+      "provenance": "verified",
+      "countryId": "71000000-0000-0008-0001-000000000001"
+    },
+    {
+      "id": "72000000-0000-0008-0001-000000000008",
+      "name": "Kragujevac",
+      "provenance": "verified",
+      "countryId": "71000000-0000-0008-0001-000000000001"
+    },
+    {
+      "id": "72000000-0000-0008-0001-000000000009",
+      "name": "Šabac",
+      "provenance": "verified",
+      "countryId": "71000000-0000-0008-0001-000000000001"
+    },
+    {
+      "id": "72000000-0000-0008-0001-00000000000a",
+      "name": "Lučani",
+      "provenance": "verified",
+      "countryId": "71000000-0000-0008-0001-000000000001"
+    },
+    {
+      "id": "72000000-0000-0008-0001-00000000000b",
+      "name": "Ub",
+      "provenance": "verified",
+      "countryId": "71000000-0000-0008-0001-000000000001"
+    }
+  ],
+  "venues": [
+    {
+      "id": "73000000-0000-0008-0001-000000000001",
+      "name": "Kod šestog luka",
+      "provenance": "fictional",
+      "cityId": "72000000-0000-0008-0001-000000000001"
+    },
+    {
+      "id": "73000000-0000-0008-0001-000000000002",
+      "name": "Krovna bašta",
+      "provenance": "fictional",
+      "cityId": "72000000-0000-0008-0001-000000000002"
+    },
+    {
+      "id": "73000000-0000-0008-0001-000000000003",
+      "name": "Mala stanica",
+      "provenance": "fictional",
+      "cityId": "72000000-0000-0008-0001-000000000003"
+    },
+    {
+      "id": "73000000-0000-0008-0001-000000000004",
+      "name": "Kod dizalice",
+      "provenance": "fictional",
+      "cityId": "72000000-0000-0008-0001-000000000004"
+    },
+    {
+      "id": "73000000-0000-0008-0001-000000000005",
+      "name": "Okretnica",
+      "provenance": "fictional",
+      "cityId": "72000000-0000-0008-0001-000000000001"
+    },
+    {
+      "id": "73000000-0000-0008-0001-000000000006",
+      "name": "Pod borovima",
+      "provenance": "fictional",
+      "cityId": "72000000-0000-0008-0001-000000000005"
+    },
+    {
+      "id": "73000000-0000-0008-0001-000000000007",
+      "name": "Polje vrba",
+      "provenance": "fictional",
+      "cityId": "72000000-0000-0008-0001-000000000006"
+    },
+    {
+      "id": "73000000-0000-0008-0001-000000000008",
+      "name": "Stara avlija",
+      "provenance": "fictional",
+      "cityId": "72000000-0000-0008-0001-000000000007"
+    },
+    {
+      "id": "73000000-0000-0008-0001-000000000009",
+      "name": "Hala broj tri",
+      "provenance": "fictional",
+      "cityId": "72000000-0000-0008-0001-000000000008"
+    },
+    {
+      "id": "73000000-0000-0008-0001-00000000000a",
+      "name": "Pristanište",
+      "provenance": "fictional",
+      "cityId": "72000000-0000-0008-0001-000000000001"
+    },
+    {
+      "id": "73000000-0000-0008-0001-00000000000b",
+      "name": "Savski prag",
+      "provenance": "fictional",
+      "cityId": "72000000-0000-0008-0001-000000000009"
+    },
+    {
+      "id": "73000000-0000-0008-0001-00000000000c",
+      "name": "Kod bunara",
+      "provenance": "fictional",
+      "cityId": "72000000-0000-0008-0001-00000000000a"
+    },
+    {
+      "id": "73000000-0000-0008-0001-00000000000d",
+      "name": "Mlinsko polje",
+      "provenance": "fictional",
+      "cityId": "72000000-0000-0008-0001-00000000000b"
+    },
+    {
+      "id": "73000000-0000-0008-0001-00000000000e",
+      "name": "Poštanski vrt",
+      "provenance": "fictional",
+      "cityId": "72000000-0000-0008-0001-000000000001"
+    },
+    {
+      "id": "73000000-0000-0008-0001-00000000000f",
+      "name": "Atelje",
+      "provenance": "fictional",
+      "cityId": "72000000-0000-0008-0001-000000000002"
+    },
+    {
+      "id": "73000000-0000-0008-0001-000000000010",
+      "name": "Mali park",
+      "provenance": "fictional",
+      "cityId": "72000000-0000-0008-0001-000000000003"
+    },
+    {
+      "id": "73000000-0000-0008-0001-000000000011",
+      "name": "Ciglana",
+      "provenance": "fictional",
+      "cityId": "72000000-0000-0008-0001-000000000004"
+    },
+    {
+      "id": "73000000-0000-0008-0001-000000000012",
+      "name": "Brezik",
+      "provenance": "fictional",
+      "cityId": "72000000-0000-0008-0001-000000000008"
+    }
+  ],
+  "clubs": [
+    {
+      "id": "10000000-0000-0008-0001-000000000001",
+      "name": "Šest Lukova",
+      "provenance": "fictional",
+      "venueId": "73000000-0000-0008-0001-000000000001"
+    },
+    {
+      "id": "10000000-0000-0008-0001-000000000002",
+      "name": "Plavi Krovovi",
+      "provenance": "fictional",
+      "venueId": "73000000-0000-0008-0001-000000000002"
+    },
+    {
+      "id": "10000000-0000-0008-0001-000000000003",
+      "name": "Stari Peron",
+      "provenance": "fictional",
+      "venueId": "73000000-0000-0008-0001-000000000003"
+    },
+    {
+      "id": "10000000-0000-0008-0001-000000000004",
+      "name": "Tisaonica",
+      "provenance": "fictional",
+      "venueId": "73000000-0000-0008-0001-000000000004"
+    },
+    {
+      "id": "10000000-0000-0008-0001-000000000005",
+      "name": "Crveni Tramvaj",
+      "provenance": "fictional",
+      "venueId": "73000000-0000-0008-0001-000000000005"
+    },
+    {
+      "id": "10000000-0000-0008-0001-000000000006",
+      "name": "Južni Oblak",
+      "provenance": "fictional",
+      "venueId": "73000000-0000-0008-0001-000000000006"
+    },
+    {
+      "id": "10000000-0000-0008-0001-000000000007",
+      "name": "Čuvari Drine",
+      "provenance": "fictional",
+      "venueId": "73000000-0000-0008-0001-000000000007"
+    },
+    {
+      "id": "10000000-0000-0008-0001-000000000008",
+      "name": "Sedam Kapija",
+      "provenance": "fictional",
+      "venueId": "73000000-0000-0008-0001-000000000008"
+    },
+    {
+      "id": "10000000-0000-0008-0001-000000000009",
+      "name": "Zlatni Nakovanj",
+      "provenance": "fictional",
+      "venueId": "73000000-0000-0008-0001-000000000009"
+    },
+    {
+      "id": "10000000-0000-0008-0001-00000000000a",
+      "name": "Beli Čun",
+      "provenance": "fictional",
+      "venueId": "73000000-0000-0008-0001-00000000000a"
+    },
+    {
+      "id": "10000000-0000-0008-0001-00000000000b",
+      "name": "Severni Most",
+      "provenance": "fictional",
+      "venueId": "73000000-0000-0008-0001-00000000000b"
+    },
+    {
+      "id": "10000000-0000-0008-0001-00000000000c",
+      "name": "Bakarna Greda",
+      "provenance": "fictional",
+      "venueId": "73000000-0000-0008-0001-00000000000c"
+    },
+    {
+      "id": "10000000-0000-0008-0001-00000000000d",
+      "name": "Zeleni Točak",
+      "provenance": "fictional",
+      "venueId": "73000000-0000-0008-0001-00000000000d"
+    },
+    {
+      "id": "10000000-0000-0008-0001-00000000000e",
+      "name": "Ponoćna Pošta",
+      "provenance": "fictional",
+      "venueId": "73000000-0000-0008-0001-00000000000e"
+    },
+    {
+      "id": "10000000-0000-0008-0001-00000000000f",
+      "name": "Osam Prozora",
+      "provenance": "fictional",
+      "venueId": "73000000-0000-0008-0001-00000000000f"
+    },
+    {
+      "id": "10000000-0000-0008-0001-000000000010",
+      "name": "Ćilibar 09",
+      "provenance": "fictional",
+      "venueId": "73000000-0000-0008-0001-000000000010"
+    },
+    {
+      "id": "10000000-0000-0008-0001-000000000011",
+      "name": "Dva Dimnjaka",
+      "provenance": "fictional",
+      "venueId": "73000000-0000-0008-0001-000000000011"
+    },
+    {
+      "id": "10000000-0000-0008-0001-000000000012",
+      "name": "Breza 14",
+      "provenance": "fictional",
+      "venueId": "73000000-0000-0008-0001-000000000012"
+    }
+  ]
+}

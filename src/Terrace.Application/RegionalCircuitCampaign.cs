@@ -30,18 +30,19 @@ public static class RegionalCircuitCampaign
                 throw new InvalidDataException($"The clubs in '{league.ContentPack}' do not match {league.Name}.");
             CampaignSimulator.OpenRegionalLeague(world, league.Competition, league.Clubs);
         }
-        AddCohort("regional-groups");
-        if (includeSerrandiaPyramid) AddCohort("regional-inland-groups");
+        AddCohort(world,"regional-groups");
+        if (includeSerrandiaPyramid) AddCohort(world,"regional-inland-groups");
         world.SelectOrganization(includeSerrandiaPyramid ? GroupId(9) : CustomsHouseStand);
 
         return world;
 
-        void AddCohort(string pack)
-        {
-            using var groups = Resource(pack);
-            var roster = JsonSerializer.Deserialize<List<GroupEntry>>(groups, Options) ?? throw new InvalidDataException("Regional supporter groups are missing.");
-            foreach (var entry in roster) AddGroup(world, entry);
-        }
+    }
+
+    internal static void AddCohort(WorldState world, string pack, IReadOnlySet<ClubId>? rosterClubs = null)
+    {
+        using var groups = Resource(pack);
+        var roster = JsonSerializer.Deserialize<List<GroupEntry>>(groups, Options) ?? throw new InvalidDataException("Regional supporter groups are missing.");
+        foreach (var entry in roster) AddGroup(world, entry, rosterClubs);
     }
 
     private static Stream Resource(string name) =>
@@ -50,10 +51,10 @@ public static class RegionalCircuitCampaign
 
     private static OrganizationId GroupId(int slot) => new(Guid.Parse($"20000000-0000-0005-0000-{slot:x12}"));
 
-    private static void AddGroup(WorldState world, GroupEntry entry)
+    private static void AddGroup(WorldState world, GroupEntry entry, IReadOnlySet<ClubId>? rosterClubs)
     {
         var club = new ClubId(entry.ClubId);
-        if (entry.Slot is < 1 or > 9999 || !RegionalLeagueCatalog.Installed.Any(item => item.Clubs.Contains(club))
+        if (entry.Slot is < 1 or > 9999 || !(rosterClubs?.Contains(club) ?? RegionalLeagueCatalog.Installed.Any(item => item.Clubs.Contains(club)))
             || entry.Members is not { Count: >= 2 and <= 99 } || entry.Cash < 0 || !Enum.IsDefined(entry.Governance)
             || string.IsNullOrWhiteSpace(entry.Name) || string.IsNullOrWhiteSpace(entry.Principle) || string.IsNullOrWhiteSpace(entry.Seat))
             throw new InvalidDataException($"Invalid regional supporter group '{entry.Name}'.");

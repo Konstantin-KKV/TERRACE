@@ -15,7 +15,7 @@ public sealed partial class WorldState
     public void BindCircuit(CircuitOrigin origin)
     {
         if (CircuitOrigin != null) throw new InvalidOperationException("The circuit origin is immutable.");
-        CircuitRegister.Current.ValidateOrigin(this, origin);
+        CircuitRegister.For(origin.Key).ValidateOrigin(this, origin);
         CircuitOrigin = origin;
     }
 }
@@ -33,9 +33,10 @@ public sealed record CircuitRegion(Guid Id, Guid Country, string CountryRu, stri
 public sealed class CircuitRegister
 {
     private sealed record Document(int Schema, string Key, int Revision, DateOnly Epoch, int Simulation,
-        string Source, CircuitPack[] Packs, FootballUnion[] Associations, CircuitRegion[] Regions);
+        string Source, CircuitPack[] Packs, FootballUnion[] Associations, CircuitRegion[] Regions, LeagueCalendar? Schedule = null);
 
     private readonly Document _data;
+    public LeagueCalendar? Schedule => _data.Schedule;
     public string Digest { get; }
     public string Key => _data.Key;
     public int Revision => _data.Revision;
@@ -43,14 +44,25 @@ public sealed class CircuitRegister
     public DateOnly Epoch => _data.Epoch;
     public IReadOnlyList<CircuitPack> Packs => Array.AsReadOnly(_data.Packs);
     public IReadOnlyList<CircuitRegion> Regions => Array.AsReadOnly(_data.Regions);
-    private static readonly Lazy<CircuitRegister> Bundled = new(() =>
+    private static CircuitRegister Load(string key)
     {
-        using var stream = typeof(CircuitRegister).Assembly.GetManifestResourceStream("Terrace.Core.Content.circuits-v1.json")
+        using var stream = typeof(CircuitRegister).Assembly.GetManifestResourceStream($"Terrace.Core.Content.{key}-v1.json")
             ?? throw new InvalidDataException("Missing circuit register.");
         using var buffer = new MemoryStream();
         stream.CopyTo(buffer);
         return Parse(buffer.ToArray());
-    });
+    }
+
+    private static readonly Lazy<CircuitRegister> Bundled = new(() => Load("circuits"));
+    private static readonly Lazy<CircuitRegister> Danube = new(() => Load("danube"));
+    private static readonly Lazy<CircuitRegister> Rhine = new(() => Load("rhine"));
+    public static CircuitRegister For(string? key) => key switch
+    {
+        null or "terrace-circuits" => Current,
+        "terrace-danube" => Danube.Value,
+        "terrace-rhine" => Rhine.Value,
+        _ => throw new InvalidDataException("A founding register is unavailable.")
+    };
 
     public static CircuitRegister Current => Bundled.Value;
     private static readonly JsonSerializerOptions Options = new()
@@ -91,10 +103,12 @@ public sealed class CircuitRegister
         _data = data;
         Digest = digest;
         static bool Text(string? s) => !string.IsNullOrWhiteSpace(s) && s.Length <= 200 && !s.Any(char.IsControl);
-        if (data is not { Schema: 1, Revision: 1, Key: "terrace-circuits", Simulation: 1,
+        if (data is not { Schema: 1, Revision: 1, Key: "terrace-circuits" or "terrace-danube" or "terrace-rhine", Simulation: 1,
                 Packs.Length: > 0, Associations.Length: > 0, Regions.Length: > 0 }
             || !Text(data.Source) || Epoch != new DateOnly(2026, 7, 1))
             throw new InvalidDataException("Unsupported circuit metadata.");
+        if ((data.Key == "terrace-circuits") != (Schedule == null))
+            throw new InvalidDataException("Missing or unexpected opening calendar.");
         var packs = new HashSet<string>(StringComparer.Ordinal);
         foreach (var p in data.Packs)
         {
@@ -132,6 +146,7 @@ public sealed class CircuitRegister
                 }
             }
         }
+        Schedule?.Check(this);
     }
 
     public FootballUnion? AssociationOn(ClubId club, DateOnly on)
@@ -152,12 +167,13 @@ public sealed class CircuitRegister
             || !world.Venues.TryGetValue(home, out var ground) || ground.CityId.Value != origin.City
             || AssociationOn(club, Epoch) == null || origin.Inland != SerrandiaPyramid.IsEnrolled(world))
             throw new InvalidDataException("The founding circuit, roster or release did not match.");
+        Schedule?.Validate(world, this);
         foreach (var region in Regions)
         {
             if (region.Competition == SerrandiaPyramid.Lower.Value && !origin.Inland) continue;
             var members = region.Memberships.Where(m => m.Covers(Epoch)).Select(m => new ClubId(m.Club)).ToHashSet();
             var opening = world.Seasons.FirstOrDefault(s => s.CompetitionId.Value == region.Competition);
-            if (opening == null || !members.SetEquals(opening.Participants)
+            if (opening == null || (Schedule == null && !members.SetEquals(opening.Participants))
                 || members.Any(c => !world.Clubs.TryGetValue(c, out var t) || t.HomeVenueId is not { } venue
                     || !world.Venues.TryGetValue(venue, out var v) || !region.Cities.ContainsKey(v.CityId.Value)
                     || !world.Cities.TryGetValue(v.CityId, out var city) || city.CountryId.Value != region.Country))

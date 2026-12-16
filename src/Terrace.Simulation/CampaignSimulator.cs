@@ -284,11 +284,19 @@ public sealed partial class CampaignSimulator
             // Competitions are updated once all of the day's fixtures are in, before finances and organization activity.
             if (resolvedToday.Count > 0)
             {
+                var calendar = _world.CircuitOrigin is { } origin ? CircuitRegister.For(origin.Key).Schedule : null;
+                if (calendar?.Cut(_world,date) is { } split)
+                    AddHistory(date,LeagueCalendar.CutRecord,$"{split.DisplayName} · {calendar.Split} / {calendar.TopCount-calendar.Split}",
+                        [split.Id.Value,..split.FixtureIds.Skip(calendar.TopCount*(calendar.TopCount-1)).Select(id=>id.Value)]);
                 var completedToday = CompleteSeasons(date, resolvedToday);
                 seasonsCompleted += completedToday;
                 // The next season is planned right after the final result, so the next fixture is known at once.
                 if (completedToday > 0)
                 {
+                    if (calendar?.Next(_world,date) is { } change)
+                        AddHistory(date,LeagueCalendar.MoveRecord,
+                            $"{change.First.DisplayName} · ↑ {string.Join(", ",change.Up.Select(ClubName))} · ↓ {string.Join(", ",change.Down.Select(ClubName))}",
+                            [change.First.Id.Value,change.Second.Id.Value,..change.Up.Concat(change.Down).Select(c=>c.Value)]);
                     ReviewNpcSeason(date);
                     PlanNextPilotSeason();
                     PlanNextVeylandSeason();

@@ -1,0 +1,553 @@
+[
+  {
+    "slot": 101,
+    "clubId": "10000000-0000-0008-0001-000000000001",
+    "name": "Peta skela",
+    "cash": 460,
+    "governance": "Democratic",
+    "seat": "the upstairs room above the ferry office",
+    "principle": "Pool fares before printing a second colour",
+    "members": [
+      {
+        "name": "Milica Velić",
+        "born": "1982-02-08",
+        "status": "Organizer",
+        "skill": "CommunityWork"
+      },
+      {
+        "name": "Andrej Stanić",
+        "born": "1995-06-11",
+        "status": "ActiveMember",
+        "skill": "Logistics"
+      },
+      {
+        "name": "Jelena Dukić",
+        "born": "1977-10-14",
+        "status": "RegularMember",
+        "skill": "CulturalWork"
+      }
+    ]
+  },
+  {
+    "slot": 102,
+    "clubId": "10000000-0000-0008-0001-000000000002",
+    "name": "Drugi sprat",
+    "cash": 620,
+    "governance": "SingleLeader",
+    "seat": "the bookbinders’ stairs",
+    "principle": "Keep a single numbered copy of every issue",
+    "members": [
+      {
+        "name": "Nina Ilić",
+        "born": "1989-03-15",
+        "status": "Organizer",
+        "skill": "Strategy"
+      },
+      {
+        "name": "Boško Milin",
+        "born": "2002-07-18",
+        "status": "ActiveMember",
+        "skill": "CommunityWork"
+      },
+      {
+        "name": "Zora Tatić",
+        "born": "1984-11-21",
+        "status": "RegularMember",
+        "skill": "Logistics"
+      }
+    ]
+  },
+  {
+    "slot": 103,
+    "clubId": "10000000-0000-0008-0001-000000000003",
+    "name": "Rani voz",
+    "cash": 285,
+    "governance": "Democratic",
+    "seat": "the waiting room by the old platform",
+    "principle": "Save two places for first-time travellers",
+    "members": [
+      {
+        "name": "Teodor Jović",
+        "born": "1996-04-22",
+        "status": "Organizer",
+        "skill": "Finance"
+      },
+      {
+        "name": "Anja Matić",
+        "born": "1978-08-25",
+        "status": "ActiveMember",
+        "skill": "Strategy"
+      },
+      {
+        "name": "Stefan Kosić",
+        "born": "1991-12-28",
+        "status": "RegularMember",
+        "skill": "CommunityWork"
+      }
+    ]
+  },
+  {
+    "slot": 104,
+    "clubId": "10000000-0000-0008-0001-000000000004",
+    "name": "Lučka smena",
+    "cash": 510,
+    "governance": "CollectiveCouncil",
+    "seat": "the dockers’ lunch hall",
+    "principle": "Rotate workshop duties around shifts",
+    "members": [
+      {
+        "name": "Vesna Radin",
+        "born": "2003-05-01",
+        "status": "Organizer",
+        "skill": "Mentorship"
+      },
+      {
+        "name": "Sava Marković",
+        "born": "1985-09-04",
+        "status": "ActiveMember",
+        "skill": "Finance"
+      },
+      {
+        "name": "Mina Tomić",
+        "born": "1998-01-07",
+        "status": "RegularMember",
+        "skill": "Strategy"
+      }
+    ]
+  },
+  {
+    "slot": 105,
+    "clubId": "10000000-0000-0008-0001-000000000005",
+    "name": "Zadnja kola",
+    "cash": 330,
+    "governance": "CollectiveCouncil",
+    "seat": "the last stop kiosk",
+    "principle": "Use only hand-lettered match signs",
+    "members": [
+      {
+        "name": "Ivan Radić",
+        "born": "1979-06-08",
+        "status": "Organizer",
+        "skill": "CulturalWork"
+      },
+      {
+        "name": "Lena Đorđević",
+        "born": "1992-10-11",
+        "status": "ActiveMember",
+        "skill": "Mentorship"
+      },
+      {
+        "name": "Maša Lazović",
+        "born": "2005-02-14",
+        "status": "RegularMember",
+        "skill": "Finance"
+      }
+    ]
+  },
+  {
+    "slot": 106,
+    "clubId": "10000000-0000-0008-0001-000000000006",
+    "name": "Borova igla",
+    "cash": 530,
+    "governance": "Democratic",
+    "seat": "the back of the forestry club",
+    "principle": "Train young printers before a big trip",
+    "members": [
+      {
+        "name": "Petar Milić",
+        "born": "1986-07-15",
+        "status": "Organizer",
+        "skill": "Logistics"
+      },
+      {
+        "name": "Ivana Ružić",
+        "born": "1999-11-18",
+        "status": "ActiveMember",
+        "skill": "CulturalWork"
+      },
+      {
+        "name": "Nikola Vasić",
+        "born": "1981-03-21",
+        "status": "RegularMember",
+        "skill": "Mentorship"
+      }
+    ]
+  },
+  {
+    "slot": 107,
+    "clubId": "10000000-0000-0008-0001-000000000007",
+    "name": "Mali kej",
+    "cash": 320,
+    "governance": "SingleLeader",
+    "seat": "the riverside reading room",
+    "principle": "Publish the travel account after each return",
+    "members": [
+      {
+        "name": "Emilija Božić",
+        "born": "1993-08-22",
+        "status": "Organizer",
+        "skill": "CommunityWork"
+      },
+      {
+        "name": "Milan Simić",
+        "born": "1975-12-25",
+        "status": "ActiveMember",
+        "skill": "Logistics"
+      },
+      {
+        "name": "Luka Galić",
+        "born": "1988-04-28",
+        "status": "RegularMember",
+        "skill": "CulturalWork"
+      }
+    ]
+  },
+  {
+    "slot": 108,
+    "clubId": "10000000-0000-0008-0001-000000000008",
+    "name": "Četvrta kapija",
+    "cash": 640,
+    "governance": "Democratic",
+    "seat": "the courtyard by the clock",
+    "principle": "Take a new voice to each open meeting",
+    "members": [
+      {
+        "name": "Lejla Delić",
+        "born": "2000-09-01",
+        "status": "Organizer",
+        "skill": "Strategy"
+      },
+      {
+        "name": "Faruk Murić",
+        "born": "1982-01-04",
+        "status": "ActiveMember",
+        "skill": "CommunityWork"
+      },
+      {
+        "name": "Mira Savić",
+        "born": "1995-05-07",
+        "status": "RegularMember",
+        "skill": "Logistics"
+      }
+    ]
+  },
+  {
+    "slot": 109,
+    "clubId": "10000000-0000-0008-0001-000000000009",
+    "name": "Treća smena",
+    "cash": 315,
+    "governance": "CollectiveCouncil",
+    "seat": "the union reading room",
+    "principle": "Pay the workshop rent before a cup trip",
+    "members": [
+      {
+        "name": "Nemanja Lazić",
+        "born": "1976-10-08",
+        "status": "Organizer",
+        "skill": "Finance"
+      },
+      {
+        "name": "Katarina Tadić",
+        "born": "1989-02-11",
+        "status": "ActiveMember",
+        "skill": "Strategy"
+      },
+      {
+        "name": "Vid Jovanović",
+        "born": "2002-06-14",
+        "status": "RegularMember",
+        "skill": "CommunityWork"
+      }
+    ]
+  },
+  {
+    "slot": 110,
+    "clubId": "10000000-0000-0008-0001-00000000000a",
+    "name": "Veslari 04",
+    "cash": 470,
+    "governance": "CollectiveCouncil",
+    "seat": "the rowing club porch",
+    "principle": "Make a banner for every first visit",
+    "members": [
+      {
+        "name": "Tamara Vukov",
+        "born": "1983-11-15",
+        "status": "Organizer",
+        "skill": "Mentorship"
+      },
+      {
+        "name": "Nenad Panić",
+        "born": "1996-03-18",
+        "status": "ActiveMember",
+        "skill": "Finance"
+      },
+      {
+        "name": "Danilo Bojić",
+        "born": "1978-07-21",
+        "status": "RegularMember",
+        "skill": "Strategy"
+      }
+    ]
+  },
+  {
+    "slot": 111,
+    "clubId": "10000000-0000-0008-0001-00000000000b",
+    "name": "Na obali",
+    "cash": 510,
+    "governance": "Democratic",
+    "seat": "the embankment steps",
+    "principle": "Collect small regular dues in the off-season",
+    "members": [
+      {
+        "name": "Sara Pešić",
+        "born": "1990-12-22",
+        "status": "Organizer",
+        "skill": "CulturalWork"
+      },
+      {
+        "name": "Bojan Mandić",
+        "born": "2003-04-25",
+        "status": "ActiveMember",
+        "skill": "Mentorship"
+      },
+      {
+        "name": "Rade Vidić",
+        "born": "1985-08-28",
+        "status": "RegularMember",
+        "skill": "Finance"
+      }
+    ]
+  },
+  {
+    "slot": 112,
+    "clubId": "10000000-0000-0008-0001-00000000000c",
+    "name": "Pod gredom",
+    "cash": 295,
+    "governance": "SingleLeader",
+    "seat": "the miners’ canteen",
+    "principle": "Record the accounts in the supporters’ paper",
+    "members": [
+      {
+        "name": "Miloš Nikolić",
+        "born": "1997-01-01",
+        "status": "Organizer",
+        "skill": "Logistics"
+      },
+      {
+        "name": "Tara Višnjić",
+        "born": "1979-05-04",
+        "status": "ActiveMember",
+        "skill": "CulturalWork"
+      },
+      {
+        "name": "Biljana Đurić",
+        "born": "1992-09-07",
+        "status": "RegularMember",
+        "skill": "Mentorship"
+      }
+    ]
+  },
+  {
+    "slot": 113,
+    "clubId": "10000000-0000-0008-0001-00000000000d",
+    "name": "Mlinari 12",
+    "cash": 390,
+    "governance": "Democratic",
+    "seat": "the former mill",
+    "principle": "Protect the away reserve in a bad season",
+    "members": [
+      {
+        "name": "Marko Vučić",
+        "born": "2004-02-08",
+        "status": "Organizer",
+        "skill": "CommunityWork"
+      },
+      {
+        "name": "Jasna Rajković",
+        "born": "1986-06-11",
+        "status": "ActiveMember",
+        "skill": "Logistics"
+      },
+      {
+        "name": "Vuk Babić",
+        "born": "1999-10-14",
+        "status": "RegularMember",
+        "skill": "CulturalWork"
+      }
+    ]
+  },
+  {
+    "slot": 114,
+    "clubId": "10000000-0000-0008-0001-00000000000e",
+    "name": "Pisma sa istoka",
+    "cash": 540,
+    "governance": "CollectiveCouncil",
+    "seat": "the sorting office lounge",
+    "principle": "Send a printed account to absent members",
+    "members": [
+      {
+        "name": "Una Janković",
+        "born": "1980-03-15",
+        "status": "Organizer",
+        "skill": "Strategy"
+      },
+      {
+        "name": "Ognjen Marić",
+        "born": "1993-07-18",
+        "status": "ActiveMember",
+        "skill": "CommunityWork"
+      },
+      {
+        "name": "Iva Antić",
+        "born": "1975-11-21",
+        "status": "RegularMember",
+        "skill": "Logistics"
+      }
+    ]
+  },
+  {
+    "slot": 115,
+    "clubId": "10000000-0000-0008-0001-00000000000f",
+    "name": "Stari okvir",
+    "cash": 350,
+    "governance": "CollectiveCouncil",
+    "seat": "the old gallery",
+    "principle": "Share stencil repairs between home matches",
+    "members": [
+      {
+        "name": "Boris Stojanov",
+        "born": "1987-04-22",
+        "status": "Organizer",
+        "skill": "Finance"
+      },
+      {
+        "name": "Isidora Katić",
+        "born": "2000-08-25",
+        "status": "ActiveMember",
+        "skill": "Strategy"
+      },
+      {
+        "name": "Tijana Mijatov",
+        "born": "1982-12-28",
+        "status": "RegularMember",
+        "skill": "CommunityWork"
+      }
+    ]
+  },
+  {
+    "slot": 116,
+    "clubId": "10000000-0000-0008-0001-000000000010",
+    "name": "Žuta sveska",
+    "cash": 235,
+    "governance": "Democratic",
+    "seat": "the street library",
+    "principle": "Give the travelling members a vote on costs",
+    "members": [
+      {
+        "name": "Jovan Lazarević",
+        "born": "1994-05-01",
+        "status": "Organizer",
+        "skill": "Mentorship"
+      },
+      {
+        "name": "Teodora Đurić",
+        "born": "1976-09-04",
+        "status": "ActiveMember",
+        "skill": "Finance"
+      },
+      {
+        "name": "Filip Stojanović",
+        "born": "1989-01-07",
+        "status": "RegularMember",
+        "skill": "Strategy"
+      }
+    ]
+  },
+  {
+    "slot": 117,
+    "clubId": "10000000-0000-0008-0001-000000000011",
+    "name": "Crvena cigla",
+    "cash": 395,
+    "governance": "SingleLeader",
+    "seat": "the brickworks hall",
+    "principle": "Leave room in the budget for new members",
+    "members": [
+      {
+        "name": "Marta Petrović",
+        "born": "2001-06-08",
+        "status": "Organizer",
+        "skill": "CulturalWork"
+      },
+      {
+        "name": "Dejan Đokić",
+        "born": "1983-10-11",
+        "status": "ActiveMember",
+        "skill": "Mentorship"
+      },
+      {
+        "name": "Nevena Belić",
+        "born": "1996-02-14",
+        "status": "RegularMember",
+        "skill": "Finance"
+      }
+    ]
+  },
+  {
+    "slot": 118,
+    "clubId": "10000000-0000-0008-0001-000000000012",
+    "name": "Ispod breze",
+    "cash": 260,
+    "governance": "Democratic",
+    "seat": "the birch garden",
+    "principle": "Keep the old cloth in use through repairs",
+    "members": [
+      {
+        "name": "Aleksa Đurić",
+        "born": "1977-07-15",
+        "status": "Organizer",
+        "skill": "Logistics"
+      },
+      {
+        "name": "Marija Tošić",
+        "born": "1990-11-18",
+        "status": "ActiveMember",
+        "skill": "CulturalWork"
+      },
+      {
+        "name": "Maja Pavlović",
+        "born": "2003-03-21",
+        "status": "RegularMember",
+        "skill": "Mentorship"
+      }
+    ]
+  },
+  {
+    "slot": 119,
+    "clubId": "10000000-0000-0008-0001-000000000001",
+    "name": "Sveske sa mosta",
+    "cash": 210,
+    "governance": "CollectiveCouncil",
+    "seat": "the print shop beneath the bridge",
+    "principle": "Fund oral history before buying travel flags",
+    "members": [
+      {
+        "name": "Jana Milošević",
+        "born": "1984-08-22",
+        "status": "Organizer",
+        "skill": "CommunityWork"
+      },
+      {
+        "name": "Damir Todorov",
+        "born": "1997-12-25",
+        "status": "ActiveMember",
+        "skill": "Logistics"
+      },
+      {
+        "name": "Miloš Nešić",
+        "born": "1979-04-28",
+        "status": "RegularMember",
+        "skill": "CulturalWork"
+      }
+    ]
+  }
+]

@@ -101,6 +101,25 @@ public partial class MainScene
         var current = _world.Seasons.LastOrDefault(s => s.Participants.Contains(club.Id) && !s.IsComplete);
         if (current is not null)
         {
+            if (_world.CircuitOrigin is { } origin && CircuitRegister.For(origin.Key).Schedule is { } rules
+                && rules.Includes(current.CompetitionId))
+            {
+                var first = _world.Seasons.First(s => s.CompetitionId == rules.Upper);
+                string text;
+                if (current.CompetitionId == rules.Second)
+                    text = BiographyText($"Top {rules.Up} go up", $"Первые {rules.Up} выходят в высший дивизион");
+                else if (rules.Split > 0 && current.Id == first.Id)
+                {
+                    var pool = LeagueCalendar.TitlePool(current,_world.Fixtures);
+                    text = pool == null
+                        ? BiographyText("After round 26 · top six for the title, bottom eight for survival. All points carry over.",
+                            "После 26 туров шестёрка играет за титул, восьмёрка за выживание. Все очки сохраняются.")
+                        : pool.Contains(club.Id) ? BiographyText("Title pool · five extra games","За титул · пять дополнительных матчей")
+                        : BiographyText("Survival pool · bottom four go down","За выживание · последние четыре вылетают");
+                }
+                else text = BiographyText($"Bottom {rules.Up} go down", $"Последние {rules.Up} вылетают");
+                OverviewLabel(_seasonDesk, text, 17, Burgundy).Name = "season-movement-rule";
+            }
             var standing = _simulator.SeasonStatus(current.Id).Standings.FirstOrDefault(row => row.ClubId == club.Id);
             if (standing is not null)
                 OverviewLabel(_seasonDesk, club.Name + "   ·   " + current.DisplayName + "   ·   " + SeasonRankText(standing), 18, Ink)

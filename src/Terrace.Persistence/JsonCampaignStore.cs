@@ -70,7 +70,8 @@ public sealed partial class JsonCampaignStore
     internal const int AccessPolicyFormatVersion = 41;
     internal const int PressFormatVersion = 42;
     internal const int CircuitFormatVersion = 43;
-    public const int CurrentFormatVersion = CircuitFormatVersion;
+    internal const int CountryFormatVersion = 44;
+    public const int CurrentFormatVersion = CountryFormatVersion;
 
     private const string AwayTravelLedgerCategory = "Away travel";
     private const string MatchdayPlanConfirmedHistoryType = "MatchdayPlanConfirmed";
@@ -86,7 +87,8 @@ public sealed partial class JsonCampaignStore
         var snapshot = new CampaignSnapshot
         {
             CircuitOrigin = world.CircuitOrigin,
-            FormatVersion = world.CircuitOrigin != null ? CircuitFormatVersion
+            FormatVersion = world.CircuitOrigin is { Key: not "terrace-circuits" } ? CountryFormatVersion
+                : world.CircuitOrigin != null ? CircuitFormatVersion
                 : world.Career?.Press != null ? PressFormatVersion
                 : world.ClubTransitions.Any(t => t.AccessReviews != null) ? AccessPolicyFormatVersion
                 : world.Choreographies.Any(c => c.Edition != null) ? EditionFormatVersion
@@ -554,7 +556,10 @@ public sealed partial class JsonCampaignStore
         ValidateNpcAwayShortages(world);
         ValidateTravelMandates(world);
         ValidateCommunityHosts(world);
-        if ((snapshot.FormatVersion == CircuitFormatVersion && snapshot.CircuitOrigin == null)
+        var hasPyramid = world.Seasons.Any(s => s.CompetitionId.Value.ToString("D").StartsWith("77000000-0000-0008-",StringComparison.Ordinal));
+        if (hasPyramid != (snapshot.FormatVersion == CountryFormatVersion)
+            || hasPyramid != (snapshot.CircuitOrigin is { Key: not "terrace-circuits" })
+            || (snapshot.FormatVersion >= CircuitFormatVersion && snapshot.CircuitOrigin == null)
             || (snapshot.FormatVersion < CircuitFormatVersion && snapshot.CircuitOrigin != null))
             throw new InvalidDataException("Invalid circuit origin for this format.");
         if (snapshot.CircuitOrigin != null) world.BindCircuit(snapshot.CircuitOrigin);

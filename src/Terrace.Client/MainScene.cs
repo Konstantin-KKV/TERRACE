@@ -146,6 +146,8 @@ public partial class MainScene : Control
         var seed = _launchSeed ?? CampaignFactory.PilotRandomSeed;
         _world = _launchFormat switch
         {
+            CampaignFormat.Danube => CircuitStarts.CreateCountry("terrace-danube", seed, _launchGroup),
+            CampaignFormat.Rhine => CircuitStarts.CreateCountry("terrace-rhine", seed, _launchGroup),
             CampaignFormat.RegionalCircuit or CampaignFormat.SerrandiaPyramid when _launchGroup is { } group =>
                 CircuitStarts.Create(seed, _launchFormat == CampaignFormat.SerrandiaPyramid, group),
             CampaignFormat.Veyland => VeylandCampaign.Create(seed),

@@ -7,7 +7,7 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <EmbeddedResource Include="Content/circuits-v1.json" LogicalName="Terrace.Core.Content.circuits-v1.json" />
+    <EmbeddedResource Include="Content/*-v1.json" LogicalName="Terrace.Core.Content.%(Filename)%(Extension)" />
     <EmbeddedResource Include="Content/tradition-project.json" LogicalName="Terrace.Core.Content.tradition-project.json" />
   </ItemGroup>
 

@@ -24,9 +24,11 @@ public sealed record CircuitStart(CircuitRegion Region, FootballUnion Associatio
 
 public static class CircuitStarts
 {
-    private static readonly Lazy<bool> Verified = new(() =>
+    private static readonly Lazy<bool> Verified = new(() => Verify(CircuitRegister.Current));
+
+    private static bool Verify(CircuitRegister register)
     {
-        foreach (var pack in CircuitRegister.Current.Packs)
+        foreach (var pack in register.Packs)
         {
             using var stream = pack.Key == "regional-leagues"
                 ? typeof(RegionalLeagueCatalog).Assembly.GetManifestResourceStream(RegionalLeagueCatalog.ResourceName)
@@ -35,7 +37,7 @@ public static class CircuitStarts
                 throw new InvalidDataException($"Missing or changed pack {pack.Key}.");
         }
         return true;
-    });
+    }
 
     public static IReadOnlyList<CircuitStart> Options(bool inland)
     {
@@ -44,9 +46,41 @@ public static class CircuitStarts
         return Describe(world).ToList().AsReadOnly();
     }
 
-    private static IEnumerable<CircuitStart> Describe(WorldState world)
+    private static WorldState CountryWorld(CircuitRegister registry, int seed)
     {
-        var registry = CircuitRegister.Current;
+        Verify(registry);
+        var world = CampaignFactory.CreateNewCampaign(seed);
+        var pack = registry.Regions.Single().Pack;
+        using var data = typeof(CircuitStarts).Assembly.GetManifestResourceStream($"Terrace.Content.{pack}.json")!;
+        var clubs = FootballContentImporter.Import(world,data).ToHashSet();
+        if (!clubs.SetEquals(registry.Regions.Single().Memberships.Select(m => new ClubId(m.Club))))
+            throw new InvalidDataException("A club is missing from the opening draw.");
+        RegionalCircuitCampaign.AddCohort(world,pack+"-groups",clubs);
+        registry.Schedule!.Open(world,registry);
+        return world;
+    }
+
+    public static IReadOnlyList<CircuitStart> CountryOptions(string key)
+    {
+        var registry = CircuitRegister.For(key);
+        return Describe(CountryWorld(registry,CampaignFactory.PilotRandomSeed),registry).ToList().AsReadOnly();
+    }
+
+    public static WorldState CreateCountry(string key, int seed, OrganizationId? choice)
+    {
+        var registry = CircuitRegister.For(key);
+        var world = CountryWorld(registry,seed);
+        var selected = Describe(world,registry).FirstOrDefault(option => choice == null || option.Group == choice)
+            ?? throw new InvalidOperationException("The selected stand is not available in this country.");
+        world.BindCircuit(new(registry.Key,registry.Revision,registry.Digest,registry.Epoch,registry.Simulation,
+            seed,false,selected.Group.Value,selected.Club.Id.Value,selected.City.Id.Value));
+        world.SelectOrganization(selected.Group);
+        return world;
+    }
+
+    private static IEnumerable<CircuitStart> Describe(WorldState world, CircuitRegister? register = null)
+    {
+        var registry = register ?? CircuitRegister.Current;
         var starts = world.Fixtures.ToDictionary(f => f.Id);
         foreach (var group in world.Organizations.Values.OrderBy(g => g.Id.Value))
         {
@@ -56,7 +90,7 @@ public static class CircuitStarts
             var city = world.Cities[ground.CityId];
             if (registry.RegionOf(city.Id) is not { } region) continue;
             var association = registry.AssociationOn(club.Id, world.CurrentDate);
-            var season = world.Seasons.SingleOrDefault(s => s.CompetitionId.Value == region.Competition && s.Participants.Contains(club.Id));
+            var season = world.Seasons.SingleOrDefault(s => (s.CompetitionId.Value == region.Competition || s.CompetitionId == registry.Schedule?.Second) && s.Participants.Contains(club.Id));
             if (season == null || association?.Id != region.Association)
                 throw new InvalidDataException("A club has no eligible opening competition.");
             var games = season.FixtureIds.Select(id => starts[id])

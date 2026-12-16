@@ -215,6 +215,8 @@ public partial class MainScene
         var norhaven = NorhavenLeague.IsEnrolled(_world);
         var directoryCountries = RegionalLeagueCatalog.Enrolled(_world).Select(league => league.Country).ToHashSet();
         if (VeylandLeague.IsEnrolled(_world)) directoryCountries.Add(InternationalExchangeCatalogue.VeylandCountry);
+        if (_world.CircuitOrigin is { } source && CircuitRegister.For(source.Key) is { Schedule: not null } active)
+            foreach (var area in active.Regions) directoryCountries.Add(new CountryId(area.Country));
         if (norhaven) directoryCountries.Add(PilotWorldGeography.Norhaven);
         _atlasDirectoryCities = _world.Cities.Values.Where(city => directoryCountries.Contains(city.CountryId))
             .OrderBy(city => city.Name, StringComparer.Ordinal)
@@ -264,7 +266,7 @@ public partial class MainScene
         foreach (var place in _world.Cities.Values)
         {
             if (_world.Countries.TryGetValue(place.CountryId, out var country)) Index(place.Id, country.Name);
-            if (_world.CircuitOrigin != null && CircuitRegister.Current.RegionOf(place.Id) is { } area)
+            if (_world.CircuitOrigin != null && CircuitRegister.For(_world.CircuitOrigin.Key).RegionOf(place.Id) is { } area)
             {
                 Index(place.Id, area.Name);
                 Index(place.Id, area.Ru);
@@ -278,7 +280,7 @@ public partial class MainScene
             var team = _world.Clubs[group.ClubId];
             if (team.HomeVenueId is not { } home || !_world.Venues.TryGetValue(home, out var venue)) continue;
             Index(venue.CityId, group.Name);
-            if (_world.CircuitOrigin != null && CircuitRegister.Current.AssociationOn(team.Id, _world.CurrentDate) is { } association)
+            if (_world.CircuitOrigin != null && CircuitRegister.For(_world.CircuitOrigin.Key).AssociationOn(team.Id, _world.CurrentDate) is { } association)
             {
                 Index(venue.CityId, association.Name);
                 Index(venue.CityId, association.Ru);
@@ -356,11 +358,20 @@ public partial class MainScene
             .OrderBy(club => club.Name, StringComparer.Ordinal)
             .ToList();
         if (_world.CircuitOrigin != null && clubs.Count > 0 && city.Ids.Count == 1
-            && CircuitRegister.Current.RegionOf(city.Ids.Single()) is { } area
-            && CircuitRegister.Current.AssociationOn(clubs[0].Id, _world.CurrentDate) is { } union)
+            && CircuitRegister.For(_world.CircuitOrigin.Key).RegionOf(city.Ids.Single()) is { } area
+            && CircuitRegister.For(_world.CircuitOrigin.Key).AssociationOn(clubs[0].Id, _world.CurrentDate) is { } union)
         {
             _atlasRegistration.Text = _russian ? $"{area.Ru}   /   {union.Ru}" : $"{area.Name}   /   {union.Name}";
             _atlasRegistration.Show();
+        }
+        if (city.Ids.Count == 1 && _world.Clubs[GetSelectedOrganization().ClubId].HomeVenueId is { } departureVenue
+            && _world.Venues.TryGetValue(departureVenue,out var from) && from.CityId != city.Ids.Single()
+            && CityJourneyRegistry.Between(from.CityId,city.Ids.Single()) is { } trip)
+        {
+            OverviewLabel(_atlasFacts, BiographyText(
+                $"Simulated route · {trip.Kilometres} km · {trip.Minutes} min · book {trip.BookingDays}d ahead",
+                $"Маршрут в игре · {trip.Kilometres} км · {trip.Minutes} мин · бронь за {trip.BookingDays} дн."),17,MutedInk)
+                .Name = "atlas-route-distance";
         }
         var register = new HBoxContainer { Name = "atlas-club-prints" };
         _atlasFacts.AddChild(register);
@@ -523,6 +534,8 @@ public partial class MainScene
         var print = StandSectionProof.GroundPhoto(StandSectionProof.ForFixture(venue?.Value));
         var cityLabel = AtlasCityLabel(city.Name);
         var country = clubs.FirstOrDefault() is { } club ? _world.CountryOf(club.Id)?.Name : null;
+        if (_russian && _world.CircuitOrigin is { } origin && city.Ids.Count == 1
+            && CircuitRegister.For(origin.Key).RegionOf(city.Ids.Single()) is { } region) country = region.CountryRu;
         var title = string.IsNullOrEmpty(country) ? cityLabel : cityLabel + "   /   " + (_russian && country == "Russia" ? "Россия" : country);
         var ground = next == null ? clubs.Select(ClubGround).FirstOrDefault(g => g != null) : _world.VenueOf(next).Ground;
         var place = PhotoLink(rail, "atlas-city-cutting", print, title,
@@ -572,7 +585,11 @@ public partial class MainScene
     {
         ClearChildren(_atlasLeagueSheet);
         var regional = RegionalLeagueCatalog.Enrolled(_world).FirstOrDefault(league => league.Country == country);
-        var heading = regional is null ? AtlasUi(country == PilotWorldGeography.Norhaven ? "norhaven-league" : "veyland-league")
+        var registry = CircuitRegister.For(_world.CircuitOrigin?.Key);
+        var area = registry.Regions.FirstOrDefault(r => r.Country == country.Value);
+        var heading = area != null && registry.Schedule is { } rules
+            ? $"{(_russian ? area.CountryRu : _world.Countries[country].Name)}   /   {rules.TopName} · {rules.FeederName}"
+            : regional is null ? AtlasUi(country == PilotWorldGeography.Norhaven ? "norhaven-league" : "veyland-league")
             : $"{regional.CountryName} · {regional.Name}";
         var reviewing = false;
         if (SerrandiaPyramid.IsEnrolled(_world) && regional?.Competition == SerrandiaPyramid.Upper)
@@ -1143,7 +1160,7 @@ public partial class MainScene
         if (AtlasText.TryGetValue("city." + name, out var alias) && !string.IsNullOrEmpty(alias.Russian))
             return alias.Russian;
         if (_world.CircuitOrigin != null && _world.Cities.Values.FirstOrDefault(c => c.Name == name) is { } place
-            && CircuitRegister.Current.RegionOf(place.Id) is { } region) return region.Cities[place.Id.Value];
+            && CircuitRegister.For(_world.CircuitOrigin.Key).RegionOf(place.Id) is { } region) return region.Cities[place.Id.Value];
         return name;
     }
 

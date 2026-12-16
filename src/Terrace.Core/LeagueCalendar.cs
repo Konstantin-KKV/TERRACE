@@ -1,0 +1,227 @@
+using System.Security.Cryptography;
+
+namespace Terrace.Core;
+
+/// <summary>Opening dates and movement rules. All matches use the campaign's normal fixture records.</summary>
+public sealed record LeagueCalendar(int Code, Guid Lower, string TopName, string FeederName, int TopCount,
+    int Split, int Down, int Up, DateOnly[] TopDates, DateOnly[] FeederDates)
+{
+    public const string CutRecord = "LeaguePoolDraw";
+    public const string MoveRecord = "LeagueDivisionChanges";
+    private const int Epoch = 2026;
+    private static int Games(int count) => count * (count - 1);
+    private int Regular => Games(TopCount);
+    public CompetitionId Upper => new(new Guid($"77000000-0000-0008-{Code:x4}-000000000001"));
+    public CompetitionId Second => new(Lower);
+    public bool Includes(CompetitionId id) => id == Upper || id == Second;
+
+    internal void Check(CircuitRegister pack)
+    {
+        static bool Dates(DateOnly[]? days, int count) => days is { Length: > 0 } && days.Length == count
+            && days[0] > new DateOnly(Epoch,7,1) && days[^1] < new DateOnly(Epoch+1,7,1)
+            && days.SequenceEqual(days.Distinct().Order());
+        if (pack.Regions.Count != 1 || Code is not (1 or 2) || (Code == 1) != (pack.Key == "terrace-danube")
+            || pack.Regions[0].Competition != Upper.Value || Lower == Guid.Empty || Second == Upper
+            || string.IsNullOrWhiteSpace(TopName) || string.IsNullOrWhiteSpace(FeederName))
+            throw new InvalidDataException("Invalid country calendar.");
+        var feeder = pack.Regions[0].Memberships.Length - TopCount;
+        var extra = Split == 0 ? 0 : Math.Max(Split,TopCount-Split) - 1;
+        if (TopCount is < 4 or > 32 || feeder is < 4 or > 32 || (TopCount | feeder | Split) % 2 != 0
+            || (Split != 0 && (Split < 2 || Split > TopCount-2)) || Down < 1 || Up < 1 || Down > TopCount-Split
+            || Up >= feeder || Up > Down || (Down-Up) % 2 != 0 || TopCount-Down+Up < 4
+            || !Dates(TopDates, 2 * (TopCount-1) + extra) || !Dates(FeederDates, 2 * (feeder-1)))
+            throw new InvalidDataException("Invalid opening rounds or tier change.");
+    }
+
+    private SeasonId Id(int year, bool upper) =>
+        new(new Guid($"8c000000-0000-{Code:x4}-{year:x4}-{(upper ? 1 : 2):x12}"));
+
+    // A final dead heat for a boundary place is drawn once, without consuming campaign random numbers.
+    // Equal title ranks still share the championship under the existing league policy.
+    private static ClubId[] Places(LeagueSeason season, IEnumerable<Fixture> fixtures) =>
+        LeagueTable.Project(season, fixtures).OrderBy(row => row.Position)
+            .ThenBy(row => Convert.ToHexString(SHA256.HashData([.. season.Id.Value.ToByteArray(), .. row.ClubId.Value.ToByteArray()])),
+                StringComparer.Ordinal).Select(row => row.ClubId).ToArray();
+
+    public static HashSet<ClubId>? TitlePool(LeagueSeason season, IEnumerable<Fixture> fixtures)
+    {
+        if (season.CompetitionId.Value != new Guid("77000000-0000-0008-0001-000000000001")) return null;
+        var rule = CircuitRegister.For("terrace-danube").Schedule!;
+        if (season.Id != rule.Id(Epoch,true) || season.FixtureIds.Count <= rule.Regular) return null;
+        var opening = season with { FixtureIds = season.FixtureIds.Take(rule.Regular).ToArray() };
+        return Places(opening, fixtures).Take(rule.Split).ToHashSet();
+    }
+
+    private IEnumerable<Fixture> Draw(ClubId[] clubs, DateOnly[] days, int year, int stage, bool mirror)
+    {
+        var order = clubs.ToArray();
+        int half = order.Length / 2;
+        for (int r = 0; r < days.Length; r++)
+        {
+            for (int i = 0; i < half; i++)
+            {
+                var a = order[i];
+                var b = order[^(i+1)];
+                if ((i == 0 ? r % (order.Length-1) % 2 == 1 : i % 2 == 1) ^ (mirror && r >= order.Length-1))
+                    (a,b) = (b,a);
+                var id = new FixtureId(new Guid($"8d000000-{stage:x4}-{Code:x4}-{year:x4}-{(r*half+i):x12}"));
+                yield return new Fixture(id,a,b,days[r]) { Provenance = DataProvenance.Simulated };
+            }
+            var last = order[^1];
+            Array.Copy(order,1,order,2,order.Length-2);
+            order[1] = last;
+        }
+    }
+
+    private (LeagueSeason Season, Fixture[] Matches) Schedule(int year, ClubId[] clubs, bool upper)
+    {
+        var n = 2*(clubs.Length-1);
+        var opening = upper ? TopDates : FeederDates;
+        // Later seasons use authored dates, retaining a winter pause and home/away balance.
+        DateOnly[] days;
+        if (year == Epoch) days = opening[..n];
+        else
+        {
+            var start = new DateOnly(year,opening[0].Month,opening[0].Day);
+            start = start.AddDays(((int)opening[0].DayOfWeek - (int)start.DayOfWeek + 7) % 7);
+            var end = new DateOnly(year+1,5,24);
+            var autumn = new DateOnly(year,12,20).DayNumber - start.DayNumber;
+            var weeks = (end.DayNumber - start.DayNumber) / 7 - 5;
+            days = Enumerable.Range(0,n).Select(i =>
+            {
+                var day = i * weeks / (n-1) * 7;
+                return start.AddDays(day > autumn ? day + 35 : day);
+            }).ToArray();
+        }
+        var games = Draw(clubs,days,year,upper ? 1 : 2,true).ToArray();
+        var season = new LeagueSeason(Id(year,upper),upper ? Upper : Second,upper ? TopName : FeederName,
+            $"{year}/{(year+1)%100:00}",clubs,games.Select(f => f.Id).ToArray()) { Provenance = DataProvenance.Simulated };
+        return (season,games);
+    }
+
+    private void Install(WorldState world, int year, ClubId[] top, ClubId[] feeder)
+    {
+        var first = Schedule(year,top,true);
+        var second = Schedule(year,feeder,false);
+        world.AddDivisionPair(first.Season,first.Matches,second.Season,second.Matches);
+    }
+
+    public void Open(WorldState world, CircuitRegister pack)
+    {
+        if (pack.Schedule != this || world.CurrentDate != pack.Epoch)
+            throw new InvalidOperationException("The opening season must match the installed country.");
+        var clubs = pack.Regions.Single().Memberships.Select(m => new ClubId(m.Club)).ToArray();
+        Install(world,Epoch,clubs[..TopCount],clubs[TopCount..]);
+    }
+
+    private Fixture[] Pools(LeagueSeason original, IEnumerable<Fixture> games)
+    {
+        var order = Places(original,games);
+        var days = TopDates[(2*(TopCount-1))..];
+        return Draw(order[..Split],days[..(Split-1)],Epoch,3,false)
+            .Concat(Draw(order[Split..],days[..(order.Length-Split-1)],Epoch,4,false))
+            .OrderBy(f => f.Date).ToArray();
+    }
+
+    public LeagueSeason? Cut(WorldState world, DateOnly on)
+    {
+        if (Split == 0 || on != TopDates[2*(TopCount-1)-1]) return null;
+        var season = world.Seasons.Single(s => s.Id == Id(Epoch,true));
+        if (season.FixtureIds.Count != Regular) return null;
+        var draw = Pools(season,world.Fixtures);
+        return world.AddFinalPools(season,draw);
+    }
+
+    private (ClubId[] First, ClubId[] Second, ClubId[] Up, ClubId[] Down) Movement(
+        LeagueSeason first, LeagueSeason second, IEnumerable<Fixture> games)
+    {
+        var a = Places(first,games);
+        var b = Places(second,games);
+        int down = first.Id == Id(Epoch,true) ? Down : Up;
+        return ([..a[..^down],..b[..Up]],[..b[Up..],..a[^down..]],b[..Up],a[^down..]);
+    }
+
+    public (LeagueSeason First, LeagueSeason Second, ClubId[] Up, ClubId[] Down)? Next(WorldState world, DateOnly on)
+    {
+        var a = world.Seasons.Last(s => s.CompetitionId == Upper);
+        var b = world.Seasons.Last(s => s.CompetitionId == Second);
+        if (!a.IsComplete || !b.IsComplete || (a.CompletedOn != on && b.CompletedOn != on) || on.Year >= 9999) return null;
+        var change = Movement(a,b,world.Fixtures);
+        Install(world,on.Year,change.First,change.Second);
+        return (a,b,change.Up,change.Down);
+    }
+
+    internal void Validate(WorldState world, CircuitRegister pack)
+    {
+        var teams = pack.Regions.Single().Memberships.Select(m => new ClubId(m.Club)).ToArray();
+        var top = teams[..TopCount];
+        var lower = teams[TopCount..];
+        var seasons = world.Seasons.Where(s => Includes(s.CompetitionId)).ToArray();
+        var matches = world.Fixtures.ToDictionary(f => f.Id);
+        var known = new HashSet<FixtureId>();
+        if (seasons.Length < 2 || seasons.Length % 2 != 0)
+            throw new InvalidDataException("Incomplete league pair.");
+        for (int j = 0; j < seasons.Length; j += 2)
+        {
+            var year = Epoch + j / 2;
+            if (year > world.CurrentDate.Year || year > 9998) throw new InvalidDataException("Premature season.");
+            var a = seasons[j];
+            var b = seasons[j+1];
+            var expected = Schedule(year,top,true);
+            var feeder = Schedule(year,lower,false);
+            var rounds = expected.Matches;
+            if (Split != 0 && j == 0 && world.CurrentDate >= rounds[^1].Date)
+            {
+                var pools = Pools(expected.Season,rounds.Select(f => matches.GetValueOrDefault(f.Id)
+                    ?? throw new InvalidDataException("Missing regular fixture.")));
+                RequireEvent(CutRecord,rounds[^1].Date,[a.Id.Value,..pools.Select(f => f.Id.Value)]);
+                rounds = [..rounds,..pools];
+            }
+            Verify(a,expected.Season,rounds);
+            Verify(b,feeder.Season,feeder.Matches);
+            if (a.IsComplete && b.IsComplete && year < 9998)
+            {
+                if (j+2 == seasons.Length) throw new InvalidDataException("Missing promotion round.");
+                var next = Movement(a,b,a.FixtureIds.Concat(b.FixtureIds).Select(id => matches[id]));
+                var date = a.CompletedOn > b.CompletedOn ? a.CompletedOn!.Value : b.CompletedOn!.Value;
+                RequireEvent(MoveRecord,date,[a.Id.Value,b.Id.Value,..next.Up.Concat(next.Down).Select(c=>c.Value)]);
+                (top,lower) = (next.First,next.Second);
+            }
+            else if (j+2 != seasons.Length) throw new InvalidDataException("Unfinished season has a successor.");
+        }
+        if (matches.Values.Any(f => !known.Contains(f.Id) && f.Id.Value.ToString("N").StartsWith("8d000000",StringComparison.Ordinal)))
+            throw new InvalidDataException("Detached seasonal fixture.");
+
+        void RequireEvent(string type, DateOnly date, Guid[] links)
+        {
+            if (world.History.Count(h => h.Type == type && h.Date == date && h.RelatedEntityIds.SequenceEqual(links)) != 1)
+                throw new InvalidDataException("Missing or repeated seasonal history.");
+        }
+
+        void Verify(LeagueSeason actual, LeagueSeason layout, Fixture[] fixtures)
+        {
+            if (actual.Id != layout.Id || actual.CompetitionId != layout.CompetitionId || actual.Name != layout.Name
+                || actual.CompetitionName != layout.CompetitionName || !actual.Participants.SequenceEqual(layout.Participants)
+                || !actual.FixtureIds.SequenceEqual(fixtures.Select(f=>f.Id)) || actual.Provenance != layout.Provenance
+                || fixtures.Any(game => !known.Add(game.Id) || !matches.TryGetValue(game.Id,out var saved)
+                    || saved with { Result = null } != game || (saved.Result != null) != (game.Date <= world.CurrentDate)))
+                throw new InvalidDataException("Inconsistent participants, dates, pairing or result timing.");
+        }
+    }
+}
+
+public sealed partial class WorldState
+{
+    internal LeagueSeason AddFinalPools(LeagueSeason season, Fixture[] games)
+    {
+        var index = _seasons.IndexOf(season);
+        var ids = Fixtures.Select(f => f.Id).ToHashSet();
+        if (index < 0 || season.IsComplete || games.Any(f => !ids.Add(f.Id) || f.HomeClubId == f.AwayClubId
+            || !season.Participants.Contains(f.HomeClubId) || !season.Participants.Contains(f.AwayClubId)))
+            throw new InvalidOperationException("Invalid pool schedule.");
+        var updated = season with { FixtureIds = [.. season.FixtureIds,..games.Select(f => f.Id)] };
+        Fixtures.AddRange(games);
+        _seasons[index] = updated;
+        return updated;
+    }
+}
