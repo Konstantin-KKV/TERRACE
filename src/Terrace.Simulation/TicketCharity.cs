@@ -4,7 +4,8 @@ namespace Terrace.Simulation;
 
 public sealed record StubInspection(TicketStub Stub, StubAuction? Latest, StubBlock? Block)
 {
-    public CharacterId Owner => Latest?.Owner() ?? Stub.FirstOwner;
+    public TicketGift? Donation { get; init; }
+    public CharacterId? Owner => Donation == null ? Latest?.Owner() ?? Stub.FirstOwner : null;
 }
 
 public sealed partial class CampaignSimulator
@@ -15,6 +16,7 @@ public sealed partial class CampaignSimulator
         var player = GetCharacter(career.CharacterId);
         var club = _world.Clubs[player.ClubAffinity];
         var today = _world.CurrentDate;
+        var gifts = (career.TicketGifts ?? []).ToDictionary(g => g.Stub.Id);
         var last = (career.Charity?.Auctions ?? []).GroupBy(a => a.Stub.Id).ToDictionary(g => g.Key,g => g.Last());
         StubBlock? all = career.Charity?.Auctions.LastOrDefault() is { Result: null } ? StubBlock.InSale
             : player.Age(today) < 18 ? StubBlock.Adult
@@ -24,10 +26,11 @@ public sealed partial class CampaignSimulator
         return career.TicketStubs(_world).Reverse().Select(stub =>
         {
             var sale = last.GetValueOrDefault(stub.Id);
-            StubBlock? blocked = sale?.Result?.Buyer != null ? StubBlock.Transferred
+            var gift = gifts.GetValueOrDefault(stub.Id);
+            StubBlock? blocked = gift != null || sale?.Result?.Buyer != null ? StubBlock.Transferred
                 : sale?.Result != null && today.DayNumber - sale.Ends().DayNumber < StubAuction.Wait
                     ? StubBlock.Cooling : all;
-            return new StubInspection(stub, sale, blocked);
+            return new StubInspection(stub, sale, blocked) { Donation = gift };
         }).ToArray();
     }
 

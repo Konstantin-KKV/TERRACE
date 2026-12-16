@@ -104,6 +104,7 @@ public sealed partial class CampaignSimulator
     private static IEnumerable<EventId> PersonalRecordIds(PersonalCareer career)
     {
         yield return career.StartedId;
+        foreach (var gift in career.TicketGifts ?? []) yield return gift.Receipt;
         foreach (var id in career.Charity?.Records() ?? []) yield return id;
         foreach (var sport in career.Sport ?? [])
         {
@@ -238,6 +239,7 @@ public sealed partial class CampaignSimulator
 
     private static int PersonalNonTripHours(PersonalCareer career, DateOnly day) =>
         career.CourtHours(day)
+        + (career.TicketGifts?.Count(g => g.On == day) ?? 0)
         + (career.Charity?.Auctions.Exists(a => a.Listed == day) == true ? 1 : 0)
         + (career.AwayDays?.Sum(item => item.ReservedOn(day)) ?? 0)
         + (career.Duties?.Where(item => item.Day == day).Sum(item => item.Hours) ?? 0)

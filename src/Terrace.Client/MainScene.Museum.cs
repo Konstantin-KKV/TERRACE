@@ -15,11 +15,12 @@ public partial class MainScene
     private VBoxContainer _museumFeature;
     private enum MuseumShelf { All, Banners, Souvenirs }
 
-    /// <summary>One object as it stands in the register. Exactly one of <see cref="Banner"/> and <see cref="Souvenir"/> is set.</summary>
+    /// <summary>Each accession comes from a banner, a community souvenir or a donated ticket.</summary>
     private sealed record MuseumEntry(Guid Id, DateOnly AccessionedOn, string Name, BannerArtifact Banner, SupporterCollectible Souvenir)
     {
         public bool IsBanner => Banner is not null;
         public CommunityEvent Source { get; init; }
+        public MuseumTicket Gift { get; init; }
     }
 
     // Selection state lives on the scene, not on the nodes, so it survives RefreshAll, save/reload and the language rebuild.
@@ -462,9 +463,11 @@ public partial class MainScene
                 };
             objects.Add(new MuseumEntry(item.Id.Value, item.AcquiredOn, name, null, item) { Source = source });
         }
+        foreach (var ticket in _simulator.MuseumTicketsOf(owner))
+            objects.Add(new MuseumEntry(ticket.Id,ticket.Acquired,MuseumStubLabel(ticket),null,null) { Gift = ticket });
         // Filing order remains stable across language switches.
         return objects.OrderBy(entry => entry.AccessionedOn).ThenBy(entry => entry.IsBanner ? 0 : 1)
-            .ThenBy(entry => entry.Souvenir?.Name ?? entry.Name, StringComparer.Ordinal).ThenBy(entry => entry.Id).ToList();
+            .ThenBy(entry => entry.Gift?.Label() ?? entry.Souvenir?.Name ?? entry.Name, StringComparer.Ordinal).ThenBy(entry => entry.Id).ToList();
     }
 
     private void ShowMuseumObject(MuseumEntry entry, bool collectionEmpty)
@@ -521,6 +524,8 @@ public partial class MainScene
             SetMuseumPaper(banner.OwnerId, latest?.HistoryId ?? banner.CreationHistoryId, latest?.On ?? banner.CreatedOn,
                 latest is null ? MuseumTrailStep(BannerProvenanceKind.Created) : MuseumTrailStep(latest.Kind));
         }
+        else if (entry.Gift != null)
+            ShowMuseumTicket(entry.Gift);
         else
         {
             ShowMuseumSouvenir(entry);

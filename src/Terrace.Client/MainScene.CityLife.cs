@@ -215,6 +215,8 @@ public partial class MainScene
                         var first = current.ArtifactIds.First();
                         var artifactName = _world.Banners.FirstOrDefault(b => b.Id.Value == first)?.Name ??
                             _world.Collectibles.FirstOrDefault(c => c.Id.Value == first)?.Name;
+                        if (artifactName == null && _simulator.MuseumTicketsOf(owner.Id).FirstOrDefault(t => t.Id == first) is { } ticket)
+                            artifactName = MuseumStubLabel(ticket);
                         if (artifactName != null) PrintLine(desk,BiographyText("On display","На выставке"),artifactName);
                     }
                     if (date.Host is { } person)

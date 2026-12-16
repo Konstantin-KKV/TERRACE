@@ -91,12 +91,14 @@ public sealed partial class CampaignSimulator
 
     private bool OwnsExhibitableArtifact(OrganizationId owner, Guid id) =>
         _world.Banners.Any(banner => banner.Id.Value == id && banner.OwnerId == owner)
-        || _world.Collectibles.Any(item => item.Id.Value == id && item.OwnerId == owner);
+        || _world.Collectibles.Any(item => item.Id.Value == id && item.OwnerId == owner)
+        || MuseumTicketsOf(owner).Any(item => item.Id == id);
 
     /// <summary>How an object is named in an exhibition record. Only called after ownership has been validated.</summary>
     private string ExhibitLabel(OrganizationId owner, Guid id) =>
         _world.Banners.FirstOrDefault(banner => banner.Id.Value == id && banner.OwnerId == owner) is { } banner
             ? $"the banner {banner.Name}"
+            : MuseumTicketsOf(owner).FirstOrDefault(t => t.Id == id) is { } ticket ? ticket.Label()
             : $"the souvenir {_world.Collectibles.First(item => item.Id.Value == id && item.OwnerId == owner).Name}";
 
     /// <summary>

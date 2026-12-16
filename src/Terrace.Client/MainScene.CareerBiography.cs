@@ -422,6 +422,8 @@ public partial class MainScene
 
     private string BiographyRecordText(HistoricalEvent record, PersonalCareer career)
     {
+        if (record.Type == TicketGift.Given && career.TicketGifts?.Find(g => g.Receipt == record.Id) is { } gift)
+            return GiftHeading(gift);
         if (StubAuction.Private(record.Type)) return StubHeadline(career,record.Id);
         if (record.Type == SelfRecord.Evidence &&
             career.Descriptions?.Find(n => n.Entry(career).Id == record.Id) is { } statement)

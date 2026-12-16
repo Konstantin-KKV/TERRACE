@@ -84,6 +84,7 @@ public partial class MainScene
             _showStoryStamp?.Invoke(stub.Fixture);
         }).Name = "stub-passport";
 
+        if (TicketGiftDesk(box,book,entry,career)) return;
         var club = _world.Clubs[supporter.ClubAffinity];
         CareerKicker(book,BiographyText("Local charity auction","Благотворительные торги"),Burgundy);
         EditorialLabel(book,BiographyText("A place on the court","Место на площадке"),27,Ink);

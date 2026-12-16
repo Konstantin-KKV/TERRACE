@@ -1730,6 +1730,8 @@ public partial class MainScene
         var linked = new HashSet<Guid>();
         var lines = new List<(DateOnly On, string Text, int Hours, decimal? Amount, bool Setback)>();
 
+        foreach (var gift in career.TicketGifts ?? [])
+            lines.Add((gift.On,GiftHeading(gift),1,null,false));
         foreach (var lot in career.Charity?.Auctions ?? [])
         {
             lines.Add((lot.Listed, StubHeadline(career,lot.Registration), 1, null, false));
@@ -1838,6 +1840,8 @@ public partial class MainScene
     /// <summary>What today's page already holds: activities, commitments, and a matchday trip that uses today's hours.</summary>
     private IEnumerable<(int Hours, string Text)> DayEntries(PersonalCareer career, DateOnly day)
     {
+        foreach (var gift in career.TicketGifts ?? [])
+            if (gift.On == day) yield return (1,GiftHeading(gift));
         if (career.Charity?.Auctions.Exists(a => a.Listed == day) == true)
             yield return (1,BiographyText("Ticket offered for charity","Билет на благотворительных торгах"));
         if (career.Sport?.FindLast(s => s.Day == day && s.Result == CourtResult.Completed) is { } session)

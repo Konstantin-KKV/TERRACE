@@ -54,8 +54,8 @@ public partial class MainScene
         {
             var id = record.Id;
             if (publications.Contains(id)) continue;
-            if (StubAuction.Private(record.Type))
-                entries.Add(new(record, StoryKind.Life, StubHeadline(career,id)));
+            if (StubAuction.Private(record.Type) || record.Type == TicketGift.Given)
+                entries.Add(new(record, StoryKind.Life, BiographyRecordText(record,career)));
             else if (sport.TryGetValue(id, out var session))
                 entries.Add(new(record, StoryKind.Life, CourtHeading(session, id), Sport: session));
             else if (reports.TryGetValue(id,out var article))
@@ -319,7 +319,9 @@ public partial class MainScene
                     _pressFixture = entry.Report.Fixture;
                 }
                 if (key == "sport" && entry.Sport != null) SelectCourtPage(entry.Sport.Slot().IsShift, entry.Sport.Day);
-                if (key == "ticket-box" && career.Charity.Auctions.FirstOrDefault(a =>
+                if (key == "ticket-box" && career.TicketGifts?.Find(g => g.Receipt == entry.Id) is { } gift)
+                    _ticketChoice = gift.Stub.Id;
+                if (key == "ticket-box" && career.Charity?.Auctions.FirstOrDefault(a =>
                         a.Registration == entry.Id || a.Result?.Record == entry.Id) is { } source)
                     _ticketChoice = source.Stub.Id;
                 VisitStorySource(key);
@@ -437,6 +439,11 @@ public partial class MainScene
                     _showStoryPerson?.Invoke(target);
             });
         }
+        else if (entry.Event?.Type == TicketGift.Given)
+        {
+            PrintLine(note, LongDate(entry.Date),entry.Heading);
+            Link("ticket-box","Gift receipt","Дарственная");
+        }
         else if (entry.Event != null && StubAuction.Private(entry.Event.Type))
         {
             PrintLine(note,LongDate(entry.Date),entry.Heading);
@@ -542,7 +549,7 @@ public partial class MainScene
         }
         else Link("personal-log", "Diary", "Дневник");
         var hours = entry.Activity?.Hours ?? entry.Commitment?.Hours ?? entry.Duty?.Hours;
-        if (entry.Event?.Type == StubAuction.Opened) hours = 1;
+        if (entry.Event?.Type is StubAuction.Opened or TicketGift.Given) hours = 1;
         if (entry.Sport?.Record == entry.Id) hours = entry.Sport.ReservedHours();
         if (hours > 0) PrintLine(note, BiographyText("Time spent", "Затрачено времени"), CareerUi("hours-short", hours));
         var transaction = entry.Activity?.TransactionId ?? entry.Trip?.TransactionId;

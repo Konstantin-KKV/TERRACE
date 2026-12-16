@@ -10,7 +10,9 @@ public enum StubBlock { Transferred, InSale, Cooling, Adult, Elsewhere, NoHour, 
 public sealed record TicketStub(Guid Id, PersonalTripId Admission, FixtureId Fixture, EventId Stamp, Guid Purchase,
     DateOnly Acquired, CharacterId FirstOwner, bool Away, bool FirstVisit, bool Decisive, int Wear)
 {
-    public int Condition(DateOnly on) => Math.Max(20, 100 - Wear - (on.DayNumber - Acquired.DayNumber) / 180);
+    internal static int PaperCondition(int wear, DateOnly acquired, DateOnly on) =>
+        Math.Max(20,100 - wear - (on.DayNumber - acquired.DayNumber) / 180);
+    public int Condition(DateOnly on) => PaperCondition(Wear,Acquired,on);
 
     // Guide in fictional units. A bundled rail receipt proves attendance but not the issuing
     // desk. Away stubs are scarcer locally. Time can increase interest while paper degrades.
