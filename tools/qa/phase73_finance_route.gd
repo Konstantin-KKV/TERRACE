@@ -87,6 +87,33 @@ func run() -> void:
     if not check(control("archive-open-document").get_meta("history_id","") == history, "Payment opened wrong record"): return
     if not await click("archive-open-fixture",true): return
     if not check(control("matchday-stand-stage").get_meta("programme","") == "Panorama","Wrong fixture from receipt"): return
+    if OS.get_cmdline_user_args().has("--withdraw"):
+        if not await click("matchday-cancel-display",true): return
+        var dialog := current_scene.find_child("display-withdraw-confirm",true,false) as ConfirmationDialog
+        if not check(dialog != null and dialog.visible,"No withdrawal confirmation"): return
+        dialog.get_ok_button().grab_focus()
+        await process_frame
+        for down in [true,false]:
+            var event := InputEventKey.new()
+            event.keycode = KEY_SPACE
+            event.pressed = down
+            if is_instance_valid(dialog): dialog.push_input(event,true)
+            await process_frame
+        var withdrawn := await read_pointer_save()
+        if not check(withdrawn.Choreographies[0].Cancellation != null and withdrawn.Transactions == saved.Transactions,
+            "Withdrawal reversed or duplicated a payment"): return
+        if not await click(choose("Load","Загрузить")) or not await click("nav-records",true): return
+        query("archive-search",choose("Stand display withdrawn","Показ на трибуне отменён"))
+        if not check("108" in copy_of("archive-selected-detail") and choose("No refund","Без возврата") in copy_of("archive-selected-detail"),
+            "Cancellation omitted a paid amount"): return
+        await near_top("archive-desk")
+        if not await capture("edition-withdrawn.png"): return
+        if not await click("archive-payment-" + payment,true): return
+        if not check(choose("Withdrawn","Показ отменён") in copy_of("payment-stand-status") and
+            copy_of("cashbook-spendable") == "892", "Cancelled receipt lost its status or changed cash"): return
+        print("GODOT PHASE73 WITHDRAWAL PASS ",choose("EN","RU"), " ",root.size," two receipts, 108 retained, 892 available")
+        root.close_requested.emit()
+        return
     if not await click("campaign-advance-fixture",true): return
     var played := await read_pointer_save()
     if not check(played.Choreographies[0].Edition.Result != null and played.Transactions.filter(

@@ -1023,10 +1023,22 @@ public partial class MainScene
         if (entry.Type == FanzineCatalog.DistributionHistory) return FanzineDistributionText(entry);
         if (_russian && ArchivedFanzine(entry) is { } issue)
             return $"Отпечатано {issue.Copies} экз. «{issue.Title}» за {Money(issue.Cost)}.";
+        if (entry.Type == ChoreographyCancellation.HistoryType &&
+            StandRecord(GetSelectedOrganization().Id, entry.Id) is { Edition: { } withdrawn, Cancellation: { } withdrawalNotice } closed)
+        {
+            var print = Money(closed.Cost);
+            var programme = Money(withdrawn.Cost);
+            var total = Money(closed.Cost + withdrawn.Cost);
+            var reason = withdrawalNotice.Reason == "Organizer withdrew the display before matchday."
+                ? BiographyText("The organizer withdrew the display before matchday.", "Организатор снял показ до матча.") : withdrawalNotice.Reason;
+            return DisplayCalledOff(withdrawalNotice) + " · " + PaidPrintSubject(closed) + " · " + EditionName(withdrawn.Programme)
+                + "\n" + BiographyText($"Print {print} + programme {programme} = {total} paid. No refund.",
+                    $"Эскиз {print} + оформление {programme} = {total} оплачено. Без возврата.") + " " + reason;
+        }
         if (_russian && entry.Type == "ChoreographyCancelled" &&
             _world.Choreographies.FirstOrDefault(x => x.Cancellation?.HistoryId == entry.Id) is { } stopped)
             return DisplayCalledOff(stopped.Cancellation) + " · " + LayoutName(stopped.LayoutId,stopped.LayoutLabel) +
-                $" · Материалы оплачены, возврата нет ({Money(stopped.Cost + (stopped.Edition?.Cost ?? 0m))}).";
+                $" · Материалы оплачены, возврата нет ({Money(stopped.Cost)}).";
         if (!_russian || entry.Type != "ChoreographyConfirmed") return entry.Text;
         var display = _world.Choreographies.FirstOrDefault(item => item.ConfirmationHistoryId == entry.Id);
         if (display is null || display.Partner is not null) return entry.Text;
