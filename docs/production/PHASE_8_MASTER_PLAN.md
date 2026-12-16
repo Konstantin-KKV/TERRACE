@@ -561,3 +561,5 @@ V731 has two distinct [successor clubs](../qa/PHASE_8_CONTINUITY.md). Next link 
 V756 and V731 now share [personal continuation](../qa/PHASE_8_CONTINUITY.md). Next distinguish national support from club affiliation in V756 and V731's exchange calendar. Check an existing allocation, independent ticket, opposite support, a neutral follower and the personal profile. Preserve older uncommitted choices.
 
 V756 now separates [national support](../qa/PHASE_8_CONTINUITY.md) from affiliation. For V711 use a dedicated fictional Two Coasts opening. Verify a suspended programme, temporary ground, relocation, real budget and resumption first. Then cover independent local ties, support and intergenerational continuity. Keep prior starts unchanged.
+
+V711 now has [a suspended and relocated season](../qa/PHASE_8_HARBOUR_CUP.md). Next distinguish paying for a temporary field from a lasting return. Require an actual previous turnout, a current civic review, available premises, a budget decision and new matches. Preserve displaced residents and earlier programmes.

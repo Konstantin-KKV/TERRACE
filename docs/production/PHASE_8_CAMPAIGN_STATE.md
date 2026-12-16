@@ -249,3 +249,7 @@ The registers have 169 implemented (104 scoped passes and 65 to recheck), 558 pa
 ## Through 55cb289
 
 222 implemented (160 scoped passes and 62 to recheck), 532 partial, 35 missing and one blocked. 1,442 automated tests passed. Checked both shared and independent attendance and a neutral absence without a spurious refusal. Next V711 on a separate Two Coasts start.
+
+## Through e740e5c
+
+225 implemented (164 scoped passes and 61 to recheck), 532 partial, 32 missing and one blocked. 1,447 automated tests passed. New opt-in interruption with reduced places, two possible schedules, recovery of play and no automatic return home. Next V711 home ground review and displaced supporters' local networks.

@@ -206,3 +206,7 @@ Begin a personal career as Erik Vale after the visit is booked and before the he
 ### Two flags and an observer
 
 Enter Aida's personal career, open the world exchange desk and arrange the national match with a group booking. Before buying a personal ticket, choose a stand on the personal fixture page. Compare home support, opposition with a personal fare and a neutral observer without a ticket. Save and advance a week. Follow the choice in the profile and check the stamp and eligible group on the match record. Nobody declining the group's allocation should count as refused.
+
+### Two Coasts · interrupted season
+
+In the civic pilot select the final coast option. Open World → Exchanges. Compare paying 80 with keeping the money. Revisit the dates after three and eight weeks. Try to make a foreign visit. Select Northport Stand Assembly after the new programme appears and buy the home banner. Verify the actual places, then read the result from the exchange desk. Reopen an older civic campaign as a control.
