@@ -202,3 +202,4 @@ This history records exact implementation revisions in subsequent evidence commi
 | cb5debf | Restored V114 | Restored 1,442 tests, 610 gallery captures and two Mac save and reload checks. |
 | e740e5c | [Harbour Cup](../qa/PHASE_8_HARBOUR_CUP.md) | 416 + 1,031 tests. 16 observer checks. Ten native runs and four targeted repeats. |
 | 2fb4ff5 | [Harbour Field return](../qa/PHASE_8_HARBOUR_CUP.md) | 416 + 1,036 tests. 16 observer checks. Eight native runs. Two 50-year careers with ten compressed reloads. |
+| acb10ae | [Millhaven reading room](../qa/PHASE_8_HARBOUR_CUP.md) | 416 + 1,042 tests, 16 observer checks and eight native cases with 98 frames. Supervised and self-governing receipts after a vote. |

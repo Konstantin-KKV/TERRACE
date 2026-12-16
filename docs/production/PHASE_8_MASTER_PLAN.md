@@ -565,3 +565,5 @@ V756 now separates [national support](../qa/PHASE_8_CONTINUITY.md) from affiliat
 V711 now has [a suspended and relocated season](../qa/PHASE_8_HARBOUR_CUP.md). Next distinguish paying for a temporary field from a lasting return. Require an actual previous turnout, a current civic review, available premises, a budget decision and new matches. Preserve displaced residents and earlier programmes.
 
 V711 now checks [an actual return and a deferred recovery](../qa/PHASE_8_HARBOUR_CUP.md). Next connect local readers to distinct culture nights, the founder's retained residence and the ordinary branch vote. Verify membership, authority and split accounting separately.
+
+V711 now has [a working Millhaven branch](../qa/PHASE_8_HARBOUR_CUP.md). Next reuse the existing archive custody rules for an identified source on loan to its affiliated readers. Exercise a later generation, ordinary candidacy, skill transfer or a missed opportunity. Preserve the original owner.

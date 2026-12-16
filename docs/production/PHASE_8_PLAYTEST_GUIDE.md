@@ -214,3 +214,7 @@ In the civic pilot select the final coast option. Open World → Exchanges. Comp
 ### Return to Harbour Field
 
 Use civic seed 15 and the paid reservation. After the two games switch to Northport Stand Assembly on 7 October. Compare signing for 45, staying in Millhaven and leaving the decision to the council on 15 October by keeping control of Red Stars. Repeat with seed 1 for a deferral. Follow the signed notice, both scores and the current civic review. Check that Erik is still based in Millhaven.
+
+### The readers stay in Millhaven
+
+In civic seed 15 reserve Mill Yard. After 12 August switch to the assembly. From the exchange desk hold a story evening and advance a week. Share Erik's programme. Repeat with a different meeting and reader. Return home on 7 October and propose a local branch. Compare the two levels of autonomy, open the charter and select the new group. Follow the first remittance on 1 November.

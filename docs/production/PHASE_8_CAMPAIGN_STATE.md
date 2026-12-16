@@ -257,3 +257,7 @@ The registers have 169 implemented (104 scoped passes and 65 to recheck), 558 pa
 ## Through 2fb4ff5
 
 226 implemented (165 scoped passes and 61 to recheck), 532 partial, 31 missing and one blocked. 1,452 automated tests passed. Home programme signed or deferred in the civic pilot. Next enable a local network and branch using the existing culture calendar and branch consent rules.
+
+## Through acb10ae
+
+227 implemented (166 scoped passes and 61 to recheck), 532 partial, 30 missing and one blocked. 1,458 tests passed. Displaced readers can establish a functioning branch with ordinary remittances. Next V711 archive continuity through a real later-generation learner and named witness.
