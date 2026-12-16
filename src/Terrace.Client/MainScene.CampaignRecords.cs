@@ -964,6 +964,7 @@ public partial class MainScene
         DepotPantry.Booked or DepotPantry.Delivered => PantryTitle(type),
         PrintLesson.Type => BiographyText("Print credits","Редакторы выпуска"),
         PrintResidency.Began or PrintResidency.Stayed or PrintResidency.Left => PrintStayTitle(type),
+        MillhavenLetter.Evidence => BiographyText("A letter from Millhaven","Письмо из Миллхейвена"),
         HarbourReturn.Evidence => BiographyText("Home programme","Возвращение на своё поле"),
         InterruptedSeason.Halt => BiographyText("Harbour Cup suspended","Кубок гавани приостановлен"),
         InterruptedSeason.Backing => BiographyText("Mill Yard reserved","Аренда Mill Yard"),
@@ -1095,6 +1096,8 @@ public partial class MainScene
     {
         if (entry.Type==PortRegistration.Registered && _world.PortRegistrations.Find(c=>c.Record==entry.Id) is { } charter)
             return CharterReport(charter);
+        if (entry.Type==MillhavenLetter.Evidence && _world.MillhavenLetters.Find(l=>l.Record==entry.Id) is { } reader)
+            return MillhavenLine(reader);
         if (entry.Type==HarbourReturn.Evidence && _world.Homecoming is { } returned)
             return ReturnLine(returned);
         if (InterruptedSeason.IsRecord(entry.Type) && _world.Interruption is { } pause)

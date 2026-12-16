@@ -143,7 +143,8 @@ public sealed partial class JsonCampaignStore
     internal const int NationalFollowingVersion = 114;
     internal const int InterruptedVersion = 115;
     internal const int ReturnVersion = 116;
-    public const int CurrentFormatVersion = ReturnVersion;
+    internal const int MillhavenVersion = 117;
+    public const int CurrentFormatVersion = MillhavenVersion;
 
     private static bool UsesTypefaces(WorldState world) => world.StandDesigns.Any(d =>
         d.Revisions.Any(r => r.Layers.Any(l => l.Typeface != StandTypeface.Campaign)));
@@ -177,7 +178,9 @@ public sealed partial class JsonCampaignStore
             SectionsPausedOn = world.SectionsPausedOn,
             Interruption = world.Interruption,
             Homecoming = world.Homecoming,
-            FormatVersion = world.Homecoming!=null ? ReturnVersion
+            MillhavenLetters = world.MillhavenLetters.Count==0 ? null : world.MillhavenLetters,
+            FormatVersion = world.MillhavenLetters.Count!=0 ? MillhavenVersion
+                : world.Homecoming!=null ? ReturnVersion
                 : world.Interruption!=null ? InterruptedVersion
                 : world.Career?.National!=null ? NationalFollowingVersion
                 : world.Career?.Port!=null ? LoyaltyVersion
@@ -716,6 +719,7 @@ public sealed partial class JsonCampaignStore
         LoadHarbourReturn(snapshot,world);
         LoadCoasts(snapshot,world);
         LoadInterruptedSeason(snapshot,world);
+        LoadMillhaven(snapshot,world);
         LoadPrintStay(snapshot,world);
         LoadPrintLessons(snapshot,world);
         LoadClubInstitutions(snapshot, world);
@@ -1537,6 +1541,8 @@ public sealed partial class JsonCampaignStore
         public List<StandDebate>? StandDebates { get; init; }
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         public List<StandRelief>? StandBreaks { get; init; }
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public List<MillhavenLetter>? MillhavenLetters { get; init; }
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         public HarbourReturn? Homecoming { get; init; }
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]

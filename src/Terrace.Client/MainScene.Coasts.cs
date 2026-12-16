@@ -367,11 +367,97 @@ public partial class MainScene
                 RunCultureAction(()=>ReturnLine(_simulator.ReopenHarbour(offer)))).Name="cup-sign";
     }
 
+    private string MillhavenLine(MillhavenLetter reply)
+    {
+        var item=_world.CommunityEvents.Single(e=>e.Id==reply.Evening);
+        return MatchDate(item.EventDate)+"    /    "+(reply.Reader==MillhavenLetter.Librarian
+            ? BiographyText("Elin Lund asked Erik Vale for a programme for the reading room.",
+                "Элин Лунд попросила у Эрика Вейла программку для читальни.")
+            : BiographyText("Noa Vik brought Erik an old song from the stand.",
+                "Ноа Вик поделился с Эриком старой песней с трибуны."));
+    }
+
+    private void ShowMillhaven()
+    {
+        string T(string en,string ru)=>BiographyText(en,ru);
+        var parent=HarbourLease.Assembly;
+        var branch=_world.RegionalBranches.FirstOrDefault(b=>b.SiteId==MillhavenLetter.Site);
+        var forecast=_simulator.MillhavenEvening();
+        var offer=_simulator.MillhavenOffer();
+        var replies=_world.MillhavenLetters;
+        var pending=_world.CommunityEvents.FirstOrDefault(e=>e.OrganizationId==parent && e.Outcome==null &&
+            e.Kind==CommunityEventKind.Culture && e.Locality==InterruptedSeason.Town.Name);
+        if (replies.Count==0 && offer==null && pending==null && forecast==null) return;
+        BoldLabel(_exchangeLead,T("MILLHAVEN READING ROOM","ЧИТАЛЬНЯ МИЛЛХЕЙВЕНА"),18,Burgundy).Name="mill-desk";
+        foreach (var reply in replies)
+        {
+            var line=RoomLink(_exchangeLead,MillhavenLine(reply),()=>OpenArchiveRecord(reply.Record));
+            line.Name=reply.Reader==MillhavenLetter.Librarian ? "mill-library" : "mill-song";
+            line.SetMeta("source",reply.Record.Value.ToString("N"));
+        }
+        if (branch!=null)
+        {
+            var group=_world.Organizations[branch.BranchOrganizationId];
+            var rate=branch.IsAffiliated ? BranchPolicy.RemittancePercent(branch.Autonomy) : 0;
+            var text=branch.IsAffiliated ? T($"Monthly share · {rate}% of dues",$"Ежемесячный перевод · {rate}% взносов")
+                : T("Independent","Самостоятельное объединение");
+            RoomLink(_exchangeLead,group.Name+"   /   "+text,()=>OpenArchiveRecord(branch.FoundingHistoryId)).Name="mill-charter";
+        }
+        else if (offer!=null)
+        {
+            var night=_world.CommunityEvents.Single(e=>e.Id==offer.Evening);
+            var until=MatchDate(night.EventDate.AddDays(21));
+            var reader=MillhavenLetter.Resident(offer.Reader).Name;
+            RoomLink(_exchangeLead,T($"Share Erik’s programme with {reader} by {until}",$"Передать программку Эрика · {reader} · до {until}"),
+                ()=>RunCultureAction(()=>MillhavenLine(_simulator.CirculateInMillhaven(offer)))).Name="mill-share";
+        }
+        else if (pending!=null)
+            OverviewLabel(_exchangeLead,T("Next story evening · ","Ближайший вечер историй · ")+MatchDate(pending.EventDate),17,Ink).Name="mill-booked";
+        else if (forecast!=null)
+        {
+            OverviewLabel(_exchangeLead,T(
+                "Invite local readers through two different programmes. Erik needs to attend. Replies stay open for three weeks.",
+                "Познакомьте Эрика с читателями через две разные программки. Он должен участвовать в обоих вечерах. На ответ есть три недели."),17,Ink);
+            var when=MatchDate(forecast.Date);
+            var pay=RoomLink(_exchangeLead,T($"Hold a story evening · {when} · {forecast.Cost}",$"Провести вечер историй · {when} · {forecast.Cost}"),
+                ()=>RunCultureAction(()=>
+                {
+                    _simulator.ScheduleCommunityEvent(parent,CommunityEventKind.Culture,CommunityEventScale.Local,forecast.Date,null);
+                    return T("Evening booked · ","Вечер назначен · ")+when;
+                }));
+            pay.Name="mill-hold";
+            pay.Disabled=forecast.Funding.First(f=>f.FundId==null).UnavailableReason!=null;
+        }
+        else if (_simulator.CanProposeMillhaven())
+        {
+            OverviewLabel(_exchangeLead,T(
+                "Erik would leave the parent roster to lead the readers. The three founders and the assembly must agree. Choose the monthly share of dues.",
+                "Эрик выйдет из основного состава и возглавит читальню. Нужны три учредителя и согласие объединения. Выберите долю ежемесячных взносов."),17,Ink);
+            var row=new HFlowContainer();
+            _exchangeLead.AddChild(row);
+            foreach (var autonomy in new[]{BranchAutonomy.Supervised,BranchAutonomy.SelfGoverning})
+            {
+                var close=autonomy==BranchAutonomy.Supervised;
+                var caption=close ? T("Supervised","Под контролем") : T("Self-governing","Самоуправление");
+                var choice=RoomLink(row,caption+" · "+BranchPolicy.RemittancePercent(autonomy)+"%",()=>RunCultureAction(()=>
+                    _simulator.FoundBranch(parent,MillhavenLetter.Site,PrintResidency.Guest,autonomy)
+                        ? T("The readers formed a branch.","Читатели открыли отделение.")
+                        : T("The proposal did not carry.","Согласия не достигли.")));
+                choice.Name=close ? "mill-supervised" : "mill-autonomy";
+            }
+        }
+        else if (replies.Count==2 && _world.Homecoming==null)
+            OverviewLabel(_exchangeLead,T("The readers can form a branch when the assembly goes home.",
+                "После возвращения объединения в Нортпорт читатели смогут предложить отделение."),17,Ink);
+        Rule(_exchangeLead,RuleInk,1);
+    }
+
     private void ShowPassageQuote(Organization owner)
     {
         if (_world.CoastOn(_world.CurrentDate) is not { } current) return;
         var next = _world.CoastAgreements.Last();
         ShowCupNotice(owner);
+        if (_world.Interruption!=null && owner.Id==HarbourLease.Assembly) ShowMillhaven();
         PrintTableInvitation(owner);
         string Terms(CoastAgreement p) => Passage(p.Entry) + BiographyText(" · Club agreement · "," · Договор клубов · ") + ClubAccord(p);
         SeasonLink(_exchangeLead,BiographyText("Two Coasts · ","Два берега · ") + Terms(current),

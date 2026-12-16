@@ -77,7 +77,10 @@ public static class BranchPolicy
             "Cloth, paint, and poles for a banner carrying the town's name.")
     };
 
-    public static BranchSite? FindSite(string siteId) => PilotSites.FirstOrDefault(site => site.Id == siteId);
+    public static readonly BranchSite ReadingRoom=new(MillhavenLetter.Site,"Millhaven",InterruptedSeason.Room,
+        "Millhaven Readers","Northport readers who met through the programmes of two Millhaven story evenings.");
+    public static BranchSite? FindSite(string siteId) =>
+        siteId==MillhavenLetter.Site ? ReadingRoom : PilotSites.FirstOrDefault(site => site.Id == siteId);
     public static BudgetPurpose? FindPurpose(string purposeId) => Purposes.FirstOrDefault(purpose => purpose.Id == purposeId);
     public static BudgetExpense? FindExpense(string expenseId) => Expenses.FirstOrDefault(expense => expense.Id == expenseId);
     public static string PurposeLabel(string purposeId) => FindPurpose(purposeId)?.Label ?? purposeId;
@@ -196,6 +199,8 @@ public sealed partial class CampaignSimulator
     private IReadOnlyList<CharacterId> LocalSupporters(Organization parent, BranchSite site) =>
         _world.Characters.Values
             .Where(character => character.ClubAffinity == parent.ClubId && LocalityOf(character) == site.Locality)
+            .Where(character => site.Id!=MillhavenLetter.Site || character.Id==PrintResidency.Guest ||
+                _world.MillhavenLetters.Any(l=>l.Reader==character.Id))
             .Where(character => parent.Members.TryGetValue(character.Id, out var status)
                 ? WorldState.IsCurrentMember(status) && status != MembershipStatus.Candidate
                 : !_world.Organizations.Values.Any(other => other.Members.TryGetValue(character.Id, out var held) && WorldState.IsCurrentMember(held)))
@@ -222,6 +227,7 @@ public sealed partial class CampaignSimulator
     private string? SiteUnavailableReason(Organization parent, BranchSite site)
     {
         if (!IsPlayerControlled(parent.Id)) return OnlySelected;
+        if (site.Id==MillhavenLetter.Site && !MillhavenFounders(parent)) return "Two Millhaven readers and the return of the parent assembly are needed.";
         if (site.Id==BranchPolicy.Kalinovka && MatchGrant.LocalProjects(_world,parent)) return "The depot is outside this club's region.";
         if (AffiliatedLink(parent.Id) is { } own)
             return $"{parent.Name} is itself a branch of {OrganizationNameOf(own.ParentId)}; only an organization standing on its own can found branches.";
@@ -240,6 +246,7 @@ public sealed partial class CampaignSimulator
         if (!Enum.IsDefined(autonomy)) return "Choose an autonomy for the branch.";
         if (BranchPolicy.FindSite(siteId) is not { } site) return $"There is no branch site '{siteId}'.";
         if (SiteUnavailableReason(parent, site) is { } reason) return reason;
+        if (siteId==MillhavenLetter.Site && leaderId!=PrintResidency.Guest) return "The Millhaven readers have invited Erik Vale.";
         if (!_world.Characters.TryGetValue(leaderId, out var leader)) return "The proposed local leader does not exist.";
         if (!IsEligibleLeader(parent, leaderId))
             return $"{leader.Name} must be a regular, active, organizer, or veteran member of {parent.Name} to lead a branch.";
@@ -1067,7 +1074,8 @@ public sealed partial class CampaignSimulator
         var organization = GetOrganization(organizationId);
         var seat = $"Based in {LocalityOf(organization)}" + (organization.Seat is { } venue ? $", meeting at {venue}." : ".");
         var sites = new List<BranchSiteOption>();
-        foreach (var site in BranchPolicy.PilotSites)
+        var availableSites=MillhavenFounders(organization) ? BranchPolicy.PilotSites.Append(BranchPolicy.ReadingRoom) : BranchPolicy.PilotSites;
+        foreach (var site in availableSites)
         {
             if (site.Id==BranchPolicy.Kalinovka && MatchGrant.LocalProjects(_world,organization)) continue;
             var siteReason = SiteUnavailableReason(organization, site);
