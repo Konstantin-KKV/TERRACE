@@ -113,3 +113,7 @@ Trust format 85. Both 790-row registers now show 161 implemented (92 with specif
 ## Through 8314d7e
 
 Format 86 adds the optional reading room. The group may decline to renovate. A club without the seat stays on its former format. Both registers have 162 implemented (93 paths with specific evidence, 69 needing recheck), 558 partial, 69 missing and one blocked. 1,225 .NET checks passed. Continue the personal allegiance and club continuity work from this branch. Refresh recovery before handoff.
+
+## Through 067715f
+
+Optional v87 after the first declaration. The full suite passed 416 simulation and 813 persistence tests. Two simultaneous secondary clubs and a next-season return have automated evidence. The two native branches cover one additional club. The registers each contain 790 rows, including 164 implemented (95 scoped passes, 69 for recheck), 558 partial, 67 missing and one blocked. Next test how voluntary disclosure to a specific acquaintance affects that person's willingness to spend time together without issuing a collective verdict. Preserve known and private signals separately.

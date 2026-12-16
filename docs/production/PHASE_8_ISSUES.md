@@ -43,3 +43,5 @@ The v84 block supplies an initial shirt resale, domestic heritage project and bi
 One community seat can now protect the club's international programme. A full dissolution, competing successors and individual reaffiliation remain separate obligations. An ordinary new owner is insufficient evidence of bankruptcy. A cooperative seat currently affects licensing and the regional hearing. Track use of this mandate over a second season.
 
 The five paired reading-room seeds confirm prices and annual capacity but have identical attendance and identical end balances within each strategy. This is a fixed two-person pilot. It does not show replayability. Test a broader membership, volunteer turnover, variable calendars and real opportunity costs. The room covers one recurring cultural use of a cooperative right.
+
+- Second club evidence covers repeated pilot attendance. NPC evolution, inherited and residential attachments, national choices, successor allegiances and primary changes remain open. Follow up the two-team picker at native size. Preserve the split between ordinary travel experience and primary-club standing.

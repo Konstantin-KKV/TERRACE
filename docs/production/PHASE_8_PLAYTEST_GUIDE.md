@@ -90,3 +90,7 @@ From the pilot, select Mikhail, open Sport and choose the other sections. Buy 10
 - On [Two Coasts](../qa/PHASE_8_TWO_COASTS.md), compare holding passage over a pause and waiting for invitations to resume. Check the actual visitor list, fees and decision date separately.
 - In [the supporters’ trust](../qa/PHASE_8_CLUB_TRUST.md) compare standard licensing, a failed full guarantee and a split bid. On the workday contribute in person or leave the request open. Return to group mode. Test the same bid with and without two actual attendees. Inspect the decision, then your own receipt.
 - After a successful community share, compare [reopening the reading room](../qa/PHASE_8_READING_ROOM.md) and ordinary hire. Try a late May filing, a July filing with no meeting and a witnessed evening. Inspect the 1 July outcome and book a real evening in the recovered space. Repeat with the original premises retained.
+
+### A second club
+
+Follow the [passport route](../qa/PHASE_8_SECOND_COLOURS.md). Try ignoring the offer, booking for your main side first, returning early or attending the third ground. Compare your cash, travel experience, recognition and the two stamped dates after a reload. Try pausing and attending the original pairing again next season.

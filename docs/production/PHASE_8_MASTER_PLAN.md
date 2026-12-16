@@ -463,3 +463,7 @@ For V731–744, connect the existing club transition to a voluntary bid. Require
 ## Through 8314d7e
 
 The [trust](../qa/PHASE_8_CLUB_TRUST.md) grants a seat by attendance and a licence decision. Its [venue](../qa/PHASE_8_READING_ROOM.md) turns that mandate into a multi-season right. Neither requirement closes the insolvency, legal successor or affection tracks. V756 can use actual visits, sporting and social encounters ahead of any successor work. Require a voluntary response. Never repurpose the existing club affinity as a mutable history key. Recheck old admission records and club restrictions when a secondary sympathy is present.
+
+## Through 067715f
+
+V756 now uses real stamps, primary-club attendance rules and the existing journey ledger. Additional sympathies can coexist across seasons. Next connect optional disclosure to an actual trip, simultaneous primary fixture, named contacts and time costs. Keep relationship knowledge private. Family and relocation paths require their own historical sources before adding choices. Preserve every prior club and venue as recorded.
