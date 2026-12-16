@@ -47,8 +47,8 @@ public partial class MainScene
             $"Ballot filed {MatchDate(duty.Day)} · For {ballot.For} · Against {ballot.Against} · Abstained {ballot.Abstentions}",
             $"Голосование {MatchDate(duty.Day)} · За {ballot.For} · Против {ballot.Against} · Воздержались {ballot.Abstentions}");
         if (ballot.Decision is null)
-            result += BiographyText($"\nNo decision. Neither side reached {ballot.Required}.",
-                $"\nРешения нет. Ни одна сторона не набрала нужных голосов ({ballot.Required}).");
+            result += BiographyText($"\nNeither side reached {ballot.Required} in that round.",
+                $"\nВ этом туре ни одна сторона не набрала нужных голосов ({ballot.Required}).");
         return result;
     }
 
@@ -77,6 +77,23 @@ public partial class MainScene
             OverviewLabel(index, BiographyText($"Open  {open}    /    Signed  {adopted}",
                 $"Открыто  {open}    /    Принято  {adopted}"), 20, Ink);
             if (lapsed > 0) OverviewLabel(index, BiographyText($"Lapsed  {lapsed}", $"Снято  {lapsed}"), 18, MutedInk);
+            var opinions = _simulator.StandOpinionOf(group.Id);
+            if (opinions.OpposeCampaigning + opinions.FavourCampaigning + opinions.Undecided > 0 ||
+                records.Any(TerraceMandate.IsPolicy))
+            {
+                Rule(index,Burgundy,1);
+                BoldLabel(index,BiographyText("TODAY’S STAND", "ТРИБУНА СЕГОДНЯ"),17,Burgundy);
+                var rule = opinions.Rule is { } current
+                    ? PolicyPositionTitle(TerraceMandate.Id, current, string.Empty)
+                    : BiographyText("No rule adopted", "Правило не принято");
+                OverviewLabel(index, BiographyText("Group rule · ","Правило группы · ") + rule, 18, Ink).Name="stand-rule";
+                var positions = OverviewLabel(index, BiographyText(
+                    $"Members with a vote · {opinions.Members}\nOpenly for campaigning · {opinions.FavourCampaigning}\nOpenly against · {opinions.OpposeCampaigning}\nUndecided · {opinions.Undecided}\nNo public view · {opinions.Undisclosed}",
+                    $"С правом голоса · {opinions.Members}\nОткрыто за агитацию · {opinions.FavourCampaigning}\nОткрыто против · {opinions.OpposeCampaigning}\nНе определились · {opinions.Undecided}\nНет открытой позиции · {opinions.Undisclosed}"), 17, Ink);
+                positions.Name="stand-public-views";
+                positions.TooltipText=BiographyText("Only views shared openly in the current membership. See the dated ballot for the actual vote.",
+                    "Только открытые позиции нынешних участников. Итог голосования указан в протоколе за день заседания.");
+            }
             RoomLink(index, BiographyText("Back to the agenda", "К повестке"), () =>
             {
                 CloseReading();

@@ -156,9 +156,48 @@ func load_mandate()->bool:
     return check(status!=null and status.text==choose("Campaign loaded.","Кампания загружена."),
         "Load did not complete "+str(status.text if status else "no status"))
 
+func cultural_only()->bool:
+    return OS.get_cmdline_user_args().has("--amend")
+
+func private_objection()->bool:
+    if not await click("read-personal-profile",true) or not await click("profile-tab-2",true):return false
+    if not await option_key("self-topic",3) or not await option_key("self-view",-2):return false
+    if not await option_key("self-importance",1) or not await click("self-confirm-view",true):return false
+    var self_state:=await read_pointer_save()
+    var view:Dictionary=self_state.PersonalCareer.Descriptions[-1].View
+    if not check(view.Topic==3 and view.Value==-2 and view.Audience==0,
+        "Expected a private concern about this specific issue"):return false
+    return await capture_folio("01d-conviction.png",named_control("self-topic"))
+
+func compare_members()->bool:
+    if not await click("nav-group",true) or not await click("read-minutes",true):return false
+    var views:=named_control("stand-public-views") as Label
+    if not check(views!=null and views.is_visible_in_tree() and named_control("stand-rule")!=null,
+        "Missing current composition"):return false
+    var expected:=[4,1,1,0,2]
+    var rows:=views.text.split("\n")
+    if not check(rows.size()==expected.size(),"Missing positions"):return false
+    for i in rows.size():
+        if not check(rows[i].ends_with(str(expected[i])),"An undisclosed view was exposed or misclassified"):return false
+    if not await capture_folio("01e-members.png",named_control("minutes-binding")):return false
+    return await click("minutes-to-agenda",true)
+
+func abstain()->bool:
+    if not await click("career-duty-vote-Uncommitted",true):return false
+    var poll:=await read_pointer_save()
+    var tally:Dictionary=poll.PersonalCareer.Duties[-1].Ballot
+    if not check(tally.Vote==2 and tally.For==1 and tally.Against==2 and tally.Abstentions==1 and
+        poll.PolicyDisputes[0].get("SettledPosition")==null,"An abstention counted as support"):return false
+    if not await capture_folio("01b-wait.png",named_control("career-duty-kind")):return false
+    if not await load_mandate() or not await click("campaign-advance-week",true):return false
+    if not named_control("career-duty-kind").is_visible_in_tree() and not await click("read-duties",true):return false
+    var picker:=named_control("career-duty-kind") as OptionButton
+    if picker.selected!=4 and not await option_key("career-duty-kind",4-picker.selected):return false
+    return true
+
 func mandate_ballot()->bool:
     var neutral:=OS.get_cmdline_user_args().has("--neutral")
-    var who:="Damián Lucero" if neutral else "Ileana Ortúzar"
+    var who:="Inés Calderón" if cultural_only() else ("Damián Lucero" if neutral else "Ileana Ortúzar")
     if not await click("campaign-career-mode",true):return false
     var people:=named_control("career-candidate") as OptionButton
     for i in people.item_count:
@@ -183,6 +222,7 @@ func mandate_ballot()->bool:
     picker=named_control("career-duty-kind") as OptionButton
     if picker.selected!=4 and not await option_key("career-duty-kind",4-picker.selected):return false
     if not await capture_folio("01b-vote.png",named_control("career-duty-kind")):return false
+    if cultural_only() and not await abstain():return false
     if not await click("career-duty-vote-For" if neutral else "career-duty-vote-Against",true):return false
     var vote:=await read_pointer_save()
     var q:Dictionary=vote.PolicyDisputes[0]
@@ -192,7 +232,9 @@ func mandate_ballot()->bool:
         vote.CharacterBeliefs==open.CharacterBeliefs and named_control("career-mandate")!=null,
         "Unexpected council result "+str(ballot)):return false
     if not await capture_folio("01c-decision.png",named_control("career-duty-kind")):return false
-    return await click("campaign-career-mode",true)
+    if cultural_only() and not await private_objection():return false
+    if not await click("campaign-career-mode",true):return false
+    return await compare_members() if cultural_only() else true
 
 func mandate_print(first:Dictionary)->void:
     var neutral:=OS.get_cmdline_user_args().has("--neutral")
@@ -203,8 +245,17 @@ func mandate_print(first:Dictionary)->void:
     if not await capture_folio("04-options.png",text):return
     if not await click("motif-Programme" if neutral else "motif-Civic",true):return
     var pay:=named_control("matchday-choreography-commit") as Button
+    if cultural_only():
+        if not check(pay.disabled and named_control("appeal-rejected")!=null and named_control("motif-Civic")==null and
+            named_control("motif-AsDrawn")==null and named_control("motif-Charter")==null,
+            "The defeated appeal was repeated or charged"):return
+        var rejected:=await read_pointer_save()
+        if not check(rejected.Transactions==first.Transactions and rejected.MotifReviews.size()==2,
+            "Failed appeal moved funds"):return
+        if not await capture_folio("04b-rejected.png",named_control("appeal-rejected")):return
+        if not await click("motif-Programme",true):return
     if not check(not pay.disabled,"Vote did not allow payment "+pay.tooltip_text):return
-    if not neutral:
+    if not neutral and not cultural_only():
         var counts:={"Back":2,"Explain":1,"Remove":1}
         for decision in counts:
             var count:=named_control("appeal-tally-"+decision) as Label
@@ -213,13 +264,14 @@ func mandate_print(first:Dictionary)->void:
     if not await capture_folio("05-accepted.png",pay):return
     if not await click("matchday-choreography-commit",true):return
     var signed:=await read_pointer_save()
-    if not check(signed.MotifReviews.size()==2 and signed.MotifReviews[1].Motion==(2 if neutral else 4) and
+    if not check(signed.MotifReviews.size()==(3 if cultural_only() else 2) and
+        signed.MotifReviews[-1].Motion==(2 if neutral or cultural_only() else 4) and
         signed.Choreographies.size()==1 and signed.Transactions.size()==first.Transactions.size()+1,
         "Missing approval or duplicate debit"):return
     if not await click("signed-receipt",true):return
     var detail:=named_control("archive-selected-detail") as Label
     var appeal:=choose("seat for supporters","Место болельщикам")
-    if not check(detail!=null and detail.is_visible_in_tree() and (appeal in detail.text)==(not neutral)
+    if not check(detail!=null and detail.is_visible_in_tree() and (appeal in detail.text)==(not neutral and not cultural_only())
         and choose("Landing","Пристань") in detail.text,"Caption missing or inconsistent "+str(detail.text)):return
     var archive:=named_control("archive-records") as ItemList
     var rows:=""
@@ -239,5 +291,58 @@ func mandate_print(first:Dictionary)->void:
     if not check(stored.MotifReviews==signed.MotifReviews and stored.PolicyDisputes==signed.PolicyDisputes and
         stored.Choreographies==signed.Choreographies and stored.Transactions==signed.Transactions,
         "Changed receipt, policy or payment after reload"):return
+    if cultural_only():
+        print("GODOT AMENDMENT PASS ",choose("EN","RU")," ",root.size," abstain=1 private=2 declined=1 paid=1 reload=1")
+    if OS.get_cmdline_user_args().has("--repeat") and not await return_to_stand(stored):return
     print("GODOT MANDATE PASS ",choose("EN","RU")," ",root.size," neutral=",neutral," majority=3/4 paid=1 reload=1")
     root.close_requested.emit()
+
+func return_to_stand(first:Dictionary)->bool:
+    if not await click("campaign-advance-fixture",true):return false
+    var carried:=await read_pointer_save()
+    var outcome:Dictionary=carried.Choreographies[0].Outcome
+    if not check(outcome.get("OrganizerParticipantIds",[]).size()==4 and carried.StandDesigns==first.StandDesigns,
+        "Expected four actual holders and the original signed design"):return false
+    if not await capture("08-carried.png"):return false
+    if not await click("nav-culture",true):return false
+    if not find_button("workshop-review-saved-design",true):
+        if not await click("design-projects",true):return false
+        var projects:=named_control("project-register") as Window
+        var opener:=named_control("project-open") as Button
+        if not check(projects!=null and opener!=null and not opener.disabled,"Missing signed print in the register"):return false
+        opener.grab_focus()
+        for i in 6:await process_frame
+        await key_in(projects,KEY_ENTER)
+        for i in 12:await process_frame
+    if not await click("workshop-review-saved-design",true) or not await click("motif-Submit",true):return false
+    var caution:=named_control("appeal-repeat") as Label
+    if not check(caution!=null and caution.is_visible_in_tree() and "10" in caution.text,"No link to the previous league display"):return false
+    var registry:=named_control("stand-display-record") as Label
+    var line:=choose("4 took part · minimum 3","Участвовали 4 · минимум 3")
+    var score:=choose("Score ","Оценка ")+str(int(outcome.Quality))+"/100"
+    if not check(registry!=null and registry.is_visible_in_tree() and line in registry.text and score in registry.text and
+        "participants took part" not in registry.text, "Incorrect or untranslated display record"):return false
+    if not await capture_folio("09-previous.png",caution):return false
+    if not await click("motif-Civic",true):return false
+    var declined:=await read_pointer_save()
+    var pay:=named_control("matchday-choreography-commit") as Button
+    if not check(pay.disabled and named_control("appeal-rejected")!=null and named_control("motif-Civic")==null and
+        declined.Transactions==carried.Transactions and declined.MotifReviews.size()==4,
+        "Second appeal ignored prior participation"):return false
+    if not await capture_folio("10-declined.png",named_control("appeal-rejected")):return false
+    if not await click("motif-Programme",true) or not await click("matchday-choreography-commit",true):return false
+    var paired:=await read_pointer_save()
+    if not check(paired.Choreographies.size()==2 and paired.Transactions.size()==carried.Transactions.size()+1
+        and paired.MotifReviews.size()==5 and paired.MotifReviews[-1].Motion==2 and paired.StandDesigns==first.StandDesigns
+        and paired.Choreographies[0]==carried.Choreographies[0] and paired.Choreographies[1].Design.Revision==1,
+        "Amendment changed a prior display, duplicated payment or overwrote the design"):return false
+    if not await click("signed-receipt",true):return false
+    var detail:=named_control("archive-selected-detail") as Label
+    if not check(detail!=null and detail.is_visible_in_tree() and choose("Landing","Пристань") in detail.text and
+        choose("seat for supporters","Место болельщикам") not in detail.text,"Refused caption in the new receipt"):return false
+    if not await capture_folio("11-receipt.png",named_control("archive-desk")) or not await load_mandate():return false
+    var after:=await read_pointer_save()
+    if not check(after.MotifReviews==paired.MotifReviews and after.Choreographies==paired.Choreographies and
+        after.Transactions==paired.Transactions,"Paid compromise changed at reload"):return false
+    print("GODOT REPEAT PASS ",choose("EN","RU")," ",root.size," holders=4 declined=1 editions=1 orders=2 reload=1")
+    return true

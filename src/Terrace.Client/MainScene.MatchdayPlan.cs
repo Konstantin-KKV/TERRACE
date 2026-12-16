@@ -1326,7 +1326,8 @@ public partial class MainScene
         if (outcome.Participants == 0) return Ui("matchday-no-participants");
         var line = outcome.OrganizerParticipants.Count > 0 ? Ui("matchday-participants", Names(outcome.OrganizerParticipants)) : string.Empty;
         if (outcome.PartnerParticipants.Count > 0 && display.Partner is { } partner)
-            line += $" From {OrganizationName(partner.OrganizationId)}: {Names(outcome.PartnerParticipants)}.";
+            line += BiographyText($" From {OrganizationName(partner.OrganizationId)}: {Names(outcome.PartnerParticipants)}.",
+                $" От {OrganizationName(partner.OrganizationId)} — {Names(outcome.PartnerParticipants)}.");
         var empty = display.MinimumParticipants - outcome.Participants;
         if (empty > 0) line += _russian ? $" Свободных мест: {empty}." : $" {empty} {(empty == 1 ? "place" : "places")} stayed empty.";
         return line.Trim();

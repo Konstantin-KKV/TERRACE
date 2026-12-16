@@ -308,9 +308,14 @@ public partial class MainScene
                 OverviewLabel(details, group.Governance == GovernanceKind.CollectiveCouncil
                     ? BiographyText("A decision needs two thirds of the council seats.", "Для решения нужны две трети голосов совета.")
                     : BiographyText("A decision needs more than half of all members’ votes.", "Для решения нужно больше половины голосов участников."), 18, MutedInk);
-                foreach (var vote in new[] { PolicyPosition.For, PolicyPosition.Against })
+                var options = TerraceMandate.IsPolicy(question)
+                    ? new[] { PolicyPosition.For, PolicyPosition.Against, PolicyPosition.Uncommitted }
+                    : new[] { PolicyPosition.For, PolicyPosition.Against };
+                foreach (var vote in options)
                 {
-                    var action = RoomLink(details, PolicyPositionTitle(question.PolicyId, vote, question.Label(vote)), () => RunCareerAction(() =>
+                    var choice = vote == PolicyPosition.Uncommitted ? BiographyText("Abstain", "Воздержаться")
+                        : PolicyPositionTitle(question.PolicyId, vote, question.Label(vote));
+                    var action = RoomLink(details, choice, () => RunCareerAction(() =>
                     {
                         var result = _simulator.VoteInPersonalCouncil(group.Id, vote);
                         return BiographyText($"For {result.For}, against {result.Against}, abstentions {result.Abstentions}.",

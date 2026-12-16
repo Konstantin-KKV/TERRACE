@@ -85,7 +85,14 @@ public partial class MainScene
         {
             OverviewLabel(host, MandateTerms(mandate.SettledPosition), 17, Ink).Name = "motif-mandate";
             if (mandate.SettledPosition==PolicyPosition.Against && last?.Verdict is MotifVerdict.Submitted or MotifVerdict.Amend)
+            {
                 OverviewLabel(host, CivicAppeal(), 17, Burgundy).Name = "appeal-copy";
+                if (_simulator.PreviousAppealCrew(group.Id, fixture.Id) is { } crew)
+                    OverviewLabel(host, MatchDate(crew.ResolvedOn) + T(
+                        " · The previous league display carried an appeal. Some holders may want a break unless a trusted colleague from that match is here.",
+                        " · На прошлом показе в лиге уже было обращение. Часть участников согласится повторить его только вместе со знакомым, которому доверяет."),
+                        17,Ink).Name="appeal-repeat";
+            }
         }
         if (last!=null && last.Voices.Length>0)
         {
@@ -122,10 +129,14 @@ public partial class MainScene
                     : T("A programme note takes one extra day. A standing rule also covers future proposals.",
                         "На пояснение в программке уйдёт ещё день. Правило группы охватит и следующие заявки."),17,Ink);
         }
-        if (preview.UnavailableReason is CampaignSimulator.LocalDeadline or CampaignSimulator.LocalRefusal or CampaignSimulator.LocalMandate)
+        bool amend = last is { Motion:MotifMotion.Civic, Verdict:MotifVerdict.Rejected };
+        if (amend)
+            OverviewLabel(host,T("Appeal declined. You can put the local design to a new vote without signing the appeal. Allow one extra day.",
+                "Обращение отклонено. Можно проголосовать за местный рисунок без обращения. На пояснение в программке нужен ещё день."),17,Burgundy).Name="appeal-rejected";
+        else if (preview.UnavailableReason is CampaignSimulator.LocalDeadline or CampaignSimulator.LocalRefusal or CampaignSimulator.LocalMandate)
             OverviewLabel(host,MotifReason(preview.UnavailableReason),17,Burgundy);
         if (last?.Verdict==MotifVerdict.Accepted) return;
-        OverviewLabel(host,T("For a neutral version remove the endorsement or choose a plain pattern. No payment at the vote.",
+        if (!amend) OverviewLabel(host,T("For a neutral version remove the endorsement or choose a plain pattern. No payment at the vote.",
             "Для нейтрального варианта снимите подпись или выберите простой узор. Голосование бесплатно."),17,Ink);
         var choices=new HFlowContainer();
         host.AddChild(choices);
@@ -151,7 +162,8 @@ public partial class MainScene
         }
         Motion(MotifMotion.Submit,"Submit to the stand","На обсуждение");
         Motion(MotifMotion.AsDrawn,"Vote as drawn","Голосовать как есть");
-        Motion(MotifMotion.Programme,"Note for one match","Пояснить на один матч");
+        if (amend) Motion(MotifMotion.Programme,"Vote on local history only","Голосовать за рисунок без обращения");
+        else Motion(MotifMotion.Programme,"Note for one match","Пояснить на один матч");
         Motion(MotifMotion.Charter,"Propose a standing rule","Предложить правило группы");
         Motion(MotifMotion.Civic,"Vote on the appeal","Голосовать за обращение");
     }

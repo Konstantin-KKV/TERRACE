@@ -124,7 +124,9 @@ public sealed partial class CampaignSimulator
 
     public CareerBallot VoteInPersonalCouncil(OrganizationId id, PolicyPosition vote)
     {
-        if (vote is not (PolicyPosition.For or PolicyPosition.Against)) throw new ArgumentOutOfRangeException(nameof(vote));
+        if (vote is not (PolicyPosition.For or PolicyPosition.Against) &&
+            (vote != PolicyPosition.Uncommitted || OpenDispute(id)?.PolicyId != TerraceMandate.Id))
+            throw new ArgumentOutOfRangeException(nameof(vote));
         if (PersonalBallotBlock(id) is { } reason) throw new InvalidOperationException(reason);
         var group = GetOrganization(id);
         var question = OpenDispute(id)!;

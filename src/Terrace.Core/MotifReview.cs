@@ -58,9 +58,12 @@ public sealed record MotifReview(OrganizationId Owner,FixtureId Fixture,VenueId 
         w.GroundIdOf(fixture) is { } ground && w.Clubs[fixture.HomeClubId].HomeVenueId==ground &&
         marks.All(p=>w.CountryOf(ground)?.Id==p.Country && SymbolRegistry.CanPrint(w,owner,p,fixture.Date));
 
-    public static bool Allows(MotifVerdict? last,MotifMotion action,bool charter) => last switch
+    public static bool Allows(MotifReview? latest,MotifMotion action,bool charter) => latest?.Verdict switch
     {
         null=>action==MotifMotion.Submit,
+        // A defeated appeal can have one cultural alternative on the same revision.
+        // A refusal of the underlying artwork stays final.
+        MotifVerdict.Rejected when latest.Motion==MotifMotion.Civic => action==MotifMotion.Programme,
         MotifVerdict.Submitted=>action is MotifMotion.Programme or MotifMotion.Civic ||
             (!charter && action is MotifMotion.AsDrawn or MotifMotion.Charter),
         MotifVerdict.Amend=>action is MotifMotion.Programme or MotifMotion.Civic || !charter && action==MotifMotion.Charter,

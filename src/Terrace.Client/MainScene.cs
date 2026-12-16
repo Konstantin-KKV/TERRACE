@@ -411,7 +411,7 @@ public partial class MainScene : Control
         _choreoError = new Label { AutowrapMode = TextServer.AutowrapMode.WordSmart, Visible = false };
         _choreoError.AddThemeColorOverride("font_color", new Color(0.9f, 0.35f, 0.3f));
         _choreographySection.AddChild(_choreoError);
-        _choreoRecord = new Label { AutowrapMode = TextServer.AutowrapMode.WordSmart };
+        _choreoRecord = new Label { Name = "stand-display-record", AutowrapMode = TextServer.AutowrapMode.WordSmart };
         matchdaySection.AddChild(_choreoRecord);
         // The plan of the day sits above the booking controls; see MainScene.MatchdayPlan.cs.
         BuildMatchdayGround(matchday);
@@ -528,7 +528,7 @@ public partial class MainScene : Control
 
         // Proposals already exchanged for this fixture stay visible, including refusals.
         var exchanged = _simulator.ChoreographyProposalsFor(organization.Id, fixture!.Id)
-            .Select(proposal => $"{FormatDate(proposal.ProposedOn)}: {HistoryText(proposal.HistoryId)}")
+            .Select(proposal => $"{MatchDate(proposal.ProposedOn)} · {DisplayProposalLine(proposal,fixture)}")
             .ToList();
         if (confirmed is not null)
         {
@@ -653,16 +653,7 @@ public partial class MainScene : Control
                 }
                 else
                 {
-                    var why = answer.DeclineReason switch
-                    {
-                        { } s when s.StartsWith("it is already", StringComparison.Ordinal) => "на этот матч уже запланирован другой показ",
-                        { } s when s.StartsWith("it needs", StringComparison.Ordinal) =>
-                            $"до игры осталось {fixture.Date.DayNumber - answer.ProposedOn.DayNumber} дн., нужно хотя бы {ChoreographyCatalog.PartnerNoticeDays}",
-                        { } s when s.StartsWith("paying", StringComparison.Ordinal) =>
-                            $"после взноса {Money(answer.PartnerCost)} в кассе останется меньше резерва {Money(ChoreographyCatalog.PartnerReserve)}",
-                        { } s when s.StartsWith("it has no", StringComparison.Ordinal) => "некому участвовать в показе",
-                        _ => "условия не подошли"
-                    };
+                    var why = RussianDisplayRefusal(answer,fixture);
                     ShowChoreographyError(BiographyText($"{OrganizationName(partnerId)} declined: {answer.DeclineReason}",
                         $"{OrganizationName(partnerId)} отклоняет предложение. Причина — {why}."));
                     _statusLabel.Text = BiographyText("Refusal recorded. Nothing charged. You can still prepare on your own.",
@@ -693,6 +684,43 @@ public partial class MainScene : Control
         _choreoError.Visible = message.Length > 0;
     }
 
+    private string RussianDisplayRefusal(ChoreographyProposal answer, Fixture fixture) => answer.DeclineReason switch
+    {
+        { } s when s.StartsWith("it is already", StringComparison.Ordinal) => "на этот матч уже запланирован другой показ",
+        { } s when s.StartsWith("it needs", StringComparison.Ordinal) =>
+            $"до игры осталось {fixture.Date.DayNumber - answer.ProposedOn.DayNumber} дн., нужно хотя бы {ChoreographyCatalog.PartnerNoticeDays}",
+        { } s when s.StartsWith("paying", StringComparison.Ordinal) =>
+            $"после взноса {Money(answer.PartnerCost)} в кассе останется меньше резерва {Money(ChoreographyCatalog.PartnerReserve)}",
+        { } s when s.StartsWith("it has no", StringComparison.Ordinal) => "некому участвовать в показе",
+        _ => "условия не подошли"
+    };
+
+    private string DisplayProposalLine(ChoreographyProposal offer,Fixture fixture)
+    {
+        if (_simulator.HistoryTextFor(offer.HistoryId, GetSelectedOrganization().Id) is not { } entry)
+            return BiographyText("This record is private.","Запись закрыта.");
+        if (!_russian) return entry;
+        var layout = LayoutName(offer.LayoutId,ChoreographyCatalog.Find(offer.LayoutId)?.Label ?? "Совместный показ");
+        var plan = $"{OrganizationName(offer.ProposerId)} → {OrganizationName(offer.PartnerId)} · {layout} · " +
+            $"{FixtureLabel(fixture)}, {MatchDate(fixture.Date)} · доли {Money(offer.ProposerCost)} / {Money(offer.PartnerCost)}";
+        return offer.Response == ProposalResponse.Accepted ? plan + " · Принято."
+            : plan + $" · Отказ — {RussianDisplayRefusal(offer,fixture)}. Списаний нет.";
+    }
+
+    private string DisplayResultLine(OrganizationId observer, Choreography item, ChoreographyOutcome result)
+    {
+        if (_simulator.HistoryTextFor(result.HistoryId,observer) == null)
+            return BiographyText("This record is private.","Запись закрыта.");
+        var hands = BiographyText($"{result.Participants} took part · minimum {item.MinimumParticipants}",
+            $"Участвовали {result.Participants} · минимум {item.MinimumParticipants}");
+        var split = item.Partner is { } partner ? " · " +
+            $"{OrganizationName(item.OrganizationId)} {result.OrganizerParticipants.Count} / " +
+            $"{OrganizationName(partner.OrganizationId)} {result.PartnerParticipants.Count}" : "";
+        var score = result is {Participants:>0,Quality:{ } rating}
+            ? BiographyText($" · Score {rating}/100",$" · Оценка {rating}/100") : "";
+        return $"{ResultLabel(result.Result)} · {hands}{split}{score}";
+    }
+
     /// <summary>Persisted choreography outcomes and refused proposals for the selected organization, newest fixture first.</summary>
     private void RefreshChoreographyRecord(Organization organization)
     {
@@ -707,14 +735,15 @@ public partial class MainScene : Control
             var score = fixture!.Result is { } result ? $" {result.HomeGoals}-{result.AwayGoals}" : string.Empty;
             var paid = item.OrganizationId == organization.Id ? item.Cost : item.Partner!.Cost;
             var detail = item.Cancellation is { } stopped ? DisplayCalledOff(stopped) : item.Outcome is { } outcome
-                ? $"{ResultLabel(outcome.Result)}. {HistoryText(outcome.HistoryId)}"
+                ? DisplayResultLine(organization.Id,item,outcome)
                 : Ui("matchday-record-awaiting");
-            lines.Add($"{FormatDate(fixture.Date)}  {FixtureLabel(fixture)}{score}  |  {LayoutName(item.LayoutId, item.LayoutLabel)} ({Money(paid)})  |  {detail}");
+            lines.Add($"{MatchDate(fixture.Date)}  {FixtureLabel(fixture)}{score}  |  {LayoutName(item.LayoutId, item.LayoutLabel)} ({Money(paid)})  |  {detail}");
         }
         foreach (var proposal in _world.ChoreographyProposals
                      .Where(item => item.Response == ProposalResponse.Declined && (item.ProposerId == organization.Id || item.PartnerId == organization.Id))
                      .OrderByDescending(item => item.ProposedOn))
-            lines.Add($"{FormatDate(proposal.ProposedOn)}  |  {HistoryText(proposal.HistoryId)}");
+            if (_world.Fixtures.FirstOrDefault(f => f.Id == proposal.FixtureId) is { } proposedFixture)
+                lines.Add($"{MatchDate(proposal.ProposedOn)}  |  {DisplayProposalLine(proposal,proposedFixture)}");
 
         _choreoRecord.Text = lines.Count == 0
             ? Ui("matchday-display-record-empty")
@@ -1060,7 +1089,7 @@ public partial class MainScene : Control
                   + (outcome.LeftBehind.Count > 0
                       ? Ui("matchday-left", Names(outcome.LeftBehind))
                       : string.Empty);
-            lines.Add($"{FormatDate(fixture.Date)}  {FixtureLabel(fixture)}{score}  |  {TravelContract(plan.OptionId, plan.Capacity)} ({plan.Cost:0.00})  |  {detail}");
+            lines.Add($"{MatchDate(fixture.Date)}  {FixtureLabel(fixture)}{score}  |  {TravelContract(plan.OptionId, plan.Capacity)} ({plan.Cost:0.00})  |  {detail}");
         }
 
         _matchdayOutcomes.Text = string.Join("\n", lines);

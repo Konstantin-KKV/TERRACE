@@ -39,10 +39,12 @@ public sealed partial class JsonCampaignStore
                 CareerDutyKind.EditIssue => issues.TryGetValue(duty.Subject, out var issue) && issue.OrganizationId == duty.Group && issue.EditorId == actor && issue.PublishedOn == duty.Day,
                 CareerDutyKind.TableQuestion => questions.TryGetValue(duty.Subject, out var question) && question.OrganizationId == duty.Group && question.RaisedOn == duty.Day,
                 CareerDutyKind.ReviewPayment => payments.TryGetValue(duty.Subject, out var item) && item.Source == duty.Group.Value.ToString() && item.Date <= duty.Day,
-                CareerDutyKind.CouncilBallot => duty.Ballot is { } result && result.Vote is PolicyPosition.For or PolicyPosition.Against
+                CareerDutyKind.CouncilBallot => duty.Ballot is { } result && questions.TryGetValue(duty.Subject, out var q)
+                    && (result.Vote is PolicyPosition.For or PolicyPosition.Against ||
+                        result.Vote == PolicyPosition.Uncommitted && TerraceMandate.IsPolicy(q) && result.Abstentions > 0)
                     && result.For >= (result.Vote == PolicyPosition.For ? 1 : 0) && result.Against >= (result.Vote == PolicyPosition.Against ? 1 : 0)
                     && result.Governance is GovernanceKind.CollectiveCouncil or GovernanceKind.Democratic && result.Abstentions >= 0 && (long)result.For + result.Against + result.Abstentions >= 2
-                    && questions.TryGetValue(duty.Subject, out var q) && q.OrganizationId == duty.Group && duty.Day.DayNumber - q.RaisedOn.DayNumber >= 7
+                    && q.OrganizationId == duty.Group && duty.Day.DayNumber - q.RaisedOn.DayNumber >= 7
                     && (result.Decision is null ? q.SettledOn is null || q.SettledOn > duty.Day
                         || q.Status == PolicyDisputeStatus.Lapsed && q.SettledOn == duty.Day :
                         q.SettledOn == duty.Day && q.SettledPosition == result.Decision

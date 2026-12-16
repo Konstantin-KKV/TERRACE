@@ -11,7 +11,46 @@ public sealed partial class CampaignSimulator
 
     public const string LocalMandate = "This appeal no longer has a mandate. Submit a new revision without the appeal.";
 
-    private MotifPosition AppealResponse(CharacterId id, bool club)
+    public readonly record struct StandOpinions(PolicyPosition? Rule, int OpposeCampaigning, int FavourCampaigning,
+        int Undecided, int Undisclosed)
+    {
+        public int Members => OpposeCampaigning + FavourCampaigning + Undecided + Undisclosed;
+    }
+
+    // Public, current and deliberately independent of the historical ballots.
+    // Unknowns are not counted as moderates and personal revisions can narrow disclosure.
+    public StandOpinions StandOpinionOf(OrganizationId owner)
+    {
+        int oppose = 0, favour = 0, undecided = 0, undisclosed = 0;
+        foreach (var voter in VotingMembers(GetOrganization(owner)))
+        {
+            if (BeliefOf(voter, BeliefDimension.PoliticalActivism) is not { IsDeclared:true } opinion)
+                ++undisclosed;
+            else if (opinion.Value <= -GovernancePolicy.StanceThreshold) ++oppose;
+            else if (opinion.Value >= GovernancePolicy.StanceThreshold) ++favour;
+            else ++undecided;
+        }
+        return new(_world.Decision(owner)?.SettledPosition, oppose, favour, undecided, undisclosed);
+    }
+
+    // Only the most recent full print carried by this stand is relevant. Reserving,
+    // withdrawing or reverting a design cannot fabricate a shared experience.
+    public ChoreographyOutcome? PreviousAppealCrew(OrganizationId owner, FixtureId target)
+    {
+        if (!_world.MotifReviews.Any(r => r.Owner == owner && r.Motion == MotifMotion.Civic &&
+            r.Verdict == MotifVerdict.Accepted)) return null;
+        var season = _world.Seasons.FirstOrDefault(s => s.FixtureIds.Contains(target));
+        if (season == null) return null;
+        var last = _world.Choreographies.Where(c => c.OrganizationId == owner &&
+            season.FixtureIds.Contains(c.FixtureId) &&
+            c.Outcome is { Result:ChoreographyResult.Complete, OrganizerParticipants.Count:>0 })
+            .MaxBy(c => c.Outcome!.ResolvedOn);
+        return last?.Design is { } design && _world.MotifReviews.Any(r => r.Owner == owner &&
+            r.Motion == MotifMotion.Civic && r.Verdict == MotifVerdict.Accepted && r.Fixture == last.FixtureId &&
+            r.Design == design.DesignId && r.Revision == design.Revision) ? last.Outcome : null;
+    }
+
+    private MotifPosition AppealResponse(CharacterId id, bool club, IReadOnlySet<CharacterId>? repeatCrew)
     {
         // A civic vote is shown only in aggregate. The group has agreed to hear
         // appeals, so a mild objection can accept a contextual note on this one.
@@ -21,6 +60,11 @@ public sealed partial class CampaignSimulator
         var view = BeliefOf(id, BeliefDimension.PoliticalActivism)?.Value;
         if (view <= -GovernancePolicy.StrongStance) return MotifPosition.Remove;
         if (view >= GovernancePolicy.StanceThreshold) return MotifPosition.Back;
+        // A hesitant carrier will not keep repeating appeals without a trusted
+        // colleague from that display still taking part in this hearing.
+        if (view < 0 && repeatCrew?.Contains(id) == true && !_world.Relationships.Any(tie =>
+            tie.From == id && tie.To != id && repeatCrew.Contains(tie.To) &&
+            tie.Trust >= GovernancePolicy.RecommendationTrust)) return MotifPosition.Remove;
         if (view < 0) return MotifPosition.Explain;
         return PositionFor(id, club);
     }
@@ -60,16 +104,18 @@ public sealed partial class CampaignSimulator
         if (paid!=null && (paid.Cancellation!=null || paid.SecondSector!=null || paid.OrganizationId!=owner ||
             paid.Design?.DesignId==id && paid.Design.Revision==revision)) return null;
         var previous=_world.LastReview(owner,match,cut.HistoryId);
-        if (!MotifReview.Allows(previous?.Verdict,motion,_world.RequiresProgramme(owner))) return null;
+        if (!MotifReview.Allows(previous,motion,_world.RequiresProgramme(owner))) return null;
         if (motion==MotifMotion.Civic && (!TerraceMandate.Signed(marks) ||
             _world.Decision(owner)?.SettledPosition!=PolicyPosition.Against)) return null;
         var org=GetOrganization(owner);
         var (panel,threshold)=ConsentRule(Politics(org));
         if (panel.Count==0 || threshold<=0) return null;
         var stamped=marks.Any(p=>p.Kind==SymbolKind.Club);
+        var repeatCrew = motion == MotifMotion.Civic && PreviousAppealCrew(owner, match) is { } last
+            ? last.OrganizerParticipants.Intersect(panel.Select(d => d.Id)).ToHashSet() : null;
         MotifVoice[] votes=motion==MotifMotion.Submit ? [] :
             panel.OrderBy(d=>d.Id.Value).Select(d=>new MotifVoice(d.Id,d.Weight,
-                motion==MotifMotion.Civic ? AppealResponse(d.Id,stamped) : PositionFor(d.Id,stamped))).ToArray();
+                motion==MotifMotion.Civic ? AppealResponse(d.Id,stamped,repeatCrew) : PositionFor(d.Id,stamped))).ToArray();
         return new(owner,match,_world.GroundIdOf(fixture)!.Value,id,revision,cut.HistoryId,_world.CurrentDate,
             motion,previous?.Entry().Id,org.Governance,threshold,votes);
     }

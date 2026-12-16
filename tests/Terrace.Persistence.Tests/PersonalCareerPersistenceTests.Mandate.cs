@@ -164,6 +164,7 @@ public sealed partial class PersonalCareerPersistenceTests
         game.AdvanceTo(world.CurrentDate.AddDays(1));
         var fixture = world.Fixtures.Where(f=>f.HomeClubId==home.HomeClubId && f.Kind==FootballFixtureKind.Club &&
             f.Date>world.CurrentDate.AddDays(12)).OrderBy(f=>f.Date).First();
+        Assert.Null(game.PreviousAppealCrew(PrintGroup,fixture.Id));
         Approve(fixture);
         game.ChangeMembershipStatus(PrintGroup, MandateSigner(world,true), MembershipStatus.InactiveMember);
         game.SetPersonalMode(true);
@@ -236,5 +237,133 @@ public sealed partial class PersonalCareerPersistenceTests
             Assert.Equal(PolicyPosition.For,loaded.Decision(PrintGroup)!.SettledPosition);
             Assert.Contains(TerraceMandate.NeutralRule,loaded.Organizations[PrintGroup].Principles);
         });
+    }
+
+    private static CharacterId HesitantCarrier(WorldState world) =>
+        world.Characters.Values.Single(c => c.Name == "Inés Calderón").Id;
+
+    [Fact]
+    public void StandMandate_abstention_delays_authority_and_the_rejected_text_can_be_removed_once()
+    {
+        var (world, game, design, home) = Hearing();
+        game.BeginPersonalCareer(HesitantCarrier(world));
+        Assert.Throws<ArgumentOutOfRangeException>(() => game.VoteInPersonalCouncil(PrintGroup, PolicyPosition.Uncommitted));
+        game.TablePersonalQuestion(PrintGroup, TerraceMandate.Id);
+        game.AdvanceTo(world.CurrentDate.AddDays(7));
+        var poll = game.VoteInPersonalCouncil(PrintGroup, PolicyPosition.Uncommitted);
+        Assert.Equal((1,2,1), (poll.For,poll.Against,poll.Abstentions));
+        Assert.Null(poll.Decision);
+        Assert.Null(world.Decision(PrintGroup));
+        WithSave(path =>
+        {
+            var store = new JsonCampaignStore();
+            store.Save(world,path);
+            Assert.Equal(poll,store.Load(path).Career!.Duties!.Last().Ballot);
+            var file = JsonNode.Parse(File.ReadAllText(path))!;
+            file["PersonalCareer"]!["Duties"]![1]!["Ballot"]!["Abstentions"]=0;
+            File.WriteAllText(path,file.ToJsonString());
+            Assert.Throws<InvalidDataException>(() => store.Load(path));
+        });
+        game.AdvanceTo(world.CurrentDate.AddDays(7));
+        Assert.Equal(PolicyPosition.Against,game.VoteInPersonalCouncil(PrintGroup,PolicyPosition.Against).Decision);
+        game.ReflectOn(new(CivicTopic.PoliticalActivism,-2,Importance.High,Importance.Medium,Disclosure.Private));
+        game.SetPersonalMode(false);
+        var distinct = new CampaignSimulator.StandOpinions(PolicyPosition.Against,1,1,0,2);
+        Assert.Equal(distinct,game.StandOpinionOf(PrintGroup));
+        var cash = world.Organizations[PrintGroup].Cash;
+        MotifReview? Proposal(MotifMotion motion) => game.ProposeMotif(design.Id,1,home.Id,motion);
+        game.HoldMotifVote(Proposal(MotifMotion.Submit)!);
+        var appeal = Proposal(MotifMotion.Civic)!;
+        Assert.Equal((2,MotifVerdict.Rejected), (appeal.Support,appeal.Verdict));
+        game.HoldMotifVote(appeal);
+        Assert.Null(Proposal(MotifMotion.Civic));
+        Assert.Null(Proposal(MotifMotion.AsDrawn));
+        Assert.Null(Proposal(MotifMotion.Charter));
+        var culture = Proposal(MotifMotion.Programme)!;
+        Assert.Equal((appeal.Entry().Id,MotifVerdict.Accepted),(culture.Previous!.Value,culture.Verdict));
+        game.HoldMotifVote(culture);
+        Assert.Null(Proposal(MotifMotion.Programme));
+        Assert.Equal(cash,world.Organizations[PrintGroup].Cash);
+        game.ConfirmChoreography(PrintGroup,home.Id,StandDesignCatalog.LayoutIdFor(design.Id,1));
+        var print = world.Choreographies.Single(c=>c.FixtureId==home.Id);
+        Assert.Equal(cash-print.Cost,world.Organizations[PrintGroup].Cash);
+        game.AdvanceTo(home.Date);
+        WithSave(path =>
+        {
+            var store = new JsonCampaignStore();
+            store.Save(world,path);
+            var loaded=store.Load(path);
+            Assert.Equal(new[]{MotifMotion.Submit,MotifMotion.Civic,MotifMotion.Programme},loaded.MotifReviews.Select(r=>r.Motion));
+            var resolved=loaded.Choreographies.Single(c=>c.FixtureId==home.Id);
+            Assert.Equal(print.TransactionId,resolved.TransactionId);
+            Assert.Equal(4,resolved.Outcome!.OrganizerParticipants.Count);
+            Assert.Equal(distinct,CampaignSimulator.ForLivePilot(loaded).StandOpinionOf(PrintGroup));
+        });
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void StandMandate_a_repeat_needs_a_trusted_fellow_carrier_in_the_panel(bool meet)
+    {
+        var (world,game,design,next)=Hearing();
+        var home = world.Fixtures.Single(f=>f.HomeClubId==next.HomeClubId && f.Kind==FootballFixtureKind.Club &&
+            f.Date==new DateOnly(2026,7,10));
+        game.BeginPersonalCareer(HesitantCarrier(world));
+        game.TablePersonalQuestion(PrintGroup,TerraceMandate.Id);
+        game.AdvanceTo(world.CurrentDate.AddDays(7));
+        Assert.Equal(PolicyPosition.Against,game.VoteInPersonalCouncil(PrintGroup,PolicyPosition.Against).Decision);
+        game.SetPersonalMode(false);
+        MotifReview Offer(Fixture match,MotifMotion motion) => game.ProposeMotif(design.Id,1,match.Id,motion)!;
+        game.HoldMotifVote(Offer(home,MotifMotion.Submit));
+        game.HoldMotifVote(Offer(home,MotifMotion.Civic));
+        game.ConfirmChoreography(PrintGroup,home.Id,StandDesignCatalog.LayoutIdFor(design.Id,1));
+        Assert.Null(game.PreviousAppealCrew(PrintGroup,next.Id));
+        game.AdvanceTo(home.Date);
+        var crew=game.PreviousAppealCrew(PrintGroup,next.Id);
+        Assert.NotNull(crew);
+        Assert.Equal(4,crew.OrganizerParticipants.Count);
+        game.HoldMotifVote(Offer(next,MotifMotion.Submit));
+        var first=Offer(next,MotifMotion.Civic);
+        Assert.Equal(MotifVerdict.Rejected,first.Verdict);
+        game.SetPersonalMode(true);
+        for (int i=0;i<2;++i)
+        {
+            game.AdvanceTo(world.CurrentDate.AddDays(1));
+            if (meet) game.DoCareerChoice(CareerCommitmentKind.MeetSupporter,PrintGroup,MandateSigner(world,true));
+        }
+        game.SetPersonalMode(false);
+        var motion = Offer(next,MotifMotion.Civic);
+        Assert.Equal(meet ? MotifVerdict.Accepted : MotifVerdict.Rejected,motion.Verdict);
+        Assert.Throws<InvalidOperationException>(()=>game.HoldMotifVote(first));
+        game.HoldMotifVote(motion);
+        if (!meet) game.HoldMotifVote(Offer(next,MotifMotion.Programme));
+        game.ConfirmChoreography(PrintGroup,next.Id,StandDesignCatalog.LayoutIdFor(design.Id,1));
+        game.AdvanceTo(next.Date);
+        WithSave(path =>
+        {
+            var store=new JsonCampaignStore();
+            store.Save(world,path);
+            var loaded=store.Load(path);
+            Assert.Equal(2,loaded.Choreographies.Count(c=>c.OrganizationId==PrintGroup && c.Outcome!=null));
+            Assert.Equal(meet ? MotifMotion.Civic : MotifMotion.Programme,loaded.MotifReviews.Last().Motion);
+        });
+    }
+
+    [Fact]
+    public void StandMandate_current_opinions_follow_disclosure_and_active_membership_without_rewriting_minutes()
+    {
+        var (world,game,_,_) = Hearing();
+        ResolveMandate(world,game,false);
+        var minutes=world.Decision(PrintGroup)!;
+        Assert.Equal(new CampaignSimulator.StandOpinions(PolicyPosition.Against,1,1,0,2),game.StandOpinionOf(PrintGroup));
+        game.SetPersonalMode(true);
+        game.ReflectOn(new(CivicTopic.PoliticalActivism,0,Importance.High,Importance.High,Disclosure.Private));
+        game.SetPersonalMode(false);
+        Assert.Equal(new CampaignSimulator.StandOpinions(PolicyPosition.Against,0,1,0,3),game.StandOpinionOf(PrintGroup));
+        game.ChangeMembershipStatus(PrintGroup, MandateSigner(world,true), MembershipStatus.InactiveMember);
+        Assert.Equal(new CampaignSimulator.StandOpinions(PolicyPosition.Against,0,0,0,3),game.StandOpinionOf(PrintGroup));
+        Assert.Equal(minutes,world.Decision(PrintGroup));
+        Assert.Equal(2,minutes.DeclaredStances.Count);
     }
 }

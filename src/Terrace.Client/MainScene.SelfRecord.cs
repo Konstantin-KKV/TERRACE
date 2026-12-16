@@ -186,6 +186,8 @@ public partial class MainScene
             {
                 CivicTopic.SupporterIndependence => T("Independence matters when the club offers to pay for displays.",
                     "Отношение к независимости влияет на обсуждение оплаты показов клубом."),
+                CivicTopic.PoliticalActivism => T("This informs the stand’s neutrality debate and signed appeals. Only views marked open appear in current public counts.",
+                    "Влияет на спор о нейтралитете и подпись под обращениями. В сводке группы учитываются только открытые позиции."),
                 CivicTopic.Traditionalism => T("Tradition matters when members consider changing admission rules.",
                     "Отношение к традициям влияет на обсуждение правил приёма новичков."),
                 _ => T("This opinion is part of your biography. The current council has no matching ballot.",

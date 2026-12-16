@@ -34,7 +34,7 @@ public sealed partial class JsonCampaignStore
             if (!MotifReview.NeedsVote(marks) || !MotifReview.Host(world,r.Owner,fixture,marks) ||
                 r.Motion==MotifMotion.Civic && (!TerraceMandate.Signed(marks) ||
                     !AllowsCivicPrint(world,r.Owner,history[note.Id].Single(),r.Day,history)) ||
-                !MotifReview.Allows(last?.Verdict,r.Motion,world.RequiresProgramme(r.Owner)) ||
+                !MotifReview.Allows(last,r.Motion,world.RequiresProgramme(r.Owner)) ||
                 last?.Entry().Id!=r.Previous || r.Day<last?.Day ||
                 (r.Motion==MotifMotion.Submit)!=(r.Voices.Length==0) ||
                 r.Voices.Any(v=>v==null || !Enum.IsDefined(v.Position) || !world.Characters.ContainsKey(v.Voter) ||
