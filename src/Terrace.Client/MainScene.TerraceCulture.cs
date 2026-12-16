@@ -338,6 +338,7 @@ public partial class MainScene
         };
         zoom.ItemSelected += index => _designCanvas.SetZoom(zoom.GetItemId((int)index) / 100f);
         header.AddChild(zoom);
+        BuildSketchEntrance(header);
         var marks = AddButton(registration, BiographyText("Guides", "Оси"), () => { });
         marks.Name = "design-guides";
         marks.ToggleMode = true;

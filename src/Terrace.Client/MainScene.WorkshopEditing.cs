@@ -949,34 +949,39 @@ public partial class MainScene
 
     // ---- presenting ----
 
-    private void PresentDesignCanvas(StandSector sector)
+    private void PresentDesignCanvas(StandSector sector) =>
+        PaintStandArtwork(sector, _draftLayers, HasSelectedLayer ? _selectedLayer : -1, _designCanvas, _sectionProof,
+            _syncRehearsalAudience, _draftLayers.Count < StandDesignCatalog.MaximumLayers);
+
+    private void PaintStandArtwork(StandSector sector, IReadOnlyList<DesignElement> layers, int selected,
+        StandDesignCanvas canvas, StandSectionProof stage, Action<bool> syncAudience, bool canAdd)
     {
-        var indices = Enumerable.Range(0, _draftLayers.Count).Where(index => LayerSound(_draftLayers[index], sector)).ToArray();
-        var sound = indices.Select(index => _draftLayers[index]).ToArray();
+        var indices = Enumerable.Range(0, layers.Count).Where(index => LayerSound(layers[index], sector)).ToArray();
+        var sound = indices.Select(index => layers[index]).ToArray();
         var composed = StandDesignGeometry.Compose(sector.Rows, sector.Columns, sound);
         var top = new int[sector.Rows, sector.Columns];
         for (var row = 0; row < sector.Rows; row++)
             for (var column = 0; column < sector.Columns; column++)
                 top[row, column] = composed[row, column] < 0 ? -1 : indices[composed[row, column]];
-        var boxes = _draftLayers
+        var boxes = layers
             .Select(layer => new StandDesignCanvas.LayerBox(new Rect2I(layer.Column, layer.Row, layer.Width, layer.Height), LayerSound(layer, sector), layer.Material, layer.Hidden))
             .ToArray();
         var pattern = StandDesignGeometry.Pattern(sector.Rows, sector.Columns, sound);
         char? Letter(int row, int column) => composed[row, column] < 0 ? null : StandDesignGeometry.Letter(sound[composed[row, column]], row, column);
         var club = _world.Clubs[GetSelectedOrganization().ClubId];
         var livery = TerraceDesign.ResolveClubTheme(club);
-        _sectionProof.ClubInk = livery.Palette.Accent;
-        if (!_launchResume) StandSectionProof.PrepareWorkshopPrint(_sectionProof.ClubInk);
-        _sectionProof.ClubTrim = livery.TextOnAccent;
-        _sectionProof.ClubMark = ClubBadge(club.Id);
-        _sectionProof.EndName = SectorShortName(sector).ToUpper(UiCulture);
-        _syncRehearsalAudience?.Invoke(sound.Length > 0);
-        _sectionProof.ShowPattern(pattern, Letter, (r, c) =>
+        stage.ClubInk = livery.Palette.Accent;
+        if (!_launchResume) StandSectionProof.PrepareWorkshopPrint(stage.ClubInk);
+        stage.ClubTrim = livery.TextOnAccent;
+        stage.ClubMark = ClubBadge(club.Id);
+        stage.EndName = SectorShortName(sector).ToUpper(UiCulture);
+        syncAudience?.Invoke(sound.Length > 0);
+        stage.ShowPattern(pattern, Letter, (r, c) =>
             composed[r,c] < 0 ? null : sound[composed[r,c]].Material, (r, c) =>
             composed[r,c] < 0 ? null : sound[composed[r,c]].Kind);
-        _designCanvas.Present(sector.Rows, sector.Columns, pattern,
+        canvas.Present(sector.Rows, sector.Columns, pattern,
             Letter,
-            top, boxes, HasSelectedLayer ? _selectedLayer : -1, _draftLayers.Count < StandDesignCatalog.MaximumLayers);
+            top, boxes, selected, canAdd);
     }
 
     /// <summary>Keeps the layer list in step with the draft without emptying it, so its keyboard position survives every edit.</summary>
