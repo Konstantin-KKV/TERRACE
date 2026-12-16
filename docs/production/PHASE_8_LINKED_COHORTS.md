@@ -1,8 +1,8 @@
 # Generational change in the two-country fixture
 
-The [complete yearly series](PHASE_8_LINKED_COHORTS.csv) uses the linked diagnostic. No player recruitment, currency or scripted votes. Each July the active observer changes between Niš and Dresden. Counts refer to distinct current members of the 67 registered organizations. A founder leaving the count can also be inactive. This is not a death model.
+The [complete yearly series](PHASE_8_LINKED_COHORTS.csv) uses the linked diagnostic. No player recruitment, currency or scripted votes. Each July the active observer changes between Niš and Dresden. These figures count distinct registered members of the 67 organizations, including people marked inactive. See the [separate roster series](PHASE_8_PEER_CENSUS.csv) from the later peer control. This is not a death model.
 
-| Seed | Seasons | Policy | Active | Of the original 264 | Members who arrived later | Last season away attendance | Guest claims waiting |
+| Seed | Seasons | Policy | Registered | Of the original 264 | Members who arrived later | Last season away attendance | Guest claims waiting |
 |---|---:|---|---:|---:|---:|---:|---:|
 | 99 | 5 | previous | 264 | 264 | 0 | 244 | 0 |
 | 99 | 5 | country openings | 378 | 230 | 148 | 358 | 1 |

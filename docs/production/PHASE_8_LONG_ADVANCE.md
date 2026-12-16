@@ -50,3 +50,7 @@ A separate `--linked` five-season control on seed 99 verified the year-1 and yea
 In Godot 4.7.2 .NET the existing `tools/qa/phase8_peer_route.gd` route passed in Russian at 1280×720 on a copy made by `--peer-slot` from that year-5 control. The history link from 2031-05-24 opened the correct match at Belgrade. The paid train carried three of five people including Jelena Tomić after two prior refusals. Jasna Rajković remained home. Saving and reopening preserved all transactions, plans, records and the date. Local evidence is in `Local-TERRACE/native-ru-1280x720-fastpeer/01-peer.png` and `02-match.png`. The native run did not load the 50-year file.
 
 Final branch regression using `DOTNET_PROCESSOR_COUNT=3 dotnet test Terrace.sln --no-restore -m:1` passed 406 simulation and 563 persistence tests with zero failures or skips.
+
+## Integrated control at fbd9879
+
+An independent run on the seed-99 year-50 input from the earlier 2128a62 series advanced from 2076-07-01 through 2077-07-01. It loaded in 31,374.9 ms and advanced in 19,370.2 ms (16,801.6 ms CPU, 1,514,007,344 allocated bytes). The 786 results, 213,399 events and uncompressed JSON SHA-256 `7B5E642B39C3C262A84192B2181B815BD719143B1B24BAFE8D70FD80A991121F` matched the pre-index run. These are individual observations on the development machine. The separate [century](PHASE_8_PEER_CENTURY.csv) uses another baseline.
