@@ -36,7 +36,11 @@ public partial class MainScene
 
     private const int CareerRecordPageSize = 10;
 
-    private string CareerUi(string key, params object[] args) => LocalText(CareerText, key, args);
+    private string CareerUi(string key, params object[] args) =>
+        key=="record-health-conflict" && PresentationSettingsDialog.BriefNotices
+            ? BriefAbsence() : LocalText(CareerText, key, args);
+
+    private string BriefAbsence()=>BiographyText("Absent · rest", "Пропуск · отдых");
 
     private static readonly IReadOnlyDictionary<string, (string English, string Russian)> CareerText =
         new Dictionary<string, (string English, string Russian)>(StringComparer.Ordinal)
@@ -750,17 +754,22 @@ public partial class MainScene
                         $" · в прогнозе −{fatigue} здоровья. До понедельника отдохните 2 ч, чтобы избежать потери.");
             }
             if (career.Opening == CareerOpening.Carer && !career.HelpedBefore(budget.Due, 7))
-                text += BiographyText(" · includes 8 for care", " · в том числе 8 за уход");
+                text += PresentationSettingsDialog.BriefNotices
+                    ? BiographyText(" · home support 8 included", " · помощь дома 8 включена")
+                    : BiographyText(" · includes 8 for care", " · в том числе 8 за уход");
             if (career.NeedsCover(budget.Due))
-                text += BiographyText(" · includes 13 for home help, −4 health. Spend time with family or help at home before Monday to avoid both.",
+                text += PresentationSettingsDialog.BriefNotices
+                    ? BiographyText(" · before Monday, family time or housework prevents a charge of 13 and −4 health",
+                        " · до понедельника побудьте с семьёй или помогите дома, чтобы избежать расхода 13 и потери 4 здоровья")
+                    : BiographyText(" · includes 13 for home help, −4 health. Spend time with family or help at home before Monday to avoid both.",
                     " · в том числе 13 за помощь по дому, здоровье −4. До понедельника можно побыть с семьёй или помочь по дому, чтобы избежать обеих потерь.");
             else if (budget.Due.DayNumber - career.StartedOn.DayNumber >= PersonalCareer.IntroDays
                 && !career.HelpedBefore(budget.Due, PersonalCareer.CoverInterval))
-                text += BiographyText(" · four weeks away from home limit passive recovery to 80. Outside help due on the first Monday costs 13.",
-                    " · без помощи дома четыре недели здоровье само восстанавливается лишь до 80. В первый понедельник месяца помощь обойдётся в 13.");
+                text += BiographyText(" · four weeks without family time or housework limit recovery to 80. On the first Monday of the month, home help costs 13 and health falls by 4.",
+                    " · без помощи дома четыре недели здоровье само восстанавливается лишь до 80. В первый понедельник месяца помощь обойдётся в 13, здоровье снизится на 4.");
             else if (budget.Due.DayNumber - career.StartedOn.DayNumber < PersonalCareer.IntroDays)
-                text += BiographyText(" · after 12 weeks, a month without helping at home costs 13 and 4 health on the first Monday.",
-                    " · после 12 недель месяц без помощи дома обойдётся в 13 и 4 здоровья в первый понедельник.");
+                text += BiographyText(" · after week 12, make time for family or housework every four weeks. Otherwise, on the first Monday of the month, costs rise by 13 and health falls by 4.",
+                    " · после 12-й недели уделяйте время семье или дому раз в четыре недели. Иначе в первый понедельник месяца расходы вырастут на 13, здоровье снизится на 4.");
             var shiftsDue = (career.AwayDays ?? []).Count(d => d.Choice == AwayDayChoice.StationShift
                 && d.Result == null && d.Day < budget.Due);
             if (shiftsDue > 0)
@@ -783,14 +792,22 @@ public partial class MainScene
             if (budget.Shortfall > 0 || budget.LastShortfall > 0)
             {
                 var warning = new List<string>();
-                if (budget.LastShortfall > 0) warning.Add(BiographyText($"Last week went without {Money(budget.LastShortfall)}",
-                    $"На прошлой неделе не хватило {Money(budget.LastShortfall)}"));
-                if (budget.Shortfall > 0) warning.Add(BiographyText($"Short by {Money(budget.Shortfall)} this week",
-                    $"На этой неделе не хватает {Money(budget.Shortfall)}"));
+                var brief = PresentationSettingsDialog.BriefNotices;
+                if (budget.LastShortfall > 0) warning.Add(brief
+                    ? BiographyText("Last week", "Прошлая неделя") + " −" + Money(budget.LastShortfall)
+                    : BiographyText($"Last week went without {Money(budget.LastShortfall)}",
+                        $"На прошлой неделе не хватило {Money(budget.LastShortfall)}"));
+                if (budget.Shortfall > 0) warning.Add(brief
+                    ? MatchDate(budget.Due) + " −" + Money(budget.Shortfall)
+                    : BiographyText($"Short by {Money(budget.Shortfall)} this week",
+                        $"На этой неделе не хватает {Money(budget.Shortfall)}"));
                 var health = PersonalCareer.ShortfallHealthCost;
                 var family = PersonalCareer.ShortfallSupportCost;
-                warning.Add(BiographyText($"Each shortfall costs {health} health and {family} family support.",
-                    $"Каждую неделю с нехваткой средств теряете {health} здоровья и {family} поддержки семьи."));
+                warning.Add(brief
+                    ? BiographyText($"Per affected week · health −{health}, family support −{family}",
+                        $"За неделю с дефицитом · здоровье −{health}, поддержка семьи −{family}")
+                    : BiographyText($"Each shortfall costs {health} health and {family} family support.",
+                        $"Каждую неделю с нехваткой средств теряете {health} здоровья и {family} поддержки семьи."));
                 OverviewLabel(shifts, string.Join(" · ", warning), 18, Burgundy).Name = "career-household-warning";
             }
         }
@@ -995,7 +1012,7 @@ public partial class MainScene
         AwayDayResult.NoTransport => BiographyText("The group did not travel", "Группа не выехала"),
         AwayDayResult.NoAccess => BiographyText("No longer eligible to travel", "Нет допуска к поездке с группой"),
         AwayDayResult.TimeConflict => BiographyText("Missed after a schedule change", "Планы сорвались из-за графика"),
-        AwayDayResult.HealthConflict => BiographyText("Missed due to poor health", "Пропуск по состоянию здоровья"),
+        AwayDayResult.HealthConflict => PresentationSettingsDialog.BriefNotices ? BriefAbsence() : BiographyText("Missed due to poor health", "Пропуск по состоянию здоровья"),
         AwayDayResult.Worked => BiographyText("Station shift completed", "Смена на вокзале отработана"),
         AwayDayResult.FamilyTime => BiographyText("Spent the day with family", "День с семьёй"),
         _ => choice switch

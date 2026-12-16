@@ -114,7 +114,7 @@ public partial class MainScene
                 amount = beat.Moment == StandMoment.Display ? 1 : 0;
             stage.ReviewExtent(amount,beat.Moment == StandMoment.Arrival ? progress : 1, sequence.PublicStudy,
                 beat.Moment == StandMoment.Display ? progress/.49f : -1);
-            stage.PresentAtmosphere(VisualLayers(beat.Layers),beat.Mood,progress,StandQuality,beat.Strength);
+            stage.PresentAtmosphere(beat.Layers,beat.Mood,progress,beat.Strength);
             if (playing) SoundTerrace((int)beat.Layers,beat.Mood,progress,beat.Strength,sequence.Away,participants);
             else EndTerraceSound();
         }

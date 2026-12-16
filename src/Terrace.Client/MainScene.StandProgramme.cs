@@ -59,17 +59,6 @@ public partial class MainScene
         _ => BiographyText("Draw", "Ничья")
     };
 
-    private static int VisualLayers(StandLayers layers)
-    {
-        if (PresentationSettingsDialog.ReducedLighting || PresentationSettingsDialog.DisableFlashes)
-            layers &= ~(StandLayers.Glow | StandLayers.Lamps);
-        if (PresentationSettingsDialog.ReducedSmoke) layers &= ~(StandLayers.Smoke | StandLayers.Haze);
-        return (int)layers;
-    }
-
-    private static int StandQuality => PresentationSettingsDialog.ReducedCrowdMotion ? 0 :
-        PresentationSettingsDialog.ReducedLighting || PresentationSettingsDialog.ReducedSmoke ? 1 : 2;
-
     private void ProgrammeRehearsal(Container row, StandSectionProof stage)
     {
         var list = Enum.GetValues<StandProgramme>();
@@ -77,8 +66,8 @@ public partial class MainScene
             BiographyText("Study only · order on the paid match ticket", "Примерка · заказ после оплаты эскиза на матч"),
             new[] { BiographyText("Print only", "Только эскиз") }
                 .Concat(list.Select(e => $"{EditionName(e)}  +{Money(StandEdition.Price(e))}")).ToArray());
-        studies.ItemSelected += index => stage.PresentAtmosphere(index == 0 ? 0 :
-            VisualLayers(MatchdaySequence.LayersFor(list[index - 1])), index == 0 ? 0 : 4, -1, StandQuality);
+        studies.ItemSelected += index => stage.PresentAtmosphere(index == 0 ? StandLayers.None :
+            MatchdaySequence.LayersFor(list[index - 1]), index == 0 ? 0 : 4, -1);
     }
 
     private void BindStandProgramme(VBoxContainer ground, HBoxContainer camera, MarginContainer aperture, StandSectionProof stage,
@@ -95,7 +84,7 @@ public partial class MainScene
         void Restore()
         {
             var preview = sample.Beats.FirstOrDefault(b => b.Moment == StandMoment.Display);
-            stage.PresentAtmosphere(VisualLayers(preview.Layers), preview.Mood, -1, StandQuality, preview.Seconds > 0 ? preview.Strength : 1);
+            stage.PresentAtmosphere(preview.Layers, preview.Mood, -1, preview.Seconds > 0 ? preview.Strength : 1);
             stage.StudyLight(light.Selected);
         }
         Restore();

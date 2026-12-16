@@ -36,7 +36,7 @@ internal static class PresentationSettingsDialog
     internal static bool ReducedMotion { get; private set; }
 
     private readonly record struct Access(bool DisableFlashes, bool ReducedLighting, bool ReducedSmoke,
-        bool ReducedCrowdMotion, bool DisableCameraShake, bool MuteAmbience, bool NeutralSymbols);
+        bool ReducedCrowdMotion, bool DisableCameraShake, bool MuteAmbience, bool NeutralSymbols, bool BriefNotices);
     private static Access _access;
     internal static bool DisableFlashes => ReducedMotion || _access.DisableFlashes;
     internal static bool ReducedLighting => _access.ReducedLighting;
@@ -45,6 +45,7 @@ internal static class PresentationSettingsDialog
     internal static bool DisableCameraShake => ReducedMotion || _access.DisableCameraShake;
     internal static bool MuteAmbience => _access.MuteAmbience;
     internal static bool NeutralSymbols => _access.NeutralSymbols;
+    internal static bool BriefNotices => _access.BriefNotices;
 
     private readonly record struct Levels(int Interface, int Environment, int Stadium, int Travel, int Chants,
         int Percussion, int Atmosphere)
@@ -344,6 +345,10 @@ internal static class PresentationSettingsDialog
         neutral.AccessibilityDescription = neutral.TooltipText = T(
             "Use text for flags, seals, motif lists and personal covers. Designs, match displays and original evidence stay visible.",
             "Заменяет флаги, печати, значки в списках и на обложках. Эскизы, показы на матчах и оригиналы в архиве остаются видны.");
+        var brief = Switch(right, "brief-notices", T("Brief health and household notices", "Кратко о здоровье и расходах"), initial.Access.BriefNotices);
+        brief.AccessibilityDescription = brief.TooltipText = T(
+            "Use short summaries for personal absences, care and tight budgets. Amounts, dates and gameplay effects are unchanged.",
+            "Краткие записи о пропусках, уходе и нехватке средств. Суммы, даты и последствия решений сохраняются.");
         // Show the effective overrides without losing the user's individual choices when reduced motion is turned off.
         void ShowOverrides(bool reduced)
         {
@@ -383,7 +388,7 @@ internal static class PresentationSettingsDialog
                 size.GetSelectedId(),
                 scale.Selected == 1, Levels.Read(channel => (int)gains[channel].Value), reducedMotion.ButtonPressed,
                 new Access(Preference(flashes), lighting.ButtonPressed, smoke.ButtonPressed, Preference(crowd),
-                    Preference(shake), mute.ButtonPressed, neutral.ButtonPressed));
+                    Preference(shake), mute.ButtonPressed, neutral.ButtonPressed, brief.ButtonPressed));
             if (!Write(chosen))
             {
                 status.Text = T(
@@ -426,10 +431,16 @@ internal static class PresentationSettingsDialog
 
     private static void Apply(Window window, Settings settings)
     {
+        var effectsChanged = ReducedMotion != settings.ReducedMotion ||
+            _access.DisableFlashes != settings.Access.DisableFlashes ||
+            _access.ReducedLighting != settings.Access.ReducedLighting ||
+            _access.ReducedSmoke != settings.Access.ReducedSmoke ||
+            _access.ReducedCrowdMotion != settings.Access.ReducedCrowdMotion;
         ReducedMotion = settings.ReducedMotion;
         var refresh = _access.NeutralSymbols != settings.Access.NeutralSymbols;
         _access = settings.Access;
         if (refresh) SymbolBlock.Refresh(window.GetTree());
+        if (effectsChanged) StandSectionProof.RefreshEffects(window.GetTree());
         foreach (var channel in Enum.GetValues<PresentationAudio.Channel>())
             PresentationAudio.SetGain(channel, settings.Mix.For(channel));
         AudioServer.SetBusMute(MasterBus, settings.Volume == 0);
@@ -508,7 +519,7 @@ internal static class PresentationSettingsDialog
         bool On(string key) => ReadInt(config, key, 0) == 1;
         settings = new Settings(volume, fullscreen, sizeId, larger, mix, On("reduced_motion"),
             new Access(On("disable_flashes"), On("reduced_lighting"), On("reduced_smoke"), On("reduced_crowd_motion"),
-                On("disable_camera_shake"), On("mute_ambience"), On("neutral_symbols")));
+                On("disable_camera_shake"), On("mute_ambience"), On("neutral_symbols"), On("brief_notices")));
         return true;
     }
 
@@ -537,6 +548,7 @@ internal static class PresentationSettingsDialog
         config.SetValue(Section, "reduced_crowd_motion", settings.Access.ReducedCrowdMotion ? 1 : 0);
         config.SetValue(Section, "disable_camera_shake", settings.Access.DisableCameraShake ? 1 : 0);
         config.SetValue(Section, "neutral_symbols", settings.Access.NeutralSymbols ? 1 : 0);
+        config.SetValue(Section, "brief_notices", settings.Access.BriefNotices ? 1 : 0);
         config.SetValue(Section, "mute_ambience", settings.Access.MuteAmbience ? 1 : 0);
         config.SetValue(Section, "reduced_motion", settings.ReducedMotion ? 1 : 0);
         foreach (var channel in Enum.GetValues<PresentationAudio.Channel>())

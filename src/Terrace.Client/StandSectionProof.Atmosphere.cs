@@ -1,15 +1,21 @@
 using Godot;
 using System;
 using Terrace.Application;
+using Cue = Terrace.Simulation.StandLayers;
 
 public partial class StandSectionProof
 {
-    // Bit mask at the client boundary. The caller has already resolved permissions,
-    // expense and participation. A projection never writes to the campaign.
-    [Flags]
-    private enum Cue
+    // Retain the layers authorised by the simulation. Filtering the last visible
+    // mask a second time would lose layers when the player restores a preference.
+    private const string ProgrammeGroup = "terrace-stand-programme";
+    private Cue _programme;
+
+    internal static void RefreshEffects(SceneTree tree)
     {
-        Glow = 1, Smoke = 2, Paper = 4, Streamers = 8, Scarves = 16, Flags = 32, Lamps = 64, Haze = 128
+        if (tree == null) return;
+        foreach (var node in tree.GetNodesInGroup(ProgrammeGroup))
+            if (node is StandSectionProof stage && !stage.IsQueuedForDeletion())
+                stage.PresentAtmosphere(stage._programme, (int)stage._mood, stage._cueProgress, stage._intensity);
     }
 
     private enum Mood
@@ -27,10 +33,17 @@ public partial class StandSectionProof
 
     // Negative progress follows the existing rehearsal/replay clock.
     // Otherwise the caller may step through a cue or hold a historical still.
-    internal void PresentAtmosphere(int cues, int mood, float progress, int quality, float intensity = 1f)
+    internal void PresentAtmosphere(Cue cues, int mood, float progress, float intensity = 1f)
     {
+        if (!IsInGroup(ProgrammeGroup)) AddToGroup(ProgrammeGroup);
+        _programme = cues;
+        if (PresentationSettingsDialog.ReducedLighting || PresentationSettingsDialog.DisableFlashes)
+            cues &= ~(Cue.Glow | Cue.Lamps);
+        if (PresentationSettingsDialog.ReducedSmoke) cues &= ~(Cue.Smoke | Cue.Haze);
+        int quality = PresentationSettingsDialog.ReducedCrowdMotion ? 0 :
+            PresentationSettingsDialog.ReducedLighting || PresentationSettingsDialog.ReducedSmoke ? 1 : 2;
         _cueProgress = progress < 0 ? -1 : Math.Clamp(progress, 0, 1);
-        var next = ((Cue)(cues & 255), (Mood)Math.Clamp(mood,0,9), Math.Clamp(quality,0,2), Math.Clamp(intensity,0,1));
+        var next = (cues, (Mood)Math.Clamp(mood,0,9), quality, Math.Clamp(intensity,0,1));
         if ((_cues,_mood,_quality,_intensity) != next || !HasMeta("atmosphere_cues"))
         {
             (_cues,_mood,_quality,_intensity) = next;

@@ -63,6 +63,7 @@ func run() -> void:
         bills.back().Source==private_id and health==(100 if reserve else 95) and delivered.size()==(1 if reserve else 0) and
         (node("career-pantry")!=null)==reserve,"Incorrect household debit, shortage or delivery count"):return
     if not await capture_folio("05-result.png",node("career-household")):return
+    if OS.get_cmdline_user_args().has("--brief") and not await notice_case(after):return
     if not await click("campaign-career-mode",true) or not await depot():return
     if reserve:
         var slip:Dictionary=delivered[0]
@@ -83,3 +84,63 @@ func run() -> void:
     elif not check(node("pantry-slip")==null and not after.has("Pantry"),"Holding donations gave aid"):return
     print("GODOT PANTRY PASS ",choose("EN","RU")," ",root.size," supplied=",reserve," health=",health," debit=19")
     root.close_requested.emit()
+
+func pref_key(panel:Window,id:String) -> bool:
+    var command:=panel.find_child("presentation-"+id,true,false) as Button
+    if not check(command!=null and command.is_visible_in_tree() and not command.disabled,
+        "Expected an enabled preference "+id):return false
+    command.grab_focus()
+    await process_frame
+    for down in [true,false]:
+        var event:=InputEventKey.new()
+        event.pressed=down
+        event.keycode=KEY_SPACE
+        panel.push_input(event,true)
+        await process_frame
+    for i in 8:await process_frame
+    return true
+
+func set_notices(before:bool,apply:bool,shot:=false)->bool:
+    if not await click("presentation-open",true):return false
+    var panel:=current_scene.find_child("presentation-settings",true,false) as ConfirmationDialog
+    var setting:=panel.find_child("presentation-brief-notices",true,false) as CheckButton
+    if not check(setting!=null and setting.button_pressed==before and not setting.tooltip_text.is_empty(),
+        "Missing, reset or unexplained preference"):return false
+    if not await pref_key(panel,"brief-notices"):return false
+    var available:=root.get_visible_rect()
+    if not check(setting.button_pressed!=before and Rect2(Vector2.ZERO,panel.size).encloses(setting.get_global_rect()) and
+        available.encloses(Rect2(panel.position,panel.size)),"Preference or dialog clipped "+str([available,panel.position,panel.size,setting.get_global_rect(),setting.button_pressed])):return false
+    if shot and not await capture("05a-setting.png"):return false
+    if not await pref_key(panel,"apply" if apply else "cancel"):return false
+    var config:=ConfigFile.new()
+    if not check(config.load("user://presentation.cfg")==OK and
+        config.get_value("presentation","brief_notices",-1)==int(not before if apply else before),
+        "Invalid saved preference"):return false
+    return true
+
+func notice_case(after:Dictionary)->bool:
+    var warning:=node("career-household-warning") as Label
+    if not check(warning!=null and choose("Each shortfall","Каждую неделю") in warning.text,"Missing initial detail"):return false
+    var original:=warning.text
+    if not await set_notices(false,true,true):return false
+    warning=node("career-household-warning") as Label
+    if not check(warning!=null and warning.is_visible_in_tree() and warning.text!=original and
+        choose("Last week","Прошлая неделя") in warning.text and "−5" in warning.text and "−8" in warning.text,
+        "Expected a brief summary, both consequences and a live refresh"):return false
+    var brief:=warning.text
+    if not await capture_folio("05b-brief.png",node("career-household")):return false
+    if not await set_notices(true,false) or not check((node("career-household-warning") as Label).text==brief and
+        await read_pointer_save()==after,"Cancel changed the campaign or preference"):return false
+    if not check(change_scene_to_file("res://StartScene.tscn")==OK,"Could not return to menu"):return false
+    await scene_changed
+    for i in 6:await process_frame
+    if not await click("start-continue",true):return false
+    var deadline:=Time.get_ticks_msec()+30000
+    while node("read-day")==null and Time.get_ticks_msec()<deadline:await process_frame
+    if not await click("read-day",true):return false
+    if not check((node("career-household-warning") as Label).text==brief,"Lost brief status on scene change"):return false
+    if not await set_notices(true,true):return false
+    if not check((node("career-household-warning") as Label).text==original and await read_pointer_save()==after,
+        "Failed to recover the original detail and ledger"):return false
+    print("GODOT NOTICES PASS ",choose("EN","RU")," ",root.size," apply cancel reopen restore")
+    return true

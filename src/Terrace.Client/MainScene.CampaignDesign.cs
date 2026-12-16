@@ -180,11 +180,14 @@ public partial class MainScene
         var display = AddButton(system, Ui("display-settings"), () =>
         {
             CloseToolStrip();
+            bool briefBefore=PresentationSettingsDialog.BriefNotices;
             PresentationSettingsDialog.Open(this, _russian, () =>
             {
                 UpdateChantVolume();
                 ShowChantAudioButton();
                 if (FindChild("matchday-replay", true, false) is Button replay) SetReplayAccess(replay);
+                if (briefBefore!=PresentationSettingsDialog.BriefNotices && _world.Career is {IsPersonalMode:true})
+                    RefreshPersonalCareer();
             });
         });
         display.Name = "presentation-open";

@@ -23,7 +23,7 @@ public partial class MainScene
         SectionEntry.Present=>BiographyText("I was there","Посещение подтверждено"),
         SectionEntry.Football=>BiographyText("At the football match","На футболе"),
         SectionEntry.Away=>BiographyText("Out of town","В другом городе"),
-        SectionEntry.Unwell=>BiographyText("Missed through illness","Пропуск по здоровью"),
+        SectionEntry.Unwell=>PresentationSettingsDialog.BriefNotices ? BriefAbsence() : BiographyText("Missed through illness","Пропуск по здоровью"),
         _=>BiographyText("Schedule changed","Не хватило времени")
     };
 
