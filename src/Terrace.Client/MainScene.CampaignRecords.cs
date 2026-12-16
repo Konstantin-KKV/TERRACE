@@ -209,6 +209,7 @@ public partial class MainScene
                 BannerRestoration.LedgerCategory => BiographyText("Banner repair", "Ремонт баннера"),
                 "Branch allocation (restricted)" => BiographyText("Branch grant", "Перевод отделению"),
                 "Restricted allocation received" => BiographyText("Grant received", "Получен перевод"),
+                MatchGrant.Account => LedgerCategoryText(entry.Category),
                 "Restricted fund spending" => BiographyText("Fund spending", "Целевой расход"),
                 "Restricted funds spent off purpose" => BiographyText("Off-purpose use", "Нецелевой расход"),
                 "Allocation returned at split" => BiographyText("Returned grant", "Возврат средств"),
@@ -735,6 +736,7 @@ public partial class MainScene
         SecondSectorPrint.Category => BiographyText("Second sector", "Второй сектор"),
         StandEdition.Category => BiographyText("Stand programme", "Программа показа"),
         ChoreographyCatalog.LedgerCategory => Ui("ledger-display"),
+        MatchGrant.Account => BiographyText("Matchday reimbursement","Возмещение за матч"),
         "Away travel" => Ui("ledger-travel"),
         MatchdayPlanCancellation.RefundLedgerCategory => BiographyText("Away travel refund", "Возврат за выезд"),
         "Matchday preparation" => Ui("ledger-preparation"),
@@ -765,6 +767,8 @@ public partial class MainScene
 
     private string LedgerCounterparty(FinancialTransaction transaction, OrganizationId organization)
     {
+        if (transaction.Category==MatchGrant.Account)
+            return transaction.Source=="Travel donations" ? BiographyText("Travel donations","Сбор на выезд") : BiographyText("Banner donations","Сбор на баннер");
         if (SectionPayment(organization,transaction) is { } section)
             return SectionTitle(section.Game)+"   /   "+MatchDate(section.Day);
         if (transaction.Category is GoodsRun.Cost or GoodsRun.Refund or GoodsRun.Income)
@@ -1032,6 +1036,7 @@ public partial class MainScene
         "MatchdayPlanConfirmed" => Ui("archive-booking-kind"),
         MatchdayPlanCancellation.HistoryType => BiographyText("Away travel cancelled", "Отмена выезда"),
         CampaignSimulator.ExchangeTravelWithdrawalHistoryType => ExchangeUi("withdrawal-record"),
+        MatchGrant.Evidence => LedgerCategoryText(MatchGrant.Account),
         HarbourCharter.Evidence => BiographyText("Port programme register","Реестр программок порта"),
         MotifReview.Issued => BiographyText("Signed print","Печать согласована"),
         MotifReview.Evidence => BiographyText("Design minutes","Обсуждение эскиза"),
@@ -1071,6 +1076,11 @@ public partial class MainScene
 
     private string ArchiveText(VisibleHistoryEntry entry)
     {
+        if (entry.Type==MatchGrant.Evidence)
+            foreach (var fund in _world.RestrictedFunds.Where(f=>f.HolderId==GetSelectedOrganization().Id))
+                if (fund.Movements.FirstOrDefault(m=>m.HistoryId==entry.Id && m.Kind==FundMovementKind.Released &&
+                    m.ExpenseId?.StartsWith(MatchGrant.Prefix,StringComparison.Ordinal)==true) is { } release)
+                    return GrantSummary(fund,release);
         if (entry.Type == HarbourCharter.Evidence && _world.Harbour is { } port && port.Owner==GetSelectedOrganization().Id)
         {
             var country = _world.Cities[port.City].CountryId;

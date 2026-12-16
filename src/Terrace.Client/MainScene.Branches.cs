@@ -427,7 +427,9 @@ public partial class MainScene
         _budgetReviewFile.Name = "budget-review-file";
         Rule(section, RuleInk, 1);
         BoldLabel(section, BiographyText("Budget expenses", "Расходы по бюджету"), 21, Burgundy);
-        _expenseButtons = new HFlowContainer();
+        _matchGrants = new VBoxContainer { Name="match-grant-book" };
+        section.AddChild(_matchGrants);
+        _expenseButtons = new HFlowContainer { Name="budget-expense-options" };
         section.AddChild(_expenseButtons);
         Rule(section, RuleInk, 1);
         BoldLabel(section, BiographyText("Restricted fundraising", "Целевые сборы"), 21, Burgundy);
@@ -512,6 +514,7 @@ public partial class MainScene
         _budgetReviewFile.Visible = _lastBudgetReview is { } record && _simulator.HistoryTextFor(record, organization.Id) is not null;
         _budgetReviewFile.SetMeta("history_id", _lastBudgetReview?.Value.ToString("N") ?? string.Empty);
 
+        RefreshMatchGrants(organization);
         ClearChildren(_expenseButtons);
         foreach (var expense in view.Expenses)
         {
@@ -541,12 +544,14 @@ public partial class MainScene
         foreach (var fundraiser in view.Fundraisers)
         {
             var purposeId = fundraiser.PurposeId;
-            SetAvailability(AddButton(_fundraiserButtons, BiographyText($"{fundraiser.Label} (about {fundraiser.ExpectedAmount:0})", $"Сбор: {LedgerPurpose(purposeId)} (около {Money(fundraiser.ExpectedAmount)})"), () => RunBudgetAction(() =>
+            var collect=AddButton(_fundraiserButtons, BiographyText($"{fundraiser.Label} (about {fundraiser.ExpectedAmount:0})", $"Сбор: {LedgerPurpose(purposeId)} (около {Money(fundraiser.ExpectedAmount)})"), () => RunBudgetAction(() =>
             {
                 var fund = _simulator.HoldFundraiser(GetSelectedOrganization().Id, purposeId);
                 return BiographyText($"Members gave. The fund for {BranchPolicy.PurposeLabel(fund.PurposeId)} now holds {fund.Balance:0.00}; donors restricted it to that purpose.",
                     $"Участники внесли деньги. Баланс фонда «{LedgerPurpose(fund.PurposeId)}» — {Money(fund.Balance)}. Взносы можно потратить только на указанную цель.");
-            })), _russian && fundraiser.UnavailableReason == CampaignSimulator.FundCovered
+            }));
+            collect.Name="budget-collect-"+purposeId;
+            SetAvailability(collect, _russian && fundraiser.UnavailableReason == CampaignSimulator.FundCovered
                 ? "В фонде уже есть деньги на год работы или на самый дорогой проект. Сначала используйте собранные средства."
                 : fundraiser.UnavailableReason);
         }

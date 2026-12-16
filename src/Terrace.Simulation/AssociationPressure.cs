@@ -29,9 +29,14 @@ public sealed partial class CampaignSimulator
             && t.Amount < 0 && !earmarked.Contains(t.Id)
             && t.Category is "Community event" or "Fanzine printing" or "Anniversary print")
             .Sum(t => t.Amount);
+        // Reimbursements reduce the sample for their invoice, not for the day cash was released.
+        var grants = _world.RestrictedFunds.Where(f => f.HolderId == id).SelectMany(f => f.Movements)
+            .Where(m => m.Kind == FundMovementKind.Released && m.On < day
+                && m.ExpenseId?.StartsWith(MatchGrant.Prefix,StringComparison.Ordinal)==true)
+            .ToDictionary(m => m.ExpenseId!, m => m.Amount);
         spent += _world.MatchdayPlans.Where(p => p.OrganizationId == id && p.Cancellation == null
             && p.Outcome is { } o && o.ResolvedOn >= since && o.ResolvedOn < day && !earmarked.Contains(p.TransactionId))
-            .Sum(p => p.Cost);
+            .Sum(p => p.Cost - (grants.Count==0 ? 0m : grants.GetValueOrDefault(MatchGrant.Prefix+p.Id.Value.ToString("N"))));
         var floor = bills + Math.Max(12 * due, spent);
         return (floor, floor + 6 * due, bills, spent);
     }

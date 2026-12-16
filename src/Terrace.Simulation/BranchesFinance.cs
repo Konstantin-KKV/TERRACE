@@ -222,6 +222,7 @@ public sealed partial class CampaignSimulator
     private string? SiteUnavailableReason(Organization parent, BranchSite site)
     {
         if (!IsPlayerControlled(parent.Id)) return OnlySelected;
+        if (site.Id==BranchPolicy.Kalinovka && MatchGrant.LocalProjects(_world,parent)) return "The depot is outside this club's region.";
         if (AffiliatedLink(parent.Id) is { } own)
             return $"{parent.Name} is itself a branch of {OrganizationNameOf(own.ParentId)}; only an organization standing on its own can found branches.";
         if (LocalityOf(parent) == site.Locality)
@@ -490,7 +491,8 @@ public sealed partial class CampaignSimulator
             ? CommunityEventCatalog.Events.Max(t => CommunityTerms(t, CommunityEventScale.Open).Cost)
             : BranchPolicy.Expenses.Where(e => e.PurposeId == purpose).Max(e => e.Cost);
         var since = _world.CurrentDate.AddYears(-1);
-        var used = gifts.SelectMany(f => f.Movements).Where(m => m.Kind == FundMovementKind.PurposeSpend
+        var used = gifts.SelectMany(f => f.Movements).Where(m => (m.Kind == FundMovementKind.PurposeSpend
+            || m.Kind == FundMovementKind.Released && m.ExpenseId?.StartsWith(MatchGrant.Prefix,StringComparison.Ordinal)==true)
             && m.On > since).Sum(m => m.Amount);
         return gifts.Where(f => f.IsOpen).Sum(f => f.Balance) >= Math.Max(used, largest);
     }
@@ -551,6 +553,7 @@ public sealed partial class CampaignSimulator
         if (!IsPlayerControlled(organizationId)) return OnlySelected;
         if (_world.ExpensePayments.FirstOrDefault(item => item.OrganizationId == organizationId && item.ExpenseId == expenseId) is { } paid)
             return $"{organization.Name} already paid for this on {paid.PaidOn:yyyy-MM-dd}.";
+        if (MatchGrant.LocalProjects(_world,organization)) return "Use a completed local match receipt instead.";
         if (fundId is not { } id)
             return expense.Cost > organization.Cash
                 ? $"{organization.Name} cannot pay it from ordinary cash: {expense.Cost:0.00} units needed, {organization.Cash:0.00} available."
@@ -1066,6 +1069,7 @@ public sealed partial class CampaignSimulator
         var sites = new List<BranchSiteOption>();
         foreach (var site in BranchPolicy.PilotSites)
         {
+            if (site.Id==BranchPolicy.Kalinovka && MatchGrant.LocalProjects(_world,organization)) continue;
             var siteReason = SiteUnavailableReason(organization, site);
             var locals = LocalSupporters(organization, site);
             var known = locals.Select(id => $"{Name(id)} ({(organization.Members.TryGetValue(id, out var status) ? $"our {status}" : "in no group")})").ToList();
@@ -1150,7 +1154,9 @@ public sealed partial class CampaignSimulator
         var granted = _world.RestrictedFunds.Where(fund => fund.GrantorId == organizationId && fund.IsOpen)
             .Select(fund => $"{OrganizationNameOf(fund.HolderId)} holds {fund.Balance:0.00} of our allocation for {BranchPolicy.PurposeLabel(fund.PurposeId)}.").ToList();
 
-        var expenses = BranchPolicy.Expenses.Select(expense =>
+        var local = MatchGrant.LocalProjects(_world,organization);
+        var expenses = BranchPolicy.Expenses.Where(e => !local || _world.ExpensePayments.Any(
+            paid => paid.OrganizationId==organizationId && paid.ExpenseId==e.Id)).Select(expense =>
         {
             var paid = _world.ExpensePayments.FirstOrDefault(item => item.OrganizationId == organizationId && item.ExpenseId == expense.Id);
             var options = new List<PaymentOptionView> { new(null, "Pay from ordinary cash", ExpenseUnavailableReason(organizationId, expense.Id, null)) };

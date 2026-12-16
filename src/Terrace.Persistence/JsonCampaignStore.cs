@@ -126,7 +126,8 @@ public sealed partial class JsonCampaignStore
     internal const int StandReliefVersion = 97;
     internal const int TerraceMandateVersion = 98;
     internal const int HarbourVersion = 99;
-    public const int CurrentFormatVersion = HarbourVersion;
+    internal const int MatchGrantVersion = 100;
+    public const int CurrentFormatVersion = MatchGrantVersion;
 
     private static bool UsesTypefaces(WorldState world) => world.StandDesigns.Any(d =>
         d.Revisions.Any(r => r.Layers.Any(l => l.Typeface != StandTypeface.Campaign)));
@@ -155,7 +156,9 @@ public sealed partial class JsonCampaignStore
             ClubTrust = world.ClubTrust,
             NorthRoom = world.NorthRoom,
             Harbour = world.Harbour,
-            FormatVersion = world.Harbour != null ? HarbourVersion
+            FormatVersion = world.RestrictedFunds.Any(f=>f.Movements.Any(m=>
+                m.ExpenseId?.StartsWith(MatchGrant.Prefix,StringComparison.Ordinal)==true)) ? MatchGrantVersion
+                : world.Harbour != null ? HarbourVersion
                 : world.PolicyDisputes.Any(TerraceMandate.IsPolicy) ? TerraceMandateVersion
                 : world.StandBreaks.Count>0 ? StandReliefVersion
                 : world.StandDebates.Count>0 ? StandDebateVersion
@@ -767,6 +770,7 @@ public sealed partial class JsonCampaignStore
         ValidateTerraceMandates(world, snapshot);
         RestoreMotifReviews(world,snapshot);
         RestoreHarbour(world,snapshot);
+        ValidateMatchGrants(world,snapshot.FormatVersion);
         return world;
     }
 

@@ -8,6 +8,24 @@ namespace Terrace.SimulationHarness;
 // Isolated, real September save just before the first eligible reserve review.
 internal static class RegionalReserveSlot
 {
+    internal static int Grant(string file,bool away)
+    {
+        if (Path.Exists(file)) return 1;
+        var id=RegionalCircuitCampaign.CustomsHouseStand;
+        var world=CircuitStarts.Create(99,false,id);
+        var game=CampaignSimulator.ForLivePilot(world);
+        var fixture=world.Fixtures.Single(f=>f.Kind==FootballFixtureKind.Club &&
+            (away?f.AwayClubId:f.HomeClubId)==world.Organizations[id].ClubId &&
+            f.Date==new DateOnly(2026,7,away?24:10));
+        var booking=game.ConfirmMatchdayPlan(id,fixture.Id,away?MatchdayPlanCatalog.AwayRail:MatchdayPlanCatalog.HomeBanner);
+        game.AdvanceTo(fixture.Date);
+        var attendance=world.MatchdayPlans.Single(b=>b.Id==booking.Id).Outcome!.Attendance;
+        var store=new JsonCampaignStore();
+        store.Save(world,file);
+        Console.WriteLine($"Regional grant {world.CurrentDate:yyyy-MM-dd} · cash {world.Organizations[id].Cash} · cost {booking.Cost} · attended {attendance}");
+        return attendance>0 && store.Load(file).CurrentDate==fixture.Date?0:1;
+    }
+
     internal static int Run(string file,bool spend)
     {
         if (Path.Exists(file)) return 1;

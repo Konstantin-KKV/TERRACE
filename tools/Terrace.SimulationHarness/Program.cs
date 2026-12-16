@@ -21,6 +21,9 @@ if (args.FirstOrDefault() == "--contribution-slot")
     return args.Length == 4 ? ContributionSlot.Prepare(args[1],args[2],args[3]) : Fail("Use --contribution-slot <source> <new file> <Journey|Edition|Archive>.");
 if (args.FirstOrDefault() == "--office-slot")
     return args.Length == 4 ? SeasonOfficeSlot.Prepare(args[1], args[2], args[3]) : Fail("Use --office-slot <source> <new file> <travel|handover|capacity>.");
+if (args.FirstOrDefault() == "--grant-slot")
+    return args.Length==3 && args[2] is "away" or "home"
+        ? RegionalReserveSlot.Grant(args[1],args[2]=="away") : Fail("Use --grant-slot <new file> <home|away>.");
 if (args.FirstOrDefault() == "--reserve-slot")
     return args.Length==3 && args[2] is "hold" or "spend"
         ? RegionalReserveSlot.Run(args[1],args[2]=="spend") : Fail("Use --reserve-slot <new file> <hold|spend>.");

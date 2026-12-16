@@ -32,6 +32,7 @@ public partial class MainScene
                 FundMovementKind.PurposeSpend => "Целевой расход",
                 FundMovementKind.OffPurposeSpend => "Нецелевой расход",
                 FundMovementKind.Returned => "Возврат",
+                FundMovementKind.Released when move.ExpenseId?.StartsWith(MatchGrant.Prefix,StringComparison.Ordinal)==true => "Возмещение",
                 _ => "Ограничение снято"
             };
             var note = move.Kind == FundMovementKind.Credit
