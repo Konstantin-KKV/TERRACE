@@ -467,3 +467,7 @@ The [trust](../qa/PHASE_8_CLUB_TRUST.md) grants a seat by attendance and a licen
 ## Through 067715f
 
 V756 now uses real stamps, primary-club attendance rules and the existing journey ledger. Additional sympathies can coexist across seasons. Next connect optional disclosure to an actual trip, simultaneous primary fixture, named contacts and time costs. Keep relationship knowledge private. Family and relocation paths require their own historical sources before adding choices. Preserve every prior club and venue as recorded.
+
+## Through f239096
+
+V756 now includes the personal consequence of an actual missed game. Use documented private history before offering a reaction. Next separate self-described origins from residence and link optional family traditions to actual family time. Preserve a new supporter's ability to keep their previous choice or follow more than one team.

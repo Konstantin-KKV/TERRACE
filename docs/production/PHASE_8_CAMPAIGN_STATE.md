@@ -117,3 +117,7 @@ Format 86 adds the optional reading room. The group may decline to renovate. A c
 ## Through 067715f
 
 Optional v87 after the first declaration. The full suite passed 416 simulation and 813 persistence tests. Two simultaneous secondary clubs and a next-season return have automated evidence. The two native branches cover one additional club. The registers each contain 790 rows, including 164 implemented (95 scoped passes, 69 for recheck), 558 partial, 67 missing and one blocked. Next test how voluntary disclosure to a specific acquaintance affects that person's willingness to spend time together without issuing a collective verdict. Preserve known and private signals separately.
+
+## Through f239096
+
+Version 88 requires a conversation. Both registers have 165 implemented (96 scoped passes, 69 awaiting recheck), 558 partial, 66 missing, one blocked. All 1,233 automated tests and eight bilingual native cases for the new and silent branches passed. Preserve the earlier recovery at da8a164. Continue with primary origin, residence and separate family influence. Do not infer identity or allegiance from a postcode or a family activity.

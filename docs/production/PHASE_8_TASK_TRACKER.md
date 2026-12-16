@@ -762,7 +762,7 @@ Initial code audit at e207e86. Implemented denotes a code path subject to retest
 | P8-756 | Give characters one primary club and multiple secondary sympathies where appropriate. | 03 | 00 | World | Partial | Partial | [V756](PHASE_8_MASTER_PLAN.md#v756) · Two optional clubs in 2027, strength and NPCs outstanding | 067715f |
 | P8-757 | Distinguish hometown affiliation, family heritage, preference and residence. | 03 | 00 | World | Partial | Partial | [V756](PHASE_8_MASTER_PLAN.md#v756) | e207e86 |
 | P8-758 | Let affection for clubs develop through relocation, international friendships and meaningful experiences. | 03 | 00 | World | Implemented | Pilot pass | [V756](PHASE_8_MASTER_PLAN.md#v756) · SecondColours · passport pair, paid clash, pause, 2027 return and original stamps | 067715f |
-| P8-759 | Introduce disagreements about multiple club affiliations. | 03 | 00 | World | Missing | Open | [V756](PHASE_8_MASTER_PLAN.md#v756) | e207e86 |
+| P8-759 | Introduce disagreements about multiple club affiliations. | 03 | 00 | World | Implemented | Pilot pass | [V756](PHASE_8_MASTER_PLAN.md#v756) · ClubConversation · two actual answers, optional follow-up and silence | f239096 |
 | P8-760 | Allow exceptional club loyalty changes without turning them into a progression exploit. | 03 | 00 | World | Missing | Open | [V756](PHASE_8_MASTER_PLAN.md#v756) | e207e86 |
 | P8-761 | Support individuals loyal to former or dissolved clubs. | 03 | 00 | World | Missing | Open | [V756](PHASE_8_MASTER_PLAN.md#v756) | e207e86 |
 | P8-762 | Preserve club-affiliation history. | 03 | 00 | World | Implemented | Pilot pass | [V756](PHASE_8_MASTER_PLAN.md#v756) · SecondColours · passport pair, paid clash, pause, 2027 return and original stamps | 067715f |
