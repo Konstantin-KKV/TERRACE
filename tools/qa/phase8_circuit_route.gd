@@ -119,6 +119,10 @@ func run() -> void:
             var moves: Array = future.get("History",[]).filter(func(h):return h.Type == "LeagueDivisionChanges")
             if not check(moves.size()==1,"No promotion "+str(future.get("CurrentDate"))):return
             if not await click(choose("Load","Загрузить")):return
+            for frame in 900:
+                if named_control("campaign-loading") == null:break
+                await process_frame
+            if not check(named_control("campaign-loading") == null, "Timed out opening new season"):return
             if not await click(choose("Organization mode","Режим группы")):return
             if not await click("nav-world",true):return
             if not await capture("08-next-season.png"):return
