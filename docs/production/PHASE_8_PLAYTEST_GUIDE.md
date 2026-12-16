@@ -1,0 +1,11 @@
+# Phase 8 · Private playtest
+
+Start from a fresh test profile. Keep the [eleven pilot controls](PHASE_73_PLAYTEST_GUIDE.md) independent. Record revision, locale, viewport, start, seed and previous save format.
+
+1. Choose a league and an actual community. Find the next home match and one trip. Explain origin, jurisdiction, budget and what is merely a reference ground. Reload the selected group.
+2. Follow a personal career without taking office. Accept and decline voluntary work. Compare time, costs, contacts and later opportunities to the officeholder route.
+3. Try a first banner, leave during practice and return. Check no fee on preview. Compare a paid print to a later revision, then inspect the match and archive.
+4. Distinguish the match score from a personal report and others' reactions. Confirm costs, attribution, privacy and consequences after loading.
+5. For a changing restriction compare two seeds, preserve a past decision and check how attendance and budget respond. Examine dissent and recovery over time.
+
+Use [acceptance cases](PHASE_8_ACCEPTANCE_MATRIX.md) to determine which paths are actually available. Report missing pathways explicitly. Collect the first unclear action, any unexpected debit, reasons to replay, cultural observations and listening fatigue. Automated checks cannot establish enjoyment.

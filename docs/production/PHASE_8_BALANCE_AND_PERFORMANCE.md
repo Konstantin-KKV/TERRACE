@@ -1,0 +1,7 @@
+# Phase 8 · Controls and measurement
+
+On e207e86, dotnet build Terrace.sln --no-restore and dotnet test Terrace.sln --no-build passed 387 simulation and 408 persistence checks. The native fallback route passed in English at 720p through reserved print, settlement and archive reload. The isolated editor control also passed in Russian at 720p.
+
+Three native real-time trials used the [7.3 method](PHASE_73_PERFORMANCE_REPORT.md) with phase73_stand_profile.gd, the local library and all cues. The verifier retained 2,388 dense intervals at 1,008 projected members. P50 8.968 ms, p95 14.073 ms, p99 14.476 ms, worst 28.735 ms, six over 16.67 ms, 60.19 stand redraws per second. These are warm samples in a 1080p window on one Intel Mac. Concurrent host load is uncontrolled. The previous 12.195 ms is historical. Record cold start, first effect, resizing, audio, resource use and loaded transitions separately.
+
+Use matched 17, 43, 73, 99, 137, 313, 509, 827, 1403, 2026 organizational controls and the 18 personal paths from the prior studies. Retain years 1, 5, 10, 25 and 50 and a separate 100-year world stress. Measure visits and actual staff, departures and authority, funding and insolvency, event droughts, creative and press work, opportunities in years 46–50, policy duration and non-resolution, migration, archive identity, save bytes and runtime. See [prior staffing causes](PHASE_73_GAMEPLAY_BALANCE.md). Report unsupported measures as unobserved, never zero.

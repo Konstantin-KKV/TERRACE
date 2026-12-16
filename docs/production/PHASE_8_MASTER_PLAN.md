@@ -1,0 +1,448 @@
+# Phase 8 · Delivery graph
+
+Controlling edition TERRACE_PHASE_8_FULL_790_REQUIREMENTS.md, SHA-256 07d3ef2d4cde000984c1d3dc4c1c34c06b0955f9bb0e352398dd1953fe988a69. The 7.3 source at e207e86 remains the control. This campaign supersedes the earlier expansion proposal.
+
+One scheduler, one ledger per existing authority, immutable references and dated changes. Core holds facts, Simulation owns decisions and progression, Application composes, Persistence validates and migrates, the client projects and submits real choices. Imported reference grounds do not qualify as playable starts. The 2026–27 era includes calendar-year leagues. Historic starts are deferred. Counts are aspirations. No new public service, purchases, distribution or Steam activity.
+
+Dependencies gate completion. Established pilot prerequisites permit parallel work on independent editor, personal press and institutional paths while new region support is built. Their geographic integration remains open until the registry and local content pass. Complete each applicable layer from domain through native save/reload, autonomous effects, rights, performance and bilingual visual review. Every production checkpoint updates the [tracker](PHASE_8_TASK_TRACKER.md), [matrix](PHASE_8_ACCEPTANCE_MATRIX.md), [state](PHASE_8_CAMPAIGN_STATE.md) and [history](PHASE_8_CHECKPOINTS.md).
+
+| Stage | Requires | Exit | IDs |
+|---|---|---|---|
+| 00 · Baseline and audit | — | Rebuild and run the previous pilot. Inventory content, measure dense display and map every requirement. | Audit all IDs |
+| 01 · Dated world registry | 00 | Pin pack revisions. Reject bad keys, dates and affiliations before mutation. Keep geographic and football identities independent. | P8-001–010, P8-021–030, P8-621–630 |
+| 02 · Playable regional starts | 01 | Choose a supported city, role and group. Compare full seasons, movement and actual travel. Validate each Wave A addition separately. | P8-011–012, P8-017–020, P8-031–040, P8-061–070, P8-101–110 |
+| 03 · Personal and social careers | 00 | Follow a career across changes in livelihood, membership and relationships. Recheck late opportunities. | P8-071–090, P8-121–130, P8-171–180, P8-366–380, P8-421–445, P8-756–765 |
+| 04 · Council, funds and voluntary work | 03 | Track authority, obligations, votes, crew shortfalls and recovery against the ledger. | P8-041–060, P8-091–100, P8-111–120, P8-776–785 |
+| 05 · Creative work and the stand | 00 | Teach the actual editor. Follow revisions through costs, manufacturing, performance and history. | P8-181–310, P8-405–420 |
+| 06 · Sport, mediation and recovery | 03,04 | Resolve capacity, refusal, cancellation, recovery and tradeoffs without operational conflict mechanics. | P8-136–170 |
+| 07 · Independent cultural work | 03 | Link witnessed stories, offline social responses, collecting and livelihoods to personal capacity and actual events. | P8-311–365, P8-381–394 |
+| 08 · Regional identity | 01,03,04 | Separate culture, symbolic expression, official affiliation, individual choice and political views. Require local evidence. | P8-481–580, P8-596–610 |
+| 09 · Institutional evolution | 01,04 | Exercise alternatives, changes of scope, departures, travel consequences, recovery and historical jurisdiction. | P8-611–620, P8-631–730 |
+| 10 · Further waves and international ties | 02,08,09 | Gate B and C by verified starting data, cross-border activity, differing calendars, awards and simulations at scale. | P8-013–016, P8-395–404, P8-461–470, P8-581–595, P8-745–755 |
+| 11 · Heritage, society and sandbox | 04,05,07,09 | Preserve identities and obligations through institutional failure, successors, changing sectors and custom content. | P8-446–460, P8-471–480, P8-731–744, P8-766–775, P8-786–790 |
+| 12 · Integration and long run | 02–11 | Run matched multi-seed careers and century stress, full client matrix, delivery and restore. Report external gates separately. | P8-131–135 |
+
+## Intake evidence and remaining work
+
+Partial 473, Missing 221, Implemented 95, Blocked 1. Code presence is separate from integrated acceptance. Each range references the corresponding mandatory Part XI specification and the detailed matrix.
+
+### V001
+
+P8-001–010 · Geography and several schedulers exist. Require version pinning, administrative regions, dated associations, navigable starts and promotion from background summaries.
+
+Existing evidence or nearest integration point — `src/Terrace.Core/WorldGeography.cs`, `src/Terrace.Application/FootballContentImporter.cs`, `tests/Terrace.Persistence.Tests/RegionalCircuitTests.cs`
+
+### V011
+
+P8-011–020 · Reference grounds and fictional regional circuits do not establish season membership, eligibility, local culture or full playable waves. Source each cohort separately.
+
+Existing evidence or nearest integration point — `src/Terrace.Application/VerifiedFootballDirectory.cs`, `src/Terrace.Simulation/RegionalLeagueCatalog.cs`
+
+### V021
+
+P8-021–030 · Do not infer a view from a country or portrait. Exercise alias search, relocation, multiple citizenships, approval, neutral geography and missing assets.
+
+Existing evidence or nearest integration point — `src/Terrace.Core/SupporterIdentity.cs`, `src/Terrace.Client/GroundDirectoryMap.cs`, `docs/assets/RUNTIME_EXPORT_ALLOWLIST.json`
+
+### V031
+
+P8-031–040 · Current fixture and league cycles work. Verify changed dates, international allocations, historic venue capacity, moved orders and tournament stages.
+
+Existing evidence or nearest integration point — `src/Terrace.Simulation/MatchdaySequence.cs`, `src/Terrace.Simulation/RegionalAwayTravel.cs`, `src/Terrace.Simulation/LeagueSeasons.cs`
+
+### V041
+
+P8-041–050 · Inspect multiple groups at one club, social criteria for roles and turnover, branch independence and representation through succession.
+
+Existing evidence or nearest integration point — `src/Terrace.Core/OrganizationLifecycle.cs`, `src/Terrace.Simulation/RecruitmentGovernance.cs`, `src/Terrace.Simulation/SeasonOfficeRota.cs`
+
+### V051
+
+P8-051–060 · Extend actual community bookings with distinct restricted accounts, provenance, auction settlement, realistic staff schedules and dispute recovery.
+
+Existing evidence or nearest integration point — `src/Terrace.Core/SupporterCommunity.cs`, `src/Terrace.Simulation/Fanzines.cs`, `src/Terrace.Simulation/MuseumExhibitions.cs`
+
+### V061
+
+P8-061–070 · Derive city-level opportunities and reactions from actual tables, institutions and meetings. Preserve competition changes and historical labels.
+
+Existing evidence or nearest integration point — `src/Terrace.Simulation/PublicNews.cs`, `src/Terrace.Simulation/MatchdaySequence.cs`, `src/Terrace.Simulation/LeagueSeasons.cs`
+
+### V071
+
+P8-071–080 · Verify what each side can know, independent preferences, late career activity, movement, commitments and cost of detail tiers.
+
+Existing evidence or nearest integration point — `src/Terrace.Simulation/AutonomousIntroductions.cs`, `src/Terrace.Simulation/AutonomousRecruitment.cs`, `src/Terrace.Core/RelationshipIceberg.cs`
+
+### V081
+
+P8-081–090 · Broaden independent starts and feasible careers. Recheck boundaries between personal aspirations, archive credit and office permissions.
+
+Existing evidence or nearest integration point — `src/Terrace.Core/CareerOpening.cs`, `src/Terrace.Simulation/PersonalContributions.cs`, `src/Terrace.Simulation/PersonalPlans.cs`
+
+### V091
+
+P8-091–100 · Charters, faction initiative and successor rights need deeper coverage. Exercise splits, liabilities and longevity across comparable seeds.
+
+Existing evidence or nearest integration point — `src/Terrace.Core/Governance.cs`, `src/Terrace.Simulation/AutonomousSuccession.cs`, `src/Terrace.Simulation/OrganizationContinuity.cs`
+
+### V101
+
+P8-101–110 · Link feasible multi-leg scheduling, waitlists, time and ticket handling to real attendance. Show alternatives on interruption.
+
+Existing evidence or nearest integration point — `src/Terrace.Simulation/Passports.cs`, `src/Terrace.Simulation/PersonalAwayDays.cs`, `src/Terrace.Simulation/MatchdayPlanning.cs`
+
+### V111
+
+P8-111–120 · Reconcile restrictions and recovery against ledger and actual staffing. Compare opportunity drought and competing strategies.
+
+Existing evidence or nearest integration point — `src/Terrace.Simulation/RegionalEconomy.cs`, `src/Terrace.Simulation/OrganizationOperatingCosts.cs`, `docs/production/PHASE_73_GAMEPLAY_BALANCE.md`
+
+### V121
+
+P8-121–130 · Integrate start selection and interactive coaching. Test focus restoration, safe slot migration, rule controls and live resize through the same shell.
+
+Existing evidence or nearest integration point — `src/Terrace.Client/StartScene.cs`, `src/Terrace.Persistence/JsonCampaignStore.cs`, `tools/qa/phase73_acceptance.py`
+
+### V131
+
+P8-131–140 · Expand previous regression paths to new packs. Add optional fitness, recovery and legal sport distinct from supporter worth.
+
+Existing evidence or nearest integration point — `tools/qa/phase73_acceptance.py`, `src/Terrace.Core/PersonalCareer.cs`, `src/Terrace.Simulation/SupporterCommunity.cs`
+
+### V141
+
+P8-141–150 · Supporter sport is a funded group activity. Distinct coach, competitor, category, health, consent, entry, withdrawal and seeded tournament continuation are absent.
+
+Existing evidence or nearest integration point — `src/Terrace.Simulation/SupporterCommunity.cs`, `src/Terrace.Simulation/AutonomousCommunityEvents.cs`
+
+### V151
+
+P8-151–160 · Dialogue and grievances provide repair foundations. Add fictional challenge, consent, mediation and sport alternatives and compare long-term effects without harmful play.
+
+Existing evidence or nearest integration point — `src/Terrace.Core/StandReturn.cs`, `src/Terrace.Simulation/StandReturns.cs`
+
+### V161
+
+P8-161–170 · Trust, eligibility and staffing respond to selected events. Persist scoped absence, care, reassignment, disclosure and gradual recovery, then test missed duties and sensitivity preferences.
+
+Existing evidence or nearest integration point — `src/Terrace.Core/RelationshipIceberg.cs`, `src/Terrace.Simulation/SeasonOfficeRota.cs`
+
+### V171
+
+P8-171–180 · Organization claims, directed evidence and learning work exist. Extend familiarity display, contextual reputations, audience boundaries and personal history through splits.
+
+Existing evidence or nearest integration point — `src/Terrace.Core/RelationshipIceberg.cs`, `tests/Terrace.Persistence.Tests/RelationshipIcebergPersistenceTests.cs`
+
+### V181
+
+P8-181–190 · Generated cues and technical export checks exist. Connect searchable versioned chant rights, original identity, collaborator attribution and permitted reuse.
+
+Existing evidence or nearest integration point — `src/Terrace.Core/SupporterChants.cs`, `src/Terrace.Simulation/TraditionProjects.cs`, `docs/production/PHASE_73_AUDIO_REPORT.md`
+
+### V191
+
+P8-191–200 · 7.3 rehearses and reconstructs real results. Add role-specific decisions across active phases, fallback choices and recheck all four deployment outcomes.
+
+Existing evidence or nearest integration point — `src/Terrace.Simulation/MatchdaySequence.cs`, `tools/qa/phase73_matchday_route.gd`
+
+### V201
+
+P8-201–210 · Verify shared sector quotas, accessible capacity, season-pass history, refunds, independent travel and competing orders after reload.
+
+Existing evidence or nearest integration point — `src/Terrace.Simulation/MatchdayPlanning.cs`, `src/Terrace.Simulation/PersonalAwayDays.cs`, `src/Terrace.Simulation/Passports.cs`
+
+### V211
+
+P8-211–220 · Distinguish receipted print lots from reusable banners. Add durable copies, condition, facilities, stage-driven settlement, repairs, transfer and repeat use tied to revision.
+
+Existing evidence or nearest integration point — `src/Terrace.Simulation/PrintMaterials.cs`, `src/Terrace.Simulation/Banners.cs`
+
+### V221
+
+P8-221–230 · Recheck warm and cold native timings, seam/density, recorded vs projected crowds, palette changes, static plates and all input configurations on 8.
+
+Existing evidence or nearest integration point — `src/Terrace.Client/StandSectionProof.cs`, `tools/qa/phase73_audio_route.gd`, `tools/qa/phase73_stand_profile.gd`
+
+### V231
+
+P8-231–240 · No interactive first banner module. Use existing canvas with isolated sample and quote, native action validation, interruption recovery, skip and explicit draft import.
+
+Existing evidence or nearest integration point — `src/Terrace.Client/MainScene.WorkshopEditing.cs`, `tools/qa/terrace_display_chain_route.gd`
+
+### V241
+
+P8-241–250 · Existing rotation, locking, linked cuts, history, zoom, thumbnails and alignment. Add modes, names, drag reorder, keyboard parity, draft recovery and optional snaps.
+
+Existing evidence or nearest integration point — `src/Terrace.Client/StandDesignCanvas.cs`, `tools/qa/workshop_transforms_route.gd`
+
+### V251
+
+P8-251–260 · Add searchable art and font proof, safe local import with provenance and rights, style presets, readability diagnostics and immutable template lineage.
+
+Existing evidence or nearest integration point — `src/Terrace.Client/MainScene.WorkshopEditing.cs`, `src/Terrace.Simulation/StandDesigns.cs`
+
+### V261
+
+P8-261–270 · Extend venue-specific surface profiles, independent multi-sector assignment, missing-copy forecasts and clipping guidance while retaining revision IDs.
+
+Existing evidence or nearest integration point — `src/Terrace.Client/MainScene.StandTransform.cs`, `src/Terrace.Application/StandDeployment.cs`
+
+### V271
+
+P8-271–280 · Extend estimate to staffing and physical fulfillment. Add client brief, review, payment, accepted-work portfolio, credit sharing and specialist career access.
+
+Existing evidence or nearest integration point — `src/Terrace.Simulation/StandDesigns.cs`, `src/Terrace.Client/MainScene.WorkshopRevisionProof.cs`
+
+### V281
+
+P8-281–290 · Link approved identity versions to merchandise, media, conservation, contextual history, separate ownership and user art rights.
+
+Existing evidence or nearest integration point — `src/Terrace.Client/MainScene.SupporterIdentity.cs`, `src/Terrace.Simulation/MuseumExhibitions.cs`
+
+### V291
+
+P8-291–300 · Add optional modules, localized searchable help and persisted guidance independent from actual campaign, with real input and ledger invariants.
+
+Existing evidence or nearest integration point — `src/Terrace.Client/MainScene.WorkshopRoute.cs`, `src/Terrace.Client/MainScene.MuseumIntake.cs`
+
+### V301
+
+P8-301–310 · Recheck long strings, focus, contrast and live resize for new routes. Capture real skip, restart, return, pause, recovery and advanced canvas with orders.
+
+Existing evidence or nearest integration point — `src/Terrace.Client/TerraceDesign.cs`, `src/Terrace.Client/PresentationSettingsDialog.cs`, `tools/qa/phase73_acceptance.py`
+
+### V311
+
+P8-311–324 · Existing public event digest and signed group print have no autonomous newsroom, independent assignments, competing interpretations, corrections or subscriptions.
+
+Existing evidence or nearest integration point — `src/Terrace.Simulation/PublicNews.cs`, `src/Terrace.Core/Fanzines.cs`, `tests/Terrace.Persistence.Tests/FanzineReadershipTests.cs`
+
+### V325
+
+P8-325–337 · The filtered paper is read-only. Add offline identities, verified shares, visibility, replies and bounded contextual NPC reactions without changing authority.
+
+Existing evidence or nearest integration point — `src/Terrace.Client/MainScene.NewsDesk.cs`, `tests/Terrace.Simulation.Tests/PublicNewsTests.cs`
+
+### V338
+
+P8-338–350 · HQ rent, scheduled improvements and gatherings do not yet provide a citywide visitor calendar, provider lifecycle or alternative venue when full.
+
+Existing evidence or nearest integration point — `src/Terrace.Simulation/Headquarters.cs`, `src/Terrace.Simulation/SupporterCommunity.cs`, `tests/Terrace.Persistence.Tests/HeadquartersPersistenceTests.cs`
+
+### V351
+
+P8-351–365 · Banners, community souvenirs and exhibitions exist. Add personal item ownership, uncertain provenance, sale, transfer, auctions, inheritance and restricted reconciliation.
+
+Existing evidence or nearest integration point — `src/Terrace.Core/SupporterCommunity.cs`, `src/Terrace.Simulation/MuseumExhibitions.cs`, `tests/Terrace.Persistence.Tests/MuseumExhibitionPersistenceTests.cs`
+
+### V366
+
+P8-366–380 · Independent identity lists and career records need dated residence, public aliases, appearance choice, changing interests and disclosure controls.
+
+Existing evidence or nearest integration point — `src/Terrace.Core/SupporterIdentity.cs`, `src/Terrace.Client/MainScene.CareerBiography.cs`, `src/Terrace.Simulation/PersonalProgression.cs`
+
+### V381
+
+P8-381–394 · No independent enterprise. Add inventory, sales risk, obligations and artist settlements separate from group and private accounts. Commercial rights review remains external.
+
+Existing evidence or nearest integration point — `src/Terrace.Core/Fanzines.cs`, `src/Terrace.Simulation/PrintMaterials.cs`, `src/Terrace.Simulation/PersonalCareer.cs`
+
+### V395
+
+P8-395–404 · Exchange visits and host events need recurring host viability, independent cultural invitations, documented credit and awards by contribution.
+
+Existing evidence or nearest integration point — `src/Terrace.Simulation/InternationalPrograms.cs`, `src/Terrace.Simulation/AutonomousInternationalPrograms.cs`, `tests/Terrace.Persistence.Tests/ExhibitionExchangeTests.cs`
+
+### V405
+
+P8-405–420 · Review, paid art, audio and access exist. Weather remains illustrative. Add photographer and reporter paths, then test failures and seek role-specific human feedback.
+
+Existing evidence or nearest integration point — `src/Terrace.Simulation/MatchdaySequence.cs`, `src/Terrace.Client/MainScene.StandReview.cs`, `tools/qa/phase73_matchday_route.gd`
+
+### V421
+
+P8-421–435 · Personal and group ties are distinct. Add schedules for promises, separate social dimensions, emergent circles, durable reconciliation and reasoned inactive contacts.
+
+Existing evidence or nearest integration point — `src/Terrace.Simulation/PersonalContributions.cs`, `src/Terrace.Simulation/AutonomousLostContacts.cs`, `tests/Terrace.Simulation.Tests/SocialMechanicsTests.cs`
+
+### V436
+
+P8-436–445 · Employment, time, interruptions and return exist. Add differentiated civilian roles, migration, retirement opportunities and portfolios across occupations.
+
+Existing evidence or nearest integration point — `src/Terrace.Core/PersonalCareer.cs`, `src/Terrace.Simulation/PersonalPlans.cs`, `tests/Terrace.Persistence.Tests/PersonalCareerPersistenceTests.WorkWeek.cs`
+
+### V446
+
+P8-446–460 · Oral projects, museum and searchable archive require versioned heritage transfers, successor archives and curated albums. Reconcile both wording layers of 452–460.
+
+Existing evidence or nearest integration point — `src/Terrace.Simulation/ArchiveCustodians.cs`, `src/Terrace.Simulation/PersonalVeteranStories.cs`, `src/Terrace.Client/MainScene.ArchiveDesk.cs`
+
+### V461
+
+P8-461–470 · Club seasons and treasury comparison exist. Build evidence-based peer nominations, eligibility, no-winner years and cross-season personal comparisons.
+
+Existing evidence or nearest integration point — `src/Terrace.Client/MainScene.SeasonComparison.cs`, `src/Terrace.Simulation/AutonomousSeasonReview.cs`, `tests/Terrace.Simulation.Tests/AutonomousSeasonReviewTests.cs`
+
+### V471
+
+P8-471–480 · Version 1 validates geography. Add isolated editor, namespace and rules, modified slot marker, complete schedule validation and multi-season custom save isolation.
+
+Existing evidence or nearest integration point — `src/Terrace.Application/FootballContentImporter.cs`, `tests/Terrace.Persistence.Tests/FootballContentImporterTests.cs`
+
+### V481
+
+P8-481–500 · Four independent beliefs and private stances exist. Add self-description, expression and salience, dated disclosures and moves, then test cross-view friendship and neutral careers.
+
+Existing evidence or nearest integration point — `src/Terrace.Core/SupporterIdentity.cs`, `src/Terrace.Core/Governance.cs`, `tests/Terrace.Simulation.Tests/RecruitmentGovernanceTests.cs`
+
+### V501
+
+P8-501–520 · Existing policy ballots and affiliated branch splits need durable charter positions, tolerance, member-level split decisions, resource continuity and reconciliation.
+
+Existing evidence or nearest integration point — `src/Terrace.Simulation/RecruitmentGovernance.cs`, `src/Terrace.Simulation/BranchesFinance.cs`, `tests/Terrace.Persistence.Tests/BranchesFinancePersistenceTests.cs`
+
+### V521
+
+P8-521–540 · Add dated symbol registry, contextual display, contested artwork review, distinct personal and official uses. Verify historic rendering against publication and venue decisions.
+
+Existing evidence or nearest integration point — `src/Terrace.Core/StandEdition.cs`, `docs/assets/RUNTIME_EXPORT_ALLOWLIST.json`, `docs/assets/LEGAL_REVIEW_STATUS.md`
+
+### V541
+
+P8-541–550 · Bundled fictional leagues and sourced ground records do not supply a dated cultural, linguistic and diaspora pack. Test different attitudes within one club.
+
+Existing evidence or nearest integration point — `src/Terrace.Simulation/RegionalLeagueCatalog.cs`, `src/Terrace.Application/VerifiedFootballDirectory.cs`, `tests/Terrace.Persistence.Tests/RegionalCircuitTests.cs`
+
+### V551
+
+P8-551–562 · No verified Belarusian start. Research dated city histories, distinguish state and cultural symbols and test boycott, diaspora, split, non-recovery and revival paths.
+
+Existing evidence or nearest integration point — `src/Terrace.Core/OrganizationLifecycle.cs`, `src/Terrace.Core/ClubInstitutions.cs`, `docs/production/PHASE_8_WORLD_DATABASE_PLAN.md`
+
+### V563
+
+P8-563–580 · No specialized playable packs established. Source each location and distinguish the fictitious stadium trial from real start rules. Test region-specific choices and stable saves.
+
+Existing evidence or nearest integration point — `src/Terrace.Application/VerifiedFootballDirectory.cs`, `src/Terrace.Simulation/RegionalLeagueCatalog.cs`, `src/Terrace.Simulation/ClubInstitutions.cs`
+
+### V581
+
+P8-581–595 · Extend exchange and directional ties through diaspora and project origins, differences of opinion, renewal after inactivity, splits and constrained travel.
+
+Existing evidence or nearest integration point — `src/Terrace.Simulation/InternationalPrograms.cs`, `src/Terrace.Simulation/RelationshipIceberg.cs`, `src/Terrace.Simulation/AutonomousInternationalPrograms.cs`
+
+### V596
+
+P8-596–610 · Leadership, stances and negotiated decisions exist. Extend policy catalog to neutral charter, public statements, artwork and consequential amendments with historical minutes.
+
+Existing evidence or nearest integration point — `src/Terrace.Core/Governance.cs`, `src/Terrace.Simulation/RecruitmentGovernance.cs`, `tests/Terrace.Simulation.Tests/RecruitmentGovernanceTests.cs`
+
+### V611
+
+P8-611–620 · Single fixture boycott and local ownership trial need broader jurisdiction, causes, long-running dissent, review, gradual return and independent individual participation.
+
+Existing evidence or nearest integration point — `src/Terrace.Core/ClubInstitutions.cs`, `src/Terrace.Simulation/ClubInstitutions.cs`, `tests/Terrace.Persistence.Tests/ClubInstitutionsPersistenceTests.cs`
+
+### V621
+
+P8-621–630 · Keep address distinct from citizenship. Add dated administration, association, aliases and symbol references and verify historical lookups after independent changes.
+
+Existing evidence or nearest integration point — `src/Terrace.Core/WorldGeography.cs`, `src/Terrace.Core/SupporterIdentity.cs`, `src/Terrace.Persistence/JsonCampaignStore.Geography.cs`
+
+### V631
+
+P8-631–640 · Transfer timing exists. Add seeded contextual reviews, successor links, due-date enforcement and reservation handling without retroactive edits.
+
+Existing evidence or nearest integration point — `src/Terrace.Core/ClubInstitutions.cs`, `src/Terrace.Simulation/ClubInstitutions.cs`, `src/Terrace.Persistence/JsonCampaignStore.ClubInstitutions.cs`
+
+### V641
+
+P8-641–650 · The fictional local trial can be suspended by a successful boycott. Separate institutional authority and effective dates. Source real Russian scope separately and measure duration and recovery.
+
+Existing evidence or nearest integration point — `src/Terrace.Client/MainScene.Institutions.cs`, `src/Terrace.Simulation/ClubInstitutions.cs`, `tests/Terrace.Persistence.Tests/ClubInstitutionsPersistenceTests.cs`
+
+### V651
+
+P8-651–660 · Extend local venue rules and sponsored federation clearance beyond one ownership case to evolving participation, travel, regional governance and effective scope.
+
+Existing evidence or nearest integration point — `src/Terrace.Core/StandEdition.cs`, `src/Terrace.Simulation/InternationalPrograms.cs`, `src/Terrace.Core/ClubInstitutions.cs`
+
+### V661
+
+P8-661–670 · Link public policy changes to evidence, dated follow-up work, varied reactions and chronicle filters. Test open obligations through reload and cancellation.
+
+Existing evidence or nearest integration point — `src/Terrace.Simulation/PublicNews.cs`, `src/Terrace.Simulation/AssociationPressure.cs`, `src/Terrace.Simulation/AutonomousSeasonReview.cs`
+
+### V671
+
+P8-671–680 · Use persisted institution decisions and stability controls. Measure short, long, reversed and unresolved outcomes across matched seeds at 10, 25 and 50 years.
+
+Existing evidence or nearest integration point — `src/Terrace.Core/WorldState.cs`, `src/Terrace.Simulation/CampaignSimulator.cs`, `tests/Terrace.Persistence.Tests/ClubInstitutionsPersistenceTests.cs`
+
+### V681
+
+P8-681–690 · No autonomous national political profile. Add contextual priorities, leadership, public sentiment, continuity and dates independent of stadium implementation.
+
+Existing evidence or nearest integration point — `src/Terrace.Core/WorldGeography.cs`, `src/Terrace.Core/ClubInstitutions.cs`
+
+### V691
+
+P8-691–700 · Add dated diplomatic and lawful travel rules independent of football ties, cancellation or refund, normalization and preserved friendships.
+
+Existing evidence or nearest integration point — `src/Terrace.Simulation/InternationalPrograms.cs`, `src/Terrace.Simulation/InternationalExchangePartners.cs`
+
+### V701
+
+P8-701–710 · No dated constitutional or autonomy transitions. Preserve city IDs and old labels across rare validated administrative and football changes on different dates.
+
+Existing evidence or nearest integration point — `src/Terrace.Core/WorldGeography.cs`, `src/Terrace.Persistence/JsonCampaignStore.Geography.cs`
+
+### V711
+
+P8-711–720 · Add civilian-only displacement, postponement, relocation and uneven recovery chains with restricted relief ledger and enduring historical effects.
+
+Existing evidence or nearest integration point — `src/Terrace.Core/SupporterCommunity.cs`, `src/Terrace.Simulation/SupporterCommunity.cs`, `src/Terrace.Core/WorldGeography.cs`
+
+### V721
+
+P8-721–730 · Existing recruits and elders need dated migration, family identity and diaspora formation. Record bounded aggregate growth and performance at 50 and 100 years.
+
+Existing evidence or nearest integration point — `src/Terrace.Simulation/SupporterIntake.cs`, `src/Terrace.Simulation/AutonomousElders.cs`, `src/Terrace.Simulation/TraditionProjects.cs`
+
+### V731
+
+P8-731–744 · Ownership transition is a starting point. Add audited rescue, failure, separate legal and cultural continuity, independent successor and continued personal play.
+
+Existing evidence or nearest integration point — `src/Terrace.Core/ClubInstitutions.cs`, `src/Terrace.Simulation/ClubInstitutions.cs`
+
+### V745
+
+P8-745–755 · Group sport events are distinct from sporting society sections. Add optional shared society affiliation and dated secondary fixtures.
+
+Existing evidence or nearest integration point — `src/Terrace.Core/SupporterCommunity.cs`, `src/Terrace.Simulation/PersonalPlans.cs`
+
+### V756
+
+P8-756–765 · Keep primary, secondary, inherited and national ties distinct. Add dates and personal choices through relocation, loss and succession.
+
+Existing evidence or nearest integration point — `src/Terrace.Core/SupporterIdentity.cs`, `src/Terrace.Simulation/InternationalPrograms.cs`
+
+### V766
+
+P8-766–775 · Art layouts and visits exist. Add permanent sector lineage, dated allocation, redevelopment, commemorative choices and relocation cascades.
+
+Existing evidence or nearest integration point — `src/Terrace.Simulation/StandDesigns.cs`, `src/Terrace.Core/WorldGeography.cs`, `src/Terrace.Application/VisitArchive.cs`
+
+### V776
+
+P8-776–785 · Bounded crews and personal teaching exist. Align temporary teams, workload, receipts, motivation and autonomous willingness with long runs.
+
+Existing evidence or nearest integration point — `src/Terrace.Simulation/SeasonOfficeRota.cs`, `src/Terrace.Simulation/PersonalContributions.cs`, `src/Terrace.Simulation/AutonomousSeatDelegation.cs`
+
+### V786
+
+P8-786–790 · Internal playtest starts are test fixtures. Add normal validated scenarios, branching goals and decade-long continued play through the standard scheduler.
+
+Existing evidence or nearest integration point — `src/Terrace.Client/StartScene.cs`, `tools/qa/InternalExportCheck.cs`
+
