@@ -43,3 +43,7 @@ Version 52 is needed only for a personal cancellation. The prior default is pres
 ## After 38eb56d
 
 Six [practice scenarios](PHASE_8_PRACTICE.md) shipped to the development branch. Preserve private files and generation-specific drafts. Continue with factual personal names and signatures, optional supervised football, institutional media and multi-sector printing. Reserve format numbers 53–56 in that order, release each only with its triggering records and retain all lower guards. A new 100-season peer run started against the simulation at 84d5186. Do not treat an in-progress run as a verdict. The historical comparison run at 2128a62 predates peer allocation.
+
+## After 9996602
+
+Use [the signature contract](PHASE_8_SIGNATURES.md) for private and public credit in the v53 journal. The macOS Intel internal executable and the restored source tree at 9996602 were tested independently. The 73-image review set spans several checkpoints, not every screen on the same revision. Preserve those builds alongside any new candidate. The next steps integrate the optional sport, official response and supplemental print receipts with all earlier history checks. Verify combined optional records and negative saves before considering them integrated.
