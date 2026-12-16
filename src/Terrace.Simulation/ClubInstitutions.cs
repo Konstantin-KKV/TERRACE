@@ -185,6 +185,7 @@ public sealed partial class CampaignSimulator
 
     private void AdvanceClubInstitutions(DateOnly date)
     {
+        RegionalOwnershipReview(date);
         foreach (var item in _world.ClubTransitions.ToList())
         {
             if (item.TransferId is null && date == item.TransferOn)

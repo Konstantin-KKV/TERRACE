@@ -6,6 +6,8 @@ public sealed record ClubTransition(ClubTransitionId Id, ClubId ClubId, CountryI
     OrganizationId ObserverId, string PreviousOwner, string IncomingOwner, DateOnly AnnouncedOn, DateOnly TransferOn,
     EventId AnnouncementId)
 {
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public RegionalReview? Regional { get; init; }
     public const decimal CredentialPrice = 8m;
     public const decimal ClearanceFee = 35m;
 

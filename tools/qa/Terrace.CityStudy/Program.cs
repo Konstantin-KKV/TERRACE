@@ -5,6 +5,24 @@ using Terrace.Simulation;
 
 // Read-only coverage study for selected packs. The optional tiny native fixture uses an unused directory.
 if (args.Length < 2) throw new ArgumentException("Expected --slot DESTINATION or --grid PACK [PACK ...].");
+if (args is ["--regional-slot", var priorJuly, var reviewPath])
+{
+    if (Path.Exists(reviewPath)) throw new IOException("Use a new slot.");
+    var store = new JsonCampaignStore();
+    var world = store.Load(priorJuly);
+    var year = world.CurrentDate.Year;
+    if (world.LinkedCircuit == null || world.CurrentDate != new DateOnly(year,7,1))
+        throw new ArgumentException("Supply an isolated linked July observer checkpoint.");
+    var opening = new DateOnly(year,7,25);
+    CampaignSimulator.ForLivePilot(world).AdvanceTo(opening.AddDays(-1));
+    var option = world.Calendars.Select(c => world.RegionalOpening(c, opening))
+        .First(x => x.HasValue && world.ClubTransitions.All(p => p.CountryId != world.CountryOf(x.Value.Club)?.Id))!.Value;
+    world.SelectOrganization(world.Organizations.Values.Where(g => g.ClubId == option.Club)
+        .OrderBy(g => g.Id.Value).First().Id);
+    store.Save(world,reviewPath,compress:true);
+    Console.WriteLine($"Regional review {world.CurrentDate} club={option.Club.Value}, previous drops={option.File.Relegations}");
+    return;
+}
 if (args[0] == "--linked-institutions")
 {
     LinkedInstitutions.Read(args.Skip(1));

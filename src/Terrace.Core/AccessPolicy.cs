@@ -41,7 +41,7 @@ public sealed record AccessInquiry(DateOnly OpenedOn, EventId Record, AccessClim
 public static class AccessReview
 {
     // One deterministic stream per jurisdiction, consultation and purpose. Rereading a save cannot redraw.
-    private static int Draw(int seed, CountryId country, DateOnly date, int purpose, int range)
+    internal static int Draw(int seed, CountryId country, DateOnly date, int purpose, int range)
     {
         Span<byte> data = stackalloc byte[28];
         country.Value.TryWriteBytes(data);

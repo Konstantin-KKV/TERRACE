@@ -88,7 +88,8 @@ public sealed partial class JsonCampaignStore
     internal const int CharityFormatVersion = 59;
     internal const int WorkshopProjectFormatVersion = 60;
     internal const int TicketGiftFormatVersion = 61;
-    public const int CurrentFormatVersion = TicketGiftFormatVersion;
+    internal const int RegionalReviewVersion = 64;
+    public const int CurrentFormatVersion = RegionalReviewVersion;
 
     private const string AwayTravelLedgerCategory = "Away travel";
     private const string MatchdayPlanConfirmedHistoryType = "MatchdayPlanConfirmed";
@@ -107,7 +108,8 @@ public sealed partial class JsonCampaignStore
             LinkedCircuit = world.LinkedCircuit,
             GuestSectors = world.GuestSectors.Count == 0 ? null : world.GuestSectors.Values.OrderBy(p => p.Match.Value).ToList(),
             OfficialLetters = world.OfficialLetters.Count > 0 ? world.OfficialLetters : null,
-            FormatVersion = world.Career?.TicketGifts != null ? TicketGiftFormatVersion
+            FormatVersion = world.ClubTransitions.Any(t => t.Regional != null) ? RegionalReviewVersion
+                : world.Career?.TicketGifts != null ? TicketGiftFormatVersion
                 : world.WorkshopProjects.Count != 0 ? WorkshopProjectFormatVersion
                 : world.Career?.Charity != null ? CharityFormatVersion
                 : world.GoodsRuns.Count != 0 ? GoodsFormatVersion
@@ -625,6 +627,7 @@ public sealed partial class JsonCampaignStore
             || (snapshot.FormatVersion == LinkedFormatVersion && snapshot.LinkedCircuit == null))
             throw new InvalidDataException("Invalid companion country or format.");
         if (snapshot.CircuitOrigin != null) world.BindCircuit(snapshot.CircuitOrigin,snapshot.LinkedCircuit);
+        ValidateRegionalReviews(world, snapshot.FormatVersion);
         RestoreOfficialLetters(world,snapshot);
         return world;
     }

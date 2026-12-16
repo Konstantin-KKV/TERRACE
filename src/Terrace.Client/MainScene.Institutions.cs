@@ -12,6 +12,10 @@ public partial class MainScene
         container.AddChild(_institutions);
     }
 
+    private string RegionalEvidence(ClubTransition policy, RegionalReview file) =>
+        BiographyText($"Relegations in six seasons · {file.Relegations}. Last season at home · {file.HomeVisits} attendances on {file.HomeBookings} group bookings. Transfer on {MatchDate(policy.TransferOn)}.",
+            $"Вылеты за шесть сезонов · {file.Relegations}. Дома за прошлый сезон · {file.HomeVisits} посещений по {file.HomeBookings} групповым заявкам. Смена владельца · {MatchDate(policy.TransferOn)}.");
+
     private void RefreshInstitutions()
     {
         ClearChildren(_institutions);
@@ -57,6 +61,13 @@ public partial class MainScene
                 _world.AdministrationStanding(id, home.Id).ToString("+0;-0;0"));
             Rule(notice, RuleInk, 1);
             EditorialLabel(notice, BiographyText("Ownership file", "Дело о смене владельца"), 27, Burgundy);
+            if (_world.RegisterFor(organization.ClubId)?.Schedule != null)
+            {
+                OverviewLabel(notice, BiographyText(
+                    "No takeover announced. In this fictional league, repeated relegation can bring new owners. The association reviews entry rules independently.",
+                    "Смены владельца пока нет. В этом игровом сценарии повторный вылет из высшего дивизиона может привести к продаже клуба. Правила прохода пересматривает ассоциация."), 19, Ink).Name = "regional-watch";
+                return;
+            }
             OverviewLabel(notice, BiographyText("Follow the transfer to see the date, admission conditions and federation decision.",
                 "Откройте дело о смене владельца. Здесь появятся сроки, условия прохода и решение федерации."), 19, MutedInk);
             var climate = StudyOptions(notice, "access-climate", BiographyText("Review frequency", "Частота пересмотра правил"),
@@ -75,11 +86,26 @@ public partial class MainScene
             return;
         }
 
+        string OwnerName(string key) => !_russian ? key : key switch
+        {
+            RegionalReview.Trust or "Club members' trust" => "Объединение членов клуба",
+            RegionalReview.Cooperative => "Кооператив стадиона",
+            RegionalReview.Consortium => "Товарищество управляющих стадионом",
+            _ => key
+        };
         var owner = policy.TransferId is null ? policy.PreviousOwner : policy.IncomingOwner;
-        if (_russian && owner == "Club members' trust") owner = "Объединение членов клуба";
-        OverviewLabel(statusPage, BiographyText("Owner · ", "Владелец · ") + owner, 19, Ink);
+        if (policy.Regional is { } file)
+        {
+            var affected = _world.Clubs[policy.ClubId].Name;
+            EditorialLabel(statusPage, affected + BiographyText(" · fictional scenario", " · игровой сценарий"), 19, Burgundy)
+                .Name = "regional-club";
+            OverviewLabel(notice, RegionalEvidence(policy, file), 18, Ink).Name = "regional-evidence";
+            SeasonLink(notice, BiographyText("Read the club announcement", "Читать заявление клуба"),
+                "regional-file", () => OpenArchiveRecord(policy.AnnouncementId));
+        }
+        OverviewLabel(statusPage, BiographyText("Owner · ", "Владелец · ") + OwnerName(owner), 19, Ink);
         if (policy.TransferId is null)
-            OverviewLabel(statusPage, MatchDate(policy.TransferOn) + "   /   " + policy.IncomingOwner, 18, Burgundy);
+            OverviewLabel(statusPage, MatchDate(policy.TransferOn) + "   /   " + OwnerName(policy.IncomingOwner), 18, Burgundy);
         var access = policy.TransferId is null ? BiographyText("Trial announced", "Анонсирован пробный режим")
             : AccessScopeLabel(_world.AccessOn(policy, _world.CurrentDate), policy);
         var international = policy.TransferId is null ? BiographyText("Review announced", "Назначена проверка")

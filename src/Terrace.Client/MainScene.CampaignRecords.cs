@@ -1000,6 +1000,14 @@ public partial class MainScene
     private string ArchiveText(VisibleHistoryEntry entry)
     {
         if (PrintedLetter(entry) is { } letter) return OfficialCopy(letter);
+        if (entry.Type is "ClubTransferAnnounced" or "ClubOwnershipChanged" &&
+            _world.ClubTransitions.FirstOrDefault(t => t.AnnouncementId == entry.Id || t.TransferId == entry.Id)
+                is { Regional: { } file } change)
+            return BiographyText("Fictional club file · ", "Игровой сценарий · ") + _world.Clubs[change.ClubId].Name +
+                "\n" + RegionalEvidence(change, file) + "\n" + BiographyText(
+                    "A stadium trial starts on transfer. The association rules on access separately.",
+                    "Со сменой владельца на стадионе начинается пробный режим. Решение о проходе принимает ассоциация.");
+
         if (entry.Type == GuestOrder.Evidence
             && _world.History.FirstOrDefault(e => e.Id == entry.Id)?.RelatedEntityIds.ToArray() is [_, var game, _, var payment]
             && _world.GuestSectors.TryGetValue(new FixtureId(game), out var pool)
