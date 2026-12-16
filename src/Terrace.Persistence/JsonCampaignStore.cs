@@ -111,7 +111,8 @@ public sealed partial class JsonCampaignStore
     internal const int TypefaceVersion = 82;
     internal const int CoastVersion = 83;
     internal const int ResaleVersion = 84;
-    public const int CurrentFormatVersion = ResaleVersion;
+    internal const int TrustVersion = 85;
+    public const int CurrentFormatVersion = TrustVersion;
 
     private static bool UsesTypefaces(WorldState world) => world.StandDesigns.Any(d =>
         d.Revisions.Any(r => r.Layers.Any(l => l.Typeface != StandTypeface.Campaign)));
@@ -137,7 +138,9 @@ public sealed partial class JsonCampaignStore
             MotifReviews = world.MotifReviews.Count > 0 ? world.MotifReviews : null,
             SectionPrints = world.SectionPrints.Count > 0 ? world.SectionPrints : null,
             OldEnd = world.OldEnd,
-            FormatVersion = world.Career?.ShirtTransfers!=null ? ResaleVersion
+            ClubTrust = world.ClubTrust,
+            FormatVersion = world.ClubTrust != null ? TrustVersion
+                : world.Career?.ShirtTransfers != null ? ResaleVersion
                 : world.CoastAgreements.Count != 0 ? CoastVersion
                 : UsesTypefaces(world) ? TypefaceVersion
                 : world.OldEnd != null ? GroundTransferVersion
@@ -632,6 +635,7 @@ public sealed partial class JsonCampaignStore
         LoadCivicLife(snapshot,world);
         LoadCoasts(snapshot,world);
         LoadClubInstitutions(snapshot, world);
+        RestoreTrust(world,snapshot);
         ValidateAccessPolicy(world, snapshot.FormatVersion);
         ValidateStandEditions(world, snapshot.FormatVersion);
         ValidateSecondSectors(world, snapshot.FormatVersion);
@@ -1412,6 +1416,8 @@ public sealed partial class JsonCampaignStore
         public List<CoastAgreement>? CoastAgreements { get; init; }
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         public List<NationalInstitutionalProfile>? CivicLife { get; init; }
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public SupporterTrust? ClubTrust { get; init; }
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         public GroundTransfer? OldEnd { get; init; }
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]

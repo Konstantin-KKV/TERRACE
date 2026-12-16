@@ -23,6 +23,7 @@ public partial class MainScene
         var id = organization.Id;
         var policy = _simulator.DomesticInstitutionOf(id);
         var home = _world.Clubs[organization.ClubId];
+        BuildTrust(_institutions,organization);
         BuildGroundHeritage(_institutions,organization);
         var address = home.Id == GroundTransfer.Club && _world.OldEnd?.Settlement != null ? GroundTransfer.Wharf.Name : home.Ground;
         var spread = Columns(_institutions, 9);
@@ -115,7 +116,7 @@ public partial class MainScene
         var access = policy.TransferId is null ? BiographyText("Trial announced", "Анонсирован пробный режим")
             : AccessScopeLabel(_world.AccessOn(policy, _world.CurrentDate), policy);
         var international = policy.TransferId is null ? BiographyText("Review announced", "Назначена проверка")
-            : policy.Federation?.ClearanceId is not null ? BiographyText("International club licence restored", "Лицензия восстановлена")
+            : _world.TrustCleared(policy,_world.CurrentDate) || policy.Federation?.ClearanceId is not null ? BiographyText("International club licence restored", "Лицензия восстановлена")
             : BiographyText("International club licence suspended. National friendlies continue.", "Лицензия приостановлена. Товарищеские матчи сборных продолжаются.");
         Rule(notice, Ink, 2);
         OverviewLabel(notice, BiographyText("Stadium access", "Проход на стадион") + "   /   " + access, 19, Ink);
@@ -133,12 +134,14 @@ public partial class MainScene
             return button;
         }
         var pending = _simulator.PendingCredentials(id).Count;
-        SetAvailability(Decision(BiographyText($"Sponsor Fan ID registration ({pending * ClubTransition.CredentialPrice:0.00} units)", $"Оплатить паспорта болельщиков · {pending} шт. · {Money(pending * ClubTransition.CredentialPrice)}"), () =>
+        var credentials = Decision(BiographyText($"Sponsor Fan ID registration ({pending * ClubTransition.CredentialPrice:0.00} units)", $"Оплатить паспорта болельщиков · {pending} шт. · {Money(pending * ClubTransition.CredentialPrice)}"), () =>
             RunCultureAction(() =>
             {
                 var count = _simulator.RequestSupporterCredentials(id);
                 return BiographyText($"{count} Fan ID registrations approved.", $"Оформлено паспортов болельщика · {count}.");
-            })),
+            }));
+        credentials.Name = "trust-credentials";
+        SetAvailability(credentials,
             _simulator.RequestCredentialsUnavailableReason(id) == "Registration is closed while identification is inactive."
                 ? BiographyText("Registration closed while Fan ID is inactive.", "Пока Fan ID не требуется, оформление закрыто.")
                 : _simulator.RequestCredentialsUnavailableReason(id));
@@ -147,7 +150,12 @@ public partial class MainScene
             {
                 _simulator.RequestFederationReview(id);
                 return BiographyText("The federation accepted the licensing documents for review.", "Федерация приняла документы на рассмотрение.");
-            })), _simulator.FederationReviewUnavailableReason(id));
+            })), _simulator.FederationReviewUnavailableReason(id) switch
+            {
+                "Community review pending." => BiographyText("Community review pending.","Комиссия рассматривает заявку объединения."),
+                "International club eligibility has been restored." => BiographyText("Licence restored.","Лицензия восстановлена."),
+                var reason => reason
+            });
         var fixture = _simulator.NextBoycottFixture(id);
         SetAvailability(Decision(
             BiographyText("Put a peaceful boycott to a vote", "Голосовать за мирный бойкот") + (fixture is null ? "" : " · " + MatchDate(fixture.Date)), () =>

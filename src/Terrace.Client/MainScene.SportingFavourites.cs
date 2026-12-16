@@ -16,14 +16,6 @@ public partial class MainScene
         BiographyText(memory.Following ? "Favourite" : "Taken off my list",memory.Following ? "В избранном" : "Снята отметка")+
         " · "+FigureName(memory.Figure);
 
-    private void OpenSportingSource(EventId source)
-    {
-        _storyOwner = _world.Career.CharacterId;
-        _storyFilter = StoryKind.Life;
-        _storySelection = source;
-        ReadPaper(_journalDesk,"career-path");
-    }
-
     private void SportingMemoryDetail(Container note,Container links,SportingMemory memory)
     {
         var proof = _world.Career.Sport.Single(s => s.Record == memory.Source);
@@ -31,7 +23,7 @@ public partial class MainScene
         OverviewLabel(note,LongDate(proof.Day)+"   /   "+CourtHeading(proof,memory.Source),18,Ink);
         if (memory.Note.Length != 0) OverviewLabel(note,memory.Note,19,Ink).Name = "sport-private-copy";
         SeasonLink(links,BiographyText("Original result","Исходный результат"),"sport-memory-result",
-            () => OpenSportingSource(memory.Source));
+            () => OpenLifeSource(memory.Source));
     }
 
     private void AnnualSportingFigures(Container page,DateOnly through)
@@ -50,7 +42,7 @@ public partial class MainScene
             selector.SetItemTooltip(selector.ItemCount-1,name);
         }
         var link = SeasonLink(line,BiographyText("My favourites","Мои избранные"),"sport-season-source",
-            () => OpenSportingSource(meetings[selector.Selected].Source.Record.Value));
+            () => OpenLifeSource(meetings[selector.Selected].Source.Record.Value));
         void Point(int index) => link.SetMeta("source",meetings[index].Source.Record.Value.Value.ToString());
         selector.ItemSelected += i => Point((int)i);
         Point(0);
@@ -107,7 +99,7 @@ public partial class MainScene
                     past.AddItem(MatchDate(entry.Day)+"   /   "+(entry.Following ? T("On my list","В избранном") : T("Removed","Снята отметка")));
                 var copy = OverviewLabel(timeline,"",18,Ink);
                 var history = SeasonLink(timeline,T("Read in my journal","Читать в дневнике"),"sport-book-history",
-                    () => OpenSportingSource(changes[past.Selected].receipt.Id));
+                    () => OpenLifeSource(changes[past.Selected].receipt.Id));
                 void Recall(int i)
                 {
                     copy.Text = changes[i].m.Note;
@@ -135,7 +127,7 @@ public partial class MainScene
                         (cup.Place>0 ? T($"   ·   Place {cup.Place}/4",$"   ·   Место {cup.Place}/4") : "")
                     : CourtTitle(current.Slot().Class)+"   /   "+T($"Grade {current.Slot().Instructor.Grade}",
                         $"Уровень {current.Slot().Instructor.Grade}");
-                SeasonLink(proof,line,"sport-book-result",() => OpenSportingSource(receipt))
+                SeasonLink(proof,line,"sport-book-result",() => OpenLifeSource(receipt))
                     .SetMeta("source",receipt.Value.ToString());
                 var note = new LineEdit { Name = "sport-memory", Text = active?.Note ?? "", MaxLength = SportingMemory.Limit,
                     PlaceholderText = T("Optional private memory","Личное воспоминание, по желанию"),

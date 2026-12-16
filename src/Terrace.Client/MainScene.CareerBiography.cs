@@ -432,6 +432,8 @@ public partial class MainScene
             return ExchangeHeading(contact);
         if (record.Type == TicketGift.Given && career.TicketGifts?.Find(g => g.Receipt == record.Id) is { } gift)
             return GiftHeading(gift);
+        if (record.Type is SupporterTrust.PrivatePledge or SupporterTrust.PrivateRefund)
+            return TrustTitle(record.Type == SupporterTrust.PrivateRefund);
         if (record.Type==ShirtTransfer.Evidence &&
             career.ShirtTransfers?.Find(t=>t.Receipt==record.Id) is { } transfer) return SaleTitle(transfer);
         if (record.Type is ShirtSlip.Checked or ShirtSlip.Bought &&

@@ -108,9 +108,14 @@ public sealed partial class CampaignSimulator
             _world.Organizations.TryGetValue(id, out var group)
             && WorldState.IsCurrentMember(group.Members.GetValueOrDefault(reader, MembershipStatus.FormerMember))));
 
-    private static IEnumerable<EventId> PersonalRecordIds(PersonalCareer career)
+    private IEnumerable<EventId> PersonalRecordIds(PersonalCareer career)
     {
         yield return career.StartedId;
+        if (_world.ClubTrust is { Subscription: { } subscription } t && subscription.Donor == career.CharacterId)
+        {
+            yield return subscription.Receipt;
+            if (t.Ruling?.PrivateReturn is { } credit) yield return credit;
+        }
         foreach (var sale in career.ShirtTransfers ?? []) yield return sale.Receipt;
         foreach (var slip in career.ShirtSlips ?? []) yield return slip.Record;
         foreach (var gift in career.TicketGifts ?? []) yield return gift.Receipt;
@@ -265,9 +270,10 @@ public sealed partial class CampaignSimulator
                 && GetFixture(item.FixtureId).Date == day).Sum(item => item.Hours);
     }
 
-    private static int PersonalNonTripHours(PersonalCareer career, DateOnly day) =>
+    private int PersonalNonTripHours(PersonalCareer career, DateOnly day) =>
         career.CourtHours(day)
         + (career.SocietyDay(day) is { Result: null or { Entry:SectionEntry.Present } } pass ? pass.Hours : 0)
+        + (_world.ClubTrust?.Subscription?.PaidOn == day ? 1 : 0)
         + (career.ShirtTransfers?.Count(s => s.On == day) ?? 0)
         + (career.ShirtSlips?.Count(s => s.On == day) ?? 0)
         + (career.TicketGifts?.Count(g => g.On == day) ?? 0)

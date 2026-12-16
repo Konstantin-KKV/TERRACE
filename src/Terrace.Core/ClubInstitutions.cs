@@ -48,9 +48,11 @@ public sealed partial class WorldState
 
     public bool ClubCompetitionSuspended(ClubId clubId, DateOnly date) =>
         CountryOf(clubId) is { } country && ClubTransitions.Any(item => item.CountryId == country.Id
-            && date >= item.TransferOn && !(item.Federation is { ClearanceId: not null } review && review.DecisionOn <= date));
+            && date >= item.TransferOn && !TrustCleared(item,date) && !(item.Federation is { ClearanceId: not null } review && review.DecisionOn <= date));
 
     public int AdministrationStanding(OrganizationId organizationId, ClubId clubId) =>
+        (ClubTrust is { Ruling.Decision: TrustDecision.Seated } seat && seat.Founder == organizationId &&
+            seat.Club == clubId ? 1 : 0) +
         ClubTransitions.Where(item => item.ClubId == clubId).SelectMany(item => item.Boycotts)
             .Where(item => item.OrganizationId == organizationId).Sum(item => item.Result?.ClubStandingChange ?? 0);
 }

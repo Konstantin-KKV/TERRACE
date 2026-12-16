@@ -634,6 +634,7 @@ public partial class MainScene
         caption.SizeFlagsVertical = SizeFlags.ShrinkCenter;
         caption.SizeFlagsHorizontal = SizeFlags.ExpandFill;
         HourStrip(page, booked, free);
+        BuildPersonalShare(page,career);
 
         if (entries.Count == 0) OverviewLabel(page, CareerUi("empty-day"), 19, MutedInk);
         foreach (var entry in entries)
@@ -1798,6 +1799,16 @@ public partial class MainScene
                     0,null,job.Standing < 0));
         }
 
+        if (_world.ClubTrust is { Subscription: { } contribution } bid)
+        {
+            linked.Add(contribution.Debit);
+            lines.Add((contribution.PaidOn,TrustTitle(false),1,-SupporterTrust.Stake,false));
+            if (bid.Ruling?.ReturnToDonor is { } returned)
+            {
+                linked.Add(returned);
+                lines.Add((bid.Hearing(),TrustTitle(true),0,SupporterTrust.Stake,false));
+            }
+        }
         foreach (var sale in career.ShirtTransfers ?? [])
         {
             linked.Add(sale.Credit);
@@ -1935,6 +1946,7 @@ public partial class MainScene
     /// <summary>What today's page already holds: activities, commitments, and a matchday trip that uses today's hours.</summary>
     private IEnumerable<(int Hours, string Text)> DayEntries(PersonalCareer career, DateOnly day)
     {
+        if (_world.ClubTrust?.Subscription?.PaidOn == day) yield return (1,TrustTitle(false));
         foreach (var sale in career.ShirtTransfers ?? [])
             if (sale.On == day) yield return (1,SaleTitle(sale));
         foreach (var slip in career.ShirtSlips ?? [])
@@ -2290,6 +2302,8 @@ public partial class MainScene
         var label = category.StartsWith("Personal: ", StringComparison.Ordinal) ? category[10..] : category;
         return label switch
         {
+            SupporterTrust.Gift => TrustTitle(false),
+            SupporterTrust.Rebate => TrustTitle(true),
             ShirtTransfer.Income => BiographyText("Shirt sold","Продажа футболки"),
             ShirtSlip.Payment => BiographyText("Shirt purchase","Покупка футболки"),
             ShirtSlip.Research => BiographyText("Kit register search","Поиск в реестре формы"),

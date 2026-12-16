@@ -7,6 +7,14 @@ using Terrace.Simulation;
 
 public partial class MainScene
 {
+    private void OpenLifeSource(EventId source)
+    {
+        _storyOwner = _world.Career.CharacterId;
+        _storyFilter = StoryKind.Life;
+        _storySelection = source;
+        ReadPaper(_journalDesk,"career-path");
+    }
+
     private enum StoryKind { All, Life, Matches, Groups }
     private sealed record StoryEntry(HistoricalEvent Event, StoryKind Kind, string Heading,
         PersonalActivity Activity = null, PersonalTrip Trip = null, CareerDuty Duty = null,
@@ -62,7 +70,7 @@ public partial class MainScene
         {
             var id = record.Id;
             if (publications.Contains(id)) continue;
-            if (StubAuction.Private(record.Type) || record.Type is TicketGift.Given or ShirtSlip.Checked or ShirtSlip.Bought or ShirtTransfer.Evidence)
+            if (StubAuction.Private(record.Type) || record.Type is TicketGift.Given or ShirtSlip.Checked or ShirtSlip.Bought or ShirtTransfer.Evidence or SupporterTrust.PrivatePledge or SupporterTrust.PrivateRefund)
                 entries.Add(new(record, StoryKind.Life, BiographyRecordText(record,career)));
             else if (tickets.TryGetValue(id,out var pass))
                 entries.Add(new(record, StoryKind.Matches, SectionHeading(pass,id), Hall: pass));
@@ -602,10 +610,16 @@ public partial class MainScene
         var sale = entry.Event?.Type==ShirtTransfer.Evidence ? career.ShirtTransfers?.Find(s=>s.Receipt==entry.Id) : null;
         var shirtSlip = entry.Event?.Type is ShirtSlip.Checked or ShirtSlip.Bought
             ? career.ShirtSlips?.Find(s => s.Record == entry.Id) : null;
-        if (entry.Event?.Type is StubAuction.Opened or TicketGift.Given || shirtSlip != null || sale != null) hours = 1;
+        if (entry.Event?.Type is StubAuction.Opened or TicketGift.Given || shirtSlip != null || sale != null || entry.Event?.Type == SupporterTrust.PrivatePledge) hours = 1;
         if (entry.Sport?.Record == entry.Id) hours = entry.Sport.ReservedHours();
         if (hours > 0) PrintLine(note, BiographyText("Time spent", "Затрачено времени"), CareerUi("hours-short", hours));
-        var transaction = sale?.Credit ?? shirtSlip?.Debit ?? entry.Activity?.TransactionId ?? entry.Trip?.TransactionId ?? print?.Payment(career)?.Id;
+        var trustPayment = entry.Event?.Type switch
+        {
+            SupporterTrust.PrivatePledge => _world.ClubTrust?.Subscription?.Debit,
+            SupporterTrust.PrivateRefund => _world.ClubTrust?.Ruling?.ReturnToDonor,
+            _ => null
+        };
+        var transaction = trustPayment ?? sale?.Credit ?? shirtSlip?.Debit ?? entry.Activity?.TransactionId ?? entry.Trip?.TransactionId ?? print?.Payment(career)?.Id;
         if (entry.Sport?.Record == entry.Id) transaction = entry.Sport.Charge;
         if (entry.Hall != null && entry.Contact == null) transaction = entry.Hall.Payment;
         if (entry.AwayDay is { } settledDay && settledDay.Outcome == entry.Id)

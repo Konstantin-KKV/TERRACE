@@ -84,7 +84,9 @@ public sealed partial class CampaignSimulator
     {
         if (!IsPlayerControlled(id)) return OnlySelected;
         if (DomesticInstitutionOf(id) is not { TransferId: not null } policy) return "Licensing opens after the transfer.";
-        if (policy.Federation is { ClearanceId: not null }) return "International club eligibility has been restored.";
+        if (_world.ClubTrust is { Deposit: not null, Ruling: null } t && t.Transfer == policy.Id)
+            return "Community review pending.";
+        if (_world.TrustCleared(policy,_world.CurrentDate) || policy.Federation is { ClearanceId: not null }) return "International club eligibility has been restored.";
         if (policy.Federation is not null) return $"The licensing decision is due {policy.Federation.DecisionOn:yyyy-MM-dd}.";
         if (GetOrganization(id).ClubId != policy.ClubId) return "Only supporters of the club under new ownership can sponsor this review.";
         if (_world.CurrentDate.DayNumber > DateOnly.MaxValue.DayNumber - 2) return "The timetable has no room for a licensing decision.";

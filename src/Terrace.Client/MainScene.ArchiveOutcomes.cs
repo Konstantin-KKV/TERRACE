@@ -146,6 +146,11 @@ public partial class MainScene
                 return "Из музейного хранилища в витрину штаба передан предмет коллекции.";
             case HeadquartersCase.Removed:
                 return "Предмет из витрины штаба вернулся в музейное хранилище.";
+            case SupporterTrust.Ballot:
+            case SupporterTrust.Judgement:
+                if (_world.ClubTrust is not { } trust || trust.Founder != group) return null;
+                if (entry.Id == trust.Minutes) return TrustVote(trust) + (trust.Approved() ? " Одобрено." : " Отклонено.");
+                return trust.Ruling is { } ruling ? TrustOutcome(ruling.Decision) : null;
             case GroundTransfer.FiledKind:
             case GroundTransfer.FarewellKind:
             case GroundTransfer.ClosedKind:
