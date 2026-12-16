@@ -2127,6 +2127,7 @@ public partial class MainScene
             "Family Sundays are already booked." => "Встречи с семьёй уже оплачены.",
             "No household bill this week." => "На этой неделе нет расходов на хозяйство.",
             CampaignSimulator.SoldOut => "Гостевая квота исчерпана.",
+            CoastAgreement.Notice or CoastAgreement.Closed or CoastAgreement.TooLate => PassageText(reason),
             "The day is already committed." => "Этот день уже занят.",
             "You have already booked this match." => "Билет на этот матч уже куплен.",
             "You need to rest before taking this trip." => "Перед поездкой нужно отдохнуть.",

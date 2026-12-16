@@ -136,7 +136,8 @@ public sealed partial class CampaignSimulator
     }
 
     /// <summary>
-    /// Minimum matchday booking lead for the organizer's own registered visit abroad: 2 days for Northport, 4 days for
+    /// Minimum matchday booking lead for the organizer's own registered visit abroad. A visitor permit needs five days.
+    /// The ordinary lead is two days for Northport, four days for
     /// Breakwater and for reverse-route domestic partners in expanded mode; zero for any other fixture, organization or program.
     /// </summary>
     public int InternationalVisitBookingDays(FixtureId fixtureId, OrganizationId organizationId)
@@ -144,7 +145,15 @@ public sealed partial class CampaignSimulator
         var program = _world.InternationalPrograms.FirstOrDefault(item => item.FixtureId == fixtureId
             && item.OrganizerId == organizationId && item.Kind == InternationalProgramKind.VisitAbroad);
         if (program?.PartnerId is not { } partner) return 0;
-        if (partner == PilotWorldGeography.NorthportAssembly) return NorthportVisitBookingDays;
+        if (partner == PilotWorldGeography.NorthportAssembly)
+        {
+            if (_world.CoastAgreements.Count > 0)
+            {
+                var on = MatchdayPlanRecord(organizationId,fixtureId)?.ConfirmedOn ?? _world.CurrentDate;
+                if (_world.CoastPermit(on,GetFixture(fixtureId).Date)) return CoastAgreement.PermitDays;
+            }
+            return NorthportVisitBookingDays;
+        }
         var regionalPartner = _world.Organizations.TryGetValue(partner, out var group)
             && RegionalLeagueCatalog.Installed.Any(item => item.Clubs.Contains(group.ClubId) && item.IsEnrolled(_world));
         return (UsesBreakwaterSchedule(partner) || regionalPartner) && InternationalExchangeCatalogue.IsExpanded(_world)

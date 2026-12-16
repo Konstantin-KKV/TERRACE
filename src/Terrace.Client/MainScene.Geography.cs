@@ -174,6 +174,7 @@ public partial class MainScene
         action.SizeFlagsHorizontal = SizeFlags.ShrinkBegin;
         action.SetMeta("partner_id", partner.Id.Value.ToString());
         action.SetMeta("program_kind", kind.ToString());
+        if (_world.CoastAgreements.Count != 0) action.Name = visit ? "coast-visit" : "coast-host";
         var reason = ExchangeReason(preview.UnavailableReason, preview.Date.Year);
         SetAvailability(action, reason);
         if (reason is not null) UnavailableLabel(sheet, reason);
@@ -255,6 +256,7 @@ public partial class MainScene
     {
         ClearChildren(_exchangeLead);
         OverviewLabel(_exchangeLead, ExchangeUi("lead-kicker"), 17, Burgundy);
+        ShowPassageQuote(owner);
 
         // The national friendly is on everyone's calendar, so another organizer's fixture can also await this group's booking.
         var calendar = programs.ToList();
@@ -462,6 +464,7 @@ public partial class MainScene
 
     private string ExchangeReason(string message, int year = 0) => message switch
     {
+        CoastAgreement.Notice or CoastAgreement.Closed or CoastAgreement.Frozen => PassageText(message),
         "The exchange needs at least two active supporters." => ExchangeUi("need-roster"),
         "The pilot exchange invitation is for domestic associations." => ExchangeUi("domestic-only"),
         "This organization already arranged this program." => ExchangeUi("already-arranged"),

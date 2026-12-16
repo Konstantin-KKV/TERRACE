@@ -107,6 +107,7 @@ public partial class MainScene : Control
     private bool _launchResume;
     private CampaignFormat _launchFormat;
     private AccessClimate _launchCivicPace;
+    private CoastStart _launchCoasts;
     private OrganizationId? _launchGroup;
     private int _saveSlot = 1;
     private bool _confirmBeforeReplacingSave;
@@ -122,13 +123,14 @@ public partial class MainScene : Control
     };
 
     internal void ConfigureLaunch(int? seed, bool resume, bool russian, CampaignFormat format, int saveSlot = 1,
-        OrganizationId? group = null,AccessClimate civicPace = AccessClimate.Standard)
+        OrganizationId? group = null,AccessClimate civicPace = AccessClimate.Standard, CoastStart coasts = CoastStart.None)
     {
         _launchSeed = seed;
         _launchRussian = russian;
         _launchResume = resume;
         _launchFormat = format;
         _launchCivicPace = civicPace;
+        _launchCoasts = coasts;
         _launchGroup = group;
         _saveSlot = Math.Clamp(saveSlot, 1, SaveSlotCount);
     }
@@ -156,7 +158,7 @@ public partial class MainScene : Control
         var seed = _launchSeed ?? CampaignFactory.PilotRandomSeed;
         _world = _sandboxStart ?? _launchFormat switch
         {
-            CampaignFormat.CivicPilot => CivicPilot.Create(seed,_launchCivicPace),
+            CampaignFormat.CivicPilot => CivicPilot.Create(seed,_launchCivicPace,_launchCoasts),
             CampaignFormat.Linked => CircuitStarts.CreateLinked(seed, _launchGroup),
             CampaignFormat.Danube => CircuitStarts.CreateCountry("terrace-danube", seed, _launchGroup),
             CampaignFormat.Rhine => CircuitStarts.CreateCountry("terrace-rhine", seed, _launchGroup),
@@ -1022,6 +1024,7 @@ public partial class MainScene : Control
     {
         CampaignSimulator.SoldOut => BiographyText("Guest allocation sold out", "Гостевая квота исчерпана"),
         CampaignSimulator.OpenSaleOnly => BiographyText("Last ticket held for an individual", "Последний билет пока доступен только для личной покупки"),
+        CoastAgreement.Notice or CoastAgreement.Closed or CoastAgreement.TooLate => PassageText(reason),
         "Plans must be confirmed before matchday." => Ui("matchday-booking-too-late"),
         "No available attendees can enter under Fan ID or the group's boycott." => Ui("matchday-booking-access-block"),
         "The club's international competition licence is suspended until the federation clears it." => Ui("matchday-booking-licence"),

@@ -453,6 +453,7 @@ public sealed partial class CampaignSimulator
             reason = "The day is already committed.";
         else if (career.Trips.Any(item => item.FixtureId == fixture.Id))
             reason = "You have already booked this match.";
+        else if (_world.CoastTravelBlock(character.ClubAffinity,fixture,_world.CurrentDate) is { } border) reason = border;
         else if (!PersonalAccess(career, fixture)) reason = "Stadium admission, club licensing or the group's boycott prevents entry.";
         else if (side == MatchdayVenue.Away && GuestWindow(fixture)?.Availability(_world.CurrentDate).Remaining == 0)
             reason = SoldOut;

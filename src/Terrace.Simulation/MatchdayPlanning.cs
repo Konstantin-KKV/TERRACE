@@ -370,6 +370,7 @@ public sealed partial class CampaignSimulator
                 : $"{organization.Name} has already confirmed a plan for this fixture.";
         if (AvailableMatchdayOptions(organization, fixture, venue.Value).All(available => available.Id != option.Id))
             return "This itinerary does not serve the selected match.";
+        if (_world.CoastTravelBlock(organization.ClubId,fixture,_world.CurrentDate) is { } border) return border;
         var lead = MatchdayBookingDays(organization.Id, fixture.Id, option);
         if (fixture.Date.DayNumber - _world.CurrentDate.DayNumber < lead)
             return $"{option.Label} requires a booking at least {lead} days before the fixture.";

@@ -13,5 +13,8 @@ public sealed partial class CampaignSimulator
             var evidence = _world.PublicEvidence(country,last.On,day);
             _world.PublishCivicReview(last.Review(_world.RandomSeed,day,evidence));
         }
+        if (_world.CoastAgreements.LastOrDefault() is { } pair && pair.Issued < day)
+            _world.PublishCoastAgreement(pair.Review(_world.RandomSeed,_world.CivicOn(pair.Origin,day)!,
+                _world.CivicOn(pair.Partner,day)!,_world.CoastVisits(pair.Issued,day)));
     }
 }

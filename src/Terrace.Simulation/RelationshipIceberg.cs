@@ -229,7 +229,7 @@ public sealed partial class CampaignSimulator
         PilotPyramid.DecisionHistoryType,
         OpenMeetingHistoryType, "BranchFounded", "OrganizationSplit", "ChantPerformance", "ChantTraditionEstablished", "ChantTraditionRevived",
         "CommunityEventResolved", "CommunityTraditionEstablished", "InternationalProgramAgreed", "InternationalProgramResolved",
-        NationalInstitutionalProfile.Source, AccessInquiry.Opened, AccessInquiry.Adopted, AccessInquiry.Applied,
+        CoastAgreement.Source, NationalInstitutionalProfile.Source, AccessInquiry.Opened, AccessInquiry.Adopted, AccessInquiry.Applied,
         "ClubTransferAnnounced", "ClubOwnershipChanged", "FederationClearanceGranted", "BoycottResolved",
         "DepotCrisisAnnounced", "DepotServiceDisrupted", "DepotHearingHeld", "DepotRecoveryStarted", "DepotServiceStabilized"
     };

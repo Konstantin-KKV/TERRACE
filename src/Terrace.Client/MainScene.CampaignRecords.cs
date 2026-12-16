@@ -916,6 +916,7 @@ public partial class MainScene
     {
         OfficialStatement.Reply => BiographyText("Official reply", "Ответ группы"),
         OfficialStatement.Published => BiographyText("Official statement", "Заявление группы"),
+        CoastAgreement.Source => BiographyText("Two Coasts agreement","Соглашение «Два берега»"),
         NationalInstitutionalProfile.Source => BiographyText("World chronicle","Хроника мира"),
         AccessInquiry.Opened => BiographyText("Stadium consultation", "Обсуждение правил входа"),
         AccessInquiry.Submission => BiographyText("Supporter report", "Обращение группы"),
@@ -1044,6 +1045,8 @@ public partial class MainScene
             && pool.Orders.FirstOrDefault(order => order.Payment == payment) is { } admission)
             return BiographyText($"Guests · {admission.Guaranteed} of {admission.Requested} issued at purchase.",
                 $"Гостевая квота · при покупке выдано {admission.Guaranteed} из {admission.Requested}.");
+        if (entry.Type == CoastAgreement.Source && _world.CoastAgreements.FirstOrDefault(e => e.Record == entry.Id) is { } coast)
+            return CoastArchive(coast);
         if (entry.Type == NationalInstitutionalProfile.Source && _world.CivicLife.FirstOrDefault(e => e.Record == entry.Id) is { } paper)
             return CivicArchive(paper);
         if (entry.Type is AccessInquiry.Opened or AccessInquiry.Submission or AccessInquiry.Adopted or AccessInquiry.Applied)

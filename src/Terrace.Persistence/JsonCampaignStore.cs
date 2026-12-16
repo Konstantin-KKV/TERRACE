@@ -109,6 +109,7 @@ public sealed partial class JsonCampaignStore
     internal const int CivicLifeVersion = 80;
     internal const int GroundTransferVersion = 81;
     internal const int TypefaceVersion = 82;
+    internal const int CoastVersion = 83;
     internal const int ResaleVersion = 84;
     public const int CurrentFormatVersion = ResaleVersion;
 
@@ -137,6 +138,7 @@ public sealed partial class JsonCampaignStore
             SectionPrints = world.SectionPrints.Count > 0 ? world.SectionPrints : null,
             OldEnd = world.OldEnd,
             FormatVersion = world.Career?.ShirtTransfers!=null ? ResaleVersion
+                : world.CoastAgreements.Count != 0 ? CoastVersion
                 : UsesTypefaces(world) ? TypefaceVersion
                 : world.OldEnd != null ? GroundTransferVersion
                 : world.CivicLife.Count != 0 ? CivicLifeVersion
@@ -227,6 +229,7 @@ public sealed partial class JsonCampaignStore
             Cities = world.Cities.Values.Select(item => new CitySnapshot(item.Id.Value, item.CountryId.Value, item.Name, item.Provenance)).ToList(),
             Venues = world.Venues.Values.Select(item => new VenueSnapshot(item.Id.Value, item.CityId.Value, item.Name, item.Provenance)).ToList(),
             InternationalPrograms = world.InternationalPrograms.Select(ToInternationalSnapshot).ToList(),
+            CoastAgreements = world.CoastAgreements.Count == 0 ? null : world.CoastAgreements,
             CivicLife = world.CivicLife.Count == 0 ? null : world.CivicLife,
             ClubTransitions = world.ClubTransitions.Count == 0 ? null : world.ClubTransitions,
             EconomicCrises = world.EconomicCrises.Count == 0 ? null : world.EconomicCrises,
@@ -387,7 +390,7 @@ public sealed partial class JsonCampaignStore
     /// </summary>
     private WorldState Materialize(CampaignSnapshot snapshot)
     {
-        if (snapshot.FormatVersion is < 1 or > CurrentFormatVersion or 83)
+        if (snapshot.FormatVersion is < 1 or > CurrentFormatVersion)
             throw new InvalidDataException($"Unsupported campaign format version: {snapshot.FormatVersion}");
 
         ValidateRequiredRecords(snapshot.Clubs, nameof(snapshot.Clubs));
@@ -627,6 +630,7 @@ public sealed partial class JsonCampaignStore
         LoadHeadquarters(snapshot, world);
         LoadInternationalPrograms(snapshot, world);
         LoadCivicLife(snapshot,world);
+        LoadCoasts(snapshot,world);
         LoadClubInstitutions(snapshot, world);
         ValidateAccessPolicy(world, snapshot.FormatVersion);
         ValidateStandEditions(world, snapshot.FormatVersion);
@@ -1404,6 +1408,8 @@ public sealed partial class JsonCampaignStore
         public List<HeadquartersCharge>? HeadquartersCharges { get; init; }
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         public List<HeadquartersImprovement>? HeadquartersImprovements { get; init; }
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public List<CoastAgreement>? CoastAgreements { get; init; }
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         public List<NationalInstitutionalProfile>? CivicLife { get; init; }
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]

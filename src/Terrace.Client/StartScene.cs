@@ -123,6 +123,7 @@ public partial class StartScene : Control
     private Label _formatDetail = null!;
     private OptionButton _format = null!;
     private OptionButton _civicPace = null!;
+    private OptionButton _coastStart = null!;
     private Label _seedLabel = null!;
     private LineEdit _seed = null!;
     private OptionButton _language = null!;
@@ -417,6 +418,11 @@ public partial class StartScene : Control
         for (int i = 0; i < 3; i++) _civicPace.AddItem(string.Empty,i);
         _civicPace.Select((int)Terrace.Core.AccessClimate.Standard);
         setupFields.AddChild(_civicPace);
+        _coastStart = new OptionButton { Name = "start-coasts", Visible = false, FitToLongestItem = false };
+        StyleField(_coastStart);
+        for (int i = 0; i < 4; i++) _coastStart.AddItem(string.Empty,i);
+        _coastStart.Select((int)Terrace.Core.CoastStart.None);
+        setupFields.AddChild(_coastStart);
         BuildHomeEnd(setupFields);
         dossier.AddChild(_formatDetail);
         dossier.MoveChild(_formatDetail, 1);
@@ -545,6 +551,11 @@ public partial class StartScene : Control
         _format.SetItemText((int)CampaignFormat.Rhine, T("format-rhine"));
         _format.SetItemText((int)CampaignFormat.Linked, T("format-linked"));
         _format.SetItemText((int)CampaignFormat.CivicPilot, T("format-civic"));
+        _coastStart.SetItemText(0,_russian ? "Норхейвен · обычные обмены" : "Norhaven · ordinary exchanges");
+        _coastStart.SetItemText(1,_russian ? "Два берега · свободный обмен" : "Two Coasts · open exchange");
+        _coastStart.SetItemText(2,_russian ? "Два берега · визовый режим" : "Two Coasts · visitor permits");
+        _coastStart.SetItemText(3,_russian ? "Два берега · обмены приостановлены" : "Two Coasts · paused exchanges");
+        _coastStart.AccessibilityName = _russian ? "Обмены с Норхейвеном" : "Norhaven exchanges";
         _civicPace.SetItemText(0,_russian ? "Больше преемственности" : "Stronger continuity");
         _civicPace.SetItemText(1,_russian ? "Обычный темп перемен" : "Standard pace of change");
         _civicPace.SetItemText(2,_russian ? "Выше неопределённость" : "Greater uncertainty");
@@ -573,6 +584,7 @@ public partial class StartScene : Control
             _ => "format-classic-detail"
         };
         _civicPace.Visible = (CampaignFormat)_format.GetSelectedId() == CampaignFormat.CivicPilot;
+        _coastStart.Visible = _civicPace.Visible;
         _formatTitle.Text = _format.GetItemText(_format.Selected);
         _formatDetail.Text = T(key);
         DescribeHomeEnd();
@@ -596,6 +608,7 @@ public partial class StartScene : Control
         {
             chain.Add(_format);
             if (_civicPace.Visible) chain.Add(_civicPace);
+            if (_coastStart.Visible) chain.Add(_coastStart);
             if (_homeEnd.Visible) chain.Add(_homeEnd);
             chain.Add(_seed);
         }
@@ -658,7 +671,7 @@ public partial class StartScene : Control
 
         // Must run before the node enters the tree: MainScene._Ready reads the launch settings.
         main.ConfigureLaunch(seed, resume, _russian, format, _slot, resume || study != null ? null : ChosenStand?.Group,
-            (Terrace.Core.AccessClimate)_civicPace.Selected);
+            (Terrace.Core.AccessClimate)_civicPace.Selected,(Terrace.Core.CoastStart)_coastStart.Selected);
         if (sandbox != null) main.UseSandbox(sandbox);
         if (study != null) main.ConfigureStudy(study);
 

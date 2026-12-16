@@ -44,6 +44,7 @@ public partial class MainScene
 
     private void SeeCivicPaper(NationalInstitutionalProfile paper)
     {
+        _coastView = false;
         _civicNation = paper.Country;
         _civicEdition = paper.Record;
         RefreshCivicDesk();
@@ -62,6 +63,7 @@ public partial class MainScene
             _civicEdition = null;
             return;
         }
+        if (_world.CoastAgreements.Count == 0) _coastView = false;
         var countries = _world.CivicLife.Select(c => c.Country).Distinct().ToArray();
         var country = _civicNation is { } chosen && countries.Contains(chosen) ? chosen : countries[0];
         var copies = _world.CivicLife.Where(c => c.Country == country).Reverse().ToArray();
@@ -73,13 +75,20 @@ public partial class MainScene
         {
             var button = RoomLink(index,CivicPlace(id),() =>
             {
+                _coastView = false;
                 _civicNation = id;
                 _civicEdition = null;
                 RefreshCivicDesk();
                 FocusIntakeTarget(_civicDesk.FindChild("civic-year",true,false) as Control);
             },false);
             button.Name = "civic-country-" + Array.IndexOf(countries,id);
-            StyleIndexEntry(button,id == country);
+            StyleIndexEntry(button,!_coastView && id == country);
+        }
+        if (_world.CoastAgreements.Count > 0)
+        {
+            var agreement = RoomLink(index,BiographyText("Two Coasts","Два берега"),ShowCoastChronicle,false);
+            agreement.Name = "civic-coasts";
+            StyleIndexEntry(agreement,_coastView);
         }
         var date = new OptionButton { Name = "civic-year", AccessibilityName = BiographyText("Edition","Выпуск") };
         index.AddChild(date);
@@ -91,6 +100,11 @@ public partial class MainScene
             RefreshCivicDesk();
             FocusIntakeTarget(_civicDesk.FindChild("civic-year",true,false) as Control);
         };
+        if (_coastView)
+        {
+            BuildCoastPaper(_world.CoastAgreements.First(a => a.Issued == paper.On));
+            return;
+        }
         var spread = Columns(_civicDesk,10);
         var print = WorldPhotograph(spread,"civic-front","world_station_hall",.86f,432,
             BiographyText("FICTIONAL WORLD CHRONICLE","ХРОНИКА ВЫМЫШЛЕННОГО МИРА") + "   /   " + MatchDate(paper.On),
