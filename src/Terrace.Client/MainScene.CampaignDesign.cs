@@ -30,6 +30,7 @@ public partial class MainScene
 
     public override void _ExitTree()
     {
+        if (_study != null) GetTree().NodeAdded -= ObserveStudyButton;
         _campaignFrame?.Dispose();
         _campaignFrame = null;
 #if DEBUG
@@ -157,9 +158,11 @@ public partial class MainScene
         var loadCommand = AddButton(_fileBar, Ui("load"), LoadCampaign);
         saveCommand.Name = "campaign-save-command";
         loadCommand.Name = "campaign-load-command";
+        var destination = _study == null ? Ui("campaign-current-slot", _saveSlot)
+            : BiographyText("Practice saves separately", "Отдельное учебное сохранение");
         foreach (var button in new[] { saveCommand, loadCommand })
         {
-            button.TooltipText = Ui("campaign-current-slot", _saveSlot);
+            button.TooltipText = destination;
             QuietSystemControl(button);
         }
 
@@ -169,7 +172,7 @@ public partial class MainScene
         };
         system.AddThemeConstantOverride("separation", 10);
         bands.AddChild(system);
-        var note = ClockKicker(system, Ui("campaign-current-slot", _saveSlot));
+        var note = ClockKicker(system, destination);
         note.SizeFlagsVertical = SizeFlags.ShrinkCenter;
         AddLanguageSelector(system);
         var language = system.GetChild<OptionButton>(-1);

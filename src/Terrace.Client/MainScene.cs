@@ -129,7 +129,7 @@ public partial class MainScene : Control
         // the independent save and simulation data. Scene nodes and Godot paths stay on this thread.
         if (_launchResume)
         {
-            var path = ProjectSettings.GlobalizePath(SavePathFor(_saveSlot));
+            var path = SessionSavePath();
             try
             {
                 var file = new FileInfo(path);
@@ -159,11 +159,12 @@ public partial class MainScene : Control
             _ => CampaignFactory.CreateNewCampaign(seed)
         };
         _simulator = CampaignSimulator.ForLivePilot(_world);
+        StartStudy();
         ReadLanguage();
         if (_launchRussian is bool russian) _russian = russian;
         BuildInterface();
         RefreshAll();
-        _confirmBeforeReplacingSave = _launchRussian.HasValue;
+        _confirmBeforeReplacingSave = _study == null && _launchRussian.HasValue;
         // The throwaway start world has finished binding. Only prepare the
         // saved club's preview, even when it uses a different palette.
         var resume = _launchResume;
@@ -197,6 +198,7 @@ public partial class MainScene : Control
         margin.AddChild(page);
         BuildCampaignHeader(page);
         BuildWorkspaceNavigation(page);
+        BuildStudyBar(page);
 
         var body = new HBoxContainer { SizeFlagsVertical = SizeFlags.ExpandFill };
         body.AddThemeConstantOverride("separation", 32);
@@ -622,27 +624,43 @@ public partial class MainScene : Control
                 RefreshAll();
                 if (answer.Response == ProposalResponse.Accepted)
                 {
-                    _statusLabel.Text = $"{OrganizationName(partnerId)} accepted. Joint {layoutLabel} confirmed; each organization's share was recorded in its ledger.";
+                    _statusLabel.Text = BiographyText(
+                        $"{OrganizationName(partnerId)} accepted. Joint {layoutLabel} confirmed. Both shares are in the ledgers.",
+                        $"{OrganizationName(partnerId)} принимает предложение. Совместный показ «{layoutLabel}» подтверждён. Доли внесены в обе кассовые книги.");
                 }
                 else
                 {
-                    ShowChoreographyError($"{OrganizationName(partnerId)} declined: {answer.DeclineReason}");
-                    _statusLabel.Text = "Proposal declined and kept on record. No funds were spent; you can still prepare on your own.";
+                    var why = answer.DeclineReason switch
+                    {
+                        { } s when s.StartsWith("it is already", StringComparison.Ordinal) => "на этот матч уже запланирован другой показ",
+                        { } s when s.StartsWith("it needs", StringComparison.Ordinal) =>
+                            $"до игры осталось {fixture.Date.DayNumber - answer.ProposedOn.DayNumber} дн., нужно хотя бы {ChoreographyCatalog.PartnerNoticeDays}",
+                        { } s when s.StartsWith("paying", StringComparison.Ordinal) =>
+                            $"после взноса {Money(answer.PartnerCost)} в кассе останется меньше резерва {Money(ChoreographyCatalog.PartnerReserve)}",
+                        { } s when s.StartsWith("it has no", StringComparison.Ordinal) => "некому участвовать в показе",
+                        _ => "условия не подошли"
+                    };
+                    ShowChoreographyError(BiographyText($"{OrganizationName(partnerId)} declined: {answer.DeclineReason}",
+                        $"{OrganizationName(partnerId)} отклоняет предложение. Причина — {why}."));
+                    _statusLabel.Text = BiographyText("Refusal recorded. Nothing charged. You can still prepare on your own.",
+                        "Отказ записан. Списаний нет. Можно подготовить показ своими силами.");
                 }
             }
             else
             {
                 _simulator.Execute(new ConfirmChoreographyCommand(organization.Id, fixture.Id, _choreoLayoutId));
                 RefreshAll();
-                _statusLabel.Text = $"{organization.Name} confirmed {layoutLabel}. The cost was recorded in the ledger.";
+                _statusLabel.Text = RoomText("status.confirmed", organization.Name, layoutLabel);
             }
         }
         catch (Exception exception) when (exception is InvalidOperationException or ArgumentException or KeyNotFoundException)
         {
             // Validation happens before any mutation, so only the planning view needs refreshing.
             RefreshMatchdays();
-            ShowChoreographyError($"Choreography rejected: {exception.Message}");
-            _statusLabel.Text = "Choreography rejected. No funds were spent and nothing was recorded.";
+            ShowChoreographyError(BiographyText($"Choreography rejected: {exception.Message}",
+                "Проверьте доступность показа, состав и кассу перед подтверждением."));
+            _statusLabel.Text = BiographyText("Choreography rejected. No funds were spent and nothing was recorded.",
+                "Показ не подтверждён. Списаний и новых заказов нет.");
         }
     }
 
@@ -1746,7 +1764,8 @@ public partial class MainScene : Control
 
     private void SaveCampaign()
     {
-        var path = ProjectSettings.GlobalizePath(SavePathFor(_saveSlot));
+        if (_study != null && !_studyReady) return;
+        var path = SessionSavePath();
         if (_confirmBeforeReplacingSave && File.Exists(path))
         {
             if (_replaceSaveDialog is null || !IsInstanceValid(_replaceSaveDialog))
@@ -1779,18 +1798,20 @@ public partial class MainScene : Control
         {
             const int compressedHistoryThreshold = 50_000;
             var compress = _world.Memories.Count + (long)_world.History.Count >= compressedHistoryThreshold;
-            _campaignStore.Save(_world, path, writeSummary: true, compress: compress);
-            StartScene.RecordSlotCheck(_saveSlot, false);
+            if (_study != null) CommitStudy();
+            else
+            {
+                _campaignStore.Save(_world, path, writeSummary: true, compress: compress);
+                StartScene.RecordSlotCheck(_saveSlot, false);
+            }
             _statusLabel.Text = Ui("saved");
             return true;
         }
-        catch (IOException exception)
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {
-            _statusLabel.Text = $"Save failed: {exception.Message}";
-        }
-        catch (UnauthorizedAccessException exception)
-        {
-            _statusLabel.Text = $"Save failed: {exception.Message}";
+            _statusLabel.Text = BiographyText("Could not save. Check free space and write access.",
+                "Не удалось сохранить. Проверьте свободное место и права на запись.");
+            GD.PushWarning(exception.Message);
         }
         return false;
     }
@@ -1798,7 +1819,7 @@ public partial class MainScene : Control
     private void LoadCampaign()
     {
         if (_pendingCampaign is not null) return;
-        var path = ProjectSettings.GlobalizePath(SavePathFor(_saveSlot));
+        var path = SessionSavePath();
         PreparedCampaign prepared;
         try
         {
@@ -1907,6 +1928,7 @@ public partial class MainScene : Control
 
     public override void _Process(double delta)
     {
+        if (_study != null && _pendingCampaign == null) TickStudy(delta);
         if (_pendingCampaign is not { IsCompleted: true } pending) return;
         if (pending.IsCompletedSuccessfully)
         {
@@ -1956,9 +1978,11 @@ public partial class MainScene : Control
 
     private void ReportCampaignLoadFailure(Exception exception)
     {
-        StartScene.RecordSlotCheck(_saveSlot, true);
+        if (_study == null) StartScene.RecordSlotCheck(_saveSlot, true);
         _statusLabel.Text = Ui("load-failed");
-        _statusLabel.Text += BiographyText(" Check slot ", " Проверьте ячейку ") + _saveSlot + ".";
+        _statusLabel.Text += _study == null
+            ? BiographyText(" Check slot ", " Проверьте ячейку ") + _saveSlot + "."
+            : BiographyText(" Check the practice save.", " Проверьте учебное сохранение.");
         GD.PushWarning(exception.Message);
     }
 
@@ -2002,7 +2026,8 @@ public partial class MainScene : Control
 
     private void ReportCampaignLoaded(PreparedCampaign campaign)
     {
-        StartScene.RecordSlotCheck(_saveSlot, false);
+        if (_study == null) StartScene.RecordSlotCheck(_saveSlot, false);
+        else RestoreStudy();
         _statusLabel.Text = Ui(campaign.ExchangeWarning is null ? "loaded" : "loaded-with-exchange-warning");
         if (campaign.ExchangeWarning is not null) GD.PushWarning(campaign.ExchangeWarning);
         _confirmBeforeReplacingSave = false;

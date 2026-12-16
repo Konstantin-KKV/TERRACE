@@ -11,7 +11,7 @@ public partial class MainScene
     private WorkshopOrigin _recoveryRead;
     private WorkshopDraft _lastCheckpoint;
 
-    private static string WorkFolder => ProjectSettings.GlobalizePath("user://workshop-v1");
+    private string WorkFolder => ProjectSettings.GlobalizePath(StudyFolder + "workshop-v1");
 
     private WorkshopOrigin DraftOwner() => new(_saveSlot, _world.RandomSeed,
         GetSelectedOrganization().Id.Value, _editedDesign?.Value,

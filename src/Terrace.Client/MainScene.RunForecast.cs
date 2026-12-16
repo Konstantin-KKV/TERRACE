@@ -85,7 +85,7 @@ public partial class MainScene
     private void ReservedStudy(Container ticket,Organization group,Fixture fixture,PrintMaterialLot lot)
     {
         if (lot.Custody!=PrintCustody.Reserved) return;
-        var button = RoomLink(ticket,BiographyText("Forecast this print →","Прогноз показа →"),() => { });
+        var button = RoomLink(ticket,BiographyText("Forecast this print","Прогноз показа"),() => { });
         button.Name = "matchday-run-study";
         button.Pressed += () =>
         {

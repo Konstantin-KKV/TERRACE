@@ -238,6 +238,7 @@ public partial class StartScene : Control
         var top = new HBoxContainer();
         page.AddChild(top);
         top.AddChild(new Control { SizeFlagsHorizontal = SizeFlags.ExpandFill });
+        StudyEntrance(top);
         _presentationSettings = new Button { Name = "presentation-open" };
         TerraceDesign.Command(_presentationSettings, "secondary", 16, 7);
         _presentationSettings.Pressed += () => PresentationSettingsDialog.Open(this, _russian);
@@ -459,6 +460,7 @@ public partial class StartScene : Control
     private void ApplyText()
     {
         _registrationTitle.Text = _russian ? "Книга сезонов" : "Season register";
+        _studyOpen.Text = _russian ? "Практика" : "Practice";
         _presentationSettings.Text = T("settings");
         _slotLabel.Text = T("slot");
         var store = new JsonCampaignStore();
@@ -577,6 +579,7 @@ public partial class StartScene : Control
             chain.Add(_seed);
         }
         chain.Add(_new);
+        chain.Add(_studyOpen);
         chain.Add(_presentationSettings);
         chain.Add(_language);
 
@@ -623,7 +626,7 @@ public partial class StartScene : Control
         Launch(seed, resume: false, (CampaignFormat)_format.GetSelectedId());
     }
 
-    private void Launch(int? seed, bool resume, CampaignFormat format)
+    private void Launch(int? seed, bool resume, CampaignFormat format, string study = null)
     {
         if (GD.Load<PackedScene>(MainScenePath)?.Instantiate() is not MainScene main)
         {
@@ -632,7 +635,8 @@ public partial class StartScene : Control
         }
 
         // Must run before the node enters the tree: MainScene._Ready reads the launch settings.
-        main.ConfigureLaunch(seed, resume, _russian, format, _slot, resume ? null : ChosenStand?.Group);
+        main.ConfigureLaunch(seed, resume, _russian, format, _slot, resume || study != null ? null : ChosenStand?.Group);
+        if (study != null) main.ConfigureStudy(study);
 
         var tree = GetTree();
         var replacingSelf = tree.CurrentScene == this;

@@ -1257,9 +1257,16 @@ public partial class MainScene
         }
 
         var standing = new List<string>();
+        string closedApplication = null;
         if (organization.Members.TryGetValue(id, out var status))
         {
-            standing.Add(MembershipStatusLabel(status));
+            // The register forbids a second bid by recording former status even for unsuccessful
+            // applicants. Distinguish the dated decision from someone leaving after admission.
+            if (status == MembershipStatus.FormerMember && _world.MembershipCandidacies.FindLast(b =>
+                    b.OrganizationId == organization.Id && b.CharacterId == id) is
+                { Status: CandidacyStatus.Declined, ResolvedOn: { } decisionDay } refusedBid)
+                closedApplication = $"{ClosedApplication(career, refusedBid)} · {MatchDate(decisionDay)}";
+            standing.Add(closedApplication ?? MembershipStatusLabel(status));
             if (_simulator.AuthorityOf(organization.Id).FirstOrDefault(item => item.CharacterId == id) is { } authority)
                 standing.Add(BiographyText($"authority {authority.Total}", $"авторитет {authority.Total}"));
             if (organization.LeaderId == id) standing.Add(BiographyText("holds office", "занимает должность"));
@@ -1332,6 +1339,8 @@ public partial class MainScene
                         ? "Стать активным участником" : "Стать организатором"),
                     CareerCommitmentKind.HelpGroup => BiographyText(choice.Label, "Взять смену в мастерской"),
                     CareerCommitmentKind.StandForOffice => BiographyText("Stand for leadership · 2h", "Выдвинуться в лидеры · 2 ч"),
+                    CareerCommitmentKind.Resign when application != null =>
+                        BiographyText("Withdraw application", "Отозвать заявку"),
                     CareerCommitmentKind.Resign => BiographyText(choice.Label, $"Выйти из группы «{organization.Name}»"),
                     _ => choice.Label
                 };
@@ -1346,7 +1355,13 @@ public partial class MainScene
                             _ => BiographyText("One free hour is required.", "Нужен один свободный час.")
                         }
                     };
-                AddCareerChoice(grid, $"role-{choice.Kind}-{index}", label, choice, organization.Id);
+                // The permanent restriction still applies if today's time or action limit is reached first.
+                if (closedApplication != null && choice.Kind == CareerCommitmentKind.Apply && choice.UnavailableReason != null)
+                    choice = choice with { UnavailableReason = BiographyText("This group does not accept repeat applications.",
+                        "Повторную заявку в эту группу подать нельзя.") };
+                var warning = choice.Kind == CareerCommitmentKind.Resign && application != null
+                    ? BiographyText("You cannot reapply after withdrawing.", "После отзыва подать заявку снова нельзя.") : null;
+                AddCareerChoice(grid, $"role-{choice.Kind}-{index}", label, choice, organization.Id, warning);
             }
         }
         BuildVeteranLessons(left, career, organization, choices);
@@ -2002,13 +2017,14 @@ public partial class MainScene
         return note;
     }
 
-    private void AddCareerChoice(GridContainer grid, string key, string label, CareerChoice choice, OrganizationId organization) =>
+    private void AddCareerChoice(GridContainer grid, string key, string label, CareerChoice choice, OrganizationId organization,
+        string consequence = null) =>
         CareerActionRow(grid, key, label, choice.UnavailableReason,
             () =>
             {
                 var result = _simulator.DoCareerChoice(choice.Kind, organization, choice.Counterpart, choice.Position);
                 return CareerRecordText(_world.Career.Commitments[^1], _world.Career.CharacterId, result);
-            });
+            }, consequence);
 
     private static void RailNote(Container rail, string text)
     {
@@ -2020,6 +2036,16 @@ public partial class MainScene
     /// <summary>The supporter's own record of a commitment, without the leading name the history line carries.</summary>
     private string OwnRecordText(CareerCommitment commitment, CharacterId owner) =>
         CareerRecordText(commitment, owner, _simulator.PersonalCommitmentText(commitment.RecordId, owner));
+
+    private string ClosedApplication(PersonalCareer career, MembershipCandidacy bid)
+    {
+        if (career.Commitments.Any(c => c.Kind == CareerCommitmentKind.Resign &&
+                c.OrganizationId == bid.OrganizationId && c.On == bid.ResolvedOn))
+            return BiographyText("Application withdrawn", "Заявка отозвана");
+        return _world.History.FindLast(e => e.Id == bid.ResolutionHistoryId)?.Type == "CandidateDeclined"
+            ? BiographyText("Application declined", "Заявка отклонена")
+            : BiographyText("Application closed", "Заявка закрыта");
+    }
 
     private string CareerRecordText(CareerCommitment commitment, CharacterId owner, string text)
     {
@@ -2046,6 +2072,11 @@ public partial class MainScene
                 : BiographyText("organising away travel", "организация выезда");
             return $"{CharacterName(student)} · {lesson}. {FixtureLabel(original)}, {MatchDate(original.Date)}.";
         }
+        if (commitment.Kind == CareerCommitmentKind.Resign && commitment.OrganizationId is { } groupId &&
+            _world.MembershipCandidacies.Any(b => b.OrganizationId == groupId && b.CharacterId == owner &&
+                b.Status == CandidacyStatus.Declined && b.ResolvedOn == commitment.On))
+            return BiographyText($"Withdrew the application to {OrganizationName(groupId)}.",
+                $"Вы отозвали заявку в «{OrganizationName(groupId)}».");
         var prefix = $"{CharacterName(owner)}: ";
         var caption = text.StartsWith(prefix, StringComparison.Ordinal) ? text[prefix.Length..] : text;
         if (_russian && commitment.OrganizationId is { } org && _world.Organizations.TryGetValue(org, out var team))

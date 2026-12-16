@@ -26,9 +26,9 @@ public partial class MainScene
                 "Учебный холст. Время и деньги кампании не тратятся."), true);
     }
 
-    private static string LessonPath => ProjectSettings.GlobalizePath("user://first-banner-v1.json");
+    private string LessonPath => ProjectSettings.GlobalizePath(StudyFolder + "first-banner-v1.json");
 
-    private static BannerSketch ReadLesson(out bool problem)
+    private BannerSketch ReadLesson(out bool problem)
     {
         problem = false;
         try
@@ -42,7 +42,7 @@ public partial class MainScene
         return new BannerSketch();
     }
 
-    private static bool WriteLesson(BannerSketch art)
+    private bool WriteLesson(BannerSketch art)
     {
         try
         {

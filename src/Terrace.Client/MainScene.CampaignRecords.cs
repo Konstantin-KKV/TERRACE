@@ -930,6 +930,7 @@ public partial class MainScene
         StandEdition.Ordered => BiographyText("Programme receipt", "Чек за оформление"),
         "ChoreographyConfirmed" => Ui("archive-display-confirmed"),
         "PolicySettled" => Ui("archive-policy-settled"),
+        "PolicyLapsed" => BiographyText("Motion lapsed", "Вопрос снят"),
         "PersonalGroupDuty" => BiographyText("Member duty", "Поручение участника"),
         HeadquartersCatalog.RoomRentedHistoryType => PremisesCopy("Lease signed", "Договор аренды"),
         HeadquartersCatalog.RentPaidHistoryType => PremisesCopy("Weekly rent", "Аренда за неделю"),
