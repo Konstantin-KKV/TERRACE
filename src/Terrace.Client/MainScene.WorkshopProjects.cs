@@ -43,7 +43,7 @@ public partial class MainScene
         opener.SizeFlagsHorizontal = SizeFlags.ExpandFill;
     }
 
-    // The print desk reuses this spread in its own window. No order action is mounted here.
+    // The goods desk reuses the register. Only the group stand desk can commission section copies.
     private void ProjectRegister(Window host, Action close, PrintTable print = null)
     {
         string T(string en,string ru) => BiographyText(en,ru);
@@ -72,6 +72,10 @@ public partial class MainScene
             T("STAND PROJECTS","ЭСКИЗЫ ТРИБУНЫ"),31,TerraceDesign.Text);
         heading.AddThemeFontOverride("font",_displayFont);
         heading.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+        var others = T("Other sections","Другие секции");
+        var section = !goods && _simulator.IsPlayerControlled(owner) && SportingSociety.For(_world,group.ClubId)!=null
+            ? Key(top,"sections",others) : null;
+        if (section!=null) section.SizeFlagsHorizontal=SizeFlags.ShrinkEnd;
         var back = Key(top,"back",T("Back to workbench","К рабочему столу"));
         back.SizeFlagsHorizontal = SizeFlags.ShrinkEnd;
         back.Pressed += close;
@@ -135,6 +139,21 @@ public partial class MainScene
 
         var rows = new List<ProjectPage>();
         ProjectPage Pick() => select.Selected >= 0 && select.Selected < rows.Count ? rows[select.Selected] : null;
+        if (section!=null)
+        {
+            var desk=ColumnBody(page);
+            desk.SizeFlagsVertical=SizeFlags.ExpandFill;
+            desk.Hide();
+            section.Pressed+=()=>
+            {
+                bool opening=!desk.Visible;
+                spread.Visible=!opening;
+                desk.Visible=opening;
+                section.Text=opening ? T("Back to projects","К проектам") : others;
+                ClearChildren(desk);
+                if (opening) BuildSectionDesk(desk,owner,Pick());
+            };
+        }
         bool Fresh(string value) => WorkshopEntry.ValidName(value) && (goods
             ? !_world.WorkshopProjects.Any(e => e.Owner == owner && e.Goods && string.Equals(e.Name,value,StringComparison.OrdinalIgnoreCase))
             : !_simulator.StandDesignsOf(owner).Any(d => string.Equals(d.Name,value,StringComparison.OrdinalIgnoreCase)));
@@ -146,6 +165,12 @@ public partial class MainScene
         void Enable()
         {
             var picked = Pick();
+            if (section!=null)
+            {
+                section.Disabled=picked?.Drawing==null && !_world.SectionPrints.Any(p=>p.Owner==owner);
+                section.TooltipText=section.Disabled ? T("Save a stand design first.","Сначала сохраните эскиз трибуны.") :
+                    T("Choose a saved edition for a section event.","Выберите сохранённую версию для показа на игре секции.");
+            }
             var trimmed = name.Text.Trim();
             bool valid = Fresh(trimmed);
             save.Disabled = !valid || !ValidTable();

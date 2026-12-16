@@ -307,6 +307,7 @@ public sealed partial class CampaignSimulator
                 fixturesResolved++;
             }
 
+            SettleSectionPrints(date);
             ResolveSocietyGame(date);
 
             // Competitions are updated once all of the day's fixtures are in, before finances and organization activity.

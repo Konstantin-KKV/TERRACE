@@ -102,7 +102,8 @@ public sealed partial class JsonCampaignStore
     internal const int HandoverFormatVersion = 73;
     internal const int SocietyVersion = 74;
     internal const int SectionContactVersion = 75;
-    public const int CurrentFormatVersion = SectionContactVersion;
+    internal const int SectionPrintVersion = 76;
+    public const int CurrentFormatVersion = SectionPrintVersion;
 
     private const string AwayTravelLedgerCategory = "Away travel";
     private const string MatchdayPlanConfirmedHistoryType = "MatchdayPlanConfirmed";
@@ -122,7 +123,9 @@ public sealed partial class JsonCampaignStore
             LinkedCircuit = world.LinkedCircuit,
             GuestSectors = world.GuestSectors.Count == 0 ? null : world.GuestSectors.Values.OrderBy(p => p.Match.Value).ToList(),
             OfficialLetters = world.OfficialLetters.Count > 0 ? world.OfficialLetters : null,
-            FormatVersion = world.Career?.SectionFriends != null ? SectionContactVersion
+            SectionPrints = world.SectionPrints.Count > 0 ? world.SectionPrints : null,
+            FormatVersion = world.SectionPrints.Count > 0 ? SectionPrintVersion
+                : world.Career?.SectionFriends != null ? SectionContactVersion
                 : world.Career?.SectionPasses is { Count: > 0 } ? SocietyVersion
                 : world.TriggeredEvents.Any(e => StandHandover.Applies(e.DefinitionId)) ? HandoverFormatVersion
                 : world.Career?.SportingMemories != null ? SportingMemoryVersion
@@ -676,6 +679,7 @@ public sealed partial class JsonCampaignStore
         if (snapshot.Sandbox != null) world.BindSandbox(snapshot.Sandbox);
         ValidateRegionalReviews(world, snapshot.FormatVersion);
         RestoreOfficialLetters(world,snapshot);
+        RestoreSectionPrints(world,snapshot);
         return world;
     }
 
@@ -1339,6 +1343,8 @@ public sealed partial class JsonCampaignStore
         public int FormatVersion { get; init; }
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         public List<OfficialMail>? OfficialLetters { get; init; }
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public List<SectionPrint>? SectionPrints { get; init; }
         [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
         public SupporterSandbox? Sandbox { get; init; }
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]

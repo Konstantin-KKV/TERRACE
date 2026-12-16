@@ -28,7 +28,7 @@ public sealed partial class CampaignSimulator
             foreach (var id in VotingMembers(group))
             {
                 var other=GetCharacter(id);
-                if (id==me.Id || occupied.Contains(id) || other.SteppedBackOn<=day || other.Age(day)<18 ||
+                if (id==me.Id || _world.SectionDuty(id,day) || occupied.Contains(id) || other.SteppedBackOn<=day || other.Age(day)<18 ||
                     LocalityOf(other)!=place || !SectionExchange.Interest(other,visit.Game) ||
                     TieOf(id,me.Id) is {Trust:<0} || TieOf(me.Id,id) is {Trust:<0} ||
                     career.Commitments.Any(c=>c.Counterpart==id && c.On==day)) continue;

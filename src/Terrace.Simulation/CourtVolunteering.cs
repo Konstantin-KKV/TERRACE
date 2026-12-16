@@ -6,7 +6,7 @@ public sealed partial class CampaignSimulator
 {
     private bool CanJoinShift(Character player, Character visitor, DateOnly day) =>
         visitor.Id != player.Id && visitor.ClubAffinity == player.ClubAffinity &&
-        LocalityOf(visitor) == LocalityOf(player) && CourtRoster.Consents(visitor, day) &&
+        LocalityOf(visitor) == LocalityOf(player) && CourtRoster.Consents(visitor, day) && !_world.SectionDuty(visitor.Id,day) &&
         !_world.CommunityEvents.Any(e => e.EventDate == day &&
             _world.Organizations[e.OrganizationId].Members.TryGetValue(visitor.Id, out var role) &&
             WorldState.IsCurrentMember(role));

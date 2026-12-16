@@ -40,7 +40,7 @@ public sealed partial class CampaignSimulator
         // players where possible and fill vacancies from the same volunteer register.
         var returning = _world.Career!.CourtAlumni(day).Distinct().Take(8).ToList();
         var crew = _world.Characters.Values.Where(p => p.Id != player.Id && p.ClubAffinity == player.ClubAffinity &&
-                LocalityOf(p) == LocalityOf(player) && CupPartners.Available(p, day) &&
+                LocalityOf(p) == LocalityOf(player) && CupPartners.Available(p, day) && !_world.SectionDuty(p.Id,day) &&
                 !_world.CommunityEvents.Any(e => e.EventDate == day &&
                     _world.Organizations[e.OrganizationId].Members.TryGetValue(p.Id, out var role) && WorldState.IsCurrentMember(role)))
             .OrderBy(p => p.Id == prior?.First ? 0 : p.Id == prior?.Second ? 1 : 2)
