@@ -473,6 +473,21 @@ public sealed partial class CampaignSimulator
             var relatedIds = new List<Guid> { choreography.Id.Value, organizer.Id.Value, fixture.Id.Value, fixtureHistory.Id.Value };
             if (partner is not null) relatedIds.Add(partner.Id.Value);
             if (choreography.Design is { } shown) relatedIds.Add(shown.DesignId.Value);
+            var edition = choreography.Edition;
+            if (edition != null)
+            {
+                var withheld = ProgrammePolicy(organizer, fixture, edition.Programme) != StandPermission.Approved;
+                edition = edition with { Result = StandEdition.Resolve(result, withheld) };
+                relatedIds.Add(edition.Receipt);
+                relatedIds.Add(edition.Payment);
+                description += edition.Result switch
+                {
+                    EditionResult.AsOrdered => $" The full {edition.Programme} programme was seen and credited to the group.",
+                    EditionResult.ClothOnly => " Only the colours of the smaller crew were seen.",
+                    EditionResult.PermissionWithdrawn => " The additional programme was withheld after the permission review.",
+                    _ => " The additional programme did not take place."
+                };
+            }
             var history = AddHistory(_world.CurrentDate, "ChoreographyOutcome", description, relatedIds.ToArray());
             AddMemories(own.Concat(theirs), history,
                 result == ChoreographyResult.Complete ? $"Took part in the {label} display at the home match." : $"Took part in an incomplete {label} display at the home match.",
@@ -481,6 +496,7 @@ public sealed partial class CampaignSimulator
             var relationshipHistory = partner is null ? null : RecordJointDisplayRelationship(choreography, organizer, partner, own.Length, theirs.Length, result, history);
             _world.Choreographies[index] = choreography with
             {
+                Edition = edition,
                 Outcome = new ChoreographyOutcome(_world.CurrentDate, result, own, theirs, history.Id, relationshipHistory?.Id) { Quality = quality }
             };
         }

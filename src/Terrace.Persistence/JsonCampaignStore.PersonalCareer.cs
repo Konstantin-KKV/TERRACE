@@ -64,7 +64,8 @@ public sealed partial class JsonCampaignStore
     {
         if (snapshot.FormatVersion < 15 && (snapshot.PersonalCareer is not null || snapshot.PassportStamps?.Any(item => item.PersonalTripId is not null) == true))
             throw new InvalidDataException($"Format version {snapshot.FormatVersion} cannot contain a personal career.");
-        if ((snapshot.FormatVersion >= OpeningFormatVersion) != (snapshot.PersonalCareer?.Opening != null))
+        if (snapshot.FormatVersion == OpeningFormatVersion && snapshot.PersonalCareer?.Opening == null
+            || snapshot.FormatVersion < OpeningFormatVersion && snapshot.PersonalCareer?.Opening != null)
             throw new InvalidDataException("A career opening requires matching versioned terms.");
         if (snapshot.PersonalCareer is not { } career) return;
         var opening = career.Opening ?? CareerOpening.Regular;

@@ -15,6 +15,73 @@ public class ChoreographyPersistenceTests
     private static readonly DateOnly Matchday = new(2026, 7, 10);
 
     [Theory]
+    [InlineData(ChoreographyCatalog.CardStripes, StandProgramme.Panorama, EditionResult.ClothOnly)]
+    [InlineData(ChoreographyCatalog.CoordinatedFlags, StandProgramme.Panorama, EditionResult.AsOrdered)]
+    [InlineData(ChoreographyCatalog.CoordinatedFlags, StandProgramme.Colours, EditionResult.AsOrdered)]
+    [InlineData(ChoreographyCatalog.CoordinatedFlags, StandProgramme.Lights, EditionResult.AsOrdered)]
+    [InlineData(ChoreographyCatalog.CoordinatedFlags, StandProgramme.Paper, EditionResult.AsOrdered)]
+    public void Programme_settles_only_once_and_rejects_rewritten_receipts(string layout, StandProgramme choice, EditionResult expected)
+    {
+        var world = CampaignFactory.CreateNewCampaign();
+        var sim = new CampaignSimulator(world);
+        var order = sim.ConfirmChoreography(NorthStand, HomeFixture, layout);
+        var before = world.Organizations[NorthStand].Cash;
+        var edition = sim.OrderStandEdition(NorthStand, HomeFixture, choice);
+        Assert.Throws<InvalidOperationException>(() => sim.OrderStandEdition(NorthStand, HomeFixture, choice));
+        Assert.Equal(before - StandEdition.Price(choice), world.Organizations[NorthStand].Cash);
+        Assert.Equal(order, sim.ChoreographyFor(NorthStand, HomeFixture)! with { Edition = null });
+        WithTempFile("programme", path =>
+        {
+            var store = new JsonCampaignStore();
+            store.Save(world, path);
+            var active = store.Load(path);
+            var replay = new CampaignSimulator(active);
+            replay.AdvanceTo(Matchday);
+            store.Save(active, path, compress: true);
+            var settled = store.Load(path);
+            Assert.Equal(edition with { Result = expected }, new CampaignSimulator(settled).ChoreographyFor(NorthStand, HomeFixture)!.Edition);
+            Assert.Single(settled.Transactions.Where(t => t.Category == StandEdition.Category));
+            foreach (var field in new[] { "Result", "Programme", "Cost", "Payment", "Receipt" })
+            {
+                Mutate(store, settled, path, json =>
+                {
+                    var written = json["Choreographies"]![0]!["Edition"]!;
+                    if (field is "Payment" or "Receipt") written[field] = Guid.NewGuid().ToString();
+                    else written[field] = 192;
+                });
+                Assert.Throws<InvalidDataException>(() => store.Load(path));
+            }
+            Mutate(store, settled, path, json => json["FormatVersion"] = 39);
+            Assert.Throws<InvalidDataException>(() => store.Load(path));
+        });
+    }
+
+    [Fact]
+    public void Programme_cannot_be_charged_to_a_partner_or_an_unfunded_or_cancelled_print()
+    {
+        var world = CampaignFactory.CreateNewCampaign();
+        var sim = new CampaignSimulator(world);
+        Assert.Equal(StandPermission.NoMandate, sim.EditionPermission(NorthStand, HomeFixture, StandProgramme.Paper));
+        sim.ConfirmChoreography(NorthStand, HomeFixture, ChoreographyCatalog.CoordinatedFlags);
+        Assert.Equal(StandPermission.NoMandate, sim.EditionPermission(RailwayTerrace, HomeFixture, StandProgramme.Paper));
+        world.Organizations[NorthStand] = world.Organizations[NorthStand] with { Cash = 24 };
+        Assert.Equal(StandPermission.Funds, sim.EditionPermission(NorthStand, HomeFixture, StandProgramme.Lights));
+        var paid = sim.OrderStandEdition(NorthStand, HomeFixture, StandProgramme.Paper);
+        sim.CancelChoreography(NorthStand, HomeFixture, "Withdrawn before the match");
+        sim.AdvanceTo(Matchday);
+        Assert.Equal(StandPermission.NoMandate, sim.EditionPermission(NorthStand, HomeFixture, StandProgramme.Colours));
+        WithTempFile("withdrawn", path =>
+        {
+            var store = new JsonCampaignStore();
+            store.Save(world, path);
+            var result = new CampaignSimulator(store.Load(path)).ChoreographyFor(NorthStand, HomeFixture)!;
+            Assert.Equal(paid, result.Edition);
+            Assert.NotNull(result.Cancellation);
+            Assert.Null(result.Outcome);
+        });
+    }
+
+    [Theory]
     [InlineData(true)]
     [InlineData(false)]
     public void Printed_lot_counts_even_covered_cells_and_checks_both_receipts_after_reload(bool joint)
