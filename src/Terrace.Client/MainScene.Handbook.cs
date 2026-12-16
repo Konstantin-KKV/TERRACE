@@ -208,6 +208,7 @@ public partial class MainScene
             b.AddThemeFontSizeOverride("font_size",19);
             return b;
         }
+        AddWalkCommand(binding,Close);
         Action<string> go = null;
         Command(binding,"context",T("Current screen","Текущий экран"), () => go(context));
         Command(binding,"close",T("Back to game    Esc","Вернуться в игру    Esc"), Close);

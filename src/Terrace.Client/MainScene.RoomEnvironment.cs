@@ -894,6 +894,7 @@ void fragment() {
             button.AddThemeConstantOverride("h_separation", 10);
         }
         button.Pressed += point.Open;
+        button.Pressed += () => _guideVisit?.Invoke(point);
         stage.AddChild(button);
         button.Name = point.Name;
         button.Disabled = !available;
