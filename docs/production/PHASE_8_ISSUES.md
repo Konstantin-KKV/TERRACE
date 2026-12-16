@@ -101,3 +101,4 @@ One fictional pilot has a fully signed cultural and civic print comparison. Othe
 - The V118 long run showed the Millhaven branch retaining 7,152 by the twenty-fifth anniversary. The previous reserve rule excluded branches and required three complete league seasons. One historical handover cannot establish overall campaign engagement.
 - The interrupted cup reserve covers the two studied organizations. Further watch independent chapter income, repeated institutional expenses and economies outside these calendars.
 - Matchbook geography covers four cities and two club histories. Occupation evidence is regional. No live control lines, permanent ground tenancies, club licensing or Ukrainian campaign certification.
+- Berezina players currently see initials for new founders. Active and abstaining supporters need independent attendance tests. The new league and its people are simulated.

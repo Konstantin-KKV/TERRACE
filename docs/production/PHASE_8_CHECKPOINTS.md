@@ -206,3 +206,4 @@ This history records exact implementation revisions in subsequent evidence commi
 | c76d224 | [Archive loan](../qa/PHASE_8_HARBOUR_CUP.md) | 416 + 1,047 tests, 16 observer checks and eight native cases with 64 frames. Three decisions followed to 2076. |
 | 8cfe852 | [Cup reserves and payment navigation](../qa/PHASE_8_HARBOUR_CUP.md) | 416 + 1,049 tests, 16 observer checks and 8 native runs |
 | c2a5954 | [City records and training](../qa/PHASE_8_MATCHBOOK.md) | 416 + 1,055 tests, 16 observer checks and 8 native runs |
+| 999716f | [Berezina](../qa/PHASE_8_BEREZINA.md) | 416 + 1,059 tests, 16 observer checks and eight native journeys |

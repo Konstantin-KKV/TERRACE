@@ -230,3 +230,7 @@ In the 2051 reading room check Budget and expenses before inviting Liv. Read the
 ### Archive exercises
 
 In Profile enter Донецк or Lugansk as a birthplace and optionally link it. Save the private description. In My town open Match reports and find 14828 or 14941. Try the club city first. Then compare the actual ground. Verify the fee, free time and course progress. Check the same sheet in the group atlas to confirm it shows no private lesson.
+
+### Minsk and Slutsk
+
+Choose Belarus in the new campaign list. Search for Минск or Slutsk, open the group and check the first fixture. Find the city in the atlas and switch to a member's personal career. The first draw runs from July through November. Check the tables in December for the next spring draw.

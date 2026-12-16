@@ -273,3 +273,7 @@ The registers have 169 implemented (104 scoped passes and 65 to recheck), 558 pa
 ## Through c2a5954
 
 232 implemented (171 scoped passes and 61 to recheck), 531 partial, 26 missing and one blocked. 1,471 tests passed. Next V551 add a calendar-year country with distinct community histories and choices over collective attendance.
+
+## Through 999716f
+
+232 implemented (171 scoped passes and 61 to recheck), 535 partial, 22 missing and one blocked. 1,475 tests passed. Twelve optional starts join the country selector. The three seeds reached December 2029 with promotion, relegation and reload.

@@ -573,3 +573,5 @@ V711 now has [a later-generation witness and learner](../qa/PHASE_8_HARBOUR_CUP.
 V111 now covers [cup and reading-room reserves](../qa/PHASE_8_HARBOUR_CUP.md). Next V021 and V621 separate historical club cities, actual match grounds and personal statements. Require dated competition evidence, a private history test and native interaction.
 
 V021 and V621 have [independent city history](../qa/PHASE_8_MATCHBOOK.md). V551 follows with a calendar-year competition, differentiated fictional organizations, individual attendance and reviewable collective abstention.
+
+V551 now has a playable two-division regional base. Next separate collective mandates from personal loyalty, then exercise contested review and gradual recovery using the community calendar.
