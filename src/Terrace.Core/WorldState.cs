@@ -122,14 +122,19 @@ public sealed partial class WorldState
 
         var participants = season.Participants.ToHashSet();
         var fixtures = new List<Fixture>();
+        var indexed = new Dictionary<FixtureId,Fixture>();
+        var reserved = _seasons.SelectMany(s => s.FixtureIds).ToHashSet();
+        foreach (var game in Fixtures)
+            if (!indexed.TryAdd(game.Id,game))
+                throw new InvalidOperationException($"Repeated fixture {game.Id.Value}.");
         foreach (var fixtureId in season.FixtureIds)
         {
-            var fixture = Fixtures.SingleOrDefault(item => item.Id == fixtureId)
+            var fixture = indexed.GetValueOrDefault(fixtureId)
                 ?? throw new InvalidOperationException($"Season {season.Id.Value} refers to missing fixture {fixtureId.Value}.");
             if (fixture.HomeClubId == fixture.AwayClubId
                 || !participants.Contains(fixture.HomeClubId) || !participants.Contains(fixture.AwayClubId))
                 throw new InvalidOperationException($"Fixture {fixtureId.Value} is not played between two participants of season {season.Id.Value}.");
-            if (_seasons.Any(existing => existing.FixtureIds.Contains(fixtureId)))
+            if (reserved.Contains(fixtureId))
                 throw new InvalidOperationException($"Fixture {fixtureId.Value} already belongs to another season.");
             fixtures.Add(fixture);
         }
@@ -184,7 +189,8 @@ public sealed partial class WorldState
         var season = _seasons[index];
         if (season.IsComplete)
             throw new InvalidOperationException($"Season {seasonId.Value} was already completed on {season.CompletedOn:yyyy-MM-dd}.");
-        var fixtures = season.FixtureIds.Select(id => Fixtures.Single(fixture => fixture.Id == id)).ToList();
+        var matches = Fixtures.ToDictionary(f => f.Id);
+        var fixtures = season.FixtureIds.Select(id => matches[id]).ToList();
         if (fixtures.Any(fixture => fixture.Result is null))
             throw new InvalidOperationException($"Season {seasonId.Value} still has unresolved fixtures.");
         ValidateSeasonCompletion(season, fixtures.Max(fixture => fixture.Date), completedOn, completionHistoryId);

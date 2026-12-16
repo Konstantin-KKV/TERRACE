@@ -60,12 +60,16 @@ public sealed class CalendarPyramidTests
         var sim = CampaignSimulator.ForLivePilot(world);
         var path = PathForTest();
         sim.AdvanceTo(new DateOnly(2027,3,19));
-        store.Save(world,path,true);
+        store.Save(world,path,compress:true);
         var copy = store.Load(path);
         var replay = CampaignSimulator.ForLivePilot(copy);
         var cut = new DateOnly(2027,3,20);
         sim.AdvanceTo(cut);
         replay.AdvanceTo(cut);
+        var rounds = sim.SeasonRounds(cut);
+        Assert.NotEmpty(rounds);
+        Assert.All(rounds, entry => Assert.Equal(sim.SeasonRoundOf(entry.Key)!.Value,entry.Value));
+        Assert.DoesNotContain(world.Fixtures.Where(f=>f.Date < cut),f=>rounds.ContainsKey(f.Id));
         if (calendar.Split != 0)
         {
             var split = world.Seasons.Single(s=>s.Id==primary.Id);

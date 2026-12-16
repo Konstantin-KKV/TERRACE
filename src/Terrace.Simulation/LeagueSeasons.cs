@@ -33,6 +33,22 @@ public sealed partial class CampaignSimulator
             season.IsComplete ? LeagueTable.Leaders(standings) : Array.Empty<ClubId>());
     }
 
+    /// <summary>One snapshot per calendar rebuild. Recreate it after a reschedule, split, or new draw.</summary>
+    public IReadOnlyDictionary<FixtureId, (LeagueSeason Season, int Round)> SeasonRounds(DateOnly since)
+    {
+        var dates = _world.Fixtures.ToDictionary(f => f.Id, f => f.Date);
+        var index = new Dictionary<FixtureId,(LeagueSeason,int)>();
+        foreach (var season in _world.Seasons)
+        {
+            if (season.CompletedOn < since) continue;
+            var numbers = season.FixtureIds.Select(id => dates[id]).Distinct().Order()
+                .Select((day,i) => (day,i)).ToDictionary(x => x.day,x => x.i+1);
+            foreach (var id in season.FixtureIds)
+                if (dates[id] >= since) index.Add(id,(season,numbers[dates[id]]));
+        }
+        return index;
+    }
+
     /// <summary>The season and 1-based round of a fixture, or null for fixtures outside any season (e.g. legacy saves).</summary>
     public (LeagueSeason Season, int Round)? SeasonRoundOf(FixtureId fixtureId)
     {
@@ -219,8 +235,11 @@ public sealed partial class CampaignSimulator
         }
     }
 
-    private IReadOnlyList<Fixture> SeasonFixtures(LeagueSeason season) =>
-        season.FixtureIds.Select(GetFixture).ToList();
+    private IReadOnlyList<Fixture> SeasonFixtures(LeagueSeason season)
+    {
+        var byId = _world.Fixtures.ToDictionary(f => f.Id);
+        return season.FixtureIds.Select(id => byId[id]).ToList();
+    }
 
     private LeagueSeason GetSeason(SeasonId seasonId) =>
         _world.Seasons.SingleOrDefault(season => season.Id == seasonId)

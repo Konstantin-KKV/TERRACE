@@ -1402,21 +1402,26 @@ public partial class MainScene : Control
 
     private void RefreshCalendar()
     {
+        var timing = System.Environment.GetEnvironmentVariable("TERRACE_LOAD_TIMINGS") == "1"
+            ? System.Diagnostics.Stopwatch.StartNew() : null;
         _calendarList.Clear();
         _calendarFixtures = _world.Fixtures
             .Where(fixture => fixture.Date >= _world.CurrentDate)
             .OrderBy(fixture => fixture.Date)
             .ToList();
+        var rounds = _simulator.SeasonRounds(_world.CurrentDate);
         foreach (var fixture in _calendarFixtures)
         {
             var result = fixture.Result is { } score ? $"  {score.HomeGoals}-{score.AwayGoals}" : string.Empty;
-            var round = _simulator.SeasonRoundOf(fixture.Id) is { } placement
+            var round = rounds.TryGetValue(fixture.Id, out var placement)
                 ? Ui("calendar-round", placement.Season.CompetitionName, placement.Round)
                 : string.Empty;
             var international = fixture.Kind == FootballFixtureKind.Club ? string.Empty
                 : Ui(fixture.Kind == FootballFixtureKind.NationalFriendly ? "calendar-national" : "calendar-exchange", _world.VenueOf(fixture).City);
             _calendarList.AddItem($"{FormatDate(fixture.Date)}  |  {round}{FixtureLabel(fixture)}{result}{international}");
         }
+        if (timing != null)
+            GD.Print($"Calendar rows={_calendarFixtures.Count} ms={timing.Elapsed.TotalMilliseconds:F2}");
         if (_calendarList.ItemCount == 0)
             _calendarList.SetItemSelectable(_calendarList.AddItem(Ui("calendar-no-scheduled")), false);
         var selected = _calendarFixtures.FindIndex(fixture => fixture.Id == _calendarFixtureId);

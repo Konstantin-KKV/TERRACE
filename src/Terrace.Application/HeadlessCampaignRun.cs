@@ -44,9 +44,10 @@ public static class HeadlessCampaignRun
             output.AppendLine($"{organization.Name}: cash={organization.Cash:0.00}; members={organization.Members.Count}; leader={leaderName}; confidence={organization.LeadershipConfidence}");
         }
 
+        var rounds = simulator.SeasonRounds(DateOnly.MinValue);
         foreach (var fixture in world.Fixtures.OrderBy(fixture => fixture.Date).ThenBy(fixture => fixture.Id.Value))
         {
-            var round = simulator.SeasonRoundOf(fixture.Id) is { } placement ? $"R{placement.Round} " : string.Empty;
+            var round = rounds.TryGetValue(fixture.Id, out var placement) ? $"R{placement.Round} " : string.Empty;
             output.AppendLine($"Fixture {fixture.Date:yyyy-MM-dd} {round}{ClubName(world, fixture.HomeClubId)} v {ClubName(world, fixture.AwayClubId)}: "
                 + (fixture.Result is { } score ? $"{score.HomeGoals}-{score.AwayGoals}" : "-"));
         }
