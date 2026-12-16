@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../../src/Terrace.Application/Terrace.Application.csproj" />
+    <ProjectReference Include="../../../src/Terrace.Persistence/Terrace.Persistence.csproj" />
+    <ProjectReference Include="../../../src/Terrace.Simulation/Terrace.Simulation.csproj" />
+  </ItemGroup>
+</Project>
