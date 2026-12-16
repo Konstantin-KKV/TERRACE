@@ -13,6 +13,14 @@ public sealed record SocietySection(SectionGame Game, string Code, string Hall, 
     SectionTradition Tradition)
 {
     public bool Plays(DateOnly date) => date.DayOfWeek == Weekday && (date.Day-1)/7+1 == Week;
+
+    // One home exhibition per month. A fifth weekday need not exist.
+    internal DateOnly? AtMonth(DateOnly first)
+    {
+        int day=1+((int)Weekday-(int)first.DayOfWeek+7)%7+7*(Week-1);
+        return day>0 && day<=DateTime.DaysInMonth(first.Year,first.Month) ? first.AddDays(day-1) : null;
+    }
+
 }
 
 /// <summary>One fictional local society. Only explicitly configured clubs expose other sections.</summary>
@@ -31,6 +39,39 @@ public sealed record SportingSociety(string Code, ClubId Club, IReadOnlyList<Soc
              820,540,2,8,SectionTradition.Drums)]);
     public static SportingSociety? For(WorldState world,ClubId club) =>
         club==North.Club && world.Clubs.ContainsKey(club) && world.Sandbox==null ? North : null;
+
+    // Both the workshop and the private desk use the same order and inclusive end date.
+    public IEnumerable<SectionFixture> Upcoming(int seed,DateOnly today,int minimumDays=1)
+    {
+        var through=today.AddDays(Math.Min(Window,DateOnly.MaxValue.DayNumber-today.DayNumber));
+        for (var month=new DateOnly(today.Year,today.Month,1);;month=month.AddMonths(1))
+        {
+            foreach (var slot in Sections.Select(h=>(Hall:h,Date:h.AtMonth(month))).OrderBy(d=>d.Date))
+                if (slot.Date is { } day && day>today && day<=through && day.DayNumber-today.DayNumber>=minimumDays)
+                    yield return Fixture(seed,slot.Hall.Game,day);
+            if (month.Year==through.Year && month.Month==through.Month) yield break;
+        }
+    }
+
+    // Public form has fixed cost even a century in. Never infer a ticket from a score.
+    public IEnumerable<SectionFixture> Recent(int seed,SectionGame game,DateOnly since,DateOnly through)
+    {
+        if (through<=since) yield break;
+        var hall=Sections.Single(s=>s.Game==game);
+        var month=new DateOnly(through.Year,through.Month,1);
+        int count=0;
+        for (int i=0;i<4;i++)
+        {
+            if (hall.AtMonth(month) is { } day && day<=through)
+            {
+                if (day<=since) yield break;
+                yield return Fixture(seed,game,day);
+                if (++count==3) yield break;
+            }
+            if (month<=since) yield break;
+            month=month.AddMonths(-1);
+        }
+    }
 
     // No global RNG draw, no daily rows per section. The draw is independent of purchases.
     public SectionFixture Fixture(int seed, SectionGame game, DateOnly day)

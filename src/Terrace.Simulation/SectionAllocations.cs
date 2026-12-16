@@ -14,13 +14,7 @@ public sealed partial class CampaignSimulator
     {
         if (_world.SectionsPausedOn!=null || !IsPlayerControlled(owner) || SportingSociety.For(_world,GetOrganization(owner).ClubId) is not { } society)
             yield break;
-        var start=_world.CurrentDate;
-        for (int i=2;i<=Math.Min(SportingSociety.Window,DateOnly.MaxValue.DayNumber-start.DayNumber);++i)
-        {
-            var day=start.AddDays(i);
-            foreach (var section in society.Sections.Where(s=>s.Plays(day)))
-                yield return society.Fixture(_world.RandomSeed,section.Game,day);
-        }
+        foreach (var slot in society.Upcoming(_world.RandomSeed,_world.CurrentDate,2)) yield return slot;
     }
 
     private bool CanSetUp(Organization group,CharacterId id,DateOnly day)

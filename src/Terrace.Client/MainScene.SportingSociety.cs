@@ -177,6 +177,23 @@ public partial class MainScene
             ProgrammeExchange(view,career,stub);
             return;
         }
+        var recent=_simulator.SectionResults(hall.Game);
+        if (recent.Count>0)
+        {
+            Rule(dates,Ink,2);
+            int occupancy=(int)Math.Round(recent.Average(f=>100.0*f.Gate/hall.Capacity));
+            BoldLabel(dates,T($"Recent home games   /   {occupancy}% full on average",
+                $"Дома   /   в среднем занято {occupancy}% мест"),18,Ink).Name="society-form";
+            foreach (var result in recent)
+            {
+                var title=$"{result.Day:dd.MM.yy}     {result.Home}–{result.Away}    /    "+T($"Crowd {result.Gate}",$"Зрители {result.Gate}");
+                var key=$"society-result-{result.Day:yyyyMMdd}";
+                if (past.Any(p=>p.Match==result.Id))
+                    RoomLink(dates,title+T("    · My ticket","    · Мой билет"),()=>Select(result.Id,"society-history")).Name=key;
+                else
+                    OverviewLabel(dates,title,18,Ink).Name=key;
+            }
+        }
         var free=_simulator.PersonalFreeHours(game.Day);
         PrintLine(view,T("Time in the hall","Время в зале"),T($"{hall.Hours} h    /    {free} h free",$"{hall.Hours} ч    /    свободно {free} ч"));
         if (quote.Football is { } fixture)

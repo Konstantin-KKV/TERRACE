@@ -34,29 +34,35 @@ public sealed partial class CampaignSimulator
         var end=start.AddDays(Math.Min(SportingSociety.Window, DateOnly.MaxValue.DayNumber-start.DayNumber));
         var games=_world.Fixtures.Where(f=>f.Date>start && f.Date<=end &&
             _world.SupporterVenueOf(club.Id,f)!=null).ToLookup(f=>f.Date);
-        for (var day=start; day<end;)
+        foreach (var game in society.Upcoming(_world.RandomSeed,start))
         {
-            day=day.AddDays(1);
-            foreach (var section in society.Sections.Where(s=>s.Plays(day)))
-            {
-                var game=society.Fixture(_world.RandomSeed,section.Game,day);
-                var football=games[day].FirstOrDefault();
-                SectionBlock? block=career.SocietyDay(day)!=null ? SectionBlock.Held
-                    : game.Gate>=section.Capacity ? SectionBlock.Full
-                    : LocalityOf(actor)!=club.City ? SectionBlock.Location
-                    : career.Trips.Any(t=>!PersonalRefund.Closed(t) && GetFixture(t.FixtureId).Date==day)
-                        || career.AwayDays?.Any(d=>d.Day==day)==true ? SectionBlock.Football
-                    : ItineraryAt(career,day)!=null || JourneyHomeHours(day)>0 ? SectionBlock.Away
-                    : career.CourtHours(day)>0 || _world.CommunityEvents.Any(e=>e.EventDate==day &&
-                        _world.Organizations[e.OrganizationId].Members.TryGetValue(actor.Id,out var role)
-                        && WorldState.IsCurrentMember(role)) ? SectionBlock.Busy
-                    : PersonalFreeHours(day)<section.Hours ? SectionBlock.Time
-                    : career.Health<15 ? SectionBlock.Health
-                    : _world.PersonalBalance(actor.Id)<section.Price ? SectionBlock.Money : null;
-                result.Add(new(game,football?.Id,block));
-            }
+            var day=game.Day;
+            var section=game.Section;
+            var football=games[day].FirstOrDefault();
+            SectionBlock? block=career.SocietyDay(day)!=null ? SectionBlock.Held
+                : game.Gate>=section.Capacity ? SectionBlock.Full
+                : LocalityOf(actor)!=club.City ? SectionBlock.Location
+                : career.Trips.Any(t=>!PersonalRefund.Closed(t) && GetFixture(t.FixtureId).Date==day)
+                    || career.AwayDays?.Any(d=>d.Day==day)==true ? SectionBlock.Football
+                : ItineraryAt(career,day)!=null || JourneyHomeHours(day)>0 ? SectionBlock.Away
+                : career.CourtHours(day)>0 || _world.CommunityEvents.Any(e=>e.EventDate==day &&
+                    _world.Organizations[e.OrganizationId].Members.TryGetValue(actor.Id,out var role)
+                    && WorldState.IsCurrentMember(role)) ? SectionBlock.Busy
+                : PersonalFreeHours(day)<section.Hours ? SectionBlock.Time
+                : career.Health<15 ? SectionBlock.Health
+                : _world.PersonalBalance(actor.Id)<section.Price ? SectionBlock.Money : null;
+            result.Add(new(game,football?.Id,block));
         }
         return result;
+    }
+
+    public IReadOnlyList<SectionFixture> SectionResults(SectionGame game)
+    {
+        var career=ActiveCareer();
+        if (_world.SectionsPausedOn!=null ||
+            SportingSociety.For(_world,GetCharacter(career.CharacterId).ClubAffinity) is not { } society ||
+            !society.Sections.Any(s=>s.Game==game)) return [];
+        return society.Recent(_world.RandomSeed,game,career.StartedOn,_world.CurrentDate).ToArray();
     }
 
     public SectionPass BuySocietyTicket(SectionOffer shown)

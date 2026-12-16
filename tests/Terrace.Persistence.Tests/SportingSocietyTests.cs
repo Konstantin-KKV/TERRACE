@@ -35,6 +35,71 @@ public sealed class SportingSocietyTests
     }
 
     [Theory]
+    [InlineData(1)]
+    [InlineData(25)]
+    [InlineData(50)]
+    [InlineData(100)]
+    public void Monthly_calendar_agrees_with_daily_scan_and_only_shows_three_finished_games(int years)
+    {
+        var north=SportingSociety.North;
+        var start=new DateOnly(2026,7,1);
+        var epoch=start.AddYears(years);
+        // Include February, a short December horizon, the final representable day and a partial opening month.
+        foreach (var date in Enumerable.Range(0,366).Select(epoch.AddDays)
+            .Concat([DateOnly.MaxValue,DateOnly.MaxValue.AddDays(-22),start,start.AddDays(10)]))
+        {
+            var days=Enumerable.Range(1,Math.Min(SportingSociety.Window,DateOnly.MaxValue.DayNumber-date.DayNumber))
+                .Select(date.AddDays).ToArray();
+            foreach (var gap in new[]{1,2})
+            {
+                var expected=days.Skip(gap-1).SelectMany(d=>north.Sections.Where(h=>h.Plays(d))
+                    .Select(h=>north.Fixture(99,h.Game,d)));
+                Assert.Equal(expected,north.Upcoming(99,date,gap));
+            }
+            foreach (var h in north.Sections)
+            {
+                var recent=Enumerable.Range(0,Math.Min(125,date.DayNumber-start.DayNumber)).Select(i=>date.AddDays(-i))
+                    .Where(h.Plays).Take(3).Select(d=>north.Fixture(99,h.Game,d));
+                Assert.Equal(recent,north.Recent(99,h.Game,start,date));
+            }
+        }
+    }
+
+    [Theory]
+    [InlineData(99)]
+    [InlineData(2026)]
+    public void Public_gates_match_the_private_ticket_without_manufacturing_other_visits(int seed)
+    {
+        var (world,sim,actor)=Start(seed);
+        Assert.Empty(sim.SectionResults(SectionGame.Volleyball));
+        var ice=sim.SocietyCalendar().First(o=>o.Game.Section.Game==SectionGame.IceHockey);
+        var net=sim.SocietyCalendar().First(o=>o.Game.Section.Game==SectionGame.Volleyball);
+        var paid=sim.BuySocietyTicket(ice);
+        sim.AdvanceTo(paid.Day.AddDays(-1));
+        Assert.Empty(sim.SectionResults(SectionGame.IceHockey));
+        Assert.Equal(net.Game,Assert.Single(sim.SectionResults(SectionGame.Volleyball)));
+        sim.AdvanceTo(paid.Day);
+        var stored=Roundtrip(world);
+        var read=CampaignSimulator.ForLivePilot(stored);
+        var ledger=stored.Transactions.ToArray();
+        var events=stored.History.ToArray();
+        var seen=Assert.Single(read.SectionResults(SectionGame.IceHockey));
+        Assert.Equal(ice.Game,seen);
+        var visit=Assert.Single(stored.Career!.SectionPasses!);
+        Assert.Equal(SectionEntry.Present,visit.Result!.Entry);
+        Assert.Equal((seen.Home,seen.Away,seen.Gate),(visit.Result.Home,visit.Result.Away,visit.Result.Gate));
+        Assert.Equal(net.Game,Assert.Single(read.SectionResults(SectionGame.Volleyball)));
+        Assert.Empty(read.SectionContacts(net.Game.Id));
+        read.SetSocietyEnabled(false);
+        Assert.Empty(read.SectionResults(SectionGame.IceHockey));
+        read.SetSocietyEnabled(true);
+        Assert.Equal(seen,Assert.Single(read.SectionResults(SectionGame.IceHockey)));
+        Assert.Equal(ledger,stored.Transactions);
+        Assert.Equal(events,stored.History);
+        Assert.Equal(visit,Assert.Single(Roundtrip(stored).Career!.SectionPasses!));
+    }
+
+    [Theory]
     [InlineData(99)]
     [InlineData(2026)]
     public void Paused_calendar_protects_the_hall_ticket_and_football_clash_without_selling_new_places(int seed)
