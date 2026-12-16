@@ -129,3 +129,7 @@ Version 89 requires the dated personal account. Both registers have 167 implemen
 ## Through 4ae9acc
 
 Version 90 requires an actual apprentice choice. The registers have 168 implemented (103 scoped passes, 65 for recheck), 557 partial, 64 missing and one blocked. All 1,239 automated cases passed before the final portrait link. The rebuilt client passed both language routes for all six scenarios. Next connect relocation to existing economic opportunities and participants, retaining prior residence and affiliations.
+
+## Through 917f9a8
+
+The two registers have 168 implemented (103 scoped passes and 65 to recheck), 559 partial, 62 missing, one blocked. 1,244 automated checks passed. The previous restored app and recovery are at 808dd96. Version 91 selects only an actual temporary post. Next exercise voluntary residence changes and return.

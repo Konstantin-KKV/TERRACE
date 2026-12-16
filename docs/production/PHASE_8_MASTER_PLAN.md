@@ -479,3 +479,7 @@ V756 now has an optional, first-person account rooted in prior attendance and se
 ## After 4ae9acc
 
 Use V721 to connect actual residents, existing recruitment and local opportunities. Retain independent personal choices and old club evidence. Compare a world with a practical opportunity against one without, measure affected residents and avoid inventing a population history for older saves. Keep V756's national and primary club decisions open.
+
+## After 917f9a8
+
+Continue V721 from temporary relocation to the player's own decision. Require real previous activity, household time and a private receipt. Verify that city hosts and local founding change while the original club and old stamps survive. Keep wider regional flows and generational identity separate.
