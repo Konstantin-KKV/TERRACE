@@ -394,7 +394,7 @@ Existing evidence or nearest integration point — `src/Terrace.Simulation/Inter
 
 ### V701
 
-P8-701–710 · No dated constitutional or autonomy transitions. Preserve city IDs and old labels across rare validated administrative and football changes on different dates.
+P8-701–710 · A dated trial delegates one programme register in Puerto Calandra. Broader constitutional changes remain open. Preserve city IDs and old labels across rare validated administrative and football changes on different dates.
 
 Existing evidence or nearest integration point — `src/Terrace.Core/WorldGeography.cs`, `src/Terrace.Persistence/JsonCampaignStore.Geography.cs`
 
@@ -523,3 +523,5 @@ V501 and V596 now have [paired expression rules](../qa/PHASE_8_TERRACE_MANDATE.m
 ## After d031a26
 
 V501 and V596 now include the [live distribution, vote, actual prior service and amendment](../qa/PHASE_8_TERRACE_MANDATE.md). Wider recruitment and faction work remains open. Follow the completed print and the cultural control through local institutions. V621 and V701 require dated links between jurisdictions, independent football decisions, preserved personal records and actual consequences for new orders. Do not assign citizenship through geography.
+
+V530, V621 and V701 now share the [Puerto Calandra trial](../qa/PHASE_8_HARBOUR.md). Regional reserve reviews must work with a paying personal character in either mode. Next connect local collections to actual completed journeys and home materials. Require dated evidence, correct restricted purpose, no second claim, cancellation protection, ledger reconciliation and the original local branch controls.

@@ -132,3 +132,7 @@ Choose the Customs House Stand in Puerto Calandra, seed 99. Begin a personal car
 ### Try a second motion
 
 Start in Puerto Calandra in the fictional circuits as Inés Calderón. Table neutrality, wait a week, abstain and reload. Check the first round and return a week later. Vote to allow separate hearings. In your profile give strong private importance to opposing public campaigning. Compare current public opinions with the historical votes. In organization mode sign a visible local print, submit it and try an appeal. Ask for the same design with just its history if the appeal loses. Check the price, the actual archive caption and the rule on the receipt. In another campaign take a first approved appeal to the ground and compare repeating it with and without meetings between actual holders.
+
+### Follow a programme from region to city
+
+Carry the signed quay print in Puerto Calandra. File the actual edition, then inspect the city after a week and reopen the first record. Check the football decision a week later. Compare the time needed to reprint a cultural edition with a new revision. Compare the next annual review with a second display and without one. Follow the [port and reserve controls](../qa/PHASE_8_HARBOUR.md) through the third completed season.

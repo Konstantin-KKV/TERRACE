@@ -164,3 +164,6 @@ This history records exact implementation revisions in subsequent evidence commi
 | 925aae6 | [Stand neutrality](../qa/PHASE_8_TERRACE_MANDATE.md) | 416 + 891 and 15 observer tests. Fourteen native runs with 104 captures. Rechecked 106 distinct route and language pairs with 684 images across revisions. |
 | 3e78009 | Mandate recovery | Independent clone and 1,307 passing cases. Verified 411 captures, 19-image selection and six earlier recordings. Intel runtime passed with local art present and absent. |
 | d031a26 | [Cultural compromise](../qa/PHASE_8_TERRACE_MANDATE.md) | 416 + 895 and 15 observer tests. Two native runs of the case matrix with 16 and 12 paths respectively. Historical inventory rechecked for 112 case and language pairs with 748 captures. |
+| ec54a1a | Recovery of the cultural compromise | Restored 1,311 passing cases, 428 captures and six earlier recordings. |
+| 20340a4 | [Port registration](../qa/PHASE_8_HARBOUR.md) | 416 + 907 tests, 12 native runs with 146 captures, separate held-pointer control. |
+| c410ff4 | [Regional dues under personal control](../qa/PHASE_8_HARBOUR.md) | 416 + 911 tests, 15 observer tests, eight native runs with 80 captures. Six ten-year comparisons. |

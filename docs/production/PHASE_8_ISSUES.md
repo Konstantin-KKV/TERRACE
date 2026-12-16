@@ -72,3 +72,6 @@ The day journal still has unused space under short travel lists at 1080p. Check 
 One fictional pilot has a fully signed cultural and civic print comparison. Other groups can consider the rule but the concrete print still needs authorised motifs. New ballots, failed settlements and changes must keep the original historical payment chain. No claim of full regional politics, simulated city policy success or long-term faction balance.
 
 - d031a26 fixes a mixed-language display result and protects private opinions, abstentions and the cultural alternative. The current electorate and its unknowns are visible. Broader cohesion and faction effects still need comparisons outside this four-member stand. A current register cannot be treated as evidence of how past ballots were cast.
+
+- Local administration can change in one port. Wider constitutional, territorial and association changes and other regions still need their own evidence. The 2028 plate is a dated scenario asset.
+- Regional dues now respect reserve cover in either career mode. The same native comparison exposed Kalinovka purchases offered to the Puerto Calandra stand. Guard the command as well as the list and preserve historical receipts.

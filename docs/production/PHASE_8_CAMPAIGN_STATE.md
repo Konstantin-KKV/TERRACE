@@ -173,3 +173,7 @@ The registers have 169 implemented (104 scoped passes and 65 to recheck), 558 pa
 ## Through d031a26
 
 185 implemented (123 scoped passes and 62 to recheck), 552 partial, 52 missing, one blocked. 1,311 tests passed. Latest print controls include a failed appeal, an abstention, a second league display and two linked paid orders. Continue the Puerto Calandra pilot using an independently dated institutional review. Keep the history of earlier receipts intact.
+
+## Through c410ff4
+
+192 implemented (130 scoped passes and 62 to recheck), 552 partial, 45 missing, one blocked. 1,327 tests passed. The two-language port and reserve controls are documented in [the harbour comparison](../qa/PHASE_8_HARBOUR.md). Next follow the regional collection into an actual completed matchday cost. Preserve donations, existing branch payments and saved records.
