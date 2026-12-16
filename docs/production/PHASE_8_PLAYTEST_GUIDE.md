@@ -102,3 +102,5 @@ As Vera Antonova, buy the first home ticket and advance two weeks. Visit family,
 In the [apprentice career](../qa/PHASE_8_INDEPENDENT_ROLE.md), compare two completed away days with a cancellation and a late replacement. Follow the source from the portrait before and after the second match. Check the original skill as well as the new one.
 
 For the [depot timetable](../qa/PHASE_8_DEPOT.md), compare shared transport, a supported hearing and waiting. Open the council from the dispatch, compare the actual locals with the minimum of three and try founding under Vera. Retry the same proposal after the last shift.
+
+Try [Vera's move](../qa/PHASE_8_DEPOT.md) on the first Wednesday of the work lease. Compare doing two other activities first, leaving the offer open through expiry and moving to the city. Visit the print table. Later try returning with and without a recent family visit.

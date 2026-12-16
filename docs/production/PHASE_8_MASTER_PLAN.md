@@ -483,3 +483,7 @@ Use V721 to connect actual residents, existing recruitment and local opportuniti
 ## After 917f9a8
 
 Continue V721 from temporary relocation to the player's own decision. Require real previous activity, household time and a private receipt. Verify that city hosts and local founding change while the original club and old stamps survive. Keep wider regional flows and generational identity separate.
+
+## After 4b1dc6e
+
+Derive V721 movement totals from dated facts and existing characters. Preserve private sources and distinguish a worker on assignment from a household move. Recheck population conservation and count both directions independently. Build on V711 institutional terms and real exchange attendance for longer cross-border cooperation.

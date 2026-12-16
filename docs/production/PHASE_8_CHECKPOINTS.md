@@ -146,3 +146,4 @@ This history records exact implementation revisions in subsequent evidence commi
 | 4ae9acc | [Independent practice](../qa/PHASE_8_INDEPENDENT_ROLE.md) | 416 + 823. 15 observer tests. 12 native runs with 34 images. Rechecked five batches covering 48 runs with 302 images. |
 | 808dd96 | Independent practice recovery | Tree, fsck and 1,239 restored tests. Universal app exercised on Intel with and without local art. Gallery 320 images, preview 19, six earlier movies byte checked. |
 | 917f9a8 | [Depot response and founding](../qa/PHASE_8_DEPOT.md) | 416 + 828. Eight targeted checks and 15 observer tests. Four native runs with 22 images and a recheck of 52 archived runs with 324 images. |
+| 4b1dc6e | [Private relocation](../qa/PHASE_8_DEPOT.md) | 416 + 834. Six new cases, 15 script checks. Eight native runs and 42 images across the two related blocks. Rechecked 56 distinct archived runs and 344 captures. |

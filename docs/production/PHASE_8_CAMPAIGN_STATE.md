@@ -133,3 +133,7 @@ Version 90 requires an actual apprentice choice. The registers have 168 implemen
 ## Through 917f9a8
 
 The two registers have 168 implemented (103 scoped passes and 65 to recheck), 559 partial, 62 missing, one blocked. 1,244 automated checks passed. The previous restored app and recovery are at 808dd96. Version 91 selects only an actual temporary post. Next exercise voluntary residence changes and return.
+
+## Through 4b1dc6e
+
+Version 92 after the first actual paid change of main residence. All 1,250 automated tests passed. The two 790-row registers retain 168 implemented (103 scoped passes and 65 to recheck), 559 partial, 62 missing and one blocked. Next track movement in the world and connect participation across towns to existing cultural projects.
