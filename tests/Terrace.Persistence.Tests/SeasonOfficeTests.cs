@@ -90,6 +90,8 @@ public sealed class SeasonOfficeTests
 
         var index = world.History.FindIndex(h => h.Type == SeasonOffice.Delivered);
         var note = world.History[index];
+        world.History[index] = note with { Type = SeasonOffice.FollowUp };
+        Assert.Throws<InvalidDataException>(() => Reload(world));
         world.History[index] = note with { RestrictedTo = null };
         Assert.Throws<InvalidDataException>(() => Reload(world));
         world.History[index] = note with { RelatedEntityIds = note.RelatedEntityIds.Take(3).ToArray() };
@@ -145,6 +147,52 @@ public sealed class SeasonOfficeTests
         sim.SetTravelDelegate(id,null);
         Assert.Equal(0, sim.TravelWorkload(id,next.Id).LeadExtra);
         Assert.Equal(0, sim.TravelWorkload(id,next.Id).Sections);
+    }
+
+    [Fact]
+    public void Only_the_named_officers_recent_distinct_missed_paid_names_reserve_contacts()
+    {
+        // Controlled evidence projection. The paired campaign runner separately
+        // checks the production writer, archive and byte-identical reloads.
+        var world = FirstSeason();
+        var id = world.SelectedOrganizationId!.Value;
+        var sim = CampaignSimulator.ForLivePilot(world);
+        foreach (var game in sim.UpcomingMatchdays(id).ToArray()) Visit(world, sim, game);
+        sim.AdvanceTo(new DateOnly(2028, 7, 1));
+        var lead = sim.AvailableDelegates(id).First();
+        var next = sim.UpcomingMatchdays(id).First(f => f.AwayClubId == world.Organizations[id].ClubId);
+        sim.SetTravelDelegate(id, lead);
+        var original = sim.TravelWorkload(id, next.Id);
+        var budget = SeasonOffice.ContactLimit(world.Characters[lead]);
+        Assert.Equal(budget, original.LeadExtra);
+        var names = world.Organizations[id].Members.Keys.Where(k => k != lead).Select(k => k.Value).Take(budget).ToArray();
+        void Minutes(int days, Guid? person, params Guid[] missing)
+        {
+            var day = next.Date.AddDays(-days);
+            var visit = Guid.NewGuid();
+            if (person != null) world.History.Add(new HistoricalEvent(new EventId(Guid.NewGuid()), day,
+                SeasonOffice.Delivered, "Test duty", [id.Value, person.Value, visit, Guid.NewGuid()]));
+            world.History.Add(new HistoricalEvent(new EventId(Guid.NewGuid()), day,
+                SeasonOffice.Short, "Test missed places", [id.Value, visit, ..missing]));
+        }
+        Minutes(36, lead.Value, names);
+        Minutes(0, lead.Value, names);
+        Minutes(28, null, names);
+        Minutes(28, names[0], names[1..]);
+        Assert.Equal(original.LeadExtra, sim.TravelWorkload(id, next.Id).LeadExtra);
+        Minutes(35, lead.Value, names[0]);
+        Minutes(28, lead.Value, names[0]);
+        Assert.Equal(budget - 1, sim.TravelWorkload(id, next.Id).LeadExtra);
+        Minutes(14, lead.Value, names[1..]);
+        sim.SetTravelDelegate(id, null);
+        sim.SetTravelDelegate(id, lead);
+        var waiting = sim.TravelWorkload(id, next.Id);
+        Assert.Equal(SeasonOffice.FollowUp, waiting.Result);
+        Assert.Equal(0, waiting.Sections);
+        Assert.Equal(0, waiting.LeadExtra);
+        Assert.Equal(original.Council, waiting.Council);
+        Assert.Equal(budget, SeasonOffice.PendingContacts(world.History, id, next.Date)[lead.Value]);
+        Assert.Empty(SeasonOffice.PendingContacts(world.History, id, next.Date.AddDays(36)));
     }
 
     [Theory]

@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using Godot;
 using Terrace.Core;
@@ -11,6 +12,7 @@ public partial class MainScene
         SeasonOffice.Withdrawn => BiographyText("List returned to council", "Список вернули совету"),
         SeasonOffice.Delivered => BiographyText("Passenger list confirmed", "Список поездки подтверждён"),
         SeasonOffice.Short => BiographyText("Unconfirmed places", "Неподтверждённые места"),
+        SeasonOffice.FollowUp => BiographyText("Previous trip follow-up", "После прошлого выезда"),
         SeasonOffice.Delayed => BiographyText("Missed deadline", "Пропущен срок"),
         SeasonOffice.Refused => BiographyText("Delegate withdrew", "Отказ координатора"),
         SeasonOffice.Failed => BiographyText("Vacant duty", "Выезд без ответственного"),
@@ -36,6 +38,7 @@ public partial class MainScene
             SeasonOffice.Withdrawn => "Список поездки снова ведёт совет.",
             SeasonOffice.Delivered => "Координатор подтвердил список поездки.",
             SeasonOffice.Failed => "Нужна замена. Нет руководителя или координатор не едет.",
+            SeasonOffice.FollowUp => "Связывается с теми, кому не подтвердили оплаченные места. Новый список взял совет.",
             SeasonOffice.Delayed => "Позднее назначение или другое поручение в день выезда. Список остался у совета.",
             SeasonOffice.Refused => "После разногласий с руководством координатор отказывается от поручения.",
             SeasonOffice.Veteran => "Теперь помогает дома и передаёт опыт. Выезды доверили смене.",
@@ -80,7 +83,10 @@ public partial class MainScene
         heading.SizeFlagsVertical = SizeFlags.ShrinkCenter;
         heading.AutowrapMode = TextServer.AutowrapMode.WordSmart;
         heading.CustomMinimumSize = new Vector2(160,0);
-        var candidates = available.Where(id => id != delegateId).ToArray();
+        var nextAway = _simulator.UpcomingMatchdays(group.Id).FirstOrDefault(f => f.AwayClubId == group.ClubId);
+        var calls = nextAway == null ? null : SeasonOffice.PendingContacts(_world.History, group.Id, nextAway.Date);
+        int Pending(CharacterId id) => calls?.GetValueOrDefault(id.Value) ?? 0;
+        var candidates = available.Where(id => id != delegateId).OrderBy(Pending).ToArray();
         if (candidates.Length > 0)
         {
             var choice = new OptionButton { Name = "office-candidates", CustomMinimumSize = new Vector2(280, 38) };
@@ -88,7 +94,12 @@ public partial class MainScene
             foreach (var id in candidates)
             {
                 var trained = _world.Characters[id].Skills.Contains(CharacterSkill.Logistics);
-                choice.AddItem(BiographyText("Candidate · ", "Кандидат · ") + CharacterName(id) + (trained ? BiographyText(" · Logistics", " · Логистика") : ""));
+                var pending = Pending(id);
+                var role = pending >= SeasonOffice.ContactLimit(_world.Characters[id])
+                    ? BiographyText("On calls · ", "На связи · ") : BiographyText("Candidate · ", "Кандидат · ");
+                var detail = pending > 0 ? BiographyText($" · {pending} calls", $" · звонки {pending}")
+                    : trained ? BiographyText(" · Logistics", " · Логистика") : "";
+                choice.AddItem(role + CharacterName(id) + detail);
             }
             choice.Select(0);
             AddButton(line, BiographyText("Assign list", "Поручить список"),
@@ -103,7 +114,6 @@ public partial class MainScene
                 "Список можно передать участнику актива с опытом поездки и доверием руководства.")
             : BiographyText("Council covers eight names, each helper two more. After the crew, priority goes to whoever has waited longest.",
                 "Совет берёт 8 мест, каждый помощник ещё 2. После дежурных первыми едут те, кто дольше ждёт.");
-        var nextAway = _simulator.UpcomingMatchdays(group.Id).FirstOrDefault(f => f.AwayClubId == group.ClubId);
         if (nextAway != null)
         {
             var eligible = _simulator.ProjectedMatchdayMembers(group.Id, nextAway.Id).Count;
@@ -138,10 +148,26 @@ public partial class MainScene
                 var detail = BiographyText($"Council & helpers {work.Council}   /   Coordinator +{work.LeadExtra}   /   Joint work +{paired}",
                     $"Совет с помощниками {work.Council}   /   Координатор +{work.LeadExtra}   /   Совместный опыт +{paired}");
                 OverviewLabel(paper, detail, 18, Ink).Name = "office-work";
-                prompt = BiographyText("Each helper who travelled with the coordinator in the past year can cover two extra names. One such pair, up to three with logistics training. Remaining places rotate.",
-                    "Помощник, ездивший с координатором за последний год, берёт ещё пару мест. Лимит — одна пара, у логиста до трёх. Остальные места по очереди.");
+                prompt = BiographyText("Each free helper who travelled with the coordinator in the past year can cover two extra names. One such pair, up to three with logistics training. Remaining places rotate.",
+                    "Свободный помощник, ездивший с координатором за последний год, берёт ещё пару мест. Лимит — одна пара, у логиста до трёх. Остальные места по очереди.");
             }
             else if (work.Result != "") prompt = OfficeKind(work.Result) + " · " + prompt;
+            if (work.Result is (SeasonOffice.Delivered or SeasonOffice.FollowUp)
+                && delegateId is { } leadId && Pending(leadId) is > 0 and var waiting)
+            {
+                var allowance = SeasonOffice.ContactLimit(_world.Characters[leadId]);
+                var busy = Math.Min(waiting, allowance);
+                var summary = BiographyText(
+                    $"Awaiting follow-up · {waiting}   /   Coordinator workload · {busy} of {allowance}",
+                    $"Ожидают звонка · {waiting}   /   Нагрузка координатора · {busy} из {allowance}");
+                var detail = OverviewLabel(paper, summary, 18, Burgundy);
+                detail.Name = "office-callbacks";
+                detail.SetMeta("waiting", waiting);
+                detail.SetMeta("reserved", busy);
+                prompt = BiographyText(
+                    $"For {SeasonOffice.ReviewDays} days each missed paid place takes one contact. Choose a free officer or leave the list to council.",
+                    $"В течение {SeasonOffice.ReviewDays} дней нужно позвонить каждому, кому не подтвердили оплаченное место. Назначьте свободного координатора или оставьте список совету.");
+            }
         }
         OverviewLabel(paper, prompt, 17, Ink);
     }

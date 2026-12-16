@@ -16,7 +16,7 @@ public static partial class StrategySeasonComparison
         CultureInfo.CurrentCulture = CultureInfo.InvariantCulture;
         if (Path.Exists(directory) || service is not (null or "teach" or "decline") || policy is not ("conservative" or "expansion" or "travelclub"
             or "creative" or "community" or "neglect" or "rebuild" or "controlled" or "heritage" or "balanced"
-            or "decentralized" or "consolidate" or "pivot" or "studio")) return 1;
+            or "decentralized" or "targeted" or "consolidate" or "pivot" or "studio")) return 1;
         Directory.CreateDirectory(directory);
         var world = CampaignFactory.CreateNewCampaign(seed);
         var id = world.SelectedOrganizationId!.Value;
@@ -36,7 +36,7 @@ public static partial class StrategySeasonComparison
                 var recover = policy == "rebuild" && day >= start.AddYears(5);
                 var mature = day >= start.AddYears(10);
                 var art = policy == "creative" || policy == "pivot" && mature || policy == "studio" && !mature;
-                var growth = policy is "expansion" or "controlled" or "balanced" or "decentralized" or "consolidate"
+                var growth = policy is "expansion" or "controlled" or "balanced" or "decentralized" or "targeted" or "consolidate"
                     || policy == "studio" && mature;
                 var staffed = policy is "decentralized" or "balanced" or "controlled" || policy == "consolidate" && mature;
                 var failing = policy == "neglect" || policy == "rebuild" && !recover;
@@ -96,6 +96,7 @@ public static partial class StrategySeasonComparison
                         foreach (var match in FixturesOn(run, day.AddDays(1)))
                         {
                             var home = sim.MatchdayVenueFor(id, match.Id) == MatchdayVenue.Home;
+                            if (policy == "targeted" && !home) CoverShortfall(run, match);
                             var previous = world.Fixtures.LastOrDefault(f => f.Result != null && f.Date < day &&
                                 (f.HomeClubId == run.Organization.ClubId || f.AwayClubId == run.Organization.ClubId));
                             var beaten = previous?.Result is { } final && (previous.HomeClubId == run.Organization.ClubId
@@ -142,5 +143,29 @@ public static partial class StrategySeasonComparison
         }
         Console.WriteLine("GROUP HORIZON PASS");
         return 0;
+    }
+
+    // Same recruitment, budget and ticket choice as expansion. Only appoint
+    // when the council needs help. Let a busy officer finish their callbacks.
+    private static void CoverShortfall(Playtest run, Fixture fixture)
+    {
+        var sim = run.Simulator;
+        var owner = run.Group;
+        var current = sim.TravelDelegate(owner);
+        var staff = sim.TravelWorkload(owner, fixture.Id);
+        if (sim.ProjectedMatchdayMembers(owner, fixture.Id).Count <= staff.Council)
+        {
+            if (current != null) sim.SetTravelDelegate(owner, null);
+            return;
+        }
+        var pending = SeasonOffice.PendingContacts(run.World.History, owner, fixture.Date);
+        var available = sim.AvailableDelegates(owner);
+        if (current is { } lead && available.Contains(lead) && !pending.ContainsKey(lead.Value)) return;
+        foreach (var candidate in available)
+        {
+            if (pending.ContainsKey(candidate.Value)) continue;
+            sim.SetTravelDelegate(owner, candidate);
+            return;
+        }
     }
 }

@@ -64,6 +64,11 @@ public sealed partial class JsonCampaignStore
                         && Visit(ids[2]).ResolvedOn == note.Date && visits[ids[2]].First().Venue == MatchdayVenue.Away
                         && (note.Type != SeasonOffice.Delivered || active.Date < note.Date && Visit(ids[2]).Attendees.Contains(id))
                         && actions.Add((ids[0], ids[2], ids[1])));
+                    // Training may have changed since that trip. Every officer
+                    // needs at least two prior contacts to leave a list behind.
+                    if (note.Type == SeasonOffice.FollowUp)
+                        Require(active!.Date < note.Date &&
+                            SeasonOffice.PendingContacts(earlier.Values, owner, note.Date).GetValueOrDefault(id.Value) >= 2);
                 }
                 else
                 {

@@ -93,6 +93,11 @@ public sealed partial class CampaignSimulator
             return new(places,lead,SeasonOffice.Delayed);
         if (MatchdayPlanFor(group.Id, fixture.Id)?.Capacity is <= 1 && ready.Contains(chair))
             return new(places, lead, SeasonOffice.Failed);
+        // The extra desk handles existing promises before adding new names.
+        // Consulting old minutes makes recall, a new order and reload equivalent.
+        var calls = SeasonOffice.PendingContacts(_world.History, group.Id, fixture.Date);
+        int direct = SeasonOffice.ContactLimit(GetCharacter(lead)) - calls.GetValueOrDefault(lead.Value);
+        if (direct <= 0) return new(places, lead, SeasonOffice.FollowUp);
         var skilled = GetCharacter(lead).Skills.Contains(CharacterSkill.Logistics);
         // The officer can take an extra pair, or two with logistics training.
         // Another pair per section requires recent joint work. A handover to
@@ -103,8 +108,8 @@ public sealed partial class CampaignSimulator
                 && trip.ResolvedOn < fixture.Date && trip.Attendees.Contains(lead))
             .SelectMany(p => p.Outcome!.Attendees).ToHashSet();
         int sections = Math.Min(skilled ? 3 : 1, helpers.Count(id => id != lead && shared.Contains(id)
+            && calls.GetValueOrDefault(id.Value) < SeasonOffice.ContactLimit(GetCharacter(id))
             && TieOf(id,lead) is not { Trust: < 0 } && TieOf(lead,id) is not { Trust: < 0 }));
-        int direct = skilled ? 4 : 2;
         return new(places + direct + sections * 2,lead,SeasonOffice.Delivered,sections,direct);
     }
 
@@ -129,6 +134,7 @@ public sealed partial class CampaignSimulator
             var reason = work.Result switch
             {
                 SeasonOffice.Failed => "could not run the list. The officer or coordinator was absent.",
+                SeasonOffice.FollowUp => "was following up on unconfirmed paid places. The council ran the list.",
                 SeasonOffice.Refused => "declined after losing trust in the committee.",
                 SeasonOffice.Delayed => "missed the deadline due to a late order or another commitment.",
                 _ => "confirmed the passenger list."
