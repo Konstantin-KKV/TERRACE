@@ -90,3 +90,11 @@ This history records exact implementation revisions in subsequent evidence commi
 | 35a804f | [Regional ownership](PHASE_8_REGIONAL_REVIEWS.md) | 411 + 626. Two linked native cases plus the original hearing. Fifty-season control after intervention and two ten-year comparisons. |
 | 4c23dae | [Independent zine](PHASE_8_INDEPENDENT_PUBLICATION.md) | 411 + 637. Six five-year finance trials. Small EN print sold 8 and earned 8.40. Large RU run sold 3 and lost 36 after discount. Gift regression passed. |
 | daae1af | [Display case](../qa/PHASE_8_HEADQUARTERS_CASE.md) | 411 + 640. Filter, fitted room, receipt and exhibition in both languages plus English gift route. |
+| f0b2a5b | [Museum wishlist](../qa/PHASE_8_MUSEUM_WISHLIST.md) | 411 + 645. Russian 720p, English 1080p and a separate fitted room case. Donation, lapse and removal have different histories. |
+| 6169285 | Prior recovery | Independent Git recovery, build and 1,056 tests. Internal Mac export passed both save and reload pairs. |
+| 949dffa | Script identity | Import assigned the self-record script a stable engine UID. |
+| 627bb73 | [Design commissions](PHASE_8_DESIGN_COMMISSIONS.md) | 411 + 661. Two deployments with revision and reload, a refusal without a fee, an expired brief with 16 returned. Hidden confirmation reentry and five invalid records covered. |
+| 1ccb14f | [Printer choices](PHASE_8_INDEPENDENT_PUBLICATION.md) | 411 + 673 with next two rows. Five native receipts including both co-op sizes and a correction to the first sale observer. |
+| 0cf9005 | Promotion history integrity | 23 focused checks and integrated suite above. Contradictory sporting results and unrelated excess events fail on load. |
+| 19ae3dc | Eight handbook additions | F1, search, back and practice across 720p, 1080p and 1440p in RU and EN. |
+| ada3fa8 | [Successor request](../qa/PHASE_8_ARCHIVE_RETURN.md) | 411 + 678. Same July 2071 source, RU signature, EN keyboard refusal. Eight 50-year controls, 40 checkpoint loads. |

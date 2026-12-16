@@ -36,6 +36,15 @@ CASES = {
     "peer": ("peer", "BALANCE", ["--capacity"]),
     "regional": ("regional_review", "REGIONAL", ["--capacity"]),
     "hearing": ("access", "ACCESS", []),
+    "wishlist": ("ticket_gift", "MUSEUM WISHLIST", ["--wishlist"]),
+    "artist": ("design_commissions", "ART CAREER", []),
+    "passbrief": ("design_commissions", "ART DECLINE", ["--decline"]),
+    "overdue": ("design_commissions", "ART LATE", ["--late"]),
+    "witness": ("archive_return", "ARCHIVE RETURN", []),
+    "private": ("archive_return", "ARCHIVE RETURN", ["--pass","--keyboard"]),
+    "coop": ("publication", "INDEPENDENT PRINT", ["--co-op","--keyboard"]),
+    "express": ("publication", "INDEPENDENT PRINT", ["--express"]),
+    "bulk": ("publication", "INDEPENDENT PRINT", ["--co-op","--overstock","--keyboard"]),
     "casefile": ("ticket_gift", "HQ CASE", ["--hq-case"]),
     "gift": ("ticket_gift", "TICKET GIFT", []),
     "sold": ("ticket_charity", "TICKET CHARITY", []),
@@ -69,7 +78,7 @@ def verdict(code, text, case, lang, size, captures):
         return "wrong language"
     if case == "peer" and "GODOT PHASE8 PEER PASS " not in text:
         return "incorrect peer path"
-    if case == "regional" and "GODOT BALANCE PASS " + lang.upper() not in text:
+    if case in ("regional","witness","private") and "GODOT BALANCE PASS " + lang.upper() not in text:
         return "missing source integrity check"
     if case in ("sold","reserve"):
         expected = "funded" if case == "sold" else "unsold"
@@ -77,6 +86,19 @@ def verdict(code, text, case, lang, size, captures):
             return "wrong auction outcome"
     if case == "initials" and not any("0 illustrations" in line and "7 initials" in line for line in completed):
         return "wrong fallback art"
+    endings = {"artist":"work=3h artist=12 contributor=4 displays=1", "passbrief":"paid=0", "overdue":"release=16",
+               "witness":"sign=true", "private":"sign=false", "wishlist":"request, gift, expiry, reload, archive"}
+    if case in endings and not any(line.rstrip().endswith(" "+endings[case]) for line in completed):
+        return "incorrect career outcome"
+    printers = {"coop": (6,2,16,18), "bulk": (3,37,32,10), "express": (8,0,18.3,24)}
+    if case in printers:
+        name = ("Express" if lang=="en" else "Срочная печать") if case=="express" else (
+            "Print co-op" if lang=="en" else "Кооператив")
+        pattern = (r" · supplier "+re.escape(name)+r" · sold (\d+) · recycled ([\d.]+) · expense ([\d.]+)"
+                   r" · revenue ([\d.]+) · transfers 2$")
+        if not any(tuple(map(float,m.groups())) == printers[case] for line in completed
+                   if (m := re.search(pattern,line)) and all(v.count(".")<=1 and v!="." for v in m.groups())):
+            return "incorrect printer receipt"
     if case in ("pressrun","overstock"):
         totals = [m.groups() for line in completed
                   if (m := re.search(r"\bsold (\d+)(?:\.0+)? .*recycled (\d+)(?:\.0+)? ",line))]
@@ -104,17 +126,19 @@ def main():
     parser.add_argument("--godot", default=os.environ.get("GODOT_BIN") or shutil.which("godot"))
     parser.add_argument("--language", choices=["ru","en","both"], default="both")
     parser.add_argument("--peer-slot", type=Path, help="Synthetic output of Terrace.CityStudy --peer-slot")
+    parser.add_argument("--witness-slot", type=Path, help="Synthetic historian-witness.json from TeachingProbe")
     parser.add_argument("--regional-slot", type=Path, help="Synthetic output of Terrace.CityStudy --regional-slot")
     parser.add_argument("--only", nargs="+", choices=list(CASES))
     parser.add_argument("--timeout", type=int, default=240, help="Wall time limit per route in seconds")
     args = parser.parse_args()
     if not args.godot or args.timeout < 1:
         parser.error("Supply Godot .NET with --godot and a positive timeout.")
-    slots = {"peer":args.peer_slot,"regional":args.regional_slot}
+    slots = {"peer":args.peer_slot,"regional":args.regional_slot,"witness":args.witness_slot,"private":args.witness_slot}
     selected = args.only or [k for k in CASES if k not in slots or slots[k]]
     for key, file in slots.items():
         if key in selected and not file:
-            parser.error(f"{key} requires --{key}-slot with its prepared synthetic input.")
+            flag = "witness" if key == "private" else key
+            parser.error(f"{key} requires --{flag}-slot with its prepared synthetic input.")
         if not args.only and not file:
             print(f"{key} excluded. Supply --{key}-slot to include this route.")
     base = ROOT / "Local-TERRACE" / "p8" / "native"
