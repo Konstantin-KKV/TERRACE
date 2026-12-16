@@ -8,6 +8,7 @@ public enum CityBlock { Closed, WrongCity, MembersOnly, NoExhibition, Fixture, R
 public sealed record CitySession(DateOnly Day,CityActivity Activity,OrganizationId Group,string City,string Place,
     int Capacity,HeadquartersDecisionId? Tenancy,Guid? Venue,decimal Rate,IReadOnlyList<CharacterId> Crew,CityBlock? Block)
 {
+    public CharacterId? PreferredHost { get; init; }
     public decimal Cost => CityVisit.Quote(Activity,Rate);
     public CharacterId? Host => Crew.Count > 0 ? Crew[0] : null;
 }
@@ -28,10 +29,10 @@ public sealed partial class CampaignSimulator
         return sessions;
     }
 
-    public CitySession PreviewCitySession(OrganizationId group,CityActivity activity,DateOnly day) =>
-        LocalSession(group,activity,day,null);
+    public CitySession PreviewCitySession(OrganizationId group,CityActivity activity,DateOnly day,CharacterId? preferred = null) =>
+        LocalSession(group,activity,day,null,preferred);
 
-    private CitySession LocalSession(OrganizationId group,CityActivity activity,DateOnly day,CityVisit? inside)
+    private CitySession LocalSession(OrganizationId group,CityActivity activity,DateOnly day,CityVisit? inside,CharacterId? preferred = null)
     {
         var career = ActiveCareer();
         var visitor = GetCharacter(career.CharacterId);
@@ -49,7 +50,7 @@ public sealed partial class CampaignSimulator
         var rate = _world.EconomyAt(owner.ClubId,day).Materials;
         var crew = new List<CharacterId>();
         CitySession Return(CityBlock? blocked) =>
-            new(day,activity,group,location,place,capacity,tenancy,source,rate,crew,blocked);
+            new(day,activity,group,location,place,capacity,tenancy,source,rate,crew,blocked) { PreferredHost = preferred };
         if (!SameCareerClub(career,owner) || LocalityOf(visitor) != location)
         {
             place = "";
@@ -94,8 +95,13 @@ public sealed partial class CampaignSimulator
         // The person who actually hosted the visit has to be present for a follow-up.
         // A more recently selected organizer cannot answer on their behalf.
         if (inside != null) return Return(crew.Contains(inside.Host) ? null : CityBlock.NoHost);
-        if (career.Commitments.Any(c => c.Kind == CareerCommitmentKind.MeetSupporter &&
-            c.Counterpart == crew[0] && c.On == day)) return Return(CityBlock.AlreadyMet);
+        if (preferred is { } known)
+        {
+            if (!RegularsAt(career,Return(null)).Any(r => r.Person == known)) return Return(CityBlock.NoHost);
+            crew.Remove(known);
+            crew.Insert(0,known);
+        }
+        if (meetings.TryGetValue(crew[0],out var lastMeeting) && lastMeeting == day) return Return(CityBlock.AlreadyMet);
         if (PersonalFreeHours(day) < CityVisit.Hours) return Return(CityBlock.Hours);
         if (_world.PersonalBalance(career.CharacterId) < CityVisit.Quote(activity,rate)) return Return(CityBlock.Funds);
         return Return(null);
@@ -107,7 +113,7 @@ public sealed partial class CampaignSimulator
         var career = ActiveCareer();
         var today = _world.CurrentDate;
         if (offer.Day != today || offer.Block != null) throw new InvalidOperationException("The city activity is unavailable.");
-        var session = PreviewCitySession(offer.Group,offer.Activity,today);
+        var session = PreviewCitySession(offer.Group,offer.Activity,today,offer.PreferredHost);
         if (session.Block != null || session.Host is not { } host ||
             offer with { Crew = session.Crew } != session || !offer.Crew.SequenceEqual(session.Crew))
             throw new InvalidOperationException("Recheck the host, time, fee and venue.");

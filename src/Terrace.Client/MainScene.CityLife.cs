@@ -95,6 +95,14 @@ public partial class MainScene
         if (blocked != null) OverviewLabel(desk,blocked,18,Burgundy);
     }
 
+    private void ReadLocalMeeting(CityVisit visit)
+    {
+        _storyOwner = _world.Career!.CharacterId;
+        _storyFilter = StoryKind.All;
+        _storySelection = visit.Meeting;
+        ReadPaper(_journalDesk,"career-path");
+    }
+
     private void BuildCityLife(VBoxContainer page,PersonalCareer career,Character supporter)
     {
         var city = supporter.Locality ?? _world.Clubs[supporter.ClubAffinity].City;
@@ -161,10 +169,12 @@ public partial class MainScene
             }
             OverviewLabel(calendar,BiographyText("Next two weeks. Seats and costs are checked again at the door.",
                 "Ближайшие две недели. Места и стоимость проверяем в день встречи."),17,MutedInk);
-            void Show(int index)
+            void Show(int index,CharacterId? preferred = null)
             {
                 ClearChildren(desk);
-                var date = dates[index];
+                var slot = dates[index];
+                var date = preferred == null ? slot :
+                    _simulator.PreviewCitySession(owner.Id,slot.Activity,slot.Day,preferred);
                 var lastEntry = career.CityVisits?.LastOrDefault();
                 var recent = lastEntry != null && lastEntry.On == date.Day && lastEntry.Group == date.Group &&
                     lastEntry.Activity == date.Activity ? lastEntry : null;
@@ -209,7 +219,33 @@ public partial class MainScene
                     }
                     if (date.Host is { } person)
                     {
-                        PrintLine(desk,BiographyText("Host","Ведущий"),_world.Characters[person].Name);
+                        var regulars = date.Block == null && career.CityVisits is { Count: >= 2 }
+                            ? _simulator.CityCircle(owner.Id,date.Activity,date.Day) : [];
+                        var choices = regulars.Where(r => r.Person != slot.Host).Select(r => r.Person).ToList();
+                        if (choices.Count > 0 && date.Day == _world.CurrentDate && slot.Host is { } firstHost)
+                        {
+                            choices.Insert(0,firstHost);
+                            var hostsRow = Columns(desk,10);
+                            var caption = BoldLabel(hostsRow,BiographyText("Whom to join","С кем заниматься"),18,Burgundy);
+                            caption.AutowrapMode = TextServer.AutowrapMode.Off;
+                            caption.SizeFlagsVertical = SizeFlags.ShrinkCenter;
+                            var pick = new OptionButton { Name = "city-regular", FitToLongestItem = false,
+                                SizeFlagsHorizontal = SizeFlags.ExpandFill };
+                            foreach (var candidate in choices)
+                                pick.AddItem(_world.Characters[candidate].Name + (candidate == firstHost
+                                    ? BiographyText("   ·   on duty","   ·   дежурит") : ""));
+                            pick.Select(choices.IndexOf(person));
+                            pick.ItemSelected += n => Show(index,n == 0 ? null : choices[(int)n]);
+                            hostsRow.AddChild(pick);
+                        }
+                        else PrintLine(desk,BiographyText("Host","Ведущий"),_world.Characters[person].Name);
+                        if (regulars.FirstOrDefault(r => r.Person == person) is { } regular)
+                        {
+                            var text = BiographyText($"Together {regular.Visits} times · Hosted {regular.Hosted} · Last on ",
+                                $"Общих встреч {regular.Visits} · В роли ведущего {regular.Hosted} · Последняя ") +
+                                MatchDate(regular.LastTogether.On);
+                            SeasonLink(desk,text,"city-last-together",() => ReadLocalMeeting(regular.LastTogether));
+                        }
                         PrintLine(desk,BiographyText("Places remaining","Свободно мест"),
                             $"{date.Capacity - date.Crew.Count} / {date.Capacity}");
                     }
@@ -251,13 +287,7 @@ public partial class MainScene
         BoldLabel(calendar,LongDate(last.On) + "   /   " + ActivityTitle(last.Activity),18,Burgundy).Name = "city-recent";
         OverviewLabel(calendar,FiledPlace(last.Place) + "  ·  " + _world.Characters[last.Host].Name,18,Ink);
         var links = Columns(calendar,8);
-        SeasonLink(links,BiographyText("Meeting","Встреча"),"city-meeting",() =>
-        {
-            _storyOwner = career.CharacterId;
-            _storyFilter = StoryKind.All;
-            _storySelection = last.Meeting;
-            ReadPaper(_journalDesk,"career-path");
-        });
+        SeasonLink(links,BiographyText("Meeting","Встреча"),"city-meeting",() => ReadLocalMeeting(last));
         SeasonLink(links,BiographyText("Receipt","Оплата") + "   −" + Money(CityVisit.Quote(last.Activity,last.Rate)),"city-payment",() =>
         {
             ReadPaper(_journalDesk,"personal-money");

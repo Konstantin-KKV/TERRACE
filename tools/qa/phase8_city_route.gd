@@ -12,14 +12,19 @@ func run() -> void:
     await process_frame
     if not await click(choose("New campaign","Новая кампания")): return
     if not await click(choose("Personal career","Личная карьера")): return
+    var circles := OS.get_cmdline_user_args().has("--circle")
+    var who := "Nikita Lebedev" if circles else "Aida Karimova"
     var candidates := current_scene.find_child("career-candidate",true,false) as OptionButton
     for i in candidates.item_count:
-        if candidates.get_item_text(i).begins_with("Aida Karimova"):
+        if candidates.get_item_text(i).begins_with(who):
             candidates.select(i)
             candidates.item_selected.emit(i)
             break
-    if not await click(choose("Begin as Aida Karimova","Начать за: Aida Karimova")): return
+    if not await click(choose("Begin as ","Начать за: ") + who): return
     if not await click("read-city-life",true): return
+    if circles:
+        await run_circle()
+        return
     var agenda := current_scene.find_child("city-calendar",true,false) as ItemList
     if not check(agenda != null and agenda.item_count == 6,"Two-week city programme missing."): return
     var filter := current_scene.find_child("city-type",true,false) as OptionButton
@@ -72,4 +77,44 @@ func run() -> void:
     if not await capture("06-closed.png"): return
     print("GODOT PHASE8 CITY PASS ",choose("EN","RU"), " ",DisplayServer.window_get_size(),
         " sessions=",visits.size()," spent=",fees[0].Amount + fees[1].Amount)
+    root.close_requested.emit()
+
+func run_circle() -> void:
+    for week in 2:
+        if not check(current_scene.find_child("city-regular",true,false) == null,
+            "An unearned regular was offered."): return
+        if not await click("city-attend",true) or not await click("city-leave",true): return
+        if not await click(choose("+7 days","+7 дней")) or not await click("read-city-life",true): return
+    var before := await read_pointer_save()
+    var previous: Array = before.PersonalCareer.CityVisits
+    if not check(previous.size() == 2 and previous[0].Host != previous[1].Host,"Two distinct hosts expected."): return
+    if not await click(choose("Load","Загрузить")) or not await click("read-city-life",true): return
+    var faces := current_scene.find_child("city-regular",true,false) as OptionButton
+    if not check(faces != null and faces.item_count >= 2,"Missing regulars after reload."): return
+    if not check(faces.size.y <= 72,"The host selector has grown past two lines."): return
+    if not await capture("07-regulars.png") or not await click("city-last-together",true): return
+    var source := current_scene.find_child("career-path-detail",true,false)
+    if not check(source != null and source.get_meta("history_id","") == previous[1].Meeting.Value and
+        current_scene.find_child("city-others",true,false),"Shared receipt lost a participant."): return
+    if not await capture("08-shared.png") or not await click("read-city-life",true): return
+    faces = current_scene.find_child("city-regular",true,false) as OptionButton
+    var expected_name := faces.get_item_text(1)
+    faces.select(1)
+    faces.item_selected.emit(1)
+    await process_frame
+    await process_frame
+    if not await capture("09-choice.png") or not await click("city-attend",true): return
+    var host := current_scene.find_child("city-speaker",true,false) as Label
+    if not check(host != null and host.text == expected_name,"Host selection was lost on arrival."): return
+    if not await capture("10-return.png"): return
+    var after := await read_pointer_save()
+    var final_visits: Array = after.PersonalCareer.CityVisits
+    var fees: Array = after.Transactions.filter(func(t): return t.Category=="Personal: City session")
+    if not check(final_visits.size() == 3 and fees.size() == 3 and final_visits[2].Host == previous[1].Host and
+        final_visits[2].Participants[0] == final_visits[2].Host,"Repeated entry or wrong host in the final visit."): return
+    if not await click(choose("Load","Загрузить")) or not await click("read-city-life",true): return
+    if not check(not find_button("city-attend",true) and current_scene.find_child("city-speaker",true,false).text == expected_name,
+        "An already paid meeting was offered twice after loading."): return
+    print("GODOT PHASE8 CITY PASS ",choose("EN","RU"), " ",DisplayServer.window_get_size(),
+        " sessions=3 circle=",previous[1].Participants.size()," host=",expected_name)
     root.close_requested.emit()

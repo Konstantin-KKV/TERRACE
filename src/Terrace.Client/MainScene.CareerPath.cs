@@ -268,6 +268,12 @@ public partial class MainScene
         MemberPrint(detail, "career-path-print", picture, issued, heading, 234);
         var note = DocumentSurface(detail, match == null ? "document" : "ticket", Sheet, 1, 18, 14);
         var links = new HFlowContainer { Name = "career-path-links" };
+        if (visit is { Participants.Count: > 1 })
+        {
+            var others = visit.Participants.Where(p => p != visit.Host).Select(p => _world.Characters[p].Name);
+            OverviewLabel(note,BiographyText("Also there   ·   ","Также на встрече   ·   ") + string.Join(", ",others),18,Ink)
+                .Name = "city-others";
+        }
         if (visit != null && _simulator.CityReply(visit) is { } reply)
         {
             OverviewLabel(note,CityReplyText(visit,reply),19,Burgundy);
