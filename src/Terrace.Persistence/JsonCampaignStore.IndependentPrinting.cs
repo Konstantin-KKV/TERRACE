@@ -7,13 +7,13 @@ public sealed partial class JsonCampaignStore
     private static void ValidateIndependentPrinting(WorldState world, int version)
     {
         var movements = world.Transactions.Where(t =>
-            t.Category == "Personal: " + IndependentPublication.TransferLabel ||
+            t.Category == JointCover.PaymentCategory || t.Category == "Personal: " + IndependentPublication.TransferLabel ||
             t.Source?.StartsWith("Publication/",StringComparison.Ordinal) == true ||
             t.Destination?.StartsWith("Publication/",StringComparison.Ordinal) == true).ToArray();
         var records = world.History.Where(h => h.Type == IndependentPublication.RecordType).ToArray();
         if (world.Career is not { Press.Publication: { } journal } career)
         {
-            if (version is PublicationFormatVersion or PrintSupplierFormatVersion || movements.Length != 0 || records.Length != 0)
+            if (version is PublicationFormatVersion or PrintSupplierFormatVersion or JointCoverFormatVersion || movements.Length != 0 || records.Length != 0)
                 throw new InvalidDataException("A publication must have an owner and ledger.");
             return;
         }
@@ -22,6 +22,8 @@ public sealed partial class JsonCampaignStore
         bool alternate = journal.Any(e => e?.Contract != null);
         if (alternate && version < PrintSupplierFormatVersion || !alternate && version == PrintSupplierFormatVersion)
             throw new InvalidDataException("A supplier contract is missing or has an incompatible format.");
+        if (journal.Any(e=>e?.Cover!=null) ? version<JointCoverFormatVersion : version==JointCoverFormatVersion)
+            throw new InvalidDataException("Missing joint cover or incompatible format.");
         var index = IndexFor(world);
         var authors = career.Press.Reports.ToDictionary(d => d.Fixture);
         var verified = new List<PrintEntry>();
@@ -35,7 +37,7 @@ public sealed partial class JsonCampaignStore
             try
             {
                 expected = IndependentPublication.Next(world,career,verified,report,row.Day,row.Action,row.Quantity,row.Price,
-                    row.Contract?.Supplier ?? PrintSupplier.CopyShop);
+                    row.Contract?.Supplier ?? PrintSupplier.CopyShop,row.Action==PrintAction.Order && row.Cover!=null);
             }
             catch (Exception ex) when (ex is InvalidOperationException or ArgumentOutOfRangeException)
             {
@@ -50,6 +52,9 @@ public sealed partial class JsonCampaignStore
             if (expected.Payment(career) is { } transfer &&
                 (payment >= movements.Length || movements[payment++] != transfer || index.Transactions[transfer.Id].Count != 1))
                 throw new InvalidDataException("A publication transfer is missing, duplicated or misdirected.");
+            if (expected.Cover?.Share(career,expected) is { } royalty &&
+                (payment>=movements.Length || movements[payment++]!=royalty || index.Transactions[royalty.Id].Count!=1))
+                throw new InvalidDataException("A joint cover share was lost or paid to a different person.");
             verified.Add(expected);
         }
         if (verified[^1].Due <= world.CurrentDate || payment != movements.Length)

@@ -25,6 +25,9 @@ public sealed record PrintEntry(EventId Id, FixtureId Fixture, DateOnly Day, Pri
     // an alternate order persists the terms and its repeat-business proof.
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public PrintContract? Contract { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public JointCover? Cover { get; init; }
+    [JsonIgnore] public decimal Royalty => Cover == null ? 0 : Revenue * JointCover.Fraction;
     [JsonIgnore] public int Hours => Action switch { PrintAction.Order => 2, PrintAction.Markdown => 1, _ => 0 };
     [JsonIgnore] public bool CanDiscount => Action == PrintAction.OpeningSale && Stock > 0 && Price > 2;
     [JsonIgnore] public bool Closed => Action == PrintAction.Close;
@@ -42,8 +45,11 @@ public sealed record PrintEntry(EventId Id, FixtureId Fixture, DateOnly Day, Pri
     public HistoricalEvent Evidence(PersonalCareer career, Dispatch author) =>
         new(Id, Day, IndependentPublication.RecordType,
             FormattableString.Invariant($"{Action} · {author.Byline} · {author.Citation} · {Quantity} × {Price} · {Sold} sold · {Discarded} recycled · {Till:0.00}") +
-                (Contract is { } deal ? FormattableString.Invariant($" · {deal.Supplier} · {deal.Discount:0.00}") : ""),
+                (Contract is { } deal ? FormattableString.Invariant($" · {deal.Supplier} · {deal.Discount:0.00}") : "") +
+                (Cover!=null ? FormattableString.Invariant($" · Joint cover · {Royalty:0.00}") : ""),
             [career.CharacterId.Value, Fixture.Value, author.Published!.Id.Value, author.Post!.Id.Value,
+                .. Cover is { } art ? new[] {art.Brief.Value,art.Design.Value,art.Performance.Value,art.Partner.Value} : Array.Empty<Guid>(),
+                .. Cover?.Share(career,this) is { } share ? new[] {share.Id} : Array.Empty<Guid>(),
                 .. Contract?.PriorDelivery is { } prior ? new[] { prior.Value } : Array.Empty<Guid>(),
                 .. Payment(career) is { } transfer ? new[] { transfer.Id } : Array.Empty<Guid>()])
             { RestrictedTo = [], Provenance = DataProvenance.Simulated };
@@ -85,10 +91,12 @@ public static class IndependentPublication
     // Only earlier public work and delivered letters contribute. The material
     // and income indices are those of the owner's home market on the actual day.
     public static PrintEstimate Estimate(WorldState world, PersonalCareer career, IReadOnlyList<PrintEntry> ledger,
-        Dispatch report, DateOnly day, int quantity, int price, PrintSupplier supplier = PrintSupplier.CopyShop)
+        Dispatch report, DateOnly day, int quantity, int price, PrintSupplier supplier = PrintSupplier.CopyShop, bool joint = false)
     {
         if (quantity is not (8 or 20 or 40) || price is not (2 or 3 or 4))
             throw new ArgumentOutOfRangeException(nameof(quantity));
+        var cover = joint ? JointCover.Offer(world,career,report.Fixture)
+            ?? throw new InvalidOperationException("The joint cover needs the original co-author on the stand.") : null;
         var last = ledger.LastOrDefault();
         var previous = ledger.LastOrDefault(e => e.Action == PrintAction.Order);
         var club = world.Characters[career.CharacterId].ClubAffinity;
@@ -115,6 +123,7 @@ public static class IndependentPublication
             foreach (var date in new[] { open, open.AddDays(StallDays) })
             {
                 var interest = Interest(world, club, report, date, readers, recentSales, last?.Reputation ?? 1, price, date == open);
+                if (date == open && cover!=null) interest += cover.OpeningReach;
                 low += Math.Max(0, interest - 2);
                 high += Math.Max(0, interest + 2);
             }
@@ -146,7 +155,7 @@ public static class IndependentPublication
     // are always computed by the same path used at runtime.
     public static PrintEntry Next(WorldState world, PersonalCareer career, IReadOnlyList<PrintEntry> ledger,
         Dispatch report, DateOnly day, PrintAction action, int quantity = 0, int price = 0,
-        PrintSupplier supplier = PrintSupplier.CopyShop)
+        PrintSupplier supplier = PrintSupplier.CopyShop, bool joint = false)
     {
         var previous = ledger.LastOrDefault();
         var id = PressBook.Key(career.StartedId, report.Fixture, day, RecordType + "/" + action);
@@ -157,10 +166,10 @@ public static class IndependentPublication
             throw new InvalidOperationException("The business date or settlement is invalid.");
         if (action == PrintAction.Order)
         {
-            var offer = Estimate(world,career,ledger,report,day,quantity,price,supplier);
+            var offer = Estimate(world,career,ledger,report,day,quantity,price,supplier,joint);
             if (offer.Block != null) throw new InvalidOperationException("This issue is not available for print.");
             return new(id,report.Fixture,day,action,quantity,price,offer.Readers,offer.RecentSales,offer.Delivery,0,0,0,0,reputation,
-                -offer.Required,offer.Cost,0,cash + offer.Required - offer.Cost) { Contract = offer.Contract };
+                -offer.Required,offer.Cost,0,cash + offer.Required - offer.Cost) { Contract = offer.Contract, Cover = joint ? JointCover.Offer(world,career,report.Fixture) : null };
         }
         if (previous == null || previous.Closed || previous.Fixture != report.Fixture)
             throw new InvalidOperationException("No matching publication.");
@@ -179,7 +188,8 @@ public static class IndependentPublication
                 // The weather of trade is keyed to the report result, not order
                 // size, price or a shared campaign random draw. No reroll on load.
                 int swing = report.Result.Value.ToByteArray()[opening ? 1 : 2] % 5 - 2;
-                demand = Math.Max(0,Interest(world,club,report,day,previous.Readers,previous.RecentSales,reputation,price,opening) + swing);
+                demand = Math.Max(0,Interest(world,club,report,day,previous.Readers,previous.RecentSales,reputation,price,opening) + swing +
+                    (opening ? previous.Cover?.OpeningReach ?? 0 : 0));
                 sold = Math.Min(stock,demand);
                 stock -= sold;
                 due = opening && stock > 0 ? day.AddDays(StallDays) : null;
@@ -206,6 +216,7 @@ public static class IndependentPublication
             default: throw new InvalidOperationException("This publication decision is unavailable.");
         }
         return new(id,report.Fixture,day,action,quantity,price,previous.Readers,previous.RecentSales,due,demand,sold,stock,discarded,
-            reputation,transfer,0,sold * price,cash + sold * price - transfer);
+            reputation,transfer,0,sold * price,cash + sold * price * (previous.Cover == null ? 1m : 1m-JointCover.Fraction) - transfer)
+            { Cover=previous.Cover };
     }
 }

@@ -46,6 +46,29 @@ public partial class MainScene
         return line;
     }
 
+    // Use the cells actually shown during this match. The cover cannot silently
+    // change if the client makes a new revision in a later season.
+    private void JointPrintProof(Container parent,JointCover cover,string key)
+    {
+        var item=_world.Choreographies.Single(c=>c.Outcome?.HistoryId==cover.Performance);
+        var revision=_simulator.GetStandDesign(cover.Design).Revisions.Single(r=>r.Number==1);
+        var composition=StandDesignGeometry.Compose(revision.Rows,revision.Columns,revision.Layers);
+        var strip=Columns(parent,12);
+        var grid=new GridContainer {Name=key,SizeFlagsVertical=SizeFlags.ShrinkCenter,AccessibilityName=item.LayoutLabel};
+        strip.AddChild(grid);
+        grid.AddThemeConstantOverride("v_separation",1);
+        grid.AddThemeConstantOverride("h_separation",1);
+        DrawCultureGrid(grid,item.Pattern,(r,c)=>r>=revision.Rows || c>=revision.Columns || composition[r,c]<0
+            ? null : StandDesignGeometry.Letter(revision.Layers[composition[r,c]],r,c),Math.Min(14,150/revision.Columns));
+        grid.SetMeta("pattern",item.Pattern.ToArray());
+        var name=CharacterName(cover.Partner);
+        var byline=OverviewLabel(strip,BiographyText($"First print   /   {name} · 25% of sales",
+            $"Первый вариант   /   {name} · 25% выручки"),16,Ink);
+        byline.Name=key+"-credit";
+        byline.SizeFlagsHorizontal=SizeFlags.ExpandFill;
+        byline.SizeFlagsVertical=SizeFlags.ShrinkCenter;
+    }
+
     private void BuildIndependentPrinting(VBoxContainer sheet, PersonalCareer career, Dispatch article)
     {
         var journal = career.Press?.Publication;
@@ -64,7 +87,14 @@ public partial class MainScene
             OverviewLabel(sheet,PrinterReceipt(active[0].Contract),16,MutedInk).Name = "print-supplier-receipt";
             var sold = active.Sum(e => e.Sold);
             var gross = active.Sum(e => e.Revenue);
-            var cost = active[0].Expense;
+            var royalties=active.Sum(r=>r.Royalty);
+            var cost = active[0].Expense+royalties;
+            if (last.Cover is { } joint)
+            {
+                JointPrintProof(sheet,joint,"print-cover-proof");
+                OverviewLabel(sheet,T($"Paid to co-author · {Money(royalties)}",$"Соавтору выплачено · {Money(royalties)}"),16,MutedInk)
+                    .Name="print-share-total";
+            }
             BoldLabel(sheet,T($"Till {Money(last.Till)}    /    Reputation {last.Reputation}/4",
                 $"Касса издания {Money(last.Till)}    /    Репутация {last.Reputation}/4"),18,Ink).Name = "print-till";
             OverviewLabel(sheet,T($"Sold {sold}/{last.Quantity} · Stock {last.Stock} · Cover {Money(last.Price)}",
@@ -114,10 +144,13 @@ public partial class MainScene
                 var report = career.Press.Reports.Single(a => a.Fixture == record.Fixture);
                 BoldLabel(lines,report.Byline + " · " + report.Match,17,Ink);
                 OverviewLabel(lines,PrinterReceipt(record.Contract),16,Ink);
+                if (record.Cover!=null) JointPrintProof(lines,record.Cover,"print-cover-book");
                 OverviewLabel(lines,T("Stall figures show sold / demand.","Продажи указаны в формате продано / спрос."),16,MutedInk);
                 foreach (var entry in journal.Where(e => e.Fixture == record.Fixture))
                 {
                     OverviewLabel(lines,MatchDate(entry.Day) + "   " + PrintReceipt(entry),16,Ink);
+                    if (entry.Cover?.Share(career,entry) is { } fee)
+                        OverviewLabel(lines,CharacterName(entry.Cover.Partner)+"  /  −"+Money(fee.Amount),16,Burgundy);
                     if (entry.Payment(career) is not { } movement) continue;
                     RoomLink(lines,T("Personal account","Личная касса") + "  " + Money(movement.Amount),() =>
                     {
@@ -143,6 +176,16 @@ public partial class MainScene
             {
                 OverviewLabel(sheet,T($"Home desk · {article.Byline} · Savings {Money(_world.PersonalBalance(career.CharacterId))}",
                     $"Домашняя редакция · {article.Byline} · Личные {Money(_world.PersonalBalance(career.CharacterId))}"),17,Ink);
+                CheckButton coverChoice=null;
+                if (JointCover.Offer(_world,career,article.Fixture) is { } artwork)
+                {
+                    JointPrintProof(sheet,artwork,"print-cover-preview");
+                    coverChoice=new CheckButton {Name="print-joint",Text=T("Issue with our artwork","Выпустить с нашим эскизом")};
+                    sheet.AddChild(coverChoice);
+                    OverviewLabel(sheet,T($"Opening stall · up to {artwork.OpeningReach} more buyers. Your share is 75% before costs.",
+                        $"Первая продажа · до {artwork.OpeningReach} дополнительных покупателей. Вам останется 75% до вычета затрат."),16,MutedInk);
+                }
+                bool Joint() => coverChoice?.ButtonPressed == true;
                 var printers = Enum.GetValues<PrintSupplier>();
                 var supplier = new OptionButton { Name = "print-supplier", FitToLongestItem = false,
                     SizeFlagsHorizontal = SizeFlags.ExpandFill, AccessibilityName = T("Printer", "Типография") };
@@ -164,12 +207,12 @@ public partial class MainScene
                 var breakeven = BoldLabel(sheet,"",17,Ink);
                 var household = _simulator.PreviewHousehold();
                 var warning = OverviewLabel(sheet,"",16,Burgundy);
-                var order = AddButton(sheet,"",() => Do(() => _simulator.OrderPublication(article.Fixture,_printRun,_coverPrice,_printSupplier)));
+                var order = AddButton(sheet,"",() => Do(() => _simulator.OrderPublication(article.Fixture,_printRun,_coverPrice,_printSupplier,Joint())));
                 order.Name = "print-order";
                 void Quote()
                 {
                     var quotes = printers.ToDictionary(shop => shop,
-                        shop => _simulator.QuotePublication(article.Fixture,_printRun,_coverPrice,shop));
+                        shop => _simulator.QuotePublication(article.Fixture,_printRun,_coverPrice,shop,Joint()));
                     foreach (var (shop,quote) in quotes)
                     {
                         var details = !IndependentPublication.CanSupply(shop,_printRun) || quote.Delivery == null ? "" :
@@ -191,7 +234,7 @@ public partial class MainScene
                     var sales = offer.Low == offer.High ? offer.High.ToString() : $"{offer.Low}–{offer.High}";
                     forecast.Text = T($"Recent correspondents {offer.Readers} · Copies sold in 28 days {offer.RecentSales}\nStalls {when}. Unsold copies are recycled. No refunds.",
                         $"Ответили читатели {offer.Readers} · Продано за 28 дней {offer.RecentSales}\nПродажи {when}. Остаток списывается без возврата.");
-                    var needed = (int)Math.Ceiling(offer.Cost / _coverPrice);
+                    var needed = (int)Math.Ceiling(offer.Cost / (_coverPrice * (Joint() ? 1m-JointCover.Fraction : 1m)));
                     breakeven.Text = T($"Expected sales {sales} · Break-even {needed}",$"Прогноз продаж {sales} · Окупаемость {needed} экз.");
                     if (household != null && offer.Required > 0 && household.Remaining < offer.Required)
                         breakeven.Text += T("\nPossible household shortfall ","\nНа быт может не хватить ") +
@@ -216,6 +259,7 @@ public partial class MainScene
                     warning.Visible = reason != null;
                     SetAvailability(order,reason);
                 }
+                if (coverChoice!=null) coverChoice.Toggled+=_=>Quote();
                 supplier.ItemSelected += i => { _printSupplier = (PrintSupplier)supplier.GetItemId((int)i); Quote(); };
                 Picker("print-quantity",[8,20,40],_printRun,T("Copies","Тираж"),n => { _printRun = n; Quote(); });
                 Picker("print-price",[2,3,4],_coverPrice,T("Price","Цена"),n => { _coverPrice = n; Quote(); });

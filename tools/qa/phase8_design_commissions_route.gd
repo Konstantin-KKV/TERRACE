@@ -23,6 +23,9 @@ func studio_frame(key: String) -> bool:
         if c.is_visible_in_tree() and not need(bounds.encloses(c.get_global_rect()),"Clipped "+str(c.name)):return false
     return true
 
+func attend_as_artist() -> bool:
+    return true
+
 func exercise() -> void:
     if not await activate(button("New campaign","Новая кампания")):return
     if current_scene.find_child("nav-culture",true,false)==null:await scene_changed
@@ -116,7 +119,7 @@ func exercise() -> void:
     if not await load_artist() or not await tap_good("portfolio"):return
     if not need(accepted==goods("proof").get_meta("pattern") and goods("quote").get_meta("published")==gid(design.Id),
         "Lost accepted artwork on reload"):return
-    if not await tap_good("close") or not await use("campaign-career-mode"):return
+    if not await tap_good("close") or not await attend_as_artist() or not await use("campaign-career-mode"):return
     if not await use("nav-culture") or not await select_revision(name):return
     if not await shot("06-workshop",named("design-name-input")) or not await use("design-projects"):return
     desk = current_scene.find_child("project-register",true,false) as Window
