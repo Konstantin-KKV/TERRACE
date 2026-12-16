@@ -49,6 +49,7 @@ public partial class StandSectionProof
             if (previous != null && !previous.IsCompleted)
                 await Task.WhenAny(previous).ConfigureAwait(false);
             if (System.Threading.Volatile.Read(ref _preparingInk) != dye) return null;
+            _ = AirData.Value;
             return PrepareStudy(first, second, ink);
         });
     }

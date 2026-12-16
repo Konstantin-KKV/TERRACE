@@ -1,0 +1,104 @@
+extends "terrace_display_chain_route.gd"
+
+# These are labelled projections in a real running workshop and matchday.
+# Keep the separate paid/reloaded checks in the parent and save no projections.
+func mark_study(stage: Control) -> Label:
+    var tag := Label.new()
+    tag.mouse_filter = Control.MOUSE_FILTER_IGNORE
+    tag.add_theme_font_size_override("font_size",17)
+    tag.add_theme_color_override("font_color",Color("f7dfb0"))
+    var paper := StyleBoxFlat.new()
+    paper.bg_color = Color("10151b")
+    paper.set_content_margin_all(6)
+    tag.add_theme_stylebox_override("normal",paper)
+    stage.add_child(tag)
+    tag.position = Vector2(12,12)
+    return tag
+
+func check_camera(proof: Control, expected: int) -> bool:
+    if not await super.check_camera(proof,expected):return false
+    if proof.name != "design-sector-proof": return true
+    (named("preview-drawer") as FoldableContainer).folded = false
+    await process_frame
+    var picker := named("design-venue-preview") as OptionButton
+    if not need(picker != null and picker.item_count == 6, "Six workshop plates unavailable"):return false
+    var original := picker.selected
+    var tag := mark_study(proof)
+    for i in [0,1,2,3,4,5]:
+        picker.select(i)
+        picker.item_selected.emit(i)
+        proof.call("StudyLight", [0,5,4,2,1,3][i])
+        proof.call("PresentAtmosphere", [17,255,96,44,138,209][i],8,.46,2,1.0)
+        proof.call("SetWide",i in [1,4,5])
+        var name_key := str(proof.get_meta("preview_venue"))
+        tag.text = local("Render test","Проверка отрисовки") + " · " + name_key
+        if not await shot("venue-"+name_key,proof,.16): return false
+        if not need(proof.get_meta("rendered_people") == expected and proof.get_meta("atmosphere_sources",0)>0,
+                "Venue, occupancy or cue source lost"):return false
+    picker.select(original)
+    picker.item_selected.emit(original)
+    proof.call("SetWide",false)
+    proof.call("StudyLight",0)
+    proof.call("PresentAtmosphere",0,0,-1.0,2,1.0)
+    tag.queue_free()
+    return true
+
+func profile_stand(stage: Control, people: int, extent: float, label: String) -> bool:
+    if people != 1008 or label != "repeat":return true
+    var tag := mark_study(stage)
+    var ink: Variant = stage.get("ClubInk")
+    print("STAND CLUB INK ",ink)
+    var distinct := {}
+    # Captures sample the same figure and seat allocations at different cue states.
+    # Visual stress is explicit and must leave the ledger untouched.
+    for study in [
+        ["empty",0,0,0,255,0,0,.4,2],
+        ["sparse",5,0,0,64,1,1,.48,2],
+        ["partial",2,2,2.0/7,131,8,1,.52,2],
+        ["night",600,7,1,255,8,5,.44,2],
+        ["reduced",600,7,1,255,8,5,.44,0],
+        ["light",200,7,1,64,2,4,.62,2],
+        ["day",1008,7,1,60,8,0,.53,2],
+        ["rain",1008,7,1,138,1,2,.56,2],
+        ["evening",1008,7,1,255,8,1,.5,2],
+        ["late",600,7,1,255,8,5,.92,2],
+        ["cleared",600,7,1,255,8,5,1.0,2],
+        ["palette",600,7,1,255,8,5,.44,2],
+        ["sector",600,7,1,255,8,5,.49,2],
+        ["wide",600,7,1,255,8,5,.49,2]
+    ]:
+        var key: String = study[0]
+        if key == "palette" and ink is Color:stage.set("ClubInk",Color("2456c4"))
+        stage.call("Stage",study[1],study[3],false,study[2])
+        stage.call("StudyLight",study[6])
+        stage.call("PresentAtmosphere",study[4],study[5],study[7],study[8],1.0)
+        stage.call("SetPublicOccupancy",-1.0,key == "empty")
+        stage.call("SetWide",key == "wide")
+        stage.call("SetLens",2 if key == "sector" else 0)
+        tag.text = local("Render test","Проверка отрисовки") + " · %s · %s" % [key,study[1]]
+        if not await shot("projection-"+key,stage,.1): return false
+        print("PROJECT ", key, " count=",stage.get_meta("rendered_people"), " sources=",stage.get_meta("atmosphere_sources"),
+            " flags=",stage.get_meta("atmosphere_flags")," scarves=",stage.get_meta("atmosphere_scarves"),
+            " public=",stage.get_meta("background_marks")," cells=",stage.get_meta("deployed_cells"))
+        var active: bool = key not in ["empty","cleared"]
+        if not need(stage.get_meta("rendered_people")==study[1] and stage.get_meta("positioned_holders")==study[2] and
+            (stage.get_meta("atmosphere_sources")>0)==active,"Projection/occupancy mismatch "+key):return false
+        if key == "empty" and not need(stage.get_meta("background_marks")==0 and stage.get_meta("deployed_cells")==0,
+            "Closed, empty sector grew a crowd or cloth"): return false
+        if key == "night" and not need(stage.get_meta("atmosphere_flags")>0 and stage.get_meta("atmosphere_scarves")>0,
+            "Flags or scarves missing from combination"):return false
+    if ink is Color:stage.set("ClubInk",ink)
+    tag.queue_free()
+    stage.call("SetWide",false)
+    stage.call("StudyLight",0)
+    stage.call("Stage",360,0,false,0)
+    for mood in 10:
+        stage.call("PresentAtmosphere",0,mood,.47,2,.94)
+        if not await shot("mood-%02d" % mood,stage,.1): return false
+        var rect := Rect2i(stage.get_global_rect())
+        var pixels := root.get_texture().get_image().get_region(rect).get_data()
+        distinct[hash(pixels)] = true
+    print("CROWD MOODS distinct=",distinct.size())
+    if not need(distinct.size()==10,"Two crowd cues produced identical projections"):return false
+    stage.call("PresentAtmosphere",0,0,-1.0,2,1.0)
+    return true

@@ -332,8 +332,10 @@ public partial class StandSectionProof
                 // Seated spectators stay on their tread. A loss quietens the
                 // bank without replacing spectators with other identities.
                 float delay = 1.9f*Math.Abs(x-.5f) + .66f*(1-t) + .55f*variation;
-                float mood = Finale(delay);
+                float mood = CueReaction(delay);
                 feet.Y -= length * .045f * ((bits>>26 & 7)/7f);
+                if (_mood != Mood.Ordinary && mood < 0 && pose < 34)
+                    length *= 1 + .05f*mood*variation;
                 if (pose < 34 && mood > 0 && (bits & 3) != 0)
                     feet.Y -= length * .105f * Math.Max(0, mood-.38f);
                 // Use the same contact shadows and back-to-front ordering as

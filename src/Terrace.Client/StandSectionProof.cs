@@ -560,7 +560,7 @@ public partial class StandSectionProof : Control
     // changing ordinary audience and all live motion stay outside this cache.
     private readonly record struct BankKey(Sightline View, Vector2 Left, Vector2 Right, Vector2 Viewport,
         int People, int Count, int Grips, int Weather, int Voices, int? Outcome,
-        int[] Season, int Gesture, int Seed, bool Flags, int Cutouts);
+        int[] Season, int Gesture, int Seed, bool Flags, int Cutouts, Mood Mood, bool Scarves, bool FlagStudy, float Intensity);
     private readonly record struct BankSeat(Vector2 Feet, float Height, float Grain, float Delay,
         uint Style, int Facing, bool Carries, float Cohort);
     private BankKey _bankKey;
@@ -666,7 +666,7 @@ public partial class StandSectionProof : Control
             }
             _wardrobeInk = ClubInk;
         }
-        bool showFlag = count > 96 || SmallGroup && count >= 3 && !GroupBanner;
+        bool showFlag = count > 96 || SmallGroup && count >= 3 && !GroupBanner || FlagsUp && count > _gripCount;
         _railScale = 0;
         bool atRail = SmallGroup && !_wide && _lens == 0;
         if (atRail)
@@ -691,16 +691,17 @@ public partial class StandSectionProof : Control
         int drawn = 0;
         var season = Season;
         bool expanded = _cutoutCount > 12;
-        bool animate = !PresentationSettingsDialog.ReducedMotion && (_people < 0 || _replayTime >= 0 || AwaitingKickoff);
+        bool animate = _airQuality > 0 && (_people < 0 || _replayTime >= 0 || AwaitingKickoff || _cueProgress >= 0);
+        float wind = _airQuality == 0 ? 0 : _cueProgress >= 0 ? _stageTime * 8.4f : _wind;
         var shadow = new Color(0, 0, 0, .26f);
         var viewport = Size;
-        bool flagsUp = _people < 0 && _gestureStudy == 2;
+        bool flagsUp = FlagsUp || _people < 0 && _gestureStudy == 2;
         bool batch = !gathered && _view != null && _cutouts != null;
         bool reuse = false;
         if (batch)
         {
             var key = new BankKey(_view,at(0,0),at(1,1),viewport,_people,count,alongHem,_weather,_voices,
-                _outcome,season,_gestureStudy,house.Seed,flag != null,_cutoutCount);
+                _outcome,season,_gestureStudy,house.Seed,flag != null,_cutoutCount,_mood,ScarvesUp,flagsUp,_intensity);
             reuse = _bankSeats != null && key == _bankKey;
             if (_traceStage && reuse) _trace[11] = 1;
             _bankKey = key;
@@ -736,7 +737,7 @@ public partial class StandSectionProof : Control
                 bool absent = rank >= count;
                 if (absent && _view != null) continue;
                 bool aisle = IsAisle(c);
-                bool pocketFlag = SmallGroup && rank == 0 && flag is not null;
+                bool pocketFlag = gathered && rank == alongHem && flag is not null && (SmallGroup || flagsUp);
                 Vector2 feet;
                 float height, grain, delay, pocket;
                 bool carries;
@@ -798,7 +799,8 @@ public partial class StandSectionProof : Control
                         if (_cutouts != null) continue;
                     }
                     delay = .54f * grain + .82f * (1 - y) + 1.5f * Math.Abs(slot - .5f);
-                    bool bearer = (r == 1 + (c * 7 % 3) && c % 7 == 2) || (r == 6 + (c % 3) && c % 8 == 5);
+                    bool bearer = (r == 1 + (c * 7 % 3) && c % 7 == 2) || (r == 6 + (c % 3) && c % 8 == 5)
+                        || FlagsUp && rank == alongHem;
                     carries = pocketFlag || !gathered && flag is not null &&
                         (flagsUp ? bearer && !aisle : rank % 67 == 0 && r < 5);
                     facing = 0;
@@ -822,6 +824,8 @@ public partial class StandSectionProof : Control
                         if (atRail && rank < 2 && vocal) facing = rank == 0 ? 1 : 2;
                         if (_outcome < 0 && !vocal && facing is 1 or 2 or 5 or 11 or 19 or 22 or >= 28)
                             facing = expanded ? ChooseFigure(Quiet,style,adjacent) : 0;
+                        if (!carries && rank >= alongHem && (_mood != Mood.Ordinary || ScarvesUp))
+                            facing = ExpressivePose(facing,rank,style,adjacent,expanded);
                         if (carries) facing = expanded ? 32 + rank%2 : 5;
                         Remember(r,c,facing);
                     }
@@ -829,7 +833,9 @@ public partial class StandSectionProof : Control
                     if (batch) _bankSeats[index] = new(feet,height,grain,delay,style,facing,carries,pocket);
                 }
                 float response = _replayTime >= 0 ? Response(rank, delay) : 0;
-                float reaction = _replayTime >= 0 ? Finale(delay) : 0;
+                float reaction = CueReaction(delay);
+                if (_stationCount > 0 && rank >= alongHem)
+                    NoteStation(DeckSlot(c), y, feet, height, grain);
                 bool singing = (_people < 0 && _gestureStudy == 1) || response > .32f || reaction > .48f;
                 // Clip only the drawing commands. Projected attendance and the hem placement
                 // remain the same for every lens, including close inspection of a single end.
@@ -837,13 +843,15 @@ public partial class StandSectionProof : Control
                 if (animate && rank >= alongHem)
                 {
                     // A wave travels row to row, with the smaller off-beat motion of each person.
-                    float pulse = 2 * _wind - c * .11f + r * .19f + grain * .66f + pocket * 1.35f;
+                    float pulse = 2 * wind - c * .11f + r * .19f + grain * .66f + pocket * 1.35f;
                     float lift = MathF.Max(0, MathF.Sin(pulse));
                     bool seated = facing is 34 or 35;
                     feet.Y -= height * (seated ? 0 : (singing ? .086f : .009f) * lift * lift
                         + .16f * response + (.08f + .11f*pocket) * Math.Max(reaction, 0));
-                    feet.X += width * (seated ? .018f : .083f) * MathF.Sin(_wind + r*.39f + pocket*4 + grain);
+                    feet.X += width * (seated ? .018f : .083f) * MathF.Sin(wind + r*.39f + pocket*4 + grain);
                 }
+                if (rank >= alongHem && !carries && reaction < 0 && _mood != Mood.Ordinary)
+                    height *= 1 + .095f*reaction*(.72f + grain*.4f);
                 if (!batch && height >= 18 && (_view != null || _lens == 0))
                 {
                     DrawSetTransform(feet, 0, new Vector2(1f, .17f));
@@ -858,6 +866,8 @@ public partial class StandSectionProof : Control
                 {
                     bool mirror = (style & 0x80000000u) != 0;
                     float shade = .03f + .12f * grain + .14f * (1f - y);
+                    if (ScarvesUp && !carries && rank >= alongHem && facing is 2 or >= 28 and <= 31)
+                        DrapeScarf(feet,height,facing,mirror,grain);
                     facing = Dressed(facing,style,member: true);
                     if (batch)
                         _rowFigures[queued++] = (feet, height, facing, shade, mirror);
@@ -866,7 +876,8 @@ public partial class StandSectionProof : Control
                 }
                 else if (closeFigure && RailPrint() is { } print)
                 {
-                    bool scarf = rank >= alongHem && !pocketFlag && reaction >= 0 && (singing || rank % 3 == 1);
+                    bool scarf = rank >= alongHem && !pocketFlag && reaction >= 0 && (ScarvesUp || singing || rank % 3 == 1);
+                    if (scarf) _scarves++;
                     var source = new Rect2(((rank * 5 + r * 2) % 8) * 192, scarf ? 320 : 0, 192, 320);
                     float unit = height / 238f;
                     var bounds = new Rect2(feet - new Vector2(96, 309) * unit, new Vector2(192, 320) * unit);
@@ -893,13 +904,15 @@ public partial class StandSectionProof : Control
                 // Offset the two ranks of flags so the near poles never form a copy of the back row.
                 if (carries)
                 {
+                    _flags++;
                     if (queued > 0) { PaintRank(queued); queued = 0; }
                     float edge = height * (pocketFlag ? 1.53f : (flagsUp ? 2.85f : 2.1f) + grain * .62f);
-                    DrawFlag(flag, feet, edge * (1 + MathF.Min(0, reaction) * .32f), _wind + rank * .72f,
+                    DrawFlag(flag, feet, edge * (1 + MathF.Min(0, reaction) * .32f), wind + rank * .72f,
                         pocketFlag, reaction, facing,height,(style & 0x80000000u) != 0);
                 }
             }
             if (queued > 0) PaintRank(queued);
+            if (ScarvesUp) _ribbon?.Flush(GetCanvasItem());
         }
         if (_cutouts != null && alongHem > 0)
         {
@@ -907,6 +920,8 @@ public partial class StandSectionProof : Control
             {
                 ref readonly var grip = ref _grips[i];
                 _rowFigures[i] = (grip.Feet,grip.Height,grip.Pose,.07f,grip.Mirror);
+                if (_stationCount > 0 && count == alongHem)
+                    NoteStation((i+.5f)/alongHem,.5f,grip.Feet,grip.Height,.5f);
             }
             PaintRank(alongHem);
         }
@@ -963,8 +978,9 @@ public partial class StandSectionProof : Control
     }
 
     // Anchor the pole at the supporter. Wind displacement grows towards the free edge.
-    private readonly Vector2[] _flagVertices = new Vector2[4];
-    private readonly Vector2[] _flagUv = new Vector2[4];
+    private readonly Vector2[] _flagVertices = new Vector2[22], _flagUv = new Vector2[22];
+    private readonly Color[] _flagLight = new Color[22];
+    private static readonly int[] FlagTriangles = MakeTriangles(10);
     private void DrawFlag(Texture2D flag, Vector2 pivot, float edge, float phase, bool prominent, float reaction,
         int pose, float height, bool mirror)
     {
@@ -984,15 +1000,19 @@ public partial class StandSectionProof : Control
             return pivot + new Vector2(u - shaft - reach * .09f * (wave + 1) + tilt * (v - .86f),
                 v - .86f + reach * .115f * wave) * edge;
         }
-        for (int i = 0; i < 10; ++i)
+        // A single continuous mesh preserves the ten folds and interpolates
+        // their lighting, avoiding ten triangulations and submissions per flag.
+        for (int i = 0; i <= 10; ++i)
         {
-            float a = i / 10f, b = (i + 1) / 10f;
-            _flagVertices[0] = At(a, 0); _flagVertices[1] = At(b, 0);
-            _flagVertices[2] = At(b, 1); _flagVertices[3] = At(a, 1);
-            _flagUv[0] = new Vector2(a, 0); _flagUv[1] = new Vector2(b, 0);
-            _flagUv[2] = new Vector2(b, 1); _flagUv[3] = new Vector2(a, 1);
-            DrawColoredPolygon(_flagVertices, Colors.White.Darkened(.08f + .07f * MathF.Sin(phase - 6*a)), _flagUv, flag);
+            float u = i * .1f;
+            _flagVertices[i*2] = At(u,0);
+            _flagVertices[i*2+1] = At(u,1);
+            _flagUv[i*2] = new(u,0);
+            _flagUv[i*2+1] = new(u,1);
+            _flagLight[i*2] = _flagLight[i*2+1] = Colors.White.Darkened(.08f + .07f*MathF.Sin(phase - 6*u));
         }
+        RenderingServer.CanvasItemAddTriangleArray(GetCanvasItem(), FlagTriangles, _flagVertices, _flagLight,
+            _flagUv, ReadOnlySpan<int>.Empty, ReadOnlySpan<float>.Empty, flag.GetRid(), -1);
         if (prominent && ClubMark != null && edge > 48)
         {
             var badge = Vector2.One * edge * .23f;
@@ -1225,7 +1245,9 @@ public partial class StandSectionProof : Control
             allocationStart = GC.GetAllocatedBytesForCurrentThread();
         }
         ulong bench = _traceStage ? Time.GetTicksUsec() : 0;
+        StartAtmosphere(_people < 0 ? DeckRows*SeatsPerRow*_density/100 : _people);
         DrawDeck(Seat, PositionOnStand, Rig);
+        PaintAtmosphere(foreground:false);
         ulong bankDone = _traceStage ? Time.GetTicksUsec() : 0;
         if (_lastStreetCount != _streetCount) SetMeta("alternate_coats", _lastStreetCount = _streetCount);
         int variations = System.Numerics.BitOperations.PopCount(_seenPoses);
@@ -1241,6 +1263,7 @@ public partial class StandSectionProof : Control
         PaintFrontRail();
         PaintGroupCloth(Seat);
         PaintDeployment(Rig);
+        PaintAtmosphere(foreground:true);
         if (_traceStage)
         {
             ulong done = Time.GetTicksUsec();
