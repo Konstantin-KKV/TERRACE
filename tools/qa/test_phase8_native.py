@@ -36,7 +36,7 @@ class TestPhase8Gate(unittest.TestCase):
                  "signedvote", "signednote", "shirts", "civic", "sandbox", "localportrait", "symbols", "artcredit", "cupcredit", "favourites",
                  "jointcover", "society", "shift", "newjob", "pledge", "rail", "symboloptions",
                  "sectionfriend", "sectionprints", "chapter", "chaptergift", "chapterskip",
-                 "apprentice", "apprenticepass", "apprenticefree", "apprenticeadmit"}
+                 "studenthome", "studentaway", "apprentice", "apprenticepass", "apprenticefree", "apprenticeadmit"}
         self.assertEqual(set(PROOFS), names)
         for case in sorted(names):
             lines, stages = PROOFS[case]
@@ -86,10 +86,11 @@ class TestPhase8Gate(unittest.TestCase):
         self.assertNotEqual(self.check_proof("symbols",line,"en"),"pass")
 
     def test_admission_requires_a_named_mentor_visible_portrait_and_unchanged_source(self):
-        self.assertEqual(HANDOVER_SLOTS, {"apprentice": "home-lesson.json", "apprenticepass": "gathering-lesson.json",
+        self.assertEqual(HANDOVER_SLOTS, {"studentaway": "away-practice.json", "studenthome": "home-practice.json",
+                                         "apprentice": "home-lesson.json", "apprenticepass": "gathering-lesson.json",
                                          "apprenticefree": "gathering-review.json", "apprenticeadmit": "home-review.json"})
         for case in HANDOVER_SLOTS:
-            self.assertEqual(CASES[case][:2],("handover","BALANCE"))
+            self.assertEqual(CASES[case][:2],("independent_role" if case.startswith("student") else "handover","BALANCE"))
             self.assertIn("--capacity",CASES[case][2])
             self.assertEqual("--decline" in CASES[case][2],case in ("apprenticefree","apprenticepass"))
             for key in ("--retake","--admit"):

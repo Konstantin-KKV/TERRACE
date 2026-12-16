@@ -1675,6 +1675,8 @@ public partial class MainScene : Control
         _shownMember = memberId;
         var character = _world.Characters[memberId];
         _memberProfile.Text = FormatProfile(character, status);
+        if (IndependentRole.Find(_world,organization.Id,memberId) is { } ownRole)
+            _memberProfile.Text += "\n"+RoleProgress(ownRole);
         if (_world.Career?.CharacterId == memberId)
         {
             if (_world.Career.CurrentName is { Public: true } pen) _memberProfile.Text += "\n"+SignatureText(pen);

@@ -6,7 +6,7 @@ using Terrace.Simulation;
 
 namespace Terrace.Persistence.Tests;
 
-public sealed class StandHandoverTests
+public sealed partial class StandHandoverTests
 {
     private static CampaignSimulator Sim(WorldState world) => new(world,recurringPilotSeasons:true,boundRecurringAgenda:true,
         generateSupporterIntake:true,contextualEvents:true);

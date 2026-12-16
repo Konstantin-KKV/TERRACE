@@ -228,6 +228,15 @@ public partial class MainScene
                 });
                 OverviewLabel(text, string.Join("  /  ", work), 18, Ink).Name = "member-skills";
             }
+            if (IndependentRole.Find(_world,group.Id,person.Id) is { } role)
+            {
+                var days = role.Practice(_world);
+                var proof = days.Length==2 ? role.Receipt(days) : role.Receipt();
+                Rule(text,RuleInk,1);
+                OverviewLabel(text,RoleProgress(role),18,Ink).Name="member-practice";
+                RoomLink(text,days.Length==2 ? BiographyText("Both fixtures","Оба матча") :
+                    BiographyText("The original choice","Запись о выборе"),()=>OpenArchiveRecord(proof.Id)).Name="member-practice-source";
+            }
             if (_simulator.LatestService(group.Id,person.Id) is { } rotaEntry)
                 FieldLine(dossier, MatchDate(rotaEntry.Date), OfficeText(rotaEntry));
             if (concerns.TryGetValue(person.Id, out var issue))

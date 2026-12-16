@@ -479,6 +479,7 @@ public sealed partial class CampaignSimulator
             };
             // Passports are stamped from the attendance just recorded. This draws no identifiers and adds no records.
             _world.StampPassports(plan.Id);
+            CompleteIndependentRole(_world.MatchdayPlans[index]);
             FileTravelWork(organization, limited, history, staffing, eligible, seats);
             // Capacity lost at the gate is not a shortage of charter seats.
             if (plan == limited) RecordNpcSeatShortage(organization, fixture, plan, history, capacityExcluded);

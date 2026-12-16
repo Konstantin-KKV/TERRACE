@@ -56,8 +56,51 @@ public partial class MainScene
             $"Для выдвижения в {year} г. наставнику нужно посетить {next}. Ученик может выбрать другую группу.");
     }
 
+    private string RoleProgress(IndependentRole role)
+    {
+        var job = LocalizedSkill(role.Interest);
+        var work = role.Practice(_world);
+        var progress = $"{work.Length} / 2";
+        if (work.Length==2)
+            return BiographyText($"Practice completed · {job} · {progress}",$"Практика пройдена · {job} · {progress}");
+        if (_world.CurrentDate>role.End)
+            return BiographyText($"Practice ended · {job} · {progress}",$"Срок практики истёк · {job} · {progress}");
+        var target = role.Venue==MatchdayVenue.Home ? BiographyText("paid home displays","оплаченные домашние акции")
+            : BiographyText("paid away trips","оплаченные выезды");
+        return BiographyText($"Own choice · {job}. Attend by {MatchDate(role.End)} · {target} · {progress}",
+            $"Личный выбор · {job}. Участие до {MatchDate(role.End)} · {target} · {progress}");
+    }
+
+    private IndependentRole RoleOfEntry(VisibleHistoryEntry entry)
+    {
+        var h=_world.History.FirstOrDefault(e=>e.Id==entry.Id);
+        if (h?.RestrictedTo is not { Count:1 } || h.RestrictedTo.Single()!=GetSelectedOrganization().Id) return null;
+        return IndependentRole.Find(_world,h.RestrictedTo.Single(),new CharacterId(h.RelatedEntityIds.ElementAt(1)));
+    }
+
+    private string IndependentRoleText(VisibleHistoryEntry entry)
+    {
+        var role = RoleOfEntry(entry);
+        if (role==null) return string.Empty;
+        var name = CharacterName(role.Learner);
+        var goal = LocalizedSkill(role.Interest);
+        if (entry.Type==IndependentRole.Chosen)
+        {
+            var elder = CharacterName(role.Mentor);
+            var prior = LocalizedSkill(role.Lesson);
+            return BiographyText($"Apprentice choice · {name}\nLesson with {elder} · {prior}. Next interest · {goal}.",
+                $"Выбор ученика · {name}\nУрок с наставником {elder} · {prior}. Новое направление · {goal}.");
+        }
+        var dates = role.Practice(_world).Select(p => _world.Fixtures.Single(f=>f.Id==p.FixtureId))
+            .Select(f=>MatchDate(f.Date)+" · "+FixtureLabel(f));
+        return BiographyText($"Independent practice · {name} · {goal}",$"Своя практика · {name} · {goal}")+
+            "\n"+string.Join("\n",dates);
+    }
+
     private string HandoverTrail(VisibleHistoryEntry entry)
     {
+        if (entry.Type==IndependentRole.Chosen && RoleOfEntry(entry) is { } ownRole)
+            return "\n"+RoleProgress(ownRole);
         if (entry.Type != StandHandover.Taught) return string.Empty;
         var source = _world.History.FirstOrDefault(h => h.Id == entry.Id);
         var first = _world.TriggeredEvents.FirstOrDefault(e => e.DefinitionId == StandHandover.Lesson

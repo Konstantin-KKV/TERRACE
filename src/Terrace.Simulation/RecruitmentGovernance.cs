@@ -379,13 +379,15 @@ public sealed partial class CampaignSimulator
         var history = RecordInternal(organization, "CandidateAdmitted",
             $"{Name(characterId)} was admitted to {organization.Name} {basis}.",
             new[] { characterId }, related);
-        _world.MembershipCandidacies[_world.MembershipCandidacies.IndexOf(candidacy)] = candidacy with
+        var accepted = candidacy with
         {
             Status = CandidacyStatus.Admitted,
             AdmittedBy = route,
             ResolvedOn = _world.CurrentDate,
             ResolutionHistoryId = history.Id
         };
+        _world.MembershipCandidacies[_world.MembershipCandidacies.IndexOf(candidacy)] = accepted;
+        ChooseIndependentRole(accepted);
         if (route == AdmissionRoute.Recommendation)
             ShiftPersonalTie(characterId, candidacy.Recommendation!.RecommenderId, GovernancePolicy.Gratitude.Trust, GovernancePolicy.Gratitude.Affinity, knownIfNew: true);
         if (OpenDispute(organizationId) is { } dispute && BeliefOf(characterId, dispute.Dimension) is { IsDeclared: true })

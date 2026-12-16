@@ -93,6 +93,8 @@ CASES = {
     "chapter": ("chapter", "CHAPTER", ["--keyboard"]),
     "chaptergift": ("chapter", "CHAPTER", ["--museum"]),
     "chapterskip": ("chapter", "CHAPTER", ["--miss"]),
+    "studentaway": ("independent_role", "BALANCE", ["--capacity","--keyboard"]),
+    "studenthome": ("independent_role", "BALANCE", ["--capacity"]),
     "apprentice": ("handover", "BALANCE", ["--capacity", "--keyboard"]),
     "apprenticepass": ("handover", "BALANCE", ["--capacity", "--decline"]),
     "apprenticefree": ("handover", "BALANCE", ["--capacity", "--decline", "--keyboard"]),
@@ -110,6 +112,7 @@ SLOT_OPTIONS = {
 
 # File names are emitted by the StandHandover tests in a caller-supplied empty directory.
 HANDOVER_SLOTS = {
+    "studentaway": "away-practice.json", "studenthome": "home-practice.json",
     "apprentice": "home-lesson.json", "apprenticepass": "gathering-lesson.json",
     "apprenticefree": "gathering-review.json", "apprenticeadmit": "home-review.json",
 }
@@ -192,6 +195,12 @@ PROOFS = {
                     ["01-opening", "02-choice", "02-receipt", "03-museum", "04-show", "05-restored"]),
     "chapterskip": (["CHAPTER PASS {lang} {size} missed, left and declined"],
                     ["01-opening", "02-choice", "03-skipped"]),
+    "studentaway": (["ROLE PASS {lang} {size} away=true visits=2 original=0 new=1",
+                     "BALANCE PASS {lang} 2068-08-14 {size}"],
+                    ["01-student","02-request","03-result","04-evidence"]),
+    "studenthome": (["ROLE PASS {lang} {size} away=false visits=2 original=3 new=0",
+                     "BALANCE PASS {lang} 2068-07-31 {size}"],
+                    ["01-student","02-request","03-result","04-evidence"]),
     "apprentice": (["HANDOVER PASS 2067-07-24 teach-and-follow Veronika Nazarova",
                     "BALANCE PASS {lang} 2067-07-24 {size}"],
                    ["01-agenda", "03-receipt"]),
@@ -298,7 +307,7 @@ def main():
     parser.add_argument("--regional-slot", type=Path, help="Synthetic output of Terrace.CityStudy --regional-slot")
     parser.add_argument("--shift-slot", type=Path, help="Synthetic opening/shift.json.gz from Terrace.ShiftStudy --slot")
     parser.add_argument("--league-slot", type=Path, help="Terrace.ShiftStudy --compare synthetic fixture ending 0089.json.gz")
-    parser.add_argument("--handover-dir", type=Path, help="Four fresh synthetic TERRACE_QA_HANDOVER_OUT slots from StandHandover")
+    parser.add_argument("--handover-dir", type=Path, help="Six fresh synthetic TERRACE_QA_HANDOVER_OUT slots from StandHandover")
     parser.add_argument("--only", nargs="+", choices=list(CASES))
     parser.add_argument("--timeout", type=int, default=240, help="Wall time limit per route in seconds")
     args = parser.parse_args()
