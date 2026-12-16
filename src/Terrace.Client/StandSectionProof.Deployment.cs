@@ -115,15 +115,20 @@ public partial class StandSectionProof
         if (_materialMask != mask) SetMeta("deployed_materials", _materialMask = mask);
     }
 
-    private float Air => PresentationSettingsDialog.ReducedMotion ? 0 : _wind;
+    // A manually stepped reconstruction has its own clock. Never start the
+    // short replay timer in parallel, which would also fire score reactions.
+    private float _reviewLift = -1;
+    private float LiftClock => _reviewLift >= 0 ? _reviewLift : (float)_replayTime;
+    private float Air => PresentationSettingsDialog.ReducedCrowdMotion ? 0 :
+        _cueProgress >= 0 ? _cueProgress * Mathf.Tau : _wind;
 
     // Find when this *whole* piece crossed its saved deployment threshold.
     // Deriving this from the sheet keeps the motion independent of frame rate
     // and avoids maintaining a second activation order in the renderer.
     private float Raise(int row, int col, DesignMaterial? material, bool flag)
     {
-        if (_replayTime < 0 || PresentationSettingsDialog.ReducedMotion) return 1;
-        float now = (float)_replayTime;
+        if (LiftClock < 0 || PresentationSettingsDialog.ReducedCrowdMotion) return 1;
+        float now = LiftClock;
         float duration = flag ? .43f : material == DesignMaterial.Card ? .24f : .32f;
         float low = Math.Max(0, now-duration), high = now;
         bool Lifted(float t) => _sheet.Fraction(row, col,
@@ -183,7 +188,7 @@ public partial class StandSectionProof
         _gripCount = 0;
         // Allocate each holder once against the final recorded hem. During
         // replay the fabric reaches the person, never the other way round.
-        float target = _replayTime >= 0 ? _recordedExtent : _coverage;
+        float target = LiftClock >= 0 ? _recordedExtent : _coverage;
         if (target <= 0 || _pattern.Count == 0) return -1;
         int last = -1, columns = _pattern[0].Length;
         for (int c = 0; c < columns; c++)
@@ -224,7 +229,7 @@ public partial class StandSectionProof
         _gripCount = _hem.Count == 0 ? 0 : Math.Min(_grips.Length,_holders);
         // All support points must exist before projecting the first person.
         // Otherwise neighbouring grips would move as the cloth unfurls.
-        float target = _replayTime >= 0 ? _recordedExtent : _coverage;
+        float target = LiftClock >= 0 ? _recordedExtent : _coverage;
         for (int i = 0; i < _gripCount; i++)
         {
             var (row, col, part) = Contact(i,_gripCount);
@@ -309,9 +314,9 @@ public partial class StandSectionProof
         float u = Mathf.Clamp((x - _openedLeft) / Math.Max(.001f, _openedRight - _openedLeft), 0, 1);
         float free = MathF.Sin(MathF.PI * u);
         float weight = 1f + .72f * _sheet.FabricLoad(x,y);
-        float breath = !rest && (_people < 0 || _replayTime >= 0) ? MathF.Sin(17 * x + Air - y * 3) * .019f / weight : 0;
-        float lift = !rest && _replayTime >= 0 ? MathF.Sin(Mathf.Clamp((float)_replayTime / UnfurlSeconds, 0, 1) * MathF.PI) * u * u * .052f : 0;
-        float extent = _replayTime >= 0 ? _recordedExtent : _coverage;
+        float breath = !rest && (_people < 0 || LiftClock >= 0) ? MathF.Sin(17 * x + Air - y * 3) * .019f / weight : 0;
+        float lift = !rest && LiftClock >= 0 ? MathF.Sin(Mathf.Clamp(LiftClock / UnfurlSeconds, 0, 1) * MathF.PI) * u * u * .052f : 0;
+        float extent = LiftClock >= 0 ? _recordedExtent : _coverage;
         float sag = weight * (.027f + .06f * (1 - extent));
         // Pull the seam up at actual cloth grips only. A neighbouring paper
         // card or flag bearer does not carry any of this fabric's load.

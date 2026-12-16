@@ -110,7 +110,10 @@ public partial class MainScene
             var amount = beat.Moment == StandMoment.Display ? Mathf.SmoothStep(0,.49f,progress)
                 : beat.Moment is StandMoment.Arrival or StandMoment.Entrance ? 0f :
                     beat.Moment == StandMoment.Play ? 1 - Mathf.SmoothStep(0,.42f,progress) : 0f;
-            stage.ReviewExtent(amount,beat.Moment == StandMoment.Arrival ? progress : 1, sequence.PublicStudy);
+            if (PresentationSettingsDialog.ReducedCrowdMotion)
+                amount = beat.Moment == StandMoment.Display ? 1 : 0;
+            stage.ReviewExtent(amount,beat.Moment == StandMoment.Arrival ? progress : 1, sequence.PublicStudy,
+                beat.Moment == StandMoment.Display ? progress/.49f : -1);
             stage.PresentAtmosphere(VisualLayers(beat.Layers),beat.Mood,progress,StandQuality,beat.Strength);
             if (playing) SoundTerrace((int)beat.Layers,beat.Mood,progress,beat.Strength,sequence.Away,participants);
             else EndTerraceSound();

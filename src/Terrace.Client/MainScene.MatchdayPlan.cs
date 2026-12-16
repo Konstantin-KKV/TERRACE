@@ -486,6 +486,10 @@ public partial class MainScene
                     (r, c) => cells[r,c] < 0 ? null : revision.Layers[cells[r,c]].Material,
                     (r, c) => cells[r,c] < 0 ? null : revision.Layers[cells[r,c]].Kind);
             }
+            else if (filed.LayoutId == ChoreographyCatalog.CoordinatedFlags)
+                stage.ShowPattern(filed.Pattern, material: (_,_) => DesignMaterial.Cloth, element: (_,_) => DesignElementKind.Flags);
+            else if (filed.LayoutId == ChoreographyCatalog.CardStripes)
+                stage.ShowPattern(filed.Pattern, material: (_,_) => DesignMaterial.Card, element: (_,_) => DesignElementKind.Cards);
             else stage.ShowPattern(filed.Pattern);
         }
         // The number of holders is only evidence about the display, never the gate count.

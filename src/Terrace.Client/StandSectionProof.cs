@@ -504,9 +504,10 @@ public partial class StandSectionProof : Control
         };
     }
 
-    internal void ReviewExtent(float raised, float arrived, float publicStudy)
+    internal void ReviewExtent(float raised, float arrived, float publicStudy, float reveal = -1)
     {
         // Only the anonymous background changes during arrival. Registered party and holder counts stay exact.
+        _reviewLift = reveal < 0 || PresentationSettingsDialog.ReducedCrowdMotion ? -1 : reveal * UnfurlSeconds;
         _coverage = _recordedExtent * Mathf.Clamp(raised,0,1);
         var density = publicStudy * Mathf.Lerp(.35f, 1, Mathf.Clamp(arrived,0,1));
         if (!Mathf.IsEqualApprox(_publicFraction, density)) SetPublicOccupancy(density, false);

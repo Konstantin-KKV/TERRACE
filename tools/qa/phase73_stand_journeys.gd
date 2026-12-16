@@ -112,6 +112,9 @@ func review(played: bool) -> bool:
             print("GROUND DISPLAY ",expected.key," ",prefix," cues=",stage.get_meta("atmosphere_cues"),
                 " sources=",stage.get_meta("atmosphere_sources")," flags=",stage.get_meta("atmosphere_flags"),
                 " scarves=",stage.get_meta("atmosphere_scarves"))
+            if not need((int(stage.get_meta("deployed_materials",0)) & 32) != 0 and
+                stage.get_meta("handheld_flags",0) + stage.get_meta("fixed_flag_sockets",0) > 0,
+                "The coordinated flag order must use the flag fabric and supports"):return false
             if not need(stage.get_meta("atmosphere_cues")>0 and stage.get_meta("atmosphere_sources")>0,"Missing approved programme"):return false
         if moments[i] in ["Entrance","Display","Whistle"]:
             var frame := window.get_texture().get_image()
