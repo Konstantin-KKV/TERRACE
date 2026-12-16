@@ -31,16 +31,18 @@ func run() -> void:
     var linked := OS.get_cmdline_user_args().has("--linked")
     var de := OS.get_cmdline_user_args().has("--rhine")
     var rs := OS.get_cmdline_user_args().has("--danube")
-    var target := "Dresden" if de else "Niš" if rs else "Alto Cobre" if inland else "Belvarre"
-    var alias := "Дрезден" if de else "Ниш" if rs else "Альто-Кобре" if inland else "Бельвар"
-    var count := 67 if linked else 48 if de else 19 if rs else 12 if inland else 8
+    var by_region:=OS.get_cmdline_user_args().has("--berezina")
+    var lower:=OS.get_cmdline_user_args().has("--second")
+    var target := ("Slutsk" if lower else "Minsk") if by_region else "Dresden" if de else "Niš" if rs else "Alto Cobre" if inland else "Belvarre"
+    var alias := ("Слуцк" if lower else "Минск") if by_region else "Дрезден" if de else "Ниш" if rs else "Альто-Кобре" if inland else "Бельвар"
+    var count := 12 if by_region else 67 if linked else 48 if de else 19 if rs else 12 if inland else 8
     var menu := str(ProjectSettings.get_setting("application/run/main_scene"))
     change_scene_to_file(menu)
     await scene_changed
     var setup := named_control("start-setup") as FoldableContainer
     setup.folded = false
     var format := named_control("start-format") as OptionButton
-    format.select(format.get_item_index(8 if linked else 7 if de else 6 if rs else 5 if inland else 4))
+    format.select(format.get_item_index(10 if by_region else 8 if linked else 7 if de else 6 if rs else 5 if inland else 4))
     format.item_selected.emit(format.selected)
     (named_control("start-seed") as LineEdit).text = "99"
     for tick in 4: await process_frame
@@ -75,7 +77,7 @@ func run() -> void:
     var save := await read_pointer_save()
     var origin: Dictionary = save.get("CircuitOrigin",{})
     var cities: Array = save.get("Cities",[]).filter(func(c):return c.Name == target)
-    if not check(save.get("FormatVersion")==(49 if linked else 44 if de or rs else 43) and save.get("CurrentDate")=="2026-07-02" and origin.get("Seed")==99 and origin.get("Inland")==inland and cities.size()==1 and cities[0].Id==origin.City and origin.Group==save.SelectedOrganizationId,"Wrong dated regional start"):return
+    if not check(save.get("FormatVersion")==(49 if linked else 44 if de or rs or by_region else 43) and save.get("CurrentDate")=="2026-07-02" and origin.get("Seed")==99 and origin.get("Inland")==inland and cities.size()==1 and cities[0].Id==origin.City and origin.Group==save.SelectedOrganizationId,"Wrong dated regional start"):return
     change_scene_to_file(menu)
     await scene_changed
     for tick in 4: await process_frame
@@ -90,15 +92,20 @@ func run() -> void:
     var find := named_control("atlas-find") as LineEdit
     if not check(find != null and find.is_visible_in_tree(),"Atlas unavailable"):return
     find.grab_focus()
-    var address := choose("München","Мюнхен") if de else choose("Surdulica","Сурдулица") if rs else choose("Old Customs","Пуэрто-Каландра")
+    var address := choose("Brest","Брест") if by_region else choose("München","Мюнхен") if de else choose("Surdulica","Сурдулица") if rs else choose("Old Customs","Пуэрто-Каландра")
     await type_query(root,address)
     var matches := named_control("atlas-matches") as VBoxContainer
     if not check(matches.get_child_count()==1 and matches.get_child(0) is Button,"Atlas did not resolve the ground or alias"):return
     await key_in(root,KEY_ENTER)
     for tick in 6:await process_frame
     var link := named_control("atlas-registration") as Label
-    if not check(link != null and link.is_visible_in_tree() and link.text.contains(choose("fictional clubs","вымышленные клубы") if de or rs else choose("Football Union","Футбольный союз")),"Missing association after changing cities"):return
+    if not check(link != null and link.is_visible_in_tree() and link.text.contains(choose("fictional circuit","вымышленная лига") if by_region else choose("fictional clubs","вымышленные клубы") if de or rs else choose("Football Union","Футбольный союз")),"Missing association after changing cities"):return
     if not await capture("06-atlas.png"):return
+    if by_region:
+        if not await check_calendar(loaded,lower):return
+        print("GODOT BEREZINA PASS ",choose("EN","RU")," ",root.size," start=",target," teams=12 games=68 route=Brest member=1 reload=2")
+        root.close_requested.emit()
+        return
     if de or rs:
         var plot := named_control("country-route-plot") as Control
         var route := named_control("country-route-caption") as Label
@@ -226,3 +233,41 @@ func switch_country(de: bool, previous: Dictionary) -> bool:
     if not check(back.get("SelectedOrganizationId")==previous.SelectedOrganizationId and back.get("Organizations")==loaded.Organizations
         and back.get("History")==loaded.History, "Altered ledger, membership or history on return"):return false
     return await capture("09-return.png")
+
+func check_calendar(loaded:Dictionary,lower:bool)->bool:
+    var origin:Dictionary=loaded.CircuitOrigin
+    var season:Array=loaded.Seasons.filter(func(s):return s.CompetitionId.begins_with("77000000-0000-0008-0003"))
+    var plot:=named_control("country-route-plot") as Control
+    var route:=named_control("country-route-caption") as Label
+    if not check(plot!=null and plot.is_visible_in_tree() and route!=null and choose("Brest","Брест") in route.text
+        and choose("km","км") in route.text,"No domestic itinerary"):return false
+    if not check(origin.Key=="terrace-berezina" and season.size()==2 and
+        season[0].ParticipantClubIds.size()==8 and season[1].ParticipantClubIds.size()==4 and
+        season[int(lower)].ParticipantClubIds.has(origin.Club) and loaded.Fixtures.filter(func(f):return f.Id.begins_with("8d000000-") and f.Date.begins_with("2026-")).size()==68,"Wrong July opening"):return false
+    if not await click("campaign-career-mode",true):return false
+    var person:="Anton Kruk" if lower else "Ira Sianko"
+    var picker:=named_control("career-candidate") as OptionButton
+    var seen:=false
+    for i in picker.item_count:
+        if picker.get_item_text(i).begins_with(person):
+            picker.select(i)
+            picker.item_selected.emit(i)
+            seen=true
+            break
+    if not check(seen,"No ordinary supporter from selected town"):return false
+    if not await click(choose("Begin as ","Начать за: ")+person):return false
+    if not await capture("07-career.png") or not await click("campaign-advance-week",true):return false
+    var after:=await read_pointer_save()
+    var who:Dictionary=loaded.Characters.filter(func(c):return c.Name==person)[0]
+    if not check(after.PersonalCareer.CharacterId.Value==who.Id and after.CircuitOrigin==origin and
+        after.CurrentDate=="2026-07-10","Lost founding city or person"):return false
+    if not await click("campaign-load-command",true):return false
+    var until:=Time.get_ticks_msec()+20000
+    while Time.get_ticks_msec()<until:
+        if named_control("campaign-status").text==choose("Campaign loaded.","Кампания загружена."):break
+        await process_frame
+    if not check(named_control("campaign-status").text==choose("Campaign loaded.","Кампания загружена."),"Load failed"):return false
+    if not await click("read-city-life",true) or not await capture("08-local.png"):return false
+    var final:=await read_pointer_save()
+    return check(final.PersonalCareer==after.PersonalCareer and final.Seasons==after.Seasons and
+        final.CircuitOrigin==origin,"Regional history lost on reload")

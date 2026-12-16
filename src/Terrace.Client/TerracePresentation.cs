@@ -41,6 +41,18 @@ internal static class TerracePresentation
     private static readonly IReadOnlyDictionary<ClubId,(string Field,Color Label)> CircuitInks =
         new Dictionary<ClubId,(string,Color)>
     {
+        [new ClubId(Guid.Parse("10000000-0000-0008-0003-000000000001"))] = ("burgundy", new Color("DC9CAA")), // Minsk Pereplyot
+        [new ClubId(Guid.Parse("10000000-0000-0008-0003-000000000002"))] = ("blue", new Color("8EBDE6")), // West Lock Brest
+        [new ClubId(Guid.Parse("10000000-0000-0008-0003-000000000003"))] = ("yellow", new Color("E3B66A")), // Biarezina Brass
+        [new ClubId(Guid.Parse("10000000-0000-0008-0003-000000000004"))] = ("green", new Color("8EC4B5")), // Grodno Tramway
+        [new ClubId(Guid.Parse("10000000-0000-0008-0003-000000000005"))] = ("red", new Color("E98675")), // Gomel Junction
+        [new ClubId(Guid.Parse("10000000-0000-0008-0003-000000000006"))] = ("black_white", new Color("D8D5C9")), // Zhodino Crane
+        [new ClubId(Guid.Parse("10000000-0000-0008-0003-000000000007"))] = ("blue", new Color("A3BDF5")), // Vitebsk Pigment
+        [new ClubId(Guid.Parse("10000000-0000-0008-0003-000000000008"))] = ("green", new Color("84CBC4")), // East Bank Mogilev
+        [new ClubId(Guid.Parse("10000000-0000-0008-0003-000000000009"))] = ("red", new Color("EAA088")), // Slutsk Weavers
+        [new ClubId(Guid.Parse("10000000-0000-0008-0003-00000000000a"))] = ("yellow", new Color("F2C365")), // Soligorsk Lamp
+        [new ClubId(Guid.Parse("10000000-0000-0008-0003-00000000000b"))] = ("burgundy", new Color("E998B0")), // Dvina Letters
+        [new ClubId(Guid.Parse("10000000-0000-0008-0003-00000000000c"))] = ("green", new Color("B8CE88")), // Bobruisk Joiners
         [new ClubId(Guid.Parse("10000000-0000-0008-0001-000000000001"))] = ("green", new Color("8EC4B5")), // Šest Lukova
         [new ClubId(Guid.Parse("10000000-0000-0008-0001-000000000002"))] = ("blue", new Color("8EBDE6")), // Plavi Krovovi
         [new ClubId(Guid.Parse("10000000-0000-0008-0001-000000000003"))] = ("yellow", new Color("E3B66A")), // Stari Peron

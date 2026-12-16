@@ -1,0 +1,240 @@
+{
+  "version": 1,
+  "id": "regional-berezina",
+  "source": "GeoNames municipal labels, CC BY 4.0. Fictional clubs, groups, grounds, affiliations, game rates and calendar. See PHASE_8_BELARUS.",
+  "countries": [
+    {
+      "id": "71000000-0000-0008-0003-000000000001",
+      "name": "Belarus",
+      "provenance": "verified",
+      "simulatedEconomy": {
+        "transport": 0.87,
+        "materials": 1.09,
+        "householdIncome": 0.91,
+        "duesRate": 0.9
+      }
+    }
+  ],
+  "cities": [
+    {
+      "id": "72000000-0000-0008-0003-000000000001",
+      "name": "Minsk",
+      "provenance": "verified",
+      "countryId": "71000000-0000-0008-0003-000000000001"
+    },
+    {
+      "id": "72000000-0000-0008-0003-000000000002",
+      "name": "Brest",
+      "provenance": "verified",
+      "countryId": "71000000-0000-0008-0003-000000000001"
+    },
+    {
+      "id": "72000000-0000-0008-0003-000000000003",
+      "name": "Borisov",
+      "provenance": "verified",
+      "countryId": "71000000-0000-0008-0003-000000000001"
+    },
+    {
+      "id": "72000000-0000-0008-0003-000000000004",
+      "name": "Grodno",
+      "provenance": "verified",
+      "countryId": "71000000-0000-0008-0003-000000000001"
+    },
+    {
+      "id": "72000000-0000-0008-0003-000000000005",
+      "name": "Gomel",
+      "provenance": "verified",
+      "countryId": "71000000-0000-0008-0003-000000000001"
+    },
+    {
+      "id": "72000000-0000-0008-0003-000000000006",
+      "name": "Zhodino",
+      "provenance": "verified",
+      "countryId": "71000000-0000-0008-0003-000000000001"
+    },
+    {
+      "id": "72000000-0000-0008-0003-000000000007",
+      "name": "Vitebsk",
+      "provenance": "verified",
+      "countryId": "71000000-0000-0008-0003-000000000001"
+    },
+    {
+      "id": "72000000-0000-0008-0003-000000000008",
+      "name": "Mogilev",
+      "provenance": "verified",
+      "countryId": "71000000-0000-0008-0003-000000000001"
+    },
+    {
+      "id": "72000000-0000-0008-0003-000000000009",
+      "name": "Slutsk",
+      "provenance": "verified",
+      "countryId": "71000000-0000-0008-0003-000000000001"
+    },
+    {
+      "id": "72000000-0000-0008-0003-00000000000a",
+      "name": "Soligorsk",
+      "provenance": "verified",
+      "countryId": "71000000-0000-0008-0003-000000000001"
+    },
+    {
+      "id": "72000000-0000-0008-0003-00000000000b",
+      "name": "Novopolotsk",
+      "provenance": "verified",
+      "countryId": "71000000-0000-0008-0003-000000000001"
+    },
+    {
+      "id": "72000000-0000-0008-0003-00000000000c",
+      "name": "Bobruisk",
+      "provenance": "verified",
+      "countryId": "71000000-0000-0008-0003-000000000001"
+    }
+  ],
+  "venues": [
+    {
+      "id": "73000000-0000-0008-0003-000000000001",
+      "cityId": "72000000-0000-0008-0003-000000000001",
+      "name": "Knižny Dvor",
+      "provenance": "fictional"
+    },
+    {
+      "id": "73000000-0000-0008-0003-000000000002",
+      "cityId": "72000000-0000-0008-0003-000000000002",
+      "name": "The Towpath",
+      "provenance": "fictional"
+    },
+    {
+      "id": "73000000-0000-0008-0003-000000000003",
+      "cityId": "72000000-0000-0008-0003-000000000003",
+      "name": "Foundry Meadow",
+      "provenance": "fictional"
+    },
+    {
+      "id": "73000000-0000-0008-0003-000000000004",
+      "cityId": "72000000-0000-0008-0003-000000000004",
+      "name": "Tram Shed",
+      "provenance": "fictional"
+    },
+    {
+      "id": "73000000-0000-0008-0003-000000000005",
+      "cityId": "72000000-0000-0008-0003-000000000005",
+      "name": "Signal Park",
+      "provenance": "fictional"
+    },
+    {
+      "id": "73000000-0000-0008-0003-000000000006",
+      "cityId": "72000000-0000-0008-0003-000000000006",
+      "name": "Crane Yard",
+      "provenance": "fictional"
+    },
+    {
+      "id": "73000000-0000-0008-0003-000000000007",
+      "cityId": "72000000-0000-0008-0003-000000000007",
+      "name": "Painter’s Hill",
+      "provenance": "fictional"
+    },
+    {
+      "id": "73000000-0000-0008-0003-000000000008",
+      "cityId": "72000000-0000-0008-0003-000000000008",
+      "name": "Upper Terrace",
+      "provenance": "fictional"
+    },
+    {
+      "id": "73000000-0000-0008-0003-000000000009",
+      "cityId": "72000000-0000-0008-0003-000000000009",
+      "name": "Textile Field",
+      "provenance": "fictional"
+    },
+    {
+      "id": "73000000-0000-0008-0003-00000000000a",
+      "cityId": "72000000-0000-0008-0003-00000000000a",
+      "name": "West Gallery",
+      "provenance": "fictional"
+    },
+    {
+      "id": "73000000-0000-0008-0003-00000000000b",
+      "cityId": "72000000-0000-0008-0003-00000000000b",
+      "name": "North Pier",
+      "provenance": "fictional"
+    },
+    {
+      "id": "73000000-0000-0008-0003-00000000000c",
+      "cityId": "72000000-0000-0008-0003-00000000000c",
+      "name": "Oak Stand",
+      "provenance": "fictional"
+    }
+  ],
+  "clubs": [
+    {
+      "id": "10000000-0000-0008-0003-000000000001",
+      "name": "Minsk Pereplyot",
+      "provenance": "fictional",
+      "venueId": "73000000-0000-0008-0003-000000000001"
+    },
+    {
+      "id": "10000000-0000-0008-0003-000000000002",
+      "name": "West Lock Brest",
+      "provenance": "fictional",
+      "venueId": "73000000-0000-0008-0003-000000000002"
+    },
+    {
+      "id": "10000000-0000-0008-0003-000000000003",
+      "name": "Biarezina Brass",
+      "provenance": "fictional",
+      "venueId": "73000000-0000-0008-0003-000000000003"
+    },
+    {
+      "id": "10000000-0000-0008-0003-000000000004",
+      "name": "Grodno Tramway",
+      "provenance": "fictional",
+      "venueId": "73000000-0000-0008-0003-000000000004"
+    },
+    {
+      "id": "10000000-0000-0008-0003-000000000005",
+      "name": "Gomel Junction",
+      "provenance": "fictional",
+      "venueId": "73000000-0000-0008-0003-000000000005"
+    },
+    {
+      "id": "10000000-0000-0008-0003-000000000006",
+      "name": "Zhodino Crane",
+      "provenance": "fictional",
+      "venueId": "73000000-0000-0008-0003-000000000006"
+    },
+    {
+      "id": "10000000-0000-0008-0003-000000000007",
+      "name": "Vitebsk Pigment",
+      "provenance": "fictional",
+      "venueId": "73000000-0000-0008-0003-000000000007"
+    },
+    {
+      "id": "10000000-0000-0008-0003-000000000008",
+      "name": "East Bank Mogilev",
+      "provenance": "fictional",
+      "venueId": "73000000-0000-0008-0003-000000000008"
+    },
+    {
+      "id": "10000000-0000-0008-0003-000000000009",
+      "name": "Slutsk Weavers",
+      "provenance": "fictional",
+      "venueId": "73000000-0000-0008-0003-000000000009"
+    },
+    {
+      "id": "10000000-0000-0008-0003-00000000000a",
+      "name": "Soligorsk Lamp",
+      "provenance": "fictional",
+      "venueId": "73000000-0000-0008-0003-00000000000a"
+    },
+    {
+      "id": "10000000-0000-0008-0003-00000000000b",
+      "name": "Dvina Letters",
+      "provenance": "fictional",
+      "venueId": "73000000-0000-0008-0003-00000000000b"
+    },
+    {
+      "id": "10000000-0000-0008-0003-00000000000c",
+      "name": "Bobruisk Joiners",
+      "provenance": "fictional",
+      "venueId": "73000000-0000-0008-0003-00000000000c"
+    }
+  ]
+}

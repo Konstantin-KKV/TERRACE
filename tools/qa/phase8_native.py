@@ -32,6 +32,8 @@ CASES = {
     "match": ("study_match", "MATCH PRACTICE", ["--manual-archive"]),
     "still": ("study_match", "MATCH PRACTICE", ["--reduced"]),
     "alias": ("signature", "PHASE8 PRESS", []),
+    "minsk": ("circuit","BEREZINA",["--berezina"]),
+    "slutsk": ("circuit","BEREZINA",["--berezina","--second"]),
     "venuefirst": ("matchbook","MATCHBOOK",[]),
     "venueback": ("matchbook","MATCHBOOK",["--return"]),
     "voice": ("self", "SELF", []),
@@ -219,6 +221,10 @@ SHIRT_RECEIPTS = "SHIRT PROVENANCE PASS {lang} {size} 3 receipts, fee 3 + 3, pur
 ROOT_IMAGES = ["01-memory","02-cities","03-day","04-choice"]
 CLUB_IMAGES = ["01-ground","02-choice","03-ticket","05-visit","06-pause","07-proof"]
 PROOFS = {
+    "minsk": (["BEREZINA PASS {lang} {size} start=Minsk teams=12 games=68 route=Brest member=1 reload=2"],
+              ["01-register","02-choice","03-launch","04-headquarters","05-reloaded","06-atlas","07-career","08-local"]),
+    "slutsk": (["BEREZINA PASS {lang} {size} start=Slutsk teams=12 games=68 route=Brest member=1 reload=2"],
+               ["01-register","02-choice","03-launch","04-headquarters","05-reloaded","06-atlas","07-career","08-local"]),
     "venuefirst": (["MATCHBOOK PASS {lang} {size} report=14828 city=709717 venue=702550 fee=12 hours=3 double=blocked reload=2"],
                    ["01-birth","02-address","03-filed","04-reverse","05-reload","06-public"]),
     "venueback": (["MATCHBOOK PASS {lang} {size} report=14941 city=702658 venue=703448 fee=12 hours=3 double=blocked reload=2"],

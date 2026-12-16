@@ -14,15 +14,28 @@ public static class CityJourneyRegistry
     // Adapted from GeoNames (https://www.geonames.org/), CC BY 4.0, rounded to 0.01 degree.
     // Source versions and the authored distance model are recorded in docs/research/PHASE_8_CITY_TRAVEL.md.
     private static readonly CountryId Serbia = new(new Guid("71000000-0000-0008-0001-000000000001"));
+    private static readonly CountryId Belarus = new(new Guid("71000000-0000-0008-0003-000000000001"));
     private static readonly CountryId Germany = new(new Guid("71000000-0000-0008-0002-000000000001"));
 
     private static CityPosition Point(int country, int slot, int feature, double latitude, double longitude) =>
         new(new CityId(new Guid($"72000000-0000-0008-{country:x4}-{slot:x12}")),
-            country switch { 1 => Serbia, 2 => Germany, _ => throw new ArgumentOutOfRangeException(nameof(country)) },
+            country switch { 1 => Serbia, 2 => Germany, 3 => Belarus, _ => throw new ArgumentOutOfRangeException(nameof(country)) },
             feature, latitude, longitude);
 
     public static IReadOnlyDictionary<CityId, CityPosition> Positions { get; } = new CityPosition[]
     {
+        Point(3, 1, 625144, 53.90, 27.57), // Minsk
+        Point(3, 2, 629634, 52.11, 23.72), // Brest
+        Point(3, 3, 630376, 54.23, 28.50), // Borisov
+        Point(3, 4, 627904, 53.68, 23.83), // Grodno
+        Point(3, 5, 627907, 52.43, 30.98), // Gomel
+        Point(3, 6, 618800, 54.10, 28.33), // Zhodino
+        Point(3, 7, 620127, 55.19, 30.20), // Vitebsk
+        Point(3, 8, 625665, 53.91, 30.34), // Mogilev
+        Point(3, 9, 621741, 53.02, 27.54), // Slutsk
+        Point(3, 10, 622428, 52.79, 27.54), // Soligorsk
+        Point(3, 11, 624784, 55.53, 28.59), // Novopolotsk
+        Point(3, 12, 630468, 53.15, 29.21), // Bobruisk
         Point(1, 1, 792680, 44.80, 20.47), // Beograd
         Point(1, 2, 3194360, 45.25, 19.84), // Novi Sad
         Point(1, 3, 787657, 43.32, 21.90), // Niš
@@ -78,7 +91,7 @@ public static class CityJourneyRegistry
          select (origin, destination)).ToFrozenDictionary(pair => (pair.origin.City, pair.destination.City),
             pair => Estimate(pair.origin, pair.destination)));
 
-    public static bool Covers(WorldState world) => world.Countries.ContainsKey(Serbia) || world.Countries.ContainsKey(Germany);
+    public static bool Covers(WorldState world) => world.Countries.ContainsKey(Serbia) || world.Countries.ContainsKey(Germany) || world.Countries.ContainsKey(Belarus);
 
     public static CityJourney? Between(CityId origin, CityId destination) =>
         Routes.Value.TryGetValue((origin, destination), out var route) ? route : null;

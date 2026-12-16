@@ -416,6 +416,25 @@ public partial class MainScene
             8 => "M32 42L48 56L64 42L70 48L48 69L26 48Z",
             _ => "M27 32H73L63 42H54V69H46V42H37Z"
         };
+        // Local printers used the outline of a familiar object as their mark.
+        // Keep the same charge on the directory, ticket and museum impression.
+        if (id.Value.ToString("D").StartsWith("10000000-0000-0008-0003-", StringComparison.Ordinal))
+            charge = id.Value.ToByteArray()[15] switch
+            {
+                1 => "M26 33L47 39V71L26 65ZM53 39L74 33V65L53 71Z", // Open book
+                2 => "M27 29H37V46H63V29H73V69H63V55H37V69H27Z", // Canal gates
+                3 => "M25 42H44L70 30V67L44 55H25ZM36 59H46L49 71H39Z", // Horn
+                4 => "M30 33H70V57L59 69H41L30 57ZM38 40V51H62V40Z", // Tram
+                5 => "M30 28H40L51 44L62 28H72L55 52V72H46V52Z", // Junction
+                6 => "M26 32H74V40H45V72H35V40H26ZM63 43H70V60H59V54H63Z", // Crane
+                7 => "M30 62L59 33L68 42L39 71H30ZM62 30L68 24L77 33L71 39Z", // Pencil
+                8 => "M25 43Q50 19 75 43V63H65Q50 40 35 63H25Z", // Bridge
+                9 => "M27 36H42V63H27ZM47 29H56V70H47ZM61 36H74V63H61Z", // Loom
+                10 => "M34 38L50 26L66 38V61H34ZM38 65H62V72H38Z", // Lamp
+                11 => "M27 36H73L50 52ZM27 45L50 61L73 45V67H27Z", // Letter
+                12 => "M28 34H72V43H39V70H28ZM46 51H72V60H46Z", // Square
+                _ => charge
+            };
         var engraving = pilot != 0 && TerraceKitArt.Active ? DesignKitPreview.Picture($"fictional_badges_{pilot:00}.png") : null;
         var ribbon = seed >> 10 & 3;
         var field = pilot != 0 ? "" : ribbon switch

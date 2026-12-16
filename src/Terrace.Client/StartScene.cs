@@ -4,7 +4,7 @@ using System.Globalization;
 using Godot;
 using Terrace.Persistence;
 
-internal enum CampaignFormat { Classic, TwoDivisions, Veyland, NorthernCircuit, RegionalCircuit, SerrandiaPyramid, Danube, Rhine, Linked, CivicPilot }
+internal enum CampaignFormat { Classic, TwoDivisions, Veyland, NorthernCircuit, RegionalCircuit, SerrandiaPyramid, Danube, Rhine, Linked, CivicPilot, Berezina }
 
 /// <summary>
 /// Native start menu (F-001, I-003a). Offers a save-slot selector, Continue (only when the selected slot's save
@@ -63,6 +63,9 @@ public partial class StartScene : Control
             ["format-linked"] = ("Serbia + Germany · 4 divisions", "Сербия + Германия · 4 дивизиона"),
             ["format-linked-detail"] = ("67 fictional groups. Full scores in both countries. Monthly news from the other league. Larger saves and slower turns.",
                 "67 вымышленных групп. Все счета в обеих странах. Сводки из другой страны раз в месяц. Сохранения крупнее, ход дольше."),
+            ["format-berezina"] = ("Belarus · 2026", "Беларусь · 2026"),
+            ["format-berezina-detail"] = ("12 cities, fictional clubs and groups. Start in July, finish in November. The next season begins in spring.",
+                "12 городов, вымышленные клубы и объединения. Играем с июля по ноябрь. Следующий сезон начнётся весной."),
             ["format-danube"] = ("Serbia · 2026/27", "Сербия · 2026/27"),
             ["format-rhine"] = ("Germany · 2026/27", "Германия · 2026/27"),
             ["format-danube-detail"] = ("Peta skela, Beograd. After 26 rounds, six clubs play for the title and eight for survival. Fictional clubs and feeder tier.",
@@ -410,6 +413,7 @@ public partial class StartScene : Control
         _format.AddItem(string.Empty, (int)CampaignFormat.Rhine);
         _format.AddItem(string.Empty, (int)CampaignFormat.Linked);
         _format.AddItem(string.Empty, (int)CampaignFormat.CivicPilot);
+        _format.AddItem(string.Empty, (int)CampaignFormat.Berezina);
         _format.Select(0);
         _format.ItemSelected += _ => { ShowFormatDescription(); LinkFocus(); };
         formatRow.AddChild(_format);
@@ -551,6 +555,7 @@ public partial class StartScene : Control
         _format.SetItemText((int)CampaignFormat.Rhine, T("format-rhine"));
         _format.SetItemText((int)CampaignFormat.Linked, T("format-linked"));
         _format.SetItemText((int)CampaignFormat.CivicPilot, T("format-civic"));
+        _format.SetItemText((int)CampaignFormat.Berezina, T("format-berezina"));
         _coastStart.SetItemText(0,_russian ? "Норхейвен · обычные обмены" : "Norhaven · ordinary exchanges");
         _coastStart.SetItemText(1,_russian ? "Два берега · свободный обмен" : "Two Coasts · open exchange");
         _coastStart.SetItemText(2,_russian ? "Два берега · визовый режим" : "Two Coasts · visitor permits");
@@ -582,6 +587,7 @@ public partial class StartScene : Control
             CampaignFormat.Rhine => "format-rhine-detail",
             CampaignFormat.Linked => "format-linked-detail",
             CampaignFormat.CivicPilot => "format-civic-detail",
+            CampaignFormat.Berezina => "format-berezina-detail",
             _ => "format-classic-detail"
         };
         _civicPace.Visible = (CampaignFormat)_format.GetSelectedId() == CampaignFormat.CivicPilot;

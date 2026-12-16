@@ -37,3 +37,7 @@ The country map refreshes its plot, localized labels and selection when changing
 ## Two UPL reports and a personal geography exercise
 
 [Sources, regional scope, limitations and coordinate attribution](../research/PHASE_8_MATCHBOOK.md). The first register is read-only. July 2026 lists and individual dated grounds are separate. A person may link a typed birthplace to an indexed place privately, opt out or type a different name. The ordinary logistics class can use a verified match report. Only time, personal cash and education change. This does not open a playable Ukrainian division. No match report, map or regional administration determines a person's choices.
+
+## Berezina
+
+[Country evidence and limitations](../research/PHASE_8_BELARUS.md). The optional Belarus start has twelve fictional clubs, 48 authored supporters, a choice of two annual divisions and a separate domestic journey table. Existing editions keep their original schedules. Regional portraits and research into specific institutions remain open.

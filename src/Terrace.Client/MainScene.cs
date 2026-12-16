@@ -160,6 +160,7 @@ public partial class MainScene : Control
         {
             CampaignFormat.CivicPilot => CivicPilot.Create(seed,_launchCivicPace,_launchCoasts),
             CampaignFormat.Linked => CircuitStarts.CreateLinked(seed, _launchGroup),
+            CampaignFormat.Berezina => CircuitStarts.CreateCountry(CircuitStarts.Belarus, seed, _launchGroup),
             CampaignFormat.Danube => CircuitStarts.CreateCountry("terrace-danube", seed, _launchGroup),
             CampaignFormat.Rhine => CircuitStarts.CreateCountry("terrace-rhine", seed, _launchGroup),
             CampaignFormat.RegionalCircuit or CampaignFormat.SerrandiaPyramid when _launchGroup is { } group =>

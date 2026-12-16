@@ -10,6 +10,7 @@ public sealed record LeagueCalendar(int Code, Guid Lower, string TopName, string
     public const string MoveRecord = "LeagueDivisionChanges";
     private const int Epoch = 2026;
     private static int Games(int count) => count * (count - 1);
+    private bool CalendarYear => Code == 3;
     private int Regular => Games(TopCount);
     public CompetitionId Upper => new(new Guid($"77000000-0000-0008-{Code:x4}-000000000001"));
     public CompetitionId Second => new(Lower);
@@ -20,7 +21,8 @@ public sealed record LeagueCalendar(int Code, Guid Lower, string TopName, string
         static bool Dates(DateOnly[]? days, int count) => days is { Length: > 0 } && days.Length == count
             && days[0] > new DateOnly(Epoch,7,1) && days[^1] < new DateOnly(Epoch+1,7,1)
             && days.SequenceEqual(days.Distinct().Order());
-        if (pack.Regions.Count != 1 || Code is not (1 or 2) || (Code == 1) != (pack.Key == "terrace-danube")
+        if (pack.Regions.Count != 1 || (Code,pack.Key) is not
+            ((1,"terrace-danube") or (2,"terrace-rhine") or (3,"terrace-berezina"))
             || pack.Regions[0].Competition != Upper.Value || Lower == Guid.Empty || Second == Upper
             || string.IsNullOrWhiteSpace(TopName) || string.IsNullOrWhiteSpace(FeederName))
             throw new InvalidDataException("Invalid country calendar.");
@@ -80,7 +82,9 @@ public sealed record LeagueCalendar(int Code, Guid Lower, string TopName, string
     public DateOnly FirstRound(int year, bool upper)
     {
         var anchor = (upper ? TopDates : FeederDates)[0];
-        var start = new DateOnly(year,anchor.Month,anchor.Day);
+        var start = CalendarYear && year > Epoch
+            ? new DateOnly(year,upper ? 3 : 4,upper ? 20 : 2)
+            : new DateOnly(year,anchor.Month,anchor.Day);
         return start.AddDays(((int)anchor.DayOfWeek - (int)start.DayOfWeek + 7) % 7);
     }
 
@@ -91,6 +95,14 @@ public sealed record LeagueCalendar(int Code, Guid Lower, string TopName, string
         // Later seasons use authored dates, retaining a winter pause and home/away balance.
         DateOnly[] days;
         if (year == Epoch) days = opening[..n];
+        else if (CalendarYear)
+        {
+            // The first short summer window starts after the campaign clock.
+            // From the second year clubs play a full spring-to-autumn season.
+            var start = FirstRound(year,upper);
+            int weeks = (new DateOnly(year,11,30).DayNumber-start.DayNumber)/7;
+            days = Enumerable.Range(0,n).Select(i=>start.AddDays(7*(i*weeks/(n-1)))).ToArray();
+        }
         else
         {
             var start = FirstRound(year,upper);
@@ -105,7 +117,7 @@ public sealed record LeagueCalendar(int Code, Guid Lower, string TopName, string
         }
         var games = Draw(clubs,days,year,upper ? 1 : 2,true).ToArray();
         var season = new LeagueSeason(Id(year,upper),upper ? Upper : Second,upper ? TopName : FeederName,
-            $"{year}/{(year+1)%100:00}",clubs,games.Select(f => f.Id).ToArray()) { Provenance = DataProvenance.Simulated };
+            CalendarYear ? FormattableString.Invariant($"{year}") : $"{year}/{(year+1)%100:00}",clubs,games.Select(f => f.Id).ToArray()) { Provenance = DataProvenance.Simulated };
         return (season,games);
     }
 
@@ -157,7 +169,8 @@ public sealed record LeagueCalendar(int Code, Guid Lower, string TopName, string
         var b = world.Seasons.Last(s => s.CompetitionId == Second);
         if (!a.IsComplete || !b.IsComplete || (a.CompletedOn != on && b.CompletedOn != on) || on.Year >= 9999) return null;
         var change = Movement(a,b,world.Fixtures);
-        Install(world,on.Year,change.First,change.Second);
+        if (CalendarYear && on.Year >= 9998) return null;
+        Install(world,CalendarYear ? on.Year+1 : on.Year,change.First,change.Second);
         return (a,b,change.Up,change.Down);
     }
 
@@ -178,7 +191,7 @@ public sealed record LeagueCalendar(int Code, Guid Lower, string TopName, string
         for (int j = 0; j < seasons.Length; j += 2)
         {
             var year = Epoch + j / 2;
-            if (year > world.CurrentDate.Year || year > 9998) throw new InvalidDataException("Premature season.");
+            if (year > world.CurrentDate.Year + (CalendarYear ? 1 : 0) || year > 9998) throw new InvalidDataException("Premature season.");
             var a = seasons[j];
             var b = seasons[j+1];
             var expected = Schedule(year,top,true);

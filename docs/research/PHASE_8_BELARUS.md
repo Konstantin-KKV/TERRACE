@@ -1,0 +1,11 @@
+# Berezina · Belarus at the July 2026 start
+
+## Distinguishing evidence from fiction
+
+Reviewed 17 December 2026. [The Insider, 28 February 2021](https://theins.ru/news/239764) reports collective decisions in several cities including Brest, Grodno, Slutsk and Borisov. [Belsat's coverage of a disputed return to the stands](https://ru.belsat.eu/81169008/gubopik-zovet-na-futbol-v-belarusi-poyavilas-podozritelnaya-fanatskaya-gruppa) and a [supporter publication's retrospective, 8 May 2026](https://belultras.com/news-best/fanatskiy-boykot-v-belarusi-posle-2020-go) describe disruption since 2020 and differing paths after it. The latter is a perspective from within the scene. People seen at a match cannot establish an older association's decision. No source establishes a register of individual views, present membership, or the current position of all communities. Treat any opening mandates, specific dates of group decisions and future transitions in this scenario as fictional.
+
+[Football.by's 2026 season overview](https://new.football.by/news/214304) and [fixture list](https://socket.football.by/stat/belarus/2026/schedule) inform the annual cadence. [The first league announcement](https://football.by/news/215166) lists 18 clubs including Slutsk. Its [calendar](https://new.football.by/news/215295) starts in April. TERRACE uses a smaller fictional league. An abbreviated July to November draw avoids inventing results before the opening date. Subsequent seasons start in spring and complete by November. There are eight clubs in the upper division, four in the lower and one exchange per season. No team list, fixture, badge, photograph, real player or supporter biography was imported from these articles.
+
+## Playable geography
+
+Minsk, Brest, Borisov, Grodno, Gomel, Zhodino, Vitebsk, Mogilev, Slutsk, Soligorsk, Novopolotsk and Bobruisk are city references. See [the travel attribution](PHASE_8_CITY_TRAVEL.md#belarus) for approximate centres. All twelve club names, ground locations within the fiction, group names, founders, principles, balances and service prices belong to this scenario. The fictional club colours identify a team only. A member can be loyal independently of who controls collective spending. Review all historical wording, assets and rights before any external use.
