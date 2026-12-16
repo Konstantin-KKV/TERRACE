@@ -43,17 +43,43 @@ public sealed partial class CampaignSimulator
             owner.Value, contact.Value, evidence.HistoryId.Value);
     }
 
-    private readonly record struct TravelWork(int Places, CharacterId? Lead, string Result);
+    private readonly record struct TravelWork(int Places, CharacterId? Lead, string Result,
+        int SharedLists = 0, int LeadExtra = 0);
+
+    // Every passenger below the base committee limit can be checked without
+    // an assistant on board. On larger trips assistants have to travel too.
+    private const int CommitteePlaces = 8;
+    private static bool IsTravelHelper(Organization group, CharacterId id) => id != group.LeaderId
+        && group.Members[id] is MembershipStatus.ActiveMember or MembershipStatus.Organizer;
+
+    // Ready includes both paid places and applicants beyond the vehicle limit.
+    // Give the person waiting longest another chance. Use resolved paid journeys,
+    // so cancelling, browsing and changing coordinators cannot reset the queue.
+    private IReadOnlyList<CharacterId> CouncilSeats(Organization group, Fixture fixture, MatchdayPlan? plan,
+        IReadOnlyList<CharacterId> ready)
+    {
+        var work = RotaFor(group, fixture, ready);
+        var contact = work.Result == SeasonOffice.Delivered ? work.Lead : null;
+        var held = SeatsFor(plan?.Capacity, ready.Count);
+        if (Math.Min(held, work.Places) == ready.Count)
+            return ready.OrderByDescending(id => id == group.LeaderId).ThenByDescending(id => id == contact).ToArray();
+        var last = new Dictionary<CharacterId,DateOnly>();
+        foreach (var trip in _world.MatchdayPlans)
+            if (trip.OrganizationId == group.Id && trip.Venue == MatchdayVenue.Away && trip.Cost > 0
+                && trip.Outcome is { } visit && visit.ResolvedOn < fixture.Date)
+                foreach (var id in visit.Attendees)
+                    if (visit.ResolvedOn > last.GetValueOrDefault(id)) last[id] = visit.ResolvedOn;
+        return ready.OrderByDescending(id => id == group.LeaderId).ThenByDescending(id => id == contact)
+            .ThenByDescending(id => held > CommitteePlaces && IsTravelHelper(group, id))
+            .ThenBy(id => last.GetValueOrDefault(id)).ToArray();
+    }
 
     private TravelWork RotaFor(Organization group, Fixture fixture, IReadOnlyList<CharacterId> ready)
     {
         if (fixture.Kind != FootballFixtureKind.Club || group.ClubId != fixture.AwayClubId || !ManagementSeason(group)
             || !HasIntake(group)) return new(ready.Count,null,"");
-        var helpers = ready.Where(id => id != group.LeaderId &&
-            group.Members[id] is MembershipStatus.ActiveMember or MembershipStatus.Organizer).ToArray();
-        // One committee list covers the starter party. Informal helpers confirm
-        // pairs. A trusted coordinator can split work across independent lists.
-        int places = 8 + helpers.Length * 2;
+        var helpers = ready.Where(id => IsTravelHelper(group, id)).ToArray();
+        int places = CommitteePlaces + helpers.Length * 2;
         if (TravelDelegate(group.Id) is not { } lead) return new(places,null,"");
         if (!helpers.Contains(lead) || group.LeaderId is not { } chair)
             return new(places,lead,SeasonOffice.Failed);
@@ -68,15 +94,31 @@ public sealed partial class CampaignSimulator
         if (MatchdayPlanFor(group.Id, fixture.Id)?.Capacity is <= 1 && ready.Contains(chair))
             return new(places, lead, SeasonOffice.Failed);
         var skilled = GetCharacter(lead).Skills.Contains(CharacterSkill.Logistics);
-        return new(8 + helpers.Length * (skilled ? 8 : 5),lead,SeasonOffice.Delivered);
+        // The officer can take an extra pair, or two with logistics training.
+        // Another pair per section requires recent joint work. A handover to
+        // a stranger or a large new intake cannot multiply everyone's output.
+        var since = fixture.Date.AddYears(-1);
+        var shared = _world.MatchdayPlans.Where(p => p.OrganizationId == group.Id && p.Cost > 0
+                && p.Venue == MatchdayVenue.Away && p.Outcome is { } trip && trip.ResolvedOn >= since
+                && trip.ResolvedOn < fixture.Date && trip.Attendees.Contains(lead))
+            .SelectMany(p => p.Outcome!.Attendees).ToHashSet();
+        int sections = Math.Min(skilled ? 3 : 1, helpers.Count(id => id != lead && shared.Contains(id)
+            && TieOf(id,lead) is not { Trust: < 0 } && TieOf(lead,id) is not { Trust: < 0 }));
+        int direct = skilled ? 4 : 2;
+        return new(places + direct + sections * 2,lead,SeasonOffice.Delivered,sections,direct);
     }
 
-    public int TravelCapacity(OrganizationId owner, FixtureId id)
+    public int TravelCapacity(OrganizationId owner, FixtureId id) => TravelWorkload(owner,id).Capacity;
+
+    public (int Capacity, int Council, int LeadExtra, int Sections, string Result) TravelWorkload(
+        OrganizationId owner, FixtureId id)
     {
         var group = GetOrganization(owner);
         var fixture = GetFixture(id);
         var eligible = FixtureRoster(group,fixture);
-        return Math.Min(eligible.Count, RotaFor(group,fixture,eligible).Places);
+        var work = RotaFor(group,fixture,eligible);
+        return (Math.Min(eligible.Count, work.Places),work.Places - work.LeadExtra - 2*work.SharedLists,
+            work.LeadExtra,work.SharedLists,work.Result);
     }
 
     private void FileTravelWork(Organization group, MatchdayPlan plan, HistoricalEvent visit, TravelWork work,

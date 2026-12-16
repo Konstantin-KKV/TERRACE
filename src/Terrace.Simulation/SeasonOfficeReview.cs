@@ -59,9 +59,9 @@ public sealed partial class CampaignSimulator
             {
                 if (prior.Date.Year >= day.Year) continue;
                 var ally = roster.Any(id => TieOf(member,id) is { Known:true, Trust:>=20 });
-                if (collective >= 2 && (ally || away.Length >= 2 && (missed.Count == 0 || _world.History.Any(h =>
-                    h.Type == SeasonOffice.Delivered && h.RelatedEntityIds.First() == group.Id.Value
-                    && away.Any(p => p.Outcome!.HistoryId.Value == h.RelatedEntityIds.ElementAt(2))))))
+                // A delivered list may still contain unfilled paid seats.
+                // A return needs an ally or actual coverage, not just an order.
+                if (collective >= 2 && (ally || away.Length >= 2 && missed.Count == 0))
                 {
                     ChangeMembershipStatus(group.Id, member, MembershipStatus.RegularMember);
                     roster.Add(member);

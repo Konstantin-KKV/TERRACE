@@ -38,6 +38,22 @@ internal static class SeasonOfficeSlot
             if (!sim.PendingPlayerEvents().Any(e => e.DefinitionId.Value == "leadership-crisis")
                 || world.Organizations[id].LeaderId != null) return 1;
         }
+        else if (task == "capacity")
+        {
+            var game = sim.UpcomingMatchdays(id).First(f => f.AwayClubId == group.ClubId);
+            sim.AdvanceTo(game.Date.AddDays(-2));
+            Answer();
+            var candidates = sim.AvailableDelegates(id);
+            if (sim.TravelDelegate(id) is not { } lead || !candidates.Contains(lead)) return 1;
+            var quote = sim.PreviewMatchdayOptions(id,game.Id).Where(q => q.UnavailableReason == null
+                && q.Option.Capacity > q.ProjectedAttendance && q.ProjectedAttendance < q.EligibleRoster)
+                .OrderBy(q => q.Option.Cost).FirstOrDefault();
+            if (quote == null) return 1;
+            var work = sim.TravelWorkload(id, game.Id);
+            if (work.Result != SeasonOffice.Delivered || work.Capacity <= work.Council) return 1;
+            sim.ConfirmMatchdayPlan(id, game.Id,quote.Option.Id);
+            Console.WriteLine($"{game.Date:yyyy-MM-dd} paid={quote.Option.Cost} seats={quote.Option.Capacity} eligible={quote.EligibleRoster} confirmed={quote.ProjectedAttendance} council={work.Council} delegate={work.LeadExtra} paired={work.Sections*2}");
+        }
         else if (task == "travel")
         {
             var away = sim.UpcomingMatchdays(id).Where(f => f.AwayClubId == group.ClubId).Take(2).ToArray();

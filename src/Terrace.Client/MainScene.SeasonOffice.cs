@@ -72,11 +72,14 @@ public partial class MainScene
             _simulator.SetTravelDelegate(group.Id,next);
             return OfficeKind(next.HasValue ? SeasonOffice.Appointed : SeasonOffice.Withdrawn);
         });
+        if (delegateId is { } officer) AddCareerPortrait(line, _world.Characters[officer], 58);
         var person = delegateId is { } current ? CharacterName(current) : BiographyText("Council","Совет");
         var heading = BoldLabel(line, BiographyText("Away list · ", "Список выезда · ") + person, 20, Burgundy);
         heading.Name = "office-contact";
         heading.SizeFlagsHorizontal = SizeFlags.ExpandFill;
         heading.SizeFlagsVertical = SizeFlags.ShrinkCenter;
+        heading.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+        heading.CustomMinimumSize = new Vector2(160,0);
         var candidates = available.Where(id => id != delegateId).ToArray();
         if (candidates.Length > 0)
         {
@@ -98,18 +101,47 @@ public partial class MainScene
             "Проверьте доступность координатора и доверие руководства.")
             : available.Count == 0 ? BiographyText("An active helper with a paid visit and the chair's trust can take the list.",
                 "Список можно передать участнику актива с опытом поездки и доверием руководства.")
-            : BiographyText("The committee confirms eight names. Each helper covers two more, five with a coordinator or eight with a logistics specialist.",
-                "Совет подтверждает 8 мест. Каждый помощник берёт ещё 2, при координаторе — 5, со специалистом по логистике — 8.");
+            : BiographyText("Council covers eight names, each helper two more. After the crew, priority goes to whoever has waited longest.",
+                "Совет берёт 8 мест, каждый помощник ещё 2. После дежурных первыми едут те, кто дольше ждёт.");
         var nextAway = _simulator.UpcomingMatchdays(group.Id).FirstOrDefault(f => f.AwayClubId == group.ClubId);
         if (nextAway != null)
         {
             var eligible = _simulator.ProjectedMatchdayMembers(group.Id, nextAway.Id).Count;
-            var staffed = _simulator.TravelCapacity(group.Id, nextAway.Id);
+            var work = _simulator.TravelWorkload(group.Id, nextAway.Id);
+            var staffed = work.Capacity;
             var paid = _simulator.MatchdayPlanFor(group.Id, nextAway.Id);
             var seats = Math.Min(paid?.Capacity ?? eligible, staffed);
-            var headingText = BiographyText($"Next trip {nextAway.Date:dd.MM} · Can confirm {seats} of {eligible}",
-                $"Выезд {nextAway.Date:dd.MM} · Можно подтвердить {seats} из {eligible}");
-            BoldLabel(paper, headingText, 18, seats < eligible ? Burgundy : Ink).Name = "office-forecast";
+            var headingText = BiographyText($"Can confirm {seats} of {eligible}",
+                $"Можно подтвердить {seats} из {eligible}");
+            var byline = BiographyText($"Away list  /  {nextAway.Date:dd.MM.yyyy}", $"Выезд  /  {nextAway.Date:dd.MM.yyyy}");
+            var receipt = "";
+            if (paid is { Outcome:null, Cancellation:null, Capacity: { } limit })
+            {
+                var shortfall = Math.Max(0, Math.Min(limit,eligible) - seats);
+                var cost = Money(paid.Cost);
+                receipt = BiographyText($"Paid {cost}  /  Seats {limit}  /  Unconfirmed {shortfall}",
+                    $"Оплачено {cost}  /  Мест {limit}  /  Без подтверждения {shortfall}");
+            }
+            var (_,city) = _world.VenueOf(nextAway);
+            var label = AtlasCityLabel(city);
+            var proof = MemberPrint(paper, "office-trip", TerraceKitArt.Photo("world_station_platform"),
+                byline + "   /   " + label, headingText, 152, 32);
+            var forecast = (Label)proof.GetChild(proof.GetChildCount() - 1);
+            forecast.Name = "office-forecast";
+            forecast.SetMeta("confirmed", seats);
+            forecast.SetMeta("eligible", eligible);
+            forecast.SetMeta("council", work.Council);
+            if (receipt.Length != 0) BoldLabel(proof, receipt, 19, Sheet).Name = "office-receipt";
+            if (work.Result == SeasonOffice.Delivered)
+            {
+                var paired = 2 * work.Sections;
+                var detail = BiographyText($"Council & helpers {work.Council}   /   Coordinator +{work.LeadExtra}   /   Joint work +{paired}",
+                    $"Совет с помощниками {work.Council}   /   Координатор +{work.LeadExtra}   /   Совместный опыт +{paired}");
+                OverviewLabel(paper, detail, 18, Ink).Name = "office-work";
+                prompt = BiographyText("Each helper who travelled with the coordinator in the past year can cover two extra names. One such pair, up to three with logistics training. Remaining places rotate.",
+                    "Помощник, ездивший с координатором за последний год, берёт ещё пару мест. Лимит — одна пара, у логиста до трёх. Остальные места по очереди.");
+            }
+            else if (work.Result != "") prompt = OfficeKind(work.Result) + " · " + prompt;
         }
         OverviewLabel(paper, prompt, 17, Ink);
     }

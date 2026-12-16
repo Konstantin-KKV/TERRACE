@@ -96,6 +96,57 @@ public sealed class SeasonOfficeTests
         Assert.Throws<InvalidDataException>(() => Reload(world));
     }
 
+    [Fact]
+    public void A_paid_rail_place_rotates_without_displacing_the_chair_or_the_working_contact()
+    {
+        var world = FirstSeason();
+        var id = world.SelectedOrganizationId!.Value;
+        var sim = CampaignSimulator.ForLivePilot(world);
+        var club = world.Organizations[id].ClubId;
+        var chair = world.Organizations[id].LeaderId!.Value;
+        var away = sim.UpcomingMatchdays(id).Where(f => f.AwayClubId == club).Take(2).ToArray();
+        var previous = new HashSet<CharacterId>();
+        foreach (var game in away)
+        {
+            sim.AdvanceTo(game.Date.AddDays(-2));
+            Agenda(world,sim);
+            var paid = sim.ConfirmMatchdayPlan(id, game.Id, MatchdayPlanCatalog.AwayRail);
+            var projected = sim.ProjectedMatchdayMembers(id, game.Id).Take(paid.Capacity!.Value).ToArray();
+            Assert.Contains(chair, projected);
+            Assert.DoesNotContain(projected, previous.Contains);
+            var cash = world.Organizations[id].Cash;
+            world = Reload(world);
+            sim = CampaignSimulator.ForLivePilot(world);
+            sim.AdvanceTo(game.Date);
+            var trip = sim.MatchdayPlanFor(id,game.Id)!.Outcome!;
+            Assert.Equal(projected, trip.Attendees);
+            Assert.Equal(cash, world.Organizations[id].Cash);
+            previous = trip.Attendees.Where(k => k != chair).ToHashSet();
+            Assert.NotEmpty(previous);
+        }
+    }
+
+    [Fact]
+    public void Coordination_is_limited_by_actual_shared_trips_and_officer_skill()
+    {
+        var world = FirstSeason();
+        var id = world.SelectedOrganizationId!.Value;
+        var sim = CampaignSimulator.ForLivePilot(world);
+        foreach (var game in sim.UpcomingMatchdays(id).ToArray()) Visit(world, sim, game);
+        sim.AdvanceTo(new DateOnly(2028, 7, 1));
+        var lead = sim.AvailableDelegates(id).First();
+        var next = sim.UpcomingMatchdays(id).First(f => f.AwayClubId == world.Organizations[id].ClubId);
+        sim.SetTravelDelegate(id, lead);
+        var work = sim.TravelWorkload(id,next.Id);
+        Assert.Equal(SeasonOffice.Delivered,work.Result);
+        Assert.Equal(world.Characters[lead].Skills.Contains(CharacterSkill.Logistics) ? 4 : 2,work.LeadExtra);
+        Assert.InRange(work.Sections,0,work.LeadExtra == 4 ? 3 : 1);
+        Assert.Equal(work, CampaignSimulator.ForLivePilot(Reload(world)).TravelWorkload(id,next.Id));
+        sim.SetTravelDelegate(id,null);
+        Assert.Equal(0, sim.TravelWorkload(id,next.Id).LeadExtra);
+        Assert.Equal(0, sim.TravelWorkload(id,next.Id).Sections);
+    }
+
     [Theory]
     [InlineData(true, SeasonOffice.Failed)]
     [InlineData(false, SeasonOffice.Refused)]
