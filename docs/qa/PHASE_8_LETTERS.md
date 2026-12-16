@@ -1,0 +1,13 @@
+# The local supporter board
+
+## a9140e5 — a reply or a meeting
+
+On the following morning a published and deliberately shared column can already receive a letter from an actual co-attendee. An assignment, a private draft and an unshared column offer no new interaction. For seven days after the letter the author may write a public response for one hour or compare accounts privately for two. The latter requires an available local witness still voting in their group, sufficient time, no conflicts and mutual willingness. The signed response names the original parent in the publication and retains the correction that existed at that point. Later changes leave both versions intact. The original reporter's byline stays attached.
+
+Only the face-to-face appointment uses the existing relationship rules. The public route changes neither personal trust, the group record nor the author's fee. Neither route rewrites the score or creates another attendance. Muting a reader is reversible and local to the author's copy. It does not change public letters, authority or the reply deadline. Group readers see signed replies through an explicit projection. They cannot see private appointments, private receipt identifiers, charges or the writer's moderation settings.
+
+Format 104 retains author and witness evidence, ordered corrections, the chosen audience and the actual time commitment. The first meeting failed loading because the older practice check treated every private meeting as a lesson. Witness meetings now require an exact four-reference appointment and a separate verified letter receipt. The original practice checks still run for other meetings. The native observer rejects failures reported by the campaign loader and save writer even when an old scene later prints a pass. A dedicated controller also waits for the successful load status.
+
+Tested both response paths before and after a correction on the same day. Checked expiry, mutable local preferences, stale controls, invalid text, repeated replies, corrupted IDs, privacy, missing evidence and compressed restore. In Godot Aida Karimova reports the 10 July match, shares her observation, receives Mikhail Orlov's letter and corrects the timing. A mute survives reload. The restored reply or private appointment opens from My path. The public edition is then checked from group mode.
+
+416 simulation and 954 persistence tests passed, with 16 Python observer cases. Eight native runs in RU and EN produced 44 captures including printing and gate controls. The stricter observer rechecked 158 unique case/language records with 1,002 captures across revisions. No external accounts, delivery or connection are involved.

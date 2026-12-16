@@ -154,3 +154,7 @@ In a personal pilot career attend the 10 July home game. On 15 July switch to gr
 ### The return of the deposit
 
 In the northern pilot try a split trust bid, register the delegation and book the home display. Let the individual share remain unfunded. Compare otherwise identical runs with and without a used personal home ticket bought under the new owner. After the refund read the licence fee breakdown. File, save, reload, advance two days and check that the club recovered international eligibility without a trust seat.
+
+### Reader letters
+
+Book a home banner with North Stand Collective. Begin as Aida, attend and file a short column for In the End. Publish, share and advance one day. Correct the account. Hide the witness's letters, save and reload, then show them again. Compare replying in public with meeting privately. In My path reopen the source. Switch to organization mode and verify that the newspaper contains only the public conversation.

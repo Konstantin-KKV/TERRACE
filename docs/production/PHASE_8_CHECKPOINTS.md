@@ -177,3 +177,5 @@ This history records exact implementation revisions in subsequent evidence commi
 | 7029dc7 | [Public section results](../qa/PHASE_8_SOCIETY_PAUSE.md) | 416 + 936 tests, 15 observers, ten native cases with 52 captures. |
 | f8bf63e | [First home after the transfer](../qa/PHASE_8_CONTINUITY.md) | 416 + 942 tests, 15 observer checks and ten native cases with 64 captures after the receipt link fix. |
 | db2ad6a | [Licence funding](../qa/PHASE_8_CONTINUITY.md) | 416 + 948 tests, 15 observers, eight native cases and 28 captures. |
+| effbe53 | Recovery and Mac build | 1,364 tests from a fresh clone. Both installed art and fallback save and load passed. Verified 502 gallery captures, six earlier recordings and checksums. |
+| a9140e5 | [Reader letters](../qa/PHASE_8_LETTERS.md) | 416 + 954 tests, 16 observers, eight native runs and 44 captures. Stricter observer rechecked 158 historical case/language pairs. |

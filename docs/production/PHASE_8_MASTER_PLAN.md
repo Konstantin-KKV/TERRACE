@@ -535,3 +535,5 @@ V745 uses the same [bounded schedule](../qa/PHASE_8_SOCIETY_PAUSE.md) for privat
 V731 and V756 now share a [first home decision](../qa/PHASE_8_CONTINUITY.md). Next reconcile a failed trust with the club's limited contribution to the ordinary licensing route, using only eligible settled admissions. Keep a direct review available and prove both group and individual balances. Dissolution and successor membership require separate evidence.
 
 The [limited gate contribution](../qa/PHASE_8_CONTINUITY.md) links V731 to paid attendance. The wider institution gate still needs operating finances and successors. V325 can proceed on published local dispatches and recorded match results. Check source ownership, privacy, independent profiles, correction links and capped replies without duplicating existing reporting.
+
+V325 now has a [two-way local board](../qa/PHASE_8_LETTERS.md). Extend it through the real individual, club, organization and publication sources. Keep historic attribution, private correspondence and current posting authority separate. Preserve signed issues, office succession and the annual recap.
