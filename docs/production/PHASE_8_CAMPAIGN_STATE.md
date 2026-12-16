@@ -241,3 +241,7 @@ The registers have 169 implemented (104 scoped passes and 65 to recheck), 558 pa
 ## Through 3c3d4bc
 
 217 implemented (155 scoped passes and 62 to recheck), 535 partial, 37 missing and one blocked. 1,427 automated tests passed. Quay Members and Ink End have independent registrations and working fixtures. Next offer a personal response to the dissolution without moving anyone automatically or copying property.
+
+## Through 8fc937c
+
+221 implemented (159 scoped passes and 62 to recheck), 533 partial, 35 missing and one blocked. 1,434 automated tests passed. A private gathering and active allegiance survive reload and preserve the original identity. Next separate national support from club registration in the international friendly and personal profile.

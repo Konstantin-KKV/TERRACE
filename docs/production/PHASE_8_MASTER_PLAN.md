@@ -557,3 +557,5 @@ V311, V325 and V405 now share an [attended match print](../qa/PHASE_8_LETTERS.md
 V731 now has [a real lease decision](../qa/PHASE_8_CONTINUITY.md). Next require independent new clubs with separate venues, financing, local memberships and heritage claims. Verify both can coexist and play, neither inherits results or property, and joining remains voluntary in V756.
 
 V731 has two distinct [successor clubs](../qa/PHASE_8_CONTINUITY.md). Next link V756 through a personal remembrance and a voluntary choice of allegiance after closure. Keep the original story and supporter group, require a separate membership application and exercise real personal admissions with a save on either side.
+
+V756 and V731 now share [personal continuation](../qa/PHASE_8_CONTINUITY.md). Next distinguish national support from club affiliation in V756 and V731's exchange calendar. Check an existing allocation, independent ticket, opposite support, a neutral follower and the personal profile. Preserve older uncommitted choices.

@@ -198,3 +198,7 @@ Pay for a visit to Northport, follow its ground review and book the trip. Compar
 ### Two different claims
 
 After the hearing dissolves the club, read both bids on the exchange desk. File in either order. Inspect the new registrations and the hearing separately. Invite one group for 40. Compare a separate 80 home booking with no matchday booking. The earlier visit must stay in the register. In the new year visit the other ground and check the new result, original programme owner and both clubs’ history.
+
+### Where Erik stands
+
+Begin a personal career as Erik Vale after the visit is booked and before the hearing, or after the decision. For an original ticket, buy it before 11 July. Following dissolution, use the personal fixture page to attend the meeting. Save and return the next day. Keep the old club, or leave its association and choose a successor. Compare access to the scheduled match and both diary links. Apply separately for membership. Ask for a recommendation after one meeting or two and allow a week for review. Check promotion after a workshop shift before and after the new fixture.
