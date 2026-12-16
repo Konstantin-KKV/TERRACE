@@ -208,20 +208,62 @@ public partial class MainScene
             return;
         }
 
-        void Read(PaperAccount account,int pageNo)
+        var shelf=new VBoxContainer{Name="profile-year-register"};
+        void Read(PaperAccount account,int pageNo,PaperYear year=null)
         {
             ClearChildren(paper);
-            int pages=(account.Count-1)/PaperDirectory.PageSize+1;
+            ClearChildren(shelf);
+            var years=directory.Years(account.Key);
+            shelf.Visible=years.Count>1;
+            if (shelf.Visible)
+            {
+                Rule(shelf,Ink,2);
+                BoldLabel(shelf,T("YEAR INDEX","ПО ГОДАМ")+"    /    "+Title(account),17,Burgundy);
+                var closest=year==null ? 0 : Array.FindIndex(years.ToArray(),y=>y==year);
+                int start=Math.Clamp(closest-1,0,Math.Max(0,years.Count-4));
+                // Keep both ends within one click even for a century of results.
+                foreach (var y in years.Take(1).Concat(years.Skip(start).Take(4)).Append(years[^1]).Distinct())
+                {
+                    var detail=account.Key.Kind==AccountKind.Club ?
+                        T($"W {y.Won}   D {y.Drawn}   L {y.Lost}",$"В {y.Won}   Н {y.Drawn}   П {y.Lost}") :
+                        T($"Entries {y.Count}",$"Записей {y.Count}");
+                    var title=$"{y.Year}      /      {detail}";
+                    if (y==year) BoldLabel(shelf,title,18,Ink);
+                    else SeasonLink(shelf,title,"profile-open-year-"+y.Year,()=>Read(account,0,y))
+                        .Alignment=HorizontalAlignment.Left;
+                }
+            }
+            int pages=((year?.Count ?? account.Count)-1)/PaperDirectory.PageSize+1;
             var head=Columns(paper,10);
             BoldLabel(head,$"{Kind(account.Key.Kind).ToUpper(UiCulture)}   /   {pageNo+1} · {pages}",
                 18,Burgundy).SizeFlagsHorizontal=SizeFlags.ExpandFill;
+            if (years.Count>1)
+            {
+                var select=new OptionButton{Name="profile-year",FitToLongestItem=false,CustomMinimumSize=new Vector2(158,0)};
+                head.AddChild(select);
+                select.AddItem(T("All years","Все годы"),0);
+                foreach (var y in years) select.AddItem($"{y.Year}   /   {y.Count}",y.Year);
+                select.Select(year==null ? 0 : select.GetItemIndex(year.Year));
+                select.ItemSelected+=index=>Read(account,0,index<=0 ? null : years[(int)index-1]);
+            }
             if (pageNo>0)
-                RoomLink(head,T("Newer","Новее"),()=>Read(account,pageNo-1),false).Name="profile-prev";
+                RoomLink(head,T("Newer","Новее"),()=>Read(account,pageNo-1,year),false).Name="profile-prev";
             if (pageNo+1<pages)
-                RoomLink(head,T("Older","Раньше"),()=>Read(account,pageNo+1),false).Name="profile-next";
+                RoomLink(head,T("Older","Раньше"),()=>Read(account,pageNo+1,year),false).Name="profile-next";
             EditorialLabel(paper,Title(account),34,Ink).Name="profile-title";
             Rule(paper,Ink,4);
-            var items=directory.Read(account.Key,pageNo);
+            if (year!=null)
+            {
+                string run=account.Key.Kind==AccountKind.Club ?
+                    T($"{year.Year}   /   W {year.Won}   D {year.Drawn}   L {year.Lost}   /   Goals {year.Scored}–{year.Conceded}",
+                        $"{year.Year}   /   В {year.Won}   Н {year.Drawn}   П {year.Lost}   /   Мячи {year.Scored}–{year.Conceded}") :
+                    T($"{year.Year}   /   Entries {year.Count}",$"{year.Year}   /   Записей {year.Count}");
+                if (year.Questions>0) run+=T($"   ·   Queries {year.Questions}",$"   ·   Вопросов {year.Questions}");
+                if (year.Corrections>0) run+=T($"   ·   Corrections {year.Corrections}",$"   ·   Уточнений {year.Corrections}");
+                if (year.Answers>0) run+=T($"   ·   Replies {year.Answers}",$"   ·   Ответов {year.Answers}");
+                BoldLabel(paper,run,17,Burgundy).Name="profile-totals";
+            }
+            var items=directory.Read(account.Key,pageNo,year?.Year);
             if (items[0].Cover==null && items[0].Match is {Result:{ } result} lead)
             {
                 var place=_world.VenueOf(lead);
@@ -232,7 +274,7 @@ public partial class MainScene
             foreach (var item in items)
             {
                 var byline=LongDate(item.On)+(item.Byline==Title(account) ? "" : "   /   "+item.Byline);
-                BoldLabel(paper,byline,17,MutedInk);
+                if (account.Key.Kind!=AccountKind.Club) BoldLabel(paper,byline,17,MutedInk);
                 if (item.Featured)
                     BoldLabel(paper,T("Pinned by the author","Автор закрепил эту заметку"),17,Burgundy).Name="profile-pin";
                 if (item.Cover is { } cover)
@@ -292,6 +334,7 @@ public partial class MainScene
                 };
             }
         }
+        register.AddChild(shelf);
         Read(directory.Accounts[0],0);
     }
 

@@ -121,6 +121,7 @@ CASES = {
     "yearsale": ("sales", "YEAR SALES", []),
     "portfolio": ("portfolio", "PORTFOLIO", []),
     "jointcover": ("joint_cover", "JOINT COVER", []),
+    "century": ("directory_year", "BALANCE", ["--capacity"]),
     "annotate": ("witness", "CREW QUESTION", []),
     "waitnote": ("witness", "CREW QUESTION", ["--leave-open"]),
     "circle": ("circle", "GROUP CIRCULATION", []),
@@ -156,6 +157,7 @@ CASES = {
 }
 # Keys that share the same synthetic opening must never silently use a different input.
 SLOT_OPTIONS = {
+    "century": "century",
     "duesmove": "promoted", "dueslink": "linked",
     "grantride": "ride", "grantcloth": "cloth",
     "duesheld": "reserve", "duespaid": "low",
@@ -308,6 +310,9 @@ PROOFS = {
     "sectionfriend": (["SECTION JOURNAL PASS {lang} {size} visits=2 entries=6 source=returned purchase=linked",
                        "SECTION CONTACT PASS {lang} {size} visits=2 conversation=2h shift=3h"],
                       ["01-other-stand", "02-exchange", "03-shift", "04-filed", "05-year", "06-journal", "07-proof"]),
+    "century": (["PUBLIC YEARS PASS {lang} {size} years=100 results=600 retained=6 pages=2 source=1",
+                 "BALANCE PASS {lang} 2126-07-01 {size}"],
+                ["01-century","02-year","03-earliest","04-source"]),
     "annotate": (["CREW QUESTION PASS {size} {lang} correction=true actual=2 needed=4 reload=1 proof=1"],
                ["01-opening","02-pitch","03-draft","04-question","05-window","06-account","07-display"]),
     "waitnote": (["CREW QUESTION PASS {size} {lang} correction=false actual=2 needed=4 reload=1 proof=1"],
@@ -456,6 +461,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--godot", default=os.environ.get("GODOT_BIN") or shutil.which("godot"))
     parser.add_argument("--language", choices=["ru","en","both"], default="both")
+    parser.add_argument("--century-slot", type=Path, help="Synthetic century.json from TERRACE_QA_CENTURY_OUT in the 100-year directory test")
     parser.add_argument("--reserve-slot", type=Path, help="Synthetic output of Terrace.SimulationHarness --reserve-slot PATH hold")
     parser.add_argument("--low-slot", type=Path, help="Synthetic output of Terrace.SimulationHarness --reserve-slot PATH spend")
     parser.add_argument("--ride-slot", type=Path, help="Synthetic output of Terrace.SimulationHarness --grant-slot PATH away")

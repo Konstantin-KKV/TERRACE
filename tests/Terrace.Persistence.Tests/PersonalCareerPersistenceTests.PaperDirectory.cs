@@ -158,6 +158,87 @@ public sealed partial class PersonalCareerPersistenceTests
         Assert.Equal(expected.Count,records.Select(r=>r.Source).Distinct().Count());
         Assert.True(expected.SetEquals(records.Select(r=>r.Match!.Id)));
         Assert.True(records.Select(r=>r.On).SequenceEqual(records.Select(r=>r.On).OrderDescending()));
+        var volumes=index.Years(key);
+        Assert.Equal(years,volumes.Count);
+        Assert.Equal(records.Select(r=>r.On.Year).Distinct(),volumes.Select(v=>v.Year));
+        Assert.Empty(index.Years(new(AccountKind.Group,Guid.Empty)));
+        Assert.Empty(index.Read(key,0,1));
+        foreach (var year in volumes)
+        {
+            var block=records.Where(r=>r.On.Year==year.Year).ToList();
+            Assert.Equal(block.Count,year.Count);
+            var results=block.Select(c=>c.Match!).Select(f=>f.HomeClubId==club ?
+                (Us:f.Result!.Value.HomeGoals,Them:f.Result!.Value.AwayGoals) :
+                (Us:f.Result!.Value.AwayGoals,Them:f.Result!.Value.HomeGoals)).ToArray();
+            Assert.Equal(results.Count(r=>r.Us>r.Them),year.Won);
+            Assert.Equal(results.Count(r=>r.Us<r.Them),year.Lost);
+            Assert.Equal(results.Count(r=>r.Us==r.Them),year.Drawn);
+            Assert.Equal(results.Sum(r=>r.Us),year.Scored);
+            Assert.Equal(results.Sum(r=>r.Them),year.Conceded);
+            var pages=(year.Count+PaperDirectory.PageSize-1)/PaperDirectory.PageSize;
+            Assert.Equal(block,Enumerable.Range(0,pages).SelectMany(page=>index.Read(key,page,year.Year)));
+            Assert.Empty(index.Read(key,pages,year.Year));
+            Assert.Empty(index.Read(key,int.MaxValue,year.Year));
+            Assert.Empty(index.Read(key,-1,year.Year));
+        }
+        if (years==100 && Environment.GetEnvironmentVariable("TERRACE_QA_CENTURY_OUT") is {Length:>0} folder)
+        {
+            var path=Path.Combine(folder,"century.json");
+            Assert.True(Path.IsPathFullyQualified(folder) && Directory.Exists(folder) && !File.Exists(path));
+            new JsonCampaignStore().Save(copy,path,compress:true);
+        }
         Assert.Equal(world.IdentifierSequence,copy.IdentifierSequence);
+    }
+
+    [Fact]
+    public void Directory_year_respects_an_older_pin_and_keeps_corrections_with_the_author()
+    {
+        var world=CampaignFactory.CreateNewCampaign(15);
+        var sim=CampaignSimulator.ForLivePilot(world);
+        sim.BeginPersonalCareer(Nikita);
+        sim.ChangePersonalEmployment(PersonalEmployment.FullTime);
+        var end=world.CurrentDate.AddYears(2);
+        while (world.CurrentDate<end)
+        {
+            var game=sim.UpcomingPersonalFixtures().FirstOrDefault(f=>f.Date<end.AddDays(-3));
+            if (game==null || game.Date.DayNumber-world.CurrentDate.DayNumber>7)
+            {
+                if (world.Career!.Health<78 && sim.PersonalActivityUnavailableReason(PersonalActionKind.Rest)==null)
+                    sim.DoPersonalActivity(PersonalActionKind.Rest);
+                sim.AdvanceTo(end.DayNumber-world.CurrentDate.DayNumber>7 ? world.CurrentDate.AddDays(7) : end);
+                continue;
+            }
+            var offer=sim.PersonalTripOffers(game.Id).FirstOrDefault(o=>o.UnavailableReason==null);
+            if (offer!=null) sim.BookPersonalTrip(game.Id,offer.Travel);
+            sim.AdvanceTo(game.Date.AddDays(1));
+            if (sim.PreviewDispatch(game.Id,PressDesk.InTheEnd).Block!=null || sim.PersonalFreeHours(world.CurrentDate)<3) continue;
+            sim.DraftDispatch(game.Id,PressDesk.InTheEnd,"An account from the stands.");
+            sim.PublishDispatch(game.Id);
+            sim.ShareDispatch(game.Id);
+            sim.AdvanceTo(game.Date.AddDays(2));
+            if (sim.PersonalFreeHours(world.CurrentDate)>0)
+                sim.ClarifyDispatch(game.Id,"A correction to my account.");
+        }
+        var articles=world.Career!.Press!.Reports;
+        var pin=articles.First().Post!.Id;
+        sim.FeatureColumn(pin,true);
+        var restored=CivicSave(world);
+        var index=PublicIndex(restored);
+        var key=new AccountKey(AccountKind.Author,Nikita.Value);
+        Assert.Equal(pin,index.Read(key,0)[0].Post);
+        Assert.Equal(2,index.Years(key).Count);
+        Assert.Contains(index.Years(key),y=>y.Corrections>0);
+        foreach (var year in index.Years(key))
+        {
+            var events=articles.Where(a=>a.Post!.Day.Year==year.Year).OrderByDescending(a=>a.Post!.Id==pin)
+                .ThenByDescending(a=>a.Post!.Day).ToArray();
+            Assert.True(events.Length>PaperDirectory.PageSize);
+            Assert.Equal(events.Length,year.Count);
+            Assert.Equal(events.Count(a=>a.Correction!=null),year.Corrections);
+            var volume=Enumerable.Range(0,1+(year.Count-1)/PaperDirectory.PageSize)
+                .SelectMany(page=>index.Read(key,page,year.Year)).ToArray();
+            Assert.Equal(events.Select(a=>a.Post!.Id),volume.Select(i=>i.Post!.Value));
+            Assert.Equal(events.Select(a=>a.Correction),volume.Select(i=>i.Correction));
+        }
     }
 }

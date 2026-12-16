@@ -14,8 +14,7 @@ public sealed record PublicCutting(EventId Source,DateOnly On,string Byline,Fixt
 public sealed class PaperDirectory
 {
     public const int PageSize=3;
-    private readonly Dictionary<AccountKey,List<PublicCutting>> _files=[];
-    private readonly Dictionary<AccountKey,(string Name,DateOnly Day)> _titles=[];
+    private readonly Dictionary<AccountKey,PaperVolume> _files=[];
     public IReadOnlyList<PaperAccount> Accounts {get;}
 
     public PaperDirectory(WorldState world,OrganizationId observer)
@@ -31,12 +30,13 @@ public sealed class PaperDirectory
                 (f.HomeClubId==home || f.AwayClubId==home))) current.Add(f.Id,f);
         var publicItems=new Dictionary<EventId,HistoricalEvent>();
         var played=new Dictionary<FixtureId,EventId>();
-        void Add(AccountKey account,string name,PublicCutting item)
+        PaperVolume Open(AccountKey key)
         {
-            if (!_files.TryGetValue(account,out var entries)) _files[account]=entries=[];
-            if (!_titles.TryGetValue(account,out var latest) || latest.Day<=item.On) _titles[account]=(name,item.On);
-            entries.Add(item);
+            if (!_files.TryGetValue(key,out var volume)) _files[key]=volume=new();
+            return volume;
         }
+        void Add(AccountKey account,string name,PublicCutting item) =>
+            Open(account).Add(name,item.Source,null,item);
         foreach (var source in world.History)
         {
             if (source.RestrictedTo!=null || source.Date>world.CurrentDate) continue;
@@ -46,10 +46,10 @@ public sealed class PaperDirectory
                 !current.TryGetValue(new(source.RelatedEntityIds.First()),out var f) ||
                 source.Date!=f.Date || source.RelatedEntityIds.ElementAt(1)!=f.HomeClubId.Value ||
                 source.RelatedEntityIds.ElementAt(2)!=f.AwayClubId.Value) continue;
-            played[f.Id]=source.Id;
+            if (articles.ContainsKey(f.Id)) played[f.Id]=source.Id;
             if (f.Kind!=FootballFixtureKind.Club || f.HomeClubId!=home && f.AwayClubId!=home) continue;
             var team=world.Clubs[home].Name;
-            Add(new(AccountKind.Club,home.Value),team,new(source.Id,f.Date,team,f));
+            Open(new(AccountKind.Club,home.Value)).Add(team,source.Id,f,null);
         }
         foreach (var mail in world.OfficialLetters)
         {
@@ -88,19 +88,16 @@ public sealed class PaperDirectory
                             Question:letter.Question,Correction:letter.Question==null ? null : article.Correction));
             }
         }
-        foreach (var list in _files.Values)
-            list.Sort((a,b)=>a.Featured!=b.Featured ? b.Featured.CompareTo(a.Featured) :
-                a.On!=b.On ? b.On.CompareTo(a.On) : a.Source.Value.CompareTo(b.Source.Value));
-        Accounts=_files.Select(p=>new PaperAccount(p.Key,_titles[p.Key].Name,p.Value.Count))
+        foreach (var volume in _files.Values) volume.Bind(home);
+        Accounts=_files.Select(p=>new PaperAccount(p.Key,p.Value.Name,p.Value.Count))
             .OrderBy(a=>a.Key.Kind).ThenBy(a=>a.Key.Owner).ThenBy(a=>a.Key.Desk).ToArray();
     }
 
-    public IReadOnlyList<PublicCutting> Read(AccountKey key,int page)
-    {
-        if (page<0 || !_files.TryGetValue(key,out var rows) || page>(rows.Count-1)/PageSize) return [];
-        var start=page*PageSize;
-        return rows.GetRange(start,Math.Min(PageSize,rows.Count-start));
-    }
+    public IReadOnlyList<PaperYear> Years(AccountKey key) =>
+        _files.TryGetValue(key,out var volume) ? volume.Years : [];
+
+    public IReadOnlyList<PublicCutting> Read(AccountKey key,int page,int? year=null) =>
+        _files.TryGetValue(key,out var volume) ? volume.Read(page,year) : [];
 }
 
 public sealed partial class CampaignSimulator
