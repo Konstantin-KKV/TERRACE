@@ -1,0 +1,63 @@
+using Terrace.Core;
+
+namespace Terrace.Simulation;
+
+/// <summary>Facts available before kickoff. Interest is an estimate, never a turnstile count.</summary>
+public sealed record SportingOutlook(int RecentMatches, int RecentPoints, int ExpectedPoints, int Meetings,
+    int TightMeetings, int JointDisplays, bool SharedCity, int InterestChange)
+{
+    public bool HasDerbyHistory => SharedCity && Meetings >= 2 && (TightMeetings > 0 || JointDisplays > 0);
+    public bool KeepTravelBuffer => RecentMatches == 5 && InterestChange <= -4 && !SharedCity && JointDisplays == 0;
+}
+
+public sealed partial class CampaignSimulator
+{
+    public SportingOutlook? OutlookFor(OrganizationId id, FixtureId match) =>
+        ReadOutlook(GetOrganization(id),GetFixture(match));
+
+    private SportingOutlook? ReadOutlook(Organization group, Fixture game)
+    {
+        var club = group.ClubId;
+        if (game.Kind != FootballFixtureKind.Club || _world.RegisterFor(club)?.Schedule == null
+            || game.HomeClubId != club && game.AwayClubId != club) return null;
+        var rival = game.HomeClubId == club ? game.AwayClubId : game.HomeClubId;
+        bool Pair(Fixture f) => f.HomeClubId == rival || f.AwayClubId == rival;
+        var games = _world.Fixtures.Where(f => f.Date < game.Date && f.Result.HasValue &&
+                f.Kind == FootballFixtureKind.Club && (f.HomeClubId == club || f.AwayClubId == club))
+            .OrderByDescending(f => f.Date).ThenBy(f => f.Id.Value).ToList();
+        var meetings = games.Where(Pair).ToList();
+        var city = _world.Clubs[club].HomeVenueId is { } home && _world.Clubs[rival].HomeVenueId is { } other &&
+            _world.Venues[home].CityId == _world.Venues[other].CityId;
+        var close = meetings.Take(5).Count(f => Math.Abs(f.Result!.Value.HomeGoals-f.Result.Value.AwayGoals) <= 1);
+        // Use the two actual signatories and a delivered display. Do not expose a third party's opinion.
+        var joint = _world.Choreographies.Count(work => work.Partner != null &&
+            work.Outcome is { Result: not ChoreographyResult.NotDisplayed } result && result.ResolvedOn < game.Date
+            && meetings.Any(f => f.Id == work.FixtureId)
+            && (work.OrganizationId == group.Id && _world.Organizations[work.Partner.OrganizationId].ClubId == rival ||
+                work.Partner.OrganizationId == group.Id && _world.Organizations[work.OrganizationId].ClubId == rival));
+
+        int Points(Fixture fixture)
+        {
+            var (h,a) = fixture.Result!.Value;
+            return h == a ? 1 : (fixture.HomeClubId == club) == (h > a) ? 3 : 0;
+        }
+        // Five games against the preceding ten. Four neutral games soften a new season or a thin file.
+        var recent = games.Take(5).ToList();
+        var earlier = games.Skip(5).Take(10).ToList();
+        var earned = recent.Sum(Points);
+        var expected = (int)Math.Round((earlier.Sum(Points) + 6d) * recent.Count / (earlier.Count + 4));
+        int form = Math.Clamp(earned - expected,-7,7);
+        int history = Math.Min(4, (city && meetings.Count >= 2 ? 1 : 0) + Math.Min(2,close) + Math.Min(joint,2));
+        return new(recent.Count,earned,expected,meetings.Count,close,joint,city,form + history);
+    }
+
+    // Only a marginal, discretionary away trip can be put on hold. Do not alter a
+    // paid order, a travel mandate, or an organization's ordinary liquidity floor.
+    private decimal AwayBuffer(Organization group, Fixture fixture, decimal available)
+    {
+        if (available <= 0 || _world.RegisterFor(group.ClubId)?.Schedule == null || SavingForTrip(group)
+            || ReadOutlook(group,fixture) is not { KeepTravelBuffer: true } outlook) return 0m;
+        if (PressureFor(group,fixture,ChoreographyFor(group.Id,fixture.Id)) != FixturePressure.League) return 0m;
+        return Math.Min(-outlook.InterestChange * 2m, _world.MonthlyDues(group,_world.CurrentDate) / 2m);
+    }
+}

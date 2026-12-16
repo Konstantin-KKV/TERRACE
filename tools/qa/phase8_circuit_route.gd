@@ -135,6 +135,22 @@ func run() -> void:
         if not await click(choose("+7 days","+7 дней")):return
         var after := await read_pointer_save()
         if not check(after.get("PersonalCareer") != null and after.get("CircuitOrigin")==origin,"Career detached from start"):return
+        if OS.get_cmdline_user_args().has("--form"):
+            for week in 11:
+                # The narrow date strip can reflow after a match. Allow the layout to settle
+                # before finding the next control, without ever retrying an advance.
+                for idle in 8:await process_frame
+                if not await click(choose("+7 days","+7 дней")):return
+            var recent := await read_pointer_save()
+            if not check(recent.CurrentDate=="2026-09-25","Weekly advance drift"):return
+            if not check(recent.History.any(func(e): return e.Type=="FixtureResult" and origin.Club in e.RelatedEntityIds),"No result for our club"):return
+            if not await click(choose("Organization mode","Режим группы")):return
+            if not await click("nav-matchday",true):return
+            for frame in 7:await process_frame
+            var note := named_control("matchday-form") as Label
+            if not check(note != null and note.is_visible_in_tree() and note.text.contains(choose("expected","прогноз")), "Pre-match report missing"):return
+            if not await capture("08-form.png"):return
+            print("FORM PASS ",note.text, " on ",recent.CurrentDate)
         if OS.get_cmdline_user_args().has("--roll-year"):
             for week in 50:
                 if not await click(choose("+7 days","+7 дней")):return

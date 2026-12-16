@@ -37,18 +37,45 @@ public sealed partial class CampaignSimulator
             var ids = season.FixtureIds.ToHashSet();
             var matches = _world.Fixtures.Where(f => ids.Contains(f.Id)).ToList();
             var left = matches.Count(f => f.Date >= game.Date && (f.HomeClubId == group.ClubId || f.AwayClubId == group.ClubId));
+            var rules = _world.RegisterFor(group.ClubId)?.Schedule;
+            // Before the cut, the final regular round still leaves pool games ahead.
+            // A review after the draw must give the same answer as the original forecast.
+            if (rules is { Split: > 0 } && season.CompetitionId == rules.Upper
+                && game.Date <= rules.TopDates[2*(rules.TopCount-1)-1]) left += rules.Split-1;
             var table = LeagueTable.Project(season, matches.Where(f => f.Date < game.Date));
             var us = table.FirstOrDefault(t => t.ClubId == group.ClubId);
             if (left is 1 or 2 && us is { Played: >= 2 })
             {
-                var lower = season.CompetitionId == PilotPyramid.SecondCompetitionId || season.CompetitionId == SerrandiaPyramid.Lower;
-                var upper = (season.CompetitionId == PilotLeagueCalendar.CompetitionId && PilotPyramid.IsEnrolled(_world))
-                    || (season.CompetitionId == SerrandiaPyramid.Upper && SerrandiaPyramid.IsEnrolled(_world));
-                var nearest = table.Where(t => t.ClubId != group.ClubId).ToList();
-                if (upper && Math.Abs(us.Points - nearest[^1].Points) <= 3 * left && us.Position >= table.Count - 1)
-                    return FixturePressure.Survival;
-                if (Math.Abs(nearest[0].Points - us.Points) <= 3 * left)
-                    return lower ? FixturePressure.Promotion : FixturePressure.Title;
+                if (rules != null && rules.Includes(season.CompetitionId))
+                {
+                    // Compare with the other side of the actual boundary, including the
+                    // one-off Serbian contraction. A prior pool draw limits title eligibility.
+                    var lowerTier = season.CompetitionId == rules.Second;
+                    var pools = LeagueCalendar.TitlePool(season,matches.Where(f => f.Date < game.Date));
+                    bool Contested(int slots)
+                    {
+                        if (slots < 1 || slots >= table.Count) return false;
+                        var other = table[us.Position <= slots ? slots : slots-1];
+                        return Math.Abs(us.Points-other.Points) <= LeagueTable.PointsForWin * left;
+                    }
+                    int down = season.Participants.Count == rules.TopCount ? rules.Down : rules.Up;
+                    if (lowerTier && Contested(rules.Up)) return FixturePressure.Promotion;
+                    if (!lowerTier && (pools == null || pools.Contains(group.ClubId)) && Contested(1))
+                        return FixturePressure.Title;
+                    if (!lowerTier && (pools == null || !pools.Contains(group.ClubId)) && Contested(table.Count-down))
+                        return FixturePressure.Survival;
+                }
+                else
+                {
+                    var lower = season.CompetitionId == PilotPyramid.SecondCompetitionId || season.CompetitionId == SerrandiaPyramid.Lower;
+                    var upper = (season.CompetitionId == PilotLeagueCalendar.CompetitionId && PilotPyramid.IsEnrolled(_world))
+                        || (season.CompetitionId == SerrandiaPyramid.Upper && SerrandiaPyramid.IsEnrolled(_world));
+                    var nearest = table.Where(t => t.ClubId != group.ClubId).ToList();
+                    if (upper && Math.Abs(us.Points - nearest[^1].Points) <= 3 * left && us.Position >= table.Count - 1)
+                        return FixturePressure.Survival;
+                    if (Math.Abs(nearest[0].Points - us.Points) <= 3 * left)
+                        return lower ? FixturePressure.Promotion : FixturePressure.Title;
+                }
             }
         }
         var previous = _world.Fixtures.Where(f => f.Result != null && f.Date < game.Date &&
@@ -88,6 +115,7 @@ public sealed partial class CampaignSimulator
             FixturePressure.Promotion or FixturePressure.Title or FixturePressure.Survival => .21f,
             FixturePressure.Anniversary or FixturePressure.Joint => .15f, _ => .10f
         };
+        support += (ReadOutlook(group,fixture)?.InterestChange ?? 0) * .01f;
         var strength = Math.Clamp(.20f + (away ? style.Away : style.Home) * .22f + support
             + (chant?.CrowdIntensity ?? 0) * .003f * style.Singing
             + (effort > 0 ? .12f : 0) + (display?.Outcome?.Quality ?? 0) * .001f

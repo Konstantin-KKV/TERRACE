@@ -46,6 +46,7 @@ public sealed partial class CampaignSimulator
         var eligible = FixtureRoster(group, fixture).Count;
         var available = group.Cash - _world.MonthlyDues(group, _world.CurrentDate) - RegionalHospitalityReserve(group, fixture);
         if (venue == MatchdayVenue.Home) available -= TravelReserve(group);
+        else available -= AwayBuffer(group,fixture,available);
         if (eligible == 0)
         {
             var paid = SponsorNpcDelegation(group, fixture, venue, available);

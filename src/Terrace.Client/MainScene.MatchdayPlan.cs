@@ -363,6 +363,29 @@ public partial class MainScene
         tie.AddThemeColorOverride("font_shadow_color", Colors.Black);
         tie.AddThemeConstantOverride("shadow_offset_y", 2);
         tie.Name = "matchday-ticket-title";
+        if (_simulator.OutlookFor(organization.Id,fixture.Id) is { } prior)
+        {
+            var form = prior.RecentMatches == 0 ? BiographyText("Season opener","Начало сезона")
+                : BiographyText($"Last {prior.RecentMatches} · {prior.RecentPoints} pts / expected {prior.ExpectedPoints}",
+                    $"Игр {prior.RecentMatches} · очков {prior.RecentPoints} / прогноз {prior.ExpectedPoints}");
+            var context = prior.Meetings == 0 ? "" : prior.HasDerbyHistory
+                ? BiographyText($"Local derby · {prior.Meetings} prior meetings", $"Дерби · встреч до игры {prior.Meetings}")
+                : BiographyText($"Prior meetings {prior.Meetings}", $"Встреч до игры {prior.Meetings}");
+            if (context.Length > 0) context += "   ·   ";
+            var interest = prior.InterestChange switch
+            {
+                >= 3 => BiographyText("Interest rising","Интерес растёт"),
+                <= -3 => BiographyText("Interest cooling","Интерес падает"),
+                _ => BiographyText("Steady interest","Ровный интерес")
+            };
+            var timing = fixture.Result == null ? "" : BiographyText("Pre-match   /   ","До матча   /   ");
+            var note = OverviewLabel(place,$"{timing}{form}   ·   {context}{interest}",17,TerraceDesign.Text);
+            note.Name = "matchday-form";
+            note.MouseFilter = MouseFilterEnum.Stop;
+            note.TooltipText = BiographyText(
+                $"Before kick-off. Close games in the last five meetings: {prior.TightMeetings}. Shared displays: {prior.JointDisplays}. Form is measured against up to ten earlier games. The crowd is an estimate.",
+                $"До начала матча. Близкий счёт в пяти последних встречах: {prior.TightMeetings}. Совместных показов: {prior.JointDisplays}. Сравнение с предыдущими играми, до десяти. Явка зрителей оценочная.");
+        }
         if (fixture.Result is { } finalScore)
         {
             var score = OverviewLabel(masthead, $"{finalScore.HomeGoals} : {finalScore.AwayGoals}", 42, TerraceDesign.Text);
