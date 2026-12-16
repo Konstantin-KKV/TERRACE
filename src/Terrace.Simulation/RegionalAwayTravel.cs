@@ -27,17 +27,23 @@ public sealed partial class CampaignSimulator
         var fixture = GetFixture(id);
         var group = GetOrganization(owner);
         if (group.ClubId != fixture.AwayClubId || fixture.Kind != FootballFixtureKind.Club) return null;
-        if (coverage && _world.Clubs[group.ClubId].HomeVenueId is { } departure &&
-            _world.GroundIdOf(fixture) is { } destination &&
-            _world.Venues.TryGetValue(departure, out var home) && _world.Venues.TryGetValue(destination, out var ground) &&
-            CityJourneyRegistry.Between(home.CityId, ground.CityId) is { } trip)
-            return new(_world.Cities[home.CityId].Name, _world.Cities[ground.CityId].Name,
-                trip.Kilometres, trip.Minutes, trip.BookingDays);
-
-        if ((coverage && !SerrandiaPyramid.IsEnrolled(_world)) || !SerrandiaStops.Value.TryGetValue(fixture.AwayClubId, out var from) || !SerrandiaStops.Value.TryGetValue(fixture.HomeClubId, out var to)) return null;
+        if (coverage && MunicipalJourneyFor(group.ClubId, fixture) is { } journey) return journey;
+        if ((coverage && !SerrandiaPyramid.IsEnrolled(_world))
+            || !SerrandiaStops.Value.TryGetValue(fixture.AwayClubId, out var from)
+            || !SerrandiaStops.Value.TryGetValue(fixture.HomeClubId, out var to)) return null;
         var distance = Math.Abs(to - from);
         var minutes = 15 + (int)Math.Ceiling(distance * 1.15 / 5) * 5;
         return new(_world.Clubs[fixture.AwayClubId].City, _world.Clubs[fixture.HomeClubId].City,
             distance, minutes, distance >= 250 ? 3 : distance >= 110 ? 2 : 1);
+    }
+
+    private RegionalAwayJourney? MunicipalJourneyFor(ClubId club, Fixture fixture)
+    {
+        if (club != fixture.AwayClubId || fixture.Kind != FootballFixtureKind.Club ||
+            _world.Clubs[club].HomeVenueId is not { } departure || _world.GroundIdOf(fixture) is not { } destination ||
+            !_world.Venues.TryGetValue(departure, out var home) || !_world.Venues.TryGetValue(destination, out var ground) ||
+            CityJourneyRegistry.Between(home.CityId, ground.CityId) is not { } trip) return null;
+        return new(_world.Cities[home.CityId].Name, _world.Cities[ground.CityId].Name,
+            trip.Kilometres, trip.Minutes, trip.BookingDays);
     }
 }

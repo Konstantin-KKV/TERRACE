@@ -134,4 +134,76 @@ public sealed class CityTravelTests
             own.ConfirmMatchdayPlan(player.Group.Id, player.Fixture.Id, MatchdayPlanCatalog.AwayRail));
         Assert.Equal(player.Group.Cash, player.World.Organizations[player.Group.Id].Cash);
     }
+
+    [Fact]
+    public void Independent_tickets_compete_for_real_savings_and_hours_without_moving_group_cash()
+    {
+        var (world, group, trip, shortTrip) = Away(true);
+        var weekend = trip with { Date = world.CurrentDate.AddDays(24), Id = new FixtureId(world.NextDeterministicGuid()) };
+        world.Fixtures.Add(weekend);
+        var sim = new CampaignSimulator(world);
+        var supporter = group.LeaderId!.Value;
+        sim.BeginPersonalCareer(supporter);
+        var initial = world.PersonalBalance(supporter);
+        Assert.Equal(PersonalCareer.OpeningSavings, initial);
+        var weekdayExpress = sim.PersonalTripOffers(trip.Id).Single(o => o.Travel == PersonalTravel.AwayExpress);
+        Assert.Contains("schedule", weekdayExpress.UnavailableReason);
+        var slow = sim.PersonalTripOffers(weekend.Id).Single(o => o.Travel == PersonalTravel.AwayRail);
+        var fast = sim.PersonalTripOffers(weekend.Id).Single(o => o.Travel == PersonalTravel.AwayExpress);
+        Assert.Equal(615, fast.Kilometres);
+        Assert.True(slow.Hours > fast.Hours && slow.Cost < fast.Cost);
+        Assert.Contains("schedule", slow.UnavailableReason);
+        Assert.Contains("funds", fast.UnavailableReason);
+        Assert.Throws<InvalidOperationException>(() => sim.BookPersonalTrip(weekend.Id, fast.Travel));
+        Assert.Equal(initial, world.PersonalBalance(supporter));
+        var nearby = sim.PersonalTripOffers(shortTrip.Id).Single(o => o.Travel == PersonalTravel.AwayRail);
+        Assert.True(nearby.Kilometres < slow.Kilometres && nearby.Hours < slow.Hours && nearby.Cost < slow.Cost);
+        Assert.Null(nearby.UnavailableReason);
+        sim.AdvanceTo(world.CurrentDate.AddDays(12));
+        var funded = sim.PersonalTripOffers(weekend.Id).Single(o => o.Travel == fast.Travel);
+        Assert.Null(funded.UnavailableReason);
+        var cash = world.PersonalBalance(supporter);
+        var account = world.Organizations[group.Id].Cash;
+        sim.BookPersonalTrip(weekend.Id, fast.Travel);
+        Assert.Equal(cash - funded.Cost, world.PersonalBalance(supporter));
+        Assert.Equal(account, world.Organizations[group.Id].Cash);
+        Assert.Single(world.Career!.Trips);
+
+        var country = world.CountryOf(group.ClubId)!;
+        world.Countries[country.Id] = country with { SimulatedEconomy = EconomyRates.Normal with { Transport = 1.8m } };
+        var store = new JsonCampaignStore();
+        var path = Path.Combine(Path.GetTempPath(), $"terrace-personal-route-{Guid.NewGuid():N}.json");
+        try
+        {
+            store.Save(world, path, compress: true);
+            var reloaded = store.Load(path);
+            var replay = new CampaignSimulator(reloaded);
+            var paid = replay.PersonalTripOffers(weekend.Id).Single(o => o.Travel == fast.Travel);
+            Assert.Equal((funded.Cost, funded.Hours), (paid.Cost, paid.Hours));
+            Assert.Throws<InvalidOperationException>(() => replay.BookPersonalTrip(weekend.Id, paid.Travel));
+            replay.AdvanceTo(weekend.Date);
+            store.Save(reloaded, path, compress: true);
+            var final = store.Load(path);
+            var receipt = Assert.Single(final.Career!.Trips);
+            Assert.Equal(PersonalTripResult.Attended, receipt.Result);
+            Assert.Equal(funded.Cost, receipt.Cost);
+            Assert.Single(final.Transactions, t => t.Id == receipt.TransactionId && t.Amount == -funded.Cost);
+            Assert.Single(final.PassportStamps, p => p.PersonalTripId == receipt.Id);
+        }
+        finally { File.Delete(path); }
+    }
+
+    [Fact]
+    public void Previous_pilot_routes_keep_their_unchanged_unscaled_rail_and_express_contracts()
+    {
+        var world = CampaignFactory.CreateNewCampaign();
+        var sim = new CampaignSimulator(world);
+        var person = world.Organizations[world.SelectedOrganizationId!.Value].LeaderId!.Value;
+        sim.BeginPersonalCareer(person);
+        var away = world.Fixtures.First(f => f.AwayClubId == world.Characters[person].ClubAffinity);
+        var offers = sim.PersonalTripOffers(away.Id);
+        Assert.All(offers, offer => Assert.Null(offer.Kilometres));
+        Assert.Contains(offers, o => o.Travel == PersonalTravel.AwayRail && o.Cost == 46m && o.Hours == 7);
+        Assert.Contains(offers, o => o.Travel == PersonalTravel.AwayExpress && o.Cost == 75m && o.Hours == 4);
+    }
 }

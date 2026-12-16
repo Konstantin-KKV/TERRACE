@@ -2,7 +2,10 @@ using Terrace.Core;
 
 namespace Terrace.Simulation;
 
-public sealed record PersonalTripOffer(FixtureId FixtureId, PersonalTravel Travel, string Label, decimal Cost, int Hours, string? UnavailableReason);
+public sealed record PersonalTripOffer(FixtureId FixtureId, PersonalTravel Travel, string Label, decimal Cost, int Hours, string? UnavailableReason)
+{
+    public int? Kilometres { get; init; }
+}
 public sealed record WorkScheduleOffer(PersonalPayWeek NextPay, int WeekdayHours, DateOnly? ConflictDay, int Shortfall);
 public sealed record HouseholdForecast(DateOnly Due, decimal Cost, decimal Remaining, decimal Shortfall,
     decimal LastShortfall, bool HouseworkDone);
@@ -359,10 +362,24 @@ public sealed partial class CampaignSimulator
             PersonalTravel.AwayExpress => ("Away express ticket", 75m, 4, MatchdayVenue.Away),
             _ => throw new ArgumentOutOfRangeException(nameof(travel))
         };
+        var character = GetCharacter(career.CharacterId);
+        var journey = side == MatchdayVenue.Away && CityJourneyRegistry.Covers(_world)
+            ? MunicipalJourneyFor(character.ClubAffinity, fixture) : null;
+        if (journey is { Kilometres: var km })
+        {
+            // Each ticket pays for both legs. Personal travel has separate time and price assumptions from a group charter.
+            var rail = travel == PersonalTravel.AwayRail;
+            amount = rail ? 24m + km * .09m : 36m + km * .14m;
+            hours = rail ? 4 + (km + 74) / 75 : 3 + (km + 119) / 120;
+        }
         // The reserved time includes advance planning. An experienced traveler spends less of it arranging a regular rail trip.
         if (travel == PersonalTravel.AwayRail && CareerPractice().KnowsAwayRoutine) hours--;
-        var character = GetCharacter(career.CharacterId);
         var cost = _world.EconomyAt(character.ClubAffinity, _world.CurrentDate).Quote(amount, side == MatchdayVenue.Away);
+        if (career.Trips.FirstOrDefault(t => t.FixtureId == fixture.Id && t.Travel == travel) is { } paid)
+        {
+            cost = paid.Cost;
+            hours = paid.Hours;
+        }
         string? reason = null;
         if (fixture.Date <= _world.CurrentDate || fixture.Result is not null || _world.SupporterVenueOf(character.ClubAffinity, fixture) != side)
             reason = "This ticket does not serve the upcoming fixture.";
@@ -373,7 +390,7 @@ public sealed partial class CampaignSimulator
         else if (PersonalFreeHours(fixture.Date) < hours) reason = $"Your current schedule cannot spare {hours} hours on matchday.";
         else if (career.Health < MinimumTripHealth(travel)) reason = "You need to rest before taking this trip.";
         else if (_world.PersonalBalance(character.Id) < cost) reason = $"Your personal funds do not cover the {cost:0.00} unit ticket.";
-        return new PersonalTripOffer(fixture.Id, travel, label, cost, hours, reason);
+        return new PersonalTripOffer(fixture.Id, travel, label, cost, hours, reason) { Kilometres = journey?.Kilometres };
     }
 
     private bool PersonalAccess(PersonalCareer career, Fixture fixture)

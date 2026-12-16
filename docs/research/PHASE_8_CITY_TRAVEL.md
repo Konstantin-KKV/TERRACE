@@ -30,3 +30,11 @@ The pre-existing group fare formula applies in game units. Rail starts at 45 and
 ## Verification
 
 Run the CityTravelTests in Terrace.Persistence.Tests. They exercise all 1,277 domestic pairs, exclude 748 cross-border pairs, check named near and far journeys, load all 34 German cities by ID, redirect a fixture to another venue, settle a booking after compressed reload, and compare the NPC reservation date with a player's last permitted day. The detached pilot workspace does not contain the new league scheduler. Integrated league and native acceptance remain separate checks.
+
+## Independent personal tickets
+
+For a known domestic away fixture, a rail ticket costs 24 plus 0.09 per one-way kilometre. An express ticket costs 36 plus 0.14 per one-way kilometre. Apply the existing local transport multiplier once. These simulated personal fares cover both legs. Rail blocks four hours for the match and planning plus an hour per started 75 km. The established travel routine saves one planning hour. Express blocks three hours plus an hour per started 120 km. These time budgets express a choice of quicker service or lower price. They make no promise of real express service between the settlements.
+
+The ticket uses personal savings and free time. The actor can wait for wages, change plans, or decline. Reopening a paid ticket returns the recorded expense and hours even if the price environment or supporter routine changes. Uncovered pilot routes retain the old 46/75 tariffs and 7/4-hour starting budgets.
+
+A private test slot imported the German pack with a supporter from München, two test Saturday fixtures at Augsburg and Berlin, and two paydays. On 13 July 2026 the menu showed 70 km to Augsburg with rail at 32.72 for five hours, and 615 km to Berlin with rail at 85.70 for thirteen hours. A ten-hour Saturday blocked the longer rail option. Express required nine hours and 131.87 from 167.20 in savings. Godot 4.7.2 Mono passed the purchase and reload in Russian 1280×720 and English 1920×1080 with pointer input, and Russian 2560×1440 using keyboard activation. These are isolated fixtures for checking tariffs, independent of the historical season calendar.

@@ -898,16 +898,18 @@ public partial class MainScene
             CareerKicker(decision, CareerUi("decision-title"), Burgundy);
             if (balance < 0) BoldLabel(decision, CareerUi("short-hours", -balance), 20, Burgundy);
             else FieldLine(decision, CareerUi("that-day"), CareerUi("free-with-work", balance));
+            var offers = _simulator.PersonalTripOffers(match.Id);
             if (venue == MatchdayVenue.Away)
             {
                 var practice = _simulator.CareerPractice();
-                OverviewLabel(decision, practice.KnowsAwayRoutine
+                var distance = offers.FirstOrDefault()?.Kilometres is { } km
+                    ? BiographyText($"About {km} km each way · ", $"Около {km} км в одну сторону · ") : "";
+                OverviewLabel(decision, distance + (practice.KnowsAwayRoutine
                     ? BiographyText("Away routine saves one hour on rail bookings.", "Опыт выездов экономит час при поездке на обычном поезде.")
                     : BiographyText($"Away trips {practice.CompletedAwayTrips}/{PersonalPractice.AwayTripTarget}. Experience saves an hour on rail travel.",
-                        $"Посещённые выезды {practice.CompletedAwayTrips}/{PersonalPractice.AwayTripTarget}. Опыт сэкономит час в поездках на поезде."),
+                        $"Посещённые выезды {practice.CompletedAwayTrips}/{PersonalPractice.AwayTripTarget}. Опыт сэкономит час в поездках на поезде.")),
                     18, MutedInk).Name = "career-away-practice";
             }
-            var offers = _simulator.PersonalTripOffers(match.Id);
             var funds = _world.PersonalBalance(career.CharacterId);
             var budget = _simulator.PreviewHousehold();
             foreach (var offer in offers)
