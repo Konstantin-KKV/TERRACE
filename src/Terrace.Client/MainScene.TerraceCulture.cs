@@ -409,6 +409,7 @@ public partial class MainScene
         _crewWarning = OverviewLabel(job, string.Empty, 17, TerraceDesign.Warning);
         _prepWindow = OverviewLabel(job, string.Empty, 18, TerraceDesign.Text);
         _prepWindow.Name = "workshop-order-window";
+        BuildRunStudy(job);
         _designName = DraftText(order, WorkshopUi("design-name"), StandDesignCatalog.MaximumNameLength, ShowDesign);
         _designName.Name = "design-name-input";
         _designName.CustomMinimumSize = new Vector2(208, 44);

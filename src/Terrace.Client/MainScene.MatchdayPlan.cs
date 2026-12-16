@@ -1054,6 +1054,7 @@ public partial class MainScene
                     .Select(m => $"{WorkshopDesignMaterial(m.Key)} × {m.Value}"));
                 if (cut.Length > 0) OverviewLabel(ticket, BiographyText("Paid cut list · ", "Оплаченный раскрой · ") +
                     cut, 18, Ink).Name = "matchday-paid-materials";
+                if (!played) ReservedStudy(ticket,organization,fixture,lot);
             }
             if (!played && display is { Partner: null, Cancellation: null } &&
                 _simulator.ChoreographyCancellationUnavailableReason(organization.Id, fixture.Id) == null)

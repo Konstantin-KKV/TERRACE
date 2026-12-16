@@ -480,6 +480,7 @@ public partial class MainScene
                 $"Без списания. При согласии на общий заказ · группа {Money(quote.JointOrganizerCost)} / партнёр {Money(quote.JointPartnerCost)}");
         }
         else _workshopTreasury.TooltipText = string.Empty;
+        RefreshRunStudy(quote,organization,fixture);
         _prepWindow.Visible = fixture != null;
         if (fixture != null)
         {

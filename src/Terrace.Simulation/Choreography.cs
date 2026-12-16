@@ -69,10 +69,13 @@ public static class ChoreographyCatalog
     /// needed participants who took part. Null for preset layouts, which are not scored. Used by previews and by resolution.
     /// </summary>
     public static int? QualityFor(ChoreographyDesignTerms? design, int participants, int minimumParticipants) =>
-        design is null ? null
-        : participants <= 0 ? 0
-        : participants >= minimumParticipants ? design.EstimatedQuality
-        : (2 * design.EstimatedQuality * participants + minimumParticipants) / (2 * minimumParticipants);
+        design is null ? null : QualityAtAttendance(design.EstimatedQuality, participants, minimumParticipants);
+
+    /// <summary>Apply the same attendance and rounding rule before and after a design has an ID.</summary>
+    public static int QualityAtAttendance(int estimatedQuality, int participants, int minimumParticipants) =>
+        participants <= 0 ? 0
+        : participants >= minimumParticipants ? estimatedQuality
+        : (2 * estimatedQuality * participants + minimumParticipants) / (2 * minimumParticipants);
 }
 
 /// <summary>
