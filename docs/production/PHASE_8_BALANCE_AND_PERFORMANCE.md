@@ -33,3 +33,19 @@ In an ordinary away game with five previous results, a significantly below-expec
 Division pressure uses the actual number of direct places and the two rows on either side of the boundary. The 2026/27 Serbia cut has playoff rounds remaining even before the draw. Test the final regular match both before and after the draw. The earlier label must not change.
 
 See [linked cohorts](PHASE_8_LINKED_COHORTS.md) and its full series for a matched baseline and 25-season follow-up. The later records justify profiling before extending this diagnostic to 50 and 100 seasons. Verify a continuation digest when optimizing.
+
+## Scaling the linked career
+
+On the exact seed-2026 year-25 slot, a 365-day continuation with the same observer and stop policy was measured in an optimized instrumented build. Timers surrounded stages in the main loop, excluding load and save. Comparisons are single paired observations amid other development work. The group planning stage includes the daily calendar lookup. Do not extrapolate a frame rate or speed guarantee.
+
+| Observed stage | Before (ms) | With command-scoped indexes (ms) |
+|---|---:|---:|
+| NPC trip planning | 11355.69 | 8156.58 |
+| Duty advancement | 7732.59 | 177.62 |
+| Introductions | 1955.85 | 918.41 |
+| Community planning | 852.04 | 2335.41 |
+| Complete advance | 27087 | 16912 |
+
+History and membership receipts stayed intact. Both outputs had 106,781 public and private events combined, 726,863 memories and identical gzip content, SHA-256 `59c96309746bbd56998d3dd420e7f34c8e082f05c31766ba28ea5858a1b8597d`. Indexes are discarded on every exit. The separate 82-day test compares one advance against rebuilding each day. Retain the community timing regression for isolated profiling.
+
+[Seed 99, all 50 annual measurements](PHASE_8_LINKED_50.csv) used `--linked OUT 99 50` in Release at 2128a62. The clock stops before each July observer switch and before serialization. Between checkpoints the entire linked world advances on stored fixtures. The 50th year took 42.559 s under load and ended with 560 current registered members, of whom 92 are original, 209,044 events and 1,557,007 memories. A compressed save was 94,192,609 bytes, writing in 4.643 s and loading in 18.486 s. Complete 1, 5, 10, 25 and 50 year checkpoints reloaded. These are passive campaigns. This is neither a 100-year result nor a user assessment of engagement. It predates the next change to the allocation tie-break.
