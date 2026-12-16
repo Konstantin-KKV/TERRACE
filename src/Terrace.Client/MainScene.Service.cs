@@ -16,11 +16,23 @@ public partial class MainScene
 
     private string ServiceSubject(ServiceKind kind) => kind switch
     {
+        ServiceKind.MatchArchive => BiographyText("Home and away archive","Дома и на выезде"),
         ServiceKind.Away => BiographyText("Away travel", "Выезды"),
         ServiceKind.Community => BiographyText("Community gatherings", "Встречи группы"),
         ServiceKind.Press => BiographyText("Fanzines", "Фанзины"),
         _ => BiographyText("Home support", "Домашняя трибуна")
     };
+
+    private string AcrossGenerations(MatchChronicle book)
+    {
+        var older = CharacterName(book.Witness);
+        var younger = CharacterName(book.Newcomer);
+        var overlap = book.HomeYears + book.AwayYears - book.Records.Length;
+        return BiographyText($"Home matches in {book.HomeYears} years, away trips in {book.AwayYears}. Both · {overlap}. " +
+            $"{older} is on the first and last sheets. The last one also lists {younger}.",
+            $"За {book.HomeYears} из {book.Records.Length} лет есть записи о домашних матчах, за {book.AwayYears} — о выездах. Общих лет · {overlap}. " +
+            $"{older} в первой и последней ведомостях. В последней есть и {younger}.");
+    }
 
     private string ServiceBrief(TriggeredEvent item)
     {
@@ -35,6 +47,8 @@ public partial class MainScene
         var print = _russian
             ? $"{title} · {years} лет. До {end} можно выпустить сборник №{years} за {GroupService.Cost}. В кассе {group.Cash:0.##}. {confidence}"
             : $"{title} · {years} years. Print booklet No. {years} by {end} for {GroupService.Cost}. Cash {group.Cash:0.##}. {confidence}";
+        if (kind == ServiceKind.MatchArchive && GroupService.ForOffer(_world,item)?.Chronicle is { } book)
+            print += "\n" + AcrossGenerations(book);
         if (item.EligibleCharacters is not [var person]
             || _simulator.ChoiceUnavailableReason(item.Id, GroupService.Teach) != null)
             return print + "\n" + BiographyText("No eligible apprentice this year.", "В этом году некому передать дело.");
@@ -51,10 +65,11 @@ public partial class MainScene
         if (entry.Type is not (GroupService.Source or GroupService.Paid or GroupService.Taught)) return string.Empty;
         var owner = GetSelectedOrganization().Id;
         var item = ServiceDecision(entry,owner);
-        if (item == null || GroupService.At(_world,owner,item.TriggeredOn) is not { } service
+        if (item == null || GroupService.ForOffer(_world,item) is not { } service
             || _world.History.FirstOrDefault(h => h.Id == service.Records[0]) is not { } first) return string.Empty;
         var dates = $"{FormatDate(first.Date)} — {FormatDate(item.TriggeredOn)}";
         var trail = BiographyText($"Records used · {dates}", $"Записи к юбилею · {dates}");
+        if (service.Chronicle is { } book) trail += "\n" + AcrossGenerations(book);
         if (entry.Type == GroupService.Source && item.SelectedChoiceId != null && item.ResolvedOn is { } settled)
         {
             var decision = item.SelectedChoiceId switch

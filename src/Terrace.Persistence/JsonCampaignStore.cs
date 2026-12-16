@@ -93,6 +93,7 @@ public sealed partial class JsonCampaignStore
     internal const int RegionalReviewVersion = 64;
     internal const int DesignCommissionFormatVersion = 65;
     internal const int PrintSupplierFormatVersion = 66;
+    internal const int MatchChronicleFormatVersion = 67;
     internal const int SandboxFormatVersion = 68;
     public const int CurrentFormatVersion = SandboxFormatVersion;
 
@@ -115,6 +116,7 @@ public sealed partial class JsonCampaignStore
             GuestSectors = world.GuestSectors.Count == 0 ? null : world.GuestSectors.Values.OrderBy(p => p.Match.Value).ToList(),
             OfficialLetters = world.OfficialLetters.Count > 0 ? world.OfficialLetters : null,
             FormatVersion = world.Sandbox != null ? SandboxFormatVersion
+                : world.History.Any(h => h.Type == MatchChronicle.Link) ? MatchChronicleFormatVersion
                 : world.Career?.Press?.Publication?.Any(e => e.Contract != null) == true ? PrintSupplierFormatVersion
                 : world.Career?.DesignCommissions is { Count: > 0 } ? DesignCommissionFormatVersion
                 : world.ClubTransitions.Any(t => t.Regional != null) ? RegionalReviewVersion
@@ -582,7 +584,7 @@ public sealed partial class JsonCampaignStore
         ValidateStandReturns(world);
         RecordPhase("community");
         LoadFanzines(snapshot, world);
-        ValidateGroupService(world);
+        ValidateGroupService(world,snapshot.FormatVersion);
         LoadHeadquarters(snapshot, world);
         LoadInternationalPrograms(snapshot, world);
         LoadClubInstitutions(snapshot, world);

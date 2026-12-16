@@ -31,16 +31,20 @@ public sealed partial class CampaignSimulator
             || day.DayNumber > DateOnly.MaxValue.DayNumber - GroupService.Window
             || GroupService.At(_world,owner,day) is not { } milestone
             || _world.TriggeredEvents.Any(e => e.OrganizationId == owner && e.DefinitionId == GroupService.Key
-                && e.TriggeredOn == day)) return;
+                && (e.TriggeredOn == day || milestone.Years == MatchChronicle.Threshold &&
+                    _world.History.Any(h => h.Id == e.TriggeringHistoryId && h.RelatedEntityIds.Count >= MatchChronicle.Threshold + 1)))) return;
         var group = GetOrganization(owner);
         if (!controlled && !ServiceCouncilAvailable(group)) return;
         // The council can settle an ordinary expense. Taking an apprentice needs a
         // separate personal agreement, never implied by a group spending decision.
-        var learner = !controlled ? [] : group.Members.Keys.Select(GetCharacter).Where(c => ServiceLearner(group,c,milestone.Skill))
+        var learner = !controlled ? [] : group.Members.Keys.Select(GetCharacter).Where(c =>
+                (milestone.Chronicle == null || c.Id == milestone.Chronicle.Newcomer) && ServiceLearner(group,c,milestone.Skill))
             .OrderByDescending(c => c.BirthDate).ThenBy(c => c.Id.Value).Take(1).Select(c => c.Id).ToArray();
         var proof = AddRestrictedHistory(GroupService.Source,
-            $"{group.Name} recorded {milestone.Years} years of service ({milestone.Kind}).",
+            $"{group.Name} recorded {milestone.Years} years of service ({GroupService.Subject(milestone.Kind)}).",
             [owner],[owner.Value,..milestone.Records.Select(r => r.Value),..learner.Select(c => c.Value)]);
+        if (milestone.Chronicle is { } book)
+            AddRestrictedHistory(MatchChronicle.Link,MatchChronicle.Caption,[owner],book.References(owner,proof.Id));
         AddDefinition(GroupService.Definition());
         var item = new TriggeredEvent(new(_world.NextDeterministicGuid()),GroupService.Key,owner,
             day,proof.Id,learner,null,null);
@@ -104,13 +108,16 @@ public sealed partial class CampaignSimulator
             _world.Organizations[group.Id] = group with { Cash = group.Cash - GroupService.Cost };
             _world.Transactions.Add(new(tx,_world.CurrentDate,-GroupService.Cost,group.Id.Value.ToString(),
                 GroupService.Expense,GroupService.Expense));
-            AddRestrictedHistory(GroupService.Paid,$"Printed anniversary booklet No. {years} for {years} years of service ({kind}).",
+            AddRestrictedHistory(GroupService.Paid,$"Printed anniversary booklet No. {years} for {years} years of service ({GroupService.Subject(kind)}).",
                 [group.Id],item.Id.Value,group.Id.Value,item.TriggeringHistoryId.Value,tx);
             return;
         }
         var learner = GetCharacter(item.EligibleCharacters.Single());
         if (!learner.Skills.Add(skill)) throw new InvalidOperationException("The learner already has this skill.");
-        AddRestrictedHistory(GroupService.Taught,$"{learner.Name} learned {skill} from {years} years of work ({kind}).",
+        var handover = kind == ServiceKind.MatchArchive
+            ? $"{learner.Name} learned cultural work by compiling {years} years of home and away records."
+            : $"{learner.Name} learned {skill} from {years} years of work ({kind}).";
+        AddRestrictedHistory(GroupService.Taught,handover,
             [group.Id],item.Id.Value,group.Id.Value,item.TriggeringHistoryId.Value,learner.Id.Value);
     }
 }

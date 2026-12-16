@@ -1,6 +1,6 @@
 namespace Terrace.Core;
 
-public enum ServiceKind { Away, Home, Community, Press }
+public enum ServiceKind { Away, Home, Community, Press, MatchArchive }
 
 /// <summary>One invitation per depth of service across the whole group. Only the first
 /// documented activity of each kind in a calendar year contributes to that specialty.</summary>
@@ -11,6 +11,7 @@ public static class GroupService
     public const string Print = "anniversary-print", Teach = "pass-the-work", Decline = "leave-in-records";
     public const string Source = "ServiceMilestone", Paid = "ServicePrinted", Taught = "ServiceTaught";
     public const string Expense = "Anniversary print";
+    public static string Subject(ServiceKind kind) => kind == ServiceKind.MatchArchive ? "home and away archive" : kind.ToString();
     public const int Window = 35, Cost = 45, Confidence = 5;
 
     public static EventDefinition Definition() => new(Key,Title,EventTriggerKind.GroupService,
@@ -27,6 +28,7 @@ public static class GroupService
 
     public sealed record Milestone(ServiceKind Kind, EventId[] Records)
     {
+        public MatchChronicle? Chronicle { get; init; }
         public int Years => Records.Length;
         public CharacterSkill Skill => Kind switch
         {
@@ -38,13 +40,26 @@ public static class GroupService
 
     public static (int Years, ServiceKind Kind, CharacterSkill Skill) Describe(WorldState world, TriggeredEvent e)
     {
-        if (e.DefinitionId != Key || At(world,e.OrganizationId,e.TriggeredOn) is not { } m)
+        if (e.DefinitionId != Key || ForOffer(world,e) is not { } m)
             throw new InvalidDataException("A service invitation needs a documented milestone.");
         return (m.Years,m.Kind,m.Skill);
     }
 
-    // Rebuild an offer from receipts, including old campaigns. Never grant a threshold retroactively.
-    public static Milestone? At(WorldState world, OrganizationId owner, DateOnly day)
+    // A later booking or print command on the same day must not change the subject
+    // of an already filed decision. Legacy proofs always use the original specialty.
+    public static Milestone? ForOffer(WorldState world,TriggeredEvent e) =>
+        world.History.Any(h => h.Type == MatchChronicle.Link && h.RelatedEntityIds.ElementAtOrDefault(1) == e.TriggeringHistoryId.Value)
+            ? Mixed(world,e.OrganizationId,e.TriggeredOn) : Specialty(world,e.OrganizationId,e.TriggeredOn);
+
+    private static Milestone? Mixed(WorldState world,OrganizationId owner,DateOnly day) =>
+        MatchChronicle.At(world,owner,day) is { } book
+            ? new Milestone(ServiceKind.MatchArchive,book.Records) { Chronicle = book } : null;
+
+    // Only the first paid year that completes a half-century can open the mixed record.
+    public static Milestone? At(WorldState world, OrganizationId owner, DateOnly day) =>
+        Specialty(world,owner,day) ?? Mixed(world,owner,day);
+
+    private static Milestone? Specialty(WorldState world, OrganizationId owner, DateOnly day)
     {
         IEnumerable<(ServiceKind Kind,DateOnly Day,EventId Record)> Work()
         {

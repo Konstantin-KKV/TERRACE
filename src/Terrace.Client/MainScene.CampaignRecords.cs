@@ -916,6 +916,7 @@ public partial class MainScene
         "ChantPerformance" => BiographyText("Chant performance","Заряд на трибуне"),
         "ChantTraditionEstablished" => BiographyText("Chant tradition established","Новая традиция трибуны"),
         "ChantTraditionRevived" => BiographyText("Chant tradition revived","Возвращение заряда"),
+        MatchChronicle.Link => BiographyText("Two generations on the stand","Два поколения на трибуне"),
         GroupService.Source => BiographyText("Years on the terrace", ServiceTitleRu),
         GroupService.Paid => BiographyText("Anniversary booklet", "Юбилейный сборник"),
         GroupService.Taught => BiographyText("Passing on experience", "Передача опыта"),
@@ -1084,6 +1085,10 @@ public partial class MainScene
             return entry.Type == CampaignSimulator.NpcSeatGiven
                 ? $"Даже после ухода одного из участников мест снова не хватало. {member.Name} едет за счёт места, которое уступает {witness.Name}."
                 : $"Раньше и для {witness.Name} места не хватило. На этот раз {witness.Name} едет, а {member.Name} остаётся дома.";
+        if (entry.Type == MatchChronicle.Link && _world.History.FirstOrDefault(h => h.Id == entry.Id &&
+            h.RestrictedTo?.Contains(GetSelectedOrganization().Id) == true) is { } attendance &&
+            MatchChronicle.At(_world,GetSelectedOrganization().Id,attendance.Date) is { } paired)
+            return AcrossGenerations(paired);
         if (entry.Type == ArchiveReturn.Signed && _world.History.FirstOrDefault(h => h.Id == entry.Id &&
             h.RestrictedTo?.Contains(GetSelectedOrganization().Id) == true) is { } coSigned)
             return ReturnCredit(coSigned);

@@ -6,9 +6,12 @@ public sealed partial class JsonCampaignStore
 {
     // Matchday, gathering and fanzine loaders run first. Resolve each annual receipt
     // against those objects, not a calendar counter or text in the archive.
-    private static void ValidateGroupService(WorldState world)
+    private static void ValidateGroupService(WorldState world,int version)
     {
         var index = IndexFor(world);
+        var generations = world.History.Where(h => h.Type == MatchChronicle.Link).ToList();
+        if (generations.Count > 0 ? version < MatchChronicleFormatVersion : version == MatchChronicleFormatVersion)
+            throw new InvalidDataException("A mixed match record needs a compatible format and witness sheet.");
         var offers = world.TriggeredEvents.Where(e => e.DefinitionId == GroupService.Key).ToList();
         var proofs = world.History.Where(h => h.Type is GroupService.Source or GroupService.Paid or GroupService.Taught).ToList();
         var charges = world.Transactions.Where(t => t.Category == GroupService.Expense).ToList();
@@ -31,11 +34,21 @@ public sealed partial class JsonCampaignStore
                 || !world.EventDefinitions.TryGetValue(e.DefinitionId,out var definition)
                 || e.EligibleCharacters.Count > 1 || e.EligibleCharacters.Any(c => !world.Characters.TryGetValue(c,out var person)
                     || person.Age(e.TriggeredOn) is < 18 or > 35 || person.ClubAffinity != group.ClubId || person.SteppedBackOn < e.TriggeredOn)
-                || GroupService.At(world,owner,e.TriggeredOn) is not { } m || !awarded.Add((owner,m.Years))
+                || GroupService.ForOffer(world,e) is not { } m || !awarded.Add((owner,m.Years))
                 || !source.RelatedEntityIds.SequenceEqual([owner.Value,..m.Records.Select(r => r.Value),..e.EligibleCharacters.Select(c => c.Value)]))
                 throw new InvalidDataException("Unproven or repeated service milestone.");
             proofs.Remove(source);
-            if (m.Kind is ServiceKind.Home or ServiceKind.Away)
+            if (m.Chronicle is { } book)
+            {
+                var link = generations.Find(h => h.RelatedEntityIds.ElementAtOrDefault(1) == source.Id.Value);
+                if (link == null || !IsPrivate(link) || link.Date != source.Date || link.Description != MatchChronicle.Caption ||
+                    link.Provenance != DataProvenance.Simulated || link.Id.Value == Guid.Empty ||
+                    e.EligibleCharacters.Any(person => person != book.Newcomer) ||
+                    !link.RelatedEntityIds.SequenceEqual(book.References(owner,source.Id)))
+                    throw new InvalidDataException("Attendance does not support this intergenerational match record.");
+                generations.Remove(link);
+            }
+            if (m.Kind is ServiceKind.Home or ServiceKind.Away or ServiceKind.MatchArchive)
                 foreach (var receipt in m.Records)
                 {
                     var plan = index.Visit(receipt.Value);
@@ -77,6 +90,6 @@ public sealed partial class JsonCampaignStore
                 throw new InvalidDataException("Invalid handover of service.");
             proofs.Remove(result);
         }
-        if (charges.Count != 0 || proofs.Count != 0) throw new InvalidDataException("Orphaned service evidence.");
+        if (generations.Count != 0 || charges.Count != 0 || proofs.Count != 0) throw new InvalidDataException("Orphaned service evidence.");
     }
 }
