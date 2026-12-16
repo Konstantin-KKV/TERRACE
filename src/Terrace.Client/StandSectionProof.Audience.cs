@@ -251,12 +251,12 @@ public partial class StandSectionProof
     {
         _nearTreadHeight = 0;
         if (_audience is not { } publicView || _view == null || _cutouts == null) return;
-        float density = publicView.Density(IsResult ? EndPhase.Match : EndPhase.Arrival, _visitorSide);
+        float density = PublicDensity(publicView, IsResult ? EndPhase.Match : EndPhase.Arrival);
         if (_replayTime >= 0)
         {
             float t = (float)_replayTime;
-            density = Mathf.Lerp(publicView.Density(EndPhase.Arrival,_visitorSide),density,Mathf.SmoothStep(0,.92f,t));
-            density = Mathf.Lerp(density,publicView.Density(EndPhase.Departure,_visitorSide),Mathf.SmoothStep(2.98f,3.48f,t));
+            density = Mathf.Lerp(PublicDensity(publicView, EndPhase.Arrival),density,Mathf.SmoothStep(0,.92f,t));
+            density = Mathf.Lerp(density,PublicDensity(publicView, EndPhase.Departure),Mathf.SmoothStep(2.98f,3.48f,t));
         }
         var (rows, seats, rise, aisle, edge) = _view.Key switch
         {
