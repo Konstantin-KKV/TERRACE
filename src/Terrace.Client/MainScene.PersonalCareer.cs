@@ -1311,6 +1311,7 @@ public partial class MainScene
                 var choice = roles[index];
                 var label = choice.Kind switch
                 {
+                    CareerCommitmentKind.Apply => BiographyText(choice.Label, $"Подать заявку в группу «{organization.Name}»"),
                     CareerCommitmentKind.Retire => BiographyText(choice.Label, "Перейти в ветераны"),
                     CareerCommitmentKind.ReturnToActivity => BiographyText(choice.Label, "Вернуться к активной жизни в группе"),
                     CareerCommitmentKind.Promote => BiographyText(choice.Label, choice.Label == "Take an active member role"
@@ -1402,7 +1403,7 @@ public partial class MainScene
                 && (organization.Members.ContainsKey(item.To) || introductions.Contains(item.To)))
             .GroupBy(item => item.To).ToDictionary(item => item.Key, item => item.Last());
         var stories = choices.Where(c => c.Story != null).Select(c => c.Story!.Learner).ToHashSet();
-        var current = choices.Where(c => c.Outreach != null || c.Debrief != null || !organization.Members.ContainsKey(c.Counterpart!.Value))
+        var current = choices.Where(c => c.GuestInvitation is { Block: null } || c.Outreach != null || c.Debrief != null || !organization.Members.ContainsKey(c.Counterpart!.Value))
             .Select(c => c.Counterpart!.Value).ToHashSet();
         var people = choices.Select(item => item.Counterpart!.Value).Concat(ties.Keys).Distinct()
             .OrderByDescending(stories.Contains)
@@ -1484,7 +1485,23 @@ public partial class MainScene
             {
                 var key = $"person-{choice.Kind}-{person.Value}";
                 var caption = PersonActionLabel(choice.Kind);
-                if (choice.Outreach is { } outreach)
+                if (choice.GuestInvitation is { } invitation)
+                {
+                    var stamp = invitation.Visit.Mine;
+                    var stop = OverviewDate(DateOnly.FromDayNumber(Math.Min(DateOnly.MaxValue.DayNumber,
+                        stamp.Date.DayNumber + GuestConversation.Days)));
+                    caption = invitation.Block != null ? BiographyText("After the trip · 2h", "После выезда · 2 ч")
+                        : invitation.Topic switch
+                        {
+                            GuestTopic.TravelDuty => BiographyText("Review the journey · 2h", "Обсудить дорогу · 2 ч"),
+                            GuestTopic.Album => BiographyText("Discuss the album · 2h", "Обсудить альбом · 2 ч"),
+                            _ => BiographyText("Accept invitation · 2h", "Познакомиться · 2 ч")
+                        };
+                    var details = $"{OverviewDate(stamp.Date)} · {AtlasCityLabel(stamp.City)}";
+                    if (invitation.Block == null) details += BiographyText($" · until {stop}", $" · до {stop}");
+                    OverviewLabel(contact, details, 17, Burgundy).Name = $"guest-contact-{person.Value}";
+                }
+                else if (choice.Outreach is { } outreach)
                 {
                     caption = choice.Kind == CareerCommitmentKind.Mentor
                         ? _world.Characters[person].Skills.Contains(CharacterSkill.Logistics)
@@ -1528,6 +1545,7 @@ public partial class MainScene
                     return CareerRecordText(career.Commitments[^1], id, result);
                 }, choice.Story == null ? key : $"person-{CareerCommitmentKind.MeetSupporter}-{person.Value}"));
                 button.Name = key;
+                if (choice.GuestInvitation is { Block: null }) button.SetMeta("guest_invite", true);
                 if (choice.Story is { } source)
                 {
                     button.Name = person == people[0] ? "career-share-history" : $"career-share-history-{person.Value}";
@@ -1895,6 +1913,13 @@ public partial class MainScene
             return $"Из личных средств потребуется {reason[costPrefix.Length..^costSuffix.Length]} ед.";
         return reason switch
         {
+            GuestInvitation.Expired => "Дождитесь следующего совместного выезда.",
+            GuestInvitation.Later => "Сегодня у собеседника другие планы.",
+            GuestInvitation.Declined => "Встречаться пока не хотят.",
+            GuestInvitation.Local => "Вы сейчас в разных городах.",
+            GuestInvitation.Familiar => "Пока рано. Встретьтесь ещё раз на выезде.",
+            GuestInvitation.Previous => "Этот выезд вы уже обсудили.",
+            GuestInvitation.Notes => "Добавьте в альбом запись об этом матче, чтобы обсудить её вместе.",
             "You have already done this today." => "Сегодня это занятие уже было.",
             "This is already on today's record." => "Сегодня это уже записано в дневнике.",
             "The logistics course is complete." => "Курс логистики пройден.",
@@ -1976,6 +2001,18 @@ public partial class MainScene
     private string CareerRecordText(CareerCommitment commitment, CharacterId owner, string text)
     {
         if (text is null) return BiographyText("Entry unavailable", "Запись недоступна");
+        if (commitment.Kind == CareerCommitmentKind.MeetSupporter && commitment.Subject is { } game
+            && commitment.Counterpart is { } guest && _world.PassportStamps.FirstOrDefault(s =>
+                s.FixtureId.Value == game && s.CharacterId == owner) is { } visit)
+        {
+            var who = CharacterName(guest);
+            var where = $"{AtlasCityLabel(visit.City)} · {OverviewDate(visit.Date)}";
+            var ids = _world.History.First(h => h.Id == commitment.RecordId).RelatedEntityIds;
+            if (ids.Count == 6) return BiographyText($"Met {who} after the trip · {where}", $"Знакомство после выезда · {who} · {where}");
+            if (_world.Career?.Duties?.Any(d => d.Record.Value == ids.Last()) == true)
+                return BiographyText($"Reviewed the journey with {who} · {where}", $"Разговор о дороге · {who} · {where}");
+            return BiographyText($"Discussed the album with {who} · {where}", $"Обмен впечатлениями по альбому · {who} · {where}");
+        }
         if (commitment.Kind == CareerCommitmentKind.Contribute) return ContributionText(_world.Career,commitment);
         if (commitment.Kind == CareerCommitmentKind.ShareHistory && commitment.Subject is { } sourceId
             && commitment.Counterpart is { } student && _world.Fixtures.FirstOrDefault(f => f.Id.Value == sourceId) is { } original)

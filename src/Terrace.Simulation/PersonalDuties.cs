@@ -34,10 +34,10 @@ public sealed partial class CampaignSimulator
         var group = RequireDuty(id, CareerDutyKind.ArrangeTravel);
         var fixture = GetFixture(fixtureId);
         if (VenueOf(group, fixture) != MatchdayVenue.Away) return [];
-        var roster = FixtureRoster(group, fixture).Count;
-        return AvailableMatchdayOptions(group, fixture, MatchdayVenue.Away).Select(option => QuoteMatchdayOption(group, option, fixture))
-            .Select(option => new MatchdayPlanPreview(option, roster, SeatsFor(option.Capacity, roster), group.Cash - option.Cost,
-                MatchdayPlanBlockedReason(group, fixture, option)) { BookingDays = MatchdayBookingDays(id, fixture.Id, option) }).ToList();
+        // A delegated member can pay without taking over the group. Reuse the group's actual
+        // allocation and rota, replacing only the authority check with this duty's permission.
+        return PreviewMatchdayOptions(id, fixtureId).Select(offer =>
+            offer with { UnavailableReason = MatchdayPlanBlockedReason(group, fixture, offer.Option) }).ToList();
     }
 
     public MatchdayPlan ArrangePersonalGroupTravel(OrganizationId id, FixtureId fixtureId, string optionId)

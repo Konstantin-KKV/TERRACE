@@ -172,7 +172,9 @@ public sealed partial class JsonCampaignStore
 
             var references = new[] { career.CharacterId.Value, item.OrganizationId?.Value, item.Counterpart?.Value, item.Subject }
                 .Where(reference => reference.HasValue).Select(reference => reference!.Value).ToArray();
-            if (!InstitutionRecord(world, item.RecordId, "CareerCommitment", item.On, references))
+            var type = item.Kind == CareerCommitmentKind.MeetSupporter && item.Subject != null
+                ? GuestConversation.Evidence : "CareerCommitment";
+            if (!InstitutionRecord(world, item.RecordId, type, item.On, references))
                 throw new InvalidDataException($"Career commitment {item.RecordId.Value} has no matching historical record.");
             lastDate = item.On;
             if (item.Kind == CareerCommitmentKind.Retire)
@@ -242,7 +244,7 @@ public sealed partial class JsonCampaignStore
 
     private static bool CareerSubjectMatches(WorldState world, PersonalCareer career, CareerCommitment item) => item.Kind switch
     {
-        CareerCommitmentKind.MatchDebrief or CareerCommitmentKind.ShareHistory or CareerCommitmentKind.Contribute => true, // Validated with their own receipts.
+        CareerCommitmentKind.MeetSupporter or CareerCommitmentKind.MatchDebrief or CareerCommitmentKind.ShareHistory or CareerCommitmentKind.Contribute => true, // Validated with their own receipts.
         CareerCommitmentKind.VouchForTrainee => ValidSponsorship(world, career, item),
         CareerCommitmentKind.Apply => world.MembershipCandidacies.Any(bid => bid.Id.Value == item.Subject
             && bid.CharacterId == career.CharacterId && bid.OrganizationId == item.OrganizationId && bid.NominatedOn == item.On),

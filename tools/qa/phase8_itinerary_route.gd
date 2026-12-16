@@ -126,6 +126,44 @@ func run() -> void:
     if not await reload_career() or not await click("read-career-path",true): return
     if not await click("career-path-Matches",true): return
     if not await capture_folio("05-history.png",node("career-path-detail")): return
+    if args.has("--introductions") and not await meet_traveller(): return
     if not check(checksum == FileAccess.get_sha256(source), "Source changed"): return
     print("GODOT ITINERARY PASS ", choose("EN","RU"), " ", root.size, " total=",first.Cost+last.Cost)
     root.close_requested.emit()
+
+func meet_traveller() -> bool:
+    if not await click("campaign-advance-day", true): return false
+    var before := await read_pointer_save()
+    if not check(before.CurrentDate == "2026-07-26" and before.PersonalCareer.Commitments.is_empty(),
+        "Travelling should not force an introduction"): return false
+    if not await click("read-membership",true): return false
+    var selector := node("career-group") as OptionButton
+    if not check(selector != null, "Missing group selector"): return false
+    for option in selector.item_count:
+        if selector.get_item_text(option) == "Test party 3":
+            selector.select(option)
+            selector.item_selected.emit(option)
+            break
+    for frame in 6: await process_frame
+    var invite: Button
+    for action in current_scene.find_children("person-MeetSupporter-*","Button",true,false):
+        if action.has_meta("guest_invite") and not action.disabled and action.is_visible_in_tree():
+            invite = action
+            break
+    if invite == null: await capture("no-guest-invite.png")
+    if not check(invite != null,"Missing guest invitation"): return false
+    var key := str(invite.name)
+    if not await capture_folio("06-before.png",invite): return false
+    if not await click(key,true): return false
+    var after := await read_pointer_save()
+    if not check(after.PersonalCareer.Commitments.size() == 1 and after.Transactions.size() == before.Transactions.size(),
+        "Meeting was not recorded or resulted in an unexpected debit"): return false
+    var meeting: Dictionary = after.PersonalCareer.Commitments[0]
+    if not check(meeting.Hours == 2 and meeting.Subject != null and key.ends_with(meeting.Counterpart.Value),
+        "The invitation lost its witness, fixture or time"): return false
+    var receipt: Array = after.History.filter(func(r): return r.Type == "PrivateGuestConversation")
+    if not check(receipt.size() == 1 and receipt[0].RelatedEntityIds.size() == 6, "Missing private receipt"): return false
+    if not await capture_folio("07-after.png",node(key)): return false
+    if not await reload_career(): return false
+    var resumed := await read_pointer_save()
+    return check(resumed.PersonalCareer.Commitments == after.PersonalCareer.Commitments, "Private meeting changed on reload")

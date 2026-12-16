@@ -6,6 +6,7 @@ public sealed record CareerChoice(string Label, string? UnavailableReason, Caree
     CharacterId? Counterpart = null, PolicyPosition? Position = null)
 {
     public MatchDebrief? Debrief { get; init; }
+    public GuestInvitation? GuestInvitation { get; init; }
     public CareerOutreach? Outreach { get; init; }
     public VeteranStory? Story { get; init; }
 }
@@ -60,8 +61,16 @@ public sealed partial class CampaignSimulator
             }
         }
 
+        var invitations = GuestInvitations(career, organization);
         foreach (var member in VotingMembers(organization).Where(item => item != career.CharacterId))
-            Add(CareerCommitmentKind.MeetSupporter, $"Spend time with {Name(member)}", member);
+        {
+            var meet = CareerCommitmentKind.MeetSupporter;
+            if (invitations.TryGetValue(member, out var invite))
+                choices.Add(new CareerChoice($"Talk with {Name(member)} after the match",
+                    CareerChoiceBlockedReason(career, meet, organization, member, null) ?? invite.Block, meet, member)
+                    { GuestInvitation = invite });
+            else Add(meet, $"Spend time with {Name(member)}", member);
+        }
         if (status == MembershipStatus.Veteran)
             foreach (var newcomer in organization.Members.Where(item => item.Value is MembershipStatus.NewMember or MembershipStatus.RegularMember)
                          .Select(item => item.Key).OrderBy(item => item.Value))
@@ -100,6 +109,9 @@ public sealed partial class CampaignSimulator
         if (CareerChoiceBlockedReason(career, kind, organization, counterpart, position, knownStory: lesson?.Story) is { } reason)
             throw new InvalidOperationException(reason);
 
+        if (kind == CareerCommitmentKind.MeetSupporter &&
+            GuestInvitations(career, organization).TryGetValue(counterpart!.Value, out var invitation))
+            return AcceptGuestInvitation(career, invitation);
         var supporter = career.CharacterId;
         Guid? subject = null;
         var summary = kind switch

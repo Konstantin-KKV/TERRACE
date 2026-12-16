@@ -6,7 +6,7 @@ using Terrace.Simulation;
 
 namespace Terrace.Persistence.Tests;
 
-public sealed class GuestAdmissionTests
+public sealed partial class GuestAdmissionTests
 {
     private static (WorldState World, CampaignSimulator Sim, OrganizationId A, OrganizationId B, Fixture Match, Fixture Next)
         Start(int first = 3, int second = 8)

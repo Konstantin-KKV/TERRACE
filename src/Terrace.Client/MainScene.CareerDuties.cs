@@ -168,6 +168,10 @@ public partial class MainScene
                 fixturePicker.Select(index);
                 var fixture = fixtures[index];
                 fixturePicker.ItemSelected += row => { _dutyFixture = fixtures[(int)row].Id; DrawDuty(); };
+                if (_simulator.GuestTickets(fixture.Id, group.Id) is { } seats)
+                    OverviewLabel(details, BiographyText(
+                        $"Visitor tickets available to the group · {seats.ForGroups}/{seats.Capacity} · release {OverviewDate(seats.Release)}",
+                        $"Группе доступны гостевые билеты · {seats.ForGroups} из {seats.Capacity} · снятие резерва {OverviewDate(seats.Release)}"), 17, Burgundy);
                 foreach (var offer in _simulator.PersonalGroupTravelOffers(group.Id, fixture.Id))
                 {
                     var action = RoomLink(details, OptionLabel(offer.Option.Id) + $" · {Money(offer.Option.Cost)} · " + CareerUi("hours-short",dutyHours), () => RunCareerAction(() =>
@@ -177,8 +181,8 @@ public partial class MainScene
                     }));
                     action.Name = "career-duty-" + offer.Option.Id;
                     SetAvailability(action, offer.UnavailableReason);
-                    OverviewLabel(details, BiographyText($"Seats taken {offer.ProjectedAttendance}/{offer.EligibleRoster} · group cash after booking {Money(offer.BalanceAfter)}",
-                        $"Поедут {offer.ProjectedAttendance} из {offer.EligibleRoster} · в кассе после брони {Money(offer.BalanceAfter)}"), 17, MutedInk);
+                    OverviewLabel(details, BiographyText($"Expected attendance {offer.ProjectedAttendance}/{offer.EligibleRoster} · group cash after booking {Money(offer.BalanceAfter)}",
+                        $"Прогноз явки {offer.ProjectedAttendance} из {offer.EligibleRoster} · в кассе после брони {Money(offer.BalanceAfter)}"), 17, MutedInk);
                 }
             }
             else if (kind == CareerDutyKind.EditIssue)

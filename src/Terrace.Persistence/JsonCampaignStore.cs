@@ -558,6 +558,7 @@ public sealed partial class JsonCampaignStore
         ValidateCareerProgression(snapshot, world);
         ValidateVeteranStories(snapshot, world);
         ValidateCareerDuties(snapshot, world);
+        ValidateGuestConversations(world);
         ValidateCityVisits(world,snapshot.FormatVersion);
         RecordPhase("career");
         LoadRegionalEconomy(snapshot, world);
