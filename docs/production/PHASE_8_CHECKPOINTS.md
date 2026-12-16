@@ -85,3 +85,8 @@ This history records exact implementation revisions in subsequent evidence commi
 | 56d6d35 | Profile preferences | 411 + 616 together with the calendar refinements. Keyboard and pointer choices, cold start, duplicate rejection and absent catalog. |
 | a5cd031 | [Load timings](PHASE_8_LONG_ADVANCE.md) | Same suite. Year 25 and 50 output digests match. Peer route refused an incorrectly named harness variable, then passed with the dedicated runner and the original synthetic fixture. |
 | 6e4a0c2 | [Personal ticket gift](../qa/PHASE_8_TICKET_GIFTS.md) | 411 + 619. RU 720p and EN 1080p museum and exhibition. Both auction outcomes retested. |
+| 8d95b11 | [Saved projects](PHASE_8_PROJECTS.md) | 411 + 625. RU 720p and EN 1080p paid six, filed during production, three reloads each. RU counter retest. |
+| 0c0140f | [Second century](PHASE_8_BALANCE_AND_PERFORMANCE.md) | Seed 2026, six verified store reloads, census, institution and checksum evidence. Both earlier controls lacked any ownership case. |
+| 35a804f | [Regional ownership](PHASE_8_REGIONAL_REVIEWS.md) | 411 + 626. Two linked native cases plus the original hearing. Fifty-season control after intervention and two ten-year comparisons. |
+| 4c23dae | [Independent zine](PHASE_8_INDEPENDENT_PUBLICATION.md) | 411 + 637. Six five-year finance trials. Small EN print sold 8 and earned 8.40. Large RU run sold 3 and lost 36 after discount. Gift regression passed. |
+| daae1af | [Display case](../qa/PHASE_8_HEADQUARTERS_CASE.md) | 411 + 640. Filter, fitted room, receipt and exhibition in both languages plus English gift route. |

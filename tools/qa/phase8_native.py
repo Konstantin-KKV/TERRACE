@@ -34,6 +34,20 @@ CASES = {
     "pair": ("second_sector", "TWO SECTORS", []),
     "omit": ("second_sector", "TWO SECTORS WITHDRAWAL", ["--withdraw"]),
     "peer": ("peer", "BALANCE", ["--capacity"]),
+    "regional": ("regional_review", "REGIONAL", ["--capacity"]),
+    "hearing": ("access", "ACCESS", []),
+    "casefile": ("ticket_gift", "HQ CASE", ["--hq-case"]),
+    "gift": ("ticket_gift", "TICKET GIFT", []),
+    "sold": ("ticket_charity", "TICKET CHARITY", []),
+    "reserve": ("ticket_charity", "TICKET CHARITY", ["--high"]),
+    "patch": ("workshop_goods", "LOCAL GOODS", []),
+    "jacket": ("workshop_goods", "LOCAL JACKET", ["--jacket"]),
+    "postcard": ("workshop_goods", "LOCAL POSTCARD", ["--postcard"]),
+    "projects": ("workshop_projects", "PROJECTS", []),
+    "pressrun": ("publication", "INDEPENDENT PRINT", []),
+    "overstock": ("publication", "INDEPENDENT PRINT", ["--overstock","--keyboard"]),
+    "initials": ("circuit_portraits", "CIRCUIT ART", ["--without-local-kit"]),
+    "portrait": ("circuit_portraits", "PORTRAIT CHOICE", ["--portrait-choice"]),
 }
 SIZES = {"ru": (1280,720), "en": (1920,1080)}
 ERROR = re.compile(r"ERROR:|Unhandled exception|ObjectDB instances leaked|FATAL:|SCRIPT ERROR")
@@ -55,6 +69,19 @@ def verdict(code, text, case, lang, size, captures):
         return "wrong language"
     if case == "peer" and "GODOT PHASE8 PEER PASS " not in text:
         return "incorrect peer path"
+    if case == "regional" and "GODOT BALANCE PASS " + lang.upper() not in text:
+        return "missing source integrity check"
+    if case in ("sold","reserve"):
+        expected = "funded" if case == "sold" else "unsold"
+        if not any(line.rstrip().endswith(" "+expected) for line in completed):
+            return "wrong auction outcome"
+    if case == "initials" and not any("0 illustrations" in line and "7 initials" in line for line in completed):
+        return "wrong fallback art"
+    if case in ("pressrun","overstock"):
+        totals = [m.groups() for line in completed
+                  if (m := re.search(r"\bsold (\d+)(?:\.0+)? .*recycled (\d+)(?:\.0+)? ",line))]
+        if not any((int(sold),int(left)) == ((8,0) if case == "pressrun" else (3,37)) for sold,left in totals):
+            return "wrong print outcome"
     if case == "relations" and not any(p.name == "06-corrupt.png" for p in captures):
         return "missing broken save check"
     if case == "alias" and not any(p.name == "02b-private.png" for p in captures):
@@ -77,16 +104,19 @@ def main():
     parser.add_argument("--godot", default=os.environ.get("GODOT_BIN") or shutil.which("godot"))
     parser.add_argument("--language", choices=["ru","en","both"], default="both")
     parser.add_argument("--peer-slot", type=Path, help="Synthetic output of Terrace.CityStudy --peer-slot")
+    parser.add_argument("--regional-slot", type=Path, help="Synthetic output of Terrace.CityStudy --regional-slot")
     parser.add_argument("--only", nargs="+", choices=list(CASES))
     parser.add_argument("--timeout", type=int, default=240, help="Wall time limit per route in seconds")
     args = parser.parse_args()
     if not args.godot or args.timeout < 1:
         parser.error("Supply Godot .NET with --godot and a positive timeout.")
-    selected = args.only or [k for k in CASES if k!="peer" or args.peer_slot]
-    if "peer" in selected and not args.peer_slot:
-        parser.error("Peer requires --peer-slot with the prepared synthetic input.")
-    if not args.only and not args.peer_slot:
-        print("Peer excluded. Supply the synthetic linked slot to include this route.")
+    slots = {"peer":args.peer_slot,"regional":args.regional_slot}
+    selected = args.only or [k for k in CASES if k not in slots or slots[k]]
+    for key, file in slots.items():
+        if key in selected and not file:
+            parser.error(f"{key} requires --{key}-slot with its prepared synthetic input.")
+        if not args.only and not file:
+            print(f"{key} excluded. Supply --{key}-slot to include this route.")
     base = ROOT / "Local-TERRACE" / "p8" / "native"
     base.mkdir(exist_ok=True,parents=True)
     out = Path(tempfile.mkdtemp(dir=base,prefix="run-"))
@@ -108,8 +138,8 @@ def main():
                 folder.mkdir()
                 log = folder / "run.log"
                 env = dict(os.environ,TERRACE_CAPTURE_DIR=str(folder),TERRACE_QA_DRAIN_MANAGED_SCENES="1")
-                if case=="peer":
-                    env["TERRACE_QA_CAREER_SLOT"] = str(args.peer_slot.resolve(strict=True))
+                if case in slots:
+                    env["TERRACE_QA_CAREER_SLOT"] = str(slots[case].resolve(strict=True))
                 cmd = [args.godot,"--path",str(CLIENT),"--windowed","--max-fps","75","--resolution",resolution,
                        "--rendering-method","gl_compatibility","--audio-driver","Dummy","--quit-after","4600",
                        "--script",str(ROOT/"tools"/"qa"/("phase8_"+script+"_route.gd")),

@@ -61,3 +61,9 @@ Current highest optional format v57. [Self-records](PHASE_8_SELF_RECORDS.md) tak
 The integrated client supports numbered editions (v58), a restricted court project (v59) and anonymous museum donations (v61). The studio shelf is reserved at v60. Current source and native evidence are in the [checkpoint table](PHASE_8_CHECKPOINTS.md). The optional portrait catalog stays outside Git. Keep the 9996602 internal app available while testing its successor.
 
 Use the [institution census](PHASE_8_PEER_INSTITUTIONS.csv) to reproduce the absence of cases and shortage of late event variety. Next run the same observer protocol for seed 2026, attach an autonomous dated trigger to actual linked league history and retest the paid admission and hearing paths. Existing observer controls predate this change. Preserve them as controls. An observed leadership turnover is different from a constitutional change.
+
+## After daae1af
+
+The optional version ladder through v64 covers shelf, donation, publication, room custody and regional transfer. Integrated build and [native cases](PHASE_8_CHECKPOINTS.md) pass. The independent clean restore at a9ea035 passed 411 simulation and 619 persistence tests. Two passive centuries confirmed a missing institutional trigger. Recheck [the intervention](PHASE_8_REGIONAL_REVIEWS.md) before changing any movement rule. Two ownership cases and twelve hearings in fifty years still leave turnover, event breadth and voluntary responses open.
+
+Next verify the ticket wishlist, alternative print suppliers, independent commissions and linked receipts. Keep unsupported countries, late opportunity diversity, tutorial expansion and human review in the register. Use a fresh generated slot for each new control. Never put original photos, kit roots or live campaigns into the source recovery.
