@@ -5,3 +5,7 @@ Branch mac/phase-8, base e207e86ee4544186db1994403c673e233a22c7a4. Use git rev-p
 On 16 December 2026 the Intel Mac reported macOS 14.3.1, SDK 8.0.134, Godot 4.7.2 .NET, OpenGL Compatibility and Radeon Pro 5300. Build Terrace.sln and import src/Terrace.Client. StartScene.tscn leads to the existing campaign. Preserve the active scheduler, pack importer, archival pricing and save chain. Work under Local-TERRACE/p8 with isolated QA profiles. No private content in the branch.
 
 Next integrate the registry with the existing regional circuit, dated affiliations, native starts and retained world snapshots. The editor guidance, personal media and access policy tracks can exercise the existing pilot independently. Review save format selection together before integrating changes. Preserve optionality of the older records. Track unverified outcomes in [issues](PHASE_8_ISSUES.md).
+
+## After 5a38fed
+
+The existing circuits now provide twelve selectable starts and an isolated teaching workflow is live. Check the [change evidence](PHASE_8_CHECKPOINTS.md). Next integrate the optional independent reports, institutional decisions and handbook, verify combinations of versions 41–43, and implement split-year play using verified dates and distinct fictional identities. Maintain separate active content and source-only ground entries. Do not copy the full directive into the repository.
