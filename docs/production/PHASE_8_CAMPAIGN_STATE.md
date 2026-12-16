@@ -169,3 +169,7 @@ The registers have 169 implemented (104 scoped passes and 65 to recheck), 558 pa
 ## Through 925aae6
 
 182 implemented (120 scoped passes and 62 to recheck), 555 partial, 52 missing, one blocked. 1,307 automated cases passed. Optional format 98 uses ordinary internal questions and the dated programme vote. A rule change preserves past purchases. Next compare known opinion with the current rule and exercise abstention and minority compromise.
+
+## Through d031a26
+
+185 implemented (123 scoped passes and 62 to recheck), 552 partial, 52 missing, one blocked. 1,311 tests passed. Latest print controls include a failed appeal, an abstention, a second league display and two linked paid orders. Continue the Puerto Calandra pilot using an independently dated institutional review. Keep the history of earlier receipts intact.

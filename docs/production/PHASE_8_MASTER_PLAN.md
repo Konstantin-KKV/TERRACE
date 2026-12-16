@@ -519,3 +519,7 @@ V161, V191, V221 and V405 have a paired native [preference comparison](../qa/PHA
 ## After 925aae6
 
 V501 and V596 now have [paired expression rules](../qa/PHASE_8_TERRACE_MANDATE.md) with one-year reconsideration and personal and leadership routes. Reuse these decisions for current composition, explicit abstention, objections and compromise. Keep public, private and historical information distinct. Test changing membership and protected data before wider recruitment and succession changes.
+
+## After d031a26
+
+V501 and V596 now include the [live distribution, vote, actual prior service and amendment](../qa/PHASE_8_TERRACE_MANDATE.md). Wider recruitment and faction work remains open. Follow the completed print and the cultural control through local institutions. V621 and V701 require dated links between jurisdictions, independent football decisions, preserved personal records and actual consequences for new orders. Do not assign citizenship through geography.

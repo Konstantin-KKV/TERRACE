@@ -128,3 +128,7 @@ In Screen and sound choose brief health and household notices. Look at Work and 
 ### May the group put its name to an appeal?
 
 Choose the Customs House Stand in Puerto Calandra, seed 99. Begin a personal career as Damián, file the question under Duties, wait a week and vote for neutrality. Compare Ileana's vote to consider each appeal. In organization mode combine the old landing and the open book of the stand in the workshop. Check both choices, the programme deadline and the link from the paid receipt to the original vote. See [the complete comparison](../qa/PHASE_8_TERRACE_MANDATE.md).
+
+### Try a second motion
+
+Start in Puerto Calandra in the fictional circuits as Inés Calderón. Table neutrality, wait a week, abstain and reload. Check the first round and return a week later. Vote to allow separate hearings. In your profile give strong private importance to opposing public campaigning. Compare current public opinions with the historical votes. In organization mode sign a visible local print, submit it and try an appeal. Ask for the same design with just its history if the appeal loses. Check the price, the actual archive caption and the rule on the receipt. In another campaign take a first approved appeal to the ground and compare repeating it with and without meetings between actual holders.

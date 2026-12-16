@@ -162,3 +162,5 @@ This history records exact implementation revisions in subsequent evidence commi
 | 9f1121d | [Live settings](../qa/PHASE_8_ACCESSIBILITY.md) | 416 + 883 and 15 observer tests. Ten native case runs plus four paid display and two mixer journeys. Rechecked 92 historical pairs and 580 images. |
 | 37e79e4 | Preferences recovery | Independent clone, tree, fsck, build and 1,299 tests. 398 captures, 19-image selection and six prior recordings verified. |
 | 925aae6 | [Stand neutrality](../qa/PHASE_8_TERRACE_MANDATE.md) | 416 + 891 and 15 observer tests. Fourteen native runs with 104 captures. Rechecked 106 distinct route and language pairs with 684 images across revisions. |
+| 3e78009 | Mandate recovery | Independent clone and 1,307 passing cases. Verified 411 captures, 19-image selection and six earlier recordings. Intel runtime passed with local art present and absent. |
+| d031a26 | [Cultural compromise](../qa/PHASE_8_TERRACE_MANDATE.md) | 416 + 895 and 15 observer tests. Two native runs of the case matrix with 16 and 12 paths respectively. Historical inventory rechecked for 112 case and language pairs with 748 captures. |
