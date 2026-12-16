@@ -57,6 +57,56 @@ CASES = {
     "overstock": ("publication", "INDEPENDENT PRINT", ["--overstock","--keyboard"]),
     "initials": ("circuit_portraits", "CIRCUIT ART", ["--without-local-kit"]),
     "portrait": ("circuit_portraits", "PORTRAIT CHOICE", ["--portrait-choice"]),
+    "sandbox": ("sandbox", "LOCAL WORLD", []),
+    "localportrait": ("local_portrait", "LOCAL PORTRAIT", []),
+    "symbols": ("symbols", "SYMBOLS", []),
+    "artcredit": ("yearbook_art", "ART AWARDS", []),
+    "cupcredit": ("yearbook_cup", "CUP CREDIT", []),
+    "favourites": ("sporting_favourites", "SPORTING FAVOURITES", []),
+    "jointcover": ("joint_cover", "JOINT COVER", []),
+    "society": ("society", "SOCIETY", []),
+    "shift": ("away_shift", "AWAY SHIFT", []),
+    "newjob": ("away_shift", "AWAY SHIFT", ["--new-job", "--keyboard"]),
+    "pledge": ("away_shift", "AWAY SHIFT", ["--league", "--keyboard"]),
+    "rail": ("away_shift", "AWAY SHIFT", ["--league", "--personal"]),
+}
+# Keys that share the same synthetic opening must never silently use a different input.
+SLOT_OPTIONS = {
+    "peer": "peer", "regional": "regional", "witness": "witness", "private": "witness",
+    "shift": "shift", "newjob": "shift", "pledge": "league", "rail": "league",
+}
+
+# Exact Godot lines in observer order. Some child observers return to the parent
+# for a final check (including a digest check on prepared career slots).
+ART = "ART CAREER PASS {size} {lang} work=3h artist=12 contributor=4 displays=1"
+COURT = "COURT PASS {lang} {size} classes, withdrawal, semifinal, placement, history, save/load"
+JULY = "BALANCE PASS {lang} 2026-07-15 {size}"
+JANUARY = "BALANCE PASS {lang} 2027-01-06 {size}"
+PROOFS = {
+    "sandbox": (["LOCAL WORLD PASS {lang} {size} countries=2 user_clubs=8 fixtures=36 protected=1"],
+                ["01-local", "02-invalid", "03-checked", "04-hq", "05-slot", "06-world", "07-opponent"]),
+    "localportrait": (["LOCAL PORTRAIT PASS {lang} {size} initials P-267 reload restored"],
+                      ["01-chosen", "02-return"]),
+    "symbols": (["SYMBOLS PASS {lang} {size} dated country, union, regional artwork, private covers and reload"],
+                ["01-register", "02-workshop", "03-personal", "04-yearbook"]),
+    "artcredit": ([ART, "ART AWARDS PASS {size} {lang} brief=f5d8c4470b7ef11e35a76973411af36a quality=44"],
+                  ["06-credit", "07-played", "08-credit", "09-original", "10-closed"]),
+    "cupcredit": (["CUP CREDIT PASS {lang} {size} place=4 semifinal-only=1", COURT],
+                  ["08-semifinal", "10-table", "11-yearbook", "12-source"]),
+    "favourites": (["SPORTING FAVOURITES PASS {lang} {size} chosen player, dated note, yearbook, two reloads, withdrawal", COURT],
+                   ["10-table", "12-sports-book", "13-annual", "14-memory"]),
+    "jointcover": ([ART, "JOINT COVER PASS {lang} {size} gross=24 partner=6 owner=18"],
+                   ["06-credit", "07-played", "08-quote", "09-share", "10-ledger"]),
+    "society": (["SOCIETY PASS {lang} {size} hockey, football excluded, basketball, two receipts and reload"],
+                ["01-football-or-hockey", "02-football-locked", "03-gate", "04-basketball"]),
+    "shift": (["AWAY SHIFT PASS {lang} changed=false day=2026-07-22 debits=1 stamps=1", JULY],
+              ["01-terms", "02-signed", "03-worked"]),
+    "newjob": (["AWAY SHIFT PASS {lang} changed=true day=2026-07-23 debits=0 stamps=0", JULY],
+               ["01-terms", "02-signed", "03-replaced"]),
+    "pledge": (["AWAY SHIFT PASS {lang} personal=false day=2027-01-13 stamps=0", JANUARY],
+               ["01-terms", "02-confirmed"]),
+    "rail": (["AWAY SHIFT PASS {lang} personal=true day=2027-01-13 stamps=1", JANUARY],
+             ["01-terms", "02-confirmed"]),
 }
 SIZES = {"ru": (1280,720), "en": (1920,1080)}
 ERROR = re.compile(r"ERROR:|Unhandled exception|ObjectDB instances leaked|FATAL:|SCRIPT ERROR")
@@ -74,8 +124,19 @@ def verdict(code, text, case, lang, size, captures):
     completed = [line for line in text.splitlines() if line.startswith(marker)]
     if not completed:
         return "missing final result"
-    if not any(re.search(r"\b"+lang.upper()+r"\b",line) for line in completed):
+    completed = [line for line in completed if re.search(r"\b"+lang.upper()+r"\b",line)]
+    if not completed:
         return "wrong language"
+    if case in PROOFS:
+        markers, stages = PROOFS[case]
+        expected = ["GODOT " + item.format(lang=lang.upper(), size=size) for item in markers]
+        observed = [line.rstrip() for line in text.splitlines() if line.startswith("GODOT ") and " PASS " in line]
+        if observed != expected:
+            return "incorrect scenario results"
+        files = {path.name for path in captures}
+        for stage in stages:
+            if stage+".png" not in files:
+                return "missing capture " + stage + ".png"
     if case == "peer" and "GODOT PHASE8 PEER PASS " not in text:
         return "incorrect peer path"
     if case in ("regional","witness","private") and "GODOT BALANCE PASS " + lang.upper() not in text:
@@ -128,19 +189,21 @@ def main():
     parser.add_argument("--peer-slot", type=Path, help="Synthetic output of Terrace.CityStudy --peer-slot")
     parser.add_argument("--witness-slot", type=Path, help="Synthetic historian-witness.json from TeachingProbe")
     parser.add_argument("--regional-slot", type=Path, help="Synthetic output of Terrace.CityStudy --regional-slot")
+    parser.add_argument("--shift-slot", type=Path, help="Synthetic opening/shift.json.gz from Terrace.ShiftStudy --slot")
+    parser.add_argument("--league-slot", type=Path, help="Terrace.ShiftStudy --compare synthetic fixture ending 0089.json.gz")
     parser.add_argument("--only", nargs="+", choices=list(CASES))
     parser.add_argument("--timeout", type=int, default=240, help="Wall time limit per route in seconds")
     args = parser.parse_args()
     if not args.godot or args.timeout < 1:
         parser.error("Supply Godot .NET with --godot and a positive timeout.")
-    slots = {"peer":args.peer_slot,"regional":args.regional_slot,"witness":args.witness_slot,"private":args.witness_slot}
+    slots = {key: getattr(args, flag+"_slot") for key, flag in SLOT_OPTIONS.items()}
     selected = args.only or [k for k in CASES if k not in slots or slots[k]]
     for key, file in slots.items():
         if key in selected and not file:
-            flag = "witness" if key == "private" else key
+            flag = SLOT_OPTIONS[key]
             parser.error(f"{key} requires --{flag}-slot with its prepared synthetic input.")
         if not args.only and not file:
-            print(f"{key} excluded. Supply --{key}-slot to include this route.")
+            print(f"{key} excluded. Supply --{SLOT_OPTIONS[key]}-slot to include this route.")
     base = ROOT / "Local-TERRACE" / "p8" / "native"
     base.mkdir(exist_ok=True,parents=True)
     out = Path(tempfile.mkdtemp(dir=base,prefix="run-"))
