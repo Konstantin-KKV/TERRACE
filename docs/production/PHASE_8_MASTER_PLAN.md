@@ -453,3 +453,9 @@ The V745 project branch now reuses the saved design, group vote, dated delegate 
 ## Dependencies after 585a3ef
 
 The [optional symbol mode](../qa/PHASE_8_SYMBOL_OPTIONS.md) and [fixture review](../qa/PHASE_8_MOTIF_CONSENT.md) are orthogonal. V521 must retain original captions and recorded permission if display settings change. V351 now has [a concrete five-claim rack](PHASE_8_SHIRT_PROVENANCE.md). The next transfer must settle both sides once, remove the prior title and preserve previous receipts. V681 now runs inside the existing [optional two-country start](../qa/PHASE_8_CIVIC_LIFE.md). V691 should read both countries' earlier editions without rewriting a hearing in progress. V766 needs actual transfer of a venue with a dated farewell and an immutable historical source. Validate new optional data alongside v76–80 and repeat the independent recovery run.
+
+## After the v84 overlap
+
+The second-hand table settles a documented transfer. Ground conservation and public lettering now depend on actual deployments. Two Coasts builds on the optional civic pilot. See the [milestones and verification](PHASE_8_CHECKPOINTS.md). Leave ordinary campaigns on the lowest applicable format.
+
+For V731–744, connect the existing club transition to a voluntary bid. Require a live mandate, dedicated funds, separation of personal gifts from group expenditure, a dated independent ruling and a reconciled refusal. Preserve ordinary licensing, access and boycott choices. Prove an accepted right changes a subsequent playable action. The steps for insolvency, lawful successor registration, a second competing claimant and individual allegiance depend on separate club IDs, archive, roster and calendar checks. They remain open until exercised.

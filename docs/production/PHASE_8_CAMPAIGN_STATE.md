@@ -99,3 +99,9 @@ Next connect fictional local marks to member review and actual deployment. Keep 
 Latest merged functionality on mac/phase-8 includes the public artwork vote (78), shirt receipts (79) and optional civic histories (80). 149 implemented paths, 555 partial, 85 missing and one blocked. Implementation inventory is distinct from full acceptance. The 1,187 checks include the new compatibility test. The additional native suite includes long-term handovers. Track the first failed native observation and corrected retest separately.
 
 The next work includes optional heritage decisions, dated international cooperation and stored lettering. Do not lose the old paid revisions, change classic admissions or let private identity evidence enter a group record. Recheck financial interactions between the market, actual collection ownership and ticket histories. Refresh the internal bundle after integration.
+
+## Through ad78d40
+
+All 790 IDs checked in both registers. Of 158 implemented, 89 have specific path evidence and 69 retain the original Recheck tag. There are 559 partial, 72 missing and one blocked. P8-420 requires independent playtesting. Neither counting a reference nor passing a specific path confers blanket production acceptance.
+
+Use the current branch and regular SDK build. The integrated version chain is resale 84, bilateral terms 83, lettering 82, ground handover 81, civic records 80 and shirt inventory 79. The combined test starts at 83, issues a private credit and carries the resulting 84 through the handover. Historical controls remain optional. Next exercise restricted club preservation, reconcile the financial and decision records, maintain native entry points and reproduce the current bundle.

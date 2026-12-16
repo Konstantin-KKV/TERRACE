@@ -81,3 +81,10 @@ From the pilot, select Mikhail, open Sport and choose the other sections. Buy 10
 * Try the fictional Customs House Stand. Place the old quay and the open ledger side by side. Save and review for the next domestic home date. Compare submitting the original design with a single programme note or a condition on future signed work. Check which vote changed and when the treasury actually paid. Try the second sector with a different revision. Retain the single unendorsed quay as a control.
 * In the pilot choose Nikita. Pay personally for a match, attend and follow the ticket to the shirt shop. Verify a vintage claim, then inspect the match-worn claim. Compare with buying a player issue before inspection. Compare your cash and free time, then return to the same shirt after auctioning the ticket.
 * Compare the Civic Pilot and Classic Pilot at seed 2. Use the same access-policy hearing. Look up both fictional countries on 1 October and follow the hearing to the original edition. Check who could attend and what was actually paid. A new national report is information. Entry changes only after the association procedure.
+
+## Optional linked cases
+
+- Try [the four type samples](../qa/PHASE_8_TYPEFACES.md). Print one text layer and change only its draft face. Compare the paid design with the archived one.
+- Use [the Turnstile dealer](PHASE_8_SHIRT_PROVENANCE.md) after a home ticket. Compare a rejected claim, a discounted sale and keeping the shirt. Trace the old and new receipts after reload.
+- Try both [North Bank proposals](PHASE_8_GROUND_HERITAGE.md). Change who attends the farewell and whether the same sector is used again. Check the original ticket and the museum deed.
+- On [Two Coasts](../qa/PHASE_8_TWO_COASTS.md), compare holding passage over a pause and waiting for invitations to resume. Check the actual visitor list, fees and decision date separately.
