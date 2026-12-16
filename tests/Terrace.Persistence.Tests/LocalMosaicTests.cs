@@ -126,6 +126,39 @@ public sealed class LocalMosaicTests
     }
 
     [Fact]
+    public void APrivateImageMustSurviveASecondCountryAndMayNotHideAnInvalidRegister()
+    {
+        Directory.CreateDirectory(_folder);
+        File.WriteAllBytes(Path.Combine(_folder,"New.png"), Original());
+        var world = CircuitStarts.CreateLinked(99,null);
+        var path = Path.Combine(_folder,"combined.json");
+        var store = new JsonCampaignStore();
+        store.Save(world,path);
+        var before = JsonNode.Parse(File.ReadAllText(path))!;
+        before["FormatVersion"] = 50;
+        File.WriteAllText(path,before.ToJsonString());
+        Assert.Throws<InvalidDataException>(()=>store.Load(path));
+        var home = world.SelectedOrganizationId!.Value;
+        var layers = WorkshopPng.Read(_folder,"New.png",Sector,true);
+        var sim = CampaignSimulator.ForLivePilot(world);
+        var design = sim.SaveStandDesign(home,null,"Узор",Sector.Id,layers);
+        var projection = sim.EstimateStandDesign(design.Id);
+        world.SelectOrganization(CircuitStarts.CountryOptions(CircuitStarts.Germany).Last().Group);
+        store.Save(world,path,compress:true);
+        var loaded = store.Load(path);
+        Assert.Equal(world.LinkedCircuit,loaded.LinkedCircuit);
+        Assert.Equal(CircuitStarts.Germany,loaded.ActiveCircuit!.Key);
+        Assert.Equal(layers,Assert.Single(loaded.StandDesigns).Latest.Layers);
+        Assert.Equal(projection.Pattern,CampaignSimulator.ForLivePilot(loaded).EstimateStandDesign(design.Id).Pattern);
+        store.Save(loaded,path);
+        var altered = JsonNode.Parse(File.ReadAllText(path))!;
+        Assert.Equal(50,altered["FormatVersion"]!.GetValue<int>());
+        altered["LinkedCircuit"]!["Digest"] = "stale";
+        File.WriteAllText(path,altered.ToJsonString());
+        Assert.Throws<InvalidDataException>(()=>store.Load(path));
+    }
+
+    [Fact]
     public void Changing_the_original_does_not_change_the_local_checkpoint_paid_revision_or_loaded_pattern()
     {
         Directory.CreateDirectory(_folder);

@@ -580,6 +580,9 @@ public sealed partial class JsonCampaignStore
             || (snapshot.FormatVersion == CircuitFormatVersion && snapshot.CircuitOrigin == null)
             || (snapshot.FormatVersion < CircuitFormatVersion && snapshot.CircuitOrigin != null))
             throw new InvalidDataException("Invalid circuit origin for this format.");
+        if (snapshot.FormatVersion == LocalMosaicFormatVersion && !world.StandDesigns.Any(d =>
+            d.Revisions.Any(r => r.Layers.Any(l => l.LocalMosaic != null))))
+            throw new InvalidDataException("A private mosaic save is missing its original masks.");
         if (snapshot.FormatVersion == LayerNameFormatVersion && !world.StandDesigns.Any(d =>
             d.Revisions.Any(r => r.Layers.Any(layer => layer.LayerName != null))))
             throw new InvalidDataException("A named-layer save is missing its labels.");
