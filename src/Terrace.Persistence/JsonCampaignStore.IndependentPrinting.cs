@@ -4,6 +4,22 @@ namespace Terrace.Persistence;
 
 public sealed partial class JsonCampaignStore
 {
+    private static void ValidatePortfolio(WorldState world,int version)
+    {
+        if (world.Career?.Portfolio is not { } entries)
+        {
+            if (version==PortfolioVersion) throw new InvalidDataException("Missing artist portfolio.");
+            return;
+        }
+        if (version<PortfolioVersion || entries.Count==0 || world.Career.Press?.Publication==null)
+            throw new InvalidDataException("A portfolio needs an independent issue.");
+        var shared=world.Career.Press.Reports.Where(a=>a.Post!=null).ToDictionary(a=>a.Post!.Id);
+        foreach (var listing in entries)
+            if (listing==null || !shared.Remove(listing.Post,out var report) ||
+                CoverListing.Credit(world,world.Career,report,listing)==null)
+                throw new InvalidDataException("The selected issue lacks its signed post, performance or paid joint cover.");
+    }
+
     private static void ValidateIndependentPrinting(WorldState world, int version)
     {
         var movements = world.Transactions.Where(t =>

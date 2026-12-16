@@ -50,8 +50,15 @@ public partial class MainScene
     // change if the client makes a new revision in a later season.
     private void JointPrintProof(Container parent,JointCover cover,string key)
     {
-        var item=_world.Choreographies.Single(c=>c.Outcome?.HistoryId==cover.Performance);
-        var revision=_simulator.GetStandDesign(cover.Design).Revisions.Single(r=>r.Number==1);
+        var name=CharacterName(cover.Partner);
+        DrawCoverProof(parent,cover.Design,cover.Performance,key,
+            BiographyText($"First print   /   {name} · 25% of sales",$"Первый вариант   /   {name} · 25% выручки"));
+    }
+
+    private void DrawCoverProof(Container parent,StandDesignId design,EventId performance,string key,string text,bool enlarged=false)
+    {
+        var item=_world.Choreographies.Single(c=>c.Outcome?.HistoryId==performance);
+        var revision=_simulator.GetStandDesign(design).Revisions.Single(r=>r.Number==1);
         var composition=StandDesignGeometry.Compose(revision.Rows,revision.Columns,revision.Layers);
         var strip=Columns(parent,12);
         var grid=new GridContainer {Name=key,SizeFlagsVertical=SizeFlags.ShrinkCenter,AccessibilityName=item.LayoutLabel};
@@ -59,14 +66,35 @@ public partial class MainScene
         grid.AddThemeConstantOverride("v_separation",1);
         grid.AddThemeConstantOverride("h_separation",1);
         DrawCultureGrid(grid,item.Pattern,(r,c)=>r>=revision.Rows || c>=revision.Columns || composition[r,c]<0
-            ? null : StandLetter.At(revision.Layers[composition[r,c]],r,c),Math.Min(14,150/revision.Columns));
+            ? null : StandLetter.At(revision.Layers[composition[r,c]],r,c),enlarged ? Math.Min(30,320/revision.Columns) : Math.Min(14,150/revision.Columns));
         grid.SetMeta("pattern",item.Pattern.ToArray());
-        var name=CharacterName(cover.Partner);
-        var byline=OverviewLabel(strip,BiographyText($"First print   /   {name} · 25% of sales",
-            $"Первый вариант   /   {name} · 25% выручки"),16,Ink);
+        var byline=OverviewLabel(strip,text,enlarged ? 19 : 16,Ink);
         byline.Name=key+"-credit";
         byline.SizeFlagsHorizontal=SizeFlags.ExpandFill;
         byline.SizeFlagsVertical=SizeFlags.ShrinkCenter;
+    }
+
+    private void OfferCoverCredit(VBoxContainer sheet,PersonalCareer career,Dispatch report,string key)
+    {
+        if (report.Post is not { } post || CoverListing.FirstSale(career,report) is not { } sale) return;
+        var listed=career.Portfolio?.Any(row=>row.Post==post.Id)==true;
+        if (!listed && CoverListing.Credit(_world,career,report,new(post.Id,sale.Id,_world.CurrentDate))==null) return;
+        string T(string en,string ru)=>BiographyText(en,ru);
+        var label=listed ? T("Remove cover from portfolio","Убрать обложку из портфолио") :
+            T($"Show in my portfolio · {report.Byline}",$"В моё портфолио · {report.Byline}");
+        var button=RoomLink(sheet,label,()=>RunCareerAction(()=>
+        {
+            _simulator.ListCover(post.Id,sale.Id,!listed);
+            _pressFixture=report.Fixture;
+            return listed ? T("Cover removed from portfolio","Обложка убрана из портфолио") :
+                T("Joint cover in portfolio","Обложка добавлена в портфолио");
+        },"read-reporting"));
+        button.Name=key;
+        button.AutowrapMode=TextServer.AutowrapMode.WordSmart;
+        button.SizeFlagsHorizontal=SizeFlags.ExpandFill;
+        button.SetMeta("listed",listed);
+        OverviewLabel(sheet,T("Both credits and the display are public when listed. The accounts stay private.",
+            "В портфолио видны оба автора и перформанс. Расчёты остаются личными."),16,MutedInk);
     }
 
     private void BuildIndependentPrinting(VBoxContainer sheet, PersonalCareer career, Dispatch article)
@@ -92,6 +120,7 @@ public partial class MainScene
             if (last.Cover is { } joint)
             {
                 JointPrintProof(sheet,joint,"print-cover-proof");
+                OfferCoverCredit(sheet,career,owner,"print-portfolio");
                 OverviewLabel(sheet,T($"Paid to co-author · {Money(royalties)}",$"Соавтору выплачено · {Money(royalties)}"),16,MutedInk)
                     .Name="print-share-total";
             }
@@ -144,7 +173,11 @@ public partial class MainScene
                 var report = career.Press.Reports.Single(a => a.Fixture == record.Fixture);
                 BoldLabel(lines,report.Byline + " · " + report.Match,17,Ink);
                 OverviewLabel(lines,PrinterReceipt(record.Contract),16,Ink);
-                if (record.Cover!=null) JointPrintProof(lines,record.Cover,"print-cover-book");
+                if (record.Cover!=null)
+                {
+                    JointPrintProof(lines,record.Cover,"print-cover-book");
+                    if (last.Fixture!=record.Fixture) OfferCoverCredit(lines,career,report,"print-ledger-portfolio");
+                }
                 OverviewLabel(lines,T("Stall figures show sold / demand.","Продажи указаны в формате продано / спрос."),16,MutedInk);
                 foreach (var entry in journal.Where(e => e.Fixture == record.Fixture))
                 {

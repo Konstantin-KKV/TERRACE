@@ -2,12 +2,12 @@ using Terrace.Core;
 
 namespace Terrace.Simulation;
 
-public enum AccountKind { Author, Reader, Group, Club, Newspaper }
+public enum AccountKind { Author, Reader, Group, Club, Newspaper, Portfolio }
 public readonly record struct AccountKey(AccountKind Kind,Guid Owner,PressDesk? Desk=null);
 public sealed record PaperAccount(AccountKey Key,string Title,int Count);
 public sealed record PublicCutting(EventId Source,DateOnly On,string Byline,Fixture? Match=null,
     string? Copy=null,DispatchCorrection? Correction=null,ReaderVoice? Voice=null,
-    OfficialStatement? Statement=null,bool Featured=false,BoardReply? Answer=null,EventId? Post=null);
+    OfficialStatement? Statement=null,bool Featured=false,BoardReply? Answer=null,EventId? Post=null,PublicCover? Cover=null);
 
 /// <summary>One read of an issue. The public index has no access to the private
 /// archive, earnings, readership roll or appointment text after construction.</summary>
@@ -62,6 +62,7 @@ public sealed class PaperDirectory
         if (world.Career is { } author)
         {
             var answers=author.Responses?.Where(r=>r.Meeting==null).ToDictionary(r=>r.Post);
+            var portfolio=author.Portfolio?.ToDictionary(p=>p.Post);
             foreach (var article in articles.Values)
             {
                 if (article.Published==null || article.Post is not { } post ||
@@ -71,10 +72,17 @@ public sealed class PaperDirectory
                     ? new(line.Letter,line.Day,article.Byline,copy,line.Correction) : null;
                 var entry=new PublicCutting(source,post.Day,article.Byline,fixture,article.Copy,article.Correction,
                     Answer:answer,Post:post.Id);
+                if (portfolio?.GetValueOrDefault(post.Id) is { } listing &&
+                    CoverListing.Credit(world,author,article,listing) is { } credit)
+                {
+                    entry=entry with {Cover=credit};
+                    Add(new(AccountKind.Portfolio,article.Reporter.Value),article.Byline,
+                        entry with {On=credit.Since});
+                }
                 Add(new(AccountKind.Author,article.Reporter.Value),article.Byline,
                     entry with {Featured=author.FeaturedColumn?.Post==post.Id});
                 Add(new(AccountKind.Newspaper,Guid.Empty,article.Desk),article.Desk.ToString(),
-                    entry with {On=article.Published.Day});
+                    entry with {On=article.Published.Day,Cover=null});
                 if (post.Reply is { } letter)
                     Add(new(AccountKind.Reader,letter.Reader.Value),letter.Byline,
                         new(source,letter.Day,letter.Byline,fixture,Voice:letter.Voice,Answer:answer,Post:post.Id));

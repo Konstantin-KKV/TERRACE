@@ -193,6 +193,7 @@ public partial class MainScene
         {
             AccountKind.Author=>T("Reporter","Автор"),
             AccountKind.Reader=>T("Letters","Письма"),
+            AccountKind.Portfolio=>T("Artist portfolio","Портфолио художника"),
             AccountKind.Group=>T("Group statements","Слово группы"),
             AccountKind.Club=>T("Club results","Матчи клуба"),
             _=>T("Newspaper","Редакция")
@@ -221,7 +222,7 @@ public partial class MainScene
             EditorialLabel(paper,Title(account),34,Ink).Name="profile-title";
             Rule(paper,Ink,4);
             var items=directory.Read(account.Key,pageNo);
-            if (items[0].Match is {Result:{ } result} lead)
+            if (items[0].Cover==null && items[0].Match is {Result:{ } result} lead)
             {
                 var place=_world.VenueOf(lead);
                 var photo=StandSectionProof.GroundPhoto(StandSectionProof.ForFixture(_world.GroundIdOf(lead)?.Value));
@@ -234,6 +235,17 @@ public partial class MainScene
                 BoldLabel(paper,byline,17,MutedInk);
                 if (item.Featured)
                     BoldLabel(paper,T("Pinned by the author","Автор закрепил эту заметку"),17,Burgundy).Name="profile-pin";
+                if (item.Cover is { } cover)
+                {
+                    string key="profile-art-"+cover.Performance.Value.ToString("N");
+                    var client=_world.Organizations[cover.Client].Name;
+                    var signature=cover.Artist+"  ×  "+CharacterName(cover.Partner);
+                    var use=T("Display and print","Показ и печать");
+                    DrawCoverProof(paper,cover.Design,cover.Performance,key,
+                        $"{cover.Title}   /   № 1\n{signature}\n{use}   /   {client}",enlarged:true);
+                    SeasonLink(paper,T("Original performance","Перформанс на трибуне"),key+"-source",
+                        ()=>OpenArchiveRecord(cover.Performance));
+                }
                 if (item.Statement is { } statement)
                     EditorialLabel(paper,OfficialCopy(statement),21,Ink);
                 if (item.Voice is { } voice)
@@ -246,7 +258,7 @@ public partial class MainScene
                     OverviewLabel(paper,T("Author’s reply · ","Ответ автора · ")+item.Answer.Byline+"   /   "+LongDate(item.Answer.On)+"   ·   "+item.Answer.Copy,18,Ink);
                 var label=T("Read the signed statement","Открыть заявление с подписью");
                 if (item.Match is {Result:{ } score} game)
-                    label=ReferenceEquals(item,items[0]) ? T("Match record","Протокол матча") :
+                    label=item.Cover==null && ReferenceEquals(item,items[0]) ? T("Match record","Протокол матча") :
                         $"{MatchDate(game.Date)}   /   {FixtureLabel(game)}   {score.HomeGoals}–{score.AwayGoals}";
                 var link=SeasonLink(paper,label,"profile-source-"+item.Source.Value.ToString("N"),
                     ()=>OpenArchiveRecord(item.Source));

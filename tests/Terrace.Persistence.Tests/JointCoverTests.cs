@@ -7,7 +7,7 @@ namespace Terrace.Persistence.Tests;
 
 public sealed class JointCoverTests
 {
-    private static (WorldState World, CampaignSimulator Sim, ArtBrief Terms) FirstIssue(bool deploy=true)
+    internal static (WorldState World, CampaignSimulator Sim, ArtBrief Terms) FirstIssue(bool deploy=true)
     {
         var world=CampaignFactory.CreateNewCampaign(99);
         var sim=CampaignSimulator.ForLivePilot(world);

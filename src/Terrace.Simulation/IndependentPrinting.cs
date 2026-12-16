@@ -53,3 +53,26 @@ public sealed partial class CampaignSimulator
         return row;
     }
 }
+
+public sealed partial class CampaignSimulator
+{
+    /// <summary>A public credit is optional. It cannot alter the printed edition or the fee split.</summary>
+    public void ListCover(EventId post, EventId sale, bool visible)
+    {
+        var career=ActiveCareer();
+        var existing=career.Portfolio?.Find(c=>c.Post==post);
+        if (visible==(existing!=null) || existing!=null && existing.Sale!=sale ||
+            career.Press?.Reports.Find(a=>a.Post?.Id==post) is not { } report)
+            throw new InvalidOperationException("Choose your own sold joint edition.");
+        if (existing!=null)
+        {
+            career.Portfolio!.Remove(existing);
+            if (career.Portfolio.Count==0) career.Portfolio=null;
+            return;
+        }
+        var listing=new CoverListing(post,sale,_world.CurrentDate);
+        if (CoverListing.Credit(_world,career,report,listing)==null)
+            throw new InvalidOperationException("Only a credited joint cover with a public performance and sale may be listed.");
+        (career.Portfolio??=[]).Add(listing);
+    }
+}
