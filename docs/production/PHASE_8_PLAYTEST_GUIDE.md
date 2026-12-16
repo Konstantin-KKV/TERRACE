@@ -26,3 +26,26 @@ Use [acceptance cases](PHASE_8_ACCEPTANCE_MATRIX.md) to determine which paths ar
 7. Meet a willing member after an actual shared journey. Open the private entry, follow the stamp and return. A public city activity led by the same person uses a separate receipt. Look for an experienced colleague in the annual book. Practise together after sufficient shared work and check the skill and the diary after loading.
 8. Compare a coach reservation with the number admitted. Try a rehearsal with one fewer holder. Inspect crop and gap indicators, apply the centre fit and undo. The cashbook and actual ticket queue must not change.
 9. Use F1 to search for a personal refund and for an order refund. Follow the guest and rehearsal links. Check keyboard focus on closing the book and that your draft survives. Repeat in the other language and record terms that still confuse you.
+
+## First season, authorship and local decisions
+
+Start a normal campaign and save after one day. Open Practice from the main menu. Use the private inquiry, turn off hints, save and exit, resume, return to Sources and finish the lesson. Abandon or restart a replay, then verify the original day, group, cash, drafts and receipts. Check the [other five lessons](PHASE_8_PRACTICE.md) independently.
+
+Open Profile → In my own words. Record two cultures. Leave politics and the cultural list private. Reveal one place. Under My views choose a private opinion about club funding, ask the council, then publicly declare a different view. Check the member list and the old record. The signature sheet must not award a nickname without consent or overwrite old drafts. See [the scope](PHASE_8_SELF_RECORDS.md).
+
+Visit Sport as a newcomer. Compare work hours and fees, withdraw from a future session and check the same entry in the cashbook. Qualify through real classes, enter the local cup and reload between rounds. Try a role without credentials, organize a voluntary session, then assist after qualification. Compare group authority before and after the role.
+
+Take an actual incomplete public showing to the group newspaper. Verify the right to sign, evidence links and recipient count. In the Workshop pay for a solo home order, open the second sector and rotate a second placement. Exceed an edge, restore a valid position and check two receipts. Advance with too few holders. Count actual and retained copies. Compare the synchronized replay with the ledger. Repeat with a withdrawal.
+
+## Reproducing automated native input
+
+Build the current source with dotnet build Terrace.sln. Use the imported Godot .NET client and point GODOT_BIN at the executable. With Python 3, run the following from the Git root.
+
+```sh
+python3 -B tools/qa/test_phase8_native.py
+python3 -B tools/qa/phase8_native.py --language ru --only voice coach pair reply stencils
+```
+
+With a fresh synthetic five-year slot from the [peer study](PHASE_8_PEER_TRAVEL.md) add peer to the chosen cases and supply its path using --peer-slot. Omit --only for the longer selection. The runner writes its own directory below Local-TERRACE/p8/native. It checks final route markers, language, viewport size, diagnostic cases, exit code and engine errors. Use the script's results.csv to distinguish successful rows from timeouts and inspect the captured frames. The ordinary client is never connected to a live account by this runner. Dummy audio is used here. This test is separate from the recordings.
+
+The older direct peer invocation without --capacity selected the parent scenario and failed to provide a final result. Discard that invocation. Both corrected native runs used --capacity. A second RU pass through the new wrapper checked the correct receipt and the final balance result. The malformed practice save deliberately produces a JSON warning. Neither missing final results nor unrelated engine errors are accepted.
