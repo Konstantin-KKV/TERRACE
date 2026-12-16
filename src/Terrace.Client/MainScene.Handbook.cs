@@ -171,7 +171,55 @@ public partial class MainScene
                   "В ежегоднике группы найдите три дня работы за год или дольше. Для занятия нужны два дня общих дел, знакомство и взаимное доверие. Наставник должен владеть навыком."),
                 T("Keep two hours free and check your personal review at least a week after meeting. Both of you must be active in the same group and town. You can learn from this teacher once.",
                   "Через неделю после встречи проверьте личные итоги и оставьте два часа. Оба участника должны действовать в одной группе и городе. У каждого можно научиться один раз."),
-                "career","teammate lesson learning trust занятие наставник обучение доверие")
+                "career","teammate lesson learning trust занятие наставник обучение доверие"),
+            new("projects",2,Workspace.Culture,"workshop-threshold",T("Save as and restore","Сохранить как и восстановить"),
+                T("Open Projects in the workshop. Save a separate design or duplicate a chosen revision before changing it. File a finished project to clear space in the working list.",
+                  "В мастерской откройте «Проекты». Перед правками сохраните отдельную работу или скопируйте выбранную версию. Готовую работу можно убрать из рабочего списка."),
+                T("Bring a filed project back from the register. A paid order keeps its approved revision even when you change the drawing.",
+                  "Верните проект через опись. Оплаченный заказ сохранит утверждённую версию, даже если вы измените рисунок."),
+                "goods","save as duplicate restore projects копия проекты восстановить"),
+            new("goods",2,Workspace.Culture,"print-workshop",T("Patches, scarves and match cards","Нашивки, шарфы и открытки"),
+                T("Choose a saved design. Check the dimensions, credit and total for the whole run before confirming. A match card needs a played fixture and a cover needs an issued fanzine.",
+                  "Выберите сохранённый рисунок. Проверьте размер, авторство и цену всего тиража. Для открытки нужен сыгранный матч, для обложки — вышедший фанзин."),
+                T("Stop an unfinished run to keep delivered copies and recover the unused portion. A member can later buy a copy with personal money. The maker stays on the label.",
+                  "При остановке заказа готовые экземпляры останутся у группы. Вернётся только сумма за невыпущенную часть. Участник может купить экземпляр за свои деньги. Имя автора сохранится."),
+                "projects","workshop goods patch postcard merchandise тираж нашивка атрибутика открытка"),
+            new("artist",2,null,"print-workshop",T("A commission for an artist","Заказ художнику"),
+                T("Check the personal journal for a group looking for a design for a home match. Read the brief and deadline before accepting. A supporter can draw for a group without joining it.",
+                  "Проверьте в личном журнале заказы к домашнему матчу. Сверьте требования и срок. Можно работать для группы без вступления в неё."),
+                T("If the reviewer asks for a change, allow another hour. Acceptance pays the credited artists. A matchday display appears in the portfolio only after it happens.",
+                  "На правку после отзыва нужен ещё час. Авторы получат деньги после приёмки. Показ появится в портфолио только после матча, на котором работу действительно развернули."),
+                "projects","artist commission feedback portfolio художник заказ портфолио соавтор"),
+            new("publication",1,null,"print-workshop",T("My fanzine and its till","Мой фанзин и его касса"),
+                T("In the personal press desk, open your own signed match report. Compare the sales estimate with the copies needed to cover costs. Check the delivery date before setting a price.",
+                  "В личной прессе откройте свой подписанный репортаж. Сравните прогноз продаж с тиражом для окупаемости. Проверьте срок доставки и выберите цену."),
+                T("A small run may sell out. A larger run can lose money even after a markdown. You can draw from the publication till. The group receives no share from that withdrawal.",
+                  "Небольшой тираж может разойтись целиком, а крупный принести убыток даже после уценки. Выручку можно забрать из кассы издания. Деньги поступят лично вам."),
+                "byline","independent print supplier sales zine цены продажи типография уценка выручка"),
+            new("charity",1,null,"gallery",T("Ticket stubs and charity","Билеты и благотворительность"),
+                T("After a paid personal visit, open the used ticket in your passport. You may keep it, give it to an eligible group museum or offer it to collectors to fund local court places.",
+                  "После платного личного посещения откройте корешок в паспорте. Его можно оставить, подарить музею своей группы или выставить на торги в пользу местной спортивной площадки."),
+                T("A high reserve may attract no buyer. When it sells, the proceeds stay in the court fund. The visit stamp remains yours. A transferred stub cannot be sold again.",
+                  "При высокой начальной цене покупателя может не найтись. Выручка останется в фонде площадки, а отметка о матче — в паспорте. Переданный билет нельзя продать повторно."),
+                "collection","auction ticket donation charity корешок торги аукцион пожертвование"),
+            new("collection",3,Workspace.Museum,"gallery",T("The museum wishlist","Список желаний музея"),
+                T("In the group register choose a coming club fixture within six weeks. Keep up to three requests open. Only a donated ticket for that exact match and group can fill the request.",
+                  "В описи группы выберите матч своего клуба в ближайшие шесть недель. Можно открыть три заявки. Для выполнения нужен подарок именно этой группе с указанного матча."),
+                T("The request expires fourteen days after the game. Search the register for the object. Move it out of the HQ case before including it in an exhibition.",
+                  "Через четырнадцать дней после матча срок заявки выйдет. Найдите предмет в описи. Перед выставкой заберите его из витрины штаба."),
+                "charity","wishlist display case exhibition register витрина заявка опись выставка"),
+            new("review",3,Workspace.World,"gallery",T("Relegation and a new owner","Вылет и смена владельца"),
+                T("In a regional league a second relegation can bring a new owner. Open club rules in World and Calendar. The club notice and the association ruling have separate dates.",
+                  "В региональной лиге повторный вылет может привести к продаже клуба. Откройте «Правила клуба» в разделе «Мир и календарь». У передачи клуба и решения ассоциации разные даты."),
+                T("Check the affected ground before paying for registrations. When a paid trip falls short because of entry rules, look for the attendance report during the consultation.",
+                  "Перед оплатой пропусков проверьте стадион. Если на оплаченный матч кого-то не пустили из-за правил входа, во время обсуждения поищите ведомость посещения."),
+                "calendar","takeover relegation hearing access слушания смена владельца вылет регламент"),
+            new("portrait",1,null,"meeting-room",T("Changing a portrait","Смена портрета"),
+                T("A regional founder can have a local illustration in the personal profile. With the optional library, choose an unused alternative or restore the original. Written appearance is separate.",
+                  "В личном профиле основателя региональной группы с подключённой библиотекой можно выбрать свободный портрет или вернуть исходный. Текстовое описание внешности хранится отдельно."),
+                T("The choice stays on this device. A missing picture shows initials. A change of portrait leaves citizenship, membership and career history untouched.",
+                  "Выбор сохранится на этом устройстве. Если картинки нет, появятся инициалы. Гражданство, членство и история карьеры останутся прежними."),
+                "identity","portrait picture restore фотография портрет внешность")
         };
     }
 
@@ -180,6 +228,17 @@ public partial class MainScene
         for (Node owner = source; owner is Control; owner = owner.GetParent())
         {
             var name = owner.Name.ToString();
+            if (name.StartsWith("goods-",StringComparison.Ordinal)) return "goods";
+            if (name is "design-projects" || name.StartsWith("project-",StringComparison.Ordinal)) return "projects";
+            if (name.StartsWith("art-",StringComparison.Ordinal)) return "artist";
+            if (name.StartsWith("portrait-",StringComparison.Ordinal)) return "portrait";
+            if (name.StartsWith("regional-",StringComparison.Ordinal) || name.StartsWith("access-",StringComparison.Ordinal)
+                || name == "ownership-follow") return "review";
+            if (name.StartsWith("museum-wish",StringComparison.Ordinal) || name is "museum-pin" or "front-keepsake")
+                return "collection";
+            if (name.StartsWith("stub-",StringComparison.Ordinal) || name is "passport-auction" or "read-ticket-box")
+                return "charity";
+            if (_careerPanel.Visible && name.StartsWith("print-",StringComparison.Ordinal)) return "publication";
             if (name.StartsWith("self-",StringComparison.Ordinal) || name.StartsWith("profile-tab-",StringComparison.Ordinal)) return "identity";
             if (name.StartsWith("signature-",StringComparison.Ordinal)) return "byline";
             if (name.StartsWith("official-",StringComparison.Ordinal)) return "reply";

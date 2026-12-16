@@ -94,6 +94,12 @@ func exercise() -> void:
     if not await open_article("related") or not topic("guest"):return
     if not await open_article("related") or not topic("rehearsal") or not await shot("03c-rehearsal"):return
     if not await find_term(local("teammate","наставник"),"practice") or not await shot("03d-practice"):return
+    for row in [["save as","сохранить как","projects"],["patches","нашивки","goods"],
+                ["commission","заказ художнику","artist"],["fanzine and","мой фанзин","publication"],
+                ["charity","благотворительность","charity"],["wishlist","список желаний","collection"],
+                ["relegation","смена владельца","review"],["changing a portrait","смена портрета","portrait"]]:
+        if not await find_term(local(row[0],row[1]),row[2]):return
+        if row[2] in ["artist","collection","review"] and not await shot("03-"+row[2]):return
     if not await find_term("xzzxx","") or not await shot("04-empty"):return
     if not await open_article("clear",true) or not topic("draft"):return
     if not await find_term(local("QUOTe","Расчет"),"quote"):return
@@ -124,7 +130,7 @@ func exercise() -> void:
             await process_frame
     for i in 4: await process_frame
     var results := named("handbook-results") as ItemList
-    if not need(category.selected==2 and results.item_count==7,"Wrong category "+str(category.selected)+" "+str(results.item_count)+" "+str(popup.visible)):return
+    if not need(category.selected==2 and results.item_count==10,"Wrong category "+str(category.selected)+" "+str(results.item_count)+" "+str(popup.visible)):return
     if not await shot("05-category"):return
     if not await find_term(local("two home sectors","два домашних сектора"),"paired"):return
     if not await find_term(local("DRAFT","эскиз"),"draft"):return
