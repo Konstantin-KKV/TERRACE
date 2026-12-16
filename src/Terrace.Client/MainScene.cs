@@ -1864,6 +1864,7 @@ public partial class MainScene : Control
 
     public override void _Input(InputEvent input)
     {
+        if (input is InputEventMouse pointer) _layerPointer = pointer.Position;
         if (_pendingCampaign is not null) GetViewport().SetInputAsHandled();
         else if (input is InputEventKey { Pressed: true, Echo: false, Keycode: Key.F1 }
             && _world != null && _toolSwitch?.IsVisibleInTree() == true)

@@ -783,6 +783,7 @@ public partial class MainScene
             (int)_elementHeight.Value, (int)_elementWidth.Value, DraftEnum<DesignColour>(_elementColour), DraftEnum<DesignMaterial>(_elementMaterial))
         {
             LayerId = HasSelectedLayer ? _draftLayers[_selectedLayer].LayerId : null,
+            LayerName = HasSelectedLayer ? _draftLayers[_selectedLayer].LayerName : null,
             StencilId = kept?.StencilId,
             Hidden = HasSelectedLayer && _draftLayers[_selectedLayer].Hidden,
             Mirrored = kept?.Mirrored ?? false,
@@ -861,7 +862,7 @@ public partial class MainScene
         var element = LayerFromForm() with { Row = box.Position.Y, Column = box.Position.X, Height = box.Size.Y, Width = box.Size.X };
         RecordLayerEdit("draw");
         _selectedLayer = _draftLayers.Count;
-        _draftLayers.Add(element with { LayerId = Guid.NewGuid(), Hidden = false, StencilId = null });
+        _draftLayers.Add(element with { LayerId = Guid.NewGuid(), Hidden = false, StencilId = null, LayerName = null });
         ReadLayer(_selectedLayer);
         ShowDesign();
         // A text box is empty until it has letters; the field is the next thing to type into.
@@ -1149,6 +1150,11 @@ public partial class MainScene
                 tip += " · " + element.Text;
                 shortName = "“" + (element.Text.Length <= 9 ? element.Text : element.Text[..8] + "…") + "”";
             }
+            if (element.LayerName is { } name)
+            {
+                shortName = name;
+                tip = name + "   /   " + tip;
+            }
             line = (CutLocked(index) ? BiographyText("Fix ", "Фикс ") : "") + (element.LayerId is Guid marker && _linkedCuts.Contains(marker) ? "[+] " : "")
                 + (element.Mirrored ? "[R] " : "") + (element.Hidden ? (_russian ? "Скрыт " : "Hidden ") : "") +
                 $"{index + 1}. {shortName}  {element.Width}×{element.Height}";
@@ -1242,6 +1248,7 @@ public partial class MainScene
                     ? BiographyText("Align to the one-cell margin.","Выровнять по полю в одну ячейку.")
                     : WorkshopUi($"align-tip-{edge}") + (CentreIsUneven(element, sector, edge) ? " " + WorkshopUi("align-half") : string.Empty);
         }
+        SyncLayerName(element);
         _designInspectorTitle.Text = element is null ? WorkshopUi("inspector-new") : WorkshopUi("inspector-selected", _selectedLayer + 1);
     }
 

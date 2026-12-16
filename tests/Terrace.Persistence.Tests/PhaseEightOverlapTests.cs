@@ -48,6 +48,49 @@ public sealed class PhaseEightOverlapTests
     }
 
     [Theory]
+    [InlineData("terrace-rhine")]
+    [InlineData("terrace-danube")]
+    public void NamedArtworkCannotHideMissingBookingOrVisitReceipts(string key)
+    {
+        var world = CircuitStarts.CreateCountry(key,101,null);
+        var owner = world.SelectedOrganizationId!.Value;
+        var sim = CampaignSimulator.ForLivePilot(world);
+        var club = world.Organizations[owner].ClubId;
+        var layer = new DesignElement(DesignElementKind.Cards,0,0,2,3,DesignColour.White,DesignMaterial.Card)
+        {
+            LayerId = Guid.Parse("ccc1ec20-31f4-4dee-8149-9441db6a4ff8"), LayerName = "Край / North"
+        };
+        sim.SaveStandDesign(owner,null,"First edition",StandDesignCatalog.LowerBlock,[layer]);
+        var visitor = world.Organizations[owner].Members.Keys.Skip(1).First();
+        sim.BeginPersonalCareer(visitor);
+        var visit = sim.AttendCitySession(sim.CityCalendar(owner).First());
+        var fixture = sim.UpcomingPersonalFixtures().First(f=>f.AwayClubId==club);
+        if (fixture.Date.DayNumber - world.CurrentDate.DayNumber > PersonalAwayDay.NoticeDays)
+            Assert.Empty(sim.PersonalAwayOffers(fixture.Id));
+        sim.AdvanceTo(fixture.Date.AddDays(-6));
+        Assert.Contains(sim.PersonalAwayOffers(fixture.Id),o=>o.Group==owner && o.Block==null && o.Journey!=null);
+        sim.CommitPersonalAwayDay(fixture.Id,AwayDayChoice.WithGroup,owner);
+        var file = Path.Combine(Directory.CreateTempSubdirectory("terrace-layer-origin-").FullName, "save.json");
+        var store = new JsonCampaignStore();
+        store.Save(world,file);
+        var raw = File.ReadAllText(file);
+        var copy = store.Load(file);
+        Assert.Equal(47,(int)JsonNode.Parse(raw)!["FormatVersion"]!);
+        Assert.Equal(world.CircuitOrigin,copy.CircuitOrigin);
+        Assert.Equal(visit.Receipt,Assert.Single(copy.Career!.CityVisits!).Receipt);
+        Assert.Equal(fixture.Id,Assert.Single(copy.Career!.AwayDays!).Fixture);
+        Assert.Equal(layer.LayerName,copy.StandDesigns.Single().Revisions.Single().Layers.Single().LayerName);
+        foreach (var missing in new [] { "AwayDays","CityVisits","CircuitOrigin","LayerName" })
+        {
+            var json = JsonNode.Parse(raw)!;
+            if (missing == "LayerName") json["StandDesigns"]![0]!["Revisions"]![0]!["Layers"]![0]!.AsObject().Remove(missing);
+            else (missing == "CircuitOrigin" ? json : json["PersonalCareer"]!).AsObject().Remove(missing);
+            File.WriteAllText(file,json.ToJsonString());
+            Assert.Throws<InvalidDataException>(()=>store.Load(file));
+        }
+    }
+
+    [Theory]
     [InlineData(true, 43)]
     [InlineData(false, 42)]
     public void KeepIndependentReceiptsWhenNewerDataIsPresent(bool registered, int format)

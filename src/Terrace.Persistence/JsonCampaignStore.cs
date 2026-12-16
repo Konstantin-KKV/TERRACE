@@ -73,7 +73,8 @@ public sealed partial class JsonCampaignStore
     internal const int CountryFormatVersion = 44;
     internal const int CityVisitFormatVersion = 45;
     internal const int CityReservationFormatVersion = 46;
-    public const int CurrentFormatVersion = CityReservationFormatVersion;
+    internal const int LayerNameFormatVersion = 47;
+    public const int CurrentFormatVersion = LayerNameFormatVersion;
 
     private const string AwayTravelLedgerCategory = "Away travel";
     private const string MatchdayPlanConfirmedHistoryType = "MatchdayPlanConfirmed";
@@ -89,7 +90,9 @@ public sealed partial class JsonCampaignStore
         var snapshot = new CampaignSnapshot
         {
             CircuitOrigin = world.CircuitOrigin,
-            FormatVersion = world.Career?.AwayDays?.Any(d => d.Journey != null) == true ? CityReservationFormatVersion
+            FormatVersion = world.StandDesigns.Any(d => d.Revisions.Any(r => r.Layers.Any(l => l.LayerName != null)))
+                ? LayerNameFormatVersion
+                : world.Career?.AwayDays?.Any(d => d.Journey != null) == true ? CityReservationFormatVersion
                 : world.Career?.CityVisits is { Count: > 0 } ? CityVisitFormatVersion
                 : world.CircuitOrigin is { Key: not "terrace-circuits" } ? CountryFormatVersion
                 : world.CircuitOrigin != null ? CircuitFormatVersion
@@ -568,6 +571,9 @@ public sealed partial class JsonCampaignStore
             || (snapshot.FormatVersion == CircuitFormatVersion && snapshot.CircuitOrigin == null)
             || (snapshot.FormatVersion < CircuitFormatVersion && snapshot.CircuitOrigin != null))
             throw new InvalidDataException("Invalid circuit origin for this format.");
+        if (snapshot.FormatVersion == LayerNameFormatVersion && !world.StandDesigns.Any(d =>
+            d.Revisions.Any(r => r.Layers.Any(layer => layer.LayerName != null))))
+            throw new InvalidDataException("A named-layer save is missing its labels.");
         if (snapshot.CircuitOrigin != null) world.BindCircuit(snapshot.CircuitOrigin);
         return world;
     }

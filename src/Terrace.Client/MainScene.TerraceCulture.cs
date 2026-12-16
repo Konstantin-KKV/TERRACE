@@ -469,6 +469,7 @@ public partial class MainScene
         BuildLayerAlignment(groupTools);
         BuildLinkedCuts(groupTools);
         _designLayerList.ItemSelected += index => SelectLayer((int)index);
+        BindLayerDrag(_designLayerList);
         _revisionComparisonHost = new VBoxContainer { Name = "workshop-print-comparison" };
         section.AddChild(_revisionComparisonHost);
         section.AddChild(production);
@@ -479,6 +480,7 @@ public partial class MainScene
         _designInspectorTitle = EditorialLabel(settings, WorkshopUi("inspector-new"), 25, TerraceDesign.Focus);
         _designInspectorTitle.AddThemeFontOverride("font", _displayFont);
         _designInspectorTitle.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+        BuildLayerName(settings);
 
         var element = new HFlowContainer();
         element.AddThemeConstantOverride("h_separation", 12);
@@ -847,7 +849,7 @@ public partial class MainScene
         if (add)
         {
             _selectedLayer = _draftLayers.Count;
-            _draftLayers.Add(element with { LayerId = Guid.NewGuid(), Hidden = false, StencilId = null });
+            _draftLayers.Add(element with { LayerId = Guid.NewGuid(), Hidden = false, StencilId = null, LayerName = null });
         }
         else
             _draftLayers[_selectedLayer] = element;
@@ -884,16 +886,7 @@ public partial class MainScene
         _elementAccent.GetParent<Control>().Visible = UsesSecondColour(kind);
     }
 
-    private void MoveLayer(int direction)
-    {
-        var destination = _selectedLayer + direction;
-        if (_selectedLayer < 0 || destination < 0 || destination >= _draftLayers.Count) return;
-        if (CutLocked(destination) || CutLocked(_selectedLayer)) return;
-        RecordLayerEdit("order");
-        (_draftLayers[destination], _draftLayers[_selectedLayer]) = (_draftLayers[_selectedLayer], _draftLayers[destination]);
-        _selectedLayer = destination;
-        ShowDesign();
-    }
+    private void MoveLayer(int direction) => ReorderCut(_selectedLayer,_selectedLayer + direction);
 
     private void RemoveLayer()
     {

@@ -40,6 +40,9 @@ public sealed record DesignElement(DesignElementKind Kind, int Row, int Column, 
     /// <summary>Project-local identity retained by revisions. Absent on legacy artwork.</summary>
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
     public Guid? LayerId { get; init; }
+    /// <summary>Optional editorial name, independent of the lettering printed on the stand.</summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public string? LayerName { get; init; }
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
     public bool Hidden { get; init; }
     /// <summary>Reflect the placed cell layout horizontally, after the quarter turns.</summary>
@@ -242,9 +245,17 @@ public static class StandDesignGeometry
         return true;
     }
 
+    public const int MaximumLayerName = 32;
+
+    public static bool ValidLayerName(string? name) => name == null ||
+        name.Length is > 0 and <= MaximumLayerName && name.Trim() == name &&
+        name.All(c => !char.IsControl(c) && char.GetUnicodeCategory(c) is not
+            (System.Globalization.UnicodeCategory.Format or System.Globalization.UnicodeCategory.LineSeparator
+            or System.Globalization.UnicodeCategory.ParagraphSeparator or System.Globalization.UnicodeCategory.Surrogate));
+
     public static string? LayerIdentityProblem(IReadOnlyList<DesignElement> layers)
     {
-        if (layers.All(layer => layer.LayerId is null && !layer.Hidden && layer.StencilId is null)) return null;
+        if (layers.All(layer => layer.LayerId is null && !layer.Hidden && layer.StencilId is null && layer.LayerName is null)) return null;
         var ids = new HashSet<Guid>();
         foreach (var layer in layers)
             if (layer.LayerId is not { } id || id == Guid.Empty || !ids.Add(id))
@@ -254,6 +265,8 @@ public static class StandDesignGeometry
 
     public static string? ElementProblem(DesignElement element, int rows, int columns)
     {
+        if (!ValidLayerName(element.LayerName))
+            return "invalid layer name.";
         if (element.StencilId is not (null or "stripes-v1" or "flags-v1" or "diamond-v1" or "disc-v1" or "pennant-v1" or "bar-v1"))
             return "unknown artwork source.";
         if (!Enum.IsDefined(element.Kind) || !Enum.IsDefined(element.Colour) || !Enum.IsDefined(element.Material)

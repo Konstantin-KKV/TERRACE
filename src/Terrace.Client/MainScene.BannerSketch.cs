@@ -289,8 +289,8 @@ public partial class MainScene
             for (int i = 0; i < art.Layers.Count; i++)
             {
                 var cut = art.Layers[i];
-                var label = cut.Kind == DesignElementKind.Text ? cut.Text : WorkshopKind(cut.Kind);
-                stack.AddItem($"{i+1:00}  {label}", LayerImpression(cut, art.Sector));
+                var label = cut.LayerName ?? (cut.Kind == DesignElementKind.Text ? cut.Text : WorkshopKind(cut.Kind));
+                stack.AddItem($"{i+1:00}  {label}", LayerSound(cut,art.Sector) ? LayerImpression(cut, art.Sector) : null);
                 if (practice && step != BannerStep.Adjust) stack.SetItemSelectable(i,false);
             }
             if (art.Selected is { } selected)
