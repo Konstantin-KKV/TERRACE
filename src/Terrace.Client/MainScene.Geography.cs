@@ -11,7 +11,7 @@ public partial class MainScene
     private Label _exchangeCash = null!;
     private Button _exchangeRegisterLink = null!;
     private VBoxContainer _exchangeLead = null!;
-    private HBoxContainer _exchangeComparison = null!;
+    private GridContainer _exchangeComparison = null!;
     private VBoxContainer _nationalBrief = null!;
     private Control _exchangeReceiptSheet = null!;
     private ItemList _programRecord = null!;
@@ -53,8 +53,9 @@ public partial class MainScene
         leadSheet.AddChild(_exchangeLead);
 
         EditorialLabel(section, ExchangeUi("proposals"), 27, Ink);
-        _exchangeComparison = new HBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
-        _exchangeComparison.AddThemeConstantOverride("separation", 20);
+        _exchangeComparison = new GridContainer { Name="port-offers", SizeFlagsHorizontal = SizeFlags.ExpandFill };
+        _exchangeComparison.AddThemeConstantOverride("h_separation", 20);
+        _exchangeComparison.AddThemeConstantOverride("v_separation", 10);
         section.AddChild(_exchangeComparison);
 
         var nationalSheet = new PanelContainer { Name = "exchange-national", SizeFlagsHorizontal = SizeFlags.ExpandFill };
@@ -117,6 +118,7 @@ public partial class MainScene
         var hold=_world.NorthportLease is {Ruling:null or {Renewed:false}};
         var partners = _simulator.InternationalExchangePartners(owner.Id)
             .Where(p=>!hold || p.Id!=HarbourLease.Assembly).ToList();
+        _exchangeComparison.Columns=Math.Clamp(partners.Count,1,2);
         foreach (var partner in partners)
         {
             var sheet = DocumentSurface(_exchangeComparison, "archive_folder", new Color("e4e2d6"), 1f, 22, 16);
@@ -165,6 +167,13 @@ public partial class MainScene
         var preview = _simulator.PreviewInternationalProgram(owner.Id, kind, partner.Id);
         var attendance = _simulator.LowestExchangeAttendanceQuote(owner.Id, kind);
         PressBand(sheet, ExchangeUi(visit ? "visit" : "host").ToUpper(UiCulture));
+        if (_world.IsSuccessorGroup(partner.Id) && preview.UnavailableReason is { } closed &&
+            (closed.StartsWith("This organization already arranged",StringComparison.Ordinal) ||
+             closed.StartsWith("An earlier",StringComparison.Ordinal)))
+        {
+            UnavailableLabel(sheet,ExchangeReason(closed,preview.Date.Year));
+            return new ExchangeOffer(partner.Name,preview,attendance,null,closed);
+        }
         BoldLabel(sheet, KickoffText(preview.Date), 19, Ink);
         OverviewLabel(sheet, preview.Destination, 19, Ink);
         BuildPriceLedger(sheet, owner, preview.Cost, attendance, visit ? "travel-line" : "home-line");
@@ -177,6 +186,9 @@ public partial class MainScene
         action.SizeFlagsHorizontal = SizeFlags.ShrinkBegin;
         action.SetMeta("partner_id", partner.Id.Value.ToString());
         action.SetMeta("program_kind", kind.ToString());
+        if (_world.IsSuccessorGroup(partner.Id))
+            action.Text = visit ? BiographyText($"Visit {partner.Name}",$"В гости к {partner.Name}")
+                : BiographyText($"Host {partner.Name}",$"Принять {partner.Name}");
         if (_world.CoastAgreements.Count != 0) action.Name = visit ? "coast-visit" : "coast-host";
         var reason = ExchangeReason(preview.UnavailableReason, preview.Date.Year);
         SetAvailability(action, reason);
@@ -312,6 +324,55 @@ public partial class MainScene
         }
         RoomLink(_exchangeLead,T("Open the lease record","Открыть запись об аренде"),
             ()=>OpenArchiveRecord(source)).Name="field-source";
+        if (lease.Ruling is {Renewed:false}) ShowHarbourBids(owner,lease);
+    }
+
+    private string CharterLine(HarbourBid bid) => bid.Claim==HarbourClaim.Dockers
+        ? BiographyText("Dockers want to keep the port's open meetings. Every member has a vote.",
+            "Портовики сохраняют традицию открытых собраний. Право голоса есть у каждого.")
+        : BiographyText("Printers want to teach the next generation to publish match programmes. A council runs the end.",
+            "Печатники учат новое поколение выпускать программки. Трибуной руководит совет.");
+
+    private string CharterReport(PortRegistration charter)
+    {
+        var bid=HarbourBid.Bids().Single(b=>b.Claim==charter.Claim);
+        return BiographyText($"{bid.End} registered {bid.ClubName} for friendlies in Norhaven at {bid.Field}. {OrganizationName(charter.Sponsor)} paid {bid.Fee}. Northport Athletic's records and property remain separate.",
+            $"{bid.End} зарегистрировали {bid.ClubName} для товарищеских матчей в Норхейвене. Поле — {bid.Field}. Взнос {bid.Fee} оплатила группа {OrganizationName(charter.Sponsor)}. История и имущество Northport Athletic остались у прежних владельцев.")
+            +" "+CharterLine(bid);
+    }
+
+    private void ShowHarbourBids(Organization owner,HarbourLease lease)
+    {
+        string T(string en,string ru)=>BiographyText(en,ru);
+        var canFile=owner.Id==lease.Visitor && _simulator.IsPlayerControlled(owner.Id);
+        if (!canFile && _world.PortRegistrations.Count==0) return;
+        Rule(_exchangeLead,RuleInk,1);
+        BoldLabel(_exchangeLead,T("WHO CARRIES THE TRADITION?","КТО ПРОДОЛЖИТ ТРАДИЦИЮ?"),18,Burgundy).Name="port-claims";
+        OverviewLabel(_exchangeLead,T("Each new club can play friendlies. The fee goes to the association. No shares, members or trophies transfer.",
+            "Новые клубы могут играть товарищеские матчи. Взнос получает федерация. Доли, участники и трофеи не переходят."),17,Ink);
+        foreach (var bid in HarbourBid.Bids())
+        {
+            var charter=_world.PortRegistrations.FirstOrDefault(c=>c.Claim==bid.Claim);
+            if (charter==null && !canFile) continue;
+            var key=bid.Claim==HarbourClaim.Dockers ? "dockers" : "printers";
+            BoldLabel(_exchangeLead,$"{bid.ClubName}    /    {bid.Field}",18,Ink);
+            OverviewLabel(_exchangeLead,CharterLine(bid),17,MutedInk);
+            if (charter!=null)
+            {
+                var source=RoomLink(_exchangeLead,$"{bid.End}   /   {MatchDate(charter.Filed)}   /   "+T("Registration","Регистрация"),
+                    ()=>OpenArchiveRecord(charter.Record));
+                source.Name="charter-"+key;
+                source.SetMeta("source",charter.Record.Value.ToString("N"));
+            }
+            else
+            {
+                var pay=AddButton(_exchangeLead,T($"Pay {bid.End}'s fee · {bid.Fee}",$"Оплатить регистрацию {bid.End} · {bid.Fee}"),
+                    ()=>RunCultureAction(()=>CharterReport(_simulator.SponsorHarbour(owner.Id,bid))));
+                pay.Name="sponsor-"+key;
+                SetAvailability(pay,_simulator.CanSponsorHarbour(owner.Id,bid) ? null :
+                    T("Check available funds and registration.","Проверьте кассу и регистрацию."));
+            }
+        }
     }
 
     private void BuildExchangeLead(Organization owner, IReadOnlyList<(InternationalProgram Program, Fixture Fixture)> programs,

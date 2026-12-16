@@ -941,6 +941,7 @@ public partial class MainScene
     /// <summary>"FixtureResult" → "Fixture result": the record's own type, spaced for reading.</summary>
     private string ArchiveKind(string type) => type switch
     {
+        PortRegistration.Registered=>BiographyText("New club registration","Регистрация нового клуба"),
         HarbourLease.Closed=>BiographyText("Club dissolved","Клуб распущен"),
         HarbourLease.Opened or HarbourLease.Assessed or HarbourLease.Paid or HarbourLease.Extended=>
             BiographyText("Ground lease","Аренда поля"),
@@ -1081,6 +1082,8 @@ public partial class MainScene
 
     private string ArchiveText(VisibleHistoryEntry entry)
     {
+        if (entry.Type==PortRegistration.Registered && _world.PortRegistrations.Find(c=>c.Record==entry.Id) is { } charter)
+            return CharterReport(charter);
         if (HarbourLease.IsRecord(entry.Type) && _world.NorthportLease is { } fieldLease)
             return LeaseLine(entry.Type,fieldLease);
         if (entry.Type==MatchGrant.Evidence)

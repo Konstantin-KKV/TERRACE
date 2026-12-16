@@ -5,7 +5,7 @@ namespace Terrace.Simulation;
 public static class PilotWorldGeography
 {
     public static readonly CountryId DomesticCountry = new(Guid.Parse("71000000-0000-0000-0000-000000000001"));
-    public static readonly CountryId Norhaven = new(Guid.Parse("71000000-0000-0000-0000-000000000002"));
+    public static readonly CountryId Norhaven = HarbourLease.Norhaven;
     public static readonly ClubId NorthportClub = HarbourLease.Northport;
     public static readonly ClubId DomesticSelect = new(Guid.Parse("10000000-0000-0000-0000-000000000006"));
     public static readonly ClubId NorhavenSelect = new(Guid.Parse("10000000-0000-0000-0000-000000000007"));
@@ -126,6 +126,7 @@ public sealed partial class CampaignSimulator
         // The domestic group on a valid reverse route; null on every classic route.
         var domestic = reverse && partnerReason is null ? counterpart : null;
 
+        var successor = !national && counterpart != null && _world.IsSuccessorGroup(chosen);
         string label, destination;
         int lead, travel;
         decimal cost;
@@ -147,9 +148,14 @@ public sealed partial class CampaignSimulator
             };
             travel = kind == InternationalProgramKind.VisitAbroad ? NorthportVisitBookingDays : 0;
         }
+        if (successor)
+        {
+            label = kind == InternationalProgramKind.VisitAbroad ? $"Visit {counterpart!.Name}" : $"Host {counterpart!.Name}";
+            if (kind == InternationalProgramKind.VisitAbroad) destination = $"{counterpart!.City}, {counterpart.Country}";
+        }
         if (_world.CountryOf(organization.ClubId)?.SimulatedEconomy is { } regionalPrices)
             cost = regionalPrices.Quote(cost, transport: kind == InternationalProgramKind.VisitAbroad);
-        var coast = !national && chosen == PilotWorldGeography.NorthportAssembly ? _world.CoastOn(_world.CurrentDate) : null;
+        var coast = !national && _world.IsHarbourPartner(chosen) ? _world.CoastOn(_world.CurrentDate) : null;
         if (coast != null)
         {
             cost += coast.Fee(kind);
@@ -158,10 +164,11 @@ public sealed partial class CampaignSimulator
                 travel = Math.Max(travel,CoastAgreement.PermitDays);
         }
         // The national friendly keeps the classic calendar, which also steps around Northport fixtures.
-        var partnerClub = domestic is not null ? _world.Organizations[domestic.Id].ClubId
+        var partnerClub = successor ? _world.Organizations[counterpart!.Id].ClubId
+            : domestic is not null ? _world.Organizations[domestic.Id].ClubId
             : breakwater && partnerReason is null ? InternationalExchangeCatalogue.BreakwaterClub : PilotWorldGeography.NorthportClub;
         // Reverse routes also step around the domestic counterpart's own community events.
-        var calendarPartner = domestic?.Id;
+        var calendarPartner = successor ? counterpart!.Id : domestic?.Id;
 
         var day = (long)_world.CurrentDate.DayNumber + lead;
         while (day <= DateOnly.MaxValue.DayNumber && (_world.Fixtures.Any(fixture => fixture.Date.DayNumber == day
@@ -173,7 +180,7 @@ public sealed partial class CampaignSimulator
             day++;
         var date = DateOnly.FromDayNumber((int)Math.Min(day, DateOnly.MaxValue.DayNumber));
         var sameKind = _world.InternationalPrograms.Where(program => program.OrganizerId == organizationId && program.Kind == kind).ToList();
-        var yearly = (expanded || coast != null) && !national;
+        var yearly = (expanded || coast != null || successor) && !national;
         var noun = kind == InternationalProgramKind.VisitAbroad ? "visit abroad" : "hosted exchange";
 
         string? reason = null;
@@ -186,7 +193,7 @@ public sealed partial class CampaignSimulator
         else if (coast != null && _world.CoastProgramBlock(_world.CurrentDate,date) is { } legal) reason = legal;
         else if (!national && _world.ClubCompetitionSuspended(organization.ClubId, date))
             reason = "The domestic federation has suspended international club licensing. National fixtures remain available.";
-        else if (domestic is not null && _world.ClubCompetitionSuspended(partnerClub, date))
+        else if ((domestic is not null || successor) && _world.ClubCompetitionSuspended(partnerClub, date))
             reason = "The partner club's federation has suspended international club licensing.";
         else if (day > DateOnly.MaxValue.DayNumber) reason = "There is no date available in the calendar.";
         else if (yearly && sameKind.Any(program => program.Outcome is null))
@@ -244,6 +251,11 @@ public sealed partial class CampaignSimulator
                 counterpart = domestic;
                 partnerClub = GetOrganization(domestic).ClubId;
             }
+            else if (partner is { } group && _world.IsSuccessorGroup(group))
+            {
+                counterpart = group;
+                partnerClub = GetOrganization(group).ClubId;
+            }
             else if (partner == InternationalExchangeCatalogue.BreakwaterUnion)
             {
                 InternationalExchangeCatalogue.InviteBreakwater(_world);
@@ -276,7 +288,7 @@ public sealed partial class CampaignSimulator
         var record = AddHistory(_world.CurrentDate, "InternationalProgramAgreed",
             $"{organization.Name} arranged {option.Label.ToLowerInvariant()} in {option.Destination} on {option.Date:yyyy-MM-dd}. "
             + "Matchday attendance requires a separate plan.",
-            counterpart == PilotWorldGeography.NorthportAssembly && _world.CoastOn(_world.CurrentDate) is { } terms
+            _world.IsHarbourPartner(counterpart) && _world.CoastOn(_world.CurrentDate) is { } terms
                 ? [id.Value,organizationId.Value,fixtureId.Value,transactionId,terms.Record.Value]
                 : [id.Value,organizationId.Value,fixtureId.Value,transactionId]);
         var program = new InternationalProgram(id, organizationId, counterpart, fixtureId, kind, _world.CurrentDate,

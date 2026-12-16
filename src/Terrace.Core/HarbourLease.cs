@@ -7,6 +7,7 @@ public sealed record HarbourLease(ClubId Club,OrganizationId Host,OrganizationId
     FixtureId Fixture,VenueId Ground,DateOnly Filed,DateOnly Match,EventId Opening,
     LeaseAssessment? Assessment=null,LeasePayment? Grant=null,LeaseRuling? Ruling=null)
 {
+    public static readonly CountryId Norhaven = new(Guid.Parse("71000000-0000-0000-0000-000000000002"));
     public static readonly ClubId Northport=new(Guid.Parse("10000000-0000-0000-0000-000000000005"));
     public static readonly OrganizationId Assembly=new(Guid.Parse("20000000-0000-0000-0000-000000000003"));
     public const decimal Rent=80m, Reserve=20m, PerVisitor=20m;

@@ -129,6 +129,10 @@ public sealed partial class CampaignSimulator
         if (organizer != PilotWorldGeography.NorthportAssembly)
             partners.Add(new InternationalExchangePartner(PilotWorldGeography.NorthportAssembly,
                 InternationalExchangeCatalogue.NorthportAssemblyName, "Northport", "Norhaven"));
+        if (IsDomesticExchangeOrganizer(organization))
+            foreach (var charter in _world.PortRegistrations)
+                if (_world.Organizations.TryGetValue(charter.Group,out var successor) && ClubPlace(charter.Club) is { } location)
+                    partners.Add(new(charter.Group,successor.Name,location.City,location.Country));
         if (organizer != InternationalExchangeCatalogue.BreakwaterUnion && IsDomesticExchangeOrganizer(organization)
             && InternationalExchangeCatalogue.BreakwaterPartner(_world) is { } breakwater)
             partners.Add(breakwater);
@@ -145,7 +149,7 @@ public sealed partial class CampaignSimulator
         var program = _world.InternationalPrograms.FirstOrDefault(item => item.FixtureId == fixtureId
             && item.OrganizerId == organizationId && item.Kind == InternationalProgramKind.VisitAbroad);
         if (program?.PartnerId is not { } partner) return 0;
-        if (partner == PilotWorldGeography.NorthportAssembly)
+        if (_world.IsHarbourPartner(partner))
         {
             if (_world.CoastAgreements.Count > 0)
             {

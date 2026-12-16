@@ -228,7 +228,7 @@ public sealed partial class CampaignSimulator
         "CampaignStarted", "FixtureResult", WorldState.SeasonCompletedHistoryType, "ChoreographyOutcome", "LeadershipSuccession",
         PilotPyramid.DecisionHistoryType,
         OpenMeetingHistoryType, "BranchFounded", "OrganizationSplit", "ChantPerformance", "ChantTraditionEstablished", "ChantTraditionRevived",
-        HarbourLease.Opened, HarbourLease.Assessed, HarbourLease.Paid, HarbourLease.Extended, HarbourLease.Closed,
+        HarbourLease.Opened, HarbourLease.Assessed, HarbourLease.Paid, HarbourLease.Extended, HarbourLease.Closed, PortRegistration.Registered,
         "CommunityEventResolved", "CommunityTraditionEstablished", "InternationalProgramAgreed", "InternationalProgramResolved",
         CoastAgreement.Source, NationalInstitutionalProfile.Source, AccessInquiry.Opened, AccessInquiry.Adopted, AccessInquiry.Applied,
         "ClubTransferAnnounced", "ClubOwnershipChanged", "FederationClearanceGranted", "BoycottResolved",
