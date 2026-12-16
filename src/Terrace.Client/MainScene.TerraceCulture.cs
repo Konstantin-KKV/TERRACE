@@ -353,6 +353,7 @@ public partial class MainScene
         swatchTitle.SizeFlagsHorizontal = SizeFlags.ExpandFill;
         swatchTitle.VerticalAlignment = VerticalAlignment.Center;
         BuildSwatches(supplies);
+        BuildLetteringProof(supplies);
         void SetStage(bool opened)
         {
             _campaignScroll.ScrollVertical = 0;
@@ -491,6 +492,7 @@ public partial class MainScene
         _elementMaterial = CultureSelect(materialHead, WorkshopUi("material"));
         _elementMaterial.GetParent<Control>().GetChild<Label>(0).Hide();
         _elementColour = CultureEnum<DesignColour>(element, WorkshopUi("colour"), WorkshopColour);
+        _elementColour.Name = "design-ink";
         _elementAccent = CultureSelect(element, WorkshopUi("second-colour"));
         Fill(_elementAccent, new[] { (WorkshopUi("none"), string.Empty) }.Concat(Enum.GetValues<DesignColour>().Select(colour => (WorkshopColour(colour), colour.ToString()))), string.Empty);
         foreach (var picker in new[] { _elementColour, _elementAccent })

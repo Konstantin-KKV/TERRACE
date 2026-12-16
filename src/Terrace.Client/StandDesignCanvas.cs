@@ -18,6 +18,9 @@ using Terrace.Core;
 public partial class StandDesignCanvas : Control
 {
     internal Font PrintFont { get; set; }
+    internal event Action LetteringChanged;
+    internal int GlyphSize => Mathf.RoundToInt(Mathf.Min(Pitch.X, Pitch.Y) * .70f);
+    internal static Color LetterInk(char code) => code is 'W' or 'Y' ? Colors.Black : Colors.White;
 
     public enum Command { Duplicate, Remove, Undo, Redo, Raise, Lower, SelectAbove, SelectBelow, Deselect, EditProperties }
 
@@ -276,7 +279,7 @@ public partial class StandDesignCanvas : Control
             }
         }
         var pitch = Pitch;
-        var glyphSize = Mathf.RoundToInt(Mathf.Min(pitch.X, pitch.Y) * .70f);
+        var glyphSize = GlyphSize;
         var foil = _layers.Count > 0 ? TerraceKitArt.Photo("material_metal") : null;
         var paper = _layers.Count > 0 ? TerraceKitArt.Photo("material_paper") : null;
         for (var row = 0; row < _rows && _layers.Count > 0; row++)
@@ -314,7 +317,7 @@ public partial class StandDesignCanvas : Control
                 }
                 if (_letters[row, column] is { } glyph && font is not null)
                     DrawString(PrintFont ?? font, new Vector2(cell.Position.X, cell.Position.Y + cell.Size.Y / 2f + glyphSize * 0.36f), glyph.ToString(),
-                        HorizontalAlignment.Center, cell.Size.X, glyphSize, code is 'W' or 'Y' ? Colors.Black : Colors.White);
+                        HorizontalAlignment.Center, cell.Size.X, glyphSize, LetterInk(code));
             }
 
         if (_showGrid)
@@ -553,6 +556,7 @@ public partial class StandDesignCanvas : Control
         var minimum = MinimumFor(_rows, _columns, MinCell);
         if (CustomMinimumSize != minimum) CustomMinimumSize = minimum;
         Pan(Vector2.Zero);
+        LetteringChanged?.Invoke();
     }
 
     private Vector2 VisiblePaper => Size - new Vector2(GutterLeft + Pad, GutterTop + Pad);

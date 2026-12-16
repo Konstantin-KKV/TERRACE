@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Godot;
+using Terrace.Application;
 using Terrace.Core;
 using Terrace.Simulation;
 
@@ -946,6 +947,56 @@ public partial class MainScene
         _gestureBefore = null;
         _coalescedEdit = null;
         _designCanvas?.CancelGesture();
+    }
+
+    private void BuildLetteringProof(Container supplies)
+    {
+        var canvas = _designCanvas;
+        var check = AddButton(supplies,"",() => { });
+        check.Name = "design-letter-check";
+        check.ToggleMode = true;
+        check.Visible = false;
+        check.Alignment = HorizontalAlignment.Left;
+        check.CustomMinimumSize = new Vector2(0,44);
+        check.AddThemeFontSizeOverride("font_size",19);
+        var advice = OverviewLabel(supplies,"",18,TerraceDesign.Text);
+        advice.Name = "design-letter-advice";
+        advice.Visible = false;
+        check.Toggled += opened => advice.Visible = opened && check.Visible;
+        string T(string en, string ru) => BiographyText(en,ru);
+        canvas.LetteringChanged += () =>
+        {
+            if (!canvas.IsInsideTree() || !IsInstanceValid(check) || DesignSector() is not { } target) return;
+            var face = canvas.PrintFont ?? canvas.GetThemeDefaultFont();
+            // The campaign uses logical canvas units. Compare the projected
+            // lettering with the output window height at the current UI scale.
+            var viewportHeight = Mathf.Max(1f,canvas.GetViewport().GetVisibleRect().Size.Y);
+            var pixelScale = canvas.GetWindow().Size.Y * canvas.GetGlobalTransform().Y.Length() / viewportHeight;
+            var size = Mathf.RoundToInt(canvas.GlyphSize * pixelScale);
+            var proof = LetteringProof.Inspect(target,_draftLayers,dye =>
+            {
+                var cell = StandDesignGeometry.Code(dye);
+                return TerraceDesign.ContrastRatio(StandDesignCanvas.LetterInk(cell),CultureCellColour(cell));
+            }, c => face.HasChar(c),size);
+            var lines = new List<string>();
+            if (proof.Covered > 0) lines.Add(T($"Covered letters: {proof.Covered}. Raise the text layer.",
+                $"Перекрыто букв: {proof.Covered}. Поднимите слой надписи."));
+            if (proof.Gaps > 0) lines.Add(T($"Missing letters: {proof.Gaps}. Increase the layer coverage.",
+                $"Пропущено букв: {proof.Gaps}. Увеличьте плотность слоя."));
+            if (proof.LowContrast > 0) lines.Add(T("Low contrast. Try a darker backing or white.",
+                "Слабый контраст. Попробуйте тёмный или белый фон под буквами."));
+            if (proof.MissingGlyphs > 0) lines.Add(T("Some characters do not fit the print alphabet. Check the lettering.",
+                "Не все знаки доступны для печати. Проверьте надпись."));
+            if (proof.OnEdge > 0) lines.Add(T($"Letters on the edge: {proof.OnEdge}. Leave one clear cell if possible.",
+                $"Букв у края: {proof.OnEdge}. По возможности оставьте одну ячейку поля."));
+            if (proof.Small) lines.Add(T($"Letters are {size} px in this view. Zoom in to inspect them.",
+                $"На экране буквы высотой {size} пкс. Увеличьте масштаб для проверки."));
+            check.SetMeta("letter_pixels",size);
+            check.Visible = lines.Count > 0;
+            advice.Visible = check.ButtonPressed && check.Visible;
+            check.Text = T("Check lettering","Проверить надпись") + "   ·   " + lines.Count;
+            check.AccessibilityDescription = check.TooltipText = advice.Text = string.Join("\n",lines);
+        };
     }
 
     // ---- presenting ----
