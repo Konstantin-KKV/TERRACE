@@ -229,3 +229,7 @@ The registers have 169 implemented (104 scoped passes and 65 to recheck), 558 pa
 ## Through 8c20e80
 
 210 implemented (148 scoped passes and 62 to recheck), 539 partial, 40 missing and one blocked. 1,406 automated tests passed. The public file can open 2026 from a 2126 save and reach the original result. Next work on match photography, preserving consent and the signed outcome.
+
+## Through 44c4b08
+
+212 implemented (150 scoped passes and 62 to recheck), 537 partial, 40 missing and one blocked. 1,414 automated checks passed. Private photography works with independent attendance, an actual performance and an optional public credit. V731 still needs demonstrable dissolution and successors. Start with a fictional international host outside the pilot league and block conflicting fixtures while the licence is under review.

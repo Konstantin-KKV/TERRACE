@@ -186,3 +186,7 @@ Book a home banner and confirm the striped card design without a partner. Attend
 ### Reading a century
 
 In the public directory open Club results. Use the first year link in the left index to jump to the earliest available year. Check wins, draws, losses and the goals from this club's perspective including away games. Go to the older page and open the earliest source. Return to the year selector and choose All years. The club file always refers to the current observer's club.
+
+### Photograph a performance
+
+Use an actual stamp from a home display with raised material. In the personal passport choose the frame or open Press. Switch between the wide view with the crew count and the pattern detail. Develop one frame by the day after the match for one free hour. Follow the stamp to the passport and return to the print. A paid article is optional. When sharing an issued column choose text only or publication with the photograph. Verify the resulting reader question, author profile, performance record and the match result separately.

@@ -191,3 +191,4 @@ This history records exact implementation revisions in subsequent evidence commi
 | 2f5301b | [Participant question](../qa/PHASE_8_LETTERS.md) | 416 + 989 tests, 16 observer checks and 10 native runs with 72 images. Checked the next paid visit with two or three witnesses including the author. |
 | edc1761 | Recovery and Mac build | Restored 1,405 tests, verified 553 gallery frames and six earlier recordings. Mac save and reload with and without local plates. |
 | 8c20e80 | [Public year index](../qa/PHASE_8_LETTERS.md) | 416 + 990 tests, 16 observer checks, 8 native runs and 68 captures. Seed 99 starts in 2126 and opens the first 2026 result. |
+| 44c4b08 | [Match photography](../qa/PHASE_8_LETTERS.md) | 416 + 998 tests, 16 observer checks, 14 native runs and 110 frames. Tested two lenses, private originals, independent attendance and revision integrity. |
