@@ -228,6 +228,8 @@ public partial class MainScene
             RefreshMuseum();
         };
         BuildWishDrawer(register);
+        _groupChapter = new VBoxContainer { Name = "group-chapter" };
+        register.AddChild(_groupChapter);
         BuildCollectionSearch(register);
         _museumYear = new OptionButton { Name = "museum-accession-year" };
         register.AddChild(_museumYear);
@@ -289,6 +291,7 @@ public partial class MainScene
         }
 
         RefreshWishDrawer();
+        RefreshGroupProject();
         var all = owner is { } id ? MuseumEntries(id) : new List<MuseumEntry>();
         _museumGalleryOwner.Text = owner is { } holder ? OrganizationName(holder) : string.Empty;
         _museumList.Visible = all.Count > 0;

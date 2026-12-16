@@ -113,6 +113,7 @@ public partial class MainScene
         }
         picker.ItemSelected += _ => Preview();
         Preview();
+        BuildAlbumProject(file);
         var r = c.Recognition(_world);
         var title = BiographyText($"Recognition · {r.Total}    /    What people remember",
             $"Известность · {r.Total}    /    Чем запомнились");

@@ -927,6 +927,7 @@ public partial class MainScene
         StandHandover.Taught => BiographyText("Apprentice lesson", "Занятие с наставником"),
         StandHandover.Proposed => BiographyText("Apprentice nomination", "Кандидатура ученика"),
         StandHandover.Lapsed => BiographyText("Missed apprenticeship review", "Встреча не состоялась"),
+        _ when LifeChapter.IsRecord(type) => BiographyText("Collection project","Проект музея"),
         GroupService.Source => BiographyText("Years on the terrace", ServiceTitleRu),
         GroupService.Paid => BiographyText("Anniversary booklet", "Юбилейный сборник"),
         GroupService.Taught => BiographyText("Passing on experience", "Передача опыта"),
@@ -1051,6 +1052,7 @@ public partial class MainScene
             return BiographyText($"{name} · {amount} paid separately from the print. Non-refundable. Receipt {editionNumber}.",
                 $"{name} · оплачено {amount} отдельно от эскиза. Без возврата. Чек {editionNumber}.");
         }
+        if (LifeChapter.IsRecord(entry.Type)) return ChapterText(entry.Type);
         if (!_russian && entry.Type == "MatchdayOutcome")
             return entry.Text.Replace(", 1 paid places went unconfirmed,", ", 1 paid place went unconfirmed,", StringComparison.Ordinal);
         if (entry.Type is CommunityHosting.Learned or "CommunityEventScheduled"

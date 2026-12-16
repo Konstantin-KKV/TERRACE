@@ -79,13 +79,19 @@ public sealed partial class CampaignSimulator
     {
         if (_world.Career is not { } career || career.CharacterId != reader) return [];
         var ids = PersonalRecordIds(career).ToHashSet();
+        var projects = _world.History.Where(h => LifeChapter.IsRecord(h.Type) && h.RestrictedTo is { Count:0 } &&
+            h.RelatedEntityIds.FirstOrDefault() == reader.Value).Select(h => h.Id).ToArray();
+        ids.UnionWith(projects);
         ids.UnionWith(_world.Banners.Where(item => item.CreatorId == reader).Select(item => item.CreationHistoryId));
         ids.UnionWith(_world.FanzineIssues.Where(item => item.EditorId == reader).Select(item => item.HistoryId));
         var publicAppearances = _world.CommunityEvents.Where(item => item.Outcome?.Participants.Contains(reader) == true)
             .Select(item => item.Outcome!.HistoryId).ToHashSet();
-        return _world.History.Where(record => ((ids.Contains(record.Id) || record.Type == PersonalCareer.CoverStarted) && CanReadPersonalRecord(record, reader))
-                || (record.RestrictedTo is null && publicAppearances.Contains(record.Id)))
-            .OrderByDescending(record => record.Date).ThenByDescending(record => record.Id.Value).ToList();
+        var history = _world.History.Where(record => ((ids.Contains(record.Id) || record.Type == PersonalCareer.CoverStarted) && CanReadPersonalRecord(record, reader))
+                || (record.RestrictedTo is null && publicAppearances.Contains(record.Id)));
+        // A pause and a return can share their date. Keep the actual order of
+        // decisions in these campaigns, newest first. Other journals keep their old ordering.
+        return projects.Length == 0 ? history.OrderByDescending(record => record.Date).ThenByDescending(record => record.Id.Value).ToList()
+            : history.Reverse().OrderByDescending(record => record.Date).ToList();
     }
 
     public string? PersonalCommitmentText(EventId id, CharacterId reader)

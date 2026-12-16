@@ -89,7 +89,7 @@ public partial class MainScene
                         ? BiographyText("Practice","Занятие") : PersonActionLabel(role.Kind)) + " · " + CharacterName(participant)
                     : CareerRecordText(role, career.CharacterId, record.Description), Commitment: role));
             else
-                entries.Add(new(record, id == career.StartedId || record.Type is "PersonalShiftChanged" or PersonalCareer.CoverStarted or RoomLease.Evidence or CareerAimEntry.Evidence or Nameplate.Evidence or SelfRecord.Evidence or SymbolChoice.Evidence or SportingMemory.Evidence ? StoryKind.Life : StoryKind.Groups,
+                entries.Add(new(record, id == career.StartedId || record.Type is "PersonalShiftChanged" or PersonalCareer.CoverStarted or RoomLease.Evidence or CareerAimEntry.Evidence or Nameplate.Evidence or SelfRecord.Evidence or SymbolChoice.Evidence or SportingMemory.Evidence || LifeChapter.IsRecord(record.Type) ? StoryKind.Life : StoryKind.Groups,
                     BiographyRecordText(record, career)));
         }
         // Group arrivals have passport stamps even without a personal booking. Only show this
@@ -247,7 +247,7 @@ public partial class MainScene
     {
         var print = entry.Event?.Type == IndependentPublication.RecordType
             ? career.Press?.Publication?.Find(e => e.Id == entry.Id) : null;
-        var fixtureId = entry.Report?.Fixture ?? entry.AwayDay?.Fixture ?? entry.Trip?.FixtureId ?? entry.Keepsake?.FixtureId ?? entry.Visit?.FixtureId;
+        var fixtureId = entry.Report?.Fixture ?? entry.AwayDay?.Fixture ?? entry.Trip?.FixtureId ?? entry.Keepsake?.FixtureId ?? entry.Visit?.FixtureId ?? AlbumMatch(entry.Event);
         var match = fixtureId is null ? null : _world.Fixtures.FirstOrDefault(item => item.Id == fixtureId);
         var stamp = visits.Entries.FirstOrDefault(item => item.FixtureId == fixtureId);
         var heading = entry.Heading;
@@ -354,6 +354,7 @@ public partial class MainScene
                 result.AutowrapMode = TextServer.AutowrapMode.Off;
                 result.AddThemeFontOverride("font", _figureFont);
             }
+            AlbumProof(note,entry.Event,career);
             if (entry.Keepsake is { } keepsake) OverviewLabel(note, keepsake.Caption, 19, Ink);
             if (entry.AwayDay is { } plan)
             {

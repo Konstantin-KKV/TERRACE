@@ -423,6 +423,7 @@ public partial class MainScene
 
     private string BiographyRecordText(HistoricalEvent record, PersonalCareer career)
     {
+        if (LifeChapter.IsRecord(record.Type)) return ChapterText(record.Type);
         if (record.Type == TicketGift.Given && career.TicketGifts?.Find(g => g.Receipt == record.Id) is { } gift)
             return GiftHeading(gift);
         if (StubAuction.Private(record.Type)) return StubHeadline(career,record.Id);

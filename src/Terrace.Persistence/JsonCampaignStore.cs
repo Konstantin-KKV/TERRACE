@@ -103,7 +103,8 @@ public sealed partial class JsonCampaignStore
     internal const int SocietyVersion = 74;
     internal const int SectionContactVersion = 75;
     internal const int SectionPrintVersion = 76;
-    public const int CurrentFormatVersion = SectionPrintVersion;
+    internal const int LifeChapterVersion = 77;
+    public const int CurrentFormatVersion = LifeChapterVersion;
 
     private const string AwayTravelLedgerCategory = "Away travel";
     private const string MatchdayPlanConfirmedHistoryType = "MatchdayPlanConfirmed";
@@ -124,7 +125,8 @@ public sealed partial class JsonCampaignStore
             GuestSectors = world.GuestSectors.Count == 0 ? null : world.GuestSectors.Values.OrderBy(p => p.Match.Value).ToList(),
             OfficialLetters = world.OfficialLetters.Count > 0 ? world.OfficialLetters : null,
             SectionPrints = world.SectionPrints.Count > 0 ? world.SectionPrints : null,
-            FormatVersion = world.SectionPrints.Count > 0 ? SectionPrintVersion
+            FormatVersion = world.History.Any(h => LifeChapter.IsRecord(h.Type)) ? LifeChapterVersion
+                : world.SectionPrints.Count > 0 ? SectionPrintVersion
                 : world.Career?.SectionFriends != null ? SectionContactVersion
                 : world.Career?.SectionPasses is { Count: > 0 } ? SocietyVersion
                 : world.TriggeredEvents.Any(e => StandHandover.Applies(e.DefinitionId)) ? HandoverFormatVersion
@@ -637,6 +639,7 @@ public sealed partial class JsonCampaignStore
         ValidateTicketCharity(world, snapshot.FormatVersion);
         ValidateTicketGifts(world, snapshot.FormatVersion);
         ValidateHeadquartersCases(world, snapshot.FormatVersion);
+        ValidateChapters(world,snapshot.FormatVersion);
         if (world.History.Any(h => MuseumWish.IsRecord(h.Type)))
         {
             var museumIndex = IndexFor(world);
