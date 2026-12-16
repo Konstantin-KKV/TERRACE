@@ -238,6 +238,7 @@ public partial class StartScene : Control
         var top = new HBoxContainer();
         page.AddChild(top);
         top.AddChild(new Control { SizeFlagsHorizontal = SizeFlags.ExpandFill });
+        SandboxEntrance(top);
         StudyEntrance(top);
         _presentationSettings = new Button { Name = "presentation-open" };
         TerraceDesign.Command(_presentationSettings, "secondary", 16, 7);
@@ -460,6 +461,7 @@ public partial class StartScene : Control
     private void ApplyText()
     {
         _registrationTitle.Text = _russian ? "Книга сезонов" : "Season register";
+        _sandboxOpen.Text = _russian ? "Редактор мира" : "World editor";
         _studyOpen.Text = _russian ? "Практика" : "Practice";
         _presentationSettings.Text = T("settings");
         _slotLabel.Text = T("slot");
@@ -467,7 +469,7 @@ public partial class StartScene : Control
         CampaignSaveSummary selected = null;
         string Describe(CampaignSaveSummary summary)
         {
-            string text = summary.Date.ToString("d MMMM yyyy", UiCulture);
+            string text = (summary.Modified ? (_russian ? "Песочница  /  " : "Sandbox  /  ") : "") + summary.Date.ToString("d MMMM yyyy", UiCulture);
             if (summary.Organization is { } organization) text += "  /  " + organization;
             if (summary.Supporter is { } supporter) text += "\n" + T("summary-personal", supporter);
             if (summary.NextMatch is { } next)
@@ -495,6 +497,7 @@ public partial class StartScene : Control
             var path = ProjectSettings.GlobalizePath(file);
             if (occupied && store.ReadSummary(path) is { } summary)
             {
+                if (summary.Modified) _slotPicker.SetItemText(index, caption + (_russian ? "  ·  Песочница" : "  ·  Sandbox"));
                 hint += "\n" + Describe(summary);
                 if (slot == _slot) selected = summary;
             }
@@ -579,6 +582,7 @@ public partial class StartScene : Control
             chain.Add(_seed);
         }
         chain.Add(_new);
+        chain.Add(_sandboxOpen);
         chain.Add(_studyOpen);
         chain.Add(_presentationSettings);
         chain.Add(_language);
@@ -626,7 +630,7 @@ public partial class StartScene : Control
         Launch(seed, resume: false, (CampaignFormat)_format.GetSelectedId());
     }
 
-    private void Launch(int? seed, bool resume, CampaignFormat format, string study = null)
+    private void Launch(int? seed, bool resume, CampaignFormat format, string study = null, Terrace.Core.WorldState sandbox = null)
     {
         if (GD.Load<PackedScene>(MainScenePath)?.Instantiate() is not MainScene main)
         {
@@ -636,6 +640,7 @@ public partial class StartScene : Control
 
         // Must run before the node enters the tree: MainScene._Ready reads the launch settings.
         main.ConfigureLaunch(seed, resume, _russian, format, _slot, resume || study != null ? null : ChosenStand?.Group);
+        if (sandbox != null) main.UseSandbox(sandbox);
         if (study != null) main.ConfigureStudy(study);
 
         var tree = GetTree();

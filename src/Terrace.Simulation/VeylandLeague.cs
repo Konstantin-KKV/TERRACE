@@ -133,6 +133,17 @@ public sealed partial class CampaignSimulator
             throw new InvalidOperationException($"A founding season or fixture identifier for {league.CountryName} is already in use.");
     }
 
+    private static FourClubLeague LocalLeague(SandboxCountry c) =>
+        new(c.League,c.Name,new CompetitionId(c.Key("competition")),new CountryId(c.Key("country")),c.Number);
+
+    public static void OpenSandboxLeague(WorldState world,SandboxCountry country,IReadOnlyList<ClubId> clubs)
+    {
+        if (country.Number is < 9001 or > 9099 || country.Rounds != 6 || world.Sandbox != null ||
+            !country.Ends.Select(t=>new ClubId(country.Key("club",t.Number))).SequenceEqual(clubs))
+            throw new InvalidDataException("Sandbox schedule");
+        OpenFourClubLeague(world,clubs,LocalLeague(country));
+    }
+
     private void PlanNextVeylandSeason()
     {
         if (TryPlanNextFourClubSeason(FourClubLeague.Veyland, out var problem)) VeylandSeasonPlanningProblem = problem;
@@ -146,6 +157,13 @@ public sealed partial class CampaignSimulator
     {
         if (TryPlanNextFourClubSeason(FourClubLeague.Norhaven, out var problem)) NorhavenSeasonPlanningProblem = problem;
         PlanNextRegionalSeasons();
+        if (_world.Sandbox is { } project)
+            foreach (var country in project.Countries)
+            {
+                var league = LocalLeague(country);
+                if (TryPlanNextFourClubSeason(league,out var blocked))
+                    _regionalSeasonPlanningProblems[league.Competition] = blocked;
+            }
     }
 
     private readonly Dictionary<CompetitionId, string?> _regionalSeasonPlanningProblems = new();

@@ -95,6 +95,13 @@ public partial class MainScene : Control
     private OptionButton _seasonPicker = null!;
     private CompetitionId? _tableCompetition;
     private SeasonId? _tableSeason;
+    private WorldState _sandboxStart;
+    internal void UseSandbox(WorldState candidate)
+    {
+        if (_launchResume || candidate.Sandbox == null) throw new InvalidOperationException("Invalid sandbox launch");
+        _sandboxStart = candidate;
+    }
+
     private int? _launchSeed;
     private bool? _launchRussian;
     private bool _launchResume;
@@ -144,7 +151,7 @@ public partial class MainScene : Control
             }
         }
         var seed = _launchSeed ?? CampaignFactory.PilotRandomSeed;
-        _world = _launchFormat switch
+        _world = _sandboxStart ?? _launchFormat switch
         {
             CampaignFormat.Linked => CircuitStarts.CreateLinked(seed, _launchGroup),
             CampaignFormat.Danube => CircuitStarts.CreateCountry("terrace-danube", seed, _launchGroup),
@@ -158,6 +165,7 @@ public partial class MainScene : Control
             CampaignFormat.TwoDivisions => CampaignFactory.CreateTwoDivisionCampaign(seed),
             _ => CampaignFactory.CreateNewCampaign(seed)
         };
+        _sandboxStart = null;
         _simulator = CampaignSimulator.ForLivePilot(_world);
         StartStudy();
         ReadLanguage();
@@ -1369,7 +1377,7 @@ public partial class MainScene : Control
         for (var index = 0; index < organizations.Count; index++)
         {
             var organization = organizations[index];
-            var title = organization.Name;
+            var title = (_world.Sandbox!=null ? (_russian ? "Песочница   /   " : "Sandbox   /   ") : "") + organization.Name;
             if (_world.LinkedCircuit != null && _world.RegisterFor(organization.ClubId) is { } register)
             {
                 var country = register.Regions.Single();

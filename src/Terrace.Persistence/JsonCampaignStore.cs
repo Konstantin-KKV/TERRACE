@@ -93,7 +93,8 @@ public sealed partial class JsonCampaignStore
     internal const int RegionalReviewVersion = 64;
     internal const int DesignCommissionFormatVersion = 65;
     internal const int PrintSupplierFormatVersion = 66;
-    public const int CurrentFormatVersion = PrintSupplierFormatVersion;
+    internal const int SandboxFormatVersion = 68;
+    public const int CurrentFormatVersion = SandboxFormatVersion;
 
     private const string AwayTravelLedgerCategory = "Away travel";
     private const string MatchdayPlanConfirmedHistoryType = "MatchdayPlanConfirmed";
@@ -108,11 +109,13 @@ public sealed partial class JsonCampaignStore
     {
         var snapshot = new CampaignSnapshot
         {
+            Sandbox = world.Sandbox,
             CircuitOrigin = world.CircuitOrigin,
             LinkedCircuit = world.LinkedCircuit,
             GuestSectors = world.GuestSectors.Count == 0 ? null : world.GuestSectors.Values.OrderBy(p => p.Match.Value).ToList(),
             OfficialLetters = world.OfficialLetters.Count > 0 ? world.OfficialLetters : null,
-            FormatVersion = world.Career?.Press?.Publication?.Any(e => e.Contract != null) == true ? PrintSupplierFormatVersion
+            FormatVersion = world.Sandbox != null ? SandboxFormatVersion
+                : world.Career?.Press?.Publication?.Any(e => e.Contract != null) == true ? PrintSupplierFormatVersion
                 : world.Career?.DesignCommissions is { Count: > 0 } ? DesignCommissionFormatVersion
                 : world.ClubTransitions.Any(t => t.Regional != null) ? RegionalReviewVersion
                 : world.History.Any(h => HeadquartersCase.IsRecord(h.Type)) ? HeadquartersCaseFormatVersion
@@ -646,6 +649,10 @@ public sealed partial class JsonCampaignStore
             || (snapshot.FormatVersion == LinkedFormatVersion && snapshot.LinkedCircuit == null))
             throw new InvalidDataException("Invalid companion country or format.");
         if (snapshot.CircuitOrigin != null) world.BindCircuit(snapshot.CircuitOrigin,snapshot.LinkedCircuit);
+        if ((snapshot.Sandbox != null) != (snapshot.FormatVersion >= SandboxFormatVersion) ||
+            snapshot.Sandbox == null && world.Seasons.Any(s=>s.Id.Value.ToString("D").StartsWith("51000000-0000-90",StringComparison.Ordinal)))
+            throw new InvalidDataException("Missing local world or incompatible version.");
+        if (snapshot.Sandbox != null) world.BindSandbox(snapshot.Sandbox);
         ValidateRegionalReviews(world, snapshot.FormatVersion);
         RestoreOfficialLetters(world,snapshot);
         return world;
@@ -1312,6 +1319,8 @@ public sealed partial class JsonCampaignStore
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         public List<OfficialMail>? OfficialLetters { get; init; }
         [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+        public SupporterSandbox? Sandbox { get; init; }
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         public CircuitOrigin? CircuitOrigin { get; init; }
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         public CircuitLink? LinkedCircuit { get; init; }

@@ -6,6 +6,8 @@ namespace Terrace.Persistence;
 public sealed record CampaignSaveSummary(DateOnly Date, int FormatVersion, string? Organization, string? Supporter)
 {
     // Optional sidecar data only. Older slots can be shown without loading the complete world.
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public bool Modified { get; init; }
     public CampaignFixtureSummary? NextMatch { get; init; }
 }
 
@@ -46,7 +48,7 @@ public sealed partial class JsonCampaignStore
         var supporter = world.Career is { } career && world.Characters.TryGetValue(career.CharacterId, out var character)
             ? character.Name : null;
         var summary = new SummarySidecar(length, lastWriteTicks, new CampaignSaveSummary(snapshot.CurrentDate,
-            snapshot.FormatVersion, organization?.Name, supporter) { NextMatch = match });
+            snapshot.FormatVersion, organization?.Name, supporter) { NextMatch = match, Modified = world.Sandbox != null });
         try
         {
             File.WriteAllBytes(path + ".summary", JsonSerializer.SerializeToUtf8Bytes(summary, Options));

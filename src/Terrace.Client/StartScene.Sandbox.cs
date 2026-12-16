@@ -1,0 +1,260 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.Linq;
+using Godot;
+using Terrace.Application;
+using Terrace.Core;
+using IO = System.IO;
+
+public partial class StartScene
+{
+    private Button _sandboxOpen;
+    private Control _editor;
+
+    private void SandboxEntrance(Container top)
+    {
+        _sandboxOpen = new Button {Name="sandbox-open"};
+        TerraceDesign.Command(_sandboxOpen,"secondary",16,7);
+        top.AddChild(_sandboxOpen);
+        _sandboxOpen.Pressed += OpenLocalWorld;
+    }
+
+    private void OpenLocalWorld()
+    {
+        if (_launching || IsInstanceValid(_editor)) return;
+        string L(string en,string ru)=>_russian ? ru : en;
+        var shade = new ColorRect {Name="sandbox",Color=new Color("080b0ef5"),MouseFilter=MouseFilterEnum.Stop};
+        _editor=shade;
+        AddChild(shade);
+        shade.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
+        var centre=new CenterContainer();
+        shade.AddChild(centre);
+        centre.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
+        var sheet=new PanelContainer {CustomMinimumSize=new Vector2(1020,0)};
+        TerracePresentation.UseStyle(sheet,"panel",TerraceDesign.FlatStyle(Asphalt,GroundRule,24,18));
+        centre.AddChild(sheet);
+        var body=new VBoxContainer();
+        body.AddThemeConstantOverride("separation",10);
+        sheet.AddChild(body);
+        var focus=new List<Control>();
+        HBoxContainer Row()
+        {
+            var row=new HBoxContainer();
+            row.AddThemeConstantOverride("separation",10);
+            body.AddChild(row);
+            return row;
+        }
+        Label Line(Container host,string text,int size=16,bool heading=false)
+        {
+            var l=new Label {Text=text,SizeFlagsHorizontal=SizeFlags.ExpandFill};
+            l.AddThemeFontOverride("font",heading ? TerraceKitArt.Typeface("oswald",_sans) : _sans);
+            l.AddThemeFontSizeOverride("font_size",size);
+            l.AddThemeColorOverride("font_color",heading ? new Color("f1cf98") : TerracePresentation.Text);
+            host.AddChild(l);
+            return l;
+        }
+        Button Command(Container host,string key,string text,Action action)
+        {
+            var b=new Button {Name="sandbox-"+key,Text=text,CustomMinimumSize=new Vector2(132,38)};
+            TerraceDesign.Command(b,"secondary",16,7);
+            host.AddChild(b);
+            b.Pressed+=action;
+            focus.Add(b);
+            return b;
+        }
+        VBoxContainer Column(Container host,string label)
+        {
+            var box=new VBoxContainer{SizeFlagsHorizontal=SizeFlags.ExpandFill};
+            host.AddChild(box);
+            Line(box,label);
+            return box;
+        }
+        LineEdit Entry(Container host,string key,string caption,int length=36)
+        {
+            var edit=new LineEdit {Name="sandbox-"+key,MaxLength=length, AccessibilityName=caption,
+                CustomMinimumSize=new Vector2(155,35)};
+            edit.AddThemeFontOverride("font",_sans);
+            edit.AddThemeFontSizeOverride("font_size",17);
+            Column(host,caption).AddChild(edit);
+            focus.Add(edit);
+            return edit;
+        }
+        OptionButton Picker(Container host,string key,string caption)
+        {
+            var picker=new OptionButton{Name="sandbox-"+key,FitToLongestItem=false,AccessibilityName=caption,
+                CustomMinimumSize=new Vector2(185,35)};
+            StyleField(picker);
+            Column(host,caption).AddChild(picker);
+            focus.Add(picker);
+            return picker;
+        }
+
+        var head=Row();
+        Line(head,L("WORLD EDITOR   /   LOCAL LEAGUES","РЕДАКТОР МИРА   /   МЕСТНЫЕ ЛИГИ"),29,true);
+        void Close()
+        {
+            _editor=null;
+            shade.QueueFree();
+            _sandboxOpen.GrabFocus();
+        }
+        Command(head,"back",L("Back","Назад"),Close);
+        Line(body,L("Fictional sandbox. Choose the group to start as. The pilot continues alongside both local leagues.",
+            "Песочница. Выберите группу для старта. Пилотная лига продолжит играть рядом с вашими лигами."));
+        var project=SandboxFactory.Example();
+        var index=0;
+        var rowIndex=0;
+        var section=Row();
+        var region=Picker(section,"country",L("Country","Страна"));
+        var countryName=Entry(section,"name",L("Country name","Название страны"));
+        var league=Entry(section,"league",L("League  /  6 rounds","Лига  /  6 туров"));
+        var costs=Entry(section,"rates",L("Travel & materials %","Дорога и материалы, %"),3);
+        var town=Row();
+        var end=Picker(town,"end",L("Club  /  start","Клуб  /  старт"));
+        var city=Entry(town,"city",L("City","Город"));
+        var venue=Entry(town,"ground",L("Home ground","Стадион"));
+        var club=Entry(town,"club",L("Club name","Название клуба"));
+        var bench=Row();
+        var group=Entry(bench,"group",L("Supporter group","Группа"));
+        var founder=Entry(bench,"founder",L("Organizer","Организатор"));
+        var partner=Entry(bench,"partner",L("Artist","Художник"));
+        var rules=Row();
+        var governance=Picker(rules,"rule",L("Decision making","Управление"));
+        governance.AddItem(L("One leader","Один лидер"));
+        governance.AddItem(L("Council","Совет"));
+        governance.AddItem(L("Member vote","Голосование"));
+        var cash=Entry(rules,"cash",L("Group funds  /  0–5000","Касса группы  /  0–5000"),4);
+        var files=Picker(rules,"file",L("Local files  /  user://worlds","Пакеты  /  user://worlds"));
+        var note=Line(body,"",17,true);
+        note.Name="sandbox-note";
+        note.AutowrapMode=TextServer.AutowrapMode.WordSmart;
+        note.CustomMinimumSize=new Vector2(0,54);
+        var commands=Row();
+        var dir=ProjectSettings.GlobalizePath("user://worlds");
+        bool busy=false;
+        void ListFiles(string select=null)
+        {
+            files.Clear();
+            if (!IO.Directory.Exists(dir)) return;
+            foreach (var path in IO.Directory.EnumerateFiles(dir,"*.json").OrderByDescending(IO.File.GetLastWriteTimeUtc).Take(100))
+            {
+                files.AddItem(IO.Path.GetFileName(path));
+                if (path==select) files.Select(files.ItemCount-1);
+            }
+        }
+        void ShowRow()
+        {
+            busy=true;
+            region.Clear();
+            foreach (var item in project.Countries) region.AddItem($"{item.Number}   {item.Name}");
+            region.Select(index);
+            var c=project.Countries[index];
+            end.Clear();
+            foreach (var side in c.Ends) end.AddItem($"{side.Number}   {side.Club}");
+            end.Select(rowIndex);
+            var t=c.Ends[rowIndex];
+            countryName.Text=c.Name;league.Text=c.League;costs.Text=c.CostPercent.ToString(CultureInfo.InvariantCulture);
+            city.Text=t.City;venue.Text=t.Ground;club.Text=t.Club;group.Text=t.Group;
+            founder.Text=t.Founder;partner.Text=t.Partner;cash.Text=t.Treasury.ToString("0",CultureInfo.InvariantCulture);
+            governance.Select((int)t.Governance);
+            busy=false;
+        }
+        void Changed()
+        {
+            if (!busy) note.Text=L("Preview to check the latest changes. Save a copy before opening another file.",
+                "Проверьте изменения. Перед открытием другого пакета сохраните копию.");
+        }
+        foreach (var field in focus.OfType<LineEdit>()) field.TextChanged+=_=>Changed();
+        governance.ItemSelected+=_=>Changed();
+        void Capture()
+        {
+            int Number(LineEdit line,string field)
+            {
+                if (!int.TryParse(line.Text,NumberStyles.None,CultureInfo.InvariantCulture,out var number))
+                    throw new IO.InvalidDataException(field);
+                return number;
+            }
+            var countries=project.Countries.ToArray();
+            var c=countries[index];
+            var teams=c.Ends.ToArray();
+            teams[rowIndex]=new SandboxEnd(teams[rowIndex].Number,city.Text.Trim(),venue.Text.Trim(),club.Text.Trim(),
+                group.Text.Trim(),founder.Text.Trim(),partner.Text.Trim(),Number(cash,"Treasury"),(GovernanceKind)governance.Selected);
+            countries[index]=c with { Name=countryName.Text.Trim(),League=league.Text.Trim(),CostPercent=Number(costs,"Cost"),Ends=teams };
+            project=project with {Countries=countries,StartCountry=c.Number,StartEnd=teams[rowIndex].Number};
+        }
+        void Attempt(Action work)
+        {
+            try {work();}
+            catch (Exception ex) when (ex is IO.IOException or IO.InvalidDataException or InvalidOperationException or UnauthorizedAccessException)
+            {
+                region.Select(index); end.Select(rowIndex);
+                note.Text=ex.Message switch {
+                    "Seed"=>L("Back out and enter a valid campaign seed.","Вернитесь в меню и проверьте сид кампании."),
+                    "Cost"=>L("Travel and materials must be 75–150%.","Дорога и материалы должны быть в пределах 75–150%."),
+                    "Treasury"=>L("Choose a whole number from 0 to 5000.","Укажите целую сумму от 0 до 5000."),
+                    "Schedule"=>L("Each league needs four clubs and six rounds.","В каждой лиге нужны четыре клуба и шесть туров."),
+                    "Country ID" or "Team ID" or "Start"=>L("Check the unique country and team numbers and starting group.","Проверьте номера стран, клубов и стартовой группы."),
+                    "Schema" or "Duplicate field" or "Size"=>L("Expected local world v1, no repeated fields, up to 64 KiB.","Нужен пакет мира v1 без повторения полей, до 64 КиБ."),
+                    "Person" or "City" or "Country" or "League" or "Ground" or "Club" or "Group" =>
+                        L("Enter unique names for each field. Check the other clubs too.","Заполните поля уникальными названиями и именами. Проверьте и другие клубы."),
+                    _=>L("Check the file, permissions and reserved place or club names.","Проверьте пакет, доступ к файлу и совпадения с названиями пилотной лиги.")
+                };
+            }
+        }
+        region.ItemSelected+=i=>{if(!busy) Attempt(()=>{Capture();index=(int)i;rowIndex=0;ShowRow();Changed();});};
+        end.ItemSelected+=i=>{if(!busy) Attempt(()=>{Capture();rowIndex=(int)i;ShowRow();Changed();});};
+        int Seed()=>TryParseSeed(_seed.Text,out var seed) ? seed??CampaignFactory.PilotRandomSeed : throw new IO.InvalidDataException("Seed");
+        void Preview(bool play)
+        {
+            Capture();
+            var seed=Seed();
+            var world=SandboxFactory.Create(project,seed);
+            ShowRow();
+            var g=world.Organizations[world.SelectedOrganizationId.Value];
+            var start=world.Fixtures.Where(f=>f.HomeClubId==g.ClubId || f.AwayClubId==g.ClubId).MinBy(f=>f.Date);
+            var rival=world.Clubs[start.HomeClubId==g.ClubId ? start.AwayClubId : start.HomeClubId];
+            note.Text=$"{g.Name}   /   {start.Date:dd.MM.yyyy}   /   {rival.Name}   /   {g.Cash:0}   ·   "+L("sandbox","песочница");
+            if (!play) return;
+            if (FileAccess.FileExists(SelectedSavePath))
+            {
+                note.Text=L("Occupied slot. Go back and choose an empty slot.","Слот занят. Вернитесь и выберите свободный слот.");
+                return;
+            }
+            Launch(seed,false,CampaignFormat.Classic,sandbox:world);
+        }
+        Command(commands,"check",L("Preview","Проверить"),()=>Attempt(()=>Preview(false)));
+        Command(commands,"export",L("Save a copy","Сохранить копию"),()=>Attempt(()=>
+        {
+            Preview(false);
+            IO.Directory.CreateDirectory(dir);
+            var path=IO.Path.Combine(dir,"local-"+Guid.NewGuid().ToString("N")[..12]+".json");
+            using (var stream=new IO.FileStream(path,IO.FileMode.CreateNew,IO.FileAccess.Write)) stream.Write(project.Export());
+            ListFiles(path);
+            note.Text=L("Saved a new file   /   ","Копия сохранена   /   ")+IO.Path.GetFileName(path);
+        }));
+        Command(commands,"import",L("Open file","Открыть пакет"),()=>Attempt(()=>
+        {
+            if (files.Selected<0) {note.Text=L("No local files yet.","Пока нет локальных пакетов.");return;}
+            using var stream=IO.File.OpenRead(IO.Path.Combine(dir,files.GetItemText(files.Selected)));
+            if (stream.Length>SupporterSandbox.Limit) throw new IO.InvalidDataException("Size");
+            var bytes=new byte[stream.Length];
+            stream.ReadExactly(bytes);
+            var candidate=SupporterSandbox.Read(bytes);
+            SandboxFactory.Create(candidate,Seed());
+            project=candidate;
+            index=project.Countries.ToList().FindIndex(c=>c.Number==project.StartCountry);
+            rowIndex=project.Countries[index].Ends.ToList().FindIndex(t=>t.Number==project.StartEnd);
+            ShowRow();
+            Preview(false);
+        }));
+        Command(commands,"play",L($"Start in slot {_slot}",$"Начать в слоте {_slot}"),()=>Attempt(()=>Preview(true)));
+        for(int i=0;i<focus.Count;i++)
+        {
+            focus[i].FocusNext=focus[i].GetPathTo(focus[(i+1)%focus.Count]);
+            focus[i].FocusPrevious=focus[i].GetPathTo(focus[(i+focus.Count-1)%focus.Count]);
+        }
+        ShowRow();
+        Attempt(()=>{ListFiles();Preview(false);});
+        countryName.GrabFocus();
+    }
+}

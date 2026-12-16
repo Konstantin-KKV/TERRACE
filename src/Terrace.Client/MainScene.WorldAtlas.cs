@@ -218,6 +218,8 @@ public partial class MainScene
         foreach (var country in _world.Circuits.Where(c => c.Schedule != null))
             foreach (var area in country.Regions) directoryCountries.Add(new CountryId(area.Country));
         if (norhaven) directoryCountries.Add(PilotWorldGeography.Norhaven);
+        if (_world.Sandbox is { } local)
+            foreach (var c in local.Countries) directoryCountries.Add(new CountryId(c.Key("country")));
         _atlasDirectoryCities = _world.Cities.Values.Where(city => directoryCountries.Contains(city.CountryId))
             .OrderBy(city => city.Name, StringComparer.Ordinal)
             .Select(city => new AtlasCity(city.Name, new HashSet<CityId> { city.Id }, Vector2.Zero)).ToList();
@@ -233,7 +235,7 @@ public partial class MainScene
 
         FindAtlasPlaces(_atlasFind.Text);
         _atlasDirectory.Clear();
-        _atlasDirectory.AddItem(AtlasUi(norhaven ? "foreign-directory" : "veyland-directory"));
+        _atlasDirectory.AddItem(_world.Sandbox != null ? BiographyText("Pilot map", "Карта пилотной лиги") : AtlasUi(norhaven ? "foreign-directory" : "veyland-directory"));
         foreach (var city in _atlasDirectoryCities)
             _atlasDirectory.AddItem(AtlasCityLabel(city.Name));
         _atlasDirectory.Visible = _atlasDirectoryCities.Count > 0;
@@ -618,7 +620,8 @@ public partial class MainScene
         _routePlot = null;
         ClearChildren(_atlasLeagueSheet);
         var regional = RegionalLeagueCatalog.Enrolled(_world).FirstOrDefault(league => league.Country == country);
-        var heading = regional is null ? AtlasUi(country == PilotWorldGeography.Norhaven ? "norhaven-league" : "veyland-league")
+        var custom=_world.Sandbox?.Countries.FirstOrDefault(c=>c.Key("country")==country.Value);
+        var heading = custom!=null ? $"{custom.Name} · {custom.League}" : regional is null ? AtlasUi(country == PilotWorldGeography.Norhaven ? "norhaven-league" : "veyland-league")
             : $"{regional.CountryName} · {regional.Name}";
         var reviewing = false;
         if (SerrandiaPyramid.IsEnrolled(_world) && regional?.Competition == SerrandiaPyramid.Upper)
