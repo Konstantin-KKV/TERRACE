@@ -7,7 +7,7 @@ namespace Terrace.Persistence.Tests;
 
 public sealed class JointCoverTests
 {
-    internal static (WorldState World, CampaignSimulator Sim, ArtBrief Terms) FirstIssue(bool deploy=true)
+    internal static (WorldState World, CampaignSimulator Sim, ArtBrief Terms) FirstIssue(bool deploy=true,bool photograph=false)
     {
         var world=CampaignFactory.CreateNewCampaign(99);
         var sim=CampaignSimulator.ForLivePilot(world);
@@ -26,7 +26,13 @@ public sealed class JointCoverTests
         sim.AdvanceTo(date);
         sim.DraftDispatch(terms.Fixture,PressDesk.InTheEnd,"We held up our first two-colour band.");
         sim.PublishDispatch(terms.Fixture);
-        sim.ShareDispatch(terms.Fixture);
+        if (photograph)
+        {
+            sim.AdvanceTo(date.AddDays(1));
+            var image=sim.DevelopDisplay(sim.FrameDisplay(terms.Fixture,PressLens.Detail)!);
+            sim.ShareDispatch(terms.Fixture,image.Id);
+        }
+        else sim.ShareDispatch(terms.Fixture);
         sim.AdvanceTo(date.AddDays(1));
         return (world,sim,terms);
     }

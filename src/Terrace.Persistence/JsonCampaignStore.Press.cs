@@ -28,6 +28,7 @@ public sealed partial class JsonCampaignStore
                 ask.Deadline!=PressBook.Close(article.Published!.Day,PressDesk.InTheEnd) || reply.Day>ask.Deadline ||
                 ask.Source is not {Question:true,Subject:PressSubject.Display} subject ||
                 file.Find(subject.Source)!=subject || subject.Participants>=subject.Needed ||
+                article.Post.Photo is { } frame && frame.Moment==subject && frame.Shows(ask.Focus) ||
                 !displays.TryGetValue(subject.Source,out var performance) || performance.FixtureId!=article.Fixture ||
                 performance.Outcome is not {Result:ChoreographyResult.Partial} show ||
                 !show.OrganizerParticipants.Contains(reply.Reader) && !show.PartnerParticipants.Contains(reply.Reader) ||
@@ -100,7 +101,7 @@ public sealed partial class JsonCampaignStore
                     throw new InvalidDataException("The private copy needs a previous issue and the actual joint visit.");
                 if (r.Post is { } post)
                 {
-                    if (post.Day < print.Day || post.Day > world.CurrentDate)
+                    if (post.Photo is {Moment:null} || post.Day < print.Day || post.Day > world.CurrentDate)
                         throw new InvalidDataException("Invalid press post.");
                     if (post.Reply is { } reply)
                     {

@@ -168,6 +168,9 @@ public partial class MainScene
         var years = ordered.Select((e, index) => (Year: e.Date.Year, Index: index)).DistinctBy(x => x.Year).ToList();
         var navigation = new HBoxContainer { Visible = lastPage > 0 };
         stamps.AddChild(navigation);
+        var film=new VBoxContainer{Name="passport-film"};
+        stamps.AddChild(film);
+        var prints=career.Press?.Film?.ToDictionary(p=>p.Fixture);
         Button newer = null!, older = null!;
         Label folio = null!;
         newer = RoomLink(navigation, BiographyText("Newer stamps", "Более новые"), () => Turn(-1));
@@ -181,9 +184,26 @@ public partial class MainScene
         {
             _passportPage = Math.Clamp(_passportPage + direction, 0, lastPage);
             ClearChildren(sheet);
+            ClearChildren(film);
             var firstIndex = _passportPage * PassportStampLimit;
             for (var index = firstIndex; index < Math.Min(ordered.Count, firstIndex + PassportStampLimit); index++)
-                PassportStamp(sheet, ordered[index], index, highlighted: index == highlighted);
+            {
+                var stamp=ordered[index];
+                PassportStamp(sheet,stamp,index,highlighted:index==highlighted);
+                if (!career.IsPersonalMode) continue;
+                var shot=prints?.GetValueOrDefault(stamp.FixtureId);
+                if (shot==null && (_world.CurrentDate.DayNumber-stamp.Date.DayNumber is <0 or >1 ||
+                    _simulator.FrameDisplay(stamp.FixtureId,PressLens.Panorama)==null)) continue;
+                var label=shot==null ? BiographyText("Frame a display","Выбрать кадр") :
+                    BiographyText("My print","Мой снимок")+"   ·   "+FrameName(shot.Print.Lens);
+                RoomLink(film,$"{MatchDate(stamp.Date)}   /   {stamp.Ground}   /   {label}",()=>
+                {
+                    SelectReporter(career);
+                    _pressFixture=stamp.FixtureId;
+                    ReadPaper(_journalDesk,"reporting");
+                }).Name="passport-frame-"+stamp.FixtureId.Value.ToString("N");
+            }
+            film.Visible=film.GetChildCount()>0;
             newer.Disabled = _passportPage == 0;
             older.Disabled = _passportPage == lastPage;
             folio.Text = $"{_passportPage + 1} / {lastPage + 1}";

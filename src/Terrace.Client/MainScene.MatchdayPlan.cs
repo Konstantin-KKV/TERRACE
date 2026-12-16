@@ -436,6 +436,26 @@ public partial class MainScene
         else BuildEndStage(ground,organization,fixture,reading,false);
     }
 
+    private void ShowRecordedPattern(StandSectionProof stage,Choreography filed)
+    {
+        if (filed.Design is { } terms)
+        {
+            if (StandDesignCatalog.FindSector(terms.SectorId) is { } installed)
+                stage.EndName = SectorShortName(installed).ToUpper(UiCulture);
+            var revision = _simulator.GetStandDesign(terms.DesignId).Revisions.Single(r => r.Number == terms.Revision);
+            var cells = StandDesignGeometry.Compose(revision.Rows, revision.Columns, revision.Layers);
+            stage.ShowPattern(filed.Pattern, (r, c) => cells[r,c] < 0 ? null
+                : StandLetter.At(revision.Layers[cells[r,c]], r, c),
+                (r, c) => cells[r,c] < 0 ? null : revision.Layers[cells[r,c]].Material,
+                (r, c) => cells[r,c] < 0 ? null : revision.Layers[cells[r,c]].Kind);
+        }
+        else if (filed.LayoutId == ChoreographyCatalog.CoordinatedFlags)
+            stage.ShowPattern(filed.Pattern, material: (_,_) => DesignMaterial.Cloth, element: (_,_) => DesignElementKind.Flags);
+        else if (filed.LayoutId == ChoreographyCatalog.CardStripes)
+            stage.ShowPattern(filed.Pattern, material: (_,_) => DesignMaterial.Card, element: (_,_) => DesignElementKind.Cards);
+        else stage.ShowPattern(filed.Pattern);
+    }
+
     private void BuildEndStage(VBoxContainer ground, Organization organization, Fixture fixture, GroundReading reading, bool away)
     {
         var stage = new StandSectionProof
@@ -498,22 +518,7 @@ public partial class MainScene
             people = projection.People;
             stage.SetMeta("display_withdrawn", filed.Cancellation != null);
             if (filed.Cancellation != null) stage.AccessibilityDescription = DisplayCalledOff(filed.Cancellation);
-            else if (filed.Design is { } terms)
-            {
-                if (StandDesignCatalog.FindSector(terms.SectorId) is { } installed)
-                    stage.EndName = SectorShortName(installed).ToUpper(UiCulture);
-                var revision = _simulator.GetStandDesign(terms.DesignId).Revisions.Single(r => r.Number == terms.Revision);
-                var cells = StandDesignGeometry.Compose(revision.Rows, revision.Columns, revision.Layers);
-                stage.ShowPattern(filed.Pattern, (r, c) => cells[r,c] < 0 ? null
-                    : StandLetter.At(revision.Layers[cells[r,c]], r, c),
-                    (r, c) => cells[r,c] < 0 ? null : revision.Layers[cells[r,c]].Material,
-                    (r, c) => cells[r,c] < 0 ? null : revision.Layers[cells[r,c]].Kind);
-            }
-            else if (filed.LayoutId == ChoreographyCatalog.CoordinatedFlags)
-                stage.ShowPattern(filed.Pattern, material: (_,_) => DesignMaterial.Cloth, element: (_,_) => DesignElementKind.Flags);
-            else if (filed.LayoutId == ChoreographyCatalog.CardStripes)
-                stage.ShowPattern(filed.Pattern, material: (_,_) => DesignMaterial.Card, element: (_,_) => DesignElementKind.Cards);
-            else stage.ShowPattern(filed.Pattern);
+            else ShowRecordedPattern(stage,filed);
         }
         // The number of holders is only evidence about the display, never the gate count.
         var dayOrder = _simulator.MatchdayPlanFor(organization.Id, fixture.Id);

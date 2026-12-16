@@ -22,6 +22,9 @@ public sealed record StandQuestion(PublicBrief Source, WitnessFocus Focus, DateO
             (show.OrganizerParticipants.Contains(reader.Id) || show.PartnerParticipants.Contains(reader.Id)));
         if (stage?.Outcome is not { } result ||
             new OfficialPressFile(world).Find(result.HistoryId) is not {Question:true} source) return null;
+        // A public panorama supplies turnout context, while the close frame
+        // settles a pattern query. A private photograph proves nothing to a reader.
+        if (report.Post?.Photo is { } photo && photo.Moment==source && photo.Shows(interest.Value)) return null;
         return new(source,interest.Value,PressBook.Close(report.Published.Day,PressDesk.InTheEnd));
     }
 }

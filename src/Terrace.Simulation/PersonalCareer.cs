@@ -298,6 +298,7 @@ public sealed partial class CampaignSimulator
         + (career.Keepsakes?.Count(item => item.FiledOn == day) ?? 0)
         + career.StudioHours(day)
         + (career.Press?.Reports.Sum(r => r.Hours(day)) ?? 0)
+        + (career.Press?.Film?.Count(p=>p.Developed==day) ?? 0)
         + (career.Responses?.Count(r=>r.Copy!=null && r.Day==day) ?? 0)
         + (career.Press?.Publication?.Where(r => r.Day == day).Sum(r => r.Hours) ?? 0)
         + career.Activities.Where(item => item.On == day).Sum(item => item.Hours)

@@ -102,13 +102,18 @@ public sealed partial class CampaignSimulator
         return UpdateDispatch(career,report with { Correction = corrected },PressBook.Updated);
     }
 
-    public Dispatch ShareDispatch(FixtureId fixture)
+    public Dispatch ShareDispatch(FixtureId fixture,EventId? negative=null)
     {
         var career = ActiveCareer();
         var report = OwnDispatch(career,fixture);
         if (report.Published == null || report.Post != null || report.Circle!=null)
             throw new InvalidOperationException("Only a published report can be shared once.");
-        var post = new PressPost(PressKey(career,fixture,PressBook.Shared),_world.CurrentDate);
+        MatchPrint? picture=null;
+        if (negative is { } id)
+            picture=career.Press?.Film?.Find(p=>p.Id==id && p.Owner==career.CharacterId &&
+                p.Fixture==fixture && p.Result==report.Result && p.Stamp==report.Stamp)?.Print ??
+                throw new InvalidOperationException("The selected print needs its own original match report.");
+        var post = new PressPost(PressKey(career,fixture,PressBook.Shared),_world.CurrentDate){Photo=picture};
         return UpdateDispatch(career,report with { Post = post },PressBook.Shared);
     }
 

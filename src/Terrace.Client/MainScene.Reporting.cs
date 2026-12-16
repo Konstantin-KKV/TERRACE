@@ -51,6 +51,8 @@ public partial class MainScene
             source.Alignment = HorizontalAlignment.Left;
             source.SizeFlagsHorizontal = SizeFlags.ExpandFill;
             EditorialLabel(paper,BiographyText("Opinion · ","Мнение · ") + report.Observation,22,Ink);
+            if (report.Post?.Photo is { } image)
+                PrintExposure(paper,image,"paper-photo-"+report.Result.Value.ToString("N"),true);
             PrintLetters(paper,report.Correction,report.Post);
             Rule(paper,Ink,2);
         }
@@ -119,6 +121,7 @@ public partial class MainScene
             _coverPrice = 3;
             _pressFixture = null;
             _annualSale = null;
+            _pressLens=PressLens.Panorama;
             _reporter = career;
         }
     }
@@ -173,9 +176,21 @@ public partial class MainScene
             };
 
             var game = _world.Fixtures.Single(f => f.Id == fixture);
-            var ground = StandSectionProof.GroundPhoto(StandSectionProof.ForFixture(_world.GroundIdOf(game)?.Value));
-            MemberPrint(sheet,"press-ground",ground,LongDate(stamp.Date) + "   /   " + stamp.Ground,
-                (article?.Match ?? FixtureLabel(game)) + "    " + (article?.Score ?? stamp.Score),197,31);
+            var film=career.Press?.Film?.Find(p=>p.Fixture==fixture);
+            var view=film==null ? _simulator.FrameDisplay(fixture,_pressLens) : null;
+            if ((film??view) is { } exposure)
+            {
+                PrintExposure(sheet,exposure.Print,"press-photo",false);
+                if (view!=null) FrameControls(sheet,view);
+                else BoldLabel(sheet,article?.Post?.Photo==null ? BiographyText("Private print","Личный снимок") :
+                    BiographyText("Shared with the report","Опубликовано с заметкой"),16,Burgundy).Name="press-photo-status";
+            }
+            else
+            {
+                var ground = StandSectionProof.GroundPhoto(StandSectionProof.ForFixture(_world.GroundIdOf(game)?.Value));
+                MemberPrint(sheet,"press-ground",ground,LongDate(stamp.Date) + "   /   " + stamp.Ground,
+                    (article?.Match ?? FixtureLabel(game)) + "    " + (article?.Score ?? stamp.Score),197,31);
+            }
             var proof = Columns(sheet,14);
             BoldLabel(proof,BiographyText("Official result","Итог матча"),17,Ink).SizeFlagsHorizontal = SizeFlags.ExpandFill;
             RoomLink(proof,BiographyText("Check the stamp","Сверить штамп"),() =>
@@ -203,7 +218,14 @@ public partial class MainScene
                 }
                 else if (article.Post == null)
                 {
-                    AddButton(actions,BiographyText("Share on supporter board","На доску болельщиков"),() => Perform(() =>
+                    if (film!=null)
+                        AddButton(actions,BiographyText("Post with photo","На доску со снимком"),()=>Perform(()=>
+                        {
+                            _simulator.ShareDispatch(fixture,film.Id);
+                            return PressAction(PressBook.Shared);
+                        })).Name="press-share-photo";
+                    AddButton(actions,film==null ? BiographyText("Share on supporter board","На доску болельщиков") :
+                        BiographyText("Text only","Только текст"),() => Perform(() =>
                     {
                         _simulator.ShareDispatch(fixture);
                         return PressAction(PressBook.Shared);

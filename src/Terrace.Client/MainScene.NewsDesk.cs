@@ -264,7 +264,7 @@ public partial class MainScene
                 BoldLabel(paper,run,17,Burgundy).Name="profile-totals";
             }
             var items=directory.Read(account.Key,pageNo,year?.Year);
-            if (items[0].Cover==null && items[0].Match is {Result:{ } result} lead)
+            if (items[0].Cover==null && items[0].Photo==null && items[0].Match is {Result:{ } result} lead)
             {
                 var place=_world.VenueOf(lead);
                 var photo=StandSectionProof.GroundPhoto(StandSectionProof.ForFixture(_world.GroundIdOf(lead)?.Value));
@@ -287,6 +287,12 @@ public partial class MainScene
                         $"{cover.Title}   /   № 1\n{signature}\n{use}   /   {client}",enlarged:true);
                     SeasonLink(paper,T("Original performance","Перформанс на трибуне"),key+"-source",
                         ()=>OpenArchiveRecord(cover.Performance));
+                }
+                if (item.Photo is { } image)
+                {
+                    if (item.Match is {Result:{ } played} match)
+                        BoldLabel(paper,$"{FixtureLabel(match)}   {played.HomeGoals}–{played.AwayGoals}",18,Ink);
+                    PrintExposure(paper,image,"profile-print-"+item.Source.Value.ToString("N"),true);
                 }
                 if (item.Statement is { } statement)
                     EditorialLabel(paper,OfficialCopy(statement),21,Ink);

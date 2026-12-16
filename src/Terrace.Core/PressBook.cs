@@ -43,7 +43,11 @@ public sealed record Dispatch(FixtureId Fixture, CharacterId Reporter, string By
 
 public sealed record PublishedCopy(EventId Id, DateOnly Day, Guid Payment);
 public sealed record DispatchCorrection(EventId Id, DateOnly Day, string Copy);
-public sealed record PressPost(EventId Id, DateOnly Day, ReaderLetter? Reply = null);
+public sealed record PressPost(EventId Id, DateOnly Day, ReaderLetter? Reply = null)
+{
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)]
+    public MatchPrint? Photo {get;init;}
+}
 public sealed record ReaderLetter(EventId Id, DateOnly Day, CharacterId Reader, string Byline, ReaderVoice Voice)
 {
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)]
@@ -65,6 +69,8 @@ public sealed class PressBook
     public const int UpdateDays = 7;
 
     public List<Dispatch> Reports { get; init; } = [];
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public List<Negative>? Film {get;set;}
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public List<PrintEntry>? Publication { get; set; }
     public bool FollowFinalScore { get; set; } = true;
@@ -101,7 +107,9 @@ public sealed class PressBook
         if (report.Circle is { } copy)
             yield return Entry(StandCopy.Evidence,copy.Day,report.SignedCopy,issue.Id.Value,copy.Group.Value,copy.Attendance.Value);
         if (report.Post is not { } post) yield break;
-        yield return Entry(Shared, post.Day, report.Citation, issue.Id.Value);
+        yield return post.Photo is { } photo
+            ? Entry(Shared,post.Day,report.Citation+" · "+photo.Lens+" · "+photo.Byline,issue.Id.Value,photo.Moment.Source.Value)
+            : Entry(Shared,post.Day,report.Citation,issue.Id.Value);
         if (post.Reply is { } reply)
         {
             var heading=reply.Byline+" · "+reply.Voice;

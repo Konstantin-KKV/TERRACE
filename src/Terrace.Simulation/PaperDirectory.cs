@@ -7,7 +7,7 @@ public readonly record struct AccountKey(AccountKind Kind,Guid Owner,PressDesk? 
 public sealed record PaperAccount(AccountKey Key,string Title,int Count);
 public sealed record PublicCutting(EventId Source,DateOnly On,string Byline,Fixture? Match=null,
     string? Copy=null,DispatchCorrection? Correction=null,ReaderVoice? Voice=null,
-    OfficialStatement? Statement=null,bool Featured=false,BoardReply? Answer=null,EventId? Post=null,PublicCover? Cover=null,StandQuestion? Question=null);
+    OfficialStatement? Statement=null,bool Featured=false,BoardReply? Answer=null,EventId? Post=null,PublicCover? Cover=null,StandQuestion? Question=null,MatchPrint? Photo=null);
 
 /// <summary>One read of an issue. The public index has no access to the private
 /// archive, earnings, readership roll or appointment text after construction.</summary>
@@ -70,7 +70,7 @@ public sealed class PaperDirectory
                 var fixture=current[article.Fixture];
                 var answer=BoardReply.Public(answers?.GetValueOrDefault(post.Id),article.Byline);
                 var entry=new PublicCutting(source,post.Day,article.Byline,fixture,article.Copy,article.Correction,
-                    Answer:answer,Post:post.Id,Question:post.Reply?.Question);
+                    Answer:answer,Post:post.Id,Question:post.Reply?.Question,Photo:post.Photo);
                 if (portfolio?.GetValueOrDefault(post.Id) is { } listing &&
                     CoverListing.Credit(world,author,article,listing) is { } credit)
                 {
