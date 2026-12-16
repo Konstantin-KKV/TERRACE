@@ -1112,7 +1112,7 @@ public partial class MainScene
         _archiveFile.Visible = entry is not null;
         _archiveKind.Text = entry is null ? string.Empty : ArchiveKind(entry.Type).ToUpperInvariant();
         _archiveDate.Text = entry is null ? string.Empty : FormatDate(entry.Date);
-        _archiveDetail.Text = entry is null ? string.Empty : ArchiveText(entry);
+        _archiveDetail.Text = entry is null ? string.Empty : ArchiveText(entry) + ServiceArchiveTrail(entry);
         RefreshOriginalWording(entry);
         ShowArchivePaper(entry);
         _archiveFixtureId = null;

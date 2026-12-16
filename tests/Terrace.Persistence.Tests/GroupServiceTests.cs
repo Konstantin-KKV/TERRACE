@@ -157,6 +157,75 @@ public sealed class GroupServiceTests
     }
 
     [Fact]
+    public void Live_council_never_takes_over_an_unanswered_player_milestone()
+    {
+        var w = Replay(Printed());
+        var item = Offer(w);
+        var member = w.Organizations[item.OrganizationId].Members.Keys.First(c => c != w.Organizations[item.OrganizationId].LeaderId);
+        var sim = CampaignSimulator.ForLivePilot(w);
+        sim.BeginPersonalCareer(member);
+        Assert.Throws<InvalidOperationException>(() => sim.ResolveEvent(item.Id,GroupService.Print));
+        sim.AdvanceTo(item.TriggeredOn.AddDays(GroupService.Window - 1));
+        Assert.Null(Offer(Replay(w)).ResolvedOn);
+        sim.AdvanceTo(item.TriggeredOn.AddDays(GroupService.Window));
+        var closed = Offer(Replay(w));
+        Assert.Equal(w.CurrentDate,closed.ResolvedOn);
+        Assert.Null(closed.SelectedChoiceId);
+        Assert.DoesNotContain(w.Transactions,t => t.Source == item.OrganizationId.Value.ToString() && t.Category == GroupService.Expense);
+    }
+
+    [Theory]
+    [InlineData(0, false, false)]
+    [InlineData(1, false, false)]
+    [InlineData(0, true, false)]
+    [InlineData(0, false, true)]
+    public void A_council_under_an_NPC_leader_needs_real_service_and_keeps_a_reserve(
+        int shortfall, bool careerLeads, bool switchViewer)
+    {
+        var w = CampaignFactory.CreateNewCampaign(99);
+        var owner = w.SelectedOrganizationId!.Value;
+        var sim = new CampaignSimulator(w,recurringPilotSeasons:true,boundRecurringAgenda:true,
+            autonomousSeasonReview:true,contextualEvents:true);
+        for (int year=2026; year<=2035; year++)
+        {
+            sim.AdvanceTo(new DateOnly(year,7,1));
+            var group = w.Organizations[owner];
+            var match = sim.UpcomingMatchdays(owner).First(f => f.HomeClubId == group.ClubId);
+            sim.ConfirmMatchdayPlan(owner,match.Id,MatchdayPlanCatalog.HomeBanner);
+            Assert.DoesNotContain(w.TriggeredEvents,e => e.DefinitionId == GroupService.Key);
+            if (year == 2035)
+            {
+                if (switchViewer) w.SelectOrganization(w.Organizations.Keys.First(id => id != owner));
+                else sim.BeginPersonalCareer(group.Members.Keys.Single(c => (c == group.LeaderId) == careerLeads));
+                var current = w.Organizations[owner];
+                w.Organizations[owner] = current with {
+                    Cash = GroupService.Cost + w.MonthlyDues(current,match.Date) - shortfall, LeadershipConfidence = 80 };
+            }
+            sim.AdvanceTo(match.Date);
+        }
+        var state = Replay(w);
+        var after = state.Organizations[owner];
+        var paid = shortfall == 0 && !careerLeads;
+        Assert.Equal(state.MonthlyDues(after,w.CurrentDate) + (paid ? 0 : GroupService.Cost - shortfall),after.Cash);
+        Assert.Equal(paid ? 85 : 80,after.LeadershipConfidence);
+        Assert.Equal(paid ? 1 : 0,state.Transactions.Count(t => t.Category == GroupService.Expense));
+        Assert.DoesNotContain(state.History,h => h.Type == GroupService.Taught);
+        if (careerLeads)
+        {
+            Assert.DoesNotContain(state.TriggeredEvents,e => e.DefinitionId == GroupService.Key);
+            return;
+        }
+        var offer = Offer(state);
+        Assert.Equal((10,ServiceKind.Home,CharacterSkill.CulturalWork),GroupService.Describe(state,offer));
+        Assert.Equal(w.CurrentDate,offer.ResolvedOn);
+        Assert.Empty(offer.EligibleCharacters);
+        Assert.Equal(paid ? GroupService.Print : GroupService.Decline,offer.SelectedChoiceId);
+        Assert.Throws<InvalidOperationException>(() => sim.ResolveEvent(offer.Id,GroupService.Print));
+        Assert.Single(state.History,h => h.Type == "EventResolved" && h.RestrictedTo?.Single() == owner
+            && h.RelatedEntityIds.First() == offer.Id.Value);
+    }
+
+    [Fact]
     public void Community_milestone_requires_a_completed_gathering_and_blocks_the_career_character()
     {
         var w = CampaignFactory.CreateNewCampaign(99);

@@ -44,12 +44,41 @@ public partial class MainScene
             : $"Alternatively, {name} can learn {topic} at no cost.");
     }
 
-    private string ServiceReceipt(VisibleHistoryEntry entry, OrganizationId group)
+    // Expand the selected record only. The first and last documented years
+    // are evidence of activity, never a guess about when the group was founded.
+    private string ServiceArchiveTrail(VisibleHistoryEntry entry)
+    {
+        if (entry.Type is not (GroupService.Source or GroupService.Paid or GroupService.Taught)) return string.Empty;
+        var owner = GetSelectedOrganization().Id;
+        var item = ServiceDecision(entry,owner);
+        if (item == null || GroupService.At(_world,owner,item.TriggeredOn) is not { } service
+            || _world.History.FirstOrDefault(h => h.Id == service.Records[0]) is not { } first) return string.Empty;
+        var dates = $"{FormatDate(first.Date)} — {FormatDate(item.TriggeredOn)}";
+        var trail = BiographyText($"Records used · {dates}", $"Записи к юбилею · {dates}");
+        if (entry.Type == GroupService.Source && item.SelectedChoiceId != null && item.ResolvedOn is { } settled)
+        {
+            var decision = item.SelectedChoiceId switch
+            {
+                GroupService.Print => BiographyText($"Booklet printed for {GroupService.Cost}.", $"Сборник напечатан за {GroupService.Cost}."),
+                GroupService.Teach => BiographyText("A younger member learned the work.", "Младшему участнику передали опыт."),
+                _ => BiographyText("Kept in the archive at no extra cost.", "Запись оставили в архиве без дополнительных расходов.")
+            };
+            trail += "\n" + FormatDate(settled) + " · " + decision;
+        }
+        return "\n" + trail;
+    }
+
+    private TriggeredEvent ServiceDecision(VisibleHistoryEntry entry, OrganizationId group)
     {
         var record = _world.History.FirstOrDefault(h => h.Id == entry.Id && h.RestrictedTo?.Contains(group) == true);
-        if (record == null) return entry.Text;
-        var item = _world.TriggeredEvents.FirstOrDefault(e => e.OrganizationId == group && e.DefinitionId == GroupService.Key
+        if (record == null) return null;
+        return _world.TriggeredEvents.FirstOrDefault(e => e.OrganizationId == group && e.DefinitionId == GroupService.Key
             && (entry.Type == GroupService.Source ? e.TriggeringHistoryId == entry.Id : e.Id.Value == record.RelatedEntityIds.First()));
+    }
+
+    private string ServiceReceipt(VisibleHistoryEntry entry, OrganizationId group)
+    {
+        var item = ServiceDecision(entry,group);
         if (item == null) return entry.Text;
         var (years, kind, skill) = GroupService.Describe(_world, item);
         var subject = ServiceSubject(kind);

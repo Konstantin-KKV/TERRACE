@@ -289,8 +289,7 @@ public sealed partial class CampaignSimulator
                 TriggerEvents(EventTriggerKind.FixtureResolved, history,
                     onlyClubs: new[] { resolved.HomeClubId, resolved.AwayClubId });
                 OfferStandReturns(resolved);
-                if (_world.SelectedOrganizationId is { } group && _world.MatchdayPlans.Any(p => p.OrganizationId == group
-                    && p.FixtureId == fixture.Id && p.Outcome is { Attendance: > 0 })) OfferGroupService(group);
+                ReviewServiceVisits(fixture.Id);
                 resolvedToday.Add((resolved, history));
                 fixturesResolved++;
             }
@@ -536,11 +535,11 @@ public sealed partial class CampaignSimulator
         return ChoiceUnavailableReason(triggered, choice);
     }
 
-    private string? ChoiceUnavailableReason(TriggeredEvent triggered, EventChoice choice)
+    private string? ChoiceUnavailableReason(TriggeredEvent triggered, EventChoice choice, bool automatic = false)
     {
         // Effects are checked in application order against a projected cash balance and leader, so a composite
         // choice is accepted only if every effect will succeed when applied in sequence.
-        if (triggered.DefinitionId == GroupService.Key) return ServiceProblem(triggered,choice.Id);
+        if (triggered.DefinitionId == GroupService.Key) return ServiceProblem(triggered,choice.Id,automatic);
         if (StandReturn.Applies(triggered.DefinitionId)) return StandProblem(triggered,choice.Id);
         if (triggered.DefinitionId == ArchiveCustody.Key) return ArchiveProblem(triggered,choice.Id);
         if (MuseumCollaborationChoiceReason(triggered, choice) is { } blocked) return blocked;
@@ -684,7 +683,7 @@ public sealed partial class CampaignSimulator
             ?? throw new ArgumentException($"Choice '{choiceId}' is not available for event '{definition.Id.Value}'.", nameof(choiceId));
         foreach (var characterId in triggered.EligibleCharacters)
             GetCharacter(characterId);
-        if (ChoiceUnavailableReason(triggered, choice) is { } reason)
+        if (ChoiceUnavailableReason(triggered, choice, automatic) is { } reason)
             throw new InvalidOperationException(reason);
 
         ApplyMuseumCollaborationChoice(triggered, choice);
