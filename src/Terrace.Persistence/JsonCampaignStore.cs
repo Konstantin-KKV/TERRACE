@@ -124,7 +124,8 @@ public sealed partial class JsonCampaignStore
     internal const int PantryVersion = 95;
     internal const int StandDebateVersion = 96;
     internal const int StandReliefVersion = 97;
-    public const int CurrentFormatVersion = StandReliefVersion;
+    internal const int TerraceMandateVersion = 98;
+    public const int CurrentFormatVersion = TerraceMandateVersion;
 
     private static bool UsesTypefaces(WorldState world) => world.StandDesigns.Any(d =>
         d.Revisions.Any(r => r.Layers.Any(l => l.Typeface != StandTypeface.Campaign)));
@@ -152,7 +153,8 @@ public sealed partial class JsonCampaignStore
             OldEnd = world.OldEnd,
             ClubTrust = world.ClubTrust,
             NorthRoom = world.NorthRoom,
-            FormatVersion = world.StandBreaks.Count>0 ? StandReliefVersion
+            FormatVersion = world.PolicyDisputes.Any(TerraceMandate.IsPolicy) ? TerraceMandateVersion
+                : world.StandBreaks.Count>0 ? StandReliefVersion
                 : world.StandDebates.Count>0 ? StandDebateVersion
                 : world.Pantry != null ? PantryVersion
                 : world.PrintLessons.Count > 0 ? PrintLessonsVersion
@@ -759,6 +761,7 @@ public sealed partial class JsonCampaignStore
         ValidateRegionalReviews(world, snapshot.FormatVersion);
         RestoreOfficialLetters(world,snapshot);
         RestoreSectionPrints(world,snapshot);
+        ValidateTerraceMandates(world, snapshot);
         RestoreMotifReviews(world,snapshot);
         return world;
     }

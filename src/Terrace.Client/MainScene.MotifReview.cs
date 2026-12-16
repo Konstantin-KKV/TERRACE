@@ -7,8 +7,22 @@ public partial class MainScene
 {
     private VBoxContainer _motifBallot;
 
+    private string MandateTerms(PolicyPosition? rule = null) => rule switch
+    {
+        PolicyPosition.For => BiographyText("Neutral stand. Local art stays. No political appeals in the group’s name.",
+            "Нейтралитет. Местные рисунки остаются. Политические обращения от имени группы исключены."),
+        PolicyPosition.Against => BiographyText("Each civic appeal needs a separate vote on the signed print.",
+            "За каждое обращение на эскизе с подписью группы голосуем отдельно."),
+        _ => BiographyText("May we sign an appeal for a seat on the city grounds board? Both options allow local art. Each member keeps their own views.",
+            "Можно ли от имени группы потребовать место для болельщиков в городском совете стадионов? Это решение не затронет местные рисунки и личные взгляды участников.")
+    };
+
+    private string CivicAppeal() => BiographyText("A seat for supporters on the city grounds board",
+        "Место болельщикам в городском совете стадионов");
+
     private string MotifReason(string reason)=>reason switch
     {
+        CampaignSimulator.LocalMandate=>BiographyText(reason,"Группа больше не подписывает обращения. Сохраните новую версию без обращения."),
         CampaignSimulator.LocalVenue=>BiographyText(reason,"Совместный знак допустим только на своём стадионе во внутреннем турнире."),
         CampaignSimulator.LocalReview=>BiographyText(reason,"Вынесите общий знак на голосование или уберите подпись."),
         CampaignSimulator.LocalDeadline=>BiographyText(reason,"Для пояснения в программке нужен ещё один день подготовки."),
@@ -21,6 +35,7 @@ public partial class MainScene
         string T(string en,string ru)=>BiographyText(en,ru);
         var what=review.Motion switch
         {
+            MotifMotion.Civic=>CivicAppeal(),
             MotifMotion.Charter=>T("Standing rule","Правило группы"),
             MotifMotion.Programme=>T("Match programme","Программка матча"),
             MotifMotion.AsDrawn=>T("As drawn","Без пояснений"),
@@ -41,6 +56,9 @@ public partial class MainScene
     private string LocalCaption(StandDesignRevision cut)=>string.Join("  /  ",MotifReview.Visible(cut)
         .Where(p=>p.Kind is not (SymbolKind.Club or SymbolKind.Organization))
         .Select(p=>p.Name(_russian)+" · "+p.Context(_russian)));
+
+    private string SignedCaption(StandDesignRevision cut, MotifReview approval) =>
+        approval.Motion == MotifMotion.Civic ? CivicAppeal() + "  /  " + LocalCaption(cut) : LocalCaption(cut);
 
     private void RefreshHearing(Organization group,Fixture fixture,ChoreographyPreview preview)
     {
@@ -63,10 +81,27 @@ public partial class MainScene
             return;
         }
         var rule=_world.RequiresProgramme(group.Id);
+        if (TerraceMandate.Signed(marks) && _world.Decision(group.Id) is { } mandate)
+        {
+            OverviewLabel(host, MandateTerms(mandate.SettledPosition), 17, Ink).Name = "motif-mandate";
+            if (mandate.SettledPosition==PolicyPosition.Against && last?.Verdict is MotifVerdict.Submitted or MotifVerdict.Amend)
+                OverviewLabel(host, CivicAppeal(), 17, Burgundy).Name = "appeal-copy";
+        }
         if (last!=null && last.Voices.Length>0)
         {
             foreach (var groupVote in last.Voices.GroupBy(v=>v.Position))
             {
+                if (last.Motion == MotifMotion.Civic)
+                {
+                    var position = groupVote.Key switch
+                    {
+                        MotifPosition.Back => T("Sign the appeal", "Подписать обращение"),
+                        MotifPosition.Remove => T("Against signing", "Против подписи"),
+                        _ => T("Sign with a programme note", "Подписать с пояснением в программке")
+                    };
+                    OverviewLabel(host,position + "   /   " + groupVote.Sum(v => v.Weight),17,Ink).Name="appeal-tally-"+groupVote.Key;
+                    continue;
+                }
                 var reason=groupVote.Key switch
                 {
                     MotifPosition.Back=>T("For the print","За эскиз"),
@@ -87,7 +122,7 @@ public partial class MainScene
                     : T("A programme note takes one extra day. A standing rule also covers future proposals.",
                         "На пояснение в программке уйдёт ещё день. Правило группы охватит и следующие заявки."),17,Ink);
         }
-        if (preview.UnavailableReason is CampaignSimulator.LocalDeadline or CampaignSimulator.LocalRefusal)
+        if (preview.UnavailableReason is CampaignSimulator.LocalDeadline or CampaignSimulator.LocalRefusal or CampaignSimulator.LocalMandate)
             OverviewLabel(host,MotifReason(preview.UnavailableReason),17,Burgundy);
         if (last?.Verdict==MotifVerdict.Accepted) return;
         OverviewLabel(host,T("For a neutral version remove the endorsement or choose a plain pattern. No payment at the vote.",
@@ -118,5 +153,6 @@ public partial class MainScene
         Motion(MotifMotion.AsDrawn,"Vote as drawn","Голосовать как есть");
         Motion(MotifMotion.Programme,"Note for one match","Пояснить на один матч");
         Motion(MotifMotion.Charter,"Propose a standing rule","Предложить правило группы");
+        Motion(MotifMotion.Civic,"Vote on the appeal","Голосовать за обращение");
     }
 }

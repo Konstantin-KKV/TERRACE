@@ -149,7 +149,8 @@ public sealed partial class CampaignSimulator
             var prior = _world.PolicyDisputes.LastOrDefault(q => q.Id != question.Id && q.OrganizationId == id && q.PolicyId == question.PolicyId && q.SettledPosition.HasValue);
             if (prior?.SettledPosition is { } preceding && preceding != decision)
                 group.Principles.Remove(preceding == PolicyPosition.For ? question.ForPrinciple : question.AgainstPrinciple);
-            if (!group.Principles.Contains(principle)) group.Principles.Add(principle);
+            if (TerraceMandate.IsPolicy(question)) TerraceMandate.Adopt(group, decision);
+            else if (!group.Principles.Contains(principle)) group.Principles.Add(principle);
             var settled = RecordInternal(group, "PolicySettled", $"{group.Name} adopted {principle} by members' ballot ({result.For} for, {result.Against} against, {result.Abstentions} abstentions).",
                 null, question.Id.Value, id.Value);
             _world.PolicyDisputes[_world.PolicyDisputes.IndexOf(question)] = question with

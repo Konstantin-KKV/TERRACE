@@ -225,6 +225,8 @@ public partial class MainScene
         Rule(_decisionReceipt, Burgundy, 2);
         BoldLabel(_decisionReceipt, BiographyText("LAST SIGNED DECISION", "ПОСЛЕДНЕЕ РЕШЕНИЕ") + " · " + OverviewDate(day), 16, Burgundy);
         EditorialLabel(_decisionReceipt, PolicyPositionTitle(settled.PolicyId, position, settled.Label(position)), 23, Ink);
+        if (settled.PolicyId == TerraceMandate.Id)
+            OverviewLabel(_decisionReceipt, MandateTerms(position), 18, Ink).Name = "council-neutrality-terms";
         if (settled.PolicyId == GovernancePolicy.ClubFundedMaterials)
         {
             var terms = position == PolicyPosition.For
@@ -308,7 +310,8 @@ public partial class MainScene
         if (policy != null)
         {
             _councilMarginTitle.Text = BiographyText("EFFECT OF THE DECISION", "ЧТО ИЗМЕНИТСЯ");
-            _councilMargin.Text = policy.PolicyId == GovernancePolicy.ClubFundedMaterials
+            _councilMargin.Text = policy.PolicyId == TerraceMandate.Id ? MandateTerms()
+                : policy.PolicyId == GovernancePolicy.ClubFundedMaterials
                 ? BiographyText("A funding agreement records your position. A payment must still be made separately.",
                     "Соглашение закрепит позицию группы. Материалы оплачиваются отдельно.")
                 : BiographyText("A policy commitment takes effect only if the settlement is accepted.",

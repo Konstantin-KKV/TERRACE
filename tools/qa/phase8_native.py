@@ -61,6 +61,8 @@ CASES = {
     "localportrait": ("local_portrait", "LOCAL PORTRAIT", []),
     "symbols": ("symbols", "SYMBOLS", []),
     "symboloptions": ("symbol_options", "SYMBOL OPTIONS", []),
+    "neutral": ("symbols", "MANDATE", ["--hearing","--mandate","--neutral","--keyboard"]),
+    "appeal": ("symbols", "MANDATE", ["--hearing","--mandate"]),
     "signedvote": ("symbols", "MOTIF VOTE", ["--hearing","--charter","--keyboard"]),
     "signednote": ("symbols", "MOTIF VOTE", ["--hearing"]),
     "shirts": ("shirt", "SHIRT PROVENANCE", []),
@@ -143,6 +145,7 @@ ART = "ART CAREER PASS {size} {lang} work=3h artist=12 contributor=4 displays=1"
 COURT = "COURT PASS {lang} {size} classes, withdrawal, semifinal, placement, history, save/load"
 JULY = "BALANCE PASS {lang} 2026-07-15 {size}"
 JANUARY = "BALANCE PASS {lang} 2027-01-06 {size}"
+MANDATE_IMAGES = ["01-register","01a-question","01b-vote","01c-decision","02-workshop","03-submit","04-options","05-accepted","06-record","07-minutes"]
 BALLOT_IMAGES = ["01-register","02-workshop","03-submit","04-opposition","05-accepted","05-linked","06-reload"]
 TRUST_IMAGES = ["01-desk","02-guarantee","03-held","03b-private","04-funded","04b-payment","05-ruling","06-decision","07-outcome"]
 ROOM_IMAGES = TRUST_IMAGES[:-1]+["07-terms","08-reserve","09-evidence","10-decision","12-ruling"]
@@ -206,6 +209,8 @@ PROOFS = {
     "otherclub": (["SECOND CLUB PASS {lang} {size} stamps=3 debit=75 refund=0 diary=2"], CLUB_IMAGES),
     "otherreturn": (["SECOND CLUB PASS {lang} {size} stamps=2 debit=75 refund=60 diary=2"],
                     CLUB_IMAGES[:3]+["04-return"]+CLUB_IMAGES[3:]),
+    "neutral": (["MANDATE PASS {lang} {size} neutral=true majority=3/4 paid=1 reload=1"], MANDATE_IMAGES),
+    "appeal": (["MANDATE PASS {lang} {size} neutral=false majority=3/4 paid=1 reload=1"], MANDATE_IMAGES),
     "signedvote": (["MOTIF VOTE PASS {lang} {size} disputed=1 charter=true paid=1 reload=1"], BALLOT_IMAGES),
     "signednote": (["MOTIF VOTE PASS {lang} {size} disputed=1 charter=false paid=1 reload=1"], BALLOT_IMAGES),
     "shirts": ([SHIRT_RECEIPTS], SHIRT_IMAGES),

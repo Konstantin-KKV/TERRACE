@@ -9,6 +9,14 @@ public static class RegionalCircuitCampaign
 {
     public static readonly OrganizationId CustomsHouseStand = GroupId(1);
 
+    private static readonly (string Person, int Value, bool Declared)[] InitialOpinions =
+    [
+        ("30000000-0000-0005-0000-000000000064", -55, true),  // Ileana
+        ("30000000-0000-0005-0000-000000000065", 48, true),   // Damián
+        ("30000000-0000-0005-0000-000000000066", -46, false), // Inés
+        ("30000000-0000-0005-0000-000000000067", 58, false)   // Tomás
+    ];
+
     private static readonly JsonSerializerOptions Options = new()
     {
         PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
@@ -31,6 +39,14 @@ public static class RegionalCircuitCampaign
             CampaignSimulator.OpenRegionalLeague(world, league.Competition, league.Clubs);
         }
         AddCohort(world,"regional-groups");
+        // Fictional individual positions at the start of a new campaign. Never backfill
+        // old saves or attach views to later members of the same stand.
+        foreach (var (person, value, declared) in InitialOpinions)
+        {
+            var id = new CharacterId(Guid.Parse(person));
+            if (!world.Characters.ContainsKey(id)) throw new InvalidDataException("Unknown founding supporter.");
+            world.CharacterBeliefs.Add(new(id, BeliefDimension.PoliticalActivism, value, declared));
+        }
         if (includeSerrandiaPyramid) AddCohort(world,"regional-inland-groups");
         world.SelectOrganization(includeSerrandiaPyramid ? GroupId(9) : CustomsHouseStand);
 

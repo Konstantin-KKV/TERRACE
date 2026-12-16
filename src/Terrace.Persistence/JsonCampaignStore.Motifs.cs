@@ -32,6 +32,8 @@ public sealed partial class JsonCampaignStore
             var last=world.LastReview(r.Owner,r.Fixture,r.Artwork);
             var marks=MotifReview.Visible(cut);
             if (!MotifReview.NeedsVote(marks) || !MotifReview.Host(world,r.Owner,fixture,marks) ||
+                r.Motion==MotifMotion.Civic && (!TerraceMandate.Signed(marks) ||
+                    !AllowsCivicPrint(world,r.Owner,history[note.Id].Single(),r.Day,history)) ||
                 !MotifReview.Allows(last?.Verdict,r.Motion,world.RequiresProgramme(r.Owner)) ||
                 last?.Entry().Id!=r.Previous || r.Day<last?.Day ||
                 (r.Motion==MotifMotion.Submit)!=(r.Voices.Length==0) ||
@@ -68,6 +70,7 @@ public sealed partial class JsonCampaignStore
                 var expected=vote.Issuance(receipt,payment,day);
                 if (vote.Verdict!=MotifVerdict.Accepted || vote.Day>day ||
                     history[receipt].Count()!=1 || history[vote.Entry().Id].Single()>=history[receipt].Single() ||
+                    vote.Motion==MotifMotion.Civic && !AllowsCivicPrint(world,vote.Owner,history[receipt].Single(),day,history) ||
                     !issues.Remove(expected.Id,out var record) || record.Date!=day ||
                     history[expected.Id].Count()!=1 || history[expected.Id].Single()<=history[receipt].Single() ||
                     record.Description!=expected.Description || record.Provenance!=DataProvenance.Simulated ||

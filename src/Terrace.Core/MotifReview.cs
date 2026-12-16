@@ -4,7 +4,7 @@ using System.Text.Json.Serialization;
 
 namespace Terrace.Core;
 
-public enum MotifMotion { Submit, AsDrawn, Programme, Charter }
+public enum MotifMotion { Submit, AsDrawn, Programme, Charter, Civic }
 public enum MotifVerdict { Submitted, Amend, Accepted, Rejected }
 public enum MotifPosition { Back, Explain, Remove }
 public sealed record MotifVoice(CharacterId Voter,int Weight,MotifPosition Position);
@@ -13,7 +13,7 @@ public sealed record MotifReview(OrganizationId Owner,FixtureId Fixture,VenueId 
     int Required,MotifVoice[] Voices)
 {
     public const string Evidence="LocalPrintHearing";
-    [JsonIgnore] public bool Caption => Motion is MotifMotion.Programme or MotifMotion.Charter;
+    [JsonIgnore] public bool Caption => Motion is MotifMotion.Programme or MotifMotion.Charter or MotifMotion.Civic;
     [JsonIgnore] public int Support => Voices.Sum(v=>v.Position==MotifPosition.Back ||
         Caption && v.Position==MotifPosition.Explain ? v.Weight : 0);
     [JsonIgnore] public MotifVerdict Verdict => Motion==MotifMotion.Submit ? MotifVerdict.Submitted
@@ -61,9 +61,9 @@ public sealed record MotifReview(OrganizationId Owner,FixtureId Fixture,VenueId 
     public static bool Allows(MotifVerdict? last,MotifMotion action,bool charter) => last switch
     {
         null=>action==MotifMotion.Submit,
-        MotifVerdict.Submitted=>action==MotifMotion.Programme ||
+        MotifVerdict.Submitted=>action is MotifMotion.Programme or MotifMotion.Civic ||
             (!charter && action is MotifMotion.AsDrawn or MotifMotion.Charter),
-        MotifVerdict.Amend=>action==MotifMotion.Programme || !charter && action==MotifMotion.Charter,
+        MotifVerdict.Amend=>action is MotifMotion.Programme or MotifMotion.Civic || !charter && action==MotifMotion.Charter,
         _=>false
     };
 }

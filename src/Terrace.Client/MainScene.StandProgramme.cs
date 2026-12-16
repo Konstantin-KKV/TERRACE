@@ -102,7 +102,7 @@ public partial class MainScene
                 if (_world.LastReview(group.Id,game.Id,cut.HistoryId) is not
                     {Caption:true,Verdict:MotifVerdict.Accepted} approval) return;
                 var strip=Columns(ground,8);
-                var legend=OverviewLabel(strip,LocalCaption(cut),17,TerraceDesign.Text);
+                var legend=OverviewLabel(strip,SignedCaption(cut,approval),17,TerraceDesign.Text);
                 legend.SizeFlagsHorizontal=SizeFlags.ExpandFill;
                 RoomLink(strip,BiographyText("Vote","Решение"),()=>OpenArchiveRecord(approval.Entry().Id))
                     .Name="signed-vote";

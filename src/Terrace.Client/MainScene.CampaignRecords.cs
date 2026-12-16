@@ -31,6 +31,8 @@ public partial class MainScene
     private Label _archiveDetail = null!;
     private Button _ledgerMatchday = null!;
     private Button _archiveMatchday = null!;
+    private Button _archiveMandate = null!;
+    private EventId? _archiveMandateId;
     private Button _archiveFanzine = null!;
     private FanzineIssueId? _archiveFanzineId;
     private FixtureId? _ledgerFixtureId;
@@ -416,6 +418,11 @@ public partial class MainScene
         var sources = BuildArchiveSourceTray(desk, record);
         _archiveMatchday = RoomLink(sources, Ui("archive-fixture"), () => OpenMatchday(_archiveFixtureId));
         _archiveMatchday.Name = "archive-open-fixture";
+        _archiveMandate = RoomLink(sources, BiographyText("Rule at payment", "Правило на дату оплаты"), () =>
+        {
+            if (_archiveMandateId is { } id) OpenArchiveRecord(id);
+        });
+        _archiveMandate.Name = "archive-mandate";
         _archiveFanzine = RoomLink(sources, FanzineCopy("Open printed issue", "Открыть номер"), () =>
         {
             if (_archiveFanzineId is { } id) OpenPrintedFanzine(id);
@@ -1037,6 +1044,7 @@ public partial class MainScene
         SecondSectorPrint.Played => BiographyText("Second sector report", "Отчёт второго сектора"),
         StandEdition.Ordered => BiographyText("Programme receipt", "Чек за оформление"),
         "ChoreographyConfirmed" => Ui("archive-display-confirmed"),
+        "PolicyQuestionRaised" => BiographyText("Motion tabled", "Вопрос внесён"),
         "PolicySettled" => Ui("archive-policy-settled"),
         "PolicyLapsed" => BiographyText("Motion lapsed", "Вопрос снят"),
         "PersonalGroupDuty" => BiographyText("Member duty", "Поручение участника"),
@@ -1227,6 +1235,11 @@ public partial class MainScene
             && _world.MatchdayPlans.FirstOrDefault(item => item.Cancellation?.HistoryId == entry.Id
                 && item.OrganizationId == GetSelectedOrganization().Id)?.Cancellation is { } cancellation)
             return CancelledTravelText(cancellation);
+        if (entry.Type == "PolicyQuestionRaised" && _world.PolicyDisputes.FirstOrDefault(item =>
+                item.RaisedHistoryId == entry.Id && item.OrganizationId == GetSelectedOrganization().Id) is { } motion)
+            return PolicyTitle(motion.PolicyId, motion.Title) + " · " +
+                PolicyPositionTitle(motion.PolicyId, PolicyPosition.For, motion.ForLabel) + " / " +
+                PolicyPositionTitle(motion.PolicyId, PolicyPosition.Against, motion.AgainstLabel);
         if (entry.Type == "PolicySettled" && _world.PolicyDisputes.FirstOrDefault(item => item.SettledHistoryId == entry.Id
                 && item.OrganizationId == GetSelectedOrganization().Id && item.SettledPosition is not null && item.SettledOn is not null) is { } policy)
             return PolicySettlementText(policy);
@@ -1274,13 +1287,21 @@ public partial class MainScene
             _world.Choreographies.FirstOrDefault(x => x.Cancellation?.HistoryId == entry.Id) is { } stopped)
             return DisplayCalledOff(stopped.Cancellation) + " · " + LayoutName(stopped.LayoutId,stopped.LayoutLabel) +
                 $" · Материалы оплачены, возврата нет ({Money(stopped.Cost)}).";
-        if (!_russian || entry.Type != "ChoreographyConfirmed") return entry.Text;
+        if (entry.Type != "ChoreographyConfirmed") return entry.Text;
         var display = _world.Choreographies.FirstOrDefault(item => item.ConfirmationHistoryId == entry.Id);
-        if (display is null || display.Partner is not null) return entry.Text;
-        var fixture = _world.Fixtures.FirstOrDefault(item => item.Id == display.FixtureId);
-        if (fixture is null) return entry.Text;
-        return Ui("archive-display-record", OrganizationName(display.OrganizationId), LayoutName(display.LayoutId, display.LayoutLabel),
-            FixtureLabel(fixture), MatchDate(fixture.Date), Money(display.Cost), display.MinimumParticipants);
+        if (display is null) return entry.Text;
+        var summary = entry.Text;
+        if (_russian && display.Partner is null && _world.Fixtures.FirstOrDefault(item => item.Id == display.FixtureId) is { } fixture)
+            summary = Ui("archive-display-record", OrganizationName(display.OrganizationId), LayoutName(display.LayoutId, display.LayoutLabel),
+                FixtureLabel(fixture), MatchDate(fixture.Date), Money(display.Cost), display.MinimumParticipants);
+        if (display.OrganizationId == _world.SelectedOrganizationId && display.Design is { } design &&
+            _world.MotifReviews.LastOrDefault(r => r.Owner == display.OrganizationId && r.Fixture == display.FixtureId &&
+                r.Design == design.DesignId && r.Revision == design.Revision) is { Caption:true, Verdict:MotifVerdict.Accepted } approved)
+        {
+            var revision = _simulator.GetStandDesign(design.DesignId).Revisions.Single(r => r.Number == design.Revision);
+            summary += "\n" + BiographyText("Programme", "Программка") + " · " + SignedCaption(revision, approved);
+        }
+        return summary;
     }
 
     private FanzineIssue ArchivedFanzine(VisibleHistoryEntry entry) => entry?.Type == FanzineCatalog.HistoryType
@@ -1356,6 +1377,9 @@ public partial class MainScene
                     && _simulator.MatchdayVenueFor(group, fixture.Id) is not null)?.Id;
         }
         _archiveMatchday.Visible = _archiveFixtureId is not null;
+        _archiveMandateId = entry?.Type == "ChoreographyConfirmed"
+            ? _world.RuleAtReceipt(GetSelectedOrganization().Id, entry.Id) : null;
+        _archiveMandate.Visible = _archiveMandateId is not null;
         _archiveFanzineId = ArchivedFanzine(entry)?.Id;
         _archiveFanzine.Visible = _archiveFanzineId is not null;
         _archiveNews.Visible = entry is not null && _simulator.PublishedNewsItem(GetSelectedOrganization().Id, entry.Id) is not null;

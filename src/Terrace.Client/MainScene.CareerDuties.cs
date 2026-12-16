@@ -248,6 +248,8 @@ public partial class MainScene
                     button.Alignment = HorizontalAlignment.Left;
                     button.Name = "career-duty-" + policy.Id;
                     SetAvailability(button, DutyReason(_simulator.PersonalAgendaBlock(group.Id, policy.Id)));
+                    if (policy.Id == TerraceMandate.Id)
+                        OverviewLabel(details, MandateTerms(), 17, MutedInk).Name = "mandate-explained";
                 }
             }
             else if (kind == CareerDutyKind.CouncilBallot)
@@ -264,6 +266,9 @@ public partial class MainScene
                         BiographyText($"for {ballot.For}, against {ballot.Against}, abstained {ballot.Abstentions}; {ballot.Required} needed.",
                             $"за {ballot.For}, против {ballot.Against}, воздержались {ballot.Abstentions}. Для решения нужно {ballot.Required}."), 19, Ink).Name = "career-ballot-receipt";
                 }
+                if (_world.Decision(group.Id) is { } rule)
+                    OverviewLabel(details, OverviewDate(rule.SettledOn!.Value) + " · " + MandateTerms(rule.SettledPosition), 18, Ink)
+                        .Name = "career-mandate";
                 if (_simulator.OpenDispute(group.Id) is not { } question)
                 {
                     OverviewLabel(details, BiographyText("No open question.", "Нет открытых вопросов."), 19, MutedInk);
@@ -277,6 +282,7 @@ public partial class MainScene
                     return;
                 }
                 EditorialLabel(details, PolicyTitle(question.PolicyId, question.Title), 23, Ink);
+                if (TerraceMandate.IsPolicy(question)) OverviewLabel(details, MandateTerms(), 17, MutedInk);
                 var rounds = career.Duties?.Count(d => d.Kind == CareerDutyKind.CouncilBallot && d.Subject == question.Id.Value) ?? 0;
                 var ballotBlock = _simulator.PersonalBallotBlock(group.Id);
                 if (rounds >= PolicyDispute.MaximumInconclusiveBallots - 1)

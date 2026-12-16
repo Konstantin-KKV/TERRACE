@@ -565,7 +565,7 @@ public partial class MainScene
                 return BiographyText("The assembly has the question. Members' declared positions are on record.",
                     "Вопрос вынесен на собрание. Заявленные позиции участников записаны.");
             }));
-            button.TooltipText = policy.Summary;
+            button.TooltipText = policyId == TerraceMandate.Id ? MandateTerms() : policy.Summary;
         }
         if (view.Dispute is not null && view.ConsultUnavailableReason is null)
             DocketAction(Ui("assembly-consult"), "assembly-consult-action", () => RunGovernance(() =>
@@ -617,6 +617,7 @@ public partial class MainScene
     {
         GovernancePolicy.ClubFundedMaterials => Ui("assembly-club-materials"),
         GovernancePolicy.OpenTerraceAdmission => Ui("assembly-open-admission"),
+        TerraceMandate.Id => BiographyText(TerraceMandate.Title, "Сохранять политический нейтралитет трибуны?"),
         _ => fallback
     };
 
@@ -626,6 +627,8 @@ public partial class MainScene
         (GovernancePolicy.ClubFundedMaterials, PolicyPosition.Against) => Ui("assembly-self-funded"),
         (GovernancePolicy.OpenTerraceAdmission, PolicyPosition.For) => Ui("assembly-open-doors"),
         (GovernancePolicy.OpenTerraceAdmission, PolicyPosition.Against) => Ui("assembly-member-word"),
+        (TerraceMandate.Id, PolicyPosition.For) => BiographyText(TerraceMandate.Neutral, "Без агитации от имени группы"),
+        (TerraceMandate.Id, PolicyPosition.Against) => BiographyText(TerraceMandate.Open, "Обсуждать обращения по одному"),
         _ => fallback
     };
 

@@ -60,7 +60,10 @@ public static class GovernancePolicy
         new PolicyQuestion(OpenTerraceAdmission, "Should match-going supporters be admitted without a member's word?",
             BeliefDimension.Traditionalism, ForWhenPositive: false, "Open the doors", "Keep to a member's word",
             "Open to every match-going supporter", "New members come by a member's word",
-            "Some want the group to grow from the whole stand; others hold that a member's word is what keeps it together.")
+            "Some want the group to grow from the whole stand; others hold that a member's word is what keeps it together."),
+        new PolicyQuestion(TerraceMandate.Id, TerraceMandate.Title, BeliefDimension.PoliticalActivism, false,
+            TerraceMandate.Neutral, TerraceMandate.Open, TerraceMandate.NeutralRule, TerraceMandate.OpenRule,
+            "A neutral stand can still print local history. An open mandate lets the group vote separately on a signed appeal for a seat on the city grounds board.")
     };
 
     public static PolicyQuestion? Find(string policyId) => PilotPolicies.FirstOrDefault(policy => policy.Id == policyId);
@@ -1396,7 +1399,8 @@ public sealed partial class CampaignSimulator
             var settled = RecordInternal(organization, "PolicySettled",
                 $"{organization.Name} settled \"{dispute.Title}\" as part of its leadership settlement: {dispute.Label(committed)}. It now holds the principle \"{principle}\".",
                 null, dispute.Id.Value, organization.Id.Value, decision.Id.Value);
-            GetOrganization(organization.Id).Principles.Add(principle);
+            if (TerraceMandate.IsPolicy(dispute)) TerraceMandate.Adopt(GetOrganization(organization.Id), committed);
+            else GetOrganization(organization.Id).Principles.Add(principle);
             var current = _world.PolicyDisputes.Single(item => item.Id == dispute.Id);
             _world.PolicyDisputes[_world.PolicyDisputes.IndexOf(current)] = current with
             {
@@ -1453,6 +1457,10 @@ public sealed partial class CampaignSimulator
 
         var concluded = _world.LeadershipDecisions.Single(item => item.Id == decision.Id) with
         {
+            // The terms can settle a question tabled after the leadership review was called.
+            // Retain the original link for a simple election with no policy commitment.
+            DisputeId = terms?.PolicyCommitment != null && dispute?.PolicyId == TerraceMandate.Id
+                ? dispute.Id : decision.DisputeId,
             Outcome = new LeadershipOutcome(kind, winner, approach, organization.Governance, legitimacy, ballots, terms, disagreements,
                 _world.CurrentDate, history.Id, successionId)
         };

@@ -544,8 +544,8 @@ public partial class MainScene : Control
             {
                 var source=_simulator.GetStandDesign(printed.DesignId).Revisions.Single(r=>r.Number==printed.Revision);
                 if (_world.LastReview(confirmed.OrganizationId,fixture.Id,source.HistoryId) is
-                    {Caption:true,Verdict:MotifVerdict.Accepted} && confirmed.Cancellation==null)
-                    exchanged.Add(BiographyText("Programme","Программка")+"   /   "+LocalCaption(source));
+                    {Caption:true,Verdict:MotifVerdict.Accepted} approval && confirmed.Cancellation==null)
+                    exchanged.Add(BiographyText("Programme","Программка")+"   /   "+SignedCaption(source,approval));
             }
             _choreoPreview.Text = string.Join("\n", exchanged);
             return;
