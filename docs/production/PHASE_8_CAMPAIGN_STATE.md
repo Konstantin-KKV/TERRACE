@@ -213,3 +213,7 @@ The registers have 169 implemented (104 scoped passes and 65 to recheck), 558 pa
 ## Through 872450c
 
 203 implemented (141 scoped passes and 62 to recheck), 546 partial, 40 missing, one blocked. 1,387 automated tests passed. The private yearbook now links sales to an exact issue and receipt. Next test an author's reaction to a real witness against other response choices, private appointments, correction order, and any change in future readership.
+
+## Through 14a167c
+
+205 implemented (143 scoped passes and 62 to recheck), 544 partial, 40 missing, one blocked. 1,396 automated tests passed. The board ties witness selection to an explicit reaction, actual attendance and a 28-day rotation. Next verify restricted group circulation, reloading with another group selected, and separation from public print and profile totals.

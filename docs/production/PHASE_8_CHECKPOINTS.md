@@ -184,3 +184,5 @@ This history records exact implementation revisions in subsequent evidence commi
 | 1af256c | Recovery and Mac build | Restored 1,377 tests, 518 gallery frames and six prior recordings with verified checksums. Save and reload with and without local art. |
 | a94909f | [Joint cover portfolio](../qa/PHASE_8_LETTERS.md) | 416 + 967 tests, 16 observer checks, 8 native runs and 80 captures. |
 | 872450c | [Personal annual circulation](../qa/PHASE_8_LETTERS.md) | 416 + 971 tests, 16 observer checks, 6 native runs and 56 captures. Twelve five-season runs checked against dated sales. |
+| 6a54ffb | Recovery and Mac build | Restored 1,387 tests, 530 gallery frames and six prior recordings with verified checksums. Save and reload with and without local art. |
+| 14a167c | [Witness rotation](../qa/PHASE_8_LETTERS.md) | 416 + 980 tests, 16 observer checks, 10 native runs and 66 captures. Turn expiry checked on days 28 and 29. |

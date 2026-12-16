@@ -170,3 +170,7 @@ As Yuri Gromov take a joint brief and make a two-colour design. Have the client 
 ### Actual circulation
 
 In the artist career, complete a joint sale and remove the public cover. Verify that only the personal yearbook shows stall sales. Follow the leading issue to the highlighted line in the original accounts. Compare an eight-copy issue with two days of sales on a larger run. The same issue counts once. Demand, free distribution, reader letters and paid copies have different totals.
+
+### Which witness writes next
+
+Ask an actual witness to give others a turn or thank them. Use a matching save for each path. Compare the next away report after the same paid rail trip. With an additional witness compare unique readers and the print estimate. A missing eligible witness can leave the column unanswered. Check a fresh letter on day 29.

@@ -543,3 +543,5 @@ V325 now has [separate profiles and source links](../qa/PHASE_8_LETTERS.md). Con
 V281 and V325 now share [joint issue evidence](../qa/PHASE_8_LETTERS.md). Complete the corresponding yearbook comparison with actual units sold, a distinct count of issues and the source of the leading issue. Keep group circulation, private sales and unique reader counts separate.
 
 The V325 [yearbook](../qa/PHASE_8_LETTERS.md) now distinguishes paid copies, distributed issues and actual reader activity. Next check public reactions as an alternative to a letter or personal visit. Test a future witness choice under the same seed. Preserve the underlying result, archived correction, previous receipts and the group's authority.
+
+V325 now has [time-limited reactions](../qa/PHASE_8_LETTERS.md), optional letter or appointment, subscription controls and official notices. Check a restricted edition against actual group attendance. Preserve draft privacy, byline, correction chronology and existing public articles. Keep a restricted copy out of public profiles, sales forecasts and commercial print eligibility.
