@@ -7,6 +7,7 @@ public partial class MainScene
 {
     private string PassageText(string reason) => reason switch
     {
+        InterruptedSeason.Unavailable => BiographyText(reason,"Harbour Field закрыт. Поездки в Нортпорт и приём гостей оттуда пока невозможны."),
         CoastAgreement.Frozen => BiographyText(reason,"Ассоциации приостановили новые клубные обмены."),
         CoastAgreement.Closed => BiographyText(reason,"Новые поездки по обмену пока не разрешены."),
         CoastAgreement.Notice => BiographyText(reason,"К дате поездки приём заявок на въезд уже будет закрыт."),
@@ -232,10 +233,88 @@ public partial class MainScene
         book.Disabled=preview.Funding.First(f=>f.FundId==null).UnavailableReason!=null;
     }
 
+    private string InterruptionLine(string kind,InterruptedSeason notice)
+    {
+        string T(string en,string ru)=>BiographyText(en,ru);
+        if (kind==InterruptedSeason.Halt)
+        {
+            var dates=MatchDate(notice.On.AddDays(9))+" / "+MatchDate(notice.On.AddDays(23));
+            return T($"Conflict in fictional Norhaven has closed Harbour Field. Both dates are on hold · {dates}. The assembly moved to Millhaven. Room and relocation · {InterruptedSeason.Relocation}.",
+                $"Из-за конфликта в вымышленном Норхейвене закрыли Harbour Field. Игры отложены · {dates}. Объединение переехало в Миллхейвен. Переезд и помещение · {InterruptedSeason.Relocation}.");
+        }
+        if (kind==InterruptedSeason.Backing)
+            return T($"The group paid {InterruptedSeason.Rent} directly to Mill Yard. Two places reserved for the Northport assembly.",
+                $"Группа перечислила {InterruptedSeason.Rent} за аренду Mill Yard. У объединения из Нортпорта два места.");
+        var games=notice.Programme();
+        return T("Northport Athletic v Ferrybank Town · group places at Mill Yard · ",
+            "Northport Athletic — Ferrybank Town · мест для группы на Mill Yard · ")+notice.Places()+
+            "\n"+MatchDate(games[0].Date)+"   /   Mill Yard     ·     "+MatchDate(games[1].Date)+"   /   Ferrybank Park"+
+            T("\nHarbour Field remains closed.","\nHarbour Field по-прежнему закрыт.");
+    }
+
+    private void ShowCupNotice(Organization owner)
+    {
+        if (_world.Interruption is not { } notice) return;
+        string T(string en,string ru)=>BiographyText(en,ru);
+        var released=notice.Reissued!=null;
+        var title=BoldLabel(_exchangeLead,T("HARBOUR CUP    /    ","КУБОК ГАВАНИ    /    ")+
+            (released ? T("MILLHAVEN","МИЛЛХЕЙВЕН") : T("SUSPENDED","ИГРЫ ОТЛОЖЕНЫ")),19,Burgundy);
+        title.Name="cup-status";
+        title.SetMeta("source",(notice.Reissued??notice.Notice).Value.ToString("N"));
+        OverviewLabel(_exchangeLead,InterruptionLine(released?InterruptedSeason.Return:InterruptedSeason.Halt,notice),
+            17,Ink).Name="cup-notice";
+        if (!released)
+        {
+            if (notice.Share!=null)
+                OverviewLabel(_exchangeLead,InterruptionLine(InterruptedSeason.Backing,notice),17,Burgundy).Name="cup-paid";
+            var fallback=MatchDate(notice.On.AddDays(63));
+            var early=MatchDate(notice.Review().AddDays(7));
+            var review=MatchDate(notice.Release());
+            var detail=notice.Share!=null
+                ? T($"Schedule due {review} · first game {early}.",$"Календарь выйдет {review} · первая игра {early}.")
+                : T($"Town allocation · first game {fallback}, one group place. Schedule due {review}.",
+                    $"По городской квоте первая игра {fallback}, одно место для группы. Календарь выйдет {review}.");
+            OverviewLabel(_exchangeLead,detail,17,Ink).Name="cup-dates";
+            if (_world.CurrentDate<notice.Review() && notice.Share==null && _simulator.IsPlayerControlled(owner.Id) &&
+                _world.CountryOf(owner.ClubId)?.Id==PilotWorldGeography.DomesticCountry)
+            {
+                var until=MatchDate(notice.Review().AddDays(-1));
+                var rent=InterruptedSeason.Rent;
+                OverviewLabel(_exchangeLead,T($"Pay by {until} for two places on {early}. Group funds {owner.Cash} → {owner.Cash-rent}.",
+                    $"При оплате по {until} включительно · два места на {early}. Касса {owner.Cash} → {owner.Cash-rent}."),17,Ink);
+                var fund=RoomLink(_exchangeLead,T($"Reserve Mill Yard · {rent}",$"Оплатить аренду Mill Yard · {rent}"),()=>
+                    RunCultureAction(()=>InterruptionLine(InterruptedSeason.Backing,_simulator.ShareYard(owner.Id,notice))));
+                fund.Name="cup-share";
+                fund.Disabled=!_simulator.CanShareYard(owner.Id,notice);
+            }
+        }
+        if (released)
+        {
+            foreach (var game in _world.Fixtures.Where(f=>f.Id==InterruptedSeason.First || f.Id==InterruptedSeason.Second).OrderBy(f=>f.Date))
+            {
+                if (game.Result is not { } score) continue;
+                var sourceGame=_world.History.First(e=>e.Type=="FixtureResult" && e.RelatedEntityIds.Contains(game.Id.Value));
+                var label=$"{_world.Clubs[game.HomeClubId].Name}   {score.HomeGoals}–{score.AwayGoals}   {_world.Clubs[game.AwayClubId].Name}";
+                var line=RoomLink(_exchangeLead,label,()=>OpenArchiveRecord(sourceGame.Id));
+                line.Name=game.Id==InterruptedSeason.First ? "cup-first" : "cup-second";
+                line.SetMeta("source",sourceGame.Id.Value.ToString("N"));
+            }
+        }
+        var links=new HFlowContainer();
+        _exchangeLead.AddChild(links);
+        RoomLink(links,T("Original notice","Решение о переносе"),()=>OpenArchiveRecord(notice.Notice)).Name="cup-record";
+        if (notice.Share is { } grant)
+            RoomLink(links,T("Rent receipt","Квитанция"),()=>OpenArchiveRecord(grant.Record)).Name="cup-grant";
+        if (notice.Reissued is { } source)
+            RoomLink(links,T("New dates","Новые даты"),()=>OpenArchiveRecord(source)).Name="cup-programme";
+        Rule(_exchangeLead,RuleInk,2);
+    }
+
     private void ShowPassageQuote(Organization owner)
     {
         if (_world.CoastOn(_world.CurrentDate) is not { } current) return;
         var next = _world.CoastAgreements.Last();
+        ShowCupNotice(owner);
         PrintTableInvitation(owner);
         string Terms(CoastAgreement p) => Passage(p.Entry) + BiographyText(" · Club agreement · "," · Договор клубов · ") + ClubAccord(p);
         SeasonLink(_exchangeLead,BiographyText("Two Coasts · ","Два берега · ") + Terms(current),

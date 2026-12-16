@@ -420,7 +420,7 @@ public partial class StartScene : Control
         setupFields.AddChild(_civicPace);
         _coastStart = new OptionButton { Name = "start-coasts", Visible = false, FitToLongestItem = false };
         StyleField(_coastStart);
-        for (int i = 0; i < 4; i++) _coastStart.AddItem(string.Empty,i);
+        for (int i = 0; i < System.Enum.GetValues<Terrace.Core.CoastStart>().Length; i++) _coastStart.AddItem(string.Empty,i);
         _coastStart.Select((int)Terrace.Core.CoastStart.None);
         setupFields.AddChild(_coastStart);
         BuildHomeEnd(setupFields);
@@ -554,6 +554,7 @@ public partial class StartScene : Control
         _coastStart.SetItemText(0,_russian ? "Норхейвен · обычные обмены" : "Norhaven · ordinary exchanges");
         _coastStart.SetItemText(1,_russian ? "Два берега · свободный обмен" : "Two Coasts · open exchange");
         _coastStart.SetItemText(2,_russian ? "Два берега · визовый режим" : "Two Coasts · visitor permits");
+        _coastStart.SetItemText(4,_russian ? "Два берега · прерванный сезон" : "Two Coasts · interrupted season");
         _coastStart.SetItemText(3,_russian ? "Два берега · обмены приостановлены" : "Two Coasts · paused exchanges");
         _coastStart.AccessibilityName = _russian ? "Обмены с Норхейвеном" : "Norhaven exchanges";
         _civicPace.SetItemText(0,_russian ? "Больше преемственности" : "Stronger continuity");

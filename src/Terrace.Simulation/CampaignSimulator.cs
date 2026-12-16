@@ -260,6 +260,7 @@ public sealed partial class CampaignSimulator
             date = date.AddDays(1);
             _world.AdvanceDate(date);
             AdvanceHarbour(date);
+            ReissueHarbourCup(date);
             SettleEnd(date);
             SettleTrust(date);
             DecideRoom(date);

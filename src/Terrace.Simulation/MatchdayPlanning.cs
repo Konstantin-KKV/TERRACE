@@ -536,7 +536,12 @@ public sealed partial class CampaignSimulator
     {
         var rates = _world.EconomyAt(organization.ClubId, _world.CurrentDate, organization.Id);
         if (fixture is not null && option.Id == MatchdayPlanCatalog.HomeBanner)
-            return option with { Cost = QuoteHomeMaterials(organization, fixture, option, rates) };
+            return option with
+            {
+                Cost = QuoteHomeMaterials(organization, fixture, option, rates),
+                Capacity = fixture.Id == InterruptedSeason.First && _world.Interruption is {Reissued:not null} pause
+                    ? pause.Places() : option.Capacity
+            };
         if (fixture is not null && option.Id is MatchdayPlanCatalog.AwayFleet or MatchdayPlanCatalog.InternationalFleet
             or CombinedTravel.Domestic or CombinedTravel.International)
         {

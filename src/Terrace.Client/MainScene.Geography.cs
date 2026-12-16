@@ -167,6 +167,13 @@ public partial class MainScene
         var preview = _simulator.PreviewInternationalProgram(owner.Id, kind, partner.Id);
         var attendance = _simulator.LowestExchangeAttendanceQuote(owner.Id, kind);
         PressBand(sheet, ExchangeUi(visit ? "visit" : "host").ToUpper(UiCulture));
+        if (preview.UnavailableReason==InterruptedSeason.Unavailable)
+        {
+            var held=visit ? BiographyText("Harbour Field cannot host visiting supporters.","Harbour Field пока не принимает гостей.")
+                : BiographyText("The assembly cannot travel from its temporary base.","Объединение пока не может выехать из Миллхейвена.");
+            OverviewLabel(sheet,held,18,Burgundy).Name=visit ? "cup-held-visit" : "cup-held-host";
+            return new ExchangeOffer(partner.Name,preview,attendance,null,held);
+        }
         if (_world.IsSuccessorGroup(partner.Id) && preview.UnavailableReason is { } closed &&
             (closed.StartsWith("This organization already arranged",StringComparison.Ordinal) ||
              closed.StartsWith("An earlier",StringComparison.Ordinal)))
@@ -591,7 +598,7 @@ public partial class MainScene
     {
         CampaignSimulator.LeasePending=>BiographyText(message,"Новые матчи с Northport Athletic отложены до решения по аренде."),
         CampaignSimulator.LeaseLost=>BiographyText(message,"Northport Athletic распущен. Обмены сохранены в архиве."),
-        CoastAgreement.Notice or CoastAgreement.Closed or CoastAgreement.Frozen => PassageText(message),
+        CoastAgreement.Notice or CoastAgreement.Closed or CoastAgreement.Frozen or InterruptedSeason.Unavailable => PassageText(message),
         "The exchange needs at least two active supporters." => ExchangeUi("need-roster"),
         "The pilot exchange invitation is for domestic associations." => ExchangeUi("domestic-only"),
         "This organization already arranged this program." => ExchangeUi("already-arranged"),

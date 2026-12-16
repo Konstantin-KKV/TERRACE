@@ -3,7 +3,7 @@ using System.Text;
 
 namespace Terrace.Core;
 
-public enum CoastStart { None, Partnership, Application, Suspended }
+public enum CoastStart { None, Partnership, Application, Suspended, Interrupted }
 public enum DiplomaticContact { Strained, Routine, Cooperative }
 public enum VisitorRule { Closed, Permit, Facilitated }
 
@@ -51,7 +51,7 @@ public sealed record CoastAgreement(CountryId Origin,CountryId Partner,DateOnly 
         {
             CoastStart.Partnership => (DiplomaticContact.Cooperative,VisitorRule.Facilitated,true),
             CoastStart.Application => (DiplomaticContact.Routine,VisitorRule.Permit,true),
-            CoastStart.Suspended => (DiplomaticContact.Strained,VisitorRule.Closed,false),
+            CoastStart.Suspended or CoastStart.Interrupted => (DiplomaticContact.Strained,VisitorRule.Closed,false),
             _ => throw new ArgumentOutOfRangeException(nameof(opening))
         };
         return new(left.Country,right.Country,left.On,left.On,Key(left.Record,right.Record,opening),null,
@@ -107,6 +107,7 @@ public sealed partial class WorldState
     public string? CoastProgramBlock(DateOnly agreed,DateOnly scheduled)
     {
         if (CoastOn(agreed,agreed) is not { } today) return null;
+        if (today.Opening==CoastStart.Interrupted) return InterruptedSeason.Unavailable;
         if (!today.ClubAccord) return CoastAgreement.Frozen;
         if (today.Entry == VisitorRule.Closed) return CoastAgreement.Closed;
         var future = CoastOn(scheduled,agreed);

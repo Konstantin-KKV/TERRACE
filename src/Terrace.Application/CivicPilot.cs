@@ -14,6 +14,8 @@ public static class CivicPilot
             world.PublishCivicReview(NationalInstitutionalProfile.Opening(country,world.CurrentDate,seed,pace));
         if (coast != CoastStart.None)
             world.PublishCoastAgreement(CoastAgreement.Start(coast,world.CivicLife[0],world.CivicLife[1]));
+        if (coast == CoastStart.Interrupted)
+            Terrace.Simulation.CampaignSimulator.OpenInterruptedSeason(world);
         return world;
     }
 }

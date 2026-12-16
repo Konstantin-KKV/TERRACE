@@ -738,6 +738,8 @@ public partial class MainScene
         SecondSectorPrint.Category => BiographyText("Second sector", "Второй сектор"),
         StandEdition.Category => BiographyText("Stand programme", "Программа показа"),
         ChoreographyCatalog.LedgerCategory => Ui("ledger-display"),
+        InterruptedSeason.RemovalAccount => BiographyText("Temporary supporters’ room","Переезд объединения"),
+        InterruptedSeason.ShareAccount => BiographyText("Mill Yard reservation","Аренда Mill Yard"),
         MatchGrant.Account => BiographyText("Matchday reimbursement","Возмещение за матч"),
         "Away travel" => Ui("ledger-travel"),
         MatchdayPlanCancellation.RefundLedgerCategory => BiographyText("Away travel refund", "Возврат за выезд"),
@@ -769,6 +771,9 @@ public partial class MainScene
 
     private string LedgerCounterparty(FinancialTransaction transaction, OrganizationId organization)
     {
+        if (transaction.Category==InterruptedSeason.RemovalAccount)
+            return BiographyText("Millhaven reading room","Читальня в Миллхейвене");
+        if (transaction.Category==InterruptedSeason.ShareAccount) return InterruptedSeason.Yard.Name;
         if (transaction.Category==MatchGrant.Account)
             return transaction.Source=="Travel donations" ? BiographyText("Travel donations","Сбор на выезд") : BiographyText("Banner donations","Сбор на баннер");
         if (SectionPayment(organization,transaction) is { } section)
@@ -957,6 +962,9 @@ public partial class MainScene
         DepotPantry.Booked or DepotPantry.Delivered => PantryTitle(type),
         PrintLesson.Type => BiographyText("Print credits","Редакторы выпуска"),
         PrintResidency.Began or PrintResidency.Stayed or PrintResidency.Left => PrintStayTitle(type),
+        InterruptedSeason.Halt => BiographyText("Harbour Cup suspended","Кубок гавани приостановлен"),
+        InterruptedSeason.Backing => BiographyText("Mill Yard reserved","Аренда Mill Yard"),
+        InterruptedSeason.Return => BiographyText("Harbour Cup rescheduled","Новые даты Кубка гавани"),
         CoastAgreement.Source => BiographyText("Two Coasts agreement","Соглашение «Два берега»"),
         NationalInstitutionalProfile.Source => BiographyText("World chronicle","Хроника мира"),
         AccessInquiry.Opened => BiographyText("Stadium consultation", "Обсуждение правил входа"),
@@ -1084,6 +1092,8 @@ public partial class MainScene
     {
         if (entry.Type==PortRegistration.Registered && _world.PortRegistrations.Find(c=>c.Record==entry.Id) is { } charter)
             return CharterReport(charter);
+        if (InterruptedSeason.IsRecord(entry.Type) && _world.Interruption is { } pause)
+            return InterruptionLine(entry.Type,pause);
         if (HarbourLease.IsRecord(entry.Type) && _world.NorthportLease is { } fieldLease)
             return LeaseLine(entry.Type,fieldLease);
         if (entry.Type==MatchGrant.Evidence)
