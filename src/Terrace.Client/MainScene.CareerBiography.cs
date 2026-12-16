@@ -432,6 +432,8 @@ public partial class MainScene
             return ExchangeHeading(contact);
         if (record.Type == TicketGift.Given && career.TicketGifts?.Find(g => g.Receipt == record.Id) is { } gift)
             return GiftHeading(gift);
+        if (record.Type is ShirtSlip.Checked or ShirtSlip.Bought &&
+            career.ShirtSlips?.Find(s => s.Record == record.Id) is { } slip) return ShirtHeadline(slip);
         if (StubAuction.Private(record.Type)) return StubHeadline(career,record.Id);
         if (record.Type == SportingMemory.Evidence &&
             career.SportingMemories?.Find(m => m.Entry(career).Id == record.Id) is { } favourite)

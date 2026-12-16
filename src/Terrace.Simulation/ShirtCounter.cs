@@ -1,0 +1,60 @@
+using Terrace.Core;
+
+namespace Terrace.Simulation;
+
+public enum ShirtBlock { Done, Withdrawn, Adult, Elsewhere, NoTime, Funds }
+
+public sealed record ShirtInspection(TicketStub Ticket, ShirtPiece Piece, DateOnly On, ShirtSlip? Trace,
+    ShirtSlip? Purchase, StubSettlement? Market, decimal Balance, int Hours, ShirtBlock? Counter)
+{
+    public ShirtFinding Finding => Piece.Assess(Trace?.Document);
+    public (int Low,int High) Guide => Piece.Guide(On,Trace?.Document,Ticket.Decisive,Market);
+    public CharacterId? Owner => Purchase?.Customer;
+
+    public ShirtBlock? Block(ShirtAction action)
+    {
+        if (!Enum.IsDefined(action)) throw new ArgumentOutOfRangeException(nameof(action));
+        if ((action == ShirtAction.Trace ? Trace : Purchase) != null) return ShirtBlock.Done;
+        if (action == ShirtAction.Purchase && Finding == ShirtFinding.Contradicted) return ShirtBlock.Withdrawn;
+        if (Counter != null) return Counter;
+        if (Hours < 1) return ShirtBlock.NoTime;
+        if (Piece.Due(action) > Balance) return ShirtBlock.Funds;
+        return null;
+    }
+}
+
+public sealed partial class CampaignSimulator
+{
+    public ShirtInspection InspectShirt(Guid ticket, ShirtClaim claim)
+    {
+        var career = ActiveCareer();
+        var member = GetCharacter(career.CharacterId);
+        var stamp = career.TicketStubs(_world).SingleOrDefault(t => t.Id == ticket)
+            ?? throw new InvalidOperationException("The private match admission is missing.");
+        var piece = ShirtPiece.At(_world.RandomSeed,stamp,claim);
+        var today = _world.CurrentDate;
+        ShirtBlock? counter = member.Age(today) < 18 ? ShirtBlock.Adult
+            : LocalityOf(member) != _world.Clubs[member.ClubAffinity].City ? ShirtBlock.Elsewhere : null;
+        ShirtSlip? Slip(ShirtAction action) =>
+            career.ShirtSlips?.Find(s => s.Piece.Serial == piece.Serial && s.Action == action);
+        var result = career.Charity?.Auctions.FindLast(a => a.Stub.Id == ticket && a.Result != null)?.Result;
+        return new(stamp,piece,today,Slip(ShirtAction.Trace),Slip(ShirtAction.Purchase),result,
+            _world.PersonalBalance(career.CharacterId),PersonalFreeHours(today),counter);
+    }
+
+    public ShirtSlip ConfirmShirt(ShirtInspection reviewed, ShirtAction action)
+    {
+        var career = ActiveCareer();
+        var current = InspectShirt(reviewed.Ticket.Id,reviewed.Piece.Claim);
+        if (current != reviewed || current.Block(action) != null)
+            throw new InvalidOperationException("Review the current shirt and wallet before committing.");
+        var piece = current.Piece;
+        var document = action == ShirtAction.Trace ? piece.SourceSheet() : null;
+        var debit = PersonalPayment(career.CharacterId,-piece.Due(action),ShirtSlip.Wallet(action));
+        var slip = new ShirtSlip(piece,current.Ticket.Id,career.CharacterId,action,current.On,document,debit,default);
+        var record = AddPersonalHistory(slip.Kind(),slip.Text(),slip.Links(current.Ticket));
+        slip = slip with { Record = record.Id };
+        (career.ShirtSlips ??= []).Add(slip);
+        return slip;
+    }
+}

@@ -62,7 +62,7 @@ public partial class MainScene
         {
             var id = record.Id;
             if (publications.Contains(id)) continue;
-            if (StubAuction.Private(record.Type) || record.Type == TicketGift.Given)
+            if (StubAuction.Private(record.Type) || record.Type is TicketGift.Given or ShirtSlip.Checked or ShirtSlip.Bought)
                 entries.Add(new(record, StoryKind.Life, BiographyRecordText(record,career)));
             else if (tickets.TryGetValue(id,out var pass))
                 entries.Add(new(record, StoryKind.Matches, SectionHeading(pass,id), Hall: pass));
@@ -337,6 +337,11 @@ public partial class MainScene
                     _pressFixture = entry.Report.Fixture;
                 }
                 if (key == "sport" && entry.Sport != null) SelectCourtPage(entry.Sport.Slot().IsShift, entry.Sport.Day);
+                if (key == "shirt-counter" && career.ShirtSlips?.Find(s => s.Record == entry.Id) is { } shirt)
+                {
+                    _shirtClaim = shirt.Piece.Claim;
+                    _ticketChoice = shirt.Ticket;
+                }
                 if (key == "ticket-box" && career.TicketGifts?.Find(g => g.Receipt == entry.Id) is { } gift)
                     _ticketChoice = gift.Stub.Id;
                 if (key == "ticket-box" && career.Charity?.Auctions.FirstOrDefault(a =>
@@ -465,6 +470,14 @@ public partial class MainScene
         }
         else if (entry.Hall is { } pass)
             SectionProof(note,links,career,pass,entry.Id,entry.Contact);
+        else if (entry.Event?.Type is ShirtSlip.Checked or ShirtSlip.Bought &&
+            career.ShirtSlips?.Find(s => s.Record == entry.Id) is { } receipt)
+        {
+            PrintLine(note, LongDate(receipt.On),ShirtLabel(receipt.Piece.Claim));
+            if (receipt.Document != null)
+                OverviewLabel(note,ShirtVerdict(receipt.Piece.Assess(receipt.Document)),19,Burgundy);
+            Link("shirt-counter","Inspect shirt","Осмотреть футболку");
+        }
         else if (entry.Event?.Type == TicketGift.Given)
         {
             PrintLine(note, LongDate(entry.Date),entry.Heading);
@@ -578,10 +591,12 @@ public partial class MainScene
         }
         else Link("personal-log", "Diary", "Дневник");
         var hours = entry.Activity?.Hours ?? entry.Commitment?.Hours ?? entry.Duty?.Hours ?? print?.Hours;
-        if (entry.Event?.Type is StubAuction.Opened or TicketGift.Given) hours = 1;
+        var shirtSlip = entry.Event?.Type is ShirtSlip.Checked or ShirtSlip.Bought
+            ? career.ShirtSlips?.Find(s => s.Record == entry.Id) : null;
+        if (entry.Event?.Type is StubAuction.Opened or TicketGift.Given || shirtSlip != null) hours = 1;
         if (entry.Sport?.Record == entry.Id) hours = entry.Sport.ReservedHours();
         if (hours > 0) PrintLine(note, BiographyText("Time spent", "Затрачено времени"), CareerUi("hours-short", hours));
-        var transaction = entry.Activity?.TransactionId ?? entry.Trip?.TransactionId ?? print?.Payment(career)?.Id;
+        var transaction = shirtSlip?.Debit ?? entry.Activity?.TransactionId ?? entry.Trip?.TransactionId ?? print?.Payment(career)?.Id;
         if (entry.Sport?.Record == entry.Id) transaction = entry.Sport.Charge;
         if (entry.Hall != null && entry.Contact == null) transaction = entry.Hall.Payment;
         if (entry.AwayDay is { } settledDay && settledDay.Outcome == entry.Id)

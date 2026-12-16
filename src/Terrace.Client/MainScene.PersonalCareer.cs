@@ -1798,6 +1798,12 @@ public partial class MainScene
                     0,null,job.Standing < 0));
         }
 
+        foreach (var slip in career.ShirtSlips ?? [])
+        {
+            linked.Add(slip.Debit);
+            lines.Add((slip.On,ShirtHeadline(slip),1,-slip.Piece.Due(slip.Action),
+                slip.Piece.Assess(slip.Document) == ShirtFinding.Contradicted));
+        }
         foreach (var gift in career.TicketGifts ?? [])
             lines.Add((gift.On,GiftHeading(gift),1,null,false));
         foreach (var lot in career.Charity?.Auctions ?? [])
@@ -1924,6 +1930,8 @@ public partial class MainScene
     /// <summary>What today's page already holds: activities, commitments, and a matchday trip that uses today's hours.</summary>
     private IEnumerable<(int Hours, string Text)> DayEntries(PersonalCareer career, DateOnly day)
     {
+        foreach (var slip in career.ShirtSlips ?? [])
+            if (slip.On == day) yield return (1,ShirtHeadline(slip));
         foreach (var gift in career.TicketGifts ?? [])
             if (gift.On == day) yield return (1,GiftHeading(gift));
         if (career.Charity?.Auctions.Exists(a => a.Listed == day) == true)
@@ -2274,6 +2282,8 @@ public partial class MainScene
         var label = category.StartsWith("Personal: ", StringComparison.Ordinal) ? category[10..] : category;
         return label switch
         {
+            ShirtSlip.Payment => BiographyText("Shirt purchase","Покупка футболки"),
+            ShirtSlip.Research => BiographyText("Kit register search","Поиск в реестре формы"),
             GoodsRun.Wallet => BiographyText("Club goods","Атрибутика группы"),
             ArtCommission.Fee => BiographyText("Design fee","Гонорар за эскиз"),
             "Starting savings" => BiographyText(label, "Начальные сбережения"),

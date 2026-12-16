@@ -84,6 +84,12 @@ public partial class MainScene
             _showStoryStamp?.Invoke(stub.Fixture);
         }).Name = "stub-passport";
 
+        RoomLink(links,BiographyText("Shirts","Футболки"),() =>
+        {
+            _ticketChoice = stub.Id;
+            ReadPaper(_journalDesk,"shirt-counter");
+            FocusCareer("shirt-choice-" + _shirtClaim);
+        }).Name = "stub-shirts";
         if (TicketGiftDesk(box,book,entry,career)) return;
         var club = _world.Clubs[supporter.ClubAffinity];
         CareerKicker(book,BiographyText("Local charity auction","Благотворительные торги"),Burgundy);

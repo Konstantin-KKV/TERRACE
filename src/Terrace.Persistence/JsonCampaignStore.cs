@@ -105,7 +105,8 @@ public sealed partial class JsonCampaignStore
     internal const int SectionPrintVersion = 76;
     internal const int LifeChapterVersion = 77;
     internal const int MotifVersion = 78;
-    public const int CurrentFormatVersion = MotifVersion;
+    internal const int ShirtFormatVersion = 79;
+    public const int CurrentFormatVersion = ShirtFormatVersion;
 
     private const string AwayTravelLedgerCategory = "Away travel";
     private const string MatchdayPlanConfirmedHistoryType = "MatchdayPlanConfirmed";
@@ -127,7 +128,8 @@ public sealed partial class JsonCampaignStore
             OfficialLetters = world.OfficialLetters.Count > 0 ? world.OfficialLetters : null,
             MotifReviews = world.MotifReviews.Count > 0 ? world.MotifReviews : null,
             SectionPrints = world.SectionPrints.Count > 0 ? world.SectionPrints : null,
-            FormatVersion = world.MotifReviews.Count > 0 ? MotifVersion
+            FormatVersion = world.Career?.ShirtSlips != null ? ShirtFormatVersion
+                : world.MotifReviews.Count > 0 ? MotifVersion
                 : world.History.Any(h => LifeChapter.IsRecord(h.Type)) ? LifeChapterVersion
                 : world.SectionPrints.Count > 0 ? SectionPrintVersion
                 : world.Career?.SectionFriends != null ? SectionContactVersion
@@ -641,6 +643,7 @@ public sealed partial class JsonCampaignStore
         ValidateSportingMemories(world,snapshot.FormatVersion);
         ValidateTicketCharity(world, snapshot.FormatVersion);
         ValidateTicketGifts(world, snapshot.FormatVersion);
+        ValidateShirtCounter(world, snapshot.FormatVersion);
         ValidateHeadquartersCases(world, snapshot.FormatVersion);
         ValidateChapters(world,snapshot.FormatVersion);
         if (world.History.Any(h => MuseumWish.IsRecord(h.Type)))

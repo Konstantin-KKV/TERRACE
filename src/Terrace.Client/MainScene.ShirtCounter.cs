@@ -1,0 +1,319 @@
+using System;
+using System.Linq;
+using System.Collections.Generic;
+using Godot;
+using Terrace.Core;
+using Terrace.Simulation;
+
+public partial class MainScene
+{
+    private ShirtClaim _shirtClaim;
+
+    private string ShirtLabel(ShirtClaim claim) => claim switch
+    {
+        ShirtClaim.Replica => BiographyText("Replica","Реплика"),
+        ShirtClaim.PlayerIssued => BiographyText("Player issue","Выдана игроку"),
+        ShirtClaim.MatchWorn => BiographyText("Match worn","Из игры"),
+        ShirtClaim.Prototype => BiographyText("Prototype","Прототип"),
+        _ => BiographyText("Period original","Архивный оригинал")
+    };
+
+    private string ShirtHeadline(ShirtSlip slip) => (slip.Action == ShirtAction.Purchase
+        ? BiographyText("Shirt purchase","Покупка футболки") : BiographyText("Kit register search","Поиск в реестре формы"))
+        + " · " + slip.Piece.Mark();
+
+    private string ShirtVerdict(ShirtFinding finding) => finding switch
+    {
+        ShirtFinding.Supported => BiographyText("Consistent with the records","Документы согласуются"),
+        ShirtFinding.Contradicted => BiographyText("Conflicting records","Документы противоречат словам продавца"),
+        ShirtFinding.Inconclusive => BiographyText("Insufficient evidence","Недостаточно данных"),
+        _ => BiographyText("Unchecked","Без проверки")
+    };
+
+    private string ShirtEvidence(ShirtInspection item) => item.Trace?.Document?.Source switch
+    {
+        ShirtSource.NoRecord => BiographyText("No matching serial in the maker’s surviving files.",
+            "В сохранившихся записях фабрики такого номера нет."),
+        ShirtSource.RetailInvoice => BiographyText("A shop invoice lists this serial as a retail replica.",
+            "В накладной магазина этот номер указан как серийная реплика."),
+        ShirtSource.EquipmentIssue when item.Piece.Claim == ShirtClaim.MatchWorn =>
+            BiographyText("The player collected the shirt. No record confirms it was worn in this match.",
+                "Игрок получил футболку. Сведений, что он выходил в ней на поле, нет."),
+        ShirtSource.EquipmentIssue => BiographyText("The kit manager recorded the serial on a player issue sheet.",
+            "В ведомости экипировщика отмечена выдача футболки с этим номером игроку."),
+        ShirtSource.SampleBook => BiographyText("The serial appears in the sample book before the production run.",
+            "Образец с таким номером внесён в журнал до начала выпуска тиража."),
+        ShirtSource.OriginalRun => BiographyText("The maker’s original dispatch book lists this serial and season.",
+            "В книге отгрузок фабрики совпадают серийный номер и сезон."),
+        _ => BiographyText("The stamp links you to the match. A register search can still leave the seller’s claim open.",
+            "Штамп подтверждает ваше посещение. Даже в реестре фабрики может не оказаться нужных сведений.")
+    };
+
+    private void BuildShirtCounter(VBoxContainer page, PersonalCareer career, Character supporter)
+    {
+        var admissions = career.TicketStubs(_world).Reverse().ToList();
+        if (admissions.Count == 0) return;
+        var index = Math.Max(0,admissions.FindIndex(t => t.Id == _ticketChoice));
+        var ticket = admissions[index];
+        var item = _simulator.InspectShirt(ticket.Id,_shirtClaim);
+        var piece = item.Piece;
+        var game = _world.Fixtures.Single(f => f.Id == ticket.Fixture);
+        var club = _world.Clubs[supporter.ClubAffinity];
+        var claims = Columns(page,4);
+        void Select(Guid selected, ShirtClaim choice)
+        {
+            _ticketChoice = selected;
+            _shirtClaim = choice;
+            ReadPaper(_journalDesk,"shirt-counter");
+            FocusCareer("shirt-choice-" + choice);
+        }
+        var held = (career.ShirtSlips ?? []).Where(s => s.Action == ShirtAction.Purchase).Reverse().ToArray();
+        var ownedTickets = held.Select(s => s.Ticket).ToHashSet();
+        foreach (var claim in Enum.GetValues<ShirtClaim>())
+        {
+            var label = ShirtLabel(claim);
+            if (held.Any(s => s.Ticket == ticket.Id && s.Piece.Claim == claim)) label += " ✓";
+            var button = RoomLink(claims,label,() => Select(ticket.Id,claim),arrow:false);
+            button.Name = "shirt-choice-" + claim;
+            button.ToggleMode = true;
+            button.SetPressedNoSignal(claim == _shirtClaim);
+            StyleIndexEntry(button);
+            button.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+        }
+
+        var row = Columns(page,12);
+        var lot = DocumentSurface(row,"ticket",Sheet,1.08f,18,14);
+        var file = DocumentSurface(row,"receipt",Newsprint,1,18,14);
+        var front = Columns(lot);
+        CareerKicker(front,BiographyText("Turnstile   /   Kit dealer","Турникет   /   Магазин формы"),Burgundy)
+            .SizeFlagsHorizontal = SizeFlags.ExpandFill;
+        if (admissions.Count > 1)
+        {
+            var match = new OptionButton { Name = "shirt-match", FitToLongestItem = false, SizeFlagsHorizontal = SizeFlags.ExpandFill };
+            foreach (var visit in admissions)
+            {
+                bool acquired = ownedTickets.Contains(visit.Id);
+                match.AddItem(LongDate(visit.Acquired) + (acquired ? " ✓" : ""));
+            }
+            front.AddChild(match);
+            match.Select(index);
+            match.ItemSelected += n => Select(admissions[(int)n].Id,_shirtClaim);
+        }
+        else BoldLabel(front,LongDate(ticket.Acquired),19,Ink).AutowrapMode = TextServer.AutowrapMode.Off;
+        Rule(lot,Burgundy,2);
+        var face = Columns(lot,12);
+        ShirtDrawing(face,piece,club.Id);
+        var card = ColumnBody(face);
+        var team = Columns(card,10);
+        ClubPrint(team,club,60);
+        var imprint = ColumnBody(team);
+        CareerKicker(imprint,BiographyText("Seller’s claim","Со слов продавца"),MutedInk);
+        EditorialLabel(imprint,ShirtLabel(piece.Claim),26,Ink);
+        OverviewLabel(card,club.Name + "   /   " + piece.Season,19,Burgundy);
+        BoldLabel(card,"№ " + piece.Mark(),20,Ink).Name = "shirt-serial";
+        PrintLine(card,BiographyText("Condition","Сохранность"),$"{piece.Condition(item.On)} / 100");
+        Rule(lot,RuleInk,1);
+        CareerKicker(lot,BiographyText("Ownership   /   shop intake","Владельцы   /   приём в магазин"),Burgundy);
+        PrintLine(lot,LongDate(ticket.Acquired),BiographyText("Turnstile","Турникет"));
+        if (item.Purchase is { } buy)
+            PrintLine(lot,LongDate(buy.On),supporter.Name + "   /   " + Money(piece.Ask)).Name = "shirt-owner";
+        else PrintLine(lot,BiographyText("Asking price","Цена продавца"),Money(piece.Ask));
+        Rule(lot,RuleInk,1);
+        string score = game.Result is { } result ? $"   {result.HomeGoals}–{result.AwayGoals}" : "";
+        MemberPrint(lot,"shirt-match-photo",StandSectionProof.GroundPhoto(StandSectionProof.ForFixture(_world.GroundIdOf(game)?.Value)),
+            LongDate(ticket.Acquired),FixtureLabel(game)+score,89,22);
+        RoomLink(lot,BiographyText("Open the match ticket","К билету на матч"),() =>
+        {
+            _ticketChoice = ticket.Id;
+            ReadPaper(_journalDesk,"ticket-box");
+            FocusCareer("stub-shirts");
+        }).Name = "shirt-ticket";
+
+        CareerKicker(file,BiographyText("Hemline   /   Manufacturer’s register","Кромка   /   Реестр фабрики"),Burgundy);
+        Rule(file,Burgundy,2);
+        BoldLabel(file,ShirtVerdict(item.Finding),23,Ink).Name = "shirt-finding";
+        if (item.Trace is { } checkedAt)
+        {
+            var batch = checkedAt.Document!.Batch is { } id
+                ? $"{checkedAt.Document.Season}   /   {id.ToString("N")[..8].ToUpperInvariant()}" : "—";
+            PrintLine(file,LongDate(checkedAt.On),batch);
+        }
+        OverviewLabel(file,ShirtEvidence(item),18,Ink);
+        Rule(file,RuleInk,1);
+        var (low,high) = item.Guide;
+        PrintLine(file,BiographyText("Guide only · no guaranteed sale","Ориентир без гарантии продажи"),
+            Money(low) + " – " + Money(high)).Name = "shirt-guide";
+        OverviewLabel(file,item.Market == null ? BiographyText("No ticket auction result yet.","Итога торгов за билет пока нет.")
+            : item.Market.Buyer == null ? BiographyText("Less interest. Ticket unsold.","Спрос ниже. Билет не продан.")
+            : BiographyText("More interest. Ticket sold for ","Спрос выше. Билет продан за ") + Money(item.Market.Amount),17,MutedInk);
+        if (item.Finding == ShirtFinding.Contradicted)
+            OverviewLabel(file,item.Owner == null
+                ? BiographyText("Listing withdrawn.","Продавец снял вещь с продажи.")
+                : BiographyText("The shirt stays with you. No refund.","Футболка остаётся у вас. Возврата денег нет."),18,Burgundy);
+        Rule(file,RuleInk,1);
+        PrintLine(file,BiographyText("Personal funds · free time","Личные деньги · свободное время"),
+            Money(item.Balance) + "   /   " + CareerUi("hours-short",item.Hours));
+        ShirtActions(file,item);
+        if (item.Purchase != null || item.Trace != null)
+        {
+            Rule(file,RuleInk,1);
+            var receipts = Columns(file,8);
+            void History(ShirtSlip slip, string label)
+            {
+                if (slip == null) return;
+                RoomLink(receipts,label + "   /   " + Money(slip.Piece.Due(slip.Action)),() =>
+                {
+                    _storyOwner = career.CharacterId;
+                    _storyFilter = StoryKind.Life;
+                    _storySelection = slip.Record;
+                    ReadPaper(_journalDesk,"career-path");
+                    FocusCareer("career-path-events");
+                }).Name = "shirt-record-" + slip.Action;
+            }
+            History(item.Trace,BiographyText("Search receipt","Чек проверки"));
+            History(item.Purchase,BiographyText("Purchase receipt","Чек покупки"));
+        }
+        if (held.Length > 0) ShirtCollection(page,held,career,Select);
+    }
+
+    private void ShirtCollection(VBoxContainer page, ShirtSlip[] owned, PersonalCareer career, Action<Guid,ShirtClaim> select)
+    {
+        const int pageSize = 3;
+        var evidence = career.ShirtSlips!.Where(s => s.Action == ShirtAction.Trace)
+            .ToDictionary(s => s.Piece.Serial,s => s.Piece.Assess(s.Document));
+        ShirtFinding Finding(ShirtSlip s) => evidence.GetValueOrDefault(s.Piece.Serial);
+        var uncertain = owned.Where(s => Finding(s) != ShirtFinding.Supported).ToArray();
+        var shelf = DocumentSurface(page,"receipt",Newsprint);
+        var heading = Columns(shelf);
+        CareerKicker(heading,BiographyText($"My collection   /   {owned.Length}",$"Личная коллекция   /   {owned.Length} шт."),Burgundy)
+            .SizeFlagsHorizontal = SizeFlags.ExpandFill;
+        bool filter = false;
+        int offset = 0;
+        Button prev = null, next = null;
+        var list = ColumnBody(shelf);
+        var toggle = RoomLink(heading,BiographyText("Without supporting records","Без подтверждения"),() =>
+        {
+            filter = !filter;
+            offset = 0;
+            Refresh();
+        },arrow:false);
+        toggle.Name = "shirt-unconfirmed";
+        toggle.ToggleMode = true;
+        prev = RoomLink(heading,"←",() => { offset -= pageSize; Refresh(); },arrow:false);
+        next = RoomLink(heading,"→",() => { offset += pageSize; Refresh(); },arrow:false);
+        prev.Name = "shirt-newer";
+        next.Name = "shirt-older";
+        void Refresh()
+        {
+            ClearChildren(list);
+            var entries = filter ? uncertain : owned;
+            prev.Visible = next.Visible = entries.Length > pageSize;
+            prev.Disabled = offset == 0;
+            next.Disabled = offset + pageSize >= entries.Length;
+            if (entries.Length == 0)
+                OverviewLabel(list,BiographyText("All owned shirts have supporting records.",
+                    "На все футболки в коллекции найдены подтверждающие документы."),18,Ink);
+            foreach (var slip in entries.Skip(offset).Take(pageSize))
+            {
+                Rule(list,RuleInk,1);
+                var line = Columns(list);
+                var label = LongDate(slip.On) + "   /   " + ShirtLabel(slip.Piece.Claim) + "   № " + slip.Piece.Mark();
+                var link = RoomLink(line,label,() => select(slip.Ticket,slip.Piece.Claim));
+                link.Name = "shirt-owned-" + slip.Piece.Mark();
+                link.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+                PrintLine(ColumnBody(line),ShirtVerdict(Finding(slip)),$"{slip.Piece.Condition(_world.CurrentDate)} / 100");
+            }
+        }
+        Refresh();
+    }
+
+    private void ShirtActions(VBoxContainer file, ShirtInspection item)
+    {
+        var options = ColumnBody(file);
+        var review = ColumnBody(file);
+        review.Hide();
+        string focus = "shirt-choice-" + item.Piece.Claim;
+        foreach (var action in Enum.GetValues<ShirtAction>())
+        {
+            if (item.Block(action) is ShirtBlock.Done or ShirtBlock.Withdrawn) continue;
+            bool buying = action == ShirtAction.Purchase;
+            string label = buying ? BiographyText("Buy shirt","Купить футболку") : BiographyText("Check the register","Проверить реестр");
+            int cost = item.Piece.Due(action);
+            label += "   /   " + Money(cost) + BiographyText(" · 1 h"," · 1 ч");
+            if (item.Block(action) is { } blocked)
+            {
+                string reason = blocked switch
+                {
+                    ShirtBlock.Elsewhere => BiographyText("Return to the club’s city","Вернитесь в город клуба"),
+                    ShirtBlock.Adult => BiographyText("Adults only","Только с 18 лет"),
+                    ShirtBlock.NoTime => BiographyText("No free hour","Нет свободного часа"),
+                    _ => BiographyText("Insufficient funds","Не хватает денег")
+                };
+                OverviewLabel(options,label + "   ·   " + reason,18,MutedInk);
+                continue;
+            }
+            var key = "shirt-" + action;
+            RoomLink(options,label,() =>
+            {
+                options.Hide();
+                ClearChildren(review);
+                review.Show();
+                OverviewLabel(review,buying
+                    ? BiographyText("Final sale. No refund if the claim fails.","При покупке вы принимаете риск. Возврата денег нет.")
+                    : BiographyText("Search fee applies even if the files are missing.","Поиск оплачивается, даже если записей не окажется."),18,Ink);
+                PrintLine(review,BiographyText("Balance afterwards","Останется на счёте"),Money(item.Balance-cost));
+                var buttons = Columns(review);
+                var submit = RoomLink(buttons,label,() => RunCareerAction(() =>
+                {
+                    var slip = _simulator.ConfirmShirt(item,action);
+                    _ticketChoice = item.Ticket.Id;
+                    return ShirtHeadline(slip);
+                },focus),arrow:false);
+                submit.Name = "shirt-confirm";
+                PrimaryStyle(submit);
+                var cancel = RoomLink(buttons,BiographyText("Cancel","Отмена"),() =>
+                {
+                    review.Hide();
+                    options.Show();
+                    FocusCareer(key);
+                },arrow:false);
+                cancel.Name = "shirt-cancel";
+                cancel.GrabFocus();
+            }).Name = key;
+        }
+    }
+
+    // A native catalogue diagram, not a purported match photograph. Use the same
+    // inks, number type and ticket stock as the rest of the club's printed records.
+    private void ShirtDrawing(Container parent, ShirtPiece piece, ClubId club)
+    {
+        var drawing = new Control { Name = "shirt-diagram", CustomMinimumSize = new Vector2(196,196),
+            MouseFilter = MouseFilterEnum.Ignore, AccessibilityName = BiographyText("Kit drawing","Схема формы") };
+        parent.AddChild(drawing);
+        var palette = TerraceDesign.PaletteFor(club);
+        var cloth = TerracePresentation.FieldInkFor(club) switch
+        {
+            "yellow" => TerracePresentation.AccentFor(club),
+            "black_white" or "burgundy" => palette.Deep,
+            _ => palette.Accent
+        };
+        var trim = TerraceDesign.RelativeLuminance(cloth) > .42f ? Ink : new Color("f5ead0");
+        drawing.Draw += () =>
+        {
+            drawing.DrawSetTransform(Vector2.Zero,0,Vector2.One * 1.25f);
+            Vector2[] cut = [new(59,10),new(42,14),new(5,37),new(22,67),new(38,59),new(35,145),
+                new(121,145),new(118,59),new(134,67),new(151,37),new(114,14),new(97,10),
+                new(89,18),new(67,18),new(59,10)];
+            drawing.DrawColoredPolygon(cut[..^1],cloth);
+            drawing.DrawPolyline(cut,Ink,2,true);
+            drawing.DrawPolyline([new(57,12),new(67,22),new(89,22),new(99,12)],trim,5,true);
+            drawing.DrawLine(new(10,36),new(25,63),trim,5,true);
+            drawing.DrawLine(new(146,36),new(131,63),trim,5,true);
+            drawing.DrawLine(new(37,139),new(119,139),trim,2);
+            drawing.DrawString(_displayFont,new(36,100),piece.Number.ToString(UiCulture),
+                HorizontalAlignment.Center,84,55,trim);
+            drawing.DrawString(_figureFont,new(37,124),piece.Season.ToString(UiCulture),
+                HorizontalAlignment.Center,82,16,trim);
+        };
+    }
+}
