@@ -91,7 +91,8 @@ public sealed partial class JsonCampaignStore
     internal const int PublicationFormatVersion = 62;
     internal const int HeadquartersCaseFormatVersion = 63;
     internal const int RegionalReviewVersion = 64;
-    public const int CurrentFormatVersion = RegionalReviewVersion;
+    internal const int DesignCommissionFormatVersion = 65;
+    public const int CurrentFormatVersion = DesignCommissionFormatVersion;
 
     private const string AwayTravelLedgerCategory = "Away travel";
     private const string MatchdayPlanConfirmedHistoryType = "MatchdayPlanConfirmed";
@@ -110,7 +111,8 @@ public sealed partial class JsonCampaignStore
             LinkedCircuit = world.LinkedCircuit,
             GuestSectors = world.GuestSectors.Count == 0 ? null : world.GuestSectors.Values.OrderBy(p => p.Match.Value).ToList(),
             OfficialLetters = world.OfficialLetters.Count > 0 ? world.OfficialLetters : null,
-            FormatVersion = world.ClubTransitions.Any(t => t.Regional != null) ? RegionalReviewVersion
+            FormatVersion = world.Career?.DesignCommissions is { Count: > 0 } ? DesignCommissionFormatVersion
+                : world.ClubTransitions.Any(t => t.Regional != null) ? RegionalReviewVersion
                 : world.History.Any(h => HeadquartersCase.IsRecord(h.Type)) ? HeadquartersCaseFormatVersion
                 : world.Career?.Press?.Publication != null ? PublicationFormatVersion
                 : world.Career?.TicketGifts != null ? TicketGiftFormatVersion
@@ -584,6 +586,7 @@ public sealed partial class JsonCampaignStore
         ValidateSecondSectors(world, snapshot.FormatVersion);
         LoadGoodsRuns(snapshot, world);
         LoadWorkshopProjects(snapshot, world);
+        ValidateDesignCommissions(snapshot, world);
         RecordPhase("institutions");
         ValidateCareerProgression(snapshot, world);
         ValidateVeteranStories(snapshot, world);

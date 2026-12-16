@@ -1,0 +1,162 @@
+using Terrace.Core;
+
+namespace Terrace.Simulation;
+
+public enum ArtBlock { Form, Title, Hours, Unchanged, Closed }
+public sealed record ArtPreview(ArtStudy? Study, ArtBlock? Block, int Available);
+
+public sealed partial class CampaignSimulator
+{
+    /// <summary>A group posts one opportunity per real home match. Prefer an independent
+    /// supporter before an insider and rotate eligible clients across the season.</summary>
+    public ArtBrief? DesignOffer(bool compact, bool shared)
+    {
+        var career = ActiveCareer();
+        if (career.CurrentCommission != null) return null;
+        var past = career.DesignCommissions ?? [];
+        var club = GetCharacter(career.CharacterId).ClubAffinity;
+        var date = _world.CurrentDate;
+        var answered = past.Select(c => c.Terms.Fixture).ToHashSet();
+        var game = _world.Fixtures.Where(f => f.Result == null && f.HomeClubId == club &&
+                f.Kind != FootballFixtureKind.NationalFriendly && !answered.Contains(f.Id) &&
+                f.Date.DayNumber - date.DayNumber is > ArtBrief.Lead and <= ArtBrief.Window)
+            .OrderBy(f => f.Date).ThenBy(f => f.Id.Value).FirstOrDefault();
+        if (game == null) return null;
+        foreach (var group in _world.Organizations.Values.Where(g => g.ClubId == club && g.LeaderId != null &&
+            g.LeaderId != career.CharacterId && !_world.IsDissolved(g.Id))
+            .OrderBy(g => g.Members.TryGetValue(career.CharacterId,out var m) && WorldState.IsCurrentMember(m))
+            .ThenBy(g => past.Count(c => c.Terms.Client == g.Id)).ThenBy(g => g.Id.Value))
+        {
+            var roster = MatchdayRoster(group);
+            var reviewer = group.LeaderId!.Value;
+            if (!roster.Contains(reviewer)) continue;
+            var helper = shared ? roster.Where(id => id != reviewer && id != career.CharacterId &&
+                    GetCharacter(id).Skills.Contains(CharacterSkill.CulturalWork)).Select(id => (CharacterId?)id).FirstOrDefault() : null;
+            if (shared && helper == null) continue;
+            var brief = new ArtBrief(group.Id,career.CharacterId,reviewer,helper,game.Id,date,game.Date.AddDays(-ArtBrief.Lead),
+                compact,career.ArtistStanding);
+            if (roster.Count >= brief.Crew && group.Cash >= brief.Budget + brief.Materials) return brief;
+        }
+        return null;
+    }
+
+    public ArtCommission AnswerDesignOffer(ArtBrief brief, bool accept)
+    {
+        var career = ActiveCareer();
+        if (brief != DesignOffer(brief.Compact,brief.Contributor.HasValue))
+            throw new InvalidOperationException("The commission terms changed.");
+        var client = GetOrganization(brief.Client);
+        Guid? hold = accept ? _world.NextDeterministicGuid() : null;
+        var record = AddPersonalHistory(accept ? ArtCommission.Signed : ArtCommission.Declined,
+            $"{client.Name} · {brief.Width} × 2",brief.Links(hold));
+        var job = new ArtCommission(brief,record.Id,hold,Array.Empty<ArtStudy>());
+        if (hold is { } debit)
+        {
+            _world.Organizations[client.Id] = client with { Cash = client.Cash-brief.Budget };
+            _world.Transactions.Add(new(debit,brief.Offered,-brief.Budget,client.Id.Value.ToString(),job.Account,ArtCommission.Held));
+        }
+        (career.DesignCommissions ??= []).Add(job);
+        return job;
+    }
+
+    private bool ArtTeamAvailable(ArtBrief terms)
+    {
+        var group = GetOrganization(terms.Client);
+        var roster = MatchdayRoster(group);
+        return !_world.IsDissolved(group.Id) && group.LeaderId == terms.Reviewer && roster.Contains(terms.Reviewer) &&
+            (terms.Contributor is not { } helper || roster.Contains(helper)) && roster.Count >= terms.Crew;
+    }
+
+    public void KeepArtDraft(EventId brief, ArtCut cut)
+    {
+        var career = ActiveCareer();
+        if (career.CurrentCommission is not { } job || job.Brief != brief || !cut.Valid())
+            throw new InvalidOperationException("Choose a valid active brief and a named draft.");
+        career.DesignCommissions![^1] = job with { Draft=cut };
+    }
+
+    public ArtPreview PreviewArtwork(ArtCut cut)
+    {
+        var today = _world.CurrentDate;
+        int available = PersonalFreeHours(today);
+        if (ActiveCareer().CurrentCommission is not { } job || job.Terms.Deadline < today || !ArtTeamAvailable(job.Terms))
+            return new(null,ArtBlock.Closed,available);
+        if (!cut.Valid()) return new(null,ArtBlock.Form,available);
+        var b = job.Terms;
+        var quote = EstimateStandDesign(b.Client,StandSurface.LowerId,cut.Layers(job.Brief,b.Contributor));
+        if (!quote.IsValid) return new(null,ArtBlock.Form,available);
+        int hours = job.Studies.Count == 0 ? b.Hours : 1;
+        var previousArt = _world.Career!.DesignCommissions!.LastOrDefault(c =>
+            c.Terms.Client == b.Client && c.Closure?.Drawing != null)?.Closure?.Drawing;
+        var study = new ArtStudy(cut,today,hours,quote.Budget,quote.MinimumParticipants,quote.EstimatedQuality,
+            cut.Verdict(b,quote.Budget,quote.MinimumParticipants,
+                previousArt is { } id ? GetStandDesign(id).Revisions[0] : null));
+        ArtBlock? block = _world.StandDesigns.Any(d => d.OwnerId == b.Client && string.Equals(d.Name,cut.Title,StringComparison.OrdinalIgnoreCase))
+            ? ArtBlock.Title : job.Studies.LastOrDefault() is { } previous && (previous.Cut with { Title=cut.Title }) == cut
+            ? ArtBlock.Unchanged : available < hours ? ArtBlock.Hours : null;
+        return new(study,block,available);
+    }
+
+    public ArtCommission SubmitArtwork(EventId brief, ArtStudy reviewed, bool permitLocalUse)
+    {
+        var career = ActiveCareer();
+        if (!permitLocalUse || career.CurrentCommission is not { } job || job.Brief != brief ||
+            PreviewArtwork(reviewed.Cut) is not { Block:null, Study:{ } preview } || preview != reviewed)
+            throw new InvalidOperationException("Review this edition, its time and permission first.");
+        var terms = job.Terms;
+        var record = AddPersonalHistory(ArtCommission.Reviewed,$"{Name(terms.Reviewer)} · {reviewed.Cut.Title}",
+            reviewed.Links(job));
+        job = job with { Draft = null, Studies = Array.AsReadOnly(job.Studies.Append(reviewed with { Review=record.Id }).ToArray()) };
+        career.DesignCommissions![^1] = job;
+        if (reviewed.Verdict == ArtVerdict.Approved)
+        {
+            // The client authorized only this validated deliverable. The author still has
+            // no general permission to manage the group, spend its cash or order stock.
+            var drawing = WriteStandDesign(terms.Client,null,reviewed.Cut.Title,StandSurface.LowerId,
+                reviewed.Cut.Layers(brief,terms.Contributor),terms.Artist);
+            return SettleArt(career,job,ArtResult.Accepted,drawing.Id);
+        }
+        return job.Studies.Count == 2 ? SettleArt(career,job,ArtResult.Rejected) : job;
+    }
+
+    public ArtCommission WithdrawArtwork(EventId brief)
+    {
+        var career = ActiveCareer();
+        if (career.CurrentCommission is not { } job || job.Brief != brief)
+            throw new InvalidOperationException("This commission is closed.");
+        return SettleArt(career,job,ArtResult.Withdrawn);
+    }
+
+    private void AdvanceDesignDesk(PersonalCareer career, DateOnly on)
+    {
+        if (career.CurrentCommission is not { } job) return;
+        if (on > job.Terms.Deadline) SettleArt(career,job,ArtResult.Late);
+        else if (!ArtTeamAvailable(job.Terms)) SettleArt(career,job,ArtResult.ClientCancelled);
+    }
+
+    private ArtCommission SettleArt(PersonalCareer career, ArtCommission job, ArtResult result, StandDesignId? drawing = null)
+    {
+        var terms = job.Terms;
+        var client = GetOrganization(terms.Client);
+        var on = _world.CurrentDate;
+        var payment = _world.NextDeterministicGuid();
+        Guid? share = null;
+        if (drawing.HasValue)
+        {
+            _world.Transactions.Add(new(payment,on,terms.ArtistPay,job.Account,terms.Artist.Value.ToString(),"Personal: "+ArtCommission.Fee));
+            if (terms.Contributor is { } helper)
+            {
+                share = _world.NextDeterministicGuid();
+                _world.Transactions.Add(new(share.Value,on,terms.ContributorPay,job.Account,helper.Value.ToString(),ArtCommission.Share));
+            }
+        }
+        else
+        {
+            _world.Organizations[client.Id] = client with { Cash = client.Cash + terms.Budget };
+            _world.Transactions.Add(new(payment,on,terms.Budget,job.Account,client.Id.Value.ToString(),ArtCommission.Returned));
+        }
+        var end = new ArtClosure(result,on,payment,share,drawing);
+        var receipt = AddPersonalHistory(ArtCommission.Closed,$"{client.Name} · {terms.Width} × 2",end.Links(job));
+        return career.DesignCommissions![^1] = job with { Draft = null, Closure = end with { Receipt = receipt.Id } };
+    }
+}

@@ -549,6 +549,7 @@ public partial class MainScene
         var links = new HFlowContainer { Name = "career-journal-links" };
         title.AddChild(links);
         BuildCounterEntry(links);
+        BuildArtistLink(links,career);
         void Bookmark(string text, string node)
         {
             var link = RoomLink(links, text, () =>
@@ -1729,6 +1730,14 @@ public partial class MainScene
         var paid = payments.GroupBy(item => item.Id).ToDictionary(item => item.Key, item => item.First());
         var linked = new HashSet<Guid>();
         var lines = new List<(DateOnly On, string Text, int Hours, decimal? Amount, bool Setback)>();
+        foreach (var job in career.DesignCommissions ?? [])
+        {
+            foreach (var proof in job.Studies)
+                lines.Add((proof.On,proof.Cut.Title+" · "+ArtFeedback(proof.Verdict),proof.Hours,null,false));
+            if (job.Closure is { } end || job.Reserve == null)
+                lines.Add((job.Closure?.On ?? job.Terms.Offered,OrganizationName(job.Terms.Client)+" · "+ArtStatus(job),
+                    0,null,job.Standing < 0));
+        }
 
         foreach (var gift in career.TicketGifts ?? [])
             lines.Add((gift.On,GiftHeading(gift),1,null,false));
@@ -2192,6 +2201,7 @@ public partial class MainScene
         return label switch
         {
             GoodsRun.Wallet => BiographyText("Club goods","Атрибутика группы"),
+            ArtCommission.Fee => BiographyText("Design fee","Гонорар за эскиз"),
             "Starting savings" => BiographyText(label, "Начальные сбережения"),
             PersonalAwayDay.WageCategory => BiographyText(label, "Смена на вокзале"),
             PersonalRefund.Label => BiographyText(label, "Возврат за билет"),

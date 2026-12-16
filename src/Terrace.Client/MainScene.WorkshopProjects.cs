@@ -206,6 +206,13 @@ public partial class MainScene
                     $"Выбранный эскиз   /   заказов {uses.Count} · матчей {played} · тиражей {runs}");
                 var artist = drawing.DesignerId is { } author ? CharacterName(author) : OrganizationName(owner);
                 caption.Text = stamp+"\n"+artist+"   /   "+SectorShortName(art.Sector)+T($"   ·   {r.Layers.Count} layers",$"   ·   слоёв {r.Layers.Count}");
+                if (r.Number == 1 && _world.Career?.DesignCommissions?.FirstOrDefault(c =>
+                        c.Closure?.Drawing == drawing.Id)?.Terms is { } credits)
+                {
+                    caption.Text += "\n"+T("Approved by ","Приёмка · ")+CharacterName(credits.Reviewer);
+                    if (credits.Contributor is { } co)
+                        caption.Text += T("   /   Stripe · ","   /   Полоса · ")+CharacterName(co);
+                }
             }
             else
             {

@@ -125,6 +125,12 @@ public sealed partial class CampaignSimulator
         foreach (var entry in career.Press?.Publication ?? []) yield return entry.Id;
         foreach (var report in career.Press?.Reports ?? [])
             foreach (var id in report.RecordIds()) yield return id;
+        foreach (var job in career.DesignCommissions ?? [])
+        {
+            yield return job.Brief;
+            foreach (var study in job.Studies) yield return study.Review;
+            if (job.Closure != null) yield return job.Closure.Receipt;
+        }
         foreach (var keepsake in career.Keepsakes ?? []) yield return keepsake.HistoryId;
         foreach (var activity in career.Activities) yield return activity.RecordId;
         foreach (var commitment in career.Commitments) yield return commitment.RecordId;
@@ -143,6 +149,7 @@ public sealed partial class CampaignSimulator
         awayTrips += career.AwayDays?.Count(day => day.Result == AwayDayResult.Travelled) ?? 0;
         var workshopWeeks = career.Activities.Where(item => item.Kind == PersonalActionKind.Volunteer).Select(item => item.On)
             .Concat(career.Commitments.Where(item => item.Kind == CareerCommitmentKind.HelpGroup).Select(item => item.On))
+            .Concat((career.DesignCommissions ?? []).Where(c => c.Closure?.Result == ArtResult.Accepted).Select(c => c.Closure!.On))
             .Concat((career.CityVisits ?? []).Where(v => v.Activity == CityActivity.PrintTable).Select(v => v.On))
             .Select(day => day.DayNumber / 7).Distinct().Count();
         return new PersonalPractice(awayTrips, workshopWeeks);
@@ -245,6 +252,7 @@ public sealed partial class CampaignSimulator
         + (career.AwayDays?.Sum(item => item.ReservedOn(day)) ?? 0)
         + (career.Duties?.Where(item => item.Day == day).Sum(item => item.Hours) ?? 0)
         + (career.Keepsakes?.Count(item => item.FiledOn == day) ?? 0)
+        + career.StudioHours(day)
         + (career.Press?.Reports.Sum(r => r.Hours(day)) ?? 0)
         + (career.Press?.Publication?.Where(r => r.Day == day).Sum(r => r.Hours) ?? 0)
         + career.Activities.Where(item => item.On == day).Sum(item => item.Hours)
@@ -476,6 +484,7 @@ public sealed partial class CampaignSimulator
     {
         if (_world.Career is not { } career) return;
         if (career.StandingVersion == null || date.DayOfYear == 1) UpdateRecognition(career);
+        AdvanceDesignDesk(career,date);
         ReadPressShares(career,date);
         AdvancePublication(career,date);
         OfferTeachingReferral(career,date);
