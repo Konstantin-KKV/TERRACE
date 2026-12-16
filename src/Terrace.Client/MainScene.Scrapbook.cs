@@ -237,6 +237,13 @@ public partial class MainScene
             var ticket = ColumnBody(mounts, 1);
             ticket.SizeFlagsVertical = SizeFlags.ShrinkCenter;
             VisitStub(ticket, visit, () => OpenMatchday(visit.FixtureId), "album-open-match", Ui("nav-matchday"));
+            if (_simulator.ChoreographyFor(group.Id, visit.FixtureId) is { Edition: { } edition } paid)
+            {
+                var impression = BoldLabel(ticket, EditionName(edition.Programme) + "   /   " + ProgrammeStatus(paid), 17, Ink);
+                impression.Name = "album-edition";
+                impression.SetMeta("revision", paid.Design?.Revision ?? 0);
+                impression.SetMeta("stand_payment", edition.Payment.ToString("N"));
+            }
             var raised = EndAtmosphere.ClothAt(_world.Banners,group.Id,visit.FixtureId,true);
             if (raised.Count > 0) OverviewLabel(ticket, BiographyText("On the rail  ·  ","На ограде  ·  ") +
                 string.Join("  /  ",raised.Select(b => b.Slogan)),18,TerraceDesign.Text).Name = "album-banners";

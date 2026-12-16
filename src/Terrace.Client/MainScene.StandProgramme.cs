@@ -1,0 +1,172 @@
+using System;
+using System.Linq;
+using Godot;
+using Terrace.Core;
+using Terrace.Simulation;
+
+public partial class MainScene
+{
+    private string EditionName(StandProgramme edition) => edition switch
+    {
+        StandProgramme.Colours => BiographyText("Flags & scarves", "Флаги и шарфы"),
+        StandProgramme.Paper => BiographyText("Paper & streamers", "Конфетти и ленты"),
+        StandProgramme.Lights => BiographyText("Stand lights", "Огни трибуны"),
+        _ => BiographyText("Panorama · colour, smoke & paper", "Панорама · свет, дым и бумага")
+    };
+
+    private string ProgrammeStatus(Choreography order)
+    {
+        if (order?.Cancellation != null) return BiographyText("Withdrawn", "Показ отменён");
+        if (order?.Edition is not { } edition) return order?.Outcome is { } held ? ResultLabel(held.Result)
+            : order != null ? BiographyText("Print reserved", "Эскиз оплачен") : "";
+        return edition.Result switch
+        {
+            EditionResult.Absent => BiographyText("No holders · no display", "Нет держателей · показа не было"),
+            EditionResult.ClothOnly => BiographyText("Partial · scarves only", "Частично · только шарфы"),
+            EditionResult.PermissionWithdrawn => BiographyText("Programme suspended · print only", "Допуск отозван · только эскиз"),
+            EditionResult.AsOrdered => BiographyText("Full programme · credited", "Полный показ · зачтён группе"),
+            _ => BiographyText("Reserved", "Заказ оплачен")
+        };
+    }
+
+    private string Occasion(FixturePressure occasion) => occasion switch
+    {
+        FixturePressure.SharedCity => BiographyText("CITY MEETING", "МАТЧ СОСЕДЕЙ"),
+        FixturePressure.Joint => BiographyText("JOINT END", "СОВМЕСТНЫЙ ПОКАЗ"),
+        FixturePressure.Boycott => BiographyText("BOYCOTT", "БОЙКОТ"),
+        FixturePressure.Anniversary => BiographyText("ANNIVERSARY", "ГОДОВЩИНА"),
+        FixturePressure.International => BiographyText("INTERNATIONAL", "МЕЖДУНАРОДНЫЙ МАТЧ"),
+        FixturePressure.Return => BiographyText("CLOSE LAST MEETING", "УПОРНАЯ ПРОШЛАЯ ВСТРЕЧА"),
+        FixturePressure.Title => BiographyText("TITLE RACE", "ГОНКА ЗА ТИТУЛ"),
+        FixturePressure.Promotion => BiographyText("PROMOTION RACE", "БОРЬБА ЗА ПОВЫШЕНИЕ"),
+        FixturePressure.Survival => BiographyText("SURVIVAL RACE", "БОРЬБА ЗА ВЫЖИВАНИЕ"),
+        _ => BiographyText("LEAGUE", "ЛИГА")
+    };
+
+    private string BeatTitle(MatchdaySequence sequence, StandBeat beat) => beat.Moment switch
+    {
+        StandMoment.Arrival => BiographyText("Arrival", "Сбор трибуны"),
+        StandMoment.Entrance => BiographyText("Teams emerge", "Выход команд"),
+        StandMoment.Display => BiographyText("Opening display", "Раскрытие"),
+        StandMoment.Play => BiographyText("In play", "Игра"),
+        StandMoment.Interval => BiographyText("Interval", "Перерыв"),
+        StandMoment.Tension => BiographyText("Closing stretch", "Концовка"),
+        StandMoment.OurGoals => BiographyText($"Our goals · {sequence.OurGoals}", $"Наши голы · {sequence.OurGoals}"),
+        StandMoment.TheirGoals => BiographyText($"Conceded · {sequence.TheirGoals}", $"Пропущено · {sequence.TheirGoals}"),
+        StandMoment.Whistle => BiographyText("Final whistle", "Финальный свисток"),
+        _ when sequence.OurGoals > sequence.TheirGoals => BiographyText("Victory", "Победа"),
+        _ when sequence.OurGoals < sequence.TheirGoals => BiographyText("Defeat", "Поражение"),
+        _ => BiographyText("Draw", "Ничья")
+    };
+
+    private static int VisualLayers(StandLayers layers)
+    {
+        if (PresentationSettingsDialog.ReducedLighting || PresentationSettingsDialog.DisableFlashes)
+            layers &= ~(StandLayers.Glow | StandLayers.Lamps);
+        if (PresentationSettingsDialog.ReducedSmoke) layers &= ~(StandLayers.Smoke | StandLayers.Haze);
+        return (int)layers;
+    }
+
+    private static int StandQuality => PresentationSettingsDialog.ReducedCrowdMotion ? 0 :
+        PresentationSettingsDialog.ReducedLighting || PresentationSettingsDialog.ReducedSmoke ? 1 : 2;
+
+    private void ProgrammeRehearsal(Container row, StandSectionProof stage)
+    {
+        var list = Enum.GetValues<StandProgramme>();
+        var studies = StudyOptions(row, "rehearse-edition",
+            BiographyText("Study only · order on the paid match ticket", "Примерка · заказ после оплаты эскиза на матч"),
+            new[] { BiographyText("Print only", "Только эскиз") }
+                .Concat(list.Select(e => $"{EditionName(e)}  +{Money(StandEdition.Price(e))}")).ToArray());
+        studies.ItemSelected += index => stage.PresentAtmosphere(index == 0 ? 0 :
+            VisualLayers(MatchdaySequence.LayersFor(list[index - 1])), index == 0 ? 0 : 4, -1, StandQuality);
+    }
+
+    private void BindStandProgramme(VBoxContainer ground, HBoxContainer camera, MarginContainer aperture, StandSectionProof stage,
+        Organization group, Fixture game, Choreography order, int people, OptionButton light)
+    {
+        var sequence = _simulator.StandSequence(group.Id, game.Id);
+        var beat = sequence.Beats.FirstOrDefault(b => b.Moment == StandMoment.Display);
+        var actual = game.Result.HasValue;
+        stage.SetMeta("occasion", sequence.Pressure.ToString());
+        stage.SetMeta("programme", order?.Edition?.Programme.ToString() ?? "");
+        stage.SetMeta("edition_result", order?.Edition?.Result?.ToString() ?? "");
+        stage.SetMeta("art_revision", order?.Design?.Revision ?? 0);
+        stage.SetPublicOccupancy(sequence.PublicStudy, false);
+        void Restore()
+        {
+            stage.PresentAtmosphere(VisualLayers(beat.Layers), beat.Mood, -1, StandQuality, beat.Seconds > 0 ? beat.Strength : 1);
+            stage.StudyLight(light.Selected);
+        }
+        Restore();
+        var open = new Button { Name = "stand-open-review", CustomMinimumSize = new Vector2(0,44),
+            Text = actual ? BiographyText("Watch", "Обзор") : BiographyText("Preview", "Примерка"),
+            TooltipText = BiographyText("Full screen · supporter view", "Трибуна во весь экран") };
+        camera.AddChild(open);
+        open.Pressed += () => OpenStandReview(aperture, stage, game, sequence, order, people, open, light.Selected, Restore);
+        if (order == null) return;
+        if (order.Edition is { } purchased)
+        {
+            var line = Columns(ground,8);
+            var receipt = BoldLabel(line, EditionName(purchased.Programme) + "   /   " + ProgrammeStatus(order), 17, TerraceDesign.Text);
+            receipt.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+            var expense = RoomLink(line, BiographyText($"Receipt · {Money(purchased.Cost)}", $"Чек · {Money(purchased.Cost)}"),
+                () => OpenArchiveRecord(new EventId(purchased.Receipt)));
+            expense.Name = "stand-edition-receipt";
+            return;
+        }
+        if (actual || _simulator.ChoreographyCancellationUnavailableReason(group.Id, game.Id) != null) return;
+        var options = Enum.GetValues<StandProgramme>();
+        var bench = new VBoxContainer { Name = "stand-edition-bench" };
+        ground.AddChild(bench);
+        ground.MoveChild(bench, aperture.GetIndex()+1);
+        var row = Columns(bench,8);
+        var menu = StudyOptions(row, "stand-edition-menu", BiographyText("Additional programme", "Дополнительное оформление"),
+            new[] { BiographyText("Keep the print only · 0", "Оставить только эскиз · 0") }
+                .Concat(options.Select(e => $"{EditionName(e)}  +{Money(StandEdition.Price(e))}")).ToArray());
+        var pay = new Button { Name = "stand-edition-order", Disabled = true, Text = BiographyText("Order", "Заказать") };
+        row.AddChild(pay);
+        var note = OverviewLabel(bench, "", 17, TerraceDesign.Muted);
+        note.Name = "stand-edition-quote";
+        void Select(long index)
+        {
+            pay.Disabled = true;
+            if (index == 0)
+            {
+                Restore();
+                note.Text = BiographyText($"Optional · print paid {Money(order.Cost)} · available {Money(group.Cash)}",
+                    $"По желанию · эскиз оплачен {Money(order.Cost)} · в кассе {Money(group.Cash)}");
+                return;
+            }
+            var item = options[index - 1];
+            var permission = _simulator.EditionPermission(group.Id, game.Id, item);
+            var cost = StandEdition.Price(item);
+            pay.Disabled = permission != StandPermission.Approved;
+            pay.Text = BiographyText($"Pay {Money(cost)}", $"Оплатить {Money(cost)}");
+            if (pay.Disabled) Restore();
+            else stage.PresentAtmosphere(VisualLayers(MatchdaySequence.LayersFor(item)), 4, .45f, StandQuality);
+            note.Text = permission switch
+            {
+                StandPermission.Funds => BiographyText("Insufficient funds", "Недостаточно денег в кассе"),
+                StandPermission.Boycott => BiographyText("Group boycott · order suspended", "Бойкот группы · заказ приостановлен"),
+                StandPermission.Venue => BiographyText("Ground restriction · choose scarves or lights", "Ограничение стадиона · доступны шарфы и огни"),
+                StandPermission.Club => BiographyText("Club permission withheld · choose another edition", "Нет допуска клуба · выберите другой вариант"),
+                StandPermission.Competition => BiographyText("Restricted by competition", "Ограничение турнира"),
+                StandPermission.Approved => BiographyText($"Approved · total {Money(order.Cost + cost)} · left {Money(group.Cash - cost)} · no refund. Short crew → scarves only.",
+                    $"Допуск есть · всего {Money(order.Cost + cost)} · останется {Money(group.Cash-cost)} · без возврата. При нехватке людей — только шарфы."),
+                _ => BiographyText("Order closed", "Заказ закрыт")
+            };
+        }
+        menu.ItemSelected += Select;
+        Select(0);
+        pay.Pressed += () =>
+        {
+            if (menu.Selected <= 0 || pay.Disabled) return;
+            var choice = options[menu.Selected - 1];
+            RunCultureAction(() =>
+            {
+                var paid = _simulator.OrderStandEdition(group.Id, game.Id, choice);
+                return BiographyText($"Stand programme paid · {Money(paid.Cost)}", $"Оформление оплачено · {Money(paid.Cost)}");
+            });
+        };
+    }
+}

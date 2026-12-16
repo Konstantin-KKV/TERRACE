@@ -490,6 +490,15 @@ public partial class StandSectionProof : Control
 
     private int _holders;
 
+    internal void ReviewExtent(float raised, float arrived, float publicStudy)
+    {
+        // Only the anonymous background changes during arrival. Registered party and holder counts stay exact.
+        _coverage = _recordedExtent * Mathf.Clamp(raised,0,1);
+        var density = publicStudy * Mathf.Lerp(.35f, 1, Mathf.Clamp(arrived,0,1));
+        if (!Mathf.IsEqualApprox(_publicFraction, density)) SetPublicOccupancy(density, false);
+        QueueRedraw();
+    }
+
     internal void Stage(int people, float coverage, bool night = false, int holders = 0)
     {
         _people = people;

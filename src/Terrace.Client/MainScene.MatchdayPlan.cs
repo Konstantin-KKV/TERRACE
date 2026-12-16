@@ -553,6 +553,7 @@ public partial class MainScene
             replay.Name = "matchday-replay";
             SetReplayAccess(replay);
         }
+        BindStandProgramme(ground, broadcast, aperture, stage, organization, fixture, ordered, people, lighting);
         headcount.Name = "matchday-stand-count";
         headcount.SizeFlagsHorizontal = SizeFlags.ExpandFill;
         headcount.VerticalAlignment = VerticalAlignment.Center;

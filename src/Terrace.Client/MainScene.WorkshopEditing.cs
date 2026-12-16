@@ -218,6 +218,7 @@ public partial class MainScene
         chant.ItemSelected += Rehearse;
         spread.ItemSelected += Rehearse;
         Rehearse(0);
+        ProgrammeRehearsal(drill,proof);
         if (!TerraceKitArt.Active || !proof.Preview(StandSectionProof.Venues[0])) return drawer;
         var selector = new OptionButton
         {

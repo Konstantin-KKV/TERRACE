@@ -16,6 +16,8 @@ public partial class MainScene
         var sectorName = sector is null ? revision.SectorLabel : WorkshopSector(sector);
         var edition = BiographyText($"Revision {terms.Revision}", $"Версия {terms.Revision}");
         var heading = $"{design.Name} · {edition} · {sectorName}";
+        if (order.Edition is { } editionOrder)
+            heading += "\n" + EditionName(editionOrder.Programme) + "  +" + Money(editionOrder.Cost) + "   /   " + ProgrammeStatus(order);
         if (order.ConfirmationHistoryId == record.Id)
         {
             var paid = order.Partner is { } partner && partner.OrganizationId == observer ? partner.Cost : order.Cost;

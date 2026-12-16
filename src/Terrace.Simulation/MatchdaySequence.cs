@@ -1,0 +1,131 @@
+using Terrace.Core;
+
+namespace Terrace.Simulation;
+
+public enum StandMoment { Arrival, Entrance, Display, Play, Interval, Tension, OurGoals, TheirGoals, Whistle, Response }
+public enum FixturePressure { League, SharedCity, Return, Title, Promotion, Survival, International, Anniversary, Joint, Boycott }
+[Flags]
+public enum StandLayers { None = 0, Glow = 1, Smoke = 2, Paper = 4, Streamers = 8, Scarves = 16, Flags = 32, Lamps = 64, Haze = 128 }
+public readonly record struct StandBeat(StandMoment Moment, StandLayers Layers, int Mood, float Strength, float Seconds);
+
+/// <summary>Supporter-oriented highlights, never a clock or a claim about when a goal was scored.</summary>
+public sealed record MatchdaySequence(FixturePressure Pressure, bool Away, int OurGoals, int TheirGoals,
+    StandTradition Tradition, float PublicStudy, IReadOnlyList<StandBeat> Beats)
+{
+    public static StandLayers LayersFor(StandProgramme programme) => programme switch
+    {
+        StandProgramme.Colours => StandLayers.Scarves | StandLayers.Flags,
+        StandProgramme.Paper => StandLayers.Scarves | StandLayers.Flags | StandLayers.Paper | StandLayers.Streamers,
+        StandProgramme.Lights => StandLayers.Scarves | StandLayers.Lamps,
+        StandProgramme.Panorama => StandLayers.Scarves | StandLayers.Flags | StandLayers.Paper | StandLayers.Streamers
+            | StandLayers.Glow | StandLayers.Smoke | StandLayers.Haze | StandLayers.Lamps,
+        _ => throw new ArgumentOutOfRangeException(nameof(programme))
+    };
+}
+
+public sealed partial class CampaignSimulator
+{
+    private FixturePressure PressureFor(Organization group, Fixture game, Choreography? display)
+    {
+        if (_world.ClubTransitions.SelectMany(t => t.Boycotts).Any(b => b.Approved && b.OrganizationId == group.Id && b.FixtureId == game.Id))
+            return FixturePressure.Boycott;
+        if (game.Kind != FootballFixtureKind.Club) return FixturePressure.International;
+        // Never reconstruct a table from the standings at the time the archive is read.
+        var season = _world.Seasons.FirstOrDefault(s => s.FixtureIds.Contains(game.Id));
+        if (season != null)
+        {
+            var ids = season.FixtureIds.ToHashSet();
+            var matches = _world.Fixtures.Where(f => ids.Contains(f.Id)).ToList();
+            var left = matches.Count(f => f.Date >= game.Date && (f.HomeClubId == group.ClubId || f.AwayClubId == group.ClubId));
+            var table = LeagueTable.Project(season, matches.Where(f => f.Date < game.Date));
+            var us = table.FirstOrDefault(t => t.ClubId == group.ClubId);
+            if (left is 1 or 2 && us is { Played: >= 2 })
+            {
+                var lower = season.CompetitionId == PilotPyramid.SecondCompetitionId || season.CompetitionId == SerrandiaPyramid.Lower;
+                var upper = (season.CompetitionId == PilotLeagueCalendar.CompetitionId && PilotPyramid.IsEnrolled(_world))
+                    || (season.CompetitionId == SerrandiaPyramid.Upper && SerrandiaPyramid.IsEnrolled(_world));
+                var nearest = table.Where(t => t.ClubId != group.ClubId).ToList();
+                if (upper && us.Points - nearest[^1].Points <= 3 * left && us.Position >= table.Count - 1)
+                    return FixturePressure.Survival;
+                if (Math.Abs(nearest[0].Points - us.Points) <= 3 * left)
+                    return lower ? FixturePressure.Promotion : FixturePressure.Title;
+            }
+        }
+        var previous = _world.Fixtures.Where(f => f.Result != null && f.Date < game.Date &&
+            (f.HomeClubId == game.HomeClubId && f.AwayClubId == game.AwayClubId ||
+             f.HomeClubId == game.AwayClubId && f.AwayClubId == game.HomeClubId)).OrderByDescending(f => f.Date).ToArray();
+        if (previous.Any(f => f.Date.Day == game.Date.Day && f.Date.Month == game.Date.Month &&
+                game.Date.Year > f.Date.Year && (game.Date.Year - f.Date.Year) % 5 == 0)) return FixturePressure.Anniversary;
+        if (display?.Partner != null && display.Cancellation == null) return FixturePressure.Joint;
+        var city = _world.Clubs[game.HomeClubId].City;
+        if (!string.IsNullOrWhiteSpace(city) && city == _world.Clubs[game.AwayClubId].City) return FixturePressure.SharedCity;
+        if (previous.FirstOrDefault()?.Result is { } recent && Math.Abs(recent.HomeGoals - recent.AwayGoals) <= 1)
+            return FixturePressure.Return;
+        return FixturePressure.League;
+    }
+
+    public MatchdaySequence StandSequence(OrganizationId id, FixtureId match)
+    {
+        var group = GetOrganization(id);
+        var fixture = GetFixture(match);
+        var venue = MatchdayVenueFor(id, match) ?? throw new InvalidOperationException("The selected stand has no part in this match.");
+        var away = venue == MatchdayVenue.Away;
+        var display = ChoreographyFor(id, match);
+        var pressure = PressureFor(group, fixture, display);
+        var style = StandTradition.For(_world, fixture);
+        var turnout = MatchdayPlanFor(id, match)?.Outcome;
+        var chant = ChantsOf(id).FirstOrDefault(c => c.FixtureId == match)?.Outcome;
+        var scored = fixture.Result;
+        var our = (away ? scored?.AwayGoals : scored?.HomeGoals) ?? 0;
+        var their = (away ? scored?.HomeGoals : scored?.AwayGoals) ?? 0;
+        var effort = display?.Outcome?.Participants ?? 0;
+        var attendance = turnout?.Attendance ?? effort;
+        var support = pressure switch
+        {
+            FixturePressure.Boycott => -.18f, FixturePressure.League => 0, FixturePressure.Return => .05f,
+            FixturePressure.Promotion or FixturePressure.Title or FixturePressure.Survival => .21f,
+            FixturePressure.Anniversary or FixturePressure.Joint => .15f, _ => .10f
+        };
+        var strength = Math.Clamp(.20f + (away ? style.Away : style.Home) * .22f + support
+            + (chant?.CrowdIntensity ?? 0) * .003f * style.Singing
+            + (effort > 0 ? .12f : 0) + (display?.Outcome?.Quality ?? 0) * .001f
+            + (attendance > 0 ? .1f : -.06f) - (turnout?.LeftBehind.Count > 0 ? .05f : 0), .1f, 1f);
+        // No gate counts exist in the pilot. Only the anonymous background is illustrative.
+        var fraction = Math.Clamp(style.PublicDensity * (away ? .56f : 1f) + support
+            - (_world.StadiumIdentificationOn(fixture) == null ? 0f : .12f), .04f, .98f);
+        var layers = StandLayers.None;
+        if (display is { Cancellation: null } && (scored == null || effort > 0))
+        {
+            if (display.LayoutId == ChoreographyCatalog.CoordinatedFlags) layers |= StandLayers.Flags;
+            if (display.Edition is { } edition)
+                layers |= edition.Result switch
+                {
+                    EditionResult.AsOrdered => MatchdaySequence.LayersFor(edition.Programme),
+                    EditionResult.ClothOnly => StandLayers.Scarves,
+                    null when scored == null => MatchdaySequence.LayersFor(edition.Programme),
+                    _ => StandLayers.None
+                };
+        }
+        var cloth = layers & (StandLayers.Scarves | StandLayers.Flags);
+        var beats = new List<StandBeat>();
+        void Beat(StandMoment moment, int mood, float gain, float seconds, StandLayers signals = StandLayers.None) =>
+            beats.Add(new(moment, signals, mood, Math.Clamp(strength * gain, .05f, 1f), seconds));
+        Beat(StandMoment.Arrival, 1, .52f, 2.8f);
+        Beat(StandMoment.Entrance, 3, 1.15f, 2.5f, cloth);
+        if (display is { Cancellation: null } && (scored == null || effort > 0))
+            Beat(StandMoment.Display, layers.HasFlag(StandLayers.Scarves) ? 4 : 5, 1.36f, 6, layers);
+        if (scored != null)
+        {
+            Beat(StandMoment.Play, chant?.Voices.Count > 0 ? 2 : 0, 1, 3.2f, cloth & StandLayers.Flags);
+            Beat(StandMoment.Interval, 7, .33f, 2.3f);
+            Beat(StandMoment.Tension, 1, Math.Abs(our - their) < 2 ? 1.22f : .82f, 3);
+            // The archive stores totals only. Group the two ends' reactions by side.
+            if (our > 0) Beat(StandMoment.OurGoals, 8, 1.8f, 3.7f, cloth);
+            if (their > 0) Beat(StandMoment.TheirGoals, 6, .54f, 3);
+            Beat(StandMoment.Whistle, 9, 1.2f, 2.5f);
+            Beat(StandMoment.Response, our > their ? 8 : our == their ? 3 : 6,
+                our > their ? 1.4f : our == their ? .86f : .52f, 4, our >= their ? cloth : StandLayers.None);
+        }
+        return new(pressure, away, our, their, style, fraction, beats);
+    }
+}
