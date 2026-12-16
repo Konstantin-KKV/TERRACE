@@ -204,3 +204,4 @@ This history records exact implementation revisions in subsequent evidence commi
 | 2fb4ff5 | [Harbour Field return](../qa/PHASE_8_HARBOUR_CUP.md) | 416 + 1,036 tests. 16 observer checks. Eight native runs. Two 50-year careers with ten compressed reloads. |
 | acb10ae | [Millhaven reading room](../qa/PHASE_8_HARBOUR_CUP.md) | 416 + 1,042 tests, 16 observer checks and eight native cases with 98 frames. Supervised and self-governing receipts after a vote. |
 | c76d224 | [Archive loan](../qa/PHASE_8_HARBOUR_CUP.md) | 416 + 1,047 tests, 16 observer checks and eight native cases with 64 frames. Three decisions followed to 2076. |
+| 8cfe852 | [Cup reserves and payment navigation](../qa/PHASE_8_HARBOUR_CUP.md) | 416 + 1,049 tests, 16 observer checks and 8 native runs |

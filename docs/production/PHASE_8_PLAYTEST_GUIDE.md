@@ -222,3 +222,7 @@ In civic seed 15 reserve Mill Yard. After 12 August switch to the assembly. From
 ### First programme, next generation
 
 Keep control of the Millhaven branch to the first letter's twenty-fifth anniversary. In the exchange desk nominate Liv Halm. Check the effect of the admission waiver, hold an evening with Erik and compare the copy, oral and file choices. Leave both participants in place for three weeks. Read the resulting record and revisit the original notice and letter.
+
+### The October call
+
+In the 2051 reading room check Budget and expenses before inviting Liv. Read the next due amount, share and retained cash. Admit her, hold the evening and make a copy. Compare the September and October books under both constitutions. On the supervised route open the last payment directly from the budget. The posting must name Northport Stand Assembly and show a debit of 20.

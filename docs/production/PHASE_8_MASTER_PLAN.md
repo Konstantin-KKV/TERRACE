@@ -569,3 +569,5 @@ V711 now checks [an actual return and a deferred recovery](../qa/PHASE_8_HARBOUR
 V711 now has [a working Millhaven branch](../qa/PHASE_8_HARBOUR_CUP.md). Next reuse the existing archive custody rules for an identified source on loan to its affiliated readers. Exercise a later generation, ordinary candidacy, skill transfer or a missed opportunity. Preserve the original owner.
 
 V711 now has [a later-generation witness and learner](../qa/PHASE_8_HARBOUR_CUP.md). The trial exposed an inactive branch holding 7,152 in 2051. Next connect V111 reserve policy to the interrupted calendar. Check remittance, paid activity, return below the floor, prior savings and forecasts.
+
+V111 now covers [cup and reading-room reserves](../qa/PHASE_8_HARBOUR_CUP.md). Next V021 and V621 separate historical club cities, actual match grounds and personal statements. Require dated competition evidence, a private history test and native interaction.

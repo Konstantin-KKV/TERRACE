@@ -265,3 +265,7 @@ The registers have 169 implemented (104 scoped passes and 65 to recheck), 558 pa
 ## Through c76d224
 
 228 implemented (167 scoped passes and 61 to recheck), 531 partial, 30 missing and one blocked. 1,463 tests passed. A named learner retained the result of a real archive decision in 2076. Next correct the continued collection of dues in the interrupted calendar.
+
+## Through 8cfe852
+
+228 implemented (167 scoped passes and 61 to recheck), 531 partial, 30 missing and one blocked. 1,465 tests passed. Interrupted cup dues are now bounded for the studied inactive groups. Next V021 and V621 geography and personal history.
