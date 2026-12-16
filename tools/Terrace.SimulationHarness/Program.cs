@@ -21,6 +21,9 @@ if (args.FirstOrDefault() == "--contribution-slot")
     return args.Length == 4 ? ContributionSlot.Prepare(args[1],args[2],args[3]) : Fail("Use --contribution-slot <source> <new file> <Journey|Edition|Archive>.");
 if (args.FirstOrDefault() == "--office-slot")
     return args.Length == 4 ? SeasonOfficeSlot.Prepare(args[1], args[2], args[3]) : Fail("Use --office-slot <source> <new file> <travel|handover|capacity>.");
+if (args.FirstOrDefault() == "--circuit-accounts")
+    return args.Length==3 && int.TryParse(args[2],out var auditSeed)
+        ? CircuitAccounts.Run(args[1],auditSeed) : Fail("Use --circuit-accounts <new directory> <seed>.");
 if (args.FirstOrDefault() == "--grant-slot")
     return args.Length==3 && args[2] is "away" or "home"
         ? RegionalReserveSlot.Grant(args[1],args[2]=="away") : Fail("Use --grant-slot <new file> <home|away>.");

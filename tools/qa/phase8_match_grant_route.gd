@@ -7,7 +7,7 @@ func capacity(before:Dictionary)->bool:
     var expected:=106.20 if away else 73.60
     var purpose:="away-travel" if away else "local-banner"
     var invoice:="match-grant-away-20260724" if away else "match-grant-home-20260710"
-    if not await click("nav-records",true):return false
+    if not await click("nav-records",true) or not await click("read-audit",true):return false
     var book:=node("match-grant-book")
     if not check(book!=null and book.is_visible_in_tree() and node("budget-expense-options").get_child_count()==0 and
         node(invoice)==null,"Unfunded receipt or wrong region"):return false
@@ -32,7 +32,7 @@ func capacity(before:Dictionary)->bool:
         payments.size()==1 and payments[0].Amount==60 and receipts.size()==1 and receipts[0].RestrictedTo==[owner] and
         after.Transactions.slice(0,before.Transactions.size())==before.Transactions and after.MatchdayPlans==before.MatchdayPlans,
         "Release, privacy or original invoice did not reconcile"):return false
-    if not await click("nav-records",true) or not await click("match-grant-receipt",true):return false
+    if not await click("nav-records",true) or not await click("read-audit",true) or not await click("match-grant-receipt",true):return false
     var detail:=node("archive-selected-detail") as Label
     if not check(detail!=null and detail.is_visible_in_tree() and choose("reimbursed 60","возмещено 60") in detail.text and
         choose("Attended ","Пришли ")+("3" if away else "4") in detail.text and ("46" if away else "13") in detail.text,

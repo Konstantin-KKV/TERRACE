@@ -150,9 +150,11 @@ public partial class MainScene
         });
         PaperLink(desk, "audit", "Budget and expenses", "Бюджет и расходы", page =>
         {
-            PlacePaper(page, _cashbookOpening);
-            PlacePaper(page, expenses);
+            // Open at the controls named by the tab. Keep the forecast and
+            // commitments on the same sheet without repeating the cover first.
             PlacePaper(page, budget);
+            PlacePaper(page, expenses);
+            PlacePaper(page, _cashbookOpening);
         });
         PaperLink(desk, "comparison", "Season book", "Книга сезонов", page =>
         {

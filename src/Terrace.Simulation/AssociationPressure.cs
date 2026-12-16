@@ -52,9 +52,12 @@ public sealed partial class CampaignSimulator
         var group = GetOrganization(id);
         if (_world.SelectedOrganizationId != id && !(_world.Career is { } member
             && WorldState.OwesDues(group.Members.GetValueOrDefault(member.CharacterId)))) return false;
+        // The club's completed seasons count across both divisions of a linked
+        // calendar. Neither the other country nor a split pool adds another year.
         var club = group.ClubId;
         return _world.Seasons.Where(s => s.IsComplete && s.Participants.Contains(club)
-                && RegionalLeagueCatalog.Find(s.CompetitionId)?.IsEnrolled(_world) == true)
+                && s.CompetitionId!=PilotLeagueCalendar.CompetitionId && s.CompetitionId!=PilotPyramid.SecondCompetitionId
+                && IsLiveCompetition(s.CompetitionId))
             .Select(s => s.CompletedOn!.Value.Year).Distinct().Take(3).Count() == 3;
     }
 

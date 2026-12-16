@@ -13,7 +13,7 @@ func contribution(before:Dictionary)->bool:
         (choose("Collection paused","Сбор приостановлен") in quote.text)!=low and
         (("9,2" in quote.text or "9.2" in quote.text)==low),"Wrong assessment "+str(quote.text if quote else "none")):return false
     if not await capture_folio("01-household.png",node("career-work-register")):return false
-    if not await click("campaign-career-mode",true) or not await click("nav-records",true):return false
+    if not await click("campaign-career-mode",true) or not await click("nav-records",true) or not await click("read-audit",true):return false
     var plan:=node("budget-projection") as Label
     if not check(plan!=null and plan.is_visible_in_tree() and (choose("Collection paused","Сбор приостановлен") in plan.text)!=low
         and (("36.8" in plan.text or "36,8" in plan.text)==low) and "9.2" not in plan.text and "9,2" not in plan.text,

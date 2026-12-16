@@ -15,6 +15,8 @@ ROOT = Path(__file__).resolve().parents[2]
 CLIENT = ROOT / "src" / "Terrace.Client"
 # Variant, observer, final Godot log prefix, additional user switches.
 CASES = {
+    "duesmove": ("circuit_dues", "BALANCE", ["--capacity","--promoted"]),
+    "dueslink": ("circuit_dues", "BALANCE", ["--capacity","--keyboard"]),
     "grantride": ("match_grant", "BALANCE", ["--capacity","--away","--keyboard"]),
     "grantcloth": ("match_grant", "BALANCE", ["--capacity"]),
     "duesheld": ("reserve", "BALANCE", []),
@@ -136,6 +138,7 @@ CASES = {
 }
 # Keys that share the same synthetic opening must never silently use a different input.
 SLOT_OPTIONS = {
+    "duesmove": "promoted", "dueslink": "linked",
     "grantride": "ride", "grantcloth": "cloth",
     "duesheld": "reserve", "duespaid": "low",
     "peer": "peer", "regional": "regional", "witness": "witness", "private": "witness",
@@ -168,6 +171,10 @@ SHIRT_RECEIPTS = "SHIRT PROVENANCE PASS {lang} {size} 3 receipts, fee 3 + 3, pur
 ROOT_IMAGES = ["01-memory","02-cities","03-day","04-choice"]
 CLUB_IMAGES = ["01-ground","02-choice","03-ticket","05-visit","06-pause","07-proof"]
 PROOFS = {
+    "duesmove": (["CIRCUIT DUES PASS {lang} {size} stayed=false years=3 old=1 pause=1 paid=0 reload=1",
+                  "BALANCE PASS {lang} 2029-06-30 {size}"], ["01-forecast","02-receipt"]),
+    "dueslink": (["CIRCUIT DUES PASS {lang} {size} stayed=true years=3 old=1 pause=1 paid=0 reload=1",
+                  "BALANCE PASS {lang} 2029-06-30 {size}"], ["01-forecast","02-receipt"]),
     "grantride": (["MATCH GRANT PASS {lang} {size} away=true cost=106.2 moved=60 receipts=1 reload=1",
                   "BALANCE PASS {lang} 2026-07-24 {size}"], ["01-before","02-claim","03-settled","04-receipt"]),
     "grantcloth": (["MATCH GRANT PASS {lang} {size} away=false cost=73.6 moved=60 receipts=1 reload=1",
@@ -395,6 +402,8 @@ def main():
     parser.add_argument("--low-slot", type=Path, help="Synthetic output of Terrace.SimulationHarness --reserve-slot PATH spend")
     parser.add_argument("--ride-slot", type=Path, help="Synthetic output of Terrace.SimulationHarness --grant-slot PATH away")
     parser.add_argument("--cloth-slot", type=Path, help="Synthetic output of Terrace.SimulationHarness --grant-slot PATH home")
+    parser.add_argument("--promoted-slot", type=Path, help="Synthetic output danube.json of --circuit-accounts DIR 99")
+    parser.add_argument("--linked-slot", type=Path, help="Synthetic output linked.json of --circuit-accounts DIR 99")
     parser.add_argument("--peer-slot", type=Path, help="Synthetic output of Terrace.CityStudy --peer-slot")
     parser.add_argument("--witness-slot", type=Path, help="Synthetic historian-witness.json from TeachingProbe")
     parser.add_argument("--regional-slot", type=Path, help="Synthetic output of Terrace.CityStudy --regional-slot")

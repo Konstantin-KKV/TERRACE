@@ -90,7 +90,7 @@ public partial class MainScene
         var count = line.LastIndexOf(" (", StringComparison.Ordinal);
         if (split < 0 || count <= split) return line;
         var label = LedgerCategoryText(line[..split]);
-        var amount = line[(split + 2)..count];
+        var amount = line[(split + 2)..count].Replace('.',',');
         var entries = line[(count + 2)..].Split(' ')[0];
         return $"{label} · {amount} · проводок: {entries}";
     }
