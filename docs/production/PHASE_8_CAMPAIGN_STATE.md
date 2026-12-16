@@ -205,3 +205,7 @@ The registers have 169 implemented (104 scoped passes and 65 to recheck), 558 pa
 ## Through 56d9d38
 
 200 implemented (138 scoped passes and 62 to recheck), 549 partial, 40 missing, one blocked. 1,377 automated tests passed. Newspaper source links and publication ownership now survive personal and group changes. Next connect optional creative credits to the joint issue, a sold copy, and a real deployed revision. Preserve separate institutional accounts.
+
+## Through a94909f
+
+202 implemented (140 scoped passes and 62 to recheck), 547 partial, 40 missing, one blocked. 1,383 automated tests passed. A joint cover is now an optional reference from the shared personal article and creator portfolio. Next reconcile the annual totals with independent stall sales, credited issues, failed orders and the original private receipt.

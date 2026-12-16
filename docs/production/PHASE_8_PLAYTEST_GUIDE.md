@@ -162,3 +162,7 @@ Book a home banner with North Stand Collective. Begin as Aida, attend and file a
 ### Local profiles
 
 From Personal career → Press, publish a report and keep it off the board first. Check that the newspaper does not list the reporter. Share the report, pin it to the profile, save and reload. In organization mode use Accounts and archive → Terrace paper → Contributors and clubs. Check the reporter, witness, club and paper against the same result. Only the reporter pins the observation. Open a signed group statement from its profile and compare its signer after changing leadership. A dated clipping has no link to the current directory.
+
+### Crediting a shared design
+
+As Yuri Gromov take a joint brief and make a two-colour design. Have the client deploy the first revision. Attend, write a dispatch, share it and order the joint cover on the next day. Sell a copy before opening the portfolio action. Add the cover under the byline. Reload, switch to group mode and open the artist portfolio from the newspaper. Compare both credits with the original display. Remove the cover in personal mode and verify that the statement of sales and the report remain.
