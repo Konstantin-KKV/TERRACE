@@ -1,0 +1,1772 @@
+[
+  {
+    "slot": 201,
+    "clubId": "10000000-0000-0008-0002-000000000001",
+    "name": "Die Spanschachtel",
+    "cash": 375,
+    "governance": "CollectiveCouncil",
+    "seat": "the bindery above the repair café",
+    "principle": "Bring leftover cloth back for the next banner",
+    "members": [
+      {
+        "name": "Nele Ostertag",
+        "born": "1992-05-14",
+        "status": "Organizer",
+        "skill": "Logistics"
+      },
+      {
+        "name": "Cora Liebig",
+        "born": "1990-03-01",
+        "status": "ActiveMember",
+        "skill": "Finance"
+      },
+      {
+        "name": "Timon Finkler",
+        "born": "1974-03-15",
+        "status": "ActiveMember",
+        "skill": "Strategy"
+      },
+      {
+        "name": "Adem Wittler",
+        "born": "2000-09-18",
+        "status": "RegularMember",
+        "skill": "Mentorship"
+      }
+    ]
+  },
+  {
+    "slot": 202,
+    "clubId": "10000000-0000-0008-0002-000000000002",
+    "name": "Spätschicht am Kanal",
+    "cash": 620,
+    "governance": "Democratic",
+    "seat": "the towpath rowing shed",
+    "principle": "Keep a block of places for late shifts",
+    "members": [
+      {
+        "name": "Hanno Leuschner",
+        "born": "1991-02-08",
+        "status": "Organizer",
+        "skill": "Strategy"
+      },
+      {
+        "name": "Saskia Leitner",
+        "born": "1993-09-12",
+        "status": "ActiveMember",
+        "skill": "Finance"
+      },
+      {
+        "name": "Wilko Wendt",
+        "born": "1999-08-11",
+        "status": "RegularMember",
+        "skill": "CulturalWork"
+      },
+      {
+        "name": "Karim Siebert",
+        "born": "2000-05-16",
+        "status": "RegularMember",
+        "skill": "Logistics"
+      },
+      {
+        "name": "Lina Tiedemann",
+        "born": "1995-07-26",
+        "status": "RegularMember",
+        "skill": "CommunityWork"
+      },
+      {
+        "name": "Mattis Kunze",
+        "born": "1998-12-09",
+        "status": "ActiveMember",
+        "skill": "Mentorship"
+      }
+    ]
+  },
+  {
+    "slot": 203,
+    "clubId": "10000000-0000-0008-0002-000000000003",
+    "name": "Leinen los am Sonntag",
+    "cash": 335,
+    "governance": "SingleLeader",
+    "seat": "the ferry café after closing",
+    "principle": "Book the last ferry before paying the away deposit",
+    "members": [
+      {
+        "name": "Anika Seefeld",
+        "born": "1970-12-30",
+        "status": "Organizer",
+        "skill": "Logistics"
+      },
+      {
+        "name": "Bruno Terbeck",
+        "born": "2004-09-14",
+        "status": "ActiveMember",
+        "skill": "Mentorship"
+      },
+      {
+        "name": "Hanna Günther",
+        "born": "1973-04-07",
+        "status": "RegularMember",
+        "skill": "CulturalWork"
+      },
+      {
+        "name": "Meral Busch",
+        "born": "2007-07-16",
+        "status": "NewMember",
+        "skill": "Finance"
+      }
+    ]
+  },
+  {
+    "slot": 204,
+    "clubId": "10000000-0000-0008-0002-000000000004",
+    "name": "Die Fünfte Schicht",
+    "cash": 505,
+    "governance": "CollectiveCouncil",
+    "seat": "the former canteen on the tram loop",
+    "principle": "Let apprentices travel at half dues",
+    "members": [
+      {
+        "name": "Cem Ellermann",
+        "born": "1987-08-17",
+        "status": "Organizer",
+        "skill": "Finance"
+      },
+      {
+        "name": "Yasemin Thelen",
+        "born": "2000-04-09",
+        "status": "ActiveMember",
+        "skill": "CulturalWork"
+      },
+      {
+        "name": "Torge Fehling",
+        "born": "2000-01-09",
+        "status": "ActiveMember",
+        "skill": "CommunityWork"
+      },
+      {
+        "name": "Samira Hartwig",
+        "born": "1984-05-08",
+        "status": "RegularMember",
+        "skill": "Mentorship"
+      },
+      {
+        "name": "Frank Dahms",
+        "born": "2005-07-15",
+        "status": "ActiveMember",
+        "skill": "Logistics"
+      },
+      {
+        "name": "Luca Hermes",
+        "born": "1992-03-04",
+        "status": "RegularMember",
+        "skill": "Strategy"
+      }
+    ]
+  },
+  {
+    "slot": 205,
+    "clubId": "10000000-0000-0008-0002-000000000005",
+    "name": "Brückenarchiv",
+    "cash": 460,
+    "governance": "Democratic",
+    "seat": "a bookshop cellar off the river",
+    "principle": "Publish old photographs only with permission",
+    "members": [
+      {
+        "name": "Sina Liebrecht",
+        "born": "1980-12-19",
+        "status": "Organizer",
+        "skill": "Mentorship"
+      },
+      {
+        "name": "Mascha Ullrich",
+        "born": "2000-07-25",
+        "status": "ActiveMember",
+        "skill": "CommunityWork"
+      },
+      {
+        "name": "Len Grothe",
+        "born": "1980-01-28",
+        "status": "RegularMember",
+        "skill": "Logistics"
+      },
+      {
+        "name": "Zoë Schenk",
+        "born": "2007-10-24",
+        "status": "NewMember",
+        "skill": "Finance"
+      }
+    ]
+  },
+  {
+    "slot": 206,
+    "clubId": "10000000-0000-0008-0002-000000000006",
+    "name": "Die Kreidetafel",
+    "cash": 245,
+    "governance": "Democratic",
+    "seat": "the wine press courtyard",
+    "principle": "Print the annual accounts in the match booklet",
+    "members": [
+      {
+        "name": "Gregor Halder",
+        "born": "1991-11-08",
+        "status": "Organizer",
+        "skill": "Finance"
+      },
+      {
+        "name": "Florin Keller",
+        "born": "1994-06-29",
+        "status": "ActiveMember",
+        "skill": "Logistics"
+      },
+      {
+        "name": "Inga Hasler",
+        "born": "1964-03-01",
+        "status": "Veteran",
+        "skill": "CulturalWork"
+      }
+    ]
+  },
+  {
+    "slot": 207,
+    "clubId": "10000000-0000-0008-0002-000000000007",
+    "name": "Rat der Sieben Bänke",
+    "cash": 475,
+    "governance": "CollectiveCouncil",
+    "seat": "the long table in the allotment hall",
+    "principle": "Give each neighbourhood a turn on the council",
+    "members": [
+      {
+        "name": "Tamara Kuhlert",
+        "born": "1986-04-12",
+        "status": "Organizer",
+        "skill": "Strategy"
+      },
+      {
+        "name": "Vera Pütz",
+        "born": "1985-04-21",
+        "status": "ActiveMember",
+        "skill": "Mentorship"
+      },
+      {
+        "name": "Klaus Eckhoff",
+        "born": "1973-12-27",
+        "status": "RegularMember",
+        "skill": "CommunityWork"
+      },
+      {
+        "name": "Arda Solmaz",
+        "born": "2002-05-31",
+        "status": "ActiveMember",
+        "skill": "Logistics"
+      },
+      {
+        "name": "Malou Fiedler",
+        "born": "1984-05-23",
+        "status": "RegularMember",
+        "skill": "Finance"
+      }
+    ]
+  },
+  {
+    "slot": 208,
+    "clubId": "10000000-0000-0008-0002-000000000008",
+    "name": "Molenpost",
+    "cash": 750,
+    "governance": "SingleLeader",
+    "seat": "the kiosk behind the fish sheds",
+    "principle": "Keep the match paper independent of sponsors",
+    "members": [
+      {
+        "name": "Lars Henningsen",
+        "born": "1981-10-13",
+        "status": "Organizer",
+        "skill": "CulturalWork"
+      },
+      {
+        "name": "Theo Seifert",
+        "born": "1996-05-30",
+        "status": "ActiveMember",
+        "skill": "CommunityWork"
+      },
+      {
+        "name": "Mika Henke",
+        "born": "1969-11-09",
+        "status": "Veteran",
+        "skill": "Logistics"
+      },
+      {
+        "name": "Tülin Harms",
+        "born": "2002-05-27",
+        "status": "RegularMember",
+        "skill": "Strategy"
+      },
+      {
+        "name": "Raul Jansen",
+        "born": "1985-06-17",
+        "status": "ActiveMember",
+        "skill": "Mentorship"
+      },
+      {
+        "name": "Carina Vorwerk",
+        "born": "2005-06-12",
+        "status": "NewMember",
+        "skill": "Finance"
+      }
+    ]
+  },
+  {
+    "slot": 209,
+    "clubId": "10000000-0000-0008-0002-000000000009",
+    "name": "Blech und Stimme",
+    "cash": 315,
+    "governance": "CollectiveCouncil",
+    "seat": "the brass rehearsal room above the bakery",
+    "principle": "Invite a different chant leader each month",
+    "members": [
+      {
+        "name": "Aylin Reuter",
+        "born": "1999-11-16",
+        "status": "Organizer",
+        "skill": "CulturalWork"
+      },
+      {
+        "name": "Tabea Scholz",
+        "born": "1991-10-24",
+        "status": "ActiveMember",
+        "skill": "Logistics"
+      },
+      {
+        "name": "Mats Götz",
+        "born": "1972-03-01",
+        "status": "Veteran",
+        "skill": "Mentorship"
+      },
+      {
+        "name": "Senad Sander",
+        "born": "2002-04-29",
+        "status": "RegularMember",
+        "skill": "Finance"
+      }
+    ]
+  },
+  {
+    "slot": 210,
+    "clubId": "10000000-0000-0008-0002-00000000000a",
+    "name": "Druckbogen 17",
+    "cash": 290,
+    "governance": "Democratic",
+    "seat": "the bookbindery by the old canals",
+    "principle": "Leave a free page for dissenting members",
+    "members": [
+      {
+        "name": "Ilja Neuber",
+        "born": "1972-03-31",
+        "status": "Organizer",
+        "skill": "CulturalWork"
+      },
+      {
+        "name": "Alma Klose",
+        "born": "1989-05-15",
+        "status": "ActiveMember",
+        "skill": "Mentorship"
+      },
+      {
+        "name": "Pascal Fritsch",
+        "born": "1993-01-18",
+        "status": "ActiveMember",
+        "skill": "Strategy"
+      },
+      {
+        "name": "Valentin Lemke",
+        "born": "2000-12-15",
+        "status": "RegularMember",
+        "skill": "Finance"
+      },
+      {
+        "name": "Olga Wiesner",
+        "born": "1995-01-11",
+        "status": "RegularMember",
+        "skill": "Logistics"
+      }
+    ]
+  },
+  {
+    "slot": 211,
+    "clubId": "10000000-0000-0008-0002-00000000000b",
+    "name": "Der Nachtanschluss",
+    "cash": 655,
+    "governance": "SingleLeader",
+    "seat": "the drivers’ room at the coach yard",
+    "principle": "Guarantee the last ride home before adding seats",
+    "members": [
+      {
+        "name": "Britta Hölzer",
+        "born": "1982-04-15",
+        "status": "Organizer",
+        "skill": "Logistics"
+      },
+      {
+        "name": "Josephina Volz",
+        "born": "1996-10-03",
+        "status": "ActiveMember",
+        "skill": "CommunityWork"
+      },
+      {
+        "name": "Emre Kaplan",
+        "born": "1988-09-07",
+        "status": "ActiveMember",
+        "skill": "Finance"
+      },
+      {
+        "name": "Hinnerk Behr",
+        "born": "1997-01-06",
+        "status": "RegularMember",
+        "skill": "CulturalWork"
+      },
+      {
+        "name": "Dorothea Stoffel",
+        "born": "2001-11-12",
+        "status": "RegularMember",
+        "skill": "Strategy"
+      }
+    ]
+  },
+  {
+    "slot": 212,
+    "clubId": "10000000-0000-0008-0002-00000000000c",
+    "name": "Zweite Auflage",
+    "cash": 355,
+    "governance": "Democratic",
+    "seat": "the benches under the print gallery",
+    "principle": "Let newcomers edit a match issue with a veteran",
+    "members": [
+      {
+        "name": "Sami Theisen",
+        "born": "1984-10-26",
+        "status": "Organizer",
+        "skill": "Mentorship"
+      },
+      {
+        "name": "Petra Großmann",
+        "born": "1991-08-23",
+        "status": "ActiveMember",
+        "skill": "Finance"
+      },
+      {
+        "name": "Matilda Rink",
+        "born": "2001-06-27",
+        "status": "ActiveMember",
+        "skill": "CommunityWork"
+      },
+      {
+        "name": "Kilian Thoma",
+        "born": "2006-04-24",
+        "status": "NewMember",
+        "skill": "Logistics"
+      }
+    ]
+  },
+  {
+    "slot": 213,
+    "clubId": "10000000-0000-0008-0002-00000000000d",
+    "name": "Reststofflager",
+    "cash": 385,
+    "governance": "CollectiveCouncil",
+    "seat": "the weaving school storeroom",
+    "principle": "Knit a first scarf for every new household",
+    "members": [
+      {
+        "name": "Jutta Winzer",
+        "born": "1991-01-29",
+        "status": "Organizer",
+        "skill": "CommunityWork"
+      },
+      {
+        "name": "Armin Schnitzler",
+        "born": "1999-04-19",
+        "status": "ActiveMember",
+        "skill": "Mentorship"
+      },
+      {
+        "name": "Timur Seidel",
+        "born": "1991-03-16",
+        "status": "RegularMember",
+        "skill": "CulturalWork"
+      },
+      {
+        "name": "Gabriele Köller",
+        "born": "2005-01-14",
+        "status": "NewMember",
+        "skill": "Finance"
+      }
+    ]
+  },
+  {
+    "slot": 214,
+    "clubId": "10000000-0000-0008-0002-00000000000e",
+    "name": "Grüne Fahrkarte",
+    "cash": 550,
+    "governance": "Democratic",
+    "seat": "the riverbank canoe workshop",
+    "principle": "Ring-fence one away fare for a first visit",
+    "members": [
+      {
+        "name": "Korbinian Maierhofer",
+        "born": "1992-04-11",
+        "status": "Organizer",
+        "skill": "Finance"
+      },
+      {
+        "name": "Tanja Isler",
+        "born": "2001-08-23",
+        "status": "ActiveMember",
+        "skill": "CommunityWork"
+      },
+      {
+        "name": "Emil Brecht",
+        "born": "1979-04-08",
+        "status": "RegularMember",
+        "skill": "Strategy"
+      },
+      {
+        "name": "Delia Bär",
+        "born": "1996-06-17",
+        "status": "RegularMember",
+        "skill": "Logistics"
+      },
+      {
+        "name": "Radoslav Kirsch",
+        "born": "1993-09-19",
+        "status": "RegularMember",
+        "skill": "Mentorship"
+      },
+      {
+        "name": "Narges Petersen",
+        "born": "1998-12-25",
+        "status": "NewMember",
+        "skill": "CulturalWork"
+      }
+    ]
+  },
+  {
+    "slot": 215,
+    "clubId": "10000000-0000-0008-0002-00000000000f",
+    "name": "Fahrgemeinschaft Klinkerhof",
+    "cash": 225,
+    "governance": "SingleLeader",
+    "seat": "the back table at the chess café",
+    "principle": "Fill shared cars before asking for a second coach",
+    "members": [
+      {
+        "name": "Fiona Burghardt",
+        "born": "1984-07-23",
+        "status": "Organizer",
+        "skill": "Logistics"
+      },
+      {
+        "name": "Flora Eickhoff",
+        "born": "1999-08-11",
+        "status": "ActiveMember",
+        "skill": "Finance"
+      },
+      {
+        "name": "Levent Sezer",
+        "born": "1976-03-06",
+        "status": "Veteran",
+        "skill": "CulturalWork"
+      }
+    ]
+  },
+  {
+    "slot": 216,
+    "clubId": "10000000-0000-0008-0002-000000000010",
+    "name": "Kreis der Haltestellen",
+    "cash": 270,
+    "governance": "Democratic",
+    "seat": "the village lending library",
+    "principle": "Alternate the coach pickup between villages",
+    "members": [
+      {
+        "name": "Dieter Rosenfeld",
+        "born": "1975-07-30",
+        "status": "Organizer",
+        "skill": "Logistics"
+      },
+      {
+        "name": "Ingolf Heß",
+        "born": "1994-12-30",
+        "status": "ActiveMember",
+        "skill": "CommunityWork"
+      },
+      {
+        "name": "Sonja Maier",
+        "born": "1999-12-01",
+        "status": "RegularMember",
+        "skill": "Finance"
+      },
+      {
+        "name": "Edda Röhrig",
+        "born": "1992-11-06",
+        "status": "ActiveMember",
+        "skill": "CulturalWork"
+      }
+    ]
+  },
+  {
+    "slot": 217,
+    "clubId": "10000000-0000-0008-0002-000000000011",
+    "name": "Kurvenwerkstatt Eichenweg",
+    "cash": 210,
+    "governance": "CollectiveCouncil",
+    "seat": "the sewing room above the grocer",
+    "principle": "Repair the old flags before ordering new ones",
+    "members": [
+      {
+        "name": "Nadja Saarmann",
+        "born": "1998-06-27",
+        "status": "Organizer",
+        "skill": "CulturalWork"
+      },
+      {
+        "name": "Lisa Wenzel",
+        "born": "1994-07-11",
+        "status": "ActiveMember",
+        "skill": "Finance"
+      },
+      {
+        "name": "Pascal Rupp",
+        "born": "2003-07-28",
+        "status": "ActiveMember",
+        "skill": "Strategy"
+      }
+    ]
+  },
+  {
+    "slot": 218,
+    "clubId": "10000000-0000-0008-0002-000000000012",
+    "name": "Rang ohne Werbung",
+    "cash": 600,
+    "governance": "Democratic",
+    "seat": "the community theatre lobby",
+    "principle": "Put sponsorship offers to a recorded vote",
+    "members": [
+      {
+        "name": "Jana Kiesel",
+        "born": "1993-08-11",
+        "status": "Organizer",
+        "skill": "Strategy"
+      },
+      {
+        "name": "Ines Döring",
+        "born": "1988-08-19",
+        "status": "ActiveMember",
+        "skill": "Logistics"
+      },
+      {
+        "name": "Milan Zimmer",
+        "born": "1965-06-15",
+        "status": "Veteran",
+        "skill": "Finance"
+      },
+      {
+        "name": "Aurelia Roth",
+        "born": "1996-02-22",
+        "status": "RegularMember",
+        "skill": "Mentorship"
+      },
+      {
+        "name": "Ilhan Dürr",
+        "born": "1991-03-07",
+        "status": "ActiveMember",
+        "skill": "CommunityWork"
+      },
+      {
+        "name": "Mara Sauer",
+        "born": "2002-05-23",
+        "status": "NewMember",
+        "skill": "CulturalWork"
+      }
+    ]
+  },
+  {
+    "slot": 219,
+    "clubId": "10000000-0000-0008-0002-000000000013",
+    "name": "Viertel vor Anpfiff",
+    "cash": 390,
+    "governance": "CollectiveCouncil",
+    "seat": "the station clock repair shop",
+    "principle": "Run a quiet meeting before every loud rehearsal",
+    "members": [
+      {
+        "name": "Tobias Klann",
+        "born": "1984-11-07",
+        "status": "Organizer",
+        "skill": "CommunityWork"
+      },
+      {
+        "name": "Hauke Brandes",
+        "born": "1992-01-04",
+        "status": "ActiveMember",
+        "skill": "Finance"
+      },
+      {
+        "name": "Salma Yüksel",
+        "born": "2004-07-14",
+        "status": "RegularMember",
+        "skill": "Strategy"
+      },
+      {
+        "name": "Bo Wegner",
+        "born": "1988-07-27",
+        "status": "ActiveMember",
+        "skill": "Logistics"
+      },
+      {
+        "name": "Jakob Liepelt",
+        "born": "1975-07-19",
+        "status": "ActiveMember",
+        "skill": "CulturalWork"
+      }
+    ]
+  },
+  {
+    "slot": 220,
+    "clubId": "10000000-0000-0008-0002-000000000014",
+    "name": "Die Saumkante",
+    "cash": 315,
+    "governance": "SingleLeader",
+    "seat": "the dressmaker’s cutting table",
+    "principle": "Teach banner repairs to the youngest volunteers",
+    "members": [
+      {
+        "name": "Melis Hoppen",
+        "born": "1999-08-29",
+        "status": "Organizer",
+        "skill": "Mentorship"
+      },
+      {
+        "name": "David Lübbert",
+        "born": "1998-10-28",
+        "status": "ActiveMember",
+        "skill": "CommunityWork"
+      },
+      {
+        "name": "Nina Franke",
+        "born": "1964-08-15",
+        "status": "Veteran",
+        "skill": "CulturalWork"
+      },
+      {
+        "name": "Joseph Eichler",
+        "born": "1976-11-04",
+        "status": "RegularMember",
+        "skill": "Logistics"
+      }
+    ]
+  },
+  {
+    "slot": 221,
+    "clubId": "10000000-0000-0008-0002-000000000015",
+    "name": "Haltepunkt Neun",
+    "cash": 345,
+    "governance": "CollectiveCouncil",
+    "seat": "the shelter at the heritage tram depot",
+    "principle": "Check the route with wheelchair users before booking",
+    "members": [
+      {
+        "name": "Kai Lindenau",
+        "born": "1979-01-24",
+        "status": "Organizer",
+        "skill": "Logistics"
+      },
+      {
+        "name": "Samet Uysal",
+        "born": "1985-04-27",
+        "status": "ActiveMember",
+        "skill": "CommunityWork"
+      },
+      {
+        "name": "Lea Strobel",
+        "born": "2001-06-30",
+        "status": "ActiveMember",
+        "skill": "Mentorship"
+      },
+      {
+        "name": "Marc Winter",
+        "born": "2000-01-01",
+        "status": "ActiveMember",
+        "skill": "Finance"
+      },
+      {
+        "name": "Dora Mulder",
+        "born": "1977-12-06",
+        "status": "ActiveMember",
+        "skill": "CulturalWork"
+      }
+    ]
+  },
+  {
+    "slot": 222,
+    "clubId": "10000000-0000-0008-0002-000000000016",
+    "name": "Okerstimmen",
+    "cash": 310,
+    "governance": "Democratic",
+    "seat": "the choir loft over the youth theatre",
+    "principle": "Archive the original verses alongside new songs",
+    "members": [
+      {
+        "name": "Maja Drechsler",
+        "born": "1981-01-03",
+        "status": "Organizer",
+        "skill": "CulturalWork"
+      },
+      {
+        "name": "Jenny Bechtold",
+        "born": "1984-04-23",
+        "status": "ActiveMember",
+        "skill": "Strategy"
+      },
+      {
+        "name": "Erik Sommer",
+        "born": "2000-02-25",
+        "status": "ActiveMember",
+        "skill": "Finance"
+      },
+      {
+        "name": "Daria Ernst",
+        "born": "1999-04-14",
+        "status": "NewMember",
+        "skill": "Mentorship"
+      }
+    ]
+  },
+  {
+    "slot": 223,
+    "clubId": "10000000-0000-0008-0002-000000000017",
+    "name": "Auenrunde",
+    "cash": 235,
+    "governance": "CollectiveCouncil",
+    "seat": "the summer house at the canoe club",
+    "principle": "Pair first-time travellers with returning members",
+    "members": [
+      {
+        "name": "Hannes Pohlmann",
+        "born": "1982-03-01",
+        "status": "Organizer",
+        "skill": "Mentorship"
+      },
+      {
+        "name": "Lothar Weidner",
+        "born": "1995-04-29",
+        "status": "ActiveMember",
+        "skill": "Logistics"
+      },
+      {
+        "name": "Kaja Mielke",
+        "born": "2004-03-04",
+        "status": "ActiveMember",
+        "skill": "CommunityWork"
+      }
+    ]
+  },
+  {
+    "slot": 224,
+    "clubId": "10000000-0000-0008-0002-000000000018",
+    "name": "Rote Mappe",
+    "cash": 410,
+    "governance": "Democratic",
+    "seat": "the student print room after class",
+    "principle": "Post a costed sketch before voting on a display",
+    "members": [
+      {
+        "name": "Eva Bensel",
+        "born": "1973-06-05",
+        "status": "Organizer",
+        "skill": "Finance"
+      },
+      {
+        "name": "Roman Kainz",
+        "born": "1987-04-01",
+        "status": "ActiveMember",
+        "skill": "Logistics"
+      },
+      {
+        "name": "Leila Haas",
+        "born": "1978-06-23",
+        "status": "ActiveMember",
+        "skill": "Mentorship"
+      },
+      {
+        "name": "Mehmet Ziegler",
+        "born": "1984-07-17",
+        "status": "RegularMember",
+        "skill": "CommunityWork"
+      },
+      {
+        "name": "Viktor Fromm",
+        "born": "2004-08-15",
+        "status": "ActiveMember",
+        "skill": "Strategy"
+      }
+    ]
+  },
+  {
+    "slot": 225,
+    "clubId": "10000000-0000-0008-0002-000000000019",
+    "name": "Der Papierkahn",
+    "cash": 515,
+    "governance": "SingleLeader",
+    "seat": "the ferry ticket shed on Mondays",
+    "principle": "Save a print from each away trip for the archive",
+    "members": [
+      {
+        "name": "Milan Auerbach",
+        "born": "1994-01-13",
+        "status": "Organizer",
+        "skill": "CulturalWork"
+      },
+      {
+        "name": "Ilse Weise",
+        "born": "1999-05-09",
+        "status": "ActiveMember",
+        "skill": "Strategy"
+      },
+      {
+        "name": "Charlotte Hein",
+        "born": "1988-06-16",
+        "status": "RegularMember",
+        "skill": "CommunityWork"
+      },
+      {
+        "name": "Sandro Schuldt",
+        "born": "1990-07-18",
+        "status": "RegularMember",
+        "skill": "Mentorship"
+      },
+      {
+        "name": "Artur Thiele",
+        "born": "1995-02-06",
+        "status": "RegularMember",
+        "skill": "Logistics"
+      },
+      {
+        "name": "Pia Böhmer",
+        "born": "1975-11-28",
+        "status": "RegularMember",
+        "skill": "Finance"
+      }
+    ]
+  },
+  {
+    "slot": 226,
+    "clubId": "10000000-0000-0008-0002-00000000001a",
+    "name": "Glaspassage",
+    "cash": 265,
+    "governance": "Democratic",
+    "seat": "the passage behind the picture framer",
+    "principle": "Keep monthly dues affordable for trainees",
+    "members": [
+      {
+        "name": "Susanne Elbert",
+        "born": "1981-05-31",
+        "status": "Organizer",
+        "skill": "Finance"
+      },
+      {
+        "name": "Tina Bautz",
+        "born": "1996-01-21",
+        "status": "ActiveMember",
+        "skill": "CommunityWork"
+      },
+      {
+        "name": "Denny Fricke",
+        "born": "1958-12-25",
+        "status": "Veteran",
+        "skill": "Logistics"
+      },
+      {
+        "name": "Julian Wirth",
+        "born": "2001-03-13",
+        "status": "NewMember",
+        "skill": "CulturalWork"
+      }
+    ]
+  },
+  {
+    "slot": 227,
+    "clubId": "10000000-0000-0008-0002-00000000001b",
+    "name": "Hausanteil",
+    "cash": 415,
+    "governance": "Democratic",
+    "seat": "the assembly room of the housing cooperative",
+    "principle": "Ask members before sharing ownership of the hall",
+    "members": [
+      {
+        "name": "Malte Wellenkamp",
+        "born": "1977-06-22",
+        "status": "Organizer",
+        "skill": "Strategy"
+      },
+      {
+        "name": "Hazal Kling",
+        "born": "1986-04-22",
+        "status": "ActiveMember",
+        "skill": "CulturalWork"
+      },
+      {
+        "name": "Jochen Vietz",
+        "born": "1987-05-04",
+        "status": "ActiveMember",
+        "skill": "Finance"
+      },
+      {
+        "name": "Sofia Töpfer",
+        "born": "1994-12-01",
+        "status": "ActiveMember",
+        "skill": "Logistics"
+      },
+      {
+        "name": "Martin Wulf",
+        "born": "2002-02-27",
+        "status": "NewMember",
+        "skill": "CommunityWork"
+      }
+    ]
+  },
+  {
+    "slot": 228,
+    "clubId": "10000000-0000-0008-0002-00000000001c",
+    "name": "Leinefähre",
+    "cash": 375,
+    "governance": "CollectiveCouncil",
+    "seat": "the rowing club equipment room",
+    "principle": "Share the megaphone between the local sections",
+    "members": [
+      {
+        "name": "Amina Stöver",
+        "born": "1979-12-14",
+        "status": "Organizer",
+        "skill": "CommunityWork"
+      },
+      {
+        "name": "Mario Klemm",
+        "born": "2000-02-20",
+        "status": "ActiveMember",
+        "skill": "CulturalWork"
+      },
+      {
+        "name": "Helena Runge",
+        "born": "1980-06-04",
+        "status": "RegularMember",
+        "skill": "Strategy"
+      },
+      {
+        "name": "Katharina Moll",
+        "born": "1993-02-15",
+        "status": "ActiveMember",
+        "skill": "Mentorship"
+      }
+    ]
+  },
+  {
+    "slot": 229,
+    "clubId": "10000000-0000-0008-0002-00000000001d",
+    "name": "Der Blaue Spind",
+    "cash": 240,
+    "governance": "SingleLeader",
+    "seat": "the changing room at the watermill",
+    "principle": "Save a season of supplies before ordering extras",
+    "members": [
+      {
+        "name": "Erwin Laible",
+        "born": "1969-08-15",
+        "status": "Organizer",
+        "skill": "Finance"
+      },
+      {
+        "name": "Marie Licht",
+        "born": "1991-08-09",
+        "status": "ActiveMember",
+        "skill": "CommunityWork"
+      },
+      {
+        "name": "Norbert Kummer",
+        "born": "1993-01-12",
+        "status": "RegularMember",
+        "skill": "Mentorship"
+      }
+    ]
+  },
+  {
+    "slot": 230,
+    "clubId": "10000000-0000-0008-0002-00000000001e",
+    "name": "Die Waldzeile",
+    "cash": 405,
+    "governance": "Democratic",
+    "seat": "the inn at the foot of the trail",
+    "principle": "Reserve a rest stop for families on longer trips",
+    "members": [
+      {
+        "name": "Maren Pfälzer",
+        "born": "1987-06-07",
+        "status": "Organizer",
+        "skill": "Logistics"
+      },
+      {
+        "name": "Rico Reinhardt",
+        "born": "1991-09-18",
+        "status": "ActiveMember",
+        "skill": "Strategy"
+      },
+      {
+        "name": "Franka Wacker",
+        "born": "1973-03-17",
+        "status": "Veteran",
+        "skill": "Finance"
+      },
+      {
+        "name": "Anton Pohl",
+        "born": "1973-10-28",
+        "status": "RegularMember",
+        "skill": "Mentorship"
+      },
+      {
+        "name": "Serdar Michel",
+        "born": "2004-05-18",
+        "status": "ActiveMember",
+        "skill": "CulturalWork"
+      }
+    ]
+  },
+  {
+    "slot": 231,
+    "clubId": "10000000-0000-0008-0002-00000000001f",
+    "name": "Stadtplanfalter",
+    "cash": 365,
+    "governance": "CollectiveCouncil",
+    "seat": "a rented table in the map shop",
+    "principle": "Publish a plain-language guide for every away visit",
+    "members": [
+      {
+        "name": "Janek Dollinger",
+        "born": "1978-02-03",
+        "status": "Organizer",
+        "skill": "CommunityWork"
+      },
+      {
+        "name": "Annika Meyer",
+        "born": "1987-05-26",
+        "status": "ActiveMember",
+        "skill": "Logistics"
+      },
+      {
+        "name": "Olaf Holler",
+        "born": "1966-08-06",
+        "status": "Veteran",
+        "skill": "Strategy"
+      },
+      {
+        "name": "Kevin Lutz",
+        "born": "2002-09-21",
+        "status": "NewMember",
+        "skill": "Finance"
+      }
+    ]
+  },
+  {
+    "slot": 232,
+    "clubId": "10000000-0000-0008-0002-000000000020",
+    "name": "Die Quernaht",
+    "cash": 255,
+    "governance": "SingleLeader",
+    "seat": "the loft over the sail repair yard",
+    "principle": "Keep a dry set of banners for bad weather",
+    "members": [
+      {
+        "name": "Liv Behrens",
+        "born": "1986-09-21",
+        "status": "Organizer",
+        "skill": "CulturalWork"
+      },
+      {
+        "name": "Hendrik Tschirner",
+        "born": "2004-04-15",
+        "status": "ActiveMember",
+        "skill": "Finance"
+      },
+      {
+        "name": "Friederike Siems",
+        "born": "1971-05-18",
+        "status": "Veteran",
+        "skill": "CommunityWork"
+      },
+      {
+        "name": "Kenan Aksoy",
+        "born": "1999-01-03",
+        "status": "NewMember",
+        "skill": "Strategy"
+      }
+    ]
+  },
+  {
+    "slot": 233,
+    "clubId": "10000000-0000-0008-0002-000000000021",
+    "name": "Die Schreiberloge",
+    "cash": 275,
+    "governance": "Democratic",
+    "seat": "the reading room at the bargemen’s hall",
+    "principle": "Let visiting supporters write their own account",
+    "members": [
+      {
+        "name": "Tilo Gerlach",
+        "born": "1998-01-25",
+        "status": "Organizer",
+        "skill": "CommunityWork"
+      },
+      {
+        "name": "Bente Zink",
+        "born": "2003-09-18",
+        "status": "ActiveMember",
+        "skill": "CulturalWork"
+      },
+      {
+        "name": "Marlon Riske",
+        "born": "1998-06-29",
+        "status": "ActiveMember",
+        "skill": "Strategy"
+      },
+      {
+        "name": "Helen Gottschalk",
+        "born": "2002-03-21",
+        "status": "NewMember",
+        "skill": "Finance"
+      }
+    ]
+  },
+  {
+    "slot": 234,
+    "clubId": "10000000-0000-0008-0002-000000000022",
+    "name": "Glockengang",
+    "cash": 450,
+    "governance": "CollectiveCouncil",
+    "seat": "the workshop beneath the bell tower",
+    "principle": "Rotate responsibility for the away travel fund",
+    "members": [
+      {
+        "name": "Karla Pfisterer",
+        "born": "1992-11-03",
+        "status": "Organizer",
+        "skill": "Finance"
+      },
+      {
+        "name": "Clara Stadler",
+        "born": "1989-12-01",
+        "status": "ActiveMember",
+        "skill": "Mentorship"
+      },
+      {
+        "name": "Johannes Bauer",
+        "born": "1980-03-02",
+        "status": "ActiveMember",
+        "skill": "CommunityWork"
+      },
+      {
+        "name": "Pelin Steiner",
+        "born": "2002-03-26",
+        "status": "ActiveMember",
+        "skill": "Strategy"
+      },
+      {
+        "name": "Edgar Hübner",
+        "born": "1991-05-19",
+        "status": "RegularMember",
+        "skill": "Logistics"
+      }
+    ]
+  },
+  {
+    "slot": 235,
+    "clubId": "10000000-0000-0008-0002-000000000023",
+    "name": "Hinterrad",
+    "cash": 230,
+    "governance": "Democratic",
+    "seat": "the bicycle kitchen by the market",
+    "principle": "Offer local rides before spending the travel fund",
+    "members": [
+      {
+        "name": "Ruben Felder",
+        "born": "1973-06-29",
+        "status": "Organizer",
+        "skill": "Logistics"
+      },
+      {
+        "name": "Eckart Lorenz",
+        "born": "1996-05-03",
+        "status": "ActiveMember",
+        "skill": "Mentorship"
+      },
+      {
+        "name": "Tania Körner",
+        "born": "1976-06-09",
+        "status": "ActiveMember",
+        "skill": "CulturalWork"
+      }
+    ]
+  },
+  {
+    "slot": 236,
+    "clubId": "10000000-0000-0008-0002-000000000024",
+    "name": "Schichtkalender",
+    "cash": 680,
+    "governance": "SingleLeader",
+    "seat": "the canteen noticeboard corner",
+    "principle": "Collect shift swaps before closing the guest list",
+    "members": [
+      {
+        "name": "Nora Abelmann",
+        "born": "1991-07-23",
+        "status": "Organizer",
+        "skill": "Strategy"
+      },
+      {
+        "name": "Peter Wohlers",
+        "born": "1990-01-14",
+        "status": "ActiveMember",
+        "skill": "CulturalWork"
+      },
+      {
+        "name": "Felicitas Hager",
+        "born": "1999-11-15",
+        "status": "RegularMember",
+        "skill": "CommunityWork"
+      },
+      {
+        "name": "Fatih Seiler",
+        "born": "1996-02-23",
+        "status": "ActiveMember",
+        "skill": "Finance"
+      },
+      {
+        "name": "Karola Rade",
+        "born": "1992-01-01",
+        "status": "RegularMember",
+        "skill": "Mentorship"
+      },
+      {
+        "name": "Nele Zorn",
+        "born": "1983-05-18",
+        "status": "RegularMember",
+        "skill": "Logistics"
+      }
+    ]
+  },
+  {
+    "slot": 237,
+    "clubId": "10000000-0000-0008-0002-000000000002",
+    "name": "Treidelchor",
+    "cash": 285,
+    "governance": "CollectiveCouncil",
+    "seat": "the bridge keeper’s office",
+    "principle": "Rehearse with the newcomers before every home game",
+    "members": [
+      {
+        "name": "Jule Michalski",
+        "born": "1982-08-31",
+        "status": "Organizer",
+        "skill": "CulturalWork"
+      },
+      {
+        "name": "Magnus Neef",
+        "born": "1992-05-22",
+        "status": "ActiveMember",
+        "skill": "CommunityWork"
+      },
+      {
+        "name": "Iva Gabler",
+        "born": "1981-05-03",
+        "status": "RegularMember",
+        "skill": "Mentorship"
+      },
+      {
+        "name": "Wiebke Suttner",
+        "born": "2005-05-23",
+        "status": "NewMember",
+        "skill": "Finance"
+      }
+    ]
+  },
+  {
+    "slot": 238,
+    "clubId": "10000000-0000-0008-0002-000000000004",
+    "name": "Kleingeldkasse",
+    "cash": 315,
+    "governance": "Democratic",
+    "seat": "the newsagent’s upstairs room",
+    "principle": "Fund the first outing of a supporter returning after illness",
+    "members": [
+      {
+        "name": "Rolf Bendix",
+        "born": "1997-11-23",
+        "status": "Organizer",
+        "skill": "CommunityWork"
+      },
+      {
+        "name": "Darius Kuhl",
+        "born": "1985-06-28",
+        "status": "ActiveMember",
+        "skill": "Strategy"
+      },
+      {
+        "name": "Heidi Jung",
+        "born": "1993-08-16",
+        "status": "ActiveMember",
+        "skill": "CulturalWork"
+      }
+    ]
+  },
+  {
+    "slot": 239,
+    "clubId": "10000000-0000-0008-0002-000000000005",
+    "name": "Die Zehnermarke",
+    "cash": 475,
+    "governance": "SingleLeader",
+    "seat": "the window table at the express café",
+    "principle": "Accept a sponsor only for the away coach",
+    "members": [
+      {
+        "name": "Roman Yilmaz",
+        "born": "1998-04-26",
+        "status": "Organizer",
+        "skill": "Finance"
+      },
+      {
+        "name": "Alva Pfeiffer",
+        "born": "1995-05-28",
+        "status": "ActiveMember",
+        "skill": "Strategy"
+      },
+      {
+        "name": "Rene Doll",
+        "born": "1982-10-06",
+        "status": "ActiveMember",
+        "skill": "CulturalWork"
+      },
+      {
+        "name": "Maxim Steiger",
+        "born": "1989-01-26",
+        "status": "ActiveMember",
+        "skill": "CommunityWork"
+      }
+    ]
+  },
+  {
+    "slot": 240,
+    "clubId": "10000000-0000-0008-0002-000000000007",
+    "name": "Samstagsbrot",
+    "cash": 245,
+    "governance": "Democratic",
+    "seat": "the bread stall beside the workshops",
+    "principle": "Publish a petition for earlier kickoffs on work nights",
+    "members": [
+      {
+        "name": "Leonie Kramer",
+        "born": "1997-06-07",
+        "status": "Organizer",
+        "skill": "CommunityWork"
+      },
+      {
+        "name": "Keno Tausch",
+        "born": "1997-11-17",
+        "status": "ActiveMember",
+        "skill": "Mentorship"
+      },
+      {
+        "name": "Leyla Becker",
+        "born": "1989-10-04",
+        "status": "ActiveMember",
+        "skill": "Finance"
+      }
+    ]
+  },
+  {
+    "slot": 241,
+    "clubId": "10000000-0000-0008-0002-000000000008",
+    "name": "Kaifeuer",
+    "cash": 360,
+    "governance": "CollectiveCouncil",
+    "seat": "the boiler house at the old ferry wharf",
+    "principle": "Trade volunteer hours for use of a rehearsal space",
+    "members": [
+      {
+        "name": "Bengt Friesen",
+        "born": "1995-02-11",
+        "status": "Organizer",
+        "skill": "Logistics"
+      },
+      {
+        "name": "Ela Bakir",
+        "born": "1995-02-24",
+        "status": "ActiveMember",
+        "skill": "Finance"
+      },
+      {
+        "name": "Marius Nissen",
+        "born": "1974-05-09",
+        "status": "Veteran",
+        "skill": "CulturalWork"
+      },
+      {
+        "name": "Michael Thormann",
+        "born": "1991-01-21",
+        "status": "RegularMember",
+        "skill": "Mentorship"
+      }
+    ]
+  },
+  {
+    "slot": 242,
+    "clubId": "10000000-0000-0008-0002-00000000000a",
+    "name": "Satz und Sitz",
+    "cash": 535,
+    "governance": "CollectiveCouncil",
+    "seat": "the lunchroom at the printers’ guild",
+    "principle": "Take advertising only on a detachable page",
+    "members": [
+      {
+        "name": "Elisabeth Kunert",
+        "born": "1968-01-31",
+        "status": "Organizer",
+        "skill": "Finance"
+      },
+      {
+        "name": "Thomas Kühne",
+        "born": "1996-03-07",
+        "status": "ActiveMember",
+        "skill": "Strategy"
+      },
+      {
+        "name": "Jari Kraut",
+        "born": "1998-07-23",
+        "status": "ActiveMember",
+        "skill": "Logistics"
+      },
+      {
+        "name": "Pavel Springer",
+        "born": "1985-12-31",
+        "status": "ActiveMember",
+        "skill": "CulturalWork"
+      },
+      {
+        "name": "Sophie Werner",
+        "born": "2000-05-25",
+        "status": "NewMember",
+        "skill": "Mentorship"
+      }
+    ]
+  },
+  {
+    "slot": 243,
+    "clubId": "10000000-0000-0008-0002-00000000000e",
+    "name": "Die Isarhefte",
+    "cash": 345,
+    "governance": "SingleLeader",
+    "seat": "the film club projection room",
+    "principle": "Invite former leaders to record a season together",
+    "members": [
+      {
+        "name": "Robert Schwaiger",
+        "born": "1988-11-23",
+        "status": "Organizer",
+        "skill": "Mentorship"
+      },
+      {
+        "name": "Hanne Rauch",
+        "born": "1995-10-13",
+        "status": "ActiveMember",
+        "skill": "CulturalWork"
+      },
+      {
+        "name": "Friedrich Straub",
+        "born": "1963-08-08",
+        "status": "Veteran",
+        "skill": "Finance"
+      }
+    ]
+  },
+  {
+    "slot": 244,
+    "clubId": "10000000-0000-0008-0002-000000000012",
+    "name": "Werkbank Süd",
+    "cash": 470,
+    "governance": "CollectiveCouncil",
+    "seat": "the garden behind the apprentices’ hall",
+    "principle": "Exchange unused materials with other sections",
+    "members": [
+      {
+        "name": "Sandra Bilger",
+        "born": "1991-06-03",
+        "status": "Organizer",
+        "skill": "Logistics"
+      },
+      {
+        "name": "Elke Benz",
+        "born": "1987-06-15",
+        "status": "ActiveMember",
+        "skill": "Finance"
+      },
+      {
+        "name": "Dennis Trenkle",
+        "born": "1961-02-03",
+        "status": "Veteran",
+        "skill": "Strategy"
+      },
+      {
+        "name": "Leonore Krämer",
+        "born": "1998-06-02",
+        "status": "NewMember",
+        "skill": "CommunityWork"
+      }
+    ]
+  },
+  {
+    "slot": 245,
+    "clubId": "10000000-0000-0008-0002-000000000013",
+    "name": "Die Spätvorstellung",
+    "cash": 520,
+    "governance": "Democratic",
+    "seat": "the last row of the neighbourhood cinema",
+    "principle": "Open the monthly meeting to supporters without season tickets",
+    "members": [
+      {
+        "name": "Khalil Büchner",
+        "born": "1981-07-19",
+        "status": "Organizer",
+        "skill": "Strategy"
+      },
+      {
+        "name": "Ali Wunsch",
+        "born": "2000-09-28",
+        "status": "ActiveMember",
+        "skill": "CommunityWork"
+      },
+      {
+        "name": "Bettina Droste",
+        "born": "2005-09-13",
+        "status": "ActiveMember",
+        "skill": "Mentorship"
+      },
+      {
+        "name": "Sebastian Engler",
+        "born": "1991-05-17",
+        "status": "ActiveMember",
+        "skill": "Logistics"
+      },
+      {
+        "name": "Yvonne Pier",
+        "born": "2004-11-20",
+        "status": "NewMember",
+        "skill": "CulturalWork"
+      }
+    ]
+  },
+  {
+    "slot": 246,
+    "clubId": "10000000-0000-0008-0002-000000000019",
+    "name": "Fährkarte Ost",
+    "cash": 260,
+    "governance": "Democratic",
+    "seat": "the little room behind the ferry café",
+    "principle": "Decide fare support by need and keep names private",
+    "members": [
+      {
+        "name": "Franziska Lohse",
+        "born": "1981-03-16",
+        "status": "Organizer",
+        "skill": "CommunityWork"
+      },
+      {
+        "name": "Senta Damm",
+        "born": "1989-01-20",
+        "status": "ActiveMember",
+        "skill": "Finance"
+      },
+      {
+        "name": "Adrian Massow",
+        "born": "2002-01-07",
+        "status": "NewMember",
+        "skill": "CulturalWork"
+      }
+    ]
+  },
+  {
+    "slot": 247,
+    "clubId": "10000000-0000-0008-0002-00000000001b",
+    "name": "Hinterhofdruck",
+    "cash": 325,
+    "governance": "CollectiveCouncil",
+    "seat": "the courtyard print collective",
+    "principle": "Keep commercial logos off the supporters’ page",
+    "members": [
+      {
+        "name": "Esra Kolberg",
+        "born": "1998-07-04",
+        "status": "Organizer",
+        "skill": "CulturalWork"
+      },
+      {
+        "name": "Greta Hellwig",
+        "born": "1999-03-19",
+        "status": "ActiveMember",
+        "skill": "Mentorship"
+      },
+      {
+        "name": "Torben Klass",
+        "born": "1962-10-18",
+        "status": "Veteran",
+        "skill": "Logistics"
+      },
+      {
+        "name": "Isa Knorr",
+        "born": "1992-02-15",
+        "status": "ActiveMember",
+        "skill": "CommunityWork"
+      },
+      {
+        "name": "Christof Paasch",
+        "born": "2007-02-12",
+        "status": "NewMember",
+        "skill": "Strategy"
+      }
+    ]
+  },
+  {
+    "slot": 248,
+    "clubId": "10000000-0000-0008-0002-00000000001b",
+    "name": "Die Klappstühle",
+    "cash": 205,
+    "governance": "SingleLeader",
+    "seat": "the shared courtyard by the laundry",
+    "principle": "Protect the ticket fund before buying a share in a venue",
+    "members": [
+      {
+        "name": "Mats Lübke",
+        "born": "1996-09-23",
+        "status": "Organizer",
+        "skill": "Finance"
+      },
+      {
+        "name": "Lasse Pape",
+        "born": "1995-09-19",
+        "status": "ActiveMember",
+        "skill": "Logistics"
+      },
+      {
+        "name": "Karla Heitmann",
+        "born": "2005-12-08",
+        "status": "NewMember",
+        "skill": "Strategy"
+      }
+    ]
+  }
+]
