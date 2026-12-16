@@ -121,6 +121,8 @@ CASES = {
     "yearsale": ("sales", "YEAR SALES", []),
     "portfolio": ("portfolio", "PORTFOLIO", []),
     "jointcover": ("joint_cover", "JOINT COVER", []),
+    "bookspay": ("books", "BALANCE", ["--capacity","--copy","--pay"]),
+    "bookskeep": ("books", "BALANCE", ["--capacity","--copy"]),
     "loancopy": ("loan", "BALANCE", ["--capacity","--copy"]),
     "loanoral": ("loan", "BALANCE", ["--capacity"]),
     "loanleave": ("loan", "BALANCE", ["--capacity","--leave"]),
@@ -179,6 +181,7 @@ CASES = {
 }
 # Keys that share the same synthetic opening must never silently use a different input.
 SLOT_OPTIONS = {
+    "bookspay": "supervised", "bookskeep": "localroom",
     "loancopy": "reading", "loanoral": "reading", "loanleave": "reading",
     "century": "century",
     "duesmove": "promoted", "dueslink": "linked",
@@ -333,6 +336,14 @@ PROOFS = {
     "sectionfriend": (["SECTION JOURNAL PASS {lang} {size} visits=2 entries=6 source=returned purchase=linked",
                        "SECTION CONTACT PASS {lang} {size} visits=2 conversation=2h shift=3h"],
                       ["01-other-stand", "02-exchange", "03-shift", "04-filed", "05-year", "06-journal", "07-proof"]),
+    "bookspay": (["ARCHIVE LOAN PASS {size} {lang} route=make-facsimile learned=1 cost=70 owner=1 reload=3",
+                   "READING DUES PASS {size} {lang} opening=540 final=510 months=2 resumed=1 reload=4",
+                   "BALANCE PASS {lang} 2051-08-14 {size}"],
+                  ["00-reserve","01-invitation","02-admission","03-choice","04-diary","05-result","06-record","07-forecast","08-reopened","09-entry"]),
+    "bookskeep": (["ARCHIVE LOAN PASS {size} {lang} route=make-facsimile learned=1 cost=70 owner=1 reload=3",
+                   "READING DUES PASS {size} {lang} opening=552 final=482 months=2 resumed=0 reload=4",
+                   "BALANCE PASS {lang} 2051-08-14 {size}"],
+                  ["00-reserve","01-invitation","02-admission","03-choice","04-diary","05-result","06-record","07-forecast","08-reopened"]),
     "loancopy": (["ARCHIVE LOAN PASS {size} {lang} route=make-facsimile learned=1 cost=70 owner=1 reload=3",
                   "BALANCE PASS {lang} 2051-08-14 {size}"],
                  ["01-invitation","02-admission","03-choice","04-diary","05-result","06-record"]),
@@ -553,6 +564,8 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--godot", default=os.environ.get("GODOT_BIN") or shutil.which("godot"))
     parser.add_argument("--language", choices=["ru","en","both"], default="both")
+    parser.add_argument("--supervised-slot", type=Path, help="Supervised.json from HarbourBudget with TERRACE_QA_CUP_DUES_OUT")
+    parser.add_argument("--localroom-slot", type=Path, help="SelfGoverning.json from HarbourBudget with TERRACE_QA_CUP_DUES_OUT")
     parser.add_argument("--reading-slot", type=Path, help="Synthetic reading-room.json from TERRACE_QA_MILLHAVEN_OUT")
     parser.add_argument("--century-slot", type=Path, help="Synthetic century.json from TERRACE_QA_CENTURY_OUT in the 100-year directory test")
     parser.add_argument("--reserve-slot", type=Path, help="Synthetic output of Terrace.SimulationHarness --reserve-slot PATH hold")

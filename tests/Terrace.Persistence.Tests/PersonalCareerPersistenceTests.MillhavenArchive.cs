@@ -6,11 +6,11 @@ namespace Terrace.Persistence.Tests;
 
 public sealed partial class PersonalCareerPersistenceTests
 {
-    private static WorldState ReadingRoomAnniversary()
+    private static WorldState ReadingRoomAnniversary(BranchAutonomy rule=BranchAutonomy.SelfGoverning)
     {
         var world=ReadingTable(2);
         var sim=CampaignSimulator.ForLivePilot(world);
-        Assert.True(sim.FoundBranch(HarbourLease.Assembly,MillhavenLetter.Site,PrintResidency.Guest,BranchAutonomy.SelfGoverning));
+        Assert.True(sim.FoundBranch(HarbourLease.Assembly,MillhavenLetter.Site,PrintResidency.Guest,rule));
         var group=world.RegionalBranches.Single(b=>b.SiteId==MillhavenLetter.Site).BranchOrganizationId;
         world.SelectOrganization(group);
         var anniversary=MillhavenArchive.Anniversary(world);

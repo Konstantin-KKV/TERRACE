@@ -154,9 +154,12 @@ public partial class MainScene
 
     private void FocusPayment(Guid id)
     {
-        if (_readingKey == "archive") CloseReading();
         var row = _ledgerEntries.FindIndex(item => item.Id == id);
         if (row < 0) return;
+        // The budget page borrows the monthly strip but leaves the posting list
+        // and its receipt on the hidden spread. Bring both into view first.
+        if (_reading == _accounts && _readingKey == "audit") ReadPaper(_accounts, "receipts");
+        else if (_readingKey == "archive") CloseReading();
         // An archive link or refund may lead outside the active search or page.
         var position = _ledgerMatches.IndexOf(row);
         if (position < 0)

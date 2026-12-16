@@ -295,6 +295,7 @@ public partial class MainScene
         _ledgerAmount.Name = "ledger-selected-amount";
         _ledgerAmount.AddThemeFontOverride("font", _figureFont);
         _ledgerDetail = OverviewLabel(receipt, string.Empty, 21, Ink);
+        _ledgerDetail.Name = "ledger-selected-detail";
         _ledgerBalance = OverviewLabel(receipt, string.Empty, 19, Ink);
         _ledgerBalance.Name = "ledger-selected-balance";
         _receiptFacts = OverviewLabel(receipt, string.Empty, 18, Ink);
@@ -759,6 +760,8 @@ public partial class MainScene
         CommunityEventCatalog.LedgerCategory => BiographyText("Community event", "Событие группы"),
         RelationshipIcebergPolicy.LedgerCategory => BiographyText("Relations", "Отношения"),
         CampaignSimulator.OperatingCostLedgerCategory => Ui("ledger-operations"),
+        BranchPolicy.RemittanceCategory => BiographyText("Branch remittance", "Отчисления в штаб"),
+        BranchPolicy.GrantCategory => BiographyText("Branch grant", "Помощь отделению"),
         "Membership dues" => LedgerUi("category-dues"),
         "Restricted fundraising" => LedgerUi("category-fundraising"),
         "Branch allocation (restricted)" => LedgerUi("category-allocation"),
@@ -788,6 +791,14 @@ public partial class MainScene
         if (transaction.Category == StandEdition.Category && StandPayment(organization, transaction.Id)?.Edition is { } edition)
             return EditionName(edition.Programme);
         var counterparty = transaction.Source == organization.Value.ToString() ? transaction.Destination : transaction.Source;
+        if (transaction.Category is BranchPolicy.RemittanceCategory or BranchPolicy.GrantCategory)
+        {
+            // Preserve the name on the original posting even if a chapter later changes name or splits.
+            var outgoing = transaction.Amount < 0;
+            var prefix = transaction.Category + (outgoing ? " to " : " from ");
+            if (counterparty.StartsWith(prefix, StringComparison.Ordinal))
+                return (outgoing ? BiographyText("To · ", "Кому · ") : BiographyText("From · ", "От кого · ")) + counterparty[prefix.Length..];
+        }
         if (!_russian) return counterparty;
         if (transaction.Category == ChantCatalog.LedgerCategory && _world.ChantPlans.FirstOrDefault(c =>
                 c.OrganizationId == organization && c.TransactionId == transaction.Id) is { } chant)

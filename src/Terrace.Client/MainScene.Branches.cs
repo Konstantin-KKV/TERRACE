@@ -467,7 +467,7 @@ public partial class MainScene
         var covered = _simulator.DuesCovered(organization.Id, nextCall);
         var register = _simulator.MonthlyOperatingCost(organization.Id, nextCall);
         _budgetProjection.Visible = PilotPyramid.IsEnrolled(_world) || covered || register > 0
-            || _simulator.RegionalDuesReview(organization.Id);
+            || _simulator.RegionalDuesReview(organization.Id) || _simulator.HarbourDuesReview(organization.Id,nextCall);
         if (_budgetProjection.Visible)
         {
             var dues = _world.MonthlyDues(organization, _world.CurrentDate);
@@ -488,6 +488,21 @@ public partial class MainScene
                     $"После трёх сезонов при запасе {plan.PauseAt:0.##} сбор остановится, ниже {plan.Floor:0.##} возобновится. "
                     + $"Резерв включает долги и билеты ({plan.Bills:0.##}) и бо́льшую из двух сумм — расходы на работу группы за год ({plan.AnnualWork:0.##}) или год взносов. При аренде и филиалах сбор продолжается.");
             }
+        }
+        if (_simulator.HarbourDuesReview(organization.Id,nextCall))
+        {
+            var gross=covered ? 0m : _world.MonthlyDues(organization,nextCall);
+            var remit=_simulator.ScheduledRemittance(organization.Id,gross);
+            var plan=_simulator.DuesPlan(organization.Id,nextCall);
+            _budgetProjection.Text=BiographyText(
+                $"{nextCall:dd.MM.yyyy} · Dues {gross:0.##} · To parent {remit:0.##} · Retained {gross-remit:0.##}",
+                $"{nextCall:dd.MM.yyyy} · Взносы {gross:0.##} · В штаб {remit:0.##} · Останется {gross-remit:0.##}");
+            if (covered) _budgetProjection.Text+=BiographyText(" · Collection paused"," · Сбор приостановлен");
+            _budgetProjection.TooltipText=BiographyText(
+                $"After 18 months, pause at {plan.PauseAt:0.##} and resume below {plan.Floor:0.##}. Rent keeps dues open. A share is sent only on dues collected.",
+                $"Через 18 месяцев при запасе {plan.PauseAt:0.##} сбор остановится, ниже {plan.Floor:0.##} возобновится. При аренде сбор продолжается. Переводят только долю собранных взносов.");
+            PrintLine(_fundPosition,BiographyText("Pause at","Порог паузы"),Money(plan.PauseAt));
+            PrintLine(_fundPosition,BiographyText("Resume below","Возобновить ниже"),Money(plan.Floor));
         }
         foreach (var fund in view.Funds)
         {

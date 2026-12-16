@@ -469,7 +469,7 @@ public sealed partial class CampaignSimulator
             if (!_world.Organizations.TryGetValue(link.BranchOrganizationId, out var branch) || !_world.Organizations.TryGetValue(link.ParentId, out var parent)) continue;
             var dues = _world.Transactions.LastOrDefault(t => t.Date == _world.CurrentDate
                 && t.Category == "Membership dues" && t.Destination == branch.Id.Value.ToString())?.Amount ?? 0m;
-            var amount = decimal.Round(dues * BranchPolicy.RemittancePercent(link.Autonomy) / 100m, 2);
+            var amount = RemittanceFrom(link,dues);
             if (amount <= 0 || branch.Cash < amount) continue;
             Transfer(branch, parent, amount, BranchPolicy.RemittanceCategory);
             AddRestrictedHistory("BranchRemittance",

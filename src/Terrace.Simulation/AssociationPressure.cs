@@ -37,6 +37,9 @@ public sealed partial class CampaignSimulator
         spent += _world.MatchdayPlans.Where(p => p.OrganizationId == id && p.Cancellation == null
             && p.Outcome is { } o && o.ResolvedOn >= since && o.ResolvedOn < day && !earmarked.Contains(p.TransactionId))
             .Sum(p => p.Cost - (grants.Count==0 ? 0m : grants.GetValueOrDefault(MatchGrant.Prefix+p.Id.Value.ToString("N"))));
+        if (HarbourDuesReview(id,day))
+            spent-=_world.Transactions.Where(t=>t.Date>=since && t.Date<day && t.Source==owner &&
+                t.Amount<0 && t.Category==ArchiveCustody.Expense && !earmarked.Contains(t.Id)).Sum(t=>t.Amount);
         var floor = bills + Math.Max(12 * due, spent);
         return (floor, floor + 6 * due, bills, spent);
     }
@@ -61,13 +64,31 @@ public sealed partial class CampaignSimulator
             .Select(s => s.CompletedOn!.Value.Year).Distinct().Take(3).Count() == 3;
     }
 
+    // Northport has an interrupted cup, not an annual three-season league.
+    // Review both books independently even if the player is away. An inactive
+    // branch sends no remittance. A paid tenancy still requires monthly calls.
+    public bool HarbourDuesReview(OrganizationId id,DateOnly day) =>
+        _contextualEvents && _recurringPilotSeasons && day.Year>=2028 &&
+        _world.Interruption is { } notice && day>=notice.On.AddMonths(18) &&
+        !_world.IsDissolved(id) && (id==HarbourLease.Assembly ||
+            _world.RegionalBranches.Any(b=>b.BranchOrganizationId==id && b.SiteId==MillhavenLetter.Site && b.FoundedOn<=day));
+
+    private static decimal RemittanceFrom(RegionalBranch link,decimal dues) =>
+        decimal.Round(dues*BranchPolicy.RemittancePercent(link.Autonomy)/100m,2);
+
+    public decimal ScheduledRemittance(OrganizationId id,decimal income)
+    {
+        if (income<=0 || AffiliatedLink(id) is not { } link) return 0m;
+        return RemittanceFrom(link,income);
+    }
+
     public bool DuesCovered(OrganizationId id, DateOnly day)
     {
         var group = GetOrganization(id);
         var due = _world.MonthlyDues(group, day);
-        if (due <= 0 || group.Cash < 12 * due || (!ClassicAssembly(group, 3) && !RegionalDuesReview(id))
-            || _world.HeadquartersTenancyOn(id, day) != null
-            || _world.RegionalBranches.Any(b => b.IsAffiliated && (b.ParentId == id || b.BranchOrganizationId == id))) return false;
+        if (due <= 0 || group.Cash < 12 * due || _world.HeadquartersTenancyOn(id, day) != null) return false;
+        if (!HarbourDuesReview(id,day) && ((!ClassicAssembly(group,3) && !RegionalDuesReview(id)) ||
+            _world.RegionalBranches.Any(b=>b.IsAffiliated && (b.ParentId==id || b.BranchOrganizationId==id)))) return false;
         var plan = DuesPlan(id, day);
         return group.Cash >= (PreviousCall(id)?.Type == DuesBreak ? plan.Floor : plan.PauseAt);
     }
