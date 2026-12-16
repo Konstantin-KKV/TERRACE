@@ -44,11 +44,11 @@ public partial class MainScene
             SeasonOffice.Veteran => "Теперь помогает дома и передаёт опыт. Выезды доверили смене.",
             SeasonOffice.Retired => "Последний домашний сезон. Имя останется в книге состава.",
             SeasonOffice.Joined => "После участия дома и на выездах берёт на себя часть работы сектора.",
-            SeasonOffice.Dispute => "За весь сезон не нашлось места на выезде. Просит помочь с поездкой.",
-            SeasonOffice.Leave => "Два сезона без выездов. Берёт перерыв.",
+            SeasonOffice.Dispute => "Просит помочь с поездками после срыва оплаченных мест.",
+            SeasonOffice.Leave => "С местами на выездах второй сезон подряд возникли проблемы. Берёт перерыв.",
             SeasonOffice.Resigned => "После двух сезонов без поддержки покидает группу.",
             SeasonOffice.Returned => "Группа снова собирается и может помочь с возвращением.",
-            SeasonOffice.Repaired => "После обращения удалось поехать вместе с группой.",
+            SeasonOffice.Repaired => "После обращения группа обеспечила места на выездах.",
             _ => h.Description
         };
         return $"{CharacterName(new CharacterId(h.RelatedEntityIds.ElementAt(1)))} · {why}";

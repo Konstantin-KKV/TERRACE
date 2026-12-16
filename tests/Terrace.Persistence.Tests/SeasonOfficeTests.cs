@@ -235,6 +235,95 @@ public sealed class SeasonOfficeTests
     }
 
     [Fact]
+    public void A_single_visit_does_not_clear_years_of_missed_paid_trips_and_proof_survives_reload()
+    {
+        var world = FirstSeason();
+        var owner = world.SelectedOrganizationId!.Value;
+        var sim = CampaignSimulator.ForLivePilot(world);
+        WorldState? fork = null;
+        while (world.CurrentDate.Year < 2051)
+        {
+            int year = world.CurrentDate.Year;
+            Agenda(world, sim);
+            foreach (var prospect in sim.RecruitmentProspects(owner))
+                if (sim.NominationUnavailableReason(owner, prospect.Id) == null)
+                    sim.NominateCandidate(owner, prospect.Id);
+            foreach (var game in sim.UpcomingMatchdays(owner).ToArray())
+            {
+                sim.AdvanceTo(game.Date.AddDays(-1));
+                Agenda(world, sim);
+                var offer = sim.PreviewMatchdayOptions(owner, game.Id).Where(q => q.UnavailableReason == null)
+                    .OrderByDescending(q => q.ProjectedAttendance).ThenBy(q => q.Option.Cost).FirstOrDefault();
+                if (offer != null) sim.ConfirmMatchdayPlan(owner, game.Id, offer.Option.Id);
+                sim.AdvanceTo(game.Date);
+                Agenda(world, sim);
+                foreach (var bidder in sim.PendingCandidates(owner))
+                    if (sim.AdmissionUnavailableReason(owner, bidder.Id) == null)
+                        sim.AdmitCandidate(owner, bidder.Id);
+            }
+            sim.AdvanceTo(new DateOnly(year + 1, 7, 1));
+            if (fork == null && world.History.Any(h => h.Type == SeasonOffice.Leave))
+                fork = Reload(world);
+        }
+        Assert.NotNull(fork);
+        var onBreak = fork.History.First(h => h.Type == SeasonOffice.Leave);
+        var supporter = new CharacterId(onBreak.RelatedEntityIds.ElementAt(1));
+        // Two cheap sold-out orders leave real people out even if no *paid*
+        // place went unused. This route cannot promise anyone a supported return.
+        var tiny = Reload(fork);
+        var restricted = CampaignSimulator.ForLivePilot(tiny);
+        var calendar = restricted.UpcomingMatchdays(owner).ToArray();
+        foreach (var game in calendar.Where(g => g.AwayClubId == tiny.Organizations[owner].ClubId).Take(2))
+        {
+            restricted.AdvanceTo(game.Date.AddDays(-1));
+            Agenda(tiny, restricted);
+            restricted.ConfirmMatchdayPlan(owner, game.Id, MatchdayPlanCatalog.AwayRail);
+            restricted.AdvanceTo(game.Date);
+            Assert.NotEmpty(restricted.MatchdayPlanFor(owner, game.Id)!.Outcome!.LeftBehind);
+        }
+        restricted.AdvanceTo(calendar.Last().Date);
+        Assert.Equal(MembershipStatus.InactiveMember, Reload(tiny).Organizations[owner].Members[supporter]);
+
+        // Re-staffing instead spreads real places among the same regulars.
+        var relief = CampaignSimulator.ForLivePilot(fork);
+        Agenda(fork, relief);
+        relief.SetTravelDelegate(owner, relief.AvailableDelegates(owner).First());
+        var games = relief.UpcomingMatchdays(owner).ToArray();
+        foreach (var game in games.Where(g => g.AwayClubId == fork.Organizations[owner].ClubId))
+        {
+            Visit(fork, relief, game);
+            var paid = relief.MatchdayPlanFor(owner, game.Id)!;
+            Assert.True(paid.Capacity >= paid.Outcome!.EligibleRoster);
+        }
+        if (fork.CurrentDate < games.Last().Date) relief.AdvanceTo(games.Last().Date);
+        var recovered = Reload(fork);
+        var term = recovered.Seasons.Single(s => s.FixtureIds.Contains(games[0].Id));
+        var rotated = CampaignSimulator.ForLivePilot(recovered).TravelReviews(owner, term.Id);
+        Assert.NotEmpty(rotated);
+        Assert.All(rotated.Values, r => Assert.True(r.Visits >= r.Missed));
+        Assert.Contains(recovered.History, h => h.Type == SeasonOffice.Returned && h.RelatedEntityIds.Last() == onBreak.Id.Value);
+        Assert.Equal(MembershipStatus.RegularMember, recovered.Organizations[owner].Members[supporter]);
+        Assert.Contains(world.History, h => h.Type == SeasonOffice.Resigned && h.RelatedEntityIds.Last() == onBreak.Id.Value);
+        var request = world.History.First(h => h.Type == SeasonOffice.Dispute);
+        var person = new CharacterId(request.RelatedEntityIds.ElementAt(1));
+        var season = new SeasonId(request.RelatedEntityIds.ElementAt(2));
+        var row = sim.TravelReviews(owner, season)[person];
+        Assert.Equal(1, row.Visits);
+        Assert.Equal(2, row.Missed);
+        Assert.Equal(3, row.UnservedSeasons);
+        Assert.True(row.Recurring);
+        Assert.Equal(request.RelatedEntityIds.Last(), row.LastShort!.Value.Value);
+        Assert.Contains(world.History, h => h.Type == SeasonOffice.Repaired);
+        world = Reload(world);
+        Assert.Equal(row, CampaignSimulator.ForLivePilot(world).TravelReviews(owner, season)[person]);
+        var at = world.History.FindIndex(h => h.Id == request.Id);
+        var proof = request.RelatedEntityIds.ToArray();
+        proof[^1] = world.History.First(h => h.Type == SeasonOffice.Short && h.Date.Year != request.Date.Year).Id.Value;
+        world.History[at] = request with { RelatedEntityIds = proof };
+        Assert.Throws<InvalidDataException>(() => Reload(world));
+    }
+
+    [Fact]
     public void Advance_payment_is_not_a_second_bill_and_real_work_informs_the_budget()
     {
         var world = FirstSeason();

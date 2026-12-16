@@ -17,6 +17,72 @@ public sealed partial class CampaignSimulator
         _world.History.FindLast(h => SeasonOffice.IsReview(h.Type) && h.RelatedEntityIds.First() == group.Value
             && h.RelatedEntityIds.ElementAt(1) == person.Value);
 
+    public readonly record struct TravelReview(int Visits, int Missed, int UnservedSeasons, EventId? LastShort)
+    {
+        public bool Recurring => Missed > Visits && UnservedSeasons >= RepeatedShortageSeasons;
+    }
+
+    /// <summary>Compare paid receipts for this member and competition. An empty
+    /// vehicle place, an unbooked fixture or a ticket refusal has no staffing claim.</summary>
+    public IReadOnlyDictionary<CharacterId, TravelReview> TravelReviews(OrganizationId owner, SeasonId selected)
+    {
+        var current = _world.Seasons.First(s => s.Id == selected);
+        var result = new Dictionary<CharacterId, TravelReview>();
+        if (current.CompletedOn is not { } date || !IsPlayerControlled(owner)) return result;
+        var club = GetOrganization(owner).ClubId;
+        var seasons = _world.Seasons.Where(s => s.CompetitionId == current.CompetitionId && s.CompletedOn <= date
+                && s.CompletedOn?.Year > date.Year - SeatReviewYears && s.Participants.Contains(club))
+            .OrderByDescending(s => s.CompletedOn).Take(SeatReviewYears).ToArray();
+        var trips = _world.MatchdayPlans.Where(p => p.OrganizationId == owner && p.Cost > 0
+                && p.Venue == MatchdayVenue.Away && p.Cancellation == null && p.Outcome != null)
+            .ToLookup(p => p.FixtureId);
+        var shortfalls = _world.History.Where(h => h.Type == SeasonOffice.Short && h.RelatedEntityIds.First() == owner.Value
+                && h.Date <= date && h.Date.Year > date.Year - SeatReviewYears)
+            .ToDictionary(h => h.RelatedEntityIds.ElementAt(1));
+        // A resolved case is a fresh start. An old short list cannot reopen
+        // the same complaint every time a later departure is short of hands.
+        var resolved = _world.History.Where(h => h.Type is SeasonOffice.Repaired or SeasonOffice.Returned
+                && h.RelatedEntityIds.First() == owner.Value && h.Date < date && h.Date.Year > date.Year - SeatReviewYears)
+            .GroupBy(h => h.RelatedEntityIds.ElementAt(1)).ToDictionary(g => g.Key, g => g.Max(h => h.Date));
+        foreach (var season in seasons)
+        {
+            var paid = season.FixtureIds.SelectMany(id => trips[id]).Select(p => p.Outcome!)
+                .OrderBy(t => t.ResolvedOn).ToArray();
+            var attended = paid.SelectMany(t => t.Attendees).ToLookup(id => id);
+            var claims = paid.Where(t => shortfalls.ContainsKey(t.HistoryId.Value))
+                .SelectMany(t => shortfalls[t.HistoryId.Value].RelatedEntityIds.Skip(2)
+                    .Select(person => (Id: new CharacterId(person), Proof: shortfalls[t.HistoryId.Value].Id)))
+                .ToLookup(item => item.Id);
+            // Only a current paid shortage can start an issue. Older seasons
+            // contribute at most one observation each to the same person's file.
+            foreach (var person in claims.Select(g => g.Key))
+            {
+                if (season.Id != selected && (!result.ContainsKey(person)
+                    || season.CompletedOn <= resolved.GetValueOrDefault(person.Value))) continue;
+                var missed = claims[person].Count();
+                var served = attended[person].Count();
+                var row = season.Id == selected
+                    ? new TravelReview(served, missed, 0, claims[person].Last().Proof) : result[person];
+                result[person] = missed > served ? row with { UnservedSeasons = row.UnservedSeasons + 1 } : row;
+            }
+        }
+        return result;
+    }
+
+    // One ordinary regular can rotate one repeat journey. A return needs
+    // enough distinct turns to avoid a fresh deficit. Do not borrow places
+    // from the working crew, protected applicants or anyone already missing out.
+    private static int SharedTurns(Organization group, MatchdayPlan[] away,
+        IReadOnlyDictionary<CharacterId, TravelReview> missed, HashSet<CharacterId> protectedMembers)
+    {
+        if (away.Length < 3 || missed.Values.Any(r => r.Missed > r.Visits)
+            || away.Sum(p => p.Outcome!.LeftBehind.Count) != missed.Values.Sum(r => r.Missed)) return 0;
+        var regulars = group.Members.Count(m => m.Value == MembershipStatus.RegularMember
+            && m.Key != group.LeaderId && !protectedMembers.Contains(m.Key)
+            && away.All(p => p.Outcome!.Attendees.Contains(m.Key)));
+        return regulars / ((away.Length + 1) / 2);
+    }
+
     private void ReviewVolunteers(Organization group, LeagueSeason season)
     {
         if (!ManagementSeason(group) || !HasIntake(group) || LeadershipQuestionPending(group.Id)
@@ -30,8 +96,7 @@ public sealed partial class CampaignSimulator
         if (plans.Length == 0) return;
         var work = plans.SelectMany(p => p.Outcome!.Attendees).ToLookup(id => id);
         var away = plans.Where(p => p.Venue == MatchdayVenue.Away).ToArray();
-        var missed = _world.History.Where(h => h.Type == SeasonOffice.Short && h.RelatedEntityIds.First() == group.Id.Value
-            && h.Date.Year == day.Year).SelectMany(h => h.RelatedEntityIds.Skip(2)).ToHashSet();
+        var missed = TravelReviews(group.Id, season.Id);
         var roster = MatchdayRoster(group).ToHashSet();
         var known = _world.History.Where(h => SeasonOffice.IsReview(h.Type) && h.RelatedEntityIds.First() == group.Id.Value)
             .ToLookup(h => new CharacterId(h.RelatedEntityIds.ElementAt(1)));
@@ -39,6 +104,8 @@ public sealed partial class CampaignSimulator
         var chair = group.LeaderId;
         var protectedMembers = _world.MembershipCandidacies.Where(b => b.OrganizationId == group.Id && b.IsOpen
             && b.Recommendation != null).Select(b => b.Recommendation!.RecommenderId).ToHashSet();
+        var fullyCovered = away.Length >= 2 && away.All(p => p.Outcome!.LeftBehind.Count == 0);
+        var shared = SharedTurns(group, away, missed, protectedMembers);
         var observed = new HashSet<CharacterId>();
         void Minute(string type, CharacterId who, string cause, EventId proof)
         {
@@ -60,10 +127,11 @@ public sealed partial class CampaignSimulator
             {
                 if (prior.Date.Year >= day.Year) continue;
                 var ally = roster.Any(id => TieOf(member,id) is { Known:true, Trust:>=20 });
-                // A delivered list may still contain unfilled paid seats.
-                // A return needs an ally or actual coverage, not just an order.
-                if (collective >= 2 && (ally || away.Length >= 2 && missed.Count == 0))
+                // Two tiny sold-out charters can leave the entire waiting list
+                // behind without a single paid shortage. Both receipts matter.
+                if (collective >= 2 && (ally || fullyCovered || shared > 0))
                 {
+                    if (!ally && !fullyCovered) shared--;
                     ChangeMembershipStatus(group.Id, member, MembershipStatus.RegularMember);
                     roster.Add(member);
                     Minute(SeasonOffice.Returned, member, "returned after a season away when the group had help again.", prior.Id);
@@ -94,19 +162,22 @@ public sealed partial class CampaignSimulator
                 continue;
             }
             if (status != MembershipStatus.RegularMember || away.Length < 2) continue;
-            if (missed.Contains(member.Value) && !away.Any(p => p.Outcome!.Attendees.Contains(member)))
+            var review = missed.GetValueOrDefault(member);
+            var openRequest = prior?.Type == SeasonOffice.Dispute;
+            if (review.LastShort is { } cause && (review.Visits == 0 || review.Recurring
+                || openRequest && review.Missed > review.Visits))
             {
-                var cause = _world.History.FindLast(h => h.Type == SeasonOffice.Short && h.Date.Year == day.Year
-                    && h.RelatedEntityIds.First() == group.Id.Value && h.RelatedEntityIds.Skip(2).Contains(member.Value))!;
                 if (prior?.Type == SeasonOffice.Dispute && prior.Date.Year == day.Year - 1)
                 {
                     ChangeMembershipStatus(group.Id, member, MembershipStatus.InactiveMember);
                     roster.Remove(member);
-                    Minute(SeasonOffice.Leave, member, "took a break after missing every away trip in two successive seasons.", prior.Id);
+                    Minute(SeasonOffice.Leave, member, "took a break after a second season with an unresolved request for paid away places.", prior.Id);
                 }
                 else
                 {
-                    Minute(SeasonOffice.Dispute, member, "asked for help after a season without an away place.", cause.Id);
+                    Minute(SeasonOffice.Dispute, member, review.Visits == 0
+                        ? "asked for help after a season without an away place."
+                        : $"asked for help on the away list. Paid places missed · {review.Missed}. Journeys made · {review.Visits}.", cause);
                     if (chair is { } leader) ShiftPersonalTie(member,leader,-3,-1,true);
                 }
             }

@@ -64,14 +64,21 @@ public sealed partial class CampaignSimulator
         if (Math.Min(held, work.Places) == ready.Count)
             return ready.OrderByDescending(id => id == group.LeaderId).ThenByDescending(id => id == contact).ToArray();
         var last = new Dictionary<CharacterId,DateOnly>();
+        // Several people often share the same last departure. Prefer the
+        // supporter who has had fewer paid turns in this competition season.
+        var season = _world.Seasons.FirstOrDefault(s => s.FixtureIds.Contains(fixture.Id))?.FixtureIds.ToHashSet();
+        var turns = new Dictionary<CharacterId,int>();
         foreach (var trip in _world.MatchdayPlans)
             if (trip.OrganizationId == group.Id && trip.Venue == MatchdayVenue.Away && trip.Cost > 0
                 && trip.Outcome is { } visit && visit.ResolvedOn < fixture.Date)
                 foreach (var id in visit.Attendees)
+                {
                     if (visit.ResolvedOn > last.GetValueOrDefault(id)) last[id] = visit.ResolvedOn;
+                    if (season?.Contains(trip.FixtureId) == true) turns[id] = turns.GetValueOrDefault(id) + 1;
+                }
         return ready.OrderByDescending(id => id == group.LeaderId).ThenByDescending(id => id == contact)
             .ThenByDescending(id => held > CommitteePlaces && IsTravelHelper(group, id))
-            .ThenBy(id => last.GetValueOrDefault(id)).ToArray();
+            .ThenBy(id => last.GetValueOrDefault(id)).ThenBy(id => turns.GetValueOrDefault(id)).ToArray();
     }
 
     private TravelWork RotaFor(Organization group, Fixture fixture, IReadOnlyList<CharacterId> ready)

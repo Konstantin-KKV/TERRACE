@@ -123,6 +123,31 @@ public partial class MainScene
             AccessibilityName = BiographyText("Filter register by name", "Фильтр состава по имени")
         };
         index.AddChild(search);
+        var concerns = _world.History.Where(h => SeasonOffice.IsReview(h.Type) && h.RelatedEntityIds.First() == group.Id.Value
+                && h.RestrictedTo?.Contains(group.Id) == true)
+            .GroupBy(h => new CharacterId(h.RelatedEntityIds.ElementAt(1))).Select(g => g.Last())
+            .Where(h => h.Type is SeasonOffice.Dispute or SeasonOffice.Leave)
+            .ToDictionary(h => new CharacterId(h.RelatedEntityIds.ElementAt(1)));
+        var cases = current.Where(m => concerns.ContainsKey(m.Key)).ToList();
+        bool onlyConcerns = false;
+        Button showCases = null;
+        if (cases.Count > 0)
+        {
+            var paused = cases.Count(k => concerns[k.Key].Type == SeasonOffice.Leave);
+            var active = cases.Count - paused;
+            showCases = new Button
+            {
+                Name = "office-request-filter", ToggleMode = true,
+                Text = BiographyText($"Away requests · {active}   /   On a break · {paused}",
+                    $"Обращения по местам · {active}   /   Перерыв · {paused}"),
+                TooltipText = BiographyText("Filter members with unresolved travel issues", "Показать участников с проблемами на выездах"),
+                ThemeTypeVariation = TerraceDesign.PaperLink, SizeFlagsHorizontal = SizeFlags.ShrinkBegin,
+                MouseDefaultCursorShape = CursorShape.PointingHand
+            };
+            index.AddChild(showCases);
+            showCases.SetMeta("requests", active);
+            showCases.SetMeta("paused", paused);
+        }
         var list = NewList(175);
         list.Name = "group-register-members";
         list.CustomMinimumSize = new Vector2(220, 175);
@@ -203,6 +228,32 @@ public partial class MainScene
             }
             if (_simulator.LatestService(group.Id,person.Id) is { } rotaEntry)
                 FieldLine(dossier, MatchDate(rotaEntry.Date), OfficeText(rotaEntry));
+            if (concerns.TryGetValue(person.Id, out var issue))
+            {
+                var season = new SeasonId(issue.RelatedEntityIds.ElementAt(2));
+                var review = _simulator.TravelReviews(group.Id, season).GetValueOrDefault(person.Id);
+                if (review.LastShort is { } proof)
+                {
+                    var detail = BiographyText(
+                        $"Trips that season · {review.Visits}   /   Paid places missed · {review.Missed}   /   Seasons short in five · {review.UnservedSeasons}",
+                        $"Выезды за сезон · {review.Visits}   /   Мест не подтвердили · {review.Missed}   /   Сезонов с нехваткой мест из пяти · {review.UnservedSeasons}");
+                    var receipt = RoomLink(dossier, detail, () => OpenArchiveRecord(proof));
+                    receipt.Name = "office-request-proof";
+                    receipt.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+                    receipt.Alignment = HorizontalAlignment.Left;
+                    receipt.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+                    receipt.SetMeta("member", person.Id.Value.ToString());
+                    receipt.SetMeta("visits", review.Visits);
+                    receipt.SetMeta("missed", review.Missed);
+                    receipt.SetMeta("seasons", review.UnservedSeasons);
+                    var recovery = issue.Type == SeasonOffice.Leave
+                        ? BiographyText("A return needs group activity and a trusted friend, full attendance on two or more trips, or enough regulars able to share their turns.",
+                            "Для возвращения нужны общие дела и поддержка друга, два или больше выездов полным составом либо возможность делить места по очереди.")
+                        : BiographyText("Check the crew on the next two away trips. Another season with more missed places than journeys can lead to a break.",
+                            "Проверьте состав дежурных на двух ближайших выездах. Если сорванных мест снова будет больше, чем поездок, участник может взять перерыв.");
+                    OverviewLabel(dossier, recovery, 18, Ink).Name = "office-request-help";
+                }
+            }
             if (person.SteppedBackOn is { } retiredOn)
                 FieldLine(dossier, BiographyText("Stepped back", "Оставил должности"), MatchDate(retiredOn));
             var admission = _world.MembershipCandidacies.LastOrDefault(bid => bid.OrganizationId == group.Id &&
@@ -267,6 +318,7 @@ public partial class MainScene
                 var id = current[i].Key;
                 var person = _world.Characters[id];
                 var name = namesakes.Contains(id) ? $"{person.Name}  ·  {person.BirthDate:dd.MM.yyyy}" : person.Name;
+                if (onlyConcerns && !concerns.ContainsKey(id)) continue;
                 if (!name.Contains(term, StringComparison.OrdinalIgnoreCase)) continue;
                 matches.Add(i);
                 list.AddItem(name, SupporterMark(id));
@@ -284,6 +336,11 @@ public partial class MainScene
         }
         list.ItemSelected += row => ShowMember(matches[(int)row]);
         search.TextChanged += Filter;
+        if (showCases != null) showCases.Toggled += pressed =>
+        {
+            onlyConcerns = pressed;
+            Filter(search.Text);
+        };
         Filter(string.Empty);
     }
 
