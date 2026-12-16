@@ -9,3 +9,8 @@ Start from a fresh test profile. Keep the [eleven pilot controls](PHASE_73_PLAYT
 5. For a changing restriction compare two seeds, preserve a past decision and check how attendance and budget respond. Examine dissent and recovery over time.
 
 Use [acceptance cases](PHASE_8_ACCEPTANCE_MATRIX.md) to determine which paths are actually available. Report missing pathways explicitly. Collect the first unclear action, any unexpected debit, reasons to replay, cultural observations and listening fatigue. Automated checks cannot establish enjoyment.
+
+- In regional setup search Ниш and distinguish the two stands by typing Rani. Select Teodor Jović in personal mode. Compare older group prices to a short trip. Play the last regular round on 20 March 2027, inspect the title or survival pool and check the new league after 22 May.
+- In Germany try Dresden and Papierkahn, choose Milan Auerbach. Compare the dates in the two divisions with the first August round. Travel reserves personal time. Follow the season from the real world panel, then return to the same group after loading.
+- At the ordinary HQ press F1 and start its three-stop tour. Try ordinary navigation first. Check that only the actual object earns the step. Pause before the museum, reload, continue. In the studio compare manual placement and snapping. Leave an unsaved revision, reopen its exact parent, check locks and recover intentionally.
+- [Personal reporting](PHASE_8_PRESS.md), [policy hearing](PHASE_8_ACCESS_POLICY.md) and [annual awards](PHASE_8_YEARBOOK.md) have distinct controls and outcome checks.
