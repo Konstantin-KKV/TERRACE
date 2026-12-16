@@ -57,6 +57,7 @@ func run() -> void:
         "Broken personal connection"):return
     if OS.get_cmdline_user_args().has("--journal"):
         if not await check_journal(saved.PersonalCareer):return
+        print("GODOT SECTION JOURNAL PASS ",choose("EN","RU")," ",root.size," visits=2 entries=6 source=returned purchase=linked")
     print("GODOT SECTION CONTACT PASS ",choose("EN","RU")," ",root.size," visits=2 conversation=2h shift=3h")
     root.close_requested.emit()
 

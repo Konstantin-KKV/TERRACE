@@ -1,8 +1,13 @@
 """Log and viewport gates against false-positive native passes."""
+from contextlib import redirect_stderr, redirect_stdout
+import io
 from pathlib import Path
+from subprocess import CompletedProcess
 import tempfile
 import unittest
-from phase8_native import CASES, PROOFS, SIZES, SLOT_OPTIONS, verdict
+from unittest.mock import patch
+import phase8_native
+from phase8_native import CASES, HANDOVER_SLOTS, PROOFS, SIZES, SLOT_OPTIONS, verdict
 
 
 class TestPhase8Gate(unittest.TestCase):
@@ -27,8 +32,10 @@ class TestPhase8Gate(unittest.TestCase):
             return verdict(0, log, case, lang, size, captures)
 
     def test_recent_observers_require_their_own_ordered_outcomes_and_evidence(self):
-        names = {"sandbox", "localportrait", "symbols", "artcredit", "cupcredit", "favourites",
-                 "jointcover", "society", "shift", "newjob", "pledge", "rail"}
+        names = {"signedvote", "signednote", "shirts", "civic", "sandbox", "localportrait", "symbols", "artcredit", "cupcredit", "favourites",
+                 "jointcover", "society", "shift", "newjob", "pledge", "rail", "symboloptions",
+                 "sectionfriend", "sectionprints", "chapter", "chaptergift", "chapterskip",
+                 "apprentice", "apprenticepass", "apprenticefree", "apprenticeadmit"}
         self.assertEqual(set(PROOFS), names)
         for case in sorted(names):
             lines, stages = PROOFS[case]
@@ -40,11 +47,86 @@ class TestPhase8Gate(unittest.TestCase):
                     self.assertNotEqual(self.check_proof(case,log+" incomplete",lang), "pass")
                     self.assertNotEqual(self.check_proof(case,log+"\n"+expected[-1],lang), "pass")
                     self.assertNotEqual(self.check_proof(case,log.replace(str(size),"(1, 1)"),lang), "pass")
-                    self.assertEqual(self.check_proof(case,log,lang,stages[-1]), "missing capture "+stages[-1]+".png")
+                    for missing in stages:
+                        self.assertEqual(self.check_proof(case,log,lang,missing), "missing capture "+missing+".png")
                     if len(lines)>1:
                         for fragment in expected:
                             self.assertNotEqual(self.check_proof(case,fragment,lang), "pass")
                         self.assertNotEqual(self.check_proof(case,"\n".join(reversed(expected)),lang), "pass")
+
+    def test_journal_requires_a_completed_source_return_and_display_requires_a_ledger(self):
+        self.assertEqual(CASES["sectionfriend"], ("section_friend", "SECTION CONTACT", ["--journal"]))
+        contact = "GODOT SECTION CONTACT PASS RU (1280, 720) visits=2 conversation=2h shift=3h"
+        journal = "GODOT SECTION JOURNAL PASS RU (1280, 720) visits=2 entries=6 source=returned purchase=linked"
+        self.assertEqual(self.check_proof("sectionfriend", journal+"\n"+contact), "pass")
+        self.assertNotEqual(self.check_proof("sectionfriend", contact), "pass")
+        self.assertNotEqual(self.check_proof("sectionfriend", journal.replace("entries=6","entries=5")+"\n"+contact), "pass")
+        paid = "GODOT SECTION PRINT PASS (1280, 720) RU football=blocked paid=16.0 revision=1 shown=1 reload=2 ledger=linked"
+        self.assertEqual(self.check_proof("sectionprints",paid),"pass")
+        for changed in ("paid=16.0", "ledger=linked", "shown=1", "football=blocked"):
+            self.assertNotEqual(self.check_proof("sectionprints",paid.replace(changed,"missing")),"pass")
+
+    def test_private_museum_and_missed_chapters_are_distinct(self):
+        paths = {"chapter": (["--keyboard"],"museum=false"), "chaptergift": (["--museum"],"museum=true"),
+                 "chapterskip": (["--miss"],"missed, left and declined")}
+        for case,(switches, ending) in paths.items():
+            self.assertEqual(CASES[case],("chapter","CHAPTER",switches))
+            for route in paths:
+                line = "GODOT CHAPTER PASS RU (1280, 720) "+ending
+                self.assertEqual(self.check_proof(route,line)=="pass",route==case)
+        self.assertIn("02-receipt",PROOFS["chaptergift"][1])
+        self.assertIn("05-restored",PROOFS["chaptergift"][1])
+
+    def test_optional_symbols_require_originals_privacy_and_reload(self):
+        line = "GODOT SYMBOL OPTIONS PASS EN (1920, 1080) official=1 union=1 historic=1 cancel=1 immutable=1 covers=2 reload=1"
+        self.assertEqual(self.check_proof("symboloptions",line,"en"),"pass")
+        for change in ("immutable=1","cancel=1","covers=2","reload=1"):
+            self.assertNotEqual(self.check_proof("symboloptions",line.replace(change,"missing"),"en"),"pass")
+        self.assertNotEqual(self.check_proof("symbols",line,"en"),"pass")
+
+    def test_admission_requires_a_named_mentor_visible_portrait_and_unchanged_source(self):
+        self.assertEqual(HANDOVER_SLOTS, {"apprentice": "home-lesson.json", "apprenticepass": "gathering-lesson.json",
+                                         "apprenticefree": "gathering-review.json", "apprenticeadmit": "home-review.json"})
+        for case in HANDOVER_SLOTS:
+            self.assertEqual(CASES[case][:2],("handover","BALANCE"))
+            self.assertIn("--capacity",CASES[case][2])
+            self.assertEqual("--decline" in CASES[case][2],case in ("apprenticefree","apprenticepass"))
+            for key in ("--retake","--admit"):
+                self.assertEqual(key in CASES[case][2],case=="apprenticeadmit")
+        lines = ["GODOT ADMISSION FRAME PASS RU (1280, 720) portrait=(4, 3) visible=1",
+                 "GODOT ADMISSION PASS RU (1280, 720) Veronika Nazarova endorsed by Aida Karimova",
+                 "GODOT HANDOVER PASS 2068-07-10 open-candidacy Veronika Nazarova",
+                 "GODOT BALANCE PASS RU 2068-07-10 (1280, 720)"]
+        proof="\n".join(lines)
+        self.assertEqual(self.check_proof("apprenticeadmit",proof),"pass")
+        for bad in ["\n".join(lines[:i]+lines[i+1:]) for i in range(len(lines))] + [
+                proof.replace("(4, 3)", "(2, 1)"), proof.replace("2068-07-10","2068-03-03"),
+                proof.replace("Aida Karimova","another member"), proof.replace("open-candidacy","stay-independent")]:
+            self.assertNotEqual(self.check_proof("apprenticeadmit",bad),"pass")
+
+    def test_prepared_slots_are_explicit_and_never_leak_into_new_careers(self):
+        with tempfile.TemporaryDirectory() as output:
+            folder=Path(output)
+            prefix=["phase8_native.py","--godot","godot","--language","ru","--only","apprenticeadmit"]
+            for extra in ([],["--handover-dir",output]):
+                errors=io.StringIO()
+                with patch("sys.argv",prefix+extra), redirect_stderr(errors), self.assertRaises(SystemExit) as failure:
+                    phase8_native.main()
+                self.assertEqual(failure.exception.code,2)
+                self.assertIn("--handover-dir",errors.getvalue())
+            slot=folder/"home-review.json"
+            slot.write_bytes(b"synthetic test input")
+            paths=[]
+            def run(args,**kw):
+                paths.append(kw["env"].get("TERRACE_QA_CAREER_SLOT"))
+                return CompletedProcess(args,0)
+            args=prefix+["sectionfriend","--handover-dir",output]
+            with patch("sys.argv",args), patch.object(phase8_native,"ROOT",folder), \
+                    patch.dict("os.environ",{"TERRACE_QA_CAREER_SLOT":"inherited"}), \
+                    patch("subprocess.check_output",return_value="fixture"), patch("subprocess.run",side_effect=run), \
+                    redirect_stdout(io.StringIO()):
+                self.assertEqual(phase8_native.main(),1)  # No native captures in this mock.
+            self.assertEqual(paths,[str(slot.resolve()),None])
 
     def test_two_different_branches_cannot_share_a_pass(self):
         self.assertEqual(CASES["newjob"][2], ["--new-job", "--keyboard"])

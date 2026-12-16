@@ -53,6 +53,7 @@ func capacity(before: Dictionary) -> bool:
     if OS.get_cmdline_user_args().has("--admit"):
         if not check(current.Members[guest] > 0 and application[0].Recommendation.CharacterId == teacher,
             "The named mentor must support the explicit admission"): return false
+        print("GODOT ADMISSION PASS ",choose("EN","RU")," ",root.size," ",name_of_guest," endorsed by ",name_of_teacher)
     if not await click("nav-records", true) or not await click("cashbook-archive-index",true): return false
     var search := node("archive-search") as LineEdit
     if not check(search != null and search.is_visible_in_tree(), "Missing archive search"): return false
@@ -83,5 +84,6 @@ func check_application(register: ItemList, guest: String) -> bool:
         "List and file need the same photograph"): return false
     var tile := Vector2i((photo.region.get_center() / photo.atlas.get_size() * 8).floor())
     if not check(tile == Vector2i(4,3), "Expected contact sheet cell 28"): return false
-    print("GODOT ADMISSION FRAME PASS ", portrait.get_global_rect(), " ", last.get_global_rect(), " ", tile)
+    print("Admission bounds ",portrait.get_global_rect()," ",last.get_global_rect())
+    print("GODOT ADMISSION FRAME PASS ",choose("EN","RU")," ",root.size," portrait=",tile," visible=1")
     return true

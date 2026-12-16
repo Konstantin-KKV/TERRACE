@@ -60,11 +60,25 @@ CASES = {
     "sandbox": ("sandbox", "LOCAL WORLD", []),
     "localportrait": ("local_portrait", "LOCAL PORTRAIT", []),
     "symbols": ("symbols", "SYMBOLS", []),
+    "symboloptions": ("symbol_options", "SYMBOL OPTIONS", []),
+    "signedvote": ("symbols", "MOTIF VOTE", ["--hearing","--charter","--keyboard"]),
+    "signednote": ("symbols", "MOTIF VOTE", ["--hearing"]),
+    "shirts": ("shirt", "SHIRT PROVENANCE", []),
+    "civic": ("civic", "CIVIC", []),
     "artcredit": ("yearbook_art", "ART AWARDS", []),
     "cupcredit": ("yearbook_cup", "CUP CREDIT", []),
     "favourites": ("sporting_favourites", "SPORTING FAVOURITES", []),
     "jointcover": ("joint_cover", "JOINT COVER", []),
     "society": ("society", "SOCIETY", []),
+    "sectionfriend": ("section_friend", "SECTION CONTACT", ["--journal"]),
+    "sectionprints": ("section_prints", "SECTION PRINT", []),
+    "chapter": ("chapter", "CHAPTER", ["--keyboard"]),
+    "chaptergift": ("chapter", "CHAPTER", ["--museum"]),
+    "chapterskip": ("chapter", "CHAPTER", ["--miss"]),
+    "apprentice": ("handover", "BALANCE", ["--capacity", "--keyboard"]),
+    "apprenticepass": ("handover", "BALANCE", ["--capacity", "--decline"]),
+    "apprenticefree": ("handover", "BALANCE", ["--capacity", "--decline", "--keyboard"]),
+    "apprenticeadmit": ("handover", "BALANCE", ["--capacity", "--retake", "--admit", "--keyboard"]),
     "shift": ("away_shift", "AWAY SHIFT", []),
     "newjob": ("away_shift", "AWAY SHIFT", ["--new-job", "--keyboard"]),
     "pledge": ("away_shift", "AWAY SHIFT", ["--league", "--keyboard"]),
@@ -76,19 +90,35 @@ SLOT_OPTIONS = {
     "shift": "shift", "newjob": "shift", "pledge": "league", "rail": "league",
 }
 
+# File names are emitted by the StandHandover tests in a caller-supplied empty directory.
+HANDOVER_SLOTS = {
+    "apprentice": "home-lesson.json", "apprenticepass": "gathering-lesson.json",
+    "apprenticefree": "gathering-review.json", "apprenticeadmit": "home-review.json",
+}
+
 # Exact Godot lines in observer order. Some child observers return to the parent
 # for a final check (including a digest check on prepared career slots).
 ART = "ART CAREER PASS {size} {lang} work=3h artist=12 contributor=4 displays=1"
 COURT = "COURT PASS {lang} {size} classes, withdrawal, semifinal, placement, history, save/load"
 JULY = "BALANCE PASS {lang} 2026-07-15 {size}"
 JANUARY = "BALANCE PASS {lang} 2027-01-06 {size}"
+BALLOT_IMAGES = ["01-register","02-workshop","03-submit","04-opposition","05-accepted","05-linked","06-reload"]
 PROOFS = {
+    "signedvote": (["MOTIF VOTE PASS {lang} {size} disputed=1 charter=true paid=1 reload=1"], BALLOT_IMAGES),
+    "signednote": (["MOTIF VOTE PASS {lang} {size} disputed=1 charter=false paid=1 reload=1"], BALLOT_IMAGES),
+    "shirts": (["SHIRT PROVENANCE PASS {lang} {size} 3 receipts, fee 3 + 3, purchase 23.0"],
+               ["00-admission","01-claim","02-review","03-contradiction","04-fee","05-inconclusive",
+                "06-owned","06b-debit","07-demand","08-reloaded"]),
+    "civic": (["CIVIC PASS {lang} {size} independently dated reviews, two admitted and reload"],
+              ["01-start","02-opening","03-neighbour","04-hearing","05-visit","06-october","07-archive"]),
     "sandbox": (["LOCAL WORLD PASS {lang} {size} countries=2 user_clubs=8 fixtures=36 protected=1"],
                 ["01-local", "02-invalid", "03-checked", "04-hq", "05-slot", "06-world", "07-opponent"]),
     "localportrait": (["LOCAL PORTRAIT PASS {lang} {size} initials P-267 reload restored"],
                       ["01-chosen", "02-return"]),
     "symbols": (["SYMBOLS PASS {lang} {size} dated country, union, regional artwork, private covers and reload"],
                 ["01-register", "02-workshop", "03-personal", "04-yearbook"]),
+    "symboloptions": (["SYMBOL OPTIONS PASS {lang} {size} official=1 union=1 historic=1 cancel=1 immutable=1 covers=2 reload=1"],
+                      ["01-preference", "02-country", "03-association", "04-history", "05-original", "06-notebook", "07-yearbook"]),
     "artcredit": ([ART, "ART AWARDS PASS {size} {lang} brief=f5d8c4470b7ef11e35a76973411af36a quality=44"],
                   ["06-credit", "07-played", "08-credit", "09-original", "10-closed"]),
     "cupcredit": (["CUP CREDIT PASS {lang} {size} place=4 semifinal-only=1", COURT],
@@ -99,6 +129,31 @@ PROOFS = {
                    ["06-credit", "07-played", "08-quote", "09-share", "10-ledger"]),
     "society": (["SOCIETY PASS {lang} {size} hockey, football excluded, basketball, two receipts and reload"],
                 ["01-football-or-hockey", "02-football-locked", "03-gate", "04-basketball"]),
+    "sectionfriend": (["SECTION JOURNAL PASS {lang} {size} visits=2 entries=6 source=returned purchase=linked",
+                       "SECTION CONTACT PASS {lang} {size} visits=2 conversation=2h shift=3h"],
+                      ["01-other-stand", "02-exchange", "03-shift", "04-filed", "05-year", "06-journal", "07-proof"]),
+    "sectionprints": (["SECTION PRINT PASS {size} {lang} football=blocked paid=16.0 revision=1 shown=1 reload=2 ledger=linked"],
+                      ["01-football", "02-terms", "03-paid", "04-outcome", "05-ledger"]),
+    "chapter": (["CHAPTER PASS {lang} {size} museum=false"],
+                ["01-opening", "02-choice", "03-waiting"]),
+    "chaptergift": (["CHAPTER PASS {lang} {size} museum=true"],
+                    ["01-opening", "02-choice", "02-receipt", "03-museum", "04-show", "05-restored"]),
+    "chapterskip": (["CHAPTER PASS {lang} {size} missed, left and declined"],
+                    ["01-opening", "02-choice", "03-skipped"]),
+    "apprentice": (["HANDOVER PASS 2067-07-24 teach-and-follow Veronika Nazarova",
+                    "BALANCE PASS {lang} 2067-07-24 {size}"],
+                   ["01-agenda", "03-receipt"]),
+    "apprenticepass": (["HANDOVER PASS 2067-10-03 keep-private Veronika Nazarova",
+                        "BALANCE PASS {lang} 2067-10-03 {size}"],
+                       ["01-agenda", "03-receipt"]),
+    "apprenticefree": (["HANDOVER PASS 2068-03-03 stay-independent Veronika Nazarova",
+                        "BALANCE PASS {lang} 2068-03-03 {size}"],
+                       ["01-agenda", "03-receipt"]),
+    "apprenticeadmit": (["ADMISSION FRAME PASS {lang} {size} portrait=(4, 3) visible=1",
+                         "ADMISSION PASS {lang} {size} Veronika Nazarova endorsed by Aida Karimova",
+                         "HANDOVER PASS 2068-07-10 open-candidacy Veronika Nazarova",
+                         "BALANCE PASS {lang} 2068-07-10 {size}"],
+                        ["01-agenda", "02-bid", "03-receipt"]),
     "shift": (["AWAY SHIFT PASS {lang} changed=false day=2026-07-22 debits=1 stamps=1", JULY],
               ["01-terms", "02-signed", "03-worked"]),
     "newjob": (["AWAY SHIFT PASS {lang} changed=true day=2026-07-23 debits=0 stamps=0", JULY],
@@ -191,19 +246,24 @@ def main():
     parser.add_argument("--regional-slot", type=Path, help="Synthetic output of Terrace.CityStudy --regional-slot")
     parser.add_argument("--shift-slot", type=Path, help="Synthetic opening/shift.json.gz from Terrace.ShiftStudy --slot")
     parser.add_argument("--league-slot", type=Path, help="Terrace.ShiftStudy --compare synthetic fixture ending 0089.json.gz")
+    parser.add_argument("--handover-dir", type=Path, help="Four fresh synthetic TERRACE_QA_HANDOVER_OUT slots from StandHandover")
     parser.add_argument("--only", nargs="+", choices=list(CASES))
     parser.add_argument("--timeout", type=int, default=240, help="Wall time limit per route in seconds")
     args = parser.parse_args()
     if not args.godot or args.timeout < 1:
         parser.error("Supply Godot .NET with --godot and a positive timeout.")
     slots = {key: getattr(args, flag+"_slot") for key, flag in SLOT_OPTIONS.items()}
+    slots.update({key: args.handover_dir / name if args.handover_dir else None for key,name in HANDOVER_SLOTS.items()})
     selected = args.only or [k for k in CASES if k not in slots or slots[k]]
     for key, file in slots.items():
-        if key in selected and not file:
-            flag = SLOT_OPTIONS[key]
-            parser.error(f"{key} requires --{flag}-slot with its prepared synthetic input.")
+        flag = "--handover-dir" if key in HANDOVER_SLOTS else f"--{SLOT_OPTIONS[key]}-slot"
+        if key in selected:
+            if not file:
+                parser.error(f"{key} requires {flag} with its prepared synthetic input.")
+            if not file.is_file():
+                parser.error(f"{key} requires a regular input file from {flag}: {file}")
         if not args.only and not file:
-            print(f"{key} excluded. Supply --{SLOT_OPTIONS[key]}-slot to include this route.")
+            print(f"{key} excluded. Supply {flag} to include this route.")
     base = ROOT / "Local-TERRACE" / "p8" / "native"
     base.mkdir(exist_ok=True,parents=True)
     out = Path(tempfile.mkdtemp(dir=base,prefix="run-"))
@@ -225,10 +285,11 @@ def main():
                 folder.mkdir()
                 log = folder / "run.log"
                 env = dict(os.environ,TERRACE_CAPTURE_DIR=str(folder),TERRACE_QA_DRAIN_MANAGED_SCENES="1")
+                env.pop("TERRACE_QA_CAREER_SLOT",None)
                 if case in slots:
                     env["TERRACE_QA_CAREER_SLOT"] = str(slots[case].resolve(strict=True))
                 cmd = [args.godot,"--path",str(CLIENT),"--windowed","--max-fps","75","--resolution",resolution,
-                       "--rendering-method","gl_compatibility","--audio-driver","Dummy","--quit-after","4600",
+                       "--rendering-method","gl_compatibility","--audio-driver","Dummy","--quit-after","9500" if case in HANDOVER_SLOTS else "4600",
                        "--script",str(ROOT/"tools"/"qa"/("phase8_"+script+"_route.gd")),
                        "--","--language="+lang,"--window-size="+resolution,"--qa-draw",*switches]
                 with log.open("wb") as handle:
