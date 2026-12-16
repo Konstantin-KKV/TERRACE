@@ -1,0 +1,14 @@
+# Phase 8 readiness proposal
+
+**Decision for this checkpoint — proceed with internal playtests. Hold geographic database expansion.** No new region, release, rights clearance, purchase or public deployment has been initiated.
+
+The current engine can preserve an organization, a personal history and separate accounts across 50 years in the pilot. The [regional control](PHASE_72_STARTS.md) also exposed a cash leak that two Moscow seeds could not reveal. Corrected contributions stopped when the selected group's cash was 1,366.80. All 66 measured peer rows matched the control. This is a reason to run varied starts before adopting additional leagues.
+
+## Questions to resolve before increasing scale
+
+1. **Can the player recover without always appointing the first available coordinator?** In ten paired starts unassisted expansion lost 31 people every time, while delegated expansion lost none. Try rotating seat priority, limited intake and an unexpected absence in controlled playtests. Preserve both the small creative group and reliable mass travel. Test whether a player can explain a missed place before spending and identify the response afterwards.
+2. **Does a personal career still offer difficult choices?** In 16 of 18 late personal campaigns there were no new group invitations in the last five years. Duties and budgets continued. Compare press, specialist, household and veteran play in [blind sessions](PHASE_72_PLAYTEST_GUIDE.md). Record the last decision that changed a player's plans and the first repeated choice that felt automatic. Evaluate mentor requests tied to actual prior work if the interviews identify a gap.
+3. **Which outcomes are too predictable?** Five of fourteen manager strategies varied on the measured endpoints. Automatic conservative collections still cycle. A hands-off founding pair can remain static. Test with actual player choices, mixed opening ages, unpaid commitments and variable work. Reuse the [balance grid](PHASE_72_BALANCE.md) and independently repeat the regional promotion test. Do not mask fixed incentives with arbitrary departures.
+4. **Can people follow the evidence?** Require a player to distinguish former members from voters, booked seats from confirmed names and personal recognition from formal authority. Confirm the archive remains usable after a handover and when the optional image library is absent.
+
+Use the reported control saves for the decision meeting. A positive handoff requires evidence that multiple viable paths remain intelligible, the main reservation and archive tasks are playable, and the next region's save and economy checks can be repeated. Native Windows and Apple Silicon, independent audio, rights and human feedback stay separately tracked. They do not prevent continued work on the existing pilot. Commercial readiness requires its own review.
