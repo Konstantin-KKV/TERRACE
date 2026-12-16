@@ -16,11 +16,15 @@ public sealed partial class CampaignSimulator
         var selected = _world.SelectedOrganizationId;
         // Settle the selected council first as before. No proposal for a booking,
         // a cancellation or a paid party that did not actually attend.
-        foreach (var owner in PlansForMatch(match).Where(p => p.Cost > 0
+        foreach (var plan in PlansForMatch(match).Where(p => p.Cost > 0
                      && p.Cancellation == null && p.Outcome is { Attendance: > 0 }
                      && (p.OrganizationId == selected || _autonomousSeasonReview))
-                 .Select(p => p.OrganizationId).Distinct().OrderByDescending(id => id == selected).ThenBy(id => id.Value))
-            OfferGroupService(owner);
+                 .DistinctBy(p => p.OrganizationId).OrderByDescending(p => p.OrganizationId == selected).ThenBy(p => p.OrganizationId.Value))
+        {
+            OfferGroupService(plan.OrganizationId);
+            if (plan.OrganizationId == selected && plan.Venue == MatchdayVenue.Home)
+                OfferHandover(plan.OrganizationId,plan.Outcome!.HistoryId);
+        }
     }
 
     private void OfferGroupService(OrganizationId owner)

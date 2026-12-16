@@ -99,6 +99,7 @@ public sealed partial class JsonCampaignStore
     internal const int AwayShiftFormatVersion = 70;
     internal const int JointCoverFormatVersion = 71;
     internal const int SportingMemoryVersion = 72;
+    internal const int HandoverFormatVersion = 73;
     internal const int SocietyVersion = 74;
     internal const int SectionContactVersion = 75;
     public const int CurrentFormatVersion = SectionContactVersion;
@@ -123,13 +124,13 @@ public sealed partial class JsonCampaignStore
             OfficialLetters = world.OfficialLetters.Count > 0 ? world.OfficialLetters : null,
             FormatVersion = world.Career?.SectionFriends != null ? SectionContactVersion
                 : world.Career?.SectionPasses is { Count: > 0 } ? SocietyVersion
+                : world.TriggeredEvents.Any(e => StandHandover.Applies(e.DefinitionId)) ? HandoverFormatVersion
                 : world.Career?.SportingMemories != null ? SportingMemoryVersion
                 : world.Career?.Press?.Publication?.Any(e=>e.Cover!=null)==true ? JointCoverFormatVersion
                 : world.Career?.AwayShifts().Any() == true ? AwayShiftFormatVersion
                 : UsesSymbols(world) ? SymbolFormatVersion
                 : world.Sandbox != null ? SandboxFormatVersion
                 : world.History.Any(h => h.Type == MatchChronicle.Link) ? MatchChronicleFormatVersion
-                : world.Career?.SportingMemories != null ? SportingMemoryVersion
                 : world.Career?.Press?.Publication?.Any(e => e.Contract != null) == true ? PrintSupplierFormatVersion
                 : world.Career?.DesignCommissions is { Count: > 0 } ? DesignCommissionFormatVersion
                 : world.ClubTransitions.Any(t => t.Regional != null) ? RegionalReviewVersion
@@ -598,6 +599,7 @@ public sealed partial class JsonCampaignStore
         RecordPhase("community");
         LoadFanzines(snapshot, world);
         ValidateGroupService(world,snapshot.FormatVersion);
+        ValidateHandover(snapshot.FormatVersion,world);
         LoadHeadquarters(snapshot, world);
         LoadInternationalPrograms(snapshot, world);
         LoadClubInstitutions(snapshot, world);

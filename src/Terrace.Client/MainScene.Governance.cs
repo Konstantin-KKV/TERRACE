@@ -180,11 +180,11 @@ public partial class MainScene
         {
             SetAvailability(AddButton(_recruitButtons, BiographyText("Admit", "Принять в группу"), () => RunRecruitment(
                     () => _simulator.Execute(new AdmitCandidateCommand(organization.Id, characterId)),
-                    $"{view.Name} was admitted to {organization.Name}.")),
+                    BiographyText($"{view.Name} was admitted to {organization.Name}.", $"{view.Name} теперь в составе «{organization.Name}»."))),
                 view.AdmitUnavailableReason);
             AddButton(_recruitButtons, BiographyText("Decline the bid", "Отклонить заявку"), () => RunRecruitment(
                 () => _simulator.Execute(new DeclineCandidateCommand(organization.Id, characterId)),
-                $"{organization.Name} declined {view.Name}'s bid. It is kept on record."));
+                BiographyText($"{organization.Name} declined {view.Name}'s bid. It is kept on record.", $"Группа «{organization.Name}» отклонила заявку {view.Name}. Решение записано.")));
         }
     }
 
@@ -195,8 +195,10 @@ public partial class MainScene
         RunRecruitment(() => vouched = _simulator.SeekRecommendation(organization.Id, characterId, memberId), null);
         if (_recruitError.Visible) return;
         _statusLabel.Text = vouched
-            ? $"{CharacterName(memberId)} vouched for {CharacterName(characterId)}. The bid now qualifies; if admitted, the recruit will owe them."
-            : $"{CharacterName(memberId)} was not prepared to vouch for {CharacterName(characterId)}. The refusal is on record.";
+            ? BiographyText($"{CharacterName(memberId)} vouched for {CharacterName(characterId)}. Admission would leave the recruit in their debt.",
+                $"{CharacterName(memberId)} поручается за {CharacterName(characterId)}. После приёма новичок будет в долгу у поручителя.")
+            : BiographyText($"{CharacterName(memberId)} was not prepared to vouch for {CharacterName(characterId)}. The refusal is on record.",
+                $"{CharacterName(memberId)} не даёт поручительства за {CharacterName(characterId)}. Отказ записан.");
     }
 
     /// <summary>Recruitment commands validate before mutating, so a rejection changes nothing and only shows the reason.</summary>

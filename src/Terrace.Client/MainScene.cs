@@ -1172,7 +1172,8 @@ public partial class MainScene : Control
         var custody = triggered.DefinitionId == ArchiveCustody.Key;
         var returning = StandReturn.Applies(triggered.DefinitionId);
         var service = triggered.DefinitionId == GroupService.Key;
-        _pendingEventDetails.Text = service ? ServiceBrief(triggered) : returning ? StandBrief(triggered) : custody ? CustodyBrief(triggered) : project ? ProjectBrief(triggered) : details;
+        var handover = StandHandover.Applies(triggered.DefinitionId);
+        _pendingEventDetails.Text = handover ? HandoverBrief(triggered) : service ? ServiceBrief(triggered) : returning ? StandBrief(triggered) : custody ? CustodyBrief(triggered) : project ? ProjectBrief(triggered) : details;
 
         ClearChoiceButtons();
         // Only offered choices are listed: an option that needs corroborated knowledge appears once that knowledge is held.
@@ -1180,13 +1181,14 @@ public partial class MainScene : Control
         {
             var eventId = triggered.Id;
             var choiceId = choice.Id;
-            var action = AddButton(_choiceButtons, service ? ServiceLabel(choiceId) : returning ? StandChoice(choice) : custody ? CustodyLabel(choiceId) : project ? ProjectLabel(choiceId) : choice.Label,
+            var action = AddButton(_choiceButtons, handover ? HandoverLabel(choiceId) : service ? ServiceLabel(choiceId) : returning ? StandChoice(choice) : custody ? CustodyLabel(choiceId) : project ? ProjectLabel(choiceId) : choice.Label,
                 () => SubmitEventChoice(eventId, choiceId));
             if (leadership)
             {
                 action.Name = "leadership-choice-" + choice.Id;
                 if (_russian) action.Text = choice.Id == "elect-successor" ? "Выбрать преемника" : "Подтвердить доверие";
             }
+            if (handover) action.Name = "handover-choice-" + choice.Id;
             if (service) action.Name = "service-choice-" + choice.Id;
             if (returning) action.Name = "return-choice-" + choice.Id;
             if (project) action.Name = "project-choice-" + choice.Id;
@@ -1196,7 +1198,7 @@ public partial class MainScene : Control
                 && _choiceButtons.GetChild(_choiceButtons.GetChildCount() - 1) is Button button)
             {
                 button.Disabled = true;
-                button.TooltipText = project || custody || service || returning ? ProjectProblem(reason) : reason;
+                button.TooltipText = handover ? HandoverProblemLabel(reason) : project || custody || service || returning ? ProjectProblem(reason) : reason;
             }
         }
     }
@@ -1229,8 +1231,19 @@ public partial class MainScene : Control
         try
         {
             _simulator.Execute(new ResolveEventCommand(eventId, choiceId));
+            var apprentice = triggered?.DefinitionId == StandHandover.Review && choiceId == StandHandover.Bid;
+            if (apprentice) _selectedSupporterId = triggered.EligibleCharacters[1];
             RefreshAll();
-            _statusLabel.Text = triggered?.DefinitionId == GroupService.Key
+            if (apprentice)
+            {
+                OpenAssemblyAdministration();
+                _candidateList.GrabFocus();
+                _candidateList.EnsureCurrentIsVisible();
+                _campaignScroll.EnsureControlVisible(_candidateList);
+            }
+            _statusLabel.Text = triggered != null && StandHandover.Applies(triggered.DefinitionId)
+                ? BiographyText("Decision recorded", "Решение принято") + " · " + HandoverLabel(choiceId)
+                : triggered?.DefinitionId == GroupService.Key
                 ? BiographyText("Decision recorded", "Решение принято") + " · " + ServiceLabel(choiceId)
                 : triggered != null && StandReturn.Applies(triggered.DefinitionId)
                 ? BiographyText("Decision recorded", "Решение принято") + " · " +
@@ -1246,9 +1259,9 @@ public partial class MainScene : Control
         {
             // The simulation validates before mutating, so the event remains pending; refresh only the decision view.
             RefreshPendingEvents();
-            if (triggered != null && (triggered.DefinitionId == GroupService.Key || StandReturn.Applies(triggered.DefinitionId) || triggered.DefinitionId == TraditionProject.Key || triggered.DefinitionId == ArchiveCustody.Key))
+            if (triggered != null && (StandHandover.Applies(triggered.DefinitionId) || triggered.DefinitionId == GroupService.Key || StandReturn.Applies(triggered.DefinitionId) || triggered.DefinitionId == TraditionProject.Key || triggered.DefinitionId == ArchiveCustody.Key))
             {
-                _statusLabel.Text = ProjectProblem(exception.Message);
+                _statusLabel.Text = StandHandover.Applies(triggered.DefinitionId) ? HandoverProblemLabel(exception.Message) : ProjectProblem(exception.Message);
                 ShowDecisionError(_statusLabel.Text);
                 return;
             }
@@ -1267,6 +1280,7 @@ public partial class MainScene : Control
 
     private string EventTitle(TriggeredEvent triggered) =>
         triggered.DefinitionId.Value == "leadership-crisis" && _russian ? "Вопрос о руководстве группы" :
+        StandHandover.Applies(triggered.DefinitionId) && _russian ? HandoverTitleRu(triggered.DefinitionId) :
         triggered.DefinitionId == GroupService.Key && _russian ? ServiceTitleRu :
         StandReturn.Applies(triggered.DefinitionId) && _russian ? StandTitle(triggered.DefinitionId) :
         triggered.DefinitionId == ArchiveCustody.Key && _russian ? ArchiveCustody.Ru :

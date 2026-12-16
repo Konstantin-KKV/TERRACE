@@ -373,7 +373,7 @@ public sealed partial class CampaignSimulator
         };
         organization.Members[characterId] = MembershipStatus.RegularMember;
         var related = new[] { candidacy.Id.Value, organizationId.Value, characterId.Value };
-        if (trial is not null && (PilotPyramid.IsEnrolled(_world) ||
+        if (trial is not null && (PilotPyramid.IsEnrolled(_world) || HandoverBid(candidacy) ||
             _world.Career?.Commitments.Any(c => c.Kind == CareerCommitmentKind.VouchForTrainee
                 && c.Subject == candidacy.Id.Value) == true)) related = [.. related, trial.Id.Value];
         var history = RecordInternal(organization, "CandidateAdmitted",
@@ -457,7 +457,7 @@ public sealed partial class CampaignSimulator
             .OrderBy(fixture => fixture.Date).ThenBy(fixture => fixture.Id.Value);
         // Preserve the original pilot trial for old-style applications. A
         // sponsored learner cannot inherit it from an unbooked club result.
-        if (!PilotPyramid.IsEnrolled(_world)
+        if (!PilotPyramid.IsEnrolled(_world) && !HandoverBid(candidacy)
             && _world.Career?.Commitments.Any(c => c.Kind == CareerCommitmentKind.VouchForTrainee
                 && c.Subject == candidacy.Id.Value) != true) return played.FirstOrDefault();
 
@@ -506,6 +506,10 @@ public sealed partial class CampaignSimulator
             grounds.Add($"On record: {background.PublicRecord}");
             grounds.Add($"What they say: {background.StatedMotivation}");
         }
+        else if (_world.TriggeredEvents.FirstOrDefault(e => e.OrganizationId == organizationId
+            && e.DefinitionId == StandHandover.Lesson && e.SelectedChoiceId is StandHandover.Teach or StandHandover.Independent
+            && e.EligibleCharacters[1] == characterId) is { } lesson)
+            grounds.Add($"Learned from {Name(lesson.EligibleCharacters[0])} on {lesson.ResolvedOn:yyyy-MM-dd}.");
         else
             grounds.Add("Nothing is on record about how they came to the stand.");
         if (character.Skills.Count > 0)
@@ -535,7 +539,7 @@ public sealed partial class CampaignSimulator
                         : $"{Name(recommendation.RecommenderId)} vouched, but the rules no longer accept that member's word."
                     : "Nobody has vouched yet. A member vouches only for someone they personally trust; a refusal stays on record."));
             var trial = TrialFixture(organization, candidacy);
-            var expanded = PilotPyramid.IsEnrolled(_world);
+            var expanded = PilotPyramid.IsEnrolled(_world) || HandoverBid(candidacy);
             var next = _world.Fixtures
                 .Where(fixture => fixture.Result is null && fixture.Date > candidacy.NominatedOn
                     && (fixture.HomeClubId == organization.ClubId || !expanded && fixture.AwayClubId == organization.ClubId))

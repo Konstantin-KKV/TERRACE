@@ -4,7 +4,7 @@ namespace Terrace.Simulation;
 
 public sealed partial class CampaignSimulator
 {
-    private const int RetirementCrisisAge = 65;
+    private const int RetirementCrisisAge = StandHandover.MentorAge;
     private const int LeadershipCrisisConfidence = 35;
 
     // Taking an office is a personal decision. Being eligible, speaking in

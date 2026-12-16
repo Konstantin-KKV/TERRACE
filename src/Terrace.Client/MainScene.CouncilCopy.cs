@@ -29,6 +29,23 @@ public partial class MainScene
             "Openly says: institutions are not to be trusted." => "Не доверяет официальным организациям.",
             "Openly says: a group should take public stands." => "За публичное выражение позиции группы.",
             "Openly says: a group should keep out of public causes." => "Против участия группы в общественных кампаниях.",
+            "Nothing is on record about how they came to the stand." => "Как попали на трибуну — неизвестно.",
+            _ when text.StartsWith("Learned from ", StringComparison.Ordinal) => text.Replace("Learned from ", "Наставник · ").Replace(" on ", " · "),
+            _ when text.StartsWith("Known for: ", StringComparison.Ordinal) => text.Replace("Known for: ", "Опыт · ")
+                .Replace("cultural work", "культурная работа").Replace("community work", "общественная работа")
+                .Replace("finance", "финансы").Replace("logistics", "логистика").Replace("strategy", "стратегия")
+                .Replace("mentorship", "наставничество"),
+            _ when text.StartsWith("Known tie: ", StringComparison.Ordinal) => text.Replace("Known tie: ", "Связь · ")
+                .Replace(" thinks well of ", " хорошо отзывается о ").Replace(" trusts ", " доверяет ")
+                .Replace(" knows ", " лично знает ").Replace(" is wary of ", " с осторожностью относится к "),
+            _ when text.Contains(" vouched on ", StringComparison.Ordinal) => text.Replace(" vouched on ", " · поручительство от ")
+                .Replace("If admitted, the recruit will owe them.", "После приёма новичок будет в долгу у поручителя."),
+            _ when text.StartsWith("One trial place opens when the group attends a booked home fixture. Next home match: ", StringComparison.Ordinal)
+                => text.Replace("One trial place opens when the group attends a booked home fixture. Next home match: ",
+                    "На домашний матч с участием группы есть одно пробное место. Ближайшая игра · ").Replace(" on ", " · "),
+            _ when text.StartsWith("Stood with the group at ", StringComparison.Ordinal)
+                => text.Replace("Stood with the group at ", "Пробный матч · ").Replace(" on ", " · ").Replace("Owes nobody.", "Без поручителя."),
+            "Not possible: no further matches are scheduled." => "Новых матчей в календаре пока нет.",
             "No tie between them and any of our members is known." => "Связей с участниками группы пока не выявлено.",
             "No member's regard for them is known." => "Отношение других участников неизвестно.",
             "Raised the challenge." => "Инициатор пересмотра.",

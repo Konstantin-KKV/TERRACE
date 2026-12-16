@@ -917,6 +917,11 @@ public partial class MainScene
         "ChantTraditionEstablished" => BiographyText("Chant tradition established","Новая традиция трибуны"),
         "ChantTraditionRevived" => BiographyText("Chant tradition revived","Возвращение заряда"),
         MatchChronicle.Link => BiographyText("Two generations on the stand","Два поколения на трибуне"),
+        StandHandover.Invitation => BiographyText("A lesson from the stand", "Урок у старших"),
+        StandHandover.Followup => BiographyText("An apprentice returns", "Ученик вернулся"),
+        StandHandover.Taught => BiographyText("Apprentice lesson", "Занятие с наставником"),
+        StandHandover.Proposed => BiographyText("Apprentice nomination", "Кандидатура ученика"),
+        StandHandover.Lapsed => BiographyText("Missed apprenticeship review", "Встреча не состоялась"),
         GroupService.Source => BiographyText("Years on the terrace", ServiceTitleRu),
         GroupService.Paid => BiographyText("Anniversary booklet", "Юбилейный сборник"),
         GroupService.Taught => BiographyText("Passing on experience", "Передача опыта"),
@@ -1208,7 +1213,7 @@ public partial class MainScene
         _archiveFile.Visible = entry is not null;
         _archiveKind.Text = entry is null ? string.Empty : ArchiveKind(entry.Type).ToUpperInvariant();
         _archiveDate.Text = entry is null ? string.Empty : FormatDate(entry.Date);
-        _archiveDetail.Text = entry is null ? string.Empty : ArchiveText(entry) + ServiceArchiveTrail(entry);
+        _archiveDetail.Text = entry is null ? string.Empty : ArchiveText(entry) + ServiceArchiveTrail(entry) + HandoverTrail(entry);
         RefreshOriginalWording(entry);
         ShowArchivePaper(entry);
         _archiveFixtureId = null;

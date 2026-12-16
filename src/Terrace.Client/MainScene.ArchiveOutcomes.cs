@@ -56,6 +56,12 @@ public partial class MainScene
                 if (entry.Type == "ChantTraditionRevived") return $"На трибуне снова звучит «{song}».";
                 if (chantPlan.Outcome is { } performance) return DescribeChant(chantPlan,performance);
                 break;
+            case StandHandover.Invitation:
+            case StandHandover.Followup:
+            case StandHandover.Taught:
+            case StandHandover.Proposed:
+            case StandHandover.Lapsed:
+                return HandoverReceipt(entry,group);
             case GroupService.Source:
             case GroupService.Paid:
             case GroupService.Taught:
@@ -279,6 +285,16 @@ public partial class MainScene
     {
         var parts = entry.Text.TrimEnd('.').Split(entry.Type == "EventTriggered" ? " was triggered for " : ": ", 2);
         if (parts.Length != 2) return null;
+        foreach (var id in new[] { StandHandover.Lesson, StandHandover.Review })
+        {
+            var definition = StandHandover.Terms(id);
+            if (parts[0] != definition.Title) continue;
+            var heading = HandoverTitleRu(id);
+            if (entry.Type == "EventTriggered") return $"Группа «{parts[1]}» · {heading}";
+            if (entry.Type == "EventSuperseded") return $"{heading}. Время истекло.";
+            if (definition.Choices.FirstOrDefault(c => c.Label == parts[1]) is { } choice)
+                return $"{heading} · {HandoverChoiceRu(choice.Id)}.";
+        }
         if (parts[0] == GroupService.Title)
         {
             if (entry.Type == "EventTriggered") return $"Группа «{parts[1]}» · {ServiceTitleRu}";
