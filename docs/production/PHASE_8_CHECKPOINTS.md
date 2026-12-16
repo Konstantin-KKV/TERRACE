@@ -170,3 +170,6 @@ This history records exact implementation revisions in subsequent evidence commi
 | 8787389 | Port and reserve recovery | Independent clone passed 1,327 tests, 446 captures and six earlier recordings verified. |
 | 1aa4a27 | [Matchday grants](../qa/PHASE_8_HARBOUR.md) | 416 + 917 tests, 15 observer tests, 8 native cases and 28 captures. |
 | 871ebb8 | [Calendar comparison](../qa/PHASE_8_HARBOUR.md) | 416 + 922 tests. 12 original and 4 updated native cases with 44 captures plus both previous cashbook decision routes. Rechecked 130 unique case and language pairs with 866 images across revisions. |
+| be30bae | Recovery and internal Mac | 1,338 tests in a restored clone, 464 gallery frames, six earlier recordings. Local art and fallback application save and reload passed. |
+| 1ebb87c | [Pause and honour paid visits](../qa/PHASE_8_SOCIETY_PAUSE.md) | 416 + 927 tests, two five-year pairs and ten native cases. |
+| 7958a5e | [Two halls](../qa/PHASE_8_SOCIETY_PAUSE.md) | 416 + 930 tests. Eight native cases repeated after correcting annual project totals. |

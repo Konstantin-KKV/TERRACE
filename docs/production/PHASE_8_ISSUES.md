@@ -77,3 +77,5 @@ One fictional pilot has a fully signed cultural and civic print comparison. Othe
 - Regional dues now respect reserve cover in either career mode. The same native comparison exposed Kalinovka purchases offered to the Puerto Calandra stand. Guard the command as well as the list and preserve historical receipts.
 
 - 1aa4a27 and 871ebb8 close the unrelated depot purchase for the foreign starts and missing reserve reviews in five tested calendars. A full donor register, pledges, wider regional comparisons and volunteer constraints remain open. Do not equate aggregate fundraising with individual pledges.
+
+- Section suspension and two-hall history are tested in the northern pilot. Broader regional traditions, transitions between sections, bounded background scores and comparison against actual gates still need evidence. The internal citation carries no external rights or general public standing.

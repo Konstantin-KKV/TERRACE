@@ -527,3 +527,5 @@ V501 and V596 now include the [live distribution, vote, actual prior service and
 V530, V621 and V701 now share the [Puerto Calandra trial](../qa/PHASE_8_HARBOUR.md). Regional reserve reviews must work with a paying personal character in either mode. Next connect local collections to actual completed journeys and home materials. Require dated evidence, correct restricted purpose, no second claim, cancellation protection, ledger reconciliation and the original local branch controls.
 
 V051 and V563 share the [six-start comparison](../qa/PHASE_8_HARBOUR.md). Regional match claims now follow member gifts and real invoices. Compare more cultural paths before accepting P8-580. Next connect V471 and V745 through suspension of new optional section activities with retained receipts, binding commitments and independent football progression.
+
+V471 and V745 now share [suspension and return evidence](../qa/PHASE_8_SOCIETY_PAUSE.md). Next bound background section results by the visible calendar, compare them against actual attended fixtures and ensure they confer no personal credit. Then check section-specific participation and regional fit.

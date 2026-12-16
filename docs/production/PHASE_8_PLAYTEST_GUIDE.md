@@ -140,3 +140,7 @@ Carry the signed quay print in Puerto Calandra. File the actual edition, then in
 ### Cash versus gifts
 
 In Puerto Calandra pay for a home banner or travel. After the match open Budget and expenses, collect for the matching purpose and compare the amount recoverable today with the deadline. The group may prefer to wait for further gifts. Collecting for another purpose must leave the invoice uncovered. Check the receipt after reloading and revisit the original match.
+
+### Return visit
+
+Commission the same drawing for volleyball and handball, keep Aida on both dates and suspend new activities after payment. Advance past 28 July. In the private yearbook open both sources, check two shows and 34 paid. Resume and compare the August handball vote for the original edition and a redrawn one with limited cash. The football reserve must survive either decision.

@@ -181,3 +181,7 @@ The registers have 169 implemented (104 scoped passes and 65 to recheck), 558 pa
 ## Through 871ebb8
 
 192 implemented (130 scoped passes and 62 to recheck), 553 partial, 44 missing, one blocked. 1,338 tests passed. P8-580 now includes six measured starts. The next comparison is the same paid secondary-sport commitments with the optional section calendar enabled and suspended.
+
+## Through 7958a5e
+
+195 implemented (133 scoped passes and 62 to recheck), 551 partial, 43 missing, one blocked. 1,346 automated tests passed. The two-hall trial now connects the original work, performance, group spending, private recognition and a later budget decision. Next verify bounded public results against personal and group participation with no automatic claims of attendance.
