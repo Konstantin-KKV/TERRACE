@@ -9,11 +9,13 @@ public sealed record ShirtInspection(TicketStub Ticket, ShirtPiece Piece, DateOn
 {
     public ShirtFinding Finding => Piece.Assess(Trace?.Document);
     public (int Low,int High) Guide => Piece.Guide(On,Trace?.Document,Ticket.Decisive,Market);
-    public CharacterId? Owner => Purchase?.Customer;
+    public ShirtTransfer? Transfer { get; init; }
+    public CharacterId? Owner => Transfer==null ? Purchase?.Customer : null;
 
     public ShirtBlock? Block(ShirtAction action)
     {
         if (!Enum.IsDefined(action)) throw new ArgumentOutOfRangeException(nameof(action));
+        if (Transfer!=null) return ShirtBlock.Done;
         if ((action == ShirtAction.Trace ? Trace : Purchase) != null) return ShirtBlock.Done;
         if (action == ShirtAction.Purchase && Finding == ShirtFinding.Contradicted) return ShirtBlock.Withdrawn;
         if (Counter != null) return Counter;
@@ -39,7 +41,7 @@ public sealed partial class CampaignSimulator
             career.ShirtSlips?.Find(s => s.Piece.Serial == piece.Serial && s.Action == action);
         var result = career.Charity?.Auctions.FindLast(a => a.Stub.Id == ticket && a.Result != null)?.Result;
         return new(stamp,piece,today,Slip(ShirtAction.Trace),Slip(ShirtAction.Purchase),result,
-            _world.PersonalBalance(career.CharacterId),PersonalFreeHours(today),counter);
+            _world.PersonalBalance(career.CharacterId),PersonalFreeHours(today),counter) {Transfer=career.Transferred(piece.Serial)};
     }
 
     public ShirtSlip ConfirmShirt(ShirtInspection reviewed, ShirtAction action)

@@ -67,7 +67,9 @@ public partial class MainScene
             ReadPaper(_journalDesk,"shirt-counter");
             FocusCareer("shirt-choice-" + choice);
         }
-        var held = (career.ShirtSlips ?? []).Where(s => s.Action == ShirtAction.Purchase).Reverse().ToArray();
+        var sold = (career.ShirtTransfers??[]).Select(t=>t.Serial).ToHashSet();
+        var held = (career.ShirtSlips ?? []).Where(s => s.Action == ShirtAction.Purchase && !sold.Contains(s.Piece.Serial))
+            .Reverse().ToArray();
         var ownedTickets = held.Select(s => s.Ticket).ToHashSet();
         foreach (var claim in Enum.GetValues<ShirtClaim>())
         {
@@ -118,6 +120,9 @@ public partial class MainScene
         if (item.Purchase is { } buy)
             PrintLine(lot,LongDate(buy.On),supporter.Name + "   /   " + Money(piece.Ask)).Name = "shirt-owner";
         else PrintLine(lot,BiographyText("Asking price","Цена продавца"),Money(piece.Ask));
+        if (item.Transfer is { } sale)
+            PrintLine(lot,LongDate(sale.On),BiographyText("Turnstile · purchased for ","Турникет · выкуп за ")+Money(sale.Paid))
+                .Name="shirt-dealer-title";
         Rule(lot,RuleInk,1);
         string score = game.Result is { } result ? $"   {result.HomeGoals}–{result.AwayGoals}" : "";
         MemberPrint(lot,"shirt-match-photo",StandSectionProof.GroundPhoto(StandSectionProof.ForFixture(_world.GroundIdOf(game)?.Value)),
@@ -173,7 +178,77 @@ public partial class MainScene
             History(item.Trace,BiographyText("Search receipt","Чек проверки"));
             History(item.Purchase,BiographyText("Purchase receipt","Чек покупки"));
         }
+        SecondHandTable(file,item);
         if (held.Length > 0) ShirtCollection(page,held,career,Select);
+    }
+
+    private string SaleTitle(ShirtTransfer sale)=>BiographyText("Shirt sold","Продажа футболки")+" · "+
+        sale.Serial.ToString("N")[..8].ToUpperInvariant();
+
+    private void SecondHandTable(VBoxContainer file,ShirtInspection item)
+    {
+        if (item.Purchase==null) return;
+        string T(string en,string ru)=>BiographyText(en,ru);
+        Rule(file,RuleInk,1);
+        if (item.Transfer is { } past)
+        {
+            RoomLink(file,SaleTitle(past)+"   /   +"+Money(past.Paid),()=>SectionJournal(past.Receipt))
+                .Name="shirt-sale-source";
+            return;
+        }
+        var offer=_simulator.ShirtOffer(item.Ticket.Id,item.Piece.Claim);
+        if (offer==null) return;
+        var book=offer.Book;
+        CareerKicker(file,T("SECOND-HAND TABLE    /    WED & SAT","СКУПКА    /    СР И СБ"),Burgundy);
+        var head=PrintLine(file,T("Buying fund","Касса скупки"),Money(book.Cash));
+        head.Name="shirt-till";
+        head.TooltipText=T($"Opening {TurnstileBook.Capital} · match stalls +{book.Gates} · primary sales +{book.Margin} · pitch −{book.Space} · purchases −{book.Outlay}",
+            $"На старте {TurnstileBook.Capital} · матчи +{book.Gates} · продажи +{book.Margin} · место −{book.Space} · закупки −{book.Outlay}");
+        if (offer.Reason!=null)
+        {
+            var reason=offer.Reason switch
+            {
+                ResaleBlock.SameDay=>T("No same-day resale.","В день покупки приёма нет."),
+                ResaleBlock.Unchecked=>T("A register search is required before resale.","Перед продажей нужен поиск по реестру."),
+                ResaleBlock.Contradicted=>T("Conflicting paperwork. No offer.","Документы расходятся. Приёма нет."),
+                ResaleBlock.Local=>T("Only in person in the club’s city.","Только лично в городе клуба."),
+                ResaleBlock.Booked=>T("Today’s intake is full.","Сегодня больше не принимают."),
+                ResaleBlock.Closed=>T("The table is closed today.","Сегодня прилавок закрыт."),
+                ResaleBlock.NoHour=>T("You need a free hour.","Нужен свободный час."),
+                _=>T("Buying suspended. The next home match may replenish the fund.",
+                    "Не хватает денег на закупку. Следующий домашний матч может пополнить кассу.")
+            };
+            OverviewLabel(file,reason,17,MutedInk).Name="shirt-refusal";
+            return;
+        }
+        var actions=ColumnBody(file);
+        var review=ColumnBody(file);
+        review.Hide();
+        string price=Money(offer.Price);
+        RoomLink(actions,T($"Review sale · {price} · 1 h",$"Условия продажи · {price} · 1 ч"),()=>
+        {
+            actions.Hide();
+            ClearChildren(review);
+            review.Show();
+            OverviewLabel(review,T("The shop takes the shirt. Your match admission and old receipts remain in the journal.",
+                "Футболка перейдёт магазину. В дневнике останутся посещение и прежние чеки."),17,Ink);
+            PrintLine(review,T("After sale","После продажи"),Money(item.Balance+offer.Price));
+            var buttons=Columns(review,8);
+            var cancel=RoomLink(buttons,T("Keep it","Оставить себе"),()=>
+            {
+                review.Hide();
+                actions.Show();
+                FocusCareer("shirt-sell");
+            });
+            cancel.Name="shirt-keep";
+            RoomLink(buttons,T("Sell for ","Продать за ")+price,()=>RunCareerAction(()=>
+            {
+                var receipt=_simulator.SellShirt(offer);
+                _ticketChoice=item.Ticket.Id;
+                return SaleTitle(receipt)+" · +"+price;
+            },"shirt-sale-source")).Name="shirt-sell-confirm";
+            cancel.GrabFocus();
+        }).Name="shirt-sell";
     }
 
     private void ShirtCollection(VBoxContainer page, ShirtSlip[] owned, PersonalCareer career, Action<Guid,ShirtClaim> select)

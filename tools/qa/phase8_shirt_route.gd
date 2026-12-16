@@ -74,5 +74,36 @@ func run() -> void:
         restored.PersonalCareer.Charity.Auctions[0].Result.Buyer != slips[2].Customer and
         text_visible(choose("Ticket sold for","Билет продан за")) and node("shirt-owner") != null and node("shirt-Purchase") == null,
         "Shirt history, demand or title failed after ticket sale and reload"): return
+    if OS.get_cmdline_user_args().has("--sell"):
+        if not await resale(restored,serial):return
     print("GODOT SHIRT PROVENANCE PASS ",choose("EN","RU")," ",root.size," 3 receipts, fee 3 + 3, purchase ",slips[2].Piece.Ask)
     root.close_requested.emit()
+
+func resale(previous: Dictionary, serial: String) -> bool:
+    if not check(node("shirt-refusal")!=null and node("shirt-sell")==null,"Buying table should close on Thursday"):return false
+    for i in 2:
+        if not await click("campaign-advance-day",true):return false
+    if not await click("read-shirt-counter",true) or not await click("shirt-choice-PlayerIssued",true):return false
+    var before:=await read_pointer_save()
+    if not check(previous.PersonalCareer.ShirtSlips==before.PersonalCareer.ShirtSlips,"Changed ownership while waiting"):return false
+    if not await click("shirt-sell",true):return false
+    if not check(root.gui_get_focus_owner()==node("shirt-keep"),"Offer focused an irreversible sale"):return false
+    if not await click("shirt-keep",true):return false
+    if not check(before==await read_pointer_save(),"Viewing a price transferred ownership"):return false
+    if not await click("shirt-sell",true) or not await capture("09-offer.png"):return false
+    if not await click("shirt-sell-confirm",true):return false
+    var sold:=await read_pointer_save()
+    var transfers:Array=sold.PersonalCareer.get("ShirtTransfers",[])
+    if not check(transfers.size()==1 and sold.FormatVersion==84 and sold.PersonalCareer.ShirtSlips==before.PersonalCareer.ShirtSlips
+        and sold.Transactions.size()==before.Transactions.size()+1 and sold.Transactions[-1].Amount==transfers[0].Paid
+        and sold.Transactions[-1].Id==transfers[0].Credit and transfers[0].Paid>0 and transfers[0].TillBefore>=transfers[0].Paid
+        and transfers[0].Auction==before.PersonalCareer.Charity.Auctions[0].Result.Record,"Unsupported payout or ticket link"):return false
+    if not await reload_career() or not await click("read-shirt-counter",true) or not await click("shirt-choice-PlayerIssued",true):return false
+    if not check(node("shirt-owned-"+serial)==null and node("shirt-dealer-title")!=null and node("shirt-Purchase")==null
+        and node("shirt-sell")==null and node("shirt-Trace")==null,"Former owner kept the shirt"):return false
+    if not await capture("10-title.png") or not await click("shirt-sale-source",true):return false
+    if not await source_payment(transfers[0].Receipt.Value,transfers[0].Credit,"11-credit"):return false
+    if not await click("resale-purchase",true):return false
+    if not check(current_record()==transfers[0].Purchase.Value and sold==await read_pointer_save(),"Broken title chain"):return false
+    print("GODOT RESALE PASS ",choose("EN","RU")," ",root.size," visits=1 sales=1 credit=",transfers[0].Paid," prior=linked")
+    return true

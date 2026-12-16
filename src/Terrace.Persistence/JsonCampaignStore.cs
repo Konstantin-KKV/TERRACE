@@ -108,7 +108,8 @@ public sealed partial class JsonCampaignStore
     internal const int ShirtFormatVersion = 79;
     internal const int CivicLifeVersion = 80;
     internal const int TypefaceVersion = 82;
-    public const int CurrentFormatVersion = TypefaceVersion;
+    internal const int ResaleVersion = 84;
+    public const int CurrentFormatVersion = ResaleVersion;
 
     private static bool UsesTypefaces(WorldState world) => world.StandDesigns.Any(d =>
         d.Revisions.Any(r => r.Layers.Any(l => l.Typeface != StandTypeface.Campaign)));
@@ -133,7 +134,8 @@ public sealed partial class JsonCampaignStore
             OfficialLetters = world.OfficialLetters.Count > 0 ? world.OfficialLetters : null,
             MotifReviews = world.MotifReviews.Count > 0 ? world.MotifReviews : null,
             SectionPrints = world.SectionPrints.Count > 0 ? world.SectionPrints : null,
-            FormatVersion = UsesTypefaces(world) ? TypefaceVersion
+            FormatVersion = world.Career?.ShirtTransfers!=null ? ResaleVersion
+                : UsesTypefaces(world) ? TypefaceVersion
                 : world.CivicLife.Count != 0 ? CivicLifeVersion
                 : world.Career?.ShirtSlips != null ? ShirtFormatVersion
                 : world.MotifReviews.Count > 0 ? MotifVersion
@@ -382,7 +384,7 @@ public sealed partial class JsonCampaignStore
     /// </summary>
     private WorldState Materialize(CampaignSnapshot snapshot)
     {
-        if (snapshot.FormatVersion is < 1 or > CurrentFormatVersion or 81)
+        if (snapshot.FormatVersion is < 1 or > CurrentFormatVersion or 81 or 83)
             throw new InvalidDataException($"Unsupported campaign format version: {snapshot.FormatVersion}");
 
         ValidateRequiredRecords(snapshot.Clubs, nameof(snapshot.Clubs));
@@ -654,6 +656,7 @@ public sealed partial class JsonCampaignStore
         ValidateTicketCharity(world, snapshot.FormatVersion);
         ValidateTicketGifts(world, snapshot.FormatVersion);
         ValidateShirtCounter(world, snapshot.FormatVersion);
+        ValidateResales(world, snapshot.FormatVersion);
         ValidateHeadquartersCases(world, snapshot.FormatVersion);
         ValidateChapters(world,snapshot.FormatVersion);
         if (world.History.Any(h => MuseumWish.IsRecord(h.Type)))
