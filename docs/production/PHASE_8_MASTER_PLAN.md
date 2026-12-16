@@ -471,3 +471,7 @@ V756 now uses real stamps, primary-club attendance rules and the existing journe
 ## Through f239096
 
 V756 now includes the personal consequence of an actual missed game. Use documented private history before offering a reaction. Next separate self-described origins from residence and link optional family traditions to actual family time. Preserve a new supporter's ability to keep their previous choice or follow more than one team.
+
+## After a771fff
+
+V756 now has an optional, first-person account rooted in prior attendance and separate household evidence. Next use the existing late apprenticeship and actual admission for independent role development. Require a second source of practice, preserve the mentor relationship and distinguish a preference from a learned skill. Recheck old admission slots and a real late-year campaign.

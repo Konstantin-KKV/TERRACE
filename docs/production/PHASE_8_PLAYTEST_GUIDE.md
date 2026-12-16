@@ -96,3 +96,5 @@ From the pilot, select Mikhail, open Sport and choose the other sections. Buy 10
 Follow the [passport route](../qa/PHASE_8_SECOND_COLOURS.md). Try ignoring the offer, booking for your main side first, returning early or attending the third ground. Compare your cash, travel experience, recognition and the two stamped dates after a reload. Try pausing and attending the original pairing again next season.
 
 After the third match, try leaving the visit private or mentioning it to Aida as Nikita. Compare accepting a meeting the next day with letting the invitation lapse. Try the same disclosure as Sofia to Mikhail. Check the relationship and source stamp after saving and loading each outcome.
+
+As Vera Antonova, buy the first home ticket and advance two weeks. Visit family, open the passport and choose why you support the club. Compare the three accounts from the same starting point. Stay home with family for the return. Check the household record against the passport. Only in the family branch, decide whether to share a second interest. Staying home must never count as a trip.

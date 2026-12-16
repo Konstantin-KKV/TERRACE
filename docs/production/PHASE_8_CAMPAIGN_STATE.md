@@ -121,3 +121,7 @@ Optional v87 after the first declaration. The full suite passed 416 simulation a
 ## Through f239096
 
 Version 88 requires a conversation. Both registers have 165 implemented (96 scoped passes, 69 awaiting recheck), 558 partial, 66 missing, one blocked. All 1,233 automated tests and eight bilingual native cases for the new and silent branches passed. Preserve the earlier recovery at da8a164. Continue with primary origin, residence and separate family influence. Do not infer identity or allegiance from a postcode or a family activity.
+
+## Through a771fff
+
+Version 89 requires the dated personal account. Both registers have 167 implemented (102 with scoped evidence, 65 for recheck), 557 partial, 65 missing and one blocked. All 1,236 automated cases passed, 47 repeated under focused filters. No double counting. Native origin and follow-up checks passed on Intel. Next bring the late-generation handover through admission into actual practice, preserving both independent and untrained paths. Latest pre-origin recovery and internal Mac app are at cc0f70c.

@@ -26,3 +26,20 @@ Version 88 requires voluntary disclosure. Choose Nikita Lebedev or Sofia Volkov 
 The two new native cases `compare decline` use the same runner. Nikita and Aida met on 27 August. Her trust and affinity changed from 45 and 40 to 51 and 44. Mikhail declined Sofia's request without altering a tie. Outcomes, the original private scope, the external match, source focus and reading after reload passed in both languages. The two silent controls also repeated, eight runs with 52 images. The first GDScript draft had a broken multiline expression. It was repaired before any successful observations. Four new automated cases cover the two replies, an expired invitation, a returned ticket and seven invalid edits per conversation. No player data are required.
 
 The pilot rule is intentionally narrow. It covers an actual clash and a public position. It does not infer a view from citizenship or identity, assign group hostility, or model a long negotiation. Testing several possible contacts on one ticket remains a separate native case.
+
+## Why this club? · a771fff
+
+Version 89 adds an optional one-hour account of the original allegiance after an actual home match. Vera Antonova lives in Kalinovka and supports a Moscow team. The player can identify Moscow as their hometown, describe the choice as their own or record a family tradition after spending time with family. The date is the date of the account. The game makes no claim to know her birthplace, ancestry or the beliefs of a specific relative.
+
+The family route gives the player a different path. Attend the home meeting, spend time with family, record a family story, then keep the return day free for a real family commitment. Only after the fixture has been played may the player share another family interest. The family decision is voluntary. A second ticket purchase still requires funds and a free day. The diary shows one home stamp and a family day. These are separate sources. A returning traveller with real stamps retains the ordinary two-ground option. Versions 87 and 88 do not require a family record.
+
+Reproduce with `python3 -B tools/qa/phase8_native.py --only familyroots hometown bychoice compare decline otherclub otherreturn`. All 14 RU and EN cases passed, saving 84 native frames. In each origin scenario the first draft compared the entire world's passport history across two weeks. It correctly failed when other people attended games. The repaired test verifies that the world gained entries (5 to 9 in the first Russian trial), Vera's existing one stayed unchanged, and the household fixture is never credited to her. The family branch buys the next ticket, verifies the household evidence and ends with two attended games. Both other branches end with one. Automated checks include six invalid edits per branch and three additional substitutions on the family branch. Actual family trees and individual preferences of descendants remain open.
+
+## Targeted regression
+
+Using the same build, 47 filtered cases passed in four sets. They are part of the full suite. The filters are listed here for reproduction.
+
+- 11 simulation tests in SocialMechanicsTests, including independent directed edges and treasury conservation.
+- 7 persistence tests from ClubConversation, GuestAdmissionTests.Repeated_trip and GuestAdmissionTests.Consent_remaining. After a repeat visit, the peer's affinity can change while the reverse direction stays at zero. Decline can preserve both ties.
+- 13 persistence tests from RegionalEconomyPersistenceTests, RegionalPurchasingPowerTests, SupporterTrust_ and An_imported_contract_verifies_current_pay. Preserve distinct invoices, dated personal pay, existing rent and restricted club funds.
+- 16 persistence tests from Ticket_gift_, Identity_and_match_keepsakes, Headquarters_case_, Typeface_paid, ClubOrigin and SecondColours. The original fixture, individual attendance and unique accession are separately verified.

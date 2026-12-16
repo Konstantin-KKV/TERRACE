@@ -46,3 +46,4 @@ The five paired reading-room seeds confirm prices and annual capacity but have i
 
 - Second club evidence covers repeated pilot attendance. NPC evolution, inherited and residential attachments, national choices, successor allegiances and primary changes remain open. Follow up the two-team picker at native size. Preserve the split between ordinary travel experience and primary-club standing.
 - Version 88 models a conversation with a known acquaintance after a schedule conflict. Exercise the multi-contact picker and story recall in a longer career, and keep the distinction between declared views and private disagreement. Only the two opening pairs have native evidence.
+- Family exposure is optional and requires prior activity, a personal account and a distinct day at home. No family tree is generated. There is no evidence for migration or the national team in these tests. The original club is unchanged.
