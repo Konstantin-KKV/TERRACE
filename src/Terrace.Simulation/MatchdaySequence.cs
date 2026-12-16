@@ -45,7 +45,7 @@ public sealed partial class CampaignSimulator
                 var upper = (season.CompetitionId == PilotLeagueCalendar.CompetitionId && PilotPyramid.IsEnrolled(_world))
                     || (season.CompetitionId == SerrandiaPyramid.Upper && SerrandiaPyramid.IsEnrolled(_world));
                 var nearest = table.Where(t => t.ClubId != group.ClubId).ToList();
-                if (upper && us.Points - nearest[^1].Points <= 3 * left && us.Position >= table.Count - 1)
+                if (upper && Math.Abs(us.Points - nearest[^1].Points) <= 3 * left && us.Position >= table.Count - 1)
                     return FixturePressure.Survival;
                 if (Math.Abs(nearest[0].Points - us.Points) <= 3 * left)
                     return lower ? FixturePressure.Promotion : FixturePressure.Title;
@@ -64,8 +64,10 @@ public sealed partial class CampaignSimulator
         return FixturePressure.League;
     }
 
-    public MatchdaySequence StandSequence(OrganizationId id, FixtureId match)
+    public MatchdaySequence StandSequence(OrganizationId id, FixtureId match, StandProgramme? rehearsal = null)
     {
+        if (rehearsal is { } preview && EditionPermission(id, match, preview) != StandPermission.Approved)
+            throw new InvalidOperationException("This programme is unavailable for rehearsal.");
         var group = GetOrganization(id);
         var fixture = GetFixture(match);
         var venue = MatchdayVenueFor(id, match) ?? throw new InvalidOperationException("The selected stand has no part in this match.");
@@ -97,7 +99,8 @@ public sealed partial class CampaignSimulator
         if (display is { Cancellation: null } && (scored == null || effort > 0))
         {
             if (display.LayoutId == ChoreographyCatalog.CoordinatedFlags) layers |= StandLayers.Flags;
-            if (display.Edition is { } edition)
+            if (rehearsal.HasValue) layers |= MatchdaySequence.LayersFor(rehearsal.Value);
+            else if (display.Edition is { } edition)
                 layers |= edition.Result switch
                 {
                     EditionResult.AsOrdered => MatchdaySequence.LayersFor(edition.Programme),
@@ -111,9 +114,9 @@ public sealed partial class CampaignSimulator
         void Beat(StandMoment moment, int mood, float gain, float seconds, StandLayers signals = StandLayers.None) =>
             beats.Add(new(moment, signals, mood, Math.Clamp(strength * gain, .05f, 1f), seconds));
         Beat(StandMoment.Arrival, 1, .52f, 2.8f);
-        Beat(StandMoment.Entrance, 3, 1.15f, 2.5f, cloth);
+        Beat(StandMoment.Entrance, 3, 1 + .22f * style.Rhythm, 2.5f, cloth);
         if (display is { Cancellation: null } && (scored == null || effort > 0))
-            Beat(StandMoment.Display, layers.HasFlag(StandLayers.Scarves) ? 4 : 5, 1.36f, 6, layers);
+            Beat(StandMoment.Display, layers.HasFlag(StandLayers.Scarves) ? 4 : layers.HasFlag(StandLayers.Flags) ? 5 : 3, 1.36f, 6, layers);
         if (scored != null)
         {
             Beat(StandMoment.Play, chant?.Voices.Count > 0 ? 2 : 0, 1, 3.2f, cloth & StandLayers.Flags);

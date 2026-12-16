@@ -51,7 +51,39 @@ public class ChoreographyPersistenceTests
                 });
                 Assert.Throws<InvalidDataException>(() => store.Load(path));
             }
+            Mutate(store, settled, path, json => json["Choreographies"]![0]!["Outcome"]!["ResolvedOn"] = "2099-01-01");
+            Assert.Throws<InvalidDataException>(() => store.Load(path));
+            Mutate(store, settled, path, json => json["Choreographies"]![0]!["Outcome"]!["OrganizerParticipantIds"]![0] = Guid.NewGuid());
+            Assert.Throws<InvalidDataException>(() => store.Load(path));
             Mutate(store, settled, path, json => json["FormatVersion"] = 39);
+            Assert.Throws<InvalidDataException>(() => store.Load(path));
+        });
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void Matchday_approval_is_rebuilt_from_dated_decisions_even_when_the_crew_was_complete(bool transfer)
+    {
+        var world = CampaignFactory.CreateNewCampaign();
+        var sim = new CampaignSimulator(world);
+        sim.ConfirmChoreography(NorthStand, HomeFixture, ChoreographyCatalog.CoordinatedFlags);
+        sim.OrderStandEdition(NorthStand, HomeFixture, StandProgramme.Panorama);
+        if (transfer)
+        {
+            sim.FollowClubTransition(NorthStand);
+            sim.AdvanceTo(Matchday.AddDays(-4));
+            sim.RequestSupporterCredentials(NorthStand);
+        }
+        sim.AdvanceTo(Matchday);
+        var expected = transfer ? EditionResult.PermissionWithdrawn : EditionResult.AsOrdered;
+        WithTempFile("programme-policy", path =>
+        {
+            var store = new JsonCampaignStore();
+            store.Save(world,path);
+            Assert.Equal(expected,store.Load(path).Choreographies[0].Edition!.Result);
+            Mutate(store,world,path,json => json["Choreographies"]![0]!["Edition"]!["Result"] =
+                (int)(transfer ? EditionResult.AsOrdered : EditionResult.PermissionWithdrawn));
             Assert.Throws<InvalidDataException>(() => store.Load(path));
         });
     }

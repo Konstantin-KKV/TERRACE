@@ -35,6 +35,22 @@ public sealed class MatchdaySequenceTests
     }
 
     [Fact]
+    public void Lighting_rehearsal_keeps_paid_flags_and_matches_the_confirmed_preview_without_spending()
+    {
+        var world = CampaignFactory.CreateNewCampaign();
+        var sim = new CampaignSimulator(world);
+        sim.ConfirmChoreography(Owner, Home, ChoreographyCatalog.CoordinatedFlags);
+        var count = world.Transactions.Count;
+        var study = sim.StandSequence(Owner, Home, StandProgramme.Lights);
+        Assert.Equal(count,world.Transactions.Count);
+        Assert.True(study.Beats[1].Layers.HasFlag(StandLayers.Scarves | StandLayers.Flags));
+        Assert.True(study.Beats[2].Layers.HasFlag(StandLayers.Lamps | StandLayers.Flags));
+        sim.OrderStandEdition(Owner,Home,StandProgramme.Lights);
+        Assert.Equal(study.Beats,sim.StandSequence(Owner, Home).Beats);
+        Assert.Throws<InvalidOperationException>(() => sim.StandSequence(Owner, Home, StandProgramme.Panorama));
+    }
+
+    [Fact]
     public void Home_and_away_goal_reactions_have_no_invented_breakthroughs()
     {
         var world = CampaignFactory.CreateNewCampaign();

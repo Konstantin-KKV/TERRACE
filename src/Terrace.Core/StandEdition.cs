@@ -26,3 +26,55 @@ public sealed record StandEdition(StandProgramme Programme, DateOnly OrderedOn, 
         _ => EditionResult.AsOrdered
     };
 }
+
+public enum StandPermission { Approved, NoMandate, AlreadyOrdered, Boycott, Venue, Competition, Club, Funds }
+
+/// <summary>Venue programming, independent of supporter origin. A renderer receives cues, never region identifiers.</summary>
+public sealed record StandTradition(string Key, float Singing, float Rhythm, float Home, float Away,
+    float PublicDensity, bool AllowsPaper, bool AllowsColourStudy, StandProgramme Signature)
+{
+    private static readonly StandTradition Common = new("common", .7f, .4f, .65f, .6f, .48f, true, false, StandProgramme.Colours);
+    private static readonly Dictionary<Guid, StandTradition> Grounds = new()
+    {
+        [Guid.Parse("73000000-0000-0000-0000-000000000001")] = new("bank", .94f,.7f,.8f,.55f,.71f,true,true,StandProgramme.Panorama),
+        [Guid.Parse("73000000-0000-0000-0000-000000000002")] = new("oval", .65f,.92f,.65f,.78f,.56f,false,false,StandProgramme.Lights),
+        [Guid.Parse("73000000-0000-0000-0000-000000000003")] = new("meadow", .84f,.3f,.62f,.72f,.32f,true,false,StandProgramme.Paper),
+        [Guid.Parse("73000000-0000-0000-0000-000000000004")] = new("foundry", .7f,.65f,.85f,.55f,.78f,true,true,StandProgramme.Panorama),
+        [Guid.Parse("73000000-0000-0000-0000-000000000006")] = new("harbour", .8f,.4f,.7f,.65f,.48f,true,true,StandProgramme.Paper),
+        [Guid.Parse("73000000-0000-0000-0000-000000000007")] = new("common-field", .9f,.35f,.55f,.72f,.24f,false,false,StandProgramme.Colours)
+    };
+
+    public static StandTradition For(WorldState world, Fixture fixture) =>
+        Grounds.GetValueOrDefault(world.GroundIdOf(fixture)?.Value ?? Guid.Empty, Common);
+}
+
+public sealed partial class WorldState
+{
+    // Successful programmes build a local track record. A failed arrangement cannot buy trust.
+    public int StandCredit(OrganizationId id, DateOnly before) => Math.Min(2, Choreographies.Count(c =>
+        c.OrganizationId == id && c.Edition?.Result == EditionResult.AsOrdered && c.Outcome?.ResolvedOn < before));
+
+    // A later boycott or credential change cannot revoke a historical performance.
+    private int PriorStanding(Organization organization, DateOnly before) =>
+        ClubTransitions.Where(t => t.ClubId == organization.ClubId).SelectMany(t => t.Boycotts)
+            .Where(b => b.OrganizationId == organization.Id && b.Result != null
+                && Fixtures.Any(f => f.Id == b.FixtureId && f.Date < before))
+            .Sum(b => b.Result!.ClubStandingChange);
+
+    public StandPermission ProgrammePolicy(Organization organization, Fixture fixture, StandProgramme programme)
+    {
+        if (ClubTransitions.SelectMany(t => t.Boycotts).Any(b => b.Approved &&
+                b.FixtureId == fixture.Id && b.OrganizationId == organization.Id))
+            return StandPermission.Boycott;
+        var site = StandTradition.For(this, fixture);
+        if (programme is StandProgramme.Paper or StandProgramme.Panorama && !site.AllowsPaper)
+            return StandPermission.Venue;
+        if (programme != StandProgramme.Panorama) return StandPermission.Approved;
+        if (fixture.Kind != FootballFixtureKind.Club) return StandPermission.Competition;
+        if (!site.AllowsColourStudy) return StandPermission.Venue;
+        if (StadiumIdentificationOn(fixture) != null ||
+            PriorStanding(organization, fixture.Date) + 4 * StandCredit(organization.Id, fixture.Date) < 0)
+            return StandPermission.Club;
+        return StandPermission.Approved;
+    }
+}

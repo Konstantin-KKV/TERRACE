@@ -476,7 +476,7 @@ public sealed partial class CampaignSimulator
             var edition = choreography.Edition;
             if (edition != null)
             {
-                var withheld = ProgrammePolicy(organizer, fixture, edition.Programme) != StandPermission.Approved;
+                var withheld = _world.ProgrammePolicy(organizer, fixture, edition.Programme) != StandPermission.Approved;
                 edition = edition with { Result = StandEdition.Resolve(result, withheld) };
                 relatedIds.Add(edition.Receipt);
                 relatedIds.Add(edition.Payment);

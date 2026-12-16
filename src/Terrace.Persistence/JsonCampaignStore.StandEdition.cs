@@ -15,6 +15,8 @@ public sealed partial class JsonCampaignStore
             throw new InvalidDataException("Stand programme orders must each have one expense and one receipt.");
         if (orders.Count == 0) return;
         var index = IndexFor(world);
+        var outcomes = orders.Where(o => o.Outcome != null).Select(o => o.Outcome!.HistoryId).ToHashSet();
+        var witnesses = world.Memories.Where(m => outcomes.Contains(m.HistoricalEventId)).ToLookup(m => m.HistoricalEventId);
         foreach (var order in orders)
         {
             var edition = order.Edition!;
@@ -42,11 +44,18 @@ public sealed partial class JsonCampaignStore
                 || order.Cancellation == null && (order.Outcome == null) != (fixture.Result == null))
                 throw new InvalidDataException("The stand programme does not match the print, payment or fixture.");
 
+            var permission = world.ProgrammePolicy(world.Organizations[order.OrganizationId], fixture, edition.Programme);
+            if (permission is StandPermission.Venue or StandPermission.Competition)
+                throw new InvalidDataException("This programme is incompatible with the venue or competition.");
             if (order.Outcome is not { } outcome) continue;
             var reports = index.History[outcome.HistoryId];
             var expected = outcome.Participants == 0 ? ChoreographyResult.NotDisplayed :
                 outcome.Participants < order.MinimumParticipants ? ChoreographyResult.Partial : ChoreographyResult.Complete;
-            if (outcome.Result != expected || edition.Result != StandEdition.Resolve(expected, edition.Result == EditionResult.PermissionWithdrawn)
+            var memories = witnesses[outcome.HistoryId];
+            if (outcome.ResolvedOn != fixture.Date || outcome.OrganizerParticipants.Any(id => !world.Characters.ContainsKey(id))
+                || memories.Any(m => m.Date != fixture.Date)
+                || !memories.Select(m => m.CharacterId).ToHashSet().SetEquals(outcome.OrganizerParticipants)
+                || outcome.Result != expected || edition.Result != StandEdition.Resolve(expected, permission != StandPermission.Approved)
                 || reports.Count != 1 || reports[0].Type != "ChoreographyOutcome" || reports[0].Date != fixture.Date
                 || reports[0].RelatedEntityIds is not { } facts || !facts.Contains(edition.Receipt) || !facts.Contains(edition.Payment)
                 || !facts.Contains(order.Id.Value) || !facts.Contains(order.FixtureId.Value))

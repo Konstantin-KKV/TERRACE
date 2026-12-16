@@ -455,7 +455,6 @@ public sealed partial class JsonCampaignStore
         foreach (var choreography in snapshot.Choreographies ?? new())
             world.Choreographies.Add(FromChoreographySnapshot(choreography, world, snapshot.FormatVersion));
         ValidateChoreographyCancellations(world, snapshot.FormatVersion);
-        ValidateStandEditions(world, snapshot.FormatVersion);
         foreach (var relationship in snapshot.OrganizationRelationships ?? new())
             world.OrganizationRelationships.Add(FromOrganizationRelationshipSnapshot(relationship, world));
 
@@ -524,6 +523,7 @@ public sealed partial class JsonCampaignStore
         LoadHeadquarters(snapshot, world);
         LoadInternationalPrograms(snapshot, world);
         LoadClubInstitutions(snapshot, world);
+        ValidateStandEditions(world, snapshot.FormatVersion);
         RecordPhase("institutions");
         ValidateCareerProgression(snapshot, world);
         ValidateVeteranStories(snapshot, world);
