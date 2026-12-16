@@ -137,7 +137,8 @@ public sealed partial class JsonCampaignStore
     internal const int StandCopyVersion = 108;
     internal const int QuestionVersion = 109;
     internal const int FilmVersion = 110;
-    public const int CurrentFormatVersion = FilmVersion;
+    internal const int LeaseReviewVersion = 111;
+    public const int CurrentFormatVersion = LeaseReviewVersion;
 
     private static bool UsesTypefaces(WorldState world) => world.StandDesigns.Any(d =>
         d.Revisions.Any(r => r.Layers.Any(l => l.Typeface != StandTypeface.Campaign)));
@@ -164,10 +165,12 @@ public sealed partial class JsonCampaignStore
             SectionPrints = world.SectionPrints.Count > 0 ? world.SectionPrints : null,
             OldEnd = world.OldEnd,
             ClubTrust = world.ClubTrust,
+            NorthportLease = world.NorthportLease,
             NorthRoom = world.NorthRoom,
             Harbour = world.Harbour,
             SectionsPausedOn = world.SectionsPausedOn,
-            FormatVersion = world.Career?.Press?.Film!=null ? FilmVersion
+            FormatVersion = world.NorthportLease!=null ? LeaseReviewVersion
+                : world.Career?.Press?.Film!=null ? FilmVersion
                 : world.Career?.Press?.Reports.Any(r=>r.Post?.Reply?.Question!=null)==true ? QuestionVersion
                 : world.Career?.Press?.Reports.Any(r=>r.Circle!=null)==true ? StandCopyVersion
                 : world.Career?.Responses?.Any(r=>r.Reaction!=null)==true ? ReaderReactionVersion
@@ -694,6 +697,7 @@ public sealed partial class JsonCampaignStore
         ValidateIndependentRoles(world,snapshot.FormatVersion);
         LoadHeadquarters(snapshot, world);
         LoadInternationalPrograms(snapshot, world);
+        LoadHarbourLease(snapshot,world);
         LoadCivicLife(snapshot,world);
         LoadCoasts(snapshot,world);
         LoadPrintStay(snapshot,world);
@@ -1468,6 +1472,8 @@ public sealed partial class JsonCampaignStore
         public List<OfficialMail>? OfficialLetters { get; init; }
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         public List<MotifReview>? MotifReviews { get; init; }
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public HarbourLease? NorthportLease {get;init;}
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         public HarbourCharter? Harbour { get; init; }
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]

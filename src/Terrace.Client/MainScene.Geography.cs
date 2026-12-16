@@ -114,7 +114,9 @@ public partial class MainScene
 
         ClearChildren(_exchangeComparison);
         var offers = new List<ExchangeOffer>();
-        var partners = _simulator.InternationalExchangePartners(owner.Id).ToList();
+        var hold=_world.NorthportLease is {Ruling:null or {Renewed:false}};
+        var partners = _simulator.InternationalExchangePartners(owner.Id)
+            .Where(p=>!hold || p.Id!=HarbourLease.Assembly).ToList();
         foreach (var partner in partners)
         {
             var sheet = DocumentSurface(_exchangeComparison, "archive_folder", new Color("e4e2d6"), 1f, 22, 16);
@@ -131,8 +133,9 @@ public partial class MainScene
             else split.AddChild(new VSeparator());
             offers.Add(BuildExchangeAction(split is null ? sheet : ColumnBody(split), owner, InternationalProgramKind.HostExchange, partner));
         }
-        if (_exchangeComparison.GetChildCount() == 0)
+        if (_exchangeComparison.GetChildCount() == 0 && !hold)
             OverviewLabel(_exchangeComparison, ExchangeUi("no-partners"), 19, MutedInk).SizeFlagsHorizontal = SizeFlags.ExpandFill;
+        _exchangeComparison.Visible=_exchangeComparison.GetChildCount()>0;
         offers.Add(BuildNationalBrief(owner));
         BuildExchangeLead(owner, programs, offers);
 
@@ -251,12 +254,73 @@ public partial class MainScene
         return days > 0 ? ExchangeUi("kickoff", MatchDate(date), days) : ExchangeUi("kickoff-today", MatchDate(date));
     }
 
+    private string LeaseLine(string type,HarbourLease lease)
+    {
+        string T(string en,string ru)=>BiographyText(en,ru);
+        var date=LongDate(lease.Hearing());
+        return type switch
+        {
+            HarbourLease.Opened=>T($"Northport Athletic · Harbour Field rent {HarbourLease.Rent}. Visit reserve {HarbourLease.Reserve}. Hearing on {date}.",
+                $"Northport Athletic · Аренда Harbour Field стоит {HarbourLease.Rent}. Из взноса за обмен отложено {HarbourLease.Reserve}. Решение {date}."),
+            HarbourLease.Assessed=>T($"Northport · {lease.Assessment.Attended} visitors. City contribution {HarbourLease.MatchFunding(lease.Assessment.Attended)}. Shortfall {lease.Gap()}.",
+                $"Нортпорт · Гостей от группы {lease.Assessment.Attended}. Город выделил {HarbourLease.MatchFunding(lease.Assessment.Attended)}. Не хватает {lease.Gap()}."),
+            HarbourLease.Paid=>T($"The visiting group paid {lease.Gap()} directly towards the ground lease.",
+                $"Группа гостей внесла {lease.Gap()} на аренду поля."),
+            HarbourLease.Extended=>T("Northport Athletic renewed the lease. The club retains its registration.",
+                "Northport Athletic продлил аренду. Регистрация клуба сохранена."),
+            _=>T("Northport Athletic dissolved after losing its ground. The stand assembly and earlier records remain.",
+                "Northport Athletic распущен после потери поля. Объединение болельщиков и прежние записи сохранились.")
+        };
+    }
+
+    private void ShowLeaseAccount(Organization owner)
+    {
+        string T(string en,string ru)=>BiographyText(en,ru);
+        if (_world.NorthportLease is not { } lease)
+        {
+            if (_simulator.NorthportReview(owner.Id) is not { } offer) return;
+            Rule(_exchangeLead,RuleInk,1);
+            OverviewLabel(_exchangeLead,T(
+                $"Optional scenario · The city's grant depends on turnout. Without {HarbourLease.Rent} for the ground the host club will dissolve. New games with them wait for the hearing.",
+                $"Дополнительный сценарий · Выплата города зависит от явки. Если не собрать {HarbourLease.Rent} за поле, клуб хозяев распустят. Новые встречи с ним отложат до решения."),17,Ink).Name="field-intro";
+            RoomLink(_exchangeLead,T("Play the Harbour Field lease appeal","Начать сбор за Harbour Field"),()=>RunCultureAction(()=>
+                LeaseLine(HarbourLease.Opened,_simulator.FollowNorthport(offer)))).Name="field-enroll";
+            return;
+        }
+        Rule(_exchangeLead,RuleInk,2);
+        var headline=BoldLabel(_exchangeLead,"HARBOUR FIELD    /    "+MatchDate(lease.Hearing()),19,Burgundy);
+        headline.Name="field-account";
+        var type=lease.Ruling is { } result ? (result.Renewed ? HarbourLease.Extended : HarbourLease.Closed)
+            : lease.Grant!=null ? HarbourLease.Paid : lease.Assessment!=null ? HarbourLease.Assessed : HarbourLease.Opened;
+        var source=lease.Ruling?.Id ?? lease.Grant?.Record ?? lease.Assessment?.Id ?? lease.Opening;
+        headline.SetMeta("source",source.Value.ToString("N"));
+        OverviewLabel(_exchangeLead,LeaseLine(type,lease),18,Ink).Name="field-balance";
+        if (lease.Assessment!=null && lease.Ruling==null)
+            OverviewLabel(_exchangeLead,T($"Ground rent {HarbourLease.Rent}   /   Visit reserve {HarbourLease.Reserve}   /   Due by {LongDate(lease.Hearing().AddDays(-1))}",
+                $"Аренда {HarbourLease.Rent}   /   Из взноса {HarbourLease.Reserve}   /   Срок до {LongDate(lease.Hearing().AddDays(-1))}"),16,MutedInk);
+        if (lease.Assessment==null)
+            OverviewLabel(_exchangeLead,T($"The city adds {HarbourLease.PerVisitor} per visiting supporter, up to 60. A booking alone earns nothing.",
+                $"Город добавит по {HarbourLease.PerVisitor} за каждого приехавшего гостя, до 60. Одной брони мало."),16,MutedInk);
+        else if (lease.Ruling==null && lease.Grant==null && lease.Gap()>0m && owner.Id==lease.Visitor)
+        {
+            OverviewLabel(_exchangeLead,T("The club will dissolve if the balance stays unpaid. No ownership changes hands.",
+                "Если не собрать остаток, клуб распустят. Взнос не даёт доли в клубе."),16,Burgundy);
+            var grant=AddButton(_exchangeLead,T($"Pay from group funds · {lease.Gap()}",$"Из кассы группы · {lease.Gap()}"),()=>RunCultureAction(()=>
+                LeaseLine(HarbourLease.Paid,_simulator.CoverNorthport(lease))));
+            grant.Name="field-grant";
+            SetAvailability(grant,_simulator.CanFundLease(lease) ? null : T("Insufficient funds or authority.","Недостаточно средств или нет полномочий."));
+        }
+        RoomLink(_exchangeLead,T("Open the lease record","Открыть запись об аренде"),
+            ()=>OpenArchiveRecord(source)).Name="field-source";
+    }
+
     private void BuildExchangeLead(Organization owner, IReadOnlyList<(InternationalProgram Program, Fixture Fixture)> programs,
         IReadOnlyList<ExchangeOffer> offers)
     {
         ClearChildren(_exchangeLead);
         OverviewLabel(_exchangeLead, ExchangeUi("lead-kicker"), 17, Burgundy);
         ShowPassageQuote(owner);
+        ShowLeaseAccount(owner);
 
         // The national friendly is on everyone's calendar, so another organizer's fixture can also await this group's booking.
         var calendar = programs.ToList();
@@ -464,6 +528,8 @@ public partial class MainScene
 
     private string ExchangeReason(string message, int year = 0) => message switch
     {
+        CampaignSimulator.LeasePending=>BiographyText(message,"Новые матчи с Northport Athletic отложены до решения по аренде."),
+        CampaignSimulator.LeaseLost=>BiographyText(message,"Northport Athletic распущен. Обмены сохранены в архиве."),
         CoastAgreement.Notice or CoastAgreement.Closed or CoastAgreement.Frozen => PassageText(message),
         "The exchange needs at least two active supporters." => ExchangeUi("need-roster"),
         "The pilot exchange invitation is for domestic associations." => ExchangeUi("domestic-only"),

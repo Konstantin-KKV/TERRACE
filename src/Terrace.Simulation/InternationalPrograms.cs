@@ -6,10 +6,10 @@ public static class PilotWorldGeography
 {
     public static readonly CountryId DomesticCountry = new(Guid.Parse("71000000-0000-0000-0000-000000000001"));
     public static readonly CountryId Norhaven = new(Guid.Parse("71000000-0000-0000-0000-000000000002"));
-    public static readonly ClubId NorthportClub = new(Guid.Parse("10000000-0000-0000-0000-000000000005"));
+    public static readonly ClubId NorthportClub = HarbourLease.Northport;
     public static readonly ClubId DomesticSelect = new(Guid.Parse("10000000-0000-0000-0000-000000000006"));
     public static readonly ClubId NorhavenSelect = new(Guid.Parse("10000000-0000-0000-0000-000000000007"));
-    public static readonly OrganizationId NorthportAssembly = new(Guid.Parse("20000000-0000-0000-0000-000000000003"));
+    public static readonly OrganizationId NorthportAssembly = HarbourLease.Assembly;
     public static readonly CityId Kalinovka = CityIdFor(5);
     private static readonly VenueId NorthportGround = VenueIdFor(6);
     private static readonly VenueId NationalGround = VenueIdFor(7);
@@ -180,6 +180,9 @@ public sealed partial class CampaignSimulator
         if (autonomous ? !CanSimulateMembershipFor(organization) : !IsPlayerControlled(organizationId)) reason = OnlySelected;
         else if (!reverse && !IsDomesticExchangeOrganizer(organization)) reason = "The pilot exchange invitation is for domestic associations.";
         else if (partnerReason is not null) reason = partnerReason;
+        else if (!national && chosen==PilotWorldGeography.NorthportAssembly &&
+            _world.NorthportLease is {Ruling:null or {Renewed:false}} lease)
+            reason=lease.Ruling==null ? LeasePending : LeaseLost;
         else if (coast != null && _world.CoastProgramBlock(_world.CurrentDate,date) is { } legal) reason = legal;
         else if (!national && _world.ClubCompetitionSuspended(organization.ClubId, date))
             reason = "The domestic federation has suspended international club licensing. National fixtures remain available.";

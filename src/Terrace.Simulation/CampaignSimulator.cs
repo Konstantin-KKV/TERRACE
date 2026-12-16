@@ -314,6 +314,7 @@ public sealed partial class CampaignSimulator
                 fixturesResolved++;
             }
 
+            SettleNorthport(date);
             SettleSectionPrints(date);
             ResolveSocietyGame(date);
 

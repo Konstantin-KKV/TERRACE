@@ -941,6 +941,9 @@ public partial class MainScene
     /// <summary>"FixtureResult" → "Fixture result": the record's own type, spaced for reading.</summary>
     private string ArchiveKind(string type) => type switch
     {
+        HarbourLease.Closed=>BiographyText("Club dissolved","Клуб распущен"),
+        HarbourLease.Opened or HarbourLease.Assessed or HarbourLease.Paid or HarbourLease.Extended=>
+            BiographyText("Ground lease","Аренда поля"),
         OfficialStatement.Reply => BiographyText("Official reply", "Ответ группы"),
         OfficialStatement.Published => BiographyText("Official statement", "Заявление группы"),
         "OpenMeetingHeld" => BiographyText("Open meeting held","Открытая встреча"),
@@ -1078,6 +1081,8 @@ public partial class MainScene
 
     private string ArchiveText(VisibleHistoryEntry entry)
     {
+        if (HarbourLease.IsRecord(entry.Type) && _world.NorthportLease is { } fieldLease)
+            return LeaseLine(entry.Type,fieldLease);
         if (entry.Type==MatchGrant.Evidence)
             foreach (var fund in _world.RestrictedFunds.Where(f=>f.HolderId==GetSelectedOrganization().Id))
                 if (fund.Movements.FirstOrDefault(m=>m.HistoryId==entry.Id && m.Kind==FundMovementKind.Released &&

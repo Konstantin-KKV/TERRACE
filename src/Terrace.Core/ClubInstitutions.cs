@@ -49,7 +49,7 @@ public sealed partial class WorldState
         StadiumIdentificationOn(fixture) is { } policy && policy.Credentials.All(item => item.CharacterId != characterId || item.IssuedOn > fixture.Date);
 
     public bool ClubCompetitionSuspended(ClubId clubId, DateOnly date) =>
-        CountryOf(clubId) is { } country && ClubTransitions.Any(item => item.CountryId == country.Id
+        ClubDissolved(clubId,date) || CountryOf(clubId) is { } country && ClubTransitions.Any(item => item.CountryId == country.Id
             && date >= item.TransferOn && !TrustCleared(item,date) && !(item.Federation is { ClearanceId: not null } review && review.DecisionOn <= date));
 
     public int AdministrationStanding(OrganizationId organizationId, ClubId clubId) =>
