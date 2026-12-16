@@ -14,7 +14,7 @@ The country seasons are limited calendar studies with deliberately fictional ent
 
 ## After the linked tickets
 
-- 48 founding people on the older circuit resolved to photographs in two Russian passes. Eleven used individual photographs. The 264 newly authored people have initials until distinct approved portraits exist. Do not silently substitute unrelated founders.
+- 48 founding people on the older circuit resolved to photographs in two Russian passes. Eleven used individual photographs. The 264 regional founders now have distinct internal illustrations and a local choice of 48 alternatives. Initials remain the fallback when the optional library is absent or damaged. Other casts and commercial rights remain open. Do not silently substitute unrelated founders.
 - Exact city match now precedes partial names and works with Niš, Nis and Ниш. All 12 repeated combinations passed. Other world regions still require individual coverage and source work.
 - The 11,088 group-travel control still admits only 4 of 1,122 German Wednesday trips and 0 of 110 Serbian Wednesday trips for the carer profile. This is a schedule constraint worth testing against other strategies. Avoid removing shift or family commitments to improve the rate.
 - P8-103/104/106 cover paired domestic travel only. Admission scarcity, amendments, shared party arrangements and broader geography still need work.

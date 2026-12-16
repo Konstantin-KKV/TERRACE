@@ -5,6 +5,11 @@ using Terrace.Simulation;
 
 // Read-only coverage study for selected packs. The optional tiny native fixture uses an unused directory.
 if (args.Length < 2) throw new ArgumentException("Expected --slot DESTINATION or --grid PACK [PACK ...].");
+if (args[0] == "--linked-institutions")
+{
+    LinkedInstitutions.Read(args.Skip(1));
+    return;
+}
 if (args[0] == "--linked-census")
 {
     LinkedCensus.Read(args.Skip(1));

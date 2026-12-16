@@ -55,3 +55,9 @@ The latest integrated format is 56. This covers optional home-sector copies, off
 ## After 00f10b1
 
 Current highest optional format v57. [Self-records](PHASE_8_SELF_RECORDS.md) take precedence when present. Sports roles continue to use v54. Current native QA uses the profile itself, the two coached and volunteering routes, the group newspaper and the home pair desk. Continue long-run profiling and the century control while validating further creative and collection work. The original signed observations, public minutes and archived personal file remain separate. Use only a verified local source for artwork.
+
+## After 6e4a0c2
+
+The integrated client supports numbered editions (v58), a restricted court project (v59) and anonymous museum donations (v61). The studio shelf is reserved at v60. Current source and native evidence are in the [checkpoint table](PHASE_8_CHECKPOINTS.md). The optional portrait catalog stays outside Git. Keep the 9996602 internal app available while testing its successor.
+
+Use the [institution census](PHASE_8_PEER_INSTITUTIONS.csv) to reproduce the absence of cases and shortage of late event variety. Next run the same observer protocol for seed 2026, attach an autonomous dated trigger to actual linked league history and retest the paid admission and hearing paths. Existing observer controls predate this change. Preserve them as controls. An observed leadership turnover is different from a constitutional change.

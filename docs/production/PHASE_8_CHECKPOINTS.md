@@ -76,3 +76,12 @@ This history records exact implementation revisions in subsequent evidence commi
 | 77e4d0a | [Two-sector home pilot](PHASE_8_SECOND_SECTOR.md) | 406 + 588. RU 720p bought two copies for 40, one carried and one retained with two disjoint holders. EN 1080p paid 60 and withdrew, issuing none. The single-sector short crew lesson still worked. |
 | 4782172 | [Self-description](PHASE_8_SELF_RECORDS.md) | 406 + 593. New optional v57 chronology and member disclosure. RU 720p and EN 1080p after wording checks. Bilingual F1 route across 24 articles. |
 | 00f10b1 | [Court volunteering](../qa/PHASE_8_AMATEUR_SPORT.md) | 406 + 597. Native refusals, withdrawals, real hosting and supervised assistance in RU 720p and EN 1080p. RU cup and personal voice regression. |
+| fbd9879 | [Guest bookings and service](PHASE_8_LONG_ADVANCE.md) | 406 + 598. Matched year 51 JSON. Paid peer control from the real seed-99 synthetic year five. |
+| 9d6ff12 | Strict native runner | Three negative checks plus six positive RU paths with receipt, locale and PNG verification. |
+| 406973f | [Workshop goods](PHASE_8_WORKSHOP_GOODS.md) | 406 + 610. Six Godot routes including publication jackets and real match cards across two locales. |
+| e9e1375 | [First century](PHASE_8_BALANCE_AND_PERFORMANCE.md) | Seed 99. Six independent gzip checks and all 100 annual records, with a second 10-year census. |
+| 8ee6a7d | [Auction](../qa/PHASE_8_TICKET_CHARITY.md) | 406 + 615. Funded and unsold routes in both locales plus RU print regression. Same save with a print run and an auction rejects three corruptions. |
+| 19b1b2d | [Regional portraits](PHASE_8_CIRCUIT_PORTRAITS.md) | 409 + 615. 264 illustrations twice in RU. EN sample and RU fallback. |
+| 56d6d35 | Profile preferences | 411 + 616 together with the calendar refinements. Keyboard and pointer choices, cold start, duplicate rejection and absent catalog. |
+| a5cd031 | [Load timings](PHASE_8_LONG_ADVANCE.md) | Same suite. Year 25 and 50 output digests match. Peer route refused an incorrectly named harness variable, then passed with the dedicated runner and the original synthetic fixture. |
+| 6e4a0c2 | [Personal ticket gift](../qa/PHASE_8_TICKET_GIFTS.md) | 411 + 619. RU 720p and EN 1080p museum and exhibition. Both auction outcomes retested. |

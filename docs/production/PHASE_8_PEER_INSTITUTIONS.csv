@@ -1,0 +1,7 @@
+seed,season,clubs,linked_clubs,groups,single,council,democratic,leader_diff_y1,governance_diff_y1,confidence_below_50,completed_seasons,active_competitions,linked_decisions_y,distinct_rules_y,chosen_y,other_rules_y,dated_edges_y,club_transitions,transfers,hearings,boycotts
+99,1,58,54,67,16,24,27,0,0,0,4,4,306,4,304,39,24,0,0,0,0
+99,5,58,54,67,16,24,27,0,0,0,20,4,147,5,147,29,26,0,0,0,0
+99,10,58,54,67,16,24,27,3,0,0,40,4,138,7,138,17,35,0,0,0,0
+99,25,58,54,67,16,24,27,31,0,0,100,4,125,5,125,11,20,0,0,0,0
+99,50,58,54,67,16,24,27,67,0,9,200,4,126,4,126,12,50,0,0,0,0
+99,100,58,54,67,16,24,27,67,0,5,400,4,119,4,119,5,27,0,0,0,0

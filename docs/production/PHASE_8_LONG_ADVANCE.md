@@ -54,3 +54,19 @@ Final branch regression using `DOTNET_PROCESSOR_COUNT=3 dotnet test Terrace.sln 
 ## Integrated control at fbd9879
 
 An independent run on the seed-99 year-50 input from the earlier 2128a62 series advanced from 2076-07-01 through 2077-07-01. It loaded in 31,374.9 ms and advanced in 19,370.2 ms (16,801.6 ms CPU, 1,514,007,344 allocated bytes). The 786 results, 213,399 events and uncompressed JSON SHA-256 `7B5E642B39C3C262A84192B2181B815BD719143B1B24BAFE8D70FD80A991121F` matched the pre-index run. These are individual observations on the development machine. The separate [century](PHASE_8_PEER_CENTURY.csv) uses another baseline.
+
+## Calendar and event loading at a5cd031
+
+The original loader rebuilt the fixture directory for every season. Several validators searched the complete history for each service, tradition, archive and return decision, and matched visit receipts linearly. One temporary calendar index now validates existing records and the entire incoming set before adding any seasons. Per-load lookups retain record order and duplicates. Event ownership also checks the inverse link so two meetings cannot claim one object. No persistent cache or format migration.
+
+Run Release Terrace.CityStudy with `TERRACE_LOAD_TIMINGS=1 TERRACE_VALIDATION_TIMINGS=1` and `--advance-study INPUT 1 FRESH_OUTPUT` in a fresh process for each branch. These inputs are from the [peer 99 series](PHASE_8_PEER_CENTURY.csv). Each pair was run in order on a busy Intel Mac. Units are milliseconds. These single observations do not establish percentiles or isolated CPU gains.
+
+| Year and revision | Calendar | Community checks | Institutions | All verification and materialization | Total load |
+|---|---:|---:|---:|---:|---:|
+| 25 before | 780.63 | 1660.74 | 748.48 | 4807.9 | 8245.2 |
+| 25 calendar and objects | 40.99 | 1534.66 | 721.79 | 4027.3 | 7694.1 |
+| 25 including minutes | 38.89 | 161.52 | 248.30 | 2122.9 | 5431.8 |
+| 50 before | 6678.90 | 5297.86 | 2776.66 | 19676.8 | 27862.7 |
+| 50 including minutes | 73.48 | 394.67 | 907.87 | 6887.1 | 14824.0 |
+
+After advancing to July 2, the uncompressed digests were identical within each year. Year 25 SHA-256 `58BF3335A7733341D5FED4491CBED282FC98F3BA187EFE7358DECFF7ABA697B4`. Year 50 SHA-256 `FDF180D0F3FAF6DD20CEC22EE1A88CC6A1021E224CB44B67E3EE780857D7F40B`. The latter compressed pair also matched byte for byte. Neither single day contained a match. Further work remains on calendar schedule replay and JSON allocation in late careers.
