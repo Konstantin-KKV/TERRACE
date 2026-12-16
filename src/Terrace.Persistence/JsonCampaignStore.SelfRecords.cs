@@ -1,0 +1,45 @@
+using Terrace.Core;
+
+namespace Terrace.Persistence;
+
+public sealed partial class JsonCampaignStore
+{
+    private static void ValidateSelfRecords(WorldState world, int version)
+    {
+        var career = world.Career;
+        var changes = career?.Descriptions;
+        if (changes is { Count: 0 } || changes != null && version < SelfRecordVersion ||
+            changes == null && version == SelfRecordVersion)
+            throw new InvalidDataException("Incompatible personal reflection register.");
+        int n = 0;
+        var previous = SelfDescription.Blank;
+        var beliefs = new Dictionary<CivicTopic,Conviction>();
+        foreach (var note in world.History)
+        {
+            if (note.Type != SelfRecord.Evidence) continue;
+            if (career == null || changes == null || n >= changes.Count || changes[n] is not { } entry ||
+                entry.Sequence != n || entry.Day < career.StartedOn || entry.Day > world.CurrentDate ||
+                n > 0 && entry.Day < changes[n-1].Day || (entry.Description == null) == (entry.View == null))
+                throw new InvalidDataException("Missing, duplicate or out-of-order personal reflection.");
+            ++n;
+            if (entry.Description is { } data)
+            {
+                if (!data.Valid() || data.Same(previous))
+                    throw new InvalidDataException("Invalid or duplicated self-description.");
+                previous = data;
+            }
+            if (entry.View is { } view)
+            {
+                if (!view.Valid() || beliefs.GetValueOrDefault(view.Topic)==view)
+                    throw new InvalidDataException("Invalid or duplicated opinion.");
+                beliefs[view.Topic] = view;
+            }
+            var expected = entry.Entry(career);
+            if (note.Id != expected.Id || note.Date != expected.Date || note.Description != expected.Description ||
+                note.Provenance != expected.Provenance || note.RestrictedTo is not { Count: 0 } ||
+                !note.RelatedEntityIds.SequenceEqual(expected.RelatedEntityIds))
+                throw new InvalidDataException("An owner-only personal reflection receipt has changed.");
+        }
+        if (n != (changes?.Count ?? 0)) throw new InvalidDataException("Missing reflection receipt.");
+    }
+}

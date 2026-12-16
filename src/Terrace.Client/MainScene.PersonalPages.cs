@@ -146,7 +146,7 @@ public partial class MainScene
         });
         PaperLink(desk, "annual", "Yearbook", "Ежегодник", page =>
             BuildYearbook(page,SupporterYearbook.ForCareer(_world,career.CharacterId)));
-        PaperLink(desk, "personal-profile", "Profile", "Профиль", page => UnfoldPaper(page, identity));
+        PaperLink(desk, "personal-profile", "Profile", "Профиль", page => BuildSelfNotebook(page,identity,career));
         if (reopen != null) ReadPaper(desk, reopen);
     }
 }

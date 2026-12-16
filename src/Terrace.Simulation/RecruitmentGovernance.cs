@@ -510,8 +510,8 @@ public sealed partial class CampaignSimulator
             grounds.Add("Nothing is on record about how they came to the stand.");
         if (character.Skills.Count > 0)
             grounds.Add($"Known for: {string.Join(", ", character.Skills.OrderBy(skill => skill).Select(SkillLabel))}.");
-        foreach (var belief in _world.CharacterBeliefs.Where(item => item.CharacterId == characterId && item.IsDeclared).OrderBy(item => item.Dimension))
-            if (BeliefText(belief) is { } text)
+        foreach (var dimension in Enum.GetValues<BeliefDimension>())
+            if (BeliefOf(characterId,dimension) is { IsDeclared: true } belief && BeliefText(belief) is { } text)
                 grounds.Add($"Openly says: {text}");
         if (OpenDispute(organizationId) is { } dispute && BeliefOf(characterId, dispute.Dimension) is not { IsDeclared: true })
             grounds.Add($"Has not said where they stand on \"{dispute.Title}\"");
@@ -800,7 +800,7 @@ public sealed partial class CampaignSimulator
         {
             var distrustsLeader = organization.LeaderId is { } leaderId && leaderId != memberId
                 && _world.Relationships.FirstOrDefault(edge => edge.From == memberId && edge.To == leaderId) is { Trust: < 0 };
-            if (distrustsLeader)
+            if (distrustsLeader || RevisedOpinion(memberId,dispute.Dimension)?.Audience == Disclosure.Private)
                 silent.Add(memberId);
             else
                 spoke.Add((memberId, IsAmbitious(organization, memberId) ? PolicyPosition.Uncommitted : TrueStance(dispute, memberId)));
@@ -830,7 +830,9 @@ public sealed partial class CampaignSimulator
     }
 
     private CharacterBelief? BeliefOf(CharacterId characterId, BeliefDimension dimension) =>
-        _world.CharacterBeliefs.FirstOrDefault(item => item.CharacterId == characterId && item.Dimension == dimension);
+        RevisedOpinion(characterId,dimension) is { } view
+            ? new CharacterBelief(characterId, dimension, view.Weight(), view.Audience == Disclosure.Open)
+            : _world.CharacterBeliefs.FirstOrDefault(item => item.CharacterId == characterId && item.Dimension == dimension);
 
     /// <summary>What the member really thinks, from their belief. Private unless declared.</summary>
     private PolicyPosition TrueStance(PolicyDispute dispute, CharacterId characterId)

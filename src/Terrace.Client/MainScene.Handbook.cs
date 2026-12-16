@@ -136,6 +136,36 @@ public partial class MainScene
                 T("Review a smaller print and apply it to the draft. Undo restores the whole cut. Save the new version separately. Paid production currently covers home games.",
                   "Сравните меньший вариант и примените его к эскизу. Отмена вернёт весь раскрой. Сохраните новую версию отдельно. Заказать печать пока можно к домашнему матчу."),
                 "draft","rehearsal holder gaps preview примерка держатель пропуски репетиция"),
+            new("identity",1,null,"meeting-room",T("My views and privacy","Моя позиция и приватность"),
+                T("In Profile, save your own account of your ties to places and cultures. You decide which lines other members can see. A birthplace or a surname never sets your vote.",
+                    "В профиле укажите близкие места и культуры. Вы сами решаете, какие сведения увидят другие участники. Место рождения и фамилия не определяют ваш голос."),
+                T("A private view stays out of the register. Choose If asked to answer a consultation. The minutes keep what was actually said.",
+                    "Личная позиция скрыта. Если выбрано «Если спросят», участник может ответить на вопрос совета. Уже сказанное останется в протоколе."),
+                "byline","privacy view affiliation belief citizenship профиль мнение позиция гражданство"),
+            new("byline",1,null,"meeting-room",T("Nickname and byline","Прозвище и подпись"),
+                T("Your first stamp, away visit, printed report or keepsake can suggest a nickname. Choose it or type your own. Only public signatures appear on new drafts.",
+                    "После первой отметки, выезда, публикации или памятной записи можно взять предложенное прозвище или вписать своё. Новые тексты получают только открытую подпись."),
+                T("A draft keeps its byline through publication and correction. Clear the nickname to sign future reports with your name.",
+                    "Подпись черновика сохраняется при публикации и правке. Очистите прозвище, чтобы подписывать новые тексты своим именем."),
+                "identity","credit alias byline подпись автор псевдоним"),
+            new("court",1,null,"meeting-room",T("Sport and the local cup","Спорт и городской кубок"),
+                T("Check available places, free time and the cost in Sport. A reservation is separate from attendance. A finished class takes your own time and money.",
+                    "В разделе «Спорт» сверьте места, время и стоимость. Запись ещё не означает участие. Занятие требует личного времени и денег."),
+                T("Football and fitness train different abilities. The cup checks your experience, team and schedule again before play. Sports results confer no council powers.",
+                    "Футбол и общая подготовка развивают разные качества. Перед игрой снова проверяются опыт, состав и расписание. Кубок не даёт прав в совете."),
+                "career","fitness football coaching тренировка занятие футбол спорт"),
+            new("reply",3,Workspace.Records,"gallery",T("Signing for a group","Ответ от имени группы"),
+                T("In the paper, review the actual shortfall. Only the current authorized leader can answer. A personal report gives no signing rights.",
+                    "В газете сверьте замечание с итогами события. Ответить может только действующий руководитель с правом подписи. Личная публикация таких прав не даёт."),
+                T("Cite an earlier completed project if available. The readership counts deliveries to witnesses. It cannot grant membership or turn a partial result into a success.",
+                    "Если есть подходящее завершённое дело, сошлитесь на него. Охват учитывает доставку свидетелям. Он не меняет состав группы и итог показа."),
+                "archive","reply witnesses criticism ответ опровержение критика газета"),
+            new("paired",2,Workspace.Culture,"print-workshop",T("Two home sectors","Два домашних сектора"),
+                T("Pay for the first solo print. Check the second sector, artwork revision, angle, copies, date and remaining balance before confirming a separate order.",
+                    "Оплатите первый одиночный показ. Перед отдельным заказом сверьте второй сектор, версию эскиза, угол, тираж, дату и остаток денег."),
+                T("The first print needs its minimum crew. Only free holders can raise extra copies. Check crosses for omissions and both receipts in the match archive.",
+                    "Первому показу нужен минимальный состав. Дополнительные копии поднимут свободные держатели. В архиве матча проверьте пропуски на схеме и оба чека."),
+                "stock","paired second sector rotation два сектора поворот экземпляры"),
             new("practice",1,null,"meeting-room",T("Learning from a teammate","Занятие с товарищем"),
                 T("Look inside the group yearbook for three working days spanning at least a year. A teammate with the skill can teach you after two shared projects on different days, a meeting and mutual trust.",
                   "В ежегоднике группы найдите три дня работы за год или дольше. Для занятия нужны два дня общих дел, знакомство и взаимное доверие. Наставник должен владеть навыком."),
@@ -150,6 +180,11 @@ public partial class MainScene
         for (Node owner = source; owner is Control; owner = owner.GetParent())
         {
             var name = owner.Name.ToString();
+            if (name.StartsWith("self-",StringComparison.Ordinal) || name.StartsWith("profile-tab-",StringComparison.Ordinal)) return "identity";
+            if (name.StartsWith("signature-",StringComparison.Ordinal)) return "byline";
+            if (name.StartsWith("official-",StringComparison.Ordinal)) return "reply";
+            if (name.StartsWith("sport-",StringComparison.Ordinal) || name == "read-sport") return "court";
+            if (name.StartsWith("pair-",StringComparison.Ordinal)) return "paired";
             if (name.StartsWith("ticket-return",StringComparison.Ordinal)) return "refund";
             if (name.StartsWith("guest-",StringComparison.Ordinal) || name == "career-guest-visit") return "guest";
             if (name.StartsWith("practice-",StringComparison.Ordinal) || name is "service-timeline" or "service-open") return "practice";

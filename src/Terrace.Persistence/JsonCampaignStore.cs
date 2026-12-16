@@ -83,7 +83,8 @@ public sealed partial class JsonCampaignStore
     internal const int CourtFormatVersion = 54;
     internal const int OfficialLettersFormatVersion = 55;
     internal const int SecondSectorFormatVersion = 56;
-    public const int CurrentFormatVersion = SecondSectorFormatVersion;
+    internal const int SelfRecordVersion = 57;
+    public const int CurrentFormatVersion = SelfRecordVersion;
 
     private const string AwayTravelLedgerCategory = "Away travel";
     private const string MatchdayPlanConfirmedHistoryType = "MatchdayPlanConfirmed";
@@ -102,7 +103,8 @@ public sealed partial class JsonCampaignStore
             LinkedCircuit = world.LinkedCircuit,
             GuestSectors = world.GuestSectors.Count == 0 ? null : world.GuestSectors.Values.OrderBy(p => p.Match.Value).ToList(),
             OfficialLetters = world.OfficialLetters.Count > 0 ? world.OfficialLetters : null,
-            FormatVersion = world.Choreographies.Any(c => c.SecondSector != null) ? SecondSectorFormatVersion
+            FormatVersion = world.Career?.Descriptions != null ? SelfRecordVersion
+                : world.Choreographies.Any(c => c.SecondSector != null) ? SecondSectorFormatVersion
                 : world.OfficialLetters.Count > 0 ? OfficialLettersFormatVersion
                 : world.Career?.Sport != null ? CourtFormatVersion
                 : world.Career?.Names != null ? NameplateVersion
@@ -581,6 +583,7 @@ public sealed partial class JsonCampaignStore
         ValidatePersonalItineraries(snapshot, world);
         ValidatePersonalRefunds(snapshot, world);
         ValidateSignatures(world, snapshot.FormatVersion);
+        ValidateSelfRecords(world, snapshot.FormatVersion);
         ValidateAmateurSport(world, snapshot.FormatVersion);
         foreach (var branch in world.RegionalBranches)
             ValidateSplitObligation(branch, world);

@@ -1,0 +1,65 @@
+using System.Security.Cryptography;
+using System.Text;
+using System.Text.Json;
+using System.Text.Json.Serialization;
+
+namespace Terrace.Core;
+
+public enum LocalIdentity { Unspecified, City, Region, Country, Several }
+public enum PoliticalLife { Unspecified, Neutral, Undecided, Disinterested, AgainstCampaigning, Involved, Independent }
+public enum CivicTopic
+{
+    SupporterIndependence, Traditionalism, InstitutionalTrust, PoliticalActivism,
+    RegionalAutonomy, Nationalism, Internationalism, Equality, Commercialization,
+    PrivateOwnership, SupporterDemocracy, CommunityOwnership, Boycotts
+}
+public enum Importance { Low, Medium, High }
+public enum Disclosure { Private, OnRequest, Open }
+
+/// <summary>Missing means unspecified. An expressed neutral view has a signed value of zero.</summary>
+public sealed record Conviction(CivicTopic Topic, int Value, Importance Salience, Importance Confidence, Disclosure Audience)
+{
+    public bool Valid() => Enum.IsDefined(Topic) && Value is >= -2 and <= 2 && Enum.IsDefined(Salience)
+        && Enum.IsDefined(Confidence) && Enum.IsDefined(Audience);
+    public int Weight() => Value * (12 + 11 * (int)Salience + 8 * (int)Confidence);
+}
+
+/// <summary>Only the holder supplies these descriptions. None are derived from legal status or location.</summary>
+public sealed record SelfDescription(string Birthplace, string Nationality, string Ethnicity, string Region,
+    string[] Cultures, LocalIdentity Belonging, PoliticalLife Politics, string Affiliation, string Tradition,
+    string Practice, bool SharePlace, bool ShareCultures, bool SharePolitics)
+{
+    public static SelfDescription Blank => new("","","","",[],LocalIdentity.Unspecified,PoliticalLife.Unspecified,
+        "","","",false,false,false);
+    private static bool ValidPart(string? text) => text is { Length: <= SupporterIdentity.MaximumTerm }
+        && text.Trim() == text && !text.Any(c => char.IsControl(c) || char.GetUnicodeCategory(c) == System.Globalization.UnicodeCategory.Format);
+    public bool Valid() => Enum.IsDefined(Belonging) && Enum.IsDefined(Politics) &&
+        new[] { Birthplace,Nationality,Ethnicity,Region,Affiliation,Tradition,Practice }.All(ValidPart) &&
+        Cultures is { Length: <= SupporterIdentity.MaximumEntries } && Cultures.All(t => ValidPart(t) &&
+            t.Length != 0 && !t.Contains(';')) && Cultures.Distinct(StringComparer.OrdinalIgnoreCase).Count()==Cultures.Length &&
+        (!SharePlace || Region.Length > 0 || Belonging!=LocalIdentity.Unspecified) &&
+        (!ShareCultures || Cultures.Length > 0) && (!SharePolitics || Politics!=PoliticalLife.Unspecified);
+    public bool Same(SelfDescription other) => this with { Cultures = other.Cultures } == other &&
+        Cultures.SequenceEqual(other.Cultures);
+}
+
+public sealed record SelfRecord(int Sequence, DateOnly Day, SelfDescription? Description, Conviction? View)
+{
+    public const string Evidence = "PersonalSelfRecord";
+    public HistoricalEvent Entry(PersonalCareer career)
+    {
+        var data = JsonSerializer.SerializeToUtf8Bytes(this);
+        var key = new EventId(new Guid(SHA256.HashData([..career.StartedId.Value.ToByteArray(),..data]).AsSpan(0,16)));
+        return new HistoricalEvent(key,Day,Evidence, View == null ? "Self-description revised." : "Personal view revised.",
+            [career.CharacterId.Value]) { RestrictedTo = [], Provenance = DataProvenance.Simulated };
+    }
+}
+
+public sealed partial record PersonalCareer
+{
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public List<SelfRecord>? Descriptions { get; set; }
+    [JsonIgnore] public SelfDescription CurrentDescription =>
+        Descriptions?.FindLast(e => e.Description != null)?.Description ?? SelfDescription.Blank;
+    public Conviction? PersonalView(CivicTopic topic) => Descriptions?.FindLast(e => e.View?.Topic == topic)?.View;
+}

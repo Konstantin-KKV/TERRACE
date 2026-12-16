@@ -1637,6 +1637,12 @@ public partial class MainScene : Control
         _shownMember = memberId;
         var character = _world.Characters[memberId];
         _memberProfile.Text = FormatProfile(character, status);
+        if (_world.Career?.CharacterId == memberId)
+        {
+            if (_world.Career.CurrentName is { Public: true } pen) _memberProfile.Text += "\n"+SignatureText(pen);
+            if (_world.Career.Descriptions != null && DisclosedProfile(memberId) is { Length: >0 } declared)
+                _memberProfile.Text += "\n"+BiographyText("In their own words · ","Со слов участника · ")+declared;
+        }
         ShowMemberSignedMotion(memberId, organization);
         if (organization.LeaderId == memberId)
             _memberProfile.Text += "\n" + Ui("profile-leads-group", organization.Name);

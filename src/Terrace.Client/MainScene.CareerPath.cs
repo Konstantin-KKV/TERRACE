@@ -82,7 +82,7 @@ public partial class MainScene
                         ? BiographyText("Practice","Занятие") : PersonActionLabel(role.Kind)) + " · " + CharacterName(participant)
                     : CareerRecordText(role, career.CharacterId, record.Description), Commitment: role));
             else
-                entries.Add(new(record, id == career.StartedId || record.Type is "PersonalShiftChanged" or PersonalCareer.CoverStarted or RoomLease.Evidence or CareerAimEntry.Evidence or Nameplate.Evidence ? StoryKind.Life : StoryKind.Groups,
+                entries.Add(new(record, id == career.StartedId || record.Type is "PersonalShiftChanged" or PersonalCareer.CoverStarted or RoomLease.Evidence or CareerAimEntry.Evidence or Nameplate.Evidence or SelfRecord.Evidence ? StoryKind.Life : StoryKind.Groups,
                     BiographyRecordText(record, career)));
         }
         // Group arrivals have passport stamps even without a personal booking. Only show this
@@ -456,6 +456,29 @@ public partial class MainScene
             && career.WorkChanges?.FirstOrDefault(change => change.RecordId == entry.Id) is { } shift)
         {
             Link("day", "Today's schedule", "План на сегодня", () => FocusCareer("work-" + shift.After));
+        }
+        else if (entry.Event?.Type == SelfRecord.Evidence &&
+            career.Descriptions?.Find(x => x.Entry(career).Id == entry.Id) is { } disclosure)
+        {
+            if (disclosure.Description is { } details)
+            {
+                foreach (var (key, value) in new[] {
+                    (BiographyText("Birthplace","Место рождения"),details.Birthplace),
+                    (BiographyText("Nationality","Национальная идентичность"),details.Nationality),
+                    (BiographyText("Ethnic identity","Этническая идентичность"),details.Ethnicity),
+                    (BiographyText("Attachment","Место"),Places()[(int)details.Belonging]),
+                    (BiographyText("Religious affiliation","Вероисповедание"),details.Affiliation),
+                    (BiographyText("Tradition","Традиция"),details.Tradition),
+                    (BiographyText("Observance","Практика"),details.Practice) })
+                    if (value.Length>0) PrintLine(note,key,value);
+            }
+            if (disclosure.View is { } held)
+            {
+                var levels = _russian ? new[] {"Низкая","Средняя","Высокая"} : new[] {"Low","Medium","High"};
+                PrintLine(note,BiographyText("Importance","Важность"),levels[(int)held.Salience]);
+                PrintLine(note,BiographyText("Confidence","Уверенность"),levels[(int)held.Confidence]);
+            }
+            Link("personal-profile","Current profile","Текущий профиль");
         }
         else if (entry.Event?.Type == Nameplate.Evidence &&
             career.Names?.Find(x => x.Entry(career).Id == entry.Id) is { } card)

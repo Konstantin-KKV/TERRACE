@@ -124,8 +124,9 @@ func exercise() -> void:
             await process_frame
     for i in 4: await process_frame
     var results := named("handbook-results") as ItemList
-    if not need(category.selected==2 and results.item_count==6,"Wrong category "+str(category.selected)+" "+str(results.item_count)+" "+str(popup.visible)):return
+    if not need(category.selected==2 and results.item_count==7,"Wrong category "+str(category.selected)+" "+str(results.item_count)+" "+str(popup.visible)):return
     if not await shot("05-category"):return
+    if not await find_term(local("two home sectors","два домашних сектора"),"paired"):return
     if not await find_term(local("DRAFT","эскиз"),"draft"):return
     if not await open_article("related") or not topic("quote"):return
     if not await open_article("related") or not topic("order") or not await open_article("open",true):return

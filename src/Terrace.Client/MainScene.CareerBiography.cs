@@ -419,6 +419,9 @@ public partial class MainScene
 
     private string BiographyRecordText(HistoricalEvent record, PersonalCareer career)
     {
+        if (record.Type == SelfRecord.Evidence &&
+            career.Descriptions?.Find(n => n.Entry(career).Id == record.Id) is { } statement)
+            return SelfSummary(statement);
         if (record.Type == Nameplate.Evidence &&
             career.Names?.Find(n => n.Entry(career).Id == record.Id) is { } card)
             return SignatureText(card);
