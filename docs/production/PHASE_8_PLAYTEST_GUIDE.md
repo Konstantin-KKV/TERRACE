@@ -218,3 +218,7 @@ Use civic seed 15 and the paid reservation. After the two games switch to Northp
 ### The readers stay in Millhaven
 
 In civic seed 15 reserve Mill Yard. After 12 August switch to the assembly. From the exchange desk hold a story evening and advance a week. Share Erik's programme. Repeat with a different meeting and reader. Return home on 7 October and propose a local branch. Compare the two levels of autonomy, open the charter and select the new group. Follow the first remittance on 1 November.
+
+### First programme, next generation
+
+Keep control of the Millhaven branch to the first letter's twenty-fifth anniversary. In the exchange desk nominate Liv Halm. Check the effect of the admission waiver, hold an evening with Erik and compare the copy, oral and file choices. Leave both participants in place for three weeks. Read the resulting record and revisit the original notice and letter.

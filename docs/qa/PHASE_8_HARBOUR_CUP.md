@@ -27,3 +27,15 @@ The earliest local return is 7 October. The assembly must have paid for and atte
 Only the displaced association can circulate Erik's work in the two-year pilot window. The programme requires an actual paid story evening with a completed collectible, his attendance, a local reader and a reply within three weeks. The second evening must fall at least a week after the first reply. Elin Lund and Noa Vik become known in both directions with no automatic trust. Both stay on the original club.
 
 After headquarters moves back, the ordinary branch process asks the three local supporters and the parent body. Only a successful vote moves Erik off the parent's active roster. Zero and one letter could not found the branch. Two programmes cost 70. The new group started with zero cash. Of 30 in first dues, 15 went to the parent under supervision and 6 under self-government. Two language pairs followed both choices through actual settlement and six reloads each including the earlier match sequence. The return and deferral controls also passed. Six tests include expiry and twelve altered records. Stored evidence covers 220 case/language pairs across revisions with 1,572 frames.
+
+## V118 · c76d224
+
+The first letter in this trial was dated 14 August 2026. A synthetic save from the same career reached the twenty-fifth anniversary with Erik in office. A new reader born in 2031 could apply for five years. The branch needed to nominate and admit Liv Halm through ordinary rules. The tested waiver cost ten points of leadership confidence. Only that affiliated reading room can borrow the programme tied to the first reply. The parent keeps the original. The application remains private.
+
+| 2051 choice | Evening and lesson cost | Liv at age 45 in 2076 |
+| --- | --- | --- |
+| Print a copy | 70 | Logistics, cultural work |
+| Oral account | 35 | Logistics, mentorship |
+| Leave on file | 35 | Logistics |
+
+No new skill was earned on day 20. Both active choices settled on day 21. Ten altered versions of the loan, including a different real programme, were rejected. A native check was corrected for JSON numbers arriving as floats. A disabled exchange incorrectly suggested visiting the parent in its own country. That offer was removed. All three paths and the earlier self-government control passed on RU and EN with 64 frames. Rechecked 226 prior case/language pairs across revisions with 1,608 frames. Produce the isolated input with TERRACE_QA_MILLHAVEN_OUT and the MillhavenArchive_before test, then pass reading-room.json through --reading-slot.

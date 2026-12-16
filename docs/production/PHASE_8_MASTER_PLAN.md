@@ -567,3 +567,5 @@ V711 now has [a suspended and relocated season](../qa/PHASE_8_HARBOUR_CUP.md). N
 V711 now checks [an actual return and a deferred recovery](../qa/PHASE_8_HARBOUR_CUP.md). Next connect local readers to distinct culture nights, the founder's retained residence and the ordinary branch vote. Verify membership, authority and split accounting separately.
 
 V711 now has [a working Millhaven branch](../qa/PHASE_8_HARBOUR_CUP.md). Next reuse the existing archive custody rules for an identified source on loan to its affiliated readers. Exercise a later generation, ordinary candidacy, skill transfer or a missed opportunity. Preserve the original owner.
+
+V711 now has [a later-generation witness and learner](../qa/PHASE_8_HARBOUR_CUP.md). The trial exposed an inactive branch holding 7,152 in 2051. Next connect V111 reserve policy to the interrupted calendar. Check remittance, paid activity, return below the floor, prior savings and forecasts.
