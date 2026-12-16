@@ -100,6 +100,7 @@ public partial class MainScene
     {
         ClearChildren(_archivePaymentLinks);
         if (entry is null) { _archiveSourceCover.Hide(); return; }
+        if (PrintedLetter(entry) is { } letter) OfficialSources(letter);
         _archiveSlipDate.Text = FormatDate(entry.Date);
         var owner = GetSelectedOrganization().Id;
         if (ArchiveObject(entry, owner) is { } original)

@@ -869,6 +869,8 @@ public partial class MainScene
     /// <summary>"FixtureResult" → "Fixture result": the record's own type, spaced for reading.</summary>
     private string ArchiveKind(string type) => type switch
     {
+        OfficialStatement.Reply => BiographyText("Official reply", "Ответ группы"),
+        OfficialStatement.Published => BiographyText("Official statement", "Заявление группы"),
         AccessInquiry.Opened => BiographyText("Stadium consultation", "Обсуждение правил входа"),
         AccessInquiry.Submission => BiographyText("Supporter report", "Обращение группы"),
         AccessInquiry.Adopted => BiographyText("Association ruling", "Решение ассоциации"),
@@ -954,6 +956,7 @@ public partial class MainScene
 
     private string ArchiveText(VisibleHistoryEntry entry)
     {
+        if (PrintedLetter(entry) is { } letter) return OfficialCopy(letter);
         if (entry.Type == GuestOrder.Evidence
             && _world.History.FirstOrDefault(e => e.Id == entry.Id)?.RelatedEntityIds.ToArray() is [_, var game, _, var payment]
             && _world.GuestSectors.TryGetValue(new FixtureId(game), out var pool)

@@ -81,7 +81,8 @@ public sealed partial class JsonCampaignStore
     internal const int PersonalRefundFormatVersion = 52;
     internal const int NameplateVersion = 53;
     internal const int CourtFormatVersion = 54;
-    public const int CurrentFormatVersion = CourtFormatVersion;
+    internal const int OfficialLettersFormatVersion = 55;
+    public const int CurrentFormatVersion = OfficialLettersFormatVersion;
 
     private const string AwayTravelLedgerCategory = "Away travel";
     private const string MatchdayPlanConfirmedHistoryType = "MatchdayPlanConfirmed";
@@ -99,7 +100,9 @@ public sealed partial class JsonCampaignStore
             CircuitOrigin = world.CircuitOrigin,
             LinkedCircuit = world.LinkedCircuit,
             GuestSectors = world.GuestSectors.Count == 0 ? null : world.GuestSectors.Values.OrderBy(p => p.Match.Value).ToList(),
-            FormatVersion = world.Career?.Sport != null ? CourtFormatVersion
+            OfficialLetters = world.OfficialLetters.Count > 0 ? world.OfficialLetters : null,
+            FormatVersion = world.OfficialLetters.Count > 0 ? OfficialLettersFormatVersion
+                : world.Career?.Sport != null ? CourtFormatVersion
                 : world.Career?.Names != null ? NameplateVersion
                 : world.Career?.Trips.Any(PersonalRefund.Closed) == true ? PersonalRefundFormatVersion
                 : world.GuestSectors.Count > 0 ? GuestAdmissionFormatVersion
@@ -604,6 +607,7 @@ public sealed partial class JsonCampaignStore
             || (snapshot.FormatVersion == LinkedFormatVersion && snapshot.LinkedCircuit == null))
             throw new InvalidDataException("Invalid companion country or format.");
         if (snapshot.CircuitOrigin != null) world.BindCircuit(snapshot.CircuitOrigin,snapshot.LinkedCircuit);
+        RestoreOfficialLetters(world,snapshot);
         return world;
     }
 
@@ -1264,6 +1268,8 @@ public sealed partial class JsonCampaignStore
     private sealed record CampaignSnapshot
     {
         public int FormatVersion { get; init; }
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public List<OfficialMail>? OfficialLetters { get; init; }
         [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
         public CircuitOrigin? CircuitOrigin { get; init; }
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]

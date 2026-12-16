@@ -91,7 +91,13 @@ public partial class MainScene
             "CommunityEventResolved" or "CommunityTraditionEstablished" => PhaseSixArt.Environment("gallery"),
             _ => null
         }) ?? photo.Texture;
-        if (clipping == null) PrintSharedReports(_newsColumns);
+        EventId? selected = null;
+        if (clipping == null)
+        {
+            selected = PrintOfficialDesk(_newsColumns,observer);
+            PrintSharedReports(_newsColumns);
+        }
+        OfficialPressFile editorial = null;
         if (news.Length == 0)
             OverviewLabel(_newsColumns, _russian ? "Публичных сообщений пока нет." : "No public dispatches yet.", 19, MutedInk);
         bool lead = true;
@@ -100,7 +106,12 @@ public partial class MainScene
             var date = MatchDate(article.Date);
             var rubrik = BoldLabel(_newsColumns, date + "   /   " + ArchiveKind(article.Type).ToUpper(UiCulture), 17, Burgundy);
             rubrik.AddThemeFontOverride("font", _figureFont);
-            var headline = RoomLink(_newsColumns, ArchiveText(article), () => OpenArchiveRecord(article.Id));
+            if (article.Id != selected && article.Type is "ChoreographyOutcome" or "ChantPerformance" or "CommunityEventResolved"
+                && (editorial ??= new OfficialPressFile(_world)).Find(article.Id) is { Question: true } shortage)
+                EditorialLabel(_newsColumns, BiographyText("Opinion   /   ", "Мнение   /   ") + QuestionFromPaper(shortage), 20, Ink);
+            var letter = PrintedLetter(article);
+            var title = letter is null ? ArchiveText(article) : OfficialHeading(letter);
+            var headline = RoomLink(_newsColumns, title, () => OpenArchiveRecord(article.Id));
             headline.AddThemeFontOverride("font", _editorialFont);
             headline.AddThemeFontSizeOverride("font_size", lead ? 32 : 22);
             foreach (var state in new[] { "normal", "hover", "pressed", "hover_pressed" })
@@ -117,6 +128,7 @@ public partial class MainScene
             headline.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
             headline.Alignment = HorizontalAlignment.Left;
             headline.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+            if (letter != null) OverviewLabel(_newsColumns, OfficialDetails(letter), 19, Ink);
             Rule(_newsColumns, TerracePresentation.Rule, 1);
             if (lead && clipping == null) PrintOtherStands();
             lead = false;

@@ -224,6 +224,7 @@ public sealed partial class CampaignSimulator
 
     private static readonly HashSet<string> PublicHistoryTypes = new(StringComparer.Ordinal)
     {
+        OfficialStatement.Published, OfficialStatement.Reply,
         "CampaignStarted", "FixtureResult", WorldState.SeasonCompletedHistoryType, "ChoreographyOutcome", "LeadershipSuccession",
         PilotPyramid.DecisionHistoryType,
         OpenMeetingHistoryType, "BranchFounded", "OrganizationSplit", "ChantPerformance", "ChantTraditionEstablished", "ChantTraditionRevived",
