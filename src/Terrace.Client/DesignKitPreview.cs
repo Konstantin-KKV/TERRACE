@@ -152,6 +152,14 @@ internal static class DesignKitPreview
         // the actual negative, never a previous campaign's ID-to-photo choice.
         var key = $"register/{entry.Sheet}/{entry.Cell}";
         if (Pictures.TryGetValue(key, out var existing)) return existing;
+        if (entry.Illustration is { } art)
+        {
+            if (!TerraceKitArt.Active) return null;
+            // Do not expose art-direction tags as personal attributes. Missing
+            // or mismatched optional files fall through to this person's mark.
+            var path = Path.Combine(TerraceKitArt.LibraryRoot, "portraits", "circuit", $"P-{art.Number:D3}.png");
+            return Pictures[key] = File.Exists(path) ? TerraceKitArt.VerifiedPng(key, path, art.Sha256) : null;
+        }
         if (entry.SinglePrint is { } single)
         {
             if (!TerraceKitArt.Active) return null;

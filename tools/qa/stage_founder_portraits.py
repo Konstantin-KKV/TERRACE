@@ -9,11 +9,31 @@ from zipfile import ZipFile
 
 REPO = Path(__file__).resolve().parents[2]
 INDEX = REPO / "src/Terrace.Application/Content/regional-founder-photos.json"
+CIRCUIT = INDEX.with_name("regional-circuit-portraits.json")
+CIRCUIT_DIGEST = "AE422CAAC25AD51ACB7D2BE7FD2182BA8153099B77FFE255EA6BE87ADBEA013E"
 LIBRARY = "libraries/TERRACE_Portraits_Regional_v0.3.zip"
 DIGEST = "1378ee6fda4be9db2697c9e7bead17191658379eef60ae5290ba8c08def39e93"
 
 
-def selections(kit):
+def circuit_plates():
+    source = CIRCUIT.read_text(encoding="utf-8")
+    if hashlib.sha256(source.encode()).hexdigest().upper() != CIRCUIT_DIGEST:
+        raise ValueError("Unexpected circuit illustration assignments.")
+    founders = set()
+    for country in ("rhine", "danube"):
+        groups = INDEX.with_name(f"regional-{country}-groups.json")
+        for group in json.loads(groups.read_text(encoding="utf-8")):
+            for i in range(len(group["members"])):
+                founders.add(f"30000000-0000-0005-0000-{group['slot'] * 100 + i:012x}")
+    plates = json.loads(source)
+    if (len(plates) != 264 or len(founders) != len(plates) or
+            {plate["Founder"] for plate in plates} != founders or
+            {plate["Number"] for plate in plates} != set(range(1, len(plates) + 1))):
+        raise ValueError("Missing or repeated founder or plate.")
+    return plates
+
+
+def selections(kit, circuit=False):
     with ZipFile(kit) as source:
         entry = source.getinfo(LIBRARY)
         if entry.file_size != 151922351:
@@ -22,17 +42,25 @@ def selections(kit):
     if hashlib.sha256(blob).hexdigest() != DIGEST:
         raise ValueError("Use the original Production Kit 1.0 portrait library.")
     selected = {}
-    seen = set()
+    originals = json.loads(INDEX.read_text(encoding="utf-8"))
+    seen = {plate["Sha256"] for plate in originals} if circuit else set()
     with ZipFile(io.BytesIO(blob)) as archive:
         registry = json.loads(archive.read("portrait_registry.json"))
         by_id = {p["id"]: p for p in registry["portraits"]}
-        for plate in json.loads(INDEX.read_text(encoding="utf-8")):
-            key = f"global_{plate['Number']:03d}"
+        for plate in circuit_plates() if circuit else originals:
+            key = plate["Artwork"] if circuit else f"global_{plate['Number']:03d}"
             record = by_id[key]
-            name = key + ".png"
+            collection = record["collection"]
+            name = f"P-{plate['Number']:03d}.png" if circuit else key + ".png"
+            if circuit:
+                index = int(key.rsplit("_", 1)[-1]) - 1
+                if (collection == "global" or not 0 <= index < 32 or
+                        record["source"] != f"sources/{collection}_batch02.png" or
+                        record["source_cell"] != list(divmod(index, 8)) or record["review_status"] != "pending"):
+                    raise ValueError(f"Incorrect source for {key}")
             if (plate["ReleaseAllowed"] is not False or record["fictional"] is not True
-                    or record["allowed_regions"] != ["*"] or record["collection"] != "global"
-                    or record["path"] != "portraits/global/" + name
+                    or record["allowed_regions"] != ["*"] or (not circuit and collection != "global")
+                    or record["path"] != f"portraits/{collection}/{key}.png"
                     or (record["width"], record["height"]) != (256, 256)):
                 raise ValueError(f"Incorrect review metadata for {key}")
             data = archive.read(record["path"])
@@ -44,15 +72,15 @@ def selections(kit):
     return selected
 
 
-def install(kit, library):
+def install(kit, library, circuit=False):
     library = library.resolve(strict=True)
     client = (REPO / "src/Terrace.Client").resolve()
     if library.is_relative_to(client) or not (library / "interface-v2/index.json").is_file():
         raise ValueError("Supply the external development library containing interface-v2.")
-    target = library / "portraits/founders"
+    target = library / "portraits" / ("circuit" if circuit else "founders")
     if target.resolve() != target:
         raise ValueError("Refusing to follow a linked portrait folder.")
-    images = selections(kit)
+    images = selections(kit, circuit)
     for name, data in images.items():
         path = target / name
         if path.is_symlink() or (path.exists() and path.read_bytes() != data):
@@ -74,5 +102,6 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("kit", type=Path)
     parser.add_argument("library", type=Path)
+    parser.add_argument("--circuit", action="store_true", help="Stage only the 264 linked circuit illustrations.")
     args = parser.parse_args()
-    install(args.kit, args.library)
+    install(args.kit, args.library, args.circuit)

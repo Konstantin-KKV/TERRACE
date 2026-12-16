@@ -65,6 +65,32 @@ public readonly record struct SupporterRegister(int Sheet, int Cell)
 
     public FounderPrint? SinglePrint => Sheet == FounderSingles ? Singles.GetValueOrDefault(Cell) : null;
 
+    // Separate logical sheet of internal illustrations. Numbers are stable
+    // credits, unrelated to an in-game region, profile or live roster position.
+    public const int CircuitIllustrations = 17;
+    public sealed record CircuitPrint(Guid Founder, int Number, string Artwork, string Sha256, bool? ReleaseAllowed);
+    private static readonly IReadOnlyDictionary<int, CircuitPrint> Circuit = ReadCircuit();
+    public CircuitPrint? Illustration => Sheet == CircuitIllustrations ? Circuit.GetValueOrDefault(Cell) : null;
+
+    private static Dictionary<int, CircuitPrint> ReadCircuit()
+    {
+        using var source = typeof(SupporterRegister).Assembly
+            .GetManifestResourceStream("Terrace.Content.regional-circuit-portraits.json")
+            ?? throw new InvalidDataException("Missing circuit illustration index.");
+        var files = JsonSerializer.Deserialize<CircuitPrint[]>(source)
+            ?? throw new InvalidDataException("Invalid circuit illustration index.");
+        var hashes = Singles.Values.Select(f => f.Sha256).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var artworks = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        if (files.Length != 264 || files.Any(f => f.ReleaseAllowed is not false ||
+                f.Number < 1 || f.Number > files.Length ||
+                !f.Founder.ToString().StartsWith("30000000-0000-0005-0000-", StringComparison.Ordinal) ||
+                string.IsNullOrEmpty(f.Artwork) || f.Artwork.StartsWith("global_", StringComparison.OrdinalIgnoreCase) ||
+                !artworks.Add(f.Artwork) || f.Sha256 is not { Length: 64 } ||
+                !f.Sha256.All(Uri.IsHexDigit) || !hashes.Add(f.Sha256)))
+            throw new InvalidDataException("Unreviewed or duplicate circuit illustration.");
+        return files.ToDictionary(f => f.Number);
+    }
+
     // These are permanent founder IDs, never the first people in a live list.
     // Preserve all pilot retakes and the earlier placements. Undated file
     // photographs have no inferred date or attributes.
@@ -95,6 +121,8 @@ public readonly record struct SupporterRegister(int Sheet, int Cell)
         File(1200, 62, true);
         foreach (var single in Singles.Values)
             files.Add(new CharacterId(single.Founder), (new(FounderSingles, single.Number), true));
+        foreach (var art in Circuit.Values)
+            files.Add(new CharacterId(art.Founder), (new(CircuitIllustrations, art.Number), false));
         return files;
     }
 

@@ -1,0 +1,40 @@
+# P8-377 · Rhine and Danube illustrations
+
+## Internal coverage
+
+The supplied Production Kit 1.0 portrait library has 832 fictional records. All declare worldwide eligibility. Collection labels are catalog terms. No collection is a biographical assertion. The archive, originals and pictures stay outside the repository. Neither this review nor the kit's pending metadata establishes commercial clearance, likeness consent or authenticity as photographs.
+
+The [assignment index](../../src/Terrace.Application/Content/regional-circuit-portraits.json) links 207 German and 57 Serbian starting members to 264 distinct internal illustrations by permanent founder ID. The same address works on either single-country start and either linked start. Sheet 17 does not claim a date, an intake or an earlier photograph. Older sheets 1–16 and pilot retakes retain their positions. The index is separate from signed simulation content and adds no simulation or save fields.
+
+Selection used the following checks.
+
+- Reserved all global prints, including known repeats. Inspected 18 supplied source sheets of 32 portraits, retaining 371 candidates after screening for visible flags, distracting insignia, obstructions and similar compositions.
+- Compared coarse image composition against prior sheets (904 positions), global prints and other candidates. The selection used 16×16 block luminance correlation to favor distinct compositions. Maximum recorded correlation for the 264 selected images against one another and the reserved references was 0.768 rounded. This is a screening heuristic. It cannot certify unique likenesses.
+- Assigned the selected prints once, prioritizing different compositions and source sheets within each founding group. Only the permanent synthetic IDs and group sizes entered the assignment. Names, occupations, appearance text, affiliations, geography, ancestry and citizenship were not selection criteria. No cast changes occur on sorting, aging or gaining office.
+- Each founding group has distinct source collections on its opening roster. The runtime verifies each individual PNG against its assigned digest before displaying it. The English and Russian dossier credits and accessibility labels distinguish fictional illustrations from photographs. Missing, disabled or mismatched art falls back to the same person's initials.
+
+## Local verification
+
+Use an external working development catalog and the original private kit. The switch stages only this circuit. The pre-existing default stages only the original 11 founder files.
+
+```sh
+python3 -B tools/qa/stage_founder_portraits.py --circuit "$TERRACE_PRODUCTION_KIT" "$TERRACE_DEV_LIBRARY"
+dotnet test tests/Terrace.Simulation.Tests -m:1 --filter "FullyQualifiedName~ArtContinuityTests|FullyQualifiedName~SupporterRegisterTests|FullyQualifiedName~RegionalPortrait"
+dotnet build src/Terrace.Client -m:1
+TERRACE_CAPTURE_DIR="$OUT" TERRACE_QA_DRAIN_MANAGED_SCENES=1 "$GODOT_BIN" --path src/Terrace.Client --windowed --max-fps 75 --rendering-method gl_compatibility --resolution 1600x900 --audio-driver Dummy --script "$PWD/tools/qa/phase8_circuit_portraits_route.gd" --quit-after 14000 -- --language=ru --qa-draw --all-circuit
+```
+
+Staging checked the original nested library digest, source coordinates, eligibility, hashes and exact founder coverage. First installation wrote 264 new files. A second wrote zero. The original mode wrote its eleven. In a separate temporary library containing P-002 at the P-001 path, the installer refused to overwrite it. The client build succeeded and 13 focused tests passed.
+
+Godot 4.7.2 .NET, macOS Intel, seed 99, isolated new slots. The route checks list and card texture identity, matching council portraits, credits and unique decoded image hashes. It saves and reloads, revisits every selected row by keyboard and compares the rendered image hash.
+
+| Native route | Distinct members read twice | Illustrations | Initials |
+| --- | ---: | ---: | ---: |
+| RU, 1600×900, all 67 starting groups | 264 | 264 | 0 |
+| EN, 1280×720, two groups | 7 | 7 | 0 |
+| EN, 1280×720, P-002 at P-001 in a separate catalog, `--damaged-circuit` | 7 | 6 | 1 |
+| RU, 1280×720, `--without-local-kit` | 7 | 0 | 7 |
+
+Without `--all-circuit` the route checks Peta skela and Die Spanschachtel. It writes four local register screenshots to the capture directory. The wrong-file test logged the expected art warning for position 17/1. No source artwork or private captures are distributed.
+
+**Outstanding review.** The supplied plates share a terrace viewpoint and some faces have a similar pose. Fixed illustrations may not fit the player's interpretation of a person. The neutral credits, original private appearance text and local fallback preserve this distinction. P8-377 also asks for appearance options. The fixed baseline alone does not close that requirement. Commercial review and coverage of future casts remain separate.

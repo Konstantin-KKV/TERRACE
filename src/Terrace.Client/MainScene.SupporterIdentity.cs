@@ -19,13 +19,19 @@ public partial class MainScene
             MouseFilter = MouseFilterEnum.Ignore, AccessibilityName = CharacterName(id)
         };
         view.SetMeta("portrait_id", id.Value.ToString());
-        bool photograph = DesignKitPreview.Portrait(id, _world.RandomSeed) != null;
-        view.SetMeta("portrait_kind", photograph ? "photograph" : "initials");
-        if (photograph && SupporterRegister.FilePhoto(id, _world.RandomSeed) is { } file)
+        bool pictured = DesignKitPreview.Portrait(id, _world.RandomSeed) != null;
+        view.SetMeta("portrait_kind", pictured ? "photograph" : "initials");
+        if (pictured && SupporterRegister.FilePhoto(id, _world.RandomSeed) is { } file)
         {
             view.SetMeta("portrait_sheet", file.Sheet);
             view.SetMeta("portrait_cell", file.Cell);
-            if (edge >= 70) MarkArchivedPhotograph(view, id, edge);
+            if (file.Illustration is { } art)
+            {
+                view.SetMeta("portrait_kind", "illustration");
+                view.AccessibilityName += BiographyText($", fictional illustration P-{art.Number:D3}",
+                    $", иллюстрация вымышленного персонажа P-{art.Number:D3}");
+            }
+            else if (edge >= 70) MarkArchivedPhotograph(view, id, edge);
         }
         parent.AddChild(view);
     }

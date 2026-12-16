@@ -146,7 +146,22 @@ public partial class MainScene
             var print = new HBoxContainer { SizeFlagsHorizontal = SizeFlags.ShrinkCenter };
             file.AddChild(print);
             AddCareerPortrait(print, person, 160);
-            if (DesignKitPreview.Portrait(person.Id, _world.RandomSeed) != null)
+            var pictured = DesignKitPreview.Portrait(person.Id, _world.RandomSeed) != null;
+            if (SupporterRegister.FilePhoto(person.Id, _world.RandomSeed)?.Illustration is { } art)
+            {
+                var credit = OverviewLabel(file, pictured
+                    ? BiographyText($"Illustration · P-{art.Number:D3}", $"Иллюстрация · P-{art.Number:D3}")
+                    : BiographyText("Initials", "Инициалы"), 16, MutedInk);
+                credit.Name = "member-portrait-credit";
+                credit.HorizontalAlignment = HorizontalAlignment.Center;
+                credit.TooltipText = pictured
+                    ? BiographyText("TERRACE · Fictional portrait. It does not indicate citizenship or ancestry.",
+                        "TERRACE · Вымышленный портрет. По нему нельзя судить о гражданстве или происхождении.")
+                    : BiographyText($"Local illustration P-{art.Number:D3} unavailable.",
+                        $"Локальная иллюстрация P-{art.Number:D3} недоступна.");
+                credit.MouseFilter = MouseFilterEnum.Pass;
+            }
+            else if (pictured)
                 OverviewLabel(file, SupporterRegister.IntakeYear(person.Id) is int intake
                     ? BiographyText($"Intake file · {intake}", $"Набор · {intake}")
                     : SupporterRegister.IsEarlierFile(person.Id)

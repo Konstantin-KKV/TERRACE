@@ -1,0 +1,65 @@
+using Terrace.Application;
+using Terrace.Core;
+
+namespace Terrace.Simulation.Tests;
+
+public sealed class RegionalPortraitTests
+{
+    [Theory]
+    [InlineData(CircuitStarts.Germany, 207, 48)]
+    [InlineData(CircuitStarts.Serbia, 57, 19)]
+    public void The_same_founders_keep_the_same_illustrations_across_country_and_linked_starts(
+        string key, int people, int groups)
+    {
+        var country = CircuitStarts.CreateCountry(key, 2026, null);
+        var linked = CircuitStarts.CreateLinked(99, country.SelectedOrganizationId);
+        var options = CircuitStarts.CountryOptions(key);
+        Assert.Equal(groups, options.Count);
+        var casts = new HashSet<CharacterId>();
+        foreach (var option in options)
+        {
+            var collections = new HashSet<string>();
+            foreach (var id in country.Organizations[option.Group].Members.Keys)
+            {
+                Assert.True(casts.Add(id));
+                Assert.True(linked.Organizations[option.Group].Members.ContainsKey(id));
+                var file = Assert.IsType<SupporterRegister>(SupporterRegister.FilePhoto(id, country.RandomSeed));
+                Assert.Equal(file, SupporterRegister.FilePhoto(id, linked.RandomSeed));
+                Assert.Equal(file, SupporterRegister.Find(id));
+                Assert.False(SupporterRegister.IsEarlierFile(id));
+                Assert.Null(SupporterRegister.IntakeYear(id));
+                Assert.Null(file.SinglePrint);
+                var art = Assert.IsType<SupporterRegister.CircuitPrint>(file.Illustration);
+                Assert.Equal(id.Value, art.Founder);
+                Assert.Equal(art.Number, file.Cell);
+                Assert.Equal(SupporterRegister.CircuitIllustrations, file.Sheet);
+                Assert.True(art.ReleaseAllowed is false);
+                Assert.Matches("^[a-z_]+_(00[1-9]|0[12][0-9]|03[0-2])$", art.Artwork);
+                Assert.Matches("^[A-F0-9]{64}$", art.Sha256);
+                Assert.True(collections.Add(art.Artwork[..^4]));
+            }
+        }
+        Assert.Equal(people, casts.Count);
+    }
+
+    [Fact]
+    public void Every_linked_founder_has_a_distinct_internal_plate_and_unknown_ids_never_wrap()
+    {
+        var linked = CircuitStarts.CreateLinked(99, null);
+        var art = CircuitStarts.LinkedOptions().SelectMany(o => linked.Organizations[o.Group].Members.Keys)
+            .Select(id => Assert.IsType<SupporterRegister.CircuitPrint>(SupporterRegister.Find(id)?.Illustration)).ToArray();
+        Assert.Equal(264, art.Length);
+        Assert.Equal(264, art.Select(f => f.Founder).Distinct().Count());
+        Assert.Equal(264, art.Select(f => f.Sha256).Distinct().Count());
+        Assert.Equal(264, art.Select(f => f.Artwork).Distinct().Count());
+        Assert.Equal(Enumerable.Range(1, 264), art.Select(f => f.Number).Order());
+        Assert.DoesNotContain(art, f => f.Artwork.StartsWith("global_", StringComparison.Ordinal));
+        var old = Enumerable.Range(1, 72).Select(i => new SupporterRegister(SupporterRegister.FounderSingles, i).SinglePrint)
+            .OfType<SupporterRegister.FounderPrint>().Select(f => f.Sha256);
+        Assert.Empty(art.Select(f => f.Sha256).Intersect(old));
+        foreach (int tail in new[] { 10099, 10103, 11999, 20099, 24899, 24900 })
+            Assert.Null(SupporterRegister.Find(new CharacterId(Guid.Parse($"30000000-0000-0005-0000-{tail:x12}"))));
+        foreach (int i in new[] { -1, 0, 265, int.MaxValue })
+            Assert.Null(new SupporterRegister(SupporterRegister.CircuitIllustrations, i).Illustration);
+    }
+}
