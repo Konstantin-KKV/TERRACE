@@ -233,3 +233,7 @@ The registers have 169 implemented (104 scoped passes and 65 to recheck), 558 pa
 ## Through 44c4b08
 
 212 implemented (150 scoped passes and 62 to recheck), 537 partial, 40 missing and one blocked. 1,414 automated checks passed. Private photography works with independent attendance, an actual performance and an optional public credit. V731 still needs demonstrable dissolution and successors. Start with a fictional international host outside the pilot league and block conflicting fixtures while the licence is under review.
+
+## Through 43ea317
+
+214 implemented (152 scoped passes and 62 to recheck), 536 partial, 39 missing and one blocked. 1,422 automated tests passed. The exchange pilot now covers rescue, independent renewal and actual dissolution without removing the supporters. Next exercise two separate successor claims, fresh matches and personal choice after closure.

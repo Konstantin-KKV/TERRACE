@@ -190,3 +190,7 @@ In the public directory open Club results. Use the first year link in the left i
 ### Photograph a performance
 
 Use an actual stamp from a home display with raised material. In the personal passport choose the frame or open Press. Switch between the wide view with the crew count and the pattern detail. Develop one frame by the day after the match for one free hour. Follow the stamp to the passport and return to the print. A paid article is optional. When sharing an issued column choose text only or publication with the photograph. Verify the resulting reader question, author profile, performance record and the match result separately.
+
+### The ground hearing
+
+Pay for a visit to Northport, follow its ground review and book the trip. Compare no travel, two actual visitors and a third recruit. After the match inspect the field account on the exchange desk. Pay the shortfall or wait for the hearing. Save and reopen the decision in the archive. Check the original group and the earlier visit on either path. After closure look for any stale offers to play the dissolved club.
