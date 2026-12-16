@@ -11,6 +11,20 @@ namespace Terrace.Persistence.Tests;
 public sealed class CircuitOriginTests
 {
     [Theory]
+    [InlineData("  Nis ")]
+    [InlineData("Niš")]
+    [InlineData("НИШ")]
+    public void WholeCityTakesPrecedenceOverIncidentalGroundFragments(string query)
+    {
+        var entries = CircuitStarts.CountryOptions("terrace-danube");
+        var starts = CircuitStarts.FindStarts(entries, query);
+        Assert.Equal(2, starts.Count);
+        Assert.All(starts, x => Assert.Equal("Niš", x.City.Name));
+        Assert.Single(CircuitStarts.FindStarts(entries, query + " Rani"));
+        Assert.Contains(CircuitStarts.FindStarts(entries, "pristaniste"), x => x.Ground.Name == "Pristanište");
+    }
+
+    [Theory]
     [InlineData(true, 12)]
     [InlineData(false, 8)]
     public void StartsHaveARealSeasonAndRetainTheOriginalStand(bool inland, int expected)

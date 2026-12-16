@@ -149,7 +149,17 @@ public partial class MainScene
     {
         _careerRejection = null;
         if (_world.Career is { } career) _simulator.SetPersonalMode(!career.IsPersonalMode);
-        else _choosingCareer = !_choosingCareer;
+        else
+        {
+            _choosingCareer = !_choosingCareer;
+            // Keep the all-clubs selector. A regional start should first offer the stand the player picked.
+            if (_choosingCareer && _world.CircuitOrigin != null)
+            {
+                var group = GetSelectedOrganization();
+                _careerCandidateClub = group.ClubId;
+                _careerCandidate = group.LeaderId;
+            }
+        }
         // A refresh while playing a person binds read-only group controls. Rebind those
         // controls on return. Merely looking at the journal leaves the group view intact.
         if (_groupBoundAsObserver && _world.Career?.IsPersonalMode != true) RefreshAll();

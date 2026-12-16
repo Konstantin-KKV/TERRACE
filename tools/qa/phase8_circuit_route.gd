@@ -55,10 +55,10 @@ func run() -> void:
     await process_frame
     if not check(rows.item_count == 0 and submit.disabled,"An invalid city can be selected"):return
     query.select_all()
-    await type_query(panel,choose(target,alias))
+    await type_query(panel,choose("Nis" if rs else target,alias))
     for tick in 4: await process_frame
     if de or rs:
-        if not check(rows.item_count == 2, "Two supported groups must be distinguishable in this city"):return
+        if not check(rows.item_count == 2, "Two supported groups must be distinguishable in this city "+query.text+" / "+str(rows.item_count)):return
         await type_query(panel, " Papierkahn" if de else " Rani")
     if not check(rows.item_count == 1 and not submit.disabled,"Alias does not resolve"):return
     if not await capture("02-choice.png"):return
@@ -117,6 +117,8 @@ func run() -> void:
         if not await click(choose("Personal career","Личная карьера")):return
         var person := "Milan Auerbach" if de else "Teodor Jović"
         var picker := named_control("career-candidate") as OptionButton
+        if not check(picker.get_item_text(picker.selected).begins_with(person)
+            and picker.item_count < 20, "Career opened on an unrelated club or leader"):return
         for i in picker.item_count:
             if picker.get_item_text(i).begins_with(person):
                 picker.select(i)

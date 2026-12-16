@@ -37,7 +37,67 @@ internal static class TerracePresentation
         theme.SetColor("disabled", "TerraceState", QuietText);
     }
 
-    internal static string FieldInkFor(ClubId id) => id.Value.ToString("D") switch
+    // Authored palettes follow the fictional club ID through division and roster changes.
+    private static readonly IReadOnlyDictionary<ClubId,(string Field,Color Label)> CircuitInks =
+        new Dictionary<ClubId,(string,Color)>
+    {
+        [new ClubId(Guid.Parse("10000000-0000-0008-0001-000000000001"))] = ("green", new Color("8EC4B5")), // Šest Lukova
+        [new ClubId(Guid.Parse("10000000-0000-0008-0001-000000000002"))] = ("blue", new Color("8EBDE6")), // Plavi Krovovi
+        [new ClubId(Guid.Parse("10000000-0000-0008-0001-000000000003"))] = ("yellow", new Color("E3B66A")), // Stari Peron
+        [new ClubId(Guid.Parse("10000000-0000-0008-0001-000000000004"))] = ("blue", new Color("8EBDE6")), // Tisaonica
+        [new ClubId(Guid.Parse("10000000-0000-0008-0001-000000000005"))] = ("red", new Color("E98675")), // Crveni Tramvaj
+        [new ClubId(Guid.Parse("10000000-0000-0008-0001-000000000006"))] = ("black_white", new Color("D8D5C9")), // Južni Oblak
+        [new ClubId(Guid.Parse("10000000-0000-0008-0001-000000000007"))] = ("green", new Color("8EC4B5")), // Čuvari Drine
+        [new ClubId(Guid.Parse("10000000-0000-0008-0001-000000000008"))] = ("burgundy", new Color("DC9CAA")), // Sedam Kapija
+        [new ClubId(Guid.Parse("10000000-0000-0008-0001-000000000009"))] = ("yellow", new Color("E3B66A")), // Zlatni Nakovanj
+        [new ClubId(Guid.Parse("10000000-0000-0008-0001-00000000000a"))] = ("blue", new Color("8EBDE6")), // Beli Čun
+        [new ClubId(Guid.Parse("10000000-0000-0008-0001-00000000000b"))] = ("burgundy", new Color("DC9CAA")), // Severni Most
+        [new ClubId(Guid.Parse("10000000-0000-0008-0001-00000000000c"))] = ("red", new Color("E98675")), // Bakarna Greda
+        [new ClubId(Guid.Parse("10000000-0000-0008-0001-00000000000d"))] = ("green", new Color("8EC4B5")), // Zeleni Točak
+        [new ClubId(Guid.Parse("10000000-0000-0008-0001-00000000000e"))] = ("blue", new Color("8EBDE6")), // Ponoćna Pošta
+        [new ClubId(Guid.Parse("10000000-0000-0008-0001-00000000000f"))] = ("black_white", new Color("D8D5C9")), // Osam Prozora
+        [new ClubId(Guid.Parse("10000000-0000-0008-0001-000000000010"))] = ("yellow", new Color("E3B66A")), // Ćilibar 09
+        [new ClubId(Guid.Parse("10000000-0000-0008-0001-000000000011"))] = ("red", new Color("E98675")), // Dva Dimnjaka
+        [new ClubId(Guid.Parse("10000000-0000-0008-0001-000000000012"))] = ("green", new Color("8EC4B5")), // Breza 14
+        [new ClubId(Guid.Parse("10000000-0000-0008-0002-000000000001"))] = ("yellow", new Color("E3B66A")), // Augsburg Fadenlauf
+        [new ClubId(Guid.Parse("10000000-0000-0008-0002-000000000002"))] = ("blue", new Color("8EBDE6")), // Berlin Schleusenhof
+        [new ClubId(Guid.Parse("10000000-0000-0008-0002-000000000003"))] = ("black_white", new Color("D8D5C9")), // Bremen Treibholz
+        [new ClubId(Guid.Parse("10000000-0000-0008-0002-000000000004"))] = ("burgundy", new Color("DC9CAA")), // Dortmund Hüttentor
+        [new ClubId(Guid.Parse("10000000-0000-0008-0002-000000000005"))] = ("red", new Color("E98675")), // Frankfurt Bogenbrücke
+        [new ClubId(Guid.Parse("10000000-0000-0008-0002-000000000006"))] = ("blue", new Color("8EBDE6")), // Freiburg Bachbogen
+        [new ClubId(Guid.Parse("10000000-0000-0008-0002-000000000007"))] = ("green", new Color("8EC4B5")), // Gelsenkirchen Kranich
+        [new ClubId(Guid.Parse("10000000-0000-0008-0002-000000000008"))] = ("red", new Color("E98675")), // Hamburg Kontorrot
+        [new ClubId(Guid.Parse("10000000-0000-0008-0002-000000000009"))] = ("blue", new Color("8EBDE6")), // Köln Bogenrot
+        [new ClubId(Guid.Parse("10000000-0000-0008-0002-00000000000a"))] = ("red", new Color("E98675")), // Leipzig Druckwerk
+        [new ClubId(Guid.Parse("10000000-0000-0008-0002-00000000000b"))] = ("green", new Color("8EC4B5")), // Leverkusen Uferlauf
+        [new ClubId(Guid.Parse("10000000-0000-0008-0002-00000000000c"))] = ("black_white", new Color("D8D5C9")), // Mainz Satzspiegel
+        [new ClubId(Guid.Parse("10000000-0000-0008-0002-00000000000d"))] = ("blue", new Color("8EBDE6")), // Gladbach Kettfaden
+        [new ClubId(Guid.Parse("10000000-0000-0008-0002-00000000000e"))] = ("yellow", new Color("E3B66A")), // München Kiesbank
+        [new ClubId(Guid.Parse("10000000-0000-0008-0002-00000000000f"))] = ("green", new Color("8EC4B5")), // Paderborn Quelltor
+        [new ClubId(Guid.Parse("10000000-0000-0008-0002-000000000010"))] = ("red", new Color("E98675")), // Sinsheim Hangwind
+        [new ClubId(Guid.Parse("10000000-0000-0008-0002-000000000011"))] = ("burgundy", new Color("DC9CAA")), // Spiesen Höhenblick
+        [new ClubId(Guid.Parse("10000000-0000-0008-0002-000000000012"))] = ("black_white", new Color("D8D5C9")), // Stuttgart Gleisbogen
+        [new ClubId(Guid.Parse("10000000-0000-0008-0002-000000000013"))] = ("blue", new Color("8EBDE6")), // Berlin Morgenbahn
+        [new ClubId(Guid.Parse("10000000-0000-0008-0002-000000000014"))] = ("burgundy", new Color("DC9CAA")), // Bielefeld Flachsrot
+        [new ClubId(Guid.Parse("10000000-0000-0008-0002-000000000015"))] = ("green", new Color("8EC4B5")), // Bochum Stahlbogen
+        [new ClubId(Guid.Parse("10000000-0000-0008-0002-000000000016"))] = ("yellow", new Color("E3B66A")), // Braunschweig Brückenzug
+        [new ClubId(Guid.Parse("10000000-0000-0008-0002-000000000017"))] = ("green", new Color("8EC4B5")), // Cottbus Spreesteg
+        [new ClubId(Guid.Parse("10000000-0000-0008-0002-000000000018"))] = ("red", new Color("E98675")), // Darmstadt Rasterrot
+        [new ClubId(Guid.Parse("10000000-0000-0008-0002-000000000019"))] = ("blue", new Color("8EBDE6")), // Dresden Fährbogen
+        [new ClubId(Guid.Parse("10000000-0000-0008-0002-00000000001a"))] = ("yellow", new Color("E3B66A")), // Fürth Spiegelhof
+        [new ClubId(Guid.Parse("10000000-0000-0008-0002-00000000001b"))] = ("green", new Color("8EC4B5")), // Hamburg Fleetbogen
+        [new ClubId(Guid.Parse("10000000-0000-0008-0002-00000000001c"))] = ("black_white", new Color("D8D5C9")), // Hannover Ufergrün
+        [new ClubId(Guid.Parse("10000000-0000-0008-0002-00000000001d"))] = ("red", new Color("E98675")), // Heidenheim Tuchwerk
+        [new ClubId(Guid.Parse("10000000-0000-0008-0002-00000000001e"))] = ("blue", new Color("8EBDE6")), // Lautern Waldhorn
+        [new ClubId(Guid.Parse("10000000-0000-0008-0002-00000000001f"))] = ("green", new Color("8EC4B5")), // Karlsruhe Fächerzug
+        [new ClubId(Guid.Parse("10000000-0000-0008-0002-000000000020"))] = ("burgundy", new Color("DC9CAA")), // Kiel Seitenwind
+        [new ClubId(Guid.Parse("10000000-0000-0008-0002-000000000021"))] = ("yellow", new Color("E3B66A")), // Magdeburg Schleusentor
+        [new ClubId(Guid.Parse("10000000-0000-0008-0002-000000000022"))] = ("black_white", new Color("D8D5C9")), // Nürnberg Messingtor
+        [new ClubId(Guid.Parse("10000000-0000-0008-0002-000000000023"))] = ("red", new Color("E98675")), // Osnabrück Radspur
+        [new ClubId(Guid.Parse("10000000-0000-0008-0002-000000000024"))] = ("green", new Color("8EC4B5")), // Wolfsburg Kanalwerk
+    };
+
+    internal static string FieldInkFor(ClubId id) => CircuitInks.TryGetValue(id,out var kit) ? kit.Field : id.Value.ToString("D") switch
     {
         "10000000-0000-0000-0000-000000000001" => "red",
         "10000000-0000-0000-0000-000000000003" or
@@ -109,5 +169,6 @@ internal static class TerracePresentation
         using (style) theme.SetStylebox(name, type, style);
     }
 
-    internal static Color AccentFor(ClubId club) => Accents.TryGetValue(club, out var accent) ? accent : NeutralAccent;
+    internal static Color AccentFor(ClubId club) => CircuitInks.TryGetValue(club,out var kit) ? kit.Label
+        : Accents.TryGetValue(club, out var accent) ? accent : NeutralAccent;
 }

@@ -39,6 +39,17 @@ public static class CircuitStarts
         return true;
     }
 
+    public static List<CircuitStart> FindStarts(IReadOnlyList<CircuitStart> entries, string query)
+    {
+        var city = query.Trim();
+        if (city.Length == 0) return entries.ToList();
+        const CompareOptions fold = CompareOptions.IgnoreCase | CompareOptions.IgnoreNonSpace;
+        bool Same(string name) => CultureInfo.InvariantCulture.CompareInfo.Compare(name, city, fold) == 0;
+        // A ground such as Pristanište can contain a whole city name once accents are folded.
+        var exact = entries.Where(x => Same(x.City.Name) || Same(x.Region.Cities[x.City.Id.Value])).ToList();
+        return exact.Count > 0 ? exact : entries.Where(x => x.MatchesQuery(city)).ToList();
+    }
+
     public static IReadOnlyList<CircuitStart> Options(bool inland)
     {
         _ = Verified.Value;

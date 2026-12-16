@@ -130,6 +130,7 @@ public partial class StartScene
             var item = candidates[index];
             location.Text = item.Location(_russian);
             title.Text = item.Club.Name;
+            title.AddThemeColorOverride("font_color",TerracePresentation.AccentFor(item.Club.Id));
             ground.Text = item.Ground.Name + "\n" + item.Division + "\n" + (_russian ? item.Association.Ru : item.Association.Name);
             group.Text = item.GroupName;
             register.Text = Local($"Members {item.Members}   /   Treasury {item.Cash:0.##}",
@@ -141,7 +142,7 @@ public partial class StartScene
         void Refresh(string query)
         {
             var retain = selected >= 0 ? candidates[selected] : ChosenStand;
-            candidates = all.Where(item => item.MatchesQuery(query)).ToList();
+            candidates = CircuitStarts.FindStarts(all,query);
             list.Clear();
             foreach (var item in candidates)
             {
