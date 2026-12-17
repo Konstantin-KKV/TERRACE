@@ -118,3 +118,4 @@ One fictional pilot has a fully signed cultural and civic print comparison. Othe
 - A completed shift can move keyboard focus to the next enabled command, sometimes resignation. Check keyboard continuity on the membership page.
 - Fixed keyboard focus after a completed shift. P8-430 needs more individual reactions to proposed lessons, especially a learner choosing a different specialty.
 - P8-439 evidence is for one specific pilot depot and the two dated posts. Additional regional employer types and displacement cases remain expansion opportunities.
+- P8-428 and P8-433 still need an explicit way for a hurt contact to defer a conversation and resume contact on their terms.

@@ -300,3 +300,7 @@ Meet Aida as Mikhail. Work shifts in two weeks or attend a paid home match, log 
 ### Follow the depot disruption from both sides
 
 Take the parcel post as Aida, advance a week and follow the depot crisis in the group world economy. Return to Work and match. Check the original job, cancellation date, new payroll and private history. On Friday try the library, then compare the next two payslips with a run keeping regular hours.
+
+### Compare notes with a friend after leaving
+
+Buy the home ticket as Mikhail, meet Aida, advance two weeks and open Work and match. Promise a personal account or pass. Leave the group and try writing early or on the 23rd. A saved draft is still a draft. If you miss the date, read the separate records before and after sending it late.

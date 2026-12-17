@@ -341,3 +341,7 @@ The registers have 169 implemented (104 scoped passes and 65 to recheck), 558 pa
 ## Through 0d89bbd
 
 249 implemented (194 scoped passes and 55 to recheck), 527 partial, 13 missing and one blocked. 1,548 tests passed. Next connect actual personal promises to match and work calendars.
+
+## Through 0778385
+
+250 implemented (196 scoped passes and 54 to recheck), 526 partial, 13 missing and one blocked. 1,558 tests passed. Next implement the reader's own terms for repairing a damaged contact.

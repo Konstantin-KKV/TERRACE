@@ -607,3 +607,5 @@ V135 closes the scoped refusal, voluntary break and return routes. Continue from
 V136 links work evidence to retirement, skills and voluntary return. Continue with involuntary employment changes.
 
 V137 covers an involuntary change in the pilot economy alongside voluntary transfers, moves and existing family commitments. Next implement P8-426 with real, private outcomes.
+
+V138 integrates private correspondence with work, tickets and the social cost of a missed commitment. Next implement a voluntary conversation after a breach.
