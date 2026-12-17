@@ -331,7 +331,8 @@ public partial class MainScene
 
         foreach (var (name, title, weight, edge, people) in groups)
         {
-            if (people.Count == 0 && name is "uncommitted") continue;
+            if (people.Count == 0 && (name is "uncommitted" || name=="members" &&
+                organization.Governance==GovernanceKind.SingleLeader)) continue;
             var column = new VBoxContainer
             {
                 Name = $"council-position-{name}", CustomMinimumSize = new Vector2(dispute is null ? 0 : 230, 0),
@@ -362,7 +363,10 @@ public partial class MainScene
             var row = new HFlowContainer { Name = "council-without-vote" };
             row.AddThemeConstantOverride("h_separation", 10);
             table.AddChild(row);
-            var label = OverviewLabel(row, BiographyText("Without a ballot seat:", "Без места в голосовании:"), 17, MutedInk);
+            var membership=organization.Governance==GovernanceKind.SingleLeader
+                ? BiographyText("Group members", "Состав группы")
+                : BiographyText("Without a ballot seat:", "Без места в голосовании:");
+            var label = OverviewLabel(row, membership, 17, MutedInk);
             label.AutowrapMode = TextServer.AutowrapMode.Off;
             foreach (var (id, status) in unvoiced)
             {

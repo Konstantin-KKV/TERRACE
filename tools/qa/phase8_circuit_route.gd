@@ -35,6 +35,13 @@ func run() -> void:
     var lower:=OS.get_cmdline_user_args().has("--second")
     var target := ("Slutsk" if lower else "Minsk") if by_region else "Dresden" if de else "Niš" if rs else "Alto Cobre" if inland else "Belvarre"
     var alias := ("Слуцк" if lower else "Минск") if by_region else "Дрезден" if de else "Ниш" if rs else "Альто-Кобре" if inland else "Бельвар"
+    var press:=""
+    if de:
+        for option in ["Hall","Appeal","BackPage"]:
+            if OS.get_cmdline_user_args().has("--issue="+option):
+                press=option
+                target="Hamburg"
+                alias="Гамбург"
     var overseas:=by_region and OS.get_cmdline_user_args().has("--letters")
     if overseas:
         target="Novopolotsk"
@@ -64,7 +71,12 @@ func run() -> void:
     query.select_all()
     await type_query(panel,choose("Nis" if rs else target,alias))
     for tick in 4: await process_frame
-    if de or rs:
+    if not press.is_empty():
+        if not check(rows.item_count>=4,"Lost a Hamburg club or group"):return
+        await type_query(panel," Fleetbogen")
+        if not check(rows.item_count==3,"Missing alternatives for one club"):return
+        await type_query(panel, " Hausanteil" if press=="Hall" else " Hinterhofdruck" if press=="Appeal" else " Klappst")
+    elif de or rs:
         if not check(rows.item_count == 2, "Two supported groups must be distinguishable in this city "+query.text+" / "+str(rows.item_count)):return
         await type_query(panel, " Papierkahn" if de else " Rani")
     if not check(rows.item_count == 1 and not submit.disabled,"Alias does not resolve"):return
@@ -91,6 +103,13 @@ func run() -> void:
     var loaded := await read_pointer_save()
     if not check(loaded.get("CurrentDate")=="2026-07-03" and loaded.get("CircuitOrigin")==origin and loaded.SelectedOrganizationId==origin.Group, "Regional reload drift"):return
     if not await capture("05-reloaded.png"):return
+    if not press.is_empty():
+        if not await check_hamburg(loaded,press):return
+        print("GODOT FLEETBOGEN PASS ",choose("EN","RU")," ",root.size," edition=",press,
+            " paid=",48 if press=="Hall" else 18 if press=="Appeal" else 4," local=",23 if press=="Hall" else 35,
+            " attended=",2 if press=="BackPage" else 5," reload=2 receipt=1")
+        root.close_requested.emit()
+        return
     if by_region and OS.get_cmdline_user_args().has("--imprint"):
         if not await check_imprint(loaded,lower):return
         print("GODOT IMPRINT PASS ",choose("EN","RU")," ",root.size," start=",target," refused=1 paid=12 reload=2 receipt=1")
@@ -475,3 +494,81 @@ func imprint_totals()->bool:
     return check(count!=null and count.get_child(1).text=="1" and place!=null and
         place.get_child(0).text==choose("Belarus","Беларусь") and spend!=null and
         spend.get_child(1).text=="−47","Printed issue missing from the annual totals or incorrect country")
+
+
+func check_hamburg(start:Dictionary,edition:String)->bool:
+    var g:String=start.SelectedOrganizationId
+    var fee:=48 if edition=="Hall" else 18 if edition=="Appeal" else 4
+    var following:=23 if edition=="Hall" else 35
+    var volunteers:=2 if edition=="BackPage" else 5
+    var veto:="Hall" if edition=="BackPage" else "BackPage"
+    if not await click("nav-group",true) or not await click("council-open-roll",true):return false
+    for tick in 8:await process_frame
+    if not check(named_control("press-heading")!=null and named_control("imprint-desk")==null,
+        "An issue existed before the first community project"):return false
+    if not await capture_folio("06-statements.png",named_control("stand-minutes")):return false
+    if not await click("press-book",true) or not await click("campaign-advance-week",true):return false
+    for tick in 9:await process_frame
+    if not check(named_control("imprint-vote-Country")==null and named_control("imprint-vote-Type")!=null,
+        "Wrong ballot for this club"):return false
+    var line:=named_control("press-forecast") as Label
+    if not check(line!=null and line.size.x>=240 and line.get_line_count()<=2 and line.size.y<80,
+        "The attendance forecast wrapped to a column"):return false
+    if not await capture_folio("07-ballot.png",named_control("stand-minutes")):return false
+    var last:=named_control("imprint-vote-Appeal") as Button
+    var scroll:=last.get_parent() if last!=null else null
+    while scroll!=null and not scroll is ScrollContainer:
+        scroll=scroll.get_parent()
+    if not check(scroll!=null and (scroll as ScrollContainer).get_global_rect().encloses(last.get_global_rect()),
+        "Last option not visible in ballot"):return false
+    if edition=="BackPage":
+        var roll:=named_control("assembly-participants") as FoldableContainer
+        if not check(roll!=null and choose("policy set by the leader","политику определяет руководитель") in roll.title and
+            named_control("council-position-members")==null,"Policy seats confused with editorial consent"):return false
+    var before:=await read_pointer_save()
+    if not await click("imprint-vote-"+veto,true):return false
+    var split:=await read_pointer_save()
+    if not check(split.FormatVersion==123 and split.Imprints.size()==1 and split.Imprints[0].Support<split.Imprints[0].Required
+        and before.Transactions==split.Transactions and named_control("imprint-vote-"+veto)==null,
+        "A declined option changed the accounts or could be repeated"):return false
+    if not await click("imprint-vote-"+edition,true):return false
+    if not await click("campaign-advance-day",true):return false
+    for tick in 9:await process_frame
+    var quote:=named_control("press-book") as Button
+    var preview:=named_control("press-forecast") as Label
+    if not check(quote!=null and preview!=null and preview.size.x>=240 and preview.get_line_count()<=2 and ("−"+str(following)) in quote.text and
+        (choose("Expected ","Ждём ")+str(volunteers)) in preview.text and named_control("press-effect")!=null,
+        "Missing terms or forecast"):return false
+    if not await capture_folio("08-contract.png",named_control("stand-minutes")):return false
+    if not await click("press-book",true) or not await click("campaign-advance-week",true):return false
+    for tick in 8:await process_frame
+    var done:=await read_pointer_save()
+    var copies:Array=done.Transactions.filter(func(t):return t.Category=="Yearbook printing" and t.Source==g)
+    var events:Array=done.CommunityEvents.filter(func(e):return e.OrganizationId==g)
+    if not check(copies.size()==1 and copies[0].Amount==-fee and done.Imprints.size()==2 and
+        done.Imprints[1].Payment==copies[0].Id and events.size()==2 and events[0].Cost==35 and
+        events[1].Cost==following and events[1].Outcome.Participants.size()==volunteers and
+        (edition!="Appeal" or events[1].Outcome.Impact==events[0].Outcome.Impact+2),
+        "The approved issue did not change actual costs, attendance or interviews"):return false
+    if not await click("campaign-load-command",true):return false
+    var until:=Time.get_ticks_msec()+20000
+    while Time.get_ticks_msec()<until:
+        if named_control("campaign-status").text==choose("Campaign loaded.","Кампания загружена."):break
+        await process_frame
+    if not check(named_control("campaign-status").text==choose("Campaign loaded.","Кампания загружена."),"Load failed"):return false
+    if not await click("nav-records",true) or not await click("read-honours",true):return false
+    for tick in 8:await process_frame
+    var caption:=named_control("imprint-caption") as Label
+    var phrase:=choose("hall","зал") if edition=="Hall" else choose("ticket","билет") if edition=="Appeal" else choose("ad","Реклама")
+    if not check(caption!=null and phrase in caption.text and named_control("yearbook-publications").get_child(1).text=="1" and
+        named_control("yearbook-expenses").get_child(1).text=="−"+str(35+fee+following),
+        "Wrong loaded edition or incorrect annual spend"):return false
+    if not await capture("09-edition.png") or not await click("imprint-receipt",true):return false
+    for tick in 8:await process_frame
+    var receipt:=named_control("cashbook-receipt-title") as Label
+    if not check(receipt!=null and receipt.is_visible_in_tree() and choose("Group yearbook","Ежегодник группы") in receipt.text,
+        "Receipt does not point back to this issue"):return false
+    var after:=await read_pointer_save()
+    if not check(after.Transactions==done.Transactions and after.Imprints==done.Imprints and
+        after.CommunityEvents==done.CommunityEvents,"Decision or actual participants changed on load"):return false
+    return await capture("10-receipt.png")

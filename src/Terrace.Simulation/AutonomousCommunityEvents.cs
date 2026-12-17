@@ -99,9 +99,19 @@ public sealed partial class CampaignSimulator
             foreach (var scale in new[] { CommunityEventScale.Open, CommunityEventScale.Local })
             {
                 var (leadDays, required, cost) = CommunityTerms(template, scale);
-                if (roster.Count < required || cost > spendable) continue;
+                if (roster.Count < required) continue;
+                var localPress = template.Kind==CommunityEventKind.Culture && scale==CommunityEventScale.Local &&
+                    FleetbogenPress.Participates(_world,group.Id);
+                if (!localPress && cost > spendable) continue;
                 if (FirstCommunityEventDate(group, template.Kind, leadDays) is not { } date) continue;
-                var skilled = roster.Count(id => _world.Characters.TryGetValue(id, out var member) && member.Skills.Contains(template.Skill));
+                var available=roster;
+                if (localPress)
+                {
+                    if (CommunityTerms(template,scale,group.Id,date).Cost > spendable) continue;
+                    available=CommunityVenueRoster(group,template.Kind,date,scale,_world.CurrentDate,out _).Roster;
+                    if (available.Count < required) continue;
+                }
+                var skilled = available.Count(id => _world.Characters.TryGetValue(id, out var member) && member.Skills.Contains(template.Skill));
                 var tradition = HasCommunityTradition(group.Id, template.Kind) || CompletionEstablishesTradition(group.Id, template.Kind);
                 options.Add((template, scale, date, tradition, skilled));
                 break; // the open event when it is feasible, otherwise the local one

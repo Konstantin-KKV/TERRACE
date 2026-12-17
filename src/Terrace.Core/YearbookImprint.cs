@@ -3,7 +3,7 @@ using System.Text.Json;
 
 namespace Terrace.Core;
 
-public enum IndexStyle { Country, Artwork, Type }
+public enum IndexStyle { Country, Artwork, Type, BackPage, Hall, Appeal }
 
 /// <summary>One annual group edition, entirely separate from private cover choices.
 /// Only aggregate counts go into the minutes. A new ballot cannot reuse a rejected option.</summary>
@@ -12,6 +12,16 @@ public sealed record YearbookImprint(OrganizationId Owner,CommunityEventId Sourc
 {
     public const decimal Cost=12m;
     public const string Evidence="YearbookImprintVote", Account="Yearbook printing", Shop="Programme press";
+    public static bool Available(WorldState world,OrganizationId owner,IndexStyle style) =>
+        world.Compact(owner)!=null ? style is IndexStyle.Country or IndexStyle.Artwork or IndexStyle.Type :
+        FleetbogenPress.Participates(world,owner) && style is IndexStyle.Type or IndexStyle.BackPage or IndexStyle.Hall or IndexStyle.Appeal;
+    public decimal Price()=>Style switch
+    {
+        IndexStyle.BackPage=>4m,
+        IndexStyle.Hall=>Cost+3*FleetbogenPress.HallDiscount,
+        IndexStyle.Appeal=>18m,
+        _=>Cost
+    };
     public bool Accepted()=>Support>=Required;
     public string? Plate()=>Style switch
     {
@@ -23,7 +33,7 @@ public sealed record YearbookImprint(OrganizationId Owner,CommunityEventId Sourc
         meeting.OrganizationId==owner && meeting.EventDate.Year==day.Year && meeting.EventDate<=day &&
         meeting is {Kind:CommunityEventKind.Culture,Cost:>0,Outcome:{Result:CommunityEventResult.Completed,CollectibleId:not null}};
 
-    public FinancialTransaction Invoice(Guid id)=>new(id,Day,-Cost,Owner.Value.ToString(),Shop,Account);
+    public FinancialTransaction Invoice(Guid id)=>new(id,Day,-Price(),Owner.Value.ToString(),Shop,Account);
     public HistoricalEvent Entry()
     {
         var id=new EventId(new Guid(SHA256.HashData(JsonSerializer.SerializeToUtf8Bytes(this)).AsSpan(0,16)));

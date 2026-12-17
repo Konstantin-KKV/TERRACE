@@ -233,7 +233,8 @@ public partial class MainScene
     {
         if(_world.Compact(group.Id) is not { } last)
         {
-            if(_world.OverseasRoom()?.BranchOrganizationId==group.Id)
+            if(FleetbogenPress.Participates(_world,group.Id)) FleetbogenDesk(table,group);
+            else if(_world.OverseasRoom()?.BranchOrganizationId==group.Id)
             {
                 var room=new VBoxContainer{Name="stand-minutes"};
                 table.AddChild(room);
@@ -325,8 +326,86 @@ public partial class MainScene
         Rule(sheet,Burgundy,2);
     }
 
+    private void FleetbogenDesk(VBoxContainer table,Organization group)
+    {
+        var desk=new VBoxContainer{Name="stand-minutes"};
+        table.AddChild(desk);
+        var edition=_world.GroupEdition(group.Id,_world.CurrentDate.Year);
+        var members=group.Members.Where(m=>WorldState.IsCurrentMember(m.Value))
+            .OrderBy(m=>m.Key.Value).Select(m=>m.Key).ToList();
+        string Names(Func<PressStatement,bool> supports) => string.Join(", ",members.Where(id=>
+            FleetbogenPress.Declared(_world,group.Id,id) is { } view && supports(view)).Select(CharacterName));
+        var heading=BiographyText("HAMBURG   /   THE BACK PAGE","ГАМБУРГ   /   ПОСЛЕДНЯЯ ПОЛОСА");
+        BoldLabel(desk,heading+"     ·     "+group.Name,21,Burgundy).Name="press-heading";
+        if(edition==null)
+        {
+            OverviewLabel(desk,BiographyText(
+                "Hamburg has a history of fan activism and cooperative fundraising. These statements belong to fictional members.",
+                "В Гамбурге есть традиция фанатских инициатив и кооперативных сборов. Здесь высказались вымышленные участники."),17,Ink);
+            var hall=Names(s=>s.SharedHall);
+            var signers=Names(s=>s.TicketAppeal);
+            var hold=Names(s=>!s.Advertising);
+            if(hall.Length!=0) OverviewLabel(desk,BiographyText("Share the hall fee","За взнос на зал")+"   /   "+hall,18,Ink);
+            if(signers.Length!=0) OverviewLabel(desk,BiographyText("For affordable tickets","За доступные билеты")+"   /   "+signers,18,Ink);
+            if(hold.Length!=0) OverviewLabel(desk,BiographyText("Will sit out sponsored evenings","Не придут на встречи с рекламой")+"   /   "+hold,18,Ink);
+        }
+        var pending=_world.CommunityEvents.FirstOrDefault(e=>e.OrganizationId==group.Id &&
+            e.Kind==CommunityEventKind.Culture && e.Outcome==null);
+        if(pending!=null)
+            OverviewLabel(desk,BiographyText("Story evening paid","Вечер историй оплачен")+"   /   "+
+                MatchDate(pending.EventDate)+"   ·   "+Money(pending.Cost),18,Burgundy).Name="press-reserved";
+        else if(_simulator.NextPressEvening(group.Id) is { } q)
+        {
+            var bar=new HBoxContainer();
+            desk.AddChild(bar);
+            var text=BiographyText("Book story evening","Оплатить вечер историй")+$"   /   {MatchDate(q.Date)}   ·   −{Money(q.Cost)}";
+            var book=RoomLink(bar,text,()=>
+            {
+                RunCultureAction(()=>
+                {
+                    _simulator.ScheduleCommunityEvent(group.Id,CommunityEventKind.Culture,CommunityEventScale.Local,q.Date,null);
+                    return text;
+                });
+                Callable.From(FocusStandMinutes).CallDeferred();
+            });
+            book.Name="press-book";
+            book.Disabled=q.Funding.First(f=>f.FundId==null).UnavailableReason!=null;
+            var forecast=BiographyText($"Expected {q.ExpectedParticipants} · need {q.Required} · {q.EstimatedImpact} stories",
+                $"Ждём {q.ExpectedParticipants} · нужно {q.Required} · историй {q.EstimatedImpact}");
+            var estimate=OverviewLabel(bar,forecast,17,book.Disabled || q.ExpectedParticipants<q.Required ? Burgundy : Ink);
+            estimate.Name="press-forecast";
+            estimate.SizeFlagsHorizontal=SizeFlags.ExpandFill;
+            estimate.VerticalAlignment=VerticalAlignment.Center;
+        }
+        if(edition==null && !_world.CommunityEvents.Any(e=>YearbookImprint.SourceValid(e,group.Id,_world.CurrentDate)))
+            OverviewLabel(desk,BiographyText("Archive a story evening to put a yearbook to the vote.",
+                "Соберите истории на встрече, чтобы вынести выпуск на голосование."),17,Ink);
+        if(edition!=null && edition.Style!=IndexStyle.Type)
+        {
+            var when=edition.Day==_world.CurrentDate ? BiographyText("New bookings from tomorrow","Для брони с завтрашнего дня")
+                : BiographyText("Local evenings until 31 December","Местные встречи по 31 декабря");
+            OverviewLabel(desk,when+"   /   "+PressEffect(edition.Style),18,Ink).Name="press-effect";
+        }
+        YearbookDesk(desk,group);
+        Rule(desk,Burgundy,2);
+    }
+
+    private string PressEffect(IndexStyle style)=>style switch
+    {
+        IndexStyle.BackPage=>BiographyText("A sponsor pays part of the bill. Opponents of ads skip local evenings.",
+            "Спонсор покроет часть расходов. Противники рекламы пропустят местные встречи."),
+        IndexStyle.Hall=>BiographyText("Hall contribution included. Save 12 per local evening. Break even at three.",
+            "Взнос на зал включён. Экономия 12 за местную встречу. Взнос окупится за три встречи."),
+        IndexStyle.Appeal=>BiographyText("Two signers at a local evening add two interviews on ticket prices.",
+            "Если придут двое подписавших письмо, запишем ещё два интервью о ценах на билеты."),
+        _=>BiographyText("No sponsor or commitments.","Без рекламы и обязательств.")
+    };
+
     private string EditionStyle(IndexStyle style)=>style switch
     {
+        IndexStyle.Hall=>BiographyText("Shared hall fee","Взнос на зал"),
+        IndexStyle.BackPage=>BiographyText("Back-page ad","Реклама на обороте"),
+        IndexStyle.Appeal=>BiographyText("Open letter on ticket prices","Письмо о ценах на билеты"),
         IndexStyle.Country=>BiographyText("State flag by the country of publication","Флаг у страны издания"),
         IndexStyle.Artwork=>BiographyText("Historical flag with a caption","Исторический флаг с пояснением"),
         _=>BiographyText("Type only","Только текст")
@@ -337,6 +416,7 @@ public partial class MainScene
         var line=EditionStyle(item.Style)+"   /   "+BiographyText(
             $"{item.Support} of {item.Total} for · need {item.Required}",
             $"за {item.Support} из {item.Total} · нужно {item.Required}");
+        if(item.Rule==GovernanceKind.SingleLeader) line+=BiographyText(" · weighted"," · с учётом веса");
         return line+(item.Accepted() ? BiographyText(" · printed"," · напечатано") : BiographyText(" · declined"," · отклонено"));
     }
 
@@ -359,15 +439,38 @@ public partial class MainScene
             return;
         }
         var meeting=_world.CommunityEvents.Single(e=>e.Id==offers[0].Source);
+        var local=FleetbogenPress.Participates(_world,group.Id);
         var cost=Money(YearbookImprint.Cost);
-        OverviewLabel(area,MatchDate(meeting.EventDate)+BiographyText(
+        if(local)
+        {
+            var cash=Money(group.Cash);
+            var rule=offers[0].Rule switch
+            {
+                GovernanceKind.Democratic=>BiographyText("Member vote","Голосуют участники"),
+                GovernanceKind.CollectiveCouncil=>BiographyText("Council seats","Голосует совет"),
+                _=>BiographyText("Editorial consent by weight","Вес голосов по выпуску")
+            };
+            var quorum=offers[0].Required+" / "+offers[0].Total;
+            OverviewLabel(area,rule+BiographyText($" · need {quorum}   /   ",$" · нужно {quorum}   /   ")+BiographyText(
+                $"Cash {cash}. One paid issue on approval. Terms start tomorrow and end 31 December.",
+                $"В кассе {cash}. Оплата одного выпуска при одобрении. Условия действуют с завтрашнего дня по 31 декабря."),17,Ink);
+        }
+        else OverviewLabel(area,MatchDate(meeting.EventDate)+BiographyText(
             $" · Story evening. Vote for one edition. Approval spends {cost}. No charge for a refusal.",
             $" · Вечер историй. Выберите один выпуск. При одобрении спишем {cost}. При отказе списаний нет."),17,Ink);
-        var row=new HFlowContainer();
+        Container row=local ? new VBoxContainer() : new HFlowContainer();
         area.AddChild(row);
         foreach(var proposal in offers)
         {
-            var button=RoomLink(row,EditionStyle(proposal.Style),()=>
+            Container actions=row;
+            var caption=EditionStyle(proposal.Style);
+            if(local)
+            {
+                actions=new HBoxContainer();
+                row.AddChild(actions);
+                caption+="   ·   −"+Money(proposal.Price());
+            }
+            var button=RoomLink(actions,caption,()=>
             {
                 RunCultureAction(()=>EditionLine(_simulator.DecideYearbook(proposal)));
                 Callable.From(()=> {
@@ -376,7 +479,13 @@ public partial class MainScene
                 }).CallDeferred();
             });
             button.Name="imprint-vote-"+proposal.Style;
-            button.Disabled=group.Cash<YearbookImprint.Cost;
+            button.Disabled=group.Cash<proposal.Price();
+            if(local)
+            {
+                button.CustomMinimumSize=new Vector2(369,0);
+                button.SizeFlagsHorizontal=SizeFlags.ShrinkBegin;
+                OverviewLabel(actions,PressEffect(proposal.Style),17,Ink).SizeFlagsHorizontal=SizeFlags.ExpandFill;
+            }
         }
     }
 
@@ -712,8 +821,11 @@ public partial class MainScene
             _assemblyBallot.Text = BiographyText("No ballot on file. Statements are separate from votes.",
                 "Голосование не записано. Позиции учитываются отдельно.");
         }
-        _assemblyParticipants.Title = BiographyText($"Participants and declared positions  ·  ballot seats: {view.BallotSeats.Count}",
-            $"Участники и заявленные позиции  ·  с правом голоса: {view.BallotSeats.Count}");
+        _assemblyParticipants.Title = organization.Governance==GovernanceKind.SingleLeader
+            ? BiographyText("Participants and declared positions  ·  policy set by the leader",
+                "Участники и заявленные позиции  ·  политику определяет руководитель")
+            : BiographyText($"Participants and declared positions  ·  ballot seats: {view.BallotSeats.Count}",
+                $"Участники и заявленные позиции  ·  с правом голоса: {view.BallotSeats.Count}");
         ClearChildren(_positionKey);
         _declarationKey.Visible = _positionKey.Visible = dispute is not null;
         if (dispute is not null)

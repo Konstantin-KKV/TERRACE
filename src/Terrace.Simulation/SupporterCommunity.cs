@@ -16,7 +16,7 @@ public static class CommunityEventCatalog
 
     public static IReadOnlyList<CommunityEventTemplate> Events { get; } = new[]
     {
-        new CommunityEventTemplate(CommunityEventKind.Culture, "Stand story evening", CharacterSkill.CulturalWork, 2, 2, 35m,
+        new CommunityEventTemplate(CommunityEventKind.Culture, "Stand story evening", CharacterSkill.CulturalWork, 2, 2, FleetbogenPress.StoryCost,
             "stories archived", "Stand story programme", "Members share and document stories for a local audience."),
         new CommunityEventTemplate(CommunityEventKind.Charity, "Rail depot food drive", CharacterSkill.CommunityWork, 3, 3, 2 * DepotPantry.Cost,
             "food parcels distributed", "Food drive thank-you card", "Members sort and distribute donated food through a fictional neighbourhood group."),
@@ -58,7 +58,7 @@ public sealed partial class CampaignSimulator
         var organization = GetOrganization(organizationId);
         var template = CommunityEventCatalog.Find(kind);
         if (!Enum.IsDefined(scale)) throw new ArgumentOutOfRangeException(nameof(scale));
-        var (leadDays, required, cost) = CommunityTerms(template, scale);
+        var (leadDays, _, cost) = CommunityTerms(template, scale, organization.Id, date);
         var reason = CommunityScheduleReason(organization, kind, date, leadDays);
         var funding = new List<CommunityFundingOption>
         {
@@ -75,12 +75,13 @@ public sealed partial class CampaignSimulator
     private CommunityEventPreview CommunityPreviewFor(Organization organization, CommunityEventTemplate template,
         CommunityEventScale scale, DateOnly date, IReadOnlyList<CommunityFundingOption> funding)
     {
-        var (_, required, cost) = CommunityTerms(template, scale);
+        var (_, required, cost) = CommunityTerms(template, scale, organization.Id, date);
         var (roster, room) = CommunityVenueRoster(organization, template.Kind, date, scale, _world.CurrentDate, out _);
         var venue = room?.Place ?? organization.Seat ?? $"{LocalityOf(organization)} supporters' hall";
         var impact = ImpactOf(template, scale, roster, required, HasCommunityTradition(organization.Id, template.Kind)).Impact;
         if (roster.Count >= required)
-            impact += CommunityRoomStoryBonus(room);
+            impact += CommunityRoomStoryBonus(room) + FleetbogenPress.Interviews(_world,organization.Id,roster,
+                FleetbogenPress.Terms(_world,organization.Id,template.Kind,scale,_world.CurrentDate,date));
         return new CommunityEventPreview(template, date, venue, cost, required, roster.Count, impact, funding);
     }
 
@@ -97,12 +98,24 @@ public sealed partial class CampaignSimulator
     {
         pair = null;
         var roster = MatchdayRoster(organization);
+        var terms=FleetbogenPress.Terms(_world,organization.Id,kind,scale,booked,date);
+        if (terms==IndexStyle.BackPage)
+            roster=roster.Where(id=>FleetbogenPress.Volunteers(_world,organization.Id,id,terms,date)).ToArray();
         var room = HeadquartersCatalog.IsIndoor(kind) && _world.HeadquartersDecisions.Any(item =>
             item.OrganizationId == organization.Id && item.EffectiveOn <= date) ? IndoorEventCapacity(organization.Id,date) : null;
         if (room!=null) roster=roster.Take(room.Capacity).ToArray();
         if (kind==CommunityEventKind.Culture && _world.PrintStay is { } stay && stay.Host==organization.Id)
             roster=PrintRoster(stay,roster,room?.Capacity ?? int.MaxValue,date,scale,booked,out pair);
         return (roster,room);
+    }
+
+    private (int LeadDays, int Required, decimal Cost) CommunityTerms(CommunityEventTemplate template,
+        CommunityEventScale scale, OrganizationId owner, DateOnly date)
+    {
+        var terms=CommunityTerms(template,scale);
+        var edition=FleetbogenPress.Terms(_world,owner,template.Kind,scale,_world.CurrentDate,date);
+        if (edition==IndexStyle.Hall) terms.Cost=FleetbogenPress.MeetingPrice(edition);
+        return terms;
     }
 
     private static (int LeadDays, int Required, decimal Cost) CommunityTerms(CommunityEventTemplate template, CommunityEventScale scale) =>
@@ -223,7 +236,8 @@ public sealed partial class CampaignSimulator
             var result = roster.Count >= item.RequiredParticipants ? CommunityEventResult.Completed : CommunityEventResult.Understaffed;
             var (impact, place) = ImpactOf(template, item.Scale, roster, item.RequiredParticipants, HasCommunityTradition(organization.Id, item.Kind));
             if (result == CommunityEventResult.Completed)
-                impact += CommunityRoomStoryBonus(room);
+                impact += CommunityRoomStoryBonus(room) + FleetbogenPress.Interviews(_world,organization.Id,roster,
+                    FleetbogenPress.Terms(_world,organization.Id,item.Kind,item.Scale,item.ScheduledOn,date));
             var description = result == CommunityEventResult.Understaffed
                 ? $"{item.Name} at {item.Venue} was understaffed. {roster.Count} of {item.RequiredParticipants} participants arrived."
                 : $"{item.Name} at {item.Venue} had {roster.Count} participants. Result: {impact} {template.ImpactLabel}."

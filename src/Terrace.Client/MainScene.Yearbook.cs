@@ -220,6 +220,7 @@ public partial class MainScene
                     IndexStyle.Country=>BiographyText("Published in Belarus","Страна издания — Беларусь"),
                     IndexStyle.Artwork=>BiographyText("Historical flag of 1991–1995 · cultural insert",
                         "Исторический флаг 1991–1995 годов · культурная вкладка"),
+                    IndexStyle.BackPage or IndexStyle.Hall or IndexStyle.Appeal=>EditionStyle(bound.Style),
                     _=>BiographyText("Text edition","Текстовый выпуск")
                 };
                 BoldLabel(stage,legend+"   /   "+BiographyText("Story evening","Вечер историй")+" · "+
@@ -227,7 +228,7 @@ public partial class MainScene
                 var links=new HFlowContainer();
                 stage.AddChild(links);
                 RoomLink(links,BiographyText("Panel decision","Решение совета"),()=>OpenArchiveRecord(bound.Entry().Id)).Name="imprint-authority";
-                RoomLink(links,BiographyText("Printing","Печать")+"   /   "+Money(YearbookImprint.Cost),()=>
+                RoomLink(links,BiographyText("Printing","Печать")+"   /   "+Money(bound.Price()),()=>
                 {
                     OpenAccounts("receipts");
                     FocusPayment(paidIndex);
