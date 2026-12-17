@@ -705,3 +705,5 @@ V184 verified ordinary access independently of group participation. Next include
 V185 connected paid gate evidence to the association, including a real prior-format save and a paired draw study. Next replay actual attendance separately from illustrated background spectators.
 
 V186 verified the trial, turnout and atmosphere across V184–186. Next allocate step-free visitor places within each existing paid queue and verify competition for a place across refunds.
+
+V187 tested paid guest capacity across personal and joint use, same-day reallocation and cancellations. Next apply regulated name changes on passenger lists without modifying independent travel rights.

@@ -537,3 +537,7 @@ The registers have 169 implemented (104 scoped passes and 65 to recheck), 558 pa
 ## Through f426750
 
 278 implemented (227 scoped passes and 51 to recheck), 511 partial and one blocked. 1,828 tests passed. Next allocate step-free visitor places within the paid quota.
+
+## Through ae433bf
+
+279 implemented (228 scoped passes and 51 to recheck), 510 partial and one blocked. 1,834 tests passed. Next offer a named change on a fully paid group trip when a smaller guest block is binding.

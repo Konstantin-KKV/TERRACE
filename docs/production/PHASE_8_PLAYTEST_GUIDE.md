@@ -496,3 +496,7 @@ Advance either personal boycott branch to 25 July. Compare the club rules and th
 ### One occupied or unused place
 
 After the first July match, return from the career to the group, pick 10 July and open the stand review. Move forward to the teams entering and then into play. Compare the number of people who followed the boycott, the ordinary admission and the organized group. Close the replay and confirm the ledger, stamps, vote and booking are unchanged.
+
+### One platform in Porto Alegre
+
+With Banco Comprido on 14 September, reserve the group bus and buy a personal bus place for the derby. In the personal ticket exchange one paid place for step-free access. Try keeping it, then in a second run release it before switching to group mode. Confirm that only the second run offers the group an exchange. After the game open the 20 September ground survey and compare issued tickets and actual admissions.

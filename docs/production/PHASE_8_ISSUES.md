@@ -167,3 +167,4 @@ One fictional pilot has a fully signed cultural and civic print comparison. Othe
 - V184 corrected an untranslated credential message. An approved personal reply currently requires a paid home reservation, a prior group pledge and a credential. The public association summary still omits independent admissions.
 - V185 covers recorded home prices for the trial club. No total stadium revenue is inferred. Paired262 failed the observer contract and paired263 passed the corrected three-marker check.
 - V186 keeps opaque spectator images illustrative. A paid individual can account for one ordinary place in the observed end. This is not a stadium-wide seat census. The sprite collection still repeats some poses.
+- V187 limits step-free conversions to authored visitor blocks with an issued order. General home capacity, accessible home allocation and a wider range of venue profiles remain open.
