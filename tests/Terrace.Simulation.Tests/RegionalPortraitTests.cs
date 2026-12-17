@@ -35,6 +35,45 @@ public sealed class RegionalPortraitTests
         Assert.Equal(default,CircuitPortraitChoices.Subject(world,new CharacterId(Guid.Empty)));
     }
 
+    [Fact]
+    public void Berezina_founders_keep_their_own_files_and_cannot_take_a_private_alternative_twice()
+    {
+        var world=CircuitStarts.CreateCountry(CircuitStarts.Belarus,99,null);
+        var all=Enumerable.Range(1,264).Select(i=>new SupporterRegister(17,i).Illustration!.Sha256)
+            .Concat(CircuitPortraitChoices.Alternatives.Select(a=>a.Sha256)).ToHashSet();
+        Assert.Equal(312,all.Count);
+        var choices=new CircuitPortraitChoices();
+        var plates=new HashSet<int>();
+        foreach(var option in CircuitStarts.CountryOptions(CircuitStarts.Belarus))
+        {
+            var sources=new HashSet<string>();
+            foreach(var id in world.Organizations[option.Group].Members.Keys)
+            {
+                var photo=Assert.IsType<SupporterRegister>(SupporterRegister.FilePhoto(id,world));
+                Assert.Equal(photo,SupporterRegister.FilePhoto(id,7));
+                var art=Assert.IsType<SupporterRegister.CircuitPrint>(photo.Illustration);
+                Assert.Equal(id.Value,art.Founder);
+                Assert.True(art.ReleaseAllowed is false);
+                Assert.True(all.Add(art.Sha256));
+                Assert.True(plates.Add(art.Number));
+                Assert.True(sources.Add(art.Artwork[..^4]));
+                Assert.Equal(id,CircuitPortraitChoices.Subject(world,id));
+                Assert.True(choices.TrySet(id,art.Number));
+                Assert.False(choices.TrySet(id,art.Number==313 ? 314 : 313));
+                Assert.Equal(art,choices.Resolve(id));
+            }
+        }
+        Assert.Equal(Enumerable.Range(313,48),plates.Order());
+        var first=StandCompact.Charters.Values.First();
+        var original=choices.Resolve(first.Founder(0));
+        Assert.True(choices.TrySet(first.Founder(0),265));
+        Assert.False(choices.TrySet(first.Founder(1),265));
+        Assert.Equal(265,choices.Resolve(first.Founder(0))!.Number);
+        Assert.True(choices.TrySet(first.Founder(0),original!.Number));
+        Assert.Equal(original,choices.Resolve(first.Founder(0)));
+        Assert.Null(new SupporterRegister(17,361).Illustration);
+    }
+
     [Theory]
     [InlineData(CircuitStarts.Germany, 207, 48)]
     [InlineData(CircuitStarts.Serbia, 57, 19)]

@@ -3,10 +3,18 @@ extends "phase72_founders_route.gd"
 # Begin a real linked campaign and visit the two national registers. A fresh
 # private slot is mandatory, including for a disabled or damaged art library.
 func read_group(title: String, reload: bool) -> bool:
+    var by_region:=OS.get_cmdline_user_args().has("--berezina")
     if not await open_club(title):return false
     await settle_founders()
     var members := node("group-register-members") as ItemList
     if not check(members != null and members.item_count >= 3, "Incomplete opening register "+title):return false
+    if by_region:
+        var selector:=node("campaign-group") as OptionButton
+        var slot:=str(selector.get_item_metadata(selector.selected)).right(12).hex_to_int()
+        var paused:=slot in [301,302,303,306,308,309,311]
+        if not check((node("office-mandate")!=null)==paused and
+            (node("office-read-compact")!=null)==paused and
+            (node("office-forecast")!=null)!=paused,"Away forecast contradicts the mandate "+title):return false
     members.grab_focus()
     await step(KEY_HOME)
     var local := {}
@@ -33,7 +41,7 @@ func read_group(title: String, reload: bool) -> bool:
         if expect:
             var plate := int(face.get_meta("portrait_cell",0))
             var code := "P-%03d"%plate
-            if not check(face.get_meta("portrait_sheet")==17 and plate in range(1,265) and
+            if not check(face.get_meta("portrait_sheet")==17 and plate in (range(313,361) if by_region else range(1,265)) and
                 credit.text==choose("Illustration · ","Иллюстрация · ")+code and face.accessibility_name.contains(code) and
                 credit.tooltip_text.contains(choose("citizenship","гражданстве")), "Wrong credit "+id):return false
         elif not check(credit.text==choose("Initials","Инициалы") and not face.has_meta("portrait_sheet"),
@@ -48,7 +56,7 @@ func read_group(title: String, reload: bool) -> bool:
                 textures[digest]=id
                 pictures+=1
             original[id]=digest
-            if subject in [10100,10101,20100,20101]:
+            if subject in [10100,10101,20100,20101,30100,30102,30901,30902]:
                 if not await capture_folio("file-%d.png"%subject,node("group-register-sheet")):return false
                 var visible := Rect2(Vector2.ZERO,root.get_visible_rect().size)
                 if not check(visible.encloses(face.get_global_rect()) and visible.encloses(credit.get_global_rect()),"Clipped credit"):return false
@@ -81,8 +89,10 @@ func run() -> void:
     await scene_changed
     await settle_founders()
     var menu := node("start-format") as OptionButton
-    if not check(menu!=null and menu.get_item_index(8)>=0,"Missing linked campaign"):return
-    menu.select(menu.get_item_index(8))
+    var by_region:=OS.get_cmdline_user_args().has("--berezina")
+    var entry:=10 if by_region else 8
+    if not check(menu!=null and menu.get_item_index(entry)>=0,"Missing country campaign"):return
+    menu.select(menu.get_item_index(entry))
     menu.item_selected.emit(menu.selected)
     (node("start-seed") as LineEdit).text = "99"
     if not await click("start-new",true):return
@@ -91,13 +101,16 @@ func run() -> void:
         await choose_personal_art()
         return
     var picker := node("campaign-group") as OptionButton
-    if not check(picker!=null and picker.item_count>=67,"Missing groups"):return
-    var full := OS.get_cmdline_user_args().has("--all-circuit")
+    if not check(picker!=null and picker.item_count>=(12 if by_region else 67),"Missing groups"):return
+    var full := by_region or OS.get_cmdline_user_args().has("--all-circuit")
     var clubs := []
     for i in picker.item_count:
         var title := picker.get_item_text(i)
-        if "   /   " in title and (full or title.get_slice("   /   ",0) in ["Die Spanschachtel","Peta skela"]):clubs.append(title)
-    if not check(clubs.size()==(67 if full else 2), "Unexpected group count "+str(clubs)):return
+        if by_region:
+            var id:=str(picker.get_item_metadata(i))
+            if id.begins_with("20000000-0000-0005-") and id.right(12).hex_to_int() in range(301,313):clubs.append(title)
+        elif "   /   " in title and (full or title.get_slice("   /   ",0) in ["Die Spanschachtel","Peta skela"]):clubs.append(title)
+    if not check(clubs.size()==(12 if by_region else 67 if full else 2), "Unexpected group count "+str(clubs)):return
     for title in clubs:
         if not await read_group(title,false):return
     if not await click("campaign-save-command",true) or not await click("campaign-load-command",true):return
@@ -105,9 +118,14 @@ func run() -> void:
     while current_scene.has_node("campaign-loading") and Time.get_ticks_msec()<until:await process_frame
     if not check(not current_scene.has_node("campaign-loading") and FileAccess.file_exists(save_path),"Missing save or reload"):return
     await settle_founders()
+    if by_region and not check(node("campaign-status").text==choose("Campaign loaded.","Кампания загружена."),"Load failed"):return
     for title in clubs:
         if not await read_group(title,true):return
-    if full and not check(original.size()==264,"Incomplete registry"):return
+    if full and not check(original.size()==(48 if by_region else 264),"Incomplete registry"):return
+    if by_region:
+        print("GODOT BEREZINA ART PASS ",choose("EN","RU")," ",root.size," groups=12 people=48 reload=1 art=",pictures)
+        root.close_requested.emit()
+        return
     print("GODOT CIRCUIT ART PASS ",choose("EN","RU")," ",root.size," · ",clubs.size()," groups · ",
         original.size()," identities x 2 · ",pictures," illustrations · ",original.size()-pictures," initials")
     root.close_requested.emit()

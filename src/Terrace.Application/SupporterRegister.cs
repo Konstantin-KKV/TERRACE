@@ -68,7 +68,10 @@ public readonly record struct SupporterRegister(int Sheet, int Cell)
     // Separate logical sheet of internal illustrations. Numbers are stable
     // credits, unrelated to an in-game region, profile or live roster position.
     public const int CircuitIllustrations = 17;
-    public const int CircuitCount = 264;
+    public const int CircuitCount = 264; // Plates 265 through 312 are reserved for player choices.
+    public const int BerezinaFirst = 313;
+    public const int BerezinaCount = 48;
+    internal static IEnumerable<CircuitPrint> AssignedPlates => Circuit.Values;
     public sealed record CircuitPrint(Guid Founder, int Number, string Artwork, string Sha256, bool? ReleaseAllowed);
     private static readonly IReadOnlyDictionary<int, CircuitPrint> Circuit = ReadCircuit();
     public CircuitPrint? Illustration => Sheet == CircuitIllustrations ? Circuit.GetValueOrDefault(Cell) : null;
@@ -82,14 +85,25 @@ public readonly record struct SupporterRegister(int Sheet, int Cell)
             ?? throw new InvalidDataException("Invalid circuit illustration index.");
         var hashes = Singles.Values.Select(f => f.Sha256).ToHashSet(StringComparer.OrdinalIgnoreCase);
         var artworks = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        if (files.Length != CircuitCount || files.Any(f => f.ReleaseAllowed is not false ||
-                f.Number < 1 || f.Number > files.Length ||
+        using var regional = typeof(SupporterRegister).Assembly
+            .GetManifestResourceStream("Terrace.Content.regional-berezina-portraits.json")
+            ?? throw new InvalidDataException("Missing Berezina illustration index.");
+        var additional = JsonSerializer.Deserialize<CircuitPrint[]>(regional)
+            ?? throw new InvalidDataException("Invalid Berezina illustration index.");
+        if (files.Length != CircuitCount || files.Any(f => f.Number<1 || f.Number>CircuitCount) ||
+            additional.Length!=BerezinaCount || additional.Any(f=>f.Number<BerezinaFirst ||
+                f.Number>=BerezinaFirst+BerezinaCount) ||
+            !additional.Select(f=>new CharacterId(f.Founder)).ToHashSet().SetEquals(StandCompact.Charters.Values
+                .SelectMany(c=>Enumerable.Range(0,4).Select(c.Founder))))
+            throw new InvalidDataException("Missing or repeated regional portrait.");
+        var assigned=files.Concat(additional).ToArray();
+        if (assigned.Any(f => f.ReleaseAllowed is not false ||
                 !f.Founder.ToString().StartsWith("30000000-0000-0005-0000-", StringComparison.Ordinal) ||
                 string.IsNullOrEmpty(f.Artwork) || f.Artwork.StartsWith("global_", StringComparison.OrdinalIgnoreCase) ||
                 !artworks.Add(f.Artwork) || f.Sha256 is not { Length: 64 } ||
                 !f.Sha256.All(Uri.IsHexDigit) || !hashes.Add(f.Sha256)))
             throw new InvalidDataException("Unreviewed or duplicate circuit illustration.");
-        return files.ToDictionary(f => f.Number);
+        return assigned.ToDictionary(f => f.Number);
     }
 
     // These are permanent founder IDs, never the first people in a live list.

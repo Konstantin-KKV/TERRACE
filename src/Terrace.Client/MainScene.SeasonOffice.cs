@@ -67,6 +67,19 @@ public partial class MainScene
         OverviewLabel(paper,BiographyText($"Dues payers {dues}   /   Active & organizers {helpers}   /   Veterans {retired}   /   Inactive {away}",
             $"Платят взносы {dues}   /   Актив и организаторы {helpers}   /   Ветераны {retired}   /   Не участвуют {away}"),18,Ink)
             .Name = "office-composition";
+        if(_world.Compact(group.Id) is { } minute && !minute.Permits())
+        {
+            var note=TerracePresentation.StandTitle(minute.Result,_russian);
+            var row=new HBoxContainer { SizeFlagsHorizontal=SizeFlags.ExpandFill };
+            paper.AddChild(row);
+            var statement=BoldLabel(row,note+"   /   "+BiographyText("No group away list","Общего списка на выезд нет"),20,Burgundy);
+            statement.Name="office-mandate";
+            statement.SizeFlagsHorizontal=SizeFlags.ExpandFill;
+            statement.SizeFlagsVertical=SizeFlags.ShrinkCenter;
+            statement.CustomMinimumSize=new Vector2(220,0);
+            RoomLink(row,BiographyText("Council minutes","Протокол совета"),OpenStandMinutes).Name="office-read-compact";
+            return;
+        }
         var line = new HBoxContainer { SizeFlagsVertical = SizeFlags.ShrinkBegin };
         line.AddThemeConstantOverride("separation", 10);
         paper.AddChild(line);

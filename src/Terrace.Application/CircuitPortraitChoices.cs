@@ -22,8 +22,7 @@ public sealed class CircuitPortraitChoices
             ?? throw new InvalidDataException("Missing alternate portrait index.");
         var files = JsonSerializer.Deserialize<Alternative[]>(source)
             ?? throw new InvalidDataException("Invalid alternate portrait index.");
-        var reserved = Enumerable.Range(1, SupporterRegister.CircuitCount)
-            .Select(i => new SupporterRegister(SupporterRegister.CircuitIllustrations, i).Illustration!);
+        var reserved = SupporterRegister.AssignedPlates;
         var hashes = reserved.Select(f => f.Sha256).ToHashSet(StringComparer.OrdinalIgnoreCase);
         var names = reserved.Select(f => f.Artwork).ToHashSet(StringComparer.OrdinalIgnoreCase);
         hashes.UnionWith(Enumerable.Range(1, 72).Select(i => new SupporterRegister(SupporterRegister.FounderSingles, i).SinglePrint)

@@ -67,6 +67,8 @@ CASES = {
     "projects": ("workshop_projects", "PROJECTS", []),
     "pressrun": ("publication", "INDEPENDENT PRINT", []),
     "overstock": ("publication", "INDEPENDENT PRINT", ["--overstock","--keyboard"]),
+    "byart": ("circuit_portraits","BEREZINA ART",["--berezina"]),
+    "byinitials": ("circuit_portraits","BEREZINA ART",["--berezina","--without-local-kit"]),
     "initials": ("circuit_portraits", "CIRCUIT ART", ["--without-local-kit"]),
     "portrait": ("circuit_portraits", "PORTRAIT CHOICE", ["--portrait-choice"]),
     "sandbox": ("sandbox", "LOCAL WORLD", []),
@@ -225,6 +227,10 @@ CLUB_IMAGES = ["01-ground","02-choice","03-ticket","05-visit","06-pause","07-pro
 COMPACT_IMAGES = ["01-register","02-choice","03-launch","04-headquarters","05-reloaded","06-minutes",
                   "07-evening","08-vote","09-decision","10-second","11-checked","12-opening"]
 PROOFS = {
+    "byart": (["BEREZINA ART PASS {lang} {size} groups=12 people=48 reload=1 art=48"],
+              ["file-30100","file-30102","file-30901","file-30902"]),
+    "byinitials": (["BEREZINA ART PASS {lang} {size} groups=12 people=48 reload=1 art=0"],
+                   ["file-30100","file-30102","file-30901","file-30902"]),
     "comeback": (["COMPACT PASS {lang} {size} start=Minsk evenings=2 cost=70 reload=2 returned"],COMPACT_IMAGES),
     "stayout": (["COMPACT PASS {lang} {size} start=Slutsk evenings=2 cost=70 reload=2 held"],COMPACT_IMAGES),
     "minsk": (["BEREZINA PASS {lang} {size} start=Minsk teams=12 games=68 route=Brest member=1 reload=2"],
@@ -640,7 +646,7 @@ def main():
                 if case in slots:
                     env["TERRACE_QA_CAREER_SLOT"] = str(slots[case].resolve(strict=True))
                 cmd = [args.godot,"--path",str(CLIENT),"--windowed","--max-fps","75","--resolution",resolution,
-                       "--rendering-method","gl_compatibility","--audio-driver","Dummy","--quit-after","14000" if script in {"two_coasts","club_trust","ground_heritage","second_colours","club_origin","depot_placement","household_move","print_guest","pantry","debate","relief"} else
+                       "--rendering-method","gl_compatibility","--audio-driver","Dummy","--quit-after","14000" if script in {"circuit_portraits","two_coasts","club_trust","ground_heritage","second_colours","club_origin","depot_placement","household_move","print_guest","pantry","debate","relief"} else
                        "9500" if case in HANDOVER_SLOTS else "4600",
                        "--script",str(ROOT/"tools"/"qa"/("phase8_"+script+"_route.gd")),
                        "--","--language="+lang,"--window-size="+resolution,"--qa-draw",*switches]
