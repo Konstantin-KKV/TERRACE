@@ -369,3 +369,7 @@ The registers have 169 implemented (104 scoped passes and 65 to recheck), 558 pa
 ## Through 3cae87d
 
 256 implemented (203 scoped passes and 53 to recheck), 522 partial, 11 missing and one blocked. 1,581 tests passed. Next tackle Scottish and Northern Irish association starts, a recurring seasonal split and independent identity decisions.
+
+## Through e78d0ce
+
+256 implemented (203 scoped passes and 53 to recheck), 524 partial, nine missing and one blocked. 1,587 tests passed. Next connect the race for sixth to matchday choices and inspect native draws before local identity work.

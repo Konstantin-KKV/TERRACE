@@ -230,3 +230,4 @@ This history records exact implementation revisions in subsequent evidence commi
 | ac94863 | [Ibai covers and print access](../qa/PHASE_8_IBAI_SYMBOLS.md) | 419 + 1,155 tests, 16 observer checks and 12 native runs |
 | 026845d | [Parallel transcripts](../qa/PHASE_8_IBAI_VOICES.md) | 419 + 1,161 tests, 16 observer checks and 12 native runs |
 | 3cae87d | [Ibai portrait continuity](../qa/PHASE_8_IBAI_VOICES.md) | 420 + 1,161 tests, 16 observer checks and 10 native runs |
+| e78d0ce | [Firth and Lough](../qa/PHASE_8_FIRTH_LOUGH.md) | 420 + 1,167 tests, 16 observer checks and 14 native runs |

@@ -328,3 +328,7 @@ Start as Laia Grau or Unai Larrea. Spend Wednesday at the print table. Compare t
 ### Checking Ibai illustrations
 
 With the review kit installed, compare Marta Puig in the Barcelona register and at the print table in Laia's career. Try the same checks in Bilbao. Reopen the campaign. Without the kit each record identifies the initials fallback.
+
+### Two starts in the United Kingdom
+
+Search Glasgow for the Gantry Readers or The Shuttle End, or Belfast for three separate groups. Check Perth or Larne on the map. After round 33 the first six play for the title and the other six play for survival. Both keep all points. The last club drops a division and the feeder winner moves up.
