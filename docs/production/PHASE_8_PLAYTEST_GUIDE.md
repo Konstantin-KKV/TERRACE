@@ -416,3 +416,7 @@ In a Turna playoff away by road, compare the block and the single seat in the pr
 ### Vatra · two addresses
 
 Start Ukraine. Search Львів then Донецьк. Check that Дві адреси meets in Lviv. Search for Луцьк in the match atlas and inspect the trip from Lviv. In a separate career select Після дзвінка in Kyiv to start in the lower league. Follow the first two places and the two pairs in May. After 27 May, open both legs in the world calendar. Advance beyond 31 May and compare the totals with the new divisions after reloading.
+
+### Keep both addresses
+
+Choose Дві адреси in Lviv. Begin as Olena Horova. Add Українська under languages. Visit the printing table. Compare the price of bringing a reader with the hour needed to prepare both versions yourself. Switch to the group for a story evening and compare the programme with the museum. Repeat with Marko Holub at Лиштва or Larysa Bondar at Після дзвінка.
