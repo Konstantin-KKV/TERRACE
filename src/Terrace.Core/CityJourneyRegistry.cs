@@ -14,6 +14,7 @@ public static class CityJourneyRegistry
     // Adapted from GeoNames (https://www.geonames.org/), CC BY 4.0, rounded to 0.01 degree.
     // Source versions and the authored distance model are recorded in docs/research/PHASE_8_CITY_TRAVEL.md.
     private static readonly CountryId Serbia = new(new Guid("71000000-0000-0008-0001-000000000001"));
+    private static readonly CountryId UnitedKingdom = new(new Guid("71000000-0000-0008-0006-000000000001"));
     private static readonly CountryId Spain = new(new Guid("71000000-0000-0008-0005-000000000001"));
     private static readonly CountryId Bosnia = new(new Guid("71000000-0000-0008-0004-000000000001"));
     private static readonly CountryId Belarus = new(new Guid("71000000-0000-0008-0003-000000000001"));
@@ -21,11 +22,39 @@ public static class CityJourneyRegistry
 
     private static CityPosition Point(int country, int slot, int feature, double latitude, double longitude) =>
         new(new CityId(new Guid($"72000000-0000-0008-{country:x4}-{slot:x12}")),
-            country switch { 1 => Serbia, 2 => Germany, 3 => Belarus, 4 => Bosnia, 5 => Spain, _ => throw new ArgumentOutOfRangeException(nameof(country)) },
+            country switch { 1 => Serbia, 2 => Germany, 3 => Belarus, 4 => Bosnia, 5 => Spain, 6 or 7 => UnitedKingdom, _ => throw new ArgumentOutOfRangeException(nameof(country)) },
             feature, latitude, longitude);
 
     public static IReadOnlyDictionary<CityId, CityPosition> Positions { get; } = new CityPosition[]
     {
+        Point(6, 1, 2648579, 55.87, -4.26), // Glasgow
+        Point(6, 2, 2650225, 55.95, -3.20), // Edinburgh
+        Point(6, 3, 2640677, 55.83, -4.43), // Paisley
+        Point(6, 4, 2650752, 56.47, -2.97), // Dundee
+        Point(6, 5, 2640358, 56.40, -3.43), // Perth
+        Point(6, 6, 2657832, 57.14, -2.10), // Aberdeen
+        Point(6, 7, 2646088, 57.48, -4.22), // Inverness
+        Point(6, 8, 2645605, 55.61, -4.50), // Kilmarnock
+        Point(6, 9, 2642135, 55.79, -3.99), // Motherwell
+        Point(6, 10, 2649723, 56.00, -3.79), // Falkirk
+        Point(6, 11, 2656708, 55.46, -4.63), // Ayr
+        Point(6, 12, 2645298, 56.12, -3.16), // Kirkcaldy
+        Point(6, 13, 2650732, 56.07, -3.46), // Dunfermline
+        Point(6, 14, 2647948, 55.95, -4.76), // Greenock
+        Point(7, 1, 2655984, 54.60, -5.93), // Belfast
+        Point(7, 2, 2652586, 55.13, -6.67), // Coleraine
+        Point(7, 3, 2656490, 54.86, -6.28), // Ballymena
+        Point(7, 4, 2644849, 54.85, -5.82), // Larne
+        Point(7, 5, 2640085, 54.42, -6.44), // Portadown
+        Point(7, 6, 2641581, 54.18, -6.34), // Newry
+        Point(7, 7, 2656396, 54.66, -5.67), // Bangor
+        Point(7, 8, 2653680, 54.72, -5.81), // Carrickfergus
+        Point(7, 9, 2643360, 54.46, -6.32), // Lurgan
+        Point(7, 10, 2650729, 54.50, -6.77), // Dungannon
+        Point(7, 11, 2641519, 54.59, -5.69), // Newtownards
+        Point(7, 12, 2657060, 54.35, -6.67), // Armagh
+        Point(7, 13, 2644411, 54.52, -6.04), // Lisburn
+        Point(7, 14, 2656528, 54.75, -6.00), // Ballyclare
         Point(5, 1, 3128760, 41.39, 2.16), // Barcelona
         Point(5, 2, 3121456, 41.98, 2.82), // Girona
         Point(5, 3, 3108288, 41.12, 1.25), // Tarragona
@@ -112,15 +141,21 @@ public static class CityJourneyRegistry
         Point(2, 36, 2806654, 52.42, 10.78), // Wolfsburg
     }.ToFrozenDictionary(p => p.City);
 
+    private static readonly FrozenSet<CityId> Scottish = CircuitRegister.For("terrace-firth")
+        .Regions.Single().Cities.Keys.Select(id=>new CityId(id)).ToFrozenSet();
+
     // Keep scene refresh and NPC decisions free of trigonometry and route-network queries.
     private static readonly Lazy<FrozenDictionary<(CityId, CityId), CityJourney>> Routes = new(() =>
         (from origin in Positions.Values
          from destination in Positions.Values
          where origin.Country == destination.Country
+            // No road-only estimates across the North Channel. These two regional
+            // starts share a country identifier, not a land travel network.
+            && (origin.Country!=UnitedKingdom || Scottish.Contains(origin.City)==Scottish.Contains(destination.City))
          select (origin, destination)).ToFrozenDictionary(pair => (pair.origin.City, pair.destination.City),
             pair => Estimate(pair.origin, pair.destination)));
 
-    public static bool Covers(WorldState world) => world.Countries.ContainsKey(Serbia) || world.Countries.ContainsKey(Germany) || world.Countries.ContainsKey(Belarus) || world.Countries.ContainsKey(Bosnia) || world.Countries.ContainsKey(Spain);
+    public static bool Covers(WorldState world) => world.Countries.ContainsKey(Serbia) || world.Countries.ContainsKey(Germany) || world.Countries.ContainsKey(Belarus) || world.Countries.ContainsKey(Bosnia) || world.Countries.ContainsKey(Spain) || world.Countries.ContainsKey(UnitedKingdom);
 
     public static CityJourney? Between(CityId origin, CityId destination) =>
         Routes.Value.TryGetValue((origin, destination), out var route) ? route : null;

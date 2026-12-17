@@ -161,6 +161,8 @@ public partial class MainScene : Control
             CampaignFormat.CivicPilot => CivicPilot.Create(seed,_launchCivicPace,_launchCoasts),
             CampaignFormat.Linked => CircuitStarts.CreateLinked(seed, _launchGroup),
             CampaignFormat.Ibai => CircuitStarts.CreateCountry(CircuitStarts.Spain, seed, _launchGroup),
+            CampaignFormat.Firth => CircuitStarts.CreateCountry(CircuitStarts.Scotland, seed, _launchGroup),
+            CampaignFormat.Lough => CircuitStarts.CreateCountry(CircuitStarts.NorthernIreland, seed, _launchGroup),
             CampaignFormat.Neretva => CircuitStarts.CreateCountry(CircuitStarts.Bosnia, seed, _launchGroup),
             CampaignFormat.Berezina => CircuitStarts.CreateCountry(CircuitStarts.Belarus, seed, _launchGroup),
             CampaignFormat.Danube => CircuitStarts.CreateCountry("terrace-danube", seed, _launchGroup),

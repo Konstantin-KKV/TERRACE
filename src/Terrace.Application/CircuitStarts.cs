@@ -84,6 +84,8 @@ public static class CircuitStarts
         return Describe(CountryWorld(registry,CampaignFactory.PilotRandomSeed),registry).ToList().AsReadOnly();
     }
 
+    public const string Scotland = "terrace-firth";
+    public const string NorthernIreland = "terrace-lough";
     public const string Spain = SymbolRegistry.Ibai;
     public const string Bosnia = "terrace-neretva";
     public const string Belarus = "terrace-berezina";

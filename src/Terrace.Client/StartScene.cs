@@ -4,7 +4,7 @@ using System.Globalization;
 using Godot;
 using Terrace.Persistence;
 
-internal enum CampaignFormat { Classic, TwoDivisions, Veyland, NorthernCircuit, RegionalCircuit, SerrandiaPyramid, Danube, Rhine, Linked, CivicPilot, Berezina, Neretva, Ibai }
+internal enum CampaignFormat { Classic, TwoDivisions, Veyland, NorthernCircuit, RegionalCircuit, SerrandiaPyramid, Danube, Rhine, Linked, CivicPilot, Berezina, Neretva, Ibai, Firth, Lough }
 
 /// <summary>
 /// Native start menu (F-001, I-003a). Offers a save-slot selector, Continue (only when the selected slot's save
@@ -63,6 +63,12 @@ public partial class StartScene : Control
             ["format-linked"] = ("Serbia + Germany · 4 divisions", "Сербия + Германия · 4 дивизиона"),
             ["format-linked-detail"] = ("67 fictional groups. Full scores in both countries. Monthly news from the other league. Larger saves and slower turns.",
                 "67 вымышленных групп. Все счета в обеих странах. Сводки из другой страны раз в месяц. Сохранения крупнее, ход дольше."),
+            ["format-firth"] = ("Scotland · 2026/27","Шотландия · 2026/27"),
+            ["format-firth-detail"] = ("Firth · fictional league. Glasgow and Edinburgh each have two stands. After round 33 the top six play for the title and the rest for survival. One team goes up.",
+                "Firth · вымышленная лига. В Глазго и Эдинбурге по две трибуны. После 33 туров верхняя шестёрка играет за титул, нижняя за выживание. Один клуб выходит наверх."),
+            ["format-lough"] = ("Northern Ireland · 2026/27","Северная Ирландия · 2026/27"),
+            ["format-lough-detail"] = ("Lough · fictional league. Three Belfast groups share the city. Choose a stand before the August opening. The table splits into two groups of six in March.",
+                "Lough · вымышленная лига. В Белфасте три группы. Выберите трибуну до старта в августе. В марте лига делится на две шестёрки."),
             ["format-ibai"] = ("Spain · two regions · 2026/27","Испания · два региона · 2026/27"),
             ["format-ibai-detail"] = ("Catalonia and the Basque Country. 16 fictional clubs in 15 cities. Choose a Barcelona stand or start in the second tier. Two move up each May.",
                 "Каталония и Страна Басков. 16 вымышленных клубов в 15 городах. Две трибуны в Барселоне. В мае два клуба выходят в высший дивизион."),
@@ -422,6 +428,8 @@ public partial class StartScene : Control
         _format.AddItem(string.Empty, (int)CampaignFormat.Berezina);
         _format.AddItem(string.Empty, (int)CampaignFormat.Neretva);
         _format.AddItem(string.Empty, (int)CampaignFormat.Ibai);
+        _format.AddItem(string.Empty, (int)CampaignFormat.Firth);
+        _format.AddItem(string.Empty, (int)CampaignFormat.Lough);
         _format.Select(0);
         _format.ItemSelected += _ => { ShowFormatDescription(); LinkFocus(); };
         formatRow.AddChild(_format);
@@ -566,6 +574,8 @@ public partial class StartScene : Control
         _format.SetItemText((int)CampaignFormat.Berezina, T("format-berezina"));
         _format.SetItemText((int)CampaignFormat.Neretva, T("format-neretva"));
         _format.SetItemText((int)CampaignFormat.Ibai, T("format-ibai"));
+        _format.SetItemText((int)CampaignFormat.Firth, T("format-firth"));
+        _format.SetItemText((int)CampaignFormat.Lough, T("format-lough"));
         _coastStart.SetItemText(0,_russian ? "Норхейвен · обычные обмены" : "Norhaven · ordinary exchanges");
         _coastStart.SetItemText(1,_russian ? "Два берега · свободный обмен" : "Two Coasts · open exchange");
         _coastStart.SetItemText(2,_russian ? "Два берега · визовый режим" : "Two Coasts · visitor permits");
@@ -600,6 +610,8 @@ public partial class StartScene : Control
             CampaignFormat.Berezina => "format-berezina-detail",
             CampaignFormat.Neretva => "format-neretva-detail",
             CampaignFormat.Ibai => "format-ibai-detail",
+            CampaignFormat.Firth => "format-firth-detail",
+            CampaignFormat.Lough => "format-lough-detail",
             _ => "format-classic-detail"
         };
         _civicPace.Visible = (CampaignFormat)_format.GetSelectedId() == CampaignFormat.CivicPilot;

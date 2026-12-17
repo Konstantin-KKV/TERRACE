@@ -104,17 +104,20 @@ public partial class MainScene
             if (_world.RegisterFor(club.Id)?.Schedule is { } rules
                 && rules.Includes(current.CompetitionId))
             {
-                var first = _world.Seasons.First(s => s.CompetitionId == rules.Upper);
-                string text;
+                    string text;
                 if (current.CompetitionId == rules.Second)
                     text = BiographyText($"Top {rules.Up} go up", $"Первые {rules.Up} выходят в высший дивизион");
-                else if (rules.Split > 0 && current.Id == first.Id)
+                else if (rules.UsesPools(current))
                 {
                     var pool = LeagueCalendar.TitlePool(current,_world.Fixtures);
                     text = pool == null
-                        ? BiographyText("After round 26 · top six for the title, bottom eight for survival. All points carry over.",
+                        ? rules.Split==rules.TopCount/2
+                            ? BiographyText("After round 33 · two groups of six play five more games. Points carry over. Last place goes down.",
+                                "После 33 туров две шестёрки сыграют ещё по пять матчей. Очки сохраняются. Последнее место вылетает.")
+                            : BiographyText("After round 26 · top six for the title, bottom eight for survival. All points carry over.",
                             "После 26 туров шестёрка играет за титул, восьмёрка за выживание. Все очки сохраняются.")
                         : pool.Contains(club.Id) ? BiographyText("Title pool · five extra games","За титул · пять дополнительных матчей")
+                        : rules.Down==1 ? BiographyText("Survival pool · last place goes down","За выживание · последнее место вылетает")
                         : BiographyText("Survival pool · bottom four go down","За выживание · последние четыре вылетают");
                 }
                 else text = BiographyText($"Bottom {rules.Up} go down", $"Последние {rules.Up} вылетают");

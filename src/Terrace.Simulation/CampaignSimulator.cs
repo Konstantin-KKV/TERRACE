@@ -326,7 +326,7 @@ public sealed partial class CampaignSimulator
                 foreach (var calendar in _world.Calendars)
                     if (calendar.Cut(_world,date) is { } split)
                         AddHistory(date,LeagueCalendar.CutRecord,$"{split.DisplayName} · {calendar.Split} / {calendar.TopCount-calendar.Split}",
-                            [split.Id.Value,..split.FixtureIds.Skip(calendar.TopCount*(calendar.TopCount-1)).Select(id=>id.Value)]);
+                            [split.Id.Value,..split.FixtureIds.Skip(calendar.RegularGames()).Select(id=>id.Value)]);
                 var completedToday = CompleteSeasons(date, resolvedToday);
                 seasonsCompleted += completedToday;
                 // The next season is planned right after the final result, so the next fixture is known at once.

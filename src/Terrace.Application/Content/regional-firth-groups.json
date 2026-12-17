@@ -1,0 +1,562 @@
+[
+  {
+    "slot": 601,
+    "clubId": "10000000-0000-0008-0006-000000000001",
+    "name": "Gantry Readers",
+    "cash": 390,
+    "governance": "Democratic",
+    "seat": "Rivet Room",
+    "principle": "Pair each food collection with a record of what was needed",
+    "members": [
+      {
+        "name": "Morag Kerr",
+        "born": "1975-02-16",
+        "status": "Organizer",
+        "skill": "Mentorship"
+      },
+      {
+        "name": "Liam Boyle",
+        "born": "1990-05-27",
+        "status": "ActiveMember",
+        "skill": "CulturalWork"
+      },
+      {
+        "name": "Eilidh Mason",
+        "born": "1994-08-10",
+        "status": "RegularMember",
+        "skill": "CommunityWork"
+      },
+      {
+        "name": "Ross Sutherland",
+        "born": "2003-11-21",
+        "status": "NewMember",
+        "skill": "Finance"
+      }
+    ]
+  },
+  {
+    "slot": 602,
+    "clubId": "10000000-0000-0008-0006-000000000002",
+    "name": "The Shuttle End",
+    "cash": 405,
+    "governance": "CollectiveCouncil",
+    "seat": "Pattern Library",
+    "principle": "Keep the names of the weavers on the old banner",
+    "members": [
+      {
+        "name": "Alistair Reid",
+        "born": "1972-09-25",
+        "status": "Organizer",
+        "skill": "CulturalWork"
+      },
+      {
+        "name": "Deirdre Kelly",
+        "born": "1987-12-08",
+        "status": "ActiveMember",
+        "skill": "CommunityWork"
+      },
+      {
+        "name": "Sara Shah",
+        "born": "1999-03-19",
+        "status": "RegularMember",
+        "skill": "Finance"
+      },
+      {
+        "name": "Callum Fox",
+        "born": "2000-06-02",
+        "status": "NewMember",
+        "skill": "Logistics"
+      }
+    ]
+  },
+  {
+    "slot": 603,
+    "clubId": "10000000-0000-0008-0006-000000000003",
+    "name": "The Gas Mantles",
+    "cash": 320,
+    "governance": "Democratic",
+    "seat": "The Lamp Store",
+    "principle": "Save a late train seat for the night steward",
+    "members": [
+      {
+        "name": "Athol Burns",
+        "born": "1977-04-06",
+        "status": "Organizer",
+        "skill": "CommunityWork"
+      },
+      {
+        "name": "Lynn Scott",
+        "born": "1984-07-17",
+        "status": "ActiveMember",
+        "skill": "Finance"
+      },
+      {
+        "name": "Alan Wong",
+        "born": "1996-10-28",
+        "status": "RegularMember",
+        "skill": "Logistics"
+      },
+      {
+        "name": "Kerry Hume",
+        "born": "2005-01-11",
+        "status": "NewMember",
+        "skill": "Strategy"
+      }
+    ]
+  },
+  {
+    "slot": 604,
+    "clubId": "10000000-0000-0008-0006-000000000004",
+    "name": "The Close Choir",
+    "cash": 375,
+    "governance": "SingleLeader",
+    "seat": "Stair Six",
+    "principle": "Leave a rest between verses for the drummer",
+    "members": [
+      {
+        "name": "Mina Douglas",
+        "born": "1974-11-15",
+        "status": "Organizer",
+        "skill": "Finance"
+      },
+      {
+        "name": "Ally Dunn",
+        "born": "1989-02-26",
+        "status": "ActiveMember",
+        "skill": "Logistics"
+      },
+      {
+        "name": "Jack Kemp",
+        "born": "1993-05-09",
+        "status": "RegularMember",
+        "skill": "Strategy"
+      },
+      {
+        "name": "Lucy Kidd",
+        "born": "2002-08-20",
+        "status": "NewMember",
+        "skill": "Mentorship"
+      }
+    ]
+  },
+  {
+    "slot": 605,
+    "clubId": "10000000-0000-0008-0006-000000000005",
+    "name": "The Blue Spools",
+    "cash": 302,
+    "governance": "Democratic",
+    "seat": "The Winding Room",
+    "principle": "Price in a second length to repair the hem",
+    "members": [
+      {
+        "name": "Kirsty Blair",
+        "born": "1979-06-24",
+        "status": "Organizer",
+        "skill": "Logistics"
+      },
+      {
+        "name": "Fergus Nicol",
+        "born": "1986-09-07",
+        "status": "ActiveMember",
+        "skill": "Strategy"
+      },
+      {
+        "name": "Kyle Porter",
+        "born": "1998-12-18",
+        "status": "RegularMember",
+        "skill": "Mentorship"
+      },
+      {
+        "name": "Evie Gray",
+        "born": "1999-03-01",
+        "status": "NewMember",
+        "skill": "CulturalWork"
+      }
+    ]
+  },
+  {
+    "slot": 606,
+    "clubId": "10000000-0000-0008-0006-000000000006",
+    "name": "The Low Lights",
+    "cash": 296,
+    "governance": "CollectiveCouncil",
+    "seat": "Cable Shed",
+    "principle": "Keep an afternoon for the harbour families",
+    "members": [
+      {
+        "name": "Ian Crane",
+        "born": "1976-01-05",
+        "status": "Organizer",
+        "skill": "Strategy"
+      },
+      {
+        "name": "Heather Hall",
+        "born": "1991-04-16",
+        "status": "ActiveMember",
+        "skill": "Mentorship"
+      },
+      {
+        "name": "Anna Forrester",
+        "born": "1995-07-27",
+        "status": "RegularMember",
+        "skill": "CulturalWork"
+      },
+      {
+        "name": "Sam Watt",
+        "born": "2004-10-10",
+        "status": "NewMember",
+        "skill": "CommunityWork"
+      }
+    ]
+  },
+  {
+    "slot": 607,
+    "clubId": "10000000-0000-0008-0006-000000000007",
+    "name": "Orchard Eleven",
+    "cash": 352,
+    "governance": "Democratic",
+    "seat": "The Packing House",
+    "principle": "Sell programmes on market mornings",
+    "members": [
+      {
+        "name": "Finlay King",
+        "born": "1973-08-14",
+        "status": "Organizer",
+        "skill": "Mentorship"
+      },
+      {
+        "name": "Aruna Singh",
+        "born": "1988-11-25",
+        "status": "ActiveMember",
+        "skill": "CulturalWork"
+      },
+      {
+        "name": "Graham Brand",
+        "born": "2000-02-08",
+        "status": "RegularMember",
+        "skill": "CommunityWork"
+      },
+      {
+        "name": "Naomi Lis",
+        "born": "2001-05-19",
+        "status": "NewMember",
+        "skill": "Finance"
+      }
+    ]
+  },
+  {
+    "slot": 608,
+    "clubId": "10000000-0000-0008-0006-000000000008",
+    "name": "The Drill Hall",
+    "cash": 415,
+    "governance": "SingleLeader",
+    "seat": "Granite Room",
+    "principle": "List the lost grounds on the city map",
+    "members": [
+      {
+        "name": "Mairi Cheyne",
+        "born": "1978-03-23",
+        "status": "Organizer",
+        "skill": "CulturalWork"
+      },
+      {
+        "name": "Keith Hill",
+        "born": "1985-06-06",
+        "status": "ActiveMember",
+        "skill": "CommunityWork"
+      },
+      {
+        "name": "Isla Weir",
+        "born": "1997-09-17",
+        "status": "RegularMember",
+        "skill": "Finance"
+      },
+      {
+        "name": "Tomas Byrne",
+        "born": "2006-12-28",
+        "status": "NewMember",
+        "skill": "Logistics"
+      }
+    ]
+  },
+  {
+    "slot": 609,
+    "clubId": "10000000-0000-0008-0006-000000000009",
+    "name": "Towpath Crew",
+    "cash": 311,
+    "governance": "CollectiveCouncil",
+    "seat": "The Boat House",
+    "principle": "Arrange a return seat before booking the outward coach",
+    "members": [
+      {
+        "name": "Jamie Park",
+        "born": "1975-10-04",
+        "status": "Organizer",
+        "skill": "CommunityWork"
+      },
+      {
+        "name": "Alison Ross",
+        "born": "1990-01-15",
+        "status": "ActiveMember",
+        "skill": "Finance"
+      },
+      {
+        "name": "Rhys Graham",
+        "born": "1994-04-26",
+        "status": "RegularMember",
+        "skill": "Logistics"
+      },
+      {
+        "name": "Asha Roy",
+        "born": "2003-07-09",
+        "status": "NewMember",
+        "skill": "Strategy"
+      }
+    ]
+  },
+  {
+    "slot": 610,
+    "clubId": "10000000-0000-0008-0006-00000000000a",
+    "name": "Kiln Bank",
+    "cash": 294,
+    "governance": "Democratic",
+    "seat": "Potters Hall",
+    "principle": "Save a test tile from each new workshop season",
+    "members": [
+      {
+        "name": "Jean Blair",
+        "born": "1972-05-13",
+        "status": "Organizer",
+        "skill": "Finance"
+      },
+      {
+        "name": "Malcolm Rose",
+        "born": "1987-08-24",
+        "status": "ActiveMember",
+        "skill": "Logistics"
+      },
+      {
+        "name": "Chris Boyd",
+        "born": "1999-11-07",
+        "status": "RegularMember",
+        "skill": "Strategy"
+      },
+      {
+        "name": "Erin Cross",
+        "born": "2000-02-18",
+        "status": "NewMember",
+        "skill": "Mentorship"
+      }
+    ]
+  },
+  {
+    "slot": 611,
+    "clubId": "10000000-0000-0008-0006-00000000000b",
+    "name": "The Night Shift",
+    "cash": 328,
+    "governance": "CollectiveCouncil",
+    "seat": "Shift Room",
+    "principle": "Offer a second meeting for rotating workers",
+    "members": [
+      {
+        "name": "Alec Sim",
+        "born": "1977-12-22",
+        "status": "Organizer",
+        "skill": "Logistics"
+      },
+      {
+        "name": "Laura Neil",
+        "born": "1984-03-05",
+        "status": "ActiveMember",
+        "skill": "Strategy"
+      },
+      {
+        "name": "Helen Zhao",
+        "born": "1996-06-16",
+        "status": "RegularMember",
+        "skill": "Mentorship"
+      },
+      {
+        "name": "Cameron Moss",
+        "born": "2005-09-27",
+        "status": "NewMember",
+        "skill": "CulturalWork"
+      }
+    ]
+  },
+  {
+    "slot": 612,
+    "clubId": "10000000-0000-0008-0006-00000000000c",
+    "name": "The Wheelhouse",
+    "cash": 340,
+    "governance": "SingleLeader",
+    "seat": "Lower Basin",
+    "principle": "Open the record book after the final home game",
+    "members": [
+      {
+        "name": "Kaye Bell",
+        "born": "1974-07-03",
+        "status": "Organizer",
+        "skill": "Strategy"
+      },
+      {
+        "name": "Colin Wade",
+        "born": "1989-10-14",
+        "status": "ActiveMember",
+        "skill": "Mentorship"
+      },
+      {
+        "name": "Fiona Small",
+        "born": "1993-01-25",
+        "status": "RegularMember",
+        "skill": "CulturalWork"
+      },
+      {
+        "name": "Euan Lane",
+        "born": "2002-04-08",
+        "status": "NewMember",
+        "skill": "CommunityWork"
+      }
+    ]
+  },
+  {
+    "slot": 613,
+    "clubId": "10000000-0000-0008-0006-00000000000d",
+    "name": "The Tidal Line",
+    "cash": 270,
+    "governance": "Democratic",
+    "seat": "High Water Room",
+    "principle": "Share the cost of the cup coach with late joiners",
+    "members": [
+      {
+        "name": "Maureen Dale",
+        "born": "1979-02-12",
+        "status": "Organizer",
+        "skill": "Mentorship"
+      },
+      {
+        "name": "Ken Wallace",
+        "born": "1986-05-23",
+        "status": "ActiveMember",
+        "skill": "CulturalWork"
+      },
+      {
+        "name": "Rob Mackie",
+        "born": "1998-08-06",
+        "status": "RegularMember",
+        "skill": "CommunityWork"
+      },
+      {
+        "name": "Leah Adams",
+        "born": "1999-11-17",
+        "status": "NewMember",
+        "skill": "Finance"
+      }
+    ]
+  },
+  {
+    "slot": 614,
+    "clubId": "10000000-0000-0008-0006-00000000000e",
+    "name": "The Offcuts",
+    "cash": 284,
+    "governance": "CollectiveCouncil",
+    "seat": "Cutters Hall",
+    "principle": "Bind leftover programmes into a free annual",
+    "members": [
+      {
+        "name": "Gordon Fraser",
+        "born": "1976-09-21",
+        "status": "Organizer",
+        "skill": "CulturalWork"
+      },
+      {
+        "name": "Ailsa Finn",
+        "born": "1991-12-04",
+        "status": "ActiveMember",
+        "skill": "CommunityWork"
+      },
+      {
+        "name": "Scott Bain",
+        "born": "1995-03-15",
+        "status": "RegularMember",
+        "skill": "Finance"
+      },
+      {
+        "name": "Zoe Strang",
+        "born": "2004-06-26",
+        "status": "NewMember",
+        "skill": "Logistics"
+      }
+    ]
+  },
+  {
+    "slot": 615,
+    "clubId": "10000000-0000-0008-0006-00000000000f",
+    "name": "The Spare Keys",
+    "cash": 269,
+    "governance": "Democratic",
+    "seat": "East Lodge",
+    "principle": "Record the handover when a keeper retires",
+    "members": [
+      {
+        "name": "Julie Sloan",
+        "born": "1973-04-02",
+        "status": "Organizer",
+        "skill": "CommunityWork"
+      },
+      {
+        "name": "Fraser Moore",
+        "born": "1988-07-13",
+        "status": "ActiveMember",
+        "skill": "Finance"
+      },
+      {
+        "name": "Emma Little",
+        "born": "2000-10-24",
+        "status": "RegularMember",
+        "skill": "Logistics"
+      },
+      {
+        "name": "Iain Forsyth",
+        "born": "2001-01-07",
+        "status": "NewMember",
+        "skill": "Strategy"
+      }
+    ]
+  },
+  {
+    "slot": 616,
+    "clubId": "10000000-0000-0008-0006-000000000010",
+    "name": "The Harbour Lights",
+    "cash": 256,
+    "governance": "SingleLeader",
+    "seat": "Beacon Loft",
+    "principle": "Welcome the last return from a winter trip",
+    "members": [
+      {
+        "name": "Douglas Hale",
+        "born": "1978-11-11",
+        "status": "Organizer",
+        "skill": "Finance"
+      },
+      {
+        "name": "Una Kerr",
+        "born": "1985-02-22",
+        "status": "ActiveMember",
+        "skill": "Logistics"
+      },
+      {
+        "name": "Lewis Clark",
+        "born": "1997-05-05",
+        "status": "RegularMember",
+        "skill": "Strategy"
+      },
+      {
+        "name": "Kelly Archer",
+        "born": "2006-08-16",
+        "status": "NewMember",
+        "skill": "Mentorship"
+      }
+    ]
+  }
+]

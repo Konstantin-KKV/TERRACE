@@ -40,8 +40,7 @@ public sealed partial class CampaignSimulator
             var rules = _world.RegisterFor(group.ClubId)?.Schedule;
             // Before the cut, the final regular round still leaves pool games ahead.
             // A review after the draw must give the same answer as the original forecast.
-            if (rules is { Split: > 0 } && season.CompetitionId == rules.Upper
-                && game.Date <= rules.TopDates[2*(rules.TopCount-1)-1]) left += rules.Split-1;
+            if (rules?.UsesPools(season)==true && !rules.AlreadyDrawn(season)) left += rules.Split-1;
             var table = LeagueTable.Project(season, matches.Where(f => f.Date < game.Date));
             var us = table.FirstOrDefault(t => t.ClubId == group.ClubId);
             if (left is 1 or 2 && us is { Played: >= 2 })

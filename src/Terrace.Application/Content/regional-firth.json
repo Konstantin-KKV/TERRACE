@@ -1,0 +1,300 @@
+{
+  "version": 1,
+  "id": "regional-firth",
+  "source": "GeoNames GB settlement labels, CC BY 4.0. Fictional clubs, grounds, groups and operating costs in Scotland. See PHASE_8_FIRTH_LOUGH.",
+  "countries": [
+    {
+      "id": "71000000-0000-0008-0006-000000000001",
+      "name": "United Kingdom",
+      "provenance": "verified",
+      "simulatedEconomy": {
+        "transport": 1.16,
+        "materials": 1.03,
+        "householdIncome": 1.09,
+        "duesRate": 1.08
+      }
+    }
+  ],
+  "cities": [
+    {
+      "id": "72000000-0000-0008-0006-000000000001",
+      "name": "Glasgow",
+      "provenance": "verified",
+      "countryId": "71000000-0000-0008-0006-000000000001"
+    },
+    {
+      "id": "72000000-0000-0008-0006-000000000002",
+      "name": "Edinburgh",
+      "provenance": "verified",
+      "countryId": "71000000-0000-0008-0006-000000000001"
+    },
+    {
+      "id": "72000000-0000-0008-0006-000000000003",
+      "name": "Paisley",
+      "provenance": "verified",
+      "countryId": "71000000-0000-0008-0006-000000000001"
+    },
+    {
+      "id": "72000000-0000-0008-0006-000000000004",
+      "name": "Dundee",
+      "provenance": "verified",
+      "countryId": "71000000-0000-0008-0006-000000000001"
+    },
+    {
+      "id": "72000000-0000-0008-0006-000000000005",
+      "name": "Perth",
+      "provenance": "verified",
+      "countryId": "71000000-0000-0008-0006-000000000001"
+    },
+    {
+      "id": "72000000-0000-0008-0006-000000000006",
+      "name": "Aberdeen",
+      "provenance": "verified",
+      "countryId": "71000000-0000-0008-0006-000000000001"
+    },
+    {
+      "id": "72000000-0000-0008-0006-000000000007",
+      "name": "Inverness",
+      "provenance": "verified",
+      "countryId": "71000000-0000-0008-0006-000000000001"
+    },
+    {
+      "id": "72000000-0000-0008-0006-000000000008",
+      "name": "Kilmarnock",
+      "provenance": "verified",
+      "countryId": "71000000-0000-0008-0006-000000000001"
+    },
+    {
+      "id": "72000000-0000-0008-0006-000000000009",
+      "name": "Motherwell",
+      "provenance": "verified",
+      "countryId": "71000000-0000-0008-0006-000000000001"
+    },
+    {
+      "id": "72000000-0000-0008-0006-00000000000a",
+      "name": "Falkirk",
+      "provenance": "verified",
+      "countryId": "71000000-0000-0008-0006-000000000001"
+    },
+    {
+      "id": "72000000-0000-0008-0006-00000000000b",
+      "name": "Ayr",
+      "provenance": "verified",
+      "countryId": "71000000-0000-0008-0006-000000000001"
+    },
+    {
+      "id": "72000000-0000-0008-0006-00000000000c",
+      "name": "Kirkcaldy",
+      "provenance": "verified",
+      "countryId": "71000000-0000-0008-0006-000000000001"
+    },
+    {
+      "id": "72000000-0000-0008-0006-00000000000d",
+      "name": "Dunfermline",
+      "provenance": "verified",
+      "countryId": "71000000-0000-0008-0006-000000000001"
+    },
+    {
+      "id": "72000000-0000-0008-0006-00000000000e",
+      "name": "Greenock",
+      "provenance": "verified",
+      "countryId": "71000000-0000-0008-0006-000000000001"
+    }
+  ],
+  "clubs": [
+    {
+      "id": "10000000-0000-0008-0006-000000000001",
+      "name": "Glasgow Riveters",
+      "provenance": "fictional",
+      "venueId": "73000000-0000-0008-0006-000000000001"
+    },
+    {
+      "id": "10000000-0000-0008-0006-000000000002",
+      "name": "Glasgow Loom",
+      "provenance": "fictional",
+      "venueId": "73000000-0000-0008-0006-000000000002"
+    },
+    {
+      "id": "10000000-0000-0008-0006-000000000003",
+      "name": "Edinburgh Lantern",
+      "provenance": "fictional",
+      "venueId": "73000000-0000-0008-0006-000000000003"
+    },
+    {
+      "id": "10000000-0000-0008-0006-000000000004",
+      "name": "Edinburgh Pend",
+      "provenance": "fictional",
+      "venueId": "73000000-0000-0008-0006-000000000004"
+    },
+    {
+      "id": "10000000-0000-0008-0006-000000000005",
+      "name": "Paisley Spools",
+      "provenance": "fictional",
+      "venueId": "73000000-0000-0008-0006-000000000005"
+    },
+    {
+      "id": "10000000-0000-0008-0006-000000000006",
+      "name": "Dundee Beacon",
+      "provenance": "fictional",
+      "venueId": "73000000-0000-0008-0006-000000000006"
+    },
+    {
+      "id": "10000000-0000-0008-0006-000000000007",
+      "name": "Perth Orchard",
+      "provenance": "fictional",
+      "venueId": "73000000-0000-0008-0006-000000000007"
+    },
+    {
+      "id": "10000000-0000-0008-0006-000000000008",
+      "name": "Aberdeen Granite",
+      "provenance": "fictional",
+      "venueId": "73000000-0000-0008-0006-000000000008"
+    },
+    {
+      "id": "10000000-0000-0008-0006-000000000009",
+      "name": "Inverness Oars",
+      "provenance": "fictional",
+      "venueId": "73000000-0000-0008-0006-000000000009"
+    },
+    {
+      "id": "10000000-0000-0008-0006-00000000000a",
+      "name": "Kilmarnock Jar",
+      "provenance": "fictional",
+      "venueId": "73000000-0000-0008-0006-00000000000a"
+    },
+    {
+      "id": "10000000-0000-0008-0006-00000000000b",
+      "name": "Motherwell Plate",
+      "provenance": "fictional",
+      "venueId": "73000000-0000-0008-0006-00000000000b"
+    },
+    {
+      "id": "10000000-0000-0008-0006-00000000000c",
+      "name": "Falkirk Lock",
+      "provenance": "fictional",
+      "venueId": "73000000-0000-0008-0006-00000000000c"
+    },
+    {
+      "id": "10000000-0000-0008-0006-00000000000d",
+      "name": "Ayr Tidemark",
+      "provenance": "fictional",
+      "venueId": "73000000-0000-0008-0006-00000000000d"
+    },
+    {
+      "id": "10000000-0000-0008-0006-00000000000e",
+      "name": "Kirkcaldy Roll",
+      "provenance": "fictional",
+      "venueId": "73000000-0000-0008-0006-00000000000e"
+    },
+    {
+      "id": "10000000-0000-0008-0006-00000000000f",
+      "name": "Dunfermline Keys",
+      "provenance": "fictional",
+      "venueId": "73000000-0000-0008-0006-00000000000f"
+    },
+    {
+      "id": "10000000-0000-0008-0006-000000000010",
+      "name": "Greenock Buoy",
+      "provenance": "fictional",
+      "venueId": "73000000-0000-0008-0006-000000000010"
+    }
+  ],
+  "venues": [
+    {
+      "id": "73000000-0000-0008-0006-000000000001",
+      "cityId": "72000000-0000-0008-0006-000000000001",
+      "name": "Gantry Park",
+      "provenance": "fictional"
+    },
+    {
+      "id": "73000000-0000-0008-0006-000000000002",
+      "cityId": "72000000-0000-0008-0006-000000000001",
+      "name": "Weavers Field",
+      "provenance": "fictional"
+    },
+    {
+      "id": "73000000-0000-0008-0006-000000000003",
+      "cityId": "72000000-0000-0008-0006-000000000002",
+      "name": "Lantern Brae",
+      "provenance": "fictional"
+    },
+    {
+      "id": "73000000-0000-0008-0006-000000000004",
+      "cityId": "72000000-0000-0008-0006-000000000002",
+      "name": "Stair Park",
+      "provenance": "fictional"
+    },
+    {
+      "id": "73000000-0000-0008-0006-000000000005",
+      "cityId": "72000000-0000-0008-0006-000000000003",
+      "name": "Bobbin Field",
+      "provenance": "fictional"
+    },
+    {
+      "id": "73000000-0000-0008-0006-000000000006",
+      "cityId": "72000000-0000-0008-0006-000000000004",
+      "name": "Lantern Quay",
+      "provenance": "fictional"
+    },
+    {
+      "id": "73000000-0000-0008-0006-000000000007",
+      "cityId": "72000000-0000-0008-0006-000000000005",
+      "name": "Brae Farm",
+      "provenance": "fictional"
+    },
+    {
+      "id": "73000000-0000-0008-0006-000000000008",
+      "cityId": "72000000-0000-0008-0006-000000000006",
+      "name": "The Old Cutting",
+      "provenance": "fictional"
+    },
+    {
+      "id": "73000000-0000-0008-0006-000000000009",
+      "cityId": "72000000-0000-0008-0006-000000000007",
+      "name": "Basin Ground",
+      "provenance": "fictional"
+    },
+    {
+      "id": "73000000-0000-0008-0006-00000000000a",
+      "cityId": "72000000-0000-0008-0006-000000000008",
+      "name": "Kiln Lane",
+      "provenance": "fictional"
+    },
+    {
+      "id": "73000000-0000-0008-0006-00000000000b",
+      "cityId": "72000000-0000-0008-0006-000000000009",
+      "name": "The Rolled Yard",
+      "provenance": "fictional"
+    },
+    {
+      "id": "73000000-0000-0008-0006-00000000000c",
+      "cityId": "72000000-0000-0008-0006-00000000000a",
+      "name": "Lock Side",
+      "provenance": "fictional"
+    },
+    {
+      "id": "73000000-0000-0008-0006-00000000000d",
+      "cityId": "72000000-0000-0008-0006-00000000000b",
+      "name": "Dune Ground",
+      "provenance": "fictional"
+    },
+    {
+      "id": "73000000-0000-0008-0006-00000000000e",
+      "cityId": "72000000-0000-0008-0006-00000000000c",
+      "name": "Linen Square",
+      "provenance": "fictional"
+    },
+    {
+      "id": "73000000-0000-0008-0006-00000000000f",
+      "cityId": "72000000-0000-0008-0006-00000000000d",
+      "name": "Key Park",
+      "provenance": "fictional"
+    },
+    {
+      "id": "73000000-0000-0008-0006-000000000010",
+      "cityId": "72000000-0000-0008-0006-00000000000e",
+      "name": "Dry Berth",
+      "provenance": "fictional"
+    }
+  ]
+}
