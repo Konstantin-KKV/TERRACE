@@ -170,7 +170,8 @@ public sealed partial class JsonCampaignStore
     internal const int DerbyCaptionsVersion = 141;
     internal const int TurnaVersion = 142;
     internal const int VatraVersion = 143;
-    public const int CurrentFormatVersion = VatraVersion;
+    internal const int KitExchangeVersion = 144;
+    public const int CurrentFormatVersion = KitExchangeVersion;
 
     private static bool UsesTypefaces(WorldState world) => world.StandDesigns.Any(d =>
         d.Revisions.Any(r => r.Layers.Any(l => l.Typeface != StandTypeface.Campaign)));
@@ -187,6 +188,7 @@ public sealed partial class JsonCampaignStore
     // old saves use the lowest compatible schema until new evidence is recorded.
     private static int RequiredFormat(WorldState world)
     {
+        if (world.Career?.OralHistory?.Exists(p=>p.Edition==OralEdition.BootSizes)==true) return KitExchangeVersion;
         if (world.CircuitOrigin?.Key==LeagueCalendar.Vatra) return VatraVersion;
         if (world.CircuitOrigin?.Key==LeagueCalendar.Turna) return TurnaVersion;
         if (world.Career?.OralHistory?.Exists(p=>p.Edition==OralEdition.DerbyCaptions)==true) return DerbyCaptionsVersion;

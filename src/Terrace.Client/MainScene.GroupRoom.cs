@@ -270,6 +270,7 @@ public partial class MainScene
             return $"Арендованная комната · {AtlasCityLabel(seat[rented.Length..])}";
         return seat switch
         {
+            Terrace.Simulation.CommunityEventCatalog.SchoolCourt => "Школьное поле для мини-футбола",
             "the supporters' room under the north stand" => "Комната болельщиков под северной трибуной",
             "a back room of the station cafe" => "Подсобка привокзального кафе",
             _ => Terrace.Application.RegionalPrinciples.MeetingPlace(seat,true)

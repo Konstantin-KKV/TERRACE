@@ -11,6 +11,7 @@ public sealed record CommunityEventTemplate(CommunityEventKind Kind, string Name
 public static class CommunityEventCatalog
 {
     public const string FundingPurpose = DepotPantry.Purpose;
+    public const string SchoolCourt = "school five-a-side pitch";
     public const string LedgerCategory = "Community event";
     public const int MaximumPlanningDays = 30;
 
@@ -34,6 +35,8 @@ public sealed record CommunityEventPreview(CommunityEventTemplate Template, Date
 {
     public StoryLineage? Lineage { get; init; }
     public int RotationBonus { get; init; }
+    public bool SortingBoots { get; init; }
+    public int PairsLent { get; init; }
     public int? ExpectedPlace { get; init; }
     public int StoriesFromInterviews { get; init; }
     public int ParcelsFromList { get; init; }
@@ -85,7 +88,10 @@ public sealed partial class CampaignSimulator
     {
         var (_, required, cost) = CommunityTerms(template, scale, organization.Id, date);
         var (roster, room) = CommunityVenueRoster(organization, template.Kind, date, scale, _world.CurrentDate, out _);
-        var venue = room?.Place ?? organization.Seat ?? $"{LocalityOf(organization)} supporters' hall";
+        var venue = template.Kind==CommunityEventKind.Tournament &&
+            NeighbourhoodVoices.Subject(_world,organization.Id)?.LocalEdition==OralEdition.BootSizes
+            ? CommunityEventCatalog.SchoolCourt
+            : room?.Place ?? organization.Seat ?? $"{LocalityOf(organization)} supporters' hall";
         var lineage = StoryLink(organization.Id, template.Kind, date, roster, required);
         var impact = ImpactOf(template, scale, roster, required, lineage).Impact;
         var interviews=roster.Count<required ? default : InterviewContribution(organization.Id,template.Kind,date,roster);
@@ -96,7 +102,10 @@ public sealed partial class CampaignSimulator
         return new CommunityEventPreview(template, date, venue, cost, required, roster.Count, impact, funding)
             {
                 Lineage=lineage,
-                RotationBonus=template.Kind==CommunityEventKind.Tournament ? interviews.Amount : 0,
+                RotationBonus=interviews.Edition==OralEdition.RotationCard ? interviews.Amount : 0,
+                SortingBoots=template.Kind==CommunityEventKind.Charity && roster.Count>=required &&
+                    _world.Career?.OralHistory?.Exists(p=>p.CanSort(_world,organization.Id,date,roster))==true,
+                PairsLent=interviews.Edition==OralEdition.BootSizes ? interviews.Amount : 0,
                 ExpectedPlace=template.Kind==CommunityEventKind.Tournament && roster.Count>=required ? CupPlace(impact) : null,
                 StoriesFromInterviews=template.Kind==CommunityEventKind.Culture ? interviews.Amount : 0,
                 ParcelsFromList=template.Kind==CommunityEventKind.Charity ? interviews.Amount : 0,

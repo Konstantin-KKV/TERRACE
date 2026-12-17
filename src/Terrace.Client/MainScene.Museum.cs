@@ -773,6 +773,13 @@ public partial class MainScene
                 {
                     if(source.Kind==CommunityEventKind.Culture)
                         PrintTestimony(_museumBody,leaf,"museum-oral-"+leaf.Day.Year,source.Id);
+                    else if(leaf.Edition==OralEdition.BootSizes && leaf.BootCollection(_world)?.Id==source.Id)
+                        EditorialLabel(_museumBody,BiographyText("Two pairs sorted for the cup · sizes only",
+                            "К турниру собрали две пары бутс · в списке только размеры"),19,Ink).Name="museum-sizes";
+                    else if(leaf.Edition==OralEdition.BootSizes && leaf.Loan(_world) is { } loan && loan.Cup.Id==source.Id)
+                        EditorialLabel(_museumBody,BiographyText("Pairs lent to new players · ","Пар бутс у дебютантов · ")+
+                            loan.Debutants.Length+" / "+OralLeaf.PairLimit+BiographyText(" · Collected on "," · Собраны ")+
+                            LongDate(loan.Collection.EventDate),19,Ink).Name="museum-loan";
                     else if(leaf.Edition==OralEdition.RotationCard && leaf.FirstUse(_world,leaf.Host)?.Id==source.Id)
                         EditorialLabel(_museumBody,BiographyText("Bench and timekeeper · team rotation +3 · place ",
                             "Скамейка и хронометрист · план замен +3 · место ")+source.Outcome!.TournamentPlace+" / 4",19,Ink).Name="museum-rotation";

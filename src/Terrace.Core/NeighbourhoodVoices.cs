@@ -114,6 +114,7 @@ public static class NeighbourhoodVoices
             OralEdition? local=crew.LocalEdition switch
             {
                 null=>null,
+                nameof(OralEdition.BootSizes) when key==LeagueCalendar.Vatra && crew.Slot==1219=>OralEdition.BootSizes,
                 nameof(OralEdition.DerbyCaptions) when key==LeagueCalendar.Mesaoria && crew.Slot is 1001 or 1002=>OralEdition.DerbyCaptions,
                 nameof(OralEdition.RotationCard) when key==LeagueCalendar.Mesaoria && crew.Slot==1015=>OralEdition.RotationCard,
                 nameof(OralEdition.ParcelList) when key==Firth=>OralEdition.ParcelList,
@@ -197,7 +198,7 @@ public static class NeighbourhoodVoices
     }
 }
 
-public enum OralEdition { Notebook, Shared, Parallel, ParcelList, SeparateSlips, CoEdited, RotationCard, DerbyCaptions }
+public enum OralEdition { Notebook, Shared, Parallel, ParcelList, SeparateSlips, CoEdited, RotationCard, DerbyCaptions, BootSizes }
 public sealed partial record OralLeaf(DateOnly Day,OrganizationId Group,CharacterId Editor,CharacterId Host,
     EventId Visit,EventId Shift,OralEdition Edition,CharacterId? Partner,Guid? Payment)
 {
@@ -208,20 +209,20 @@ public sealed partial record OralLeaf(DateOnly Day,OrganizationId Group,Characte
     public const string ProofFee="Two-language proof sheets";
     public static string PaymentLabel(OralEdition edition) => edition switch
     {
-        OralEdition.DerbyCaptions=>DerbyFee, OralEdition.RotationCard=>RotationFee, OralEdition.ParcelList=>ListFee, OralEdition.SeparateSlips=>SlipsFee, OralEdition.CoEdited=>ProofFee, _=>Fee
+        OralEdition.BootSizes=>SizeFee, OralEdition.DerbyCaptions=>DerbyFee, OralEdition.RotationCard=>RotationFee, OralEdition.ParcelList=>ListFee, OralEdition.SeparateSlips=>SlipsFee, OralEdition.CoEdited=>ProofFee, _=>Fee
     };
     public const decimal Cost=4m;
     public const int CopyHours=1;
     public static decimal Charge(OralEdition edition) => edition switch
     {
         OralEdition.Notebook=>0m, OralEdition.Shared=>Cost, OralEdition.Parallel=>2m,
-        OralEdition.DerbyCaptions=>6m, OralEdition.RotationCard=>7m, OralEdition.ParcelList=>3m, OralEdition.SeparateSlips=>6m, OralEdition.CoEdited=>5m,
+        OralEdition.BootSizes=>3m, OralEdition.DerbyCaptions=>6m, OralEdition.RotationCard=>7m, OralEdition.ParcelList=>3m, OralEdition.SeparateSlips=>6m, OralEdition.CoEdited=>5m,
         _=>throw new ArgumentOutOfRangeException(nameof(edition))
     };
     public const int Days=42, ListDays=14, ExtraParcels=4;
     public bool Bilingual(WorldState w) => Edition==OralEdition.CoEdited ||
         Edition==OralEdition.Parallel && Partner is {} p && NeighbourhoodVoices.Pair(w,Host,p)!=null;
-    public static bool Local(OralEdition edition) => edition is OralEdition.ParcelList or OralEdition.SeparateSlips or OralEdition.RotationCard or OralEdition.DerbyCaptions;
+    public static bool Local(OralEdition edition) => edition is OralEdition.ParcelList or OralEdition.SeparateSlips or OralEdition.RotationCard or OralEdition.DerbyCaptions or OralEdition.BootSizes;
     public int Lifetime() => Edition==OralEdition.ParcelList ? ListDays : Edition==OralEdition.RotationCard ? CupDeadline : Days;
     public const int Stories=2;
     public HistoricalEvent Entry()
@@ -244,7 +245,7 @@ public sealed partial record OralLeaf(DateOnly Day,OrganizationId Group,Characte
     // attendance, so changing the current membership cannot rewrite the archive.
     public CommunityEvent? FirstUse(WorldState world,CharacterId speaker)
     {
-        if(Edition==OralEdition.DerbyCaptions || Partner is not { } partner || (speaker!=Host && speaker!=partner)) return null;
+        if(Edition is OralEdition.DerbyCaptions or OralEdition.BootSizes || Partner is not { } partner || (speaker!=Host && speaker!=partner)) return null;
         var kind=Edition switch
         {
             OralEdition.ParcelList=>CommunityEventKind.Charity, OralEdition.RotationCard=>CommunityEventKind.Tournament,
@@ -266,6 +267,11 @@ public sealed partial record OralLeaf(DateOnly Day,OrganizationId Group,Characte
     public IEnumerable<HistoricalEvent> UseReceipts(WorldState world)
     {
         if(!(Local(Edition) || Bilingual(world)) || Partner is not { } partner) yield break;
+        if(Edition==OralEdition.BootSizes)
+        {
+            foreach(var receipt in KitReceipts(world)) yield return receipt;
+            yield break;
+        }
         if(Edition==OralEdition.DerbyCaptions)
         {
             if(DerbyReport(world) is { } report) yield return report.Receipt;
@@ -292,6 +298,8 @@ public sealed partial record OralLeaf(DateOnly Day,OrganizationId Group,Characte
         IReadOnlyList<CharacterId> roster)
     {
         if(Edition==OralEdition.DerbyCaptions || !Eligible(day,group) || Partner is not { } partner) return 0;
+        if(Edition==OralEdition.BootSizes)
+            return kind==CommunityEventKind.Tournament ? LoanForecast(world,day,roster) : 0;
         bool Fresh(CharacterId id) => roster.Contains(id) && FirstUse(world,id)==null;
         if(Edition==OralEdition.RotationCard)
             return kind==CommunityEventKind.Tournament && roster.Contains(partner) && Fresh(Host) ? RotationPoints : 0;

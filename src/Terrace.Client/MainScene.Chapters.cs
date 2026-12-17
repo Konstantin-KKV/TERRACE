@@ -145,7 +145,8 @@ public partial class MainScene
         var entry = MuseumEntries(owner).FirstOrDefault(e => e.Id == target);
         if (entry == null) return;
         _groupChapter.Visible = true;
-        CareerKicker(_groupChapter,BiographyText("OBJECT IN FOCUS","ПРЕДМЕТ В ФОКУСЕ"),TerraceDesign.Focus);
+        CareerKicker(_groupChapter,idea!=null ? BiographyText("SUGGESTED EXHIBIT","ИДЕЯ ДЛЯ ВЫСТАВКИ")
+            : BiographyText("EXHIBITION PROJECT","ПРОЕКТ ВЫСТАВКИ"),TerraceDesign.Focus);
         OverviewLabel(_groupChapter,entry.Name,17,Sheet);
         if (idea != null)
         {

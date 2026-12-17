@@ -230,6 +230,11 @@ func run() -> void:
             print("GODOT LANGUAGE PASS ",choose("EN","RU")," ",root.size," start=",room," debit=",5 if with_reader else 2," originals=2 readers=2 reload=3")
             root.close_requested.emit()
             return
+        if OS.get_cmdline_user_args().has("--boot-loans"):
+            if not await kit_exchange():return
+            print("GODOT VATRA KIT PASS ",choose("EN","RU")," ",root.size," fee=3 group=125 pairs=2 place=3 reload=3")
+            root.close_requested.emit()
+            return
         print("GODOT VATRA PASS ",choose("EN","RU")," ",root.size," start=",actor," teams=32 games=480 member=1 reload=2")
         root.close_requested.emit()
         return
@@ -656,6 +661,60 @@ func proof_table(rs:bool,alb:bool,paired:bool,team:String="")->bool:
         c.OralHistory[0].Visit==c.CityVisits[0].Receipt and fees.size()==1 and fees[0].Amount==(-5 if paired else -2) and
         fees[0].Id==c.OralHistory[0].Payment,"Inconsistent text, roles or payment"):return false
     return await check_reading(after,caption,first,second,false,"Pyla" if team=="Two Tables" else "Beograd" if rs else "Proof")
+
+func kit_exchange()->bool:
+    for i in 5:
+        if not await click("campaign-advance-day",true):return false
+    if not await click("read-city-life",true) or not await click("city-attend",true):return false
+    var choice:=find_button("city-oral-BootSizes",true)
+    if not check(choice!=null and find_button("city-oral-Notebook",true)!=null and
+        find_button("city-oral-Shared",true)!=null,"Kit offer displaced a regular edition"):return false
+    if not await capture_folio("09-offer.png",choice) or not await click_button(choice):return false
+    var ordered:=await read_pointer_save()
+    var sheet:Dictionary=ordered.PersonalCareer.OralHistory[0]
+    if not check(ordered.FormatVersion==144 and sheet.Edition==8 and
+        ordered.Transactions.any(func(t):return t.Id==sheet.Payment and t.Amount==-3 and t.Category=="Personal: Anonymous kit size sheets") and
+        not ordered.History.any(func(h):return h.Type=="LocalPrintProof"),"Printing alone gave out boots"):return false
+    if not await click("campaign-career-mode",true) or not await click("nav-culture",true):return false
+    if not await click("read-programme",true):return false
+    for kind in [1,2]:
+        var pick:=named_control("community-programme-kind") as OptionButton
+        pick.select(kind)
+        pick.item_selected.emit(kind)
+        for t in 6:await process_frame
+        var forecast:String=named_control("community-forecast").text
+        var label:=choose("Both sorters","обоих помощников") if kind==1 else choose("Boots for","Бутсы для")
+        if not check(label in forecast and (kind==1 or ("+2" in forecast and "3 / 4" in forecast)),"Wrong kit projection "+forecast):return false
+        if not await capture_folio("10-drive.png" if kind==1 else "11-cup.png",named_control("community-reserve")):return false
+        if not await click("community-reserve",true) or not await click("campaign-advance-week",true):return false
+        var after:=await read_pointer_save()
+        var events:Array=after.CommunityEvents.filter(func(e):return e.OrganizationId==ordered.SelectedOrganizationId and e.Kind==kind)
+        if not check(after.History.filter(func(h):return h.Type=="LocalPrintProof").size()==kind and
+            events.size()==1 and events[0].Cost==(60 if kind==1 else 65) and events[0].Outcome.Impact==(18 if kind==1 else 6)
+            and (kind==1 or (events[0].Outcome.TournamentPlace==3 and events[0].Venue=="school five-a-side pitch")),"Wrong issue, debit or cup place"):return false
+    if not await click("campaign-load-command",true):return false
+    var limit:=Time.get_ticks_msec()+20000
+    while Time.get_ticks_msec()<limit:
+        if named_control("campaign-status").text==choose("Campaign loaded.","Кампания загружена."):break
+        await process_frame
+    if not check(named_control("campaign-status").text==choose("Campaign loaded.","Кампания загружена."),"Kit loan reload failed"):return false
+    if not await click("nav-museum",true) or not await click("museum-tab-register",true):return false
+    var rows:=named_control("museum-list") as ItemList
+    if not check(rows!=null and rows.item_count==2,"A gathering lost its souvenir"):return false
+    var marks:=[]
+    for row in 2:
+        rows.select(row)
+        rows.item_selected.emit(row)
+        for tick in 5:await process_frame
+        var kit:=named_control("museum-sizes")
+        var cup:=named_control("museum-loan")
+        if not check((kit==null)!=(cup==null) and named_control("museum-oral-2026-first")==null and
+            named_control("museum-oral-2026-second")==null,"Missing credit or private testimony printed"):return false
+        var name:="12-sizes" if kit!=null else "13-loan"
+        if not check(not name in marks,"Duplicated boot receipt"):return false
+        marks.append(name)
+        if not await capture_folio(name+".png",kit if kit!=null else cup):return false
+    return true
 
 func start_captions(bus:Dictionary)->bool:
     for i in 5:

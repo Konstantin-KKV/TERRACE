@@ -74,6 +74,17 @@ public partial class MainScene
             var limit=page.Day.AddDays(page.Lifetime());
             var pending=_world.CurrentDate>limit ? BiographyText("expired","срок истёк")
                 : BiographyText("by ","до ")+LongDate(limit);
+            if(page.Edition==OralEdition.BootSizes)
+            {
+                if(page.Loan(_world) is { } loan)
+                    return line+BiographyText("First cup · pairs lent ","Первый турнир · выдано пар ")+loan.Debutants.Length+
+                        " / "+OralLeaf.PairLimit+" · "+LongDate(loan.Cup.EventDate);
+                if(page.BootCollection(_world)!=null)
+                    return line+BiographyText("Pairs ready · play a cup ","Пары собраны · провести турнир ")+pending;
+                var cutoff=page.Day.AddDays(OralLeaf.CollectionDays);
+                return line+(_world.CurrentDate>cutoff ? BiographyText("No pairs collected","Собрать пары не успели")
+                    : BiographyText("Sort at the food drive by ","Разобрать бутсы на сборе продуктов до ")+LongDate(cutoff));
+            }
             if(page.Edition==OralEdition.RotationCard)
                 return line+(page.FirstUse(_world,page.Host) is { } cup
                     ? BiographyText("Rotation used · place ","Замены по плану · место ")+cup.Outcome!.TournamentPlace+" / 4 · "+LongDate(cup.EventDate)
@@ -99,7 +110,7 @@ public partial class MainScene
     {
         void Quote(CharacterId id,string part)
         {
-            if(exhibit!=null && (page.Edition==OralEdition.ParcelList || page.FirstUse(_world,id)?.Id!=exhibit)) return;
+            if(exhibit!=null && (page.Edition is OralEdition.ParcelList or OralEdition.BootSizes || page.FirstUse(_world,id)?.Id!=exhibit)) return;
             if(NeighbourhoodVoices.Public(_world,id) is not {Memory:not null} witness) return;
             var text=BiographyText("“"+witness.Memory+"”","«"+witness.MemoryRu+"»");
             if(page.Edition is OralEdition.Parallel or OralEdition.CoEdited)
@@ -225,13 +236,18 @@ public partial class MainScene
                 var derby=local==OralEdition.DerbyCaptions ? OralLeaf.NextDerby(_world,visit.Group,visit.On) : null;
                 bool rotation=local==OralEdition.RotationCard;
                 bool bags=local==OralEdition.ParcelList;
+                bool boots=local==OralEdition.BootSizes;
                 Choice(offer,(derby!=null ? BiographyText("Derby captions · −","Подписи к дерби · −")
                     : rotation ? BiographyText("Print two rotation cards · −","Две копии плана замен · −")
+                    : boots ? BiographyText("Print sizes only · −","Напечатать только размеры · −")
                     : bags ? BiographyText("Shopping list · −","Список покупок · −")
                     : BiographyText("Separate slips · −","Два листка · −"))+Money(offer.Fee));
                 var text=derby!=null ? MatchDate(derby.Date)+"   /   "+FixtureLabel(derby)+BiographyText(
                     ". Only writers who arrive with the group can sign. Each printed caption earns +2 trust from its writer. If nobody comes, the page stays blank.",
                     ". Подписать текст смогут только те, кто придёт с группой. Каждая публикация даёт +2 к доверию автора. Никто не придёт — полоса останется пустой.")
+                    : boots ? BiographyText(
+                    "Both sorters must join a food drive within 14 days. Bring one of them to the cup within 42 days of printing. Up to two first-time players borrow boots, +1 each for one cup. No stories go to print.",
+                    "За 14 дней соберите обоих помощников на сборе продуктов. Один из них должен прийти на турнир в течение 42 дней со дня печати. До двух дебютантов получат бутсы и дадут по +1 к игре на один кубок. Рассказы останутся у вас.")
                     : rotation ? BiographyText(
                     "One copy for the bench, one for the timekeeper. Bring both authors to a five-a-side cup in 4–21 days for +3 team performance, once. Their stories stay private.",
                     "Один лист на скамейку, второй — хронометристу. Если оба автора придут на турнир с 4-го по 21-й день, команда получит +3 к игре. План действует один раз. Рассказы останутся в тетради.")
@@ -542,6 +558,7 @@ public partial class MainScene
                 {
                     OralEdition.CoEdited=>BiographyText("Two-language proof","Вычитка двух текстов"),
                     OralEdition.DerbyCaptions=>BiographyText("Derby captions","Подписи к дерби"),
+                    OralEdition.BootSizes=>BiographyText("Anonymous sizes","Размеры без имён"),
                     OralEdition.RotationCard=>BiographyText("Team rotation","План замен"),
                     OralEdition.ParcelList=>BiographyText("Shopping list","Список покупок"),
                     OralEdition.SeparateSlips=>BiographyText("Separate slips","Два листка"),

@@ -179,7 +179,13 @@ public partial class MainScene
             + "\n" + BiographyText("Projection", "Прогноз") + "   ·   " + impact;
         if (preview.Lineage is { } link)
             _communityQuote.Text += "\n" + StoryContinuity(link);
-        if(preview.RotationBonus>0)
+        if(preview.SortingBoots)
+            _communityQuote.Text+=BiographyText("\nBoth sorters expected · two pairs for the next cup. Parcel count unchanged.",
+                "\nЖдём обоих помощников · две пары бутс к турниру. Число наборов прежнее.");
+        else if(preview.PairsLent>0)
+            _communityQuote.Text+=BiographyText("\nBoots for first-time players · +","\nБутсы для дебютантов · +")+
+                preview.PairsLent+BiographyText(" · projected place "," · прогноз места ")+preview.ExpectedPlace+" / 4";
+        else if(preview.RotationBonus>0)
             _communityQuote.Text+=BiographyText("\nIncludes the rotation if both authors play · +","\nВключён план замен при явке обоих авторов · +")+
                 preview.RotationBonus+BiographyText(" · projected place "," · прогноз места ")+preview.ExpectedPlace+" / 4";
         else if(preview.ParcelsFromList>0)
