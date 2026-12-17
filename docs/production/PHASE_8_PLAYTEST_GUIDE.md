@@ -464,3 +464,7 @@ At either Porto Alegre print table choose the invitation instead of publishing b
 ### Two routes to the top
 
 Choose Zellij and try both Rabat clubs. Compare the trip across town to the rail corridor from Casablanca. Load a late May campaign. Open the two fixtures under each tie in the atlas. For 1–0 at home followed by 4–3 away, the visiting scorer wins the 4–4 tie. Check the division on the next calendar. Equal away goals instead require a shootout.
+
+### The last tram
+
+Play Lina, Nadia, Sara or Salim. Choose Arabic and optionally French in the private profile. Open the print table. Read the source underneath the question, point at the publication date and compare the authors' permission with their own views. Save an hour by paying for help or edit both languages yourself. Keep personal costs apart from the group event and inspect the journal after the reading.

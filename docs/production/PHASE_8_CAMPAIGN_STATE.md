@@ -505,3 +505,7 @@ The registers have 169 implemented (104 scoped passes and 65 to recheck), 558 pa
 ## Through 8a5b444
 
 272 implemented (221 scoped passes and 51 to recheck), 517 partial, zero missing and one blocked. 1,761 tests passed. Next connect local publishing choices to the new careers. A partial row still carries outstanding work.
+
+## Through 135ddc1
+
+272 implemented (221 scoped passes and 51 to recheck), 517 partial and one blocked. All 790 rows tracked. 1,770 tests passed. Next connect representation to the real guest queue under P8-206.

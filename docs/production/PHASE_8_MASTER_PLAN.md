@@ -689,3 +689,5 @@ V176 rechecks P8-053/594. Next exercise the difference between cooperating acros
 V177 closes the scoped derby comparison. Next implement P8-016 with a separately researched Moroccan register and keep remaining global work open.
 
 V178 opens a first playable North African register. P8-016 remains partial. Next add local testimony and a choice with consequences for a future visit.
+
+V179 separates dated print-table evidence from personal testimony. Next P8-206 uses the guest order, normal consent rule and a decision by the host.
