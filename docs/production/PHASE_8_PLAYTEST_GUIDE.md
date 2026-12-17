@@ -308,3 +308,7 @@ Buy the home ticket as Mikhail, meet Aida, advance two weeks and open Work and m
 ### When a letter is late
 
 In Work and match send a late account, then check the reader's reply tomorrow. If asked to meet at the ground, actually attend with them. A phone call takes two hours and preserves the missed deadline. In My Path, open the conversation and choose Our history. All entries clears the filter.
+
+### Keep a shared page or a separate account
+
+Keep a promise to someone who also attended. Check Work and match over the next week. Preview both captions, then choose a two-hour joint entry, a one-hour independent result or leave it unanswered. In Passport → Personal albums find the saved item and follow the link to My Path → Our history. If you disagreed, compare a subsequent solo trip with another shared match.

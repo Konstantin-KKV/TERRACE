@@ -611,3 +611,5 @@ V137 covers an involuntary change in the pilot economy alongside voluntary trans
 V138 integrates private correspondence with work, tickets and the social cost of a missed commitment. Next implement a voluntary conversation after a breach.
 
 V139 adds reader availability, a return shared at the ground, one conversation per breach and the private correspondence filter. Continue with witness collaboration, disagreement and distinct evidence for personal ties.
+
+V140 adds a witness decision, typed evidence for the personal contact book, re-invitations conditional on actual participation and private links from the passport. Next expand the tested two-tier circuit model for the first Wave B start.

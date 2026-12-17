@@ -349,3 +349,7 @@ The registers have 169 implemented (104 scoped passes and 65 to recheck), 558 pa
 ## Through 3b06de1
 
 252 implemented (199 scoped passes and 53 to recheck), 524 partial, 13 missing and one blocked. 1,561 tests passed. Next connect individual contact histories to joint work and disagreement.
+
+## Through ef0e2fc
+
+255 implemented (202 scoped passes and 53 to recheck), 521 partial, 13 missing and one blocked. 1,566 tests passed. Next add distinct Spanish regional starts and decisions for 013/563.
