@@ -142,3 +142,4 @@ One fictional pilot has a fully signed cultural and civic print comparison. Othe
 - V159 fixed the 720p cup masthead. The +3 rotation contribution and 4–21 day practice window are fictional and need playtest tuning.
 - V160 only attendance with the group constitutes a signing at its desk. Individual tickets alone confer no publication right. Derby writing and 300-day terms are fictional.
 - Turna · fixed an oversized locator map clamp and neutral home-side score attribution. First-year finalist affordability, default rail on long journeys, the narrow HQ club line and language review remain open.
+- Turna · restored the long club title and replaced the all-rail default. Prepaid journeys survive. Journey times are estimated. Keep the final affordability case open for a constrained travel decision.

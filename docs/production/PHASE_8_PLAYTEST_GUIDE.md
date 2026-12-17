@@ -396,3 +396,7 @@ As Nikos at Stoa 17, attend the Wednesday print shift and pay six for the derby.
 ### The third promotion place
 
 Choose Türkiye, enter a lower-tier stand and follow the May table in World. After 8 May the first two are promoted, third waits and fourth to seventh contest the remaining final place. Open a game involving your club. Both finalists need travel and share the gate. Save before the final, replay the week and check the promoted team against next season’s division. An unplayed tie has no winner.
+
+### Home and away ticket pools
+
+Start in Diyarbakır, enter World and keep the next away game selected while searching İzmir. Review the away board. The bus takes four and the charter eight. Buy the affordable option, enter a personal career and reload. The group receipt must survive unchanged. Try a trip between two different rail hubs and verify the alternative personal timetable.

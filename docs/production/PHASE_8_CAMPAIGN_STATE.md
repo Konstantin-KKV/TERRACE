@@ -437,3 +437,7 @@ The registers have 169 implemented (104 scoped passes and 65 to recheck), 558 pa
 ## Through c79b08a
 
 266 implemented (213 scoped passes and 53 to recheck), 517 partial, six missing and one blocked. 1,654 tests passed. Next refine Turna transport, then language workshops and intergenerational choices.
+
+## Through ac6286a
+
+266 implemented (213 scoped passes and 53 to recheck), 517 partial, six missing and one blocked. 1,658 tests passed. Next connect local memories to player-authored language choices.

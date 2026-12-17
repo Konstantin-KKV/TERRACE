@@ -655,3 +655,5 @@ V159 resolves the competition between community publishing and a supporter cup. 
 V160 completes the scoped Cyprus pack. Next build the researched Türkiye start with an independent feeder, ordinary activities and intergenerational choices.
 
 V161 · Turna calendar and promotion path in both languages. Continue with city-pair transport, reachable budgets and voluntary voices. Retain regional research limitations.
+
+V162 · Turna rail hubs, ordinary bus, preserved payments and duration localization. Continue with city workshops.
