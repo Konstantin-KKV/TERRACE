@@ -238,3 +238,7 @@ Choose Belarus in the new campaign list. Search for Минск or Slutsk, open t
 ### Before returning to the stand
 
 In Minsk or Slutsk open the minutes from headquarters. A story evening costs 35. Wait 14 to 42 days after it happens. Keep the decision or ask volunteers. In Minsk on seed 99 repeat after an initial agreement. Check the names and vote counts, reload and look up the first decision. Repeat in Slutsk and compare the split. In a separate career buy an individual home ticket and check personal savings and loyalty. No ticket is required for archive work.
+
+### Check a founder
+
+Open the group book and select a member by keyboard. Compare the picture with the council, save and reload. The same number must follow the person. Without the private library expect initials. A paused group shows the council link in place of a travel forecast.

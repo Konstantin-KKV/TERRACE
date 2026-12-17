@@ -281,3 +281,7 @@ The registers have 169 implemented (104 scoped passes and 65 to recheck), 558 pa
 ## Through 2cc0d81
 
 235 implemented (174 scoped passes and 61 to recheck), 534 partial, 20 missing and one blocked. 1,483 tests passed. Opening boycott, individual tickets, council return, dissent and two association regimes now run together. See the Berezina controls for the previous restore.
+
+## Through 0aca01a
+
+235 implemented (174 scoped passes and 61 to recheck), 534 partial, 20 missing and one blocked. 1,484 tests passed. 48 Berezina founders have separate private art assignments. The earlier linked and custom assignments remain reserved.

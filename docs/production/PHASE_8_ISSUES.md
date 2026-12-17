@@ -103,3 +103,4 @@ One fictional pilot has a fully signed cultural and civic print comparison. Othe
 - Matchbook geography covers four cities and two club histories. Occupation evidence is regional. No live control lines, permanent ground tenancies, club licensing or Ukrainian campaign certification.
 - Berezina players currently see initials for new founders. Active and abstaining supporters need independent attendance tests. The new league and its people are simulated.
 - Berezina has no cross-border archival branch yet. Authored opening statements and the council window need later-generation uptake. An older country save remains on its original attendance policy.
+- The 48 illustrations use a limited range of camera angles. Prior assignments are unchanged and later generated people still require wider casting. Approval for external use remains outstanding.

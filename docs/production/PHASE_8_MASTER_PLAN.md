@@ -577,3 +577,5 @@ V021 and V621 have [independent city history](../qa/PHASE_8_MATCHBOOK.md). V551 
 V551 now has a playable two-division regional base. Next separate collective mandates from personal loyalty, then exercise contested review and gradual recovery using the community calendar.
 
 V551 has verified club loyalty during abstention and changed collective decisions following real meetings. Continue with new generations, personal and diaspora projects, contextual symbols and institutional differences.
+
+V366 / V551 added stable founder art and removed the zero-person travel forecast for paused groups. Next distinguish administrative and cultural references in the symbol registry.

@@ -208,3 +208,4 @@ This history records exact implementation revisions in subsequent evidence commi
 | c2a5954 | [City records and training](../qa/PHASE_8_MATCHBOOK.md) | 416 + 1,055 tests, 16 observer checks and 8 native runs |
 | 999716f | [Berezina](../qa/PHASE_8_BEREZINA.md) | 416 + 1,059 tests, 16 observer checks and eight native journeys |
 | 2cc0d81 | [Stand decisions](../qa/PHASE_8_BEREZINA.md) | 416 + 1,067 tests, 16 observer checks and eight native journeys |
+| 0aca01a | [Berezina portraits](../qa/PHASE_8_BEREZINA.md) | 417 + 1,067 tests, 16 observer checks, 12 native runs with 78 images |
