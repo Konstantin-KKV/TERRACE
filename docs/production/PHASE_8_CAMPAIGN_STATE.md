@@ -381,3 +381,7 @@ The registers have 169 implemented (104 scoped passes and 65 to recheck), 558 pa
 ## Through 419a9d6
 
 256 implemented (203 scoped passes and 53 to recheck), 524 partial, nine missing and one blocked. 1,591 tests passed. Next connect interviews in Glasgow and Belfast to the established community calendar.
+
+## Through 921cc6a
+
+258 implemented (205 scoped passes and 53 to recheck), 522 partial, nine missing and one blocked. 1,597 tests passed. Next cover P8-568 with separate territorial labels, football associations and distinct season rules.

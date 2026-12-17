@@ -340,3 +340,7 @@ In the last two regular rounds look for the points gap on the world calendar. Pl
 ### Read a public charter
 
 Start in Glasgow or Belfast. Find Perth or Larne in the atlas. Scroll below the fixture details to read the public account. Try the other interface language and verify the same club and route remain selected.
+
+### Follow the two half-programmes
+
+Start at Belfast Shuttle as Orla Kane and attend the print table on 15 July. Buy two separate slips. Switch to the group calendar and book a story evening. Compare the archive and personal diary after the event. In Glasgow repeat as Eilidh Mason with the shopping list and a food drive. Expect only a count of the extra bags in the museum. Try the other two tables for a private entry.

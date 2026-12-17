@@ -233,3 +233,4 @@ This history records exact implementation revisions in subsequent evidence commi
 | e78d0ce | [Firth and Lough](../qa/PHASE_8_FIRTH_LOUGH.md) | 420 + 1,167 tests, 16 observer checks and 14 native runs |
 | cf46099 | [Race for sixth](../qa/PHASE_8_FIRTH_LOUGH.md) | 420 + 1,169 tests, 17 observer checks and eight native runs |
 | 419a9d6 | [Public charter language](../qa/PHASE_8_FIRTH_LOUGH.md) | 422 + 1,169 tests, 17 observer checks, 14 native passes |
+| 921cc6a | [Consent, lists and separate readings](../qa/PHASE_8_FIRTH_LOUGH.md) | 422 + 1,175 tests, 17 observer checks, 14 native passes |
