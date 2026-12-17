@@ -8,6 +8,10 @@ public sealed partial class JsonCampaignStore
     // their ordering and bind a second copy to a real visitor at that table.
     private static void ValidateOralHistory(WorldState world,int version)
     {
+        bool hasPractice=world.Career?.CityVisits?.Exists(v=>OralLeaf.Thursday(v.Activity,v.On))==true;
+        if(version==PassingVersion && !hasPractice || hasPractice && (version<PassingVersion ||
+            world.CircuitOrigin?.Key!=LeagueCalendar.Carmel || world.Career!.OralHistory is not {Count:>0}))
+            throw new InvalidDataException("A Thursday practice requires an original bilingual edition.");
         var sizes=world.Career?.OralHistory?.Exists(p=>p?.Edition==OralEdition.BootSizes)==true;
         if(version==KitExchangeVersion && !sizes || sizes && (version<KitExchangeVersion || world.CircuitOrigin?.Key!=LeagueCalendar.Vatra))
             throw new InvalidDataException("The anonymous sizes need a Vatra kit exchange.");
@@ -79,6 +83,13 @@ public sealed partial class JsonCampaignStore
             else if(p.Partner!=null || p.Payment!=null) throw new InvalidDataException("Private notes cannot charge for a second copy.");
             last=p.Day;
         }
+        if(hasPractice)
+            foreach(var session in visits.Values.Where(v=>OralLeaf.Thursday(v.Activity,v.On)))
+                if(OralLeaf.PassingOffer(world,session.Group,session.Activity,session.On) is not { } page ||
+                    page.Drill(world)?.Receipt!=session.Receipt || session.Participants.Count!=2 ||
+                    !session.Participants.Contains(page.Host) || !session.Participants.Contains(page.Partner!.Value) ||
+                    world.CommunityEvents.Any(e=>e.OrganizationId==session.Group && e.EventDate==session.On))
+                    throw new InvalidDataException("The authors, practice day or unused handout do not agree.");
         int expectedUses=0;
         foreach(var expected in pages.SelectMany(p=>p.UseReceipts(world)))
         {

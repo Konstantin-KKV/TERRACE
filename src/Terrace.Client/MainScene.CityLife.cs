@@ -105,11 +105,23 @@ public partial class MainScene
             return BiographyText(subject.Title,subject.Ru)+BiographyText("   /   Separate readings · ","   /   Отдельные чтения · ")+
                 Reading(page.Host)+"   /   "+Reading(partner);
         }
+        if(page.Drill(_world) is { } practice)
+        {
+            var dated=line+BiographyText("Practice · ","Тренировка · ")+LongDate(practice.On);
+            return dated+(page.PassingCup(_world) is { } earned
+                ? BiographyText(" · Cup place "," · Место на турнире ")+earned.Outcome!.TournamentPlace+" / 4"
+                : _world.CurrentDate>=page.Day.AddDays(OralLeaf.Days)
+                    ? BiographyText(" · No cup together"," · Вместе не выступили")
+                    : BiographyText(" · Three of you at a cup by "," · Сыграйте втроём до ")+LongDate(page.Day.AddDays(OralLeaf.Days)));
+        }
         if(page.FirstReading(_world) is { } evening)
             return line+BiographyText("Read together on ","Прочитали вместе ")+LongDate(evening.EventDate)+
                 BiographyText(" · +2 stories"," · +2 истории");
         if(_world.CurrentDate.DayNumber-page.Day.DayNumber>OralLeaf.Days)
             return line+BiographyText("No joint reading in six weeks","За шесть недель вместе не выступили");
+        if(page.PassingCard(_world) && _world.CurrentDate<=page.Day.AddDays(OralLeaf.DrillDays))
+            return line+BiographyText("Reading by ","Чтение до ")+LongDate(page.Day.AddDays(OralLeaf.Days))+
+                BiographyText(" or passing drill on Thursday, last date "," или пасы в четверг, последний день ")+LongDate(page.Day.AddDays(OralLeaf.DrillDays));
         return line+BiographyText("Read together by ","Совместное чтение до ")+LongDate(page.Day.AddDays(OralLeaf.Days));
     }
 
@@ -432,10 +444,12 @@ public partial class MainScene
             StyleRegisterIndex(list);
             list.Name = "city-calendar";
             calendar.AddChild(list);
+            string SessionName(CitySession session) => OralLeaf.Thursday(session.Activity,session.Day)
+                ? BiographyText("Two calls for a pass","Как попросить пас") : ActivityTitle(session.Activity);
             foreach (var row in dates)
             {
                 string status = row.Day == _world.CurrentDate ? BiographyText("TODAY","СЕГОДНЯ") : row.Day.ToString("dd.MM",UiCulture);
-                var line = status + "    /    " + ActivityTitle(row.Activity);
+                var line = status + "    /    " + SessionName(row);
                 var item = list.AddItem(line);
                 list.SetItemTooltip(item,line + "  ·  " + (row.Block is { } why ? CityReason(why) : FiledPlace(row.Place)));
             }
@@ -458,7 +472,7 @@ public partial class MainScene
                         ? TerraceKitArt.Photo("hq_native") : PhaseSixArt.Environment("meeting-room")
                 };
                 MemberPrint(desk,"local-activity",art,LongDate(date.Day) + "    /    " + owner.Name,
-                    ActivityTitle(date.Activity),212,34);
+                    SessionName(date),212,34);
                 EditorialLabel(desk,FiledPlace(recent?.Place ?? date.Place),25,Ink).Name="city-visit-place";
                 if (recent != null) ShowCityEncounter(desk,recent);
                 else
@@ -467,12 +481,21 @@ public partial class MainScene
                     {
                         CityActivity.PrintTable => BiographyText("Fold and stitch a sample issue. Practice counts once a week. Supplies",
                             "Сложите и сшейте пробный выпуск. Практика засчитывается раз в неделю. Материалы"),
+                        CityActivity.Training when OralLeaf.Thursday(date.Activity,date.Day) =>
+                            BiographyText("Use the handout here instead of the reading. Play the cup with both speakers for +2. Court hire",
+                                "Отдайте листки на тренировку вместо чтения. Сыграйте на турнире с обоими авторами, чтобы получить +2. Аренда"),
                         CityActivity.Training => BiographyText("Meet a supporter at the training court beside the ground. Court hire",
                             "Познакомьтесь с болельщиком на площадке у стадиона. Доля аренды"),
                         _ => BiographyText("Meet the host of the group's current exhibition. Programme",
                             "Встретьтесь с ведущим действующей выставки группы. Программка")
                     };
-                    OverviewLabel(desk,terms + " · " + Money(date.Cost),19,Ink);
+                    var statement=OverviewLabel(desk,terms + " · " + Money(date.Cost),19,Ink);
+                    if(OralLeaf.Thursday(date.Activity,date.Day))
+                    {
+                        statement.Name="city-drill-terms";
+                        if(date.Crew.Count==2)
+                            OverviewLabel(desk,string.Join("  /  ",date.Crew.Select(id=>_world.Characters[id].Name)),19,Burgundy);
+                    }
                     Rule(desk,RuleInk,1);
                     if (date.Activity == CityActivity.PrintTable)
                     {
@@ -526,7 +549,9 @@ public partial class MainScene
                     var reason = date.Block is { } blocked ? CityReason(blocked) :
                         date.Day > _world.CurrentDate ? BiographyText("Come back on the day.","Приходите в день встречи.") : null;
                     if (reason != null) OverviewLabel(desk,reason,18,Burgundy).Name = "city-reason";
-                    var label = BiographyText("Attend · 2h · personal expense ","Прийти · 2 ч · из личных средств ") + Money(date.Cost);
+                    var label = OralLeaf.Thursday(date.Activity,date.Day)
+                        ? BiographyText("Use handout · 2h · personal expense ","Отдать листки · 2 ч · из личных средств ")+Money(date.Cost)
+                        : BiographyText("Attend · 2h · personal expense ","Прийти · 2 ч · из личных средств ") + Money(date.Cost);
                     var visit = AddButton(desk,label,() => RunCareerAction(() =>
                     {
                         var recorded = _simulator.AttendCitySession(date);

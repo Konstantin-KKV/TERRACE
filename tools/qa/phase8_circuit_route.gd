@@ -248,6 +248,10 @@ func run() -> void:
             var with_reader:=OS.get_cmdline_user_args().has("--read-together")
             var room:="The Blue Bench" if lower else "Gate of Figs" if other else "Spare Key"
             if not await proof_table(false,false,with_reader,room):return
+            if OS.get_cmdline_user_args().has("--drill"):
+                print("GODOT PASSING PASS ",choose("EN","RU")," ",root.size," fee=5 hours=2 group=65 readers=0 place=3 reload=4")
+                root.close_requested.emit()
+                return
             print("GODOT LANGUAGE PASS ",choose("EN","RU")," ",root.size," start=",room," debit=",5 if with_reader else 2," originals=2 readers=2 reload=3")
             root.close_requested.emit()
             return
@@ -807,6 +811,54 @@ func gate_collection(derby:bool)->bool:
         return await capture_folio("08-receipt.png",stub)
     return check(false,"No contribution in museum")
 
+func train_together(baseline:Dictionary)->bool:
+    if not await click("campaign-advance-day",true) or not await click("read-city-life",true):return false
+    var notice:=named_control("city-drill-terms") as Label
+    if not check(notice!=null and choose("instead of the reading","вместо чтения") in notice.text and
+        "+2" in notice.text and choose("Use handout","Отдать листки") in find_button("city-attend",true).text,
+        "Missing Thursday handout terms"):return false
+    if not check(named_control("local-activity").get_meta("illustration","")=="world_ground_gate",
+        "Unassigned pitch used an unrelated picture"):return false
+    if not await capture_folio("13a-field.png",notice) or not await click("city-attend",true):return false
+    if not check(choose("Practice","Тренировка") in named_control("oral-latest").text,"No dated handout receipt"):return false
+    var trained:=await read_pointer_save()
+    var c:Dictionary=trained.PersonalCareer
+    if not check(trained.FormatVersion==148 and c.OralHistory==baseline.PersonalCareer.OralHistory and
+        c.CityVisits.size()==2 and c.CityVisits[1].Participants.size()==2 and c.CityVisits[1].Activity==1 and
+        c.Commitments[-1].Hours==2 and trained.History.filter(func(h):return h.Type=="LocalPrintProof").size()==1 and
+        trained.Transactions.any(func(t):return t.Id==c.CityVisits[1].Payment and t.Amount<0 and t.Category=="Personal: City session"),
+        "Teaching lost participants, cost or time"):return false
+    if not await capture_folio("13b-receipt.png",named_control("oral-latest")):return false
+    if not await click("campaign-career-mode",true) or not await click("nav-culture",true):return false
+    if not await click("read-programme",true):return false
+    if not check(choose("joint readings","совместных чтений") not in named_control("community-forecast").text,
+        "One handout used twice"):return false
+    var pick:=named_control("community-programme-kind") as OptionButton
+    pick.select(2)
+    pick.item_selected.emit(2)
+    for t in 6:await process_frame
+    var preview:String=named_control("community-forecast").text
+    if not check(choose("Passing drill","Пасы") in preview and "+2" in preview and "3 / 4" in preview,
+        "Wrong forecast "+preview):return false
+    if not await capture_folio("14-programme.png",named_control("community-reserve")):return false
+    if not await click("community-reserve",true) or not await click("campaign-advance-week",true):return false
+    var after:=await read_pointer_save()
+    var events:Array=after.CommunityEvents.filter(func(e):return e.OrganizationId==baseline.SelectedOrganizationId)
+    if not check(events.size()==1 and events[0].Cost==65 and events[0].Outcome.Impact==6 and events[0].Outcome.TournamentPlace==3 and
+        after.History.filter(func(h):return h.Type=="LocalPrintProof").size()==2,"Cup result or handout use changed"):return false
+    if not await click("campaign-load-command",true):return false
+    var limit:=Time.get_ticks_msec()+20000
+    while Time.get_ticks_msec()<limit:
+        if named_control("campaign-status").text==choose("Campaign loaded.","Кампания загружена."):break
+        await process_frame
+    if not check(named_control("campaign-status").text==choose("Campaign loaded.","Кампания загружена."),"Cup reload failed"):return false
+    if not await click("nav-museum",true) or not await click("museum-tab-register",true):return false
+    var line:=named_control("museum-passing") as Label
+    if not check(line!=null and "3 / 4" in line.text and "+2" in line.text and
+        named_control("museum-oral-2026-first")==null and named_control("museum-oral-2026-second")==null and
+        not "Friday evening" in line.text,"Missing drill or private copy exposed"):return false
+    return await capture_folio("15-museum.png",line)
+
 func kit_exchange()->bool:
     for i in 5:
         if not await click("campaign-advance-day",true):return false
@@ -1031,6 +1083,7 @@ func check_reading(after:Dictionary,caption:String,first:String,second:String,pr
     var reread:=await read_pointer_save()
     if not check(reread.PersonalCareer==c and reread.Transactions==after.Transactions and reread.History==after.History,
         "Journal or transactions lost in recovery"):return false
+    if OS.get_cmdline_user_args().has("--drill"):return await train_together(after)
     if not await click("campaign-career-mode",true) or not await click("nav-culture",true):return false
     if not await click("read-programme",true):return false
     var rotation:=edition=="RotationCard"

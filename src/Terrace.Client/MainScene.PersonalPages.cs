@@ -19,7 +19,15 @@ public partial class MainScene
         var mount = lettering.GetParent<Control>();
         mount.Name = id;
         mount.CustomMinimumSize = new Vector2(0, height);
-        PrintPhoto(mount, photo ?? GD.Load<Texture2D>("res://art/supporter-register.jpg"), .46f, .43f);
+        // A missing sightline is not a request for the portrait contact sheet.
+        // Show a labelled illustration and retain the ink panel without the kit.
+        if(photo==null && TerraceKitArt.Photo("world_ground_gate") is { } generic)
+        {
+            photo=generic;
+            caption+=BiographyText("   /   Illustration","   /   Иллюстрация");
+            mount.SetMeta("illustration","world_ground_gate");
+        }
+        PrintPhoto(mount,photo,.46f,.43f);
         lettering.AddThemeConstantOverride("separation", 3);
         lettering.Alignment = BoxContainer.AlignmentMode.End;
         var line = BoldLabel(lettering, caption.ToUpper(UiCulture), 17, new Color("f6ce8e"));

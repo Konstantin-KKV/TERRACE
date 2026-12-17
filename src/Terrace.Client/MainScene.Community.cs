@@ -187,6 +187,9 @@ public partial class MainScene
         else if(preview.PairsLent>0)
             _communityQuote.Text+=BiographyText("\nBoots for first-time players · +","\nБутсы для дебютантов · +")+
                 preview.PairsLent+BiographyText(" · projected place "," · прогноз места ")+preview.ExpectedPlace+" / 4";
+        else if(preview.PassingBonus>0)
+            _communityQuote.Text+=BiographyText("\nPassing drill · both speakers and editor · +","\nПасы · оба автора и редактор · +")+
+                preview.PassingBonus+BiographyText(" · projected place "," · прогноз места ")+preview.ExpectedPlace+" / 4";
         else if(preview.RotationBonus>0)
             _communityQuote.Text+=BiographyText("\nIncludes the rotation if both authors play · +","\nВключён план замен при явке обоих авторов · +")+
                 preview.RotationBonus+BiographyText(" · projected place "," · прогноз места ")+preview.ExpectedPlace+" / 4";

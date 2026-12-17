@@ -34,6 +34,7 @@ public sealed record CommunityEventPreview(CommunityEventTemplate Template, Date
     int ExpectedParticipants, int EstimatedImpact, IReadOnlyList<CommunityFundingOption> Funding)
 {
     public StoryLineage? Lineage { get; init; }
+    public int PassingBonus { get; init; }
     public int RotationBonus { get; init; }
     public GateCollection? Collection { get; init; }
     public bool SortingBoots { get; init; }
@@ -90,7 +91,8 @@ public sealed partial class CampaignSimulator
         var (_, required, cost) = CommunityTerms(template, scale, organization.Id, date);
         var (roster, room) = CommunityVenueRoster(organization, template.Kind, date, scale, _world.CurrentDate, out _);
         var venue = template.Kind==CommunityEventKind.Tournament &&
-            NeighbourhoodVoices.Subject(_world,organization.Id)?.LocalEdition==OralEdition.BootSizes
+            (NeighbourhoodVoices.Subject(_world,organization.Id)?.LocalEdition==OralEdition.BootSizes ||
+             organization.Id==EditorialRegister.Group(1401) && _world.CircuitOrigin?.Key==LeagueCalendar.Carmel)
             ? CommunityEventCatalog.SchoolCourt
             : room?.Place ?? organization.Seat ?? $"{LocalityOf(organization)} supporters' hall";
         var lineage = StoryLink(organization.Id, template.Kind, date, roster, required);
@@ -107,6 +109,8 @@ public sealed partial class CampaignSimulator
             {
                 Collection=collection,
                 Lineage=lineage,
+                PassingBonus=template.Kind==CommunityEventKind.Tournament &&
+                    interviews.Edition is OralEdition.CoEdited or OralEdition.Parallel ? interviews.Amount : 0,
                 RotationBonus=interviews.Edition==OralEdition.RotationCard ? interviews.Amount : 0,
                 SortingBoots=template.Kind==CommunityEventKind.Charity && roster.Count>=required &&
                     _world.Career?.OralHistory?.Exists(p=>p.CanSort(_world,organization.Id,date,roster))==true,

@@ -782,6 +782,9 @@ public partial class MainScene
                         EditorialLabel(_museumBody,BiographyText("Pairs lent to new players · ","Пар бутс у дебютантов · ")+
                             loan.Debutants.Length+" / "+OralLeaf.PairLimit+BiographyText(" · Collected on "," · Собраны ")+
                             LongDate(loan.Collection.EventDate),19,Ink).Name="museum-loan";
+                    else if(leaf.PassingCup(_world)?.Id==source.Id)
+                        EditorialLabel(_museumBody,BiographyText("Two calls for a pass · +2 · practice on ","Как попросить пас · +2 · тренировка ")+
+                            LongDate(leaf.Drill(_world)!.On)+BiographyText(" · place "," · место ")+source.Outcome!.TournamentPlace+" / 4",19,Ink).Name="museum-passing";
                     else if(leaf.Edition==OralEdition.RotationCard && leaf.FirstUse(_world,leaf.Host)?.Id==source.Id)
                         EditorialLabel(_museumBody,BiographyText("Bench and timekeeper · team rotation +3 · place ",
                             "Скамейка и хронометрист · план замен +3 · место ")+source.Outcome!.TournamentPlace+" / 4",19,Ink).Name="museum-rotation";

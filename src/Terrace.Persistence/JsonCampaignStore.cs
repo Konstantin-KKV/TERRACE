@@ -174,7 +174,8 @@ public sealed partial class JsonCampaignStore
     internal const int FiligranaVersion = 145;
     internal const int GateCollectionVersion = 146;
     internal const int CarmelVersion = 147;
-    public const int CurrentFormatVersion = CarmelVersion;
+    internal const int PassingVersion = 148;
+    public const int CurrentFormatVersion = PassingVersion;
 
     private static bool UsesTypefaces(WorldState world) => world.StandDesigns.Any(d =>
         d.Revisions.Any(r => r.Layers.Any(l => l.Typeface != StandTypeface.Campaign)));
@@ -192,7 +193,8 @@ public sealed partial class JsonCampaignStore
     private static int RequiredFormat(WorldState world)
     {
         if (world.Career?.OralHistory?.Exists(p=>p.Edition==OralEdition.BootSizes)==true) return KitExchangeVersion;
-        if (world.CircuitOrigin?.Key==LeagueCalendar.Carmel) return CarmelVersion;
+        if (world.CircuitOrigin?.Key==LeagueCalendar.Carmel)
+            return world.Career?.CityVisits?.Exists(v=>OralLeaf.Thursday(v.Activity,v.On))==true ? PassingVersion : CarmelVersion;
         if (world.CircuitOrigin?.Key==LeagueCalendar.Filigrana)
             return world.TwinEditions.Any(i=>GateCollection.Contact(world,i.Home.Group,i.Guest.Group)!=null)
                 ? GateCollectionVersion : FiligranaVersion;

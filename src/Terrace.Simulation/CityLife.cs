@@ -24,7 +24,7 @@ public sealed partial class CampaignSimulator
         {
             var day = from.AddDays(n);
             foreach (var kind in Enum.GetValues<CityActivity>())
-                if (CityVisit.Scheduled(kind,day)) sessions.Add(PreviewCitySession(group,kind,day));
+                if (CityVisit.Scheduled(kind,day) || OralLeaf.PassingOffer(_world,group,kind,day)!=null) sessions.Add(PreviewCitySession(group,kind,day));
         }
         return sessions;
     }
@@ -64,7 +64,8 @@ public sealed partial class CampaignSimulator
             source = MuseumExhibitionsOf(group).LastOrDefault(e => e.ClosedOn == null)?.Id.Value;
             if (source == null) return Return(CityBlock.NoExhibition);
         }
-        if (!CityVisit.Scheduled(activity,day) || !indoors && source == null) return Return(CityBlock.Closed);
+        var card=OralLeaf.PassingOffer(_world,group,activity,day);
+        if ((!CityVisit.Scheduled(activity,day) && card==null) || !indoors && source == null) return Return(CityBlock.Closed);
         if (inside == null && career.CityVisits?.Any(v => v.On == day) == true) return Return(CityBlock.AlreadyVisited);
         if (_world.Fixtures.Any(f => f.Date == day && _world.SupporterVenueOf(owner.ClubId,f) != null))
             return Return(CityBlock.Fixture);
@@ -75,6 +76,7 @@ public sealed partial class CampaignSimulator
 
         bool Interested(Character member) => activity switch
         {
+            CityActivity.Training when card!=null => member.Id==card.Host || member.Id==card.Partner,
             CityActivity.Training => member.Skills.Overlaps([CharacterSkill.Strategy,CharacterSkill.Logistics]),
             CityActivity.PrintTable => member.Skills.Overlaps([CharacterSkill.CulturalWork,CharacterSkill.Mentorship]) ||
                 NeighbourhoodVoices.VolunteeredAt(_world,group,member.Id),
@@ -91,7 +93,7 @@ public sealed partial class CampaignSimulator
             .Where(m => !(m.SteppedBackOn <= day) && LocalityOf(m) == location && Interested(m) && !Busy(m.Id))
             .OrderBy(m => meetings.GetValueOrDefault(m.Id)).ThenBy(m => m.Id.Value).Take(capacity).ToArray();
         crew.AddRange(residents.Select(c => c.Id));
-        if (crew.Count == 0) return Return(CityBlock.NoHost);
+        if (crew.Count == 0 || card!=null && crew.Count!=2) return Return(CityBlock.NoHost);
         if (crew.Count == capacity) return Return(CityBlock.Full);
         // The person who actually hosted the visit has to be present for a follow-up.
         // A more recently selected organizer cannot answer on their behalf.
@@ -133,7 +135,9 @@ public sealed partial class CampaignSimulator
             CityVisit.Links(career.CharacterId,session.Group,host,meeting,payment,session.Tenancy,session.Venue,session.Crew));
         var visit = new CityVisit(today,session.Activity,session.Group,host,session.City,session.Place,
             session.Capacity,session.Crew.ToArray(),session.Tenancy,session.Venue,session.Rate,meeting,payment,receipt.Id);
+        var card=OralLeaf.PassingOffer(_world,session.Group,session.Activity,today);
         (career.CityVisits ??= []).Add(visit);
+        if(card!=null) _world.History.Add(card.UseReceipts(_world).Single());
         return visit;
     }
 }

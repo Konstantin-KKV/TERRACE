@@ -31,7 +31,7 @@ public sealed partial class JsonCampaignStore
         {
             var v = visits[i];
             var note = receipts[i];
-            if (v == null || !CityVisit.Scheduled(v.Activity,v.On) || v.On < career.StartedOn || v.On > world.CurrentDate ||
+            if (v == null || (!CityVisit.Scheduled(v.Activity,v.On) && !OralLeaf.Thursday(v.Activity,v.On)) || v.On < career.StartedOn || v.On > world.CurrentDate ||
                 i > 0 && visits[i-1].On >= v.On || string.IsNullOrWhiteSpace(v.Place) || string.IsNullOrWhiteSpace(v.City) ||
                 v.Participants == null || v.Participants.Count == 0 || v.Participants.Count >= v.Capacity ||
                 v.Participants[0] != v.Host || v.Participants.Distinct().Count() != v.Participants.Count ||

@@ -260,12 +260,16 @@ public sealed partial record OralLeaf(DateOnly Day,OrganizationId Group,Characte
     public CommunityEvent? FirstUse(WorldState world,CharacterId speaker)
     {
         if(Edition is OralEdition.DerbyCaptions or OralEdition.BootSizes || Partner is not { } partner || (speaker!=Host && speaker!=partner)) return null;
+        // An older public reading must remain visible if a later
+        // Thursday entry is forged. The save validator rejects the conflict.
+        var reserved=Drill(world);
         var kind=Edition switch
         {
             OralEdition.ParcelList=>CommunityEventKind.Charity, OralEdition.RotationCard=>CommunityEventKind.Tournament,
             _=>CommunityEventKind.Culture
         };
         return world.CommunityEvents.Where(e=>e.Kind==kind && Eligible(e.EventDate,e.OrganizationId) &&
+            (reserved==null || e.EventDate<=reserved.On) &&
             e.Outcome is {Result:CommunityEventResult.Completed} o && o.Participants.Contains(speaker) &&
             (Edition==OralEdition.SeparateSlips || o.Participants.Contains(Host) && o.Participants.Contains(partner)))
             .MinBy(e=>e.EventDate);
@@ -291,6 +295,11 @@ public sealed partial record OralLeaf(DateOnly Day,OrganizationId Group,Characte
             if(DerbyReport(world) is { } report) yield return report.Receipt;
             yield break;
         }
+        if(Drill(world) is { } practice)
+        {
+            foreach(var receipt in DrillReceipts(world,practice)) yield return receipt;
+            yield break;
+        }
         var main=FirstUse(world,Host);
         var other=FirstUse(world,partner);
         foreach(var item in new[]{main,other}.OfType<CommunityEvent>().DistinctBy(e=>e.Id))
@@ -314,6 +323,9 @@ public sealed partial record OralLeaf(DateOnly Day,OrganizationId Group,Characte
         if(Edition==OralEdition.DerbyCaptions || !Eligible(day,group) || Partner is not { } partner) return 0;
         if(Edition==OralEdition.BootSizes)
             return kind==CommunityEventKind.Tournament ? LoanForecast(world,day,roster) : 0;
+        if(Drill(world) is { } practice)
+            return kind==CommunityEventKind.Tournament && TrainedFor(practice,day,roster) && PassingCup(world)==null
+                ? DrillPoints : 0;
         bool Fresh(CharacterId id) => roster.Contains(id) && FirstUse(world,id)==null;
         if(Edition==OralEdition.RotationCard)
             return kind==CommunityEventKind.Tournament && roster.Contains(partner) && Fresh(Host) ? RotationPoints : 0;
