@@ -451,6 +451,21 @@ public partial class MainScene
         }
     }
 
+    private void BindCouncilCredit(TextureRect view,CharacterId id)
+    {
+        view.SetMeta("portrait_id",id.Value.ToString());
+        if(ChosenIllustration(id) is { } art && IllustrationPhoto(id)!=null)
+        {
+            ApplyCircuitCredit(view,id,art);
+            return;
+        }
+        // The speaker frame is reused when the player moves to another person.
+        // Do not leave a previous illustration credit on a photograph or initials.
+        view.AccessibilityName=CharacterName(id);
+        foreach(var key in new[]{"portrait_sheet","portrait_cell","portrait_kind"})
+            if(view.HasMeta(key)) view.RemoveMeta(key);
+    }
+
     private void ReadAssemblyRoll()
     {
         _assemblyParticipants.Folded = false;
@@ -738,7 +753,7 @@ public partial class MainScene
                 CustomMinimumSize = new Vector2(96, 104), SizeFlagsVertical = SizeFlags.ShrinkCenter,
                 TooltipText = CharacterName(id), AccessibilityName = CharacterName(id)
             };
-            frame.SetMeta("portrait_id", id.Value.ToString());
+            BindCouncilCredit(frame,id);
             person.AddChild(frame);
             // A small mounted portrait on the desk. Keep the entire atlas cell and the hit target together.
             person.Draw += () =>
@@ -803,7 +818,7 @@ public partial class MainScene
                 }
                 _speakerImage.GetParent<Control>().Visible = true;
                 _speakerImage.Texture = SupporterMark(id);
-                _speakerImage.SetMeta("portrait_id", id.Value.ToString());
+                BindCouncilCredit(_speakerImage,id);
                 _speakerName.Text = CharacterName(id);
                 _speakerStanding.Text = seat is null ? MembershipStatusLabel(organization.Members[id])
                     : BiographyText($"Authority {seat.Total}", $"Авторитет {seat.Total}");

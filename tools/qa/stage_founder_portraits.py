@@ -59,7 +59,18 @@ def berezina_plates():
     return plates
 
 
-def selections(kit, circuit=False, choices=False, berezina=False):
+def reading_plates():
+    source = INDEX.with_name("regional-reading-room-portraits.json").read_text(encoding="utf-8")
+    if hashlib.sha256(source.encode()).hexdigest().upper() != "49C71C5CE08EAA57456C8BEFE0FA31E15624A198DB48CFF414DC2545BC508BF1":
+        raise ValueError("Unexpected reading room illustration assignments.")
+    plates = json.loads(source)
+    if [(p["Founder"], p["Number"]) for p in plates] != [
+            (f"7a180000-0000-0121-0000-{i:012}", 360 + i) for i in range(1, 4)]:
+        raise ValueError("Unknown reader or plate number.")
+    return plates
+
+
+def selections(kit, circuit=False, choices=False, berezina=False, readers=False):
     with ZipFile(kit) as source:
         entry = source.getinfo(LIBRARY)
         if entry.file_size != 151922351:
@@ -69,13 +80,16 @@ def selections(kit, circuit=False, choices=False, berezina=False):
         raise ValueError("Use the original Production Kit 1.0 portrait library.")
     selected = {}
     originals = json.loads(INDEX.read_text(encoding="utf-8"))
-    circuit = circuit or choices or berezina
+    circuit = circuit or choices or berezina or readers
     seen = {plate["Sha256"] for plate in originals} if circuit else set()
-    if choices or berezina:
+    if choices or berezina or readers:
         seen.update(plate["Sha256"] for plate in circuit_plates())
-    if berezina:
+    if berezina or readers:
         seen.update(plate["Sha256"] for plate in portrait_options())
         plates = berezina_plates()
+        if readers:
+            seen.update(plate["Sha256"] for plate in plates)
+            plates = reading_plates()
     else:
         plates = portrait_options() if choices else circuit_plates() if circuit else originals
     with ZipFile(io.BytesIO(blob)) as archive:
@@ -106,15 +120,15 @@ def selections(kit, circuit=False, choices=False, berezina=False):
     return selected
 
 
-def install(kit, library, circuit=False, choices=False, berezina=False):
+def install(kit, library, circuit=False, choices=False, berezina=False, readers=False):
     library = library.resolve(strict=True)
     client = (REPO / "src/Terrace.Client").resolve()
     if library.is_relative_to(client) or not (library / "interface-v2/index.json").is_file():
         raise ValueError("Supply the external development library containing interface-v2.")
-    target = library / "portraits" / ("circuit" if circuit or choices or berezina else "founders")
+    target = library / "portraits" / ("circuit" if circuit or choices or berezina or readers else "founders")
     if target.resolve() != target:
         raise ValueError("Refusing to follow a linked portrait folder.")
-    images = selections(kit, circuit, choices, berezina)
+    images = selections(kit, circuit, choices, berezina, readers)
     for name, data in images.items():
         path = target / name
         if path.is_symlink() or (path.exists() and path.read_bytes() != data):
@@ -140,5 +154,6 @@ if __name__ == "__main__":
     mode.add_argument("--choices", action="store_true", help="Stage only the 48 optional personal alternatives.")
     mode.add_argument("--circuit", action="store_true", help="Stage only the 264 linked circuit illustrations.")
     mode.add_argument("--berezina", action="store_true", help="Stage only the 48 Berezina illustrations.")
+    mode.add_argument("--readers", action="store_true", help="Stage only the three Berlin reading room illustrations.")
     args = parser.parse_args()
-    install(args.kit, args.library, args.circuit, args.choices, args.berezina)
+    install(args.kit, args.library, args.circuit, args.choices, args.berezina, args.readers)

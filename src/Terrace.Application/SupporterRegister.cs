@@ -96,9 +96,17 @@ public readonly record struct SupporterRegister(int Sheet, int Cell)
             !additional.Select(f=>new CharacterId(f.Founder)).ToHashSet().SetEquals(StandCompact.Charters.Values
                 .SelectMany(c=>Enumerable.Range(0,4).Select(c.Founder))))
             throw new InvalidDataException("Missing or repeated regional portrait.");
-        var assigned=files.Concat(additional).ToArray();
+        using var archive=typeof(SupporterRegister).Assembly
+            .GetManifestResourceStream("Terrace.Content.regional-reading-room-portraits.json")
+            ?? throw new InvalidDataException("Missing reading room illustration index.");
+        var overseas=JsonSerializer.Deserialize<CircuitPrint[]>(archive)
+            ?? throw new InvalidDataException("Invalid reading room illustration index.");
+        CharacterId[] crew=[ArchiveLetter.Curator,ArchiveLetter.Printer,ArchiveLetter.Reader];
+        if(overseas.Length!=crew.Length || overseas.Where((p,i)=>p.Number!=361+i || p.Founder!=crew[i].Value).Any())
+            throw new InvalidDataException("The readers do not match their assigned prints.");
+        var assigned=files.Concat(additional).Concat(overseas).ToArray();
         if (assigned.Any(f => f.ReleaseAllowed is not false ||
-                !f.Founder.ToString().StartsWith("30000000-0000-0005-0000-", StringComparison.Ordinal) ||
+                f.Number<361 && !f.Founder.ToString().StartsWith("30000000-0000-0005-0000-", StringComparison.Ordinal) ||
                 string.IsNullOrEmpty(f.Artwork) || f.Artwork.StartsWith("global_", StringComparison.OrdinalIgnoreCase) ||
                 !artworks.Add(f.Artwork) || f.Sha256 is not { Length: 64 } ||
                 !f.Sha256.All(Uri.IsHexDigit) || !hashes.Add(f.Sha256)))
@@ -191,9 +199,9 @@ public readonly record struct SupporterRegister(int Sheet, int Cell)
         var family = BinaryPrimitives.ReadUInt32BigEndian(id);
         var group = BinaryPrimitives.ReadUInt16BigEndian(id[6..]);
         var tail = BinaryPrimitives.ReadUInt64BigEndian(id[8..]);
+        if (Regional.TryGetValue(character, out var regional)) return regional.Photo;
         if (family == 0x30000000)
         {
-            if (group == 5 && Regional.TryGetValue(character, out var regional)) return regional.Photo;
             // Fixed cast in CampaignFactory and the exchange programmes.
             if (tail == 0 || tail > 14) return null;
             int person = (int)tail;

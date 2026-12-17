@@ -554,7 +554,8 @@ public partial class MainScene
             var organization = GetSelectedOrganization();
             club = _world.Clubs[organization.ClubId];
             _organizationHeader.Text = _organizationHeader.TooltipText = club.Name;
-            _campaignAllegiance.Text = AtlasCityLabel(club.City);
+            _campaignAllegiance.Text = _world.OverseasRoom()?.BranchOrganizationId==organization.Id
+                ? BiographyText("Berlin","Берлин") : AtlasCityLabel(club.City);
             _organizationSelector.TooltipText = organization.Name + " · " + ClockUi("allegiance", club.Name, AtlasCityLabel(club.City));
         }
         _careerModeButton.TooltipText = personal ? Ui("organization-mode") : Ui("career");

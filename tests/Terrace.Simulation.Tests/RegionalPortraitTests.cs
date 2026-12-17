@@ -36,6 +36,31 @@ public sealed class RegionalPortraitTests
     }
 
     [Fact]
+    public void Archive_readers_have_three_unique_plates_outside_every_prior_assignment()
+    {
+        var world=CircuitStarts.CreateCountry(CircuitStarts.Belarus,99,ArchiveLetter.Home.Group);
+        var known=Enumerable.Range(1,360).Select(i=>new SupporterRegister(17,i).Illustration?.Sha256)
+            .OfType<string>().Concat(CircuitPortraitChoices.Alternatives.Select(a=>a.Sha256)).ToHashSet();
+        Assert.Equal(360,known.Count);
+        CharacterId[] crew=[ArchiveLetter.Curator,ArchiveLetter.Printer,ArchiveLetter.Reader];
+        var options=new CircuitPortraitChoices();
+        for(int i=0;i<crew.Length;i++)
+        {
+            var id=crew[i];
+            Assert.Equal(default,CircuitPortraitChoices.Subject(world,id));
+            world.Characters.Add(id,ArchiveLetter.Resident(id));
+            Assert.Equal(id,CircuitPortraitChoices.Subject(world,id));
+            var art=Assert.IsType<SupporterRegister.CircuitPrint>(SupporterRegister.FilePhoto(id,world)?.Illustration);
+            Assert.Equal(361+i,art.Number);
+            Assert.Equal(id.Value,art.Founder);
+            Assert.True(known.Add(art.Sha256));
+            Assert.True(art.ReleaseAllowed is false);
+            Assert.Equal(art,options.Resolve(id));
+            Assert.False(options.TrySet(crew[(i+1)%3],art.Number));
+        }
+    }
+
+    [Fact]
     public void Berezina_founders_keep_their_own_files_and_cannot_take_a_private_alternative_twice()
     {
         var world=CircuitStarts.CreateCountry(CircuitStarts.Belarus,99,null);
@@ -71,7 +96,8 @@ public sealed class RegionalPortraitTests
         Assert.Equal(265,choices.Resolve(first.Founder(0))!.Number);
         Assert.True(choices.TrySet(first.Founder(0),original!.Number));
         Assert.Equal(original,choices.Resolve(first.Founder(0)));
-        Assert.Null(new SupporterRegister(17,361).Illustration);
+        Assert.Equal(ArchiveLetter.Curator.Value,new SupporterRegister(17,361).Illustration!.Founder);
+        Assert.Null(new SupporterRegister(17,364).Illustration);
     }
 
     [Theory]

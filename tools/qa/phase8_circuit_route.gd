@@ -94,7 +94,7 @@ func run() -> void:
     if overseas:
         if not await check_letters(loaded,lower):return
         print("GODOT ARCHIVE LETTERS PASS ",choose("EN","RU")," ",root.size," local=",lower,
-            " copies=2 readers=3 grant=35 reply=1 reload=2")
+            " copies=2 readers=3 grant=35 reply=1 reload=2 plates=",0 if OS.get_cmdline_user_args().has("--without-local-kit") else 3)
         root.close_requested.emit()
         return
     if by_region and OS.get_cmdline_user_args().has("--minutes"):
@@ -357,6 +357,21 @@ func check_letters(start:Dictionary,local:bool)->bool:
         members[0].Locality=="Berlin","Unexpected local enrollment or free money"):return false
     if not await click("desk-grant",true) or not await click("desk-switch",true):return false
     for tick in 8:await process_frame
+    var illustrated:=not OS.get_cmdline_user_args().has("--without-local-kit")
+    var crew:={}
+    for face in current_scene.find_children("*","TextureRect",true,false):
+        var person:=str(face.get_meta("portrait_id",""))
+        if not face.is_visible_in_tree() or not person.begins_with("7a180000-0000-0121-"):continue
+        var number:=360+int(person.right(1))
+        if illustrated:
+            if not check(face.get_meta("portrait_kind","")=="illustration" and face.get_meta("portrait_cell",0)==number and
+                face.accessibility_name.contains("P-"+str(number)),"Reader credit missing for "+person+" at "+str(face.get_path())):return false
+        elif not check(not face.has_meta("portrait_cell"),"Missing artwork received a false credit"):return false
+        var texture_hash:=hash(face.texture.get_image().get_data())
+        if not check(not crew.has(number) or crew[number]==texture_hash,"Inconsistent reader across the council"):return false
+        crew[number]=texture_hash
+    if not check(crew.size()==3 and crew.values()[0]!=crew.values()[1] and crew.values()[1]!=crew.values()[2] and
+        crew.values()[0]!=crew.values()[2],"Missing or repeated readers"):return false
     if not await capture_folio("09-room.png",named_control("archive-desk")):return false
     if not await click("desk-book",true):return false
     var order:=await read_pointer_save()
