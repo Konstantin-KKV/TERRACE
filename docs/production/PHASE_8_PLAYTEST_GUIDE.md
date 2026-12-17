@@ -500,3 +500,7 @@ After the first July match, return from the career to the group, pick 10 July an
 ### One platform in Porto Alegre
 
 With Banco Comprido on 14 September, reserve the group bus and buy a personal bus place for the derby. In the personal ticket exchange one paid place for step-free access. Try keeping it, then in a second run release it before switching to group mode. Confirm that only the second run offers the group an exchange. After the game open the 20 September ground survey and compare issued tickets and actual admissions.
+
+### The final place on a coach
+
+On 20 July book the Faixa de Pano charter to Campinas. On the guest list select Rosa instead of Dora and reload. Let the match pass and check the names in the ground report. Repeat with a successful request for one extra guest ticket. Compare the manifest, payments and admitted supporters. Open the receipt from the travel record.

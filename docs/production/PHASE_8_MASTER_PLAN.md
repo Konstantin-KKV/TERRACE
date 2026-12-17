@@ -707,3 +707,5 @@ V185 connected paid gate evidence to the association, including a real prior-for
 V186 verified the trial, turnout and atmosphere across V184–186. Next allocate step-free visitor places within each existing paid queue and verify competition for a place across refunds.
 
 V187 tested paid guest capacity across personal and joint use, same-day reallocation and cancellations. Next apply regulated name changes on passenger lists without modifying independent travel rights.
+
+V188 completed the local transfer, waitlist, return, price and eligibility scenario. Next give the home buyer choices within a dated venue allocation and preserve actual attendance evidence.
