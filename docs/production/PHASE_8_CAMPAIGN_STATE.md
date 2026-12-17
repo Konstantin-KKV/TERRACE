@@ -481,3 +481,7 @@ The registers have 169 implemented (104 scoped passes and 65 to recheck), 558 pa
 ## Through bae09c9
 
 270 implemented (217 scoped passes and 53 to recheck), 516 partial, three missing and one blocked. 1,715 tests passed. Next connect local voices and bilingual work to the existing personal and community systems.
+
+## Through 87aa46f
+
+270 implemented (217 scoped passes and 53 to recheck), 516 partial, three missing and one blocked. 1,722 tests passed. Next offer the Haifa authors a choice between a reading and a rehearsal.

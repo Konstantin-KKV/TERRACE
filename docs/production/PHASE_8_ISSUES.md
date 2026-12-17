@@ -153,3 +153,4 @@ One fictional pilot has a fully signed cultural and civic print comparison. Othe
 - Four tables cover a limited part of Italian civic life. Keep political signatures separate from permission to publish an interview. Local group cooperation has a separate acceptance check.
 - Fixed misleading first contact and international-only copy for domestic partners. Restricted the shortcut to planning. Independent language and rights review remain external.
 - Fixed the second-division fixture threshold and coach receipt validation. Historical club notes supply context only. Personal declarations, local language review and regional evidence remain distinct.
+- V173 corrected bidirectional punctuation and misplaced price digits on the proof button. Native language review of the creative writing remains external.

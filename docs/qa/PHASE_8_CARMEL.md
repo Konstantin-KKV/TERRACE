@@ -12,3 +12,11 @@ The [reference notes](../research/PHASE_8_CARMEL.md) precede the local register.
 - Passed 423 simulation tests, 1,292 persistence tests and 18 observer checks. Fixed an initial parse error in the new native test. The complete rerun passed ropewalk, figs, olivegate and eighth in both languages. These include queries in Hebrew and Arabic, a second town, a personal start and the second draw from 1 April. After reload the selected side found seven unplayed matches and opened the next programme. New evidence totals 54 frames, bringing cumulative counts to 492 case/language pairs and 3,756 frames across revisions.
 
 The register alone leaves P8-575 open. Individual political participation, belief, self-identification and decisions at the print table follow separately.
+
+## V173 · Who signed the text
+
+Twelve original speakers at three tables. In Haifa two people share a national answer and disagree about political activity. In Sakhnin and Nazareth three Arabic speakers give three different answers, including opting out. Becoming the player clears the inherited public testimony. Nationality, religion, practice, political life, languages and citizenship remain independent choices. Opting in to share cultures keeps private answers out of introductions. See the [context and limits](../research/PHASE_8_CARMEL.md).
+
+The six publication branches cover a paid reader or an extra hour in each town, the original and the translation, attendance by both speakers and five-year reload. Three routes on RU and EN use real profile input and test the absence of inferred values before saving, the exact cost and reopening, and publication at a meeting and in the museum. The private phrase stays off the copy. The first visual check caught a reordered hour and price. Isolating right-to-left source runs fixed punctuation. Explicit button direction and a local action verb were also needed to keep the figures in order. All six reran successfully after the UI change.
+
+join271 passed 423 simulation and 1,299 persistence tests. Client rebuild join273 clean. Python observer 18 passed. paired229 in native/run-65xmv3tl recorded 90 frames across calls, cupwindow and ballotback in two languages. Cumulative evidence spans 498 case/language pairs and 3,846 frames across revisions. It does not constitute a complete rerun at this commit.

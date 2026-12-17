@@ -440,3 +440,7 @@ In Turin open World, Exchanges and the letter for Filo Comune. Vote on the headi
 ### Carmel · independent divisions
 
 Start Israel. Search for חיפה, then Ropewalk. Compare the next away day and the town of Akko. Start again with The Blue Bench in Nazareth and advance to 1 April 2027. Check the first division has split, then move one day. Save and load. Inspect seven additional opponents, the retained points and the programme for the first new game.
+
+### Two languages at the table
+
+Choose Tamar Naveh in Haifa, Dalia Daher in Sakhnin or Nour Salim in Nazareth. Enter only the languages you wish to claim. On Wednesday meet both authors. Either spend an extra hour on two original texts or ask the second reader to help. Inspect the personal receipt and open the resulting meeting in the museum. A private entry about your own practice should remain private.

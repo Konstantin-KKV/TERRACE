@@ -677,3 +677,5 @@ V170 adds four local editorial tables and sixteen optional fictional declaration
 V171 closes the local P8-574 route with two kinds of consent, a 28-day collection window, restricted proofs and support from actual reading participants. Next open the two Israeli divisions, then verify independent self-identification and participation.
 
 V172 extends the split mechanism to both divisions with independent dates and locked promotion eligibility. Follow with the three Israeli interview tables, independent fields and follow-up activities.
+
+V173 connects three tables to careers and museum testimony. Next give the Haifa handout a competing use in training.
