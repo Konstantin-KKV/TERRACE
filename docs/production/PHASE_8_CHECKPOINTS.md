@@ -254,3 +254,4 @@ This history records exact implementation revisions in subsequent evidence commi
 | 1491996 | [Vatra league](../qa/PHASE_8_VATRA.md) | 423 + 1,254 tests, 18 observer checks and 12 Godot runs |
 | 88e7b8b | [Testimonies](../qa/PHASE_8_VATRA.md) | 25 focused and 1,684 full-suite tests, 18 observer checks, 8 Godot routes |
 | 2c1e86d | [Boot exchange](../qa/PHASE_8_VATRA.md) | 423 + 1,265 tests, 18 observer checks, 6 Godot routes |
+| 6807043 | [Italian start and playoffs](../qa/PHASE_8_FILIGRANA.md) | 423 + 1,273 tests, 18 observer checks and eight native runs |

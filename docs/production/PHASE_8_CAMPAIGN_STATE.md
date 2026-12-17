@@ -465,3 +465,7 @@ The registers have 169 implemented (104 scoped passes and 65 to recheck), 558 pa
 ## Through 2c1e86d
 
 269 implemented (216 scoped passes and 53 to recheck), 515 partial, five missing and one blocked. 1,688 tests passed. Preserve the checkpoint. Next work is the Italian league, friendship and disagreement cases in P8-574.
+
+## Through 6807043
+
+269 implemented (216 scoped passes and 53 to recheck), 516 partial, four missing and one blocked. 1,696 tests passed. Next connect the four Italian tables to individual testimony, rival collections and editorial consent.

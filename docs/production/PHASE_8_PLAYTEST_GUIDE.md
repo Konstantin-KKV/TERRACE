@@ -424,3 +424,7 @@ Choose Дві адреси in Lviv. Begin as Olena Horova. Add Українсь�
 ### Print sizes only
 
 Choose Kyiv · Після дзвінка. Begin as Larysa Bondar. On 15 July help at the printing table. Print only sizes. Switch to group control, schedule a local charity drive four days ahead, advance a week, then schedule a local cup four days ahead. Look at the forecast and both museum receipts. Compare a save where you spend the first week playing a cup instead. Other debutants can change later outcomes.
+
+### Filigrana · the third place
+
+Choose Italy and search for Turin. Use Telaio to separate the two clubs. Search for Terni in the atlas and compare the selected town with the next away booking. In a separate career start at Livorno and play to 8 May 2027. Check the lead over fourth. At fourteen or fewer, follow the preliminary winners and then both legs of the final through 30 May. Compare the league table and the next division after reloading.
