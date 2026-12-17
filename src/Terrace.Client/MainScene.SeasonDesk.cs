@@ -12,6 +12,8 @@ public partial class MainScene
         var headline=bracket.Complete
             ? BiographyText("Upper division next season","В высшем дивизионе на следующий сезон")
             : bracket.Seeded ? BiographyText("Two legs · if level, higher B finish wins","Два матча · при равенстве решает место в B")
+            : LeagueCalendar.IsZellijGame(bracket.Third.Return)
+                ? BiographyText("Two legs · aggregate, away goals, then penalties","Два матча · сумма, голы в гостях, затем пенальти")
             : BiographyText("Two legs · level on aggregate goes to penalties","Два матча · при равенстве по сумме решат пенальти");
         BoldLabel(_seasonDesk,headline,19,Burgundy).Name="challenge-status";
         int n=0;
@@ -24,6 +26,8 @@ public partial class MainScene
             {
                 title=rank+"   "+_world.Clubs[winner].Name+"   "+score.Scored+"–"+score.Against+
                     BiographyText(" on aggregate"," по сумме")+(tie.OnKicks ? BiographyText(" (pens.)"," (пен.)") : "");
+                if(tie.AwayGoalsDecided)
+                    title+=BiographyText(" · away goals"," · голы в гостях");
                 if(bracket.Seeded && score.Scored==score.Against)
                     title+=BiographyText(" · by rank"," · по месту в B");
                 title+=bracket.Seeded || tie.Changed ? BiographyText(" · up"," · повышение") : BiographyText(" · stay up"," · остаётся");
@@ -278,6 +282,12 @@ public partial class MainScene
                         ? BiographyText("Top two go up. 3 v 6 and 4 v 5 play twice.","Первые две команды выходят напрямую. Стыки в два матча, 3–6 и 4–5.")
                         : BiographyText("The last four go down.","Последние четыре вылетают.");
                 }
+                else if (rules.UseAwayGoals)
+                    text = current.CompetitionId == rules.Second
+                        ? BiographyText("Two direct places. Third hosts 14th and fourth hosts 13th first. Ties go to away goals, then penalties.",
+                            "Две прямые путёвки. 3-я принимает 14-ю, 4-я принимает 13-ю. При равной сумме решат голы в гостях, затем пенальти.")
+                        : BiographyText("Last two go down. 13th and 14th host the return legs. Away goals before penalties.",
+                            "Последние две вылетают. 13-я и 14-я принимают ответные стыки. При равной сумме важны голы в гостях.");
                 else if (rules.CrossDivision)
                     text = current.CompetitionId == rules.Second
                         ? BiographyText("Top two go up. Third plays 14th and fourth plays 13th, home and away.",

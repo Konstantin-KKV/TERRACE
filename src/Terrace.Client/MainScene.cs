@@ -171,6 +171,7 @@ public partial class MainScene : Control
             CampaignFormat.Filigrana => CircuitStarts.CreateCountry(CircuitStarts.Italy, seed, _launchGroup),
             CampaignFormat.Carmel => CircuitStarts.CreateCountry(CircuitStarts.Israel, seed, _launchGroup),
             CampaignFormat.Varzea => CircuitStarts.CreateCountry(CircuitStarts.Brazil, seed, _launchGroup),
+            CampaignFormat.Zellij => CircuitStarts.CreateCountry(CircuitStarts.Morocco, seed, _launchGroup),
             CampaignFormat.Neretva => CircuitStarts.CreateCountry(CircuitStarts.Bosnia, seed, _launchGroup),
             CampaignFormat.Berezina => CircuitStarts.CreateCountry(CircuitStarts.Belarus, seed, _launchGroup),
             CampaignFormat.Danube => CircuitStarts.CreateCountry("terrace-danube", seed, _launchGroup),

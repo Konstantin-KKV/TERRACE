@@ -52,6 +52,10 @@ CASES = {
     "leaves": ("circuit","CITY PRINT",["--lough", "--city-print"]),
     "hems": ("circuit","CITY PRINT",["--firth", "--city-print", "--lights"]),
     "pole": ("circuit","CITY PRINT",["--lough", "--city-print", "--lights"]),
+    "carbon": ("circuit","ZELLIJ",["--zellij"]),
+    "plumes": ("circuit","ZELLIJ",["--zellij","--lights"]),
+    "thirdrow": ("circuit","ZELLIJ",["--zellij","--capital"]),
+    "tracing": ("circuit","ZELLIJ",["--zellij","--second"]),
     "metaltype": ("circuit","VARZEA",["--varzea"]),
     "racingboat": ("circuit","VARZEA",["--varzea","--lights"]),
     "azulejo": ("circuit","VARZEA",["--varzea","--tile"]),
@@ -61,6 +65,9 @@ CASES = {
     "withdrawnseat": ("derby","BALANCE",["--capacity","--bench"]),
     "nosharedseat": ("derby","BALANCE",["--capacity","--bench"]),
     "twoplaces": ("circuit","CITY PRINT",["--varzea","--lights","--invite"]),
+    "zellijsum": ("zellij_return","BALANCE",["--capacity"]),
+    "zellijaway": ("zellij_return","BALANCE",["--capacity","--away-goals"]),
+    "zellijkicks": ("zellij_return","BALANCE",["--capacity","--kicks"]),
     "twofares": ("varzea_trip","BALANCE",[]),
     "varzeareturn": ("varzea_return","BALANCE",["--capacity"]),
     "ropewalk": ("circuit","CARMEL",["--carmel"]),
@@ -334,6 +341,9 @@ SLOT_OPTIONS = {
     "rivalbench":"rivalbench",
     "withdrawnseat":"withdrawnseat",
     "nosharedseat":"nosharedseat",
+    "zellijsum":"zellijsum",
+    "zellijaway":"zellijaway",
+    "zellijkicks":"zellijkicks",
     "twofares":"twofares",
     "varzeareturn":"varzea",
     "vatrareturn":"vatrareturn",
@@ -419,6 +429,10 @@ PROOFS = {
     "leaves": (["CITY PRINT PASS {lang} {size} start=Shuttle private=0 debit=6 reload=3"],CITY_PRINT_IMAGES),
     "hems": (["CITY PRINT PASS {lang} {size} start=Loom private=1 debit=0 reload=3"],CITY_PRINT_IMAGES),
     "pole": (["CITY PRINT PASS {lang} {size} start=Rivet private=1 debit=0 reload=3"],CITY_PRINT_IMAGES),
+    "carbon": (["ZELLIJ PASS {lang} {size} start=Lina Berrada teams=32 games=480 member=1 reload=2"],NERETVA_IMAGES),
+    "plumes": (["ZELLIJ PASS {lang} {size} start=Nadia Amrane teams=32 games=480 member=1 reload=2"],NERETVA_IMAGES),
+    "thirdrow": (["ZELLIJ PASS {lang} {size} start=Sara Bennani teams=32 games=480 member=1 reload=2"],NERETVA_IMAGES),
+    "tracing": (["ZELLIJ PASS {lang} {size} start=Salim Rahali teams=32 games=480 member=1 reload=2"],NERETVA_IMAGES),
     "metaltype": (["VARZEA PASS {lang} {size} start=Luana Prado teams=40 games=380 member=1 reload=2"],NERETVA_IMAGES),
     "racingboat": (["VARZEA PASS {lang} {size} start=Noemi Vargas teams=40 games=380 member=1 reload=2"],NERETVA_IMAGES),
     "azulejo": (["VARZEA PASS {lang} {size} start=Marta Conceição teams=40 games=380 member=1 reload=2"],NERETVA_IMAGES),
@@ -428,6 +442,9 @@ PROOFS = {
     "withdrawnseat": (["BENCH PASS {lang} {size} together=0 reload=1","BALANCE PASS {lang} 2026-09-19 {size}"],["01-before","02-after"]),
     "nosharedseat": (["BENCH PASS {lang} {size} together=0 reload=1","BALANCE PASS {lang} 2026-09-19 {size}"],["01-before","02-after"]),
     "twoplaces": (["CITY PRINT PASS {lang} {size} start=Noemi Vargas debit=4 authors=2 reload=3"],NERETVA_IMAGES+["12-table","13-copy","14-planning"]),
+    "zellijsum": (["ZELLIJ RETURN PASS {lang} {size} ties=2 games=4 rule=total reload=1","BALANCE PASS {lang} 2027-05-21 {size}"],["01-before","02-return","03-winner"]),
+    "zellijaway": (["ZELLIJ RETURN PASS {lang} {size} ties=2 games=4 rule=away reload=1","BALANCE PASS {lang} 2029-05-25 {size}"],["01-before","02-return","03-winner"]),
+    "zellijkicks": (["ZELLIJ RETURN PASS {lang} {size} ties=2 games=4 rule=kicks reload=1","BALANCE PASS {lang} 2028-05-26 {size}"],["01-before","02-return","03-winner"]),
     "twofares": (["VARZEA TRIP PASS {lang} {size} group=27.92 ticket=9.98 hours=4 reload=1",
         "BALANCE PASS {lang} 2026-09-15 {size}"],["01-terms","02-reload","03-after"]),
     "varzeareturn": (["VARZEA RETURN PASS {lang} {size} ties=2 games=4 rounds=38 reload=2",
@@ -949,6 +966,9 @@ def main():
     parser.add_argument("--rivalbench-slot", type=Path, help="bench-1503-meet.json from TERRACE_QA_BENCH_OUT")
     parser.add_argument("--withdrawnseat-slot", type=Path, help="bench-1502-withdraw.json from TERRACE_QA_BENCH_OUT")
     parser.add_argument("--nosharedseat-slot", type=Path, help="bench-1503-absent.json from TERRACE_QA_BENCH_OUT")
+    parser.add_argument("--zellijsum-slot", type=Path, help="return-7.json from TERRACE_QA_ZELLIJ_OUT")
+    parser.add_argument("--zellijaway-slot", type=Path, help="return-23-2028.json from TERRACE_QA_ZELLIJ_OUT")
+    parser.add_argument("--zellijkicks-slot", type=Path, help="return-1-2027.json from TERRACE_QA_ZELLIJ_OUT")
     parser.add_argument("--twofares-slot", type=Path, help="derby.json from TERRACE_QA_VARZEA_OUT")
     parser.add_argument("--varzea-slot", type=Path, help="b-99.json from TERRACE_QA_VARZEA_OUT")
     parser.add_argument("--vatrareturn-slot", type=Path, help="return.json from TERRACE_QA_VATRA_OUT")

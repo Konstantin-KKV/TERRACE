@@ -5,6 +5,8 @@ public sealed record DivisionTie(ClubId Incumbent, ClubId Challenger, Fixture Fi
     ClubId? Winner, bool OnKicks)
 {
     public bool Changed => Winner == Challenger;
+    public bool AwayGoalsDecided => Winner.HasValue && !OnKicks &&
+        LeagueCalendar.IsZellijGame(Return) && Aggregate is { } total && total.Scored==total.Against;
 
     // Goals in winner-first order. Kicks decide progression but never add to this score.
     public (int Scored,int Against)? Aggregate
@@ -30,10 +32,14 @@ public sealed record DivisionChallenge(DateOnly DrawnOn, DivisionTie Fourth, Div
 public sealed partial record LeagueCalendar
 {
     public const string Vatra = "terrace-vatra";
-    public bool CrossDivision => Code == 12;
+    public const string Zellij = "terrace-zellij";
+    public bool UseAwayGoals => Code == 16;
+    public bool CrossDivision => Code is 12 or 16;
     public const int ReturnOffset = 9;
+    public static bool IsZellijGame(Fixture game) =>
+        game.Id.Value.ToString("N").StartsWith("8e100000", StringComparison.Ordinal);
     public static bool IsChallengeGame(Fixture game) =>
-        game.Id.Value.ToString("N").StartsWith("8e0c0000", StringComparison.Ordinal);
+        game.Id.Value.ToString("N").StartsWith("8e0c0000", StringComparison.Ordinal) || IsZellijGame(game);
 
     public DivisionChallenge? Challenge(WorldState world, LeagueSeason upper, LeagueSeason lower)
     {
@@ -48,7 +54,7 @@ public sealed partial record LeagueCalendar
         var b = Places(lower,games);
         Fixture Leg(int index, ClubId host, ClubId visitor, int offset)
         {
-            var id = new FixtureId(new Guid($"8e0c0000-0000-000c-{year:x4}-{index:x12}"));
+            var id = new FixtureId(new Guid($"8e{Code:x2}0000-0000-{Code:x4}-{year:x4}-{index:x12}"));
             var expected = new Fixture(id,host,visitor,end.AddDays(offset)) { Provenance=DataProvenance.Simulated };
             var game = world.Fixtures.FirstOrDefault(g => g.Id == id);
             if (game == null && expected.Date > world.CurrentDate) return expected;
@@ -66,7 +72,7 @@ public sealed partial record LeagueCalendar
             ClubId? winner = last.Result == null ? null : Decider(world.RandomSeed,last,first,out kicks);
             return new(holder,visitor,first,last,winner,kicks);
         }
-        return new(end, Pair(1,a[12],b[3],false), Pair(2,a[13],b[2],true));
+        return new(end, Pair(1,a[12],b[3],false), Pair(2,a[13],b[2],!UseAwayGoals));
     }
 
     private (LeagueSeason Owner,PromotionRound Draw)? DrawChallenge(WorldState world, DateOnly day)

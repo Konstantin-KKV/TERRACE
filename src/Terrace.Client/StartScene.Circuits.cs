@@ -21,7 +21,7 @@ public partial class StartScene
 
     private void DescribeHomeEnd()
     {
-        _homeEnd.Visible = (CampaignFormat)_format.GetSelectedId() is CampaignFormat.RegionalCircuit or CampaignFormat.SerrandiaPyramid or CampaignFormat.Danube or CampaignFormat.Rhine or CampaignFormat.Linked or CampaignFormat.Berezina or CampaignFormat.Neretva or CampaignFormat.Ibai or CampaignFormat.Firth or CampaignFormat.Lough or CampaignFormat.Drini or CampaignFormat.Lana or CampaignFormat.Mesaoria or CampaignFormat.Turna or CampaignFormat.Vatra or CampaignFormat.Filigrana or CampaignFormat.Carmel or CampaignFormat.Varzea;
+        _homeEnd.Visible = (CampaignFormat)_format.GetSelectedId() is CampaignFormat.RegionalCircuit or CampaignFormat.SerrandiaPyramid or CampaignFormat.Danube or CampaignFormat.Rhine or CampaignFormat.Linked or CampaignFormat.Berezina or CampaignFormat.Neretva or CampaignFormat.Ibai or CampaignFormat.Firth or CampaignFormat.Lough or CampaignFormat.Drini or CampaignFormat.Lana or CampaignFormat.Mesaoria or CampaignFormat.Turna or CampaignFormat.Vatra or CampaignFormat.Filigrana or CampaignFormat.Carmel or CampaignFormat.Varzea or CampaignFormat.Zellij;
         if (!_homeEnd.Visible) return;
         var pick = ChosenStand;
         _homeEnd.Text = pick == null ? (_russian ? "Выбрать город и группу →" : "Choose city and group →")
@@ -52,6 +52,7 @@ public partial class StartScene
                 CampaignFormat.Filigrana => CircuitStarts.CountryOptions(CircuitStarts.Italy),
                 CampaignFormat.Carmel => CircuitStarts.CountryOptions(CircuitStarts.Israel),
                 CampaignFormat.Varzea => CircuitStarts.CountryOptions(CircuitStarts.Brazil),
+                CampaignFormat.Zellij => CircuitStarts.CountryOptions(CircuitStarts.Morocco),
                 CampaignFormat.Neretva => CircuitStarts.CountryOptions(CircuitStarts.Bosnia),
                 CampaignFormat.Berezina => CircuitStarts.CountryOptions(CircuitStarts.Belarus),
                 CampaignFormat.Danube => CircuitStarts.CountryOptions("terrace-danube"),
@@ -177,7 +178,7 @@ public partial class StartScene
             foreach (var item in candidates)
             {
                 var place = _russian ? item.Region.Cities[item.City.Id.Value] : item.City.Name;
-                list.AddItem(format is CampaignFormat.Danube or CampaignFormat.Rhine or CampaignFormat.Linked or CampaignFormat.Berezina or CampaignFormat.Neretva or CampaignFormat.Ibai or CampaignFormat.Firth or CampaignFormat.Lough or CampaignFormat.Drini or CampaignFormat.Lana or CampaignFormat.Mesaoria or CampaignFormat.Turna or CampaignFormat.Vatra or CampaignFormat.Filigrana or CampaignFormat.Carmel or CampaignFormat.Varzea
+                list.AddItem(format is CampaignFormat.Danube or CampaignFormat.Rhine or CampaignFormat.Linked or CampaignFormat.Berezina or CampaignFormat.Neretva or CampaignFormat.Ibai or CampaignFormat.Firth or CampaignFormat.Lough or CampaignFormat.Drini or CampaignFormat.Lana or CampaignFormat.Mesaoria or CampaignFormat.Turna or CampaignFormat.Vatra or CampaignFormat.Filigrana or CampaignFormat.Carmel or CampaignFormat.Varzea or CampaignFormat.Zellij
                     ? $"{place}   /   {item.GroupName}" : place);
             }
             count.Text = format == CampaignFormat.Linked

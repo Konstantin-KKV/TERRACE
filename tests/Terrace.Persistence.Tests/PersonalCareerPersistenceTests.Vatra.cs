@@ -47,9 +47,13 @@ public sealed partial class PersonalCareerPersistenceTests
     [InlineData(4)]
     [InlineData(7)]
     [InlineData(99)]
-    public void Vatra_two_ties_wait_for_both_returns_before_changing_divisions(int seed)
+    public void Vatra_two_ties_wait_for_both_returns_before_changing_divisions(int seed) =>
+        VerifyDivisionChallenges(seed,false);
+
+    private static void VerifyDivisionChallenges(int seed,bool zellij)
     {
-        var w=CircuitStarts.CreateCountry(CircuitStarts.Ukraine,seed,EditorialRegister.Group(1201));
+        var w=zellij ? CircuitStarts.CreateCountry(CircuitStarts.Morocco,seed,EditorialRegister.Group(1601)) :
+            CircuitStarts.CreateCountry(CircuitStarts.Ukraine,seed,EditorialRegister.Group(1201));
         var rules=w.Calendars.Single();
         LeagueSeason Top()=>w.Seasons.Last(s=>s.CompetitionId==rules.Upper);
         LeagueSeason Lower()=>w.Seasons.Last(s=>s.CompetitionId==rules.Second);
@@ -67,7 +71,8 @@ public sealed partial class PersonalCareerPersistenceTests
             var schedule=top.FixtureIds.ToHashSet();
             var days=w.Fixtures.Where(f=>schedule.Contains(f.Id)).Select(f=>f.Date).Distinct().Order().ToArray();
             Assert.Equal(30,days.Length);
-            Assert.Equal(70,days[16].DayNumber-days[15].DayNumber);
+            if(zellij) Assert.Equal(28,days[13].DayNumber-days[12].DayNumber);
+            else Assert.Equal(70,days[16].DayNumber-days[15].DayNumber);
             var end=days[^1];
             Play(end.AddDays(-1));
             Assert.Equal((year-2026)*4,w.Fixtures.Count(LeagueCalendar.IsChallengeGame));
@@ -78,7 +83,8 @@ public sealed partial class PersonalCareerPersistenceTests
             var draw=rules.Challenge(w,a,b)!;
             Assert.False(draw.Complete);
             Assert.Equal(draw.Fourth.Challenger,draw.Fourth.First.HomeClubId);
-            Assert.Equal(draw.Third.Incumbent,draw.Third.First.HomeClubId);
+            Assert.Equal(zellij ? draw.Third.Challenger : draw.Third.Incumbent,draw.Third.First.HomeClubId);
+            Assert.All(draw.Round.Games,g=>Assert.Equal(zellij,LeagueCalendar.IsZellijGame(g)));
             Assert.Equal(4,draw.Round.Games.Select(f=>f.Id).Distinct().Count());
             Assert.All(draw.Round.Games,g=>{
                 Assert.DoesNotContain(g.Id,top.FixtureIds);
@@ -104,10 +110,10 @@ public sealed partial class PersonalCareerPersistenceTests
                 var sim=CampaignSimulator.ForLivePilot(w);
                 Assert.Equal(MatchdayVenue.Away,sim.MatchdayVenueFor(away.Id,half.Fourth.Return.Id));
                 Assert.NotEmpty(sim.PreviewMatchdayOptions(away.Id,half.Fourth.Return.Id));
-                if(seed==99 && Environment.GetEnvironmentVariable("TERRACE_QA_VATRA_OUT") is {Length:>0} folder)
+                if((zellij || seed==99) && Environment.GetEnvironmentVariable(zellij ? "TERRACE_QA_ZELLIJ_OUT" : "TERRACE_QA_VATRA_OUT") is {Length:>0} folder)
                 {
                     Assert.True(Path.IsPathFullyQualified(folder) && Directory.Exists(folder));
-                    var file=Path.Combine(folder,"return.json");
+                    var file=Path.Combine(folder,zellij ? $"return-{seed}.json" : "return.json");
                     Assert.False(File.Exists(file));
                     new JsonCampaignStore().Save(w,file);
                 }
@@ -119,20 +125,28 @@ public sealed partial class PersonalCareerPersistenceTests
                     void Reject(Action<JsonNode> edit)
                     {
                         var j=JsonNode.Parse(original)!;
-                        Assert.Equal(143,j["FormatVersion"]!.GetValue<int>());
+                        Assert.Equal(zellij ? 151 : 143,j["FormatVersion"]!.GetValue<int>());
                         edit(j);
                         File.WriteAllText(path,j.ToJsonString());
                         Assert.Throws<InvalidDataException>(()=>store.Load(path));
                     }
                     JsonNode Match(JsonNode j)=>j["Fixtures"]!.AsArray().Single(f=>
                         f!["Id"]!.GetValue<Guid>()==half.Fourth.Return.Id.Value)!;
-                    Reject(j=>j["FormatVersion"]=142);
+                    Reject(j=>j["FormatVersion"]=zellij ? 150 : 142);
                     Reject(j=>Match(j)["Date"]=end.AddDays(10).ToString("yyyy-MM-dd"));
                     Reject(j=>Match(j)["AwayClubId"]=half.Third.Incumbent.Value);
                     Reject(j=>j["History"]!.AsArray().First(e=>e!["Type"]!.GetValue<string>()==LeagueCalendar.PlayoffRecord)!["Type"]="Other");
                 });
             }
             var replay=CoastsLoad(w);
+            if(zellij && year>2026 && Environment.GetEnvironmentVariable("TERRACE_QA_ZELLIJ_OUT") is {Length:>0} export)
+            {
+                var demo=CoastsLoad(w);
+                demo.SelectOrganization(demo.Organizations.Values.First(o=>o.ClubId==half.Fourth.Return.AwayClubId).Id);
+                var path=Path.Combine(export,$"return-{seed}-{year}.json");
+                Assert.True(Path.IsPathFullyQualified(export) && Directory.Exists(export) && !File.Exists(path));
+                new JsonCampaignStore().Save(demo,path,compress:true);
+            }
             CampaignSimulator.ForLivePilot(replay).AdvanceTo(half.Decision);
             Play(half.Decision);
             var result=rules.Challenge(w,a,b)!;
@@ -150,13 +164,21 @@ public sealed partial class PersonalCareerPersistenceTests
                 Assert.Equal(tie.Winner,LeagueCalendar.Decider(seed,tie.Return,tie.First,out var kicks));
                 Assert.Equal(tie.OnKicks,kicks);
                 var score=tie.Aggregate!.Value;
-                Assert.Equal(kicks,score.Scored==score.Against);
+                Assert.Equal(kicks || tie.AwayGoalsDecided,score.Scored==score.Against);
+                Assert.Equal(zellij && score.Scored==score.Against &&
+                    tie.First.Result!.Value.AwayGoals!=tie.Return.Result!.Value.AwayGoals,tie.AwayGoalsDecided);
+                if(tie.AwayGoalsDecided)
+                    Assert.Equal(tie.First.Result!.Value.AwayGoals>tie.Return.Result!.Value.AwayGoals
+                        ? tie.First.AwayClubId : tie.Return.AwayClubId,tie.Winner);
                 Assert.True(score.Scored>=score.Against);
                 var x=tie.First.Result!.Value;
                 var y=tie.Return.Result!.Value;
                 Assert.Equal(x.HomeGoals+x.AwayGoals+y.HomeGoals+y.AwayGoals,score.Scored+score.Against);
             }
-            Console.WriteLine($"VATRA {seed} {year} promoted={changes} kicks={result.Ties.Count(t=>t.OnKicks)}");
+            if(zellij)
+                foreach(var tie in result.Ties)
+                    Console.WriteLine($"ZELLIJ SCORE {seed} {year} {half.DrawnOn:yyyy-MM-dd} {tie.First.Result} {tie.Return.Result} winner={tie.Winner!.Value.Value}");
+            Console.WriteLine($"{(zellij ? "ZELLIJ" : "VATRA")} {seed} {year} promoted={changes} kicks={result.Ties.Count(t=>t.OnKicks)} away={result.Ties.Count(t=>t.AwayGoalsDecided)}");
         }
     }
 }

@@ -177,7 +177,8 @@ public sealed partial class JsonCampaignStore
     internal const int PassingVersion = 148;
     internal const int VarzeaVersion = 149;
     internal const int BenchVersion = 150;
-    public const int CurrentFormatVersion = BenchVersion;
+    internal const int ZellijVersion = 151;
+    public const int CurrentFormatVersion = ZellijVersion;
 
     private static bool UsesTypefaces(WorldState world) => world.StandDesigns.Any(d =>
         d.Revisions.Any(r => r.Layers.Any(l => l.Typeface != StandTypeface.Campaign)));
@@ -195,6 +196,7 @@ public sealed partial class JsonCampaignStore
     private static int RequiredFormat(WorldState world)
     {
         if (world.Career?.OralHistory?.Exists(p=>p.Edition==OralEdition.BootSizes)==true) return KitExchangeVersion;
+        if (world.CircuitOrigin?.Key==LeagueCalendar.Zellij) return ZellijVersion;
         if (world.CircuitOrigin?.Key==LeagueCalendar.Varzea)
             return world.Career?.OralHistory?.Exists(p=>p.Edition==OralEdition.BenchInvitation)==true ? BenchVersion : VarzeaVersion;
         if (world.CircuitOrigin?.Key==LeagueCalendar.Carmel)
@@ -1523,6 +1525,9 @@ public sealed partial class JsonCampaignStore
 
     private static void CheckRegionalTravel(int version,WorldState world)
     {
+        bool zellij=world.CircuitOrigin?.Key==LeagueCalendar.Zellij;
+        if(zellij && version<ZellijVersion || !zellij && version==ZellijVersion)
+            throw new InvalidDataException("This format requires the Zellij register.");
         bool varzea=world.CircuitOrigin?.Key==LeagueCalendar.Varzea;
         if(varzea && version<VarzeaVersion || !varzea && version==VarzeaVersion)
             throw new InvalidDataException("This format requires the Várzea register.");
@@ -1561,10 +1566,10 @@ public sealed partial class JsonCampaignStore
                     plan.Outcome is {Attendance:>1} || plan.Outcome?.Attendees.Count>1)
                     throw new InvalidDataException("A single playoff seat needs an eligible route and one paid reservation.");
             }
-            if(!coachNetwork && !bus && !turna) continue;
+            if(!coachNetwork && !bus && !turna && !zellij) continue;
             bool local=world.Organizations.TryGetValue(plan.OrganizationId,out var owner) &&
                 index.Fixtures[plan.FixtureId] is [var match] && CityJourneyRegistry.RegularBus(world,owner.ClubId,match);
-            if(coachNetwork && local && plan.Venue==MatchdayVenue.Away && plan.OptionId is not (LeagueCalendar.LocalBus or "away-charter" or "away-fleet"))
+            if((coachNetwork || zellij) && local && plan.Venue==MatchdayVenue.Away && plan.OptionId is not (LeagueCalendar.LocalBus or "away-charter" or "away-fleet"))
                 throw new InvalidDataException("No rail or mixed allocations in this coach pool.");
             // Preserve paid Turna rail receipts issued before the corridor restriction.
             if(!bus && !local && !turna) continue;
@@ -1579,10 +1584,14 @@ public sealed partial class JsonCampaignStore
         if(world.Career is not { } career) return;
         foreach(var trip in career.Trips)
         {
+            if(zellij && trip.Travel==PersonalTravel.AwayRail &&
+                (index.Fixtures[trip.FixtureId] is not [var rail] ||
+                 CityJourneyRegistry.RegularBus(world,world.ClubAtEntry(career,trip.BookedOn,trip.BookedId),rail)))
+                throw new InvalidDataException("This trip is outside the Zellij rail corridor.");
             if(coachNetwork && trip.Travel==PersonalTravel.AwayRail)
                 throw new InvalidDataException("No rail in the local coach pool.");
             if(trip.Travel==PersonalTravel.AwayBus &&
-                ((!turna && !coachNetwork) || index.Fixtures[trip.FixtureId] is not [var ticket] ||
+                ((!turna && !coachNetwork && !zellij) || index.Fixtures[trip.FixtureId] is not [var ticket] ||
                  !CityJourneyRegistry.RegularBus(world,world.ClubAtEntry(career,trip.BookedOn,trip.BookedId),ticket)))
                 throw new InvalidDataException("Unavailable personal transport for this circuit.");
         }

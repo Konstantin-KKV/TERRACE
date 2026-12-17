@@ -1,0 +1,1140 @@
+[
+  {
+    "slot": 1601,
+    "clubId": "10000000-0000-0008-0010-000000000001",
+    "name": "Le Carbone",
+    "cash": 1060,
+    "governance": "Democratic",
+    "seat": "the offset room over the tram depot",
+    "principle": "Ask the late shift before signing a joint statement",
+    "members": [
+      {
+        "name": "Salma Raji",
+        "born": "1977-12-26",
+        "status": "Organizer",
+        "skill": "Mentorship"
+      },
+      {
+        "name": "Anas Tazi",
+        "born": "1984-03-09",
+        "status": "ActiveMember",
+        "skill": "CulturalWork"
+      },
+      {
+        "name": "Lina Berrada",
+        "born": "1996-06-20",
+        "status": "RegularMember",
+        "skill": "CommunityWork"
+      },
+      {
+        "name": "Karim Salmi",
+        "born": "2005-09-03",
+        "status": "NewMember",
+        "skill": "Finance"
+      },
+      {
+        "name": "Widad Naji",
+        "born": "1981-12-14",
+        "status": "RegularMember",
+        "skill": "Logistics"
+      },
+      {
+        "name": "Zakaria Ayoub",
+        "born": "1995-03-25",
+        "status": "NewMember",
+        "skill": "Strategy"
+      }
+    ]
+  },
+  {
+    "slot": 1602,
+    "clubId": "10000000-0000-0008-0010-000000000002",
+    "name": "Les Deux Plumes",
+    "cash": 760,
+    "governance": "CollectiveCouncil",
+    "seat": "the bookbinder’s bench by the incline",
+    "principle": "Keep both scripts on hand when copying an original",
+    "members": [
+      {
+        "name": "Mina Ait Lahcen",
+        "born": "1974-07-07",
+        "status": "Organizer",
+        "skill": "CulturalWork"
+      },
+      {
+        "name": "Youssef Ouhammou",
+        "born": "1989-10-18",
+        "status": "ActiveMember",
+        "skill": "CommunityWork"
+      },
+      {
+        "name": "Nadia Amrane",
+        "born": "1993-01-01",
+        "status": "RegularMember",
+        "skill": "Finance"
+      },
+      {
+        "name": "Adil Oufkir",
+        "born": "2002-04-12",
+        "status": "NewMember",
+        "skill": "Logistics"
+      },
+      {
+        "name": "Zineb Ait Ali",
+        "born": "1986-07-23",
+        "status": "RegularMember",
+        "skill": "Strategy"
+      }
+    ]
+  },
+  {
+    "slot": 1603,
+    "clubId": "10000000-0000-0008-0010-000000000003",
+    "name": "Le Troisième Rang",
+    "cash": 880,
+    "governance": "Democratic",
+    "seat": "the old parcel office across from the boat ramp",
+    "principle": "Set aside a place for a first visit to a local women’s game",
+    "members": [
+      {
+        "name": "Hanae Idrissi",
+        "born": "1979-02-16",
+        "status": "Organizer",
+        "skill": "CommunityWork"
+      },
+      {
+        "name": "Hicham Briki",
+        "born": "1986-05-27",
+        "status": "ActiveMember",
+        "skill": "Finance"
+      },
+      {
+        "name": "Sara Bennani",
+        "born": "1998-08-10",
+        "status": "RegularMember",
+        "skill": "Logistics"
+      },
+      {
+        "name": "Omar Alaoui",
+        "born": "1999-11-21",
+        "status": "NewMember",
+        "skill": "Strategy"
+      }
+    ]
+  },
+  {
+    "slot": 1604,
+    "clubId": "10000000-0000-0008-0010-000000000004",
+    "name": "La Voix du Haut",
+    "cash": 935,
+    "governance": "SingleLeader",
+    "seat": "the caretaker’s flat above the east corner",
+    "principle": "Read the full text before borrowing another stand’s slogan",
+    "members": [
+      {
+        "name": "Ilyas Larbi",
+        "born": "1976-09-25",
+        "status": "Organizer",
+        "skill": "Finance"
+      },
+      {
+        "name": "Rim Chafik",
+        "born": "1991-12-08",
+        "status": "ActiveMember",
+        "skill": "Logistics"
+      },
+      {
+        "name": "Walid Naciri",
+        "born": "1995-03-19",
+        "status": "RegularMember",
+        "skill": "Strategy"
+      },
+      {
+        "name": "Ghita Cherkaoui",
+        "born": "2004-06-02",
+        "status": "NewMember",
+        "skill": "Mentorship"
+      },
+      {
+        "name": "Fouad Zahir",
+        "born": "1980-09-13",
+        "status": "RegularMember",
+        "skill": "CulturalWork"
+      }
+    ]
+  },
+  {
+    "slot": 1605,
+    "clubId": "10000000-0000-0008-0010-000000000005",
+    "name": "Le Fil à plomb",
+    "cash": 815,
+    "governance": "CollectiveCouncil",
+    "seat": "the surveyors’ classroom near the old stair",
+    "principle": "Check each rail with the people who hang the fabric",
+    "members": [
+      {
+        "name": "Touria Tazi",
+        "born": "1973-04-06",
+        "status": "Organizer",
+        "skill": "Logistics"
+      },
+      {
+        "name": "Rachid Bennouna",
+        "born": "1988-07-17",
+        "status": "ActiveMember",
+        "skill": "Strategy"
+      },
+      {
+        "name": "Houda Sebti",
+        "born": "2000-10-28",
+        "status": "RegularMember",
+        "skill": "Mentorship"
+      },
+      {
+        "name": "Marwan Ziani",
+        "born": "2001-01-11",
+        "status": "NewMember",
+        "skill": "CulturalWork"
+      }
+    ]
+  },
+  {
+    "slot": 1606,
+    "clubId": "10000000-0000-0008-0010-000000000006",
+    "name": "La Greffe",
+    "cash": 750,
+    "governance": "Democratic",
+    "seat": "the shade house under the water tower",
+    "principle": "Reserve one afternoon for repairing the junior pitch",
+    "members": [
+      {
+        "name": "Ismail Bahi",
+        "born": "1978-11-15",
+        "status": "Organizer",
+        "skill": "Strategy"
+      },
+      {
+        "name": "Najat Sahli",
+        "born": "1985-02-26",
+        "status": "ActiveMember",
+        "skill": "Mentorship"
+      },
+      {
+        "name": "Leila Haddou",
+        "born": "1997-05-09",
+        "status": "RegularMember",
+        "skill": "CulturalWork"
+      },
+      {
+        "name": "Yassine Benomar",
+        "born": "2006-08-20",
+        "status": "NewMember",
+        "skill": "CommunityWork"
+      }
+    ]
+  },
+  {
+    "slot": 1607,
+    "clubId": "10000000-0000-0008-0010-000000000007",
+    "name": "Les Hublots",
+    "cash": 925,
+    "governance": "SingleLeader",
+    "seat": "the upstairs café at the freight pier",
+    "principle": "Print the last connection alongside the first train",
+    "members": [
+      {
+        "name": "Selim Benali",
+        "born": "1975-06-24",
+        "status": "Organizer",
+        "skill": "Mentorship"
+      },
+      {
+        "name": "Amina Kettani",
+        "born": "1990-09-07",
+        "status": "ActiveMember",
+        "skill": "CulturalWork"
+      },
+      {
+        "name": "Mounir Atmani",
+        "born": "1994-12-18",
+        "status": "RegularMember",
+        "skill": "CommunityWork"
+      },
+      {
+        "name": "Hafsa Zemmouri",
+        "born": "2003-03-01",
+        "status": "NewMember",
+        "skill": "Finance"
+      },
+      {
+        "name": "Asmae Tahiri",
+        "born": "1987-06-12",
+        "status": "RegularMember",
+        "skill": "Logistics"
+      },
+      {
+        "name": "Driss Bahja",
+        "born": "1993-09-23",
+        "status": "NewMember",
+        "skill": "Strategy"
+      }
+    ]
+  },
+  {
+    "slot": 1608,
+    "clubId": "10000000-0000-0008-0010-000000000008",
+    "name": "L’Entretien",
+    "cash": 650,
+    "governance": "CollectiveCouncil",
+    "seat": "the repair shed outside the roundhouse",
+    "principle": "Replace damaged equipment before paying for new designs",
+    "members": [
+      {
+        "name": "Imane Zaki",
+        "born": "1972-01-05",
+        "status": "Organizer",
+        "skill": "CulturalWork"
+      },
+      {
+        "name": "Amine Bennis",
+        "born": "1987-04-16",
+        "status": "ActiveMember",
+        "skill": "CommunityWork"
+      },
+      {
+        "name": "Mehdi Fahmi",
+        "born": "1999-07-27",
+        "status": "RegularMember",
+        "skill": "Finance"
+      },
+      {
+        "name": "Kenza Boussaid",
+        "born": "2000-10-10",
+        "status": "NewMember",
+        "skill": "Logistics"
+      }
+    ]
+  },
+  {
+    "slot": 1609,
+    "clubId": "10000000-0000-0008-0010-000000000009",
+    "name": "Le Signal Bleu",
+    "cash": 695,
+    "governance": "Democratic",
+    "seat": "the crossing keeper’s reading room",
+    "principle": "List every volunteer who stays after a home game",
+    "members": [
+      {
+        "name": "Nabil Nouri",
+        "born": "1977-08-14",
+        "status": "Organizer",
+        "skill": "CommunityWork"
+      },
+      {
+        "name": "Fatima El Amrani",
+        "born": "1984-11-25",
+        "status": "ActiveMember",
+        "skill": "Finance"
+      },
+      {
+        "name": "Mounia Belkadi",
+        "born": "1996-02-08",
+        "status": "RegularMember",
+        "skill": "Logistics"
+      },
+      {
+        "name": "Saad Bouzid",
+        "born": "2005-05-19",
+        "status": "NewMember",
+        "skill": "Strategy"
+      }
+    ]
+  },
+  {
+    "slot": 1610,
+    "clubId": "10000000-0000-0008-0010-00000000000a",
+    "name": "La Pagaie",
+    "cash": 720,
+    "governance": "CollectiveCouncil",
+    "seat": "the canoe repair dock next to the library",
+    "principle": "Let the youngest members plan the return times",
+    "members": [
+      {
+        "name": "Ahlam Bennani",
+        "born": "1974-03-23",
+        "status": "Organizer",
+        "skill": "Finance"
+      },
+      {
+        "name": "Othmane Badri",
+        "born": "1989-06-06",
+        "status": "ActiveMember",
+        "skill": "Logistics"
+      },
+      {
+        "name": "Siham Amari",
+        "born": "1993-09-17",
+        "status": "RegularMember",
+        "skill": "Strategy"
+      },
+      {
+        "name": "Younes Hamdi",
+        "born": "2002-12-28",
+        "status": "NewMember",
+        "skill": "Mentorship"
+      },
+      {
+        "name": "Rachida Jaber",
+        "born": "1986-03-11",
+        "status": "RegularMember",
+        "skill": "CulturalWork"
+      }
+    ]
+  },
+  {
+    "slot": 1611,
+    "clubId": "10000000-0000-0008-0010-00000000000b",
+    "name": "Le Séchoir",
+    "cash": 740,
+    "governance": "Democratic",
+    "seat": "the drying loft above the stationery shop",
+    "principle": "Let artists withdraw a sketch before the first run",
+    "members": [
+      {
+        "name": "Hamid Benali",
+        "born": "1979-10-04",
+        "status": "Organizer",
+        "skill": "Logistics"
+      },
+      {
+        "name": "Sanae Farhi",
+        "born": "1986-01-15",
+        "status": "ActiveMember",
+        "skill": "Strategy"
+      },
+      {
+        "name": "Nabil Zaki",
+        "born": "1998-04-26",
+        "status": "RegularMember",
+        "skill": "Mentorship"
+      },
+      {
+        "name": "Noura Hajjaj",
+        "born": "1999-07-09",
+        "status": "NewMember",
+        "skill": "CulturalWork"
+      }
+    ]
+  },
+  {
+    "slot": 1612,
+    "clubId": "10000000-0000-0008-0010-00000000000c",
+    "name": "La Rame Courte",
+    "cash": 605,
+    "governance": "SingleLeader",
+    "seat": "the short pier under the rowing balcony",
+    "principle": "Invite the other bank to a return game every spring",
+    "members": [
+      {
+        "name": "Rida Zeroual",
+        "born": "1976-05-13",
+        "status": "Organizer",
+        "skill": "Strategy"
+      },
+      {
+        "name": "Lamia Mokri",
+        "born": "1991-08-24",
+        "status": "ActiveMember",
+        "skill": "Mentorship"
+      },
+      {
+        "name": "Achraf Jalil",
+        "born": "1995-11-07",
+        "status": "RegularMember",
+        "skill": "CulturalWork"
+      },
+      {
+        "name": "Hajar Bensalem",
+        "born": "2004-02-18",
+        "status": "NewMember",
+        "skill": "CommunityWork"
+      }
+    ]
+  },
+  {
+    "slot": 1613,
+    "clubId": "10000000-0000-0008-0010-00000000000d",
+    "name": "Les Éclats",
+    "cash": 715,
+    "governance": "CollectiveCouncil",
+    "seat": "the old glaze mixing room",
+    "principle": "Show the pottery class how the stand pays for paint",
+    "members": [
+      {
+        "name": "Aziz Bakkali",
+        "born": "1973-12-22",
+        "status": "Organizer",
+        "skill": "Mentorship"
+      },
+      {
+        "name": "Fadoua Zemmouri",
+        "born": "1988-03-05",
+        "status": "ActiveMember",
+        "skill": "CulturalWork"
+      },
+      {
+        "name": "Sofiane Jalal",
+        "born": "2000-06-16",
+        "status": "RegularMember",
+        "skill": "CommunityWork"
+      },
+      {
+        "name": "Farah Ramzi",
+        "born": "2001-09-27",
+        "status": "NewMember",
+        "skill": "Finance"
+      }
+    ]
+  },
+  {
+    "slot": 1614,
+    "clubId": "10000000-0000-0008-0010-00000000000e",
+    "name": "Les Quais Jumeaux",
+    "cash": 780,
+    "governance": "Democratic",
+    "seat": "the two-platform canteen",
+    "principle": "Provide the same fare estimate to each shift",
+    "members": [
+      {
+        "name": "Nawal Hilali",
+        "born": "1978-07-03",
+        "status": "Organizer",
+        "skill": "CulturalWork"
+      },
+      {
+        "name": "Adnane Ayadi",
+        "born": "1985-10-14",
+        "status": "ActiveMember",
+        "skill": "CommunityWork"
+      },
+      {
+        "name": "Latifa El Fassi",
+        "born": "1997-01-25",
+        "status": "RegularMember",
+        "skill": "Finance"
+      },
+      {
+        "name": "Wassim Karimi",
+        "born": "2006-04-08",
+        "status": "NewMember",
+        "skill": "Logistics"
+      }
+    ]
+  },
+  {
+    "slot": 1615,
+    "clubId": "10000000-0000-0008-0010-00000000000f",
+    "name": "La Manivelle",
+    "cash": 630,
+    "governance": "SingleLeader",
+    "seat": "the winch store near the north wall",
+    "principle": "Preserve the first away receipt with its original price",
+    "members": [
+      {
+        "name": "Badr Ouali",
+        "born": "1975-02-12",
+        "status": "Organizer",
+        "skill": "CommunityWork"
+      },
+      {
+        "name": "Nisrine Bouali",
+        "born": "1990-05-23",
+        "status": "ActiveMember",
+        "skill": "Finance"
+      },
+      {
+        "name": "Malik Amrani",
+        "born": "1994-08-06",
+        "status": "RegularMember",
+        "skill": "Logistics"
+      },
+      {
+        "name": "Amal Choukri",
+        "born": "2003-11-17",
+        "status": "NewMember",
+        "skill": "Strategy"
+      }
+    ]
+  },
+  {
+    "slot": 1616,
+    "clubId": "10000000-0000-0008-0010-000000000010",
+    "name": "Le Canal Bas",
+    "cash": 575,
+    "governance": "Democratic",
+    "seat": "the lower irrigation office",
+    "principle": "Use an open meeting to share scarce home places",
+    "members": [
+      {
+        "name": "Hasna Mansouri",
+        "born": "1972-09-21",
+        "status": "Organizer",
+        "skill": "Finance"
+      },
+      {
+        "name": "Ali Kadiri",
+        "born": "1987-12-04",
+        "status": "ActiveMember",
+        "skill": "Logistics"
+      },
+      {
+        "name": "Samir Amine",
+        "born": "1999-03-15",
+        "status": "RegularMember",
+        "skill": "Strategy"
+      }
+    ]
+  },
+  {
+    "slot": 1617,
+    "clubId": "10000000-0000-0008-0010-000000000011",
+    "name": "La Planche",
+    "cash": 615,
+    "governance": "CollectiveCouncil",
+    "seat": "the drawing studio over the ticket desk",
+    "principle": "Leave a blank strip for a visiting group’s reply",
+    "members": [
+      {
+        "name": "Samira Oukacha",
+        "born": "1977-04-02",
+        "status": "Organizer",
+        "skill": "Logistics"
+      },
+      {
+        "name": "Reda Bouziane",
+        "born": "1984-07-13",
+        "status": "ActiveMember",
+        "skill": "Strategy"
+      },
+      {
+        "name": "Salim Rahali",
+        "born": "1996-10-24",
+        "status": "RegularMember",
+        "skill": "Mentorship"
+      },
+      {
+        "name": "Ikram Azzouzi",
+        "born": "2005-01-07",
+        "status": "NewMember",
+        "skill": "CulturalWork"
+      }
+    ]
+  },
+  {
+    "slot": 1618,
+    "clubId": "10000000-0000-0008-0010-000000000012",
+    "name": "Les Quatre Nœuds",
+    "cash": 590,
+    "governance": "SingleLeader",
+    "seat": "the rigging shed beside the repair quay",
+    "principle": "Let the makers sign the reverse of their scarf",
+    "members": [
+      {
+        "name": "Khalid Akdim",
+        "born": "1974-11-11",
+        "status": "Organizer",
+        "skill": "Strategy"
+      },
+      {
+        "name": "Soraya Mazouz",
+        "born": "1989-02-22",
+        "status": "ActiveMember",
+        "skill": "Mentorship"
+      },
+      {
+        "name": "Ismail El Hadi",
+        "born": "1993-05-05",
+        "status": "RegularMember",
+        "skill": "CulturalWork"
+      },
+      {
+        "name": "Loubna Benkirane",
+        "born": "2002-08-16",
+        "status": "NewMember",
+        "skill": "CommunityWork"
+      }
+    ]
+  },
+  {
+    "slot": 1619,
+    "clubId": "10000000-0000-0008-0010-000000000013",
+    "name": "Le Papier Fin",
+    "cash": 540,
+    "governance": "Democratic",
+    "seat": "the notebook stall near the lagoon",
+    "principle": "Keep a separate page for each first-time traveller",
+    "members": [
+      {
+        "name": "Najib Mansour",
+        "born": "1979-06-20",
+        "status": "Organizer",
+        "skill": "Mentorship"
+      },
+      {
+        "name": "Laila Haddadi",
+        "born": "1986-09-03",
+        "status": "ActiveMember",
+        "skill": "CulturalWork"
+      },
+      {
+        "name": "Oussama Afkir",
+        "born": "1998-12-14",
+        "status": "RegularMember",
+        "skill": "CommunityWork"
+      },
+      {
+        "name": "Safia El Kadi",
+        "born": "1999-03-25",
+        "status": "NewMember",
+        "skill": "Finance"
+      }
+    ]
+  },
+  {
+    "slot": 1620,
+    "clubId": "10000000-0000-0008-0010-000000000014",
+    "name": "La Voûte",
+    "cash": 555,
+    "governance": "CollectiveCouncil",
+    "seat": "the vaulted school hall",
+    "principle": "Offer indoor practice when the outdoor court closes",
+    "members": [
+      {
+        "name": "Aicha Naciri",
+        "born": "1976-01-01",
+        "status": "Organizer",
+        "skill": "CulturalWork"
+      },
+      {
+        "name": "Hassan Gharbi",
+        "born": "1991-04-12",
+        "status": "ActiveMember",
+        "skill": "CommunityWork"
+      },
+      {
+        "name": "Samy Massoud",
+        "born": "1995-07-23",
+        "status": "RegularMember",
+        "skill": "Finance"
+      }
+    ]
+  },
+  {
+    "slot": 1621,
+    "clubId": "10000000-0000-0008-0010-000000000015",
+    "name": "Les Deux Plateaux",
+    "cash": 585,
+    "governance": "SingleLeader",
+    "seat": "the scales room beside the unloading ramp",
+    "principle": "Post the group price and the cost per rider",
+    "members": [
+      {
+        "name": "Ilham Abbou",
+        "born": "1973-08-10",
+        "status": "Organizer",
+        "skill": "CommunityWork"
+      },
+      {
+        "name": "Hamza Ghanem",
+        "born": "1988-11-21",
+        "status": "ActiveMember",
+        "skill": "Finance"
+      },
+      {
+        "name": "Rania Azizi",
+        "born": "2000-02-04",
+        "status": "RegularMember",
+        "skill": "Logistics"
+      },
+      {
+        "name": "Tarik Benomar",
+        "born": "2001-05-15",
+        "status": "NewMember",
+        "skill": "Strategy"
+      }
+    ]
+  },
+  {
+    "slot": 1622,
+    "clubId": "10000000-0000-0008-0010-000000000016",
+    "name": "Le Billet Plié",
+    "cash": 625,
+    "governance": "Democratic",
+    "seat": "the station book exchange",
+    "principle": "Keep transfers together on a folded route sheet",
+    "members": [
+      {
+        "name": "Jamal Joundi",
+        "born": "1978-03-19",
+        "status": "Organizer",
+        "skill": "Finance"
+      },
+      {
+        "name": "Meriem Idrissi",
+        "born": "1985-06-02",
+        "status": "ActiveMember",
+        "skill": "Logistics"
+      },
+      {
+        "name": "Ahmed Rais",
+        "born": "1997-09-13",
+        "status": "RegularMember",
+        "skill": "Strategy"
+      },
+      {
+        "name": "Nada Benjelloun",
+        "born": "2006-12-24",
+        "status": "NewMember",
+        "skill": "Mentorship"
+      }
+    ]
+  },
+  {
+    "slot": 1623,
+    "clubId": "10000000-0000-0008-0010-000000000017",
+    "name": "La Courbe",
+    "cash": 480,
+    "governance": "CollectiveCouncil",
+    "seat": "the warehouse beside the river bend",
+    "principle": "Give the return trip a separate volunteer captain",
+    "members": [
+      {
+        "name": "Meryem Benali",
+        "born": "1975-10-28",
+        "status": "Organizer",
+        "skill": "Logistics"
+      },
+      {
+        "name": "Aymane Fikri",
+        "born": "1990-01-11",
+        "status": "ActiveMember",
+        "skill": "Strategy"
+      },
+      {
+        "name": "Latif Omari",
+        "born": "1994-04-22",
+        "status": "RegularMember",
+        "skill": "Mentorship"
+      }
+    ]
+  },
+  {
+    "slot": 1624,
+    "clubId": "10000000-0000-0008-0010-000000000018",
+    "name": "La Caisse Verte",
+    "cash": 660,
+    "governance": "Democratic",
+    "seat": "the fruit packing room at the junction",
+    "principle": "Offer spare seats to registered newcomers first",
+    "members": [
+      {
+        "name": "Yasmine Hamidi",
+        "born": "1972-05-09",
+        "status": "Organizer",
+        "skill": "Strategy"
+      },
+      {
+        "name": "Abdel Nouri",
+        "born": "1987-08-20",
+        "status": "ActiveMember",
+        "skill": "Mentorship"
+      },
+      {
+        "name": "Chayma Mansouri",
+        "born": "1999-11-03",
+        "status": "RegularMember",
+        "skill": "CulturalWork"
+      },
+      {
+        "name": "Bilal Ayoub",
+        "born": "2000-02-14",
+        "status": "NewMember",
+        "skill": "CommunityWork"
+      }
+    ]
+  },
+  {
+    "slot": 1625,
+    "clubId": "10000000-0000-0008-0010-000000000019",
+    "name": "Le Bois Clair",
+    "cash": 470,
+    "governance": "SingleLeader",
+    "seat": "the carpenters’ break room by the rampart",
+    "principle": "Audit the timber order before renewing the stand",
+    "members": [
+      {
+        "name": "Younes Ouaali",
+        "born": "1977-12-18",
+        "status": "Organizer",
+        "skill": "Mentorship"
+      },
+      {
+        "name": "Siham Amzil",
+        "born": "1984-03-01",
+        "status": "ActiveMember",
+        "skill": "CulturalWork"
+      },
+      {
+        "name": "Idriss Bennis",
+        "born": "1996-06-12",
+        "status": "RegularMember",
+        "skill": "CommunityWork"
+      },
+      {
+        "name": "Salwa Ait Said",
+        "born": "2005-09-23",
+        "status": "NewMember",
+        "skill": "Finance"
+      }
+    ]
+  },
+  {
+    "slot": 1626,
+    "clubId": "10000000-0000-0008-0010-00000000001a",
+    "name": "La Patte d’Oie",
+    "cash": 540,
+    "governance": "CollectiveCouncil",
+    "seat": "the cloth cutter’s landing",
+    "principle": "Let seamsters set aside one strip for repairs",
+    "members": [
+      {
+        "name": "Oumaima Lahlou",
+        "born": "1974-07-27",
+        "status": "Organizer",
+        "skill": "CulturalWork"
+      },
+      {
+        "name": "Anouar Adib",
+        "born": "1989-10-10",
+        "status": "ActiveMember",
+        "skill": "CommunityWork"
+      },
+      {
+        "name": "Fatiha Jabrane",
+        "born": "1993-01-21",
+        "status": "RegularMember",
+        "skill": "Finance"
+      }
+    ]
+  },
+  {
+    "slot": 1627,
+    "clubId": "10000000-0000-0008-0010-00000000001b",
+    "name": "Le Contrechamp",
+    "cash": 705,
+    "governance": "Democratic",
+    "seat": "the small screening room by the workshops",
+    "principle": "Ask the stand for permission before a public screening",
+    "members": [
+      {
+        "name": "Youness Hammadi",
+        "born": "1979-02-08",
+        "status": "Organizer",
+        "skill": "CommunityWork"
+      },
+      {
+        "name": "Hind Talbi",
+        "born": "1986-05-19",
+        "status": "ActiveMember",
+        "skill": "Finance"
+      },
+      {
+        "name": "Faycal Messaoudi",
+        "born": "1998-08-02",
+        "status": "RegularMember",
+        "skill": "Logistics"
+      },
+      {
+        "name": "Nassima Abbadi",
+        "born": "1999-11-13",
+        "status": "NewMember",
+        "skill": "Strategy"
+      },
+      {
+        "name": "Zakaria El Mansouri",
+        "born": "1983-02-24",
+        "status": "RegularMember",
+        "skill": "Mentorship"
+      }
+    ]
+  },
+  {
+    "slot": 1628,
+    "clubId": "10000000-0000-0008-0010-00000000001c",
+    "name": "Les Poutres",
+    "cash": 580,
+    "governance": "SingleLeader",
+    "seat": "the drafting table inside the union library",
+    "principle": "Check the shift roster before fixing the assembly",
+    "members": [
+      {
+        "name": "Abir Amrani",
+        "born": "1976-09-17",
+        "status": "Organizer",
+        "skill": "Finance"
+      },
+      {
+        "name": "Karim Mernissi",
+        "born": "1991-12-28",
+        "status": "ActiveMember",
+        "skill": "Logistics"
+      },
+      {
+        "name": "Mostafa Salmi",
+        "born": "1995-03-11",
+        "status": "RegularMember",
+        "skill": "Strategy"
+      },
+      {
+        "name": "Sabrina Zeroual",
+        "born": "2004-06-22",
+        "status": "NewMember",
+        "skill": "Mentorship"
+      }
+    ]
+  },
+  {
+    "slot": 1629,
+    "clubId": "10000000-0000-0008-0010-00000000001d",
+    "name": "Le Petit Tabouret",
+    "cash": 430,
+    "governance": "Democratic",
+    "seat": "the bench shop at the bridge approach",
+    "principle": "Keep a seat for the volunteer reading the minutes",
+    "members": [
+      {
+        "name": "Mehdi Hammou",
+        "born": "1973-04-26",
+        "status": "Organizer",
+        "skill": "Logistics"
+      },
+      {
+        "name": "Fatima Mouline",
+        "born": "1988-07-09",
+        "status": "ActiveMember",
+        "skill": "Strategy"
+      },
+      {
+        "name": "Zahra Amrane",
+        "born": "2000-10-20",
+        "status": "RegularMember",
+        "skill": "Mentorship"
+      }
+    ]
+  },
+  {
+    "slot": 1630,
+    "clubId": "10000000-0000-0008-0010-00000000001e",
+    "name": "Les Cahiers Cousus",
+    "cash": 495,
+    "governance": "CollectiveCouncil",
+    "seat": "the small book room above the orchard",
+    "principle": "Keep the names of the readers with each edition",
+    "members": [
+      {
+        "name": "Hakim Berrada",
+        "born": "1978-11-07",
+        "status": "Organizer",
+        "skill": "Strategy"
+      },
+      {
+        "name": "Kawtar Laghribi",
+        "born": "1985-02-18",
+        "status": "ActiveMember",
+        "skill": "Mentorship"
+      },
+      {
+        "name": "Imane Zemmouri",
+        "born": "1997-05-01",
+        "status": "RegularMember",
+        "skill": "CulturalWork"
+      },
+      {
+        "name": "Adil Ouarzazi",
+        "born": "2006-08-12",
+        "status": "NewMember",
+        "skill": "CommunityWork"
+      }
+    ]
+  },
+  {
+    "slot": 1631,
+    "clubId": "10000000-0000-0008-0010-00000000001f",
+    "name": "Le Parapet",
+    "cash": 585,
+    "governance": "Democratic",
+    "seat": "the stone steps at the coastal bend",
+    "principle": "Keep one afternoon free for the junior exhibition",
+    "members": [
+      {
+        "name": "Rachida Abbassi",
+        "born": "1975-06-16",
+        "status": "Organizer",
+        "skill": "Mentorship"
+      },
+      {
+        "name": "Noureddine Ziani",
+        "born": "1990-09-27",
+        "status": "ActiveMember",
+        "skill": "CulturalWork"
+      },
+      {
+        "name": "Yasmina Belkacem",
+        "born": "1994-12-10",
+        "status": "RegularMember",
+        "skill": "CommunityWork"
+      },
+      {
+        "name": "Anas Bouzid",
+        "born": "2003-03-21",
+        "status": "NewMember",
+        "skill": "Finance"
+      }
+    ]
+  },
+  {
+    "slot": 1632,
+    "clubId": "10000000-0000-0008-0010-000000000020",
+    "name": "La Navette Basse",
+    "cash": 640,
+    "governance": "CollectiveCouncil",
+    "seat": "the loom room below the courtyard",
+    "principle": "Post both drafts before deciding which cloth to buy",
+    "members": [
+      {
+        "name": "Mourad Bouzid",
+        "born": "1972-01-25",
+        "status": "Organizer",
+        "skill": "CulturalWork"
+      },
+      {
+        "name": "Asmae Saidi",
+        "born": "1987-04-08",
+        "status": "ActiveMember",
+        "skill": "CommunityWork"
+      },
+      {
+        "name": "Basma El Alami",
+        "born": "1999-07-19",
+        "status": "RegularMember",
+        "skill": "Finance"
+      },
+      {
+        "name": "Ahmed Jaziri",
+        "born": "2000-10-02",
+        "status": "NewMember",
+        "skill": "Logistics"
+      }
+    ]
+  }
+]

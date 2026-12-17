@@ -88,6 +88,7 @@ public static class CircuitStarts
         return Describe(CountryWorld(registry,CampaignFactory.PilotRandomSeed),registry).ToList().AsReadOnly();
     }
 
+    public const string Morocco = "terrace-zellij";
     public const string Brazil = "terrace-varzea";
     public const string Israel = "terrace-carmel";
     public const string Italy = "terrace-filigrana";

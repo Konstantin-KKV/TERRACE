@@ -11,7 +11,7 @@ public sealed class RegionalPrinciplesTests
         var assembly=typeof(RegionalCircuitCampaign).Assembly;
         var files=assembly.GetManifestResourceNames().Where(n=>n.StartsWith("Terrace.Content.regional",StringComparison.Ordinal)
             && n.EndsWith("-groups.json",StringComparison.Ordinal)).ToArray();
-        Assert.True(files.Length>=17);
+        Assert.True(files.Length>=18);
         var seen=0;
         foreach(var file in files)
         {
@@ -28,7 +28,7 @@ public sealed class RegionalPrinciplesTests
                 seen++;
             }
         }
-        Assert.True(seen>=381);
+        Assert.True(seen>=413);
     }
 
     [Fact]
@@ -58,7 +58,7 @@ public sealed class RegionalPrinciplesTests
                 }
             }
         }
-        Assert.True(translated>=291 && named>=90);
+        Assert.True(translated>=323 && named>=90);
         const string custom="the last stop kiosk, downstairs";
         Assert.Equal(custom,RegionalPrinciples.MeetingPlace(custom,true));
         Assert.Equal("Киоск на конечной",RegionalPrinciples.MeetingPlace("the last stop kiosk",true));

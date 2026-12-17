@@ -16,6 +16,7 @@ public static class CityJourneyRegistry
     private static readonly CountryId Serbia = new(new Guid("71000000-0000-0008-0001-000000000001"));
     private static readonly CountryId Kosovo = new(new Guid("71000000-0000-0008-0008-000000000001"));
     private static readonly CountryId Albania = new(new Guid("71000000-0000-0008-0009-000000000001"));
+    private static readonly CountryId Morocco = new(new Guid("71000000-0000-0008-0010-000000000001"));
     private static readonly CountryId Brazil = new(new Guid("71000000-0000-0008-000f-000000000001"));
     private static readonly CountryId Israel = new(new Guid("71000000-0000-0008-000e-000000000001"));
     private static readonly CountryId Italy = new(new Guid("71000000-0000-0008-000d-000000000001"));
@@ -30,7 +31,7 @@ public static class CityJourneyRegistry
 
     private static CityPosition Point(int country, int slot, int feature, double latitude, double longitude) =>
         new(new CityId(new Guid($"72000000-0000-0008-{country:x4}-{slot:x12}")),
-            country switch { 1 => Serbia, 2 => Germany, 3 => Belarus, 4 => Bosnia, 5 => Spain, 6 or 7 => UnitedKingdom, 8 => Kosovo, 9 => Albania, 10 => Cyprus, 11 => Turkiye, 12 => Ukraine, 13 => Italy, 14 => Israel, 15 => Brazil, _ => throw new ArgumentOutOfRangeException(nameof(country)) },
+            country switch { 1 => Serbia, 2 => Germany, 3 => Belarus, 4 => Bosnia, 5 => Spain, 6 or 7 => UnitedKingdom, 8 => Kosovo, 9 => Albania, 10 => Cyprus, 11 => Turkiye, 12 => Ukraine, 13 => Italy, 14 => Israel, 15 => Brazil, 16 => Morocco, _ => throw new ArgumentOutOfRangeException(nameof(country)) },
             feature, latitude, longitude);
 
     public static IReadOnlyDictionary<CityId, CityPosition> Positions { get; } = new CityPosition[]
@@ -213,6 +214,34 @@ public static class CityJourneyRegistry
         Point(15, 33, 3386496, -5.09, -42.80), // Teresina
         Point(15, 34, 3454244, -31.77, -52.34), // Pelotas
         Point(15, 35, 3463478, -12.27, -38.97), // Feira de Santana
+        Point(16, 1, 2553604, 33.59, -7.61), // Casablanca
+        Point(16, 2, 2561668, 30.42, -9.60), // Agadir
+        Point(16, 3, 2538475, 34.01, -6.83), // Rabat
+        Point(16, 4, 2548885, 34.03, -5.00), // Fes
+        Point(16, 5, 2542997, 31.63, -8.00), // Marrakesh
+        Point(16, 6, 2530335, 35.77, -5.80), // Tangier
+        Point(16, 7, 2542715, 33.89, -5.55), // Meknes
+        Point(16, 8, 2540483, 34.68, -1.91), // Oujda
+        Point(16, 9, 2544571, 34.26, -6.58), // Kenitra
+        Point(16, 10, 2528910, 35.58, -5.37), // Tétouan
+        Point(16, 11, 2537763, 34.05, -6.80), // Salé
+        Point(16, 12, 2537881, 32.30, -9.24), // Safi
+        Point(16, 13, 2542051, 33.69, -7.38), // Mohammedia
+        Point(16, 14, 2550078, 33.26, -8.51), // El Jadida
+        Point(16, 15, 2555745, 32.34, -6.35), // Beni Mellal
+        Point(16, 16, 2541479, 35.17, -2.93), // Nador
+        Point(16, 17, 2529317, 34.21, -4.01), // Taza
+        Point(16, 18, 2537406, 33.00, -7.62), // Settat
+        Point(16, 19, 2556272, 33.27, -7.59), // Berrechid
+        Point(16, 20, 2543549, 35.19, -6.16), // Larache
+        Point(16, 21, 2555467, 34.92, -2.32), // Berkane
+        Point(16, 22, 2529649, 30.47, -8.88), // Taroudant
+        Point(16, 23, 2549263, 31.51, -9.77), // Essaouira
+        Point(16, 24, 2540850, 30.92, -6.89), // Ouarzazate
+        Point(16, 25, 2544248, 32.88, -6.91), // Khouribga
+        Point(16, 26, 2544333, 32.93, -5.66), // Khenifra
+        Point(16, 27, 2537545, 33.83, -4.83), // Sefrou
+        Point(16, 28, 2558545, 35.25, -3.94), // Al Hoceïma
         Point(8, 1, 786714, 42.67, 21.17), // Pristina
         Point(8, 2, 786712, 42.21, 20.74), // Prizren
         Point(8, 3, 790674, 42.46, 21.47), // Gjilan
@@ -368,7 +397,7 @@ public static class CityJourneyRegistry
             pair => Estimate(pair.origin, pair.destination)));
 
     public static bool Covers(WorldState world) => world.Countries.ContainsKey(Serbia) || world.Countries.ContainsKey(Germany) || world.Countries.ContainsKey(Belarus) || world.Countries.ContainsKey(Bosnia) || world.Countries.ContainsKey(Spain) || world.Countries.ContainsKey(UnitedKingdom)
-        || world.Countries.ContainsKey(Kosovo) || world.Countries.ContainsKey(Albania) || world.Countries.ContainsKey(Cyprus) || world.Countries.ContainsKey(Turkiye) || world.Countries.ContainsKey(Ukraine) || world.Countries.ContainsKey(Italy) || world.Countries.ContainsKey(Israel) || world.Countries.ContainsKey(Brazil);
+        || world.Countries.ContainsKey(Kosovo) || world.Countries.ContainsKey(Albania) || world.Countries.ContainsKey(Cyprus) || world.Countries.ContainsKey(Turkiye) || world.Countries.ContainsKey(Ukraine) || world.Countries.ContainsKey(Italy) || world.Countries.ContainsKey(Israel) || world.Countries.ContainsKey(Brazil) || world.Countries.ContainsKey(Morocco);
 
     public static CityJourney? Between(CityId origin, CityId destination) =>
         Routes.Value.TryGetValue((origin, destination), out var route) ? route : null;
@@ -388,6 +417,11 @@ public static class CityJourneyRegistry
 
     // A conservative pool of fictional block tickets. A town outside the
     // selected YHT corridors can still have other real-world rail services.
+    // Al Atlas corridor subset, ONCF timetable of December 2025.
+    private static bool ZellijStop(CityId city) => Positions.TryGetValue(city,out var position) &&
+        position.Country==Morocco && position.GeoNamesId is 2542997 or 2537406 or 2556272 or 2553604 or
+            2542051 or 2538475 or 2537763 or 2544571 or 2542715 or 2548885;
+
     private static bool TurnaStop(CityId city) => Positions.TryGetValue(city,out var position) &&
         position.Country==Turkiye && position.GeoNamesId is 745044 or 745028 or 323786 or 315202 or 306571 or 300619;
 
@@ -395,8 +429,10 @@ public static class CityJourneyRegistry
     {
         var calendar=world.RegisterFor(from)?.Schedule;
         if(calendar?.CoachNetwork==true) return true;
-        if(game.Kind!=FootballFixtureKind.Club || calendar?.TurnaPlayoff!=true || ForVisitor(world,from,game) is not { } pair) return false;
-        return pair.Origin.Id==pair.Destination.Id || !TurnaStop(pair.Origin.Id) || !TurnaStop(pair.Destination.Id);
+        if(game.Kind!=FootballFixtureKind.Club || calendar is not { TurnaPlayoff:true } and not { UseAwayGoals:true } ||
+            ForVisitor(world,from,game) is not { } pair) return false;
+        bool Stop(CityId city)=>calendar.UseAwayGoals ? ZellijStop(city) : TurnaStop(city);
+        return pair.Origin.Id==pair.Destination.Id || !Stop(pair.Origin.Id) || !Stop(pair.Destination.Id);
     }
 
     private static CityJourney Estimate(CityPosition origin, CityPosition destination)

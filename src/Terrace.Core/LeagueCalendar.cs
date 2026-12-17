@@ -46,7 +46,7 @@ public sealed partial record LeagueCalendar(int Code, Guid Lower, string TopName
             && days.SequenceEqual(days.Distinct().Order());
         if (pack.Regions.Count != 1 || (Code,pack.Key) is not
             ((1,"terrace-danube") or (2,"terrace-rhine") or (3,"terrace-berezina") or (4,"terrace-neretva") or (5,"terrace-ibai")
-             or (6,"terrace-firth") or (7,"terrace-lough") or (8,"terrace-drini") or (9,"terrace-lana") or (10,"terrace-mesaoria") or (11,"terrace-turna") or (12,"terrace-vatra") or (13,"terrace-filigrana") or (14,"terrace-carmel") or (15,"terrace-varzea"))
+             or (6,"terrace-firth") or (7,"terrace-lough") or (8,"terrace-drini") or (9,"terrace-lana") or (10,"terrace-mesaoria") or (11,"terrace-turna") or (12,"terrace-vatra") or (13,"terrace-filigrana") or (14,"terrace-carmel") or (15,"terrace-varzea") or (16,"terrace-zellij"))
             || pack.Regions[0].Competition != Upper.Value || Lower == Guid.Empty || Second == Upper
             || string.IsNullOrWhiteSpace(TopName) || string.IsNullOrWhiteSpace(FeederName))
             throw new InvalidDataException("Invalid country calendar.");

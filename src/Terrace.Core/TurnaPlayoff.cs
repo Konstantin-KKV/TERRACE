@@ -24,18 +24,23 @@ public sealed partial record LeagueCalendar
     public static bool IsPlayoffGame(Fixture f) => f.Id.Value.ToString("N").StartsWith("8e0b0000",StringComparison.Ordinal);
 
     // Shootouts draw no campaign identifiers. The match score remains the score before kicks.
-    // The pair of return games has no away-goal preference.
+    // With two matches the aggregate also resolves all unequal point
+    // totals. Only Zellij then compares away goals, before penalties.
     public static ClubId Decider(int seed,Fixture last,Fixture? first,out bool kicks)
     {
         if(last.Result is not { } end || first!=null && (first.Result==null ||
             first.AwayClubId!=last.HomeClubId || first.HomeClubId!=last.AwayClubId))
             throw new InvalidOperationException("The tie needs both results in the right order.");
         var margin=end.HomeGoals-end.AwayGoals;
-        if(first?.Result is { } start) margin+=start.AwayGoals-start.HomeGoals;
+        if(first?.Result is { } start)
+        {
+            margin+=start.AwayGoals-start.HomeGoals;
+            if(margin==0 && IsZellijGame(last)) margin=start.AwayGoals-end.AwayGoals;
+        }
         kicks=margin==0;
         if(kicks)
         {
-            var series=IsItalianTie(last) ? "filigrana" : IsChallengeGame(last) ? "vatra" : "turna";
+            var series=IsZellijGame(last) ? "zellij" : IsItalianTie(last) ? "filigrana" : IsChallengeGame(last) ? "vatra" : "turna";
             var key=FormattableString.Invariant($"{series}/1/{seed}/{last.Id.Value:N}/{last.HomeClubId.Value:N}/{last.AwayClubId.Value:N}");
             margin=(SHA256.HashData(Encoding.UTF8.GetBytes(key))[0]&1)==1 ? 1 : -1;
         }

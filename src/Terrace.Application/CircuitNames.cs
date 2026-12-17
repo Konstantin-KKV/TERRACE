@@ -8,6 +8,18 @@ public static class CircuitNames
 {
     private static readonly Dictionary<CityId,string> Search=new()
     {
+        [Key(16,1)]="Casa الدار البيضاء Каса-Бланка Dar El Beida",
+        [Key(16,2)]="أكادير Agadir",
+        [Key(16,3)]="الرباط Rabat",
+        [Key(16,4)]="Fès Fez فاس",
+        [Key(16,5)]="Marrakech مراكش",
+        [Key(16,6)]="Tanger Tánger طنجة",
+        [Key(16,7)]="Meknès مكناس",
+        [Key(16,8)]="وجدة",
+        [Key(16,9)]="Kénitra القنيطرة",
+        [Key(16,10)]="Tetouan تطوان",
+        [Key(16,11)]="Sale سلا",
+        [Key(16,28)]="Al Hoceima الحسيمة",
         [Key(15,1)]="Sao Paulo Sampa Сан Паулу",
         [Key(15,2)]="Porto Alegre POA Порту Алегри",
         [Key(15,3)]="Salvador Bahia Салвадор Баия",
@@ -86,6 +98,9 @@ public static class CircuitNames
     public static string OtherNames(CityId city) => Search.GetValueOrDefault(city,"");
     public static string Context(Guid association,bool ru)
     {
+        if(association==new Guid("76000000-0000-0008-0010-000000000001"))
+            return ru ? "Zellij · вымышленная лига. 30 туров, затем стыки. При равной сумме важны голы в гостях."
+                : "Zellij · fictional league. 30 rounds, then play-offs. Away goals break aggregate ties.";
         if(association==new Guid("76000000-0000-0008-000f-000000000001"))
             return ru ? "Várzea · вымышленная лига. 19 туров в 2026 году, затем 38. При равенстве очков важны победы."
                 : "Várzea · fictional league. 19 rounds in 2026, then 38. Wins break points ties.";
