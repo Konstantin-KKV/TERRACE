@@ -50,7 +50,7 @@ public sealed partial class CampaignSimulator
             Add(CareerCommitmentKind.HelpGroup, "Take a workshop shift with the group");
             if (status is MembershipStatus.RegularMember or MembershipStatus.ActiveMember)
                 Add(CareerCommitmentKind.Promote, status == MembershipStatus.RegularMember ? "Take an active member role" : "Take an organizer role");
-            if (status == MembershipStatus.Organizer)
+            if (status == MembershipStatus.Organizer && !career.DeclinedOffice(id))
                 Add(CareerCommitmentKind.StandForOffice, "Stand for leadership");
             if (status is MembershipStatus.ActiveMember or MembershipStatus.Organizer or MembershipStatus.Veteran)
                 Add(CareerCommitmentKind.Retire, "Step back into a veteran role");

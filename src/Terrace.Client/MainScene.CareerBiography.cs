@@ -7,6 +7,10 @@ using Terrace.Simulation;
 
 public partial class MainScene
 {
+    private string OfficeReplyCaption(OfficePreference reply) => _world.Organizations[reply.Group].Name+"   /   "+
+        (reply.Decline ? BiographyText("Declined leadership","Отказ от руководства")
+            : BiographyText("Available for nomination","Согласие на выдвижение"));
+
     private string PassportCountry(string country) => !_russian ? country : country switch
     {
         "Russia" => "Россия",
@@ -501,6 +505,8 @@ public partial class MainScene
             return AwayDayLabel(away.Choice, away.Outcome == record.Id ? away.Result : null);
         if (record.Type==StandRelief.Helped && _world.StandBreaks.FirstOrDefault(b=>b.Cover?.Proof==record.Id) is { } duty)
             return DutyText(duty,record.Type);
+        if (record.Type==OfficePreference.Evidence && career.OfficeChoices?.Find(r=>r.Entry(career).Id==record.Id) is { } answer)
+            return OfficeReplyCaption(answer);
         if (record.Type==CivilPosting.Evidence && career.Postings?.Find(p=>p.Entry(career).Id==record.Id) is { } post)
             return PostingCaption(post);
         if (record.Type == "PersonalShiftChanged" && career.WorkChanges?.FirstOrDefault(change => change.RecordId == record.Id) is { } shift)

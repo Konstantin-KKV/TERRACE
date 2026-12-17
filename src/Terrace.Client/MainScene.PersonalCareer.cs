@@ -1488,6 +1488,23 @@ public partial class MainScene
                     $"Заявка от {MatchDate(submitted.On)} · ждём решения"));
 
         var choices = _simulator.PersonalProgressionChoices(organization.Id);
+        if (_simulator.PreviewOfficeReply(organization.Id) is { } reply)
+        {
+            var title=reply.Decline ? BiographyText("Decline leadership","Отказаться от руководства")
+                : BiographyText("Allow my nomination","Разрешить выдвижение");
+            var helper=reply.Decline ? BiographyText("You can be considered for leadership. You may stay a member without standing.",
+                "Вас могут рассмотреть на пост руководителя. Можно остаться в группе без выдвижения.")
+                : BiographyText("You declined this office. Your other responsibilities stay the same.",
+                    "Вы отказались от должности. Остальные обязанности в группе сохраняются.");
+            OverviewLabel(left,helper,18,Ink).Name="office-consent";
+            RoomLink(left,title,()=>RunCareerAction(()=>
+            {
+                _simulator.AnswerOffice(reply);
+                return OfficeReplyCaption(reply);
+            },"read-membership")).Name=reply.Decline?"office-no":"office-yes";
+        }
+        else if(career.DeclinedOffice(organization.Id))
+            OverviewLabel(left,BiographyText("You are unavailable for leadership here.","Вы отказались от руководства этой группой."),18,MutedInk);
         var roles = choices.Where(item => item.Counterpart is null)
             .OrderBy(item => item.Kind is CareerCommitmentKind.Resign or CareerCommitmentKind.Retire).ToList();
         if (roles.Count > 0)
@@ -1500,6 +1517,8 @@ public partial class MainScene
                 var label = choice.Kind switch
                 {
                     CareerCommitmentKind.Apply => BiographyText(choice.Label, $"Подать заявку в группу «{organization.Name}»"),
+                    CareerCommitmentKind.Retire when status==MembershipStatus.Veteran =>
+                        BiographyText("Take a break from active duties","Сделать перерыв в работе группы"),
                     CareerCommitmentKind.Retire => BiographyText(choice.Label, "Перейти в ветераны"),
                     CareerCommitmentKind.ReturnToActivity => BiographyText(choice.Label, "Вернуться к активной жизни в группе"),
                     CareerCommitmentKind.Promote => BiographyText(choice.Label, choice.Label == "Take an active member role"

@@ -539,7 +539,7 @@ public sealed partial class CampaignSimulator
 
     /// <summary>
     /// The single leadership eligibility rule: an existing character who supports the organization's club and holds a
-    /// regular, active, organizer, or veteran membership in it. Candidates, inactive, former, and expelled members cannot lead.
+    /// regular, active, organizer, or veteran membership in it. A personal refusal or retirement still takes precedence.
     /// </summary>
     public bool IsEligibleLeader(OrganizationId organizationId, CharacterId characterId) =>
         IsEligibleLeader(GetOrganization(organizationId), characterId);
@@ -621,7 +621,8 @@ public sealed partial class CampaignSimulator
         && organization.Members.TryGetValue(characterId, out var status)
         && CanLead(status)
         && character.SteppedBackOn is null
-        && !(_world.Career is { IsRetired: true } career && career.CharacterId == characterId);
+        && !(_world.Career is { } career && career.CharacterId==characterId &&
+            (career.IsRetired || career.DeclinedOffice(organization.Id)));
 
     /// <summary>Eligible members other than the current leader, in deterministic NPC preference order.</summary>
     private IReadOnlyList<CharacterId> SuccessionCandidates(Organization organization) =>
@@ -640,6 +641,8 @@ public sealed partial class CampaignSimulator
         var character = GetCharacter(characterId);
         if (_world.PrimaryClub(character.Id) != organization.ClubId)
             throw new InvalidOperationException($"{character.Name} does not support {organization.Name}'s club.");
+        if (_world.Career?.CharacterId==characterId && _world.Career.DeclinedOffice(organization.Id))
+            throw new InvalidOperationException("This member declined the leadership role.");
         if (!IsEligibleLeader(organization, characterId))
             throw new InvalidOperationException($"{character.Name} must be a current member to lead {organization.Name}.");
         if (organization.LeaderId == characterId)
