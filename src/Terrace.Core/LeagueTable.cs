@@ -65,8 +65,11 @@ public static class LeagueTable
                     overall[club].Deduction=stats.Points/2;
         }
 
+        // The Italian second division uses a mini-table over every club on the
+        // same points, before comparing overall goal difference and goals scored.
+        var italian=LeagueCalendar.ItalianSecond(season.CompetitionId);
         var keys = new Dictionary<ClubId, int[]>();
-        foreach (var group in season.Participants.GroupBy(club => (overall[club].Points, overall[club].GoalDifference, overall[club].GoalsFor)))
+        foreach (var group in season.Participants.GroupBy(club => (overall[club].Points, italian ? 0 : overall[club].GoalDifference, italian ? 0 : overall[club].GoalsFor)))
         {
             var members = group.ToList();
             var headToHead = members.Count > 1 ? Tally(members, played) : null;
@@ -74,7 +77,9 @@ public static class LeagueTable
             {
                 var stats = overall[club];
                 var h2h = headToHead?[club] ?? new Stats();
-                keys[club] = new[] { stats.Points, stats.GoalDifference, stats.GoalsFor, h2h.Points, h2h.GoalDifference, h2h.GoalsFor };
+                keys[club] = italian
+                    ? [stats.Points,h2h.Points,h2h.GoalDifference,stats.GoalDifference,stats.GoalsFor]
+                    : new[] { stats.Points, stats.GoalDifference, stats.GoalsFor, h2h.Points, h2h.GoalDifference, h2h.GoalsFor };
             }
         }
 
@@ -93,7 +98,7 @@ public static class LeagueTable
             var levelWithPrevious = index > 0 && rows[index - 1].SeparatedFromNextBy == StandingsCriterion.Level;
             StandingsCriterion? separation = index + 1 == ordered.Count ? null
                 : pool?.Contains(club) != pool?.Contains(ordered[index + 1]) ? StandingsCriterion.DivisionSplit
-                : FirstDifference(keys[club], keys[ordered[index + 1]]);
+                : FirstDifference(keys[club], keys[ordered[index + 1]],italian);
             var position = levelWithPrevious ? rows[index - 1].Position : index + 1;
             var shared = levelWithPrevious || separation == StandingsCriterion.Level;
             var stats = overall[club];
@@ -119,11 +124,18 @@ public static class LeagueTable
         return 0;
     }
 
-    private static StandingsCriterion FirstDifference(int[] above, int[] below)
+    private static StandingsCriterion FirstDifference(int[] above, int[] below, bool italian)
     {
         for (var index = 0; index < above.Length; index++)
             if (above[index] != below[index])
-                return (StandingsCriterion)index;
+                return italian ? index switch
+                {
+                    1=>StandingsCriterion.HeadToHeadPoints,
+                    2=>StandingsCriterion.HeadToHeadGoalDifference,
+                    3=>StandingsCriterion.GoalDifference,
+                    4=>StandingsCriterion.GoalsScored,
+                    _=>StandingsCriterion.Points
+                } : (StandingsCriterion)index;
         return StandingsCriterion.Level;
     }
 
