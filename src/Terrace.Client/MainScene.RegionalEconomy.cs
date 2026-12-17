@@ -210,7 +210,7 @@ public partial class MainScene
             link.TooltipText = FixtureLabel(game);
             var route = _simulator.RegionalJourneyFor(group.Id, game.Id);
             var gameLine = route == null ? _world.VenueOf(game).Ground
-                : BiographyText($"{route.Kilometres} km · {route.Minutes} min each way", $"{route.Kilometres} км · {route.Minutes} мин в пути");
+                : BiographyText($"{route.Kilometres} km · {TravelDuration(route.Minutes)} each way", $"{route.Kilometres} км · {TravelDuration(route.Minutes)} в пути");
             var journey = OverviewLabel(row, gameLine, 18, Ink);
             journey.SizeFlagsHorizontal = SizeFlags.ExpandFill;
             journey.VerticalAlignment = VerticalAlignment.Center;

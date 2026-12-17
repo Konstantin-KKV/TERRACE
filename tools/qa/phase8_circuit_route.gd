@@ -214,7 +214,21 @@ func run() -> void:
             seasons[int(lower)].ParticipantClubIds.has(origin.Club) and planned.size()==686 and
             planned.filter(func(f):return f.HomeClubId==origin.Club or f.AwayClubId==origin.Club).size()==(38 if lower else 34),
             "Wrong district or Turkish draw"):return
-        if not await calendar_member(loaded,actor):return
+        if not await click("season-away-action",true) or not await click("room-open-fixture-plan",true):return
+        if not lower and not other and not check(choose("14 h 25 min","14 ч 25 мин") in named_control("serrandia-journey").text,
+            "The 865-minute trip is not shown in hours and minutes"):return
+        if not check(find_button("travel-preview-away-rail",true)==null and find_button("travel-preview-shared-bus",true)!=null,
+            "Expected local bus and no rail"):return
+        if not await click("travel-preview-shared-bus",true) or not await capture("06a-bus.png"):return
+        if not await click("travel-pay-shared-bus",true):return
+        var paid:=await read_pointer_save()
+        var bus:Array=paid.MatchdayPlans.filter(func(p):return p.OrganizationId==origin.Group and p.FixtureId==before_city)
+        if not check(bus.size()==1 and bus[0].OptionId=="shared-bus" and bus[0].Capacity==4 and
+            paid.Transactions.any(func(t):return t.Id==bus[0].TransactionId and t.Amount==-bus[0].Cost),
+            "Paid bus did not match atlas fixture"):return
+        if not await calendar_member(paid,actor):return
+        var saved:=await read_pointer_save()
+        if not check(saved.MatchdayPlans.has(bus[0]),"Personal career lost the group bus"):return
         print("GODOT TURNA PASS ",choose("EN","RU")," ",root.size," start=",target," teams=38 games=686 member=1 reload=2")
         root.close_requested.emit()
         return

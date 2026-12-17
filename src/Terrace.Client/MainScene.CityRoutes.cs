@@ -92,8 +92,8 @@ public partial class MainScene
         _routeCaption.Text = start >= 0 && start != selected
             && CityJourneyRegistry.Between(cities[start].Ids.Single(),cities[selected].Ids.Single()) is { } fare
                 ? $"{_plotPoints[start].City} → {_plotPoints[selected].City}   /   " + BiographyText(
-                    $"{fare.Kilometres} km · {fare.Minutes} min · book {fare.BookingDays}d ahead",
-                    $"{fare.Kilometres} км · {fare.Minutes} мин · бронь за {fare.BookingDays} дн.")
+                    $"{fare.Kilometres} km · {TravelDuration(fare.Minutes)} · book {fare.BookingDays}d ahead",
+                    $"{fare.Kilometres} км · {TravelDuration(fare.Minutes)} · бронь за {fare.BookingDays} дн.")
                 : _plotPoints[selected].City + "   /   " + _plotPoints[selected].Ground;
         return true;
     }

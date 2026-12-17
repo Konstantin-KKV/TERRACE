@@ -33,6 +33,55 @@ public sealed partial class PersonalCareerPersistenceTests
     }
 
     [Theory]
+    [InlineData(1106,1107,true)]
+    [InlineData(1106,1117,false)]
+    [InlineData(1102,1112,true)]
+    [InlineData(1113,1101,true)]
+    public void Turna_transport_is_offered_by_city_pair_and_never_switches_a_paid_seat(int start,int host,bool bus)
+    {
+        var party=EditorialRegister.Group(start);
+        var w=CircuitStarts.CreateCountry(CircuitStarts.Turkiye,99,party);
+        var sim=CampaignSimulator.ForLivePilot(w);
+        var club=w.Organizations[party].ClubId;
+        var home=w.Organizations[EditorialRegister.Group(host)].ClubId;
+        var f=sim.UpcomingMatchdays(party).Single(g=>g.HomeClubId==home && g.AwayClubId==club);
+        var mode=bus ? LeagueCalendar.LocalBus : MatchdayPlanCatalog.AwayRail;
+        var privateMode=bus ? PersonalTravel.AwayBus : PersonalTravel.AwayRail;
+        var cost=sim.PreviewMatchdayOptions(party,f.Id);
+        var block=Assert.Single(cost,q=>q.Option.Id==mode);
+        Assert.Contains(cost,q=>q.Option.Id==MatchdayPlanCatalog.AwayCharter);
+        var oldSequence=w.IdentifierSequence;
+        Assert.Throws<InvalidOperationException>(()=>sim.ConfirmMatchdayPlan(party,f.Id,
+            bus ? MatchdayPlanCatalog.AwayRail : LeagueCalendar.LocalBus));
+        Assert.Equal(oldSequence,w.IdentifierSequence);
+        Assert.Null(block.UnavailableReason);
+        var receipt=sim.ConfirmMatchdayPlan(party,f.Id,mode);
+        var actor=w.Organizations[party].Members.Keys.OrderBy(i=>i.Value).ElementAt(2);
+        sim.BeginPersonalCareer(actor);
+        var offers=sim.PersonalTripOffers(f.Id);
+        var ordinary=Assert.Single(offers,t=>t.Travel==privateMode);
+        Assert.Equal(2,offers.Count);
+        Assert.Contains(offers,t=>t.Travel==PersonalTravel.AwayExpress);
+        Assert.Throws<InvalidOperationException>(()=>sim.BookPersonalTrip(f.Id,
+            bus ? PersonalTravel.AwayRail : PersonalTravel.AwayBus));
+        if(ordinary.UnavailableReason==null) sim.BookPersonalTrip(f.Id,ordinary.Travel);
+        else
+        {
+            Assert.True(ordinary.Hours>sim.PersonalFreeHours(f.Date),ordinary.UnavailableReason);
+            Assert.Throws<InvalidOperationException>(()=>sim.BookPersonalTrip(f.Id,ordinary.Travel));
+            Assert.Empty(w.Career!.Trips);
+        }
+        var loaded=CoastsLoad(w);
+        var after=CampaignSimulator.ForLivePilot(loaded);
+        var booking=after.MatchdayPlanFor(party,f.Id)!;
+        Assert.Equal((receipt.TransactionId,mode,block.Option.Cost),(booking.TransactionId,booking.OptionId,booking.Cost));
+        if(start==1106 && host==1107) Assert.Equal(PersonalTravel.AwayBus,Assert.Single(loaded.Career!.Trips).Travel);
+        if(ordinary.UnavailableReason==null) Assert.Equal(ordinary.Cost,Assert.Single(loaded.Career!.Trips).Cost);
+        Assert.Equal(after.RegionalJourneyFor(party,f.Id)!.Kilometres,ordinary.Kilometres);
+        Console.WriteLine($"TURNA TRIP {start} to {host} mode={mode} cost={booking.Cost} private={ordinary.Cost} h={ordinary.Hours} open={ordinary.UnavailableReason==null}");
+    }
+
+    [Theory]
     [InlineData(7)]
     [InlineData(99)]
     public void Turna_two_promote_directly_four_contest_the_third_teams_final(int seed)

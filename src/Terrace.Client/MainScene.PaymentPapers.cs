@@ -179,7 +179,7 @@ public partial class MainScene
         var destination = journey?.Destination ?? _world.VenueOf(fixture).City;
         if (string.IsNullOrWhiteSpace(origin) || string.IsNullOrWhiteSpace(destination)) return (null, null);
         var departure = PaperUi("departs", AtlasCityLabel(origin), MatchDate(fixture.Date));
-        if (journey is not null) departure += " · " + PaperUi("journey", journey.Kilometres, journey.Minutes);
+        if (journey is not null) departure += " · " + PaperUi("journey", journey.Kilometres, TravelDuration(journey.Minutes));
         return ($"{AtlasCityLabel(origin)} → {AtlasCityLabel(destination)}", departure);
     }
 
@@ -363,7 +363,7 @@ public partial class MainScene
             ["number"] = ("No. {0}", "№ {0}"),
             ["places"] = ("Places", "Мест"),
             ["departs"] = ("Departs {0} · {1}", "Отправление: {0}, {1}"),
-            ["journey"] = ("{0} km · {1} min each way", "{0} км · {1} мин в одну сторону"),
+            ["journey"] = ("{0} km · {1} each way", "{0} км · {1} в одну сторону"),
             ["fare"] = ("Booked fare", "Стоимость брони"),
             ["receipt"] = ("Receipt", "Квитанция"),
             ["funds"] = ("Funds", "Средства"),

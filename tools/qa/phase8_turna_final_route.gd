@@ -14,6 +14,8 @@ func capacity(before:Dictionary)->bool:
     if not await click("promotion-game-5",true) or not await click("match-programme",true):return false
     var venue:=node("programme-venue") as Label
     if not check(venue!=null and choose("NEUTRAL GROUND","НЕЙТРАЛЬНОЕ ПОЛЕ") in venue.text,"Final venue lost"):return false
+    if not check(text_visible(choose("Local bus","Рейсовый автобус")) and not text_visible(choose("Train ·","Поезд ·")),
+        "Wrong public fare at the neutral ground"):return false
     if not await capture_folio("02-final.png",node("programme-origin")):return false
     if not await click("campaign-advance-week",true) or not await click("campaign-save-command",true):return false
     if not await reload_career() or not await click("nav-world",true):return false

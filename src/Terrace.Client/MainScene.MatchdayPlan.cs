@@ -1118,8 +1118,8 @@ public partial class MainScene
         {
             var deadline = MatchDate(fixture.Date.AddDays(-journey.BookingDays));
             var route = _russian
-                ? $"{journey.Origin} → {journey.Destination} · {journey.Kilometres} км · {journey.Minutes} мин в одну сторону · последний день брони — {deadline}"
-                : $"{journey.Origin} → {journey.Destination} · {journey.Kilometres} km · {journey.Minutes} min each way · book by {deadline}";
+                ? $"{journey.Origin} → {journey.Destination} · {journey.Kilometres} км · {TravelDuration(journey.Minutes)} в одну сторону · последний день брони — {deadline}"
+                : $"{journey.Origin} → {journey.Destination} · {journey.Kilometres} km · {TravelDuration(journey.Minutes)} each way · book by {deadline}";
             OverviewLabel(ticket, route, 18, TerracePlanView.Pencil).Name = "serrandia-journey";
         }
 

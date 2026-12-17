@@ -255,6 +255,19 @@ public static class CityJourneyRegistry
         return (start, end, journey);
     }
 
+    // A conservative pool of fictional block tickets. A town outside the
+    // selected YHT corridors can still have other real-world rail services.
+    private static bool TurnaStop(CityId city) => Positions.TryGetValue(city,out var position) &&
+        position.Country==Turkiye && position.GeoNamesId is 745044 or 745028 or 323786 or 315202 or 306571 or 300619;
+
+    public static bool RegularBus(WorldState world, ClubId from, Fixture game)
+    {
+        var calendar=world.RegisterFor(from)?.Schedule;
+        if(calendar?.IslandPools==true) return true;
+        if(game.Kind!=FootballFixtureKind.Club || calendar?.TurnaPlayoff!=true || ForVisitor(world,from,game) is not { } pair) return false;
+        return pair.Origin.Id==pair.Destination.Id || !TurnaStop(pair.Origin.Id) || !TurnaStop(pair.Destination.Id);
+    }
+
     private static CityJourney Estimate(CityPosition origin, CityPosition destination)
     {
         if (origin.City == destination.City) return new CityJourney(10, 30, 1);

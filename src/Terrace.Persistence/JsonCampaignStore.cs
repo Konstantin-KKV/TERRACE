@@ -873,7 +873,7 @@ public sealed partial class JsonCampaignStore
             || (snapshot.FormatVersion == LinkedFormatVersion && snapshot.LinkedCircuit == null))
             throw new InvalidDataException("Invalid companion country or format.");
         if (snapshot.CircuitOrigin != null) world.BindCircuit(snapshot.CircuitOrigin,snapshot.LinkedCircuit);
-        CheckIslandTravel(snapshot.FormatVersion,world);
+        CheckRegionalTravel(snapshot.FormatVersion,world);
         RestoreStandMinutes(snapshot,world);
         RestoreArchiveLetters(snapshot,world);
         RestoreImprints(snapshot,world);
@@ -1504,7 +1504,7 @@ public sealed partial class JsonCampaignStore
         return result.RelatedEntityIds.SequenceEqual(new[] { fixture.Id.Value, fixture.HomeClubId.Value, fixture.AwayClubId.Value });
     }
 
-    private static void CheckIslandTravel(int version,WorldState world)
+    private static void CheckRegionalTravel(int version,WorldState world)
     {
         bool turna=world.CircuitOrigin?.Key==LeagueCalendar.Turna;
         if(turna && version<TurnaVersion || !turna && version==TurnaVersion)
@@ -1515,21 +1515,31 @@ public sealed partial class JsonCampaignStore
         var index=IndexFor(world);
         foreach(var plan in world.MatchdayPlans)
         {
-            bool local=world.Organizations.TryGetValue(plan.OrganizationId,out var owner) &&
-                world.RegisterFor(owner.ClubId)?.Schedule?.IslandPools==true;
             bool bus=plan.OptionId==LeagueCalendar.LocalBus;
-            if(local && plan.Venue==MatchdayVenue.Away && plan.OptionId is not (LeagueCalendar.LocalBus or "away-charter" or "away-fleet"))
+            if(!island && !bus && !turna) continue;
+            bool local=world.Organizations.TryGetValue(plan.OrganizationId,out var owner) &&
+                index.Fixtures[plan.FixtureId] is [var match] && CityJourneyRegistry.RegularBus(world,owner.ClubId,match);
+            if(island && local && plan.Venue==MatchdayVenue.Away && plan.OptionId is not (LeagueCalendar.LocalBus or "away-charter" or "away-fleet"))
                 throw new InvalidDataException("No rail or mixed allocations on the island.");
-            if(!bus && !local) continue;
+            // Preserve paid Turna rail receipts issued before the corridor restriction.
+            if(!bus && !local && !turna) continue;
             var charges=index.Transactions[plan.TransactionId];
             if(bus && (!local || plan.Venue!=MatchdayVenue.Away || plan.Capacity!=LeagueCalendar.BusSeats ||
                 charges.Count!=1 || charges[0].Amount!=-plan.Cost || charges[0].Date!=plan.ConfirmedOn ||
                 charges[0].Category!=AwayTravelLedgerCategory || charges[0].Source!=plan.OrganizationId.Value.ToString()) ||
                 charges.Any(t=>t.Destination==LeagueCalendar.BusFare)!=bus)
-                throw new InvalidDataException("Invalid island bus allocation or receipt.");
+                throw new InvalidDataException("Invalid regional bus allocation or receipt.");
         }
-        if(world.Career?.Trips.Any(t=>island ? t.Travel==PersonalTravel.AwayRail : t.Travel==PersonalTravel.AwayBus)==true)
-            throw new InvalidDataException("Unavailable personal transport for this circuit.");
+        if(world.Career is not { } career) return;
+        foreach(var trip in career.Trips)
+        {
+            if(island && trip.Travel==PersonalTravel.AwayRail)
+                throw new InvalidDataException("No rail in the island ticket pool.");
+            if(trip.Travel==PersonalTravel.AwayBus && !island &&
+                (!turna || index.Fixtures[trip.FixtureId] is not [var ticket] ||
+                 !CityJourneyRegistry.RegularBus(world,world.ClubAtEntry(career,trip.BookedOn,trip.BookedId),ticket)))
+                throw new InvalidDataException("Unavailable personal transport for this circuit.");
+        }
     }
 
     private static MatchdayPlan FromPlanSnapshot(MatchdayPlanSnapshot plan, WorldState world, int version)

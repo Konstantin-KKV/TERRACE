@@ -524,8 +524,8 @@ public sealed partial class CampaignSimulator
         if (venue != MatchdayVenue.Away) return domestic;
         bool foreign = _world.CountryOf(organization.ClubId) is { } origin
             && _world.CountryOf(fixture) is { } destination && origin.Id != destination.Id;
-        var island = !foreign && _world.RegisterFor(organization.ClubId)?.Schedule?.IslandPools==true;
-        var regular = foreign ? MatchdayPlanCatalog.CrossBorderOptions : island
+        var byRoad = !foreign && CityJourneyRegistry.RegularBus(_world,organization.ClubId,fixture);
+        var regular = foreign ? MatchdayPlanCatalog.CrossBorderOptions : byRoad
             ? domestic.Select(o=>o.Id==MatchdayPlanCatalog.AwayRail ? MatchdayPlanCatalog.SharedBus : o)
             : domestic;
         var fleet = foreign ? MatchdayPlanCatalog.ForeignFleet : MatchdayPlanCatalog.Fleet;
@@ -534,8 +534,8 @@ public sealed partial class CampaignSimulator
         var count = organization.Members.Count > CombinedTravel.SmallSeats ? FixtureRoster(organization, fixture).Count : 0;
         var offers = count > CombinedTravel.SmallSeats || filed?.OptionId == fleet.Id ? regular.Append(fleet) : regular;
         // Mixed allocations include rail blocks. The bus and the two
-        // charter sizes are the only group options in this competition.
-        if (island) return offers;
+        // charter sizes are the only group options on road itineraries.
+        if (byRoad) return offers;
         if (filed is not null) return filed.OptionId == mixed.Id ? offers.Append(mixed) : offers;
         if (CombinedTravel.ForRoster(mixed.Id, count) is null) return offers;
         var bundle = QuoteMatchdayOption(organization, mixed, fixture);

@@ -448,7 +448,8 @@ public sealed partial class CampaignSimulator
         {
             MatchdayVenue.Home => new[] { QuotePersonalTrip(career, fixture, PersonalTravel.HomeTicket) },
             MatchdayVenue.Away => new[] { QuotePersonalTrip(career, fixture,
-                    _world.CircuitOrigin?.Key==LeagueCalendar.Mesaoria ? PersonalTravel.AwayBus : PersonalTravel.AwayRail),
+                    CityJourneyRegistry.RegularBus(_world,_world.PrimaryClub(career.CharacterId),fixture)
+                        ? PersonalTravel.AwayBus : PersonalTravel.AwayRail),
                 QuotePersonalTrip(career, fixture, PersonalTravel.AwayExpress) },
             _ => []
         };
@@ -484,8 +485,8 @@ public sealed partial class CampaignSimulator
 
     private PersonalTripOffer QuotePersonalTrip(PersonalCareer career, Fixture fixture, PersonalTravel travel,ClubFollowing? other=null)
     {
-        bool island=_world.CircuitOrigin?.Key==LeagueCalendar.Mesaoria;
-        if(island && travel==PersonalTravel.AwayRail || !island && travel==PersonalTravel.AwayBus)
+        bool byRoad=CityJourneyRegistry.RegularBus(_world,other?.Other ?? _world.PrimaryClub(career.CharacterId),fixture);
+        if(byRoad && travel==PersonalTravel.AwayRail || !byRoad && travel==PersonalTravel.AwayBus)
             throw new InvalidOperationException("The selected service does not operate here.");
         var (label, amount, hours, side) = travel switch
         {

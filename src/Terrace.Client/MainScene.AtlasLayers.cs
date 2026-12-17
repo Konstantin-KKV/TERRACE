@@ -164,8 +164,8 @@ public partial class MainScene
                 go.AddThemeConstantOverride("icon_max_width", 32);
                 go.TooltipText = go.Text + "\n" + FixtureLabel(fixture);
                 if (trip != null)
-                    go.TooltipText += BiographyText($" · {trip.Kilometres} km · {trip.Minutes} min each way",
-                        $" · {trip.Kilometres} км · {trip.Minutes} мин в одну сторону");
+                    go.TooltipText += BiographyText($" · {trip.Kilometres} km · {TravelDuration(trip.Minutes)} each way",
+                        $" · {trip.Kilometres} км · {TravelDuration(trip.Minutes)} в одну сторону");
                 go.Alignment = HorizontalAlignment.Left;
                 go.SizeFlagsHorizontal = SizeFlags.ExpandFill;
             }

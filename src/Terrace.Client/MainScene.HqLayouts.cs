@@ -24,8 +24,19 @@ public partial class MainScene
             ClubPremises();
             Rule(2,2,257,colours.Palette.Accent,6);
             Badge(club.Id,10,14,89);
-            Text(club.Name.ToUpperInvariant(),104,53,145,35,Chalk);
-            Text(game.AtlasCityLabel(club.City),104,86,145,24,Dust,Body);
+            var title = club.Name.ToUpperInvariant();
+            int split = title.LastIndexOf(' ');
+            if (split > 0 && headline.GetStringSize(title, fontSize: 20).X > 145)
+            {
+                Text(title[..split],104,37,145,25,Chalk);
+                Text(title[(split+1)..],104,65,145,25,Chalk);
+                Text(game.AtlasCityLabel(club.City),104,92,145,21,Dust,Body);
+            }
+            else
+            {
+                Text(title,104,53,145,35,Chalk);
+                Text(game.AtlasCityLabel(club.City),104,86,145,24,Dust,Body);
+            }
             Rule(16,111,232,Dust);
             Meter(151,T("Confidence","Доверие"),group.LeadershipConfidence);
             Meter(222,T("Community","Репутация"),game._simulator.CommunityStanding(group.Id));
@@ -314,8 +325,13 @@ public partial class MainScene
             var visits = game._simulator.OrganizationPassport(group.Id);
             Photo(Cut("ref16",269,207,904,320) ?? Art("world_ground_gate")
                 ?? GD.Load<Texture2D>("res://art/supporter-register.jpg"),0,486,362,202,.72f);
-            if ((Cut("prod_hq",477,724,292,109) ?? Art("world_station_platform")) is { } train)
-                Photo(train,369,486,319,202);
+            var trip = away == null ? null : game._simulator.MatchdayPlanFor(group.Id,away.Id);
+            var road = away != null && (trip != null
+                ? trip.OptionId is LeagueCalendar.LocalBus or MatchdayPlanCatalog.AwayCharter or MatchdayPlanCatalog.AwayFleet or MatchdayPlanCatalog.InternationalCoach or MatchdayPlanCatalog.InternationalFleet
+                : CityJourneyRegistry.RegularBus(World,club.Id,away));
+            if ((road ? CoachPrint() ?? Art("world_ground_gate") :
+                    Cut("prod_hq",477,724,292,109) ?? Art("world_station_platform")) is { } travel)
+                Photo(travel,369,486,319,202);
             else
                 RailPrint();
             if ((Cut("ref07",558,239,753,261) ?? PhaseSixArt.Environment("print-workshop")) is { } tifo)
@@ -347,7 +363,6 @@ public partial class MainScene
             });
             Text(T("AWAY","ВЫЕЗД"),386,522,280,30,Chalk);
             Text(City(away),386,645,285,31,Chalk);
-            var trip = away == null ? null : game._simulator.MatchdayPlanFor(group.Id,away.Id);
             var action = away == null ? T("View the calendar","Календарь")
                 : trip != null ? T("Open booking","К брони") : T("Travel terms","Условия поездки");
             Text(action + "   →",386,676,285,22,Dust,Body);

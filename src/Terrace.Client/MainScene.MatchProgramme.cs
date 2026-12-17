@@ -65,17 +65,17 @@ public partial class MainScene
         right.CustomMinimumSize = new Vector2(360, 0);
         right.AddThemeConstantOverride("separation", 9);
         var journey = away && !played;
-        var key = journey && plan?.Cancellation == null && (rail || plan == null)
+        var bus = journey && plan == null && CityJourneyRegistry.RegularBus(_world,club.Id,game);
+        var key = journey && !bus && plan?.Cancellation == null && (rail || plan == null)
             ? (rail ? "world_station_platform" : "world_station_hall") : "world_ground_gate";
         Texture2D print = journey && plan?.Cancellation == null &&
-            plan?.OptionId is MatchdayPlanCatalog.AwayCharter or MatchdayPlanCatalog.InternationalCoach or MatchdayPlanCatalog.AwayFleet or MatchdayPlanCatalog.InternationalFleet
-                or CombinedTravel.Domestic or CombinedTravel.International
+            (bus || plan?.OptionId is LeagueCalendar.LocalBus or MatchdayPlanCatalog.AwayCharter or MatchdayPlanCatalog.InternationalCoach or MatchdayPlanCatalog.AwayFleet or MatchdayPlanCatalog.InternationalFleet
+                or CombinedTravel.Domestic or CombinedTravel.International)
             ? CoachPrint() : null;
         if (game.Result is { } final && mark != null)
         {
             // Art-only crops of the supporter photographs, leaving out the kit's mock ticket and lettering.
-            var win = final.HomeGoals > final.AwayGoals && club.Id == game.HomeClubId ||
-                final.HomeGoals < final.AwayGoals && club.Id == game.AwayClubId;
+            var win = ClubMargin(game,club.Id) > 0;
             if (away && plan?.Outcome?.LeftBehind.Count > 0)
                 print = rail ? TerraceKitArt.Photo("world_station_platform") : CoachPrint();
             else if (away && win)
@@ -366,6 +366,7 @@ public partial class MainScene
                         "Над сектором подняли наш баннер. На домашней трибуне — "),
                     MatchdayPlanCatalog.AwayRail or MatchdayPlanCatalog.InternationalRail =>
                         BiographyText("On the train to the away end: ", "В гостевом секторе — "),
+                    LeagueCalendar.LocalBus => BiographyText("On the scheduled bus: ", "Рейсовым автобусом приехали — "),
                     CombinedTravel.Domestic or CombinedTravel.International =>
                         TravelContract(plan.OptionId, plan.Capacity) + "  ·  ",
                     MatchdayPlanCatalog.AwayCharter or MatchdayPlanCatalog.InternationalCoach or MatchdayPlanCatalog.AwayFleet or MatchdayPlanCatalog.InternationalFleet =>

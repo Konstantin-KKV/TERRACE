@@ -440,8 +440,8 @@ public partial class MainScene
             && CityJourneyRegistry.Between(from.CityId,city.Ids.Single()) is { } trip)
         {
             OverviewLabel(_atlasFacts, BiographyText(
-                $"Simulated route · {trip.Kilometres} km · {trip.Minutes} min · book {trip.BookingDays}d ahead",
-                $"Маршрут в игре · {trip.Kilometres} км · {trip.Minutes} мин · бронь за {trip.BookingDays} дн."),17,MutedInk)
+                $"Simulated route · {trip.Kilometres} km · {TravelDuration(trip.Minutes)} · book {trip.BookingDays}d ahead",
+                $"Маршрут в игре · {trip.Kilometres} км · {TravelDuration(trip.Minutes)} · бронь за {trip.BookingDays} дн."),17,MutedInk)
                 .Name = "atlas-route-distance";
         }
         var register = new HBoxContainer { Name = "atlas-club-prints" };

@@ -435,8 +435,8 @@ public partial class MainScene
         if (journey is not null)
         {
             var path = AtlasCityLabel(journey.Origin) + " → " + AtlasCityLabel(journey.Destination);
-            var route = BiographyText($"{journey.Kilometres} km · {journey.Minutes} min each way",
-                $"{journey.Kilometres} км · {journey.Minutes} мин в одну сторону");
+            var route = BiographyText($"{journey.Kilometres} km · {TravelDuration(journey.Minutes)} each way",
+                $"{journey.Kilometres} км · {TravelDuration(journey.Minutes)} в одну сторону");
             OverviewLabel(board, path + "   /   " + route, 18, TerraceDesign.Text).Name = "serrandia-journey";
         }
         return quote =>
@@ -466,6 +466,14 @@ public partial class MainScene
         if (package.RailSeats > 0)
             parts.Add((compact ? "" : BiographyText("Rail ", "Поезд ")) + package.RailSeats);
         return string.Join(compact ? "+" : " + ", parts.Select(piece => piece.Replace(' ', '\u00A0')));
+    }
+
+    private string TravelDuration(int minutes)
+    {
+        if (minutes < 60) return BiographyText($"{minutes} min", $"{minutes} мин");
+        int hours = minutes / 60, part = minutes % 60;
+        return BiographyText($"{hours} h", $"{hours} ч")
+            + (part == 0 ? "" : BiographyText($" {part} min", $" {part} мин"));
     }
 
     private string TravelOrStandName(string optionId) => optionId switch
@@ -577,8 +585,9 @@ public partial class MainScene
         Stop(BiographyText("AWAY GROUND", "ГОРОД МАТЧА"), AtlasCityLabel(journey?.Destination ?? _world.VenueOf(fixture).City));
 
         if (fixture.Kind != FootballFixtureKind.NationalFriendly && _world.Clubs.TryGetValue(fixture.HomeClubId, out var host))
-            ClubPrint(cities, host, 53);
-        var photograph = !rail && booking is { Cancellation: null } ? CoachPrint() : null;
+            ClubPrint(cities, host.Id == group.ClubId ? _world.Clubs[fixture.AwayClubId] : host, 53);
+        var road = booking == null ? CityJourneyRegistry.RegularBus(_world,group.ClubId,fixture) : !rail && cancelled == null;
+        var photograph = road ? CoachPrint() ?? TerraceKitArt.Photo("world_ground_gate") : null;
         photograph ??= TerraceKitArt.Photo(key);
         if (photograph is not null)
         {
@@ -649,7 +658,7 @@ public partial class MainScene
             var bookingLine = deadline < _world.CurrentDate
                 ? BiographyText($"booking closed {MatchDate(deadline)}", $"бронь закрыта {MatchDate(deadline)}")
                 : BiographyText($"book by {MatchDate(deadline)}", $"бронь по {MatchDate(deadline)}");
-            entry = BiographyText($"{journey.Kilometres} km · {journey.Minutes} min each way", $"{journey.Kilometres} км · {journey.Minutes} мин в одну сторону")
+            entry = BiographyText($"{journey.Kilometres} km · {TravelDuration(journey.Minutes)} each way", $"{journey.Kilometres} км · {TravelDuration(journey.Minutes)} в одну сторону")
                 + " · " + bookingLine;
         }
         var manifest = new HBoxContainer { Name = "travel-manifest" };
