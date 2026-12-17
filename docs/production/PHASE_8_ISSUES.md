@@ -138,3 +138,4 @@ One fictional pilot has a fully signed cultural and civic print comparison. Othe
 - V155 corrected Russian ledger and archive headings for the depot shift. Current cooperation during an open debt is proven for the two local pilot rivals. International exhibitions and cross-cultural support still need separate evidence.
 - V156 eliminated guaranteed joint credit. All 99 NPC agreements still reached delivery in the seed-99 replay. Exercise other budgets and withdrawals before generalizing.
 - V157 corrected 20 untranslated meeting places caught by regression. Fictional crossing-free bus estimates cannot represent actual route restrictions.
+- V158 fixed the missing hosts at two tables, traced to excluding volunteered originals without a general culture skill. Greek and Turkish originals need native editorial review.

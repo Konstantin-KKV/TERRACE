@@ -380,3 +380,7 @@ Use the rail and coach slots from TERRACE_QA_BYLINE_OUT. Open the Belgrade partn
 ### Try the island
 
 Select Mesaoria, Keras or Two Tables. Search for Lefkoşa or Πύλα and browse Paphos. Return to your own away game and compare four scheduled seats with a charter. Check the bill again after reload. Follow the table through March and May.
+
+### Pick a proofreader
+
+Start as Fikret Yilmaz at Two Tables or Aris Savva at To Roloï. Add Türkçe and visit the Wednesday print table. With Ελληνικά too, choose between an extra hour and paying a reader. Inspect the personal receipt. Reserve a story evening with the group and compare the resulting museum copy with the originals.
