@@ -36,3 +36,23 @@ With the 150 advance overdue, a fresh paid meeting still led to a refused tourna
 With one helper absent the same test delivered 16 parcels. With two guests absent the understaffed shift returned zero parcels, no collectible, a reliability loss and no refund. The original debt and grievance survived each reload. Tests reject a changed name, an unavailable team, a tournament substitution and a downgraded snapshot.
 
 join225 passed 423 + 1207 tests. Observer suite passed 17. paired193 passed reliefdrive, arrears, playcup, mediated, byline, standcover and pantry in RU and EN with 82 frames. Rolling check covers 396 case/language pairs and 2932 frames. At the previous checkpoint c9c571a, a new full Git bundle restored with the same tree and 1625 passing tests, and an internal universal Mac export passed two native save/reload runs on Intel. ARM execution remains unverified.
+
+## A voice for members who missed a trip
+
+0e7eb5f · A linked-circuit voter who stayed behind on the latest completed away trip in the past 180 days can prefer separate titles. An existing personal contact on the other desk can vouch for the project. Individual beliefs can independently preclude signing. A subsequent trip replaces that context. The game makes no assumption about why someone stayed home. The private filing stores an aggregate and the matchday record, without listing dissenters. A new 138 snapshot is needed only for a filed reservation. Reject another trip, false totals, a missing note or a downgrade.
+
+In Frankfurt, Die Zehnermarke and Peta skela already had two readings. On 17 October 2026 three of four travelled by train and one person requested a separate issue. The same match by coach sent four and had no such request. Both routes retained both options and a three-issue friendship after reload. A subsequent full trip removed the objection and the earlier receipt stayed intact. The original distant fixture failed the affordability check. The paired test uses a genuinely affordable fixture for both choices.
+
+Seed 99, five saves and reloads in the linked registers. Initial bookings still need real recent accounts. With unanimous credit required indefinitely, 13 of 99 issues went public in 50 years. In the retained rule two returning named editors who delivered together and still trust each other may proceed with a majority on each desk. Fresh autonomous partners require unanimity.
+
+| Years | Agreements held | Joint | Separate | Desks recording absence | Pairs returning to joint credit after a separate issue |
+|---|---|---|---|---|---|
+| 2 | 3 | 3 | 0 | 0 | 0 |
+| 5 | 9 | 7 | 2 | 6 | 1 |
+| 10 | 19 | 10 | 9 | 18 | 4 |
+| 25 | 49 | 17 | 32 | 58 | 10 |
+| 50 | 99 | 25 | 74 | 122 | 12 |
+
+network156b reached 40161 fixtures including future dates, 50 pairs, 25 new after midpoint, 46 returning. All 99 bookings completed. There is still no observed loss among booked NPC editions in this seed. The 600354 ms figure is cumulative to the final checkpoint before the last reload.
+
+join226 flagged an outdated format expectation in the relegation replay. The revised check requires the actual away note and format 138, plus 64 without circulation. Historical attendance assertions remain unchanged. After the fix join227 passed 423 + 1209 tests, with 17 Python observer checks. paired194 had a numeric JSON version comparison failure in the RU observer. paired195 passed six routes in both languages, 68 frames. paired196 independently reopened the older 136 slot in both languages and wrote a reply. Rolling evidence covers 400 pairs and 2940 frames across revisions.

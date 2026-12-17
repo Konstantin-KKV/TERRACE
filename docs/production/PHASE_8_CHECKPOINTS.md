@@ -241,3 +241,4 @@ This history records exact implementation revisions in subsequent evidence commi
 | 4e35553 | [Cross-border readings](../qa/PHASE_8_POSTAL_READINGS.md) | 423 + 1,197 tests, 17 observer checks, 8 Godot runs |
 | 168b2db | [Independent letters](../qa/PHASE_8_POSTAL_READINGS.md) | 423 + 1,202 tests, 17 observer checks, 10 native runs and 5 long checkpoints |
 | f2dc108 | [The disputed drive](../qa/PHASE_8_POSTAL_READINGS.md) | 423 + 1,207 tests, 17 observer checks and 14 native runs |
+| 0e7eb5f | [Travel and minority objections](../qa/PHASE_8_POSTAL_READINGS.md) | 423 + 1,209 tests, 17 observer checks, 14 native runs and two 50-year trials |

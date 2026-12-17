@@ -372,3 +372,7 @@ Use the linked Serbian and German leagues. After both seasons open World and cal
 ### Two shifts despite the unpaid advance
 
 Open the Railway Terrace dossier, meet and approve the 150 advance. Wait five weeks, hold another meeting and open the byline question. Compare the cup with the depot shift in separate saves. At the depot look for four names and a charge of 60. After the week, inspect the minutes, reliability, unpaid amount and complaint.
+
+### Two trips from Frankfurt
+
+Use the rail and coach slots from TERRACE_QA_BYLINE_OUT. Open the Belgrade partner on the exchanges page. One rail traveller missed the match. The group can accept a separate issue or use its majority. After a week check the third reading, friendship and dated objection. Compare with the coach slot.
