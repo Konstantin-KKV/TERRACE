@@ -76,7 +76,7 @@ public partial class MainScene
     // pennant is identified as such even while small illustrations are hidden.
     private void AtlasJurisdictions(CountryId country,CityId city)
     {
-        if (_world.CircuitOrigin?.Key!=SymbolRegistry.Pilot ||
+        if (_world.CircuitOrigin?.Key is not (SymbolRegistry.Pilot or StandCompact.Circuit) ||
             SymbolRegistry.Official(country,_world.CurrentDate) is not { } flag) return;
         var district=_world.RegionFor(city);
         var club=_world.Clubs.Values.Where(c=>c.HomeVenueId is { } site && _world.Venues[site].CityId==city)

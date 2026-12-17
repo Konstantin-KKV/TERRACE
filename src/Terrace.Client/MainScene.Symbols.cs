@@ -10,6 +10,26 @@ internal static partial class SymbolBlock
     internal static Texture2D Print(SymbolRecord plate,int scale = 7)
     {
         using var image = Image.CreateEmpty(SymbolRecord.Width*scale,SymbolRecord.Height*scale,false,Image.Format.Rgba8);
+        // A 2:1 state identifier with a simplified woven band. The two-colour
+        // workshop stencil is never used for this three-colour administrative print.
+        if(plate.Id==SymbolRegistry.StateFlag)
+        {
+            var width=image.GetWidth();
+            var height=image.GetHeight();
+            var red=new Color("c8313e");
+            var band=(int)Math.Round(width/9d);
+            image.Fill(red);
+            image.FillRect(new Rect2I(0,2*scale,width,scale),new Color("24875b"));
+            image.FillRect(new Rect2I(0,0,band,height),Colors.White);
+            for(int y=0;y<height;y++)
+            for(int x=0;x<band;x++)
+            {
+                var across=Math.Abs((2.0*x+1)/band-1);
+                var along=Math.Abs((y+.5)%scale/scale*2-1);
+                if(Math.Abs(across+along-.75)<.18 || across+along<.21) image.SetPixel(x,y,red);
+            }
+            return ImageTexture.CreateFromImage(image);
+        }
         for (int y=0;y<SymbolRecord.Height;y++)
         for (int x=0;x<SymbolRecord.Width;x++)
         {
@@ -64,6 +84,7 @@ public partial class MainScene
 {
     private string PlateLabel(SymbolRecord plate) => (plate.Kind switch
     {
+        SymbolKind.Country when plate.Current(_world.CurrentDate) => BiographyText("Country","Страна"),
         SymbolKind.Regional => BiographyText("Region","Регион"),
         SymbolKind.Organization => BiographyText("Group","Группа"),
         SymbolKind.Club => BiographyText("Club","Клуб"),
@@ -180,7 +201,8 @@ public partial class MainScene
             var heading = BoldLabel(strip,PlateLabel(plate),19,Ink);
             heading.Name = "symbol-heading-"+i;
             heading.SizeFlagsHorizontal = SizeFlags.ExpandFill;
-            OverviewLabel(col,plate.Context(_russian),17,MutedInk);
+            var contextNote=OverviewLabel(col,plate.Context(_russian),17,MutedInk);
+            if(plate.Country==SymbolRegistry.Belarus) contextNote.CustomMinimumSize=new Vector2(0,56);
             var pair = Columns(col,12);
             foreach (var context in Enum.GetValues<SymbolContext>())
             {

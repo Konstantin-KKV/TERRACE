@@ -109,7 +109,7 @@ internal static partial class SymbolBlock
         Text(page,"official",T("Country","Страна")+" · "+Yes(status.Country)+"     /     "+
             T("Association","Ассоциация")+" · "+Yes(status.Association)+"     /     "+
             T("Archive","Архив")+" · "+Yes(status.Archive),19);
-        var creative=plate.CreativeFrom is { } from ? T("Artwork from ","Для эскизов с ")+Day(from) : T("Excluded from artwork","Для эскизов не предусмотрен");
+        var creative=status.Creative && plate.CreativeFrom is { } from ? T("Artwork from ","Для эскизов с ")+Day(from) : T("Excluded from artwork","Для эскизов не предусмотрен");
         Text(page,"uses",creative+"   /   "+T("Personal covers","Личные обложки")+" · "+Yes(status.Private)+"   /   "+
             (status.Local is { } local ? T("This workshop","Эта мастерская")+" · "+Yes(local)
                 : T("Workshop library","Каталог мастерской")+" · "+Yes(status.Creative)),19);
@@ -148,7 +148,9 @@ internal static partial class SymbolBlock
         page.AddChild(new Control {SizeFlagsVertical=Control.SizeFlags.ExpandFill});
         Text(page,"decision",T("The register gives no match approval. Check group, venue and competition rules for the chosen fixture.",
             "Реестр не даёт разрешения на показ. Для выбранного матча проверьте правила группы, стадиона и турнира."),18);
-        var review=plate.Review==SymbolReview.OriginalInternal ? T("Original pilot artwork · commercial rights unverified.",
+        var review=plate.Review==SymbolReview.OriginalInternal && plate.Country==SymbolRegistry.Belarus ?
+            T("Simplified reference · internal review only.","Условное изображение для внутренней проверки.") :
+            plate.Review==SymbolReview.OriginalInternal ? T("Original pilot artwork · commercial rights unverified.",
             "Оригинал для пилота · коммерческие права не подтверждены.") : T("On hold","Ожидает проверки");
         Text(page,"review",review+"   /   "+plate.Attribution,17,true);
         dialog.PopupCentered(new Vector2I(1060,owner==null ? 448 : 530));

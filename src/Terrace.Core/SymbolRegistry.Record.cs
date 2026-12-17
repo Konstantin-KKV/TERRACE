@@ -23,7 +23,7 @@ public static partial class SymbolRegistry
     public static IReadOnlyList<SymbolSourceUse> Sources(WorldState world,OrganizationId owner,SymbolRecord plate,DateOnly through)
     {
         if (world.SelectedOrganizationId!=owner || world.Career?.IsPersonalMode==true ||
-            world.CircuitOrigin?.Key!=Pilot || through>world.CurrentDate || !plate.Available(SymbolUse.Archive,through))
+            world.CircuitOrigin?.Key!=(plate.Country==Belarus ? StandCompact.Circuit : Pilot) || through>world.CurrentDate || !plate.Available(SymbolUse.Archive,through))
             return [];
         var revisions=world.StandDesigns.Where(d=>d.OwnerId==owner)
             .SelectMany(d=>d.Revisions.Where(r=>r.SavedOn<=through && r.Layers.Any(l=>!l.Hidden && l.StencilId==plate.Id))

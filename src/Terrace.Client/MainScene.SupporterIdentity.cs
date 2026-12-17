@@ -242,6 +242,19 @@ public partial class MainScene
         const int limit = SupporterIdentity.MaximumEntries * (SupporterIdentity.MaximumTerm + 2);
         var citizenships = Entry("career-citizenships", BiographyText("Citizenships", "Гражданства"),
             current is null ? "" : string.Join("; ", current.Citizenships), limit);
+        // An explicitly entered citizenship is private. Other biography fields,
+        // birthplace, language, club and campaign location do not fill it in.
+        if(_world.CircuitOrigin?.Key==StandCompact.Circuit && SymbolRegistry.Official(SymbolRegistry.Belarus,_world.CurrentDate) is { } flag)
+        {
+            var row=Columns(page,8);
+            SymbolBlock.Set(SymbolBlock.Box(row,"citizenship-official"),flag,_russian,_world.CurrentDate);
+            var legend=OverviewLabel(row,flag.Name(_russian),17,Ink);
+            legend.SizeFlagsHorizontal=SizeFlags.ExpandFill;
+            void Update(string text) => row.Visible=text.Split(';',StringSplitOptions.TrimEntries)
+                .Any(s=>s.ToLowerInvariant() is "belarus" or "беларусь" or "republic of belarus" or "республика беларусь" or "рэспубліка беларусь");
+            citizenships.TextChanged+=Update;
+            Update(citizenships.Text);
+        }
         var ancestry = Entry("career-ancestries", BiographyText("Family background", "Семейное происхождение"),
             current is null ? "" : string.Join("; ", current.Ancestries), limit);
         var languages = Entry("career-languages", BiographyText("Languages", "Языки"),

@@ -45,7 +45,8 @@ func run() -> void:
     await scene_changed
     (named_control("start-setup") as FoldableContainer).folded = false
     var format := named_control("start-format") as OptionButton
-    format.select(format.get_item_index(4))
+    var berezina:=OS.get_cmdline_user_args().has("--berezina")
+    format.select(format.get_item_index(10 if berezina else 4))
     format.item_selected.emit(format.selected)
     (named_control("start-seed") as LineEdit).text = "99"
     for tick in 4:await process_frame
@@ -56,6 +57,9 @@ func run() -> void:
     var flag := named_control("directory-official") as TextureRect
     var seal := named_control("directory-union") as TextureRect
     if not check(flag!=null and seal!=null,"Missing directory emblem controls"):return
+    if berezina:
+        await by_symbols(panel,flag)
+        return
     await type_query(panel,"zzzz")
     if not check(not flag.visible and not seal.visible,"Stale labels on an empty result"):return
     query.select_all()
@@ -430,3 +434,80 @@ func file_at_port(carried:Dictionary)->bool:
         restored.Choreographies==paid.Choreographies,"Changed receipt, charter or term after reload"):return false
     print("GODOT PORT PASS ",choose("EN","RU")," ",root.size," seat=",seat," stages=3 days_saved=1 orders=2 reload=1")
     return true
+
+func by_symbols(panel:Window,flag:TextureRect)->void:
+    var state:="symbol/by-state-2026"
+    var historical:="symbol/by-heritage-01"
+    await type_query(panel,"Minsk")
+    if not check(flag.texture!=null and flag.get_meta("plate")==state and flag.is_visible_in_tree(),"Wrong country"):return
+    var image:=flag.texture.get_image()
+    var width:=image.get_width()
+    var height:=image.get_height()
+    if not check(width==2*height and image.get_pixel(width-1,2*height/3-1).r>0.6 and image.get_pixel(width-1,2*height/3).g>0.4,
+        "Incorrect band proportions"):return
+    var white:=false
+    var red:=false
+    for x in width/9:
+        for y in height:
+            white=white or image.get_pixel(x,y).b>0.95
+            red=red or image.get_pixel(x,y).b<0.5
+    if not check(white and red,"Missing ornament"):return
+    if not await capture("01-state.png"):return
+    (named_control("directory-choose") as Button).grab_focus()
+    await key_in(panel,KEY_ENTER)
+    for tick in 5:await process_frame
+    if not await click("start-new",true):return
+    for tick in 14:await process_frame
+    if not await click("nav-culture",true):return
+    var marks:=named_control("design-motif") as OptionButton
+    if not check(marks.item_count==1 and marks.get_item_metadata(0)==historical and marks.is_visible_in_tree(),
+        "Country flag entered the cultural stencil rack"):return
+    var label:=named_control("design-name-input") as LineEdit
+    label.text=choose("Memory","Память")
+    label.text_changed.emit(label.text)
+    if not await click("design-motif-add",true) or not await capture("02-workshop.png"):return
+    if not await click("design-save",true):return
+    var draft:=await read_pointer_save()
+    if not check(draft.StandDesigns.size()==1 and draft.StandDesigns[0].Revisions[0].Layers[0].StencilId==historical,
+        "Wrong workshop record"):return
+    if not await click("campaign-career-mode",true):return
+    var people:=named_control("career-candidate") as OptionButton
+    for index in people.item_count:
+        if people.get_item_text(index).begins_with("Ira Sianko"):
+            people.select(index)
+            people.item_selected.emit(index)
+            await process_frame
+            break
+    if not await click(choose("Begin as ","Начать за: ")+"Ira Sianko") or not await click("read-personal-profile",true):return
+    var identity:=named_control("career-citizenships") as LineEdit
+    var sign:=named_control("citizenship-official") as TextureRect
+    if not check(identity!=null and sign!=null and not sign.is_visible_in_tree() and identity.text.is_empty(),"Assigned citizenship"):return
+    identity.grab_focus()
+    await type_query(root,"Belarus")
+    if not check(sign.is_visible_in_tree() and sign.get_meta("plate")==state,"Wrong citizenship indicator"):return
+    if not await capture("03-private.png") or not await click("career-identity-save",true):return
+    if not await click("profile-tab-3",true):return
+    if not check(named_control("symbol-sample-0").get_meta("plate")==state and
+        named_control("symbol-sample-1").get_meta("plate")==historical,"Private record lost the distinction"):return
+    if not check(named_control("symbol-heading-0").text.begins_with(choose("Country","Страна")) and
+        named_control("symbol-heading-1").text.begins_with(choose("Historic","История")),"Mislabeled current or historic flag"):return
+    if not await option_key("symbol-Notebook-0",-2) or not await option_key("symbol-Notebook-1",2):return
+    if not await option_key("symbol-Yearbook-0",1) or not await capture("04-views.png"):return
+    var saved:=await read_pointer_save()
+    if not check(saved.PersonalCareer.SymbolChoices.size()==3 and saved.StandMinutes==draft.StandMinutes and
+        saved.StandDesigns==draft.StandDesigns,"Private choices changed the stand"):return
+    if not await click("campaign-load-command",true):return
+    var until:=Time.get_ticks_msec()+20000
+    while Time.get_ticks_msec()<until:
+        if named_control("campaign-status").text==choose("Campaign loaded.","Кампания загружена."):break
+        await process_frame
+    if not check(named_control("campaign-status").text==choose("Campaign loaded.","Кампания загружена."),"Load failed"):return
+    if not await click("read-personal-profile",true):return
+    if not check(named_control("symbol-notebook-cover").get_meta("plate")==historical and
+        named_control("citizenship-official").get_meta("plate")==state and named_control("career-citizenships").text=="Belarus",
+        "Lost independent preferences"):return
+    if not await capture("05-reload.png") or not await click("read-annual",true):return
+    if not check(named_control("symbol-yearbook-cover").get_meta("plate")==state,"Wrong yearbook choice"):return
+    if not await capture("06-book.png"):return
+    print("GODOT BEREZINA FLAGS PASS ",choose("EN","RU")," ",root.size," country=1 stencil=1 private=3 ruling=unchanged reload=1")
+    root.close_requested.emit()

@@ -36,6 +36,9 @@ public static partial class SymbolRegistry
     private const SymbolUse Creative = SymbolUse.Workshop | SymbolUse.Personal;
     public const string Prefix = "symbol/";
     public const string Pilot = "terrace-circuits";
+    public const string StateFlag=Prefix+"by-state-2026";
+    public const string HeritageFlag=Prefix+"by-heritage-01";
+    public static readonly CountryId Belarus=new(Guid.Parse("71000000-0000-0008-0003-000000000001"));
 
     private static SymbolRecord Plate(string key, SymbolKind kind, CountryId country, string subject, string en,string ru,
         string meaning,string meaningRu,DesignColour ink,DesignColour paper,string cut,SymbolUse uses = Creative,
@@ -80,7 +83,18 @@ public static partial class SymbolRegistry
             DesignColour.Black,DesignColour.Orange,".#..#./#.##.#/#.##.#"),
         Plate("ledger-01",SymbolKind.Organization,Serrandia,"20000000-0000-0005-0000-000000000001",
             "Customs ledger","Таможенная книга","The open book of the Customs House Stand.","Раскрытая книга трибуны у таможни.",
-            DesignColour.Red,DesignColour.Yellow,"##..##/#.##.#/.####.")
+            DesignColour.Red,DesignColour.Yellow,"##..##/#.##.#/.####."),
+        // Dates describe these records in the game. The archive text gives the separate historical period.
+        Plate("by-state-2026",SymbolKind.Country,Belarus,"","Belarus · state flag","Беларусь · государственный флаг",
+            "Red over green with an ornament at the hoist. Country identifier in the July 2026 register.",
+            "Красная и зелёная полосы, у древка орнамент. Обозначение страны в реестре на июль 2026 года.",
+            DesignColour.Red,DesignColour.Green,"######/######/......",SymbolUse.Geography | SymbolUse.Personal)
+            with { Attribution="TERRACE · BY · Vitebsk / 2026" },
+        Plate("by-heritage-01",SymbolKind.Historical,Belarus,"","White-red-white","Бело-красно-белый флаг",
+            "State flag in 1991–1995. A historical and alternative cultural symbol, also used in the 2020 protests.",
+            "Государственный флаг в 1991–1995 годах. Исторический и альтернативный культурный символ, использовался и на протестах 2020 года.",
+            DesignColour.Red,DesignColour.White,"....../######/......",since:new(1991,9,19))
+            with { Attribution="TERRACE · BY · PEN Belarus / Origins" }
     ]);
 
     private static readonly Dictionary<string,SymbolRecord> Index = Plates.ToDictionary(p => p.Id,StringComparer.Ordinal);
@@ -94,11 +108,17 @@ public static partial class SymbolRegistry
 
     // An edition in the library is not a declaration of allegiance. All pilot motifs are open to individual choice.
     public static IEnumerable<SymbolRecord> Notebook(WorldState world,DateOnly day) =>
-        world.CircuitOrigin?.Key == Pilot ? Plates.Where(p => p.Available(SymbolUse.Personal,day)) : [];
+        world.CircuitOrigin?.Key switch
+        {
+            Pilot=>Plates.Where(p=>p.Country!=Belarus && p.Available(SymbolUse.Personal,day)),
+            StandCompact.Circuit=>Plates.Where(p=>p.Country==Belarus && p.Available(SymbolUse.Personal,day)),
+            _=>[]
+        };
 
     public static bool CanPrint(WorldState world,OrganizationId owner,SymbolRecord plate,DateOnly day)
     {
-        if (world.CircuitOrigin?.Key != Pilot || !plate.Available(SymbolUse.Workshop,day) ||
+        if (world.CircuitOrigin?.Key != (plate.Country==Belarus ? StandCompact.Circuit : Pilot) ||
+            !plate.Available(SymbolUse.Workshop,day) ||
             !world.Organizations.TryGetValue(owner,out var group) || world.CountryOf(group.ClubId)?.Id != plate.Country) return false;
         return plate.Kind switch
         {
