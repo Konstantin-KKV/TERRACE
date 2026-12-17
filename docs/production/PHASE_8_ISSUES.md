@@ -169,3 +169,4 @@ One fictional pilot has a fully signed cultural and civic print comparison. Othe
 - V186 keeps opaque spectator images illustrative. A paid individual can account for one ordinary place in the observed end. This is not a stadium-wide seat census. The sprite collection still repeats some poses.
 - V187 limits step-free conversions to authored visitor blocks with an issued order. General home capacity, accessible home allocation and a wider range of venue profiles remain open.
 - V188 restricts the change to a binding visitor allocation and an existing paid charter. The cancellation control now checks which other buyer used the released tickets.
+- V189 covers exchange inventory on two authored grounds. Full competition-specific home allocations, other profiles and independent role access across the entire matchday remain open.

@@ -709,3 +709,5 @@ V186 verified the trial, turnout and atmosphere across V184–186. Next allocate
 V187 tested paid guest capacity across personal and joint use, same-day reallocation and cancellations. Next apply regulated name changes on passenger lists without modifying independent travel rights.
 
 V188 completed the local transfer, waitlist, return, price and eligibility scenario. Next give the home buyer choices within a dated venue allocation and preserve actual attendance evidence.
+
+V189 connected two effective home venue profiles, film expiry and actual gate scans to a paid ticket. Next trace incomplete displays from their recorded shortage to a specific available next fixture and affordable composition.

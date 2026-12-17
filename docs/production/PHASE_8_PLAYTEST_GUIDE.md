@@ -504,3 +504,7 @@ With Banco Comprido on 14 September, reserve the group bus and buy a personal bu
 ### The final place on a coach
 
 On 20 July book the Faixa de Pano charter to Campinas. On the guest list select Rosa instead of Dora and reload. Let the match pass and check the names in the ground report. Repeat with a successful request for one extra guest ticket. Compare the manifest, payments and admitted supporters. Open the receipt from the travel record.
+
+### One more day in the darkroom
+
+Take the 5 July paid slot. Choose the gallery under the 10 July match. In group mode reserve step-free access on the ground survey. Save and advance a week. Check that the design had two of four holders. Switch to your own press desk, develop a private print and follow the link to your passport. Repeat with a public seat or return the level place before the group claims it. Compare the number of people holding the display and the availability of the negative.

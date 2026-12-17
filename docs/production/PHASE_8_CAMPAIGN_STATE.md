@@ -545,3 +545,7 @@ The registers have 169 implemented (104 scoped passes and 65 to recheck), 558 pa
 ## Through 540e2f4
 
 280 implemented (229 scoped passes and 51 to recheck), 509 partial and one blocked. 1,841 tests passed. Next connect paid home tickets to real limited places at authored grounds.
+
+## Through 5b3936c
+
+280 implemented (229 scoped passes and 51 to recheck), 509 partial and one blocked. 1,850 tests passed. Next connect a missed or partial display to a feasible subsequent order without authorizing another debit.
