@@ -283,6 +283,9 @@ public partial class MainScene
 
     private ReceiptPaper PaymentPaper(OrganizationId owner, Guid transaction)
     {
+        if(_world.Imprints.FirstOrDefault(i=>i.Owner==owner && i.Payment==transaction) is { } boundYear)
+            return new ReceiptPaper("print",BiographyText("Group yearbook","Ежегодник группы")+"   /   "+boundYear.Day.Year,
+                EditionLine(boundYear));
         if (_world.SectionPrints.Count!=0 && SectionPayment(owner,_ledgerEntries.FirstOrDefault(t=>t.Id==transaction)) is { } section)
             return SectionReceipt(section);
         if (GoodsPayment(owner,transaction) is { } goods)

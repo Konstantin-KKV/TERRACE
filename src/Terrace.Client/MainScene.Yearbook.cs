@@ -201,6 +201,9 @@ public partial class MainScene
             if (book.Personal)
                 SymbolBlock.Set(personalPlate,_world.Career.PersonalMark(SymbolContext.Yearbook,
                     closed ? new DateOnly(year,12,31) : _world.CurrentDate),_russian,closed ? new DateOnly(year,12,31) : _world.CurrentDate);
+            var bound=book.Personal ? null : _world.GroupEdition(GetSelectedOrganization().Id,year);
+            if(!book.Personal)
+                SymbolBlock.Set(personalPlate,SymbolRegistry.Resolve(bound?.Plate()),_russian,bound?.Day ?? _world.CurrentDate);
             var previous = comparison == year ? null : book.Review(comparison);
             var rows = book.Edition(year,scope);
             foreach (var tool in scopes.GetChildren().OfType<Button>())
@@ -209,6 +212,27 @@ public partial class MainScene
                 "    /    " + year + "    ·    " + (closed ? BiographyText("Year closed","Год завершён")
                     : BiographyText("Final after 31 December","Итог после 31 декабря")),Burgundy);
             Rule(stage,Ink,2);
+            if(bound!=null && bound.Payment is { } paidIndex)
+            {
+                var meeting=_world.CommunityEvents.Single(e=>e.Id==bound.Source);
+                var legend=bound.Style switch
+                {
+                    IndexStyle.Country=>BiographyText("Published in Belarus","Страна издания — Беларусь"),
+                    IndexStyle.Artwork=>BiographyText("Historical flag of 1991–1995 · cultural insert",
+                        "Исторический флаг 1991–1995 годов · культурная вкладка"),
+                    _=>BiographyText("Text edition","Текстовый выпуск")
+                };
+                BoldLabel(stage,legend+"   /   "+BiographyText("Story evening","Вечер историй")+" · "+
+                    MatchDate(meeting.EventDate),18,Ink).Name="imprint-caption";
+                var links=new HFlowContainer();
+                stage.AddChild(links);
+                RoomLink(links,BiographyText("Panel decision","Решение совета"),()=>OpenArchiveRecord(bound.Entry().Id)).Name="imprint-authority";
+                RoomLink(links,BiographyText("Printing","Печать")+"   /   "+Money(YearbookImprint.Cost),()=>
+                {
+                    OpenAccounts("receipts");
+                    FocusPayment(paidIndex);
+                }).Name="imprint-receipt";
+            }
             if (book.Personal && scope == HonoursScope.Local)
             {
                 AnnualSportingFigures(stage,closed ? new DateOnly(year,12,31) : _world.CurrentDate);
@@ -343,16 +367,14 @@ public partial class MainScene
                 OverviewLabel(details,BiographyText("Partial year in this comparison. Totals cover recorded days only.",
                     "Есть неполный год. Сравниваются только записанные дни."),17,MutedInk);
             Rule(details,Ink,2);
-            void Stat(string label,Func<YearFigures,string> field)
-            {
+            HBoxContainer Stat(string label,Func<YearFigures,string> field) =>
                 PrintLine(details,label,field(sheetYear) + (previous == null ? "" : "    /    " + field(previous)));
-            }
             if (book.Personal) AnnualBylines(details,book,year);
             Stat(BiographyText("Calendar year","Календарный год"),v => v.From.Year.ToString());
             Stat(book.HallBook(year).Count>0 || book.Personal && _world.Career.SectionPasses?.Count>0
                 ? BiographyText("Football · away","Футбол · выезды") : BiographyText("Visits · away","Матчи · выезды"),v => $"{v.Visits} · {v.Away}");
             Stat(BiographyText("Completed projects","Завершено дел"),v => v.Projects.ToString());
-            Stat(BiographyText("Published","Публикации"),v => v.Publications.ToString());
+            Stat(BiographyText("Published","Публикации"),v => v.Publications.ToString()).Name="yearbook-publications";
             if (book.Personal)
             {
                 Stat(BiographyText("Group duties","Поручения"),v => v.Duties.ToString());
@@ -365,11 +387,11 @@ public partial class MainScene
             }
             Rule(details,RuleInk,1);
             Stat(BiographyText("Money in","Приход"),v => v.Income == 0 ? "0" : "+" + Money(v.Income));
-            Stat(BiographyText("Money out","Расход"),v => v.Expenses == 0 ? "0" : "−" + Money(v.Expenses));
+            Stat(BiographyText("Money out","Расход"),v => v.Expenses == 0 ? "0" : "−" + Money(v.Expenses)).Name="yearbook-expenses";
             CareerKicker(details,BiographyText("PUBLIC PROJECTS","ОТКРЫТЫЕ ПРОЕКТЫ"),Burgundy);
             Stat(BiographyText("At the club","У клуба"),v => v.ClubProjects.ToString());
             Stat(AtlasCityLabel(book.Locality),v => v.LocalProjects.ToString());
-            if (book.Country != null) Stat(_russian && book.Country == "Russia" ? "Россия" : book.Country,v => v.CountryProjects.ToString());
+            if (book.Country != null) Stat(PassportCountry(book.Country),v => v.CountryProjects.ToString()).Name="yearbook-country";
             Rule(details,Ink,2);
             if (book.Personal)
             {

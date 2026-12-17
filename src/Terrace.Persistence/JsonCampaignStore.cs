@@ -148,7 +148,8 @@ public sealed partial class JsonCampaignStore
     internal const int MatchbookVersion = 119;
     internal const int StandCompactVersion = 120;
     internal const int ArchiveLetterVersion = 121;
-    public const int CurrentFormatVersion = ArchiveLetterVersion;
+    internal const int ImprintVersion = 122;
+    public const int CurrentFormatVersion = ImprintVersion;
 
     private static bool UsesTypefaces(WorldState world) => world.StandDesigns.Any(d =>
         d.Revisions.Any(r => r.Layers.Any(l => l.Typeface != StandTypeface.Campaign)));
@@ -186,7 +187,9 @@ public sealed partial class JsonCampaignStore
             ArchiveRequest = world.ArchiveRequest,
             StandMinutes = world.StandMinutes.Count==0 ? null : world.StandMinutes.ToList(),
             ArchiveLetters = world.ArchiveLetters.Count==0 ? null : world.ArchiveLetters.ToList(),
-            FormatVersion = world.ArchiveLetters.Count!=0 ? ArchiveLetterVersion
+            Imprints = world.Imprints.Count==0 ? null : world.Imprints.ToList(),
+            FormatVersion = world.Imprints.Count!=0 ? ImprintVersion
+                : world.ArchiveLetters.Count!=0 ? ArchiveLetterVersion
                 : world.StandMinutes.Count!=0 ? StandCompactVersion
                 : world.Career?.HasMatchbook == true ? MatchbookVersion
                 : world.ArchiveRequest!=null ? ReaderVersion
@@ -826,6 +829,7 @@ public sealed partial class JsonCampaignStore
         if (snapshot.CircuitOrigin != null) world.BindCircuit(snapshot.CircuitOrigin,snapshot.LinkedCircuit);
         RestoreStandMinutes(snapshot,world);
         RestoreArchiveLetters(snapshot,world);
+        RestoreImprints(snapshot,world);
         ValidateSymbols(world,snapshot.FormatVersion);
         if (UsesTypefaces(world) ? snapshot.FormatVersion < TypefaceVersion : snapshot.FormatVersion == TypefaceVersion)
             throw new InvalidDataException("Missing lettering style or incompatible format.");
@@ -1567,6 +1571,8 @@ public sealed partial class JsonCampaignStore
         public List<StandMinute>? StandMinutes { get; init; }
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         public List<ArchiveLetter>? ArchiveLetters { get; init; }
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public List<YearbookImprint>? Imprints { get; init; }
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         public List<CoastAgreement>? CoastAgreements { get; init; }
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]

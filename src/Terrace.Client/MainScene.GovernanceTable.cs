@@ -321,7 +321,63 @@ public partial class MainScene
             }
         }
         if(group.Id==ArchiveLetter.Home.Group) ArchiveDesk(sheet,group);
+        YearbookDesk(sheet,group);
         Rule(sheet,Burgundy,2);
+    }
+
+    private string EditionStyle(IndexStyle style)=>style switch
+    {
+        IndexStyle.Country=>BiographyText("State flag by the country of publication","Флаг у страны издания"),
+        IndexStyle.Artwork=>BiographyText("Historical flag with a caption","Исторический флаг с пояснением"),
+        _=>BiographyText("Type only","Только текст")
+    };
+
+    private string EditionLine(YearbookImprint item)
+    {
+        var line=EditionStyle(item.Style)+"   /   "+BiographyText(
+            $"{item.Support} of {item.Total} for · need {item.Required}",
+            $"за {item.Support} из {item.Total} · нужно {item.Required}");
+        return line+(item.Accepted() ? BiographyText(" · printed"," · напечатано") : BiographyText(" · declined"," · отклонено"));
+    }
+
+    private void YearbookDesk(VBoxContainer sheet,Organization group)
+    {
+        var year=_world.CurrentDate.Year;
+        var votes=_world.Imprints.Where(v=>v.Owner==group.Id && v.Day.Year==year).ToArray();
+        var offers=Enum.GetValues<IndexStyle>().Select(s=>_simulator.YearbookProposal(group.Id,s))
+            .OfType<YearbookImprint>().ToArray();
+        if(votes.Length==0 && offers.Length==0) return;
+        var area=new VBoxContainer{Name="imprint-desk"};
+        sheet.AddChild(area);
+        var label=BiographyText("GROUP YEARBOOK","ЕЖЕГОДНИК ГРУППЫ");
+        BoldLabel(area,label+"   /   "+year,19,Burgundy);
+        foreach(var vote in votes)
+            RoomLink(area,EditionLine(vote),()=>OpenArchiveRecord(vote.Entry().Id)).Name="imprint-decision-"+vote.Style;
+        if(offers.Length==0)
+        {
+            RoomLink(area,BiographyText("Read this edition","Открыть выпуск"),()=>OpenAccounts("honours")).Name="imprint-book";
+            return;
+        }
+        var meeting=_world.CommunityEvents.Single(e=>e.Id==offers[0].Source);
+        var cost=Money(YearbookImprint.Cost);
+        OverviewLabel(area,MatchDate(meeting.EventDate)+BiographyText(
+            $" · Story evening. Vote for one edition. Approval spends {cost}. No charge for a refusal.",
+            $" · Вечер историй. Выберите один выпуск. При одобрении спишем {cost}. При отказе списаний нет."),17,Ink);
+        var row=new HFlowContainer();
+        area.AddChild(row);
+        foreach(var proposal in offers)
+        {
+            var button=RoomLink(row,EditionStyle(proposal.Style),()=>
+            {
+                RunCultureAction(()=>EditionLine(_simulator.DecideYearbook(proposal)));
+                Callable.From(()=> {
+                    if(_assemblyRoll.FindChild("imprint-desk",true,false) is Control focus && focus.IsVisibleInTree())
+                        _campaignScroll.EnsureControlVisible(focus);
+                }).CallDeferred();
+            });
+            button.Name="imprint-vote-"+proposal.Style;
+            button.Disabled=group.Cash<YearbookImprint.Cost;
+        }
     }
 
     private string LetterText(ArchiveLetter letter)

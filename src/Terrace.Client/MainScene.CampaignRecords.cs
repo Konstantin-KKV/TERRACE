@@ -757,6 +757,7 @@ public partial class MainScene
         ChantCatalog.LedgerCategory => BiographyText("Chant rehearsal", "Репетиция заряда"),
         GroupService.Expense => BiographyText("Anniversary booklet", "Юбилейный сборник"),
         ArchiveCustody.Expense => BiographyText("Programme facsimile", "Копия программки"),
+        YearbookImprint.Account => BiographyText("Yearbook printing","Печать ежегодника"),
         CommunityEventCatalog.LedgerCategory => BiographyText("Community event", "Событие группы"),
         RelationshipIcebergPolicy.LedgerCategory => BiographyText("Relations", "Отношения"),
         CampaignSimulator.OperatingCostLedgerCategory => Ui("ledger-operations"),
@@ -775,6 +776,7 @@ public partial class MainScene
 
     private string LedgerCounterparty(FinancialTransaction transaction, OrganizationId organization)
     {
+        if (transaction.Category==YearbookImprint.Account) return BiographyText("Programme press","Типография программок");
         if (transaction.Category==HarbourReturn.Account) return "Harbour Field";
         if (transaction.Category==InterruptedSeason.RemovalAccount)
             return BiographyText("Millhaven reading room","Читальня в Миллхейвене");
@@ -976,6 +978,7 @@ public partial class MainScene
         PrintLesson.Type => BiographyText("Print credits","Редакторы выпуска"),
         PrintResidency.Began or PrintResidency.Stayed or PrintResidency.Left => PrintStayTitle(type),
         MillhavenArchive.Evidence => BiographyText("Reading room application","Заявка в читальню"),
+        YearbookImprint.Evidence => BiographyText("Yearbook vote","Голосование по ежегоднику"),
         ArchiveLetter.Evidence => BiographyText("Reading room letters","Письма из читальни"),
         MillhavenLetter.Evidence => BiographyText("A letter from Millhaven","Письмо из Миллхейвена"),
         HarbourReturn.Evidence => BiographyText("Home programme","Возвращение на своё поле"),
@@ -1113,6 +1116,8 @@ public partial class MainScene
         if (entry.Type==MillhavenArchive.Evidence)
             return BiographyText("Liv Halm applied to study Erik Vale’s account of the move from Northport to Millhaven.",
                 "Лив Хальм подала заявку, чтобы изучить рассказ Эрика Вейла о переезде из Нортпорта в Миллхейвен.");
+        if(entry.Type==YearbookImprint.Evidence && _world.Imprints.FirstOrDefault(e=>e.Entry().Id==entry.Id) is { } imprintVote)
+            return EditionLine(imprintVote);
         if(entry.Type==ArchiveLetter.Evidence && _world.ArchiveLetters.FirstOrDefault(l=>
             l.Paper(_world.CommunityEvents.Single(e=>e.Id==l.Source)).Id==entry.Id) is { } berlinArchiveEntry) return LetterText(berlinArchiveEntry);
         if (entry.Type==MillhavenLetter.Evidence && _world.MillhavenLetters.Find(l=>l.Record==entry.Id) is { } reader)

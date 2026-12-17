@@ -33,6 +33,8 @@ CASES = {
     "still": ("study_match", "MATCH PRACTICE", ["--reduced"]),
     "alias": ("signature", "PHASE8 PRESS", []),
     "spreeplain": ("circuit","ARCHIVE LETTERS",["--berezina","--letters","--without-local-kit"]),
+    "indexart": ("circuit","IMPRINT",["--berezina","--imprint"]),
+    "indexstate": ("circuit","IMPRINT",["--berezina","--imprint","--second"]),
     "spreehq": ("circuit","ARCHIVE LETTERS",["--berezina","--letters"]),
     "spreelocal": ("circuit","ARCHIVE LETTERS",["--berezina","--letters","--second"]),
     "comeback": ("circuit","COMPACT",["--berezina","--minutes"]),
@@ -230,6 +232,8 @@ SHIRT_IMAGES = ["00-admission","01-claim","02-review","03-contradiction","04-fee
 SHIRT_RECEIPTS = "SHIRT PROVENANCE PASS {lang} {size} 3 receipts, fee 3 + 3, purchase 23.0"
 ROOT_IMAGES = ["01-memory","02-cities","03-day","04-choice"]
 CLUB_IMAGES = ["01-ground","02-choice","03-ticket","05-visit","06-pause","07-proof"]
+IMPRINT_IMAGES = ["01-register","02-choice","03-launch","04-headquarters","05-reloaded","06-panel",
+                  "07-refused","08-edition","09-receipt","10-proof"]
 LETTER_IMAGES = ["01-register","02-choice","03-launch","04-headquarters","05-reloaded","06-letter",
                  "07-first","08-election","09-room","10-return","11-file"]
 COMPACT_IMAGES = ["01-register","02-choice","03-launch","04-headquarters","05-reloaded","06-minutes",
@@ -246,6 +250,8 @@ PROOFS = {
     "byinitials": (["BEREZINA ART PASS {lang} {size} groups=12 people=48 reload=1 art=0"],
                    ["file-30100","file-30102","file-30901","file-30902"]),
     "spreeplain": (["ARCHIVE LETTERS PASS {lang} {size} local=false copies=2 readers=3 grant=35 reply=1 reload=2 plates=0"],LETTER_IMAGES),
+    "indexart": (["IMPRINT PASS {lang} {size} start=Minsk refused=1 paid=12 reload=2 receipt=1"],IMPRINT_IMAGES),
+    "indexstate": (["IMPRINT PASS {lang} {size} start=Slutsk refused=1 paid=12 reload=2 receipt=1"],IMPRINT_IMAGES),
     "spreehq": (["ARCHIVE LETTERS PASS {lang} {size} local=false copies=2 readers=3 grant=35 reply=1 reload=2 plates=3"],LETTER_IMAGES),
     "spreelocal": (["ARCHIVE LETTERS PASS {lang} {size} local=true copies=2 readers=3 grant=35 reply=1 reload=2 plates=3"],LETTER_IMAGES),
     "comeback": (["COMPACT PASS {lang} {size} start=Minsk evenings=2 cost=70 reload=2 returned"],COMPACT_IMAGES),

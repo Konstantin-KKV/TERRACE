@@ -332,6 +332,9 @@ public sealed class SupporterYearbook
                         if (b.Restorations.Any(r => r.On < display.Date))
                             Credit(id,Distinction.Archive,proof);
                     }
+            foreach(var edition in world.Imprints.Where(v=>v.Owner==id && v.Accepted() && v.Payment.HasValue))
+                if(Valid(edition.Entry().Id,edition.Day,YearbookImprint.Evidence,edition.Source.Value,false))
+                    At(edition.Day).Publications++;
             var issues = world.FanzineIssues.Where(i => i.OrganizationId == id).ToDictionary(i => i.Id.Value);
             foreach (var row in events.Values)
             {

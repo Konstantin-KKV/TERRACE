@@ -91,6 +91,11 @@ func run() -> void:
     var loaded := await read_pointer_save()
     if not check(loaded.get("CurrentDate")=="2026-07-03" and loaded.get("CircuitOrigin")==origin and loaded.SelectedOrganizationId==origin.Group, "Regional reload drift"):return
     if not await capture("05-reloaded.png"):return
+    if by_region and OS.get_cmdline_user_args().has("--imprint"):
+        if not await check_imprint(loaded,lower):return
+        print("GODOT IMPRINT PASS ",choose("EN","RU")," ",root.size," start=",target," refused=1 paid=12 reload=2 receipt=1")
+        root.close_requested.emit()
+        return
     if overseas:
         if not await check_letters(loaded,lower):return
         print("GODOT ARCHIVE LETTERS PASS ",choose("EN","RU")," ",root.size," local=",lower,
@@ -405,3 +410,68 @@ func check_letters(start:Dictionary,local:bool)->bool:
     if not check(loaded.ArchiveLetters==result.ArchiveLetters and loaded.Transactions==result.Transactions and
         loaded.RegionalBranches==result.RegionalBranches,"Correspondence or budget changed on reload"):return false
     return await capture("11-file.png")
+
+func check_imprint(start:Dictionary,lower:bool)->bool:
+    if not await click("front-compact",true):return false
+    for tick in 9:await process_frame
+    if not check(named_control("imprint-desk")==null,"An annual copy existed before any meeting"):return false
+    if not await click("stand-book",true):return false
+    if not check(named_control("imprint-desk")==null,"An unfinished meeting could grant an edition"):return false
+    if not await click("campaign-advance-week",true):return false
+    for tick in 9:await process_frame
+    var vote:=named_control("imprint-desk")
+    if not check(vote!=null,"Missing issue selection"):return false
+    if not await capture_folio("06-panel.png",vote):return false
+    var before:=await read_pointer_save()
+    var rejected:="Artwork" if lower else "Country"
+    var accepted:="Country" if lower else "Artwork"
+    if not await click("imprint-vote-"+rejected,true):return false
+    var split:=await read_pointer_save()
+    if not check(split.FormatVersion==122 and split.Imprints.size()==1 and split.Imprints[0].Support==2 and
+        split.Imprints[0].Required==3 and split.Transactions==before.Transactions and
+        named_control("imprint-vote-"+rejected)==null,"Rejection spent money or allowed a repeat"):return false
+    if not await capture_folio("07-refused.png",named_control("imprint-desk")):return false
+    if not await click("imprint-vote-"+accepted,true):return false
+    var paid:=await read_pointer_save()
+    var entries:Array=paid.Transactions.filter(func(t):return t.Category=="Yearbook printing")
+    if not check(paid.Imprints.size()==2 and paid.Imprints[1].Support==4 and entries.size()==1 and
+        entries[0].Amount==-12 and entries[0].Source==start.SelectedOrganizationId and
+        paid.Imprints[1].Payment==entries[0].Id and paid.StandMinutes==before.StandMinutes and
+        named_control("imprint-vote-Type")==null,"Annual edition, mandate or payment mismatch"):return false
+    if not await click("imprint-book",true):return false
+    for tick in 8:await process_frame
+    var expected:="symbol/by-state-2026" if lower else "symbol/by-heritage-01"
+    if not check(named_control("symbol-yearbook-cover").get_meta("plate")==expected and
+        (choose("Published in Belarus","Страна издания") if lower else "1991") in named_control("imprint-caption").text,
+        "Cover lost contextual identification"):return false
+    if not imprint_totals():return false
+    if not await capture("08-edition.png") or not await click("imprint-receipt",true):return false
+    for tick in 10:await process_frame
+    var title:=named_control("cashbook-receipt-title") as Label
+    if not check(title!=null and title.is_visible_in_tree() and choose("Group yearbook","Ежегодник группы") in title.text,
+        "Ledger opened a different transaction"):return false
+    if not await capture("09-receipt.png") or not await click("campaign-load-command",true):return false
+    var until:=Time.get_ticks_msec()+20000
+    while Time.get_ticks_msec()<until:
+        if named_control("campaign-status").text==choose("Campaign loaded.","Кампания загружена."):break
+        await process_frame
+    if not check(named_control("campaign-status").text==choose("Campaign loaded.","Кампания загружена."),"Load failed"):return false
+    if not await click("nav-records",true) or not await click("read-honours",true):return false
+    for tick in 8:await process_frame
+    if not check(named_control("symbol-yearbook-cover").get_meta("plate")==expected,"Cover lost after reload"):return false
+    if not imprint_totals():return false
+    if not await click("imprint-authority",true):return false
+    for tick in 6:await process_frame
+    var receipt:=named_control("archive-selected-detail") as Label
+    if not check(receipt!=null and choose("printed","напечатано") in receipt.text,"Missing decision record"):return false
+    var restored:=await read_pointer_save()
+    if not check(restored.Imprints==paid.Imprints and restored.Transactions==paid.Transactions,"Changed votes or payment"):return false
+    return await capture("10-proof.png")
+
+func imprint_totals()->bool:
+    var count:=named_control("yearbook-publications")
+    var place:=named_control("yearbook-country")
+    var spend:=named_control("yearbook-expenses")
+    return check(count!=null and count.get_child(1).text=="1" and place!=null and
+        place.get_child(0).text==choose("Belarus","Беларусь") and spend!=null and
+        spend.get_child(1).text=="−47","Printed issue missing from the annual totals or incorrect country")
