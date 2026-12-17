@@ -21,7 +21,7 @@ public partial class StartScene
 
     private void DescribeHomeEnd()
     {
-        _homeEnd.Visible = (CampaignFormat)_format.GetSelectedId() is CampaignFormat.RegionalCircuit or CampaignFormat.SerrandiaPyramid or CampaignFormat.Danube or CampaignFormat.Rhine or CampaignFormat.Linked or CampaignFormat.Berezina or CampaignFormat.Neretva or CampaignFormat.Ibai or CampaignFormat.Firth or CampaignFormat.Lough;
+        _homeEnd.Visible = (CampaignFormat)_format.GetSelectedId() is CampaignFormat.RegionalCircuit or CampaignFormat.SerrandiaPyramid or CampaignFormat.Danube or CampaignFormat.Rhine or CampaignFormat.Linked or CampaignFormat.Berezina or CampaignFormat.Neretva or CampaignFormat.Ibai or CampaignFormat.Firth or CampaignFormat.Lough or CampaignFormat.Drini or CampaignFormat.Lana;
         if (!_homeEnd.Visible) return;
         var pick = ChosenStand;
         _homeEnd.Text = pick == null ? (_russian ? "Выбрать город и группу →" : "Choose city and group →")
@@ -44,6 +44,8 @@ public partial class StartScene
                 CampaignFormat.Ibai => CircuitStarts.CountryOptions(CircuitStarts.Spain),
                 CampaignFormat.Firth => CircuitStarts.CountryOptions(CircuitStarts.Scotland),
                 CampaignFormat.Lough => CircuitStarts.CountryOptions(CircuitStarts.NorthernIreland),
+                CampaignFormat.Drini => CircuitStarts.CountryOptions(CircuitStarts.Kosovo),
+                CampaignFormat.Lana => CircuitStarts.CountryOptions(CircuitStarts.Albania),
                 CampaignFormat.Neretva => CircuitStarts.CountryOptions(CircuitStarts.Bosnia),
                 CampaignFormat.Berezina => CircuitStarts.CountryOptions(CircuitStarts.Belarus),
                 CampaignFormat.Danube => CircuitStarts.CountryOptions("terrace-danube"),
@@ -154,7 +156,9 @@ public partial class StartScene
                 ? item.GroupName+"   /   "+TerracePresentation.StandTitle(charter.Position,_russian) : item.GroupName;
             register.Text = Local($"Members {item.Members}   /   Treasury {item.Cash:0.##}",
                 $"Участников {item.Members}   /   Касса {item.Cash:0.##}");
-            var games = item.Matches == 26 && item.Region.Pack == "regional-danube" ? "26 + 5/7" : item.Matches.ToString();
+            var games = item.Matches == 27 && item.Region.Pack == "regional-lana" ? "27 + 10/9"
+                : item.Matches == 33 && item.Region.Pack is "regional-firth" or "regional-lough" ? "33 + 5"
+                : item.Matches == 26 && item.Region.Pack == "regional-danube" ? "26 + 5/7" : item.Matches.ToString();
             next.Text = Local($"{games} games   ·   First opponent", $"Матчей {games}   ·   Первый соперник") +
                 $"\n{item.FirstMatch:dd.MM.yyyy}   /   {item.Opponent}";
         }
@@ -166,7 +170,7 @@ public partial class StartScene
             foreach (var item in candidates)
             {
                 var place = _russian ? item.Region.Cities[item.City.Id.Value] : item.City.Name;
-                list.AddItem(format is CampaignFormat.Danube or CampaignFormat.Rhine or CampaignFormat.Linked or CampaignFormat.Berezina or CampaignFormat.Neretva or CampaignFormat.Ibai or CampaignFormat.Firth or CampaignFormat.Lough
+                list.AddItem(format is CampaignFormat.Danube or CampaignFormat.Rhine or CampaignFormat.Linked or CampaignFormat.Berezina or CampaignFormat.Neretva or CampaignFormat.Ibai or CampaignFormat.Firth or CampaignFormat.Lough or CampaignFormat.Drini or CampaignFormat.Lana
                     ? $"{place}   /   {item.GroupName}" : place);
             }
             count.Text = format == CampaignFormat.Linked

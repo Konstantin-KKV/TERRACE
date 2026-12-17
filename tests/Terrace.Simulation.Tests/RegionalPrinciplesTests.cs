@@ -11,7 +11,7 @@ public sealed class RegionalPrinciplesTests
         var assembly=typeof(RegionalCircuitCampaign).Assembly;
         var files=assembly.GetManifestResourceNames().Where(n=>n.StartsWith("Terrace.Content.regional",StringComparison.Ordinal)
             && n.EndsWith("-groups.json",StringComparison.Ordinal)).ToArray();
-        Assert.True(files.Length>=9);
+        Assert.True(files.Length>=11);
         var seen=0;
         foreach(var file in files)
         {
@@ -28,7 +28,7 @@ public sealed class RegionalPrinciplesTests
                 seen++;
             }
         }
-        Assert.True(seen>=153);
+        Assert.True(seen>=181);
     }
 
     [Fact]

@@ -1,0 +1,270 @@
+{
+  "version": 1,
+  "id": "regional-drini",
+  "source": "GeoNames XK settlement labels, CC BY 4.0. Fictional clubs, grounds, groups and operating costs. Geographic references express no position on recognition. See PHASE_8_DRINI_LANA.",
+  "countries": [
+    {
+      "id": "71000000-0000-0008-0008-000000000001",
+      "name": "Kosovo",
+      "provenance": "verified",
+      "simulatedEconomy": {
+        "transport": 0.93,
+        "materials": 1.05,
+        "householdIncome": 0.98,
+        "duesRate": 0.92
+      }
+    }
+  ],
+  "cities": [
+    {
+      "id": "72000000-0000-0008-0008-000000000001",
+      "name": "Pristina",
+      "provenance": "verified",
+      "countryId": "71000000-0000-0008-0008-000000000001"
+    },
+    {
+      "id": "72000000-0000-0008-0008-000000000002",
+      "name": "Prizren",
+      "provenance": "verified",
+      "countryId": "71000000-0000-0008-0008-000000000001"
+    },
+    {
+      "id": "72000000-0000-0008-0008-000000000003",
+      "name": "Gjilan",
+      "provenance": "verified",
+      "countryId": "71000000-0000-0008-0008-000000000001"
+    },
+    {
+      "id": "72000000-0000-0008-0008-000000000004",
+      "name": "Pejë",
+      "provenance": "verified",
+      "countryId": "71000000-0000-0008-0008-000000000001"
+    },
+    {
+      "id": "72000000-0000-0008-0008-000000000005",
+      "name": "Gjakovë",
+      "provenance": "verified",
+      "countryId": "71000000-0000-0008-0008-000000000001"
+    },
+    {
+      "id": "72000000-0000-0008-0008-000000000006",
+      "name": "Ferizaj",
+      "provenance": "verified",
+      "countryId": "71000000-0000-0008-0008-000000000001"
+    },
+    {
+      "id": "72000000-0000-0008-0008-000000000007",
+      "name": "Mitrovicë",
+      "provenance": "verified",
+      "countryId": "71000000-0000-0008-0008-000000000001"
+    },
+    {
+      "id": "72000000-0000-0008-0008-000000000008",
+      "name": "Vushtrri",
+      "provenance": "verified",
+      "countryId": "71000000-0000-0008-0008-000000000001"
+    },
+    {
+      "id": "72000000-0000-0008-0008-000000000009",
+      "name": "Podujeva",
+      "provenance": "verified",
+      "countryId": "71000000-0000-0008-0008-000000000001"
+    },
+    {
+      "id": "72000000-0000-0008-0008-00000000000a",
+      "name": "Dragash",
+      "provenance": "verified",
+      "countryId": "71000000-0000-0008-0008-000000000001"
+    },
+    {
+      "id": "72000000-0000-0008-0008-00000000000b",
+      "name": "Deçan",
+      "provenance": "verified",
+      "countryId": "71000000-0000-0008-0008-000000000001"
+    },
+    {
+      "id": "72000000-0000-0008-0008-00000000000c",
+      "name": "Shtime",
+      "provenance": "verified",
+      "countryId": "71000000-0000-0008-0008-000000000001"
+    },
+    {
+      "id": "72000000-0000-0008-0008-00000000000d",
+      "name": "Kosovo Polje",
+      "provenance": "verified",
+      "countryId": "71000000-0000-0008-0008-000000000001"
+    }
+  ],
+  "clubs": [
+    {
+      "id": "10000000-0000-0008-0008-000000000001",
+      "name": "Pristina Shtypshkronja",
+      "provenance": "fictional",
+      "venueId": "73000000-0000-0008-0008-000000000001"
+    },
+    {
+      "id": "10000000-0000-0008-0008-000000000002",
+      "name": "Pristina Kulla",
+      "provenance": "fictional",
+      "venueId": "73000000-0000-0008-0008-000000000002"
+    },
+    {
+      "id": "10000000-0000-0008-0008-000000000003",
+      "name": "Prizren Ura e Drurit",
+      "provenance": "fictional",
+      "venueId": "73000000-0000-0008-0008-000000000003"
+    },
+    {
+      "id": "10000000-0000-0008-0008-000000000004",
+      "name": "Gjilan Furra",
+      "provenance": "fictional",
+      "venueId": "73000000-0000-0008-0008-000000000004"
+    },
+    {
+      "id": "10000000-0000-0008-0008-000000000005",
+      "name": "Pejë Shtegu",
+      "provenance": "fictional",
+      "venueId": "73000000-0000-0008-0008-000000000005"
+    },
+    {
+      "id": "10000000-0000-0008-0008-000000000006",
+      "name": "Gjakovë Çarshia",
+      "provenance": "fictional",
+      "venueId": "73000000-0000-0008-0008-000000000006"
+    },
+    {
+      "id": "10000000-0000-0008-0008-000000000007",
+      "name": "Ferizaj Shina",
+      "provenance": "fictional",
+      "venueId": "73000000-0000-0008-0008-000000000007"
+    },
+    {
+      "id": "10000000-0000-0008-0008-000000000008",
+      "name": "Mitrovicë Harku",
+      "provenance": "fictional",
+      "venueId": "73000000-0000-0008-0008-000000000008"
+    },
+    {
+      "id": "10000000-0000-0008-0008-000000000009",
+      "name": "Vushtrri Rrota",
+      "provenance": "fictional",
+      "venueId": "73000000-0000-0008-0008-000000000009"
+    },
+    {
+      "id": "10000000-0000-0008-0008-00000000000a",
+      "name": "Podujeva Dritaret",
+      "provenance": "fictional",
+      "venueId": "73000000-0000-0008-0008-00000000000a"
+    },
+    {
+      "id": "10000000-0000-0008-0008-00000000000b",
+      "name": "Dragash Bora",
+      "provenance": "fictional",
+      "venueId": "73000000-0000-0008-0008-00000000000b"
+    },
+    {
+      "id": "10000000-0000-0008-0008-00000000000c",
+      "name": "Deçan Pisha",
+      "provenance": "fictional",
+      "venueId": "73000000-0000-0008-0008-00000000000c"
+    },
+    {
+      "id": "10000000-0000-0008-0008-00000000000d",
+      "name": "Shtime Fije",
+      "provenance": "fictional",
+      "venueId": "73000000-0000-0008-0008-00000000000d"
+    },
+    {
+      "id": "10000000-0000-0008-0008-00000000000e",
+      "name": "Kosovo Polje Signal",
+      "provenance": "fictional",
+      "venueId": "73000000-0000-0008-0008-00000000000e"
+    }
+  ],
+  "venues": [
+    {
+      "id": "73000000-0000-0008-0008-000000000001",
+      "cityId": "72000000-0000-0008-0008-000000000001",
+      "name": "Fusha e Germave",
+      "provenance": "fictional"
+    },
+    {
+      "id": "73000000-0000-0008-0008-000000000002",
+      "cityId": "72000000-0000-0008-0008-000000000001",
+      "name": "Shkallët e Veriut",
+      "provenance": "fictional"
+    },
+    {
+      "id": "73000000-0000-0008-0008-000000000003",
+      "cityId": "72000000-0000-0008-0008-000000000002",
+      "name": "Te Lumi",
+      "provenance": "fictional"
+    },
+    {
+      "id": "73000000-0000-0008-0008-000000000004",
+      "cityId": "72000000-0000-0008-0008-000000000003",
+      "name": "Parku i Bukës",
+      "provenance": "fictional"
+    },
+    {
+      "id": "73000000-0000-0008-0008-000000000005",
+      "cityId": "72000000-0000-0008-0008-000000000004",
+      "name": "Fusha e Gurit",
+      "provenance": "fictional"
+    },
+    {
+      "id": "73000000-0000-0008-0008-000000000006",
+      "cityId": "72000000-0000-0008-0008-000000000005",
+      "name": "Oborri i Vjetër",
+      "provenance": "fictional"
+    },
+    {
+      "id": "73000000-0000-0008-0008-000000000007",
+      "cityId": "72000000-0000-0008-0008-000000000006",
+      "name": "Peroni i Dytë",
+      "provenance": "fictional"
+    },
+    {
+      "id": "73000000-0000-0008-0008-000000000008",
+      "cityId": "72000000-0000-0008-0008-000000000007",
+      "name": "Stadiumi i Harkut",
+      "provenance": "fictional"
+    },
+    {
+      "id": "73000000-0000-0008-0008-000000000009",
+      "cityId": "72000000-0000-0008-0008-000000000008",
+      "name": "Rruga e Mullirit",
+      "provenance": "fictional"
+    },
+    {
+      "id": "73000000-0000-0008-0008-00000000000a",
+      "cityId": "72000000-0000-0008-0008-000000000009",
+      "name": "Sheshi i Xhamit",
+      "provenance": "fictional"
+    },
+    {
+      "id": "73000000-0000-0008-0008-00000000000b",
+      "cityId": "72000000-0000-0008-0008-00000000000a",
+      "name": "Fusha e Bardhë",
+      "provenance": "fictional"
+    },
+    {
+      "id": "73000000-0000-0008-0008-00000000000c",
+      "cityId": "72000000-0000-0008-0008-00000000000b",
+      "name": "Pylli i Vogël",
+      "provenance": "fictional"
+    },
+    {
+      "id": "73000000-0000-0008-0008-00000000000d",
+      "cityId": "72000000-0000-0008-0008-00000000000c",
+      "name": "Punishtja",
+      "provenance": "fictional"
+    },
+    {
+      "id": "73000000-0000-0008-0008-00000000000e",
+      "cityId": "72000000-0000-0008-0008-00000000000d",
+      "name": "Kolosek 4",
+      "provenance": "fictional"
+    }
+  ]
+}

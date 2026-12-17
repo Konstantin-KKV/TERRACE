@@ -289,6 +289,7 @@ public partial class MainScene
             if (_world.Countries.TryGetValue(place.CountryId, out var country)) Index(place.Id, country.Name);
             if (_world.CircuitOrigin != null && _world.RegionFor(place.Id) is { } area)
             {
+                Index(place.Id, Terrace.Application.CircuitNames.OtherNames(place.Id));
                 Index(place.Id, area.Name);
                 Index(place.Id, area.Ru);
                 Index(place.Id, area.CountryRu);
@@ -396,6 +397,8 @@ public partial class MainScene
             var association=_russian ? union.Ru : union.Name;
             _atlasRegistration.Text = association.StartsWith(territory+" · ",StringComparison.Ordinal) ||
                 association==territory ? association : territory+"   /   "+association;
+            var context=Terrace.Application.CircuitNames.Context(union.Id,_russian);
+            if(context.Length>0) _atlasRegistration.Text+="\n"+context;
             if (_world.LinkedCircuit != null)
             {
                 var remote = _world.IsBackgroundClub(clubs[0].Id);
@@ -1237,7 +1240,7 @@ public partial class MainScene
             // Imported regional packs can precede career registration. Translate the known city
             // identifier without assigning its inhabitants to a league or changing historical data.
             if (_world.CircuitOrigin == null && CityJourneyRegistry.Covers(_world))
-                foreach (var key in new[] { "terrace-rhine", "terrace-danube", "terrace-berezina", "terrace-neretva", "terrace-ibai", "terrace-firth", "terrace-lough" })
+                foreach (var key in new[] { "terrace-rhine", "terrace-danube", "terrace-berezina", "terrace-neretva", "terrace-ibai", "terrace-firth", "terrace-lough", "terrace-drini", "terrace-lana" })
                     if (CircuitRegister.For(key).Regions[0].Cities.TryGetValue(place.Id.Value, out var label))
                         return label;
         }

@@ -110,7 +110,13 @@ public partial class MainScene
                 else if (rules.UsesPools(current))
                 {
                     var pool = LeagueCalendar.TitlePool(current,_world.Fixtures);
-                    text = pool == null
+                    if(rules.HalfCarry)
+                        text=(pool==null ? BiographyText("Round 27 · top six play ten more, bottom four play nine.",
+                            "После 27 туров шестёрка сыграет ещё десять матчей, четвёрка — девять.")
+                            : pool.Contains(club.Id) ? BiographyText("Title pool · ten more games.","За титул · ещё десять матчей.")
+                            : BiographyText("Survival pool · nine more games. Last goes down.","За выживание · ещё девять матчей. Последнее место вылетает."))
+                            +BiographyText(" Half the regular points carry over, rounded up."," Переносится половина очков первого этапа с округлением вверх.");
+                    else text = pool == null
                         ? rules.Split==rules.TopCount/2
                             ? BiographyText("After round 33 · two groups of six play five more games. Points carry over. Last place goes down.",
                                 "После 33 туров две шестёрки сыграют ещё по пять матчей. Очки сохраняются. Последнее место вылетает.")

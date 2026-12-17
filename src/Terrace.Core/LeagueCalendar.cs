@@ -11,8 +11,11 @@ public sealed record LeagueCalendar(int Code, Guid Lower, string TopName, string
     private const int Epoch = 2026;
     private static int Games(int count) => count * (count - 1);
     private bool CalendarYear => Code == 3;
-    private bool AnnualSplit => Code is 6 or 7;
-    private int Cycles(bool upper) => !upper ? 2 : Code==4 ? 4 : AnnualSplit ? 3 : 2;
+    private bool AnnualSplit => Code is 6 or 7 or 9;
+    public bool HalfCarry => Code==9;
+    public int RegularRounds() => Cycles(true)*(TopCount-1);
+    private static readonly CompetitionId Lana = new(new Guid("77000000-0000-0008-0009-000000000001"));
+    private int Cycles(bool upper) => !upper ? 2 : Code is 4 or 8 ? 4 : AnnualSplit ? 3 : 2;
     public int RegularGames() => Games(TopCount)*Cycles(true)/2;
 
     public bool UsesPools(LeagueSeason season) => Split>0 && season.CompetitionId==Upper &&
@@ -31,21 +34,23 @@ public sealed record LeagueCalendar(int Code, Guid Lower, string TopName, string
             && days.SequenceEqual(days.Distinct().Order());
         if (pack.Regions.Count != 1 || (Code,pack.Key) is not
             ((1,"terrace-danube") or (2,"terrace-rhine") or (3,"terrace-berezina") or (4,"terrace-neretva") or (5,"terrace-ibai")
-             or (6,"terrace-firth") or (7,"terrace-lough"))
+             or (6,"terrace-firth") or (7,"terrace-lough") or (8,"terrace-drini") or (9,"terrace-lana"))
             || pack.Regions[0].Competition != Upper.Value || Lower == Guid.Empty || Second == Upper
             || string.IsNullOrWhiteSpace(TopName) || string.IsNullOrWhiteSpace(FeederName))
             throw new InvalidDataException("Invalid country calendar.");
         var feeder = pack.Regions[0].Memberships.Length - TopCount;
-        var extra = Split == 0 ? 0 : Math.Max(Split,TopCount-Split) - 1;
+        var extra = HalfCarry ? 10 : Split == 0 ? 0 : Math.Max(Split,TopCount-Split) - 1;
         if (TopCount is < 4 or > 32 || feeder is < 4 or > 32 || (TopCount | feeder | Split) % 2 != 0
             || (Split != 0 && (Split < 2 || Split > TopCount-2)) || Down < 1 || Up < 1 || Down > TopCount-Split
             || Up >= feeder || Up > Down || (Down-Up) % 2 != 0 || TopCount-Down+Up < 4
-            || AnnualSplit && (TopCount!=12 || feeder!=4 || Split!=6 || Up!=1 || Down!=1 ||
+            || HalfCarry && (TopCount!=10 || feeder!=4 || Split!=6 || Up!=1 || Down!=1 ||
+                TopDates is not {Length:37} || TopDates[26].Year!=Epoch+1)
+            || Code is 6 or 7 && (TopCount!=12 || feeder!=4 || Split!=6 || Up!=1 || Down!=1 ||
                 TopDates is not {Length:38} || TopDates[32].Year!=Epoch+1)
             || Code==5 && (TopCount!=12 || feeder!=4 || Split!=0 || Up!=2 || Down!=2 ||
                 TopDates==null || FeederDates==null ||
                 TopDates.Concat(FeederDates).Any(d=>d.DayOfWeek!=DayOfWeek.Sunday))
-            || Code==4 && (TopCount!=10 || Split!=0 || Up!=2 || Down!=2)
+            || Code is 4 or 8 && (TopCount!=10 || Split!=0 || Up!=2 || Down!=2)
             || !Dates(TopDates, Cycles(true) * (TopCount-1) + extra) || !Dates(FeederDates, 2 * (feeder-1)))
             throw new InvalidDataException("Invalid opening rounds or tier change.");
     }
@@ -60,6 +65,15 @@ public sealed record LeagueCalendar(int Code, Guid Lower, string TopName, string
             .ThenBy(row => Convert.ToHexString(SHA256.HashData([.. season.Id.Value.ToByteArray(), .. row.ClubId.Value.ToByteArray()])),
                 StringComparer.Ordinal).Select(row => row.ClubId).ToArray();
 
+    // Before the last regular result there is no section membership, even
+    // when a replay supplies a season whose fixture list already has the cut.
+    public static int HalfCarryGames(LeagueSeason season)
+    {
+        if(season.CompetitionId!=Lana) return 0;
+        var rules=CircuitRegister.For("terrace-lana").Schedule!;
+        return rules.AlreadyDrawn(season) ? rules.RegularGames() : 0;
+    }
+
     public static HashSet<ClubId>? TitlePool(LeagueSeason season, IEnumerable<Fixture> fixtures)
     {
         string? key=season.CompetitionId.Value switch
@@ -67,13 +81,17 @@ public sealed record LeagueCalendar(int Code, Guid Lower, string TopName, string
             var id when id==new Guid("77000000-0000-0008-0001-000000000001")=>"terrace-danube",
             var id when id==new Guid("77000000-0000-0008-0006-000000000001")=>"terrace-firth",
             var id when id==new Guid("77000000-0000-0008-0007-000000000001")=>"terrace-lough",
+            var id when id==Lana.Value=>"terrace-lana",
             _=>null
         };
         if(key==null) return null;
         var rule=CircuitRegister.For(key).Schedule!;
         if(!rule.AlreadyDrawn(season)) return null;
         var opening=season with {FixtureIds=season.FixtureIds.Take(rule.RegularGames()).ToArray()};
-        return Places(opening, fixtures).Take(rule.Split).ToHashSet();
+        var ids=opening.FixtureIds.ToHashSet();
+        var regular=fixtures.Where(f=>ids.Contains(f.Id) && f.Result!=null).ToArray();
+        if(regular.Length!=ids.Count) return null;
+        return Places(opening,regular).Take(rule.Split).ToHashSet();
     }
 
     private IEnumerable<Fixture> Draw(ClubId[] clubs, DateOnly[] days, int year, int stage, bool mirror)
@@ -117,7 +135,7 @@ public sealed record LeagueCalendar(int Code, Guid Lower, string TopName, string
         // Later seasons use authored dates, retaining a winter pause and home/away balance.
         DateOnly[] days;
         if (year == Epoch) days = opening[..n];
-        else if (Code is 4 or 5 || AnnualSplit)
+        else if (Code is 4 or 5 or 8 || AnnualSplit)
         {
             // Keep authored Sunday gaps or midweek rounds and the winter break. Uniformly compressing
             // 36 rounds to Saturdays would create two games on one date.
@@ -224,6 +242,22 @@ public sealed record LeagueCalendar(int Code, Guid Lower, string TopName, string
             .Select(d=>FirstRound(year,true).AddDays(d.DayNumber-TopDates[0].DayNumber)).ToArray();
         Fixture[] Section(ClubId[] participants,int stage)
         {
+            if(HalfCarry)
+            {
+                // Three meetings in the lower section, two in the upper. Give
+                // the extra home leg below the line to the opposite host from
+                // their third regular match so each pair has three homes.
+                if(stage==3) return Draw(participants,days,year,stage,true).ToArray();
+                var section=Draw(participants,days[..9],year,stage,true).ToArray();
+                for(int i=12;i<section.Length;i++)
+                {
+                    var game=section[i];
+                    var last=games.Last(f=>f.HomeClubId==game.HomeClubId && f.AwayClubId==game.AwayClubId ||
+                        f.HomeClubId==game.AwayClubId && f.AwayClubId==game.HomeClubId);
+                    if(last.HomeClubId==game.HomeClubId) section[i]=Reverse(game);
+                }
+                return section;
+            }
             var draw=Draw(participants,days[..(participants.Length-1)],year,stage,false).ToArray();
             return AnnualSplit ? BalanceSix(draw,games) : draw;
         }

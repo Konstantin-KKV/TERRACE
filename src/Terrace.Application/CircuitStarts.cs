@@ -9,13 +9,17 @@ public sealed record CircuitStart(CircuitRegion Region, FootballUnion Associatio
     WorldCity City, WorldVenue Ground, FootballClub Club, OrganizationId Group, string GroupName,
     int Members, decimal Cash, string Division, DateOnly FirstMatch, string Opponent, int Matches)
 {
-    public string Location(bool ru) => ru ? $"{Region.CountryRu} · {Region.Ru} · {Region.Cities[City.Id.Value]}"
-        : $"{Country.Name} · {Region.Name} · {City.Name}";
+    public string Location(bool ru)
+    {
+        var zone=ru ? Region.CountryRu : Country.Name;
+        var area=ru ? Region.Ru : Region.Name;
+        return (zone==area ? zone : zone+" · "+area)+" · "+(ru ? Region.Cities[City.Id.Value] : City.Name);
+    }
 
     public bool MatchesQuery(string text)
     {
         if (string.IsNullOrWhiteSpace(text)) return true;
-        var index = string.Join(' ', Location(true), Location(false), GroupName, Association.Name,
+        var index = string.Join(' ', Location(true), Location(false), CircuitNames.OtherNames(City.Id), GroupName, Association.Name,
             Association.Ru, Ground.Name, Club.Name, Division);
         return text.Split(' ', StringSplitOptions.RemoveEmptyEntries).All(word =>
             CultureInfo.InvariantCulture.CompareInfo.IndexOf(index, word, CompareOptions.IgnoreCase | CompareOptions.IgnoreNonSpace) >= 0);
@@ -84,6 +88,8 @@ public static class CircuitStarts
         return Describe(CountryWorld(registry,CampaignFactory.PilotRandomSeed),registry).ToList().AsReadOnly();
     }
 
+    public const string Kosovo = "terrace-drini";
+    public const string Albania = "terrace-lana";
     public const string Scotland = "terrace-firth";
     public const string NorthernIreland = "terrace-lough";
     public const string Spain = SymbolRegistry.Ibai;

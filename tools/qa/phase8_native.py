@@ -15,6 +15,8 @@ ROOT = Path(__file__).resolve().parents[2]
 CLIENT = ROOT / "src" / "Terrace.Client"
 # Variant, observer, final Godot log prefix, additional user switches.
 CASES = {
+    "tenmore": ("top_six","BALANCE",["--capacity","--lana","--upper"]),
+    "ninemore": ("top_six","BALANCE",["--capacity","--lana"]),
     "sixth": ("top_six","BALANCE",["--capacity"]),
     "seventh": ("top_six","BALANCE",["--capacity","--lough"]),
     "duesmove": ("circuit_dues", "BALANCE", ["--capacity","--promoted"]),
@@ -50,6 +52,12 @@ CASES = {
     "leaves": ("circuit","CITY PRINT",["--lough", "--city-print"]),
     "hems": ("circuit","CITY PRINT",["--firth", "--city-print", "--lights"]),
     "pole": ("circuit","CITY PRINT",["--lough", "--city-print", "--lights"]),
+    "typecase": ("circuit","RIVERS",["--drini"]),
+    "clockend": ("circuit","RIVERS",["--drini", "--lights"]),
+    "snowrow": ("circuit","RIVERS",["--drini", "--second"]),
+    "latepage": ("circuit","RIVERS",["--lana"]),
+    "courtyard": ("circuit","RIVERS",["--lana", "--lights"]),
+    "oldloom": ("circuit","RIVERS",["--lana", "--second"]),
     "gantry": ("circuit","CHANNEL",["--firth"]),
     "loom": ("circuit","CHANNEL",["--firth","--lights"]),
     "buoy": ("circuit","CHANNEL",["--firth","--second"]),
@@ -246,6 +254,7 @@ SLOT_OPTIONS = {
     "bookspay": "supervised", "bookskeep": "localroom",
     "loancopy": "reading", "loanoral": "reading", "loanleave": "reading",
     "century": "century",
+    "tenmore": "lanatitle", "ninemore": "lanasurvival",
     "sixth": "firth", "seventh": "lough",
     "duesmove": "promoted", "dueslink": "linked",
     "grantride": "ride", "grantcloth": "cloth",
@@ -326,6 +335,12 @@ PROOFS = {
     "leaves": (["CITY PRINT PASS {lang} {size} start=Shuttle private=0 debit=6 reload=3"],CITY_PRINT_IMAGES),
     "hems": (["CITY PRINT PASS {lang} {size} start=Loom private=1 debit=0 reload=3"],CITY_PRINT_IMAGES),
     "pole": (["CITY PRINT PASS {lang} {size} start=Rivet private=1 debit=0 reload=3"],CITY_PRINT_IMAGES),
+    "typecase": (["RIVERS PASS {lang} {size} start=Shtypshkronja teams=14 games=192 member=1 reload=2"],NERETVA_IMAGES),
+    "clockend": (["RIVERS PASS {lang} {size} start=Kulla teams=14 games=192 member=1 reload=2"],NERETVA_IMAGES),
+    "snowrow": (["RIVERS PASS {lang} {size} start=Bora teams=14 games=192 member=1 reload=2"],NERETVA_IMAGES),
+    "latepage": (["RIVERS PASS {lang} {size} start=Daktilografi teams=14 games=147 member=1 reload=2"],NERETVA_IMAGES),
+    "courtyard": (["RIVERS PASS {lang} {size} start=Oborri teams=14 games=147 member=1 reload=2"],NERETVA_IMAGES),
+    "oldloom": (["RIVERS PASS {lang} {size} start=Tezgjahu teams=14 games=147 member=1 reload=2"],NERETVA_IMAGES),
     "gantry": (["CHANNEL PASS {lang} {size} start=Riveters teams=16 games=210 member=1 reload=2"],NERETVA_IMAGES),
     "loom": (["CHANNEL PASS {lang} {size} start=Loom teams=16 games=210 member=1 reload=2"],NERETVA_IMAGES),
     "buoy": (["CHANNEL PASS {lang} {size} start=Buoy teams=16 games=210 member=1 reload=2"],NERETVA_IMAGES),
@@ -351,6 +366,10 @@ PROOFS = {
                    ["01-birth","02-address","03-filed","04-reverse","05-reload","06-public"]),
     "venueback": (["MATCHBOOK PASS {lang} {size} report=14941 city=702658 venue=703448 fee=12 hours=3 double=blocked reload=2"],
                   ["01-birth","02-address","03-filed","04-reverse","05-reload","06-public"]),
+    "tenmore": (["SECTION PASS {lang} {size} terrace-lana pools=1 games=48 club=10 reload=1",
+                 "BALANCE PASS {lang} 2027-03-12 {size}"], ["01-race","02-section"]),
+    "ninemore": (["SECTION PASS {lang} {size} terrace-lana pools=1 games=48 club=9 reload=1",
+                  "BALANCE PASS {lang} 2027-03-12 {size}"], ["01-race","02-section"]),
     "sixth": (["SECTION PASS {lang} {size} terrace-firth pools=1 games=30 club=5 reload=1",
                "BALANCE PASS {lang} 2027-04-09 {size}"], ["01-race","02-section"]),
     "seventh": (["SECTION PASS {lang} {size} terrace-lough pools=2 games=30 club=5 reload=1",
@@ -737,6 +756,8 @@ def main():
     parser.add_argument("--low-slot", type=Path, help="Synthetic output of Terrace.SimulationHarness --reserve-slot PATH spend")
     parser.add_argument("--ride-slot", type=Path, help="Synthetic output of Terrace.SimulationHarness --grant-slot PATH away")
     parser.add_argument("--cloth-slot", type=Path, help="Synthetic output of Terrace.SimulationHarness --grant-slot PATH home")
+    parser.add_argument("--lanatitle-slot", type=Path, help="Synthetic lana-title.json from TERRACE_QA_LANA_OUT")
+    parser.add_argument("--lanasurvival-slot", type=Path, help="Synthetic lana-survival.json from TERRACE_QA_LANA_OUT")
     parser.add_argument("--firth-slot", type=Path, help="Synthetic terrace-firth.json from TERRACE_QA_CHANNEL_OUT")
     parser.add_argument("--lough-slot", type=Path, help="Synthetic terrace-lough.json from TERRACE_QA_CHANNEL_OUT")
     parser.add_argument("--promoted-slot", type=Path, help="Synthetic output danube.json of --circuit-accounts DIR 99")

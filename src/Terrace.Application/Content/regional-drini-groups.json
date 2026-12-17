@@ -1,0 +1,492 @@
+[
+  {
+    "slot": 801,
+    "clubId": "10000000-0000-0008-0008-000000000001",
+    "name": "Fleta e Fundit",
+    "cash": 380,
+    "governance": "Democratic",
+    "seat": "Kutia 7",
+    "principle": "Keep a match report in both scripts when contributors offer it",
+    "members": [
+      {
+        "name": "Valbona Zeka",
+        "born": "1977-04-18",
+        "status": "Organizer",
+        "skill": "Mentorship"
+      },
+      {
+        "name": "Milan Stanić",
+        "born": "1984-07-01",
+        "status": "ActiveMember",
+        "skill": "CulturalWork"
+      },
+      {
+        "name": "Arta Kodra",
+        "born": "1996-10-12",
+        "status": "RegularMember",
+        "skill": "CommunityWork"
+      },
+      {
+        "name": "Filip Nika",
+        "born": "2005-01-23",
+        "status": "NewMember",
+        "skill": "Finance"
+      }
+    ]
+  },
+  {
+    "slot": 802,
+    "clubId": "10000000-0000-0008-0008-000000000002",
+    "name": "Ora e Vogël",
+    "cash": 365,
+    "governance": "CollectiveCouncil",
+    "seat": "Mbi Orë",
+    "principle": "Ask before publishing a name from the old team sheet",
+    "members": [
+      {
+        "name": "Petar Ristić",
+        "born": "1974-11-27",
+        "status": "Organizer",
+        "skill": "CulturalWork"
+      },
+      {
+        "name": "Vesa Beqiri",
+        "born": "1989-02-10",
+        "status": "ActiveMember",
+        "skill": "CommunityWork"
+      },
+      {
+        "name": "Drita Aliu",
+        "born": "1993-05-21",
+        "status": "RegularMember",
+        "skill": "Finance"
+      },
+      {
+        "name": "Besim Gashi",
+        "born": "2002-08-04",
+        "status": "NewMember",
+        "skill": "Logistics"
+      }
+    ]
+  },
+  {
+    "slot": 803,
+    "clubId": "10000000-0000-0008-0008-000000000003",
+    "name": "Rreshti i Tretë",
+    "cash": 420,
+    "governance": "SingleLeader",
+    "seat": "Dhoma e Urës",
+    "principle": "Keep three seats free for the river walk volunteers",
+    "members": [
+      {
+        "name": "Eren Kaya",
+        "born": "1979-06-08",
+        "status": "Organizer",
+        "skill": "CommunityWork"
+      },
+      {
+        "name": "Bora Bytyqi",
+        "born": "1986-09-19",
+        "status": "ActiveMember",
+        "skill": "Finance"
+      },
+      {
+        "name": "Arben Marku",
+        "born": "1998-12-02",
+        "status": "RegularMember",
+        "skill": "Logistics"
+      },
+      {
+        "name": "Ivana Milošević",
+        "born": "1999-03-13",
+        "status": "NewMember",
+        "skill": "Strategy"
+      }
+    ]
+  },
+  {
+    "slot": 804,
+    "clubId": "10000000-0000-0008-0008-000000000004",
+    "name": "Kore e Artë",
+    "cash": 355,
+    "governance": "Democratic",
+    "seat": "Furra 12",
+    "principle": "Send the morning edition to the bakers on shift",
+    "members": [
+      {
+        "name": "Luan Rexha",
+        "born": "1976-01-17",
+        "status": "Organizer",
+        "skill": "Finance"
+      },
+      {
+        "name": "Dafina Reka",
+        "born": "1991-04-28",
+        "status": "ActiveMember",
+        "skill": "Logistics"
+      },
+      {
+        "name": "Emir Demiri",
+        "born": "1995-07-11",
+        "status": "RegularMember",
+        "skill": "Strategy"
+      },
+      {
+        "name": "Klea Berisha",
+        "born": "2004-10-22",
+        "status": "NewMember",
+        "skill": "Mentorship"
+      }
+    ]
+  },
+  {
+    "slot": 805,
+    "clubId": "10000000-0000-0008-0008-000000000005",
+    "name": "Te Porta",
+    "cash": 390,
+    "governance": "CollectiveCouncil",
+    "seat": "Streha",
+    "principle": "Save a covered place at the gate for returning hikers",
+    "members": [
+      {
+        "name": "Jeta Dema",
+        "born": "1973-08-26",
+        "status": "Organizer",
+        "skill": "Logistics"
+      },
+      {
+        "name": "Marko Ilić",
+        "born": "1988-11-09",
+        "status": "ActiveMember",
+        "skill": "Strategy"
+      },
+      {
+        "name": "Albin Hoxha",
+        "born": "2000-02-20",
+        "status": "RegularMember",
+        "skill": "Mentorship"
+      },
+      {
+        "name": "Alma Kelmendi",
+        "born": "2001-05-03",
+        "status": "NewMember",
+        "skill": "CulturalWork"
+      }
+    ]
+  },
+  {
+    "slot": 806,
+    "clubId": "10000000-0000-0008-0008-000000000006",
+    "name": "Hija e Çatisë",
+    "cash": 400,
+    "governance": "SingleLeader",
+    "seat": "Dyqani 4",
+    "principle": "Return the market canvas before the first stall opens",
+    "members": [
+      {
+        "name": "Albana Gega",
+        "born": "1978-03-07",
+        "status": "Organizer",
+        "skill": "Strategy"
+      },
+      {
+        "name": "Elton Kabashi",
+        "born": "1985-06-18",
+        "status": "ActiveMember",
+        "skill": "Mentorship"
+      },
+      {
+        "name": "Viktor Babić",
+        "born": "1997-09-01",
+        "status": "RegularMember",
+        "skill": "CulturalWork"
+      },
+      {
+        "name": "Rina Dervishi",
+        "born": "2006-12-12",
+        "status": "NewMember",
+        "skill": "CommunityWork"
+      }
+    ]
+  },
+  {
+    "slot": 807,
+    "clubId": "10000000-0000-0008-0008-000000000007",
+    "name": "Dy Bileta",
+    "cash": 360,
+    "governance": "Democratic",
+    "seat": "Te Treni",
+    "principle": "Leave the last timetable in the ticket window",
+    "members": [
+      {
+        "name": "Nora Shala",
+        "born": "1975-10-16",
+        "status": "Organizer",
+        "skill": "Mentorship"
+      },
+      {
+        "name": "Adem Morina",
+        "born": "1990-01-27",
+        "status": "ActiveMember",
+        "skill": "CulturalWork"
+      },
+      {
+        "name": "Jelena Pavlović",
+        "born": "1994-04-10",
+        "status": "RegularMember",
+        "skill": "CommunityWork"
+      },
+      {
+        "name": "Jeton Avdiu",
+        "born": "2003-07-21",
+        "status": "NewMember",
+        "skill": "Finance"
+      }
+    ]
+  },
+  {
+    "slot": 808,
+    "clubId": "10000000-0000-0008-0008-000000000008",
+    "name": "Një Karrige",
+    "cash": 375,
+    "governance": "CollectiveCouncil",
+    "seat": "Salla e Vogël",
+    "principle": "Set the minutes down in the words each speaker used",
+    "members": [
+      {
+        "name": "Zora Božić",
+        "born": "1972-05-25",
+        "status": "Organizer",
+        "skill": "CulturalWork"
+      },
+      {
+        "name": "Fatmir Ukaj",
+        "born": "1987-08-08",
+        "status": "ActiveMember",
+        "skill": "CommunityWork"
+      },
+      {
+        "name": "Ilir Peci",
+        "born": "1999-11-19",
+        "status": "RegularMember",
+        "skill": "Finance"
+      },
+      {
+        "name": "Andrija Vuković",
+        "born": "2000-02-02",
+        "status": "NewMember",
+        "skill": "Logistics"
+      }
+    ]
+  },
+  {
+    "slot": 809,
+    "clubId": "10000000-0000-0008-0008-000000000009",
+    "name": "Te Uji",
+    "cash": 405,
+    "governance": "Democratic",
+    "seat": "Mulliri",
+    "principle": "Share the cost of the wheel repair with the junior side",
+    "members": [
+      {
+        "name": "Agim Haziri",
+        "born": "1977-12-06",
+        "status": "Organizer",
+        "skill": "CommunityWork"
+      },
+      {
+        "name": "Tea Shoshi",
+        "born": "1984-03-17",
+        "status": "ActiveMember",
+        "skill": "Finance"
+      },
+      {
+        "name": "Gent Kastrati",
+        "born": "1996-06-28",
+        "status": "RegularMember",
+        "skill": "Logistics"
+      },
+      {
+        "name": "Anita Bajrami",
+        "born": "2005-09-11",
+        "status": "NewMember",
+        "skill": "Strategy"
+      }
+    ]
+  },
+  {
+    "slot": 810,
+    "clubId": "10000000-0000-0008-0008-00000000000a",
+    "name": "Katër Dritare",
+    "cash": 315,
+    "governance": "SingleLeader",
+    "seat": "Shtëpia e Xhamit",
+    "principle": "Keep the photo window open until the late train",
+    "members": [
+      {
+        "name": "Eda Sopa",
+        "born": "1974-07-15",
+        "status": "Organizer",
+        "skill": "Finance"
+      },
+      {
+        "name": "Valon Syla",
+        "born": "1989-10-26",
+        "status": "ActiveMember",
+        "skill": "Logistics"
+      },
+      {
+        "name": "Klara Rukiqi",
+        "born": "1993-01-09",
+        "status": "RegularMember",
+        "skill": "Strategy"
+      },
+      {
+        "name": "Ardit Duli",
+        "born": "2002-04-20",
+        "status": "NewMember",
+        "skill": "Mentorship"
+      }
+    ]
+  },
+  {
+    "slot": 811,
+    "clubId": "10000000-0000-0008-0008-00000000000b",
+    "name": "Mbulesa",
+    "cash": 260,
+    "governance": "Democratic",
+    "seat": "Nën Çati",
+    "principle": "Carry spare gloves on the winter coach",
+    "members": [
+      {
+        "name": "Samir Ismaili",
+        "born": "1979-02-24",
+        "status": "Organizer",
+        "skill": "Logistics"
+      },
+      {
+        "name": "Hana Gashi",
+        "born": "1986-05-07",
+        "status": "ActiveMember",
+        "skill": "Strategy"
+      },
+      {
+        "name": "Elma Ahmeti",
+        "born": "1998-08-18",
+        "status": "RegularMember",
+        "skill": "Mentorship"
+      },
+      {
+        "name": "Dragan Simić",
+        "born": "1999-11-01",
+        "status": "NewMember",
+        "skill": "CulturalWork"
+      }
+    ]
+  },
+  {
+    "slot": 812,
+    "clubId": "10000000-0000-0008-0008-00000000000c",
+    "name": "Degët",
+    "cash": 275,
+    "governance": "Democratic",
+    "seat": "Te Pishat",
+    "principle": "Replace the loaned drum skins before spring",
+    "members": [
+      {
+        "name": "Adrian Doda",
+        "born": "1976-09-05",
+        "status": "Organizer",
+        "skill": "Strategy"
+      },
+      {
+        "name": "Rita Neziri",
+        "born": "1991-12-16",
+        "status": "ActiveMember",
+        "skill": "Mentorship"
+      },
+      {
+        "name": "Albulena Kuqi",
+        "born": "1995-03-27",
+        "status": "RegularMember",
+        "skill": "CulturalWork"
+      },
+      {
+        "name": "Visar Abazi",
+        "born": "2004-06-10",
+        "status": "NewMember",
+        "skill": "CommunityWork"
+      }
+    ]
+  },
+  {
+    "slot": 813,
+    "clubId": "10000000-0000-0008-0008-00000000000d",
+    "name": "Qepja",
+    "cash": 290,
+    "governance": "CollectiveCouncil",
+    "seat": "Rrotulla 2",
+    "principle": "Sew the date into the edge of each repaired scarf",
+    "members": [
+      {
+        "name": "Agron Kryeziu",
+        "born": "1973-04-14",
+        "status": "Organizer",
+        "skill": "Mentorship"
+      },
+      {
+        "name": "Blerta Hasani",
+        "born": "1988-07-25",
+        "status": "ActiveMember",
+        "skill": "CulturalWork"
+      },
+      {
+        "name": "Flora Shabani",
+        "born": "2000-10-08",
+        "status": "RegularMember",
+        "skill": "CommunityWork"
+      },
+      {
+        "name": "Lorik Zefi",
+        "born": "2001-01-19",
+        "status": "NewMember",
+        "skill": "Finance"
+      }
+    ]
+  },
+  {
+    "slot": 814,
+    "clubId": "10000000-0000-0008-0008-00000000000e",
+    "name": "Treći Peron",
+    "cash": 245,
+    "governance": "Democratic",
+    "seat": "Stanica",
+    "principle": "Read both place names aloud before the departure call",
+    "members": [
+      {
+        "name": "Maja Popović",
+        "born": "1978-11-23",
+        "status": "Organizer",
+        "skill": "CulturalWork"
+      },
+      {
+        "name": "Naim Sefa",
+        "born": "1985-02-06",
+        "status": "ActiveMember",
+        "skill": "CommunityWork"
+      },
+      {
+        "name": "Vuk Petrović",
+        "born": "1997-05-17",
+        "status": "RegularMember",
+        "skill": "Finance"
+      },
+      {
+        "name": "Sara Kuçi",
+        "born": "2006-08-28",
+        "status": "NewMember",
+        "skill": "Logistics"
+      }
+    ]
+  }
+]

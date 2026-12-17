@@ -51,6 +51,34 @@ internal static class TerracePresentation
     private static readonly IReadOnlyDictionary<ClubId,(string Field,Color Label)> CircuitInks =
         new Dictionary<ClubId,(string,Color)>
     {
+        [new ClubId(Guid.Parse("10000000-0000-0008-0008-000000000001"))] = ("blue", new Color("77B7E5")), // Pristina Shtypshkronja
+        [new ClubId(Guid.Parse("10000000-0000-0008-0008-000000000002"))] = ("red", new Color("E88679")), // Pristina Kulla
+        [new ClubId(Guid.Parse("10000000-0000-0008-0008-000000000003"))] = ("yellow", new Color("F2C878")), // Prizren Ura e Drurit
+        [new ClubId(Guid.Parse("10000000-0000-0008-0008-000000000004"))] = ("burgundy", new Color("CB93A8")), // Gjilan Furra
+        [new ClubId(Guid.Parse("10000000-0000-0008-0008-000000000005"))] = ("green", new Color("9ED1AD")), // Pejë Shtegu
+        [new ClubId(Guid.Parse("10000000-0000-0008-0008-000000000006"))] = ("red", new Color("EB977F")), // Gjakovë Çarshia
+        [new ClubId(Guid.Parse("10000000-0000-0008-0008-000000000007"))] = ("blue", new Color("94C6E6")), // Ferizaj Shina
+        [new ClubId(Guid.Parse("10000000-0000-0008-0008-000000000008"))] = ("yellow", new Color("E5BA75")), // Mitrovicë Harku
+        [new ClubId(Guid.Parse("10000000-0000-0008-0008-000000000009"))] = ("green", new Color("91CFAB")), // Vushtrri Rrota
+        [new ClubId(Guid.Parse("10000000-0000-0008-0008-00000000000a"))] = ("blue", new Color("A4BDDF")), // Podujeva Dritaret
+        [new ClubId(Guid.Parse("10000000-0000-0008-0008-00000000000b"))] = ("blue", new Color("90CBE1")), // Dragash Bora
+        [new ClubId(Guid.Parse("10000000-0000-0008-0008-00000000000c"))] = ("green", new Color("96CE91")), // Deçan Pisha
+        [new ClubId(Guid.Parse("10000000-0000-0008-0008-00000000000d"))] = ("red", new Color("F7877E")), // Shtime Fije
+        [new ClubId(Guid.Parse("10000000-0000-0008-0008-00000000000e"))] = ("yellow", new Color("F2D183")), // Kosovo Polje Signal
+        [new ClubId(Guid.Parse("10000000-0000-0008-0009-000000000001"))] = ("burgundy", new Color("D38A9F")), // Tirana Daktilografi
+        [new ClubId(Guid.Parse("10000000-0000-0008-0009-000000000002"))] = ("green", new Color("9ACFAE")), // Tirana Oborri
+        [new ClubId(Guid.Parse("10000000-0000-0008-0009-000000000003"))] = ("blue", new Color("91BDE4")), // Shkodër Biçikleta
+        [new ClubId(Guid.Parse("10000000-0000-0008-0009-000000000004"))] = ("yellow", new Color("E4C57D")), // Durrës Dallga
+        [new ClubId(Guid.Parse("10000000-0000-0008-0009-000000000005"))] = ("blue", new Color("65BDCB")), // Vlorë Direku
+        [new ClubId(Guid.Parse("10000000-0000-0008-0009-000000000006"))] = ("yellow", new Color("ECC874")), // Elbasan Ora
+        [new ClubId(Guid.Parse("10000000-0000-0008-0009-000000000007"))] = ("red", new Color("DE8A8D")), // Korçë Nota
+        [new ClubId(Guid.Parse("10000000-0000-0008-0009-000000000008"))] = ("burgundy", new Color("CF93AA")), // Berat Dritarja
+        [new ClubId(Guid.Parse("10000000-0000-0008-0009-000000000009"))] = ("green", new Color("B8D38E")), // Fier Gruri
+        [new ClubId(Guid.Parse("10000000-0000-0008-0009-00000000000a"))] = ("blue", new Color("8CC9E0")), // Pogradec Barka
+        [new ClubId(Guid.Parse("10000000-0000-0008-0009-00000000000b"))] = ("yellow", new Color("F3C979")), // Krujë Tezgjahu
+        [new ClubId(Guid.Parse("10000000-0000-0008-0009-00000000000c"))] = ("green", new Color("85C8AE")), // Gjirokastër Rasa
+        [new ClubId(Guid.Parse("10000000-0000-0008-0009-00000000000d"))] = ("red", new Color("DC927B")), // Kavajë Balta
+        [new ClubId(Guid.Parse("10000000-0000-0008-0009-00000000000e"))] = ("blue", new Color("8CBCD9")), // Lezhë Kallami
         [new ClubId(Guid.Parse("10000000-0000-0008-0006-000000000001"))] = ("burgundy", new Color("E4A2AC")), // Glasgow Riveters
         [new ClubId(Guid.Parse("10000000-0000-0008-0006-000000000002"))] = ("yellow", new Color("F2C572")), // Glasgow Loom
         [new ClubId(Guid.Parse("10000000-0000-0008-0006-000000000003"))] = ("blue", new Color("93C6DF")), // Edinburgh Lantern

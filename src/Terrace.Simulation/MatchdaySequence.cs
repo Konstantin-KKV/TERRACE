@@ -40,9 +40,9 @@ public sealed partial class CampaignSimulator
     private static (int Rank,int Gap,int Rounds)? TopSixRace(ClubId club,LeagueSeason season,
         Fixture game,LeagueCalendar? rules,IEnumerable<Fixture> matches)
     {
-        if(rules is not {TopCount:12,Split:6} || !rules.UsesPools(season)) return null;
+        if(rules is not {TopCount:12 or 10,Split:6} || !rules.UsesPools(season)) return null;
         int n=rules.RegularGames();
-        if(!season.FixtureIds.Skip(n-12).Take(12).Contains(game.Id)) return null;
+        if(!season.FixtureIds.Skip(n-rules.TopCount).Take(rules.TopCount).Contains(game.Id)) return null;
         var regular=season with {FixtureIds=season.FixtureIds.Take(n).ToArray()};
         var ids=regular.FixtureIds.ToHashSet();
         var earlier=matches.Where(f=>f.Date<game.Date && ids.Contains(f.Id)).ToList();
@@ -50,7 +50,7 @@ public sealed partial class CampaignSimulator
         var rows=LeagueTable.Project(regular,earlier);
         int index=rows.ToList().FindIndex(r=>r.ClubId==club);
         if(index<0) return null;
-        int rounds=33-rows[index].Played;
+        int rounds=rules.RegularRounds()-rows[index].Played;
         int diff=rows[index].Points-rows[index<6?6:5].Points;
         if(rounds is <1 or >2 || Math.Abs(diff)>LeagueTable.PointsForWin*rounds) return null;
         return (index+1,diff,rounds);

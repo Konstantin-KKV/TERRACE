@@ -53,6 +53,17 @@ public static class LeagueTable
         var seasonFixtures = season.FixtureIds.ToHashSet();
         var played = fixtures.Where(fixture => seasonFixtures.Contains(fixture.Id) && fixture.Result is not null).ToList();
         var overall = Tally(season.Participants, played);
+        int carry=LeagueCalendar.HalfCarryGames(season);
+        if(carry>0)
+        {
+            var ids=season.FixtureIds.Take(carry).ToHashSet();
+            var regular=played.Where(f=>ids.Contains(f.Id)).ToList();
+            // The fictional Lana rule rounds an odd half up. Preserve every
+            // goal, match and H2H result. Apply the deduction only once.
+            if(regular.Count==carry)
+                foreach(var (club,stats) in Tally(season.Participants,regular))
+                    overall[club].Deduction=stats.Points/2;
+        }
 
         var keys = new Dictionary<ClubId, int[]>();
         foreach (var group in season.Participants.GroupBy(club => (overall[club].Points, overall[club].GoalDifference, overall[club].GoalsFor)))
@@ -67,7 +78,7 @@ public static class LeagueTable
             }
         }
 
-        // The title and survival pools keep all points but cannot cross after the cut.
+        // Clubs cannot cross between the title and survival sections after the cut.
         var pool = LeagueCalendar.TitlePool(season, played);
         var ordered = season.Participants
             .OrderByDescending(club => pool?.Contains(club) ?? false)
@@ -140,7 +151,8 @@ public static class LeagueTable
         public int Lost { get; private set; }
         public int GoalsFor { get; private set; }
         public int GoalsAgainst { get; private set; }
-        public int Points => Won * PointsForWin + Drawn * PointsForDraw;
+        public int Deduction { get; set; }
+        public int Points => Won * PointsForWin + Drawn * PointsForDraw - Deduction;
         public int GoalDifference => GoalsFor - GoalsAgainst;
 
         public void Add(int scored, int conceded)
