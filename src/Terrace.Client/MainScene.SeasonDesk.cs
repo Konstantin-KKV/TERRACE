@@ -104,7 +104,7 @@ public partial class MainScene
             if (_world.RegisterFor(club.Id)?.Schedule is { } rules
                 && rules.Includes(current.CompetitionId))
             {
-                    string text;
+                string text;
                 if (current.CompetitionId == rules.Second)
                     text = BiographyText($"Top {rules.Up} go up", $"Первые {rules.Up} выходят в высший дивизион");
                 else if (rules.UsesPools(current))
@@ -122,6 +122,14 @@ public partial class MainScene
                 }
                 else text = BiographyText($"Bottom {rules.Up} go down", $"Последние {rules.Up} вылетают");
                 OverviewLabel(_seasonDesk, text, 17, Burgundy).Name = "season-movement-rule";
+                if (next!=null && _simulator.TopSixRace(group.Id,next.Id) is { } race)
+                {
+                    var gap=race.Gap==0?BiographyText("Level on points","Поровну очков"):
+                        race.Gap>0 ? BiographyText($"{race.Gap} pts ahead of seventh",$"Отрыв от 7-го места · {race.Gap} очк."):
+                        BiographyText($"{-race.Gap} pts behind sixth",$"До 6-го места · {-race.Gap} очк.");
+                    OverviewLabel(_seasonDesk,BiographyText($"Top six · {race.Rounds} to play",$"За шестёрку · туров до разделения {race.Rounds}")+
+                        "   /   "+gap,18,Ink).Name="season-top-six";
+                }
             }
             var standing = _simulator.SeasonStatus(current.Id).Standings.FirstOrDefault(row => row.ClubId == club.Id);
             if (standing is not null)

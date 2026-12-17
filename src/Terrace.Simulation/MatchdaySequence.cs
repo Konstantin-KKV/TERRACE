@@ -3,7 +3,7 @@ using Terrace.Core;
 namespace Terrace.Simulation;
 
 public enum StandMoment { Arrival, Entrance, Display, Play, Interval, Tension, OurGoals, TheirGoals, Whistle, Response }
-public enum FixturePressure { League, SharedCity, Return, Title, Promotion, Survival, International, Anniversary, Joint, Boycott }
+public enum FixturePressure { League, SharedCity, Return, Title, Promotion, Survival, International, Anniversary, Joint, Boycott, TopSix }
 [Flags]
 public enum StandLayers { None = 0, Glow = 1, Smoke = 2, Paper = 4, Streamers = 8, Scarves = 16, Flags = 32, Lamps = 64, Haze = 128 }
 public readonly record struct StandBeat(StandMoment Moment, StandLayers Layers, int Mood, float Strength, float Seconds);
@@ -25,6 +25,37 @@ public sealed record MatchdaySequence(FixturePressure Pressure, bool Away, int O
 
 public sealed partial class CampaignSimulator
 {
+    // A race for sixth is a separate reason to travel. Never look at a
+    // post-split allocation when reconstructing the atmosphere for an old game.
+    public (int Rank,int Gap,int Rounds)? TopSixRace(OrganizationId id,FixtureId match)
+    {
+        var org=GetOrganization(id);
+        var game=GetFixture(match);
+        if(game.HomeClubId!=org.ClubId && game.AwayClubId!=org.ClubId) return null;
+        var season=_world.Seasons.FirstOrDefault(s=>s.FixtureIds.Contains(game.Id));
+        return season==null ? null : TopSixRace(org.ClubId,season,game,
+            _world.RegisterFor(org.ClubId)?.Schedule,_world.Fixtures);
+    }
+
+    private static (int Rank,int Gap,int Rounds)? TopSixRace(ClubId club,LeagueSeason season,
+        Fixture game,LeagueCalendar? rules,IEnumerable<Fixture> matches)
+    {
+        if(rules is not {TopCount:12,Split:6} || !rules.UsesPools(season)) return null;
+        int n=rules.RegularGames();
+        if(!season.FixtureIds.Skip(n-12).Take(12).Contains(game.Id)) return null;
+        var regular=season with {FixtureIds=season.FixtureIds.Take(n).ToArray()};
+        var ids=regular.FixtureIds.ToHashSet();
+        var earlier=matches.Where(f=>f.Date<game.Date && ids.Contains(f.Id)).ToList();
+        if(earlier.Any(f=>f.Result==null)) return null;
+        var rows=LeagueTable.Project(regular,earlier);
+        int index=rows.ToList().FindIndex(r=>r.ClubId==club);
+        if(index<0) return null;
+        int rounds=33-rows[index].Played;
+        int diff=rows[index].Points-rows[index<6?6:5].Points;
+        if(rounds is <1 or >2 || Math.Abs(diff)>LeagueTable.PointsForWin*rounds) return null;
+        return (index+1,diff,rounds);
+    }
+
     private FixturePressure PressureFor(Organization group, Fixture game, Choreography? display)
     {
         if (_world.StadiumIdentificationOn(game)?.Boycotts.Any(b => b.Approved && b.OrganizationId == group.Id && b.FixtureId == game.Id) == true)
@@ -38,6 +69,7 @@ public sealed partial class CampaignSimulator
             var matches = _world.Fixtures.Where(f => ids.Contains(f.Id)).ToList();
             var left = matches.Count(f => f.Date >= game.Date && (f.HomeClubId == group.ClubId || f.AwayClubId == group.ClubId));
             var rules = _world.RegisterFor(group.ClubId)?.Schedule;
+            if(TopSixRace(group.ClubId,season,game,rules,matches)!=null) return FixturePressure.TopSix;
             // Before the cut, the final regular round still leaves pool games ahead.
             // A review after the draw must give the same answer as the original forecast.
             if (rules?.UsesPools(season)==true && !rules.AlreadyDrawn(season)) left += rules.Split-1;
@@ -111,6 +143,7 @@ public sealed partial class CampaignSimulator
         var support = pressure switch
         {
             FixturePressure.Boycott => -.18f, FixturePressure.League => 0, FixturePressure.Return => .05f,
+            FixturePressure.TopSix => .17f,
             FixturePressure.Promotion or FixturePressure.Title or FixturePressure.Survival => .21f,
             FixturePressure.Anniversary or FixturePressure.Joint => .15f, _ => .10f
         };

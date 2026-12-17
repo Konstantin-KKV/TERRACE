@@ -32,7 +32,7 @@ class TestPhase8Gate(unittest.TestCase):
             return verdict(0, log, case, lang, size, captures)
 
     def test_recent_observers_require_their_own_ordered_outcomes_and_evidence(self):
-        names = {"fleetroom", "fleetletter", "fleetad", "indexart", "indexstate", "spreeplain", "spreehq", "spreelocal", "byvote", "byhold", "byflags", "baart", "bainitials", "ibaiart", "ibaiinitials", "byart", "byinitials", "comeback", "stayout", "twovoices", "gantry", "loom", "buoy", "linen", "hookend", "foldroad", "notebook", "ballcard", "folds", "carnet", "derbyends", "volta", "corda", "itsasargi", "olatu", "luk", "svjetlo", "kristal", "minsk", "slutsk", "venuefirst", "venueback", "bookspay", "bookskeep", "loancopy", "loanoral", "loanleave", "milllocal", "millparent", "cuprestore", "cupcouncil", "cuphold", "cupshare", "cupwait", "sidehome", "sideaway", "sideneutral", "changeend", "oldclub", "dockers", "printers", "renew", "dissolve", "endphoto", "patternphoto", "albumonly", "century", "annotate", "waitnote", "circle", "thanks", "rotate", "profiles", "readermeet", "readerwrite", "ticketincome", "ticketnone", "members", "stayteam", "form", "hall", "halt", "haltprint", "duesmove", "dueslink", "grantride", "grantcloth", "duesheld", "duespaid", "port", "portlocal", "repeat", "amend", "neutral", "appeal", "brief", "standcover", "standrest", "arrears", "playcup", "byline", "mediated", "bytalk", "bywait", "bydecline", "pantry", "pantryhold", "printteach", "printlocal", "printstay", "printreturn", "newtown", "staying", "posting", "shuttle", "familyroots", "hometown", "bychoice", "compare", "decline", "otherclub", "otherreturn", "roomstudy", "roombare", "plate", "gate", "honour", "reopen", "typeface", "resale", "share", "repay", "nobid",
+        names = {"fleetroom", "fleetletter", "fleetad", "indexart", "indexstate", "spreeplain", "spreehq", "spreelocal", "byvote", "byhold", "byflags", "baart", "bainitials", "ibaiart", "ibaiinitials", "byart", "byinitials", "comeback", "stayout", "twovoices", "sixth", "seventh", "gantry", "loom", "buoy", "linen", "hookend", "foldroad", "notebook", "ballcard", "folds", "carnet", "derbyends", "volta", "corda", "itsasargi", "olatu", "luk", "svjetlo", "kristal", "minsk", "slutsk", "venuefirst", "venueback", "bookspay", "bookskeep", "loancopy", "loanoral", "loanleave", "milllocal", "millparent", "cuprestore", "cupcouncil", "cuphold", "cupshare", "cupwait", "sidehome", "sideaway", "sideneutral", "changeend", "oldclub", "dockers", "printers", "renew", "dissolve", "endphoto", "patternphoto", "albumonly", "century", "annotate", "waitnote", "circle", "thanks", "rotate", "profiles", "readermeet", "readerwrite", "ticketincome", "ticketnone", "members", "stayteam", "form", "hall", "halt", "haltprint", "duesmove", "dueslink", "grantride", "grantcloth", "duesheld", "duespaid", "port", "portlocal", "repeat", "amend", "neutral", "appeal", "brief", "standcover", "standrest", "arrears", "playcup", "byline", "mediated", "bytalk", "bywait", "bydecline", "pantry", "pantryhold", "printteach", "printlocal", "printstay", "printreturn", "newtown", "staying", "posting", "shuttle", "familyroots", "hometown", "bychoice", "compare", "decline", "otherclub", "otherreturn", "roomstudy", "roombare", "plate", "gate", "honour", "reopen", "typeface", "resale", "share", "repay", "nobid",
                  "signedvote", "signednote", "shirts", "civic", "sandbox", "localportrait", "symbols", "artcredit", "cupcredit", "favourites",
                  "yearsale", "portfolio", "jointcover", "society", "twonames", "onescore", "repair", "keptword", "lateword", "noword", "cutback", "bookdesk", "cataloguer", "shiftlead", "officeno", "officeyes", "parcel", "library", "shift", "newjob", "pledge", "rail", "symboloptions",
                  "sectionfriend", "sectionprints", "chapter", "chaptergift", "chapterskip",
@@ -105,6 +105,16 @@ class TestPhase8Gate(unittest.TestCase):
                 proof.replace("(4, 3)", "(2, 1)"), proof.replace("2068-07-10","2068-03-03"),
                 proof.replace("Aida Karimova","another member"), proof.replace("open-candidacy","stay-independent")]:
             self.assertNotEqual(self.check_proof("apprenticeadmit",bad),"pass")
+
+    def test_split_needs_the_right_season_section_draw_and_unchanged_source(self):
+        for case, book, date, pools in (("sixth", "firth", "2027-04-09", 1), ("seventh", "lough", "2028-03-24", 2)):
+            self.assertEqual(SLOT_OPTIONS[case],book)
+            result=f"GODOT SECTION PASS RU (1280, 720) terrace-{book} pools={pools} games=30 club=5 reload=1"
+            check=f"GODOT BALANCE PASS RU {date} (1280, 720)"
+            proof=result+"\n"+check
+            self.assertEqual(self.check_proof(case,proof),"pass")
+            for bad in [result, check, proof.replace("club=5","club=4"), proof.replace(f"pools={pools}","pools=0")]:
+                self.assertNotEqual(self.check_proof(case,bad),"pass")
 
     def test_prepared_slots_are_explicit_and_never_leak_into_new_careers(self):
         with tempfile.TemporaryDirectory() as output:

@@ -113,6 +113,61 @@ public sealed partial class PersonalCareerPersistenceTests
         }
     }
 
+    [Theory]
+    [InlineData(CircuitStarts.Scotland,2026)]
+    [InlineData(CircuitStarts.NorthernIreland,2027)]
+    public void Sixth_place_has_real_stakes_before_the_draw_and_a_stable_archive(string key,int start)
+    {
+        var world=CircuitStarts.CreateCountry(key,99,null);
+        var rules=world.Calendars.Single();
+        var sim=CampaignSimulator.ForLivePilot(world);
+        sim.AdvanceTo(new DateOnly(start,7,10));
+        var season=world.Seasons.Last(s=>s.CompetitionId==rules.Upper);
+        var ids=season.FixtureIds.ToHashSet();
+        var draw=world.Fixtures.Where(f=>ids.Contains(f.Id)).Max(f=>f.Date);
+        sim.AdvanceTo(draw.AddDays(-1));
+        var table=LeagueTable.Project(season,world.Fixtures);
+        var expected=new List<(OrganizationId Group,FixtureId Game,int Rank,int Difference)>();
+        for(int i=0;i<12;i++)
+        {
+            var club=table[i].ClubId;
+            var org=world.Organizations.Values.Single(o=>o.ClubId==club);
+            var fixture=world.Fixtures.Single(f=>f.Date==draw && ids.Contains(f.Id) &&
+                (f.HomeClubId==club || f.AwayClubId==club));
+            var race=sim.TopSixRace(org.Id,fixture.Id);
+            int diff=table[i].Points-table[i<6?6:5].Points;
+            if(Math.Abs(diff)>3)
+            {
+                Assert.Null(race);
+                Assert.NotEqual(FixturePressure.TopSix,sim.StandSequence(org.Id,fixture.Id).Pressure);
+                continue;
+            }
+            Assert.Equal((i+1,diff,1),race!.Value);
+            Assert.Equal(FixturePressure.TopSix,sim.StandSequence(org.Id,fixture.Id).Pressure);
+            expected.Add((org.Id,fixture.Id,i+1,diff));
+        }
+        Assert.NotEmpty(expected);
+        var selected=expected.First(p=>p.Rank==(start==2026 ? 6 : 7));
+        world.SelectOrganization(selected.Group);
+        Console.WriteLine($"CHANNEL_RACE {key} {world.CurrentDate:yyyy-MM-dd} seed=99 rank={selected.Rank} gap={selected.Difference}");
+        if(Environment.GetEnvironmentVariable("TERRACE_QA_CHANNEL_OUT") is {Length:>0} folder)
+        {
+            var path=Path.Combine(folder,key+".json");
+            Assert.True(Path.IsPathFullyQualified(folder) && Directory.Exists(folder) && !File.Exists(path));
+            new JsonCampaignStore().Save(world,path,compress:true);
+        }
+        sim.AdvanceTo(draw.AddDays(40));
+        var copy=CoastsLoad(world);
+        var replay=CampaignSimulator.ForLivePilot(copy);
+        foreach(var (group,game,rank,difference) in expected)
+        {
+            Assert.Equal((rank,difference,1),replay.TopSixRace(group,game)!.Value);
+            Assert.Equal(FixturePressure.TopSix,replay.StandSequence(group,game).Pressure);
+        }
+        var completed=copy.Seasons.Single(s=>s.Id==season.Id);
+        Assert.All(completed.FixtureIds.Skip(198),f=>Assert.Null(replay.TopSixRace(selected.Group,f)));
+    }
+
     [Fact]
     public void A_later_split_cannot_be_removed_or_reassigned_in_the_archive()
     {

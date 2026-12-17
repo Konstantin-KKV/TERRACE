@@ -37,6 +37,7 @@ public partial class MainScene
         FixturePressure.Anniversary => BiographyText("ANNIVERSARY", "ГОДОВЩИНА"),
         FixturePressure.International => BiographyText("INTERNATIONAL", "МЕЖДУНАРОДНЫЙ МАТЧ"),
         FixturePressure.Return => BiographyText("CLOSE LAST MEETING", "УПОРНАЯ ПРОШЛАЯ ВСТРЕЧА"),
+        FixturePressure.TopSix => BiographyText("TOP SIX RACE", "БОРЬБА ЗА ШЕСТЁРКУ"),
         FixturePressure.Title => BiographyText("TITLE RACE", "ГОНКА ЗА ТИТУЛ"),
         FixturePressure.Promotion => BiographyText("PROMOTION RACE", "БОРЬБА ЗА ПОВЫШЕНИЕ"),
         FixturePressure.Survival => BiographyText("SURVIVAL RACE", "БОРЬБА ЗА ВЫЖИВАНИЕ"),
