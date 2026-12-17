@@ -39,7 +39,7 @@ public sealed partial record LeagueCalendar(int Code, Guid Lower, string TopName
             && days.SequenceEqual(days.Distinct().Order());
         if (pack.Regions.Count != 1 || (Code,pack.Key) is not
             ((1,"terrace-danube") or (2,"terrace-rhine") or (3,"terrace-berezina") or (4,"terrace-neretva") or (5,"terrace-ibai")
-             or (6,"terrace-firth") or (7,"terrace-lough") or (8,"terrace-drini") or (9,"terrace-lana") or (10,"terrace-mesaoria") or (11,"terrace-turna"))
+             or (6,"terrace-firth") or (7,"terrace-lough") or (8,"terrace-drini") or (9,"terrace-lana") or (10,"terrace-mesaoria") or (11,"terrace-turna") or (12,"terrace-vatra"))
             || pack.Regions[0].Competition != Upper.Value || Lower == Guid.Empty || Second == Upper
             || string.IsNullOrWhiteSpace(TopName) || string.IsNullOrWhiteSpace(FeederName))
             throw new InvalidDataException("Invalid country calendar.");
@@ -48,6 +48,9 @@ public sealed partial record LeagueCalendar(int Code, Guid Lower, string TopName
         if (TopCount is < 4 or > 32 || feeder is < 4 or > 32 || (TopCount | feeder | Split) % 2 != 0
             || (Split != 0 && (Split < 2 || Split > TopCount-2)) || Down < 1 || Up < 1 || Down > TopCount-Split
             || Up >= feeder || Up > Down || (Down-Up) % 2 != 0 || TopCount-Down+Up < 4
+            || CrossDivision && (TopCount!=16 || feeder!=16 || Split!=0 || Up!=2 || Down!=2 ||
+                TopDates is not {Length:30} || FeederDates is not {Length:30} ||
+                !TopDates.SequenceEqual(FeederDates) || TopDates[^1].Year!=Epoch+1)
             || TurnaPlayoff && (TopCount!=18 || feeder!=20 || Split!=0 || Up!=3 || Down!=3 ||
                 TopDates is not {Length:34} || FeederDates is not {Length:38} ||
                 TopDates[^1].DayNumber-FeederDates[^1].DayNumber!=15)
@@ -149,7 +152,7 @@ public sealed partial record LeagueCalendar(int Code, Guid Lower, string TopName
         // Later seasons use authored dates, retaining a winter pause and home/away balance.
         DateOnly[] days;
         if (year == Epoch) days = opening[..n];
-        else if (Code is 4 or 5 or 8 || AnnualSplit || TurnaPlayoff)
+        else if (Code is 4 or 5 or 8 || AnnualSplit || TurnaPlayoff || CrossDivision)
         {
             // Keep authored Sunday gaps or midweek rounds and the winter break. Uniformly compressing
             // 36 rounds to Saturdays would create two games on one date.
@@ -300,7 +303,7 @@ public sealed partial record LeagueCalendar(int Code, Guid Lower, string TopName
     }
 
     private (ClubId[] First, ClubId[] Second, ClubId[] Up, ClubId[] Down) Movement(
-        LeagueSeason first, LeagueSeason second, IEnumerable<Fixture> games,ClubId? winner)
+        LeagueSeason first, LeagueSeason second, IEnumerable<Fixture> games,ClubId? winner, DivisionChallenge? challenge)
     {
         var a = Places(first,games);
         var b = Places(second,games);
@@ -310,6 +313,14 @@ public sealed partial record LeagueCalendar(int Code, Guid Lower, string TopName
                 throw new InvalidDataException("No playoff winner for the third place.");
             b=[b[0],b[1],promoted,..b.Skip(2).Where(id=>id!=promoted)];
         }
+        if(CrossDivision)
+        {
+            if(challenge is not { Complete:true }) throw new InvalidDataException("Unresolved division challenge.");
+            var changed=challenge.Ties.Where(t=>t.Changed).ToArray();
+            ClubId[] rising=[..b[..Up],..changed.Select(t=>t.Challenger)];
+            ClubId[] falling=[..a[^Down..],..changed.Select(t=>t.Incumbent)];
+            return ([..a.Except(falling),..rising],[..b.Except(rising),..falling],rising,falling);
+        }
         int down = first.Id == Id(Epoch,true) ? Down : Up;
         return ([..a[..^down],..b[..Up]],[..b[Up..],..a[^down..]],b[..Up],a[^down..]);
     }
@@ -318,8 +329,10 @@ public sealed partial record LeagueCalendar(int Code, Guid Lower, string TopName
     {
         var a = world.Seasons.Last(s => s.CompetitionId == Upper);
         var b = world.Seasons.Last(s => s.CompetitionId == Second);
-        if (!a.IsComplete || !b.IsComplete || (a.CompletedOn != on && b.CompletedOn != on) || on.Year >= 9999) return null;
-        var change = Movement(a,b,world.Fixtures,Playoff(world,b)?.Winner);
+        if (!a.IsComplete || !b.IsComplete || on.Year >= 9999) return null;
+        if (CrossDivision ? on != b.CompletedOn?.AddDays(ReturnOffset) : a.CompletedOn != on && b.CompletedOn != on)
+            return null;
+        var change = Movement(a,b,world.Fixtures,Playoff(world,b)?.Winner,Challenge(world,a,b));
         if (CalendarYear && on.Year >= 9998) return null;
         Install(world,CalendarYear ? on.Year+1 : on.Year,change.First,change.Second);
         return (a,b,change.Up,change.Down);
@@ -360,28 +373,30 @@ public sealed partial record LeagueCalendar(int Code, Guid Lower, string TopName
             Verify(a,expected.Season,rounds);
             Verify(b,feeder.Season,feeder.Matches);
             var tie=Playoff(world,b);
-            if(tie!=null)
-                foreach(var round in tie.Rounds)
-                {
-                    playoffDraws++;
-                    foreach(var game in round.Games)
-                        if(!playoffGames.Add(game.Id) || !matches.ContainsKey(game.Id))
-                            throw new InvalidDataException("Missing or repeated playoff match.");
-                    RequireEvent(PlayoffRecord,round.DrawnOn,[round.Games[0].Id.Value,b.Id.Value,
-                        ..round.Games.Skip(1).Select(f=>f.Id.Value)]);
-                }
-            if (a.IsComplete && b.IsComplete && year < 9998)
+            var challenge=Challenge(world,a,b);
+            var draws=tie?.Rounds ?? (challenge is null ? [] : new[]{challenge.Round});
+            foreach(var round in draws)
+            {
+                playoffDraws++;
+                foreach(var game in round.Games)
+                    if(!playoffGames.Add(game.Id) || !matches.ContainsKey(game.Id))
+                        throw new InvalidDataException("Missing or repeated playoff match.");
+                RequireEvent(PlayoffRecord,round.DrawnOn,[round.Games[0].Id.Value,b.Id.Value,
+                    ..round.Games.Skip(1).Select(f=>f.Id.Value)]);
+            }
+            if (a.IsComplete && b.IsComplete && year < 9998 && (!CrossDivision || challenge is {Complete:true}))
             {
                 if (j+2 == seasons.Length) throw new InvalidDataException("Missing promotion round.");
-                var next = Movement(a,b,a.FixtureIds.Concat(b.FixtureIds).Select(id => matches[id]),tie?.Winner);
+                var next = Movement(a,b,a.FixtureIds.Concat(b.FixtureIds).Select(id => matches[id]),tie?.Winner,challenge);
                 var date = a.CompletedOn > b.CompletedOn ? a.CompletedOn!.Value : b.CompletedOn!.Value;
-                RequireEvent(MoveRecord,date,[a.Id.Value,b.Id.Value,..next.Up.Concat(next.Down).Select(c=>c.Value)]);
+                RequireEvent(MoveRecord,challenge?.Decision ?? date,[a.Id.Value,b.Id.Value,..next.Up.Concat(next.Down).Select(c=>c.Value)]);
                 (top,lower) = (next.First,next.Second);
             }
             else if (j+2 != seasons.Length) throw new InvalidDataException("Unfinished season has a successor.");
         }
-        if(TurnaPlayoff && (world.History.Count(e=>e.Type==PlayoffRecord)!=playoffDraws ||
-            world.Fixtures.Any(f=>IsPlayoffGame(f) && !playoffGames.Contains(f.Id))))
+        if((TurnaPlayoff || CrossDivision) && (world.History.Count(e=>e.Type==PlayoffRecord &&
+                e.RelatedEntityIds.Count>1 && seasons.Any(s=>s.Id.Value==e.RelatedEntityIds.ElementAt(1)))!=playoffDraws ||
+            world.Fixtures.Any(f=>(CrossDivision ? IsChallengeGame(f) : IsPlayoffGame(f)) && !playoffGames.Contains(f.Id))))
             throw new InvalidDataException("A playoff predates its qualifying scores.");
         // The global reserved-ID check runs after all installed draws have been validated.
 

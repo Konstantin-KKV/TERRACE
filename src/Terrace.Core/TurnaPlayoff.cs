@@ -3,8 +3,8 @@ using System.Text;
 
 namespace Terrace.Core;
 
-public sealed record TurnaRound(string Stage,DateOnly DrawnOn,Fixture[] Games);
-public sealed record TurnaBracket(ClubId[] LeagueOrder,TurnaRound[] Rounds,ClubId? Winner,FixtureId[] Shootouts);
+public sealed record PromotionRound(string Stage,DateOnly DrawnOn,Fixture[] Games);
+public sealed record TurnaBracket(ClubId[] LeagueOrder,PromotionRound[] Rounds,ClubId? Winner,FixtureId[] Shootouts);
 
 public sealed partial record LeagueCalendar
 {
@@ -35,7 +35,8 @@ public sealed partial record LeagueCalendar
         kicks=margin==0;
         if(kicks)
         {
-            var key=FormattableString.Invariant($"turna/1/{seed}/{last.Id.Value:N}/{last.HomeClubId.Value:N}/{last.AwayClubId.Value:N}");
+            var series=IsChallengeGame(last) ? "vatra" : "turna";
+            var key=FormattableString.Invariant($"{series}/1/{seed}/{last.Id.Value:N}/{last.HomeClubId.Value:N}/{last.AwayClubId.Value:N}");
             margin=(SHA256.HashData(Encoding.UTF8.GetBytes(key))[0]&1)==1 ? 1 : -1;
         }
         return margin>0 ? last.HomeClubId : last.AwayClubId;
@@ -52,7 +53,7 @@ public sealed partial record LeagueCalendar
         int year=end.Year-1;
         var ids=season.FixtureIds.ToHashSet();
         var order=Places(season,world.Fixtures.Where(f=>ids.Contains(f.Id)));
-        var rounds=new List<TurnaRound>();
+        var rounds=new List<PromotionRound>();
         var penalties=new List<FixtureId>();
         TurnaBracket State(ClubId? winner=null)=>new(order,rounds.ToArray(),winner,penalties.ToArray());
         Fixture Game(int index,ClubId host,ClubId away,int offset,VenueId? neutral=null)
@@ -89,8 +90,9 @@ public sealed partial record LeagueCalendar
         return final.Result==null ? State() : State(Through(final));
     }
 
-    public (LeagueSeason Owner,TurnaRound Draw)? DrawPlayoff(WorldState world,DateOnly on)
+    public (LeagueSeason Owner,PromotionRound Draw)? DrawPlayoff(WorldState world,DateOnly on)
     {
+        if(CrossDivision) return DrawChallenge(world,on);
         if(!TurnaPlayoff || on.Year<2027 || on.Month!=5 && on.Month!=6 ||
             on.DayNumber-LastLower(on.Year-1).DayNumber is not (0 or 4 or 11)) return null;
         var season=world.Seasons.Last(s=>s.CompetitionId==Second);

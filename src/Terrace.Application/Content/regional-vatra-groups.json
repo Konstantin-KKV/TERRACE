@@ -1,0 +1,1122 @@
+[
+  {
+    "slot": 1201,
+    "clubId": "10000000-0000-0008-000c-000000000001",
+    "name": "Дві адреси",
+    "cash": 480,
+    "governance": "Democratic",
+    "seat": "the back table at the tram club",
+    "principle": "Keep the old town on the cover and print the host on the ticket",
+    "members": [
+      {
+        "name": "Iryna Bezruk",
+        "born": "1973-08-22",
+        "status": "Organizer",
+        "skill": "Mentorship"
+      },
+      {
+        "name": "Denys Zaliznyi",
+        "born": "1988-11-05",
+        "status": "ActiveMember",
+        "skill": "CulturalWork"
+      },
+      {
+        "name": "Olena Horova",
+        "born": "2000-02-16",
+        "status": "RegularMember",
+        "skill": "CommunityWork"
+      },
+      {
+        "name": "Maksym Nesterenko",
+        "born": "2001-05-27",
+        "status": "NewMember",
+        "skill": "Finance"
+      }
+    ]
+  },
+  {
+    "slot": 1202,
+    "clubId": "10000000-0000-0008-000c-000000000002",
+    "name": "Лиштва",
+    "cash": 595,
+    "governance": "CollectiveCouncil",
+    "seat": "the joiner’s shop in the passage",
+    "principle": "Keep a row for people coming to their first local game",
+    "members": [
+      {
+        "name": "Mykola Zadorozhnyi",
+        "born": "1978-03-03",
+        "status": "Organizer",
+        "skill": "CulturalWork"
+      },
+      {
+        "name": "Sofiia Kovalchuk",
+        "born": "1985-06-14",
+        "status": "ActiveMember",
+        "skill": "CommunityWork"
+      },
+      {
+        "name": "Marko Holub",
+        "born": "1997-09-25",
+        "status": "RegularMember",
+        "skill": "Finance"
+      },
+      {
+        "name": "Solomiia Stadnyk",
+        "born": "2006-12-08",
+        "status": "NewMember",
+        "skill": "Logistics"
+      }
+    ]
+  },
+  {
+    "slot": 1203,
+    "clubId": "10000000-0000-0008-000c-000000000003",
+    "name": "Четвертий причал",
+    "cash": 735,
+    "governance": "SingleLeader",
+    "seat": "the ferry clock room",
+    "principle": "Count volunteer shifts before promising another open session",
+    "members": [
+      {
+        "name": "Kateryna Tkachenko",
+        "born": "1975-10-12",
+        "status": "Organizer",
+        "skill": "CommunityWork"
+      },
+      {
+        "name": "Taras Kryvenko",
+        "born": "1990-01-23",
+        "status": "ActiveMember",
+        "skill": "Finance"
+      },
+      {
+        "name": "Oksana Melnyk",
+        "born": "1994-04-06",
+        "status": "RegularMember",
+        "skill": "Logistics"
+      },
+      {
+        "name": "Yurii Kopytko",
+        "born": "2003-07-17",
+        "status": "NewMember",
+        "skill": "Strategy"
+      }
+    ]
+  },
+  {
+    "slot": 1204,
+    "clubId": "10000000-0000-0008-000c-000000000004",
+    "name": "Сім ниток",
+    "cash": 665,
+    "governance": "Democratic",
+    "seat": "the spinners’ long table",
+    "principle": "Leave the last metre of cloth for repairs",
+    "members": [
+      {
+        "name": "Leonid Chumak",
+        "born": "1972-05-21",
+        "status": "Organizer",
+        "skill": "Finance"
+      },
+      {
+        "name": "Vira Mostova",
+        "born": "1987-08-04",
+        "status": "ActiveMember",
+        "skill": "Logistics"
+      },
+      {
+        "name": "Anton Tymoshenko",
+        "born": "1999-11-15",
+        "status": "RegularMember",
+        "skill": "Strategy"
+      },
+      {
+        "name": "Daria Sokil",
+        "born": "2000-02-26",
+        "status": "NewMember",
+        "skill": "Mentorship"
+      }
+    ]
+  },
+  {
+    "slot": 1205,
+    "clubId": "10000000-0000-0008-000c-000000000005",
+    "name": "Східна хвіртка",
+    "cash": 445,
+    "governance": "CollectiveCouncil",
+    "seat": "the gardeners’ tool room",
+    "principle": "Invite both readers to check the spelling on a bilingual sign",
+    "members": [
+      {
+        "name": "Bohdan Lytvyn",
+        "born": "1977-12-02",
+        "status": "Organizer",
+        "skill": "Logistics"
+      },
+      {
+        "name": "Veronika Nagy",
+        "born": "1984-03-13",
+        "status": "ActiveMember",
+        "skill": "Strategy"
+      },
+      {
+        "name": "Andrii Lemak",
+        "born": "1996-06-24",
+        "status": "RegularMember",
+        "skill": "Mentorship"
+      },
+      {
+        "name": "Erika Balog",
+        "born": "2005-09-07",
+        "status": "NewMember",
+        "skill": "CulturalWork"
+      }
+    ]
+  },
+  {
+    "slot": 1206,
+    "clubId": "10000000-0000-0008-000c-000000000006",
+    "name": "До тиражу",
+    "cash": 460,
+    "governance": "SingleLeader",
+    "seat": "the old composing room",
+    "principle": "File a clean proof before selling the issue",
+    "members": [
+      {
+        "name": "Lidiia Petruk",
+        "born": "1974-07-11",
+        "status": "Organizer",
+        "skill": "Strategy"
+      },
+      {
+        "name": "Stepan Druk",
+        "born": "1989-10-22",
+        "status": "ActiveMember",
+        "skill": "Mentorship"
+      },
+      {
+        "name": "Yana Muntean",
+        "born": "1993-01-05",
+        "status": "RegularMember",
+        "skill": "CulturalWork"
+      },
+      {
+        "name": "Orest Popa",
+        "born": "2002-04-16",
+        "status": "NewMember",
+        "skill": "CommunityWork"
+      }
+    ]
+  },
+  {
+    "slot": 1207,
+    "clubId": "10000000-0000-0008-000c-000000000007",
+    "name": "Другий куплет",
+    "cash": 510,
+    "governance": "Democratic",
+    "seat": "the piano tuner’s kitchen",
+    "principle": "Give the new verse to a different voice every week",
+    "members": [
+      {
+        "name": "Oleh Klym",
+        "born": "1979-02-20",
+        "status": "Organizer",
+        "skill": "Mentorship"
+      },
+      {
+        "name": "Nadiia Vorona",
+        "born": "1986-05-03",
+        "status": "ActiveMember",
+        "skill": "CulturalWork"
+      },
+      {
+        "name": "Vitalii Kuchma",
+        "born": "1998-08-14",
+        "status": "RegularMember",
+        "skill": "CommunityWork"
+      },
+      {
+        "name": "Tetiana Bilous",
+        "born": "1999-11-25",
+        "status": "NewMember",
+        "skill": "Finance"
+      }
+    ]
+  },
+  {
+    "slot": 1208,
+    "clubId": "10000000-0000-0008-000c-000000000008",
+    "name": "Перед стартом",
+    "cash": 470,
+    "governance": "CollectiveCouncil",
+    "seat": "the rowing shed veranda",
+    "principle": "Collect the borrowed oars after a river festival",
+    "members": [
+      {
+        "name": "Svitlana Haiduk",
+        "born": "1976-09-01",
+        "status": "Organizer",
+        "skill": "CulturalWork"
+      },
+      {
+        "name": "Nazar Boyko",
+        "born": "1991-12-12",
+        "status": "ActiveMember",
+        "skill": "CommunityWork"
+      },
+      {
+        "name": "Alina Kuzma",
+        "born": "1995-03-23",
+        "status": "RegularMember",
+        "skill": "Finance"
+      },
+      {
+        "name": "Ruslan Soroka",
+        "born": "2004-06-06",
+        "status": "NewMember",
+        "skill": "Logistics"
+      }
+    ]
+  },
+  {
+    "slot": 1209,
+    "clubId": "10000000-0000-0008-000c-000000000009",
+    "name": "Білий кант",
+    "cash": 515,
+    "governance": "SingleLeader",
+    "seat": "the weavers’ archive",
+    "principle": "Use the strip from last season to edge the next banner",
+    "members": [
+      {
+        "name": "Fedir Zub",
+        "born": "1973-04-10",
+        "status": "Organizer",
+        "skill": "CommunityWork"
+      },
+      {
+        "name": "Halyna Kotsiuba",
+        "born": "1988-07-21",
+        "status": "ActiveMember",
+        "skill": "Finance"
+      },
+      {
+        "name": "Vasyl Rudyk",
+        "born": "2000-10-04",
+        "status": "RegularMember",
+        "skill": "Logistics"
+      },
+      {
+        "name": "Olesia Kruh",
+        "born": "2001-01-15",
+        "status": "NewMember",
+        "skill": "Strategy"
+      }
+    ]
+  },
+  {
+    "slot": 1210,
+    "clubId": "10000000-0000-0008-000c-00000000000a",
+    "name": "Сходинка",
+    "cash": 540,
+    "governance": "Democratic",
+    "seat": "the ticket collector’s landing",
+    "principle": "Let the youngest member mark the year on the stool",
+    "members": [
+      {
+        "name": "Borys Stets",
+        "born": "1978-11-19",
+        "status": "Organizer",
+        "skill": "Finance"
+      },
+      {
+        "name": "Yuliia Romaniuk",
+        "born": "1985-02-02",
+        "status": "ActiveMember",
+        "skill": "Logistics"
+      },
+      {
+        "name": "Petro Tyshko",
+        "born": "1997-05-13",
+        "status": "RegularMember",
+        "skill": "Strategy"
+      },
+      {
+        "name": "Alisa Danyliuk",
+        "born": "2006-08-24",
+        "status": "NewMember",
+        "skill": "Mentorship"
+      }
+    ]
+  },
+  {
+    "slot": 1211,
+    "clubId": "10000000-0000-0008-000c-00000000000b",
+    "name": "Молода крона",
+    "cash": 585,
+    "governance": "CollectiveCouncil",
+    "seat": "the park workshop under the maple",
+    "principle": "Return unused travel money to the next trip fund",
+    "members": [
+      {
+        "name": "Liubov Palii",
+        "born": "1975-06-28",
+        "status": "Organizer",
+        "skill": "Logistics"
+      },
+      {
+        "name": "Artem Chornyi",
+        "born": "1990-09-11",
+        "status": "ActiveMember",
+        "skill": "Strategy"
+      },
+      {
+        "name": "Olha Bahrii",
+        "born": "1994-12-22",
+        "status": "RegularMember",
+        "skill": "Mentorship"
+      },
+      {
+        "name": "Vladyslav Lysenko",
+        "born": "2003-03-05",
+        "status": "NewMember",
+        "skill": "CulturalWork"
+      }
+    ]
+  },
+  {
+    "slot": 1212,
+    "clubId": "10000000-0000-0008-000c-00000000000c",
+    "name": "За межею",
+    "cash": 490,
+    "governance": "Democratic",
+    "seat": "the engraver’s bench",
+    "principle": "Ask permission before carving a name in the trophy",
+    "members": [
+      {
+        "name": "Roman Poliak",
+        "born": "1972-01-09",
+        "status": "Organizer",
+        "skill": "Strategy"
+      },
+      {
+        "name": "Lesia Hrytsak",
+        "born": "1987-04-20",
+        "status": "ActiveMember",
+        "skill": "Mentorship"
+      },
+      {
+        "name": "Maksym Zabiiaka",
+        "born": "1999-07-03",
+        "status": "RegularMember",
+        "skill": "CulturalWork"
+      },
+      {
+        "name": "Kateryna Koval",
+        "born": "2000-10-14",
+        "status": "NewMember",
+        "skill": "CommunityWork"
+      }
+    ]
+  },
+  {
+    "slot": 1213,
+    "clubId": "10000000-0000-0008-000c-00000000000d",
+    "name": "Ранній ряд",
+    "cash": 430,
+    "governance": "SingleLeader",
+    "seat": "the awning over the second aisle",
+    "principle": "Share the price list before ordering new scarves",
+    "members": [
+      {
+        "name": "Zoia Korol",
+        "born": "1977-08-18",
+        "status": "Organizer",
+        "skill": "Mentorship"
+      },
+      {
+        "name": "Yevhen Bilyk",
+        "born": "1984-11-01",
+        "status": "ActiveMember",
+        "skill": "CulturalWork"
+      },
+      {
+        "name": "Mariana Chorna",
+        "born": "1996-02-12",
+        "status": "RegularMember",
+        "skill": "CommunityWork"
+      },
+      {
+        "name": "Mykyta Osadchyi",
+        "born": "2005-05-23",
+        "status": "NewMember",
+        "skill": "Finance"
+      }
+    ]
+  },
+  {
+    "slot": 1214,
+    "clubId": "10000000-0000-0008-000c-00000000000e",
+    "name": "На вітрі",
+    "cash": 485,
+    "governance": "CollectiveCouncil",
+    "seat": "the sail locker by the loft",
+    "principle": "Have two members check the rigging before a display",
+    "members": [
+      {
+        "name": "Volodymyr Hlushko",
+        "born": "1974-03-27",
+        "status": "Organizer",
+        "skill": "CulturalWork"
+      },
+      {
+        "name": "Iryna Saienko",
+        "born": "1989-06-10",
+        "status": "ActiveMember",
+        "skill": "CommunityWork"
+      },
+      {
+        "name": "Yaroslav Kuts",
+        "born": "1993-09-21",
+        "status": "RegularMember",
+        "skill": "Finance"
+      },
+      {
+        "name": "Yeva Kramar",
+        "born": "2002-12-04",
+        "status": "NewMember",
+        "skill": "Logistics"
+      }
+    ]
+  },
+  {
+    "slot": 1215,
+    "clubId": "10000000-0000-0008-000c-00000000000f",
+    "name": "Не випалено",
+    "cash": 565,
+    "governance": "Democratic",
+    "seat": "the potter’s drying gallery",
+    "principle": "Make a spare plaque for the visiting group",
+    "members": [
+      {
+        "name": "Anatolii Lis",
+        "born": "1979-10-08",
+        "status": "Organizer",
+        "skill": "CommunityWork"
+      },
+      {
+        "name": "Roksolana Kravets",
+        "born": "1986-01-19",
+        "status": "ActiveMember",
+        "skill": "Finance"
+      },
+      {
+        "name": "Oleh Kruk",
+        "born": "1998-04-02",
+        "status": "RegularMember",
+        "skill": "Logistics"
+      },
+      {
+        "name": "Inna Kachan",
+        "born": "1999-07-13",
+        "status": "NewMember",
+        "skill": "Strategy"
+      }
+    ]
+  },
+  {
+    "slot": 1216,
+    "clubId": "10000000-0000-0008-000c-000000000010",
+    "name": "Через Латорицю",
+    "cash": 400,
+    "governance": "SingleLeader",
+    "seat": "the bridge keeper’s map room",
+    "principle": "Read out the return time before crossing to the stand",
+    "members": [
+      {
+        "name": "Mariia Bereh",
+        "born": "1976-05-17",
+        "status": "Organizer",
+        "skill": "Finance"
+      },
+      {
+        "name": "Andor Toth",
+        "born": "1991-08-28",
+        "status": "ActiveMember",
+        "skill": "Logistics"
+      },
+      {
+        "name": "Viktoriia Vovk",
+        "born": "1995-11-11",
+        "status": "RegularMember",
+        "skill": "Strategy"
+      },
+      {
+        "name": "Illia Mokrii",
+        "born": "2004-02-22",
+        "status": "NewMember",
+        "skill": "Mentorship"
+      }
+    ]
+  },
+  {
+    "slot": 1217,
+    "clubId": "10000000-0000-0008-000c-000000000011",
+    "name": "Довга ложка",
+    "cash": 365,
+    "governance": "Democratic",
+    "seat": "the salt store loft",
+    "principle": "Label every loan from a family album",
+    "members": [
+      {
+        "name": "Dmytro Kalyn",
+        "born": "1973-12-26",
+        "status": "Organizer",
+        "skill": "Logistics"
+      },
+      {
+        "name": "Olha Fedun",
+        "born": "1988-03-09",
+        "status": "ActiveMember",
+        "skill": "Strategy"
+      },
+      {
+        "name": "Yurii Chernyk",
+        "born": "2000-06-20",
+        "status": "RegularMember",
+        "skill": "Mentorship"
+      },
+      {
+        "name": "Alina Melnytska",
+        "born": "2001-09-03",
+        "status": "NewMember",
+        "skill": "CulturalWork"
+      }
+    ]
+  },
+  {
+    "slot": 1218,
+    "clubId": "10000000-0000-0008-000c-000000000012",
+    "name": "Крайня колія",
+    "cash": 390,
+    "governance": "CollectiveCouncil",
+    "seat": "the carriage cleaners’ tea room",
+    "principle": "Leave a report for the crew on night duty",
+    "members": [
+      {
+        "name": "Liudmyla Stakh",
+        "born": "1978-07-07",
+        "status": "Organizer",
+        "skill": "Strategy"
+      },
+      {
+        "name": "Viktor Blahyi",
+        "born": "1985-10-18",
+        "status": "ActiveMember",
+        "skill": "Mentorship"
+      },
+      {
+        "name": "Anhelina Hrab",
+        "born": "1997-01-01",
+        "status": "RegularMember",
+        "skill": "CulturalWork"
+      },
+      {
+        "name": "Levko Karp",
+        "born": "2006-04-12",
+        "status": "NewMember",
+        "skill": "CommunityWork"
+      }
+    ]
+  },
+  {
+    "slot": 1219,
+    "clubId": "10000000-0000-0008-000c-000000000013",
+    "name": "Після дзвінка",
+    "cash": 425,
+    "governance": "Democratic",
+    "seat": "the school gym foyer",
+    "principle": "Do the equipment count with a newcomer before every open game",
+    "members": [
+      {
+        "name": "Nataliia Pavlenko",
+        "born": "1975-02-16",
+        "status": "Organizer",
+        "skill": "Mentorship"
+      },
+      {
+        "name": "Artem Hrin",
+        "born": "1990-05-27",
+        "status": "ActiveMember",
+        "skill": "CulturalWork"
+      },
+      {
+        "name": "Larysa Bondar",
+        "born": "1994-08-10",
+        "status": "RegularMember",
+        "skill": "CommunityWork"
+      },
+      {
+        "name": "Mykhailo Luhovyi",
+        "born": "2003-11-21",
+        "status": "NewMember",
+        "skill": "Finance"
+      }
+    ]
+  },
+  {
+    "slot": 1220,
+    "clubId": "10000000-0000-0008-000c-000000000014",
+    "name": "Пензлі",
+    "cash": 345,
+    "governance": "SingleLeader",
+    "seat": "the paint room over the market",
+    "principle": "Paint one letter with each new volunteer",
+    "members": [
+      {
+        "name": "Oksana Dziuba",
+        "born": "1972-09-25",
+        "status": "Organizer",
+        "skill": "CulturalWork"
+      },
+      {
+        "name": "Semen Dziubak",
+        "born": "1987-12-08",
+        "status": "ActiveMember",
+        "skill": "CommunityWork"
+      },
+      {
+        "name": "Marta Vozniak",
+        "born": "1999-03-19",
+        "status": "RegularMember",
+        "skill": "Finance"
+      },
+      {
+        "name": "Yakiv Bilenko",
+        "born": "2000-06-02",
+        "status": "NewMember",
+        "skill": "Logistics"
+      }
+    ]
+  },
+  {
+    "slot": 1221,
+    "clubId": "10000000-0000-0008-000c-000000000015",
+    "name": "Між рейсами",
+    "cash": 390,
+    "governance": "CollectiveCouncil",
+    "seat": "the timetable painters’ cabin",
+    "principle": "Offer the folding seat to the person taking minutes",
+    "members": [
+      {
+        "name": "Orest Korniichuk",
+        "born": "1977-04-06",
+        "status": "Organizer",
+        "skill": "CommunityWork"
+      },
+      {
+        "name": "Vita Lupak",
+        "born": "1984-07-17",
+        "status": "ActiveMember",
+        "skill": "Finance"
+      },
+      {
+        "name": "Andrii Tereshko",
+        "born": "1996-10-28",
+        "status": "RegularMember",
+        "skill": "Logistics"
+      },
+      {
+        "name": "Emiliia Honchar",
+        "born": "2005-01-11",
+        "status": "NewMember",
+        "skill": "Strategy"
+      }
+    ]
+  },
+  {
+    "slot": 1222,
+    "clubId": "10000000-0000-0008-000c-000000000016",
+    "name": "Три уступи",
+    "cash": 375,
+    "governance": "Democratic",
+    "seat": "the small hall above the quarry",
+    "principle": "Read the full account before dividing the receipts",
+    "members": [
+      {
+        "name": "Olena Hryniuk",
+        "born": "1974-11-15",
+        "status": "Organizer",
+        "skill": "Finance"
+      },
+      {
+        "name": "Roman Tkachenko",
+        "born": "1989-02-26",
+        "status": "ActiveMember",
+        "skill": "Logistics"
+      },
+      {
+        "name": "Nina Pankiv",
+        "born": "1993-05-09",
+        "status": "RegularMember",
+        "skill": "Strategy"
+      },
+      {
+        "name": "Denys Yakovenko",
+        "born": "2002-08-20",
+        "status": "NewMember",
+        "skill": "Mentorship"
+      }
+    ]
+  },
+  {
+    "slot": 1223,
+    "clubId": "10000000-0000-0008-000c-000000000017",
+    "name": "Нова пряжка",
+    "cash": 360,
+    "governance": "SingleLeader",
+    "seat": "the cobbler’s storeroom",
+    "principle": "Mend donated boots before putting them on the shelf",
+    "members": [
+      {
+        "name": "Ihor Zelenko",
+        "born": "1979-06-24",
+        "status": "Organizer",
+        "skill": "Logistics"
+      },
+      {
+        "name": "Liubov Pochynok",
+        "born": "1986-09-07",
+        "status": "ActiveMember",
+        "skill": "Strategy"
+      },
+      {
+        "name": "Yaroslav Kulyk",
+        "born": "1998-12-18",
+        "status": "RegularMember",
+        "skill": "Mentorship"
+      },
+      {
+        "name": "Inha Maistrenko",
+        "born": "1999-03-01",
+        "status": "NewMember",
+        "skill": "CulturalWork"
+      }
+    ]
+  },
+  {
+    "slot": 1224,
+    "clubId": "10000000-0000-0008-000c-000000000018",
+    "name": "Двірники",
+    "cash": 445,
+    "governance": "CollectiveCouncil",
+    "seat": "the gardeners’ winter room",
+    "principle": "Clear the visitors’ end together after the game",
+    "members": [
+      {
+        "name": "Sofiia Ruban",
+        "born": "1976-01-05",
+        "status": "Organizer",
+        "skill": "Strategy"
+      },
+      {
+        "name": "Pavlo Hai",
+        "born": "1991-04-16",
+        "status": "ActiveMember",
+        "skill": "Mentorship"
+      },
+      {
+        "name": "Valeriia Stoliarchuk",
+        "born": "1995-07-27",
+        "status": "RegularMember",
+        "skill": "CulturalWork"
+      },
+      {
+        "name": "Ivan Matiuk",
+        "born": "2004-10-10",
+        "status": "NewMember",
+        "skill": "CommunityWork"
+      }
+    ]
+  },
+  {
+    "slot": 1225,
+    "clubId": "10000000-0000-0008-000c-000000000019",
+    "name": "Місце поруч",
+    "cash": 440,
+    "governance": "Democratic",
+    "seat": "the side door of the theatre",
+    "principle": "Walk the entrance with the guest organiser before opening",
+    "members": [
+      {
+        "name": "Larysa Onysko",
+        "born": "1973-08-14",
+        "status": "Organizer",
+        "skill": "Mentorship"
+      },
+      {
+        "name": "Maksym Petrash",
+        "born": "1988-11-25",
+        "status": "ActiveMember",
+        "skill": "CulturalWork"
+      },
+      {
+        "name": "Yevheniia Radko",
+        "born": "2000-02-08",
+        "status": "RegularMember",
+        "skill": "CommunityWork"
+      },
+      {
+        "name": "Mark Muchka",
+        "born": "2001-05-19",
+        "status": "NewMember",
+        "skill": "Finance"
+      }
+    ]
+  },
+  {
+    "slot": 1226,
+    "clubId": "10000000-0000-0008-000c-00000000001a",
+    "name": "Після гудка",
+    "cash": 390,
+    "governance": "SingleLeader",
+    "seat": "the cabinet of spare keys",
+    "principle": "Return the shared tools on the same evening",
+    "members": [
+      {
+        "name": "Leonid Tymko",
+        "born": "1978-03-23",
+        "status": "Organizer",
+        "skill": "CulturalWork"
+      },
+      {
+        "name": "Alla Kotyk",
+        "born": "1985-06-06",
+        "status": "ActiveMember",
+        "skill": "CommunityWork"
+      },
+      {
+        "name": "Oleksii Moroz",
+        "born": "1997-09-17",
+        "status": "RegularMember",
+        "skill": "Finance"
+      },
+      {
+        "name": "Marharyta Loboda",
+        "born": "2006-12-28",
+        "status": "NewMember",
+        "skill": "Logistics"
+      }
+    ]
+  },
+  {
+    "slot": 1227,
+    "clubId": "10000000-0000-0008-000c-00000000001b",
+    "name": "Стежка",
+    "cash": 365,
+    "governance": "Democratic",
+    "seat": "the seed exchange room",
+    "principle": "Give visitors a hand drawn walk to the meeting room",
+    "members": [
+      {
+        "name": "Olha Zaiets",
+        "born": "1975-10-04",
+        "status": "Organizer",
+        "skill": "CommunityWork"
+      },
+      {
+        "name": "Ruslan Berest",
+        "born": "1990-01-15",
+        "status": "ActiveMember",
+        "skill": "Finance"
+      },
+      {
+        "name": "Anna Duda",
+        "born": "1994-04-26",
+        "status": "RegularMember",
+        "skill": "Logistics"
+      },
+      {
+        "name": "Kyrylo Sakhno",
+        "born": "2003-07-09",
+        "status": "NewMember",
+        "skill": "Strategy"
+      }
+    ]
+  },
+  {
+    "slot": 1228,
+    "clubId": "10000000-0000-0008-000c-00000000001c",
+    "name": "Третій дзвінок",
+    "cash": 390,
+    "governance": "CollectiveCouncil",
+    "seat": "the cloakroom counter",
+    "principle": "Record the voices behind an away song",
+    "members": [
+      {
+        "name": "Oleksandr Lypa",
+        "born": "1972-05-13",
+        "status": "Organizer",
+        "skill": "Finance"
+      },
+      {
+        "name": "Tamara Tulub",
+        "born": "1987-08-24",
+        "status": "ActiveMember",
+        "skill": "Logistics"
+      },
+      {
+        "name": "Yevhen Matviienko",
+        "born": "1999-11-07",
+        "status": "RegularMember",
+        "skill": "Strategy"
+      },
+      {
+        "name": "Oleksandra Berko",
+        "born": "2000-02-18",
+        "status": "NewMember",
+        "skill": "Mentorship"
+      }
+    ]
+  },
+  {
+    "slot": 1229,
+    "clubId": "10000000-0000-0008-000c-00000000001d",
+    "name": "Звідси видно",
+    "cash": 415,
+    "governance": "SingleLeader",
+    "seat": "the old landing pontoon",
+    "principle": "Photograph the river on the first home date each spring",
+    "members": [
+      {
+        "name": "Tetiana Meshko",
+        "born": "1977-12-22",
+        "status": "Organizer",
+        "skill": "Logistics"
+      },
+      {
+        "name": "Dmytro Velychko",
+        "born": "1984-03-05",
+        "status": "ActiveMember",
+        "skill": "Strategy"
+      },
+      {
+        "name": "Vira Romanchuk",
+        "born": "1996-06-16",
+        "status": "RegularMember",
+        "skill": "Mentorship"
+      },
+      {
+        "name": "Andrii Tkach",
+        "born": "2005-09-27",
+        "status": "NewMember",
+        "skill": "CulturalWork"
+      }
+    ]
+  },
+  {
+    "slot": 1230,
+    "clubId": "10000000-0000-0008-000c-00000000001e",
+    "name": "Глечики",
+    "cash": 350,
+    "governance": "Democratic",
+    "seat": "the pottery yard kitchen",
+    "principle": "Keep one cup for the next new hand",
+    "members": [
+      {
+        "name": "Olena Brovko",
+        "born": "1974-07-03",
+        "status": "Organizer",
+        "skill": "Strategy"
+      },
+      {
+        "name": "Vitalii Voloshyn",
+        "born": "1989-10-14",
+        "status": "ActiveMember",
+        "skill": "Mentorship"
+      },
+      {
+        "name": "Marichka Kuznets",
+        "born": "1993-01-25",
+        "status": "RegularMember",
+        "skill": "CulturalWork"
+      },
+      {
+        "name": "Petro Harasym",
+        "born": "2002-04-08",
+        "status": "NewMember",
+        "skill": "CommunityWork"
+      }
+    ]
+  },
+  {
+    "slot": 1231,
+    "clubId": "10000000-0000-0008-000c-00000000001f",
+    "name": "Перший удар",
+    "cash": 365,
+    "governance": "CollectiveCouncil",
+    "seat": "the bell moulding room",
+    "principle": "Ask the last travelling group to lead the first chant",
+    "members": [
+      {
+        "name": "Volodymyr Shpak",
+        "born": "1979-02-12",
+        "status": "Organizer",
+        "skill": "Mentorship"
+      },
+      {
+        "name": "Oriana Liuta",
+        "born": "1986-05-23",
+        "status": "ActiveMember",
+        "skill": "CulturalWork"
+      },
+      {
+        "name": "Ivan Solovei",
+        "born": "1998-08-06",
+        "status": "RegularMember",
+        "skill": "CommunityWork"
+      },
+      {
+        "name": "Mariia Manko",
+        "born": "1999-11-17",
+        "status": "NewMember",
+        "skill": "Finance"
+      }
+    ]
+  },
+  {
+    "slot": 1232,
+    "clubId": "10000000-0000-0008-000c-000000000020",
+    "name": "Зі штемпелем",
+    "cash": 345,
+    "governance": "SingleLeader",
+    "seat": "the parcel sorting floor",
+    "principle": "Send a return postcard after a shared match",
+    "members": [
+      {
+        "name": "Bohdana Lytvak",
+        "born": "1976-09-21",
+        "status": "Organizer",
+        "skill": "CulturalWork"
+      },
+      {
+        "name": "Maksym Kvit",
+        "born": "1991-12-04",
+        "status": "ActiveMember",
+        "skill": "CommunityWork"
+      },
+      {
+        "name": "Olha Kozii",
+        "born": "1995-03-15",
+        "status": "RegularMember",
+        "skill": "Finance"
+      },
+      {
+        "name": "Serhii Melnychenko",
+        "born": "2004-06-26",
+        "status": "NewMember",
+        "skill": "Logistics"
+      }
+    ]
+  }
+]

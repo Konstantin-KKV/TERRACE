@@ -6,6 +6,37 @@ using Terrace.Simulation;
 
 public partial class MainScene
 {
+    private void ShowDivisionChallenge(FootballClub side, DivisionChallenge bracket)
+    {
+        if (_world.CurrentDate.DayNumber-bracket.Decision.DayNumber>65) return;
+        var headline=bracket.Complete
+            ? BiographyText("Upper division next season","В высшем дивизионе на следующий сезон")
+            : BiographyText("Two legs · level on aggregate goes to penalties","Два матча · при равенстве по сумме решат пенальти");
+        BoldLabel(_seasonDesk,headline,19,Burgundy).Name="challenge-status";
+        int n=0;
+        foreach(var tie in bracket.Ties)
+        {
+            string rank=tie==bracket.Fourth ? "13 / 4" : "14 / 3";
+            var title=rank+"   "+_world.Clubs[tie.Incumbent].Name+"  —  "+_world.Clubs[tie.Challenger].Name;
+            if(tie.Winner is { } winner && tie.Aggregate is { } score)
+            {
+                title=rank+"   "+_world.Clubs[winner].Name+"   "+score.Scored+"–"+score.Against+
+                    BiographyText(" on aggregate"," по сумме")+(tie.OnKicks ? BiographyText(" (pens.)"," (пен.)") : "");
+                title+=tie.Changed ? BiographyText(" · up"," · повышение") : BiographyText(" · stay up"," · остаётся");
+            }
+            OverviewLabel(_seasonDesk,title,17,Ink).Name="challenge-pair-"+(n/2+1);
+            foreach(var game in new[]{tie.First,tie.Return})
+            {
+                ++n;
+                var text=MatchDate(game.Date)+" · "+FixtureLabel(game);
+                if(game.Result is { } result) text+=$"   {result.HomeGoals}–{result.AwayGoals}";
+                if(game.HomeClubId==side.Id || game.AwayClubId==side.Id)
+                    SeasonLink(_seasonDesk,text,"challenge-game-"+n,()=>OpenMatchday(game.Id));
+                else OverviewLabel(_seasonDesk,text,17,Ink).Name="challenge-game-"+n;
+            }
+        }
+    }
+
     private void ShowPromotionDraw(FootballClub side,TurnaBracket bracket,LeagueSeason feeder)
     {
         if(feeder.CompletedOn is not { } last || _world.CurrentDate.DayNumber-last.DayNumber>65) return;
@@ -157,6 +188,12 @@ public partial class MainScene
             _world.Seasons.LastOrDefault(s=>s.CompetitionId==cup.Second && s.CompletedOn!=null) is { } feeder &&
             cup.Playoff(_world,feeder) is { } draw)
             ShowPromotionDraw(club,draw,feeder);
+        if(_world.RegisterFor(club.Id)?.Schedule is {CrossDivision:true} ladder &&
+            _world.Seasons.LastOrDefault(s=>s.CompetitionId==ladder.Upper && s.IsComplete) is { } upper &&
+            _world.Seasons.LastOrDefault(s=>s.CompetitionId==ladder.Second && s.IsComplete) is { } lower &&
+            _world.CurrentDate.DayNumber-lower.CompletedOn!.Value.DayNumber<=65+LeagueCalendar.ReturnOffset &&
+            ladder.Challenge(_world,upper,lower) is { } challenge)
+            ShowDivisionChallenge(club,challenge);
         var current = _world.Seasons.LastOrDefault(s => s.Participants.Contains(club.Id) && !s.IsComplete);
         if (current is not null)
         {
@@ -164,7 +201,13 @@ public partial class MainScene
                 && rules.Includes(current.CompetitionId))
             {
                 string text;
-                if (current.CompetitionId == rules.Second)
+                if (rules.CrossDivision)
+                    text = current.CompetitionId == rules.Second
+                        ? BiographyText("Top two go up. Third plays 14th and fourth plays 13th, home and away.",
+                            "Две прямые путёвки. 3-е место играет с 14-м, 4-е с 13-м. Дома и в гостях.")
+                        : BiographyText("Bottom two go down. 13th and 14th face fourth and third from below over two legs.",
+                            "Последние две команды вылетают. У 13-й и 14-й по два стыковых матча с 4-й и 3-й командами лиги B.");
+                else if (current.CompetitionId == rules.Second)
                     text = rules.TurnaPlayoff
                         ? BiographyText("First two go up. Third waits in the final for the winner from places 4–7.",
                             "Первые две команды выходят напрямую. Третья ждёт в финале победителя стыков между командами с 4-го по 7-е место.")

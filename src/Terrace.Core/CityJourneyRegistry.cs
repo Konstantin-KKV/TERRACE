@@ -16,6 +16,7 @@ public static class CityJourneyRegistry
     private static readonly CountryId Serbia = new(new Guid("71000000-0000-0008-0001-000000000001"));
     private static readonly CountryId Kosovo = new(new Guid("71000000-0000-0008-0008-000000000001"));
     private static readonly CountryId Albania = new(new Guid("71000000-0000-0008-0009-000000000001"));
+    private static readonly CountryId Ukraine = new(new Guid("71000000-0000-0008-000c-000000000001"));
     private static readonly CountryId Turkiye = new(new Guid("71000000-0000-0008-000b-000000000001"));
     private static readonly CountryId Cyprus = new(new Guid("71000000-0000-0008-000a-000000000001"));
     private static readonly CountryId UnitedKingdom = new(new Guid("71000000-0000-0008-0006-000000000001"));
@@ -26,7 +27,7 @@ public static class CityJourneyRegistry
 
     private static CityPosition Point(int country, int slot, int feature, double latitude, double longitude) =>
         new(new CityId(new Guid($"72000000-0000-0008-{country:x4}-{slot:x12}")),
-            country switch { 1 => Serbia, 2 => Germany, 3 => Belarus, 4 => Bosnia, 5 => Spain, 6 or 7 => UnitedKingdom, 8 => Kosovo, 9 => Albania, 10 => Cyprus, 11 => Turkiye, _ => throw new ArgumentOutOfRangeException(nameof(country)) },
+            country switch { 1 => Serbia, 2 => Germany, 3 => Belarus, 4 => Bosnia, 5 => Spain, 6 or 7 => UnitedKingdom, 8 => Kosovo, 9 => Albania, 10 => Cyprus, 11 => Turkiye, 12 => Ukraine, _ => throw new ArgumentOutOfRangeException(nameof(country)) },
             feature, latitude, longitude);
 
     public static IReadOnlyDictionary<CityId, CityPosition> Positions { get; } = new CityPosition[]
@@ -82,6 +83,35 @@ public static class CityJourneyRegistry
         Point(11, 32, 748879, 40.55, 34.95), // Çorum
         Point(11, 33, 298333, 37.17, 38.79), // Şanlıurfa
         Point(11, 34, 321836, 37.89, 41.13), // Batman
+        Point(12, 1, 702550, 49.84, 24.02), // Lviv
+        Point(12, 2, 703448, 50.45, 30.52), // Kyiv
+        Point(12, 3, 690548, 48.62, 22.29), // Uzhhorod
+        Point(12, 4, 710719, 48.29, 25.93), // Chernivtsi
+        Point(12, 5, 707471, 48.92, 24.71), // Ivano-Frankivsk
+        Point(12, 6, 691650, 49.55, 25.59), // Ternopil
+        Point(12, 7, 695594, 50.62, 26.24), // Rivne
+        Point(12, 8, 702569, 50.76, 25.35), // Lutsk
+        Point(12, 9, 689558, 49.23, 28.47), // Vinnytsya
+        Point(12, 10, 686967, 50.26, 28.68), // Zhytomyr
+        Point(12, 11, 706369, 49.42, 26.98), // Khmelnytskyi
+        Point(12, 12, 710791, 49.44, 32.06), // Cherkasy
+        Point(12, 13, 696643, 49.59, 34.55), // Poltava
+        Point(12, 14, 700646, 48.44, 22.72), // Mukachevo
+        Point(12, 15, 709611, 49.35, 23.51), // Drohobych
+        Point(12, 16, 692372, 49.26, 23.85), // Stryi
+        Point(12, 17, 705392, 48.52, 25.04), // Kolomyia
+        Point(12, 18, 704617, 51.22, 24.70), // Kovel
+        Point(12, 19, 709540, 50.41, 25.76), // Dubno
+        Point(12, 20, 712441, 49.89, 28.58), // Berdychiv
+        Point(12, 21, 712165, 49.80, 30.12), // Bila Tserkva
+        Point(12, 22, 711390, 50.51, 30.79), // Brovary
+        Point(12, 23, 709248, 50.08, 29.92), // Fastiv
+        Point(12, 24, 690688, 48.75, 30.22), // Uman
+        Point(12, 25, 705812, 48.51, 32.27), // Kropyvnytskyi
+        Point(12, 26, 704147, 49.06, 33.40), // Kremenchuk
+        Point(12, 27, 706165, 48.17, 23.30), // Khust
+        Point(12, 28, 707099, 49.02, 24.37), // Kalush
+        Point(12, 29, 694864, 49.52, 23.20), // Sambir
         Point(8, 1, 786714, 42.67, 21.17), // Pristina
         Point(8, 2, 786712, 42.21, 20.74), // Prizren
         Point(8, 3, 790674, 42.46, 21.47), // Gjilan
@@ -237,7 +267,7 @@ public static class CityJourneyRegistry
             pair => Estimate(pair.origin, pair.destination)));
 
     public static bool Covers(WorldState world) => world.Countries.ContainsKey(Serbia) || world.Countries.ContainsKey(Germany) || world.Countries.ContainsKey(Belarus) || world.Countries.ContainsKey(Bosnia) || world.Countries.ContainsKey(Spain) || world.Countries.ContainsKey(UnitedKingdom)
-        || world.Countries.ContainsKey(Kosovo) || world.Countries.ContainsKey(Albania) || world.Countries.ContainsKey(Cyprus) || world.Countries.ContainsKey(Turkiye);
+        || world.Countries.ContainsKey(Kosovo) || world.Countries.ContainsKey(Albania) || world.Countries.ContainsKey(Cyprus) || world.Countries.ContainsKey(Turkiye) || world.Countries.ContainsKey(Ukraine);
 
     public static CityJourney? Between(CityId origin, CityId destination) =>
         Routes.Value.TryGetValue((origin, destination), out var route) ? route : null;

@@ -169,7 +169,8 @@ public sealed partial class JsonCampaignStore
     internal const int RotationCardVersion = 140;
     internal const int DerbyCaptionsVersion = 141;
     internal const int TurnaVersion = 142;
-    public const int CurrentFormatVersion = TurnaVersion;
+    internal const int VatraVersion = 143;
+    public const int CurrentFormatVersion = VatraVersion;
 
     private static bool UsesTypefaces(WorldState world) => world.StandDesigns.Any(d =>
         d.Revisions.Any(r => r.Layers.Any(l => l.Typeface != StandTypeface.Campaign)));
@@ -186,6 +187,7 @@ public sealed partial class JsonCampaignStore
     // old saves use the lowest compatible schema until new evidence is recorded.
     private static int RequiredFormat(WorldState world)
     {
+        if (world.CircuitOrigin?.Key==LeagueCalendar.Vatra) return VatraVersion;
         if (world.CircuitOrigin?.Key==LeagueCalendar.Turna) return TurnaVersion;
         if (world.Career?.OralHistory?.Exists(p=>p.Edition==OralEdition.DerbyCaptions)==true) return DerbyCaptionsVersion;
         if (world.Career?.OralHistory?.Exists(p=>p.Edition==OralEdition.RotationCard)==true) return RotationCardVersion;
@@ -1506,6 +1508,9 @@ public sealed partial class JsonCampaignStore
 
     private static void CheckRegionalTravel(int version,WorldState world)
     {
+        bool vatra=world.CircuitOrigin?.Key==LeagueCalendar.Vatra;
+        if(vatra && version<VatraVersion || !vatra && version==VatraVersion)
+            throw new InvalidDataException("This draw requires the Vatra register.");
         bool turna=world.CircuitOrigin?.Key==LeagueCalendar.Turna;
         if(turna && version<TurnaVersion || !turna && version==TurnaVersion)
             throw new InvalidDataException("The Turkish draw needs the playoff calendar.");

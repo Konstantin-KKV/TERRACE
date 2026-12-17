@@ -58,6 +58,10 @@ func run() -> void:
     var kos:=OS.get_cmdline_user_args().has("--drini")
     var alb:=OS.get_cmdline_user_args().has("--lana")
     var rivers:=kos or alb
+    var vatra:=OS.get_cmdline_user_args().has("--vatra")
+    if vatra:
+        target="Kyiv" if lower else "Lviv"
+        alias="Киев" if lower else "Львов"
     var turna:=OS.get_cmdline_user_args().has("--turna")
     if turna:
         target="Van" if lower else "Trabzon" if other else "Diyarbakır"
@@ -83,14 +87,14 @@ func run() -> void:
     if overseas:
         target="Novopolotsk"
         alias="Новополоцк"
-    var count := 38 if turna else 20 if island else 16 if es or channel else 14 if ba or rivers else 12 if by_region else 67 if linked else 48 if de else 19 if rs else 12 if inland else 8
+    var count := 32 if vatra else 38 if turna else 20 if island else 16 if es or channel else 14 if ba or rivers else 12 if by_region else 67 if linked else 48 if de else 19 if rs else 12 if inland else 8
     var menu := str(ProjectSettings.get_setting("application/run/main_scene"))
     change_scene_to_file(menu)
     await scene_changed
     var setup := named_control("start-setup") as FoldableContainer
     setup.folded = false
     var format := named_control("start-format") as OptionButton
-    format.select(format.get_item_index(18 if turna else 17 if island else 16 if alb else 15 if kos else 14 if lough else 13 if firth else 12 if es else 11 if ba else 10 if by_region else 8 if linked else 7 if de else 6 if rs else 5 if inland else 4))
+    format.select(format.get_item_index(19 if vatra else 18 if turna else 17 if island else 16 if alb else 15 if kos else 14 if lough else 13 if firth else 12 if es else 11 if ba else 10 if by_region else 8 if linked else 7 if de else 6 if rs else 5 if inland else 4))
     format.item_selected.emit(format.selected)
     (named_control("start-seed") as LineEdit).text = "99"
     for tick in 4: await process_frame
@@ -106,9 +110,12 @@ func run() -> void:
     await process_frame
     if not check(rows.item_count == 0 and submit.disabled,"An invalid city can be selected"):return
     query.select_all()
-    await type_query(panel,choose(("Wan" if lower else "Trebizond" if other else "Amed") if turna else ("Πύλα" if lower else "Λευκωσία" if other else "Lefkoşa") if island else "Nis" if rs and not proofreading else "Tiranë" if alb and not lower else "Priština" if kos and not lower else target,alias))
+    await type_query(panel,choose(("Київ" if lower else "Львів") if vatra else ("Wan" if lower else "Trebizond" if other else "Amed") if turna else ("Πύλα" if lower else "Λευκωσία" if other else "Lefkoşa") if island else "Nis" if rs and not proofreading else "Tiranë" if alb and not lower else "Priština" if kos and not lower else target,alias))
     for tick in 4: await process_frame
-    if island and not lower:
+    if vatra:
+        if not check(rows.item_count==(3 if lower else 2),"Missing a host town group"):return
+        await type_query(panel," Субота" if lower else " Брама" if other else " Донецьк")
+    elif island and not lower:
         if not check(rows.item_count==2,"A Nicosia rival is missing"):return
         await type_query(panel," Keras" if other else " Platanos")
     elif rivers and not lower:
@@ -148,7 +155,7 @@ func run() -> void:
     var save := await read_pointer_save()
     var origin: Dictionary = save.get("CircuitOrigin",{})
     var cities: Array = save.get("Cities",[]).filter(func(c):return c.Name == target)
-    if not check(save.get("FormatVersion")==(142 if turna else 139 if island else 120 if by_region else 49 if linked else 44 if de or rs or ba or es or channel or rivers else 43) and save.get("CurrentDate")=="2026-07-02" and origin.get("Seed")==99 and origin.get("Inland")==inland and cities.size()==1 and cities[0].Id==origin.City and origin.Group==save.SelectedOrganizationId,"Wrong dated regional start"):return
+    if not check(save.get("FormatVersion")==(143 if vatra else 142 if turna else 139 if island else 120 if by_region else 49 if linked else 44 if de or rs or ba or es or channel or rivers else 43) and save.get("CurrentDate")=="2026-07-02" and origin.get("Seed")==99 and origin.get("Inland")==inland and cities.size()==1 and cities[0].Id==origin.City and origin.Group==save.SelectedOrganizationId,"Wrong dated regional start"):return
     change_scene_to_file(menu)
     await scene_changed
     for tick in 4: await process_frame
@@ -189,6 +196,7 @@ func run() -> void:
     if not check(find != null and find.is_visible_in_tree(),"Atlas unavailable"):return
     find.grab_focus()
     var address := choose("Eibar","Эйбар") if es and biscay and OS.get_cmdline_user_args().has("--plates") else choose("Girona","Жирона") if es else choose("Zenica","Зеница") if ba else choose("Brest","Брест") if by_region else choose("München","Мюнхен") if de else choose("Surdulica","Сурдулица") if rs else choose("Old Customs","Пуэрто-Каландра")
+    if vatra:address=choose("Lutsk","Луцк")
     if turna:address=choose("İzmir","Измир")
     if island:address=choose("Baf","Пафос")
     if rivers:address=choose("Shkodra","Шкодер") if alb else choose("Peć","Печ")
@@ -199,12 +207,25 @@ func run() -> void:
     await key_in(root,KEY_ENTER)
     for tick in 6:await process_frame
     var link := named_control("atlas-registration") as Label
-    if not check(link != null and link.is_visible_in_tree() and link.text.contains(choose("fictional circuit","вымышленная лига") if by_region or ba or es or channel or rivers or island or turna else choose("fictional clubs","вымышленные клубы") if de or rs else choose("Football Union","Футбольный союз")),"Missing association after changing cities"):return
-    if channel or rivers or island or turna:
+    if not check(link != null and link.is_visible_in_tree() and link.text.contains(choose("fictional circuit","вымышленная лига") if by_region or ba or es or channel or rivers or island or turna or vatra else choose("fictional clubs","вымышленные клубы") if de or rs else choose("Football Union","Футбольный союз")),"Missing association after changing cities"):return
+    if channel or rivers or island or turna or vatra:
         var still:=find_button("season-away-action",true)
         if not check(not before_city.is_empty() and still!=null and still.get_meta("fixture_id","")==before_city and
             named_control("regional-journeys").is_ancestor_of(still),"City switch lost the club ticket"):return
     if not await capture("06-atlas.png"):return
+    if vatra:
+        var actor:="Larysa Bondar" if lower else "Marko Holub" if other else "Olena Horova"
+        var seasons:Array=loaded.Seasons.filter(func(s):return s.CompetitionId.begins_with("77000000-0000-0008-000c"))
+        var planned:Array=loaded.Fixtures.filter(func(f):return f.Id.begins_with("8d000000-"))
+        if not check(origin.Key=="terrace-vatra" and "Vatra" in link.text and seasons.size()==2 and
+            seasons.all(func(s):return s.ParticipantClubIds.size()==16) and planned.size()==480 and
+            seasons[int(lower)].ParticipantClubIds.has(origin.Club) and
+            planned.filter(func(f):return f.HomeClubId==origin.Club or f.AwayClubId==origin.Club).size()==30,
+            "Lost host town, club or Ukrainian draw"):return
+        if not await calendar_member(loaded,actor):return
+        print("GODOT VATRA PASS ",choose("EN","RU")," ",root.size," start=",actor," teams=32 games=480 member=1 reload=2")
+        root.close_requested.emit()
+        return
     if turna:
         var actor:="Dilan Koç" if lower else "Deniz Eren" if other else "Narin Bulut"
         var seasons:Array=loaded.Seasons.filter(func(s):return s.CompetitionId.begins_with("77000000-0000-0008-000b"))

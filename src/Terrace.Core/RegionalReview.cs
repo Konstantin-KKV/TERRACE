@@ -29,7 +29,10 @@ public sealed partial class WorldState
                 h.Date < day && h.Date > day.AddYears(-6) && upper.Contains(h.RelatedEntityIds.FirstOrDefault()))
             .OrderByDescending(h => h.Date).ToArray();
         if (movements.Length < 2 || movements[0].Date.Year != day.Year) return null;
-        IEnumerable<Guid> Relegated(HistoricalEvent h) => h.RelatedEntityIds.Skip(2 + calendar.Up);
+        // Vatra trades two, three or four clubs. Movement links list both season IDs,
+        // followed by the promoted and then relegated clubs. Other leagues can shrink.
+        IEnumerable<Guid> Relegated(HistoricalEvent h) => h.RelatedEntityIds.Skip(2 +
+            (calendar.CrossDivision ? (h.RelatedEntityIds.Count-2)/2 : calendar.Up));
         var candidates = Relegated(movements[0]).Select(id => (Club: new ClubId(id),
             Drops: movements.Where(h => Relegated(h).Contains(id)).ToArray()))
             .Where(item => item.Drops.Length >= 2).OrderByDescending(item => item.Drops.Length)

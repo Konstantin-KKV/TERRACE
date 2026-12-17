@@ -344,13 +344,14 @@ public sealed partial class CampaignSimulator
                             [round.Games[0].Id.Value,scheduled.Owner.Id.Value,..round.Games.Skip(1).Select(f=>f.Id.Value)]);
                     }
                 // The next season is planned right after the final result, so the next fixture is known at once.
-                if (completedToday > 0)
-                {
+                if (completedToday > 0 || resolvedToday.Any(pair=>LeagueCalendar.IsChallengeGame(pair.Item1)))
                     foreach (var calendar in _world.Calendars)
                         if (calendar.Next(_world,date) is { } change)
                             AddHistory(date,LeagueCalendar.MoveRecord,
                                 $"{change.First.DisplayName} · ↑ {string.Join(", ",change.Up.Select(ClubName))} · ↓ {string.Join(", ",change.Down.Select(ClubName))}",
                                 [change.First.Id.Value,change.Second.Id.Value,..change.Up.Concat(change.Down).Select(c=>c.Value)]);
+                if (completedToday > 0)
+                {
                     ReviewNpcSeason(date);
                     PlanNextPilotSeason();
                     PlanNextVeylandSeason();

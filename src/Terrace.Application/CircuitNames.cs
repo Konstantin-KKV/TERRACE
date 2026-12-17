@@ -8,6 +8,35 @@ public static class CircuitNames
 {
     private static readonly Dictionary<CityId,string> Search=new()
     {
+        [Key(12,1)]="Львів Lviv Lwow",
+        [Key(12,2)]="Київ Kiev",
+        [Key(12,3)]="Ужгород Ungvár",
+        [Key(12,4)]="Чернівці Cernăuți",
+        [Key(12,5)]="Івано-Франківськ",
+        [Key(12,6)]="Тернопіль",
+        [Key(12,7)]="Рівне Rovno",
+        [Key(12,8)]="Луцьк",
+        [Key(12,9)]="Вінниця Vinnytsia",
+        [Key(12,10)]="Житомир",
+        [Key(12,11)]="Хмельницький",
+        [Key(12,12)]="Черкаси",
+        [Key(12,13)]="Полтава",
+        [Key(12,14)]="Мукачево Mukacheve",
+        [Key(12,15)]="Дрогобич",
+        [Key(12,16)]="Стрий",
+        [Key(12,17)]="Коломия",
+        [Key(12,18)]="Ковель",
+        [Key(12,19)]="Дубно",
+        [Key(12,20)]="Бердичів",
+        [Key(12,21)]="Біла Церква",
+        [Key(12,22)]="Бровари",
+        [Key(12,23)]="Фастів",
+        [Key(12,24)]="Умань",
+        [Key(12,25)]="Кропивницький",
+        [Key(12,26)]="Кременчук",
+        [Key(12,27)]="Хуст",
+        [Key(12,28)]="Калуш",
+        [Key(12,29)]="Самбір",
         [Key(11,1)]="Amed Diyarbekir Diyarbakir Амед Диярбекир",
         [Key(11,2)]="Trebizond Трапезунд",
         [Key(11,3)]="İstanbul Istanbul Стамбул",
@@ -29,6 +58,9 @@ public static class CircuitNames
     public static string OtherNames(CityId city) => Search.GetValueOrDefault(city,"");
     public static string Context(Guid association,bool ru)
     {
+        if(association==new Guid("76000000-0000-0008-000c-000000000001"))
+            return ru ? "Vatra · вымышленная лига. Клуб из Донецка играет во Львове. Поездки рассчитаны от места встреч."
+                : "Vatra · fictional league. A Donetsk club plays in Lviv. Trips start from the meeting town.";
         if(association==new Guid("76000000-0000-0008-000b-000000000001"))
             return ru ? "Turna · вымышленная лига. Два дивизиона, две прямые путёвки и одна через плей-офф."
                 : "Turna · fictional league. Two divisions, two automatic promotions and one through the playoffs.";
