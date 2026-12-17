@@ -32,6 +32,39 @@ public sealed class RegionalPrinciplesTests
     }
 
     [Fact]
+    public void City_descriptions_translate_without_renaming_meeting_places()
+    {
+        var assembly=typeof(RegionalCircuitCampaign).Assembly;
+        int translated=0, named=0;
+        foreach(var file in assembly.GetManifestResourceNames().Where(n=>n.StartsWith("Terrace.Content.regional",StringComparison.Ordinal)
+            && n.EndsWith("-groups.json",StringComparison.Ordinal)))
+        {
+            using var stream=assembly.GetManifestResourceStream(file);
+            using var json=JsonDocument.Parse(stream!);
+            foreach(var group in json.RootElement.EnumerateArray())
+            {
+                string seat=group.GetProperty("seat").GetString()!;
+                var ru=RegionalPrinciples.MeetingPlace(seat,true);
+                Assert.Equal(seat,RegionalPrinciples.MeetingPlace(seat,false));
+                if(char.IsLower(seat[0]))
+                {
+                    Assert.Contains(ru,c=>c is >= 'А' and <= 'я');
+                    translated++;
+                }
+                else
+                {
+                    Assert.Equal(seat,ru);
+                    named++;
+                }
+            }
+        }
+        Assert.True(translated>=91 && named>=90);
+        const string custom="the last stop kiosk, downstairs";
+        Assert.Equal(custom,RegionalPrinciples.MeetingPlace(custom,true));
+        Assert.Equal("Киоск на конечной",RegionalPrinciples.MeetingPlace("the last stop kiosk",true));
+    }
+
+    [Fact]
     public void Custom_principles_keep_the_original_sentence_and_punctuation()
     {
         const string custom="Keep the last train affordable, even in June";

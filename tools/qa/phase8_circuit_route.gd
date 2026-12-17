@@ -488,6 +488,8 @@ func proof_table(rs:bool,alb:bool,paired:bool)->bool:
         find_button("city-oral-Shared",true)!=null and find_button("city-oral-Notebook",true)!=null and
         find_button("city-oral-CoEdited",true)!=null and (find_button("city-oral-Parallel",true)==null)==paired and
         named_control("city-proof-terms")!=null,"Missing moderator, source or wrong language gate"):return false
+    if rs and not check(named_control("city-visit-place").text==choose("the last stop kiosk","Киоск на конечной"),
+        "Untranslated meeting place"):return false
     if not await capture_folio("12-table.png",pick) or not await click_button(pick):return false
     if not check(named_control("oral-desk-first")!=null and named_control("oral-desk-second")!=null and
         named_control("oral-latest")!=null and not find_button("city-stay",true),"Missing copy or duplicate shift"):return false

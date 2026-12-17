@@ -272,7 +272,7 @@ public partial class MainScene
         {
             "the supporters' room under the north stand" => "Комната болельщиков под северной трибуной",
             "a back room of the station cafe" => "Подсобка привокзального кафе",
-            _ => seat
+            _ => Terrace.Application.RegionalPrinciples.MeetingPlace(seat,true)
         };
     }
 
@@ -281,7 +281,7 @@ public partial class MainScene
         if (leadingRule) Rule(place, TerracePresentation.Rule, 1);
         var seat = MeetingPlaceText(organization.Seat);
         if (_russian && _world.HeadquartersTenancyOn(organization.Id, _world.CurrentDate) is not null)
-            seat = $"Комната болельщиков · {_world.Clubs[organization.ClubId].City}";
+            seat = $"Комната болельщиков · {AtlasCityLabel(_world.Clubs[organization.ClubId].City)}";
         if (!string.IsNullOrWhiteSpace(seat))
             SpreadLabel(place, seat, 19, TerracePresentation.QuietText);
 

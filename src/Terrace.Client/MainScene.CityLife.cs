@@ -367,7 +367,7 @@ public partial class MainScene
                 };
                 MemberPrint(desk,"local-activity",art,LongDate(date.Day) + "    /    " + owner.Name,
                     ActivityTitle(date.Activity),212,34);
-                EditorialLabel(desk,FiledPlace(recent?.Place ?? date.Place),25,Ink);
+                EditorialLabel(desk,FiledPlace(recent?.Place ?? date.Place),25,Ink).Name="city-visit-place";
                 if (recent != null) ShowCityEncounter(desk,recent);
                 else
                 {
