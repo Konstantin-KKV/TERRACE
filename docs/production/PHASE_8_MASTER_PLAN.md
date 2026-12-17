@@ -667,3 +667,5 @@ V165 gives a party one affordable, irrevocable allocation on a short-notice road
 V166 opens Vatra with separate club origin and host, two tables and two ties. Check three voluntary interview tables, their civic choices, historical credits and the independent identities of players next.
 
 V167 adds the three personal paths. Keep civic participation open through the test of private size slips, donation sorting and first-time players in an actual tournament.
+
+V168 closes the local Ukrainian scope with a private choice and two independently funded group actions. Next progress P8-574 in a separate Italian register. Keep P8-014 and cross-country acceptance open.

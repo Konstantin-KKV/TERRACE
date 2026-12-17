@@ -420,3 +420,7 @@ Start Ukraine. Search Львів then Донецьк. Check that Дві адре
 ### Keep both addresses
 
 Choose Дві адреси in Lviv. Begin as Olena Horova. Add Українська under languages. Visit the printing table. Compare the price of bringing a reader with the hour needed to prepare both versions yourself. Switch to the group for a story evening and compare the programme with the museum. Repeat with Marko Holub at Лиштва or Larysa Bondar at Після дзвінка.
+
+### Print sizes only
+
+Choose Kyiv · Після дзвінка. Begin as Larysa Bondar. On 15 July help at the printing table. Print only sizes. Switch to group control, schedule a local charity drive four days ahead, advance a week, then schedule a local cup four days ahead. Look at the forecast and both museum receipts. Compare a save where you spend the first week playing a cup instead. Other debutants can change later outcomes.

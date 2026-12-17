@@ -253,3 +253,4 @@ This history records exact implementation revisions in subsequent evidence commi
 | 361a9c3 | [One representative](../qa/PHASE_8_TURNA.md) | 423 + 1,247 tests, 18 observer checks, 4 Godot branches and restore of 5c16b73 |
 | 1491996 | [Vatra league](../qa/PHASE_8_VATRA.md) | 423 + 1,254 tests, 18 observer checks and 12 Godot runs |
 | 88e7b8b | [Testimonies](../qa/PHASE_8_VATRA.md) | 25 focused and 1,684 full-suite tests, 18 observer checks, 8 Godot routes |
+| 2c1e86d | [Boot exchange](../qa/PHASE_8_VATRA.md) | 423 + 1,265 tests, 18 observer checks, 6 Godot routes |
