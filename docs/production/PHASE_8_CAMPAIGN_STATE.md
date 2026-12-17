@@ -353,3 +353,7 @@ The registers have 169 implemented (104 scoped passes and 65 to recheck), 558 pa
 ## Through ef0e2fc
 
 255 implemented (202 scoped passes and 53 to recheck), 521 partial, 13 missing and one blocked. 1,566 tests passed. Next add distinct Spanish regional starts and decisions for 013/563.
+
+## Through 35b6bb0
+
+255 implemented (202 scoped passes and 53 to recheck), 523 partial, 11 missing and one blocked. 1,570 tests passed. Next use the existing personal profile and workshop for regional symbols and distinct local choices.

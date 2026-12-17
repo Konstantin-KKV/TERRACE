@@ -121,3 +121,4 @@ One fictional pilot has a fully signed cultural and civic print comparison. Othe
 - P8-428 and P8-433 still need an explicit way for a hurt contact to defer a conversation and resume contact on their terms.
 - The contact filter currently covers personal commitments and letters. The other participant's private beliefs and ballots are intentionally unavailable.
 - The contact book projects evidenced personal contacts. Autonomous circles and broader recurring creative teams still require separate testing and design.
+- Ibai founders have no new private illustration assignment yet. Regional names and content still need local review. This regional sample is not national coverage.

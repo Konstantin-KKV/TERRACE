@@ -226,3 +226,4 @@ This history records exact implementation revisions in subsequent evidence commi
 | 0778385 | [Private accounts](../qa/PHASE_8_PRIVATE_ACCOUNTS.md) | 419 + 1,139 tests, 16 observer checks and 10 coherent native runs |
 | 3b06de1 | [Reader boundaries](../qa/PHASE_8_CONTACT_REPAIR.md) | 419 + 1,142 tests, 16 observer checks, 10 native passes |
 | ef0e2fc | [Shared passport pages](../qa/PHASE_8_WITNESS_PAGES.md) | 419 + 1,147 tests, 16 observer checks, 18 native passes |
+| 35b6bb0 | [Ibai](../qa/PHASE_8_IBAI.md) | 419 + 1,151 tests, 16 observer checks, 12 native passes |

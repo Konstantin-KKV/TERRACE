@@ -312,3 +312,7 @@ In Work and match send a late account, then check the reader's reply tomorrow. I
 ### Keep a shared page or a separate account
 
 Keep a promise to someone who also attended. Check Work and match over the next week. Preview both captions, then choose a two-hour joint entry, a one-hour independent result or leave it unanswered. In Passport → Personal albums find the saved item and follow the link to My Path → Our history. If you disagreed, compare a subsequent solo trip with another shared match.
+
+### Two ends of Barcelona
+
+Choose Spain · two regions and type Barcelona. Compare Rotlle with Corda before selecting. Check Girona in World, then start with a member of the chosen group. Compare with Getxo in the second tier. Jump to June after completing the season to check movement.
