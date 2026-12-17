@@ -124,6 +124,18 @@ public partial class MainScene
 
     private string LocalPrintContext(CityVisit visit) => visit.City switch
     {
+        "Turin" when visit.Group==EditorialRegister.Group(1301)=>BiographyText(
+            "In 2014 supporters of Torino and Fiorentina joined an inclusion appeal. The friends here must agree how to account for their own collection.",
+            "В 2014 году болельщики «Торино» и «Фиорентины» вместе поддержали инициативу по интеграции. Герои этой истории сами решают, как отчитаться за сбор."),
+        "Florence" when visit.Group==EditorialRegister.Group(1302)=>BiographyText(
+            "The 2014 appeal followed decades of friendship between sections of the two crowds. The local school and the letters on this table are fictional.",
+            "Обращению 2014 года предшествовали десятилетия дружбы между частью болельщиков двух клубов. Местная школа и письма на столе вымышлены."),
+        "Livorno" when visit.Group==EditorialRegister.Group(1321)=>BiographyText(
+            "A 2013 study by Mark Doidge follows left-wing activists among Livorno supporters. Enzo and Giada have different ideas about signing an appeal.",
+            "В 2013 году Марк Дойдж описал левых активистов среди болельщиков Ливорно. У Энцо и Джады разные взгляды на подпись под обращением."),
+        "Pisa" when visit.Group==EditorialRegister.Group(1322)=>BiographyText(
+            "Mark Doidge wrote about the Pisa and Livorno rivalry in 2013. The shirt collection is a fictional choice for these two groups.",
+            "В 2013 году Марк Дойдж писал о соперничестве Пизы и Ливорно. Сбор футболок — вымышленная история этих двух групп."),
         "Lviv" when visit.Group==EditorialRegister.Group(1201)=>BiographyText(
             "In May 2014 Shakhtar played its last match in Donetsk before having to move. Lviv was one of its hosts. Here, two fictional supporters keep different addresses on a match ticket.",
             "В мае 2014 года «Шахтёр» провёл последний матч в Донецке перед вынужденным переездом. Одним из городов, где клуб принимал соперников, стал Львов. Здесь своя вымышленная история."),

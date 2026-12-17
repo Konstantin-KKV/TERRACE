@@ -14,6 +14,7 @@ public sealed partial class PersonalCareerPersistenceTests
             1001 or 1002 or 1015=>CircuitStarts.Cyprus,
             1101 or 1102 or 1119=>CircuitStarts.Turkiye,
             1201 or 1202 or 1219=>CircuitStarts.Ukraine,
+            1301 or 1302 or 1321 or 1322=>CircuitStarts.Italy,
             _=>throw new ArgumentOutOfRangeException(nameof(slot))};
         var world=CircuitStarts.CreateCountry(key,99,g);
         var sim=CampaignSimulator.ForLivePilot(world);
@@ -27,6 +28,14 @@ public sealed partial class PersonalCareerPersistenceTests
     }
 
     [Theory]
+    [InlineData(1301,"Italiano","Français",true)]
+    [InlineData(1301,"Italiano","Français",false)]
+    [InlineData(1302,"Italiano","English",true)]
+    [InlineData(1302,"Italiano","English",false)]
+    [InlineData(1321,"Italiano","English",true)]
+    [InlineData(1321,"Italiano","English",false)]
+    [InlineData(1322,"Italiano","Shqip",true)]
+    [InlineData(1322,"Italiano","Shqip",false)]
     [InlineData(1201,"Українська","Русский",true)]
     [InlineData(1201,"Українська","Русский",false)]
     [InlineData(1202,"Українська","Polski",true)]
@@ -121,6 +130,44 @@ public sealed partial class PersonalCareerPersistenceTests
         Assert.Single(w.Transactions,t=>t.Id==leaf.Payment);
         Assert.Single(w.History,h=>h.Type==OralLeaf.UseEvidence);
         Assert.Empty(CampaignSimulator.ForLivePilot(w).IntroductionOf(c.CharacterId).Cultures);
+    }
+
+    [Fact]
+    public void Filigrana_politics_belong_to_individuals_and_do_not_spread_from_a_language_or_an_address()
+    {
+        var g=EditorialRegister.Group(1321);
+        var w=CircuitStarts.CreateCountry(CircuitStarts.Italy,99,g);
+        CharacterId Speaker(int slot,int i)=>w.Organizations[EditorialRegister.Group(slot)].Members.Keys.OrderBy(id=>id.Value).ElementAt(i);
+        var enzo=Speaker(1321,0);
+        var giada=Speaker(1321,1);
+        var paolo=Speaker(1302,1);
+        var marco=Speaker(1322,1);
+        var sim=CampaignSimulator.ForLivePilot(w);
+        foreach(var p in new[]{enzo,giada,paolo}) Assert.Equal("Italian",NeighbourhoodVoices.Public(w,p)!.NationalIdentity);
+        Assert.Equal("Italiano",NeighbourhoodVoices.Public(w,enzo)!.Language);
+        Assert.Equal("English",NeighbourhoodVoices.Public(w,giada)!.Language);
+        Assert.Equal("English",NeighbourhoodVoices.Public(w,paolo)!.Language);
+        Assert.Null(NeighbourhoodVoices.Public(w,marco)!.NationalIdentity);
+        Assert.Contains((CivicTopic.PoliticalActivism,1),sim.IntroductionOf(enzo).Views);
+        Assert.Contains((CivicTopic.PoliticalActivism,-1),sim.IntroductionOf(giada).Views);
+        Assert.Contains((CivicTopic.PoliticalActivism,1),sim.IntroductionOf(paolo).Views);
+        Assert.False(NeighbourhoodVoices.VolunteeredAt(w,g,paolo));
+        Assert.Null(NeighbourhoodVoices.Pair(w,enzo,marco));
+        var votes=sim.StandOpinionOf(g);
+        Assert.Equal((1,1,0,2),(votes.OpposeCampaigning,votes.FavourCampaigning,votes.Undecided,votes.Undisclosed));
+        sim.BeginPersonalCareer(giada);
+        Assert.Null(w.Career!.Identity);
+        Assert.Null(NeighbourhoodVoices.Public(w,giada));
+        sim.SetSupporterIdentity(new([],[],["Italiano","English"],""));
+        var copy=CoastsLoad(w);
+        var identity=copy.Career!.Identity!;
+        Assert.Empty(identity.Citizenships);
+        Assert.Empty(identity.Ancestries);
+        var reloaded=CampaignSimulator.ForLivePilot(copy);
+        Assert.Empty(reloaded.IntroductionOf(giada).Views);
+        Assert.Empty(reloaded.IntroductionOf(giada).Cultures);
+        Assert.Equal(1,reloaded.StandOpinionOf(g).FavourCampaigning);
+        Assert.Equal(0,reloaded.StandOpinionOf(g).OpposeCampaigning);
     }
 
     [Fact]

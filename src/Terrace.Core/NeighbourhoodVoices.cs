@@ -51,8 +51,13 @@ public static class NeighbourhoodVoices
         "Українська","Русский","Polski","English","Qırımtatarca","Română","Magyar","Romani"});
     private static readonly IReadOnlyList<string> VatraCultures=Array.AsReadOnly(new[]{
         "Ukrainian","Donetsk","Lviv","Kyiv","Crimean Tatar","Polish","Romanian","Hungarian","Jewish","Roma","Russian"});
+    private static readonly IReadOnlyList<string> FiligranaLanguages=Array.AsReadOnly(new[]{
+        "Italiano","English","Français","Shqip","Deutsch","العربية","Română","Slovenščina"});
+    private static readonly IReadOnlyList<string> FiligranaCultures=Array.AsReadOnly(new[]{
+        "Italian","Turin","Florence","Livorno","Pisa","French","Albanian","Moroccan","Romanian","German","Slovene"});
     public static IReadOnlyList<string> OfferedTerms(string? key,bool languages) => key switch
     {
+        LeagueCalendar.Filigrana=>languages ? FiligranaLanguages : FiligranaCultures,
         LeagueCalendar.Vatra=>languages ? VatraLanguages : VatraCultures,
         LeagueCalendar.Turna=>languages ? TurnaLanguages : TurnaCultures,
         LeagueCalendar.Mesaoria=>languages ? IslandLanguages : IslandCultures,
@@ -68,6 +73,7 @@ public static class NeighbourhoodVoices
     public static bool Available(WorldState world) => OfferedTerms(world.CircuitOrigin?.Key,false).Count!=0;
     private static bool ValidIdentity(string key,string? name) => name==null || key switch
     {
+        LeagueCalendar.Filigrana=>name is "Italian" or "Italian and French",
         LeagueCalendar.Vatra=>name is "Ukrainian" or "Polish" or "Ukrainian and Polish" or "Crimean Tatar",
         LeagueCalendar.Turna=>name is "Turkish" or "Kurdish" or "Kurdish and Turkish",
         LeagueCalendar.Mesaoria=>name=="Cypriot",
@@ -92,6 +98,7 @@ public static class NeighbourhoodVoices
         Load("neighbourhoods-mesaoria-v1.json",LeagueCalendar.Mesaoria,IslandCultures);
         Load("neighbourhoods-turna-v1.json",LeagueCalendar.Turna,TurnaCultures);
         Load("neighbourhoods-vatra-v1.json",LeagueCalendar.Vatra,VatraCultures);
+        Load("neighbourhoods-filigrana-v1.json",LeagueCalendar.Filigrana,FiligranaCultures);
     }
 
     private static void Load(string file,string key,IReadOnlyList<string> cultures)
@@ -138,7 +145,7 @@ public static class NeighbourhoodVoices
                     (voice.Language!=null && (voice.Memory==null || !OfferedTerms(key,true).Contains(voice.Language))) ||
                     (voice.Proofreader && (voice.Original==null || !voice.AllowsSecondCopy)) ||
                     voice.Autonomy is <-1 or >1 ||
-                    (voice.Campaigning is { } stance && (key is not (LeagueCalendar.Mesaoria or LeagueCalendar.Turna or LeagueCalendar.Vatra) || stance is <-1 or >1)) ||
+                    (voice.Campaigning is { } stance && (key is not (LeagueCalendar.Mesaoria or LeagueCalendar.Turna or LeagueCalendar.Vatra or LeagueCalendar.Filigrana) || stance is <-1 or >1)) ||
                     !ValidIdentity(key,voice.NationalIdentity) ||
                     new[]{voice.Memory,voice.MemoryRu,voice.Original}.Any(t=>t!=null && (string.IsNullOrWhiteSpace(t) || t.Length>220 || t.Any(char.IsControl))) ||
                     !People.TryAdd(member,(owner,new(Array.AsReadOnly(voice.PublicCultures),voice.AllowsSecondCopy,voice.Memory,

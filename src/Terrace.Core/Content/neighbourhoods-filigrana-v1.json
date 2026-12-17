@@ -1,0 +1,225 @@
+{
+  "schema": 1,
+  "circuit": "terrace-filigrana",
+  "fictional": [
+    {
+      "slot": 1301,
+      "club": "10000000-0000-0008-000d-000000000001",
+      "title": "A second tin on the lathe",
+      "ru": "Вторая банка на станке",
+      "question": "Friends from Florence have offered a collection at their gate. Do we put both names above the total or give each stand its own line?",
+      "questionRu": "Друзья из Флоренции готовы провести сбор у своих ворот. Поставим обе подписи под общей суммой или выделим каждой трибуне по строке?",
+      "voices": [
+        {
+          "index": 0,
+          "publicCultures": [
+            "Italian",
+            "Turin"
+          ],
+          "allowsSecondCopy": true,
+          "nationalIdentity": "Italian",
+          "campaigning": 1,
+          "language": "Italiano",
+          "original": "La prima volta i ragazzi di Firenze ci prestarono persino il barattolo. Io metterei i due nomi sullo stesso foglio.",
+          "memory": "The first time, the lads from Florence even lent us the tin. I would put both names on the same sheet.",
+          "memoryRu": "В первый раз ребята из Флоренции одолжили нам даже банку для сбора. Я бы написал оба названия на одном листе.",
+          "proofreader": false
+        },
+        {
+          "index": 1,
+          "publicCultures": [
+            "Turin",
+            "French"
+          ],
+          "allowsSecondCopy": true,
+          "nationalIdentity": "Italian and French",
+          "campaigning": -1,
+          "language": "Français",
+          "original": "Ma mère comptait les pièces après le dernier train. Elle gardait deux colonnes pour pouvoir répondre à chaque tribune.",
+          "memory": "Mum counted the coins after the last train. She kept two columns so she could answer to each stand.",
+          "memoryRu": "После последнего поезда мама считала мелочь. Она вела две колонки, чтобы отчитаться перед каждой трибуной.",
+          "proofreader": true
+        },
+        {
+          "index": 2,
+          "publicCultures": [
+            "Turin"
+          ],
+          "allowsSecondCopy": false
+        },
+        {
+          "index": 3,
+          "publicCultures": [
+            "Italian",
+            "Turin"
+          ],
+          "allowsSecondCopy": false
+        }
+      ]
+    },
+    {
+      "slot": 1302,
+      "club": "10000000-0000-0008-000d-000000000002",
+      "title": "Permission to sign",
+      "ru": "Кто разрешил поставить подпись",
+      "question": "A reply from Turin has arrived. Who may put their name on a collection for the open football session?",
+      "questionRu": "Пришёл ответ из Турина. Кто вправе подписать обращение о сборе на открытую тренировку?",
+      "voices": [
+        {
+          "index": 0,
+          "publicCultures": [
+            "Florence",
+            "Italian"
+          ],
+          "allowsSecondCopy": true,
+          "nationalIdentity": "Italian",
+          "campaigning": -1,
+          "language": "Italiano",
+          "original": "Avevo già scritto il nome del doposcuola. La maestra mi ha chiesto di aspettare la riunione dei genitori.",
+          "memory": "I had already written the name of the after-school club. The teacher asked me to wait for the parents’ meeting.",
+          "memoryRu": "Я уже вписала название группы продлённого дня. Учительница попросила дождаться родительского собрания.",
+          "proofreader": false
+        },
+        {
+          "index": 1,
+          "publicCultures": [
+            "Florence"
+          ],
+          "allowsSecondCopy": true,
+          "nationalIdentity": "Italian",
+          "campaigning": 1,
+          "language": "English",
+          "original": "We agreed on a line for the visitors. I still have the envelope they sent back with all six signatures.",
+          "memory": "We agreed on a line for the visitors. I still have the envelope they sent back with all six signatures.",
+          "memoryRu": "Мы оставили строку для гостей. У меня до сих пор лежит конверт, который они вернули со всеми шестью подписями.",
+          "proofreader": true
+        },
+        {
+          "index": 2,
+          "publicCultures": [
+            "Florence"
+          ],
+          "allowsSecondCopy": false
+        },
+        {
+          "index": 3,
+          "publicCultures": [
+            "Italian",
+            "Moroccan"
+          ],
+          "allowsSecondCopy": false,
+          "campaigning": 0
+        }
+      ]
+    },
+    {
+      "slot": 1321,
+      "club": "10000000-0000-0008-000d-000000000015",
+      "title": "The signature under the appeal",
+      "ru": "Подпись под обращением",
+      "question": "The dock workers brought a political appeal and a list of kit needed for Sunday. Can we circulate one without signing the other?",
+      "questionRu": "Портовые рабочие принесли политическое обращение и список формы на воскресенье. Можно ли раздать список, оставив обращение без подписи?",
+      "voices": [
+        {
+          "index": 0,
+          "publicCultures": [
+            "Italian",
+            "Livorno"
+          ],
+          "allowsSecondCopy": true,
+          "nationalIdentity": "Italian",
+          "campaigning": 1,
+          "language": "Italiano",
+          "original": "Sono di sinistra e firmo io. Mio padre portava il giornale al porto prima di venire in curva. Vorrei che lo sapessero.",
+          "memory": "I am on the left and I will sign my name. Dad took the paper down to the docks before joining us on the terrace. I want that remembered.",
+          "memoryRu": "Я левый и подпишусь сам. Отец разносил газеты в порту перед тем, как прийти на сектор. Хочу, чтобы об этом помнили.",
+          "proofreader": false
+        },
+        {
+          "index": 1,
+          "publicCultures": [
+            "Livorno"
+          ],
+          "allowsSecondCopy": true,
+          "nationalIdentity": "Italian",
+          "campaigning": -1,
+          "language": "English",
+          "original": "I will take the kit list round the docks. My name is on the receipt. Leave it off the political appeal.",
+          "memory": "I will take the kit list round the docks. My name is on the receipt. Leave it off the political appeal.",
+          "memoryRu": "Я разнесу список по порту. Моя подпись есть на квитанции. Под политическим обращением её не ставьте.",
+          "proofreader": true
+        },
+        {
+          "index": 2,
+          "publicCultures": [
+            "Livorno"
+          ],
+          "allowsSecondCopy": false
+        },
+        {
+          "index": 3,
+          "publicCultures": [
+            "Italian",
+            "Livorno"
+          ],
+          "allowsSecondCopy": false
+        }
+      ]
+    },
+    {
+      "slot": 1322,
+      "club": "10000000-0000-0008-000d-000000000016",
+      "title": "The receipt across the river",
+      "ru": "Квитанция с другого берега",
+      "question": "Livorno offered the unused shirts. Will a separate receipt let both groups help without making a joint statement?",
+      "questionRu": "Из Ливорно предложили оставшиеся футболки. Сможем ли мы помочь по отдельным квитанциям, сохранив за каждой группой своё мнение?",
+      "voices": [
+        {
+          "index": 0,
+          "publicCultures": [
+            "Pisa",
+            "Italian"
+          ],
+          "allowsSecondCopy": true,
+          "nationalIdentity": "Italian",
+          "campaigning": 0,
+          "language": "Italiano",
+          "original": "Al derby ci siamo fischiati per novanta minuti. Il lunedì ho contato le maglie con loro. Sulla ricevuta ho scritto solo il numero.",
+          "memory": "We whistled at each other for ninety minutes at the derby. On Monday I counted the shirts with them. I only put the number on the receipt.",
+          "memoryRu": "На дерби мы свистели друг на друга все девяносто минут. В понедельник вместе считали футболки. В квитанции я указала только количество.",
+          "proofreader": false
+        },
+        {
+          "index": 1,
+          "publicCultures": [
+            "Pisa",
+            "Albanian"
+          ],
+          "allowsSecondCopy": true,
+          "campaigning": -1,
+          "language": "Shqip",
+          "original": "I çova fanellat në shkollë të martën. Në fletë shkrova emrin tim. Për të tjerët nuk mund të firmos.",
+          "memory": "I took the shirts to school on Tuesday. I wrote my own name on the sheet. I cannot sign for anyone else.",
+          "memoryRu": "Во вторник я отвёз футболки в школу. На листке написал своё имя. За других расписаться не могу.",
+          "proofreader": true
+        },
+        {
+          "index": 2,
+          "publicCultures": [
+            "Pisa"
+          ],
+          "allowsSecondCopy": false
+        },
+        {
+          "index": 3,
+          "publicCultures": [
+            "Pisa",
+            "Italian"
+          ],
+          "allowsSecondCopy": false,
+          "campaigning": 1
+        }
+      ]
+    }
+  ]
+}
