@@ -97,7 +97,38 @@ public sealed class RegionalPortraitTests
         Assert.True(choices.TrySet(first.Founder(0),original!.Number));
         Assert.Equal(original,choices.Resolve(first.Founder(0)));
         Assert.Equal(ArchiveLetter.Curator.Value,new SupporterRegister(17,361).Illustration!.Founder);
-        Assert.Null(new SupporterRegister(17,364).Illustration);
+        Assert.Null(new SupporterRegister(17,420).Illustration);
+    }
+
+    [Fact]
+    public void Neretva_plates_cover_all_founders_without_displacing_a_choice_or_an_older_plate()
+    {
+        var world=CircuitStarts.CreateCountry(CircuitStarts.Bosnia,99,null);
+        var known=Enumerable.Range(1,363).Select(i=>new SupporterRegister(17,i).Illustration?.Sha256)
+            .OfType<string>().Concat(CircuitPortraitChoices.Alternatives.Select(a=>a.Sha256)).ToHashSet();
+        Assert.Equal(363,known.Count);
+        var choices=new CircuitPortraitChoices();
+        var numbers=new HashSet<int>();
+        foreach(var entry in CircuitStarts.CountryOptions(CircuitStarts.Bosnia))
+        {
+            var sources=new HashSet<string>();
+            foreach(var id in world.Organizations[entry.Group].Members.Keys)
+            {
+                var art=Assert.IsType<SupporterRegister.CircuitPrint>(SupporterRegister.FilePhoto(id,world)?.Illustration);
+                Assert.Equal(id.Value,art.Founder);
+                Assert.Equal(art,SupporterRegister.FilePhoto(id,2026)?.Illustration);
+                Assert.Equal(art,choices.Resolve(id));
+                Assert.Equal(id,CircuitPortraitChoices.Subject(world,id));
+                Assert.True(numbers.Add(art.Number) && known.Add(art.Sha256) && sources.Add(art.Artwork[..^4]));
+                Assert.True(art.ReleaseAllowed is false);
+                Assert.False(choices.TrySet(id,art.Number==364 ? 365 : 364));
+                Assert.True(choices.TrySet(id,272));
+                Assert.Equal(272,choices.Resolve(id)!.Number);
+                Assert.True(choices.TrySet(id,art.Number));
+                Assert.Equal(art,choices.Resolve(id));
+            }
+        }
+        Assert.Equal(Enumerable.Range(364,56),numbers.Order());
     }
 
     [Theory]

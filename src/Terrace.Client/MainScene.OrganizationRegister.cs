@@ -228,6 +228,8 @@ public partial class MainScene
                 });
                 OverviewLabel(text, string.Join("  /  ", work), 18, Ink).Name = "member-skills";
             }
+            if (MemberIntroduction(person.Id) is { Length: >0 } spoken)
+                OverviewLabel(text,spoken,18,Burgundy).Name="member-introduction";
             if (IndependentRole.Find(_world,group.Id,person.Id) is { } role)
             {
                 var days = role.Practice(_world);

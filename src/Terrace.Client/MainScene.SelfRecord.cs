@@ -80,6 +80,11 @@ public partial class MainScene
         }
     }
 
+    private string MemberIntroduction(CharacterId id) =>
+        (_world.Career?.CharacterId==id && _world.Career.Descriptions!=null || NeighbourhoodVoices.Public(_world,id)!=null)
+            && DisclosedProfile(id) is { Length: >0 } declared
+            ? BiographyText("In their own words · ","Со слов участника · ")+declared : "";
+
     private string DisclosedProfile(CharacterId id)
     {
         var visible = _simulator.IntroductionOf(id);

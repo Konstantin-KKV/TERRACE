@@ -70,7 +70,21 @@ def reading_plates():
     return plates
 
 
-def selections(kit, circuit=False, choices=False, berezina=False, readers=False):
+def neretva_plates():
+    source = INDEX.with_name("regional-neretva-portraits.json").read_text(encoding="utf-8")
+    if hashlib.sha256(source.encode()).hexdigest().upper() != "46C764C329A99FDA6FB5D4DEB26CFEDD8A0982E57E05B7CF61EFF01D7DE2CDA5":
+        raise ValueError("Unexpected Neretva illustration assignments.")
+    plates = json.loads(source)
+    groups = json.loads(INDEX.with_name("regional-neretva-groups.json").read_text(encoding="utf-8"))
+    people = [f"30000000-0000-0005-0000-{group['slot'] * 100 + i:012x}"
+              for group in groups for i in range(len(group["members"]))]
+    if (len(people) != 56 or [p["Founder"] for p in plates] != people or
+            [p["Number"] for p in plates] != list(range(364, 420))):
+        raise ValueError("Unknown Neretva member or print number.")
+    return plates
+
+
+def selections(kit, circuit=False, choices=False, berezina=False, readers=False, neretva=False):
     with ZipFile(kit) as source:
         entry = source.getinfo(LIBRARY)
         if entry.file_size != 151922351:
@@ -80,16 +94,19 @@ def selections(kit, circuit=False, choices=False, berezina=False, readers=False)
         raise ValueError("Use the original Production Kit 1.0 portrait library.")
     selected = {}
     originals = json.loads(INDEX.read_text(encoding="utf-8"))
-    circuit = circuit or choices or berezina or readers
+    circuit = circuit or choices or berezina or readers or neretva
     seen = {plate["Sha256"] for plate in originals} if circuit else set()
-    if choices or berezina or readers:
+    if choices or berezina or readers or neretva:
         seen.update(plate["Sha256"] for plate in circuit_plates())
-    if berezina or readers:
+    if berezina or readers or neretva:
         seen.update(plate["Sha256"] for plate in portrait_options())
         plates = berezina_plates()
-        if readers:
+        if readers or neretva:
             seen.update(plate["Sha256"] for plate in plates)
             plates = reading_plates()
+            if neretva:
+                seen.update(plate["Sha256"] for plate in plates)
+                plates = neretva_plates()
     else:
         plates = portrait_options() if choices else circuit_plates() if circuit else originals
     with ZipFile(io.BytesIO(blob)) as archive:
@@ -120,15 +137,15 @@ def selections(kit, circuit=False, choices=False, berezina=False, readers=False)
     return selected
 
 
-def install(kit, library, circuit=False, choices=False, berezina=False, readers=False):
+def install(kit, library, circuit=False, choices=False, berezina=False, readers=False, neretva=False):
     library = library.resolve(strict=True)
     client = (REPO / "src/Terrace.Client").resolve()
     if library.is_relative_to(client) or not (library / "interface-v2/index.json").is_file():
         raise ValueError("Supply the external development library containing interface-v2.")
-    target = library / "portraits" / ("circuit" if circuit or choices or berezina or readers else "founders")
+    target = library / "portraits" / ("circuit" if circuit or choices or berezina or readers or neretva else "founders")
     if target.resolve() != target:
         raise ValueError("Refusing to follow a linked portrait folder.")
-    images = selections(kit, circuit, choices, berezina, readers)
+    images = selections(kit, circuit, choices, berezina, readers, neretva)
     for name, data in images.items():
         path = target / name
         if path.is_symlink() or (path.exists() and path.read_bytes() != data):
@@ -155,5 +172,6 @@ if __name__ == "__main__":
     mode.add_argument("--circuit", action="store_true", help="Stage only the 264 linked circuit illustrations.")
     mode.add_argument("--berezina", action="store_true", help="Stage only the 48 Berezina illustrations.")
     mode.add_argument("--readers", action="store_true", help="Stage only the three Berlin reading room illustrations.")
+    mode.add_argument("--neretva", action="store_true", help="Stage only the 56 Neretva illustrations.")
     args = parser.parse_args()
-    install(args.kit, args.library, args.circuit, args.choices, args.berezina, args.readers)
+    install(args.kit, args.library, args.circuit, args.choices, args.berezina, args.readers, args.neretva)

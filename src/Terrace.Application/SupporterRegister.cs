@@ -104,7 +104,15 @@ public readonly record struct SupporterRegister(int Sheet, int Cell)
         CharacterId[] crew=[ArchiveLetter.Curator,ArchiveLetter.Printer,ArchiveLetter.Reader];
         if(overseas.Length!=crew.Length || overseas.Where((p,i)=>p.Number!=361+i || p.Founder!=crew[i].Value).Any())
             throw new InvalidDataException("The readers do not match their assigned prints.");
-        var assigned=files.Concat(additional).Concat(overseas).ToArray();
+        using var regionalBook=typeof(SupporterRegister).Assembly
+            .GetManifestResourceStream("Terrace.Content.regional-neretva-portraits.json")
+            ?? throw new InvalidDataException("Missing Neretva illustration index.");
+        var local=JsonSerializer.Deserialize<CircuitPrint[]>(regionalBook)
+            ?? throw new InvalidDataException("Invalid Neretva illustration index.");
+        if(local.Length!=56 || local.Where((p,i)=>p.Number!=364+i ||
+            p.Founder!=Guid.Parse($"30000000-0000-0005-0000-{(401+i/4)*100+i%4:x12}")).Any())
+            throw new InvalidDataException("The Neretva register and portrait numbers do not match.");
+        var assigned=files.Concat(additional).Concat(overseas).Concat(local).ToArray();
         if (assigned.Any(f => f.ReleaseAllowed is not false ||
                 f.Number<361 && !f.Founder.ToString().StartsWith("30000000-0000-0005-0000-", StringComparison.Ordinal) ||
                 string.IsNullOrEmpty(f.Artwork) || f.Artwork.StartsWith("global_", StringComparison.OrdinalIgnoreCase) ||

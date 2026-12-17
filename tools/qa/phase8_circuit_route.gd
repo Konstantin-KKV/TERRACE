@@ -359,6 +359,16 @@ func check_interview(private_only:bool)->bool:
     if not check(named_control("city-context")!=null and "1922" in named_control("city-context").text and
         find_button("city-oral-Shared",true)!=null and find_button("city-oral-Notebook",true)!=null,
         "Expected two interviews and a local note"):return false
+    var speaker:=named_control("city-speaker")
+    var imprint:TextureRect
+    for img in speaker.get_parent().get_parent().find_children("*","TextureRect",true,false):
+        if img.has_meta("portrait_id"):imprint=img
+    if not check(imprint!=null and imprint.is_visible_in_tree() and imprint.texture!=null,"Missing host"):return false
+    var identity:=str(imprint.get_meta("portrait_id","")).right(12).hex_to_int()
+    var slot:=402 if private_only else 401
+    if not check(identity in [slot*100,slot*100+1] and
+        (not imprint.has_meta("portrait_cell") or imprint.get_meta("portrait_cell")==364+(slot-401)*4+identity%100),
+        "Wrong person or illustration at the print table"):return false
     if not await capture("10-print.png") or not await click("city-oral-"+edition,true):return false
     if not check(not find_button("city-oral-Shared",true) and named_control("oral-latest")!=null,
         "Extra copy available or notebook missing"):return false
