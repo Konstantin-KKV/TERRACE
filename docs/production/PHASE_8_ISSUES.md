@@ -134,3 +134,4 @@ One fictional pilot has a fully signed cultural and civic print comparison. Othe
 - In tramproof the English description of the group seat reached a Russian visit. Preserve proper names and translated verses separately from descriptions. Language review by native readers remains external.
 - Closed the English kiosk caption in the Russian city view. User text and original proper names still display verbatim.
 - Fixed a missing null omission on CoastAgreements. Regressions cover the original pilot and version 135 proof, payment and joint attendance. Older friendship, current correspondence and political agreement remain separate. Charity, independent introductions and historical withdrawal need further work.
+- V154 removed out-of-register pilot partners and corrected a collapsed issue count. Seed 99 completed every autonomous issue. Keep testing failure and separate credits with competing commitments.

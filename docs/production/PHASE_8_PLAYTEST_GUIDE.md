@@ -364,3 +364,7 @@ In the Belgrade workshop verify «Киоск на конечной» above the i
 ### A letter while visits are closed
 
 Start civic life, seed 56, with the exchange agreement suspended. Open the international desk. Ask for separate editions and read both at home one week later. Wait four weeks and compare the signatures again. Share the next masthead, save and reload after delivery, then inspect the correspondent in Relationships. A missed named reader should affect the other side’s assessment of reliability.
+
+### Follow the summer correspondence
+
+Use the linked Serbian and German leagues. After both seasons open World and calendar → Exchanges in July. Read the two reported scores and open a named correspondent. A reply is your own agreement. Check the original title and your new receipt after reloading. A single register should never sell an unavailable trip.
