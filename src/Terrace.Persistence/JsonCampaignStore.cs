@@ -171,7 +171,8 @@ public sealed partial class JsonCampaignStore
     internal const int TurnaVersion = 142;
     internal const int VatraVersion = 143;
     internal const int KitExchangeVersion = 144;
-    public const int CurrentFormatVersion = KitExchangeVersion;
+    internal const int FiligranaVersion = 145;
+    public const int CurrentFormatVersion = FiligranaVersion;
 
     private static bool UsesTypefaces(WorldState world) => world.StandDesigns.Any(d =>
         d.Revisions.Any(r => r.Layers.Any(l => l.Typeface != StandTypeface.Campaign)));
@@ -189,6 +190,7 @@ public sealed partial class JsonCampaignStore
     private static int RequiredFormat(WorldState world)
     {
         if (world.Career?.OralHistory?.Exists(p=>p.Edition==OralEdition.BootSizes)==true) return KitExchangeVersion;
+        if (world.CircuitOrigin?.Key==LeagueCalendar.Filigrana) return FiligranaVersion;
         if (world.CircuitOrigin?.Key==LeagueCalendar.Vatra) return VatraVersion;
         if (world.CircuitOrigin?.Key==LeagueCalendar.Turna) return TurnaVersion;
         if (world.Career?.OralHistory?.Exists(p=>p.Edition==OralEdition.DerbyCaptions)==true) return DerbyCaptionsVersion;
@@ -1510,6 +1512,9 @@ public sealed partial class JsonCampaignStore
 
     private static void CheckRegionalTravel(int version,WorldState world)
     {
+        bool filigrana=world.CircuitOrigin?.Key==LeagueCalendar.Filigrana;
+        if(filigrana && version<FiligranaVersion || !filigrana && version==FiligranaVersion)
+            throw new InvalidDataException("This draw requires the Filigrana register.");
         bool vatra=world.CircuitOrigin?.Key==LeagueCalendar.Vatra;
         if(vatra && version<VatraVersion || !vatra && version==VatraVersion)
             throw new InvalidDataException("This draw requires the Vatra register.");

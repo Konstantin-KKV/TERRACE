@@ -1,0 +1,720 @@
+{
+  "version": 1,
+  "id": "regional-filigrana",
+  "source": "GeoNames IT settlement labels, CC BY 4.0. Fictional clubs, grounds, groups and operating costs. Geographic references express no position on recognition. See PHASE_8_FILIGRANA.",
+  "countries": [
+    {
+      "id": "71000000-0000-0008-000d-000000000001",
+      "name": "Italy",
+      "provenance": "verified",
+      "simulatedEconomy": {
+        "transport": 1.04,
+        "materials": 1.02,
+        "householdIncome": 1.06,
+        "duesRate": 1.04
+      }
+    }
+  ],
+  "cities": [
+    {
+      "id": "72000000-0000-0008-000d-000000000001",
+      "name": "Turin",
+      "provenance": "verified",
+      "countryId": "71000000-0000-0008-000d-000000000001"
+    },
+    {
+      "id": "72000000-0000-0008-000d-000000000002",
+      "name": "Florence",
+      "provenance": "verified",
+      "countryId": "71000000-0000-0008-000d-000000000001"
+    },
+    {
+      "id": "72000000-0000-0008-000d-000000000003",
+      "name": "Milan",
+      "provenance": "verified",
+      "countryId": "71000000-0000-0008-000d-000000000001"
+    },
+    {
+      "id": "72000000-0000-0008-000d-000000000004",
+      "name": "Rome",
+      "provenance": "verified",
+      "countryId": "71000000-0000-0008-000d-000000000001"
+    },
+    {
+      "id": "72000000-0000-0008-000d-000000000005",
+      "name": "Genoa",
+      "provenance": "verified",
+      "countryId": "71000000-0000-0008-000d-000000000001"
+    },
+    {
+      "id": "72000000-0000-0008-000d-000000000006",
+      "name": "Naples",
+      "provenance": "verified",
+      "countryId": "71000000-0000-0008-000d-000000000001"
+    },
+    {
+      "id": "72000000-0000-0008-000d-000000000007",
+      "name": "Bologna",
+      "provenance": "verified",
+      "countryId": "71000000-0000-0008-000d-000000000001"
+    },
+    {
+      "id": "72000000-0000-0008-000d-000000000008",
+      "name": "Bergamo",
+      "provenance": "verified",
+      "countryId": "71000000-0000-0008-000d-000000000001"
+    },
+    {
+      "id": "72000000-0000-0008-000d-000000000009",
+      "name": "Verona",
+      "provenance": "verified",
+      "countryId": "71000000-0000-0008-000d-000000000001"
+    },
+    {
+      "id": "72000000-0000-0008-000d-00000000000a",
+      "name": "Parma",
+      "provenance": "verified",
+      "countryId": "71000000-0000-0008-000d-000000000001"
+    },
+    {
+      "id": "72000000-0000-0008-000d-00000000000b",
+      "name": "Udine",
+      "provenance": "verified",
+      "countryId": "71000000-0000-0008-000d-000000000001"
+    },
+    {
+      "id": "72000000-0000-0008-000d-00000000000c",
+      "name": "Lecce",
+      "provenance": "verified",
+      "countryId": "71000000-0000-0008-000d-000000000001"
+    },
+    {
+      "id": "72000000-0000-0008-000d-00000000000d",
+      "name": "Bari",
+      "provenance": "verified",
+      "countryId": "71000000-0000-0008-000d-000000000001"
+    },
+    {
+      "id": "72000000-0000-0008-000d-00000000000e",
+      "name": "Como",
+      "provenance": "verified",
+      "countryId": "71000000-0000-0008-000d-000000000001"
+    },
+    {
+      "id": "72000000-0000-0008-000d-00000000000f",
+      "name": "Modena",
+      "provenance": "verified",
+      "countryId": "71000000-0000-0008-000d-000000000001"
+    },
+    {
+      "id": "72000000-0000-0008-000d-000000000010",
+      "name": "Salerno",
+      "provenance": "verified",
+      "countryId": "71000000-0000-0008-000d-000000000001"
+    },
+    {
+      "id": "72000000-0000-0008-000d-000000000011",
+      "name": "Livorno",
+      "provenance": "verified",
+      "countryId": "71000000-0000-0008-000d-000000000001"
+    },
+    {
+      "id": "72000000-0000-0008-000d-000000000012",
+      "name": "Pisa",
+      "provenance": "verified",
+      "countryId": "71000000-0000-0008-000d-000000000001"
+    },
+    {
+      "id": "72000000-0000-0008-000d-000000000013",
+      "name": "Brescia",
+      "provenance": "verified",
+      "countryId": "71000000-0000-0008-000d-000000000001"
+    },
+    {
+      "id": "72000000-0000-0008-000d-000000000014",
+      "name": "Padua",
+      "provenance": "verified",
+      "countryId": "71000000-0000-0008-000d-000000000001"
+    },
+    {
+      "id": "72000000-0000-0008-000d-000000000015",
+      "name": "Monza",
+      "provenance": "verified",
+      "countryId": "71000000-0000-0008-000d-000000000001"
+    },
+    {
+      "id": "72000000-0000-0008-000d-000000000016",
+      "name": "Vicenza",
+      "provenance": "verified",
+      "countryId": "71000000-0000-0008-000d-000000000001"
+    },
+    {
+      "id": "72000000-0000-0008-000d-000000000017",
+      "name": "Perugia",
+      "provenance": "verified",
+      "countryId": "71000000-0000-0008-000d-000000000001"
+    },
+    {
+      "id": "72000000-0000-0008-000d-000000000018",
+      "name": "Ravenna",
+      "provenance": "verified",
+      "countryId": "71000000-0000-0008-000d-000000000001"
+    },
+    {
+      "id": "72000000-0000-0008-000d-000000000019",
+      "name": "Pescara",
+      "provenance": "verified",
+      "countryId": "71000000-0000-0008-000d-000000000001"
+    },
+    {
+      "id": "72000000-0000-0008-000d-00000000001a",
+      "name": "Ferrara",
+      "provenance": "verified",
+      "countryId": "71000000-0000-0008-000d-000000000001"
+    },
+    {
+      "id": "72000000-0000-0008-000d-00000000001b",
+      "name": "Empoli",
+      "provenance": "verified",
+      "countryId": "71000000-0000-0008-000d-000000000001"
+    },
+    {
+      "id": "72000000-0000-0008-000d-00000000001c",
+      "name": "Terni",
+      "provenance": "verified",
+      "countryId": "71000000-0000-0008-000d-000000000001"
+    },
+    {
+      "id": "72000000-0000-0008-000d-00000000001d",
+      "name": "Rimini",
+      "provenance": "verified",
+      "countryId": "71000000-0000-0008-000d-000000000001"
+    },
+    {
+      "id": "72000000-0000-0008-000d-00000000001e",
+      "name": "Foggia",
+      "provenance": "verified",
+      "countryId": "71000000-0000-0008-000d-000000000001"
+    },
+    {
+      "id": "72000000-0000-0008-000d-00000000001f",
+      "name": "Trieste",
+      "provenance": "verified",
+      "countryId": "71000000-0000-0008-000d-000000000001"
+    },
+    {
+      "id": "72000000-0000-0008-000d-000000000020",
+      "name": "Bolzano",
+      "provenance": "verified",
+      "countryId": "71000000-0000-0008-000d-000000000001"
+    },
+    {
+      "id": "72000000-0000-0008-000d-000000000021",
+      "name": "Siena",
+      "provenance": "verified",
+      "countryId": "71000000-0000-0008-000d-000000000001"
+    },
+    {
+      "id": "72000000-0000-0008-000d-000000000022",
+      "name": "Lucca",
+      "provenance": "verified",
+      "countryId": "71000000-0000-0008-000d-000000000001"
+    },
+    {
+      "id": "72000000-0000-0008-000d-000000000023",
+      "name": "Cosenza",
+      "provenance": "verified",
+      "countryId": "71000000-0000-0008-000d-000000000001"
+    },
+    {
+      "id": "72000000-0000-0008-000d-000000000024",
+      "name": "Ancona",
+      "provenance": "verified",
+      "countryId": "71000000-0000-0008-000d-000000000001"
+    }
+  ],
+  "clubs": [
+    {
+      "id": "10000000-0000-0008-000d-000000000001",
+      "name": "Torino Telaio",
+      "provenance": "fictional",
+      "venueId": "73000000-0000-0008-000d-000000000001"
+    },
+    {
+      "id": "10000000-0000-0008-000d-000000000002",
+      "name": "Firenze Navetta",
+      "provenance": "fictional",
+      "venueId": "73000000-0000-0008-000d-000000000002"
+    },
+    {
+      "id": "10000000-0000-0008-000d-000000000003",
+      "name": "Milano Anello",
+      "provenance": "fictional",
+      "venueId": "73000000-0000-0008-000d-000000000003"
+    },
+    {
+      "id": "10000000-0000-0008-000d-000000000004",
+      "name": "Roma Laterizio",
+      "provenance": "fictional",
+      "venueId": "73000000-0000-0008-000d-000000000004"
+    },
+    {
+      "id": "10000000-0000-0008-000d-000000000005",
+      "name": "Genova Vela",
+      "provenance": "fictional",
+      "venueId": "73000000-0000-0008-000d-000000000005"
+    },
+    {
+      "id": "10000000-0000-0008-000d-000000000006",
+      "name": "Napoli Gradini",
+      "provenance": "fictional",
+      "venueId": "73000000-0000-0008-000d-000000000006"
+    },
+    {
+      "id": "10000000-0000-0008-000d-000000000007",
+      "name": "Bologna Arcata",
+      "provenance": "fictional",
+      "venueId": "73000000-0000-0008-000d-000000000007"
+    },
+    {
+      "id": "10000000-0000-0008-000d-000000000008",
+      "name": "Bergamo Gradone",
+      "provenance": "fictional",
+      "venueId": "73000000-0000-0008-000d-000000000008"
+    },
+    {
+      "id": "10000000-0000-0008-000d-000000000009",
+      "name": "Verona Pietra",
+      "provenance": "fictional",
+      "venueId": "73000000-0000-0008-000d-000000000009"
+    },
+    {
+      "id": "10000000-0000-0008-000d-00000000000a",
+      "name": "Parma Leggio",
+      "provenance": "fictional",
+      "venueId": "73000000-0000-0008-000d-00000000000a"
+    },
+    {
+      "id": "10000000-0000-0008-000d-00000000000b",
+      "name": "Udine Ramo",
+      "provenance": "fictional",
+      "venueId": "73000000-0000-0008-000d-00000000000b"
+    },
+    {
+      "id": "10000000-0000-0008-000d-00000000000c",
+      "name": "Lecce Rosone",
+      "provenance": "fictional",
+      "venueId": "73000000-0000-0008-000d-00000000000c"
+    },
+    {
+      "id": "10000000-0000-0008-000d-00000000000d",
+      "name": "Bari Molo",
+      "provenance": "fictional",
+      "venueId": "73000000-0000-0008-000d-00000000000d"
+    },
+    {
+      "id": "10000000-0000-0008-000d-00000000000e",
+      "name": "Como Tela",
+      "provenance": "fictional",
+      "venueId": "73000000-0000-0008-000d-00000000000e"
+    },
+    {
+      "id": "10000000-0000-0008-000d-00000000000f",
+      "name": "Modena Ruota",
+      "provenance": "fictional",
+      "venueId": "73000000-0000-0008-000d-00000000000f"
+    },
+    {
+      "id": "10000000-0000-0008-000d-000000000010",
+      "name": "Salerno Brezza",
+      "provenance": "fictional",
+      "venueId": "73000000-0000-0008-000d-000000000010"
+    },
+    {
+      "id": "10000000-0000-0008-000d-000000000011",
+      "name": "Torino Volta",
+      "provenance": "fictional",
+      "venueId": "73000000-0000-0008-000d-000000000011"
+    },
+    {
+      "id": "10000000-0000-0008-000d-000000000012",
+      "name": "Milano Tram",
+      "provenance": "fictional",
+      "venueId": "73000000-0000-0008-000d-000000000012"
+    },
+    {
+      "id": "10000000-0000-0008-000d-000000000013",
+      "name": "Roma Quercia",
+      "provenance": "fictional",
+      "venueId": "73000000-0000-0008-000d-000000000013"
+    },
+    {
+      "id": "10000000-0000-0008-000d-000000000014",
+      "name": "Genova Salita",
+      "provenance": "fictional",
+      "venueId": "73000000-0000-0008-000d-000000000014"
+    },
+    {
+      "id": "10000000-0000-0008-000d-000000000015",
+      "name": "Livorno Darsena",
+      "provenance": "fictional",
+      "venueId": "73000000-0000-0008-000d-000000000015"
+    },
+    {
+      "id": "10000000-0000-0008-000d-000000000016",
+      "name": "Pisa Argine",
+      "provenance": "fictional",
+      "venueId": "73000000-0000-0008-000d-000000000016"
+    },
+    {
+      "id": "10000000-0000-0008-000d-000000000017",
+      "name": "Brescia Pressa",
+      "provenance": "fictional",
+      "venueId": "73000000-0000-0008-000d-000000000017"
+    },
+    {
+      "id": "10000000-0000-0008-000d-000000000018",
+      "name": "Padova Aula",
+      "provenance": "fictional",
+      "venueId": "73000000-0000-0008-000d-000000000018"
+    },
+    {
+      "id": "10000000-0000-0008-000d-000000000019",
+      "name": "Monza Ago",
+      "provenance": "fictional",
+      "venueId": "73000000-0000-0008-000d-000000000019"
+    },
+    {
+      "id": "10000000-0000-0008-000d-00000000001a",
+      "name": "Vicenza Loggia",
+      "provenance": "fictional",
+      "venueId": "73000000-0000-0008-000d-00000000001a"
+    },
+    {
+      "id": "10000000-0000-0008-000d-00000000001b",
+      "name": "Perugia Arco",
+      "provenance": "fictional",
+      "venueId": "73000000-0000-0008-000d-00000000001b"
+    },
+    {
+      "id": "10000000-0000-0008-000d-00000000001c",
+      "name": "Ravenna Tessera",
+      "provenance": "fictional",
+      "venueId": "73000000-0000-0008-000d-00000000001c"
+    },
+    {
+      "id": "10000000-0000-0008-000d-00000000001d",
+      "name": "Pescara Corrente",
+      "provenance": "fictional",
+      "venueId": "73000000-0000-0008-000d-00000000001d"
+    },
+    {
+      "id": "10000000-0000-0008-000d-00000000001e",
+      "name": "Ferrara Catena",
+      "provenance": "fictional",
+      "venueId": "73000000-0000-0008-000d-00000000001e"
+    },
+    {
+      "id": "10000000-0000-0008-000d-00000000001f",
+      "name": "Empoli Vetro",
+      "provenance": "fictional",
+      "venueId": "73000000-0000-0008-000d-00000000001f"
+    },
+    {
+      "id": "10000000-0000-0008-000d-000000000020",
+      "name": "Terni Maglio",
+      "provenance": "fictional",
+      "venueId": "73000000-0000-0008-000d-000000000020"
+    },
+    {
+      "id": "10000000-0000-0008-000d-000000000021",
+      "name": "Rimini Ombra",
+      "provenance": "fictional",
+      "venueId": "73000000-0000-0008-000d-000000000021"
+    },
+    {
+      "id": "10000000-0000-0008-000d-000000000022",
+      "name": "Foggia Spiga",
+      "provenance": "fictional",
+      "venueId": "73000000-0000-0008-000d-000000000022"
+    },
+    {
+      "id": "10000000-0000-0008-000d-000000000023",
+      "name": "Trieste Bora",
+      "provenance": "fictional",
+      "venueId": "73000000-0000-0008-000d-000000000023"
+    },
+    {
+      "id": "10000000-0000-0008-000d-000000000024",
+      "name": "Bolzano Ponte",
+      "provenance": "fictional",
+      "venueId": "73000000-0000-0008-000d-000000000024"
+    },
+    {
+      "id": "10000000-0000-0008-000d-000000000025",
+      "name": "Siena Contrada",
+      "provenance": "fictional",
+      "venueId": "73000000-0000-0008-000d-000000000025"
+    },
+    {
+      "id": "10000000-0000-0008-000d-000000000026",
+      "name": "Lucca Mura",
+      "provenance": "fictional",
+      "venueId": "73000000-0000-0008-000d-000000000026"
+    },
+    {
+      "id": "10000000-0000-0008-000d-000000000027",
+      "name": "Cosenza Valle",
+      "provenance": "fictional",
+      "venueId": "73000000-0000-0008-000d-000000000027"
+    },
+    {
+      "id": "10000000-0000-0008-000d-000000000028",
+      "name": "Ancona Gru",
+      "provenance": "fictional",
+      "venueId": "73000000-0000-0008-000d-000000000028"
+    }
+  ],
+  "venues": [
+    {
+      "id": "73000000-0000-0008-000d-000000000001",
+      "cityId": "72000000-0000-0008-000d-000000000001",
+      "name": "Campo degli Operai",
+      "provenance": "fictional"
+    },
+    {
+      "id": "73000000-0000-0008-000d-000000000002",
+      "cityId": "72000000-0000-0008-000d-000000000002",
+      "name": "Giardino dei Fili",
+      "provenance": "fictional"
+    },
+    {
+      "id": "73000000-0000-0008-000d-000000000003",
+      "cityId": "72000000-0000-0008-000d-000000000003",
+      "name": "Ringhiera",
+      "provenance": "fictional"
+    },
+    {
+      "id": "73000000-0000-0008-000d-000000000004",
+      "cityId": "72000000-0000-0008-000d-000000000004",
+      "name": "Fornace",
+      "provenance": "fictional"
+    },
+    {
+      "id": "73000000-0000-0008-000d-000000000005",
+      "cityId": "72000000-0000-0008-000d-000000000005",
+      "name": "Pontile",
+      "provenance": "fictional"
+    },
+    {
+      "id": "73000000-0000-0008-000d-000000000006",
+      "cityId": "72000000-0000-0008-000d-000000000006",
+      "name": "Scalinata",
+      "provenance": "fictional"
+    },
+    {
+      "id": "73000000-0000-0008-000d-000000000007",
+      "cityId": "72000000-0000-0008-000d-000000000007",
+      "name": "Sotto i Portici",
+      "provenance": "fictional"
+    },
+    {
+      "id": "73000000-0000-0008-000d-000000000008",
+      "cityId": "72000000-0000-0008-000d-000000000008",
+      "name": "Campo Alto",
+      "provenance": "fictional"
+    },
+    {
+      "id": "73000000-0000-0008-000d-000000000009",
+      "cityId": "72000000-0000-0008-000d-000000000009",
+      "name": "Lastre",
+      "provenance": "fictional"
+    },
+    {
+      "id": "73000000-0000-0008-000d-00000000000a",
+      "cityId": "72000000-0000-0008-000d-00000000000a",
+      "name": "Auditorium",
+      "provenance": "fictional"
+    },
+    {
+      "id": "73000000-0000-0008-000d-00000000000b",
+      "cityId": "72000000-0000-0008-000d-00000000000b",
+      "name": "I Gelsi",
+      "provenance": "fictional"
+    },
+    {
+      "id": "73000000-0000-0008-000d-00000000000c",
+      "cityId": "72000000-0000-0008-000d-00000000000c",
+      "name": "Campo di Tufo",
+      "provenance": "fictional"
+    },
+    {
+      "id": "73000000-0000-0008-000d-00000000000d",
+      "cityId": "72000000-0000-0008-000d-00000000000d",
+      "name": "Banchina Tre",
+      "provenance": "fictional"
+    },
+    {
+      "id": "73000000-0000-0008-000d-00000000000e",
+      "cityId": "72000000-0000-0008-000d-00000000000e",
+      "name": "Porta del Lago",
+      "provenance": "fictional"
+    },
+    {
+      "id": "73000000-0000-0008-000d-00000000000f",
+      "cityId": "72000000-0000-0008-000d-00000000000f",
+      "name": "Officina",
+      "provenance": "fictional"
+    },
+    {
+      "id": "73000000-0000-0008-000d-000000000010",
+      "cityId": "72000000-0000-0008-000d-000000000010",
+      "name": "Le Terrazze",
+      "provenance": "fictional"
+    },
+    {
+      "id": "73000000-0000-0008-000d-000000000011",
+      "cityId": "72000000-0000-0008-000d-000000000001",
+      "name": "Campo del Corso",
+      "provenance": "fictional"
+    },
+    {
+      "id": "73000000-0000-0008-000d-000000000012",
+      "cityId": "72000000-0000-0008-000d-000000000003",
+      "name": "Deposito Sette",
+      "provenance": "fictional"
+    },
+    {
+      "id": "73000000-0000-0008-000d-000000000013",
+      "cityId": "72000000-0000-0008-000d-000000000004",
+      "name": "Prato del Sole",
+      "provenance": "fictional"
+    },
+    {
+      "id": "73000000-0000-0008-000d-000000000014",
+      "cityId": "72000000-0000-0008-000d-000000000005",
+      "name": "La Creuza",
+      "provenance": "fictional"
+    },
+    {
+      "id": "73000000-0000-0008-000d-000000000015",
+      "cityId": "72000000-0000-0008-000d-000000000011",
+      "name": "Campo dei Varchi",
+      "provenance": "fictional"
+    },
+    {
+      "id": "73000000-0000-0008-000d-000000000016",
+      "cityId": "72000000-0000-0008-000d-000000000012",
+      "name": "Le Sponde",
+      "provenance": "fictional"
+    },
+    {
+      "id": "73000000-0000-0008-000d-000000000017",
+      "cityId": "72000000-0000-0008-000d-000000000013",
+      "name": "Fonderia",
+      "provenance": "fictional"
+    },
+    {
+      "id": "73000000-0000-0008-000d-000000000018",
+      "cityId": "72000000-0000-0008-000d-000000000014",
+      "name": "Il Cortile",
+      "provenance": "fictional"
+    },
+    {
+      "id": "73000000-0000-0008-000d-000000000019",
+      "cityId": "72000000-0000-0008-000d-000000000015",
+      "name": "Parco del Filo",
+      "provenance": "fictional"
+    },
+    {
+      "id": "73000000-0000-0008-000d-00000000001a",
+      "cityId": "72000000-0000-0008-000d-000000000016",
+      "name": "La Colonna",
+      "provenance": "fictional"
+    },
+    {
+      "id": "73000000-0000-0008-000d-00000000001b",
+      "cityId": "72000000-0000-0008-000d-000000000017",
+      "name": "Salita Lunga",
+      "provenance": "fictional"
+    },
+    {
+      "id": "73000000-0000-0008-000d-00000000001c",
+      "cityId": "72000000-0000-0008-000d-000000000018",
+      "name": "Mosaico",
+      "provenance": "fictional"
+    },
+    {
+      "id": "73000000-0000-0008-000d-00000000001d",
+      "cityId": "72000000-0000-0008-000d-000000000019",
+      "name": "Il Ponte",
+      "provenance": "fictional"
+    },
+    {
+      "id": "73000000-0000-0008-000d-00000000001e",
+      "cityId": "72000000-0000-0008-000d-00000000001a",
+      "name": "Anello Basso",
+      "provenance": "fictional"
+    },
+    {
+      "id": "73000000-0000-0008-000d-00000000001f",
+      "cityId": "72000000-0000-0008-000d-00000000001b",
+      "name": "Le Fornaci",
+      "provenance": "fictional"
+    },
+    {
+      "id": "73000000-0000-0008-000d-000000000020",
+      "cityId": "72000000-0000-0008-000d-00000000001c",
+      "name": "Piazzale Acciaio",
+      "provenance": "fictional"
+    },
+    {
+      "id": "73000000-0000-0008-000d-000000000021",
+      "cityId": "72000000-0000-0008-000d-00000000001d",
+      "name": "Bagno Cinque",
+      "provenance": "fictional"
+    },
+    {
+      "id": "73000000-0000-0008-000d-000000000022",
+      "cityId": "72000000-0000-0008-000d-00000000001e",
+      "name": "Campo della Pesa",
+      "provenance": "fictional"
+    },
+    {
+      "id": "73000000-0000-0008-000d-000000000023",
+      "cityId": "72000000-0000-0008-000d-00000000001f",
+      "name": "Il Frangivento",
+      "provenance": "fictional"
+    },
+    {
+      "id": "73000000-0000-0008-000d-000000000024",
+      "cityId": "72000000-0000-0008-000d-000000000020",
+      "name": "Campo del Fiume",
+      "provenance": "fictional"
+    },
+    {
+      "id": "73000000-0000-0008-000d-000000000025",
+      "cityId": "72000000-0000-0008-000d-000000000021",
+      "name": "Piazza Piccola",
+      "provenance": "fictional"
+    },
+    {
+      "id": "73000000-0000-0008-000d-000000000026",
+      "cityId": "72000000-0000-0008-000d-000000000022",
+      "name": "Il Baluardo",
+      "provenance": "fictional"
+    },
+    {
+      "id": "73000000-0000-0008-000d-000000000027",
+      "cityId": "72000000-0000-0008-000d-000000000023",
+      "name": "Fondo Campo",
+      "provenance": "fictional"
+    },
+    {
+      "id": "73000000-0000-0008-000d-000000000028",
+      "cityId": "72000000-0000-0008-000d-000000000024",
+      "name": "Scalo Ovest",
+      "provenance": "fictional"
+    }
+  ]
+}

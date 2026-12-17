@@ -14,6 +14,7 @@ public partial class MainScene
     private string PassportCountry(string country) => !_russian ? country : country switch
     {
         "Russia" => "Россия",
+        "Italy" => "Италия",
         "Ukraine" => "Украина",
         "Türkiye" => "Турция",
         "Cyprus" => "Кипр",

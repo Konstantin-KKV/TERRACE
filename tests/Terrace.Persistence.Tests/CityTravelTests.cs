@@ -15,8 +15,8 @@ public sealed class CityTravelTests
     public void Every_city_pair_has_a_symmetric_domestic_estimate_and_no_invented_cross_border_rail()
     {
         var points = CityJourneyRegistry.Positions;
-        Assert.Equal(218, points.Count);
-        Assert.Equal(218, points.Values.Select(p => p.GeoNamesId).Distinct().Count());
+        Assert.Equal(254, points.Count);
+        Assert.Equal(254, points.Values.Select(p => p.GeoNamesId).Distinct().Count());
         var pairs = 0;
         foreach (var from in points.Values)
         foreach (var to in points.Values)
@@ -31,15 +31,23 @@ public sealed class CityTravelTests
             }
             pairs++;
             Assert.Equal(route, CityJourneyRegistry.Between(to.City, from.City));
-            Assert.InRange(route!.Value.Kilometres, 10, from.City.Value.ToString().StartsWith("72000000-0000-0008-000b-",StringComparison.Ordinal) ? 2100 : 1100);
+            var limit=from.City.Value.ToString().Split('-')[3] switch
+            {
+                "000b"=>2100,
+                "000d"=>1225,
+                _=>1100
+            };
+            Assert.InRange(route!.Value.Kilometres, 10, limit);
             Assert.InRange(route.Value.BookingDays, 1, 3);
             Assert.True(route.Value.Minutes > 0);
         }
-        Assert.Equal(34 * 34 + 11 * 11 + 2 * 12 * 12 + 15 * 15 + 2 * 14 * 14 + 2 * 13 * 13 + 17 * 17 + 34 * 34 + 29 * 29, pairs);
+        Assert.Equal(34 * 34 + 11 * 11 + 2 * 12 * 12 + 15 * 15 + 2 * 14 * 14 + 2 * 13 * 13 + 17 * 17 + 34 * 34 + 29 * 29 + 36 * 36, pairs);
         Assert.Null(CityJourneyRegistry.Between(default, City(2, 1)));
     }
 
     [Theory]
+    [InlineData(13, 1, 12, 1225, 1000, 3)] // Turin to Lecce
+    [InlineData(13, 17, 18, 25, 40, 1)]    // Livorno to Pisa
     [InlineData(1, 1, 4, 20, 40, 1)]     // Beograd to Pančevo
     [InlineData(1, 1, 5, 330, 285, 3)]   // Beograd to Surdulica
     [InlineData(1, 10, 11, 80, 85, 1)]   // Lučani to Ub

@@ -35,7 +35,7 @@ public sealed partial record LeagueCalendar
         kicks=margin==0;
         if(kicks)
         {
-            var series=IsChallengeGame(last) ? "vatra" : "turna";
+            var series=IsItalianTie(last) ? "filigrana" : IsChallengeGame(last) ? "vatra" : "turna";
             var key=FormattableString.Invariant($"{series}/1/{seed}/{last.Id.Value:N}/{last.HomeClubId.Value:N}/{last.AwayClubId.Value:N}");
             margin=(SHA256.HashData(Encoding.UTF8.GetBytes(key))[0]&1)==1 ? 1 : -1;
         }
@@ -92,6 +92,7 @@ public sealed partial record LeagueCalendar
 
     public (LeagueSeason Owner,PromotionRound Draw)? DrawPlayoff(WorldState world,DateOnly on)
     {
+        if(ItalianPlayoff) return DrawItalianPlayoff(world,on);
         if(CrossDivision) return DrawChallenge(world,on);
         if(!TurnaPlayoff || on.Year<2027 || on.Month!=5 && on.Month!=6 ||
             on.DayNumber-LastLower(on.Year-1).DayNumber is not (0 or 4 or 11)) return null;

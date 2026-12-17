@@ -39,7 +39,7 @@ public sealed partial record LeagueCalendar(int Code, Guid Lower, string TopName
             && days.SequenceEqual(days.Distinct().Order());
         if (pack.Regions.Count != 1 || (Code,pack.Key) is not
             ((1,"terrace-danube") or (2,"terrace-rhine") or (3,"terrace-berezina") or (4,"terrace-neretva") or (5,"terrace-ibai")
-             or (6,"terrace-firth") or (7,"terrace-lough") or (8,"terrace-drini") or (9,"terrace-lana") or (10,"terrace-mesaoria") or (11,"terrace-turna") or (12,"terrace-vatra"))
+             or (6,"terrace-firth") or (7,"terrace-lough") or (8,"terrace-drini") or (9,"terrace-lana") or (10,"terrace-mesaoria") or (11,"terrace-turna") or (12,"terrace-vatra") or (13,"terrace-filigrana"))
             || pack.Regions[0].Competition != Upper.Value || Lower == Guid.Empty || Second == Upper
             || string.IsNullOrWhiteSpace(TopName) || string.IsNullOrWhiteSpace(FeederName))
             throw new InvalidDataException("Invalid country calendar.");
@@ -48,6 +48,9 @@ public sealed partial record LeagueCalendar(int Code, Guid Lower, string TopName
         if (TopCount is < 4 or > 32 || feeder is < 4 or > 32 || (TopCount | feeder | Split) % 2 != 0
             || (Split != 0 && (Split < 2 || Split > TopCount-2)) || Down < 1 || Up < 1 || Down > TopCount-Split
             || Up >= feeder || Up > Down || (Down-Up) % 2 != 0 || TopCount-Down+Up < 4
+            || ItalianPlayoff && (TopCount!=20 || feeder!=20 || Split!=0 || Up!=3 || Down!=3 ||
+                TopDates is not {Length:38} || FeederDates is not {Length:38} ||
+                TopDates[^1].DayNumber-FeederDates[^1].DayNumber!=22)
             || CrossDivision && (TopCount!=16 || feeder!=16 || Split!=0 || Up!=2 || Down!=2 ||
                 TopDates is not {Length:30} || FeederDates is not {Length:30} ||
                 !TopDates.SequenceEqual(FeederDates) || TopDates[^1].Year!=Epoch+1)
@@ -74,7 +77,10 @@ public sealed partial record LeagueCalendar(int Code, Guid Lower, string TopName
     // A final dead heat for a boundary place is drawn once, without consuming campaign random numbers.
     // Equal title ranks still share the championship under the existing league policy.
     private static ClubId[] Places(LeagueSeason season, IEnumerable<Fixture> fixtures) =>
-        LeagueTable.Project(season, fixtures).OrderBy(row => row.Position)
+        OrderedPlaces(season,LeagueTable.Project(season, fixtures));
+
+    private static ClubId[] OrderedPlaces(LeagueSeason season,IEnumerable<LeagueStandingRow> rows) =>
+        rows.OrderBy(row => row.Position)
             .ThenBy(row => Convert.ToHexString(SHA256.HashData([.. season.Id.Value.ToByteArray(), .. row.ClubId.Value.ToByteArray()])),
                 StringComparer.Ordinal).Select(row => row.ClubId).ToArray();
 
@@ -137,7 +143,7 @@ public sealed partial record LeagueCalendar(int Code, Guid Lower, string TopName
     {
         // Shift both divisions together. Otherwise Sunday and Saturday can shift by
         // different weeks and give the lower division too little time for the final.
-        if (TurnaPlayoff && !upper) return FirstRound(year,true).AddDays(FeederDates[0].DayNumber-TopDates[0].DayNumber);
+        if ((TurnaPlayoff || ItalianPlayoff) && !upper) return FirstRound(year,true).AddDays(FeederDates[0].DayNumber-TopDates[0].DayNumber);
         var anchor = (upper ? TopDates : FeederDates)[0];
         var start = CalendarYear && year > Epoch
             ? new DateOnly(year,upper ? 3 : 4,upper ? 20 : 2)
@@ -152,7 +158,7 @@ public sealed partial record LeagueCalendar(int Code, Guid Lower, string TopName
         // Later seasons use authored dates, retaining a winter pause and home/away balance.
         DateOnly[] days;
         if (year == Epoch) days = opening[..n];
-        else if (Code is 4 or 5 or 8 || AnnualSplit || TurnaPlayoff || CrossDivision)
+        else if (Code is 4 or 5 or 8 || AnnualSplit || TurnaPlayoff || CrossDivision || ItalianPlayoff)
         {
             // Keep authored Sunday gaps or midweek rounds and the winter break. Uniformly compressing
             // 36 rounds to Saturdays would create two games on one date.
@@ -307,9 +313,10 @@ public sealed partial record LeagueCalendar(int Code, Guid Lower, string TopName
     {
         var a = Places(first,games);
         var b = Places(second,games);
-        if(TurnaPlayoff)
+        if(TurnaPlayoff || ItalianPlayoff)
         {
-            if(winner is not { } promoted || !b[2..7].Contains(promoted))
+            int boundary=ItalianPlayoff ? 8 : 7;
+            if(winner is not { } promoted || !b[2..boundary].Contains(promoted))
                 throw new InvalidDataException("No playoff winner for the third place.");
             b=[b[0],b[1],promoted,..b.Skip(2).Where(id=>id!=promoted)];
         }
@@ -332,7 +339,8 @@ public sealed partial record LeagueCalendar(int Code, Guid Lower, string TopName
         if (!a.IsComplete || !b.IsComplete || on.Year >= 9999) return null;
         if (CrossDivision ? on != b.CompletedOn?.AddDays(ReturnOffset) : a.CompletedOn != on && b.CompletedOn != on)
             return null;
-        var change = Movement(a,b,world.Fixtures,Playoff(world,b)?.Winner,Challenge(world,a,b));
+        var promoted = ItalianPlayoff ? ItalianDraw(world,b)?.Winner : Playoff(world,b)?.Winner;
+        var change = Movement(a,b,world.Fixtures,promoted,Challenge(world,a,b));
         if (CalendarYear && on.Year >= 9998) return null;
         Install(world,CalendarYear ? on.Year+1 : on.Year,change.First,change.Second);
         return (a,b,change.Up,change.Down);
@@ -374,7 +382,8 @@ public sealed partial record LeagueCalendar(int Code, Guid Lower, string TopName
             Verify(b,feeder.Season,feeder.Matches);
             var tie=Playoff(world,b);
             var challenge=Challenge(world,a,b);
-            var draws=tie?.Rounds ?? (challenge is null ? [] : new[]{challenge.Round});
+            var italy=ItalianDraw(world,b);
+            var draws=italy?.Rounds ?? tie?.Rounds ?? (challenge is null ? [] : new[]{challenge.Round});
             foreach(var round in draws)
             {
                 playoffDraws++;
@@ -387,16 +396,16 @@ public sealed partial record LeagueCalendar(int Code, Guid Lower, string TopName
             if (a.IsComplete && b.IsComplete && year < 9998 && (!CrossDivision || challenge is {Complete:true}))
             {
                 if (j+2 == seasons.Length) throw new InvalidDataException("Missing promotion round.");
-                var next = Movement(a,b,a.FixtureIds.Concat(b.FixtureIds).Select(id => matches[id]),tie?.Winner,challenge);
+                var next = Movement(a,b,a.FixtureIds.Concat(b.FixtureIds).Select(id => matches[id]),italy?.Winner ?? tie?.Winner,challenge);
                 var date = a.CompletedOn > b.CompletedOn ? a.CompletedOn!.Value : b.CompletedOn!.Value;
                 RequireEvent(MoveRecord,challenge?.Decision ?? date,[a.Id.Value,b.Id.Value,..next.Up.Concat(next.Down).Select(c=>c.Value)]);
                 (top,lower) = (next.First,next.Second);
             }
             else if (j+2 != seasons.Length) throw new InvalidDataException("Unfinished season has a successor.");
         }
-        if((TurnaPlayoff || CrossDivision) && (world.History.Count(e=>e.Type==PlayoffRecord &&
+        if((TurnaPlayoff || CrossDivision || ItalianPlayoff) && (world.History.Count(e=>e.Type==PlayoffRecord &&
                 e.RelatedEntityIds.Count>1 && seasons.Any(s=>s.Id.Value==e.RelatedEntityIds.ElementAt(1)))!=playoffDraws ||
-            world.Fixtures.Any(f=>(CrossDivision ? IsChallengeGame(f) : IsPlayoffGame(f)) && !playoffGames.Contains(f.Id))))
+            world.Fixtures.Any(f=>(ItalianPlayoff ? IsItalianTie(f) : CrossDivision ? IsChallengeGame(f) : IsPlayoffGame(f)) && !playoffGames.Contains(f.Id))))
             throw new InvalidDataException("A playoff predates its qualifying scores.");
         // The global reserved-ID check runs after all installed draws have been validated.
 

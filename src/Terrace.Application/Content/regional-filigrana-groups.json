@@ -1,0 +1,1402 @@
+[
+  {
+    "slot": 1301,
+    "clubId": "10000000-0000-0008-000d-000000000001",
+    "name": "Banco Otto",
+    "cash": 615,
+    "governance": "CollectiveCouncil",
+    "seat": "the bench beside the old lathe",
+    "principle": "Keep a place at the table for the visiting collection team",
+    "members": [
+      {
+        "name": "Carlo Ferrero",
+        "born": "1974-09-23",
+        "status": "Organizer",
+        "skill": "Mentorship"
+      },
+      {
+        "name": "Chiara Riva",
+        "born": "1989-12-06",
+        "status": "ActiveMember",
+        "skill": "CulturalWork"
+      },
+      {
+        "name": "Nadia Barbero",
+        "born": "1993-03-17",
+        "status": "RegularMember",
+        "skill": "CommunityWork"
+      },
+      {
+        "name": "Pietro Rosso",
+        "born": "2002-06-28",
+        "status": "NewMember",
+        "skill": "Finance"
+      }
+    ]
+  },
+  {
+    "slot": 1302,
+    "clubId": "10000000-0000-0008-000d-000000000002",
+    "name": "Filo Comune",
+    "cash": 645,
+    "governance": "Democratic",
+    "seat": "the open door of the weavers’ school",
+    "principle": "Let the beneficiaries sign off on the collection notice",
+    "members": [
+      {
+        "name": "Elena Bini",
+        "born": "1979-04-04",
+        "status": "Organizer",
+        "skill": "CulturalWork"
+      },
+      {
+        "name": "Paolo Conti",
+        "born": "1986-07-15",
+        "status": "ActiveMember",
+        "skill": "CommunityWork"
+      },
+      {
+        "name": "Martina Neri",
+        "born": "1998-10-26",
+        "status": "RegularMember",
+        "skill": "Finance"
+      },
+      {
+        "name": "Yusuf Benali",
+        "born": "1999-01-09",
+        "status": "NewMember",
+        "skill": "Logistics"
+      }
+    ]
+  },
+  {
+    "slot": 1303,
+    "clubId": "10000000-0000-0008-000d-000000000003",
+    "name": "Cortile Sei",
+    "cash": 805,
+    "governance": "SingleLeader",
+    "seat": "the stairwell table in courtyard six",
+    "principle": "Split the printing bill between the courtyards",
+    "members": [
+      {
+        "name": "Giorgio Villa",
+        "born": "1976-11-13",
+        "status": "Organizer",
+        "skill": "CommunityWork"
+      },
+      {
+        "name": "Samira Rizzi",
+        "born": "1991-02-24",
+        "status": "ActiveMember",
+        "skill": "Finance"
+      },
+      {
+        "name": "Filippo Colombo",
+        "born": "1995-05-07",
+        "status": "RegularMember",
+        "skill": "Logistics"
+      },
+      {
+        "name": "Viola Sala",
+        "born": "2004-08-18",
+        "status": "NewMember",
+        "skill": "Strategy"
+      }
+    ]
+  },
+  {
+    "slot": 1304,
+    "clubId": "10000000-0000-0008-000d-000000000004",
+    "name": "Mattoni Rossi",
+    "cash": 820,
+    "governance": "Democratic",
+    "seat": "the kiln office by the gate",
+    "principle": "Sign the last brick on the anniversary wall together",
+    "members": [
+      {
+        "name": "Alba Gentili",
+        "born": "1973-06-22",
+        "status": "Organizer",
+        "skill": "Finance"
+      },
+      {
+        "name": "Andrea Mancini",
+        "born": "1988-09-05",
+        "status": "ActiveMember",
+        "skill": "Logistics"
+      },
+      {
+        "name": "Teresa Gallo",
+        "born": "2000-12-16",
+        "status": "RegularMember",
+        "skill": "Strategy"
+      },
+      {
+        "name": "Luca Ranieri",
+        "born": "2001-03-27",
+        "status": "NewMember",
+        "skill": "Mentorship"
+      }
+    ]
+  },
+  {
+    "slot": 1305,
+    "clubId": "10000000-0000-0008-000d-000000000005",
+    "name": "Mani al Vento",
+    "cash": 590,
+    "governance": "CollectiveCouncil",
+    "seat": "the sail repair table at the wharf",
+    "principle": "Patch old flags before cutting fresh cloth",
+    "members": [
+      {
+        "name": "Lorenzo Costa",
+        "born": "1978-01-03",
+        "status": "Organizer",
+        "skill": "Logistics"
+      },
+      {
+        "name": "Ilaria Parodi",
+        "born": "1985-04-14",
+        "status": "ActiveMember",
+        "skill": "Strategy"
+      },
+      {
+        "name": "Michele Serra",
+        "born": "1997-07-25",
+        "status": "RegularMember",
+        "skill": "Mentorship"
+      },
+      {
+        "name": "Bianca Poggi",
+        "born": "2006-10-08",
+        "status": "NewMember",
+        "skill": "CulturalWork"
+      }
+    ]
+  },
+  {
+    "slot": 1306,
+    "clubId": "10000000-0000-0008-000d-000000000006",
+    "name": "Quinto Piano",
+    "cash": 790,
+    "governance": "SingleLeader",
+    "seat": "the courtyard of five balconies",
+    "principle": "Invite a different balcony to lead each new song",
+    "members": [
+      {
+        "name": "Rosa Russo",
+        "born": "1975-08-12",
+        "status": "Organizer",
+        "skill": "Strategy"
+      },
+      {
+        "name": "Gennaro Esposito",
+        "born": "1990-11-23",
+        "status": "ActiveMember",
+        "skill": "Mentorship"
+      },
+      {
+        "name": "Carmela Sannino",
+        "born": "1994-02-06",
+        "status": "RegularMember",
+        "skill": "CulturalWork"
+      },
+      {
+        "name": "Enzo Vitale",
+        "born": "2003-05-17",
+        "status": "NewMember",
+        "skill": "CommunityWork"
+      }
+    ]
+  },
+  {
+    "slot": 1307,
+    "clubId": "10000000-0000-0008-000d-000000000007",
+    "name": "Tavolo Lungo",
+    "cash": 655,
+    "governance": "Democratic",
+    "seat": "the refectory under the arcade",
+    "principle": "Count evening meals before reserving a coach",
+    "members": [
+      {
+        "name": "Matteo Guidi",
+        "born": "1972-03-21",
+        "status": "Organizer",
+        "skill": "Mentorship"
+      },
+      {
+        "name": "Franca Lolli",
+        "born": "1987-06-04",
+        "status": "ActiveMember",
+        "skill": "CulturalWork"
+      },
+      {
+        "name": "Samuele Nanni",
+        "born": "1999-09-15",
+        "status": "RegularMember",
+        "skill": "CommunityWork"
+      },
+      {
+        "name": "Sara Serra",
+        "born": "2000-12-26",
+        "status": "NewMember",
+        "skill": "Finance"
+      }
+    ]
+  },
+  {
+    "slot": 1308,
+    "clubId": "10000000-0000-0008-000d-000000000008",
+    "name": "Porta Stretta",
+    "cash": 575,
+    "governance": "CollectiveCouncil",
+    "seat": "the gatehouse on the upper street",
+    "principle": "Carry the oldest booklet down to the lower town",
+    "members": [
+      {
+        "name": "Silvia Gritti",
+        "born": "1977-10-02",
+        "status": "Organizer",
+        "skill": "CulturalWork"
+      },
+      {
+        "name": "Giulio Locatelli",
+        "born": "1984-01-13",
+        "status": "ActiveMember",
+        "skill": "CommunityWork"
+      },
+      {
+        "name": "Valentina Gori",
+        "born": "1996-04-24",
+        "status": "RegularMember",
+        "skill": "Finance"
+      },
+      {
+        "name": "Davide Pellegrini",
+        "born": "2005-07-07",
+        "status": "NewMember",
+        "skill": "Logistics"
+      }
+    ]
+  },
+  {
+    "slot": 1309,
+    "clubId": "10000000-0000-0008-000d-000000000009",
+    "name": "Prima Fila",
+    "cash": 510,
+    "governance": "SingleLeader",
+    "seat": "the stonecutters’ lunch room",
+    "principle": "Mark a first away day with the place and the date",
+    "members": [
+      {
+        "name": "Paolo Bassi",
+        "born": "1974-05-11",
+        "status": "Organizer",
+        "skill": "CommunityWork"
+      },
+      {
+        "name": "Arianna Righetti",
+        "born": "1989-08-22",
+        "status": "ActiveMember",
+        "skill": "Finance"
+      },
+      {
+        "name": "Alessio Gaspari",
+        "born": "1993-11-05",
+        "status": "RegularMember",
+        "skill": "Logistics"
+      },
+      {
+        "name": "Emma Tosi",
+        "born": "2002-02-16",
+        "status": "NewMember",
+        "skill": "Strategy"
+      }
+    ]
+  },
+  {
+    "slot": 1310,
+    "clubId": "10000000-0000-0008-000d-00000000000a",
+    "name": "Mezza Voce",
+    "cash": 545,
+    "governance": "Democratic",
+    "seat": "the rehearsal room by the choir loft",
+    "principle": "Save a quiet verse for the absent members",
+    "members": [
+      {
+        "name": "Federica Mora",
+        "born": "1979-12-20",
+        "status": "Organizer",
+        "skill": "Finance"
+      },
+      {
+        "name": "Alberto Ferrari",
+        "born": "1986-03-03",
+        "status": "ActiveMember",
+        "skill": "Logistics"
+      },
+      {
+        "name": "Clara Rinaldi",
+        "born": "1998-06-14",
+        "status": "RegularMember",
+        "skill": "Strategy"
+      },
+      {
+        "name": "Leonardo Sala",
+        "born": "1999-09-25",
+        "status": "NewMember",
+        "skill": "Mentorship"
+      }
+    ]
+  },
+  {
+    "slot": 1311,
+    "clubId": "10000000-0000-0008-000d-00000000000b",
+    "name": "Trama del Nord",
+    "cash": 455,
+    "governance": "CollectiveCouncil",
+    "seat": "the mulberry garden shed",
+    "principle": "Invite a local speaker to read the regional names",
+    "members": [
+      {
+        "name": "Mauro De Luca",
+        "born": "1976-07-01",
+        "status": "Organizer",
+        "skill": "Logistics"
+      },
+      {
+        "name": "Elisa Pavan",
+        "born": "1991-10-12",
+        "status": "ActiveMember",
+        "skill": "Strategy"
+      },
+      {
+        "name": "Fabio Zorzi",
+        "born": "1995-01-23",
+        "status": "RegularMember",
+        "skill": "Mentorship"
+      },
+      {
+        "name": "Camilla Berto",
+        "born": "2004-04-06",
+        "status": "NewMember",
+        "skill": "CulturalWork"
+      }
+    ]
+  },
+  {
+    "slot": 1312,
+    "clubId": "10000000-0000-0008-000d-00000000000c",
+    "name": "La Volta",
+    "cash": 455,
+    "governance": "SingleLeader",
+    "seat": "the stone yard beneath the arch",
+    "principle": "Ask the maker before copying a banner pattern",
+    "members": [
+      {
+        "name": "Lucia Greco",
+        "born": "1973-02-10",
+        "status": "Organizer",
+        "skill": "Strategy"
+      },
+      {
+        "name": "Salvatore Romano",
+        "born": "1988-05-21",
+        "status": "ActiveMember",
+        "skill": "Mentorship"
+      },
+      {
+        "name": "Beatrice Longo",
+        "born": "2000-08-04",
+        "status": "RegularMember",
+        "skill": "CulturalWork"
+      },
+      {
+        "name": "Rocco Pagano",
+        "born": "2001-11-15",
+        "status": "NewMember",
+        "skill": "CommunityWork"
+      }
+    ]
+  },
+  {
+    "slot": 1313,
+    "clubId": "10000000-0000-0008-000d-00000000000d",
+    "name": "Rete Bianca",
+    "cash": 530,
+    "governance": "Democratic",
+    "seat": "the net loft at the far pier",
+    "principle": "Check the ropes again on the day before sailing",
+    "members": [
+      {
+        "name": "Domenico Rizzi",
+        "born": "1978-09-19",
+        "status": "Organizer",
+        "skill": "Mentorship"
+      },
+      {
+        "name": "Angela Amoruso",
+        "born": "1985-12-02",
+        "status": "ActiveMember",
+        "skill": "CulturalWork"
+      },
+      {
+        "name": "Nicola Fiore",
+        "born": "1997-03-13",
+        "status": "RegularMember",
+        "skill": "CommunityWork"
+      },
+      {
+        "name": "Marta Leone",
+        "born": "2006-06-24",
+        "status": "NewMember",
+        "skill": "Finance"
+      }
+    ]
+  },
+  {
+    "slot": 1314,
+    "clubId": "10000000-0000-0008-000d-00000000000e",
+    "name": "Terza Bobina",
+    "cash": 545,
+    "governance": "CollectiveCouncil",
+    "seat": "the ribbon store by the lake",
+    "principle": "Keep the maker’s first sample in a cloth envelope",
+    "members": [
+      {
+        "name": "Laura Bianchi",
+        "born": "1975-04-28",
+        "status": "Organizer",
+        "skill": "CulturalWork"
+      },
+      {
+        "name": "Franco Fontana",
+        "born": "1990-07-11",
+        "status": "ActiveMember",
+        "skill": "CommunityWork"
+      },
+      {
+        "name": "Giorgia Berni",
+        "born": "1994-10-22",
+        "status": "RegularMember",
+        "skill": "Finance"
+      },
+      {
+        "name": "Tommaso Cattaneo",
+        "born": "2003-01-05",
+        "status": "NewMember",
+        "skill": "Logistics"
+      }
+    ]
+  },
+  {
+    "slot": 1315,
+    "clubId": "10000000-0000-0008-000d-00000000000f",
+    "name": "Giro Lento",
+    "cash": 505,
+    "governance": "SingleLeader",
+    "seat": "the bicycle club repair bay",
+    "principle": "Lend a pump to the first arriving visitor",
+    "members": [
+      {
+        "name": "Piero Rossi",
+        "born": "1972-11-09",
+        "status": "Organizer",
+        "skill": "CommunityWork"
+      },
+      {
+        "name": "Anna Barbieri",
+        "born": "1987-02-20",
+        "status": "ActiveMember",
+        "skill": "Finance"
+      },
+      {
+        "name": "Marco Gatti",
+        "born": "1999-05-03",
+        "status": "RegularMember",
+        "skill": "Logistics"
+      },
+      {
+        "name": "Luisa Fabbri",
+        "born": "2000-08-14",
+        "status": "NewMember",
+        "skill": "Strategy"
+      }
+    ]
+  },
+  {
+    "slot": 1316,
+    "clubId": "10000000-0000-0008-000d-000000000010",
+    "name": "Onda Lunga",
+    "cash": 485,
+    "governance": "Democratic",
+    "seat": "the veranda over the fish stalls",
+    "principle": "Hang the banner above the market after the final home game",
+    "members": [
+      {
+        "name": "Daniela Bruno",
+        "born": "1977-06-18",
+        "status": "Organizer",
+        "skill": "Finance"
+      },
+      {
+        "name": "Vincenzo Coppola",
+        "born": "1984-09-01",
+        "status": "ActiveMember",
+        "skill": "Logistics"
+      },
+      {
+        "name": "Marina Ferri",
+        "born": "1996-12-12",
+        "status": "RegularMember",
+        "skill": "Strategy"
+      },
+      {
+        "name": "Stefano Testa",
+        "born": "2005-03-23",
+        "status": "NewMember",
+        "skill": "Mentorship"
+      }
+    ]
+  },
+  {
+    "slot": 1317,
+    "clubId": "10000000-0000-0008-000d-000000000011",
+    "name": "La Campata",
+    "cash": 690,
+    "governance": "SingleLeader",
+    "seat": "the draughtsman’s desk above the arcade",
+    "principle": "File the names of the volunteers beside the building plan",
+    "members": [
+      {
+        "name": "Sergio Grassi",
+        "born": "1974-01-27",
+        "status": "Organizer",
+        "skill": "Logistics"
+      },
+      {
+        "name": "Cecilia Gatti",
+        "born": "1989-04-10",
+        "status": "ActiveMember",
+        "skill": "Strategy"
+      },
+      {
+        "name": "Nicolò Sala",
+        "born": "1993-07-21",
+        "status": "RegularMember",
+        "skill": "Mentorship"
+      },
+      {
+        "name": "Giulia Piazza",
+        "born": "2002-10-04",
+        "status": "NewMember",
+        "skill": "CulturalWork"
+      }
+    ]
+  },
+  {
+    "slot": 1318,
+    "clubId": "10000000-0000-0008-000d-000000000012",
+    "name": "Ultima Corsa",
+    "cash": 775,
+    "governance": "CollectiveCouncil",
+    "seat": "the depot canteen on the night shift",
+    "principle": "Make space for the evening crew on the return trip",
+    "members": [
+      {
+        "name": "Renata Marchetti",
+        "born": "1979-08-08",
+        "status": "Organizer",
+        "skill": "Strategy"
+      },
+      {
+        "name": "Riccardo Sala",
+        "born": "1986-11-19",
+        "status": "ActiveMember",
+        "skill": "Mentorship"
+      },
+      {
+        "name": "Jamal Farouk",
+        "born": "1998-02-02",
+        "status": "RegularMember",
+        "skill": "CulturalWork"
+      },
+      {
+        "name": "Greta Riva",
+        "born": "1999-05-13",
+        "status": "NewMember",
+        "skill": "CommunityWork"
+      }
+    ]
+  },
+  {
+    "slot": 1319,
+    "clubId": "10000000-0000-0008-000d-000000000013",
+    "name": "Rami Aperti",
+    "cash": 715,
+    "governance": "Democratic",
+    "seat": "the park lodge under the oak",
+    "principle": "Read the minutes outdoors before the summer break",
+    "members": [
+      {
+        "name": "Enrico Morelli",
+        "born": "1976-03-17",
+        "status": "Organizer",
+        "skill": "Mentorship"
+      },
+      {
+        "name": "Vittoria Lombardi",
+        "born": "1991-06-28",
+        "status": "ActiveMember",
+        "skill": "CulturalWork"
+      },
+      {
+        "name": "Gabriele Ricci",
+        "born": "1995-09-11",
+        "status": "RegularMember",
+        "skill": "CommunityWork"
+      },
+      {
+        "name": "Asia Rota",
+        "born": "2004-12-22",
+        "status": "NewMember",
+        "skill": "Finance"
+      }
+    ]
+  },
+  {
+    "slot": 1320,
+    "clubId": "10000000-0000-0008-000d-000000000014",
+    "name": "Scala B",
+    "cash": 575,
+    "governance": "SingleLeader",
+    "seat": "the landing below the hill lift",
+    "principle": "Walk down with those seeing the district for the first time",
+    "members": [
+      {
+        "name": "Miriam Gallo",
+        "born": "1973-10-26",
+        "status": "Organizer",
+        "skill": "CulturalWork"
+      },
+      {
+        "name": "Jacopo Mori",
+        "born": "1988-01-09",
+        "status": "ActiveMember",
+        "skill": "CommunityWork"
+      },
+      {
+        "name": "Sara Basso",
+        "born": "2000-04-20",
+        "status": "RegularMember",
+        "skill": "Finance"
+      },
+      {
+        "name": "Nadir Mancuso",
+        "born": "2001-07-03",
+        "status": "NewMember",
+        "skill": "Logistics"
+      }
+    ]
+  },
+  {
+    "slot": 1321,
+    "clubId": "10000000-0000-0008-000d-000000000015",
+    "name": "Libro di Bordo",
+    "cash": 455,
+    "governance": "Democratic",
+    "seat": "the table beside the harbour scales",
+    "principle": "Let the writers choose whether a campaign statement carries their names",
+    "members": [
+      {
+        "name": "Enzo Fabbri",
+        "born": "1978-05-07",
+        "status": "Organizer",
+        "skill": "CommunityWork"
+      },
+      {
+        "name": "Giada Lenzi",
+        "born": "1985-08-18",
+        "status": "ActiveMember",
+        "skill": "Finance"
+      },
+      {
+        "name": "Viola Mori",
+        "born": "1997-11-01",
+        "status": "RegularMember",
+        "skill": "Logistics"
+      },
+      {
+        "name": "Lorenzo Berni",
+        "born": "2006-02-12",
+        "status": "NewMember",
+        "skill": "Strategy"
+      }
+    ]
+  },
+  {
+    "slot": 1322,
+    "clubId": "10000000-0000-0008-000d-000000000016",
+    "name": "Riga Blu",
+    "cash": 445,
+    "governance": "CollectiveCouncil",
+    "seat": "the river survey office",
+    "principle": "Keep separate accounts when two rival stands raise money together",
+    "members": [
+      {
+        "name": "Paola Gelli",
+        "born": "1975-12-16",
+        "status": "Organizer",
+        "skill": "Finance"
+      },
+      {
+        "name": "Marco Santini",
+        "born": "1990-03-27",
+        "status": "ActiveMember",
+        "skill": "Logistics"
+      },
+      {
+        "name": "Livia Landi",
+        "born": "1994-06-10",
+        "status": "RegularMember",
+        "skill": "Strategy"
+      },
+      {
+        "name": "Riccardo Dini",
+        "born": "2003-09-21",
+        "status": "NewMember",
+        "skill": "Mentorship"
+      }
+    ]
+  },
+  {
+    "slot": 1323,
+    "clubId": "10000000-0000-0008-000d-000000000017",
+    "name": "La Matrice",
+    "cash": 395,
+    "governance": "SingleLeader",
+    "seat": "the foundry pattern room",
+    "principle": "Save one impression from the first press run",
+    "members": [
+      {
+        "name": "Dario Galli",
+        "born": "1972-07-25",
+        "status": "Organizer",
+        "skill": "Logistics"
+      },
+      {
+        "name": "Caterina Zanetti",
+        "born": "1987-10-08",
+        "status": "ActiveMember",
+        "skill": "Strategy"
+      },
+      {
+        "name": "Mario Parisi",
+        "born": "1999-01-19",
+        "status": "RegularMember",
+        "skill": "Mentorship"
+      },
+      {
+        "name": "Elisa Rossi",
+        "born": "2000-04-02",
+        "status": "NewMember",
+        "skill": "CulturalWork"
+      }
+    ]
+  },
+  {
+    "slot": 1324,
+    "clubId": "10000000-0000-0008-000d-000000000018",
+    "name": "Fuori Corso",
+    "cash": 425,
+    "governance": "Democratic",
+    "seat": "the library courtyard bench",
+    "principle": "Invite new readers to annotate the old season books",
+    "members": [
+      {
+        "name": "Lidia Marini",
+        "born": "1977-02-06",
+        "status": "Organizer",
+        "skill": "Strategy"
+      },
+      {
+        "name": "Gianni Costa",
+        "born": "1984-05-17",
+        "status": "ActiveMember",
+        "skill": "Mentorship"
+      },
+      {
+        "name": "Bianca Dalla Valle",
+        "born": "1996-08-28",
+        "status": "RegularMember",
+        "skill": "CulturalWork"
+      },
+      {
+        "name": "Alessandro Poli",
+        "born": "2005-11-11",
+        "status": "NewMember",
+        "skill": "CommunityWork"
+      }
+    ]
+  },
+  {
+    "slot": 1325,
+    "clubId": "10000000-0000-0008-000d-000000000019",
+    "name": "Manica Lunga",
+    "cash": 455,
+    "governance": "CollectiveCouncil",
+    "seat": "the tailors’ window seat",
+    "principle": "Ask for a second stitch on every badge that travels",
+    "members": [
+      {
+        "name": "Gianluca Longhi",
+        "born": "1974-09-15",
+        "status": "Organizer",
+        "skill": "Mentorship"
+      },
+      {
+        "name": "Paola Viganò",
+        "born": "1989-12-26",
+        "status": "ActiveMember",
+        "skill": "CulturalWork"
+      },
+      {
+        "name": "Nicolo Martini",
+        "born": "1993-03-09",
+        "status": "RegularMember",
+        "skill": "CommunityWork"
+      },
+      {
+        "name": "Camilla Bellini",
+        "born": "2002-06-20",
+        "status": "NewMember",
+        "skill": "Finance"
+      }
+    ]
+  },
+  {
+    "slot": 1326,
+    "clubId": "10000000-0000-0008-000d-00000000001a",
+    "name": "Lato Aperto",
+    "cash": 365,
+    "governance": "SingleLeader",
+    "seat": "the model room above the square",
+    "principle": "Keep a view of the pitch for the shortest supporter",
+    "members": [
+      {
+        "name": "Adele Stefani",
+        "born": "1979-04-24",
+        "status": "Organizer",
+        "skill": "CulturalWork"
+      },
+      {
+        "name": "Bruno Ceccato",
+        "born": "1986-07-07",
+        "status": "ActiveMember",
+        "skill": "CommunityWork"
+      },
+      {
+        "name": "Marta Pavan",
+        "born": "1998-10-18",
+        "status": "RegularMember",
+        "skill": "Finance"
+      },
+      {
+        "name": "Elia Pini",
+        "born": "1999-01-01",
+        "status": "NewMember",
+        "skill": "Logistics"
+      }
+    ]
+  },
+  {
+    "slot": 1327,
+    "clubId": "10000000-0000-0008-000d-00000000001b",
+    "name": "Prima Curva",
+    "cash": 425,
+    "governance": "Democratic",
+    "seat": "the corner café storage room",
+    "principle": "Keep a signed copy of the visiting choir’s verse",
+    "members": [
+      {
+        "name": "Giovanni Battisti",
+        "born": "1976-11-05",
+        "status": "Organizer",
+        "skill": "CommunityWork"
+      },
+      {
+        "name": "Ludovica Bruni",
+        "born": "1991-02-16",
+        "status": "ActiveMember",
+        "skill": "Finance"
+      },
+      {
+        "name": "Matteo Mori",
+        "born": "1995-05-27",
+        "status": "RegularMember",
+        "skill": "Logistics"
+      },
+      {
+        "name": "Chiara Amato",
+        "born": "2004-08-10",
+        "status": "NewMember",
+        "skill": "Strategy"
+      }
+    ]
+  },
+  {
+    "slot": 1328,
+    "clubId": "10000000-0000-0008-000d-00000000001c",
+    "name": "Fondo Oro",
+    "cash": 390,
+    "governance": "CollectiveCouncil",
+    "seat": "the mosaic workshop counter",
+    "principle": "Give every first-time artist one tile in the season panel",
+    "members": [
+      {
+        "name": "Silvana Gori",
+        "born": "1973-06-14",
+        "status": "Organizer",
+        "skill": "Finance"
+      },
+      {
+        "name": "Luigi Fabbri",
+        "born": "1988-09-25",
+        "status": "ActiveMember",
+        "skill": "Logistics"
+      },
+      {
+        "name": "Elisa Neri",
+        "born": "2000-12-08",
+        "status": "RegularMember",
+        "skill": "Strategy"
+      },
+      {
+        "name": "Simone Serra",
+        "born": "2001-03-19",
+        "status": "NewMember",
+        "skill": "Mentorship"
+      }
+    ]
+  },
+  {
+    "slot": 1329,
+    "clubId": "10000000-0000-0008-000d-00000000001d",
+    "name": "Tre Onde",
+    "cash": 450,
+    "governance": "SingleLeader",
+    "seat": "the bridge club boathouse",
+    "principle": "Pay for the visiting crew’s supper from the raffle only",
+    "members": [
+      {
+        "name": "Vito Esposito",
+        "born": "1978-01-23",
+        "status": "Organizer",
+        "skill": "Logistics"
+      },
+      {
+        "name": "Daniela Di Marco",
+        "born": "1985-04-06",
+        "status": "ActiveMember",
+        "skill": "Strategy"
+      },
+      {
+        "name": "Alessandro De Luca",
+        "born": "1997-07-17",
+        "status": "RegularMember",
+        "skill": "Mentorship"
+      },
+      {
+        "name": "Sofia Riva",
+        "born": "2006-10-28",
+        "status": "NewMember",
+        "skill": "CulturalWork"
+      }
+    ]
+  },
+  {
+    "slot": 1330,
+    "clubId": "10000000-0000-0008-000d-00000000001e",
+    "name": "Pedale Libero",
+    "cash": 380,
+    "governance": "Democratic",
+    "seat": "the pump station clubroom",
+    "principle": "Print a separate receipt for the shared repair kit",
+    "members": [
+      {
+        "name": "Irene Mori",
+        "born": "1975-08-04",
+        "status": "Organizer",
+        "skill": "Strategy"
+      },
+      {
+        "name": "Diego Fabbri",
+        "born": "1990-11-15",
+        "status": "ActiveMember",
+        "skill": "Mentorship"
+      },
+      {
+        "name": "Isabella Lodi",
+        "born": "1994-02-26",
+        "status": "RegularMember",
+        "skill": "CulturalWork"
+      },
+      {
+        "name": "Mirko Zanella",
+        "born": "2003-05-09",
+        "status": "NewMember",
+        "skill": "CommunityWork"
+      }
+    ]
+  },
+  {
+    "slot": 1331,
+    "clubId": "10000000-0000-0008-000d-00000000001f",
+    "name": "Luce Verde",
+    "cash": 435,
+    "governance": "CollectiveCouncil",
+    "seat": "the glassworkers’ display room",
+    "principle": "Exchange a painted bottle with the first visitors each year",
+    "members": [
+      {
+        "name": "Roberto Sarti",
+        "born": "1972-03-13",
+        "status": "Organizer",
+        "skill": "Mentorship"
+      },
+      {
+        "name": "Milena Bacci",
+        "born": "1987-06-24",
+        "status": "ActiveMember",
+        "skill": "CulturalWork"
+      },
+      {
+        "name": "Neri Baldini",
+        "born": "1999-09-07",
+        "status": "RegularMember",
+        "skill": "CommunityWork"
+      },
+      {
+        "name": "Alice Fini",
+        "born": "2000-12-18",
+        "status": "NewMember",
+        "skill": "Finance"
+      }
+    ]
+  },
+  {
+    "slot": 1332,
+    "clubId": "10000000-0000-0008-000d-000000000020",
+    "name": "Colpo Secco",
+    "cash": 420,
+    "governance": "SingleLeader",
+    "seat": "the steelworkers’ lunch table",
+    "principle": "Stop the drum before reading the shift roll",
+    "members": [
+      {
+        "name": "Luciana Rosi",
+        "born": "1977-10-22",
+        "status": "Organizer",
+        "skill": "CulturalWork"
+      },
+      {
+        "name": "Francesco Belli",
+        "born": "1984-01-05",
+        "status": "ActiveMember",
+        "skill": "CommunityWork"
+      },
+      {
+        "name": "Giorgia Palma",
+        "born": "1996-04-16",
+        "status": "RegularMember",
+        "skill": "Finance"
+      },
+      {
+        "name": "Tommaso Mancini",
+        "born": "2005-07-27",
+        "status": "NewMember",
+        "skill": "Logistics"
+      }
+    ]
+  },
+  {
+    "slot": 1333,
+    "clubId": "10000000-0000-0008-000d-000000000021",
+    "name": "Riga di Sabbia",
+    "cash": 385,
+    "governance": "Democratic",
+    "seat": "the beach attendants’ winter kitchen",
+    "principle": "Keep one winter meeting open to summer workers",
+    "members": [
+      {
+        "name": "Giulio Bianchi",
+        "born": "1974-05-03",
+        "status": "Organizer",
+        "skill": "CommunityWork"
+      },
+      {
+        "name": "Daniela Tosi",
+        "born": "1989-08-14",
+        "status": "ActiveMember",
+        "skill": "Finance"
+      },
+      {
+        "name": "Giorgio Benini",
+        "born": "1993-11-25",
+        "status": "RegularMember",
+        "skill": "Logistics"
+      },
+      {
+        "name": "Anna Serra",
+        "born": "2002-02-08",
+        "status": "NewMember",
+        "skill": "Strategy"
+      }
+    ]
+  },
+  {
+    "slot": 1334,
+    "clubId": "10000000-0000-0008-000d-000000000022",
+    "name": "Sacco Rosso",
+    "cash": 385,
+    "governance": "CollectiveCouncil",
+    "seat": "the flour store portico",
+    "principle": "Count donated bags in front of two volunteers",
+    "members": [
+      {
+        "name": "Anna Serrao",
+        "born": "1979-12-12",
+        "status": "Organizer",
+        "skill": "Finance"
+      },
+      {
+        "name": "Nicola Russo",
+        "born": "1986-03-23",
+        "status": "ActiveMember",
+        "skill": "Logistics"
+      },
+      {
+        "name": "Giada Vitale",
+        "born": "1998-06-06",
+        "status": "RegularMember",
+        "skill": "Strategy"
+      },
+      {
+        "name": "Mario Gentile",
+        "born": "1999-09-17",
+        "status": "NewMember",
+        "skill": "Mentorship"
+      }
+    ]
+  },
+  {
+    "slot": 1335,
+    "clubId": "10000000-0000-0008-000d-000000000023",
+    "name": "Voci del Molo",
+    "cash": 440,
+    "governance": "Democratic",
+    "seat": "the leeward side of the rowing club",
+    "principle": "Keep both names on donated multilingual objects",
+    "members": [
+      {
+        "name": "Piero Trevisan",
+        "born": "1976-07-21",
+        "status": "Organizer",
+        "skill": "Logistics"
+      },
+      {
+        "name": "Maja Kralj",
+        "born": "1991-10-04",
+        "status": "ActiveMember",
+        "skill": "Strategy"
+      },
+      {
+        "name": "Lucia Bassi",
+        "born": "1995-01-15",
+        "status": "RegularMember",
+        "skill": "Mentorship"
+      },
+      {
+        "name": "Matteo Fabbri",
+        "born": "2004-04-26",
+        "status": "NewMember",
+        "skill": "CulturalWork"
+      }
+    ]
+  },
+  {
+    "slot": 1336,
+    "clubId": "10000000-0000-0008-000d-000000000024",
+    "name": "Due Sponde",
+    "cash": 465,
+    "governance": "CollectiveCouncil",
+    "seat": "the riverside equipment room",
+    "principle": "Ask both language editors to check fixture dates",
+    "members": [
+      {
+        "name": "Hanna Hofer",
+        "born": "1973-02-02",
+        "status": "Organizer",
+        "skill": "Strategy"
+      },
+      {
+        "name": "Matteo Gruber",
+        "born": "1988-05-13",
+        "status": "ActiveMember",
+        "skill": "Mentorship"
+      },
+      {
+        "name": "Simon Kofler",
+        "born": "2000-08-24",
+        "status": "RegularMember",
+        "skill": "CulturalWork"
+      },
+      {
+        "name": "Alessia Costa",
+        "born": "2001-11-07",
+        "status": "NewMember",
+        "skill": "CommunityWork"
+      }
+    ]
+  },
+  {
+    "slot": 1337,
+    "clubId": "10000000-0000-0008-000d-000000000025",
+    "name": "Carta Bianca",
+    "cash": 415,
+    "governance": "SingleLeader",
+    "seat": "the back shelf of the paper shop",
+    "principle": "Provide a blank page for visiting remarks",
+    "members": [
+      {
+        "name": "Maurizio Pagni",
+        "born": "1978-09-11",
+        "status": "Organizer",
+        "skill": "Mentorship"
+      },
+      {
+        "name": "Federica Vitali",
+        "born": "1985-12-22",
+        "status": "ActiveMember",
+        "skill": "CulturalWork"
+      },
+      {
+        "name": "Sandro Ceccarelli",
+        "born": "1997-03-05",
+        "status": "RegularMember",
+        "skill": "CommunityWork"
+      },
+      {
+        "name": "Elena Guidi",
+        "born": "2006-06-16",
+        "status": "NewMember",
+        "skill": "Finance"
+      }
+    ]
+  },
+  {
+    "slot": 1338,
+    "clubId": "10000000-0000-0008-000d-000000000026",
+    "name": "Giro delle Mura",
+    "cash": 395,
+    "governance": "Democratic",
+    "seat": "the wicket keeper’s corner",
+    "principle": "Close the walking circuit with the visiting group",
+    "members": [
+      {
+        "name": "Marta Lippi",
+        "born": "1975-04-20",
+        "status": "Organizer",
+        "skill": "CulturalWork"
+      },
+      {
+        "name": "Paolo Russo",
+        "born": "1990-07-03",
+        "status": "ActiveMember",
+        "skill": "CommunityWork"
+      },
+      {
+        "name": "Irene Bini",
+        "born": "1994-10-14",
+        "status": "RegularMember",
+        "skill": "Finance"
+      },
+      {
+        "name": "Nicolò Mattioli",
+        "born": "2003-01-25",
+        "status": "NewMember",
+        "skill": "Logistics"
+      }
+    ]
+  },
+  {
+    "slot": 1339,
+    "clubId": "10000000-0000-0008-000d-000000000027",
+    "name": "Doppia Salita",
+    "cash": 365,
+    "governance": "CollectiveCouncil",
+    "seat": "the hillside post room",
+    "principle": "Set aside a return fare for the last volunteer",
+    "members": [
+      {
+        "name": "Salvatore Rizzo",
+        "born": "1972-11-01",
+        "status": "Organizer",
+        "skill": "CommunityWork"
+      },
+      {
+        "name": "Rita Fiore",
+        "born": "1987-02-12",
+        "status": "ActiveMember",
+        "skill": "Finance"
+      },
+      {
+        "name": "Gianni Greco",
+        "born": "1999-05-23",
+        "status": "RegularMember",
+        "skill": "Logistics"
+      },
+      {
+        "name": "Amira Marino",
+        "born": "2000-08-06",
+        "status": "NewMember",
+        "skill": "Strategy"
+      }
+    ]
+  },
+  {
+    "slot": 1340,
+    "clubId": "10000000-0000-0008-000d-000000000028",
+    "name": "Gancio Alto",
+    "cash": 430,
+    "governance": "SingleLeader",
+    "seat": "the loading crew’s locker room",
+    "principle": "Confirm every outside contribution at the open meeting",
+    "members": [
+      {
+        "name": "Francesca Guidi",
+        "born": "1977-06-10",
+        "status": "Organizer",
+        "skill": "Finance"
+      },
+      {
+        "name": "Sandro Bartoli",
+        "born": "1984-09-21",
+        "status": "ActiveMember",
+        "skill": "Logistics"
+      },
+      {
+        "name": "Elisa Ricci",
+        "born": "1996-12-04",
+        "status": "RegularMember",
+        "skill": "Strategy"
+      },
+      {
+        "name": "Davide Olivi",
+        "born": "2005-03-15",
+        "status": "NewMember",
+        "skill": "Mentorship"
+      }
+    ]
+  }
+]

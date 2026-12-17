@@ -8,6 +8,15 @@ public static class CircuitNames
 {
     private static readonly Dictionary<CityId,string> Search=new()
     {
+        [Key(13,1)]="Torino",
+        [Key(13,2)]="Firenze",
+        [Key(13,3)]="Milano",
+        [Key(13,4)]="Roma",
+        [Key(13,5)]="Genova",
+        [Key(13,6)]="Napoli",
+        [Key(13,17)]="Livorno Leghorn",
+        [Key(13,20)]="Padova",
+        [Key(13,32)]="Bolzano Bozen",
         [Key(12,1)]="Львів Lviv Lwow",
         [Key(12,2)]="Київ Kiev",
         [Key(12,3)]="Ужгород Ungvár",
@@ -58,6 +67,9 @@ public static class CircuitNames
     public static string OtherNames(CityId city) => Search.GetValueOrDefault(city,"");
     public static string Context(Guid association,bool ru)
     {
+        if(association==new Guid("76000000-0000-0008-000d-000000000001"))
+            return ru ? "Filigrana · вымышленная лига. В дивизионе B при равенстве очков важны личные встречи."
+                : "Filigrana · fictional league. Head-to-head results come first for level teams in division B.";
         if(association==new Guid("76000000-0000-0008-000c-000000000001"))
             return ru ? "Vatra · вымышленная лига. Клуб из Донецка играет во Львове. Поездки рассчитаны от места встреч."
                 : "Vatra · fictional league. A Donetsk club plays in Lviv. Trips start from the meeting town.";

@@ -16,6 +16,7 @@ public static class CityJourneyRegistry
     private static readonly CountryId Serbia = new(new Guid("71000000-0000-0008-0001-000000000001"));
     private static readonly CountryId Kosovo = new(new Guid("71000000-0000-0008-0008-000000000001"));
     private static readonly CountryId Albania = new(new Guid("71000000-0000-0008-0009-000000000001"));
+    private static readonly CountryId Italy = new(new Guid("71000000-0000-0008-000d-000000000001"));
     private static readonly CountryId Ukraine = new(new Guid("71000000-0000-0008-000c-000000000001"));
     private static readonly CountryId Turkiye = new(new Guid("71000000-0000-0008-000b-000000000001"));
     private static readonly CountryId Cyprus = new(new Guid("71000000-0000-0008-000a-000000000001"));
@@ -27,7 +28,7 @@ public static class CityJourneyRegistry
 
     private static CityPosition Point(int country, int slot, int feature, double latitude, double longitude) =>
         new(new CityId(new Guid($"72000000-0000-0008-{country:x4}-{slot:x12}")),
-            country switch { 1 => Serbia, 2 => Germany, 3 => Belarus, 4 => Bosnia, 5 => Spain, 6 or 7 => UnitedKingdom, 8 => Kosovo, 9 => Albania, 10 => Cyprus, 11 => Turkiye, 12 => Ukraine, _ => throw new ArgumentOutOfRangeException(nameof(country)) },
+            country switch { 1 => Serbia, 2 => Germany, 3 => Belarus, 4 => Bosnia, 5 => Spain, 6 or 7 => UnitedKingdom, 8 => Kosovo, 9 => Albania, 10 => Cyprus, 11 => Turkiye, 12 => Ukraine, 13 => Italy, _ => throw new ArgumentOutOfRangeException(nameof(country)) },
             feature, latitude, longitude);
 
     public static IReadOnlyDictionary<CityId, CityPosition> Positions { get; } = new CityPosition[]
@@ -112,6 +113,42 @@ public static class CityJourneyRegistry
         Point(12, 27, 706165, 48.17, 23.30), // Khust
         Point(12, 28, 707099, 49.02, 24.37), // Kalush
         Point(12, 29, 694864, 49.52, 23.20), // Sambir
+        Point(13, 1, 3165524, 45.07, 7.69), // Turin
+        Point(13, 2, 3176959, 43.78, 11.25), // Florence
+        Point(13, 3, 3173435, 45.46, 9.19), // Milan
+        Point(13, 4, 3169070, 41.89, 12.51), // Rome
+        Point(13, 5, 3176219, 44.40, 8.94), // Genoa
+        Point(13, 6, 3172394, 40.85, 14.27), // Naples
+        Point(13, 7, 3181928, 44.49, 11.34), // Bologna
+        Point(13, 8, 3182164, 45.70, 9.67), // Bergamo
+        Point(13, 9, 3164527, 45.44, 10.99), // Verona
+        Point(13, 10, 3171457, 44.80, 10.33), // Parma
+        Point(13, 11, 3165072, 46.07, 13.24), // Udine
+        Point(13, 12, 3174953, 40.35, 18.17), // Lecce
+        Point(13, 13, 3182351, 41.12, 16.87), // Bari
+        Point(13, 14, 3178229, 45.81, 9.08), // Como
+        Point(13, 15, 3173331, 44.65, 10.93), // Modena
+        Point(13, 16, 3168673, 40.68, 14.79), // Salerno
+        Point(13, 17, 3174659, 43.54, 10.33), // Livorno
+        Point(13, 18, 3170647, 43.71, 10.40), // Pisa
+        Point(13, 19, 3181554, 45.54, 10.21), // Brescia
+        Point(13, 20, 3171728, 45.41, 11.89), // Padua
+        Point(13, 21, 3172629, 45.58, 9.27), // Monza
+        Point(13, 22, 3164419, 45.55, 11.55), // Vicenza
+        Point(13, 23, 3171180, 43.11, 12.39), // Perugia
+        Point(13, 24, 3169561, 44.41, 12.20), // Ravenna
+        Point(13, 25, 3171168, 42.46, 14.20), // Pescara
+        Point(13, 26, 3177090, 44.84, 11.62), // Ferrara
+        Point(13, 27, 3177400, 43.72, 10.95), // Empoli
+        Point(13, 28, 3165771, 42.56, 12.64), // Terni
+        Point(13, 29, 3169361, 44.06, 12.57), // Rimini
+        Point(13, 30, 3176885, 41.46, 15.55), // Foggia
+        Point(13, 31, 3165185, 45.65, 13.78), // Trieste
+        Point(13, 32, 3181913, 46.49, 11.34), // Bolzano
+        Point(13, 33, 3166548, 43.32, 11.33), // Siena
+        Point(13, 34, 3174530, 43.84, 10.50), // Lucca
+        Point(13, 35, 2524907, 39.30, 16.25), // Cosenza
+        Point(13, 36, 3183089, 43.61, 13.51), // Ancona
         Point(8, 1, 786714, 42.67, 21.17), // Pristina
         Point(8, 2, 786712, 42.21, 20.74), // Prizren
         Point(8, 3, 790674, 42.46, 21.47), // Gjilan
@@ -267,7 +304,7 @@ public static class CityJourneyRegistry
             pair => Estimate(pair.origin, pair.destination)));
 
     public static bool Covers(WorldState world) => world.Countries.ContainsKey(Serbia) || world.Countries.ContainsKey(Germany) || world.Countries.ContainsKey(Belarus) || world.Countries.ContainsKey(Bosnia) || world.Countries.ContainsKey(Spain) || world.Countries.ContainsKey(UnitedKingdom)
-        || world.Countries.ContainsKey(Kosovo) || world.Countries.ContainsKey(Albania) || world.Countries.ContainsKey(Cyprus) || world.Countries.ContainsKey(Turkiye) || world.Countries.ContainsKey(Ukraine);
+        || world.Countries.ContainsKey(Kosovo) || world.Countries.ContainsKey(Albania) || world.Countries.ContainsKey(Cyprus) || world.Countries.ContainsKey(Turkiye) || world.Countries.ContainsKey(Ukraine) || world.Countries.ContainsKey(Italy);
 
     public static CityJourney? Between(CityId origin, CityId destination) =>
         Routes.Value.TryGetValue((origin, destination), out var route) ? route : null;

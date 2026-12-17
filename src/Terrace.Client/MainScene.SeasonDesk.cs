@@ -37,6 +37,51 @@ public partial class MainScene
         }
     }
 
+    private void ShowFiligranaDraw(FootballClub side,FiligranaBracket bracket)
+    {
+        string Team(ClubId id)=>_world.Clubs[id].Name;
+        var line=bracket.Direct ? BiographyText("Third goes up directly · ","Третья прямая путёвка · ")+Team(bracket.LeagueOrder[2])
+            : bracket.Winner is { } up ? BiographyText("Promoted after the final · ","Через финал выходит · ")+Team(up)
+            : BiographyText("Playoffs · places 3–8","Стыки · места 3–8");
+        BoldLabel(_seasonDesk,line,19,Burgundy).Name="filigrana-status";
+        OverviewLabel(_seasonDesk,BiographyText("Top two · ","Первые два места · ")+
+            Team(bracket.LeagueOrder[0])+" / "+Team(bracket.LeagueOrder[1])+
+            BiographyText($"   ·   Gap to fourth {bracket.Gap} pts",$"   ·   Отрыв от 4-го места {bracket.Gap} очк."),17,Ink);
+        int n=0;
+        foreach(var round in bracket.Rounds)
+        {
+            foreach(var game in round.Games)
+            {
+                ++n;
+                var stage=n switch
+                {
+                    <=2=>BiographyText("Playoff","Стыки"),
+                    <=4=>BiographyText("Semi · 1","Полуфинал · 1"),
+                    <=6=>BiographyText("Semi · 2","Полуфинал · 2"),
+                    7=>BiographyText("Final · 1","Финал · 1"),
+                    _=>BiographyText("Final · 2","Финал · 2")
+                };
+                var text=stage+" · "+MatchDate(game.Date)+" · "+FixtureLabel(game);
+                if(game.Result is { } score)
+                {
+                    text+=$"  {score.HomeGoals}–{score.AwayGoals}";
+                    if(bracket.Decisions.TryGetValue(game.Id,out var decision))
+                    {
+                        if(n>2 && round.Games[n==6 ? 1 : 0].Result is { } first)
+                            text+=$"  ({score.HomeGoals+first.AwayGoals}–{score.AwayGoals+first.HomeGoals})";
+                        if(decision==TieBreak.Standings)
+                            text+=BiographyText(" · by rank "," · по месту в лиге ")+Team(game.HomeClubId);
+                        else if(decision==TieBreak.Kicks && bracket.Winner is { } winner)
+                            text+=BiographyText(" · pens. "," · пен. ")+Team(winner);
+                    }
+                }
+                if(game.HomeClubId==side.Id || game.AwayClubId==side.Id)
+                    SeasonLink(_seasonDesk,text,"filigrana-game-"+n,()=>OpenMatchday(game.Id));
+                else OverviewLabel(_seasonDesk,text,17,Ink).Name="filigrana-game-"+n;
+            }
+        }
+    }
+
     private void ShowPromotionDraw(FootballClub side,TurnaBracket bracket,LeagueSeason feeder)
     {
         if(feeder.CompletedOn is not { } last || _world.CurrentDate.DayNumber-last.DayNumber>65) return;
@@ -184,6 +229,11 @@ public partial class MainScene
                 "season-open-archive", () => OpenArchivedClubSeason(club, lastSeason));
         SeasonLink(binding, BiographyText("Season book", "Книга сезонов"), "season-compare", () => OpenAccounts("comparison"));
         SeasonLink(binding, FanzineCopy("Match cities", "Города матчей"), "season-open-atlas", OpenSeasonCities);
+        if(_world.RegisterFor(club.Id)?.Schedule is {ItalianPlayoff:true} italy &&
+            _world.Seasons.LastOrDefault(s=>s.CompetitionId==italy.Second && s.IsComplete) is { } series &&
+            _world.CurrentDate.DayNumber-series.CompletedOn!.Value.DayNumber<=65 &&
+            italy.ItalianDraw(_world,series) is { } bracket)
+            ShowFiligranaDraw(club,bracket);
         if(_world.RegisterFor(club.Id)?.Schedule is {TurnaPlayoff:true} cup &&
             _world.Seasons.LastOrDefault(s=>s.CompetitionId==cup.Second && s.CompletedOn!=null) is { } feeder &&
             cup.Playoff(_world,feeder) is { } draw)
@@ -208,7 +258,10 @@ public partial class MainScene
                         : BiographyText("Bottom two go down. 13th and 14th face fourth and third from below over two legs.",
                             "Последние две команды вылетают. У 13-й и 14-й по два стыковых матча с 4-й и 3-й командами лиги B.");
                 else if (current.CompetitionId == rules.Second)
-                    text = rules.TurnaPlayoff
+                    text = rules.ItalianPlayoff
+                        ? BiographyText("Top two go up. Third needs a 15-point lead over fourth to avoid playoffs between places 3–8.",
+                            "Две прямые путёвки. Если третья команда опережает четвёртую на 15 очков или больше, она тоже выходит напрямую. Иначе стыки между местами 3–8.")
+                        : rules.TurnaPlayoff
                         ? BiographyText("First two go up. Third waits in the final for the winner from places 4–7.",
                             "Первые две команды выходят напрямую. Третья ждёт в финале победителя стыков между командами с 4-го по 7-е место.")
                         : BiographyText($"Top {rules.Up} go up", $"Первые {rules.Up} выходят в высший дивизион");

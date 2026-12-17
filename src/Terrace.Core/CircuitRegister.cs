@@ -66,9 +66,10 @@ public sealed partial class WorldState
         var expectedChanges = leagues.Sum(c =>
             domestic.Count(s => s.CompetitionId == c.Upper) - 1);
         var expectedSplits = leagues.Sum(c => domestic.Count(c.AlreadyDrawn));
-        var playoffOwners = domestic.Where(s=>leagues.Any(c=>(c.TurnaPlayoff || c.CrossDivision) &&
+        var playoffOwners = domestic.Where(s=>leagues.Any(c=>(c.TurnaPlayoff || c.CrossDivision || c.ItalianPlayoff) &&
             c.Second==s.CompetitionId)).Select(s=>s.Id.Value).ToHashSet();
         if(!leagues.Any(c=>c.TurnaPlayoff) && Fixtures.Any(LeagueCalendar.IsPlayoffGame) ||
+            !leagues.Any(c=>c.ItalianPlayoff) && Fixtures.Any(LeagueCalendar.IsItalianTie) ||
             !leagues.Any(c=>c.CrossDivision) && Fixtures.Any(LeagueCalendar.IsChallengeGame) ||
             History.Any(h=>h.Type==LeagueCalendar.PlayoffRecord &&
                 (h.RelatedEntityIds.Count<2 || !playoffOwners.Contains(h.RelatedEntityIds.ElementAt(1)))))
@@ -127,6 +128,7 @@ public sealed class CircuitRegister
     private static readonly Lazy<CircuitRegister> Bundled = new(() => Load("circuits"));
     private static readonly Lazy<CircuitRegister> Danube = new(() => Load("danube"));
     private static readonly Lazy<CircuitRegister> Drini = new(() => Load("drini"));
+    private static readonly Lazy<CircuitRegister> Filigrana = new(() => Load("filigrana"));
     private static readonly Lazy<CircuitRegister> Vatra = new(() => Load("vatra"));
     private static readonly Lazy<CircuitRegister> Turna = new(() => Load("turna"));
     private static readonly Lazy<CircuitRegister> Mesaoria = new(() => Load("mesaoria"));
@@ -152,6 +154,7 @@ public sealed class CircuitRegister
         "terrace-mesaoria" => Mesaoria.Value,
         "terrace-turna" => Turna.Value,
         "terrace-vatra" => Vatra.Value,
+        "terrace-filigrana" => Filigrana.Value,
         _ => throw new InvalidDataException("A founding register is unavailable.")
     };
 
@@ -194,7 +197,7 @@ public sealed class CircuitRegister
         _data = data;
         Digest = digest;
         static bool Text(string? s) => !string.IsNullOrWhiteSpace(s) && s.Length <= 200 && !s.Any(char.IsControl);
-        if (data is not { Schema: 1, Revision: 1, Key: "terrace-circuits" or "terrace-danube" or "terrace-rhine" or "terrace-berezina" or "terrace-neretva" or "terrace-ibai" or "terrace-firth" or "terrace-lough" or "terrace-drini" or "terrace-lana" or "terrace-mesaoria" or "terrace-turna" or "terrace-vatra", Simulation: 1,
+        if (data is not { Schema: 1, Revision: 1, Key: "terrace-circuits" or "terrace-danube" or "terrace-rhine" or "terrace-berezina" or "terrace-neretva" or "terrace-ibai" or "terrace-firth" or "terrace-lough" or "terrace-drini" or "terrace-lana" or "terrace-mesaoria" or "terrace-turna" or "terrace-vatra" or "terrace-filigrana", Simulation: 1,
                 Packs.Length: > 0, Associations.Length: > 0, Regions.Length: > 0 }
             || !Text(data.Source) || Epoch != new DateOnly(2026, 7, 1))
             throw new InvalidDataException("Unsupported circuit metadata.");

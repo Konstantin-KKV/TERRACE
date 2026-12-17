@@ -52,6 +52,10 @@ CASES = {
     "leaves": ("circuit","CITY PRINT",["--lough", "--city-print"]),
     "hems": ("circuit","CITY PRINT",["--firth", "--city-print", "--lights"]),
     "pole": ("circuit","CITY PRINT",["--lough", "--city-print", "--lights"]),
+    "telaio": ("circuit","FILIGRANA",["--italy"]),
+    "navetta": ("circuit","FILIGRANA",["--italy","--lights"]),
+    "darsena": ("circuit","FILIGRANA",["--italy","--second"]),
+    "italyfinal": ("filigrana","BALANCE",["--capacity"]),
     "lantern": ("circuit","VATRA",["--vatra"]),
     "archway": ("circuit","VATRA",["--vatra","--lights"]),
     "saturday": ("circuit","VATRA",["--vatra","--second"]),
@@ -295,6 +299,7 @@ SLOT_OPTIONS = {
     "tenmore": "lanatitle", "ninemore": "lanasurvival",
     "sixth": "firth", "seventh": "lough",
     "handoff":"handoff", "storybreak":"storybreak",
+    "italyfinal":"italyfinal",
     "vatrareturn":"vatrareturn",
     "playoffseat":"turnafinal", "turnafinal":"turnafinal", "singleprint":"singleprint", "homeprint":"homeprint", "roadprint":"roadprint", "blankprint":"blankprint",
     "network":"network", "roadletter":"roadletter", "wholeletter":"wholeletter",
@@ -378,6 +383,11 @@ PROOFS = {
     "leaves": (["CITY PRINT PASS {lang} {size} start=Shuttle private=0 debit=6 reload=3"],CITY_PRINT_IMAGES),
     "hems": (["CITY PRINT PASS {lang} {size} start=Loom private=1 debit=0 reload=3"],CITY_PRINT_IMAGES),
     "pole": (["CITY PRINT PASS {lang} {size} start=Rivet private=1 debit=0 reload=3"],CITY_PRINT_IMAGES),
+    "telaio": (["FILIGRANA PASS {lang} {size} start=Nadia Barbero teams=40 games=760 member=1 reload=2"],NERETVA_IMAGES),
+    "navetta": (["FILIGRANA PASS {lang} {size} start=Martina Neri teams=40 games=760 member=1 reload=2"],NERETVA_IMAGES),
+    "darsena": (["FILIGRANA PASS {lang} {size} start=Viola Mori teams=40 games=760 member=1 reload=2"],NERETVA_IMAGES),
+    "italyfinal": (["FILIGRANA FINAL PASS {lang} {size} promoted=3 games=8 reload=1",
+                    "BALANCE PASS {lang} 2027-05-24 {size}"],["01-before","02-return","03-winner"]),
     "lantern": (["VATRA PASS {lang} {size} start=Olena Horova teams=32 games=480 member=1 reload=2"],NERETVA_IMAGES),
     "archway": (["VATRA PASS {lang} {size} start=Marko Holub teams=32 games=480 member=1 reload=2"],NERETVA_IMAGES),
     "saturday": (["VATRA PASS {lang} {size} start=Larysa Bondar teams=32 games=480 member=1 reload=2"],NERETVA_IMAGES),
@@ -862,6 +872,7 @@ def main():
     parser.add_argument("--promoted-slot", type=Path, help="Synthetic output danube.json of --circuit-accounts DIR 99")
     parser.add_argument("--handoff-slot", type=Path, help="handoff.json from TERRACE_QA_STORY_OUT")
     parser.add_argument("--storybreak-slot", type=Path, help="lapse.json from TERRACE_QA_STORY_OUT")
+    parser.add_argument("--italyfinal-slot", type=Path, help="final.json from TERRACE_QA_ITALY_OUT")
     parser.add_argument("--vatrareturn-slot", type=Path, help="return.json from TERRACE_QA_VATRA_OUT")
     parser.add_argument("--turnafinal-slot", type=Path, help="final.json from TERRACE_QA_TURNA_OUT")
     parser.add_argument("--singleprint-slot", type=Path, help="one.json from TERRACE_QA_DERBY_OUT")

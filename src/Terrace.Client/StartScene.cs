@@ -4,7 +4,7 @@ using System.Globalization;
 using Godot;
 using Terrace.Persistence;
 
-internal enum CampaignFormat { Classic, TwoDivisions, Veyland, NorthernCircuit, RegionalCircuit, SerrandiaPyramid, Danube, Rhine, Linked, CivicPilot, Berezina, Neretva, Ibai, Firth, Lough, Drini, Lana, Mesaoria, Turna, Vatra }
+internal enum CampaignFormat { Classic, TwoDivisions, Veyland, NorthernCircuit, RegionalCircuit, SerrandiaPyramid, Danube, Rhine, Linked, CivicPilot, Berezina, Neretva, Ibai, Firth, Lough, Drini, Lana, Mesaoria, Turna, Vatra, Filigrana }
 
 /// <summary>
 /// Native start menu (F-001, I-003a). Offers a save-slot selector, Continue (only when the selected slot's save
@@ -66,6 +66,9 @@ public partial class StartScene : Control
             ["format-drini"] = ("Kosovo · 2026/27","Косово · 2026/27"),
             ["format-drini-detail"] = ("Drini · fictional circuit. Ten teams play four times each. FFK joined UEFA in 2016. Geographic labels take no position on recognition.",
                 "Drini · вымышленная лига. Десять клубов играют четыре круга. FFK в УЕФА с 2016 года. Названия на карте не выражают позицию о признании."),
+            ["format-filigrana"] = ("Italy · 2026/27","Италия · 2026/27"),
+            ["format-filigrana-detail"] = ("Filigrana · 40 fictional clubs. A lead of 15 points earns third place direct promotion. Otherwise six clubs play for it.",
+                "Filigrana · 40 вымышленных клубов. При отрыве в 15 очков третья команда выходит напрямую. Иначе за путёвку играют шесть клубов."),
             ["format-vatra"] = ("Ukraine · 2026/27","Украина · 2026/27"),
             ["format-vatra-detail"] = ("Vatra · 32 fictional clubs. Two direct promotion places and two home and away ties between divisions.",
                 "Vatra · 32 вымышленных клуба. Две прямые путёвки и две пары стыковых матчей между дивизионами."),
@@ -450,6 +453,7 @@ public partial class StartScene : Control
         _format.AddItem(string.Empty, (int)CampaignFormat.Mesaoria);
         _format.AddItem(string.Empty, (int)CampaignFormat.Turna);
         _format.AddItem(string.Empty, (int)CampaignFormat.Vatra);
+        _format.AddItem(string.Empty, (int)CampaignFormat.Filigrana);
         _format.Select(0);
         _format.ItemSelected += _ => { ShowFormatDescription(); LinkFocus(); };
         formatRow.AddChild(_format);
@@ -601,6 +605,7 @@ public partial class StartScene : Control
         _format.SetItemText((int)CampaignFormat.Mesaoria, T("format-mesaoria"));
         _format.SetItemText((int)CampaignFormat.Turna, T("format-turna"));
         _format.SetItemText((int)CampaignFormat.Vatra, T("format-vatra"));
+        _format.SetItemText((int)CampaignFormat.Filigrana, T("format-filigrana"));
         _coastStart.SetItemText(0,_russian ? "Норхейвен · обычные обмены" : "Norhaven · ordinary exchanges");
         _coastStart.SetItemText(1,_russian ? "Два берега · свободный обмен" : "Two Coasts · open exchange");
         _coastStart.SetItemText(2,_russian ? "Два берега · визовый режим" : "Two Coasts · visitor permits");
@@ -642,6 +647,7 @@ public partial class StartScene : Control
             CampaignFormat.Mesaoria => "format-mesaoria-detail",
             CampaignFormat.Turna => "format-turna-detail",
             CampaignFormat.Vatra => "format-vatra-detail",
+            CampaignFormat.Filigrana => "format-filigrana-detail",
             _ => "format-classic-detail"
         };
         _civicPace.Visible = (CampaignFormat)_format.GetSelectedId() == CampaignFormat.CivicPilot;
