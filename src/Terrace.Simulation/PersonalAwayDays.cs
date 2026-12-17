@@ -114,6 +114,9 @@ public sealed partial class CampaignSimulator
             (fixture.Kind == FootballFixtureKind.Club && ManagementSeason(group) && HasIntake(group)
                 || CanSimulateMembershipFor(group) && LatestService(group.Id,member)?.Type == SeasonOffice.Veteran)) return false;
         if (_world.Career is not { } career || member != career.CharacterId) return true;
+        if(fixture.Date==_world.CurrentDate && career.Trips.Find(t=>t.FixtureId==fixture.Id &&
+            t.Travel==PersonalTravel.HomeTicket && t.Result==null) is { } homeTicket &&
+            GateResult(career,fixture,homeTicket)!=PersonalTripResult.Attended) return false;
         // A voluntary separate end is not a denied admission or an unfilled seat.
         if (career.Continuity?.SitsOut(fixture.Id)==true || !SharesNationalStand(group,fixture,member)) return false;
         if (career.Trips.Any(t => t.FixtureId == fixture.Id && PersonalRefund.Closed(t)) ||

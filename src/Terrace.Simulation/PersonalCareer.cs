@@ -467,7 +467,9 @@ public sealed partial class CampaignSimulator
         var character = GetCharacter(career.CharacterId);
         var sector = travel == PersonalTravel.HomeTicket ? null : GuestWindow(fixture);
         var key = new PersonalTripId(_world.NextDeterministicGuid());
-        var payment = PersonalPayment(character.Id, -offer.Cost, offer.Label);
+        var card=travel==PersonalTravel.HomeTicket ? career.CurrentCard(_world,fixture) : null;
+        bool included=card?.Pass is { } purchase && HomeBook.Covers(purchase,_world,fixture);
+        var payment = included ? card!.Pass!.Payment : PersonalPayment(character.Id, -offer.Cost, offer.Label);
         var refs = new List<Guid> { key.Value,character.Id.Value,fixture.Id.Value,payment };
         var text = $"{character.Name} booked {offer.Label} for {FixtureLabel(fixture)} ({offer.Cost:0.00} units).";
         if (offer.Shift is { } swap)
@@ -476,10 +478,12 @@ public sealed partial class CampaignSimulator
             text += $" Moved {swap.Hours} h of work to {swap.WorkOn:yyyy-MM-dd} within the same pay week.";
         }
         if (other != null) refs.Add(other.Record.Value);
+        EventId? issue=card?.Evidence(included).Id;
+        if(issue is { } page) refs.Add(page.Value);
         var history = AddPersonalHistory("PersonalTripBooked",text,refs.ToArray());
         career.Trips.Add(new PersonalTrip(key, id, travel, _world.CurrentDate, offer.Cost, offer.Hours,
             _world.PersonalTravelSide(career,fixture,other?.Other ?? _world.PrimaryClub(character.Id))!.Value, payment, history.Id)
-            { Shift = offer.Shift, OtherSide = other?.Record });
+            { Shift = offer.Shift, OtherSide = other?.Record, ClubCard = issue });
         IssueGuestTicket(sector, payment, character.Id.Value, null, 1);
     }
 
@@ -490,7 +494,7 @@ public sealed partial class CampaignSimulator
             throw new InvalidOperationException("The selected service does not operate here.");
         var (label, amount, hours, side) = travel switch
         {
-            PersonalTravel.HomeTicket => ("Home ticket", 22m, 3, MatchdayVenue.Home),
+            PersonalTravel.HomeTicket => ("Home ticket", HomeBook.Single, 3, MatchdayVenue.Home),
             PersonalTravel.AwayBus => ("Away bus ticket", 18m, 4, MatchdayVenue.Away),
             PersonalTravel.AwayRail => ("Away rail ticket", 46m, 7, MatchdayVenue.Away),
             PersonalTravel.AwayExpress => ("Away express ticket", 75m, 4, MatchdayVenue.Away),
@@ -507,6 +511,8 @@ public sealed partial class CampaignSimulator
         }
         // The reserved time includes advance planning. An experienced traveler spends less of it arranging a regular rail trip.
         if (travel is PersonalTravel.AwayRail or PersonalTravel.AwayBus && CareerPractice().KnowsAwayRoutine) hours--;
+        if(travel==PersonalTravel.HomeTicket && career.CurrentCard(_world,fixture) is { } registered)
+            amount=registered.Pass is { } pass && HomeBook.Covers(pass,_world,fixture) ? 0m : HomeBook.MemberPrice;
         var cost = _world.EconomyAt(character.ClubAffinity, _world.CurrentDate).Quote(amount, side == MatchdayVenue.Away);
         if (career.Trips.FirstOrDefault(t => t.FixtureId == fixture.Id && t.Travel == travel) is { } paid)
         {
@@ -552,6 +558,18 @@ public sealed partial class CampaignSimulator
 
     public static int MinimumTripHealth(PersonalTravel travel) => travel is PersonalTravel.AwayRail or PersonalTravel.AwayBus || PersonalItinerary.IsLinked(travel) ? 40 : 25;
 
+    // A group banner cannot override a personal ticket holder's health or diary.
+    // Evaluate both entries at the gate using the same spent hours, never a forecast.
+    private PersonalTripResult GateResult(PersonalCareer career,Fixture fixture,PersonalTrip trip)
+    {
+        if(!PersonalAccess(career,fixture)) return PersonalTripResult.AccessDenied;
+        var otherHours=PersonalNonTripHours(career,fixture.Date)
+            + career.Trips.Where(item=>item.Result is PersonalTripResult.Attended or PersonalTripResult.AttendedWithGroup
+                && GetFixture(item.FixtureId).Date==fixture.Date).Sum(item=>item.Hours);
+        if(PersonalDayHours(career,fixture.Date)-otherHours<trip.Hours) return PersonalTripResult.TimeConflict;
+        return career.Health<MinimumTripHealth(trip.Travel) ? PersonalTripResult.HealthConflict : PersonalTripResult.Attended;
+    }
+
     private void ResolvePersonalTrip(Fixture fixture)
     {
         if (_world.Career is not { } career) return;
@@ -559,14 +577,8 @@ public sealed partial class CampaignSimulator
         if (index < 0) return;
         var id = career.CharacterId;
         var trip = career.Trips[index];
-        var otherHours = PersonalNonTripHours(career, fixture.Date)
-            + career.Trips.Where(item => item.Result is PersonalTripResult.Attended or PersonalTripResult.AttendedWithGroup
-                && GetFixture(item.FixtureId).Date == fixture.Date).Sum(item => item.Hours);
         var result = HasAttended(id, fixture.Id) ? PersonalTripResult.AttendedWithGroup
-            : !PersonalAccess(career, fixture) ? PersonalTripResult.AccessDenied
-            : PersonalDayHours(career, fixture.Date) - otherHours < trip.Hours ? PersonalTripResult.TimeConflict
-            : career.Health < MinimumTripHealth(trip.Travel) ? PersonalTripResult.HealthConflict
-            : PersonalTripResult.Attended;
+            : GateResult(career,fixture,trip);
         var summary = result switch
         {
             PersonalTripResult.Attended => "attended on a personal ticket",

@@ -200,6 +200,100 @@ public partial class MainScene
             "Запись по желанию · 1 ч · выбрать можно один раз до покупки билета."),16,MutedInk);
     }
 
+    private void ShowHomeBooks(VBoxContainer page,PersonalCareer career,List<HomeBook> books)
+    {
+        string T(string en,string ru)=>BiographyText(en,ru);
+        var stock=DocumentSurface(page,"membership_card",Sheet,1,18,12);
+        var body=Columns(stock,28);
+        var card=ColumnBody(body,.80f);
+        var dates=ColumnBody(body,1.20f);
+        var picker=new OptionButton {Name="home-book-season",SizeFlagsHorizontal=SizeFlags.ExpandFill,
+            AccessibilityName=T("Club and season","Клуб и сезон")};
+        var years=_world.Seasons.ToDictionary(s=>s.Id);
+        foreach(var item in books.AsEnumerable().Reverse())
+            picker.AddItem(_world.Clubs[item.Club].Name+"  /  "+years[item.Season].Name);
+        card.AddChild(picker);
+        var holder=new VBoxContainer();
+        card.AddChild(holder);
+        void Bind(int selected)
+        {
+            ClearChildren(holder);
+            ClearChildren(dates);
+            var entry=books[books.Count-1-selected];
+            var membership=entry.Membership;
+            var until=membership.Places[^1].Day;
+            var band=Columns(holder,12);
+            var badge=ClubBadge(entry.Club);
+            if(badge!=null)
+                band.AddChild(new TextureRect{Texture=badge,CustomMinimumSize=new Vector2(58,58),
+                    ExpandMode=TextureRect.ExpandModeEnum.IgnoreSize,StretchMode=TextureRect.StretchModeEnum.KeepAspectCentered});
+            var info=ColumnBody(band);
+            EditorialLabel(info,_world.Characters[entry.Holder].Name,25,Ink);
+            BoldLabel(info,T("Card","Карта")+"  /  "+membership.Payment.ToString("N")[..8].ToUpperInvariant(),17,Burgundy);
+            Rule(holder,RuleInk,1);
+            string Date(DateOnly d)=>d.ToString("dd.MM.yyyy");
+            OverviewLabel(holder,T("Club card","Клубная карта")+"   /   "+Date(membership.On)+" – "+Date(until)+
+                "    −"+Money(membership.Cost),18,Ink).Name="home-book-receipt";
+            if(entry.Pass is { } pass)
+                OverviewLabel(holder,T("Season ticket","Абонемент")+"   /   "+Date(pass.On)+" – "+Date(pass.Places[^1].Day)+
+                    "    −"+Money(pass.Cost),18,Burgundy).Name="home-book-purchase";
+            var covered=entry.Pass?.Places.Select(p=>p.Game).ToHashSet() ?? new HashSet<FixtureId>();
+            var ids=membership.Places.Select(p=>p.Game).ToHashSet();
+            var fixtures=_world.Fixtures.Where(f=>ids.Contains(f.Id)).ToDictionary(f=>f.Id);
+            var claims=career.Trips.Where(t=>t.ClubCard!=null && ids.Contains(t.FixtureId)).ToDictionary(t=>t.FixtureId);
+            var seen=_world.PassportStamps.Where(s=>s.CharacterId==entry.Holder && ids.Contains(s.FixtureId)).Select(s=>s.FixtureId).ToHashSet();
+            var used=claims.Values.Count(t=>t.Result is PersonalTripResult.Attended or PersonalTripResult.AttendedWithGroup && seen.Contains(t.FixtureId));
+            var held=claims.Values.Count(t=>t.Result==null);
+            var summary=BoldLabel(holder,T($"Card visits {used}   /   Reserved {held}",$"По карте {used}   /   Брони {held}"),20,Ink);
+            summary.Name="home-book-summary";
+            summary.SetMeta("attended",used);
+            summary.SetMeta("held",held);
+            OverviewLabel(holder,T("One personal place per listed date. Cup games, playoffs and new split rounds are separate.",
+                "Одно личное место на дату. Кубок, стыки и матчи после разделения лиги оплачиваются отдельно."),17,MutedInk);
+            var height=6;
+            var nav=Columns(dates,10);
+            int start=0;
+            var list=new VBoxContainer();
+            var header=BoldLabel(nav,"",18,Burgundy);
+            header.SizeFlagsHorizontal=SizeFlags.ExpandFill;
+            Button earlier=null,later=null;
+            void DrawRows()
+            {
+                ClearChildren(list);
+                int max=Math.Min(start+height,ids.Count);
+                if(earlier!=null) earlier.Disabled=start==0;
+                if(later!=null) later.Disabled=max==ids.Count;
+                header.Text=T("Home games","Дома")+$"   /   {start+1}–{max}   /   {ids.Count}";
+                foreach(var place in membership.Places[start..max])
+                {
+                    var game=fixtures[place.Game];
+                    var paid=covered.Contains(place.Game);
+                    string state;
+                    if(claims.TryGetValue(place.Game,out var trip))
+                        state=trip.Result is { } outcome ? TripResultText(outcome) : T("Reserved","Бронь");
+                    else if(seen.Contains(place.Game)) state=T("Attended separately","Был на матче вне брони");
+                    else if(game.Result!=null || place.Day<=_world.CurrentDate) state=T("Unused","Пропуск");
+                    else state=T("Not booked","Без брони");
+                    var stamp=paid ? T("Pass","Абонемент") : T("Card","Карта");
+                    Rule(list,RuleInk,1);
+                    OverviewLabel(list,$"{place.Day:dd.MM}   /   "+_world.Clubs[game.AwayClubId].Name+"   ·   "+stamp+"   ·   "+state,
+                        17,seen.Contains(place.Game) ? Burgundy : Ink).Name="home-date-"+place.Game.Value;
+                }
+            }
+            if(ids.Count>height)
+            {
+                earlier=RoomLink(nav,T("Earlier","Раньше"),()=>{start=Math.Max(0,start-height);DrawRows();},false);
+                earlier.Name="home-book-previous";
+                later=RoomLink(nav,T("Later","Позже"),()=>{if(start+height<ids.Count) start+=height;DrawRows();},false);
+                later.Name="home-book-later";
+            }
+            dates.AddChild(list);
+            DrawRows();
+        }
+        picker.ItemSelected+=index=>Bind((int)index);
+        Bind(0);
+    }
+
     private void BuildSelfNotebook(VBoxContainer page,FoldableContainer identity,PersonalCareer career)
     {
         if (_profileSubject!=career.CharacterId)
@@ -214,6 +308,7 @@ public partial class MainScene
         var plates = SymbolRegistry.Notebook(_world,_world.CurrentDate).ToArray();
         var titles = new List<string>{T("Profile and signature","Профиль и подпись"),T("In my own words","О себе"),T("My views","Моя позиция")};
         if (plates.Length != 0) titles.Add(T("My symbols","Мои символы"));
+        if(career.HomeBooks is {Count:>0}) titles.Add(T("Club cards","Клубные карты"));
         var leaves = new VBoxContainer[titles.Count];
         var tabs = new Button[titles.Count];
         if (career.PersonalMark(SymbolContext.Notebook,_world.CurrentDate) is { } badge)
@@ -232,7 +327,7 @@ public partial class MainScene
         {
             var n = i;
             var tab = tabs[i] = AddButton(index,titles[i],() => Select(n));
-            tab.Name = "profile-tab-" + i;
+            tab.Name = career.HomeBooks is {Count:>0} && i==titles.Count-1 ? "profile-home-books" : "profile-tab-" + i;
             tab.ToggleMode = true;
             tab.SizeFlagsHorizontal = SizeFlags.ExpandFill;
             leaves[i] = new VBoxContainer();
@@ -384,6 +479,7 @@ public partial class MainScene
             RunCareerAction(() => { _simulator.ReflectOn(view); return T("View recorded.","Позиция записана."); });
         }).Name = "self-confirm-view";
         if (plates.Length > 0) BuildSymbolNotebook(leaves[3],career,plates);
+        if(career.HomeBooks is {Count:>0} books) ShowHomeBooks(leaves[^1],career,books);
         Select(Math.Min(_profileLeaf,tabs.Length-1));
     }
 }

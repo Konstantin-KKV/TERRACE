@@ -174,6 +174,8 @@ public sealed record PersonalTrip(PersonalTripId Id, FixtureId FixtureId, Person
     public AwayShift? Shift { get; init; }
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public EventId? OtherSide { get; init; }
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public EventId? ClubCard { get; init; }
     public PersonalTripResult? Result { get; init; }
     public EventId? OutcomeId { get; init; }
 }

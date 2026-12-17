@@ -7,7 +7,7 @@ public sealed partial class JsonCampaignStore
     private static void LoadGuestSectors(CampaignSnapshot snapshot, WorldState world)
     {
         bool hearings=snapshot.GuestSectors?.Any(s=>s?.Petition!=null)==true;
-        if(hearings!=(snapshot.FormatVersion==GuestPetitionVersion))
+        if(hearings && snapshot.FormatVersion<GuestPetitionVersion || !hearings && snapshot.FormatVersion==GuestPetitionVersion)
             throw new InvalidDataException("The guest application requires its own edition.");
         var charges=world.Transactions.Where(t=>t.Category==GuestPetition.Category).Select(t=>t.Id).ToHashSet();
         var minutes=new Dictionary<EventId,int>();

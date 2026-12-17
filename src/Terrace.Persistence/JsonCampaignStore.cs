@@ -179,7 +179,8 @@ public sealed partial class JsonCampaignStore
     internal const int BenchVersion = 150;
     internal const int ZellijVersion = 151;
     internal const int GuestPetitionVersion = 152;
-    public const int CurrentFormatVersion = GuestPetitionVersion;
+    internal const int HomeBookVersion = 153;
+    public const int CurrentFormatVersion = HomeBookVersion;
 
     private static bool UsesTypefaces(WorldState world) => world.StandDesigns.Any(d =>
         d.Revisions.Any(r => r.Layers.Any(l => l.Typeface != StandTypeface.Campaign)));
@@ -196,6 +197,7 @@ public sealed partial class JsonCampaignStore
     // old saves use the lowest compatible schema until new evidence is recorded.
     private static int RequiredFormat(WorldState world)
     {
+        if (world.Career?.HomeBooks!=null) return HomeBookVersion;
         if (world.GuestSectors.Values.Any(p=>p.Petition!=null)) return GuestPetitionVersion;
         if (world.Career?.OralHistory?.Exists(p=>p.Edition==OralEdition.BootSizes)==true) return KitExchangeVersion;
         if (world.CircuitOrigin?.Key==LeagueCalendar.Zellij) return ZellijVersion;
@@ -895,6 +897,7 @@ public sealed partial class JsonCampaignStore
             throw new InvalidDataException("Invalid companion country or format.");
         if (snapshot.CircuitOrigin != null) world.BindCircuit(snapshot.CircuitOrigin,snapshot.LinkedCircuit);
         CheckRegionalTravel(snapshot.FormatVersion,world);
+        ValidateHomeBooks(world,snapshot.FormatVersion);
         RestoreStandMinutes(snapshot,world);
         RestoreArchiveLetters(snapshot,world);
         RestoreImprints(snapshot,world);

@@ -200,7 +200,9 @@ public sealed partial class JsonCampaignStore
                     ? world.PersonalTravelSide(career,fixture,world.ClubAtEntry(career,trip.BookedOn,trip.BookedId)) != trip.Venue
                     : trip.Travel != PersonalTravel.AwayExpress || trip.Venue != MatchdayVenue.Away)
                 || (trip.Venue == MatchdayVenue.Home) != (trip.Travel == PersonalTravel.HomeTicket)
-                || trip.Hours <= 0 || trip.Cost <= 0 || !PersonalDebit(world, id, trip.BookedOn, trip.TransactionId, trip.Cost)
+                || trip.Hours <= 0 || trip.Cost < 0 ||
+                    (trip.Cost==0 ? trip.ClubCard==null || trip.Travel!=PersonalTravel.HomeTicket :
+                       !PersonalDebit(world, id, trip.BookedOn, trip.TransactionId, trip.Cost))
                 || !InstitutionRecord(world, trip.BookedId, "PersonalTripBooked", trip.BookedOn, trip.Id.Value, id.Value, fixture.Id.Value, trip.TransactionId)
                 || !PersonalRefund.Closed(trip) && (trip.Result is not null) != (fixture.Result is not null) || (trip.OutcomeId is not null) != (trip.Result is not null)
                 || (!PersonalRefund.Closed(trip) && trip.Result is { } result && (!Enum.IsDefined(result) || !InstitutionRecord(world, trip.OutcomeId!.Value,

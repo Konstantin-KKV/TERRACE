@@ -1064,7 +1064,8 @@ public partial class MainScene
             row.AddThemeConstantOverride("separation", 16);
             decision.AddChild(row);
             OverviewLabel(row, CareerUi("trip-confirmed", label, trip.Hours), 19, Ink).SizeFlagsHorizontal = SizeFlags.ExpandFill;
-            AddStamp(row, CareerUi("trip-paid", Money(trip.Cost)) + "\n" + OverviewDate(trip.BookedOn));
+            AddStamp(row, (trip.ClubCard!=null && trip.Cost==0 ? BiographyText("Season ticket","Абонемент") :
+                CareerUi("trip-paid", Money(trip.Cost))) + "\n" + OverviewDate(trip.BookedOn));
             TicketReturnControl(decision, match.Id);
         }
         else
@@ -1100,6 +1101,8 @@ public partial class MainScene
                 Rule(decision, RuleInk, 1);
                 AddTripOffer(decision, match, offer, funds, Math.Max(0, balance), budget);
             }
+            if (venue==MatchdayVenue.Home && _simulator.PreviewHomeBook(match.Id) is { } deal)
+                HomeBookShop(decision,deal,funds,budget);
             if (offers.Count == 0) OverviewLabel(decision, CareerUi("ticket-none"), 19, Ink);
             if (venue == MatchdayVenue.Away && offers.Any(o => o.Kilometres.HasValue))
                 ItineraryOptions(decision, match, matches, funds, budget);
@@ -1336,7 +1339,40 @@ public partial class MainScene
         if (later > 0) RailNote(rail, CareerUi("rail-later", later));
     }
 
-    /// <summary>One ticket offer: what it takes in units and in matchday hours, what each would leave, and the paying action.</summary>
+    private void HomeBookShop(VBoxContainer paper,HomeBookOffer offer,decimal funds,HouseholdForecast budget)
+    {
+        string T(string en,string ru)=>BiographyText(en,ru);
+        Rule(paper,RuleInk,1);
+        var count=offer.Places.Length;
+        var last=OverviewDate(offer.Places[^1].Day);
+        var terms=offer.Upgrade
+            ? T($"Season ticket · {count} home league games through {last}. Prepaid entry. Break even at {offer.BreakEven} visits.",
+                $"Абонемент · домашних игр лиги до {last} — {count}. Единая оплата. Порог окупаемости — {offer.BreakEven} посещений.")
+            : T($"Club card · {count} home league games through {last}. Each ticket costs {Money(offer.MemberPrice)}. Break even at {offer.BreakEven} visits.",
+                $"Клубная карта · домашних игр лиги до {last} — {count}. Билет по карте — {Money(offer.MemberPrice)}. Порог окупаемости — {offer.BreakEven} посещений.");
+        if(offer.BreakEven>count)
+            terms+=T(" Single tickets cost less for the dates left."," На оставшиеся даты разовые билеты дешевле.");
+        OverviewLabel(paper,terms,18,Ink).Name="home-book-terms";
+        var action=offer.Upgrade ? T("Buy season ticket","Купить абонемент") : T("Buy club card","Купить карту");
+        var key=offer.Upgrade ? "home-book-prepay" : "home-book-join";
+        var next=AddButton(paper,action+" · −"+Money(offer.Cost),()=>RunCareerAction(()=>
+        {
+            _simulator.BuyHomeBook(offer);
+            _personalFixture=offer.Anchor;
+            return T("Saved on your profile. Reserve each date separately.","Запись в профиле. Забронируйте дату отдельно.");
+        },"trip-HomeTicket"));
+        next.Name=key;
+        if(!offer.Affordable) SetAvailability(next,T("Insufficient personal funds.","Не хватает личных средств."));
+        var rest=funds-offer.Cost;
+        var text=rest<0 ? T($"Short by {Money(-rest)}.",$"Не хватает {Money(-rest)}.") :
+            T($"Left {Money(rest)}. Reserve each date. Ground rules apply.",
+                $"Останется {Money(rest)}. Нужна бронь на каждую игру и допуск на стадион.");
+        if(rest>=0 && budget!=null && budget.Remaining<offer.Cost)
+            text+=T($" Household shortfall on {OverviewDate(budget.Due)} · {Money(budget.Shortfall+offer.Cost-budget.Remaining)}.",
+                $" На хозяйство к {OverviewDate(budget.Due)} не хватит {Money(budget.Shortfall+offer.Cost-budget.Remaining)}.");
+        OverviewLabel(paper,text,17,rest<0 || budget!=null && budget.Remaining<offer.Cost ? Burgundy : MutedInk).Name="home-book-budget";
+    }
+
     private void AddTripOffer(VBoxContainer decision, Fixture match, PersonalTripOffer offer, decimal funds, int freeOnMatchday,
         HouseholdForecast budget)
     {
@@ -1346,9 +1382,10 @@ public partial class MainScene
         var text = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
         text.AddThemeConstantOverride("separation", 3);
         row.AddChild(text);
-        var transport = CareerUi($"travel-{offer.Travel}");
+        bool prepaid=offer.Travel==PersonalTravel.HomeTicket && offer.Cost==0;
+        var transport = prepaid ? BiographyText("Season ticket","Абонемент") : CareerUi($"travel-{offer.Travel}");
         var threshold=CampaignSimulator.MinimumTripHealth(offer.Travel);
-        var healthTerms = offer.Travel is PersonalTravel.AwayExpress or PersonalTravel.AwayRail or PersonalTravel.AwayBus
+        var healthTerms = offer.Travel is PersonalTravel.HomeTicket or PersonalTravel.AwayExpress or PersonalTravel.AwayRail or PersonalTravel.AwayBus
             ? BiographyText($" · health ≥ {threshold}",$" · здоровье ≥ {threshold}") : "";
         BoldLabel(text, $"{transport} · {CareerUi("hours-short", offer.Hours)}" + healthTerms, 21, Ink).Name = "trip-terms-" + offer.Travel;
 
@@ -1375,7 +1412,8 @@ public partial class MainScene
         }
 
         var key = $"trip-{offer.Travel}";
-        var book = AddButton(text, CareerUi("offer-book", Money(offer.Cost)), () => RunCareerAction(() =>
+        var book = AddButton(text, prepaid ? BiographyText("Reserve · already paid","Занять место · оплачено") :
+            CareerUi("offer-book", Money(offer.Cost)), () => RunCareerAction(() =>
         {
             _personalFixture = match.Id;
             _simulator.BookPersonalTrip(match.Id, offer.Travel);
@@ -2042,13 +2080,15 @@ public partial class MainScene
         foreach (var trip in career.Trips)
         {
             if (fixtures[trip.FixtureId].FirstOrDefault() is not { } match) continue;
-            var amount = -trip.Cost;
-            if (paid.TryGetValue(trip.TransactionId, out var payment))
+            bool prepaid=trip.ClubCard!=null && trip.Cost==0;
+            decimal? amount = prepaid ? null : -trip.Cost;
+            if (!prepaid && paid.TryGetValue(trip.TransactionId, out var payment))
             {
                 amount = payment.Amount;
                 linked.Add(trip.TransactionId);
             }
-            var booking = CareerUi("record-ticket", CareerUi($"travel-{trip.Travel}"), FixtureLabel(match));
+            var booking = CareerUi("record-ticket", prepaid ? BiographyText("Season ticket","Абонемент") :
+                CareerUi($"travel-{trip.Travel}"), FixtureLabel(match));
             if (trip.Result is null) booking += " · " + CareerUi("record-match-to-come", OverviewDate(match.Date));
             lines.Add((trip.BookedOn, booking, 0, amount, false));
             if (trip.Result is not { } result) continue;
@@ -2518,6 +2558,8 @@ public partial class MainScene
             MemberContribution.Category => BiographyText(label, "Членские взносы"),
             PersonalCareer.CoverCategory => BiographyText(label, "Помощь по дому"),
             PersonalCareer.HouseholdCategory => BiographyText(label, "Расходы на хозяйство"),
+            HomeBook.CardPayment=>BiographyText("Club supporter card","Клубная карта"),
+            HomeBook.PassPayment=>BiographyText("Season ticket","Абонемент"),
             "Home ticket" => CareerUi("travel-HomeTicket"),
             "Away bus ticket" => CareerUi("travel-AwayBus"),
             "Away rail ticket" => CareerUi("travel-AwayRail"),
