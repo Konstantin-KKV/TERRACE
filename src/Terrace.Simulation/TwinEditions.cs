@@ -1,0 +1,155 @@
+using Terrace.Core;
+
+namespace Terrace.Simulation;
+
+public sealed record EditionPitch(EditionDesk Home, EditionDesk Guest, DateOnly Booked, DateOnly On,
+    string HomeName, string GuestName, decimal HomeCost, decimal GuestCost, PressLink Link, EventId? Previous,
+    bool SharedAllowed, bool CanPay);
+
+public sealed partial class CampaignSimulator
+{
+    // A letter can come from an existing foreign club, or from the printed
+    // Northport directory. The latter is materialized only after the two desks agree.
+    public IReadOnlyList<OrganizationId> EditionPartners(OrganizationId owner)
+    {
+        if(!IsPlayerControlled(owner) || _world.CountryOf(GetOrganization(owner).ClubId) is not { } here)
+            return [];
+        var candidates=_world.Organizations.Values.Where(o=>o.Id!=owner && !_world.IsDissolved(o.Id) &&
+            _world.CountryOf(o.ClubId) is { } there && there.Id!=here.Id).Select(o=>o.Id).ToList();
+        if(_world.CoastAgreements.Count!=0 && here.Id==PilotWorldGeography.DomesticCountry &&
+            !_world.Organizations.ContainsKey(HarbourLease.Assembly) && !_world.Clubs.ContainsKey(HarbourLease.Northport))
+            candidates.Add(HarbourLease.Assembly);
+        return candidates.OrderByDescending(other=>_world.EditionsOf(owner,other).LastOrDefault()?.On)
+            .ThenBy(id=>id.Value).ToList();
+    }
+
+    private EditionDesk? ChooseDesk(Organization group,OrganizationId other,PressLink link,DateOnly on,
+        out string name)
+    {
+        var (roster,_)=CommunityVenueRoster(group,CommunityEventKind.Culture,on,CommunityEventScale.Local,
+            _world.CurrentDate,out _);
+        var members=roster.Where(id=>group.Members.ContainsKey(id)).ToArray();
+        name=string.Empty;
+        if(members.Length<2) return null;
+        var restricted=new HashSet<CharacterId>();
+        foreach(var id in members)
+        {
+            // A volunteer may refuse to share the masthead but still host a local reading.
+            // No private opinion, name of dissenter or vote is surfaced by this calculation.
+            if(id==_world.Career?.CharacterId) continue;
+            var concern=_world.CharacterBeliefs.FirstOrDefault(b=>b.CharacterId==id &&
+                b.Dimension==BeliefDimension.SupporterIndependence)?.Value ?? 0;
+            if(concern>=55 && (concern>=70 || link.Rhythm!=PressRhythm.InTouch))
+                restricted.Add(id);
+        }
+        var editor=members.Where(id=>id!=_world.Career?.CharacterId && !restricted.Contains(id) &&
+                GetCharacter(id).Age(on)>=18 && !(GetCharacter(id).SteppedBackOn<=on))
+            .OrderByDescending(id=>_world.Relationships.Any(r=>r.From==id && r.Trust>0 &&
+                _world.Organizations.TryGetValue(other,out var peer) &&
+                peer.Members.TryGetValue(r.To,out var status) && WorldState.IsCurrentMember(status)))
+            .ThenByDescending(id=>GetCharacter(id).Skills.Contains(CharacterSkill.CulturalWork))
+            .ThenBy(id=>id.Value).FirstOrDefault();
+        if(editor==default) return null;
+        name=GetCharacter(editor).Name;
+        return new(group.Id,editor,default,members.Length,restricted.Count);
+    }
+
+    private CommunityEventPreview EditionPreview(Organization group,DateOnly date) =>
+        CommunityPreviewFor(group,CommunityEventCatalog.Find(CommunityEventKind.Culture),CommunityEventScale.Local,
+            date,[new(null,"Ordinary cash",null)]);
+
+    public EditionPitch? EditionOffer(OrganizationId owner,OrganizationId partner)
+    {
+        if(!EditionPartners(owner).Contains(partner)) return null;
+        var group=GetOrganization(owner);
+        var day=_world.CurrentDate;
+        var history=_world.EditionsOf(owner,partner).ToArray();
+        var link=PressLink.From(history,day);
+        if(link.Pending || link.Reopen>day ||
+            _world.RelationshipFacts.Any(f=>f.Kind==RelationshipFactKind.Grievance && f.IsOpen &&
+            (f.From==owner && f.To==partner || f.From==partner && f.To==owner))) return null;
+        var other=this;
+        if(!_world.Organizations.ContainsKey(partner))
+        {
+            if(partner!=HarbourLease.Assembly) return null;
+            var catalogue=new WorldState(day,_world.RandomSeed);
+            PilotWorldGeography.Populate(catalogue);
+            PilotWorldGeography.InviteNorthport(catalogue);
+            if(catalogue.Characters.Keys.Any(_world.Characters.ContainsKey)) return null;
+            other=new CampaignSimulator(catalogue);
+        }
+        var peer=other.GetOrganization(partner);
+        var trust=_world.OrganizationRelationships.FirstOrDefault(r=>r.From==partner && r.To==owner)?.Trust ?? 0;
+        if(trust < -20) return null;
+        for(int d=link.Lead;d<=CommunityEventCatalog.MaximumPlanningDays && day.DayNumber<=DateOnly.MaxValue.DayNumber-d;d++)
+        {
+            var date=day.AddDays(d);
+            if(CommunityCalendarReason(group,CommunityEventKind.Culture,date,link.Lead)!=null ||
+                other.CommunityCalendarReason(peer,CommunityEventKind.Culture,date,link.Lead)!=null) continue;
+            var a=ChooseDesk(group,partner,link,date,out var author);
+            var b=other.ChooseDesk(peer,owner,link,date,out var correspondent);
+            if(a==null || b==null) continue;
+            var local=EditionPreview(group,date);
+            var abroad=other.EditionPreview(peer,date);
+            if(peer.Cash-abroad.Cost<other.ExchangeReserveThrough(peer,date)) return null;
+            bool shared=trust>=0 && a.SeparateOnly*2<a.Consulted && b.SeparateOnly*2<b.Consulted;
+            return new(a,b,day,date,author,correspondent,local.Cost,abroad.Cost,link,
+                history.LastOrDefault()?.Receipt,shared,group.Cash>=local.Cost);
+        }
+        return null;
+    }
+
+    public TwinEdition PublishTogether(EditionPitch offer,PressCredit credit)
+    {
+        ArgumentNullException.ThrowIfNull(offer);
+        if(!Enum.IsDefined(credit) || !offer.CanPay || credit==PressCredit.Shared && !offer.SharedAllowed ||
+            offer!=EditionOffer(offer.Home.Group,offer.Guest.Group))
+            throw new InvalidOperationException("Recheck both editors, budgets and available dates.");
+        if(!_world.Organizations.ContainsKey(offer.Guest.Group)) PilotWorldGeography.InviteNorthport(_world);
+        CommunityEvent Book(OrganizationId id)
+        {
+            var group=GetOrganization(id);
+            var preview=EditionPreview(group,offer.On);
+            return WriteCommunityEvent(group,CommunityEventScale.Local,preview,preview.Funding.Single(),null);
+        }
+        var local=Book(offer.Home.Group);
+        var remote=Book(offer.Guest.Group);
+        var edition=new TwinEdition(offer.Home with {Meeting=local.Id},offer.Guest with {Meeting=remote.Id},
+            offer.Booked,offer.On,credit,new EventId(_world.NextDeterministicGuid()),offer.Previous);
+        _world.History.Add(edition.Paper(local,remote,false));
+        _world.TwinEditions.Add(edition);
+        return edition;
+    }
+
+    private void DeliverEditions(DateOnly day)
+    {
+        for(int i=0;i<_world.TwinEditions.Count;i++)
+        {
+            var edition=_world.TwinEditions[i];
+            if(edition.On!=day || edition.Receipt!=null) continue;
+            var home=_world.CommunityEvents.Single(e=>e.Id==edition.Home.Meeting);
+            var guest=_world.CommunityEvents.Single(e=>e.Id==edition.Guest.Meeting);
+            var result=TwinEdition.Assess(home,guest,edition.Home,edition.Guest);
+            var receipt=new EventId(_world.NextDeterministicGuid());
+            var printed=edition with {Result=result,Receipt=receipt};
+            _world.TwinEditions[i]=printed;
+            _world.History.Add(printed.Paper(home,guest,true));
+            var a=GetOrganization(edition.Home.Group);
+            var b=GetOrganization(edition.Guest.Group);
+            if(result==ReadingResult.Exchanged)
+            {
+                int trust=edition.Credit==PressCredit.Shared ? 4 : 2;
+                ShiftOrganizationRelationship(a,b,trust,2,3,receipt);
+                ShiftOrganizationRelationship(b,a,trust,2,3,receipt);
+                ShiftPersonalTie(edition.Home.Editor,edition.Guest.Editor,4,3,true);
+                ShiftPersonalTie(edition.Guest.Editor,edition.Home.Editor,4,3,true);
+            }
+            else
+            {
+                int loss=edition.Credit==PressCredit.Shared ? -6 : -3;
+                if(result!=ReadingResult.HomeMissed) ShiftOrganizationRelationship(a,b,0,0,loss,receipt);
+                if(result!=ReadingResult.GuestMissed) ShiftOrganizationRelationship(b,a,0,0,loss,receipt);
+            }
+        }
+    }
+}

@@ -975,6 +975,7 @@ public partial class MainScene
         DebateEntry.Kind => BiographyText("Programme byline","Подпись под отчётом"),
         "FundraiserHeld" => BiographyText("Member collection","Целевой сбор"),
         DepotPantry.Booked or DepotPantry.Delivered => PantryTitle(type),
+        TwinEdition.Opened or TwinEdition.Done => BiographyText("Letters between stands","Письма между трибунами"),
         PrintLesson.Type => BiographyText("Print credits","Редакторы выпуска"),
         PrintResidency.Began or PrintResidency.Stayed or PrintResidency.Left => PrintStayTitle(type),
         MillhavenArchive.Evidence => BiographyText("Reading room application","Заявка в читальню"),
@@ -1202,6 +1203,9 @@ public partial class MainScene
             }
         }
         if (entry.Type is DepotPantry.Booked or DepotPantry.Delivered) return PantryText(entry.Type);
+        if (entry.Type is TwinEdition.Opened or TwinEdition.Done &&
+            _world.TwinEditions.FirstOrDefault(e=>e.Agreement==entry.Id || e.Receipt==entry.Id) is { } reading)
+            return EditionArchive(reading,reading.Receipt==entry.Id);
         if (entry.Type==PrintLesson.Type && _world.PrintLessons.FirstOrDefault(l=>l.Credit==entry.Id) is { } printEdition)
             return PrintCredit(printEdition);
         if (PrintResidency.IsRecord(entry.Type)) return PrintStayNote(entry.Type);

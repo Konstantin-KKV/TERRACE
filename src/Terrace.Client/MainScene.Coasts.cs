@@ -555,6 +555,123 @@ public partial class MainScene
             "Для встречи нужны оба действующих участника и связь с основным объединением."),17,Ink);
     }
 
+    private OrganizationId? _letterDesk;
+    private bool _readingOpen;
+
+    private string EditionCaption(PressCredit credit) => credit==PressCredit.Shared
+        ? BiographyText("Joint masthead","Общая шапка выпуска")
+        : BiographyText("Separate titles","У каждого свой выпуск");
+
+    private string ReadersResult(TwinEdition edition,bool finished)
+    {
+        if(!finished) return BiographyText("Readings booked","Чтения назначены");
+        string Miss(OrganizationId id) => _world.Organizations[id].Name+
+            BiographyText(" missed the reading"," · не передали свой текст");
+        return edition.Result switch
+        {
+            ReadingResult.Exchanged=>BiographyText("Both texts read","Оба текста прочитаны"),
+            ReadingResult.HomeMissed=>Miss(edition.Home.Group),
+            ReadingResult.GuestMissed=>Miss(edition.Guest.Group),
+            _=>BiographyText("Neither text arrived","Оба текста не дошли")
+        };
+    }
+
+    private string EditionArchive(TwinEdition edition,bool finished) =>
+        BiographyText("Fictional correspondence","Вымышленная переписка")+"   /   "+MatchDate(edition.On)+
+        "\n"+_world.Organizations[edition.Home.Group].Name+"  ·  "+CharacterName(edition.Home.Editor)+
+        "\n"+_world.Organizations[edition.Guest.Group].Name+"  ·  "+CharacterName(edition.Guest.Editor)+
+        "\n"+EditionCaption(edition.Credit)+"   /   "+ReadersResult(edition,finished);
+
+    private void ShowTwinEditions(Organization owner)
+    {
+        var peers=_simulator.EditionPartners(owner.Id);
+        if(peers.Count==0) return;
+        string T(string en,string ru)=>BiographyText(en,ru);
+        var other=_letterDesk is { } id && peers.Contains(id) ? id : peers[0];
+        string LabelOf(OrganizationId group)=>_world.Organizations.TryGetValue(group,out var entry)
+            ? entry.Name : InternationalExchangeCatalogue.NorthportAssemblyName;
+        var entries=_world.EditionsOf(owner.Id,other).ToArray();
+        var last=entries.LastOrDefault();
+        var today=_world.CurrentDate;
+        var link=PressLink.From(entries,today);
+        string label=T("Exchange stories by post","Обмен историями по почте");
+        if(last!=null) label+="   /   "+MatchDate(last.On)+" · "+ReadersResult(last,!link.Pending);
+        SeasonLink(_exchangeLead,(_readingOpen ? "−  " : "+  ")+label,"readings-open",()=>
+        {
+            _readingOpen=!_readingOpen;
+            RefreshInternationalSection();
+        });
+        if(!_readingOpen) return;
+        var panels=Columns(_exchangeLead,20);
+        var left=ColumnBody(panels);
+        var right=ColumnBody(panels);
+        if(peers.Count==1) EditorialLabel(left,LabelOf(other),24,Burgundy);
+        else
+        {
+            var choose=new OptionButton{Name="readings-peer",FitToLongestItem=false};
+            left.AddChild(choose);
+            foreach(var group in peers) choose.AddItem(LabelOf(group));
+            choose.Select(System.Array.IndexOf(peers.ToArray(),other));
+            choose.ItemSelected+=index=>{ _letterDesk=peers[(int)index]; RefreshInternationalSection(); };
+        }
+        var state=link.Rhythm switch
+        {
+            PressRhythm.InTouch=>T("In touch","На связи"),
+            PressRhythm.Irregular=>T("Fewer letters","Переписка редеет"),
+            PressRhythm.Dormant=>T("Correspondence paused","Перерыв в переписке"),
+            _=>T("First contact","Первое знакомство")
+        };
+        var bond=link.Friends ? T("Friends by post","Друзья по переписке") : T("Readings","Совместные чтения");
+        BoldLabel(left,$"{bond} · {link.Exchanges}   /   {state}",18,Burgundy).Name="readings-bond";
+        OverviewLabel(left,T("Each group reads the other’s letter at home. No trip or common political position is required.",
+            "Каждая группа читает письмо другой у себя дома. Ехать на матч или принимать общую позицию не нужно."),17,Ink);
+        if(last!=null)
+        {
+            OverviewLabel(left,EditionArchive(last,!link.Pending),17,Ink).Name="readings-receipt";
+            SeasonLink(left,T("Relationship history","История отношений"),"readings-contacts",()=>OpenRelationshipsFor(other));
+        }
+        if(_simulator.EditionOffer(owner.Id,other) is { } offer)
+        {
+            EditorialLabel(right,MatchDate(offer.On)+"   /   "+Money(offer.HomeCost),24,Burgundy).Name="readings-price";
+            OverviewLabel(right,offer.HomeName+"   ×   "+offer.GuestName+"\n"+
+                T("Each desk pays for its own evening. The named readers must attend.",
+                    "Каждая группа оплачивает свой вечер. Оба редактора должны прийти."),17,Ink);
+            int against=offer.Home.SeparateOnly;
+            int total=offer.Home.Consulted;
+            OverviewLabel(right,T($"Our readers asking for separate titles · {against} of {total}",
+                $"За раздельные выпуски у нас · {against} из {total}"),17,Ink).Name="readings-views";
+            void Sign(PressCredit credit)
+            {
+                var confirm=AddButton(right,EditionCaption(credit)+"  ·  −"+Money(offer.HomeCost),()=>RunCultureAction(()=>
+                {
+                    if(_simulator.EditionOffer(owner.Id,other)!=offer)
+                        return T("The proposal has changed. Check both readings.","Предложение изменилось. Сверьте обе встречи.");
+                    var edition=_simulator.PublishTogether(offer,credit);
+                    return ReadersResult(edition,false)+" · "+MatchDate(edition.On);
+                }));
+                confirm.Name="readings-"+credit;
+                confirm.Disabled=!offer.CanPay;
+            }
+            Sign(PressCredit.Separate);
+            if(offer.SharedAllowed) Sign(PressCredit.Shared);
+            OverviewLabel(right,!offer.CanPay ? T("Insufficient ordinary cash.","В обычной кассе не хватает денег.") :
+                offer.SharedAllowed ? T("A joint title earns more trust but a missed delivery costs more credibility.",
+                    "Общий заголовок укрепит доверие, но срыв сильнее ударит по репутации.") :
+                T("The groups have not agreed on a joint title. Separate copies can go ahead.",
+                    "Общую шапку пока не согласовали. Можно обменяться отдельными выпусками."),17,MutedInk);
+        }
+        else
+        {
+            string note=link.Pending ? T("Both evenings paid. Check the result after the reading.",
+                "Оба вечера оплачены. Итог появится после чтений.") :
+                link.Reopen>today ? T("Write again from ","Снова можно написать с ")+MatchDate(link.Reopen.Value) :
+                T("No agreement yet. Both groups need a free date, a reader, a second helper and funds.",
+                  "Пока нет договорённости. Обеим группам нужны свободная дата, чтец, помощник и деньги.");
+            OverviewLabel(right,note,18,Ink).Name="readings-wait";
+        }
+        Rule(_exchangeLead,Ink,1);
+    }
+
     private void ShowPassageQuote(Organization owner)
     {
         if (_world.CoastOn(_world.CurrentDate) is not { } current) return;

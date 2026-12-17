@@ -1,0 +1,81 @@
+using Terrace.Core;
+
+namespace Terrace.Persistence;
+
+public sealed partial class JsonCampaignStore
+{
+    private static void LoadTwinEditions(CampaignSnapshot snapshot,WorldState world)
+    {
+        var papers=world.History.Where(h=>h.Type is TwinEdition.Opened or TwinEdition.Done).ToArray();
+        if(snapshot.TwinEditions is not {Count:>0} series)
+        {
+            if(papers.Length>0 || snapshot.FormatVersion==TwinEditionVersion)
+                throw new InvalidDataException("A paired reading is missing.");
+            return;
+        }
+        if(snapshot.FormatVersion<TwinEditionVersion) throw new InvalidDataException("Unexpected paired readings.");
+        var index=IndexFor(world);
+        var used=new HashSet<CommunityEventId>();
+        var checkedIds=new HashSet<EventId>();
+        var calendar=world.CommunityEvents.ToDictionary(e=>e.Id);
+        void Check(HistoricalEvent proof)
+        {
+            if(proof.Id.Value==Guid.Empty || !checkedIds.Add(proof.Id) || index.History[proof.Id].Count()!=1 ||
+                index.History[proof.Id].Single() is not {RestrictedTo:{ } readers} actual ||
+                actual.Date!=proof.Date || actual.Description!=proof.Description || actual.Type!=proof.Type ||
+                actual.Provenance!=proof.Provenance || !readers.SequenceEqual(proof.RestrictedTo!) ||
+                !actual.RelatedEntityIds.SequenceEqual(proof.RelatedEntityIds))
+                throw new InvalidDataException("Inconsistent two-desk record or visibility.");
+        }
+        CommunityEvent Meeting(EditionDesk desk,TwinEdition issue)
+        {
+            if(!world.Organizations.ContainsKey(desk.Group) || !used.Add(desk.Meeting) ||
+                !calendar.TryGetValue(desk.Meeting,out var item) || item.OrganizationId!=desk.Group ||
+                item.Kind!=CommunityEventKind.Culture || item.Scale!=CommunityEventScale.Local ||
+                item.FundId!=null || item.ScheduledOn!=issue.Booked || item.EventDate!=issue.On ||
+                item.Cost!=FleetbogenPress.MeetingPrice(FleetbogenPress.Terms(world,desk.Group,item.Kind,item.Scale,
+                    issue.Booked,issue.On)) ||
+                item.RequiredParticipants!=2 || !world.Characters.TryGetValue(desk.Editor,out var editor) ||
+                editor.Age(issue.On)<18 || desk.Consulted<2 || desk.Consulted>world.Characters.Count ||
+                desk.SeparateOnly<0 || desk.SeparateOnly>=desk.Consulted ||
+                issue.Credit==PressCredit.Shared && desk.SeparateOnly*2>=desk.Consulted ||
+                index.Transactions[item.TransactionId].Count()!=1 ||
+                !index.Transactions[item.TransactionId].Any(t=>t.Category=="Community event" && t.Destination==item.Name &&
+                    t.Amount==-item.Cost && t.Source==desk.Group.Value.ToString() && t.Date==issue.Booked) ||
+                !index.History[item.SchedulingHistoryId].Any(h=>h.Date==issue.Booked &&
+                    h.RelatedEntityIds.Contains(item.Id.Value) && h.RelatedEntityIds.Contains(item.TransactionId)) ||
+                item.Outcome is { } result && !index.History[result.HistoryId].Any(h=>h.Date==issue.On &&
+                    h.Type=="CommunityEventResolved" && h.RelatedEntityIds.Contains(item.Id.Value)))
+                throw new InvalidDataException("A local reading needs its own editor, vote, meeting and payment.");
+            return item;
+        }
+        foreach(var issue in series)
+        {
+            if(issue?.Home==null || issue.Guest==null || issue.Home.Editor==issue.Guest.Editor ||
+                issue.Booked>world.CurrentDate || !Enum.IsDefined(issue.Credit) ||
+                world.TwinEditions.LastOrDefault()?.Booked>issue.Booked)
+                throw new InvalidDataException("Invalid pair of desks.");
+            var home=Meeting(issue.Home,issue);
+            var guest=Meeting(issue.Guest,issue);
+            var previous=world.EditionsOf(issue.Home.Group,issue.Guest.Group).ToArray();
+            var link=PressLink.From(previous,issue.Booked);
+            if(world.CountryOf(world.Organizations[issue.Home.Group].ClubId) is not { } a ||
+                world.CountryOf(world.Organizations[issue.Guest.Group].ClubId) is not { } b || a.Id==b.Id ||
+                issue.Previous!=previous.LastOrDefault()?.Receipt || link.Pending || link.Reopen>issue.Booked ||
+                issue.On.DayNumber-issue.Booked.DayNumber<link.Lead ||
+                issue.On.DayNumber-issue.Booked.DayNumber>30)
+                throw new InvalidDataException("The readings do not follow the two desks' calendar.");
+            Check(issue.Paper(home,guest,false));
+            if(issue.On<=world.CurrentDate)
+            {
+                if(issue.Receipt==null || issue.Result!=TwinEdition.Assess(home,guest,issue.Home,issue.Guest))
+                    throw new InvalidDataException("The editors did not deliver this edition.");
+                Check(issue.Paper(home,guest,true));
+            }
+            else if(issue.Result!=ReadingResult.Pending || issue.Receipt!=null)
+                throw new InvalidDataException("A future edition cannot have a receipt.");
+            world.TwinEditions.Add(issue);
+        }
+        if(checkedIds.Count!=papers.Length) throw new InvalidDataException("Unattached paired reading.");
+    }
+}

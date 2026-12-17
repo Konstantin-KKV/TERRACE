@@ -161,7 +161,8 @@ public sealed partial class JsonCampaignStore
     internal const int ParallelTextVersion = 132;
     internal const int CommunityPrintVersion = 133;
     internal const int BilingualProofVersion = 134;
-    public const int CurrentFormatVersion = BilingualProofVersion;
+    internal const int TwinEditionVersion = 135;
+    public const int CurrentFormatVersion = TwinEditionVersion;
 
     private static bool UsesTypefaces(WorldState world) => world.StandDesigns.Any(d =>
         d.Revisions.Any(r => r.Layers.Any(l => l.Typeface != StandTypeface.Campaign)));
@@ -200,7 +201,8 @@ public sealed partial class JsonCampaignStore
             StandMinutes = world.StandMinutes.Count==0 ? null : world.StandMinutes.ToList(),
             ArchiveLetters = world.ArchiveLetters.Count==0 ? null : world.ArchiveLetters.ToList(),
             Imprints = world.Imprints.Count==0 ? null : world.Imprints.ToList(),
-            FormatVersion = world.Career?.OralHistory?.Exists(p=>p.Bilingual(world))==true ? BilingualProofVersion
+            FormatVersion = world.TwinEditions.Count>0 ? TwinEditionVersion
+                : world.Career?.OralHistory?.Exists(p=>p.Bilingual(world))==true ? BilingualProofVersion
                 : world.Career?.OralHistory?.Exists(p=>OralLeaf.Local(p.Edition))==true ? CommunityPrintVersion
                 : world.Career?.OralHistory?.Exists(p=>p.Edition==OralEdition.Parallel)==true ? ParallelTextVersion
                 : world.Career?.WitnessPages is {Count:>0} ? WitnessPageVersion
@@ -349,6 +351,7 @@ public sealed partial class JsonCampaignStore
             Pantry = world.Pantry,
             PrintLessons = world.PrintLessons.Count == 0 ? null : world.PrintLessons,
             PrintStay = world.PrintStay,
+            TwinEditions = world.TwinEditions.Count>0 ? world.TwinEditions : null,
             CoastAgreements = world.CoastAgreements.Count == 0 ? null : world.CoastAgreements,
             CivicLife = world.CivicLife.Count == 0 ? null : world.CivicLife,
             ClubTransitions = world.ClubTransitions.Count == 0 ? null : world.ClubTransitions,
@@ -856,6 +859,7 @@ public sealed partial class JsonCampaignStore
         RestoreStandMinutes(snapshot,world);
         RestoreArchiveLetters(snapshot,world);
         RestoreImprints(snapshot,world);
+        LoadTwinEditions(snapshot,world);
         ValidateOralHistory(world,snapshot.FormatVersion);
         ValidateOfficeAnswers(world,snapshot.FormatVersion);
         ValidatePortfolioLessons(world,snapshot.FormatVersion);
@@ -1605,6 +1609,8 @@ public sealed partial class JsonCampaignStore
         public List<ArchiveLetter>? ArchiveLetters { get; init; }
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         public List<YearbookImprint>? Imprints { get; init; }
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public List<TwinEdition>? TwinEditions { get; init; }
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         public List<CoastAgreement>? CoastAgreements { get; init; }
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]

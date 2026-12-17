@@ -388,6 +388,7 @@ public partial class MainScene
         ClearChildren(_exchangeLead);
         OverviewLabel(_exchangeLead, ExchangeUi("lead-kicker"), 17, Burgundy);
         ShowPassageQuote(owner);
+        ShowTwinEditions(owner);
         ShowLeaseAccount(owner);
 
         // The national friendly is on everyone's calendar, so another organizer's fixture can also await this group's booking.

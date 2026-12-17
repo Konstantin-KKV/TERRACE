@@ -581,6 +581,17 @@ public sealed partial class CampaignSimulator
         var correspondence = MuseumCorrespondenceBetween(observerId, subjectId);
         below.AddRange(correspondence.Entries);
         evidence += correspondence.Contacts;
+        foreach(var issue in _world.EditionsOf(observerId,subjectId))
+        {
+            // Only parties to the agreement can see submissions or a missed delivery.
+            string a=Name(issue.Home.Editor), b=Name(issue.Guest.Editor);
+            var held=issue.Result==ReadingResult.Exchanged;
+            var key=held ? "letters-done" : issue.Result==ReadingResult.Pending ? "letters-agreed" : "letters-missed";
+            var title=held ? "Exchanged readings" : issue.Result==ReadingResult.Pending ? "Reading agreed" : "Incomplete exchange";
+            below.Add(new IcebergEntry($"{title} · {a} / {b}","Letters",issue.Receipt==null ? issue.Booked : issue.On)
+                {WordingKey=key,WordingValues=[a,b]});
+            if(held) evidence++;
+        }
 
         // Claims: only Credible/Confirmed ones shift the visible tier; unconfirmed ones define the possible range.
         var claims = ClaimsOf(observerId, subjectId);
