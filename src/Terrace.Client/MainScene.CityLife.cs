@@ -59,6 +59,20 @@ public partial class MainScene
         line+=" + "+_world.Characters[partner].Name+"   /   ";
         if(page.Edition==OralEdition.Parallel)
             line+=NeighbourhoodVoices.JointLanguage(_world,page.Host,partner)+"   /   ";
+        if(OralLeaf.Local(page.Edition))
+        {
+            var limit=page.Day.AddDays(page.Lifetime());
+            var pending=_world.CurrentDate>limit ? BiographyText("expired","срок истёк")
+                : BiographyText("by ","до ")+LongDate(limit);
+            if(page.Edition==OralEdition.ParcelList)
+                return line+(page.FirstUse(_world,page.Host) is { } drive
+                    ? BiographyText("Four extra food parcels · ","Четыре дополнительных набора · ")+LongDate(drive.EventDate)
+                    : BiographyText("Food drive · ","Сбор продуктов · ")+pending);
+            string Reading(CharacterId id) => _world.Characters[id].Name+" · "+
+                (page.FirstUse(_world,id) is { } use ? LongDate(use.EventDate) : pending);
+            return BiographyText(subject.Title,subject.Ru)+BiographyText("   /   Separate readings · ","   /   Отдельные чтения · ")+
+                Reading(page.Host)+"   /   "+Reading(partner);
+        }
         if(page.FirstReading(_world) is { } evening)
             return line+BiographyText("Read together on ","Прочитали вместе ")+LongDate(evening.EventDate)+
                 BiographyText(" · +2 stories"," · +2 истории");
@@ -67,10 +81,11 @@ public partial class MainScene
         return line+BiographyText("Read together by ","Совместное чтение до ")+LongDate(page.Day.AddDays(OralLeaf.Days));
     }
 
-    private void PrintTestimony(VBoxContainer parent,OralLeaf page,string key)
+    private void PrintTestimony(VBoxContainer parent,OralLeaf page,string key,CommunityEventId? exhibit=null)
     {
         void Quote(CharacterId id,string part)
         {
+            if(exhibit!=null && (page.Edition==OralEdition.ParcelList || page.FirstUse(_world,id)?.Id!=exhibit)) return;
             if(NeighbourhoodVoices.Public(_world,id) is not {Memory:not null} witness) return;
             var text=BiographyText("“"+witness.Memory+"”","«"+witness.MemoryRu+"»");
             if(page.Edition==OralEdition.Parallel)
@@ -83,6 +98,12 @@ public partial class MainScene
 
     private string LocalPrintContext(string city) => city switch
     {
+        "Glasgow"=>BiographyText(
+            "Celtic grew out of relief work in the East End, among families with Irish roots. Rangers remember four young founders from 1872.",
+            "У истоков «Селтика» в Ист-Энде стояла помощь бедным, в том числе семьям из Ирландии. В «Рейнджерс» помнят четырёх юношей, основавших клуб в 1872 году."),
+        "Belfast"=>BiographyText(
+            "East Belfast has Glentoran. Off the Falls Road, a supporters’ museum preserves the green and white hoops of Belfast Celtic, who left the league in 1949.",
+            "На востоке города играет «Гленторан». У Фолс-роуд болельщики хранят в музее память о бело-зелёных полосах «Белфаст Селтик». Клуб покинул лигу в 1949 году."),
         "Barcelona"=>BiographyText("In 1919 a Barcelona supporters’ group asked for a space to hold a dance.",
             "В 1919 году болельщики в Барселоне попросили у клуба помещение для танцев."),
         "Bilbao" or "Donostia / San Sebastián"=>BiographyText(
@@ -129,8 +150,21 @@ public partial class MainScene
                         $"Для расшифровки нужен ещё час и язык {lang} в профиле."),17,MutedInk);
             }
             OverviewLabel(desk,name+"   /   "+DisclosedProfile(partner)+BiographyText(
-                " · Trust +2. Two extra stories if both speak at the same group story evening within 42 days.",
-                " · Доверие +2. Если оба придут на вечер историй группы за 42 дня, в архиве появятся две истории."),17,Ink);
+                " · Trust +2. Two voices · +2 stories if both speak at the same story evening within 42 days.",
+                " · Доверие +2. «Два голоса» добавят две истории, если оба выступят в один вечер за 42 дня."),17,Ink);
+            if(title.LocalEdition is { } local && _simulator.InterviewOffer(local) is { } offer)
+            {
+                bool bags=local==OralEdition.ParcelList;
+                Choice(offer,(bags ? BiographyText("Shopping list · −","Список покупок · −")
+                    : BiographyText("Separate slips · −","Два листка · −"))+Money(offer.Fee));
+                var text=bags ? BiographyText(
+                    "Print only the shopping list. If both help at a food drive within 14 days, four more bags reach the depot. The stories stay private.",
+                    "Печатаем только список. Если за 14 дней оба придут на сбор продуктов, соберут ещё четыре набора. Рассказы останутся в тетради.")
+                    : BiographyText(
+                    "Each speaker can read once within 42 days, on different nights if needed. Only the words read aloud enter the museum.",
+                    "За 42 дня каждый может выступить один раз. Вечера могут быть разными. В музей попадёт только прочитанное вслух.");
+                OverviewLabel(desk,text,17,Ink).Name="city-print-terms";
+            }
             if(!shared.Affordable) OverviewLabel(desk,CityReason(CityBlock.Funds),17,Burgundy);
         }
         else OverviewLabel(desk,BiographyText("A joint copy needs permission from two people at the table.",
@@ -415,7 +449,12 @@ public partial class MainScene
             Rule(calendar,Burgundy,1);
             OverviewLabel(calendar,LongDate(pageProof.Day)+"   /   "+InterviewCaption(pageProof),18,Ink).Name="oral-latest";
             if(pageProof.Payment is { } payment)
-                SeasonLink(calendar,BiographyText("Second copy","Второй экземпляр")+"   −"+Money(OralLeaf.Charge(pageProof.Edition)),"oral-payment",()=>
+                SeasonLink(calendar,(pageProof.Edition switch
+                {
+                    OralEdition.ParcelList=>BiographyText("Shopping list","Список покупок"),
+                    OralEdition.SeparateSlips=>BiographyText("Separate slips","Два листка"),
+                    _=>BiographyText("Second copy","Второй экземпляр")
+                })+"   −"+Money(OralLeaf.Charge(pageProof.Edition)),"oral-payment",()=>
                 {
                     ReadPaper(_journalDesk,"personal-money");
                     _showStoryPayment?.Invoke(payment);

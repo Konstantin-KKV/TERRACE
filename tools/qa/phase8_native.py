@@ -46,6 +46,10 @@ CASES = {
     "stayout": ("circuit","COMPACT",["--berezina","--minutes","--second"]),
     "twovoices": ("circuit","INTERVIEW",["--neretva","--interview"]),
     "notebook": ("circuit","INTERVIEW",["--neretva","--lights","--interview"]),
+    "bags": ("circuit","CITY PRINT",["--firth", "--city-print"]),
+    "leaves": ("circuit","CITY PRINT",["--lough", "--city-print"]),
+    "hems": ("circuit","CITY PRINT",["--firth", "--city-print", "--lights"]),
+    "pole": ("circuit","CITY PRINT",["--lough", "--city-print", "--lights"]),
     "gantry": ("circuit","CHANNEL",["--firth"]),
     "loom": ("circuit","CHANNEL",["--firth","--lights"]),
     "buoy": ("circuit","CHANNEL",["--firth","--second"]),
@@ -276,6 +280,7 @@ SHIRT_RECEIPTS = "SHIRT PROVENANCE PASS {lang} {size} 3 receipts, fee 3 + 3, pur
 ROOT_IMAGES = ["01-memory","02-cities","03-day","04-choice"]
 CLUB_IMAGES = ["01-ground","02-choice","03-ticket","05-visit","06-pause","07-proof"]
 NERETVA_IMAGES = ["01-register","02-choice","03-launch","04-headquarters","05-reloaded","06-atlas","07-career","08-local"]
+CITY_PRINT_IMAGES = NERETVA_IMAGES + ["12-table","13-copy","13-reopened","14-programme","15-museum"]
 PARALLEL_IMAGES = NERETVA_IMAGES + ["06a-sheet","06b-crossing","09-languages","10-marks","11-private","12-table","13-copy","13-reopened","14-programme","15-museum"]
 INTERVIEW_IMAGES = NERETVA_IMAGES + ["09-words","10-print","11-copy","12-diary","13-reopened","14-programme","15-museum"]
 FLEET_IMAGES = ["01-register","02-choice","03-launch","04-headquarters","05-reloaded","06-statements",
@@ -317,6 +322,10 @@ PROOFS = {
     "stayout": (["COMPACT PASS {lang} {size} start=Slutsk evenings=2 cost=70 reload=2 held"],COMPACT_IMAGES),
     "twovoices": (["INTERVIEW PASS {lang} {size} start=Luk private=2 visit=1 shift=1 copies=1 reload=3"],INTERVIEW_IMAGES),
     "notebook": (["INTERVIEW PASS {lang} {size} start=Svjetlo private=2 visit=1 shift=1 copies=0 reload=3"],INTERVIEW_IMAGES),
+    "bags": (["CITY PRINT PASS {lang} {size} start=Riveters private=0 debit=3 reload=3"],CITY_PRINT_IMAGES),
+    "leaves": (["CITY PRINT PASS {lang} {size} start=Shuttle private=0 debit=6 reload=3"],CITY_PRINT_IMAGES),
+    "hems": (["CITY PRINT PASS {lang} {size} start=Loom private=1 debit=0 reload=3"],CITY_PRINT_IMAGES),
+    "pole": (["CITY PRINT PASS {lang} {size} start=Rivet private=1 debit=0 reload=3"],CITY_PRINT_IMAGES),
     "gantry": (["CHANNEL PASS {lang} {size} start=Riveters teams=16 games=210 member=1 reload=2"],NERETVA_IMAGES),
     "loom": (["CHANNEL PASS {lang} {size} start=Loom teams=16 games=210 member=1 reload=2"],NERETVA_IMAGES),
     "buoy": (["CHANNEL PASS {lang} {size} start=Buoy teams=16 games=210 member=1 reload=2"],NERETVA_IMAGES),

@@ -1,0 +1,99 @@
+{
+  "schema": 1,
+  "circuit": "terrace-lough",
+  "fictional": [
+    {
+      "slot": 701,
+      "club": "10000000-0000-0008-0007-000000000001",
+      "title": "Two halves of a programme",
+      "ru": "Две половины программки",
+      "question": "One copy went home on the last bus. Can each owner tell their half on a different night?",
+      "questionRu": "Один экземпляр уехал на последнем автобусе. Можно прочитать две истории в разные вечера?",
+      "voices": [
+        {
+          "index": 0,
+          "publicCultures": [
+            "Irish",
+            "Belfast"
+          ],
+          "allowsSecondCopy": true,
+          "nationalIdentity": "Northern Irish",
+          "memory": "Mine has the score in pencil and a green ribbon sewn through it. My father kept it for the ribbon. I kept it for his handwriting.",
+          "memoryRu": "На моей половине карандашом записан счёт и пришита зелёная лента. Отец хранил её из-за ленты. А я храню из-за его почерка."
+        },
+        {
+          "index": 1,
+          "publicCultures": [
+            "Ulster Scots",
+            "Belfast"
+          ],
+          "allowsSecondCopy": true,
+          "nationalIdentity": "Northern Irish and British",
+          "memory": "The other half has the East Belfast bus stops on it. I can bring it on Tuesdays. Bríd works until nine.",
+          "memoryRu": "На другой половине записаны остановки в восточном Белфасте. По вторникам могу её принести. Брид работает до девяти."
+        },
+        {
+          "index": 2,
+          "publicCultures": [
+            "Belfast"
+          ],
+          "allowsSecondCopy": false,
+          "nationalIdentity": "Irish"
+        },
+        {
+          "index": 3,
+          "publicCultures": [
+            "Irish"
+          ],
+          "allowsSecondCopy": false,
+          "nationalIdentity": "British"
+        }
+      ],
+      "localEdition": "SeparateSlips"
+    },
+    {
+      "slot": 702,
+      "club": "10000000-0000-0008-0007-000000000002",
+      "title": "The empty flagpole",
+      "ru": "Пустой флагшток",
+      "question": "What belongs in the caption if two people remember different flags?",
+      "questionRu": "Что написать под снимком, если двое помнят разные флаги?",
+      "voices": [
+        {
+          "index": 0,
+          "publicCultures": [
+            "Belfast"
+          ],
+          "allowsSecondCopy": false,
+          "nationalIdentity": "British",
+          "memory": "He remembers a flag. I remember a bare pole and the clink of the rope on it. Leave my name off the print.",
+          "memoryRu": "Он помнит флаг. Я помню голый флагшток и как о него стучала верёвка. Не печатай моё имя."
+        },
+        {
+          "index": 1,
+          "publicCultures": [
+            "Belfast"
+          ],
+          "allowsSecondCopy": true,
+          "nationalIdentity": "Irish and Northern Irish",
+          "memory": "We sat behind the same goal. I marked the year on the back of the photo so we could check it later.",
+          "memoryRu": "Мы сидели за одними воротами. Я подписал год на обороте фотографии, чтобы потом можно было проверить."
+        },
+        {
+          "index": 2,
+          "publicCultures": [
+            "Irish",
+            "Ulster Scots"
+          ],
+          "allowsSecondCopy": false,
+          "nationalIdentity": "Northern Irish"
+        },
+        {
+          "index": 3,
+          "publicCultures": [],
+          "allowsSecondCopy": false
+        }
+      ]
+    }
+  ]
+}

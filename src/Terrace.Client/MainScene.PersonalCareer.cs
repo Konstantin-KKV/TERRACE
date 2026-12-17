@@ -2494,6 +2494,8 @@ public partial class MainScene
             SectionPass.Charge => BiographyText("Sporting society ticket","Билет на секцию"),
             "Joint cover share" => BiographyText("Co-author share","Доля соавтора"),
             HouseholdMove.Fee => BiographyText("Moving fare","Расходы на переезд"),
+            OralLeaf.ListFee => BiographyText("Shopping list print","Печать списка покупок"),
+            OralLeaf.SlipsFee => BiographyText("Separate reading slips","Два листка для чтений"),
             OralLeaf.Fee => BiographyText("Second interview copy","Второй экземпляр интервью"),
             CityVisit.Fee => BiographyText("City session","Встреча в городе"),
             IndependentPublication.TransferLabel => BiographyText("Independent zine", "Независимый фанзин"),

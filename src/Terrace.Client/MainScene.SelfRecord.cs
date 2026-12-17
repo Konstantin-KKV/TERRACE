@@ -41,6 +41,9 @@ public partial class MainScene
 
     private string LocalCulture(string value) => !_russian ? value : value switch
     {
+        "Irish"=>"Ирландская","Scottish"=>"Шотландская","British"=>"Британская",
+        "Northern Irish"=>"Североирландская","Ulster Scots"=>"Ольстерско-шотландская",
+        "Glaswegian"=>"Глазго","Belfast"=>"Белфаст",
         "Catalan"=>"Каталонская","Basque"=>"Баскская","Spanish"=>"Испанская","Aranese"=>"Аранская",
         "Bosnian"=>"Боснийская","Bosniak"=>"Босняцкая","Serbian"=>"Сербская","Croatian"=>"Хорватская",
         "Yugoslav"=>"Югославская","Herzegovinian"=>"Герцеговинская", _=>AtlasCityLabel(value)
@@ -52,9 +55,7 @@ public partial class MainScene
         var row=new HFlowContainer();
         column.AddChild(row);
         int index=0;
-        IReadOnlyList<string> suggestions=languages ? NeighbourhoodVoices.IbaiLanguages :
-            _world.CircuitOrigin?.Key==SymbolRegistry.Ibai?NeighbourhoodVoices.IbaiCultures:
-            NeighbourhoodVoices.Suggestions;
+        var suggestions=NeighbourhoodVoices.OfferedTerms(_world.CircuitOrigin?.Key,languages);
         foreach(var term in suggestions)
         {
             var word=languages?term:LocalCulture(term);
@@ -97,10 +98,15 @@ public partial class MainScene
         if (visible.Belonging != LocalIdentity.Unspecified) lines.Add(Places()[(int)visible.Belonging]);
         if (visible.Cultures.Count!=0) lines.Add(string.Join(", ",NeighbourhoodVoices.Public(_world,id)==null
             ? visible.Cultures : visible.Cultures.Select(LocalCulture)));
+        if (visible.Cultures.Count!=0 && NeighbourhoodVoices.Public(_world,id)!=null)
+            lines[^1]=BiographyText("Culture · ","Культура · ")+lines[^1];
         if (NeighbourhoodVoices.Public(_world,id)?.NationalIdentity is { } nation)
         {
             var name=nation switch
             {
+                "Irish"=>"Ирландия","British"=>"Британия","Scottish"=>"Шотландия","Northern Irish"=>"Северная Ирландия",
+                "Irish and Scottish"=>"Ирландия и Шотландия","Scottish and British"=>"Шотландия и Британия",
+                "Northern Irish and British"=>"Северная Ирландия и Британия","Irish and Northern Irish"=>"Ирландия и Северная Ирландия",
                 "Catalan"=>"Каталония", "Spanish"=>"Испания","Basque"=>"Страна Басков",
                 "Basque and Spanish"=>"Страна Басков и Испания", "Catalan and Spanish"=>"Каталония и Испания",
                 _=>nation

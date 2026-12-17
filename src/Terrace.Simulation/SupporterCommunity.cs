@@ -33,6 +33,8 @@ public sealed record CommunityEventPreview(CommunityEventTemplate Template, Date
     int ExpectedParticipants, int EstimatedImpact, IReadOnlyList<CommunityFundingOption> Funding)
 {
     public int StoriesFromInterviews { get; init; }
+    public int ParcelsFromList { get; init; }
+    public OralEdition? Edition { get; init; }
 }
 public sealed record CommunityVisit(DateOnly Date, string Name, string Venue, string Locality);
 public sealed record RankingCandidate(string Id, string Name, string Evidence, PlayerTier SimulationTier, PlayerTier? PlayerTier);
@@ -82,13 +84,17 @@ public sealed partial class CampaignSimulator
         var (roster, room) = CommunityVenueRoster(organization, template.Kind, date, scale, _world.CurrentDate, out _);
         var venue = room?.Place ?? organization.Seat ?? $"{LocalityOf(organization)} supporters' hall";
         var impact = ImpactOf(template, scale, roster, required, HasCommunityTradition(organization.Id, template.Kind)).Impact;
-        int interviews=roster.Count<required ? 0 : InterviewStories(organization.Id,template.Kind,date,roster);
+        var interviews=roster.Count<required ? default : InterviewContribution(organization.Id,template.Kind,date,roster);
         if (roster.Count >= required)
             impact += CommunityRoomStoryBonus(room) + FleetbogenPress.Interviews(_world,organization.Id,roster,
                 FleetbogenPress.Terms(_world,organization.Id,template.Kind,scale,_world.CurrentDate,date))
-                + interviews;
+                + interviews.Amount;
         return new CommunityEventPreview(template, date, venue, cost, required, roster.Count, impact, funding)
-            { StoriesFromInterviews=interviews };
+            {
+                StoriesFromInterviews=template.Kind==CommunityEventKind.Culture ? interviews.Amount : 0,
+                ParcelsFromList=template.Kind==CommunityEventKind.Charity ? interviews.Amount : 0,
+                Edition=interviews.Edition
+            };
     }
 
     public const int FitOutStoryBonus = 2;
@@ -244,7 +250,7 @@ public sealed partial class CampaignSimulator
             if (result == CommunityEventResult.Completed)
                 impact += CommunityRoomStoryBonus(room) + FleetbogenPress.Interviews(_world,organization.Id,roster,
                     FleetbogenPress.Terms(_world,organization.Id,item.Kind,item.Scale,item.ScheduledOn,date))
-                    + InterviewStories(organization.Id,item.Kind,date,roster);
+                    + InterviewContribution(organization.Id,item.Kind,date,roster).Amount;
             var description = result == CommunityEventResult.Understaffed
                 ? $"{item.Name} at {item.Venue} was understaffed. {roster.Count} of {item.RequiredParticipants} participants arrived."
                 : $"{item.Name} at {item.Venue} had {roster.Count} participants. Result: {impact} {template.ImpactLabel}."
@@ -277,6 +283,11 @@ public sealed partial class CampaignSimulator
             {
                 Outcome = new CommunityEventOutcome(date, result, roster.ToArray(), impact, place, history.Id, collectibleId, traditionId)
             };
+            if (result==CommunityEventResult.Completed && _world.Career?.OralHistory is { } pages)
+                foreach(var leaf in pages.Where(p=>p.Group==item.OrganizationId && OralLeaf.Local(p.Edition) &&
+                    date>p.Day && date.DayNumber-p.Day.DayNumber<=p.Lifetime()))
+                    foreach(var receipt in leaf.UseReceipts(_world))
+                        if(receipt.RelatedEntityIds.ElementAt(1)==item.Id.Value) _world.History.Add(receipt);
             if (pair != null && result == CommunityEventResult.Completed) CreditPrintLesson(pair,_world.CommunityEvents[index]);
             TeachCommunityHost(organization, _world.CommunityEvents[index], template.Skill);
             OfferArchiveCustody(_world.CommunityEvents[index]);

@@ -1,0 +1,98 @@
+{
+  "schema": 1,
+  "circuit": "terrace-firth",
+  "fictional": [
+    {
+      "slot": 601,
+      "club": "10000000-0000-0008-0006-000000000001",
+      "title": "Four paper bags",
+      "ru": "Четыре пакета",
+      "question": "Can we print the shopping list and leave the addresses in the kitchen?",
+      "questionRu": "Напечатаем список покупок, а адреса оставим на кухне?",
+      "voices": [
+        {
+          "index": 0,
+          "publicCultures": [
+            "Irish",
+            "Glaswegian"
+          ],
+          "allowsSecondCopy": true,
+          "nationalIdentity": "Scottish",
+          "memory": "Mum came over from Donegal. She kept four paper bags by the cooker. Write down what fits in one, not who took it.",
+          "memoryRu": "Мама переехала из Донегола. Держала у плиты четыре бумажных пакета. Запишите, что влезает в один. А кто забрал, не пишите."
+        },
+        {
+          "index": 1,
+          "publicCultures": [
+            "Scottish"
+          ],
+          "allowsSecondCopy": true,
+          "nationalIdentity": "Scottish and British",
+          "memory": "We had thirty tins of beans and no tin opener. The next week I put the list on the turnstile.",
+          "memoryRu": "У нас было тридцать банок фасоли и ни одного консервного ножа. Через неделю я повесил список на турникете."
+        },
+        {
+          "index": 2,
+          "publicCultures": [
+            "Scottish",
+            "Irish"
+          ],
+          "allowsSecondCopy": false,
+          "nationalIdentity": "Irish and Scottish"
+        },
+        {
+          "index": 3,
+          "publicCultures": [],
+          "allowsSecondCopy": false
+        }
+      ],
+      "localEdition": "ParcelList"
+    },
+    {
+      "slot": 602,
+      "club": "10000000-0000-0008-0006-000000000002",
+      "title": "Four names in the hem",
+      "ru": "Четыре имени на подгибе",
+      "question": "Which names belong on the banner when only four people signed the order?",
+      "questionRu": "Кого вышить на полотнище, если заказ подписали всего четверо?",
+      "voices": [
+        {
+          "index": 0,
+          "publicCultures": [
+            "Glaswegian"
+          ],
+          "allowsSecondCopy": false,
+          "nationalIdentity": "British",
+          "memory": "I stitched the names of the four who ordered it. My gran turned it over and showed me twelve different knots. Keep that bit between us.",
+          "memoryRu": "Я вышил имена четверых, кто сделал заказ. Бабушка перевернула ткань и показала мне двенадцать разных узелков. Пусть это останется между нами."
+        },
+        {
+          "index": 1,
+          "publicCultures": [
+            "Irish",
+            "Scottish"
+          ],
+          "allowsSecondCopy": true,
+          "nationalIdentity": "Scottish",
+          "memory": "I still come to mend it on Mondays. There is a place for my name under the date.",
+          "memoryRu": "Я до сих пор хожу по понедельникам чинить полотнище. Под датой есть место и для моего имени."
+        },
+        {
+          "index": 2,
+          "publicCultures": [
+            "Glaswegian"
+          ],
+          "allowsSecondCopy": false
+        },
+        {
+          "index": 3,
+          "publicCultures": [
+            "Scottish"
+          ],
+          "allowsSecondCopy": false,
+          "nationalIdentity": "Irish"
+        }
+      ]
+    }
+  ]
+}

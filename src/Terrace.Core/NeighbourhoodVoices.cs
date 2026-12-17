@@ -8,13 +8,13 @@ namespace Terrace.Core;
 /// independent of both a cultural description and a person's other views.</summary>
 public sealed record NeighbourhoodVoice(IReadOnlyList<string> PublicCultures,bool AllowsSecondCopy,string? Memory,string? MemoryRu,
         string? Language=null,string? Original=null,int? Autonomy=null,string? NationalIdentity=null);
-public sealed record OralSubject(OrganizationId Group,ClubId Club,string Title,string Ru,string Question,string QuestionRu);
+public sealed record OralSubject(OrganizationId Group,ClubId Club,string Title,string Ru,string Question,string QuestionRu,OralEdition? LocalEdition);
 public static class NeighbourhoodVoices
 {
     private sealed record Author([property:JsonRequired] int Index,string[] PublicCultures,
         [property:JsonRequired] bool AllowsSecondCopy,string? Memory,string? MemoryRu,
         string? Language=null,string? Original=null,int? Autonomy=null,string? NationalIdentity=null);
-    private sealed record Workshop(int Slot,Guid Club,string Title,string Ru,string Question,string QuestionRu,Author[] Voices);
+    private sealed record Workshop(int Slot,Guid Club,string Title,string Ru,string Question,string QuestionRu,Author[] Voices,string? LocalEdition=null);
     private sealed record Book(int Schema,string Circuit,Workshop[] Fictional);
     private static readonly Dictionary<OrganizationId,OralSubject> Subjects=new();
     private static readonly Dictionary<CharacterId,(OrganizationId Group,NeighbourhoodVoice Card)> People=new();
@@ -28,12 +28,34 @@ public static class NeighbourhoodVoices
     {
         "Bosnian","Bosniak","Serbian","Croatian","Yugoslav","Herzegovinian","Mostar","Sarajevo","Banja Luka"
     });
-    public static bool Available(WorldState world) => world.CircuitOrigin?.Key is Neretva or SymbolRegistry.Ibai;
+    public const string Firth="terrace-firth", Lough="terrace-lough";
+    private static readonly IReadOnlyList<string> ClydeCultures=Array.AsReadOnly(new[]{"Scottish","Irish","Glaswegian","British"});
+    private static readonly IReadOnlyList<string> LaganCultures=Array.AsReadOnly(new[]{"Irish","Northern Irish","British","Ulster Scots","Belfast"});
+    private static readonly IReadOnlyList<string> ClydeLanguages=Array.AsReadOnly(new[]{"English","Scots","Gàidhlig"});
+    private static readonly IReadOnlyList<string> LaganLanguages=Array.AsReadOnly(new[]{"English","Gaeilge","Ulster Scots"});
+    public static IReadOnlyList<string> OfferedTerms(string? key,bool languages) => key switch
+    {
+        Firth=>languages ? ClydeLanguages : ClydeCultures,
+        Lough=>languages ? LaganLanguages : LaganCultures,
+        SymbolRegistry.Ibai=>languages ? IbaiLanguages : IbaiCultures,
+        Neretva when !languages=>Suggestions,
+        _=>Array.Empty<string>()
+    };
+    public static bool Available(WorldState world) => OfferedTerms(world.CircuitOrigin?.Key,false).Count!=0;
+    private static bool ValidIdentity(string key,string? name) => name==null || key switch
+    {
+        Firth=>name is "Irish" or "Scottish" or "British" or "Scottish and British" or "Irish and Scottish",
+        Lough=>name is "Irish" or "Northern Irish" or "British" or "Northern Irish and British" or "Irish and Northern Irish",
+        SymbolRegistry.Ibai=>name is "Basque" or "Catalan" or "Spanish" or "Basque and Spanish" or "Catalan and Spanish",
+        _=>false
+    };
 
     static NeighbourhoodVoices()
     {
         Load("neighbourhoods-v1.json",Neretva,Suggestions);
         Load("neighbourhoods-ibai-v1.json",SymbolRegistry.Ibai,IbaiCultures);
+        Load("neighbourhoods-firth-v1.json",Firth,ClydeCultures);
+        Load("neighbourhoods-lough-v1.json",Lough,LaganCultures);
     }
 
     private static void Load(string file,string key,IReadOnlyList<string> cultures)
@@ -53,11 +75,18 @@ public static class NeighbourhoodVoices
         {
             var owner=EditorialRegister.Group(crew.Slot);
             var team=new ClubId(crew.Club);
+            OralEdition? local=crew.LocalEdition switch
+            {
+                null=>null,
+                nameof(OralEdition.ParcelList) when key==Firth=>OralEdition.ParcelList,
+                nameof(OralEdition.SeparateSlips) when key==Lough=>OralEdition.SeparateSlips,
+                _=>throw new InvalidDataException("Unknown local print offer.")
+            };
             if(crew.Slot is <1 or >9999 || crew.Voices is not {Length:>=2 and <=99} ||
                 pack.AssociationOn(team,pack.Epoch)==null ||
                 new[]{crew.Title,crew.Ru,crew.Question,crew.QuestionRu}.Any(s=>string.IsNullOrWhiteSpace(s) ||
                     s.Length>220 || s.Any(char.IsControl)) ||
-                !Subjects.TryAdd(owner,new(owner,team,crew.Title,crew.Ru,crew.Question,crew.QuestionRu)))
+                !Subjects.TryAdd(owner,new(owner,team,crew.Title,crew.Ru,crew.Question,crew.QuestionRu,local)))
                 throw new InvalidDataException("Unknown neighbourhood or missing interview question.");
             Circuits.Add(owner,key);
             foreach(var voice in crew.Voices)
@@ -69,7 +98,7 @@ public static class NeighbourhoodVoices
                     (voice.Original==null)!=(voice.Language==null) ||
                     (voice.Language!=null && (voice.Memory==null || key!=SymbolRegistry.Ibai || !IbaiLanguages.Contains(voice.Language))) ||
                     voice.Autonomy is <-1 or >1 ||
-                    voice.NationalIdentity is not (null or "Basque" or "Catalan" or "Spanish" or "Basque and Spanish" or "Catalan and Spanish") ||
+                    !ValidIdentity(key,voice.NationalIdentity) ||
                     new[]{voice.Memory,voice.MemoryRu,voice.Original}.Any(t=>t!=null && (string.IsNullOrWhiteSpace(t) || t.Length>220 || t.Any(char.IsControl))) ||
                     !People.TryAdd(member,(owner,new(Array.AsReadOnly(voice.PublicCultures),voice.AllowsSecondCopy,voice.Memory,
                         voice.MemoryRu,voice.Language,voice.Original,voice.Autonomy,voice.NationalIdentity))))
@@ -111,19 +140,27 @@ public static class NeighbourhoodVoices
     }
 }
 
-public enum OralEdition { Notebook, Shared, Parallel }
+public enum OralEdition { Notebook, Shared, Parallel, ParcelList, SeparateSlips }
 public sealed record OralLeaf(DateOnly Day,OrganizationId Group,CharacterId Editor,CharacterId Host,
     EventId Visit,EventId Shift,OralEdition Edition,CharacterId? Partner,Guid? Payment)
 {
     public const string Evidence="OralHistoryProof", Fee="Second interview copy";
+    public const string ListFee="Shopping list print", SlipsFee="Separate reading slips";
+    public static string PaymentLabel(OralEdition edition) => edition switch
+    {
+        OralEdition.ParcelList=>ListFee, OralEdition.SeparateSlips=>SlipsFee, _=>Fee
+    };
     public const decimal Cost=4m;
     public const int CopyHours=1;
     public static decimal Charge(OralEdition edition) => edition switch
     {
         OralEdition.Notebook=>0m, OralEdition.Shared=>Cost, OralEdition.Parallel=>2m,
+        OralEdition.ParcelList=>3m, OralEdition.SeparateSlips=>6m,
         _=>throw new ArgumentOutOfRangeException(nameof(edition))
     };
-    public const int Days=42;
+    public const int Days=42, ListDays=14, ExtraParcels=4;
+    public static bool Local(OralEdition edition) => edition is OralEdition.ParcelList or OralEdition.SeparateSlips;
+    public int Lifetime() => Edition==OralEdition.ParcelList ? ListDays : Days;
     public const int Stories=2;
     public HistoricalEvent Entry()
     {
@@ -134,13 +171,60 @@ public sealed record OralLeaf(DateOnly Day,OrganizationId Group,CharacterId Edit
     }
 
     public bool CanRead(DateOnly on,OrganizationId group,IReadOnlyList<CharacterId> present) =>
-        group==Group && Edition is (OralEdition.Shared or OralEdition.Parallel) && Partner is { } p && on>Day &&
-        on.DayNumber-Day.DayNumber<=Days && present.Contains(Host) && present.Contains(p);
+        Eligible(on,group) && Edition is (OralEdition.Shared or OralEdition.Parallel) &&
+        Partner is { } p && present.Contains(Host) && present.Contains(p);
 
-    public CommunityEvent? FirstReading(WorldState world) => Partner==null ? null :
-        world.CommunityEvents.Where(e=>e.OrganizationId==Group && e.Kind==CommunityEventKind.Culture &&
-            e.Outcome is {Result:CommunityEventResult.Completed} o && CanRead(e.EventDate,e.OrganizationId,o.Participants))
+    private bool Eligible(DateOnly on,OrganizationId group) =>
+        group==Group && Partner!=null && on>Day && on.DayNumber-Day.DayNumber<=Lifetime();
+
+    // A slip belongs to its speaker. Its first completed reading is derived from
+    // attendance, so changing the current membership cannot rewrite the archive.
+    public CommunityEvent? FirstUse(WorldState world,CharacterId speaker)
+    {
+        if(Partner is not { } partner || (speaker!=Host && speaker!=partner)) return null;
+        var kind=Edition==OralEdition.ParcelList ? CommunityEventKind.Charity : CommunityEventKind.Culture;
+        return world.CommunityEvents.Where(e=>e.Kind==kind && Eligible(e.EventDate,e.OrganizationId) &&
+            e.Outcome is {Result:CommunityEventResult.Completed} o && o.Participants.Contains(speaker) &&
+            (Edition==OralEdition.SeparateSlips || o.Participants.Contains(Host) && o.Participants.Contains(partner)))
             .MinBy(e=>e.EventDate);
+    }
+
+    public CommunityEvent? FirstReading(WorldState world) =>
+        Edition is OralEdition.Parallel or OralEdition.Shared ? FirstUse(world,Host) : null;
+
+    public const string UseEvidence="LocalPrintProof";
+
+    // Bind the receipt to the actual gathering, result and attending speakers.
+    // The receipt is private even when the displayed item is a public reading.
+    public IEnumerable<HistoricalEvent> UseReceipts(WorldState world)
+    {
+        if(!Local(Edition) || Partner is not { } partner) yield break;
+        var main=FirstUse(world,Host);
+        var other=FirstUse(world,partner);
+        foreach(var item in new[]{main,other}.OfType<CommunityEvent>().DistinctBy(e=>e.Id))
+        {
+            var outcome=item.Outcome!;
+            Guid[] ids=[Entry().Id.Value,item.Id.Value,outcome.HistoryId.Value,
+                ..main?.Id==item.Id ? new[]{Host.Value}:Array.Empty<Guid>(),
+                ..other?.Id==item.Id ? new[]{partner.Value}:Array.Empty<Guid>()];
+            var bytes=JsonSerializer.SerializeToUtf8Bytes(new{ids,item.EventDate,outcome.Impact});
+            var proof=new EventId(new Guid(SHA256.HashData(bytes).AsSpan(0,16)));
+            yield return new HistoricalEvent(proof,item.EventDate,UseEvidence,Edition.ToString(),ids)
+                {RestrictedTo=[],Provenance=DataProvenance.Simulated};
+        }
+    }
+
+    public int Contribution(WorldState world,CommunityEventKind kind,DateOnly day,OrganizationId group,
+        IReadOnlyList<CharacterId> roster)
+    {
+        if(!Eligible(day,group) || Partner is not { } partner) return 0;
+        bool Fresh(CharacterId id) => roster.Contains(id) && FirstUse(world,id)==null;
+        if(Edition==OralEdition.ParcelList)
+            return kind==CommunityEventKind.Charity && roster.Contains(partner) && Fresh(Host) ? ExtraParcels : 0;
+        if(kind!=CommunityEventKind.Culture) return 0;
+        if(Edition==OralEdition.SeparateSlips) return (Fresh(Host)?1:0)+(Fresh(partner)?1:0);
+        return CanRead(day,group,roster) && FirstReading(world)==null ? Stories : 0;
+    }
 }
 
 public sealed partial record PersonalCareer

@@ -262,7 +262,7 @@ public partial class MainScene
             current is null ? "" : string.Join("; ", current.Ancestries), limit);
         var languages = Entry("career-languages", BiographyText("Languages", "Языки"),
             current is null ? "" : string.Join("; ", current.Languages), limit);
-        if(ibai) OfferLocalNames(page,languages,true);
+        if(NeighbourhoodVoices.OfferedTerms(_world.CircuitOrigin?.Key,true).Count!=0) OfferLocalNames(page,languages,true);
         var appearance = Entry("career-appearance", BiographyText("Appearance, in your own words", "Внешность, своими словами"),
             current?.Appearance ?? "", SupporterIdentity.MaximumAppearance);
         static string[] Terms(LineEdit field) => field.Text.Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)

@@ -176,7 +176,13 @@ public partial class MainScene
         _communityQuote.Text = description + "\n" + BiographyText("Cost", "Цена") + "   " + Money(preview.Cost)
             + "     /     " + BiographyText("Expected / required", "Ожидается / нужно") + $"   {preview.ExpectedParticipants} / {preview.Required}"
             + "\n" + BiographyText("Projection", "Прогноз") + "   ·   " + impact;
-        if(preview.StoriesFromInterviews>0)
+        if(preview.ParcelsFromList>0)
+            _communityQuote.Text+=BiographyText("\nExtra parcels if both sorters attend · ",
+                "\nДополнительные наборы при явке обоих составителей · ")+preview.ParcelsFromList;
+        else if(preview.Edition==OralEdition.SeparateSlips)
+            _communityQuote.Text+=BiographyText("\nIndividual readings by speakers present · ",
+                "\nОтдельные чтения по числу собеседников в зале · ")+preview.StoriesFromInterviews;
+        else if(preview.StoriesFromInterviews>0)
             _communityQuote.Text+=BiographyText("\nIncludes joint readings if both speakers attend · ",
                 "\nВ том числе от совместных чтений при явке обоих · ")+preview.StoriesFromInterviews;
         SetAvailability(_scheduleCommunity, funding.UnavailableReason);

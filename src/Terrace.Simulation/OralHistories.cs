@@ -14,7 +14,8 @@ public sealed partial class CampaignSimulator
         if(NeighbourhoodVoices.Subject(_world,visit.Group)==null || NeighbourhoodVoices.Public(_world,visit.Host)?.Memory==null ||
             career.OralHistory?.Any(p=>p.Group==visit.Group && p.Day.Year==visit.On.Year)==true) return null;
         CharacterId? partner=null;
-        if(edition is OralEdition.Shared or OralEdition.Parallel)
+        if(OralLeaf.Local(edition) && NeighbourhoodVoices.Subject(_world,visit.Group)?.LocalEdition!=edition) return null;
+        if(edition!=OralEdition.Notebook)
         {
             partner=NeighbourhoodVoices.Second(_world,visit);
             if(partner is not { } speaker) return null;
@@ -39,7 +40,7 @@ public sealed partial class CampaignSimulator
         Guid? charge=null;
         if(expected.Partner is { } partner)
         {
-            charge=PersonalPayment(person.CharacterId,-expected.Fee,OralLeaf.Fee);
+            charge=PersonalPayment(person.CharacterId,-expected.Fee,OralLeaf.PaymentLabel(expected.Edition));
             ShiftPersonalTie(partner,person.CharacterId,2,1,true);
         }
         else ShiftPersonalTie(visit.Host,person.CharacterId,2,1,true);
@@ -50,9 +51,19 @@ public sealed partial class CampaignSimulator
         return leaf;
     }
 
-    private int InterviewStories(OrganizationId group,CommunityEventKind kind,DateOnly day,IReadOnlyList<CharacterId> roster)
+    private (int Amount,OralEdition? Edition) InterviewContribution(OrganizationId group,CommunityEventKind kind,
+        DateOnly day,IReadOnlyList<CharacterId> roster)
     {
-        if(kind!=CommunityEventKind.Culture || _world.Career?.OralHistory is not { } leaves) return 0;
-        return leaves.Count(p=>p.CanRead(day,group,roster) && p.FirstReading(_world)==null)*OralLeaf.Stories;
+        if(kind==CommunityEventKind.Tournament || _world.Career?.OralHistory is not { } leaves) return default;
+        int total=0;
+        OralEdition? edition=null;
+        foreach(var leaf in leaves)
+        {
+            var amount=leaf.Contribution(_world,kind,day,group,roster);
+            if(amount==0) continue;
+            total+=amount;
+            edition=leaf.Edition;
+        }
+        return (total,edition);
     }
 }
