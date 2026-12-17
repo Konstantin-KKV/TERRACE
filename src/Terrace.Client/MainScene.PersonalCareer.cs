@@ -727,6 +727,7 @@ public partial class MainScene
         caption.SizeFlagsHorizontal = SizeFlags.ExpandFill;
         HourStrip(page, booked, free);
         BuildPersonalShare(page,career);
+        BuildPersonalLetter(page,career);
         if (career.Continuity==null && _world.ClubTransitions.Count!=0 && _simulator.FirstHomeDecision()!=null)
             RoomLink(page,BiographyText("First home game after the sale","Первый домашний матч после смены владельца"),
                 ()=>ReadPaper(_journalDesk,"travel-book")).Name="continuity-open";
@@ -2096,6 +2097,9 @@ public partial class MainScene
     /// <summary>What today's page already holds: activities, commitments, and a matchday trip that uses today's hours.</summary>
     private IEnumerable<(int Hours, string Text)> DayEntries(PersonalCareer career, DateOnly day)
     {
+        foreach(var letter in career.LettersHome ?? [])
+            if(letter.HoursOn(day)>0) yield return (PromisedAccount.Hours,
+                LetterStatus(letter.State.ToString())+" · "+CharacterName(letter.Request.Reader));
         if (_world.ClubTrust?.Subscription?.PaidOn == day) yield return (1,TrustTitle(false));
         if (career.National?.Day==day) yield return (NationalFollowing.Hours,NationalTitle(career.National));
         if (career.Port is { } story && story.Hours(day)>0)

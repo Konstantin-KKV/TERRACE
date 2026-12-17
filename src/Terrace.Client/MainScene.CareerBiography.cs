@@ -507,6 +507,8 @@ public partial class MainScene
             return DutyText(duty,record.Type);
         if (record.Type==OfficePreference.Evidence && career.OfficeChoices?.Find(r=>r.Entry(career).Id==record.Id) is { } answer)
             return OfficeReplyCaption(answer);
+        if (record.Type==PromisedAccount.Evidence)
+            return LetterStatus(record.Description)+" · "+CharacterName(new CharacterId(record.RelatedEntityIds.ElementAt(1)));
         if (record.Type==ParcelNotice.Evidence && career.ParcelLoss is { } notice)
             return BiographyText("Parcel shifts stopped","Отмена смен в пункте выдачи")+" · "+LongDate(notice.Closed);
         if (record.Type==CivilPosting.Evidence && career.Postings?.Find(p=>p.Entry(career).Id==record.Id) is { } post)

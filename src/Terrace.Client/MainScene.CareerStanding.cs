@@ -6,6 +6,92 @@ using Terrace.Simulation;
 
 public partial class MainScene
 {
+    private string LetterStatus(string state)=>state switch
+    {
+        nameof(AccountStep.Promised)=>BiographyText("Promised a match account","Обещан рассказ о матче"),
+        nameof(AccountStep.Passed)=>BiographyText("Declined to write","Отказ от просьбы"),
+        nameof(AccountStep.Missed)=>BiographyText("Missed the deadline","Срок пропущен"),
+        nameof(AccountStep.Kept)=>BiographyText("Sent on time","Отправлено вовремя"),
+        _=>BiographyText("Sent late","Отправлено с опозданием")
+    };
+
+    private string LetterSource(AccountRequest request)
+    {
+        var match=_world.Fixtures.First(f=>f.Id==request.Game);
+        return $"{CharacterName(request.Reader)}   /   {OverviewDate(match.Date)}   ·   "+
+            $"{_world.Clubs[match.HomeClubId].Name} — {_world.Clubs[match.AwayClubId].Name}";
+    }
+
+    private void BuildPersonalLetter(VBoxContainer page,PersonalCareer career)
+    {
+        var today=_world.CurrentDate;
+        var last=career.LettersHome?.LastOrDefault();
+        if(career.CanAnswer(today) && last!=null)
+        {
+            var pending=last.Request;
+            var late=last.State==AccountStep.Missed;
+            BoldLabel(page,LetterSource(pending),19,Burgundy).Name="account-reader";
+            var until=LongDate(late?DateOnly.FromDayNumber(Math.Min(DateOnly.MaxValue.DayNumber,pending.Due.DayNumber+7)):pending.Due);
+            OverviewLabel(page,late ? BiographyText(
+                $"They waited in vain. A late reply by {until} can restore some trust. The missed deadline stays on record.",
+                $"Вы подвели собеседника. Ответ до {until} вернёт часть доверия. Запись об опоздании останется.")
+                : pending.Due==today ? BiographyText(
+                    "Due today. Two hours are already set aside for the reply. Only your reader sees this.",
+                    "Сегодня последний день. На ответ уже выделено два часа. Рассказ получит только адресат.")
+                : BiographyText($"Two hours reserved on {until}. Send earlier to free them. Only your reader sees this.",
+                    $"На {until} отложено два часа. Отправьте раньше, чтобы освободить их. Рассказ получит только адресат."),17,Ink);
+            var input=new LineEdit { Name="account-copy",MaxLength=PromisedAccount.Length,
+                PlaceholderText=BiographyText("What do you remember from the stands?","Что вам запомнилось на трибуне?") };
+            page.AddChild(input);
+            var eligible=_simulator.CanWriteAccount(last);
+            var send=RoomLink(page,late ? BiographyText("Reply late · 2 h","Ответить с опозданием · 2 ч")
+                : BiographyText("Send a private account · 2 h","Отправить лично · 2 ч"),()=>RunCareerAction(()=>
+                {
+                    var sent=_simulator.SendPrivateAccount(last,input.Text);
+                    return LetterStatus(sent.State.ToString())+" · "+CharacterName(pending.Reader);
+                },"read-day"));
+            send.Name="account-send";
+            input.Text=last.Draft ?? "";
+            send.Disabled=!eligible || !PromisedAccount.ValidCopy(input.Text.Trim());
+            input.TextChanged+=value=>
+            {
+                if(!PromisedAccount.ValidDraft(value) || !ReferenceEquals(career,_world.Career) ||
+                    career.LettersHome?.LastOrDefault()!=last || !career.IsPersonalMode || !career.CanAnswer(_world.CurrentDate))
+                {
+                    send.Disabled=true;
+                    return;
+                }
+                last=_simulator.DraftPrivateAccount(last,value);
+                send.Disabled=!eligible || !PromisedAccount.ValidCopy(value.Trim());
+            };
+            if(!eligible) OverviewLabel(page,BiographyText("Two free hours needed.","Нужны два свободных часа."),17,MutedInk);
+            return;
+        }
+        if(last!=null && (last.Sent==today || last.Missed?.DayNumber+7==today.DayNumber))
+        {
+            var record=last.Entries(career).Last();
+            RoomLink(page,LetterStatus(record.Description)+" · "+CharacterName(last.Request.Reader),
+                ()=>OpenLifeSource(record.Id)).Name="account-history";
+        }
+        if(_simulator.AccountInvitation() is not { } request) return;
+        var due=LongDate(request.Due);
+        BoldLabel(page,LetterSource(request),19,Burgundy).Name="account-request";
+        OverviewLabel(page,request.ReaderStamp.HasValue ? BiographyText(
+            $"“We were both there. Can we compare notes before the next game?” Two hours on {due}. A missed promise costs trust.",
+            $"«Мы оба были на трибуне. Сверим впечатления до следующей игры?» Два часа {due}. Срыв обещания повредит доверию.")
+            : BiographyText(
+            $"“I missed this one. Can you write to me before the next game?” Two hours on {due}. A missed promise costs trust.",
+            $"«Меня там не было. Расскажешь до следующей игры?» Два часа {due}. Срыв обещания повредит доверию."),17,Ink);
+        var row=Columns(page,10);
+        void Answer(bool accept)=>RunCareerAction(()=>
+            LetterStatus(_simulator.ReplyToAccountRequest(request,accept).State.ToString()),"read-day");
+        var yes=RoomLink(row,BiographyText("Promise to write","Обещать написать"),()=>Answer(true));
+        yes.Name="account-promise";
+        yes.Disabled=_simulator.PersonalHoursBalance(request.Due)<PromisedAccount.Hours;
+        RoomLink(row,BiographyText("Decline without penalty","Отказаться без последствий"),()=>Answer(false)).Name="account-pass";
+        if(yes.Disabled) OverviewLabel(page,BiographyText("No time left that day.","В этот день не хватит времени."),17,Burgundy);
+    }
+
     private string ExampleTitle(PracticeField field) => field switch
     {
         PracticeField.TicketArchive => BiographyText("Ticket register","Учёт билетов"),

@@ -109,7 +109,7 @@ public partial class MainScene
                         ? BiographyText("Practice","Занятие") : PersonActionLabel(role.Kind)) + " · " + CharacterName(participant)
                     : CareerRecordText(role, career.CharacterId, record.Description), Commitment: role));
             else
-                entries.Add(new(record, id == career.StartedId || record.Type is "PersonalShiftChanged" or CivilPosting.Evidence or ParcelNotice.Evidence or OfficePreference.Evidence or PersonalCareer.CoverStarted or RoomLease.Evidence or CareerAimEntry.Evidence or Nameplate.Evidence or SelfRecord.Evidence or SymbolChoice.Evidence or SportingMemory.Evidence || LifeChapter.IsRecord(record.Type) ? StoryKind.Life : StoryKind.Groups,
+                entries.Add(new(record, id == career.StartedId || record.Type is "PersonalShiftChanged" or CivilPosting.Evidence or PromisedAccount.Evidence or ParcelNotice.Evidence or OfficePreference.Evidence or PersonalCareer.CoverStarted or RoomLease.Evidence or CareerAimEntry.Evidence or Nameplate.Evidence or SelfRecord.Evidence or SymbolChoice.Evidence or SportingMemory.Evidence || LifeChapter.IsRecord(record.Type) ? StoryKind.Life : StoryKind.Groups,
                     BiographyRecordText(record, career)));
         }
         // Group arrivals have passport stamps even without a personal booking. Only show this
@@ -560,6 +560,17 @@ public partial class MainScene
         {
             OverviewLabel(note,OfficeReplyCaption(officeChoice),18,Ink);
             Link("membership","Group and people","Группа и люди");
+        }
+        else if(entry.Event?.Type==PromisedAccount.Evidence && career.LetterAt(entry.Id) is { } letter)
+        {
+            OverviewLabel(note,LetterSource(letter.Request),18,Ink);
+            OverviewLabel(note,BiographyText("Deadline · ","Срок · ")+LongDate(letter.Request.Due),17,MutedInk);
+            if(entry.Event.Description is nameof(AccountStep.Kept) or nameof(AccountStep.Late))
+                OverviewLabel(note,letter.Copy,18,Ink).Name="account-original";
+            if(entry.Event.Description==nameof(AccountStep.Missed))
+                OverviewLabel(note,BiographyText("They waited for your account. Trust fell.",
+                    "Человек ждал вашего рассказа. Доверие снизилось."),17,Burgundy);
+            Link("day","Work and match","Работа и матч");
         }
         else if (entry.Event?.Type==ParcelNotice.Evidence && career.ParcelLoss is { } loss)
         {
