@@ -211,3 +211,4 @@ This history records exact implementation revisions in subsequent evidence commi
 | 0aca01a | [Berezina portraits](../qa/PHASE_8_BEREZINA.md) | 417 + 1,067 tests, 16 observer checks, 12 native runs with 78 images |
 | 01c23ac | [Two Belarus references](../qa/PHASE_8_BEREZINA.md) | 417 + 1,070 tests, 16 observer checks and eight native journeys |
 | d72b481 | [Contested prints](../qa/PHASE_8_BEREZINA.md) | 417 + 1,076 tests, 16 observer checks and twelve native journeys |
+| 042cff5 | [Overseas reading room](../qa/PHASE_8_BEREZINA.md) | 417 + 1,080 tests, 16 observer checks, 12 native runs |

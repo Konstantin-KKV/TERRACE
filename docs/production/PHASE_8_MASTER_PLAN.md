@@ -583,3 +583,5 @@ V366 / V551 added stable founder art and removed the zero-person travel forecast
 V551 now separates the official country print, historical artwork and personal preferences. Next test actual public use, a council compromise and a rejected proposal under different panels.
 
 V551 now uses public statements distinct from private covers. Continue with overseas readers, a changed place of custody, a real community project and member consent.
+
+V041 / V541 / V551 now share local members, tickets, voluntary community spending, letters, a branch vote and a third cultural event. Future work includes independent personal archivist starts and international visits with an eligible travel policy.

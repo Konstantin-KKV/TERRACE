@@ -293,3 +293,7 @@ The registers have 169 implemented (104 scoped passes and 65 to recheck), 558 pa
 ## Through d72b481
 
 237 implemented (176 scoped passes and 61 to recheck), 535 partial, 17 missing and one blocked. 1,493 tests passed. A single historical print can win consent where repeated artwork fails. Next carry a real programme to a second reading room.
+
+## Through 042cff5
+
+239 implemented (178 scoped passes and 61 to recheck), 534 partial, 16 missing and one blocked. 1,497 tests passed. A reader group in Berlin can organize and mail a separate local programme while the club stand stays on hold.

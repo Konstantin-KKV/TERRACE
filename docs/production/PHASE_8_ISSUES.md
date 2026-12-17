@@ -106,3 +106,4 @@ One fictional pilot has a fully signed cultural and civic print comparison. Othe
 - The 48 illustrations use a limited range of camera angles. Prior assignments are unchanged and later generated people still require wider casting. Approval for external use remains outstanding.
 - The hoist is a simplified thumbnail. Review interpretation, artwork and rights before release. Never infer political preferences from personal documents.
 - Group sentiment on the state yearbook is visible, but an actual group edition still needs a decision. No view is inferred from country, private taste or membership.
+- The Berlin group exchanges programmes without travel. Its mandate excludes group match trips. A future travel policy must be tested separately. The three readers need persistent individual illustrations.
