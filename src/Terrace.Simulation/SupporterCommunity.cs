@@ -32,6 +32,7 @@ public sealed record CommunityFundingOption(RestrictedFundId? FundId, string Lab
 public sealed record CommunityEventPreview(CommunityEventTemplate Template, DateOnly Date, string Venue, decimal Cost, int Required,
     int ExpectedParticipants, int EstimatedImpact, IReadOnlyList<CommunityFundingOption> Funding)
 {
+    public StoryLineage? Lineage { get; init; }
     public int RotationBonus { get; init; }
     public int? ExpectedPlace { get; init; }
     public int StoriesFromInterviews { get; init; }
@@ -85,7 +86,8 @@ public sealed partial class CampaignSimulator
         var (_, required, cost) = CommunityTerms(template, scale, organization.Id, date);
         var (roster, room) = CommunityVenueRoster(organization, template.Kind, date, scale, _world.CurrentDate, out _);
         var venue = room?.Place ?? organization.Seat ?? $"{LocalityOf(organization)} supporters' hall";
-        var impact = ImpactOf(template, scale, roster, required, HasCommunityTradition(organization.Id, template.Kind)).Impact;
+        var lineage = StoryLink(organization.Id, template.Kind, date, roster, required);
+        var impact = ImpactOf(template, scale, roster, required, lineage).Impact;
         var interviews=roster.Count<required ? default : InterviewContribution(organization.Id,template.Kind,date,roster);
         if (roster.Count >= required)
             impact += CommunityRoomStoryBonus(room) + FleetbogenPress.Interviews(_world,organization.Id,roster,
@@ -93,6 +95,7 @@ public sealed partial class CampaignSimulator
                 + interviews.Amount;
         return new CommunityEventPreview(template, date, venue, cost, required, roster.Count, impact, funding)
             {
+                Lineage=lineage,
                 RotationBonus=template.Kind==CommunityEventKind.Tournament ? interviews.Amount : 0,
                 ExpectedPlace=template.Kind==CommunityEventKind.Tournament && roster.Count>=required ? CupPlace(impact) : null,
                 StoriesFromInterviews=template.Kind==CommunityEventKind.Culture ? interviews.Amount : 0,
@@ -205,6 +208,22 @@ public sealed partial class CampaignSimulator
         return scheduled;
     }
 
+    private StoryLineage? StoryLink(OrganizationId group, CommunityEventKind kind, DateOnly day,
+        IReadOnlyList<CharacterId> participants, int required)
+    {
+        if (kind != CommunityEventKind.Culture || participants.Count < required) return null;
+        CommunityEvent? last = null;
+        bool founded = false;
+        foreach (var e in _world.CommunityEvents)
+        {
+            if (e.OrganizationId != group || e.Kind != kind || e.EventDate >= day ||
+                e.Outcome is not { Result: CommunityEventResult.Completed } result) continue;
+            founded |= result.TraditionHistoryId.HasValue;
+            if (last == null || e.EventDate > last.EventDate) last = e;
+        }
+        return founded ? StoryLineage.From(_world,last!,day,participants) : null;
+    }
+
     private bool HasCommunityTradition(OrganizationId organizationId, CommunityEventKind kind) =>
         _world.CommunityEvents.Any(item => item.OrganizationId == organizationId && item.Kind == kind
             && item.Outcome?.TraditionHistoryId is not null);
@@ -221,7 +240,7 @@ public sealed partial class CampaignSimulator
     private static int CupPlace(int performance) => 1 + new[] { 5, 8, 11 }.Count(rival => rival >= performance);
 
     private (int Impact, int? TournamentPlace) ImpactOf(CommunityEventTemplate template, CommunityEventScale scale,
-        IReadOnlyList<CharacterId> roster, int required, bool familiar)
+        IReadOnlyList<CharacterId> roster, int required, StoryLineage? lineage)
     {
         if (roster.Count < required) return (0, null);
         var skilled = roster.Count(id => GetCharacter(id).Skills.Contains(template.Skill));
@@ -234,7 +253,7 @@ public sealed partial class CampaignSimulator
         }
         if (template.Kind == CommunityEventKind.Charity)
             return (roster.Count * 4 + skilled * 2 + scaleBonus, null);
-        return (roster.Count + skilled * 2 + scaleBonus + (familiar ? 3 : 0), null);
+        return (roster.Count + skilled * 2 + scaleBonus + (lineage?.Stories ?? 0), null);
     }
 
     private void ResolveCommunityEvents(DateOnly date)
@@ -252,7 +271,8 @@ public sealed partial class CampaignSimulator
             if (room is not null) item = item with { Venue = room.Place };
             var template = CommunityEventCatalog.Find(item.Kind);
             var result = roster.Count >= item.RequiredParticipants ? CommunityEventResult.Completed : CommunityEventResult.Understaffed;
-            var (impact, place) = ImpactOf(template, item.Scale, roster, item.RequiredParticipants, HasCommunityTradition(organization.Id, item.Kind));
+            var lineage = StoryLink(organization.Id, item.Kind, date, roster, item.RequiredParticipants);
+            var (impact, place) = ImpactOf(template, item.Scale, roster, item.RequiredParticipants, lineage);
             if (result == CommunityEventResult.Completed)
                 impact += CommunityRoomStoryBonus(room) + FleetbogenPress.Interviews(_world,organization.Id,roster,
                     FleetbogenPress.Terms(_world,organization.Id,item.Kind,item.Scale,item.ScheduledOn,date))
@@ -262,7 +282,9 @@ public sealed partial class CampaignSimulator
                 ? $"{item.Name} at {item.Venue} was understaffed. {roster.Count} of {item.RequiredParticipants} participants arrived."
                 : $"{item.Name} at {item.Venue} had {roster.Count} participants. Result: {impact} {template.ImpactLabel}."
                     + (place is { } position ? $" Finished place {position} out of four sides." : string.Empty);
-            var history = AddHistory(date, "CommunityEventResolved", $"{organization.Name}: {description}", item.Id.Value, organization.Id.Value);
+            Guid[] references = lineage == null ? [item.Id.Value, organization.Id.Value] :
+                [item.Id.Value, organization.Id.Value, lineage.Previous.Value];
+            var history = AddHistory(date, "CommunityEventResolved", $"{organization.Name}: {description}", references);
             AddMemories(roster, history, description, result == CommunityEventResult.Completed ? 4 : 2, true);
 
             CollectibleId? collectibleId = null;
@@ -289,6 +311,7 @@ public sealed partial class CampaignSimulator
             _world.CommunityEvents[index] = item with
             {
                 Outcome = new CommunityEventOutcome(date, result, roster.ToArray(), impact, place, history.Id, collectibleId, traditionId)
+                    { Lineage = lineage }
             };
             if (result==CommunityEventResult.Completed && _world.Career?.OralHistory is { } pages)
                 foreach(var leaf in pages.Where(p=>p.Group==item.OrganizationId && (OralLeaf.Local(p.Edition) || p.Bilingual(_world)) &&

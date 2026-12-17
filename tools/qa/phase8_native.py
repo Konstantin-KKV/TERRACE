@@ -29,7 +29,7 @@ CASES = {
     "relations": ("study", "STUDY", ["--damage"]),
     "career": ("study_career", "CAREER STUDY", []),
     "admit": ("study_career", "CAREER STUDY", ["--join"]),
-    "decline": ("study_career", "CAREER STUDY", ["--join", "--lapse"]),
+    "studydecline": ("study_career", "CAREER STUDY", ["--join", "--lapse"]),
     "withdraw": ("study_career", "CAREER STUDY", ["--join", "--withdraw"]),
     "council": ("study_council", "PHASE8 STUDY", ["--abandon"]),
     "lapse": ("study_council", "PHASE8 STUDY", ["--lapse", "--keyboard"]),
@@ -55,6 +55,8 @@ CASES = {
     "kemer": ("circuit","TURNA",["--turna"]),
     "sails": ("circuit","TURNA",["--turna", "--lights"]),
     "lakepost": ("circuit","TURNA",["--turna", "--second"]),
+    "handoff": ("story_lineage","BALANCE",["--capacity","--invite"]),
+    "storybreak": ("story_lineage","BALANCE",["--capacity"]),
     "turnafinal": ("turna_final","BALANCE",["--capacity"]),
     "platanos": ("circuit","ISLAND",["--mesaoria"]),
     "keras": ("circuit","ISLAND",["--mesaoria","--lights"]),
@@ -283,6 +285,7 @@ SLOT_OPTIONS = {
     "century": "century",
     "tenmore": "lanatitle", "ninemore": "lanasurvival",
     "sixth": "firth", "seventh": "lough",
+    "handoff":"handoff", "storybreak":"storybreak",
     "turnafinal":"turnafinal", "singleprint":"singleprint", "homeprint":"homeprint", "roadprint":"roadprint", "blankprint":"blankprint",
     "network":"network", "roadletter":"roadletter", "wholeletter":"wholeletter",
     "duesmove": "promoted", "dueslink": "linked",
@@ -368,6 +371,11 @@ PROOFS = {
     "kemer": (["TURNA PASS {lang} {size} start=Diyarbakır teams=38 games=686 member=1 reload=2"],NERETVA_IMAGES+["06a-bus"]),
     "sails": (["TURNA PASS {lang} {size} start=Trabzon teams=38 games=686 member=1 reload=2"],NERETVA_IMAGES+["06a-bus"]),
     "lakepost": (["TURNA PASS {lang} {size} start=Van teams=38 games=686 member=1 reload=2"],NERETVA_IMAGES+["06a-bus"]),
+    "studydecline": (["CAREER STUDY PASS join {lang} {size} resume and completion"],["01-candidate","02-declined"]),
+    "handoff": (["STORY LINEAGE PASS {lang} {size} after=5 readers=3 stories=8 origin=1 reload=1",
+                  "BALANCE PASS {lang} 2031-07-10 {size}"],["01-forecast","02-result","03-founding"]),
+    "storybreak": (["STORY LINEAGE PASS {lang} {size} after=5 readers=2 stories=4 origin=1 reload=1",
+                "BALANCE PASS {lang} 2031-07-10 {size}"],["01-forecast","02-result","03-founding"]),
     "turnafinal": (["TURNA FINAL PASS {lang} {size} promoted=4 games=5 reload=1",
                     "BALANCE PASS {lang} 2027-05-19 {size}"],["01-before","02-final","03-winner"]),
     "platanos": (["ISLAND PASS {lang} {size} start=Platanos teams=20 games=212 bus=4 member=1 reload=2"],NERETVA_IMAGES+["06a-bus"]),
@@ -829,6 +837,8 @@ def main():
     parser.add_argument("--firth-slot", type=Path, help="Synthetic terrace-firth.json from TERRACE_QA_CHANNEL_OUT")
     parser.add_argument("--lough-slot", type=Path, help="Synthetic terrace-lough.json from TERRACE_QA_CHANNEL_OUT")
     parser.add_argument("--promoted-slot", type=Path, help="Synthetic output danube.json of --circuit-accounts DIR 99")
+    parser.add_argument("--handoff-slot", type=Path, help="handoff.json from TERRACE_QA_STORY_OUT")
+    parser.add_argument("--storybreak-slot", type=Path, help="lapse.json from TERRACE_QA_STORY_OUT")
     parser.add_argument("--turnafinal-slot", type=Path, help="final.json from TERRACE_QA_TURNA_OUT")
     parser.add_argument("--singleprint-slot", type=Path, help="one.json from TERRACE_QA_DERBY_OUT")
     parser.add_argument("--homeprint-slot", type=Path, help="derby-1001-True.json from TERRACE_QA_DERBY_OUT")

@@ -36,7 +36,10 @@ public sealed record CommunityEventOutcome(
     int? TournamentPlace,
     EventId HistoryId,
     CollectibleId? CollectibleId,
-    EventId? TraditionHistoryId);
+    EventId? TraditionHistoryId)
+{
+    public StoryLineage? Lineage { get; init; }
+}
 
 public sealed record SupporterCollectible(
     CollectibleId Id,

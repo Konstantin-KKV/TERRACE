@@ -177,6 +177,8 @@ public partial class MainScene
         _communityQuote.Text = description + "\n" + BiographyText("Cost", "Цена") + "   " + Money(preview.Cost)
             + "     /     " + BiographyText("Expected / required", "Ожидается / нужно") + $"   {preview.ExpectedParticipants} / {preview.Required}"
             + "\n" + BiographyText("Projection", "Прогноз") + "   ·   " + impact;
+        if (preview.Lineage is { } link)
+            _communityQuote.Text += "\n" + StoryContinuity(link);
         if(preview.RotationBonus>0)
             _communityQuote.Text+=BiographyText("\nIncludes the rotation if both authors play · +","\nВключён план замен при явке обоих авторов · +")+
                 preview.RotationBonus+BiographyText(" · projected place "," · прогноз места ")+preview.ExpectedPlace+" / 4";
@@ -228,7 +230,8 @@ public partial class MainScene
         _communityArchive.AddItem(_standingLine.Text);
         _communityArchive.SetItemSelectable(0, false);
         var selected = 1;
-        foreach (var item in _simulator.CommunityEventsOf(organizationId).OrderByDescending(item => item.EventDate))
+        var events = _simulator.CommunityEventsOf(organizationId).ToDictionary(e=>e.Id);
+        foreach (var item in events.Values.OrderByDescending(item => item.EventDate))
         {
             var status = item.Outcome is { } outcome
                 ? $"{CommunityUi(outcome.Result == CommunityEventResult.Completed ? "completed" : "understaffed")} | {CommunityImpact(item.Kind, outcome.Impact)}"
@@ -247,7 +250,8 @@ public partial class MainScene
         _collectibleArchive.Clear();
         foreach (var item in _simulator.CollectiblesOf(organizationId).OrderByDescending(item => item.AcquiredOn))
         {
-            var index = _collectibleArchive.AddItem($"{item.Name} | {FormatDate(item.AcquiredOn)}");
+            events.TryGetValue(item.SourceEventId,out var source);
+            var index = _collectibleArchive.AddItem($"{CollectibleTitle(item,source)} | {MatchDate(item.AcquiredOn)}");
             _collectibleArchive.SetItemMetadata(index, item.Id.Value.ToString());
         }
         _collectibleArchive.Visible = _collectibleArchive.ItemCount > 0;
@@ -263,6 +267,22 @@ public partial class MainScene
             ShowCollectible(0);
         }
         RefreshRankings();
+    }
+
+    private string StoryContinuity(StoryLineage link)
+    {
+        string NameOf(CharacterId? id) => id is { } actor ? _world.Characters[actor].Name : "";
+        var text = link.Stage switch
+        {
+            StoryStage.HandedOn => BiographyText("Two generations", "Два поколения") + " · " +
+                NameOf(link.Witness) + " → " + NameOf(link.Successor),
+            StoryStage.Fading => BiographyText("More than two years since the last reading", "Перерыв больше двух лет"),
+            StoryStage.Dormant => BiographyText("First gathering after a long break", "Первая встреча после долгого перерыва"),
+            StoryStage.NewAudience => BiographyText("No one from the last reading", "Никого с прошлого вечера"),
+            StoryStage.Rebuilding => BiographyText("The circle is meeting again", "Собираем круг заново"),
+            _ => BiographyText("Returning reader", "С прошлого вечера") + " · " + NameOf(link.Witness)
+        };
+        return text + BiographyText(" · stories +", " · историй +") + link.Stories;
     }
 
     private void ShowCommunityArchiveEntry(int row)
@@ -293,14 +313,49 @@ public partial class MainScene
         }
     }
 
+    private string CollectibleTitle(SupporterCollectible item,CommunityEvent source)
+    {
+        // Do not translate player titles or imported names by a loose text match.
+        var name = item.Name;
+        if (_russian && source?.Outcome?.CollectibleId == item.Id
+            && item.Name == CommunityEventCatalog.Find(source.Kind).CollectibleName)
+            name = source.Kind switch
+            {
+                CommunityEventKind.Culture => "Программа вечера историй",
+                CommunityEventKind.Charity => "Благодарность за сбор продуктов",
+                CommunityEventKind.Tournament => "Значок турнира",
+                _ => item.Name
+            };
+        return name;
+    }
+
+    private string CollectibleNote(SupporterCollectible item,CommunityEvent source,string title)
+    {
+        string note = item.Description;
+        if (_russian && source?.Outcome is { } result)
+        {
+            var template = CommunityEventCatalog.Find(source.Kind);
+            var generated = $"{template.CollectibleName}, from {source.Name} in {source.Locality} on {result.Date:yyyy-MM-dd}. {result.Impact} {template.ImpactLabel}."
+                + (result.TournamentPlace is { } rank ? $" Tournament place {rank} of four." : string.Empty);
+            if (note == generated)
+            {
+                note = $"{title} · {AtlasCityLabel(source.Locality)} · {MatchDate(result.Date)}. {CommunityImpact(source.Kind, result.Impact)}.";
+            }
+        }
+        return note;
+    }
+
     private void ShowCollectible(int index)
     {
         var organizationId = GetSelectedOrganization().Id;
         var id = Guid.Parse(_collectibleArchive.GetItemMetadata(index).AsString());
         var item = _simulator.CollectiblesOf(organizationId).SingleOrDefault(asset => asset.Id.Value == id);
         var source = item is null ? null : _simulator.CommunityEventsOf(organizationId).SingleOrDefault(record => record.Id == item.SourceEventId);
+        var title = source != null && source.Name == CommunityEventCatalog.Find(source.Kind).Name
+            ? CommunityEventName(source.Kind) : source?.Name;
+        _collectibleDescription.Name = "community-artifact-note";
         _collectibleDescription.Text = source is null ? item?.Description ?? string.Empty
-            : CommunityUi("artifact-source", item.Description, source.Name, FiledPlace(source.Venue), MatchDate(source.EventDate));
+            : CommunityUi("artifact-source", CollectibleNote(item,source,title), title, FiledPlace(source.Venue), MatchDate(source.EventDate));
         _collectibleMuseum.Visible = item is not null;
     }
 

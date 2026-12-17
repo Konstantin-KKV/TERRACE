@@ -112,7 +112,9 @@ public sealed partial class CampaignSimulator
                     if (available.Count < required) continue;
                 }
                 var skilled = available.Count(id => _world.Characters.TryGetValue(id, out var member) && member.Skills.Contains(template.Skill));
-                var tradition = HasCommunityTradition(group.Id, template.Kind) || CompletionEstablishesTradition(group.Id, template.Kind);
+                // An old catalogue entry alone cannot outrank today's volunteers.
+                var tradition = StoryLink(group.Id, template.Kind, date, available, required) is { Stories: > 0 }
+                    || CompletionEstablishesTradition(group.Id, template.Kind);
                 options.Add((template, scale, date, tradition, skilled));
                 break; // the open event when it is feasible, otherwise the local one
             }

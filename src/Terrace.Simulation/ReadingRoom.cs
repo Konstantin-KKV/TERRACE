@@ -93,8 +93,9 @@ public sealed partial class CampaignSimulator
         var room = _world.NorthRoom!;
         var template = CommunityEventCatalog.Find(CommunityEventKind.Culture);
         var funding = new CommunityFundingOption(null,"Ordinary cash",null);
-        var impact = ImpactOf(template,CommunityEventScale.Local,ReadingRoster(founder),template.Participants,
-            HasCommunityTradition(offer.Group,template.Kind)).Impact;
+        var roster = ReadingRoster(founder);
+        var impact = ImpactOf(template,CommunityEventScale.Local,roster,template.Participants,
+            StoryLink(offer.Group,template.Kind,offer.EventDate,roster,template.Participants)).Impact;
         var preview = new CommunityEventPreview(template,offer.EventDate,ReadingRoom.Site,offer.Cost,
             template.Participants,offer.Expected,impact,[funding]);
         var scheduled = WriteCommunityEvent(founder,CommunityEventScale.Local,preview,funding,null,

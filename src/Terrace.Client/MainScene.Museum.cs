@@ -464,17 +464,7 @@ public partial class MainScene
         foreach (var item in _simulator.CollectiblesOf(owner).Where(item => item.OwnerId == owner))
         {
             events.TryGetValue(item.SourceEventId, out var source);
-            // Do not translate player titles or imported names by a loose text match.
-            var name = item.Name;
-            if (_russian && source?.Outcome?.CollectibleId == item.Id
-                && item.Name == CommunityEventCatalog.Find(source.Kind).CollectibleName)
-                name = source.Kind switch
-                {
-                    CommunityEventKind.Culture => "Программа вечера историй",
-                    CommunityEventKind.Charity => "Благодарность за сбор продуктов",
-                    CommunityEventKind.Tournament => "Значок турнира",
-                    _ => item.Name
-                };
+            var name = CollectibleTitle(item,source);
             objects.Add(new MuseumEntry(item.Id.Value, item.AcquiredOn, name, null, item) { Source = source });
         }
         if (_world.OldEnd is { } end && end.OwnsPlate(owner,end.Plate()))
@@ -775,17 +765,7 @@ public partial class MainScene
             OverviewLabel(_museumBody, MuseumUi("no-description"), 19, MutedInk);
         else
         {
-            string note = item.Description;
-            if (_russian && source?.Outcome is { } result)
-            {
-                var template = CommunityEventCatalog.Find(source.Kind);
-                var generated = $"{template.CollectibleName}, from {source.Name} in {source.Locality} on {result.Date:yyyy-MM-dd}. {result.Impact} {template.ImpactLabel}."
-                    + (result.TournamentPlace is { } rank ? $" Tournament place {rank} of four." : string.Empty);
-                if (note == generated)
-                {
-                    note = $"{title} · {AtlasCityLabel(source.Locality)} · {MatchDate(result.Date)}. {CommunityImpact(source.Kind, result.Impact)}.";
-                }
-            }
+            var note = CollectibleNote(item,source,title);
             EditorialLabel(_museumBody, note, 23, Ink);
             if(source!=null && _world.Career?.OralHistory is { } interviews)
                 foreach(var leaf in interviews.Where(p=>p.Group==source.OrganizationId && p.Partner!=null &&
@@ -830,6 +810,13 @@ public partial class MainScene
             OverviewLabel(_museumBody, MuseumUi("place", place), 19, Ink);
         if (outcome.TraditionHistoryId is not null)
             OverviewLabel(_museumBody, MuseumUi("tradition"), 19, Burgundy);
+        if (outcome.Lineage is { } link)
+        {
+            OverviewLabel(_museumBody,StoryContinuity(link),19,Burgundy).Name="museum-story-lineage";
+            var predecessor=_world.Collectibles.Single(c=>c.Id==link.Previous);
+            RoomLink(_museumBody,BiographyText("Previous programme · ","Предыдущая программка · ")+MatchDate(predecessor.AcquiredOn),
+                () => OpenMuseumCollectible(predecessor.Id)).Name="museum-previous-programme";
+        }
     }
 
     private string MuseumCustody(OrganizationId owner, string storage, DataProvenance provenance)

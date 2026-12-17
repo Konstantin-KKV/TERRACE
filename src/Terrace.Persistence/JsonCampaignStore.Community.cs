@@ -8,7 +8,8 @@ public sealed partial class JsonCampaignStore
         item.Kind, item.Scale, item.Name, item.Locality, item.Venue, item.ScheduledOn, item.EventDate, item.RequiredParticipants,
         item.Cost, item.FundId?.Value, item.TransactionId, item.SchedulingHistoryId.Value,
         item.Outcome is { } outcome ? new CommunityOutcomeSnapshot(outcome.Date, outcome.Result, outcome.Participants.Select(id => id.Value).ToList(),
-            outcome.Impact, outcome.TournamentPlace, outcome.HistoryId.Value, outcome.CollectibleId?.Value, outcome.TraditionHistoryId?.Value) : null);
+            outcome.Impact, outcome.TournamentPlace, outcome.HistoryId.Value, outcome.CollectibleId?.Value, outcome.TraditionHistoryId?.Value)
+            { Lineage = outcome.Lineage } : null);
 
     private static void LoadCommunityState(CampaignSnapshot snapshot, WorldState world)
     {
@@ -41,6 +42,7 @@ public sealed partial class JsonCampaignStore
             world.Collectibles.Add(new SupporterCollectible(new CollectibleId(saved.Id), owner, source.Id, saved.AcquiredOn,
                 saved.Name, saved.Description, new EventId(saved.HistoryId)) { Provenance = saved.Provenance });
         }
+        ValidateStoryLineage(world);
         if (earned.Count > 0)
             throw new InvalidDataException("A completed community event is missing its collectible.");
 
@@ -52,6 +54,38 @@ public sealed partial class JsonCampaignStore
                 || world.PlayerTierEntries.Any(item => item.OwnerId == owner && item.Kind == tier.Kind && item.TargetId == tier.TargetId))
                 throw new InvalidDataException("A player tier list has an unknown or duplicate entry.");
             world.PlayerTierEntries.Add(new PlayerTierEntry(owner, tier.Kind, tier.TargetId, tier.Tier, tier.LastChangedOn));
+        }
+    }
+
+    private static void ValidateStoryLineage(WorldState world)
+    {
+        var index = IndexFor(world);
+        foreach (var group in world.CommunityEvents.Where(e=>e.Outcome!=null).GroupBy(e=>e.OrganizationId))
+        {
+            CommunityEvent? last = null;
+            bool founded = false;
+            foreach (var e in group.OrderBy(e=>e.EventDate))
+            {
+                var outcome = e.Outcome!;
+                bool held = e.Kind==CommunityEventKind.Culture && outcome.Result==CommunityEventResult.Completed;
+                // Old editions predate the optional link. Their participant lists and
+                // impact remain intact. New editions cross-reference their predecessor.
+                var record = index.History[outcome.HistoryId];
+                if (outcome.Lineage is { } link)
+                {
+                    if (!held || !founded || last==null || record is not [var report] ||
+                        report.Date!=e.EventDate || report.Type!="CommunityEventResolved" ||
+                        !report.RelatedEntityIds.SequenceEqual([e.Id.Value,e.OrganizationId.Value,link.Previous.Value]) ||
+                        StoryLineage.From(world,last,e.EventDate,outcome.Participants)!=link ||
+                        outcome.Impact<outcome.Participants.Count+link.Stories)
+                        throw new InvalidDataException("A story evening lost a witness, handover or prior programme.");
+                }
+                else if (record.Any(h=>h.Type=="CommunityEventResolved" && h.RelatedEntityIds.Count>2))
+                    throw new InvalidDataException("A story report lost the link to its previous edition.");
+                if (!held) continue;
+                founded |= outcome.TraditionHistoryId.HasValue;
+                last=e;
+            }
         }
     }
 
@@ -88,7 +122,8 @@ public sealed partial class JsonCampaignStore
                 throw new InvalidDataException($"Community event {saved.Id} has inconsistent participants or results.");
             outcome = new CommunityEventOutcome(result.Date, result.Result, participants, result.Impact, result.TournamentPlace,
                 new EventId(result.HistoryId), result.CollectibleId is { } collectible ? new CollectibleId(collectible) : null,
-                result.TraditionHistoryId is { } history ? new EventId(history) : null);
+                result.TraditionHistoryId is { } history ? new EventId(history) : null)
+                { Lineage = result.Lineage };
         }
 
         return new CommunityEvent(new CommunityEventId(saved.Id), organization, saved.Kind, saved.Scale, saved.Name, saved.Locality,
@@ -119,7 +154,11 @@ public sealed partial class JsonCampaignStore
         string Name, string Locality, string Venue, DateOnly ScheduledOn, DateOnly EventDate, int RequiredParticipants,
         decimal Cost, Guid? FundId, Guid TransactionId, Guid SchedulingHistoryId, CommunityOutcomeSnapshot? Outcome);
     private sealed record CommunityOutcomeSnapshot(DateOnly Date, CommunityEventResult Result, List<Guid> Participants, int Impact,
-        int? TournamentPlace, Guid HistoryId, Guid? CollectibleId, Guid? TraditionHistoryId);
+        int? TournamentPlace, Guid HistoryId, Guid? CollectibleId, Guid? TraditionHistoryId)
+    {
+        [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+        public StoryLineage? Lineage { get; init; }
+    }
     private sealed record CollectibleSnapshot(Guid Id, Guid OwnerId, Guid SourceEventId, DateOnly AcquiredOn,
         string Name, string Description, Guid HistoryId, DataProvenance Provenance);
     private sealed record PlayerTierSnapshot(Guid OwnerId, PlayerRankingKind Kind, string TargetId, PlayerTier Tier, DateOnly LastChangedOn);
