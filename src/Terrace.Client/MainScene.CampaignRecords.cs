@@ -976,6 +976,7 @@ public partial class MainScene
         DebateEntry.Kind => BiographyText("Programme byline","Подпись под отчётом"),
         "FundraiserHeld" => BiographyText("Member collection","Целевой сбор"),
         DepotPantry.Booked or DepotPantry.Delivered => PantryTitle(type),
+        GateCollection.Record => BiographyText("A collection in two cities","Сбор в двух городах"),
         TwinEdition.Opened or TwinEdition.Done => BiographyText("Letters between stands","Письма между трибунами"),
         PrintLesson.Type => BiographyText("Print credits","Редакторы выпуска"),
         PrintResidency.Began or PrintResidency.Stayed or PrintResidency.Left => PrintStayTitle(type),
@@ -1213,6 +1214,11 @@ public partial class MainScene
             }
         }
         if (entry.Type is DepotPantry.Booked or DepotPantry.Delivered) return PantryText(entry.Type);
+        if (entry.Type==GateCollection.Record &&
+            _world.History.FirstOrDefault(h=>h.Id==entry.Id) is { } collectionRecord &&
+            _world.CommunityEvents.FirstOrDefault(e=>e.Id.Value==collectionRecord.RelatedEntityIds.FirstOrDefault()) is { } collectionDrive &&
+            GateCollection.At(_world,collectionDrive) is { } sheet)
+            return CollectionLine(sheet);
         if (entry.Type is TwinEdition.Opened or TwinEdition.Done &&
             _world.TwinEditions.FirstOrDefault(e=>e.Agreement==entry.Id || e.Receipt==entry.Id) is { } reading)
             return EditionArchive(reading,reading.Receipt==entry.Id);

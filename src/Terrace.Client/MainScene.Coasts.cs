@@ -1,3 +1,4 @@
+using System;
 using System.Linq;
 using Godot;
 using Terrace.Core;
@@ -602,6 +603,11 @@ public partial class MainScene
     private void ShowCircuitBulletin(Organization owner)
     {
         string T(string en,string ru)=>BiographyText(en,ru);
+        if(_world.CircuitOrigin?.Key==LeagueCalendar.Filigrana && _simulator.EditionPartners(owner.Id).Count>0)
+        {
+            ShowCollectionOpportunity(owner);
+            return;
+        }
         if(_world.LinkedCircuit==null || !_simulator.IsPlayerControlled(owner.Id))
         {
             OverviewLabel(_exchangeLead,_world.LinkedCircuit==null
@@ -663,6 +669,64 @@ public partial class MainScene
         }
     }
 
+    private void ShowCollectionOpportunity(Organization owner)
+    {
+        var last=_world.TwinEditions.LastOrDefault(t=>t.Home.Group==owner.Id || t.Guest.Group==owner.Id);
+        if(last is not {Result:ReadingResult.Exchanged}) return;
+        var today=_world.CurrentDate;
+        var until=Math.Min(DateOnly.MaxValue.DayNumber,last.On.DayNumber+GateCollection.Window);
+        if(until<today.DayNumber) return;
+        var previous=_world.CommunityEvents.FirstOrDefault(e=>e.OrganizationId==owner.Id &&
+            e.Kind==CommunityEventKind.Charity && e.Scale==CommunityEventScale.Local && e.ScheduledOn>=last.On &&
+            e.EventDate>last.On && e.EventDate.DayNumber<=until);
+        if(previous!=null)
+        {
+            if(GateCollection.At(_world,previous) is { } collected)
+                OverviewLabel(_exchangeLead,CollectionLine(collected),17,Ink).Name="collection-delivered";
+            else OverviewLabel(_exchangeLead,(previous.Outcome==null
+                    ? BiographyText("Collection booked · ","Сбор назначен · ")
+                    : BiographyText("Too few volunteers · ","Не хватило помощников · "))+MatchDate(previous.EventDate),
+                    17,Ink).Name="collection-planned";
+            return;
+        }
+        var first=CommunityEventCatalog.Find(CommunityEventKind.Charity).LeadDays;
+        for(int i=first;i<=until-today.DayNumber;i++)
+        {
+            var forecast=_simulator.PreviewCommunityEvent(owner.Id,CommunityEventKind.Charity,
+                CommunityEventScale.Local,today.AddDays(i));
+            if(forecast.Collection is not { } sheet ||
+                forecast.Funding.FirstOrDefault(f=>f.UnavailableReason==null) is not { } funding) continue;
+            var caption=BiographyText("Plan a local drive · ","Подготовить сбор · ")+MatchDate(forecast.Date)+
+                " · "+Money(forecast.Cost)+BiographyText(" · extra parcels +"," · наборы +")+sheet.Parcels;
+            SeasonLink(_exchangeLead,caption,"collection-plan",()=>
+            {
+                ShowWorkspace(Workspace.Culture);
+                ReadPaper(_workshopBook,"programme");
+                SetDraftField(_communityKind,CommunityEventKind.Charity.ToString());
+                SetDraftField(_communityScale,CommunityEventScale.Local.ToString());
+                _communityDays.Value=forecast.Date.DayNumber-_world.CurrentDate.DayNumber;
+                ShowCommunityPreview();
+                SetDraftField(_communityFunding,funding.FundId?.Value.ToString() ?? string.Empty);
+                ShowCommunityPreview();
+                FocusIntakeTarget(_scheduleCommunity);
+            });
+            return;
+        }
+        OverviewLabel(_exchangeLead,BiographyText("No funded date with enough volunteers by ",
+            "Не хватает времени, денег или помощников до ")+MatchDate(DateOnly.FromDayNumber(until)),17,Ink);
+    }
+
+    private string CollectionLine(GateCollection sheet)
+    {
+        var title=sheet.Credit==PressCredit.Shared ? BiographyText("Joint heading","Общая подпись")
+            : BiographyText("Separate headings","Отдельные подписи");
+        var person=_world.Characters[sheet.Editor].Name;
+        return title+" · "+_world.Organizations[sheet.Partner].Name+" · "+MatchDate(sheet.ReadOn)+"\n"+
+            person+(sheet.EditorPresent ? "  ✓" : BiographyText(" · absent"," · нет на месте"))+
+            BiographyText($" · returned {sheet.Returning}, needed {sheet.Needed} · extra parcels +{sheet.Parcels}",
+                $" · с чтения {sheet.Returning}, нужно {sheet.Needed} · наборы +{sheet.Parcels}");
+    }
+
     private void ShowTwinEditions(Organization owner)
     {
         var peers=_simulator.EditionPartners(owner.Id);
@@ -675,7 +739,9 @@ public partial class MainScene
         var last=entries.LastOrDefault();
         var today=_world.CurrentDate;
         var link=PressLink.From(entries,today);
-        string label=T("Exchange stories by post","Обмен историями по почте");
+        var local=GateCollection.Contact(_world,owner.Id,other);
+        string label=local==null ? T("Exchange stories by post","Обмен историями по почте")
+            : T("A collection in two cities","Сбор в двух городах")+" · "+LabelOf(other);
         if(last!=null) label+="   /   "+MatchDate(last.On)+" · "+ReadersResult(last,!link.Pending);
         SeasonLink(_exchangeLead,(_readingOpen ? "−  " : "+  ")+label,"readings-open",()=>
         {
@@ -705,12 +771,25 @@ public partial class MainScene
             PressRhythm.InTouch=>T("In touch","На связи"),
             PressRhythm.Irregular=>T("Fewer letters","Переписка редеет"),
             PressRhythm.Dormant=>T("Correspondence paused","Перерыв в переписке"),
+            _ when local==StandContact.OldFriends=>T("Old friends","Давняя дружба"),
+            _ when local==StandContact.Derby=>T("Derby neighbours","Соперники по дерби"),
             _=>T("First contact","Первое знакомство")
         };
         var bond=link.Friends ? T("Friends by post","Друзья по переписке") : T("Readings","Совместные чтения");
         BoldLabel(left,$"{bond} · {link.Exchanges}   /   {state}",18,Burgundy).Name="readings-bond";
         OverviewLabel(left,T("Each group reads the other’s letter at home. No trip or common political position is required.",
             "Каждая группа читает письмо другой у себя дома. Ехать на матч или принимать общую позицию не нужно."),17,Ink);
+        if(local!=null)
+        {
+            var preface=local==StandContact.OldFriends
+                ? T("The two desks have kept a tin for each other. Both still vote on the credit.",
+                    "Группы давно оставляют друг другу банку для сбора. Подпись выбирают голосованием.")
+                : T("Derby neighbours. A joint heading takes two successful exchanges and regular contact.",
+                    "Соперники по дерби. Для общей подписи нужны два удачных обмена и регулярная связь.");
+            OverviewLabel(left,preface,17,Ink).Name="collection-past";
+            OverviewLabel(right,T("After delivery · hold a local drive within 28 days. Separate titles need the editor (+2 parcels). A joint title needs the editor and two more returning readers (+4).",
+                "После обмена проведите местный сбор за 28 дней. При отдельных подписях нужен редактор (+2 набора). При общей — редактор и ещё двое с чтения (+4)."),17,Ink).Name="collection-terms";
+        }
         if(last!=null)
         {
             OverviewLabel(left,EditionArchive(last,!link.Pending),17,Ink).Name="readings-receipt";

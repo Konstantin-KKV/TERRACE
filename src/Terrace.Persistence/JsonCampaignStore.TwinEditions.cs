@@ -6,10 +6,10 @@ public sealed partial class JsonCampaignStore
 {
     private static void LoadTwinEditions(CampaignSnapshot snapshot,WorldState world)
     {
-        var papers=world.History.Where(h=>h.Type is TwinEdition.Opened or TwinEdition.Done).ToArray();
+        var papers=world.History.Where(h=>h.Type is TwinEdition.Opened or TwinEdition.Done or GateCollection.Record).ToArray();
         if(snapshot.TwinEditions is not {Count:>0} series)
         {
-            if(papers.Length>0 || snapshot.FormatVersion is TwinEditionVersion or EditionNetworkVersion or AwayBylineVersion)
+            if(papers.Length>0 || snapshot.FormatVersion is TwinEditionVersion or EditionNetworkVersion or AwayBylineVersion or GateCollectionVersion)
                 throw new InvalidDataException("A paired reading is missing.");
             return;
         }
@@ -69,6 +69,7 @@ public sealed partial class JsonCampaignStore
                 throw new InvalidDataException("The away readers need their own recent trip and a compatible tally.");
             return item;
         }
+        bool localPair=false;
         foreach(var issue in series)
         {
             if(issue?.Home==null || issue.Guest==null || issue.Home.Editor==issue.Guest.Editor ||
@@ -79,8 +80,16 @@ public sealed partial class JsonCampaignStore
             var guest=Meeting(issue.Guest,issue);
             var previous=world.EditionsOf(issue.Home.Group,issue.Guest.Group).ToArray();
             var link=PressLink.From(previous,issue.Booked);
+            var pairType=GateCollection.Contact(world,issue.Home.Group,issue.Guest.Group);
+            if(pairType!=null)
+            {
+                if(snapshot.FormatVersion<GateCollectionVersion || issue.Origins!=null ||
+                    issue.Credit==PressCredit.Shared && !GateCollection.Joint(pairType,link))
+                    throw new InvalidDataException("This local appeal needs two eligible signatories.");
+                localPair=true;
+            }
             if(world.CountryOf(world.Organizations[issue.Home.Group].ClubId) is not { } a ||
-                world.CountryOf(world.Organizations[issue.Guest.Group].ClubId) is not { } b || a.Id==b.Id ||
+                world.CountryOf(world.Organizations[issue.Guest.Group].ClubId) is not { } b || (a.Id==b.Id)!=(pairType!=null) ||
                 issue.Previous!=previous.LastOrDefault()?.Receipt || link.Pending || link.Reopen>issue.Booked ||
                 issue.On.DayNumber-issue.Booked.DayNumber<link.Lead ||
                 issue.On.DayNumber-issue.Booked.DayNumber>30)
@@ -102,6 +111,16 @@ public sealed partial class JsonCampaignStore
                 throw new InvalidDataException("A future edition cannot have a receipt.");
             world.TwinEditions.Add(issue);
         }
+        if(snapshot.FormatVersion==GateCollectionVersion && !localPair)
+            throw new InvalidDataException("Missing local readings.");
+        if(localPair)
+            foreach(var drive in world.CommunityEvents)
+                if(GateCollection.At(world,drive) is { } collection)
+                {
+                    if(drive.Outcome!.Impact<drive.Outcome.Participants.Count*4+collection.Parcels)
+                        throw new InvalidDataException("The collection total omits the credited parcels.");
+                    Check(collection.Paper(drive));
+                }
         if(checkedIds.Count!=papers.Length) throw new InvalidDataException("Unattached paired reading.");
     }
 }

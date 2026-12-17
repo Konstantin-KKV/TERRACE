@@ -179,6 +179,8 @@ public partial class MainScene
             + "\n" + BiographyText("Projection", "Прогноз") + "   ·   " + impact;
         if (preview.Lineage is { } link)
             _communityQuote.Text += "\n" + StoryContinuity(link);
+        if(preview.Collection is { } sheet)
+            _communityQuote.Text+="\n"+CollectionLine(sheet);
         if(preview.SortingBoots)
             _communityQuote.Text+=BiographyText("\nBoth sorters expected · two pairs for the next cup. Parcel count unchanged.",
                 "\nЖдём обоих помощников · две пары бутс к турниру. Число наборов прежнее.");

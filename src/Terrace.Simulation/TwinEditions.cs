@@ -17,7 +17,8 @@ public sealed partial class CampaignSimulator
         bool regional=_world.RegisterFor(GetOrganization(owner).ClubId)!=null;
         var candidates=_world.Organizations.Values.Where(o=>o.Id!=owner && !_world.IsDissolved(o.Id) &&
             (_world.RegisterFor(o.ClubId)!=null)==regional &&
-            _world.CountryOf(o.ClubId) is { } there && there.Id!=here.Id).Select(o=>o.Id).ToList();
+            _world.CountryOf(o.ClubId) is { } there &&
+            (there.Id!=here.Id || GateCollection.Contact(_world,owner,o.Id)!=null)).Select(o=>o.Id).ToList();
         if(_world.CoastAgreements.Count!=0 && here.Id==PilotWorldGeography.DomesticCountry &&
             !_world.Organizations.ContainsKey(HarbourLease.Assembly) && !_world.Clubs.ContainsKey(HarbourLease.Northport))
             candidates.Add(HarbourLease.Assembly);
@@ -107,7 +108,8 @@ public sealed partial class CampaignSimulator
             var local=EditionPreview(group,date);
             var abroad=other.EditionPreview(peer,date);
             if(peer.Cash-abroad.Cost<other.ExchangeReserveThrough(peer,date)) return null;
-            bool shared=trust>=0 && a.SeparateOnly*2<a.Consulted && b.SeparateOnly*2<b.Consulted;
+            bool shared=trust>=0 && a.SeparateOnly*2<a.Consulted && b.SeparateOnly*2<b.Consulted &&
+                GateCollection.Joint(GateCollection.Contact(_world,owner,partner),link);
             return new(a,b,day,date,author,correspondent,local.Cost,abroad.Cost,link,
                 history.LastOrDefault()?.Receipt,shared,group.Cash>=local.Cost);
         }

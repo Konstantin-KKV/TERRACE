@@ -172,7 +172,8 @@ public sealed partial class JsonCampaignStore
     internal const int VatraVersion = 143;
     internal const int KitExchangeVersion = 144;
     internal const int FiligranaVersion = 145;
-    public const int CurrentFormatVersion = FiligranaVersion;
+    internal const int GateCollectionVersion = 146;
+    public const int CurrentFormatVersion = GateCollectionVersion;
 
     private static bool UsesTypefaces(WorldState world) => world.StandDesigns.Any(d =>
         d.Revisions.Any(r => r.Layers.Any(l => l.Typeface != StandTypeface.Campaign)));
@@ -190,7 +191,9 @@ public sealed partial class JsonCampaignStore
     private static int RequiredFormat(WorldState world)
     {
         if (world.Career?.OralHistory?.Exists(p=>p.Edition==OralEdition.BootSizes)==true) return KitExchangeVersion;
-        if (world.CircuitOrigin?.Key==LeagueCalendar.Filigrana) return FiligranaVersion;
+        if (world.CircuitOrigin?.Key==LeagueCalendar.Filigrana)
+            return world.TwinEditions.Any(i=>GateCollection.Contact(world,i.Home.Group,i.Guest.Group)!=null)
+                ? GateCollectionVersion : FiligranaVersion;
         if (world.CircuitOrigin?.Key==LeagueCalendar.Vatra) return VatraVersion;
         if (world.CircuitOrigin?.Key==LeagueCalendar.Turna) return TurnaVersion;
         if (world.Career?.OralHistory?.Exists(p=>p.Edition==OralEdition.DerbyCaptions)==true) return DerbyCaptionsVersion;

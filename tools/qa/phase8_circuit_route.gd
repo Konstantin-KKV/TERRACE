@@ -184,6 +184,11 @@ func run() -> void:
         print("GODOT IMPRINT PASS ",choose("EN","RU")," ",root.size," start=",target," refused=1 paid=12 reload=2 receipt=1")
         root.close_requested.emit()
         return
+    if italy and OS.get_cmdline_user_args().has("--gate-collection"):
+        if not await gate_collection(lower):return
+        print("GODOT GATE COLLECTION PASS ",choose("EN","RU")," ",root.size," parcels=",2 if lower else 4," letters=1 drives=1 reload=2")
+        root.close_requested.emit()
+        return
     if overseas:
         if not await check_letters(loaded,lower):return
         print("GODOT ARCHIVE LETTERS PASS ",choose("EN","RU")," ",root.size," local=",lower,
@@ -694,6 +699,59 @@ func proof_table(rs:bool,alb:bool,paired:bool,team:String="")->bool:
         c.OralHistory[0].Visit==c.CityVisits[0].Receipt and fees.size()==1 and fees[0].Amount==(-5 if paired else -2) and
         fees[0].Id==c.OralHistory[0].Payment,"Inconsistent text, roles or payment"):return false
     return await check_reading(after,caption,first,second,false,"Unskilled" if team in ["Two Tables","Libro di Bordo","Riga Blu"] else "Beograd" if rs else "Proof")
+
+func gate_collection(derby:bool)->bool:
+    if not await click("nav-world",true) or not await click("world-open-exchange",true):return false
+    if not await click("readings-open",true):return false
+    var extra:=2 if derby else 4
+    if not check(named_control("collection-past")!=null and named_control("collection-terms")!=null and
+        find_button("readings-Separate",true)!=null and (find_button("readings-Shared",true)==null)==derby,
+        "Incorrect signatory options"):return false
+    if not await capture_folio("06-letter.png",named_control("readings-open")):return false
+    if not await click("readings-Separate" if derby else "readings-Shared",true):return false
+    var booked:=await read_pointer_save()
+    if not check(booked.FormatVersion==146 and booked.TwinEditions.size()==1 and booked.TwinEditions[0].Result==0 and
+        booked.CommunityEvents.size()==2 and not booked.History.any(func(h):return h.Type=="GateCollectionReported"),
+        "Payment gave parcels or receipt"):return false
+    if not await click("campaign-advance-week",true):return false
+    var delivered:=await read_pointer_save()
+    if not check(delivered.TwinEditions[0].Result==1 and delivered.TwinEditions[0].Credit==int(not derby),
+        "The exchange was not delivered"):return false
+    if not await click("nav-world",true) or not await click("world-open-exchange",true):return false
+    if not await click("collection-plan",true):return false
+    for t in 6:await process_frame
+    var pick:=named_control("community-programme-kind") as OptionButton
+    var forecast:String=named_control("community-forecast").text
+    if not check(pick.selected==1 and (await read_pointer_save()).CommunityEvents.size()==2,
+        "Shortcut charged immediately or selected the wrong kind"):return false
+    if not check("+"+str(extra) in forecast and choose("returned","с чтения") in forecast,
+        "Missing signatory forecast "+forecast):return false
+    if not await capture_folio("07-drive.png",named_control("community-reserve")):return false
+    if not await click("community-reserve",true) or not await click("campaign-advance-week",true):return false
+    if not await click("campaign-save-command",true) or not await click("campaign-load-command",true):return false
+    var until:=Time.get_ticks_msec()+20000
+    while Time.get_ticks_msec()<until:
+        if named_control("campaign-status").text==choose("Campaign loaded.","Кампания загружена."):break
+        await process_frame
+    if not check(named_control("campaign-status").text==choose("Campaign loaded.","Кампания загружена."),"Missing collection on reload"):return false
+    var copy:=await read_pointer_save()
+    var reports:Array=copy.History.filter(func(h):return h.Type=="GateCollectionReported")
+    var collections:Array=copy.CommunityEvents.filter(func(e):return e.Kind==1 and e.OrganizationId==copy.SelectedOrganizationId)
+    if not check(reports.size()==1 and collections.size()==1 and collections[0].Outcome.Impact==18+extra and
+        copy.TwinEditions==delivered.TwinEditions and reports[0].RelatedEntityIds.has(copy.TwinEditions[0].Receipt.Value),
+        "Unexpected collection total or missing delivery"):return false
+    if not await click("nav-museum",true) or not await click("museum-tab-register",true):return false
+    var rows:=named_control("museum-list") as ItemList
+    if not check(rows!=null and rows.item_count==2,"A gathering lost its souvenir"):return false
+    for row in 2:
+        rows.select(row)
+        rows.item_selected.emit(row)
+        for t in 4:await process_frame
+        var stub:=named_control("museum-collection") as Label
+        if stub==null:continue
+        if not check("+"+str(extra) in stub.text,"Wrong total in the museum"):return false
+        return await capture_folio("08-receipt.png",stub)
+    return check(false,"No contribution in museum")
 
 func kit_exchange()->bool:
     for i in 5:

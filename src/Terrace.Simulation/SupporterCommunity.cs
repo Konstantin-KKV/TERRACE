@@ -35,6 +35,7 @@ public sealed record CommunityEventPreview(CommunityEventTemplate Template, Date
 {
     public StoryLineage? Lineage { get; init; }
     public int RotationBonus { get; init; }
+    public GateCollection? Collection { get; init; }
     public bool SortingBoots { get; init; }
     public int PairsLent { get; init; }
     public int? ExpectedPlace { get; init; }
@@ -99,8 +100,12 @@ public sealed partial class CampaignSimulator
             impact += CommunityRoomStoryBonus(room) + FleetbogenPress.Interviews(_world,organization.Id,roster,
                 FleetbogenPress.Terms(_world,organization.Id,template.Kind,scale,_world.CurrentDate,date))
                 + interviews.Amount;
+        var collection=roster.Count<required ? null :
+            GateCollection.For(_world,organization.Id,template.Kind,scale,_world.CurrentDate,date,roster);
+        impact+=collection?.Parcels ?? 0;
         return new CommunityEventPreview(template, date, venue, cost, required, roster.Count, impact, funding)
             {
+                Collection=collection,
                 Lineage=lineage,
                 RotationBonus=interviews.Edition==OralEdition.RotationCard ? interviews.Amount : 0,
                 SortingBoots=template.Kind==CommunityEventKind.Charity && roster.Count>=required &&
@@ -286,6 +291,9 @@ public sealed partial class CampaignSimulator
                 impact += CommunityRoomStoryBonus(room) + FleetbogenPress.Interviews(_world,organization.Id,roster,
                     FleetbogenPress.Terms(_world,organization.Id,item.Kind,item.Scale,item.ScheduledOn,date))
                     + InterviewContribution(organization.Id,item.Kind,date,roster).Amount;
+            var collection=result==CommunityEventResult.Completed
+                ? GateCollection.For(_world,organization.Id,item.Kind,item.Scale,item.ScheduledOn,date,roster) : null;
+            impact+=collection?.Parcels ?? 0;
             if (place.HasValue) place=CupPlace(impact);
             var description = result == CommunityEventResult.Understaffed
                 ? $"{item.Name} at {item.Venue} was understaffed. {roster.Count} of {item.RequiredParticipants} participants arrived."
@@ -322,6 +330,7 @@ public sealed partial class CampaignSimulator
                 Outcome = new CommunityEventOutcome(date, result, roster.ToArray(), impact, place, history.Id, collectibleId, traditionId)
                     { Lineage = lineage }
             };
+            if(collection!=null) _world.History.Add(collection.Paper(_world.CommunityEvents[index]));
             if (result==CommunityEventResult.Completed && _world.Career?.OralHistory is { } pages)
                 foreach(var leaf in pages.Where(p=>p.Group==item.OrganizationId && (OralLeaf.Local(p.Edition) || p.Bilingual(_world)) &&
                     date>p.Day && date.DayNumber-p.Day.DayNumber<=p.Lifetime()))

@@ -767,6 +767,8 @@ public partial class MainScene
         {
             var note = CollectibleNote(item,source,title);
             EditorialLabel(_museumBody, note, 23, Ink);
+            if(source!=null && GateCollection.At(_world,source) is { } sheet)
+                OverviewLabel(_museumBody,CollectionLine(sheet),19,Ink).Name="museum-collection";
             if(source!=null && _world.Career?.OralHistory is { } interviews)
                 foreach(var leaf in interviews.Where(p=>p.Group==source.OrganizationId && p.Partner!=null &&
                     source.EventDate>p.Day && source.EventDate.DayNumber-p.Day.DayNumber<=p.Lifetime()))
