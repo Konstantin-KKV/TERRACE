@@ -304,3 +304,7 @@ Take the parcel post as Aida, advance a week and follow the depot crisis in the 
 ### Compare notes with a friend after leaving
 
 Buy the home ticket as Mikhail, meet Aida, advance two weeks and open Work and match. Promise a personal account or pass. Leave the group and try writing early or on the 23rd. A saved draft is still a draft. If you miss the date, read the separate records before and after sending it late.
+
+### When a letter is late
+
+In Work and match send a late account, then check the reader's reply tomorrow. If asked to meet at the ground, actually attend with them. A phone call takes two hours and preserves the missed deadline. In My Path, open the conversation and choose Our history. All entries clears the filter.

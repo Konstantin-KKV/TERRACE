@@ -345,3 +345,7 @@ The registers have 169 implemented (104 scoped passes and 65 to recheck), 558 pa
 ## Through 0778385
 
 250 implemented (196 scoped passes and 54 to recheck), 526 partial, 13 missing and one blocked. 1,558 tests passed. Next implement the reader's own terms for repairing a damaged contact.
+
+## Through 3b06de1
+
+252 implemented (199 scoped passes and 53 to recheck), 524 partial, 13 missing and one blocked. 1,561 tests passed. Next connect individual contact histories to joint work and disagreement.

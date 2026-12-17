@@ -609,3 +609,5 @@ V136 links work evidence to retirement, skills and voluntary return. Continue wi
 V137 covers an involuntary change in the pilot economy alongside voluntary transfers, moves and existing family commitments. Next implement P8-426 with real, private outcomes.
 
 V138 integrates private correspondence with work, tickets and the social cost of a missed commitment. Next implement a voluntary conversation after a breach.
+
+V139 adds reader availability, a return shared at the ground, one conversation per breach and the private correspondence filter. Continue with witness collaboration, disagreement and distinct evidence for personal ties.

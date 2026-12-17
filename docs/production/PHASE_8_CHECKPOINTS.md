@@ -224,3 +224,4 @@ This history records exact implementation revisions in subsequent evidence commi
 | 1edf4ad | [Practice lessons](../qa/PHASE_8_PRACTICE_LESSONS.md) | 419 + 1,125 tests, 16 observer checks, 8 final native runs |
 | 0d89bbd | [Parcel notice](../qa/PHASE_8_PARCEL_NOTICE.md) | 419 + 1,129 tests, 16 observer checks, 12 native runs |
 | 0778385 | [Private accounts](../qa/PHASE_8_PRIVATE_ACCOUNTS.md) | 419 + 1,139 tests, 16 observer checks and 10 coherent native runs |
+| 3b06de1 | [Reader boundaries](../qa/PHASE_8_CONTACT_REPAIR.md) | 419 + 1,142 tests, 16 observer checks, 10 native passes |
