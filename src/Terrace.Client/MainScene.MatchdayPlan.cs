@@ -554,10 +554,9 @@ public partial class MainScene
                 ? BiographyText("Group attendance unknown", "Явка группы неизвестна")
                 : BiographyText($"Group attendance {turnout.Attendance}", $"Пришли из группы: {turnout.Attendance}"));
         stage.IsResult = fixture.Result is not null;
-        bool clubScore = fixture.Kind != FootballFixtureKind.NationalFriendly
-            && (away ? fixture.AwayClubId : fixture.HomeClubId) == organization.ClubId && fixture.Result.HasValue;
-        if (clubScore && fixture.Result is { } filedScore)
-            stage.RecordResult((away ? -1 : 1) * (filedScore.HomeGoals - filedScore.AwayGoals));
+        var clubScore = ClubMargin(fixture, organization.ClubId);
+        if (clubScore is { } margin)
+            stage.RecordResult(margin);
         stage.PrintCaption = MatchDate(fixture.Date) + "   /   " + _world.VenueOf(fixture).Ground;
         if (stage.IsResult && coverage > 0)
         {
@@ -588,7 +587,7 @@ public partial class MainScene
             stage.RecordChant(ChantAccents(chant.MotifId == ChantCatalog.TwoEndsEcho), song.CrowdIntensity, song.Voices.Count);
             OverviewLabel(ground, MatchChant(chant, song), 18, TerraceDesign.Text).Name = "stand-recorded-chant";
         }
-        if (fixture.Result is not null && people > 0 && (coverage > 0 || chant != null || clubScore))
+        if (fixture.Result is not null && people > 0 && (coverage > 0 || chant != null || clubScore.HasValue))
         {
             var replay = AddButton(report, chant == null && coverage > 0 ? BiographyText("Replay display", "Повтор показа")
                 : BiographyText("Replay stand", "Повтор трибуны"), () =>

@@ -63,7 +63,7 @@ public sealed partial class WorldState
 
     public MatchdayVenue? SupporterVenueOf(ClubId clubId, Fixture fixture)
     {
-        if (fixture.HomeClubId == clubId) return MatchdayVenue.Home;
+        if (fixture.HomeClubId == clubId) return LeagueCalendar.IsTurnaFinal(fixture) ? MatchdayVenue.Away : MatchdayVenue.Home;
         if (fixture.AwayClubId == clubId) return MatchdayVenue.Away;
         if (fixture.Kind != FootballFixtureKind.NationalFriendly || CountryOf(clubId) is not { } country) return null;
         if (CountryOf(fixture.HomeClubId)?.Id == country.Id) return MatchdayVenue.Home;

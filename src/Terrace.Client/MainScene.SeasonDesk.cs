@@ -6,6 +6,41 @@ using Terrace.Simulation;
 
 public partial class MainScene
 {
+    private void ShowPromotionDraw(FootballClub side,TurnaBracket bracket,LeagueSeason feeder)
+    {
+        if(feeder.CompletedOn is not { } last || _world.CurrentDate.DayNumber-last.DayNumber>65) return;
+        string Team(ClubId id)=>_world.Clubs[id].Name;
+        var line=bracket.Winner is { } up
+            ? BiographyText("Promoted after the final · ","Через финал выходит · ")+Team(up)
+            : BiographyText("Waiting in the final · ","В финале ждёт · ")+Team(bracket.LeagueOrder[2]);
+        BoldLabel(_seasonDesk,line,19,Burgundy).Name="promotion-status";
+        OverviewLabel(_seasonDesk,BiographyText("Automatic promotion · ","Выходят напрямую · ")+
+            Team(bracket.LeagueOrder[0])+" / "+Team(bracket.LeagueOrder[1]),17,Ink);
+        int n=0;
+        foreach(var round in bracket.Rounds)
+            foreach(var game in round.Games)
+            {
+                ++n;
+                var result=game.Result is { } score ? $"  {score.HomeGoals}–{score.AwayGoals}" : "";
+                var stage=n switch
+                {
+                    5=>BiographyText("Neutral final","Нейтральное поле")+" · "+AtlasCityLabel(_world.VenueOf(game).City),
+                    4=>BiographyText("Return","Ответный матч"),
+                    3=>BiographyText("First leg","Первый матч"),
+                    _=>BiographyText("Playoff","Стыки")
+                };
+                if(bracket.Shootouts.Contains(game.Id))
+                {
+                    var first=n==4 ? round.Games[0] : null;
+                    result+=BiographyText(" · pens. "," · пен. ")+Team(LeagueCalendar.Decider(_world.RandomSeed,game,first,out _));
+                }
+                var text=stage+" · "+MatchDate(game.Date)+" · "+FixtureLabel(game)+result;
+                if(game.HomeClubId==side.Id || game.AwayClubId==side.Id)
+                    SeasonLink(_seasonDesk,text,"promotion-game-"+n,()=>OpenMatchday(game.Id));
+                else OverviewLabel(_seasonDesk,text,17,Ink).Name="promotion-game-"+n;
+            }
+    }
+
     private VBoxContainer _seasonDesk;
     private Button _seasonDeskLead;
 
@@ -43,7 +78,7 @@ public partial class MainScene
         var dates = _simulator.UpcomingMatchdays(group.Id)
             .Where(item => item.HomeClubId == club.Id || item.AwayClubId == club.Id).OrderBy(item => item.Date).ToList();
         var next = dates.FirstOrDefault();
-        var away = dates.FirstOrDefault(item => item.AwayClubId == club.Id);
+        var away = dates.FirstOrDefault(item => _world.SupporterVenueOf(club.Id,item)==MatchdayVenue.Away);
         var spread = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
         spread.AddThemeConstantOverride("separation", 8);
         _seasonDesk.AddChild(spread);
@@ -71,7 +106,7 @@ public partial class MainScene
         {
             var venue = _world.VenueOf(next);
             var round = _simulator.SeasonRoundOf(next.Id);
-            var side = next.HomeClubId == club.Id ? FanzineCopy("Home", "Дома") : FanzineCopy("Away", "В гостях");
+            var side = LeagueCalendar.IsTurnaFinal(next) ? FanzineCopy("Neutral ground", "Нейтральное поле") : next.HomeClubId == club.Id ? FanzineCopy("Home", "Дома") : FanzineCopy("Away", "В гостях");
             var date = BoldLabel(sheet, MatchDate(next.Date) + "   ·   " + side, 26, new Color("eabf8e"));
             date.Name = "season-next-date";
             var pairing = FixtureLabel(next);
@@ -118,6 +153,10 @@ public partial class MainScene
                 "season-open-archive", () => OpenArchivedClubSeason(club, lastSeason));
         SeasonLink(binding, BiographyText("Season book", "Книга сезонов"), "season-compare", () => OpenAccounts("comparison"));
         SeasonLink(binding, FanzineCopy("Match cities", "Города матчей"), "season-open-atlas", OpenSeasonCities);
+        if(_world.RegisterFor(club.Id)?.Schedule is {TurnaPlayoff:true} cup &&
+            _world.Seasons.LastOrDefault(s=>s.CompetitionId==cup.Second && s.CompletedOn!=null) is { } feeder &&
+            cup.Playoff(_world,feeder) is { } draw)
+            ShowPromotionDraw(club,draw,feeder);
         var current = _world.Seasons.LastOrDefault(s => s.Participants.Contains(club.Id) && !s.IsComplete);
         if (current is not null)
         {
@@ -126,7 +165,10 @@ public partial class MainScene
             {
                 string text;
                 if (current.CompetitionId == rules.Second)
-                    text = BiographyText($"Top {rules.Up} go up", $"Первые {rules.Up} выходят в высший дивизион");
+                    text = rules.TurnaPlayoff
+                        ? BiographyText("First two go up. Third waits in the final for the winner from places 4–7.",
+                            "Первые две команды выходят напрямую. Третья ждёт в финале победителя стыков между командами с 4-го по 7-е место.")
+                        : BiographyText($"Top {rules.Up} go up", $"Первые {rules.Up} выходят в высший дивизион");
                 else if (rules.UsesPools(current))
                 {
                     var pool = LeagueCalendar.TitlePool(current,_world.Fixtures);

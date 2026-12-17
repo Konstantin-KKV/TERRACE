@@ -25,7 +25,7 @@ public sealed partial class CampaignSimulator
     }
 
     private GuestAvailability? GroupWindow(Organization group, Fixture fixture) =>
-        group.ClubId == fixture.AwayClubId ? GuestWindow(fixture)?.Availability(_world.CurrentDate, group.Id) : null;
+        _world.SupporterVenueOf(group,fixture)==MatchdayVenue.Away ? GuestWindow(fixture)?.Availability(_world.CurrentDate, group.Id) : null;
 
     private void IssueGuestTicket(GuestSector? pool, Guid payment, Guid customer, OrganizationId? group, int demand)
     {

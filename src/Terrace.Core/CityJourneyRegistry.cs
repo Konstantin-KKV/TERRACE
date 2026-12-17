@@ -16,6 +16,7 @@ public static class CityJourneyRegistry
     private static readonly CountryId Serbia = new(new Guid("71000000-0000-0008-0001-000000000001"));
     private static readonly CountryId Kosovo = new(new Guid("71000000-0000-0008-0008-000000000001"));
     private static readonly CountryId Albania = new(new Guid("71000000-0000-0008-0009-000000000001"));
+    private static readonly CountryId Turkiye = new(new Guid("71000000-0000-0008-000b-000000000001"));
     private static readonly CountryId Cyprus = new(new Guid("71000000-0000-0008-000a-000000000001"));
     private static readonly CountryId UnitedKingdom = new(new Guid("71000000-0000-0008-0006-000000000001"));
     private static readonly CountryId Spain = new(new Guid("71000000-0000-0008-0005-000000000001"));
@@ -25,7 +26,7 @@ public static class CityJourneyRegistry
 
     private static CityPosition Point(int country, int slot, int feature, double latitude, double longitude) =>
         new(new CityId(new Guid($"72000000-0000-0008-{country:x4}-{slot:x12}")),
-            country switch { 1 => Serbia, 2 => Germany, 3 => Belarus, 4 => Bosnia, 5 => Spain, 6 or 7 => UnitedKingdom, 8 => Kosovo, 9 => Albania, 10 => Cyprus, _ => throw new ArgumentOutOfRangeException(nameof(country)) },
+            country switch { 1 => Serbia, 2 => Germany, 3 => Belarus, 4 => Bosnia, 5 => Spain, 6 or 7 => UnitedKingdom, 8 => Kosovo, 9 => Albania, 10 => Cyprus, 11 => Turkiye, _ => throw new ArgumentOutOfRangeException(nameof(country)) },
             feature, latitude, longitude);
 
     public static IReadOnlyDictionary<CityId, CityPosition> Positions { get; } = new CityPosition[]
@@ -47,6 +48,40 @@ public static class CityJourneyRegistry
         Point(10, 15, 146451, 34.67, 32.93), // Kolossi
         Point(10, 16, 146768, 35.06, 33.54), // Athíenou
         Point(10, 17, 146469, 34.85, 33.58), // Kíti
+        Point(11, 1, 316541, 37.91, 40.22), // Diyarbakır
+        Point(11, 2, 738648, 41.01, 39.73), // Trabzon
+        Point(11, 3, 745044, 41.01, 28.95), // Istanbul
+        Point(11, 4, 323786, 39.92, 32.85), // Ankara
+        Point(11, 5, 311046, 38.41, 27.14), // İzmir
+        Point(11, 6, 750269, 40.20, 29.06), // Bursa
+        Point(11, 7, 740264, 41.28, 36.34), // Samsun
+        Point(11, 8, 740483, 41.02, 40.52), // Rize
+        Point(11, 9, 314830, 37.06, 37.38), // Gaziantep
+        Point(11, 10, 306571, 37.87, 32.48), // Konya
+        Point(11, 11, 323777, 36.91, 30.70), // Antalya
+        Point(11, 12, 308464, 38.73, 35.49), // Kayseri
+        Point(11, 13, 315202, 39.78, 30.52), // Eskişehir
+        Point(11, 14, 325363, 36.99, 35.33), // Adana
+        Point(11, 15, 298117, 38.49, 43.38), // Van
+        Point(11, 16, 304797, 37.31, 40.74), // Mardin
+        Point(11, 17, 743952, 40.60, 43.09), // Kars
+        Point(11, 18, 300619, 39.75, 37.02), // Sivas
+        Point(11, 19, 315368, 39.91, 41.28), // Erzurum
+        Point(11, 20, 750516, 40.74, 31.61), // Bolu
+        Point(11, 21, 745028, 40.76, 29.93), // İzmit
+        Point(11, 22, 752850, 40.78, 30.40), // Adapazarı
+        Point(11, 23, 317109, 37.77, 29.09), // Denizli
+        Point(11, 24, 322830, 37.85, 27.84), // Aydın
+        Point(11, 25, 322165, 39.65, 27.89), // Balıkesir
+        Point(11, 26, 315808, 38.67, 39.22), // Elazığ
+        Point(11, 27, 737022, 41.45, 31.79), // Zonguldak
+        Point(11, 28, 304531, 36.81, 34.64), // Mersin
+        Point(11, 29, 304827, 38.61, 27.43), // Manisa
+        Point(11, 30, 741100, 40.98, 37.89), // Ordu
+        Point(11, 31, 747712, 41.68, 26.56), // Edirne
+        Point(11, 32, 748879, 40.55, 34.95), // Çorum
+        Point(11, 33, 298333, 37.17, 38.79), // Şanlıurfa
+        Point(11, 34, 321836, 37.89, 41.13), // Batman
         Point(8, 1, 786714, 42.67, 21.17), // Pristina
         Point(8, 2, 786712, 42.21, 20.74), // Prizren
         Point(8, 3, 790674, 42.46, 21.47), // Gjilan
@@ -202,7 +237,7 @@ public static class CityJourneyRegistry
             pair => Estimate(pair.origin, pair.destination)));
 
     public static bool Covers(WorldState world) => world.Countries.ContainsKey(Serbia) || world.Countries.ContainsKey(Germany) || world.Countries.ContainsKey(Belarus) || world.Countries.ContainsKey(Bosnia) || world.Countries.ContainsKey(Spain) || world.Countries.ContainsKey(UnitedKingdom)
-        || world.Countries.ContainsKey(Kosovo) || world.Countries.ContainsKey(Albania) || world.Countries.ContainsKey(Cyprus);
+        || world.Countries.ContainsKey(Kosovo) || world.Countries.ContainsKey(Albania) || world.Countries.ContainsKey(Cyprus) || world.Countries.ContainsKey(Turkiye);
 
     public static CityJourney? Between(CityId origin, CityId destination) =>
         Routes.Value.TryGetValue((origin, destination), out var route) ? route : null;
@@ -210,7 +245,7 @@ public static class CityJourneyRegistry
     public static (WorldCity Origin, WorldCity Destination, CityJourney Journey)? ForVisitor(
         WorldState world, ClubId club, Fixture fixture)
     {
-        if (club != fixture.AwayClubId || fixture.Kind != FootballFixtureKind.Club ||
+        if (fixture.Kind != FootballFixtureKind.Club || world.SupporterVenueOf(club,fixture)!=MatchdayVenue.Away ||
             !world.Clubs.TryGetValue(club, out var visitor) || visitor.HomeVenueId is not { } departure ||
             world.GroundIdOf(fixture) is not { } destination ||
             !world.Venues.TryGetValue(departure, out var home) || !world.Venues.TryGetValue(destination, out var ground) ||

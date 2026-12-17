@@ -88,6 +88,7 @@ public static class CircuitStarts
         return Describe(CountryWorld(registry,CampaignFactory.PilotRandomSeed),registry).ToList().AsReadOnly();
     }
 
+    public const string Turkiye = "terrace-turna";
     public const string Cyprus = "terrace-mesaoria";
     public const string Kosovo = "terrace-drini";
     public const string Albania = "terrace-lana";

@@ -3,7 +3,7 @@ using System.Security.Cryptography;
 namespace Terrace.Core;
 
 /// <summary>Opening dates and movement rules. All matches use the campaign's normal fixture records.</summary>
-public sealed record LeagueCalendar(int Code, Guid Lower, string TopName, string FeederName, int TopCount,
+public sealed partial record LeagueCalendar(int Code, Guid Lower, string TopName, string FeederName, int TopCount,
     int Split, int Down, int Up, DateOnly[] TopDates, DateOnly[] FeederDates)
 {
     public const string Mesaoria = "terrace-mesaoria";
@@ -39,7 +39,7 @@ public sealed record LeagueCalendar(int Code, Guid Lower, string TopName, string
             && days.SequenceEqual(days.Distinct().Order());
         if (pack.Regions.Count != 1 || (Code,pack.Key) is not
             ((1,"terrace-danube") or (2,"terrace-rhine") or (3,"terrace-berezina") or (4,"terrace-neretva") or (5,"terrace-ibai")
-             or (6,"terrace-firth") or (7,"terrace-lough") or (8,"terrace-drini") or (9,"terrace-lana") or (10,"terrace-mesaoria"))
+             or (6,"terrace-firth") or (7,"terrace-lough") or (8,"terrace-drini") or (9,"terrace-lana") or (10,"terrace-mesaoria") or (11,"terrace-turna"))
             || pack.Regions[0].Competition != Upper.Value || Lower == Guid.Empty || Second == Upper
             || string.IsNullOrWhiteSpace(TopName) || string.IsNullOrWhiteSpace(FeederName))
             throw new InvalidDataException("Invalid country calendar.");
@@ -48,6 +48,9 @@ public sealed record LeagueCalendar(int Code, Guid Lower, string TopName, string
         if (TopCount is < 4 or > 32 || feeder is < 4 or > 32 || (TopCount | feeder | Split) % 2 != 0
             || (Split != 0 && (Split < 2 || Split > TopCount-2)) || Down < 1 || Up < 1 || Down > TopCount-Split
             || Up >= feeder || Up > Down || (Down-Up) % 2 != 0 || TopCount-Down+Up < 4
+            || TurnaPlayoff && (TopCount!=18 || feeder!=20 || Split!=0 || Up!=3 || Down!=3 ||
+                TopDates is not {Length:34} || FeederDates is not {Length:38} ||
+                TopDates[^1].DayNumber-FeederDates[^1].DayNumber!=15)
             || IslandPools && (TopCount!=14 || feeder!=6 || Split!=6 || Up!=3 || Down!=3 ||
                 TopDates is not {Length:36} || TopDates[25].Year!=Epoch+1)
             || HalfCarry && (TopCount!=10 || feeder!=4 || Split!=6 || Up!=1 || Down!=1 ||
@@ -129,6 +132,9 @@ public sealed record LeagueCalendar(int Code, Guid Lower, string TopName, string
 
     public DateOnly FirstRound(int year, bool upper)
     {
+        // Shift both divisions together. Otherwise Sunday and Saturday can shift by
+        // different weeks and give the lower division too little time for the final.
+        if (TurnaPlayoff && !upper) return FirstRound(year,true).AddDays(FeederDates[0].DayNumber-TopDates[0].DayNumber);
         var anchor = (upper ? TopDates : FeederDates)[0];
         var start = CalendarYear && year > Epoch
             ? new DateOnly(year,upper ? 3 : 4,upper ? 20 : 2)
@@ -143,7 +149,7 @@ public sealed record LeagueCalendar(int Code, Guid Lower, string TopName, string
         // Later seasons use authored dates, retaining a winter pause and home/away balance.
         DateOnly[] days;
         if (year == Epoch) days = opening[..n];
-        else if (Code is 4 or 5 or 8 || AnnualSplit)
+        else if (Code is 4 or 5 or 8 || AnnualSplit || TurnaPlayoff)
         {
             // Keep authored Sunday gaps or midweek rounds and the winter break. Uniformly compressing
             // 36 rounds to Saturdays would create two games on one date.
@@ -294,10 +300,16 @@ public sealed record LeagueCalendar(int Code, Guid Lower, string TopName, string
     }
 
     private (ClubId[] First, ClubId[] Second, ClubId[] Up, ClubId[] Down) Movement(
-        LeagueSeason first, LeagueSeason second, IEnumerable<Fixture> games)
+        LeagueSeason first, LeagueSeason second, IEnumerable<Fixture> games,ClubId? winner)
     {
         var a = Places(first,games);
         var b = Places(second,games);
+        if(TurnaPlayoff)
+        {
+            if(winner is not { } promoted || !b[2..7].Contains(promoted))
+                throw new InvalidDataException("No playoff winner for the third place.");
+            b=[b[0],b[1],promoted,..b.Skip(2).Where(id=>id!=promoted)];
+        }
         int down = first.Id == Id(Epoch,true) ? Down : Up;
         return ([..a[..^down],..b[..Up]],[..b[Up..],..a[^down..]],b[..Up],a[^down..]);
     }
@@ -307,7 +319,7 @@ public sealed record LeagueCalendar(int Code, Guid Lower, string TopName, string
         var a = world.Seasons.Last(s => s.CompetitionId == Upper);
         var b = world.Seasons.Last(s => s.CompetitionId == Second);
         if (!a.IsComplete || !b.IsComplete || (a.CompletedOn != on && b.CompletedOn != on) || on.Year >= 9999) return null;
-        var change = Movement(a,b,world.Fixtures);
+        var change = Movement(a,b,world.Fixtures,Playoff(world,b)?.Winner);
         if (CalendarYear && on.Year >= 9998) return null;
         Install(world,CalendarYear ? on.Year+1 : on.Year,change.First,change.Second);
         return (a,b,change.Up,change.Down);
@@ -321,9 +333,11 @@ public sealed record LeagueCalendar(int Code, Guid Lower, string TopName, string
         var seasons = world.Seasons.Where(s => Includes(s.CompetitionId)).ToArray();
         var matches = world.Fixtures.ToDictionary(f => f.Id);
         var known = new HashSet<FixtureId>();
+        var playoffGames=new HashSet<FixtureId>();
+        int playoffDraws=0;
         // The movement record is also the evidence for later takeover hearings. A second
         // record with different relegated clubs must not pass merely because one matched.
-        var evidence = world.History.Where(h => h.Type is MoveRecord or CutRecord)
+        var evidence = world.History.Where(h => h.Type is MoveRecord or CutRecord or PlayoffRecord)
             .ToLookup(h => (h.Type, Season: h.RelatedEntityIds.FirstOrDefault()));
         if (seasons.Length < 2 || seasons.Length % 2 != 0)
             throw new InvalidDataException("Incomplete league pair.");
@@ -345,16 +359,30 @@ public sealed record LeagueCalendar(int Code, Guid Lower, string TopName, string
             }
             Verify(a,expected.Season,rounds);
             Verify(b,feeder.Season,feeder.Matches);
+            var tie=Playoff(world,b);
+            if(tie!=null)
+                foreach(var round in tie.Rounds)
+                {
+                    playoffDraws++;
+                    foreach(var game in round.Games)
+                        if(!playoffGames.Add(game.Id) || !matches.ContainsKey(game.Id))
+                            throw new InvalidDataException("Missing or repeated playoff match.");
+                    RequireEvent(PlayoffRecord,round.DrawnOn,[round.Games[0].Id.Value,b.Id.Value,
+                        ..round.Games.Skip(1).Select(f=>f.Id.Value)]);
+                }
             if (a.IsComplete && b.IsComplete && year < 9998)
             {
                 if (j+2 == seasons.Length) throw new InvalidDataException("Missing promotion round.");
-                var next = Movement(a,b,a.FixtureIds.Concat(b.FixtureIds).Select(id => matches[id]));
+                var next = Movement(a,b,a.FixtureIds.Concat(b.FixtureIds).Select(id => matches[id]),tie?.Winner);
                 var date = a.CompletedOn > b.CompletedOn ? a.CompletedOn!.Value : b.CompletedOn!.Value;
                 RequireEvent(MoveRecord,date,[a.Id.Value,b.Id.Value,..next.Up.Concat(next.Down).Select(c=>c.Value)]);
                 (top,lower) = (next.First,next.Second);
             }
             else if (j+2 != seasons.Length) throw new InvalidDataException("Unfinished season has a successor.");
         }
+        if(TurnaPlayoff && (world.History.Count(e=>e.Type==PlayoffRecord)!=playoffDraws ||
+            world.Fixtures.Any(f=>IsPlayoffGame(f) && !playoffGames.Contains(f.Id))))
+            throw new InvalidDataException("A playoff predates its qualifying scores.");
         // The global reserved-ID check runs after all installed draws have been validated.
 
         void RequireEvent(string type, DateOnly date, Guid[] links)

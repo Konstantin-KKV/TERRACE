@@ -27,7 +27,7 @@ public sealed partial class CampaignSimulator
         if (!coverage && !SerrandiaPyramid.IsEnrolled(_world)) return null;
         var fixture = GetFixture(id);
         var group = GetOrganization(owner);
-        if (group.ClubId != fixture.AwayClubId || fixture.Kind != FootballFixtureKind.Club) return null;
+        if (fixture.Kind != FootballFixtureKind.Club || _world.SupporterVenueOf(group,fixture)!=MatchdayVenue.Away) return null;
         if (coverage && MunicipalJourneyFor(group.ClubId, fixture) is { } journey) return journey;
         if ((coverage && !SerrandiaPyramid.IsEnrolled(_world))
             || !SerrandiaStops.Value.TryGetValue(fixture.AwayClubId, out var from)

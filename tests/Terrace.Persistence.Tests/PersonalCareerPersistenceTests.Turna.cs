@@ -1,0 +1,173 @@
+using System.Text.Json.Nodes;
+using Terrace.Application;
+using Terrace.Core;
+using Terrace.Simulation;
+
+namespace Terrace.Persistence.Tests;
+
+public sealed partial class PersonalCareerPersistenceTests
+{
+    [Fact]
+    public void Turna_opens_every_district_and_accepts_local_search_spellings()
+    {
+        var all=CircuitStarts.CountryOptions(CircuitStarts.Turkiye);
+        Assert.Equal(38,all.Count);
+        Assert.Equal(34,all.Select(s=>s.City.Id).Distinct().Count());
+        Assert.Equal(3,CircuitStarts.FindStarts(all,"İstanbul").Count);
+        Assert.Equal(2,CircuitStarts.FindStarts(all,"Измир").Count);
+        foreach(var word in new[]{"Diyarbakır","Diyarbakir","Амед","Amed"})
+            Assert.Equal("Diyarbakır",Assert.Single(CircuitStarts.FindStarts(all,word)).City.Name);
+        var names=new HashSet<string>();
+        foreach(var start in all)
+        {
+            var w=CircuitStarts.CreateCountry(CircuitStarts.Turkiye,99,start.Group);
+            Assert.Equal(start.Group,w.SelectedOrganizationId);
+            var active=w.Organizations[start.Group];
+            foreach(var member in active.Members.Keys) Assert.True(names.Add(w.Characters[member].Name));
+            var sim=CampaignSimulator.ForLivePilot(w);
+            var away=sim.UpcomingMatchdays(start.Group).First(f=>f.AwayClubId==active.ClubId);
+            Assert.Equal(start.City.Name,sim.RegionalJourneyFor(start.Group,away.Id)!.Origin);
+            Assert.Equal(start.Group,CoastsLoad(w).SelectedOrganizationId);
+        }
+        Assert.Equal(152,names.Count);
+    }
+
+    [Theory]
+    [InlineData(7)]
+    [InlineData(99)]
+    public void Turna_two_promote_directly_four_contest_the_third_teams_final(int seed)
+    {
+        var w=CircuitStarts.CreateCountry(CircuitStarts.Turkiye,seed,EditorialRegister.Group(1119));
+        var rules=w.Calendars.Single();
+        LeagueSeason Top()=>w.Seasons.Last(s=>s.CompetitionId==rules.Upper);
+        LeagueSeason Lower()=>w.Seasons.Last(s=>s.CompetitionId==rules.Second);
+        void Play(DateOnly target)
+        {
+            CampaignSimulator.ForLivePilot(w).AdvanceTo(target);
+            w=CoastsLoad(w);
+        }
+        for(int year=2026;year<=2028;year++)
+        {
+            var top=Top();
+            var lower=Lower();
+            Assert.Equal(306,top.FixtureIds.Count);
+            Assert.Equal(380,lower.FixtureIds.Count);
+            var calendar=lower.FixtureIds.ToHashSet();
+            var regular=w.Fixtures.Where(f=>calendar.Contains(f.Id)).Select(f=>f.Date).Distinct().Order().ToList();
+            Assert.Equal(38,regular.Count);
+            Assert.Equal(new[]{5,10,26,34},regular.Select((d,i)=>d.DayOfWeek==DayOfWeek.Wednesday ? i+1 : 0).Where(i=>i>0));
+            var last=regular[^1];
+            if(year==2026)Assert.Equal(new DateOnly(2027,5,8),last);
+            Play(last.AddDays(-1));
+            Assert.Null(rules.Playoff(w,Lower()));
+            Play(last);
+            var chart=rules.Playoff(w,Lower())!;
+            var first=Assert.Single(chart.Rounds);
+            var order=chart.LeagueOrder;
+            Assert.Equal((order[3],order[6]),(first.Games[0].HomeClubId,first.Games[0].AwayClubId));
+            Assert.Equal((order[4],order[5]),(first.Games[1].HomeClubId,first.Games[1].AwayClubId));
+            Play(last.AddDays(4));
+            var middle=rules.Playoff(w,Lower())!;
+            Assert.Equal(2,middle.Rounds.Length);
+            var legs=middle.Rounds[1].Games;
+            Assert.Equal((legs[0].AwayClubId,legs[0].HomeClubId),(legs[1].HomeClubId,legs[1].AwayClubId));
+            Assert.True(Array.IndexOf(order,legs[0].HomeClubId)>Array.IndexOf(order,legs[1].HomeClubId));
+            Play(last.AddDays(7));
+            Assert.Equal(2,rules.Playoff(w,Lower())!.Rounds.Length);
+            Play(last.AddDays(11));
+            var bracket=rules.Playoff(w,Lower())!;
+            var final=Assert.Single(bracket.Rounds[2].Games);
+            Assert.Null(bracket.Winner);
+            Assert.Equal(order[2],final.HomeClubId);
+            Assert.Equal(last.AddDays(15),final.Date);
+            Assert.Equal(w.Clubs[order[0]].HomeVenueId,final.VenueId);
+            Assert.DoesNotContain(final.Id,top.FixtureIds);
+            Assert.DoesNotContain(final.Id,lower.FixtureIds);
+            foreach(var side in new[]{final.HomeClubId,final.AwayClubId})
+            {
+                var sim=CampaignSimulator.ForLivePilot(w);
+                var group=w.Organizations.Values.First(o=>o.ClubId==side);
+                w.SelectOrganization(group.Id);
+                Assert.Equal(MatchdayVenue.Away,sim.MatchdayVenueFor(group.Id,final.Id));
+                var quote=sim.RegionalJourneyFor(group.Id,final.Id)!;
+                Assert.Equal(w.Clubs[side].City,quote.Origin);
+                Assert.Equal(w.Clubs[order[0]].City,quote.Destination);
+                Assert.All(sim.PreviewMatchdayOptions(group.Id,final.Id),q=>Assert.Equal(MatchdayVenue.Away,q.Option.Venue));
+            }
+            if(year==2026)
+            {
+                WithSave(path=>
+                {
+                    var store=new JsonCampaignStore();
+                    store.Save(w,path);
+                    var original=File.ReadAllText(path);
+                    void Reject(Action<JsonNode> edit)
+                    {
+                        var j=JsonNode.Parse(original)!;
+                        Assert.Equal(142,j["FormatVersion"]!.GetValue<int>());
+                        edit(j);
+                        File.WriteAllText(path,j.ToJsonString());
+                        Assert.Throws<InvalidDataException>(()=>store.Load(path));
+                    }
+                    JsonNode Match(JsonNode j)=>j["Fixtures"]!.AsArray().Single(f=>f!["Id"]!.GetValue<Guid>()==final.Id.Value)!;
+                    Reject(j=>j["FormatVersion"]=141);
+                    Reject(j=>Match(j)["VenueId"]=null);
+                    Reject(j=>Match(j)["Date"]=last.AddDays(14).ToString("yyyy-MM-dd"));
+                    Reject(j=>Match(j)["AwayClubId"]=order[8].Value);
+                    Reject(j=>j["History"]!.AsArray().First(e=>e!["Type"]!.GetValue<string>()==LeagueCalendar.PlayoffRecord)!["Type"]="Other");
+                });
+                if(seed==99 && Environment.GetEnvironmentVariable("TERRACE_QA_TURNA_OUT") is {Length:>0} folder)
+                {
+                    Assert.True(Path.IsPathFullyQualified(folder) && Directory.Exists(folder));
+                    var path=Path.Combine(folder,"final.json");
+                    Assert.False(File.Exists(path));
+                    new JsonCampaignStore().Save(w,path,compress:true);
+                }
+            }
+            if(year==2026)
+            {
+                var branch=CoastsLoad(w);
+                var parties=new[]{final.HomeClubId,final.AwayClubId}.Select(id=>branch.Organizations.Values.First(o=>o.ClubId==id).Id).ToArray();
+                foreach(var party in parties)
+                {
+                    branch.SelectOrganization(party);
+                    var sim=CampaignSimulator.ForLivePilot(branch);
+                    var bargain=sim.PreviewMatchdayOptions(party,final.Id).OrderBy(o=>o.Option.Cost).First();
+                    // Separate funded fixture from the organic campaign. A broke party
+                    // must not buy places or leave a receipt behind in either ledger.
+                    if(bargain.BalanceAfter < 0)
+                    {
+                        var count=branch.Transactions.Count;
+                        Assert.Throws<InvalidOperationException>(()=>sim.ConfirmMatchdayPlan(party,final.Id,bargain.Option.Id));
+                        Assert.Equal(count,branch.Transactions.Count);
+                        Assert.Null(sim.MatchdayPlanFor(party,final.Id));
+                        branch.Organizations[party]=branch.Organizations[party] with { Cash=bargain.Option.Cost+10m };
+                        bargain=sim.PreviewMatchdayOptions(party,final.Id).Single(o=>o.Option.Id==bargain.Option.Id);
+                    }
+                    Assert.Null(bargain.UnavailableReason);
+                    var paid=sim.ConfirmMatchdayPlan(party,final.Id,bargain.Option.Id);
+                    branch=CoastsLoad(branch);
+                    Assert.Equal(bargain.BalanceAfter,branch.Organizations[party].Cash);
+                    Assert.Single(branch.Transactions,t=>t.Id==paid.TransactionId && t.Amount==-paid.Cost);
+                }
+                CampaignSimulator.ForLivePilot(branch).AdvanceTo(final.Date);
+                var checkedGame=CampaignSimulator.ForLivePilot(CoastsLoad(branch));
+                foreach(var party in parties)
+                    Assert.True(checkedGame.MatchdayPlanFor(party,final.Id)!.Outcome!.Attendance>0);
+            }
+            var replay=CoastsLoad(w);
+            CampaignSimulator.ForLivePilot(replay).AdvanceTo(final.Date);
+            Play(final.Date);
+            var past=w.Seasons.Single(s=>s.Id==lower.Id);
+            var result=rules.Playoff(w,past)!;
+            var winner=result.Winner!.Value;
+            Assert.Equal(380,past.FixtureIds.Count);
+            Assert.Equal(3*(year-2025),w.History.Count(e=>e.Type==LeagueCalendar.PlayoffRecord));
+            Assert.Equal(5*(year-2025),w.Fixtures.Count(LeagueCalendar.IsPlayoffGame));
+            Assert.Equal(Top().Participants,replay.Seasons.Last(s=>s.CompetitionId==rules.Upper).Participants);
+            Assert.True(new[]{order[0],order[1],winner}.ToHashSet().SetEquals(Top().Participants.Except(top.Participants)));
+            Assert.Equal(3,Lower().Participants.Except(order).Count());
+            Console.WriteLine($"TURNA {seed} {year} contenders=5 promoted={Array.IndexOf(order,winner)+1} shootouts={result.Shootouts.Length}");
+        }
+    }
+}

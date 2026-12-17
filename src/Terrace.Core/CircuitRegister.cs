@@ -66,6 +66,9 @@ public sealed partial class WorldState
         var expectedChanges = leagues.Sum(c =>
             domestic.Count(s => s.CompetitionId == c.Upper) - 1);
         var expectedSplits = leagues.Sum(c => domestic.Count(c.AlreadyDrawn));
+        if(!leagues.Any(c=>c.TurnaPlayoff) && (Fixtures.Any(LeagueCalendar.IsPlayoffGame) ||
+            History.Any(h=>h.Type==LeagueCalendar.PlayoffRecord)))
+            throw new InvalidDataException("A playoff needs the matching football register.");
         if (History.Count(h => h.Type == LeagueCalendar.MoveRecord) != expectedChanges ||
             History.Count(h => h.Type == LeagueCalendar.CutRecord) != expectedSplits)
             throw new InvalidDataException("A division change or split has no completed sporting source.");
@@ -120,6 +123,7 @@ public sealed class CircuitRegister
     private static readonly Lazy<CircuitRegister> Bundled = new(() => Load("circuits"));
     private static readonly Lazy<CircuitRegister> Danube = new(() => Load("danube"));
     private static readonly Lazy<CircuitRegister> Drini = new(() => Load("drini"));
+    private static readonly Lazy<CircuitRegister> Turna = new(() => Load("turna"));
     private static readonly Lazy<CircuitRegister> Mesaoria = new(() => Load("mesaoria"));
     private static readonly Lazy<CircuitRegister> Lana = new(() => Load("lana"));
     private static readonly Lazy<CircuitRegister> Firth = new(() => Load("firth"));
@@ -141,6 +145,7 @@ public sealed class CircuitRegister
         "terrace-drini" => Drini.Value,
         "terrace-lana" => Lana.Value,
         "terrace-mesaoria" => Mesaoria.Value,
+        "terrace-turna" => Turna.Value,
         _ => throw new InvalidDataException("A founding register is unavailable.")
     };
 
@@ -183,7 +188,7 @@ public sealed class CircuitRegister
         _data = data;
         Digest = digest;
         static bool Text(string? s) => !string.IsNullOrWhiteSpace(s) && s.Length <= 200 && !s.Any(char.IsControl);
-        if (data is not { Schema: 1, Revision: 1, Key: "terrace-circuits" or "terrace-danube" or "terrace-rhine" or "terrace-berezina" or "terrace-neretva" or "terrace-ibai" or "terrace-firth" or "terrace-lough" or "terrace-drini" or "terrace-lana" or "terrace-mesaoria", Simulation: 1,
+        if (data is not { Schema: 1, Revision: 1, Key: "terrace-circuits" or "terrace-danube" or "terrace-rhine" or "terrace-berezina" or "terrace-neretva" or "terrace-ibai" or "terrace-firth" or "terrace-lough" or "terrace-drini" or "terrace-lana" or "terrace-mesaoria" or "terrace-turna", Simulation: 1,
                 Packs.Length: > 0, Associations.Length: > 0, Regions.Length: > 0 }
             || !Text(data.Source) || Epoch != new DateOnly(2026, 7, 1))
             throw new InvalidDataException("Unsupported circuit metadata.");

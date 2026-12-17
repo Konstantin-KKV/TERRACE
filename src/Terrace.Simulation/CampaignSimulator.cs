@@ -336,6 +336,13 @@ public sealed partial class CampaignSimulator
                             [split.Id.Value,..split.FixtureIds.Skip(calendar.RegularGames()).Select(id=>id.Value)]);
                 var completedToday = CompleteSeasons(date, resolvedToday);
                 seasonsCompleted += completedToday;
+                foreach(var calendar in _world.Calendars)
+                    if(calendar.DrawPlayoff(_world,date) is { } scheduled)
+                    {
+                        var round=scheduled.Draw;
+                        AddHistory(date,LeagueCalendar.PlayoffRecord,$"{scheduled.Owner.DisplayName} · {round.Stage}",
+                            [round.Games[0].Id.Value,scheduled.Owner.Id.Value,..round.Games.Skip(1).Select(f=>f.Id.Value)]);
+                    }
                 // The next season is planned right after the final result, so the next fixture is known at once.
                 if (completedToday > 0)
                 {

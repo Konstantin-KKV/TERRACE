@@ -8,6 +8,12 @@ public static class CircuitNames
 {
     private static readonly Dictionary<CityId,string> Search=new()
     {
+        [Key(11,1)]="Amed Diyarbekir Diyarbakir Амед Диярбекир",
+        [Key(11,2)]="Trebizond Трапезунд",
+        [Key(11,3)]="İstanbul Istanbul Стамбул",
+        [Key(11,5)]="Izmir İzmir Smyrna Смирна",
+        [Key(11,15)]="Wan Ван",
+        [Key(11,33)]="Urfa Sanliurfa Урфа",
         [Key(10,1)]="Lefkosia Lefkoşa Λευκωσία Никосия Лефкосия Лефкоша",
         [Key(10,2)]="Lemesos Lemessus Λεμεσός Лимассол",
         [Key(10,3)]="Larnaka Λάρνακα",
@@ -23,6 +29,9 @@ public static class CircuitNames
     public static string OtherNames(CityId city) => Search.GetValueOrDefault(city,"");
     public static string Context(Guid association,bool ru)
     {
+        if(association==new Guid("76000000-0000-0008-000b-000000000001"))
+            return ru ? "Turna · вымышленная лига. Два дивизиона, две прямые путёвки и одна через плей-офф."
+                : "Turna · fictional league. Two divisions, two automatic promotions and one through the playoffs.";
         if(association==new Guid("76000000-0000-0008-000a-000000000001"))
             return ru ? "Mesaoria · вымышленная лига. Маршруты условные, без моделирования пересечений буферной зоны."
                 : "Mesaoria · fictional league. Travel estimates omit buffer-zone crossings.";

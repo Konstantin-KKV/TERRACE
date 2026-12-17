@@ -235,13 +235,16 @@ public partial class GroundDirectoryMap : Control
             if (occupied.Any(box => box.Intersects(inset.Grow(4)))) continue;
             var extent = Extent;
             var ratio = Math.Min(3, Math.Min(size.X / extent.Size.X, size.Y / extent.Size.Y) * .75f);
-            var context = size / ratio;
+            // Wide routes can require more than 180 degrees of context at the usual margin.
+            // Keep a single projection scale and never sample outside the source texture.
+            ratio = Math.Max(ratio, Math.Max(size.X / WorldSize.X, size.Y / WorldSize.Y));
+            var context = (size / ratio).Min(WorldSize);
             var origin = (extent.GetCenter() - context * .5f).Clamp(Vector2.Zero, WorldSize - context);
             DrawRect(inset.Grow(4), Ink);
             DrawRect(inset, new Color("89aaa9"));
             DrawLand(inset, new Rect2(origin, context));
             DrawRect(inset, new Color("efe7d5"), false, 1.5f);
-            var field = (extent.Size * ratio).Max(Vector2.One * 6);
+            var field = (extent.Size * ratio).Max(Vector2.One * 6).Min(size);
             var centre = point + ((extent.GetCenter() - origin) * ratio).Clamp(field / 2, size - field / 2);
             DrawRect(new Rect2(centre - field * .5f, field), Red, false, 2);
             break;

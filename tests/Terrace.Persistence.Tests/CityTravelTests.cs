@@ -15,8 +15,8 @@ public sealed class CityTravelTests
     public void Every_city_pair_has_a_symmetric_domestic_estimate_and_no_invented_cross_border_rail()
     {
         var points = CityJourneyRegistry.Positions;
-        Assert.Equal(155, points.Count);
-        Assert.Equal(155, points.Values.Select(p => p.GeoNamesId).Distinct().Count());
+        Assert.Equal(189, points.Count);
+        Assert.Equal(189, points.Values.Select(p => p.GeoNamesId).Distinct().Count());
         var pairs = 0;
         foreach (var from in points.Values)
         foreach (var to in points.Values)
@@ -31,11 +31,11 @@ public sealed class CityTravelTests
             }
             pairs++;
             Assert.Equal(route, CityJourneyRegistry.Between(to.City, from.City));
-            Assert.InRange(route!.Value.Kilometres, 10, 1100);
+            Assert.InRange(route!.Value.Kilometres, 10, from.City.Value.ToString().StartsWith("72000000-0000-0008-000b-",StringComparison.Ordinal) ? 2100 : 1100);
             Assert.InRange(route.Value.BookingDays, 1, 3);
             Assert.True(route.Value.Minutes > 0);
         }
-        Assert.Equal(34 * 34 + 11 * 11 + 2 * 12 * 12 + 15 * 15 + 2 * 14 * 14 + 2 * 13 * 13 + 17 * 17, pairs);
+        Assert.Equal(34 * 34 + 11 * 11 + 2 * 12 * 12 + 15 * 15 + 2 * 14 * 14 + 2 * 13 * 13 + 17 * 17 + 34 * 34, pairs);
         Assert.Null(CityJourneyRegistry.Between(default, City(2, 1)));
     }
 

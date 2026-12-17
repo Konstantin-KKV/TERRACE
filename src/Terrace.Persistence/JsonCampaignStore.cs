@@ -168,7 +168,8 @@ public sealed partial class JsonCampaignStore
     internal const int MesaoriaVersion = 139;
     internal const int RotationCardVersion = 140;
     internal const int DerbyCaptionsVersion = 141;
-    public const int CurrentFormatVersion = DerbyCaptionsVersion;
+    internal const int TurnaVersion = 142;
+    public const int CurrentFormatVersion = TurnaVersion;
 
     private static bool UsesTypefaces(WorldState world) => world.StandDesigns.Any(d =>
         d.Revisions.Any(r => r.Layers.Any(l => l.Typeface != StandTypeface.Campaign)));
@@ -185,6 +186,7 @@ public sealed partial class JsonCampaignStore
     // old saves use the lowest compatible schema until new evidence is recorded.
     private static int RequiredFormat(WorldState world)
     {
+        if (world.CircuitOrigin?.Key==LeagueCalendar.Turna) return TurnaVersion;
         if (world.Career?.OralHistory?.Exists(p=>p.Edition==OralEdition.DerbyCaptions)==true) return DerbyCaptionsVersion;
         if (world.Career?.OralHistory?.Exists(p=>p.Edition==OralEdition.RotationCard)==true) return RotationCardVersion;
         if (world.CircuitOrigin?.Key==LeagueCalendar.Mesaoria) return MesaoriaVersion;
@@ -1504,6 +1506,9 @@ public sealed partial class JsonCampaignStore
 
     private static void CheckIslandTravel(int version,WorldState world)
     {
+        bool turna=world.CircuitOrigin?.Key==LeagueCalendar.Turna;
+        if(turna && version<TurnaVersion || !turna && version==TurnaVersion)
+            throw new InvalidDataException("The Turkish draw needs the playoff calendar.");
         bool island=world.CircuitOrigin?.Key==LeagueCalendar.Mesaoria;
         if(island && version<MesaoriaVersion || !island && version==MesaoriaVersion)
             throw new InvalidDataException("The island season needs its calendar.");

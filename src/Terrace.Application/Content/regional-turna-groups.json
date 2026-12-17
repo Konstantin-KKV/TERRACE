@@ -1,0 +1,1332 @@
+[
+  {
+    "slot": 1101,
+    "clubId": "10000000-0000-0008-000b-000000000001",
+    "name": "İki Defter",
+    "cash": 570,
+    "governance": "Democratic",
+    "seat": "the copy shop opposite the arch",
+    "principle": "Ask whose words they are before translating a chant",
+    "members": [
+      {
+        "name": "Rojda Acar",
+        "born": "1972-07-21",
+        "status": "Organizer",
+        "skill": "Mentorship"
+      },
+      {
+        "name": "Murat Ekin",
+        "born": "1987-10-04",
+        "status": "ActiveMember",
+        "skill": "CulturalWork"
+      },
+      {
+        "name": "Narin Bulut",
+        "born": "1999-01-15",
+        "status": "RegularMember",
+        "skill": "CommunityWork"
+      },
+      {
+        "name": "Ali Polat",
+        "born": "2000-04-26",
+        "status": "NewMember",
+        "skill": "Finance"
+      }
+    ]
+  },
+  {
+    "slot": 1102,
+    "clubId": "10000000-0000-0008-000b-000000000002",
+    "name": "Üç Halat",
+    "cash": 620,
+    "governance": "CollectiveCouncil",
+    "seat": "the retired sailmaker’s loft",
+    "principle": "Pass on the first away scarf with its owner’s story",
+    "members": [
+      {
+        "name": "Bora Sönmez",
+        "born": "1977-02-02",
+        "status": "Organizer",
+        "skill": "CulturalWork"
+      },
+      {
+        "name": "Elif Topal",
+        "born": "1984-05-13",
+        "status": "ActiveMember",
+        "skill": "CommunityWork"
+      },
+      {
+        "name": "Deniz Eren",
+        "born": "1996-08-24",
+        "status": "RegularMember",
+        "skill": "Finance"
+      },
+      {
+        "name": "Arda Uçar",
+        "born": "2005-11-07",
+        "status": "NewMember",
+        "skill": "Logistics"
+      }
+    ]
+  },
+  {
+    "slot": 1103,
+    "clubId": "10000000-0000-0008-000b-000000000003",
+    "name": "Son Vardiya",
+    "cash": 805,
+    "governance": "SingleLeader",
+    "seat": "the back room of the ferry café",
+    "principle": "Keep a match report for the shift that missed the ferry",
+    "members": [
+      {
+        "name": "Serap Demir",
+        "born": "1974-09-11",
+        "status": "Organizer",
+        "skill": "CommunityWork"
+      },
+      {
+        "name": "Hasan Kaya",
+        "born": "1989-12-22",
+        "status": "ActiveMember",
+        "skill": "Finance"
+      },
+      {
+        "name": "Aras İlhan",
+        "born": "1993-03-05",
+        "status": "RegularMember",
+        "skill": "Logistics"
+      },
+      {
+        "name": "Emine Erdal",
+        "born": "2002-06-16",
+        "status": "NewMember",
+        "skill": "Strategy"
+      }
+    ]
+  },
+  {
+    "slot": 1104,
+    "clubId": "10000000-0000-0008-000b-000000000004",
+    "name": "Dört İskele",
+    "cash": 720,
+    "governance": "Democratic",
+    "seat": "the awning above berth four",
+    "principle": "Let both shores name a meeting point",
+    "members": [
+      {
+        "name": "Furkan Işık",
+        "born": "1979-04-20",
+        "status": "Organizer",
+        "skill": "Finance"
+      },
+      {
+        "name": "Nesli Güneş",
+        "born": "1986-07-03",
+        "status": "ActiveMember",
+        "skill": "Logistics"
+      },
+      {
+        "name": "Kevork Sarı",
+        "born": "1998-10-14",
+        "status": "RegularMember",
+        "skill": "Strategy"
+      },
+      {
+        "name": "Zeynep Akgül",
+        "born": "1999-01-25",
+        "status": "NewMember",
+        "skill": "Mentorship"
+      }
+    ]
+  },
+  {
+    "slot": 1105,
+    "clubId": "10000000-0000-0008-000b-000000000005",
+    "name": "Gölge Sırası",
+    "cash": 745,
+    "governance": "CollectiveCouncil",
+    "seat": "the bookbinder’s long bench",
+    "principle": "Bind the season in order of kick-off",
+    "members": [
+      {
+        "name": "Cenk Sezer",
+        "born": "1976-11-01",
+        "status": "Organizer",
+        "skill": "Logistics"
+      },
+      {
+        "name": "Tülin Deniz",
+        "born": "1991-02-12",
+        "status": "ActiveMember",
+        "skill": "Strategy"
+      },
+      {
+        "name": "Sedef Kaptan",
+        "born": "1995-05-23",
+        "status": "RegularMember",
+        "skill": "Mentorship"
+      },
+      {
+        "name": "Berk Atay",
+        "born": "2004-08-06",
+        "status": "NewMember",
+        "skill": "CulturalWork"
+      }
+    ]
+  },
+  {
+    "slot": 1106,
+    "clubId": "10000000-0000-0008-000b-000000000006",
+    "name": "Yön Odası",
+    "cash": 710,
+    "governance": "Democratic",
+    "seat": "the instrument repair room",
+    "principle": "Print a fallback route on every ticket envelope",
+    "members": [
+      {
+        "name": "İrem Kutlu",
+        "born": "1973-06-10",
+        "status": "Organizer",
+        "skill": "Strategy"
+      },
+      {
+        "name": "Barış Duman",
+        "born": "1988-09-21",
+        "status": "ActiveMember",
+        "skill": "Mentorship"
+      },
+      {
+        "name": "Erhan Aydın",
+        "born": "2000-12-04",
+        "status": "RegularMember",
+        "skill": "CulturalWork"
+      },
+      {
+        "name": "Yasemin Kılıç",
+        "born": "2001-03-15",
+        "status": "NewMember",
+        "skill": "CommunityWork"
+      }
+    ]
+  },
+  {
+    "slot": 1107,
+    "clubId": "10000000-0000-0008-000b-000000000007",
+    "name": "Çelik Ses",
+    "cash": 670,
+    "governance": "SingleLeader",
+    "seat": "the side room by the rivet press",
+    "principle": "Share the megaphone between the two singing rows",
+    "members": [
+      {
+        "name": "Ufuk Gündüz",
+        "born": "1978-01-19",
+        "status": "Organizer",
+        "skill": "Mentorship"
+      },
+      {
+        "name": "Ceyda Güner",
+        "born": "1985-04-02",
+        "status": "ActiveMember",
+        "skill": "CulturalWork"
+      },
+      {
+        "name": "Ömer Alan",
+        "born": "1997-07-13",
+        "status": "RegularMember",
+        "skill": "CommunityWork"
+      },
+      {
+        "name": "Buket Soylu",
+        "born": "2006-10-24",
+        "status": "NewMember",
+        "skill": "Finance"
+      }
+    ]
+  },
+  {
+    "slot": 1108,
+    "clubId": "10000000-0000-0008-000b-000000000008",
+    "name": "Açık Güverte",
+    "cash": 680,
+    "governance": "CollectiveCouncil",
+    "seat": "the steps of the tide office",
+    "principle": "Ask first-time travellers which song to open with",
+    "members": [
+      {
+        "name": "Aylin Keskin",
+        "born": "1975-08-28",
+        "status": "Organizer",
+        "skill": "CulturalWork"
+      },
+      {
+        "name": "Selim Yurt",
+        "born": "1990-11-11",
+        "status": "ActiveMember",
+        "skill": "CommunityWork"
+      },
+      {
+        "name": "Nil Ersoy",
+        "born": "1994-02-22",
+        "status": "RegularMember",
+        "skill": "Finance"
+      },
+      {
+        "name": "Tolga Bayram",
+        "born": "2003-05-05",
+        "status": "NewMember",
+        "skill": "Logistics"
+      }
+    ]
+  },
+  {
+    "slot": 1109,
+    "clubId": "10000000-0000-0008-000b-000000000009",
+    "name": "İlk Uçuş",
+    "cash": 630,
+    "governance": "Democratic",
+    "seat": "the upper room over the dye shop",
+    "principle": "Return the loaned flags before the last boat",
+    "members": [
+      {
+        "name": "Pelin Çetin",
+        "born": "1972-03-09",
+        "status": "Organizer",
+        "skill": "CommunityWork"
+      },
+      {
+        "name": "Cem Önal",
+        "born": "1987-06-20",
+        "status": "ActiveMember",
+        "skill": "Finance"
+      },
+      {
+        "name": "İdil Demirci",
+        "born": "1999-09-03",
+        "status": "RegularMember",
+        "skill": "Logistics"
+      },
+      {
+        "name": "Ozan Tuna",
+        "born": "2000-12-14",
+        "status": "NewMember",
+        "skill": "Strategy"
+      }
+    ]
+  },
+  {
+    "slot": 1110,
+    "clubId": "10000000-0000-0008-000b-00000000000a",
+    "name": "Tezgâh 8",
+    "cash": 575,
+    "governance": "SingleLeader",
+    "seat": "the shuttle cabinet by loom eight",
+    "principle": "Weave a small repair patch with every new banner",
+    "members": [
+      {
+        "name": "Gökhan Ateş",
+        "born": "1977-10-18",
+        "status": "Organizer",
+        "skill": "Finance"
+      },
+      {
+        "name": "Didem Kaş",
+        "born": "1984-01-01",
+        "status": "ActiveMember",
+        "skill": "Logistics"
+      },
+      {
+        "name": "Sinem Ay",
+        "born": "1996-04-12",
+        "status": "RegularMember",
+        "skill": "Strategy"
+      },
+      {
+        "name": "Orhan Şen",
+        "born": "2005-07-23",
+        "status": "NewMember",
+        "skill": "Mentorship"
+      }
+    ]
+  },
+  {
+    "slot": 1111,
+    "clubId": "10000000-0000-0008-000b-00000000000b",
+    "name": "Kıyı Nöbeti",
+    "cash": 495,
+    "governance": "Democratic",
+    "seat": "the old pilot house",
+    "principle": "Give the volunteer on watch a second ticket stub",
+    "members": [
+      {
+        "name": "Bülent Erol",
+        "born": "1974-05-27",
+        "status": "Organizer",
+        "skill": "Logistics"
+      },
+      {
+        "name": "Ayça Aktaş",
+        "born": "1989-08-10",
+        "status": "ActiveMember",
+        "skill": "Strategy"
+      },
+      {
+        "name": "Çınar Özdemir",
+        "born": "1993-11-21",
+        "status": "RegularMember",
+        "skill": "Mentorship"
+      },
+      {
+        "name": "Aslı Tekin",
+        "born": "2002-02-04",
+        "status": "NewMember",
+        "skill": "CulturalWork"
+      }
+    ]
+  },
+  {
+    "slot": 1112,
+    "clubId": "10000000-0000-0008-000b-00000000000c",
+    "name": "Kırk Şemsiye",
+    "cash": 450,
+    "governance": "CollectiveCouncil",
+    "seat": "the drying rack below the terrace",
+    "principle": "Dry the flags unfurled after a wet game",
+    "members": [
+      {
+        "name": "Gül Yılmaz",
+        "born": "1979-12-08",
+        "status": "Organizer",
+        "skill": "Strategy"
+      },
+      {
+        "name": "Can Kurt",
+        "born": "1986-03-19",
+        "status": "ActiveMember",
+        "skill": "Mentorship"
+      },
+      {
+        "name": "Hatice Karaca",
+        "born": "1998-06-02",
+        "status": "RegularMember",
+        "skill": "CulturalWork"
+      },
+      {
+        "name": "İlker Aksoy",
+        "born": "1999-09-13",
+        "status": "NewMember",
+        "skill": "CommunityWork"
+      }
+    ]
+  },
+  {
+    "slot": 1113,
+    "clubId": "10000000-0000-0008-000b-00000000000d",
+    "name": "Bir Vuruş",
+    "cash": 530,
+    "governance": "SingleLeader",
+    "seat": "the copper workshop yard",
+    "principle": "Keep one drum beat for the walk back",
+    "members": [
+      {
+        "name": "Dilek Öztürk",
+        "born": "1976-07-17",
+        "status": "Organizer",
+        "skill": "Mentorship"
+      },
+      {
+        "name": "Enes Güler",
+        "born": "1991-10-28",
+        "status": "ActiveMember",
+        "skill": "CulturalWork"
+      },
+      {
+        "name": "İpek Kar",
+        "born": "1995-01-11",
+        "status": "RegularMember",
+        "skill": "CommunityWork"
+      },
+      {
+        "name": "Taylan Bağcı",
+        "born": "2004-04-22",
+        "status": "NewMember",
+        "skill": "Finance"
+      }
+    ]
+  },
+  {
+    "slot": 1114,
+    "clubId": "10000000-0000-0008-000b-00000000000e",
+    "name": "Dış Çember",
+    "cash": 515,
+    "governance": "Democratic",
+    "seat": "the circular bench at the depot",
+    "principle": "Read the travel bill before electing the next organiser",
+    "members": [
+      {
+        "name": "Hülya Bilgin",
+        "born": "1973-02-26",
+        "status": "Organizer",
+        "skill": "CulturalWork"
+      },
+      {
+        "name": "Yusuf Şahin",
+        "born": "1988-05-09",
+        "status": "ActiveMember",
+        "skill": "CommunityWork"
+      },
+      {
+        "name": "Ahmet Aydın",
+        "born": "2000-08-20",
+        "status": "RegularMember",
+        "skill": "Finance"
+      },
+      {
+        "name": "Esra Karataş",
+        "born": "2001-11-03",
+        "status": "NewMember",
+        "skill": "Logistics"
+      }
+    ]
+  },
+  {
+    "slot": 1115,
+    "clubId": "10000000-0000-0008-000b-00000000000f",
+    "name": "Öğle Arası",
+    "cash": 505,
+    "governance": "CollectiveCouncil",
+    "seat": "the arcade by the palm house",
+    "principle": "Leave the shaded seats to families who arrive early",
+    "members": [
+      {
+        "name": "Merve Ceylan",
+        "born": "1978-09-07",
+        "status": "Organizer",
+        "skill": "CommunityWork"
+      },
+      {
+        "name": "Kerem Yüce",
+        "born": "1985-12-18",
+        "status": "ActiveMember",
+        "skill": "Finance"
+      },
+      {
+        "name": "Bilge Öz",
+        "born": "1997-03-01",
+        "status": "RegularMember",
+        "skill": "Logistics"
+      },
+      {
+        "name": "Sarp Efe",
+        "born": "2006-06-12",
+        "status": "NewMember",
+        "skill": "Strategy"
+      }
+    ]
+  },
+  {
+    "slot": 1116,
+    "clubId": "10000000-0000-0008-000b-000000000010",
+    "name": "İkinci Sıra",
+    "cash": 480,
+    "governance": "SingleLeader",
+    "seat": "the former model aircraft club",
+    "principle": "Test the weight of the display in the second row",
+    "members": [
+      {
+        "name": "Nihal Yıldırım",
+        "born": "1975-04-16",
+        "status": "Organizer",
+        "skill": "Finance"
+      },
+      {
+        "name": "Salih Işık",
+        "born": "1990-07-27",
+        "status": "ActiveMember",
+        "skill": "Logistics"
+      },
+      {
+        "name": "Neşe Özen",
+        "born": "1994-10-10",
+        "status": "RegularMember",
+        "skill": "Strategy"
+      },
+      {
+        "name": "İsmail Boz",
+        "born": "2003-01-21",
+        "status": "NewMember",
+        "skill": "Mentorship"
+      }
+    ]
+  },
+  {
+    "slot": 1117,
+    "clubId": "10000000-0000-0008-000b-000000000011",
+    "name": "Son Peron",
+    "cash": 525,
+    "governance": "Democratic",
+    "seat": "the station clock room",
+    "principle": "Keep a seat list in the last carriage",
+    "members": [
+      {
+        "name": "Ece Gür",
+        "born": "1972-11-25",
+        "status": "Organizer",
+        "skill": "Logistics"
+      },
+      {
+        "name": "Onur Keleş",
+        "born": "1987-02-08",
+        "status": "ActiveMember",
+        "skill": "Strategy"
+      },
+      {
+        "name": "Umut Sağlam",
+        "born": "1999-05-19",
+        "status": "RegularMember",
+        "skill": "Mentorship"
+      },
+      {
+        "name": "Sibel Yazıcı",
+        "born": "2000-08-02",
+        "status": "NewMember",
+        "skill": "CulturalWork"
+      }
+    ]
+  },
+  {
+    "slot": 1118,
+    "clubId": "10000000-0000-0008-000b-000000000012",
+    "name": "Beyaz İplik",
+    "cash": 470,
+    "governance": "CollectiveCouncil",
+    "seat": "the cotton exchange courtyard",
+    "principle": "Repair the visitors’ cloth before speaking about a swap",
+    "members": [
+      {
+        "name": "Mehmet Akın",
+        "born": "1977-06-06",
+        "status": "Organizer",
+        "skill": "Strategy"
+      },
+      {
+        "name": "Derya Ünal",
+        "born": "1984-09-17",
+        "status": "ActiveMember",
+        "skill": "Mentorship"
+      },
+      {
+        "name": "Volkan Ayaz",
+        "born": "1996-12-28",
+        "status": "RegularMember",
+        "skill": "CulturalWork"
+      },
+      {
+        "name": "Sevgi Yalçın",
+        "born": "2005-03-11",
+        "status": "NewMember",
+        "skill": "CommunityWork"
+      }
+    ]
+  },
+  {
+    "slot": 1119,
+    "clubId": "10000000-0000-0008-000b-000000000013",
+    "name": "Göl Postası",
+    "cash": 490,
+    "governance": "Democratic",
+    "seat": "the post room by the lake",
+    "principle": "Keep the away address book open to both languages",
+    "members": [
+      {
+        "name": "Şilan Gök",
+        "born": "1974-01-15",
+        "status": "Organizer",
+        "skill": "Mentorship"
+      },
+      {
+        "name": "Özgür Avcı",
+        "born": "1989-04-26",
+        "status": "ActiveMember",
+        "skill": "CulturalWork"
+      },
+      {
+        "name": "Dilan Koç",
+        "born": "1993-07-09",
+        "status": "RegularMember",
+        "skill": "CommunityWork"
+      },
+      {
+        "name": "Arin Aksu",
+        "born": "2002-10-20",
+        "status": "NewMember",
+        "skill": "Finance"
+      }
+    ]
+  },
+  {
+    "slot": 1120,
+    "clubId": "10000000-0000-0008-000b-000000000014",
+    "name": "Yedi Basamak",
+    "cash": 420,
+    "governance": "CollectiveCouncil",
+    "seat": "the landing below the seventh step",
+    "principle": "Read the old place names aloud before filing them",
+    "members": [
+      {
+        "name": "Rıza Bozkurt",
+        "born": "1979-08-24",
+        "status": "Organizer",
+        "skill": "CulturalWork"
+      },
+      {
+        "name": "Nur Ergin",
+        "born": "1986-11-07",
+        "status": "ActiveMember",
+        "skill": "CommunityWork"
+      },
+      {
+        "name": "Azad Kurt",
+        "born": "1998-02-18",
+        "status": "RegularMember",
+        "skill": "Finance"
+      },
+      {
+        "name": "Leyla Can",
+        "born": "1999-05-01",
+        "status": "NewMember",
+        "skill": "Logistics"
+      }
+    ]
+  },
+  {
+    "slot": 1121,
+    "clubId": "10000000-0000-0008-000b-000000000015",
+    "name": "Kış Saati",
+    "cash": 455,
+    "governance": "SingleLeader",
+    "seat": "the clockmaker’s stove room",
+    "principle": "Compare winter timetables before collecting deposits",
+    "members": [
+      {
+        "name": "Nesrin Uysal",
+        "born": "1976-03-05",
+        "status": "Organizer",
+        "skill": "CommunityWork"
+      },
+      {
+        "name": "Kenan Çelik",
+        "born": "1991-06-16",
+        "status": "ActiveMember",
+        "skill": "Finance"
+      },
+      {
+        "name": "Gülay Taş",
+        "born": "1995-09-27",
+        "status": "RegularMember",
+        "skill": "Logistics"
+      },
+      {
+        "name": "Levent Savaş",
+        "born": "2004-12-10",
+        "status": "NewMember",
+        "skill": "Strategy"
+      }
+    ]
+  },
+  {
+    "slot": 1122,
+    "clubId": "10000000-0000-0008-000b-000000000016",
+    "name": "Mavi Koltuk",
+    "cash": 410,
+    "governance": "Democratic",
+    "seat": "the carriage upholstery shop",
+    "principle": "Reserve the blue cushion for the oldest traveller",
+    "members": [
+      {
+        "name": "Hakan Çakır",
+        "born": "1973-10-14",
+        "status": "Organizer",
+        "skill": "Finance"
+      },
+      {
+        "name": "Tuba Korkmaz",
+        "born": "1988-01-25",
+        "status": "ActiveMember",
+        "skill": "Logistics"
+      },
+      {
+        "name": "Eren Ak",
+        "born": "2000-04-08",
+        "status": "RegularMember",
+        "skill": "Strategy"
+      },
+      {
+        "name": "Sevim Sönmez",
+        "born": "2001-07-19",
+        "status": "NewMember",
+        "skill": "Mentorship"
+      }
+    ]
+  },
+  {
+    "slot": 1123,
+    "clubId": "10000000-0000-0008-000b-000000000017",
+    "name": "Cam Kenarı",
+    "cash": 405,
+    "governance": "CollectiveCouncil",
+    "seat": "the glazier’s window seat",
+    "principle": "Wait for the hillside bus before starting the count",
+    "members": [
+      {
+        "name": "Gizem Kılıç",
+        "born": "1978-05-23",
+        "status": "Organizer",
+        "skill": "Logistics"
+      },
+      {
+        "name": "Mert Duru",
+        "born": "1985-08-06",
+        "status": "ActiveMember",
+        "skill": "Strategy"
+      },
+      {
+        "name": "Hande Uslu",
+        "born": "1997-11-17",
+        "status": "RegularMember",
+        "skill": "Mentorship"
+      },
+      {
+        "name": "Burak Kaplan",
+        "born": "2006-02-28",
+        "status": "NewMember",
+        "skill": "CulturalWork"
+      }
+    ]
+  },
+  {
+    "slot": 1124,
+    "clubId": "10000000-0000-0008-000b-000000000018",
+    "name": "Çamaltı",
+    "cash": 355,
+    "governance": "Democratic",
+    "seat": "the shelter at the pine bend",
+    "principle": "Share one box of hot food between the evening crews",
+    "members": [
+      {
+        "name": "Nazlı İnan",
+        "born": "1975-12-04",
+        "status": "Organizer",
+        "skill": "Strategy"
+      },
+      {
+        "name": "Samet Yel",
+        "born": "1990-03-15",
+        "status": "ActiveMember",
+        "skill": "Mentorship"
+      },
+      {
+        "name": "Gamze Vural",
+        "born": "1994-06-26",
+        "status": "RegularMember",
+        "skill": "CulturalWork"
+      },
+      {
+        "name": "Şenol Tek",
+        "born": "2003-09-09",
+        "status": "NewMember",
+        "skill": "CommunityWork"
+      }
+    ]
+  },
+  {
+    "slot": 1125,
+    "clubId": "10000000-0000-0008-000b-000000000019",
+    "name": "Son Işık",
+    "cash": 450,
+    "governance": "SingleLeader",
+    "seat": "the lamp repair shed",
+    "principle": "Sign the night shift over to the next painter",
+    "members": [
+      {
+        "name": "İbrahim Alkan",
+        "born": "1972-07-13",
+        "status": "Organizer",
+        "skill": "Mentorship"
+      },
+      {
+        "name": "Ayla Tuncer",
+        "born": "1987-10-24",
+        "status": "ActiveMember",
+        "skill": "CulturalWork"
+      },
+      {
+        "name": "Caner Özkan",
+        "born": "1999-01-07",
+        "status": "RegularMember",
+        "skill": "CommunityWork"
+      },
+      {
+        "name": "Gonca Dağ",
+        "born": "2000-04-18",
+        "status": "NewMember",
+        "skill": "Finance"
+      }
+    ]
+  },
+  {
+    "slot": 1126,
+    "clubId": "10000000-0000-0008-000b-00000000001a",
+    "name": "On İki Tel",
+    "cash": 360,
+    "governance": "Democratic",
+    "seat": "the bicycle shed at the terminus",
+    "principle": "Bring spare flag ties on every short trip",
+    "members": [
+      {
+        "name": "Emre Bulut",
+        "born": "1977-02-22",
+        "status": "Organizer",
+        "skill": "CulturalWork"
+      },
+      {
+        "name": "Tuğba Çağlar",
+        "born": "1984-05-05",
+        "status": "ActiveMember",
+        "skill": "CommunityWork"
+      },
+      {
+        "name": "Oya Akbaş",
+        "born": "1996-08-16",
+        "status": "RegularMember",
+        "skill": "Finance"
+      },
+      {
+        "name": "Kaan Yener",
+        "born": "2005-11-27",
+        "status": "NewMember",
+        "skill": "Logistics"
+      }
+    ]
+  },
+  {
+    "slot": 1127,
+    "clubId": "10000000-0000-0008-000b-00000000001b",
+    "name": "Son Dikiş",
+    "cash": 385,
+    "governance": "CollectiveCouncil",
+    "seat": "the cutting table in the passage",
+    "principle": "Keep the first proof of every scarf in the club room",
+    "members": [
+      {
+        "name": "Pınar Arı",
+        "born": "1974-09-03",
+        "status": "Organizer",
+        "skill": "CommunityWork"
+      },
+      {
+        "name": "Taner Dönmez",
+        "born": "1989-12-14",
+        "status": "ActiveMember",
+        "skill": "Finance"
+      },
+      {
+        "name": "Handan Yiğit",
+        "born": "1993-03-25",
+        "status": "RegularMember",
+        "skill": "Logistics"
+      },
+      {
+        "name": "Oğuz Taşkın",
+        "born": "2002-06-08",
+        "status": "NewMember",
+        "skill": "Strategy"
+      }
+    ]
+  },
+  {
+    "slot": 1128,
+    "clubId": "10000000-0000-0008-000b-00000000001c",
+    "name": "Alt Dal",
+    "cash": 340,
+    "governance": "SingleLeader",
+    "seat": "the olive press veranda",
+    "principle": "Pack away the seats before taking a collection",
+    "members": [
+      {
+        "name": "Deniz Sayın",
+        "born": "1979-04-12",
+        "status": "Organizer",
+        "skill": "Finance"
+      },
+      {
+        "name": "Nihat Acar",
+        "born": "1986-07-23",
+        "status": "ActiveMember",
+        "skill": "Logistics"
+      },
+      {
+        "name": "Ezgi Kartal",
+        "born": "1998-10-06",
+        "status": "RegularMember",
+        "skill": "Strategy"
+      },
+      {
+        "name": "Baran Tunç",
+        "born": "1999-01-17",
+        "status": "NewMember",
+        "skill": "Mentorship"
+      }
+    ]
+  },
+  {
+    "slot": 1129,
+    "clubId": "10000000-0000-0008-000b-00000000001d",
+    "name": "Yamaç Sesi",
+    "cash": 365,
+    "governance": "Democratic",
+    "seat": "the windmill store",
+    "principle": "Carry two short banners on windy days",
+    "members": [
+      {
+        "name": "Ebru Yıldız",
+        "born": "1976-11-21",
+        "status": "Organizer",
+        "skill": "Logistics"
+      },
+      {
+        "name": "Kadir Özcan",
+        "born": "1991-02-04",
+        "status": "ActiveMember",
+        "skill": "Strategy"
+      },
+      {
+        "name": "Özge Kök",
+        "born": "1995-05-15",
+        "status": "RegularMember",
+        "skill": "Mentorship"
+      },
+      {
+        "name": "Murat Temiz",
+        "born": "2004-08-26",
+        "status": "NewMember",
+        "skill": "CulturalWork"
+      }
+    ]
+  },
+  {
+    "slot": 1130,
+    "clubId": "10000000-0000-0008-000b-00000000001e",
+    "name": "İkinci Perde",
+    "cash": 370,
+    "governance": "CollectiveCouncil",
+    "seat": "the theatre wardrobe",
+    "principle": "Let the juniors choose the second-half refrain",
+    "members": [
+      {
+        "name": "Türkan Çiçek",
+        "born": "1973-06-02",
+        "status": "Organizer",
+        "skill": "Strategy"
+      },
+      {
+        "name": "Halil Göç",
+        "born": "1988-09-13",
+        "status": "ActiveMember",
+        "skill": "Mentorship"
+      },
+      {
+        "name": "Ayhan Er",
+        "born": "2000-12-24",
+        "status": "RegularMember",
+        "skill": "CulturalWork"
+      },
+      {
+        "name": "Seda Öztürk",
+        "born": "2001-03-07",
+        "status": "NewMember",
+        "skill": "CommunityWork"
+      }
+    ]
+  },
+  {
+    "slot": 1131,
+    "clubId": "10000000-0000-0008-000b-00000000001f",
+    "name": "Taş Merdiven",
+    "cash": 415,
+    "governance": "Democratic",
+    "seat": "the yard under the beacon",
+    "principle": "Wait for the last worker before taking the group picture",
+    "members": [
+      {
+        "name": "Şükran Baş",
+        "born": "1978-01-11",
+        "status": "Organizer",
+        "skill": "Mentorship"
+      },
+      {
+        "name": "Sinan Oğuz",
+        "born": "1985-04-22",
+        "status": "ActiveMember",
+        "skill": "CulturalWork"
+      },
+      {
+        "name": "Buse Yalın",
+        "born": "1997-07-05",
+        "status": "RegularMember",
+        "skill": "CommunityWork"
+      },
+      {
+        "name": "Alper Demir",
+        "born": "2006-10-16",
+        "status": "NewMember",
+        "skill": "Finance"
+      }
+    ]
+  },
+  {
+    "slot": 1132,
+    "clubId": "10000000-0000-0008-000b-000000000020",
+    "name": "Tahta Kürek",
+    "cash": 445,
+    "governance": "CollectiveCouncil",
+    "seat": "the oar workshop counter",
+    "principle": "Post the boat crew’s report alongside the coach list",
+    "members": [
+      {
+        "name": "Uğur Köse",
+        "born": "1975-08-20",
+        "status": "Organizer",
+        "skill": "CulturalWork"
+      },
+      {
+        "name": "Ayşe Ekin",
+        "born": "1990-11-03",
+        "status": "ActiveMember",
+        "skill": "CommunityWork"
+      },
+      {
+        "name": "Melek Irmak",
+        "born": "1994-02-14",
+        "status": "RegularMember",
+        "skill": "Finance"
+      },
+      {
+        "name": "Faruk Öz",
+        "born": "2003-05-25",
+        "status": "NewMember",
+        "skill": "Logistics"
+      }
+    ]
+  },
+  {
+    "slot": 1133,
+    "clubId": "10000000-0000-0008-000b-000000000021",
+    "name": "Salkım Evi",
+    "cash": 395,
+    "governance": "SingleLeader",
+    "seat": "the packing shed at the vineyard",
+    "principle": "Host a summer repair day after the last home fixture",
+    "members": [
+      {
+        "name": "Serdar Çalışkan",
+        "born": "1972-03-01",
+        "status": "Organizer",
+        "skill": "CommunityWork"
+      },
+      {
+        "name": "Kübra Çam",
+        "born": "1987-06-12",
+        "status": "ActiveMember",
+        "skill": "Finance"
+      },
+      {
+        "name": "Selin Altun",
+        "born": "1999-09-23",
+        "status": "RegularMember",
+        "skill": "Logistics"
+      },
+      {
+        "name": "Ramazan Benli",
+        "born": "2000-12-06",
+        "status": "NewMember",
+        "skill": "Strategy"
+      }
+    ]
+  },
+  {
+    "slot": 1134,
+    "clubId": "10000000-0000-0008-000b-000000000022",
+    "name": "Ses Kayıt",
+    "cash": 400,
+    "governance": "Democratic",
+    "seat": "the listening room above the radio shop",
+    "principle": "File the tape with the date and the name of the caller",
+    "members": [
+      {
+        "name": "Hüseyin Dikmen",
+        "born": "1977-10-10",
+        "status": "Organizer",
+        "skill": "Finance"
+      },
+      {
+        "name": "Fatma Arslan",
+        "born": "1984-01-21",
+        "status": "ActiveMember",
+        "skill": "Logistics"
+      },
+      {
+        "name": "Ahsen Saka",
+        "born": "1996-04-04",
+        "status": "RegularMember",
+        "skill": "Strategy"
+      },
+      {
+        "name": "Ercan Yücel",
+        "born": "2005-07-15",
+        "status": "NewMember",
+        "skill": "Mentorship"
+      }
+    ]
+  },
+  {
+    "slot": 1135,
+    "clubId": "10000000-0000-0008-000b-000000000023",
+    "name": "Nehir Dibi",
+    "cash": 375,
+    "governance": "CollectiveCouncil",
+    "seat": "the lower arch of the old market",
+    "principle": "Copy the visiting address before returning a borrowed stamp",
+    "members": [
+      {
+        "name": "Zehra Aslan",
+        "born": "1974-05-19",
+        "status": "Organizer",
+        "skill": "Logistics"
+      },
+      {
+        "name": "Alp Oktay",
+        "born": "1989-08-02",
+        "status": "ActiveMember",
+        "skill": "Strategy"
+      },
+      {
+        "name": "Defne Erdem",
+        "born": "1993-11-13",
+        "status": "RegularMember",
+        "skill": "Mentorship"
+      },
+      {
+        "name": "Ege Aksu",
+        "born": "2002-02-24",
+        "status": "NewMember",
+        "skill": "CulturalWork"
+      }
+    ]
+  },
+  {
+    "slot": 1136,
+    "clubId": "10000000-0000-0008-000b-000000000024",
+    "name": "Çift Düğüm",
+    "cash": 325,
+    "governance": "SingleLeader",
+    "seat": "the buckle maker’s stall",
+    "principle": "Check the ropes in pairs at the start of each season",
+    "members": [
+      {
+        "name": "Gülşen Tayar",
+        "born": "1979-12-28",
+        "status": "Organizer",
+        "skill": "Strategy"
+      },
+      {
+        "name": "Fatih Kılıç",
+        "born": "1986-03-11",
+        "status": "ActiveMember",
+        "skill": "Mentorship"
+      },
+      {
+        "name": "Tuana Oruç",
+        "born": "1998-06-22",
+        "status": "RegularMember",
+        "skill": "CulturalWork"
+      },
+      {
+        "name": "Doruk Şen",
+        "born": "1999-09-05",
+        "status": "NewMember",
+        "skill": "CommunityWork"
+      }
+    ]
+  },
+  {
+    "slot": 1137,
+    "clubId": "10000000-0000-0008-000b-000000000025",
+    "name": "İki Sürahi",
+    "cash": 440,
+    "governance": "Democratic",
+    "seat": "the courtyard by the cistern",
+    "principle": "Bring two jugs of water for the drum line",
+    "members": [
+      {
+        "name": "Derya Keser",
+        "born": "1976-07-09",
+        "status": "Organizer",
+        "skill": "Mentorship"
+      },
+      {
+        "name": "Osman Işıklı",
+        "born": "1991-10-20",
+        "status": "ActiveMember",
+        "skill": "CulturalWork"
+      },
+      {
+        "name": "Berfin Güzel",
+        "born": "1995-01-03",
+        "status": "RegularMember",
+        "skill": "CommunityWork"
+      },
+      {
+        "name": "Adnan Aktaş",
+        "born": "2004-04-14",
+        "status": "NewMember",
+        "skill": "Finance"
+      }
+    ]
+  },
+  {
+    "slot": 1138,
+    "clubId": "10000000-0000-0008-000b-000000000026",
+    "name": "Son Durak",
+    "cash": 390,
+    "governance": "CollectiveCouncil",
+    "seat": "the table by the return stop",
+    "principle": "Tell the waiting families when the last bus leaves",
+    "members": [
+      {
+        "name": "Necla Aydın",
+        "born": "1973-02-18",
+        "status": "Organizer",
+        "skill": "CulturalWork"
+      },
+      {
+        "name": "Botan Kılıç",
+        "born": "1988-05-01",
+        "status": "ActiveMember",
+        "skill": "CommunityWork"
+      },
+      {
+        "name": "İlayda Yurt",
+        "born": "2000-08-12",
+        "status": "RegularMember",
+        "skill": "Finance"
+      },
+      {
+        "name": "Tuncay Alp",
+        "born": "2001-11-23",
+        "status": "NewMember",
+        "skill": "Logistics"
+      }
+    ]
+  }
+]

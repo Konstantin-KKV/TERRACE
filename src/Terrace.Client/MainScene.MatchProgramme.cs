@@ -217,7 +217,10 @@ public partial class MainScene
         var byline = BoldLabel(mast, title + "   /   " + group.Name.ToUpper(UiCulture), 20, Burgundy);
         byline.SizeFlagsHorizontal = SizeFlags.ExpandFill;
         byline.Name = "programme-origin";
-        var date = BoldLabel(mast, CareerUi(away ? "away" : "home").ToUpper(UiCulture) + "   ·   " + MatchDate(game.Date), 19, Ink);
+        var venueType = LeagueCalendar.IsTurnaFinal(game) ? BiographyText("Neutral ground", "Нейтральное поле")
+            : CareerUi(away ? "away" : "home");
+        var date = BoldLabel(mast, venueType.ToUpper(UiCulture) + "   ·   " + MatchDate(game.Date), 19, Ink);
+        date.Name = "programme-venue";
         date.AutowrapMode = TextServer.AutowrapMode.Off;
         date.AddThemeFontOverride("font", _figureFont);
         Rule(issue, Ink, 4);
@@ -303,6 +306,13 @@ public partial class MainScene
     private string ProgrammeHeadline(Organization group, Fixture game, bool away)
     {
         if (game.Result is not { } result) return string.Empty;
+        if (LeagueCalendar.IsTurnaFinal(game))
+        {
+            var winner = LeagueCalendar.Decider(_world.RandomSeed, game, null, out var penalties);
+            var outcome = winner == group.ClubId ? BiographyText("Promoted", "Выходим в высший дивизион")
+                : BiographyText("Lost the final", "Уступили в финале");
+            return outcome + (penalties ? BiographyText(" on penalties", " по пенальти") : "");
+        }
         if (result.HomeGoals == result.AwayGoals)
             return result.HomeGoals == 0 ? BiographyText("Neither end saw a goal", "Без голов") :
                 BiographyText("Honours even", "Разошлись миром");

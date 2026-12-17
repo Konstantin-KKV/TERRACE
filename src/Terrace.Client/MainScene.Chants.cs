@@ -63,9 +63,7 @@ public partial class MainScene
         var participants = visit?.Attendance ?? display?.Participants ?? 0;
         var hasSong = chant?.Outcome is { CrowdIntensity: > 0, Voices.Count: > 0 };
         var strength = hasSong ? Math.Clamp(chant.Outcome.CrowdIntensity / 100f, 0, 1) : 0f;
-        int margin = fixture.Kind != FootballFixtureKind.NationalFriendly && fixture.Result is { } score &&
-            (away ? fixture.AwayClubId : fixture.HomeClubId) == organization.ClubId
-                ? (away ? -1 : 1) * (score.HomeGoals - score.AwayGoals) : 0;
+        int margin = ClubMargin(fixture, organization.ClubId) ?? 0;
         var mood = fixture.Result == null ? PresentationAudio.Reaction.Anticipation :
             margin < 0 ? PresentationAudio.Reaction.Disappointment :
             margin > 0 ? PresentationAudio.Reaction.Celebration : PresentationAudio.Reaction.Applause;
@@ -74,6 +72,16 @@ public partial class MainScene
         _fixtureSound = new PresentationAudio.Stand(
             display?.Result is ChoreographyResult.Complete or ChoreographyResult.Partial ? 32 : 0,
             mood, 1, intensity, away, participants, chant?.MotifId == ChantCatalog.TwoEndsEcho, song);
+    }
+
+    // Travel and score are independent at a neutral ground. Both groups travel.
+    private int? ClubMargin(Fixture fixture, ClubId club)
+    {
+        if (fixture.Kind == FootballFixtureKind.NationalFriendly || fixture.Result is not { } score ||
+            (fixture.HomeClubId != club && fixture.AwayClubId != club)) return null;
+        if (LeagueCalendar.IsTurnaFinal(fixture) && score.HomeGoals == score.AwayGoals)
+            return LeagueCalendar.Decider(_world.RandomSeed, fixture, null, out _) == club ? 1 : -1;
+        return (club == fixture.HomeClubId ? 1 : -1) * (score.HomeGoals - score.AwayGoals);
     }
 
     private OptionButton _chantFixture = null!;

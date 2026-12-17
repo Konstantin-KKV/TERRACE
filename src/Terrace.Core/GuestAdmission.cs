@@ -30,7 +30,8 @@ public sealed record GuestSector(FixtureId Match, VenueId Ground, int Capacity, 
         if (match.Date.DayNumber < 3 || CityJourneyRegistry.ForVisitor(world, match.AwayClubId, match) is not { } trip ||
             world.GroundIdOf(match) is not { } venue) return null;
         // Authored supporter-block sizes. The locality comes from the effective ground, including venue changes.
-        int places = CityJourneyRegistry.Positions[trip.Destination.Id].GeoNamesId switch
+        // The neutral final has a joint travelling allocation for both clubs.
+        int places = LeagueCalendar.IsTurnaFinal(match) ? 10 : CityJourneyRegistry.Positions[trip.Destination.Id].GeoNamesId switch
         {
             792680 or 3194360 or 2950159 or 2867714 or 2935517 or 2911298 or 2925533 => 8,
             785285 or 788452 or 784795 or 3196153 or 2831872 or 2830452 or 2894003 => 4,

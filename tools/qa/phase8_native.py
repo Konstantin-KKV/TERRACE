@@ -52,6 +52,10 @@ CASES = {
     "leaves": ("circuit","CITY PRINT",["--lough", "--city-print"]),
     "hems": ("circuit","CITY PRINT",["--firth", "--city-print", "--lights"]),
     "pole": ("circuit","CITY PRINT",["--lough", "--city-print", "--lights"]),
+    "kemer": ("circuit","TURNA",["--turna"]),
+    "sails": ("circuit","TURNA",["--turna", "--lights"]),
+    "lakepost": ("circuit","TURNA",["--turna", "--second"]),
+    "turnafinal": ("turna_final","BALANCE",["--capacity"]),
     "platanos": ("circuit","ISLAND",["--mesaoria"]),
     "keras": ("circuit","ISLAND",["--mesaoria","--lights"]),
     "courts": ("circuit","ISLAND",["--mesaoria","--second"]),
@@ -276,7 +280,7 @@ SLOT_OPTIONS = {
     "century": "century",
     "tenmore": "lanatitle", "ninemore": "lanasurvival",
     "sixth": "firth", "seventh": "lough",
-    "singleprint":"singleprint", "homeprint":"homeprint", "roadprint":"roadprint", "blankprint":"blankprint",
+    "turnafinal":"turnafinal", "singleprint":"singleprint", "homeprint":"homeprint", "roadprint":"roadprint", "blankprint":"blankprint",
     "network":"network", "roadletter":"roadletter", "wholeletter":"wholeletter",
     "duesmove": "promoted", "dueslink": "linked",
     "grantride": "ride", "grantcloth": "cloth",
@@ -358,6 +362,11 @@ PROOFS = {
     "leaves": (["CITY PRINT PASS {lang} {size} start=Shuttle private=0 debit=6 reload=3"],CITY_PRINT_IMAGES),
     "hems": (["CITY PRINT PASS {lang} {size} start=Loom private=1 debit=0 reload=3"],CITY_PRINT_IMAGES),
     "pole": (["CITY PRINT PASS {lang} {size} start=Rivet private=1 debit=0 reload=3"],CITY_PRINT_IMAGES),
+    "kemer": (["TURNA PASS {lang} {size} start=Diyarbakır teams=38 games=686 member=1 reload=2"],NERETVA_IMAGES),
+    "sails": (["TURNA PASS {lang} {size} start=Trabzon teams=38 games=686 member=1 reload=2"],NERETVA_IMAGES),
+    "lakepost": (["TURNA PASS {lang} {size} start=Van teams=38 games=686 member=1 reload=2"],NERETVA_IMAGES),
+    "turnafinal": (["TURNA FINAL PASS {lang} {size} promoted=4 games=5 reload=1",
+                    "BALANCE PASS {lang} 2027-05-19 {size}"],["01-before","02-final","03-winner"]),
     "platanos": (["ISLAND PASS {lang} {size} start=Platanos teams=20 games=212 bus=4 member=1 reload=2"],NERETVA_IMAGES+["06a-bus"]),
     "keras": (["ISLAND PASS {lang} {size} start=Keras teams=20 games=212 bus=4 member=1 reload=2"],NERETVA_IMAGES+["06a-bus"]),
     "courts": (["ISLAND PASS {lang} {size} start=Two Tables teams=20 games=212 bus=4 member=1 reload=2"],NERETVA_IMAGES+["06a-bus"]),
@@ -814,6 +823,7 @@ def main():
     parser.add_argument("--firth-slot", type=Path, help="Synthetic terrace-firth.json from TERRACE_QA_CHANNEL_OUT")
     parser.add_argument("--lough-slot", type=Path, help="Synthetic terrace-lough.json from TERRACE_QA_CHANNEL_OUT")
     parser.add_argument("--promoted-slot", type=Path, help="Synthetic output danube.json of --circuit-accounts DIR 99")
+    parser.add_argument("--turnafinal-slot", type=Path, help="final.json from TERRACE_QA_TURNA_OUT")
     parser.add_argument("--singleprint-slot", type=Path, help="one.json from TERRACE_QA_DERBY_OUT")
     parser.add_argument("--homeprint-slot", type=Path, help="derby-1001-True.json from TERRACE_QA_DERBY_OUT")
     parser.add_argument("--roadprint-slot", type=Path, help="derby-1002-True.json from TERRACE_QA_DERBY_OUT")
