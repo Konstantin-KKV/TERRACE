@@ -635,3 +635,5 @@ V149 · P8-568 progressed from missing to partial. Two more regional starts with
 V150 · The away ticket now uses the space below the regional map and keeps its selected club. Next check whose words can be printed and who can proofread them.
 
 V151 · Real cultural work and personal costs in three association careers. Next address RU location descriptions surfaced by tramproof, then the international relationship loop V581.
+
+V152 · Regional seat descriptions translated at presentation. V581 next connects real community calendars without a club fixture.

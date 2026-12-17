@@ -237,3 +237,4 @@ This history records exact implementation revisions in subsequent evidence commi
 | 383ee96 | [Drini and Lana](../qa/PHASE_8_DRINI_LANA.md) | 422 + 1,181 tests, 17 observer checks, 20 native passes |
 | b4a056f | [Regional ticket layout](../qa/PHASE_8_DRINI_LANA.md) | 422 + 1,181 tests, 20 native passes, three older headless routes |
 | 94d2482 | [Three proofing tables](../qa/PHASE_8_DRINI_LANA.md) | 422 + 1,190 tests, 17 observer checks and 14 native runs |
+| 56466c8 | [Belgrade and local room names](../qa/PHASE_8_DRINI_LANA.md) | 423 + 1,190 tests and eight Godot checks |

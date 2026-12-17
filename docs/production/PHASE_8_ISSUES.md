@@ -132,3 +132,4 @@ One fictional pilot has a fully signed cultural and civic print comparison. Othe
 - The atlas leaves a large dark area below a short map on longer fixture pages. Drini and Lana have fictional feeder sizes and no cross-border traffic. Regional testimony still pending.
 - Resolved the unused dark block in the regional two-column spread at both reviewed resolutions. This is a targeted layout check, with broader accessibility acceptance still open.
 - In tramproof the English description of the group seat reached a Russian visit. Preserve proper names and translated verses separately from descriptions. Language review by native readers remains external.
+- Closed the English kiosk caption in the Russian city view. User text and original proper names still display verbatim.

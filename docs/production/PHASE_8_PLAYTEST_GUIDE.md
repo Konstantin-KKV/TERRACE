@@ -356,3 +356,7 @@ With the league table open, switch between the home city and another ground. Scr
 ### Two editors
 
 Open the Pristina, Belgrade or Tirana individual career and go to the print table. Check the languages and personal hours before reserving. Keep the two original passages, reload and schedule a story evening in group mode. Check both readers in the museum. Try the less expensive solo version with a spare hour and both languages.
+
+### Check a translated meeting place
+
+In the Belgrade workshop verify «Киоск на конечной» above the interview and on the receipt. Open the same saved visit in English. Its original description should appear.
