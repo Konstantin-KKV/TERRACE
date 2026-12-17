@@ -14,17 +14,33 @@ public static class CityJourneyRegistry
     // Adapted from GeoNames (https://www.geonames.org/), CC BY 4.0, rounded to 0.01 degree.
     // Source versions and the authored distance model are recorded in docs/research/PHASE_8_CITY_TRAVEL.md.
     private static readonly CountryId Serbia = new(new Guid("71000000-0000-0008-0001-000000000001"));
+    private static readonly CountryId Spain = new(new Guid("71000000-0000-0008-0005-000000000001"));
     private static readonly CountryId Bosnia = new(new Guid("71000000-0000-0008-0004-000000000001"));
     private static readonly CountryId Belarus = new(new Guid("71000000-0000-0008-0003-000000000001"));
     private static readonly CountryId Germany = new(new Guid("71000000-0000-0008-0002-000000000001"));
 
     private static CityPosition Point(int country, int slot, int feature, double latitude, double longitude) =>
         new(new CityId(new Guid($"72000000-0000-0008-{country:x4}-{slot:x12}")),
-            country switch { 1 => Serbia, 2 => Germany, 3 => Belarus, 4 => Bosnia, _ => throw new ArgumentOutOfRangeException(nameof(country)) },
+            country switch { 1 => Serbia, 2 => Germany, 3 => Belarus, 4 => Bosnia, 5 => Spain, _ => throw new ArgumentOutOfRangeException(nameof(country)) },
             feature, latitude, longitude);
 
     public static IReadOnlyDictionary<CityId, CityPosition> Positions { get; } = new CityPosition[]
     {
+        Point(5, 1, 3128760, 41.39, 2.16), // Barcelona
+        Point(5, 2, 3121456, 41.98, 2.82), // Girona
+        Point(5, 3, 3108288, 41.12, 1.25), // Tarragona
+        Point(5, 4, 3118514, 41.62, 0.62), // Lleida
+        Point(5, 5, 3111199, 41.54, 2.11), // Sabadell
+        Point(5, 6, 3128026, 43.26, -2.93), // Bilbao
+        Point(5, 7, 3110044, 43.31, -1.97), // Donostia / San Sebastián
+        Point(5, 8, 3104499, 42.85, -2.67), // Gasteiz / Vitoria
+        Point(5, 9, 3120304, 43.34, -1.79), // Irun
+        Point(5, 10, 3123709, 43.18, -2.47), // Eibar
+        Point(5, 11, 3109453, 43.30, -2.99), // Barakaldo
+        Point(5, 12, 3129028, 41.45, 2.25), // Badalona
+        Point(5, 13, 3108286, 41.57, 2.02), // Terrassa
+        Point(5, 14, 3123773, 43.17, -2.63), // Durango
+        Point(5, 15, 3121007, 43.36, -3.01), // Getxo
         Point(4, 1, 3194828, 43.34, 17.81), // Mostar
         Point(4, 2, 3191281, 43.85, 18.36), // Sarajevo
         Point(4, 3, 3204541, 44.78, 17.21), // Banja Luka
@@ -104,7 +120,7 @@ public static class CityJourneyRegistry
          select (origin, destination)).ToFrozenDictionary(pair => (pair.origin.City, pair.destination.City),
             pair => Estimate(pair.origin, pair.destination)));
 
-    public static bool Covers(WorldState world) => world.Countries.ContainsKey(Serbia) || world.Countries.ContainsKey(Germany) || world.Countries.ContainsKey(Belarus) || world.Countries.ContainsKey(Bosnia);
+    public static bool Covers(WorldState world) => world.Countries.ContainsKey(Serbia) || world.Countries.ContainsKey(Germany) || world.Countries.ContainsKey(Belarus) || world.Countries.ContainsKey(Bosnia) || world.Countries.ContainsKey(Spain);
 
     public static CityJourney? Between(CityId origin, CityId destination) =>
         Routes.Value.TryGetValue((origin, destination), out var route) ? route : null;

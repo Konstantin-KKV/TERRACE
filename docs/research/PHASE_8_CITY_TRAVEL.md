@@ -109,3 +109,7 @@ Twelve settlement centres rounded to 0.01 degree from [GeoNames BY](https://down
 ## Bosnia and Herzegovina
 
 Twelve settlement centres were adapted from the [GeoNames BA country file](https://download.geonames.org/export/dump/BA.zip), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), reviewed 17 December 2026. SHA-256 `7dd9bbf49af05c4072e5a50420b387363bad6b05fc037a1c7fa8bc0b0f090733`. Coordinates were rounded to 0.01 degree. Identifiers distinguish the city of Doboj from other settlements of the same name. Distances, intracity transfers, lead times and prices are game estimates. Carry attribution with any export.
+
+## Ibai
+
+Fifteen more city centres rounded to 0.01 degree from the [GeoNames ES extract](https://download.geonames.org/export/dump/ES.zip), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). See [scope, pin and fictional boundaries](PHASE_8_IBAI.md). The additional 225 ordered domestic pairs include same-city trips. Existing cross-country restrictions still apply. Earlier checks of other packs remain historical samples.

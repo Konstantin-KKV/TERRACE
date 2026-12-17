@@ -14,6 +14,7 @@ public partial class MainScene
     private string PassportCountry(string country) => !_russian ? country : country switch
     {
         "Russia" => "Россия",
+        "Spain" => CircuitRegister.For("terrace-ibai").Regions[0].CountryRu,
         "Bosnia and Herzegovina" => CircuitRegister.For("terrace-neretva").Regions[0].CountryRu,
         "Belarus" => CircuitRegister.For("terrace-berezina").Regions[0].CountryRu,
         "Germany" => CircuitRegister.For("terrace-rhine").Regions[0].CountryRu,

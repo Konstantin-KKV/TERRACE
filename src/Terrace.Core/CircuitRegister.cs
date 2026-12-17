@@ -120,6 +120,7 @@ public sealed class CircuitRegister
 
     private static readonly Lazy<CircuitRegister> Bundled = new(() => Load("circuits"));
     private static readonly Lazy<CircuitRegister> Danube = new(() => Load("danube"));
+    private static readonly Lazy<CircuitRegister> Ibai = new(() => Load("ibai"));
     private static readonly Lazy<CircuitRegister> Neretva = new(() => Load("neretva"));
     private static readonly Lazy<CircuitRegister> Berezina = new(() => Load("berezina"));
     private static readonly Lazy<CircuitRegister> Rhine = new(() => Load("rhine"));
@@ -130,6 +131,7 @@ public sealed class CircuitRegister
         "terrace-rhine" => Rhine.Value,
         "terrace-berezina" => Berezina.Value,
         "terrace-neretva" => Neretva.Value,
+        "terrace-ibai" => Ibai.Value,
         _ => throw new InvalidDataException("A founding register is unavailable.")
     };
 
@@ -172,7 +174,7 @@ public sealed class CircuitRegister
         _data = data;
         Digest = digest;
         static bool Text(string? s) => !string.IsNullOrWhiteSpace(s) && s.Length <= 200 && !s.Any(char.IsControl);
-        if (data is not { Schema: 1, Revision: 1, Key: "terrace-circuits" or "terrace-danube" or "terrace-rhine" or "terrace-berezina" or "terrace-neretva", Simulation: 1,
+        if (data is not { Schema: 1, Revision: 1, Key: "terrace-circuits" or "terrace-danube" or "terrace-rhine" or "terrace-berezina" or "terrace-neretva" or "terrace-ibai", Simulation: 1,
                 Packs.Length: > 0, Associations.Length: > 0, Regions.Length: > 0 }
             || !Text(data.Source) || Epoch != new DateOnly(2026, 7, 1))
             throw new InvalidDataException("Unsupported circuit metadata.");

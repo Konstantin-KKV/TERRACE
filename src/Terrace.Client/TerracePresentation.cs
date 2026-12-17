@@ -51,6 +51,22 @@ internal static class TerracePresentation
     private static readonly IReadOnlyDictionary<ClubId,(string Field,Color Label)> CircuitInks =
         new Dictionary<ClubId,(string,Color)>
     {
+        [new ClubId(Guid.Parse("10000000-0000-0008-0005-000000000001"))] = ("blue", new Color("93C6DF")), // Barcelona Volta
+        [new ClubId(Guid.Parse("10000000-0000-0008-0005-000000000002"))] = ("yellow", new Color("F2C572")), // Barcelona Moll Blau
+        [new ClubId(Guid.Parse("10000000-0000-0008-0005-000000000003"))] = ("burgundy", new Color("DA95A2")), // Girona Corriol
+        [new ClubId(Guid.Parse("10000000-0000-0008-0005-000000000004"))] = ("red", new Color("F29776")), // Tarragona Espurna
+        [new ClubId(Guid.Parse("10000000-0000-0008-0005-000000000005"))] = ("green", new Color("ADD187")), // Lleida Canal Vell
+        [new ClubId(Guid.Parse("10000000-0000-0008-0005-000000000006"))] = ("blue", new Color("A1B8E9")), // Sabadell Llançadora
+        [new ClubId(Guid.Parse("10000000-0000-0008-0005-000000000007"))] = ("green", new Color("82C9AE")), // Bilbao Itsasargi
+        [new ClubId(Guid.Parse("10000000-0000-0008-0005-000000000008"))] = ("blue", new Color("84CFEB")), // Donostia Haizea
+        [new ClubId(Guid.Parse("10000000-0000-0008-0005-000000000009"))] = ("yellow", new Color("D9BC74")), // Gasteiz Enparantza
+        [new ClubId(Guid.Parse("10000000-0000-0008-0005-00000000000a"))] = ("burgundy", new Color("E89DB9")), // Irun Txirrin
+        [new ClubId(Guid.Parse("10000000-0000-0008-0005-00000000000b"))] = ("red", new Color("E89285")), // Eibar Mailu
+        [new ClubId(Guid.Parse("10000000-0000-0008-0005-00000000000c"))] = ("yellow", new Color("E8CA87")), // Barakaldo Labe
+        [new ClubId(Guid.Parse("10000000-0000-0008-0005-00000000000d"))] = ("green", new Color("82BD98")), // Badalona Xarxa
+        [new ClubId(Guid.Parse("10000000-0000-0008-0005-00000000000e"))] = ("burgundy", new Color("DAA6B1")), // Terrassa Xemeneia
+        [new ClubId(Guid.Parse("10000000-0000-0008-0005-00000000000f"))] = ("green", new Color("A1CB80")), // Durango Haritz
+        [new ClubId(Guid.Parse("10000000-0000-0008-0005-000000000010"))] = ("blue", new Color("97B3DF")), // Getxo Olatu
         [new ClubId(Guid.Parse("10000000-0000-0008-0004-000000000001"))] = ("burgundy", new Color("EAA8A4")), // Mostar Luk
         [new ClubId(Guid.Parse("10000000-0000-0008-0004-000000000002"))] = ("blue", new Color("9CC9EF")), // Mostar Svjetlo
         [new ClubId(Guid.Parse("10000000-0000-0008-0004-000000000003"))] = ("green", new Color("93D8C0")), // Sarajevo Peron

@@ -23,7 +23,7 @@ public sealed record LeagueCalendar(int Code, Guid Lower, string TopName, string
             && days[0] > new DateOnly(Epoch,7,1) && days[^1] < new DateOnly(Epoch+1,7,1)
             && days.SequenceEqual(days.Distinct().Order());
         if (pack.Regions.Count != 1 || (Code,pack.Key) is not
-            ((1,"terrace-danube") or (2,"terrace-rhine") or (3,"terrace-berezina") or (4,"terrace-neretva"))
+            ((1,"terrace-danube") or (2,"terrace-rhine") or (3,"terrace-berezina") or (4,"terrace-neretva") or (5,"terrace-ibai"))
             || pack.Regions[0].Competition != Upper.Value || Lower == Guid.Empty || Second == Upper
             || string.IsNullOrWhiteSpace(TopName) || string.IsNullOrWhiteSpace(FeederName))
             throw new InvalidDataException("Invalid country calendar.");
@@ -32,6 +32,8 @@ public sealed record LeagueCalendar(int Code, Guid Lower, string TopName, string
         if (TopCount is < 4 or > 32 || feeder is < 4 or > 32 || (TopCount | feeder | Split) % 2 != 0
             || (Split != 0 && (Split < 2 || Split > TopCount-2)) || Down < 1 || Up < 1 || Down > TopCount-Split
             || Up >= feeder || Up > Down || (Down-Up) % 2 != 0 || TopCount-Down+Up < 4
+            || Code==5 && (TopCount!=12 || feeder!=4 || Split!=0 || Up!=2 || Down!=2 ||
+                TopDates.Concat(FeederDates).Any(d=>d.DayOfWeek!=DayOfWeek.Sunday))
             || Code==4 && (TopCount!=10 || Split!=0 || Up!=2 || Down!=2)
             || !Dates(TopDates, Cycles(true) * (TopCount-1) + extra) || !Dates(FeederDates, 2 * (feeder-1)))
             throw new InvalidDataException("Invalid opening rounds or tier change.");
@@ -97,9 +99,9 @@ public sealed record LeagueCalendar(int Code, Guid Lower, string TopName, string
         // Later seasons use authored dates, retaining a winter pause and home/away balance.
         DateOnly[] days;
         if (year == Epoch) days = opening[..n];
-        else if (Code==4)
+        else if (Code is 4 or 5)
         {
-            // Keep midweek rounds and the full winter break. Uniformly compressing
+            // Keep authored Sunday gaps or midweek rounds and the winter break. Uniformly compressing
             // 36 rounds to Saturdays would create two games on one date.
             var start=FirstRound(year,upper);
             days=opening.Select(d=>start.AddDays(d.DayNumber-opening[0].DayNumber)).ToArray();

@@ -1,0 +1,562 @@
+[
+  {
+    "slot": 501,
+    "clubId": "10000000-0000-0008-0005-000000000001",
+    "name": "Penya del Rotlle",
+    "cash": 360,
+    "governance": "Democratic",
+    "seat": "Sala dels Carnets",
+    "principle": "Set aside a numbered place for a returning member",
+    "members": [
+      {
+        "name": "Marta Puig",
+        "born": "1978-08-10",
+        "status": "Organizer",
+        "skill": "Mentorship"
+      },
+      {
+        "name": "Óscar Ferrer",
+        "born": "1989-11-21",
+        "status": "ActiveMember",
+        "skill": "CulturalWork"
+      },
+      {
+        "name": "Laia Grau",
+        "born": "1996-02-04",
+        "status": "RegularMember",
+        "skill": "Logistics"
+      },
+      {
+        "name": "Biel Soler",
+        "born": "2004-05-15",
+        "status": "NewMember",
+        "skill": "Finance"
+      }
+    ]
+  },
+  {
+    "slot": 502,
+    "clubId": "10000000-0000-0008-0005-000000000002",
+    "name": "La Corda Llarga",
+    "cash": 405,
+    "governance": "CollectiveCouncil",
+    "seat": "Llibreta del Moll",
+    "principle": "Rotate the travelling list between shifts",
+    "members": [
+      {
+        "name": "Raúl Marin",
+        "born": "1975-03-19",
+        "status": "Organizer",
+        "skill": "CulturalWork"
+      },
+      {
+        "name": "Joana Sanz",
+        "born": "1986-06-02",
+        "status": "ActiveMember",
+        "skill": "Logistics"
+      },
+      {
+        "name": "Pol Costa",
+        "born": "1999-09-13",
+        "status": "RegularMember",
+        "skill": "Finance"
+      },
+      {
+        "name": "Núria Esteve",
+        "born": "2001-12-24",
+        "status": "NewMember",
+        "skill": "CommunityWork"
+      }
+    ]
+  },
+  {
+    "slot": 503,
+    "clubId": "10000000-0000-0008-0005-000000000003",
+    "name": "Els Quatre Marges",
+    "cash": 284,
+    "governance": "Democratic",
+    "seat": "Taller del Corriol",
+    "principle": "Invite the away editor to bind a second copy",
+    "members": [
+      {
+        "name": "Eulàlia Vidal",
+        "born": "1978-10-28",
+        "status": "Organizer",
+        "skill": "Logistics"
+      },
+      {
+        "name": "Josep Arnau",
+        "born": "1989-01-11",
+        "status": "ActiveMember",
+        "skill": "Finance"
+      },
+      {
+        "name": "Amin Roca",
+        "born": "1996-04-22",
+        "status": "RegularMember",
+        "skill": "CommunityWork"
+      },
+      {
+        "name": "Mar Pons",
+        "born": "2004-07-05",
+        "status": "NewMember",
+        "skill": "Strategy"
+      }
+    ]
+  },
+  {
+    "slot": 504,
+    "clubId": "10000000-0000-0008-0005-000000000004",
+    "name": "Caixa del Far",
+    "cash": 375,
+    "governance": "SingleLeader",
+    "seat": "Local de la Brisa",
+    "principle": "Price the train before the match poster",
+    "members": [
+      {
+        "name": "Silvia Muñoz",
+        "born": "1975-05-09",
+        "status": "Organizer",
+        "skill": "Finance"
+      },
+      {
+        "name": "Lluc Garcia",
+        "born": "1986-08-20",
+        "status": "ActiveMember",
+        "skill": "CommunityWork"
+      },
+      {
+        "name": "Fàtima Bosch",
+        "born": "1999-11-03",
+        "status": "RegularMember",
+        "skill": "Strategy"
+      },
+      {
+        "name": "Ivan Serra",
+        "born": "2001-02-14",
+        "status": "NewMember",
+        "skill": "Mentorship"
+      }
+    ]
+  },
+  {
+    "slot": 505,
+    "clubId": "10000000-0000-0008-0005-000000000005",
+    "name": "Torns de Ponent",
+    "cash": 302,
+    "governance": "Democratic",
+    "seat": "Grada dels Horts",
+    "principle": "Keep the harvest shift on the calendar",
+    "members": [
+      {
+        "name": "Xavier Nadal",
+        "born": "1978-12-18",
+        "status": "Organizer",
+        "skill": "CommunityWork"
+      },
+      {
+        "name": "Clara Prats",
+        "born": "1989-03-01",
+        "status": "ActiveMember",
+        "skill": "Strategy"
+      },
+      {
+        "name": "Pau Miró",
+        "born": "1996-06-12",
+        "status": "RegularMember",
+        "skill": "Mentorship"
+      },
+      {
+        "name": "Noa Martí",
+        "born": "2004-09-23",
+        "status": "NewMember",
+        "skill": "CulturalWork"
+      }
+    ]
+  },
+  {
+    "slot": 506,
+    "clubId": "10000000-0000-0008-0005-000000000006",
+    "name": "El Torn de Tarda",
+    "cash": 311,
+    "governance": "CollectiveCouncil",
+    "seat": "Casal del Fil",
+    "principle": "Read the previous meeting minutes aloud",
+    "members": [
+      {
+        "name": "Dolors Terrés",
+        "born": "1975-07-27",
+        "status": "Organizer",
+        "skill": "Strategy"
+      },
+      {
+        "name": "Manuel Peña",
+        "born": "1986-10-10",
+        "status": "ActiveMember",
+        "skill": "Mentorship"
+      },
+      {
+        "name": "Alba Rovira",
+        "born": "1999-01-21",
+        "status": "RegularMember",
+        "skill": "CulturalWork"
+      },
+      {
+        "name": "Quim Planas",
+        "born": "2001-04-04",
+        "status": "NewMember",
+        "skill": "Logistics"
+      }
+    ]
+  },
+  {
+    "slot": 507,
+    "clubId": "10000000-0000-0008-0005-000000000007",
+    "name": "Zubiko Ahotsak",
+    "cash": 394,
+    "governance": "CollectiveCouncil",
+    "seat": "Zubi Zaharra",
+    "principle": "Print both ends of a derby story",
+    "members": [
+      {
+        "name": "Ane Etxeberria",
+        "born": "1978-02-08",
+        "status": "Organizer",
+        "skill": "Mentorship"
+      },
+      {
+        "name": "Iñaki Salas",
+        "born": "1989-05-19",
+        "status": "ActiveMember",
+        "skill": "CulturalWork"
+      },
+      {
+        "name": "Unai Larrea",
+        "born": "1996-08-02",
+        "status": "RegularMember",
+        "skill": "Logistics"
+      },
+      {
+        "name": "Nahia Ramos",
+        "born": "2004-11-13",
+        "status": "NewMember",
+        "skill": "Finance"
+      }
+    ]
+  },
+  {
+    "slot": 508,
+    "clubId": "10000000-0000-0008-0005-000000000008",
+    "name": "Itsasoko Orriak",
+    "cash": 339,
+    "governance": "Democratic",
+    "seat": "Orri Urdina",
+    "principle": "Keep a blank line for a visitor on each sheet",
+    "members": [
+      {
+        "name": "Miren Arana",
+        "born": "1975-09-17",
+        "status": "Organizer",
+        "skill": "CulturalWork"
+      },
+      {
+        "name": "Jon Ugarte",
+        "born": "1986-12-28",
+        "status": "ActiveMember",
+        "skill": "Logistics"
+      },
+      {
+        "name": "Leire Alonso",
+        "born": "1999-03-11",
+        "status": "RegularMember",
+        "skill": "Finance"
+      },
+      {
+        "name": "Ander Zabaleta",
+        "born": "2001-06-22",
+        "status": "NewMember",
+        "skill": "CommunityWork"
+      }
+    ]
+  },
+  {
+    "slot": 509,
+    "clubId": "10000000-0000-0008-0005-000000000009",
+    "name": "Plazako Taldea",
+    "cash": 271,
+    "governance": "Democratic",
+    "seat": "Plaza Txikia",
+    "principle": "Let a first-time visitor introduce the bus list",
+    "members": [
+      {
+        "name": "Nerea Solana",
+        "born": "1978-04-26",
+        "status": "Organizer",
+        "skill": "Logistics"
+      },
+      {
+        "name": "Oier Landa",
+        "born": "1989-07-09",
+        "status": "ActiveMember",
+        "skill": "Finance"
+      },
+      {
+        "name": "Maialen Prado",
+        "born": "1996-10-20",
+        "status": "RegularMember",
+        "skill": "CommunityWork"
+      },
+      {
+        "name": "Asier Gil",
+        "born": "2004-01-03",
+        "status": "NewMember",
+        "skill": "Strategy"
+      }
+    ]
+  },
+  {
+    "slot": 510,
+    "clubId": "10000000-0000-0008-0005-00000000000a",
+    "name": "Azken Trena",
+    "cash": 406,
+    "governance": "SingleLeader",
+    "seat": "Trenbide Etxea",
+    "principle": "Archive an unused return ticket with its owner’s note",
+    "members": [
+      {
+        "name": "Elena Ruiz",
+        "born": "1975-11-07",
+        "status": "Organizer",
+        "skill": "Finance"
+      },
+      {
+        "name": "Eneko Bengoetxea",
+        "born": "1986-02-18",
+        "status": "ActiveMember",
+        "skill": "CommunityWork"
+      },
+      {
+        "name": "Sara Elosegi",
+        "born": "1999-05-01",
+        "status": "RegularMember",
+        "skill": "Strategy"
+      },
+      {
+        "name": "Julen Sola",
+        "born": "2001-08-12",
+        "status": "NewMember",
+        "skill": "Mentorship"
+      }
+    ]
+  },
+  {
+    "slot": 511,
+    "clubId": "10000000-0000-0008-0005-00000000000b",
+    "name": "Tailer Irekia",
+    "cash": 318,
+    "governance": "CollectiveCouncil",
+    "seat": "Goiko Tailerra",
+    "principle": "Pass the workshop key on at the end of the shift",
+    "members": [
+      {
+        "name": "Jokin Lasa",
+        "born": "1978-06-16",
+        "status": "Organizer",
+        "skill": "CommunityWork"
+      },
+      {
+        "name": "María Blasco",
+        "born": "1989-09-27",
+        "status": "ActiveMember",
+        "skill": "Strategy"
+      },
+      {
+        "name": "Mikel Otaegi",
+        "born": "1996-12-10",
+        "status": "RegularMember",
+        "skill": "Mentorship"
+      },
+      {
+        "name": "Irati Vela",
+        "born": "2004-03-21",
+        "status": "NewMember",
+        "skill": "CulturalWork"
+      }
+    ]
+  },
+  {
+    "slot": 512,
+    "clubId": "10000000-0000-0008-0005-00000000000c",
+    "name": "Ibai Ondoan",
+    "cash": 345,
+    "governance": "Democratic",
+    "seat": "Beheko Lokala",
+    "principle": "Save room for a retired worker on an away day",
+    "members": [
+      {
+        "name": "Aitor Duque",
+        "born": "1975-01-25",
+        "status": "Organizer",
+        "skill": "Strategy"
+      },
+      {
+        "name": "Edurne Ibarra",
+        "born": "1986-04-08",
+        "status": "ActiveMember",
+        "skill": "Mentorship"
+      },
+      {
+        "name": "Sandra Cobo",
+        "born": "1999-07-19",
+        "status": "RegularMember",
+        "skill": "CulturalWork"
+      },
+      {
+        "name": "Beñat Sáez",
+        "born": "2001-10-02",
+        "status": "NewMember",
+        "skill": "Logistics"
+      }
+    ]
+  },
+  {
+    "slot": 513,
+    "clubId": "10000000-0000-0008-0005-00000000000d",
+    "name": "Penya del Nus",
+    "cash": 253,
+    "governance": "Democratic",
+    "seat": "La Barqueta",
+    "principle": "Let the ticket holder sign the display",
+    "members": [
+      {
+        "name": "Montserrat Ros",
+        "born": "1978-08-06",
+        "status": "Organizer",
+        "skill": "Mentorship"
+      },
+      {
+        "name": "Adrià Valls",
+        "born": "1989-11-17",
+        "status": "ActiveMember",
+        "skill": "CulturalWork"
+      },
+      {
+        "name": "Helena Vicens",
+        "born": "1996-02-28",
+        "status": "RegularMember",
+        "skill": "Logistics"
+      },
+      {
+        "name": "Marc Palau",
+        "born": "2004-05-11",
+        "status": "NewMember",
+        "skill": "Finance"
+      }
+    ]
+  },
+  {
+    "slot": 514,
+    "clubId": "10000000-0000-0008-0005-00000000000e",
+    "name": "La Columna",
+    "cash": 244,
+    "governance": "SingleLeader",
+    "seat": "Arxiu del Vapor",
+    "principle": "Catalogue one print each match week",
+    "members": [
+      {
+        "name": "Jana Batlle",
+        "born": "1975-03-15",
+        "status": "Organizer",
+        "skill": "CulturalWork"
+      },
+      {
+        "name": "Dídac Amat",
+        "born": "1986-06-26",
+        "status": "ActiveMember",
+        "skill": "Logistics"
+      },
+      {
+        "name": "Roc Vidal",
+        "born": "1999-09-09",
+        "status": "RegularMember",
+        "skill": "Finance"
+      },
+      {
+        "name": "Lina Torres",
+        "born": "2001-12-20",
+        "status": "NewMember",
+        "skill": "CommunityWork"
+      }
+    ]
+  },
+  {
+    "slot": 515,
+    "clubId": "10000000-0000-0008-0005-00000000000f",
+    "name": "Itzal Luzea",
+    "cash": 289,
+    "governance": "CollectiveCouncil",
+    "seat": "Orri Zaharrak",
+    "principle": "Carry the oldest songbook to a new ground",
+    "members": [
+      {
+        "name": "Koldo Enea",
+        "born": "1978-10-24",
+        "status": "Organizer",
+        "skill": "Logistics"
+      },
+      {
+        "name": "June Uriarte",
+        "born": "1989-01-07",
+        "status": "ActiveMember",
+        "skill": "Finance"
+      },
+      {
+        "name": "Iker Lozano",
+        "born": "1996-04-18",
+        "status": "RegularMember",
+        "skill": "CommunityWork"
+      },
+      {
+        "name": "Maite Egaña",
+        "born": "2004-07-01",
+        "status": "NewMember",
+        "skill": "Strategy"
+      }
+    ]
+  },
+  {
+    "slot": 516,
+    "clubId": "10000000-0000-0008-0005-000000000010",
+    "name": "Azken Olatua",
+    "cash": 260,
+    "governance": "Democratic",
+    "seat": "Kaiko Txokoa",
+    "principle": "Leave the last page to a new member",
+    "members": [
+      {
+        "name": "Esti Agirre",
+        "born": "1975-05-05",
+        "status": "Organizer",
+        "skill": "Finance"
+      },
+      {
+        "name": "Alberto Vega",
+        "born": "1986-08-16",
+        "status": "ActiveMember",
+        "skill": "CommunityWork"
+      },
+      {
+        "name": "Gorka Ríos",
+        "born": "1999-11-27",
+        "status": "RegularMember",
+        "skill": "Strategy"
+      },
+      {
+        "name": "Lorea Artetxe",
+        "born": "2001-02-10",
+        "status": "NewMember",
+        "skill": "Mentorship"
+      }
+    ]
+  }
+]

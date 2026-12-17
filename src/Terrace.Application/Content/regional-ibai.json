@@ -1,0 +1,306 @@
+{
+  "version": 1,
+  "id": "regional-ibai",
+  "source": "GeoNames ES settlement labels, CC BY 4.0. Original fictional grounds, clubs, supporter groups and costs. See PHASE_8_IBAI.",
+  "countries": [
+    {
+      "id": "71000000-0000-0008-0005-000000000001",
+      "name": "Spain",
+      "provenance": "verified",
+      "simulatedEconomy": {
+        "transport": 1.12,
+        "materials": 0.97,
+        "householdIncome": 1.07,
+        "duesRate": 1.04
+      }
+    }
+  ],
+  "cities": [
+    {
+      "id": "72000000-0000-0008-0005-000000000001",
+      "name": "Barcelona",
+      "provenance": "verified",
+      "countryId": "71000000-0000-0008-0005-000000000001"
+    },
+    {
+      "id": "72000000-0000-0008-0005-000000000002",
+      "name": "Girona",
+      "provenance": "verified",
+      "countryId": "71000000-0000-0008-0005-000000000001"
+    },
+    {
+      "id": "72000000-0000-0008-0005-000000000003",
+      "name": "Tarragona",
+      "provenance": "verified",
+      "countryId": "71000000-0000-0008-0005-000000000001"
+    },
+    {
+      "id": "72000000-0000-0008-0005-000000000004",
+      "name": "Lleida",
+      "provenance": "verified",
+      "countryId": "71000000-0000-0008-0005-000000000001"
+    },
+    {
+      "id": "72000000-0000-0008-0005-000000000005",
+      "name": "Sabadell",
+      "provenance": "verified",
+      "countryId": "71000000-0000-0008-0005-000000000001"
+    },
+    {
+      "id": "72000000-0000-0008-0005-000000000006",
+      "name": "Bilbao",
+      "provenance": "verified",
+      "countryId": "71000000-0000-0008-0005-000000000001"
+    },
+    {
+      "id": "72000000-0000-0008-0005-000000000007",
+      "name": "Donostia / San Sebastián",
+      "provenance": "verified",
+      "countryId": "71000000-0000-0008-0005-000000000001"
+    },
+    {
+      "id": "72000000-0000-0008-0005-000000000008",
+      "name": "Gasteiz / Vitoria",
+      "provenance": "verified",
+      "countryId": "71000000-0000-0008-0005-000000000001"
+    },
+    {
+      "id": "72000000-0000-0008-0005-000000000009",
+      "name": "Irun",
+      "provenance": "verified",
+      "countryId": "71000000-0000-0008-0005-000000000001"
+    },
+    {
+      "id": "72000000-0000-0008-0005-00000000000a",
+      "name": "Eibar",
+      "provenance": "verified",
+      "countryId": "71000000-0000-0008-0005-000000000001"
+    },
+    {
+      "id": "72000000-0000-0008-0005-00000000000b",
+      "name": "Barakaldo",
+      "provenance": "verified",
+      "countryId": "71000000-0000-0008-0005-000000000001"
+    },
+    {
+      "id": "72000000-0000-0008-0005-00000000000c",
+      "name": "Badalona",
+      "provenance": "verified",
+      "countryId": "71000000-0000-0008-0005-000000000001"
+    },
+    {
+      "id": "72000000-0000-0008-0005-00000000000d",
+      "name": "Terrassa",
+      "provenance": "verified",
+      "countryId": "71000000-0000-0008-0005-000000000001"
+    },
+    {
+      "id": "72000000-0000-0008-0005-00000000000e",
+      "name": "Durango",
+      "provenance": "verified",
+      "countryId": "71000000-0000-0008-0005-000000000001"
+    },
+    {
+      "id": "72000000-0000-0008-0005-00000000000f",
+      "name": "Getxo",
+      "provenance": "verified",
+      "countryId": "71000000-0000-0008-0005-000000000001"
+    }
+  ],
+  "venues": [
+    {
+      "id": "73000000-0000-0008-0005-000000000001",
+      "cityId": "72000000-0000-0008-0005-000000000001",
+      "name": "Camp dels Telers",
+      "provenance": "fictional"
+    },
+    {
+      "id": "73000000-0000-0008-0005-000000000002",
+      "cityId": "72000000-0000-0008-0005-000000000001",
+      "name": "Camp de les Drassanes",
+      "provenance": "fictional"
+    },
+    {
+      "id": "73000000-0000-0008-0005-000000000003",
+      "cityId": "72000000-0000-0008-0005-000000000002",
+      "name": "Camp del Pont Petit",
+      "provenance": "fictional"
+    },
+    {
+      "id": "73000000-0000-0008-0005-000000000004",
+      "cityId": "72000000-0000-0008-0005-000000000003",
+      "name": "Camp de la Brisa",
+      "provenance": "fictional"
+    },
+    {
+      "id": "73000000-0000-0008-0005-000000000005",
+      "cityId": "72000000-0000-0008-0005-000000000004",
+      "name": "Camp de la Séquia",
+      "provenance": "fictional"
+    },
+    {
+      "id": "73000000-0000-0008-0005-000000000006",
+      "cityId": "72000000-0000-0008-0005-000000000005",
+      "name": "Camp del Fil",
+      "provenance": "fictional"
+    },
+    {
+      "id": "73000000-0000-0008-0005-000000000007",
+      "cityId": "72000000-0000-0008-0005-000000000006",
+      "name": "Argi Zelaia",
+      "provenance": "fictional"
+    },
+    {
+      "id": "73000000-0000-0008-0005-000000000008",
+      "cityId": "72000000-0000-0008-0005-000000000007",
+      "name": "Badiako Zelaia",
+      "provenance": "fictional"
+    },
+    {
+      "id": "73000000-0000-0008-0005-000000000009",
+      "cityId": "72000000-0000-0008-0005-000000000008",
+      "name": "Dorreen Zelaia",
+      "provenance": "fictional"
+    },
+    {
+      "id": "73000000-0000-0008-0005-00000000000a",
+      "cityId": "72000000-0000-0008-0005-000000000009",
+      "name": "Mugako Zelaia",
+      "provenance": "fictional"
+    },
+    {
+      "id": "73000000-0000-0008-0005-00000000000b",
+      "cityId": "72000000-0000-0008-0005-00000000000a",
+      "name": "Burdin Zelaia",
+      "provenance": "fictional"
+    },
+    {
+      "id": "73000000-0000-0008-0005-00000000000c",
+      "cityId": "72000000-0000-0008-0005-00000000000b",
+      "name": "Labeko Zelaia",
+      "provenance": "fictional"
+    },
+    {
+      "id": "73000000-0000-0008-0005-00000000000d",
+      "cityId": "72000000-0000-0008-0005-00000000000c",
+      "name": "Camp de la Nansa",
+      "provenance": "fictional"
+    },
+    {
+      "id": "73000000-0000-0008-0005-00000000000e",
+      "cityId": "72000000-0000-0008-0005-00000000000d",
+      "name": "Camp del Vapor",
+      "provenance": "fictional"
+    },
+    {
+      "id": "73000000-0000-0008-0005-00000000000f",
+      "cityId": "72000000-0000-0008-0005-00000000000e",
+      "name": "Harizti Zelaia",
+      "provenance": "fictional"
+    },
+    {
+      "id": "73000000-0000-0008-0005-000000000010",
+      "cityId": "72000000-0000-0008-0005-00000000000f",
+      "name": "Hareako Zelaia",
+      "provenance": "fictional"
+    }
+  ],
+  "clubs": [
+    {
+      "id": "10000000-0000-0008-0005-000000000001",
+      "name": "Barcelona Volta",
+      "provenance": "fictional",
+      "venueId": "73000000-0000-0008-0005-000000000001"
+    },
+    {
+      "id": "10000000-0000-0008-0005-000000000002",
+      "name": "Barcelona Moll Blau",
+      "provenance": "fictional",
+      "venueId": "73000000-0000-0008-0005-000000000002"
+    },
+    {
+      "id": "10000000-0000-0008-0005-000000000003",
+      "name": "Girona Corriol",
+      "provenance": "fictional",
+      "venueId": "73000000-0000-0008-0005-000000000003"
+    },
+    {
+      "id": "10000000-0000-0008-0005-000000000004",
+      "name": "Tarragona Espurna",
+      "provenance": "fictional",
+      "venueId": "73000000-0000-0008-0005-000000000004"
+    },
+    {
+      "id": "10000000-0000-0008-0005-000000000005",
+      "name": "Lleida Canal Vell",
+      "provenance": "fictional",
+      "venueId": "73000000-0000-0008-0005-000000000005"
+    },
+    {
+      "id": "10000000-0000-0008-0005-000000000006",
+      "name": "Sabadell Llançadora",
+      "provenance": "fictional",
+      "venueId": "73000000-0000-0008-0005-000000000006"
+    },
+    {
+      "id": "10000000-0000-0008-0005-000000000007",
+      "name": "Bilbao Itsasargi",
+      "provenance": "fictional",
+      "venueId": "73000000-0000-0008-0005-000000000007"
+    },
+    {
+      "id": "10000000-0000-0008-0005-000000000008",
+      "name": "Donostia Haizea",
+      "provenance": "fictional",
+      "venueId": "73000000-0000-0008-0005-000000000008"
+    },
+    {
+      "id": "10000000-0000-0008-0005-000000000009",
+      "name": "Gasteiz Enparantza",
+      "provenance": "fictional",
+      "venueId": "73000000-0000-0008-0005-000000000009"
+    },
+    {
+      "id": "10000000-0000-0008-0005-00000000000a",
+      "name": "Irun Txirrin",
+      "provenance": "fictional",
+      "venueId": "73000000-0000-0008-0005-00000000000a"
+    },
+    {
+      "id": "10000000-0000-0008-0005-00000000000b",
+      "name": "Eibar Mailu",
+      "provenance": "fictional",
+      "venueId": "73000000-0000-0008-0005-00000000000b"
+    },
+    {
+      "id": "10000000-0000-0008-0005-00000000000c",
+      "name": "Barakaldo Labe",
+      "provenance": "fictional",
+      "venueId": "73000000-0000-0008-0005-00000000000c"
+    },
+    {
+      "id": "10000000-0000-0008-0005-00000000000d",
+      "name": "Badalona Xarxa",
+      "provenance": "fictional",
+      "venueId": "73000000-0000-0008-0005-00000000000d"
+    },
+    {
+      "id": "10000000-0000-0008-0005-00000000000e",
+      "name": "Terrassa Xemeneia",
+      "provenance": "fictional",
+      "venueId": "73000000-0000-0008-0005-00000000000e"
+    },
+    {
+      "id": "10000000-0000-0008-0005-00000000000f",
+      "name": "Durango Haritz",
+      "provenance": "fictional",
+      "venueId": "73000000-0000-0008-0005-00000000000f"
+    },
+    {
+      "id": "10000000-0000-0008-0005-000000000010",
+      "name": "Getxo Olatu",
+      "provenance": "fictional",
+      "venueId": "73000000-0000-0008-0005-000000000010"
+    }
+  ]
+}

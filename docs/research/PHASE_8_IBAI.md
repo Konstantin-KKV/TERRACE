@@ -1,0 +1,15 @@
+# Ibai · a fictional competition in Spain
+
+Checked 17 December 2026 for a 1 July 2026 scenario. The two sets of cities are a small sample. The geography of a fictional competition is not a definition of cultural or linguistic boundaries.
+
+## Place and season
+
+Settlement names, identifiers and rounded positions come from the [GeoNames Spain extract](https://download.geonames.org/export/dump/ES.zip) under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The retrieved archive SHA-256 was `e0fb8b518a1b456d6bde3efd1c60eb7e8fbd56a8307f5db62140d7457737f580`. The selection uses populated places in areas 56 and 59. Names with two forms stay a single settlement. Russian search labels, routes, ticket expenses and times are authored game data. None of the clubs, grounds, founding groups, supporters, shields, economic settings or match calendars is presented as a real institution or person.
+
+Ibai starts with 12 clubs in A and four in B. Each pair meets twice, once in each ground. The two divisions play 132 and 12 fixtures on separate sets of Sundays. The first team in A plays 22 league games and a team in B plays six. Two clubs move each way. The smaller tier is a simulation choice. First-year dates are authored, with later years retaining the breaks relative to their first Sunday. The two Barcelona clubs have separate people, sites, budgets, charters and governing rules even though they share a city. No club inherits hostility toward another.
+
+## References and limits
+
+- [Spanish Constitution, articles 3 and 4](https://www.boe.es/buscar/act.php?id=BOE-A-1978-31229) distinguishes language and the state flag. [Catalonia, articles 6 and 8](https://www.boe.es/buscar/act.php?id=BOE-A-2006-13087) identifies Catalan, Castilian, Occitan in its Aranese context and the four red bars on yellow. [Basque Country, articles 5 and 6](https://www.boe.es/buscar/act.php?id=BOE-A-1979-30177) describes Basque and Castilian and the regional flag. The [Basque Government reference](https://www.euskadi.eus/gobierno-vasco/contenidos/informacion/himo_ikurrina/es_461/ikurrina_especi_tecnicas.html) gives the geometry of the saltire and cross. These are cultural reference points, never a statement about what may be displayed at a particular event.
+- [The history of Barcelona penyes](https://penyes.fcbarcelona.com/en/our-penyes/history) describes social gatherings as well as a postwar organized movement. It informed the fictional idea of a numbered return place, not a reconstruction of a specific ticket. [Athletic Club on the 1976 derby](https://www.athletic-club.eus/noticias/2026/10/30/la-ikurrina-de-atotxa-en-san-mames-50-anos-despues/) is a retrospective on a shared moment at Atotxa. Only the original historical reference informs the starting world. The later commemorative event is not inserted into July. No encounter, belief, quote or behavior of a fictional member is attributed to these clubs.
+- Town, citizenship, language, culture, autonomy preference and club are separate facts. The archive uses no real club badges, photos of public figures or borrowed chants. All rights review and local editorial review remain pending.
