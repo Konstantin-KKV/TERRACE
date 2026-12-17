@@ -284,3 +284,7 @@ Switch to the organization to book a story evening in the next six weeks. Confir
 ### Follow the interviewee
 
 Open Council → Group register → Membership. Select Maja Ivanković and Nermin Selak in Druga obala. Check their different descriptions and illustrations. Start a personal career as Mirna Pehar and compare the person actually present on Wednesday with the membership sheet. The same words should appear when the local illustration kit is unavailable.
+
+### Try both civilian postings
+
+As Aida, take a four-week job under Work and Match. Check the coming Wednesday in the city after lessons. Try to stay longer at the print table and inspect the next Monday's actual pay. Repeat with the other job and compare availability and money. Change employment before the end of the month and check the old appointment stays closed.

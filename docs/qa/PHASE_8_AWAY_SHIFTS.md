@@ -58,3 +58,11 @@ Godot 4.7.2 Mono ran `tools/qa/phase8_away_shift_route.gd` with a separate `TERR
 
 - The `--league` slot is `comparison/8d000000-0001-0002-07ea-000000000089.json.gz`. RU 1280×720 with `--personal` paid 43.90 on 6 January, moved three work hours to 12 January and earned one stamp on 13 January 2027. EN 1920×1080 with `--keyboard` chose group sign-up, moved work to 11 January and recorded no transport or stamp. Captures in `Local-TERRACE/ruLeague2` and `Local-TERRACE/enLeague2`.
 - The synthetic `opening/shift.json.gz` slot uses a 22 July 2026 trip from München to Augsburg. RU 1280×720 checked a two-hour longer shift, a locked job change and one group debit and stamp. EN 1920×1080 with `--keyboard --new-job` changed contracts and returned to full-time hours, then confirmed a missed trip with no debit or stamp. Captures in `Local-TERRACE/ruFlex3` and `Local-TERRACE/enFlex3`.
+
+# Civilian posts and prior commitments
+
+Aida, 1 July 2026. A dated four-week job begins the following Monday. On 8 July the same three hours of lessons and two hours at the print table leave zero hours on the parcel counter route or four at the library. Only the latter allows another three-hour visit. No advance payment. Monday 13 July shows 38 or 24, compared with the base 30. Check the receipt after reload and normal availability on 5 August after four payments. Actual work days control pay if the employment schedule changes. The prospect of a new post cannot cancel an existing trip.
+
+The original synthetic senior check missed the existing limit on recovery after long separation. Replayed a second year as Mira Tadić in Banja Luka, with and without a family visit. The preview now includes age and household constraints. The local rate yields 36.10 for the parcel job. Also corrected a translated label that implied Monday's availability applied to all weekdays.
+
+Full solution passed 419 + 1,118 with zero skips. Six final Godot scenarios per language (parcel, library, shift, newjob, pledge, rail), 40 frames, 16 observer checks. Offline revalidation of the cumulative 300 case/language records and 2,160 frames includes earlier versions. No claim of replaying all on this revision.

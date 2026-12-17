@@ -325,3 +325,7 @@ The registers have 169 implemented (104 scoped passes and 65 to recheck), 558 pa
 ## Through fd6d0b6
 
 245 implemented (184 scoped passes and 61 to recheck), 531 partial, 13 missing and one blocked. 1,530 tests passed. Recovered f65dd41 separately and reran its 1,529 tests. Next integrate time-limited civilian jobs with payroll and travel conflicts.
+
+## Through 69f5880
+
+246 implemented (187 scoped passes and 59 to recheck), 530 partial, 13 missing and one blocked. 1,537 tests passed. Next check stepping down, returning and declining office.
