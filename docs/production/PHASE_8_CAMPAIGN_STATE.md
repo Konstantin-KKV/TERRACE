@@ -509,3 +509,7 @@ The registers have 169 implemented (104 scoped passes and 65 to recheck), 558 pa
 ## Through 135ddc1
 
 272 implemented (221 scoped passes and 51 to recheck), 517 partial and one blocked. All 790 rows tracked. 1,770 tests passed. Next connect representation to the real guest queue under P8-206.
+
+## Through ff1b9f2
+
+272 implemented (221 scoped passes and 51 to recheck), 517 partial and one blocked. 1,783 tests passed. Next complete P8-204 personal club cards and season admission without duplicating paid tickets.

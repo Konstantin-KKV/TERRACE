@@ -160,3 +160,4 @@ One fictional pilot has a fully signed cultural and civic print comparison. Othe
 - V177 models an agreed encounter inside the ground. It does not model an entire mixed section or guarantee access at any real ground.
 - V178 fixed the observer's extra table selection. The ten-station subset, authored league dates, additional regional coverage, performance budgets and independent local review remain open.
 - V179 fixed pointer access to new historical references. Earlier workshops without structured citations still need source-by-source review. Arabic and French prose awaits independent language review. No new local fixture is implied by an interview.
+- V180 fixed contrast and the archive path to both receipts. This motion changes only the simulated guest allocation. General pricing negotiations, public seating inventory, individual queues and cross-border rules remain open.

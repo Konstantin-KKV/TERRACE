@@ -691,3 +691,5 @@ V177 closes the scoped derby comparison. Next implement P8-016 with a separately
 V178 opens a first playable North African register. P8-016 remains partial. Next add local testimony and a choice with consequences for a future visit.
 
 V179 separates dated print-table evidence from personal testimony. Next P8-206 uses the guest order, normal consent rule and a decision by the host.
+
+V180 connects lawful quota representation to an actual reservation and a host decision. P8-206 remains partial until the pricing path is exercised. P8-204 is next.

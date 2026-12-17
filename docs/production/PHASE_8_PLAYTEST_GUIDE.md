@@ -468,3 +468,7 @@ Choose Zellij and try both Rabat clubs. Compare the trip across town to the rail
 ### The last tram
 
 Play Lina, Nadia, Sara or Salim. Choose Arabic and optionally French in the private profile. Open the print table. Read the source underneath the question, point at the publication date and compare the authors' permission with their own views. Save an hour by paying for help or edit both languages yourself. Keep personal costs apart from the group event and inspect the journal after the reading.
+
+### One more or two together
+
+Use Faixa de Pano and book the charter for Campinas. Open Matchday while two passengers are waiting. Try requesting one seat, then try a pair from the same starting file. Save before advancing. Check the home club letter the next morning, the release of the unused individual ticket and the final passenger list. Search the archive for the letter. Follow the filing fee to the original vote and open the paid match.
