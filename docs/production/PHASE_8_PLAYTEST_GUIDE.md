@@ -472,3 +472,7 @@ Play Lina, Nadia, Sara or Salim. Choose Arabic and optionally French in the priv
 ### One more or two together
 
 Use Faixa de Pano and book the charter for Campinas. Open Matchday while two passengers are waiting. Try requesting one seat, then try a pair from the same starting file. Save before advancing. Check the home club letter the next morning, the release of the unused individual ticket and the final passenger list. Search the archive for the letter. Follow the filing fee to the original vote and open the paid match.
+
+### One membership, two kinds of admission
+
+Start a Várzea career with Luana Prado. On 15 July compare the single price and card. Join, then compare the member ticket to the prepaid choice. Reserve the first two home games on the pass and check the profile before and after each match. Compare personal cash, group cash and passport. Try spending money on a distant away fixture first and see whether the prepaid option is still affordable.

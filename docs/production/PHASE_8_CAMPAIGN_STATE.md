@@ -513,3 +513,7 @@ The registers have 169 implemented (104 scoped passes and 65 to recheck), 558 pa
 ## Through ff1b9f2
 
 272 implemented (221 scoped passes and 51 to recheck), 517 partial and one blocked. 1,783 tests passed. Next complete P8-204 personal club cards and season admission without duplicating paid tickets.
+
+## Through 9d055c5
+
+273 implemented (222 scoped passes and 51 to recheck), 516 partial and one blocked. 1,791 tests passed. Next connect paid home dates to changed identification requirements and ground transfers.

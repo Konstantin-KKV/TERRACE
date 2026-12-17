@@ -693,3 +693,5 @@ V178 opens a first playable North African register. P8-016 remains partial. Next
 V179 separates dated print-table evidence from personal testimony. Next P8-206 uses the guest order, normal consent rule and a decision by the host.
 
 V180 connects lawful quota representation to an actual reservation and a host decision. P8-206 remains partial until the pricing path is exercised. P8-204 is next.
+
+V181 verifies P8-204 on the recurring regional calendars. Next apply the paid-date history to the pilot ownership transition and relocation.

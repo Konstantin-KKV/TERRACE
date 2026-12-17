@@ -266,3 +266,4 @@ This history records exact implementation revisions in subsequent evidence commi
 | 8a5b444 | [Zellij](../qa/PHASE_8_ZELLIJ.md) | 423 + 1,338 tests, 18 observer checks, 14 native runs |
 | 135ddc1 | [Zellij voices](../qa/PHASE_8_ZELLIJ.md) | 423 + 1,347 tests, 18 observer checks, 8 final native runs |
 | ff1b9f2 | [Guest quota hearing](../qa/PHASE_8_GUEST_PETITION.md) | 423 + 1,360 tests, 18 observer checks, 4 final native runs |
+| 9d055c5 | [Personal home seasons](../qa/PHASE_8_HOME_BOOK.md) | 423 + 1,368 tests, 18 observer checks, 4 final native runs |
