@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Terrace.Simulation;
+using Terrace.Application;
 
 public partial class MainScene
 {
@@ -113,13 +114,7 @@ public partial class MainScene
             return MeetingRu(host,visitor);
         if (_russian && entry.WordingKey == "principles" && entry.WordingValues is [string publishedPrinciples])
         {
-            var principles = publishedPrinciples.Split(", ").Select(value => value switch
-            {
-                "Mutual support" => "Взаимопомощь", "Member accountability" => "Подотчётность участникам",
-                "Independent organization" => "Независимость группы", "Shared responsibility" => "Общая ответственность",
-                _ => value
-            });
-            wording = RelationshipUi("entry.principles", string.Join(", ", principles));
+            wording = RelationshipUi("entry.principles", RegionalPrinciples.RenderList(publishedPrinciples,true));
         }
         if (_russian && entry.Basis == "Public statement")
             wording = wording switch

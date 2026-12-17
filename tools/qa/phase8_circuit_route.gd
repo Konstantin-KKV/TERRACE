@@ -173,6 +173,9 @@ func run() -> void:
         var team:=("Fold" if lower else "Rivet" if other else "Shuttle") if lough else ("Buoy" if lower else "Loom" if other else "Riveters")
         var actor:=("June Lynch" if lower else "Joel Reid" if other else "Orla Kane") if lough else ("Lewis Clark" if lower else "Sara Shah" if other else "Eilidh Mason")
         var union:=choose("Northern Ireland","Северная Ирландия") if lough else choose("Scotland","Шотландия")
+        var words := named_control("atlas-note-20000000000000050000%012x" % (706 if lough else 607)) as Label
+        var quote := choose("Confirm the return before accepting a late kick-off","Соглашаться на позднее начало матча только после подтверждения обратного рейса") if lough else choose("Sell programmes on market mornings","Продавать программки по утрам в базарные дни")
+        if not check(link.text.count(union)==1 and words!=null and words.is_visible_in_tree() and quote in words.text,"Repeated region or wrong public principle"):return
         var code:="0007" if lough else "0006"
         var season:Array=loaded.Seasons.filter(func(s):return s.CompetitionId.begins_with("77000000-0000-0008-"+code))
         var games:Array=loaded.Fixtures.filter(func(f):return f.Id.begins_with("8d000000-"))

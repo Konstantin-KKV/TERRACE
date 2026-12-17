@@ -392,7 +392,10 @@ public partial class MainScene
             && _world.RegionFor(city.Ids.Single()) is { } area
             && _world.RegisterFor(clubs[0].Id)?.AssociationOn(clubs[0].Id, _world.CurrentDate) is { } union)
         {
-            _atlasRegistration.Text = _russian ? $"{area.Ru}   /   {union.Ru}" : $"{area.Name}   /   {union.Name}";
+            var territory=_russian ? area.Ru : area.Name;
+            var association=_russian ? union.Ru : union.Name;
+            _atlasRegistration.Text = association.StartsWith(territory+" · ",StringComparison.Ordinal) ||
+                association==territory ? association : territory+"   /   "+association;
             if (_world.LinkedCircuit != null)
             {
                 var remote = _world.IsBackgroundClub(clubs[0].Id);
@@ -475,7 +478,7 @@ public partial class MainScene
             if (witness is null) continue;
             var source = witness.Date is { } day ? MatchDate(day) + "   /   " : "";
             BoldLabel(_atlasFacts, source + IcebergEvidenceBasis(witness), 16, Burgundy);
-            OverviewLabel(_atlasFacts, IcebergEvidenceWording(witness), 19, Ink);
+            OverviewLabel(_atlasFacts, IcebergEvidenceWording(witness), 19, Ink).Name=$"atlas-note-{group.Id.Value:N}";
         }
         var homeHere = organization.Locality is { } home
             ? string.Equals(home, city.Name, StringComparison.Ordinal)

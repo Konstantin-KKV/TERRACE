@@ -83,13 +83,7 @@ public partial class MainScene
                 Rule(terms, RuleInk, 1);
                 foreach (var principle in group.Principles)
                 {
-                    var text = _russian ? principle switch
-                    {
-                        "Mutual support" => "Взаимопомощь", "Member accountability" => "Ответственность перед участниками",
-                        "Independent organization" => "Самостоятельность группы", "Shared responsibility" => "Общая ответственность",
-                        "Local participation" => "Участие в местных делах", "Reciprocal hospitality" => "Взаимное гостеприимство",
-                        _ => principle
-                    } : principle;
+                    var text = RegionalPrinciples.Render(principle,_russian);
                     OverviewLabel(terms, text, 19, Ink);
                 }
                 break;
