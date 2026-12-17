@@ -266,3 +266,7 @@ Start in Minsk or Slutsk. Book a story evening in the council, advance seven day
 ### Hamburg · who pays for the back page
 
 Start in Germany. Search for Hamburg Fleetbogen and choose one of the three groups. Open the council and its participants, pay for a story evening and advance one week. Read the names before putting a motion. The group pays for the first approved issue. Compare an ad, a share of room costs, an open letter on ticket prices and an independent issue. Advance one day before booking the next local evening. Check attendance and money after the event. Save and reopen the annual figures to follow the printer's receipt.
+
+### Read a regional source
+
+In Hamburg or a Berezina group, open the members in Council. Hover the historical paragraph for the publishers and dates. The statements below belong to people in this campaign. Compare different votes within the same club and check that assuming personal control never adds your signature to a public demand.

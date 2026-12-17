@@ -591,3 +591,5 @@ V021 / V366 now include three individual Berlin reader illustrations and stable 
 V551 now keeps one group edition, annual accounting and private choice distinct. Next examine the existing three Hamburg Fleetbogen groups and local commercial decisions in V563.
 
 V563 · Three groups at Fleetbogen share a city, rules for accounting and an annual print desk. Their votes, commercial terms, attendance and interview counts differ. Carry the local assertions and fictional rosters into the modular regional register in V541.
+
+V541 · Two versioned editions feed shared governance, event and save logic. Continue with city-specific contexts in V563 and a playable Bosnia and Herzegovina start in V011.

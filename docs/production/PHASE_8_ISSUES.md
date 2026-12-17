@@ -110,3 +110,4 @@ One fictional pilot has a fully signed cultural and civic print comparison. Othe
 - The private illustrations have limited pose variation. No commercial permission is implied. The external development library is needed for full art. Initials remain deliberate for missing files.
 - Annual edition costs are internal pilot prices. No claim of release clearance or uniform views within a city.
 - The Hamburg contract buys local use for a calendar year. Ownership, a real share sale and real political endorsements are outside this pilot. Pending regional source coverage is recorded under V541.
+- Other regions still need equivalent sourcing and local decisions. Pack migration covered five synthetic careers. Existing public decisions do not infer any player's view.
