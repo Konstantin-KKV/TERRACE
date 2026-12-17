@@ -154,7 +154,8 @@ public sealed partial class JsonCampaignStore
     internal const int CivilPostingVersion = 125;
     internal const int OfficePreferenceVersion = 126;
     internal const int PortfolioLessonVersion = 127;
-    public const int CurrentFormatVersion = PortfolioLessonVersion;
+    internal const int ParcelNoticeVersion = 128;
+    public const int CurrentFormatVersion = ParcelNoticeVersion;
 
     private static bool UsesTypefaces(WorldState world) => world.StandDesigns.Any(d =>
         d.Revisions.Any(r => r.Layers.Any(l => l.Typeface != StandTypeface.Campaign)));
@@ -193,7 +194,8 @@ public sealed partial class JsonCampaignStore
             StandMinutes = world.StandMinutes.Count==0 ? null : world.StandMinutes.ToList(),
             ArchiveLetters = world.ArchiveLetters.Count==0 ? null : world.ArchiveLetters.ToList(),
             Imprints = world.Imprints.Count==0 ? null : world.Imprints.ToList(),
-            FormatVersion = world.Career?.Commitments.Any(c=>c.Kind==CareerCommitmentKind.Mentor && c.Subject!=null)==true
+            FormatVersion = world.Career?.ParcelLoss!=null ? ParcelNoticeVersion
+                : world.Career?.Commitments.Any(c=>c.Kind==CareerCommitmentKind.Mentor && c.Subject!=null)==true
                 ? PortfolioLessonVersion
                 : world.Career?.OfficeChoices is {Count:>0} ? OfficePreferenceVersion
                 : world.Career?.Postings is {Count:>0} ? CivilPostingVersion
@@ -774,6 +776,7 @@ public sealed partial class JsonCampaignStore
         ValidateIndependentPrinting(world, snapshot.FormatVersion);
         ValidatePortfolio(world, snapshot.FormatVersion);
         ValidatePersonalPayroll(snapshot, world);
+        ValidateParcelNotice(world,snapshot.FormatVersion);
         ValidatePersonalHousehold(snapshot, world);
         ValidateHouseholdMoves(world,snapshot.FormatVersion);
         LoadPantry(snapshot,world);

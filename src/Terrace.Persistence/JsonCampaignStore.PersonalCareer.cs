@@ -4,6 +4,36 @@ namespace Terrace.Persistence;
 
 public sealed partial class JsonCampaignStore
 {
+    private static void ValidateParcelNotice(WorldState world,int version)
+    {
+        var records=world.History.Where(r=>r.Type==ParcelNotice.Evidence).ToArray();
+        if(world.Career is not {ParcelLoss:{ } notice} person)
+        {
+            if(version==ParcelNoticeVersion || records.Length!=0)
+                throw new InvalidDataException("A parcel posting lost its reassignment.");
+            return;
+        }
+        var crisis=world.EconomicCrises.Find(c=>c.AnnouncementId==notice.Announcement);
+        var post=person.Postings?.Find(p=>p.Entry(person).Id==notice.Appointment);
+        var note=notice.Entry(person);
+        if(version<ParcelNoticeVersion || crisis==null || crisis.DepotCityId!=DepotPlacement.Origin ||
+           crisis.AnnouncedOn!=notice.Issued || crisis.StartsOn!=notice.Closed ||
+           world.CrisisFor(world.Characters[person.CharacterId].ClubAffinity)?.Id!=crisis.Id ||
+           post==null || !ParcelNotice.Affected(post,crisis) || post.Signed>notice.Issued ||
+           records is not [var row] ||
+           row.Id!=note.Id || row.Date!=note.Date || row.Description!=note.Description ||
+           row.RestrictedTo is not {Count:0} || row.Provenance!=note.Provenance ||
+           !row.RelatedEntityIds.SequenceEqual(note.RelatedEntityIds))
+            throw new InvalidDataException("The private shift notice differs from the appointment or depot calendar.");
+        var at=world.History.FindIndex(h=>h.Id==row.Id);
+        var signed=world.History.FindIndex(h=>h.Id==notice.Appointment);
+        var announced=world.History.FindIndex(h=>h.Id==notice.Announcement);
+        if(signed<0 || announced<=signed || at<=announced ||
+            world.History.Skip(signed+1).Take(at-signed-1).Any(h=>h.Type=="PersonalShiftChanged" &&
+                h.RelatedEntityIds.Contains(person.CharacterId.Value)))
+            throw new InvalidDataException("This shift was not active at the time of the announcement.");
+    }
+
     private static void ValidateCivilPostings(CampaignSnapshot snapshot,WorldState world)
     {
         var proof=world.History.Where(r=>r.Type==CivilPosting.Evidence).ToArray();
@@ -22,7 +52,7 @@ public sealed partial class JsonCampaignStore
             var p=posts[i];
             if(p==null || !Enum.IsDefined(p.Job) || p.Signed<c.StartedOn || p.Signed>world.CurrentDate ||
                 p.Signed.DayNumber>DateOnly.MaxValue.DayNumber-CivilPosting.Days-7 ||
-                last!=null && (p.Signed<=last.Signed || p.Contract==last.Contract && p.Signed<last.End) ||
+                last!=null && (p.Signed<=last.Signed || p.Contract==last.Contract && p.Signed<c.PostingEnd(last)) ||
                 c.EmploymentOn(p.Signed)!=PersonalEmployment.PartTime || c.ContractOn(p.Signed)!=p.Contract ||
                 c.OnPlacement(p.First)) throw new InvalidDataException("Invalid posting period or employer.");
             var note=p.Entry(c);

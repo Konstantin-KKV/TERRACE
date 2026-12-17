@@ -49,7 +49,7 @@ public sealed partial record PersonalCareer
         }
         if(lo==0) return null;
         var post=posts[lo-1];
-        return date<post.End && EmploymentOn(date)==PersonalEmployment.PartTime &&
+        return date<PostingEnd(post) && EmploymentOn(date)==PersonalEmployment.PartTime &&
             ContractOn(date)==post.Contract ? post:null;
     }
 

@@ -109,7 +109,7 @@ public partial class MainScene
                         ? BiographyText("Practice","Занятие") : PersonActionLabel(role.Kind)) + " · " + CharacterName(participant)
                     : CareerRecordText(role, career.CharacterId, record.Description), Commitment: role));
             else
-                entries.Add(new(record, id == career.StartedId || record.Type is "PersonalShiftChanged" or CivilPosting.Evidence or OfficePreference.Evidence or PersonalCareer.CoverStarted or RoomLease.Evidence or CareerAimEntry.Evidence or Nameplate.Evidence or SelfRecord.Evidence or SymbolChoice.Evidence or SportingMemory.Evidence || LifeChapter.IsRecord(record.Type) ? StoryKind.Life : StoryKind.Groups,
+                entries.Add(new(record, id == career.StartedId || record.Type is "PersonalShiftChanged" or CivilPosting.Evidence or ParcelNotice.Evidence or OfficePreference.Evidence or PersonalCareer.CoverStarted or RoomLease.Evidence or CareerAimEntry.Evidence or Nameplate.Evidence or SelfRecord.Evidence or SymbolChoice.Evidence or SportingMemory.Evidence || LifeChapter.IsRecord(record.Type) ? StoryKind.Life : StoryKind.Groups,
                     BiographyRecordText(record, career)));
         }
         // Group arrivals have passport stamps even without a personal booking. Only show this
@@ -561,9 +561,14 @@ public partial class MainScene
             OverviewLabel(note,OfficeReplyCaption(officeChoice),18,Ink);
             Link("membership","Group and people","Группа и люди");
         }
+        else if (entry.Event?.Type==ParcelNotice.Evidence && career.ParcelLoss is { } loss)
+        {
+            OverviewLabel(note,ParcelCaption(loss),18,Burgundy).Name="parcel-journal";
+            Link("day","Work schedule","График работы",()=>FocusCareer("work-"+career.Employment));
+        }
         else if (entry.Event?.Type==CivilPosting.Evidence && career.Postings?.Find(p=>p.Entry(career).Id==entry.Id) is { } post)
         {
-            var left=career.WorkChanges?.Find(c=>c.Day>post.Signed && c.Day<post.End);
+            var left=career.WorkChanges?.Find(c=>c.Day>post.Signed && c.Day<career.PostingEnd(post));
             if(left!=null)
                 OverviewLabel(note,BiographyText("Schedule changed on ","График изменился ")+LongDate(left.Day),18,Burgundy);
             else OverviewLabel(note,PostingCaption(post),18,Ink);

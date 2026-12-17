@@ -142,6 +142,7 @@ public sealed partial class CampaignSimulator
             if (sport.Record is { } result) yield return result;
         }
         foreach (var answer in career.OfficeChoices ?? []) yield return answer.Entry(career).Id;
+        if(career.ParcelLoss is { } loss) yield return loss.Entry(career).Id;
         foreach (var post in career.Postings ?? []) yield return post.Entry(career).Id;
         foreach (var lease in career.Leases ?? []) yield return lease.Record;
         foreach (var aim in career.Aims ?? []) yield return aim.Record;

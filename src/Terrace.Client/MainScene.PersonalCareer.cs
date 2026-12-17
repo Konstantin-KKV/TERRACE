@@ -630,17 +630,30 @@ public partial class MainScene
         ? BiographyText("Parcel counter clerk","Оператор пункта выдачи")
         : BiographyText("Library assistant","Помощник библиотекаря");
 
-    private string PostingCaption(CivilPosting post) => CivilJobLabel(post.Job)+"   /   "+
-        OverviewDate(post.First)+" — "+OverviewDate(post.End.AddDays(-1));
+    private string PostingCaption(CivilPosting post)
+    {
+        var end=_world.Career?.PostingEnd(post) ?? post.End;
+        return CivilJobLabel(post.Job)+"   /   "+(end<=post.First
+            ? BiographyText("Cancelled before the first shift","Отменено до первой смены")
+            : OverviewDate(post.First)+" — "+OverviewDate(end.AddDays(-1)));
+    }
+
+    private string ParcelCaption(ParcelNotice notice) => BiographyText(
+        $"Depot stoppage · parcel shifts cancelled from {LongDate(notice.Closed)}. The base part-time job stays. Work already done still counts.",
+        $"Остановка депо · с {LongDate(notice.Closed)} дополнительные смены в пункте выдачи отменены. Основная работа остаётся. Отработанные часы оплатят.");
 
     private void JobVacancies(VBoxContainer body,PersonalCareer career)
     {
         if(!career.IsPersonalMode || career.Employment!=PersonalEmployment.PartTime) return;
         var today=_world.CurrentDate;
         Rule(body,RuleInk,1);
+        if(career.ParcelLoss is { } loss && career.Postings?.Find(p=>p.Entry(career).Id==loss.Appointment) is { } former &&
+            today<former.End && career.ContractOn(today)==former.Contract)
+            OverviewLabel(body,ParcelCaption(loss),18,Burgundy).Name="civil-notice";
         if(career.PostingOn(today) is { } live)
         {
             BoldLabel(body,PostingCaption(live),19,Burgundy).Name="civil-active";
+            if(career.PostingEnd(live)!=live.End) return;
             OverviewLabel(body,live.Job==CivilJob.ParcelCounter
                 ? BiographyText("Wed and Fri · two extra hours each, less recovery. The assignment ends if you change schedule.",
                     "Ср и пт · по два дополнительных часа, меньше отдыха. Смена графика завершит подработку.")
@@ -663,7 +676,8 @@ public partial class MainScene
         {
             var post=offer.Post;
             var key="civil-"+post.Job;
-            var line=CivilJobLabel(post.Job)+"\n"+Money(offer.Pay)+"   /   "+offer.HoursWed+" · "+offer.HoursFri;
+            var line=CivilJobLabel(post.Job)+"\n"+(offer.Block==PostBlock.Depot ? BiographyText("Intake paused","Набор приостановлен")
+                : Money(offer.Pay)+"   /   "+offer.HoursWed+" · "+offer.HoursFri);
             var pick=AddButton(jobs,line,()=>RunCareerAction(()=>PostingCaption(_simulator.SignCivilPost(offer)),"work-PartTime"));
             pick.Name=key;
             pick.SizeFlagsHorizontal=SizeFlags.ExpandFill;
@@ -672,10 +686,23 @@ public partial class MainScene
             pick.SetMeta("wed",offer.HoursWed);
             pick.SetMeta("fri",offer.HoursFri);
             if(offer.Block==null) continue;
-            var reason=offer.Clash is { } clash ? BiographyText("A prior commitment takes priority on ",
+            var reason=offer.Block==PostBlock.Depot ? BiographyText("Waiting for the depot to resume service.",
+                "Ждём возобновления работы депо.") : offer.Clash is { } clash ? BiographyText("A prior commitment takes priority on ",
                 "Уже есть обязательство на ")+LongDate(clash) : BiographyText("The shift is already booked.","Смена уже занята.");
             SetAvailability(pick,reason);
             OverviewLabel(body,CivilJobLabel(post.Job)+" · "+reason,17,Burgundy).Name=key+"-clash";
+        }
+        if(first.Block==PostBlock.Depot)
+        {
+            var payday=first.Post.First.AddDays(7);
+            var baseline=career.PayWeek(payday,_world.EconomyAt(_world.Characters[career.CharacterId].ClubAffinity,payday).HouseholdIncome);
+            var pay=Money(baseline.Amount);
+            var label=OverviewLabel(body,BiographyText(
+                $"Keep your regular hours · {pay} on {due}. The library frees up three hours a week.",
+                $"Без подработки {due} вы получите {pay}. В библиотеке освободятся три часа в неделю."),17,Ink);
+            label.Name="civil-base";
+            label.SetMeta("base_cents",(long)(baseline.Amount*100));
+            return;
         }
         OverviewLabel(body,BiographyText("Parcel shifts slow recovery by one point per long day. Changing schedule ends either job.",
             "На выдаче каждый длинный день отнимает балл восстановления. При смене графика подработка закончится."),17,MutedInk);

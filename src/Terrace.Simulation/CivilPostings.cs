@@ -2,11 +2,21 @@ using Terrace.Core;
 
 namespace Terrace.Simulation;
 
-public enum PostBlock { Hours, Contract, Hold, Training }
+public enum PostBlock { Hours, Contract, Hold, Training, Depot }
 public sealed record PostingOffer(CivilPosting Post,DateOnly? Clash,PostBlock? Block,decimal Pay,int HoursWed,int HoursFri);
 
 public sealed partial class CampaignSimulator
 {
+    private void IssueParcelNotice(EconomicCrisis crisis)
+    {
+        if(_world.Career is not {ParcelLoss:null} person ||
+            person.PostingOn(crisis.AnnouncedOn) is not { } post || !ParcelNotice.Affected(post,crisis) ||
+            _world.CrisisFor(GetCharacter(person.CharacterId).ClubAffinity)?.Id!=crisis.Id) return;
+        var note=new ParcelNotice(post.Entry(person).Id,crisis.AnnouncementId,crisis.AnnouncedOn,crisis.StartsOn);
+        person.ParcelLoss=note;
+        _world.History.Add(note.Entry(person));
+    }
+
     public PostingOffer PreviewCivilPost(CivilJob job)
     {
         var career=ActiveCareer();
@@ -23,6 +33,9 @@ public sealed partial class CampaignSimulator
         PostBlock? block=career.Employment!=PersonalEmployment.PartTime ? PostBlock.Contract :
             career.PostingOn(on)!=null || career.Postings?.LastOrDefault()?.Signed==on ? PostBlock.Hold :
             career.OnPlacement(post.First) ? PostBlock.Training : null;
+        if(block==null && _world.CrisisFor(GetCharacter(career.CharacterId).ClubAffinity) is { } crisis &&
+            crisis.DepotCityId==DepotPlacement.Origin && ParcelNotice.Affected(post,crisis))
+            block=PostBlock.Depot;
         DateOnly? clash=null;
         if(block==null)
         {

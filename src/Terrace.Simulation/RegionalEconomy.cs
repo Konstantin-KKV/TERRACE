@@ -31,6 +31,7 @@ public sealed partial class CampaignSimulator
         var crisis = new EconomicCrisis(key, city.CountryId, city.Id, id, now, now.AddDays(2), now.AddDays(21),
             now.AddDays(42), now.AddDays(63), record.Id);
         _world.EconomicCrises.Add(crisis);
+        IssueParcelNotice(crisis);
         return crisis;
     }
 
