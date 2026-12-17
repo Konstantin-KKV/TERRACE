@@ -748,6 +748,7 @@ public partial class MainScene
             });
         }
 
+        if(away) GuestAllocationChart(ground,organization.Id,fixture);
         var note = SpreadLabel(ground, BiographyText(
             "Illustrative plan. Dots show people. Seat numbers and ground capacity are unknown.",
             "Условная схема. Точками показаны люди. Номера мест и вместимость стадиона неизвестны."),

@@ -184,7 +184,8 @@ public sealed partial class JsonCampaignStore
     internal const int HomePriceVersion=155;
     internal const int BoycottChoiceVersion=156;
     internal const int GateReviewVersion=157;
-    public const int CurrentFormatVersion = GateReviewVersion;
+    internal const int StepFreeVersion=158;
+    public const int CurrentFormatVersion = StepFreeVersion;
 
     private static bool UsesTypefaces(WorldState world) => world.StandDesigns.Any(d =>
         d.Revisions.Any(r => r.Layers.Any(l => l.Typeface != StandTypeface.Campaign)));
@@ -201,6 +202,7 @@ public sealed partial class JsonCampaignStore
     // old saves use the lowest compatible schema until new evidence is recorded.
     private static int RequiredFormat(WorldState world)
     {
+        if (world.GuestSectors.Values.Any(p=>p.Orders.Exists(o=>o.Platform!=null))) return StepFreeVersion;
         if (IncludesGateReview(world)) return GateReviewVersion;
         if (world.Career?.Trips.Exists(t=>t.Pledge!=null)==true) return BoycottChoiceVersion;
         if (world.HomePricePlans.Count>0) return HomePriceVersion;

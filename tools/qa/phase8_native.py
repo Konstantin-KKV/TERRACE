@@ -82,6 +82,8 @@ CASES = {
     "printsmall": ("home_price","BALANCE",["--capacity"]),
     "printcard": ("home_price","BALANCE",["--capacity","--join"]),
     "printlarge": ("home_price","BALANCE",["--capacity","--deep"]),
+    "levelguest": ("platform","BALANCE",[]),
+    "levelparty": ("platform","BALANCE",["--release"]),
     "askone": ("guest_motion","BALANCE",["--capacity"]),
     "askboth": ("guest_motion","BALANCE",["--capacity","--pair"]),
     "zellijsum": ("zellij_return","BALANCE",["--capacity"]),
@@ -370,6 +372,7 @@ SLOT_OPTIONS = {
     "gatealone":"boycott", "gateempty":"boycott", "gaterefund":"passgate",
     "cardseat":"homebook", "bookseat":"homebook",
     "printsmall":"homeprice", "printcard":"homeprice", "printlarge":"homeprice",
+    "levelguest":"platform", "levelparty":"platform",
     "askone":"guestmotion", "askboth":"guestmotion",
     "zellijsum":"zellijsum",
     "zellijaway":"zellijaway",
@@ -512,6 +515,10 @@ PROOFS = {
         "BALANCE PASS {lang} 2026-07-11 {size}"],["00-ground","01-vote","02-pending","03-letter","03a-archive","04-buy"]),
     "printlarge": (["HOME PRICE PASS {lang} {size} reduction=6 cents=2046 visits=1 reload=2",
         "BALANCE PASS {lang} 2026-07-11 {size}"],["00-ground","01-vote","02-pending","03-letter","03a-archive","04-buy"]),
+    "levelguest": (["PLATFORM PASS {lang} {size} group=0 private=1 guests=4 reload=3",
+        "BALANCE PASS {lang} 2026-09-14 {size}"],["01-offer","02-held","03-group","04-reload","05-scan","06-chart"]),
+    "levelparty": (["PLATFORM PASS {lang} {size} group=1 private=1 guests=4 reload=3",
+        "BALANCE PASS {lang} 2026-09-14 {size}"],["01-offer","02-held","03-group","04-reload","05-scan","06-chart"]),
     "askone": (["GUEST MOTION PASS {lang} {size} requested=1 fee=3 inside=7 reload=2",
         "BALANCE PASS {lang} 2026-07-20 {size}"],["01-queue","02-vote","03-reply","04-archive","05-fee"]),
     "askboth": (["GUEST MOTION PASS {lang} {size} requested=2 fee=5 inside=6 reload=2",
@@ -1049,6 +1056,7 @@ def main():
     parser.add_argument("--homeprice-slot",type=Path,help="paid.json from TERRACE_QA_HOMEPRICE_OUT")
     parser.add_argument("--boycott-slot",type=Path,help="pledge.json from TERRACE_QA_BOYCOTT_OUT")
     parser.add_argument("--homebook-slot",type=Path,help="shop.json from TERRACE_QA_HOMEBOOK_OUT")
+    parser.add_argument("--platform-slot",type=Path,help="paid.json from TERRACE_QA_PLATFORM_OUT")
     parser.add_argument("--guestmotion-slot",type=Path,help="paid.json from TERRACE_QA_GUEST_MOTION_OUT")
     parser.add_argument("--zellijsum-slot", type=Path, help="return-7.json from TERRACE_QA_ZELLIJ_OUT")
     parser.add_argument("--zellijaway-slot", type=Path, help="return-23-2028.json from TERRACE_QA_ZELLIJ_OUT")

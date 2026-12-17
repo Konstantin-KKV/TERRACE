@@ -1084,6 +1084,8 @@ public partial class MainScene
         GuestPetition.FiledType=>BiographyText("Guest allocation · vote","Гостевая квота · голосование"),
         GuestPetition.DecisionType=>BiographyText("Guest allocation · reply","Гостевая квота · ответ клуба"),
         GuestOrder.Evidence => BiographyText("Guest allocation", "Гостевая квота"),
+        StepFreePlace.Assigned => BiographyText("Step-free place", "Место без ступеней"),
+        StepFreePlace.Surrendered => BiographyText("Back to regular seating","Возврат к обычному месту"),
         "MatchdayPlanConfirmed" => Ui("archive-booking-kind"),
         MatchdayPlanCancellation.HistoryType => BiographyText("Away travel cancelled", "Отмена выезда"),
         CampaignSimulator.ExchangeTravelWithdrawalHistoryType => ExchangeUi("withdrawal-record"),
@@ -1258,6 +1260,15 @@ public partial class MainScene
             _world.GuestSectors.TryGetValue(new FixtureId(matchKey),out var block) && block.Petition is { } petition)
             return entry.Type==GuestPetition.DecisionType && petition.Answer is { } decision
                 ? GuestLetter(decision) : GuestVoteLine(petition);
+        if(entry.Type is StepFreePlace.Assigned or StepFreePlace.Surrendered &&
+           _world.History.Find(e=>e.Id==entry.Id)?.RelatedEntityIds is {Count:4} links &&
+           _world.GuestSectors.TryGetValue(new FixtureId(links.First()),out var guestPool) &&
+           guestPool.Orders.Find(o=>o.Payment==links.ElementAt(2))?.Platform is { } place)
+            return entry.Type==StepFreePlace.Assigned
+                ? BiographyText($"Step-free place {place.Number} within the paid order. No extra charge.",
+                    $"Место без ступеней № {place.Number} в оплаченной брони. Без доплаты.")
+                : BiographyText($"Place {place.Number} released. The original guest ticket remains valid.",
+                    $"Место № {place.Number} освобождено. Исходный гостевой билет остаётся в силе.");
         if (entry.Type == GuestOrder.Evidence
             && _world.History.FirstOrDefault(e => e.Id == entry.Id)?.RelatedEntityIds.ToArray() is [_, var game, _, var payment]
             && _world.GuestSectors.TryGetValue(new FixtureId(game), out var pool)

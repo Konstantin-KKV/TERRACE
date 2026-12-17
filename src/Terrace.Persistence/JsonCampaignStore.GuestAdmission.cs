@@ -6,6 +6,14 @@ public sealed partial class JsonCampaignStore
 {
     private static void LoadGuestSectors(CampaignSnapshot snapshot, WorldState world)
     {
+        bool platforms=snapshot.GuestSectors?.Any(p=>p?.Orders?.Exists(o=>o?.Platform!=null)==true)==true;
+        if(platforms && snapshot.FormatVersion<StepFreeVersion || !platforms && snapshot.FormatVersion==StepFreeVersion)
+            throw new InvalidDataException("Level-access places do not match the campaign format.");
+        var passes=new Dictionary<EventId,int>();
+        for(int i=0;i<world.History.Count;i++)
+            if(world.History[i].Type is StepFreePlace.Assigned or StepFreePlace.Surrendered &&
+               (!platforms || !passes.TryAdd(world.History[i].Id,i)))
+                throw new InvalidDataException("Duplicate or stray platform receipt.");
         bool hearings=snapshot.GuestSectors?.Any(s=>s?.Petition!=null)==true;
         if(hearings && snapshot.FormatVersion<GuestPetitionVersion || !hearings && snapshot.FormatVersion==GuestPetitionVersion)
             throw new InvalidDataException("The guest application requires its own edition.");
@@ -53,7 +61,8 @@ public sealed partial class JsonCampaignStore
             // Reconstruct both queues below from the receipt order, including
             // any same-day cancellations that happened before the vote.
             replay.Petition=pool.Petition;
-            Dictionary<Guid,int>? stamps=pool.Petition==null ? null : new();
+            bool converted=pool.Orders.Exists(o=>o?.Platform!=null);
+            Dictionary<Guid,int>? stamps=pool.Petition==null && !converted ? null : new();
             int previous = -1;
             var returns = new Dictionary<Guid, int>();
             var attended = new HashSet<CharacterId>();
@@ -123,10 +132,12 @@ public sealed partial class JsonCampaignStore
                 stamps?.Add(order.Payment,position);
                 previous = position;
             }
+            if(converted) ValidateLevelAccess(world,pool,fixture,stamps!,returns,passes);
             if(pool.Petition is { } motion)
                 LoadGuestMotion(world,pool,fixture,motion,stamps!,returns,charges,minutes);
         }
         if (charges.Count!=0 || minutes.Count!=0) throw new InvalidDataException("Unmatched guest motion.");
+        if (passes.Count!=0) throw new InvalidDataException("Unmatched step-free exchange.");
         if (issues.Count != 0) throw new InvalidDataException("Unclaimed ticket receipts.");
     }
 }

@@ -1,4 +1,5 @@
 using Godot;
+using System.Linq;
 using Terrace.Core;
 
 public partial class MainScene
@@ -122,6 +123,76 @@ public partial class MainScene
         if(pair!=null) Offer(pair);
     }
 
+    private void GuestAllocationChart(VBoxContainer sheet,OrganizationId group,Fixture match)
+    {
+        if(_simulator.GuestTickets(match.Id,group) is not { } pool ||
+           _simulator.GuestPlatform(match.Id,group) is not { } rail) return;
+        var entries=match.Result==null ? -1 : _world.PassportStamps.Count(s=>
+            s.FixtureId==match.Id && s.Venue==MatchdayVenue.Away);
+        string T(string en,string ru)=>BiographyText(en,ru);
+        var text=T($"Guest allocation   {pool.Claimed} / {pool.Capacity} issued",
+            $"Гостевая квота   выдано {pool.Claimed} из {pool.Capacity}");
+        if(entries>=0) text+=T($"   ·   admitted {entries}",$"   ·   прошли {entries}");
+        else if(pool.TotalWaiting>0) text+=T($"   ·   waiting {pool.TotalWaiting}",$"   ·   ждут {pool.TotalWaiting}");
+        if(pool.Protected>0) text+=T("   ·   1 held for personal sale","   ·   одно для личной покупки");
+        text+=T($"   ·   step-free {rail.Held} / {rail.Capacity} reserved",
+            $"   ·   без ступеней занято {rail.Held} из {rail.Capacity}");
+        var row=Columns(sheet,12);
+        var tally=new HBoxContainer { MouseFilter=MouseFilterEnum.Ignore,SizeFlagsVertical=SizeFlags.ShrinkCenter };
+        row.AddChild(tally);
+        tally.AddThemeConstantOverride("separation",3);
+        // Aggregate marks only, never seat numbers or a named passenger list.
+        for(int i=0;i<pool.Capacity;i++)
+            tally.AddChild(new ColorRect { CustomMinimumSize=new Vector2(10,18),MouseFilter=MouseFilterEnum.Ignore,
+                Color=i<entries ? TerraceDesign.Text : i<pool.Claimed ? TerraceDesign.Focus : TerraceDesign.Rule });
+        var caption=OverviewLabel(row,text,17,TerraceDesign.Text);
+        caption.Name="guest-allocation-chart";
+        caption.SetMeta("entered",entries);
+        caption.SetMeta("issued",pool.Claimed);
+        caption.SetMeta("step_free",rail.Held);
+        caption.SizeFlagsHorizontal=SizeFlags.ExpandFill;
+        caption.TooltipText=T("Light marks show entries, gold shows other issued tickets, grey shows the rest of the block. The step-free places are included.",
+            "Светлые деления — проходы, золотые — остальные выданные билеты, серые — остаток квоты. Места без ступеней входят в общее число.");
+    }
+
+    private void GuestPlatformLine(VBoxContainer paper,Fixture fixture,OrganizationId? group)
+    {
+        if(_simulator.GuestPlatform(fixture.Id,group) is not { } status) return;
+        string T(string en,string ru)=>BiographyText(en,ru);
+        var place=status.Place;
+        var terms=place is { } held ? T($"Step-free · {held.Number} · ",$"Без ступеней · {held.Number} · ")+
+            (status.Returned ? T("ticket returned","билет сдан") :
+             held.Released!=null ? T("regular place kept","осталось обычное место") :
+             status.Entered==true ? T("used","проход подтверждён") :
+             status.Entered==false ? T("unused","не использовано") :
+             group.HasValue ? T("for the first traveller through the gate","для первого вошедшего из группы") :
+                 T("your place","ваше место")) :
+            T($"Step-free · {status.Capacity-status.Held} of {status.Capacity} open in this allocation",
+              $"Без ступеней · свободно {status.Capacity-status.Held} из {status.Capacity} в этой квоте");
+        if(place==null && (fixture.Result!=null || status.Returned)) return;
+        var line=OverviewLabel(paper,terms,17,Ink);
+        line.Name="guest-platform";
+        line.SetMeta("available",status.Capacity-status.Held);
+        line.SetMeta("number",place?.Number ?? 0);
+        if(status.Offer is not { } offer) return;
+        var action=offer.Release ? T("Move back to a regular place · final","Вернуть обычное место · окончательно") :
+            T("Exchange one for step-free access · free","Обменять одно место на доступное · бесплатно");
+        string File()
+        {
+            _simulator.ExchangeGuestPlace(offer);
+            return offer.Release ? T("Your regular ticket is still valid.","Обычный билет остаётся в силе.") :
+                T($"Step-free place {offer.Number} confirmed.",$"Подтверждено место без ступеней · {offer.Number}.");
+        }
+        var button=SeasonLink(paper,action,offer.Release ? "guest-platform-release" : "guest-platform-exchange",()=>
+        {
+            if(group.HasValue) RunCultureAction(File);
+            else RunCareerAction(File,"guest-platform");
+        });
+        button.AutowrapMode=TextServer.AutowrapMode.WordSmart;
+        button.TooltipText=T("One exchange per order through the eve of the match. Returning to a regular place is final. No change in price or queue.",
+            "Один обмен на заказ до дня матча. Вернуться на обычное место можно один раз. Цена и очередь сохраняются.");
+    }
+
     private void GuestPlaces(VBoxContainer paper, Fixture fixture, OrganizationId? group = null)
     {
         if (_simulator.GuestTickets(fixture.Id, group) is not { } pool) return;
@@ -147,5 +218,6 @@ public partial class MainScene
             line += BiographyText(" · entry included", " · вход включён");
         OverviewLabel(paper, line, 17, pool.OpenTo(group) == 0 && pool.Allocated == 0 && !pool.Personal ? Burgundy : Ink)
             .Name = group.HasValue ? "guest-group-places" : "guest-individual-places";
+        GuestPlatformLine(paper,fixture,group);
     }
 }

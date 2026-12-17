@@ -6,6 +6,8 @@ namespace Terrace.Core;
 /// <summary>One paid order in the simulated visitors' allocation. Null group means the private career account.</summary>
 public sealed record GuestOrder(Guid Payment, OrganizationId? Group, DateOnly PaidOn, int Requested, int Guaranteed)
 {
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public StepFreePlace? Platform { get; init; }
     public DateOnly? ReturnedOn { get; init; }
     public const string Evidence = "GuestTicketsIssued";
 
@@ -27,6 +29,12 @@ public sealed record GuestSector(FixtureId Match, VenueId Ground, int Capacity, 
 {
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public GuestPetition? Petition { get; set; }
+    // Authored conversions within the travelling allocation. A grant of
+    // extra general seats does not create another level-access position.
+    public int PlatformCapacity() => Capacity>=8 ? 2 : 1;
+    public bool PlatformTaken(int place) => Orders.Exists(o=>o.ReturnedOn==null &&
+        o.Platform is { Released:null } permit && permit.Number==place);
+
     public static GuestSector? For(WorldState world, Fixture match)
     {
         if (match.Date.DayNumber < 3 || CityJourneyRegistry.ForVisitor(world, match.AwayClubId, match) is not { } trip ||
