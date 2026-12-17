@@ -162,6 +162,11 @@ func run() -> void:
             itinerary!=null and address in itinerary.text and choose("km","км") in itinerary.text,
             "Incomplete Neretva opening or missing route"):return
         if not await calendar_member(loaded,actor):return
+        if OS.get_cmdline_user_args().has("--interview"):
+            if not await check_interview(other):return
+            print("GODOT INTERVIEW PASS ",choose("EN","RU")," ",root.size," start=",team," private=2 visit=1 shift=1 copies=",0 if other else 1," reload=3")
+            root.close_requested.emit()
+            return
         print("GODOT NERETVA PASS ",choose("EN","RU")," ",root.size," start=",team," teams=14 games=192 route=Zenica member=1 reload=2")
         root.close_requested.emit()
         return
@@ -338,6 +343,78 @@ func calendar_member(loaded:Dictionary,person:String)->bool:
     var final:=await read_pointer_save()
     return check(final.PersonalCareer==after.PersonalCareer and final.Seasons==after.Seasons and
         final.CircuitOrigin==origin,"Regional history lost on reload")
+
+func check_interview(private_only:bool)->bool:
+    for i in 5:
+        if not await click("campaign-advance-day",true):return false
+    if not await click("read-personal-profile",true) or not await click("profile-tab-1",true):return false
+    if not await click("self-word-4",true) or not await click("self-word-6",true):return false
+    var names=[choose("Yugoslav","Югославская"),choose("Mostar","Мостар")]
+    if not check(named_control("self-culture").text=="; ".join(names),"Local words lost"):return false
+    if not await capture("09-words.png") or not await click("self-commit",true):return false
+    if not await click("profile-tab-2",true):return false
+    if not check(names[0] not in named_control("self-preview").text,"Private word in public profile"):return false
+    if not await click("read-city-life",true) or not await click("city-attend",true):return false
+    var edition:="Notebook" if private_only else "Shared"
+    if not check(named_control("city-context")!=null and "1922" in named_control("city-context").text and
+        find_button("city-oral-Shared",true)!=null and find_button("city-oral-Notebook",true)!=null,
+        "Expected two interviews and a local note"):return false
+    if not await capture("10-print.png") or not await click("city-oral-"+edition,true):return false
+    if not check(not find_button("city-oral-Shared",true) and named_control("oral-latest")!=null,
+        "Extra copy available or notebook missing"):return false
+    var caption:String=named_control("oral-latest").text
+    var first:String=named_control("oral-desk-first").text
+    var second:String="" if private_only else named_control("oral-desk-second").text
+    if not check(private_only==(named_control("oral-desk-second")==null) and first.length()>50 and
+        (private_only or second!=first and second.length()>50),"Missing or unauthorized voice"):return false
+    if not await capture("11-copy.png") or not await click("city-meeting",true):return false
+    if not check(named_control("oral-entry")!=null and named_control("oral-entry").text in caption,
+        "Missing meeting link"):return false
+    if not await capture("12-diary.png"):return false
+    var after:=await read_pointer_save()
+    var c:Dictionary=after.PersonalCareer
+    var charges:Array=after.Transactions.filter(func(t):return t.Category=="Personal: Second interview copy")
+    var units:=0 if private_only else 1
+    if not check(after.FormatVersion==124 and after.CurrentDate=="2026-07-15" and
+        c.OralHistory.size()==1 and c.OralHistory[0].Edition==units and c.CityVisits.size()==1 and
+        c.OralHistory[0].Visit==c.CityVisits[0].Receipt and charges.size()==units and
+        (private_only or charges[0].Amount==-4 and charges[0].Id==c.OralHistory[0].Payment) and
+        c.Descriptions[0].Description.Cultures==names and not c.Descriptions[0].Description.ShareCultures and
+        after.History.filter(func(h):return h.Type=="CityInvitationAccepted").size()==1 and
+        after.History.filter(func(h):return h.Type=="OralHistoryProof").size()==1,"Invalid proof or fee"):return false
+    if not await click("campaign-load-command",true):return false
+    var until:=Time.get_ticks_msec()+20000
+    while Time.get_ticks_msec()<until:
+        if named_control("campaign-status").text==choose("Campaign loaded.","Кампания загружена."):break
+        await process_frame
+    if not check(named_control("campaign-status").text==choose("Campaign loaded.","Кампания загружена."),"Interview load failed"):return false
+    if not await click("read-city-life",true):return false
+    if not check(named_control("oral-latest").text==caption and not find_button("city-stay",true),"Interview lost or duplicated"):return false
+    if not private_only and not await click("oral-payment",true):return false
+    if not await capture("13-reopened.png"):return false
+    var reread:=await read_pointer_save()
+    if not check(reread.PersonalCareer==c and reread.Transactions==after.Transactions and reread.History==after.History,
+        "Journal or transactions lost in recovery"):return false
+    if not await click("campaign-career-mode",true) or not await click("nav-culture",true):return false
+    if not await click("read-programme",true):return false
+    var projection:String=named_control("community-forecast").text
+    if not check((choose("joint readings","совместных чтений") in projection)!=private_only,
+        "Private notes entered forecast or shared copy lost"):return false
+    if not await capture_folio("14-programme.png",named_control("community-reserve")):return false
+    if not await click("community-reserve",true) or not await click("campaign-advance-week",true):return false
+    var event_save:=await read_pointer_save()
+    var events:Array=event_save.CommunityEvents.filter(func(e):return e.OrganizationId==after.SelectedOrganizationId)
+    if not check(events.size()==1 and events[0].Cost==35 and events[0].Outcome.Impact==6+units*2 and
+        events[0].Outcome.Participants.size()==4 and event_save.PersonalCareer.OralHistory==c.OralHistory,
+        "Joint reading failed or extra impact on private print"):return false
+    if not await click("nav-museum",true) or not await click("museum-tab-register",true):return false
+    if not check((named_control("museum-list") as ItemList).item_count==1 and
+        (named_control("museum-oral-2026-first")==null)==private_only and
+        (named_control("museum-oral-2026-second")==null)==private_only,
+        "Missing programme, wrong public consent or duplicate"):return false
+    if not private_only and not check(named_control("museum-oral-2026-first").text==first and
+        named_control("museum-oral-2026-second").text==second,"Witnesses changed at the museum"):return false
+    return await capture_folio("15-museum.png",named_control("museum-souvenir-accession"))
 
 func check_minutes(loaded:Dictionary,lower:bool)->bool:
     var owner:String=loaded.SelectedOrganizationId

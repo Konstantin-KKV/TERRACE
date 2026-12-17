@@ -30,7 +30,10 @@ public static class CommunityEventCatalog
 
 public sealed record CommunityFundingOption(RestrictedFundId? FundId, string Label, string? UnavailableReason);
 public sealed record CommunityEventPreview(CommunityEventTemplate Template, DateOnly Date, string Venue, decimal Cost, int Required,
-    int ExpectedParticipants, int EstimatedImpact, IReadOnlyList<CommunityFundingOption> Funding);
+    int ExpectedParticipants, int EstimatedImpact, IReadOnlyList<CommunityFundingOption> Funding)
+{
+    public int StoriesFromInterviews { get; init; }
+}
 public sealed record CommunityVisit(DateOnly Date, string Name, string Venue, string Locality);
 public sealed record RankingCandidate(string Id, string Name, string Evidence, PlayerTier SimulationTier, PlayerTier? PlayerTier);
 
@@ -79,10 +82,13 @@ public sealed partial class CampaignSimulator
         var (roster, room) = CommunityVenueRoster(organization, template.Kind, date, scale, _world.CurrentDate, out _);
         var venue = room?.Place ?? organization.Seat ?? $"{LocalityOf(organization)} supporters' hall";
         var impact = ImpactOf(template, scale, roster, required, HasCommunityTradition(organization.Id, template.Kind)).Impact;
+        int interviews=roster.Count<required ? 0 : InterviewStories(organization.Id,template.Kind,date,roster);
         if (roster.Count >= required)
             impact += CommunityRoomStoryBonus(room) + FleetbogenPress.Interviews(_world,organization.Id,roster,
-                FleetbogenPress.Terms(_world,organization.Id,template.Kind,scale,_world.CurrentDate,date));
-        return new CommunityEventPreview(template, date, venue, cost, required, roster.Count, impact, funding);
+                FleetbogenPress.Terms(_world,organization.Id,template.Kind,scale,_world.CurrentDate,date))
+                + interviews;
+        return new CommunityEventPreview(template, date, venue, cost, required, roster.Count, impact, funding)
+            { StoriesFromInterviews=interviews };
     }
 
     public const int FitOutStoryBonus = 2;
@@ -237,7 +243,8 @@ public sealed partial class CampaignSimulator
             var (impact, place) = ImpactOf(template, item.Scale, roster, item.RequiredParticipants, HasCommunityTradition(organization.Id, item.Kind));
             if (result == CommunityEventResult.Completed)
                 impact += CommunityRoomStoryBonus(room) + FleetbogenPress.Interviews(_world,organization.Id,roster,
-                    FleetbogenPress.Terms(_world,organization.Id,item.Kind,item.Scale,item.ScheduledOn,date));
+                    FleetbogenPress.Terms(_world,organization.Id,item.Kind,item.Scale,item.ScheduledOn,date))
+                    + InterviewStories(organization.Id,item.Kind,date,roster);
             var description = result == CommunityEventResult.Understaffed
                 ? $"{item.Name} at {item.Venue} was understaffed. {roster.Count} of {item.RequiredParticipants} participants arrived."
                 : $"{item.Name} at {item.Venue} had {roster.Count} participants. Result: {impact} {template.ImpactLabel}."

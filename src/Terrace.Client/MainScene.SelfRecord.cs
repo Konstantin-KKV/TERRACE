@@ -39,13 +39,55 @@ public partial class MainScene
         return text.Length>0 ? text : BiographyText("Personal details revised","Изменены сведения о себе");
     }
 
+    private string LocalCulture(string value) => !_russian ? value : value switch
+    {
+        "Bosnian"=>"Боснийская","Bosniak"=>"Босняцкая","Serbian"=>"Сербская","Croatian"=>"Хорватская",
+        "Yugoslav"=>"Югославская","Herzegovinian"=>"Герцеговинская", _=>AtlasCityLabel(value)
+    };
+
+    private void OfferLocalNames(VBoxContainer column,LineEdit entry)
+    {
+        BoldLabel(column,BiographyText("Optional wording · choose several","Варианты для строки «Культуры»"),17,Burgundy);
+        var row=new HFlowContainer();
+        column.AddChild(row);
+        int index=0;
+        foreach(var term in NeighbourhoodVoices.Suggestions)
+        {
+            var word=LocalCulture(term);
+            string[] Read() => entry.Text.Split(';',StringSplitOptions.RemoveEmptyEntries|StringSplitOptions.TrimEntries);
+            var pick=RoomLink(row,word,()=>
+            {
+                var parts=Read().ToList();
+                var at=parts.FindIndex(v=>StringComparer.OrdinalIgnoreCase.Equals(v,word));
+                if(at>=0) parts.RemoveAt(at);
+                else if(parts.Count<SupporterIdentity.MaximumEntries) parts.Add(word);
+                var revised=string.Join("; ",parts);
+                if(revised.Length<=entry.MaxLength) entry.Text=revised;
+                entry.EmitSignal(LineEdit.SignalName.TextChanged,entry.Text);
+            },arrow:false);
+            pick.Name="self-word-"+index++;
+            pick.ToggleMode=true;
+            void Mark(string _)
+            {
+                var words=Read();
+                bool chosen=words.Contains(word,StringComparer.OrdinalIgnoreCase);
+                pick.SetPressedNoSignal(chosen);
+                pick.Disabled=!chosen && words.Length>=SupporterIdentity.MaximumEntries;
+                pick.Text=(chosen?"✓ ":"")+word;
+            }
+            entry.TextChanged+=Mark;
+            Mark(entry.Text);
+        }
+    }
+
     private string DisclosedProfile(CharacterId id)
     {
         var visible = _simulator.IntroductionOf(id);
         var lines = new List<string>();
         if (visible.Region.Length>0) lines.Add(visible.Region);
         if (visible.Belonging != LocalIdentity.Unspecified) lines.Add(Places()[(int)visible.Belonging]);
-        if (visible.Cultures.Count!=0) lines.Add(string.Join(", ",visible.Cultures));
+        if (visible.Cultures.Count!=0) lines.Add(string.Join(", ",NeighbourhoodVoices.Public(_world,id)==null
+            ? visible.Cultures : visible.Cultures.Select(LocalCulture)));
         if (visible.Politics != PoliticalLife.Unspecified) lines.Add(Politics()[(int)visible.Politics]);
         foreach (var (topic,stance) in visible.Views)
             lines.Add($"{Subjects()[(int)topic]} — {Positions()[2+2*stance]}");
@@ -217,6 +259,7 @@ public partial class MainScene
         var exposePlace = Share(centre,"place",T("Place and attachment","Место и связь"),card.SharePlace);
         var politics = Choice(centre,"politics",(int)card.Politics,T("Political participation","Участие в политике"),Politics());
         var exposePolitics = Share(centre,"politics",T("Participation","Участие"),card.SharePolitics);
+        if (NeighbourhoodVoices.Available(_world)) OfferLocalNames(centre,cultures);
         var faith = Entry(right,"faith",card.Affiliation,T("Religious affiliation","Вероисповедание"));
         var tradition = Entry(right,"tradition",card.Tradition,T("Family tradition","Семейная традиция"));
         var practice = Entry(right,"practice",card.Practice,T("Personal observance","Личная практика"));

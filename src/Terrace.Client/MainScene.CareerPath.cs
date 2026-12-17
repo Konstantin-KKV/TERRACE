@@ -329,6 +329,11 @@ public partial class MainScene
         if (visit != null && _simulator.CityReply(visit) is { } reply)
         {
             OverviewLabel(note,CityReplyText(visit,reply),19,Burgundy);
+            if(career.OralHistory?.Find(leaf=>leaf.Visit==visit.Receipt) is { } issue)
+            {
+                OverviewLabel(note,InterviewCaption(issue),18,Ink).Name="oral-entry";
+                PrintTestimony(note,issue,"oral-diary");
+            }
             if (reply.Type == CityVisit.FollowUp)
                 SeasonLink(links,BiographyText("After the visit","После встречи"),"city-follow-up",() =>
                 {

@@ -787,6 +787,9 @@ public partial class MainScene
                 }
             }
             EditorialLabel(_museumBody, note, 23, Ink);
+            if(source?.Kind==CommunityEventKind.Culture && _world.Career?.OralHistory is { } interviews)
+                foreach(var leaf in interviews.Where(p=>p.Group==source.OrganizationId && p.FirstReading(_world)?.Id==source.Id))
+                    PrintTestimony(_museumBody,leaf,"museum-oral-"+leaf.Day.Year);
         }
 
         if (_simulator.HistoryTextFor(item.HistoryId, item.OwnerId) is not null)

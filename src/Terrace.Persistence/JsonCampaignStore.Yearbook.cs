@@ -67,7 +67,8 @@ public sealed partial class JsonCampaignStore
             world.Imprints.Add(v);
             previous=v.Day;
         }
-        if((snapshot.FormatVersion>=FleetbogenVersion)!=votes.Any(v=>FleetbogenPress.Participates(world,v.Owner)))
+        if(snapshot.FormatVersion==FleetbogenVersion && !votes.Any(v=>FleetbogenPress.Participates(world,v.Owner)) ||
+            snapshot.FormatVersion<FleetbogenVersion && votes.Any(v=>FleetbogenPress.Participates(world,v.Owner)))
             throw new InvalidDataException("A local edition is inconsistent with the campaign format.");
         VerifyPressEvenings(world);
         if(paid.Count!=charges.Length) throw new InvalidDataException("An extra yearbook debit was filed.");

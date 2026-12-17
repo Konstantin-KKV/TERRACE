@@ -51,6 +51,76 @@ public partial class MainScene
         };
     }
 
+    private string InterviewCaption(OralLeaf page)
+    {
+        var subject=NeighbourhoodVoices.Subject(_world,page.Group);
+        var line=BiographyText(subject.Title,subject.Ru)+"   ·   "+_world.Characters[page.Host].Name;
+        if(page.Partner is not { } partner) return line+BiographyText("   /   Private notebook","   /   Личная тетрадь");
+        line+=" + "+_world.Characters[partner].Name+"   /   ";
+        if(page.FirstReading(_world) is { } evening)
+            return line+BiographyText("Read together on ","Прочитали вместе ")+LongDate(evening.EventDate)+
+                BiographyText(" · +2 stories"," · +2 истории");
+        if(_world.CurrentDate.DayNumber-page.Day.DayNumber>OralLeaf.Days)
+            return line+BiographyText("No joint reading in six weeks","За шесть недель вместе не выступили");
+        return line+BiographyText("Read together by ","Совместное чтение до ")+LongDate(page.Day.AddDays(OralLeaf.Days));
+    }
+
+    private void PrintTestimony(VBoxContainer parent,OralLeaf page,string key)
+    {
+        void Quote(CharacterId id,string part)
+        {
+            if(NeighbourhoodVoices.Public(_world,id) is not {Memory:not null} witness) return;
+            var text=BiographyText("“"+witness.Memory+"”","«"+witness.MemoryRu+"»");
+            OverviewLabel(parent,_world.Characters[id].Name+"   /   "+text,19,Ink).Name=key+part;
+        }
+        Quote(page.Host,"-first");
+        if(page.Partner is { } partner) Quote(partner,"-second");
+    }
+
+    private string LocalPrintContext(string city) => city switch
+    {
+        "Mostar"=>BiographyText("Velež began as a workers’ club in 1922. Zrinjski traces its roots to 1905 and resumed play in 1992.",
+            "В 1922 году рабочие основали «Вележ». «Зриньски» ведёт историю с 1905 года и возобновил выступления в 1992-м."),
+        "Sarajevo"=>BiographyText("Railway workers’ families helped form Željezničar. The team entered competition in 1921.",
+            "В создании «Железничара» участвовали семьи железнодорожников. В 1921 году команда вышла на соревнования."),
+        "Banja Luka"=>BiographyText("Borac began as a workers’ club in 1926 and won the Yugoslav Cup in 1988.",
+            "«Борац» появился в 1926 году как рабочий клуб. В 1988-м команда выиграла Кубок Югославии."),
+        _=>""
+    };
+
+    private void InterviewChoices(VBoxContainer desk,OralOffer note,string blocked)
+    {
+        var visit=note.Work.Visit;
+        var shared=_simulator.InterviewOffer(OralEdition.Shared);
+        Rule(desk,Burgundy,1);
+        var title=NeighbourhoodVoices.Subject(_world,visit.Group);
+        BoldLabel(desk,BiographyText(title.Title,title.Ru)+BiographyText("   /   On this shift instead",
+            "   /   Варианты той же смены"),19,Burgundy);
+        var row=Columns(desk,8);
+        void Choice(OralOffer offer,string label)
+        {
+            var action=AddButton(row,label,()=>RunCareerAction(()=>
+                InterviewCaption(_simulator.RecordInterview(offer)),"read-city-life"));
+            action.SizeFlagsHorizontal=SizeFlags.ExpandFill;
+            action.AutowrapMode=TextServer.AutowrapMode.WordSmart;
+            action.Name="city-oral-"+offer.Edition;
+            SetAvailability(action,blocked ?? (offer.Affordable ? null : CityReason(CityBlock.Funds)));
+        }
+        Choice(note,BiographyText("Private notebook · host trust +2","В тетрадь · доверие ведущего +2"));
+        if(shared?.Partner is { } partner)
+        {
+            var name=_world.Characters[partner].Name;
+            Choice(shared,BiographyText("Two voices · −","Два голоса · −")+Money(shared.Fee));
+            OverviewLabel(desk,name+"   /   "+DisclosedProfile(partner)+BiographyText(
+                " · Trust +2. Two extra stories if both speak at the same group story evening within 42 days.",
+                " · Доверие +2. Если оба придут на вечер историй группы за 42 дня, в архиве появятся две истории."),17,Ink);
+            if(!shared.Affordable) OverviewLabel(desk,CityReason(CityBlock.Funds),17,Burgundy);
+        }
+        else OverviewLabel(desk,BiographyText("A joint copy needs permission from two people at the table.",
+            "Для общей публикации нужно согласие двух собеседников за столом."),17,Ink);
+        OverviewLabel(desk,AtlasCityLabel(visit.City)+"   /   "+LocalPrintContext(visit.City),17,MutedInk).Name="city-context";
+    }
+
     private void ShowCityEncounter(VBoxContainer desk,CityVisit visit)
     {
         var host = _world.Characters[visit.Host].Name;
@@ -58,6 +128,8 @@ public partial class MainScene
         if (reply != null)
         {
             OverviewLabel(desk,CityReplyText(visit,reply),20,Burgundy).Name = "city-answer";
+            if(_world.Career?.OralHistory?.Find(leaf=>leaf.Visit==visit.Receipt) is { } page)
+                PrintTestimony(desk,page,"oral-desk");
             return;
         }
         var offer = _simulator.CurrentCityInvitation();
@@ -79,12 +151,23 @@ public partial class MainScene
         AddCareerPortrait(exchange,_world.Characters[visit.Host],100);
         var voice = ColumnBody(exchange);
         BoldLabel(voice,host,20,Burgundy).Name = "city-speaker";
+        var interview=_simulator.InterviewOffer(OralEdition.Notebook);
+        if(interview!=null && NeighbourhoodVoices.Subject(_world,visit.Group) is { } subject)
+        {
+            OverviewLabel(voice,DisclosedProfile(visit.Host),17,MutedInk);
+            question=BiographyText("“"+subject.Question+"”","«"+subject.QuestionRu+"»");
+        }
         OverviewLabel(voice,question,21,Ink);
         var terms = BiographyText($"Stay · {offer.Hours}h",$"Остаться · {offer.Hours} ч");
         if (offer.Cost > 0) terms += BiographyText(" · fee "," · оплата ") + Money(offer.Cost);
         if (offer.Fatigue > 0) terms += BiographyText(" · health −"," · здоровье −") + offer.Fatigue;
         void Reply(bool stay) => RunCareerAction(() => CityReplyText(visit,_simulator.AnswerCityInvitation(offer,stay)),"read-city-life");
         var choices = Columns(desk,8);
+        if(interview!=null)
+        {
+            OverviewLabel(voice,terms,18,Burgundy);
+            terms=BiographyText("Work without an interview","Смена без интервью");
+        }
         var agree = AddButton(choices,terms,() => Reply(true));
         agree.Name = "city-stay";
         agree.SizeFlagsHorizontal = SizeFlags.ExpandFill;
@@ -93,6 +176,7 @@ public partial class MainScene
         SetAvailability(agree,blocked);
         SeasonLink(choices,BiographyText("Leave","Уйти"),"city-leave",() => Reply(false));
         if (blocked != null) OverviewLabel(desk,blocked,18,Burgundy);
+        if (interview!=null) InterviewChoices(desk,interview,blocked);
     }
 
     private void ReadLocalMeeting(CityVisit visit)
@@ -309,5 +393,16 @@ public partial class MainScene
             ReadPaper(_journalDesk,"personal-money");
             _showStoryPayment?.Invoke(last.Payment);
         });
+        if(career.OralHistory?.LastOrDefault() is { } pageProof)
+        {
+            Rule(calendar,Burgundy,1);
+            OverviewLabel(calendar,LongDate(pageProof.Day)+"   /   "+InterviewCaption(pageProof),18,Ink).Name="oral-latest";
+            if(pageProof.Payment is { } payment)
+                SeasonLink(calendar,BiographyText("Second copy","Второй экземпляр")+"   −"+Money(OralLeaf.Cost),"oral-payment",()=>
+                {
+                    ReadPaper(_journalDesk,"personal-money");
+                    _showStoryPayment?.Invoke(payment);
+                });
+        }
     }
 }

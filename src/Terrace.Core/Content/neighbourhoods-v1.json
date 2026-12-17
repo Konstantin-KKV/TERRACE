@@ -1,0 +1,229 @@
+{
+  "schema": 1,
+  "circuit": "terrace-neretva",
+  "fictional": [
+    {
+      "slot": 401,
+      "club": "10000000-0000-0008-0004-000000000001",
+      "title": "The arches on the ticket",
+      "ru": "Арки на билете",
+      "question": "Which of the old names for our riverside gate belongs on the new print?",
+      "questionRu": "Под каким из старых названий оставить в программе ворота у реки?",
+      "voices": [
+        {
+          "index": 0,
+          "publicCultures": [
+            "Bosnian",
+            "Mostar"
+          ],
+          "allowsSecondCopy": true,
+          "memory": "We called it the Dry Arch. Even in a downpour the ticket seller could count the change there.",
+          "memoryRu": "Мы звали её Сухой аркой. Там даже в ливень кассир мог отсчитать сдачу."
+        },
+        {
+          "index": 1,
+          "publicCultures": [
+            "Bosniak",
+            "Herzegovinian"
+          ],
+          "allowsSecondCopy": true,
+          "memory": "On my first ticket it says East Gate. Someone crossed that out in pencil and drew the river.",
+          "memoryRu": "На моём первом билете написано «Восточные ворота». Кто-то зачеркнул это карандашом и нарисовал реку."
+        },
+        {
+          "index": 2,
+          "publicCultures": [
+            "Croatian",
+            "Mostar"
+          ],
+          "allowsSecondCopy": true
+        },
+        {
+          "index": 3,
+          "publicCultures": [
+            "Yugoslav"
+          ],
+          "allowsSecondCopy": false
+        }
+      ]
+    },
+    {
+      "slot": 402,
+      "club": "10000000-0000-0008-0004-000000000002",
+      "title": "Two type cases",
+      "ru": "Две наборные кассы",
+      "question": "The type is worn on the first line. Keep the original or set a second caption beside it?",
+      "questionRu": "Шрифт первой строки стёрся. Оставить оригинал или набрать рядом вторую подпись?",
+      "voices": [
+        {
+          "index": 0,
+          "publicCultures": [
+            "Croatian",
+            "Herzegovinian"
+          ],
+          "allowsSecondCopy": true,
+          "memory": "Look at the gap in the middle of the name. We used the last two letters from a second case.",
+          "memoryRu": "Видишь пробел в середине названия? Две последние буквы мы взяли из другой кассы."
+        },
+        {
+          "index": 1,
+          "publicCultures": [
+            "Yugoslav",
+            "Mostar"
+          ],
+          "allowsSecondCopy": true,
+          "memory": "I kept the first impression, mistakes and all. On the back is the spelling my father taught me.",
+          "memoryRu": "Первый оттиск я сохранила со всеми ошибками. На обороте написано так, как учил отец."
+        },
+        {
+          "index": 2,
+          "publicCultures": [
+            "Bosnian",
+            "Croatian"
+          ],
+          "allowsSecondCopy": false
+        },
+        {
+          "index": 3,
+          "publicCultures": [
+            "Serbian",
+            "Mostar"
+          ],
+          "allowsSecondCopy": true
+        }
+      ]
+    },
+    {
+      "slot": 403,
+      "club": "10000000-0000-0008-0004-000000000003",
+      "title": "The whistle before dawn",
+      "ru": "Гудок до рассвета",
+      "question": "My first scarf came from the depot. Who else remembers leaving work in time for kick-off?",
+      "questionRu": "Мой первый шарф был из депо. Кто ещё помнит, как со смены бежали к началу матча?",
+      "voices": [
+        {
+          "index": 0,
+          "publicCultures": [
+            "Sarajevo",
+            "Bosnian"
+          ],
+          "allowsSecondCopy": true
+        },
+        {
+          "index": 1,
+          "publicCultures": [
+            "Serbian",
+            "Sarajevo"
+          ],
+          "allowsSecondCopy": false,
+          "memory": "We tied our scarves round the same peg. You knew who had gone ahead by the colours left behind.",
+          "memoryRu": "Шарфы мы вешали на один крючок. По оставшимся цветам было видно, кто уже побежал на стадион."
+        },
+        {
+          "index": 2,
+          "publicCultures": [
+            "Yugoslav"
+          ],
+          "allowsSecondCopy": true
+        },
+        {
+          "index": 3,
+          "publicCultures": [
+            "Bosniak"
+          ],
+          "allowsSecondCopy": true
+        }
+      ]
+    },
+    {
+      "slot": 404,
+      "club": "10000000-0000-0008-0004-000000000004",
+      "title": "A view from the classroom",
+      "ru": "Вид из класса",
+      "question": "We watched through the school fence. Should the programme carry both sides of that story?",
+      "questionRu": "Мы смотрели через школьную ограду. Напечатаем воспоминания с обеих сторон?",
+      "voices": [
+        {
+          "index": 0,
+          "publicCultures": [
+            "Croatian",
+            "Sarajevo"
+          ],
+          "allowsSecondCopy": true
+        },
+        {
+          "index": 1,
+          "publicCultures": [
+            "Bosnian"
+          ],
+          "allowsSecondCopy": true
+        },
+        {
+          "index": 2,
+          "publicCultures": [
+            "Bosniak",
+            "Sarajevo"
+          ],
+          "allowsSecondCopy": true,
+          "memory": "The bell rang just as we scored. We heard the cheer through the panes before anyone told us.",
+          "memoryRu": "Звонок совпал с голом. Мы услышали рёв за окнами раньше, чем нам сказали счёт."
+        },
+        {
+          "index": 3,
+          "publicCultures": [
+            "Yugoslav",
+            "Bosnian"
+          ],
+          "allowsSecondCopy": false,
+          "memory": "From the terrace I could see exercise books pressed against the glass. They were keeping score.",
+          "memoryRu": "С трибуны я видела тетрадки за стеклом. На них ребята показывали счёт."
+        }
+      ]
+    },
+    {
+      "slot": 405,
+      "club": "10000000-0000-0008-0004-000000000005",
+      "title": "The folded cup ticket",
+      "ru": "Сложенный кубковый билет",
+      "question": "I kept the stub. My neighbour still has the return fare written on the back of hers.",
+      "questionRu": "У меня сохранился корешок. А у соседки на обороте до сих пор записана цена обратного билета.",
+      "voices": [
+        {
+          "index": 0,
+          "publicCultures": [
+            "Serbian",
+            "Banja Luka"
+          ],
+          "allowsSecondCopy": false
+        },
+        {
+          "index": 1,
+          "publicCultures": [
+            "Bosniak",
+            "Bosnian"
+          ],
+          "allowsSecondCopy": true,
+          "memory": "The crease runs through the seat number. I had tucked the stub inside my bus pass.",
+          "memoryRu": "Сгиб как раз на номере места. Я хранила билет внутри проездного."
+        },
+        {
+          "index": 2,
+          "publicCultures": [
+            "Yugoslav",
+            "Banja Luka"
+          ],
+          "allowsSecondCopy": true,
+          "memory": "Three of us shared the fare back. The two little strokes under the price mean we still owed someone.",
+          "memoryRu": "На обратную дорогу скинулись втроём. Две чёрточки под ценой означали, что мы ещё кому-то должны."
+        },
+        {
+          "index": 3,
+          "publicCultures": [
+            "Croatian"
+          ],
+          "allowsSecondCopy": false
+        }
+      ]
+    }
+  ]
+}

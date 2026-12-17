@@ -14,6 +14,8 @@ public sealed partial class CampaignSimulator
         _ = GetCharacter(id);
         var career = _world.Career?.CharacterId == id ? _world.Career : null;
         var card = career?.CurrentDescription ?? SelfDescription.Blank;
+        if(career==null && NeighbourhoodVoices.Public(_world,id) is { } witness)
+            card=card with { Cultures=witness.PublicCultures.ToArray(), ShareCultures=true };
         var positions = new List<(CivicTopic Topic,int Direction)>();
         foreach (var topic in Enum.GetValues<CivicTopic>())
         {

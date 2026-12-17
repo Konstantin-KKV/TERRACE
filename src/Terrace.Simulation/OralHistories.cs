@@ -1,0 +1,54 @@
+using Terrace.Core;
+
+namespace Terrace.Simulation;
+
+public sealed record OralOffer(CityInvitation Work,OralEdition Edition,CharacterId? Partner,decimal Fee,bool Affordable);
+
+public sealed partial class CampaignSimulator
+{
+    public OralOffer? InterviewOffer(OralEdition edition)
+    {
+        if(_world.Career is not {IsPersonalMode:true} career || !Enum.IsDefined(edition) ||
+            CurrentCityInvitation() is not {Visit.Activity:CityActivity.PrintTable} shift) return null;
+        var visit=shift.Visit;
+        if(NeighbourhoodVoices.Subject(_world,visit.Group)==null || NeighbourhoodVoices.Public(_world,visit.Host)?.Memory==null ||
+            career.OralHistory?.Any(p=>p.Group==visit.Group && p.Day.Year==visit.On.Year)==true) return null;
+        CharacterId? partner=null;
+        if(edition==OralEdition.Shared)
+        {
+            partner=NeighbourhoodVoices.Second(_world,visit);
+            if(partner==null) return null;
+        }
+        var cost=partner.HasValue ? OralLeaf.Cost : 0;
+        return new(shift,edition,partner,cost,_world.PersonalBalance(career.CharacterId)>=cost+shift.Cost);
+    }
+
+    public OralLeaf RecordInterview(OralOffer expected)
+    {
+        if(expected==null || !expected.Affordable || expected.Work.Blocked!=null || InterviewOffer(expected.Edition)!=expected)
+            throw new InvalidOperationException("Recheck this visit, both participants, free time and the cost.");
+        var person=ActiveCareer();
+        var visit=expected.Work.Visit;
+        // The extra assignment is done on the real volunteer shift, with the same
+        // working time, attendance check, health cost and invitation limit.
+        var reply=AnswerCityInvitation(expected.Work,true);
+        Guid? charge=null;
+        if(expected.Partner is { } partner)
+        {
+            charge=PersonalPayment(person.CharacterId,-expected.Fee,OralLeaf.Fee);
+            ShiftPersonalTie(partner,person.CharacterId,2,1,true);
+        }
+        else ShiftPersonalTie(visit.Host,person.CharacterId,2,1,true);
+        var leaf=new OralLeaf(visit.On,visit.Group,person.CharacterId,visit.Host,visit.Receipt,reply.Id,
+            expected.Edition,expected.Partner,charge);
+        (person.OralHistory??=[]).Add(leaf);
+        _world.History.Add(leaf.Entry());
+        return leaf;
+    }
+
+    private int InterviewStories(OrganizationId group,CommunityEventKind kind,DateOnly day,IReadOnlyList<CharacterId> roster)
+    {
+        if(kind!=CommunityEventKind.Culture || _world.Career?.OralHistory is not { } leaves) return 0;
+        return leaves.Count(p=>p.CanRead(day,group,roster) && p.FirstReading(_world)==null)*OralLeaf.Stories;
+    }
+}

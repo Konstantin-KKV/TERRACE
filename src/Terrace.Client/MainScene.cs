@@ -1737,9 +1737,10 @@ public partial class MainScene : Control
         if (_world.Career?.CharacterId == memberId)
         {
             if (_world.Career.CurrentName is { Public: true } pen) _memberProfile.Text += "\n"+SignatureText(pen);
-            if (_world.Career.Descriptions != null && DisclosedProfile(memberId) is { Length: >0 } declared)
-                _memberProfile.Text += "\n"+BiographyText("In their own words · ","Со слов участника · ")+declared;
         }
+        if ((_world.Career?.CharacterId==memberId && _world.Career.Descriptions!=null ||
+             NeighbourhoodVoices.Public(_world,memberId)!=null) && DisclosedProfile(memberId) is { Length: >0 } declared)
+            _memberProfile.Text += "\n"+BiographyText("In their own words · ","Со слов участника · ")+declared;
         ShowMemberSignedMotion(memberId, organization);
         if (organization.LeaderId == memberId)
             _memberProfile.Text += "\n" + Ui("profile-leads-group", organization.Name);

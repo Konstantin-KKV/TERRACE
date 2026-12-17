@@ -67,6 +67,7 @@ public partial class MainScene
         _communityFunding.ItemSelected += _ => ShowCommunityPreview();
         Rule(counter, Burgundy, 1);
         _communityQuote = OverviewLabel(counter, "", 19, Ink);
+        _communityQuote.Name="community-forecast";
         _scheduleCommunity = AddButton(counter, CommunityUi("schedule"), ScheduleCommunity);
         _scheduleCommunity.SizeFlagsHorizontal = SizeFlags.ShrinkBegin;
         _communityPantry = RoomLink(counter, BiographyText("Kalinovka food delivery","Продукты для Калиновки"), () =>
@@ -175,6 +176,9 @@ public partial class MainScene
         _communityQuote.Text = description + "\n" + BiographyText("Cost", "Цена") + "   " + Money(preview.Cost)
             + "     /     " + BiographyText("Expected / required", "Ожидается / нужно") + $"   {preview.ExpectedParticipants} / {preview.Required}"
             + "\n" + BiographyText("Projection", "Прогноз") + "   ·   " + impact;
+        if(preview.StoriesFromInterviews>0)
+            _communityQuote.Text+=BiographyText("\nIncludes joint readings if both speakers attend · ",
+                "\nВ том числе от совместных чтений при явке обоих · ")+preview.StoriesFromInterviews;
         SetAvailability(_scheduleCommunity, funding.UnavailableReason);
         var owner=GetSelectedOrganization().Id;
         _communityPantry.Visible=false;

@@ -26,7 +26,7 @@ public sealed class EditorialRegister
     public string Digest { get; }
     public string Circuit { get; }
     public static OrganizationId Group(int slot) => new(Guid.Parse($"20000000-0000-0005-0000-{slot:x12}"));
-    private static CharacterId Author(int slot,int i) => new(Guid.Parse($"30000000-0000-0005-0000-{slot*100+i:x12}"));
+    internal static CharacterId Author(int slot,int i) => new(Guid.Parse($"30000000-0000-0005-0000-{slot*100+i:x12}"));
     private static readonly Lazy<EditorialRegister[]> Books = new(Load);
 
     private static EditorialRegister[] Load()
