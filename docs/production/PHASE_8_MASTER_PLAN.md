@@ -615,3 +615,5 @@ V139 adds reader availability, a return shared at the ground, one conversation p
 V140 adds a witness decision, typed evidence for the personal contact book, re-invitations conditional on actual participation and private links from the passport. Next expand the tested two-tier circuit model for the first Wave B start.
 
 V141 brings 013 and 563 into active work with two tiers of fictional football in Spain, fifteen settlement centres and separate Barcelona careers. The other Wave B countries remain in scope. Continue with 563 and distinguish state, regional and creative marks.
+
+V142 · Selected cities retain the plot while changing the symbol strip. Ibai workshops and private covers have separate rules. Next integrate consent and local testimony.

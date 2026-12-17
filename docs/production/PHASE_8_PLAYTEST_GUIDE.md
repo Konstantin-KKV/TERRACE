@@ -316,3 +316,7 @@ Keep a promise to someone who also attended. Check Work and match over the next 
 ### Two ends of Barcelona
 
 Choose Spain · two regions and type Barcelona. Compare Rotlle with Corda before selecting. Check Girona in World, then start with a member of the chosen group. Compare with Getxo in the second tier. Jump to June after completing the season to check movement.
+
+### Ibai · personal marks
+
+Change the atlas search from Barcelona to Eibar. Keep the route zoom. Inspect the new regional strip. In a Bilbao career, keep a Catalan notebook mark and a different yearbook choice. Reload and verify the profile. Check that the local workshop offers its own print regardless of the notebook.

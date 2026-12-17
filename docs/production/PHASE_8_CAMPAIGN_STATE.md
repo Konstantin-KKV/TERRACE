@@ -357,3 +357,7 @@ The registers have 169 implemented (104 scoped passes and 65 to recheck), 558 pa
 ## Through 35b6bb0
 
 255 implemented (202 scoped passes and 53 to recheck), 523 partial, 11 missing and one blocked. 1,570 tests passed. Next use the existing personal profile and workshop for regional symbols and distinct local choices.
+
+## Through ac94863
+
+255 implemented (202 scoped passes and 53 to recheck), 523 partial, 11 missing and one blocked. 1,574 tests passed. Next connect local recollections to choices around consent, time and translation.
