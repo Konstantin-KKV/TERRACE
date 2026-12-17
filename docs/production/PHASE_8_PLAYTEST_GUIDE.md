@@ -348,3 +348,7 @@ Start at Belfast Shuttle as Orla Kane and attend the print table on 15 July. Buy
 ### Follow the split
 
 Open a Kosovo career and try Priština or Prishtinë, then Peć in the city search. Open a separate Albanian campaign. Follow the club before and after the 27th round in March. The top six gain ten games. The other four gain nine. Check the half-point rule and save and reload after the draw.
+
+### Follow the club while inspecting a city
+
+With the league table open, switch between the home city and another ground. Scroll to the bottom of the map. The ticket should still belong to the selected group and its next away date. Compare its action and amount to the corresponding group journey.

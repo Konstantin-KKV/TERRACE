@@ -130,3 +130,4 @@ One fictional pilot has a fully signed cultural and civic print comparison. Othe
 - Resolved missing translations for the packaged public terms and repeated territory labels. User-written terms remain in the language supplied.
 - Four tables have authored voices. Other founder descriptions remain optional. Distinct Belfast reading dates were tested in simulation. The native run had both readers present. The regional accounts still need independent cultural review.
 - The atlas leaves a large dark area below a short map on longer fixture pages. Drini and Lana have fictional feeder sizes and no cross-border traffic. Regional testimony still pending.
+- Resolved the unused dark block in the regional two-column spread at both reviewed resolutions. This is a targeted layout check, with broader accessibility acceptance still open.

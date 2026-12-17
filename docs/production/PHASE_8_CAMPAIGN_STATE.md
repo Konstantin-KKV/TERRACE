@@ -389,3 +389,7 @@ The registers have 169 implemented (104 scoped passes and 65 to recheck), 558 pa
 ## Through 383ee96
 
 258 implemented (205 scoped passes and 53 to recheck), 523 partial, eight missing and one blocked. 1,603 tests passed. Next repair the regional atlas gap and connect local voices in the three settings.
+
+## Through b4a056f
+
+258 implemented (205 scoped passes and 53 to recheck), 523 partial, eight missing and one blocked. 1,603 tests passed. Next connect local sources and personal editorial costs in Belgrade, Pristina and Tirana.
