@@ -605,3 +605,5 @@ V134 ties civilian occupations to real remaining hours and existing travel. Next
 V135 closes the scoped refusal, voluntary break and return routes. Continue from P8-442 and P8-444 with retirement work based on actual records.
 
 V136 links work evidence to retirement, skills and voluntary return. Continue with involuntary employment changes.
+
+V137 covers an involuntary change in the pilot economy alongside voluntary transfers, moves and existing family commitments. Next implement P8-426 with real, private outcomes.

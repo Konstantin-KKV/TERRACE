@@ -337,3 +337,7 @@ The registers have 169 implemented (104 scoped passes and 65 to recheck), 558 pa
 ## Through 1edf4ad
 
 248 implemented (193 scoped passes and 55 to recheck), 528 partial, 13 missing and one blocked. 1,544 tests passed. 68bbfa8 recovered with 1,540 passes. Its internal Intel-hosted macOS build passed two save/reload runs. Next apply an announced depot shutdown to exposed parcel jobs.
+
+## Through 0d89bbd
+
+249 implemented (194 scoped passes and 55 to recheck), 527 partial, 13 missing and one blocked. 1,548 tests passed. Next connect actual personal promises to match and work calendars.

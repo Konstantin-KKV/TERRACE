@@ -296,3 +296,7 @@ From Group and people, step down as Mikhail. Wait a week and return to active du
 ### Pass on a trade while on a break
 
 Meet Aida as Mikhail. Work shifts in two weeks or attend a paid home match, log it under ticket collection and learn logistics. Step back. Look under Group and people on a later day. Choose an example to teach instead of the usual mentoring session. Check the recipient, diary and My work on My path, then return after a week.
+
+### Follow the depot disruption from both sides
+
+Take the parcel post as Aida, advance a week and follow the depot crisis in the group world economy. Return to Work and match. Check the original job, cancellation date, new payroll and private history. On Friday try the library, then compare the next two payslips with a run keeping regular hours.
