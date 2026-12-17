@@ -976,6 +976,7 @@ public partial class MainScene
         PrintLesson.Type => BiographyText("Print credits","Редакторы выпуска"),
         PrintResidency.Began or PrintResidency.Stayed or PrintResidency.Left => PrintStayTitle(type),
         MillhavenArchive.Evidence => BiographyText("Reading room application","Заявка в читальню"),
+        ArchiveLetter.Evidence => BiographyText("Reading room letters","Письма из читальни"),
         MillhavenLetter.Evidence => BiographyText("A letter from Millhaven","Письмо из Миллхейвена"),
         HarbourReturn.Evidence => BiographyText("Home programme","Возвращение на своё поле"),
         InterruptedSeason.Halt => BiographyText("Harbour Cup suspended","Кубок гавани приостановлен"),
@@ -1112,6 +1113,8 @@ public partial class MainScene
         if (entry.Type==MillhavenArchive.Evidence)
             return BiographyText("Liv Halm applied to study Erik Vale’s account of the move from Northport to Millhaven.",
                 "Лив Хальм подала заявку, чтобы изучить рассказ Эрика Вейла о переезде из Нортпорта в Миллхейвен.");
+        if(entry.Type==ArchiveLetter.Evidence && _world.ArchiveLetters.FirstOrDefault(l=>
+            l.Paper(_world.CommunityEvents.Single(e=>e.Id==l.Source)).Id==entry.Id) is { } berlinArchiveEntry) return LetterText(berlinArchiveEntry);
         if (entry.Type==MillhavenLetter.Evidence && _world.MillhavenLetters.Find(l=>l.Record==entry.Id) is { } reader)
             return MillhavenLine(reader);
         if (entry.Type==HarbourReturn.Evidence && _world.Homecoming is { } returned)

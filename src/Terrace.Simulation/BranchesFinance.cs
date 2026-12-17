@@ -79,7 +79,10 @@ public static class BranchPolicy
 
     public static readonly BranchSite ReadingRoom=new(MillhavenLetter.Site,"Millhaven",InterruptedSeason.Room,
         "Millhaven Readers","Northport readers who met through the programmes of two Millhaven story evenings.");
+    public static readonly BranchSite BerlinDesk=new(ArchiveLetter.Site,"Berlin",ArchiveLetter.Room,
+        "Spree readers","Three readers keep the Novopolotsk programmes in Berlin. The local archivist stands for election.");
     public static BranchSite? FindSite(string siteId) =>
+        siteId==ArchiveLetter.Site ? BerlinDesk :
         siteId==MillhavenLetter.Site ? ReadingRoom : PilotSites.FirstOrDefault(site => site.Id == siteId);
     public static BudgetPurpose? FindPurpose(string purposeId) => Purposes.FirstOrDefault(purpose => purpose.Id == purposeId);
     public static BudgetExpense? FindExpense(string expenseId) => Expenses.FirstOrDefault(expense => expense.Id == expenseId);
@@ -199,6 +202,8 @@ public sealed partial class CampaignSimulator
     private IReadOnlyList<CharacterId> LocalSupporters(Organization parent, BranchSite site) =>
         _world.Characters.Values
             .Where(character => character.ClubAffinity == parent.ClubId && LocalityOf(character) == site.Locality)
+            .Where(character => site.Id!=ArchiveLetter.Site || character.Id==ArchiveLetter.Curator ||
+                character.Id==ArchiveLetter.Printer || character.Id==ArchiveLetter.Reader)
             .Where(character => site.Id!=MillhavenLetter.Site || character.Id==PrintResidency.Guest ||
                 _world.MillhavenLetters.Any(l=>l.Reader==character.Id))
             .Where(character => parent.Members.TryGetValue(character.Id, out var status)
@@ -227,6 +232,7 @@ public sealed partial class CampaignSimulator
     private string? SiteUnavailableReason(Organization parent, BranchSite site)
     {
         if (!IsPlayerControlled(parent.Id)) return OnlySelected;
+        if (site.Id==ArchiveLetter.Site && !HasReadingRoom(parent)) return "The editors need two programmes and a working correspondence.";
         if (site.Id==MillhavenLetter.Site && !MillhavenFounders(parent)) return "Two Millhaven readers and the return of the parent assembly are needed.";
         if (site.Id==BranchPolicy.Kalinovka && MatchGrant.LocalProjects(_world,parent)) return "The depot is outside this club's region.";
         if (AffiliatedLink(parent.Id) is { } own)
@@ -248,7 +254,14 @@ public sealed partial class CampaignSimulator
         if (SiteUnavailableReason(parent, site) is { } reason) return reason;
         if (siteId==MillhavenLetter.Site && leaderId!=PrintResidency.Guest) return "The Millhaven readers have invited Erik Vale.";
         if (!_world.Characters.TryGetValue(leaderId, out var leader)) return "The proposed local leader does not exist.";
-        if (!IsEligibleLeader(parent, leaderId))
+        // The Berlin mandate nominates a resident keeper after two actual editions.
+        // HQ must still consent, and all three local readers must be available.
+        if(siteId==ArchiveLetter.Site)
+        {
+            if(leaderId!=ArchiveLetter.Curator || !LocalSupporters(parent,site).Contains(leaderId))
+                return "Only the local keeper of these programmes can lead the reading room.";
+        }
+        else if (!IsEligibleLeader(parent, leaderId))
             return $"{leader.Name} must be a regular, active, organizer, or veteran member of {parent.Name} to lead a branch.";
         if (parent.LeaderId == leaderId)
             return $"{leader.Name} leads {parent.Name}; founding the branch under them would leave headquarters without its leader.";
@@ -1075,13 +1088,15 @@ public sealed partial class CampaignSimulator
         var seat = $"Based in {LocalityOf(organization)}" + (organization.Seat is { } venue ? $", meeting at {venue}." : ".");
         var sites = new List<BranchSiteOption>();
         var availableSites=MillhavenFounders(organization) ? BranchPolicy.PilotSites.Append(BranchPolicy.ReadingRoom) : BranchPolicy.PilotSites;
+        if(HasReadingRoom(organization) && _world.OverseasRoom()==null)
+            availableSites=availableSites.Prepend(BranchPolicy.BerlinDesk);
         foreach (var site in availableSites)
         {
             if (site.Id==BranchPolicy.Kalinovka && MatchGrant.LocalProjects(_world,organization)) continue;
             var siteReason = SiteUnavailableReason(organization, site);
             var locals = LocalSupporters(organization, site);
             var known = locals.Select(id => $"{Name(id)} ({(organization.Members.TryGetValue(id, out var status) ? $"our {status}" : "in no group")})").ToList();
-            var leaders = locals.Where(id => organization.Members.ContainsKey(id))
+            var leaders = locals.Where(id => site.Id==ArchiveLetter.Site ? id==ArchiveLetter.Curator : organization.Members.ContainsKey(id))
                 .Select(id => new LocalLeaderOption(id, Name(id), FoundingUnavailableReason(organizationId, site.Id, id, BranchAutonomy.Supervised))).ToList();
             sites.Add(new BranchSiteOption(site.Id, site.Locality, site.Venue, site.Summary, known, leaders,
                 siteReason ?? (leaders.Any(option => option.UnavailableReason is null) ? null

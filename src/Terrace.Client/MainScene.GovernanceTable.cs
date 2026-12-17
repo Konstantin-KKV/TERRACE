@@ -231,7 +231,16 @@ public partial class MainScene
 
     private void BuildStandMinutes(VBoxContainer table,Organization group)
     {
-        if(_world.Compact(group.Id) is not { } last) return;
+        if(_world.Compact(group.Id) is not { } last)
+        {
+            if(_world.OverseasRoom()?.BranchOrganizationId==group.Id)
+            {
+                var room=new VBoxContainer{Name="stand-minutes"};
+                table.AddChild(room);
+                ArchiveDesk(room,group);
+            }
+            return;
+        }
         var sheet=new VBoxContainer{Name="stand-minutes"};
         table.AddChild(sheet);
         var charter=StandCompact.Charters[group.Id];
@@ -311,7 +320,135 @@ public partial class MainScene
                     $"После оплаты · {Money(group.Cash-q.Cost)}. Обсуждение через 14–42 дня после вечера."),17,Ink);
             }
         }
+        if(group.Id==ArchiveLetter.Home.Group) ArchiveDesk(sheet,group);
         Rule(sheet,Burgundy,2);
+    }
+
+    private string LetterText(ArchiveLetter letter)
+    {
+        var day=_world.CommunityEvents.Single(e=>e.Id==letter.Source).EventDate;
+        var text=letter.Edition switch
+        {
+            LetterEdition.FirstCopy=>BiographyText("Nina Rudak filed a copy in Berlin.","Нина Рудак приняла копию в архив Берлина."),
+            LetterEdition.SecondCopy=>BiographyText("Ihar Savich and Marta Klim offered to help Nina.",
+                "Игорь Савич и Марта Клим предложили Нине помощь с архивом."),
+            _=>BiographyText("The readers sent their own Berlin programme to Novopolotsk.",
+                "Читатели отправили свою берлинскую программку в Новополоцк.")
+        };
+        return MatchDate(day)+"   /   "+text;
+    }
+
+    private void ArchiveDesk(VBoxContainer sheet,Organization group)
+    {
+        string T(string en,string ru)=>BiographyText(en,ru);
+        var parent=ArchiveLetter.Home.Group;
+        var local=group.Id!=parent;
+        var branch=_world.OverseasRoom();
+        var count=_world.ArchiveLetters.Count;
+        var box=new VBoxContainer{Name="archive-desk"};
+        sheet.AddChild(box);
+        BoldLabel(box,T("NOVOPOLOTSK   /   BERLIN     ·     Programmes by post",
+            "НОВОПОЛОЦК   /   БЕРЛИН     ·     Программки по почте"),19,Burgundy);
+        foreach(var letter in _world.ArchiveLetters)
+        {
+            if(local && letter.Edition!=LetterEdition.Reply) continue;
+            var issue=_world.CommunityEvents.Single(e=>e.Id==letter.Source);
+            RoomLink(box,LetterText(letter),()=>OpenArchiveRecord(letter.Paper(issue).Id)).Name="archive-edition-"+letter.Edition;
+        }
+        if(!_simulator.IsPlayerControlled(group.Id)) return;
+        var row=new HFlowContainer();
+        box.AddChild(row);
+        void ActionAtDesk(Func<string> action)
+        {
+            RunCultureAction(action);
+            Callable.From(()=> {
+                if(_assemblyRoll.FindChild("archive-desk",true,false) is Control focus && focus.IsVisibleInTree())
+                    _campaignScroll.EnsureControlVisible(focus);
+            }).CallDeferred();
+        }
+        if(branch!=null)
+        {
+            var other=local ? parent : branch.BranchOrganizationId;
+            var target=_world.Organizations[other];
+            var rate=branch.IsAffiliated ? BranchPolicy.RemittancePercent(branch.Autonomy) : 0;
+            OverviewLabel(box,branch.IsAffiliated
+                ? T($"Berlin keeps the copies. HQ receives {rate}% of local dues. No group travel.",
+                    $"Копии хранятся в Берлине. В штаб идёт {rate}% местных взносов. Общих поездок нет.")
+                : T("The reading room is independent.","Читальня стала самостоятельной."),17,Ink);
+            if(!branch.IsAffiliated) return;
+            if(!local && count==2 && target.Cash<35m &&
+                _simulator.AllocationUnavailableReason(parent,other,35m,null)==null)
+                RoomLink(row,T("Grant 35 to the reading room","Выделить читальне 35"),()=>ActionAtDesk(()=>
+                {
+                    _simulator.AllocateBranchBudget(parent,other,35m,null);
+                    return T("Berlin received 35.","Берлин получил 35.");
+                })).Name="desk-grant";
+            if(!_world.IsDissolved(other))
+                RoomLink(row,local ? T("Run Novopolotsk","Управлять группой в Новополоцке")
+                    : T("Run the Berlin room","Управлять читальней в Берлине"),()=>
+                {
+                    for(int i=0;i<_organizationSelector.ItemCount;i++)
+                        if(_organizationSelector.GetItemMetadata(i).AsString()==other.Value.ToString())
+                        {
+                            OnOrganizationSelected(i);
+                            OpenStandMinutes();
+                            return;
+                        }
+                }).Name="desk-switch";
+            if(!local || count==3) return;
+        }
+        if(_simulator.NextArchiveLetter(group.Id) is { } offer)
+        {
+            var issue=_world.CommunityEvents.Single(e=>e.Id==offer.Source);
+            var to=local ? T("Send to Novopolotsk","Отправить в Новополоцк") : T("Send to Berlin","Отправить в Берлин");
+            var date=MatchDate(issue.EventDate);
+            RoomLink(row,to+"   /   "+date,()=>ActionAtDesk(()=>
+            {
+                _simulator.PostArchiveLetter(group.Id,offer);
+                return LetterText(offer);
+            })).Name="desk-post";
+            OverviewLabel(box,T("A copy only. The original stays here. Send by ","Оригинал останется здесь. Отправить копию до ")+
+                MatchDate(DateOnly.FromDayNumber(Math.Min(DateOnly.MaxValue.DayNumber,issue.EventDate.DayNumber+28))),17,Ink);
+        }
+        else if(local)
+        {
+            if(_world.CommunityEvents.FirstOrDefault(e=>e.OrganizationId==group.Id && e.Kind==CommunityEventKind.Culture &&
+                e.Outcome==null) is { } pending)
+                OverviewLabel(box,T("Berlin story evening","Вечер историй в Берлине")+"    /    "+MatchDate(pending.EventDate),
+                    17,Ink).Name="desk-pending";
+            else if(_simulator.NextRoomEvening(group.Id) is { } next)
+            {
+                var date=MatchDate(next.Date);
+                var pay=RoomLink(row,T("Berlin story evening","Вечер историй в Берлине")+"   /   "+date+"   /   −"+Money(next.Cost),
+                    ()=>ActionAtDesk(()=>
+                    {
+                        _simulator.ScheduleCommunityEvent(group.Id,CommunityEventKind.Culture,CommunityEventScale.Local,next.Date,null);
+                        return date;
+                    }));
+                pay.Name="desk-book";
+                pay.Disabled=next.Funding[0].UnavailableReason!=null;
+                OverviewLabel(box,T("Local cash ","Местная касса ")+Money(group.Cash)+T(" · Nina and another reader must attend.",
+                    " · Нужны Нина и ещё один читатель."),17,Ink);
+            }
+        }
+        else if(count<2)
+            OverviewLabel(box,T("Send copies from two local story evenings with Katsiaryna. Leave a week after the first letter. No return to the stand is required.",
+                "Вышлите копии с двух вечеров историй с Кацяриной. После письма нужна неделя. Возвращаться на трибуну необязательно."),17,Ink);
+        else
+        {
+            foreach(var autonomy in new[]{BranchAutonomy.Supervised,BranchAutonomy.SelfGoverning})
+            {
+                var share=BranchPolicy.RemittancePercent(autonomy);
+                var tag=autonomy==BranchAutonomy.Supervised ? T("HQ oversight","Под контролем штаба") : T("Local control","Самоуправление");
+                var open=RoomLink(row,tag+" · "+share+"%",()=>ActionAtDesk(()=>
+                    _simulator.FoundBranch(parent,ArchiveLetter.Site,ArchiveLetter.Curator,autonomy)
+                        ? T("Reading room founded.","Читальня открыта.") : T("No majority or too few founders.","Не хватило голосов или учредителей.")));
+                open.Name="desk-"+autonomy;
+                open.Disabled=_simulator.FoundingUnavailableReason(parent,ArchiveLetter.Site,ArchiveLetter.Curator,autonomy)!=null;
+            }
+            OverviewLabel(box,T("Vote on a branch led by Nina. Three readers must agree. Choose the share of dues for HQ.",
+                "Голосование за отделение во главе с Ниной. Нужны три читателя. Выберите долю взносов для штаба."),17,Ink);
+        }
     }
 
     private void ReadAssemblyRoll()

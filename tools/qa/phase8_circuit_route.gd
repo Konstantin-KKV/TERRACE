@@ -35,6 +35,10 @@ func run() -> void:
     var lower:=OS.get_cmdline_user_args().has("--second")
     var target := ("Slutsk" if lower else "Minsk") if by_region else "Dresden" if de else "Niš" if rs else "Alto Cobre" if inland else "Belvarre"
     var alias := ("Слуцк" if lower else "Минск") if by_region else "Дрезден" if de else "Ниш" if rs else "Альто-Кобре" if inland else "Бельвар"
+    var overseas:=by_region and OS.get_cmdline_user_args().has("--letters")
+    if overseas:
+        target="Novopolotsk"
+        alias="Новополоцк"
     var count := 12 if by_region else 67 if linked else 48 if de else 19 if rs else 12 if inland else 8
     var menu := str(ProjectSettings.get_setting("application/run/main_scene"))
     change_scene_to_file(menu)
@@ -87,6 +91,12 @@ func run() -> void:
     var loaded := await read_pointer_save()
     if not check(loaded.get("CurrentDate")=="2026-07-03" and loaded.get("CircuitOrigin")==origin and loaded.SelectedOrganizationId==origin.Group, "Regional reload drift"):return
     if not await capture("05-reloaded.png"):return
+    if overseas:
+        if not await check_letters(loaded,lower):return
+        print("GODOT ARCHIVE LETTERS PASS ",choose("EN","RU")," ",root.size," local=",lower,
+            " copies=2 readers=3 grant=35 reply=1 reload=2")
+        root.close_requested.emit()
+        return
     if by_region and OS.get_cmdline_user_args().has("--minutes"):
         if not await check_minutes(loaded,lower):return
         print("GODOT COMPACT PASS ",choose("EN","RU")," ",root.size," start=",target," evenings=2 cost=70 reload=2 ", "held" if lower else "returned")
@@ -316,3 +326,67 @@ func check_minutes(loaded:Dictionary,lower:bool)->bool:
     if not await click("first-compact",true):return false
     for tick in 7:await process_frame
     return await capture("12-opening.png")
+
+func check_letters(start:Dictionary,local:bool)->bool:
+    var owner:String=start.SelectedOrganizationId
+    if not await click("front-compact",true):return false
+    for tick in 9:await process_frame
+    if not check(named_control("archive-desk")!=null and named_control("desk-post")==null,"No desk or free copy"):return false
+    if not await capture_folio("06-letter.png",named_control("archive-desk")):return false
+    for copy in 2:
+        if not await click("stand-book",true):return false
+        if not check(named_control("desk-post")==null,"Unfinished event was circulated"):return false
+        for week in 3:
+            if not await click("campaign-advance-week",true):return false
+            for tick in 9:await process_frame
+        if not await click("desk-post",true):return false
+        var sent:=await read_pointer_save()
+        if not check(sent.FormatVersion==121 and sent.ArchiveLetters.size()==copy+1 and
+            sent.Characters.filter(func(c):return c.Locality=="Berlin").size()==(1 if copy==0 else 3) and
+            sent.Transactions.filter(func(t):return t.Source==owner and t.Category=="Community event" and t.Amount==-35).size()==copy+1,
+            "Unexpected readership, format or local charge"):return false
+        if not await click("stand-keep",true):return false
+        if not await capture_folio("07-first.png" if copy==0 else "08-election.png",named_control("archive-desk")):return false
+    if not await click("desk-SelfGoverning" if local else "desk-Supervised",true):return false
+    var vote:=await read_pointer_save()
+    var branches:Array=vote.RegionalBranches.filter(func(b):return b.SiteId=="novopolotsk-berlin")
+    if not check(branches.size()==1 and branches[0].Autonomy==int(local),"Missing branch or wrong authority"):return false
+    var id:String=branches[0].BranchOrganizationId
+    var members:Array=vote.Organizations.filter(func(o):return o.Id==id)
+    if not check(members.size()==1 and members[0].Members.size()==3 and members[0].Cash==0 and
+        members[0].Locality=="Berlin","Unexpected local enrollment or free money"):return false
+    if not await click("desk-grant",true) or not await click("desk-switch",true):return false
+    for tick in 8:await process_frame
+    if not await capture_folio("09-room.png",named_control("archive-desk")):return false
+    if not await click("desk-book",true):return false
+    var order:=await read_pointer_save()
+    if not check(order.SelectedOrganizationId==id and named_control("desk-pending")!=null and
+        order.Transactions.filter(func(t):return t.Source==id and t.Category=="Community event" and t.Amount==-35).size()==1,
+        "Expected local budget and one payment"):return false
+    for week in 2:
+        if not await click("campaign-advance-week",true):return false
+        for tick in 9:await process_frame
+    if not await click("desk-post",true) or not await click("desk-switch",true):return false
+    for tick in 8:await process_frame
+    if not await capture_folio("10-return.png",named_control("archive-desk")):return false
+    var result:=await read_pointer_save()
+    if not check(result.ArchiveLetters.size()==3 and result.ArchiveLetters[2].Edition==2 and
+        result.History.filter(func(r):return r.Type=="BerezinaArchiveLetter").size()==3 and
+        result.StandMinutes.filter(func(m):return m.Group.Value==owner).all(func(m):return m.Result==2),
+        "The archive forced a return or lost an edition"):return false
+    if not await click("campaign-load-command",true):return false
+    var until:=Time.get_ticks_msec()+20000
+    while Time.get_ticks_msec()<until:
+        if named_control("campaign-status").text==choose("Campaign loaded.","Кампания загружена."):break
+        await process_frame
+    if not check(named_control("campaign-status").text==choose("Campaign loaded.","Кампания загружена."),"Load failed"):return false
+    if not await click("nav-group",true) or not await click("council-open-roll",true):return false
+    for tick in 8:await process_frame
+    if not await click("archive-edition-Reply",true):return false
+    for tick in 7:await process_frame
+    var detail:=named_control("archive-selected-detail") as Label
+    if not check(detail!=null and choose("Berlin programme","берлинскую программку") in detail.text,"Reply missing"):return false
+    var loaded:=await read_pointer_save()
+    if not check(loaded.ArchiveLetters==result.ArchiveLetters and loaded.Transactions==result.Transactions and
+        loaded.RegionalBranches==result.RegionalBranches,"Correspondence or budget changed on reload"):return false
+    return await capture("11-file.png")

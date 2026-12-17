@@ -42,6 +42,10 @@ public sealed partial class CampaignSimulator
             _world.CurrentDate.DayNumber<=DateOnly.MaxValue.DayNumber-lead;lead++)
         {
             var date=_world.CurrentDate.AddDays(lead);
+            // Suggest an eligible second issue. The ordinary community scheduler
+            // still accepts any valid local date, including an earlier gathering.
+            if(id==ArchiveLetter.Home.Group && _world.ArchiveLetters is [{On:var first}] &&
+                date.DayNumber-first.DayNumber<7) continue;
             if(CommunityCalendarReason(group,CommunityEventKind.Culture,date,2)!=null) continue;
             return PreviewCommunityEvent(id,CommunityEventKind.Culture,CommunityEventScale.Local,date);
         }

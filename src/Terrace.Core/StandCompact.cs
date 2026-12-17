@@ -94,10 +94,11 @@ public sealed partial class WorldState
         _standDecisions[entry.Group]=entry;
         if(!restore) History.Add(entry.Evidence());
     }
-    public bool CollectivePaused(OrganizationId id) => Compact(id) is { } minute && !minute.Permits();
+    public bool CollectivePaused(OrganizationId id) => Compact(id) is { } minute && !minute.Permits()
+        || OverseasRoom()?.BranchOrganizationId==id;
     public bool TakesGroupPlace(OrganizationId id,CharacterId person)
     {
-        if(Compact(id) is not { } entry) return true;
+        if(Compact(id) is not { } entry) return OverseasRoom()?.BranchOrganizationId!=id;
         if(!entry.Permits()) return false;
         var voice=StandCompact.Charters[id].Voice(person);
         if(voice==StandVoice.Hold) return false;

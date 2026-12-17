@@ -223,10 +223,13 @@ public partial class MainScene
             _foundingRoll.Text = BiographyText(
                 $"Founders required  {BranchPolicy.MinimumFounders}    /    Known locals  {site.KnownLocals.Count}    /    Eligible leaders  {leaders}",
                 $"Нужно учредителей  {BranchPolicy.MinimumFounders}    /    Знакомых в городе  {site.KnownLocals.Count}    /    Подходящих руководителей  {leaders}");
-            Fill(_siteSelector, view.Sites.Select(item => (_russian && item.SiteId==MillhavenLetter.Site
+            Fill(_siteSelector, view.Sites.Select(item => (_russian && item.SiteId==ArchiveLetter.Site
+                ? "Берлин · читальня на Шпрее" : _russian && item.SiteId==MillhavenLetter.Site
                 ? "Миллхейвен · читальня" : _russian && item.SiteId == BranchPolicy.Kalinovka
                 ? "Калиновка · клуб депо" : $"{item.Locality} ({item.Venue})", item.SiteId)), _siteId);
-            lines.Add(_russian && site.SiteId==MillhavenLetter.Site
+            lines.Add(_russian && site.SiteId==ArchiveLetter.Site
+                ? "Три читателя хранят в Берлине программки из Новополоцка. На выборах выдвинули местного хранителя архива."
+                : _russian && site.SiteId==MillhavenLetter.Site
                 ? "Читатели двух программ познакомились с Эриком на вечерах историй в Миллхейвене."
                 : _russian && site.SiteId == BranchPolicy.Kalinovka
                 ? "Калиновка · два часа до стадиона. Местные болельщики Red Stars ездят вместе на каждый домашний матч."

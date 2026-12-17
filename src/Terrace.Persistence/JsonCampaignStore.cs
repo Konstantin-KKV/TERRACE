@@ -147,7 +147,8 @@ public sealed partial class JsonCampaignStore
     internal const int ReaderVersion = 118;
     internal const int MatchbookVersion = 119;
     internal const int StandCompactVersion = 120;
-    public const int CurrentFormatVersion = StandCompactVersion;
+    internal const int ArchiveLetterVersion = 121;
+    public const int CurrentFormatVersion = ArchiveLetterVersion;
 
     private static bool UsesTypefaces(WorldState world) => world.StandDesigns.Any(d =>
         d.Revisions.Any(r => r.Layers.Any(l => l.Typeface != StandTypeface.Campaign)));
@@ -184,7 +185,9 @@ public sealed partial class JsonCampaignStore
             MillhavenLetters = world.MillhavenLetters.Count==0 ? null : world.MillhavenLetters,
             ArchiveRequest = world.ArchiveRequest,
             StandMinutes = world.StandMinutes.Count==0 ? null : world.StandMinutes.ToList(),
-            FormatVersion = world.StandMinutes.Count!=0 ? StandCompactVersion
+            ArchiveLetters = world.ArchiveLetters.Count==0 ? null : world.ArchiveLetters.ToList(),
+            FormatVersion = world.ArchiveLetters.Count!=0 ? ArchiveLetterVersion
+                : world.StandMinutes.Count!=0 ? StandCompactVersion
                 : world.Career?.HasMatchbook == true ? MatchbookVersion
                 : world.ArchiveRequest!=null ? ReaderVersion
                 : world.MillhavenLetters.Count!=0 ? MillhavenVersion
@@ -822,6 +825,7 @@ public sealed partial class JsonCampaignStore
             throw new InvalidDataException("Invalid companion country or format.");
         if (snapshot.CircuitOrigin != null) world.BindCircuit(snapshot.CircuitOrigin,snapshot.LinkedCircuit);
         RestoreStandMinutes(snapshot,world);
+        RestoreArchiveLetters(snapshot,world);
         ValidateSymbols(world,snapshot.FormatVersion);
         if (UsesTypefaces(world) ? snapshot.FormatVersion < TypefaceVersion : snapshot.FormatVersion == TypefaceVersion)
             throw new InvalidDataException("Missing lettering style or incompatible format.");
@@ -1561,6 +1565,8 @@ public sealed partial class JsonCampaignStore
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         public InterruptedSeason? Interruption { get; init; }
         public List<StandMinute>? StandMinutes { get; init; }
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public List<ArchiveLetter>? ArchiveLetters { get; init; }
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         public List<CoastAgreement>? CoastAgreements { get; init; }
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
