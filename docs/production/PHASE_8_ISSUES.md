@@ -164,3 +164,4 @@ One fictional pilot has a fully signed cultural and civic print comparison. Othe
 - V181 fixed a bypass of personal health at the home gate. Changed-policy home refunds, reallocation at a new ground, transferability and general seating inventory remain separate checks.
 - V182 preserved the previous venue and receipt. Unbooked dates, ordinary seating inventory and reassignment to a different person remain outside this refund. V181 received a verified push at da3f810.
 - V183 moved price motions from the narrow ticket to the stand column. The dated rate is a fictional local tariff. Ticket transfer to another person, seating inventory and the attendance response still need further work.
+- V184 corrected an untranslated credential message. An approved personal reply currently requires a paid home reservation, a prior group pledge and a credential. The public association summary still omits independent admissions.

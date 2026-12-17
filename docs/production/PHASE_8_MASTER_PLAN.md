@@ -699,3 +699,5 @@ V181 verifies P8-204 on the recurring regional calendars. Next apply the paid-da
 V182 extends the home contract to the founding pyramid. P8-205, P8-207 and P8-769 retain remaining seat, transfer, atmosphere and allocation work. Next exercise the price half of P8-206.
 
 V183 closes the scoped lawful representation checks for price and quota, paired with V180. Next address the difference between group boycott and personal access.
+
+V184 verified ordinary access independently of group participation. Next include unique paid visits and returns in the evidence available to institutions.

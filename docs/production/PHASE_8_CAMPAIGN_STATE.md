@@ -525,3 +525,7 @@ The registers have 169 implemented (104 scoped passes and 65 to recheck), 558 pa
 ## Through dd14b23
 
 274 implemented (223 scoped passes and 51 to recheck), 515 partial and one blocked. 1,811 tests passed. Next split independent attendance and the group pledge after an approved boycott.
+
+## Through f96c89b
+
+275 implemented (224 scoped passes and 51 to recheck), 514 partial and one blocked. 1,815 tests passed. Next connect paid home admissions and returns to the association review.

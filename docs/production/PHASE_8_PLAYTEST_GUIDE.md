@@ -484,3 +484,7 @@ Use Mikhail before the opening home fixture. Reserve after buying a three-date p
 ### Price vote
 
 With Faixa de Pano, book the opening home display on 11 July. Try the two price proposals separately. Open the following morning's reply and check the link to the original display receipt. Switch to the personal career and compare the price with and without a club card. Book and advance to 19 July. After three or more supporters actually attend, try the deeper cut on 25 July for the next home match.
+
+### Two signatures and one separate seat
+
+Start the ownership change with North Stand Collective. On 4 July recruit Dmitri, register the group and order the home display. In Mikhail’s career obtain a card and pay for 10 July. In group mode pass the boycott, then return to the career and save. Try each reply separately. Compare the reserved hours, the passport, the count at the gate and the local policy after the game.

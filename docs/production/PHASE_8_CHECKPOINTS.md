@@ -269,3 +269,4 @@ This history records exact implementation revisions in subsequent evidence commi
 | 9d055c5 | [Personal home seasons](../qa/PHASE_8_HOME_BOOK.md) | 423 + 1,368 tests, 18 observer checks, 4 final native runs |
 | 8aa048d | [Gate change and refunds](../qa/PHASE_8_HOME_ACCESS.md) | 423 + 1,375 tests, 18 observer checks, 8 native runs |
 | dd14b23 | [Home price vote](../qa/PHASE_8_HOME_PRICES.md) | 423 + 1,388 tests, 18 observer checks, 6 native runs |
+| f96c89b | [Personal reply](../qa/PHASE_8_BOYCOTT_REPLY.md) | 423 + 1,392 tests, 18 observer checks, 6 native runs |
