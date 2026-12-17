@@ -9,6 +9,12 @@ public sealed record TurnaBracket(ClubId[] LeagueOrder,TurnaRound[] Rounds,ClubI
 public sealed partial record LeagueCalendar
 {
     public const string Turna="terrace-turna";
+    // A group can send one person when the short playoff window opens.
+    // A single costs more per head than sharing the four-seat block.
+    public const string PlayoffSeat = "playoff-seat";
+    public const string PlayoffFare = "One bus seat for the stand";
+    public static decimal BusBlock(int kilometres) => 32m + kilometres * .38m;
+    public static decimal SingleSeat(int kilometres) => BusBlock(kilometres) * .30m;
     public const string PlayoffRecord="PromotionPlayoffDraw";
     public bool TurnaPlayoff=>Code==11;
 

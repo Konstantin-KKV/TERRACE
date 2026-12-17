@@ -67,7 +67,9 @@ public partial class MainScene
         var strips = new Dictionary<string, ColorRect>();
         var club = _world.Clubs[group.ClubId];
         var livery = TerraceDesign.ResolveClubTheme(club);
-        var selected = fares.Where(q => q.UnavailableReason == null).OrderBy(q => q.Option.Cost).FirstOrDefault() ?? fares[0];
+        var selected = fares.Where(q => q.UnavailableReason == null)
+            .OrderBy(q => q.Option.Id == LeagueCalendar.PlayoffSeat && q.EligibleRoster > 1)
+            .ThenBy(q => q.Option.Cost).FirstOrDefault() ?? fares[0];
         var compact = fares.Length > 3;
         var columns = Columns(row, compact ? 8 : 18);
         columns.SizeFlagsHorizontal = SizeFlags.ExpandFill;
@@ -113,7 +115,7 @@ public partial class MainScene
         foreach (var fare in fares.Where(item => item.UnavailableReason == null))
         {
             var pay = AddMatchdayBookingButton(summary, fixture, fare, "travel-pay");
-            if (fares.Length == 2 && fare.Option.Id is LeagueCalendar.LocalBus or MatchdayPlanCatalog.AwayRail or MatchdayPlanCatalog.AwayCharter)
+            if (fare.Option.Id == LeagueCalendar.PlayoffSeat || fares.Length == 2 && fare.Option.Id is LeagueCalendar.LocalBus or MatchdayPlanCatalog.AwayRail or MatchdayPlanCatalog.AwayCharter)
             {
                 pay.AccessibilityName = pay.Text;
                 pay.Text = Ui("matchday-book-dated", Money(fare.Option.Cost), TravelOrStandName(fare.Option.Id), MatchDate(fixture.Date));
@@ -158,7 +160,10 @@ public partial class MainScene
             var limitation = MatchdayBookingReason(quote.UnavailableReason, fixture, quote);
             var simpler = fares.Where(q => q.UnavailableReason == null && q.ProjectedAttendance == count && q.Option.Cost < quote.Option.Cost)
                 .OrderBy(q => q.Option.Cost).FirstOrDefault();
-            note.Text = limitation ?? (simpler != null
+            note.Text = limitation ?? (quote.Option.Id == LeagueCalendar.PlayoffSeat
+                ? BiographyText("Only one travels. The group cannot add more places later.",
+                    "Едет один человек. Докупить места для группы потом нельзя.")
+                : simpler != null
                 ? BiographyText($"Save {Money(quote.Option.Cost - simpler.Option.Cost)} with {OptionLabel(simpler.Option.Id)} for the same forecast.",
                     $"{OptionLabel(simpler.Option.Id)} дешевле на {Money(quote.Option.Cost - simpler.Option.Cost)} при той же явке по прогнозу.")
                 : string.Empty);
@@ -175,6 +180,7 @@ public partial class MainScene
             var option = fare.Option;
             var key = AddButton(column, fares.Length <= 2 ? OptionLabel(option.Id) : option.Id switch
             {
+                LeagueCalendar.PlayoffSeat => BiographyText("One seat", "Одно место"),
                 LeagueCalendar.LocalBus => BiographyText("Bus", "Рейсовый"),
                 MatchdayPlanCatalog.AwayRail => BiographyText("Train", "Поезд"),
                 MatchdayPlanCatalog.AwayCharter => BiographyText("Minibus", "Микроавтобус"),
@@ -478,6 +484,7 @@ public partial class MainScene
 
     private string TravelOrStandName(string optionId) => optionId switch
     {
+        LeagueCalendar.PlayoffSeat => BiographyText("1 bus seat", "1 место"),
         LeagueCalendar.LocalBus => BiographyText("Local bus", "Рейсовый автобус"),
         MatchdayPlanCatalog.AwayRail or MatchdayPlanCatalog.InternationalRail => BiographyText("Train", "Поезд"),
         CombinedTravel.Domestic or CombinedTravel.International => BiographyText("Combined fare", "Сборный тариф"),

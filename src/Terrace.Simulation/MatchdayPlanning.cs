@@ -55,12 +55,15 @@ public static class MatchdayPlanCatalog
             "One booking for the whole party, using complete transport allocations.");
     }
 
+    public static MatchdayPlanOption Representative { get; } = new(LeagueCalendar.PlayoffSeat,LeagueCalendar.PlayoffFare,
+        MatchdayVenue.Away,18m,1,"One scheduled bus seat paid from the group treasury.");
+
     public static MatchdayPlanOption SharedBus { get; } = new(LeagueCalendar.LocalBus,LeagueCalendar.BusFare,
         MatchdayVenue.Away,60m,LeagueCalendar.BusSeats,"A block of four places on a regular bus.");
 
     public static MatchdayPlanOption? Find(string optionId) =>
         PilotOptions.Concat(CrossBorderOptions).Append(NationalOption).Append(Fleet).Append(ForeignFleet)
-            .Append(Combined).Append(ForeignCombined).Append(SharedBus).SingleOrDefault(option => string.Equals(option.Id, optionId, StringComparison.Ordinal));
+            .Append(Combined).Append(ForeignCombined).Append(SharedBus).Append(Representative).SingleOrDefault(option => string.Equals(option.Id, optionId, StringComparison.Ordinal));
 }
 
 /// <summary>
@@ -399,7 +402,7 @@ public sealed partial class CampaignSimulator
             MatchdayPlanCatalog.InternationalRail => 2,
             _ => 1
         };
-        if (option.Id is LeagueCalendar.LocalBus or MatchdayPlanCatalog.AwayRail or MatchdayPlanCatalog.AwayCharter or MatchdayPlanCatalog.AwayFleet or CombinedTravel.Domestic
+        if (option.Id is LeagueCalendar.LocalBus or LeagueCalendar.PlayoffSeat or MatchdayPlanCatalog.AwayRail or MatchdayPlanCatalog.AwayCharter or MatchdayPlanCatalog.AwayFleet or CombinedTravel.Domestic
             && RegionalJourneyFor(owner, fixture) is { } route)
             return route.BookingDays;
         return option.Venue == MatchdayVenue.Away ? Math.Max(transport, InternationalVisitBookingDays(fixture, owner)) : transport;
@@ -533,9 +536,10 @@ public sealed partial class CampaignSimulator
         var filed = MatchdayPlanRecord(organization.Id, fixture.Id);
         var count = organization.Members.Count > CombinedTravel.SmallSeats ? FixtureRoster(organization, fixture).Count : 0;
         var offers = count > CombinedTravel.SmallSeats || filed?.OptionId == fleet.Id ? regular.Append(fleet) : regular;
-        // Mixed allocations include rail blocks. The bus and the two
-        // charter sizes are the only group options on road itineraries.
-        if (byRoad) return offers;
+        // Mixed offers include rail blocks. On a Turna playoff road journey
+        // a single representative can take a bus seat instead of a block.
+        if (byRoad) return LeagueCalendar.IsPlayoffGame(fixture) && _world.CircuitOrigin?.Key==LeagueCalendar.Turna
+            ? offers.Append(MatchdayPlanCatalog.Representative) : offers;
         if (filed is not null) return filed.OptionId == mixed.Id ? offers.Append(mixed) : offers;
         if (CombinedTravel.ForRoster(mixed.Id, count) is null) return offers;
         var bundle = QuoteMatchdayOption(organization, mixed, fixture);
@@ -578,7 +582,7 @@ public sealed partial class CampaignSimulator
             int units = Math.Max(1, (count + seats - 1) / seats);
             return option with { Capacity = units * seats, Cost = rates.Quote(each * units, true) };
         }
-        var price = fixture is not null && option.Id is LeagueCalendar.LocalBus or MatchdayPlanCatalog.AwayRail or MatchdayPlanCatalog.AwayCharter
+        var price = fixture is not null && option.Id is LeagueCalendar.LocalBus or LeagueCalendar.PlayoffSeat or MatchdayPlanCatalog.AwayRail or MatchdayPlanCatalog.AwayCharter
             && RegionalJourneyFor(organization.Id, fixture.Id) is { } route ? route.Fare(option.Id) : option.Cost;
         return option with { Cost = rates.Quote(price, option.Id != MatchdayPlanCatalog.HomeBanner) };
     }

@@ -48,6 +48,8 @@ public sealed partial class PersonalCareerPersistenceTests
         var mode=bus ? LeagueCalendar.LocalBus : MatchdayPlanCatalog.AwayRail;
         var privateMode=bus ? PersonalTravel.AwayBus : PersonalTravel.AwayRail;
         var cost=sim.PreviewMatchdayOptions(party,f.Id);
+        Assert.DoesNotContain(cost,p=>p.Option.Id==LeagueCalendar.PlayoffSeat);
+        Assert.Throws<InvalidOperationException>(()=>sim.ConfirmMatchdayPlan(party,f.Id,LeagueCalendar.PlayoffSeat));
         var block=Assert.Single(cost,q=>q.Option.Id==mode);
         Assert.Contains(cost,q=>q.Option.Id==MatchdayPlanCatalog.AwayCharter);
         var oldSequence=w.IdentifierSequence;
@@ -79,6 +81,68 @@ public sealed partial class PersonalCareerPersistenceTests
         if(ordinary.UnavailableReason==null) Assert.Equal(ordinary.Cost,Assert.Single(loaded.Career!.Trips).Cost);
         Assert.Equal(after.RegionalJourneyFor(party,f.Id)!.Kilometres,ordinary.Kilometres);
         Console.WriteLine($"TURNA TRIP {start} to {host} mode={mode} cost={booking.Cost} private={ordinary.Cost} h={ordinary.Hours} open={ordinary.UnavailableReason==null}");
+    }
+
+    [Fact]
+    public void Turna_a_short_window_can_fund_one_bus_seat_without_a_second_debit_or_a_full_coach()
+    {
+        var g=EditorialRegister.Group(1119);
+        var w=CircuitStarts.CreateCountry(CircuitStarts.Turkiye,99,g);
+        CampaignSimulator.ForLivePilot(w).AdvanceTo(new DateOnly(2027,5,19));
+        var match=w.Fixtures.Single(LeagueCalendar.IsTurnaFinal);
+        var club=match.AwayClubId;
+        var party=w.Organizations.Values.Single(o=>o.ClubId==club);
+        w.SelectOrganization(party.Id);
+        var game=CampaignSimulator.ForLivePilot(w);
+        var routes=game.PreviewMatchdayOptions(party.Id,match.Id);
+        var seat=Assert.Single(routes,r=>r.Option.Id==LeagueCalendar.PlayoffSeat);
+        var regular=Assert.Single(routes,r=>r.Option.Id==LeagueCalendar.LocalBus);
+        Assert.Equal(1,seat.Option.Capacity);
+        Assert.Equal(1,seat.ProjectedAttendance);
+        Assert.Equal(regular.BookingDays,seat.BookingDays);
+        Assert.InRange(seat.Option.Cost,regular.Option.Cost/4+.01m,regular.Option.Cost-.01m);
+        var receipt=game.ConfirmMatchdayPlan(party.Id,match.Id,LeagueCalendar.PlayoffSeat);
+        var paid=CoastsLoad(w);
+        var sim=CampaignSimulator.ForLivePilot(paid);
+        Assert.Equal(seat.BalanceAfter,paid.Organizations[party.Id].Cash);
+        Assert.Throws<InvalidOperationException>(()=>sim.ConfirmMatchdayPlan(party.Id,match.Id,LeagueCalendar.LocalBus));
+        Assert.Single(paid.Transactions,t=>t.Id==receipt.TransactionId && t.Amount==-seat.Option.Cost);
+        WithSave(path=>
+        {
+            var storage=new JsonCampaignStore();
+            storage.Save(paid,path);
+            var baseline=File.ReadAllText(path);
+            void Reject(Action<JsonNode,JsonNode> edit)
+            {
+                var j=JsonNode.Parse(baseline)!;
+                var bill=j["Transactions"]!.AsArray().Single(t=>t!["Id"]!.GetValue<Guid>()==receipt.TransactionId)!;
+                var ticket=j["MatchdayPlans"]!.AsArray().Single(t=>t!["TransactionId"]!.GetValue<Guid>()==receipt.TransactionId)!;
+                edit(ticket,bill);
+                File.WriteAllText(path,j.ToJsonString());
+                Assert.Throws<InvalidDataException>(()=>storage.Load(path));
+            }
+            Reject((ticket,_)=>ticket["Capacity"]=4);
+            Reject((ticket,bill)=>{ticket["Cost"]=1;bill["Amount"]=-1;});
+            Reject((ticket,_)=>ticket["OptionId"]=LeagueCalendar.LocalBus);
+        });
+        var cancel=CoastsLoad(w);
+        CampaignSimulator.ForLivePilot(cancel).CancelAwayTravel(party.Id,match.Id);
+        var cancelled=CoastsLoad(cancel);
+        var fork=CampaignSimulator.ForLivePilot(cancelled);
+        Assert.NotNull(fork.CancelledMatchdayPlanFor(party.Id,match.Id));
+        Assert.Throws<InvalidOperationException>(()=>fork.ConfirmMatchdayPlan(party.Id,match.Id,LeagueCalendar.PlayoffSeat));
+        fork.AdvanceTo(match.Date);
+        Assert.Null(fork.CancelledMatchdayPlanFor(party.Id,match.Id)!.Outcome);
+        sim.AdvanceTo(match.Date);
+        var arrived=CoastsLoad(paid);
+        var result=CampaignSimulator.ForLivePilot(arrived).MatchdayPlanFor(party.Id,match.Id)!.Outcome!;
+        Assert.Single(result.Attendees);
+        Assert.Equal(result.EligibleRoster-1,result.LeftBehind.Count);
+        Assert.Contains(result.Attendees.Single(),party.Members.Keys);
+        Assert.Single(arrived.Transactions,t=>t.Id==receipt.TransactionId);
+        Assert.Equal(match.VenueId,arrived.GuestSectors[match.Id].Ground);
+        Assert.Single(arrived.GuestSectors[match.Id].Orders,o=>o.Payment==receipt.TransactionId && o.Guaranteed==1);
+        Console.WriteLine($"TURNA DELEGATE cost={seat.Option.Cost} cash={party.Cash} block={regular.Option.Cost} seats=1/{result.EligibleRoster}");
     }
 
     [Theory]
@@ -181,7 +245,8 @@ public sealed partial class PersonalCareerPersistenceTests
                 {
                     branch.SelectOrganization(party);
                     var sim=CampaignSimulator.ForLivePilot(branch);
-                    var bargain=sim.PreviewMatchdayOptions(party,final.Id).OrderBy(o=>o.Option.Cost).First();
+                    var bargain=sim.PreviewMatchdayOptions(party,final.Id).Where(o=>o.Option.Id!=LeagueCalendar.PlayoffSeat)
+                        .OrderBy(o=>o.Option.Cost).First();
                     // Separate funded fixture from the organic campaign. A broke party
                     // must not buy places or leave a receipt behind in either ledger.
                     if(bargain.BalanceAfter < 0)

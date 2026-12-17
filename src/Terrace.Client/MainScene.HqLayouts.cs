@@ -327,7 +327,7 @@ public partial class MainScene
                 ?? GD.Load<Texture2D>("res://art/supporter-register.jpg"),0,486,362,202,.72f);
             var trip = away == null ? null : game._simulator.MatchdayPlanFor(group.Id,away.Id);
             var road = away != null && (trip != null
-                ? trip.OptionId is LeagueCalendar.LocalBus or MatchdayPlanCatalog.AwayCharter or MatchdayPlanCatalog.AwayFleet or MatchdayPlanCatalog.InternationalCoach or MatchdayPlanCatalog.InternationalFleet
+                ? trip.OptionId is LeagueCalendar.LocalBus or LeagueCalendar.PlayoffSeat or MatchdayPlanCatalog.AwayCharter or MatchdayPlanCatalog.AwayFleet or MatchdayPlanCatalog.InternationalCoach or MatchdayPlanCatalog.InternationalFleet
                 : CityJourneyRegistry.RegularBus(World,club.Id,away));
             if ((road ? CoachPrint() ?? Art("world_ground_gate") :
                     Cut("prod_hq",477,724,292,109) ?? Art("world_station_platform")) is { } travel)

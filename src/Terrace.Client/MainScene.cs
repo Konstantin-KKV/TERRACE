@@ -1147,6 +1147,7 @@ public partial class MainScene : Control
     private string OptionLabel(string optionId) => optionId switch
     {
         MatchdayPlanCatalog.HomeBanner => Ui("banner"),
+        LeagueCalendar.PlayoffSeat => BiographyText("One bus seat for the stand","Одно место для представителя"),
         LeagueCalendar.LocalBus => BiographyText("Reserved bus seats","Места в рейсовом автобусе"),
         MatchdayPlanCatalog.AwayRail => Ui("rail"),
         MatchdayPlanCatalog.AwayCharter => Ui("coach"),

@@ -69,7 +69,7 @@ public partial class MainScene
         var key = journey && !bus && plan?.Cancellation == null && (rail || plan == null)
             ? (rail ? "world_station_platform" : "world_station_hall") : "world_ground_gate";
         Texture2D print = journey && plan?.Cancellation == null &&
-            (bus || plan?.OptionId is LeagueCalendar.LocalBus or MatchdayPlanCatalog.AwayCharter or MatchdayPlanCatalog.InternationalCoach or MatchdayPlanCatalog.AwayFleet or MatchdayPlanCatalog.InternationalFleet
+            (bus || plan?.OptionId is LeagueCalendar.LocalBus or LeagueCalendar.PlayoffSeat or MatchdayPlanCatalog.AwayCharter or MatchdayPlanCatalog.InternationalCoach or MatchdayPlanCatalog.AwayFleet or MatchdayPlanCatalog.InternationalFleet
                 or CombinedTravel.Domestic or CombinedTravel.International)
             ? CoachPrint() : null;
         if (game.Result is { } final && mark != null)
@@ -366,6 +366,7 @@ public partial class MainScene
                         "Над сектором подняли наш баннер. На домашней трибуне — "),
                     MatchdayPlanCatalog.AwayRail or MatchdayPlanCatalog.InternationalRail =>
                         BiographyText("On the train to the away end: ", "В гостевом секторе — "),
+                    LeagueCalendar.PlayoffSeat => BiographyText("Representing the group: ", "От группы приехал один человек — "),
                     LeagueCalendar.LocalBus => BiographyText("On the scheduled bus: ", "Рейсовым автобусом приехали — "),
                     CombinedTravel.Domestic or CombinedTravel.International =>
                         TravelContract(plan.OptionId, plan.Capacity) + "  ·  ",

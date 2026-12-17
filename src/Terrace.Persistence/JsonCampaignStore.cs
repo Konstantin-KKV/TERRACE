@@ -1515,7 +1515,22 @@ public sealed partial class JsonCampaignStore
         var index=IndexFor(world);
         foreach(var plan in world.MatchdayPlans)
         {
-            bool bus=plan.OptionId==LeagueCalendar.LocalBus;
+            bool solo=plan.OptionId==LeagueCalendar.PlayoffSeat;
+            bool bus=plan.OptionId==LeagueCalendar.LocalBus || solo;
+            if (solo)
+            {
+                if (!turna || index.Fixtures[plan.FixtureId] is not [var game] || !LeagueCalendar.IsPlayoffGame(game) ||
+                    !world.Organizations.TryGetValue(plan.OrganizationId,out var party) ||
+                    CityJourneyRegistry.ForVisitor(world,party.ClubId,game) is not { } pair ||
+                    game.Date.DayNumber-plan.ConfirmedOn.DayNumber<pair.Journey.BookingDays ||
+                    plan.Cost!=world.EconomyAt(party.ClubId,plan.ConfirmedOn,party.Id)
+                        .Quote(LeagueCalendar.SingleSeat(pair.Journey.Kilometres),true) ||
+                    index.History[plan.ConfirmationHistoryId] is not [var record] ||
+                    record.Date!=plan.ConfirmedOn || record.Type!=MatchdayPlanConfirmedHistoryType ||
+                    !record.RelatedEntityIds.SequenceEqual([plan.Id.Value,party.Id.Value,game.Id.Value,plan.TransactionId]) ||
+                    plan.Outcome is {Attendance:>1} || plan.Outcome?.Attendees.Count>1)
+                    throw new InvalidDataException("A single playoff seat needs an eligible route and one paid reservation.");
+            }
             if(!island && !bus && !turna) continue;
             bool local=world.Organizations.TryGetValue(plan.OrganizationId,out var owner) &&
                 index.Fixtures[plan.FixtureId] is [var match] && CityJourneyRegistry.RegularBus(world,owner.ClubId,match);
@@ -1524,10 +1539,11 @@ public sealed partial class JsonCampaignStore
             // Preserve paid Turna rail receipts issued before the corridor restriction.
             if(!bus && !local && !turna) continue;
             var charges=index.Transactions[plan.TransactionId];
-            if(bus && (!local || plan.Venue!=MatchdayVenue.Away || plan.Capacity!=LeagueCalendar.BusSeats ||
+            if(bus && (!local || plan.Venue!=MatchdayVenue.Away || plan.Capacity!=(solo ? 1 : LeagueCalendar.BusSeats) ||
                 charges.Count!=1 || charges[0].Amount!=-plan.Cost || charges[0].Date!=plan.ConfirmedOn ||
                 charges[0].Category!=AwayTravelLedgerCategory || charges[0].Source!=plan.OrganizationId.Value.ToString()) ||
-                charges.Any(t=>t.Destination==LeagueCalendar.BusFare)!=bus)
+                charges.Any(t=>t.Destination==LeagueCalendar.BusFare)!=(bus && !solo) ||
+                charges.Any(t=>t.Destination==LeagueCalendar.PlayoffFare)!=solo)
                 throw new InvalidDataException("Invalid regional bus allocation or receipt.");
         }
         if(world.Career is not { } career) return;
