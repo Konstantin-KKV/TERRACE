@@ -284,6 +284,7 @@ public sealed partial class JsonCampaignStore
     private static bool CareerSubjectMatches(WorldState world, PersonalCareer career, CareerCommitment item) => item.Kind switch
     {
         CareerCommitmentKind.MeetSupporter or CareerCommitmentKind.MatchDebrief or CareerCommitmentKind.ShareHistory or CareerCommitmentKind.Contribute => true, // Validated with their own receipts.
+        CareerCommitmentKind.Mentor => true, // A subject is a private lesson checked against the original work.
         CareerCommitmentKind.VouchForTrainee => ValidSponsorship(world, career, item),
         CareerCommitmentKind.Apply => world.MembershipCandidacies.Any(bid => bid.Id.Value == item.Subject
             && bid.CharacterId == career.CharacterId && bid.OrganizationId == item.OrganizationId && bid.NominatedOn == item.On),

@@ -44,6 +44,8 @@ func run()->void:
     if not await reload_career() or not await click("read-membership",true):return
     if not check(node("office-yes")!=null and node("office-no")==null,"Refusal lost on reload"):return
     if not await click("role-HelpGroup-",true,true):return
+    var target:=root.gui_get_focus_owner()
+    if not check(target!=null and not str(target.name).begins_with("role-"),"Focus moved to a binding role decision"):return
     if not await capture_folio("04-work.png",node("office-yes")):return
     if not retire and not await click("office-yes",true):return
     var done:=await read_pointer_save()

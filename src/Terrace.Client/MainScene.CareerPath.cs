@@ -103,6 +103,8 @@ public partial class MainScene
             else if (commitments[id].FirstOrDefault() is { } role)
                 entries.Add(new(record, StoryKind.Groups, role.Counterpart is { } participant
                     ? (record.Type == GuestConversation.Evidence ? BiographyText("After the trip", "После выезда")
+                        : role.Kind==CareerCommitmentKind.Mentor && role.Subject!=null
+                        ? BiographyText("Taught from my work","Занятие по моей работе")
                         : role.Kind == CareerCommitmentKind.MeetSupporter && role.Subject == null && record.RestrictedTo is { Count: 0 }
                         ? BiographyText("Practice","Занятие") : PersonActionLabel(role.Kind)) + " · " + CharacterName(participant)
                     : CareerRecordText(role, career.CharacterId, record.Description), Commitment: role));
@@ -187,6 +189,7 @@ public partial class MainScene
             ? ready : BiographyText("Study or travel", "Учёба или выезды"));
         PrintLine(file, BiographyText("Editing a fanzine", "Подготовка фанзина"), printSkill
             ? ready : BiographyText("Workshop practice", "Практика в мастерской"));
+        BuildPracticeRegister(file,career);
         var detail = ColumnBody(spread, 1.16f);
         detail.Name = "career-path-detail";
         detail.AddThemeConstantOverride("separation", 7);

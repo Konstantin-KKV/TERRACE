@@ -153,7 +153,8 @@ public sealed partial class JsonCampaignStore
     internal const int OralHistoryVersion = 124;
     internal const int CivilPostingVersion = 125;
     internal const int OfficePreferenceVersion = 126;
-    public const int CurrentFormatVersion = OfficePreferenceVersion;
+    internal const int PortfolioLessonVersion = 127;
+    public const int CurrentFormatVersion = PortfolioLessonVersion;
 
     private static bool UsesTypefaces(WorldState world) => world.StandDesigns.Any(d =>
         d.Revisions.Any(r => r.Layers.Any(l => l.Typeface != StandTypeface.Campaign)));
@@ -192,7 +193,9 @@ public sealed partial class JsonCampaignStore
             StandMinutes = world.StandMinutes.Count==0 ? null : world.StandMinutes.ToList(),
             ArchiveLetters = world.ArchiveLetters.Count==0 ? null : world.ArchiveLetters.ToList(),
             Imprints = world.Imprints.Count==0 ? null : world.Imprints.ToList(),
-            FormatVersion = world.Career?.OfficeChoices is {Count:>0} ? OfficePreferenceVersion
+            FormatVersion = world.Career?.Commitments.Any(c=>c.Kind==CareerCommitmentKind.Mentor && c.Subject!=null)==true
+                ? PortfolioLessonVersion
+                : world.Career?.OfficeChoices is {Count:>0} ? OfficePreferenceVersion
                 : world.Career?.Postings is {Count:>0} ? CivilPostingVersion
                 : world.Career?.OralHistory is {Count:>0} ? OralHistoryVersion
                 : world.Imprints.Any(v=>FleetbogenPress.Participates(world,v.Owner)) ? FleetbogenVersion
@@ -840,6 +843,7 @@ public sealed partial class JsonCampaignStore
         RestoreImprints(snapshot,world);
         ValidateOralHistory(world,snapshot.FormatVersion);
         ValidateOfficeAnswers(world,snapshot.FormatVersion);
+        ValidatePortfolioLessons(world,snapshot.FormatVersion);
         ValidateSymbols(world,snapshot.FormatVersion);
         if (UsesTypefaces(world) ? snapshot.FormatVersion < TypefaceVersion : snapshot.FormatVersion == TypefaceVersion)
             throw new InvalidDataException("Missing lettering style or incompatible format.");

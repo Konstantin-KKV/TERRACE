@@ -6,6 +6,87 @@ using Terrace.Simulation;
 
 public partial class MainScene
 {
+    private string ExampleTitle(PracticeField field) => field switch
+    {
+        PracticeField.TicketArchive => BiographyText("Ticket register","Учёт билетов"),
+        PracticeField.Reporter => BiographyText("Match reporting","Репортажи"),
+        PracticeField.Illustrator => BiographyText("Accepted designs","Принятые эскизы"),
+        _ => BiographyText("Workshop weeks","Недели в мастерской")
+    };
+
+    private string LessonLine(WorkSample work,CharacterId pupil) =>
+        $"{ExampleTitle(work.Field)} · {OverviewDate(work.Day)}    /    {CharacterName(pupil)} → {LocalizedSkill(work.Skill)}";
+
+    private void BuildPracticeRegister(VBoxContainer file,PersonalCareer career)
+    {
+        var samples=career.PracticeSamples().ToArray();
+        if(samples.Length==0) return;
+        var title=BiographyText("My work","Мои работы");
+        var book=new FoldableContainer {Name="practice-register",Title=title,Folded=true};
+        file.AddChild(book);
+        var page=new VBoxContainer();
+        book.AddChild(page);
+        var lessons=career.Commitments.Where(c=>c.Kind==CareerCommitmentKind.Mentor && c.Subject.HasValue)
+            .Select(c=>c.Subject.Value).ToHashSet();
+        foreach(var rows in samples.GroupBy(x=>x.Field))
+        {
+            var work=rows.MaxBy(x=>x.Day);
+            var count=rows.Count(x=>lessons.Contains(x.Source.Value));
+            if(rows.Key==PracticeField.TicketArchive && !_world.Characters[career.CharacterId].Skills.Contains(CharacterSkill.Logistics))
+                OverviewLabel(page,BiographyText("Learn logistics before teaching from your ticket register.",
+                    "Чтобы учить других учёту билетов, освойте логистику."),17,Burgundy);
+            BoldLabel(page,$"{ExampleTitle(rows.Key)}   /   {rows.Count()}",18,Burgundy).Name="practice-"+rows.Key;
+            OverviewLabel(page,BiographyText(
+                $"Latest {OverviewDate(work.Day)} · Passed on {count} · {LocalizedSkill(work.Skill)}",
+                $"Последняя работа {OverviewDate(work.Day)} · Передано ученикам {count} · {LocalizedSkill(work.Skill)}"),17,Ink);
+        }
+        OverviewLabel(page,BiographyText("After stepping back, bring an example to a newcomer under Group and people. A workshop lesson needs two weeks of shifts in one group.",
+            "Во время перерыва можно показать работу новичку в разделе «Группа и люди». Для занятия в мастерской нужны смены в двух разных неделях одной группы."),17,MutedInk);
+    }
+
+    private void BuildPortfolioLessons(VBoxContainer column,PersonalCareer career,Organization organization)
+    {
+        if(career.CurrentRetirement()?.OrganizationId!=organization.Id) return;
+        var lessons=_simulator.PortfolioLessons(organization.Id);
+        BoldLabel(column,BiographyText("Pass on a skill","Передать опыт"),20,Burgundy);
+        if(lessons.Count==0)
+        {
+            var line=career.PracticeSamples().Any(s=>s.Field==PracticeField.TicketArchive) &&
+                !_world.Characters[career.CharacterId].Skills.Contains(CharacterSkill.Logistics)
+                ? BiographyText("To teach from your ticket register, finish the logistics course in Work and match.",
+                    "Чтобы провести занятие по учёту билетов, закончите курс логистики в разделе «Работа и матч».")
+                : _simulator.PersonalFreeHours(_world.CurrentDate)<2
+                ? BiographyText("Keep two hours free for a lesson.","Для занятия нужны два свободных часа.")
+                : BiographyText("A newcomer you know can learn from a past report, a catalogued ticket, an accepted design or two weeks of shifts. Check My work under My path.",
+                    "Знакомому новичку можно показать опубликованный репортаж, учёт билетов, принятый эскиз или работу за две недели в мастерской. См. «Мои работы» в разделе «Мой путь».");
+            OverviewLabel(column,line,17,MutedInk);
+            return;
+        }
+        var pick=new OptionButton {Name="practice-choice",FitToLongestItem=false,ClipText=true};
+        column.AddChild(pick);
+        foreach(var item in lessons) pick.AddItem($"{CharacterName(item.Pupil)}   /   {ExampleTitle(item.Work.Field)}");
+        var source=OverviewLabel(column,"",17,Ink);
+        source.Name="practice-result";
+        void Preview()
+        {
+            var chosen=lessons[pick.Selected];
+            source.Text=LessonLine(chosen.Work,chosen.Pupil)+BiographyText(
+                ". Uses today's mentoring session. Your notes stay private.",
+                ". Заменит сегодняшнее наставничество. Личные записи останутся у вас.");
+            source.SetMeta("field",chosen.Work.Field.ToString());
+            source.SetMeta("learner",chosen.Pupil.Value.ToString());
+            source.SetMeta("skill",(int)chosen.Work.Skill);
+        }
+        pick.ItemSelected+=_=>Preview();
+        Preview();
+        RoomLink(column,BiographyText("Teach from this example · 2h","Провести занятие · 2 ч"),()=>RunCareerAction(()=>
+        {
+            var choice=lessons[pick.Selected];
+            _simulator.TeachFromPortfolio(choice);
+            return LessonLine(choice.Work,choice.Pupil);
+        },"read-membership")).Name="practice-teach";
+    }
+
     private string AimTitle(CareerAim aim) => aim switch
     {
         CareerAim.Grounds => BiographyText("Visit a new ground","Побывать на новом стадионе"),

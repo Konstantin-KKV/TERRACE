@@ -1550,6 +1550,7 @@ public partial class MainScene
                 AddCareerChoice(grid, $"role-{choice.Kind}-{index}", label, choice, organization.Id, warning);
             }
         }
+        BuildPortfolioLessons(left,career,organization);
         BuildVeteranLessons(left, career, organization, choices);
         BuildCareerPeople(right, career, organization, choices.Where(item => item.Counterpart is not null &&
             (application?.Recommendation == null || item.Kind != CareerCommitmentKind.SeekSponsor)).ToList());
@@ -2329,6 +2330,9 @@ public partial class MainScene
     private string CareerRecordText(CareerCommitment commitment, CharacterId owner, string text)
     {
         if (text is null) return BiographyText("Entry unavailable", "Запись недоступна");
+        if (commitment is {Kind:CareerCommitmentKind.Mentor, Subject:{ } proof, Counterpart:{ } pupil} &&
+            _world.Career?.PracticeSamples().FirstOrDefault(s=>s.Source.Value==proof) is { } work)
+            return LessonLine(work,pupil);
         if (PracticeEntry(commitment,owner) is { } practice) return practice;
         if (commitment.Kind == CareerCommitmentKind.MeetSupporter && commitment.Subject is { } game
             && commitment.Counterpart is { } guest && _world.PassportStamps.FirstOrDefault(s =>
@@ -2509,6 +2513,14 @@ public partial class MainScene
         var target = _careerMode.FindChild(key, true, false) as Control;
         if (!IsUsable(target))
         {
+            // A completed shift must not leave the next Enter on resignation.
+            if(key.StartsWith("role-",StringComparison.Ordinal))
+            {
+                var group=_careerMode.FindChild("career-group",true,false) as Control;
+                if(IsUsable(group)) group.GrabFocus();
+                else if(_careerMode.FindChild("read-membership",true,false) is Control tab && IsUsable(tab)) tab.GrabFocus();
+                return;
+            }
             var dash = key.IndexOf('-');
             target = dash > 0 ? FirstUsableNamed(_careerMode, key[..(dash + 1)]) : null;
         }
