@@ -336,3 +336,7 @@ Search Glasgow for the Gantry Readers or The Shuttle End, or Belfast for three s
 ### Watching the cut
 
 In the last two regular rounds look for the points gap on the world calendar. Play the match, open the next five fixtures, save and reload. The original pre-match atmosphere should still reflect the race that brought you there.
+
+### Read a public charter
+
+Start in Glasgow or Belfast. Find Perth or Larne in the atlas. Scroll below the fixture details to read the public account. Try the other interface language and verify the same club and route remain selected.

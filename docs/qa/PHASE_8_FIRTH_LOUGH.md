@@ -17,3 +17,9 @@ In the final two regular rounds a pre-match points comparison with the other sid
 Seed 99 gave Firth sixth place with level points on 9 April 2027, and Lough seventh one point short on 24 March 2028. The observer advanced one day in each campaign, required six regular results, 30 new fixtures and five for the user's club, checked the section on reload and compared a second save. The initial files are produced by Sixth_place_has_real_stakes with TERRACE_QA_CHANNEL_OUT pointing at an empty directory. Supply both resulting files to phase8_native.py via --firth-slot and --lough-slot.
 
 join211 passed 420 and 1,169 tests, including forecast checks before the draw and after the final game. 17 observer checks. paired179 passed eight bilingual runs with 40 images across sixth, seventh, gantry and linen. Separate review found a repeated region label and untranslated public principles on the atlas.
+
+## Public charter wording
+
+419a9d6 · Debug build clean. All 422 simulation and 1,169 persistence tests passed plus 17 observer checks. The term test enumerates every packaged group file. Charter votes and stored text retain their existing English keys. Only whole known phrases or lists of recognized terms are translated. An unknown sentence containing a comma survives intact.
+
+Native run-l4rasv5k · 14 passes, 102 PNGs. Perth and Larne group notes were asserted in both languages and the association caption contains each region once. Checked the Perth map at 1280 × 720. Re-read all 360 archived case/language results across revisions (2,608 PNGs). Only the 14 cited cases ran again here.

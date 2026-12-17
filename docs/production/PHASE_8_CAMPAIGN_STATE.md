@@ -377,3 +377,7 @@ The registers have 169 implemented (104 scoped passes and 65 to recheck), 558 pa
 ## Through cf46099
 
 256 implemented (203 scoped passes and 53 to recheck), 524 partial, nine missing and one blocked. 1,589 tests passed. Next repair the public language fallback across nine sets of groups.
+
+## Through 419a9d6
+
+256 implemented (203 scoped passes and 53 to recheck), 524 partial, nine missing and one blocked. 1,591 tests passed. Next connect interviews in Glasgow and Belfast to the established community calendar.

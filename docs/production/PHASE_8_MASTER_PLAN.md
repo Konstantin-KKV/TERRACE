@@ -625,3 +625,5 @@ V144 · Team register and interview artwork checked with and without the interna
 V145 · Two new football associations and recurring spring sections. Next exercise the transition on the native season desk and show the consequences of a live boundary.
 
 V146 · Two actual spring transitions and retrospective pressure. Next unify RU principles, then return to the local differences between communities.
+
+V147 · Public charters now share a translation helper in the register and the relationship dossier. Preserve original terms when editing. Next use the existing workshop consent model in the two new cities.
