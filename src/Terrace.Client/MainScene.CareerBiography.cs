@@ -208,7 +208,7 @@ public partial class MainScene
                 PassportStamp(sheet,stamp,index,highlighted:index==highlighted);
                 if (!career.IsPersonalMode) continue;
                 var shot=prints?.GetValueOrDefault(stamp.FixtureId);
-                if (shot==null && (_world.CurrentDate.DayNumber-stamp.Date.DayNumber is <0 or >1 ||
+                if (shot==null && (_world.CurrentDate<stamp.Date || _world.CurrentDate.DayNumber-stamp.Date.DayNumber>2 ||
                     _simulator.FrameDisplay(stamp.FixtureId,PressLens.Panorama)==null)) continue;
                 var label=shot==null ? BiographyText("Frame a display","Выбрать кадр") :
                     BiographyText("My print","Мой снимок")+"   ·   "+FrameName(shot.Print.Lens);
@@ -374,6 +374,10 @@ public partial class MainScene
             : BiographyText($"With {entry.With}", $"С группой «{entry.With}»");
         if (entry.OrganizationId is not null && entry.Party > 1)
             company += BiographyText($" · {entry.Party} members", $" · {entry.Party} чел.");
+        if(scope=="career" && entry.OrganizationId==null && _world.Career is {IsPersonalMode:true} buyer &&
+            buyer.Trips.Find(t=>t.FixtureId==entry.FixtureId) is {Result:PersonalTripResult.Attended} trip &&
+            SectionSwap.Active(trip))
+            company+=" · "+HomeEndName(trip.Place!.Section)+" / "+trip.Place.Number;
         OverviewLabel(body, company, 17, MutedInk);
     }
 

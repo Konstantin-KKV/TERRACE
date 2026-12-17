@@ -84,6 +84,9 @@ CASES = {
     "printlarge": ("home_price","BALANCE",["--capacity","--deep"]),
     "levelguest": ("platform","BALANCE",[]),
     "levelparty": ("platform","BALANCE",["--release"]),
+    "upperrail": ("home_section","BALANCE",["--camera"]),
+    "lowerrail": ("home_section","BALANCE",["--release"]),
+    "sidebench": ("home_section","BALANCE",[]),
     "lastname": ("reissue","BALANCE",["--capacity"]),
     "bothnames": ("reissue","BALANCE",["--capacity","--extra"]),
     "askone": ("guest_motion","BALANCE",["--capacity"]),
@@ -375,6 +378,7 @@ SLOT_OPTIONS = {
     "cardseat":"homebook", "bookseat":"homebook",
     "printsmall":"homeprice", "printcard":"homeprice", "printlarge":"homeprice",
     "levelguest":"platform", "levelparty":"platform",
+    "upperrail":"homeend", "lowerrail":"homeend", "sidebench":"homeend",
     "lastname":"guestmotion", "bothnames":"guestmotion",
     "askone":"guestmotion", "askboth":"guestmotion",
     "zellijsum":"zellijsum",
@@ -522,6 +526,12 @@ PROOFS = {
         "BALANCE PASS {lang} 2026-09-14 {size}"],["01-offer","02-held","03-group","04-reload","05-scan","06-chart"]),
     "levelparty": (["PLATFORM PASS {lang} {size} group=1 private=1 guests=4 reload=3",
         "BALANCE PASS {lang} 2026-09-14 {size}"],["01-offer","02-held","03-group","04-reload","05-scan","06-chart"]),
+    "upperrail": (["HOME SECTION PASS {lang} {size} sector=gallery photo=1",
+        "BALANCE PASS {lang} 2026-07-05 {size}"],["01-stock","02-exchanged","03-both","04-entries","05-press","06-stamp"]),
+    "lowerrail": (["HOME SECTION PASS {lang} {size} sector=level photo=0",
+        "BALANCE PASS {lang} 2026-07-05 {size}"],["01-stock","02-exchanged","03-both","04-entries","05-press","06-stamp"]),
+    "sidebench": (["HOME SECTION PASS {lang} {size} sector=public photo=0",
+        "BALANCE PASS {lang} 2026-07-05 {size}"],["01-stock","02-exchanged","03-both","04-entries","05-press","06-stamp"]),
     "lastname": (["REISSUE PASS {lang} {size} entered=6 both=0 reload=2",
         "BALANCE PASS {lang} 2026-07-20 {size}"],["01-list","02-reissued","03-arrival","04-file"]),
     "bothnames": (["REISSUE PASS {lang} {size} entered=7 both=1 reload=2",
@@ -1064,6 +1074,7 @@ def main():
     parser.add_argument("--boycott-slot",type=Path,help="pledge.json from TERRACE_QA_BOYCOTT_OUT")
     parser.add_argument("--homebook-slot",type=Path,help="shop.json from TERRACE_QA_HOMEBOOK_OUT")
     parser.add_argument("--platform-slot",type=Path,help="paid.json from TERRACE_QA_PLATFORM_OUT")
+    parser.add_argument("--homeend-slot",type=Path,help="paid.json from TERRACE_QA_END_OUT")
     parser.add_argument("--guestmotion-slot",type=Path,help="paid.json from TERRACE_QA_GUEST_MOTION_OUT")
     parser.add_argument("--zellijsum-slot", type=Path, help="return-7.json from TERRACE_QA_ZELLIJ_OUT")
     parser.add_argument("--zellijaway-slot", type=Path, help="return-23-2028.json from TERRACE_QA_ZELLIJ_OUT")

@@ -167,6 +167,85 @@ public partial class MainScene
         if(pair!=null) Offer(pair);
     }
 
+    private string HomeEndName(HomeSection section)=>section switch
+    {
+        HomeSection.Public=>BiographyText("Public stand","Зрительская трибуна"),
+        HomeSection.Gallery=>BiographyText("Photo gallery","Фотогалерея"),
+        _=>BiographyText("Step-free","Без ступеней")
+    };
+
+    private void HomeExchangeDesk(VBoxContainer sheet,Fixture match,OrganizationId? owner=null)
+    {
+        if(_simulator.HomePlaces(match.Id,owner) is not { } pool) return;
+        bool group=owner.HasValue;
+        string T(string en,string ru)=>BiographyText(en,ru);
+        var prefix=group ? "end-group-" : "end-mine-";
+        var settled=match.Result!=null;
+        if(!group && !pool.CanApply && pool.Own==null) return;
+        var count=pool.Inventory;
+        var tint=group ? TerraceDesign.Text : Ink;
+        string Quantity(Terrace.Simulation.HomeStock row)=>HomeEndName(row.Section)+"  "+(row.Places==0
+            ? T("unavailable","нет") : settled ? $"{row.Scanned}/{row.Issued}/{row.Places}" :
+            $"{row.Places-row.Issued}/{row.Places}");
+        var info=settled ? T("Home exchanges · in / issued / limit","Домашний обмен · прошли / выдано / квота") :
+            T("Home exchanges · free / quota","Обмен на домашний матч · свободно / квота");
+        if(group || pool.Own==null)
+        {
+            var chart=OverviewLabel(sheet,(group ? info : T("Open / quota","Свободно / квота"))+
+                "   ·   "+string.Join("    ",count.Select(Quantity)),17,tint);
+            chart.Name=prefix+"seats";
+            chart.SetMeta("entered",count.Sum(r=>r.Scanned));
+            chart.SetMeta("issued",count.Sum(r=>r.Issued));
+            chart.SetMeta("level",count.Single(r=>r.Section==HomeSection.Level).Issued);
+        }
+        if(pool.Own is { } ours)
+        {
+            var name=HomeEndName(ours.Section)+"   /   "+ours.Number;
+            var state=!pool.Active ? T("released","место освобождено") :
+                pool.Used==true ? T("entered","проход подтверждён") :
+                pool.Used==false ? T("unused","не использовано") :
+                group ? T("for the first person in your group to enter","для первого вошедшего из группы") :
+                T("separate from the group","отдельно от группы");
+            OverviewLabel(sheet,name+"   ·   "+state,18,group ? TerraceDesign.Focus : Burgundy).Name=prefix+"stub";
+        }
+        if(settled) return;
+        if(!group && pool.CanApply && count.Single(r=>r.Section==HomeSection.Gallery).Places>0)
+            OverviewLabel(sheet,T("Free move out of the group for this game. Gallery film kept one extra day.",
+                "Бесплатно, отдельно от группы. В фотогалерее плёнку хранят на день дольше."),17,Ink);
+        else if(!group && pool.CanApply)
+            OverviewLabel(sheet,T("Free exchange. You leave the group for this game.","Обмен бесплатный. На этом матче вы будете отдельно от группы."),17,Ink);
+        if(!group && pool.Active && pool.Own?.Section==HomeSection.Gallery)
+        {
+            var until=OverviewDate(match.Date.AddDays(2));
+            OverviewLabel(sheet,T($"If you attend and a display goes up, develop it in the press room by {until}.",
+                $"Если попадёте на матч и увидите перформанс, проявите плёнку в редакции до {until} включительно."),17,Ink);
+        }
+        if(!count.Any(s=>s.Option!=null)) return;
+        var controls=new HFlowContainer();
+        sheet.AddChild(controls);
+        foreach(var row in count)
+        {
+            if(row.Option is not { } ask) continue;
+            var action=ask.Return ? T("Return to original place · final","Вернуться на своё место · без повторного обмена") :
+                group ? T("Reserve one step-free place in our end · free","Одно место без ступеней в нашем секторе · бесплатно") :
+                HomeEndName(row.Section);
+            string Confirm()
+            {
+                _simulator.ExchangeHome(ask);
+                return ask.Return ? T("Your original ticket is still valid.","Исходный билет в силе.") :
+                    HomeEndName(row.Section)+"   ·   "+T("Confirmed","Подтверждено");
+            }
+            var key=prefix+(ask.Return ? "release" : row.Section.ToString().ToLowerInvariant());
+            var button=SeasonLink(controls,action,key,()=>
+            {
+                if(group) RunCultureAction(Confirm);
+                else RunCareerAction(Confirm,"post-"+match.Id.Value);
+            });
+            button.TooltipText=T("One free exchange per booking up to the eve of the match. Entry rules still apply. Returning to the original place is final.",
+                "Один обмен до дня матча. Условия допуска сохраняются. После возврата на прежнее место повторного обмена нет.");
+        }
+    }
+
     private void GuestAllocationChart(VBoxContainer sheet,OrganizationId group,Fixture match)
     {
         if(_simulator.GuestTickets(match.Id,group) is not { } pool ||

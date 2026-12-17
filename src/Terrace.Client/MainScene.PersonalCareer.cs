@@ -1073,6 +1073,7 @@ public partial class MainScene
                 CareerUi("trip-paid", Money(trip.Cost))) + "\n" + OverviewDate(trip.BookedOn));
             TicketReturnControl(decision, match.Id);
             BoycottReplyDesk(decision,match,trip);
+            if(venue==MatchdayVenue.Home) HomeExchangeDesk(decision,match);
         }
         else
         {
@@ -2181,6 +2182,7 @@ public partial class MainScene
                 var stamp = passport.Entries[index];
                 text += $" · {stamp.Ground}, {stamp.City} · {stamp.With}";
             }
+            if(SectionSwap.Active(trip)) text+=" · "+HomeEndName(trip.Place!.Section)+" / "+trip.Place.Number;
             lines.Add((match.Date, text, setback ? 0 : trip.Hours, null, setback));
         }
         foreach (var day in career.AwayDays ?? [])

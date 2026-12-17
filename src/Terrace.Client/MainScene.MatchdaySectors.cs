@@ -33,7 +33,10 @@ public partial class MainScene
         var summary = RelationshipBody(board);
         summary.Name = "stadium-sector-detail";
         var access = _world.StadiumIdentificationOn(fixture) is not null;
-        var roster = _simulator.PreviewMatchdayOptions(organization.Id, fixture.Id).FirstOrDefault()?.EligibleRoster;
+        var played=fixture.Result!=null;
+        var roster = played ? null : _simulator.PreviewMatchdayOptions(organization.Id, fixture.Id).FirstOrDefault()?.EligibleRoster;
+        var actual = played ? _simulator.MatchdayPlanFor(organization.Id,fixture.Id)?.Outcome?.Attendance : null;
+        if(actual is { } entries) summary.SetMeta("attended",entries);
         var canDesign = fixture.Result is null && display is null;
         var open = AddButton(board, russian ? "Открыть эскиз сектора" : "Open sector in workshop", () =>
             OpenStandWorkshopForFixture(fixture.Id, selected.Id));
@@ -56,13 +59,15 @@ public partial class MainScene
             gridTitle.Text = WorkshopSector(selected).ToUpper(UiCulture);
             summary.Text = russian
                 ? $"Сетка {selected.Rows} × {selected.Columns} · сектор вмещает до {selected.Capacity} держателей.\n"
+                    + (actual is { } entered ? $"По заявке группы пришли {entered} чел.\n" : string.Empty)
                     + (roster is { } count ? $"Сегодня могут участвовать: {count}\n" : string.Empty)
                     + state
-                    + (access ? "Для входа нужен Fan ID." : string.Empty)
+                    + (access ? played ? "Для входа требовался Fan ID." : "Для входа нужен Fan ID." : string.Empty)
                 : $"Grid {selected.Rows} × {selected.Columns} · sector fits up to {selected.Capacity} holders.\n"
+                    + (actual is { } enteredEn ? $"Group admissions · {enteredEn}\n" : string.Empty)
                     + (roster is { } countEn ? $"Eligible today: {countEn}\n" : string.Empty)
                     + state
-                    + (access ? "Entry requires Fan ID." : string.Empty);
+                    + (access ? played ? "A Fan ID was required." : "Entry requires Fan ID." : string.Empty);
             summary.Text = summary.Text.TrimEnd('\n');
         }
 

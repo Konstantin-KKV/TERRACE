@@ -33,7 +33,7 @@ public sealed partial class JsonCampaignStore
             if (shot?.Print is not {Moment:{Subject:PressSubject.Display,Participants:>0} subject} print ||
                 !Enum.IsDefined(print.Lens) || !PressBook.ValidCopy(print.Byline) ||
                 shot.Owner!=career.CharacterId || shot.Developed<last || shot.Developed>world.CurrentDate ||
-                shot.Developed.DayNumber-subject.Day.DayNumber is <0 or >1 ||
+                shot.Developed<subject.Day || shot.Developed.DayNumber-subject.Day.DayNumber>SectionSwap.FilmDays(career,shot.Fixture) ||
                 shot.Id!=PressBook.Key(career.StartedId,shot.Fixture,shot.Developed,Negative.Evidence) ||
                 !used.TryAdd(shot.Fixture,shot) || !tickets.TryGetValue(shot.Fixture,out var stamp) ||
                 stamp.HistoryId!=shot.Stamp || stamp.Ground!=print.Ground || stamp.Date!=subject.Day ||

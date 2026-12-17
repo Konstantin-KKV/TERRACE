@@ -749,6 +749,7 @@ public partial class MainScene
         }
 
         if(away) GuestAllocationChart(ground,organization.Id,fixture);
+        else HomeExchangeDesk(ground,fixture,organization.Id);
         var note = SpreadLabel(ground, BiographyText(
             "Illustrative plan. Dots show people. Seat numbers and ground capacity are unknown.",
             "Условная схема. Точками показаны люди. Номера мест и вместимость стадиона неизвестны."),
@@ -1342,7 +1343,8 @@ public partial class MainScene
             line += BiographyText($" From {OrganizationName(partner.OrganizationId)}: {Names(outcome.PartnerParticipants)}.",
                 $" От {OrganizationName(partner.OrganizationId)} — {Names(outcome.PartnerParticipants)}.");
         var empty = display.MinimumParticipants - outcome.Participants;
-        if (empty > 0) line += _russian ? $" Свободных мест: {empty}." : $" {empty} {(empty == 1 ? "place" : "places")} stayed empty.";
+        if (empty > 0) line += BiographyText($" Short by {empty} {(empty==1 ? "holder" : "holders")}.",
+            $" Для полного рисунка не хватило {empty} чел.");
         return line.Trim();
     }
 

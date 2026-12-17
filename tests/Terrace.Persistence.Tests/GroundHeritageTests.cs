@@ -50,6 +50,30 @@ public sealed class GroundHeritageTests
     }
 
     [Fact]
+    public void Home_exchange_transferred_pass_uses_only_the_new_ground_inventory()
+    {
+        var (world,sim,g,first,_)=Origin(true);
+        var move=sim.FileEnd(sim.ReviewEnd(g,HeritageGoal.MuseumPlate,true)!);
+        var next=world.Fixtures.First(f=>GroundTransfer.Home(f) && f.Date>move.LastMatch);
+        sim.SetPersonalMode(true);
+        sim.BookPersonalTrip(next.Id,PersonalTravel.HomeTicket);
+        var stock=sim.HomePlaces(next.Id)!;
+        Assert.Equal(GroundTransfer.Wharf.Id,stock.Ground);
+        Assert.Equal(new[]{4,0,2},stock.Inventory.Select(s=>s.Places));
+        Assert.Null(stock.Inventory.Single(s=>s.Section==HomeSection.Gallery).Option);
+        sim.ExchangeHome(stock.Inventory.Single(s=>s.Section==HomeSection.Level).Option!);
+        Saved(world,(path,store)=>
+        {
+            var revised=store.Load(path);
+            var play=CampaignSimulator.ForLivePilot(revised);
+            play.AdvanceTo(next.Date);
+            Assert.True(play.HomePlaces(next.Id)!.Used);
+            Assert.Equal(GroundTransfer.Wharf.Name,revised.PassportStamps.Single(s=>s.FixtureId==next.Id &&
+                s.CharacterId==revised.Career!.CharacterId).Ground);
+        });
+    }
+
+    [Fact]
     public void Home_access_future_dates_move_without_a_second_debit_or_rewriting_the_original_ground()
     {
         var (world,sim,owner,first,_)=Origin(true);

@@ -186,7 +186,8 @@ public sealed partial class JsonCampaignStore
     internal const int GateReviewVersion=157;
     internal const int StepFreeVersion=158;
     internal const int GuestReissueVersion=159;
-    public const int CurrentFormatVersion = GuestReissueVersion;
+    internal const int HomeExchangeVersion=160;
+    public const int CurrentFormatVersion = HomeExchangeVersion;
 
     private static bool UsesTypefaces(WorldState world) => world.StandDesigns.Any(d =>
         d.Revisions.Any(r => r.Layers.Any(l => l.Typeface != StandTypeface.Campaign)));
@@ -203,6 +204,8 @@ public sealed partial class JsonCampaignStore
     // old saves use the lowest compatible schema until new evidence is recorded.
     private static int RequiredFormat(WorldState world)
     {
+        if (world.Career?.Trips.Exists(t=>t.Place!=null)==true || world.MatchdayPlans.Exists(p=>p.Place!=null))
+            return HomeExchangeVersion;
         if (world.GuestSectors.Values.Any(p=>p.Orders.Exists(o=>o.Change!=null))) return GuestReissueVersion;
         if (world.GuestSectors.Values.Any(p=>p.Orders.Exists(o=>o.Platform!=null))) return StepFreeVersion;
         if (IncludesGateReview(world)) return GateReviewVersion;
@@ -913,6 +916,7 @@ public sealed partial class JsonCampaignStore
         ValidateHomeAppeals(world,snapshot.FormatVersion);
         ValidateHomeBooks(world,snapshot.FormatVersion);
         ValidateBoycottReplies(world,snapshot.FormatVersion);
+        ValidateHomeExchanges(world,snapshot.FormatVersion);
         RestoreStandMinutes(snapshot,world);
         RestoreArchiveLetters(snapshot,world);
         RestoreImprints(snapshot,world);
@@ -1456,7 +1460,7 @@ public sealed partial class JsonCampaignStore
             plan.Cancellation is not { } cancellation
                 ? null
                 : new MatchdayCancellationSnapshot(cancellation.CancelledOn, cancellation.Refund, cancellation.RefundTransactionId,
-                    cancellation.HistoryId.Value),plan.AdmissionVote);
+                    cancellation.HistoryId.Value),plan.AdmissionVote,plan.Place);
 
     /// <summary>
     /// A cancellation is accepted only with everything it claims. The booking it withdraws from must be away travel that was
@@ -1655,6 +1659,7 @@ public sealed partial class JsonCampaignStore
                     outcome.AttendeeIds.Select(id => new CharacterId(id)).ToList(),
                     outcome.LeftBehindIds.Select(id => new CharacterId(id)).ToList(), new EventId(outcome.HistoryId)),
             AdmissionVote=plan.AdmissionVote,
+            Place=plan.Place,
             Cancellation = FromCancellationSnapshot(plan, fixture, world, version)
         };
     }
@@ -1901,7 +1906,8 @@ public sealed partial class JsonCampaignStore
     private sealed record MatchdayPlanSnapshot(Guid Id, Guid OrganizationId, Guid FixtureId, string OptionId, MatchdayVenue Venue,
         decimal Cost, int? Capacity, DateOnly ConfirmedOn, Guid TransactionId, Guid ConfirmationHistoryId, MatchdayOutcomeSnapshot? Outcome,
         [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] MatchdayCancellationSnapshot? Cancellation = null,
-        [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] HomeAppeal? AdmissionVote = null);
+        [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] HomeAppeal? AdmissionVote = null,
+        [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] SectionSwap? Place = null);
     private sealed record MatchdayCancellationSnapshot(DateOnly CancelledOn, decimal Refund, Guid? RefundTransactionId, Guid HistoryId);
     private sealed record SeasonSnapshot(Guid Id, Guid CompetitionId, string CompetitionName, string Name, List<Guid> ParticipantClubIds,
         List<Guid> FixtureIds, DataProvenance? Provenance, DateOnly? CompletedOn, Guid? CompletionHistoryId);

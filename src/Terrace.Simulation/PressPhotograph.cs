@@ -12,7 +12,8 @@ public sealed partial class CampaignSimulator
         var career=ActiveCareer();
         var game=GetFixture(fixture);
         var day=_world.CurrentDate;
-        if (game.Result==null || game.Date<career.StartedOn || day.DayNumber-game.Date.DayNumber is <0 or >1 ||
+        if (game.Result==null || game.Date<career.StartedOn || day<game.Date ||
+            day.DayNumber-game.Date.DayNumber>SectionSwap.FilmDays(career,fixture) ||
             career.Press?.Film?.Exists(p=>p.Fixture==fixture)==true ||
             career.Press?.Reports.Exists(a=>a.Fixture==fixture && (a.Post!=null || a.Circle!=null))==true ||
             _world.PassportStamps.FirstOrDefault(s=>s.FixtureId==fixture && s.CharacterId==career.CharacterId) is not { } ticket ||
