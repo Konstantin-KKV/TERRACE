@@ -289,3 +289,7 @@ The registers have 169 implemented (104 scoped passes and 65 to recheck), 558 pa
 ## Through 01c23ac
 
 236 implemented (175 scoped passes and 61 to recheck), 535 partial, 18 missing and one blocked. 1,487 tests passed. The private register and workshop distinguish geographic and historical contexts. Group submissions need a separate check of public use.
+
+## Through d72b481
+
+237 implemented (176 scoped passes and 61 to recheck), 534 partial, 17 missing and one blocked. 1,493 tests passed. A single historical print can win consent where repeated artwork fails. Next carry a real programme to a second reading room.

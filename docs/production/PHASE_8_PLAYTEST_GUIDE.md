@@ -246,3 +246,7 @@ Open the group book and select a member by keyboard. Compare the picture with th
 ### Two different symbols
 
 In the Belarus start inspect the country mark. In the workshop save the historical three-band layer. Open a personal career. The citizenship field starts empty. Typing Belarus displays the country identifier. In My symbols assign different preferences to the notebook and yearbook. Save, reload and check both covers against the unchanged council decision.
+
+### A contested print
+
+In a Berezina game with seed 99, select Gomel, create a single historical stencil and open its next home order. Submit and vote as drawn. Check that the charge is unavailable. Try a programme note for one match, pay and follow the receipt. Repeat in Vitebsk. Look for an actual refusal, no debit and no ordinary appeal on that revision.

@@ -105,3 +105,4 @@ One fictional pilot has a fully signed cultural and civic print comparison. Othe
 - Berezina has no cross-border archival branch yet. Authored opening statements and the council window need later-generation uptake. An older country save remains on its original attendance policy.
 - The 48 illustrations use a limited range of camera angles. Prior assignments are unchanged and later generated people still require wider casting. Approval for external use remains outstanding.
 - The hoist is a simplified thumbnail. Review interpretation, artwork and rights before release. Never infer political preferences from personal documents.
+- Group sentiment on the state yearbook is visible, but an actual group edition still needs a decision. No view is inferred from country, private taste or membership.
