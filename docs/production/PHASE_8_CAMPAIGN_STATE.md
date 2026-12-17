@@ -469,3 +469,7 @@ The registers have 169 implemented (104 scoped passes and 65 to recheck), 558 pa
 ## Through 6807043
 
 269 implemented (216 scoped passes and 53 to recheck), 516 partial, four missing and one blocked. 1,696 tests passed. Next connect the four Italian tables to individual testimony, rival collections and editorial consent.
+
+## Through 3f6bcae
+
+269 implemented (216 scoped passes and 53 to recheck), 516 partial, four missing and one blocked. 1,705 tests passed. Next connect actual letters, support rosters and the collection receipts in the four Italian groups.

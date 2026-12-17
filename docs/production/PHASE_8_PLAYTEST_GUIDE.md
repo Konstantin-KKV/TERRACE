@@ -428,3 +428,7 @@ Choose Kyiv · Після дзвінка. Begin as Larysa Bondar. On 15 July hel
 ### Filigrana · the third place
 
 Choose Italy and search for Turin. Use Telaio to separate the two clubs. Search for Terni in the atlas and compare the selected town with the next away booking. In a separate career start at Livorno and play to 8 May 2027. Check the lead over fourth. At fourteen or fewer, follow the preliminary winners and then both legs of the final through 30 May. Compare the league table and the next division after reloading.
+
+### Filigrana · four voices at each table
+
+Begin as Viola Mori in Livorno on 3 July. Set Italian as the only interview language. Open the print table on 15 July and compare Enzo and Giada. Fund the shared proof, return to group mode and book a local reading within 42 days. Reload and read both originals in the museum. Repeat in Pisa as Livia Landi with Italian and Albanian to edit the parallel version personally.

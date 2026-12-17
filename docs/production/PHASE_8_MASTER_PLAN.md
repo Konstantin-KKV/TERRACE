@@ -671,3 +671,5 @@ V167 adds the three personal paths. Keep civic participation open through the te
 V168 closes the local Ukrainian scope with a private choice and two independently funded group actions. Next progress P8-574 in a separate Italian register. Keep P8-014 and cross-country acceptance open.
 
 V169 opens the two divisions in Italy and gives the third berth a conditional draw. Next verify voluntary, conflicting positions in Turin, Florence, Pisa and Livorno before accepting P8-574.
+
+V170 adds four local editorial tables and sixteen optional fictional declarations. Next verify actual voting, delivery, local budgets and return of the collecting team.
