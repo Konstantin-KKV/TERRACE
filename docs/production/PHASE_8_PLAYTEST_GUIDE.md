@@ -452,3 +452,7 @@ Use Tamar in Haifa. Give her Hebrew and ask Samir for help proofreading on Wedne
 ### Two budgets on derby day
 
 Start with Banco Comprido in Porto Alegre. Reserve a group coach for the trip across town. As Noemi compare her ticket prices, health thresholds and available hours five days before the derby. Buy a seat, save, reopen and inspect both balances. Play past the fixture and find the individual and group outcomes. Later in the year watch second division places three through six and check that winning a tie precedes entry in the new table.
+
+### Check a conflict before printing
+
+In Porto Alegre start with Noemi. Add Portuguese and visit on Wednesday 15 July. Ask Breno to proofread. Inspect the personal debit, meeting and two statements. Switch to the group programme. On 19 July the club plays, so review 20 July without paying. Confirm the new quote and compare both originals with the museum. Repeat on the opposing side with Caio and Portuguese plus English for a solo proof.
