@@ -57,6 +57,8 @@ public partial class MainScene
         var line=BiographyText(subject.Title,subject.Ru)+"   ·   "+_world.Characters[page.Host].Name;
         if(page.Partner is not { } partner) return line+BiographyText("   /   Private notebook","   /   Личная тетрадь");
         line+=" + "+_world.Characters[partner].Name+"   /   ";
+        if(page.Edition==OralEdition.Parallel)
+            line+=NeighbourhoodVoices.JointLanguage(_world,page.Host,partner)+"   /   ";
         if(page.FirstReading(_world) is { } evening)
             return line+BiographyText("Read together on ","Прочитали вместе ")+LongDate(evening.EventDate)+
                 BiographyText(" · +2 stories"," · +2 истории");
@@ -71,6 +73,8 @@ public partial class MainScene
         {
             if(NeighbourhoodVoices.Public(_world,id) is not {Memory:not null} witness) return;
             var text=BiographyText("“"+witness.Memory+"”","«"+witness.MemoryRu+"»");
+            if(page.Edition==OralEdition.Parallel)
+                text=witness.Language+"   /   "+witness.Original+"\n"+text;
             OverviewLabel(parent,_world.Characters[id].Name+"   /   "+text,19,Ink).Name=key+part;
         }
         Quote(page.Host,"-first");
@@ -79,6 +83,11 @@ public partial class MainScene
 
     private string LocalPrintContext(string city) => city switch
     {
+        "Barcelona"=>BiographyText("In 1919 a Barcelona supporters’ group asked for a space to hold a dance.",
+            "В 1919 году болельщики в Барселоне попросили у клуба помещение для танцев."),
+        "Bilbao" or "Donostia / San Sebastián"=>BiographyText(
+            "At Atotxa in 1976 the two derby captains carried the Ikurriña together.",
+            "В 1976 году на дерби на «Атотче» капитаны двух команд вместе вынесли икурринью."),
         "Mostar"=>BiographyText("Velež began as a workers’ club in 1922. Zrinjski traces its roots to 1905 and resumed play in 1992.",
             "В 1922 году рабочие основали «Вележ». «Зриньски» ведёт историю с 1905 года и возобновил выступления в 1992-м."),
         "Sarajevo"=>BiographyText("Railway workers’ families helped form Željezničar. The team entered competition in 1921.",
@@ -111,6 +120,14 @@ public partial class MainScene
         {
             var name=_world.Characters[partner].Name;
             Choice(shared,BiographyText("Two voices · −","Два голоса · −")+Money(shared.Fee));
+            if(NeighbourhoodVoices.JointLanguage(_world,visit.Host,partner) is { } lang)
+            {
+                if(_simulator.InterviewOffer(OralEdition.Parallel) is { } transcript)
+                    Choice(transcript,lang+BiographyText(" + translation · +1h · −"," + перевод · +1 ч · −")+Money(transcript.Fee));
+                else
+                    OverviewLabel(desk,BiographyText($"Copying both originals takes one extra hour and requires {lang} in your profile.",
+                        $"Для расшифровки нужен ещё час и язык {lang} в профиле."),17,MutedInk);
+            }
             OverviewLabel(desk,name+"   /   "+DisclosedProfile(partner)+BiographyText(
                 " · Trust +2. Two extra stories if both speak at the same group story evening within 42 days.",
                 " · Доверие +2. Если оба придут на вечер историй группы за 42 дня, в архиве появятся две истории."),17,Ink);
@@ -398,7 +415,7 @@ public partial class MainScene
             Rule(calendar,Burgundy,1);
             OverviewLabel(calendar,LongDate(pageProof.Day)+"   /   "+InterviewCaption(pageProof),18,Ink).Name="oral-latest";
             if(pageProof.Payment is { } payment)
-                SeasonLink(calendar,BiographyText("Second copy","Второй экземпляр")+"   −"+Money(OralLeaf.Cost),"oral-payment",()=>
+                SeasonLink(calendar,BiographyText("Second copy","Второй экземпляр")+"   −"+Money(OralLeaf.Charge(pageProof.Edition)),"oral-payment",()=>
                 {
                     ReadPaper(_journalDesk,"personal-money");
                     _showStoryPayment?.Invoke(payment);

@@ -174,6 +174,11 @@ func run() -> void:
         if not await calendar_member(loaded,actor):return
         if plates:
             if not await ibai_books(biscay):return
+            if OS.get_cmdline_user_args().has("--transcript"):
+                if not await check_transcript(biscay):return
+                print("GODOT PARALLEL PASS ",choose("EN","RU")," ",root.size," start=",team," texts=2 debit=2 readers=2 reload=4")
+                root.close_requested.emit()
+                return
             print("GODOT IBAI BOOK PASS ",choose("EN","RU")," ",root.size," start=",team," language=2 culture=2 flags=3 decision=1 reload=3")
             root.close_requested.emit()
             return
@@ -376,6 +381,38 @@ func calendar_member(loaded:Dictionary,person:String)->bool:
     return check(final.PersonalCareer==after.PersonalCareer and final.Seasons==after.Seasons and
         final.CircuitOrigin==origin,"Regional history lost on reload")
 
+func check_transcript(biscay:bool)->bool:
+    for i in 5:
+        if not await click("campaign-advance-day",true):return false
+    if not await click("read-city-life",true) or not await click("city-attend",true):return false
+    var lang:="Euskara" if biscay else "Català"
+    var reference:="1976" if biscay else "1919"
+    var decision:=find_button("city-oral-Parallel",true)
+    if not check(named_control("city-context")!=null and reference in named_control("city-context").text and
+        decision!=null and lang in decision.text and find_button("city-oral-Notebook",true)!=null and
+        find_button("city-oral-Shared",true)!=null,"Missing workshop alternatives or context"):return false
+    if not await capture_folio("12-table.png",decision) or not await click("city-oral-Parallel",true):return false
+    if not check(named_control("oral-latest")!=null and named_control("oral-desk-second")!=null and
+        not find_button("city-stay",true),"Transcript missing or another shift offered"):return false
+    var first:String=named_control("oral-desk-first").text
+    var second:String=named_control("oral-desk-second").text
+    if not check(lang in first and lang in second and "\n" in first and "\n" in second and first!=second and
+        "2" in find_button("oral-payment",true).text,"Original, translation or price lost"):return false
+    var caption:String=named_control("oral-latest").text
+    if not await capture_folio("13-copy.png",named_control("oral-desk-first")):return false
+    if not await click("city-meeting",true) or not check(named_control("oral-entry")!=null and
+        named_control("oral-entry").text in caption,"Meeting detached from transcription"):return false
+    var after:=await read_pointer_save()
+    var c:Dictionary=after.PersonalCareer
+    var charges:Array=after.Transactions.filter(func(t):return t.Category=="Personal: Second interview copy")
+    if not check(after.FormatVersion==132 and after.CurrentDate=="2026-07-15" and
+        c.OralHistory.size()==1 and c.OralHistory[0].Edition==2 and c.CityVisits.size()==1 and
+        c.OralHistory[0].Visit==c.CityVisits[0].Receipt and charges.size()==1 and
+        charges[0].Amount==-2 and charges[0].Id==c.OralHistory[0].Payment and
+        after.History.filter(func(h):return h.Type=="CityInvitationAccepted").size()==1 and
+        after.History.filter(func(h):return h.Type=="OralHistoryProof").size()==1,"Bad transcript or payment"):return false
+    return await check_reading(after,caption,first,second,false)
+
 func check_interview(private_only:bool)->bool:
     for i in 5:
         if not await click("campaign-advance-day",true):return false
@@ -424,6 +461,11 @@ func check_interview(private_only:bool)->bool:
         c.Descriptions[0].Description.Cultures==names and not c.Descriptions[0].Description.ShareCultures and
         after.History.filter(func(h):return h.Type=="CityInvitationAccepted").size()==1 and
         after.History.filter(func(h):return h.Type=="OralHistoryProof").size()==1,"Invalid proof or fee"):return false
+    return await check_reading(after,caption,first,second,private_only)
+
+func check_reading(after:Dictionary,caption:String,first:String,second:String,private_only:bool)->bool:
+    var c:Dictionary=after.PersonalCareer
+    var units:=0 if private_only else 1
     if not await click("campaign-load-command",true):return false
     var until:=Time.get_ticks_msec()+20000
     while Time.get_ticks_msec()<until:

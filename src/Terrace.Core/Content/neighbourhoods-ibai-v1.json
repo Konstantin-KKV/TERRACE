@@ -1,0 +1,209 @@
+{
+  "schema": 1,
+  "circuit": "terrace-ibai",
+  "fictional": [
+    {
+      "slot": 501,
+      "club": "10000000-0000-0008-0005-000000000001",
+      "title": "The missing number",
+      "ru": "Пропущенный номер",
+      "question": "Who gets the numbered card when the night shift finishes after kick-off?",
+      "questionRu": "Кому достанется номерок, если ночная смена закончится уже после начала матча?",
+      "voices": [
+        {
+          "index": 0,
+          "publicCultures": [
+            "Catalan"
+          ],
+          "allowsSecondCopy": true,
+          "autonomy": 1,
+          "nationalIdentity": "Catalan",
+          "memory": "At the dance we left a chair for people working late. I still keep a number for them.",
+          "memoryRu": "На танцах мы оставляли стул тем, кто работал допоздна. Я и сейчас берегу для них номерок.",
+          "language": "Català",
+          "original": "Al ball deixàvem una cadira per a qui treballava fins tard. Encara els guardo un número."
+        },
+        {
+          "index": 1,
+          "publicCultures": [
+            "Catalan"
+          ],
+          "allowsSecondCopy": true,
+          "autonomy": -1,
+          "nationalIdentity": "Catalan and Spanish",
+          "memory": "I waited at the door with number twelve. There were three empty chairs inside.",
+          "memoryRu": "Я ждал у двери с двенадцатым номером. А внутри пустовали три стула.",
+          "language": "Català",
+          "original": "Jo esperava a la porta amb el número dotze. A dins hi havia tres cadires buides."
+        },
+        {
+          "index": 2,
+          "publicCultures": [
+            "Catalan",
+            "Aranese"
+          ],
+          "allowsSecondCopy": false,
+          "autonomy": 0
+        },
+        {
+          "index": 3,
+          "publicCultures": [
+            "Spanish",
+            "Catalan"
+          ],
+          "allowsSecondCopy": false
+        }
+      ]
+    },
+    {
+      "slot": 502,
+      "club": "10000000-0000-0008-0005-000000000002",
+      "title": "Ink on a cuff",
+      "ru": "Чернила на манжете",
+      "question": "Should our new card still be stamped by hand?",
+      "questionRu": "Ставить ли на новых карточках штамп вручную?",
+      "voices": [
+        {
+          "index": 0,
+          "publicCultures": [
+            "Spanish",
+            "Catalan"
+          ],
+          "allowsSecondCopy": false,
+          "autonomy": 1,
+          "nationalIdentity": "Spanish",
+          "memory": "I stamped my sleeve instead of the card. They let me in, but keep this between us.",
+          "memoryRu": "Я поставил штамп себе на рукав вместо карточки. Меня пустили, только пусть это останется между нами.",
+          "language": "Castellano",
+          "original": "Me sellé la manga en vez del carné. Me dejaron pasar, pero que quede entre nosotros."
+        },
+        {
+          "index": 1,
+          "publicCultures": [
+            "Catalan"
+          ],
+          "allowsSecondCopy": false
+        },
+        {
+          "index": 2,
+          "publicCultures": [
+            "Spanish"
+          ],
+          "allowsSecondCopy": false,
+          "autonomy": 0
+        },
+        {
+          "index": 3,
+          "publicCultures": [
+            "Catalan",
+            "Spanish"
+          ],
+          "allowsSecondCopy": false,
+          "autonomy": -1,
+          "nationalIdentity": "Catalan"
+        }
+      ]
+    },
+    {
+      "slot": 507,
+      "club": "10000000-0000-0008-0005-000000000007",
+      "title": "Across the fold",
+      "ru": "На сгибе",
+      "question": "Do the names of both ends belong on the same side of the derby programme?",
+      "questionRu": "Печатать ли названия обеих трибун на одной стороне программки дерби?",
+      "voices": [
+        {
+          "index": 0,
+          "publicCultures": [
+            "Basque"
+          ],
+          "allowsSecondCopy": true,
+          "autonomy": -1,
+          "nationalIdentity": "Basque and Spanish",
+          "memory": "My father folded the programme in half. He kept our end and gave me the other one.",
+          "memoryRu": "Отец сложил программку пополам. Нашу трибуну оставил себе, другую отдал мне.",
+          "language": "Euskara",
+          "original": "Aitak egitaraua erditik tolestu zuen. Gure aldea beretzat gorde zuen eta bestea niri eman zidan."
+        },
+        {
+          "index": 1,
+          "publicCultures": [
+            "Basque"
+          ],
+          "allowsSecondCopy": true,
+          "autonomy": 1,
+          "nationalIdentity": "Basque",
+          "memory": "I put the two halves together on the table. Only then could we read the names.",
+          "memoryRu": "Я соединил обе половины на столе. Только тогда мы смогли прочесть названия.",
+          "language": "Euskara",
+          "original": "Bi zatiak elkartu nituen mahai gainean. Orduan bakarrik irakurri ahal izan genituen izenak."
+        },
+        {
+          "index": 2,
+          "publicCultures": [
+            "Spanish"
+          ],
+          "allowsSecondCopy": false
+        },
+        {
+          "index": 3,
+          "publicCultures": [
+            "Basque",
+            "Spanish"
+          ],
+          "allowsSecondCopy": false,
+          "autonomy": 0,
+          "nationalIdentity": "Basque"
+        }
+      ]
+    },
+    {
+      "slot": 508,
+      "club": "10000000-0000-0008-0005-000000000008",
+      "title": "The borrowed album",
+      "ru": "Чужой альбом",
+      "question": "Who can lend out the derby album when the two signatures are on different pages?",
+      "questionRu": "Можно ли дать почитать альбом дерби, если две подписи оказались на разных страницах?",
+      "voices": [
+        {
+          "index": 0,
+          "publicCultures": [
+            "Basque",
+            "Spanish"
+          ],
+          "allowsSecondCopy": false,
+          "autonomy": 0,
+          "memory": "I signed the last page. My sister signed the first. I cannot lend you her half.",
+          "memoryRu": "Я расписалась на последней странице, сестра на первой. Её половину я дать не могу.",
+          "language": "Castellano",
+          "original": "Firmé en la última página. Mi hermana firmó en la primera. No puedo prestarte su mitad."
+        },
+        {
+          "index": 1,
+          "publicCultures": [
+            "Spanish"
+          ],
+          "allowsSecondCopy": false,
+          "autonomy": -1
+        },
+        {
+          "index": 2,
+          "publicCultures": [
+            "Basque"
+          ],
+          "allowsSecondCopy": false,
+          "nationalIdentity": "Basque"
+        },
+        {
+          "index": 3,
+          "publicCultures": [
+            "Basque",
+            "Catalan"
+          ],
+          "allowsSecondCopy": false,
+          "autonomy": 1
+        }
+      ]
+    }
+  ]
+}

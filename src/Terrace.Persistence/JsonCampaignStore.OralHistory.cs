@@ -8,6 +8,8 @@ public sealed partial class JsonCampaignStore
     // their ordering and bind a second copy to a real visitor at that table.
     private static void ValidateOralHistory(WorldState world,int version)
     {
+        if(version==ParallelTextVersion && world.Career?.OralHistory?.Exists(p=>p?.Edition==OralEdition.Parallel)!=true)
+            throw new InvalidDataException("Missing parallel transcript.");
         var records=world.History.Where(h=>h.Type==OralLeaf.Evidence).ToArray();
         var payments=world.Transactions.Where(t=>t.Category=="Personal: "+OralLeaf.Fee).ToArray();
         if(world.Career?.OralHistory is not {Count:>0} pages)
@@ -39,11 +41,13 @@ public sealed partial class JsonCampaignStore
             if(proof.Id!=note.Id || note.Date!=p.Day || note.Provenance!=proof.Provenance || note.Description!=proof.Description ||
                 note.RestrictedTo is not {Count:0} || !proof.RelatedEntityIds.SequenceEqual(note.RelatedEntityIds) ||
                 index.History[note.Id].Count!=1) throw new InvalidDataException("The private interview record changed.");
-            if(p.Edition==OralEdition.Shared)
+            if(p.Edition is OralEdition.Shared or OralEdition.Parallel)
             {
-                if(p.Partner==null || NeighbourhoodVoices.Second(world,visit)!=p.Partner || p.Payment is not { } key ||
+                if(p.Partner is not { } speaker || NeighbourhoodVoices.Second(world,visit)!=speaker ||
+                    (p.Edition==OralEdition.Parallel && (version<ParallelTextVersion ||
+                        NeighbourhoodVoices.JointLanguage(world,p.Host,speaker)==null)) || p.Payment is not { } key ||
                     key==Guid.Empty || !charges.Add(key) || index.Transactions[key] is not [var debit] ||
-                    debit!=new FinancialTransaction(key,p.Day,-OralLeaf.Cost,p.Editor.Value.ToString(),
+                    debit!=new FinancialTransaction(key,p.Day,-OralLeaf.Charge(p.Edition),p.Editor.Value.ToString(),
                         OralLeaf.Fee,"Personal: "+OralLeaf.Fee))
                     throw new InvalidDataException("The second caption lacks permission or payment.");
             }

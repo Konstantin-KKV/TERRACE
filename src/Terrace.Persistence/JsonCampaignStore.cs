@@ -158,7 +158,8 @@ public sealed partial class JsonCampaignStore
     internal const int PersonalLetterVersion = 129;
     internal const int RepairVersion = 130;
     internal const int WitnessPageVersion = 131;
-    public const int CurrentFormatVersion = WitnessPageVersion;
+    internal const int ParallelTextVersion = 132;
+    public const int CurrentFormatVersion = ParallelTextVersion;
 
     private static bool UsesTypefaces(WorldState world) => world.StandDesigns.Any(d =>
         d.Revisions.Any(r => r.Layers.Any(l => l.Typeface != StandTypeface.Campaign)));
@@ -197,7 +198,8 @@ public sealed partial class JsonCampaignStore
             StandMinutes = world.StandMinutes.Count==0 ? null : world.StandMinutes.ToList(),
             ArchiveLetters = world.ArchiveLetters.Count==0 ? null : world.ArchiveLetters.ToList(),
             Imprints = world.Imprints.Count==0 ? null : world.Imprints.ToList(),
-            FormatVersion = world.Career?.WitnessPages is {Count:>0} ? WitnessPageVersion
+            FormatVersion = world.Career?.OralHistory?.Exists(p=>p.Edition==OralEdition.Parallel)==true ? ParallelTextVersion
+                : world.Career?.WitnessPages is {Count:>0} ? WitnessPageVersion
                 : world.Career?.ContactRepairs is {Count:>0} ? RepairVersion
                 : world.Career?.LettersHome is {Count:>0} ? PersonalLetterVersion
                 : world.Career?.ParcelLoss!=null ? ParcelNoticeVersion

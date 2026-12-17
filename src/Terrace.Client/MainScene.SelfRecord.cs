@@ -52,8 +52,8 @@ public partial class MainScene
         var row=new HFlowContainer();
         column.AddChild(row);
         int index=0;
-        IReadOnlyList<string> suggestions=languages ? new[]{"Català","Euskara","Castellano","Aranés"} :
-            _world.CircuitOrigin?.Key==SymbolRegistry.Ibai?new[]{"Catalan","Basque","Spanish","Aranese"}:
+        IReadOnlyList<string> suggestions=languages ? NeighbourhoodVoices.IbaiLanguages :
+            _world.CircuitOrigin?.Key==SymbolRegistry.Ibai?NeighbourhoodVoices.IbaiCultures:
             NeighbourhoodVoices.Suggestions;
         foreach(var term in suggestions)
         {
@@ -97,6 +97,16 @@ public partial class MainScene
         if (visible.Belonging != LocalIdentity.Unspecified) lines.Add(Places()[(int)visible.Belonging]);
         if (visible.Cultures.Count!=0) lines.Add(string.Join(", ",NeighbourhoodVoices.Public(_world,id)==null
             ? visible.Cultures : visible.Cultures.Select(LocalCulture)));
+        if (NeighbourhoodVoices.Public(_world,id)?.NationalIdentity is { } nation)
+        {
+            var name=nation switch
+            {
+                "Catalan"=>"Каталония", "Spanish"=>"Испания","Basque"=>"Страна Басков",
+                "Basque and Spanish"=>"Страна Басков и Испания", "Catalan and Spanish"=>"Каталония и Испания",
+                _=>nation
+            };
+            lines.Add(BiographyText("Identity · "+nation,"Связь с нацией · "+name));
+        }
         if (visible.Politics != PoliticalLife.Unspecified) lines.Add(Politics()[(int)visible.Politics]);
         foreach (var (topic,stance) in visible.Views)
             lines.Add($"{Subjects()[(int)topic]} — {Positions()[2+2*stance]}");
@@ -268,7 +278,7 @@ public partial class MainScene
         var exposePlace = Share(centre,"place",T("Place and attachment","Место и связь"),card.SharePlace);
         var politics = Choice(centre,"politics",(int)card.Politics,T("Political participation","Участие в политике"),Politics());
         var exposePolitics = Share(centre,"politics",T("Participation","Участие"),card.SharePolitics);
-        if (NeighbourhoodVoices.Available(_world) || _world.CircuitOrigin?.Key==SymbolRegistry.Ibai) OfferLocalNames(centre,cultures);
+        if (NeighbourhoodVoices.Available(_world)) OfferLocalNames(centre,cultures);
         var faith = Entry(right,"faith",card.Affiliation,T("Religious affiliation","Вероисповедание"));
         var tradition = Entry(right,"tradition",card.Tradition,T("Family tradition","Семейная традиция"));
         var practice = Entry(right,"practice",card.Practice,T("Personal observance","Личная практика"));

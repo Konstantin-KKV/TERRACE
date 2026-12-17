@@ -17,6 +17,8 @@ public sealed partial class CampaignSimulator
         if(career==null && NeighbourhoodVoices.Public(_world,id) is { } witness)
             card=card with { Cultures=witness.PublicCultures.ToArray(), ShareCultures=true };
         var positions = new List<(CivicTopic Topic,int Direction)>();
+        if (NeighbourhoodVoices.Public(_world,id)?.Autonomy is { } position)
+            positions.Add((CivicTopic.RegionalAutonomy,position));
         foreach (var topic in Enum.GetValues<CivicTopic>())
         {
             if (career?.PersonalView(topic) is { } view)

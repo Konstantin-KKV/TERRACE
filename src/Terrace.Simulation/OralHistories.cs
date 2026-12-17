@@ -14,12 +14,16 @@ public sealed partial class CampaignSimulator
         if(NeighbourhoodVoices.Subject(_world,visit.Group)==null || NeighbourhoodVoices.Public(_world,visit.Host)?.Memory==null ||
             career.OralHistory?.Any(p=>p.Group==visit.Group && p.Day.Year==visit.On.Year)==true) return null;
         CharacterId? partner=null;
-        if(edition==OralEdition.Shared)
+        if(edition is OralEdition.Shared or OralEdition.Parallel)
         {
             partner=NeighbourhoodVoices.Second(_world,visit);
-            if(partner==null) return null;
+            if(partner is not { } speaker) return null;
+            if(edition==OralEdition.Parallel &&
+               (NeighbourhoodVoices.JointLanguage(_world,visit.Host,speaker) is not { } language ||
+                career.Identity?.Languages.Contains(language,StringComparer.OrdinalIgnoreCase)!=true ||
+                PersonalFreeHours(visit.On)<shift.Hours+OralLeaf.CopyHours)) return null;
         }
-        var cost=partner.HasValue ? OralLeaf.Cost : 0;
+        var cost=OralLeaf.Charge(edition);
         return new(shift,edition,partner,cost,_world.PersonalBalance(career.CharacterId)>=cost+shift.Cost);
     }
 
@@ -29,8 +33,8 @@ public sealed partial class CampaignSimulator
             throw new InvalidOperationException("Recheck this visit, both participants, free time and the cost.");
         var person=ActiveCareer();
         var visit=expected.Work.Visit;
-        // The extra assignment is done on the real volunteer shift, with the same
-        // working time, attendance check, health cost and invitation limit.
+        // The regular shift accounts for its own labour. Only the parallel
+        // edition also occupies an hour in the editor’s personal calendar.
         var reply=AnswerCityInvitation(expected.Work,true);
         Guid? charge=null;
         if(expected.Partner is { } partner)

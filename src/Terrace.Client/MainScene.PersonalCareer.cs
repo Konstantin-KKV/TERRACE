@@ -2109,6 +2109,8 @@ public partial class MainScene
             if(letter.HoursOn(day)>0) yield return (PromisedAccount.Hours,
                 LetterStatus(letter.State.ToString())+" · "+CharacterName(letter.Request.Reader));
         if (_world.ClubTrust?.Subscription?.PaidOn == day) yield return (1,TrustTitle(false));
+        if (career.OralHistory?.Exists(p=>p.Day==day && p.Edition==OralEdition.Parallel)==true)
+            yield return (OralLeaf.CopyHours,BiographyText("Interview transcription","Расшифровка интервью"));
         if (career.National?.Day==day) yield return (NationalFollowing.Hours,NationalTitle(career.National));
         if (career.Port is { } story && story.Hours(day)>0)
             yield return (story.Hours(day),PortDecisionTitle(story,story.Gathering==day ? story.Memory : story.Change.Record));

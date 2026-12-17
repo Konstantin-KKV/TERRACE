@@ -305,6 +305,7 @@ public sealed partial class CampaignSimulator
         + (career.SocietyDay(day) is { Result: null or { Entry:SectionEntry.Present } } pass ? pass.Hours : 0)
         + (_world.ClubTrust?.Subscription?.PaidOn == day ? 1 : 0)
         + (career.National?.Day==day ? NationalFollowing.Hours : 0)
+        + (career.OralHistory?.Exists(p=>p.Day==day && p.Edition==OralEdition.Parallel)==true ? OralLeaf.CopyHours : 0)
         + (career.Origin?.On == day ? 1 : 0)
         + (career.Continuity is { Ticket:null } position && position.On==day ? ClubContinuity.ArchiveHours : 0)
         + (career.Moves?.Any(m=>m.On==day)==true ? HouseholdMove.Hours : 0)
