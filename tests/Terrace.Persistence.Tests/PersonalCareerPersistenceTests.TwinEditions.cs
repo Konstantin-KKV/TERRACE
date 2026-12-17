@@ -227,7 +227,7 @@ public sealed partial class PersonalCareerPersistenceTests
         Assert.NotNull(next);
         var restored=game.PublishTogether(next,PressCredit.Separate);
         game.AdvanceTo(restored.On);
-        var chain=CoastsLoad(w).TwinEditions;
+        var chain=CoastsLoad(w).EditionsOf(g,peer).ToList();
         Assert.Equal(3,PressLink.From(chain,w.CurrentDate).Exchanges);
         Assert.Equal(PressRhythm.InTouch,PressLink.From(chain,w.CurrentDate).Rhythm);
         Assert.Equal(chain[1].Receipt,chain[2].Previous);

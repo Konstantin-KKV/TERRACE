@@ -582,6 +582,70 @@ public partial class MainScene
         "\n"+_world.Organizations[edition.Guest.Group].Name+"  ·  "+CharacterName(edition.Guest.Editor)+
         "\n"+EditionCaption(edition.Credit)+"   /   "+ReadersResult(edition,finished);
 
+    private void ShowCircuitBulletin(Organization owner)
+    {
+        string T(string en,string ru)=>BiographyText(en,ru);
+        if(_world.LinkedCircuit==null || !_simulator.IsPlayerControlled(owner.Id))
+        {
+            OverviewLabel(_exchangeLead,_world.LinkedCircuit==null
+                ? T("This campaign covers one association. No foreign supporter group is registered.",
+                    "В этой карьере участвует одна ассоциация. Зарубежных объединений в реестре пока нет.")
+                : T("Booking an evening requires group mode.","Для организации чтений нужен режим группы."),18,Ink);
+            SeasonLink(_exchangeLead,T("Week book","Недельник"),"readings-week",()=>OpenWorldPage(4));
+            return;
+        }
+        var published=_world.TwinEditions.AsEnumerable().Reverse().Where(i=>i.Announced)
+            .GroupBy(i=>(i.Home.Group,i.Guest.Group)).Take(6).ToList();
+        if(published.Count==0)
+        {
+            OverviewLabel(_exchangeLead,T("No joint reports published yet. Each desk can invite an editor by post.",
+                "Совместных выпусков пока нет. Можно пригласить редактора из другой страны по почте."),17,Ink);
+            return;
+        }
+        _letterBulletin.Visible=true;
+        EditorialLabel(_letterBulletin,T("From the stands   /   Joint issues","С трибун   /   Совместные выпуски"),26,Burgundy);
+        var peers=_simulator.EditionPartners(owner.Id);
+        string Score(EventId source)
+        {
+            var report=_world.MatchdayPlans.FirstOrDefault(p=>p.Outcome?.HistoryId==source);
+            if(report==null || _world.Fixtures.FirstOrDefault(f=>f.Id==report.FixtureId) is not {Result:{ } result} fixture)
+                return string.Empty;
+            return MatchDate(fixture.Date)+"  ·  "+FixtureLabel(fixture)+$"   {result.HomeGoals}–{result.AwayGoals}";
+        }
+        foreach(var series in published)
+        {
+            var entry=series.First();
+            string Group(OrganizationId id)=>_world.Organizations[id].Name;
+            var target=peers.Contains(entry.Home.Group) ? entry.Home.Group : entry.Guest.Group;
+            Rule(_letterBulletin,MutedInk,1);
+            var row=Columns(_letterBulletin,12);
+            var pair=Group(entry.Home.Group)+"   ×   "+Group(entry.Guest.Group);
+            var title=OverviewLabel(row,MatchDate(entry.On)+"   /   "+pair,18,Ink);
+            title.SizeFlagsHorizontal=SizeFlags.ExpandFill;
+            var scores=Columns(_letterBulletin,14);
+            OverviewLabel(scores,Score(entry.Origins.Home),17,Ink).SizeFlagsHorizontal=SizeFlags.ExpandFill;
+            OverviewLabel(scores,Score(entry.Origins.Guest),17,Ink).SizeFlagsHorizontal=SizeFlags.ExpandFill;
+            var count=BoldLabel(row,T("Issues · ","Выпусков · ")+series.Count(),17,Burgundy);
+            count.AutowrapMode=TextServer.AutowrapMode.Off;
+            count.VerticalAlignment=VerticalAlignment.Center;
+            if(!peers.Contains(target)) continue;
+            var city=AtlasCityLabel(_world.Clubs[_world.Organizations[target].ClubId].City);
+            var news=RoomLink(row,T("Write to · ","Написать · ")+city,()=>
+            {
+                _letterDesk=target;
+                _readingOpen=true;
+                RefreshInternationalSection();
+                _campaignScroll.ScrollVertical=0;
+            });
+            if(entry==published[0].First())
+            {
+                news.Name="readings-news";
+                title.Name="readings-byline";
+                count.Name="readings-total";
+            }
+        }
+    }
+
     private void ShowTwinEditions(Organization owner)
     {
         var peers=_simulator.EditionPartners(owner.Id);
@@ -610,7 +674,12 @@ public partial class MainScene
         {
             var choose=new OptionButton{Name="readings-peer",FitToLongestItem=false};
             left.AddChild(choose);
-            foreach(var group in peers) choose.AddItem(LabelOf(group));
+            foreach(var group in peers)
+            {
+                var place=_world.Organizations.TryGetValue(group,out var party)
+                    ? AtlasCityLabel(_world.Clubs[party.ClubId].City) : AtlasCityLabel("Northport");
+                choose.AddItem(LabelOf(group)+" · "+place);
+            }
             choose.Select(System.Array.IndexOf(peers.ToArray(),other));
             choose.ItemSelected+=index=>{ _letterDesk=peers[(int)index]; RefreshInternationalSection(); };
         }

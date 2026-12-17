@@ -109,6 +109,9 @@ public sealed partial class CampaignSimulator
     {
         var organizer = organization.Id;
         var partners = new List<InternationalExchangePartner>();
+        // Standalone registers have their own clubs and no pilot association.
+        // Foreign correspondence is possible before either club is licensed for a friendly.
+        if(_world.RegisterFor(organization.ClubId)!=null) return partners;
         if (IsForeignLeagueExchangeOrganizer(organization))
         {
             foreach (var id in InternationalExchangeCatalogue.ReversePartners)

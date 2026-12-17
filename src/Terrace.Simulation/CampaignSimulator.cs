@@ -74,10 +74,16 @@ public sealed partial class CampaignSimulator
     }
 
     /// <summary>The rules used by the interactive pilot and reproducible live diagnostics.</summary>
-    public static CampaignSimulator ForLivePilot(WorldState world) =>
+    public static CampaignSimulator ForLivePilot(WorldState world) => ForLivePilot(world,true);
+
+    // Reproducible counterfactuals can isolate the summer circulation round.
+    // Previously booked readings always resolve, including under the earlier rules.
+    private bool CirculationEnabled {get;init;}=true;
+    public static CampaignSimulator ForLivePilot(WorldState world,bool circulateLetters) =>
         new(world, recurringPilotSeasons: true, autonomousMatchdayPlanning: true, boundRecurringAgenda: true,
             generateSupporterIntake: true, autonomousRecruitment: true, autonomousSuccession: true, autonomousMentorship: true,
-            autonomousCommunityEvents: true, autonomousSeasonReview: true, contextualEvents: true);
+            autonomousCommunityEvents: true, autonomousSeasonReview: true, contextualEvents: true)
+            {CirculationEnabled=circulateLetters};
 
     public void Execute(CampaignCommand command)
     {
@@ -381,6 +387,7 @@ public sealed partial class CampaignSimulator
             SettleDueHeadquarters(date);
             ResolveCommunityEvents(date);
             DeliverEditions(date);
+            if(CirculationEnabled && date is {Month:7,Day:1}) CirculateLetters(date);
             ConveneStandCouncils(date);
             SettleStandDebates(date);
             ReviewStandDuty(date);

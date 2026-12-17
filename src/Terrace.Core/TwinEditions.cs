@@ -11,11 +11,19 @@ public enum PressRhythm { FirstLetter, InTouch, Irregular, Dormant }
 public sealed record EditionDesk(OrganizationId Group, CharacterId Editor, CommunityEventId Meeting,
     int Consulted, int SeparateOnly);
 
+public sealed record LetterOrigins(EventId Home,EventId Guest);
+
 public sealed record TwinEdition(EditionDesk Home, EditionDesk Guest, DateOnly Booked, DateOnly On,
     PressCredit Credit, EventId Agreement, EventId? Previous, EventId? Receipt=null,
     ReadingResult Result=ReadingResult.Pending)
 {
     public const string Opened="TwinEditionAgreed", Done="TwinEditionReported";
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public LetterOrigins? Origins {get;init;}
+    [System.Text.Json.Serialization.JsonIgnore]
+    public bool Announced => Origins!=null && Result==ReadingResult.Exchanged && Credit==PressCredit.Shared;
+    public static bool Recent(DateOnly source,DateOnly invitation) =>
+        source<invitation && invitation.DayNumber-source.DayNumber<=365;
     public bool Connects(OrganizationId a,OrganizationId b) =>
         Home.Group==a && Guest.Group==b || Home.Group==b && Guest.Group==a;
     public static bool Signed(CommunityEvent meeting,EditionDesk desk) =>
@@ -33,6 +41,7 @@ public sealed record TwinEdition(EditionDesk Home, EditionDesk Guest, DateOnly B
         List<Guid> refs=[Home.Group.Value,Guest.Group.Value,Home.Editor.Value,Guest.Editor.Value,
             home.Id.Value,guest.Id.Value];
         if(Previous is { } past) refs.Add(past.Value);
+        if(Origins is { } source) refs.AddRange([source.Home.Value,source.Guest.Value]);
         if(outcome) refs.AddRange([Agreement.Value,home.Outcome!.HistoryId.Value,guest.Outcome!.HistoryId.Value]);
         else refs.AddRange([home.SchedulingHistoryId.Value,guest.SchedulingHistoryId.Value,
             home.TransactionId,guest.TransactionId]);

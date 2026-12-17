@@ -9,9 +9,13 @@ public partial class MainScene
 {
     private VBoxContainer _exchangeSection = null!;
     private Label _exchangeCash = null!;
+    private Label _exchangeDeskTitle = null!;
     private Button _exchangeRegisterLink = null!;
     private VBoxContainer _exchangeLead = null!;
     private GridContainer _exchangeComparison = null!;
+    private Control _exchangeProposals;
+    private Control _exchangeRecords;
+    private VBoxContainer _letterBulletin;
     private VBoxContainer _nationalBrief = null!;
     private Control _exchangeReceiptSheet = null!;
     private ItemList _programRecord = null!;
@@ -35,7 +39,8 @@ public partial class MainScene
         var heading = new HBoxContainer();
         heading.AddThemeConstantOverride("separation", 14);
         desk.AddChild(heading);
-        BoldLabel(heading, BiographyText("Travel account", "Касса выездов"), 19, Ink).SizeFlagsHorizontal = SizeFlags.ExpandFill;
+        _exchangeDeskTitle=BoldLabel(heading, string.Empty, 19, Ink);
+        _exchangeDeskTitle.SizeFlagsHorizontal=SizeFlags.ExpandFill;
         _exchangeCash = OverviewLabel(heading, string.Empty, 20, Ink);
         _exchangeCash.AutowrapMode = TextServer.AutowrapMode.Off;
         _exchangeCash.VerticalAlignment = VerticalAlignment.Center;
@@ -52,7 +57,9 @@ public partial class MainScene
         _exchangeLead.AddThemeConstantOverride("separation", 8);
         leadSheet.AddChild(_exchangeLead);
 
-        EditorialLabel(section, ExchangeUi("proposals"), 27, Ink);
+        _letterBulletin=new VBoxContainer {Name="circuit-correspondence",Visible=false};
+        section.AddChild(_letterBulletin);
+        _exchangeProposals=EditorialLabel(section, ExchangeUi("proposals"), 27, Ink);
         _exchangeComparison = new GridContainer { Name="port-offers", SizeFlagsHorizontal = SizeFlags.ExpandFill };
         _exchangeComparison.AddThemeConstantOverride("h_separation", 20);
         _exchangeComparison.AddThemeConstantOverride("v_separation", 10);
@@ -65,11 +72,14 @@ public partial class MainScene
         _nationalBrief.AddThemeConstantOverride("separation", 8);
         nationalSheet.AddChild(_nationalBrief);
 
-        Rule(section, RuleInk, 1);
-        EditorialLabel(section, ExchangeUi("register"), 27, Ink);
+        var file=new VBoxContainer();
+        _exchangeRecords=file;
+        section.AddChild(file);
+        Rule(file, RuleInk, 1);
+        EditorialLabel(file, ExchangeUi("register"), 27, Ink);
         var records = new HBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
         records.AddThemeConstantOverride("separation", 20);
-        section.AddChild(records);
+        file.AddChild(records);
         _programRecord = NewList(180);
         _programRecord.Name = "exchange-register";
         _programRecord.SizeFlagsStretchRatio = 0.9f;
@@ -115,6 +125,13 @@ public partial class MainScene
 
         ClearChildren(_exchangeComparison);
         var offers = new List<ExchangeOffer>();
+        bool circuit=_world.RegisterFor(owner.ClubId)!=null;
+        _exchangeDeskTitle.Text=circuit ? BiographyText("Correspondence","Переписка") : BiographyText("Travel account","Касса выездов");
+        _exchangeProposals.Visible=!circuit;
+        ((Control)_nationalBrief.GetParent()).Visible=!circuit;
+        _exchangeRecords.Visible=!circuit || programs.Count>0;
+        ClearChildren(_letterBulletin);
+        _letterBulletin.Visible=false;
         var hold=_world.NorthportLease is {Ruling:null or {Renewed:false}};
         var partners = _simulator.InternationalExchangePartners(owner.Id)
             .Where(p=>!hold || p.Id!=HarbourLease.Assembly).ToList();
@@ -135,10 +152,10 @@ public partial class MainScene
             else split.AddChild(new VSeparator());
             offers.Add(BuildExchangeAction(split is null ? sheet : ColumnBody(split), owner, InternationalProgramKind.HostExchange, partner));
         }
-        if (_exchangeComparison.GetChildCount() == 0 && !hold)
+        if (_exchangeComparison.GetChildCount() == 0 && !hold && !circuit)
             OverviewLabel(_exchangeComparison, ExchangeUi("no-partners"), 19, MutedInk).SizeFlagsHorizontal = SizeFlags.ExpandFill;
         _exchangeComparison.Visible=_exchangeComparison.GetChildCount()>0;
-        offers.Add(BuildNationalBrief(owner));
+        if(!circuit) offers.Add(BuildNationalBrief(owner));
         BuildExchangeLead(owner, programs, offers);
 
         _programRecord.Clear();
@@ -389,6 +406,11 @@ public partial class MainScene
         OverviewLabel(_exchangeLead, ExchangeUi("lead-kicker"), 17, Burgundy);
         ShowPassageQuote(owner);
         ShowTwinEditions(owner);
+        if(_world.RegisterFor(owner.ClubId)!=null)
+        {
+            ShowCircuitBulletin(owner);
+            return;
+        }
         ShowLeaseAccount(owner);
 
         // The national friendly is on everyone's calendar, so another organizer's fixture can also await this group's booking.

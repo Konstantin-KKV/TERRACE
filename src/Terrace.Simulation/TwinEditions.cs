@@ -14,7 +14,9 @@ public sealed partial class CampaignSimulator
     {
         if(!IsPlayerControlled(owner) || _world.CountryOf(GetOrganization(owner).ClubId) is not { } here)
             return [];
+        bool regional=_world.RegisterFor(GetOrganization(owner).ClubId)!=null;
         var candidates=_world.Organizations.Values.Where(o=>o.Id!=owner && !_world.IsDissolved(o.Id) &&
+            (_world.RegisterFor(o.ClubId)!=null)==regional &&
             _world.CountryOf(o.ClubId) is { } there && there.Id!=here.Id).Select(o=>o.Id).ToList();
         if(_world.CoastAgreements.Count!=0 && here.Id==PilotWorldGeography.DomesticCountry &&
             !_world.Organizations.ContainsKey(HarbourLease.Assembly) && !_world.Clubs.ContainsKey(HarbourLease.Northport))
@@ -58,9 +60,11 @@ public sealed partial class CampaignSimulator
         CommunityPreviewFor(group,CommunityEventCatalog.Find(CommunityEventKind.Culture),CommunityEventScale.Local,
             date,[new(null,"Ordinary cash",null)]);
 
-    public EditionPitch? EditionOffer(OrganizationId owner,OrganizationId partner)
+    public EditionPitch? EditionOffer(OrganizationId owner,OrganizationId partner) =>
+        EditionPartners(owner).Contains(partner) ? ReadingPitch(owner,partner) : null;
+
+    private EditionPitch? ReadingPitch(OrganizationId owner,OrganizationId partner)
     {
-        if(!EditionPartners(owner).Contains(partner)) return null;
         var group=GetOrganization(owner);
         var day=_world.CurrentDate;
         var history=_world.EditionsOf(owner,partner).ToArray();
@@ -105,6 +109,11 @@ public sealed partial class CampaignSimulator
         if(!Enum.IsDefined(credit) || !offer.CanPay || credit==PressCredit.Shared && !offer.SharedAllowed ||
             offer!=EditionOffer(offer.Home.Group,offer.Guest.Group))
             throw new InvalidOperationException("Recheck both editors, budgets and available dates.");
+        return CommitReadings(offer,credit,null);
+    }
+
+    private TwinEdition CommitReadings(EditionPitch offer,PressCredit credit,LetterOrigins? sources)
+    {
         if(!_world.Organizations.ContainsKey(offer.Guest.Group)) PilotWorldGeography.InviteNorthport(_world);
         CommunityEvent Book(OrganizationId id)
         {
@@ -115,7 +124,7 @@ public sealed partial class CampaignSimulator
         var local=Book(offer.Home.Group);
         var remote=Book(offer.Guest.Group);
         var edition=new TwinEdition(offer.Home with {Meeting=local.Id},offer.Guest with {Meeting=remote.Id},
-            offer.Booked,offer.On,credit,new EventId(_world.NextDeterministicGuid()),offer.Previous);
+            offer.Booked,offer.On,credit,new EventId(_world.NextDeterministicGuid()),offer.Previous){Origins=sources};
         _world.History.Add(edition.Paper(local,remote,false));
         _world.TwinEditions.Add(edition);
         return edition;
@@ -123,7 +132,10 @@ public sealed partial class CampaignSimulator
 
     private void DeliverEditions(DateOnly day)
     {
-        for(int i=0;i<_world.TwinEditions.Count;i++)
+        int start=_world.TwinEditions.Count;
+        while(start>0 && day.DayNumber-_world.TwinEditions[start-1].Booked.DayNumber<=CommunityEventCatalog.MaximumPlanningDays)
+            start--;
+        for(int i=start;i<_world.TwinEditions.Count;i++)
         {
             var edition=_world.TwinEditions[i];
             if(edition.On!=day || edition.Receipt!=null) continue;

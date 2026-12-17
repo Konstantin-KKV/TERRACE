@@ -9,12 +9,21 @@ public sealed partial class JsonCampaignStore
         var papers=world.History.Where(h=>h.Type is TwinEdition.Opened or TwinEdition.Done).ToArray();
         if(snapshot.TwinEditions is not {Count:>0} series)
         {
-            if(papers.Length>0 || snapshot.FormatVersion==TwinEditionVersion)
+            if(papers.Length>0 || snapshot.FormatVersion is TwinEditionVersion or EditionNetworkVersion)
                 throw new InvalidDataException("A paired reading is missing.");
             return;
         }
         if(snapshot.FormatVersion<TwinEditionVersion) throw new InvalidDataException("Unexpected paired readings.");
         var index=IndexFor(world);
+        if(snapshot.FormatVersion==EditionNetworkVersion && !series.Any(i=>i?.Origins!=null))
+            throw new InvalidDataException("The circuit's letters have no sources.");
+        var sent=new HashSet<(OrganizationId,int)>();
+        var attended=world.MatchdayPlans.Where(p=>p.Outcome!=null).ToLookup(p=>p.Outcome!.HistoryId);
+        bool Proof(EventId source,EditionDesk desk,DateOnly booked) =>
+            sent.Add((desk.Group,booked.Year)) && attended[source].Count()==1 &&
+            attended[source].Single() is {Outcome:{ } day} plan && plan.OrganizationId==desk.Group &&
+            TwinEdition.Recent(day.ResolvedOn,booked) && day.Attendees.Contains(desk.Editor) &&
+            index.History[source].Any(h=>h.Type=="MatchdayOutcome" && h.Date==day.ResolvedOn && h.RelatedEntityIds.Contains(plan.FixtureId.Value));
         var used=new HashSet<CommunityEventId>();
         var checkedIds=new HashSet<EventId>();
         var calendar=world.CommunityEvents.ToDictionary(e=>e.Id);
@@ -65,6 +74,12 @@ public sealed partial class JsonCampaignStore
                 issue.On.DayNumber-issue.Booked.DayNumber<link.Lead ||
                 issue.On.DayNumber-issue.Booked.DayNumber>30)
                 throw new InvalidDataException("The readings do not follow the two desks' calendar.");
+            if(issue.Origins is { } pair && (world.LinkedCircuit==null || snapshot.FormatVersion<EditionNetworkVersion ||
+                world.RegisterFor(world.Organizations[issue.Home.Group].ClubId)==null ||
+                world.RegisterFor(world.Organizations[issue.Guest.Group].ClubId)==null ||
+                issue.Booked is not {Month:7,Day:1} || !Proof(pair.Home,issue.Home,issue.Booked) ||
+                !Proof(pair.Guest,issue.Guest,issue.Booked)))
+                throw new InvalidDataException("An autonomous letter needs two recent eyewitness accounts.");
             Check(issue.Paper(home,guest,false));
             if(issue.On<=world.CurrentDate)
             {

@@ -162,7 +162,8 @@ public sealed partial class JsonCampaignStore
     internal const int CommunityPrintVersion = 133;
     internal const int BilingualProofVersion = 134;
     internal const int TwinEditionVersion = 135;
-    public const int CurrentFormatVersion = TwinEditionVersion;
+    internal const int EditionNetworkVersion = 136;
+    public const int CurrentFormatVersion = EditionNetworkVersion;
 
     private static bool UsesTypefaces(WorldState world) => world.StandDesigns.Any(d =>
         d.Revisions.Any(r => r.Layers.Any(l => l.Typeface != StandTypeface.Campaign)));
@@ -174,6 +175,140 @@ public sealed partial class JsonCampaignStore
     {
         PropertyNameCaseInsensitive = true
     };
+
+    // First match wins. Retain the precedence of the historical format checks:
+    // old saves use the lowest compatible schema until new evidence is recorded.
+    private static int RequiredFormat(WorldState world)
+    {
+        if (world.TwinEditions.Exists(i=>i.Origins!=null)) return EditionNetworkVersion;
+        if (world.TwinEditions.Count>0) return TwinEditionVersion;
+        if (world.Career?.OralHistory?.Exists(p=>p.Bilingual(world))==true) return BilingualProofVersion;
+        if (world.Career?.OralHistory?.Exists(p=>OralLeaf.Local(p.Edition))==true) return CommunityPrintVersion;
+        if (world.Career?.OralHistory?.Exists(p=>p.Edition==OralEdition.Parallel)==true) return ParallelTextVersion;
+        if (world.Career?.WitnessPages is {Count:>0}) return WitnessPageVersion;
+        if (world.Career?.ContactRepairs is {Count:>0}) return RepairVersion;
+        if (world.Career?.LettersHome is {Count:>0}) return PersonalLetterVersion;
+        if (world.Career?.ParcelLoss!=null) return ParcelNoticeVersion;
+        if (world.Career?.Commitments.Any(c=>c.Kind==CareerCommitmentKind.Mentor && c.Subject!=null)==true) return PortfolioLessonVersion;
+        if (world.Career?.OfficeChoices is {Count:>0}) return OfficePreferenceVersion;
+        if (world.Career?.Postings is {Count:>0}) return CivilPostingVersion;
+        if (world.Career?.OralHistory is {Count:>0}) return OralHistoryVersion;
+        if (world.Imprints.Any(v=>FleetbogenPress.Participates(world,v.Owner))) return FleetbogenVersion;
+        if (world.Imprints.Count!=0) return ImprintVersion;
+        if (world.ArchiveLetters.Count!=0) return ArchiveLetterVersion;
+        if (world.StandMinutes.Count!=0) return StandCompactVersion;
+        if (world.Career?.HasMatchbook == true) return MatchbookVersion;
+        if (world.ArchiveRequest!=null) return ReaderVersion;
+        if (world.MillhavenLetters.Count!=0) return MillhavenVersion;
+        if (world.Homecoming!=null) return ReturnVersion;
+        if (world.Interruption!=null) return InterruptedVersion;
+        if (world.Career?.National!=null) return NationalFollowingVersion;
+        if (world.Career?.Port!=null) return LoyaltyVersion;
+        if (world.PortRegistrations.Count>0) return CharterVersion;
+        if (world.NorthportLease!=null) return LeaseReviewVersion;
+        if (world.Career?.Press?.Film!=null) return FilmVersion;
+        if (world.Career?.Press?.Reports.Any(r=>r.Post?.Reply?.Question!=null)==true) return QuestionVersion;
+        if (world.Career?.Press?.Reports.Any(r=>r.Circle!=null)==true) return StandCopyVersion;
+        if (world.Career?.Responses?.Any(r=>r.Reaction!=null)==true) return ReaderReactionVersion;
+        if (world.Career?.Portfolio!=null) return PortfolioVersion;
+        if (world.Career?.FeaturedColumn!=null) return FeaturedColumnVersion;
+        if (world.Career?.Responses!=null || world.Career?.MutedReaders!=null) return ReaderResponseVersion;
+        if (world.ClubTransitions.Any(t=>t.Federation?.Gate!=null)) return GateContributionVersion;
+        if (world.Career?.Continuity!=null) return ContinuityVersion;
+        if (world.SectionsPausedOn!=null) return SocietyPauseVersion;
+        if (world.RestrictedFunds.Any(f=>f.Movements.Any(m=>
+            m.ExpenseId?.StartsWith(MatchGrant.Prefix,StringComparison.Ordinal)==true))) return MatchGrantVersion;
+        if (world.Harbour != null) return HarbourVersion;
+        if (world.PolicyDisputes.Any(TerraceMandate.IsPolicy)) return TerraceMandateVersion;
+        if (world.StandBreaks.Count>0) return StandReliefVersion;
+        if (world.StandDebates.Count>0) return StandDebateVersion;
+        if (world.Pantry != null) return PantryVersion;
+        if (world.PrintLessons.Count > 0) return PrintLessonsVersion;
+        if (world.PrintStay != null) return PrintStayVersion;
+        if (world.Career?.Moves != null) return HouseholdMoveVersion;
+        if (world.History.Any(h=>DepotPlacement.IsRecord(h.Type))) return DepotPlacementVersion;
+        if (world.History.Any(h=>IndependentRole.IsRecord(h.Type))) return IndependentRoleVersion;
+        if (world.Career?.Origin != null) return OriginVersion;
+        if (world.Career?.Conversations != null) return ConversationVersion;
+        if (world.Career?.OtherClubs != null) return FollowingVersion;
+        if (world.NorthRoom != null) return RoomVersion;
+        if (world.ClubTrust != null) return TrustVersion;
+        if (world.Career?.ShirtTransfers != null) return ResaleVersion;
+        if (world.CoastAgreements.Count != 0) return CoastVersion;
+        if (UsesTypefaces(world)) return TypefaceVersion;
+        if (world.OldEnd != null) return GroundTransferVersion;
+        if (world.CivicLife.Count != 0) return CivicLifeVersion;
+        if (world.Career?.ShirtSlips != null) return ShirtFormatVersion;
+        if (world.MotifReviews.Count > 0) return MotifVersion;
+        if (world.History.Any(h => LifeChapter.IsRecord(h.Type))) return LifeChapterVersion;
+        if (world.SectionPrints.Count > 0) return SectionPrintVersion;
+        if (world.Career?.SectionFriends != null) return SectionContactVersion;
+        if (world.Career?.SectionPasses is { Count: > 0 }) return SocietyVersion;
+        if (world.TriggeredEvents.Any(e => StandHandover.Applies(e.DefinitionId))) return HandoverFormatVersion;
+        if (world.Career?.SportingMemories != null) return SportingMemoryVersion;
+        if (world.Career?.Press?.Publication?.Any(e=>e.Cover!=null)==true) return JointCoverFormatVersion;
+        if (world.Career?.AwayShifts().Any() == true) return AwayShiftFormatVersion;
+        if (UsesSymbols(world)) return SymbolFormatVersion;
+        if (world.Sandbox != null) return SandboxFormatVersion;
+        if (world.History.Any(h => h.Type == MatchChronicle.Link)) return MatchChronicleFormatVersion;
+        if (world.Career?.Press?.Publication?.Any(e => e.Contract != null) == true) return PrintSupplierFormatVersion;
+        if (world.Career?.DesignCommissions is { Count: > 0 }) return DesignCommissionFormatVersion;
+        if (world.ClubTransitions.Any(t => t.Regional != null)) return RegionalReviewVersion;
+        if (world.History.Any(h => HeadquartersCase.IsRecord(h.Type))) return HeadquartersCaseFormatVersion;
+        if (world.Career?.Press?.Publication != null) return PublicationFormatVersion;
+        if (world.Career?.TicketGifts != null) return TicketGiftFormatVersion;
+        if (world.WorkshopProjects.Count != 0) return WorkshopProjectFormatVersion;
+        if (world.Career?.Charity != null) return CharityFormatVersion;
+        if (world.GoodsRuns.Count != 0) return GoodsFormatVersion;
+        if (world.Career?.Descriptions != null) return SelfRecordVersion;
+        if (world.Choreographies.Any(c => c.SecondSector != null)) return SecondSectorFormatVersion;
+        if (world.OfficialLetters.Count > 0) return OfficialLettersFormatVersion;
+        if (world.Career?.Sport != null) return CourtFormatVersion;
+        if (world.Career?.Names != null) return NameplateVersion;
+        if (world.Career?.Trips.Any(PersonalRefund.Closed) == true) return PersonalRefundFormatVersion;
+        if (world.GuestSectors.Count > 0) return GuestAdmissionFormatVersion;
+        if (world.StandDesigns.Any(d => d.Revisions.Any(r => r.Layers.Any(l => l.LocalMosaic != null)))) return LocalMosaicFormatVersion;
+        if (world.LinkedCircuit != null) return LinkedFormatVersion;
+        if (PersonalItinerary.HasReservations(world.Career)) return ItineraryFormatVersion;
+        if (world.StandDesigns.Any(d => d.Revisions.Any(r => r.Layers.Any(l => l.LayerName != null)))) return LayerNameFormatVersion;
+        if (world.Career?.AwayDays?.Any(d => d.Journey != null) == true) return CityReservationFormatVersion;
+        if (world.Career?.CityVisits is { Count: > 0 }) return CityVisitFormatVersion;
+        if (world.CircuitOrigin is { Key: not "terrace-circuits" }) return CountryFormatVersion;
+        if (world.CircuitOrigin != null) return CircuitFormatVersion;
+        if (world.Career?.Press != null) return PressFormatVersion;
+        if (world.ClubTransitions.Any(t => t.AccessReviews != null)) return AccessPolicyFormatVersion;
+        if (world.Choreographies.Any(c => c.Edition != null)) return EditionFormatVersion;
+        if (world.Career?.Opening is not null) return OpeningFormatVersion;
+        if (world.Career?.AwayDays is { Count: > 0 }) return AwayDayFormatVersion;
+        if (world.Career?.Commitments.Any(c => c.Kind == CareerCommitmentKind.ShareHistory) == true) return VeteranStoryFormatVersion;
+        if (world.PolicyDisputes.Any(q => q.Status == PolicyDisputeStatus.Lapsed)) return LapsedMotionFormatVersion;
+        if (world.Career?.Commitments.Any(c => c.Kind == CareerCommitmentKind.MatchDebrief) == true) return MatchDebriefFormatVersion;
+        if (world.Career?.Commitments.Any(c => c.Kind == CareerCommitmentKind.VouchForTrainee) == true) return SponsorshipFormatVersion;
+        if (world.Career?.FirstHouseholdBill is not null) return HouseholdBudgetFormatVersion;
+        if (world.Career?.WorkChanges is { Count: > 0 }) return WorkScheduleFormatVersion;
+        if (world.Choreographies.Any(display => display.Cancellation is not null)) return ChoreographyCancellationFormatVersion;
+        if (world.StandDesigns.SelectMany(design => design.Revisions).SelectMany(revision => revision.Layers)
+                .Any(layer => layer.Mirrored)) return MirrorFormatVersion;
+        if (world.StandDesigns.SelectMany(design => design.Revisions).SelectMany(revision => revision.Layers)
+                .Any(layer => layer.LayerId.HasValue || layer.Hidden)) return LayerIdentityFormatVersion;
+        if (world.Career?.Duties is { Count: > 0 }) return CareerDutyFormatVersion;
+        if (SerrandiaPyramid.IsEnrolled(world)) return SerrandiaPyramidFormatVersion;
+        if (world.Career?.Identity is not null || world.Career?.Keepsakes is { Count: > 0 }
+            || world.FanzineIssues.Any(issue => issue.EditorId.HasValue)) return SupporterIdentityFormatVersion;
+        if (world.Countries.Values.Any(country => country.SimulatedEconomy.HasValue)
+                || world.History.Any(record => RequiresRegionalRules(record.Type))) return RegionalEconomyFormatVersion;
+        if (world.StandDesigns.SelectMany(design => design.Revisions).SelectMany(revision => revision.Layers)
+                .Any(layer => layer.QuarterTurns != 0 || layer.TransparencyPercent != 0)) return StandTransformFormatVersion;
+        if (world.MatchdayPlans.Any(plan => plan.Cancellation is not null)) return AwayTravelCancellationFormatVersion;
+        if (world.HeadquartersImprovements.Count > 0) return HeadquartersImprovementFormatVersion;
+        if (world.Career?.Commitments.Any(item => item.Kind == CareerCommitmentKind.ReturnToActivity) == true) return CareerContinuationFormatVersion;
+        if (world.Banners.Any(banner => banner.Restorations.Count > 0)) return BannerRestorationFormatVersion;
+        if (world.HeadquartersDecisions.Count > 0) return HeadquartersFormatVersion;
+        if (world.FanzineIssues.Count > 0) return FanzineFormatVersion;
+        if (world.InternationalPrograms
+            .GroupBy(program => (program.OrganizerId, program.Kind)).Any(group => group.Count() > 1)) return YearlyExchangeFormatVersion;
+        return StandardFormatVersion;
+    }
 
     /// <summary>Large campaigns can store the same snapshot inside a gzip stream.</summary>
     public void Save(WorldState world, string path, bool writeSummary = false, bool compress = false)
@@ -201,137 +336,7 @@ public sealed partial class JsonCampaignStore
             StandMinutes = world.StandMinutes.Count==0 ? null : world.StandMinutes.ToList(),
             ArchiveLetters = world.ArchiveLetters.Count==0 ? null : world.ArchiveLetters.ToList(),
             Imprints = world.Imprints.Count==0 ? null : world.Imprints.ToList(),
-            FormatVersion = world.TwinEditions.Count>0 ? TwinEditionVersion
-                : world.Career?.OralHistory?.Exists(p=>p.Bilingual(world))==true ? BilingualProofVersion
-                : world.Career?.OralHistory?.Exists(p=>OralLeaf.Local(p.Edition))==true ? CommunityPrintVersion
-                : world.Career?.OralHistory?.Exists(p=>p.Edition==OralEdition.Parallel)==true ? ParallelTextVersion
-                : world.Career?.WitnessPages is {Count:>0} ? WitnessPageVersion
-                : world.Career?.ContactRepairs is {Count:>0} ? RepairVersion
-                : world.Career?.LettersHome is {Count:>0} ? PersonalLetterVersion
-                : world.Career?.ParcelLoss!=null ? ParcelNoticeVersion
-                : world.Career?.Commitments.Any(c=>c.Kind==CareerCommitmentKind.Mentor && c.Subject!=null)==true
-                ? PortfolioLessonVersion
-                : world.Career?.OfficeChoices is {Count:>0} ? OfficePreferenceVersion
-                : world.Career?.Postings is {Count:>0} ? CivilPostingVersion
-                : world.Career?.OralHistory is {Count:>0} ? OralHistoryVersion
-                : world.Imprints.Any(v=>FleetbogenPress.Participates(world,v.Owner)) ? FleetbogenVersion
-                : world.Imprints.Count!=0 ? ImprintVersion
-                : world.ArchiveLetters.Count!=0 ? ArchiveLetterVersion
-                : world.StandMinutes.Count!=0 ? StandCompactVersion
-                : world.Career?.HasMatchbook == true ? MatchbookVersion
-                : world.ArchiveRequest!=null ? ReaderVersion
-                : world.MillhavenLetters.Count!=0 ? MillhavenVersion
-                : world.Homecoming!=null ? ReturnVersion
-                : world.Interruption!=null ? InterruptedVersion
-                : world.Career?.National!=null ? NationalFollowingVersion
-                : world.Career?.Port!=null ? LoyaltyVersion
-                : world.PortRegistrations.Count>0 ? CharterVersion
-                : world.NorthportLease!=null ? LeaseReviewVersion
-                : world.Career?.Press?.Film!=null ? FilmVersion
-                : world.Career?.Press?.Reports.Any(r=>r.Post?.Reply?.Question!=null)==true ? QuestionVersion
-                : world.Career?.Press?.Reports.Any(r=>r.Circle!=null)==true ? StandCopyVersion
-                : world.Career?.Responses?.Any(r=>r.Reaction!=null)==true ? ReaderReactionVersion
-                : world.Career?.Portfolio!=null ? PortfolioVersion
-                : world.Career?.FeaturedColumn!=null ? FeaturedColumnVersion
-                : world.Career?.Responses!=null || world.Career?.MutedReaders!=null ? ReaderResponseVersion
-                : world.ClubTransitions.Any(t=>t.Federation?.Gate!=null) ? GateContributionVersion
-                : world.Career?.Continuity!=null ? ContinuityVersion
-                : world.SectionsPausedOn!=null ? SocietyPauseVersion
-                : world.RestrictedFunds.Any(f=>f.Movements.Any(m=>
-                m.ExpenseId?.StartsWith(MatchGrant.Prefix,StringComparison.Ordinal)==true)) ? MatchGrantVersion
-                : world.Harbour != null ? HarbourVersion
-                : world.PolicyDisputes.Any(TerraceMandate.IsPolicy) ? TerraceMandateVersion
-                : world.StandBreaks.Count>0 ? StandReliefVersion
-                : world.StandDebates.Count>0 ? StandDebateVersion
-                : world.Pantry != null ? PantryVersion
-                : world.PrintLessons.Count > 0 ? PrintLessonsVersion
-                : world.PrintStay != null ? PrintStayVersion
-                : world.Career?.Moves != null ? HouseholdMoveVersion
-                : world.History.Any(h=>DepotPlacement.IsRecord(h.Type)) ? DepotPlacementVersion
-                : world.History.Any(h=>IndependentRole.IsRecord(h.Type)) ? IndependentRoleVersion
-                : world.Career?.Origin != null ? OriginVersion
-                : world.Career?.Conversations != null ? ConversationVersion
-                : world.Career?.OtherClubs != null ? FollowingVersion
-                : world.NorthRoom != null ? RoomVersion
-                : world.ClubTrust != null ? TrustVersion
-                : world.Career?.ShirtTransfers != null ? ResaleVersion
-                : world.CoastAgreements.Count != 0 ? CoastVersion
-                : UsesTypefaces(world) ? TypefaceVersion
-                : world.OldEnd != null ? GroundTransferVersion
-                : world.CivicLife.Count != 0 ? CivicLifeVersion
-                : world.Career?.ShirtSlips != null ? ShirtFormatVersion
-                : world.MotifReviews.Count > 0 ? MotifVersion
-                : world.History.Any(h => LifeChapter.IsRecord(h.Type)) ? LifeChapterVersion
-                : world.SectionPrints.Count > 0 ? SectionPrintVersion
-                : world.Career?.SectionFriends != null ? SectionContactVersion
-                : world.Career?.SectionPasses is { Count: > 0 } ? SocietyVersion
-                : world.TriggeredEvents.Any(e => StandHandover.Applies(e.DefinitionId)) ? HandoverFormatVersion
-                : world.Career?.SportingMemories != null ? SportingMemoryVersion
-                : world.Career?.Press?.Publication?.Any(e=>e.Cover!=null)==true ? JointCoverFormatVersion
-                : world.Career?.AwayShifts().Any() == true ? AwayShiftFormatVersion
-                : UsesSymbols(world) ? SymbolFormatVersion
-                : world.Sandbox != null ? SandboxFormatVersion
-                : world.History.Any(h => h.Type == MatchChronicle.Link) ? MatchChronicleFormatVersion
-                : world.Career?.Press?.Publication?.Any(e => e.Contract != null) == true ? PrintSupplierFormatVersion
-                : world.Career?.DesignCommissions is { Count: > 0 } ? DesignCommissionFormatVersion
-                : world.ClubTransitions.Any(t => t.Regional != null) ? RegionalReviewVersion
-                : world.History.Any(h => HeadquartersCase.IsRecord(h.Type)) ? HeadquartersCaseFormatVersion
-                : world.Career?.Press?.Publication != null ? PublicationFormatVersion
-                : world.Career?.TicketGifts != null ? TicketGiftFormatVersion
-                : world.WorkshopProjects.Count != 0 ? WorkshopProjectFormatVersion
-                : world.Career?.Charity != null ? CharityFormatVersion
-                : world.GoodsRuns.Count != 0 ? GoodsFormatVersion
-                : world.Career?.Descriptions != null ? SelfRecordVersion
-                : world.Choreographies.Any(c => c.SecondSector != null) ? SecondSectorFormatVersion
-                : world.OfficialLetters.Count > 0 ? OfficialLettersFormatVersion
-                : world.Career?.Sport != null ? CourtFormatVersion
-                : world.Career?.Names != null ? NameplateVersion
-                : world.Career?.Trips.Any(PersonalRefund.Closed) == true ? PersonalRefundFormatVersion
-                : world.GuestSectors.Count > 0 ? GuestAdmissionFormatVersion
-                : world.StandDesigns.Any(d => d.Revisions.Any(r => r.Layers.Any(l => l.LocalMosaic != null)))
-                ? LocalMosaicFormatVersion
-                : world.LinkedCircuit != null ? LinkedFormatVersion
-                : PersonalItinerary.HasReservations(world.Career) ? ItineraryFormatVersion
-                : world.StandDesigns.Any(d => d.Revisions.Any(r => r.Layers.Any(l => l.LayerName != null)))
-                ? LayerNameFormatVersion
-                : world.Career?.AwayDays?.Any(d => d.Journey != null) == true ? CityReservationFormatVersion
-                : world.Career?.CityVisits is { Count: > 0 } ? CityVisitFormatVersion
-                : world.CircuitOrigin is { Key: not "terrace-circuits" } ? CountryFormatVersion
-                : world.CircuitOrigin != null ? CircuitFormatVersion
-                : world.Career?.Press != null ? PressFormatVersion
-                : world.ClubTransitions.Any(t => t.AccessReviews != null) ? AccessPolicyFormatVersion
-                : world.Choreographies.Any(c => c.Edition != null) ? EditionFormatVersion
-                : world.Career?.Opening is not null ? OpeningFormatVersion
-                : world.Career?.AwayDays is { Count: > 0 } ? AwayDayFormatVersion
-                : world.Career?.Commitments.Any(c => c.Kind == CareerCommitmentKind.ShareHistory) == true ? VeteranStoryFormatVersion
-                : world.PolicyDisputes.Any(q => q.Status == PolicyDisputeStatus.Lapsed) ? LapsedMotionFormatVersion
-                : world.Career?.Commitments.Any(c => c.Kind == CareerCommitmentKind.MatchDebrief) == true ? MatchDebriefFormatVersion
-                : world.Career?.Commitments.Any(c => c.Kind == CareerCommitmentKind.VouchForTrainee) == true ? SponsorshipFormatVersion
-                : world.Career?.FirstHouseholdBill is not null ? HouseholdBudgetFormatVersion
-                : world.Career?.WorkChanges is { Count: > 0 } ? WorkScheduleFormatVersion
-                : world.Choreographies.Any(display => display.Cancellation is not null) ? ChoreographyCancellationFormatVersion
-                : world.StandDesigns.SelectMany(design => design.Revisions).SelectMany(revision => revision.Layers)
-                    .Any(layer => layer.Mirrored) ? MirrorFormatVersion
-                : world.StandDesigns.SelectMany(design => design.Revisions).SelectMany(revision => revision.Layers)
-                    .Any(layer => layer.LayerId.HasValue || layer.Hidden) ? LayerIdentityFormatVersion
-                : world.Career?.Duties is { Count: > 0 } ? CareerDutyFormatVersion
-                : SerrandiaPyramid.IsEnrolled(world) ? SerrandiaPyramidFormatVersion
-                : world.Career?.Identity is not null || world.Career?.Keepsakes is { Count: > 0 }
-                || world.FanzineIssues.Any(issue => issue.EditorId.HasValue) ? SupporterIdentityFormatVersion
-                : world.Countries.Values.Any(country => country.SimulatedEconomy.HasValue)
-                    || world.History.Any(record => RequiresRegionalRules(record.Type)) ? RegionalEconomyFormatVersion
-                : world.StandDesigns.SelectMany(design => design.Revisions).SelectMany(revision => revision.Layers)
-                    .Any(layer => layer.QuarterTurns != 0 || layer.TransparencyPercent != 0) ? StandTransformFormatVersion
-                : world.MatchdayPlans.Any(plan => plan.Cancellation is not null) ? AwayTravelCancellationFormatVersion
-                : world.HeadquartersImprovements.Count > 0 ? HeadquartersImprovementFormatVersion
-                : world.Career?.Commitments.Any(item => item.Kind == CareerCommitmentKind.ReturnToActivity) == true
-                ? CareerContinuationFormatVersion
-                : world.Banners.Any(banner => banner.Restorations.Count > 0) ? BannerRestorationFormatVersion
-                : world.HeadquartersDecisions.Count > 0 ? HeadquartersFormatVersion
-                : world.FanzineIssues.Count > 0 ? FanzineFormatVersion : world.InternationalPrograms
-                .GroupBy(program => (program.OrganizerId, program.Kind)).Any(group => group.Count() > 1)
-                ? YearlyExchangeFormatVersion
-                : StandardFormatVersion,
+            FormatVersion = RequiredFormat(world),
             CurrentDate = world.CurrentDate,
             HeadquartersDecisions = world.HeadquartersDecisions.Count == 0 ? null : world.HeadquartersDecisions.ToList(),
             HeadquartersCharges = world.HeadquartersCharges.Count == 0 ? null : world.HeadquartersCharges.ToList(),

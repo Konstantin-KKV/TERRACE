@@ -111,6 +111,9 @@ public sealed partial class CampaignSimulator
         var organization = GetOrganization(organizationId);
         if (kind is not (InternationalProgramKind.VisitAbroad or InternationalProgramKind.HostExchange or InternationalProgramKind.NationalMatch))
             throw new ArgumentOutOfRangeException(nameof(kind));
+        if(_world.RegisterFor(organization.ClubId)!=null)
+            return new InternationalProgramOption(kind,"No club invitation",string.Empty,_world.CurrentDate,0,0,
+                "The pilot exchange invitation is for domestic associations.");
         var city = _world.Clubs[organization.ClubId].City;
         var expanded = InternationalExchangeCatalogue.IsExpanded(_world);
         var national = kind == InternationalProgramKind.NationalMatch;
