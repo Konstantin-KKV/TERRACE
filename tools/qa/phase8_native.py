@@ -147,6 +147,11 @@ CASES = {
     "plate": ("ground_heritage", "GROUND HERITAGE", ["--keyboard"]),
     "gate": ("ground_heritage", "GROUND HERITAGE", ["--gate"]),
     "honour": ("two_coasts", "TWO COASTS", ["--honour", "--keyboard"]),
+    "singleprint": ("derby","BALANCE",["--capacity", "--visitor", "--single"]),
+    "stoaissue": ("circuit","CITY PRINT",["--mesaoria", "--captions"]),
+    "homeprint": ("derby","BALANCE",["--capacity"]),
+    "roadprint": ("derby","BALANCE",["--capacity", "--visitor"]),
+    "blankprint": ("derby","BALANCE",["--capacity", "--blank"]),
     "roadletter": ("away_credit","BALANCE",["--capacity"]),
     "wholeletter": ("away_credit","BALANCE",["--capacity","--coach"]),
     "network": ("post_network","BALANCE",["--capacity"]),
@@ -271,6 +276,7 @@ SLOT_OPTIONS = {
     "century": "century",
     "tenmore": "lanatitle", "ninemore": "lanasurvival",
     "sixth": "firth", "seventh": "lough",
+    "singleprint":"singleprint", "homeprint":"homeprint", "roadprint":"roadprint", "blankprint":"blankprint",
     "network":"network", "roadletter":"roadletter", "wholeletter":"wholeletter",
     "duesmove": "promoted", "dueslink": "linked",
     "grantride": "ride", "grantcloth": "cloth",
@@ -485,6 +491,16 @@ PROOFS = {
     "gate": (["GROUND HERITAGE PASS {lang} {size} refused dues=20.0 handover=2026-08-08"], END_IMAGES),
     "honour": (["TWO COASTS PASS {lang} {size} honoured=true 78+200 two present, notice, archive and reload"],
                COAST_IMAGES+["03-right"]),
+    "singleprint": (["DERBY PASS {lang} {size} away=1 signed=1 reload=1",
+                    "BALANCE PASS {lang} 2026-11-20 {size}"],["01-before","02-after"]),
+    "stoaissue": (["CITY PRINT PASS {lang} {size} start=Stoa17 debit=6 authors=2 reload=3"],
+                  NERETVA_IMAGES+["06a-bus","12-table","13-copy","14-planning"]),
+    "homeprint": (["DERBY PASS {lang} {size} away=0 signed=2 reload=1",
+                    "BALANCE PASS {lang} 2026-11-20 {size}"],["01-before","02-after"]),
+    "roadprint": (["DERBY PASS {lang} {size} away=1 signed=2 reload=1",
+                    "BALANCE PASS {lang} 2026-11-20 {size}"],["01-before","02-after"]),
+    "blankprint": (["DERBY PASS {lang} {size} away=0 signed=0 reload=1",
+                    "BALANCE PASS {lang} 2026-11-20 {size}"],["01-before","02-after"]),
     "roadletter": (["AWAY CREDIT PASS {lang} {size} away=3 requests=1 exchanges=3",
                   "BALANCE PASS {lang} 2026-10-18 {size}"], ["01-voice","02-receipt"]),
     "wholeletter": (["AWAY CREDIT PASS {lang} {size} away=4 requests=0 exchanges=3",
@@ -798,6 +814,10 @@ def main():
     parser.add_argument("--firth-slot", type=Path, help="Synthetic terrace-firth.json from TERRACE_QA_CHANNEL_OUT")
     parser.add_argument("--lough-slot", type=Path, help="Synthetic terrace-lough.json from TERRACE_QA_CHANNEL_OUT")
     parser.add_argument("--promoted-slot", type=Path, help="Synthetic output danube.json of --circuit-accounts DIR 99")
+    parser.add_argument("--singleprint-slot", type=Path, help="one.json from TERRACE_QA_DERBY_OUT")
+    parser.add_argument("--homeprint-slot", type=Path, help="derby-1001-True.json from TERRACE_QA_DERBY_OUT")
+    parser.add_argument("--roadprint-slot", type=Path, help="derby-1002-True.json from TERRACE_QA_DERBY_OUT")
+    parser.add_argument("--blankprint-slot", type=Path, help="derby-1001-False.json from TERRACE_QA_DERBY_OUT")
     parser.add_argument("--roadletter-slot", type=Path, help="away-rail.json from TERRACE_QA_BYLINE_OUT")
     parser.add_argument("--wholeletter-slot", type=Path, help="away-charter.json from TERRACE_QA_BYLINE_OUT")
     parser.add_argument("--network-slot", type=Path, help="Five-year network.json from TERRACE_QA_NETWORK_OUT")

@@ -221,11 +221,17 @@ func run() -> void:
             paid.Transactions.any(func(t):return t.Id==bus[0].TransactionId and t.Amount==-bus[0].Cost),
             "Paid bus did not match atlas fixture"):return
         var rotation:=OS.get_cmdline_user_args().has("--rotation")
-        if proofreading or rotation:
+        var derby:=OS.get_cmdline_user_args().has("--captions")
+        if proofreading or rotation or derby:
             actor="Fikret Yilmaz" if lower else "Aris Savva" if other else "Nikos Markides"
         if not await calendar_member(paid,actor):return
         var saved:=await read_pointer_save()
         if not check(saved.MatchdayPlans.has(bus[0]),"Personal career lost group transport"):return
+        if derby:
+            if not await start_captions(bus[0]):return
+            print("GODOT CITY PRINT PASS ",choose("EN","RU")," ",root.size," start=Stoa17 debit=6 authors=2 reload=3")
+            root.close_requested.emit()
+            return
         if rotation:
             if not await check_channel_print(false,false,true):return
             var played:=await read_pointer_save()
@@ -570,6 +576,39 @@ func proof_table(rs:bool,alb:bool,paired:bool,team:String="")->bool:
         c.OralHistory[0].Visit==c.CityVisits[0].Receipt and fees.size()==1 and fees[0].Amount==(-5 if paired else -2) and
         fees[0].Id==c.OralHistory[0].Payment,"Inconsistent text, roles or payment"):return false
     return await check_reading(after,caption,first,second,false,"Pyla" if team=="Two Tables" else "Beograd" if rs else "Proof")
+
+func start_captions(bus:Dictionary)->bool:
+    for i in 5:
+        if not await click("campaign-advance-day",true):return false
+    if not await click("read-city-life",true) or not await click("city-attend",true):return false
+    var choice:=find_button("city-oral-DerbyCaptions",true)
+    var terms:=named_control("city-print-terms") as Label
+    if not check(choice!=null and "6" in choice.text and terms!=null and "Keras" in terms.text and
+        find_button("city-oral-Shared",true)!=null and find_button("city-oral-Notebook",true)!=null,
+        "Derby choice, fixture or alternative missing"):return false
+    if not await capture_folio("12-table.png",choice) or not await click_button(choice):return false
+    if not await capture_folio("13-copy.png",named_control("oral-derby")):return false
+    var after:=await read_pointer_save()
+    var leaf:Dictionary=after.PersonalCareer.OralHistory[0]
+    var target:String=leaf.Derby.Value
+    if not check(after.FormatVersion==141 and leaf.Edition==7 and after.MatchdayPlans.has(bus) and
+        after.Fixtures.any(func(f):return f.Id==target and f.Date=="2026-11-21") and
+        after.Transactions.any(func(t):return t.Id==leaf.Payment and t.Amount==-6 and t.Category=="Personal: Nicosia derby captions"),
+        "Wrong derby date, edition, charge or lost trip"):return false
+    if not await click("campaign-load-command",true):return false
+    var limit:=Time.get_ticks_msec()+20000
+    while Time.get_ticks_msec()<limit:
+        if named_control("campaign-status").text==choose("Campaign loaded.","Кампания загружена."):break
+        await process_frame
+    if not check(named_control("campaign-status").text==choose("Campaign loaded.","Кампания загружена."),"Load failed"):return false
+    if not await click("read-city-life",true):return false
+    var link:=find_button("oral-derby",true)
+    if not check(link!=null and link.get_meta("fixture_id","")==target,"Wrong diary link"):return false
+    if not await click_button(link) or not await click("match-programme",true):return false
+    var box:=named_control("programme-signatures")
+    if not check(box!=null and named_control("derby-first")==null and named_control("derby-second")==null,
+        "Payment exposed an unsigned caption"):return false
+    return await capture_folio("14-planning.png",box)
 
 func check_channel_print(lough:bool,private_only:bool,rotation:bool=false)->bool:
     for i in 5:

@@ -4,6 +4,7 @@
   "fictional": [
     {
       "slot": 1001,
+      "localEdition": "DerbyCaptions",
       "club": "10000000-0000-0008-000a-000000000001",
       "title": "Two captions for the same photograph",
       "ru": "Две подписи к одному снимку",
@@ -58,6 +59,7 @@
     },
     {
       "slot": 1002,
+      "localEdition": "DerbyCaptions",
       "club": "10000000-0000-0008-000a-000000000002",
       "title": "The address on the envelope",
       "ru": "Адрес на конверте",

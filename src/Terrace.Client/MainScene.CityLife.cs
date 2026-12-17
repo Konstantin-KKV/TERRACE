@@ -62,6 +62,13 @@ public partial class MainScene
                 _world.Characters[pair.Reader].Name : "")+"   /   ";
         else if(page.Edition==OralEdition.Parallel)
             line+=NeighbourhoodVoices.JointLanguage(_world,page.Host,partner)+"   /   ";
+        if(page.Derby is { } match)
+        {
+            var game=_world.Fixtures.Single(f=>f.Id==match);
+            return line+LongDate(game.Date)+(page.DerbyReport(_world) is { } done
+                ? BiographyText(" · published "," · напечатано ")+done.Signed.Count+" / 2"
+                : BiographyText(" · waiting for signatures"," · ждём подписи"));
+        }
         if(OralLeaf.Local(page.Edition))
         {
             var limit=page.Day.AddDays(page.Lifetime());
@@ -196,12 +203,17 @@ public partial class MainScene
             if(title.LocalEdition is { } local && _simulator.InterviewOffer(local) is { } offer)
             {
                 row=Columns(desk,8);
+                var derby=local==OralEdition.DerbyCaptions ? OralLeaf.NextDerby(_world,visit.Group,visit.On) : null;
                 bool rotation=local==OralEdition.RotationCard;
                 bool bags=local==OralEdition.ParcelList;
-                Choice(offer,(rotation ? BiographyText("Print two rotation cards · −","Две копии плана замен · −")
+                Choice(offer,(derby!=null ? BiographyText("Derby captions · −","Подписи к дерби · −")
+                    : rotation ? BiographyText("Print two rotation cards · −","Две копии плана замен · −")
                     : bags ? BiographyText("Shopping list · −","Список покупок · −")
                     : BiographyText("Separate slips · −","Два листка · −"))+Money(offer.Fee));
-                var text=rotation ? BiographyText(
+                var text=derby!=null ? MatchDate(derby.Date)+"   /   "+FixtureLabel(derby)+BiographyText(
+                    ". Only writers who arrive with the group can sign. Each printed caption earns +2 trust from its writer. If nobody comes, the page stays blank.",
+                    ". Подписать текст смогут только те, кто придёт с группой. Каждая публикация даёт +2 к доверию автора. Никто не придёт — полоса останется пустой.")
+                    : rotation ? BiographyText(
                     "One copy for the bench, one for the timekeeper. Bring both authors to a five-a-side cup in 4–21 days for +3 team performance, once. Their stories stay private.",
                     "Один лист на скамейку, второй — хронометристу. Если оба автора придут на турнир с 4-го по 21-й день, команда получит +3 к игре. План действует один раз. Рассказы останутся в тетради.")
                     : bags ? BiographyText(
@@ -495,10 +507,22 @@ public partial class MainScene
         {
             Rule(calendar,Burgundy,1);
             OverviewLabel(calendar,LongDate(pageProof.Day)+"   /   "+InterviewCaption(pageProof),18,Ink).Name="oral-latest";
+            if(pageProof.Derby is { } derby && GetSelectedOrganization().Id==pageProof.Group)
+            {
+                var open=SeasonLink(calendar,pageProof.DerbyReport(_world)==null
+                    ? BiographyText("Group · plan the derby","Группа · подготовка к дерби")
+                    : BiographyText("Group · read the programme","Группа · читать программку"),"oral-derby",()=>
+                {
+                    if(_world.Career?.IsPersonalMode==true) ToggleCareerMode();
+                    OpenMatchday(derby);
+                });
+                open.SetMeta("fixture_id",derby.Value.ToString());
+            }
             if(pageProof.Payment is { } payment)
                 SeasonLink(calendar,(pageProof.Edition switch
                 {
                     OralEdition.CoEdited=>BiographyText("Two-language proof","Вычитка двух текстов"),
+                    OralEdition.DerbyCaptions=>BiographyText("Derby captions","Подписи к дерби"),
                     OralEdition.RotationCard=>BiographyText("Team rotation","План замен"),
                     OralEdition.ParcelList=>BiographyText("Shopping list","Список покупок"),
                     OralEdition.SeparateSlips=>BiographyText("Separate slips","Два листка"),

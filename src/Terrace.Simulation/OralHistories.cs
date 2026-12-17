@@ -15,6 +15,9 @@ public sealed partial class CampaignSimulator
             career.OralHistory?.Any(p=>p.Group==visit.Group && p.Day.Year==visit.On.Year)==true) return null;
         CharacterId? partner=null;
         if(OralLeaf.Local(edition) && NeighbourhoodVoices.Subject(_world,visit.Group)?.LocalEdition!=edition) return null;
+        if(edition==OralEdition.DerbyCaptions &&
+            (OralLeaf.NextDerby(_world,visit.Group,visit.On) is not { } target ||
+             career.OralHistory?.Any(p=>p.Derby==target.Id && p.Group==visit.Group)==true)) return null;
         if(edition!=OralEdition.Notebook)
         {
             partner=NeighbourhoodVoices.Second(_world,visit);
@@ -52,10 +55,24 @@ public sealed partial class CampaignSimulator
         }
         else ShiftPersonalTie(visit.Host,person.CharacterId,2,1,true);
         var leaf=new OralLeaf(visit.On,visit.Group,person.CharacterId,visit.Host,visit.Receipt,reply.Id,
-            expected.Edition,expected.Partner,charge);
+            expected.Edition,expected.Partner,charge)
+        {
+            Derby=expected.Edition==OralEdition.DerbyCaptions ? OralLeaf.NextDerby(_world,visit.Group,visit.On)?.Id : null
+        };
         (person.OralHistory??=[]).Add(leaf);
         _world.History.Add(leaf.Entry());
         return leaf;
+    }
+
+    private void SignDerbyCaptions(Fixture game)
+    {
+        if(_world.Career?.OralHistory is not { } leaves) return;
+        foreach(var page in leaves.Where(p=>p.Derby==game.Id))
+        {
+            if(page.DerbyReport(_world) is not { } proof) continue;
+            _world.History.Add(proof.Receipt);
+            foreach(var signer in proof.Signed) ShiftPersonalTie(signer,page.Editor,2,1,true);
+        }
     }
 
     private (int Amount,OralEdition? Edition) InterviewContribution(OrganizationId group,CommunityEventKind kind,

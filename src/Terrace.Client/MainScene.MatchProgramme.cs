@@ -91,6 +91,20 @@ public partial class MainScene
         if (!journey) BoldLabel(photo, destination, 18, Burgundy);
         else BoldLabel(photo, venue.Ground, 18, Burgundy);
         var terms = !played && plan == null ? _simulator.PreviewMatchdayOptions(group.Id, game.Id).ToArray() : Array.Empty<MatchdayPlanPreview>();
+        if (_world.Career?.OralHistory?.FirstOrDefault(p=>p.Derby==game.Id && p.Group==group.Id) is { } captions)
+        {
+            var report=captions.DerbyReport(_world);
+            var heading=report==null ? BiographyText("Two captions · signatures at the ground","Две подписи · сбор на стадионе")
+                : report.Signed.Count==0 ? BiographyText("No signatures · page left blank","Без подписей · полоса осталась пустой")
+                : BiographyText("Signed at the derby","Подписано на дерби")+"   "+report.Signed.Count+" / 2";
+            BoldLabel(photo,heading,19,Burgundy).Name="programme-signatures";
+            if(report!=null)
+                foreach(var who in report.Signed)
+                    if(NeighbourhoodVoices.Public(_world,who) is {Memory:not null} witness)
+                        EditorialLabel(photo,_world.Characters[who].Name+"   /   "+
+                            BiographyText("“"+witness.Memory+"”","«"+witness.MemoryRu+"»"),18,Ink).Name=
+                            who==captions.Host ? "derby-first" : "derby-second";
+        }
         if (played)
         {
             ProgrammeDispatch(photo, paper, group, game, plan, show, away, passport, mark);
