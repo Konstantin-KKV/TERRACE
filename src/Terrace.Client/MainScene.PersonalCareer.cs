@@ -1075,6 +1075,15 @@ public partial class MainScene
             if (balance < 0) BoldLabel(decision, CareerUi("short-hours", -balance), 20, Burgundy);
             else FieldLine(decision, CareerUi("that-day"), CareerUi("free-with-work", balance));
             var offers = _simulator.PersonalTripOffers(match.Id);
+            if(venue==MatchdayVenue.Home && _world.PriceOrder(match.Id)?.AdmissionVote is {Reply:PricingAnswer.Granted} cut)
+            {
+                var msg=HomePriceText(cut,match,true);
+                if(career.CurrentCard(_world,match) is { } card)
+                    msg+=card.Pass is { } pass && HomeBook.Covers(pass,_world,match)
+                        ? BiographyText(" · prepaid date unchanged"," · по абонементу без изменений")
+                        : BiographyText(" · extra card discount below"," · ниже цена с учётом карты");
+                OverviewLabel(decision,msg,18,Burgundy).Name="home-price-published";
+            }
             if(venue==MatchdayVenue.Home && career.CurrentCard(_world,match) is { } home &&
                home.Membership.Places.Any(p=>p.Game==match.Id && p.Ground==GroundTransfer.Bank) &&
                _world.GroundIdOf(match)==GroundTransfer.Wharf.Id)
@@ -1353,10 +1362,13 @@ public partial class MainScene
         var terms=offer.Upgrade
             ? T($"Season ticket · {count} home league games through {last}. Prepaid entry. Break even at {offer.BreakEven} visits.",
                 $"Абонемент · домашних игр лиги до {last} — {count}. Единая оплата. Порог окупаемости — {offer.BreakEven} посещений.")
-            : T($"Club card · {count} home league games through {last}. Each ticket costs {Money(offer.MemberPrice)}. Break even at {offer.BreakEven} visits.",
-                $"Клубная карта · домашних игр лиги до {last} — {count}. Билет по карте — {Money(offer.MemberPrice)}. Порог окупаемости — {offer.BreakEven} посещений.");
+            : T($"Club card · {count} home league games through {last}. This ticket costs {Money(offer.MemberPrice)} with the card. Break even at {offer.BreakEven} visits.",
+                $"Клубная карта · домашних игр лиги до {last} — {count}. На эту игру по карте — {Money(offer.MemberPrice)}. Порог окупаемости — {offer.BreakEven} посещений.");
         if(offer.BreakEven>count)
-            terms+=T(" Single tickets cost less for the dates left."," На оставшиеся даты разовые билеты дешевле.");
+            terms=T($"{count} home league games through {last}. Single tickets cost less for the dates left.",
+                $"До {last} домашних игр лиги — {count}. На оставшиеся даты разовые билеты дешевле.");
+        else if(offer.Upgrade && offer.Places.Any(p=>_world.HomeReduction(p.Game,offer.Day)>0))
+            terms+=T(" In date order at current prices."," По порядку матчей и текущим ценам.");
         OverviewLabel(paper,terms,18,Ink).Name="home-book-terms";
         var action=offer.Upgrade ? T("Buy season ticket","Купить абонемент") : T("Buy club card","Купить карту");
         var key=offer.Upgrade ? "home-book-prepay" : "home-book-join";

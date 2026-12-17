@@ -115,6 +115,10 @@ public partial class MainScene
         }
         IEnumerable<Guid> payments = entry.Type switch
         {
+            HomeAppeal.FiledKind or HomeAppeal.LetterKind when
+                _world.History.Find(h=>h.Id==entry.Id)?.RelatedEntityIds.ElementAtOrDefault(1) is { } homeKey &&
+                _world.PriceOrder(new FixtureId(homeKey)) is { } orderForHome && orderForHome.OrganizationId==owner
+                => new[]{orderForHome.TransactionId},
             GuestPetition.FiledType or GuestPetition.DecisionType when
                 _world.History.Find(e=>e.Id==entry.Id)?.RelatedEntityIds.ElementAtOrDefault(1) is { } key &&
                 _world.GuestSectors.TryGetValue(new FixtureId(key),out var guest) && guest.Petition is { } request &&

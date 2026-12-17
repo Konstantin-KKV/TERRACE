@@ -513,7 +513,11 @@ public sealed partial class CampaignSimulator
         if (travel is PersonalTravel.AwayRail or PersonalTravel.AwayBus && CareerPractice().KnowsAwayRoutine) hours--;
         if(travel==PersonalTravel.HomeTicket && career.CurrentCard(_world,fixture) is { } registered)
             amount=registered.Pass is { } pass && HomeBook.Covers(pass,_world,fixture) ? 0m : HomeBook.MemberPrice;
-        var cost = _world.EconomyAt(character.ClubAffinity, _world.CurrentDate).Quote(amount, side == MatchdayVenue.Away);
+        bool home=travel==PersonalTravel.HomeTicket;
+        if(home && amount>0) amount-=_world.HomeReduction(fixture.Id,_world.CurrentDate);
+        var billTo=home && (career.CurrentCard(_world,fixture)!=null || _world.HomeReduction(fixture.Id,_world.CurrentDate)>0)
+            ? fixture.HomeClubId : character.ClubAffinity;
+        var cost = _world.EconomyAt(billTo, _world.CurrentDate).Quote(amount, side == MatchdayVenue.Away);
         if (career.Trips.FirstOrDefault(t => t.FixtureId == fixture.Id && t.Travel == travel) is { } paid)
         {
             cost = paid.Cost;

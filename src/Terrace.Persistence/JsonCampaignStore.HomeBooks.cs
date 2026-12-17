@@ -89,7 +89,7 @@ public sealed partial class JsonCampaignStore
                !ticket.RelatedEntityIds.SequenceEqual(new[]{trip.Id.Value,c.CharacterId.Value,trip.FixtureId.Value,
                     trip.TransactionId,offer.Receipt.Value}) ||
                (offer.Prepaid ? trip.Cost!=0 || trip.TransactionId!=purchase.Payment :
-                    trip.Cost!=w.EconomyAt(offer.Book.Club,trip.BookedOn).Quote(HomeBook.MemberPrice,false) ||
+                    trip.Cost!=w.EconomyAt(offer.Book.Club,trip.BookedOn).Quote(HomeBook.MemberPrice-w.HomeReduction(trip.FixtureId,trip.BookedOn),false) ||
                     index.Transactions[trip.TransactionId] is not [{Category:"Personal: Home ticket"}]))
                 throw new InvalidDataException("Invalid home book redemption.");
         }

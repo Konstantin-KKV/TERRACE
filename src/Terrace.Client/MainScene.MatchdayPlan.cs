@@ -152,6 +152,9 @@ public partial class MainScene
         ground.AddThemeConstantOverride("separation", 6);
         BuildGroundLocator(ground, organization, fixture, reading);
         BuildTicket(ticket, organization, fixture);
+        if(fixture.Kind==FootballFixtureKind.Club && fixture.HomeClubId==organization.ClubId &&
+           _simulator.MatchdayPlanFor(organization.Id,fixture.Id)?.OptionId==MatchdayPlanCatalog.HomeBanner)
+            HomePriceDesk(ground,organization,fixture);
         return ground;
     }
 
@@ -299,6 +302,9 @@ public partial class MainScene
         var away = _simulator.MatchdayVenueFor(organization.Id, fixture.Id) == MatchdayVenue.Away;
 
         var poster = new PanelContainer { Name = "fixture-poster" };
+        if(!away && fixture.Kind==FootballFixtureKind.Club &&
+           _simulator.MatchdayPlanFor(organization.Id,fixture.Id)?.OptionId==MatchdayPlanCatalog.HomeBanner)
+            poster.SizeFlagsVertical=SizeFlags.ExpandFill;
         ground.AddChild(poster);
         TerracePresentation.UseStyle(poster, "panel", PaperStyle(new Color("17181b"), Ink, 19, 16));
         var art = away ? TerraceKitArt.Photo("world_station_platform")

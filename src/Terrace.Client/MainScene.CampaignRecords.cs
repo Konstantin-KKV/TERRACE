@@ -1079,6 +1079,8 @@ public partial class MainScene
         CampaignSimulator.NpcContactFaded => BiographyText("Lost contact", "Редкие встречи"),
         WorldState.SeasonCompletedHistoryType => BiographyText("Season completed", "Итоги сезона"),
         "CampaignStarted" => Ui("archive-start-kind"),
+        HomeAppeal.FiledKind=>BiographyText("Home prices · vote","Цена билета · голосование"),
+        HomeAppeal.LetterKind=>BiographyText("Home prices · club reply","Цена билета · ответ клуба"),
         GuestPetition.FiledType=>BiographyText("Guest allocation · vote","Гостевая квота · голосование"),
         GuestPetition.DecisionType=>BiographyText("Guest allocation · reply","Гостевая квота · ответ клуба"),
         GuestOrder.Evidence => BiographyText("Guest allocation", "Гостевая квота"),
@@ -1247,6 +1249,10 @@ public partial class MainScene
                     "A stadium trial starts on transfer. The association rules on access separately.",
                     "Со сменой владельца на стадионе начинается пробный режим. Решение о проходе принимает ассоциация.");
 
+        if(entry.Type is HomeAppeal.FiledKind or HomeAppeal.LetterKind &&
+           _world.History.Find(e=>e.Id==entry.Id)?.RelatedEntityIds.ElementAtOrDefault(1) is { } homeKey &&
+           _world.PriceOrder(new FixtureId(homeKey))?.AdmissionVote is { } homeRequest)
+            return HomePriceText(homeRequest,_world.Fixtures.First(f=>f.Id.Value==homeKey),entry.Type==HomeAppeal.LetterKind);
         if (entry.Type is GuestPetition.FiledType or GuestPetition.DecisionType &&
             _world.History.Find(e=>e.Id==entry.Id)?.RelatedEntityIds.ElementAtOrDefault(1) is { } matchKey &&
             _world.GuestSectors.TryGetValue(new FixtureId(matchKey),out var block) && block.Petition is { } petition)

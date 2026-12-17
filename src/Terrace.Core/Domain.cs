@@ -185,6 +185,8 @@ public sealed record MatchdayPlan(
 {
     public MatchdayOutcome? Outcome { get; init; }
     public MatchdayPlanCancellation? Cancellation { get; init; }
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public HomeAppeal? AdmissionVote { get; init; }
 }
 
 /// <summary>

@@ -284,6 +284,7 @@ public sealed partial class CampaignSimulator
             AdmitSupporterIntake(date, firstDayAdvanced: date.DayNumber == start.DayNumber + 1);
             AdvanceNpcRecruitment(date);
             AnswerGuestPetitions(date);
+            AnswerHomePrices(date);
             AdvanceClubInstitutions(date);
             AdvanceRegionalEconomy(date);
             DeliverPantry(date);

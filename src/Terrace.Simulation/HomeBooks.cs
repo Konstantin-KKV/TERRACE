@@ -29,10 +29,20 @@ public sealed partial class CampaignSimulator
         if(dates.Length<(upgrade ? HomeBook.Required(rules) : 1) || !dates.Any(p=>p.Game==id)) return null;
         var price=HomeBook.Price(_world,club,day,upgrade,dates.Length);
         var economy=_world.EconomyAt(club,day);
-        var ordinary=economy.Quote(HomeBook.Single,false);
-        var member=economy.Quote(HomeBook.MemberPrice,false);
-        var fee=upgrade ? member : ordinary-member;
-        int even=fee>0 ? (int)decimal.Ceiling(price/fee) : int.MaxValue;
+        decimal Member(FixtureId game)=>economy.Quote(HomeBook.MemberPrice-_world.HomeReduction(game,day),false);
+        var member=Member(id);
+        // Accumulate in fixture order, at today's local exchange rate, including
+        // all advertised concessions. Never count future speculative discounts.
+        decimal saved=0;
+        int even=0;
+        foreach(var date in dates)
+        {
+            var reduced=Member(date.Game);
+            saved+=upgrade ? reduced : economy.Quote(HomeBook.Single-_world.HomeReduction(date.Game,day),false)-reduced;
+            ++even;
+            if(saved>=price) break;
+        }
+        if(saved<price) even=dates.Length+1;
         return new(career.CharacterId,club,season.Id,id,day,upgrade,price,member,even,
             _world.PersonalBalance(career.CharacterId)>=price,dates);
     }

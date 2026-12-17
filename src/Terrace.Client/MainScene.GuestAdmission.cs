@@ -3,6 +3,63 @@ using Terrace.Core;
 
 public partial class MainScene
 {
+    private string HomePriceText(HomeAppeal p,Fixture f,bool reply)
+    {
+        string T(string en,string ru)=>BiographyText(en,ru);
+        var rate=_world.EconomyAt(f.HomeClubId,p.Filed);
+        string reduced=Money(rate.Quote(HomeBook.Single-p.Reduction,false));
+        string original=Money(rate.Quote(HomeBook.Single,false));
+        string tally=T($"For {p.Yes} · needed {p.Required}",$"За {p.Yes} · нужно {p.Required}");
+        string request=original+" → "+reduced;
+        if(!p.Mandate) return request+" · "+tally+T(" · vote lost"," · предложение отклонено");
+        if(!reply || p.Reply==null)
+            return request+" · "+tally+T(" · club reply "," · ответ клуба ")+OverviewDate(p.Due);
+        return p.Reply switch
+        {
+            PricingAnswer.Granted=>T("Club agreed · ","Клуб согласился · ")+request+T(" from "," с ")+OverviewDate(p.Due),
+            PricingAnswer.PrintDeadline=>T("Club declined · sales prices already printed.","Клуб отказал · тираж с ценами уже напечатан."),
+            _=>T("Club declined · no recent home display with three supporters.","Клуб отказал · нет недавнего показа хотя бы с тремя участниками.")
+        };
+    }
+
+    private void HomePriceDesk(VBoxContainer ticket,Organization org,Fixture f)
+    {
+        string T(string en,string ru)=>BiographyText(en,ru);
+        if(_world.PriceOrder(f.Id) is {AdmissionVote:{ } p} paid)
+        {
+            if(paid.OrganizationId!=org.Id) return;
+            Rule(ticket,RuleInk,1);
+            var result=OverviewLabel(ticket,HomePriceText(p,f,true),18,TerraceDesign.Focus);
+            result.Name="home-price-response";
+            var review=p.Evidence(paid,f,p.Reply!=null);
+            AddButton(ticket,T("Open the minutes","Открыть протокол"),()=>OpenArchiveRecord(review.Id)).Name="home-price-minutes";
+            return;
+        }
+        if(_simulator.HomePriceBallot(org.Id,f.Id,2) is not { } low ||
+           _simulator.HomePriceBallot(org.Id,f.Id,6) is not { } high) return;
+        Rule(ticket,RuleInk,1);
+        var terms=T("Home price · one vote. The club answers tomorrow. Only new sales change.",
+            "Домашний билет · одно голосование. Клуб ответит завтра. Цена изменится для новых покупок.");
+        terms+=high.Reference!=null ?
+            T(" A previous display qualifies for the larger cut."," Есть прошлый показ для большой скидки.") :
+            T(" The larger cut needs a display with three attendees in the previous 90 days.",
+                " Для большой скидки нужен показ с тремя участниками за последние 90 дней.");
+        OverviewLabel(ticket,terms,17,TerraceDesign.Text).Name="home-price-terms";
+        var row=new HFlowContainer();
+        ticket.AddChild(row);
+        void Vote(Terrace.Simulation.HomePriceMotion motion,int days)
+        {
+            var date=OverviewDate(f.Date.AddDays(-days-1));
+            string label=T("Vote · ","Голосовать · ")+Money(motion.Standard)+" → "+Money(motion.Proposed)+
+                T(" · file by "," · подать до ")+date;
+            if(motion.On>f.Date.AddDays(-days-1)) label+=T(" · late"," · срок истёк");
+            var button=AddButton(row,label,()=>RunCultureAction(()=>HomePriceText(_simulator.SubmitHomePrice(motion),f,false)));
+            button.Name="home-price-"+motion.Reduction;
+        }
+        Vote(low,3);
+        Vote(high,7);
+    }
+
     private string GuestVoteLine(GuestPetition motion)
     {
         var votes=BiographyText($"Support {motion.Support} · required {motion.Required}",$"За {motion.Support} · нужно {motion.Required}");

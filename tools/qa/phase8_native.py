@@ -71,6 +71,9 @@ CASES = {
     "passgate": ("home_access","BALANCE",["--pass-refund"]),
     "cardseat": ("home_book","BALANCE",[]),
     "bookseat": ("home_book","BALANCE",["--season"]),
+    "printsmall": ("home_price","BALANCE",["--capacity"]),
+    "printcard": ("home_price","BALANCE",["--capacity","--join"]),
+    "printlarge": ("home_price","BALANCE",["--capacity","--deep"]),
     "askone": ("guest_motion","BALANCE",["--capacity"]),
     "askboth": ("guest_motion","BALANCE",["--capacity","--pair"]),
     "zellijsum": ("zellij_return","BALANCE",["--capacity"]),
@@ -355,6 +358,7 @@ SLOT_OPTIONS = {
     "nosharedseat":"nosharedseat",
     "singlegate":"singlegate", "cardgate":"cardgate", "passgate":"passgate", "keepgate":"passgate",
     "cardseat":"homebook", "bookseat":"homebook",
+    "printsmall":"homeprice", "printcard":"homeprice", "printlarge":"homeprice",
     "askone":"guestmotion", "askboth":"guestmotion",
     "zellijsum":"zellijsum",
     "zellijaway":"zellijaway",
@@ -469,6 +473,12 @@ PROOFS = {
         "BALANCE PASS {lang} 2026-07-15 {size}"],["01-shop","02-upgrade","03-pending","04-used"]),
     "bookseat": (["HOME BOOK PASS {lang} {size} visits=2 debits=2 reload=2",
         "BALANCE PASS {lang} 2026-07-15 {size}"],["01-shop","02-upgrade","03-pending","04-used"]),
+    "printsmall": (["HOME PRICE PASS {lang} {size} reduction=2 cents=1860 visits=1 reload=2",
+        "BALANCE PASS {lang} 2026-07-11 {size}"],["00-ground","01-vote","02-pending","03-letter","03a-archive","04-buy"]),
+    "printcard": (["HOME PRICE PASS {lang} {size} reduction=2 cents=1674 visits=1 reload=2",
+        "BALANCE PASS {lang} 2026-07-11 {size}"],["00-ground","01-vote","02-pending","03-letter","03a-archive","04-buy"]),
+    "printlarge": (["HOME PRICE PASS {lang} {size} reduction=6 cents=2046 visits=1 reload=2",
+        "BALANCE PASS {lang} 2026-07-11 {size}"],["00-ground","01-vote","02-pending","03-letter","03a-archive","04-buy"]),
     "askone": (["GUEST MOTION PASS {lang} {size} requested=1 fee=3 inside=7 reload=2",
         "BALANCE PASS {lang} 2026-07-20 {size}"],["01-queue","02-vote","03-reply","04-archive","05-fee"]),
     "askboth": (["GUEST MOTION PASS {lang} {size} requested=2 fee=5 inside=6 reload=2",
@@ -1003,6 +1013,7 @@ def main():
     parser.add_argument("--nosharedseat-slot", type=Path, help="bench-1503-absent.json from TERRACE_QA_BENCH_OUT")
     for level,name in enumerate(("singlegate","cardgate","passgate")):
         parser.add_argument(f"--{name}-slot",type=Path,help=f"entrance{level}.json from TERRACE_QA_HOMEACCESS_OUT")
+    parser.add_argument("--homeprice-slot",type=Path,help="paid.json from TERRACE_QA_HOMEPRICE_OUT")
     parser.add_argument("--homebook-slot",type=Path,help="shop.json from TERRACE_QA_HOMEBOOK_OUT")
     parser.add_argument("--guestmotion-slot",type=Path,help="paid.json from TERRACE_QA_GUEST_MOTION_OUT")
     parser.add_argument("--zellijsum-slot", type=Path, help="return-7.json from TERRACE_QA_ZELLIJ_OUT")
