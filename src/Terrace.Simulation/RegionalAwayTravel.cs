@@ -7,6 +7,7 @@ public sealed record RegionalAwayJourney(string Origin, string Destination, int 
 {
     internal decimal Fare(string option) => option switch
     {
+        LeagueCalendar.LocalBus => 32m + Kilometres * 0.38m,
         MatchdayPlanCatalog.AwayRail => 45m + Kilometres * 0.42m,
         MatchdayPlanCatalog.AwayCharter => 130m + Kilometres * 0.95m,
         _ => throw new ArgumentOutOfRangeException(nameof(option))

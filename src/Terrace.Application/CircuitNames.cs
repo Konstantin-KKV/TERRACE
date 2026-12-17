@@ -8,6 +8,11 @@ public static class CircuitNames
 {
     private static readonly Dictionary<CityId,string> Search=new()
     {
+        [Key(10,1)]="Lefkosia Lefkoşa Λευκωσία Никосия Лефкосия Лефкоша",
+        [Key(10,2)]="Lemesos Lemessus Λεμεσός Лимассол",
+        [Key(10,3)]="Larnaka Λάρνακα",
+        [Key(10,4)]="Pafos Baf Πάφος",
+        [Key(10,14)]="Pyla Pile Πύλα",
         [Key(8,1)]="Prishtinë Prishtina Priština Приштина",
         [Key(8,3)]="Gnjilane Gjilani Гњилане",
         [Key(8,4)]="Peja Peć Пећ",
@@ -18,6 +23,9 @@ public static class CircuitNames
     public static string OtherNames(CityId city) => Search.GetValueOrDefault(city,"");
     public static string Context(Guid association,bool ru)
     {
+        if(association==new Guid("76000000-0000-0008-000a-000000000001"))
+            return ru ? "Mesaoria · вымышленная лига. Маршруты условные, без моделирования пересечений буферной зоны."
+                : "Mesaoria · fictional league. Travel estimates omit buffer-zone crossings.";
         if(association==new Guid("76000000-0000-0008-0008-000000000001"))
             return ru ? "Футбол · FFK, в УЕФА с 2016 года. Название на карте не выражает позицию о признании."
                 : "Football · FFK joined UEFA in 2016. The map takes no position on recognition.";

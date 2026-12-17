@@ -40,7 +40,7 @@ public sealed partial class CampaignSimulator
     private static (int Rank,int Gap,int Rounds)? TopSixRace(ClubId club,LeagueSeason season,
         Fixture game,LeagueCalendar? rules,IEnumerable<Fixture> matches)
     {
-        if(rules is not {TopCount:12 or 10,Split:6} || !rules.UsesPools(season)) return null;
+        if(rules is not {TopCount:12 or 10 or 14,Split:6} || !rules.UsesPools(season)) return null;
         int n=rules.RegularGames();
         if(!season.FixtureIds.Skip(n-rules.TopCount).Take(rules.TopCount).Contains(game.Id)) return null;
         var regular=season with {FixtureIds=season.FixtureIds.Take(n).ToArray()};

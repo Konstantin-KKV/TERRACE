@@ -20,8 +20,17 @@ public sealed record AwayShift(DateOnly WorkOn,DateOnly Match,int Hours,EventId 
             ? null : new(earlier,match,hours,contract);
     }
 
+    public static decimal TicketPrice(PersonalTravel travel,int km) => travel switch
+    {
+        PersonalTravel.AwayBus => 12m + km * .08m,
+        PersonalTravel.AwayRail => 24m + km * .09m,
+        PersonalTravel.AwayExpress => 36m + km * .14m,
+        _ => throw new ArgumentOutOfRangeException(nameof(travel))
+    };
+
     public static int TicketHours(PersonalTravel travel,int km,bool experienced) => travel switch
     {
+        PersonalTravel.AwayBus => 3 + (km+44)/45 - (experienced ? 1 : 0),
         PersonalTravel.AwayRail => 4 + (km + 74) / 75 - (experienced ? 1 : 0),
         PersonalTravel.AwayExpress => 3 + (km + 119) / 120,
         _ => throw new ArgumentOutOfRangeException(nameof(travel))

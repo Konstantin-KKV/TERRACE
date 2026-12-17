@@ -6,16 +6,21 @@ namespace Terrace.Core;
 public sealed record LeagueCalendar(int Code, Guid Lower, string TopName, string FeederName, int TopCount,
     int Split, int Down, int Up, DateOnly[] TopDates, DateOnly[] FeederDates)
 {
+    public const string Mesaoria = "terrace-mesaoria";
+    public const string LocalBus = "shared-bus";
+    public const string BusFare = "Reserved bus seats";
+    public const int BusSeats = 4;
     public const string CutRecord = "LeaguePoolDraw";
     public const string MoveRecord = "LeagueDivisionChanges";
     private const int Epoch = 2026;
     private static int Games(int count) => count * (count - 1);
     private bool CalendarYear => Code == 3;
-    private bool AnnualSplit => Code is 6 or 7 or 9;
+    private bool AnnualSplit => Code is 6 or 7 or 9 or 10;
+    public bool IslandPools => Code==10;
     public bool HalfCarry => Code==9;
     public int RegularRounds() => Cycles(true)*(TopCount-1);
     private static readonly CompetitionId Lana = new(new Guid("77000000-0000-0008-0009-000000000001"));
-    private int Cycles(bool upper) => !upper ? 2 : Code is 4 or 8 ? 4 : AnnualSplit ? 3 : 2;
+    private int Cycles(bool upper) => !upper ? 2 : Code is 4 or 8 ? 4 : Code is 6 or 7 or 9 ? 3 : 2;
     public int RegularGames() => Games(TopCount)*Cycles(true)/2;
 
     public bool UsesPools(LeagueSeason season) => Split>0 && season.CompetitionId==Upper &&
@@ -34,15 +39,17 @@ public sealed record LeagueCalendar(int Code, Guid Lower, string TopName, string
             && days.SequenceEqual(days.Distinct().Order());
         if (pack.Regions.Count != 1 || (Code,pack.Key) is not
             ((1,"terrace-danube") or (2,"terrace-rhine") or (3,"terrace-berezina") or (4,"terrace-neretva") or (5,"terrace-ibai")
-             or (6,"terrace-firth") or (7,"terrace-lough") or (8,"terrace-drini") or (9,"terrace-lana"))
+             or (6,"terrace-firth") or (7,"terrace-lough") or (8,"terrace-drini") or (9,"terrace-lana") or (10,"terrace-mesaoria"))
             || pack.Regions[0].Competition != Upper.Value || Lower == Guid.Empty || Second == Upper
             || string.IsNullOrWhiteSpace(TopName) || string.IsNullOrWhiteSpace(FeederName))
             throw new InvalidDataException("Invalid country calendar.");
         var feeder = pack.Regions[0].Memberships.Length - TopCount;
-        var extra = HalfCarry ? 10 : Split == 0 ? 0 : Math.Max(Split,TopCount-Split) - 1;
+        var extra = HalfCarry || IslandPools ? 10 : Split == 0 ? 0 : Math.Max(Split,TopCount-Split) - 1;
         if (TopCount is < 4 or > 32 || feeder is < 4 or > 32 || (TopCount | feeder | Split) % 2 != 0
             || (Split != 0 && (Split < 2 || Split > TopCount-2)) || Down < 1 || Up < 1 || Down > TopCount-Split
             || Up >= feeder || Up > Down || (Down-Up) % 2 != 0 || TopCount-Down+Up < 4
+            || IslandPools && (TopCount!=14 || feeder!=6 || Split!=6 || Up!=3 || Down!=3 ||
+                TopDates is not {Length:36} || TopDates[25].Year!=Epoch+1)
             || HalfCarry && (TopCount!=10 || feeder!=4 || Split!=6 || Up!=1 || Down!=1 ||
                 TopDates is not {Length:37} || TopDates[26].Year!=Epoch+1)
             || Code is 6 or 7 && (TopCount!=12 || feeder!=4 || Split!=6 || Up!=1 || Down!=1 ||
@@ -81,6 +88,7 @@ public sealed record LeagueCalendar(int Code, Guid Lower, string TopName, string
             var id when id==new Guid("77000000-0000-0008-0001-000000000001")=>"terrace-danube",
             var id when id==new Guid("77000000-0000-0008-0006-000000000001")=>"terrace-firth",
             var id when id==new Guid("77000000-0000-0008-0007-000000000001")=>"terrace-lough",
+            var id when id==new Guid("77000000-0000-0008-000a-000000000001")=>"terrace-mesaoria",
             var id when id==Lana.Value=>"terrace-lana",
             _=>null
         };
@@ -242,6 +250,14 @@ public sealed record LeagueCalendar(int Code, Guid Lower, string TopName, string
             .Select(d=>FirstRound(year,true).AddDays(d.DayNumber-TopDates[0].DayNumber)).ToArray();
         Fixture[] Section(ClubId[] participants,int stage)
         {
+            if(IslandPools)
+            {
+                // All regular points count. Only the title section plays return
+                // legs. Spread the lower seven rounds over the same date window.
+                if(stage==3) return Draw(participants,days,year,stage,true).ToArray();
+                var lower=new[]{0,1,3,4,6,7,9}.Select(n=>days[n]).ToArray();
+                return Draw(participants,lower,year,stage,false).ToArray();
+            }
             if(HalfCarry)
             {
                 // Three meetings in the lower section, two in the upper. Give

@@ -165,6 +165,7 @@ public partial class MainScene : Control
             CampaignFormat.Lough => CircuitStarts.CreateCountry(CircuitStarts.NorthernIreland, seed, _launchGroup),
             CampaignFormat.Drini => CircuitStarts.CreateCountry(CircuitStarts.Kosovo, seed, _launchGroup),
             CampaignFormat.Lana => CircuitStarts.CreateCountry(CircuitStarts.Albania, seed, _launchGroup),
+            CampaignFormat.Mesaoria => CircuitStarts.CreateCountry(CircuitStarts.Cyprus, seed, _launchGroup),
             CampaignFormat.Neretva => CircuitStarts.CreateCountry(CircuitStarts.Bosnia, seed, _launchGroup),
             CampaignFormat.Berezina => CircuitStarts.CreateCountry(CircuitStarts.Belarus, seed, _launchGroup),
             CampaignFormat.Danube => CircuitStarts.CreateCountry("terrace-danube", seed, _launchGroup),
@@ -1145,6 +1146,7 @@ public partial class MainScene : Control
     private string OptionLabel(string optionId) => optionId switch
     {
         MatchdayPlanCatalog.HomeBanner => Ui("banner"),
+        LeagueCalendar.LocalBus => BiographyText("Reserved bus seats","Места в рейсовом автобусе"),
         MatchdayPlanCatalog.AwayRail => Ui("rail"),
         MatchdayPlanCatalog.AwayCharter => Ui("coach"),
         MatchdayPlanCatalog.AwayFleet => BiographyText("Group charter", "На всю группу"),

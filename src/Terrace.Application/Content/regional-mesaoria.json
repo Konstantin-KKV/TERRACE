@@ -1,0 +1,366 @@
+{
+  "version": 1,
+  "id": "regional-mesaoria",
+  "source": "GeoNames CY settlement labels, CC BY 4.0. Fictional clubs, grounds, groups and operating costs. Geographic references express no position on recognition. See PHASE_8_MESAORIA.",
+  "countries": [
+    {
+      "id": "71000000-0000-0008-000a-000000000001",
+      "name": "Cyprus",
+      "provenance": "verified",
+      "simulatedEconomy": {
+        "transport": 1.04,
+        "materials": 1.07,
+        "householdIncome": 1.02,
+        "duesRate": 0.98
+      }
+    }
+  ],
+  "cities": [
+    {
+      "id": "72000000-0000-0008-000a-000000000001",
+      "name": "Nicosia",
+      "provenance": "verified",
+      "countryId": "71000000-0000-0008-000a-000000000001"
+    },
+    {
+      "id": "72000000-0000-0008-000a-000000000002",
+      "name": "Limassol",
+      "provenance": "verified",
+      "countryId": "71000000-0000-0008-000a-000000000001"
+    },
+    {
+      "id": "72000000-0000-0008-000a-000000000003",
+      "name": "Larnaca",
+      "provenance": "verified",
+      "countryId": "71000000-0000-0008-000a-000000000001"
+    },
+    {
+      "id": "72000000-0000-0008-000a-000000000004",
+      "name": "Paphos",
+      "provenance": "verified",
+      "countryId": "71000000-0000-0008-000a-000000000001"
+    },
+    {
+      "id": "72000000-0000-0008-000a-000000000005",
+      "name": "Stróvolos",
+      "provenance": "verified",
+      "countryId": "71000000-0000-0008-000a-000000000001"
+    },
+    {
+      "id": "72000000-0000-0008-000a-000000000006",
+      "name": "Káto Polemídia",
+      "provenance": "verified",
+      "countryId": "71000000-0000-0008-000a-000000000001"
+    },
+    {
+      "id": "72000000-0000-0008-000a-000000000007",
+      "name": "Aradíppou",
+      "provenance": "verified",
+      "countryId": "71000000-0000-0008-000a-000000000001"
+    },
+    {
+      "id": "72000000-0000-0008-000a-000000000008",
+      "name": "Aglantziá",
+      "provenance": "verified",
+      "countryId": "71000000-0000-0008-000a-000000000001"
+    },
+    {
+      "id": "72000000-0000-0008-000a-000000000009",
+      "name": "Paralímni",
+      "provenance": "verified",
+      "countryId": "71000000-0000-0008-000a-000000000001"
+    },
+    {
+      "id": "72000000-0000-0008-000a-00000000000a",
+      "name": "Geroskipou",
+      "provenance": "verified",
+      "countryId": "71000000-0000-0008-000a-000000000001"
+    },
+    {
+      "id": "72000000-0000-0008-000a-00000000000b",
+      "name": "Ayia Napa",
+      "provenance": "verified",
+      "countryId": "71000000-0000-0008-000a-000000000001"
+    },
+    {
+      "id": "72000000-0000-0008-000a-00000000000c",
+      "name": "Dáli",
+      "provenance": "verified",
+      "countryId": "71000000-0000-0008-000a-000000000001"
+    },
+    {
+      "id": "72000000-0000-0008-000a-00000000000d",
+      "name": "Ýpsonas",
+      "provenance": "verified",
+      "countryId": "71000000-0000-0008-000a-000000000001"
+    },
+    {
+      "id": "72000000-0000-0008-000a-00000000000e",
+      "name": "Pýla",
+      "provenance": "verified",
+      "countryId": "71000000-0000-0008-000a-000000000001"
+    },
+    {
+      "id": "72000000-0000-0008-000a-00000000000f",
+      "name": "Kolossi",
+      "provenance": "verified",
+      "countryId": "71000000-0000-0008-000a-000000000001"
+    },
+    {
+      "id": "72000000-0000-0008-000a-000000000010",
+      "name": "Athíenou",
+      "provenance": "verified",
+      "countryId": "71000000-0000-0008-000a-000000000001"
+    },
+    {
+      "id": "72000000-0000-0008-000a-000000000011",
+      "name": "Kíti",
+      "provenance": "verified",
+      "countryId": "71000000-0000-0008-000a-000000000001"
+    }
+  ],
+  "clubs": [
+    {
+      "id": "10000000-0000-0008-000a-000000000001",
+      "name": "Nicosia Platanos",
+      "provenance": "fictional",
+      "venueId": "73000000-0000-0008-000a-000000000001"
+    },
+    {
+      "id": "10000000-0000-0008-000a-000000000002",
+      "name": "Nicosia Keras",
+      "provenance": "fictional",
+      "venueId": "73000000-0000-0008-000a-000000000002"
+    },
+    {
+      "id": "10000000-0000-0008-000a-000000000003",
+      "name": "Limassol Kymatismos",
+      "provenance": "fictional",
+      "venueId": "73000000-0000-0008-000a-000000000003"
+    },
+    {
+      "id": "10000000-0000-0008-000a-000000000004",
+      "name": "Larnaca Alyki",
+      "provenance": "fictional",
+      "venueId": "73000000-0000-0008-000a-000000000004"
+    },
+    {
+      "id": "10000000-0000-0008-000a-000000000005",
+      "name": "Paphos Votsalo",
+      "provenance": "fictional",
+      "venueId": "73000000-0000-0008-000a-000000000005"
+    },
+    {
+      "id": "10000000-0000-0008-000a-000000000006",
+      "name": "Stróvolos Argalios",
+      "provenance": "fictional",
+      "venueId": "73000000-0000-0008-000a-000000000006"
+    },
+    {
+      "id": "10000000-0000-0008-000a-000000000007",
+      "name": "Káto Polemídia Keramos",
+      "provenance": "fictional",
+      "venueId": "73000000-0000-0008-000a-000000000007"
+    },
+    {
+      "id": "10000000-0000-0008-000a-000000000008",
+      "name": "Aradíppou Aera",
+      "provenance": "fictional",
+      "venueId": "73000000-0000-0008-000a-000000000008"
+    },
+    {
+      "id": "10000000-0000-0008-000a-000000000009",
+      "name": "Aglantziá Skala",
+      "provenance": "fictional",
+      "venueId": "73000000-0000-0008-000a-000000000009"
+    },
+    {
+      "id": "10000000-0000-0008-000a-00000000000a",
+      "name": "Paralímni Armi",
+      "provenance": "fictional",
+      "venueId": "73000000-0000-0008-000a-00000000000a"
+    },
+    {
+      "id": "10000000-0000-0008-000a-00000000000b",
+      "name": "Geroskipou Pergola",
+      "provenance": "fictional",
+      "venueId": "73000000-0000-0008-000a-00000000000b"
+    },
+    {
+      "id": "10000000-0000-0008-000a-00000000000c",
+      "name": "Ayia Napa Fyki",
+      "provenance": "fictional",
+      "venueId": "73000000-0000-0008-000a-00000000000c"
+    },
+    {
+      "id": "10000000-0000-0008-000a-00000000000d",
+      "name": "Dáli Kypello",
+      "provenance": "fictional",
+      "venueId": "73000000-0000-0008-000a-00000000000d"
+    },
+    {
+      "id": "10000000-0000-0008-000a-00000000000e",
+      "name": "Ýpsonas Metallo",
+      "provenance": "fictional",
+      "venueId": "73000000-0000-0008-000a-00000000000e"
+    },
+    {
+      "id": "10000000-0000-0008-000a-00000000000f",
+      "name": "Pýla Gefyra",
+      "provenance": "fictional",
+      "venueId": "73000000-0000-0008-000a-00000000000f"
+    },
+    {
+      "id": "10000000-0000-0008-000a-000000000010",
+      "name": "Kolossi Vareli",
+      "provenance": "fictional",
+      "venueId": "73000000-0000-0008-000a-000000000010"
+    },
+    {
+      "id": "10000000-0000-0008-000a-000000000011",
+      "name": "Athíenou Lefko",
+      "provenance": "fictional",
+      "venueId": "73000000-0000-0008-000a-000000000011"
+    },
+    {
+      "id": "10000000-0000-0008-000a-000000000012",
+      "name": "Kíti Kentima",
+      "provenance": "fictional",
+      "venueId": "73000000-0000-0008-000a-000000000012"
+    },
+    {
+      "id": "10000000-0000-0008-000a-000000000013",
+      "name": "Limassol Galazia",
+      "provenance": "fictional",
+      "venueId": "73000000-0000-0008-000a-000000000013"
+    },
+    {
+      "id": "10000000-0000-0008-000a-000000000014",
+      "name": "Larnaca Pharos",
+      "provenance": "fictional",
+      "venueId": "73000000-0000-0008-000a-000000000014"
+    }
+  ],
+  "venues": [
+    {
+      "id": "73000000-0000-0008-000a-000000000001",
+      "cityId": "72000000-0000-0008-000a-000000000001",
+      "name": "Avli tou Platánou",
+      "provenance": "fictional"
+    },
+    {
+      "id": "73000000-0000-0008-000a-000000000002",
+      "cityId": "72000000-0000-0008-000a-000000000001",
+      "name": "Keras Yard",
+      "provenance": "fictional"
+    },
+    {
+      "id": "73000000-0000-0008-000a-000000000003",
+      "cityId": "72000000-0000-0008-000a-000000000002",
+      "name": "Docks East",
+      "provenance": "fictional"
+    },
+    {
+      "id": "73000000-0000-0008-000a-000000000004",
+      "cityId": "72000000-0000-0008-000a-000000000003",
+      "name": "Salt House",
+      "provenance": "fictional"
+    },
+    {
+      "id": "73000000-0000-0008-000a-000000000005",
+      "cityId": "72000000-0000-0008-000a-000000000004",
+      "name": "Votsalo Park",
+      "provenance": "fictional"
+    },
+    {
+      "id": "73000000-0000-0008-000a-000000000006",
+      "cityId": "72000000-0000-0008-000a-000000000005",
+      "name": "Loom Ground",
+      "provenance": "fictional"
+    },
+    {
+      "id": "73000000-0000-0008-000a-000000000007",
+      "cityId": "72000000-0000-0008-000a-000000000006",
+      "name": "Kaminia",
+      "provenance": "fictional"
+    },
+    {
+      "id": "73000000-0000-0008-000a-000000000008",
+      "cityId": "72000000-0000-0008-000a-000000000007",
+      "name": "Windmill Field",
+      "provenance": "fictional"
+    },
+    {
+      "id": "73000000-0000-0008-000a-000000000009",
+      "cityId": "72000000-0000-0008-000a-000000000008",
+      "name": "Skala 9",
+      "provenance": "fictional"
+    },
+    {
+      "id": "73000000-0000-0008-000a-00000000000a",
+      "cityId": "72000000-0000-0008-000a-000000000009",
+      "name": "Reed End",
+      "provenance": "fictional"
+    },
+    {
+      "id": "73000000-0000-0008-000a-00000000000b",
+      "cityId": "72000000-0000-0008-000a-00000000000a",
+      "name": "Pergola South",
+      "provenance": "fictional"
+    },
+    {
+      "id": "73000000-0000-0008-000a-00000000000c",
+      "cityId": "72000000-0000-0008-000a-00000000000b",
+      "name": "Blue Basin",
+      "provenance": "fictional"
+    },
+    {
+      "id": "73000000-0000-0008-000a-00000000000d",
+      "cityId": "72000000-0000-0008-000a-00000000000c",
+      "name": "Oval 12",
+      "provenance": "fictional"
+    },
+    {
+      "id": "73000000-0000-0008-000a-00000000000e",
+      "cityId": "72000000-0000-0008-000a-00000000000d",
+      "name": "Foundry West",
+      "provenance": "fictional"
+    },
+    {
+      "id": "73000000-0000-0008-000a-00000000000f",
+      "cityId": "72000000-0000-0008-000a-00000000000e",
+      "name": "Courtyard Five",
+      "provenance": "fictional"
+    },
+    {
+      "id": "73000000-0000-0008-000a-000000000010",
+      "cityId": "72000000-0000-0008-000a-00000000000f",
+      "name": "Barrel Field",
+      "provenance": "fictional"
+    },
+    {
+      "id": "73000000-0000-0008-000a-000000000011",
+      "cityId": "72000000-0000-0008-000a-000000000010",
+      "name": "Flour Lane",
+      "provenance": "fictional"
+    },
+    {
+      "id": "73000000-0000-0008-000a-000000000012",
+      "cityId": "72000000-0000-0008-000a-000000000011",
+      "name": "Thread Garden",
+      "provenance": "fictional"
+    },
+    {
+      "id": "73000000-0000-0008-000a-000000000013",
+      "cityId": "72000000-0000-0008-000a-000000000002",
+      "name": "Tramway Yard",
+      "provenance": "fictional"
+    },
+    {
+      "id": "73000000-0000-0008-000a-000000000014",
+      "cityId": "72000000-0000-0008-000a-000000000003",
+      "name": "Lantern Park",
+      "provenance": "fictional"
+    }
+  ]
+}

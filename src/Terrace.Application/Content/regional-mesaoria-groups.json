@@ -1,0 +1,702 @@
+[
+  {
+    "slot": 1001,
+    "clubId": "10000000-0000-0008-000a-000000000001",
+    "name": "Stoa 17",
+    "cash": 465,
+    "governance": "Democratic",
+    "seat": "the ledge under the printing press",
+    "principle": "Offer a second caption to the author before the derby",
+    "members": [
+      {
+        "name": "Elli Kyriakou",
+        "born": "1979-06-20",
+        "status": "Organizer",
+        "skill": "Mentorship"
+      },
+      {
+        "name": "Deniz Aksoy",
+        "born": "1986-09-03",
+        "status": "ActiveMember",
+        "skill": "CulturalWork"
+      },
+      {
+        "name": "Nikos Markides",
+        "born": "1998-12-14",
+        "status": "RegularMember",
+        "skill": "CommunityWork"
+      },
+      {
+        "name": "Anna Hovsepian",
+        "born": "1999-03-25",
+        "status": "NewMember",
+        "skill": "Finance"
+      }
+    ]
+  },
+  {
+    "slot": 1002,
+    "clubId": "10000000-0000-0008-000a-000000000002",
+    "name": "To Roloï",
+    "cash": 395,
+    "governance": "CollectiveCouncil",
+    "seat": "the shade by the old clock",
+    "principle": "Collect one story from each street beside the ground",
+    "members": [
+      {
+        "name": "Kemal Ozkan",
+        "born": "1976-01-01",
+        "status": "Organizer",
+        "skill": "CulturalWork"
+      },
+      {
+        "name": "Irini Demetriou",
+        "born": "1991-04-12",
+        "status": "ActiveMember",
+        "skill": "CommunityWork"
+      },
+      {
+        "name": "Aris Savva",
+        "born": "1995-07-23",
+        "status": "RegularMember",
+        "skill": "Finance"
+      },
+      {
+        "name": "Melis Aydin",
+        "born": "2004-10-06",
+        "status": "NewMember",
+        "skill": "Logistics"
+      }
+    ]
+  },
+  {
+    "slot": 1003,
+    "clubId": "10000000-0000-0008-000a-000000000003",
+    "name": "Pryma",
+    "cash": 535,
+    "governance": "Democratic",
+    "seat": "the boathouse behind the ice shop",
+    "principle": "Leave the front rail to shorter supporters",
+    "members": [
+      {
+        "name": "Fivos Nicolaou",
+        "born": "1973-08-10",
+        "status": "Organizer",
+        "skill": "CommunityWork"
+      },
+      {
+        "name": "Lenia Ioannou",
+        "born": "1988-11-21",
+        "status": "ActiveMember",
+        "skill": "Finance"
+      },
+      {
+        "name": "Pavlos Theodorou",
+        "born": "2000-02-04",
+        "status": "RegularMember",
+        "skill": "Logistics"
+      },
+      {
+        "name": "Asya Can",
+        "born": "2001-05-15",
+        "status": "NewMember",
+        "skill": "Strategy"
+      }
+    ]
+  },
+  {
+    "slot": 1004,
+    "clubId": "10000000-0000-0008-000a-000000000004",
+    "name": "Oi Psathes",
+    "cash": 370,
+    "governance": "SingleLeader",
+    "seat": "the salt shed",
+    "principle": "Budget the return bus before buying paper",
+    "members": [
+      {
+        "name": "Vera Philippou",
+        "born": "1978-03-19",
+        "status": "Organizer",
+        "skill": "Finance"
+      },
+      {
+        "name": "Andreas Neophytou",
+        "born": "1985-06-02",
+        "status": "ActiveMember",
+        "skill": "Logistics"
+      },
+      {
+        "name": "Marios Pashalis",
+        "born": "1997-09-13",
+        "status": "RegularMember",
+        "skill": "Strategy"
+      },
+      {
+        "name": "Nelli Savvidou",
+        "born": "2006-12-24",
+        "status": "NewMember",
+        "skill": "Mentorship"
+      }
+    ]
+  },
+  {
+    "slot": 1005,
+    "clubId": "10000000-0000-0008-000a-000000000005",
+    "name": "Oi Psifides",
+    "cash": 390,
+    "governance": "CollectiveCouncil",
+    "seat": "the stone table at the back gate",
+    "principle": "Sign each mosaic with the year of its first match",
+    "members": [
+      {
+        "name": "Myrto Charalambous",
+        "born": "1975-10-28",
+        "status": "Organizer",
+        "skill": "Logistics"
+      },
+      {
+        "name": "Yiannis Michael",
+        "born": "1990-01-11",
+        "status": "ActiveMember",
+        "skill": "Strategy"
+      },
+      {
+        "name": "Loukia Zachariou",
+        "born": "1994-04-22",
+        "status": "RegularMember",
+        "skill": "Mentorship"
+      },
+      {
+        "name": "Dimos Georgiou",
+        "born": "2003-07-05",
+        "status": "NewMember",
+        "skill": "CulturalWork"
+      }
+    ]
+  },
+  {
+    "slot": 1006,
+    "clubId": "10000000-0000-0008-000a-000000000006",
+    "name": "Kokkini Klosti",
+    "cash": 350,
+    "governance": "Democratic",
+    "seat": "the weaving room",
+    "principle": "Lend the frame to the next row after two matches",
+    "members": [
+      {
+        "name": "Spyros Christou",
+        "born": "1972-05-09",
+        "status": "Organizer",
+        "skill": "Strategy"
+      },
+      {
+        "name": "Toulla Leonidou",
+        "born": "1987-08-20",
+        "status": "ActiveMember",
+        "skill": "Mentorship"
+      },
+      {
+        "name": "Feride Aras",
+        "born": "1999-11-03",
+        "status": "RegularMember",
+        "skill": "CulturalWork"
+      },
+      {
+        "name": "Tasos Themistokleous",
+        "born": "2000-02-14",
+        "status": "NewMember",
+        "skill": "CommunityWork"
+      }
+    ]
+  },
+  {
+    "slot": 1007,
+    "clubId": "10000000-0000-0008-000a-000000000007",
+    "name": "Oi Plakes",
+    "cash": 305,
+    "governance": "SingleLeader",
+    "seat": "the steps of the kiln",
+    "principle": "Repair the cracked tiles in the first week of summer",
+    "members": [
+      {
+        "name": "Mina Agathou",
+        "born": "1977-12-18",
+        "status": "Organizer",
+        "skill": "Mentorship"
+      },
+      {
+        "name": "Petros Vassiliou",
+        "born": "1984-03-01",
+        "status": "ActiveMember",
+        "skill": "CulturalWork"
+      },
+      {
+        "name": "Angeliki Kouma",
+        "born": "1996-06-12",
+        "status": "RegularMember",
+        "skill": "CommunityWork"
+      },
+      {
+        "name": "Rodion Pavlou",
+        "born": "2005-09-23",
+        "status": "NewMember",
+        "skill": "Finance"
+      }
+    ]
+  },
+  {
+    "slot": 1008,
+    "clubId": "10000000-0000-0008-000a-000000000008",
+    "name": "O Mylos",
+    "cash": 330,
+    "governance": "CollectiveCouncil",
+    "seat": "the windmill yard",
+    "principle": "Hang the wind sock before opening the gate",
+    "members": [
+      {
+        "name": "Iason Symeou",
+        "born": "1974-07-27",
+        "status": "Organizer",
+        "skill": "CulturalWork"
+      },
+      {
+        "name": "Cleo Stylianou",
+        "born": "1989-10-10",
+        "status": "ActiveMember",
+        "skill": "CommunityWork"
+      },
+      {
+        "name": "Andri Argyrou",
+        "born": "1993-01-21",
+        "status": "RegularMember",
+        "skill": "Finance"
+      },
+      {
+        "name": "Christos Kleanthous",
+        "born": "2002-04-04",
+        "status": "NewMember",
+        "skill": "Logistics"
+      }
+    ]
+  },
+  {
+    "slot": 1009,
+    "clubId": "10000000-0000-0008-000a-000000000009",
+    "name": "Ta Skalia",
+    "cash": 340,
+    "governance": "Democratic",
+    "seat": "the corner by the last step",
+    "principle": "Keep the first two steps clear during rehearsals",
+    "members": [
+      {
+        "name": "Sotiris Galanos",
+        "born": "1979-02-08",
+        "status": "Organizer",
+        "skill": "CommunityWork"
+      },
+      {
+        "name": "Pelin Ipek",
+        "born": "1986-05-19",
+        "status": "ActiveMember",
+        "skill": "Finance"
+      },
+      {
+        "name": "Elena Apostolou",
+        "born": "1998-08-02",
+        "status": "RegularMember",
+        "skill": "Logistics"
+      },
+      {
+        "name": "Michalis Antoniou",
+        "born": "1999-11-13",
+        "status": "NewMember",
+        "skill": "Strategy"
+      }
+    ]
+  },
+  {
+    "slot": 1010,
+    "clubId": "10000000-0000-0008-000a-00000000000a",
+    "name": "Kalamia",
+    "cash": 415,
+    "governance": "Democratic",
+    "seat": "the low wall beyond the reeds",
+    "principle": "Publish the bus list before the cloth order",
+    "members": [
+      {
+        "name": "Eleni Perikleous",
+        "born": "1976-09-17",
+        "status": "Organizer",
+        "skill": "Finance"
+      },
+      {
+        "name": "Alexis Makri",
+        "born": "1991-12-28",
+        "status": "ActiveMember",
+        "skill": "Logistics"
+      },
+      {
+        "name": "Georgina Louka",
+        "born": "1995-03-11",
+        "status": "RegularMember",
+        "skill": "Strategy"
+      },
+      {
+        "name": "Kostas Loizou",
+        "born": "2004-06-22",
+        "status": "NewMember",
+        "skill": "Mentorship"
+      }
+    ]
+  },
+  {
+    "slot": 1011,
+    "clubId": "10000000-0000-0008-000a-00000000000b",
+    "name": "Triantafyllo",
+    "cash": 310,
+    "governance": "CollectiveCouncil",
+    "seat": "the rose courtyard",
+    "principle": "Hand the rose stencil down to a new painter in May",
+    "members": [
+      {
+        "name": "Vasso Elia",
+        "born": "1973-04-26",
+        "status": "Organizer",
+        "skill": "Logistics"
+      },
+      {
+        "name": "Dionysis Panagiotou",
+        "born": "1988-07-09",
+        "status": "ActiveMember",
+        "skill": "Strategy"
+      },
+      {
+        "name": "Marina Sotiriou",
+        "born": "2000-10-20",
+        "status": "RegularMember",
+        "skill": "Mentorship"
+      },
+      {
+        "name": "Lenos Papas",
+        "born": "2001-01-03",
+        "status": "NewMember",
+        "skill": "CulturalWork"
+      }
+    ]
+  },
+  {
+    "slot": 1012,
+    "clubId": "10000000-0000-0008-000a-00000000000c",
+    "name": "To Dichty",
+    "cash": 510,
+    "governance": "SingleLeader",
+    "seat": "the net store",
+    "principle": "Save one seat for the person carrying the nets",
+    "members": [
+      {
+        "name": "Matthaios Evripidou",
+        "born": "1978-11-07",
+        "status": "Organizer",
+        "skill": "Strategy"
+      },
+      {
+        "name": "Anna Mavrou",
+        "born": "1985-02-18",
+        "status": "ActiveMember",
+        "skill": "Mentorship"
+      },
+      {
+        "name": "Savas Demir",
+        "born": "1997-05-01",
+        "status": "RegularMember",
+        "skill": "CulturalWork"
+      },
+      {
+        "name": "Alexia Makarou",
+        "born": "2006-08-12",
+        "status": "NewMember",
+        "skill": "CommunityWork"
+      }
+    ]
+  },
+  {
+    "slot": 1013,
+    "clubId": "10000000-0000-0008-000a-00000000000d",
+    "name": "Oi Desmides",
+    "cash": 300,
+    "governance": "Democratic",
+    "seat": "the workshop on the square",
+    "principle": "Bundle the unused tickets into a neighbourhood album",
+    "members": [
+      {
+        "name": "Themis Karou",
+        "born": "1975-06-16",
+        "status": "Organizer",
+        "skill": "Mentorship"
+      },
+      {
+        "name": "Katerina Giannou",
+        "born": "1990-09-27",
+        "status": "ActiveMember",
+        "skill": "CulturalWork"
+      },
+      {
+        "name": "Olga Prokopiou",
+        "born": "1994-12-10",
+        "status": "RegularMember",
+        "skill": "CommunityWork"
+      },
+      {
+        "name": "Manos Neofytou",
+        "born": "2003-03-21",
+        "status": "NewMember",
+        "skill": "Finance"
+      }
+    ]
+  },
+  {
+    "slot": 1014,
+    "clubId": "10000000-0000-0008-000a-00000000000e",
+    "name": "To Spiri",
+    "cash": 355,
+    "governance": "CollectiveCouncil",
+    "seat": "the foundry canteen",
+    "principle": "Rotate the drum after each double shift",
+    "members": [
+      {
+        "name": "Stavros Michail",
+        "born": "1972-01-25",
+        "status": "Organizer",
+        "skill": "CulturalWork"
+      },
+      {
+        "name": "Valia Anagnostou",
+        "born": "1987-04-08",
+        "status": "ActiveMember",
+        "skill": "CommunityWork"
+      },
+      {
+        "name": "Theo Androu",
+        "born": "1999-07-19",
+        "status": "RegularMember",
+        "skill": "Finance"
+      },
+      {
+        "name": "Gul Akdeniz",
+        "born": "2000-10-02",
+        "status": "NewMember",
+        "skill": "Logistics"
+      }
+    ]
+  },
+  {
+    "slot": 1015,
+    "clubId": "10000000-0000-0008-000a-00000000000f",
+    "name": "Two Tables",
+    "cash": 265,
+    "governance": "Democratic",
+    "seat": "the two trestles outside the hall",
+    "principle": "Ask separately before printing a translation or a portrait",
+    "members": [
+      {
+        "name": "Sevim Kaya",
+        "born": "1977-08-06",
+        "status": "Organizer",
+        "skill": "CommunityWork"
+      },
+      {
+        "name": "Marinos Ioannides",
+        "born": "1984-11-17",
+        "status": "ActiveMember",
+        "skill": "Finance"
+      },
+      {
+        "name": "Fikret Yilmaz",
+        "born": "1996-02-28",
+        "status": "RegularMember",
+        "skill": "Logistics"
+      },
+      {
+        "name": "Ioli Andreou",
+        "born": "2005-05-11",
+        "status": "NewMember",
+        "skill": "Strategy"
+      }
+    ]
+  },
+  {
+    "slot": 1016,
+    "clubId": "10000000-0000-0008-000a-000000000010",
+    "name": "Ta Daktylidia",
+    "cash": 230,
+    "governance": "SingleLeader",
+    "seat": "the bench behind the coops",
+    "principle": "Keep the rings for the next banner frame",
+    "members": [
+      {
+        "name": "Orestis Apostolides",
+        "born": "1974-03-15",
+        "status": "Organizer",
+        "skill": "Finance"
+      },
+      {
+        "name": "Thalia Grigoriou",
+        "born": "1989-06-26",
+        "status": "ActiveMember",
+        "skill": "Logistics"
+      },
+      {
+        "name": "Irene Kourou",
+        "born": "1993-09-09",
+        "status": "RegularMember",
+        "skill": "Strategy"
+      },
+      {
+        "name": "Haris Kouros",
+        "born": "2002-12-20",
+        "status": "NewMember",
+        "skill": "Mentorship"
+      }
+    ]
+  },
+  {
+    "slot": 1017,
+    "clubId": "10000000-0000-0008-000a-000000000011",
+    "name": "Oi Fournoi",
+    "cash": 245,
+    "governance": "Democratic",
+    "seat": "the bakery yard",
+    "principle": "Leave the first bus after the ovens cool",
+    "members": [
+      {
+        "name": "Niki Damianou",
+        "born": "1979-10-24",
+        "status": "Organizer",
+        "skill": "Logistics"
+      },
+      {
+        "name": "Elias Yiallourou",
+        "born": "1986-01-07",
+        "status": "ActiveMember",
+        "skill": "Strategy"
+      },
+      {
+        "name": "Liza Herakleous",
+        "born": "1998-04-18",
+        "status": "RegularMember",
+        "skill": "Mentorship"
+      },
+      {
+        "name": "Achilleas Theofilou",
+        "born": "1999-07-01",
+        "status": "NewMember",
+        "skill": "CulturalWork"
+      }
+    ]
+  },
+  {
+    "slot": 1018,
+    "clubId": "10000000-0000-0008-000a-000000000012",
+    "name": "To Veloni",
+    "cash": 255,
+    "governance": "CollectiveCouncil",
+    "seat": "the drawer of needles",
+    "principle": "Let a first-time visitor sew the final corner",
+    "members": [
+      {
+        "name": "Sonia Theodosiou",
+        "born": "1976-05-05",
+        "status": "Organizer",
+        "skill": "Strategy"
+      },
+      {
+        "name": "Yiannis Gregoriou",
+        "born": "1991-08-16",
+        "status": "ActiveMember",
+        "skill": "Mentorship"
+      },
+      {
+        "name": "Fani Petrou",
+        "born": "1995-11-27",
+        "status": "RegularMember",
+        "skill": "CulturalWork"
+      },
+      {
+        "name": "Thomas Vrachimis",
+        "born": "2004-02-10",
+        "status": "NewMember",
+        "skill": "CommunityWork"
+      }
+    ]
+  },
+  {
+    "slot": 1019,
+    "clubId": "10000000-0000-0008-000a-000000000013",
+    "name": "Kato Stoa",
+    "cash": 285,
+    "governance": "Democratic",
+    "seat": "the stock room on the lower arcade",
+    "principle": "Post the cost of each shared bus after the match",
+    "members": [
+      {
+        "name": "Philip Ioannou",
+        "born": "1973-12-14",
+        "status": "Organizer",
+        "skill": "Mentorship"
+      },
+      {
+        "name": "Ioanna Charitou",
+        "born": "1988-03-25",
+        "status": "ActiveMember",
+        "skill": "CulturalWork"
+      },
+      {
+        "name": "Demetris Nicolaides",
+        "born": "2000-06-08",
+        "status": "RegularMember",
+        "skill": "CommunityWork"
+      },
+      {
+        "name": "Deniz Arslan",
+        "born": "2001-09-19",
+        "status": "NewMember",
+        "skill": "Finance"
+      }
+    ]
+  },
+  {
+    "slot": 1020,
+    "clubId": "10000000-0000-0008-000a-000000000014",
+    "name": "Tria Fota",
+    "cash": 280,
+    "governance": "CollectiveCouncil",
+    "seat": "the old lantern shop",
+    "principle": "Take three lantern drawings to the winter workshop",
+    "members": [
+      {
+        "name": "Panos Matthaiou",
+        "born": "1978-07-23",
+        "status": "Organizer",
+        "skill": "CulturalWork"
+      },
+      {
+        "name": "Elpida Nicolaidou",
+        "born": "1985-10-06",
+        "status": "ActiveMember",
+        "skill": "CommunityWork"
+      },
+      {
+        "name": "Agni Michali",
+        "born": "1997-01-17",
+        "status": "RegularMember",
+        "skill": "Finance"
+      },
+      {
+        "name": "Doros Kouris",
+        "born": "2006-04-28",
+        "status": "NewMember",
+        "skill": "Logistics"
+      }
+    ]
+  }
+]

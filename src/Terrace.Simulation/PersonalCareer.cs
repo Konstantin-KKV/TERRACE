@@ -447,7 +447,8 @@ public sealed partial class CampaignSimulator
         return _world.PersonalTravelSide(career,fixture,_world.PrimaryClub(career.CharacterId)) switch
         {
             MatchdayVenue.Home => new[] { QuotePersonalTrip(career, fixture, PersonalTravel.HomeTicket) },
-            MatchdayVenue.Away => new[] { QuotePersonalTrip(career, fixture, PersonalTravel.AwayRail),
+            MatchdayVenue.Away => new[] { QuotePersonalTrip(career, fixture,
+                    _world.CircuitOrigin?.Key==LeagueCalendar.Mesaoria ? PersonalTravel.AwayBus : PersonalTravel.AwayRail),
                 QuotePersonalTrip(career, fixture, PersonalTravel.AwayExpress) },
             _ => []
         };
@@ -483,9 +484,13 @@ public sealed partial class CampaignSimulator
 
     private PersonalTripOffer QuotePersonalTrip(PersonalCareer career, Fixture fixture, PersonalTravel travel,ClubFollowing? other=null)
     {
+        bool island=_world.CircuitOrigin?.Key==LeagueCalendar.Mesaoria;
+        if(island && travel==PersonalTravel.AwayRail || !island && travel==PersonalTravel.AwayBus)
+            throw new InvalidOperationException("The selected service does not operate here.");
         var (label, amount, hours, side) = travel switch
         {
             PersonalTravel.HomeTicket => ("Home ticket", 22m, 3, MatchdayVenue.Home),
+            PersonalTravel.AwayBus => ("Away bus ticket", 18m, 4, MatchdayVenue.Away),
             PersonalTravel.AwayRail => ("Away rail ticket", 46m, 7, MatchdayVenue.Away),
             PersonalTravel.AwayExpress => ("Away express ticket", 75m, 4, MatchdayVenue.Away),
             _ => throw new ArgumentOutOfRangeException(nameof(travel))
@@ -496,12 +501,11 @@ public sealed partial class CampaignSimulator
         if (journey is { Kilometres: var km })
         {
             // Each ticket pays for both legs. Personal travel has separate time and price assumptions from a group charter.
-            var rail = travel == PersonalTravel.AwayRail;
-            amount = rail ? 24m + km * .09m : 36m + km * .14m;
+            amount = AwayShift.TicketPrice(travel,km);
             hours = AwayShift.TicketHours(travel,km,false);
         }
         // The reserved time includes advance planning. An experienced traveler spends less of it arranging a regular rail trip.
-        if (travel == PersonalTravel.AwayRail && CareerPractice().KnowsAwayRoutine) hours--;
+        if (travel is PersonalTravel.AwayRail or PersonalTravel.AwayBus && CareerPractice().KnowsAwayRoutine) hours--;
         var cost = _world.EconomyAt(character.ClubAffinity, _world.CurrentDate).Quote(amount, side == MatchdayVenue.Away);
         if (career.Trips.FirstOrDefault(t => t.FixtureId == fixture.Id && t.Travel == travel) is { } paid)
         {
@@ -545,7 +549,7 @@ public sealed partial class CampaignSimulator
                 && WorldState.IsCurrentMember(status) && BoycottsFixture(organization, fixture, id));
     }
 
-    private static int MinimumTripHealth(PersonalTravel travel) => travel == PersonalTravel.AwayRail || PersonalItinerary.IsLinked(travel) ? 40 : 25;
+    private static int MinimumTripHealth(PersonalTravel travel) => travel is PersonalTravel.AwayRail or PersonalTravel.AwayBus || PersonalItinerary.IsLinked(travel) ? 40 : 25;
 
     private void ResolvePersonalTrip(Fixture fixture)
     {

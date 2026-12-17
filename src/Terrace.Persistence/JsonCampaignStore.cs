@@ -165,7 +165,8 @@ public sealed partial class JsonCampaignStore
     internal const int EditionNetworkVersion = 136;
     internal const int JointDriveVersion = 137;
     internal const int AwayBylineVersion = 138;
-    public const int CurrentFormatVersion = AwayBylineVersion;
+    internal const int MesaoriaVersion = 139;
+    public const int CurrentFormatVersion = MesaoriaVersion;
 
     private static bool UsesTypefaces(WorldState world) => world.StandDesigns.Any(d =>
         d.Revisions.Any(r => r.Layers.Any(l => l.Typeface != StandTypeface.Campaign)));
@@ -182,6 +183,7 @@ public sealed partial class JsonCampaignStore
     // old saves use the lowest compatible schema until new evidence is recorded.
     private static int RequiredFormat(WorldState world)
     {
+        if (world.CircuitOrigin?.Key==LeagueCalendar.Mesaoria) return MesaoriaVersion;
         if (world.TwinEditions.Exists(i=>i.Home.Reservation!=null || i.Guest.Reservation!=null)) return AwayBylineVersion;
         if (world.StandDebates.Exists(d=>d.Entries.Any(e=>e.Reply==StandReply.Drive))) return JointDriveVersion;
         if (world.TwinEditions.Exists(i=>i.Origins!=null)) return EditionNetworkVersion;
@@ -865,6 +867,7 @@ public sealed partial class JsonCampaignStore
             || (snapshot.FormatVersion == LinkedFormatVersion && snapshot.LinkedCircuit == null))
             throw new InvalidDataException("Invalid companion country or format.");
         if (snapshot.CircuitOrigin != null) world.BindCircuit(snapshot.CircuitOrigin,snapshot.LinkedCircuit);
+        CheckIslandTravel(snapshot.FormatVersion,world);
         RestoreStandMinutes(snapshot,world);
         RestoreArchiveLetters(snapshot,world);
         RestoreImprints(snapshot,world);
@@ -1493,6 +1496,31 @@ public sealed partial class JsonCampaignStore
             || index.History[new EventId(resultId)] is not [{ Type: "FixtureResult" } result]
             || result.Date != fixture.Date || result.RelatedEntityIds is null) return false;
         return result.RelatedEntityIds.SequenceEqual(new[] { fixture.Id.Value, fixture.HomeClubId.Value, fixture.AwayClubId.Value });
+    }
+
+    private static void CheckIslandTravel(int version,WorldState world)
+    {
+        bool island=world.CircuitOrigin?.Key==LeagueCalendar.Mesaoria;
+        if(island && version<MesaoriaVersion || !island && version==MesaoriaVersion)
+            throw new InvalidDataException("The island season needs its calendar.");
+        var index=IndexFor(world);
+        foreach(var plan in world.MatchdayPlans)
+        {
+            bool local=world.Organizations.TryGetValue(plan.OrganizationId,out var owner) &&
+                world.RegisterFor(owner.ClubId)?.Schedule?.IslandPools==true;
+            bool bus=plan.OptionId==LeagueCalendar.LocalBus;
+            if(local && plan.Venue==MatchdayVenue.Away && plan.OptionId is not (LeagueCalendar.LocalBus or "away-charter" or "away-fleet"))
+                throw new InvalidDataException("No rail or mixed allocations on the island.");
+            if(!bus && !local) continue;
+            var charges=index.Transactions[plan.TransactionId];
+            if(bus && (!local || plan.Venue!=MatchdayVenue.Away || plan.Capacity!=LeagueCalendar.BusSeats ||
+                charges.Count!=1 || charges[0].Amount!=-plan.Cost || charges[0].Date!=plan.ConfirmedOn ||
+                charges[0].Category!=AwayTravelLedgerCategory || charges[0].Source!=plan.OrganizationId.Value.ToString()) ||
+                charges.Any(t=>t.Destination==LeagueCalendar.BusFare)!=bus)
+                throw new InvalidDataException("Invalid island bus allocation or receipt.");
+        }
+        if(world.Career?.Trips.Any(t=>island ? t.Travel==PersonalTravel.AwayRail : t.Travel==PersonalTravel.AwayBus)==true)
+            throw new InvalidDataException("Unavailable personal transport for this circuit.");
     }
 
     private static MatchdayPlan FromPlanSnapshot(MatchdayPlanSnapshot plan, WorldState world, int version)

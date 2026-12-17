@@ -113,7 +113,7 @@ public partial class MainScene
         foreach (var fare in fares.Where(item => item.UnavailableReason == null))
         {
             var pay = AddMatchdayBookingButton(summary, fixture, fare, "travel-pay");
-            if (fares.Length == 2 && fare.Option.Id is MatchdayPlanCatalog.AwayRail or MatchdayPlanCatalog.AwayCharter)
+            if (fares.Length == 2 && fare.Option.Id is LeagueCalendar.LocalBus or MatchdayPlanCatalog.AwayRail or MatchdayPlanCatalog.AwayCharter)
             {
                 pay.AccessibilityName = pay.Text;
                 pay.Text = Ui("matchday-book-dated", Money(fare.Option.Cost), TravelOrStandName(fare.Option.Id), MatchDate(fixture.Date));
@@ -175,6 +175,7 @@ public partial class MainScene
             var option = fare.Option;
             var key = AddButton(column, fares.Length <= 2 ? OptionLabel(option.Id) : option.Id switch
             {
+                LeagueCalendar.LocalBus => BiographyText("Bus", "Рейсовый"),
                 MatchdayPlanCatalog.AwayRail => BiographyText("Train", "Поезд"),
                 MatchdayPlanCatalog.AwayCharter => BiographyText("Minibus", "Микроавтобус"),
                 MatchdayPlanCatalog.InternationalRail => BiographyText("Intl. train", "Поезд"),
@@ -469,6 +470,7 @@ public partial class MainScene
 
     private string TravelOrStandName(string optionId) => optionId switch
     {
+        LeagueCalendar.LocalBus => BiographyText("Local bus", "Рейсовый автобус"),
         MatchdayPlanCatalog.AwayRail or MatchdayPlanCatalog.InternationalRail => BiographyText("Train", "Поезд"),
         CombinedTravel.Domestic or CombinedTravel.International => BiographyText("Combined fare", "Сборный тариф"),
         MatchdayPlanCatalog.AwayCharter or MatchdayPlanCatalog.InternationalCoach or MatchdayPlanCatalog.AwayFleet or MatchdayPlanCatalog.InternationalFleet => BiographyText("Coach", "Автобус"),

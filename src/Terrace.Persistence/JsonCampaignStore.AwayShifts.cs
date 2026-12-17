@@ -19,14 +19,14 @@ public sealed partial class JsonCampaignStore
             if (trip.Shift == null)
             {
                 // Second-club receipts use the fifth reference for their validated declaration.
-                if (trip.OtherSide == null && trip.Travel is PersonalTravel.AwayRail or PersonalTravel.AwayExpress &&
+                if (trip.OtherSide == null && trip.Travel is PersonalTravel.AwayRail or PersonalTravel.AwayBus or PersonalTravel.AwayExpress &&
                     index.History[trip.BookedId].Any(h => h.RelatedEntityIds.Count > 4))
                     throw new InvalidDataException("A private ticket is missing its work agreement.");
                 continue;
             }
             var shift = trip.Shift;
             var fixture = index.Fixtures[trip.FixtureId].Single();
-            if (trip.Travel is not (PersonalTravel.AwayRail or PersonalTravel.AwayExpress) ||
+            if (trip.Travel is not (PersonalTravel.AwayRail or PersonalTravel.AwayBus or PersonalTravel.AwayExpress) ||
                 CityJourneyRegistry.ForVisitor(world,club,fixture) is not { } route ||
                 index.History[trip.BookedId] is not [{ RestrictedTo.Count: 0 } receipt] ||
                 !receipt.RelatedEntityIds.SequenceEqual([trip.Id.Value,career.CharacterId.Value,fixture.Id.Value,
@@ -37,7 +37,7 @@ public sealed partial class JsonCampaignStore
                 index.Fixtures[t.FixtureId].Single().Date <= trip.BookedOn)
                 + (career.AwayDays?.Count(d => d?.Result == AwayDayResult.Travelled && d.Day <= trip.BookedOn) ?? 0);
             int km = route.Journey.Kilometres;
-            var amount = trip.Travel == PersonalTravel.AwayRail ? 24m + km * .09m : 36m + km * .14m;
+            var amount = AwayShift.TicketPrice(trip.Travel,km);
             if (trip.Cost != world.EconomyAt(club,trip.BookedOn).Quote(amount,true) ||
                 trip.Hours != AwayShift.TicketHours(trip.Travel,km,prior >= 2))
                 throw new InvalidDataException("A moved shift changed the ticket price or its travel hours.");

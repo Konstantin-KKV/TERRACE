@@ -30,7 +30,7 @@ public sealed record CareerDuty(CareerDutyKind Kind, OrganizationId Group, Guid 
     public CareerBallot? Ballot { get; init; }
 }
 
-public enum PersonalTravel { HomeTicket, AwayRail, AwayExpress, AwayFirst, AwayReturn }
+public enum PersonalTravel { HomeTicket, AwayRail, AwayExpress, AwayFirst, AwayReturn, AwayBus }
 public enum PersonalTripResult { Attended, AttendedWithGroup, AccessDenied, TimeConflict, HealthConflict, Cancelled, MissedDeparture }
 public readonly record struct PersonalTripId(Guid Value);
 

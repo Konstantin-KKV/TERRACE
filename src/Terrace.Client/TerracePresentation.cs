@@ -51,6 +51,26 @@ internal static class TerracePresentation
     private static readonly IReadOnlyDictionary<ClubId,(string Field,Color Label)> CircuitInks =
         new Dictionary<ClubId,(string,Color)>
     {
+        [new ClubId(Guid.Parse("10000000-0000-0008-000a-000000000001"))] = ("blue", new Color("90C6EF")), // Nicosia Platanos
+        [new ClubId(Guid.Parse("10000000-0000-0008-000a-000000000002"))] = ("yellow", new Color("E7B449")), // Nicosia Keras
+        [new ClubId(Guid.Parse("10000000-0000-0008-000a-000000000003"))] = ("red", new Color("D98576")), // Limassol Kymatismos
+        [new ClubId(Guid.Parse("10000000-0000-0008-000a-000000000004"))] = ("blue", new Color("80D1CF")), // Larnaca Alyki
+        [new ClubId(Guid.Parse("10000000-0000-0008-000a-000000000005"))] = ("yellow", new Color("E5BC6F")), // Paphos Votsalo
+        [new ClubId(Guid.Parse("10000000-0000-0008-000a-000000000006"))] = ("red", new Color("D87787")), // Stróvolos Argalios
+        [new ClubId(Guid.Parse("10000000-0000-0008-000a-000000000007"))] = ("yellow", new Color("DA9654")), // Káto Polemídia Keramos
+        [new ClubId(Guid.Parse("10000000-0000-0008-000a-000000000008"))] = ("blue", new Color("70BED8")), // Aradíppou Aera
+        [new ClubId(Guid.Parse("10000000-0000-0008-000a-000000000009"))] = ("red", new Color("DF8390")), // Aglantziá Skala
+        [new ClubId(Guid.Parse("10000000-0000-0008-000a-00000000000a"))] = ("yellow", new Color("F2CC77")), // Paralímni Armi
+        [new ClubId(Guid.Parse("10000000-0000-0008-000a-00000000000b"))] = ("red", new Color("DE7295")), // Geroskipou Pergola
+        [new ClubId(Guid.Parse("10000000-0000-0008-000a-00000000000c"))] = ("blue", new Color("7BBED7")), // Ayia Napa Fyki
+        [new ClubId(Guid.Parse("10000000-0000-0008-000a-00000000000d"))] = ("yellow", new Color("E4B662")), // Dáli Kypello
+        [new ClubId(Guid.Parse("10000000-0000-0008-000a-00000000000e"))] = ("red", new Color("CD8981")), // Ýpsonas Metallo
+        [new ClubId(Guid.Parse("10000000-0000-0008-000a-00000000000f"))] = ("blue", new Color("70B3D5")), // Pýla Gefyra
+        [new ClubId(Guid.Parse("10000000-0000-0008-000a-000000000010"))] = ("red", new Color("D09283")), // Kolossi Vareli
+        [new ClubId(Guid.Parse("10000000-0000-0008-000a-000000000011"))] = ("yellow", new Color("E6BA75")), // Athíenou Lefko
+        [new ClubId(Guid.Parse("10000000-0000-0008-000a-000000000012"))] = ("blue", new Color("89CDD8")), // Kíti Kentima
+        [new ClubId(Guid.Parse("10000000-0000-0008-000a-000000000013"))] = ("blue", new Color("85BAD5")), // Limassol Galazia
+        [new ClubId(Guid.Parse("10000000-0000-0008-000a-000000000014"))] = ("yellow", new Color("EABC63")), // Larnaca Pharos
         [new ClubId(Guid.Parse("10000000-0000-0008-0008-000000000001"))] = ("blue", new Color("77B7E5")), // Pristina Shtypshkronja
         [new ClubId(Guid.Parse("10000000-0000-0008-0008-000000000002"))] = ("red", new Color("E88679")), // Pristina Kulla
         [new ClubId(Guid.Parse("10000000-0000-0008-0008-000000000003"))] = ("yellow", new Color("F2C878")), // Prizren Ura e Drurit

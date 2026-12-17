@@ -130,7 +130,14 @@ public partial class MainScene
                 else if (rules.UsesPools(current))
                 {
                     var pool = LeagueCalendar.TitlePool(current,_world.Fixtures);
-                    if(rules.HalfCarry)
+                    if(rules.IslandPools)
+                        text=pool==null ? BiographyText("Round 26 · top six play ten more, bottom eight play seven. All points count. Three go down.",
+                            "После 26 туров шестёрка играет ещё десять матчей, восьмёрка — семь. Все очки сохраняются. Вылетают трое.")
+                            : pool.Contains(club.Id) ? BiographyText("Title pool · ten more matches, all points count.",
+                                "За титул · ещё десять матчей, все очки сохраняются.")
+                            : BiographyText("Survival pool · seven more matches, bottom three go down.",
+                                "За выживание · ещё семь матчей, три последних клуба вылетают.");
+                    else if(rules.HalfCarry)
                         text=(pool==null ? BiographyText("Round 27 · top six play ten more, bottom four play nine.",
                             "После 27 туров шестёрка сыграет ещё десять матчей, четвёрка — девять.")
                             : pool.Contains(club.Id) ? BiographyText("Title pool · ten more games.","За титул · ещё десять матчей.")
