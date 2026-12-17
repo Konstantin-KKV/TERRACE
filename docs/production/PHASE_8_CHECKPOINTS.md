@@ -257,3 +257,4 @@ This history records exact implementation revisions in subsequent evidence commi
 | 6807043 | [Italian start and playoffs](../qa/PHASE_8_FILIGRANA.md) | 423 + 1,273 tests, 18 observer checks and eight native runs |
 | 3f6bcae | [Italian testimony](../qa/PHASE_8_FILIGRANA.md) | 423 + 1,282 tests, 18 observer checks and eight native passes |
 | 7ea511f | [Gate collections](../qa/PHASE_8_FILIGRANA.md) | 423 + 1,289 tests, 18 observer checks and four final native passes |
+| bae09c9 | [Carmel pools](../qa/PHASE_8_CARMEL.md) | 423 + 1,292 tests, 18 observer checks and eight native passes |

@@ -477,3 +477,7 @@ The registers have 169 implemented (104 scoped passes and 65 to recheck), 558 pa
 ## Through 7ea511f
 
 270 implemented (217 scoped passes and 53 to recheck), 515 partial, four missing and one blocked. 1,712 tests passed. Next tackle P8-575 with two split divisions and independent voluntary identity fields.
+
+## Through bae09c9
+
+270 implemented (217 scoped passes and 53 to recheck), 516 partial, three missing and one blocked. 1,715 tests passed. Next connect local voices and bilingual work to the existing personal and community systems.

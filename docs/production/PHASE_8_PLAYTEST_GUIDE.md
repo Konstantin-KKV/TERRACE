@@ -436,3 +436,7 @@ Begin as Viola Mori in Livorno on 3 July. Set Italian as the only interview lang
 ### From letters to a collection
 
 In Turin open World, Exchanges and the letter for Filo Comune. Vote on the heading and advance a week. Follow the collection link to the workshop. Check both the editor and the forecast before paying. Reload after the drive and inspect its thank-you in the museum. Try the same in Livorno. Two delivered separate issues and recent correspondence are needed to seek joint credit there.
+
+### Carmel · independent divisions
+
+Start Israel. Search for חיפה, then Ropewalk. Compare the next away day and the town of Akko. Start again with The Blue Bench in Nazareth and advance to 1 April 2027. Check the first division has split, then move one day. Save and load. Inspect seven additional opponents, the retained points and the programme for the first new game.
