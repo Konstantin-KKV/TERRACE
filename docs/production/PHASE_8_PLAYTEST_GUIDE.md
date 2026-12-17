@@ -360,3 +360,7 @@ Open the Pristina, Belgrade or Tirana individual career and go to the print tabl
 ### Check a translated meeting place
 
 In the Belgrade workshop verify «Киоск на конечной» above the interview and on the receipt. Open the same saved visit in English. Its original description should appear.
+
+### A letter while visits are closed
+
+Start civic life, seed 56, with the exchange agreement suspended. Open the international desk. Ask for separate editions and read both at home one week later. Wait four weeks and compare the signatures again. Share the next masthead, save and reload after delivery, then inspect the correspondent in Relationships. A missed named reader should affect the other side’s assessment of reliability.
