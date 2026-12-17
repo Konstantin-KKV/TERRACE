@@ -93,6 +93,7 @@ public sealed partial record LeagueCalendar
     public (LeagueSeason Owner,PromotionRound Draw)? DrawPlayoff(WorldState world,DateOnly on)
     {
         if(ItalianPlayoff) return DrawItalianPlayoff(world,on);
+        if(VarzeaPlayoff) return DrawVarzeaPlayoff(world,on);
         if(CrossDivision) return DrawChallenge(world,on);
         if(!TurnaPlayoff || on.Year<2027 || on.Month!=5 && on.Month!=6 ||
             on.DayNumber-LastLower(on.Year-1).DayNumber is not (0 or 4 or 11)) return null;

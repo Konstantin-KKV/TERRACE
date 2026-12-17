@@ -1,0 +1,714 @@
+{
+  "version": 1,
+  "id": "regional-varzea",
+  "source": "GeoNames BR settlement labels, CC BY 4.0. Fictional clubs, grounds, groups and operating costs. Geographic references express no position on recognition. See PHASE_8_VARZEA.",
+  "countries": [
+    {
+      "id": "71000000-0000-0008-000f-000000000001",
+      "name": "Brazil",
+      "provenance": "verified",
+      "simulatedEconomy": {
+        "transport": 0.78,
+        "materials": 0.93,
+        "householdIncome": 0.92,
+        "duesRate": 0.96
+      }
+    }
+  ],
+  "cities": [
+    {
+      "id": "72000000-0000-0008-000f-000000000001",
+      "name": "São Paulo",
+      "provenance": "verified",
+      "countryId": "71000000-0000-0008-000f-000000000001"
+    },
+    {
+      "id": "72000000-0000-0008-000f-000000000002",
+      "name": "Porto Alegre",
+      "provenance": "verified",
+      "countryId": "71000000-0000-0008-000f-000000000001"
+    },
+    {
+      "id": "72000000-0000-0008-000f-000000000003",
+      "name": "Salvador",
+      "provenance": "verified",
+      "countryId": "71000000-0000-0008-000f-000000000001"
+    },
+    {
+      "id": "72000000-0000-0008-000f-000000000004",
+      "name": "Rio de Janeiro",
+      "provenance": "verified",
+      "countryId": "71000000-0000-0008-000f-000000000001"
+    },
+    {
+      "id": "72000000-0000-0008-000f-000000000005",
+      "name": "Belo Horizonte",
+      "provenance": "verified",
+      "countryId": "71000000-0000-0008-000f-000000000001"
+    },
+    {
+      "id": "72000000-0000-0008-000f-000000000006",
+      "name": "Fortaleza",
+      "provenance": "verified",
+      "countryId": "71000000-0000-0008-000f-000000000001"
+    },
+    {
+      "id": "72000000-0000-0008-000f-000000000007",
+      "name": "Recife",
+      "provenance": "verified",
+      "countryId": "71000000-0000-0008-000f-000000000001"
+    },
+    {
+      "id": "72000000-0000-0008-000f-000000000008",
+      "name": "Curitiba",
+      "provenance": "verified",
+      "countryId": "71000000-0000-0008-000f-000000000001"
+    },
+    {
+      "id": "72000000-0000-0008-000f-000000000009",
+      "name": "Santos",
+      "provenance": "verified",
+      "countryId": "71000000-0000-0008-000f-000000000001"
+    },
+    {
+      "id": "72000000-0000-0008-000f-00000000000a",
+      "name": "Belém",
+      "provenance": "verified",
+      "countryId": "71000000-0000-0008-000f-000000000001"
+    },
+    {
+      "id": "72000000-0000-0008-000f-00000000000b",
+      "name": "Goiânia",
+      "provenance": "verified",
+      "countryId": "71000000-0000-0008-000f-000000000001"
+    },
+    {
+      "id": "72000000-0000-0008-000f-00000000000c",
+      "name": "Campinas",
+      "provenance": "verified",
+      "countryId": "71000000-0000-0008-000f-000000000001"
+    },
+    {
+      "id": "72000000-0000-0008-000f-00000000000d",
+      "name": "Mirassol",
+      "provenance": "verified",
+      "countryId": "71000000-0000-0008-000f-000000000001"
+    },
+    {
+      "id": "72000000-0000-0008-000f-00000000000e",
+      "name": "Bragança Paulista",
+      "provenance": "verified",
+      "countryId": "71000000-0000-0008-000f-000000000001"
+    },
+    {
+      "id": "72000000-0000-0008-000f-00000000000f",
+      "name": "Caxias do Sul",
+      "provenance": "verified",
+      "countryId": "71000000-0000-0008-000f-000000000001"
+    },
+    {
+      "id": "72000000-0000-0008-000f-000000000010",
+      "name": "São Luís",
+      "provenance": "verified",
+      "countryId": "71000000-0000-0008-000f-000000000001"
+    },
+    {
+      "id": "72000000-0000-0008-000f-000000000011",
+      "name": "Florianópolis",
+      "provenance": "verified",
+      "countryId": "71000000-0000-0008-000f-000000000001"
+    },
+    {
+      "id": "72000000-0000-0008-000f-000000000012",
+      "name": "João Pessoa",
+      "provenance": "verified",
+      "countryId": "71000000-0000-0008-000f-000000000001"
+    },
+    {
+      "id": "72000000-0000-0008-000f-000000000013",
+      "name": "Natal",
+      "provenance": "verified",
+      "countryId": "71000000-0000-0008-000f-000000000001"
+    },
+    {
+      "id": "72000000-0000-0008-000f-000000000014",
+      "name": "Cuiabá",
+      "provenance": "verified",
+      "countryId": "71000000-0000-0008-000f-000000000001"
+    },
+    {
+      "id": "72000000-0000-0008-000f-000000000015",
+      "name": "Maceió",
+      "provenance": "verified",
+      "countryId": "71000000-0000-0008-000f-000000000001"
+    },
+    {
+      "id": "72000000-0000-0008-000f-000000000016",
+      "name": "Aracaju",
+      "provenance": "verified",
+      "countryId": "71000000-0000-0008-000f-000000000001"
+    },
+    {
+      "id": "72000000-0000-0008-000f-000000000017",
+      "name": "Anápolis",
+      "provenance": "verified",
+      "countryId": "71000000-0000-0008-000f-000000000001"
+    },
+    {
+      "id": "72000000-0000-0008-000f-000000000018",
+      "name": "Londrina",
+      "provenance": "verified",
+      "countryId": "71000000-0000-0008-000f-000000000001"
+    },
+    {
+      "id": "72000000-0000-0008-000f-000000000019",
+      "name": "Ribeirão Preto",
+      "provenance": "verified",
+      "countryId": "71000000-0000-0008-000f-000000000001"
+    },
+    {
+      "id": "72000000-0000-0008-000f-00000000001a",
+      "name": "Brasília",
+      "provenance": "verified",
+      "countryId": "71000000-0000-0008-000f-000000000001"
+    },
+    {
+      "id": "72000000-0000-0008-000f-00000000001b",
+      "name": "São Bernardo do Campo",
+      "provenance": "verified",
+      "countryId": "71000000-0000-0008-000f-000000000001"
+    },
+    {
+      "id": "72000000-0000-0008-000f-00000000001c",
+      "name": "Novo Horizonte",
+      "provenance": "verified",
+      "countryId": "71000000-0000-0008-000f-000000000001"
+    },
+    {
+      "id": "72000000-0000-0008-000f-00000000001d",
+      "name": "Criciúma",
+      "provenance": "verified",
+      "countryId": "71000000-0000-0008-000f-000000000001"
+    },
+    {
+      "id": "72000000-0000-0008-000f-00000000001e",
+      "name": "Ponta Grossa",
+      "provenance": "verified",
+      "countryId": "71000000-0000-0008-000f-000000000001"
+    },
+    {
+      "id": "72000000-0000-0008-000f-00000000001f",
+      "name": "Juiz de Fora",
+      "provenance": "verified",
+      "countryId": "71000000-0000-0008-000f-000000000001"
+    },
+    {
+      "id": "72000000-0000-0008-000f-000000000020",
+      "name": "Chapecó",
+      "provenance": "verified",
+      "countryId": "71000000-0000-0008-000f-000000000001"
+    },
+    {
+      "id": "72000000-0000-0008-000f-000000000021",
+      "name": "Teresina",
+      "provenance": "verified",
+      "countryId": "71000000-0000-0008-000f-000000000001"
+    },
+    {
+      "id": "72000000-0000-0008-000f-000000000022",
+      "name": "Pelotas",
+      "provenance": "verified",
+      "countryId": "71000000-0000-0008-000f-000000000001"
+    },
+    {
+      "id": "72000000-0000-0008-000f-000000000023",
+      "name": "Feira de Santana",
+      "provenance": "verified",
+      "countryId": "71000000-0000-0008-000f-000000000001"
+    }
+  ],
+  "clubs": [
+    {
+      "id": "10000000-0000-0008-000f-000000000001",
+      "name": "São Paulo Linotipo",
+      "provenance": "fictional",
+      "venueId": "73000000-0000-0008-000f-000000000001"
+    },
+    {
+      "id": "10000000-0000-0008-000f-000000000002",
+      "name": "Porto Alegre Remo Sul",
+      "provenance": "fictional",
+      "venueId": "73000000-0000-0008-000f-000000000002"
+    },
+    {
+      "id": "10000000-0000-0008-000f-000000000003",
+      "name": "Porto Alegre Travessia",
+      "provenance": "fictional",
+      "venueId": "73000000-0000-0008-000f-000000000003"
+    },
+    {
+      "id": "10000000-0000-0008-000f-000000000004",
+      "name": "Salvador Azulejo",
+      "provenance": "fictional",
+      "venueId": "73000000-0000-0008-000f-000000000004"
+    },
+    {
+      "id": "10000000-0000-0008-000f-000000000005",
+      "name": "Rio Oficina",
+      "provenance": "fictional",
+      "venueId": "73000000-0000-0008-000f-000000000005"
+    },
+    {
+      "id": "10000000-0000-0008-000f-000000000006",
+      "name": "Rio Passarela",
+      "provenance": "fictional",
+      "venueId": "73000000-0000-0008-000f-000000000006"
+    },
+    {
+      "id": "10000000-0000-0008-000f-000000000007",
+      "name": "Belo Horizonte Viaduto",
+      "provenance": "fictional",
+      "venueId": "73000000-0000-0008-000f-000000000007"
+    },
+    {
+      "id": "10000000-0000-0008-000f-000000000008",
+      "name": "Fortaleza Renda",
+      "provenance": "fictional",
+      "venueId": "73000000-0000-0008-000f-000000000008"
+    },
+    {
+      "id": "10000000-0000-0008-000f-000000000009",
+      "name": "Recife Ponte Alta",
+      "provenance": "fictional",
+      "venueId": "73000000-0000-0008-000f-000000000009"
+    },
+    {
+      "id": "10000000-0000-0008-000f-00000000000a",
+      "name": "Curitiba Pinhal",
+      "provenance": "fictional",
+      "venueId": "73000000-0000-0008-000f-00000000000a"
+    },
+    {
+      "id": "10000000-0000-0008-000f-00000000000b",
+      "name": "Santos Guindaste",
+      "provenance": "fictional",
+      "venueId": "73000000-0000-0008-000f-00000000000b"
+    },
+    {
+      "id": "10000000-0000-0008-000f-00000000000c",
+      "name": "Belém Mercado",
+      "provenance": "fictional",
+      "venueId": "73000000-0000-0008-000f-00000000000c"
+    },
+    {
+      "id": "10000000-0000-0008-000f-00000000000d",
+      "name": "Goiânia Violeta",
+      "provenance": "fictional",
+      "venueId": "73000000-0000-0008-000f-00000000000d"
+    },
+    {
+      "id": "10000000-0000-0008-000f-00000000000e",
+      "name": "Campinas Trilho",
+      "provenance": "fictional",
+      "venueId": "73000000-0000-0008-000f-00000000000e"
+    },
+    {
+      "id": "10000000-0000-0008-000f-00000000000f",
+      "name": "Mirassol Laranja",
+      "provenance": "fictional",
+      "venueId": "73000000-0000-0008-000f-00000000000f"
+    },
+    {
+      "id": "10000000-0000-0008-000f-000000000010",
+      "name": "Bragança Cerâmica",
+      "provenance": "fictional",
+      "venueId": "73000000-0000-0008-000f-000000000010"
+    },
+    {
+      "id": "10000000-0000-0008-000f-000000000011",
+      "name": "Caxias do Sul Pipa",
+      "provenance": "fictional",
+      "venueId": "73000000-0000-0008-000f-000000000011"
+    },
+    {
+      "id": "10000000-0000-0008-000f-000000000012",
+      "name": "São Paulo Tear",
+      "provenance": "fictional",
+      "venueId": "73000000-0000-0008-000f-000000000012"
+    },
+    {
+      "id": "10000000-0000-0008-000f-000000000013",
+      "name": "Salvador Rampa",
+      "provenance": "fictional",
+      "venueId": "73000000-0000-0008-000f-000000000013"
+    },
+    {
+      "id": "10000000-0000-0008-000f-000000000014",
+      "name": "Belo Horizonte Forja",
+      "provenance": "fictional",
+      "venueId": "73000000-0000-0008-000f-000000000014"
+    },
+    {
+      "id": "10000000-0000-0008-000f-000000000015",
+      "name": "São Luís Sobrado",
+      "provenance": "fictional",
+      "venueId": "73000000-0000-0008-000f-000000000015"
+    },
+    {
+      "id": "10000000-0000-0008-000f-000000000016",
+      "name": "Florianópolis Vela",
+      "provenance": "fictional",
+      "venueId": "73000000-0000-0008-000f-000000000016"
+    },
+    {
+      "id": "10000000-0000-0008-000f-000000000017",
+      "name": "João Pessoa Alvorada",
+      "provenance": "fictional",
+      "venueId": "73000000-0000-0008-000f-000000000017"
+    },
+    {
+      "id": "10000000-0000-0008-000f-000000000018",
+      "name": "Natal Dunas",
+      "provenance": "fictional",
+      "venueId": "73000000-0000-0008-000f-000000000018"
+    },
+    {
+      "id": "10000000-0000-0008-000f-000000000019",
+      "name": "Cuiabá Ipê",
+      "provenance": "fictional",
+      "venueId": "73000000-0000-0008-000f-000000000019"
+    },
+    {
+      "id": "10000000-0000-0008-000f-00000000001a",
+      "name": "Maceió Lagoa",
+      "provenance": "fictional",
+      "venueId": "73000000-0000-0008-000f-00000000001a"
+    },
+    {
+      "id": "10000000-0000-0008-000f-00000000001b",
+      "name": "Aracaju Cajueiro",
+      "provenance": "fictional",
+      "venueId": "73000000-0000-0008-000f-00000000001b"
+    },
+    {
+      "id": "10000000-0000-0008-000f-00000000001c",
+      "name": "Anápolis Oficina",
+      "provenance": "fictional",
+      "venueId": "73000000-0000-0008-000f-00000000001c"
+    },
+    {
+      "id": "10000000-0000-0008-000f-00000000001d",
+      "name": "Londrina Café",
+      "provenance": "fictional",
+      "venueId": "73000000-0000-0008-000f-00000000001d"
+    },
+    {
+      "id": "10000000-0000-0008-000f-00000000001e",
+      "name": "Ribeirão Oficina",
+      "provenance": "fictional",
+      "venueId": "73000000-0000-0008-000f-00000000001e"
+    },
+    {
+      "id": "10000000-0000-0008-000f-00000000001f",
+      "name": "Brasília Pilotis",
+      "provenance": "fictional",
+      "venueId": "73000000-0000-0008-000f-00000000001f"
+    },
+    {
+      "id": "10000000-0000-0008-000f-000000000020",
+      "name": "São Bernardo Prensa",
+      "provenance": "fictional",
+      "venueId": "73000000-0000-0008-000f-000000000020"
+    },
+    {
+      "id": "10000000-0000-0008-000f-000000000021",
+      "name": "Novo Horizonte Sombra",
+      "provenance": "fictional",
+      "venueId": "73000000-0000-0008-000f-000000000021"
+    },
+    {
+      "id": "10000000-0000-0008-000f-000000000022",
+      "name": "Criciúma Galeria",
+      "provenance": "fictional",
+      "venueId": "73000000-0000-0008-000f-000000000022"
+    },
+    {
+      "id": "10000000-0000-0008-000f-000000000023",
+      "name": "Ponta Grossa Vento",
+      "provenance": "fictional",
+      "venueId": "73000000-0000-0008-000f-000000000023"
+    },
+    {
+      "id": "10000000-0000-0008-000f-000000000024",
+      "name": "Juiz de Fora Fio",
+      "provenance": "fictional",
+      "venueId": "73000000-0000-0008-000f-000000000024"
+    },
+    {
+      "id": "10000000-0000-0008-000f-000000000025",
+      "name": "Chapecó Semente",
+      "provenance": "fictional",
+      "venueId": "73000000-0000-0008-000f-000000000025"
+    },
+    {
+      "id": "10000000-0000-0008-000f-000000000026",
+      "name": "Teresina Encontro",
+      "provenance": "fictional",
+      "venueId": "73000000-0000-0008-000f-000000000026"
+    },
+    {
+      "id": "10000000-0000-0008-000f-000000000027",
+      "name": "Pelotas Açúcar",
+      "provenance": "fictional",
+      "venueId": "73000000-0000-0008-000f-000000000027"
+    },
+    {
+      "id": "10000000-0000-0008-000f-000000000028",
+      "name": "Feira de Santana Barraca",
+      "provenance": "fictional",
+      "venueId": "73000000-0000-0008-000f-000000000028"
+    }
+  ],
+  "venues": [
+    {
+      "id": "73000000-0000-0008-000f-000000000001",
+      "cityId": "72000000-0000-0008-000f-000000000001",
+      "name": "Pátio das Letras",
+      "provenance": "fictional"
+    },
+    {
+      "id": "73000000-0000-0008-000f-000000000002",
+      "cityId": "72000000-0000-0008-000f-000000000002",
+      "name": "Cais da Cal",
+      "provenance": "fictional"
+    },
+    {
+      "id": "73000000-0000-0008-000f-000000000003",
+      "cityId": "72000000-0000-0008-000f-000000000002",
+      "name": "Parque da Balsa",
+      "provenance": "fictional"
+    },
+    {
+      "id": "73000000-0000-0008-000f-000000000004",
+      "cityId": "72000000-0000-0008-000f-000000000003",
+      "name": "Largo da Oficina",
+      "provenance": "fictional"
+    },
+    {
+      "id": "73000000-0000-0008-000f-000000000005",
+      "cityId": "72000000-0000-0008-000f-000000000004",
+      "name": "Campo da Curva",
+      "provenance": "fictional"
+    },
+    {
+      "id": "73000000-0000-0008-000f-000000000006",
+      "cityId": "72000000-0000-0008-000f-000000000004",
+      "name": "Parque do Bonde",
+      "provenance": "fictional"
+    },
+    {
+      "id": "73000000-0000-0008-000f-000000000007",
+      "cityId": "72000000-0000-0008-000f-000000000005",
+      "name": "Pedra Nova",
+      "provenance": "fictional"
+    },
+    {
+      "id": "73000000-0000-0008-000f-000000000008",
+      "cityId": "72000000-0000-0008-000f-000000000006",
+      "name": "Estádio das Redes",
+      "provenance": "fictional"
+    },
+    {
+      "id": "73000000-0000-0008-000f-000000000009",
+      "cityId": "72000000-0000-0008-000f-000000000007",
+      "name": "Campo do Canal",
+      "provenance": "fictional"
+    },
+    {
+      "id": "73000000-0000-0008-000f-00000000000a",
+      "cityId": "72000000-0000-0008-000f-000000000008",
+      "name": "Estádio dos Trilhos",
+      "provenance": "fictional"
+    },
+    {
+      "id": "73000000-0000-0008-000f-00000000000b",
+      "cityId": "72000000-0000-0008-000f-000000000009",
+      "name": "Cais Número Dois",
+      "provenance": "fictional"
+    },
+    {
+      "id": "73000000-0000-0008-000f-00000000000c",
+      "cityId": "72000000-0000-0008-000f-00000000000a",
+      "name": "Largo das Mangas",
+      "provenance": "fictional"
+    },
+    {
+      "id": "73000000-0000-0008-000f-00000000000d",
+      "cityId": "72000000-0000-0008-000f-00000000000b",
+      "name": "Campo das Flores",
+      "provenance": "fictional"
+    },
+    {
+      "id": "73000000-0000-0008-000f-00000000000e",
+      "cityId": "72000000-0000-0008-000f-00000000000c",
+      "name": "Pátio do Expresso",
+      "provenance": "fictional"
+    },
+    {
+      "id": "73000000-0000-0008-000f-00000000000f",
+      "cityId": "72000000-0000-0008-000f-00000000000d",
+      "name": "Quintal do Sol",
+      "provenance": "fictional"
+    },
+    {
+      "id": "73000000-0000-0008-000f-000000000010",
+      "cityId": "72000000-0000-0008-000f-00000000000e",
+      "name": "Campo da Telha",
+      "provenance": "fictional"
+    },
+    {
+      "id": "73000000-0000-0008-000f-000000000011",
+      "cityId": "72000000-0000-0008-000f-00000000000f",
+      "name": "Colina da Serra",
+      "provenance": "fictional"
+    },
+    {
+      "id": "73000000-0000-0008-000f-000000000012",
+      "cityId": "72000000-0000-0008-000f-000000000001",
+      "name": "Estádio da Fábrica",
+      "provenance": "fictional"
+    },
+    {
+      "id": "73000000-0000-0008-000f-000000000013",
+      "cityId": "72000000-0000-0008-000f-000000000003",
+      "name": "Parque Maré Nova",
+      "provenance": "fictional"
+    },
+    {
+      "id": "73000000-0000-0008-000f-000000000014",
+      "cityId": "72000000-0000-0008-000f-000000000005",
+      "name": "Arena do Ferro",
+      "provenance": "fictional"
+    },
+    {
+      "id": "73000000-0000-0008-000f-000000000015",
+      "cityId": "72000000-0000-0008-000f-000000000010",
+      "name": "Pátio Colonial",
+      "provenance": "fictional"
+    },
+    {
+      "id": "73000000-0000-0008-000f-000000000016",
+      "cityId": "72000000-0000-0008-000f-000000000011",
+      "name": "Campo do Farol",
+      "provenance": "fictional"
+    },
+    {
+      "id": "73000000-0000-0008-000f-000000000017",
+      "cityId": "72000000-0000-0008-000f-000000000012",
+      "name": "Parque da Luz",
+      "provenance": "fictional"
+    },
+    {
+      "id": "73000000-0000-0008-000f-000000000018",
+      "cityId": "72000000-0000-0008-000f-000000000013",
+      "name": "Campo da Areia",
+      "provenance": "fictional"
+    },
+    {
+      "id": "73000000-0000-0008-000f-000000000019",
+      "cityId": "72000000-0000-0008-000f-000000000014",
+      "name": "Quintal do Ipê",
+      "provenance": "fictional"
+    },
+    {
+      "id": "73000000-0000-0008-000f-00000000001a",
+      "cityId": "72000000-0000-0008-000f-000000000015",
+      "name": "Parque do Pontal",
+      "provenance": "fictional"
+    },
+    {
+      "id": "73000000-0000-0008-000f-00000000001b",
+      "cityId": "72000000-0000-0008-000f-000000000016",
+      "name": "Campo do Caju",
+      "provenance": "fictional"
+    },
+    {
+      "id": "73000000-0000-0008-000f-00000000001c",
+      "cityId": "72000000-0000-0008-000f-000000000017",
+      "name": "Estádio do Eixo",
+      "provenance": "fictional"
+    },
+    {
+      "id": "73000000-0000-0008-000f-00000000001d",
+      "cityId": "72000000-0000-0008-000f-000000000018",
+      "name": "Estádio do Grão",
+      "provenance": "fictional"
+    },
+    {
+      "id": "73000000-0000-0008-000f-00000000001e",
+      "cityId": "72000000-0000-0008-000f-000000000019",
+      "name": "Campo da Moenda",
+      "provenance": "fictional"
+    },
+    {
+      "id": "73000000-0000-0008-000f-00000000001f",
+      "cityId": "72000000-0000-0008-000f-00000000001a",
+      "name": "Praça do Concreto",
+      "provenance": "fictional"
+    },
+    {
+      "id": "73000000-0000-0008-000f-000000000020",
+      "cityId": "72000000-0000-0008-000f-00000000001b",
+      "name": "Pátio da Prensa",
+      "provenance": "fictional"
+    },
+    {
+      "id": "73000000-0000-0008-000f-000000000021",
+      "cityId": "72000000-0000-0008-000f-00000000001c",
+      "name": "Campo das Folhas",
+      "provenance": "fictional"
+    },
+    {
+      "id": "73000000-0000-0008-000f-000000000022",
+      "cityId": "72000000-0000-0008-000f-00000000001d",
+      "name": "Largo da Pedra",
+      "provenance": "fictional"
+    },
+    {
+      "id": "73000000-0000-0008-000f-000000000023",
+      "cityId": "72000000-0000-0008-000f-00000000001e",
+      "name": "Campo da Oficina",
+      "provenance": "fictional"
+    },
+    {
+      "id": "73000000-0000-0008-000f-000000000024",
+      "cityId": "72000000-0000-0008-000f-00000000001f",
+      "name": "Parque do Tear",
+      "provenance": "fictional"
+    },
+    {
+      "id": "73000000-0000-0008-000f-000000000025",
+      "cityId": "72000000-0000-0008-000f-000000000020",
+      "name": "Estádio do Oeste",
+      "provenance": "fictional"
+    },
+    {
+      "id": "73000000-0000-0008-000f-000000000026",
+      "cityId": "72000000-0000-0008-000f-000000000021",
+      "name": "Parque das Águas",
+      "provenance": "fictional"
+    },
+    {
+      "id": "73000000-0000-0008-000f-000000000027",
+      "cityId": "72000000-0000-0008-000f-000000000022",
+      "name": "Parque da Praça",
+      "provenance": "fictional"
+    },
+    {
+      "id": "73000000-0000-0008-000f-000000000028",
+      "cityId": "72000000-0000-0008-000f-000000000023",
+      "name": "Campo da Feira",
+      "provenance": "fictional"
+    }
+  ]
+}

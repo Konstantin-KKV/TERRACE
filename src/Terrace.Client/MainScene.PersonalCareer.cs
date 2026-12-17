@@ -1081,7 +1081,13 @@ public partial class MainScene
                 var practice = _simulator.CareerPractice();
                 var distance = offers.FirstOrDefault()?.Kilometres is { } km
                     ? BiographyText($"About {km} km each way · ", $"Около {km} км в одну сторону · ") : "";
-                OverviewLabel(decision, distance + (practice.KnowsAwayRoutine
+                bool bus=offers.Any(o=>o.Travel==PersonalTravel.AwayBus);
+                OverviewLabel(decision, distance + (bus
+                    ? (practice.KnowsAwayRoutine
+                        ? BiographyText("Away routine saves an hour on the bus.","Опыт выездов экономит час при поездке на автобусе.")
+                        : BiographyText($"Away trips {practice.CompletedAwayTrips}/{PersonalPractice.AwayTripTarget}. Experience saves an hour on the bus.",
+                            $"Выезды {practice.CompletedAwayTrips}/{PersonalPractice.AwayTripTarget}. Опыт сэкономит час в поездках на автобусе."))
+                    : practice.KnowsAwayRoutine
                     ? BiographyText("Away routine saves one hour on rail bookings.", "Опыт выездов экономит час при поездке на обычном поезде.")
                     : BiographyText($"Away trips {practice.CompletedAwayTrips}/{PersonalPractice.AwayTripTarget}. Experience saves an hour on rail travel.",
                         $"Посещённые выезды {practice.CompletedAwayTrips}/{PersonalPractice.AwayTripTarget}. Опыт сэкономит час в поездках на поезде.")),
@@ -1307,12 +1313,13 @@ public partial class MainScene
             {
                 Name = $"post-{fixture.Id.Value}",
                 Text = $"{fixture.Date.ToString(_russian ? "dd.MM" : "d MMM", UiCulture)} · {CareerUi(away ? "away" : "home")}"
-                    + (booked ? " · " + CareerUi("rail-paid") : reserved != null ? BiographyText(" · returned", " · возврат") + (planned ? " ✓" : "") : planned ? " · ✓" : string.Empty),
+                    + (booked ? "\n" + CareerUi("rail-paid") : reserved != null ? BiographyText("\nreturned", "\nвозврат") + (planned ? " ✓" : "") : planned ? " · ✓" : string.Empty),
                 ToggleMode = true,
                 ClipText = true,
                 SizeFlagsHorizontal = SizeFlags.ExpandFill,
-                CustomMinimumSize = new Vector2(0, 46),
+                CustomMinimumSize = new Vector2(0, reserved==null ? 46 : 58),
                 TooltipText = $"{FixtureLabel(fixture)}, {LongDate(fixture.Date)}"
+                    + (booked ? " · "+CareerUi("rail-paid") : reserved!=null ? BiographyText(" · returned"," · возврат") : "")
             };
             post.SetPressedNoSignal(fixture.Id == current);
             post.AddThemeFontSizeOverride("font_size", 18);
@@ -1340,7 +1347,10 @@ public partial class MainScene
         text.AddThemeConstantOverride("separation", 3);
         row.AddChild(text);
         var transport = CareerUi($"travel-{offer.Travel}");
-        BoldLabel(text, $"{transport} · {CareerUi("hours-short", offer.Hours)}", 21, Ink);
+        var threshold=CampaignSimulator.MinimumTripHealth(offer.Travel);
+        var healthTerms = offer.Travel is PersonalTravel.AwayExpress or PersonalTravel.AwayRail or PersonalTravel.AwayBus
+            ? BiographyText($" · health ≥ {threshold}",$" · здоровье ≥ {threshold}") : "";
+        BoldLabel(text, $"{transport} · {CareerUi("hours-short", offer.Hours)}" + healthTerms, 21, Ink).Name = "trip-terms-" + offer.Travel;
 
         var leftFunds = funds - offer.Cost;
         OverviewLabel(text, leftFunds < 0

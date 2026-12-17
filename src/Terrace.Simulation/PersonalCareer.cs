@@ -550,7 +550,7 @@ public sealed partial class CampaignSimulator
                 && WorldState.IsCurrentMember(status) && BoycottsFixture(organization, fixture, id));
     }
 
-    private static int MinimumTripHealth(PersonalTravel travel) => travel is PersonalTravel.AwayRail or PersonalTravel.AwayBus || PersonalItinerary.IsLinked(travel) ? 40 : 25;
+    public static int MinimumTripHealth(PersonalTravel travel) => travel is PersonalTravel.AwayRail or PersonalTravel.AwayBus || PersonalItinerary.IsLinked(travel) ? 40 : 25;
 
     private void ResolvePersonalTrip(Fixture fixture)
     {

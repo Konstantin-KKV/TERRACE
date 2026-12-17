@@ -52,6 +52,12 @@ CASES = {
     "leaves": ("circuit","CITY PRINT",["--lough", "--city-print"]),
     "hems": ("circuit","CITY PRINT",["--firth", "--city-print", "--lights"]),
     "pole": ("circuit","CITY PRINT",["--lough", "--city-print", "--lights"]),
+    "metaltype": ("circuit","VARZEA",["--varzea"]),
+    "racingboat": ("circuit","VARZEA",["--varzea","--lights"]),
+    "azulejo": ("circuit","VARZEA",["--varzea","--tile"]),
+    "sweets": ("circuit","VARZEA",["--varzea","--second"]),
+    "twofares": ("varzea_trip","BALANCE",[]),
+    "varzeareturn": ("varzea_return","BALANCE",["--capacity"]),
     "ropewalk": ("circuit","CARMEL",["--carmel"]),
     "figs": ("circuit","CARMEL",["--carmel","--lights"]),
     "olivegate": ("circuit","CARMEL",["--carmel","--second"]),
@@ -315,6 +321,8 @@ SLOT_OPTIONS = {
     "handoff":"handoff", "storybreak":"storybreak",
     "eighth":"carmel",
     "italyfinal":"italyfinal",
+    "twofares":"twofares",
+    "varzeareturn":"varzea",
     "vatrareturn":"vatrareturn",
     "playoffseat":"turnafinal", "turnafinal":"turnafinal", "singleprint":"singleprint", "homeprint":"homeprint", "roadprint":"roadprint", "blankprint":"blankprint",
     "network":"network", "roadletter":"roadletter", "wholeletter":"wholeletter",
@@ -398,6 +406,14 @@ PROOFS = {
     "leaves": (["CITY PRINT PASS {lang} {size} start=Shuttle private=0 debit=6 reload=3"],CITY_PRINT_IMAGES),
     "hems": (["CITY PRINT PASS {lang} {size} start=Loom private=1 debit=0 reload=3"],CITY_PRINT_IMAGES),
     "pole": (["CITY PRINT PASS {lang} {size} start=Rivet private=1 debit=0 reload=3"],CITY_PRINT_IMAGES),
+    "metaltype": (["VARZEA PASS {lang} {size} start=Luana Prado teams=40 games=380 member=1 reload=2"],NERETVA_IMAGES),
+    "racingboat": (["VARZEA PASS {lang} {size} start=Noemi Vargas teams=40 games=380 member=1 reload=2"],NERETVA_IMAGES),
+    "azulejo": (["VARZEA PASS {lang} {size} start=Marta Conceição teams=40 games=380 member=1 reload=2"],NERETVA_IMAGES),
+    "sweets": (["VARZEA PASS {lang} {size} start=João Peixoto teams=40 games=380 member=1 reload=2"],NERETVA_IMAGES),
+    "twofares": (["VARZEA TRIP PASS {lang} {size} group=27.92 ticket=9.98 hours=4 reload=1",
+        "BALANCE PASS {lang} 2026-09-15 {size}"],["01-terms","02-reload","03-after"]),
+    "varzeareturn": (["VARZEA RETURN PASS {lang} {size} ties=2 games=4 rounds=38 reload=2",
+        "BALANCE PASS {lang} 2026-11-21 {size}"],["01-before","02-return","03-winner","04-next"]),
     "ropewalk": (["CARMEL PASS {lang} {size} start=Tamar Naveh teams=30 games=422 member=1 reload=2"],NERETVA_IMAGES),
     "figs": (["CARMEL PASS {lang} {size} start=Dalia Daher teams=30 games=422 member=1 reload=2"],NERETVA_IMAGES),
     "olivegate": (["CARMEL PASS {lang} {size} start=Nour Salim teams=30 games=422 member=1 reload=2"],NERETVA_IMAGES),
@@ -907,6 +923,8 @@ def main():
     parser.add_argument("--storybreak-slot", type=Path, help="lapse.json from TERRACE_QA_STORY_OUT")
     parser.add_argument("--carmel-slot", type=Path, help="eight.json from TERRACE_QA_CARMEL_OUT")
     parser.add_argument("--italyfinal-slot", type=Path, help="final.json from TERRACE_QA_ITALY_OUT")
+    parser.add_argument("--twofares-slot", type=Path, help="derby.json from TERRACE_QA_VARZEA_OUT")
+    parser.add_argument("--varzea-slot", type=Path, help="b-99.json from TERRACE_QA_VARZEA_OUT")
     parser.add_argument("--vatrareturn-slot", type=Path, help="return.json from TERRACE_QA_VATRA_OUT")
     parser.add_argument("--turnafinal-slot", type=Path, help="final.json from TERRACE_QA_TURNA_OUT")
     parser.add_argument("--singleprint-slot", type=Path, help="one.json from TERRACE_QA_DERBY_OUT")

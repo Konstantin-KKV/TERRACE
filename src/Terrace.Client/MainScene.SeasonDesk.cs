@@ -11,18 +11,22 @@ public partial class MainScene
         if (_world.CurrentDate.DayNumber-bracket.Decision.DayNumber>65) return;
         var headline=bracket.Complete
             ? BiographyText("Upper division next season","В высшем дивизионе на следующий сезон")
+            : bracket.Seeded ? BiographyText("Two legs · if level, higher B finish wins","Два матча · при равенстве решает место в B")
             : BiographyText("Two legs · level on aggregate goes to penalties","Два матча · при равенстве по сумме решат пенальти");
         BoldLabel(_seasonDesk,headline,19,Burgundy).Name="challenge-status";
         int n=0;
         foreach(var tie in bracket.Ties)
         {
-            string rank=tie==bracket.Fourth ? "13 / 4" : "14 / 3";
+            string rank=bracket.Seeded ? (tie==bracket.Fourth ? "4 / 5" : "3 / 6")
+                : tie==bracket.Fourth ? "13 / 4" : "14 / 3";
             var title=rank+"   "+_world.Clubs[tie.Incumbent].Name+"  —  "+_world.Clubs[tie.Challenger].Name;
             if(tie.Winner is { } winner && tie.Aggregate is { } score)
             {
                 title=rank+"   "+_world.Clubs[winner].Name+"   "+score.Scored+"–"+score.Against+
                     BiographyText(" on aggregate"," по сумме")+(tie.OnKicks ? BiographyText(" (pens.)"," (пен.)") : "");
-                title+=tie.Changed ? BiographyText(" · up"," · повышение") : BiographyText(" · stay up"," · остаётся");
+                if(bracket.Seeded && score.Scored==score.Against)
+                    title+=BiographyText(" · by rank"," · по месту в B");
+                title+=bracket.Seeded || tie.Changed ? BiographyText(" · up"," · повышение") : BiographyText(" · stay up"," · остаётся");
             }
             OverviewLabel(_seasonDesk,title,17,Ink).Name="challenge-pair-"+(n/2+1);
             foreach(var game in new[]{tie.First,tie.Return})
@@ -238,6 +242,11 @@ public partial class MainScene
             _world.Seasons.LastOrDefault(s=>s.CompetitionId==cup.Second && s.CompletedOn!=null) is { } feeder &&
             cup.Playoff(_world,feeder) is { } draw)
             ShowPromotionDraw(club,draw,feeder);
+        if(_world.RegisterFor(club.Id)?.Schedule is {VarzeaPlayoff:true} brazil &&
+            _world.Seasons.LastOrDefault(s=>s.CompetitionId==brazil.Second && s.IsComplete) is { } finished &&
+            _world.CurrentDate.DayNumber-finished.CompletedOn!.Value.DayNumber<=79 &&
+            brazil.VarzeaDraw(_world,finished) is { } ties)
+            ShowDivisionChallenge(club,ties);
         if(_world.RegisterFor(club.Id)?.Schedule is {CrossDivision:true} ladder &&
             _world.Seasons.LastOrDefault(s=>s.CompetitionId==ladder.Upper && s.IsComplete) is { } upper &&
             _world.Seasons.LastOrDefault(s=>s.CompetitionId==ladder.Second && s.IsComplete) is { } lower &&
@@ -259,6 +268,15 @@ public partial class MainScene
                         : first.Contains(club.Id) ? BiographyText("Promotion group · two places. All points count.",
                             "Первая восьмёрка · две путёвки. Все очки сохранены.")
                         : BiographyText("Lower group · places 9–16. All points count.","Вторая восьмёрка · места 9–16. Все очки сохранены.");
+                }
+                else if (rules.VarzeaPlayoff)
+                {
+                    text=current.FixtureIds.Count==190 ? BiographyText("2026 · 19 rounds from zero. ","2026 · 19 туров с нуля. ")
+                        : BiographyText("38 rounds. ","38 туров. ");
+                    text+=BiographyText("Wins break points ties. ","При равенстве очков важны победы. ");
+                    text+=current.CompetitionId==rules.Second
+                        ? BiographyText("Top two go up. 3 v 6 and 4 v 5 play twice.","Первые две команды выходят напрямую. Стыки в два матча, 3–6 и 4–5.")
+                        : BiographyText("The last four go down.","Последние четыре вылетают.");
                 }
                 else if (rules.CrossDivision)
                     text = current.CompetitionId == rules.Second

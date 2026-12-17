@@ -16,6 +16,7 @@ public static class CityJourneyRegistry
     private static readonly CountryId Serbia = new(new Guid("71000000-0000-0008-0001-000000000001"));
     private static readonly CountryId Kosovo = new(new Guid("71000000-0000-0008-0008-000000000001"));
     private static readonly CountryId Albania = new(new Guid("71000000-0000-0008-0009-000000000001"));
+    private static readonly CountryId Brazil = new(new Guid("71000000-0000-0008-000f-000000000001"));
     private static readonly CountryId Israel = new(new Guid("71000000-0000-0008-000e-000000000001"));
     private static readonly CountryId Italy = new(new Guid("71000000-0000-0008-000d-000000000001"));
     private static readonly CountryId Ukraine = new(new Guid("71000000-0000-0008-000c-000000000001"));
@@ -29,7 +30,7 @@ public static class CityJourneyRegistry
 
     private static CityPosition Point(int country, int slot, int feature, double latitude, double longitude) =>
         new(new CityId(new Guid($"72000000-0000-0008-{country:x4}-{slot:x12}")),
-            country switch { 1 => Serbia, 2 => Germany, 3 => Belarus, 4 => Bosnia, 5 => Spain, 6 or 7 => UnitedKingdom, 8 => Kosovo, 9 => Albania, 10 => Cyprus, 11 => Turkiye, 12 => Ukraine, 13 => Italy, 14 => Israel, _ => throw new ArgumentOutOfRangeException(nameof(country)) },
+            country switch { 1 => Serbia, 2 => Germany, 3 => Belarus, 4 => Bosnia, 5 => Spain, 6 or 7 => UnitedKingdom, 8 => Kosovo, 9 => Albania, 10 => Cyprus, 11 => Turkiye, 12 => Ukraine, 13 => Italy, 14 => Israel, 15 => Brazil, _ => throw new ArgumentOutOfRangeException(nameof(country)) },
             feature, latitude, longitude);
 
     public static IReadOnlyDictionary<CityId, CityPosition> Positions { get; } = new CityPosition[]
@@ -177,6 +178,41 @@ public static class CityJourneyRegistry
         Point(14, 25, 293725, 31.89, 34.81), // Rehovot
         Point(14, 26, 294577, 32.91, 35.30), // Karmiel
         Point(14, 27, 293222, 31.88, 34.74), // Yavne
+        Point(15, 1, 3448439, -23.55, -46.64), // São Paulo
+        Point(15, 2, 3452925, -30.03, -51.23), // Porto Alegre
+        Point(15, 3, 3450554, -12.98, -38.49), // Salvador
+        Point(15, 4, 3451190, -22.91, -43.18), // Rio de Janeiro
+        Point(15, 5, 3470127, -19.92, -43.94), // Belo Horizonte
+        Point(15, 6, 3399415, -3.72, -38.54), // Fortaleza
+        Point(15, 7, 3390760, -8.05, -34.88), // Recife
+        Point(15, 8, 3464975, -25.43, -49.27), // Curitiba
+        Point(15, 9, 3449433, -23.96, -46.33), // Santos
+        Point(15, 10, 3405870, -1.46, -48.50), // Belém
+        Point(15, 11, 3462377, -16.68, -49.25), // Goiânia
+        Point(15, 12, 3467865, -22.91, -47.06), // Campinas
+        Point(15, 13, 3457095, -20.82, -49.52), // Mirassol
+        Point(15, 14, 3469092, -22.95, -46.54), // Bragança Paulista
+        Point(15, 15, 3466537, -29.17, -51.18), // Caxias do Sul
+        Point(15, 16, 3388368, -2.53, -44.30), // São Luís
+        Point(15, 17, 3463237, -27.60, -48.55), // Florianópolis
+        Point(15, 18, 3397277, -7.12, -34.86), // João Pessoa
+        Point(15, 19, 3394023, -5.79, -35.21), // Natal
+        Point(15, 20, 3465038, -15.60, -56.10), // Cuiabá
+        Point(15, 21, 3395981, -9.67, -35.74), // Maceió
+        Point(15, 22, 3471872, -10.91, -37.07), // Aracaju
+        Point(15, 23, 3472287, -16.33, -48.95), // Anápolis
+        Point(15, 24, 3458449, -23.31, -51.16), // Londrina
+        Point(15, 25, 3451328, -21.18, -47.81), // Ribeirão Preto
+        Point(15, 26, 3469058, -15.78, -47.93), // Brasília
+        Point(15, 27, 3449344, -23.69, -46.56), // São Bernardo do Campo
+        Point(15, 28, 3456060, -21.47, -49.22), // Novo Horizonte
+        Point(15, 29, 3465196, -28.68, -49.37), // Criciúma
+        Point(15, 30, 3453186, -25.09, -50.16), // Ponta Grossa
+        Point(15, 31, 3459505, -21.76, -43.35), // Juiz de Fora
+        Point(15, 32, 3466296, -27.10, -52.62), // Chapecó
+        Point(15, 33, 3386496, -5.09, -42.80), // Teresina
+        Point(15, 34, 3454244, -31.77, -52.34), // Pelotas
+        Point(15, 35, 3463478, -12.27, -38.97), // Feira de Santana
         Point(8, 1, 786714, 42.67, 21.17), // Pristina
         Point(8, 2, 786712, 42.21, 20.74), // Prizren
         Point(8, 3, 790674, 42.46, 21.47), // Gjilan
@@ -332,7 +368,7 @@ public static class CityJourneyRegistry
             pair => Estimate(pair.origin, pair.destination)));
 
     public static bool Covers(WorldState world) => world.Countries.ContainsKey(Serbia) || world.Countries.ContainsKey(Germany) || world.Countries.ContainsKey(Belarus) || world.Countries.ContainsKey(Bosnia) || world.Countries.ContainsKey(Spain) || world.Countries.ContainsKey(UnitedKingdom)
-        || world.Countries.ContainsKey(Kosovo) || world.Countries.ContainsKey(Albania) || world.Countries.ContainsKey(Cyprus) || world.Countries.ContainsKey(Turkiye) || world.Countries.ContainsKey(Ukraine) || world.Countries.ContainsKey(Italy) || world.Countries.ContainsKey(Israel);
+        || world.Countries.ContainsKey(Kosovo) || world.Countries.ContainsKey(Albania) || world.Countries.ContainsKey(Cyprus) || world.Countries.ContainsKey(Turkiye) || world.Countries.ContainsKey(Ukraine) || world.Countries.ContainsKey(Italy) || world.Countries.ContainsKey(Israel) || world.Countries.ContainsKey(Brazil);
 
     public static CityJourney? Between(CityId origin, CityId destination) =>
         Routes.Value.TryGetValue((origin, destination), out var route) ? route : null;
@@ -358,7 +394,7 @@ public static class CityJourneyRegistry
     public static bool RegularBus(WorldState world, ClubId from, Fixture game)
     {
         var calendar=world.RegisterFor(from)?.Schedule;
-        if(calendar?.IslandPools==true || calendar?.DualPools==true) return true;
+        if(calendar?.CoachNetwork==true) return true;
         if(game.Kind!=FootballFixtureKind.Club || calendar?.TurnaPlayoff!=true || ForVisitor(world,from,game) is not { } pair) return false;
         return pair.Origin.Id==pair.Destination.Id || !TurnaStop(pair.Origin.Id) || !TurnaStop(pair.Destination.Id);
     }

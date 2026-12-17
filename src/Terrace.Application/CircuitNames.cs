@@ -8,6 +8,13 @@ public static class CircuitNames
 {
     private static readonly Dictionary<CityId,string> Search=new()
     {
+        [Key(15,1)]="Sao Paulo Sampa Сан Паулу",
+        [Key(15,2)]="Porto Alegre POA Порту Алегри",
+        [Key(15,3)]="Salvador Bahia Салвадор Баия",
+        [Key(15,4)]="Rio de Janeiro RJ Рио де Жанейро",
+        [Key(15,5)]="Belo Horizonte BH Белу Оризонти",
+        [Key(15,10)]="Belem Pará Белем",
+        [Key(15,26)]="Brasilia DF Бразилиа",
         [Key(14,1)]="Haifa Hefa Хайфа חיפה حيفا",
         [Key(14,2)]="Sakhnin Sakhnīn Sakhneen סכנין سخنين",
         [Key(14,3)]="Tel Aviv Yafo תל אביב تل أبيب",
@@ -79,6 +86,9 @@ public static class CircuitNames
     public static string OtherNames(CityId city) => Search.GetValueOrDefault(city,"");
     public static string Context(Guid association,bool ru)
     {
+        if(association==new Guid("76000000-0000-0008-000f-000000000001"))
+            return ru ? "Várzea · вымышленная лига. 19 туров в 2026 году, затем 38. При равенстве очков важны победы."
+                : "Várzea · fictional league. 19 rounds in 2026, then 38. Wins break points ties.";
         if(association==new Guid("76000000-0000-0008-000e-000000000001"))
             return ru ? "Carmel · вымышленная лига. Разделение на группы после 26 туров в A и 30 в B."
                 : "Carmel · fictional league. Groups form after 26 rounds in A and 30 in B.";

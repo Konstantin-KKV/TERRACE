@@ -120,6 +120,8 @@ public sealed partial class CampaignSimulator
         var leaders = standings.Where(row => row.Position == 1).ToList();
         var top = leaders[0];
         var record = $"{top.Points} points, goal difference {top.GoalDifference:+0;-0;0}";
+        if (leaders.Count>1 && LeagueCalendar.BrazilianTable(season.CompetitionId))
+            return $"{season.DisplayName} completed: {string.Join(" and ",leaders.Select(row=>ClubName(row.ClubId)))} share the title with {record} and {top.Won} wins.";
         if (leaders.Count > 1)
             return $"{season.DisplayName} completed: the title is shared by {string.Join(" and ", leaders.Select(row => ClubName(row.ClubId)))} "
                 + $"({record} each), level on points, goal difference, goals scored, and head-to-head record.";
@@ -127,6 +129,7 @@ public sealed partial class CampaignSimulator
         var decidedBy = top.SeparatedFromNextBy switch
         {
             StandingsCriterion.Points or null => string.Empty,
+            StandingsCriterion.Wins => " on number of wins",
             StandingsCriterion.GoalDifference => " on goal difference",
             StandingsCriterion.GoalsScored => " on goals scored",
             _ => " on head-to-head record"

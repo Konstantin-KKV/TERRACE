@@ -18,12 +18,12 @@ public sealed record DivisionTie(ClubId Incumbent, ClubId Challenger, Fixture Fi
     }
 }
 
-public sealed record DivisionChallenge(DateOnly DrawnOn, DivisionTie Fourth, DivisionTie Third)
+public sealed record DivisionChallenge(DateOnly DrawnOn, DivisionTie Fourth, DivisionTie Third, bool Seeded=false)
 {
     public bool Complete => Fourth.Winner.HasValue && Third.Winner.HasValue;
     public DateOnly Decision => Third.Return.Date;
     public DivisionTie[] Ties => [Fourth, Third];
-    public PromotionRound Round => new("13–4 / 14–3", DrawnOn,
+    public PromotionRound Round => new(Seeded ? "4–5 / 3–6" : "13–4 / 14–3", DrawnOn,
         [Fourth.First, Third.First, Fourth.Return, Third.Return]);
 }
 

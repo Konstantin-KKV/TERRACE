@@ -175,7 +175,8 @@ public sealed partial class JsonCampaignStore
     internal const int GateCollectionVersion = 146;
     internal const int CarmelVersion = 147;
     internal const int PassingVersion = 148;
-    public const int CurrentFormatVersion = PassingVersion;
+    internal const int VarzeaVersion = 149;
+    public const int CurrentFormatVersion = VarzeaVersion;
 
     private static bool UsesTypefaces(WorldState world) => world.StandDesigns.Any(d =>
         d.Revisions.Any(r => r.Layers.Any(l => l.Typeface != StandTypeface.Campaign)));
@@ -193,6 +194,7 @@ public sealed partial class JsonCampaignStore
     private static int RequiredFormat(WorldState world)
     {
         if (world.Career?.OralHistory?.Exists(p=>p.Edition==OralEdition.BootSizes)==true) return KitExchangeVersion;
+        if (world.CircuitOrigin?.Key==LeagueCalendar.Varzea) return VarzeaVersion;
         if (world.CircuitOrigin?.Key==LeagueCalendar.Carmel)
             return world.Career?.CityVisits?.Exists(v=>OralLeaf.Thursday(v.Activity,v.On))==true ? PassingVersion : CarmelVersion;
         if (world.CircuitOrigin?.Key==LeagueCalendar.Filigrana)
@@ -1519,6 +1521,9 @@ public sealed partial class JsonCampaignStore
 
     private static void CheckRegionalTravel(int version,WorldState world)
     {
+        bool varzea=world.CircuitOrigin?.Key==LeagueCalendar.Varzea;
+        if(varzea && version<VarzeaVersion || !varzea && version==VarzeaVersion)
+            throw new InvalidDataException("This format requires the Várzea register.");
         bool carmel=world.CircuitOrigin?.Key==LeagueCalendar.Carmel;
         if(carmel && version<CarmelVersion || !carmel && version==CarmelVersion)
             throw new InvalidDataException("This format requires the Carmel register.");
@@ -1534,6 +1539,7 @@ public sealed partial class JsonCampaignStore
         bool island=world.CircuitOrigin?.Key==LeagueCalendar.Mesaoria;
         if(island && version<MesaoriaVersion || !island && version==MesaoriaVersion)
             throw new InvalidDataException("The island season needs its calendar.");
+        bool coachNetwork=world.Calendars.Any(calendar=>calendar.CoachNetwork);
         var index=IndexFor(world);
         foreach(var plan in world.MatchdayPlans)
         {
@@ -1553,10 +1559,10 @@ public sealed partial class JsonCampaignStore
                     plan.Outcome is {Attendance:>1} || plan.Outcome?.Attendees.Count>1)
                     throw new InvalidDataException("A single playoff seat needs an eligible route and one paid reservation.");
             }
-            if(!island && !carmel && !bus && !turna) continue;
+            if(!coachNetwork && !bus && !turna) continue;
             bool local=world.Organizations.TryGetValue(plan.OrganizationId,out var owner) &&
                 index.Fixtures[plan.FixtureId] is [var match] && CityJourneyRegistry.RegularBus(world,owner.ClubId,match);
-            if((island || carmel) && local && plan.Venue==MatchdayVenue.Away && plan.OptionId is not (LeagueCalendar.LocalBus or "away-charter" or "away-fleet"))
+            if(coachNetwork && local && plan.Venue==MatchdayVenue.Away && plan.OptionId is not (LeagueCalendar.LocalBus or "away-charter" or "away-fleet"))
                 throw new InvalidDataException("No rail or mixed allocations in this coach pool.");
             // Preserve paid Turna rail receipts issued before the corridor restriction.
             if(!bus && !local && !turna) continue;
@@ -1571,10 +1577,10 @@ public sealed partial class JsonCampaignStore
         if(world.Career is not { } career) return;
         foreach(var trip in career.Trips)
         {
-            if((island || carmel) && trip.Travel==PersonalTravel.AwayRail)
+            if(coachNetwork && trip.Travel==PersonalTravel.AwayRail)
                 throw new InvalidDataException("No rail in the local coach pool.");
-            if(trip.Travel==PersonalTravel.AwayBus && !island &&
-                ((!turna && !carmel) || index.Fixtures[trip.FixtureId] is not [var ticket] ||
+            if(trip.Travel==PersonalTravel.AwayBus &&
+                ((!turna && !coachNetwork) || index.Fixtures[trip.FixtureId] is not [var ticket] ||
                  !CityJourneyRegistry.RegularBus(world,world.ClubAtEntry(career,trip.BookedOn,trip.BookedId),ticket)))
                 throw new InvalidDataException("Unavailable personal transport for this circuit.");
         }

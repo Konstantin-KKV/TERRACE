@@ -1,0 +1,1444 @@
+[
+  {
+    "slot": 1501,
+    "clubId": "10000000-0000-0008-000f-000000000001",
+    "name": "Tipo Móvel",
+    "cash": 1080,
+    "governance": "Democratic",
+    "seat": "the typesetter’s room by the platform",
+    "principle": "Put banner slogans to a floor vote",
+    "members": [
+      {
+        "name": "Célia Batista",
+        "born": "1976-11-25",
+        "status": "Organizer",
+        "skill": "Mentorship"
+      },
+      {
+        "name": "Raul Antunes",
+        "born": "1991-02-08",
+        "status": "ActiveMember",
+        "skill": "CulturalWork"
+      },
+      {
+        "name": "Luana Prado",
+        "born": "1995-05-19",
+        "status": "RegularMember",
+        "skill": "CommunityWork"
+      },
+      {
+        "name": "Heitor Reis",
+        "born": "2004-08-02",
+        "status": "NewMember",
+        "skill": "Finance"
+      },
+      {
+        "name": "Bia Noronha",
+        "born": "1980-11-13",
+        "status": "RegularMember",
+        "skill": "Logistics"
+      },
+      {
+        "name": "Jonas Farias",
+        "born": "1994-02-24",
+        "status": "NewMember",
+        "skill": "Strategy"
+      }
+    ]
+  },
+  {
+    "slot": 1502,
+    "clubId": "10000000-0000-0008-000f-000000000002",
+    "name": "Banco Comprido",
+    "cash": 725,
+    "governance": "CollectiveCouncil",
+    "seat": "the benches under the rowing club",
+    "principle": "Keep a pair of derby seats for friends from opposite ends",
+    "members": [
+      {
+        "name": "Iara Lemos",
+        "born": "1973-06-06",
+        "status": "Organizer",
+        "skill": "CulturalWork"
+      },
+      {
+        "name": "Breno Freitas",
+        "born": "1988-09-17",
+        "status": "ActiveMember",
+        "skill": "CommunityWork"
+      },
+      {
+        "name": "Noemi Vargas",
+        "born": "2000-12-28",
+        "status": "RegularMember",
+        "skill": "Finance"
+      },
+      {
+        "name": "Tiago Fontes",
+        "born": "2001-03-11",
+        "status": "NewMember",
+        "skill": "Logistics"
+      }
+    ]
+  },
+  {
+    "slot": 1503,
+    "clubId": "10000000-0000-0008-000f-000000000003",
+    "name": "Margem de Lá",
+    "cash": 790,
+    "governance": "Democratic",
+    "seat": "the ticket shed near the ferry",
+    "principle": "Ask both guests before printing a derby photograph",
+    "members": [
+      {
+        "name": "Gil Moura",
+        "born": "1978-01-15",
+        "status": "Organizer",
+        "skill": "CommunityWork"
+      },
+      {
+        "name": "Marina Cabral",
+        "born": "1985-04-26",
+        "status": "ActiveMember",
+        "skill": "Finance"
+      },
+      {
+        "name": "Caio Rosa",
+        "born": "1997-07-09",
+        "status": "RegularMember",
+        "skill": "Logistics"
+      },
+      {
+        "name": "Olívia Machado",
+        "born": "2006-10-20",
+        "status": "NewMember",
+        "skill": "Strategy"
+      },
+      {
+        "name": "Eli Vieira",
+        "born": "1982-01-03",
+        "status": "RegularMember",
+        "skill": "Mentorship"
+      }
+    ]
+  },
+  {
+    "slot": 1504,
+    "clubId": "10000000-0000-0008-000f-000000000004",
+    "name": "Mãos na Grade",
+    "cash": 890,
+    "governance": "CollectiveCouncil",
+    "seat": "the tile shop above the ramp",
+    "principle": "Check visual cues with the people who use them",
+    "members": [
+      {
+        "name": "Joana Nery",
+        "born": "1975-08-24",
+        "status": "Organizer",
+        "skill": "Finance"
+      },
+      {
+        "name": "Ravi Souza",
+        "born": "1990-11-07",
+        "status": "ActiveMember",
+        "skill": "Logistics"
+      },
+      {
+        "name": "Marta Conceição",
+        "born": "1994-02-18",
+        "status": "RegularMember",
+        "skill": "Strategy"
+      },
+      {
+        "name": "Cícero Nunes",
+        "born": "2003-05-01",
+        "status": "NewMember",
+        "skill": "Mentorship"
+      },
+      {
+        "name": "Rute Melo",
+        "born": "1987-08-12",
+        "status": "RegularMember",
+        "skill": "CulturalWork"
+      }
+    ]
+  },
+  {
+    "slot": 1505,
+    "clubId": "10000000-0000-0008-000f-000000000005",
+    "name": "Faixa de Pano",
+    "cash": 1440,
+    "governance": "Democratic",
+    "seat": "the textile cooperative behind the tram stop",
+    "principle": "Share the cost of cloth by the metre",
+    "members": [
+      {
+        "name": "Enzo Teixeira",
+        "born": "1972-03-05",
+        "status": "Organizer",
+        "skill": "Logistics"
+      },
+      {
+        "name": "Nina Assis",
+        "born": "1987-06-16",
+        "status": "ActiveMember",
+        "skill": "Strategy"
+      },
+      {
+        "name": "Marco Teles",
+        "born": "1999-09-27",
+        "status": "RegularMember",
+        "skill": "Mentorship"
+      },
+      {
+        "name": "Dora Chaves",
+        "born": "2000-12-10",
+        "status": "NewMember",
+        "skill": "CulturalWork"
+      },
+      {
+        "name": "Júlio Martins",
+        "born": "1984-03-21",
+        "status": "RegularMember",
+        "skill": "CommunityWork"
+      },
+      {
+        "name": "Rosa Brito",
+        "born": "1998-06-04",
+        "status": "NewMember",
+        "skill": "Finance"
+      },
+      {
+        "name": "Ivo Castro",
+        "born": "1998-09-15",
+        "status": "ActiveMember",
+        "skill": "Logistics"
+      }
+    ]
+  },
+  {
+    "slot": 1506,
+    "clubId": "10000000-0000-0008-000f-000000000006",
+    "name": "Degrau Onze",
+    "cash": 1180,
+    "governance": "SingleLeader",
+    "seat": "the drum maker’s second floor",
+    "principle": "Lend a spare drum to a new section",
+    "members": [
+      {
+        "name": "Cora Lopes",
+        "born": "1977-10-14",
+        "status": "Organizer",
+        "skill": "Strategy"
+      },
+      {
+        "name": "Lucas Cunha",
+        "born": "1984-01-25",
+        "status": "ActiveMember",
+        "skill": "Mentorship"
+      },
+      {
+        "name": "Nando Serra",
+        "born": "1996-04-08",
+        "status": "RegularMember",
+        "skill": "CulturalWork"
+      },
+      {
+        "name": "Elisa Rios",
+        "born": "2005-07-19",
+        "status": "NewMember",
+        "skill": "CommunityWork"
+      },
+      {
+        "name": "Mário Gama",
+        "born": "1981-10-02",
+        "status": "RegularMember",
+        "skill": "Finance"
+      },
+      {
+        "name": "Felipe Braga",
+        "born": "1995-01-13",
+        "status": "NewMember",
+        "skill": "Logistics"
+      }
+    ]
+  },
+  {
+    "slot": 1507,
+    "clubId": "10000000-0000-0008-000f-000000000007",
+    "name": "Bancada da Ponte",
+    "cash": 955,
+    "governance": "CollectiveCouncil",
+    "seat": "the tool library below the bridge",
+    "principle": "Teach newcomers to repair flag poles",
+    "members": [
+      {
+        "name": "Paulo Campos",
+        "born": "1974-05-23",
+        "status": "Organizer",
+        "skill": "Mentorship"
+      },
+      {
+        "name": "Ana Borges",
+        "born": "1989-08-06",
+        "status": "ActiveMember",
+        "skill": "CulturalWork"
+      },
+      {
+        "name": "Zeca Lins",
+        "born": "1993-11-17",
+        "status": "RegularMember",
+        "skill": "CommunityWork"
+      },
+      {
+        "name": "Iolanda Pires",
+        "born": "2002-02-28",
+        "status": "NewMember",
+        "skill": "Finance"
+      },
+      {
+        "name": "Fábio Costa",
+        "born": "1986-05-11",
+        "status": "RegularMember",
+        "skill": "Logistics"
+      }
+    ]
+  },
+  {
+    "slot": 1508,
+    "clubId": "10000000-0000-0008-000f-000000000008",
+    "name": "Ponto Cruzado",
+    "cash": 715,
+    "governance": "Democratic",
+    "seat": "the lace room by the dunes",
+    "principle": "Carry a scarf woven in the neighbourhood on every trip",
+    "members": [
+      {
+        "name": "Alana Cunha",
+        "born": "1979-12-04",
+        "status": "Organizer",
+        "skill": "CulturalWork"
+      },
+      {
+        "name": "Edu Matos",
+        "born": "1986-03-15",
+        "status": "ActiveMember",
+        "skill": "CommunityWork"
+      },
+      {
+        "name": "Janaína Leal",
+        "born": "1998-06-26",
+        "status": "RegularMember",
+        "skill": "Finance"
+      },
+      {
+        "name": "Léo Bastos",
+        "born": "1999-09-09",
+        "status": "NewMember",
+        "skill": "Logistics"
+      }
+    ]
+  },
+  {
+    "slot": 1509,
+    "clubId": "10000000-0000-0008-000f-000000000009",
+    "name": "Passo Marcado",
+    "cash": 705,
+    "governance": "CollectiveCouncil",
+    "seat": "the rehearsal hall beside the canal",
+    "principle": "Keep the procession music in a shared archive",
+    "members": [
+      {
+        "name": "Darci Cavalcante",
+        "born": "1976-07-13",
+        "status": "Organizer",
+        "skill": "CommunityWork"
+      },
+      {
+        "name": "Lia Peixoto",
+        "born": "1991-10-24",
+        "status": "ActiveMember",
+        "skill": "Finance"
+      },
+      {
+        "name": "Guto Paiva",
+        "born": "1995-01-07",
+        "status": "RegularMember",
+        "skill": "Logistics"
+      },
+      {
+        "name": "Luís Pinheiro",
+        "born": "2004-04-18",
+        "status": "NewMember",
+        "skill": "Strategy"
+      },
+      {
+        "name": "Nara Alves",
+        "born": "1980-07-01",
+        "status": "RegularMember",
+        "skill": "Mentorship"
+      }
+    ]
+  },
+  {
+    "slot": 1510,
+    "clubId": "10000000-0000-0008-000f-00000000000a",
+    "name": "Ramo Verde",
+    "cash": 885,
+    "governance": "Democratic",
+    "seat": "the bicycle shed at the timber yard",
+    "principle": "Arrange a return ride before booking night fixtures",
+    "members": [
+      {
+        "name": "Inês Aguiar",
+        "born": "1973-02-22",
+        "status": "Organizer",
+        "skill": "Finance"
+      },
+      {
+        "name": "Bruno Luz",
+        "born": "1988-05-05",
+        "status": "ActiveMember",
+        "skill": "Logistics"
+      },
+      {
+        "name": "Leda Camargo",
+        "born": "2000-08-16",
+        "status": "RegularMember",
+        "skill": "Strategy"
+      },
+      {
+        "name": "Ricardo Pinto",
+        "born": "2001-11-27",
+        "status": "NewMember",
+        "skill": "Mentorship"
+      }
+    ]
+  },
+  {
+    "slot": 1511,
+    "clubId": "10000000-0000-0008-000f-00000000000b",
+    "name": "Escala do Porto",
+    "cash": 835,
+    "governance": "SingleLeader",
+    "seat": "the former dock dispatch office",
+    "principle": "Rotate early duty around the port shifts",
+    "members": [
+      {
+        "name": "Márcio Neves",
+        "born": "1978-09-03",
+        "status": "Organizer",
+        "skill": "Logistics"
+      },
+      {
+        "name": "Irene Guedes",
+        "born": "1985-12-14",
+        "status": "ActiveMember",
+        "skill": "Strategy"
+      },
+      {
+        "name": "Leandro Silva",
+        "born": "1997-03-25",
+        "status": "RegularMember",
+        "skill": "Mentorship"
+      },
+      {
+        "name": "Alice Nóbrega",
+        "born": "2006-06-08",
+        "status": "NewMember",
+        "skill": "CulturalWork"
+      }
+    ]
+  },
+  {
+    "slot": 1512,
+    "clubId": "10000000-0000-0008-000f-00000000000c",
+    "name": "Varanda Norte",
+    "cash": 665,
+    "governance": "CollectiveCouncil",
+    "seat": "the shaded balcony at the fruit market",
+    "principle": "Hold a seat for each travelling volunteer",
+    "members": [
+      {
+        "name": "Dalva Soares",
+        "born": "1975-04-12",
+        "status": "Organizer",
+        "skill": "Strategy"
+      },
+      {
+        "name": "Tadeu Mendes",
+        "born": "1990-07-23",
+        "status": "ActiveMember",
+        "skill": "Mentorship"
+      },
+      {
+        "name": "Nélio Costa",
+        "born": "1994-10-06",
+        "status": "RegularMember",
+        "skill": "CulturalWork"
+      },
+      {
+        "name": "Fernanda Sá",
+        "born": "2003-01-17",
+        "status": "NewMember",
+        "skill": "CommunityWork"
+      }
+    ]
+  },
+  {
+    "slot": 1513,
+    "clubId": "10000000-0000-0008-000f-00000000000d",
+    "name": "Linha Lilás",
+    "cash": 710,
+    "governance": "Democratic",
+    "seat": "the flower market loading bay",
+    "principle": "Ring each driver before finalising a convoy",
+    "members": [
+      {
+        "name": "Murilo Ribeiro",
+        "born": "1972-11-21",
+        "status": "Organizer",
+        "skill": "Mentorship"
+      },
+      {
+        "name": "Daniela Campos",
+        "born": "1987-02-04",
+        "status": "ActiveMember",
+        "skill": "CulturalWork"
+      },
+      {
+        "name": "Rodrigo Assunção",
+        "born": "1999-05-15",
+        "status": "RegularMember",
+        "skill": "CommunityWork"
+      },
+      {
+        "name": "Cristina Cruz",
+        "born": "2000-08-26",
+        "status": "NewMember",
+        "skill": "Finance"
+      }
+    ]
+  },
+  {
+    "slot": 1514,
+    "clubId": "10000000-0000-0008-000f-00000000000e",
+    "name": "Janela Oito",
+    "cash": 650,
+    "governance": "CollectiveCouncil",
+    "seat": "the old parcel office at the depot",
+    "principle": "Give the night shift a say on departure times",
+    "members": [
+      {
+        "name": "Miguel Prado",
+        "born": "1977-06-02",
+        "status": "Organizer",
+        "skill": "CulturalWork"
+      },
+      {
+        "name": "Lúcia Lira",
+        "born": "1984-09-13",
+        "status": "ActiveMember",
+        "skill": "CommunityWork"
+      },
+      {
+        "name": "Edna Batista",
+        "born": "1996-12-24",
+        "status": "RegularMember",
+        "skill": "Finance"
+      },
+      {
+        "name": "Pedro Gomes",
+        "born": "2005-03-07",
+        "status": "NewMember",
+        "skill": "Logistics"
+      }
+    ]
+  },
+  {
+    "slot": 1515,
+    "clubId": "10000000-0000-0008-000f-00000000000f",
+    "name": "Caixa de Feira",
+    "cash": 380,
+    "governance": "SingleLeader",
+    "seat": "the juice stand behind the goal",
+    "principle": "Invite the school team to every open session",
+    "members": [
+      {
+        "name": "Mônica Lima",
+        "born": "1974-01-11",
+        "status": "Organizer",
+        "skill": "CommunityWork"
+      },
+      {
+        "name": "Sandro Mota",
+        "born": "1989-04-22",
+        "status": "ActiveMember",
+        "skill": "Finance"
+      },
+      {
+        "name": "Arnaldo Miranda",
+        "born": "1993-07-05",
+        "status": "RegularMember",
+        "skill": "Logistics"
+      }
+    ]
+  },
+  {
+    "slot": 1516,
+    "clubId": "10000000-0000-0008-000f-000000000010",
+    "name": "Forno Dois",
+    "cash": 460,
+    "governance": "CollectiveCouncil",
+    "seat": "the brick kiln break room",
+    "principle": "Keep a written inventory of every donated tile",
+    "members": [
+      {
+        "name": "Renata Pacheco",
+        "born": "1979-08-20",
+        "status": "Organizer",
+        "skill": "Finance"
+      },
+      {
+        "name": "Jaime Oliveira",
+        "born": "1986-11-03",
+        "status": "ActiveMember",
+        "skill": "Logistics"
+      },
+      {
+        "name": "Celso Diniz",
+        "born": "1998-02-14",
+        "status": "RegularMember",
+        "skill": "Strategy"
+      }
+    ]
+  },
+  {
+    "slot": 1517,
+    "clubId": "10000000-0000-0008-000f-000000000011",
+    "name": "Rua de Cima",
+    "cash": 575,
+    "governance": "Democratic",
+    "seat": "the cooper’s upper storeroom",
+    "principle": "Set aside a share of sales for the winter coach",
+    "members": [
+      {
+        "name": "Luan Furtado",
+        "born": "1976-03-01",
+        "status": "Organizer",
+        "skill": "Logistics"
+      },
+      {
+        "name": "Rita Garcia",
+        "born": "1991-06-12",
+        "status": "ActiveMember",
+        "skill": "Strategy"
+      },
+      {
+        "name": "Simone Teixeira",
+        "born": "1995-09-23",
+        "status": "RegularMember",
+        "skill": "Mentorship"
+      },
+      {
+        "name": "Diego Prado",
+        "born": "2004-12-06",
+        "status": "NewMember",
+        "skill": "CulturalWork"
+      }
+    ]
+  },
+  {
+    "slot": 1518,
+    "clubId": "10000000-0000-0008-000f-000000000012",
+    "name": "Trama Livre",
+    "cash": 1220,
+    "governance": "CollectiveCouncil",
+    "seat": "the shuttle room in the old mill",
+    "principle": "Offer the loom to another section one evening a week",
+    "members": [
+      {
+        "name": "Eduarda Mello",
+        "born": "1973-10-10",
+        "status": "Organizer",
+        "skill": "Strategy"
+      },
+      {
+        "name": "Henrique Vale",
+        "born": "1988-01-21",
+        "status": "ActiveMember",
+        "skill": "Mentorship"
+      },
+      {
+        "name": "Camila Rangel",
+        "born": "2000-04-04",
+        "status": "RegularMember",
+        "skill": "CulturalWork"
+      },
+      {
+        "name": "Dário Marins",
+        "born": "2001-07-15",
+        "status": "NewMember",
+        "skill": "CommunityWork"
+      },
+      {
+        "name": "Cauã Leite",
+        "born": "1985-10-26",
+        "status": "RegularMember",
+        "skill": "Finance"
+      },
+      {
+        "name": "Cris Araújo",
+        "born": "1991-01-09",
+        "status": "NewMember",
+        "skill": "Logistics"
+      }
+    ]
+  },
+  {
+    "slot": 1519,
+    "clubId": "10000000-0000-0008-000f-000000000013",
+    "name": "Fita de Maré",
+    "cash": 780,
+    "governance": "Democratic",
+    "seat": "the rehearsal yard behind the lift",
+    "principle": "Check the view from the accessible row before hanging cloth",
+    "members": [
+      {
+        "name": "Leila Azevedo",
+        "born": "1978-05-19",
+        "status": "Organizer",
+        "skill": "Mentorship"
+      },
+      {
+        "name": "Gabriel Amorim",
+        "born": "1985-08-02",
+        "status": "ActiveMember",
+        "skill": "CulturalWork"
+      },
+      {
+        "name": "Sônia Matos",
+        "born": "1997-11-13",
+        "status": "RegularMember",
+        "skill": "CommunityWork"
+      },
+      {
+        "name": "Vítor Dantas",
+        "born": "2006-02-24",
+        "status": "NewMember",
+        "skill": "Finance"
+      }
+    ]
+  },
+  {
+    "slot": 1520,
+    "clubId": "10000000-0000-0008-000f-000000000014",
+    "name": "Portão Cinza",
+    "cash": 915,
+    "governance": "SingleLeader",
+    "seat": "the lockers by the old forge",
+    "principle": "Match donated tools to a named custodian",
+    "members": [
+      {
+        "name": "Marcos Serra",
+        "born": "1975-12-28",
+        "status": "Organizer",
+        "skill": "CulturalWork"
+      },
+      {
+        "name": "Miriam Mendes",
+        "born": "1990-03-11",
+        "status": "ActiveMember",
+        "skill": "CommunityWork"
+      },
+      {
+        "name": "Saulo Pereira",
+        "born": "1994-06-22",
+        "status": "RegularMember",
+        "skill": "Finance"
+      },
+      {
+        "name": "Clarice Mota",
+        "born": "2003-09-05",
+        "status": "NewMember",
+        "skill": "Logistics"
+      },
+      {
+        "name": "Gilberto Cruz",
+        "born": "1987-12-16",
+        "status": "RegularMember",
+        "skill": "Strategy"
+      }
+    ]
+  },
+  {
+    "slot": 1521,
+    "clubId": "10000000-0000-0008-000f-000000000015",
+    "name": "Azulejo Azul",
+    "cash": 685,
+    "governance": "Democratic",
+    "seat": "the veranda over the print stall",
+    "principle": "Keep the names of volunteer illustrators on every cover",
+    "members": [
+      {
+        "name": "Diana Silva",
+        "born": "1972-07-09",
+        "status": "Organizer",
+        "skill": "CommunityWork"
+      },
+      {
+        "name": "Valter Santos",
+        "born": "1987-10-20",
+        "status": "ActiveMember",
+        "skill": "Finance"
+      },
+      {
+        "name": "Marília Barros",
+        "born": "1999-01-03",
+        "status": "RegularMember",
+        "skill": "Logistics"
+      },
+      {
+        "name": "Carlos Alves",
+        "born": "2000-04-14",
+        "status": "NewMember",
+        "skill": "Strategy"
+      }
+    ]
+  },
+  {
+    "slot": 1522,
+    "clubId": "10000000-0000-0008-000f-000000000016",
+    "name": "Costura da Ilha",
+    "cash": 600,
+    "governance": "CollectiveCouncil",
+    "seat": "the sail loft above the pier",
+    "principle": "Sew the boat crews’ pennants into the season quilt",
+    "members": [
+      {
+        "name": "Tânia Lopes",
+        "born": "1977-02-18",
+        "status": "Organizer",
+        "skill": "Finance"
+      },
+      {
+        "name": "César Lobo",
+        "born": "1984-05-01",
+        "status": "ActiveMember",
+        "skill": "Logistics"
+      },
+      {
+        "name": "André Porto",
+        "born": "1996-08-12",
+        "status": "RegularMember",
+        "skill": "Strategy"
+      },
+      {
+        "name": "Júlia Reis",
+        "born": "2005-11-23",
+        "status": "NewMember",
+        "skill": "Mentorship"
+      }
+    ]
+  },
+  {
+    "slot": 1523,
+    "clubId": "10000000-0000-0008-000f-000000000017",
+    "name": "Primeiro Raio",
+    "cash": 520,
+    "governance": "SingleLeader",
+    "seat": "the lighthouse keeper’s yard",
+    "principle": "Meet the overnight bus with coffee and a timetable",
+    "members": [
+      {
+        "name": "José Neto",
+        "born": "1974-09-27",
+        "status": "Organizer",
+        "skill": "Logistics"
+      },
+      {
+        "name": "Luna Santana",
+        "born": "1989-12-10",
+        "status": "ActiveMember",
+        "skill": "Strategy"
+      },
+      {
+        "name": "Nádia Cunha",
+        "born": "1993-03-21",
+        "status": "RegularMember",
+        "skill": "Mentorship"
+      },
+      {
+        "name": "Rui Alves",
+        "born": "2002-06-04",
+        "status": "NewMember",
+        "skill": "CulturalWork"
+      }
+    ]
+  },
+  {
+    "slot": 1524,
+    "clubId": "10000000-0000-0008-000f-000000000018",
+    "name": "Corda Esticada",
+    "cash": 565,
+    "governance": "Democratic",
+    "seat": "the kite stall below the dunes",
+    "principle": "Pack shade cloth for afternoon queues",
+    "members": [
+      {
+        "name": "Maíra Cabral",
+        "born": "1979-04-08",
+        "status": "Organizer",
+        "skill": "Strategy"
+      },
+      {
+        "name": "César Diniz",
+        "born": "1986-07-19",
+        "status": "ActiveMember",
+        "skill": "Mentorship"
+      },
+      {
+        "name": "Joel Cardoso",
+        "born": "1998-10-02",
+        "status": "RegularMember",
+        "skill": "CulturalWork"
+      },
+      {
+        "name": "Rosa Lara",
+        "born": "1999-01-13",
+        "status": "NewMember",
+        "skill": "CommunityWork"
+      }
+    ]
+  },
+  {
+    "slot": 1525,
+    "clubId": "10000000-0000-0008-000f-000000000019",
+    "name": "Sombra Amarela",
+    "cash": 620,
+    "governance": "CollectiveCouncil",
+    "seat": "the seed library beside the park",
+    "principle": "List drinking water stops on every route sheet",
+    "members": [
+      {
+        "name": "Alberto Garcia",
+        "born": "1976-11-17",
+        "status": "Organizer",
+        "skill": "Mentorship"
+      },
+      {
+        "name": "Rita Pessoa",
+        "born": "1991-02-28",
+        "status": "ActiveMember",
+        "skill": "CulturalWork"
+      },
+      {
+        "name": "Jairo Souza",
+        "born": "1995-05-11",
+        "status": "RegularMember",
+        "skill": "CommunityWork"
+      },
+      {
+        "name": "Eva Vidal",
+        "born": "2004-08-22",
+        "status": "NewMember",
+        "skill": "Finance"
+      }
+    ]
+  },
+  {
+    "slot": 1526,
+    "clubId": "10000000-0000-0008-000f-00000000001a",
+    "name": "Ponto da Rede",
+    "cash": 545,
+    "governance": "Democratic",
+    "seat": "the net menders’ porch",
+    "principle": "Give the newest members first choice of craft tutor",
+    "members": [
+      {
+        "name": "Regina Falcão",
+        "born": "1973-06-26",
+        "status": "Organizer",
+        "skill": "CulturalWork"
+      },
+      {
+        "name": "Milton Braga",
+        "born": "1988-09-09",
+        "status": "ActiveMember",
+        "skill": "CommunityWork"
+      },
+      {
+        "name": "Lauro Coelho",
+        "born": "2000-12-20",
+        "status": "RegularMember",
+        "skill": "Finance"
+      },
+      {
+        "name": "Graça Rocha",
+        "born": "2001-03-03",
+        "status": "NewMember",
+        "skill": "Logistics"
+      }
+    ]
+  },
+  {
+    "slot": 1527,
+    "clubId": "10000000-0000-0008-000f-00000000001b",
+    "name": "Semente Solta",
+    "cash": 455,
+    "governance": "SingleLeader",
+    "seat": "the courtyard by the cashew tree",
+    "principle": "Take one apprentice on the annual exhibition trip",
+    "members": [
+      {
+        "name": "Luiz Medeiros",
+        "born": "1978-01-07",
+        "status": "Organizer",
+        "skill": "CommunityWork"
+      },
+      {
+        "name": "Solange Alves",
+        "born": "1985-04-18",
+        "status": "ActiveMember",
+        "skill": "Finance"
+      },
+      {
+        "name": "Renato Bastos",
+        "born": "1997-07-01",
+        "status": "RegularMember",
+        "skill": "Logistics"
+      }
+    ]
+  },
+  {
+    "slot": 1528,
+    "clubId": "10000000-0000-0008-000f-00000000001c",
+    "name": "Linha do Eixo",
+    "cash": 395,
+    "governance": "CollectiveCouncil",
+    "seat": "the tool counter beside the engine shed",
+    "principle": "Publish repair costs with the coach receipts",
+    "members": [
+      {
+        "name": "João Vidal",
+        "born": "1975-08-16",
+        "status": "Organizer",
+        "skill": "Finance"
+      },
+      {
+        "name": "Nair Castro",
+        "born": "1990-11-27",
+        "status": "ActiveMember",
+        "skill": "Logistics"
+      },
+      {
+        "name": "Osmar Porto",
+        "born": "1994-02-10",
+        "status": "RegularMember",
+        "skill": "Strategy"
+      }
+    ]
+  },
+  {
+    "slot": 1529,
+    "clubId": "10000000-0000-0008-000f-00000000001d",
+    "name": "Saco de Estopa",
+    "cash": 490,
+    "governance": "Democratic",
+    "seat": "the roastery loading ramp",
+    "principle": "Make the first banner from donated coffee sacks",
+    "members": [
+      {
+        "name": "Roberta Cunha",
+        "born": "1972-03-25",
+        "status": "Organizer",
+        "skill": "Logistics"
+      },
+      {
+        "name": "Luis Carvalho",
+        "born": "1987-06-08",
+        "status": "ActiveMember",
+        "skill": "Strategy"
+      },
+      {
+        "name": "Rafael Sousa",
+        "born": "1999-09-19",
+        "status": "RegularMember",
+        "skill": "Mentorship"
+      },
+      {
+        "name": "Bárbara Pires",
+        "born": "2000-12-02",
+        "status": "NewMember",
+        "skill": "CulturalWork"
+      }
+    ]
+  },
+  {
+    "slot": 1530,
+    "clubId": "10000000-0000-0008-000f-00000000001e",
+    "name": "Tinta de Cana",
+    "cash": 505,
+    "governance": "CollectiveCouncil",
+    "seat": "the mill painters’ bench",
+    "principle": "Compare two ink samples before ordering a batch",
+    "members": [
+      {
+        "name": "Cecília Reis",
+        "born": "1977-10-06",
+        "status": "Organizer",
+        "skill": "Strategy"
+      },
+      {
+        "name": "Samuel Moraes",
+        "born": "1984-01-17",
+        "status": "ActiveMember",
+        "skill": "Mentorship"
+      },
+      {
+        "name": "Camilo Ramos",
+        "born": "1996-04-28",
+        "status": "RegularMember",
+        "skill": "CulturalWork"
+      },
+      {
+        "name": "Fátima Neri",
+        "born": "2005-07-11",
+        "status": "NewMember",
+        "skill": "CommunityWork"
+      }
+    ]
+  },
+  {
+    "slot": 1531,
+    "clubId": "10000000-0000-0008-000f-00000000001f",
+    "name": "Bloco Livre",
+    "cash": 825,
+    "governance": "Democratic",
+    "seat": "the covered court between the blocks",
+    "principle": "Mark the public entrances on every printed map",
+    "members": [
+      {
+        "name": "Danilo Braga",
+        "born": "1974-05-15",
+        "status": "Organizer",
+        "skill": "Mentorship"
+      },
+      {
+        "name": "Vera Almeida",
+        "born": "1989-08-26",
+        "status": "ActiveMember",
+        "skill": "CulturalWork"
+      },
+      {
+        "name": "Raquel Cardoso",
+        "born": "1993-11-09",
+        "status": "RegularMember",
+        "skill": "CommunityWork"
+      },
+      {
+        "name": "Fábio Tavares",
+        "born": "2002-02-20",
+        "status": "NewMember",
+        "skill": "Finance"
+      },
+      {
+        "name": "Amaro Couto",
+        "born": "1986-05-03",
+        "status": "RegularMember",
+        "skill": "Logistics"
+      }
+    ]
+  },
+  {
+    "slot": 1532,
+    "clubId": "10000000-0000-0008-000f-000000000020",
+    "name": "Hora do Turno",
+    "cash": 575,
+    "governance": "CollectiveCouncil",
+    "seat": "the canteen near the punch clock",
+    "principle": "Repeat votes for members on the second shift",
+    "members": [
+      {
+        "name": "Patrícia Cunha",
+        "born": "1979-12-24",
+        "status": "Organizer",
+        "skill": "CulturalWork"
+      },
+      {
+        "name": "Rodrigo Guerra",
+        "born": "1986-03-07",
+        "status": "ActiveMember",
+        "skill": "CommunityWork"
+      },
+      {
+        "name": "Afonso Toledo",
+        "born": "1998-06-18",
+        "status": "RegularMember",
+        "skill": "Finance"
+      },
+      {
+        "name": "Elen Paes",
+        "born": "1999-09-01",
+        "status": "NewMember",
+        "skill": "Logistics"
+      }
+    ]
+  },
+  {
+    "slot": 1533,
+    "clubId": "10000000-0000-0008-000f-000000000021",
+    "name": "Banco de Terra",
+    "cash": 295,
+    "governance": "SingleLeader",
+    "seat": "the orchard counting shed",
+    "principle": "Pool spare seats before hiring another vehicle",
+    "members": [
+      {
+        "name": "Luzia Almeida",
+        "born": "1976-07-05",
+        "status": "Organizer",
+        "skill": "CommunityWork"
+      },
+      {
+        "name": "Raul Galvão",
+        "born": "1991-10-16",
+        "status": "ActiveMember",
+        "skill": "Finance"
+      },
+      {
+        "name": "Jorge Bento",
+        "born": "1995-01-27",
+        "status": "RegularMember",
+        "skill": "Logistics"
+      }
+    ]
+  },
+  {
+    "slot": 1534,
+    "clubId": "10000000-0000-0008-000f-000000000022",
+    "name": "Capacete de Lata",
+    "cash": 615,
+    "governance": "Democratic",
+    "seat": "the stonecutters’ lunch room by the sidings",
+    "principle": "Record the voices of retired shift workers",
+    "members": [
+      {
+        "name": "Aline Lima",
+        "born": "1973-02-14",
+        "status": "Organizer",
+        "skill": "Finance"
+      },
+      {
+        "name": "Cauê Assis",
+        "born": "1988-05-25",
+        "status": "ActiveMember",
+        "skill": "Logistics"
+      },
+      {
+        "name": "Laura Costa",
+        "born": "2000-08-08",
+        "status": "RegularMember",
+        "skill": "Strategy"
+      },
+      {
+        "name": "Alfredo Viana",
+        "born": "2001-11-19",
+        "status": "NewMember",
+        "skill": "Mentorship"
+      }
+    ]
+  },
+  {
+    "slot": 1535,
+    "clubId": "10000000-0000-0008-000f-000000000023",
+    "name": "Apito Longo",
+    "cash": 470,
+    "governance": "CollectiveCouncil",
+    "seat": "the signal box behind the depot",
+    "principle": "Keep departure changes on the public chalkboard",
+    "members": [
+      {
+        "name": "Sérgio Paiva",
+        "born": "1978-09-23",
+        "status": "Organizer",
+        "skill": "Logistics"
+      },
+      {
+        "name": "Márcia Luz",
+        "born": "1985-12-06",
+        "status": "ActiveMember",
+        "skill": "Strategy"
+      },
+      {
+        "name": "Diego Matos",
+        "born": "1997-03-17",
+        "status": "RegularMember",
+        "skill": "Mentorship"
+      },
+      {
+        "name": "Ana Veloso",
+        "born": "2006-06-28",
+        "status": "NewMember",
+        "skill": "CulturalWork"
+      }
+    ]
+  },
+  {
+    "slot": 1536,
+    "clubId": "10000000-0000-0008-000f-000000000024",
+    "name": "Pano de Fundo",
+    "cash": 410,
+    "governance": "Democratic",
+    "seat": "the former weavers’ school",
+    "principle": "Hold the first stitch class free of charge",
+    "members": [
+      {
+        "name": "Yara Brito",
+        "born": "1975-04-04",
+        "status": "Organizer",
+        "skill": "Strategy"
+      },
+      {
+        "name": "Artur Melo",
+        "born": "1990-07-15",
+        "status": "ActiveMember",
+        "skill": "Mentorship"
+      },
+      {
+        "name": "Vinícius Pinto",
+        "born": "1994-10-26",
+        "status": "RegularMember",
+        "skill": "CulturalWork"
+      }
+    ]
+  },
+  {
+    "slot": 1537,
+    "clubId": "10000000-0000-0008-000f-000000000025",
+    "name": "Estrada Oeste",
+    "cash": 495,
+    "governance": "CollectiveCouncil",
+    "seat": "the seed depot break room",
+    "principle": "Ask rural members before fixing the last bus time",
+    "members": [
+      {
+        "name": "Valéria Sousa",
+        "born": "1972-11-13",
+        "status": "Organizer",
+        "skill": "Mentorship"
+      },
+      {
+        "name": "Lourenço Ramos",
+        "born": "1987-02-24",
+        "status": "ActiveMember",
+        "skill": "CulturalWork"
+      },
+      {
+        "name": "Janete Leal",
+        "born": "1999-05-07",
+        "status": "RegularMember",
+        "skill": "CommunityWork"
+      },
+      {
+        "name": "Renan Mota",
+        "born": "2000-08-18",
+        "status": "NewMember",
+        "skill": "Finance"
+      }
+    ]
+  },
+  {
+    "slot": 1538,
+    "clubId": "10000000-0000-0008-000f-000000000026",
+    "name": "Duas Pontes",
+    "cash": 435,
+    "governance": "SingleLeader",
+    "seat": "the riverside kiosk between bridges",
+    "principle": "Use two meeting points for the far bank",
+    "members": [
+      {
+        "name": "Anderson Rocha",
+        "born": "1977-06-22",
+        "status": "Organizer",
+        "skill": "CulturalWork"
+      },
+      {
+        "name": "Clarissa Reis",
+        "born": "1984-09-05",
+        "status": "ActiveMember",
+        "skill": "CommunityWork"
+      },
+      {
+        "name": "Alan Melo",
+        "born": "1996-12-16",
+        "status": "RegularMember",
+        "skill": "Finance"
+      }
+    ]
+  },
+  {
+    "slot": 1539,
+    "clubId": "10000000-0000-0008-000f-000000000027",
+    "name": "Folha de Papel",
+    "cash": 475,
+    "governance": "Democratic",
+    "seat": "the bakery room off the square",
+    "principle": "Trade spare programmes with visiting collectors",
+    "members": [
+      {
+        "name": "Nair Neves",
+        "born": "1974-01-03",
+        "status": "Organizer",
+        "skill": "CommunityWork"
+      },
+      {
+        "name": "Ulisses Castro",
+        "born": "1989-04-14",
+        "status": "ActiveMember",
+        "skill": "Finance"
+      },
+      {
+        "name": "João Peixoto",
+        "born": "1993-07-25",
+        "status": "RegularMember",
+        "skill": "Logistics"
+      },
+      {
+        "name": "Gabriela Brito",
+        "born": "2002-10-08",
+        "status": "NewMember",
+        "skill": "Strategy"
+      }
+    ]
+  },
+  {
+    "slot": 1540,
+    "clubId": "10000000-0000-0008-000f-000000000028",
+    "name": "Lona Listrada",
+    "cash": 340,
+    "governance": "CollectiveCouncil",
+    "seat": "the folding table behind the market",
+    "principle": "Offer unsold scarves at the next neighbourhood fair",
+    "members": [
+      {
+        "name": "Júlio Alves",
+        "born": "1979-08-12",
+        "status": "Organizer",
+        "skill": "Finance"
+      },
+      {
+        "name": "Dulce Lemos",
+        "born": "1986-11-23",
+        "status": "ActiveMember",
+        "skill": "Logistics"
+      },
+      {
+        "name": "Tadeu Souza",
+        "born": "1998-02-06",
+        "status": "RegularMember",
+        "skill": "Strategy"
+      }
+    ]
+  }
+]
