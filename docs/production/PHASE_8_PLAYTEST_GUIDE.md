@@ -262,3 +262,7 @@ Open the Berlin reading room from the council after the two replies. Check all t
 ### One edition per year
 
 Start in Minsk or Slutsk. Book a story evening in the council, advance seven days and return to the minutes. Try the state mark and the historic insert in opposite orders. Inspect the 12 paid to the printer, then save and reload. Open the annual summary in Records. Check that the story evening and the publication account for 47 together. A private cover choice in a personal career must leave the group's edition intact.
+
+### Hamburg · who pays for the back page
+
+Start in Germany. Search for Hamburg Fleetbogen and choose one of the three groups. Open the council and its participants, pay for a story evening and advance one week. Read the names before putting a motion. The group pays for the first approved issue. Compare an ad, a share of room costs, an open letter on ticket prices and an independent issue. Advance one day before booking the next local evening. Check attendance and money after the event. Save and reopen the annual figures to follow the printer's receipt.

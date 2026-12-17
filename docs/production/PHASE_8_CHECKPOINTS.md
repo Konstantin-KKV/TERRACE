@@ -214,3 +214,4 @@ This history records exact implementation revisions in subsequent evidence commi
 | 042cff5 | [Overseas reading room](../qa/PHASE_8_BEREZINA.md) | 417 + 1,080 tests, 16 observer checks, 12 native runs |
 | 2ce5b6d | [Reading room illustrations](../qa/PHASE_8_BEREZINA.md) | 418 + 1,080 tests, 16 observer checks and ten native journeys |
 | 9ad0a4b | [Group yearbooks](../qa/PHASE_8_BEREZINA.md) | 418 + 1,085 tests, 16 observer checks and twelve native journeys |
+| 9ae28d5 | [Hamburg](../qa/PHASE_8_FLEETBOGEN.md) | 418 + 1,093 tests, 16 observer checks and ten native journeys |
