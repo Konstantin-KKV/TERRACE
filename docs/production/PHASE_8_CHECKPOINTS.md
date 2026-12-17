@@ -256,3 +256,4 @@ This history records exact implementation revisions in subsequent evidence commi
 | 2c1e86d | [Boot exchange](../qa/PHASE_8_VATRA.md) | 423 + 1,265 tests, 18 observer checks, 6 Godot routes |
 | 6807043 | [Italian start and playoffs](../qa/PHASE_8_FILIGRANA.md) | 423 + 1,273 tests, 18 observer checks and eight native runs |
 | 3f6bcae | [Italian testimony](../qa/PHASE_8_FILIGRANA.md) | 423 + 1,282 tests, 18 observer checks and eight native passes |
+| 7ea511f | [Gate collections](../qa/PHASE_8_FILIGRANA.md) | 423 + 1,289 tests, 18 observer checks and four final native passes |

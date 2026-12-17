@@ -151,3 +151,4 @@ One fictional pilot has a fully signed cultural and civic print comparison. Othe
 - The Kyiv school cup now has a pitch and an explicit kit collection date. Other local cups can still inherit a meeting place where no sporting venue is assigned. Do not silently rewrite archived venue data.
 - Filigrana is mainland only. Restored a green journey suite after retaining the larger Italian distance estimates. Live fixtures, licensing, third-tier relegation and independent regional review remain outside this check.
 - Four tables cover a limited part of Italian civic life. Keep political signatures separate from permission to publish an interview. Local group cooperation has a separate acceptance check.
+- Fixed misleading first contact and international-only copy for domestic partners. Restricted the shortcut to planning. Independent language and rights review remain external.

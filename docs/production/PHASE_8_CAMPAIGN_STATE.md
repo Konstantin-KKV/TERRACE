@@ -473,3 +473,7 @@ The registers have 169 implemented (104 scoped passes and 65 to recheck), 558 pa
 ## Through 3f6bcae
 
 269 implemented (216 scoped passes and 53 to recheck), 516 partial, four missing and one blocked. 1,705 tests passed. Next connect actual letters, support rosters and the collection receipts in the four Italian groups.
+
+## Through 7ea511f
+
+270 implemented (217 scoped passes and 53 to recheck), 515 partial, four missing and one blocked. 1,712 tests passed. Next tackle P8-575 with two split divisions and independent voluntary identity fields.

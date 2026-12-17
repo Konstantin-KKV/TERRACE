@@ -432,3 +432,7 @@ Choose Italy and search for Turin. Use Telaio to separate the two clubs. Search 
 ### Filigrana · four voices at each table
 
 Begin as Viola Mori in Livorno on 3 July. Set Italian as the only interview language. Open the print table on 15 July and compare Enzo and Giada. Fund the shared proof, return to group mode and book a local reading within 42 days. Reload and read both originals in the museum. Repeat in Pisa as Livia Landi with Italian and Albanian to edit the parallel version personally.
+
+### From letters to a collection
+
+In Turin open World, Exchanges and the letter for Filo Comune. Vote on the heading and advance a week. Follow the collection link to the workshop. Check both the editor and the forecast before paying. Reload after the drive and inspect its thank-you in the museum. Try the same in Livorno. Two delivered separate issues and recent correspondence are needed to seek joint credit there.

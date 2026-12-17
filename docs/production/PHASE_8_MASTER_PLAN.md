@@ -673,3 +673,5 @@ V168 closes the local Ukrainian scope with a private choice and two independentl
 V169 opens the two divisions in Italy and gives the third berth a conditional draw. Next verify voluntary, conflicting positions in Turin, Florence, Pisa and Livorno before accepting P8-574.
 
 V170 adds four local editorial tables and sixteen optional fictional declarations. Next verify actual voting, delivery, local budgets and return of the collecting team.
+
+V171 closes the local P8-574 route with two kinds of consent, a 28-day collection window, restricted proofs and support from actual reading participants. Next open the two Israeli divisions, then verify independent self-identification and participation.
