@@ -653,3 +653,5 @@ V158 connects two versions of the Nicosia derby and one Pyla tournament memory t
 V159 resolves the competition between community publishing and a supporter cup. Next verify actual attendance and consent at the first Nicosia derby.
 
 V160 completes the scoped Cyprus pack. Next build the researched Türkiye start with an independent feeder, ordinary activities and intergenerational choices.
+
+V161 · Turna calendar and promotion path in both languages. Continue with city-pair transport, reachable budgets and voluntary voices. Retain regional research limitations.

@@ -433,3 +433,7 @@ The registers have 169 implemented (104 scoped passes and 65 to recheck), 558 pa
 ## Through 9c7eca3
 
 266 implemented (213 scoped passes and 53 to recheck), 516 partial, seven missing and one blocked. 1,651 tests passed. Next use sourced Turkish calendars and regional writing traditions.
+
+## Through c79b08a
+
+266 implemented (213 scoped passes and 53 to recheck), 517 partial, six missing and one blocked. 1,654 tests passed. Next refine Turna transport, then language workshops and intergenerational choices.
