@@ -433,6 +433,7 @@ func check_letters(start:Dictionary,local:bool)->bool:
 func check_imprint(start:Dictionary,lower:bool)->bool:
     if not await click("front-compact",true):return false
     for tick in 9:await process_frame
+    if not editorial_sources("2021","1995","PEN Belarus"):return false
     if not check(named_control("imprint-desk")==null,"An annual copy existed before any meeting"):return false
     if not await click("stand-book",true):return false
     if not check(named_control("imprint-desk")==null,"An unfinished meeting could grant an edition"):return false
@@ -496,6 +497,14 @@ func imprint_totals()->bool:
         spend.get_child(1).text=="−47","Printed issue missing from the annual totals or incorrect country")
 
 
+func editorial_sources(place:String,year:String,publisher:String)->bool:
+    var note:=named_control("editorial-history") as Label
+    var names:=named_control("editorial-fiction") as Label
+    return check(note!=null and names!=null and place in note.text and year in note.text and
+        publisher in note.tooltip_text and note.get_line_count()<=3 and
+        choose("Fictional group","Вымышленная группа") in names.text,
+        "Missing or misattributed historical source")
+
 func check_hamburg(start:Dictionary,edition:String)->bool:
     var g:String=start.SelectedOrganizationId
     var fee:=48 if edition=="Hall" else 18 if edition=="Appeal" else 4
@@ -506,6 +515,7 @@ func check_hamburg(start:Dictionary,edition:String)->bool:
     for tick in 8:await process_frame
     if not check(named_control("press-heading")!=null and named_control("imprint-desk")==null,
         "An issue existed before the first community project"):return false
+    if not editorial_sources(choose("St. Pauli","Санкт-Паули"),"2025","Bundesliga"):return false
     if not await capture_folio("06-statements.png",named_control("stand-minutes")):return false
     if not await click("press-book",true) or not await click("campaign-advance-week",true):return false
     for tick in 9:await process_frame

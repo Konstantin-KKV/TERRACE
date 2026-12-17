@@ -41,3 +41,9 @@ The country map refreshes its plot, localized labels and selection when changing
 ## Berezina
 
 [Country evidence and limitations](../research/PHASE_8_BELARUS.md). The optional Belarus start has twelve fictional clubs, 48 authored supporters, a choice of two annual divisions and a separate domestic journey table. Existing editions keep their original schedules. Regional portraits and research into specific institutions remain open.
+
+## Public founding statements and historical context
+
+Revision 1 reads embedded `editors-*-v1.json` packs. The circuit supplies the calendar edition, association, municipality and ground. Each source row has a publication date, verification date, historical scope, confidence, two captions and an HTTPS reference. A documented date or report differs from interpretive context. Language codes describe the scope of the pack and never seed a character's identity. Authored positions are under `fictional`. Bind only to a real member of the simulated founding roster. A later departure, succession, change of office, private career or player statement cannot rewrite an old receipt.
+
+The [Hamburg](../research/PHASE_8_GERMANY.md) and [Berezina](../research/PHASE_8_BELARUS.md) packs have 13 and 48 named fictional respondents respectively. Check the original file digests with EditorialRegisterTests. Treat editions with saved consequences as immutable. New coverage must verify the club, ground and authors at start, localize the historical caption, explain its limits, exercise the choices and compare retained saves.

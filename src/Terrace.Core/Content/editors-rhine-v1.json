@@ -1,0 +1,119 @@
+{
+  "schema": 1,
+  "revision": 1,
+  "circuit": "terrace-rhine",
+  "epoch": "2026-07-01",
+  "languages": [
+    "de"
+  ],
+  "history": [
+    {
+      "outlet": "Bundesliga",
+      "url": "https://www.bundesliga.com/en/bundesliga/news/germany-s-cult-clubs-explained-st-pauli-union-berlin-and-co-19103",
+      "published": "2026-04-03",
+      "checked": "2026-12-17",
+      "confidence": "context",
+      "scope": "historical",
+      "en": "In the 1980s St. Pauli became associated with Hamburg’s alternative left-wing culture.",
+      "ru": "В 1980-е «Санкт-Паули» стал ассоциироваться с левой альтернативной культурой Гамбурга."
+    },
+    {
+      "outlet": "FC St. Pauli",
+      "url": "https://leichtesprache.fcstpauli.com/news-blog/genossenschaft-nimmt-%C3%BCber-29-millionen-euro-ein?hs_amp=true",
+      "published": "2025-05-09",
+      "checked": "2026-12-17",
+      "confidence": "documented",
+      "scope": "historical",
+      "en": "In 2025 the club reported a cooperative fundraising campaign for a stake in its stadium.",
+      "ru": "В 2025 году клуб сообщил о сборе средств кооперативом на долю в стадионе."
+    }
+  ],
+  "fictional": [
+    {
+      "slot": 227,
+      "club": "10000000-0000-0008-0002-00000000001b",
+      "city": "72000000-0000-0008-0002-000000000008",
+      "print": [
+        {
+          "sharedHall": true,
+          "advertising": false,
+          "ticketAppeal": true
+        },
+        {
+          "sharedHall": true,
+          "advertising": false,
+          "ticketAppeal": true
+        },
+        {
+          "sharedHall": false,
+          "advertising": true,
+          "ticketAppeal": false
+        },
+        {
+          "sharedHall": true,
+          "advertising": true,
+          "ticketAppeal": false
+        },
+        {
+          "sharedHall": true,
+          "advertising": false,
+          "ticketAppeal": true
+        }
+      ]
+    },
+    {
+      "slot": 247,
+      "club": "10000000-0000-0008-0002-00000000001b",
+      "city": "72000000-0000-0008-0002-000000000008",
+      "print": [
+        {
+          "sharedHall": false,
+          "advertising": false,
+          "ticketAppeal": true
+        },
+        {
+          "sharedHall": true,
+          "advertising": false,
+          "ticketAppeal": false
+        },
+        {
+          "sharedHall": true,
+          "advertising": false,
+          "ticketAppeal": true
+        },
+        {
+          "sharedHall": false,
+          "advertising": true,
+          "ticketAppeal": true
+        },
+        {
+          "sharedHall": false,
+          "advertising": true,
+          "ticketAppeal": false
+        }
+      ]
+    },
+    {
+      "slot": 248,
+      "club": "10000000-0000-0008-0002-00000000001b",
+      "city": "72000000-0000-0008-0002-000000000008",
+      "print": [
+        {
+          "sharedHall": false,
+          "advertising": true,
+          "ticketAppeal": false
+        },
+        {
+          "sharedHall": false,
+          "advertising": true,
+          "ticketAppeal": true
+        },
+        {
+          "sharedHall": true,
+          "advertising": false,
+          "ticketAppeal": true
+        }
+      ]
+    }
+  ]
+}

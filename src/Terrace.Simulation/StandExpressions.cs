@@ -19,35 +19,9 @@ public readonly record struct StandStatement(PublicPerspective Voice,int State,i
 
 public sealed partial class CampaignSimulator
 {
-    // One cast per founding meeting, in its original roll order. A letter refers to
-    // an authored statement, not an ideology-to-symbol conversion table.
-    private static readonly IReadOnlyDictionary<CharacterId,StandStatement> EditorialRoll=OpeningStatements();
-    private static Dictionary<CharacterId,StandStatement> OpeningStatements()
-    {
-        var lines=new Dictionary<char,StandStatement>
-        {
-            ['a']=new(PublicPerspective.Opposition,-2,2),
-            ['b']=new(PublicPerspective.Government,2,-2),
-            ['c']=new(PublicPerspective.Neutral,0,0),
-            ['d']=new(PublicPerspective.Independent,1,1),
-            ['e']=new(PublicPerspective.Independent,0,-1),
-            ['f']=new(PublicPerspective.Government,2,1),
-            ['g']=new(PublicPerspective.Opposition,0,-1),
-            ['h']=new(PublicPerspective.Neutral,0,2),
-            ['i']=new(PublicPerspective.Independent,-1,0),
-            ['j']=new(PublicPerspective.Neutral,1,-1),
-            ['k']=new(PublicPerspective.Opposition,0,1),
-            ['l']=new(PublicPerspective.Government,0,0)
-        };
-        var meetings=new Dictionary<int,string>
-        {
-            [301]="ahci",[302]="jdkl",[303]="ghbf",[304]="hfck",
-            [305]="abcd",[306]="adgc",[307]="beha",[308]="ihlf",
-            [309]="jcbl",[310]="ckfd",[311]="kegi",[312]="lahd"
-        };
-        return StandCompact.Charters.Values.SelectMany(c=>meetings[c.Slot].Select((key,i)=>
-            (Person:c.Founder(i),Statement:lines[key]))).ToDictionary(p=>p.Person,p=>p.Statement);
-    }
+    private static readonly IReadOnlyDictionary<CharacterId,StandStatement> EditorialRoll =
+        EditorialRegister.Symbols.ToDictionary(p=>p.Key,p=>new StandStatement(
+            Enum.Parse<PublicPerspective>(p.Value.Perspective),p.Value.State,p.Value.Heritage));
 
     private StandStatement? Declaration(CharacterId voter) =>
         _world.Career?.CharacterId!=voter && EditorialRoll.TryGetValue(voter,out var view) ? view : null;

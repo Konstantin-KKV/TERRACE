@@ -2,7 +2,10 @@ namespace Terrace.Core;
 
 /// <summary>Public statements by the fictional opening crews. Absence of a statement
 /// is not a refusal to help and does not authorize an endorsement.</summary>
-public sealed record PressStatement(bool SharedHall, bool Advertising, bool TicketAppeal)
+public sealed record PressStatement(
+    [property:System.Text.Json.Serialization.JsonRequired] bool SharedHall,
+    [property:System.Text.Json.Serialization.JsonRequired] bool Advertising,
+    [property:System.Text.Json.Serialization.JsonRequired] bool TicketAppeal)
 {
     public bool Endorses(IndexStyle style) => style switch
     {
@@ -15,42 +18,13 @@ public sealed record PressStatement(bool SharedHall, bool Advertising, bool Tick
 
 public static class FleetbogenPress
 {
-    private static readonly ClubId Club = new(Guid.Parse("10000000-0000-0008-0002-00000000001b"));
-    public static OrganizationId Group(int slot) => new(Guid.Parse($"20000000-0000-0005-0000-{slot:x12}"));
-    private static CharacterId Author(int slot, int n) => new(Guid.Parse($"30000000-0000-0005-0000-{slot*100+n:x12}"));
-
-    private static readonly Dictionary<OrganizationId,Dictionary<CharacterId,PressStatement>> Meetings = new()
-    {
-        [Group(227)] = new()
-        {
-            [Author(227,0)] = new(true,false,true),   // Malte
-            [Author(227,1)] = new(true,false,true),   // Hazal
-            [Author(227,2)] = new(false,true,false),  // Jochen
-            [Author(227,3)] = new(true,true,false),   // Sofia
-            [Author(227,4)] = new(true,false,true)    // Martin
-        },
-        [Group(247)] = new()
-        {
-            [Author(247,0)] = new(false,false,true),  // Esra
-            [Author(247,1)] = new(true,false,false),  // Greta
-            [Author(247,2)] = new(true,false,true),   // Torben
-            [Author(247,3)] = new(false,true,true),   // Isa
-            [Author(247,4)] = new(false,true,false)   // Christof
-        },
-        [Group(248)] = new()
-        {
-            [Author(248,0)] = new(false,true,false),  // Mats
-            [Author(248,1)] = new(false,true,true),   // Lasse
-            [Author(248,2)] = new(true,false,true)    // Karla
-        }
-    };
+    public static OrganizationId Group(int slot) => EditorialRegister.Group(slot);
 
     public static bool Participates(WorldState world, OrganizationId owner) =>
-        Meetings.ContainsKey(owner) && world.Organizations.TryGetValue(owner,out var org) &&
-        org.ClubId == Club && world.RegisterFor(Club)?.Key == "terrace-rhine";
+        EditorialRegister.Context(world,owner)?.SharesCosts==true;
 
     public static PressStatement? Statement(OrganizationId owner, CharacterId id) =>
-        Meetings.GetValueOrDefault(owner)?.GetValueOrDefault(id);
+        EditorialRegister.Print(owner,id);
 
     // Bookings made before or on decision day retain their original terms. A
     // December reservation for January cannot carry a benefit into the next year.

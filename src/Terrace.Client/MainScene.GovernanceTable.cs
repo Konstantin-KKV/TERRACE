@@ -246,9 +246,7 @@ public partial class MainScene
         table.AddChild(sheet);
         var charter=StandCompact.Charters[group.Id];
         BoldLabel(sheet,StandMinuteText(last),21,Burgundy).Name="stand-verdict";
-        OverviewLabel(sheet,BiographyText(
-            "After the 2020 disruption some groups stayed away. Each group here has its own fictional history.",
-            "После событий 2020 года часть групп перестала ходить на стадион. Здесь у каждой группы своя вымышленная история."),17,Ink);
+        EditorialHistory(sheet,group.Id);
         string Names(StandVoice voice) => string.Join(", ",Enumerable.Range(0,4).Select(charter.Founder)
             .Where(id=>charter.Voice(id)==voice).Select(CharacterName));
         var voices=new List<string>();
@@ -326,6 +324,18 @@ public partial class MainScene
         Rule(sheet,Burgundy,2);
     }
 
+    private void EditorialHistory(VBoxContainer sheet,OrganizationId owner)
+    {
+        if(EditorialRegister.Context(_world,owner) is not { } book) return;
+        var heading=BiographyText("Historical context","Историческая справка");
+        var line=OverviewLabel(sheet,heading+"   /   "+string.Join(" ",book.History.Select(n=>_russian ? n.Ru : n.En)),17,Ink);
+        line.Name="editorial-history";
+        line.TooltipText=string.Join("\n",book.History.Select(n=>n.Outlet+"   ·   "+MatchDate(n.Published)));
+        line.MouseFilter=MouseFilterEnum.Pass;
+        var text=BiographyText("Fictional group · individual statements","Вымышленная группа · мнения участников");
+        BoldLabel(sheet,text,17,Burgundy).Name="editorial-fiction";
+    }
+
     private void FleetbogenDesk(VBoxContainer table,Organization group)
     {
         var desk=new VBoxContainer{Name="stand-minutes"};
@@ -339,9 +349,7 @@ public partial class MainScene
         BoldLabel(desk,heading+"     ·     "+group.Name,21,Burgundy).Name="press-heading";
         if(edition==null)
         {
-            OverviewLabel(desk,BiographyText(
-                "Hamburg has a history of fan activism and cooperative fundraising. These statements belong to fictional members.",
-                "В Гамбурге есть традиция фанатских инициатив и кооперативных сборов. Здесь высказались вымышленные участники."),17,Ink);
+            EditorialHistory(desk,group.Id);
             var hall=Names(s=>s.SharedHall);
             var signers=Names(s=>s.TicketAppeal);
             var hold=Names(s=>!s.Advertising);

@@ -150,7 +150,7 @@ public sealed class CircuitRegister
         catch (JsonException ex) { throw new InvalidDataException("Malformed circuit data.", ex); }
     }
 
-    private static void CheckKeys(JsonElement element)
+    internal static void CheckKeys(JsonElement element)
     {
         if (element.ValueKind == JsonValueKind.Object)
         {

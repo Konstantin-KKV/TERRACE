@@ -73,6 +73,7 @@ public static class CircuitStarts
         if (!clubs.SetEquals(registry.Regions.Single().Memberships.Select(m => new ClubId(m.Club))))
             throw new InvalidDataException("A club is missing from the opening draw.");
         RegionalCircuitCampaign.AddCohort(world,pack+"-groups",clubs);
+        EditorialRegister.VerifyOpening(world,registry);
         registry.Schedule!.Open(world,registry);
     }
 

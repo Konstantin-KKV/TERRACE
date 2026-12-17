@@ -1,0 +1,358 @@
+{
+  "schema": 1,
+  "revision": 1,
+  "circuit": "terrace-berezina",
+  "epoch": "2026-07-01",
+  "languages": [
+    "be",
+    "ru"
+  ],
+  "history": [
+    {
+      "outlet": "The Insider",
+      "url": "https://theins.ru/news/239764",
+      "published": "2021-02-28",
+      "checked": "2026-12-17",
+      "confidence": "context",
+      "scope": "historical",
+      "en": "In 2021 supporters in several cities, including Brest and Slutsk, announced match boycotts.",
+      "ru": "В 2021 году болельщики в ряде городов, включая Брест и Слуцк, объявили бойкот матчей."
+    },
+    {
+      "outlet": "PEN Belarus",
+      "url": "https://penbelarus.org/en/2022/04/29/bel-perasled-za-simvoliku-belarus-2021-god.html",
+      "published": "2022-04-29",
+      "checked": "2026-12-17",
+      "confidence": "documented",
+      "scope": "historical",
+      "en": "The white-red-white flag served as a state flag from 1991 to 1995.",
+      "ru": "Бело-красно-белый флаг был государственным с 1991 по 1995 год."
+    }
+  ],
+  "fictional": [
+    {
+      "slot": 301,
+      "club": "10000000-0000-0008-0003-000000000001",
+      "city": "72000000-0000-0008-0003-000000000001",
+      "symbols": [
+        {
+          "perspective": "Opposition",
+          "state": -2,
+          "heritage": 2
+        },
+        {
+          "perspective": "Neutral",
+          "state": 0,
+          "heritage": 2
+        },
+        {
+          "perspective": "Neutral",
+          "state": 0,
+          "heritage": 0
+        },
+        {
+          "perspective": "Independent",
+          "state": -1,
+          "heritage": 0
+        }
+      ]
+    },
+    {
+      "slot": 302,
+      "club": "10000000-0000-0008-0003-000000000002",
+      "city": "72000000-0000-0008-0003-000000000002",
+      "symbols": [
+        {
+          "perspective": "Neutral",
+          "state": 1,
+          "heritage": -1
+        },
+        {
+          "perspective": "Independent",
+          "state": 1,
+          "heritage": 1
+        },
+        {
+          "perspective": "Opposition",
+          "state": 0,
+          "heritage": 1
+        },
+        {
+          "perspective": "Government",
+          "state": 0,
+          "heritage": 0
+        }
+      ]
+    },
+    {
+      "slot": 303,
+      "club": "10000000-0000-0008-0003-000000000003",
+      "city": "72000000-0000-0008-0003-000000000003",
+      "symbols": [
+        {
+          "perspective": "Opposition",
+          "state": 0,
+          "heritage": -1
+        },
+        {
+          "perspective": "Neutral",
+          "state": 0,
+          "heritage": 2
+        },
+        {
+          "perspective": "Government",
+          "state": 2,
+          "heritage": -2
+        },
+        {
+          "perspective": "Government",
+          "state": 2,
+          "heritage": 1
+        }
+      ]
+    },
+    {
+      "slot": 304,
+      "club": "10000000-0000-0008-0003-000000000004",
+      "city": "72000000-0000-0008-0003-000000000004",
+      "symbols": [
+        {
+          "perspective": "Neutral",
+          "state": 0,
+          "heritage": 2
+        },
+        {
+          "perspective": "Government",
+          "state": 2,
+          "heritage": 1
+        },
+        {
+          "perspective": "Neutral",
+          "state": 0,
+          "heritage": 0
+        },
+        {
+          "perspective": "Opposition",
+          "state": 0,
+          "heritage": 1
+        }
+      ]
+    },
+    {
+      "slot": 305,
+      "club": "10000000-0000-0008-0003-000000000005",
+      "city": "72000000-0000-0008-0003-000000000005",
+      "symbols": [
+        {
+          "perspective": "Opposition",
+          "state": -2,
+          "heritage": 2
+        },
+        {
+          "perspective": "Government",
+          "state": 2,
+          "heritage": -2
+        },
+        {
+          "perspective": "Neutral",
+          "state": 0,
+          "heritage": 0
+        },
+        {
+          "perspective": "Independent",
+          "state": 1,
+          "heritage": 1
+        }
+      ]
+    },
+    {
+      "slot": 306,
+      "club": "10000000-0000-0008-0003-000000000006",
+      "city": "72000000-0000-0008-0003-000000000006",
+      "symbols": [
+        {
+          "perspective": "Opposition",
+          "state": -2,
+          "heritage": 2
+        },
+        {
+          "perspective": "Independent",
+          "state": 1,
+          "heritage": 1
+        },
+        {
+          "perspective": "Opposition",
+          "state": 0,
+          "heritage": -1
+        },
+        {
+          "perspective": "Neutral",
+          "state": 0,
+          "heritage": 0
+        }
+      ]
+    },
+    {
+      "slot": 307,
+      "club": "10000000-0000-0008-0003-000000000007",
+      "city": "72000000-0000-0008-0003-000000000007",
+      "symbols": [
+        {
+          "perspective": "Government",
+          "state": 2,
+          "heritage": -2
+        },
+        {
+          "perspective": "Independent",
+          "state": 0,
+          "heritage": -1
+        },
+        {
+          "perspective": "Neutral",
+          "state": 0,
+          "heritage": 2
+        },
+        {
+          "perspective": "Opposition",
+          "state": -2,
+          "heritage": 2
+        }
+      ]
+    },
+    {
+      "slot": 308,
+      "club": "10000000-0000-0008-0003-000000000008",
+      "city": "72000000-0000-0008-0003-000000000008",
+      "symbols": [
+        {
+          "perspective": "Independent",
+          "state": -1,
+          "heritage": 0
+        },
+        {
+          "perspective": "Neutral",
+          "state": 0,
+          "heritage": 2
+        },
+        {
+          "perspective": "Government",
+          "state": 0,
+          "heritage": 0
+        },
+        {
+          "perspective": "Government",
+          "state": 2,
+          "heritage": 1
+        }
+      ]
+    },
+    {
+      "slot": 309,
+      "club": "10000000-0000-0008-0003-000000000009",
+      "city": "72000000-0000-0008-0003-000000000009",
+      "symbols": [
+        {
+          "perspective": "Neutral",
+          "state": 1,
+          "heritage": -1
+        },
+        {
+          "perspective": "Neutral",
+          "state": 0,
+          "heritage": 0
+        },
+        {
+          "perspective": "Government",
+          "state": 2,
+          "heritage": -2
+        },
+        {
+          "perspective": "Government",
+          "state": 0,
+          "heritage": 0
+        }
+      ]
+    },
+    {
+      "slot": 310,
+      "club": "10000000-0000-0008-0003-00000000000a",
+      "city": "72000000-0000-0008-0003-00000000000a",
+      "symbols": [
+        {
+          "perspective": "Neutral",
+          "state": 0,
+          "heritage": 0
+        },
+        {
+          "perspective": "Opposition",
+          "state": 0,
+          "heritage": 1
+        },
+        {
+          "perspective": "Government",
+          "state": 2,
+          "heritage": 1
+        },
+        {
+          "perspective": "Independent",
+          "state": 1,
+          "heritage": 1
+        }
+      ]
+    },
+    {
+      "slot": 311,
+      "club": "10000000-0000-0008-0003-00000000000b",
+      "city": "72000000-0000-0008-0003-00000000000b",
+      "symbols": [
+        {
+          "perspective": "Opposition",
+          "state": 0,
+          "heritage": 1
+        },
+        {
+          "perspective": "Independent",
+          "state": 0,
+          "heritage": -1
+        },
+        {
+          "perspective": "Opposition",
+          "state": 0,
+          "heritage": -1
+        },
+        {
+          "perspective": "Independent",
+          "state": -1,
+          "heritage": 0
+        }
+      ]
+    },
+    {
+      "slot": 312,
+      "club": "10000000-0000-0008-0003-00000000000c",
+      "city": "72000000-0000-0008-0003-00000000000c",
+      "symbols": [
+        {
+          "perspective": "Government",
+          "state": 0,
+          "heritage": 0
+        },
+        {
+          "perspective": "Opposition",
+          "state": -2,
+          "heritage": 2
+        },
+        {
+          "perspective": "Neutral",
+          "state": 0,
+          "heritage": 2
+        },
+        {
+          "perspective": "Independent",
+          "state": 1,
+          "heritage": 1
+        }
+      ]
+    }
+  ]
+}
