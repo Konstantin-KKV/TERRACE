@@ -77,5 +77,38 @@ func run()->void:
     var after:=await read_pointer_save()
     if not check(after.PersonalCareer.LettersHome==final.PersonalCareer.LettersHome and
         edge(after,reader)==edge(final,reader),"Changed letter on reload"):return
+    if OS.get_cmdline_user_args().has("--repair"):
+        await repair(after,reader)
+        return
     print("GODOT PRIVATE ACCOUNT PASS ",choose("EN","RU")," ",root.size," late=",int(late)," delta=",delta," reload=1")
+    root.close_requested.emit()
+
+func repair(after:Dictionary,reader:String)->void:
+    if not await click("read-day",true):return
+    if not check(node("contact-stance-day")!=null and node("contact-talk-day")==null,"Instant reconciliation"):return
+    if not await click("campaign-advance-day",true) or not await click("read-day",true):return
+    if not await capture_folio("06-offer.png",node("contact-stance-day")) or not await click("contact-talk-day",true):return
+    if not check(node("contact-talk-day")==null,"Repeated calls possible"):return
+    var called:=await read_pointer_save()
+    if not await reload_career():return
+    var repaired:=await read_pointer_save()
+    if not check(repaired.FormatVersion==130 and repaired.PersonalCareer.ContactRepairs.size()==1 and
+        repaired.PersonalCareer.ContactRepairs==called.PersonalCareer.ContactRepairs and
+        repaired.PersonalCareer.ContactRepairs[0].Day=="2026-07-25" and
+        edge(repaired,reader).Trust==edge(after,reader).Trust+2 and edge(repaired,reader).Affinity==edge(after,reader).Affinity+1 and
+        repaired.History.filter(func(r):return r.Type=="PrivateContactRepair" and r.RestrictedTo==[]).size()==1 and
+        repaired.Organizations.filter(func(o):return o.Id==repaired.SelectedOrganizationId)[0].Members[repaired.PersonalCareer.CharacterId.Value]==7,
+        "Incorrect restored call, audience, role or trust"):return
+    if not await click("read-career-path",true) or not await click("career-path-Life",true):return
+    if not await click("contact-timeline",true):return
+    var history:=node("career-path-events") as ItemList
+    if not check(history.get_meta("contact_count")==5 and history.item_count==5 and
+        not node("career-path-filters").visible and node("contact-heading").visible and
+        (node("contact-heading") as Label).text.contains("Aida Karimova"),
+        "Expected five contact entries, got "+str(history.item_count)):return
+    if not await capture_folio("07-history.png",node("contact-timeline")):return
+    if not await click("contact-timeline",true):return
+    if not check(history.item_count>5 and history.get_meta("contact_count")==0 and node("career-path-filters").visible and
+        not node("contact-heading").visible,"History filter stuck"):return
+    print("GODOT CONTACT REPAIR PASS ",choose("EN","RU")," ",root.size," calls=1 entries=5 returned=0")
     root.close_requested.emit()

@@ -728,6 +728,9 @@ public partial class MainScene
         HourStrip(page, booked, free);
         BuildPersonalShare(page,career);
         BuildPersonalLetter(page,career);
+        if(career.LettersHome?.LastOrDefault() is { Missed:{ } whenMissed } recent &&
+            today.DayNumber-whenMissed.DayNumber<=14 && !career.CanAnswer(today))
+            BuildRepairOffer(page,recent.Request.Reader,"day");
         if (career.Continuity==null && _world.ClubTransitions.Count!=0 && _simulator.FirstHomeDecision()!=null)
             RoomLink(page,BiographyText("First home game after the sale","Первый домашний матч после смены владельца"),
                 ()=>ReadPaper(_journalDesk,"travel-book")).Name="continuity-open";
@@ -2097,6 +2100,8 @@ public partial class MainScene
     /// <summary>What today's page already holds: activities, commitments, and a matchday trip that uses today's hours.</summary>
     private IEnumerable<(int Hours, string Text)> DayEntries(PersonalCareer career, DateOnly day)
     {
+        if(career.ContactRepairs?.Find(c=>c.Day==day) is { } talk)
+            yield return (ContactRepair.Hours,RepairTitle(talk.Reader));
         foreach(var letter in career.LettersHome ?? [])
             if(letter.HoursOn(day)>0) yield return (PromisedAccount.Hours,
                 LetterStatus(letter.State.ToString())+" · "+CharacterName(letter.Request.Reader));
@@ -2267,6 +2272,8 @@ public partial class MainScene
             GuestInvitation.Previous => "Этот выезд вы уже обсудили.",
             GuestInvitation.Notes => "Добавьте в альбом запись об этом матче, чтобы обсудить её вместе.",
             "You have already done this today." => "Сегодня это занятие уже было.",
+            "They want to share a match before meeting again." => "Собеседник хочет сначала снова побывать с вами на матче.",
+            "They need time after a missed promise. Check your private correspondence." => "После сорванного обещания собеседнику нужно время. Откройте переписку в разделе «Мой путь».",
             "This is already on today's record." => "Сегодня это уже записано в дневнике.",
             "The logistics course is complete." => "Курс логистики пройден.",
             "An organizer who does not hold office can ask for a decision." => "Выдвинуться может организатор, который ещё не занимает должность.",

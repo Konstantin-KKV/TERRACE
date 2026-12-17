@@ -201,6 +201,10 @@ public sealed partial class CampaignSimulator
         var member = VotingMembers(organization).Contains(id);
         var status = organization.Members.GetValueOrDefault(id, MembershipStatus.FormerMember);
         var otherIsMember = other is { } target && target != id && VotingMembers(organization).Contains(target);
+        if(career.IsPersonalMode && kind==CareerCommitmentKind.MeetSupporter && other is { } reader &&
+            ContactAfterBreach(reader) is { } state && state.Stance!=ContactStance.Reconnected)
+            return state.Stance==ContactStance.Rebuilding ? "They want to share a match before meeting again."
+                : "They need time after a missed promise. Check your private correspondence.";
         if (!otherIsMember && kind is (CareerCommitmentKind.MeetSupporter or CareerCommitmentKind.Mentor)
             && (knownOutreach ?? PersonalOutreach(career, organization)) is { } outreach
             && outreach.Guest == other && outreach.Kind == kind)

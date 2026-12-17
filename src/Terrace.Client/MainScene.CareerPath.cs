@@ -109,7 +109,7 @@ public partial class MainScene
                         ? BiographyText("Practice","Занятие") : PersonActionLabel(role.Kind)) + " · " + CharacterName(participant)
                     : CareerRecordText(role, career.CharacterId, record.Description), Commitment: role));
             else
-                entries.Add(new(record, id == career.StartedId || record.Type is "PersonalShiftChanged" or CivilPosting.Evidence or PromisedAccount.Evidence or ParcelNotice.Evidence or OfficePreference.Evidence or PersonalCareer.CoverStarted or RoomLease.Evidence or CareerAimEntry.Evidence or Nameplate.Evidence or SelfRecord.Evidence or SymbolChoice.Evidence or SportingMemory.Evidence || LifeChapter.IsRecord(record.Type) ? StoryKind.Life : StoryKind.Groups,
+                entries.Add(new(record, id == career.StartedId || record.Type is "PersonalShiftChanged" or CivilPosting.Evidence or ContactRepair.Evidence or PromisedAccount.Evidence or ParcelNotice.Evidence or OfficePreference.Evidence or PersonalCareer.CoverStarted or RoomLease.Evidence or CareerAimEntry.Evidence or Nameplate.Evidence or SelfRecord.Evidence or SymbolChoice.Evidence or SportingMemory.Evidence || LifeChapter.IsRecord(record.Type) ? StoryKind.Life : StoryKind.Groups,
                     BiographyRecordText(record, career)));
         }
         // Group arrivals have passport stamps even without a personal booking. Only show this
@@ -158,6 +158,8 @@ public partial class MainScene
         BuildPersonalDirection(file,career);
         var tabs = new HFlowContainer { Name = "career-path-filters" };
         file.AddChild(tabs);
+        var correspondent=BoldLabel(file,"",19,Burgundy);
+        correspondent.Name="contact-heading";
         var list = new ItemList
         {
             Name = "career-path-events",
@@ -195,6 +197,14 @@ public partial class MainScene
         detail.AddThemeConstantOverride("separation", 7);
         var visible = new List<StoryEntry>();
         var filters = new Dictionary<StoryKind, Button>();
+        CharacterId? conversation=null;
+        CharacterId? Contact(StoryEntry item)
+        {
+            if(item.Commitment?.Counterpart is { } participant) return participant;
+            if(item.Event?.Type is PromisedAccount.Evidence or ContactRepair.Evidence)
+                return new CharacterId(item.Event.RelatedEntityIds.ElementAt(1));
+            return null;
+        }
         void SelectEntry(int index)
         {
             var entry = visible[index];
@@ -204,6 +214,17 @@ public partial class MainScene
             ClearChildren(detail);
             detail.SetMeta("history_id", entry.Id.Value.ToString());
             ShowStoryEvidence(detail, career, entry, visits, payments);
+            if(Contact(entry) is { } person && entries.Count(e=>Contact(e)==person)>1)
+            {
+                var caption=conversation.HasValue?BiographyText("All entries","Все записи")
+                    :BiographyText("Our history","История общения")+" · "+CharacterName(person);
+                RoomLink(detail,caption,()=>
+                {
+                    conversation=conversation.HasValue?null:person;
+                    Filter(StoryKind.All);
+                    list.GrabFocus();
+                }).Name="contact-timeline";
+            }
             if (entry.Commitment is { Kind: CareerCommitmentKind.Contribute, Subject: { } originId }
                 && entries.FirstOrDefault(e => e.Id.Value == originId) is { } original)
             {
@@ -219,8 +240,14 @@ public partial class MainScene
         void Filter(StoryKind filter)
         {
             _storyFilter = filter;
+            tabs.Visible=!conversation.HasValue;
+            correspondent.Visible=conversation.HasValue;
+            if(conversation is { } reader)
+                correspondent.Text=BiographyText("Our history","История общения")+" · "+CharacterName(reader);
             foreach (var (kind, tab) in filters) tab.SetPressedNoSignal(kind == filter);
-            visible = entries.Where(item => filter == StoryKind.All || item.Kind == filter).ToList();
+            visible = entries.Where(item => (filter == StoryKind.All || item.Kind == filter) &&
+                (!conversation.HasValue || Contact(item)==conversation)).ToList();
+            list.SetMeta("contact_count",conversation.HasValue?visible.Count:0);
             list.Clear();
             list.Visible = visible.Count != 0;
             list.CustomMinimumSize = new Vector2(0, Math.Clamp(visible.Count, 2, 6) * 43 + 12);
@@ -254,7 +281,7 @@ public partial class MainScene
                 _ => BiographyText("All", "Все")
             };
             var total = kind == StoryKind.All ? entries.Count : entries.Count(item => item.Kind == kind);
-            var button = RoomLink(tabs, $"{caption}  {total}", () => Filter(kind), arrow: false);
+            var button = RoomLink(tabs, $"{caption}  {total}", () => { conversation=null; Filter(kind); }, arrow: false);
             button.Name = "career-path-" + kind;
             button.ToggleMode = true;
             StyleIndexEntry(button);
@@ -561,9 +588,21 @@ public partial class MainScene
             OverviewLabel(note,OfficeReplyCaption(officeChoice),18,Ink);
             Link("membership","Group and people","Группа и люди");
         }
+        else if(entry.Event?.Type==ContactRepair.Evidence && career.ContactRepairs?.Find(t=>t.Entry(career).Id==entry.Id) is { } call)
+        {
+            BoldLabel(note,RepairTitle(call.Reader),19,Burgundy);
+            OverviewLabel(note,call.Reunion==null
+                ? BiographyText("Two hours on the phone after a late account. The original promise stays on record.",
+                    "Двухчасовой разговор после запоздалого письма. Первое обещание осталось в дневнике.")
+                : BiographyText("You talked after another shared match.","Вы поговорили после нового общего матча."),18,Ink);
+            BuildRepairOffer(note,call.Reader,"story");
+        }
         else if(entry.Event?.Type==PromisedAccount.Evidence && career.LetterAt(entry.Id) is { } letter)
         {
             OverviewLabel(note,LetterSource(letter.Request),18,Ink);
+            if(letter.Missed!=null && career.LastBreach(letter.Request.Reader)==letter &&
+                entry.Event.Description is nameof(AccountStep.Late) or nameof(AccountStep.Missed))
+                BuildRepairOffer(note,letter.Request.Reader,"story");
             OverviewLabel(note,BiographyText("Deadline · ","Срок · ")+LongDate(letter.Request.Due),17,MutedInk);
             if(entry.Event.Description is nameof(AccountStep.Kept) or nameof(AccountStep.Late))
                 OverviewLabel(note,letter.Copy,18,Ink).Name="account-original";

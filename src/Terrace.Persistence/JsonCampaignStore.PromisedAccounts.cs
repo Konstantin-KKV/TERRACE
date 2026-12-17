@@ -4,6 +4,44 @@ namespace Terrace.Persistence;
 
 public sealed partial class JsonCampaignStore
 {
+    private static void ValidateRepairs(WorldState world,int version)
+    {
+        var proof=world.History.Where(r=>r.Type==ContactRepair.Evidence).ToArray();
+        if(world.Career?.ContactRepairs is not {Count:>0} talks)
+        {
+            if(version==RepairVersion || world.Career?.ContactRepairs!=null || proof.Length!=0)
+                throw new InvalidDataException("A private discussion lost its participants.");
+            return;
+        }
+        var c=world.Career;
+        if(version<RepairVersion || c.LettersHome==null || proof.Length!=talks.Count)
+            throw new InvalidDataException("Contact repair has no original correspondence.");
+        var used=new HashSet<EventId>();
+        var last=c.StartedOn;
+        for(int i=0;i<talks.Count;i++)
+        {
+            var talk=talks[i];
+            if(talk==null || talk.Day<=last || talk.Day>world.CurrentDate || !used.Add(talk.Breach) ||
+                !world.Characters.ContainsKey(talk.Reader))
+                throw new InvalidDataException("Invalid day or participant in a reconciliation.");
+            var earlier=c.LettersHome.Where(l=>l.Request.Reader==talk.Reader && l.Missed<=talk.Day).ToArray();
+            if(earlier.LastOrDefault() is not { } broken || broken.Missed>=talk.Day ||
+                PersonalCareer.BreachId(c,broken)!=talk.Breach || broken.Sent>=talk.Day ||
+                broken.Sent==null && talk.Day.DayNumber-broken.Request.Due.DayNumber<=7 ||
+                talk.Reunion==null && (broken.Sent==null || earlier.Length>1) ||
+                talk.Reunion is { } game && !new[]{c.CharacterId,talk.Reader}.All(id=>world.PassportStamps.Any(
+                    s=>s.FixtureId==game && s.CharacterId==id && s.Date>broken.Missed && s.Date<talk.Day)))
+                throw new InvalidDataException("The private discussion has no prior reply or shared return.");
+            var row=proof[i];
+            var note=talk.Entry(c);
+            if(note.Id!=row.Id || note.Date!=row.Date || note.Description!=row.Description ||
+                note.Provenance!=row.Provenance || row.RestrictedTo is not {Count:0} ||
+                !note.RelatedEntityIds.SequenceEqual(row.RelatedEntityIds))
+                throw new InvalidDataException("The private discussion has changed.");
+            last=talk.Day;
+        }
+    }
+
     private static void ValidatePromisedAccounts(WorldState world,int version)
     {
         var proof=world.History.Where(r=>r.Type==PromisedAccount.Evidence).ToArray();

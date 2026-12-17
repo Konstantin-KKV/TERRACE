@@ -6,6 +6,40 @@ using Terrace.Simulation;
 
 public partial class MainScene
 {
+    private string RepairTitle(CharacterId person)=>BiographyText("Talked it over","Разговор после срыва")+" · "+CharacterName(person);
+
+    private void BuildRepairOffer(VBoxContainer page,CharacterId reader,string context)
+    {
+        if(_simulator.ContactAfterBreach(reader) is not { } answer) return;
+        var line=answer.Stance switch
+        {
+            ContactStance.WaitingForReply=>BiographyText("“I'd still like that account first.”","«Я всё ещё жду обещанный рассказ»."),
+            ContactStance.NeedsReunion=>BiographyText("“Let's leave this until we've been to another game together.”",
+                "«Давай вернёмся к этому после следующего общего матча»."),
+            ContactStance.Busy=>BiographyText("“I can't talk today.”","«Сегодня поговорить не получится»."),
+            ContactStance.Rebuilding=>BiographyText("“Thanks for calling. Let's see how our next game goes.”",
+                "«Спасибо за звонок. Посмотрим, как пройдёт следующий общий матч»."),
+            ContactStance.Reconnected=>BiographyText("You've shared a match since the call. You can meet again.",
+                "После разговора вы снова были на одном матче. Можно договориться о встрече."),
+            _=>answer.Conversation.Reunion!=null
+                ? BiographyText("“I saw you at the ground. We can talk now.”","«Виделись на стадионе. Теперь можно поговорить».")
+                : BiographyText("“Your letter arrived. Let's talk about what happened.”","«Письмо пришло. Давай обсудим, что случилось».")
+        };
+        OverviewLabel(page,CharacterName(reader)+"   /   "+line,18,Ink).Name="contact-stance-"+context;
+        if(answer.Stance!=ContactStance.WillTalk) return;
+        var link=RoomLink(page,BiographyText("Call about the missed promise · 2 h","Позвонить по поводу обещания · 2 ч"),
+            ()=>RunCareerAction(()=>
+            {
+                var note=_simulator.DiscussBrokenPromise(answer.Conversation);
+                _storySelection=note.Id;
+                _storyFilter=StoryKind.Life;
+                return RepairTitle(reader);
+            },context=="day"?"read-day":"read-career-path"));
+        link.Name="contact-talk-"+context;
+        link.Disabled=!answer.HasTime;
+        if(!answer.HasTime) OverviewLabel(page,BiographyText("You need two free hours.","Нужны два свободных часа."),17,Burgundy);
+    }
+
     private string LetterStatus(string state)=>state switch
     {
         nameof(AccountStep.Promised)=>BiographyText("Promised a match account","Обещан рассказ о матче"),

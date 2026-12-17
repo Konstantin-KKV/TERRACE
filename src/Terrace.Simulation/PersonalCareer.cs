@@ -142,6 +142,7 @@ public sealed partial class CampaignSimulator
             if (sport.Record is { } result) yield return result;
         }
         foreach (var answer in career.OfficeChoices ?? []) yield return answer.Entry(career).Id;
+        foreach(var talk in career.ContactRepairs ?? []) yield return talk.Entry(career).Id;
         foreach(var letter in career.LettersHome ?? [])
             foreach(var note in letter.Entries(career)) yield return note.Id;
         if(career.ParcelLoss is { } loss) yield return loss.Entry(career).Id;
@@ -310,6 +311,7 @@ public sealed partial class CampaignSimulator
         + (career.AwayDays?.Sum(item => item.ReservedOn(day)) ?? 0)
         + (career.Duties?.Where(item => item.Day == day).Sum(item => item.Hours) ?? 0)
         + (career.Keepsakes?.Count(item => item.FiledOn == day) ?? 0)
+        + (career.ContactRepairs?.Any(c=>c.Day==day)==true?ContactRepair.Hours:0)
         + (career.LettersHome?.Sum(l=>l.HoursOn(day)) ?? 0)
         + career.StudioHours(day)
         + (career.Press?.Reports.Sum(r => r.Hours(day)) ?? 0)
