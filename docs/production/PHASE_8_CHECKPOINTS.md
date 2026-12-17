@@ -248,3 +248,4 @@ This history records exact implementation revisions in subsequent evidence commi
 | 9c7eca3 | [Nicosia programmes](../qa/PHASE_8_MESAORIA.md) | 423 + 1,228 tests, 17 observer checks, 10 routes and V159 bundle recovery |
 | c79b08a | [Turna and the neutral final](../qa/PHASE_8_TURNA.md) | 423 + 1,231 tests, 17 observer checks, 8 native combinations and 54 frames |
 | ac6286a | [Turna journey pairs](../qa/PHASE_8_TURNA.md) | 423 + 1,235 tests, 17 observer checks, 10 native combinations and 90 frames |
+| 361b4bd | [Turna authors](../qa/PHASE_8_TURNA.md) | 423 + 1,242 tests, 17 observer checks, 6 native combinations and 90 frames |

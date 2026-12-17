@@ -441,3 +441,7 @@ The registers have 169 implemented (104 scoped passes and 65 to recheck), 558 pa
 ## Through ac6286a
 
 266 implemented (213 scoped passes and 53 to recheck), 517 partial, six missing and one blocked. 1,658 tests passed. Next connect local memories to player-authored language choices.
+
+## Through 361b4bd
+
+267 implemented (214 scoped passes and 53 to recheck), 516 partial, six missing and one blocked. 1,665 tests passed. Next connect event continuity to actual hosts, gaps and turnover.

@@ -400,3 +400,7 @@ Choose Türkiye, enter a lower-tier stand and follow the May table in World. Aft
 ### Home and away ticket pools
 
 Start in Diyarbakır, enter World and keep the next away game selected while searching İzmir. Review the away board. The bus takes four and the charter eight. Buy the affordable option, enter a personal career and reload. The group receipt must survive unchanged. Try a trip between two different rail hubs and verify the alternative personal timetable.
+
+### Two editors in Diyarbakır
+
+Choose Narin Bulut after booking the group bus. Choose Kurmancî, leave citizenship empty and visit İki Defter on a print day. Rojda and Murat disagree on campaigning. Their joint edition is available for five with help, or two with an extra hour and both languages. Keep a private note to avoid public use. After a public edition schedule a story evening with both writers within six weeks. Inspect the archived contribution after loading.

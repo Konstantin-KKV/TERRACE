@@ -143,3 +143,4 @@ One fictional pilot has a fully signed cultural and civic print comparison. Othe
 - V160 only attendance with the group constitutes a signing at its desk. Individual tickets alone confer no publication right. Derby writing and 300-day terms are fictional.
 - Turna · fixed an oversized locator map clamp and neutral home-side score attribution. First-year finalist affordability, default rail on long journeys, the narrow HQ club line and language review remain open.
 - Turna · restored the long club title and replaced the all-rail default. Prepaid journeys survive. Journey times are estimated. Keep the final affordability case open for a constrained travel decision.
+- The three Turna workshops are authored fiction within a sourced regional context. Native-language review and the wider World B scope remain outstanding.

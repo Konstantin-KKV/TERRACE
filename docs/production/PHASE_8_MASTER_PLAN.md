@@ -657,3 +657,5 @@ V160 completes the scoped Cyprus pack. Next build the researched Türkiye start 
 V161 · Turna calendar and promotion path in both languages. Continue with city-pair transport, reachable budgets and voluntary voices. Retain regional research limitations.
 
 V162 · Turna rail hubs, ordinary bus, preserved payments and duration localization. Continue with city workshops.
+
+V163 · P8-570 passes its regional pilot. Maintain a human review item for all original-language material. Continue P8-402 and P8-578 through actual repeat gatherings.
