@@ -3,7 +3,10 @@ namespace Terrace.Core;
 public enum PersonalEmployment { Unemployed, PartTime, FullTime }
 public sealed record WorkScheduleChange(DateOnly Day, PersonalEmployment Before, PersonalEmployment After, EventId RecordId);
 public readonly record struct PersonalPayWeek(DateOnly PayDay, int Weekdays, int FullDays, int PartDays,
-    decimal Amount, int HealthChange);
+    decimal Amount, int HealthChange)
+{
+    public int LongDays {get;init;}
+}
 public enum PersonalActionKind { Rest, Family, Study, Volunteer, Housework, FamilySundays }
 public enum CareerCommitmentKind { MeetSupporter, Apply, SeekSponsor, HelpGroup, Promote, Resign, StandForOffice, SpeakAtAssembly, Retire, Mentor, Register, ReturnToActivity, VouchForTrainee, MatchDebrief, ShareHistory, Contribute }
 public enum PassportKeepsakeKind { MatchMemory, TravelNotes, TicketCollection, MatchReport }
@@ -119,6 +122,7 @@ public sealed partial record PersonalCareer(CharacterId CharacterId, DateOnly St
             throw new ArgumentOutOfRangeException(nameof(monday));
         int weekdays = 0, full = 0, part = 0;
         decimal partPay = 0;
+        int extraShifts=0;
         for (int i = 7; i >= 3; i--)
         {
             var day = monday.AddDays(-i);
@@ -126,12 +130,20 @@ public sealed partial record PersonalCareer(CharacterId CharacterId, DateOnly St
             weekdays++;
             var job = proposed is { } change && day >= change.Day ? change.Schedule : EmploymentOn(day);
             if (job == PersonalEmployment.FullTime) full++;
-            else if (job == PersonalEmployment.PartTime) { part++; partPay += PartTimeRate(day); }
+            else if (job == PersonalEmployment.PartTime)
+            {
+                part++;
+                int extra=CivilHours(day);
+                // Only complete working weeks are posted. Each actual hour is worth
+                // two local units before the household multiplier, even on exit.
+                partPay += PartTimeRate(day)+10m*extra;
+                if(extra>0) extraShifts++;
+            }
         }
         if (weekdays == 0) return new(monday, 0, 0, 0, 0, 0);
         var pay = decimal.Round(householdIncome * (52m * full + partPay) / weekdays, 2);
         var health = (int)decimal.Round((3m * (weekdays - full) - 8m * full) / weekdays, 0, MidpointRounding.AwayFromZero);
-        return new(monday, weekdays, full, part, pay, health);
+        return new(monday, weekdays, full, part, pay, health-extraShifts) {LongDays=extraShifts};
     }
     public int Health { get; set; } = 80;
     public int FamilySupport { get; set; } = 55;

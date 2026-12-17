@@ -4,12 +4,47 @@ namespace Terrace.Persistence;
 
 public sealed partial class JsonCampaignStore
 {
+    private static void ValidateCivilPostings(CampaignSnapshot snapshot,WorldState world)
+    {
+        var proof=world.History.Where(r=>r.Type==CivilPosting.Evidence).ToArray();
+        if(world.Career?.Postings is not {Count:>0} posts)
+        {
+            if(proof.Length!=0 || world.Career?.Postings!=null || snapshot.FormatVersion==CivilPostingVersion)
+                throw new InvalidDataException("A civilian job is missing its employment record.");
+            return;
+        }
+        var c=world.Career;
+        if(snapshot.FormatVersion<CivilPostingVersion || posts.Count!=proof.Length)
+            throw new InvalidDataException("Incomplete employment evidence.");
+        CivilPosting? last=null;
+        for(int i=0;i<posts.Count;i++)
+        {
+            var p=posts[i];
+            if(p==null || !Enum.IsDefined(p.Job) || p.Signed<c.StartedOn || p.Signed>world.CurrentDate ||
+                p.Signed.DayNumber>DateOnly.MaxValue.DayNumber-CivilPosting.Days-7 ||
+                last!=null && (p.Signed<=last.Signed || p.Contract==last.Contract && p.Signed<last.End) ||
+                c.EmploymentOn(p.Signed)!=PersonalEmployment.PartTime || c.ContractOn(p.Signed)!=p.Contract ||
+                c.OnPlacement(p.First)) throw new InvalidDataException("Invalid posting period or employer.");
+            var note=p.Entry(c);
+            var row=proof[i];
+            if(note.Id!=row.Id || note.Date!=row.Date || note.Description!=row.Description ||
+                note.Provenance!=row.Provenance || row.RestrictedTo is not {Count:0} ||
+                !note.RelatedEntityIds.SequenceEqual(row.RelatedEntityIds))
+                throw new InvalidDataException("Invalid private assignment receipt.");
+            last=p;
+        }
+    }
+
     private static void ValidatePersonalPayroll(CampaignSnapshot snapshot, WorldState world)
     {
+        if (world.Career?.Postings==null && (snapshot.FormatVersion==CivilPostingVersion ||
+            world.History.Any(h=>h.Type==CivilPosting.Evidence)))
+            throw new InvalidDataException("Missing employment record.");
         var records = world.History.Where(item => item.Type == "PersonalShiftChanged").ToArray();
         if (world.Career?.WorkChanges is null && (records.Length > 0 || snapshot.FormatVersion == WorkScheduleFormatVersion))
             throw new InvalidDataException("A personal employment change has no work schedule.");
-        if (world.Career is not { } career || (career.WorkChanges is null && career.FirstHouseholdBill is null && career.Opening is null)) return;
+        if (world.Career is not { } career) return;
+        if (career.WorkChanges is null && career.FirstHouseholdBill is null && career.Opening is null && career.Postings is null) return;
         var changes = career.WorkChanges ?? [];
         if (snapshot.FormatVersion < WorkScheduleFormatVersion || career.WorkChanges is { Count: 0 } || changes.Count != records.Length)
             throw new InvalidDataException("Invalid work schedule version or number of changes.");
@@ -33,12 +68,14 @@ public sealed partial class JsonCampaignStore
             || (legacy.Length == 0 && changes[0].Before != PersonalCareer.OpeningJob(career.Opening ?? CareerOpening.Regular))))
             throw new InvalidDataException("Personal schedule disagrees with the active or opening contract.");
 
+        ValidateCivilPostings(snapshot,world);
         // A pre-v32 career can have years of settled receipts under the old terms.
         // The household ledger also proves a modern pay week, even when the
         // first structured change comes later or the contract never changes.
         // Leave earlier deposits alone. Never infer employment from prose.
-        var first = career.Opening != null ? PersonalCareer.NextPayDay(career.StartedOn) : changes.Count > 0 ? PersonalCareer.NextPayDay(changes[0].Day) : career.FirstHouseholdBill!.Value;
+        var first = career.Opening != null ? PersonalCareer.NextPayDay(career.StartedOn) : changes.Count > 0 ? PersonalCareer.NextPayDay(changes[0].Day) : career.FirstHouseholdBill ?? career.Postings![0].First;
         if (career.FirstHouseholdBill is { } bill && bill < first) first = bill;
+        if (career.Postings is {Count:>0} posts && posts[0].First<first) first=posts[0].First;
         if (first.DayOfWeek != DayOfWeek.Monday || first <= career.StartedOn)
             throw new InvalidDataException("Invalid first personal payday.");
         var club = world.Characters[id].ClubAffinity;

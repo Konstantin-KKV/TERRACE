@@ -151,7 +151,8 @@ public sealed partial class JsonCampaignStore
     internal const int ImprintVersion = 122;
     internal const int FleetbogenVersion = 123;
     internal const int OralHistoryVersion = 124;
-    public const int CurrentFormatVersion = OralHistoryVersion;
+    internal const int CivilPostingVersion = 125;
+    public const int CurrentFormatVersion = CivilPostingVersion;
 
     private static bool UsesTypefaces(WorldState world) => world.StandDesigns.Any(d =>
         d.Revisions.Any(r => r.Layers.Any(l => l.Typeface != StandTypeface.Campaign)));
@@ -190,7 +191,8 @@ public sealed partial class JsonCampaignStore
             StandMinutes = world.StandMinutes.Count==0 ? null : world.StandMinutes.ToList(),
             ArchiveLetters = world.ArchiveLetters.Count==0 ? null : world.ArchiveLetters.ToList(),
             Imprints = world.Imprints.Count==0 ? null : world.Imprints.ToList(),
-            FormatVersion = world.Career?.OralHistory is {Count:>0} ? OralHistoryVersion
+            FormatVersion = world.Career?.Postings is {Count:>0} ? CivilPostingVersion
+                : world.Career?.OralHistory is {Count:>0} ? OralHistoryVersion
                 : world.Imprints.Any(v=>FleetbogenPress.Participates(world,v.Owner)) ? FleetbogenVersion
                 : world.Imprints.Count!=0 ? ImprintVersion
                 : world.ArchiveLetters.Count!=0 ? ArchiveLetterVersion

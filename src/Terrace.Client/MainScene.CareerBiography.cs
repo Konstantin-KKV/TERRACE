@@ -501,6 +501,8 @@ public partial class MainScene
             return AwayDayLabel(away.Choice, away.Outcome == record.Id ? away.Result : null);
         if (record.Type==StandRelief.Helped && _world.StandBreaks.FirstOrDefault(b=>b.Cover?.Proof==record.Id) is { } duty)
             return DutyText(duty,record.Type);
+        if (record.Type==CivilPosting.Evidence && career.Postings?.Find(p=>p.Entry(career).Id==record.Id) is { } post)
+            return PostingCaption(post);
         if (record.Type == "PersonalShiftChanged" && career.WorkChanges?.FirstOrDefault(change => change.RecordId == record.Id) is { } shift)
             return $"{CareerUi("work")} · {CareerUi($"job-{shift.Before}")} → {CareerUi($"job-{shift.After}")}";
         if (career.Duties?.FirstOrDefault(duty => duty.Record == record.Id) is { } assignment)

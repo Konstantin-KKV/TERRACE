@@ -107,7 +107,7 @@ public partial class MainScene
                         ? BiographyText("Practice","Занятие") : PersonActionLabel(role.Kind)) + " · " + CharacterName(participant)
                     : CareerRecordText(role, career.CharacterId, record.Description), Commitment: role));
             else
-                entries.Add(new(record, id == career.StartedId || record.Type is "PersonalShiftChanged" or PersonalCareer.CoverStarted or RoomLease.Evidence or CareerAimEntry.Evidence or Nameplate.Evidence or SelfRecord.Evidence or SymbolChoice.Evidence or SportingMemory.Evidence || LifeChapter.IsRecord(record.Type) ? StoryKind.Life : StoryKind.Groups,
+                entries.Add(new(record, id == career.StartedId || record.Type is "PersonalShiftChanged" or CivilPosting.Evidence or PersonalCareer.CoverStarted or RoomLease.Evidence or CareerAimEntry.Evidence or Nameplate.Evidence or SelfRecord.Evidence or SymbolChoice.Evidence or SportingMemory.Evidence || LifeChapter.IsRecord(record.Type) ? StoryKind.Life : StoryKind.Groups,
                     BiographyRecordText(record, career)));
         }
         // Group arrivals have passport stamps even without a personal booking. Only show this
@@ -552,6 +552,14 @@ public partial class MainScene
                 PrintLine(note, BiographyText("Workshop weeks to date", "Недель практики на сегодня"),
                     _simulator.CareerPractice().WorkshopWeeks.ToString(UiCulture));
             Link("day", "Today's schedule", "План на сегодня", () => FocusCareer("act-" + activity.Kind));
+        }
+        else if (entry.Event?.Type==CivilPosting.Evidence && career.Postings?.Find(p=>p.Entry(career).Id==entry.Id) is { } post)
+        {
+            var left=career.WorkChanges?.Find(c=>c.Day>post.Signed && c.Day<post.End);
+            if(left!=null)
+                OverviewLabel(note,BiographyText("Schedule changed on ","График изменился ")+LongDate(left.Day),18,Burgundy);
+            else OverviewLabel(note,PostingCaption(post),18,Ink);
+            Link("day","Work schedule","График работы",()=>FocusCareer("work-"+career.Employment));
         }
         else if (entry.Event?.Type == "PersonalShiftChanged"
             && career.WorkChanges?.FirstOrDefault(change => change.RecordId == entry.Id) is { } shift)

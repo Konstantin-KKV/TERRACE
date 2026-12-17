@@ -626,6 +626,61 @@ public partial class MainScene
     }
 
     /// <summary>The left page: date, free hours, what today already holds, work, what can still be done, and condition.</summary>
+    private string CivilJobLabel(CivilJob job) => job==CivilJob.ParcelCounter
+        ? BiographyText("Parcel counter clerk","Оператор пункта выдачи")
+        : BiographyText("Library assistant","Помощник библиотекаря");
+
+    private string PostingCaption(CivilPosting post) => CivilJobLabel(post.Job)+"   /   "+
+        OverviewDate(post.First)+" — "+OverviewDate(post.End.AddDays(-1));
+
+    private void JobVacancies(VBoxContainer body,PersonalCareer career)
+    {
+        if(!career.IsPersonalMode || career.Employment!=PersonalEmployment.PartTime) return;
+        var today=_world.CurrentDate;
+        Rule(body,RuleInk,1);
+        if(career.PostingOn(today) is { } live)
+        {
+            BoldLabel(body,PostingCaption(live),19,Burgundy).Name="civil-active";
+            OverviewLabel(body,live.Job==CivilJob.ParcelCounter
+                ? BiographyText("Wed and Fri · two extra hours each, less recovery. The assignment ends if you change schedule.",
+                    "Ср и пт · по два дополнительных часа, меньше отдыха. Смена графика завершит подработку.")
+                : BiographyText("Wed · two hours free, Fri · one hour free. Lower pay. Changing schedule ends the assignment.",
+                    "Ср · свободны ещё два часа, пт · ещё час. Доход ниже. Смена графика завершит подработку."),17,Ink);
+            return;
+        }
+        var first=_simulator.PreviewCivilPost(CivilJob.ParcelCounter);
+        if(first.Block==PostBlock.Training)
+        {
+            OverviewLabel(body,BiographyText("Temporary jobs open after the placement.","После практики можно брать подработки."),17,MutedInk);
+            return;
+        }
+        var start=OverviewDate(first.Post.First);
+        var due=OverviewDate(first.Post.First.AddDays(7));
+        OverviewLabel(body,BiographyText($"Four weeks from {start} · pay on {due} / free hours on Wed and Fri",
+            $"Четыре недели с {start} · выплата {due} / свободные часы в ср и пт"),17,Burgundy);
+        var jobs=Columns(body,8);
+        foreach(var offer in new[]{first,_simulator.PreviewCivilPost(CivilJob.LibraryDesk)})
+        {
+            var post=offer.Post;
+            var key="civil-"+post.Job;
+            var line=CivilJobLabel(post.Job)+"\n"+Money(offer.Pay)+"   /   "+offer.HoursWed+" · "+offer.HoursFri;
+            var pick=AddButton(jobs,line,()=>RunCareerAction(()=>PostingCaption(_simulator.SignCivilPost(offer)),"work-PartTime"));
+            pick.Name=key;
+            pick.SizeFlagsHorizontal=SizeFlags.ExpandFill;
+            pick.AutowrapMode=TextServer.AutowrapMode.WordSmart;
+            pick.SetMeta("first_pay_cents",(long)(offer.Pay*100));
+            pick.SetMeta("wed",offer.HoursWed);
+            pick.SetMeta("fri",offer.HoursFri);
+            if(offer.Block==null) continue;
+            var reason=offer.Clash is { } clash ? BiographyText("A prior commitment takes priority on ",
+                "Уже есть обязательство на ")+LongDate(clash) : BiographyText("The shift is already booked.","Смена уже занята.");
+            SetAvailability(pick,reason);
+            OverviewLabel(body,CivilJobLabel(post.Job)+" · "+reason,17,Burgundy).Name=key+"-clash";
+        }
+        OverviewLabel(body,BiographyText("Parcel shifts slow recovery by one point per long day. Changing schedule ends either job.",
+            "На выдаче каждый длинный день отнимает балл восстановления. При смене графика подработка закончится."),17,MutedInk);
+    }
+
     private void BuildPersonalSchedule(VBoxContainer page, PersonalCareer career, FinancialTransaction[] payments)
     {
         var today = _world.CurrentDate;
@@ -691,8 +746,8 @@ public partial class MainScene
                     17, Ink).Name = "career-member-dues";
             }
         }
-        OverviewLabel(shifts, BiographyText($"Estimated pay on {due}  /  weekday hours free  /  health change",
-            $"Прогноз на {due}  /  свободно в будни  /  здоровье"), 17, Burgundy).Name = "career-pay-legend";
+        OverviewLabel(shifts, BiographyText($"Estimated pay on {due}  /  Monday hours after work  /  health change",
+            $"Прогноз на {due}  /  в понедельник после работы  /  здоровье"), 17, Burgundy).Name = "career-pay-legend";
         // A flow, so the three schedules wrap rather than widen the page in Russian or on a narrow window.
         var work = new HFlowContainer();
         work.AddThemeConstantOverride("h_separation", 8);
@@ -738,6 +793,7 @@ public partial class MainScene
             if (!current && reason is not null) blockedChange = reason;
         }
         if (conflicts.Count > 0) OverviewLabel(shifts, string.Join("\n", conflicts), 18, Burgundy).Name = "career-pay-conflict";
+        JobVacancies(shifts,career);
         var budget = _simulator.PreviewHousehold();
         if (budget is not null)
         {

@@ -21,6 +21,9 @@ func run() -> void:
             candidates.item_selected.emit(i)
             break
     if not await click(choose("Begin as ","Начать за: ") + who): return
+    if OS.get_cmdline_user_args().has("--civil"):
+        await civil_route(OS.get_cmdline_user_args().has("--parcels"))
+        return
     if not await click("read-city-life",true): return
     if circles:
         await run_circle()
@@ -77,6 +80,58 @@ func run() -> void:
     if not await capture("06-closed.png"): return
     print("GODOT PHASE8 CITY PASS ",choose("EN","RU"), " ",DisplayServer.window_get_size(),
         " sessions=",visits.size()," spent=",fees[0].Amount + fees[1].Amount)
+    root.close_requested.emit()
+
+func civil_route(parcels:bool)->void:
+    if not await click("read-day",true):return
+    var label:="ParcelCounter" if parcels else "LibraryDesk"
+    var pick:=find_button("civil-"+label,true)
+    var pay:=38 if parcels else 24
+    if not check(pick!=null and not pick.disabled and pick.get_meta("first_pay_cents")==pay*100 and
+        pick.get_meta("wed")==(5 if parcels else 9) and pick.get_meta("fri")==(5 if parcels else 8),
+        "Bad shift offer"):return
+    if not await capture_folio("01-terms.png",pick) or not await click("civil-"+label,true):return
+    if not check(current_scene.find_child("civil-active",true,false)!=null and
+        not find_button("civil-"+label,true),"Could sign the same assignment twice"):return
+    if not await click("campaign-advance-week",true) or not await click("read-day",true):return
+    var present:=find_button("work-PartTime",true)
+    if not check(present!=null and present.get_meta("pay_cents")==pay*100 and
+        present.get_meta("health_delta")== (1 if parcels else 3),"Forecast missed current occupation"):return
+    if not await capture_folio("02-shift.png",present):return
+    if not await click("act-Study",true) or not await click("read-city-life",true):return
+    if not await click("city-attend",true):return
+    var work:=find_button("city-stay",true)
+    if not check(work!=null and work.disabled==parcels,"Class and shift did not lead to different options"):return
+    if not await capture_folio("03-table.png",work) or not await click("city-leave" if parcels else "city-stay",true):return
+    if not await click("campaign-advance-week",true):return
+    var paid:=await read_pointer_save()
+    var receipts:Array=paid.Transactions.filter(func(t):return t.Category=="Personal: Weekly pay")
+    if not check(paid.CurrentDate=="2026-07-15" and paid.FormatVersion==125 and
+        paid.PersonalCareer.Postings.size()==1 and paid.PersonalCareer.Postings[0].Job==int(not parcels)
+        and paid.PersonalCareer.Activities.size()==(1 if parcels else 2) and receipts.size()==2
+        and receipts[0].Amount==30 and receipts[1].Amount==pay and
+        paid.History.filter(func(r):return r.Type=="CivilianPostAccepted").size()==1,"Mispriced pay period"):return
+    if not await click("campaign-load-command",true):return
+    var until:=Time.get_ticks_msec()+20000
+    while Time.get_ticks_msec()<until:
+        if current_scene.find_child("campaign-status",true,false).text==choose("Campaign loaded.","Кампания загружена."):break
+        await process_frame
+    if not check(current_scene.find_child("campaign-status",true,false).text==choose("Campaign loaded.","Кампания загружена."),"Load failed"):return
+    if not await click("read-personal-money",true) or not await capture("04-paid.png"):return
+    var readback:=await read_pointer_save()
+    if not check(readback.PersonalCareer==paid.PersonalCareer and readback.Transactions==paid.Transactions,
+        "Posting or payroll changed in transit"):return
+    for week in 3:
+        if not await click("campaign-advance-week",true):return
+    if not await click("read-day",true):return
+    var offer:=find_button("civil-"+label,true)
+    var expired:=await read_pointer_save()
+    var ledger:Array=expired.Transactions.filter(func(t):return t.Category=="Personal: Weekly pay")
+    if not check(offer!=null and expired.CurrentDate=="2026-08-05" and ledger.size()==5 and
+        ledger.slice(1).all(func(t):return t.Amount==pay) and find_button("work-PartTime",true).get_meta("pay_cents")==3000,
+        "Temporary job failed to end cleanly"):return
+    if not await capture_folio("05-expired.png",offer):return
+    print("GODOT CIVIL JOB PASS ",choose("EN","RU")," ",root.size," job=",label," weeks=4 rate=",pay," stayed=",int(not parcels)," reload=1")
     root.close_requested.emit()
 
 func run_circle() -> void:

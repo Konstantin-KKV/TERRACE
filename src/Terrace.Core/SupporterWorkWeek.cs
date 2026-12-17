@@ -40,10 +40,11 @@ public sealed partial record PersonalCareer
 
     public int WorkHealth(PersonalPayWeek week, int age, (DateOnly Day, PersonalEmployment Job)? proposed = null)
     {
-        var change = week.HealthChange;
+        // Apply the long-day deduction after the age and household recovery caps.
+        var change = week.HealthChange+week.LongDays;
         if (week.PartDays > 0 && ShiftWeekEligible(week.PayDay))
             change = Math.Min(change, PartTimeRecovery(age));
-        return EffectiveRecovery(week.PayDay, change) - ShiftFatigue(week.PayDay, age, proposed);
+        return EffectiveRecovery(week.PayDay, change) - week.LongDays - ShiftFatigue(week.PayDay, age, proposed);
     }
 
     public int ShiftFatigue(DateOnly monday, int age, (DateOnly Day, PersonalEmployment Job)? proposed = null)

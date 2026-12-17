@@ -141,6 +141,7 @@ public sealed partial class CampaignSimulator
             yield return sport.Reservation;
             if (sport.Record is { } result) yield return result;
         }
+        foreach (var post in career.Postings ?? []) yield return post.Entry(career).Id;
         foreach (var lease in career.Leases ?? []) yield return lease.Record;
         foreach (var aim in career.Aims ?? []) yield return aim.Record;
         foreach (var name in career.Names ?? []) yield return name.Entry(career).Id;
@@ -204,7 +205,8 @@ public sealed partial class CampaignSimulator
         if (career.Employment == employment) return "That work schedule is already in effect.";
         if (career.AwayShifts().Any(s => s.WorkOn <= _world.CurrentDate &&
             s.Match >= _world.CurrentDate && career.ShiftCurrent(s))) return AwayShift.Locked;
-        if (career.WorkChanges?.LastOrDefault()?.Day == _world.CurrentDate ||
+        if (career.Postings?.LastOrDefault()?.Signed==_world.CurrentDate ||
+            career.WorkChanges?.LastOrDefault()?.Day == _world.CurrentDate ||
             (career.WorkChanges is null && _world.History.Any(item => item.Type == "PersonalEmploymentChanged"
                 && item.Date == _world.CurrentDate && item.RelatedEntityIds.Contains(career.CharacterId.Value))))
             return "You can change your work schedule once a day.";
@@ -270,6 +272,7 @@ public sealed partial class CampaignSimulator
         };
         // Weekend household responsibilities and low family support both take time out of the plan.
         if (day.DayOfWeek == DayOfWeek.Sunday) baseHours -= career.FamilySupport >= 50 ? 2 : 4;
+        if(proposed is null or PersonalEmployment.PartTime) baseHours-=career.CivilHours(day);
         return baseHours + career.MovedHours(day,proposed) - career.ReservedAtHomeOrCollege(day) - career.CommuteHours(day,proposed);
     }
 
