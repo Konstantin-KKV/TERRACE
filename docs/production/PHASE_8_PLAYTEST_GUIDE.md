@@ -288,3 +288,7 @@ Open Council → Group register → Membership. Select Maja Ivanković and Nermi
 ### Try both civilian postings
 
 As Aida, take a four-week job under Work and Match. Check the coming Wednesday in the city after lessons. Try to stay longer at the print table and inspect the next Monday's actual pay. Repeat with the other job and compare availability and money. Change employment before the end of the month and check the old appointment stays closed.
+
+### Remain a member without holding office
+
+From Group and people, step down as Mikhail. Wait a week and return to active duties. Decline leadership, save and try a workshop shift after loading. The successor remains in office. Allowing a future nomination reopens consideration without forcing an election.

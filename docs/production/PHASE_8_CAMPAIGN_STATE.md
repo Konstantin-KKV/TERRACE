@@ -329,3 +329,7 @@ The registers have 169 implemented (104 scoped passes and 65 to recheck), 558 pa
 ## Through 69f5880
 
 246 implemented (187 scoped passes and 59 to recheck), 530 partial, 13 missing and one blocked. 1,537 tests passed. Next check stepping down, returning and declining office.
+
+## Through a974275
+
+246 implemented (190 scoped passes and 56 to recheck), 530 partial, 13 missing and one blocked. 1,540 tests passed. Next connect retired specialists to their real work and follow the consequences for a learner.

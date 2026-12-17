@@ -220,3 +220,4 @@ This history records exact implementation revisions in subsequent evidence commi
 | 79e825c | [Local interviews](../qa/PHASE_8_NERETVA.md) | 418 + 1,111 tests, 16 observer checks and 12 native runs with 114 frames |
 | fd6d0b6 | [Neretva member register](../qa/PHASE_8_NERETVA.md) | 419 + 1,111 tests, 16 observer checks and eight final native passes |
 | 69f5880 | [Civil shifts](../qa/PHASE_8_AWAY_SHIFTS.md) | 419 + 1,118 tests, 16 observer checks, 12 final native runs |
+| a974275 | [Office](../qa/PHASE_8_OFFICE_REPLY.md) | 419 + 1,121 tests, 16 observer checks, 10 native runs and 4 wording rechecks |

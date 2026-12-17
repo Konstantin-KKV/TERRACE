@@ -601,3 +601,5 @@ V563 now includes [personal testimony](../qa/PHASE_8_NERETVA.md) in both Mostar 
 V021 and V366 include all 56 Neretva founders, [optional local artwork and the member disclosure check](../qa/PHASE_8_NERETVA.md). V436 is next for work outside football.
 
 V134 ties civilian occupations to real remaining hours and existing travel. Next verify other routes after stepping down.
+
+V135 closes the scoped refusal, voluntary break and return routes. Continue from P8-442 and P8-444 with retirement work based on actual records.

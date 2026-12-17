@@ -115,3 +115,4 @@ One fictional pilot has a fully signed cultural and civic print comparison. Othe
 - 79e825c · Local interview choices cover five fictional groups. The archive has nine authored first-person texts. Further towns, longer interviews and multi-year editorial changes remain open. Other characters do not yet have full independent life records.
 - fd6d0b6 · All current Neretva opening files have an internal illustration. The low-angle series has too little variety in viewpoint and age. Initials remain the deliberate fallback without the approved local development files.
 - P8-439 still needs wider employment changes including involuntary transitions and longer consequences.
+- A completed shift can move keyboard focus to the next enabled command, sometimes resignation. Check keyboard continuity on the membership page.
