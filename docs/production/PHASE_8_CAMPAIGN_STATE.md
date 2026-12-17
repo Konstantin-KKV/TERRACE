@@ -297,3 +297,7 @@ The registers have 169 implemented (104 scoped passes and 65 to recheck), 558 pa
 ## Through 042cff5
 
 239 implemented (178 scoped passes and 61 to recheck), 534 partial, 16 missing and one blocked. 1,497 tests passed. A reader group in Berlin can organize and mail a separate local programme while the club stand stays on hold.
+
+## Through 2ce5b6d
+
+239 implemented (178 scoped passes and 61 to recheck), 534 partial, 16 missing and one blocked. 1,498 tests passed. Reader portraits, labels and fallback verified. Next check a public editorial decision for the group yearbook.

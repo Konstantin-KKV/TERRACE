@@ -254,3 +254,7 @@ In a Berezina game with seed 99, select Gomel, create a single historical stenci
 ### Programme exchange
 
 Choose Novopolotsk. Open the council minutes and book a story evening. Advance three weeks. Send a copy to Berlin, then keep the existing stand decision. Do this twice. Appoint the keeper under the preferred remittance terms. Give the room a budget of 35, switch to Berlin and arrange a local evening. After two weeks post the Berlin programme back. Switch to Novopolotsk and open the reply from the council after reload.
+
+### Berlin roster
+
+Open the Berlin reading room from the council after the two replies. Check all three seats and the speaking card. Compare the same roster with the developer library disabled. The header should identify Berlin while the club remains Dvina Letters.

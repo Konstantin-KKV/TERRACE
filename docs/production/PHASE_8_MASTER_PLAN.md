@@ -585,3 +585,5 @@ V551 now separates the official country print, historical artwork and personal p
 V551 now uses public statements distinct from private covers. Continue with overseas readers, a changed place of custody, a real community project and member consent.
 
 V041 / V541 / V551 now share local members, tickets, voluntary community spending, letters, a branch vote and a third cultural event. Future work includes independent personal archivist starts and international visits with an eligible travel policy.
+
+V021 / V366 now include three individual Berlin reader illustrations and stable fallbacks. V551 can use the existing yearbook and the actual source programme for group editorial decisions.
