@@ -16,6 +16,7 @@ public static class CityJourneyRegistry
     private static readonly CountryId Serbia = new(new Guid("71000000-0000-0008-0001-000000000001"));
     private static readonly CountryId Kosovo = new(new Guid("71000000-0000-0008-0008-000000000001"));
     private static readonly CountryId Albania = new(new Guid("71000000-0000-0008-0009-000000000001"));
+    private static readonly CountryId Israel = new(new Guid("71000000-0000-0008-000e-000000000001"));
     private static readonly CountryId Italy = new(new Guid("71000000-0000-0008-000d-000000000001"));
     private static readonly CountryId Ukraine = new(new Guid("71000000-0000-0008-000c-000000000001"));
     private static readonly CountryId Turkiye = new(new Guid("71000000-0000-0008-000b-000000000001"));
@@ -28,7 +29,7 @@ public static class CityJourneyRegistry
 
     private static CityPosition Point(int country, int slot, int feature, double latitude, double longitude) =>
         new(new CityId(new Guid($"72000000-0000-0008-{country:x4}-{slot:x12}")),
-            country switch { 1 => Serbia, 2 => Germany, 3 => Belarus, 4 => Bosnia, 5 => Spain, 6 or 7 => UnitedKingdom, 8 => Kosovo, 9 => Albania, 10 => Cyprus, 11 => Turkiye, 12 => Ukraine, 13 => Italy, _ => throw new ArgumentOutOfRangeException(nameof(country)) },
+            country switch { 1 => Serbia, 2 => Germany, 3 => Belarus, 4 => Bosnia, 5 => Spain, 6 or 7 => UnitedKingdom, 8 => Kosovo, 9 => Albania, 10 => Cyprus, 11 => Turkiye, 12 => Ukraine, 13 => Italy, 14 => Israel, _ => throw new ArgumentOutOfRangeException(nameof(country)) },
             feature, latitude, longitude);
 
     public static IReadOnlyDictionary<CityId, CityPosition> Positions { get; } = new CityPosition[]
@@ -149,6 +150,33 @@ public static class CityJourneyRegistry
         Point(13, 34, 3174530, 43.84, 10.50), // Lucca
         Point(13, 35, 2524907, 39.30, 16.25), // Cosenza
         Point(13, 36, 3183089, 43.61, 13.51), // Ancona
+        Point(14, 1, 294801, 32.81, 35.00), // Haifa
+        Point(14, 2, 293655, 32.87, 35.30), // Sakhnin
+        Point(14, 3, 293397, 32.08, 34.78), // Tel Aviv
+        Point(14, 4, 295530, 31.25, 34.79), // Beersheba
+        Point(14, 5, 294071, 32.33, 34.86), // Netanya
+        Point(14, 6, 295629, 31.79, 34.65), // Ashdod
+        Point(14, 7, 293322, 32.79, 35.53), // Tiberias
+        Point(14, 8, 294946, 32.44, 34.90), // Hadera
+        Point(14, 9, 293918, 32.09, 34.89), // Petah Tikva
+        Point(14, 10, 294778, 32.17, 34.83), // Herzliya
+        Point(14, 11, 293788, 32.08, 34.81), // Ramat Gan
+        Point(14, 12, 295721, 32.93, 35.08), // Acre
+        Point(14, 13, 294098, 32.70, 35.30), // Nazareth
+        Point(14, 14, 293286, 32.52, 35.15), // Umm al-Fahm
+        Point(14, 15, 293703, 31.97, 34.79), // Rishon LeZion
+        Point(14, 16, 294514, 32.17, 34.91), // Kfar Saba
+        Point(14, 17, 295740, 32.61, 35.29), // Afula
+        Point(14, 18, 293807, 32.18, 34.87), // Raanana
+        Point(14, 19, 294604, 32.11, 34.98), // Kafr Qasim
+        Point(14, 20, 293768, 31.93, 34.86), // Ramla
+        Point(14, 21, 294421, 31.95, 34.89), // Lod
+        Point(14, 22, 295548, 32.02, 34.75), // Bat Yam
+        Point(14, 23, 294117, 33.01, 35.10), // Nahariya
+        Point(14, 24, 295620, 31.67, 34.57), // Ashkelon
+        Point(14, 25, 293725, 31.89, 34.81), // Rehovot
+        Point(14, 26, 294577, 32.91, 35.30), // Karmiel
+        Point(14, 27, 293222, 31.88, 34.74), // Yavne
         Point(8, 1, 786714, 42.67, 21.17), // Pristina
         Point(8, 2, 786712, 42.21, 20.74), // Prizren
         Point(8, 3, 790674, 42.46, 21.47), // Gjilan
@@ -304,7 +332,7 @@ public static class CityJourneyRegistry
             pair => Estimate(pair.origin, pair.destination)));
 
     public static bool Covers(WorldState world) => world.Countries.ContainsKey(Serbia) || world.Countries.ContainsKey(Germany) || world.Countries.ContainsKey(Belarus) || world.Countries.ContainsKey(Bosnia) || world.Countries.ContainsKey(Spain) || world.Countries.ContainsKey(UnitedKingdom)
-        || world.Countries.ContainsKey(Kosovo) || world.Countries.ContainsKey(Albania) || world.Countries.ContainsKey(Cyprus) || world.Countries.ContainsKey(Turkiye) || world.Countries.ContainsKey(Ukraine) || world.Countries.ContainsKey(Italy);
+        || world.Countries.ContainsKey(Kosovo) || world.Countries.ContainsKey(Albania) || world.Countries.ContainsKey(Cyprus) || world.Countries.ContainsKey(Turkiye) || world.Countries.ContainsKey(Ukraine) || world.Countries.ContainsKey(Italy) || world.Countries.ContainsKey(Israel);
 
     public static CityJourney? Between(CityId origin, CityId destination) =>
         Routes.Value.TryGetValue((origin, destination), out var route) ? route : null;
@@ -330,7 +358,7 @@ public static class CityJourneyRegistry
     public static bool RegularBus(WorldState world, ClubId from, Fixture game)
     {
         var calendar=world.RegisterFor(from)?.Schedule;
-        if(calendar?.IslandPools==true) return true;
+        if(calendar?.IslandPools==true || calendar?.DualPools==true) return true;
         if(game.Kind!=FootballFixtureKind.Club || calendar?.TurnaPlayoff!=true || ForVisitor(world,from,game) is not { } pair) return false;
         return pair.Origin.Id==pair.Destination.Id || !TurnaStop(pair.Origin.Id) || !TurnaStop(pair.Destination.Id);
     }

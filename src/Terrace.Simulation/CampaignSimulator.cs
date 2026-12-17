@@ -332,8 +332,8 @@ public sealed partial class CampaignSimulator
             {
                 foreach (var calendar in _world.Calendars)
                     if (calendar.Cut(_world,date) is { } split)
-                        AddHistory(date,LeagueCalendar.CutRecord,$"{split.DisplayName} · {calendar.Split} / {calendar.TopCount-calendar.Split}",
-                            [split.Id.Value,..split.FixtureIds.Skip(calendar.RegularGames()).Select(id=>id.Value)]);
+                        AddHistory(date,LeagueCalendar.CutRecord,$"{split.DisplayName} · {calendar.PoolSize(split)} / {split.Participants.Count-calendar.PoolSize(split)}",
+                            [split.Id.Value,..split.FixtureIds.Skip(calendar.RegularGames(split)).Select(id=>id.Value)]);
                 var completedToday = CompleteSeasons(date, resolvedToday);
                 seasonsCompleted += completedToday;
                 foreach(var calendar in _world.Calendars)

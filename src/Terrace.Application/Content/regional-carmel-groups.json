@@ -1,0 +1,1052 @@
+[
+  {
+    "slot": 1401,
+    "clubId": "10000000-0000-0008-000e-000000000001",
+    "name": "Spare Key",
+    "cash": 655,
+    "governance": "Democratic",
+    "seat": "the old rope store by the steps",
+    "principle": "Pair each visiting team with a local interpreter",
+    "members": [
+      {
+        "name": "Yael Sagi",
+        "born": "1975-10-24",
+        "status": "Organizer",
+        "skill": "Mentorship"
+      },
+      {
+        "name": "Samir Abboud",
+        "born": "1990-01-07",
+        "status": "ActiveMember",
+        "skill": "CulturalWork"
+      },
+      {
+        "name": "Tamar Naveh",
+        "born": "1994-04-18",
+        "status": "RegularMember",
+        "skill": "CommunityWork"
+      },
+      {
+        "name": "Firas Houri",
+        "born": "2003-07-01",
+        "status": "NewMember",
+        "skill": "Finance"
+      }
+    ]
+  },
+  {
+    "slot": 1402,
+    "clubId": "10000000-0000-0008-000e-000000000002",
+    "name": "Gate of Figs",
+    "cash": 525,
+    "governance": "CollectiveCouncil",
+    "seat": "the back room of the fruit market",
+    "principle": "Print the cup memories under the names chosen by the speakers",
+    "members": [
+      {
+        "name": "Mariam Khalil",
+        "born": "1972-05-05",
+        "status": "Organizer",
+        "skill": "CulturalWork"
+      },
+      {
+        "name": "Rami Bishara",
+        "born": "1987-08-16",
+        "status": "ActiveMember",
+        "skill": "CommunityWork"
+      },
+      {
+        "name": "Dalia Daher",
+        "born": "1999-11-27",
+        "status": "RegularMember",
+        "skill": "Finance"
+      },
+      {
+        "name": "Yusef Asadi",
+        "born": "2000-02-10",
+        "status": "NewMember",
+        "skill": "Logistics"
+      }
+    ]
+  },
+  {
+    "slot": 1403,
+    "clubId": "10000000-0000-0008-000e-000000000003",
+    "name": "Paper Route",
+    "cash": 735,
+    "governance": "Democratic",
+    "seat": "the yard at the tram terminus",
+    "principle": "Let the members audit the cost of each shared journey",
+    "members": [
+      {
+        "name": "Oren Malki",
+        "born": "1977-12-14",
+        "status": "Organizer",
+        "skill": "CommunityWork"
+      },
+      {
+        "name": "Elinor Koren",
+        "born": "1984-03-25",
+        "status": "ActiveMember",
+        "skill": "Finance"
+      },
+      {
+        "name": "Nadav Gil",
+        "born": "1996-06-08",
+        "status": "RegularMember",
+        "skill": "Logistics"
+      },
+      {
+        "name": "Galit Zamir",
+        "born": "2005-09-19",
+        "status": "NewMember",
+        "skill": "Strategy"
+      }
+    ]
+  },
+  {
+    "slot": 1404,
+    "clubId": "10000000-0000-0008-000e-000000000004",
+    "name": "Water Carriers",
+    "cash": 575,
+    "governance": "SingleLeader",
+    "seat": "the workshop at the northern well",
+    "principle": "Set aside a jug for each travelling section",
+    "members": [
+      {
+        "name": "Yotam Azulay",
+        "born": "1974-07-23",
+        "status": "Organizer",
+        "skill": "Finance"
+      },
+      {
+        "name": "Amal Abu Rabi",
+        "born": "1989-10-06",
+        "status": "ActiveMember",
+        "skill": "Logistics"
+      },
+      {
+        "name": "Lior Chen",
+        "born": "1993-01-17",
+        "status": "RegularMember",
+        "skill": "Strategy"
+      },
+      {
+        "name": "Efrat Azulai",
+        "born": "2002-04-28",
+        "status": "NewMember",
+        "skill": "Mentorship"
+      }
+    ]
+  },
+  {
+    "slot": 1405,
+    "clubId": "10000000-0000-0008-000e-000000000005",
+    "name": "Tailwind",
+    "cash": 605,
+    "governance": "CollectiveCouncil",
+    "seat": "the kite bench beside the promenade",
+    "principle": "Keep a repair spool in each stand bag",
+    "members": [
+      {
+        "name": "Maya Livni",
+        "born": "1979-02-04",
+        "status": "Organizer",
+        "skill": "Logistics"
+      },
+      {
+        "name": "Hadas Katz",
+        "born": "1986-05-15",
+        "status": "ActiveMember",
+        "skill": "Strategy"
+      },
+      {
+        "name": "Yoni Zohar",
+        "born": "1998-08-26",
+        "status": "RegularMember",
+        "skill": "Mentorship"
+      },
+      {
+        "name": "Shai Kedem",
+        "born": "1999-11-09",
+        "status": "NewMember",
+        "skill": "CulturalWork"
+      }
+    ]
+  },
+  {
+    "slot": 1406,
+    "clubId": "10000000-0000-0008-000e-000000000006",
+    "name": "Third Berth",
+    "cash": 555,
+    "governance": "SingleLeader",
+    "seat": "the old dispatch counter",
+    "principle": "Read the departure list twice for shift workers",
+    "members": [
+      {
+        "name": "Maxim Tal",
+        "born": "1976-09-13",
+        "status": "Organizer",
+        "skill": "Strategy"
+      },
+      {
+        "name": "Aviva Tzur",
+        "born": "1991-12-24",
+        "status": "ActiveMember",
+        "skill": "Mentorship"
+      },
+      {
+        "name": "Sasha Rubin",
+        "born": "1995-03-07",
+        "status": "RegularMember",
+        "skill": "CulturalWork"
+      },
+      {
+        "name": "Dan Harel",
+        "born": "2004-06-18",
+        "status": "NewMember",
+        "skill": "CommunityWork"
+      }
+    ]
+  },
+  {
+    "slot": 1407,
+    "clubId": "10000000-0000-0008-000e-000000000007",
+    "name": "Six Oars",
+    "cash": 445,
+    "governance": "Democratic",
+    "seat": "the boathouse above the steps",
+    "principle": "Rotate the travelling drum between six rowing crews",
+    "members": [
+      {
+        "name": "Sivan Dor",
+        "born": "1973-04-22",
+        "status": "Organizer",
+        "skill": "Mentorship"
+      },
+      {
+        "name": "Uri Raz",
+        "born": "1988-07-05",
+        "status": "ActiveMember",
+        "skill": "CulturalWork"
+      },
+      {
+        "name": "Noga Vaknin",
+        "born": "2000-10-16",
+        "status": "RegularMember",
+        "skill": "CommunityWork"
+      },
+      {
+        "name": "Oded Hen",
+        "born": "2001-01-27",
+        "status": "NewMember",
+        "skill": "Finance"
+      }
+    ]
+  },
+  {
+    "slot": 1408,
+    "clubId": "10000000-0000-0008-000e-000000000008",
+    "name": "Fold Seven",
+    "cash": 495,
+    "governance": "CollectiveCouncil",
+    "seat": "the binder room near the paper store",
+    "principle": "Recycle offcuts for the family programme",
+    "members": [
+      {
+        "name": "Gilad Regev",
+        "born": "1978-11-03",
+        "status": "Organizer",
+        "skill": "CulturalWork"
+      },
+      {
+        "name": "Shira Noy",
+        "born": "1985-02-14",
+        "status": "ActiveMember",
+        "skill": "CommunityWork"
+      },
+      {
+        "name": "Noam Paz",
+        "born": "1997-05-25",
+        "status": "RegularMember",
+        "skill": "Finance"
+      },
+      {
+        "name": "Liat Ezra",
+        "born": "2006-08-08",
+        "status": "NewMember",
+        "skill": "Logistics"
+      }
+    ]
+  },
+  {
+    "slot": 1409,
+    "clubId": "10000000-0000-0008-000e-000000000009",
+    "name": "First Basket",
+    "cash": 585,
+    "governance": "SingleLeader",
+    "seat": "the store beside the citrus scales",
+    "principle": "Use the first basket sale for accessible seats",
+    "members": [
+      {
+        "name": "Naama Segal",
+        "born": "1975-06-12",
+        "status": "Organizer",
+        "skill": "CommunityWork"
+      },
+      {
+        "name": "Yuval Tal",
+        "born": "1990-09-23",
+        "status": "ActiveMember",
+        "skill": "Finance"
+      },
+      {
+        "name": "Eli Ziv",
+        "born": "1994-12-06",
+        "status": "RegularMember",
+        "skill": "Logistics"
+      },
+      {
+        "name": "Rona Meron",
+        "born": "2003-03-17",
+        "status": "NewMember",
+        "skill": "Strategy"
+      }
+    ]
+  },
+  {
+    "slot": 1410,
+    "clubId": "10000000-0000-0008-000e-00000000000a",
+    "name": "Shell Line",
+    "cash": 510,
+    "governance": "Democratic",
+    "seat": "the low table outside the sail loft",
+    "principle": "Pay the beach crew before ordering new cloth",
+    "members": [
+      {
+        "name": "Gadi Shalev",
+        "born": "1972-01-21",
+        "status": "Organizer",
+        "skill": "Finance"
+      },
+      {
+        "name": "Elad Kfir",
+        "born": "1987-04-04",
+        "status": "ActiveMember",
+        "skill": "Logistics"
+      },
+      {
+        "name": "Adi Carmi",
+        "born": "1999-07-15",
+        "status": "RegularMember",
+        "skill": "Strategy"
+      },
+      {
+        "name": "Dana Bar",
+        "born": "2000-10-26",
+        "status": "NewMember",
+        "skill": "Mentorship"
+      }
+    ]
+  },
+  {
+    "slot": 1411,
+    "clubId": "10000000-0000-0008-000e-00000000000b",
+    "name": "Light Check",
+    "cash": 540,
+    "governance": "CollectiveCouncil",
+    "seat": "the repair table in the school hall",
+    "principle": "Test the reading lights before an evening match",
+    "members": [
+      {
+        "name": "Moran Golan",
+        "born": "1977-08-02",
+        "status": "Organizer",
+        "skill": "Logistics"
+      },
+      {
+        "name": "Hila Shamir",
+        "born": "1984-11-13",
+        "status": "ActiveMember",
+        "skill": "Strategy"
+      },
+      {
+        "name": "Arnon Dror",
+        "born": "1996-02-24",
+        "status": "RegularMember",
+        "skill": "Mentorship"
+      },
+      {
+        "name": "Ari Sade",
+        "born": "2005-05-07",
+        "status": "NewMember",
+        "skill": "CulturalWork"
+      }
+    ]
+  },
+  {
+    "slot": 1412,
+    "clubId": "10000000-0000-0008-000e-00000000000c",
+    "name": "Lantern Arch",
+    "cash": 475,
+    "governance": "Democratic",
+    "seat": "the bookstall under the stone stair",
+    "principle": "Invite the guest editor to read a harbour story",
+    "members": [
+      {
+        "name": "Nabil Musa",
+        "born": "1974-03-11",
+        "status": "Organizer",
+        "skill": "Strategy"
+      },
+      {
+        "name": "Lina Mansur",
+        "born": "1989-06-22",
+        "status": "ActiveMember",
+        "skill": "Mentorship"
+      },
+      {
+        "name": "Assaf Vardi",
+        "born": "1993-09-05",
+        "status": "RegularMember",
+        "skill": "CulturalWork"
+      },
+      {
+        "name": "Rana Saleh",
+        "born": "2002-12-16",
+        "status": "NewMember",
+        "skill": "CommunityWork"
+      }
+    ]
+  },
+  {
+    "slot": 1413,
+    "clubId": "10000000-0000-0008-000e-00000000000d",
+    "name": "Late Runner",
+    "cash": 615,
+    "governance": "SingleLeader",
+    "seat": "the bottom landing at the cable stop",
+    "principle": "Publish the walk back from the station on every ticket",
+    "members": [
+      {
+        "name": "Tali Barak",
+        "born": "1979-10-20",
+        "status": "Organizer",
+        "skill": "Mentorship"
+      },
+      {
+        "name": "Idan Kochav",
+        "born": "1986-01-03",
+        "status": "ActiveMember",
+        "skill": "CulturalWork"
+      },
+      {
+        "name": "Eyal Haim",
+        "born": "1998-04-14",
+        "status": "RegularMember",
+        "skill": "CommunityWork"
+      },
+      {
+        "name": "Ronit Dayan",
+        "born": "1999-07-25",
+        "status": "NewMember",
+        "skill": "Finance"
+      }
+    ]
+  },
+  {
+    "slot": 1414,
+    "clubId": "10000000-0000-0008-000e-00000000000e",
+    "name": "Mitre Corner",
+    "cash": 785,
+    "governance": "CollectiveCouncil",
+    "seat": "the joinery off the old square",
+    "principle": "Keep a separate ballot for every change in membership dues",
+    "members": [
+      {
+        "name": "Noa Sinai",
+        "born": "1976-05-01",
+        "status": "Organizer",
+        "skill": "CulturalWork"
+      },
+      {
+        "name": "Tomer Ram",
+        "born": "1991-08-12",
+        "status": "ActiveMember",
+        "skill": "CommunityWork"
+      },
+      {
+        "name": "Yarden Ben Ami",
+        "born": "1995-11-23",
+        "status": "RegularMember",
+        "skill": "Finance"
+      },
+      {
+        "name": "Moran Hillel",
+        "born": "2004-02-06",
+        "status": "NewMember",
+        "skill": "Logistics"
+      }
+    ]
+  },
+  {
+    "slot": 1415,
+    "clubId": "10000000-0000-0008-000e-00000000000f",
+    "name": "The Blue Bench",
+    "cash": 430,
+    "governance": "Democratic",
+    "seat": "the blue bench behind the bakery",
+    "principle": "Ask the author how to credit a translation",
+    "members": [
+      {
+        "name": "Laila Nassar",
+        "born": "1973-12-10",
+        "status": "Organizer",
+        "skill": "CommunityWork"
+      },
+      {
+        "name": "Avi Lapid",
+        "born": "1988-03-21",
+        "status": "ActiveMember",
+        "skill": "Finance"
+      },
+      {
+        "name": "Nour Salim",
+        "born": "2000-06-04",
+        "status": "RegularMember",
+        "skill": "Logistics"
+      },
+      {
+        "name": "Fadi Awad",
+        "born": "2001-09-15",
+        "status": "NewMember",
+        "skill": "Strategy"
+      }
+    ]
+  },
+  {
+    "slot": 1416,
+    "clubId": "10000000-0000-0008-000e-000000000010",
+    "name": "Clay Letters",
+    "cash": 425,
+    "governance": "CollectiveCouncil",
+    "seat": "the upstairs pottery room",
+    "principle": "Press a date tile for the first visit of every season",
+    "members": [
+      {
+        "name": "Majd Hamed",
+        "born": "1978-07-19",
+        "status": "Organizer",
+        "skill": "Finance"
+      },
+      {
+        "name": "Ruba Masri",
+        "born": "1985-10-02",
+        "status": "ActiveMember",
+        "skill": "Logistics"
+      },
+      {
+        "name": "Adnan Mahameed",
+        "born": "1997-01-13",
+        "status": "RegularMember",
+        "skill": "Strategy"
+      },
+      {
+        "name": "Alia Younis",
+        "born": "2006-04-24",
+        "status": "NewMember",
+        "skill": "Mentorship"
+      }
+    ]
+  },
+  {
+    "slot": 1417,
+    "clubId": "10000000-0000-0008-000e-000000000011",
+    "name": "Oak Circle",
+    "cash": 475,
+    "governance": "SingleLeader",
+    "seat": "the old cooperage across the road",
+    "principle": "Let everyone who carried a barrel sign the event book",
+    "members": [
+      {
+        "name": "Yaara Livne",
+        "born": "1975-02-28",
+        "status": "Organizer",
+        "skill": "Logistics"
+      },
+      {
+        "name": "Roee Harari",
+        "born": "1990-05-11",
+        "status": "ActiveMember",
+        "skill": "Strategy"
+      },
+      {
+        "name": "Chen Goren",
+        "born": "1994-08-22",
+        "status": "RegularMember",
+        "skill": "Mentorship"
+      },
+      {
+        "name": "Omer Sasson",
+        "born": "2003-11-05",
+        "status": "NewMember",
+        "skill": "CulturalWork"
+      }
+    ]
+  },
+  {
+    "slot": 1418,
+    "clubId": "10000000-0000-0008-000e-000000000012",
+    "name": "Green Ledger",
+    "cash": 495,
+    "governance": "Democratic",
+    "seat": "the tool shed facing the cypresses",
+    "principle": "Record every donated tool in an open ledger",
+    "members": [
+      {
+        "name": "Ariel Hod",
+        "born": "1972-09-09",
+        "status": "Organizer",
+        "skill": "Strategy"
+      },
+      {
+        "name": "Nili Barzilai",
+        "born": "1987-12-20",
+        "status": "ActiveMember",
+        "skill": "Mentorship"
+      },
+      {
+        "name": "Amos Amit",
+        "born": "1999-03-03",
+        "status": "RegularMember",
+        "skill": "CulturalWork"
+      },
+      {
+        "name": "Reut Lavi",
+        "born": "2000-06-14",
+        "status": "NewMember",
+        "skill": "CommunityWork"
+      }
+    ]
+  },
+  {
+    "slot": 1419,
+    "clubId": "10000000-0000-0008-000e-000000000013",
+    "name": "Last Bell",
+    "cash": 430,
+    "governance": "CollectiveCouncil",
+    "seat": "the luggage shed behind the footbridge",
+    "principle": "Hold the bus until the walking party arrives",
+    "members": [
+      {
+        "name": "Orna Sela",
+        "born": "1977-04-18",
+        "status": "Organizer",
+        "skill": "Mentorship"
+      },
+      {
+        "name": "Nadav Stern",
+        "born": "1984-07-01",
+        "status": "ActiveMember",
+        "skill": "CulturalWork"
+      },
+      {
+        "name": "Asaf Peled",
+        "born": "1996-10-12",
+        "status": "RegularMember",
+        "skill": "CommunityWork"
+      },
+      {
+        "name": "Yael Meir",
+        "born": "2005-01-23",
+        "status": "NewMember",
+        "skill": "Finance"
+      }
+    ]
+  },
+  {
+    "slot": 1420,
+    "clubId": "10000000-0000-0008-000e-000000000014",
+    "name": "Second Chain",
+    "cash": 455,
+    "governance": "Democratic",
+    "seat": "the covered cycle rack",
+    "principle": "Set the price of repairs at the monthly assembly",
+    "members": [
+      {
+        "name": "Roni Hadar",
+        "born": "1974-11-27",
+        "status": "Organizer",
+        "skill": "CulturalWork"
+      },
+      {
+        "name": "Itay Uri",
+        "born": "1989-02-10",
+        "status": "ActiveMember",
+        "skill": "CommunityWork"
+      },
+      {
+        "name": "Neta Shahar",
+        "born": "1993-05-21",
+        "status": "RegularMember",
+        "skill": "Finance"
+      },
+      {
+        "name": "Elior Nir",
+        "born": "2002-08-04",
+        "status": "NewMember",
+        "skill": "Logistics"
+      }
+    ]
+  },
+  {
+    "slot": 1421,
+    "clubId": "10000000-0000-0008-000e-000000000015",
+    "name": "North Steps",
+    "cash": 405,
+    "governance": "CollectiveCouncil",
+    "seat": "the shelter below the terraces",
+    "principle": "Offer a quiet table for the evening readers",
+    "members": [
+      {
+        "name": "Samer Taha",
+        "born": "1979-06-08",
+        "status": "Organizer",
+        "skill": "CommunityWork"
+      },
+      {
+        "name": "Iman Issa",
+        "born": "1986-09-19",
+        "status": "ActiveMember",
+        "skill": "Finance"
+      },
+      {
+        "name": "Walid Razi",
+        "born": "1998-12-02",
+        "status": "RegularMember",
+        "skill": "Logistics"
+      },
+      {
+        "name": "Hala Radi",
+        "born": "1999-03-13",
+        "status": "NewMember",
+        "skill": "Strategy"
+      }
+    ]
+  },
+  {
+    "slot": 1422,
+    "clubId": "10000000-0000-0008-000e-000000000016",
+    "name": "Equal Weights",
+    "cash": 390,
+    "governance": "SingleLeader",
+    "seat": "the long table between the stalls",
+    "principle": "Settle both sides of the matchday market bill together",
+    "members": [
+      {
+        "name": "Yulia Dan",
+        "born": "1976-01-17",
+        "status": "Organizer",
+        "skill": "Finance"
+      },
+      {
+        "name": "Mazen Khoury",
+        "born": "1991-04-28",
+        "status": "ActiveMember",
+        "skill": "Logistics"
+      },
+      {
+        "name": "Tal Shani",
+        "born": "1995-07-11",
+        "status": "RegularMember",
+        "skill": "Strategy"
+      },
+      {
+        "name": "Abeer Daoud",
+        "born": "2004-10-22",
+        "status": "NewMember",
+        "skill": "Mentorship"
+      }
+    ]
+  },
+  {
+    "slot": 1423,
+    "clubId": "10000000-0000-0008-000e-000000000017",
+    "name": "Switch Keys",
+    "cash": 425,
+    "governance": "Democratic",
+    "seat": "the model railway club room",
+    "principle": "Alternate travel leaders at each junction",
+    "members": [
+      {
+        "name": "Yair Even",
+        "born": "1973-08-26",
+        "status": "Organizer",
+        "skill": "Logistics"
+      },
+      {
+        "name": "Suha Ali",
+        "born": "1988-11-09",
+        "status": "ActiveMember",
+        "skill": "Strategy"
+      },
+      {
+        "name": "Adel Sharif",
+        "born": "2000-02-20",
+        "status": "RegularMember",
+        "skill": "Mentorship"
+      },
+      {
+        "name": "Dikla Adi",
+        "born": "2001-05-03",
+        "status": "NewMember",
+        "skill": "CulturalWork"
+      }
+    ]
+  },
+  {
+    "slot": 1424,
+    "clubId": "10000000-0000-0008-000e-000000000018",
+    "name": "Blue Rope",
+    "cash": 405,
+    "governance": "CollectiveCouncil",
+    "seat": "the tackle stall by the pier",
+    "principle": "Return the shared flags washed after seaside matches",
+    "members": [
+      {
+        "name": "Etan Shavit",
+        "born": "1978-03-07",
+        "status": "Organizer",
+        "skill": "Strategy"
+      },
+      {
+        "name": "Miri Dar",
+        "born": "1985-06-18",
+        "status": "ActiveMember",
+        "skill": "Mentorship"
+      },
+      {
+        "name": "Sofia Ron",
+        "born": "1997-09-01",
+        "status": "RegularMember",
+        "skill": "CulturalWork"
+      },
+      {
+        "name": "Ran Kedem",
+        "born": "2006-12-12",
+        "status": "NewMember",
+        "skill": "CommunityWork"
+      }
+    ]
+  },
+  {
+    "slot": 1425,
+    "clubId": "10000000-0000-0008-000e-000000000019",
+    "name": "Two Banks",
+    "cash": 435,
+    "governance": "Democratic",
+    "seat": "the meeting room by the footbridge",
+    "principle": "Cover the crossing costs of a visiting choir",
+    "members": [
+      {
+        "name": "Simcha Levi",
+        "born": "1975-10-16",
+        "status": "Organizer",
+        "skill": "Mentorship"
+      },
+      {
+        "name": "Ayelet Keshet",
+        "born": "1990-01-27",
+        "status": "ActiveMember",
+        "skill": "CulturalWork"
+      },
+      {
+        "name": "Yarden Moshe",
+        "born": "1994-04-10",
+        "status": "RegularMember",
+        "skill": "CommunityWork"
+      },
+      {
+        "name": "Sagi Vered",
+        "born": "2003-07-21",
+        "status": "NewMember",
+        "skill": "Finance"
+      }
+    ]
+  },
+  {
+    "slot": 1426,
+    "clubId": "10000000-0000-0008-000e-00000000001a",
+    "name": "West Window",
+    "cash": 470,
+    "governance": "SingleLeader",
+    "seat": "the window above the boat workshop",
+    "principle": "Hang the archive prints away from the salt spray",
+    "members": [
+      {
+        "name": "Yosef Arzi",
+        "born": "1972-05-25",
+        "status": "Organizer",
+        "skill": "CulturalWork"
+      },
+      {
+        "name": "Yana Lev",
+        "born": "1987-08-08",
+        "status": "ActiveMember",
+        "skill": "CommunityWork"
+      },
+      {
+        "name": "Shimon Naim",
+        "born": "1999-11-19",
+        "status": "RegularMember",
+        "skill": "Finance"
+      },
+      {
+        "name": "Chen Nitzan",
+        "born": "2000-02-02",
+        "status": "NewMember",
+        "skill": "Logistics"
+      }
+    ]
+  },
+  {
+    "slot": 1427,
+    "clubId": "10000000-0000-0008-000e-00000000001b",
+    "name": "Six Crates",
+    "cash": 435,
+    "governance": "CollectiveCouncil",
+    "seat": "the floor by the fruit crates",
+    "principle": "Weigh each donation before packing the bus",
+    "members": [
+      {
+        "name": "Yotam Bahar",
+        "born": "1977-12-06",
+        "status": "Organizer",
+        "skill": "CommunityWork"
+      },
+      {
+        "name": "Naomi Doron",
+        "born": "1984-03-17",
+        "status": "ActiveMember",
+        "skill": "Finance"
+      },
+      {
+        "name": "Elinor Gad",
+        "born": "1996-06-28",
+        "status": "RegularMember",
+        "skill": "Logistics"
+      },
+      {
+        "name": "Roi Zakin",
+        "born": "2005-09-11",
+        "status": "NewMember",
+        "skill": "Strategy"
+      }
+    ]
+  },
+  {
+    "slot": 1428,
+    "clubId": "10000000-0000-0008-000e-00000000001c",
+    "name": "Round Table",
+    "cash": 415,
+    "governance": "Democratic",
+    "seat": "the stone bench by the cycle path",
+    "principle": "Seat visiting readers inside the circle",
+    "members": [
+      {
+        "name": "Yaron Magen",
+        "born": "1974-07-15",
+        "status": "Organizer",
+        "skill": "Finance"
+      },
+      {
+        "name": "Ilana Carmel",
+        "born": "1989-10-26",
+        "status": "ActiveMember",
+        "skill": "Logistics"
+      },
+      {
+        "name": "Nitzan Raviv",
+        "born": "1993-01-09",
+        "status": "RegularMember",
+        "skill": "Strategy"
+      },
+      {
+        "name": "Alon Dagan",
+        "born": "2002-04-20",
+        "status": "NewMember",
+        "skill": "Mentorship"
+      }
+    ]
+  },
+  {
+    "slot": 1429,
+    "clubId": "10000000-0000-0008-000e-00000000001d",
+    "name": "Corner Piece",
+    "cash": 400,
+    "governance": "CollectiveCouncil",
+    "seat": "the restorer’s table on the second floor",
+    "principle": "Reserve a tile for the newest member at each winter gathering",
+    "members": [
+      {
+        "name": "Avital Lahav",
+        "born": "1979-02-24",
+        "status": "Organizer",
+        "skill": "Logistics"
+      },
+      {
+        "name": "Ben Dov",
+        "born": "1986-05-07",
+        "status": "ActiveMember",
+        "skill": "Strategy"
+      },
+      {
+        "name": "Shani Shalom",
+        "born": "1998-08-18",
+        "status": "RegularMember",
+        "skill": "Mentorship"
+      },
+      {
+        "name": "Amit Yagil",
+        "born": "1999-11-01",
+        "status": "NewMember",
+        "skill": "CulturalWork"
+      }
+    ]
+  },
+  {
+    "slot": 1430,
+    "clubId": "10000000-0000-0008-000e-00000000001e",
+    "name": "Night Repair",
+    "cash": 455,
+    "governance": "SingleLeader",
+    "seat": "the first aid room beside the pipe yard",
+    "principle": "Keep a spare seat for the repair volunteer",
+    "members": [
+      {
+        "name": "Shai Amiel",
+        "born": "1976-09-05",
+        "status": "Organizer",
+        "skill": "Strategy"
+      },
+      {
+        "name": "Alina Gold",
+        "born": "1991-12-16",
+        "status": "ActiveMember",
+        "skill": "Mentorship"
+      },
+      {
+        "name": "Ofer Rami",
+        "born": "1995-03-27",
+        "status": "RegularMember",
+        "skill": "CulturalWork"
+      },
+      {
+        "name": "Maya Kesari",
+        "born": "2004-06-10",
+        "status": "NewMember",
+        "skill": "CommunityWork"
+      }
+    ]
+  }
+]

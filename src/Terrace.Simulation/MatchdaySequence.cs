@@ -40,7 +40,7 @@ public sealed partial class CampaignSimulator
     private static (int Rank,int Gap,int Rounds)? TopSixRace(ClubId club,LeagueSeason season,
         Fixture game,LeagueCalendar? rules,IEnumerable<Fixture> matches)
     {
-        if(rules is not {TopCount:12 or 10 or 14,Split:6} || !rules.UsesPools(season)) return null;
+        if(rules is not {TopCount:12 or 10 or 14,Split:6} || rules.FeederPools(season) || !rules.UsesPools(season)) return null;
         int n=rules.RegularGames();
         if(!season.FixtureIds.Skip(n-rules.TopCount).Take(rules.TopCount).Contains(game.Id)) return null;
         var regular=season with {FixtureIds=season.FixtureIds.Take(n).ToArray()};
@@ -72,7 +72,7 @@ public sealed partial class CampaignSimulator
             if(TopSixRace(group.ClubId,season,game,rules,matches)!=null) return FixturePressure.TopSix;
             // Before the cut, the final regular round still leaves pool games ahead.
             // A review after the draw must give the same answer as the original forecast.
-            if (rules?.UsesPools(season)==true && !rules.AlreadyDrawn(season)) left += rules.Split-1;
+            if (rules?.UsesPools(season)==true && !rules.AlreadyDrawn(season)) left += rules.PoolSize(season)-1;
             var table = LeagueTable.Project(season, matches.Where(f => f.Date < game.Date));
             var us = table.FirstOrDefault(t => t.ClubId == group.ClubId);
             if (left is 1 or 2 && us is { Played: >= 2 })
@@ -90,7 +90,7 @@ public sealed partial class CampaignSimulator
                         return Math.Abs(us.Points-other.Points) <= LeagueTable.PointsForWin * left;
                     }
                     int down = season.Participants.Count == rules.TopCount ? rules.Down : rules.Up;
-                    if (lowerTier && Contested(rules.Up)) return FixturePressure.Promotion;
+                    if (lowerTier && (pools==null || pools.Contains(group.ClubId)) && Contested(rules.Up)) return FixturePressure.Promotion;
                     if (!lowerTier && (pools == null || pools.Contains(group.ClubId)) && Contested(1))
                         return FixturePressure.Title;
                     if (!lowerTier && (pools == null || !pools.Contains(group.ClubId)) && Contested(table.Count-down))

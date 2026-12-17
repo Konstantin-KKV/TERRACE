@@ -6,6 +6,7 @@ namespace Terrace.Core;
 public sealed partial record LeagueCalendar(int Code, Guid Lower, string TopName, string FeederName, int TopCount,
     int Split, int Down, int Up, DateOnly[] TopDates, DateOnly[] FeederDates)
 {
+    public const string Carmel = "terrace-carmel";
     public const string Mesaoria = "terrace-mesaoria";
     public const string LocalBus = "shared-bus";
     public const string BusFare = "Reserved bus seats";
@@ -15,7 +16,11 @@ public sealed partial record LeagueCalendar(int Code, Guid Lower, string TopName
     private const int Epoch = 2026;
     private static int Games(int count) => count * (count - 1);
     private bool CalendarYear => Code == 3;
-    private bool AnnualSplit => Code is 6 or 7 or 9 or 10;
+    private bool AnnualSplit => Code is 6 or 7 or 9 or 10 or 14;
+    public bool DualPools => Code==14;
+    public bool FeederPools(LeagueSeason season) => DualPools && season.CompetitionId==Second;
+    public int PoolSize(LeagueSeason season) => FeederPools(season) ? 8 : Split;
+    public int RegularGames(LeagueSeason season) => FeederPools(season) ? Games(16) : RegularGames();
     public bool IslandPools => Code==10;
     public bool HalfCarry => Code==9;
     public int RegularRounds() => Cycles(true)*(TopCount-1);
@@ -23,9 +28,9 @@ public sealed partial record LeagueCalendar(int Code, Guid Lower, string TopName
     private int Cycles(bool upper) => !upper ? 2 : Code is 4 or 8 ? 4 : Code is 6 or 7 or 9 ? 3 : 2;
     public int RegularGames() => Games(TopCount)*Cycles(true)/2;
 
-    public bool UsesPools(LeagueSeason season) => Split>0 && season.CompetitionId==Upper &&
+    public bool UsesPools(LeagueSeason season) => FeederPools(season) || Split>0 && season.CompetitionId==Upper &&
         (AnnualSplit || season.Id==Id(Epoch,true));
-    public bool AlreadyDrawn(LeagueSeason season) => UsesPools(season) && season.FixtureIds.Count>RegularGames();
+    public bool AlreadyDrawn(LeagueSeason season) => UsesPools(season) && season.FixtureIds.Count>RegularGames(season);
     private DateOnly RoundDate(int year,int index) =>
         FirstRound(year,true).AddDays(TopDates[index].DayNumber-TopDates[0].DayNumber);
     public CompetitionId Upper => new(new Guid($"77000000-0000-0008-{Code:x4}-000000000001"));
@@ -39,15 +44,19 @@ public sealed partial record LeagueCalendar(int Code, Guid Lower, string TopName
             && days.SequenceEqual(days.Distinct().Order());
         if (pack.Regions.Count != 1 || (Code,pack.Key) is not
             ((1,"terrace-danube") or (2,"terrace-rhine") or (3,"terrace-berezina") or (4,"terrace-neretva") or (5,"terrace-ibai")
-             or (6,"terrace-firth") or (7,"terrace-lough") or (8,"terrace-drini") or (9,"terrace-lana") or (10,"terrace-mesaoria") or (11,"terrace-turna") or (12,"terrace-vatra") or (13,"terrace-filigrana"))
+             or (6,"terrace-firth") or (7,"terrace-lough") or (8,"terrace-drini") or (9,"terrace-lana") or (10,"terrace-mesaoria") or (11,"terrace-turna") or (12,"terrace-vatra") or (13,"terrace-filigrana") or (14,"terrace-carmel"))
             || pack.Regions[0].Competition != Upper.Value || Lower == Guid.Empty || Second == Upper
             || string.IsNullOrWhiteSpace(TopName) || string.IsNullOrWhiteSpace(FeederName))
             throw new InvalidDataException("Invalid country calendar.");
         var feeder = pack.Regions[0].Memberships.Length - TopCount;
-        var extra = HalfCarry || IslandPools ? 10 : Split == 0 ? 0 : Math.Max(Split,TopCount-Split) - 1;
+        var extra = HalfCarry || IslandPools || DualPools ? 10 : Split == 0 ? 0 : Math.Max(Split,TopCount-Split) - 1;
         if (TopCount is < 4 or > 32 || feeder is < 4 or > 32 || (TopCount | feeder | Split) % 2 != 0
             || (Split != 0 && (Split < 2 || Split > TopCount-2)) || Down < 1 || Up < 1 || Down > TopCount-Split
             || Up >= feeder || Up > Down || (Down-Up) % 2 != 0 || TopCount-Down+Up < 4
+            || DualPools && (TopCount!=14 || feeder!=16 || Split!=6 || Up!=2 || Down!=2 ||
+                TopDates is not {Length:36} || FeederDates is not {Length:37} ||
+                TopDates[25].Year!=Epoch+1 || FeederDates[29].Year!=Epoch+1 || TopDates[25]>=FeederDates[29] ||
+                TopDates[0].DayOfWeek!=DayOfWeek.Saturday || FeederDates[0]!=TopDates[0].AddDays(-1))
             || ItalianPlayoff && (TopCount!=20 || feeder!=20 || Split!=0 || Up!=3 || Down!=3 ||
                 TopDates is not {Length:38} || FeederDates is not {Length:38} ||
                 TopDates[^1].DayNumber-FeederDates[^1].DayNumber!=22)
@@ -67,7 +76,7 @@ public sealed partial record LeagueCalendar(int Code, Guid Lower, string TopName
                 TopDates==null || FeederDates==null ||
                 TopDates.Concat(FeederDates).Any(d=>d.DayOfWeek!=DayOfWeek.Sunday))
             || Code is 4 or 8 && (TopCount!=10 || Split!=0 || Up!=2 || Down!=2)
-            || !Dates(TopDates, Cycles(true) * (TopCount-1) + extra) || !Dates(FeederDates, 2 * (feeder-1)))
+            || !Dates(TopDates, Cycles(true) * (TopCount-1) + extra) || !Dates(FeederDates, 2 * (feeder-1)+(DualPools ? 7 : 0)))
             throw new InvalidDataException("Invalid opening rounds or tier change.");
     }
 
@@ -101,17 +110,19 @@ public sealed partial record LeagueCalendar(int Code, Guid Lower, string TopName
             var id when id==new Guid("77000000-0000-0008-0006-000000000001")=>"terrace-firth",
             var id when id==new Guid("77000000-0000-0008-0007-000000000001")=>"terrace-lough",
             var id when id==new Guid("77000000-0000-0008-000a-000000000001")=>"terrace-mesaoria",
+            var id when id==new Guid("77000000-0000-0008-000e-000000000001") ||
+                id==new Guid("77000000-0000-0008-000e-000000000002")=>Carmel,
             var id when id==Lana.Value=>"terrace-lana",
             _=>null
         };
         if(key==null) return null;
         var rule=CircuitRegister.For(key).Schedule!;
         if(!rule.AlreadyDrawn(season)) return null;
-        var opening=season with {FixtureIds=season.FixtureIds.Take(rule.RegularGames()).ToArray()};
+        var opening=season with {FixtureIds=season.FixtureIds.Take(rule.RegularGames(season)).ToArray()};
         var ids=opening.FixtureIds.ToHashSet();
         var regular=fixtures.Where(f=>ids.Contains(f.Id) && f.Result!=null).ToArray();
         if(regular.Length!=ids.Count) return null;
-        return Places(opening,regular).Take(rule.Split).ToHashSet();
+        return Places(opening,regular).Take(rule.PoolSize(season)).ToHashSet();
     }
 
     private IEnumerable<Fixture> Draw(ClubId[] clubs, DateOnly[] days, int year, int stage, bool mirror)
@@ -143,7 +154,7 @@ public sealed partial record LeagueCalendar(int Code, Guid Lower, string TopName
     {
         // Shift both divisions together. Otherwise Sunday and Saturday can shift by
         // different weeks and give the lower division too little time for the final.
-        if ((TurnaPlayoff || ItalianPlayoff) && !upper) return FirstRound(year,true).AddDays(FeederDates[0].DayNumber-TopDates[0].DayNumber);
+        if ((TurnaPlayoff || ItalianPlayoff || DualPools) && !upper) return FirstRound(year,true).AddDays(FeederDates[0].DayNumber-TopDates[0].DayNumber);
         var anchor = (upper ? TopDates : FeederDates)[0];
         var start = CalendarYear && year > Epoch
             ? new DateOnly(year,upper ? 3 : 4,upper ? 20 : 2)
@@ -261,11 +272,21 @@ public sealed partial record LeagueCalendar(int Code, Guid Lower, string TopName
     private Fixture[] Pools(LeagueSeason original,Fixture[] games,int year)
     {
         var order = Places(original,games);
+        if(FeederPools(original))
+        {
+            // Promotion and lower sections freeze independently of the 14-team
+            // division. Stages five and six keep both histories disjoint.
+            var start=FirstRound(year,false);
+            var remaining=FeederDates.Skip(30).Select(day=>
+                start.AddDays(day.DayNumber-FeederDates[0].DayNumber)).ToArray();
+            return Draw(order[..8],remaining,year,5,false).Concat(Draw(order[8..],remaining,year,6,false))
+                .OrderBy(f=>f.Date).ToArray();
+        }
         var days = TopDates.Skip(Cycles(true)*(TopCount-1))
             .Select(d=>FirstRound(year,true).AddDays(d.DayNumber-TopDates[0].DayNumber)).ToArray();
         Fixture[] Section(ClubId[] participants,int stage)
         {
-            if(IslandPools)
+            if(IslandPools || DualPools)
             {
                 // All regular points count. Only the title section plays return
                 // legs. Spread the lower seven rounds over the same date window.
@@ -299,12 +320,14 @@ public sealed partial record LeagueCalendar(int Code, Guid Lower, string TopName
     {
         if(Split==0) return null;
         int year=AnnualSplit ? on.Year-1 : Epoch;
-        if(year<Epoch || on!=RoundDate(year,Cycles(true)*(TopCount-1)-1)) return null;
-        var season=world.Seasons.Single(s=>s.Id==Id(year,true));
-        if(season.FixtureIds.Count!=RegularGames()) return null;
+        if(year<Epoch) return null;
+        bool lower=DualPools && on==FirstRound(year,false).AddDays(FeederDates[29].DayNumber-FeederDates[0].DayNumber);
+        if(!lower && on!=RoundDate(year,Cycles(true)*(TopCount-1)-1)) return null;
+        var season=world.Seasons.Single(s=>s.Id==Id(year,!lower));
+        if(season.FixtureIds.Count!=RegularGames(season)) return null;
         var ids=season.FixtureIds.ToHashSet();
         var regular=world.Fixtures.Where(f=>ids.Contains(f.Id)).ToArray();
-        if(regular.Length!=RegularGames() || regular.Any(f=>f.Result==null)) return null;
+        if(regular.Length!=RegularGames(season) || regular.Any(f=>f.Result==null)) return null;
         return world.AddFinalPools(season,Pools(season,regular,year));
     }
 
@@ -379,7 +402,15 @@ public sealed partial record LeagueCalendar(int Code, Guid Lower, string TopName
                 rounds = [..rounds,..pools];
             }
             Verify(a,expected.Season,rounds);
-            Verify(b,feeder.Season,feeder.Matches);
+            var lowerRounds=feeder.Matches;
+            if(FeederPools(feeder.Season) && world.CurrentDate>=lowerRounds[^1].Date)
+            {
+                var pools=Pools(feeder.Season,lowerRounds.Select(f=>matches.GetValueOrDefault(f.Id)
+                    ?? throw new InvalidDataException("Missing feeder fixture.")).ToArray(),year);
+                RequireEvent(CutRecord,lowerRounds[^1].Date,[b.Id.Value,..pools.Select(f=>f.Id.Value)]);
+                lowerRounds=[..lowerRounds,..pools];
+            }
+            Verify(b,feeder.Season,lowerRounds);
             var tie=Playoff(world,b);
             var challenge=Challenge(world,a,b);
             var italy=ItalianDraw(world,b);

@@ -251,7 +251,16 @@ public partial class MainScene
                 && rules.Includes(current.CompetitionId))
             {
                 string text;
-                if (rules.CrossDivision)
+                if(rules.FeederPools(current))
+                {
+                    var first=LeagueCalendar.TitlePool(current,_world.Fixtures);
+                    text=first==null ? BiographyText("After 30 rounds, two groups of eight play seven more games. The top two in the first group go up.",
+                        "После 30 туров две восьмёрки играют ещё по семь матчей. Выйдут две лучшие команды первой группы.")
+                        : first.Contains(club.Id) ? BiographyText("Promotion group · two places. All points count.",
+                            "Первая восьмёрка · две путёвки. Все очки сохранены.")
+                        : BiographyText("Lower group · places 9–16. All points count.","Вторая восьмёрка · места 9–16. Все очки сохранены.");
+                }
+                else if (rules.CrossDivision)
                     text = current.CompetitionId == rules.Second
                         ? BiographyText("Top two go up. Third plays 14th and fourth plays 13th, home and away.",
                             "Две прямые путёвки. 3-е место играет с 14-м, 4-е с 13-м. Дома и в гостях.")
@@ -268,7 +277,14 @@ public partial class MainScene
                 else if (rules.UsesPools(current))
                 {
                     var pool = LeagueCalendar.TitlePool(current,_world.Fixtures);
-                    if(rules.IslandPools)
+                    if(rules.DualPools)
+                        text=pool==null ? BiographyText("After round 26 the top six play ten more, the other eight play seven. Two go down.",
+                            "После 26 туров шестёрка играет ещё десять матчей, остальные восемь — семь. Вылетают два клуба.")
+                            : pool.Contains(club.Id) ? BiographyText("Title pool · ten more games. All points count.",
+                                "За титул · ещё десять матчей. Все очки сохранены.")
+                            : BiographyText("Lower group · seven more games. Two go down.",
+                                "За выживание · ещё семь матчей. Вылетают два клуба.");
+                    else if(rules.IslandPools)
                         text=pool==null ? BiographyText("Round 26 · top six play ten more, bottom eight play seven. All points count. Three go down.",
                             "После 26 туров шестёрка играет ещё десять матчей, восьмёрка — семь. Все очки сохраняются. Вылетают три клуба.")
                             : pool.Contains(club.Id) ? BiographyText("Title pool · ten more matches, all points count.",

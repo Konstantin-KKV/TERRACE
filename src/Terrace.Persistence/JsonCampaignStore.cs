@@ -173,7 +173,8 @@ public sealed partial class JsonCampaignStore
     internal const int KitExchangeVersion = 144;
     internal const int FiligranaVersion = 145;
     internal const int GateCollectionVersion = 146;
-    public const int CurrentFormatVersion = GateCollectionVersion;
+    internal const int CarmelVersion = 147;
+    public const int CurrentFormatVersion = CarmelVersion;
 
     private static bool UsesTypefaces(WorldState world) => world.StandDesigns.Any(d =>
         d.Revisions.Any(r => r.Layers.Any(l => l.Typeface != StandTypeface.Campaign)));
@@ -191,6 +192,7 @@ public sealed partial class JsonCampaignStore
     private static int RequiredFormat(WorldState world)
     {
         if (world.Career?.OralHistory?.Exists(p=>p.Edition==OralEdition.BootSizes)==true) return KitExchangeVersion;
+        if (world.CircuitOrigin?.Key==LeagueCalendar.Carmel) return CarmelVersion;
         if (world.CircuitOrigin?.Key==LeagueCalendar.Filigrana)
             return world.TwinEditions.Any(i=>GateCollection.Contact(world,i.Home.Group,i.Guest.Group)!=null)
                 ? GateCollectionVersion : FiligranaVersion;
@@ -1515,6 +1517,9 @@ public sealed partial class JsonCampaignStore
 
     private static void CheckRegionalTravel(int version,WorldState world)
     {
+        bool carmel=world.CircuitOrigin?.Key==LeagueCalendar.Carmel;
+        if(carmel && version<CarmelVersion || !carmel && version==CarmelVersion)
+            throw new InvalidDataException("This format requires the Carmel register.");
         bool filigrana=world.CircuitOrigin?.Key==LeagueCalendar.Filigrana;
         if(filigrana && version<FiligranaVersion || !filigrana && version==FiligranaVersion)
             throw new InvalidDataException("This draw requires the Filigrana register.");
@@ -1546,11 +1551,11 @@ public sealed partial class JsonCampaignStore
                     plan.Outcome is {Attendance:>1} || plan.Outcome?.Attendees.Count>1)
                     throw new InvalidDataException("A single playoff seat needs an eligible route and one paid reservation.");
             }
-            if(!island && !bus && !turna) continue;
+            if(!island && !carmel && !bus && !turna) continue;
             bool local=world.Organizations.TryGetValue(plan.OrganizationId,out var owner) &&
                 index.Fixtures[plan.FixtureId] is [var match] && CityJourneyRegistry.RegularBus(world,owner.ClubId,match);
-            if(island && local && plan.Venue==MatchdayVenue.Away && plan.OptionId is not (LeagueCalendar.LocalBus or "away-charter" or "away-fleet"))
-                throw new InvalidDataException("No rail or mixed allocations on the island.");
+            if((island || carmel) && local && plan.Venue==MatchdayVenue.Away && plan.OptionId is not (LeagueCalendar.LocalBus or "away-charter" or "away-fleet"))
+                throw new InvalidDataException("No rail or mixed allocations in this coach pool.");
             // Preserve paid Turna rail receipts issued before the corridor restriction.
             if(!bus && !local && !turna) continue;
             var charges=index.Transactions[plan.TransactionId];
@@ -1564,10 +1569,10 @@ public sealed partial class JsonCampaignStore
         if(world.Career is not { } career) return;
         foreach(var trip in career.Trips)
         {
-            if(island && trip.Travel==PersonalTravel.AwayRail)
-                throw new InvalidDataException("No rail in the island ticket pool.");
+            if((island || carmel) && trip.Travel==PersonalTravel.AwayRail)
+                throw new InvalidDataException("No rail in the local coach pool.");
             if(trip.Travel==PersonalTravel.AwayBus && !island &&
-                (!turna || index.Fixtures[trip.FixtureId] is not [var ticket] ||
+                ((!turna && !carmel) || index.Fixtures[trip.FixtureId] is not [var ticket] ||
                  !CityJourneyRegistry.RegularBus(world,world.ClubAtEntry(career,trip.BookedOn,trip.BookedId),ticket)))
                 throw new InvalidDataException("Unavailable personal transport for this circuit.");
         }
