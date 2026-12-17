@@ -685,3 +685,5 @@ V174 closes the scoped Carmel profile. Next research the Brazilian calendar and 
 V175 starts Wave C with Brazil. Next add the four documented local situations and test consent and personal spending against group action. Keep other Wave C regions and North Africa open.
 
 V176 rechecks P8-053/594. Next exercise the difference between cooperating across a derby and endorsing a group, with two independently paid attendance lists.
+
+V177 closes the scoped derby comparison. Next implement P8-016 with a separately researched Moroccan register and keep remaining global work open.

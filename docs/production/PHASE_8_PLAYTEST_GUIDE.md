@@ -456,3 +456,7 @@ Start with Banco Comprido in Porto Alegre. Reserve a group coach for the trip ac
 ### Check a conflict before printing
 
 In Porto Alegre start with Noemi. Add Portuguese and visit on Wednesday 15 July. Ask Breno to proofread. Inspect the personal debit, meeting and two statements. Switch to the group programme. On 19 July the club plays, so review 20 July without paying. Confirm the new quote and compare both originals with the museum. Repeat on the opposing side with Caio and Portuguese plus English for a solo proof.
+
+### Two scarves
+
+At either Porto Alegre print table choose the invitation instead of publishing both accounts. Follow it to the September derby. Confirm the group booking, watch the other party make its own decision and compare the programme before and after the game. Repeat with a withdrawal. The two personal ties and next meeting change only if both arrive. Check that the transcript stays in the journal.

@@ -262,3 +262,4 @@ This history records exact implementation revisions in subsequent evidence commi
 | 71f8528 | [Reading versus rehearsal](../qa/PHASE_8_CARMEL.md) | 423 + 1,305 tests, 18 observer checks, 6 native runs |
 | 4117235 | [The Várzea draw and derby bus](../qa/PHASE_8_VARZEA.md) | 423 + 1,311 tests, 18 observer checks, 12 native runs |
 | abf1ae5 | [The four tables and a free date](../qa/PHASE_8_VARZEA.md) | 423 + 1,320 tests, 2 additional cases, 18 observer checks, 8 native runs |
+| e4c3910 | [The Porto Alegre meeting](../qa/PHASE_8_VARZEA.md) | 423 + 1,327 tests, 18 observer checks, 10 native runs |

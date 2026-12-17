@@ -497,3 +497,7 @@ The registers have 169 implemented (104 scoped passes and 65 to recheck), 558 pa
 ## Through abf1ae5
 
 271 implemented (220 scoped passes and 51 to recheck), 517 partial, one missing and one blocked. 1,743 regression tests and two additional focused checks passed. Next connect two Porto Alegre volunteers to actual derby attendance.
+
+## Through e4c3910
+
+272 implemented (221 scoped passes and 51 to recheck), 516 partial, one missing and one blocked. 1,750 tests passed. Next use the selected North African research for Zellij.

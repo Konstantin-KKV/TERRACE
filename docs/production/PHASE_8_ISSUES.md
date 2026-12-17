@@ -157,3 +157,4 @@ One fictional pilot has a fully signed cultural and civic print comparison. Othe
 - V174 corrected an unrelated portrait sheet at unassigned training grounds. The generic gate is a labelled illustration. Original venue-specific art remains limited.
 - V175 resolved a paid regional bus load failure and truncated paid status. The abbreviated opening is fictional. Full travel coverage, other South American regions and independent local review remain open.
 - V176 exposes the calendar conflict and never silently changes or books a date. A free day is a calendar suggestion. Funding and attendance still depend on the resulting quote.
+- V177 models an agreed encounter inside the ground. It does not model an entire mixed section or guarantee access at any real ground.
