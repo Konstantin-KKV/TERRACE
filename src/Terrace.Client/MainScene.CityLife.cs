@@ -328,7 +328,25 @@ public partial class MainScene
         }
         else OverviewLabel(desk,BiographyText("A joint copy needs permission from two people at the table.",
             "Для общей публикации нужно согласие двух собеседников за столом."),17,Ink);
-        OverviewLabel(desk,AtlasCityLabel(visit.City)+"   /   "+LocalPrintContext(visit),17,MutedInk).Name="city-context";
+        var city=AtlasCityLabel(visit.City);
+        if(NeighbourhoodVoices.Subject(_world,visit.Group)?.History is { } history)
+        {
+            var context=OverviewLabel(desk,city+"   /   "+BiographyText(history.En,history.Ru),17,MutedInk);
+            context.Name="city-context";
+            var scope=history.Confidence=="context" ? BiographyText("Background","Контекст") :
+                BiographyText("Documented","Подтверждено");
+            var source=OverviewLabel(desk,$"{scope} · {history.Outlet} · {history.Published:dd.MM.yyyy}   /   "+
+                BiographyText("Fictional interviews","Беседы вымышлены"),16,MutedInk);
+            source.Name="city-reference";
+            source.MouseFilter=MouseFilterEnum.Pass;
+            var checkedOn=BiographyText("Checked ","Проверено ")+history.Checked.ToString("dd.MM.yyyy");
+            var url=history.Url;
+            int split=url.LastIndexOf('/',url.Length-2)+1;
+            source.TooltipText=checkedOn+"\n"+(url.Length>90 && split>8 ? url.Insert(split,"\n") : url);
+            source.AccessibilityDescription=checkedOn+"\n"+url;
+            return;
+        }
+        OverviewLabel(desk,city+"   /   "+LocalPrintContext(visit),17,MutedInk).Name="city-context";
     }
 
     private void ShowCityEncounter(VBoxContainer desk,CityVisit visit)

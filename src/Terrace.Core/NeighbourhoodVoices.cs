@@ -8,14 +8,14 @@ namespace Terrace.Core;
 /// independent of both a cultural description and a person's other views.</summary>
 public sealed record NeighbourhoodVoice(IReadOnlyList<string> PublicCultures,bool AllowsSecondCopy,string? Memory,string? MemoryRu,
         string? Language=null,string? Original=null,int? Autonomy=null,string? NationalIdentity=null,bool Proofreader=false,int? Campaigning=null);
-public sealed record OralSubject(OrganizationId Group,ClubId Club,string Title,string Ru,string Question,string QuestionRu,OralEdition? LocalEdition);
+public sealed record OralSubject(OrganizationId Group,ClubId Club,string Title,string Ru,string Question,string QuestionRu,OralEdition? LocalEdition,HistoricalNote? History=null);
 public static class NeighbourhoodVoices
 {
     private sealed record Author([property:JsonRequired] int Index,string[] PublicCultures,
         [property:JsonRequired] bool AllowsSecondCopy,string? Memory,string? MemoryRu,
         string? Language=null,string? Original=null,int? Autonomy=null,string? NationalIdentity=null,bool Proofreader=false,int? Campaigning=null);
-    private sealed record Workshop(int Slot,Guid Club,string Title,string Ru,string Question,string QuestionRu,Author[] Voices,string? LocalEdition=null);
-    private sealed record Book(int Schema,string Circuit,Workshop[] Fictional);
+    private sealed record Workshop(int Slot,Guid Club,string Title,string Ru,string Question,string QuestionRu,Author[] Voices,string? LocalEdition=null,string? Reference=null);
+    private sealed record Book(int Schema,string Circuit,Workshop[] Fictional,Dictionary<string,HistoricalNote>? History=null);
     private static readonly Dictionary<OrganizationId,OralSubject> Subjects=new();
     private static readonly Dictionary<CharacterId,(OrganizationId Group,NeighbourhoodVoice Card)> People=new();
     private const string Neretva="terrace-neretva";
@@ -63,8 +63,13 @@ public static class NeighbourhoodVoices
         "Português","Español","English","Libras","Guarani","Italiano","日本語","Deutsch"});
     private static readonly IReadOnlyList<string> VarzeaCultures=Array.AsReadOnly(new[]{
         "Brazilian","São Paulo","Porto Alegre","Salvador","Gaúcho","Bahian","Uruguayan","Afro-Brazilian","Japanese Brazilian"});
+    private static readonly IReadOnlyList<string> ZellijLanguages=Array.AsReadOnly(new[]{
+        "العربية","Français","Darija","Tachelhit","Tamazight","Español","English"});
+    private static readonly IReadOnlyList<string> ZellijCultures=Array.AsReadOnly(new[]{
+        "Moroccan","Casablanca","Agadir","Rabat","Amazigh","Arab","French","Souss"});
     public static IReadOnlyList<string> OfferedTerms(string? key,bool languages) => key switch
     {
+        LeagueCalendar.Zellij=>languages ? ZellijLanguages : ZellijCultures,
         LeagueCalendar.Varzea=>languages ? VarzeaLanguages : VarzeaCultures,
         LeagueCalendar.Carmel=>languages ? CarmelLanguages : CarmelCultures,
         LeagueCalendar.Filigrana=>languages ? FiligranaLanguages : FiligranaCultures,
@@ -83,6 +88,7 @@ public static class NeighbourhoodVoices
     public static bool Available(WorldState world) => OfferedTerms(world.CircuitOrigin?.Key,false).Count!=0;
     private static bool ValidIdentity(string key,string? name) => name==null || key switch
     {
+        LeagueCalendar.Zellij=>name is "Moroccan" or "French" or "Moroccan and French",
         LeagueCalendar.Varzea=>name is "Brazilian" or "Uruguayan" or "Brazilian and Uruguayan",
         LeagueCalendar.Carmel=>name is "Israeli" or "Palestinian" or "Arab and Israeli",
         LeagueCalendar.Filigrana=>name is "Italian" or "Italian and French",
@@ -113,6 +119,7 @@ public static class NeighbourhoodVoices
         Load("neighbourhoods-filigrana-v1.json",LeagueCalendar.Filigrana,FiligranaCultures);
         Load("neighbourhoods-carmel-v1.json",LeagueCalendar.Carmel,CarmelCultures);
         Load("neighbourhoods-varzea-v1.json",LeagueCalendar.Varzea,VarzeaCultures);
+        Load("neighbourhoods-zellij-v1.json",LeagueCalendar.Zellij,ZellijCultures);
     }
 
     private static void Load(string file,string key,IReadOnlyList<string> cultures)
@@ -128,8 +135,21 @@ public static class NeighbourhoodVoices
         if(book is not {Schema:1,Fictional.Length:>0} || book.Circuit!=key)
             throw new InvalidDataException("Incomplete local interview register.");
         var pack=CircuitRegister.For(key);
+        // Historic material is outside the invented roster. A referenced pack
+        // must account for every workshop, even when two share one source.
+        if(book.History is { } notes)
+            foreach(var (id,note) in notes)
+            {
+                if(string.IsNullOrWhiteSpace(id) || !book.Fictional.Any(crew=>crew.Reference==id))
+                    throw new InvalidDataException("Unbound local source.");
+                HistoricalNote.Verify(note,pack.Epoch);
+            }
         foreach(var crew in book.Fictional)
         {
+            HistoricalNote? historical=null;
+            if(book.History!=null || crew.Reference!=null)
+                if(crew.Reference==null || book.History==null || !book.History.TryGetValue(crew.Reference,out historical))
+                    throw new InvalidDataException("Unknown local source.");
             var owner=EditorialRegister.Group(crew.Slot);
             var team=new ClubId(crew.Club);
             OralEdition? local=crew.LocalEdition switch
@@ -147,7 +167,7 @@ public static class NeighbourhoodVoices
                 pack.AssociationOn(team,pack.Epoch)==null ||
                 new[]{crew.Title,crew.Ru,crew.Question,crew.QuestionRu}.Any(s=>string.IsNullOrWhiteSpace(s) ||
                     s.Length>220 || s.Any(char.IsControl)) ||
-                !Subjects.TryAdd(owner,new(owner,team,crew.Title,crew.Ru,crew.Question,crew.QuestionRu,local)))
+                !Subjects.TryAdd(owner,new(owner,team,crew.Title,crew.Ru,crew.Question,crew.QuestionRu,local,historical)))
                 throw new InvalidDataException("Unknown neighbourhood or missing interview question.");
             Circuits.Add(owner,key);
             foreach(var voice in crew.Voices)
@@ -160,7 +180,7 @@ public static class NeighbourhoodVoices
                     (voice.Language!=null && (voice.Memory==null || !OfferedTerms(key,true).Contains(voice.Language))) ||
                     (voice.Proofreader && (voice.Original==null || !voice.AllowsSecondCopy)) ||
                     voice.Autonomy is <-1 or >1 ||
-                    (voice.Campaigning is { } stance && (key is not (LeagueCalendar.Mesaoria or LeagueCalendar.Turna or LeagueCalendar.Vatra or LeagueCalendar.Filigrana or LeagueCalendar.Carmel or LeagueCalendar.Varzea) || stance is <-1 or >1)) ||
+                    (voice.Campaigning is { } stance && (key is not (LeagueCalendar.Mesaoria or LeagueCalendar.Turna or LeagueCalendar.Vatra or LeagueCalendar.Filigrana or LeagueCalendar.Carmel or LeagueCalendar.Varzea or LeagueCalendar.Zellij) || stance is <-1 or >1)) ||
                     !ValidIdentity(key,voice.NationalIdentity) ||
                     new[]{voice.Memory,voice.MemoryRu,voice.Original}.Any(t=>t!=null && (string.IsNullOrWhiteSpace(t) || t.Length>220 || t.Any(char.IsControl))) ||
                     !People.TryAdd(member,(owner,new(Array.AsReadOnly(voice.PublicCultures),voice.AllowsSecondCopy,voice.Memory,

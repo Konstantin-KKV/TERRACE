@@ -1,0 +1,277 @@
+{
+  "schema": 1,
+  "circuit": "terrace-zellij",
+  "history": {
+    "solidarity": {
+      "outlet": "Cahiers de littérature orale",
+      "url": "https://doi.org/10.4000/clo.10889",
+      "published": "2024-02-12",
+      "checked": "2026-12-17",
+      "scope": "historical",
+      "confidence": "context",
+      "en": "In 2019 a section in Casablanca sang in solidarity with Palestine. The account describes one match.",
+      "ru": "В 2019 году на матче в Касабланке с трибуны прозвучала песня в поддержку Палестины. Это свидетельство об одной игре."
+    },
+    "scripts": {
+      "outlet": "Cahiers de littérature orale",
+      "url": "https://doi.org/10.4000/clo.10889",
+      "published": "2024-02-12",
+      "checked": "2026-12-17",
+      "scope": "historical",
+      "confidence": "context",
+      "en": "A study of chants in Agadir records Darija and Tachelhit. It describes Tachelhit lines written in both Tifinagh and Latin script.",
+      "ru": "В исследовании песен Агадира упоминаются дарижа и ташельхит. Для строк на ташельхите использовали и тифинаг, и латиницу."
+    },
+    "final": {
+      "outlet": "CAF",
+      "url": "https://www.cafonline.com/fr/coupe-dafrique-des-nations-feminine/infos/j-2-avant-la-can-feminine-50-000-coeurs-battant-a-l-unisson-a-rabat/",
+      "published": "2025-07-03",
+      "checked": "2026-12-17",
+      "scope": "historical",
+      "confidence": "documented",
+      "en": "On 23 July 2022, 50,000 watched Morocco play South Africa in the Women’s Africa Cup of Nations final in Rabat.",
+      "ru": "23 июля 2022 года в Рабате 50 тысяч зрителей пришли на финал женского Кубка Африки между Марокко и ЮАР."
+    }
+  },
+  "fictional": [
+    {
+      "slot": 1601,
+      "club": "10000000-0000-0008-0010-000000000001",
+      "title": "A second carbon sheet",
+      "ru": "Второй лист копирки",
+      "question": "A tram worker brought a petition about late shifts. Can we sign as a group before the last tram is in?",
+      "questionRu": "Водитель трамвая принёс обращение о ночных сменах. Можем подписать его от всей группы до возвращения последнего вагона?",
+      "voices": [
+        {
+          "index": 0,
+          "publicCultures": [
+            "Casablanca",
+            "Moroccan"
+          ],
+          "allowsSecondCopy": true,
+          "nationalIdentity": "Moroccan",
+          "campaigning": 1,
+          "language": "العربية",
+          "original": "كنت أنتظر أختي عند باب المستودع بعد آخر رحلة. أريد أن يعرف المجلس من يضطر للعودة إلى البيت مشيا. سأوقع باسمي.",
+          "memory": "I used to wait for my sister at the depot after the last run. I want the council to know who has to walk home. I will sign my name.",
+          "memoryRu": "После последнего рейса я ждала сестру у ворот депо. Пусть в совете знают, кому приходится идти домой пешком. Я поставлю свою подпись.",
+          "proofreader": false
+        },
+        {
+          "index": 1,
+          "publicCultures": [
+            "Casablanca"
+          ],
+          "allowsSecondCopy": true,
+          "nationalIdentity": "Moroccan",
+          "campaigning": -1,
+          "language": "Français",
+          "original": "Je veux bien tirer un double pour chaque conducteur. Si on met le tampon du groupe, à quoi servira le vote de demain ?",
+          "memory": "I can run off a copy for each driver. If we stamp it with the group seal now, what is the point of tomorrow’s vote?",
+          "memoryRu": "Сделаю копию для каждого водителя. Если сейчас поставим печать группы, зачем тогда завтра голосовать?",
+          "proofreader": true
+        },
+        {
+          "index": 2,
+          "publicCultures": [
+            "Casablanca"
+          ],
+          "allowsSecondCopy": false
+        },
+        {
+          "index": 3,
+          "publicCultures": [
+            "Moroccan"
+          ],
+          "allowsSecondCopy": false,
+          "campaigning": 0
+        },
+        {
+          "index": 4,
+          "publicCultures": [
+            "Arab",
+            "Casablanca"
+          ],
+          "allowsSecondCopy": false
+        },
+        {
+          "index": 5,
+          "publicCultures": [],
+          "allowsSecondCopy": false
+        }
+      ],
+      "reference": "solidarity"
+    },
+    {
+      "slot": 1602,
+      "club": "10000000-0000-0008-0010-000000000002",
+      "title": "Leave the fold clear",
+      "ru": "Оставьте поля у сгиба",
+      "question": "Only one line fits below the original. Should we add a transcription or keep the space for the next verse?",
+      "questionRu": "Под оригиналом помещается одна строка. Дать транскрипцию или оставить место для следующего куплета?",
+      "voices": [
+        {
+          "index": 0,
+          "publicCultures": [
+            "Agadir",
+            "Amazigh"
+          ],
+          "allowsSecondCopy": true,
+          "nationalIdentity": "Moroccan",
+          "language": "العربية",
+          "original": "تعلمت تاشلحيت من جدتي. احتفظت بالصفحة التي كتبتها بحروف تيفيناغ. أريد أن يبقى السطر الأخير لها.",
+          "memory": "I learnt Tachelhit from my grandmother. I kept the page she wrote in Tifinagh. I want to leave the last line for her.",
+          "memoryRu": "Бабушка научила меня ташельхиту. Я сохранила страницу, которую она записала тифинагом. Хочу оставить последнюю строку ей.",
+          "proofreader": false
+        },
+        {
+          "index": 1,
+          "publicCultures": [
+            "Souss",
+            "Amazigh"
+          ],
+          "allowsSecondCopy": true,
+          "nationalIdentity": "Moroccan",
+          "campaigning": 0,
+          "language": "Français",
+          "original": "À la reliure, mon voisin chante tout le refrain mais il lit les lettres latines. Je peux glisser une bande sous la couture.",
+          "memory": "My neighbour at the bindery sings the whole refrain but reads Latin letters. I can slip a strip under the stitching.",
+          "memoryRu": "Мой сосед по переплётной поёт весь припев, а читает латиницу. Могу вложить полоску под прошивку.",
+          "proofreader": true
+        },
+        {
+          "index": 2,
+          "publicCultures": [
+            "Agadir"
+          ],
+          "allowsSecondCopy": false
+        },
+        {
+          "index": 3,
+          "publicCultures": [
+            "Souss",
+            "Moroccan"
+          ],
+          "allowsSecondCopy": false
+        },
+        {
+          "index": 4,
+          "publicCultures": [
+            "Amazigh",
+            "Arab"
+          ],
+          "allowsSecondCopy": false
+        }
+      ],
+      "reference": "scripts"
+    },
+    {
+      "slot": 1603,
+      "club": "10000000-0000-0008-0010-000000000003",
+      "title": "The ticket in the album",
+      "ru": "Билет из альбома",
+      "question": "My niece keeps asking about the ticket on page three. Could we take someone to their first local women’s match this season?",
+      "questionRu": "Племянница всё спрашивает про билет на третьей странице. Кого в этом сезоне сводим на первый матч местной женской команды?",
+      "voices": [
+        {
+          "index": 0,
+          "publicCultures": [
+            "Rabat",
+            "Moroccan"
+          ],
+          "allowsSecondCopy": true,
+          "nationalIdentity": "Moroccan",
+          "campaigning": 1,
+          "language": "العربية",
+          "original": "احتفظت بتذكرة النهائي بين صورتين لأمي. ابنة أختي تعرف النتيجة عن ظهر قلب لكنها لم تشاهد فريق الحي بعد.",
+          "memory": "I kept my final ticket between two pictures of my mother. My niece knows the score by heart but has yet to see the neighbourhood team play.",
+          "memoryRu": "Билет с финала я вложила между двумя мамиными фотографиями. Племянница помнит счёт наизусть, а местную команду ещё не видела.",
+          "proofreader": false
+        },
+        {
+          "index": 1,
+          "publicCultures": [
+            "Rabat"
+          ],
+          "allowsSecondCopy": true,
+          "campaigning": 0,
+          "language": "Français",
+          "original": "Au troisième rang on voit le banc. Pour ma première visite, quelqu’un m’a montré où attendre après le match. Je peux faire pareil.",
+          "memory": "From the third row you can see the bench. On my first visit someone showed me where to wait after the match. I can do that too.",
+          "memoryRu": "Из третьего ряда видно скамейку. На моей первой игре мне показали, где ждать после матча. Теперь я и сам могу показать.",
+          "proofreader": true
+        },
+        {
+          "index": 2,
+          "publicCultures": [
+            "Rabat"
+          ],
+          "allowsSecondCopy": false
+        },
+        {
+          "index": 3,
+          "publicCultures": [
+            "Moroccan"
+          ],
+          "allowsSecondCopy": false
+        }
+      ],
+      "reference": "final"
+    },
+    {
+      "slot": 1617,
+      "club": "10000000-0000-0008-0010-000000000011",
+      "title": "The strip we left blank",
+      "ru": "Чистая полоса на обороте",
+      "question": "The other stand has sent a drawing of the ground. What goes on the back before we return it?",
+      "questionRu": "С соседней трибуны прислали рисунок стадиона. Что добавить на обороте, прежде чем вернуть?",
+      "voices": [
+        {
+          "index": 0,
+          "publicCultures": [
+            "Rabat",
+            "French"
+          ],
+          "allowsSecondCopy": true,
+          "nationalIdentity": "Moroccan and French",
+          "campaigning": 0,
+          "language": "العربية",
+          "original": "رسمت الطريق من المرسى إلى الملعب. تركت مكانا فارغا لمن تأتي لأول مرة كي ترسم طريق العودة.",
+          "memory": "I drew the walk from the landing to the ground. I left a gap so a first-time visitor can draw her own way back.",
+          "memoryRu": "Я нарисовала путь от пристани до стадиона. Оставила место для той, кто придёт впервые и сама нарисует дорогу назад.",
+          "proofreader": false
+        },
+        {
+          "index": 1,
+          "publicCultures": [
+            "Rabat",
+            "Arab"
+          ],
+          "allowsSecondCopy": true,
+          "nationalIdentity": "Moroccan",
+          "language": "Français",
+          "original": "Mon père avait écrit le numéro de la porte sur son billet. Je voudrais laisser le verso libre pour la réponse des visiteuses.",
+          "memory": "My father wrote the gate number on his ticket. I would keep the back free for the visitors to reply.",
+          "memoryRu": "Отец записал номер входа на билете. Я бы оставил оборот для ответа наших гостей.",
+          "proofreader": true
+        },
+        {
+          "index": 2,
+          "publicCultures": [
+            "Rabat"
+          ],
+          "allowsSecondCopy": false
+        },
+        {
+          "index": 3,
+          "publicCultures": [
+            "Moroccan",
+            "Amazigh"
+          ],
+          "allowsSecondCopy": false
+        }
+      ],
+      "reference": "final"
+    }
+  ]
+}

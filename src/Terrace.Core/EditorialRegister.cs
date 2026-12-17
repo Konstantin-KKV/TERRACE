@@ -5,7 +5,19 @@ using System.Text.Json.Serialization;
 namespace Terrace.Core;
 
 public sealed record HistoricalNote(string Outlet,string Url,DateOnly Published,DateOnly Checked,
-    string Confidence,string Scope,string En,string Ru);
+    string Confidence,string Scope,string En,string Ru)
+{
+    internal static Uri Verify(HistoricalNote? note,DateOnly epoch)
+    {
+        static bool Text(string? s)=>!string.IsNullOrWhiteSpace(s) && s.Length<=300 && !s.Any(char.IsControl);
+        if(note==null || !Text(note.Outlet) || !Text(note.En) || !Text(note.Ru) || note.Scope!="historical" ||
+           note.Confidence is not ("context" or "documented") || note.Published==default || note.Published>epoch ||
+           note.Checked<note.Published || !Uri.TryCreate(note.Url,UriKind.Absolute,out var url) || url.Scheme!="https" ||
+           url.UserInfo.Length!=0 || !Text(url.Host))
+            throw new InvalidDataException("Incomplete or post-start historical attribution.");
+        return url;
+    }
+}
 public sealed record SymbolDeclaration(string Perspective,
     [property:JsonRequired] int State,[property:JsonRequired] int Heritage);
 public sealed record EditorialContext(string Circuit,ClubId Club,CityId City,bool SharesCosts,
@@ -108,10 +120,7 @@ public sealed class EditorialRegister
             throw new InvalidDataException("A regional context needs distinct sources.");
         var urls=new HashSet<string>();
         foreach(var h in data.History)
-            if(h==null || !Text(h.Outlet) || !Text(h.En) || !Text(h.Ru) || h.Scope!="historical" ||
-                h.Confidence is not ("context" or "documented") || h.Published==default || h.Published>data.Epoch ||
-                h.Checked<h.Published || !Uri.TryCreate(h.Url,UriKind.Absolute,out var url) || url.Scheme!="https" ||
-                url.UserInfo.Length!=0 || !urls.Add(url.AbsoluteUri))
+            if(!urls.Add(HistoricalNote.Verify(h,data.Epoch).AbsoluteUri))
                 throw new InvalidDataException("Incomplete or post-start historical attribution.");
         var history=Array.AsReadOnly(data.History);
         var languages=Array.AsReadOnly(data.Languages);

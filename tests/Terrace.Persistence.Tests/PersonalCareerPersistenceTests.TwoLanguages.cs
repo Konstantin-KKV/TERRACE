@@ -17,6 +17,7 @@ public sealed partial class PersonalCareerPersistenceTests
             1301 or 1302 or 1321 or 1322=>CircuitStarts.Italy,
             1401 or 1402 or 1415=>CircuitStarts.Israel,
             1501 or 1502 or 1503 or 1504=>CircuitStarts.Brazil,
+            1601 or 1602 or 1603 or 1617=>CircuitStarts.Morocco,
             _=>throw new ArgumentOutOfRangeException(nameof(slot))};
         var world=CircuitStarts.CreateCountry(key,99,g);
         var sim=CampaignSimulator.ForLivePilot(world);
@@ -30,6 +31,14 @@ public sealed partial class PersonalCareerPersistenceTests
     }
 
     [Theory]
+    [InlineData(1601,"العربية","Français",true)]
+    [InlineData(1601,"العربية","Français",false)]
+    [InlineData(1602,"العربية","Français",true)]
+    [InlineData(1602,"العربية","Français",false)]
+    [InlineData(1603,"العربية","Français",true)]
+    [InlineData(1603,"العربية","Français",false)]
+    [InlineData(1617,"العربية","Français",true)]
+    [InlineData(1617,"العربية","Français",false)]
     [InlineData(1501,"Português","Español",true)]
     [InlineData(1501,"Português","Español",false)]
     [InlineData(1502,"Português","Español",true)]
@@ -146,6 +155,47 @@ public sealed partial class PersonalCareerPersistenceTests
         Assert.Single(w.Transactions,t=>t.Id==leaf.Payment);
         Assert.Single(w.History,h=>h.Type==OralLeaf.UseEvidence);
         Assert.Empty(CampaignSimulator.ForLivePilot(w).IntroductionOf(c.CharacterId).Cultures);
+    }
+
+    [Fact]
+    public void Zellij_history_is_shared_but_interviews_positions_and_permission_belong_to_individuals()
+    {
+        var g=EditorialRegister.Group(1603);
+        var w=CircuitStarts.CreateCountry(CircuitStarts.Morocco,99,g);
+        var sim=CampaignSimulator.ForLivePilot(w);
+        OralSubject Table(int slot)=>NeighbourhoodVoices.Subject(w,EditorialRegister.Group(slot))!;
+        CharacterId Member(int slot,int i)=>w.Organizations[EditorialRegister.Group(slot)].Members.Keys.OrderBy(id=>id.Value).ElementAt(i);
+        var article=Table(1601).History!;
+        Assert.Equal("context",article.Confidence);
+        Assert.Equal(new DateOnly(2024,2,12),article.Published);
+        Assert.Equal(article.Url,Table(1602).History!.Url);
+        Assert.NotEqual(article.Ru,Table(1602).History!.Ru);
+        Assert.Contains("Tifinagh",Table(1602).History!.En);
+        Assert.Equal("documented",Table(1603).History!.Confidence);
+        Assert.Equal(new DateOnly(2025,7,3),Table(1603).History!.Published);
+        Assert.Same(Table(1603).History,Table(1617).History);
+        Assert.NotEqual(Table(1603).Question,Table(1617).Question);
+        Assert.Null(NeighbourhoodVoices.Subject(w,EditorialRegister.Group(1604)));
+        Assert.False(NeighbourhoodVoices.VolunteeredAt(w,g,Member(1617,0)));
+        Assert.Null(NeighbourhoodVoices.Pair(w,Member(1603,0),Member(1617,1)));
+        Assert.Contains((CivicTopic.PoliticalActivism,1),sim.IntroductionOf(Member(1601,0)).Views);
+        Assert.Contains((CivicTopic.PoliticalActivism,-1),sim.IntroductionOf(Member(1601,1)).Views);
+        Assert.Equal("Moroccan and French",NeighbourhoodVoices.Public(w,Member(1617,0))!.NationalIdentity);
+        Assert.Null(NeighbourhoodVoices.Public(w,Member(1603,1))!.NationalIdentity);
+        sim.BeginPersonalCareer(Member(1603,1));
+        Assert.Null(NeighbourhoodVoices.Public(w,w.Career!.CharacterId));
+        Assert.Null(w.Career.Identity);
+        Assert.Empty(sim.IntroductionOf(w.Career.CharacterId).Views);
+        var b=TwoLanguageTable(1602);
+        var s=CampaignSimulator.ForLivePilot(b);
+        s.SetSupporterIdentity(new([],[],["Tachelhit","Darija"],""));
+        Assert.Null(s.InterviewOffer(OralEdition.CoEdited));
+        Assert.Null(s.InterviewOffer(OralEdition.Parallel));
+        Assert.NotNull(s.InterviewOffer(OralEdition.Shared));
+        s.SetSupporterIdentity(new([],[],["العربية","Français"],""));
+        Assert.NotNull(s.InterviewOffer(OralEdition.Parallel));
+        Assert.Empty(b.Career!.Identity!.Citizenships);
+        Assert.Equal("",b.Career.CurrentDescription.Nationality);
     }
 
     [Fact]
