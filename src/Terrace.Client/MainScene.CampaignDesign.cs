@@ -416,6 +416,25 @@ public partial class MainScene
             8 => "M32 42L48 56L64 42L70 48L48 69L26 48Z",
             _ => "M27 32H73L63 42H54V69H46V42H37Z"
         };
+        if (id.Value.ToString("D").StartsWith("10000000-0000-0008-0004-", StringComparison.Ordinal))
+            charge = id.Value.ToByteArray()[15] switch
+            {
+                1 => "M26 69V52Q50 11 74 52V69H64V55Q50 31 36 55V69Z", // Stone span
+                2 => "M30 46H70L64 32H36ZM45 50H55V69H45ZM24 63L35 51L39 57L31 69ZM61 57L65 51L76 63L69 69Z",
+                3 => "M38 31H45L37 70H27ZM55 31H62L73 70H63ZM36 39H64V45H36ZM31 55H68V61H31Z", // Tracks
+                4 => "M29 30H71V70H29ZM37 38V62H46V38ZM54 38V62H63V38Z",
+                5 => "M30 64L58 36L59 29L66 25L75 34L71 41L64 42L36 70ZM27 71H73V76H27Z",
+                6 => "M47 29H63L54 46H71V62L54 54V71H38L46 54H29V38L47 46Z", // Mill
+                7 => "M32 29H68V37H32ZM38 40H62V60H38ZM32 63H68V71H32Z",
+                8 => "M50 28A22 22 0 1 1 49 28ZM50 37A13 13 0 1 0 51 37ZM46 41H54V59H46Z",
+                9 => "M47 38L50 27L55 38V70H47ZM31 35L44 43V53L31 45ZM69 35L58 43V53L69 45ZM31 51L44 59V69L31 61ZM69 51L58 59V69L69 61Z",
+                10 => "M27 67L36 39L52 29L64 38L73 67ZM40 58H53L49 42Z",
+                11 => "M26 40L38 30H62L74 40L50 72ZM40 43L50 60L60 43Z",
+                12 => "M50 28A22 22 0 1 1 49 28ZM46 35V54H62V47H54V35Z",
+                13 => "M26 39Q38 25 50 39T74 39V48Q62 62 50 48T26 48ZM26 57Q38 43 50 57T74 57V66Q62 80 50 66T26 66Z",
+                14 => "M35 32H65V69H35ZM40 38V43H60V38ZM40 49V54H60V49ZM40 60V64H55V60Z",
+                _ => charge
+            };
         // Local printers used the outline of a familiar object as their mark.
         // Keep the same charge on the directory, ticket and museum impression.
         if (id.Value.ToString("D").StartsWith("10000000-0000-0008-0003-", StringComparison.Ordinal))

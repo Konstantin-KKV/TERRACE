@@ -11,7 +11,8 @@ public sealed record LeagueCalendar(int Code, Guid Lower, string TopName, string
     private const int Epoch = 2026;
     private static int Games(int count) => count * (count - 1);
     private bool CalendarYear => Code == 3;
-    private int Regular => Games(TopCount);
+    private int Cycles(bool upper) => upper && Code==4 ? 4 : 2;
+    private int Regular => Games(TopCount)*Cycles(true)/2;
     public CompetitionId Upper => new(new Guid($"77000000-0000-0008-{Code:x4}-000000000001"));
     public CompetitionId Second => new(Lower);
     public bool Includes(CompetitionId id) => id == Upper || id == Second;
@@ -22,7 +23,7 @@ public sealed record LeagueCalendar(int Code, Guid Lower, string TopName, string
             && days[0] > new DateOnly(Epoch,7,1) && days[^1] < new DateOnly(Epoch+1,7,1)
             && days.SequenceEqual(days.Distinct().Order());
         if (pack.Regions.Count != 1 || (Code,pack.Key) is not
-            ((1,"terrace-danube") or (2,"terrace-rhine") or (3,"terrace-berezina"))
+            ((1,"terrace-danube") or (2,"terrace-rhine") or (3,"terrace-berezina") or (4,"terrace-neretva"))
             || pack.Regions[0].Competition != Upper.Value || Lower == Guid.Empty || Second == Upper
             || string.IsNullOrWhiteSpace(TopName) || string.IsNullOrWhiteSpace(FeederName))
             throw new InvalidDataException("Invalid country calendar.");
@@ -31,7 +32,8 @@ public sealed record LeagueCalendar(int Code, Guid Lower, string TopName, string
         if (TopCount is < 4 or > 32 || feeder is < 4 or > 32 || (TopCount | feeder | Split) % 2 != 0
             || (Split != 0 && (Split < 2 || Split > TopCount-2)) || Down < 1 || Up < 1 || Down > TopCount-Split
             || Up >= feeder || Up > Down || (Down-Up) % 2 != 0 || TopCount-Down+Up < 4
-            || !Dates(TopDates, 2 * (TopCount-1) + extra) || !Dates(FeederDates, 2 * (feeder-1)))
+            || Code==4 && (TopCount!=10 || Split!=0 || Up!=2 || Down!=2)
+            || !Dates(TopDates, Cycles(true) * (TopCount-1) + extra) || !Dates(FeederDates, 2 * (feeder-1)))
             throw new InvalidDataException("Invalid opening rounds or tier change.");
     }
 
@@ -64,7 +66,7 @@ public sealed record LeagueCalendar(int Code, Guid Lower, string TopName, string
             {
                 var a = order[i];
                 var b = order[^(i+1)];
-                if ((i == 0 ? r % (order.Length-1) % 2 == 1 : i % 2 == 1) ^ (mirror && r >= order.Length-1))
+                if ((i == 0 ? r % (order.Length-1) % 2 == 1 : i % 2 == 1) ^ (mirror && (r / (order.Length-1)) % 2 == 1))
                     (a,b) = (b,a);
                 var id = new FixtureId(new Guid($"8d000000-{stage:x4}-{Code:x4}-{year:x4}-{(r*half+i):x12}"));
                 yield return new Fixture(id,a,b,days[r]) { Provenance = DataProvenance.Simulated };
@@ -90,11 +92,18 @@ public sealed record LeagueCalendar(int Code, Guid Lower, string TopName, string
 
     private (LeagueSeason Season, Fixture[] Matches) Schedule(int year, ClubId[] clubs, bool upper)
     {
-        var n = 2*(clubs.Length-1);
+        var n = Cycles(upper)*(clubs.Length-1);
         var opening = upper ? TopDates : FeederDates;
         // Later seasons use authored dates, retaining a winter pause and home/away balance.
         DateOnly[] days;
         if (year == Epoch) days = opening[..n];
+        else if (Code==4)
+        {
+            // Keep midweek rounds and the full winter break. Uniformly compressing
+            // 36 rounds to Saturdays would create two games on one date.
+            var start=FirstRound(year,upper);
+            days=opening.Select(d=>start.AddDays(d.DayNumber-opening[0].DayNumber)).ToArray();
+        }
         else if (CalendarYear)
         {
             // The first short summer window starts after the campaign clock.

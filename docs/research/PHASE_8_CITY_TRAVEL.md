@@ -105,3 +105,7 @@ On 16 December 2026 the detached build passed all 828 managed tests. The full it
 ## Belarus
 
 Twelve settlement centres rounded to 0.01 degree from [GeoNames BY](https://download.geonames.org/export/dump/BY.zip), checked 17 December 2026 under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). BY.zip SHA-256 is `110c57222e31650c5147788e009e19ecefe1ae2b7582dda48c28df8c5fb62c61`. Preserve attribution for this adaptation. Game distance, time and prices are estimates. See [Berezina](PHASE_8_BELARUS.md) for city selection.
+
+## Bosnia and Herzegovina
+
+Twelve settlement centres were adapted from the [GeoNames BA country file](https://download.geonames.org/export/dump/BA.zip), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), reviewed 17 December 2026. SHA-256 `7dd9bbf49af05c4072e5a50420b387363bad6b05fc037a1c7fa8bc0b0f090733`. Coordinates were rounded to 0.01 degree. Identifiers distinguish the city of Doboj from other settlements of the same name. Distances, intracity transfers, lead times and prices are game estimates. Carry attribution with any export.

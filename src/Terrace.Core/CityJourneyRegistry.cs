@@ -14,16 +14,29 @@ public static class CityJourneyRegistry
     // Adapted from GeoNames (https://www.geonames.org/), CC BY 4.0, rounded to 0.01 degree.
     // Source versions and the authored distance model are recorded in docs/research/PHASE_8_CITY_TRAVEL.md.
     private static readonly CountryId Serbia = new(new Guid("71000000-0000-0008-0001-000000000001"));
+    private static readonly CountryId Bosnia = new(new Guid("71000000-0000-0008-0004-000000000001"));
     private static readonly CountryId Belarus = new(new Guid("71000000-0000-0008-0003-000000000001"));
     private static readonly CountryId Germany = new(new Guid("71000000-0000-0008-0002-000000000001"));
 
     private static CityPosition Point(int country, int slot, int feature, double latitude, double longitude) =>
         new(new CityId(new Guid($"72000000-0000-0008-{country:x4}-{slot:x12}")),
-            country switch { 1 => Serbia, 2 => Germany, 3 => Belarus, _ => throw new ArgumentOutOfRangeException(nameof(country)) },
+            country switch { 1 => Serbia, 2 => Germany, 3 => Belarus, 4 => Bosnia, _ => throw new ArgumentOutOfRangeException(nameof(country)) },
             feature, latitude, longitude);
 
     public static IReadOnlyDictionary<CityId, CityPosition> Positions { get; } = new CityPosition[]
     {
+        Point(4, 1, 3194828, 43.34, 17.81), // Mostar
+        Point(4, 2, 3191281, 43.85, 18.36), // Sarajevo
+        Point(4, 3, 3204541, 44.78, 17.21), // Banja Luka
+        Point(4, 4, 3197112, 44.62, 17.14), // Krupa na Vrbasu
+        Point(4, 5, 3186573, 44.20, 17.90), // Zenica
+        Point(4, 6, 3201984, 44.73, 18.09), // Doboj
+        Point(4, 7, 3204186, 44.76, 19.21), // Bijeljina
+        Point(4, 8, 3196428, 43.38, 17.59), // Široki Brijeg
+        Point(4, 9, 3188582, 44.54, 18.67), // Tuzla
+        Point(4, 10, 3188893, 42.71, 18.34), // Trebinje
+        Point(4, 11, 3204222, 44.82, 15.87), // Bihać
+        Point(4, 12, 3192409, 44.98, 16.71), // Prijedor
         Point(3, 1, 625144, 53.90, 27.57), // Minsk
         Point(3, 2, 629634, 52.11, 23.72), // Brest
         Point(3, 3, 630376, 54.23, 28.50), // Borisov
@@ -91,7 +104,7 @@ public static class CityJourneyRegistry
          select (origin, destination)).ToFrozenDictionary(pair => (pair.origin.City, pair.destination.City),
             pair => Estimate(pair.origin, pair.destination)));
 
-    public static bool Covers(WorldState world) => world.Countries.ContainsKey(Serbia) || world.Countries.ContainsKey(Germany) || world.Countries.ContainsKey(Belarus);
+    public static bool Covers(WorldState world) => world.Countries.ContainsKey(Serbia) || world.Countries.ContainsKey(Germany) || world.Countries.ContainsKey(Belarus) || world.Countries.ContainsKey(Bosnia);
 
     public static CityJourney? Between(CityId origin, CityId destination) =>
         Routes.Value.TryGetValue((origin, destination), out var route) ? route : null;

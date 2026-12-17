@@ -51,6 +51,20 @@ internal static class TerracePresentation
     private static readonly IReadOnlyDictionary<ClubId,(string Field,Color Label)> CircuitInks =
         new Dictionary<ClubId,(string,Color)>
     {
+        [new ClubId(Guid.Parse("10000000-0000-0008-0004-000000000001"))] = ("burgundy", new Color("EAA8A4")), // Mostar Luk
+        [new ClubId(Guid.Parse("10000000-0000-0008-0004-000000000002"))] = ("blue", new Color("9CC9EF")), // Mostar Svjetlo
+        [new ClubId(Guid.Parse("10000000-0000-0008-0004-000000000003"))] = ("green", new Color("93D8C0")), // Sarajevo Peron
+        [new ClubId(Guid.Parse("10000000-0000-0008-0004-000000000004"))] = ("yellow", new Color("EAC474")), // Sarajevo Prozor
+        [new ClubId(Guid.Parse("10000000-0000-0008-0004-000000000005"))] = ("blue", new Color("86BDD7")), // Banja Luka Veslo
+        [new ClubId(Guid.Parse("10000000-0000-0008-0004-000000000006"))] = ("green", new Color("A2D9AE")), // Krupa Mlin
+        [new ClubId(Guid.Parse("10000000-0000-0008-0004-000000000007"))] = ("red", new Color("E99887")), // Zenica Nit
+        [new ClubId(Guid.Parse("10000000-0000-0008-0004-000000000008"))] = ("burgundy", new Color("E9A1B3")), // Doboj Točak
+        [new ClubId(Guid.Parse("10000000-0000-0008-0004-000000000009"))] = ("yellow", new Color("E5BF63")), // Bijeljina Žito
+        [new ClubId(Guid.Parse("10000000-0000-0008-0004-00000000000a"))] = ("blue", new Color("92ABDB")), // Široki Brijeg Kamen
+        [new ClubId(Guid.Parse("10000000-0000-0008-0004-00000000000b"))] = ("green", new Color("8ECCB3")), // Tuzla Kristal
+        [new ClubId(Guid.Parse("10000000-0000-0008-0004-00000000000c"))] = ("red", new Color("E19C85")), // Trebinje Sat
+        [new ClubId(Guid.Parse("10000000-0000-0008-0004-00000000000d"))] = ("blue", new Color("8EC6ED")), // Bihać Pjena
+        [new ClubId(Guid.Parse("10000000-0000-0008-0004-00000000000e"))] = ("burgundy", new Color("EDA1AE")), // Prijedor Olovka
         [new ClubId(Guid.Parse("10000000-0000-0008-0003-000000000001"))] = ("burgundy", new Color("DC9CAA")), // Minsk Pereplyot
         [new ClubId(Guid.Parse("10000000-0000-0008-0003-000000000002"))] = ("blue", new Color("8EBDE6")), // West Lock Brest
         [new ClubId(Guid.Parse("10000000-0000-0008-0003-000000000003"))] = ("yellow", new Color("E3B66A")), // Biarezina Brass

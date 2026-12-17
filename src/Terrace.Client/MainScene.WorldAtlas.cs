@@ -1234,7 +1234,7 @@ public partial class MainScene
             // Imported regional packs can precede career registration. Translate the known city
             // identifier without assigning its inhabitants to a league or changing historical data.
             if (_world.CircuitOrigin == null && CityJourneyRegistry.Covers(_world))
-                foreach (var key in new[] { "terrace-rhine", "terrace-danube", "terrace-berezina" })
+                foreach (var key in new[] { "terrace-rhine", "terrace-danube", "terrace-berezina", "terrace-neretva" })
                     if (CircuitRegister.For(key).Regions[0].Cities.TryGetValue(place.Id.Value, out var label))
                         return label;
         }

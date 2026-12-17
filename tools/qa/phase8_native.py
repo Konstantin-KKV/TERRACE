@@ -42,6 +42,9 @@ CASES = {
     "spreelocal": ("circuit","ARCHIVE LETTERS",["--berezina","--letters","--second"]),
     "comeback": ("circuit","COMPACT",["--berezina","--minutes"]),
     "stayout": ("circuit","COMPACT",["--berezina","--minutes","--second"]),
+    "luk": ("circuit","NERETVA",["--neretva"]),
+    "svjetlo": ("circuit","NERETVA",["--neretva","--lights"]),
+    "kristal": ("circuit","NERETVA",["--neretva","--second"]),
     "minsk": ("circuit","BEREZINA",["--berezina"]),
     "slutsk": ("circuit","BEREZINA",["--berezina","--second"]),
     "venuefirst": ("matchbook","MATCHBOOK",[]),
@@ -235,6 +238,7 @@ SHIRT_IMAGES = ["00-admission","01-claim","02-review","03-contradiction","04-fee
 SHIRT_RECEIPTS = "SHIRT PROVENANCE PASS {lang} {size} 3 receipts, fee 3 + 3, purchase 23.0"
 ROOT_IMAGES = ["01-memory","02-cities","03-day","04-choice"]
 CLUB_IMAGES = ["01-ground","02-choice","03-ticket","05-visit","06-pause","07-proof"]
+NERETVA_IMAGES = ["01-register","02-choice","03-launch","04-headquarters","05-reloaded","06-atlas","07-career","08-local"]
 FLEET_IMAGES = ["01-register","02-choice","03-launch","04-headquarters","05-reloaded","06-statements",
                 "07-ballot","08-contract","09-edition","10-receipt"]
 IMPRINT_IMAGES = ["01-register","02-choice","03-launch","04-headquarters","05-reloaded","06-panel",
@@ -264,6 +268,9 @@ PROOFS = {
     "spreelocal": (["ARCHIVE LETTERS PASS {lang} {size} local=true copies=2 readers=3 grant=35 reply=1 reload=2 plates=3"],LETTER_IMAGES),
     "comeback": (["COMPACT PASS {lang} {size} start=Minsk evenings=2 cost=70 reload=2 returned"],COMPACT_IMAGES),
     "stayout": (["COMPACT PASS {lang} {size} start=Slutsk evenings=2 cost=70 reload=2 held"],COMPACT_IMAGES),
+    "luk": (["NERETVA PASS {lang} {size} start=Luk teams=14 games=192 route=Zenica member=1 reload=2"],NERETVA_IMAGES),
+    "svjetlo": (["NERETVA PASS {lang} {size} start=Svjetlo teams=14 games=192 route=Zenica member=1 reload=2"],NERETVA_IMAGES),
+    "kristal": (["NERETVA PASS {lang} {size} start=Kristal teams=14 games=192 route=Zenica member=1 reload=2"],NERETVA_IMAGES),
     "minsk": (["BEREZINA PASS {lang} {size} start=Minsk teams=12 games=68 route=Brest member=1 reload=2"],
               ["01-register","02-choice","03-launch","04-headquarters","05-reloaded","06-atlas","07-career","08-local"]),
     "slutsk": (["BEREZINA PASS {lang} {size} start=Slutsk teams=12 games=68 route=Brest member=1 reload=2"],
