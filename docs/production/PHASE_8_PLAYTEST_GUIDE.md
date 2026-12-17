@@ -292,3 +292,7 @@ As Aida, take a four-week job under Work and Match. Check the coming Wednesday i
 ### Remain a member without holding office
 
 From Group and people, step down as Mikhail. Wait a week and return to active duties. Decline leadership, save and try a workshop shift after loading. The successor remains in office. Allowing a future nomination reopens consideration without forcing an election.
+
+### Pass on a trade while on a break
+
+Meet Aida as Mikhail. Work shifts in two weeks or attend a paid home match, log it under ticket collection and learn logistics. Step back. Look under Group and people on a later day. Choose an example to teach instead of the usual mentoring session. Check the recipient, diary and My work on My path, then return after a week.

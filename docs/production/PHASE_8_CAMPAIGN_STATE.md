@@ -333,3 +333,7 @@ The registers have 169 implemented (104 scoped passes and 65 to recheck), 558 pa
 ## Through a974275
 
 246 implemented (190 scoped passes and 56 to recheck), 530 partial, 13 missing and one blocked. 1,540 tests passed. Next connect retired specialists to their real work and follow the consequences for a learner.
+
+## Through 1edf4ad
+
+248 implemented (193 scoped passes and 55 to recheck), 528 partial, 13 missing and one blocked. 1,544 tests passed. 68bbfa8 recovered with 1,540 passes. Its internal Intel-hosted macOS build passed two save/reload runs. Next apply an announced depot shutdown to exposed parcel jobs.

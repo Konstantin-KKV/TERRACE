@@ -603,3 +603,5 @@ V021 and V366 include all 56 Neretva founders, [optional local artwork and the m
 V134 ties civilian occupations to real remaining hours and existing travel. Next verify other routes after stepping down.
 
 V135 closes the scoped refusal, voluntary break and return routes. Continue from P8-442 and P8-444 with retirement work based on actual records.
+
+V136 links work evidence to retirement, skills and voluntary return. Continue with involuntary employment changes.

@@ -1,0 +1,10 @@
+
+# Retirement work and mentoring
+
+A private portfolio on My path derives its entries from previous work. One item represents a paid ticket actually used and catalogued, a published personal report, an accepted artwork or a separate workshop week in the group. Captions, unprinted drafts, refused jobs and status alone cannot generate this experience. No edits to prior receipts or opt-in public covers. A reporter teaches community work, an illustrator cultural work, a ticket archivist with logistics training teaches logistics and a regular workshop volunteer teaches mentoring.
+
+On a voluntary break the supporter can choose a specific example for a known, willing adult newcomer in the group. The two hours replace an ordinary mentoring session. Existing rules require a subsequent shared event to mentor the same person again. A learner with an active independent apprenticeship keeps that path. No second use of an example, no re-teaching known skills and no payment or promotion. v127 binds the private receipt to the example, retirement, teacher, learner and day.
+
+Mikhail met Aida. In one run he paid to attend on 10 July 2026, catalogued the ticket and stepped back. Initial UI review found that a novice could teach logistics. Replayed after correction. The lesson now remains unavailable until three days of training, then Aida learns logistics. In the other route three shifts across two weeks give two work examples and Aida learns mentorship. Replayed the lesson, save, reload, work register and return in both languages. Five-year tests verified both acquired skills and records. Separately tested draft vs publication and accepted commission without office. A focus regression check ensures a completed shift cannot place Enter on resignation.
+
+Final 419 + 1,125 tests with zero skips, 16 observer checks, 8 native runs and 34 frames. Offline archive verification covers 308 case/language records and 2,194 frames across builds. The restriction on an active apprentice is conservative. An explicit conversation about their alternative goals still belongs to P8-430.
