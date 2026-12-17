@@ -492,3 +492,7 @@ Start the ownership change with North Stand Collective. On 4 July recruit Dmitri
 ### Follow the ruling
 
 Advance either personal boycott branch to 25 July. Compare the club rules and the archive entry dated 22 July, before the 5 August change takes effect. Try returning a single prepaid place after the transfer announcement instead. The amount retained on that visit must now be zero and the other prepaid places must remain available.
+
+### One occupied or unused place
+
+After the first July match, return from the career to the group, pick 10 July and open the stand review. Move forward to the teams entering and then into play. Compare the number of people who followed the boycott, the ordinary admission and the organized group. Close the replay and confirm the ledger, stamps, vote and booking are unchanged.

@@ -533,3 +533,7 @@ The registers have 169 implemented (104 scoped passes and 65 to recheck), 558 pa
 ## Through e431559
 
 276 implemented (225 scoped passes and 51 to recheck), 513 partial and one blocked. 1,824 tests passed. Next use actual participation in the matchday replay.
+
+## Through f426750
+
+278 implemented (227 scoped passes and 51 to recheck), 511 partial and one blocked. 1,828 tests passed. Next allocate step-free visitor places within the paid quota.

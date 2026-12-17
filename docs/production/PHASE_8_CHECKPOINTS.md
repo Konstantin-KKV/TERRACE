@@ -271,3 +271,4 @@ This history records exact implementation revisions in subsequent evidence commi
 | dd14b23 | [Home price vote](../qa/PHASE_8_HOME_PRICES.md) | 423 + 1,388 tests, 18 observer checks, 6 native runs |
 | f96c89b | [Personal reply](../qa/PHASE_8_BOYCOTT_REPLY.md) | 423 + 1,392 tests, 18 observer checks, 6 native runs |
 | e431559 | [Gate indicators](../qa/PHASE_8_ASSOCIATION_RECEIPTS.md) | 423 + 1,401 tests, 18 observer checks, 6 native runs |
+| f426750 | [Gate replay](../qa/PHASE_8_STAND_GATE.md) | 423 + 1,405 tests, 18 observer checks, 6 native runs |

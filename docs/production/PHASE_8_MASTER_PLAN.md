@@ -703,3 +703,5 @@ V183 closes the scoped lawful representation checks for price and quota, paired 
 V184 verified ordinary access independently of group participation. Next include unique paid visits and returns in the evidence available to institutions.
 
 V185 connected paid gate evidence to the association, including a real prior-format save and a paired draw study. Next replay actual attendance separately from illustrated background spectators.
+
+V186 verified the trial, turnout and atmosphere across V184–186. Next allocate step-free visitor places within each existing paid queue and verify competition for a place across refunds.
