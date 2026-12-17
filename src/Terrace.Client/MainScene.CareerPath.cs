@@ -137,6 +137,7 @@ public partial class MainScene
         PersonalTripResult.Attended => "record-attended",
         PersonalTripResult.AttendedWithGroup => "record-attended-with-group",
         PersonalTripResult.AccessDenied => "record-denied",
+        PersonalTripResult.StayedAway => "record-absent",
         PersonalTripResult.TimeConflict => "record-time-conflict",
         _ => "record-health-conflict"
     });

@@ -31,7 +31,7 @@ public sealed record CareerDuty(CareerDutyKind Kind, OrganizationId Group, Guid 
 }
 
 public enum PersonalTravel { HomeTicket, AwayRail, AwayExpress, AwayFirst, AwayReturn, AwayBus }
-public enum PersonalTripResult { Attended, AttendedWithGroup, AccessDenied, TimeConflict, HealthConflict, Cancelled, MissedDeparture }
+public enum PersonalTripResult { Attended, AttendedWithGroup, AccessDenied, TimeConflict, HealthConflict, Cancelled, MissedDeparture, StayedAway }
 public readonly record struct PersonalTripId(Guid Value);
 
 public sealed partial record PersonalCareer(CharacterId CharacterId, DateOnly StartedOn, EventId StartedId)
@@ -176,6 +176,8 @@ public sealed record PersonalTrip(PersonalTripId Id, FixtureId FixtureId, Person
     public EventId? OtherSide { get; init; }
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public EventId? ClubCard { get; init; }
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public BoycottReply? Pledge { get; init; }
     public PersonalTripResult? Result { get; init; }
     public EventId? OutcomeId { get; init; }
 }

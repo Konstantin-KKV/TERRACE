@@ -146,6 +146,7 @@ public partial class MainScene
             ["figure-grounds"] = ("Grounds", "Стадионы"),
             ["record-attended"] = ("Attended independently", "На матче самостоятельно"),
             ["record-attended-with-group"] = ("Attended with the group", "На матче с группой"),
+            ["record-absent"] = ("Chose to stay away", "Решение не идти"),
             ["record-denied"] = ("Denied entry", "Отказано во входе"),
             ["record-time-conflict"] = ("Missed due to a schedule conflict", "Пропуск из-за расписания"),
             ["record-health-conflict"] = ("Missed for health reasons", "Пропуск по состоянию здоровья"),
@@ -1058,15 +1059,20 @@ public partial class MainScene
             CareerKicker(decision, CareerUi("decision-booked"), MutedInk);
             if (_simulator.BookedItinerary(match.Id) is { } path)
                 ItineraryReceipt(decision, career, path);
-            FieldLine(decision, CareerUi("that-day"), CareerUi("free-with-trip", balance, trip.Hours));
+            if(trip.Pledge?.Alone==false)
+                FieldLine(decision,CareerUi("that-day"),BiographyText($"Released {trip.Hours}h · free {balance}h",$"Освобождено {trip.Hours} ч · свободно {balance} ч"));
+            else FieldLine(decision, CareerUi("that-day"), CareerUi("free-with-trip", balance, trip.Hours));
             var label = CareerUi($"travel-{trip.Travel}");
             var row = new HBoxContainer();
             row.AddThemeConstantOverride("separation", 16);
             decision.AddChild(row);
-            OverviewLabel(row, CareerUi("trip-confirmed", label, trip.Hours), 19, Ink).SizeFlagsHorizontal = SizeFlags.ExpandFill;
+            var registered=trip.Pledge?.Alone==false ? BiographyText("Ticket left unused · no refund","Билет останется неиспользованным · возврата нет")
+                : CareerUi("trip-confirmed", label, trip.Hours);
+            OverviewLabel(row,registered,19,Ink).SizeFlagsHorizontal=SizeFlags.ExpandFill;
             AddStamp(row, (trip.ClubCard!=null && trip.Cost==0 ? BiographyText("Season ticket","Абонемент") :
                 CareerUi("trip-paid", Money(trip.Cost))) + "\n" + OverviewDate(trip.BookedOn));
             TicketReturnControl(decision, match.Id);
+            BoycottReplyDesk(decision,match,trip);
         }
         else
         {
@@ -1353,6 +1359,43 @@ public partial class MainScene
         if (later > 0) RailNote(rail, CareerUi("rail-later", later));
     }
 
+    private void BoycottReplyDesk(VBoxContainer paper,Fixture f,PersonalTrip trip)
+    {
+        string T(string en,string ru)=>BiographyText(en,ru);
+        if(trip.Pledge is { } reply)
+        {
+            OverviewLabel(paper,reply.Alone ? T("Your own ticket · separate from the group. You are outside the boycott.",
+                "Свой билет · отдельно от группы. В бойкоте не участвуете.") :
+                T("Staying away · no entry stamp. The group counts actual support on matchday.",
+                "Остаётесь дома · отметки о входе не будет. Итог бойкота станет известен в день матча."),18,Burgundy).Name="boycott-personal-reply";
+            return;
+        }
+        if(_simulator.PreviewBoycottReply(f.Id) is not { } choice) return;
+        Rule(paper,RuleInk,1);
+        var club=OrganizationName(choice.Group);
+        var text=T($"{club} · {choice.Pledged} pledged, including you. Your Fan ID is valid. Without a reply the group follows your current stance.",
+            $"{club} · за бойкот — {choice.Pledged}, включая вас. Fan ID действует. Без ответа учтут вашу текущую позицию.");
+        OverviewLabel(paper,text,18,Burgundy).Name="boycott-personal-terms";
+        OverviewLabel(paper,T("One decision for this ticket. No refund. Attending separately withdraws your support even if you miss the game.",
+            "Решение на одну игру, без возврата. Если идёте отдельно, выйдете из бойкота даже при пропуске матча."),17,Ink);
+        var buttons=new HFlowContainer();
+        paper.AddChild(buttons);
+        void Answer(bool alone)
+        {
+            var name=alone ? T("Attend on my ticket","Пойти отдельно") :
+                T($"Stay away · free {choice.Hours}h",$"Не идти · освободить {choice.Hours} ч");
+            var button=AddButton(buttons,name,()=>RunCareerAction(()=>
+            {
+                _simulator.ReplyToBoycott(choice,alone);
+                _personalFixture=f.Id;
+                return T("Your choice is recorded. The group vote stands.","Личное решение записано. Итог голосования группы сохранён.");
+            },"post-"+f.Id.Value));
+            button.Name=alone ? "boycott-independent" : "boycott-stay";
+        }
+        Answer(false);
+        Answer(true);
+    }
+
     private void HomeBookShop(VBoxContainer paper,HomeBookOffer offer,decimal funds,HouseholdForecast budget)
     {
         string T(string en,string ru)=>BiographyText(en,ru);
@@ -1469,10 +1512,22 @@ public partial class MainScene
     private void AddCredentialLine(VBoxContainer page)
     {
         if (_world.ClubTransitions.Count == 0) return;
+        var actor=_world.Career.CharacterId;
+        if(_world.CountryOf(_world.PrimaryClub(actor)) is { } country &&
+           _world.ClubTransitions.Find(p=>p.CountryId==country.Id)?.Credentials.Find(c=>c.CharacterId==actor) is { } card)
+        {
+            var payer=card.SponsorId is { } group ? OrganizationName(group) : BiographyText("Personal funds","Личные средства");
+            OverviewLabel(page,BiographyText("Fan ID issued ","Fan ID оформлен ")+OverviewDate(card.IssuedOn)+" · "+payer,
+                18,Ink).Name="fan-id-issued";
+            return;
+        }
         var reason = _simulator.PersonalRegistrationBlockedReason();
         var grid = ActionGrid(page);
-        CareerActionRow(grid, "fan-id", CareerUi("fan-id", Money(ClubTransition.CredentialPrice)), reason,
-            _simulator.RegisterPersonalCredential);
+        CareerActionRow(grid,"fan-id",CareerUi("fan-id",Money(ClubTransition.CredentialPrice)),reason,()=>
+        {
+            _simulator.RegisterPersonalCredential();
+            return BiographyText("Personal Fan ID issued.","Личный Fan ID оформлен.");
+        },BiographyText("1h today · no extra ticket","1 ч сегодня · без покупки билета"));
     }
 
     /// <summary>The supporter's standing in one group of their club, what they can commit to there, and the dated record.</summary>
@@ -2337,6 +2392,10 @@ public partial class MainScene
             return $"Из личных средств потребуется {reason[costPrefix.Length..^costSuffix.Length]} ед.";
         return reason switch
         {
+            "The fictional stadium office is not open for registrations." => "Регистрация на стадионе сейчас закрыта.",
+            "You already have Fan ID." => "Fan ID уже оформлен.",
+            "Registration takes one free hour." => "Для оформления нужен один свободный час.",
+            "You cannot afford the registration from personal funds." => "На оформление не хватает личных средств.",
             GuestInvitation.Expired => "Дождитесь следующего совместного выезда.",
             GuestInvitation.Later => "Сегодня у собеседника другие планы.",
             GuestInvitation.Declined => "Встречаться пока не хотят.",

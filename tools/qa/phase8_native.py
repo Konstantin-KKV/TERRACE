@@ -69,6 +69,8 @@ CASES = {
     "cardgate": ("home_access","BALANCE",["--card-refund"]),
     "keepgate": ("home_access","BALANCE",["--pass-refund","--personal-credential"]),
     "passgate": ("home_access","BALANCE",["--pass-refund"]),
+    "mygate": ("boycott_choice","BALANCE",["--independent"]),
+    "nogate": ("boycott_choice","BALANCE",[]),
     "cardseat": ("home_book","BALANCE",[]),
     "bookseat": ("home_book","BALANCE",["--season"]),
     "printsmall": ("home_price","BALANCE",["--capacity"]),
@@ -357,6 +359,7 @@ SLOT_OPTIONS = {
     "withdrawnseat":"withdrawnseat",
     "nosharedseat":"nosharedseat",
     "singlegate":"singlegate", "cardgate":"cardgate", "passgate":"passgate", "keepgate":"passgate",
+    "mygate":"boycott", "nogate":"boycott",
     "cardseat":"homebook", "bookseat":"homebook",
     "printsmall":"homeprice", "printcard":"homeprice", "printlarge":"homeprice",
     "askone":"guestmotion", "askboth":"guestmotion",
@@ -469,6 +472,10 @@ PROOFS = {
         "BALANCE PASS {lang} 2026-07-04 {size}"],["01-terms","02-valid","03-history"]),
     "passgate": (["HOME ACCESS PASS {lang} {size} credit=13 stamps=0 reload=2",
         "BALANCE PASS {lang} 2026-07-04 {size}"],["01-terms","02-receipt","03-history"]),
+    "mygate": (["BOYCOTT CHOICE PASS {lang} {size} inside=1 abstain=1 group=1 reload=2",
+        "BALANCE PASS {lang} 2026-07-04 {size}"],["01-choice","02-reply","03-history"]),
+    "nogate": (["BOYCOTT CHOICE PASS {lang} {size} inside=0 abstain=2 group=1 reload=2",
+        "BALANCE PASS {lang} 2026-07-04 {size}"],["01-choice","02-reply","03-history"]),
     "cardseat": (["HOME BOOK PASS {lang} {size} visits=1 debits=2 reload=2",
         "BALANCE PASS {lang} 2026-07-15 {size}"],["01-shop","02-upgrade","03-pending","04-used"]),
     "bookseat": (["HOME BOOK PASS {lang} {size} visits=2 debits=2 reload=2",
@@ -1014,6 +1021,7 @@ def main():
     for level,name in enumerate(("singlegate","cardgate","passgate")):
         parser.add_argument(f"--{name}-slot",type=Path,help=f"entrance{level}.json from TERRACE_QA_HOMEACCESS_OUT")
     parser.add_argument("--homeprice-slot",type=Path,help="paid.json from TERRACE_QA_HOMEPRICE_OUT")
+    parser.add_argument("--boycott-slot",type=Path,help="pledge.json from TERRACE_QA_BOYCOTT_OUT")
     parser.add_argument("--homebook-slot",type=Path,help="shop.json from TERRACE_QA_HOMEBOOK_OUT")
     parser.add_argument("--guestmotion-slot",type=Path,help="paid.json from TERRACE_QA_GUEST_MOTION_OUT")
     parser.add_argument("--zellijsum-slot", type=Path, help="return-7.json from TERRACE_QA_ZELLIJ_OUT")

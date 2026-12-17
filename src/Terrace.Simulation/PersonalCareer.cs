@@ -296,7 +296,8 @@ public sealed partial class CampaignSimulator
         var reserved = day > _world.CurrentDate && career.SundayBooking(day) != null ? PersonalCareer.VisitHours : 0;
         reserved += JourneyHomeHours(day);
         return PersonalDayHours(career, day) - PersonalNonTripHours(career, day) - reserved - StopoverHours(day)
-            - career.Trips.Where(item => (item.Result is null or PersonalTripResult.Attended or PersonalTripResult.AttendedWithGroup)
+            - career.Trips.Where(item => item.Pledge?.Alone!=false &&
+                (item.Result is null or PersonalTripResult.Attended or PersonalTripResult.AttendedWithGroup)
                 && GetFixture(item.FixtureId).Date == day).Sum(item => item.Hours);
     }
 
@@ -556,8 +557,9 @@ public sealed partial class CampaignSimulator
         var club = _world.PrimaryClub(id);
         return career.Continuity?.SitsOut(fixture.Id)!=true && !_world.RequiresIdentification(fixture, id)
             && (fixture.Kind != FootballFixtureKind.InternationalClubFriendly || !_world.ClubCompetitionSuspended(club, fixture.Date))
-            && !_world.Organizations.Values.Any(organization => organization.Members.TryGetValue(id, out var status)
-                && WorldState.IsCurrentMember(status) && BoycottsFixture(organization, fixture, id));
+            && (career.Trips.Exists(t=>t.FixtureId==fixture.Id && t.Pledge?.Alone==true) ||
+                !_world.Organizations.Values.Any(organization => organization.Members.TryGetValue(id, out var status)
+                && WorldState.IsCurrentMember(status) && BoycottsFixture(organization, fixture, id)));
     }
 
     public static int MinimumTripHealth(PersonalTravel travel) => travel is PersonalTravel.AwayRail or PersonalTravel.AwayBus || PersonalItinerary.IsLinked(travel) ? 40 : 25;
@@ -566,6 +568,7 @@ public sealed partial class CampaignSimulator
     // Evaluate both entries at the gate using the same spent hours, never a forecast.
     private PersonalTripResult GateResult(PersonalCareer career,Fixture fixture,PersonalTrip trip)
     {
+        if(trip.Pledge?.Alone==false) return PersonalTripResult.StayedAway;
         if(!PersonalAccess(career,fixture)) return PersonalTripResult.AccessDenied;
         var otherHours=PersonalNonTripHours(career,fixture.Date)
             + career.Trips.Where(item=>item.Result is PersonalTripResult.Attended or PersonalTripResult.AttendedWithGroup
@@ -588,6 +591,7 @@ public sealed partial class CampaignSimulator
             PersonalTripResult.Attended => "attended on a personal ticket",
             PersonalTripResult.AttendedWithGroup => "attended with the organization on the same matchday",
             PersonalTripResult.AccessDenied => "could not enter under the current access rules",
+            PersonalTripResult.StayedAway => "chose to leave a paid home ticket unused",
             PersonalTripResult.TimeConflict => "missed the match because of a time conflict",
             _ => "missed the match to protect their health"
         };

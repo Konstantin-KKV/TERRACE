@@ -1,4 +1,23 @@
+using System.Security.Cryptography;
+using System.Text.Json;
+
 namespace Terrace.Core;
+
+/// <summary>A private reply to an existing vote. A valid admission can be used
+/// independently or left unused. Neither choice reopens the group's ballot.</summary>
+public sealed record BoycottReply(EventId Vote,OrganizationId Group,DateOnly On,bool Alone,EventId Credential)
+{
+    public const string EvidenceType="PersonalAttendanceReply";
+    public HistoricalEvent Evidence(CharacterId person,PersonalTrip trip)
+    {
+        Guid[] refs=[person.Value,trip.FixtureId.Value,trip.Id.Value,trip.BookedId.Value,trip.TransactionId,
+            Vote.Value,Group.Value,Credential.Value];
+        var bytes=JsonSerializer.SerializeToUtf8Bytes(new {refs,On,Alone});
+        var id=new EventId(new Guid(SHA256.HashData(bytes).AsSpan(0,16)));
+        return new HistoricalEvent(id,On,EvidenceType,Alone ? "Individual admission" : "Stay away",refs)
+            { RestrictedTo=[] };
+    }
+}
 
 public readonly record struct ClubTransitionId(Guid Value);
 

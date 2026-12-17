@@ -22,6 +22,8 @@ func contribution(before:Dictionary)->bool:
         if not check(fees.size()==1 and fees[0].Amount==-8 and fees[0].Source==person and
             node("ticket-return")==null and node("home-access-changed")==null and valid.PersonalCareer.Trips==before.PersonalCareer.Trips,
             "Registration lost booking or still offers refund"):return false
+        if not check(node("fan-id")==null and node("fan-id-issued")!=null and
+            choose("Personal funds","Личные средства") in node("fan-id-issued").text,"Missing private registration receipt"):return false
         if not await capture_folio("02-valid.png",node("career-fixture-page")):return false
         if not await click("campaign-advance-week",true) or not await click("campaign-save-command",true) or not await reload_career():return false
         var after:=read_slot()

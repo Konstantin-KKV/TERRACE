@@ -243,7 +243,15 @@ public sealed partial class CampaignSimulator
                     continue;
                 }
                 var roster = MatchdayRoster(organization);
-                var participation = roster.Where(id => vote.Pledged.Contains(id) && SupportsBoycott(id)).ToArray();
+                bool Joined(CharacterId id)
+                {
+                    if(!vote.Pledged.Contains(id) || HasAttended(id,fixture.Id)) return false;
+                    if(_world.Career is { } actor && actor.CharacterId==id &&
+                       actor.Trips.Find(t=>t.FixtureId==fixture.Id)?.Pledge is { } choice)
+                        return !choice.Alone && choice.Vote==vote.RecordId;
+                    return SupportsBoycott(id);
+                }
+                var participation=roster.Where(Joined).ToArray();
                 var influence = participation.Length * 20 + organization.LeadershipConfidence / 5;
                 // A club concession cannot set aside a binding association ruling.
                 var binding = WorldState.AdoptedAccessOn(policy, fixture.Date) != null;

@@ -182,7 +182,8 @@ public sealed partial class JsonCampaignStore
     internal const int HomeBookVersion = 153;
     internal const int HomeAccessVersion = 154;
     internal const int HomePriceVersion=155;
-    public const int CurrentFormatVersion = HomePriceVersion;
+    internal const int BoycottChoiceVersion=156;
+    public const int CurrentFormatVersion = BoycottChoiceVersion;
 
     private static bool UsesTypefaces(WorldState world) => world.StandDesigns.Any(d =>
         d.Revisions.Any(r => r.Layers.Any(l => l.Typeface != StandTypeface.Campaign)));
@@ -199,6 +200,7 @@ public sealed partial class JsonCampaignStore
     // old saves use the lowest compatible schema until new evidence is recorded.
     private static int RequiredFormat(WorldState world)
     {
+        if (world.Career?.Trips.Exists(t=>t.Pledge!=null)==true) return BoycottChoiceVersion;
         if (world.HomePricePlans.Count>0) return HomePriceVersion;
         if (world.Career is { } player && (player.HomeBooks!=null && world.CircuitOrigin==null ||
             player.Trips.Exists(t=>t.Venue==MatchdayVenue.Home && PersonalRefund.Closed(t)))) return HomeAccessVersion;
@@ -904,6 +906,7 @@ public sealed partial class JsonCampaignStore
         CheckRegionalTravel(snapshot.FormatVersion,world);
         ValidateHomeAppeals(world,snapshot.FormatVersion);
         ValidateHomeBooks(world,snapshot.FormatVersion);
+        ValidateBoycottReplies(world,snapshot.FormatVersion);
         RestoreStandMinutes(snapshot,world);
         RestoreArchiveLetters(snapshot,world);
         RestoreImprints(snapshot,world);
