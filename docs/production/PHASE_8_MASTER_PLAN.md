@@ -593,3 +593,5 @@ V551 now keeps one group edition, annual accounting and private choice distinct.
 V563 · Three groups at Fleetbogen share a city, rules for accounting and an annual print desk. Their votes, commercial terms, attendance and interview counts differ. Carry the local assertions and fictional rosters into the modular regional register in V541.
 
 V541 · Two versioned editions feed shared governance, event and save logic. Continue with city-specific contexts in V563 and a playable Bosnia and Herzegovina start in V011.
+
+V011 and V563 · Added 14 fictional teams in Bosnia and Herzegovina. Keep distinct biographies, club cultures and language choices independent of demographics, with consequences through existing workshop activities.

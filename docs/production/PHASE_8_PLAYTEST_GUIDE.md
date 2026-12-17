@@ -270,3 +270,7 @@ Start in Germany. Search for Hamburg Fleetbogen and choose one of the three grou
 ### Read a regional source
 
 In Hamburg or a Berezina group, open the members in Council. Hover the historical paragraph for the publishers and dates. The statements below belong to people in this campaign. Compare different votes within the same club and check that assuming personal control never adds your signature to a public demand.
+
+### Two clubs in Mostar
+
+Choose Bosnia and Herzegovina and search for Mostar. Start with Druga obala or Stara slova. Compare grounds, budgets and people. Open the world directory and choose Zenica. Check your route and the next away date. Enter personal career, choose a local member and reopen the city diary after saving. Tuzla starts in the short second tier. The two highest teams move up.

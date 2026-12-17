@@ -313,3 +313,7 @@ The registers have 169 implemented (104 scoped passes and 65 to recheck), 558 pa
 ## Through f8dac33
 
 243 implemented (182 scoped passes and 61 to recheck), 531 partial, 15 missing and one blocked. 1,514 tests passed. Next extend the original Wave A with locally researched starts in Bosnia and Herzegovina.
+
+## Through 37e7bbc
+
+243 implemented (182 scoped passes and 61 to recheck), 533 partial, 13 missing and one blocked. 1,518 tests passed. Neretva careers are playable. Next connect local oral histories to individual choices and verified print shifts.
