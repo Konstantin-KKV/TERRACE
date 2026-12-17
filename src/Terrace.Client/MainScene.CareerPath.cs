@@ -20,7 +20,7 @@ public partial class MainScene
         PersonalActivity Activity = null, PersonalTrip Trip = null, CareerDuty Duty = null,
         CareerCommitment Commitment = null, PassportKeepsake Keepsake = null, PassportStamp Visit = null,
         FanzineIssue Issue = null, PersonalAwayDay AwayDay = null, Dispatch Report = null, CourtSession Sport = null,
-        SectionPass Hall = null, SectionExchange Contact = null)
+        SectionPass Hall = null, SectionExchange Contact = null, WitnessPage Witness = null)
     {
         public EventId Id => Event?.Id ?? Visit.HistoryId;
         public DateOnly Date => Event?.Date ?? Visit.Date;
@@ -65,12 +65,19 @@ public partial class MainScene
         var paired = (career.Duties ?? []).Where(item => item.Kind == CareerDutyKind.EditIssue && visible.Contains(item.Record))
             .Where(item => signed.TryGetValue(item.Subject, out var issue) && issue.OrganizationId == item.Group)
             .ToDictionary(item => item.Record, item => signed[item.Subject]);
+        var files=(career.Keepsakes ?? []).ToDictionary(item=>item.HistoryId);
+        var editions=(career.WitnessPages ?? []).Where(w=>visible.Contains(w.Page))
+            .ToDictionary(w=>w.Entry(career,files[w.Page].Caption).Id);
         var publications = paired.Values.Select(item => item.HistoryId).ToHashSet();
+        publications.UnionWith(editions.Where(p=>visible.Contains(p.Key)).Select(p=>p.Value.Page));
         foreach (var record in history)
         {
             var id = record.Id;
             if (publications.Contains(id)) continue;
-            if (record.Type==NationalFollowing.Evidence || PortLoyalty.Private(record.Type) || StubAuction.Private(record.Type) || record.Type is TicketGift.Given or ShirtSlip.Checked or ShirtSlip.Bought or ShirtTransfer.Evidence or SupporterTrust.PrivatePledge or SupporterTrust.PrivateRefund or ClubFollowing.Evidence or ClubConversation.Evidence or ClubOrigin.Evidence or ClubContinuity.Evidence or ReaderResponse.Evidence or HouseholdMove.Evidence)
+            if(editions.TryGetValue(id,out var edition))
+                entries.Add(new(record,StoryKind.Matches,PageTitle(edition.Joint)+" · "+CharacterName(edition.Reader),
+                    Keepsake:files[edition.Page],Witness:edition));
+            else if (record.Type==NationalFollowing.Evidence || PortLoyalty.Private(record.Type) || StubAuction.Private(record.Type) || record.Type is TicketGift.Given or ShirtSlip.Checked or ShirtSlip.Bought or ShirtTransfer.Evidence or SupporterTrust.PrivatePledge or SupporterTrust.PrivateRefund or ClubFollowing.Evidence or ClubConversation.Evidence or ClubOrigin.Evidence or ClubContinuity.Evidence or ReaderResponse.Evidence or HouseholdMove.Evidence)
                 entries.Add(new(record, StoryKind.Life, BiographyRecordText(record,career)));
             else if (tickets.TryGetValue(id,out var pass))
                 entries.Add(new(record, StoryKind.Matches, SectionHeading(pass,id), Hall: pass));
@@ -198,8 +205,11 @@ public partial class MainScene
         var visible = new List<StoryEntry>();
         var filters = new Dictionary<StoryKind, Button>();
         CharacterId? conversation=null;
+        ContactBook contactBook=null;
         CharacterId? Contact(StoryEntry item)
         {
+            if(item.Witness is { } witness) return witness.Reader;
+            if(item.Contact is { } exchange) return exchange.Contact;
             if(item.Commitment?.Counterpart is { } participant) return participant;
             if(item.Event?.Type is PromisedAccount.Evidence or ContactRepair.Evidence)
                 return new CharacterId(item.Event.RelatedEntityIds.ElementAt(1));
@@ -214,16 +224,19 @@ public partial class MainScene
             ClearChildren(detail);
             detail.SetMeta("history_id", entry.Id.Value.ToString());
             ShowStoryEvidence(detail, career, entry, visits, payments);
-            if(Contact(entry) is { } person && entries.Count(e=>Contact(e)==person)>1)
+            if(Contact(entry) is { } person)
             {
                 var caption=conversation.HasValue?BiographyText("All entries","Все записи")
                     :BiographyText("Our history","История общения")+" · "+CharacterName(person);
                 RoomLink(detail,caption,()=>
                 {
                     conversation=conversation.HasValue?null:person;
+                    contactBook=conversation.HasValue?_simulator.ReadContactBook(career.CharacterId,person):null;
                     Filter(StoryKind.All);
                     list.GrabFocus();
                 }).Name="contact-timeline";
+                if(conversation.HasValue && contactBook!=null)
+                    BuildContactBook(detail,contactBook,entry.Id);
             }
             if (entry.Commitment is { Kind: CareerCommitmentKind.Contribute, Subject: { } originId }
                 && entries.FirstOrDefault(e => e.Id.Value == originId) is { } original)
@@ -281,13 +294,45 @@ public partial class MainScene
                 _ => BiographyText("All", "Все")
             };
             var total = kind == StoryKind.All ? entries.Count : entries.Count(item => item.Kind == kind);
-            var button = RoomLink(tabs, $"{caption}  {total}", () => { conversation=null; Filter(kind); }, arrow: false);
+            var button = RoomLink(tabs, $"{caption}  {total}", () => { conversation=null; contactBook=null; Filter(kind); }, arrow: false);
             button.Name = "career-path-" + kind;
             button.ToggleMode = true;
             StyleIndexEntry(button);
             filters.Add(kind, button);
         }
         Filter(_storyFilter);
+    }
+
+    private void BuildContactBook(VBoxContainer detail,ContactBook book,EventId selected)
+    {
+        var line=book.Sources.FirstOrDefault(e=>e.Source==selected);
+        var page=DocumentSurface(detail,"archive_folder",Newsprint,1f,14,9);
+        page.Name="contact-book";
+        page.SetMeta("cooperation",book.Cooperation);
+        page.SetMeta("disagreements",book.Disagreements);
+        page.SetMeta("familiarity",book.Familiarity);
+        page.SetMeta("credit",book.RespectReceived);
+        if(book.Trust is { } trust && book.Friendship is { } feeling)
+        {
+            var closeness=feeling>30?BiographyText("close","близкие"):feeling>0?BiographyText("warm","тёплые"):
+                feeling==0?BiographyText("neutral","нейтральные"):BiographyText("strained","напряжённые");
+            BoldLabel(page,BiographyText($"My ties today · {closeness}    /    My trust {trust}",
+                $"Отношения · {closeness}    /    Моё доверие {trust}"),18,Ink);
+        }
+        PrintLine(page,BiographyText("Days in contact","Дней общения"),book.Familiarity.ToString(UiCulture));
+        PrintLine(page,BiographyText("Shared projects","Совместных дел"),book.Cooperation.ToString(UiCulture));
+        PrintLine(page,BiographyText("Credit given / received","Признание вклада · моё / ответное"),
+            $"{book.RespectGiven} / {book.RespectReceived}");
+        PrintLine(page,BiographyText("Differences of opinion","Разногласия"),book.Disagreements.ToString(UiCulture));
+        if(line is not null && (line.Worked || line.Differed || line.CreditedPeer))
+            OverviewLabel(page,line.Differed
+                ? BiographyText("This entry records a disagreement. Friendship and trust were unchanged.",
+                    "Мы разошлись во мнениях. Близость и доверие не изменились.")
+                :line.CreditedPeer && line.CreditedOwner
+                    ? BiographyText("Both signatures acknowledge the other person’s work.",
+                        "Обе подписи подтверждают вклад друг друга.")
+                    :line.CreditedPeer?BiographyText("You vouched for this person.","Вы поручились за этого человека.")
+                    :BiographyText("You worked together on this date.","В этот день вы работали вместе."),17,Burgundy);
     }
 
     private void ShowStoryEvidence(VBoxContainer detail, PersonalCareer career, StoryEntry entry, PassportView visits,
@@ -429,6 +474,16 @@ public partial class MainScene
             }
             AlbumProof(note,entry.Event,career);
             if (entry.Keepsake is { } keepsake) OverviewLabel(note, keepsake.Caption, 19, Ink);
+            if(entry.Witness is { } witness)
+            {
+                var wanted=CharacterName(witness.Reader)+"   /   "+KeepsakeLabel(witness.Proposal);
+                BoldLabel(note,wanted,18,Burgundy).Name="page-source";
+                OverviewLabel(note,witness.Joint
+                    ? BiographyText("One hour comparing notes, one filing. Both names are in your passport.",
+                        "Час на сверку впечатлений, час на запись. В паспорте обе подписи.")
+                    : BiographyText("You filed the result alone. They'll wait for another shared match before asking again.",
+                        "Вы записали счёт отдельно. Собеседник предложит снова обменяться впечатлениями после общего матча."),17,Ink);
+            }
             if (entry.AwayDay is { } plan)
             {
                 if (plan.Group is { } party) BoldLabel(note, OrganizationName(party), 18, Ink);

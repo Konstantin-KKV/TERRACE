@@ -6,6 +6,54 @@ using Terrace.Simulation;
 
 public partial class MainScene
 {
+    private string PageTitle(bool joint)=>joint?BiographyText("Two signatures","Две подписи"):
+        BiographyText("Different takes","Разные взгляды");
+
+    private void BuildWitnessPage(VBoxContainer page,PersonalCareer career)
+    {
+        if(career.WitnessPages?.FindLast(w=>w.Day==_world.CurrentDate) is { } recorded)
+        {
+            var item=career.Keepsakes.Single(k=>k.HistoryId==recorded.Page);
+            RoomLink(page,PageTitle(recorded.Joint)+" · "+KeepsakeLabel(item.Kind),
+                ()=>OpenLifeSource(recorded.Entry(career,item.Caption).Id,StoryKind.Matches)).Name="page-history";
+            return;
+        }
+        if(_simulator.WitnessInvitation() is not { } invitation) return;
+        var name=CharacterName(invitation.Reader);
+        var quote=invitation.Proposal switch
+        {
+            PassportKeepsakeKind.TravelNotes=>BiographyText("“We both made the trip. Shall we mark the town together?”",
+                "«Мы оба добрались на выезд. Давай вместе отметим этот город?»"),
+            PassportKeepsakeKind.TicketCollection=>BiographyText("“Another ticket for the same ground. Let's sign this one.”",
+                "«Ещё один билет на этот стадион. Давай подпишем его вместе?»"),
+            _=>BiographyText("“My first time here. I'd rather remember the stand than the score. Both our names?”",
+                "«Я впервые на этом стадионе. Давай оставим на память о трибуне обе подписи?»")
+        };
+        BoldLabel(page,name+"   /   "+BiographyText("Until ","До ")+LongDate(invitation.Until),19,Burgundy).Name="page-request";
+        OverviewLabel(page,quote,18,Ink);
+        OverviewLabel(page,BiographyText("Private passport. The letter stays between you. No obligation.",
+            "Личный паспорт. Письмо останется в переписке. Можно не отвечать."),17,MutedInk);
+        void Choice(bool joint)
+        {
+            var kind=joint?invitation.Proposal:PassportKeepsakeKind.MatchReport;
+            var caption=joint?invitation.JointCaption:invitation.OwnCaption;
+            var title=joint?BiographyText("Sign together · 2 h","Подписать вместе · 2 ч"):
+                BiographyText("Disagree and file my own · 1 h","Не согласиться и записать по-своему · 1 ч");
+            OverviewLabel(page,KeepsakeLabel(kind)+"   /   "+caption,17,Ink);
+            var button=RoomLink(page,title,()=>RunCareerAction(()=>
+            {
+                _simulator.FileWitnessPage(invitation,joint);
+                return PageTitle(joint)+" · "+KeepsakeLabel(kind);
+            },"read-day"));
+            button.Name=joint?"page-joint":"page-solo";
+            button.Disabled=!(joint?invitation.JointOpen:invitation.OwnOpen);
+        }
+        Choice(true);
+        Choice(false);
+        if(!invitation.JointOpen) OverviewLabel(page,BiographyText("Time left today","Осталось сегодня")+" · "+
+            _simulator.PersonalFreeHours(_world.CurrentDate)+BiographyText(" h"," ч"),17,Burgundy);
+    }
+
     private string RepairTitle(CharacterId person)=>BiographyText("Talked it over","Разговор после срыва")+" · "+CharacterName(person);
 
     private void BuildRepairOffer(VBoxContainer page,CharacterId reader,string context)

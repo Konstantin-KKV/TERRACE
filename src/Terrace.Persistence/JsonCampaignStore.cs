@@ -157,7 +157,8 @@ public sealed partial class JsonCampaignStore
     internal const int ParcelNoticeVersion = 128;
     internal const int PersonalLetterVersion = 129;
     internal const int RepairVersion = 130;
-    public const int CurrentFormatVersion = RepairVersion;
+    internal const int WitnessPageVersion = 131;
+    public const int CurrentFormatVersion = WitnessPageVersion;
 
     private static bool UsesTypefaces(WorldState world) => world.StandDesigns.Any(d =>
         d.Revisions.Any(r => r.Layers.Any(l => l.Typeface != StandTypeface.Campaign)));
@@ -196,7 +197,8 @@ public sealed partial class JsonCampaignStore
             StandMinutes = world.StandMinutes.Count==0 ? null : world.StandMinutes.ToList(),
             ArchiveLetters = world.ArchiveLetters.Count==0 ? null : world.ArchiveLetters.ToList(),
             Imprints = world.Imprints.Count==0 ? null : world.Imprints.ToList(),
-            FormatVersion = world.Career?.ContactRepairs is {Count:>0} ? RepairVersion
+            FormatVersion = world.Career?.WitnessPages is {Count:>0} ? WitnessPageVersion
+                : world.Career?.ContactRepairs is {Count:>0} ? RepairVersion
                 : world.Career?.LettersHome is {Count:>0} ? PersonalLetterVersion
                 : world.Career?.ParcelLoss!=null ? ParcelNoticeVersion
                 : world.Career?.Commitments.Any(c=>c.Kind==CareerCommitmentKind.Mentor && c.Subject!=null)==true
@@ -853,6 +855,7 @@ public sealed partial class JsonCampaignStore
         ValidatePortfolioLessons(world,snapshot.FormatVersion);
         ValidatePromisedAccounts(world,snapshot.FormatVersion);
         ValidateRepairs(world,snapshot.FormatVersion);
+        ValidateWitnessPages(world,snapshot.FormatVersion);
         ValidateSymbols(world,snapshot.FormatVersion);
         if (UsesTypefaces(world) ? snapshot.FormatVersion < TypefaceVersion : snapshot.FormatVersion == TypefaceVersion)
             throw new InvalidDataException("Missing lettering style or incompatible format.");

@@ -1,0 +1,56 @@
+using Terrace.Core;
+
+namespace Terrace.Simulation;
+
+/// <summary>Directed, auditable observations from the active holder's private archive.
+/// A co-signature is evidence of giving credit. A disagreement is never inferred
+/// from a low trust value, a missed promise, a private vote or an absent response.</summary>
+public sealed record ContactBook(CharacterId Owner,CharacterId Peer,int? Friendship,int? Trust,
+    IReadOnlyList<ContactFact> Sources)
+{
+    public int Familiarity=>Sources.Where(f=>f.Met).Select(f=>f.On).Distinct().Count();
+    public int Cooperation=>Sources.Count(f=>f.Worked);
+    public int RespectGiven=>Sources.Count(f=>f.CreditedPeer);
+    public int RespectReceived=>Sources.Count(f=>f.CreditedOwner);
+    public int Disagreements=>Sources.Count(f=>f.Differed);
+}
+
+public sealed record ContactFact(EventId Source,DateOnly On,bool Met=false,bool Worked=false,
+    bool CreditedPeer=false,bool CreditedOwner=false,bool Differed=false);
+
+public sealed partial class CampaignSimulator
+{
+    public ContactBook? ReadContactBook(CharacterId holder,CharacterId peer)
+    {
+        if(_world.Career is not {IsPersonalMode:true} career || holder!=career.CharacterId ||
+           peer==holder || !_world.Characters.ContainsKey(peer)) return null;
+        var visible=PersonalHistory(holder);
+        var interactions=career.Commitments.Where(c=>c.Counterpart==peer).ToDictionary(c=>c.RecordId);
+        var exchanges=(career.SectionFriends??[]).Where(x=>x.Contact==peer).ToDictionary(x=>x.Receipt);
+        var notes=new List<ContactFact>();
+        foreach(var e in visible)
+        {
+            if(interactions.TryGetValue(e.Id,out var role))
+            {
+                bool worked=role.Kind is CareerCommitmentKind.Mentor or CareerCommitmentKind.MatchDebrief or CareerCommitmentKind.ShareHistory;
+                notes.Add(new(e.Id,e.Date,Met:worked || role.Kind==CareerCommitmentKind.MeetSupporter,
+                    Worked:worked,CreditedPeer:role.Kind==CareerCommitmentKind.VouchForTrainee,
+                    CreditedOwner:role.Kind==CareerCommitmentKind.Mentor));
+            }
+            else if(exchanges.TryGetValue(e.Id,out var exchange))
+                notes.Add(new(e.Id,e.Date,Met:true,Worked:exchange.Introduction!=null));
+            else if(e.Type is PromisedAccount.Evidence or ContactRepair.Evidence or WitnessPage.Evidence &&
+                e.RelatedEntityIds.ElementAtOrDefault(1)==peer.Value)
+            {
+                bool signed=e.Type==WitnessPage.Evidence && e.Description=="Together";
+                bool disagreement=e.Type==WitnessPage.Evidence && e.Description=="DifferentFocus";
+                bool delivered=e.Type==PromisedAccount.Evidence && e.Description is nameof(AccountStep.Kept) or nameof(AccountStep.Late);
+                notes.Add(new(e.Id,e.Date,Met:signed || disagreement || delivered || e.Type==ContactRepair.Evidence,
+                    Worked:signed,CreditedPeer:signed,CreditedOwner:signed,Differed:disagreement));
+            }
+        }
+        if(notes.Count==0) return null;
+        var mine=_world.Relationships.LastOrDefault(r=>r.From==holder && r.To==peer && r.IsKnown);
+        return new(holder,peer,mine?.Affinity,mine?.Trust,notes);
+    }
+}

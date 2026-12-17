@@ -311,6 +311,9 @@ public partial class MainScene
                 OverviewLabel(saved, $"{selected.Ground} · {AtlasCityLabel(selected.City)}", 17, Ink);
                 Rule(saved, RuleInk, 1);
                 EditorialLabel(saved, note.Caption, 23, Ink);
+                if(career.WitnessPages?.Find(w=>w.Page==note.HistoryId) is { } source)
+                    RoomLink(saved,PageTitle(source.Joint)+" · "+CharacterName(source.Reader),
+                        ()=>OpenLifeSource(source.Entry(career,note.Caption).Id,StoryKind.Matches)).Name="passport-witness";
                 OverviewLabel(saved, BiographyText("Filed ", "Внесено ") + LongDate(note.FiledOn), 16, MutedInk);
             }
             caption.Visible = note is null;
@@ -507,6 +510,8 @@ public partial class MainScene
             return DutyText(duty,record.Type);
         if (record.Type==OfficePreference.Evidence && career.OfficeChoices?.Find(r=>r.Entry(career).Id==record.Id) is { } answer)
             return OfficeReplyCaption(answer);
+        if (record.Type==WitnessPage.Evidence)
+            return PageTitle(record.Description=="Together")+" · "+CharacterName(new CharacterId(record.RelatedEntityIds.ElementAt(1)));
         if (record.Type==ContactRepair.Evidence)
             return RepairTitle(new CharacterId(record.RelatedEntityIds.ElementAt(1)));
         if (record.Type==PromisedAccount.Evidence)

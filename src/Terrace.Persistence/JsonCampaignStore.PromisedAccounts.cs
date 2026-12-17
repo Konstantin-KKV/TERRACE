@@ -4,6 +4,47 @@ namespace Terrace.Persistence;
 
 public sealed partial class JsonCampaignStore
 {
+    private static void ValidateWitnessPages(WorldState world,int version)
+    {
+        var proof=world.History.Where(r=>r.Type==WitnessPage.Evidence).ToArray();
+        if(world.Career?.WitnessPages is not {Count:>0} pages)
+        {
+            if(version==WitnessPageVersion || world.Career?.WitnessPages!=null || proof.Length!=0)
+                throw new InvalidDataException("A passport decision lost its witness.");
+            return;
+        }
+        var c=world.Career;
+        if(version<WitnessPageVersion || c.Keepsakes==null || c.LettersHome==null || pages.Count!=proof.Length)
+            throw new InvalidDataException("A witness page requires an account and a passport.");
+        var used=new HashSet<FixtureId>();
+        var last=c.StartedOn;
+        var posts=c.LettersHome.ToDictionary(x=>x.Request.Game);
+        var album=c.Keepsakes.ToLookup(k=>k.HistoryId);
+        var attendance=world.PassportStamps.ToLookup(s=>s.CharacterId);
+        for(int i=0;i<pages.Count;i++)
+        {
+            var w=pages[i];
+            if(w==null || w.Day<=last || w.Day>world.CurrentDate || !used.Add(w.Game) ||
+                !posts.TryGetValue(w.Game,out var letter) || letter.State!=AccountStep.Kept ||
+                letter.Request.Reader!=w.Reader || letter.Request.ReaderStamp==null ||
+                letter.Entries(c).Last().Id!=w.Letter || letter.Sent is not { } sent ||
+                w.Day.DayNumber-sent.DayNumber is <1 or >WitnessPage.Window ||
+                attendance[w.Reader].FirstOrDefault(s=>s.FixtureId==w.Game && s.HistoryId==letter.Request.ReaderStamp) is not { } stamp ||
+                w.Proposal!=WitnessPage.Theme(stamp,!attendance[w.Reader].Any(s=>s.Date<stamp.Date &&
+                    s.HostClubId==stamp.HostClubId && s.Ground==stamp.Ground)) ||
+                album[w.Page].ToArray() is not [var file] || file.FixtureId!=w.Game || file.Kind!=w.Kind || file.FiledOn!=w.Day)
+                throw new InvalidDataException("A witness page needs the actual game, theme, letter and date.");
+            // The caption is the historical text at filing. A later change of name never rewrites it.
+            var expected=w.Entry(c,file.Caption);
+            var row=proof[i];
+            if(expected.Id!=row.Id || expected.Date!=row.Date || row.RestrictedTo is not {Count:0} ||
+                expected.Description!=row.Description || expected.Provenance!=row.Provenance ||
+                !expected.RelatedEntityIds.SequenceEqual(row.RelatedEntityIds))
+                throw new InvalidDataException("The private passport decision changed.");
+            last=w.Day;
+        }
+    }
+
     private static void ValidateRepairs(WorldState world,int version)
     {
         var proof=world.History.Where(r=>r.Type==ContactRepair.Evidence).ToArray();

@@ -28,6 +28,10 @@ public sealed partial class CampaignSimulator
             var reader=talk.Counterpart!.Value;
             if(TieOf(reader,me) is not {Known:true,Trust:>0} ||
                TieOf(me,reader) is not {Known:true,Trust:>=0} || GetCharacter(reader).Age(today)<18) continue;
+            // After a disagreement the reader waits for another shared experience
+            // before asking for a second perspective. They need no apology.
+            if(career.WitnessPages?.FindLast(w=>w.Reader==reader) is {Joint:false} difference &&
+               (visit.Date<=difference.Day || !there.ContainsKey(reader))) continue;
             var earlier=career.LettersHome?.Where(l=>l.Request.Reader==reader).ToArray() ?? [];
             if(earlier.Count(x=>x.Missed!=null)>=2 ||
                earlier.Any(x=>x.Request.Contact==talk.RecordId || x.Missed!=null && (x.Sent ?? x.Missed)>=talk.On)) continue;

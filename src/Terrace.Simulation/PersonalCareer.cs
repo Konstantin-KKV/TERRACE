@@ -94,8 +94,8 @@ public sealed partial class CampaignSimulator
         var history = _world.History.Where(record => ((ids.Contains(record.Id) || record.Type == PersonalCareer.CoverStarted) && CanReadPersonalRecord(record, reader))
                 || (record.RestrictedTo is null && publicAppearances.Contains(record.Id)));
         // A pause and a return can share their date. Keep the actual order of
-        // decisions in these campaigns, newest first. Other journals keep their old ordering.
-        return projects.Length == 0 ? history.OrderByDescending(record => record.Date).ThenByDescending(record => record.Id.Value).ToList()
+        // decisions, including correspondence written after a missed deadline, newest first.
+        return projects.Length == 0 && career.LettersHome==null ? history.OrderByDescending(record => record.Date).ThenByDescending(record => record.Id.Value).ToList()
             : history.Reverse().OrderByDescending(record => record.Date).ToList();
     }
 
@@ -142,6 +142,11 @@ public sealed partial class CampaignSimulator
             if (sport.Record is { } result) yield return result;
         }
         foreach (var answer in career.OfficeChoices ?? []) yield return answer.Entry(career).Id;
+        if(career.WitnessPages is {Count:>0} pages)
+        {
+            var captions=career.Keepsakes!.ToDictionary(k=>k.HistoryId,k=>k.Caption);
+            foreach(var page in pages) yield return page.Entry(career,captions[page.Page]).Id;
+        }
         foreach(var talk in career.ContactRepairs ?? []) yield return talk.Entry(career).Id;
         foreach(var letter in career.LettersHome ?? [])
             foreach(var note in letter.Entries(career)) yield return note.Id;
@@ -311,6 +316,7 @@ public sealed partial class CampaignSimulator
         + (career.AwayDays?.Sum(item => item.ReservedOn(day)) ?? 0)
         + (career.Duties?.Where(item => item.Day == day).Sum(item => item.Hours) ?? 0)
         + (career.Keepsakes?.Count(item => item.FiledOn == day) ?? 0)
+        + (career.WitnessPages?.Any(w=>w.Day==day && w.Joint)==true?1:0)
         + (career.ContactRepairs?.Any(c=>c.Day==day)==true?ContactRepair.Hours:0)
         + (career.LettersHome?.Sum(l=>l.HoursOn(day)) ?? 0)
         + career.StudioHours(day)

@@ -728,6 +728,7 @@ public partial class MainScene
         HourStrip(page, booked, free);
         BuildPersonalShare(page,career);
         BuildPersonalLetter(page,career);
+        BuildWitnessPage(page,career);
         if(career.LettersHome?.LastOrDefault() is { Missed:{ } whenMissed } recent &&
             today.DayNumber-whenMissed.DayNumber<=14 && !career.CanAnswer(today))
             BuildRepairOffer(page,recent.Request.Reader,"day");
@@ -2100,6 +2101,8 @@ public partial class MainScene
     /// <summary>What today's page already holds: activities, commitments, and a matchday trip that uses today's hours.</summary>
     private IEnumerable<(int Hours, string Text)> DayEntries(PersonalCareer career, DateOnly day)
     {
+        if(career.WitnessPages?.Find(w=>w.Day==day && w.Joint) is { } signed)
+            yield return (1,PageTitle(true)+" · "+CharacterName(signed.Reader));
         if(career.ContactRepairs?.Find(c=>c.Day==day) is { } talk)
             yield return (ContactRepair.Hours,RepairTitle(talk.Reader));
         foreach(var letter in career.LettersHome ?? [])

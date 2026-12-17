@@ -77,6 +77,9 @@ func run()->void:
     var after:=await read_pointer_save()
     if not check(after.PersonalCareer.LettersHome==final.PersonalCareer.LettersHome and
         edge(after,reader)==edge(final,reader),"Changed letter on reload"):return
+    if OS.get_cmdline_user_args().has("--album"):
+        await album_witness(reader,line,not OS.get_cmdline_user_args().has("--independent"))
+        return
     if OS.get_cmdline_user_args().has("--repair"):
         await repair(after,reader)
         return
@@ -111,4 +114,50 @@ func repair(after:Dictionary,reader:String)->void:
     if not check(history.item_count>5 and history.get_meta("contact_count")==0 and node("career-path-filters").visible and
         not node("contact-heading").visible,"History filter stuck"):return
     print("GODOT CONTACT REPAIR PASS ",choose("EN","RU")," ",root.size," calls=1 entries=5 returned=0")
+    root.close_requested.emit()
+
+func album_witness(reader:String,letter:String,joint:bool)->void:
+    for i in 2:
+        if not await click("campaign-advance-day",true):return
+    if not await click("read-day",true):return
+    if not check(node("page-request")!=null,"Witness missing after a timely letter"):return
+    if not await capture_folio("06-proposal.png",node("page-request")):return
+    var before:=await read_pointer_save()
+    if not await click("page-joint" if joint else "page-solo",true):return
+    if not check(node("page-request")==null and node("page-history")!=null,"Page could be signed twice"):return
+    if not await click("page-history",true) or not await click("contact-timeline",true):return
+    var list:=node("career-path-events") as ItemList
+    if not check(node("page-source")!=null and list!=null and list.item_count==4,
+        "Need one combined decision and caption in this timeline"):return
+    var book:=node("contact-book")
+    if not check(book!=null and book.get_meta("cooperation")==int(joint) and book.get_meta("credit")==int(joint)
+        and book.get_meta("familiarity")==3 and book.get_meta("disagreements")==int(not joint),"Contact facts collapsed"):return
+    if not await capture_folio("07-page.png",book):return
+    var signed:=await read_pointer_save()
+    if not check(signed.FormatVersion==131 and signed.PersonalCareer.WitnessPages.size()==1 and
+        signed.PersonalCareer.WitnessPages[0].Joint==joint and signed.PersonalCareer.WitnessPages[0].Reader.Value==reader and
+        signed.PersonalCareer.Keepsakes.size()==1 and signed.PersonalCareer.Keepsakes[0].Kind==(0 if joint else 3) and
+        signed.PersonalCareer.Keepsakes[0].Caption.contains("Aida Karimova")==joint and
+        not signed.PersonalCareer.Keepsakes[0].Caption.contains(letter) and signed.Transactions==before.Transactions and
+        signed.Relationships==before.Relationships and
+        signed.History.filter(func(r):return r.Type=="PrivateWitnessPage" and r.RestrictedTo==[]).size()==1,
+        "Invalid page, cost, privacy or relationship change"):return
+    if not await reload_career():return
+    var copy:=await read_pointer_save()
+    if not check(copy.PersonalCareer.WitnessPages==signed.PersonalCareer.WitnessPages and
+        signed.PersonalCareer.Keepsakes==copy.PersonalCareer.Keepsakes,"Missing signatures after reload"):return
+    if not await click("read-travel-book",true):return
+    var pages:=node("passport-keepsakes") as FoldableContainer
+    if not check(pages!=null,"No scrapbook"):return
+    pages.folded=false
+    await process_frame
+    await process_frame
+    var picker:=node("passport-scrapbook-kind") as OptionButton
+    picker.select(0 if joint else 3)
+    picker.item_selected.emit(picker.selected)
+    await process_frame
+    if not check(node("passport-witness")!=null,"Missing original from passport"):return
+    if not await capture_folio("08-passport.png",node("passport-witness")):return
+    if not await click("passport-witness",true) or not check(node("page-source")!=null,"Source link lost"):return
+    print("GODOT WITNESS PAGE PASS ",choose("EN","RU")," ",root.size," joint=",int(joint)," days=2 entries=4 reload=1")
     root.close_requested.emit()
