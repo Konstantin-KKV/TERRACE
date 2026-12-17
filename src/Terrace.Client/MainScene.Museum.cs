@@ -793,6 +793,9 @@ public partial class MainScene
                 {
                     if(source.Kind==CommunityEventKind.Culture)
                         PrintTestimony(_museumBody,leaf,"museum-oral-"+leaf.Day.Year,source.Id);
+                    else if(leaf.Edition==OralEdition.RotationCard && leaf.FirstUse(_world,leaf.Host)?.Id==source.Id)
+                        EditorialLabel(_museumBody,BiographyText("Bench and timekeeper · team rotation +3 · place ",
+                            "Скамейка и хронометрист · план замен +3 · место ")+source.Outcome!.TournamentPlace+" / 4",19,Ink).Name="museum-rotation";
                     else if(leaf.Edition==OralEdition.ParcelList && leaf.FirstUse(_world,leaf.Host)?.Id==source.Id)
                         EditorialLabel(_museumBody,BiographyText("Shopping list · four extra food parcels",
                             "Список покупок · ещё четыре продуктовых набора"),19,Ink).Name="museum-parcel-list";

@@ -111,6 +111,7 @@
     },
     {
       "slot": 1015,
+      "localEdition": "RotationCard",
       "club": "10000000-0000-0008-000a-00000000000f",
       "title": "The missing return game",
       "ru": "Ответная игра без даты",

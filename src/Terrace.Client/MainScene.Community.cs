@@ -170,13 +170,17 @@ public partial class MainScene
         var funding = preview.Funding.Single(option => (option.FundId?.Value.ToString() ?? string.Empty) == paidFrom);
         var description = _russian ? CommunityUi($"description-{preview.Template.Kind}") : preview.Template.Description;
         var impact = CommunityImpact(preview.Template.Kind, preview.EstimatedImpact);
-        _eventTitle.Text = CommunityEventName(preview.Template.Kind);
+        _eventTitle.Text = preview.Template.Kind==CommunityEventKind.Tournament
+            ? BiographyText("Five-a-side cup","Кубок по мини-футболу") : CommunityEventName(preview.Template.Kind);
         _eventDate.Text = LongDate(preview.Date);
         _eventPlace.Text = FiledPlace(preview.Venue);
         _communityQuote.Text = description + "\n" + BiographyText("Cost", "Цена") + "   " + Money(preview.Cost)
             + "     /     " + BiographyText("Expected / required", "Ожидается / нужно") + $"   {preview.ExpectedParticipants} / {preview.Required}"
             + "\n" + BiographyText("Projection", "Прогноз") + "   ·   " + impact;
-        if(preview.ParcelsFromList>0)
+        if(preview.RotationBonus>0)
+            _communityQuote.Text+=BiographyText("\nIncludes the rotation if both authors play · +","\nВключён план замен при явке обоих авторов · +")+
+                preview.RotationBonus+BiographyText(" · projected place "," · прогноз места ")+preview.ExpectedPlace+" / 4";
+        else if(preview.ParcelsFromList>0)
             _communityQuote.Text+=BiographyText("\nExtra parcels if both sorters attend · ",
                 "\nДополнительные наборы при явке обоих составителей · ")+preview.ParcelsFromList;
         else if(preview.Edition==OralEdition.SeparateSlips)

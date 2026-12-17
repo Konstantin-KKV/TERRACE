@@ -100,6 +100,7 @@ public static class NeighbourhoodVoices
             OralEdition? local=crew.LocalEdition switch
             {
                 null=>null,
+                nameof(OralEdition.RotationCard) when key==LeagueCalendar.Mesaoria && crew.Slot==1015=>OralEdition.RotationCard,
                 nameof(OralEdition.ParcelList) when key==Firth=>OralEdition.ParcelList,
                 nameof(OralEdition.SeparateSlips) when key==Lough=>OralEdition.SeparateSlips,
                 _=>throw new InvalidDataException("Unknown local print offer.")
@@ -181,30 +182,32 @@ public static class NeighbourhoodVoices
     }
 }
 
-public enum OralEdition { Notebook, Shared, Parallel, ParcelList, SeparateSlips, CoEdited }
+public enum OralEdition { Notebook, Shared, Parallel, ParcelList, SeparateSlips, CoEdited, RotationCard }
 public sealed record OralLeaf(DateOnly Day,OrganizationId Group,CharacterId Editor,CharacterId Host,
     EventId Visit,EventId Shift,OralEdition Edition,CharacterId? Partner,Guid? Payment)
 {
     public const string Evidence="OralHistoryProof", Fee="Second interview copy";
     public const string ListFee="Shopping list print", SlipsFee="Separate reading slips";
+    public const string RotationFee="Two copies of the team rotation";
+    public const int RotationPoints=3, PracticeDays=4, CupDeadline=21;
     public const string ProofFee="Two-language proof sheets";
     public static string PaymentLabel(OralEdition edition) => edition switch
     {
-        OralEdition.ParcelList=>ListFee, OralEdition.SeparateSlips=>SlipsFee, OralEdition.CoEdited=>ProofFee, _=>Fee
+        OralEdition.RotationCard=>RotationFee, OralEdition.ParcelList=>ListFee, OralEdition.SeparateSlips=>SlipsFee, OralEdition.CoEdited=>ProofFee, _=>Fee
     };
     public const decimal Cost=4m;
     public const int CopyHours=1;
     public static decimal Charge(OralEdition edition) => edition switch
     {
         OralEdition.Notebook=>0m, OralEdition.Shared=>Cost, OralEdition.Parallel=>2m,
-        OralEdition.ParcelList=>3m, OralEdition.SeparateSlips=>6m, OralEdition.CoEdited=>5m,
+        OralEdition.RotationCard=>7m, OralEdition.ParcelList=>3m, OralEdition.SeparateSlips=>6m, OralEdition.CoEdited=>5m,
         _=>throw new ArgumentOutOfRangeException(nameof(edition))
     };
     public const int Days=42, ListDays=14, ExtraParcels=4;
     public bool Bilingual(WorldState w) => Edition==OralEdition.CoEdited ||
         Edition==OralEdition.Parallel && Partner is {} p && NeighbourhoodVoices.Pair(w,Host,p)!=null;
-    public static bool Local(OralEdition edition) => edition is OralEdition.ParcelList or OralEdition.SeparateSlips;
-    public int Lifetime() => Edition==OralEdition.ParcelList ? ListDays : Days;
+    public static bool Local(OralEdition edition) => edition is OralEdition.ParcelList or OralEdition.SeparateSlips or OralEdition.RotationCard;
+    public int Lifetime() => Edition==OralEdition.ParcelList ? ListDays : Edition==OralEdition.RotationCard ? CupDeadline : Days;
     public const int Stories=2;
     public HistoricalEvent Entry()
     {
@@ -219,14 +222,19 @@ public sealed record OralLeaf(DateOnly Day,OrganizationId Group,CharacterId Edit
         Partner is { } p && present.Contains(Host) && present.Contains(p);
 
     private bool Eligible(DateOnly on,OrganizationId group) =>
-        group==Group && Partner!=null && on>Day && on.DayNumber-Day.DayNumber<=Lifetime();
+        group==Group && Partner!=null && on>Day && on.DayNumber-Day.DayNumber<=Lifetime() &&
+        (Edition!=OralEdition.RotationCard || on.DayNumber-Day.DayNumber>=PracticeDays);
 
     // A slip belongs to its speaker. Its first completed reading is derived from
     // attendance, so changing the current membership cannot rewrite the archive.
     public CommunityEvent? FirstUse(WorldState world,CharacterId speaker)
     {
         if(Partner is not { } partner || (speaker!=Host && speaker!=partner)) return null;
-        var kind=Edition==OralEdition.ParcelList ? CommunityEventKind.Charity : CommunityEventKind.Culture;
+        var kind=Edition switch
+        {
+            OralEdition.ParcelList=>CommunityEventKind.Charity, OralEdition.RotationCard=>CommunityEventKind.Tournament,
+            _=>CommunityEventKind.Culture
+        };
         return world.CommunityEvents.Where(e=>e.Kind==kind && Eligible(e.EventDate,e.OrganizationId) &&
             e.Outcome is {Result:CommunityEventResult.Completed} o && o.Participants.Contains(speaker) &&
             (Edition==OralEdition.SeparateSlips || o.Participants.Contains(Host) && o.Participants.Contains(partner)))
@@ -251,7 +259,9 @@ public sealed record OralLeaf(DateOnly Day,OrganizationId Group,CharacterId Edit
             Guid[] ids=[Entry().Id.Value,item.Id.Value,outcome.HistoryId.Value,
                 ..main?.Id==item.Id ? new[]{Host.Value}:Array.Empty<Guid>(),
                 ..other?.Id==item.Id ? new[]{partner.Value}:Array.Empty<Guid>()];
-            var bytes=JsonSerializer.SerializeToUtf8Bytes(new{ids,item.EventDate,outcome.Impact});
+            var bytes=Edition==OralEdition.RotationCard
+                ? JsonSerializer.SerializeToUtf8Bytes(new{ids,item.EventDate,outcome.Impact,outcome.TournamentPlace,outcome.Participants})
+                : JsonSerializer.SerializeToUtf8Bytes(new{ids,item.EventDate,outcome.Impact});
             var proof=new EventId(new Guid(SHA256.HashData(bytes).AsSpan(0,16)));
             yield return new HistoricalEvent(proof,item.EventDate,UseEvidence,Edition.ToString(),ids)
                 {RestrictedTo=[],Provenance=DataProvenance.Simulated};
@@ -263,6 +273,8 @@ public sealed record OralLeaf(DateOnly Day,OrganizationId Group,CharacterId Edit
     {
         if(!Eligible(day,group) || Partner is not { } partner) return 0;
         bool Fresh(CharacterId id) => roster.Contains(id) && FirstUse(world,id)==null;
+        if(Edition==OralEdition.RotationCard)
+            return kind==CommunityEventKind.Tournament && roster.Contains(partner) && Fresh(Host) ? RotationPoints : 0;
         if(Edition==OralEdition.ParcelList)
             return kind==CommunityEventKind.Charity && roster.Contains(partner) && Fresh(Host) ? ExtraParcels : 0;
         if(kind!=CommunityEventKind.Culture) return 0;

@@ -166,7 +166,8 @@ public sealed partial class JsonCampaignStore
     internal const int JointDriveVersion = 137;
     internal const int AwayBylineVersion = 138;
     internal const int MesaoriaVersion = 139;
-    public const int CurrentFormatVersion = MesaoriaVersion;
+    internal const int RotationCardVersion = 140;
+    public const int CurrentFormatVersion = RotationCardVersion;
 
     private static bool UsesTypefaces(WorldState world) => world.StandDesigns.Any(d =>
         d.Revisions.Any(r => r.Layers.Any(l => l.Typeface != StandTypeface.Campaign)));
@@ -183,6 +184,7 @@ public sealed partial class JsonCampaignStore
     // old saves use the lowest compatible schema until new evidence is recorded.
     private static int RequiredFormat(WorldState world)
     {
+        if (world.Career?.OralHistory?.Exists(p=>p.Edition==OralEdition.RotationCard)==true) return RotationCardVersion;
         if (world.CircuitOrigin?.Key==LeagueCalendar.Mesaoria) return MesaoriaVersion;
         if (world.TwinEditions.Exists(i=>i.Home.Reservation!=null || i.Guest.Reservation!=null)) return AwayBylineVersion;
         if (world.StandDebates.Exists(d=>d.Entries.Any(e=>e.Reply==StandReply.Drive))) return JointDriveVersion;

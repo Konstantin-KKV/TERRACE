@@ -61,7 +61,7 @@ public sealed partial class CampaignSimulator
     private (int Amount,OralEdition? Edition) InterviewContribution(OrganizationId group,CommunityEventKind kind,
         DateOnly day,IReadOnlyList<CharacterId> roster)
     {
-        if(kind==CommunityEventKind.Tournament || _world.Career?.OralHistory is not { } leaves) return default;
+        if(_world.Career?.OralHistory is not { } leaves) return default;
         int total=0;
         OralEdition? edition=null;
         foreach(var leaf in leaves)

@@ -8,6 +8,9 @@ public sealed partial class JsonCampaignStore
     // their ordering and bind a second copy to a real visitor at that table.
     private static void ValidateOralHistory(WorldState world,int version)
     {
+        var hasCard=world.Career?.OralHistory?.Exists(p=>p?.Edition==OralEdition.RotationCard)==true;
+        if(version==RotationCardVersion && !hasCard || hasCard && version<RotationCardVersion)
+            throw new InvalidDataException("A rotation sheet needs both authors and a compatible save.");
         if(version==BilingualProofVersion && world.Career?.OralHistory?.Exists(p=>p!=null && p.Bilingual(world))!=true)
             throw new InvalidDataException("Missing two-language edition.");
         if(version==CommunityPrintVersion && world.Career?.OralHistory?.Exists(p=>p!=null && OralLeaf.Local(p.Edition))!=true)
@@ -17,7 +20,7 @@ public sealed partial class JsonCampaignStore
         var records=world.History.Where(h=>h.Type==OralLeaf.Evidence).ToArray();
         var uses=world.History.Where(h=>h.Type==OralLeaf.UseEvidence).ToLookup(h=>h.Id);
         var payments=world.Transactions.Where(t=>t.Category is "Personal: "+OralLeaf.Fee or
-            "Personal: "+OralLeaf.ProofFee or "Personal: "+OralLeaf.ListFee or "Personal: "+OralLeaf.SlipsFee).ToArray();
+            "Personal: "+OralLeaf.RotationFee or "Personal: "+OralLeaf.ProofFee or "Personal: "+OralLeaf.ListFee or "Personal: "+OralLeaf.SlipsFee).ToArray();
         if(world.Career?.OralHistory is not {Count:>0} pages)
         {
             if(version==OralHistoryVersion || records.Length+payments.Length+uses.Count!=0 || world.Career?.OralHistory!=null)

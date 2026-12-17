@@ -220,11 +220,19 @@ func run() -> void:
         if not check(bus.size()==1 and bus[0].OptionId=="shared-bus" and bus[0].Capacity==4 and
             paid.Transactions.any(func(t):return t.Id==bus[0].TransactionId and t.Amount==-bus[0].Cost),
             "Paid bus did not match atlas fixture"):return
-        if proofreading:
+        var rotation:=OS.get_cmdline_user_args().has("--rotation")
+        if proofreading or rotation:
             actor="Fikret Yilmaz" if lower else "Aris Savva" if other else "Nikos Markides"
         if not await calendar_member(paid,actor):return
         var saved:=await read_pointer_save()
         if not check(saved.MatchdayPlans.has(bus[0]),"Personal career lost group transport"):return
+        if rotation:
+            if not await check_channel_print(false,false,true):return
+            var played:=await read_pointer_save()
+            if not check(played.MatchdayPlans.has(bus[0]),"Lost the bus after the cup"):return
+            print("GODOT CITY PRINT PASS ",choose("EN","RU")," ",root.size," start=Two Tables private=1 debit=7 cup=2 performance=9 reload=3")
+            root.close_requested.emit()
+            return
         if proofreading:
             var with_reader:=OS.get_cmdline_user_args().has("--read-together")
             if not await proof_table(false,false,with_reader,team):return
@@ -563,18 +571,18 @@ func proof_table(rs:bool,alb:bool,paired:bool,team:String="")->bool:
         fees[0].Id==c.OralHistory[0].Payment,"Inconsistent text, roles or payment"):return false
     return await check_reading(after,caption,first,second,false,"Pyla" if team=="Two Tables" else "Beograd" if rs else "Proof")
 
-func check_channel_print(lough:bool,private_only:bool)->bool:
+func check_channel_print(lough:bool,private_only:bool,rotation:bool=false)->bool:
     for i in 5:
         if not await click("campaign-advance-day",true):return false
     if not await click("read-city-life",true) or not await click("city-attend",true):return false
-    var which:="Notebook" if private_only else "SeparateSlips" if lough else "ParcelList"
+    var which:="RotationCard" if rotation else "Notebook" if private_only else "SeparateSlips" if lough else "ParcelList"
     var pick:=find_button("city-oral-"+which,true)
     var context:=named_control("city-context") as Label
     var terms:=named_control("city-print-terms") as Label
-    if not check(pick!=null and context!=null and ("1949" if lough else "1872") in context.text and
+    if not check(pick!=null and context!=null and ("2016" if rotation else "1949" if lough else "1872") in context.text and
         find_button("city-oral-Notebook",true)!=null and (find_button("city-oral-Shared",true)==null)==private_only and
         find_button("city-oral-Parallel",true)==null and (terms==null)==private_only and
-        (private_only or ("42" if lough else "14") in terms.text),"Missing table choices or mixed cities"):return false
+        (private_only or ("21" if rotation else "42" if lough else "14") in terms.text),"Missing table choices or mixed cities"):return false
     if not await capture_folio("12-table.png",pick) or not await click("city-oral-"+which,true):return false
     if not check(named_control("oral-latest")!=null and named_control("oral-desk-first")!=null and
         (named_control("oral-desk-second")==null)==private_only and not find_button("city-stay",true),"Wrong city copy"):return false
@@ -586,11 +594,11 @@ func check_channel_print(lough:bool,private_only:bool)->bool:
         named_control("oral-entry").text in caption,"Meeting detached from interview"):return false
     var after:=await read_pointer_save()
     var c:Dictionary=after.PersonalCareer
-    var charges:Array=after.Transactions.filter(func(t):return t.Category in ["Personal: Shopping list print","Personal: Separate reading slips","Personal: Second interview copy"])
+    var charges:Array=after.Transactions.filter(func(t):return t.Category in ["Personal: Two copies of the team rotation","Personal: Shopping list print","Personal: Separate reading slips","Personal: Second interview copy"])
     if not check(after.CurrentDate=="2026-07-15" and c.OralHistory.size()==1 and
-        c.OralHistory[0].Edition==(0 if private_only else 4 if lough else 3) and c.CityVisits.size()==1 and
+        c.OralHistory[0].Edition==(6 if rotation else 0 if private_only else 4 if lough else 3) and c.CityVisits.size()==1 and
         c.OralHistory[0].Visit==c.CityVisits[0].Receipt and charges.size()==int(not private_only) and
-        (private_only or (after.FormatVersion==133 and charges[0].Amount==(-6 if lough else -3) and charges[0].Id==c.OralHistory[0].Payment)) and
+        (private_only or (after.FormatVersion==(140 if rotation else 133) and charges[0].Amount==(-7 if rotation else -6 if lough else -3) and charges[0].Id==c.OralHistory[0].Payment)) and
         after.History.filter(func(h):return h.Type=="OralHistoryProof").size()==1,"Bad attribution, price or version"):return false
     return await check_reading(after,caption,first,second,private_only,which)
 
@@ -702,21 +710,26 @@ func check_reading(after:Dictionary,caption:String,first:String,second:String,pr
         "Journal or transactions lost in recovery"):return false
     if not await click("campaign-career-mode",true) or not await click("nav-culture",true):return false
     if not await click("read-programme",true):return false
+    var rotation:=edition=="RotationCard"
     var drive:=edition=="ParcelList"
     var slips:=edition=="SeparateSlips"
     var proof:=edition in ["Beograd","Proof","Pyla"]
     var participants:=3 if edition=="Beograd" else 4
     var projection:String=named_control("community-forecast").text
     var marker:=choose("joint readings","совместных чтений")
-    if drive:
+    if drive or rotation:
         if not check(marker not in projection and choose("Extra parcels","Дополнительные наборы") not in projection,"List credited to readings"):return false
         var activity:=named_control("community-programme-kind") as OptionButton
-        if not check(activity!=null and activity.item_count>=2,"Missing charity selector"):return false
-        activity.select(1)
-        activity.item_selected.emit(1)
+        var kind:=2 if rotation else 1
+        if not check(activity!=null and activity.item_count>kind,"Missing activity selector"):return false
+        activity.select(kind)
+        activity.item_selected.emit(kind)
         for t in 5:await process_frame
         projection=named_control("community-forecast").text
         marker=choose("Extra parcels","Дополнительные наборы")
+        if rotation:
+            marker=choose("Includes the rotation","Включён план замен")
+            if not check("+3" in projection and "2 / 4" in projection,"Missing effect on team result"):return false
     if slips:marker=choose("Individual readings","Отдельные чтения")
     if not check((marker in projection)!=private_only,
         "Private notes entered forecast or shared copy lost"):return false
@@ -724,17 +737,20 @@ func check_reading(after:Dictionary,caption:String,first:String,second:String,pr
     if not await click("community-reserve",true) or not await click("campaign-advance-week",true):return false
     var event_save:=await read_pointer_save()
     var events:Array=event_save.CommunityEvents.filter(func(e):return e.OrganizationId==after.SelectedOrganizationId)
-    if not check(event_save.History.filter(func(h):return h.Type=="LocalPrintProof").size()==int(drive or slips or proof) and
-        events.size()==1 and events[0].Cost==(60 if drive else 35) and events[0].Outcome.Impact==(22 if drive else participants+(0 if edition=="Pyla" else 2)+units*2) and
+    if not check(event_save.History.filter(func(h):return h.Type=="LocalPrintProof").size()==int(drive or rotation or slips or proof) and
+        events.size()==1 and events[0].Cost==(65 if rotation else 60 if drive else 35) and
+        (not rotation or (events[0].Kind==2 and events[0].Outcome.TournamentPlace==2)) and
+        events[0].Outcome.Impact==(9 if rotation else 22 if drive else participants+(0 if edition=="Pyla" else 2)+units*2) and
         events[0].Outcome.Participants.size()==participants and event_save.PersonalCareer.OralHistory==c.OralHistory,
         "Joint reading failed or extra impact on private print"):return false
     if not await click("nav-museum",true) or not await click("museum-tab-register",true):return false
     if not check((named_control("museum-list") as ItemList).item_count==1 and
+        (named_control("museum-rotation")!=null)==rotation and
         (named_control("museum-parcel-list")!=null)==drive and
-        (named_control("museum-oral-2026-first")==null)==(private_only or drive) and
-        (named_control("museum-oral-2026-second")==null)==(private_only or drive),
+        (named_control("museum-oral-2026-first")==null)==(private_only or drive or rotation) and
+        (named_control("museum-oral-2026-second")==null)==(private_only or drive or rotation),
         "Missing programme, wrong public consent or duplicate"):return false
-    if not private_only and not drive and not check(named_control("museum-oral-2026-first").text==first and
+    if not private_only and not drive and not rotation and not check(named_control("museum-oral-2026-first").text==first and
         named_control("museum-oral-2026-second").text==second,"Witnesses changed at the museum"):return false
     return await capture_folio("15-museum.png",named_control("museum-souvenir-accession"))
 

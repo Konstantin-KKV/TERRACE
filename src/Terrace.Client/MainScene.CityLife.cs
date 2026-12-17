@@ -67,6 +67,10 @@ public partial class MainScene
             var limit=page.Day.AddDays(page.Lifetime());
             var pending=_world.CurrentDate>limit ? BiographyText("expired","срок истёк")
                 : BiographyText("by ","до ")+LongDate(limit);
+            if(page.Edition==OralEdition.RotationCard)
+                return line+(page.FirstUse(_world,page.Host) is { } cup
+                    ? BiographyText("Rotation used · place ","Замены по плану · место ")+cup.Outcome!.TournamentPlace+" / 4 · "+LongDate(cup.EventDate)
+                    : BiographyText("Play the cup from ","Турнир с ")+LongDate(page.Day.AddDays(OralLeaf.PracticeDays))+" · "+pending);
             if(page.Edition==OralEdition.ParcelList)
                 return line+(page.FirstUse(_world,page.Host) is { } drive
                     ? BiographyText("Four extra food parcels · ","Четыре дополнительных набора · ")+LongDate(drive.EventDate)
@@ -191,10 +195,16 @@ public partial class MainScene
                 " · Доверие +2. «Два голоса» добавят две истории, если оба выступят в один вечер за 42 дня."),17,Ink);
             if(title.LocalEdition is { } local && _simulator.InterviewOffer(local) is { } offer)
             {
+                row=Columns(desk,8);
+                bool rotation=local==OralEdition.RotationCard;
                 bool bags=local==OralEdition.ParcelList;
-                Choice(offer,(bags ? BiographyText("Shopping list · −","Список покупок · −")
+                Choice(offer,(rotation ? BiographyText("Print two rotation cards · −","Две копии плана замен · −")
+                    : bags ? BiographyText("Shopping list · −","Список покупок · −")
                     : BiographyText("Separate slips · −","Два листка · −"))+Money(offer.Fee));
-                var text=bags ? BiographyText(
+                var text=rotation ? BiographyText(
+                    "One copy for the bench, one for the timekeeper. Bring both authors to a five-a-side cup in 4–21 days for +3 team performance, once. Their stories stay private.",
+                    "Один лист на скамейку, второй — хронометристу. Если оба автора придут на турнир с 4-го по 21-й день, команда получит +3 к игре. План действует один раз. Рассказы останутся в тетради.")
+                    : bags ? BiographyText(
                     "Print only the shopping list. If both help at a food drive within 14 days, four more bags reach the depot. The stories stay private.",
                     "Печатаем только список. Если за 14 дней оба придут на сбор продуктов, соберут ещё четыре набора. Рассказы останутся в тетради.")
                     : BiographyText(
@@ -489,6 +499,7 @@ public partial class MainScene
                 SeasonLink(calendar,(pageProof.Edition switch
                 {
                     OralEdition.CoEdited=>BiographyText("Two-language proof","Вычитка двух текстов"),
+                    OralEdition.RotationCard=>BiographyText("Team rotation","План замен"),
                     OralEdition.ParcelList=>BiographyText("Shopping list","Список покупок"),
                     OralEdition.SeparateSlips=>BiographyText("Separate slips","Два листка"),
                     _=>BiographyText("Second copy","Второй экземпляр")

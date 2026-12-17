@@ -32,6 +32,8 @@ public sealed record CommunityFundingOption(RestrictedFundId? FundId, string Lab
 public sealed record CommunityEventPreview(CommunityEventTemplate Template, DateOnly Date, string Venue, decimal Cost, int Required,
     int ExpectedParticipants, int EstimatedImpact, IReadOnlyList<CommunityFundingOption> Funding)
 {
+    public int RotationBonus { get; init; }
+    public int? ExpectedPlace { get; init; }
     public int StoriesFromInterviews { get; init; }
     public int ParcelsFromList { get; init; }
     public OralEdition? Edition { get; init; }
@@ -91,6 +93,8 @@ public sealed partial class CampaignSimulator
                 + interviews.Amount;
         return new CommunityEventPreview(template, date, venue, cost, required, roster.Count, impact, funding)
             {
+                RotationBonus=template.Kind==CommunityEventKind.Tournament ? interviews.Amount : 0,
+                ExpectedPlace=template.Kind==CommunityEventKind.Tournament && roster.Count>=required ? CupPlace(impact) : null,
                 StoriesFromInterviews=template.Kind==CommunityEventKind.Culture ? interviews.Amount : 0,
                 ParcelsFromList=template.Kind==CommunityEventKind.Charity ? interviews.Amount : 0,
                 Edition=interviews.Edition
@@ -214,6 +218,8 @@ public sealed partial class CampaignSimulator
         && _world.CommunityEvents.Count(previous => previous.OrganizationId == organizationId && previous.Kind == kind
             && previous.Outcome?.Result == CommunityEventResult.Completed) == 1;
 
+    private static int CupPlace(int performance) => 1 + new[] { 5, 8, 11 }.Count(rival => rival >= performance);
+
     private (int Impact, int? TournamentPlace) ImpactOf(CommunityEventTemplate template, CommunityEventScale scale,
         IReadOnlyList<CharacterId> roster, int required, bool familiar)
     {
@@ -223,7 +229,7 @@ public sealed partial class CampaignSimulator
         if (template.Kind == CommunityEventKind.Tournament)
         {
             var performance = roster.Count + skilled * 2 + scaleBonus;
-            var position = 1 + new[] { 5, 8, 11 }.Count(rival => rival >= performance);
+            var position = CupPlace(performance);
             return (performance, position);
         }
         if (template.Kind == CommunityEventKind.Charity)
@@ -251,6 +257,7 @@ public sealed partial class CampaignSimulator
                 impact += CommunityRoomStoryBonus(room) + FleetbogenPress.Interviews(_world,organization.Id,roster,
                     FleetbogenPress.Terms(_world,organization.Id,item.Kind,item.Scale,item.ScheduledOn,date))
                     + InterviewContribution(organization.Id,item.Kind,date,roster).Amount;
+            if (place.HasValue) place=CupPlace(impact);
             var description = result == CommunityEventResult.Understaffed
                 ? $"{item.Name} at {item.Venue} was understaffed. {roster.Count} of {item.RequiredParticipants} participants arrived."
                 : $"{item.Name} at {item.Venue} had {roster.Count} participants. Result: {impact} {template.ImpactLabel}."

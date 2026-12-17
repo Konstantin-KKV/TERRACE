@@ -45,6 +45,7 @@ public sealed partial class PersonalCareerPersistenceTests
         var g=EditorialRegister.Group(slot);
         var day=w.CurrentDate;
         var sim=CampaignSimulator.ForLivePilot(w);
+        Assert.Equal(slot==1015,sim.InterviewOffer(OralEdition.RotationCard)!=null);
         var original=sim.InterviewOffer(OralEdition.Shared)!;
         Assert.NotNull(original);
         var a=original.Work.Visit.Host;
@@ -153,6 +154,78 @@ public sealed partial class PersonalCareerPersistenceTests
         Assert.Equal(1,sim.StandOpinionOf(h).FavourCampaigning);
         Assert.Empty(sim.IntroductionOf(a).Cultures);
         Assert.Contains((CivicTopic.PoliticalActivism,-1),sim.IntroductionOf(a).Views);
+    }
+
+    [Theory]
+    [InlineData(true,4,9,2,PlayerTier.A)]
+    [InlineData(true,21,9,2,PlayerTier.A)]
+    [InlineData(true,22,6,3,PlayerTier.B)]
+    [InlineData(false,4,6,3,PlayerTier.B)]
+    public void Pyla_bench_and_clock_have_one_timed_attempt_instead_of_a_public_reading(
+        bool cards,int wait,int performance,int place,PlayerTier tier)
+    {
+        var w=TwoLanguageTable(1015);
+        var sim=CampaignSimulator.ForLivePilot(w);
+        var day=w.CurrentDate;
+        var g=EditorialRegister.Group(1015);
+        var treasury=w.Organizations[g].Cash;
+        var offer=sim.InterviewOffer(cards ? OralEdition.RotationCard : OralEdition.Shared)!;
+        var before=w.PersonalBalance(w.Career!.CharacterId);
+        var sheet=sim.RecordInterview(offer);
+        var b=sheet.Partner!.Value;
+        Assert.Equal(before-offer.Work.Cost-(cards ? 7m : 4m),w.PersonalBalance(sheet.Editor));
+        Assert.Equal(treasury,w.Organizations[g].Cash);
+        Assert.Null(sim.InterviewOffer(OralEdition.Shared));
+        var cup=CommunityEventKind.Tournament;
+        var size=CommunityEventScale.Local;
+        var date=day.AddDays(wait);
+        Assert.Equal(0,sheet.Contribution(w,cup,date,g,[sheet.Host]));
+        Assert.Equal(0,sheet.Contribution(w,cup,date,g,[b]));
+        Assert.Equal(0,sheet.Contribution(w,cup,day.AddDays(3),g,[sheet.Host,b]));
+        Assert.Equal(0,sheet.Contribution(w,cup,date,EditorialRegister.Group(1001),[sheet.Host,b]));
+        sim.SetPersonalMode(false);
+        var alternative=sim.PreviewCommunityEvent(g,CommunityEventKind.Culture,size,date);
+        Assert.Equal(cards ? 0 : 2,alternative.StoriesFromInterviews);
+        var preview=sim.PreviewCommunityEvent(g,cup,size,date);
+        Assert.Equal(performance,preview.EstimatedImpact);
+        Assert.Equal(place,preview.ExpectedPlace);
+        Assert.Equal(performance-6,preview.RotationBonus);
+        var id=sim.ScheduleCommunityEvent(g,cup,size,date,null).Id;
+        w=CoastsLoad(w);
+        sim=CampaignSimulator.ForLivePilot(w);
+        sim.AdvanceTo(date);
+        var outcome=w.CommunityEvents.Single(e=>e.Id==id).Outcome!;
+        Assert.Equal(place,outcome.TournamentPlace);
+        Assert.Equal(performance,outcome.Impact);
+        Assert.Equal(treasury-65m,w.Organizations[g].Cash);
+        Assert.Equal(performance==9,sheet.FirstUse(w,b)!=null);
+        Assert.Equal(0,sim.PreviewCommunityEvent(g,cup,size,date.AddDays(5)).RotationBonus);
+        Assert.Equal(tier,sim.PlayerRankingsOf(g,PlayerRankingKind.TerraceAchievements)
+            .Single(i=>i.Id=="event:"+id.Value.ToString("D")).SimulationTier);
+        if(performance==9) WithSave(path=>
+        {
+            var store=new JsonCampaignStore();
+            store.Save(w,path);
+            var original=File.ReadAllText(path);
+            void Reject(Action<JsonNode> edit)
+            {
+                var j=JsonNode.Parse(original)!;
+                Assert.Equal(140,j["FormatVersion"]!.GetValue<int>());
+                edit(j);
+                File.WriteAllText(path,j.ToJsonString());
+                Assert.Throws<InvalidDataException>(()=>store.Load(path));
+            }
+            Reject(j=>j["FormatVersion"]=139);
+            Reject(j=>j["CommunityEvents"]!.AsArray().Single(e=>e!["Id"]!.GetValue<Guid>()==id.Value)!["Outcome"]!["TournamentPlace"]=1);
+            Reject(j=>j["CommunityEvents"]!.AsArray().Single(e=>e!["Id"]!.GetValue<Guid>()==id.Value)!["Outcome"]!["Impact"]=22);
+            Reject(j=>j["PersonalCareer"]!["OralHistory"]![0]!["Edition"]=1);
+        });
+        sim.SetPersonalMode(true);
+        sim.AdvanceTo(day.AddYears(5));
+        w=CoastsLoad(w);
+        Assert.Equal(sheet,Assert.Single(w.Career!.OralHistory!));
+        Assert.Equal(performance==9 ? 1 : 0,w.History.Count(e=>e.Type==OralLeaf.UseEvidence));
+        Assert.Equal(place,w.CommunityEvents.Single(e=>e.Id==id).Outcome!.TournamentPlace);
     }
 
     [Fact]
