@@ -328,6 +328,8 @@ public partial class StandSectionProof
         bool seated = _cutoutCount > 12 && _view.Key is "modern-arena" or "italian-curved" or "eastern-europe";
         // Pixels per head can fall below one at the wide lens. Cull outside the crop.
         int painted = 0, bystanders = 0;
+        int marked=0;
+        bool reserve=IsResult && !_closed && _paidSpot!=0;
         bool gather = ObservePrint!=null && !IsResult && _people is > 0 and <= 8 && _gripCount>0 &&
             _hem.Count>1 && _publicFraction is > 0f and < .45f;
         Span<bool> filled = stackalloc bool[gather ? _hem.Count : 0];
@@ -381,10 +383,18 @@ public partial class StandSectionProof
                     if ((adjacent & (1UL << rest)) == 0) pose = rest;
                 }
                 Remember(r,slot,pose);
-                if (!publicView.Occupied(r, seat, EndAtmosphere.BankDensity(density,(c+.5f)/seats,t))) continue;
+                // Resolve one ordinary place outside the group blocks.
+                // Keep its pose and neighbours stable, including a no-show.
+                bool paid=reserve && marked==0 && t>=.62f && x is >.27f and <.72f;
+                if (!paid && !publicView.Occupied(r, seat, EndAtmosphere.BankDensity(density,(c+.5f)/seats,t))) continue;
                 if (feet.X < -height || feet.X>bounds.X+height || feet.Y < -1 || feet.Y>bounds.Y+height) continue;
                 if (front && depth > .5f && FrontPlaceReserved(feet, height, project)) continue;
                 if (_gripCount > 0 && HolderStandingAt(feet,height)) continue;
+                if(paid)
+                {
+                    marked=_paidSpot;
+                    if(marked<0) continue;
+                }
                 float length = height*(.87f+.22f*((bits >> 18 & 255)/255f));
                 // Let a response travel away from the core in small cohorts.
                 // Seated spectators stay on their tread. A loss quietens the
@@ -400,16 +410,28 @@ public partial class StandSectionProof
                 // the booked party. A bank may include both adjacent wings.
                 _rowFigures[queued++] = (feet,length,Dressed(pose,bits),.20f+.27f*(1-t)+.14f*variation,(bits&0x80000000u)!=0);
                 if (queued == _rowFigures.Length) { PaintRank(queued); queued = 0; }
-                ++painted;
+                if(!paid) ++painted;
             }
             if (gather && queued>0) bystanders+=GatherByPanels(project,queued,depth,height,filled);
             if (queued != 0) PaintRank(queued);
         }
         if (_lastBystanders!=bystanders) SetMeta("panel_bystanders",_lastBystanders=bystanders);
+        if (_lastPaidSpot!=marked) SetMeta("ordinary_place",_lastPaidSpot=marked);
         if (_backgroundCount != painted) SetMeta("background_marks",_backgroundCount=painted);
     }
 
     private int _backgroundCount = -1;
+    private int _paidSpot, _lastPaidSpot=-2;
+    internal void MatchGate(Terrace.Simulation.StandGate? gate)
+    {
+        // Only a used or retained ticket holds a place on this plate. A
+        // returned ticket releases it. Group stamps already have a figure.
+        _paidSpot=gate is {Independent:>0} ? 1 : gate is {Unused:>0} ? -1 : 0;
+        SetMeta("known_independent",gate?.Independent ?? -1);
+        SetMeta("known_abstentions",gate?.Protest ?? -1);
+        SetMeta("known_pledged",gate?.Signatures ?? -1);
+        QueueRedraw();
+    }
     private void PrepareEnd()
     {
         if (_view == null) return;

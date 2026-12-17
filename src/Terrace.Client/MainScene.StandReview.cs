@@ -44,11 +44,20 @@ public partial class MainScene
         var header = BoldLabel(status,Occasion(sequence.Pressure),18,TerraceDesign.Focus);
         header.AutowrapMode = TextServer.AutowrapMode.Off;
         var mark = order?.Design is { } print ? $"r{print.Revision}   /   " : "";
-        var attendance = played ? BiographyText($"Group · {participants}", $"От группы · {participants}") :
+        var attendance = played ? sequence.Gate?.Group is { } group
+            ? BiographyText($"Group · {group}", $"От группы · {group}")
+            : BiographyText("Group attendance unknown","Явка группы неизвестна") :
             BiographyText($"Forecast · {participants}", $"Прогноз · {participants}");
         var facts = new[] { MatchDate(game.Date), _world.VenueOf(game).Ground, attendance, mark + ProgrammeStatus(order) };
         var detail = BoldLabel(status,string.Join("   /   ", facts.Where(text => text.Length > 0)),17,TerraceDesign.Text);
         detail.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+        var evidence=StandGateText(sequence.Gate);
+        if(evidence.Length!=0)
+        {
+            var count=BoldLabel(body,evidence,17,TerraceDesign.Text);
+            count.Name="review-gate-record";
+            count.HorizontalAlignment=HorizontalAlignment.Center;
+        }
         var controls = Columns(body,9);
         var index = 0;
         var beats = sequence.Beats;

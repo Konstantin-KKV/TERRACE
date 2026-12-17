@@ -1,5 +1,67 @@
 extends "phase73_balance_route.gd"
 
+func gate_button(window:Window,key:String)->bool:
+    var button:=node(key) as Button
+    if not check(button!=null and button.is_visible_in_tree() and not button.disabled,"Missing "+key):return false
+    button.grab_focus()
+    await process_frame
+    var called:=[false]
+    button.pressed.connect(func():called[0]=true,CONNECT_ONE_SHOT)
+    for pressed in [true,false]:
+        var event:=InputEventKey.new()
+        event.keycode=KEY_SPACE
+        event.pressed=pressed
+        window.push_input(event)
+        await process_frame
+    return check(called[0],"Did not activate "+key)
+
+func stand_gate(refund:bool,alone:bool)->bool:
+    var initial:=read_slot()
+    var game:String=initial.PersonalCareer.Trips[0].FixtureId.Value.replace("-","")
+    if not await click("campaign-career-mode",true) or not await click("nav-matchday",true):return false
+    var buttons:=node("fixture-binding").find_children("*","Button",true,false)
+    var found:=false
+    for b in buttons:
+        if b.has_meta("fixture_id") and b.get_meta("fixture_id")==game:
+            found=true
+            if not b.button_pressed and not await click_button(b):return false
+            break
+    if not check(found,"Played fixture missing"):return false
+    var stage:=node("matchday-stand-stage")
+    var label:=node("stand-gate-record") as Label
+    var place:=0 if refund else (1 if alone else -1)
+    var ballot:=0 if refund else (1 if alone else 2)
+    if not check(stage!=null and label!=null and stage.get_meta("known_group")==(-1 if refund else 1)
+        and stage.get_meta("known_independent")==int(alone) and stage.get_meta("known_abstentions")==ballot
+        and stage.get_meta("known_pledged")==(0 if refund else 2),"Missing group, ordinary entry or vote"):return false
+    if not await capture_folio("04-gate.png",label):return false
+    if not await click("stand-open-review",true):return false
+    for i in 5:await process_frame
+    var window:=current_scene.find_child("stand-review",true,false) as Window
+    var row:=node("review-gate-record") as Label
+    if not check(window!=null and window.visible and window.size==Vector2i(root.get_visible_rect().size) and row!=null and row.text==label.text
+        and (choose("Separate entries ","Прошли отдельно ")+str(int(alone))) in row.text,"Stand lost admission evidence"):return false
+    var bounds:=Rect2(Vector2.ZERO,window.size)
+    for id in ["review-light","review-close","review-play","review-moment","review-previous","review-next","review-gate-record"]:
+        if not check(bounds.encloses(node(id).get_global_rect()),"Off-screen review control "+id):return false
+    if not await gate_button(window,"review-next"):return false
+    for i in 6:await process_frame
+    if not check(stage.get_meta("ordinary_place",99)==place and stage.get_meta("background_marks",0)>0 and
+        stage.get_meta("crowd_is_illustrative",false),"Unaccounted public place"):return false
+    print("STAND ILLUSTRATION ",stage.get_meta("background_marks")," fraction=",stage.get_meta("public_fraction"))
+    if not await capture("05-entrance.png"):return false
+    if not await gate_button(window,"review-next"):return false
+    for i in 4:await process_frame
+    if not check(stage.get_meta("ordinary_place",99)==place,"Paid position lost during play"):return false
+    if not await capture("06-play.png") or not await gate_button(window,"review-close"):return false
+    for i in 4:await process_frame
+    var after:=await read_pointer_save()
+    if not check(after.Transactions==initial.Transactions and after.PassportStamps==initial.PassportStamps and
+        after.ClubTransitions==initial.ClubTransitions and after.MatchdayPlans==initial.MatchdayPlans,
+        "Replay rewrote admission or ballot"):return false
+    print("GODOT STAND GATE PASS ",choose("EN","RU")," ",root.size," place=",place," protest=",ballot)
+    return true
+
 func gate_review(refund:bool,alone:bool)->bool:
     for i in 2:
         if not await click("campaign-advance-week",true):return false

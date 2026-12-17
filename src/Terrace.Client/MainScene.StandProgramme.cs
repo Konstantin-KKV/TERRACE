@@ -71,6 +71,18 @@ public partial class MainScene
             MatchdaySequence.LayersFor(list[index - 1]), index == 0 ? 0 : 4, -1);
     }
 
+    private string StandGateText(StandGate? gate)
+    {
+        if(gate is not { } entry || !entry.HasTicket && entry.Signatures==0) return "";
+        var visits=BiographyText($"Separate entries {entry.Independent}",$"Прошли отдельно {entry.Independent}");
+        if(entry.Signatures>0)
+            visits+=BiographyText($"   ·   Boycott {entry.Protest} of {entry.Signatures} signatories",
+                $"   ·   Бойкот поддержали {entry.Protest} из {entry.Signatures} подписавшихся");
+        if(entry.Unused>0) visits+=BiographyText($"   ·   Unused {entry.Unused}",$"   ·   Не использовано {entry.Unused}");
+        if(entry.Returned>0) visits+=BiographyText($"   ·   Returned {entry.Returned}",$"   ·   Сдано {entry.Returned}");
+        return visits;
+    }
+
     private void BindStandProgramme(VBoxContainer ground, HBoxContainer camera, MarginContainer aperture, StandSectionProof stage,
         Organization group, Fixture game, Choreography order, int people, OptionButton light)
     {
@@ -81,7 +93,14 @@ public partial class MainScene
         stage.SetMeta("programme", order?.Edition?.Programme.ToString() ?? "");
         stage.SetMeta("edition_result", order?.Edition?.Result?.ToString() ?? "");
         stage.SetMeta("art_revision", order?.Design?.Revision ?? 0);
+        stage.MatchGate(sequence.Gate);
         stage.SetPublicOccupancy(sequence.PublicStudy, false);
+        var evidence=StandGateText(sequence.Gate);
+        if(evidence.Length!=0)
+        {
+            OverviewLabel(ground,evidence,17,TerraceDesign.Text).Name="stand-gate-record";
+            stage.AccessibilityName+=" · "+evidence;
+        }
         void Restore()
         {
             var preview = sample.Beats.FirstOrDefault(b => b.Moment == StandMoment.Display);

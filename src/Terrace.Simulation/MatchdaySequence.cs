@@ -8,10 +8,19 @@ public enum FixturePressure { League, SharedCity, Return, Title, Promotion, Surv
 public enum StandLayers { None = 0, Glow = 1, Smoke = 2, Paper = 4, Streamers = 8, Scarves = 16, Flags = 32, Lamps = 64, Haze = 128 }
 public readonly record struct StandBeat(StandMoment Moment, StandLayers Layers, int Mood, float Strength, float Seconds);
 
+// These numbers describe distinct observed actions in this end. They do
+// not estimate the stadium gate, turnout in other groups or unrecorded seats.
+public readonly record struct StandGate(int? Group,int Independent,int Unused,int Returned,int Protest,int Signatures)
+{
+    public float ProtestFraction => Signatures==0 ? 0f : Math.Clamp((float)Protest/Signatures,0f,1f);
+    public bool HasTicket => Independent+Unused+Returned>0;
+}
+
 /// <summary>Supporter-oriented highlights, never a clock or a claim about when a goal was scored.</summary>
 public sealed record MatchdaySequence(FixturePressure Pressure, bool Away, int OurGoals, int TheirGoals,
     StandTradition Tradition, float PublicStudy, IReadOnlyList<StandBeat> Beats)
 {
+    public StandGate? Gate { get; init; }
     public static StandLayers LayersFor(StandProgramme programme) => programme switch
     {
         StandProgramme.Colours => StandLayers.Scarves | StandLayers.Flags,
@@ -122,6 +131,27 @@ public sealed partial class CampaignSimulator
         return FixturePressure.League;
     }
 
+    private StandGate? ObservedGate(OrganizationId id,Fixture game,MatchdayVenue side,MatchdayOutcome? group)
+    {
+        if(game.Result==null) return null;
+        var motion=_world.StadiumIdentificationOn(game)?.Boycotts.Find(b=>
+            b.Approved && b.OrganizationId==id && b.FixtureId==game.Id && b.Result!=null);
+        var ticket=_world.Career?.Trips.Find(t=>t.FixtureId==game.Id && t.Venue==side);
+        int alone=0,unused=0,returned=0;
+        if(ticket?.Result is { } result)
+        {
+            if(result==PersonalTripResult.Attended)
+            {
+                if(_world.PassportStamps.Any(s=>s.FixtureId==game.Id && s.PersonalTripId==ticket.Id &&
+                    s.OrganizationId==null && s.Venue==side)) alone=1;
+            }
+            else if(result==PersonalTripResult.Cancelled) returned=1;
+            else if(result!=PersonalTripResult.AttendedWithGroup) unused=1;
+        }
+        return new(group?.Attendance,alone,unused,returned,
+            motion?.Result?.Participation.Count ?? 0,motion?.Pledged.Count ?? 0);
+    }
+
     public MatchdaySequence StandSequence(OrganizationId id, FixtureId match, StandProgramme? rehearsal = null)
     {
         if (rehearsal is { } preview && EditionPermission(id, match, preview) != StandPermission.Approved)
@@ -140,9 +170,13 @@ public sealed partial class CampaignSimulator
         var their = (away ? scored?.HomeGoals : scored?.AwayGoals) ?? 0;
         var effort = display?.Outcome?.Participants ?? 0;
         var attendance = turnout?.Attendance ?? effort;
+        var gate=ObservedGate(id,fixture,venue,turnout);
         var support = pressure switch
         {
-            FixturePressure.Boycott => -.18f, FixturePressure.League => 0, FixturePressure.Return => .05f,
+            // The forecast assumes the pledge holds. A replay uses the
+            // fraction who actually took part, including a complete lapse.
+            FixturePressure.Boycott => -.18f * (gate?.ProtestFraction ?? 1f),
+            FixturePressure.League => 0, FixturePressure.Return => .05f,
             FixturePressure.TopSix => .17f,
             FixturePressure.Promotion or FixturePressure.Title or FixturePressure.Survival => .21f,
             FixturePressure.Anniversary or FixturePressure.Joint => .15f, _ => .10f
@@ -152,7 +186,7 @@ public sealed partial class CampaignSimulator
             + (chant?.CrowdIntensity ?? 0) * .003f * style.Singing
             + (effort > 0 ? .12f : 0) + (display?.Outcome?.Quality ?? 0) * .001f
             + (attendance > 0 ? .1f : -.06f) - (turnout?.LeftBehind.Count > 0 ? .05f : 0), .1f, 1f);
-        // No gate counts exist in the pilot. Only the anonymous background is illustrative.
+        // An independent entry occupies its own ordinary place, never a share of the anonymous background.
         var fraction = Math.Clamp(style.PublicDensity * (away ? .56f : 1f) + support
             - (_world.StadiumIdentificationOn(fixture) == null ? 0f : .12f), .04f, .98f);
         var layers = StandLayers.None;
@@ -189,6 +223,6 @@ public sealed partial class CampaignSimulator
             Beat(StandMoment.Response, our > their ? 8 : our == their ? 3 : 6,
                 our > their ? 1.4f : our == their ? .86f : .52f, 4, our >= their ? cloth : StandLayers.None);
         }
-        return new(pressure, away, our, their, style, fraction, beats);
+        return new(pressure, away, our, their, style, fraction, beats) { Gate=gate };
     }
 }
