@@ -1,19 +1,23 @@
 namespace Terrace.Core;
 
 /// <summary>A disagreement over who gets a byline. Only real paid meetings can lead to this
-/// optional exchange. A football report and a regulated tournament have independent evidence.</summary>
+/// optional exchange. A football report and a regulated tournament have independent evidence.
+/// A food drive shares a shift without sharing an editorial position.</summary>
 public enum StandReply
 {
     Invite, Postpone, Decline, Withdraw, Discuss, Mediate, Accept, Sport,
-    Expired, Refused, Reconciled, NoMandate, JointReport, SingleReport, EmptyReport, Played, ShortSide
+    Expired, Refused, Reconciled, NoMandate, JointReport, SingleReport, EmptyReport, Played, ShortSide,
+    Drive, Distributed, Unstaffed
 }
 
 public sealed record DebateEntry(StandReply Reply, DateOnly On, EventId Record,
     IReadOnlyList<CharacterId> People, DateOnly? Due=null, FixtureId? Match=null, CommunityEventId? Cup=null)
 {
     public const string Kind="StandProgrammeDebate";
+    public const string Depot="JointDepotShift";
+    public string RecordKind() => Reply is StandReply.Drive or StandReply.Distributed or StandReply.Unstaffed ? Depot : Kind;
     public bool Waiting() => Reply is StandReply.Invite or StandReply.Postpone;
-    public string Caption() => FormattableString.Invariant($"Supporters' programme · {Reply} · {On:yyyy-MM-dd} · {People.Count}");
+    public string Caption() => FormattableString.Invariant($"{(RecordKind()==Depot ? "Joint depot shift" : "Supporters' programme")} · {Reply} · {On:yyyy-MM-dd} · {People.Count}");
     public Guid[] References(StandDebate debate,EventId previous) =>
         [debate.Owner.Value,debate.Other.Value,debate.Meeting.Value,previous.Value,
          ..Match is { } match ? new[]{match.Value} : [], ..Cup is { } cup ? new[]{cup.Value} : [],
@@ -25,9 +29,10 @@ public sealed record DebateEntry(StandReply Reply, DateOnly On, EventId Record,
         StandReply.Discuss => (0,1,0),
         StandReply.Reconciled => host ? (2,1,0) : (3,1,0),
         StandReply.JointReport => host ? (2,1,2) : (2,2,2),
+        StandReply.Distributed => (0,0,2),
         StandReply.Played => host ? (1,3,1) : (2,3,1),
         StandReply.Expired when !host => (0,0,-1),
-        StandReply.EmptyReport or StandReply.ShortSide => (0,0,-1),
+        StandReply.EmptyReport or StandReply.ShortSide or StandReply.Unstaffed => (0,0,-1),
         _ => (0,0,0)
     };
 }
@@ -48,6 +53,13 @@ public sealed record StandDebate(OrganizationId Owner, OrganizationId Other, Eve
         h.RelatedEntityIds.Count==3 && h.RelatedEntityIds.Take(2).SequenceEqual([owner.Value,other.Value]) &&
         w.Transactions.Any(t=>t.Id==h.RelatedEntityIds.Last() && t.Date==h.Date && t.Amount==-50m &&
             t.Category=="Relations" && t.Source==owner.Value.ToString());
+
+    public static StandReply EventReply(StandReply booking,CommunityEventResult result) => booking switch
+    {
+        StandReply.Sport => result==CommunityEventResult.Completed ? StandReply.Played : StandReply.ShortSide,
+        StandReply.Drive => result==CommunityEventResult.Completed ? StandReply.Distributed : StandReply.Unstaffed,
+        _ => throw new ArgumentOutOfRangeException(nameof(booking))
+    };
 
     public static bool Reporter(WorldState w,CharacterId id) => w.Characters.TryGetValue(id,out var c) &&
         c.ClubAffinity==DepotPlacement.Club && c.Provenance is DataProvenance.Fictional or DataProvenance.Simulated;

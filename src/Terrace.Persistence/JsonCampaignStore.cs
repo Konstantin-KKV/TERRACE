@@ -163,7 +163,8 @@ public sealed partial class JsonCampaignStore
     internal const int BilingualProofVersion = 134;
     internal const int TwinEditionVersion = 135;
     internal const int EditionNetworkVersion = 136;
-    public const int CurrentFormatVersion = EditionNetworkVersion;
+    internal const int JointDriveVersion = 137;
+    public const int CurrentFormatVersion = JointDriveVersion;
 
     private static bool UsesTypefaces(WorldState world) => world.StandDesigns.Any(d =>
         d.Revisions.Any(r => r.Layers.Any(l => l.Typeface != StandTypeface.Campaign)));
@@ -180,6 +181,7 @@ public sealed partial class JsonCampaignStore
     // old saves use the lowest compatible schema until new evidence is recorded.
     private static int RequiredFormat(WorldState world)
     {
+        if (world.StandDebates.Exists(d=>d.Entries.Any(e=>e.Reply==StandReply.Drive))) return JointDriveVersion;
         if (world.TwinEditions.Exists(i=>i.Origins!=null)) return EditionNetworkVersion;
         if (world.TwinEditions.Count>0) return TwinEditionVersion;
         if (world.Career?.OralHistory?.Exists(p=>p.Bilingual(world))==true) return BilingualProofVersion;

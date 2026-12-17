@@ -6,16 +6,17 @@ public sealed partial class JsonCampaignStore
 {
     private static void LoadStandDebates(CampaignSnapshot snapshot, WorldState world)
     {
-        var papers=world.History.Where(h=>h.Type==DebateEntry.Kind).Select(h=>h.Id).ToHashSet();
+        var papers=world.History.Where(h=>h.Type is DebateEntry.Kind or DebateEntry.Depot).Select(h=>h.Id).ToHashSet();
         if (snapshot.StandDebates is not {Count:>0} cases)
         {
-            if (papers.Count>0 || snapshot.FormatVersion==StandDebateVersion)
+            if (papers.Count>0 || snapshot.FormatVersion is StandDebateVersion or JointDriveVersion)
                 throw new InvalidDataException("A programme debate is missing.");
             return;
         }
         var index=IndexFor(world);
         var meetings=new HashSet<EventId>();
         var cups=new HashSet<CommunityEventId>();
+        bool drive=false;
         foreach (var d in cases)
         {
             if (snapshot.FormatVersion<StandDebateVersion || d==null || d.Entries is not {Count:>=1 and <=4} ||
@@ -34,19 +35,22 @@ public sealed partial class JsonCampaignStore
                     index.History[e.Record].Count()!=1)
                     throw new InvalidDataException("Missing or repeated debate entry.");
                 var record=index.History[e.Record].Single();
-                if (record.Provenance!=DataProvenance.Simulated || record.Date!=e.On || record.Description!=e.Caption() ||
+                if (record.Type!=e.RecordKind() || record.Provenance!=DataProvenance.Simulated || record.Date!=e.On || record.Description!=e.Caption() ||
                     record.RestrictedTo is not {Count:2} readers || !readers.SequenceEqual([d.Owner,d.Other]) ||
                     !record.RelatedEntityIds.SequenceEqual(e.References(d,before?.Record??d.Meeting)) ||
                     !DebateTransition(world,d,before,e,meeting.Date,cups) ||
                     before==null && prior!=null && (prior.Latest().Due!=null || prior.Latest().On>=meeting.Date ||
                         prior.Latest().On.Year>=e.On.Year))
                     throw new InvalidDataException("An invalid reply, audience or programme source was recorded.");
+                if (e.Reply==StandReply.Drive) drive=true;
                 before=e;
             }
             if (d.Latest().Due<=world.CurrentDate)
                 throw new InvalidDataException("The question is overdue without a result.");
             world.StandDebates.Add(d);
         }
+        if (drive && snapshot.FormatVersion<JointDriveVersion || !drive && snapshot.FormatVersion==JointDriveVersion)
+            throw new InvalidDataException("A joint depot shift needs its booking and named volunteers.");
         if (papers.Count!=0) throw new InvalidDataException("An orphaned programme reply was found.");
     }
 
@@ -73,9 +77,9 @@ public sealed partial class JsonCampaignStore
                 return people.All(prior.People.Contains) &&
                     entry.Reply==(people.Count==2 ? StandReply.Reconciled : StandReply.NoMandate);
             var result=w.CommunityEvents.FirstOrDefault(e=>e.Id==entry.Cup)?.Outcome;
-            return prior.Reply==StandReply.Sport && result!=null && result.Participants.SequenceEqual(people) &&
+            return prior.Reply is StandReply.Sport or StandReply.Drive && result!=null && result.Participants.SequenceEqual(people) &&
                 people.SequenceEqual(prior.People.Where(people.Contains)) &&
-                entry.Reply==(result.Result==CommunityEventResult.Completed ? StandReply.Played : StandReply.ShortSide);
+                entry.Reply==StandDebate.EventReply(prior.Reply,result.Result);
         }
         if (entry.Reply==StandReply.Withdraw)
             return plain && closed && people.Count<=2 &&
@@ -96,6 +100,16 @@ public sealed partial class JsonCampaignStore
             case StandReply.Accept:
                 return days is >=1 and <=35 && people.Count==2 && entry.Cup==null &&
                     w.Fixtures.Any(f=>f.Id==entry.Match && f.Date==entry.Due && f.HomeClubId==DepotPlacement.Club);
+            case StandReply.Drive:
+                return days is >=3 and <=30 && entry.Match==null && people.Count==4 &&
+                    w.Characters[people[0]].Skills.Contains(CharacterSkill.CommunityWork) &&
+                    w.Characters[people[2]].Skills.Contains(CharacterSkill.CommunityWork) &&
+                    entry.Cup is { } drive && used.Add(drive) &&
+                    w.CommunityEvents.Any(e=>e.Id==drive && e.OrganizationId==debate.Owner &&
+                        e.Kind==CommunityEventKind.Charity && e.Scale==CommunityEventScale.Local && e.FundId==null &&
+                        e.RequiredParticipants==3 && e.EventDate==entry.Due && e.ScheduledOn==entry.On &&
+                        e.Cost==2*DepotPantry.Cost && w.Transactions.Any(t=>t.Id==e.TransactionId &&
+                            t.Source==debate.Owner.Value.ToString() && t.Category=="Community event" && t.Amount==-e.Cost));
             case StandReply.Sport:
                 return days is >=4 and <=30 && entry.Match==null && people.Count==4 &&
                     entry.Cup is { } cup && used.Add(cup) &&

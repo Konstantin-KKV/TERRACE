@@ -972,6 +972,7 @@ public partial class MainScene
         "ObligationSettled" => BiographyText("Advance repaid","Аванс возвращён"),
         "CooperationRequested" => BiographyText("Request for an advance","Просьба об авансе"),
         StandRelief.Opened or StandRelief.Reviewed or StandRelief.Deferred or StandRelief.Ended => DutyHeading(type),
+        DebateEntry.Depot => BiographyText("Joint depot shift","Общая смена у депо"),
         DebateEntry.Kind => BiographyText("Programme byline","Подпись под отчётом"),
         "FundraiserHeld" => BiographyText("Member collection","Целевой сбор"),
         DepotPantry.Booked or DepotPantry.Delivered => PantryTitle(type),
@@ -1184,7 +1185,16 @@ public partial class MainScene
         if (StandRelief.IsRecord(entry.Type) && _world.StandBreaks.FirstOrDefault(b=>
             b.Notice==entry.Id || b.Move?.Record==entry.Id || b.Review==entry.Id || b.Closed==entry.Id) is { } duty)
             return DutyText(duty,entry.Type);
-        if (entry.Type==DebateEntry.Kind)
+        if (_russian && entry.Type=="CommunityEventScheduled" &&
+            _world.CommunityEvents.FirstOrDefault(e=>e.SchedulingHistoryId==entry.Id) is {Kind:CommunityEventKind.Charity} drive &&
+            drive.Name==CommunityEventCatalog.Find(drive.Kind).Name)
+            return $"{OrganizationName(drive.OrganizationId)} · {CommunityEventName(drive.Kind)} · {MatchDate(drive.EventDate)}\nУплачено {Money(drive.Cost)}. Минимум участников — {drive.RequiredParticipants}.";
+        if (_russian && entry.Type=="CommunityCollectibleAcquired" &&
+            _world.Collectibles.FirstOrDefault(c=>c.HistoryId==entry.Id) is { } thanks &&
+            _world.CommunityEvents.FirstOrDefault(e=>e.Id==thanks.SourceEventId) is {Kind:CommunityEventKind.Charity} charity &&
+            thanks.Name==CommunityEventCatalog.Find(charity.Kind).CollectibleName)
+            return $"{OrganizationName(thanks.OwnerId)} · Благодарность за сбор продуктов · {MatchDate(charity.EventDate)}\nВыдали продуктовых наборов · {charity.Outcome?.Impact}.";
+        if (entry.Type is DebateEntry.Kind or DebateEntry.Depot)
         {
             foreach (var debate in _world.StandDebates)
                 if (debate.Entries.FirstOrDefault(e=>e.Record==entry.Id) is { } reply)

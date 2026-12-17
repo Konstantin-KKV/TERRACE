@@ -14,7 +14,7 @@ func run() -> void:
     if not check(save_path.get_base_dir().get_file()==dir and not FileAccess.file_exists(save_path),"Unsafe meeting slot"):return
     russian=OS.get_cmdline_user_args().has("--language=ru")
     var route:="Sport"
-    for flag in ["Mediate","Accept","Postpone","Decline","Discuss"]:
+    for flag in ["Mediate","Accept","Postpone","Decline","Discuss","Drive"]:
         if OS.get_cmdline_user_args().has("--"+flag.to_lower()):route=flag
     if not check(change_scene_to_file("res://StartScene.tscn")==OK,"Missing menu"):return
     await scene_changed
@@ -47,6 +47,10 @@ func run() -> void:
     var invited:=await read_pointer_save()
     for option in (["Sport","Decline"] if overdue else ["Accept","Discuss","Mediate","Sport","Postpone","Decline"]):
         if not check(node("programme-"+option)!=null,"Missing choice "+option):return
+    if route=="Drive":
+        var summary:=node("programme-shift") as Label
+        if not check(summary!=null and choose("debts","долги") in summary.text and node("programme-Drive")!=null,
+            "Missing debt terms or volunteers"):return
     if not await capture_folio("02-choice.png",node("programme-title")) or not await click("programme-"+route,true):return
     var offered:=await read_pointer_save()
     if not check(offered.FormatVersion>=96 and offered.StandDebates.size()==1 and offered.StandDebates[0].Entries.size()==2,
@@ -55,7 +59,13 @@ func run() -> void:
     if not await capture_folio("03-reply.png",node("programme-title")):return
     if not await reload_career() or not await dossier():return
     if not check(node("programme-Sport")==null and await read_pointer_save()==offered,"Choice lost or charged twice"):return
-    if overdue:
+    if route=="Drive":
+        var food:Dictionary=offered.CommunityEvents.filter(func(e):return e.Id==last.Cup.Value)[0]
+        if not check(offered.FormatVersion==137 and food.Cost==60 and food.RequiredParticipants==3 and
+            food.Outcome==null and last.People.size()==4 and food.FundId==null and
+            offered.Transactions.back().Id==food.TransactionId and offered.Transactions.back().Amount==-60,
+            "Wrong depot fee, crew or required hands"):return
+    elif overdue:
         if not check(last.Cup==null and offered.Transactions==invited.Transactions,"A refused cup was charged"):return
     elif route=="Sport":
         var cup:Dictionary=offered.CommunityEvents.filter(func(e):return e.Id==last.Cup.Value)[0]
@@ -72,12 +82,19 @@ func run() -> void:
     var after:=await read_pointer_save()
     var entry:Dictionary=after.StandDebates[0].Entries.back()
     var result:Dictionary=after.History.filter(func(h):return h.Id==entry.Record.Value)[0]
-    var expected:String={"Sport":"Played","Accept":"JointReport","Postpone":"Withdraw","Mediate":"Reconciled",
+    var expected:String={"Sport":"Played","Drive":"Distributed","Accept":"JointReport","Postpone":"Withdraw","Mediate":"Reconciled",
         "Decline":"Decline","Discuss":"Discuss"}[route]
-    if overdue:expected="Refused"
+    if overdue and route!="Drive":expected="Refused"
     print("Record ",result.Description," witnesses=",entry.People.size())
-    if not check(result.Type=="StandProgrammeDebate" and expected in result.Description and
+    if not check(result.Type==("JointDepotShift" if route=="Drive" else "StandProgrammeDebate") and expected in result.Description and
         result.RestrictedTo.size()==2 and entry.Due==null,"Wrong outcome or audience"):return
+    if route=="Drive":
+        var food:Dictionary=after.CommunityEvents.filter(func(e):return e.Id==last.Cup.Value)[0]
+        var debts:Array=invited.RelationshipFacts.filter(func(f):return f.Amount==150 and f.DefaultedOn!=null and f.ResolvedOn==null)
+        if not check(debts.size()==1 and after.RelationshipFacts.has(debts[0]) and
+            food.Outcome.Impact==20 and entry.People.size()==4 and food.Outcome.Participants==entry.People.map(func(c):return c.Value) and
+            after.Transactions.filter(func(t):return t.Id==food.TransactionId).size()==1,
+            "Drive altered debt or lost the paid attendance record"):return
     if route=="Sport" and not overdue:
         var cup:Dictionary=after.CommunityEvents.filter(func(e):return e.Id==last.Cup.Value)[0]
         if not check(entry.People.size()==4 and entry.People.map(func(c):return c.Value)==cup.Outcome.Participants and
@@ -89,10 +106,14 @@ func run() -> void:
         if not check(attendees.size()==entry.People.size() and entry.People.all(func(c):return c.Value in attendees),
             "A reporter was not at the match"):return
     if not await reload_career() or not await dossier() or not await capture_folio("04-result.png",node("programme-title")):return
+    if route=="Drive" and not check("20" in node("programme-outcome").text and
+        choose("Debts","долгам") in node("programme-outcome").text,"Missing depot outcome after restore"):return
     if not await click("programme-paper",true):return
     for frame in 7:await process_frame
     var paper:=node("archive-open-document")
     if not check(paper!=null and paper.get_meta("history_id","")==result.Id.replace("-",""),"Wrong byline record"):return
+    if route=="Drive" and not check(node("archive-paper-title").text==choose("Joint depot shift","Общая смена у депо"),
+        "Wrong title for the depot shift"):return
     if not await capture_folio("05-minutes.png",paper) or not check(await read_pointer_save()==after,"Changed on load"):return
     print("GODOT DEBATE PASS ",choose("EN","RU")," ",root.size," reply=",route," result=",expected)
     root.close_requested.emit()

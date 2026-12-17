@@ -30,6 +30,93 @@ public sealed class StandDebateTests
         return sim.ReplyToProgramme(option);
     }
 
+    [Theory]
+    [InlineData(0,20)]
+    [InlineData(1,16)]
+    [InlineData(2,0)]
+    public void Depot_shift_changes_reliability_without_rewriting_the_rivalry(int missing,int parcels)
+    {
+        var w=CampaignFactory.CreateNewCampaign();
+        var sim=new CampaignSimulator(w);
+        sim.HoldOpenMeeting(Host,Peer);
+        sim.Execute(new ResolveEventCommand(sim.PendingPlayerEvents().Single().Id,"advance-funds"));
+        sim.AdvanceTo(w.CurrentDate.AddDays(40));
+        var debt=Assert.Single(w.RelationshipFacts,g=>g.IsOpen && g.Kind==RelationshipFactKind.Obligation &&
+            g.DefaultedOn!=null && g.From==Peer && g.To==Host);
+        var complaint=Assert.Single(w.RelationshipFacts,g=>g.IsOpen && g.Kind==RelationshipFactKind.Grievance &&
+            g.From==Host && g.To==Peer);
+        sim.HoldOpenMeeting(Host,Peer);
+        Apply(sim,StandReply.Invite);
+        decimal paidBy=w.Organizations[Host].Cash,guest=w.Organizations[Peer].Cash;
+        var before=w.OrganizationRelationships.Where(t=>t.From==Host && t.To==Peer || t.From==Peer && t.To==Host).ToList();
+        Assert.Equal(2,before.Count);
+        var entry=Apply(sim,StandReply.Drive).Latest();
+        Assert.Equal(4,entry.People.Distinct().Count());
+        Assert.Equal(paidBy-60,w.Organizations[Host].Cash);
+        Assert.Equal(guest,w.Organizations[Peer].Cash);
+        w=Load(w);
+        foreach (var id in entry.People.TakeLast(missing)) w.Organizations[Peer].Members[id]=MembershipStatus.InactiveMember;
+        new CampaignSimulator(w).AdvanceTo(entry.Due!.Value);
+        w=Load(w);
+        var outcome=w.StandDebates.Single().Latest();
+        var drive=w.CommunityEvents.Single(e=>e.Id==entry.Cup);
+        Assert.Equal(CommunityEventKind.Charity,drive.Kind);
+        Assert.Null(drive.FundId);
+        Assert.Equal(missing<2 ? StandReply.Distributed : StandReply.Unstaffed,outcome.Reply);
+        Assert.Equal(drive.Outcome!.Participants,outcome.People);
+        Assert.Equal(entry.People.Take(4-missing),outcome.People);
+        Assert.Equal(parcels,drive.Outcome.Impact);
+        Assert.Equal(parcels>0,drive.Outcome.CollectibleId!=null);
+        Assert.Single(w.Transactions,t=>t.Id==drive.TransactionId && t.Amount==-60);
+        Assert.Contains(debt,w.RelationshipFacts);
+        Assert.Contains(complaint,w.RelationshipFacts);
+        Assert.Equal(new[]{Host,Peer},w.History.Single(h=>h.Id==outcome.Record).RestrictedTo);
+        foreach(var edge in before)
+            Assert.Contains(edge.WithDelta(0,0,parcels>0 ? 2 : -1,outcome.On,outcome.Record),w.OrganizationRelationships);
+        Assert.Empty(new CampaignSimulator(w).ProgrammeReplies(Host,Peer));
+    }
+
+    [Fact]
+    public void Depot_rejects_changed_names_and_insufficient_help_before_payment()
+    {
+        var w=Opening();
+        var sim=new CampaignSimulator(w);
+        var pending=sim.ProgrammeReplies(Host,Peer).Single(f=>f.Reply==StandReply.Drive);
+        var crew=pending.Shift!;
+        var cash=w.Organizations[Host].Cash;
+        var sequence=w.IdentifierSequence;
+        Assert.Throws<InvalidOperationException>(()=>sim.ReplyToProgramme(pending with {Shift=crew with {Local=crew.Visitor}}));
+        w.Organizations[Peer].Members[crew.VisitingLead]=MembershipStatus.InactiveMember;
+        Assert.Throws<InvalidOperationException>(()=>sim.ReplyToProgramme(pending));
+        Assert.DoesNotContain(sim.ProgrammeReplies(Host,Peer),f=>f.Reply==StandReply.Drive);
+        Assert.Equal(sequence,w.IdentifierSequence);
+        Assert.Equal(cash,w.Organizations[Host].Cash);
+        Assert.Empty(w.CommunityEvents);
+        Assert.Equal(StandReply.Invite,w.StandDebates.Single().Latest().Reply);
+    }
+
+    [Fact]
+    public void Depot_cannot_be_loaded_as_a_tournament_or_a_pre_drive_format()
+    {
+        var w=Opening();
+        var entry=Apply(new CampaignSimulator(w),StandReply.Drive).Latest();
+        var item=w.CommunityEvents.Single(e=>e.Id==entry.Cup);
+        var path=Path.Combine(Path.GetTempPath(),$"terrace-depot-{Guid.NewGuid():N}.json");
+        try
+        {
+            var store=new JsonCampaignStore();
+            store.Save(w,path);
+            var j=System.Text.Json.Nodes.JsonNode.Parse(File.ReadAllText(path))!;
+            Assert.Equal(137,j["FormatVersion"]!.GetValue<int>());
+            j["FormatVersion"]=136;
+            File.WriteAllText(path,j.ToJsonString());
+            Assert.Throws<InvalidDataException>(()=>store.Load(path));
+        }
+        finally { File.Delete(path); }
+        w.CommunityEvents[w.CommunityEvents.IndexOf(item)]=item with {Kind=CommunityEventKind.Tournament};
+        Load(w,true);
+    }
+
     private static WorldState Opening()
     {
         var w=CampaignFactory.CreateNewCampaign();

@@ -25,6 +25,9 @@ public partial class MainScene
         StandReply.SingleReport => BiographyText("Only one group reported from the stand", "На трибуне была только одна группа"),
         StandReply.EmptyReport => BiographyText("No witnesses for the programme", "Матч некому было описать"),
         StandReply.Played => BiographyText("Both groups played in the cup", "Обе группы сыграли в кубке"),
+        StandReply.Drive => BiographyText("Food drive at the rail depot","Раздача продуктов у депо"),
+        StandReply.Distributed => BiographyText("Both groups worked the depot shift","Обе группы вышли на раздачу"),
+        StandReply.Unstaffed => BiographyText("Too few hands at the depot. The fee was spent.","На раздачу не хватило людей. Деньги уже потрачены."),
         StandReply.ShortSide => BiographyText("Short-handed. The cup fee was spent.", "Состав не собрался. Взнос за кубок не возвращается."),
         _ => ""
     };
@@ -41,6 +44,14 @@ public partial class MainScene
         if (entry.Reply==StandReply.Sport)
             text+=BiographyText("\n65 paid. All four must turn up. The cup has no reserve places.",
                 "\nУплачено 65. Нужны все четверо. Замен в заявке нет.");
+        if (entry.Reply==StandReply.Drive)
+            text+=BiographyText("\n60 paid by the host. At least three of the four must come.",
+                "\nОрганизаторы заплатили 60. Нужны хотя бы трое из четверых.");
+        if (entry.Reply==StandReply.Distributed && _world.CommunityEvents.FirstOrDefault(e=>e.Id==entry.Cup)?.Outcome is { } served)
+            text+=BiographyText("\nFood parcels handed out · ","\nВыдали продуктовых наборов · ")+served.Impact;
+        if (entry.Reply is StandReply.Drive or StandReply.Distributed or StandReply.Unstaffed)
+            text+=BiographyText("\nEach group keeps its own byline. Debts are settled separately.",
+                "\nКаждая группа подписывает свой текст. По долгам рассчитываются отдельно.");
         if (entry.Reply==StandReply.Postpone)
             text+=BiographyText("\nThe next discussion can start tomorrow.","\nПродолжить обсуждение можно со следующего дня.");
         return text;
@@ -55,6 +66,7 @@ public partial class MainScene
         StandReply.Discuss => BiographyText("Talk it through","Обсудить вместе"),
         StandReply.Mediate => BiographyText("Delegate review · 7 days","Через посредников · 7 дней"),
         StandReply.Accept => BiographyText("Accept · match reports","Принять · отчёты")+ "   /   "+MatchDate(offer.Due!.Value),
+        StandReply.Drive => BiographyText("Staff the depot","На раздачу к депо")+"   /   "+Money(offer.Price)+"   /   "+MatchDate(offer.Due!.Value),
         StandReply.Sport => BiographyText("Offer a joint cup entry","Предложить общий кубок")+"   /   "+Money(offer.Price)+"   /   "+MatchDate(offer.Due!.Value),
         _ => ""
     };
@@ -71,7 +83,8 @@ public partial class MainScene
         var fresh=offers.Any(o=>o.Reply==StandReply.Invite);
         var item=debate?.Latest();
         Rule(_programmeDesk,Burgundy,1);
-        BoldLabel(_programmeDesk,DebateTitle(StandReply.Invite),18,Burgundy).Name="programme-title";
+        var heading=!fresh && item?.RecordKind()==DebateEntry.Depot ? ArchiveKind(DebateEntry.Depot) : DebateTitle(StandReply.Invite);
+        BoldLabel(_programmeDesk,heading,18,Burgundy).Name="programme-title";
         if (fresh || item?.Reply==StandReply.Invite)
             OverviewLabel(_programmeDesk,BiographyText(
                 "After the meeting both groups want the byline. Compare accounts from the stand, talk, or enter a joint side in the amateur cup. The host pays only if the other group agrees.",
@@ -82,6 +95,14 @@ public partial class MainScene
                 ? BiographyText("Question closes ","Вопрос закроется ")+MatchDate(item.Due!.Value)
                 : DebateNote(item);
             OverviewLabel(_programmeDesk,text,17,Ink).Name="programme-outcome";
+        }
+        if (offers.FirstOrDefault(o=>o.Shift!=null)?.Shift is { } shift)
+        {
+            var crew=shift.Crew().Select(id=>CharacterName(id));
+            OverviewLabel(_programmeDesk,BiographyText(
+                "Food drive · The host pays. Three must attend. Separate bylines and debts stay in place.",
+                "Раздача продуктов · Платят хозяева. Нужны трое. Подписи отдельные, долги остаются.")+
+                "\n"+string.Join(" · ",crew),16,Ink).Name="programme-shift";
         }
         var buttons=new HFlowContainer();
         _programmeDesk.AddChild(buttons);

@@ -2,8 +2,14 @@ using Terrace.Core;
 
 namespace Terrace.Simulation;
 
+// Include the four names in offer equality. A changed shift has to be reviewed again.
+public sealed record FoodShift(CharacterId LocalLead,CharacterId Local,CharacterId VisitingLead,CharacterId Visitor)
+{
+    public CharacterId[] Crew() => [LocalLead,Local,VisitingLead,Visitor];
+}
+
 public sealed record DebateOffer(OrganizationId Owner, OrganizationId Other, EventId Meeting, EventId Previous,
-    DateOnly Today, StandReply Reply, DateOnly? Due=null, FixtureId? Match=null, decimal Price=0m);
+    DateOnly Today, StandReply Reply, DateOnly? Due=null, FixtureId? Match=null, decimal Price=0m, FoodShift? Shift=null);
 
 public sealed partial class CampaignSimulator
 {
@@ -48,7 +54,36 @@ public sealed partial class CampaignSimulator
     private bool CanSendSide(OrganizationId group,DateOnly date) =>
         !_world.CommunityEvents.Any(e=>e.OrganizationId==group && e.EventDate==date) &&
         !_world.StandDebates.Any(d=>(d.Owner==group || d.Other==group) &&
-            d.Latest() is {Reply:StandReply.Sport} cup && cup.Due==date);
+            d.Latest() is {Reply:StandReply.Sport or StandReply.Drive} cup && cup.Due==date);
+
+    // These are two shifts at the depot, with one experienced volunteer on each side.
+    // The guest supplies labour only. The meeting does not give either side a new mandate.
+    private DebateOffer? FoodDrive(StandDebate file)
+    {
+        var owner=GetOrganization(file.Owner);
+        var other=GetOrganization(file.Other);
+        var template=CommunityEventCatalog.Find(CommunityEventKind.Charity);
+        if (owner.Cash<template.Cost || _world.IsDissolved(other.Id)) return null;
+        var day=_world.CurrentDate;
+        CharacterId[] Pair(Organization side,DateOnly date,CharacterId[] taken) =>
+            MatchdayRoster(side).Except(taken).Where(id=>DelegateAvailable(id,side.Id,date,false) &&
+                !(_world.Career is {IsPersonalMode:true} career && career.CharacterId==id))
+                .OrderByDescending(id=>GetCharacter(id).Skills.Contains(template.Skill)).Take(2).ToArray();
+        for (int wait=template.LeadDays;wait<=CommunityEventCatalog.MaximumPlanningDays;wait++)
+        {
+            var date=day.AddDays(wait);
+            if (!CanSendSide(owner.Id,date) || !CanSendSide(other.Id,date) ||
+                CommunityCalendarReason(owner,template.Kind,date,template.LeadDays)!=null ||
+                CommunityCalendarReason(other,template.Kind,date,template.LeadDays)!=null) continue;
+            var a=Pair(owner,date,[]);
+            if (a.Length<2 || !EligibleReporter(a[0],true)) continue;
+            var b=Pair(other,date,a);
+            if (b.Length<2 || !EligibleReporter(b[0],true)) continue;
+            return new(owner.Id,other.Id,file.Meeting,file.Latest().Record,day,StandReply.Drive,
+                date,null,template.Cost,new(a[0],a[1],b[0],b[1]));
+        }
+        return null;
+    }
 
     public IReadOnlyList<DebateOffer> ProgrammeReplies(OrganizationId owner,OrganizationId other)
     {
@@ -81,6 +116,7 @@ public sealed partial class CampaignSimulator
                 var home=_world.Fixtures.Where(f=>f.HomeClubId==DepotPlacement.Club &&
                     f.Result==null && f.Date>day && f.Date<=day.AddDays(35)).OrderBy(f=>f.Date).FirstOrDefault();
                 if (home!=null) Add(StandReply.Accept,home.Date,home.Id);
+                if (FoodDrive(previous) is { } drive) replies.Add(drive);
                 var group=GetOrganization(owner);
                 var tournament=CommunityEventCatalog.Find(CommunityEventKind.Tournament);
                 if (DebateDelegates(owner).Length==2 && group.Cash>=tournament.Cost)
@@ -112,11 +148,12 @@ public sealed partial class CampaignSimulator
             (!CanSharePage(file) || people.Length!=2))
             return AddDebateEntry(file,new(StandReply.Refused,offer.Today,default,people));
         CommunityEventId? cup=null;
-        if (offer.Reply==StandReply.Sport)
+        if (offer.Reply is StandReply.Sport or StandReply.Drive)
         {
-            var teams=DebateDelegates(owner).Concat(DebateDelegates(other)).Distinct().ToArray();
+            var teams=offer.Shift?.Crew() ?? DebateDelegates(owner).Concat(DebateDelegates(other)).Distinct().ToArray();
             if (teams.Length!=4) return AddDebateEntry(file,new(StandReply.Refused,offer.Today,default,people));
-            var scheduled=ScheduleCommunityEvent(owner,CommunityEventKind.Tournament,CommunityEventScale.Local,
+            var kind=offer.Reply==StandReply.Drive ? CommunityEventKind.Charity : CommunityEventKind.Tournament;
+            var scheduled=ScheduleCommunityEvent(owner,kind,CommunityEventScale.Local,
                 offer.Due!.Value,null);
             cup=scheduled.Id;
             people=teams;
@@ -127,7 +164,7 @@ public sealed partial class CampaignSimulator
     private StandDebate AddDebateEntry(StandDebate file, DebateEntry next)
     {
         var earlier=file.Entries.Count==0 ? file.Meeting : file.Latest().Record;
-        var record=AddRestrictedHistory(DebateEntry.Kind,next.Caption(),[file.Owner,file.Other],next.References(file,earlier));
+        var record=AddRestrictedHistory(next.RecordKind(),next.Caption(),[file.Owner,file.Other],next.References(file,earlier));
         var complete=file with {Entries=[..file.Entries,next with {Record=record.Id}]};
         if (file.Entries.Count==0) _world.StandDebates.Add(complete);
         else _world.StandDebates[_world.StandDebates.IndexOf(file)]=complete;
@@ -142,12 +179,12 @@ public sealed partial class CampaignSimulator
         return complete;
     }
 
-    // Only the four named volunteers can fill a tournament place. A later departure,
+    // Only the four named volunteers can fill a booked place. A later departure,
     // a personal commitment or another group booking leaves that seat empty.
-    private CharacterId[]? DebateCupRoster(CommunityEvent session)
+    private CharacterId[]? DebateEventRoster(CommunityEvent session)
     {
-        if (session.Kind!=CommunityEventKind.Tournament) return null;
-        var file=_world.StandDebates.FirstOrDefault(d=>d.Latest().Cup==session.Id && d.Latest().Reply==StandReply.Sport);
+        if (session.Kind is not (CommunityEventKind.Tournament or CommunityEventKind.Charity)) return null;
+        var file=_world.StandDebates.FirstOrDefault(d=>d.Latest().Cup==session.Id && d.Latest().Reply is StandReply.Sport or StandReply.Drive);
         if (file==null) return null;
         var players=file.Latest().People;
         return players.Where((person,i)=>DelegateAvailable(person,i<2 ? file.Owner : file.Other,
@@ -171,11 +208,11 @@ public sealed partial class CampaignSimulator
                 present=prior.People.Where((id,n)=>DelegateAvailable(id,n==0 ? file.Owner : file.Other,day,true)).ToArray();
                 result=present.Length==2 ? StandReply.Reconciled : StandReply.NoMandate;
             }
-            else if (prior.Reply==StandReply.Sport)
+            else if (prior.Reply is StandReply.Sport or StandReply.Drive)
             {
                 var cup=_world.CommunityEvents.Single(e=>e.Id==prior.Cup).Outcome!;
                 present=cup.Participants.ToArray();
-                result=cup.Result==CommunityEventResult.Completed ? StandReply.Played : StandReply.ShortSide;
+                result=StandDebate.EventReply(prior.Reply,cup.Result);
             }
             else result=StandReply.Expired;
             var finished=AddDebateEntry(file,new(result,day,default,present,null,prior.Match,prior.Cup));
