@@ -368,3 +368,7 @@ Start civic life, seed 56, with the exchange agreement suspended. Open the inter
 ### Follow the summer correspondence
 
 Use the linked Serbian and German leagues. After both seasons open World and calendar → Exchanges in July. Read the two reported scores and open a named correspondent. A reply is your own agreement. Check the original title and your new receipt after reloading. A single register should never sell an unavailable trip.
+
+### Two shifts despite the unpaid advance
+
+Open the Railway Terrace dossier, meet and approve the 150 advance. Wait five weeks, hold another meeting and open the byline question. Compare the cup with the depot shift in separate saves. At the depot look for four names and a charge of 60. After the week, inspect the minutes, reliability, unpaid amount and complaint.

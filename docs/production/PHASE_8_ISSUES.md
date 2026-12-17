@@ -135,3 +135,4 @@ One fictional pilot has a fully signed cultural and civic print comparison. Othe
 - Closed the English kiosk caption in the Russian city view. User text and original proper names still display verbatim.
 - Fixed a missing null omission on CoastAgreements. Regressions cover the original pilot and version 135 proof, payment and joint attendance. Older friendship, current correspondence and political agreement remain separate. Charity, independent introductions and historical withdrawal need further work.
 - V154 removed out-of-register pilot partners and corrected a collapsed issue count. Seed 99 completed every autonomous issue. Keep testing failure and separate credits with competing commitments.
+- V155 corrected Russian ledger and archive headings for the depot shift. Current cooperation during an open debt is proven for the two local pilot rivals. International exhibitions and cross-cultural support still need separate evidence.
