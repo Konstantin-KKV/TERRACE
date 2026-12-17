@@ -444,3 +444,7 @@ Start Israel. Search for חיפה, then Ropewalk. Compare the next away day and 
 ### Two languages at the table
 
 Choose Tamar Naveh in Haifa, Dalia Daher in Sakhnin or Nour Salim in Nazareth. Enter only the languages you wish to claim. On Wednesday meet both authors. Either spend an extra hour on two original texts or ask the second reader to help. Inspect the personal receipt and open the resulting meeting in the museum. A private entry about your own practice should remain private.
+
+### Take both sheets to practice
+
+Use Tamar in Haifa. Give her Hebrew and ask Samir for help proofreading on Wednesday. On Thursday check the terms and bring both sheets to training. Return to group mode and compare the cultural programme with the local five-a-side cup. Check the estimated place against the souvenir. In another run hold the reading first and check that the second Thursday disappears.

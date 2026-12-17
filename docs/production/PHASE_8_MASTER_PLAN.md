@@ -679,3 +679,5 @@ V171 closes the local P8-574 route with two kinds of consent, a 28-day collectio
 V172 extends the split mechanism to both divisions with independent dates and locked promotion eligibility. Follow with the three Israeli interview tables, independent fields and follow-up activities.
 
 V173 connects three tables to careers and museum testimony. Next give the Haifa handout a competing use in training.
+
+V174 closes the scoped Carmel profile. Next research the Brazilian calendar and distinguish league standings, promotion play and local supporter practices.

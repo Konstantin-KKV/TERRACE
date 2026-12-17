@@ -485,3 +485,7 @@ The registers have 169 implemented (104 scoped passes and 65 to recheck), 558 pa
 ## Through 87aa46f
 
 270 implemented (217 scoped passes and 53 to recheck), 516 partial, three missing and one blocked. 1,722 tests passed. Next offer the Haifa authors a choice between a reading and a rehearsal.
+
+## Through 71f8528
+
+271 implemented (218 scoped passes and 53 to recheck), 515 partial, three missing and one blocked. 1,728 tests passed. Next address the regional research and South American calendar requirements.

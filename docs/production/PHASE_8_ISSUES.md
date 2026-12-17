@@ -154,3 +154,4 @@ One fictional pilot has a fully signed cultural and civic print comparison. Othe
 - Fixed misleading first contact and international-only copy for domestic partners. Restricted the shortcut to planning. Independent language and rights review remain external.
 - Fixed the second-division fixture threshold and coach receipt validation. Historical club notes supply context only. Personal declarations, local language review and regional evidence remain distinct.
 - V173 corrected bidirectional punctuation and misplaced price digits on the proof button. Native language review of the creative writing remains external.
+- V174 corrected an unrelated portrait sheet at unassigned training grounds. The generic gate is a labelled illustration. Original venue-specific art remains limited.

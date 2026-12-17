@@ -259,3 +259,4 @@ This history records exact implementation revisions in subsequent evidence commi
 | 7ea511f | [Gate collections](../qa/PHASE_8_FILIGRANA.md) | 423 + 1,289 tests, 18 observer checks and four final native passes |
 | bae09c9 | [Carmel pools](../qa/PHASE_8_CARMEL.md) | 423 + 1,292 tests, 18 observer checks and eight native passes |
 | 87aa46f | [Three Carmel print tables](../qa/PHASE_8_CARMEL.md) | 423 + 1,299 tests, 18 observer checks, 6 native runs |
+| 71f8528 | [Reading versus rehearsal](../qa/PHASE_8_CARMEL.md) | 423 + 1,305 tests, 18 observer checks, 6 native runs |
