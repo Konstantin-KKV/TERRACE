@@ -575,3 +575,5 @@ V111 now covers [cup and reading-room reserves](../qa/PHASE_8_HARBOUR_CUP.md). N
 V021 and V621 have [independent city history](../qa/PHASE_8_MATCHBOOK.md). V551 follows with a calendar-year competition, differentiated fictional organizations, individual attendance and reviewable collective abstention.
 
 V551 now has a playable two-division regional base. Next separate collective mandates from personal loyalty, then exercise contested review and gradual recovery using the community calendar.
+
+V551 has verified club loyalty during abstention and changed collective decisions following real meetings. Continue with new generations, personal and diaspora projects, contextual symbols and institutional differences.

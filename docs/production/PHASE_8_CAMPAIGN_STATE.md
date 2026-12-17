@@ -277,3 +277,7 @@ The registers have 169 implemented (104 scoped passes and 65 to recheck), 558 pa
 ## Through 999716f
 
 232 implemented (171 scoped passes and 61 to recheck), 535 partial, 22 missing and one blocked. 1,475 tests passed. Twelve optional starts join the country selector. The three seeds reached December 2029 with promotion, relegation and reload.
+
+## Through 2cc0d81
+
+235 implemented (174 scoped passes and 61 to recheck), 534 partial, 20 missing and one blocked. 1,483 tests passed. Opening boycott, individual tickets, council return, dissent and two association regimes now run together. See the Berezina controls for the previous restore.

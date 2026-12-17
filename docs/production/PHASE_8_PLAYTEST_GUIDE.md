@@ -234,3 +234,7 @@ In Profile enter Донецк or Lugansk as a birthplace and optionally link it.
 ### Minsk and Slutsk
 
 Choose Belarus in the new campaign list. Search for Минск or Slutsk, open the group and check the first fixture. Find the city in the atlas and switch to a member's personal career. The first draw runs from July through November. Check the tables in December for the next spring draw.
+
+### Before returning to the stand
+
+In Minsk or Slutsk open the minutes from headquarters. A story evening costs 35. Wait 14 to 42 days after it happens. Keep the decision or ask volunteers. In Minsk on seed 99 repeat after an initial agreement. Check the names and vote counts, reload and look up the first decision. Repeat in Slutsk and compare the split. In a separate career buy an individual home ticket and check personal savings and loyalty. No ticket is required for archive work.

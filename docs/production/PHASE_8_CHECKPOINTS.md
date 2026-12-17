@@ -207,3 +207,4 @@ This history records exact implementation revisions in subsequent evidence commi
 | 8cfe852 | [Cup reserves and payment navigation](../qa/PHASE_8_HARBOUR_CUP.md) | 416 + 1,049 tests, 16 observer checks and 8 native runs |
 | c2a5954 | [City records and training](../qa/PHASE_8_MATCHBOOK.md) | 416 + 1,055 tests, 16 observer checks and 8 native runs |
 | 999716f | [Berezina](../qa/PHASE_8_BEREZINA.md) | 416 + 1,059 tests, 16 observer checks and eight native journeys |
+| 2cc0d81 | [Stand decisions](../qa/PHASE_8_BEREZINA.md) | 416 + 1,067 tests, 16 observer checks and eight native journeys |
