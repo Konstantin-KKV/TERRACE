@@ -70,21 +70,29 @@ def reading_plates():
     return plates
 
 
-def neretva_plates():
-    source = INDEX.with_name("regional-neretva-portraits.json").read_text(encoding="utf-8")
-    if hashlib.sha256(source.encode()).hexdigest().upper() != "46C764C329A99FDA6FB5D4DEB26CFEDD8A0982E57E05B7CF61EFF01D7DE2CDA5":
-        raise ValueError("Unexpected Neretva illustration assignments.")
+def local_plates(book, size, first, digest):
+    source = INDEX.with_name(f"regional-{book}-portraits.json").read_text(encoding="utf-8")
+    if hashlib.sha256(source.encode()).hexdigest().upper() != digest:
+        raise ValueError(f"Unexpected {book} illustration assignments.")
     plates = json.loads(source)
-    groups = json.loads(INDEX.with_name("regional-neretva-groups.json").read_text(encoding="utf-8"))
+    groups = json.loads(INDEX.with_name(f"regional-{book}-groups.json").read_text(encoding="utf-8"))
     people = [f"30000000-0000-0005-0000-{group['slot'] * 100 + i:012x}"
               for group in groups for i in range(len(group["members"]))]
-    if (len(people) != 56 or [p["Founder"] for p in plates] != people or
-            [p["Number"] for p in plates] != list(range(364, 420))):
-        raise ValueError("Unknown Neretva member or print number.")
+    if (len(people) != size or [p["Founder"] for p in plates] != people or
+            [p["Number"] for p in plates] != list(range(first, first + size))):
+        raise ValueError(f"Unknown {book} member or print number.")
     return plates
 
 
-def selections(kit, circuit=False, choices=False, berezina=False, readers=False, neretva=False):
+def neretva_plates():
+    return local_plates("neretva", 56, 364, "46C764C329A99FDA6FB5D4DEB26CFEDD8A0982E57E05B7CF61EFF01D7DE2CDA5")
+
+
+def ibai_plates():
+    return local_plates("ibai", 64, 420, "CC00B2E50D89555D8767BFA6F32B967AD3669CC3A581950CDF59772EEE9C9369")
+
+
+def selections(kit, circuit=False, choices=False, berezina=False, readers=False, neretva=False, ibai=False):
     with ZipFile(kit) as source:
         entry = source.getinfo(LIBRARY)
         if entry.file_size != 151922351:
@@ -94,21 +102,22 @@ def selections(kit, circuit=False, choices=False, berezina=False, readers=False,
         raise ValueError("Use the original Production Kit 1.0 portrait library.")
     selected = {}
     originals = json.loads(INDEX.read_text(encoding="utf-8"))
-    circuit = circuit or choices or berezina or readers or neretva
-    seen = {plate["Sha256"] for plate in originals} if circuit else set()
-    if choices or berezina or readers or neretva:
-        seen.update(plate["Sha256"] for plate in circuit_plates())
-    if berezina or readers or neretva:
-        seen.update(plate["Sha256"] for plate in portrait_options())
-        plates = berezina_plates()
-        if readers or neretva:
+    # Load earlier books in their original numbering order. No later assignment
+    # may claim a source cell already held by a founder or an optional retake.
+    books = [(circuit, circuit_plates), (choices, portrait_options), (berezina, berezina_plates),
+             (readers, reading_plates), (neretva, neretva_plates), (ibai, ibai_plates)]
+    selected_books = [read for enabled, read in books if enabled]
+    if len(selected_books) > 1:
+        raise ValueError("Select one illustration book.")
+    circuit = bool(selected_books)
+    seen = set()
+    plates = originals
+    if circuit:
+        for _, read in books:
             seen.update(plate["Sha256"] for plate in plates)
-            plates = reading_plates()
-            if neretva:
-                seen.update(plate["Sha256"] for plate in plates)
-                plates = neretva_plates()
-    else:
-        plates = portrait_options() if choices else circuit_plates() if circuit else originals
+            plates = read()
+            if read == selected_books[0]:
+                break
     with ZipFile(io.BytesIO(blob)) as archive:
         registry = json.loads(archive.read("portrait_registry.json"))
         by_id = {p["id"]: p for p in registry["portraits"]}
@@ -137,15 +146,15 @@ def selections(kit, circuit=False, choices=False, berezina=False, readers=False,
     return selected
 
 
-def install(kit, library, circuit=False, choices=False, berezina=False, readers=False, neretva=False):
+def install(kit, library, circuit=False, choices=False, berezina=False, readers=False, neretva=False, ibai=False):
     library = library.resolve(strict=True)
     client = (REPO / "src/Terrace.Client").resolve()
     if library.is_relative_to(client) or not (library / "interface-v2/index.json").is_file():
         raise ValueError("Supply the external development library containing interface-v2.")
-    target = library / "portraits" / ("circuit" if circuit or choices or berezina or readers or neretva else "founders")
+    target = library / "portraits" / ("circuit" if circuit or choices or berezina or readers or neretva or ibai else "founders")
     if target.resolve() != target:
         raise ValueError("Refusing to follow a linked portrait folder.")
-    images = selections(kit, circuit, choices, berezina, readers, neretva)
+    images = selections(kit, circuit, choices, berezina, readers, neretva, ibai)
     for name, data in images.items():
         path = target / name
         if path.is_symlink() or (path.exists() and path.read_bytes() != data):
@@ -173,5 +182,6 @@ if __name__ == "__main__":
     mode.add_argument("--berezina", action="store_true", help="Stage only the 48 Berezina illustrations.")
     mode.add_argument("--readers", action="store_true", help="Stage only the three Berlin reading room illustrations.")
     mode.add_argument("--neretva", action="store_true", help="Stage only the 56 Neretva illustrations.")
+    mode.add_argument("--ibai", action="store_true", help="Stage only the 64 Ibai illustrations.")
     args = parser.parse_args()
-    install(args.kit, args.library, args.circuit, args.choices, args.berezina, args.readers, args.neretva)
+    install(args.kit, args.library, args.circuit, args.choices, args.berezina, args.readers, args.neretva, args.ibai)

@@ -5,6 +5,7 @@ extends "phase72_founders_route.gd"
 func read_group(title: String, reload: bool) -> bool:
     var by_region:=OS.get_cmdline_user_args().has("--berezina")
     var ba:=OS.get_cmdline_user_args().has("--neretva")
+    var es:=OS.get_cmdline_user_args().has("--ibai")
     if not await open_club(title):return false
     await settle_founders()
     var members := node("group-register-members") as ItemList
@@ -36,6 +37,14 @@ func read_group(title: String, reload: bool) -> bool:
             if not check((local_words!=null)==(subject<40600),"Missing or invented public words "+id):return false
             if subject==40100 and not check(choose("Bosnian, Mostar","Боснийская, Мостар") in local_words.text,"Lost multiple names"):return false
             if subject==40101 and not check(choose("Bosniak, Herzegovinian","Босняцкая, Герцеговинская") in local_words.text,"Lost second witness"):return false
+        if es:
+            var words:=node("member-introduction") as Label
+            var has_words:=floori(subject/100.0) in [501,502,507,508]
+            if not check((words!=null)==has_words,"Missing or invented Ibai introduction "+id):return false
+            if subject in [50100,50101,50700,50701]:
+                var favours:=subject in [50100,50701]
+                var view:=choose("Regional autonomy — ","Автономия региона — ")+(choose("Support","За") if favours else choose("Oppose","Против"))
+                if not check(view in words.text,"Local view assigned by group "+id):return false
         local[id]=face.texture
         var expect := not OS.get_cmdline_user_args().has("--without-local-kit")
         if OS.get_cmdline_user_args().has("--without-circuit"):expect=false
@@ -47,8 +56,9 @@ func read_group(title: String, reload: bool) -> bool:
         if expect:
             var plate := int(face.get_meta("portrait_cell",0))
             if ba and not check(plate==364+4*(floori(subject/100.0)-401)+subject%100,"Mismatched local print"):return false
+            if es and not check(plate==420+4*(floori(subject/100.0)-501)+subject%100,"Mismatched Ibai print"):return false
             var code := "P-%03d"%plate
-            if not check(face.get_meta("portrait_sheet")==17 and plate in (range(364,420) if ba else range(313,361) if by_region else range(1,265)) and
+            if not check(face.get_meta("portrait_sheet")==17 and plate in (range(420,484) if es else range(364,420) if ba else range(313,361) if by_region else range(1,265)) and
                 credit.text==choose("Illustration · ","Иллюстрация · ")+code and face.accessibility_name.contains(code) and
                 credit.tooltip_text.contains(choose("citizenship","гражданстве")), "Wrong credit "+id):return false
         elif not check(credit.text==choose("Initials","Инициалы") and not face.has_meta("portrait_sheet"),
@@ -63,7 +73,7 @@ func read_group(title: String, reload: bool) -> bool:
                 textures[digest]=id
                 pictures+=1
             original[id]=digest
-            if subject in [10100,10101,20100,20101,30100,30102,30901,30902,40100,40101,40202,40301,40502,41403]:
+            if subject in [10100,10101,20100,20101,30100,30102,30901,30902,40100,40101,40202,40301,40502,41403,50100,50101,50202,50700,50701,50803,51302,51603]:
                 if not await capture_folio("file-%d.png"%subject,node("group-register-sheet")):return false
                 var visible := Rect2(Vector2.ZERO,root.get_visible_rect().size)
                 if not check(visible.encloses(face.get_global_rect()) and visible.encloses(credit.get_global_rect()),"Clipped credit"):return false
@@ -98,7 +108,8 @@ func run() -> void:
     var menu := node("start-format") as OptionButton
     var by_region:=OS.get_cmdline_user_args().has("--berezina")
     var ba:=OS.get_cmdline_user_args().has("--neretva")
-    var entry:=11 if ba else 10 if by_region else 8
+    var es:=OS.get_cmdline_user_args().has("--ibai")
+    var entry:=12 if es else 11 if ba else 10 if by_region else 8
     if not check(menu!=null and menu.get_item_index(entry)>=0,"Missing country campaign"):return
     menu.select(menu.get_item_index(entry))
     menu.item_selected.emit(menu.selected)
@@ -109,17 +120,17 @@ func run() -> void:
         await choose_personal_art()
         return
     var picker := node("campaign-group") as OptionButton
-    if not check(picker!=null and picker.item_count>=(14 if ba else 12 if by_region else 67),"Missing groups"):return
-    var full := ba or by_region or OS.get_cmdline_user_args().has("--all-circuit")
+    if not check(picker!=null and picker.item_count>=(16 if es else 14 if ba else 12 if by_region else 67),"Missing groups"):return
+    var full := es or ba or by_region or OS.get_cmdline_user_args().has("--all-circuit")
     var clubs := []
     for i in picker.item_count:
         var title := picker.get_item_text(i)
-        if by_region or ba:
+        if es or by_region or ba:
             var id:=str(picker.get_item_metadata(i))
-            var scope:=range(401,415) if ba else range(301,313)
+            var scope:=range(501,517) if es else range(401,415) if ba else range(301,313)
             if id.begins_with("20000000-0000-0005-") and id.right(12).hex_to_int() in scope:clubs.append(title)
         elif "   /   " in title and (full or title.get_slice("   /   ",0) in ["Die Spanschachtel","Peta skela"]):clubs.append(title)
-    if not check(clubs.size()==(14 if ba else 12 if by_region else 67 if full else 2), "Unexpected group count "+str(clubs)):return
+    if not check(clubs.size()==(16 if es else 14 if ba else 12 if by_region else 67 if full else 2), "Unexpected group count "+str(clubs)):return
     for title in clubs:
         if not await read_group(title,false):return
     if not await click("campaign-save-command",true) or not await click("campaign-load-command",true):return
@@ -127,10 +138,14 @@ func run() -> void:
     while current_scene.has_node("campaign-loading") and Time.get_ticks_msec()<until:await process_frame
     if not check(not current_scene.has_node("campaign-loading") and FileAccess.file_exists(save_path),"Missing save or reload"):return
     await settle_founders()
-    if (by_region or ba) and not check(node("campaign-status").text==choose("Campaign loaded.","Кампания загружена."),"Load failed"):return
+    if (es or by_region or ba) and not check(node("campaign-status").text==choose("Campaign loaded.","Кампания загружена."),"Load failed"):return
     for title in clubs:
         if not await read_group(title,true):return
-    if full and not check(original.size()==(56 if ba else 48 if by_region else 264),"Incomplete registry"):return
+    if full and not check(original.size()==(64 if es else 56 if ba else 48 if by_region else 264),"Incomplete registry"):return
+    if es:
+        print("GODOT IBAI ART PASS ",choose("EN","RU")," ",root.size," groups=16 people=64 reload=1 art=",pictures)
+        root.close_requested.emit()
+        return
     if ba:
         print("GODOT NERETVA ART PASS ",choose("EN","RU")," ",root.size," groups=14 people=56 reload=1 art=",pictures)
         root.close_requested.emit()

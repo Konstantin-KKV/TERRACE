@@ -391,6 +391,14 @@ func check_transcript(biscay:bool)->bool:
     if not check(named_control("city-context")!=null and reference in named_control("city-context").text and
         decision!=null and lang in decision.text and find_button("city-oral-Notebook",true)!=null and
         find_button("city-oral-Shared",true)!=null,"Missing workshop alternatives or context"):return false
+    var face:TextureRect
+    for img in named_control("city-speaker").get_parent().get_parent().find_children("*","TextureRect",true,false):
+        if img.has_meta("portrait_id"):face=img
+    if not check(face!=null and face.texture!=null and face.is_visible_in_tree(),"Missing Ibai host"):return false
+    var slot:=507 if biscay else 501
+    var key:=str(face.get_meta("portrait_id")).right(12).hex_to_int()
+    if not check(key in [slot*100,slot*100+1] and face.get_meta("portrait_cell",0)==420+(slot-501)*4+key%100,
+        "Wrong person at the Ibai table"):return false
     if not await capture_folio("12-table.png",decision) or not await click("city-oral-Parallel",true):return false
     if not check(named_control("oral-latest")!=null and named_control("oral-desk-second")!=null and
         not find_button("city-stay",true),"Transcript missing or another shift offered"):return false
