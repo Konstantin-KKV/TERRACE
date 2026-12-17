@@ -651,3 +651,5 @@ V157 adds a multi-season island circuit, atlas, personal fares and shared travel
 V158 connects two versions of the Nicosia derby and one Pyla tournament memory to individual authors, council disclosure, a choice of two proofing methods and public readings. Next connect local choices to play.
 
 V159 resolves the competition between community publishing and a supporter cup. Next verify actual attendance and consent at the first Nicosia derby.
+
+V160 completes the scoped Cyprus pack. Next build the researched Türkiye start with an independent feeder, ordinary activities and intergenerational choices.

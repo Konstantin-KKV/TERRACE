@@ -388,3 +388,7 @@ Start as Fikret Yilmaz at Two Tables or Aris Savva at To Roloï. Add Türkçe an
 ### Bench and clock
 
 As Fikret, attend the Wednesday print shift at Two Tables and buy both copies of the team rotation. Switch back to the group and pick the local five-a-side cup in four days. Compare with a story evening. Inspect the final place on the museum badge and check the private text stayed in the journal.
+
+### Two different captions
+
+As Nikos at Stoa 17, attend the Wednesday print shift and pay six for the derby. Follow the journal link into the correct match. The group can choose to organise the day or leave the page blank. Read the programme before and after the November game and check the names against the actual travelling or home roster.

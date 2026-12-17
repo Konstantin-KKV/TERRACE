@@ -140,3 +140,4 @@ One fictional pilot has a fully signed cultural and civic print comparison. Othe
 - V157 corrected 20 untranslated meeting places caught by regression. Fictional crossing-free bus estimates cannot represent actual route restrictions.
 - V158 fixed the missing hosts at two tables, traced to excluding volunteered originals without a general culture skill. Greek and Turkish originals need native editorial review.
 - V159 fixed the 720p cup masthead. The +3 rotation contribution and 4–21 day practice window are fictional and need playtest tuning.
+- V160 only attendance with the group constitutes a signing at its desk. Individual tickets alone confer no publication right. Derby writing and 300-day terms are fictional.
