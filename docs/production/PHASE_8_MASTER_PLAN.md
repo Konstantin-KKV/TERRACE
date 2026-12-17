@@ -659,3 +659,5 @@ V161 · Turna calendar and promotion path in both languages. Continue with city-
 V162 · Turna rail hubs, ordinary bus, preserved payments and duration localization. Continue with city workshops.
 
 V163 · P8-570 passes its regional pilot. Maintain a human review item for all original-language material. Continue P8-402 and P8-578 through actual repeat gatherings.
+
+V164 · Pilot P8-578 passes for story evenings. Keep wider awards, surviving offshoots and political charters separate. Continue Turna's travel decision and long-term budget evidence.

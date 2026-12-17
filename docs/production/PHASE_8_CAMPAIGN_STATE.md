@@ -445,3 +445,7 @@ The registers have 169 implemented (104 scoped passes and 65 to recheck), 558 pa
 ## Through 361b4bd
 
 267 implemented (214 scoped passes and 53 to recheck), 516 partial, six missing and one blocked. 1,665 tests passed. Next connect event continuity to actual hosts, gaps and turnover.
+
+## Through 980bc31
+
+268 implemented (215 scoped passes and 53 to recheck), 515 partial, six missing and one blocked. 1,669 tests passed. Next address limited travel budgets on contested promotion dates and validate the recovery checkpoint.

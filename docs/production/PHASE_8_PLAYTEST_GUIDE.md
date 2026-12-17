@@ -404,3 +404,7 @@ Start in Diyarbakır, enter World and keep the next away game selected while sea
 ### Two editors in Diyarbakır
 
 Choose Narin Bulut after booking the group bus. Choose Kurmancî, leave citizenship empty and visit İki Defter on a print day. Rojda and Murat disagree on campaigning. Their joint edition is available for five with help, or two with an extra hour and both languages. Keep a private note to avoid public use. After a public edition schedule a story evening with both writers within six weeks. Inspect the archived contribution after loading.
+
+### Come back to a story evening
+
+Hold two story evenings and file the programmes. After a long gap, inspect the next workshop quote with only old readers present. Bring a younger member who missed the previous event back to active status. Compare the forecast, settle the night and open the result in the museum. Follow Previous programme and check the date of the edition that carried the tradition. Losing someone after booking must affect the result.
