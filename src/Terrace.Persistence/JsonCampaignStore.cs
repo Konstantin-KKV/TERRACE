@@ -176,7 +176,8 @@ public sealed partial class JsonCampaignStore
     internal const int CarmelVersion = 147;
     internal const int PassingVersion = 148;
     internal const int VarzeaVersion = 149;
-    public const int CurrentFormatVersion = VarzeaVersion;
+    internal const int BenchVersion = 150;
+    public const int CurrentFormatVersion = BenchVersion;
 
     private static bool UsesTypefaces(WorldState world) => world.StandDesigns.Any(d =>
         d.Revisions.Any(r => r.Layers.Any(l => l.Typeface != StandTypeface.Campaign)));
@@ -194,7 +195,8 @@ public sealed partial class JsonCampaignStore
     private static int RequiredFormat(WorldState world)
     {
         if (world.Career?.OralHistory?.Exists(p=>p.Edition==OralEdition.BootSizes)==true) return KitExchangeVersion;
-        if (world.CircuitOrigin?.Key==LeagueCalendar.Varzea) return VarzeaVersion;
+        if (world.CircuitOrigin?.Key==LeagueCalendar.Varzea)
+            return world.Career?.OralHistory?.Exists(p=>p.Edition==OralEdition.BenchInvitation)==true ? BenchVersion : VarzeaVersion;
         if (world.CircuitOrigin?.Key==LeagueCalendar.Carmel)
             return world.Career?.CityVisits?.Exists(v=>OralLeaf.Thursday(v.Activity,v.On))==true ? PassingVersion : CarmelVersion;
         if (world.CircuitOrigin?.Key==LeagueCalendar.Filigrana)

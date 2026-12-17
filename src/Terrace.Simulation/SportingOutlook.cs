@@ -6,7 +6,8 @@ namespace Terrace.Simulation;
 public sealed record SportingOutlook(int RecentMatches, int RecentPoints, int ExpectedPoints, int Meetings,
     int TightMeetings, int JointDisplays, bool SharedCity, int InterestChange)
 {
-    public bool HasDerbyHistory => SharedCity && Meetings >= 2 && (TightMeetings > 0 || JointDisplays > 0);
+    public int SharedBenches { get; init; }
+    public bool HasDerbyHistory => SharedCity && Meetings >= 2 && (TightMeetings > 0 || JointDisplays > 0 || SharedBenches > 0);
     public bool KeepTravelBuffer => RecentMatches == 5 && InterestChange <= -4 && !SharedCity && JointDisplays == 0;
 }
 
@@ -47,8 +48,15 @@ public sealed partial class CampaignSimulator
         var earned = recent.Sum(Points);
         var expected = (int)Math.Round((earlier.Sum(Points) + 6d) * recent.Count / (earlier.Count + 4));
         int form = Math.Clamp(earned - expected,-7,7);
-        int history = Math.Min(4, (city && meetings.Count >= 2 ? 1 : 0) + Math.Min(2,close) + Math.Min(joint,2));
-        return new(recent.Count,earned,expected,meetings.Count,close,joint,city,form + history);
+        // Count only completed meetings in this pairing. Do not infer a
+        // standing alliance, or project a later report into an older preview.
+        int benches = city && _world.CircuitOrigin?.Key==LeagueCalendar.Varzea
+            ? _world.Career?.OralHistory?.Count(p=>p.Edition==OralEdition.BenchInvitation &&
+                meetings.Any(m=>m.Id==p.Derby) && p.BenchReport(_world) is { Met:true }) ?? 0 : 0;
+        int history = Math.Min(4, (city && meetings.Count >= 2 ? 1 : 0) + Math.Min(2,close) +
+            Math.Min(joint,2) + Math.Min(benches,1));
+        return new SportingOutlook(recent.Count,earned,expected,meetings.Count,close,joint,city,form + history)
+            { SharedBenches=benches };
     }
 
     // Only a marginal, discretionary away trip can be put on hold. Do not alter a

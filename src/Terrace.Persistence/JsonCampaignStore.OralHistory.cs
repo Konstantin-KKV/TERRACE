@@ -15,10 +15,14 @@ public sealed partial class JsonCampaignStore
         var sizes=world.Career?.OralHistory?.Exists(p=>p?.Edition==OralEdition.BootSizes)==true;
         if(version==KitExchangeVersion && !sizes || sizes && (version<KitExchangeVersion || world.CircuitOrigin?.Key!=LeagueCalendar.Vatra))
             throw new InvalidDataException("The anonymous sizes need a Vatra kit exchange.");
+        bool bench=world.Career?.OralHistory?.Exists(p=>p?.Edition==OralEdition.BenchInvitation)==true;
+        if(version==BenchVersion && !bench || bench && (version<BenchVersion || world.CircuitOrigin?.Key!=LeagueCalendar.Varzea))
+            throw new InvalidDataException("A mixed derby meeting needs its own Várzea invitation.");
         var hasDerby=world.Career?.OralHistory?.Exists(p=>p?.Edition==OralEdition.DerbyCaptions)==true;
         if(version==DerbyCaptionsVersion && !hasDerby || hasDerby && version<DerbyCaptionsVersion)
             throw new InvalidDataException("A derby proof requires its original issue.");
         var editions=new HashSet<(OrganizationId,FixtureId)>();
+        var invitations=new HashSet<FixtureId>();
         var hasCard=world.Career?.OralHistory?.Exists(p=>p?.Edition==OralEdition.RotationCard)==true;
         if(version==RotationCardVersion && !hasCard || hasCard && version<RotationCardVersion)
             throw new InvalidDataException("A rotation sheet needs both authors and a compatible save.");
@@ -31,6 +35,7 @@ public sealed partial class JsonCampaignStore
         var records=world.History.Where(h=>h.Type==OralLeaf.Evidence).ToArray();
         var uses=world.History.Where(h=>h.Type==OralLeaf.UseEvidence).ToLookup(h=>h.Id);
         var payments=world.Transactions.Where(t=>t.Category is "Personal: "+OralLeaf.Fee or
+            "Personal: "+OralLeaf.BenchFee or
             "Personal: "+OralLeaf.SizeFee or "Personal: "+OralLeaf.DerbyFee or "Personal: "+OralLeaf.RotationFee or "Personal: "+OralLeaf.ProofFee or "Personal: "+OralLeaf.ListFee or "Personal: "+OralLeaf.SlipsFee).ToArray();
         if(world.Career?.OralHistory is not {Count:>0} pages)
         {
@@ -57,8 +62,12 @@ public sealed partial class JsonCampaignStore
                 index.History[p.Shift] is not [{Type:CityVisit.FollowUp} reply] ||
                 reply.RelatedEntityIds.ElementAt(2)!=p.Visit.Value || world.History.IndexOf(reply)>=world.History.IndexOf(note))
                 throw new InvalidDataException("The local proof does not match the visit and shift.");
-            if(p.Edition==OralEdition.DerbyCaptions
+            if(p.Edition==OralEdition.BenchInvitation &&
+                (p.Partner is not { } other || !OralLeaf.BenchPair(world,p.Group,p.Host,other)))
+                throw new InvalidDataException("The authors did not offer this meeting.");
+            if(OralLeaf.ForDerby(p.Edition)
                 ? p.Derby is not { } target || !editions.Add((p.Group,target)) ||
+                    p.Edition==OralEdition.BenchInvitation && !invitations.Add(target) ||
                     OralLeaf.NextDerby(world,p.Group,p.Day)?.Id!=target
                 : p.Derby!=null)
                 throw new InvalidDataException("A derby caption must belong to one local fixture.");

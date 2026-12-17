@@ -71,6 +71,7 @@
     },
     {
       "slot": 1502,
+      "localEdition": "BenchInvitation",
       "club": "10000000-0000-0008-000f-000000000002",
       "title": "The other half of the invitation",
       "ru": "Вторая половина приглашения",
@@ -125,6 +126,7 @@
     },
     {
       "slot": 1503,
+      "localEdition": "BenchInvitation",
       "club": "10000000-0000-0008-000f-000000000003",
       "title": "Outside the frame",
       "ru": "За рамкой снимка",

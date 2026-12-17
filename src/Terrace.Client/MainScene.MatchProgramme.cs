@@ -91,7 +91,28 @@ public partial class MainScene
         if (!journey) BoldLabel(photo, destination, 18, Burgundy);
         else BoldLabel(photo, venue.Ground, 18, Burgundy);
         var terms = !played && plan == null ? _simulator.PreviewMatchdayOptions(group.Id, game.Id).ToArray() : Array.Empty<MatchdayPlanPreview>();
-        if (_world.Career?.OralHistory?.FirstOrDefault(p=>p.Derby==game.Id && p.Group==group.Id) is { } captions)
+        var localPrint=_world.Career?.OralHistory?.FirstOrDefault(p=>p.Derby==game.Id && p.Group==group.Id);
+        if(localPrint is { Edition:OralEdition.BenchInvitation } invitation)
+        {
+            var meeting=invitation.BenchReport(_world);
+            var heading=meeting switch
+            {
+                null=>BiographyText("Two scarves · meeting planned","Два шарфа · встреча назначена"),
+                {Met:true}=>BiographyText("Two scarves · both arrived","Два шарфа · встретились"),
+                _=>BiographyText("Two scarves · missed meeting","Два шарфа · встреча не состоялась")
+            };
+            BoldLabel(photo,heading,19,Burgundy).Name="programme-bench";
+            OverviewLabel(photo,meeting switch
+            {
+                null=>BiographyText("Each party needs its own booking. The invitation grants no entry.",
+                    "У каждой стороны своя бронь. Приглашение не даёт права на вход."),
+                {Met:true}=>BiographyText("A shared bench before the derby, then back to opposite ends.",
+                    "До дерби посидели вместе, потом разошлись по своим трибунам."),
+                _=>BiographyText("Both guests needed to arrive with their groups. The invitation has expired.",
+                    "Для встречи нужно было пройти со своими группами. Приглашение уже не действует.")
+            },18,Ink).Name="programme-bench-note";
+        }
+        else if(localPrint is { Edition:OralEdition.DerbyCaptions } captions)
         {
             var report=captions.DerbyReport(_world);
             var heading=report==null ? BiographyText("Two captions · signatures at the ground","Две подписи · сбор на стадионе")

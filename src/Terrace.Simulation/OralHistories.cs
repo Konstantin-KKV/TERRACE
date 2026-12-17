@@ -15,13 +15,14 @@ public sealed partial class CampaignSimulator
             career.OralHistory?.Any(p=>p.Group==visit.Group && p.Day.Year==visit.On.Year)==true) return null;
         CharacterId? partner=null;
         if(OralLeaf.Local(edition) && NeighbourhoodVoices.Subject(_world,visit.Group)?.LocalEdition!=edition) return null;
-        if(edition==OralEdition.DerbyCaptions &&
+        if(OralLeaf.ForDerby(edition) &&
             (OralLeaf.NextDerby(_world,visit.Group,visit.On) is not { } target ||
-             career.OralHistory?.Any(p=>p.Derby==target.Id && p.Group==visit.Group)==true)) return null;
+             career.OralHistory?.Any(p=>p.Derby==target.Id && (p.Group==visit.Group || edition==OralEdition.BenchInvitation))==true)) return null;
         if(edition!=OralEdition.Notebook)
         {
             partner=NeighbourhoodVoices.Second(_world,visit);
             if(partner is not { } speaker) return null;
+            if(edition==OralEdition.BenchInvitation && !OralLeaf.BenchPair(_world,visit.Group,visit.Host,speaker)) return null;
             if(edition is OralEdition.Parallel or OralEdition.CoEdited)
             {
                 bool Knows(string lang) => career.Identity?.Languages.Contains(lang,StringComparer.OrdinalIgnoreCase)==true;
@@ -57,7 +58,7 @@ public sealed partial class CampaignSimulator
         var leaf=new OralLeaf(visit.On,visit.Group,person.CharacterId,visit.Host,visit.Receipt,reply.Id,
             expected.Edition,expected.Partner,charge)
         {
-            Derby=expected.Edition==OralEdition.DerbyCaptions ? OralLeaf.NextDerby(_world,visit.Group,visit.On)?.Id : null
+            Derby=OralLeaf.ForDerby(expected.Edition) ? OralLeaf.NextDerby(_world,visit.Group,visit.On)?.Id : null
         };
         (person.OralHistory??=[]).Add(leaf);
         _world.History.Add(leaf.Entry());
@@ -69,6 +70,16 @@ public sealed partial class CampaignSimulator
         if(_world.Career?.OralHistory is not { } leaves) return;
         foreach(var page in leaves.Where(p=>p.Derby==game.Id))
         {
+            if(page.BenchReport(_world) is { } gathering)
+            {
+                _world.History.Add(gathering.Receipt);
+                if(gathering.Met)
+                {
+                    ShiftPersonalTie(gathering.Iara,gathering.Gil,OralLeaf.BenchTrust,1,true);
+                    ShiftPersonalTie(gathering.Gil,gathering.Iara,OralLeaf.BenchTrust,1,true);
+                }
+                continue;
+            }
             if(page.DerbyReport(_world) is not { } proof) continue;
             _world.History.Add(proof.Receipt);
             foreach(var signer in proof.Signed) ShiftPersonalTie(signer,page.Editor,2,1,true);

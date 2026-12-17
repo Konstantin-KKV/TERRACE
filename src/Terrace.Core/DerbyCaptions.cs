@@ -8,6 +8,9 @@ public sealed record DerbyProof(HistoricalEvent Receipt,IReadOnlyList<CharacterI
 
 public sealed partial record OralLeaf
 {
+    public static bool ForDerby(OralEdition edition) =>
+        edition is OralEdition.DerbyCaptions or OralEdition.BenchInvitation;
+
     public const string DerbyFee="Nicosia derby captions";
     public const int DerbyDeadline=300;
 
@@ -18,9 +21,15 @@ public sealed partial record OralLeaf
     // a new neighbour or a later promotion does not create another derby.
     public static Fixture? NextDerby(WorldState w,OrganizationId group,DateOnly from)
     {
-        if(w.CircuitOrigin?.Key!=LeagueCalendar.Mesaoria) return null;
-        var a=EditorialRegister.Group(1001);
-        var b=EditorialRegister.Group(1002);
+        var (left,right)=w.CircuitOrigin?.Key switch
+        {
+            LeagueCalendar.Mesaoria=>(1001,1002),
+            LeagueCalendar.Varzea=>(1502,1503),
+            _=>(0,0)
+        };
+        if(left==0) return null;
+        var a=EditorialRegister.Group(left);
+        var b=EditorialRegister.Group(right);
         if(group!=a && group!=b ||
             NeighbourhoodVoices.Subject(w,a) is not { } first ||
             NeighbourhoodVoices.Subject(w,b) is not { } second) return null;

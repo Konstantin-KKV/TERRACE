@@ -371,6 +371,8 @@ public partial class MainScene
             var context = prior.Meetings == 0 ? "" : prior.HasDerbyHistory
                 ? BiographyText($"Local derby · {prior.Meetings} prior meetings", $"Дерби · встреч до игры {prior.Meetings}")
                 : BiographyText($"Prior meetings {prior.Meetings}", $"Встреч до игры {prior.Meetings}");
+            if (prior.SharedBenches>0)
+                context+=BiographyText($" · Shared bench ×{prior.SharedBenches}",$" · Встречи у трибун ×{prior.SharedBenches}");
             if (context.Length > 0) context += "   ·   ";
             var interest = prior.InterestChange switch
             {

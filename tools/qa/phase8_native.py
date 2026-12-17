@@ -56,6 +56,11 @@ CASES = {
     "racingboat": ("circuit","VARZEA",["--varzea","--lights"]),
     "azulejo": ("circuit","VARZEA",["--varzea","--tile"]),
     "sweets": ("circuit","VARZEA",["--varzea","--second"]),
+    "sidebyside": ("derby","BALANCE",["--capacity","--bench","--met"]),
+    "rivalbench": ("derby","BALANCE",["--capacity","--bench","--met"]),
+    "withdrawnseat": ("derby","BALANCE",["--capacity","--bench"]),
+    "nosharedseat": ("derby","BALANCE",["--capacity","--bench"]),
+    "twoplaces": ("circuit","CITY PRINT",["--varzea","--lights","--invite"]),
     "twofares": ("varzea_trip","BALANCE",[]),
     "varzeareturn": ("varzea_return","BALANCE",["--capacity"]),
     "ropewalk": ("circuit","CARMEL",["--carmel"]),
@@ -325,6 +330,10 @@ SLOT_OPTIONS = {
     "handoff":"handoff", "storybreak":"storybreak",
     "eighth":"carmel",
     "italyfinal":"italyfinal",
+    "sidebyside":"sidebyside",
+    "rivalbench":"rivalbench",
+    "withdrawnseat":"withdrawnseat",
+    "nosharedseat":"nosharedseat",
     "twofares":"twofares",
     "varzeareturn":"varzea",
     "vatrareturn":"vatrareturn",
@@ -414,6 +423,11 @@ PROOFS = {
     "racingboat": (["VARZEA PASS {lang} {size} start=Noemi Vargas teams=40 games=380 member=1 reload=2"],NERETVA_IMAGES),
     "azulejo": (["VARZEA PASS {lang} {size} start=Marta Conceição teams=40 games=380 member=1 reload=2"],NERETVA_IMAGES),
     "sweets": (["VARZEA PASS {lang} {size} start=João Peixoto teams=40 games=380 member=1 reload=2"],NERETVA_IMAGES),
+    "sidebyside": (["BENCH PASS {lang} {size} together=1 reload=1","BALANCE PASS {lang} 2026-09-19 {size}"],["01-before","02-after"]),
+    "rivalbench": (["BENCH PASS {lang} {size} together=1 reload=1","BALANCE PASS {lang} 2026-09-19 {size}"],["01-before","02-after"]),
+    "withdrawnseat": (["BENCH PASS {lang} {size} together=0 reload=1","BALANCE PASS {lang} 2026-09-19 {size}"],["01-before","02-after"]),
+    "nosharedseat": (["BENCH PASS {lang} {size} together=0 reload=1","BALANCE PASS {lang} 2026-09-19 {size}"],["01-before","02-after"]),
+    "twoplaces": (["CITY PRINT PASS {lang} {size} start=Noemi Vargas debit=4 authors=2 reload=3"],NERETVA_IMAGES+["12-table","13-copy","14-planning"]),
     "twofares": (["VARZEA TRIP PASS {lang} {size} group=27.92 ticket=9.98 hours=4 reload=1",
         "BALANCE PASS {lang} 2026-09-15 {size}"],["01-terms","02-reload","03-after"]),
     "varzeareturn": (["VARZEA RETURN PASS {lang} {size} ties=2 games=4 rounds=38 reload=2",
@@ -931,6 +945,10 @@ def main():
     parser.add_argument("--storybreak-slot", type=Path, help="lapse.json from TERRACE_QA_STORY_OUT")
     parser.add_argument("--carmel-slot", type=Path, help="eight.json from TERRACE_QA_CARMEL_OUT")
     parser.add_argument("--italyfinal-slot", type=Path, help="final.json from TERRACE_QA_ITALY_OUT")
+    parser.add_argument("--sidebyside-slot", type=Path, help="bench-1502-meet.json from TERRACE_QA_BENCH_OUT")
+    parser.add_argument("--rivalbench-slot", type=Path, help="bench-1503-meet.json from TERRACE_QA_BENCH_OUT")
+    parser.add_argument("--withdrawnseat-slot", type=Path, help="bench-1502-withdraw.json from TERRACE_QA_BENCH_OUT")
+    parser.add_argument("--nosharedseat-slot", type=Path, help="bench-1503-absent.json from TERRACE_QA_BENCH_OUT")
     parser.add_argument("--twofares-slot", type=Path, help="derby.json from TERRACE_QA_VARZEA_OUT")
     parser.add_argument("--varzea-slot", type=Path, help="b-99.json from TERRACE_QA_VARZEA_OUT")
     parser.add_argument("--vatrareturn-slot", type=Path, help="return.json from TERRACE_QA_VATRA_OUT")

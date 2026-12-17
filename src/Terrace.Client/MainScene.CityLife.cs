@@ -72,6 +72,13 @@ public partial class MainScene
         if(page.Derby is { } match)
         {
             var game=_world.Fixtures.Single(f=>f.Id==match);
+            if(page.Edition==OralEdition.BenchInvitation)
+                return line+LongDate(game.Date)+" · "+(page.BenchReport(_world) switch
+                {
+                    {Met:true} => BiographyText("Iara and Gil met · mutual trust +3","Иара и Гил встретились · взаимное доверие +3"),
+                    null => BiographyText("Invitation sent · each side needs its own booking","Приглашение отправлено · каждой стороне нужна своя бронь"),
+                    _ => BiographyText("Missed meeting · no change in trust","Встреча не состоялась · доверие без изменений")
+                });
             return line+LongDate(game.Date)+(page.DerbyReport(_world) is { } done
                 ? BiographyText(" · published "," · напечатано ")+done.Signed.Count+" / 2"
                 : BiographyText(" · waiting for signatures"," · ждём подписи"));
@@ -286,16 +293,21 @@ public partial class MainScene
             if(title.LocalEdition is { } local && _simulator.InterviewOffer(local) is { } offer)
             {
                 row=Columns(desk,8);
-                var derby=local==OralEdition.DerbyCaptions ? OralLeaf.NextDerby(_world,visit.Group,visit.On) : null;
+                var derby=OralLeaf.ForDerby(local) ? OralLeaf.NextDerby(_world,visit.Group,visit.On) : null;
                 bool rotation=local==OralEdition.RotationCard;
                 bool bags=local==OralEdition.ParcelList;
                 bool boots=local==OralEdition.BootSizes;
-                Choice(offer,(derby!=null ? BiographyText("Derby captions · −","Подписи к дерби · −")
+                bool bench=local==OralEdition.BenchInvitation;
+                Choice(offer,(bench ? BiographyText("Print an invitation · −","Напечатать приглашение · −")
+                    : derby!=null ? BiographyText("Derby captions · −","Подписи к дерби · −")
                     : rotation ? BiographyText("Print two rotation cards · −","Две копии плана замен · −")
                     : boots ? BiographyText("Print sizes only · −","Напечатать только размеры · −")
                     : bags ? BiographyText("Shopping list · −","Список покупок · −")
                     : BiographyText("Separate slips · −","Два листка · −"))+Money(offer.Fee));
-                var text=derby!=null ? MatchDate(derby.Date)+"   /   "+FixtureLabel(derby)+BiographyText(
+                var text=bench && derby!=null ? MatchDate(derby.Date)+BiographyText(
+                    " · Iara and Gil want to meet before the derby. If both get in with their own groups, mutual trust rises by 3. No tickets included. No photographs or stories go to print.",
+                    " · Иара и Гил хотят встретиться перед дерби. Если каждый пройдёт со своей группой, взаимное доверие вырастет на 3. Билеты отдельно. Снимки и рассказы останутся у вас.")
+                    : derby!=null ? MatchDate(derby.Date)+"   /   "+FixtureLabel(derby)+BiographyText(
                     ". Only writers who arrive with the group can sign. Each printed caption earns +2 trust from its writer. If nobody comes, the page stays blank.",
                     ". Подписать текст смогут только те, кто придёт с группой. Каждая публикация даёт +2 к доверию автора. Никто не придёт — полоса останется пустой.")
                     : boots ? BiographyText(
@@ -610,7 +622,7 @@ public partial class MainScene
             OverviewLabel(calendar,LongDate(pageProof.Day)+"   /   "+InterviewCaption(pageProof),18,Ink).Name="oral-latest";
             if(pageProof.Derby is { } derby && GetSelectedOrganization().Id==pageProof.Group)
             {
-                var open=SeasonLink(calendar,pageProof.DerbyReport(_world)==null
+                var open=SeasonLink(calendar,_world.Fixtures.Single(f=>f.Id==derby).Result==null
                     ? BiographyText("Group · plan the derby","Группа · подготовка к дерби")
                     : BiographyText("Group · read the programme","Группа · читать программку"),"oral-derby",()=>
                 {
@@ -623,6 +635,7 @@ public partial class MainScene
                 SeasonLink(calendar,(pageProof.Edition switch
                 {
                     OralEdition.CoEdited=>BiographyText("Two-language proof","Вычитка двух текстов"),
+                    OralEdition.BenchInvitation=>BiographyText("Derby invitation","Приглашение на дерби"),
                     OralEdition.DerbyCaptions=>BiographyText("Derby captions","Подписи к дерби"),
                     OralEdition.BootSizes=>BiographyText("Anonymous sizes","Размеры без имён"),
                     OralEdition.RotationCard=>BiographyText("Team rotation","План замен"),

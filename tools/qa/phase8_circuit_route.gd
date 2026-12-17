@@ -255,6 +255,11 @@ func run() -> void:
             planned.filter(func(f):return f.HomeClubId==origin.Club or f.AwayClubId==origin.Club).size()==19,
             "Missing half-season, association or group"):return
         if not await calendar_member(loaded,actor):return
+        if OS.get_cmdline_user_args().has("--invite"):
+            if not await start_captions({},true):return
+            print("GODOT CITY PRINT PASS ",choose("EN","RU")," ",root.size," start=",actor," debit=4 authors=2 reload=3")
+            root.close_requested.emit()
+            return
         if proofreading:
             var with_reader:=OS.get_cmdline_user_args().has("--read-together")
             var room:="Mãos na Grade" if salvador else "Margem de Lá" if ferry else "Banco Comprido" if other else "Tipo Móvel"
@@ -955,13 +960,14 @@ func kit_exchange()->bool:
         if not await capture_folio(name+".png",kit if kit!=null else cup):return false
     return true
 
-func start_captions(bus:Dictionary)->bool:
+func start_captions(bus:Dictionary,bench:bool=false)->bool:
     for i in 5:
         if not await click("campaign-advance-day",true):return false
     if not await click("read-city-life",true) or not await click("city-attend",true):return false
-    var choice:=find_button("city-oral-DerbyCaptions",true)
+    var choice:=find_button("city-oral-BenchInvitation" if bench else "city-oral-DerbyCaptions",true)
     var terms:=named_control("city-print-terms") as Label
-    if not check(choice!=null and "6" in choice.text and terms!=null and "Keras" in terms.text and
+    if not check(choice!=null and ("4" if bench else "6") in choice.text and terms!=null and
+        (choose("Iara and Gil","Иара и Гил") if bench else "Keras") in terms.text and
         find_button("city-oral-Shared",true)!=null and find_button("city-oral-Notebook",true)!=null,
         "Derby choice, fixture or alternative missing"):return false
     if not await capture_folio("12-table.png",choice) or not await click_button(choice):return false
@@ -969,7 +975,12 @@ func start_captions(bus:Dictionary)->bool:
     var after:=await read_pointer_save()
     var leaf:Dictionary=after.PersonalCareer.OralHistory[0]
     var target:String=leaf.Derby.Value
-    if not check(after.FormatVersion==141 and leaf.Edition==7 and after.MatchdayPlans.has(bus) and
+    if bench:
+        if not check(after.FormatVersion==150 and leaf.Edition==9 and
+            after.Fixtures.any(func(f):return f.Id==target and f.Date=="2026-09-20") and
+            after.Transactions.any(func(t):return t.Id==leaf.Payment and t.Amount==-4 and t.Category=="Personal: Two scarves invitation"),
+            "Wrong invitation, fixture or payment"):return false
+    elif not check(after.FormatVersion==141 and leaf.Edition==7 and after.MatchdayPlans.has(bus) and
         after.Fixtures.any(func(f):return f.Id==target and f.Date=="2026-11-21") and
         after.Transactions.any(func(t):return t.Id==leaf.Payment and t.Amount==-6 and t.Category=="Personal: Nicosia derby captions"),
         "Wrong derby date, edition, charge or lost trip"):return false
@@ -983,7 +994,7 @@ func start_captions(bus:Dictionary)->bool:
     var link:=find_button("oral-derby",true)
     if not check(link!=null and link.get_meta("fixture_id","")==target,"Wrong diary link"):return false
     if not await click_button(link) or not await click("match-programme",true):return false
-    var box:=named_control("programme-signatures")
+    var box:=named_control("programme-bench" if bench else "programme-signatures")
     if not check(box!=null and named_control("derby-first")==null and named_control("derby-second")==null,
         "Payment exposed an unsigned caption"):return false
     return await capture_folio("14-planning.png",box)
