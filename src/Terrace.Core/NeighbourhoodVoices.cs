@@ -59,8 +59,13 @@ public static class NeighbourhoodVoices
         "עברית","العربية","English","Русский","አማርኛ","Français","יידיש"});
     private static readonly IReadOnlyList<string> CarmelCultures=Array.AsReadOnly(new[]{
         "Haifa","Arab","Jewish","Palestinian","Israeli","Sakhnin","Nazareth","Druze","Armenian","Russian","Ethiopian"});
+    private static readonly IReadOnlyList<string> VarzeaLanguages=Array.AsReadOnly(new[]{
+        "Português","Español","English","Libras","Guarani","Italiano","日本語","Deutsch"});
+    private static readonly IReadOnlyList<string> VarzeaCultures=Array.AsReadOnly(new[]{
+        "Brazilian","São Paulo","Porto Alegre","Salvador","Gaúcho","Bahian","Uruguayan","Afro-Brazilian","Japanese Brazilian"});
     public static IReadOnlyList<string> OfferedTerms(string? key,bool languages) => key switch
     {
+        LeagueCalendar.Varzea=>languages ? VarzeaLanguages : VarzeaCultures,
         LeagueCalendar.Carmel=>languages ? CarmelLanguages : CarmelCultures,
         LeagueCalendar.Filigrana=>languages ? FiligranaLanguages : FiligranaCultures,
         LeagueCalendar.Vatra=>languages ? VatraLanguages : VatraCultures,
@@ -78,6 +83,7 @@ public static class NeighbourhoodVoices
     public static bool Available(WorldState world) => OfferedTerms(world.CircuitOrigin?.Key,false).Count!=0;
     private static bool ValidIdentity(string key,string? name) => name==null || key switch
     {
+        LeagueCalendar.Varzea=>name is "Brazilian" or "Uruguayan" or "Brazilian and Uruguayan",
         LeagueCalendar.Carmel=>name is "Israeli" or "Palestinian" or "Arab and Israeli",
         LeagueCalendar.Filigrana=>name is "Italian" or "Italian and French",
         LeagueCalendar.Vatra=>name is "Ukrainian" or "Polish" or "Ukrainian and Polish" or "Crimean Tatar",
@@ -106,6 +112,7 @@ public static class NeighbourhoodVoices
         Load("neighbourhoods-vatra-v1.json",LeagueCalendar.Vatra,VatraCultures);
         Load("neighbourhoods-filigrana-v1.json",LeagueCalendar.Filigrana,FiligranaCultures);
         Load("neighbourhoods-carmel-v1.json",LeagueCalendar.Carmel,CarmelCultures);
+        Load("neighbourhoods-varzea-v1.json",LeagueCalendar.Varzea,VarzeaCultures);
     }
 
     private static void Load(string file,string key,IReadOnlyList<string> cultures)
@@ -152,7 +159,7 @@ public static class NeighbourhoodVoices
                     (voice.Language!=null && (voice.Memory==null || !OfferedTerms(key,true).Contains(voice.Language))) ||
                     (voice.Proofreader && (voice.Original==null || !voice.AllowsSecondCopy)) ||
                     voice.Autonomy is <-1 or >1 ||
-                    (voice.Campaigning is { } stance && (key is not (LeagueCalendar.Mesaoria or LeagueCalendar.Turna or LeagueCalendar.Vatra or LeagueCalendar.Filigrana or LeagueCalendar.Carmel) || stance is <-1 or >1)) ||
+                    (voice.Campaigning is { } stance && (key is not (LeagueCalendar.Mesaoria or LeagueCalendar.Turna or LeagueCalendar.Vatra or LeagueCalendar.Filigrana or LeagueCalendar.Carmel or LeagueCalendar.Varzea) || stance is <-1 or >1)) ||
                     !ValidIdentity(key,voice.NationalIdentity) ||
                     new[]{voice.Memory,voice.MemoryRu,voice.Original}.Any(t=>t!=null && (string.IsNullOrWhiteSpace(t) || t.Length>220 || t.Any(char.IsControl))) ||
                     !People.TryAdd(member,(owner,new(Array.AsReadOnly(voice.PublicCultures),voice.AllowsSecondCopy,voice.Memory,

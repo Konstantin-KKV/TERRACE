@@ -1,0 +1,249 @@
+{
+  "schema": 1,
+  "circuit": "terrace-varzea",
+  "fictional": [
+    {
+      "slot": 1501,
+      "club": "10000000-0000-0008-000f-000000000001",
+      "title": "Who signs the banner?",
+      "ru": "Чья подпись на баннере?",
+      "question": "The press closes at six. Can the committee sign a call for a vote if the night shift has yet to read it?",
+      "questionRu": "Типография закрывается в шесть. Может ли комитет подписать призыв к голосованию, пока ночная смена его не видела?",
+      "voices": [
+        {
+          "index": 0,
+          "publicCultures": [
+            "São Paulo",
+            "Brazilian"
+          ],
+          "allowsSecondCopy": true,
+          "nationalIdentity": "Brazilian",
+          "campaigning": 1,
+          "language": "Português",
+          "original": "Na gráfica do meu pai, a turma da noite deixava o voto numa caixa de tipos. Quero a faixa na rua e a caixa aberta até amanhã.",
+          "memory": "At my father’s print shop the night shift voted in a type case. I want the banner in the street and the box open until tomorrow.",
+          "memoryRu": "В папиной типографии ночная смена опускала бюллетени в кассу для литер. Я за то, чтобы вынести баннер на улицу, а кассу оставить до завтра.",
+          "proofreader": false
+        },
+        {
+          "index": 1,
+          "publicCultures": [
+            "São Paulo"
+          ],
+          "allowsSecondCopy": true,
+          "nationalIdentity": "Brazilian",
+          "campaigning": -1,
+          "language": "Español",
+          "original": "Puedo traducir la pregunta para el turno de noche. Si la pancarta lleva mi nombre, la gente pensará que ya voté a favor.",
+          "memory": "I can translate the question for the night shift. My name on the banner would make people think I had voted for it.",
+          "memoryRu": "Переведу вопрос для ночной смены. Люди увидят моё имя на баннере и решат, что я уже проголосовал за.",
+          "proofreader": true
+        },
+        {
+          "index": 2,
+          "publicCultures": [
+            "São Paulo"
+          ],
+          "allowsSecondCopy": false
+        },
+        {
+          "index": 3,
+          "publicCultures": [
+            "Brazilian"
+          ],
+          "allowsSecondCopy": false
+        },
+        {
+          "index": 4,
+          "publicCultures": [
+            "São Paulo",
+            "Japanese Brazilian"
+          ],
+          "allowsSecondCopy": false
+        },
+        {
+          "index": 5,
+          "publicCultures": [],
+          "allowsSecondCopy": false,
+          "campaigning": 0
+        }
+      ]
+    },
+    {
+      "slot": 1502,
+      "club": "10000000-0000-0008-000f-000000000002",
+      "title": "The other half of the invitation",
+      "ru": "Вторая половина приглашения",
+      "question": "Two places at the derby, one at each end of the bench. What needs to be agreed before moving them together?",
+      "questionRu": "Два места на дерби, по одному с каждого края скамьи. Что нужно обсудить, прежде чем сесть рядом?",
+      "voices": [
+        {
+          "index": 0,
+          "publicCultures": [
+            "Porto Alegre",
+            "Gaúcho"
+          ],
+          "allowsSecondCopy": true,
+          "nationalIdentity": "Brazilian",
+          "campaigning": 0,
+          "language": "Português",
+          "original": "Guardei o lugar do lado da janela para o Gil. A gente pode chegar junto e depois torcer cada um pelo seu time.",
+          "memory": "I saved the window seat for Gil. We can arrive together and then each cheer for our own team.",
+          "memoryRu": "Я оставила Гилу место у окна. Можно приехать вместе, а на стадионе каждый будет болеть за своих.",
+          "proofreader": false
+        },
+        {
+          "index": 1,
+          "publicCultures": [
+            "Porto Alegre",
+            "Uruguayan"
+          ],
+          "allowsSecondCopy": true,
+          "nationalIdentity": "Brazilian and Uruguayan",
+          "campaigning": 1,
+          "language": "Español",
+          "original": "Me sumo si Gil confirma. En el reverso pondría la hora de vuelta. La última vez volví a pie con mi hija.",
+          "memory": "Count me in if Gil confirms. I would put the return time on the back. Last time I walked home with my daughter.",
+          "memoryRu": "Я с вами, если Гил подтвердит. На обороте указал бы время отъезда. В прошлый раз мы с дочкой шли домой пешком.",
+          "proofreader": true
+        },
+        {
+          "index": 2,
+          "publicCultures": [
+            "Porto Alegre"
+          ],
+          "allowsSecondCopy": false
+        },
+        {
+          "index": 3,
+          "publicCultures": [
+            "Gaúcho"
+          ],
+          "allowsSecondCopy": false
+        }
+      ]
+    },
+    {
+      "slot": 1503,
+      "club": "10000000-0000-0008-000f-000000000003",
+      "title": "Outside the frame",
+      "ru": "За рамкой снимка",
+      "question": "The two groups have one photograph from the ferry stop. Is a seat on the bus also permission to publish a face?",
+      "questionRu": "У двух групп один снимок с остановки у парома. Значит ли место в автобусе, что можно печатать чей-то портрет?",
+      "voices": [
+        {
+          "index": 0,
+          "publicCultures": [
+            "Porto Alegre",
+            "Gaúcho"
+          ],
+          "allowsSecondCopy": true,
+          "nationalIdentity": "Brazilian",
+          "campaigning": 1,
+          "language": "Português",
+          "original": "A Iara me chamou para o banco dela. Aceitei o convite. Na foto do boletim, prefiro que apareçam só os dois cachecóis.",
+          "memory": "Iara invited me to sit with her. I accepted. For the bulletin photo I would rather show just the two scarves.",
+          "memoryRu": "Иара позвала меня сесть рядом, я согласился. Для бюллетеня лучше снять только два шарфа.",
+          "proofreader": false
+        },
+        {
+          "index": 1,
+          "publicCultures": [
+            "Porto Alegre"
+          ],
+          "allowsSecondCopy": true,
+          "campaigning": -1,
+          "language": "English",
+          "original": "We can print the scarves today. If people want the group picture later I will ask each passenger again.",
+          "memory": "We can print the scarves today. If people want the group picture later I will ask each passenger again.",
+          "memoryRu": "Шарфы напечатаем сегодня. Если потом захотят общий снимок, я ещё раз спрошу каждого пассажира.",
+          "proofreader": true
+        },
+        {
+          "index": 2,
+          "publicCultures": [
+            "Porto Alegre"
+          ],
+          "allowsSecondCopy": false
+        },
+        {
+          "index": 3,
+          "publicCultures": [
+            "Brazilian"
+          ],
+          "allowsSecondCopy": false
+        },
+        {
+          "index": 4,
+          "publicCultures": [
+            "Porto Alegre"
+          ],
+          "allowsSecondCopy": false,
+          "campaigning": 0
+        }
+      ]
+    },
+    {
+      "slot": 1504,
+      "club": "10000000-0000-0008-000f-000000000004",
+      "title": "A cue at the ramp",
+      "ru": "Знак у пандуса",
+      "question": "The ramp turns a corner before the gate. How can the people at the back see the same start signal as the front row?",
+      "questionRu": "Перед входом пандус поворачивает. Как показать сигнал к началу тем, кто в хвосте, одновременно с первым рядом?",
+      "voices": [
+        {
+          "index": 0,
+          "publicCultures": [
+            "Salvador",
+            "Bahian",
+            "Afro-Brazilian"
+          ],
+          "allowsSecondCopy": true,
+          "nationalIdentity": "Brazilian",
+          "campaigning": 1,
+          "language": "Português",
+          "original": "Da curva da rampa não vejo o portão. Antes de pintar a placa, quero testar a seta com quem fica lá atrás.",
+          "memory": "I cannot see the gate from the bend in the ramp. Before painting the sign I want to try the arrow with the people at the back.",
+          "memoryRu": "С поворота пандуса я не вижу входа. Прежде чем рисовать указатель, хочу проверить стрелку с теми, кто стоит в конце.",
+          "proofreader": false
+        },
+        {
+          "index": 1,
+          "publicCultures": [
+            "Salvador",
+            "Bahian"
+          ],
+          "allowsSecondCopy": true,
+          "campaigning": 0,
+          "language": "English",
+          "original": "I can hold up the second arrow. For the discussion afterwards we still need the Libras interpreter.",
+          "memory": "I can hold up the second arrow. For the discussion afterwards we still need the Libras interpreter.",
+          "memoryRu": "Я могу поднять вторую стрелку. Для обсуждения после показа нам всё равно понадобится переводчик Libras.",
+          "proofreader": true
+        },
+        {
+          "index": 2,
+          "publicCultures": [
+            "Salvador"
+          ],
+          "allowsSecondCopy": false
+        },
+        {
+          "index": 3,
+          "publicCultures": [
+            "Bahian"
+          ],
+          "allowsSecondCopy": false
+        },
+        {
+          "index": 4,
+          "publicCultures": [
+            "Brazilian"
+          ],
+          "allowsSecondCopy": false,
+          "campaigning": -1
+        }
+      ]
+    }
+  ]
+}

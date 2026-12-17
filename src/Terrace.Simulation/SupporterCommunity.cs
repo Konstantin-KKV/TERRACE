@@ -159,6 +159,28 @@ public sealed partial class CampaignSimulator
         scale == CommunityEventScale.Open ? (template.LeadDays + 2, template.Participants + 2, template.Cost * 1.5m)
             : (template.LeadDays, template.Participants, template.Cost);
 
+    // A diary suggestion only. The caller must preview the date again with
+    // the same fund before a payment can be made. Prefer a later day on ties.
+    public DateOnly? AlternativeCommunityDate(OrganizationId owner, CommunityEventKind kind,
+        CommunityEventScale scale, DateOnly requested)
+    {
+        if (!IsPlayerControlled(owner)) return null;
+        if (!Enum.IsDefined(scale)) throw new ArgumentOutOfRangeException(nameof(scale));
+        var organization = GetOrganization(owner);
+        var lead = CommunityTerms(CommunityEventCatalog.Find(kind),scale).LeadDays;
+        if (CommunityCalendarReason(organization,kind,requested,lead)==null ||
+            _world.CommunityEvents.Any(e=>e.OrganizationId==owner && e.Kind==kind && e.Outcome==null)) return null;
+        var last = Math.Min(CommunityEventCatalog.MaximumPlanningDays,DateOnly.MaxValue.DayNumber-_world.CurrentDate.DayNumber);
+        if (last<lead) return null;
+        var wanted = requested.DayNumber-_world.CurrentDate.DayNumber;
+        foreach (var days in Enumerable.Range(lead,last-lead+1).OrderBy(n=>Math.Abs(n-wanted)).ThenByDescending(n=>n))
+        {
+            var day = _world.CurrentDate.AddDays(days);
+            if (CommunityCalendarReason(organization,kind,day,lead)==null) return day;
+        }
+        return null;
+    }
+
     private string? CommunityScheduleReason(Organization organization, CommunityEventKind kind, DateOnly date, int leadDays) =>
         !IsPlayerControlled(organization.Id) ? OnlySelected : CommunityCalendarReason(organization, kind, date, leadDays);
 

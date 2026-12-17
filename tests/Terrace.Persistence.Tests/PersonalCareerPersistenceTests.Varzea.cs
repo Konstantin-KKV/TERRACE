@@ -8,6 +8,38 @@ namespace Terrace.Persistence.Tests;
 public sealed partial class PersonalCareerPersistenceTests
 {
     [Fact]
+    public void Varzea_offer_an_open_workshop_date_without_booking_or_changing_the_fund()
+    {
+        var g=EditorialRegister.Group(1501);
+        var w=CircuitStarts.CreateCountry(CircuitStarts.Brazil,99,g);
+        var sim=CampaignSimulator.ForLivePilot(w);
+        var kind=CommunityEventKind.Culture;
+        var scale=CommunityEventScale.Local;
+        var today=new DateOnly(2026,7,15);
+        sim.AdvanceTo(today);
+        var balance=w.Organizations[g].Cash;
+        var entries=w.Transactions.Count;
+        var game=today.AddDays(4);
+        var next=game.AddDays(1);
+        Assert.Equal("The club has a fixture that day.",sim.PreviewCommunityEvent(g,kind,scale,game).Funding[0].UnavailableReason);
+        Assert.Throws<InvalidOperationException>(()=>sim.ScheduleCommunityEvent(g,kind,scale,game,null));
+        Assert.Equal(next,sim.AlternativeCommunityDate(g,kind,scale,game));
+        Assert.Equal(today.AddDays(2),sim.AlternativeCommunityDate(g,kind,scale,today));
+        Assert.Equal(next,sim.AlternativeCommunityDate(g,kind,CommunityEventScale.Open,today));
+        Assert.Null(sim.AlternativeCommunityDate(g,kind,scale,next));
+        Assert.Null(sim.AlternativeCommunityDate(EditorialRegister.Group(1502),kind,scale,game));
+        Assert.Equal(entries,w.Transactions.Count);
+        Assert.Equal(balance,w.Organizations[g].Cash);
+        var planned=sim.ScheduleCommunityEvent(g,kind,scale,next,null);
+        Assert.Null(sim.AlternativeCommunityDate(g,kind,scale,game));
+        Assert.Equal(next.AddDays(1),sim.AlternativeCommunityDate(g,CommunityEventKind.Charity,scale,next));
+        Assert.Equal(balance-35,w.Organizations[g].Cash);
+        var copy=CoastsLoad(w);
+        Assert.Equal(next,copy.CommunityEvents.Single(e=>e.Id==planned.Id).EventDate);
+        Assert.Null(CampaignSimulator.ForLivePilot(copy).AlternativeCommunityDate(g,kind,scale,game));
+    }
+
+    [Fact]
     public void Varzea_all_starts_keep_their_own_group_and_personal_origin()
     {
         var all=CircuitStarts.CountryOptions(CircuitStarts.Brazil);

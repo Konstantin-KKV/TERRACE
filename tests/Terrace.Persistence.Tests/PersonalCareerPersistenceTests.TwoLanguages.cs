@@ -16,6 +16,7 @@ public sealed partial class PersonalCareerPersistenceTests
             1201 or 1202 or 1219=>CircuitStarts.Ukraine,
             1301 or 1302 or 1321 or 1322=>CircuitStarts.Italy,
             1401 or 1402 or 1415=>CircuitStarts.Israel,
+            1501 or 1502 or 1503 or 1504=>CircuitStarts.Brazil,
             _=>throw new ArgumentOutOfRangeException(nameof(slot))};
         var world=CircuitStarts.CreateCountry(key,99,g);
         var sim=CampaignSimulator.ForLivePilot(world);
@@ -29,6 +30,14 @@ public sealed partial class PersonalCareerPersistenceTests
     }
 
     [Theory]
+    [InlineData(1501,"Português","Español",true)]
+    [InlineData(1501,"Português","Español",false)]
+    [InlineData(1502,"Português","Español",true)]
+    [InlineData(1502,"Português","Español",false)]
+    [InlineData(1503,"Português","English",true)]
+    [InlineData(1503,"Português","English",false)]
+    [InlineData(1504,"Português","English",true)]
+    [InlineData(1504,"Português","English",false)]
     [InlineData(1401,"עברית","العربية",true)]
     [InlineData(1401,"עברית","العربية",false)]
     [InlineData(1402,"العربية","עברית",true)]
@@ -137,6 +146,89 @@ public sealed partial class PersonalCareerPersistenceTests
         Assert.Single(w.Transactions,t=>t.Id==leaf.Payment);
         Assert.Single(w.History,h=>h.Type==OralLeaf.UseEvidence);
         Assert.Empty(CampaignSimulator.ForLivePilot(w).IntroductionOf(c.CharacterId).Cultures);
+    }
+
+    [Fact]
+    public void Varzea_two_citizenships_preserve_the_same_choices_costs_directed_ties_and_audience()
+    {
+        var g=EditorialRegister.Group(1502);
+        WorldState Print(string country,string description)
+        {
+            var w=TwoLanguageTable(1502);
+            var sim=CampaignSimulator.ForLivePilot(w);
+            sim.SetSupporterIdentity(new([country],[],["Português","Español"],""));
+            sim.DescribeSelf(SelfDescription.Blank with {Nationality=description});
+            var edition=sim.RecordInterview(sim.InterviewOffer(OralEdition.Parallel)!);
+            Assert.Equal("Español",NeighbourhoodVoices.Pair(w,edition.Host,edition.Partner!.Value)!.ReaderText);
+            sim.SetPersonalMode(false);
+            var reading=w.CurrentDate.AddDays(4);
+            var evening=sim.ScheduleCommunityEvent(g,CommunityEventKind.Culture,CommunityEventScale.Local,reading,null);
+            sim.AdvanceTo(reading);
+            var saved=CoastsLoad(w);
+            var printed=Assert.Single(saved.Career!.OralHistory!);
+            var result=printed.FirstReading(saved)!;
+            Assert.Equal(evening.Id,result.Id);
+            Assert.Equal(4,result.Outcome!.Participants.Count);
+            Assert.Equal(8,result.Outcome.Impact);
+            Assert.Equal(35m,result.Cost);
+            Assert.Equal(-2m,saved.Transactions.Single(t=>t.Id==printed.Payment).Amount);
+            Assert.Equal(country,Assert.Single(saved.Career.Identity!.Citizenships));
+            Assert.Equal(description,saved.Career.CurrentDescription.Nationality);
+            Assert.Empty(CampaignSimulator.ForLivePilot(saved).IntroductionOf(edition.Editor).Cultures);
+            return saved;
+        }
+        var a=Print("Brazil","Brazilian");
+        var b=Print("Uruguay","Uruguayan");
+        Assert.NotEmpty(a.Relationships);
+        Assert.Equal(a.Relationships.ToArray(),b.Relationships.ToArray());
+        Assert.Equal(a.OrganizationRelationships.ToArray(),b.OrganizationRelationships.ToArray());
+        Assert.Equal(a.PersonalBalance(a.Career!.CharacterId),b.PersonalBalance(b.Career!.CharacterId));
+        Assert.Equal(a.Organizations[g].Cash,b.Organizations[g].Cash);
+        Assert.Equal(a.CommunityEvents.Single(e=>e.OrganizationId==g).Outcome!.Participants,
+                     b.CommunityEvents.Single(e=>e.OrganizationId==g).Outcome!.Participants);
+    }
+
+    [Fact]
+    public void Varzea_sharing_a_trip_does_not_transfer_an_interview_or_publish_a_private_identity()
+    {
+        var g=EditorialRegister.Group(1502);
+        var w=CircuitStarts.CreateCountry(CircuitStarts.Brazil,99,g);
+        var sim=CampaignSimulator.ForLivePilot(w);
+        CharacterId Member(int slot,int i)=>w.Organizations[EditorialRegister.Group(slot)].Members.Keys.OrderBy(id=>id.Value).ElementAt(i);
+        var iara=Member(1502,0);
+        var breno=Member(1502,1);
+        var gil=Member(1503,0);
+        Assert.Equal("Português",NeighbourhoodVoices.Public(w,iara)!.Language);
+        Assert.Equal("Português",NeighbourhoodVoices.Public(w,gil)!.Language);
+        Assert.Equal("Brazilian and Uruguayan",NeighbourhoodVoices.Public(w,breno)!.NationalIdentity);
+        Assert.False(NeighbourhoodVoices.VolunteeredAt(w,g,gil));
+        Assert.Null(NeighbourhoodVoices.Pair(w,gil,breno));
+        Assert.Contains((CivicTopic.PoliticalActivism,1),sim.IntroductionOf(Member(1501,0)).Views);
+        Assert.Contains((CivicTopic.PoliticalActivism,-1),sim.IntroductionOf(Member(1501,1)).Views);
+        Assert.Contains((CivicTopic.PoliticalActivism,0),sim.IntroductionOf(iara).Views);
+        Assert.Contains((CivicTopic.PoliticalActivism,1),sim.IntroductionOf(gil).Views);
+        sim.BeginPersonalCareer(breno);
+        Assert.Null(w.Career!.Identity);
+        Assert.Null(NeighbourhoodVoices.Pair(w,iara,breno));
+        sim.SetSupporterIdentity(new([],[],["Português","Libras"],""));
+        var card=SelfDescription.Blank with { Nationality="Uruguayan",Cultures=["Porto Alegre","Uruguayan"],
+            Politics=PoliticalLife.Independent };
+        sim.DescribeSelf(card);
+        w=CoastsLoad(w);
+        Assert.True(card.Same(w.Career!.CurrentDescription));
+        Assert.Empty(w.Career.Identity!.Citizenships);
+        var publicCard=CampaignSimulator.ForLivePilot(w).IntroductionOf(breno);
+        Assert.Empty(publicCard.Cultures);
+        Assert.Empty(publicCard.Views);
+        Assert.Equal(PoliticalLife.Unspecified,publicCard.Politics);
+
+        var b=TwoLanguageTable(1504);
+        var s=CampaignSimulator.ForLivePilot(b);
+        s.SetSupporterIdentity(new([],[],["Português","Libras"],""));
+        Assert.Null(s.InterviewOffer(OralEdition.Parallel));
+        Assert.NotNull(s.InterviewOffer(OralEdition.CoEdited));
+        s.SetSupporterIdentity(new([],[],["Português","English"],""));
+        Assert.NotNull(s.InterviewOffer(OralEdition.Parallel));
     }
 
     [Fact]

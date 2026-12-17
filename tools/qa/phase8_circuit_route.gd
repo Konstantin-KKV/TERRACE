@@ -60,6 +60,7 @@ func run() -> void:
     var rivers:=kos or alb
     var brazil:=OS.get_cmdline_user_args().has("--varzea")
     var salvador:=OS.get_cmdline_user_args().has("--tile")
+    var ferry:=OS.get_cmdline_user_args().has("--ferry")
     if brazil:
         target="Pelotas" if lower else "Salvador" if salvador else "Porto Alegre" if other else "São Paulo"
         alias="Пелотас" if lower else "Салвадор" if salvador else "Порту-Алегри" if other else "Сан-Паулу"
@@ -127,7 +128,7 @@ func run() -> void:
     for tick in 4: await process_frame
     if brazil and not lower:
         if not check(rows.item_count==2,"Lost a second stand from the same city"):return
-        await type_query(panel," Azulejo" if salvador else " Remo" if other else " Linotipo")
+        await type_query(panel," Azulejo" if salvador else " Travessia" if ferry else " Remo" if other else " Linotipo")
     elif carmel and not lower and not other:
         if not check(rows.item_count==2,"Lost a Haifa group"):return
         await type_query(panel," Ropewalk")
@@ -244,7 +245,7 @@ func run() -> void:
             named_control("regional-journeys").is_ancestor_of(still),"City switch lost the club ticket"):return
     if not await capture("06-atlas.png"):return
     if brazil:
-        var actor:="João Peixoto" if lower else "Marta Conceição" if salvador else "Noemi Vargas" if other else "Luana Prado"
+        var actor:="João Peixoto" if lower else "Marta Conceição" if salvador else "Caio Rosa" if ferry else "Noemi Vargas" if other else "Luana Prado"
         var seasons:Array=loaded.Seasons.filter(func(s):return s.CompetitionId.begins_with("77000000-0000-0008-000f"))
         var planned:Array=loaded.Fixtures.filter(func(f):return f.Id.begins_with("8d000000-"))
         if not check(origin.Key=="terrace-varzea" and "Várzea" in link.text and seasons.size()==2 and
@@ -254,6 +255,13 @@ func run() -> void:
             planned.filter(func(f):return f.HomeClubId==origin.Club or f.AwayClubId==origin.Club).size()==19,
             "Missing half-season, association or group"):return
         if not await calendar_member(loaded,actor):return
+        if proofreading:
+            var with_reader:=OS.get_cmdline_user_args().has("--read-together")
+            var room:="Mãos na Grade" if salvador else "Margem de Lá" if ferry else "Banco Comprido" if other else "Tipo Móvel"
+            if not await proof_table(false,false,with_reader,room):return
+            print("GODOT LANGUAGE PASS ",choose("EN","RU")," ",root.size," start=",room," debit=",5 if with_reader else 2," originals=2 readers=2 reload=3")
+            root.close_requested.emit()
+            return
         print("GODOT VARZEA PASS ",choose("EN","RU")," ",root.size," start=",actor," teams=40 games=380 member=1 reload=2")
         root.close_requested.emit()
         return
@@ -693,13 +701,18 @@ func proof_table(rs:bool,alb:bool,paired:bool,team:String="")->bool:
     var vatra:=team in ["Дві адреси","Лиштва","Після дзвінка"]
     var italy:=team in ["Banco Otto","Filo Comune","Libro di Bordo","Riga Blu"]
     var carmel:=team in ["Spare Key","Gate of Figs","The Blue Bench"]
-    var island:=not team.is_empty() and not turna and not vatra and not italy and not carmel
+    var brazil:=team in ["Tipo Móvel","Banco Comprido","Margem de Lá","Mãos na Grade"]
+    var island:=not team.is_empty() and not turna and not vatra and not italy and not carmel and not brazil
     var reverse:=island and team!="Platanos"
     var source:="1930" if alb else "1991"
     if island:
         one="Türkçe" if reverse else "Ελληνικά"
         two="Ελληνικά" if reverse else "Türkçe"
         source="2016" if team=="Two Tables" else "1940"
+    if brazil:
+        one="Português"
+        two="English" if team in ["Margem de Lá","Mãos na Grade"] else "Español"
+        source="Libras" if team=="Mãos na Grade" else "2016" if team=="Margem de Lá" else "2015" if team=="Banco Comprido" else "1980"
     if carmel:
         reverse=team!="Spare Key"
         one="العربية" if reverse else "עברית"
@@ -721,12 +734,15 @@ func proof_table(rs:bool,alb:bool,paired:bool,team:String="")->bool:
     if not await click("read-personal-profile",true):return false
     var identity:=named_control("career-citizenships") as LineEdit
     if not await click("self-language-1" if reverse else "self-language-0",true):return false
-    if not paired and not await click("self-language-2" if team=="The Blue Bench" else "self-language-0" if reverse else "self-language-3" if team in ["Після дзвінка","Riga Blu"] else "self-language-2" if team in ["Üç Halat","Лиштва","Banco Otto"] else "self-language-1",true):return false
+    if not paired and not await click("self-language-2" if team in ["The Blue Bench","Margem de Lá","Mãos na Grade"] else "self-language-0" if reverse else "self-language-3" if team in ["Після дзвінка","Riga Blu"] else "self-language-2" if team in ["Üç Halat","Лиштва","Banco Otto"] else "self-language-1",true):return false
     if not check(identity.text=="" and named_control("career-ancestries").text=="" and
         named_control("career-languages").text==(one if paired else one+"; "+two),"A private field filled itself"):return false
     if not await capture_folio("09-languages.png",named_control("career-languages")):return false
     if not await click("career-identity-save",true) or not await click("profile-tab-1",true):return false
-    if carmel:
+    if brazil:
+        var city:="self-word-1" if team=="Tipo Móvel" else "self-word-3" if team=="Mãos na Grade" else "self-word-2"
+        if not await click(city,true) or not await click("self-word-0",true):return false
+    elif carmel:
         var city:="self-word-5" if team=="Gate of Figs" else "self-word-6" if team=="The Blue Bench" else "self-word-0"
         if not await click(city,true) or not await click("self-word-1",true):return false
         for field in ["self-faith","self-practice","self-nation","self-ethnicity"]:
@@ -774,11 +790,14 @@ func proof_table(rs:bool,alb:bool,paired:bool,team:String="")->bool:
         if not check(card.Practice=="Friday evening" and card.Affiliation=="" and card.Nationality=="" and
             card.Politics==0 and not card.ShareCultures and not "Friday evening" in caption+first+second,
             "Private practice changed its audience or inferred a belief"):return false
-    if not check(after.FormatVersion==(147 if carmel else 145 if italy else 143 if vatra else 142 if turna else 139 if island else 134) and c.Identity.Citizenships.is_empty() and c.Identity.Ancestries.is_empty() and
+    if not check(after.FormatVersion==(149 if brazil else 147 if carmel else 145 if italy else 143 if vatra else 142 if turna else 139 if island else 134) and c.Identity.Citizenships.is_empty() and c.Identity.Ancestries.is_empty() and
         c.Identity.Languages==([one] if paired else [one,two]) and c.Descriptions[0].Description.Cultures.size()==2 and
         c.OralHistory.size()==1 and c.OralHistory[0].Edition==(5 if paired else 2) and c.CityVisits.size()==1 and
         c.OralHistory[0].Visit==c.CityVisits[0].Receipt and fees.size()==1 and fees[0].Amount==(-5 if paired else -2) and
         fees[0].Id==c.OralHistory[0].Payment,"Inconsistent text, roles or payment"):return false
+    if brazil:
+        var attendance:=6 if team=="Tipo Móvel" else 4 if team=="Banco Comprido" else 5
+        return await check_reading(after,caption,first,second,false,"Unskilled" if team=="Margem de Lá" else "Proof",attendance)
     return await check_reading(after,caption,first,second,false,"Unskilled" if team in ["Two Tables","Libro di Bordo","Riga Blu","The Blue Bench"] else "Beograd" if rs else "Proof")
 
 func gate_collection(derby:bool)->bool:
@@ -1090,7 +1109,7 @@ func check_interview(private_only:bool)->bool:
         after.History.filter(func(h):return h.Type=="OralHistoryProof").size()==1,"Invalid proof or fee"):return false
     return await check_reading(after,caption,first,second,private_only)
 
-func check_reading(after:Dictionary,caption:String,first:String,second:String,private_only:bool,edition:String="")->bool:
+func check_reading(after:Dictionary,caption:String,first:String,second:String,private_only:bool,edition:String="",expected_people:int=4)->bool:
     var c:Dictionary=after.PersonalCareer
     var units:=0 if private_only else 1
     if not await click("campaign-load-command",true):return false
@@ -1113,7 +1132,19 @@ func check_reading(after:Dictionary,caption:String,first:String,second:String,pr
     var drive:=edition=="ParcelList"
     var slips:=edition=="SeparateSlips"
     var proof:=edition in ["Beograd","Proof","Unskilled"]
-    var participants:=3 if edition=="Beograd" else 4
+    var participants:=3 if edition=="Beograd" else expected_people
+    var varzea:bool=after.get("CircuitOrigin")!=null and after.CircuitOrigin.Key=="terrace-varzea"
+    if varzea:
+        var conflict:=named_control("community-date-note") as Label
+        var suggestion:=find_button("community-other-date",true)
+        if not check(conflict!=null and choose("fixture","играет клуб") in conflict.text and suggestion!=null and
+            "20" in suggestion.text and find_button("community-reserve",true).disabled,"Missing 19 July conflict or 20 July suggestion"):return false
+        if not await capture_folio("13b-alternative.png",suggestion) or not await click_button(suggestion):return false
+        if not check(not suggestion.visible and not conflict.visible and not find_button("community-reserve",true).disabled,
+            "Replacement date did not refresh the estimate"):return false
+        var quoted:=await read_pointer_save()
+        if not check(quoted.Transactions==after.Transactions and quoted.get("CommunityEvents",[])==after.get("CommunityEvents",[]),
+            "A date preview booked an event or drew money"):return false
     var projection:String=named_control("community-forecast").text
     var marker:=choose("joint readings","совместных чтений")
     if drive or rotation:
@@ -1137,7 +1168,7 @@ func check_reading(after:Dictionary,caption:String,first:String,second:String,pr
     var event_save:=await read_pointer_save()
     var events:Array=event_save.CommunityEvents.filter(func(e):return e.OrganizationId==after.SelectedOrganizationId)
     if not check(event_save.History.filter(func(h):return h.Type=="LocalPrintProof").size()==int(drive or rotation or slips or proof) and
-        events.size()==1 and events[0].Cost==(65 if rotation else 60 if drive else 35) and
+        events.size()==1 and (not varzea or events[0].EventDate=="2026-07-20") and events[0].Cost==(65 if rotation else 60 if drive else 35) and
         (not rotation or (events[0].Kind==2 and events[0].Outcome.TournamentPlace==2)) and
         events[0].Outcome.Impact==(9 if rotation else 22 if drive else participants+(0 if edition=="Unskilled" else 2)+units*2) and
         events[0].Outcome.Participants.size()==participants and event_save.PersonalCareer.OralHistory==c.OralHistory,

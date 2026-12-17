@@ -13,6 +13,8 @@ public partial class MainScene
     private SpinBox _communityDays = null!;
     private OptionButton _communityFunding = null!;
     private Button _scheduleCommunity = null!;
+    private Label _communityConflict = null!;
+    private Button _otherCommunityDate = null!;
     private Button _communityPantry = null!;
     private Label _communityQuote = null!;
     private ItemList _communityArchive = null!;
@@ -52,6 +54,20 @@ public partial class MainScene
             BiographyText("Supporters' programme", "Программа объединения"), "", 116);
         _eventDate = BoldLabel(notice, "", 19, Burgundy);
         _eventPlace = OverviewLabel(notice, "", 18, Ink);
+        _communityConflict = OverviewLabel(notice, "", 18, Burgundy);
+        _communityConflict.Name = "community-date-note";
+        _otherCommunityDate = RoomLink(notice,"",() =>
+        {
+            var date = _simulator.AlternativeCommunityDate(GetSelectedOrganization().Id,
+                DraftEnum<CommunityEventKind>(_communityKind),DraftEnum<CommunityEventScale>(_communityScale),CurrentCommunityPreview().Date);
+            if (date is { } alternative)
+            {
+                _communityDays.Value = alternative.DayNumber - _world.CurrentDate.DayNumber;
+                _communityDays.GetLineEdit().GrabFocus();
+            }
+            else ShowCommunityPreview();
+        });
+        _otherCommunityDate.Name = "community-other-date";
         var counter = DocumentSurface(layout, "receipt", Sheet, 1.35f, 16, 11);
         var controls = new HFlowContainer();
         controls.AddThemeConstantOverride("h_separation", 13);
@@ -202,8 +218,36 @@ public partial class MainScene
         else if(preview.StoriesFromInterviews>0)
             _communityQuote.Text+=BiographyText("\nIncludes joint readings if both speakers attend · ",
                 "\nВ том числе от совместных чтений при явке обоих · ")+preview.StoriesFromInterviews;
-        SetAvailability(_scheduleCommunity, funding.UnavailableReason);
         var owner=GetSelectedOrganization().Id;
+        var reason = funding.UnavailableReason;
+        _otherCommunityDate.Visible = false;
+        if (reason != null)
+        {
+            var scale = DraftEnum<CommunityEventScale>(_communityScale);
+            var first = preview.Template.LeadDays + (scale==CommunityEventScale.Open ? 2 : 0);
+            var days = preview.Date.DayNumber - _world.CurrentDate.DayNumber;
+            var alternative = _simulator.AlternativeCommunityDate(owner,preview.Template.Kind,scale,preview.Date);
+            if (alternative is { } day)
+            {
+                _otherCommunityDate.Text = BiographyText("Try ","Проверить дату · ") + LongDate(day);
+                _otherCommunityDate.AccessibilityName = _otherCommunityDate.Text;
+                _otherCommunityDate.Visible = true;
+            }
+            if (_russian)
+                reason = (!_simulator.IsPlayerControlled(owner),days<first,reason) switch
+                {
+                    (true,_,_) => "Планировать может только ваша группа.",
+                    (_,true,_) => $"На подготовку нужно дней · {first}.",
+                    (_,_,var message) when message.StartsWith("This event needs ",StringComparison.Ordinal)
+                        => $"В кассе не хватает {Money(preview.Cost-GetSelectedOrganization().Cash)}.",
+                    (_,_,var message) when message.StartsWith("Too little ",StringComparison.Ordinal)
+                        => "В целевом фонде не хватает денег.",
+                    _ => ProjectProblem(reason)
+                };
+        }
+        _communityConflict.Text = reason ?? "";
+        _communityConflict.Visible = reason != null;
+        SetAvailability(_scheduleCommunity,reason);
         _communityPantry.Visible=false;
         if (preview.Template.Kind==CommunityEventKind.Charity && _simulator.IsPlayerControlled(owner))
         {

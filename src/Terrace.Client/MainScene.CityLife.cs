@@ -143,6 +143,18 @@ public partial class MainScene
 
     private string LocalPrintContext(CityVisit visit) => visit.City switch
     {
+        "São Paulo" when visit.Group==EditorialRegister.Group(1501)=>BiographyText(
+            "In the 1980s, Democracia Corinthiana brought votes into club decisions. Here a fictional print room has to decide who gets to sign a banner.",
+            "В 1980-х участники движения Democracia Corinthiana голосовали по делам клуба. В этой вымышленной типографии спорят, кто может подписать баннер."),
+        "Porto Alegre" when visit.Group==EditorialRegister.Group(1502)=>BiographyText(
+            "In March 2015, supporters could invite a friend from the opposing stand into a mixed section. Here two friends draw up their own invitation.",
+            "В марте 2015 года болельщики могли позвать друга с трибуны соперников в смешанный сектор. Здесь двое друзей составляют своё приглашение."),
+        "Porto Alegre" when visit.Group==EditorialRegister.Group(1503)=>BiographyText(
+            "In July 2016, fans from both sides shared a derby bus. These fictional passengers want to agree on a photograph before boarding.",
+            "В июле 2016 года болельщики соперников приехали на дерби в одном автобусе. Здесь вымышленные пассажиры ещё до посадки решают, что делать с фотографией."),
+        "Salvador" when visit.Group==EditorialRegister.Group(1504)=>BiographyText(
+            "Bahia has trained staff in accessible communication. This fictional team tests signs at the ramp. A printed phrase cannot stand in for Libras.",
+            "В «Баии» учили сотрудников доступному общению. Эта вымышленная группа проверяет указатели на пандусе. Надпись не заменяет бразильский жестовый язык Libras."),
         "Haifa" when visit.Group==EditorialRegister.Group(1401)=>BiographyText(
             "In Jerusalem, a neighbourhood league began pairing teams for Hebrew and Arabic football practice in 2017. This fictional Haifa group writes its own cards.",
             "В Иерусалиме с 2017 года команды лиги районов вместе учат футбольные слова на иврите и арабском. Вымышленная группа из Хайфы готовит свои карточки."),
