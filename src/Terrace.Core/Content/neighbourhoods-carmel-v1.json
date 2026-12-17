@@ -1,0 +1,174 @@
+{
+  "schema": 1,
+  "circuit": "terrace-carmel",
+  "fictional": [
+    {
+      "slot": 1401,
+      "club": "10000000-0000-0008-000e-000000000001",
+      "title": "Two calls for a pass",
+      "ru": "Как попросить пас",
+      "question": "Two visiting teams will share one pitch. What should the volunteers put on a card that both sides can read before kick-off?",
+      "questionRu": "Две гостевые команды делят одно поле. Что написать на карточке, чтобы обеим командам было проще сыграться?",
+      "voices": [
+        {
+          "index": 0,
+          "publicCultures": [
+            "Haifa",
+            "Jewish"
+          ],
+          "allowsSecondCopy": true,
+          "nationalIdentity": "Israeli",
+          "campaigning": 1,
+          "language": "עברית",
+          "original": "אני שומרת שבת. בחזרה ביום חמישי אראה איך לבקש מסירה בשתי השפות. אני רוצה שהאגודה תצביע על הכרטיס.",
+          "memory": "I keep Shabbat. At Thursday practice I can show how to ask for a pass in both languages. I want the association to vote on the card.",
+          "memoryRu": "Я соблюдаю шаббат. В четверг на тренировке покажу, как попросить пас на обоих языках. Хочу, чтобы за карточку проголосовали участники.",
+          "proofreader": false
+        },
+        {
+          "index": 1,
+          "publicCultures": [
+            "Haifa",
+            "Arab"
+          ],
+          "allowsSecondCopy": true,
+          "nationalIdentity": "Israeli",
+          "campaigning": -1,
+          "language": "العربية",
+          "original": "أنا علماني. سأقرأ الكلمات مع الفريق الزائر قبل المباراة. اكتبوا اسمي كمترجم فقط.",
+          "memory": "I am secular. I will go through the words with the visiting team before the match. Credit me only as the translator.",
+          "memoryRu": "Я светский человек. Перед игрой разберу слова с гостями. Укажите меня только как переводчика.",
+          "proofreader": true
+        },
+        {
+          "index": 2,
+          "publicCultures": [
+            "Haifa"
+          ],
+          "allowsSecondCopy": false
+        },
+        {
+          "index": 3,
+          "publicCultures": [
+            "Haifa",
+            "Palestinian"
+          ],
+          "allowsSecondCopy": false
+        }
+      ]
+    },
+    {
+      "slot": 1402,
+      "club": "10000000-0000-0008-000e-000000000002",
+      "title": "The cup in the shop window",
+      "ru": "Кубок в витрине",
+      "question": "The photograph shows the square on cup night. Whose words will go under it and who will be credited for the translation?",
+      "questionRu": "На фотографии площадь в вечер победы в кубке. Чьи слова поставить под снимком и как подписать перевод?",
+      "voices": [
+        {
+          "index": 0,
+          "publicCultures": [
+            "Sakhnin",
+            "Arab",
+            "Palestinian"
+          ],
+          "allowsSecondCopy": true,
+          "nationalIdentity": "Palestinian",
+          "campaigning": 1,
+          "language": "العربية",
+          "original": "في عام ٢٠٠٤ سمعت الهتاف من دكان أمي. أريد أن أكتب عن المدينة بصوتي. لا أتكلم باسم المدرج كله.",
+          "memory": "In 2004 I heard the singing from my mother’s shop. I want to write about the town in my own voice. I cannot speak for the entire stand.",
+          "memoryRu": "В 2004 году я слышала песни из маминой лавки. Хочу сама рассказать о городе. За всю трибуну говорить не могу.",
+          "proofreader": false
+        },
+        {
+          "index": 1,
+          "publicCultures": [
+            "Sakhnin",
+            "Arab"
+          ],
+          "allowsSecondCopy": true,
+          "nationalIdentity": "Arab and Israeli",
+          "campaigning": -1,
+          "language": "עברית",
+          "original": "תרגמתי את הכיתוב לסבא שלי. אני הולך לכנסייה ביום ראשון, והוא לא. שנינו היינו בכיכר באותו ערב.",
+          "memory": "I translated the caption for my grandfather. I go to church on Sundays and he does not. We were both in the square that evening.",
+          "memoryRu": "Я перевёл подпись для дедушки. По воскресеньям я хожу в церковь, а он нет. В тот вечер мы оба были на площади.",
+          "proofreader": true
+        },
+        {
+          "index": 2,
+          "publicCultures": [
+            "Sakhnin"
+          ],
+          "allowsSecondCopy": false
+        },
+        {
+          "index": 3,
+          "publicCultures": [
+            "Sakhnin",
+            "Arab"
+          ],
+          "allowsSecondCopy": false,
+          "campaigning": 0
+        }
+      ]
+    },
+    {
+      "slot": 1415,
+      "club": "10000000-0000-0008-000e-00000000000f",
+      "title": "The back of the ballot",
+      "ru": "Оборот бюллетеня",
+      "question": "A member wants a vote on the price of admission. Can a translator help the meeting while keeping a personal vote private?",
+      "questionRu": "Участник предлагает голосование о цене входного билета. Может ли переводчик помогать на собрании и сохранить свой выбор в тайне?",
+      "voices": [
+        {
+          "index": 0,
+          "publicCultures": [
+            "Nazareth",
+            "Arab"
+          ],
+          "allowsSecondCopy": true,
+          "campaigning": 0,
+          "language": "العربية",
+          "original": "بعد صلاة الجمعة أستطيع شرح الاقتراح بالعربية. سأسلم ورقة التصويت مطوية مثل بقية الأعضاء.",
+          "memory": "After Friday prayers I can explain the proposal in Arabic. I will fold my ballot like the other members.",
+          "memoryRu": "После пятничной молитвы могу объяснить предложение на арабском. Бюллетень сдам сложенным, как и остальные.",
+          "proofreader": false
+        },
+        {
+          "index": 1,
+          "publicCultures": [
+            "Nazareth",
+            "Jewish"
+          ],
+          "allowsSecondCopy": true,
+          "nationalIdentity": "Israeli",
+          "campaigning": 1,
+          "language": "English",
+          "original": "My parents took me to the first meeting. I can read the price list in English but the vote inside that envelope is mine.",
+          "memory": "My parents took me to the first meeting. I can read the price list in English but the vote inside that envelope is mine.",
+          "memoryRu": "На первое собрание меня привели родители. Прейскурант прочту по-английски, а как я проголосовал, оставлю при себе.",
+          "proofreader": true
+        },
+        {
+          "index": 2,
+          "publicCultures": [
+            "Nazareth"
+          ],
+          "allowsSecondCopy": false
+        },
+        {
+          "index": 3,
+          "publicCultures": [
+            "Nazareth",
+            "Palestinian"
+          ],
+          "allowsSecondCopy": false,
+          "nationalIdentity": "Palestinian",
+          "campaigning": -1
+        }
+      ]
+    }
+  ]
+}

@@ -244,6 +244,13 @@ func run() -> void:
             planned.filter(func(f):return f.HomeClubId==origin.Club or f.AwayClubId==origin.Club).size()==(30 if lower else 26),
             "Lost club or first-stage draw"):return
         if not await calendar_member(loaded,actor):return
+        if proofreading:
+            var with_reader:=OS.get_cmdline_user_args().has("--read-together")
+            var room:="The Blue Bench" if lower else "Gate of Figs" if other else "Spare Key"
+            if not await proof_table(false,false,with_reader,room):return
+            print("GODOT LANGUAGE PASS ",choose("EN","RU")," ",root.size," start=",room," debit=",5 if with_reader else 2," originals=2 readers=2 reload=3")
+            root.close_requested.emit()
+            return
         print("GODOT CARMEL PASS ",choose("EN","RU")," ",root.size," start=",actor," teams=30 games=422 member=1 reload=2")
         root.close_requested.emit()
         return
@@ -658,13 +665,19 @@ func proof_table(rs:bool,alb:bool,paired:bool,team:String="")->bool:
     var turna:=team in ["İki Defter","Göl Postası","Üç Halat"]
     var vatra:=team in ["Дві адреси","Лиштва","Після дзвінка"]
     var italy:=team in ["Banco Otto","Filo Comune","Libro di Bordo","Riga Blu"]
-    var island:=not team.is_empty() and not turna and not vatra and not italy
+    var carmel:=team in ["Spare Key","Gate of Figs","The Blue Bench"]
+    var island:=not team.is_empty() and not turna and not vatra and not italy and not carmel
     var reverse:=island and team!="Platanos"
     var source:="1930" if alb else "1991"
     if island:
         one="Türkçe" if reverse else "Ελληνικά"
         two="Ελληνικά" if reverse else "Türkçe"
         source="2016" if team=="Two Tables" else "1940"
+    if carmel:
+        reverse=team!="Spare Key"
+        one="العربية" if reverse else "עברית"
+        two="English" if team=="The Blue Bench" else "עברית" if reverse else "العربية"
+        source="2007" if team=="The Blue Bench" else "2004" if reverse else "2017"
     if italy:
         one="Italiano"
         two="Français" if team=="Banco Otto" else "Shqip" if team=="Riga Blu" else "English"
@@ -681,12 +694,22 @@ func proof_table(rs:bool,alb:bool,paired:bool,team:String="")->bool:
     if not await click("read-personal-profile",true):return false
     var identity:=named_control("career-citizenships") as LineEdit
     if not await click("self-language-1" if reverse else "self-language-0",true):return false
-    if not paired and not await click("self-language-0" if reverse else "self-language-3" if team in ["Після дзвінка","Riga Blu"] else "self-language-2" if team in ["Üç Halat","Лиштва","Banco Otto"] else "self-language-1",true):return false
+    if not paired and not await click("self-language-2" if team=="The Blue Bench" else "self-language-0" if reverse else "self-language-3" if team in ["Після дзвінка","Riga Blu"] else "self-language-2" if team in ["Üç Halat","Лиштва","Banco Otto"] else "self-language-1",true):return false
     if not check(identity.text=="" and named_control("career-ancestries").text=="" and
         named_control("career-languages").text==(one if paired else one+"; "+two),"A private field filled itself"):return false
     if not await capture_folio("09-languages.png",named_control("career-languages")):return false
     if not await click("career-identity-save",true) or not await click("profile-tab-1",true):return false
-    if not await click("self-word-0",true) or not await click("self-word-1",true):return false
+    if carmel:
+        var city:="self-word-5" if team=="Gate of Figs" else "self-word-6" if team=="The Blue Bench" else "self-word-0"
+        if not await click(city,true) or not await click("self-word-1",true):return false
+        for field in ["self-faith","self-practice","self-nation","self-ethnicity"]:
+            if not check(named_control(field).text=="","Private profile was inherited"):return false
+        var practice:=named_control("self-practice") as LineEdit
+        practice.grab_focus()
+        await type_query(root,"Friday evening")
+        if not check(practice.text=="Friday evening","Personal practice entry lost"):return false
+        if not await capture_folio("10-private.png",practice):return false
+    elif not await click("self-word-0",true) or not await click("self-word-1",true):return false
     if not await click("self-commit",true):return false
     for i in 5:
         if not await click("campaign-advance-day",true):return false
@@ -697,6 +720,7 @@ func proof_table(rs:bool,alb:bool,paired:bool,team:String="")->bool:
         find_button("city-oral-Shared",true)!=null and find_button("city-oral-Notebook",true)!=null and
         find_button("city-oral-CoEdited",true)!=null and (find_button("city-oral-Parallel",true)==null)==paired and
         named_control("city-proof-terms")!=null,"Missing moderator, source or wrong language gate"):return false
+    if carmel and not paired and not check(pick.text_direction==Control.TEXT_DIRECTION_LTR and pick.text.begins_with(choose("Solo · ","Самому · ")+"\u2067"+one+"\u2069 + ") and pick.text.ends_with("−2"),"Reordered language or charge"):return false
     if rs and not check(named_control("city-visit-place").text==choose("the last stop kiosk","Киоск на конечной"),
         "Untranslated meeting place"):return false
     if not await capture_folio("12-table.png",pick) or not await click_button(pick):return false
@@ -705,8 +729,12 @@ func proof_table(rs:bool,alb:bool,paired:bool,team:String="")->bool:
     var caption:String=named_control("oral-latest").text
     var first:String=named_control("oral-desk-first").text
     var second:String=named_control("oral-desk-second").text
+    var languages:=one+" + "+two
+    if carmel:
+        languages="\u2067"+one+"\u2069 + "+(two if two=="English" else "\u2067"+two+"\u2069")
+        if not check("\u2067"+one+"\u2069" in first and (paired or languages in caption),"Language run leaked into time or fee"):return false
     if not check(one in first and two in second and "\n" in first and "\n" in second and
-        one+" + "+two in caption and ("5" if paired else "2") in find_button("oral-payment",true).text,
+        languages in caption and ("5" if paired else "2") in find_button("oral-payment",true).text,
         "Original, translation or credit lost"):return false
     if not await capture_folio("13-copy.png",named_control("oral-desk-first")):return false
     if not await click("city-meeting",true) or not check(named_control("oral-entry")!=null and
@@ -714,12 +742,17 @@ func proof_table(rs:bool,alb:bool,paired:bool,team:String="")->bool:
     var after:=await read_pointer_save()
     var c:Dictionary=after.PersonalCareer
     var fees:Array=after.Transactions.filter(func(t):return t.Category in ["Personal: Two-language proof sheets","Personal: Second interview copy"])
-    if not check(after.FormatVersion==(145 if italy else 143 if vatra else 142 if turna else 139 if island else 134) and c.Identity.Citizenships.is_empty() and c.Identity.Ancestries.is_empty() and
+    if carmel:
+        var card:Dictionary=c.Descriptions[0].Description
+        if not check(card.Practice=="Friday evening" and card.Affiliation=="" and card.Nationality=="" and
+            card.Politics==0 and not card.ShareCultures and not "Friday evening" in caption+first+second,
+            "Private practice changed its audience or inferred a belief"):return false
+    if not check(after.FormatVersion==(147 if carmel else 145 if italy else 143 if vatra else 142 if turna else 139 if island else 134) and c.Identity.Citizenships.is_empty() and c.Identity.Ancestries.is_empty() and
         c.Identity.Languages==([one] if paired else [one,two]) and c.Descriptions[0].Description.Cultures.size()==2 and
         c.OralHistory.size()==1 and c.OralHistory[0].Edition==(5 if paired else 2) and c.CityVisits.size()==1 and
         c.OralHistory[0].Visit==c.CityVisits[0].Receipt and fees.size()==1 and fees[0].Amount==(-5 if paired else -2) and
         fees[0].Id==c.OralHistory[0].Payment,"Inconsistent text, roles or payment"):return false
-    return await check_reading(after,caption,first,second,false,"Unskilled" if team in ["Two Tables","Libro di Bordo","Riga Blu"] else "Beograd" if rs else "Proof")
+    return await check_reading(after,caption,first,second,false,"Unskilled" if team in ["Two Tables","Libro di Bordo","Riga Blu","The Blue Bench"] else "Beograd" if rs else "Proof")
 
 func gate_collection(derby:bool)->bool:
     if not await click("nav-world",true) or not await click("world-open-exchange",true):return false

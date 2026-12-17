@@ -51,6 +51,13 @@ public partial class MainScene
         };
     }
 
+    // Keep the speaker, the separator and the fee in UI order. Isolates
+    // are presentation only and never enter a personal entry or a save.
+    private static string PrintRun(string value) =>
+        value?.Any(c=>c is >= '\u0590' and <= '\u08ff')==true ? "\u2067"+value+"\u2069" : value;
+    private static string ProofLanguages(NeighbourhoodVoices.TwoTexts pair) =>
+        PrintRun(pair.EditorText)+" + "+PrintRun(pair.ReaderText);
+
     private string InterviewCaption(OralLeaf page)
     {
         var subject=NeighbourhoodVoices.Subject(_world,page.Group);
@@ -58,7 +65,7 @@ public partial class MainScene
         if(page.Partner is not { } partner) return line+BiographyText("   /   Private notebook","   /   Личная тетрадь");
         line+=" + "+_world.Characters[partner].Name+"   /   ";
         if(page.Bilingual(_world) && NeighbourhoodVoices.Pair(_world,page.Host,partner) is { } pair)
-            line+=pair.Label+(page.Edition==OralEdition.CoEdited ? BiographyText(" · with "," · вычитка с ")+
+            line+=ProofLanguages(pair)+(page.Edition==OralEdition.CoEdited ? BiographyText(" · with "," · вычитка с ")+
                 _world.Characters[pair.Reader].Name : "")+"   /   ";
         else if(page.Edition==OralEdition.Parallel)
             line+=NeighbourhoodVoices.JointLanguage(_world,page.Host,partner)+"   /   ";
@@ -115,7 +122,7 @@ public partial class MainScene
             var text=BiographyText("“"+witness.Memory+"”","«"+witness.MemoryRu+"»");
             if(page.Edition is OralEdition.Parallel or OralEdition.CoEdited)
                 text=witness.Original==(_russian ? witness.MemoryRu : witness.Memory)
-                    ? witness.Language+"\n"+text : witness.Language+"   /   "+witness.Original+"\n"+text;
+                    ? PrintRun(witness.Language)+"\n"+text : PrintRun(witness.Language)+"   /   "+PrintRun(witness.Original)+"\n"+text;
             OverviewLabel(parent,_world.Characters[id].Name+"   /   "+text,19,Ink).Name=key+part;
         }
         Quote(page.Host,"-first");
@@ -124,6 +131,15 @@ public partial class MainScene
 
     private string LocalPrintContext(CityVisit visit) => visit.City switch
     {
+        "Haifa" when visit.Group==EditorialRegister.Group(1401)=>BiographyText(
+            "In Jerusalem, a neighbourhood league began pairing teams for Hebrew and Arabic football practice in 2017. This fictional Haifa group writes its own cards.",
+            "В Иерусалиме с 2017 года команды лиги районов вместе учат футбольные слова на иврите и арабском. Вымышленная группа из Хайфы готовит свои карточки."),
+        "Sakhnin" when visit.Group==EditorialRegister.Group(1402)=>BiographyText(
+            "Bnei Sakhnin won the Israeli Cup in May 2004. The shop, photograph and two recollections are fictional. Each person chooses what to sign.",
+            "В мае 2004 года «Бней Сахнин» выиграл Кубок Израиля. Лавка, снимок и оба воспоминания вымышлены. Каждый решает, под чем подписаться."),
+        "Nazareth" when visit.Group==EditorialRegister.Group(1415)=>BiographyText(
+            "In Jerusalem, supporters founded their own club in 2007. This meeting is fictional. A reader can translate a proposal and still keep a vote private.",
+            "В 2007 году болельщики в Иерусалиме создали собственный клуб. На этом вымышленном собрании можно перевести предложение и оставить свой голос в тайне."),
         "Turin" when visit.Group==EditorialRegister.Group(1301)=>BiographyText(
             "In 2014 supporters of Torino and Fiorentina joined an inclusion appeal. The friends here must agree how to account for their own collection.",
             "В 2014 году болельщики «Торино» и «Фиорентины» вместе поддержали инициативу по интеграции. Герои этой истории сами решают, как отчитаться за сбор."),
@@ -205,6 +221,7 @@ public partial class MainScene
             action.SizeFlagsHorizontal=SizeFlags.ExpandFill;
             action.AutowrapMode=TextServer.AutowrapMode.WordSmart;
             action.Name="city-oral-"+offer.Edition;
+            action.TextDirection=Control.TextDirection.Ltr;
             SetAvailability(action,blocked ?? (offer.Affordable ? null : CityReason(CityBlock.Funds)));
         }
         Choice(note,BiographyText("Private notebook · host trust +2","В тетрадь · доверие ведущего +2"));
@@ -219,7 +236,7 @@ public partial class MainScene
                 var sharedProof=_simulator.InterviewOffer(OralEdition.CoEdited);
                 if(own!=null || sharedProof!=null) row=Columns(desk,8);
                 if(own!=null)
-                    Choice(own,pair.Label+BiographyText(" · +1h · −"," · +1 ч · −")+Money(own.Fee));
+                    Choice(own,(ProofLanguages(pair)==pair.Label ? "" : BiographyText("Solo · ","Самому · "))+ProofLanguages(pair)+BiographyText(" · +1h · −"," · +1 ч · −")+Money(own.Fee));
                 if(sharedProof!=null)
                     Choice(sharedProof,BiographyText("Proofread with ","Вычитать с ")+reader+" · −"+Money(sharedProof.Fee));
                 var help=sharedProof==null ?

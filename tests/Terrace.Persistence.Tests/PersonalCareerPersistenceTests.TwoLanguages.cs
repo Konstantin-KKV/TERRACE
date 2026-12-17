@@ -15,6 +15,7 @@ public sealed partial class PersonalCareerPersistenceTests
             1101 or 1102 or 1119=>CircuitStarts.Turkiye,
             1201 or 1202 or 1219=>CircuitStarts.Ukraine,
             1301 or 1302 or 1321 or 1322=>CircuitStarts.Italy,
+            1401 or 1402 or 1415=>CircuitStarts.Israel,
             _=>throw new ArgumentOutOfRangeException(nameof(slot))};
         var world=CircuitStarts.CreateCountry(key,99,g);
         var sim=CampaignSimulator.ForLivePilot(world);
@@ -28,6 +29,12 @@ public sealed partial class PersonalCareerPersistenceTests
     }
 
     [Theory]
+    [InlineData(1401,"עברית","العربية",true)]
+    [InlineData(1401,"עברית","العربية",false)]
+    [InlineData(1402,"العربية","עברית",true)]
+    [InlineData(1402,"العربية","עברית",false)]
+    [InlineData(1415,"العربية","English",true)]
+    [InlineData(1415,"العربية","English",false)]
     [InlineData(1301,"Italiano","Français",true)]
     [InlineData(1301,"Italiano","Français",false)]
     [InlineData(1302,"Italiano","English",true)]
@@ -130,6 +137,57 @@ public sealed partial class PersonalCareerPersistenceTests
         Assert.Single(w.Transactions,t=>t.Id==leaf.Payment);
         Assert.Single(w.History,h=>h.Type==OralLeaf.UseEvidence);
         Assert.Empty(CampaignSimulator.ForLivePilot(w).IntroductionOf(c.CharacterId).Cultures);
+    }
+
+    [Fact]
+    public void Carmel_witnesses_and_players_choose_identity_independently_of_language_practice_and_ballot()
+    {
+        var g=EditorialRegister.Group(1401);
+        var w=CircuitStarts.CreateCountry(CircuitStarts.Israel,99,g);
+        CharacterId Speaker(int slot,int i)=>w.Organizations[EditorialRegister.Group(slot)].Members.Keys.OrderBy(id=>id.Value).ElementAt(i);
+        var yael=Speaker(1401,0);
+        var samir=Speaker(1401,1);
+        var mariam=Speaker(1402,0);
+        var rami=Speaker(1402,1);
+        var laila=Speaker(1415,0);
+        var sim=CampaignSimulator.ForLivePilot(w);
+        foreach(var p in new[]{yael,samir}) Assert.Equal("Israeli",NeighbourhoodVoices.Public(w,p)!.NationalIdentity);
+        Assert.Equal("Palestinian",NeighbourhoodVoices.Public(w,mariam)!.NationalIdentity);
+        Assert.Equal("Arab and Israeli",NeighbourhoodVoices.Public(w,rami)!.NationalIdentity);
+        Assert.Null(NeighbourhoodVoices.Public(w,laila)!.NationalIdentity);
+        foreach(var p in new[]{samir,mariam,laila}) Assert.Equal("العربية",NeighbourhoodVoices.Public(w,p)!.Language);
+        Assert.Contains((CivicTopic.PoliticalActivism,1),sim.IntroductionOf(yael).Views);
+        Assert.Contains((CivicTopic.PoliticalActivism,-1),sim.IntroductionOf(samir).Views);
+        Assert.Contains((CivicTopic.PoliticalActivism,1),sim.IntroductionOf(mariam).Views);
+        Assert.Contains((CivicTopic.PoliticalActivism,0),sim.IntroductionOf(laila).Views);
+        Assert.False(NeighbourhoodVoices.VolunteeredAt(w,g,mariam));
+        Assert.Null(NeighbourhoodVoices.Pair(w,yael,mariam));
+        sim.BeginPersonalCareer(samir);
+        Assert.Null(w.Career!.Identity);
+        Assert.Null(NeighbourhoodVoices.Public(w,samir));
+        Assert.Equal(SelfDescription.Blank with {Cultures=w.Career.CurrentDescription.Cultures},w.Career.CurrentDescription);
+        sim.SetSupporterIdentity(new(["Israel"],[],["עברית","العربية"],""));
+        var privateNote=SelfDescription.Blank with { Nationality="Palestinian",Cultures=["Haifa","Arab"],
+            Affiliation="Christian",Practice="Sunday service",Politics=PoliticalLife.Independent };
+        sim.DescribeSelf(privateNote);
+        w=CoastsLoad(w);
+        Assert.True(privateNote.Same(w.Career!.CurrentDescription));
+        Assert.Equal("Israel",Assert.Single(w.Career.Identity!.Citizenships));
+        sim=CampaignSimulator.ForLivePilot(w);
+        Assert.Empty(sim.IntroductionOf(samir).Views);
+        Assert.Empty(sim.IntroductionOf(samir).Cultures);
+        Assert.Equal(PoliticalLife.Unspecified,sim.IntroductionOf(samir).Politics);
+        sim.DescribeSelf(privateNote with {ShareCultures=true,Practice="Secular"});
+        var copy=CoastsLoad(w);
+        var shown=CampaignSimulator.ForLivePilot(copy).IntroductionOf(samir);
+        Assert.Equal(privateNote.Cultures,shown.Cultures);
+        Assert.Empty(shown.Views);
+        Assert.Equal(PoliticalLife.Unspecified,shown.Politics);
+        Assert.Equal("Palestinian",copy.Career!.CurrentDescription.Nationality);
+        Assert.Equal("Christian",copy.Career.CurrentDescription.Affiliation);
+        Assert.Equal("Secular",copy.Career.CurrentDescription.Practice);
+        Assert.Equal("Sunday service",copy.Career.Descriptions![0].Description!.Practice);
+        Assert.Equal(new[]{"עברית","العربية"},copy.Career.Identity!.Languages);
     }
 
     [Fact]
