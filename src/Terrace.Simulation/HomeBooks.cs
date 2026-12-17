@@ -9,14 +9,15 @@ public sealed partial class CampaignSimulator
 {
     public HomeBookOffer? PreviewHomeBook(FixtureId id)
     {
-        if(_world.Career is not {IsPersonalMode:true} career || _world.CircuitOrigin is not { } origin ||
-           CircuitRegister.For(origin.Key).Schedule is not { } rules) return null;
+        if(_world.Career is not {IsPersonalMode:true} career) return null;
+        var rules=_world.CircuitOrigin is { } origin ? CircuitRegister.For(origin.Key).Schedule : null;
+        if(rules==null && !GroundTransfer.Pilot(_world)) return null;
         var f=GetFixture(id);
         var day=_world.CurrentDate;
         var club=_world.PrimaryClub(career.CharacterId);
         if(f.Kind!=FootballFixtureKind.Club || f.HomeClubId!=club || f.Result!=null || f.Date<=day ||
            !PersonalAccess(career,f) || career.Trips.Any(t=>t.FixtureId==id)) return null;
-        var season=_world.Seasons.LastOrDefault(s=>s.CompletedOn==null && rules.Includes(s.CompetitionId) &&
+        var season=_world.Seasons.LastOrDefault(s=>s.CompletedOn==null && HomeBook.Includes(_world,rules,s) &&
             s.Participants.Contains(club) && s.FixtureIds.Contains(id));
         if(season==null) return null;
         var card=career.HomeBooks?.Find(b=>b.Season==season.Id && b.Club==club);
@@ -25,7 +26,7 @@ public sealed partial class CampaignSimulator
         var booked=career.Trips.Select(t=>t.FixtureId).ToHashSet();
         var dates=HomeBook.Calendar(_world,rules,season,club,day)
             .Where(p=>!booked.Contains(p.Game)).ToArray();
-        if(dates.Length<(upgrade ? HomeBook.MinimumGames : 1) || !dates.Any(p=>p.Game==id)) return null;
+        if(dates.Length<(upgrade ? HomeBook.Required(rules) : 1) || !dates.Any(p=>p.Game==id)) return null;
         var price=HomeBook.Price(_world,club,day,upgrade,dates.Length);
         var economy=_world.EconomyAt(club,day);
         var ordinary=economy.Quote(HomeBook.Single,false);

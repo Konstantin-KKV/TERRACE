@@ -1075,6 +1075,11 @@ public partial class MainScene
             if (balance < 0) BoldLabel(decision, CareerUi("short-hours", -balance), 20, Burgundy);
             else FieldLine(decision, CareerUi("that-day"), CareerUi("free-with-work", balance));
             var offers = _simulator.PersonalTripOffers(match.Id);
+            if(venue==MatchdayVenue.Home && career.CurrentCard(_world,match) is { } home &&
+               home.Membership.Places.Any(p=>p.Game==match.Id && p.Ground==GroundTransfer.Bank) &&
+               _world.GroundIdOf(match)==GroundTransfer.Wharf.Id)
+                OverviewLabel(decision,BiographyText($"New ground · {GroundTransfer.Wharf.Name}. Your card transfers at no fee.",
+                    $"Новый стадион · {GroundTransfer.Wharf.Name}. Ваша карта действует без доплаты."),18,Burgundy).Name="home-book-moved";
             if (venue == MatchdayVenue.Away)
             {
                 OverviewLabel(decision, BiographyText("Refund before departure · 80% with four days’ notice, then 40% until the day before",

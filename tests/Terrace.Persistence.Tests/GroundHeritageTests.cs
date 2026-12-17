@@ -7,12 +7,20 @@ namespace Terrace.Persistence.Tests;
 
 public sealed class GroundHeritageTests
 {
-    private static (WorldState World,CampaignSimulator Sim,OrganizationId Owner,Fixture First,StandDesignId Design) Origin()
+    private static (WorldState World,CampaignSimulator Sim,OrganizationId Owner,Fixture First,StandDesignId Design) Origin(bool seasonTicket=false)
     {
         var world = CampaignFactory.CreateNewCampaign(99);
         var owner = world.SelectedOrganizationId!.Value;
         var sim = CampaignSimulator.ForLivePilot(world);
         var first = sim.UpcomingMatchdays(owner).First();
+        if(seasonTicket)
+        {
+            sim.BeginPersonalCareer(world.Organizations[owner].LeaderId!.Value);
+            sim.BuyHomeBook(sim.PreviewHomeBook(first.Id)!);
+            sim.BuyHomeBook(sim.PreviewHomeBook(first.Id)!);
+            sim.BookPersonalTrip(first.Id,PersonalTravel.HomeTicket);
+            sim.SetPersonalMode(false);
+        }
         var stripe = new DesignElement(DesignElementKind.Cards,0,0,1,12,DesignColour.Red,DesignMaterial.Card)
         {
             SecondaryColour = DesignColour.White, LayerId = Guid.Parse("93010000-0000-0000-0000-000000000001")
@@ -39,6 +47,40 @@ public sealed class GroundHeritageTests
             run(path,store);
         }
         finally { File.Delete(path); }
+    }
+
+    [Fact]
+    public void Home_access_future_dates_move_without_a_second_debit_or_rewriting_the_original_ground()
+    {
+        var (world,sim,owner,first,_)=Origin(true);
+        var move=sim.FileEnd(sim.ReviewEnd(owner,HeritageGoal.MuseumPlate,true)!);
+        var last=world.Fixtures.First(f=>GroundTransfer.Home(f) && f.Date>move.LastMatch);
+        sim.SetPersonalMode(true);
+        Saved(world,(path,store)=>
+        {
+            var next=store.Load(path);
+            var play=CampaignSimulator.ForLivePilot(next);
+            var card=next.Career!.HomeBooks!.Single();
+            var actor=next.Career.CharacterId;
+            var price=next.PersonalBalance(actor);
+            Assert.Equal(GroundTransfer.Bank,next.GroundIdOf(first));
+            Assert.Equal(GroundTransfer.Wharf.Id,next.GroundIdOf(last));
+            Assert.All(card.Pass!.Places,p=>Assert.Equal(GroundTransfer.Bank,p.Ground));
+            Assert.Equal(0m,play.PersonalTripOffers(last.Id).Single().Cost);
+            play.BookPersonalTrip(last.Id,PersonalTravel.HomeTicket);
+            Assert.Equal(price,next.PersonalBalance(actor));
+            play.AdvanceTo(last.Date);
+            store.Save(next,path);
+            var end=store.Load(path);
+            var used=end.Career!.Trips;
+            Assert.Equal(2,used.Count);
+            Assert.All(used,t=>Assert.Equal(card.Pass.Payment,t.TransactionId));
+            Assert.Single(end.Transactions,t=>t.Id==card.Pass.Payment);
+            Assert.Single(end.PassportStamps,s=>s.CharacterId==actor && s.FixtureId==first.Id);
+            Assert.Single(end.PassportStamps,s=>s.CharacterId==actor && s.FixtureId==last.Id);
+            Assert.Equal(GroundTransfer.Bank,end.Career.HomeBooks!.Single().Pass!.Places.Last().Ground);
+            Assert.Equal(GroundTransfer.Wharf.Id,end.GroundIdOf(last));
+        });
     }
 
     [Fact]

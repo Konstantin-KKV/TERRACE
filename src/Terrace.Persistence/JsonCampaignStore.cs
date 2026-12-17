@@ -180,7 +180,8 @@ public sealed partial class JsonCampaignStore
     internal const int ZellijVersion = 151;
     internal const int GuestPetitionVersion = 152;
     internal const int HomeBookVersion = 153;
-    public const int CurrentFormatVersion = HomeBookVersion;
+    internal const int HomeAccessVersion = 154;
+    public const int CurrentFormatVersion = HomeAccessVersion;
 
     private static bool UsesTypefaces(WorldState world) => world.StandDesigns.Any(d =>
         d.Revisions.Any(r => r.Layers.Any(l => l.Typeface != StandTypeface.Campaign)));
@@ -197,6 +198,8 @@ public sealed partial class JsonCampaignStore
     // old saves use the lowest compatible schema until new evidence is recorded.
     private static int RequiredFormat(WorldState world)
     {
+        if (world.Career is { } player && (player.HomeBooks!=null && world.CircuitOrigin==null ||
+            player.Trips.Exists(t=>t.Venue==MatchdayVenue.Home && PersonalRefund.Closed(t)))) return HomeAccessVersion;
         if (world.Career?.HomeBooks!=null) return HomeBookVersion;
         if (world.GuestSectors.Values.Any(p=>p.Petition!=null)) return GuestPetitionVersion;
         if (world.Career?.OralHistory?.Exists(p=>p.Edition==OralEdition.BootSizes)==true) return KitExchangeVersion;

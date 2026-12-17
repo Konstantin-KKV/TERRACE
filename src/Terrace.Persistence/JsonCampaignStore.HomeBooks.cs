@@ -26,8 +26,9 @@ public sealed partial class JsonCampaignStore
                 throw new InvalidDataException("Missing club card.");
             return;
         }
+        var rules=w.CircuitOrigin is { } origin ? CircuitRegister.For(origin.Key).Schedule : null;
         if(version<HomeBookVersion || w.Career is not { HomeBooks:{ } books } c ||
-           w.CircuitOrigin is not { } origin || CircuitRegister.For(origin.Key).Schedule is not { } rules)
+           rules==null && (version<HomeAccessVersion || !GroundTransfer.Pilot(w)))
             throw new InvalidDataException("Missing home league for these cards.");
         var index=IndexFor(w);
         var seasons=w.Seasons.ToLookup(s=>s.Id);
@@ -43,12 +44,12 @@ public sealed partial class JsonCampaignStore
         foreach(var book in books)
         {
             if(book==null || book.Holder!=c.CharacterId || book.Membership==null || !keys.Add((book.Club,book.Season)) ||
-               seasons[book.Season].ToArray() is not [{ } season] || !rules.Includes(season.CompetitionId))
+               seasons[book.Season].ToArray() is not [{ } season] || !HomeBook.Includes(w,rules,season))
                 throw new InvalidDataException("Unknown or repeated season card.");
             int Check(SeasonPurchase sale,bool upgrade,int prior)
             {
                 if(sale.On<c.StartedOn || sale.On>w.CurrentDate || sale.On<book.Membership.On ||
-                   sale.Places==null || sale.Places.Length<(upgrade ? HomeBook.MinimumGames : 1) ||
+                   sale.Places==null || sale.Places.Length<(upgrade ? HomeBook.Required(rules) : 1) ||
                    !charges.Remove(sale.Payment) || index.Transactions[sale.Payment] is not [{ } charge] ||
                    sale.Cost!=HomeBook.Price(w,book.Club,sale.On,upgrade,sale.Places.Length) ||
                    charge.Amount!=-sale.Cost || charge.Date!=sale.On || charge.Source!=book.Holder.Value.ToString() ||
@@ -63,7 +64,7 @@ public sealed partial class JsonCampaignStore
                    w.ClubAtEntry(c,sale.On,mark.Id)!=book.Club)
                     throw new InvalidDataException("Lost ownership of the season card.");
                 bool PaidBefore(HomePlace p) => selected.TryGetValue(p.Game,out var trip) && order[trip.BookedId]<position;
-                var dates=HomeBook.Calendar(w,rules,season,book.Club,sale.On,id=>index.Fixtures[id].Single())
+                var dates=HomeBook.Calendar(w,rules,season,book.Club,sale.On,id=>index.Fixtures[id].Single(),position)
                     .Where(p=>!PaidBefore(p)).ToArray();
                 if(!dates.SequenceEqual(sale.Places))
                     throw new InvalidDataException("Home places do not match the published dates.");

@@ -8,6 +8,11 @@ public sealed partial class JsonCampaignStore
     private static void ValidatePersonalRefunds(CampaignSnapshot snapshot, WorldState world)
     {
         var trips = world.Career?.Trips ?? [];
+        bool returns=trips.Exists(t=>t.Venue==MatchdayVenue.Home && PersonalRefund.Closed(t));
+        bool pilot=snapshot.PersonalCareer?.HomeBooks!=null && snapshot.CircuitOrigin==null;
+        if((returns || pilot) && snapshot.FormatVersion<HomeAccessVersion ||
+           !(returns || pilot) && snapshot.FormatVersion==HomeAccessVersion)
+            throw new InvalidDataException("Missing home access change or pilot season.");
         int expected = trips.Count(PersonalRefund.Closed);
         if (world.Transactions.Count(t => t.Category == PersonalRefund.Category) != expected
             || world.History.Count(e => e.Type == PersonalRefund.Evidence) != expected
@@ -23,7 +28,7 @@ public sealed partial class JsonCampaignStore
             var ticket = trips[i];
             if (!PersonalRefund.Closed(ticket)) continue;
             var date = index.Fixtures[ticket.FixtureId].Single().Date;
-            if (ticket.Venue != MatchdayVenue.Away || stamps.Contains(ticket.FixtureId)
+            if (stamps.Contains(ticket.FixtureId)
                 || ticket.OutcomeId is not { } receipt || index.History[receipt] is not [{ RestrictedTo.Count: 0 } note]
                 || note.Type != PersonalRefund.Evidence || note.Date < ticket.BookedOn || note.Date >= date || note.Date > world.CurrentDate)
                 throw new InvalidDataException("Invalid private trip return date or attendance.");
@@ -44,11 +49,14 @@ public sealed partial class JsonCampaignStore
                     throw new InvalidDataException("Unpaired return or invalid missed departure.");
                 underway = first.Result != PersonalTripResult.Cancelled && !missed;
             }
-            var item = new PersonalRefund(ticket, note.Date, underway, missed);
+            bool home=ticket.Venue==MatchdayVenue.Home;
+            var item=home ? world.HomeAccessReturn(ticket,index.Fixtures[ticket.FixtureId].Single(),note.Date,receipt)
+                ?? throw new InvalidDataException("No change of home access before the refund.")
+                : new PersonalRefund(ticket,note.Date,underway,missed);
             if (item.Receipt != receipt || !note.RelatedEntityIds.SequenceEqual(item.References(owner))
                 || index.Transactions[item.Credit] is not [{ } money] || money.Date != note.Date || money.Amount != item.Amount(date)
                 || money.Destination != owner.Value.ToString() || money.Source != "Personal income"
-                || money.Category != PersonalRefund.Category || money.Amount <= 0 || money.Amount >= ticket.Cost)
+                || money.Category != PersonalRefund.Category || money.Amount <= 0 || !home && money.Amount >= ticket.Cost)
                 throw new InvalidDataException("Missing or altered private refund.");
         }
     }

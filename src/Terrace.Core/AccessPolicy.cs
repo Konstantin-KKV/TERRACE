@@ -177,6 +177,47 @@ public sealed partial class WorldState
             (scope == AccessScope.DomesticClubEvents || fixture.Kind == FootballFixtureKind.Club);
     }
 
+    // Reconstruct the information available at the time of return. A later
+    // credential, changed ruling or successful boycott must not erase a credit.
+    public PersonalRefund? HomeAccessReturn(PersonalTrip ticket,Fixture game,DateOnly on,EventId? receipt=null)
+    {
+        if(Career is not { } career || ticket.Travel!=PersonalTravel.HomeTicket || game.Id!=ticket.FixtureId ||
+           game.Kind!=FootballFixtureKind.Club || ticket.BookedOn>on || on>=game.Date || ClubTransitions.Count==0)
+            return null;
+        int Place(EventId entry)=>History.FindIndex(h=>h.Id==entry);
+        int cutoff=receipt is { } later ? Place(later) : History.Count;
+        bool Known(DateOnly day,EventId entry)=>day<on || day==on && Place(entry)<cutoff;
+        bool Changed(DateOnly day,EventId entry)=>day>ticket.BookedOn ||
+            day==ticket.BookedOn && Place(ticket.BookedId)<Place(entry);
+        foreach(var policy in ClubTransitions)
+        {
+            if(!Known(policy.AnnouncedOn,policy.AnnouncementId) || policy.Credentials.Any(c=>
+               c.CharacterId==career.CharacterId && Known(c.IssuedOn,c.RecordId))) continue;
+            var atReturn=policy with
+            {
+                AccessReviews=policy.AccessReviews?.Where(r=>r.Decision is { } d && Known(d.AdoptedOn,d.Record)).ToList(),
+                Boycotts=policy.Boycotts.Where(b=>b.Result is {AccessSimplified:true} done &&
+                    Fixtures.Any(f=>f.Id==b.FixtureId && Known(f.Date,done.RecordId))).ToList()
+            };
+            if(!CoversFixture(atReturn,game)) continue;
+            var ruling=AdoptedAccessOn(atReturn,game.Date);
+            var notice=ruling?.Record ?? policy.AnnouncementId;
+            if(!Changed(ruling?.AdoptedOn ?? policy.AnnouncedOn,notice)) continue;
+            var price=ticket.Cost;
+            if(price==0)
+            {
+                var pass=career.HomeBooks?.Find(b=>b.Holder==career.CharacterId && b.Club==game.HomeClubId &&
+                    b.Pass?.Payment==ticket.TransactionId)?.Pass;
+                if(pass?.Places is not {Length:>0} || !HomeBook.Covers(pass,this,game)) return null;
+                price=pass.Cost/pass.Places.Length;
+            }
+            if(price<=0) return null;
+            return new PersonalRefund(ticket,on,false,false)
+                {Home=new(notice,ruling?.EffectiveOn ?? policy.TransferOn,price)};
+        }
+        return null;
+    }
+
     public bool CanSubmitAccessEvidence(ClubTransition policy, MatchdayPlan plan, DateOnly on)
     {
         if (plan.Outcome is not { } outcome || outcome.ResolvedOn > on || on.DayNumber - outcome.ResolvedOn.DayNumber >= 365)

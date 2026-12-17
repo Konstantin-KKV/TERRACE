@@ -5,7 +5,7 @@ namespace Terrace.Simulation;
 public sealed record TicketReturn(DateOnly Departure, IReadOnlyList<PersonalRefund> Tickets)
 {
     public decimal Refund => Tickets.Sum(item => item.Amount(Departure));
-    public decimal Loss => Tickets.Sum(item => item.Ticket.Cost) - Refund;
+    public decimal Loss => Tickets.Sum(item => item.Paid) - Refund;
     public bool OnRoad => Tickets[0].OnRoad;
 }
 
@@ -24,8 +24,13 @@ public sealed partial class CampaignSimulator
         var career = ActiveCareer();
         int i = career.Trips.FindIndex(t => t.FixtureId == id);
         var day = _world.CurrentDate;
-        if (i < 0 || career.Trips[i] is not { Result: null, Venue: MatchdayVenue.Away } trip
+        if (i < 0 || career.Trips[i] is not { Result: null } trip
             || GetFixture(id).Date <= day || GetFixture(id).Result != null) return null;
+        if(trip.Venue==MatchdayVenue.Home)
+        {
+            var game=GetFixture(id);
+            return _world.HomeAccessReturn(trip,game,day) is { } changed ? new(game.Date,[changed]) : null;
+        }
         if (!PersonalItinerary.IsLinked(trip.Travel))
             return new(GetFixture(id).Date, [new(trip, day, false, false)]);
         if (trip.Travel == PersonalTravel.AwayReturn) i--;
@@ -54,7 +59,7 @@ public sealed partial class CampaignSimulator
         var ticket = item.Ticket;
         var credit = item.Amount(departure);
         var i = career.Trips.FindIndex(t => t.Id == ticket.Id);
-        if (_world.GuestSectors.TryGetValue(ticket.FixtureId, out var pool))
+        if (ticket.Venue==MatchdayVenue.Away && _world.GuestSectors.TryGetValue(ticket.FixtureId, out var pool))
         {
             int at = pool.Orders.FindIndex(order => order.Payment == ticket.TransactionId);
             pool.Orders[at] = pool.Orders[at] with { ReturnedOn = item.Day };

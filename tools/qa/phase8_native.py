@@ -65,6 +65,10 @@ CASES = {
     "withdrawnseat": ("derby","BALANCE",["--capacity","--bench"]),
     "nosharedseat": ("derby","BALANCE",["--capacity","--bench"]),
     "twoplaces": ("circuit","CITY PRINT",["--varzea","--lights","--invite"]),
+    "singlegate": ("home_access","BALANCE",[]),
+    "cardgate": ("home_access","BALANCE",["--card-refund"]),
+    "keepgate": ("home_access","BALANCE",["--pass-refund","--personal-credential"]),
+    "passgate": ("home_access","BALANCE",["--pass-refund"]),
     "cardseat": ("home_book","BALANCE",[]),
     "bookseat": ("home_book","BALANCE",["--season"]),
     "askone": ("guest_motion","BALANCE",["--capacity"]),
@@ -349,6 +353,7 @@ SLOT_OPTIONS = {
     "rivalbench":"rivalbench",
     "withdrawnseat":"withdrawnseat",
     "nosharedseat":"nosharedseat",
+    "singlegate":"singlegate", "cardgate":"cardgate", "passgate":"passgate", "keepgate":"passgate",
     "cardseat":"homebook", "bookseat":"homebook",
     "askone":"guestmotion", "askboth":"guestmotion",
     "zellijsum":"zellijsum",
@@ -452,6 +457,14 @@ PROOFS = {
     "withdrawnseat": (["BENCH PASS {lang} {size} together=0 reload=1","BALANCE PASS {lang} 2026-09-19 {size}"],["01-before","02-after"]),
     "nosharedseat": (["BENCH PASS {lang} {size} together=0 reload=1","BALANCE PASS {lang} 2026-09-19 {size}"],["01-before","02-after"]),
     "twoplaces": (["CITY PRINT PASS {lang} {size} start=Noemi Vargas debit=4 authors=2 reload=3"],NERETVA_IMAGES+["12-table","13-copy","14-planning"]),
+    "singlegate": (["HOME ACCESS PASS {lang} {size} credit=22 stamps=0 reload=2",
+        "BALANCE PASS {lang} 2026-07-04 {size}"],["01-terms","02-receipt"]),
+    "cardgate": (["HOME ACCESS PASS {lang} {size} credit=20 stamps=0 reload=2",
+        "BALANCE PASS {lang} 2026-07-04 {size}"],["01-terms","02-receipt","03-history"]),
+    "keepgate": (["HOME ACCESS PASS {lang} {size} fee=8 stamps=1 reload=2",
+        "BALANCE PASS {lang} 2026-07-04 {size}"],["01-terms","02-valid","03-history"]),
+    "passgate": (["HOME ACCESS PASS {lang} {size} credit=13 stamps=0 reload=2",
+        "BALANCE PASS {lang} 2026-07-04 {size}"],["01-terms","02-receipt","03-history"]),
     "cardseat": (["HOME BOOK PASS {lang} {size} visits=1 debits=2 reload=2",
         "BALANCE PASS {lang} 2026-07-15 {size}"],["01-shop","02-upgrade","03-pending","04-used"]),
     "bookseat": (["HOME BOOK PASS {lang} {size} visits=2 debits=2 reload=2",
@@ -988,6 +1001,8 @@ def main():
     parser.add_argument("--rivalbench-slot", type=Path, help="bench-1503-meet.json from TERRACE_QA_BENCH_OUT")
     parser.add_argument("--withdrawnseat-slot", type=Path, help="bench-1502-withdraw.json from TERRACE_QA_BENCH_OUT")
     parser.add_argument("--nosharedseat-slot", type=Path, help="bench-1503-absent.json from TERRACE_QA_BENCH_OUT")
+    for level,name in enumerate(("singlegate","cardgate","passgate")):
+        parser.add_argument(f"--{name}-slot",type=Path,help=f"entrance{level}.json from TERRACE_QA_HOMEACCESS_OUT")
     parser.add_argument("--homebook-slot",type=Path,help="shop.json from TERRACE_QA_HOMEBOOK_OUT")
     parser.add_argument("--guestmotion-slot",type=Path,help="paid.json from TERRACE_QA_GUEST_MOTION_OUT")
     parser.add_argument("--zellijsum-slot", type=Path, help="return-7.json from TERRACE_QA_ZELLIJ_OUT")

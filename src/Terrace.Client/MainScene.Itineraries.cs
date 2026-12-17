@@ -116,7 +116,7 @@ public partial class MainScene
         }
         else
         {
-            var loss = Money(ticket.Cost - refund.Amount);
+            var loss = Money(ticket.Venue==MatchdayVenue.Home ? 0m : ticket.Cost - refund.Amount);
             OverviewLabel(decision, BiographyText(
                 $"{OverviewDate(refund.Day)} · returned {Money(refund.Amount)} · retained {loss}",
                 $"{OverviewDate(refund.Day)} · возвращено {Money(refund.Amount)} · удержано {loss}"), 19, Ink).Name = "ticket-returned";
@@ -130,6 +130,16 @@ public partial class MainScene
     private void TicketReturnControl(VBoxContainer paper, FixtureId id, string prefix = "ticket-return")
     {
         if (_simulator.PreviewTicketReturn(id) is not { } quote) return;
+        if(quote.Tickets[0].Home is { } change)
+        {
+            var day=change.Effective.ToString("dd.MM.yyyy");
+            var terms=quote.Tickets[0].Ticket.Cost==0 ?
+                BiographyText("Only this date will be removed. Other season places stay paid.",
+                    "Возврат за одну игру. Остальные места по абонементу сохранятся.") :
+                BiographyText("Full refund for this game.","Полный возврат за эту игру.");
+            OverviewLabel(paper,BiographyText($"Fan ID required from {day}. Register personally or through the group, or return this ticket. ",
+                $"С {day} нужен Fan ID. Оформите его лично или через группу либо сдайте билет. ")+terms,18,Burgundy).Name="home-access-changed";
+        }
         var scope = quote.OnRoad ? BiographyText("Return second admission · lodging and return travel stay booked",
                 "Сдать второй билет на матч · ночлег и обратная дорога останутся")
             : quote.Tickets.Count > 1 ? BiographyText("Return both tickets", "Сдать оба билета")
@@ -139,7 +149,7 @@ public partial class MainScene
             $"Вернётся {amount} · удержание {Money(quote.Loss)} · без повторной брони"), 17, Burgundy).Name = prefix + "-terms";
         var confirm = new HFlowContainer { Visible = false };
         Button start = null;
-        start = RoomLink(paper, scope, () =>
+        start = AddButton(paper, scope, () =>
         {
             start.Visible = false;
             confirm.Visible = true;
@@ -147,7 +157,7 @@ public partial class MainScene
         });
         start.Name = prefix;
         paper.AddChild(confirm);
-        var yes = RoomLink(confirm, BiographyText($"Confirm refund · {amount}", $"Подтвердить возврат · {amount}"), () =>
+        var yes = AddButton(confirm, BiographyText($"Confirm refund · {amount}", $"Подтвердить возврат · {amount}"), () =>
             RunCareerAction(() =>
             {
                 _simulator.ReturnPersonalTicket(id, quote);
@@ -155,7 +165,7 @@ public partial class MainScene
                 return BiographyText($"Returned {amount}", $"Возвращено {amount}");
             }, $"post-{id.Value}"));
         yes.Name = prefix + "-confirm";
-        var no = RoomLink(confirm, BiographyText("Keep booking", "Оставить бронь"), () =>
+        var no = AddButton(confirm, BiographyText("Keep booking", "Оставить бронь"), () =>
         {
             confirm.Visible = false;
             start.Visible = true;

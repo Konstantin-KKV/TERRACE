@@ -274,6 +274,11 @@ public partial class MainScene
                     else if(seen.Contains(place.Game)) state=T("Attended separately","Был на матче вне брони");
                     else if(game.Result!=null || place.Day<=_world.CurrentDate) state=T("Unused","Пропуск");
                     else state=T("Not booked","Без брони");
+                    if(place.Ground==GroundTransfer.Bank && _world.GroundIdOf(game)==GroundTransfer.Wharf.Id)
+                        state+=" · "+T("Valid at ","Действует на ")+GroundTransfer.Wharf.Name;
+                    if(trip==null && place.Day>_world.CurrentDate && _world.RequiresIdentification(game,career.CharacterId))
+                        state+=" · "+T("Fan ID required","Нужен Fan ID");
+                    if(trip is { Result:PersonalTripResult.Cancelled }) state+=" +"+Money(ReturnedFare(trip).Amount);
                     var stamp=paid ? T("Pass","Абонемент") : T("Card","Карта");
                     Rule(list,RuleInk,1);
                     OverviewLabel(list,$"{place.Day:dd.MM}   /   "+_world.Clubs[game.AwayClubId].Name+"   ·   "+stamp+"   ·   "+state,
