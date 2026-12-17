@@ -1,0 +1,171 @@
+{
+  "schema": 1,
+  "circuit": "terrace-vatra",
+  "fictional": [
+    {
+      "slot": 1201,
+      "club": "10000000-0000-0008-000c-000000000001",
+      "title": "Two addresses on one ticket",
+      "ru": "Два адреса на одном билете",
+      "question": "The old ticket shows the address in Donetsk. The new one gives our gate in Lviv. What do we keep on the cover?",
+      "questionRu": "На старом билете адрес в Донецке. На новом — наш вход во Львове. Что оставить на обложке?",
+      "voices": [
+        {
+          "index": 0,
+          "publicCultures": [
+            "Ukrainian",
+            "Donetsk"
+          ],
+          "allowsSecondCopy": true,
+          "nationalIdentity": "Ukrainian",
+          "campaigning": 1,
+          "language": "Українська",
+          "original": "Мій тато писав на звороті квитка, з ким ходив на матч. Я досі так роблю. На обкладинці залиште Донецьк.",
+          "memory": "Dad used to write the names of the people he went with on the back of his ticket. I still do that. Keep Donetsk on the cover.",
+          "memoryRu": "Отец писал на обороте билета, с кем ходил на матч. Я до сих пор так делаю. Оставьте на обложке Донецк.",
+          "proofreader": false
+        },
+        {
+          "index": 1,
+          "publicCultures": [
+            "Donetsk",
+            "Lviv"
+          ],
+          "allowsSecondCopy": true,
+          "nationalIdentity": "Ukrainian",
+          "campaigning": -1,
+          "language": "Русский",
+          "original": "У меня на обороте номер львовского трамвая. В первый раз я проехал остановку, а теперь сам встречаю наших.",
+          "memory": "I wrote the Lviv tram number on the back. The first time I missed my stop. Now I meet the others myself.",
+          "memoryRu": "У меня на обороте номер львовского трамвая. В первый раз я проехал остановку, а теперь сам встречаю наших.",
+          "proofreader": true
+        },
+        {
+          "index": 2,
+          "publicCultures": [
+            "Lviv"
+          ],
+          "allowsSecondCopy": false
+        },
+        {
+          "index": 3,
+          "publicCultures": [
+            "Ukrainian",
+            "Donetsk"
+          ],
+          "allowsSecondCopy": false
+        }
+      ]
+    },
+    {
+      "slot": 1202,
+      "club": "10000000-0000-0008-000c-000000000002",
+      "title": "The spare key",
+      "ru": "Запасной ключ",
+      "question": "Two sets of supporters use the same workbench. Whose name should go in the book when the key changes hands?",
+      "questionRu": "У двух трибун один верстак. Чьё имя записать в журнал при передаче ключа?",
+      "voices": [
+        {
+          "index": 0,
+          "publicCultures": [
+            "Lviv"
+          ],
+          "allowsSecondCopy": true,
+          "nationalIdentity": "Ukrainian",
+          "campaigning": -1,
+          "language": "Українська",
+          "original": "Після перемир’я ми вперше лагодили прапори за одним столом. Ключ я віддав сусідам, а в день гри сів на своє місце.",
+          "memory": "After the truce we mended flags at the same table for the first time. I gave the neighbours the key. On matchday I sat in my usual seat.",
+          "memoryRu": "После перемирия мы впервые чинили флаги за одним столом. Я передал ключ соседям, а в день игры сел на своё место.",
+          "proofreader": false
+        },
+        {
+          "index": 1,
+          "publicCultures": [
+            "Lviv",
+            "Polish"
+          ],
+          "allowsSecondCopy": true,
+          "nationalIdentity": "Ukrainian and Polish",
+          "campaigning": 1,
+          "language": "Polski",
+          "original": "Otwierałam warsztat w soboty. Zapiszcie też imię osoby, która po nas sprzątała. Bez niej w niedzielę nie mielibyśmy gdzie usiąść.",
+          "memory": "I opened the workshop on Saturdays. Add the name of the person who cleaned up after us. Otherwise we would have had nowhere to sit on Sunday.",
+          "memoryRu": "По субботам я открывала мастерскую. Впишите и того, кто за нами убирал. Иначе в воскресенье нам было бы негде сесть.",
+          "proofreader": true
+        },
+        {
+          "index": 2,
+          "publicCultures": [
+            "Ukrainian",
+            "Lviv"
+          ],
+          "allowsSecondCopy": false
+        },
+        {
+          "index": 3,
+          "publicCultures": [
+            "Lviv"
+          ],
+          "allowsSecondCopy": false,
+          "campaigning": 0
+        }
+      ]
+    },
+    {
+      "slot": 1219,
+      "club": "10000000-0000-0008-000c-000000000013",
+      "title": "A box of odd boots",
+      "ru": "Ящик непарных бутс",
+      "question": "The open session starts next week. Can we pair up the donated boots and put the sizes in the club bulletin without printing any family names?",
+      "questionRu": "Через неделю открытая тренировка. Успеем ли мы подобрать пары из подаренных бутс и напечатать в листке размеры без фамилий?",
+      "voices": [
+        {
+          "index": 0,
+          "publicCultures": [
+            "Kyiv"
+          ],
+          "allowsSecondCopy": true,
+          "nationalIdentity": "Ukrainian",
+          "campaigning": 0,
+          "language": "Українська",
+          "original": "Записую розміри крейдою на коробках. Наприкінці літа повертається половина пар, і ними знову хтось грає.",
+          "memory": "I chalk the sizes on the boxes. Half the pairs come back at the end of summer and someone else gets to play in them.",
+          "memoryRu": "Пишу размеры мелом на коробках. В конце лета половину пар возвращают, и в них снова кто-то играет.",
+          "proofreader": false
+        },
+        {
+          "index": 1,
+          "publicCultures": [
+            "Ukrainian",
+            "Kyiv"
+          ],
+          "allowsSecondCopy": true,
+          "campaigning": 1,
+          "language": "English",
+          "original": "My cousin sent two left boots from abroad. We found their partners a week later in the next parcel. Put the sizes on both boxes.",
+          "memory": "My cousin sent two left boots from abroad. We found their partners a week later in the next parcel. Put the sizes on both boxes.",
+          "memoryRu": "Брат прислал из-за границы две левые бутсы. Парные к ним нашлись через неделю в следующей посылке. Пишите размеры на обеих коробках.",
+          "proofreader": true
+        },
+        {
+          "index": 2,
+          "publicCultures": [
+            "Kyiv"
+          ],
+          "allowsSecondCopy": false
+        },
+        {
+          "index": 3,
+          "publicCultures": [
+            "Ukrainian",
+            "Kyiv"
+          ],
+          "allowsSecondCopy": false,
+          "nationalIdentity": "Ukrainian",
+          "campaigning": -1
+        }
+      ]
+    }
+  ]
+}

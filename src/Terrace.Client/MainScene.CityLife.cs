@@ -103,15 +103,25 @@ public partial class MainScene
             if(NeighbourhoodVoices.Public(_world,id) is not {Memory:not null} witness) return;
             var text=BiographyText("“"+witness.Memory+"”","«"+witness.MemoryRu+"»");
             if(page.Edition is OralEdition.Parallel or OralEdition.CoEdited)
-                text=witness.Language+"   /   "+witness.Original+"\n"+text;
+                text=witness.Original==(_russian ? witness.MemoryRu : witness.Memory)
+                    ? witness.Language+"\n"+text : witness.Language+"   /   "+witness.Original+"\n"+text;
             OverviewLabel(parent,_world.Characters[id].Name+"   /   "+text,19,Ink).Name=key+part;
         }
         Quote(page.Host,"-first");
         if(page.Partner is { } partner) Quote(partner,"-second");
     }
 
-    private string LocalPrintContext(string city) => city switch
+    private string LocalPrintContext(CityVisit visit) => visit.City switch
     {
+        "Lviv" when visit.Group==EditorialRegister.Group(1201)=>BiographyText(
+            "In May 2014 Shakhtar played its last match in Donetsk before having to move. Lviv was one of its hosts. Here, two fictional supporters keep different addresses on a match ticket.",
+            "В мае 2014 года «Шахтёр» провёл последний матч в Донецке перед вынужденным переездом. Одним из городов, где клуб принимал соперников, стал Львов. Здесь своя вымышленная история."),
+        "Lviv" when visit.Group==EditorialRegister.Group(1202)=>BiographyText(
+            "In February 2014 groups from rival clubs in Ukraine agreed a truce. The two neighbours at this table decide for themselves what they still want to share.",
+            "В феврале 2014 года группы болельщиков соперничающих клубов Украины заключили перемирие. Двое соседей за этим столом сами решают, что им сегодня делать вместе."),
+        "Kyiv" when visit.Group==EditorialRegister.Group(1219)=>BiographyText(
+            "UEFA’s 2018/19 report describes open football schools for displaced children and their local peers in Ukraine. This group runs its own fictional equipment exchange.",
+            "В отчёте УЕФА за 2018/19 описаны открытые футбольные школы в Украине для местных детей и детей из семей переселенцев. У этой вымышленной группы своя история обмена формой."),
         "Diyarbakır"=>BiographyText(
             "Amedspor · In interviews published in 2025, supporters described the importance of Kurdish culture, belonging and encounters with discrimination. Each writer here speaks for themselves.",
             "Amedspor · В интервью, опубликованных в 2025 году, болельщики говорили о значении курдской культуры, чувстве общности и опыте дискриминации. Здесь каждый автор говорит за себя."),
@@ -237,7 +247,7 @@ public partial class MainScene
         }
         else OverviewLabel(desk,BiographyText("A joint copy needs permission from two people at the table.",
             "Для общей публикации нужно согласие двух собеседников за столом."),17,Ink);
-        OverviewLabel(desk,AtlasCityLabel(visit.City)+"   /   "+LocalPrintContext(visit.City),17,MutedInk).Name="city-context";
+        OverviewLabel(desk,AtlasCityLabel(visit.City)+"   /   "+LocalPrintContext(visit),17,MutedInk).Name="city-context";
     }
 
     private void ShowCityEncounter(VBoxContainer desk,CityVisit visit)
