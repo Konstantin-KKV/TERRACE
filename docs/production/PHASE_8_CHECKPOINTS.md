@@ -228,3 +228,4 @@ This history records exact implementation revisions in subsequent evidence commi
 | ef0e2fc | [Shared passport pages](../qa/PHASE_8_WITNESS_PAGES.md) | 419 + 1,147 tests, 16 observer checks, 18 native passes |
 | 35b6bb0 | [Ibai](../qa/PHASE_8_IBAI.md) | 419 + 1,151 tests, 16 observer checks, 12 native passes |
 | ac94863 | [Ibai covers and print access](../qa/PHASE_8_IBAI_SYMBOLS.md) | 419 + 1,155 tests, 16 observer checks and 12 native runs |
+| 026845d | [Parallel transcripts](../qa/PHASE_8_IBAI_VOICES.md) | 419 + 1,161 tests, 16 observer checks and 12 native runs |

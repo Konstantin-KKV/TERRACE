@@ -123,3 +123,4 @@ One fictional pilot has a fully signed cultural and civic print comparison. Othe
 - The contact book projects evidenced personal contacts. Autonomous circles and broader recurring creative teams still require separate testing and design.
 - Ibai founders have no new private illustration assignment yet. Regional names and content still need local review. This regional sample is not national coverage.
 - Ibai symbolic and political preferences still need contextual witness interactions. Internal illustrations await clearance.
+- Local language editing still needs human review. Two copies of a remembered event can only be read together if both participants attend.

@@ -617,3 +617,5 @@ V140 adds a witness decision, typed evidence for the personal contact book, re-i
 V141 brings 013 and 563 into active work with two tiers of fictional football in Spain, fifteen settlement centres and separate Barcelona careers. The other Wave B countries remain in scope. Continue with 563 and distinguish state, regional and creative marks.
 
 V142 · Selected cities retain the plot while changing the symbol strip. Ibai workshops and private covers have separate rules. Next integrate consent and local testimony.
+
+V143 · Four local interview tables, six authored memories, two voluntary transcription paths and five-year archive continuity for P8-563. Next review the private portrait library.

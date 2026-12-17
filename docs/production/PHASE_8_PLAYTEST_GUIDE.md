@@ -320,3 +320,7 @@ Choose Spain · two regions and type Barcelona. Compare Rotlle with Corda before
 ### Ibai · personal marks
 
 Change the atlas search from Barcelona to Eibar. Keep the route zoom. Inspect the new regional strip. In a Bilbao career, keep a Catalan notebook mark and a different yearbook choice. Reload and verify the profile. Check that the local workshop offers its own print regardless of the notebook.
+
+### Two voices in Ibai
+
+Start as Laia Grau or Unai Larrea. Spend Wednesday at the print table. Compare the joint copy with the extra hour when Català or Euskara is listed in the profile. Check the original and translation in the meeting. Arrange a local story evening with both speakers within six weeks. Inspect the museum and the personal payment. A different Barcelona group can decline all public copies.
