@@ -140,6 +140,8 @@ CASES = {
     "plate": ("ground_heritage", "GROUND HERITAGE", ["--keyboard"]),
     "gate": ("ground_heritage", "GROUND HERITAGE", ["--gate"]),
     "honour": ("two_coasts", "TWO COASTS", ["--honour", "--keyboard"]),
+    "roadletter": ("away_credit","BALANCE",["--capacity"]),
+    "wholeletter": ("away_credit","BALANCE",["--capacity","--coach"]),
     "network": ("post_network","BALANCE",["--capacity"]),
     "letters": ("two_coasts","LETTERS",["--letters","--keyboard"]),
     "reopen": ("two_coasts", "TWO COASTS", []),
@@ -262,7 +264,7 @@ SLOT_OPTIONS = {
     "century": "century",
     "tenmore": "lanatitle", "ninemore": "lanasurvival",
     "sixth": "firth", "seventh": "lough",
-    "network":"network",
+    "network":"network", "roadletter":"roadletter", "wholeletter":"wholeletter",
     "duesmove": "promoted", "dueslink": "linked",
     "grantride": "ride", "grantcloth": "cloth",
     "duesheld": "reserve", "duespaid": "low",
@@ -469,6 +471,10 @@ PROOFS = {
     "gate": (["GROUND HERITAGE PASS {lang} {size} refused dues=20.0 handover=2026-08-08"], END_IMAGES),
     "honour": (["TWO COASTS PASS {lang} {size} honoured=true 78+200 two present, notice, archive and reload"],
                COAST_IMAGES+["03-right"]),
+    "roadletter": (["AWAY CREDIT PASS {lang} {size} away=3 requests=1 exchanges=3",
+                  "BALANCE PASS {lang} 2026-10-18 {size}"], ["01-voice","02-receipt"]),
+    "wholeletter": (["AWAY CREDIT PASS {lang} {size} away=4 requests=0 exchanges=3",
+                  "BALANCE PASS {lang} 2026-10-18 {size}"], ["01-voice","02-receipt"]),
     "network": (["POST NETWORK PASS {lang} {size} years=5 direct=1 private=0 reload=1",
                   "BALANCE PASS {lang} 2031-07-31 {size}"], ["01-news","02-reply"]),
     "letters": (["LETTERS PASS {lang} {size} nights=4 trips=0 credits=2 reload=2"],
@@ -778,6 +784,8 @@ def main():
     parser.add_argument("--firth-slot", type=Path, help="Synthetic terrace-firth.json from TERRACE_QA_CHANNEL_OUT")
     parser.add_argument("--lough-slot", type=Path, help="Synthetic terrace-lough.json from TERRACE_QA_CHANNEL_OUT")
     parser.add_argument("--promoted-slot", type=Path, help="Synthetic output danube.json of --circuit-accounts DIR 99")
+    parser.add_argument("--roadletter-slot", type=Path, help="away-rail.json from TERRACE_QA_BYLINE_OUT")
+    parser.add_argument("--wholeletter-slot", type=Path, help="away-charter.json from TERRACE_QA_BYLINE_OUT")
     parser.add_argument("--network-slot", type=Path, help="Five-year network.json from TERRACE_QA_NETWORK_OUT")
     parser.add_argument("--linked-slot", type=Path, help="Synthetic output linked.json of --circuit-accounts DIR 99")
     parser.add_argument("--peer-slot", type=Path, help="Synthetic output of Terrace.CityStudy --peer-slot")

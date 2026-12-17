@@ -8,7 +8,7 @@ public sealed class RegionalReviewTests
 {
     [Theory]
     [InlineData(false,15,64)]
-    [InlineData(true,14,136)]
+    [InlineData(true,14,138)]
     public void Repeated_relegation_reaches_the_stands_without_a_player_order_and_the_club_cannot_dictate_a_ruling(
         bool circulate,int visits,int format)
     {
@@ -66,6 +66,7 @@ public sealed class RegionalReviewTests
             var store = new JsonCampaignStore();
             store.Save(world, path, compress: true);
             var active = store.Load(path, out var timings);
+            Assert.Equal(circulate,active.TwinEditions.Any(i=>i.Home.Reservation!=null || i.Guest.Reservation!=null));
             Assert.Equal(format, timings.FormatVersion);
             CampaignSimulator.ForLivePilot(active,circulate).AdvanceTo(ruling.EffectiveOn);
             var result = Assert.Single(active.ClubTransitions);

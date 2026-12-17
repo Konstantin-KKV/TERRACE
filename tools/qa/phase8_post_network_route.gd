@@ -4,7 +4,8 @@ func capacity(before:Dictionary)->bool:
     var owner:String=before.SelectedOrganizationId
     var items:Array=before.TwinEditions
     var public_items:=items.filter(func(i):return i.Credit==1 and i.Result==1 and i.get("Origins")!=null)
-    if not check(before.FormatVersion==136 and before.CurrentDate=="2031-07-31" and items.size()>=3 and
+    print("GODOT POST INPUT ",before.FormatVersion," ",before.CurrentDate," ",items.size()," ",public_items.size())
+    if not check((before.FormatVersion==136 or before.FormatVersion==138) and before.CurrentDate=="2031-07-31" and items.size()>=3 and
         public_items.size()>=1 and items.all(func(i):return owner!=i.Home.Group.Value and owner!=i.Guest.Group.Value),
         "Need independent reports from two foreign leagues"):return false
     var last:Dictionary=public_items.back()

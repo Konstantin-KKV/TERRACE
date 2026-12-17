@@ -69,7 +69,17 @@ public sealed partial class CampaignSimulator
                     !witnesses.TryGetValue((b.Id,offer.Guest.Editor),out var visitor)) continue;
                 var trust=_world.OrganizationRelationships.FirstOrDefault(e=>e.From==a.Id && e.To==b.Id)?.Trust ?? 0;
                 if(trust < -20)continue;
-                bool joint=offer.SharedAllowed && trust>=0 && offer.Home.SeparateOnly==0 && offer.Guest.SeparateOnly==0;
+                // On first contact each desk wants unanimity. Returning editors
+                // who have already delivered together can carry a majority, but
+                // never override either side's veto or a loss of trust.
+                bool acquainted=pair.Repeat && _world.EditionsOf(a.Id,b.Id).Any(i=>
+                    i.Result==ReadingResult.Exchanged &&
+                    (i.Home.Editor==offer.Home.Editor && i.Guest.Editor==offer.Guest.Editor ||
+                     i.Home.Editor==offer.Guest.Editor && i.Guest.Editor==offer.Home.Editor)) &&
+                    _world.Relationships.Any(r=>r.From==offer.Home.Editor && r.To==offer.Guest.Editor && r.Trust>0) &&
+                    _world.Relationships.Any(r=>r.From==offer.Guest.Editor && r.To==offer.Home.Editor && r.Trust>0);
+                bool joint=offer.SharedAllowed && trust>=0 && (acquainted ||
+                    offer.Home.SeparateOnly==0 && offer.Guest.SeparateOnly==0);
                 CommitReadings(offer,joint ? PressCredit.Shared : PressCredit.Separate,
                     new(local.Outcome!.HistoryId,visitor.Outcome!.HistoryId));
                 chosen.Add(a.Id); chosen.Add(b.Id);

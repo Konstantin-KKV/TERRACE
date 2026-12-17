@@ -576,11 +576,28 @@ public partial class MainScene
         };
     }
 
-    private string EditionArchive(TwinEdition edition,bool finished) =>
-        BiographyText("Fictional correspondence","Вымышленная переписка")+"   /   "+MatchDate(edition.On)+
-        "\n"+_world.Organizations[edition.Home.Group].Name+"  ·  "+CharacterName(edition.Home.Editor)+
-        "\n"+_world.Organizations[edition.Guest.Group].Name+"  ·  "+CharacterName(edition.Guest.Editor)+
-        "\n"+EditionCaption(edition.Credit)+"   /   "+ReadersResult(edition,finished);
+    private string TripOpinion(EditionDesk desk)
+    {
+        if(desk.Group!=GetSelectedOrganization().Id || desk.Reservation is not { } note ||
+            _world.MatchdayPlans.FirstOrDefault(p=>p.Outcome?.HistoryId==note.Matchday)?.Outcome is not { } actual)
+            return string.Empty;
+        var date=MatchDate(actual.ResolvedOn);
+        return note.Readers==1
+            ? BiographyText($"One reader missed the trip on {date} and asked for separate titles.",
+                $"Один участник пропустил выезд {date} и попросил отдельный выпуск.")
+            : BiographyText($"Missed the trip on {date} and asked for separate titles · {note.Readers}",
+                $"Пропустили выезд {date} и попросили отдельный выпуск · {note.Readers}");
+    }
+
+    private string EditionArchive(TwinEdition edition,bool finished)
+    {
+        string remark=TripOpinion(edition.Home)+TripOpinion(edition.Guest);
+        return BiographyText("Fictional correspondence","Вымышленная переписка")+"   /   "+MatchDate(edition.On)+
+            "\n"+_world.Organizations[edition.Home.Group].Name+"  ·  "+CharacterName(edition.Home.Editor)+
+            "\n"+_world.Organizations[edition.Guest.Group].Name+"  ·  "+CharacterName(edition.Guest.Editor)+
+            "\n"+EditionCaption(edition.Credit)+"   /   "+ReadersResult(edition,finished)+
+            (remark.Length==0 ? "" : "\n"+remark);
+    }
 
     private void ShowCircuitBulletin(Organization owner)
     {
@@ -598,8 +615,8 @@ public partial class MainScene
             .GroupBy(i=>(i.Home.Group,i.Guest.Group)).Take(6).ToList();
         if(published.Count==0)
         {
-            OverviewLabel(_exchangeLead,T("No joint reports published yet. Each desk can invite an editor by post.",
-                "Совместных выпусков пока нет. Можно пригласить редактора из другой страны по почте."),17,Ink);
+            OverviewLabel(_exchangeLead,T("No public reports from other stands yet. Your correspondence stays with the two groups.",
+                "Другие трибуны пока не публиковали отчёты. Ваша переписка видна только двум группам."),17,Ink);
             return;
         }
         _letterBulletin.Visible=true;
@@ -709,6 +726,9 @@ public partial class MainScene
             int total=offer.Home.Consulted;
             OverviewLabel(right,T($"Our readers asking for separate titles · {against} of {total}",
                 $"За раздельные выпуски у нас · {against} из {total}"),17,Ink).Name="readings-views";
+            if(TripOpinion(offer.Home) is {Length:>0} opinion)
+                OverviewLabel(right,opinion+"\n"+T("A later trip can change the next vote.",
+                    "После следующего выезда голоса могут измениться."),17,Burgundy).Name="readings-absent";
             void Sign(PressCredit credit)
             {
                 var confirm=AddButton(right,EditionCaption(credit)+"  ·  −"+Money(offer.HomeCost),()=>RunCultureAction(()=>

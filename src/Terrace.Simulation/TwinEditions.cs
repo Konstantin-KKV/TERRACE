@@ -34,11 +34,23 @@ public sealed partial class CampaignSimulator
         name=string.Empty;
         if(members.Length<2) return null;
         var restricted=new HashSet<CharacterId>();
+        bool KnowsReader(CharacterId id)=>_world.Relationships.Any(r=>r.From==id && r.Trust>0 &&
+            _world.Organizations.TryGetValue(other,out var peer) &&
+            peer.Members.TryGetValue(r.To,out var status) && WorldState.IsCurrentMember(status));
+        var last=_world.LinkedCircuit==null ? null : AwayByline.LastReturn(_world,group.Id,_world.CurrentDate);
+        int away=0;
         foreach(var id in members)
         {
             // A volunteer may refuse to share the masthead but still host a local reading.
             // No private opinion, name of dissenter or vote is surfaced by this calculation.
             if(id==_world.Career?.CharacterId) continue;
+            // A personal correspondent can still vouch for a joint account. A
+            // declaration of independence remains a separate reason to decline it.
+            if(last!=null && last.LeftBehind.Contains(id) && !KnowsReader(id))
+            {
+                restricted.Add(id);
+                away++;
+            }
             var concern=_world.CharacterBeliefs.FirstOrDefault(b=>b.CharacterId==id &&
                 b.Dimension==BeliefDimension.SupporterIndependence)?.Value ?? 0;
             if(concern>=55 && (concern>=70 || link.Rhythm!=PressRhythm.InTouch))
@@ -46,14 +58,13 @@ public sealed partial class CampaignSimulator
         }
         var editor=members.Where(id=>id!=_world.Career?.CharacterId && !restricted.Contains(id) &&
                 GetCharacter(id).Age(on)>=18 && !(GetCharacter(id).SteppedBackOn<=on))
-            .OrderByDescending(id=>_world.Relationships.Any(r=>r.From==id && r.Trust>0 &&
-                _world.Organizations.TryGetValue(other,out var peer) &&
-                peer.Members.TryGetValue(r.To,out var status) && WorldState.IsCurrentMember(status)))
+            .OrderByDescending(KnowsReader)
             .ThenByDescending(id=>GetCharacter(id).Skills.Contains(CharacterSkill.CulturalWork))
             .ThenBy(id=>id.Value).FirstOrDefault();
         if(editor==default) return null;
         name=GetCharacter(editor).Name;
-        return new(group.Id,editor,default,members.Length,restricted.Count);
+        return new(group.Id,editor,default,members.Length,restricted.Count)
+            {Reservation=away>0 ? new(last!.HistoryId,away) : null};
     }
 
     private CommunityEventPreview EditionPreview(Organization group,DateOnly date) =>

@@ -9,7 +9,7 @@ public sealed partial class JsonCampaignStore
         var papers=world.History.Where(h=>h.Type is TwinEdition.Opened or TwinEdition.Done).ToArray();
         if(snapshot.TwinEditions is not {Count:>0} series)
         {
-            if(papers.Length>0 || snapshot.FormatVersion is TwinEditionVersion or EditionNetworkVersion)
+            if(papers.Length>0 || snapshot.FormatVersion is TwinEditionVersion or EditionNetworkVersion or AwayBylineVersion)
                 throw new InvalidDataException("A paired reading is missing.");
             return;
         }
@@ -17,6 +17,9 @@ public sealed partial class JsonCampaignStore
         var index=IndexFor(world);
         if(snapshot.FormatVersion==EditionNetworkVersion && !series.Any(i=>i?.Origins!=null))
             throw new InvalidDataException("The circuit's letters have no sources.");
+        if(snapshot.FormatVersion==AwayBylineVersion &&
+            !series.Any(i=>i?.Home?.Reservation!=null || i?.Guest?.Reservation!=null))
+            throw new InvalidDataException("A linked away byline is missing.");
         var sent=new HashSet<(OrganizationId,int)>();
         var attended=world.MatchdayPlans.Where(p=>p.Outcome!=null).ToLookup(p=>p.Outcome!.HistoryId);
         bool Proof(EventId source,EditionDesk desk,DateOnly booked) =>
@@ -56,6 +59,14 @@ public sealed partial class JsonCampaignStore
                 item.Outcome is { } result && !index.History[result.HistoryId].Any(h=>h.Date==issue.On &&
                     h.Type=="CommunityEventResolved" && h.RelatedEntityIds.Contains(item.Id.Value)))
                 throw new InvalidDataException("A local reading needs its own editor, vote, meeting and payment.");
+            if(desk.Reservation is { } concern &&
+                (snapshot.FormatVersion<AwayBylineVersion || world.LinkedCircuit==null ||
+                 AwayByline.LastReturn(world,desk.Group,issue.Booked) is not { } last ||
+                 last.HistoryId!=concern.Matchday || concern.Readers<1 || concern.Readers>last.LeftBehind.Count ||
+                 concern.Readers>desk.SeparateOnly || attended[concern.Matchday].Count()!=1 ||
+                 !index.History[concern.Matchday].Any(h=>h.Type=="MatchdayOutcome" && h.Date==last.ResolvedOn &&
+                     h.RelatedEntityIds.Contains(attended[concern.Matchday].Single().FixtureId.Value))))
+                throw new InvalidDataException("The away readers need their own recent trip and a compatible tally.");
             return item;
         }
         foreach(var issue in series)

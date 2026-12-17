@@ -9,7 +9,21 @@ public enum PressRhythm { FirstLetter, InTouch, Irregular, Dormant }
 /// <summary>One named volunteer agrees to exchange material. Other people can help at
 /// their own local meeting without agreeing to sign a joint masthead.</summary>
 public sealed record EditionDesk(OrganizationId Group, CharacterId Editor, CommunityEventId Meeting,
-    int Consulted, int SeparateOnly);
+    int Consulted, int SeparateOnly)
+{
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public AwayByline? Reservation {get;init;}
+}
+
+// A concern about speaking for people who missed a trip, regardless of why they
+// stayed home. Only counts are filed. Old issues keep their original wording.
+public sealed record AwayByline(EventId Matchday,int Readers)
+{
+    public static MatchdayOutcome? LastReturn(WorldState world,OrganizationId group,DateOnly day) =>
+        world.MatchdayPlans.Where(p=>p.OrganizationId==group && p.Venue==MatchdayVenue.Away &&
+                p.Cancellation==null && p.Outcome is { } o && day.DayNumber-o.ResolvedOn.DayNumber is >0 and <=180)
+            .MaxBy(p=>p.Outcome!.ResolvedOn)?.Outcome;
+}
 
 public sealed record LetterOrigins(EventId Home,EventId Guest);
 
@@ -47,6 +61,13 @@ public sealed record TwinEdition(EditionDesk Home, EditionDesk Guest, DateOnly B
             home.TransactionId,guest.TransactionId]);
         string text=string.Create(CultureInfo.InvariantCulture,
             $"Two local readings · {On:yyyy-MM-dd} · {Credit} · separate credit requested {Home.SeparateOnly}/{Home.Consulted} and {Guest.SeparateOnly}/{Guest.Consulted}");
+        foreach(var desk in new[]{Home,Guest})
+            if(desk.Reservation is { } note)
+            {
+                refs.Add(note.Matchday.Value);
+                text+=string.Create(CultureInfo.InvariantCulture,
+                    $" · {(desk==Home ? "home" : "guest")} readers missing from last trip {note.Readers}");
+            }
         if(outcome) text+=" · "+Result;
         return new HistoricalEvent(outcome ? Receipt!.Value : Agreement, outcome ? On : Booked,
             outcome ? Done : Opened,text,refs){RestrictedTo=[Home.Group,Guest.Group]};
