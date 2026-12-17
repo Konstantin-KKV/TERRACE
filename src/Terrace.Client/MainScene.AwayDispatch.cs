@@ -703,6 +703,7 @@ public partial class MainScene
         date.HorizontalAlignment = HorizontalAlignment.Center;
         var year = BoldLabel(stub, fixture.Date.Year.ToString(UiCulture), 16, Ink);
         year.HorizontalAlignment = HorizontalAlignment.Center;
+        if (booking != null) GuestRepresentation(sheet,group,fixture);
         if (booking != null && cancelled == null)
             BuildTravelParty(sheet, group, fixture, booking);
         BuildEarlierAwayVisits(sheet, group, fixture);

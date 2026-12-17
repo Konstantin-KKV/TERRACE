@@ -178,7 +178,8 @@ public sealed partial class JsonCampaignStore
     internal const int VarzeaVersion = 149;
     internal const int BenchVersion = 150;
     internal const int ZellijVersion = 151;
-    public const int CurrentFormatVersion = ZellijVersion;
+    internal const int GuestPetitionVersion = 152;
+    public const int CurrentFormatVersion = GuestPetitionVersion;
 
     private static bool UsesTypefaces(WorldState world) => world.StandDesigns.Any(d =>
         d.Revisions.Any(r => r.Layers.Any(l => l.Typeface != StandTypeface.Campaign)));
@@ -195,6 +196,7 @@ public sealed partial class JsonCampaignStore
     // old saves use the lowest compatible schema until new evidence is recorded.
     private static int RequiredFormat(WorldState world)
     {
+        if (world.GuestSectors.Values.Any(p=>p.Petition!=null)) return GuestPetitionVersion;
         if (world.Career?.OralHistory?.Exists(p=>p.Edition==OralEdition.BootSizes)==true) return KitExchangeVersion;
         if (world.CircuitOrigin?.Key==LeagueCalendar.Zellij) return ZellijVersion;
         if (world.CircuitOrigin?.Key==LeagueCalendar.Varzea)

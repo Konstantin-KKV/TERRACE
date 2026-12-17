@@ -115,6 +115,10 @@ public partial class MainScene
         }
         IEnumerable<Guid> payments = entry.Type switch
         {
+            GuestPetition.FiledType or GuestPetition.DecisionType when
+                _world.History.Find(e=>e.Id==entry.Id)?.RelatedEntityIds.ElementAtOrDefault(1) is { } key &&
+                _world.GuestSectors.TryGetValue(new FixtureId(key),out var guest) && guest.Petition is { } request &&
+                request.Owner==owner && request.Payment is { } fee => new[] {fee,request.Order},
             SectionPrint.OrderedType or SectionPrint.SettledType when SectionHistory(owner,entry.Id) is { } section
                 => new[] {section.Payment().Id},
             GoodsRun.Paid or GoodsRun.Delivered or GoodsRun.Cancelled or GoodsRun.Sold
@@ -283,6 +287,11 @@ public partial class MainScene
 
     private ReceiptPaper PaymentPaper(OrganizationId owner, Guid transaction)
     {
+        if(_ledgerEntries.Any(t=>t.Id==transaction && t.Category==GuestPetition.Category) &&
+           _world.GuestSectors.Values.FirstOrDefault(s=>s.Petition is { } q && q.Owner==owner && q.Payment==transaction) is { } pool &&
+           pool.Petition is { } letter)
+            return new ReceiptPaper("ticket",LedgerCategoryText(GuestPetition.Category),
+                GuestVoteLine(letter)+(letter.Answer is { } reply ? "\n"+GuestLetter(reply) : ""));
         if(_world.Imprints.FirstOrDefault(i=>i.Owner==owner && i.Payment==transaction) is { } boundYear)
             return new ReceiptPaper("print",BiographyText("Group yearbook","Ежегодник группы")+"   /   "+boundYear.Day.Year,
                 EditionLine(boundYear));

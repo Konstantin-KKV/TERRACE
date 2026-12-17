@@ -65,6 +65,8 @@ CASES = {
     "withdrawnseat": ("derby","BALANCE",["--capacity","--bench"]),
     "nosharedseat": ("derby","BALANCE",["--capacity","--bench"]),
     "twoplaces": ("circuit","CITY PRINT",["--varzea","--lights","--invite"]),
+    "askone": ("guest_motion","BALANCE",["--capacity"]),
+    "askboth": ("guest_motion","BALANCE",["--capacity","--pair"]),
     "zellijsum": ("zellij_return","BALANCE",["--capacity"]),
     "zellijaway": ("zellij_return","BALANCE",["--capacity","--away-goals"]),
     "zellijkicks": ("zellij_return","BALANCE",["--capacity","--kicks"]),
@@ -345,6 +347,7 @@ SLOT_OPTIONS = {
     "rivalbench":"rivalbench",
     "withdrawnseat":"withdrawnseat",
     "nosharedseat":"nosharedseat",
+    "askone":"guestmotion", "askboth":"guestmotion",
     "zellijsum":"zellijsum",
     "zellijaway":"zellijaway",
     "zellijkicks":"zellijkicks",
@@ -446,6 +449,10 @@ PROOFS = {
     "withdrawnseat": (["BENCH PASS {lang} {size} together=0 reload=1","BALANCE PASS {lang} 2026-09-19 {size}"],["01-before","02-after"]),
     "nosharedseat": (["BENCH PASS {lang} {size} together=0 reload=1","BALANCE PASS {lang} 2026-09-19 {size}"],["01-before","02-after"]),
     "twoplaces": (["CITY PRINT PASS {lang} {size} start=Noemi Vargas debit=4 authors=2 reload=3"],NERETVA_IMAGES+["12-table","13-copy","14-planning"]),
+    "askone": (["GUEST MOTION PASS {lang} {size} requested=1 fee=3 inside=7 reload=2",
+        "BALANCE PASS {lang} 2026-07-20 {size}"],["01-queue","02-vote","03-reply","04-archive","05-fee"]),
+    "askboth": (["GUEST MOTION PASS {lang} {size} requested=2 fee=5 inside=6 reload=2",
+        "BALANCE PASS {lang} 2026-07-20 {size}"],["01-queue","02-vote","03-reply","04-archive","05-fee"]),
     "zellijsum": (["ZELLIJ RETURN PASS {lang} {size} ties=2 games=4 rule=total reload=1","BALANCE PASS {lang} 2027-05-21 {size}"],["01-before","02-return","03-winner"]),
     "zellijaway": (["ZELLIJ RETURN PASS {lang} {size} ties=2 games=4 rule=away reload=1","BALANCE PASS {lang} 2029-05-25 {size}"],["01-before","02-return","03-winner"]),
     "zellijkicks": (["ZELLIJ RETURN PASS {lang} {size} ties=2 games=4 rule=kicks reload=1","BALANCE PASS {lang} 2028-05-26 {size}"],["01-before","02-return","03-winner"]),
@@ -974,6 +981,7 @@ def main():
     parser.add_argument("--rivalbench-slot", type=Path, help="bench-1503-meet.json from TERRACE_QA_BENCH_OUT")
     parser.add_argument("--withdrawnseat-slot", type=Path, help="bench-1502-withdraw.json from TERRACE_QA_BENCH_OUT")
     parser.add_argument("--nosharedseat-slot", type=Path, help="bench-1503-absent.json from TERRACE_QA_BENCH_OUT")
+    parser.add_argument("--guestmotion-slot",type=Path,help="paid.json from TERRACE_QA_GUEST_MOTION_OUT")
     parser.add_argument("--zellijsum-slot", type=Path, help="return-7.json from TERRACE_QA_ZELLIJ_OUT")
     parser.add_argument("--zellijaway-slot", type=Path, help="return-23-2028.json from TERRACE_QA_ZELLIJ_OUT")
     parser.add_argument("--zellijkicks-slot", type=Path, help="return-1-2027.json from TERRACE_QA_ZELLIJ_OUT")

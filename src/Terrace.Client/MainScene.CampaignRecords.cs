@@ -517,6 +517,8 @@ public partial class MainScene
             if (journey?.Cancellation?.RefundTransactionId == entry.Id && _ledgerEntries.FirstOrDefault()?.Id == entry.Id && move is null)
                 _ledgerBalance.Text = BiographyText($"Spendable cash now · {Money(organization.Cash)}", $"Свободно в кассе сейчас · {Money(organization.Cash)}");
             _ledgerFixtureId = stand?.FixtureId ?? journey?.FixtureId
+                ?? (entry.Category==GuestPetition.Category ? _world.GuestSectors.Values.FirstOrDefault(p=>
+                       p.Petition is { } submission && submission.Owner==group && submission.Payment==entry.Id)?.Match : null)
                 ?? _world.ChantPlans.FirstOrDefault(song => song.OrganizationId == group && song.TransactionId == entry.Id)?.FixtureId
                 ?? _world.Choreographies.FirstOrDefault(display =>
                     (display.OrganizationId == group && display.TransactionId == entry.Id)
@@ -658,6 +660,10 @@ public partial class MainScene
     /// </summary>
     private EventId? LedgerRecordOf(FinancialTransaction entry, OrganizationId group, LedgerFundMove move)
     {
+        if(entry.Category==GuestPetition.Category &&
+           _world.History.FirstOrDefault(h=>h.Type==GuestPetition.FiledType && h.RestrictedTo?.Contains(group)==true &&
+             h.RelatedEntityIds.LastOrDefault()==entry.Id) is { } vote)
+            return _simulator.HistoryTextFor(vote.Id,group)!=null ? vote.Id : null;
         if (SectionPayment(group,entry) is { } section && _simulator.HistoryTextFor(section.OrderId(),group)!=null)
             return section.OrderId();
         if (entry.Category is GoodsRun.Cost or GoodsRun.Refund or GoodsRun.Income && GoodsPayment(group,entry.Id) is { } run)
@@ -743,6 +749,7 @@ public partial class MainScene
         InterruptedSeason.RemovalAccount => BiographyText("Temporary supporters’ room","Переезд объединения"),
         InterruptedSeason.ShareAccount => BiographyText("Mill Yard reservation","Аренда Mill Yard"),
         MatchGrant.Account => BiographyText("Matchday reimbursement","Возмещение за матч"),
+        GuestPetition.Category => BiographyText("Guest allocation · filing fee","Гостевая квота · сбор за заявку"),
         "Away travel" => Ui("ledger-travel"),
         MatchdayPlanCancellation.RefundLedgerCategory => BiographyText("Away travel refund", "Возврат за выезд"),
         "Matchday preparation" => Ui("ledger-preparation"),
@@ -840,6 +847,8 @@ public partial class MainScene
                 item.TransactionId == transaction.Id || item.Partner?.TransactionId == transaction.Id) is { } display)
             return LayoutName(display.LayoutId, display.LayoutLabel) +
                 (display.Cancellation is { } cancelled ? " · " + DisplayCalledOff(cancelled) : string.Empty);
+        if(transaction.Category==GuestPetition.Category)
+            return BiographyText("Host ticket office","Билетная служба хозяев");
         if (transaction.Category is "Away travel" or "Matchday preparation"
             && _world.MatchdayPlans.FirstOrDefault(item => item.TransactionId == transaction.Id) is { } plan)
             return OptionLabel(plan.OptionId);
@@ -1070,6 +1079,8 @@ public partial class MainScene
         CampaignSimulator.NpcContactFaded => BiographyText("Lost contact", "Редкие встречи"),
         WorldState.SeasonCompletedHistoryType => BiographyText("Season completed", "Итоги сезона"),
         "CampaignStarted" => Ui("archive-start-kind"),
+        GuestPetition.FiledType=>BiographyText("Guest allocation · vote","Гостевая квота · голосование"),
+        GuestPetition.DecisionType=>BiographyText("Guest allocation · reply","Гостевая квота · ответ клуба"),
         GuestOrder.Evidence => BiographyText("Guest allocation", "Гостевая квота"),
         "MatchdayPlanConfirmed" => Ui("archive-booking-kind"),
         MatchdayPlanCancellation.HistoryType => BiographyText("Away travel cancelled", "Отмена выезда"),
@@ -1236,6 +1247,11 @@ public partial class MainScene
                     "A stadium trial starts on transfer. The association rules on access separately.",
                     "Со сменой владельца на стадионе начинается пробный режим. Решение о проходе принимает ассоциация.");
 
+        if (entry.Type is GuestPetition.FiledType or GuestPetition.DecisionType &&
+            _world.History.Find(e=>e.Id==entry.Id)?.RelatedEntityIds.ElementAtOrDefault(1) is { } matchKey &&
+            _world.GuestSectors.TryGetValue(new FixtureId(matchKey),out var block) && block.Petition is { } petition)
+            return entry.Type==GuestPetition.DecisionType && petition.Answer is { } decision
+                ? GuestLetter(decision) : GuestVoteLine(petition);
         if (entry.Type == GuestOrder.Evidence
             && _world.History.FirstOrDefault(e => e.Id == entry.Id)?.RelatedEntityIds.ToArray() is [_, var game, _, var payment]
             && _world.GuestSectors.TryGetValue(new FixtureId(game), out var pool)

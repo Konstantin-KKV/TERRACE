@@ -25,6 +25,8 @@ public sealed record GuestAvailability(int Capacity, int Remaining, int ForGroup
 /// <summary>Only the tickets available to the simulated travelling parties. Never the entire stadium headcount.</summary>
 public sealed record GuestSector(FixtureId Match, VenueId Ground, int Capacity, DateOnly Release, List<GuestOrder> Orders)
 {
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public GuestPetition? Petition { get; set; }
     public static GuestSector? For(WorldState world, Fixture match)
     {
         if (match.Date.DayNumber < 3 || CityJourneyRegistry.ForVisitor(world, match.AwayClubId, match) is not { } trip ||
@@ -46,7 +48,8 @@ public sealed record GuestSector(FixtureId Match, VenueId Ground, int Capacity, 
     {
         var personal = Orders.Any(order => order.Group == null && order.ReturnedOn == null);
         int reserved = !Orders.Any(order => order.Group == null) && day < Release ? 1 : 0;
-        int available = Capacity - (personal ? 1 : 0) - reserved;
+        int capacity = Capacity + (Petition is { Answer: { } answer } && answer.On<=day ? answer.Added : 0);
+        int available = capacity - (personal ? 1 : 0) - reserved;
         int held = 0, waiting = 0, returned = 0, waitingForRelease = 0;
         foreach (var order in Orders)
         {
@@ -65,14 +68,16 @@ public sealed record GuestSector(FixtureId Match, VenueId Ground, int Capacity, 
             }
             available -= places;
         }
-        return new(Capacity, available + reserved, available, Release, reserved, held, waiting, returned,
-            personal, Capacity - available - reserved, waitingForRelease);
+        return new(capacity, available + reserved, available, Release, reserved, held, waiting, returned,
+            personal, capacity - available - reserved, waitingForRelease);
     }
 }
 
 public sealed partial class WorldState
 {
     public Dictionary<FixtureId, GuestSector> GuestSectors { get; } = new();
+    // Rebuilt from the frozen applications on load. The daily step never scans old seasons.
+    public HashSet<FixtureId> PendingGuestPetitions { get; } = new();
 
     public bool SharedMatch(MatchdayPlan plan, CharacterId person) => plan.Outcome is { } visit &&
         (visit.Attendees.Contains(person) || plan.Venue == MatchdayVenue.Away && visit.Attendance > 0 && GuestSectors.ContainsKey(plan.FixtureId)

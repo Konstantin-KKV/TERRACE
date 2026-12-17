@@ -6,6 +6,17 @@ public sealed partial class JsonCampaignStore
 {
     private static void LoadGuestSectors(CampaignSnapshot snapshot, WorldState world)
     {
+        bool hearings=snapshot.GuestSectors?.Any(s=>s?.Petition!=null)==true;
+        if(hearings!=(snapshot.FormatVersion==GuestPetitionVersion))
+            throw new InvalidDataException("The guest application requires its own edition.");
+        var charges=world.Transactions.Where(t=>t.Category==GuestPetition.Category).Select(t=>t.Id).ToHashSet();
+        var minutes=new Dictionary<EventId,int>();
+        for(int i=0;i<world.History.Count;i++)
+            if(world.History[i].Type is GuestPetition.FiledType or GuestPetition.DecisionType &&
+               !minutes.TryAdd(world.History[i].Id,i))
+                throw new InvalidDataException("Repeated guest decision.");
+        if(!hearings && (charges.Count>0 || minutes.Count>0))
+            throw new InvalidDataException("Guest petition was removed.");
         if (snapshot.GuestSectors is not { Count: > 0 } saved)
         {
             if (snapshot.GuestSectors != null || snapshot.FormatVersion == GuestAdmissionFormatVersion ||
@@ -38,6 +49,11 @@ public sealed partial class JsonCampaignStore
                 || plans[pool.Match].Count() + tickets[pool.Match].Count() != pool.Orders.Count)
                 throw new InvalidDataException("Invalid guest block or missing order.");
 
+            // The grant becomes effective only on the date of the club letter.
+            // Reconstruct both queues below from the receipt order, including
+            // any same-day cancellations that happened before the vote.
+            replay.Petition=pool.Petition;
+            Dictionary<Guid,int>? stamps=pool.Petition==null ? null : new();
             int previous = -1;
             var returns = new Dictionary<Guid, int>();
             var attended = new HashSet<CharacterId>();
@@ -104,9 +120,13 @@ public sealed partial class JsonCampaignStore
                 if (order.Guaranteed < 1 || order.Guaranteed != Math.Min(order.Requested, available))
                     throw new InvalidDataException("Overbooked guest sector.");
                 replay.Orders.Add(order with { ReturnedOn = null });
+                stamps?.Add(order.Payment,position);
                 previous = position;
             }
+            if(pool.Petition is { } motion)
+                LoadGuestMotion(world,pool,fixture,motion,stamps!,returns,charges,minutes);
         }
+        if (charges.Count!=0 || minutes.Count!=0) throw new InvalidDataException("Unmatched guest motion.");
         if (issues.Count != 0) throw new InvalidDataException("Unclaimed ticket receipts.");
     }
 }

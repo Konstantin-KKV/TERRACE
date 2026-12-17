@@ -283,6 +283,7 @@ public sealed partial class CampaignSimulator
             // Newcomers arrive before anything else happens on the day, and in particular before its fixtures are settled.
             AdmitSupporterIntake(date, firstDayAdvanced: date.DayNumber == start.DayNumber + 1);
             AdvanceNpcRecruitment(date);
+            AnswerGuestPetitions(date);
             AdvanceClubInstitutions(date);
             AdvanceRegionalEconomy(date);
             DeliverPantry(date);
