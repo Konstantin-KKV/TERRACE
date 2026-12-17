@@ -67,6 +67,8 @@ CASES = {
     "projects": ("workshop_projects", "PROJECTS", []),
     "pressrun": ("publication", "INDEPENDENT PRINT", []),
     "overstock": ("publication", "INDEPENDENT PRINT", ["--overstock","--keyboard"]),
+    "byvote": ("symbols","BEREZINA HEARING",["--berezina","--public"]),
+    "byhold": ("symbols","BEREZINA HEARING",["--berezina","--public","--decline"]),
     "byflags": ("symbols","BEREZINA FLAGS",["--berezina"]),
     "byart": ("circuit_portraits","BEREZINA ART",["--berezina"]),
     "byinitials": ("circuit_portraits","BEREZINA ART",["--berezina","--without-local-kit"]),
@@ -228,6 +230,10 @@ CLUB_IMAGES = ["01-ground","02-choice","03-ticket","05-visit","06-pause","07-pro
 COMPACT_IMAGES = ["01-register","02-choice","03-launch","04-headquarters","05-reloaded","06-minutes",
                   "07-evening","08-vote","09-decision","10-second","11-checked","12-opening"]
 PROOFS = {
+    "byvote": (["BEREZINA HEARING PASS {lang} {size} voices=4 threshold=3 refused=false paid=1 reload=1"],
+               ["01-state","02-workshop","03-submit","04-ballot","05-note","06-receipt","07-reload"]),
+    "byhold": (["BEREZINA HEARING PASS {lang} {size} voices=4 threshold=3 refused=true paid=0 reload=1"],
+               ["01-state","02-workshop","03-submit","04-ballot","07-reload"]),
     "byflags": (["BEREZINA FLAGS PASS {lang} {size} country=1 stencil=1 private=3 ruling=unchanged reload=1"],
                 ["01-state","02-workshop","03-private","04-views","05-reload","06-book"]),
     "byart": (["BEREZINA ART PASS {lang} {size} groups=12 people=48 reload=1 art=48"],

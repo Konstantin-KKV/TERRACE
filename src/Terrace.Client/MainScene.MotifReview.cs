@@ -24,7 +24,9 @@ public partial class MainScene
     {
         StandCompact.Blocked=>MatchdayBookingReason(reason),
         CampaignSimulator.LocalMandate=>BiographyText(reason,"Группа больше не подписывает обращения. Сохраните новую версию без обращения."),
-        CampaignSimulator.LocalVenue=>BiographyText(reason,"Совместный знак допустим только на своём стадионе во внутреннем турнире."),
+        CampaignSimulator.LocalVenue=>BiographyText(reason,"Эскиз с голосованием можно показать только на своём стадионе во внутреннем турнире."),
+        CampaignSimulator.HeritageReview=>BiographyText(reason,"Для показа исторического знака нужен голос трибуны, даже без подписи."),
+        CampaignSimulator.HeritageRefusal=>BiographyText(reason,"Трибуна против. Сохраните новую версию или выберите простой узор."),
         CampaignSimulator.LocalReview=>BiographyText(reason,"Вынесите общий знак на голосование или уберите подпись."),
         CampaignSimulator.LocalDeadline=>BiographyText(reason,"Для пояснения в программке нужен ещё один день подготовки."),
         CampaignSimulator.LocalRefusal=>BiographyText(reason,"Трибуна против. Сохраните новую версию или уберите подпись."),
@@ -61,6 +63,30 @@ public partial class MainScene
     private string SignedCaption(StandDesignRevision cut, MotifReview approval) =>
         approval.Motion == MotifMotion.Civic ? CivicAppeal() + "  /  " + LocalCaption(cut) : LocalCaption(cut);
 
+    private void EditorialSummary(VBoxContainer sheet,OrganizationId group,bool hearing)
+    {
+        var views=_simulator.EditorialStatements(group);
+        if(views.Count==0) return;
+        string T(string en,string ru)=>BiographyText(en,ru);
+        int N(PublicPerspective p)=>views.Count(v=>v.Voice==p);
+        string Counts(bool state)
+        {
+            var values=views.Select(v=>state ? v.State : v.Heritage).ToArray();
+            return T($"for {values.Count(i=>i>0)}  ·  indifferent {values.Count(i=>i==0)}  ·  against {values.Count(i=>i<0)}",
+                $"за {values.Count(i=>i>0)}  ·  всё равно {values.Count(i=>i==0)}  ·  против {values.Count(i=>i<0)}");
+        }
+        var voices=T("Public views","Открытые позиции")+"   /   "+
+            T("support the government ","поддерживают власть ")+N(PublicPerspective.Government)+
+            T("   ·   opposition ","   ·   оппозиция ")+N(PublicPerspective.Opposition)+
+            T("   ·   neutral ","   ·   нейтральные ")+N(PublicPerspective.Neutral)+
+            T("   ·   independent ","   ·   независимые ")+N(PublicPerspective.Independent);
+        OverviewLabel(sheet,voices,17,Ink).Name=hearing ? "print-statements" : "council-statements";
+        if(!hearing) OverviewLabel(sheet,T("State flag in the yearbook","Государственный флаг в ежегоднике")+
+            "   /   "+Counts(true),17,Ink).Name="state-opinions";
+        OverviewLabel(sheet,T("Historical flag in artwork","Исторический флаг на эскизе")+
+            "   /   "+Counts(false),17,Ink).Name=hearing ? "print-opinions" : "history-opinions";
+    }
+
     private void RefreshHearing(Organization group,Fixture fixture,ChoreographyPreview preview)
     {
         var host=_motifBallot;
@@ -74,12 +100,24 @@ public partial class MainScene
         string T(string en,string ru)=>BiographyText(en,ru);
         Rule(host,Burgundy,2);
         var last=_world.LastReview(group.Id,fixture.Id,cut.HistoryId);
-        BoldLabel(host,last==null ? T("PUBLIC USE   /   Signed local motif","ПОКАЗ   /   Местный знак с подписью")
-            : HearingLine(last),18,Burgundy).Name="motif-hearing";
+        var historical=marks.Any(p=>p.Id==SymbolRegistry.HeritageFlag);
+        var heading=historical ? T("STAND VOTE   /   Historical flag","ГОЛОСОВАНИЕ   /   Исторический флаг")
+            : T("PUBLIC USE   /   Signed local motif","ПОКАЗ   /   Местный знак с подписью");
+        BoldLabel(host,last==null ? heading : HearingLine(last),18,Burgundy).Name="motif-hearing";
         if (!MotifReview.Host(_world,group.Id,fixture,marks))
         {
             OverviewLabel(host,MotifReason(CampaignSimulator.LocalVenue),17,Ink);
             return;
+        }
+        if(historical && last is null or { Verdict:MotifVerdict.Submitted })
+        {
+            EditorialSummary(host,group.Id,true);
+            if(CampaignSimulator.RepeatedPrint(cut))
+                OverviewLabel(host,T("A single print may be easier to agree on.",
+                    "Группе может быть легче договориться об одном изображении флага."),17,Ink);
+            else if(_simulator.EditorialStatements(group.Id).Any(v=>v.Heritage==-1))
+                OverviewLabel(host,T("A shared story evening can help editors agree on a single print with a note.",
+                    "После совместного вечера историй редакции будет легче согласовать один флаг с пояснением."),17,Ink);
         }
         bool local=HarbourDesk(host,group,fixture,cut,last);
         var rule=_world.RequiresProgramme(group.Id);
@@ -117,6 +155,11 @@ public partial class MainScene
                     MotifPosition.Remove=>T("Remove the mark","Снять знак"),
                     _=>T("Explain its origin","Пояснить происхождение")
                 };
+                if(historical)
+                {
+                    OverviewLabel(host,reason+"   /   "+groupVote.Sum(v=>v.Weight),17,Ink).Name="print-tally-"+groupVote.Key;
+                    continue;
+                }
                 OverviewLabel(host,reason+"   /   "+string.Join(", ",groupVote.Select(v=>CharacterName(v.Voter)+
                     (v.Weight==1 ? "" : $" ×{v.Weight}"))),17,Ink);
             }
@@ -126,8 +169,8 @@ public partial class MainScene
             OverviewLabel(host,LocalCaption(cut),17,Ink);
             if (!local && (rule || last?.Verdict!=MotifVerdict.Accepted || last.Caption))
                 OverviewLabel(host,rule
-                    ? T("The group requires a note in every future signed programme. Allow one extra day.",
-                        "Группа требует пояснение для каждого нового показа с подписью. Заложите ещё день.")
+                    ? T("All future prints subject to a vote require a note. Allow one extra day.",
+                        "Для всех следующих эскизов с голосованием нужно пояснение. Заложите ещё день.")
                     : T("A programme note takes one extra day. A standing rule also covers future proposals.",
                         "На пояснение в программке уйдёт ещё день. Правило группы охватит и следующие заявки."),17,Ink);
         }
@@ -137,10 +180,13 @@ public partial class MainScene
                 "Обращение отклонено. Можно проголосовать за зарегистрированный рисунок отдельно.")
                 : T("Appeal declined. You can put the local design to a new vote without signing the appeal. Allow one extra day.",
                 "Обращение отклонено. Можно проголосовать за местный рисунок без обращения. На пояснение в программке нужен ещё день."),17,Burgundy).Name="appeal-rejected";
-        else if (preview.UnavailableReason is CampaignSimulator.LocalDeadline or CampaignSimulator.LocalRefusal or CampaignSimulator.LocalMandate)
+        else if (preview.UnavailableReason is CampaignSimulator.LocalDeadline or CampaignSimulator.LocalRefusal or CampaignSimulator.LocalMandate or CampaignSimulator.HeritageRefusal)
             OverviewLabel(host,MotifReason(preview.UnavailableReason),17,Burgundy);
         if (last?.Verdict==MotifVerdict.Accepted) return;
-        if (!amend) OverviewLabel(host,T("For a neutral version remove the endorsement or choose a plain pattern. No payment at the vote.",
+        if (historical && last?.Verdict!=MotifVerdict.Rejected)
+            OverviewLabel(host,T("The vote is free. A private sketch needs no approval.",
+                "Голосование бесплатно. Для личного эскиза разрешение не нужно."),17,Ink);
+        else if (!historical && !amend) OverviewLabel(host,T("For a neutral version remove the endorsement or choose a plain pattern. No payment at the vote.",
             "Для нейтрального варианта снимите подпись или выберите простой узор. Голосование бесплатно."),17,Ink);
         var choices=new HFlowContainer();
         host.AddChild(choices);

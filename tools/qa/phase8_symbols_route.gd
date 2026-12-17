@@ -438,7 +438,9 @@ func file_at_port(carried:Dictionary)->bool:
 func by_symbols(panel:Window,flag:TextureRect)->void:
     var state:="symbol/by-state-2026"
     var historical:="symbol/by-heritage-01"
-    await type_query(panel,"Minsk")
+    var hearing:=OS.get_cmdline_user_args().has("--public")
+    var refusal:=OS.get_cmdline_user_args().has("--decline")
+    await type_query(panel,("Vitebsk" if refusal else "Gomel") if hearing else "Minsk")
     if not check(flag.texture!=null and flag.get_meta("plate")==state and flag.is_visible_in_tree(),"Wrong country"):return
     var image:=flag.texture.get_image()
     var width:=image.get_width()
@@ -470,6 +472,9 @@ func by_symbols(panel:Window,flag:TextureRect)->void:
     var draft:=await read_pointer_save()
     if not check(draft.StandDesigns.size()==1 and draft.StandDesigns[0].Revisions[0].Layers[0].StencilId==historical,
         "Wrong workshop record"):return
+    if hearing:
+        await by_hearing(draft,refusal)
+        return
     if not await click("campaign-career-mode",true):return
     var people:=named_control("career-candidate") as OptionButton
     for index in people.item_count:
@@ -510,4 +515,51 @@ func by_symbols(panel:Window,flag:TextureRect)->void:
     if not check(named_control("symbol-yearbook-cover").get_meta("plate")==state,"Wrong yearbook choice"):return
     if not await capture("06-book.png"):return
     print("GODOT BEREZINA FLAGS PASS ",choose("EN","RU")," ",root.size," country=1 stencil=1 private=3 ruling=unchanged reload=1")
+    root.close_requested.emit()
+
+func by_hearing(draft:Dictionary,refusal:bool)->void:
+    if not await click("workshop-review-saved-design",true):return
+    for tick in 9:await process_frame
+    var pay:=named_control("matchday-choreography-commit") as Button
+    var heading:=named_control("motif-hearing") as Label
+    var opinions:=named_control("print-opinions") as Label
+    if not check(pay!=null and pay.disabled and heading!=null and opinions!=null and
+        choose("Historical flag","Исторический флаг") in heading.text and
+        choose("for 2","за 2") in opinions.text and named_control("motif-Submit")!=null,
+        "Expected two supporters and a mandatory hearing"):return
+    if not await capture_folio("03-submit.png",heading):return
+    if not await click("motif-Submit",true) or not await click("motif-AsDrawn",true):return
+    var result:=named_control("motif-hearing") as Label
+    var opposed:=named_control("print-tally-Remove") as Label
+    if not check(pay.disabled and named_control("motif-AsDrawn")==null and result!=null and opposed!=null and
+        opposed.text.ends_with("2" if refusal else "1"),"Invalid split or disclosure"):return
+    if not await capture_folio("04-ballot.png",result):return
+    var split:=await read_pointer_save()
+    if not check(split.MotifReviews.size()==2 and split.MotifReviews[1].Voices.size()==4 and
+        split.MotifReviews[1].Required==3 and split.Transactions==draft.Transactions and
+        split.StandMinutes==draft.StandMinutes,"Cost, electorate or attendance changed during vote"):return
+    if refusal:
+        if not check(choose("Declined","Отклонено") in result.text and named_control("motif-Programme")==null and
+            named_control("motif-Charter")==null and split.Choreographies.is_empty(),"Refusal can be bypassed"):return
+    else:
+        if not await click("motif-Programme",true) or not check(not pay.disabled,"Compromise not accepted"):return
+        if not await capture_folio("05-note.png",named_control("motif-hearing")):return
+        if not await click("matchday-choreography-commit",true):return
+        for tick in 12:await process_frame
+        split=await read_pointer_save()
+        if not check(split.Choreographies.size()==1 and split.MotifReviews.size()==3 and
+            split.Transactions.size()==draft.Transactions.size()+1 and
+            split.History.filter(func(r):return r.Type=="LocalPrintApproved").size()==1,"Wrong order or payment"):return
+        if not await click("signed-receipt",true):return
+        var record:=named_control("archive-selected-detail") as Label
+        if not check(record!=null and choose("Memory","Память") in record.text,"Lost print source"):return
+        if not await capture("06-receipt.png"):return
+    if not await load_mandate():return
+    var restored:=await read_pointer_save()
+    if not check(restored.MotifReviews==split.MotifReviews and restored.StandMinutes==draft.StandMinutes and
+        restored.Choreographies==split.Choreographies and restored.Transactions==split.Transactions,
+        "Reload rewrote a vote, payment, group position or order"):return
+    if not await capture("07-reload.png"):return
+    print("GODOT BEREZINA HEARING PASS ",choose("EN","RU")," ",root.size," voices=4 threshold=3 refused=",refusal,
+        " paid=",0 if refusal else 1," reload=1")
     root.close_requested.emit()

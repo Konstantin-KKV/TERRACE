@@ -254,6 +254,7 @@ public partial class MainScene
         OverviewLabel(sheet,BiographyText("Opening statements","Первые заявления")+"   /   "+string.Join("    ·    ",voices),18,Ink);
         var links=new HFlowContainer();
         sheet.AddChild(links);
+        EditorialSummary(sheet,group.Id,false);
         if(last.Source!=null)
             RoomLink(links,BiographyText("First minute","Первый протокол"),
                 ()=>OpenArchiveRecord(charter.Opening().Evidence().Id)).Name="first-compact";

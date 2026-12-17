@@ -4,8 +4,10 @@ namespace Terrace.Simulation;
 
 public sealed partial class CampaignSimulator
 {
+    public const string HeritageReview="A public historical print needs a stand vote, even without a signature.";
+    public const string HeritageRefusal="The stand declined this print. Save a new revision or use a plain pattern.";
     public const string LocalReview="Submit the signed motif for a stand vote or remove the signature.";
-    public const string LocalVenue="Signed local motifs are reserved for the club's own ground in the domestic programme.";
+    public const string LocalVenue="Prints requiring a vote are reserved for the club's own ground in the domestic programme.";
     public const string LocalDeadline="The programme needs one extra preparation day.";
     public const string LocalRefusal="The stand voted against this print. Use a new revision or an unsigned motif.";
 
@@ -113,9 +115,19 @@ public sealed partial class CampaignSimulator
         var stamped=marks.Any(p=>p.Kind==SymbolKind.Club);
         var repeatCrew = motion == MotifMotion.Civic && PreviousAppealCrew(owner, match) is { } last
             ? last.OrganizerParticipants.Intersect(panel.Select(d => d.Id)).ToHashSet() : null;
+        var historical=marks.Any(p=>p.Id==SymbolRegistry.HeritageFlag);
+        var repeated=historical && RepeatedPrint(cut);
+        var authors=historical && motion!=MotifMotion.Submit
+            ? SharedEditors(owner,panel.Select(p=>p.Id).ToHashSet()) : null;
+        MotifPosition Respond(CharacterId person)
+        {
+            if(motion==MotifMotion.Civic) return AppealResponse(person,stamped,repeatCrew);
+            if(historical && Declaration(person) is { } view)
+                return view.Respond(repeated,authors!.Contains(person));
+            return PositionFor(person,stamped);
+        }
         MotifVoice[] votes=motion==MotifMotion.Submit ? [] :
-            panel.OrderBy(d=>d.Id.Value).Select(d=>new MotifVoice(d.Id,d.Weight,
-                motion==MotifMotion.Civic ? AppealResponse(d.Id,stamped,repeatCrew) : PositionFor(d.Id,stamped))).ToArray();
+            panel.OrderBy(d=>d.Id.Value).Select(d=>new MotifVoice(d.Id,d.Weight,Respond(d.Id))).ToArray();
         return new(owner,match,_world.GroundIdOf(fixture)!.Value,id,revision,cut.HistoryId,_world.CurrentDate,
             motion,previous?.Entry().Id,org.Governance,threshold,votes);
     }
@@ -135,8 +147,10 @@ public sealed partial class CampaignSimulator
         if (!MotifReview.NeedsVote(marks)) return null;
         if (!MotifReview.Host(_world,owner,fixture,marks)) return LocalVenue;
         var vote=_world.LastReview(owner,fixture.Id,cut.HistoryId);
-        if (vote?.Verdict==MotifVerdict.Rejected) return LocalRefusal;
-        if (vote?.Verdict!=MotifVerdict.Accepted || _world.GroundIdOf(fixture)!=vote.Ground) return LocalReview;
+        var historical=marks.Any(p=>p.Id==SymbolRegistry.HeritageFlag);
+        if (vote?.Verdict==MotifVerdict.Rejected) return historical ? HeritageRefusal : LocalRefusal;
+        if (vote?.Verdict!=MotifVerdict.Accepted || _world.GroundIdOf(fixture)!=vote.Ground)
+            return historical ? HeritageReview : LocalReview;
         if (vote.Motion==MotifMotion.Civic && _world.Decision(owner)?.SettledPosition!=PolicyPosition.Against)
             return LocalMandate;
         if (_world.ProgrammeDays(vote,_world.CurrentDate)>0 && fixture.Date.DayNumber-_world.CurrentDate.DayNumber<days+1) return LocalDeadline;

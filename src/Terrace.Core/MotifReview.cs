@@ -49,7 +49,7 @@ public sealed record MotifReview(OrganizationId Owner,FixtureId Fixture,VenueId 
             .OfType<SymbolRecord>().Distinct().ToArray();
     }
     public static bool NeedsVote(SymbolRecord[] marks) =>
-        marks.Any(p=>p.Kind==SymbolKind.Country) ||
+        marks.Any(p=>p.Kind==SymbolKind.Country || p.Id==SymbolRegistry.HeritageFlag) ||
         marks.Any(p=>p.Kind is SymbolKind.Historical or SymbolKind.Cultural or SymbolKind.Regional) &&
         marks.Any(p=>p.Kind is SymbolKind.Club or SymbolKind.Organization);
 
