@@ -47,6 +47,17 @@ func capacity(before:Dictionary)->bool:
             final.filter(func(f):return f.Id.begins_with("8d000000-0003")).size()==30 and
             final.filter(func(f):return f.Id.begins_with("8d000000-0004")).size()==18,
             "Wrong Lana pool label, carry or number of games"):return false
+    var plot:=node("country-route-plot") as Control
+    var ticket:=node("season-trip-ticket") as Control
+    var action:=node("season-away-action") as Button
+    var left:=node("regional-journeys") as Control
+    var right:=node("world-match-column") as Control
+    if not check(plot!=null and ticket!=null and left!=null and right!=null and action!=null and
+        ticket.get_parent()==left and ticket.is_ancestor_of(action) and ticket.is_visible_in_tree() and
+        plot.get_global_rect().end.y<=ticket.global_position.y and ticket.get_global_rect().end.x<=right.global_position.x+1 and
+        ticket.get_global_rect().end.y>=right.get_global_rect().end.y-4 and
+        final.any(func(g):return g.Id==action.get_meta("fixture_id","") and g.AwayClubId==us),"Stale or displaced regional away ticket"):return false
+    print("REGIONAL TICKET ",root.size," map=",plot.size," left=",left.size," right=",right.size)
     if not await capture_folio("02-section.png",rebound) or not await click("campaign-save-command",true):return false
     var saved:=read_slot()
     if not check(after.Seasons==saved.Seasons and after.Fixtures==saved.Fixtures and draws.call(saved)==records,

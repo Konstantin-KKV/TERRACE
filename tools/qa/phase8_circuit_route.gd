@@ -165,6 +165,8 @@ func run() -> void:
         return
     if not await click("nav-world",true):return
     for tick in 6:await process_frame
+    var booked:=find_button("season-away-action",true)
+    var before_city:String="" if booked==null else booked.get_meta("fixture_id","")
     var find := named_control("atlas-find") as LineEdit
     if not check(find != null and find.is_visible_in_tree(),"Atlas unavailable"):return
     find.grab_focus()
@@ -178,6 +180,10 @@ func run() -> void:
     for tick in 6:await process_frame
     var link := named_control("atlas-registration") as Label
     if not check(link != null and link.is_visible_in_tree() and link.text.contains(choose("fictional circuit","вымышленная лига") if by_region or ba or es or channel or rivers else choose("fictional clubs","вымышленные клубы") if de or rs else choose("Football Union","Футбольный союз")),"Missing association after changing cities"):return
+    if channel or rivers:
+        var still:=find_button("season-away-action",true)
+        if not check(not before_city.is_empty() and still!=null and still.get_meta("fixture_id","")==before_city and
+            named_control("regional-journeys").is_ancestor_of(still),"City switch lost the club ticket"):return
     if not await capture("06-atlas.png"):return
     if rivers:
         var team:=("Tezgjahu" if lower else "Oborri" if other else "Daktilografi") if alb else ("Bora" if lower else "Kulla" if other else "Shtypshkronja")

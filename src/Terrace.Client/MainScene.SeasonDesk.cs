@@ -17,9 +17,25 @@ public partial class MainScene
         _atlasSide.MoveChild(_seasonDesk, 0);
     }
 
+    // A regional map and its ticket form one column. Keep the link attached
+    // to the selected club when only the inspected city changes.
+    private void DockAwayTicket()
+    {
+        if(!IsInstanceValid(_awayTicketDock) || !IsInstanceValid(_fixturePrintDock)) return;
+        bool mapped=_atlasLeagueColumn.Visible && IsInstanceValid(_routePlot) &&
+            _routePlot.GetParent()==_atlasLeagueSheet;
+        var target=mapped ? _atlasLeagueColumn : _fixturePrintDock;
+        if(_awayTicketDock.GetParent()!=target) _awayTicketDock.Reparent(target,false);
+    }
+
     private void RefreshSeasonDesk()
     {
         if (_seasonDesk is null) return;
+        if(IsInstanceValid(_awayTicketDock) && _awayTicketDock.GetParent()==_atlasLeagueColumn)
+        {
+            _atlasLeagueColumn.RemoveChild(_awayTicketDock);
+            _awayTicketDock.QueueFree();
+        }
         ClearChildren(_seasonDesk);
         _seasonDeskLead = null;
         var group = GetSelectedOrganization();
@@ -78,7 +94,11 @@ public partial class MainScene
         }
         else EditorialLabel(sheet, FanzineCopy("No club fixture scheduled", "Матчи клуба пока не назначены"), 27, TerracePlanView.Stock);
 
-        var stub = DocumentSurface(spread, "ticket", Sheet, 1f, 14, 8);
+        _fixturePrintDock=spread;
+        _awayTicketDock=new VBoxContainer { Name="season-trip-ticket",SizeFlagsHorizontal=SizeFlags.ExpandFill };
+        spread.AddChild(_awayTicketDock);
+        DockAwayTicket();
+        var stub = DocumentSurface(_awayTicketDock, "ticket", Sheet, 1f, 14, 8);
         stub.AddThemeConstantOverride("separation", 3);
         if (away is null)
             OverviewLabel(stub, FanzineCopy("No away date in the club calendar.", "В календаре клуба нет назначенного выезда."), 19, Ink);

@@ -48,7 +48,7 @@ public partial class MainScene
                 26,TerracePlanView.Stock);
             _routePlot = new GroundDirectoryMap
             {
-                Name = "country-route-plot", CustomMinimumSize = new Vector2(0,320), SizeFlagsHorizontal = SizeFlags.ExpandFill,
+                Name = "country-route-plot", SizeFlagsVertical=SizeFlags.ExpandFill, CustomMinimumSize = new Vector2(0,320), SizeFlagsHorizontal = SizeFlags.ExpandFill,
                 TooltipText = BiographyText("City centres · select a dot, zoom with the wheel or use Page Up / Down",
                     "Центры городов · выберите точку, масштабируйте колёсиком или листайте Page Up / Down")
             };

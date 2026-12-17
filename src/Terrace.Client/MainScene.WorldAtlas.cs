@@ -37,6 +37,9 @@ public partial class MainScene
         _atlasNextTicket.Visible=_atlasLayer!=AtlasLayer.Groups || _atlasFixtureId==null ||
             _seasonDeskLead==null || _seasonDeskLead.GetMeta("fixture_id","").AsString()!=_atlasFixtureId.Value.Value.ToString();
     }
+    private VBoxContainer _atlasLeagueColumn = null!;
+    private VBoxContainer _awayTicketDock = null!;
+    private VBoxContainer _fixturePrintDock = null!;
     private Label _atlasFixtureTitle = null!;
     private Label _atlasFixtureDetail = null!;
     private Button _atlasFixtureButton = null!;
@@ -126,8 +129,12 @@ public partial class MainScene
         _atlasDepartures = new VBoxContainer { Name = "atlas-departures" };
         _atlasPlot.AddChild(_atlasDepartures);
         _atlasView.SetMap(PilotAtlasData.Bounds, PilotAtlasData.Land);
-        _atlasLeagueSheet = Panel(spread, (StyleBox)TerraceKitArt.Skin("panel_dark", 16) ?? PlanSpreadStyle(), 2.45f);
-        ((Control)_atlasLeagueSheet.GetParent()).Hide();
+        _atlasLeagueColumn = new VBoxContainer { Name="regional-journeys", Visible=false,
+            SizeFlagsHorizontal=SizeFlags.ExpandFill, SizeFlagsStretchRatio=2.45f };
+        _atlasLeagueColumn.AddThemeConstantOverride("separation",8);
+        spread.AddChild(_atlasLeagueColumn);
+        _atlasLeagueSheet = Panel(_atlasLeagueColumn, (StyleBox)TerraceKitArt.Skin("panel_dark", 16) ?? PlanSpreadStyle(), 1f);
+        ((Control)_atlasLeagueSheet.GetParent()).SizeFlagsVertical = SizeFlags.ExpandFill;
 
         // The inspector reads as a filed sheet beside the map: burgundy spine, city, then what the campaign records there.
         var inspector = new PanelContainer
@@ -375,8 +382,9 @@ public partial class MainScene
         var foreign = _atlasDirectoryCities.Contains(city);
         _atlasPlot.Visible = _atlasView.Visible = !foreign;
         _atlasLayerLegend.Visible = _atlasPlot.Visible;
-        ((Control)_atlasLeagueSheet.GetParent()).Visible = foreign;
+        _atlasLeagueColumn.Visible = foreign;
         if (foreign) BuildAtlasLeagueSheet(_world.Cities[city.Ids.Single()].CountryId);
+        DockAwayTicket();
 
         foreach (var key in new[] {"atlas-zoom-in","atlas-zoom-out","atlas-zoom-reset"})
             if (_atlasRoot.FindChild(key,true,false) is Button zoom) zoom.Disabled = foreign && _routePlot == null;
