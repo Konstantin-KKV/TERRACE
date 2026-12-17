@@ -280,3 +280,7 @@ Choose Bosnia and Herzegovina and search for Mostar. Start with Druga obala or S
 Start in Mostar with Druga obala and choose Mirna Pehar. In Profile, choose optional cultural descriptions. Use the private and public controls independently of citizenship and faith. Visit the print table on a free Wednesday. Keep one memory to yourself, or spend four on a second voice if both people agree. You can still simply fold programmes or go home.
 
 Switch to the organization to book a story evening in the next six weeks. Confirm the cost and attendance forecast. Look for the programme in the museum after the evening. Return to your meeting in the personal diary. Compare a second play as Toni Zukić with Stara slova, keeping only the notebook. Try a shift with only one witness in Sarajevo.
+
+### Follow the interviewee
+
+Open Council → Group register → Membership. Select Maja Ivanković and Nermin Selak in Druga obala. Check their different descriptions and illustrations. Start a personal career as Mirna Pehar and compare the person actually present on Wednesday with the membership sheet. The same words should appear when the local illustration kit is unavailable.

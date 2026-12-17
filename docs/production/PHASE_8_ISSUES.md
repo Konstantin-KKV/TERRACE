@@ -113,3 +113,4 @@ One fictional pilot has a fully signed cultural and civic print comparison. Othe
 - Other regions still need equivalent sourcing and local decisions. Pack migration covered five synthetic careers. Existing public decisions do not infer any player's view.
 - The four-club feeder and game dates are fictional. More regional history, identity choices and art coverage remain. No claims of real appearance, supporter affiliation or likeness rights.
 - 79e825c · Local interview choices cover five fictional groups. The archive has nine authored first-person texts. Further towns, longer interviews and multi-year editorial changes remain open. Other characters do not yet have full independent life records.
+- fd6d0b6 · All current Neretva opening files have an internal illustration. The low-angle series has too little variety in viewpoint and age. Initials remain the deliberate fallback without the approved local development files.

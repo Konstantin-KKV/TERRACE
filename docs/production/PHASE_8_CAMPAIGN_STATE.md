@@ -321,3 +321,7 @@ The registers have 169 implemented (104 scoped passes and 65 to recheck), 558 pa
 ## Through 79e825c
 
 245 implemented (184 scoped passes and 61 to recheck), 531 partial, 13 missing and one blocked. 1,529 tests passed. Neretva interviews now reach the diary and the actual programme after attendance. Next verify recurring local portraits across all 14 groups.
+
+## Through fd6d0b6
+
+245 implemented (184 scoped passes and 61 to recheck), 531 partial, 13 missing and one blocked. 1,530 tests passed. Recovered f65dd41 separately and reran its 1,529 tests. Next integrate time-limited civilian jobs with payroll and travel conflicts.

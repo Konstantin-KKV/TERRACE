@@ -597,3 +597,5 @@ V541 · Two versioned editions feed shared governance, event and save logic. Con
 V011 and V563 · Added 14 fictional teams in Bosnia and Herzegovina. Keep distinct biographies, club cultures and language choices independent of demographics, with consequences through existing workshop activities.
 
 V563 now includes [personal testimony](../qa/PHASE_8_NERETVA.md) in both Mostar and Sarajevo groups and in Banja Luka. Preserve individual permissions, financial separation and the two-witness condition when extending the city catalogue.
+
+V021 and V366 include all 56 Neretva founders, [optional local artwork and the member disclosure check](../qa/PHASE_8_NERETVA.md). V436 is next for work outside football.
