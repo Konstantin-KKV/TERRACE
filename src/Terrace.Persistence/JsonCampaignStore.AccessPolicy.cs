@@ -4,8 +4,14 @@ namespace Terrace.Persistence;
 
 public sealed partial class JsonCampaignStore
 {
+    private static bool IncludesGateReview(WorldState world) => world.ClubTransitions.Any(
+        t=>t.AccessReviews?.Any(h=>h?.Decision?.Indicators?.Gate!=null)==true);
+
     private static void ValidateAccessPolicy(WorldState world, int version)
     {
+        var gates=IncludesGateReview(world);
+        if(gates && version<GateReviewVersion || !gates && version==GateReviewVersion)
+            throw new InvalidDataException("Gate review does not match the save version.");
         var any = world.ClubTransitions.Any(p => p.AccessReviews != null);
         if (version < AccessPolicyFormatVersion && any || version == AccessPolicyFormatVersion && !any)
             throw new InvalidDataException("Stadium consultations do not match the campaign format.");
@@ -53,8 +59,7 @@ public sealed partial class JsonCampaignStore
                 if (hearing.Decision is not { } ruling) continue;
                 if (world.DecideAccess(policy, hearing, ruling.Record) != (ruling with { Implemented = null }))
                     throw new InvalidDataException("A stadium ruling is inconsistent with the dated record and seed.");
-                Link(ruling.Record, AccessInquiry.Adopted, ruling.AdoptedOn, policy.Id.Value, policy.CountryId.Value,
-                    hearing.Record.Value, ruling.Predecessor.Value);
+                Link(ruling.Record, AccessInquiry.Adopted, ruling.AdoptedOn, ruling.Sources(policy,hearing));
                 if (ruling.Implemented is { } applied)
                     Link(applied, AccessInquiry.Applied, ruling.EffectiveOn, policy.Id.Value, policy.CountryId.Value, ruling.Record.Value);
             }

@@ -81,7 +81,7 @@ public sealed partial class CampaignSimulator
         var ruling = _world.DecideAccess(policy, hearing, new EventId(_world.NextDeterministicGuid()));
         _world.History.Add(new HistoricalEvent(ruling.Record, date, AccessInquiry.Adopted,
             $"Fictional association · {ruling.Ruling} · {ruling.After} from {ruling.EffectiveOn:yyyy-MM-dd}.",
-            [policy.Id.Value, policy.CountryId.Value, hearing.Record.Value, ruling.Predecessor.Value]));
+            ruling.Sources(policy,hearing)));
         reviews[^1] = hearing with { Decision = ruling };
     }
 }

@@ -11,12 +11,21 @@ public enum AccessClimate { Deliberate, Standard, Volatile }
 
 public sealed record AccessSubmission(OrganizationId Organization, MatchdayPlanId Plan, DateOnly On, EventId Record);
 
-public sealed record AccessIndicators(int Attendance, int Unserved, decimal Spent, int Protests, int Submissions);
+public sealed record AccessIndicators(int Attendance, int Unserved, decimal Spent, int Protests, int Submissions)
+{
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public GateReceipts? Gate { get; init; }
+}
 
 public sealed record AccessDecision(AccessScope Before, AccessScope After, AccessRuling Ruling,
     DateOnly AdoptedOn, DateOnly EffectiveOn, DateOnly? RevisitOn, EventId Record, EventId PolicyId,
     EventId Predecessor, AccessIndicators Indicators)
 {
+    public Guid[] Sources(ClubTransition policy,AccessInquiry hearing) =>
+        Indicators?.Gate is { } gate
+        ? [policy.Id.Value,policy.CountryId.Value,hearing.Record.Value,Predecessor.Value,gate.Seal]
+        : [policy.Id.Value,policy.CountryId.Value,hearing.Record.Value,Predecessor.Value];
+
     public int DeferredCycles { get; init; }
     public EventId? Implemented { get; init; }
 }
@@ -63,7 +72,9 @@ public static class AccessReview
         var strain = (int)Math.Min(18, 18L * inputs.Unserved / Math.Max(1L, (long)inputs.Attendance + inputs.Unserved));
         var voices = Math.Min(8, inputs.Submissions * 4) + Math.Min(8, inputs.Protests * 2);
         var cost = inputs.Unserved == 0 ? 0 : (int)Math.Min(6m, inputs.Spent / 100m);
-        var relief = strain + voices + cost + Math.Clamp(days / 730, 0, 7);
+        // Refund pressure is bounded relative to the small observed sample.
+        // An admitted independent visitor restores one visit, never a group signature.
+        var relief = strain + voices + cost + Math.Clamp(days / 730, 0, 7) + (inputs.Gate?.Pressure() ?? 0);
         var continuity = hearing.Climate switch { AccessClimate.Deliberate => 190, AccessClimate.Volatile => 22, _ => 75 };
         // Institutions vary in resistance to change, even for equal attendance records.
         var inertia = Draw(seed, country, DateOnly.MinValue, 0, 65);
@@ -235,8 +246,12 @@ public sealed partial class WorldState
                 && f.Kind != FootballFixtureKind.NationalFriendly && CountryOf(f)?.Id == policy.CountryId)
             .Select(f => f.Id).ToHashSet();
         var plans = MatchdayPlans.Where(p => p.Outcome != null && games.Contains(p.FixtureId)).ToArray();
-        return new AccessIndicators(plans.Sum(p => p.Outcome!.Attendance), plans.Sum(p => p.Outcome!.LeftBehind.Count),
+        // Pre-157 decisions retain their original calculation during replay.
+        var gate=hearing.Decision is not null && hearing.Decision.Indicators?.Gate==null ? null :
+            GateReceipts.Read(this,policy,end,games);
+        return new AccessIndicators(plans.Sum(p => p.Outcome!.Attendance)+(gate?.Independent ?? 0),
+            plans.Sum(p => p.Outcome!.LeftBehind.Count),
             plans.Sum(p => p.Cost), policy.Boycotts.Where(b => games.Contains(b.FixtureId)).Sum(b => b.Result?.Participation.Count ?? 0),
-            hearing.Submissions.Count);
+            hearing.Submissions.Count) {Gate=gate};
     }
 }

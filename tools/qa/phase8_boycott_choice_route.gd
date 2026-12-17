@@ -1,4 +1,4 @@
-extends "phase73_balance_route.gd"
+extends "phase8_gate_review.gd"
 
 func contribution(before:Dictionary)->bool:
     var alone:=OS.get_cmdline_user_args().has("--independent")
@@ -41,5 +41,6 @@ func contribution(before:Dictionary)->bool:
     if not check(line!=null and int(node("home-book-summary").get_meta("attended"))==marks.size() and
         (alone or choose("Chose to stay away","Решение не идти") in line.text),"Profile confused absence and denial"):return false
     if not await capture_folio("03-history.png",node("home-book-season")):return false
+    if OS.get_cmdline_user_args().has("--review") and not await gate_review(false,alone):return false
     print("GODOT BOYCOTT CHOICE PASS ",choose("EN","RU")," ",root.size," inside=",marks.size()," abstain=",count," group=1 reload=2")
     return true

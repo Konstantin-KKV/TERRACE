@@ -29,9 +29,31 @@ public partial class MainScene
         _ => BiographyText("No change", "Без изменений")
     };
 
-    private string AttendanceBrief(AccessIndicators data) =>
-        BiographyText($"Last year · {data.Attendance} attended · {data.Unserved} stayed home · groups spent {Money(data.Spent)} · submissions {data.Submissions}",
-            $"За год · пришли {data.Attendance} · остались дома {data.Unserved} · группы потратили {Money(data.Spent)} · обращений {data.Submissions}");
+    private string AttendanceBrief(ClubTransition policy,AccessInquiry review,AccessIndicators data)
+    {
+        var days=review.DecisionOn.DayNumber-policy.TransferOn.DayNumber;
+        var line=BiographyText(
+            $"Last year · visits {data.Attendance} · missed group places {data.Unserved} · group costs {Money(data.Spent)}",
+            $"За год · проходов {data.Attendance} · не пришли с группой {data.Unserved} · расходы групп {Money(data.Spent)}");
+        line+=BiographyText(
+            $"\nDays since introduction {days} · boycott participants {data.Protests} · submissions {data.Submissions}",
+            $"\nС начала проверки {days} дн. · участников бойкота {data.Protests} · обращений {data.Submissions}");
+        if(data.Gate is { } g)
+        {
+            line+=BiographyText(
+                $"\nHome tickets on record · alone {g.Independent} · with a group {g.Shared} · unused {g.Unused} · returned {g.Returned}",
+                $"\nУчтённые домашние билеты · отдельно {g.Independent} · с группой {g.Shared} · не использовано {g.Unused} · сдано {g.Returned}");
+            line+=BiographyText(
+                $"\nPaid {Money(g.Charged)} · refunded {Money(g.Credits)} · retained {Money(g.Retained())}",
+                $"\nОплачено {Money(g.Charged)} · возвращено {Money(g.Credits)} · осталось у клуба {Money(g.Retained())}");
+            if(g.Credits>0)
+                line+=BiographyText("\nRefunds strengthened the case for easing the rules.",
+                    "\nВозвраты стали доводом в пользу смягчения правил.");
+        }
+        if(_world.CivicOn(policy.CountryId,review.OpenedOn) is { } agenda)
+            line+="\n"+CivicAgenda(agenda);
+        return line;
+    }
 
     private string RulingText(ClubTransition policy, AccessDecision decision) =>
         AccessRulingLabel(decision.Ruling) + "   /   " + MatchDate(decision.EffectiveOn) + "   ·   " +
@@ -53,7 +75,7 @@ public partial class MainScene
                     "   ·   " + MatchDate(plan.Outcome.ResolvedOn) + "   ·   " + Money(plan.Cost);
             }
             if (entry.Decision is not { } ruling) continue;
-            if (ruling.Record == record) return heading + RulingText(policy, ruling) + "\n" + AttendanceBrief(ruling.Indicators);
+            if (ruling.Record == record) return heading + RulingText(policy, ruling) + "\n" + AttendanceBrief(policy,entry,ruling.Indicators);
             if (ruling.Implemented == record)
                 return heading + BiographyText("In force · ", "Действует · ") + AccessScopeLabel(ruling.After, policy);
         }
@@ -105,7 +127,7 @@ public partial class MainScene
             link.AutowrapMode = TextServer.AutowrapMode.WordSmart;
             link.SetMeta("source", decision.Record.Value.ToString());
             link.SetMeta("effective", decision.Implemented != null);
-            OverviewLabel(notice, AttendanceBrief(decision.Indicators), 17, MutedInk);
+            OverviewLabel(notice, AttendanceBrief(policy,hearing,decision.Indicators), 17, Ink).Name="access-attendance";
             if (decision.Implemented == null)
                 OverviewLabel(notice, BiographyText("Until then, current rules apply. Check your paid outings.",
                     "До этой даты действуют прежние правила. Проверьте оплаченные матчи."), 17, Burgundy);

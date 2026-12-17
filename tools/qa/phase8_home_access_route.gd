@@ -1,4 +1,4 @@
-extends "phase73_balance_route.gd"
+extends "phase8_gate_review.gd"
 
 func contribution(before:Dictionary)->bool:
     var price:=13 if OS.get_cmdline_user_args().has("--pass-refund") else (20 if OS.get_cmdline_user_args().has("--card-refund") else 22)
@@ -58,5 +58,6 @@ func contribution(before:Dictionary)->bool:
             int(node("home-book-summary").get_meta("held"))==0 and ("+"+str(price)) in node("home-date-"+game).text and
             (node("home-book-purchase")!=null)==(price==13),"Profile lost refund or printed a stamp"):return false
         if not await capture_folio("03-history.png",node("home-book-season")):return false
+    if OS.get_cmdline_user_args().has("--review") and not await gate_review(true,false):return false
     print("GODOT HOME ACCESS PASS ",choose("EN","RU")," ",root.size," credit=",price," stamps=0 reload=2")
     return true
