@@ -260,3 +260,4 @@ This history records exact implementation revisions in subsequent evidence commi
 | bae09c9 | [Carmel pools](../qa/PHASE_8_CARMEL.md) | 423 + 1,292 tests, 18 observer checks and eight native passes |
 | 87aa46f | [Three Carmel print tables](../qa/PHASE_8_CARMEL.md) | 423 + 1,299 tests, 18 observer checks, 6 native runs |
 | 71f8528 | [Reading versus rehearsal](../qa/PHASE_8_CARMEL.md) | 423 + 1,305 tests, 18 observer checks, 6 native runs |
+| 4117235 | [The Várzea draw and derby bus](../qa/PHASE_8_VARZEA.md) | 423 + 1,311 tests, 18 observer checks, 12 native runs |

@@ -448,3 +448,7 @@ Choose Tamar Naveh in Haifa, Dalia Daher in Sakhnin or Nour Salim in Nazareth. E
 ### Take both sheets to practice
 
 Use Tamar in Haifa. Give her Hebrew and ask Samir for help proofreading on Wednesday. On Thursday check the terms and bring both sheets to training. Return to group mode and compare the cultural programme with the local five-a-side cup. Check the estimated place against the souvenir. In another run hold the reading first and check that the second Thursday disappears.
+
+### Two budgets on derby day
+
+Start with Banco Comprido in Porto Alegre. Reserve a group coach for the trip across town. As Noemi compare her ticket prices, health thresholds and available hours five days before the derby. Buy a seat, save, reopen and inspect both balances. Play past the fixture and find the individual and group outcomes. Later in the year watch second division places three through six and check that winning a tie precedes entry in the new table.

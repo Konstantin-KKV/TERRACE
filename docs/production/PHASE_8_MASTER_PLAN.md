@@ -681,3 +681,5 @@ V172 extends the split mechanism to both divisions with independent dates and lo
 V173 connects three tables to careers and museum testimony. Next give the Haifa handout a competing use in training.
 
 V174 closes the scoped Carmel profile. Next research the Brazilian calendar and distinguish league standings, promotion play and local supporter practices.
+
+V175 starts Wave C with Brazil. Next add the four documented local situations and test consent and personal spending against group action. Keep other Wave C regions and North Africa open.
