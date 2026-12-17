@@ -234,3 +234,4 @@ This history records exact implementation revisions in subsequent evidence commi
 | cf46099 | [Race for sixth](../qa/PHASE_8_FIRTH_LOUGH.md) | 420 + 1,169 tests, 17 observer checks and eight native runs |
 | 419a9d6 | [Public charter language](../qa/PHASE_8_FIRTH_LOUGH.md) | 422 + 1,169 tests, 17 observer checks, 14 native passes |
 | 921cc6a | [Consent, lists and separate readings](../qa/PHASE_8_FIRTH_LOUGH.md) | 422 + 1,175 tests, 17 observer checks, 14 native passes |
+| 383ee96 | [Drini and Lana](../qa/PHASE_8_DRINI_LANA.md) | 422 + 1,181 tests, 17 observer checks, 20 native passes |

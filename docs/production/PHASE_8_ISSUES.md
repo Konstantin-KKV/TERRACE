@@ -129,3 +129,4 @@ One fictional pilot has a fully signed cultural and civic print comparison. Othe
 - Atlas repeats the association area and shows original EN principles in RU. These are visible in the section transition review.
 - Resolved missing translations for the packaged public terms and repeated territory labels. User-written terms remain in the language supplied.
 - Four tables have authored voices. Other founder descriptions remain optional. Distinct Belfast reading dates were tested in simulation. The native run had both readers present. The regional accounts still need independent cultural review.
+- The atlas leaves a large dark area below a short map on longer fixture pages. Drini and Lana have fictional feeder sizes and no cross-border traffic. Regional testimony still pending.

@@ -344,3 +344,7 @@ Start in Glasgow or Belfast. Find Perth or Larne in the atlas. Scroll below the 
 ### Follow the two half-programmes
 
 Start at Belfast Shuttle as Orla Kane and attend the print table on 15 July. Buy two separate slips. Switch to the group calendar and book a story evening. Compare the archive and personal diary after the event. In Glasgow repeat as Eilidh Mason with the shopping list and a food drive. Expect only a count of the extra bags in the museum. Try the other two tables for a private entry.
+
+### Follow the split
+
+Open a Kosovo career and try Priština or Prishtinë, then Peć in the city search. Open a separate Albanian campaign. Follow the club before and after the 27th round in March. The top six gain ten games. The other four gain nine. Check the half-point rule and save and reload after the draw.

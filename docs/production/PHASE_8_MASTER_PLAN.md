@@ -629,3 +629,5 @@ V146 · Two actual spring transitions and retrospective pressure. Next unify RU 
 V147 · Public charters now share a translation helper in the register and the relationship dossier. Preserve original terms when editing. Next use the existing workshop consent model in the two new cities.
 
 V148 · Glasgow and Belfast histories now affect real group events under explicit permission. P8-564 and P8-565 have a scoped local pass. Next add regional careers alongside the existing Serbian league.
+
+V149 · P8-568 progressed from missing to partial. Two more regional starts with separate football registers and time-dependent standings. Next repair the map gutter and add voluntary personal and cultural distinctions.

@@ -385,3 +385,7 @@ The registers have 169 implemented (104 scoped passes and 65 to recheck), 558 pa
 ## Through 921cc6a
 
 258 implemented (205 scoped passes and 53 to recheck), 522 partial, nine missing and one blocked. 1,597 tests passed. Next cover P8-568 with separate territorial labels, football associations and distinct season rules.
+
+## Through 383ee96
+
+258 implemented (205 scoped passes and 53 to recheck), 523 partial, eight missing and one blocked. 1,603 tests passed. Next repair the regional atlas gap and connect local voices in the three settings.
