@@ -663,3 +663,5 @@ V163 · P8-570 passes its regional pilot. Maintain a human review item for all o
 V164 · Pilot P8-578 passes for story evenings. Keep wider awards, surviving offshoots and political charters separate. Continue Turna's travel decision and long-term budget evidence.
 
 V165 gives a party one affordable, irrevocable allocation on a short-notice road playoff trip. Follow with researched Ukrainian football memory, institutional change and civic participation in a fictional campaign.
+
+V166 opens Vatra with separate club origin and host, two tables and two ties. Check three voluntary interview tables, their civic choices, historical credits and the independent identities of players next.

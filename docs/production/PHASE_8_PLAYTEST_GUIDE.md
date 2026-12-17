@@ -412,3 +412,7 @@ Hold two story evenings and file the programmes. After a long gap, inspect the n
 ### Send one member to the playoff
 
 In a Turna playoff away by road, compare the block and the single seat in the programme. The right column names who would travel. Confirming one seat uses the only group booking. After the match, open the programme again and compare the named attendees with the debit, the result and the album. Replay from before payment and leave the trip unbooked to compare.
+
+### Vatra · two addresses
+
+Start Ukraine. Search Львів then Донецьк. Check that Дві адреси meets in Lviv. Search for Луцьк in the match atlas and inspect the trip from Lviv. In a separate career select Після дзвінка in Kyiv to start in the lower league. Follow the first two places and the two pairs in May. After 27 May, open both legs in the world calendar. Advance beyond 31 May and compare the totals with the new divisions after reloading.

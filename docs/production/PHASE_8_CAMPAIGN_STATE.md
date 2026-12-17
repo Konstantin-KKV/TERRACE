@@ -453,3 +453,7 @@ The registers have 169 implemented (104 scoped passes and 65 to recheck), 558 pa
 ## Through 361a9c3
 
 268 implemented (215 scoped passes and 53 to recheck), 515 partial, six missing and one blocked. 1,670 tests passed. Continue with the remaining regional contexts starting with P8-571.
+
+## Through 1491996
+
+268 implemented (215 scoped passes and 53 to recheck), 516 partial, five missing and one blocked. 1,677 tests passed. Next connect individual testimony, consent and civilian participation to this opening.
