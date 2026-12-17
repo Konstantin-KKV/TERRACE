@@ -352,3 +352,7 @@ Open a Kosovo career and try Priština or Prishtinë, then Peć in the city sear
 ### Follow the club while inspecting a city
 
 With the league table open, switch between the home city and another ground. Scroll to the bottom of the map. The ticket should still belong to the selected group and its next away date. Compare its action and amount to the corresponding group journey.
+
+### Two editors
+
+Open the Pristina, Belgrade or Tirana individual career and go to the print table. Check the languages and personal hours before reserving. Keep the two original passages, reload and schedule a story evening in group mode. Check both readers in the museum. Try the less expensive solo version with a spare hour and both languages.
