@@ -501,3 +501,7 @@ The registers have 169 implemented (104 scoped passes and 65 to recheck), 558 pa
 ## Through e4c3910
 
 272 implemented (221 scoped passes and 51 to recheck), 516 partial, one missing and one blocked. 1,750 tests passed. Next use the selected North African research for Zellij.
+
+## Through 8a5b444
+
+272 implemented (221 scoped passes and 51 to recheck), 517 partial, zero missing and one blocked. 1,761 tests passed. Next connect local publishing choices to the new careers. A partial row still carries outstanding work.

@@ -687,3 +687,5 @@ V175 starts Wave C with Brazil. Next add the four documented local situations an
 V176 rechecks P8-053/594. Next exercise the difference between cooperating across a derby and endorsing a group, with two independently paid attendance lists.
 
 V177 closes the scoped derby comparison. Next implement P8-016 with a separately researched Moroccan register and keep remaining global work open.
+
+V178 opens a first playable North African register. P8-016 remains partial. Next add local testimony and a choice with consequences for a future visit.

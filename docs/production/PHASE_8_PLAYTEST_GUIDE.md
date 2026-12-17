@@ -460,3 +460,7 @@ In Porto Alegre start with Noemi. Add Portuguese and visit on Wednesday 15 July.
 ### Two scarves
 
 At either Porto Alegre print table choose the invitation instead of publishing both accounts. Follow it to the September derby. Confirm the group booking, watch the other party make its own decision and compare the programme before and after the game. Repeat with a withdrawal. The two personal ties and next meeting change only if both arrive. Check that the transcript stays in the journal.
+
+### Two routes to the top
+
+Choose Zellij and try both Rabat clubs. Compare the trip across town to the rail corridor from Casablanca. Load a late May campaign. Open the two fixtures under each tie in the atlas. For 1–0 at home followed by 4–3 away, the visiting scorer wins the 4–4 tie. Check the division on the next calendar. Equal away goals instead require a shootout.
