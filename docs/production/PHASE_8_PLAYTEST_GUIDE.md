@@ -376,3 +376,7 @@ Open the Railway Terrace dossier, meet and approve the 150 advance. Wait five we
 ### Two trips from Frankfurt
 
 Use the rail and coach slots from TERRACE_QA_BYLINE_OUT. Open the Belgrade partner on the exchanges page. One rail traveller missed the match. The group can accept a separate issue or use its majority. After a week check the third reading, friendship and dated objection. Compare with the coach slot.
+
+### Try the island
+
+Select Mesaoria, Keras or Two Tables. Search for Lefkoşa or Πύλα and browse Paphos. Return to your own away game and compare four scheduled seats with a charter. Check the bill again after reload. Follow the table through March and May.

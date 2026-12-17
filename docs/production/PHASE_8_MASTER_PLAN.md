@@ -645,3 +645,5 @@ V154 · Signed public readings now connect remote clubs through witnesses in two
 V155 · The two pilot groups can share a depot shift without signing a common account. Continue with electoral minorities on international publications and a second fifty-year replay.
 
 V156 · The latest trip and personal contacts affect credit in linked campaigns. Follow with the Cyprus calendar, local transport, multilingual projects and derby histories.
+
+V157 adds a multi-season island circuit, atlas, personal fares and shared travel. Next verify voluntary cultural self-descriptions, mixed editorial choices and the historical Nicosia rivalry.

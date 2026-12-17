@@ -242,3 +242,4 @@ This history records exact implementation revisions in subsequent evidence commi
 | 168b2db | [Independent letters](../qa/PHASE_8_POSTAL_READINGS.md) | 423 + 1,202 tests, 17 observer checks, 10 native runs and 5 long checkpoints |
 | f2dc108 | [The disputed drive](../qa/PHASE_8_POSTAL_READINGS.md) | 423 + 1,207 tests, 17 observer checks and 14 native runs |
 | 0e7eb5f | [Travel and minority objections](../qa/PHASE_8_POSTAL_READINGS.md) | 423 + 1,209 tests, 17 observer checks, 14 native runs and two 50-year trials |
+| 9f89d87 | [Mesaoria](../qa/PHASE_8_MESAORIA.md) | 423 + 1,212 tests, 17 observer checks, 6 post-translation native runs |

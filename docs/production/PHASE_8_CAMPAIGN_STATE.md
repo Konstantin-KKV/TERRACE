@@ -417,3 +417,7 @@ The registers have 169 implemented (104 scoped passes and 65 to recheck), 558 pa
 ## Through 0e7eb5f
 
 265 implemented (212 scoped passes and 53 to recheck), 516 partial, eight missing and one blocked. 1,632 tests passed. Next add the researched island calendar and its local identities.
+
+## Through 9f89d87
+
+265 implemented (212 scoped passes and 53 to recheck), 517 partial, seven missing and one blocked. 1,635 tests passed. Next connect local publishing to volunteered accounts in Nicosia and Pyla.
