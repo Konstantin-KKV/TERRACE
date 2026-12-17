@@ -1,0 +1,51 @@
+{
+  "schema": 1,
+  "circuit": "terrace-danube",
+  "fictional": [
+    {
+      "slot": 105,
+      "club": "10000000-0000-0008-0001-000000000005",
+      "title": "The handwriting on the tram",
+      "ru": "Почерк в трамвае",
+      "question": "The report came from Bari on the radio. Who wrote the score on the ticket?",
+      "questionRu": "Репортаж из Бари слушали по радио. Кто записал счёт на билете?",
+      "voices": [
+        {
+          "index": 0,
+          "publicCultures": [
+            "Yugoslav",
+            "Belgrade"
+          ],
+          "allowsSecondCopy": true,
+          "nationalIdentity": "Serbian",
+          "language": "Srpski",
+          "original": "У трамвају је радио крчао. После последњег пенала уписао сам резултат на полеђину карте.",
+          "memory": "The radio crackled on the tram. After the last penalty I wrote the score on the back of my ticket.",
+          "memoryRu": "В трамвае трещало радио. После последнего пенальти я записал счёт на обороте билета.",
+          "proofreader": false
+        },
+        {
+          "index": 1,
+          "publicCultures": [
+            "Serbian",
+            "Hungarian"
+          ],
+          "allowsSecondCopy": true,
+          "language": "Magyar",
+          "original": "Apám két jegyet tett el. Az egyiken az eredmény volt, a másikon a hazafelé induló utolsó villamos ideje.",
+          "memory": "Dad kept two tickets. One had the score, the other the time of the last tram home.",
+          "memoryRu": "Отец сохранил два билета. На одном был счёт, на другом — время последнего трамвая домой.",
+          "proofreader": true
+        },
+        {
+          "index": 2,
+          "publicCultures": [
+            "Belgrade"
+          ],
+          "allowsSecondCopy": false,
+          "nationalIdentity": "Serbian"
+        }
+      ]
+    }
+  ]
+}

@@ -57,7 +57,10 @@ public partial class MainScene
         var line=BiographyText(subject.Title,subject.Ru)+"   ·   "+_world.Characters[page.Host].Name;
         if(page.Partner is not { } partner) return line+BiographyText("   /   Private notebook","   /   Личная тетрадь");
         line+=" + "+_world.Characters[partner].Name+"   /   ";
-        if(page.Edition==OralEdition.Parallel)
+        if(page.Bilingual(_world) && NeighbourhoodVoices.Pair(_world,page.Host,partner) is { } pair)
+            line+=pair.Label+(page.Edition==OralEdition.CoEdited ? BiographyText(" · with "," · вычитка с ")+
+                _world.Characters[pair.Reader].Name : "")+"   /   ";
+        else if(page.Edition==OralEdition.Parallel)
             line+=NeighbourhoodVoices.JointLanguage(_world,page.Host,partner)+"   /   ";
         if(OralLeaf.Local(page.Edition))
         {
@@ -88,7 +91,7 @@ public partial class MainScene
             if(exhibit!=null && (page.Edition==OralEdition.ParcelList || page.FirstUse(_world,id)?.Id!=exhibit)) return;
             if(NeighbourhoodVoices.Public(_world,id) is not {Memory:not null} witness) return;
             var text=BiographyText("“"+witness.Memory+"”","«"+witness.MemoryRu+"»");
-            if(page.Edition==OralEdition.Parallel)
+            if(page.Edition is OralEdition.Parallel or OralEdition.CoEdited)
                 text=witness.Language+"   /   "+witness.Original+"\n"+text;
             OverviewLabel(parent,_world.Characters[id].Name+"   /   "+text,19,Ink).Name=key+part;
         }
@@ -98,6 +101,15 @@ public partial class MainScene
 
     private string LocalPrintContext(string city) => city switch
     {
+        "Beograd"=>BiographyText(
+            "In Bari in 1991 Belgrade’s Crvena zvezda won the European Cup on penalties after a goalless final.",
+            "В 1991 году в Бари белградская «Црвена звезда» выиграла Кубок европейских чемпионов по пенальти после нулевой ничьей."),
+        "Pristina"=>BiographyText(
+            "The FFK dates the opening of a separate championship to a game in Pristina on 13 September 1991.",
+            "По хронике FFK, 13 сентября 1991 года матчем в Приштине стартовал отдельный чемпионат."),
+        "Tirana"=>BiographyText(
+            "The first Albanian championship in 1930 had six teams. KF Tirana was one of them.",
+            "В первом чемпионате Албании в 1930 году среди шести команд играла «Тирана»."),
         "Glasgow"=>BiographyText(
             "Celtic grew out of relief work in the East End, among families with Irish roots. Rangers remember four young founders from 1872.",
             "У истоков «Селтика» в Ист-Энде стояла помощь бедным, в том числе семьям из Ирландии. В «Рейнджерс» помнят четырёх юношей, основавших клуб в 1872 году."),
@@ -141,7 +153,26 @@ public partial class MainScene
         {
             var name=_world.Characters[partner].Name;
             Choice(shared,BiographyText("Two voices · −","Два голоса · −")+Money(shared.Fee));
-            if(NeighbourhoodVoices.JointLanguage(_world,visit.Host,partner) is { } lang)
+            if(NeighbourhoodVoices.Pair(_world,visit.Host,partner) is { } pair)
+            {
+                var reader=_world.Characters[pair.Reader].Name;
+                var own=_simulator.InterviewOffer(OralEdition.Parallel);
+                var sharedProof=_simulator.InterviewOffer(OralEdition.CoEdited);
+                if(own!=null || sharedProof!=null) row=Columns(desk,8);
+                if(own!=null)
+                    Choice(own,pair.Label+BiographyText(" · +1h · −"," · +1 ч · −")+Money(own.Fee));
+                if(sharedProof!=null)
+                    Choice(sharedProof,BiographyText("Proofread with ","Вычитать с ")+reader+" · −"+Money(sharedProof.Fee));
+                var help=sharedProof==null ?
+                    BiographyText($"{reader} can proofread the {pair.ReaderText} original. You need {pair.EditorText} for the other page.",
+                        $"{reader} берёт на себя текст на языке {pair.ReaderText}. Для второй страницы нужен {pair.EditorText}.")
+                    : own==null ? BiographyText($"To work alone you also need {pair.ReaderText} and one more hour.",
+                        $"Для самостоятельной вычитки нужны ещё {pair.ReaderText} и один час.")
+                    : BiographyText("Both copies keep the original words. Sharing the proof saves you one hour.",
+                        "В обоих вариантах сохранятся оригиналы. Совместная вычитка сэкономит вам час.");
+                OverviewLabel(desk,help,17,MutedInk).Name="city-proof-terms";
+            }
+            else if(NeighbourhoodVoices.JointLanguage(_world,visit.Host,partner) is { } lang)
             {
                 if(_simulator.InterviewOffer(OralEdition.Parallel) is { } transcript)
                     Choice(transcript,lang+BiographyText(" + translation · +1h · −"," + перевод · +1 ч · −")+Money(transcript.Fee));
@@ -451,6 +482,7 @@ public partial class MainScene
             if(pageProof.Payment is { } payment)
                 SeasonLink(calendar,(pageProof.Edition switch
                 {
+                    OralEdition.CoEdited=>BiographyText("Two-language proof","Вычитка двух текстов"),
                     OralEdition.ParcelList=>BiographyText("Shopping list","Список покупок"),
                     OralEdition.SeparateSlips=>BiographyText("Separate slips","Два листка"),
                     _=>BiographyText("Second copy","Второй экземпляр")

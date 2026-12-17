@@ -11,3 +11,9 @@ The existing WorldCountry identifier is a scheduling, economy and travel zone. T
 ## Seasons
 
 The [2025/26 Superliga results](https://www.rsssf.org/tablesk/kosovo2026.html) inform the ten-team, 36-game Drini model. Two go down directly. This small league omits any additional playoff. The [FSHF announcement for 2026/27 onward](https://fshf.org/sq/komiteti-ekzekutiv-i-fshf-se-miraton-ndryshimin-e-formatit-te-kampionatit-abissnet-superiore-per-sezonet-2026-2027-2027-2028-dhe-2028-2029/) informs the Lana three meetings, halving of first-stage points, ten more games among the top six, nine for the bottom four and direct relegation of the bottom team. Lana rounds an odd half up, keeps full goal and head-to-head records and reverses the last unbalanced pairing in the lower group. These are local design decisions. Neither calendar claims exact future rules. Each repeats its opening structure in later campaigns with an invented four-club feeder tier and a fixed winter break. Cups and any additional qualification routes remain outside this check.
+
+## Three workshop memories
+
+Checked 17 December 2026. The [UEFA profile of Serbia](https://www.uefa.com/nationalassociations/SRB/) records the Belgrade club’s penalty win at Bari in 1991. The [FFK history](https://www.ffk-ks.com/en/historiku/) dates its championship opener in Pristina to 13 September 1991. The [UEFA history of Albanian football](https://www.uefa.com/nationalassociations/ALB/) lists six clubs in the 1930 edition, including KF Tirana.
+
+These are brief context lines. All first-person memories, old tickets, letters, work arrangements and permissions were written for fictional characters. No player or club affiliation is inferred from language, surname or birthplace. Independent review of the original-language passages remains open.

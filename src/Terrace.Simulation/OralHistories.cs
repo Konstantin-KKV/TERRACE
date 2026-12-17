@@ -19,10 +19,17 @@ public sealed partial class CampaignSimulator
         {
             partner=NeighbourhoodVoices.Second(_world,visit);
             if(partner is not { } speaker) return null;
-            if(edition==OralEdition.Parallel &&
-               (NeighbourhoodVoices.JointLanguage(_world,visit.Host,speaker) is not { } language ||
-                career.Identity?.Languages.Contains(language,StringComparer.OrdinalIgnoreCase)!=true ||
-                PersonalFreeHours(visit.On)<shift.Hours+OralLeaf.CopyHours)) return null;
+            if(edition is OralEdition.Parallel or OralEdition.CoEdited)
+            {
+                bool Knows(string lang) => career.Identity?.Languages.Contains(lang,StringComparer.OrdinalIgnoreCase)==true;
+                if(NeighbourhoodVoices.Pair(_world,visit.Host,speaker) is { } pair)
+                {
+                    if(!Knows(pair.EditorText) || edition==OralEdition.Parallel && !Knows(pair.ReaderText)) return null;
+                }
+                else if(edition==OralEdition.CoEdited ||
+                    NeighbourhoodVoices.JointLanguage(_world,visit.Host,speaker) is not { } shared || !Knows(shared)) return null;
+                if(edition==OralEdition.Parallel && PersonalFreeHours(visit.On)<shift.Hours+OralLeaf.CopyHours) return null;
+            }
         }
         var cost=OralLeaf.Charge(edition);
         return new(shift,edition,partner,cost,_world.PersonalBalance(career.CharacterId)>=cost+shift.Cost);

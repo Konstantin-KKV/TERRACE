@@ -284,7 +284,7 @@ public sealed partial class CampaignSimulator
                 Outcome = new CommunityEventOutcome(date, result, roster.ToArray(), impact, place, history.Id, collectibleId, traditionId)
             };
             if (result==CommunityEventResult.Completed && _world.Career?.OralHistory is { } pages)
-                foreach(var leaf in pages.Where(p=>p.Group==item.OrganizationId && OralLeaf.Local(p.Edition) &&
+                foreach(var leaf in pages.Where(p=>p.Group==item.OrganizationId && (OralLeaf.Local(p.Edition) || p.Bilingual(_world)) &&
                     date>p.Day && date.DayNumber-p.Day.DayNumber<=p.Lifetime()))
                     foreach(var receipt in leaf.UseReceipts(_world))
                         if(receipt.RelatedEntityIds.ElementAt(1)==item.Id.Value) _world.History.Add(receipt);

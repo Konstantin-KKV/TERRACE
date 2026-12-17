@@ -32,9 +32,13 @@ func run() -> void:
     var de := OS.get_cmdline_user_args().has("--rhine")
     var rs := OS.get_cmdline_user_args().has("--danube")
     var by_region:=OS.get_cmdline_user_args().has("--berezina")
+    var proofreading:=OS.get_cmdline_user_args().has("--two-languages")
     var lower:=OS.get_cmdline_user_args().has("--second")
     var target := ("Slutsk" if lower else "Minsk") if by_region else "Dresden" if de else "Niš" if rs else "Alto Cobre" if inland else "Belvarre"
     var alias := ("Слуцк" if lower else "Минск") if by_region else "Дрезден" if de else "Ниш" if rs else "Альто-Кобре" if inland else "Бельвар"
+    if proofreading and rs:
+        target="Beograd"
+        alias="Белград"
     var firth:=OS.get_cmdline_user_args().has("--firth")
     var lough:=OS.get_cmdline_user_args().has("--lough")
     var channel:=firth or lough
@@ -94,7 +98,7 @@ func run() -> void:
     await process_frame
     if not check(rows.item_count == 0 and submit.disabled,"An invalid city can be selected"):return
     query.select_all()
-    await type_query(panel,choose("Nis" if rs else "Tiranë" if alb and not lower else "Priština" if kos and not lower else target,alias))
+    await type_query(panel,choose("Nis" if rs and not proofreading else "Tiranë" if alb and not lower else "Priština" if kos and not lower else target,alias))
     for tick in 4: await process_frame
     if rivers and not lower:
         if not check(rows.item_count==2,"Stands in the capital must stay distinct"):return
@@ -113,6 +117,9 @@ func run() -> void:
         await type_query(panel," Fleetbogen")
         if not check(rows.item_count==3,"Missing alternatives for one club"):return
         await type_query(panel, " Hausanteil" if press=="Hall" else " Hinterhofdruck" if press=="Appeal" else " Klappst")
+    elif rs and proofreading:
+        if not check(rows.item_count>=2,"Lost a Belgrade group"):return
+        await type_query(panel," Zadnja")
     elif de or rs:
         if not check(rows.item_count == 2, "Two supported groups must be distinguishable in this city "+query.text+" / "+str(rows.item_count)):return
         await type_query(panel, " Papierkahn" if de else " Rani")
@@ -185,6 +192,14 @@ func run() -> void:
         if not check(not before_city.is_empty() and still!=null and still.get_meta("fixture_id","")==before_city and
             named_control("regional-journeys").is_ancestor_of(still),"City switch lost the club ticket"):return
     if not await capture("06-atlas.png"):return
+    if proofreading:
+        if not check(("FSS" if rs else "FSHF" if alb else "FFK") in link.text,"Lost football association"):return
+        if not await calendar_member(loaded,"Maša Lazović" if rs else "Elira Basha" if alb else "Arta Kodra"):return
+        var paired:=OS.get_cmdline_user_args().has("--read-together")
+        if not await proof_table(rs,alb,paired):return
+        print("GODOT LANGUAGE PASS ",choose("EN","RU")," ",root.size," start=",target," debit=",5 if paired else 2," originals=2 readers=2 reload=3")
+        root.close_requested.emit()
+        return
     if rivers:
         var team:=("Tezgjahu" if lower else "Oborri" if other else "Daktilografi") if alb else ("Bora" if lower else "Kulla" if other else "Shtypshkronja")
         var actor:=("Arta Veliu" if lower else "Blendi Luli" if other else "Elira Basha") if alb else ("Elma Ahmeti" if lower else "Drita Aliu" if other else "Arta Kodra")
@@ -451,6 +466,50 @@ func calendar_member(loaded:Dictionary,person:String)->bool:
     return check(final.PersonalCareer==after.PersonalCareer and final.Seasons==after.Seasons and
         final.CircuitOrigin==origin,"Regional history lost on reload")
 
+func proof_table(rs:bool,alb:bool,paired:bool)->bool:
+    var one:="Srpski" if rs else "Shqip"
+    var two:="Magyar" if rs else "Italiano" if alb else "Srpski"
+    if not await click("read-personal-profile",true):return false
+    var identity:=named_control("career-citizenships") as LineEdit
+    if not await click("self-language-0",true):return false
+    if not paired and not await click("self-language-1",true):return false
+    if not check(identity.text=="" and named_control("career-ancestries").text=="" and
+        named_control("career-languages").text==(one if paired else one+"; "+two),"A private field filled itself"):return false
+    if not await capture_folio("09-languages.png",named_control("career-languages")):return false
+    if not await click("career-identity-save",true) or not await click("profile-tab-1",true):return false
+    if not await click("self-word-0",true) or not await click("self-word-1",true):return false
+    if not await click("self-commit",true):return false
+    for i in 5:
+        if not await click("campaign-advance-day",true):return false
+    if not await click("read-city-life",true) or not await click("city-attend",true):return false
+    var label:=named_control("city-context") as Label
+    var pick:=find_button("city-oral-CoEdited" if paired else "city-oral-Parallel",true)
+    if not check(label!=null and ("1930" if alb else "1991") in label.text and pick!=null and
+        find_button("city-oral-Shared",true)!=null and find_button("city-oral-Notebook",true)!=null and
+        find_button("city-oral-CoEdited",true)!=null and (find_button("city-oral-Parallel",true)==null)==paired and
+        named_control("city-proof-terms")!=null,"Missing moderator, source or wrong language gate"):return false
+    if not await capture_folio("12-table.png",pick) or not await click_button(pick):return false
+    if not check(named_control("oral-desk-first")!=null and named_control("oral-desk-second")!=null and
+        named_control("oral-latest")!=null and not find_button("city-stay",true),"Missing copy or duplicate shift"):return false
+    var caption:String=named_control("oral-latest").text
+    var first:String=named_control("oral-desk-first").text
+    var second:String=named_control("oral-desk-second").text
+    if not check(one in first and two in second and "\n" in first and "\n" in second and
+        one+" + "+two in caption and ("5" if paired else "2") in find_button("oral-payment",true).text,
+        "Original, translation or credit lost"):return false
+    if not await capture_folio("13-copy.png",named_control("oral-desk-first")):return false
+    if not await click("city-meeting",true) or not check(named_control("oral-entry")!=null and
+        named_control("oral-entry").text in caption,"Meeting detached from interview"):return false
+    var after:=await read_pointer_save()
+    var c:Dictionary=after.PersonalCareer
+    var fees:Array=after.Transactions.filter(func(t):return t.Category in ["Personal: Two-language proof sheets","Personal: Second interview copy"])
+    if not check(after.FormatVersion==134 and c.Identity.Citizenships.is_empty() and c.Identity.Ancestries.is_empty() and
+        c.Identity.Languages==([one] if paired else [one,two]) and c.Descriptions[0].Description.Cultures.size()==2 and
+        c.OralHistory.size()==1 and c.OralHistory[0].Edition==(5 if paired else 2) and c.CityVisits.size()==1 and
+        c.OralHistory[0].Visit==c.CityVisits[0].Receipt and fees.size()==1 and fees[0].Amount==(-5 if paired else -2) and
+        fees[0].Id==c.OralHistory[0].Payment,"Inconsistent text, roles or payment"):return false
+    return await check_reading(after,caption,first,second,false,"Beograd" if rs else "Proof")
+
 func check_channel_print(lough:bool,private_only:bool)->bool:
     for i in 5:
         if not await click("campaign-advance-day",true):return false
@@ -592,6 +651,8 @@ func check_reading(after:Dictionary,caption:String,first:String,second:String,pr
     if not await click("read-programme",true):return false
     var drive:=edition=="ParcelList"
     var slips:=edition=="SeparateSlips"
+    var proof:=edition in ["Beograd","Proof"]
+    var participants:=3 if edition=="Beograd" else 4
     var projection:String=named_control("community-forecast").text
     var marker:=choose("joint readings","совместных чтений")
     if drive:
@@ -610,9 +671,9 @@ func check_reading(after:Dictionary,caption:String,first:String,second:String,pr
     if not await click("community-reserve",true) or not await click("campaign-advance-week",true):return false
     var event_save:=await read_pointer_save()
     var events:Array=event_save.CommunityEvents.filter(func(e):return e.OrganizationId==after.SelectedOrganizationId)
-    if not check(event_save.History.filter(func(h):return h.Type=="LocalPrintProof").size()==int(drive or slips) and
-        events.size()==1 and events[0].Cost==(60 if drive else 35) and events[0].Outcome.Impact==(22 if drive else 6+units*2) and
-        events[0].Outcome.Participants.size()==4 and event_save.PersonalCareer.OralHistory==c.OralHistory,
+    if not check(event_save.History.filter(func(h):return h.Type=="LocalPrintProof").size()==int(drive or slips or proof) and
+        events.size()==1 and events[0].Cost==(60 if drive else 35) and events[0].Outcome.Impact==(22 if drive else participants+2+units*2) and
+        events[0].Outcome.Participants.size()==participants and event_save.PersonalCareer.OralHistory==c.OralHistory,
         "Joint reading failed or extra impact on private print"):return false
     if not await click("nav-museum",true) or not await click("museum-tab-register",true):return false
     if not check((named_control("museum-list") as ItemList).item_count==1 and

@@ -58,6 +58,9 @@ CASES = {
     "latepage": ("circuit","RIVERS",["--lana"]),
     "courtyard": ("circuit","RIVERS",["--lana", "--lights"]),
     "oldloom": ("circuit","RIVERS",["--lana", "--second"]),
+    "tramproof": ("circuit","LANGUAGE",["--danube", "--two-languages"]),
+    "fieldproof": ("circuit","LANGUAGE",["--drini", "--two-languages", "--read-together"]),
+    "postproof": ("circuit","LANGUAGE",["--lana", "--two-languages"]),
     "gantry": ("circuit","CHANNEL",["--firth"]),
     "loom": ("circuit","CHANNEL",["--firth","--lights"]),
     "buoy": ("circuit","CHANNEL",["--firth","--second"]),
@@ -290,6 +293,7 @@ ROOT_IMAGES = ["01-memory","02-cities","03-day","04-choice"]
 CLUB_IMAGES = ["01-ground","02-choice","03-ticket","05-visit","06-pause","07-proof"]
 NERETVA_IMAGES = ["01-register","02-choice","03-launch","04-headquarters","05-reloaded","06-atlas","07-career","08-local"]
 CITY_PRINT_IMAGES = NERETVA_IMAGES + ["12-table","13-copy","13-reopened","14-programme","15-museum"]
+LANGUAGE_IMAGES = CITY_PRINT_IMAGES + ["09-languages"]
 PARALLEL_IMAGES = NERETVA_IMAGES + ["06a-sheet","06b-crossing","09-languages","10-marks","11-private","12-table","13-copy","13-reopened","14-programme","15-museum"]
 INTERVIEW_IMAGES = NERETVA_IMAGES + ["09-words","10-print","11-copy","12-diary","13-reopened","14-programme","15-museum"]
 FLEET_IMAGES = ["01-register","02-choice","03-launch","04-headquarters","05-reloaded","06-statements",
@@ -341,6 +345,9 @@ PROOFS = {
     "latepage": (["RIVERS PASS {lang} {size} start=Daktilografi teams=14 games=147 member=1 reload=2"],NERETVA_IMAGES),
     "courtyard": (["RIVERS PASS {lang} {size} start=Oborri teams=14 games=147 member=1 reload=2"],NERETVA_IMAGES),
     "oldloom": (["RIVERS PASS {lang} {size} start=Tezgjahu teams=14 games=147 member=1 reload=2"],NERETVA_IMAGES),
+    "tramproof": (["LANGUAGE PASS {lang} {size} start=Beograd debit=2 originals=2 readers=2 reload=3"],LANGUAGE_IMAGES),
+    "fieldproof": (["LANGUAGE PASS {lang} {size} start=Pristina debit=5 originals=2 readers=2 reload=3"],LANGUAGE_IMAGES),
+    "postproof": (["LANGUAGE PASS {lang} {size} start=Tirana debit=2 originals=2 readers=2 reload=3"],LANGUAGE_IMAGES),
     "gantry": (["CHANNEL PASS {lang} {size} start=Riveters teams=16 games=210 member=1 reload=2"],NERETVA_IMAGES),
     "loom": (["CHANNEL PASS {lang} {size} start=Loom teams=16 games=210 member=1 reload=2"],NERETVA_IMAGES),
     "buoy": (["CHANNEL PASS {lang} {size} start=Buoy teams=16 games=210 member=1 reload=2"],NERETVA_IMAGES),

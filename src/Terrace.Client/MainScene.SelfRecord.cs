@@ -41,6 +41,9 @@ public partial class MainScene
 
     private string LocalCulture(string value) => !_russian ? value : value switch
     {
+        "Belgrade"=>"Белград","Pristina"=>"Приштина","Tirana"=>"Тирана","Italian"=>"Итальянская",
+        "Hungarian"=>"Венгерская","Albanian"=>"Албанская","Kosovar"=>"Косовская","Turkish"=>"Турецкая",
+        "Greek"=>"Греческая","Macedonian"=>"Македонская","Roma"=>"Ромская",
         "Irish"=>"Ирландская","Scottish"=>"Шотландская","British"=>"Британская",
         "Northern Irish"=>"Североирландская","Ulster Scots"=>"Ольстерско-шотландская",
         "Glaswegian"=>"Глазго","Belfast"=>"Белфаст",
@@ -104,6 +107,8 @@ public partial class MainScene
         {
             var name=nation switch
             {
+                "Serbian"=>"Сербия","Albanian"=>"Албания","Kosovar"=>"Косово","Italian"=>"Италия",
+                "Kosovar and Albanian"=>"Косово и Албания","Yugoslav"=>"Югославия",
                 "Irish"=>"Ирландия","British"=>"Британия","Scottish"=>"Шотландия","Northern Irish"=>"Северная Ирландия",
                 "Irish and Scottish"=>"Ирландия и Шотландия","Scottish and British"=>"Шотландия и Британия",
                 "Northern Irish and British"=>"Северная Ирландия и Британия","Irish and Northern Irish"=>"Ирландия и Северная Ирландия",

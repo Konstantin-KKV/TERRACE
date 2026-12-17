@@ -1,0 +1,60 @@
+{
+  "schema": 1,
+  "circuit": "terrace-drini",
+  "fictional": [
+    {
+      "slot": 801,
+      "club": "10000000-0000-0008-0008-000000000001",
+      "title": "The borrowed touchline",
+      "ru": "Чужая бровка",
+      "question": "We have two accounts of the same field. How do you keep both place names on a single page?",
+      "questionRu": "У нас два рассказа об одном поле. Как сохранить оба названия места на одной странице?",
+      "voices": [
+        {
+          "index": 0,
+          "publicCultures": [
+            "Albanian",
+            "Pristina"
+          ],
+          "allowsSecondCopy": true,
+          "nationalIdentity": "Kosovar",
+          "language": "Shqip",
+          "original": "Babai e mbante litarin në çantë. Para ndeshjes shënonim vijën anësore, pas saj e mblidhnim përsëri.",
+          "memory": "Dad kept the rope in his bag. We marked the touchline before the game and rolled it up again afterwards.",
+          "memoryRu": "Отец носил в сумке верёвку. Перед матчем мы размечали боковую линию, а после сматывали её.",
+          "proofreader": false
+        },
+        {
+          "index": 1,
+          "publicCultures": [
+            "Serbian",
+            "Pristina"
+          ],
+          "allowsSecondCopy": true,
+          "nationalIdentity": "Serbian",
+          "language": "Srpski",
+          "original": "На мојој карти пише Приштина. На сестриној пише Prishtinë. На обе је иста рупа од бушилице.",
+          "memory": "My ticket says Приштина. My sister’s says Prishtinë. Both have the same punch mark.",
+          "memoryRu": "На моём билете написано «Приштина», на сестрином — Prishtinë. Прокол на обоих одинаковый.",
+          "proofreader": true
+        },
+        {
+          "index": 2,
+          "publicCultures": [
+            "Albanian",
+            "Serbian"
+          ],
+          "allowsSecondCopy": false
+        },
+        {
+          "index": 3,
+          "publicCultures": [
+            "Pristina"
+          ],
+          "allowsSecondCopy": false,
+          "nationalIdentity": "Kosovar and Albanian"
+        }
+      ]
+    }
+  ]
+}

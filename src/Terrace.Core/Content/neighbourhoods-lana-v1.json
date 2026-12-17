@@ -1,0 +1,58 @@
+{
+  "schema": 1,
+  "circuit": "terrace-lana",
+  "fictional": [
+    {
+      "slot": 901,
+      "club": "10000000-0000-0008-0009-000000000001",
+      "title": "Last train to the printer",
+      "ru": "Последний поезд в типографию",
+      "question": "The old notebook lists six sides. Do we keep the spelling from the reader who wrote from abroad?",
+      "questionRu": "В старой тетради шесть команд. Оставим написание из письма читателя, который живёт за границей?",
+      "voices": [
+        {
+          "index": 0,
+          "publicCultures": [
+            "Tirana",
+            "Albanian"
+          ],
+          "allowsSecondCopy": true,
+          "nationalIdentity": "Albanian",
+          "language": "Shqip",
+          "original": "Gjyshja i shkroi gjashtë emrat me laps. Për ndeshjen e parë la një faqe të tërë.",
+          "memory": "Grandma wrote the six names in pencil. She left a whole page for the first match.",
+          "memoryRu": "Бабушка записала карандашом шесть названий. Для первого матча оставила целую страницу.",
+          "proofreader": false
+        },
+        {
+          "index": 1,
+          "publicCultures": [
+            "Italian",
+            "Albanian"
+          ],
+          "allowsSecondCopy": true,
+          "nationalIdentity": "Albanian",
+          "language": "Italiano",
+          "original": "Da Bari mandavo le correzioni per posta. La risposta arrivava sempre con il programma della partita successiva.",
+          "memory": "I sent corrections by post from Bari. The reply always came with the next match programme.",
+          "memoryRu": "Из Бари я отправлял поправки почтой. С ответом всегда приходила программка следующего матча.",
+          "proofreader": true
+        },
+        {
+          "index": 2,
+          "publicCultures": [
+            "Tirana"
+          ],
+          "allowsSecondCopy": false
+        },
+        {
+          "index": 3,
+          "publicCultures": [
+            "Albanian"
+          ],
+          "allowsSecondCopy": false
+        }
+      ]
+    }
+  ]
+}
