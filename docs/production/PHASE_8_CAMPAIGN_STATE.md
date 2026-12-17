@@ -301,3 +301,7 @@ The registers have 169 implemented (104 scoped passes and 65 to recheck), 558 pa
 ## Through 2ce5b6d
 
 239 implemented (178 scoped passes and 61 to recheck), 534 partial, 16 missing and one blocked. 1,498 tests passed. Reader portraits, labels and fallback verified. Next check a public editorial decision for the group yearbook.
+
+## Through 9ad0a4b
+
+240 implemented (179 scoped passes and 61 to recheck), 533 partial, 16 missing and one blocked. 1,503 tests passed. Group yearbook votes, dated printing and annual totals verified. Next compare the different Hamburg supporters at one club.

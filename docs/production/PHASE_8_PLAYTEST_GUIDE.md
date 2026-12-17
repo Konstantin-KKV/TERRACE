@@ -258,3 +258,7 @@ Choose Novopolotsk. Open the council minutes and book a story evening. Advance t
 ### Berlin roster
 
 Open the Berlin reading room from the council after the two replies. Check all three seats and the speaking card. Compare the same roster with the developer library disabled. The header should identify Berlin while the club remains Dvina Letters.
+
+### One edition per year
+
+Start in Minsk or Slutsk. Book a story evening in the council, advance seven days and return to the minutes. Try the state mark and the historic insert in opposite orders. Inspect the 12 paid to the printer, then save and reload. Open the annual summary in Records. Check that the story evening and the publication account for 47 together. A private cover choice in a personal career must leave the group's edition intact.

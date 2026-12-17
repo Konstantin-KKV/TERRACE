@@ -587,3 +587,5 @@ V551 now uses public statements distinct from private covers. Continue with over
 V041 / V541 / V551 now share local members, tickets, voluntary community spending, letters, a branch vote and a third cultural event. Future work includes independent personal archivist starts and international visits with an eligible travel policy.
 
 V021 / V366 now include three individual Berlin reader illustrations and stable fallbacks. V551 can use the existing yearbook and the actual source programme for group editorial decisions.
+
+V551 now keeps one group edition, annual accounting and private choice distinct. Next examine the existing three Hamburg Fleetbogen groups and local commercial decisions in V563.

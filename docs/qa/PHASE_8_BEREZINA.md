@@ -50,3 +50,11 @@ Novopolotsk, seed 99. Two meetings cost 35 each. An archive-only decision after 
 Three reviewed internal assignments in regional-reading-room-portraits.json. Stage only with the --readers option of stage_founder_portraits.py on the original production kit. Source bytes and the 3 PNGs stay outside Git and the export. All three are still pending release review. Their keys map directly to cast IDs, separate from 360 existing plate assignments and choices. Collection names imply nothing about the three readers.
 
 The first run exposed a stale upper-bound test and a missing credit on the reusable speaker card. The next free index is now 364. Council and speaker use the same credit function and clear it when artwork is absent. The club stays affiliated to Novopolotsk. The room identifies its seat as Berlin. Final rerun passed 418 simulation, 1,080 persistence checks and 16 observer checks. Three room cases and both 48-founder controls passed in RU and EN with 82 frames. The kit-free run verifies three distinct fallback images without false credits.
+
+## Yearbook imprints · 9ad0a4b
+
+A completed, collectible-producing story evening opens an annual group ballot. With seed 99 Minsk refused the state imprint with two votes in favour and approved a dated historical insert unanimously. Slutsk made the opposite choice. Declining a proposal costs nothing. A text edition remains available. No edit to a private view, stand status or permission to raise a display followed from either ballot.
+
+The first visual run showed zero publications in spite of a correct 47 expense. Corrected the publication count and Russian country label. The new runs checked the publication, source and paid receipt after loading. Regression coverage includes insufficient funds, a changed vote, replay, altered saves, visibility, private independence and rollover to 2027. Optional save format 122 starts with a recorded decision.
+
+418 simulation and 1,085 persistence cases, 16 observer checks. Native indexart, indexstate, byvote, byhold, byflags and spreehq in Russian at 1280×720 and English at 1920×1080 passed across 98 frames. The cumulative evidence index checks 268 distinct case/language pairs and 1,928 frames across revisions. It is not a new replay of the full historical set.
