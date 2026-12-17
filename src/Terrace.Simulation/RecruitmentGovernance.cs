@@ -841,7 +841,15 @@ public sealed partial class CampaignSimulator
     private CharacterBelief? BeliefOf(CharacterId characterId, BeliefDimension dimension) =>
         RevisedOpinion(characterId,dimension) is { } view
             ? new CharacterBelief(characterId, dimension, view.Weight(), view.Audience == Disclosure.Open)
-            : _world.CharacterBeliefs.FirstOrDefault(item => item.CharacterId == characterId && item.Dimension == dimension);
+            : _world.CharacterBeliefs.FirstOrDefault(item => item.CharacterId == characterId && item.Dimension == dimension)
+                ?? InterviewStatement(characterId,dimension);
+
+    // A named speaker may volunteer a position. A saved opinion, including a private one,
+    // always takes precedence. The player's character no longer supplies an NPC answer.
+    private CharacterBelief? InterviewStatement(CharacterId person,BeliefDimension dimension) =>
+        dimension==BeliefDimension.PoliticalActivism &&
+        NeighbourhoodVoices.Public(_world,person)?.Campaigning is { } sign
+            ? new(person,dimension,sign*GovernancePolicy.StanceThreshold,true) : null;
 
     /// <summary>What the member really thinks, from their belief. Private unless declared.</summary>
     private PolicyPosition TrueStance(PolicyDispute dispute, CharacterId characterId)

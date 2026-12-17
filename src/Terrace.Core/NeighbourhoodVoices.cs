@@ -7,13 +7,13 @@ namespace Terrace.Core;
 /// <summary>Volunteered words from invented interviewees. A printing permission is
 /// independent of both a cultural description and a person's other views.</summary>
 public sealed record NeighbourhoodVoice(IReadOnlyList<string> PublicCultures,bool AllowsSecondCopy,string? Memory,string? MemoryRu,
-        string? Language=null,string? Original=null,int? Autonomy=null,string? NationalIdentity=null,bool Proofreader=false);
+        string? Language=null,string? Original=null,int? Autonomy=null,string? NationalIdentity=null,bool Proofreader=false,int? Campaigning=null);
 public sealed record OralSubject(OrganizationId Group,ClubId Club,string Title,string Ru,string Question,string QuestionRu,OralEdition? LocalEdition);
 public static class NeighbourhoodVoices
 {
     private sealed record Author([property:JsonRequired] int Index,string[] PublicCultures,
         [property:JsonRequired] bool AllowsSecondCopy,string? Memory,string? MemoryRu,
-        string? Language=null,string? Original=null,int? Autonomy=null,string? NationalIdentity=null,bool Proofreader=false);
+        string? Language=null,string? Original=null,int? Autonomy=null,string? NationalIdentity=null,bool Proofreader=false,int? Campaigning=null);
     private sealed record Workshop(int Slot,Guid Club,string Title,string Ru,string Question,string QuestionRu,Author[] Voices,string? LocalEdition=null);
     private sealed record Book(int Schema,string Circuit,Workshop[] Fictional);
     private static readonly Dictionary<OrganizationId,OralSubject> Subjects=new();
@@ -40,8 +40,12 @@ public static class NeighbourhoodVoices
     private static readonly IReadOnlyList<string> DanubeCultures=Array.AsReadOnly(new[]{"Serbian","Yugoslav","Belgrade","Hungarian","Albanian","Bosniak","Roma"});
     private static readonly IReadOnlyList<string> DriniCultures=Array.AsReadOnly(new[]{"Albanian","Serbian","Kosovar","Pristina","Bosniak","Turkish","Roma","Yugoslav"});
     private static readonly IReadOnlyList<string> LanaCultures=Array.AsReadOnly(new[]{"Albanian","Italian","Tirana","Greek","Macedonian","Roma"});
+    private static readonly IReadOnlyList<string> IslandLanguages=Array.AsReadOnly(new[]{"Ελληνικά","Türkçe","English","Հայերեն"});
+    private static readonly IReadOnlyList<string> IslandCultures=Array.AsReadOnly(new[]{
+        "Cypriot","Greek Cypriot","Turkish Cypriot","Armenian Cypriot","Maronite Cypriot","Nicosia","Pyla"});
     public static IReadOnlyList<string> OfferedTerms(string? key,bool languages) => key switch
     {
+        LeagueCalendar.Mesaoria=>languages ? IslandLanguages : IslandCultures,
         Danube=>languages ? DanubeLanguages : DanubeCultures,
         Drini=>languages ? DriniLanguages : DriniCultures,
         Lana=>languages ? LanaLanguages : LanaCultures,
@@ -54,6 +58,7 @@ public static class NeighbourhoodVoices
     public static bool Available(WorldState world) => OfferedTerms(world.CircuitOrigin?.Key,false).Count!=0;
     private static bool ValidIdentity(string key,string? name) => name==null || key switch
     {
+        LeagueCalendar.Mesaoria=>name=="Cypriot",
         Danube=>name is "Serbian" or "Yugoslav",
         Drini=>name is "Albanian" or "Serbian" or "Kosovar" or "Kosovar and Albanian",
         Lana=>name is "Albanian" or "Italian",
@@ -72,6 +77,7 @@ public static class NeighbourhoodVoices
         Load("neighbourhoods-danube-v1.json",Danube,DanubeCultures);
         Load("neighbourhoods-drini-v1.json",Drini,DriniCultures);
         Load("neighbourhoods-lana-v1.json",Lana,LanaCultures);
+        Load("neighbourhoods-mesaoria-v1.json",LeagueCalendar.Mesaoria,IslandCultures);
     }
 
     private static void Load(string file,string key,IReadOnlyList<string> cultures)
@@ -115,10 +121,11 @@ public static class NeighbourhoodVoices
                     (voice.Language!=null && (voice.Memory==null || !OfferedTerms(key,true).Contains(voice.Language))) ||
                     (voice.Proofreader && (voice.Original==null || !voice.AllowsSecondCopy)) ||
                     voice.Autonomy is <-1 or >1 ||
+                    (voice.Campaigning is { } stance && (key!=LeagueCalendar.Mesaoria || stance is <-1 or >1)) ||
                     !ValidIdentity(key,voice.NationalIdentity) ||
                     new[]{voice.Memory,voice.MemoryRu,voice.Original}.Any(t=>t!=null && (string.IsNullOrWhiteSpace(t) || t.Length>220 || t.Any(char.IsControl))) ||
                     !People.TryAdd(member,(owner,new(Array.AsReadOnly(voice.PublicCultures),voice.AllowsSecondCopy,voice.Memory,
-                        voice.MemoryRu,voice.Language,voice.Original,voice.Autonomy,voice.NationalIdentity,voice.Proofreader))))
+                        voice.MemoryRu,voice.Language,voice.Original,voice.Autonomy,voice.NationalIdentity,voice.Proofreader,voice.Campaigning))))
                     throw new InvalidDataException("Invalid or repeated interviewee.");
             }
         }
@@ -142,6 +149,11 @@ public static class NeighbourhoodVoices
     public static NeighbourhoodVoice? Public(WorldState world,CharacterId person) =>
         world.Career?.CharacterId!=person && People.TryGetValue(person,out var p) &&
         Subject(world,p.Group)!=null ? p.Card : null;
+
+    // An author who has offered a two-language original can help at this particular table
+    // without holding the general CulturalWork skill. Membership and availability still apply.
+    public static bool VolunteeredAt(WorldState world,OrganizationId group,CharacterId person) =>
+        Public(world,person) is { AllowsSecondCopy:true, Original:not null } && People[person].Group==group;
 
     // Match the source text, never a region, name or place of birth.
     public static string? JointLanguage(WorldState world,CharacterId host,CharacterId partner) =>

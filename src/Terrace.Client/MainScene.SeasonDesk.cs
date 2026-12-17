@@ -132,7 +132,7 @@ public partial class MainScene
                     var pool = LeagueCalendar.TitlePool(current,_world.Fixtures);
                     if(rules.IslandPools)
                         text=pool==null ? BiographyText("Round 26 · top six play ten more, bottom eight play seven. All points count. Three go down.",
-                            "После 26 туров шестёрка играет ещё десять матчей, восьмёрка — семь. Все очки сохраняются. Вылетают трое.")
+                            "После 26 туров шестёрка играет ещё десять матчей, восьмёрка — семь. Все очки сохраняются. Вылетают три клуба.")
                             : pool.Contains(club.Id) ? BiographyText("Title pool · ten more matches, all points count.",
                                 "За титул · ещё десять матчей, все очки сохраняются.")
                             : BiographyText("Survival pool · seven more matches, bottom three go down.",

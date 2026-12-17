@@ -76,7 +76,8 @@ public sealed partial class CampaignSimulator
         bool Interested(Character member) => activity switch
         {
             CityActivity.Training => member.Skills.Overlaps([CharacterSkill.Strategy,CharacterSkill.Logistics]),
-            CityActivity.PrintTable => member.Skills.Overlaps([CharacterSkill.CulturalWork,CharacterSkill.Mentorship]),
+            CityActivity.PrintTable => member.Skills.Overlaps([CharacterSkill.CulturalWork,CharacterSkill.Mentorship]) ||
+                NeighbourhoodVoices.VolunteeredAt(_world,group,member.Id),
             _ => member.Skills.Overlaps([CharacterSkill.CommunityWork,CharacterSkill.CulturalWork,CharacterSkill.Mentorship])
         };
         bool Busy(CharacterId member) => _world.CommunityEvents.Any(e => e.EventDate == day &&

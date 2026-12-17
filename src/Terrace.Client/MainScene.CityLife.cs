@@ -101,6 +101,12 @@ public partial class MainScene
 
     private string LocalPrintContext(string city) => city switch
     {
+        "Nicosia"=>BiographyText(
+            "Nicosia derby · Omonoia and APOEL. The left–right split in Greek Cypriot football goes back to the late 1940s. Ask each writer where they stand today.",
+            "Дерби Никосии · «Омония» и АПОЭЛ. Разделение на левых и правых в футболе греков-киприотов уходит в конец 1940-х. О сегодняшних взглядах спросите самих авторов."),
+        "Pýla"=>BiographyText(
+            "In 2016 local Greek Cypriot and Turkish Cypriot clubs helped organise a tournament in Pyla. The two tables in this story belong to a fictional event.",
+            "В 2016 году местные клубы греков-киприотов и турок-киприотов помогли провести турнир в Пиле. История о двух столах относится к вымышленной встрече."),
         "Beograd"=>BiographyText(
             "In Bari in 1991 Belgrade’s Crvena zvezda won the European Cup on penalties after a goalless final.",
             "В 1991 году в Бари белградская «Црвена звезда» выиграла Кубок европейских чемпионов по пенальти после нулевой ничьей."),

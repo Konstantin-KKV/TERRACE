@@ -220,9 +220,19 @@ func run() -> void:
         if not check(bus.size()==1 and bus[0].OptionId=="shared-bus" and bus[0].Capacity==4 and
             paid.Transactions.any(func(t):return t.Id==bus[0].TransactionId and t.Amount==-bus[0].Cost),
             "Paid bus did not match atlas fixture"):return
+        if proofreading:
+            actor="Fikret Yilmaz" if lower else "Aris Savva" if other else "Nikos Markides"
         if not await calendar_member(paid,actor):return
         var saved:=await read_pointer_save()
         if not check(saved.MatchdayPlans.has(bus[0]),"Personal career lost group transport"):return
+        if proofreading:
+            var with_reader:=OS.get_cmdline_user_args().has("--read-together")
+            if not await proof_table(false,false,with_reader,team):return
+            var final:=await read_pointer_save()
+            if not check(final.MatchdayPlans.has(bus[0]),"Lost the bus after the reading"):return
+            print("GODOT LANGUAGE PASS ",choose("EN","RU")," ",root.size," start=",team," debit=",5 if with_reader else 2," originals=2 readers=2 reload=3")
+            root.close_requested.emit()
+            return
         print("GODOT ISLAND PASS ",choose("EN","RU")," ",root.size," start=",team," teams=20 games=212 bus=4 member=1 reload=2")
         root.close_requested.emit()
         return
@@ -500,13 +510,20 @@ func calendar_member(loaded:Dictionary,person:String)->bool:
     return check(final.PersonalCareer==after.PersonalCareer and final.Seasons==after.Seasons and
         final.CircuitOrigin==origin,"Regional history lost on reload")
 
-func proof_table(rs:bool,alb:bool,paired:bool)->bool:
+func proof_table(rs:bool,alb:bool,paired:bool,team:String="")->bool:
     var one:="Srpski" if rs else "Shqip"
     var two:="Magyar" if rs else "Italiano" if alb else "Srpski"
+    var island:=not team.is_empty()
+    var reverse:=island and team!="Platanos"
+    var source:="1930" if alb else "1991"
+    if island:
+        one="Türkçe" if reverse else "Ελληνικά"
+        two="Ελληνικά" if reverse else "Türkçe"
+        source="2016" if team=="Two Tables" else "1940"
     if not await click("read-personal-profile",true):return false
     var identity:=named_control("career-citizenships") as LineEdit
-    if not await click("self-language-0",true):return false
-    if not paired and not await click("self-language-1",true):return false
+    if not await click("self-language-1" if reverse else "self-language-0",true):return false
+    if not paired and not await click("self-language-0" if reverse else "self-language-1",true):return false
     if not check(identity.text=="" and named_control("career-ancestries").text=="" and
         named_control("career-languages").text==(one if paired else one+"; "+two),"A private field filled itself"):return false
     if not await capture_folio("09-languages.png",named_control("career-languages")):return false
@@ -518,7 +535,7 @@ func proof_table(rs:bool,alb:bool,paired:bool)->bool:
     if not await click("read-city-life",true) or not await click("city-attend",true):return false
     var label:=named_control("city-context") as Label
     var pick:=find_button("city-oral-CoEdited" if paired else "city-oral-Parallel",true)
-    if not check(label!=null and ("1930" if alb else "1991") in label.text and pick!=null and
+    if not check(label!=null and source in label.text and pick!=null and
         find_button("city-oral-Shared",true)!=null and find_button("city-oral-Notebook",true)!=null and
         find_button("city-oral-CoEdited",true)!=null and (find_button("city-oral-Parallel",true)==null)==paired and
         named_control("city-proof-terms")!=null,"Missing moderator, source or wrong language gate"):return false
@@ -539,12 +556,12 @@ func proof_table(rs:bool,alb:bool,paired:bool)->bool:
     var after:=await read_pointer_save()
     var c:Dictionary=after.PersonalCareer
     var fees:Array=after.Transactions.filter(func(t):return t.Category in ["Personal: Two-language proof sheets","Personal: Second interview copy"])
-    if not check(after.FormatVersion==134 and c.Identity.Citizenships.is_empty() and c.Identity.Ancestries.is_empty() and
+    if not check(after.FormatVersion==(139 if island else 134) and c.Identity.Citizenships.is_empty() and c.Identity.Ancestries.is_empty() and
         c.Identity.Languages==([one] if paired else [one,two]) and c.Descriptions[0].Description.Cultures.size()==2 and
         c.OralHistory.size()==1 and c.OralHistory[0].Edition==(5 if paired else 2) and c.CityVisits.size()==1 and
         c.OralHistory[0].Visit==c.CityVisits[0].Receipt and fees.size()==1 and fees[0].Amount==(-5 if paired else -2) and
         fees[0].Id==c.OralHistory[0].Payment,"Inconsistent text, roles or payment"):return false
-    return await check_reading(after,caption,first,second,false,"Beograd" if rs else "Proof")
+    return await check_reading(after,caption,first,second,false,"Pyla" if team=="Two Tables" else "Beograd" if rs else "Proof")
 
 func check_channel_print(lough:bool,private_only:bool)->bool:
     for i in 5:
@@ -687,7 +704,7 @@ func check_reading(after:Dictionary,caption:String,first:String,second:String,pr
     if not await click("read-programme",true):return false
     var drive:=edition=="ParcelList"
     var slips:=edition=="SeparateSlips"
-    var proof:=edition in ["Beograd","Proof"]
+    var proof:=edition in ["Beograd","Proof","Pyla"]
     var participants:=3 if edition=="Beograd" else 4
     var projection:String=named_control("community-forecast").text
     var marker:=choose("joint readings","совместных чтений")
@@ -708,7 +725,7 @@ func check_reading(after:Dictionary,caption:String,first:String,second:String,pr
     var event_save:=await read_pointer_save()
     var events:Array=event_save.CommunityEvents.filter(func(e):return e.OrganizationId==after.SelectedOrganizationId)
     if not check(event_save.History.filter(func(h):return h.Type=="LocalPrintProof").size()==int(drive or slips or proof) and
-        events.size()==1 and events[0].Cost==(60 if drive else 35) and events[0].Outcome.Impact==(22 if drive else participants+2+units*2) and
+        events.size()==1 and events[0].Cost==(60 if drive else 35) and events[0].Outcome.Impact==(22 if drive else participants+(0 if edition=="Pyla" else 2)+units*2) and
         events[0].Outcome.Participants.size()==participants and event_save.PersonalCareer.OralHistory==c.OralHistory,
         "Joint reading failed or extra impact on private print"):return false
     if not await click("nav-museum",true) or not await click("museum-tab-register",true):return false

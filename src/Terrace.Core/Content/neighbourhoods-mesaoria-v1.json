@@ -1,0 +1,165 @@
+{
+  "schema": 1,
+  "circuit": "terrace-mesaoria",
+  "fictional": [
+    {
+      "slot": 1001,
+      "club": "10000000-0000-0008-000a-000000000001",
+      "title": "Two captions for the same photograph",
+      "ru": "Две подписи к одному снимку",
+      "question": "The printer wants one caption under the derby picture. Who gets to say why we were there?",
+      "questionRu": "Типография просит одну подпись под снимком с дерби. Кто вправе говорить за всех, зачем мы пришли?",
+      "voices": [
+        {
+          "index": 0,
+          "publicCultures": [
+            "Greek Cypriot",
+            "Nicosia"
+          ],
+          "allowsSecondCopy": true,
+          "nationalIdentity": "Cypriot",
+          "campaigning": 1,
+          "language": "Ελληνικά",
+          "original": "Πίσω από τη φωτογραφία η μάνα μου έγραψε «Μετά την απεργία, στο ντέρμπι». Θέλω να μείνει και η πρώτη λέξη.",
+          "memory": "Mum wrote “After the strike, off to the derby” on the back of the photo. I want to keep the first part too.",
+          "memoryRu": "На обороте мама написала «После забастовки идём на дерби». Я хочу оставить и первую часть.",
+          "proofreader": false
+        },
+        {
+          "index": 1,
+          "publicCultures": [
+            "Turkish Cypriot",
+            "Cypriot"
+          ],
+          "allowsSecondCopy": true,
+          "campaigning": -1,
+          "language": "Türkçe",
+          "original": "O gün matbaadan geç çıktım. Fotoğrafta ben de varım. Altına adımı yazın, kimin adına yürüdüğümü değil.",
+          "memory": "I left the print shop late that day. I’m in the photo too. Put my name under it. Leave out who I marched for.",
+          "memoryRu": "Я задержался в типографии в тот день. Я тоже на снимке. Подпишите моё имя. За кого я вышел на улицу, оставьте за кадром.",
+          "proofreader": true
+        },
+        {
+          "index": 2,
+          "publicCultures": [
+            "Nicosia"
+          ],
+          "allowsSecondCopy": false
+        },
+        {
+          "index": 3,
+          "publicCultures": [
+            "Armenian Cypriot",
+            "Nicosia"
+          ],
+          "allowsSecondCopy": false
+        }
+      ]
+    },
+    {
+      "slot": 1002,
+      "club": "10000000-0000-0008-000a-000000000002",
+      "title": "The address on the envelope",
+      "ru": "Адрес на конверте",
+      "question": "A letter from the other end asks us to print the name of the old street. Do we include the leaflet that came with it?",
+      "questionRu": "С соседней трибуны просят напечатать старое название улицы. А что делать с листовкой, которую вложили в конверт?",
+      "voices": [
+        {
+          "index": 0,
+          "publicCultures": [
+            "Turkish Cypriot",
+            "Nicosia"
+          ],
+          "allowsSecondCopy": true,
+          "nationalIdentity": "Cypriot",
+          "campaigning": 1,
+          "language": "Türkçe",
+          "original": "Babam derbi biletlerini sokak sokak dağıtırdı. Sokağın adını değiştirdiklerinde ilk imzayı o attı.",
+          "memory": "Dad used to hand out derby tickets street by street. When they changed our street name, his was the first signature on the petition.",
+          "memoryRu": "Папа разносил билеты на дерби по улицам. Когда нашу улицу переименовали, он первым подписал петицию.",
+          "proofreader": false
+        },
+        {
+          "index": 1,
+          "publicCultures": [
+            "Greek Cypriot",
+            "Cypriot"
+          ],
+          "allowsSecondCopy": true,
+          "campaigning": -1,
+          "language": "Ελληνικά",
+          "original": "Στη γωνία είχε ένα ρολόι. Εκεί αλλάζαμε εισιτήρια πριν από το ντέρμπι. Την προκήρυξη δεν την υπέγραψα.",
+          "memory": "There was a clock on the corner. We swapped tickets there before the derby. I didn’t sign the leaflet.",
+          "memoryRu": "На углу висели часы. Там мы менялись билетами перед дерби. Под листовкой я не подписывалась.",
+          "proofreader": true
+        },
+        {
+          "index": 2,
+          "publicCultures": [
+            "Cypriot"
+          ],
+          "allowsSecondCopy": false
+        },
+        {
+          "index": 3,
+          "publicCultures": [
+            "Nicosia"
+          ],
+          "allowsSecondCopy": false
+        }
+      ]
+    },
+    {
+      "slot": 1015,
+      "club": "10000000-0000-0008-000a-00000000000f",
+      "title": "The missing return game",
+      "ru": "Ответная игра без даты",
+      "question": "One team could not get there for the return game. Do we leave the line blank in both copies?",
+      "questionRu": "Одна команда не смогла доехать на ответную игру. Оставим строку пустой в обоих экземплярах?",
+      "voices": [
+        {
+          "index": 0,
+          "publicCultures": [
+            "Cypriot",
+            "Pyla"
+          ],
+          "allowsSecondCopy": true,
+          "language": "Türkçe",
+          "original": "İki masayı da ben kurdum. İkinci maç oynanmadı. Deftere sıfır yazmadım, tarihi boş bıraktım.",
+          "memory": "I set up both tables. We never played the second match. I didn’t write a zero in the book. I left the date blank.",
+          "memoryRu": "Я поставила оба стола. Второй матч мы так и не сыграли. Я не стала писать ноль в журнале. Оставила дату пустой.",
+          "proofreader": false
+        },
+        {
+          "index": 1,
+          "publicCultures": [
+            "Greek Cypriot",
+            "Pyla"
+          ],
+          "allowsSecondCopy": true,
+          "nationalIdentity": "Cypriot",
+          "campaigning": 0,
+          "language": "Ελληνικά",
+          "original": "Το πρώτο φύλλο είχε μόνο το σκορ. Στο δεύτερο έγραψα ποιος φύλαξε τις φανέλες για την επόμενη φορά.",
+          "memory": "The first sheet had just the score. On the second I wrote down who kept the shirts for next time.",
+          "memoryRu": "На первом листе был только счёт. На втором я записал, кто оставил у себя футболки до следующей встречи.",
+          "proofreader": true
+        },
+        {
+          "index": 2,
+          "publicCultures": [
+            "Pyla"
+          ],
+          "allowsSecondCopy": false
+        },
+        {
+          "index": 3,
+          "publicCultures": [
+            "Maronite Cypriot"
+          ],
+          "allowsSecondCopy": false
+        }
+      ]
+    }
+  ]
+}
