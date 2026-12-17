@@ -701,3 +701,5 @@ V182 extends the home contract to the founding pyramid. P8-205, P8-207 and P8-76
 V183 closes the scoped lawful representation checks for price and quota, paired with V180. Next address the difference between group boycott and personal access.
 
 V184 verified ordinary access independently of group participation. Next include unique paid visits and returns in the evidence available to institutions.
+
+V185 connected paid gate evidence to the association, including a real prior-format save and a paired draw study. Next replay actual attendance separately from illustrated background spectators.

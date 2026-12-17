@@ -488,3 +488,7 @@ With Faixa de Pano, book the opening home display on 11 July. Try the two price 
 ### Two signatures and one separate seat
 
 Start the ownership change with North Stand Collective. On 4 July recruit Dmitri, register the group and order the home display. In Mikhail’s career obtain a card and pay for 10 July. In group mode pass the boycott, then return to the career and save. Try each reply separately. Compare the reserved hours, the passport, the count at the gate and the local policy after the game.
+
+### Follow the ruling
+
+Advance either personal boycott branch to 25 July. Compare the club rules and the archive entry dated 22 July, before the 5 August change takes effect. Try returning a single prepaid place after the transfer announcement instead. The amount retained on that visit must now be zero and the other prepaid places must remain available.
