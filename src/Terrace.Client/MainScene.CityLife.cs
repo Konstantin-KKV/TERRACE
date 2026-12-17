@@ -112,6 +112,15 @@ public partial class MainScene
 
     private string LocalPrintContext(string city) => city switch
     {
+        "Diyarbakır"=>BiographyText(
+            "Amedspor · In interviews published in 2025, supporters described the importance of Kurdish culture, belonging and encounters with discrimination. Each writer here speaks for themselves.",
+            "Amedspor · В интервью, опубликованных в 2025 году, болельщики говорили о значении курдской культуры, чувстве общности и опыте дискриминации. Здесь каждый автор говорит за себя."),
+        "Trabzon"=>BiographyText(
+            "Trabzonspor · A study of young people in Trabzon traces how stories of the club shape attachment to the city. This scarf carries two different memories.",
+            "Trabzonspor · В исследовании о молодёжи Трабзона проследили, как рассказы о клубе влияют на привязанность к городу. С этим шарфом связаны две разные истории."),
+        "Van"=>BiographyText(
+            "Lake Van · In 2025 Metin Eren described the many ways the lake appears in local tales and songs. A photograph arrives with the away tickets.",
+            "Озеро Ван · В 2025 году Метин Эрен описал, как по-разному озеро предстаёт в местных сказаниях и песнях. С билетами на выезд пришёл снимок."),
         "Nicosia"=>BiographyText(
             "Nicosia derby · Omonoia and APOEL. The left–right split in Greek Cypriot football goes back to the late 1940s. Ask each writer where they stand today.",
             "Дерби Никосии · «Омония» и АПОЭЛ. Разделение на левых и правых в футболе греков-киприотов уходит в конец 1940-х. О сегодняшних взглядах спросите самих авторов."),

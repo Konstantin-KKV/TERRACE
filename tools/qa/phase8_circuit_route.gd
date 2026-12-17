@@ -229,6 +229,15 @@ func run() -> void:
         if not await calendar_member(paid,actor):return
         var saved:=await read_pointer_save()
         if not check(saved.MatchdayPlans.has(bus[0]),"Personal career lost the group bus"):return
+        if proofreading:
+            var with_reader:=OS.get_cmdline_user_args().has("--read-together")
+            var room:="Göl Postası" if lower else "Üç Halat" if other else "İki Defter"
+            if not await proof_table(false,false,with_reader,room):return
+            var final:=await read_pointer_save()
+            if not check(final.MatchdayPlans.has(bus[0]),"Lost the bus after the reading"):return
+            print("GODOT LANGUAGE PASS ",choose("EN","RU")," ",root.size," start=",room," debit=",5 if with_reader else 2," originals=2 readers=2 reload=3")
+            root.close_requested.emit()
+            return
         print("GODOT TURNA PASS ",choose("EN","RU")," ",root.size," start=",target," teams=38 games=686 member=1 reload=2")
         root.close_requested.emit()
         return
@@ -559,17 +568,23 @@ func calendar_member(loaded:Dictionary,person:String)->bool:
 func proof_table(rs:bool,alb:bool,paired:bool,team:String="")->bool:
     var one:="Srpski" if rs else "Shqip"
     var two:="Magyar" if rs else "Italiano" if alb else "Srpski"
-    var island:=not team.is_empty()
+    var turna:=team in ["İki Defter","Göl Postası","Üç Halat"]
+    var island:=not team.is_empty() and not turna
     var reverse:=island and team!="Platanos"
     var source:="1930" if alb else "1991"
     if island:
         one="Türkçe" if reverse else "Ελληνικά"
         two="Ελληνικά" if reverse else "Türkçe"
         source="2016" if team=="Two Tables" else "1940"
+    if turna:
+        reverse=team=="İki Defter"
+        one="Kurmancî" if reverse else "Türkçe"
+        two="Türkçe" if reverse else "Deutsch" if team=="Üç Halat" else "Kurmancî"
+        source="Amedspor" if reverse else "Trabzonspor" if team=="Üç Halat" else "2025"
     if not await click("read-personal-profile",true):return false
     var identity:=named_control("career-citizenships") as LineEdit
     if not await click("self-language-1" if reverse else "self-language-0",true):return false
-    if not paired and not await click("self-language-0" if reverse else "self-language-1",true):return false
+    if not paired and not await click("self-language-0" if reverse else "self-language-2" if team=="Üç Halat" else "self-language-1",true):return false
     if not check(identity.text=="" and named_control("career-ancestries").text=="" and
         named_control("career-languages").text==(one if paired else one+"; "+two),"A private field filled itself"):return false
     if not await capture_folio("09-languages.png",named_control("career-languages")):return false
@@ -602,7 +617,7 @@ func proof_table(rs:bool,alb:bool,paired:bool,team:String="")->bool:
     var after:=await read_pointer_save()
     var c:Dictionary=after.PersonalCareer
     var fees:Array=after.Transactions.filter(func(t):return t.Category in ["Personal: Two-language proof sheets","Personal: Second interview copy"])
-    if not check(after.FormatVersion==(139 if island else 134) and c.Identity.Citizenships.is_empty() and c.Identity.Ancestries.is_empty() and
+    if not check(after.FormatVersion==(142 if turna else 139 if island else 134) and c.Identity.Citizenships.is_empty() and c.Identity.Ancestries.is_empty() and
         c.Identity.Languages==([one] if paired else [one,two]) and c.Descriptions[0].Description.Cultures.size()==2 and
         c.OralHistory.size()==1 and c.OralHistory[0].Edition==(5 if paired else 2) and c.CityVisits.size()==1 and
         c.OralHistory[0].Visit==c.CityVisits[0].Receipt and fees.size()==1 and fees[0].Amount==(-5 if paired else -2) and

@@ -43,8 +43,13 @@ public static class NeighbourhoodVoices
     private static readonly IReadOnlyList<string> IslandLanguages=Array.AsReadOnly(new[]{"Ελληνικά","Türkçe","English","Հայերեն"});
     private static readonly IReadOnlyList<string> IslandCultures=Array.AsReadOnly(new[]{
         "Cypriot","Greek Cypriot","Turkish Cypriot","Armenian Cypriot","Maronite Cypriot","Nicosia","Pyla"});
+    private static readonly IReadOnlyList<string> TurnaLanguages=Array.AsReadOnly(new[]{
+        "Türkçe","Kurmancî","Deutsch","Zazakî","Հայերեն","Lazuri","العربية","English"});
+    private static readonly IReadOnlyList<string> TurnaCultures=Array.AsReadOnly(new[]{
+        "Turkish","Kurdish","Zaza","Armenian","Laz","Circassian","Black Sea","Diyarbakır","Trabzon","Van"});
     public static IReadOnlyList<string> OfferedTerms(string? key,bool languages) => key switch
     {
+        LeagueCalendar.Turna=>languages ? TurnaLanguages : TurnaCultures,
         LeagueCalendar.Mesaoria=>languages ? IslandLanguages : IslandCultures,
         Danube=>languages ? DanubeLanguages : DanubeCultures,
         Drini=>languages ? DriniLanguages : DriniCultures,
@@ -58,6 +63,7 @@ public static class NeighbourhoodVoices
     public static bool Available(WorldState world) => OfferedTerms(world.CircuitOrigin?.Key,false).Count!=0;
     private static bool ValidIdentity(string key,string? name) => name==null || key switch
     {
+        LeagueCalendar.Turna=>name is "Turkish" or "Kurdish" or "Kurdish and Turkish",
         LeagueCalendar.Mesaoria=>name=="Cypriot",
         Danube=>name is "Serbian" or "Yugoslav",
         Drini=>name is "Albanian" or "Serbian" or "Kosovar" or "Kosovar and Albanian",
@@ -78,6 +84,7 @@ public static class NeighbourhoodVoices
         Load("neighbourhoods-drini-v1.json",Drini,DriniCultures);
         Load("neighbourhoods-lana-v1.json",Lana,LanaCultures);
         Load("neighbourhoods-mesaoria-v1.json",LeagueCalendar.Mesaoria,IslandCultures);
+        Load("neighbourhoods-turna-v1.json",LeagueCalendar.Turna,TurnaCultures);
     }
 
     private static void Load(string file,string key,IReadOnlyList<string> cultures)
@@ -123,7 +130,7 @@ public static class NeighbourhoodVoices
                     (voice.Language!=null && (voice.Memory==null || !OfferedTerms(key,true).Contains(voice.Language))) ||
                     (voice.Proofreader && (voice.Original==null || !voice.AllowsSecondCopy)) ||
                     voice.Autonomy is <-1 or >1 ||
-                    (voice.Campaigning is { } stance && (key!=LeagueCalendar.Mesaoria || stance is <-1 or >1)) ||
+                    (voice.Campaigning is { } stance && (key is not (LeagueCalendar.Mesaoria or LeagueCalendar.Turna) || stance is <-1 or >1)) ||
                     !ValidIdentity(key,voice.NationalIdentity) ||
                     new[]{voice.Memory,voice.MemoryRu,voice.Original}.Any(t=>t!=null && (string.IsNullOrWhiteSpace(t) || t.Length>220 || t.Any(char.IsControl))) ||
                     !People.TryAdd(member,(owner,new(Array.AsReadOnly(voice.PublicCultures),voice.AllowsSecondCopy,voice.Memory,

@@ -1,0 +1,166 @@
+{
+  "schema": 1,
+  "circuit": "terrace-turna",
+  "fictional": [
+    {
+      "slot": 1101,
+      "club": "10000000-0000-0008-000b-000000000001",
+      "title": "The back of the song sheet",
+      "ru": "Оборот песенника",
+      "question": "There is a family verse on the back of a chant sheet. Which lines can we translate for the next away coach?",
+      "questionRu": "На обороте песенника нашлась семейная строфа. Какие строки можно перевести для следующего выезда?",
+      "voices": [
+        {
+          "index": 0,
+          "publicCultures": [
+            "Kurdish",
+            "Diyarbakır"
+          ],
+          "allowsSecondCopy": true,
+          "nationalIdentity": "Kurdish",
+          "campaigning": 1,
+          "language": "Kurmancî",
+          "original": "Min ev stran ji diya xwe hîn bûm. Em li Amedê bi hev re diçûn maçê. Navê wê li ser kaxezê binivîse.",
+          "memory": "My mother taught me this song. We used to go to matches together in Amed. Put her name on the sheet.",
+          "memoryRu": "Этой песне меня научила мама. Мы вместе ходили на матчи в Амеде. Укажи её имя на листке.",
+          "proofreader": false
+        },
+        {
+          "index": 1,
+          "publicCultures": [
+            "Kurdish",
+            "Diyarbakır"
+          ],
+          "allowsSecondCopy": true,
+          "campaigning": -1,
+          "language": "Türkçe",
+          "original": "Otobüste ilk dizeyi ben çevirdim. İkinciyi Rojda okuyacak. Oraya bir satır boşluk bırak.",
+          "memory": "I translated the first line on the bus. Rojda will read the second one aloud. Leave a line for her.",
+          "memoryRu": "Первую строчку в автобусе перевёл я. Вторую Рожда прочитает вслух. Оставь для неё пустую строку.",
+          "proofreader": true
+        },
+        {
+          "index": 2,
+          "publicCultures": [
+            "Diyarbakır"
+          ],
+          "allowsSecondCopy": false
+        },
+        {
+          "index": 3,
+          "publicCultures": [
+            "Turkish",
+            "Diyarbakır"
+          ],
+          "allowsSecondCopy": false,
+          "nationalIdentity": "Turkish"
+        }
+      ]
+    },
+    {
+      "slot": 1102,
+      "club": "10000000-0000-0008-000b-000000000002",
+      "title": "A scarf on its third journey",
+      "ru": "Третий выезд шарфа",
+      "question": "A scarf has come back from abroad. The colours match, but the dates stitched in each end disagree. Which trip was the first?",
+      "questionRu": "Из-за границы вернулся шарф. Цвета те же, а даты, вышитые на концах, разные. Какой выезд считать первым?",
+      "voices": [
+        {
+          "index": 0,
+          "publicCultures": [
+            "Black Sea",
+            "Trabzon"
+          ],
+          "allowsSecondCopy": true,
+          "nationalIdentity": "Turkish",
+          "campaigning": 0,
+          "language": "Türkçe",
+          "original": "Babam bir uca ilk deplasmanını işledi. Millî takımın maçına ilk kez o gün gitti. Benim tarihim öbür uçta.",
+          "memory": "Dad stitched his first away date into one end. That was his first time watching the national team. My date is at the other end.",
+          "memoryRu": "Отец вышил с одного края дату первого выезда. В тот день он впервые увидел игру сборной. Моя дата на другом конце.",
+          "proofreader": false
+        },
+        {
+          "index": 1,
+          "publicCultures": [
+            "Trabzon"
+          ],
+          "allowsSecondCopy": true,
+          "language": "Deutsch",
+          "original": "Meine Tochter trug ihn auf der Heimfahrt aus Köln. In der Mitte soll später das Datum stehen, an dem sie unseren Verein zum ersten Mal in Trabzon gesehen hat.",
+          "memory": "My daughter wore it home from Cologne. She wants a space in the middle for the day she first saw our own club play in Trabzon.",
+          "memoryRu": "Дочь приехала из Кёльна в этом шарфе. Просит оставить посередине место для даты, когда впервые увидела игру нашего клуба в Трабзоне.",
+          "proofreader": true
+        },
+        {
+          "index": 2,
+          "publicCultures": [
+            "Black Sea"
+          ],
+          "allowsSecondCopy": false
+        },
+        {
+          "index": 3,
+          "publicCultures": [
+            "Turkish",
+            "Trabzon"
+          ],
+          "allowsSecondCopy": false,
+          "campaigning": 1
+        }
+      ]
+    },
+    {
+      "slot": 1119,
+      "club": "10000000-0000-0008-000b-000000000013",
+      "title": "A letter with two addresses",
+      "ru": "Письмо с двумя адресами",
+      "question": "The address book says Van. The return envelope says Wan. How can we keep both spellings and send the visiting stand just one reply?",
+      "questionRu": "В адресной книге стоит Ван, на обратном конверте — Wan. Как сохранить оба написания и отправить гостям один ответ?",
+      "voices": [
+        {
+          "index": 0,
+          "publicCultures": [
+            "Van"
+          ],
+          "allowsSecondCopy": true,
+          "language": "Türkçe",
+          "original": "İskeledeki gişeyi adres diye yazmışım. Zarfı açınca biletle birlikte gölün eski bir fotoğrafı çıktı.",
+          "memory": "I had given the ticket booth on the pier as my address. Inside the envelope I found a ticket and an old photograph of the lake.",
+          "memoryRu": "Вместо адреса я указала кассу на пристани. В конверте вместе с билетом нашла старую фотографию озера.",
+          "proofreader": false
+        },
+        {
+          "index": 1,
+          "publicCultures": [
+            "Van",
+            "Kurdish"
+          ],
+          "allowsSecondCopy": true,
+          "nationalIdentity": "Turkish",
+          "campaigning": 0,
+          "language": "Kurmancî",
+          "original": "Min li ser zerfê Wan nivîsî. Di wêneyê de ez û birayê min li kêleka golê ne.",
+          "memory": "I wrote Wan on the envelope. That is me with my brother by the lake in the photograph.",
+          "memoryRu": "На конверте я написал Wan. На фотографии мы с братом у озера.",
+          "proofreader": true
+        },
+        {
+          "index": 2,
+          "publicCultures": [
+            "Van"
+          ],
+          "allowsSecondCopy": false
+        },
+        {
+          "index": 3,
+          "publicCultures": [
+            "Kurdish"
+          ],
+          "allowsSecondCopy": false,
+          "campaigning": -1
+        }
+      ]
+    }
+  ]
+}
