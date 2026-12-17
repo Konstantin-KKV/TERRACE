@@ -517,3 +517,7 @@ The registers have 169 implemented (104 scoped passes and 65 to recheck), 558 pa
 ## Through 9d055c5
 
 273 implemented (222 scoped passes and 51 to recheck), 516 partial and one blocked. 1,791 tests passed. Next connect paid home dates to changed identification requirements and ground transfers.
+
+## Through 8aa048d
+
+273 implemented (222 scoped passes and 51 to recheck), 516 partial and one blocked. 1,798 tests passed. Next connect a governed home price proposal to actual personal ticket settlement.

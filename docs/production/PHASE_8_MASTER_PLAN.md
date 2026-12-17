@@ -695,3 +695,5 @@ V179 separates dated print-table evidence from personal testimony. Next P8-206 u
 V180 connects lawful quota representation to an actual reservation and a host decision. P8-206 remains partial until the pricing path is exercised. P8-204 is next.
 
 V181 verifies P8-204 on the recurring regional calendars. Next apply the paid-date history to the pilot ownership transition and relocation.
+
+V182 extends the home contract to the founding pyramid. P8-205, P8-207 and P8-769 retain remaining seat, transfer, atmosphere and allocation work. Next exercise the price half of P8-206.

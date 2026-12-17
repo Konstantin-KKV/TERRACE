@@ -476,3 +476,7 @@ Use Faixa de Pano and book the charter for Campinas. Open Matchday while two pas
 ### One membership, two kinds of admission
 
 Start a Várzea career with Luana Prado. On 15 July compare the single price and card. Join, then compare the member ticket to the prepaid choice. Reserve the first two home games on the pass and check the profile before and after each match. Compare personal cash, group cash and passport. Try spending money on a distant away fixture first and see whether the prepaid option is still affordable.
+
+### A changed condition
+
+Use Mikhail before the opening home fixture. Reserve after buying a three-date pass. In group mode follow the transfer and advance to registration opening. In personal mode compare an 8-unit credential and a 13-unit refund. Back out before choosing. After the match inspect the pass, passport and cash. In the alternate run pay for the credential and verify one stamp.
