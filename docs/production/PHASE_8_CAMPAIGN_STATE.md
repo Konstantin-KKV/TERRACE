@@ -285,3 +285,7 @@ The registers have 169 implemented (104 scoped passes and 65 to recheck), 558 pa
 ## Through 0aca01a
 
 235 implemented (174 scoped passes and 61 to recheck), 534 partial, 20 missing and one blocked. 1,484 tests passed. 48 Berezina founders have separate private art assignments. The earlier linked and custom assignments remain reserved.
+
+## Through 01c23ac
+
+236 implemented (175 scoped passes and 61 to recheck), 535 partial, 18 missing and one blocked. 1,487 tests passed. The private register and workshop distinguish geographic and historical contexts. Group submissions need a separate check of public use.

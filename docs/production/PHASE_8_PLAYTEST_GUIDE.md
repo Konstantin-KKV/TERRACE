@@ -242,3 +242,7 @@ In Minsk or Slutsk open the minutes from headquarters. A story evening costs 35.
 ### Check a founder
 
 Open the group book and select a member by keyboard. Compare the picture with the council, save and reload. The same number must follow the person. Without the private library expect initials. A paused group shows the council link in place of a travel forecast.
+
+### Two different symbols
+
+In the Belarus start inspect the country mark. In the workshop save the historical three-band layer. Open a personal career. The citizenship field starts empty. Typing Belarus displays the country identifier. In My symbols assign different preferences to the notebook and yearbook. Save, reload and check both covers against the unchanged council decision.
