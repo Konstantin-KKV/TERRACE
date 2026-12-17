@@ -336,6 +336,7 @@ public sealed partial class CampaignSimulator
             return "A choreography can only be prepared for home fixtures.";
         if (fixture.Result is not null || fixture.Date <= _world.CurrentDate)
             return "A choreography must be confirmed before matchday.";
+        if (_world.CollectivePaused(organization.Id)) return StandCompact.Blocked;
         if (ChoreographyFor(organization.Id, fixture.Id) is { } existing)
         {
             if (existing.Cancellation is not null) return "Materials for the cancelled display have already been paid for.";

@@ -284,6 +284,7 @@ public partial class MainScene
         RenderAssemblyDocket(organization, view, policy, dispute, stances);
         var table = _assemblyRoll;
         ClearChildren(table);
+        BuildStandMinutes(table,organization);
 
         if (dispute is not null)
         {

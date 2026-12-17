@@ -68,6 +68,17 @@ public partial class MainScene
             Fill(1196,4,400,47,colours.Palette.Deep);
             Text(T("DAY BOOK","ЕЖЕДНЕВНИК"),1210,37,187,25,colours.TextOnDeep);
             Text(World.CurrentDate.ToString("dd.MM.yyyy"),1401,36,178,21,colours.TextOnDeep,Mono,true);
+            if(!closed && !rentFirst && World.Compact(group.Id) is { } minute && !minute.Permits())
+            {
+                var heading=TerracePresentation.StandTitle(minute.Result,game._russian);
+                Text(heading.ToUpper(game.UiCulture),1210,88,364,29,Soot);
+                Text(T("Group orders paused","Групповые заказы на паузе"),1210,121,370,21,Burgundy,Body);
+                Rule(1210,136,364,new Color("a99d81"));
+                Text(T("Your own ticket is separate","Личный билет — отдельно"),1210,169,370,22,Ink,Body);
+                Text(T("Read the minutes  →","К протоколу совета  →"),1210,216,367,24,Burgundy);
+                Hit("compact",heading,1199,57,393,190,game.OpenStandMinutes);
+                return;
+            }
             var title = closed ? T("Group archive","Архив группы")
                 : rentFirst ? T("Weekly rent","Платёж за аренду")
                 : active != null ? Topic : T("No pending orders","Нет заказов к оплате");

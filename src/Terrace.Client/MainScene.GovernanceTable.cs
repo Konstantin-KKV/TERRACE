@@ -202,6 +202,117 @@ public partial class MainScene
         _assemblySignedFile = _assemblyQuestion.GetParent<Control>();
     }
 
+    private void OpenStandMinutes()
+    {
+        ShowWorkspace(Workspace.Group);
+        ReadAssemblyRoll();
+        Callable.From(FocusStandMinutes).CallDeferred();
+    }
+
+    private void FocusStandMinutes()
+    {
+        if(_assemblyRoll.FindChild("stand-minutes",true,false) is Control slip && slip.IsVisibleInTree())
+            _campaignScroll.EnsureControlVisible(slip);
+    }
+
+    private string StandMinuteText(StandMinute m)
+    {
+        var title=TerracePresentation.StandTitle(m.Result,_russian);
+        if(m.Motion==StandMotion.Opening)
+        {
+            var date=MatchDate(StandCompact.Charters[m.Group].Since);
+            return title+BiographyText($" since {date}   /   Fictional group",$" с {date}   /   Вымышленная группа");
+        }
+        var mode=m.Motion==StandMotion.Archive ? BiographyText("Archive only","Только архив") :
+            BiographyText("Volunteers","Добровольцы");
+        return $"{MatchDate(m.On)}   /   {mode}   /   {title}   ·   "+BiographyText(
+            $"{m.For} willing, {m.Against} opposed",$"готовы {m.For}, против {m.Against}");
+    }
+
+    private void BuildStandMinutes(VBoxContainer table,Organization group)
+    {
+        if(_world.Compact(group.Id) is not { } last) return;
+        var sheet=new VBoxContainer{Name="stand-minutes"};
+        table.AddChild(sheet);
+        var charter=StandCompact.Charters[group.Id];
+        BoldLabel(sheet,StandMinuteText(last),21,Burgundy).Name="stand-verdict";
+        OverviewLabel(sheet,BiographyText(
+            "After the 2020 disruption some groups stayed away. Each group here has its own fictional history.",
+            "После событий 2020 года часть групп перестала ходить на стадион. Здесь у каждой группы своя вымышленная история."),17,Ink);
+        string Names(StandVoice voice) => string.Join(", ",Enumerable.Range(0,4).Select(charter.Founder)
+            .Where(id=>charter.Voice(id)==voice).Select(CharacterName));
+        var voices=new List<string>();
+        foreach(var voice in new[]{StandVoice.Hold,StandVoice.Document,StandVoice.Return})
+        {
+            var names=Names(voice);
+            if(names.Length==0) continue;
+            var intent=voice==StandVoice.Hold ? BiographyText("Stay away","Не идти") :
+                voice==StandVoice.Document ? BiographyText("Archive first","Сначала архив") :
+                    BiographyText("Ready to go","Готовы идти");
+            voices.Add(intent+"  —  "+names);
+        }
+        OverviewLabel(sheet,BiographyText("Opening statements","Первые заявления")+"   /   "+string.Join("    ·    ",voices),18,Ink);
+        var links=new HFlowContainer();
+        sheet.AddChild(links);
+        if(last.Source!=null)
+            RoomLink(links,BiographyText("First minute","Первый протокол"),
+                ()=>OpenArchiveRecord(charter.Opening().Evidence().Id)).Name="first-compact";
+        if(last.Permits() || _world.IsDissolved(group.Id))
+        {
+            var count=group.Members.Count(p=>WorldState.IsCurrentMember(p.Value) && _world.TakesGroupPlace(group.Id,p.Key));
+            OverviewLabel(sheet,BiographyText($"Volunteers for the stand · {count}",$"На трибуну по желанию · {count}"),18,Ink).Name="stand-active";
+        }
+        else
+        {
+            var limit=_world.ThirdWitness(group.Id,_world.CurrentDate) ? 3 : 2;
+            var terms=BiographyText($"Group orders paused. Private tickets are separate. Two calls, at least {limit} willing and more for than against.",
+                $"Общие заказы приостановлены. Личные билеты отдельно. Два сбора, на каждом нужно {limit} добровольца и больше голосов за, чем против.");
+            if(limit==3) terms+=BiographyText(" Two story evenings this year lower next year's threshold to two.",
+                " Два вечера историй за год снизят порог до двух в следующем году.");
+            OverviewLabel(sheet,terms,18,Ink);
+            void Act(Func<string> doWork)
+            {
+                RunCultureAction(doWork);
+                Callable.From(FocusStandMinutes).CallDeferred();
+            }
+            if(_simulator.CompactEvening(group.Id) is { } session)
+            {
+                var date=MatchDate(session.EventDate.AddDays(14));
+                var end=MatchDate(session.EventDate.AddDays(42));
+                OverviewLabel(sheet,BiographyText("Review window","Обсудить на совете")+$"   {date} — {end}",18,Burgundy).Name="stand-window";
+                if(_simulator.PreviewStandReview(group.Id,StandMotion.Archive)!=null)
+                {
+                    void AddMotion(StandMotion pick,string text,string id) =>
+                        RoomLink(links,text,()=>Act(()=>StandMinuteText(_simulator.ReviewStand(group.Id,pick)))).Name=id;
+                    AddMotion(StandMotion.Archive,BiographyText("Keep the current decision","Оставить всё в силе"),"stand-keep");
+                    if(_simulator.PreviewStandReview(group.Id,StandMotion.Volunteers) is { } vote)
+                        AddMotion(StandMotion.Volunteers,BiographyText($"Call volunteers · {vote.For} for / {vote.Against} against",
+                            $"Созвать желающих · за {vote.For} / против {vote.Against}"),"stand-call");
+                    else OverviewLabel(sheet,BiographyText("A call needs the same members, a leader, trust of 40 and 60 in reserve.",
+                        "Для сбора нужны прежний состав встречи, лидер, доверие от 40 и 60 в кассе."),18,Burgundy);
+                }
+            }
+            else if(_world.CommunityEvents.FirstOrDefault(e=>e.OrganizationId==group.Id &&
+                e.Kind==CommunityEventKind.Culture && e.Outcome==null) is { } pending)
+                OverviewLabel(sheet,BiographyText("Story evening booked","Вечер историй оплачен")+"   /   "+MatchDate(pending.EventDate),
+                    18,Burgundy).Name="stand-booked";
+            else if(_simulator.NextStandEvening(group.Id) is { } q)
+            {
+                var text=BiographyText("Book story evening","Оплатить вечер историй")+$"   /   {MatchDate(q.Date)}   /   −{Money(q.Cost)}";
+                var pay=RoomLink(links,text,()=>Act(()=>
+                {
+                    _simulator.ScheduleCommunityEvent(group.Id,CommunityEventKind.Culture,CommunityEventScale.Local,q.Date,null);
+                    return text;
+                }));
+                pay.Name="stand-book";
+                pay.Disabled=q.Funding.First(f=>f.FundId==null).UnavailableReason!=null;
+                OverviewLabel(sheet,BiographyText($"After booking · {Money(group.Cash-q.Cost)}. Review in 14 to 42 days after the evening.",
+                    $"После оплаты · {Money(group.Cash-q.Cost)}. Обсуждение через 14–42 дня после вечера."),17,Ink);
+            }
+        }
+        Rule(sheet,Burgundy,2);
+    }
+
     private void ReadAssemblyRoll()
     {
         _assemblyParticipants.Folded = false;

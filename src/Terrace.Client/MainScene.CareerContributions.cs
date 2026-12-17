@@ -44,6 +44,9 @@ public partial class MainScene
 
     private void BuildContributions(VBoxContainer desk, PersonalCareer career, Organization group)
     {
+        if (_world.Compact(group.Id) is { } compact && !compact.Permits())
+            OverviewLabel(desk,TerracePresentation.StandTitle(compact.Result,_russian)+"   /   "+
+                BiographyText("Private tickets and community work remain your choice.","Личный билет и работа в группе остаются вашим выбором."),18,Burgundy);
         var work = _simulator.PersonalContributions(group.Id);
         if (work.Count == 0)
         {

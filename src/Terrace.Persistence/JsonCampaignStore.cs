@@ -146,7 +146,8 @@ public sealed partial class JsonCampaignStore
     internal const int MillhavenVersion = 117;
     internal const int ReaderVersion = 118;
     internal const int MatchbookVersion = 119;
-    public const int CurrentFormatVersion = MatchbookVersion;
+    internal const int StandCompactVersion = 120;
+    public const int CurrentFormatVersion = StandCompactVersion;
 
     private static bool UsesTypefaces(WorldState world) => world.StandDesigns.Any(d =>
         d.Revisions.Any(r => r.Layers.Any(l => l.Typeface != StandTypeface.Campaign)));
@@ -182,7 +183,9 @@ public sealed partial class JsonCampaignStore
             Homecoming = world.Homecoming,
             MillhavenLetters = world.MillhavenLetters.Count==0 ? null : world.MillhavenLetters,
             ArchiveRequest = world.ArchiveRequest,
-            FormatVersion = world.Career?.HasMatchbook == true ? MatchbookVersion
+            StandMinutes = world.StandMinutes.Count==0 ? null : world.StandMinutes.ToList(),
+            FormatVersion = world.StandMinutes.Count!=0 ? StandCompactVersion
+                : world.Career?.HasMatchbook == true ? MatchbookVersion
                 : world.ArchiveRequest!=null ? ReaderVersion
                 : world.MillhavenLetters.Count!=0 ? MillhavenVersion
                 : world.Homecoming!=null ? ReturnVersion
@@ -818,6 +821,7 @@ public sealed partial class JsonCampaignStore
             || (snapshot.FormatVersion == LinkedFormatVersion && snapshot.LinkedCircuit == null))
             throw new InvalidDataException("Invalid companion country or format.");
         if (snapshot.CircuitOrigin != null) world.BindCircuit(snapshot.CircuitOrigin,snapshot.LinkedCircuit);
+        RestoreStandMinutes(snapshot,world);
         ValidateSymbols(world,snapshot.FormatVersion);
         if (UsesTypefaces(world) ? snapshot.FormatVersion < TypefaceVersion : snapshot.FormatVersion == TypefaceVersion)
             throw new InvalidDataException("Missing lettering style or incompatible format.");
@@ -1556,6 +1560,7 @@ public sealed partial class JsonCampaignStore
         public HarbourReturn? Homecoming { get; init; }
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         public InterruptedSeason? Interruption { get; init; }
+        public List<StandMinute>? StandMinutes { get; init; }
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         public List<CoastAgreement>? CoastAgreements { get; init; }
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]

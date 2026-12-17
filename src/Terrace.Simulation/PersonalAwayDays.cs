@@ -107,6 +107,7 @@ public sealed partial class CampaignSimulator
     // offer to travel with one group, or keep the day clear. Other members still go.
     private bool AvailableForGroupAway(Organization group, Fixture fixture, CharacterId member)
     {
+        if (!_world.TakesGroupPlace(group.Id,member)) return false;
         if (_world.OutOfStandDuty(group.Id,member,fixture.Date)) return false;
         if (group.Members.GetValueOrDefault(member) == MembershipStatus.Veteran &&
             GetCharacter(member).SteppedBackOn != null && VenueOf(group, fixture) == MatchdayVenue.Away &&

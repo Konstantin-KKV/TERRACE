@@ -146,7 +146,8 @@ public partial class StartScene
             title.Text = item.Club.Name;
             title.AddThemeColorOverride("font_color",TerracePresentation.AccentFor(item.Club.Id));
             ground.Text = item.Ground.Name + "\n" + item.Division + "\n" + (_russian ? item.Association.Ru : item.Association.Name);
-            group.Text = item.GroupName;
+            group.Text = StandCompact.Charters.TryGetValue(item.Group,out var charter)
+                ? item.GroupName+"   /   "+TerracePresentation.StandTitle(charter.Position,_russian) : item.GroupName;
             register.Text = Local($"Members {item.Members}   /   Treasury {item.Cash:0.##}",
                 $"Участников {item.Members}   /   Касса {item.Cash:0.##}");
             var games = item.Matches == 26 && item.Region.Pack == "regional-danube" ? "26 + 5/7" : item.Matches.ToString();

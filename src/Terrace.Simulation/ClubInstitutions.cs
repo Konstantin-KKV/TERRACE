@@ -180,6 +180,7 @@ public sealed partial class CampaignSimulator
             && AvailableForGroupAway(organization, fixture, member)).ToList();
 
     private bool CanAttendFixture(Organization organization, Fixture fixture, CharacterId member) =>
+        _world.TakesGroupPlace(organization.Id,member) &&
         (fixture.Kind != FootballFixtureKind.InternationalClubFriendly || !_world.ClubCompetitionSuspended(organization.ClubId, fixture.Date))
         && !(_world.Career is { } actor && actor.CharacterId==member && actor.SocietyDay(fixture.Date)!=null)
         && !(_world.Career is { } fan && fan.CharacterId == member && SideTicketDay(fan,fixture.Date))

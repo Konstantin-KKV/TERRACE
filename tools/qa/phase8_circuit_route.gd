@@ -77,7 +77,7 @@ func run() -> void:
     var save := await read_pointer_save()
     var origin: Dictionary = save.get("CircuitOrigin",{})
     var cities: Array = save.get("Cities",[]).filter(func(c):return c.Name == target)
-    if not check(save.get("FormatVersion")==(49 if linked else 44 if de or rs or by_region else 43) and save.get("CurrentDate")=="2026-07-02" and origin.get("Seed")==99 and origin.get("Inland")==inland and cities.size()==1 and cities[0].Id==origin.City and origin.Group==save.SelectedOrganizationId,"Wrong dated regional start"):return
+    if not check(save.get("FormatVersion")==(120 if by_region else 49 if linked else 44 if de or rs else 43) and save.get("CurrentDate")=="2026-07-02" and origin.get("Seed")==99 and origin.get("Inland")==inland and cities.size()==1 and cities[0].Id==origin.City and origin.Group==save.SelectedOrganizationId,"Wrong dated regional start"):return
     change_scene_to_file(menu)
     await scene_changed
     for tick in 4: await process_frame
@@ -87,6 +87,11 @@ func run() -> void:
     var loaded := await read_pointer_save()
     if not check(loaded.get("CurrentDate")=="2026-07-03" and loaded.get("CircuitOrigin")==origin and loaded.SelectedOrganizationId==origin.Group, "Regional reload drift"):return
     if not await capture("05-reloaded.png"):return
+    if by_region and OS.get_cmdline_user_args().has("--minutes"):
+        if not await check_minutes(loaded,lower):return
+        print("GODOT COMPACT PASS ",choose("EN","RU")," ",root.size," start=",target," evenings=2 cost=70 reload=2 ", "held" if lower else "returned")
+        root.close_requested.emit()
+        return
     if not await click("nav-world",true):return
     for tick in 6:await process_frame
     var find := named_control("atlas-find") as LineEdit
@@ -271,3 +276,43 @@ func check_calendar(loaded:Dictionary,lower:bool)->bool:
     var final:=await read_pointer_save()
     return check(final.PersonalCareer==after.PersonalCareer and final.Seasons==after.Seasons and
         final.CircuitOrigin==origin,"Regional history lost on reload")
+
+func check_minutes(loaded:Dictionary,lower:bool)->bool:
+    var owner:String=loaded.SelectedOrganizationId
+    if not check(loaded.StandMinutes.size()==12 and loaded.StandMinutes.all(func(e):return e.Motion==0),"Missing opening minutes"):return false
+    if not await click("front-compact",true):return false
+    for tick in 9:await process_frame
+    if not await capture("06-minutes.png"):return false
+    for i in 2:
+        if not await click("stand-book",true):return false
+        if not check(named_control("stand-booked")!=null,"Missing paid date"):return false
+        if i==0 and not await capture("07-evening.png"):return false
+        for week in 3:
+            if not await click("campaign-advance-week",true):return false
+            for tick in 8:await process_frame
+            if week<2 and not check(named_control("stand-call")==null,"Too early to return"):return false
+        if not check(named_control("stand-window")!=null,"Missing review window"):return false
+        if i==0 and not await capture("08-vote.png"):return false
+        if not await click("stand-call",true):return false
+        if not await capture("09-decision.png" if i==0 else "10-second.png"):return false
+        var record:=await read_pointer_save()
+        var minutes:Array=record.StandMinutes.filter(func(m):return m.Group.Value==owner)
+        var paid:Array=record.Transactions.filter(func(t):return t.Source==owner and t.Category=="Community event")
+        if not check(paid.size()==i+1 and paid.all(func(t):return t.Amount==-35) and minutes.size()==i+2 and
+            minutes[-1].Motion==2 and minutes[-1].Result==(1 if lower else 3 if i==0 else 0) and
+            minutes[-1].For==(1 if lower else 2+i) and minutes[-1].Against==(2 if lower else 1),"Wrong debit, ruling or participants"):return false
+    if not await click("campaign-load-command",true):return false
+    var until:=Time.get_ticks_msec()+20000
+    while Time.get_ticks_msec()<until:
+        if named_control("campaign-status").text==choose("Campaign loaded.","Кампания загружена."):break
+        await process_frame
+    if not check(named_control("campaign-status").text==choose("Campaign loaded.","Кампания загружена."),"Load failed"):return false
+    if not await click("nav-group",true) or not await click("council-open-roll",true):return false
+    for tick in 8:await process_frame
+    var result:=named_control("stand-verdict") as Label
+    if not check(result!=null and result.is_visible_in_tree() and result.text.contains(
+        choose("Stand boycott","Бойкот трибуны") if lower else choose("Back in the stand","Группа на трибуне")),"Reload did not preserve the decision"):return false
+    if not await capture("11-checked.png"):return false
+    if not await click("first-compact",true):return false
+    for tick in 7:await process_frame
+    return await capture("12-opening.png")

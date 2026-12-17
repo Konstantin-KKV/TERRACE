@@ -22,6 +22,7 @@ public partial class MainScene
 
     private string MotifReason(string reason)=>reason switch
     {
+        StandCompact.Blocked=>MatchdayBookingReason(reason),
         CampaignSimulator.LocalMandate=>BiographyText(reason,"Группа больше не подписывает обращения. Сохраните новую версию без обращения."),
         CampaignSimulator.LocalVenue=>BiographyText(reason,"Совместный знак допустим только на своём стадионе во внутреннем турнире."),
         CampaignSimulator.LocalReview=>BiographyText(reason,"Вынесите общий знак на голосование или уберите подпись."),

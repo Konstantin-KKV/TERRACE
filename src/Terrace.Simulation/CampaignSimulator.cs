@@ -380,6 +380,7 @@ public sealed partial class CampaignSimulator
             SettleDueObligations(date);
             SettleDueHeadquarters(date);
             ResolveCommunityEvents(date);
+            ConveneStandCouncils(date);
             SettleStandDebates(date);
             ReviewStandDuty(date);
             SettleArchiveLessons(date);

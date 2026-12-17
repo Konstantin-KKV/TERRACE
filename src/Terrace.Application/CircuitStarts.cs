@@ -113,6 +113,8 @@ public static class CircuitStarts
         world.BindCircuit(new(registry.Key,registry.Revision,registry.Digest,registry.Epoch,registry.Simulation,
             seed,false,selected.Group.Value,selected.Club.Id.Value,selected.City.Id.Value));
         world.SelectOrganization(selected.Group);
+        if(key==StandCompact.Circuit)
+            foreach(var charter in StandCompact.Charters.Values) world.FileMinute(charter.Opening());
         return world;
     }
 

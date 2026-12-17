@@ -46,6 +46,7 @@ public sealed partial class CampaignSimulator
 
     private void ConsiderNpcMatchday(Organization group, Fixture fixture)
     {
+        if (_world.CollectivePaused(group.Id)) return;
         if (VenueOf(group, fixture) is not { } venue || MatchdayPlanFor(group.Id, fixture.Id) is not null) return;
         int quota = GroupWindow(group, fixture)?.ForGroups ?? int.MaxValue;
         if (quota == 0) return;

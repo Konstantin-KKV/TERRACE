@@ -1042,6 +1042,7 @@ public partial class MainScene
         "CommunityCollectibleAcquired" => BiographyText("Museum accession", "Пополнение музея"),
         "CommunityTraditionEstablished" => BiographyText("New tradition", "Новая традиция"),
         CommunityHosting.Learned => BiographyText("A new host", "Новый организатор встречи"),
+        StandMinute.Record => BiographyText("Stand council minutes","Протокол о возвращении на трибуну"),
         "CommunityEventScheduled" => BiographyText("Community event booked", "Встреча запланирована"),
         "LeadershipSuccession" => BiographyText("Leadership succession", "Смена руководства"),
         "OrganizationalExpense" => BiographyText("Organizational expense", "Расход группы"),
@@ -1149,6 +1150,17 @@ public partial class MainScene
             if (entry.Type=="CooperationRequested") return AdvanceRequestRu(first);
             return MeetingRu(OrganizationName(first),OrganizationName(second));
         }
+        if (_russian && entry.Type is "CommunityEventScheduled" or "CommunityCollectibleAcquired" &&
+            _world.Compact(GetSelectedOrganization().Id)!=null &&
+            _world.CommunityEvents.FirstOrDefault(e=>e.OrganizationId==GetSelectedOrganization().Id && e.Kind==CommunityEventKind.Culture &&
+                (e.SchedulingHistoryId==entry.Id || e.Outcome?.CollectibleId is { } savedId &&
+                    _world.Collectibles.Any(c=>c.Id==savedId && c.HistoryId==entry.Id))) is { } evening)
+        {
+            var name=OrganizationName(evening.OrganizationId);
+            var night=MatchDate(evening.EventDate);
+            return evening.SchedulingHistoryId==entry.Id ? $"{name} · Вечер историй · {night} · уплачено {Money(evening.Cost)}" :
+                $"{name} · В музей передали программку вечера историй от {night}.";
+        }
         if (_russian && entry.Type=="CommunityEventScheduled" &&
             _world.CommunityEvents.FirstOrDefault(e=>e.SchedulingHistoryId==entry.Id) is {Kind:CommunityEventKind.Tournament} tournament &&
             _world.StandDebates.Any(d=>d.Entries.Any(e=>e.Cup==tournament.Id)))
@@ -1158,6 +1170,8 @@ public partial class MainScene
             _world.CommunityEvents.FirstOrDefault(e=>e.Id==trophy.SourceEventId) is {Kind:CommunityEventKind.Tournament} played)
             return $"{OrganizationName(trophy.OwnerId)} · {CommunityEventName(played.Kind)} · {MatchDate(played.EventDate)}\nВ музей передали памятный предмет с турнира."+
                 (played.Outcome?.TournamentPlace is { } rank ? " "+CommunityUi("place",rank) : "");
+        if(entry.Type==StandMinute.Record && _world.StandMinutes.FirstOrDefault(m=>m.Evidence().Id==entry.Id) is { } compact)
+            return StandMinuteText(compact);
         if (StandRelief.IsRecord(entry.Type) && _world.StandBreaks.FirstOrDefault(b=>
             b.Notice==entry.Id || b.Move?.Record==entry.Id || b.Review==entry.Id || b.Closed==entry.Id) is { } duty)
             return DutyText(duty,entry.Type);

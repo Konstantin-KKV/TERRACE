@@ -5,6 +5,16 @@ using Terrace.Core;
 
 internal static class TerracePresentation
 {
+    public static string StandTitle(StandPosition value, bool ru) => value switch
+    {
+        StandPosition.Boycotting=>ru?"Бойкот трибуны":"Stand boycott",
+        StandPosition.Dormant=>ru?"Пауза в выездах и матчах":"Stand on hold",
+        StandPosition.Divided=>ru?"Совет разделился":"Council divided",
+        StandPosition.Recovering=>ru?"Сбор добровольцев":"Calling volunteers",
+        StandPosition.New=>ru?"Новая группа":"New group",
+        _=>ru?"Группа на трибуне":"Back in the stand"
+    };
+
     internal static readonly Color Graphite = TerraceDesign.Base;
     internal static readonly Color Panel = TerraceDesign.Panel;
     internal static readonly Color Hover = TerraceDesign.PanelHover;
