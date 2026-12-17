@@ -324,3 +324,7 @@ Change the atlas search from Barcelona to Eibar. Keep the route zoom. Inspect th
 ### Two voices in Ibai
 
 Start as Laia Grau or Unai Larrea. Spend Wednesday at the print table. Compare the joint copy with the extra hour when Català or Euskara is listed in the profile. Check the original and translation in the meeting. Arrange a local story evening with both speakers within six weeks. Inspect the museum and the personal payment. A different Barcelona group can decline all public copies.
+
+### Checking Ibai illustrations
+
+With the review kit installed, compare Marta Puig in the Barcelona register and at the print table in Laia's career. Try the same checks in Bilbao. Reopen the campaign. Without the kit each record identifies the initials fallback.

@@ -10,3 +10,9 @@
 - 16 observer checks. paired176 passed ballcard, folds, twovoices, notebook, carnet and derbyends in RU at 1280×720 and EN at 1920×1080 with 184 frames. Separate pointer saves confirm that the charge, story, meeting and archive agree. The saved evidence index has 340 native case and language pairs across revisions.
 
 The new stories cover four local settings. No language certification, inferred political opinion, entitlements from national identity or territorial rivalry is simulated. Further editorial review by local speakers is outstanding.
+
+## Illustration continuity · 3cae87d
+
+- 64 unique fictional illustrations in 16 groups from 21 source sets. A contact sheet review and a coarse luminance comparison helped avoid similar framing. Each founding four uses four different source sets. Age, identity and behaviour do not derive from artwork. Visual age match and face variety still need human review.
+- Internal P-420 through P-483 are keyed by persistent member ID. Only the manifest goes to Git. Use stage_founder_portraits.py with the original kit, private development library and --ibai. The second pass added zero files. The preceding 419 circuit assignments and options passed the same SHA-256 checks. No rights or commercial approval is implied.
+- join209 passed 420 + 1,161 tests. Observer suite passed 16. paired177 passed 10 native runs at 1280×720 RU and 1920×1080 EN. The council and profile agree, the print table has the correct host, every founder retains the same image on reload and installations without the private library use labelled initials. Bosnia retained its 56 plates. The evidence index now has 344 distinct case and language pairs across versions.

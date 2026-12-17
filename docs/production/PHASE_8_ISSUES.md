@@ -124,3 +124,4 @@ One fictional pilot has a fully signed cultural and civic print comparison. Othe
 - Ibai founders have no new private illustration assignment yet. Regional names and content still need local review. This regional sample is not national coverage.
 - Ibai symbolic and political preferences still need contextual witness interactions. Internal illustrations await clearance.
 - Local language editing still needs human review. Two copies of a remembered event can only be read together if both participants attend.
+- Commercial clearance and human assessment of portrait variety remain open. A kit-free build intentionally shows initials.
