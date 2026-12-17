@@ -15,3 +15,10 @@ Three workshops have 12 separate public profiles. Six speakers offer an original
 - join231 passed 423 + 1,219, including both editorial paths at all three tables after five years and private to open policy changes. 17 focused cases and 17 observer checks passed.
 - paired200 passed two modes across five routes at RU 1280×720 and EN 1920×1080 with 134 frames. Stoa 17 and Two Tables pay five for joint proofing. To Roloï pays two and gives up another hour. Keep the away bill, reload the private transaction, reserve a real event, advance, inspect the two original texts and translations in the museum. Reviewed the Pyla desk and accession. Rolling index 412 routes by language and 3,084 screens.
 - The same self-description can accompany opposing views. Taking control removes the volunteered NPC position. Existing private beliefs take precedence. No profession, name, language or club supplies political consent. Outside language and historical review are open.
+
+## Bench and clock · ef9219f
+
+Two Tables can now use its one annual interview shift to prepare substitutions. The two sheets cost seven personally and a local cup costs the group 65. Both volunteers must attend a completed tournament 4–21 days later. The first such date adds three to team performance and affects the actual ranking, collectible and player tier. Their private accounts do not enter the museum. See [the documented inspiration and fictional limits](../research/PHASE_8_MESAORIA.md).
+
+- join232 and join233 each passed 423 + 1,223. Four targeted trials compare cup days 4, 21, 22 and public reading instead. With the same four participants, 9 points took second (A) and 6 took third (B). Check the first proof only, five-year history and rejection of forged place, impact, older version and edition. Old saves retain their lower format. Only the rotation uses 140.
+- paired201 passed five native paths on both languages. Shortened the clipped poster title in the 720p view. paired202 confirmed 14 screenshots per language after correction. Reviewed rotation, forecast and museum. 17 observer checks passed. Rolling total 414 route-language cases across builds, 3,112 frames.

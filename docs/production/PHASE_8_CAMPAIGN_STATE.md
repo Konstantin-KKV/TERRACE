@@ -425,3 +425,7 @@ The registers have 169 implemented (104 scoped passes and 65 to recheck), 558 pa
 ## Through 74fa9f8
 
 265 implemented (212 scoped passes and 53 to recheck), 517 partial, seven missing and one blocked. 1,642 tests passed. Next use Pyla volunteer shifts in a five-a-side cup and tie rival captions to the match.
+
+## Through ef9219f
+
+265 implemented (212 scoped passes and 53 to recheck), 517 partial, seven missing and one blocked. 1,646 tests passed. Next connect individual Nicosia signatures to actual match attendance.

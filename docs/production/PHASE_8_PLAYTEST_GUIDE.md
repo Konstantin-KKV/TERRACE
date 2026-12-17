@@ -384,3 +384,7 @@ Select Mesaoria, Keras or Two Tables. Search for Lefkoşa or Πύλα and browse
 ### Pick a proofreader
 
 Start as Fikret Yilmaz at Two Tables or Aris Savva at To Roloï. Add Türkçe and visit the Wednesday print table. With Ελληνικά too, choose between an extra hour and paying a reader. Inspect the personal receipt. Reserve a story evening with the group and compare the resulting museum copy with the originals.
+
+### Bench and clock
+
+As Fikret, attend the Wednesday print shift at Two Tables and buy both copies of the team rotation. Switch back to the group and pick the local five-a-side cup in four days. Compare with a story evening. Inspect the final place on the museum badge and check the private text stayed in the journal.

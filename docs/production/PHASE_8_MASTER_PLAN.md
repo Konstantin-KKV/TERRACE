@@ -649,3 +649,5 @@ V156 · The latest trip and personal contacts affect credit in linked campaigns.
 V157 adds a multi-season island circuit, atlas, personal fares and shared travel. Next verify voluntary cultural self-descriptions, mixed editorial choices and the historical Nicosia rivalry.
 
 V158 connects two versions of the Nicosia derby and one Pyla tournament memory to individual authors, council disclosure, a choice of two proofing methods and public readings. Next connect local choices to play.
+
+V159 resolves the competition between community publishing and a supporter cup. Next verify actual attendance and consent at the first Nicosia derby.
