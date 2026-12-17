@@ -408,3 +408,7 @@ Choose Narin Bulut after booking the group bus. Choose Kurmancî, leave citizens
 ### Come back to a story evening
 
 Hold two story evenings and file the programmes. After a long gap, inspect the next workshop quote with only old readers present. Bring a younger member who missed the previous event back to active status. Compare the forecast, settle the night and open the result in the museum. Follow Previous programme and check the date of the edition that carried the tradition. Losing someone after booking must affect the result.
+
+### Send one member to the playoff
+
+In a Turna playoff away by road, compare the block and the single seat in the programme. The right column names who would travel. Confirming one seat uses the only group booking. After the match, open the programme again and compare the named attendees with the debit, the result and the album. Replay from before payment and leave the trip unbooked to compare.

@@ -661,3 +661,5 @@ V162 · Turna rail hubs, ordinary bus, preserved payments and duration localizat
 V163 · P8-570 passes its regional pilot. Maintain a human review item for all original-language material. Continue P8-402 and P8-578 through actual repeat gatherings.
 
 V164 · Pilot P8-578 passes for story evenings. Keep wider awards, surviving offshoots and political charters separate. Continue Turna's travel decision and long-term budget evidence.
+
+V165 gives a party one affordable, irrevocable allocation on a short-notice road playoff trip. Follow with researched Ukrainian football memory, institutional change and civic participation in a fictional campaign.

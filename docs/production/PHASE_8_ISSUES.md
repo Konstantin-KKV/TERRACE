@@ -145,3 +145,4 @@ One fictional pilot has a fully signed cultural and civic print comparison. Othe
 - Turna · restored the long club title and replaced the all-rail default. Prepaid journeys survive. Journey times are estimated. Keep the final affordability case open for a constrained travel decision.
 - The three Turna workshops are authored fiction within a sourced regional context. Native-language review and the wider World B scope remain outstanding.
 - The two- and four-year windows and fifteen-year generational gap are tuning assumptions. Scope currently covers story evenings. Annual awards and competing traditions need separate checks. Test route names now fail on duplicates.
+- The Turna playoff budget gap now has a one-seat fallback on road fixtures. Assess multi-season effects on unpaid games and the number of people left out before tuning fares or widening eligibility.
