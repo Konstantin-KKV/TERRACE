@@ -21,6 +21,18 @@ public sealed partial class CampaignSimulator
     private IReadOnlyList<CharacterId> AssignAwaySeats(Organization group, Fixture fixture, MatchdayPlan? plan,
         IReadOnlyList<CharacterId> eligible, bool transportLimited, out SeatDelegation? choice, out PeerTravel? turn)
     {
+        var ranked=RankAwaySeats(group,fixture,plan,eligible,transportLimited,out choice,out turn);
+        if(plan is not {Venue:MatchdayVenue.Away,Capacity:>0,OptionId:MatchdayPlanCatalog.AwayCharter} ||
+           transportLimited || choice!=null || turn!=null ||
+           !_world.GuestSectors.TryGetValue(fixture.Id,out var sector) ||
+           sector.Orders.Find(o=>o.Payment==plan.TransactionId && o.ReturnedOn==null)?.Change is not { } change ||
+           group.LeaderId==change.Previous() || TravelDelegate(group.Id)==change.Previous()) return ranked;
+        return change.Apply(ranked,Math.Min(plan.Capacity.Value,RotaFor(group,fixture,ranked).Places));
+    }
+
+    private IReadOnlyList<CharacterId> RankAwaySeats(Organization group,Fixture fixture,MatchdayPlan? plan,
+        IReadOnlyList<CharacterId> eligible,bool transportLimited,out SeatDelegation? choice,out PeerTravel? turn)
+    {
         choice = null;
         turn = null;
         if (ManagementSeason(group) && fixture.Kind == FootballFixtureKind.Club && fixture.AwayClubId == group.ClubId

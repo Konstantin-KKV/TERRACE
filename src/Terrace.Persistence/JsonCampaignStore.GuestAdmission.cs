@@ -9,9 +9,18 @@ public sealed partial class JsonCampaignStore
         bool platforms=snapshot.GuestSectors?.Any(p=>p?.Orders?.Exists(o=>o?.Platform!=null)==true)==true;
         if(platforms && snapshot.FormatVersion<StepFreeVersion || !platforms && snapshot.FormatVersion==StepFreeVersion)
             throw new InvalidDataException("Level-access places do not match the campaign format.");
+        bool names=snapshot.GuestSectors?.Any(s=>s?.Orders?.Exists(o=>o?.Change!=null)==true)==true;
+        if(names && snapshot.FormatVersion<GuestReissueVersion || !names && snapshot.FormatVersion==GuestReissueVersion)
+            throw new InvalidDataException("A change of name has the wrong save version.");
+        var changes=new Dictionary<EventId,int>();
         var passes=new Dictionary<EventId,int>();
         for(int i=0;i<world.History.Count;i++)
-            if(world.History[i].Type is StepFreePlace.Assigned or StepFreePlace.Surrendered &&
+            if(world.History[i].Type==GuestReissue.EvidenceType)
+            {
+                if(!names || !changes.TryAdd(world.History[i].Id,i))
+                    throw new InvalidDataException("Duplicate or stray name change.");
+            }
+            else if(world.History[i].Type is StepFreePlace.Assigned or StepFreePlace.Surrendered &&
                (!platforms || !passes.TryAdd(world.History[i].Id,i)))
                 throw new InvalidDataException("Duplicate or stray platform receipt.");
         bool hearings=snapshot.GuestSectors?.Any(s=>s?.Petition!=null)==true;
@@ -62,7 +71,8 @@ public sealed partial class JsonCampaignStore
             // any same-day cancellations that happened before the vote.
             replay.Petition=pool.Petition;
             bool converted=pool.Orders.Exists(o=>o?.Platform!=null);
-            Dictionary<Guid,int>? stamps=pool.Petition==null && !converted ? null : new();
+            bool renamed=pool.Orders.Exists(o=>o?.Change!=null);
+            Dictionary<Guid,int>? stamps=pool.Petition==null && !converted && !renamed ? null : new();
             int previous = -1;
             var returns = new Dictionary<Guid, int>();
             var attended = new HashSet<CharacterId>();
@@ -135,8 +145,10 @@ public sealed partial class JsonCampaignStore
             if(converted) ValidateLevelAccess(world,pool,fixture,stamps!,returns,passes);
             if(pool.Petition is { } motion)
                 LoadGuestMotion(world,pool,fixture,motion,stamps!,returns,charges,minutes);
+            if(renamed) ValidateGuestReissues(world,pool,fixture,stamps!,returns,changes);
         }
         if (charges.Count!=0 || minutes.Count!=0) throw new InvalidDataException("Unmatched guest motion.");
+        if (changes.Count!=0) throw new InvalidDataException("Unmatched change of name.");
         if (passes.Count!=0) throw new InvalidDataException("Unmatched step-free exchange.");
         if (issues.Count != 0) throw new InvalidDataException("Unclaimed ticket receipts.");
     }

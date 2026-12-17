@@ -8,6 +8,8 @@ public sealed record GuestOrder(Guid Payment, OrganizationId? Group, DateOnly Pa
 {
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public StepFreePlace? Platform { get; init; }
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public GuestReissue? Change { get; init; }
     public DateOnly? ReturnedOn { get; init; }
     public const string Evidence = "GuestTicketsIssued";
 

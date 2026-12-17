@@ -84,9 +84,53 @@ public partial class MainScene
             "У хозяев нет резерва на всю заявку. Очередь сохраняется.")
     };
 
+    private string NameChangeLine(GuestReissue change) =>
+        MatchDate(change.Filed)+"   /   "+_world.Characters[change.Previous()].Name+" → "+
+        _world.Characters[change.Recipient].Name;
+
+    private void GuestManifest(VBoxContainer sheet,Organization group,Fixture fixture,GuestSector pool)
+    {
+        if(pool.Orders.Find(o=>o.Group==group.Id) is not { } order) return;
+        string T(string en,string ru)=>BiographyText(en,ru);
+        if(order.Change is { } change)
+        {
+            var visit=_simulator.MatchdayPlanFor(group.Id,fixture.Id)?.Outcome;
+            var status=order.ReturnedOn!=null ? T("Booking cancelled","Бронь отменена") :
+                visit==null ? T("Final eligibility at entry","Допуск проверят при входе") :
+                visit.Attendees.Contains(change.Recipient)
+                    ? visit.Attendees.Contains(change.Previous()) ? T("Both entered","Прошли оба")
+                        : T("Replacement entered","Проход по замене подтверждён")
+                    : T("Replacement did not enter","Замена не прошла");
+            var mark=OverviewLabel(sheet,NameChangeLine(change)+"   ·   "+status,18,TerraceDesign.Focus);
+            mark.Name="guest-change-record";
+            mark.SetMeta("entered",visit?.Attendees.Contains(change.Recipient)==true);
+            SeasonLink(sheet,T("Open the dated manifest","Открыть ведомость замены"),"guest-change-note",
+                ()=>OpenArchiveRecord(change.Evidence(pool,order).Id));
+            return;
+        }
+        var changes=_simulator.GuestChanges(group.Id,fixture.Id);
+        if(changes.Count==0) return;
+        var giver=_world.Characters[changes[0].Previous].Name;
+        var terms=OverviewLabel(sheet,T($"Last group place · {giver}. One free name change through {OverviewDate(fixture.Date.AddDays(-2))}. Both can enter if the allocation grows.",
+            $"Последнее место группы · {giver}. Одна бесплатная замена до {OverviewDate(fixture.Date.AddDays(-2))} включительно. Если квота вырастет, смогут пройти оба."),17,TerraceDesign.Text);
+        terms.Name="guest-change-terms";
+        var row=new HFlowContainer();
+        sheet.AddChild(row);
+        foreach(var option in changes)
+        {
+            var name=_world.Characters[option.Recipient].Name;
+            var button=SeasonLink(row,T($"Give to {name}",$"Передать · {name}"),"guest-change-"+option.Position,
+                ()=>RunCultureAction(()=>NameChangeLine(_simulator.ChangeGuestName(option))));
+            button.SetMeta("recipient",option.Recipient.Value.ToString());
+            button.TooltipText=T("This changes the group ticket only. The charter remains paid. Entry requirements still apply.",
+                "Меняется только имя в групповой заявке. Автобус уже оплачен. Требования на входе сохраняются.");
+        }
+    }
+
     private void GuestRepresentation(VBoxContainer sheet,Organization group,Fixture fixture)
     {
         if(!_world.GuestSectors.TryGetValue(fixture.Id,out var pool)) return;
+        GuestManifest(sheet,group,fixture,pool);
         if(pool.Petition is { } motion)
         {
             if(motion.Owner!=group.Id) return;

@@ -1084,6 +1084,7 @@ public partial class MainScene
         GuestPetition.FiledType=>BiographyText("Guest allocation · vote","Гостевая квота · голосование"),
         GuestPetition.DecisionType=>BiographyText("Guest allocation · reply","Гостевая квота · ответ клуба"),
         GuestOrder.Evidence => BiographyText("Guest allocation", "Гостевая квота"),
+        GuestReissue.EvidenceType => BiographyText("Guest name change","Замена в гостевой заявке"),
         StepFreePlace.Assigned => BiographyText("Step-free place", "Место без ступеней"),
         StepFreePlace.Surrendered => BiographyText("Back to regular seating","Возврат к обычному месту"),
         "MatchdayPlanConfirmed" => Ui("archive-booking-kind"),
@@ -1260,6 +1261,11 @@ public partial class MainScene
             _world.GuestSectors.TryGetValue(new FixtureId(matchKey),out var block) && block.Petition is { } petition)
             return entry.Type==GuestPetition.DecisionType && petition.Answer is { } decision
                 ? GuestLetter(decision) : GuestVoteLine(petition);
+        if(entry.Type==GuestReissue.EvidenceType &&
+           _world.History.Find(e=>e.Id==entry.Id)?.RelatedEntityIds is {Count:6} changes &&
+           _world.GuestSectors.TryGetValue(new FixtureId(changes.ElementAt(1)),out var changedPool) &&
+           changedPool.Orders.Find(o=>o.Payment==changes.ElementAt(2))?.Change is { } substitution)
+            return NameChangeLine(substitution)+BiographyText(" · guest list change, no extra charge"," · замена в списке гостей без доплаты");
         if(entry.Type is StepFreePlace.Assigned or StepFreePlace.Surrendered &&
            _world.History.Find(e=>e.Id==entry.Id)?.RelatedEntityIds is {Count:4} links &&
            _world.GuestSectors.TryGetValue(new FixtureId(links.First()),out var guestPool) &&
