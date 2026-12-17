@@ -274,3 +274,9 @@ In Hamburg or a Berezina group, open the members in Council. Hover the historica
 ### Two clubs in Mostar
 
 Choose Bosnia and Herzegovina and search for Mostar. Start with Druga obala or Stara slova. Compare grounds, budgets and people. Open the world directory and choose Zenica. Check your route and the next away date. Enter personal career, choose a local member and reopen the city diary after saving. Tuzla starts in the short second tier. The two highest teams move up.
+
+### Names on a ticket
+
+Start in Mostar with Druga obala and choose Mirna Pehar. In Profile, choose optional cultural descriptions. Use the private and public controls independently of citizenship and faith. Visit the print table on a free Wednesday. Keep one memory to yourself, or spend four on a second voice if both people agree. You can still simply fold programmes or go home.
+
+Switch to the organization to book a story evening in the next six weeks. Confirm the cost and attendance forecast. Look for the programme in the museum after the evening. Return to your meeting in the personal diary. Compare a second play as Toni Zukić with Stara slova, keeping only the notebook. Try a shift with only one witness in Sarajevo.

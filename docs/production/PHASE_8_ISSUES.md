@@ -112,3 +112,4 @@ One fictional pilot has a fully signed cultural and civic print comparison. Othe
 - The Hamburg contract buys local use for a calendar year. Ownership, a real share sale and real political endorsements are outside this pilot. Pending regional source coverage is recorded under V541.
 - Other regions still need equivalent sourcing and local decisions. Pack migration covered five synthetic careers. Existing public decisions do not infer any player's view.
 - The four-club feeder and game dates are fictional. More regional history, identity choices and art coverage remain. No claims of real appearance, supporter affiliation or likeness rights.
+- 79e825c · Local interview choices cover five fictional groups. The archive has nine authored first-person texts. Further towns, longer interviews and multi-year editorial changes remain open. Other characters do not yet have full independent life records.

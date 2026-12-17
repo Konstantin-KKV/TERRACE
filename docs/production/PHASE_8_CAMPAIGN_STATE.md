@@ -317,3 +317,7 @@ The registers have 169 implemented (104 scoped passes and 65 to recheck), 558 pa
 ## Through 37e7bbc
 
 243 implemented (182 scoped passes and 61 to recheck), 533 partial, 13 missing and one blocked. 1,518 tests passed. Neretva careers are playable. Next connect local oral histories to individual choices and verified print shifts.
+
+## Through 79e825c
+
+245 implemented (184 scoped passes and 61 to recheck), 531 partial, 13 missing and one blocked. 1,529 tests passed. Neretva interviews now reach the diary and the actual programme after attendance. Next verify recurring local portraits across all 14 groups.

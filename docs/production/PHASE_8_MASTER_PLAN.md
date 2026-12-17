@@ -595,3 +595,5 @@ V563 · Three groups at Fleetbogen share a city, rules for accounting and an ann
 V541 · Two versioned editions feed shared governance, event and save logic. Continue with city-specific contexts in V563 and a playable Bosnia and Herzegovina start in V011.
 
 V011 and V563 · Added 14 fictional teams in Bosnia and Herzegovina. Keep distinct biographies, club cultures and language choices independent of demographics, with consequences through existing workshop activities.
+
+V563 now includes [personal testimony](../qa/PHASE_8_NERETVA.md) in both Mostar and Sarajevo groups and in Banja Luka. Preserve individual permissions, financial separation and the two-witness condition when extending the city catalogue.

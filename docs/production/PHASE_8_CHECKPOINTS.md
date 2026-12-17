@@ -217,3 +217,4 @@ This history records exact implementation revisions in subsequent evidence commi
 | 9ae28d5 | [Hamburg](../qa/PHASE_8_FLEETBOGEN.md) | 418 + 1,093 tests, 16 observer checks and ten native journeys |
 | f8dac33 | [Regional register](../qa/PHASE_8_FLEETBOGEN.md) | 418 + 1,096 tests, five byte-checked saves, 16 observer checks and fourteen native journeys |
 | 37e7bbc | [Neretva](../qa/PHASE_8_NERETVA.md) | 418 + 1,100 tests, 16 observer checks and ten native journeys |
+| 79e825c | [Local interviews](../qa/PHASE_8_NERETVA.md) | 418 + 1,111 tests, 16 observer checks and 12 native runs with 114 frames |
