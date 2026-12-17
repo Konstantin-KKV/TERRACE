@@ -76,7 +76,7 @@ public partial class MainScene
     // pennant is identified as such even while small illustrations are hidden.
     private void AtlasJurisdictions(CountryId country,CityId city)
     {
-        if (_world.CircuitOrigin?.Key is not (SymbolRegistry.Pilot or StandCompact.Circuit) ||
+        if (_world.CircuitOrigin?.Key is not (SymbolRegistry.Pilot or StandCompact.Circuit or SymbolRegistry.Ibai) ||
             SymbolRegistry.Official(country,_world.CurrentDate) is not { } flag) return;
         var district=_world.RegionFor(city);
         var club=_world.Clubs.Values.Where(c=>c.HomeVenueId is { } site && _world.Venues[site].CityId==city)
@@ -97,7 +97,10 @@ public partial class MainScene
             text.Name="atlas-"+key+"-caption";
         }
         Plate("official",T("Country","Страна"),flag,_world.CurrentDate);
-        if (district!=null) Plate("region",T("Regional pennant","Вымпел региона"),
+        if(country==SymbolRegistry.Spain && SymbolRegistry.IbaiArea(city) is { } area)
+            Plate("region",T("Region","Регион"),
+                SymbolRegistry.Plates.Single(p=>p.Country==country && p.Kind==SymbolKind.Regional && p.Subject==area),_world.CurrentDate);
+        else if (district!=null) Plate("region",T("Regional pennant","Вымпел региона"),
             SymbolRegistry.Plates.SingleOrDefault(p=>p.Country==country && p.Kind==SymbolKind.Regional &&
                 p.Subject==district.Id && p.Current(_world.CurrentDate) && p.Available(SymbolUse.Archive,_world.CurrentDate)),_world.CurrentDate);
         if (union!=null) Plate("association",T("Football","Футбол"),SymbolRegistry.Union(union.Id,_world.CurrentDate),_world.CurrentDate);

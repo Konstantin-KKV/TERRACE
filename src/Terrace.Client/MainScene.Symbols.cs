@@ -9,6 +9,33 @@ internal static partial class SymbolBlock
 {
     internal static Texture2D Print(SymbolRecord plate,int scale = 7)
     {
+        if(plate.Id is SymbolRegistry.SpanishFlag or SymbolRegistry.Senyera or SymbolRegistry.Ikurrina)
+        {
+            int w=SymbolRecord.Width*scale;
+            int h=plate.Id==SymbolRegistry.Ikurrina?(int)Math.Round(w*.56):4*scale;
+            using var cloth=Image.CreateEmpty(w,h,false,Image.Format.Rgba8);
+            var redInk=new Color("c31d30");
+            var goldInk=new Color("f5c126");
+            var greenInk=new Color("008b50");
+            for(int y=0;y<h;y++)
+            for(int x=0;x<w;x++)
+            {
+                var a=(x+.5)/w;
+                var b=(y+.5)/h;
+                Color ink;
+                if(plate.Id==SymbolRegistry.SpanishFlag) ink=b<.25 || b>=.75?redInk:goldInk;
+                else if(plate.Id==SymbolRegistry.Senyera) ink=((int)(b*9)&1)==1?redInk:goldInk;
+                else
+                {
+                    var x0=Math.Abs(a-.5)*w;
+                    var y0=Math.Abs(b-.5)*h;
+                    var diagonal=Math.Abs(h*x0-w*y0)/Math.Sqrt(w*w+h*h);
+                    ink=Math.Min(x0,y0)<=.043*w ? Colors.White : diagonal<=.043*w ? greenInk : redInk;
+                }
+                cloth.SetPixel(x,y,ink);
+            }
+            return ImageTexture.CreateFromImage(cloth);
+        }
         using var image = Image.CreateEmpty(SymbolRecord.Width*scale,SymbolRecord.Height*scale,false,Image.Format.Rgba8);
         // A 2:1 state identifier with a simplified woven band. The two-colour
         // workshop stencil is never used for this three-colour administrative print.
@@ -202,7 +229,7 @@ public partial class MainScene
             heading.Name = "symbol-heading-"+i;
             heading.SizeFlagsHorizontal = SizeFlags.ExpandFill;
             var contextNote=OverviewLabel(col,plate.Context(_russian),17,MutedInk);
-            if(plate.Country==SymbolRegistry.Belarus) contextNote.CustomMinimumSize=new Vector2(0,56);
+            if(plate.Country==SymbolRegistry.Belarus || plate.Country==SymbolRegistry.Spain) contextNote.CustomMinimumSize=new Vector2(0,56);
             var pair = Columns(col,12);
             foreach (var context in Enum.GetValues<SymbolContext>())
             {

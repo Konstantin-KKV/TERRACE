@@ -147,7 +147,7 @@ func run() -> void:
     var find := named_control("atlas-find") as LineEdit
     if not check(find != null and find.is_visible_in_tree(),"Atlas unavailable"):return
     find.grab_focus()
-    var address := choose("Girona","Жирона") if es else choose("Zenica","Зеница") if ba else choose("Brest","Брест") if by_region else choose("München","Мюнхен") if de else choose("Surdulica","Сурдулица") if rs else choose("Old Customs","Пуэрто-Каландра")
+    var address := choose("Eibar","Эйбар") if es and biscay and OS.get_cmdline_user_args().has("--plates") else choose("Girona","Жирона") if es else choose("Zenica","Зеница") if ba else choose("Brest","Брест") if by_region else choose("München","Мюнхен") if de else choose("Surdulica","Сурдулица") if rs else choose("Old Customs","Пуэрто-Каландра")
     await type_query(root,address)
     var matches := named_control("atlas-matches") as VBoxContainer
     if not check(matches.get_child_count()==1 and matches.get_child(0) is Button,"Atlas did not resolve the ground or alias"):return
@@ -169,7 +169,14 @@ func run() -> void:
             games.filter(func(f):return f.AwayClubId==origin.Club).size()==(3 if lower else 11) and
             itinerary!=null and address in itinerary.text and choose("km","км") in itinerary.text,
             "Incomplete Ibai calendar or city link"):return
+        var plates:=OS.get_cmdline_user_args().has("--plates")
+        if plates and not await ibai_workshop(biscay):return
         if not await calendar_member(loaded,actor):return
+        if plates:
+            if not await ibai_books(biscay):return
+            print("GODOT IBAI BOOK PASS ",choose("EN","RU")," ",root.size," start=",team," language=2 culture=2 flags=3 decision=1 reload=3")
+            root.close_requested.emit()
+            return
         print("GODOT IBAI PASS ",choose("EN","RU")," ",root.size," start=",team," teams=16 games=144 route=Girona member=1 reload=2")
         root.close_requested.emit()
         return
@@ -722,3 +729,90 @@ func check_hamburg(start:Dictionary,edition:String)->bool:
     if not check(after.Transactions==done.Transactions and after.Imprints==done.Imprints and
         after.CommunityEvents==done.CommunityEvents,"Decision or actual participants changed on load"):return false
     return await capture("10-receipt.png")
+
+func ibai_workshop(biscay:bool)->bool:
+    var official:=named_control("atlas-official") as TextureRect
+    var flag:=named_control("atlas-region") as TextureRect
+    var expected:="symbol/es-ikurrina" if biscay else "symbol/es-senyera"
+    var motif:="symbol/es-ends" if biscay else "symbol/es-carnet"
+    if not check(official!=null and flag!=null and official.get_meta("plate")=="symbol/es-state-2026" and
+        flag.get_meta("plate")==expected and official.texture!=null and flag.texture!=null,"Missing state or regional print"):return false
+    var img:=flag.texture.get_image()
+    var w:=img.get_width()
+    var h:=img.get_height()
+    if biscay:
+        if not check(h==30 and img.get_pixel(0,0).g>0.4 and img.get_pixel(w/2,h/2).b>0.95 and
+            img.get_pixel(w/4,0).r>0.6,"Lost saltire or centre"):return false
+    else:
+        var bars:=0
+        for y in h:
+            if img.get_pixel(0,y).g<0.3 and (not y or img.get_pixel(0,y-1).g>=0.3):bars+=1
+        if not check(bars==4 and h==36,"Senyera bar count"):return false
+    var plot:=named_control("country-route-plot")
+    var find:=named_control("atlas-find") as LineEdit
+    find.grab_focus()
+    find.edit()
+    await process_frame
+    await type_query(root,choose("Girona","Жирона") if biscay else choose("Eibar","Эйбар"))
+    await key_in(root,KEY_ENTER)
+    for tick in 6:await process_frame
+    var swapped:=named_control("atlas-region")
+    if not check((choose("Girona","Жирона") if biscay else choose("Eibar","Эйбар")) in named_control("country-route-caption").text,
+        "Second city search did not submit"):return false
+    if not check(plot==named_control("country-route-plot") and swapped!=null and
+        swapped.get_meta("plate")==("symbol/es-senyera" if biscay else "symbol/es-ikurrina") and
+        current_scene.find_children("atlas-issuers","Control",true,false).size()==1 and
+        named_control("atlas-official").get_meta("plate")=="symbol/es-state-2026",
+        "Region did not follow the newly selected city"):return false
+    if not await capture("06b-crossing.png"):return false
+    if not await click("nav-culture",true):return false
+    var marks:=named_control("design-motif") as OptionButton
+    if not check(marks.item_count==1 and marks.get_item_metadata(0)==motif and marks.is_visible_in_tree(),"Wrong local motif"):return false
+    var label:=named_control("design-name-input") as LineEdit
+    label.text="Grada"
+    label.text_changed.emit(label.text)
+    if not await click("design-motif-add",true) or not await capture("06a-sheet.png"):return false
+    if not await click("design-save",true):return false
+    var draft:=await read_pointer_save()
+    return check(draft.StandDesigns.size()==1 and draft.StandDesigns[0].Revisions[0].Layers[0].StencilId==motif,
+        "Expected local artwork only")
+
+func ibai_choice(key:String,index:int)->bool:
+    var pick:=named_control(key) as OptionButton
+    if not check(pick!=null and pick.is_visible_in_tree() and index<pick.item_count and not pick.disabled,"Choice unavailable "+key):return false
+    pick.select(index)
+    pick.item_selected.emit(index)
+    for i in 6:await process_frame
+    return check((named_control(key) as OptionButton).selected==index,"Lost selection "+key)
+
+func ibai_books(biscay:bool)->bool:
+    if not await click("read-personal-profile",true):return false
+    var sign:=named_control("citizenship-official") as TextureRect
+    var identity:=named_control("career-citizenships") as LineEdit
+    if not check(identity.text=="" and sign!=null and not sign.is_visible_in_tree(),"Automatic citizenship"):return false
+    if not await click("self-language-1" if biscay else "self-language-0",true) or not await click("self-language-2",true):return false
+    if not check(identity.text=="" and not sign.is_visible_in_tree(),"Language set citizenship"):return false
+    if not await capture_folio("09-languages.png",named_control("career-languages")):return false
+    if not await click("career-identity-save",true) or not await click("profile-tab-1",true):return false
+    if not await click("self-word-0",true) or not await click("self-word-1",true):return false
+    if not await click("self-commit",true) or not await click("profile-tab-2",true):return false
+    if not await ibai_choice("self-topic",4) or not await ibai_choice("self-view",4 if biscay else 0):return false
+    if not await click("self-confirm-view",true) or not await click("profile-tab-3",true):return false
+    for i in 3:
+        if not check(named_control("symbol-sample-"+str(i)).get_meta("plate")=="symbol/es-"+["state-2026","senyera","ikurrina"][i],"Display order changed"):return false
+    if not await ibai_choice("symbol-Notebook-1" if biscay else "symbol-Notebook-2",4):return false
+    if not await ibai_choice("symbol-Yearbook-0",3) or not await capture_folio("10-marks.png",named_control("symbol-heading-0")):return false
+    var saved:=await read_pointer_save()
+    var diary:Dictionary=saved.PersonalCareer
+    if not check(diary.Identity.Citizenships.is_empty() and diary.Identity.Languages==[("Euskara" if biscay else "Català"),"Castellano"] and
+        diary.Descriptions[0].Description.Cultures.size()==2 and diary.Descriptions[1].View.Topic==4 and diary.Descriptions[1].View.Audience==0 and
+        diary.Descriptions[1].View.Value==(2 if biscay else -2) and diary.SymbolChoices.size()==2,
+        "Confused private views, words or languages"):return false
+    if not await click("campaign-load-command",true):return false
+    for tick in 35:await process_frame
+    if not await click("read-personal-profile",true):return false
+    var expected:="symbol/es-senyera" if biscay else "symbol/es-ikurrina"
+    if not check(named_control("symbol-notebook-cover").get_meta("plate")==expected,"Personal cover replaced by local flag"):return false
+    if not await click("profile-tab-2",true) or not await capture("11-private.png"):return false
+    var copy:=await read_pointer_save()
+    return check(copy.PersonalCareer==diary and copy.StandDesigns==saved.StandDesigns,"Personal choices changed on reload")

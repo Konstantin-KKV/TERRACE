@@ -244,14 +244,17 @@ public partial class MainScene
             current is null ? "" : string.Join("; ", current.Citizenships), limit);
         // An explicitly entered citizenship is private. Other biography fields,
         // birthplace, language, club and campaign location do not fill it in.
-        if(_world.CircuitOrigin?.Key==StandCompact.Circuit && SymbolRegistry.Official(SymbolRegistry.Belarus,_world.CurrentDate) is { } flag)
+        bool ibai=_world.CircuitOrigin?.Key==SymbolRegistry.Ibai;
+        if((ibai || _world.CircuitOrigin?.Key==StandCompact.Circuit) &&
+           SymbolRegistry.Official(ibai?SymbolRegistry.Spain:SymbolRegistry.Belarus,_world.CurrentDate) is { } flag)
         {
             var row=Columns(page,8);
             SymbolBlock.Set(SymbolBlock.Box(row,"citizenship-official"),flag,_russian,_world.CurrentDate);
             var legend=OverviewLabel(row,flag.Name(_russian),17,Ink);
             legend.SizeFlagsHorizontal=SizeFlags.ExpandFill;
             void Update(string text) => row.Visible=text.Split(';',StringSplitOptions.TrimEntries)
-                .Any(s=>s.ToLowerInvariant() is "belarus" or "беларусь" or "republic of belarus" or "республика беларусь" or "рэспубліка беларусь");
+                .Any(s=>ibai?s.ToLowerInvariant() is "españa" or "espanya" or "espainia" or "spain" or "испания"
+                    :s.ToLowerInvariant() is "belarus" or "беларусь" or "republic of belarus" or "республика беларусь" or "рэспубліка беларусь");
             citizenships.TextChanged+=Update;
             Update(citizenships.Text);
         }
@@ -259,6 +262,7 @@ public partial class MainScene
             current is null ? "" : string.Join("; ", current.Ancestries), limit);
         var languages = Entry("career-languages", BiographyText("Languages", "Языки"),
             current is null ? "" : string.Join("; ", current.Languages), limit);
+        if(ibai) OfferLocalNames(page,languages,true);
         var appearance = Entry("career-appearance", BiographyText("Appearance, in your own words", "Внешность, своими словами"),
             current?.Appearance ?? "", SupporterIdentity.MaximumAppearance);
         static string[] Terms(LineEdit field) => field.Text.Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)

@@ -33,6 +33,7 @@ public sealed record LeagueCalendar(int Code, Guid Lower, string TopName, string
             || (Split != 0 && (Split < 2 || Split > TopCount-2)) || Down < 1 || Up < 1 || Down > TopCount-Split
             || Up >= feeder || Up > Down || (Down-Up) % 2 != 0 || TopCount-Down+Up < 4
             || Code==5 && (TopCount!=12 || feeder!=4 || Split!=0 || Up!=2 || Down!=2 ||
+                TopDates==null || FeederDates==null ||
                 TopDates.Concat(FeederDates).Any(d=>d.DayOfWeek!=DayOfWeek.Sunday))
             || Code==4 && (TopCount!=10 || Split!=0 || Up!=2 || Down!=2)
             || !Dates(TopDates, Cycles(true) * (TopCount-1) + extra) || !Dates(FeederDates, 2 * (feeder-1)))

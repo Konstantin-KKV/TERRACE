@@ -64,6 +64,28 @@ public partial class MainScene
             _atlasLeagueSheet.RemoveChild(rail);
             rail.QueueFree();
         }
+        // The route plot survives switching cities. Update only its jurisdiction strip,
+        // keeping zoom, selection and the plot's pointer handlers intact.
+        if(country==SymbolRegistry.Spain || country==SymbolRegistry.Belarus)
+        {
+            var city=cities[selected].Ids.Single();
+            var old=_atlasLeagueSheet.GetNodeOrNull<Control>("atlas-issuers");
+            var issuer=SymbolRegistry.IbaiArea(city)?.ToString() ?? country.Value.ToString();
+            if(old==null || old.GetMeta("issuer","").AsString()!=issuer)
+            {
+                if(old!=null)
+                {
+                    _atlasLeagueSheet.RemoveChild(old);
+                    old.QueueFree();
+                }
+                AtlasJurisdictions(country,city);
+                if(_atlasLeagueSheet.GetNodeOrNull<Control>("atlas-issuers") is { } strip)
+                {
+                    strip.SetMeta("issuer",issuer);
+                    _atlasLeagueSheet.MoveChild(strip,_routePlot.GetIndex());
+                }
+            }
+        }
         var club = _world.Clubs[GetSelectedOrganization().ClubId];
         int start = Array.FindIndex(cities,city => ClubIsIn(club,city));
         _routePlot.SetItinerary(_plotPoints,selected,start);

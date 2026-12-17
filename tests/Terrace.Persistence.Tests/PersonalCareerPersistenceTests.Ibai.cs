@@ -6,6 +6,60 @@ namespace Terrace.Persistence.Tests;
 
 public sealed partial class PersonalCareerPersistenceTests
 {
+    [Theory]
+    [InlineData(501,true)]
+    [InlineData(507,false)]
+    [InlineData(513,true)]
+    [InlineData(516,false)]
+    public void Ibai_personal_marks_do_not_set_language_politics_citizenship_or_the_workshop(int slot,bool east)
+    {
+        var group=EditorialRegister.Group(slot);
+        var w=CircuitStarts.CreateCountry(CircuitStarts.Spain,99,group);
+        var now=w.CurrentDate;
+        var sim=CampaignSimulator.ForLivePilot(w);
+        var people=w.Organizations[group].Members.Keys.ToArray();
+        var visitor=people[2];
+        var state=SymbolRegistry.Official(SymbolRegistry.Spain,now)!;
+        Assert.Equal(SymbolRegistry.SpanishFlag,state.Id);
+        Assert.Equal(5,SymbolRegistry.Notebook(w,now).Count());
+        Assert.DoesNotContain(SymbolRegistry.Notebook(CircuitStarts.Create(99,false,RegionalCircuitCampaign.CustomsHouseStand),now),
+            p=>p.Country==SymbolRegistry.Spain);
+        foreach(var plate in SymbolRegistry.Plates.Where(p=>p.Country==SymbolRegistry.Spain && p.Kind!=SymbolKind.Cultural))
+        {
+            Assert.False(SymbolRegistry.CanPrint(w,group,plate,now));
+            Assert.Throws<InvalidOperationException>(()=>sim.SaveStandDesign(group,null,"Not printable",StandSurface.LowerId,
+                [plate.Layer(Guid.NewGuid())]));
+        }
+        var motif=Assert.Single(SymbolRegistry.Plates,p=>SymbolRegistry.CanPrint(w,group,p,now));
+        Assert.Equal(east?SymbolRegistry.PenyaStub:SymbolRegistry.DerbyEnds,motif.Id);
+        sim.SaveStandDesign(group,null,"Print",StandSurface.LowerId,[motif.Layer(Guid.NewGuid())]);
+        Assert.Single(SymbolRegistry.Sources(CoastsLoad(w),group,motif,now));
+        sim.BeginPersonalCareer(visitor);
+        var ties=w.Relationships.ToArray();
+        Assert.Null(w.Career!.Identity);
+        Assert.Empty(sim.IntroductionOf(visitor).Cultures);
+        sim.SetPersonalMark(east?SymbolRegistry.Ikurrina:SymbolRegistry.Senyera,SymbolContext.Notebook,2);
+        sim.SetPersonalMark(SymbolRegistry.SpanishFlag,SymbolContext.Yearbook,1);
+        Assert.Null(w.Career.Identity);
+        Assert.Null(w.Career.PersonalView(CivicTopic.RegionalAutonomy));
+        sim.SetSupporterIdentity(new SupporterIdentity([],[],["Català","Euskara","Castellano"],""));
+        sim.DescribeSelf(SelfDescription.Blank with {Cultures=["Basque","Catalan"],ShareCultures=true});
+        sim.ReflectOn(new(CivicTopic.RegionalAutonomy,-2,Importance.High,Importance.High,Disclosure.Private));
+        Assert.DoesNotContain(sim.IntroductionOf(visitor).Views,v=>v.Topic==CivicTopic.RegionalAutonomy);
+        Assert.Equal(new[]{"Basque","Catalan"},sim.IntroductionOf(visitor).Cultures);
+        sim.ReflectOn(new(CivicTopic.RegionalAutonomy,2,Importance.High,Importance.High,Disclosure.Open));
+        Assert.Contains(sim.IntroductionOf(visitor).Views,v=>v.Topic==CivicTopic.RegionalAutonomy && v.Direction==1);
+        Assert.Equal(ties,w.Relationships);
+        w=CoastsLoad(w);
+        Assert.Empty(w.Career!.Identity!.Citizenships);
+        Assert.Equal(3,w.Career.Identity.Languages.Count);
+        Assert.Equal(2,w.Career.PersonalView(CivicTopic.RegionalAutonomy)!.Value);
+        Assert.Equal(east?SymbolRegistry.Ikurrina:SymbolRegistry.Senyera,w.Career.PersonalMark(SymbolContext.Notebook,now)!.Id);
+        Assert.Equal(SymbolRegistry.SpanishFlag,w.Career.PersonalMark(SymbolContext.Yearbook,now)!.Id);
+        Assert.Equal(motif.Id,Assert.Single(Assert.Single(Assert.Single(w.StandDesigns).Revisions).Layers).StencilId);
+        Assert.Empty(w.Choreographies);
+    }
+
     [Fact]
     public void Ibai_both_ends_of_Barcelona_and_the_two_language_placenames_select_real_careers()
     {

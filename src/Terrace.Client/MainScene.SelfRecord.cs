@@ -41,19 +41,23 @@ public partial class MainScene
 
     private string LocalCulture(string value) => !_russian ? value : value switch
     {
+        "Catalan"=>"Каталонская","Basque"=>"Баскская","Spanish"=>"Испанская","Aranese"=>"Аранская",
         "Bosnian"=>"Боснийская","Bosniak"=>"Босняцкая","Serbian"=>"Сербская","Croatian"=>"Хорватская",
         "Yugoslav"=>"Югославская","Herzegovinian"=>"Герцеговинская", _=>AtlasCityLabel(value)
     };
 
-    private void OfferLocalNames(VBoxContainer column,LineEdit entry)
+    private void OfferLocalNames(VBoxContainer column,LineEdit entry,bool languages=false)
     {
-        BoldLabel(column,BiographyText("Optional wording · choose several","Варианты для строки «Культуры»"),17,Burgundy);
+        if(!languages) BoldLabel(column,BiographyText("Optional wording · choose several","Варианты для строки «Культуры»"),17,Burgundy);
         var row=new HFlowContainer();
         column.AddChild(row);
         int index=0;
-        foreach(var term in NeighbourhoodVoices.Suggestions)
+        IReadOnlyList<string> suggestions=languages ? new[]{"Català","Euskara","Castellano","Aranés"} :
+            _world.CircuitOrigin?.Key==SymbolRegistry.Ibai?new[]{"Catalan","Basque","Spanish","Aranese"}:
+            NeighbourhoodVoices.Suggestions;
+        foreach(var term in suggestions)
         {
-            var word=LocalCulture(term);
+            var word=languages?term:LocalCulture(term);
             string[] Read() => entry.Text.Split(';',StringSplitOptions.RemoveEmptyEntries|StringSplitOptions.TrimEntries);
             var pick=RoomLink(row,word,()=>
             {
@@ -65,7 +69,7 @@ public partial class MainScene
                 if(revised.Length<=entry.MaxLength) entry.Text=revised;
                 entry.EmitSignal(LineEdit.SignalName.TextChanged,entry.Text);
             },arrow:false);
-            pick.Name="self-word-"+index++;
+            pick.Name=(languages?"self-language-":"self-word-")+index++;
             pick.ToggleMode=true;
             void Mark(string _)
             {
@@ -264,7 +268,7 @@ public partial class MainScene
         var exposePlace = Share(centre,"place",T("Place and attachment","Место и связь"),card.SharePlace);
         var politics = Choice(centre,"politics",(int)card.Politics,T("Political participation","Участие в политике"),Politics());
         var exposePolitics = Share(centre,"politics",T("Participation","Участие"),card.SharePolitics);
-        if (NeighbourhoodVoices.Available(_world)) OfferLocalNames(centre,cultures);
+        if (NeighbourhoodVoices.Available(_world) || _world.CircuitOrigin?.Key==SymbolRegistry.Ibai) OfferLocalNames(centre,cultures);
         var faith = Entry(right,"faith",card.Affiliation,T("Religious affiliation","Вероисповедание"));
         var tradition = Entry(right,"tradition",card.Tradition,T("Family tradition","Семейная традиция"));
         var practice = Entry(right,"practice",card.Practice,T("Personal observance","Личная практика"));

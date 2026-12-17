@@ -36,6 +36,31 @@ public static partial class SymbolRegistry
     private const SymbolUse Creative = SymbolUse.Workshop | SymbolUse.Personal;
     public const string Prefix = "symbol/";
     public const string Pilot = "terrace-circuits";
+    public const string Ibai="terrace-ibai";
+    public const string SpanishFlag=Prefix+"es-state-2026";
+    public const string Senyera=Prefix+"es-senyera";
+    public const string Ikurrina=Prefix+"es-ikurrina";
+    public const string PenyaStub=Prefix+"es-carnet";
+    public const string DerbyEnds=Prefix+"es-ends";
+    public static readonly CountryId Spain=new(Guid.Parse("71000000-0000-0008-0005-000000000001"));
+    public static readonly Guid Catalonia=Guid.Parse("75000000-0000-0008-0005-000000000002");
+    public static readonly Guid BasqueCountry=Guid.Parse("75000000-0000-0008-0005-000000000003");
+
+    // City slots belong to this edition of the football pack. These two historical
+    // geographies do not define anyone's culture or the borders of a language.
+    public static Guid? IbaiArea(CityId city)
+    {
+        if(!CityJourneyRegistry.Positions.TryGetValue(city,out var location) || location.Country!=Spain) return null;
+        return location.GeoNamesId switch
+        {
+            3128760 or 3121456 or 3108288 or 3118514 or 3111199 or 3129028 or 3108286=>Catalonia,
+            3128026 or 3110044 or 3104499 or 3120304 or 3123709 or 3109453 or 3123773 or 3121007=>BasqueCountry,
+            _=>null
+        };
+    }
+
+    private static string Home(CountryId country)=>country==Spain?Ibai:country==Belarus?StandCompact.Circuit:Pilot;
+
     public const string StateFlag=Prefix+"by-state-2026";
     public const string HeritageFlag=Prefix+"by-heritage-01";
     public static readonly CountryId Belarus=new(Guid.Parse("71000000-0000-0008-0003-000000000001"));
@@ -94,7 +119,34 @@ public static partial class SymbolRegistry
             "State flag in 1991–1995. A historical and alternative cultural symbol, also used in the 2020 protests.",
             "Государственный флаг в 1991–1995 годах. Исторический и альтернативный культурный символ, использовался и на протестах 2020 года.",
             DesignColour.Red,DesignColour.White,"....../######/......",since:new(1991,9,19))
-            with { Attribution="TERRACE · BY · PEN Belarus / Origins" }
+            with { Attribution="TERRACE · BY · PEN Belarus / Origins" },
+        // Flags are reference prints only. A coarse two-ink workshop grid would
+        // change the number of stripes or lose the third colour of the saltire.
+        Plate("es-state-2026",SymbolKind.Country,Spain,"","Spain","Испания",
+            "The state flag without arms. The yellow band is twice as wide as each red one.",
+            "Государственный флаг без герба. Жёлтая полоса вдвое шире каждой красной.",
+            DesignColour.Red,DesignColour.Yellow,"######/....../######",SymbolUse.Geography | SymbolUse.Personal)
+            with { Attribution="ES · BOE · CE 1978 art. 4" },
+        Plate("es-senyera",SymbolKind.Regional,Spain,Catalonia.ToString(),"Catalonia · Senyera","Каталония · Сеньера",
+            "Four red bars on gold. The regional flag alone says nothing about a supporter’s position on autonomy.",
+            "Четыре красные полосы на золотом поле. По флагу региона нельзя судить о личном отношении к автономии.",
+            DesignColour.Red,DesignColour.Yellow,"....../######/......",SymbolUse.Personal)
+            with { Attribution="ES · BOE · LO 6/2006 art. 8" },
+        Plate("es-ikurrina",SymbolKind.Regional,Spain,BasqueCountry.ToString(),"Basque Country · Ikurriña","Страна Басков · Икурринья",
+            "A green saltire and a white cross over red. The two captains brought it to the 1976 derby at Atotxa.",
+            "Зелёный косой крест и белый прямой на красном поле. На дерби 1976 года в Аточе флаг вынесли оба капитана.",
+            DesignColour.White,DesignColour.Red,"..##../######/..##..",SymbolUse.Personal)
+            with { Attribution="ES · BOE · LO 3/1979 art. 5 · Euskadi · Atotxa 1976" },
+        Plate("es-carnet",SymbolKind.Cultural,Spain,Catalonia.ToString(),"Returned stub","Корешок абонемента",
+            "Two notches in a membership card. An original design from a fictional Barcelona penya.",
+            "Две насечки на клубной карточке. Рисунок вымышленного объединения из Барселоны.",
+            DesignColour.Yellow,DesignColour.Blue,"##.###/#....#/###.##")
+            with { Attribution="TERRACE · Ibai · Penya del Rotlle" },
+        Plate("es-ends",SymbolKind.Cultural,Spain,BasqueCountry.ToString(),"Two ends","Две трибуны",
+            "Facing stands and a shared aisle. An original print from a fictional group in Bilbao.",
+            "Трибуны друг напротив друга и общий проход. Работа вымышленной группы из Бильбао.",
+            DesignColour.White,DesignColour.Green,"#....#/##..##/######")
+            with { Attribution="TERRACE · Ibai · Zubiko Ahotsak" }
     ]);
 
     private static readonly Dictionary<string,SymbolRecord> Index = Plates.ToDictionary(p => p.Id,StringComparer.Ordinal);
@@ -110,16 +162,19 @@ public static partial class SymbolRegistry
     public static IEnumerable<SymbolRecord> Notebook(WorldState world,DateOnly day) =>
         world.CircuitOrigin?.Key switch
         {
-            Pilot=>Plates.Where(p=>p.Country!=Belarus && p.Available(SymbolUse.Personal,day)),
-            StandCompact.Circuit=>Plates.Where(p=>p.Country==Belarus && p.Available(SymbolUse.Personal,day)),
+            Pilot or StandCompact.Circuit or Ibai => Plates.Where(p=>Home(p.Country)==world.CircuitOrigin.Key &&
+                p.Available(SymbolUse.Personal,day)),
             _=>[]
         };
 
     public static bool CanPrint(WorldState world,OrganizationId owner,SymbolRecord plate,DateOnly day)
     {
-        if (world.CircuitOrigin?.Key != (plate.Country==Belarus ? StandCompact.Circuit : Pilot) ||
+        if (world.CircuitOrigin?.Key != Home(plate.Country) ||
             !plate.Available(SymbolUse.Workshop,day) ||
             !world.Organizations.TryGetValue(owner,out var group) || world.CountryOf(group.ClubId)?.Id != plate.Country) return false;
+        if(plate.Country==Spain)
+            return plate.Kind==SymbolKind.Cultural && world.Clubs[group.ClubId].HomeVenueId is { } site &&
+                IbaiArea(world.Venues[site].CityId)==plate.Subject;
         return plate.Kind switch
         {
             SymbolKind.Organization => owner.Value == plate.Subject,
