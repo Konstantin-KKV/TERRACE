@@ -332,3 +332,7 @@ With the review kit installed, compare Marta Puig in the Barcelona register and 
 ### Two starts in the United Kingdom
 
 Search Glasgow for the Gantry Readers or The Shuttle End, or Belfast for three separate groups. Check Perth or Larne on the map. After round 33 the first six play for the title and the other six play for survival. Both keep all points. The last club drops a division and the feeder winner moves up.
+
+### Watching the cut
+
+In the last two regular rounds look for the points gap on the world calendar. Play the match, open the next five fixtures, save and reload. The original pre-match atmosphere should still reflect the race that brought you there.

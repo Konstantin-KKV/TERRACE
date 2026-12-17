@@ -126,3 +126,4 @@ One fictional pilot has a fully signed cultural and civic print comparison. Othe
 - Local language editing still needs human review. Two copies of a remembered event can only be read together if both participants attend.
 - Commercial clearance and human assessment of portrait variety remain open. A kit-free build intentionally shows initials.
 - Firth and Lough use fictional clubs, one direct exchange and authored dates. Local identity work, broader divisions, playoffs and human assessment remain open.
+- Atlas repeats the association area and shows original EN principles in RU. These are visible in the section transition review.

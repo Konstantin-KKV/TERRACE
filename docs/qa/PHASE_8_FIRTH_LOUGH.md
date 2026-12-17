@@ -9,3 +9,11 @@ The full opening contains 198 top division fixtures and 12 feeder matches. After
 - 16 observer checks. paired178 passed 14 Godot runs with 112 images. Gantry, Loom, Buoy, Linen, Hook End, Fold Road and the prior Volta route each exercised two saves at 1280×720 RU and 1920×1080 EN.
 
 Still required are a native spring transition, cultural decisions and longer play. The sample competitions and seasonal expenses are original scenarios. No licensed division list or external asset rights are claimed.
+
+## Closing in on sixth · cf46099
+
+In the final two regular rounds a pre-match points comparison with the other side of the six-team boundary drives the season desk, stand sequence and existing exemption from a discretionary away travel buffer. A points tie is an opportunity, never a promise. Already paid commitments and travel budgets remain in force. Only completed earlier rounds count, including on an archive replay.
+
+Seed 99 gave Firth sixth place with level points on 9 April 2027, and Lough seventh one point short on 24 March 2028. The observer advanced one day in each campaign, required six regular results, 30 new fixtures and five for the user's club, checked the section on reload and compared a second save. The initial files are produced by Sixth_place_has_real_stakes with TERRACE_QA_CHANNEL_OUT pointing at an empty directory. Supply both resulting files to phase8_native.py via --firth-slot and --lough-slot.
+
+join211 passed 420 and 1,169 tests, including forecast checks before the draw and after the final game. 17 observer checks. paired179 passed eight bilingual runs with 40 images across sixth, seventh, gantry and linen. Separate review found a repeated region label and untranslated public principles on the atlas.
