@@ -516,3 +516,7 @@ Open 10 July after a short-handed display. Review the smaller job at HQ and chec
 ### Withdrawal and attendance
 
 Keep the show after entering a reason and check that the next dialog starts blank. Withdraw with a new note. Follow it into the public match record. Reload, play through the match and check that attendance survives while the design stays down. Verify the proposed order is for another date. Repeat with a blank reason in the other language.
+
+### One fixture from both ends
+
+Open the record for the 19:00 fixture. Watch the opening flags, interval and final response, then try a manual daytime study. Re-select the kickoff entry. Follow the score into the archive and check the same record after reload. Compare a wet night with a clear one and check crowd motion and lighting settings.

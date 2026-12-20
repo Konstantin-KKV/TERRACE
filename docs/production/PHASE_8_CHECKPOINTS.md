@@ -277,3 +277,4 @@ This history records exact implementation revisions in subsequent evidence commi
 | 5b3936c | [Home exchanges](../qa/PHASE_8_HOME_SECTION.md) | 423 + 1,427 tests, 18 observer checks, 6 native runs |
 | 3426802 | [Display revision](../qa/PHASE_8_DISPLAY_REVISION.md) | 423 + 1,433 tests, 18 observer checks, 8 native runs |
 | 6485cd0 | [Withdrawal](../qa/PHASE_8_WITHDRAWAL.md) | 423 + 1,435 tests, 18 observer checks and 12 native runs |
+| 0b7df9b | [Fixture conditions](../qa/PHASE_8_FIXTURE_CONDITIONS.md) | 423 + 1,443 tests, 18 observer checks, 22 native runs |

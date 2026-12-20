@@ -715,3 +715,5 @@ V189 connected two effective home venue profiles, film expiry and actual gate sc
 V190 connects four historical setbacks with the next viable order. Next show the actual recorded reason on cancelled performances, then check physical supports and material deployment.
 
 V191 carries a cancellation through the stand, the public record, actual attendance and a later alternative. Next validate match conditions against the simulation and retain independent lighting studies.
+
+V192 binds both ends to the same score record, weather and light. Continue with support geometry, grip scale and crowd depth on the existing renderer.

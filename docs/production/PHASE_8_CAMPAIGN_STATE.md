@@ -557,3 +557,7 @@ The registers have 169 implemented (104 scoped passes and 65 to recheck), 558 pa
 ## Through 6485cd0
 
 281 implemented (232 scoped passes and 49 to recheck), 508 partial and one blocked. 1,858 tests passed. Next connect the stand to fixture conditions and review deployment geometry.
+
+## Through 0b7df9b
+
+281 implemented (234 scoped passes and 47 to recheck), 508 partial and one blocked. 1,866 tests passed. Next improve the physical read of flags, cards and the supporter line.
