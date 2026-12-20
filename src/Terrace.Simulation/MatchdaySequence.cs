@@ -21,6 +21,8 @@ public sealed record MatchdaySequence(FixturePressure Pressure, bool Away, int O
     StandTradition Tradition, float PublicStudy, IReadOnlyList<StandBeat> Beats)
 {
     public StandGate? Gate { get; init; }
+    public StandConditions Conditions { get; init; }
+    public EventId? ResultRecord { get; init; }
     public static StandLayers LayersFor(StandProgramme programme) => programme switch
     {
         StandProgramme.Colours => StandLayers.Scarves | StandLayers.Flags,
@@ -165,7 +167,9 @@ public sealed partial class CampaignSimulator
         var style = StandTradition.For(_world, fixture);
         var turnout = MatchdayPlanFor(id, match)?.Outcome;
         var chant = ChantsOf(id).FirstOrDefault(c => c.FixtureId == match)?.Outcome;
+        var conditions = StandConditions.For(_world, fixture);
         var scored = fixture.Result;
+        var source = scored is null ? null : ResultSource(fixture);
         var our = (away ? scored?.AwayGoals : scored?.HomeGoals) ?? 0;
         var their = (away ? scored?.HomeGoals : scored?.AwayGoals) ?? 0;
         var effort = display?.Outcome?.Participants ?? 0;
@@ -187,7 +191,7 @@ public sealed partial class CampaignSimulator
             + (effort > 0 ? .12f : 0) + (display?.Outcome?.Quality ?? 0) * .001f
             + (attendance > 0 ? .1f : -.06f) - (turnout?.LeftBehind.Count > 0 ? .05f : 0), .1f, 1f);
         // An independent entry occupies its own ordinary place, never a share of the anonymous background.
-        var fraction = Math.Clamp(style.PublicDensity * (away ? .56f : 1f) + support
+        var fraction = Math.Clamp(style.PublicDensity * (away ? .56f : 1f) + support + conditions.WalkUp
             - (_world.StadiumIdentificationOn(fixture) == null ? 0f : .12f), .04f, .98f);
         var layers = StandLayers.None;
         if (display is { Cancellation: null } && (scored == null || effort > 0))
@@ -206,7 +210,7 @@ public sealed partial class CampaignSimulator
         var cloth = layers & (StandLayers.Scarves | StandLayers.Flags);
         var beats = new List<StandBeat>();
         void Beat(StandMoment moment, int mood, float gain, float seconds, StandLayers signals = StandLayers.None) =>
-            beats.Add(new(moment, signals, mood, Math.Clamp(strength * gain, .05f, 1f), seconds));
+            beats.Add(new(moment, signals, mood, Math.Clamp(strength * gain * conditions.Response(moment), .05f, 1f), seconds));
         Beat(StandMoment.Arrival, 1, .52f, 2.8f);
         Beat(StandMoment.Entrance, 3, 1 + .22f * style.Rhythm, 2.5f, cloth);
         if (display is { Cancellation: null } && (scored == null || effort > 0))
@@ -223,6 +227,10 @@ public sealed partial class CampaignSimulator
             Beat(StandMoment.Response, our > their ? 8 : our == their ? 3 : 6,
                 our > their ? 1.4f : our == their ? .86f : .52f, 4, our >= their ? cloth : StandLayers.None);
         }
-        return new(pressure, away, our, their, style, fraction, beats) { Gate=gate };
+        return new(pressure, away, our, their, style, fraction, beats)
+        {
+            Gate = gate, Conditions = conditions,
+            ResultRecord = source != null && IsHistoryVisibleTo(source, id) ? source.Id : null
+        };
     }
 }

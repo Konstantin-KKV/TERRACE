@@ -84,6 +84,9 @@ CASES = {
     "printlarge": ("home_price","BALANCE",["--capacity","--deep"]),
     "levelguest": ("platform","BALANCE",[]),
     "levelparty": ("platform","BALANCE",["--release"]),
+    "skydry": ("match_sky","BALANCE",["--capacity"]),
+    "skycoat": ("match_sky","BALANCE",["--capacity","--cloud"]),
+    "skywet": ("match_sky","BALANCE",["--capacity","--rain"]),
     "noted": ("withdrawal","BALANCE",["--written"]),
     "unwritten": ("withdrawal","BALANCE",[]),
     "fewerhands": ("followup","BALANCE",["--capacity"]),
@@ -384,6 +387,9 @@ SLOT_OPTIONS = {
     "cardseat":"homebook", "bookseat":"homebook",
     "printsmall":"homeprice", "printcard":"homeprice", "printlarge":"homeprice",
     "levelguest":"platform", "levelparty":"platform",
+    "skydry":"skydry",
+    "skycoat":"skycoat",
+    "skywet":"skywet",
     "noted":"homeend", "unwritten":"homeend",
     "fewerhands":"fewerhands",
     "nobodyin":"nobodyin",
@@ -537,6 +543,12 @@ PROOFS = {
         "BALANCE PASS {lang} 2026-09-14 {size}"],["01-offer","02-held","03-group","04-reload","05-scan","06-chart"]),
     "levelparty": (["PLATFORM PASS {lang} {size} group=1 private=1 guests=4 reload=3",
         "BALANCE PASS {lang} 2026-09-14 {size}"],["01-offer","02-held","03-group","04-reload","05-scan","06-chart"]),
+    "skydry": (["CONDITIONS PASS {lang} {size} sky=Clear score=3-1 source=1",
+        "BALANCE PASS {lang} 2026-07-10 {size}"],["01-record","02-display","03-break","04-lamps","05-source"]),
+    "skycoat": (["CONDITIONS PASS {lang} {size} sky=Cloud score=3-1 source=1",
+        "BALANCE PASS {lang} 2026-07-10 {size}"],["01-record","02-display","03-break","04-lamps","05-source"]),
+    "skywet": (["CONDITIONS PASS {lang} {size} sky=Rain score=3-1 source=1",
+        "BALANCE PASS {lang} 2026-07-10 {size}"],["01-record","02-display","03-break","04-lamps","05-source"]),
     "noted": (["WITHDRAWAL PASS {lang} {size} written=1 attended=3 deployed=0",
         "BALANCE PASS {lang} 2026-07-05 {size}"],["01-withdrawn","02-archive","03-ground"]),
     "unwritten": (["WITHDRAWAL PASS {lang} {size} written=0 attended=3 deployed=0",
@@ -1101,6 +1113,9 @@ def main():
     parser.add_argument("--nobodyin-slot",type=Path,help="NoHolders.json from TERRACE_QA_SHOW_OUT")
     parser.add_argument("--calledoff-slot",type=Path,help="Cancelled.json from TERRACE_QA_SHOW_OUT")
     parser.add_argument("--clothback-slot",type=Path,help="Programme.json from TERRACE_QA_SHOW_OUT")
+    parser.add_argument("--skydry-slot",type=Path,help="Clear.json from TERRACE_QA_SKY_OUT")
+    parser.add_argument("--skycoat-slot",type=Path,help="Cloud.json from TERRACE_QA_SKY_OUT")
+    parser.add_argument("--skywet-slot",type=Path,help="Rain.json from TERRACE_QA_SKY_OUT")
     parser.add_argument("--homeend-slot",type=Path,help="paid.json from TERRACE_QA_END_OUT")
     parser.add_argument("--guestmotion-slot",type=Path,help="paid.json from TERRACE_QA_GUEST_MOTION_OUT")
     parser.add_argument("--zellijsum-slot", type=Path, help="return-7.json from TERRACE_QA_ZELLIJ_OUT")

@@ -6,6 +6,27 @@ using Terrace.Simulation;
 
 public partial class MainScene
 {
+    private OptionButton StandLighting(Container row, string name, StandConditions conditions)
+    {
+        var sky = conditions.Sky switch
+        {
+            StandSky.Rain => BiographyText("rain","дождь"),
+            StandSky.Cloud => BiographyText("cloud","облачно"),
+            _ => BiographyText("clear","ясно")
+        };
+        var match = $"{conditions.KickoffHour:00}:00 · {sky}";
+        var hint = BiographyText("Simulated kickoff and weather. Select a lighting study or return to the match.",
+            "Время начала и погода заданы симуляцией. Можно примерить другой свет и вернуться к матчу.");
+        var menu = StudyOptions(row, name, hint, BiographyText("Day","День"), BiographyText("Dusk","Закат"),
+            BiographyText("Rain","Дождь"), BiographyText("Overcast","Пасмурно"),
+            BiographyText("Night","Ночь"), BiographyText("Floodlights","Прожекторы"), match);
+        menu.SizeFlagsHorizontal = SizeFlags.ShrinkEnd;
+        menu.CustomMinimumSize = new Vector2(182,44);
+        menu.GetPopup().SetItemTooltip(StandSectionProof.FixtureLight, hint);
+        menu.Select(StandSectionProof.FixtureLight);
+        return menu;
+    }
+
     private string EditionName(StandProgramme edition) => edition switch
     {
         StandProgramme.Colours => BiographyText("Flags & scarves", "Флаги и шарфы"),
@@ -84,9 +105,8 @@ public partial class MainScene
     }
 
     private void BindStandProgramme(VBoxContainer ground, HBoxContainer camera, MarginContainer aperture, StandSectionProof stage,
-        Organization group, Fixture game, Choreography order, int people, OptionButton light)
+        Organization group, Fixture game, Choreography order, int people, OptionButton light, MatchdaySequence sequence)
     {
-        var sequence = _simulator.StandSequence(group.Id, game.Id);
         var sample = sequence;
         var actual = game.Result.HasValue;
         stage.SetMeta("occasion", sequence.Pressure.ToString());
@@ -105,7 +125,7 @@ public partial class MainScene
         {
             var preview = sample.Beats.FirstOrDefault(b => b.Moment == StandMoment.Display);
             stage.PresentAtmosphere(preview.Layers, preview.Mood, -1, preview.Seconds > 0 ? preview.Strength : 1);
-            stage.StudyLight(light.Selected);
+            stage.ApplyLight(light.Selected, sequence.Conditions, StandMoment.Display);
         }
         Restore();
         var open = new Button { Name = "stand-open-review", CustomMinimumSize = new Vector2(0,44),

@@ -117,21 +117,18 @@ public partial class MainScene
         title.AddThemeFontOverride("font", _displayFont);
         title.SizeFlagsHorizontal = SizeFlags.ExpandFill;
         title.VerticalAlignment = VerticalAlignment.Center;
-        var light = StudyOptions(heading, "pair-light", T("Lighting", "Освещение"),
-            T("Day", "День"), T("Sunset", "Закат"), T("Rain", "Дождь"), T("Cloud", "Пасмурно"),
-            T("Night", "Ночь"), T("Floodlights", "Прожекторы"));
-        light.SizeFlagsHorizontal = SizeFlags.ShrinkEnd;
-        light.CustomMinimumSize = new Vector2(170,44);
+        var sequence = _simulator.StandSequence(group.Id, fixture.Id);
+        var light = StandLighting(heading, "pair-light", sequence.Conditions);
         var close = Key(heading, "close", T("Close", "Закрыть"), Close);
         var deck = Columns(page);
         deck.SizeFlagsVertical = SizeFlags.ExpandFill;
-        var left = PairView(deck, group, fixture, main.SectorId, "priority", played);
-        var right = PairView(deck, group, fixture, target.Id, "extra", played);
+        var left = PairView(deck, group, fixture, main.SectorId, "priority", played, sequence);
+        var right = PairView(deck, group, fixture, target.Id, "extra", played, sequence);
         var showPlan = SectorMap(right.Stage, target);
         void Relight(long index)
         {
-            left.Stage.StudyLight((int)index);
-            right.Stage.StudyLight((int)index);
+            left.Stage.ApplyLight((int)index, sequence.Conditions, StandMoment.Display);
+            right.Stage.ApplyLight((int)index, sequence.Conditions, StandMoment.Display);
         }
         light.ItemSelected += Relight;
         var settings = Columns(page, 8);
@@ -291,7 +288,7 @@ public partial class MainScene
     };
 
     private (StandSectionProof Stage, Label Caption) PairView(Container parent, Organization group, Fixture fixture,
-        string sector, string id, bool played)
+        string sector, string id, bool played, MatchdaySequence sequence)
     {
         var column = ColumnBody(parent);
         column.AddThemeConstantOverride("separation", 9);
@@ -322,8 +319,8 @@ public partial class MainScene
         // in the neighbouring bank. Neither view contributes to attendance.
         var house = EndAtmosphere.ForFixture(fixture.Id, null, null, false);
         var bank = id == "priority" ? house : house with { Seed = (int)(house.Site(area.Rows, area.Columns) & int.MaxValue) };
-        stage.MatchEnvironment(bank, fixture.Date.Month, BiographyText("Illustrative crowd", "Зрители показаны условно"));
-        stage.SetPublicOccupancy(house.Density(EndPhase.Match, false), false);
+        stage.MatchEnvironment(bank, sequence.Conditions.WardrobeMonth, BiographyText("Illustrative crowd", "Зрители показаны условно"));
+        stage.SetPublicOccupancy(sequence.PublicStudy, false);
         stage.SetMeta("pair_fixture", fixture.Id.Value.ToString("N"));
         var summary = OverviewLabel(column, "", 20, TerraceDesign.Focus);
         summary.Name = "pair-" + id + "-facts";

@@ -26,17 +26,14 @@ public partial class MainScene
         title.VerticalAlignment = VerticalAlignment.Center;
         title.SizeFlagsHorizontal = SizeFlags.ExpandFill;
         title.AddThemeFontOverride("font", _displayFont);
-        var weather = StudyOptions(top,"review-light",BiographyText("Lighting study", "Проба освещения"),
-            BiographyText("Day", "День"), BiographyText("Dusk", "Закат"), BiographyText("Rain", "Дождь"),
-            BiographyText("Overcast", "Пасмурно"), BiographyText("Night", "Ночь"), BiographyText("Floodlights", "Прожекторы"));
-        weather.CustomMinimumSize = new Vector2(151,44);
-        weather.SizeFlagsHorizontal = SizeFlags.ShrinkEnd;
+        var weather = StandLighting(top, "review-light", sequence.Conditions);
         weather.Select(lighting);
-        weather.ItemSelected += light => stage.StudyLight((int)light);
         AddStandCamera(top,stage);
         var mask = new MarginContainer { ClipContents = true, SizeFlagsVertical = SizeFlags.ExpandFill };
         body.AddChild(mask);
         var old = stage.CustomMinimumSize;
+        var ticketCaption = stage.PrintCaption;
+        var place = MatchDate(game.Date) + "   /   " + _world.VenueOf(game).Ground;
         var reset = stage.BeginStandReview();
         stage.CustomMinimumSize = Vector2.Zero;
         stage.Reparent(mask,false);
@@ -48,7 +45,10 @@ public partial class MainScene
             ? BiographyText($"Group · {group}", $"От группы · {group}")
             : BiographyText("Group attendance unknown","Явка группы неизвестна") :
             BiographyText($"Forecast · {participants}", $"Прогноз · {participants}");
-        var facts = new[] { MatchDate(game.Date), _world.VenueOf(game).Ground, attendance, mark + ProgrammeStatus(order) };
+        if (sequence.Gate?.Group == null && order?.Outcome is { } display)
+            attendance = BiographyText($"Display crew · {display.Participants} of {order.MinimumParticipants}",
+                $"Держали · {display.Participants} из {order.MinimumParticipants}");
+        var facts = new[] { attendance, mark + ProgrammeStatus(order) };
         var detail = BoldLabel(status,string.Join("   /   ", facts.Where(text => text.Length > 0)),17,TerraceDesign.Text);
         detail.SizeFlagsHorizontal = SizeFlags.ExpandFill;
         var evidence=StandGateText(sequence.Gate);
@@ -61,6 +61,7 @@ public partial class MainScene
         var controls = Columns(body,9);
         var index = 0;
         var beats = sequence.Beats;
+        weather.ItemSelected += light => stage.ApplyLight((int)light, sequence.Conditions, beats[index].Moment);
         var progress = 0f;
         bool playing = !PresentationSettingsDialog.ReducedMotion;
         double elapsed = 0;
@@ -107,6 +108,8 @@ public partial class MainScene
             select.Select(index);
             play.Text = playing ? BiographyText("Pause","Пауза") : index == beats.Count - 1 ?
                 BiographyText("Replay","Сначала") : BiographyText("Play","Смотреть");
+            stage.PrintCaption = beats[index].Moment == StandMoment.Display ? ticketCaption : place;
+            stage.ApplyLight(weather.Selected, sequence.Conditions, beats[index].Moment);
             window.SetMeta("moment",beats[index].Moment.ToString());
             window.SetMeta("playing",playing);
             window.SetMeta("art_revision",order?.Design?.Revision ?? 0);
@@ -148,6 +151,7 @@ public partial class MainScene
             EndTerraceSound();
             stage.Reparent(aperture,false);
             stage.CustomMinimumSize = old;
+            stage.PrintCaption = ticketCaption;
             stage.ReviewExtent(1,1,sequence.PublicStudy);
             reset();
             restore();

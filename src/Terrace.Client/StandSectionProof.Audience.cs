@@ -2,6 +2,7 @@ using System;
 using Godot;
 using Terrace.Core;
 using Terrace.Application;
+using Terrace.Simulation;
 
 public partial class StandSectionProof
 {
@@ -24,10 +25,35 @@ public partial class StandSectionProof
         return Venues[(int)(code % (uint)Venues.Length)];
     }
 
-    internal void StudyLight(int light)
+    internal const int FixtureLight = 6;
+
+    internal void ApplyLight(int choice, StandConditions match, StandMoment phase)
+    {
+        bool automatic = choice == FixtureLight;
+        SetMeta("fixture_light", automatic);
+        SetMeta("fixture_sky", match.Sky.ToString());
+        SetMeta("fixture_hour", match.KickoffHour);
+        SetMeta("fixture_id", match.Fixture.Value.ToString("N"));
+        var light = match.At(phase);
+        SetMeta("fixture_daylight", light.ToString());
+        if (!automatic) { StudyLight(choice); return; }
+        // A wet night needs both the rain layer and working floodlights.
+        int sky = match.Sky switch
+        {
+            StandSky.Rain => 2, StandSky.Cloud => 3,
+            _ when light == StandLight.Dusk => 1,
+            _ when light == StandLight.Lamps => 5,
+            _ => 0
+        };
+        PaintSky(sky, light == StandLight.Lamps);
+    }
+
+    internal void StudyLight(int light) => PaintSky(light, light == 5);
+
+    private void PaintSky(int light, bool lamps)
     {
         _weather = Math.Clamp(light, 0, 5);
-        _night = light == 5;
+        _night = lamps;
         SetMeta("weather_study", _weather);
         SetMeta("night", _night);
         QueueRedraw();

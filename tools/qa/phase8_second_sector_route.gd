@@ -69,6 +69,10 @@ func check_stage(key: String, revision: String, stored: bool) -> bool:
     if not need(left.get_meta("design")==revision and right.get_meta("design")==revision and
         left.get_meta("revision")==1 and right.get_meta("revision")==1 and left.get_meta("sector")=="home-lower" and
         right.get_meta("sector")=="home-centre","Sources or surfaces changed"):return false
+    if not need(left.get_meta("fixture_light",false) and right.get_meta("fixture_light",false)
+        and left.get_meta("fixture_id")==right.get_meta("pair_fixture")
+        and left.get_meta("fixture_sky")==right.get_meta("fixture_sky")
+        and left.get_meta("fixture_hour")==right.get_meta("fixture_hour"),"Different skies in the two sectors"):return false
     if not need(left.get_meta("pair_fixture")==right.get_meta("pair_fixture") and
         left.get_meta("event_seed")!=right.get_meta("event_seed") and
         left.get_meta("public_fraction")==right.get_meta("public_fraction"),"Copied seats or mismatched density"):return false

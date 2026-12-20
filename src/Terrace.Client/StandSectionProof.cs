@@ -659,7 +659,15 @@ public partial class StandSectionProof : Control
         if (_extent != _coverage) SetMeta("visible_extent", _extent = _coverage);
         var count = _people < 0 ? capacity * _density / 100 : Math.Min(capacity, _people);
 
-        if (_night) DrawRect(new Rect2(Vector2.Zero, Size), new Color(.03f,.08f,.18f,.57f));
+        if (_night)
+        {
+            // Light reaches the lower steps from the pitch. Keep the people
+            // under the roof in shade without losing the faces in both ends.
+            var rear = new Color(.03f,.08f,.18f,.50f);
+            var pitchSide = new Color(.04f,.08f,.14f,.22f);
+            DrawPolygon(new[] {Vector2.Zero, new Vector2(Size.X,0), Size, new Vector2(0,Size.Y)},
+                new[] {rear, rear, pitchSide, pitchSide});
+        }
         var gestures = count > 0 && _cutouts == null ? Gestures() : null;
         int marks = count > 0 && _cutouts != null ? _cutoutCount : gestures == null ? 0 : 16;
         if (_markCount != marks) SetMeta("gesture_count", _markCount = marks);
@@ -955,7 +963,7 @@ public partial class StandSectionProof : Control
         }
         if (_drawn != drawn) SetMeta("rendered_people", _drawn = drawn);
         if (_placed != positioned) SetMeta("positioned_holders", _placed = positioned);
-        if (_night)
+        if (_night && !PresentationSettingsDialog.ReducedLighting)
         {
             // Light banks are anchored at the roof. Attenuate towards the back
             // rows and disperse at the edges instead of drawing solid cones.
@@ -1169,8 +1177,8 @@ public partial class StandSectionProof : Control
                 new Color(.12f,.09f,.19f,.24f),new Color(.83f,.37f,.14f,.06f) });
             return;
         }
-        DrawRect(new Rect2(Vector2.Zero, Size), new Color(.12f,.21f,.31f,.29f));
-        if (Size.Y <= 0) return;
+        DrawRect(new Rect2(Vector2.Zero, Size), new Color(.12f,.21f,.31f,_night ? .14f : .29f));
+        if (PresentationSettingsDialog.ReducedMotion || PresentationSettingsDialog.ReducedCrowdMotion) return;
         for (int i = 0; i < 230; i++)
         {
             float y = ((i*397 % 231) / 231f + _wind / Mathf.Tau * (2+i%3)) % 1;

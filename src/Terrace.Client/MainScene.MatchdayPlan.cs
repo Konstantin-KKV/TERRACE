@@ -504,13 +504,9 @@ public partial class MainScene
         view.Name = "stand-view-phase";
         view.VerticalAlignment = VerticalAlignment.Center;
         view.SizeFlagsHorizontal = SizeFlags.ExpandFill;
-        var lighting = StudyOptions(broadcast, "matchday-light", BiographyText(
-            "Illustrative lighting only. The match record is unchanged.", "Только проба освещения. Запись матча не меняется."),
-            BiographyText("Light · day","Свет · день"), BiographyText("Sunset","Закат"), BiographyText("Rain","Дождь"),
-            BiographyText("Overcast","Пасмурно"), BiographyText("Night","Ночь"), BiographyText("Floodlights","Прожекторы"));
-        lighting.SizeFlagsHorizontal = SizeFlags.ShrinkEnd;
-        lighting.CustomMinimumSize = new Vector2(160,44);
-        lighting.ItemSelected += i => stage.StudyLight((int)i);
+        var sequence = _simulator.StandSequence(organization.Id, fixture.Id);
+        var lighting = StandLighting(broadcast, "matchday-light", sequence.Conditions);
+        lighting.ItemSelected += i => stage.ApplyLight((int)i, sequence.Conditions, StandMoment.Display);
         AddStandCamera(broadcast, stage);
         int people = reading.People;
         float coverage = 0;
@@ -556,7 +552,7 @@ public partial class MainScene
         }
         var ordered = _simulator.ChoreographyFor(organization.Id, fixture.Id);
         stage.MatchEnvironment(Terrace.Application.EndAtmosphere.ForFixture(fixture.Id, turnout,
-            ordered?.Outcome, ordered?.Partner?.OrganizationId == organization.Id), fixture.Date.Month,
+            ordered?.Outcome, ordered?.Partner?.OrganizationId == organization.Id), sequence.Conditions.WardrobeMonth,
             BiographyText("Illustrative crowd", "Зрители показаны условно"), away);
         var caption = reading.PeopleCount;
         if (fixture.Result is not null && _simulator.ChoreographyFor(organization.Id, fixture.Id)?.Outcome is not null)
@@ -608,7 +604,14 @@ public partial class MainScene
             replay.Name = "matchday-replay";
             SetReplayAccess(replay);
         }
-        BindStandProgramme(ground, broadcast, aperture, stage, organization, fixture, ordered, people, lighting);
+        if (sequence.ResultRecord is { } source && fixture.Result is { } final)
+        {
+            var link = SeasonLink(report, BiographyText("Result", "Протокол") + $"  {final.HomeGoals}–{final.AwayGoals}",
+                "stand-score-source", () => OpenArchiveRecord(source));
+            link.SizeFlagsHorizontal = SizeFlags.ShrinkEnd;
+            link.SetMeta("source", source.Value.ToString("N"));
+        }
+        BindStandProgramme(ground, broadcast, aperture, stage, organization, fixture, ordered, people, lighting, sequence);
         headcount.Name = "matchday-stand-count";
         headcount.SizeFlagsHorizontal = SizeFlags.ExpandFill;
         headcount.VerticalAlignment = VerticalAlignment.Center;
