@@ -713,3 +713,5 @@ V188 completed the local transfer, waitlist, return, price and eligibility scena
 V189 connected two effective home venue profiles, film expiry and actual gate scans to a paid ticket. Next trace incomplete displays from their recorded shortage to a specific available next fixture and affordable composition.
 
 V190 connects four historical setbacks with the next viable order. Next show the actual recorded reason on cancelled performances, then check physical supports and material deployment.
+
+V191 carries a cancellation through the stand, the public record, actual attendance and a later alternative. Next validate match conditions against the simulation and retain independent lighting studies.

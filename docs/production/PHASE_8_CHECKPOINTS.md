@@ -276,3 +276,4 @@ This history records exact implementation revisions in subsequent evidence commi
 | 540e2f4 | [Named guest tickets](../qa/PHASE_8_GUEST_NAMES.md) | 423 + 1,418 tests, 18 observer checks, 4 native runs |
 | 5b3936c | [Home exchanges](../qa/PHASE_8_HOME_SECTION.md) | 423 + 1,427 tests, 18 observer checks, 6 native runs |
 | 3426802 | [Display revision](../qa/PHASE_8_DISPLAY_REVISION.md) | 423 + 1,433 tests, 18 observer checks, 8 native runs |
+| 6485cd0 | [Withdrawal](../qa/PHASE_8_WITHDRAWAL.md) | 423 + 1,435 tests, 18 observer checks and 12 native runs |

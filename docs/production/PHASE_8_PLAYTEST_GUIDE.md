@@ -512,3 +512,7 @@ Take the 5 July paid slot. Choose the gallery under the 10 July match. In group 
 ### A second attempt at home
 
 Open 10 July after a short-handed display. Review the smaller job at HQ and check the ledger before buying. Pay 60 for the flags, reload and follow the old match to the new order. Check that the archive has one receipt and the 7 August holders lift both flags. Try the same steps after a cancellation, a missed admission and a withdrawn programme.
+
+### Withdrawal and attendance
+
+Keep the show after entering a reason and check that the next dialog starts blank. Withdraw with a new note. Follow it into the public match record. Reload, play through the match and check that attendance survives while the design stays down. Verify the proposed order is for another date. Repeat with a blank reason in the other language.

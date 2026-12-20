@@ -171,3 +171,4 @@ One fictional pilot has a fully signed cultural and civic print comparison. Othe
 - V188 restricts the change to a binding visitor allocation and an existing paid charter. The cancellation control now checks which other buyer used the released tickets.
 - V189 covers exchange inventory on two authored grounds. Full competition-specific home allocations, other profiles and independent role access across the entire matchday remain open.
 - V190 shows the lack of a refund twice for cancelled orders. Replace the repeated explanation with the saved reason and verify that it survives the follow-up.
+- V191 fixed the history undercount for a withdrawn programme and the off-screen dialog. The native gate now rejects unreachable embedded actions. Historical weather and lighting still require a reproducible fixture source.
