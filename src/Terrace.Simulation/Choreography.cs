@@ -257,7 +257,7 @@ public sealed partial class CampaignSimulator
         var index = _world.Choreographies.FindIndex(item => item.FixtureId == fixtureId && item.OrganizationId == organizationId);
         var order = _world.Choreographies[index];
         var record = RecordOrganizationEvent(organization, ChoreographyCancellation.HistoryType,
-            FormattableString.Invariant($"{organization.Name} cancelled {order.LayoutLabel} for {FixtureLabel(fixture)} on {fixture.Date:yyyy-MM-dd}. Materials remain paid ({order.Cost + (order.SecondSector?.Cost ?? 0):0.00} units). Reason: {note}"),
+            FormattableString.Invariant($"{organization.Name} cancelled {order.LayoutLabel} for {FixtureLabel(fixture)} on {fixture.Date:yyyy-MM-dd}. Materials remain paid ({order.Cost + (order.SecondSector?.Cost ?? 0) + (order.Edition?.Cost ?? 0):0.00} units). Reason: {note}"),
             [order.Id.Value, organizationId.Value, fixtureId.Value, order.TransactionId, order.ConfirmationHistoryId.Value]);
         var cancelled = order with { Cancellation = new ChoreographyCancellation(_world.CurrentDate, note!, record.Id) };
         _world.Choreographies[index] = cancelled;

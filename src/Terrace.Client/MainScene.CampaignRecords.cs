@@ -1412,8 +1412,7 @@ public partial class MainScene
             StandRecord(GetSelectedOrganization().Id, entry.Id) is { SecondSector: { } kept, Cancellation: { } sectorNotice } pair)
         {
             var paid = Money(FullDisplayCost(pair));
-            var reason = sectorNotice.Reason == "Organizer withdrew the display before matchday."
-                ? BiographyText("The organizer withdrew the display before matchday.", "Организатор снял показ до матча.") : sectorNotice.Reason;
+            var reason = WithdrawalReason(sectorNotice);
             return DisplayCalledOff(sectorNotice) + " · " + PriorityPrintLabel(pair)
                 + "\n" + BiographyText("Second sector", "Второй сектор") + "   /   " + SectorPrintLabel(kept)
                 + "\n" + BiographyText($"Total paid {paid}. No refund.", $"За весь показ уплачено {paid}. Без возврата.") + " " + reason;
@@ -1424,16 +1423,16 @@ public partial class MainScene
             var print = Money(closed.Cost);
             var programme = Money(withdrawn.Cost);
             var total = Money(closed.Cost + withdrawn.Cost);
-            var reason = withdrawalNotice.Reason == "Organizer withdrew the display before matchday."
-                ? BiographyText("The organizer withdrew the display before matchday.", "Организатор снял показ до матча.") : withdrawalNotice.Reason;
+            var reason = WithdrawalReason(withdrawalNotice);
             return DisplayCalledOff(withdrawalNotice) + " · " + PaidPrintSubject(closed) + " · " + EditionName(withdrawn.Programme)
                 + "\n" + BiographyText($"Print {print} + programme {programme} = {total} paid. No refund.",
                     $"Эскиз {print} + оформление {programme} = {total} оплачено. Без возврата.") + " " + reason;
         }
-        if (_russian && entry.Type == "ChoreographyCancelled" &&
+        if (entry.Type == "ChoreographyCancelled" &&
             _world.Choreographies.FirstOrDefault(x => x.Cancellation?.HistoryId == entry.Id) is { } stopped)
             return DisplayCalledOff(stopped.Cancellation) + " · " + LayoutName(stopped.LayoutId,stopped.LayoutLabel) +
-                $" · Материалы оплачены, возврата нет ({Money(stopped.Cost)}).";
+                BiographyText($" · Paid {Money(stopped.Cost)}. No refund. ",$" · Материалы оплачены, возврата нет ({Money(stopped.Cost)}). ")+
+                WithdrawalReason(stopped.Cancellation);
         if (entry.Type != "ChoreographyConfirmed") return entry.Text;
         var display = _world.Choreographies.FirstOrDefault(item => item.ConfirmationHistoryId == entry.Id);
         if (display is null) return entry.Text;

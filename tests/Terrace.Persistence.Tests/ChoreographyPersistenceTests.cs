@@ -88,6 +88,36 @@ public class ChoreographyPersistenceTests
         });
     }
 
+    [Theory]
+    [InlineData(false, "Изменились планы группы")]
+    [InlineData(true, "Not enough time for rehearsal")]
+    public void Withdrawal_records_the_complete_paid_total_and_original_note(bool extra,string reason)
+    {
+        var world=CampaignFactory.CreateNewCampaign();
+        var sim=new CampaignSimulator(world);
+        var original=sim.ConfirmChoreography(NorthStand,HomeFixture,ChoreographyCatalog.CardStripes);
+        var edition=extra ? sim.OrderStandEdition(NorthStand,HomeFixture,StandProgramme.Panorama) : null;
+        var paid=world.Transactions.ToArray();
+        var stop=sim.CancelChoreography(NorthStand,HomeFixture," "+reason+" ");
+        Assert.Equal(paid,world.Transactions);
+        var notice=world.History.Single(h=>h.Id==stop.Cancellation!.HistoryId);
+        Assert.EndsWith(reason,notice.Description);
+        Assert.Contains(extra ? "(188.00 units)" : "(140.00 units)",notice.Description);
+        Assert.Equal(original.TransactionId,stop.TransactionId);
+        sim.AdvanceTo(Matchday);
+        WithTempFile("withdrawn-price",path=>
+        {
+            var store=new JsonCampaignStore();
+            store.Save(world,path);
+            var restored=store.Load(path);
+            var after=restored.Choreographies.Single(c=>c.Id==stop.Id);
+            Assert.Equal(reason,after.Cancellation!.Reason);
+            Assert.Equal(edition,after.Edition);
+            Assert.Null(after.Outcome);
+            Assert.Equal(notice.Description,restored.History.Single(h=>h.Id==notice.Id).Description);
+        });
+    }
+
     [Fact]
     public void Programme_cannot_be_charged_to_a_partner_or_an_unfunded_or_cancelled_print()
     {

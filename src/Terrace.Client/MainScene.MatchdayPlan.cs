@@ -612,10 +612,15 @@ public partial class MainScene
         headcount.Name = "matchday-stand-count";
         headcount.SizeFlagsHorizontal = SizeFlags.ExpandFill;
         headcount.VerticalAlignment = VerticalAlignment.Center;
-        if (ordered?.Cancellation != null)
+        if (ordered?.Cancellation is { } stopped)
         {
-            OverviewLabel(ground, BiographyText("Materials already paid for. No refund.", "Материалы оплачены. Возврата нет."),
-                20, TerraceDesign.Focus).Name = "stand-withdrawal";
+            var reason=WithdrawalReason(stopped);
+            var wording=OverviewLabel(ground,reason,19,TerraceDesign.Text);
+            wording.Name="stand-withdrawal";
+            wording.AutowrapMode=TextServer.AutowrapMode.WordSmart;
+            stage.AccessibilityDescription=DisplayCalledOff(stopped)+" · "+reason;
+            SeasonLink(ground,BiographyText("Open withdrawal record","Запись об отмене"),"stand-withdrawal-source",
+                ()=>OpenArchiveRecord(stopped.HistoryId));
         }
         else if (ordered is { } order)
         {
@@ -861,6 +866,12 @@ public partial class MainScene
         _ => preview.UnavailableReason
     };
 
+    private const string DefaultWithdrawal="Organizer withdrew the display before matchday.";
+
+    private string WithdrawalReason(ChoreographyCancellation stopped)=>stopped.Reason==DefaultWithdrawal
+        ? BiographyText("The organizer withdrew the display before matchday.", "Организатор снял показ до матча.")
+        : BiographyText("Organizer’s note · ","Запись организатора · ")+stopped.Reason;
+
     private string DisplayCalledOff(ChoreographyCancellation stopped) =>
         BiographyText($"Display withdrawn on {MatchDate(stopped.CancelledOn)}",
             $"Показ отменён {MatchDate(stopped.CancelledOn)}");
@@ -880,16 +891,46 @@ public partial class MainScene
             OkButtonText = BiographyText("Withdraw display", "Отменить показ"),
             CancelButtonText = BiographyText("Keep display", "Оставить показ")
         };
+        var reason=new LineEdit
+        {
+            Name="withdrawal-reason",MaxLength=ChoreographyCancellation.MaximumReasonLength,
+            PlaceholderText=BiographyText("Optional reason","Причина отмены по желанию"),
+            CustomMinimumSize=new Vector2(0,40),SizeFlagsHorizontal=SizeFlags.ExpandFill
+        };
+        bool Valid(string text)=>string.IsNullOrWhiteSpace(text) || ChoreographyCancellation.IsValidReason(text.Trim());
+        reason.TextChanged+=text=>dialog.GetOkButton().Disabled=!Valid(text);
         dialog.Confirmed += () => RunCultureAction(() =>
         {
-            var record = _simulator.CancelChoreography(group.Id,fixture.Id,"Organizer withdrew the display before matchday.");
+            var note=reason.Text.Trim();
+            var record = _simulator.CancelChoreography(group.Id,fixture.Id,note.Length==0 ? DefaultWithdrawal : note);
             return DisplayCalledOff(record.Cancellation);
         });
         dialog.VisibilityChanged += () => { if (!dialog.Visible) dialog.QueueFree(); };
         AddChild(dialog);
         DecisionPaper(dialog, FixtureLabel(fixture));
+        // Keep DialogText for accessibility and the original confirmation contract.
+        // AcceptDialog arranges one custom content control above its buttons.
+        var text=dialog.GetLabel();
+        text.Visible=false;
+        var body=new VBoxContainer { CustomMinimumSize=new Vector2(536,0) };
+        dialog.AddChild(body);
+        body.AddThemeConstantOverride("separation",10);
+        var terms=OverviewLabel(body,dialog.DialogText,20,Sheet);
+        terms.AddThemeFontOverride("font",_editorialFont);
+        OverviewLabel(body,BiographyText("Your note goes into the public match record.",
+            "Причина попадёт в общую историю матча."),17,TerraceDesign.Focus);
+        body.AddChild(reason);
+        dialog.MinSize=new Vector2I(602,370);
         dialog.GetOkButton().Name = "confirm-withdraw-display";
-        dialog.PopupCentered();
+        dialog.PopupCentered(dialog.MinSize);
+        // AcceptDialog's first measurement wraps every character on its own
+        // line until the content has been assigned its real column width.
+        Callable.From(() =>
+        {
+            if (!IsInstanceValid(dialog) || !dialog.Visible) return;
+            dialog.Size=dialog.MinSize;
+            dialog.MoveToCenter();
+        }).CallDeferred();
         dialog.GetCancelButton().GrabFocus();
     }
 
@@ -1388,8 +1429,8 @@ public partial class MainScene
         int shortBy=issue.Required-issue.Present;
         return issue.Reason switch
         {
-            DisplaySetback.Cancelled=>T("Materials paid for this date stay on the original order.",
-                "Материалы оплачены на исходную дату. Переноса нет."),
+            DisplaySetback.Cancelled=>T("A change of date requires a separate order.",
+                "На другую дату нужен отдельный заказ."),
             DisplaySetback.NoHolders=>T($"No holders at deployment. Needed {issue.Required}.",
                 $"Никто не вышел с материалами. Требовалось {issue.Required} чел."),
             DisplaySetback.SecondEnd=>T($"Second sector · {issue.Present}/{issue.Required} holders. Only fully staffed copies went up.",
@@ -1420,7 +1461,25 @@ public partial class MainScene
             SeasonLink(ticket,T("Earlier show","Предыдущий показ"),"stand-previous",()=>
                 OpenMatchday(_world.Choreographies.Single(c=>c.Id==order.FollowUp.Original).FixtureId));
         if(_simulator.RevisitDisplay(group.Id,order.FixtureId) is not { } review) return;
-        var line=OverviewLabel(ticket,SetbackLine(review.Problem),18,TerraceDesign.Focus);
+        var message=SetbackLine(review.Problem);
+        var game=_world.Fixtures.Single(f=>f.Id==order.FixtureId);
+        if(order.Edition is {Result:EditionResult.PermissionWithdrawn} suspended)
+        {
+            var reason=_world.ProgrammePolicy(group,game,suspended.Programme) switch
+            {
+                StandPermission.Boycott=>T("The group voted to stay away.","Группа поддержала бойкот."),
+                StandPermission.Venue=>T("The ground barred this programme.","На стадионе запретили эту программу."),
+                StandPermission.Competition=>T("Competition rules barred the programme.","Программа запрещена правилами турнира."),
+                StandPermission.Club when _world.StadiumIdentificationOn(game)!=null=>
+                    T("The club suspended the panorama under Fan ID rules.","После введения Fan ID клуб снял панораму."),
+                _=>T("The club withdrew its permission.","Клуб отозвал разрешение.")
+            };
+            message=review.Problem.Reason==DisplaySetback.Programme ?
+                reason+T(" The base display went ahead."," Основной рисунок показали.") : message+" "+reason;
+        }
+        else if(review.Problem.Reason==DisplaySetback.NoHolders && _world.StadiumIdentificationOn(game)!=null)
+            message+=T(" A Fan ID was required on matchday."," В день матча требовался Fan ID.");
+        var line=OverviewLabel(ticket,message,18,TerraceDesign.Focus);
         line.Name="stand-shortfall";
         line.SetMeta("issue",review.Problem.Reason.ToString());
         line.SetMeta("required",review.Problem.Required);

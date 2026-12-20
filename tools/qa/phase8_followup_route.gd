@@ -22,6 +22,10 @@ func capacity(before:Dictionary)->bool:
         "View differs from the original paid performance"):
         if stage!=null:print("SOURCE ",why," ",stage.get_meta("coverage",-1.0)," ",stage.get_meta("edition_result","")," quote=",quote)
         return false
+    if why=="Cancelled":
+        var saved:=platform_control("stand-withdrawal") as Label
+        if not check(saved!=null and "Дождь" in saved.text,"Original note was replaced"):return false
+    if why in ["Programme","NoHolders"] and not check("Fan ID" in note.text,"Missing ground rules"):return false
     var next:String=quote.get_meta("fixture_id")
     if not await capture_folio("01-ground.png",platform_control("stand-camera-bar")):return false
     if not await capture_folio("02-reason.png",note):return false
