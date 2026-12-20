@@ -322,6 +322,8 @@ public sealed record Choreography(
     public ChoreographyCancellation? Cancellation { get; init; }
     public StandEdition? Edition { get; init; }
     public SecondSectorPrint? SecondSector { get; init; }
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public DisplayRevision? FollowUp { get; init; }
     /// <summary>
     /// The stand design revision this display was confirmed with, and the capacity, preparation, and quality estimate copied on
     /// that day. Null for the preset layouts and for every choreography from before designs existed.

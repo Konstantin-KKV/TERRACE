@@ -1222,7 +1222,7 @@ public partial class MainScene : Control
             .Select(id => _world.Characters.TryGetValue(id, out var character) ? character.Name : id.Value.ToString());
         var leadership = triggered.DefinitionId.Value == "leadership-crisis";
         var advance = triggered.DefinitionId==RelationshipIcebergPolicy.AdvanceRequest;
-        var details = (leadership || advance) && _russian
+        var details = _russian
             ? $"{EventTitle(triggered)} · {FormatDate(triggered.TriggeredOn)}\nУчаствуют — {string.Join(", ", participants)}"
             : $"{EventTitle(triggered)}\nTriggered {FormatDate(triggered.TriggeredOn)}  |  Involves: {string.Join(", ", participants)}";
         if (triggered.CounterpartOrganizationId is { } counterpart)
@@ -1251,12 +1251,11 @@ public partial class MainScene : Control
         {
             var eventId = triggered.Id;
             var choiceId = choice.Id;
-            var action = AddButton(_choiceButtons, handover ? HandoverLabel(choiceId) : service ? ServiceLabel(choiceId) : returning ? StandChoice(choice) : custody ? CustodyLabel(choiceId) : project ? ProjectLabel(choiceId) : choice.Label,
+            var action = AddButton(_choiceButtons, handover ? HandoverLabel(choiceId) : service ? ServiceLabel(choiceId) : returning ? StandChoice(choice) : custody ? CustodyLabel(choiceId) : project ? ProjectLabel(choiceId) : RoutineDecision(choiceId,choice.Label),
                 () => SubmitEventChoice(eventId, choiceId));
             if (leadership)
             {
                 action.Name = "leadership-choice-" + choice.Id;
-                if (_russian) action.Text = choice.Id == "elect-successor" ? "Выбрать преемника" : "Подтвердить доверие";
             }
             if (advance)
             {
@@ -1335,6 +1334,7 @@ public partial class MainScene : Control
                 ? BiographyText("Decision recorded", "Решение принято") + " · " + CustodyLabel(choiceId)
                 : triggered?.DefinitionId == TraditionProject.Key
                 ? BiographyText("Decision recorded", "Решение принято") + " · " + ProjectLabel(choiceId)
+                : _russian ? $"Решение принято · {title} · {RoutineDecision(choiceId,choiceLabel)}"
                 : $"Decision recorded: {title} - {choiceLabel}.";
         }
         catch (Exception exception) when (exception is InvalidOperationException or ArgumentException
@@ -1364,7 +1364,20 @@ public partial class MainScene : Control
     private string AdvanceRequestRu(OrganizationId id) =>
         $"Группа «{OrganizationName(id)}» просит {Money(RelationshipIcebergPolicy.AdvanceAmount)} на материалы для трибуны. Обещает вернуть деньги в течение {RelationshipIcebergPolicy.AdvanceRepaymentDays} дней.";
 
+    private string RoutineDecision(string id,string label)=>!_russian ? label : id switch
+    {
+        "share-support"=>"Поделиться впечатлениями",
+        "keep-distance"=>"Остаться в кругу знакомых",
+        "keep-transparent"=>"Обсудить взносы открыто",
+        "record-only"=>"Только записать платёж",
+        "elect-successor"=>"Выбрать преемника",
+        "renew-confidence"=>"Подтвердить доверие",
+        _=>label
+    };
+
     private string EventTitle(TriggeredEvent triggered) =>
+        triggered.DefinitionId.Value=="fixture-reflection" && _russian ? "Встреча после матча" :
+        triggered.DefinitionId.Value=="dues-review" && _russian ? "Обсуждение ежемесячных взносов" :
         triggered.DefinitionId==RelationshipIcebergPolicy.AdvanceRequest && _russian ? "Просьба об авансе" :
         triggered.DefinitionId.Value == "leadership-crisis" && _russian ? "Вопрос о руководстве группы" :
         StandHandover.Applies(triggered.DefinitionId) && _russian ? HandoverTitleRu(triggered.DefinitionId) :

@@ -54,6 +54,12 @@ public partial class MainScene
 
         var options = item is { } open ? RoomOptions(organization, open.Fixture, open.Display, upcoming) : new List<RoomOption>();
         if (options.All(option => option.Key != _roomChoice)) _roomChoice = null;
+        if (_fromShow is { } previous && (_roomChoice!=previous.Layout || item?.Fixture.Id!=previous.Match ||
+            organization.Id!=previous.Owner || _simulator.RevisitDisplay(organization.Id,previous.Source)?.Proposal!=previous))
+        {
+            _fromShow=null;
+            _roomChoice=null;
+        }
 
         // Same save, same previews, same commands: the launch argument only chooses the composition.
         var rented = HasRentedRoom(organization);
@@ -591,6 +597,7 @@ public partial class MainScene
     /// <summary>Repaints the selected row, the plan, and the decision line without rebuilding the rows, so focus stays put.</summary>
     private void UpdateRoomSelection()
     {
+        if(_fromShow!=null && _fromShow.Layout!=_roomChoice) _fromShow=null;
         var selected = _roomRows.FirstOrDefault(entry => entry.Option.Key == _roomChoice);
         foreach (var (option, _, row) in _roomRows)
             TerracePresentation.UseStyle(row, "panel", _roomFocusRoot?.Name == "hq-journal"
@@ -633,6 +640,11 @@ public partial class MainScene
         if (pick.Key.Contains("/", StringComparison.Ordinal) && _roomQuotedFixture is { } offered)
             OverviewLabel(_roomDecision, BiographyText("Partner notice by", "Срок уведомления партнёра") + " · "
                 + MatchDate(offered.Date.AddDays(-ChoreographyCatalog.PartnerNoticeDays)), 18, MutedInk);
+        if(_fromShow is { } follow)
+        {
+            var first=OverviewDate(_world.Fixtures.Single(f=>f.Id==follow.Source).Date);
+            OverviewLabel(_roomDecision,first+" · "+SetbackLine(follow.Problem),17,MutedInk).Name="hq-previous-show";
+        }
         ShowPriorityBalance(_roomDecision, pick.After, _roomPriorityIsHome ? "home" : "travel");
         var confirm = AddButton(_roomDecision, pick.ConfirmText, pick.Confirm);
         confirm.Name = "hq-confirm-choice";
@@ -756,9 +768,22 @@ public partial class MainScene
         return RoomText("latest.line", OverviewDate(fixture.Date), FixtureLabel(fixture), score, string.Join(" ", parts));
     }
 
-    private void ConfirmRoomDisplay(FixtureId fixtureId, string layoutId, string label) => RunRoomCommitment(
-        () => _simulator.Execute(new ConfirmChoreographyCommand(GetSelectedOrganization().Id, fixtureId, layoutId)),
-        RoomText("status.confirmed", GetSelectedOrganization().Name, label));
+    private void ConfirmRoomDisplay(FixtureId fixtureId, string layoutId, string label)
+    {
+        var group=GetSelectedOrganization();
+        var message=RoomText("status.confirmed",group.Name,label);
+        if(_fromShow is { } proposal && group.Id==proposal.Owner && proposal.Match==fixtureId && proposal.Layout==layoutId)
+        {
+            RunRoomCommitment(()=>
+            {
+                _simulator.ConfirmFollowUp(proposal);
+                _fromShow=null;
+                return message;
+            });
+            return;
+        }
+        RunRoomCommitment(()=>_simulator.Execute(new ConfirmChoreographyCommand(group.Id,fixtureId,layoutId)),message);
+    }
 
     private void ProposeRoomDisplay(FixtureId fixtureId, string layoutId, OrganizationId partnerId) => RunRoomCommitment(() =>
     {

@@ -1102,6 +1102,7 @@ public partial class MainScene
         GoodsRun.Sold => BiographyText("Copy transferred","Передача экземпляра"),
         SecondSectorPrint.Ordered => BiographyText("Second sector receipt", "Чек второго сектора"),
         SecondSectorPrint.Played => BiographyText("Second sector report", "Отчёт второго сектора"),
+        DisplayRevision.EvidenceType => BiographyText("Next stand order","Следующий заказ для трибуны"),
         StandEdition.Ordered => BiographyText("Programme receipt", "Чек за оформление"),
         "ChoreographyConfirmed" => Ui("archive-display-confirmed"),
         "PolicyQuestionRaised" => BiographyText("Motion tabled", "Вопрос внесён"),
@@ -1301,6 +1302,9 @@ public partial class MainScene
         if (entry.Type is GoodsRun.Paid or GoodsRun.Delivered or GoodsRun.Cancelled or GoodsRun.Sold &&
             GoodsHistory(GetSelectedOrganization().Id, entry.Id) is { } goods)
             return GoodsWording(goods,entry.Id);
+        if(entry.Type==DisplayRevision.EvidenceType && _world.Choreographies.Find(c=>
+            c.OrganizationId==GetSelectedOrganization().Id && c.FollowUp?.Evidence(c).Id==entry.Id) is { } nextOrder)
+            return RevisionLine(nextOrder);
         if (entry.Type is SecondSectorPrint.Ordered or SecondSectorPrint.Played &&
             StandRecord(GetSelectedOrganization().Id, entry.Id)?.SecondSector is { } side)
             return SectorRecord(side, entry.Type == SecondSectorPrint.Played);

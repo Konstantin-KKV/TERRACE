@@ -147,6 +147,14 @@ public sealed class SecondSectorTests
         Assert.Equal(paid.ItemIds, side.ItemIds);
         Assert.Equal(paid.Assignment, side.Assignment);
         Assert.Equal(2, result.Outcome!.Participants + issued);
+        if(result.Outcome.Result==ChoreographyResult.Complete && issued<quantity)
+        {
+            var report=DisplayShortfall.Read(result)!;
+            Assert.Equal(DisplaySetback.SecondEnd,report.Reason);
+            Assert.Equal(side.Deployment!.HistoryId,report.Record);
+            Assert.Equal(issued,report.Present);
+            Assert.Equal(quantity,report.Required);
+        }
         Assert.Empty(result.Outcome.OrganizerParticipants.Intersect(side.Deployment!.Holders));
         Assert.Equal(issued, side.Deployment.Holders.Count);
         Assert.Single(loaded.Transactions, t => t.Category == SecondSectorPrint.Category && t.Id == paid.Payment);

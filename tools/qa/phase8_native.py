@@ -84,6 +84,10 @@ CASES = {
     "printlarge": ("home_price","BALANCE",["--capacity","--deep"]),
     "levelguest": ("platform","BALANCE",[]),
     "levelparty": ("platform","BALANCE",["--release"]),
+    "fewerhands": ("followup","BALANCE",["--capacity"]),
+    "nobodyin": ("followup","BALANCE",["--capacity"]),
+    "calledoff": ("followup","BALANCE",["--capacity"]),
+    "clothback": ("followup","BALANCE",["--capacity"]),
     "upperrail": ("home_section","BALANCE",["--camera"]),
     "lowerrail": ("home_section","BALANCE",["--release"]),
     "sidebench": ("home_section","BALANCE",[]),
@@ -378,6 +382,10 @@ SLOT_OPTIONS = {
     "cardseat":"homebook", "bookseat":"homebook",
     "printsmall":"homeprice", "printcard":"homeprice", "printlarge":"homeprice",
     "levelguest":"platform", "levelparty":"platform",
+    "fewerhands":"fewerhands",
+    "nobodyin":"nobodyin",
+    "calledoff":"calledoff",
+    "clothback":"clothback",
     "upperrail":"homeend", "lowerrail":"homeend", "sidebench":"homeend",
     "lastname":"guestmotion", "bothnames":"guestmotion",
     "askone":"guestmotion", "askboth":"guestmotion",
@@ -526,6 +534,14 @@ PROOFS = {
         "BALANCE PASS {lang} 2026-09-14 {size}"],["01-offer","02-held","03-group","04-reload","05-scan","06-chart"]),
     "levelparty": (["PLATFORM PASS {lang} {size} group=1 private=1 guests=4 reload=3",
         "BALANCE PASS {lang} 2026-09-14 {size}"],["01-offer","02-held","03-group","04-reload","05-scan","06-chart"]),
+    "fewerhands": (["FOLLOW UP PASS {lang} {size} reason=Incomplete next=complete fee=60 reload=2",
+        "BALANCE PASS {lang} 2026-07-10 {size}"],["01-ground","02-reason","03-comparison","04-file","05-plan","06-show"]),
+    "nobodyin": (["FOLLOW UP PASS {lang} {size} reason=NoHolders next=complete fee=60 reload=2",
+        "BALANCE PASS {lang} 2026-07-10 {size}"],["01-ground","02-reason","03-comparison","04-file","05-plan","06-show"]),
+    "calledoff": (["FOLLOW UP PASS {lang} {size} reason=Cancelled next=complete fee=60 reload=2",
+        "BALANCE PASS {lang} 2026-07-10 {size}"],["01-ground","02-reason","03-comparison","04-file","05-plan","06-show"]),
+    "clothback": (["FOLLOW UP PASS {lang} {size} reason=Programme next=complete fee=60 reload=2",
+        "BALANCE PASS {lang} 2026-07-10 {size}"],["01-ground","02-reason","03-comparison","04-file","05-plan","06-show"]),
     "upperrail": (["HOME SECTION PASS {lang} {size} sector=gallery photo=1",
         "BALANCE PASS {lang} 2026-07-05 {size}"],["01-stock","02-exchanged","03-both","04-entries","05-press","06-stamp"]),
     "lowerrail": (["HOME SECTION PASS {lang} {size} sector=level photo=0",
@@ -1074,6 +1090,10 @@ def main():
     parser.add_argument("--boycott-slot",type=Path,help="pledge.json from TERRACE_QA_BOYCOTT_OUT")
     parser.add_argument("--homebook-slot",type=Path,help="shop.json from TERRACE_QA_HOMEBOOK_OUT")
     parser.add_argument("--platform-slot",type=Path,help="paid.json from TERRACE_QA_PLATFORM_OUT")
+    parser.add_argument("--fewerhands-slot",type=Path,help="Incomplete.json from TERRACE_QA_SHOW_OUT")
+    parser.add_argument("--nobodyin-slot",type=Path,help="NoHolders.json from TERRACE_QA_SHOW_OUT")
+    parser.add_argument("--calledoff-slot",type=Path,help="Cancelled.json from TERRACE_QA_SHOW_OUT")
+    parser.add_argument("--clothback-slot",type=Path,help="Programme.json from TERRACE_QA_SHOW_OUT")
     parser.add_argument("--homeend-slot",type=Path,help="paid.json from TERRACE_QA_END_OUT")
     parser.add_argument("--guestmotion-slot",type=Path,help="paid.json from TERRACE_QA_GUEST_MOTION_OUT")
     parser.add_argument("--zellijsum-slot", type=Path, help="return-7.json from TERRACE_QA_ZELLIJ_OUT")

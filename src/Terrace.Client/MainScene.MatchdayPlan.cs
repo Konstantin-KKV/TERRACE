@@ -152,6 +152,8 @@ public partial class MainScene
         ground.AddThemeConstantOverride("separation", 6);
         BuildGroundLocator(ground, organization, fixture, reading);
         BuildTicket(ticket, organization, fixture);
+        if(_simulator.ChoreographyFor(organization.Id,fixture.Id) is { } print)
+            FollowUpTicket(ground,organization,print);
         if(fixture.Kind==FootballFixtureKind.Club && fixture.HomeClubId==organization.ClubId &&
            _simulator.MatchdayPlanFor(organization.Id,fixture.Id)?.OptionId==MatchdayPlanCatalog.HomeBanner)
             HomePriceDesk(ground,organization,fixture);
@@ -1380,11 +1382,91 @@ public partial class MainScene
         else LeaveLegacyMatchday();
     }
 
-    private void OpenRoomFor(FixtureId fixtureId)
+    private string SetbackLine(DisplayShortfall issue)
+    {
+        string T(string en,string ru)=>BiographyText(en,ru);
+        int shortBy=issue.Required-issue.Present;
+        return issue.Reason switch
+        {
+            DisplaySetback.Cancelled=>T("Materials paid for this date stay on the original order.",
+                "Материалы оплачены на исходную дату. Переноса нет."),
+            DisplaySetback.NoHolders=>T($"No holders at deployment. Needed {issue.Required}.",
+                $"Никто не вышел с материалами. Требовалось {issue.Required} чел."),
+            DisplaySetback.SecondEnd=>T($"Second sector · {issue.Present}/{issue.Required} holders. Only fully staffed copies went up.",
+                $"Второй сектор · держателей {issue.Present}/{issue.Required}. Подняли только укомплектованные копии."),
+            DisplaySetback.Programme=>T("Permission for the programme was withdrawn. The basic display went ahead.",
+                "Разрешение на программу отозвали. Основной рисунок показали."),
+            _=>T($"Short by {shortBy} {(shortBy==1 ? "holder" : "holders")}. The unstaffed part stayed down.",
+                $"Не хватило {shortBy} чел. Часть рисунка осталась внизу.")
+        };
+    }
+
+    private string RevisionLine(Choreography next)
+    {
+        var old=_world.Choreographies.Single(c=>c.Id==next.FollowUp.Original);
+        var from=OverviewDate(_world.Fixtures.Single(f=>f.Id==old.FixtureId).Date);
+        var to=OverviewDate(_world.Fixtures.Single(f=>f.Id==next.FixtureId).Date);
+        return $"{from} → {to}   ·   "+LayoutName(next.LayoutId,next.LayoutLabel)+"   ·   "+
+            BiographyText($"paid {Money(next.Cost)} · expected {next.FollowUp.Forecast}, needed {next.MinimumParticipants}",
+                $"оплачено {Money(next.Cost)} · ждали {next.FollowUp.Forecast} чел., нужно {next.MinimumParticipants}")+
+            (next.Cancellation!=null ? " · "+DisplayCalledOff(next.Cancellation) : next.Outcome is { } result ?
+                " · "+ResultLabel(result.Result) : "");
+    }
+
+    private void FollowUpTicket(VBoxContainer ticket,Organization group,Choreography order)
+    {
+        string T(string en,string ru)=>BiographyText(en,ru);
+        if(order.FollowUp!=null && order.OrganizationId==group.Id)
+            SeasonLink(ticket,T("Earlier show","Предыдущий показ"),"stand-previous",()=>
+                OpenMatchday(_world.Choreographies.Single(c=>c.Id==order.FollowUp.Original).FixtureId));
+        if(_simulator.RevisitDisplay(group.Id,order.FixtureId) is not { } review) return;
+        var line=OverviewLabel(ticket,SetbackLine(review.Problem),18,TerraceDesign.Focus);
+        line.Name="stand-shortfall";
+        line.SetMeta("issue",review.Problem.Reason.ToString());
+        line.SetMeta("required",review.Problem.Required);
+        line.SetMeta("present",review.Problem.Present);
+        if(review.Paid is { } paid)
+        {
+            OverviewLabel(ticket,RevisionLine(paid),18,TerraceDesign.Text).Name="stand-next-receipt";
+            SeasonLink(ticket,T("Open new match","К следующему показу"),"stand-next-match",()=>OpenMatchday(paid.FixtureId));
+            SeasonLink(ticket,T("Open order in archive","Заказ в архиве"),"stand-next-note",
+                ()=>OpenArchiveRecord(paid.FollowUp.Evidence(paid).Id));
+        }
+        else if(review.Proposal is { } quote)
+        {
+            var when=OverviewDate(quote.Day);
+            var what=LayoutName(quote.Layout,quote.Label);
+            var price=Money(quote.Price);
+            var proposal=OverviewLabel(ticket,$"{when}   ·   {what}   /   "+
+                T($"Available {quote.Hands} · need {quote.Need} · cost {price}. Base display only.",
+                    $"Доступны {quote.Hands} чел. · нужно {quote.Need} · цена {price}. Без доп. программы."),18,TerraceDesign.Text);
+            proposal.Name="stand-next-quote";
+            proposal.SetMeta("fixture_id",quote.Match.Value.ToString("N"));
+            proposal.SetMeta("layout",quote.Layout);
+            SeasonLink(ticket,T("Review at HQ","Сравнить в штабе"),"stand-next-offer",()=>OpenRoomFor(quote.Match,quote));
+        }
+        else
+        {
+            var reason=review.Block switch
+            {
+                DisplayObstacle.NoDate=>T("No later home date open. Check the next fixture list.","Нет свободной домашней даты. Дождитесь расписания."),
+                DisplayObstacle.NoCrew=>T("Too few holders. Check the roster and admission rules.","Мало держателей. Проверьте состав и допуск."),
+                DisplayObstacle.Funds=>T("No affordable option. Review the budget.","Касса не покрывает новый заказ."),
+                _=>T("Check deadlines and approval for the next order.","Проверьте сроки и допуск нового заказа.")
+            };
+            OverviewLabel(ticket,reason,18,TerraceDesign.Text).Name="stand-next-block";
+            if(review.ReviewAt is { } date)
+                SeasonLink(ticket,T("Check next home match","К домашнему матчу"),"stand-next-check",()=>OpenMatchday(date));
+        }
+    }
+
+    private StandAlternative _fromShow;
+    private void OpenRoomFor(FixtureId fixtureId,StandAlternative fromShow=null)
     {
         _rentPriority = null;
         _roomFixtureId = fixtureId;
-        _roomChoice = null;
+        _fromShow = fromShow;
+        _roomChoice = fromShow?.Layout;
         BuildGroupRoom();
         ShowWorkspace(Workspace.Overview);
         if (_roomFocusRoot == null) FocusFirstIn(_overview);

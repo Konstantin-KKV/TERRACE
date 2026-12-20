@@ -187,7 +187,8 @@ public sealed partial class JsonCampaignStore
     internal const int StepFreeVersion=158;
     internal const int GuestReissueVersion=159;
     internal const int HomeExchangeVersion=160;
-    public const int CurrentFormatVersion = HomeExchangeVersion;
+    internal const int FollowUpVersion=161;
+    public const int CurrentFormatVersion = FollowUpVersion;
 
     private static bool UsesTypefaces(WorldState world) => world.StandDesigns.Any(d =>
         d.Revisions.Any(r => r.Layers.Any(l => l.Typeface != StandTypeface.Campaign)));
@@ -204,6 +205,7 @@ public sealed partial class JsonCampaignStore
     // old saves use the lowest compatible schema until new evidence is recorded.
     private static int RequiredFormat(WorldState world)
     {
+        if (world.Choreographies.Any(c=>c.FollowUp!=null)) return FollowUpVersion;
         if (world.Career?.Trips.Exists(t=>t.Place!=null)==true || world.MatchdayPlans.Exists(p=>p.Place!=null))
             return HomeExchangeVersion;
         if (world.GuestSectors.Values.Any(p=>p.Orders.Exists(o=>o.Change!=null))) return GuestReissueVersion;
@@ -450,7 +452,7 @@ public sealed partial class JsonCampaignStore
                 c.Design is not { } terms ? null : new DesignTermsSnapshot(terms.DesignId.Value, terms.Revision, terms.SectorId,
                     terms.Capacity, terms.PreparationDays, terms.EstimatedQuality),
                 c.Cancellation is not { } withdrawal ? null :
-                    new ChoreographyCancellationSnapshot(withdrawal.CancelledOn, withdrawal.Reason, withdrawal.HistoryId.Value), c.Edition, c.SecondSector)).ToList(),
+                    new ChoreographyCancellationSnapshot(withdrawal.CancelledOn, withdrawal.Reason, withdrawal.HistoryId.Value), c.Edition, c.SecondSector, c.FollowUp)).ToList(),
             StandDesigns = world.StandDesigns.Select(ToDesignSnapshot).ToList(),
             Banners = world.Banners.Select(ToBannerSnapshot).ToList(),
             PassportStamps = world.PassportStamps.Select(ToPassportSnapshot).ToList(),
@@ -917,6 +919,7 @@ public sealed partial class JsonCampaignStore
         ValidateHomeBooks(world,snapshot.FormatVersion);
         ValidateBoycottReplies(world,snapshot.FormatVersion);
         ValidateHomeExchanges(world,snapshot.FormatVersion);
+        ValidateDisplayRevisions(world,snapshot.FormatVersion);
         RestoreStandMinutes(snapshot,world);
         RestoreArchiveLetters(snapshot,world);
         RestoreImprints(snapshot,world);
@@ -1428,6 +1431,7 @@ public sealed partial class JsonCampaignStore
             Outcome = outcome,
             Edition = choreography.Edition,
             SecondSector = choreography.SecondSector,
+            FollowUp = choreography.FollowUp,
             Design = design
         };
     }
@@ -1868,7 +1872,8 @@ public sealed partial class JsonCampaignStore
         ChoreographyPartnerSnapshot? Partner, ChoreographyOutcomeSnapshot? Outcome, DesignTermsSnapshot? Design = null,
         [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] ChoreographyCancellationSnapshot? Cancellation = null,
         [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] StandEdition? Edition = null,
-        [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] SecondSectorPrint? SecondSector = null);
+        [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] SecondSectorPrint? SecondSector = null,
+        [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] DisplayRevision? FollowUp = null);
     private sealed record ChoreographyCancellationSnapshot(DateOnly CancelledOn, string Reason, Guid HistoryId);
     private sealed record ChoreographyPartnerSnapshot(Guid OrganizationId, Guid ProposalId, decimal Cost, Guid TransactionId);
     private sealed record ChoreographyOutcomeSnapshot(DateOnly ResolvedOn, ChoreographyResult Result, List<Guid> OrganizerParticipantIds,
