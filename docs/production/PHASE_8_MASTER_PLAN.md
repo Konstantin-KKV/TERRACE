@@ -711,3 +711,5 @@ V187 tested paid guest capacity across personal and joint use, same-day realloca
 V188 completed the local transfer, waitlist, return, price and eligibility scenario. Next give the home buyer choices within a dated venue allocation and preserve actual attendance evidence.
 
 V189 connected two effective home venue profiles, film expiry and actual gate scans to a paid ticket. Next trace incomplete displays from their recorded shortage to a specific available next fixture and affordable composition.
+
+V190 connects four historical setbacks with the next viable order. Next show the actual recorded reason on cancelled performances, then check physical supports and material deployment.

@@ -275,3 +275,4 @@ This history records exact implementation revisions in subsequent evidence commi
 | ae433bf | [Step-free exchange](../qa/PHASE_8_VISITOR_PLATFORM.md) | 423 + 1,411 tests, 18 observer checks, 8 native runs |
 | 540e2f4 | [Named guest tickets](../qa/PHASE_8_GUEST_NAMES.md) | 423 + 1,418 tests, 18 observer checks, 4 native runs |
 | 5b3936c | [Home exchanges](../qa/PHASE_8_HOME_SECTION.md) | 423 + 1,427 tests, 18 observer checks, 6 native runs |
+| 3426802 | [Display revision](../qa/PHASE_8_DISPLAY_REVISION.md) | 423 + 1,433 tests, 18 observer checks, 8 native runs |

@@ -549,3 +549,7 @@ The registers have 169 implemented (104 scoped passes and 65 to recheck), 558 pa
 ## Through 5b3936c
 
 280 implemented (229 scoped passes and 51 to recheck), 509 partial and one blocked. 1,850 tests passed. Next connect a missed or partial display to a feasible subsequent order without authorizing another debit.
+
+## Through 3426802
+
+280 implemented (231 scoped passes and 49 to recheck), 509 partial and one blocked. 1,856 tests passed. Next show the recorded cancellation reason and improve physical legibility of the stand.

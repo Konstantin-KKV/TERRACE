@@ -1,0 +1,10 @@
+
+# V190 · Return to the home end
+
+Four real 10 July 2026 records lead to different reports. Two of four holders lifted a partial display. An empty crew produced no picture. A cancellation kept the paid order without a performance. A later venue decision removed the optional programme while preserving the original flags. The result uses the historical evidence, including the deployed crew for each additional copy in a second sector.
+
+The old record offers the next eligible solo order. It respects admission, current available people, preparation, authorisation and cash. It prefers a crew no larger than the one that attended, then price. The group can refuse or select another design. The comparison spends nothing. Confirmation rechecks the proposal, pays for the new print only and attaches a private reference to the original outcome. The 7 August flags cost 60 and deployed fully in each of the four runs. A five-year continuation kept the relationship between the orders. A changed date, missing crew, insufficient funds or existing sale cannot silently reuse the quote.
+
+Version 161 preserves the original two bills and one successor. Tests reject a changed source, owner, estimate, date order, lowered format version or payment reference. The first Godot script needed a type annotation. Native review then found untranslated Russian agenda text and a tall right ticket. The final layout places the recommendation under the performance and localizes the agenda.
+
+Join338 passed 423 simulation and 1,433 persistence tests, including six new tests and three extended second-sector paths. The subsequent client build step339 passed without warnings. All 18 observer checks and paired274 passed. Eight Russian and English runs on 1280×720 and 1920×1080 with 48 captures in native/run-lgw2bvsl. Verified cumulative total across builds is 612 distinct case/language pairs and 4,614 captures. This check covers the local deployment and billing cases. The ticket still lacks the recorded reason for a manual cancellation.
