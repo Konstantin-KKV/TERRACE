@@ -9,11 +9,88 @@ using Terrace.Simulation;
 public partial class MainScene
 {
     private Button _runStudy, _awayStudy;
+    private Label _printDeadline;
+    private OptionButton _printFixture;
+
+    // The chosen match already drives the revision review and the booked order.
+    // Keep the same identity while the player edits, even when two dates share an opponent.
+    private void PickPrintFixture(long index)
+    {
+        if (index < 0 || index >= _printFixture.ItemCount) return;
+        var id = _printFixture.GetItemMetadata((int)index).AsString();
+        var group = GetSelectedOrganization();
+        var match = _simulator.UpcomingMatchdays(group.Id).FirstOrDefault(f => f.HomeClubId == group.ClubId &&
+            f.Kind == FootballFixtureKind.Club && f.Id.Value.ToString("N") == id);
+        if (match == null) { ShowDesign(); return; }
+        _workshopFixture = match.Id;
+        RefreshWorkshopReturn();
+        ShowDesign();
+        _printFixture.GrabFocus();
+    }
+
+    private void RefreshPrintDate(StandDesignEstimate quote, Organization group, Fixture fixture,
+        IReadOnlyList<Fixture> upcoming, int? crew)
+    {
+        var schedule = upcoming.Where(f => f.HomeClubId == group.ClubId && f.Kind == FootballFixtureKind.Club).ToArray();
+        if (_printFixture.ItemCount != schedule.Length || schedule.Where((f, index) =>
+            _printFixture.GetItemMetadata(index).AsString() != f.Id.Value.ToString("N")).Any())
+        {
+            _printFixture.Clear();
+            foreach (var f in schedule)
+            {
+                _printFixture.AddItem($"{MatchDate(f.Date)}  /  {_world.Clubs[f.AwayClubId].Name}");
+                _printFixture.SetItemMetadata(_printFixture.ItemCount - 1, f.Id.Value.ToString("N"));
+            }
+        }
+        int selected = Array.FindIndex(schedule, f => f.Id == fixture?.Id);
+        _printFixture.Visible = schedule.Length > 0;
+        _printFixture.Disabled = schedule.Length < 2;
+        if (_printFixture.Selected != selected) _printFixture.Select(selected);
+        _printFixture.TooltipText = selected < 0 ? _printFixture.AccessibilityName :
+            _printFixture.GetItemText(selected) + "\n" + BiographyText("Choose a home match. No booking or payment.",
+                "Выберите домашний матч. Без брони и оплаты.");
+        bool valid = selected >= 0 && quote.IsValid && _draftLayers.Count > 0;
+        var order = selected < 0 ? null : _simulator.ChoreographyFor(group.Id, fixture.Id);
+        int slack = valid ? fixture.Date.DayNumber - _world.CurrentDate.DayNumber - quote.PreparationDays : 0;
+        int missing = valid ? Math.Max(0, quote.MinimumParticipants - (crew ?? 0)) : 0;
+        decimal balance = group.Cash - quote.Budget;
+        _printDeadline.SetMeta("missing", missing);
+        _printDeadline.SetMeta("slack", slack);
+        _printDeadline.Text = selected < 0 ? BiographyText("No home match selected", "Домашний матч не выбран")
+            : order?.Cancellation != null ? BiographyText("Display withdrawn · materials paid", "Показ отменён · материалы оплачены")
+            : order != null ? BiographyText("Display already booked", "Постановка уже заказана")
+            : _draftLayers.Count == 0 ? BiographyText("Choose a match for the estimate", "Выберите матч для расчёта")
+            : !valid ? BiographyText("Check the draft", "Проверьте эскиз")
+            : slack < 0 ? BiographyText(
+                slack == -1 ? "One day short · choose a later game" : $"{-slack} days short · choose a later game",
+                $"Не хватает {-slack} дн. · выберите матч позже")
+            : balance < 0 ? BiographyText($"Solo order short by {Money(-balance)}", $"Без партнёра не хватает {Money(-balance)}")
+            : BiographyText("Start by ", "Начать до ") + MatchDate(fixture.Date.AddDays(-quote.PreparationDays))
+                + "  /  " + (missing > 0 ? BiographyText(
+                    missing == 1 ? "One holder short" : $"{missing} holders short", $"Не хватает рук · {missing}")
+                : slack == 0 ? BiographyText("Today", "Сегодня") : BiographyText($"Spare {slack} d", $"Запас {slack} дн."));
+        bool risk = order == null && valid && (missing > 0 || slack < 0 || balance < 0);
+        _printDeadline.AddThemeColorOverride("font_color", risk ? new Color("ffa28b") : TerraceDesign.Text);
+        _printDeadline.TooltipText = _printDeadline.AccessibilityDescription = _draftSummary.TooltipText;
+    }
 
     private void BuildRunStudy(Container job)
     {
+        _printFixture = new OptionButton
+        {
+            Name = "design-print-match", FitToLongestItem = false, ClipText = true,
+            SizeFlagsHorizontal = SizeFlags.ExpandFill,
+            AccessibilityName = BiographyText("Home match for this print", "Домашний матч для эскиза")
+        };
+        job.AddChild(_printFixture);
+        _printFixture.ItemSelected += PickPrintFixture;
+        _printDeadline = OverviewLabel(job, "", 19, TerraceDesign.Text);
+        _printDeadline.AddThemeFontOverride("font", _labelFont);
+        _printDeadline.Name = "design-print-deadline";
+        _printDeadline.MouseFilter = MouseFilterEnum.Pass;
+        _printDeadline.AutowrapMode = TextServer.AutowrapMode.WordSmart;
         var row = Columns(job,6);
-        _runStudy = AddButton(row,BiographyText("Home rehearsal","Дома"),() => OpenRunStudy());
+        _runStudy = AddButton(row,BiographyText("Home rehearsal","Примерка дома"),() => OpenRunStudy());
         _awayStudy = AddButton(row,BiographyText("Away rehearsal","На выезде"),() => OpenRunStudy(AwayFixtures(GetSelectedOrganization()).FirstOrDefault()));
         _awayStudy.Name = "design-away-study";
         _awayStudy.SizeFlagsHorizontal = SizeFlags.ExpandFill;
@@ -30,7 +107,7 @@ public partial class MainScene
             : fixture == null || fixture.Kind != FootballFixtureKind.Club || fixture.Date<=_world.CurrentDate
                 ? BiographyText("A future home fixture is needed.","Нужен предстоящий домашний матч.")
             : _simulator.ChoreographyFor(group.Id,fixture.Id) != null
-                ? BiographyText("See the paid order on Matchday.","Оплаченный заказ доступен в дне матча.") : null;
+                ? BiographyText("See the order on Matchday.","Заказ можно открыть в дне матча.") : null;
         SetAvailability(_runStudy,reason);
         SetAvailability(_awayStudy,!quote.IsValid ? WorkshopDesignReason(quote.Problems.First()) :
             !AwayFixtures(group).Any() ? BiographyText("No future away fixture.","Нет предстоящих выездов.") : null);

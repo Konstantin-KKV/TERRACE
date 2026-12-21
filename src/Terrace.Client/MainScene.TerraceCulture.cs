@@ -413,7 +413,7 @@ public partial class MainScene
         _crewWarning = OverviewLabel(job, string.Empty, 17, TerraceDesign.Warning);
         _prepWindow = OverviewLabel(job, string.Empty, 18, TerraceDesign.Text);
         _prepWindow.Name = "workshop-order-window";
-        BuildRunStudy(job);
+        BuildRunStudy(projection);
         BuildSectorStudy(job);
         var projects = Columns(job,6);
         BuildProjectEntry(projects);
@@ -987,9 +987,11 @@ public partial class MainScene
             _designBoardSector.MouseFilter = MouseFilterEnum.Pass;
             _designBoardSector.TooltipText = _printPitch.Text;
         }
+        upcoming ??= _simulator.UpcomingMatchdays(organization.Id);
         var fixture = WorkshopEstimateFixture(organization, upcoming);
         var roster = fixture == null ? null : _simulator.ProjectedMatchdayMembers(organization.Id, fixture.Id);
         RefreshCutOrder(organization, quote, fixture, roster);
+        RefreshPrintDate(quote, organization, fixture, upcoming, roster?.Count);
         var lines = WorkOrderLines(organization, sectorId, quote, fixture, roster?.Count ?? 0);
         lines.AddRange(quote.Problems.Select(WorkshopDesignReason));
         var saveReason = WorkshopDesignReason(_simulator.StandDesignUnavailableReason(organization.Id, _editedDesign, _designName.Text, sectorId, _draftLayers));
