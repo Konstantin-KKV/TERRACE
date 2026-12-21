@@ -685,3 +685,7 @@ The registers have 169 implemented (104 scoped passes and 65 to recheck), 558 pa
 ## Through a5c6d0b
 
 315 implemented (286 scoped passes and 29 to recheck), 474 partial and one blocked. Next connect actual carrier duties to production dates and saved evidence.
+
+## Through d9b5b6f
+
+318 implemented (289 scoped passes and 29 to recheck), 471 partial and one blocked. Next retain immutable origins on a free away adaptation and test non-member proposals.

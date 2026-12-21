@@ -644,3 +644,7 @@ Open the away rehearsal with two text layers. Select the right view then restore
 ### Print settlement
 
 Switch a six-scarf proof to deposit. Compare costs. Settle from headquarters or wait beyond the deadline. After one delivery stop remaining work, reopen, inspect the credit and payment records.
+
+### Two duties for the same person
+
+Book a six-metre banner on 10 July. Pay for six large scarves on 8 July using one of its two carriers. Check the warning, cross matchday, inspect the postponement and follow the debit to the original due date. Load the next morning, then advance through delivery. Contrast a booking with too few actual carriers.

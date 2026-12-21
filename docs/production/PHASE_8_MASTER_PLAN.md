@@ -779,3 +779,5 @@ V219 closes pilot P8-263/264 for two independently assigned sectors. Reuse disjo
 V220 closes P8-265/267 for rehearsal in the pilot renderer. Preserve the letter evidence and active-revision identity during adaptations.
 
 V221 closes P8-271 for pilot workshop goods. Keep P8-274 open for real schedule changes and money after a delay.
+
+V222 accepts P8-273–275 within the local goods lifecycle. Matchday duties now alter real schedules while static proofs, payments and older inventory remain independent.

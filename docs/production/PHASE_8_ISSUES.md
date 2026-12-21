@@ -204,3 +204,4 @@ One fictional pilot has a fully signed cultural and civic print comparison. Othe
 - V219 corrected the omitted second crew without a gate plan and premature shelf status after cancellation. Additional stands beyond this two-sector pilot remain outside evidence.
 - V220 fixed inflated character counts and conflicting crew versus camera guidance. Readability for individual observers and slow frames remain separate checks.
 - V221 closed equal-refund stale stops, ambiguous expiry wording and lost cost breakdowns when deposits were selected. Other display tariffs are separate.
+- V222 corrected historical date drift on a postponed order. Only one missed handover is modelled per paid run. The general availability of unrelated contractors is outside this pilot.
