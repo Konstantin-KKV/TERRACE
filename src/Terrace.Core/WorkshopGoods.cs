@@ -67,7 +67,7 @@ public sealed record GoodsTribute(FixtureId Game, DateOnly On, EventId Result, E
     }
 }
 
-public enum GoodsKind { Card, Patch, Scarf, Cover }
+public enum GoodsKind { Card, Patch, Scarf, Cover, Poster }
 
 /// <summary>Artwork credit remains on the original StandDesign. The maker signs only this adaptation.</summary>
 public sealed record GoodsProof(StandDesignId Design, int Revision, GoodsKind Kind, bool Large,
@@ -101,6 +101,8 @@ public sealed record GoodsRate(int Tariff, int WidthMm, int HeightMm, int DailyC
         (GoodsKind.Scarf,true)  => new(1,1550,190,1,6,8,5),
         (GoodsKind.Cover,false) => new(1,148,210,3,3,2,1),
         (GoodsKind.Cover,true)  => new(1,210,297,2,3,3,2),
+        (GoodsKind.Poster,false)=> new(1,297,420,2,5,3,1),
+        (GoodsKind.Poster,true) => new(1,420,594,1,7,5,2),
         _ => throw new ArgumentOutOfRangeException(nameof(p))
     };
 }

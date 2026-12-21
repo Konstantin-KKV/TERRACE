@@ -8,6 +8,7 @@ public partial class MainScene
 {
     private string GoodsTitle(GoodsKind kind) => kind switch
     {
+        GoodsKind.Poster => BiographyText("Wall poster", "Плакат"),
         GoodsKind.Card => BiographyText("Postcard", "Открытка"),
         GoodsKind.Patch => BiographyText("Patch", "Нашивка"),
         GoodsKind.Scarf => BiographyText("Scarf", "Шарф"),
@@ -26,6 +27,7 @@ public partial class MainScene
 
     private string GoodsMaterial(GoodsKind kind) => kind switch
     {
+        GoodsKind.Poster => BiographyText("Matt poster paper", "Матовая бумага для плакатов"),
         GoodsKind.Card => BiographyText("Card stock", "Плотный картон"),
         GoodsKind.Patch => BiographyText("Twill and thread", "Саржа и нить"),
         GoodsKind.Scarf => BiographyText("Knitted yarn", "Трикотаж"),
@@ -130,6 +132,25 @@ public partial class MainScene
             Mark(Area(.11f,.23f,.78f,.51f));
             mount.DrawRect(Area(.065f,.79f,.87f,.13f),stripe);
             Type(Area(.09f,.79f,.82f,.13f),proof.Caption,39,Writing(stripe));
+        }
+        else if (proof.Kind == GoodsKind.Poster)
+        {
+            // The broadside keeps the complete original design between two
+            // registration bars. It is not a numbered publication or match pass.
+            var border = Area(.034f,.028f,.932f,.943f);
+            mount.DrawRect(border,ink,false,1.4f);
+            Type(Area(.065f,.045f,.87f,.078f),name,27,ink);
+            mount.DrawRect(Area(.034f,.14f,.932f,.185f),stripe);
+            Type(Area(.055f,.145f,.89f,.174f),proof.Caption,56,Writing(stripe));
+            mount.DrawRect(Area(.034f,.339f,.932f,.009f),stripe);
+            Mark(Area(.067f,.37f,.866f,.405f));
+            for (int i=0;i<16;i++)
+            {
+                float x=.058f+.055f*i;
+                mount.DrawRect(Area(x,.807f,.039f,.028f),i%4==0?ink:stripe);
+            }
+            Type(Area(.072f,.858f,.856f,.082f),design.Name+"  /  r"+art.Number+
+                (proof.Large ? "  ·  A2" : "  ·  A3"),17,ink,true);
         }
         else
         {

@@ -148,6 +148,59 @@ func switch_member() -> bool:
     for i in 4:await process_frame
     return await activate(button("Begin as Mikhail Orlov","Начать за: Mikhail Orlov"))
 
+func poster_run(base: Dictionary) -> void:
+    var proof := goods("sample")
+    var source := gid(base.StandDesigns[0].Id)
+    if not await pick("kind",4) or not await pick("size",0):return
+    if not need(proof.get_meta("kind")=="Poster" and proof.get_meta("mm")==Vector2i(297,420) and
+        proof.get_meta("source")==source and proof.get_meta("revision")==1 and not goods("issue").visible,
+        "A3 not linked to the saved artwork"):return
+    if not await pick("size",1) or not need(proof.get_meta("mm")==Vector2i(420,594),"Incorrect A2 preview"):return
+    if not await sheet_frame("01-a2") or not await pick("size",0) or not await pick("qty",2):return
+    if not need(proof.get_meta("mm")==Vector2i(297,420) and (goods("review") as Button).disabled,
+        "A3 review available before approval"):return
+    if not await tap_good("private") or not await tap_good("review",true):return
+    if not need("29" in (goods("commit") as Button).text,"Wrong quote"):return
+    if not await tap_good("close") or not need(base==await snapshot(),"Review charged for unmade posters"):return
+    if not await open_goods() or not await pick("kind",4) or not await pick("size",0) or not await pick("qty",2):return
+    if not await tap_good("private") or not await tap_good("review"):return
+    if not await sheet_frame("02-a3") or not await tap_good("commit") or not await tap_good("close"):return
+    var paid := await snapshot()
+    if not need(paid.FormatVersion==185 and paid.GoodsRuns.size()==1,"Missing poster order"):return
+    var job: Dictionary = paid.GoodsRuns[0]
+    var rate: Dictionary = job.Rate
+    if not need(job.Proof.Kind==4 and not job.Proof.Large and gid(job.Proof.Design)==source and
+        job.Proof.Revision==1 and job.Quantity==6 and job.PrivateUse and job.get("Deposit")==null and
+        rate.WidthMm==297 and rate.HeightMm==420 and rate.Setup==5 and rate.Material==3 and rate.Labour==1 and
+        rate.DailyCapacity==2 and job.Lots.is_empty() and paid.Transactions.size()==base.Transactions.size()+1 and
+        paid.Transactions[-1].Id==job.Debit and paid.Transactions[-1].Amount==-29,"Incorrect A3 tariff or debit"):return
+    if not await use("campaign-advance-day"):return
+    var first := await snapshot()
+    var lots: Array = first.GoodsRuns[0].Lots
+    if not need(lots.size()==1 and lots[0].Items.size()==2,"Expected two posters on day one"):return
+    if not await restore() or not need(first==await snapshot(),"Partial delivery changed after load"):return
+    for i in 2:
+        if not await use("campaign-advance-day"):return
+    var completed := await snapshot()
+    var run: Dictionary = completed.GoodsRuns[0]
+    if not need(run.Id==job.Id and run.Proof==job.Proof and run.Rate==rate and run.Lots.size()==3 and
+        run.Lots[0]==lots[0] and completed.FanzineIssues==base.FanzineIssues and
+        completed.Transactions.filter(func(t): return t.Id==job.Debit).size()==1,"Changed proof, issue or order"):return
+    var copies := {}
+    for lot in run.Lots:
+        if not need(lot.Items.size()==2,"Wrong daily output"):return
+        for item in lot.Items:copies[str(item)]=true
+    if not need(copies.size()==6,"Duplicate or missing poster"):return
+    if not await restore() or not need(completed==await snapshot(),"Completed stock changed after load"):return
+    if not await verify_edition(completed,6,0,"03-credited"):return
+    if not await open_goods() or not await tap_good("orders"):return
+    if not need(goods("sample").get_meta("kind")=="Poster" and not goods("review").visible,
+        "Completed run reopened or missing poster"):return
+    if not await sheet_frame("04-stock") or not await tap_good("receipt"):return
+    if not need(named("archive-open-document").get_meta("history_id")==gid(job.Receipt) and
+        completed==await snapshot(),"Wrong edition receipt or inventory changed during inspection"):return
+    print("GODOT POSTER PASS ",root.size," ",local("EN","RU")," paid=29 delivered=6 edition=1")
+
 func exercise() -> void:
     if not await activate(button("New campaign","Новая кампания")):return
     if current_scene.find_child("nav-culture",true,false)==null:await scene_changed
@@ -174,6 +227,9 @@ func exercise() -> void:
     var proof := goods("sample")
     if not need(proof.get_meta("source")==gid(base.StandDesigns[0].Id) and proof.get_meta("revision")==1 and
         (goods("review") as Button).disabled,"Unapproved print allowed"):return
+    if OS.get_cmdline_user_args().has("--poster"):
+        await poster_run(base)
+        return
     if not await sheet_frame("00-card") or not await pick("kind",3):return
     if not need(goods("issue").visible and (goods("issue") as OptionButton).item_count==1 and
         proof.get_meta("mm")==Vector2i(148,210),"Wrong jacket or issue"):return

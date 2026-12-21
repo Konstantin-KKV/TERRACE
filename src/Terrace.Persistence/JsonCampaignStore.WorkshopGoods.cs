@@ -8,6 +8,9 @@ public sealed partial class JsonCampaignStore
     {
         const string wallet = "Personal: " + GoodsRun.Wallet;
         var runs = snapshot.GoodsRuns ?? [];
+        bool posters=runs.Any(r=>r?.Proof?.Kind==GoodsKind.Poster);
+        if (posters && snapshot.FormatVersion<PosterVersion || !posters && snapshot.FormatVersion==PosterVersion)
+            throw new InvalidDataException("Incorrect format for the poster register.");
         bool tributes=runs.Any(r=>r?.Tribute!=null);
         if (tributes && snapshot.FormatVersion<GoodsTributeVersion || !tributes && snapshot.FormatVersion==GoodsTributeVersion)
             throw new InvalidDataException("Incorrect format for commemorative prints.");

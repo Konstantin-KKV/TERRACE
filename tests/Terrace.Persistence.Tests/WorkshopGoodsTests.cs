@@ -40,6 +40,33 @@ public sealed class WorkshopGoodsTests
         finally { File.Delete(path); }
     }
 
+    [Theory]
+    [InlineData(false,29,2,16)]
+    [InlineData(true,49,1,35)]
+    public void Poster_runs_keep_real_sheets_after_cancellation_and_reject_forged_formats(
+        bool large,int total,int delivered,int returned)
+    {
+        var (world,sim,owner,original) = Start();
+        var proof=original with {Kind=GoodsKind.Poster,Large=large};
+        var quote=sim.QuoteGoods(owner,proof,6);
+        Assert.Equal(total,quote.Rate!.Total(6));
+        Assert.False((proof with {Fixture=sim.UpcomingMatchdays(owner).First().Id}).IsValid());
+        var job=sim.CommissionGoods(quote,true);
+        Assert.Throws<InvalidOperationException>(()=>sim.CommissionGoods(quote,true));
+        sim.AdvanceTo(job.OrderedOn.AddDays(1));
+        var active=Reload(world);
+        var run=Assert.Single(active.GoodsRuns);
+        Assert.Equal(delivered,run.Stock);
+        var retained=run.Lots.SelectMany(l=>l.Items).ToArray();
+        CampaignSimulator.ForLivePilot(active).StopGoods(run.StopQuote!);
+        var restored=Reload(active);
+        Assert.Equal(retained,Assert.Single(restored.GoodsRuns).Lots.SelectMany(l=>l.Items).ToArray());
+        Assert.Equal(returned,Assert.Single(restored.Transactions,t=>t.Category==GoodsRun.Refund).Amount);
+        Assert.Throws<InvalidDataException>(()=>Reload(active,node=>node["FormatVersion"]=184));
+        Assert.Throws<InvalidDataException>(()=>Reload(active,node=>node["GoodsRuns"]![0]!["Proof"]!["Kind"]=(int)GoodsKind.Card));
+        Assert.Throws<InvalidDataException>(()=>Reload(active,node=>node["GoodsRuns"]![0]!["Rate"]!["WidthMm"]=105));
+    }
+
     [Fact]
     public void Rehearsal_needs_exact_approval_and_never_charges_a_draft()
     {
@@ -74,6 +101,8 @@ public sealed class WorkshopGoodsTests
     [InlineData(GoodsKind.Scarf, false,1300,160)]
     [InlineData(GoodsKind.Cover, false,148,210)]
     [InlineData(GoodsKind.Cover, true,210,297)]
+    [InlineData(GoodsKind.Poster, false,297,420)]
+    [InlineData(GoodsKind.Poster, true,420,594)]
     public void Deliveries_are_physical_and_preserve_sources_after_revision_and_resume(GoodsKind kind, bool large, int width, int height)
     {
         var (world, sim, owner, proof) = Start();
