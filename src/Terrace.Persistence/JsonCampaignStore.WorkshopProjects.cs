@@ -8,6 +8,10 @@ public sealed partial class JsonCampaignStore
     private static void LoadWorkshopProjects(CampaignSnapshot snapshot, WorldState world)
     {
         var items = snapshot.WorkshopProjects ?? [];
+        bool adapted = items.Any(e=>e?.Adaptation!=null);
+        if (adapted && snapshot.FormatVersion < VenueAdaptationVersion ||
+            !adapted && snapshot.FormatVersion == VenueAdaptationVersion)
+            throw new InvalidDataException("Incorrect format for venue adaptations.");
         if (items.Count == 0)
         {
             if (snapshot.FormatVersion == WorkshopProjectFormatVersion || world.GoodsRuns.Any(g => g.Template != null) ||
@@ -33,8 +37,11 @@ public sealed partial class JsonCampaignStore
         int next = 0;
         var orders = world.GoodsRuns.Where(g => g.Template != null).ToDictionary(g => g.Receipt);
         var index = IndexFor(world);
-        foreach (var h in world.History)
+        bool moveAnnounced = false;
+        for (int position = 0; position < world.History.Count; position++)
         {
+            var h = world.History[position];
+            if (world.OldEnd?.Notice == h.Id) moveAnnounced = true;
             if (designs.TryGetValue(h.Id,out var saved))
             {
                 if (filed.Contains(saved.Design.Id.Value))
@@ -53,6 +60,8 @@ public sealed partial class JsonCampaignStore
                 !audience.Contains(entry.Owner) || h.RelatedEntityIds == null || entry.Proof is { Caption: null } ||
                 entry.Name == null || !h.RelatedEntityIds.SequenceEqual(entry.Links()))
                 throw new InvalidDataException("A workshop entry lost its private receipt.");
+            if (entry.Adaptation != null && (entry.Goods || entry.Action != ProjectAction.SaveAs || entry.Source == null))
+                throw new InvalidDataException("Only a new drawing can carry an away study.");
             var id = entry.Project;
             var prior = proofs.GetValueOrDefault(id);
             if (entry.Filing)
@@ -105,9 +114,37 @@ public sealed partial class JsonCampaignStore
                         child.Revision.SectorId != basis.Revision.SectorId || child.Design.DesignerId != basis.Design.DesignerId ||
                         child.Revision.PrintFormat != basis.Revision.PrintFormat || !child.Revision.Layers.SequenceEqual(basis.Revision.Layers))))
                     throw new InvalidDataException("Invalid parent, credit or drawing copy.");
+                if (entry.Adaptation is { } fit)
+                {
+                    // The drawing and its branch receipt are consecutive. The parent
+                    // must already have been published and active at that point.
+                    var from = designs[entry.Source!.Value];
+                    var source = from.Revision;
+                    var first = child.Revision;
+                    var games = index.Fixtures[fit.Fixture];
+                    if (position == 0 || world.History[position-1].Id != first.HistoryId ||
+                        filed.Contains(from.Design.Id.Value) || source.SavedOn > entry.On ||
+                        first.SectorId != source.SectorId || first.Rows != source.Rows || first.Columns != source.Columns ||
+                        first.Capacity != source.Capacity || first.PrintFormat != source.PrintFormat ||
+                        child.Design.CreatedOn != entry.On || child.Design.DesignerId != null ||
+                        !EditionReceipt(from.Design,source) || !EditionReceipt(child.Design,first) ||
+                        !VenueAdaptation.Fits(source, first.Layers) || games.Count != 1 ||
+                        !VenueAdaptation.Destination(world,entry.Owner,games[0],fit.Venue,entry.On,moveAnnounced) ||
+                        fit != VenueAdaptation.For(games[0],fit.Venue,from.Design,source,child.Design,first))
+                        throw new InvalidDataException("The away artwork lost its source, dimensions or destination.");
+                }
             }
             world.WorkshopProjects.Add(entry);
         }
         if (next != items.Count) throw new InvalidDataException("Orphaned workshop projects.");
+
+        bool EditionReceipt(StandDesign drawing, StandDesignRevision edition)
+        {
+            var events = index.History[edition.HistoryId];
+            return events.Count == 1 && events[0].Date == edition.SavedOn &&
+                events[0].Type == (edition.Number == 1 ? "StandDesignCreated" : "StandDesignRevised") &&
+                events[0].RelatedEntityIds is { Count: >= 2 } links &&
+                links.First() == drawing.Id.Value && links.ElementAt(1) == drawing.OwnerId.Value;
+        }
     }
 }

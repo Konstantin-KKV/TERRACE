@@ -41,6 +41,30 @@ public sealed partial class CampaignSimulator
         return child;
     }
 
+    /// <summary>File one independently editable adaptation. No order, transport,
+    /// inventory, creator signature or payment follows the source drawing.</summary>
+    public StandDesign AdaptDrawing(OrganizationId owner, string name, StandDesignId parent, int revision,
+        FixtureId match, VenueId venue, DateOnly reviewedOn, IReadOnlyList<DesignElement> layers)
+    {
+        CheckWorkshop(owner, name);
+        var original = _world.StandDesigns.SingleOrDefault(d => d.Id == parent && d.OwnerId == owner);
+        var fixture = _world.Fixtures.SingleOrDefault(f => f.Id == match);
+        if (reviewedOn != _world.CurrentDate || original == null || original.Latest.Number != revision ||
+            original.Latest.SavedOn > reviewedOn || _world.FiledProject(parent.Value) ||
+            fixture is not { Result: null } || !VenueAdaptation.Destination(_world,owner,fixture,venue,reviewedOn,_world.OldEnd != null) ||
+            !VenueAdaptation.Fits(original.Latest,layers))
+            throw new InvalidOperationException("Review the current saved print, destination and match again.");
+        var source = original.Latest;
+        if (StandDesignUnavailableReason(owner,null,name,source.SectorId,layers) is { } reason)
+            throw new InvalidOperationException(reason);
+        var child = WriteStandDesign(owner,null,name,source.SectorId,layers,null,source);
+        RegisterProject(new WorkshopEntry(child.Id.Value,owner,false,1,name,reviewedOn,ProjectAction.SaveAs,source.HistoryId)
+        {
+            Adaptation = VenueAdaptation.For(fixture,venue,original,source,child,child.Latest)
+        });
+        return child;
+    }
+
     public WorkshopEntry SaveTemplate(OrganizationId owner, string name, GoodsProof proof, int quantity,
         EventId? basis = null, bool revise = false)
     {

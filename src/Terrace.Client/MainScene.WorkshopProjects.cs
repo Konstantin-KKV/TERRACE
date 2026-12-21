@@ -202,6 +202,7 @@ public partial class MainScene
             var picked = Pick();
             foreach (var key in new[] { "shown", "runs", "received", "stock", "sold" })
                 if (usage.HasMeta(key)) usage.RemoveMeta(key);
+            if (caption.HasMeta("venue")) caption.RemoveMeta("venue");
             grid.Visible = picked?.Drawing != null;
             stage.QueueRedraw();
             Enable();
@@ -267,6 +268,12 @@ public partial class MainScene
             var origin = goods ? $"{parent.Name} r{parent.Number}" : $"{prior.Name} r{prior.Revisions.First(v => v.HistoryId == basis).Number}";
             caption.Text += "\n" + T("Based on ","Основа · ") + origin;
             if (prior?.DesignerId is { } by) caption.Text += "   /   " + CharacterName(by);
+            if (branch.Adaptation is { } fit)
+            {
+                var game = _world.Fixtures.Single(f=>f.Id==fit.Fixture);
+                caption.Text += "\n" + T("r1 for ", "r1 для арены ") + _world.Venues[fit.Venue].Name + " · " + MatchDate(game.Date);
+                caption.SetMeta("venue",fit.Venue.Value.ToString());
+            }
         }
         void Index(Guid? chosen)
         {

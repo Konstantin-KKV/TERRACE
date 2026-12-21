@@ -138,7 +138,7 @@ public partial class MainScene
         var runs = rehearsal?.Rehearse(_simulator,group,sector,original,locks,days)
             ?? WorkshopRun.Compare(_simulator,group,sector,original,locks,crew.Count,days);
         if (runs.Count == 0) return;
-        bool Apply(WorkshopRun choice)
+        bool Current(WorkshopRun choice)
         {
             if (_world.CurrentDate!=today || GetSelectedOrganization().Id!=group.Id || GetSelectedOrganization().Cash!=group.Cash ||
                 design!=_editedDesign || !original.SequenceEqual(_draftLayers) || !_lockedCuts.SetEquals(locks) ||
@@ -147,16 +147,45 @@ public partial class MainScene
                 DesignSector()!=sector ||
                 _simulator.ChoreographyFor(group.Id,fixture.Id) != null ||
                 _simulator.ProjectedMatchdayMembers(group.Id,fixture.Id).Count!=crew.Count ||
-                !runs.Contains(choice) || choice.Option is not (RunOption.Economy or RunOption.Reduced or RunOption.Centred)) return false;
+                !runs.Contains(choice) || choice.Option==RunOption.Reserved) return false;
             for (int i=0;i<original.Length;i++)
                 if ((CutLocked(i) || original[i].Hidden) && original[i]!=choice.Layers[i]) return false;
+            return true;
+        }
+        bool Apply(WorkshopRun choice)
+        {
+            if (choice.Option==RunOption.Original || !Current(choice)) return false;
             RecordLayerEdit("edit");
             for (int i=0;i<original.Length;i++) _draftLayers[i] = choice.Layers[i];
             if (HasSelectedLayer) ReadLayer(_selectedLayer);
             ShowDesign();
             return true;
         }
-        ShowRunStudy(away==null ? _runStudy : _awayStudy,group,fixture,sector.Id,runs,Apply,fares,fareIndex,sparse);
+        Func<WorkshopRun,string,bool> adapt = null;
+        if (away!=null && design is { } id && _world.GroundIdOf(fixture) is { } site &&
+            VenueAdaptation.Destination(_world,group.Id,fixture,site,today,_world.OldEnd!=null) &&
+            _simulator.GetStandDesign(id) is { } parent && !_world.FiledProject(id.Value) &&
+            SavedStandMatchesDraft(parent) && parent.Latest.Layers.SequenceEqual(original) &&
+            VenueAdaptation.Fits(parent.Latest,original))
+        {
+            int revision = parent.Latest.Number;
+            adapt = (choice,name) =>
+            {
+                if (!Current(choice) || !SavedStandMatchesDraft(parent) || !WorkshopEntry.ValidName(name) ||
+                    _simulator.StandDesignUnavailableReason(group.Id,null,name,sector.Id,choice.Layers)!=null)
+                    return false;
+                try
+                {
+                    _simulator.AdaptDrawing(group.Id,name,id,revision,fixture.Id,site,today,choice.Layers);
+                }
+                catch (InvalidOperationException) { return false; }
+                RefreshAll();
+                _statusLabel.Text = BiographyText($"Saved {name} r1 in Projects. No order placed.",
+                    $"В проектах сохранена копия «{name}» r1. Заказ не оформлен.");
+                return true;
+            };
+        }
+        ShowRunStudy(away==null ? _runStudy : _awayStudy,group,fixture,sector.Id,runs,Apply,fares,fareIndex,sparse,adapt);
     }
 
     private void ReservedStudy(Container ticket,Organization group,Fixture fixture,PrintMaterialLot lot)
@@ -178,7 +207,8 @@ public partial class MainScene
     }
 
     private void ShowRunStudy(Button source,Organization group,Fixture fixture,string sectorId,IReadOnlyList<WorkshopRun> runs,
-        Func<WorkshopRun,bool> apply, IReadOnlyList<AwayRun> fares = null, int fareIndex = 0, bool sparse = false)
+        Func<WorkshopRun,bool> apply, IReadOnlyList<AwayRun> fares = null, int fareIndex = 0, bool sparse = false,
+        Func<WorkshopRun,string,bool> adapt = null)
     {
         string T(string en,string ru) => BiographyText(en,ru);
         var record = runs[0];
@@ -383,9 +413,20 @@ public partial class MainScene
             "Примерка на выезд. Без списаний и изменений брони. Версию сохраните отдельно.");
         caution.SizeFlagsHorizontal = SizeFlags.ExpandFill;
         caution.VerticalAlignment = VerticalAlignment.Center;
+        var copyName = new LineEdit { Name = "run-copy-name", SizeFlagsHorizontal=SizeFlags.ExpandFill,
+            PlaceholderText=T("New project name","Название нового проекта"),
+            MaxLength=Math.Min(StandDesignCatalog.MaximumNameLength,WorkshopEntry.TitleLimit) };
+        actions.AddChild(copyName);
+        if (adapt!=null)
+        {
+            var label = $"{ground} · {fixture.Date:dd.MM.yy}";
+            copyName.Text = label.Length<=copyName.MaxLength ? label :
+                T($"Away · {fixture.Date:dd.MM.yy}",$"Выезд · {fixture.Date:dd.MM.yy}");
+        }
         var back = Key(actions,"back",T("Back","Назад"));
         var review = Key(actions,"review",T("Review changes →","Проверить изменения →"));
         var accept = Key(actions,"apply",T("Apply to draft","Применить к эскизу"));
+        var file = Key(actions,"adapt",T("Save venue copy","Копия для арены"));
         PrimaryStyle(accept);
         bool reviewing = false;
         void Draw(WorkshopRun run,bool confirm)
@@ -398,8 +439,13 @@ public partial class MainScene
                 button.SetPressedNoSignal(mode==run.Option);
                 button.Disabled = confirm || runs.All(r=>r.Option!=mode);
             }
-            back.Visible = accept.Visible = confirm;
-            review.Visible = !paid && !confirm && run.Option!=RunOption.Original;
+            back.Visible = confirm;
+            accept.Visible = confirm && run.Option!=RunOption.Original;
+            copyName.Visible = file.Visible = confirm && adapt!=null;
+            caution.Visible = !copyName.Visible;
+            review.Visible = !paid && !confirm && (adapt!=null || run.Option!=RunOption.Original);
+            review.Text = run.Option==RunOption.Original ? T("Review venue copy →","Проверить копию →") :
+                T("Review changes →","Проверить изменения →");
             var top = StandDesignGeometry.Compose(run.Rows,run.Columns,run.Layers);
             stage.ShowPattern(run.Pattern,(r,c)=>top[r,c]<0 ? null : StandLetter.At(run.Layers[top[r,c]],r,c),
                 (r,c)=>top[r,c]<0 ? null : run.Layers[top[r,c]].Material,(r,c)=>top[r,c]<0 ? null : run.Layers[top[r,c]].Kind);
@@ -452,7 +498,21 @@ public partial class MainScene
                     _ => T("Estimate for this draft. Materials are included in the quote and remain unreserved until payment.",
                         "Расчёт по текущему эскизу. Материалы входят в смету и резервируются при оплате.")
                 };
+            if (confirm && adapt!=null)
+                note.Text = T($"Estimate {Money(run.Cost)}. A venue copy starts at r1, keeps the original and places no order.",
+                    $"Смета {Money(run.Cost)}. Копия для арены начнётся с r1. Исходник останется без изменений. Без заказа и оплаты.");
         }
+        file.Pressed += () =>
+        {
+            if (!reviewing || paid || adapt==null || !file.Visible) return;
+            if (adapt(current,copyName.Text.Trim())) Close();
+            else
+            {
+                note.Text=T("Choose a unique project name. If the match or design changed, reopen the rehearsal.",
+                    "Укажите новое название. Если матч или эскиз изменился, откройте примерку заново.");
+                copyName.GrabFocus();
+            }
+        };
         foreach (var (mode,button) in choices)
             button.Pressed += () => Draw(runs.Single(r=>r.Option==mode),false);
         review.Pressed += () => { Draw(current,true); back.GrabFocus(); };
