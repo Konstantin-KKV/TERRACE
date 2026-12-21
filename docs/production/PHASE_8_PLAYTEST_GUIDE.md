@@ -544,3 +544,7 @@ On My path → Matches select an attended ticket and open Watch my match. Step t
 ### Follow the first draft after a second revision
 
 Pay for revision one. Compare a 20-card order with two people, a 30-card order with only two, the first order after a Fan ID change and a voluntary withdrawal. Inspect the material lot, deployed picture, cause and both receipts after reload.
+
+### Tie a note to the day
+
+In Passport → Personal scrapbooks choose a stamped home match. Pick a confirmed encounter, service or public performance. Write a private caption, file once and reload. Open it from Matches. Compare the original event, your wording and stamp. Check that a missed encounter is absent.

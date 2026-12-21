@@ -729,3 +729,5 @@ V196 connects P8-405 and P8-406 from a home appointment to private relationship 
 V197 connects the private matchday sequence to the same recorded stage as the group. Next exercise real design failures under P8-232 and P8-419. Then connect the stamp, memory and its source under P8-415.
 
 V198 verifies P8-232, P8-416 and P8-419 for the edited home project, including absence and withdrawal. Next keep match records distinct from personal testimony.
+
+V199 closes the local memory and diary path for P8-410 and P8-415. P8-414 remains open for social follow-up. Continue into P8-211–220 with real goods and ownership.
