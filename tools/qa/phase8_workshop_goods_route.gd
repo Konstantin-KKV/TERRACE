@@ -205,6 +205,11 @@ func poster_run(base: Dictionary) -> void:
         var stock:=named("group-holdings-items") as ItemList
         if not need(index!=null and stock!=null and index.item_count==3 and stock.item_count==7,
             "One issue plus six posters expected"):return
+        var accessions:=named("museum-accession-count") as Label
+        var intake:=named("museum-title") as Label
+        if not need(accessions!=null and accessions.text==local("Museum accessions · 0","Принято в музей · 0") and
+            intake!=null and intake.text==local("Add to the display case","Пополнить витрину"),
+            "Workshop stock and museum accessions must be distinct"):return
         index.select(2)
         index.item_selected.emit(2)
         for i in 4:await process_frame

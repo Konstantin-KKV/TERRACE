@@ -192,6 +192,7 @@ public partial class MainScene
         register.CustomMinimumSize = new Vector2(280, 0);
         PressBand(register, MuseumUi("register").ToUpper(UiCulture));
         _museumCount = OverviewLabel(register, string.Empty, 21, Sheet);
+        _museumCount.Name = "museum-accession-count";
         _museumCount.AddThemeFontOverride("font", _figureFont);
         Label InventoryLine(string caption)
         {
@@ -948,14 +949,14 @@ public partial class MainScene
         {
             ["heading"] = ("Museum", "Музей"),
             ["register"] = ("Accession register", "Книга поступлений"),
-            ["count"] = ("Entries in the collection · {0}", "Записей в коллекции · {0}"),
+            ["count"] = ("Museum accessions · {0}", "Принято в музей · {0}"),
             ["shelf"] = ("Show", "Показать"),
             ["shelf-all"] = ("Everything", "Всё"),
             ["shelf-banners"] = ("Banners", "Баннеры"),
             ["shelf-souvenirs"] = ("Souvenirs", "Памятные вещи"),
             ["kind-banner"] = ("Banner", "Баннер"),
             ["kind-souvenir"] = ("Souvenir", "Памятная вещь"),
-            ["empty-title"] = ("The collection is empty", "Коллекция пуста"),
+            ["empty-title"] = ("Add to the display case", "Пополнить витрину"),
             ["empty-provenance"] = ("Make a banner in the workshop or earn a souvenir at a community event.",
                 "Сделайте баннер в мастерской или получите памятную вещь на событии болельщиков."),
             ["none-selected-title"] = ("No object open", "Предмет не выбран"),
