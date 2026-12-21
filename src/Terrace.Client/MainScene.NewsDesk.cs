@@ -207,6 +207,41 @@ public partial class MainScene
         };
     }
 
+    private void PrintChallenge(Container page,WireStanding rating)
+    {
+        string T(string en,string ru)=>BiographyText(en,ru);
+        if (rating?.Current is { } question)
+        {
+            var evidence=question.Evidence;
+            var focus=question.Focus==WitnessFocus.Pattern
+                ? T("Was the whole pattern visible?","С трибуны был виден весь рисунок?")
+                : T("How many took part?","Сколько человек участвовало?");
+            BoldLabel(page,MatchDate(question.Raised)+"   /   "+question.Byline+"   /   "+focus,18,Burgundy)
+                .Name="wire-question";
+            var status = question.Addressed is { } day
+                ? T($"Clarification linked on {MatchDate(day)}.",$"Уточнение со ссылкой на запись от {MatchDate(day)}.")
+                : T("Unanswered at press time. The account remains disputed.",
+                    "К сдаче номера ответа нет. Свидетельство оспаривается.");
+            OverviewLabel(page,status,18,Ink).Name="wire-dispute";
+            var label = T($"Verified participation   /   {evidence.Participants} of {evidence.Needed}",
+                $"Участие подтверждено   /   {evidence.Participants} из {evidence.Needed}");
+            var cite=RoomLink(page,label,()=>OpenArchiveRecord(evidence.Source));
+            cite.Name="wire-proof";
+            cite.SetMeta("citation",evidence.Source.Value.ToString("N"));
+            if (question.Focus == WitnessFocus.Pattern)
+                OverviewLabel(page,T("Unverified   /   the attendance record cannot show how the pattern looked from every row.",
+                    "Не подтверждено   /   по числу участников нельзя судить о видимости рисунка с каждого ряда."),17,MutedInk)
+                    .Name="wire-unknown";
+        }
+        if (rating is { Adjustment: not 0 })
+        {
+            var trust=OverviewLabel(page,T($"Trust on this stand {rating.Trust}   ·   reader evidence over 12 months {rating.Adjustment:+0;-0;0}",
+                $"Доверие на этой трибуне {rating.Trust}   ·   письма за год {rating.Adjustment:+0;-0;0}"),17,Burgundy);
+            trust.Name="wire-trust";
+            trust.SetMeta("points",rating.Adjustment);
+        }
+    }
+
     private void PrintInquiry(Container page, PressInquiry file)
     {
         string T(string en,string ru) => BiographyText(en,ru);
@@ -375,6 +410,7 @@ public partial class MainScene
             }
             OverviewLabel(body,T("OPINION   /   ","МНЕНИЕ   /   ")+WireComment(issue),19,Burgundy).Name = "wire-opinion";
             if (issue.Credits is { } staff) PrintWireStaff(body,issue,staff);
+            PrintChallenge(body,_simulator.AssessPaper(observer,issue));
             var proof = Columns(body,16);
             var metrics = ColumnBody(proof);
             var audience = T($"Readers {issue.Readers}   ·   Trust {issue.Credibility}   ·   Reputation {issue.Reputation}   ·   Independence {issue.Independence}",
@@ -399,7 +435,7 @@ public partial class MainScene
         void Digest()
         {
             ClearChildren(feed);
-            var latest = wire.Feed().ToArray();
+            var latest = _simulator.RecommendedPapers(observer).ToArray();
             var rack = Columns(feed,12);
             var heading = BoldLabel(rack,T("SUBSCRIPTIONS","ПОДПИСКИ"),18,Burgundy);
             heading.Name = "wire-heading";
@@ -424,7 +460,7 @@ public partial class MainScene
             Digest();
         };
         Digest();
-        Browse(wire.Feed().FirstOrDefault()?.Scope ?? titles.FirstOrDefault(s => !wire.Muted.Contains(s)));
+        Browse(_simulator.RecommendedPapers(observer).FirstOrDefault()?.Scope ?? titles.FirstOrDefault(s => !wire.Muted.Contains(s)));
         BoldLabel(_newsColumns,T("TODAY’S NEWS   /   ","ЛЕНТА НА   /   ") + MatchDate(_world.CurrentDate),
             17,Burgundy).Name = "wire-today";
     }

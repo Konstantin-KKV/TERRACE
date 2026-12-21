@@ -6,10 +6,49 @@ namespace Terrace.Persistence.Tests;
 
 public sealed partial class PersonalCareerPersistenceTests
 {
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void The_witness_record_changes_local_trust_and_reading_order_without_changing_the_match(bool clarify)
+    {
+        var (world,sim,home,report) = DisputedDispatch(newspaper:true);
+        var owner=world.SelectedOrganizationId!.Value;
+        var away=world.Organizations.Keys.First(id=>id!=owner);
+        var result=world.Fixtures.Single(f=>f.Id==home.Id).Result;
+        var witness=report.Post!.Reply!;
+        Assert.NotNull(witness.Question);
+        if (clarify) sim.ClarifyDispatch(home.Id,"Two in our row raised the cards. The design required four.");
+        var first = new DateOnly(2026,8,1);
+        sim.AdvanceTo(first);
+        var issue=world.Wire!.Issues.Single(i=>i.Scope==WireScope.Independent);
+        Assert.Equal(report.Post.Id,issue.Credits!.Letter!.Post);
+        var rating=sim.AssessPaper(owner,issue)!;
+        Assert.Equal(clarify ? 3 : -8,rating.Adjustment);
+        Assert.Equal(clarify ? 1 : -3,sim.AssessPaper(away,issue)!.Adjustment);
+        Assert.Equal(witness.Question!.Source,rating.Current!.Evidence);
+        Assert.Equal(clarify,rating.Current.Addressed!=null);
+        Assert.Equal(clarify,sim.RecommendedPapers(owner)[0].Scope==WireScope.Independent);
+        Assert.Null(sim.AssessPaper(owner,issue with {Readers=0}));
+        Assert.Null(sim.AssessPaper(default,issue));
+        var after=CivicSave(world);
+        var play=new CampaignSimulator(after);
+        Assert.Equal(rating,play.AssessPaper(owner,issue));
+        play.AdvanceTo(first.AddMonths(1));
+        var second=after.Wire!.Issues.Single(i=>i.Scope==WireScope.Independent && i.Number==2);
+        Assert.Equal(rating.Adjustment,play.AssessPaper(owner,second)!.Adjustment);
+        Assert.Null(play.AssessPaper(owner,second)!.Current);
+        Assert.Equal(rating,play.AssessPaper(owner,issue));
+        play.SetWireSubscription(WireScope.Independent,false);
+        Assert.DoesNotContain(play.RecommendedPapers(owner),i=>i.Scope==WireScope.Independent);
+        Assert.Equal(result,after.Fixtures.Single(f=>f.Id==home.Id).Result);
+        Assert.Equal(rating,play.AssessPaper(owner,issue));
+    }
+
     private static (WorldState World,CampaignSimulator Play,Fixture Home,Dispatch Report)
-        DisputedDispatch(bool early=false, PressDesk desk=PressDesk.InTheEnd)
+        DisputedDispatch(bool early=false, PressDesk desk=PressDesk.InTheEnd, bool newspaper=false)
     {
         var (world,sim,home)=ReportStart(true);
+        if (newspaper) { sim.StartWire(); sim.OpenNewsrooms(); }
         var group=world.SelectedOrganizationId!.Value;
         sim.SetPersonalMode(false);
         sim.ConfirmChoreography(group,home.Id,ChoreographyCatalog.CardStripes);
