@@ -103,5 +103,6 @@ func run() -> void:
         not duplicate_name in labels.text and not revision_name in labels.text and await read_pointer_save() == played,
         "Historical rail, artwork or payments changed on reread"): return
     if not await capture_folio("07-reloaded.png", labels): return
+    if not await inspect_cloths(played, "08"): return
     print("GODOT CUTS PASS ", choose("EN", "RU"), " ", root.size, " copies=3 revisions=2 paid=54 booked=1 raised=1 reload=2")
     root.close_requested.emit()

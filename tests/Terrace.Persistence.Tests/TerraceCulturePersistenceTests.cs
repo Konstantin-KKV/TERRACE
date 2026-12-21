@@ -279,6 +279,11 @@ public sealed class TerraceCulturePersistenceTests
             Assert.Equal(170, json["FormatVersion"]!.GetValue<int>());
             var current=Assert.Single(store.Load(path).Banners);
             Assert.Equal(receipt,Assert.Single(current.Restorations));
+            Assert.Equal((worn.Id,worn.OwnerId,worn.CreatorId,worn.TransactionId,worn.CreationHistoryId,worn.Cut),
+                (current.Id,current.OwnerId,current.CreatorId,current.TransactionId,current.CreationHistoryId,current.Cut));
+            Assert.Equal(worn.Trail,current.Trail.Take(worn.Trail.Count));
+            Assert.Equal(receipt.HistoryId,current.Trail.Last().HistoryId);
+            Assert.Equal(BannerProvenanceKind.Restored,current.Trail.Last().Kind);
             Assert.Single(Assert.Single(current.Appearances).Assigned!);
 
             // Original v20 recorded total gate attendance and four public keys.

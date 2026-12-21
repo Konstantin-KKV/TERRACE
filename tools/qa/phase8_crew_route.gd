@@ -73,6 +73,68 @@ func painted(paid: Dictionary, small: bool) -> bool:
     return check(stage != null and stage.get_meta("rail_serials", PackedStringArray()) == orders and
         stage.get_meta("rail_painted", 0) == orders.size(), "Wrong count or order of individually painted banners")
 
+# The register sorts translated titles. Match the physical item by saved id, never row order.
+func inspect_cloths(state: Dictionary, prefix: String) -> bool:
+    if not await click("nav-museum", true) or not await click("museum-tab-register", true): return false
+    var rows := node("museum-list") as ItemList
+    if not check(rows != null and rows.is_visible_in_tree(), "Missing cloth register"): return false
+    var original: Dictionary = state.Banners[0]
+    for index in state.Banners.size():
+        var cloth: Dictionary = state.Banners[index]
+        var key: String = cloth.Id.replace("-", "")
+        var selected := -1
+        for row in rows.item_count:
+            if str(rows.get_item_metadata(row)).replace("-", "") == key: selected = row
+        if not check(selected >= 0, "Paid cloth missing from register " + cloth.Name): return false
+        rows.select(selected)
+        rows.item_selected.emit(selected)
+        for tick in 4: await process_frame
+        var item := node("museum-record")
+        var label := node("museum-cloth-edition") as Label
+        var credit := node("museum-cloth-origin") as Label
+        var rights := node("museum-cloth-rights") as Label
+        var source := ""
+        if cloth.Cut.get("Parent") != null: source = cloth.Cut.Parent.Value.replace("-", "")
+        var edition: Array = state.Banners.filter(func(b): return b.Cut.Design == cloth.Cut.Design and b.Cut.Revision == cloth.Cut.Revision)
+        var serial := edition.find(cloth) + 1
+        var uses: Array = cloth.Appearances
+        var flags := uses.filter(func(a): return a.get("HandFlag", false)).size()
+        if not check(item != null and item.get_meta("object_id", "") == key and label != null
+            and label.is_visible_in_tree() and label.get_meta("item", "") == key
+            and label.get_meta("owner", "") == cloth.OwnerId.replace("-", "")
+            and label.get_meta("maker", "") == cloth.CreatorId.replace("-", "")
+            and label.get_meta("author", "") == original.CreatorId.replace("-", "")
+            and label.get_meta("design", "") == cloth.Cut.Design.replace("-", "")
+            and label.get_meta("revision", -1) == cloth.Cut.Revision and label.get_meta("source", "?") == source
+            and label.get_meta("quantity", -1) == edition.size() and label.get_meta("serial", -1) == serial
+            and label.get_meta("active", -1) == edition.size() and label.get_meta("condition", -1) == cloth.Condition
+            and label.get_meta("material", -1) == cloth.Material and label.get_meta("uses", -1) == uses.size()
+            and label.get_meta("hand_flags", -1) == flags and label.get_meta("rail", -1) == uses.size() - flags,
+            "Wrong edition, ownership, use or wear for " + cloth.Name): return false
+        if not check(key.left(8).to_upper() in label.text and ("r%d" % int(cloth.Cut.Revision)) in label.text
+            and ("%d/%d" % [serial, edition.size()]) in label.text and credit != null and credit.is_visible_in_tree()
+            and original.Id.replace("-", "").left(8).to_upper() in credit.text
+            and (source == "" or (source.left(8).to_upper() in credit.text and state.Banners[index - 1].Name in credit.text))
+            and label.get_meta("rights", "") == "unverified" and rights != null and rights.is_visible_in_tree()
+            and choose("unverified", "не проверены") in rights.text,
+            "Inscription, source credit or rights missing for " + cloth.Name): return false
+        var archive := node("museum-catalogue")
+        if not check(archive != null and archive.find_children("museum-lift-*", "Label", true, false).size() == uses.size(),
+            "Display history leaked across cloths"): return false
+        for lift in uses:
+            var record: String = lift.HistoryId.replace("-", "")
+            var caption := node("museum-lift-" + record) as Label
+            var hand: bool = lift.get("HandFlag", false)
+            var mode := choose("Hand flag", "Ручной флаг") if hand else choose("Rail", "На ограде")
+            if not check(caption != null and caption.is_visible_in_tree() and mode in caption.text
+                and caption.get_meta("mount", "") == ("flag" if hand else "rail")
+                and caption.get_meta("history_id", "") == record and caption.get_meta("fixture", "") == lift.FixtureId.replace("-", "")
+                and caption.get_meta("user", "") == state.SelectedOrganizationId.replace("-", ""),
+                "Missing or misattributed deployment " + record): return false
+            if hand and not await capture_folio(prefix + "-use-" + lift.Date + ".png", caption): return false
+        if not await capture_folio(prefix + "-item-" + str(index + 1) + ".png", label): return false
+    return check(await read_pointer_save() == state, "Museum inspection changed inventory, bookings or finance")
+
 func run() -> void:
     var dir := "terrace-crew-" + Crypto.new().generate_random_bytes(12).hex_encode()
     ProjectSettings.set_setting("application/config/use_custom_user_dir", true)

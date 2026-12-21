@@ -565,6 +565,75 @@ public partial class MainScene
         cloth.Mount(banner, fabric, inscription);
     }
 
+    private void MuseumClothEdition(Container caption, Container ledger, BannerArtifact banner)
+    {
+        static string Number(Guid value) => "#" + value.ToString("N")[..8].ToUpperInvariant();
+        // Retired copies stay in manufacture order. A reprint has its own maker and wear.
+        var family = banner.Cut is { } cut
+            ? _world.Banners.Where(b => b.OwnerId == banner.OwnerId && b.Cut?.Design == cut.Design).ToArray()
+            : new[] { banner };
+        var edition = family.Where(b => b.Cut?.Revision == banner.Cut?.Revision).ToArray();
+        var serial = Array.FindIndex(edition, b => b.Id == banner.Id) + 1;
+        var active = edition.Count(b => b.Status == BannerStatus.Active);
+        var original = family.FirstOrDefault(b => b.Cut is { Revision: 1, Parent: null });
+        var number = Number(banner.Id.Value);
+        if (banner.Cut is { } revision)
+            number += $" · r{revision.Revision} · " + BiographyText(
+                $"Copy {serial}/{edition.Length} · Active {active}",
+                $"Экз. {serial}/{edition.Length} · В строю {active}");
+        var card = OverviewLabel(caption, number, 17, Ink);
+        card.Name = "museum-cloth-edition";
+        card.SetMeta("item", banner.Id.Value.ToString("N"));
+        card.SetMeta("owner", banner.OwnerId.Value.ToString("N"));
+        card.SetMeta("maker", banner.CreatorId.Value.ToString("N"));
+        card.SetMeta("design", banner.Cut?.Design.ToString("N") ?? "");
+        card.SetMeta("author", original?.CreatorId.Value.ToString("N") ?? "");
+        card.SetMeta("revision", banner.Cut?.Revision ?? 0);
+        card.SetMeta("source", banner.Cut?.Parent?.Value.ToString("N") ?? "");
+        card.SetMeta("quantity", edition.Length);
+        card.SetMeta("serial", serial);
+        card.SetMeta("active", active);
+        card.SetMeta("condition", banner.Condition);
+        card.SetMeta("material", (int)banner.Material);
+        card.SetMeta("uses", banner.Appearances.Count);
+        card.SetMeta("hand_flags", banner.Appearances.Count(a => a.HandFlag));
+        card.SetMeta("rail", banner.Appearances.Count(a => !a.HandFlag && a.Assigned is not null));
+        card.SetMeta("rights", "unverified");
+
+        var credit = original is null
+            ? BiographyText("Original design unrecorded", "Исходный эскиз не указан")
+            : BiographyText("Original by ", "Автор оригинала · ") + CharacterName(original.CreatorId)
+                + " · " + Number(original.Id.Value);
+        if (banner.Cut?.Parent is { } parent && family.FirstOrDefault(b => b.Id == parent) is { } source)
+        {
+            if (edition[0].Cut is { Revision: > 1 } latest)
+                credit += $"\nr{latest.Revision} · " + CharacterName(edition[0].CreatorId);
+            credit += "\n" + BiographyText("Source ", "Основа · ") + Number(source.Id.Value)
+                + $" · r{source.Cut.Revision} · " + source.Name;
+        }
+        OverviewLabel(ledger, credit, 18, Ink).Name = "museum-cloth-origin";
+        OverviewLabel(ledger, BiographyText("External reproduction rights unverified",
+            "Права на тиражирование вне игры не проверены"), 17, Burgundy).Name = "museum-cloth-rights";
+    }
+
+    private void MuseumClothLift(Container page, BannerArtifact banner, BannerAppearance lift, string line)
+    {
+        // Current custody alone cannot identify the group at the match.
+        var receipt = _world.History.Find(e => e.Id == lift.HistoryId && e.Type == "BannerDisplayed");
+        var keys = receipt?.RelatedEntityIds.Take(3).ToArray();
+        var user = keys is { Length: 3 } && keys[0] == banner.Id.Value && keys[2] == lift.FixtureId.Value &&
+            _world.Organizations.TryGetValue(new OrganizationId(keys[1]), out var group) ? group : null;
+        var mount = lift.HandFlag ? BiographyText("Hand flag", "Ручной флаг")
+            : lift.Assigned is null ? BiographyText("Banner", "Баннер") : BiographyText("Rail", "На ограде");
+        var who = user?.Name ?? BiographyText("Group unrecorded", "Группа не указана");
+        var label = OverviewLabel(page, $"{mount} · {who}\n{line}", 19, Ink);
+        label.Name = "museum-lift-" + lift.HistoryId.Value.ToString("N");
+        label.SetMeta("mount", lift.HandFlag ? "flag" : lift.Assigned is null ? "banner" : "rail");
+        label.SetMeta("user", user?.Id.Value.ToString("N") ?? "");
+        label.SetMeta("fixture", lift.FixtureId.Value.ToString("N"));
+        label.SetMeta("history_id", lift.HistoryId.Value.ToString("N"));
+    }
+
     private void ShowMuseumBanner(BannerArtifact banner)
     {
         var retiredOn = banner.Trail.LastOrDefault(item => item.Kind == BannerProvenanceKind.Retired)?.On;
@@ -597,6 +666,7 @@ public partial class MainScene
         var ledgerSpread = Columns(_museumBody, 36);
         var details = ColumnBody(ledgerSpread);
         var historyBook = ColumnBody(ledgerSpread);
+        MuseumClothEdition(caption, historyBook, banner);
         RoomLink(details, FanzineCopy("Open the maker's record", "Открыть запись о создании"), () => OpenArchiveRecord(banner.CreationHistoryId, museumObject: banner.Id.Value))
             .Name = "museum-creation-record";
 
@@ -656,7 +726,7 @@ public partial class MainScene
                     ? FixtureLabel(fixture) : appearance.Ground;
                 var line = MuseumUi("appearance", MatchDate(appearance.Date), match, appearance.Ground, AtlasCityLabel(appearance.City),
                     MuseumUi(appearance.Venue == MatchdayVenue.Home ? "home" : "away"), appearance.Carriers, appearance.Wear, appearance.ConditionAfter);
-                OverviewLabel(page, line, 19, Ink);
+                MuseumClothLift(page, banner, appearance, line);
                 if (appearance.Assigned is { Count:>0 } assigned)
                     OverviewLabel(page,BiographyText("Carried by ","Несли · ")+
                         string.Join(", ",assigned.Select(c=>CharacterName(c))),18,Burgundy);

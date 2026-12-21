@@ -123,6 +123,24 @@ func run() -> void:
     if not await reload_career() or not await flag_day(away, true): return
     if not await flag_view(away, initial.Id, true, "06-reloaded.png"): return
     if not check(await read_pointer_save() == final, "Reviewing the visiting end repeated billing or flag wear"): return
+    if not await inspect_cloths(final, "07"): return
+    if OS.get_cmdline_user_args().has("--restore-cloth"):
+        if not await bench() or not await click("banner-restore",true): return
+        var repaired := await read_pointer_save()
+        var piece: Dictionary = repaired.Banners[0]
+        if not check(piece.Condition==100 and piece.Restorations.size()==1 and
+            repaired.Transactions.size()==final.Transactions.size()+1 and
+            piece.Trail.slice(0,-1)==final.Banners[0].Trail and piece.Trail.back().HistoryId==piece.Restorations[0].HistoryId.Value,
+            "Missing payment or conservation trail"): return
+        for key in ["Id","Name","Cut","Material","OwnerId","CreatorId","CreationHistoryId","TransactionId","Appearances"]:
+            if not check(piece[key]==final.Banners[0][key],"Conservation rewrote "+key): return
+        var bill: Dictionary = repaired.Transactions.back()
+        var repair: Dictionary = piece.Restorations[0]
+        if not check(bill.Id==repair.TransactionId and bill.Amount==-repair.Cost and bill.Amount<0 and
+            bill.Date==repair.On and repair.PreviousCondition==78 and repair.RestoredCondition==100 and
+            find_button("banner-restore",true)==null,"Double charge or mismatched conservation receipt"): return
+        if not await reload_career() or not await inspect_cloths(repaired,"08"): return
+        print("GODOT CLOTH CONSERVATION PASS condition=100 payments=1 uses=2")
     var marker := "LONG FLAG" if OS.get_cmdline_user_args().has("--long-labels") else "FLAGS"
     print("GODOT ", marker, " PASS ", choose("EN", "RU"), " ", root.size, " made=12 home=1 away=1 condition=78 reload=2")
     root.close_requested.emit()
