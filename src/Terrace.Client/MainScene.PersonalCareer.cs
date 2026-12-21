@@ -1366,6 +1366,10 @@ public partial class MainScene
         if (later > 0) RailNote(rail, CareerUi("rail-later", later));
     }
 
+    private string MendReceipt(Guid item,ScarfMend mend) =>
+        BiographyText($"{MatchDate(mend.Day)} · Mended {PaperNumber(item)} · 1 h · {mend.Before} → {mend.After}/100",
+            $"{MatchDate(mend.Day)} · Шарф {PaperNumber(item)} заштопан · 1 ч · {mend.Before} → {mend.After}/100");
+
     private string ScarfReceipt(ScarfTrip scarf)
     {
         var serial=PaperNumber(scarf.Item);

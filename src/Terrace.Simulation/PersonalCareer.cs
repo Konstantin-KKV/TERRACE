@@ -199,6 +199,7 @@ public sealed partial class CampaignSimulator
             {
                 yield return cloth.Evidence(career.CharacterId,trip,false).Id;
                 if (cloth.End != null) yield return cloth.Evidence(career.CharacterId,trip,true).Id;
+                if (cloth.Repair != null) yield return cloth.RepairEvidence(career.CharacterId,trip).Id;
             }
             if (trip.Interval is { } meeting)
             {
@@ -334,6 +335,7 @@ public sealed partial class CampaignSimulator
         + (career.Continuity is { Ticket:null } position && position.On==day ? ClubContinuity.ArchiveHours : 0)
         + (career.Moves?.Any(m=>m.On==day)==true ? HouseholdMove.Hours : 0)
         + (career.Conversations?.Where(c => c.Day == day).Sum(c => c.Hours()) ?? 0)
+        + career.Trips.Count(t => t.Scarf?.Repair?.Day == day) * ScarfMend.Hours
         + (career.ShirtTransfers?.Count(s => s.On == day) ?? 0)
         + (career.ShirtSlips?.Count(s => s.On == day) ?? 0)
         + (career.TicketGifts?.Count(g => g.On == day) ?? 0)

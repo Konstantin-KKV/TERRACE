@@ -520,6 +520,21 @@ public partial class MainScene
                 sample.Draw+=()=>PaintGoods(sample,job.Proof,job.Rate);
                 note.AddChild(sample);
                 OverviewLabel(note,ScarfReceipt(scarf),18,Burgundy).Name="scarf-worn";
+                if (entry.Id==garment.OutcomeId && scarf.End?.Result==ScarfResult.Worn)
+                {
+                    if (scarf.Repair is { } past)
+                        OverviewLabel(note,MendReceipt(scarf.Item,past),18,Ink).Name="scarf-mended";
+                    else if (_simulator.PreviewScarfMend(garment.Id) is { } mend)
+                        RoomLink(note,BiographyText($"Mend scarf · 1 h · {mend.Before} → {mend.After}/100",
+                            $"Заштопать шарф · 1 ч · {mend.Before} → {mend.After}/100"),()=>RunCareerAction(()=>
+                        {
+                            _simulator.MendScarf(garment.Id,mend);
+                            return MendReceipt(scarf.Item,mend);
+                        },"career-path-events")).Name="scarf-mend";
+                    else if (ScarfTrip.LastWear(career,scarf.Item)?.Id==garment.Id)
+                        OverviewLabel(note,BiographyText("Mend on a later day with an hour at home, before packing again.",
+                            "Заштопать можно со следующего дня за час дома, пока шарф не собран в дорогу."),17,Ink);
+                }
             }
             if (entry.Event?.Type == IntervalMeeting.Settlement && entry.Trip?.Interval?.End is { } interval)
                 OverviewLabel(note,IntervalText(interval.Result),19,Burgundy).Name="interval-outcome";

@@ -137,4 +137,68 @@ func exercise() -> void:
         "The counter failed to disclose actual wear"): return
     if not await sheet_frame("08-counter") or not await tap_good("close"): return
     if not need(await snapshot() == played, "Reading the outcome repeated wear or changed the career"): return
+    if OS.get_cmdline_user_args().has("--mend"):
+        await mend_scarf(played, paid)
+        return
     print("GODOT SCARF PASS ", local("EN", "RU"), " ", root.size, " made=19 sale=13 ticket=22 stock=0 worn=1 reload=2")
+
+func scarf_hours() -> int:
+    var balance := named("career-day-balance") as Label
+    if balance == null or not balance.is_visible_in_tree(): return -1
+    var digits := RegEx.create_from_string("[0-9]+").search(balance.text)
+    return int(digits.get_string()) if digits != null else -1
+
+func mend_scarf(played: Dictionary, paid: Dictionary) -> void:
+    if not await use("campaign-advance-day"): return
+    var before := await snapshot()
+    var ticket: Dictionary = before.PersonalCareer.Trips[0]
+    var scarf: Dictionary = ticket.Scarf
+    var remaining := int(scarf.End.After)
+    var restored := mini(100, remaining + 12)
+    var hours := scarf_hours()
+    if not need(before.CurrentDate == "2026-07-11" and hours > 0 and
+        ticket == played.PersonalCareer.Trips[0] and scarf.get("Repair") == null,
+        "Expected an unaltered worn scarf and a free hour the day after the match"): return
+    if not await scarf_ticket_record(ticket): return
+    var worn := named("scarf-worn") as Label
+    var mend := named("scarf-mend") as Button
+    if not need(worn != null and worn.is_visible_in_tree() and (str(remaining) + "/100") in worn.text
+        and mend != null and mend.is_visible_in_tree() and not mend.disabled,
+        "Missing original wear or available repair on the dated record"): return
+    var original := worn.text
+    if not await shot("09-repair", mend, 0.62) or not await use("scarf-mend"): return
+    var repaired := await snapshot()
+    var repair: Dictionary = repaired.PersonalCareer.Trips[0].Scarf.Repair
+    if not need(repair.Day == before.CurrentDate and repair.Before == remaining and repair.After == restored
+        and repaired.FormatVersion == 166 and repaired.History.size() == before.History.size() + 1,
+        "Unexpected condition, repair date, save version or history count"): return
+    var record: Dictionary = repaired.History[-1]
+    if not need(record.Type == "ScarfMended" and record.RestrictedTo == [] and record.Date == repair.Day
+        and scarf.Item in record.RelatedEntityIds and before.PersonalCareer.CharacterId.Value in record.RelatedEntityIds,
+        "Repair not filed privately against the original owner and serial"): return
+    var expected := before.duplicate(true)
+    expected.FormatVersion = repaired.FormatVersion
+    expected.PersonalCareer.Trips[0].Scarf.Repair = repair
+    expected.History.append(record)
+    if not need(expected == repaired, "Repair rewrote the original ticket, wear, inventory or another record"): return
+    if not scarf_ledger(repaired, paid) or not await scarf_reload(): return
+    if not need(scarf_hours() == hours - 1, "The day's free time did not decrease by exactly one hour"): return
+    if not await scarf_ticket_record(ticket): return
+    var result := named("scarf-mended") as Label
+    worn = named("scarf-worn") as Label
+    mend = named("scarf-mend") as Button
+    if not need(result != null and result.is_visible_in_tree() and (str(restored) + "/100") in result.text
+        and worn != null and worn.is_visible_in_tree() and worn.text == original and
+        (mend == null or not mend.is_visible_in_tree() or mend.disabled),
+        "The journal lost the match condition or offers another repair"): return
+    if not await shot("10-mended", result, 0.61) or not await use("journal-back"): return
+    if not await open_goods(true): return
+    var details := goods("details") as Label
+    if not need(details != null and details.is_visible_in_tree() and (str(restored) + "/100") in details.text
+        and not goods("review").visible and gid(scarf.Item).left(8) in (goods("items") as Label).text.to_lower(),
+        "Member counter changed the owner, serial or restored condition"): return
+    if not await sheet_frame("11-condition") or not await tap_good("close"): return
+    var final := await snapshot()
+    if not scarf_ledger(final, paid) or not need(final == repaired,
+        "Reading the repaired scarf triggered another event or changed the ledger"): return
+    print("GODOT MEND PASS ", local("EN", "RU"), " ", root.size, " hours=1 repairs=1 stock=0 reload=3")

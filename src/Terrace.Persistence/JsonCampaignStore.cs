@@ -192,7 +192,8 @@ public sealed partial class JsonCampaignStore
     internal const int IntervalVersion=163;
     internal const int MemorySourceVersion=164;
     internal const int ScarfVersion=165;
-    public const int CurrentFormatVersion = ScarfVersion;
+    internal const int MendVersion=166;
+    public const int CurrentFormatVersion = MendVersion;
 
     private static bool UsesTypefaces(WorldState world) => world.StandDesigns.Any(d =>
         d.Revisions.Any(r => r.Layers.Any(l => l.Typeface != StandTypeface.Campaign)));
@@ -209,6 +210,7 @@ public sealed partial class JsonCampaignStore
     // old saves use the lowest compatible schema until new evidence is recorded.
     private static int RequiredFormat(WorldState world)
     {
+        if (world.Career?.Trips.Exists(t=>t.Scarf?.Repair!=null)==true) return MendVersion;
         if (world.Career?.Trips.Exists(t=>t.Scarf!=null)==true) return ScarfVersion;
         if (world.Career?.Keepsakes?.Exists(k=>k.Source!=null)==true) return MemorySourceVersion;
         if (world.Career?.Trips.Exists(t=>t.Interval!=null)==true) return IntervalVersion;

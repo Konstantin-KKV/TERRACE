@@ -529,6 +529,9 @@ public partial class MainScene
 
     private string BiographyRecordText(HistoricalEvent record, PersonalCareer career)
     {
+        if (record.Type==ScarfMend.Receipt &&
+            career.Trips.Find(t=>t.Scarf?.Repair!=null && record.RelatedEntityIds.Contains(t.Id.Value))?.Scarf is { } fixedScarf)
+            return MendReceipt(fixedScarf.Item,fixedScarf.Repair);
         if (record.Type is ScarfTrip.Signup or ScarfTrip.Settlement &&
             career.Trips.Find(t=>t.Scarf!=null && record.RelatedEntityIds.Contains(t.Id.Value))?.Scarf is { } cloth)
             return ScarfReceipt(record.Type==ScarfTrip.Signup ? cloth with { End=null } : cloth);

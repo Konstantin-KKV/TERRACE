@@ -55,6 +55,33 @@ public sealed partial class CampaignSimulator
         _world.History.Add(offer.Scarf.Evidence(career.CharacterId,ticket,false));
     }
 
+    // A repair belongs to the last actual wear, even after a later unused reservation.
+    // The settling stamp, receipt and original on-return condition stay immutable.
+    public ScarfMend? PreviewScarfMend(PersonalTripId id)
+    {
+        if (_world.Career is not { IsPersonalMode:true, IsRetired:false } career ||
+            career.Trips.Find(t=>t.Id==id)?.Scarf is not { End:{ Result:ScarfResult.Worn } end,Repair:null } cloth ||
+            ScarfTrip.LastWear(career,cloth.Item)?.Id != id ||
+            career.Trips.Exists(t=>t.Scarf is { End:null } hold && hold.Item==cloth.Item)) return null;
+        var day=_world.CurrentDate;
+        if (end.Day>=day || ItineraryAt(career,day)!=null || JourneyHomeHours(day)>0 ||
+            PersonalFreeHours(day)<ScarfMend.Hours) return null;
+        return ScarfMend.On(day,end.After);
+    }
+
+    public void MendScarf(PersonalTripId id, ScarfMend quote)
+    {
+        if (quote==null || PreviewScarfMend(id)!=quote)
+            throw new InvalidOperationException("Check the last outing and today's free hour.");
+        var career=ActiveCareer();
+        int slot=career.Trips.FindIndex(t=>t.Id==id);
+        var ticket=career.Trips[slot];
+        var cloth=ticket.Scarf! with { Repair=quote };
+        var evidence=cloth.RepairEvidence(career.CharacterId,ticket);
+        career.Trips[slot]=ticket with { Scarf=cloth };
+        _world.History.Add(evidence);
+    }
+
     private void ResolveScarf(Fixture game)
     {
         if (_world.Career is not { } career) return;
