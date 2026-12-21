@@ -200,3 +200,4 @@ One fictional pilot has a fully signed cultural and civic print comparison. Othe
 - V215 resolved a paid flag that never appeared with all hands on choreography. The pre-match forecast uses estimated shared hands until the recorded roster exists.
 - V216 prevents an invalid local plate when saved ink equals its retained accent. Monochrome plain flags remain valid.
 - V217 preserves versioned sources on the new sheets. Broader external library coverage and origin history for pre-existing work remain open.
+- V218 resolved the missing compact schedule. Match selection is temporary until paid. No implicit delivery or physical booking follows a rehearsal.

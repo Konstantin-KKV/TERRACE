@@ -628,3 +628,7 @@ Name two different colours, save, then select a local motif. A palette that eras
 ### A destination sign
 
 Choose Templates on a blank board. Try Station, undo, switch to club colours, then insert Floodlights. Change the lettering and save a second version. Point at each layer for its origin.
+
+### Move the print to another home game
+
+Try Station four days after starting. Compare the time warning on each of the first two home dates. Check the crew in rehearsal, then review and pay for the chosen match. Reopen that date and check the existing booking.

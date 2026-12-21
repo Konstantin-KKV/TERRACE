@@ -771,3 +771,5 @@ V215 repairs a shared-bearer conflict without changing ticket or stock records. 
 V216 closes named colour and coverage transfer including a regional collision. Keep original template sources independently traceable.
 
 V217 adds two layered originals under the existing template and palette workflow. Preserve staged art review as a separate task.
+
+V218 brings production timing into the sketch viewport. Carry the actual date through the existing booking path. Retain the detailed estimate for review.

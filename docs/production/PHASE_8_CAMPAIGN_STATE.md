@@ -669,3 +669,7 @@ The registers have 169 implemented (104 scoped passes and 65 to recheck), 558 pa
 ## Through 134b47e
 
 309 implemented (280 scoped passes and 29 to recheck), 480 partial and one blocked. Editable originals verified, broader staged collection audit remains. Next connect match selection and start deadlines directly to the workshop.
+
+## Through 1229b20
+
+310 implemented (281 scoped passes and 29 to recheck), 479 partial and one blocked. Workshop date selection and actual booking verified through reload. Next reconcile second-sector attendance, then projected lettering legibility.
