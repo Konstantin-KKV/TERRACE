@@ -339,3 +339,4 @@ This history records exact implementation revisions in subsequent evidence commi
 | 69ccd98 | [Atlas to town](../qa/PHASE_8_ATLAS_TOWN.md) | 38 focused, 10 native journeys |
 | 9f162a4 | [Stand printer](../qa/PHASE_8_STAND_PRINTER.md) | 47 focused, eight native and five-year stock path |
 | 059e2bf | [Venue board](../qa/PHASE_8_PLACE_BOARD.md) | 52 focused, four native histories |
+| 36c374e | [Public venues](../qa/PHASE_8_PUBLIC_ROOM.md) | 65 focused and 12 final native journeys |

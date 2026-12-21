@@ -839,3 +839,5 @@ V244 · P8-338 and 341 passed in the pilot. Next build the supplier ledger and p
 V245 · P8-343 passed for one supporter printer interacting with the existing publication business. Continue with location history and board interactions.
 
 V246 · P8-340 and 350 verified on current venues. Extend the public listing with appropriate activities before tackling changes of operator.
+
+V247–248 · 339 and 347 passed in the pilot. Preserve the old operator when tracing earlier visits. Next test personal field isolation and regional activity art.

@@ -805,3 +805,7 @@ The registers have 169 implemented (104 scoped passes and 65 to recheck), 558 pa
 ## Through 059e2bf
 
 363 implemented (336 scoped passes and 27 to recheck), 426 partial and one blocked. Next add dated public activities outside group rooms.
+
+## Through 36c374e
+
+365 implemented (338 scoped passes and 27 to recheck), 424 partial and one blocked. Next audit existing regional and cultural differences and remedy omissions.

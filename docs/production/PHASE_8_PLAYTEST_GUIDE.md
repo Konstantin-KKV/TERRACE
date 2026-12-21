@@ -764,3 +764,7 @@ Publish a match report and compare an eight-copy run on Saturday with Sunday. Vi
 ### Follow the notice board
 
 During the refit, open the notice on the meeting photograph. Choose the next print date or the other host. After attending, reload, open the next date for that place, and follow the older meeting. Compare it with the original host and payment.
+
+### Follow the club counter
+
+As Aida, select North Stand and choose the club shop in City. Attend July 7. Follow the club transfer in group mode. Return to the personal shop on July 14, open the board and inspect July 21. Advance to that date separately and attend. After loading, follow the previous operator back to the first meeting and verify the two independent receipts.
