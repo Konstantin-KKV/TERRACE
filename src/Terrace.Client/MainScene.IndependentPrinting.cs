@@ -14,6 +14,7 @@ public partial class MainScene
     {
         PrintSupplier.Express => BiographyText("Express · up to 20", "Срочная печать · до 20"),
         PrintSupplier.Cooperative => BiographyText("Print co-op", "Кооператив"),
+        PrintSupplier.StandPress => BiographyText("Stand press","Типография трибуны"),
         _ => BiographyText("Local copy shop", "Копицентр у дома")
     };
 
@@ -23,6 +24,28 @@ public partial class MainScene
         return deal is { Discount: > 0 }
             ? name + BiographyText(" · repeat discount ", " · скидка за повторный заказ ") + Money(deal.Discount)
             : name;
+    }
+
+    private string PrintStandHours(StandPressState shop)
+    {
+        string T(string en,string ru) => BiographyText(en,ru);
+        var hours = shop.Reserve ? T("Wed, Fri, Sat · Friday by referral","Ср, пт, сб · пятница по знакомству")
+            : T("Wed, Sat · Friday access for 30 days after a local print meeting or 90 after delivery",
+                "Ср, сб · пятница доступна 30 дней после встречи в местной мастерской или 90 дней после выдачи тиража");
+        var next = shop.NextDay?.ToString("dd.MM",UiCulture) ?? "—";
+        var status = shop.Capacity == 0 ? T($"Paused · review {next}",$"Пауза · пересмотр {next}") :
+            shop.Open ? T($"Taking up to {shop.Capacity} copies today",$"Сегодня до {shop.Capacity} экз.") :
+            T($"Closed · next shift {next}",$"Закрыто · смена {next}");
+        return status + "   /   " + hours;
+    }
+
+    private string PrintStandAccounts(StandPressState shop)
+    {
+        var cash = BiographyText("Printer’s cash ","Касса типографии ") + Money(shop.Cash);
+        return cash + (shop.LastReview == null
+            ? BiographyText(" · Programme sales settle on the first"," · Выручка за программки поступит 1-го числа")
+            : BiographyText($" · Home matches {shop.MatchJobs} (+{Money(shop.MatchIncome)}) · Upkeep −{Money(shop.Upkeep)}",
+                $" · Домашних матчей {shop.MatchJobs} (+{Money(shop.MatchIncome)}) · Содержание −{Money(shop.Upkeep)}"));
     }
 
     private string PrintActionName(PrintAction action) => action switch
@@ -193,6 +216,16 @@ public partial class MainScene
             var identity = last.Closed ? T("Closed","Закрыто") : owner.Byline;
             BoldLabel(sheet,$"{identity}   /   {MatchDate(owner.Played)}   /   {owner.Match}",17,Burgundy);
             OverviewLabel(sheet,PrinterReceipt(active[0].Contract),16,MutedInk).Name = "print-supplier-receipt";
+            if (active[0].Contract?.Shop is { } slip)
+            {
+                var current = StandPrinter.Book(_world,career,journal,_world.CurrentDate);
+                var payment = T($"Job received +{Money(slip.Received)} · Supplies −{Money(slip.Materials)}",
+                    $"Оплата заказа +{Money(slip.Received)} · Материалы −{Money(slip.Materials)}");
+                var record = OverviewLabel(sheet,payment+"\n"+PrintStandAccounts(current)+"\n"+PrintStandHours(current),17,Ink);
+                record.Name = "print-stand-till";
+                record.SetMeta("orders",current.Orders);
+                record.SetMeta("cash",(double)current.Cash);
+            }
             if (last.Series != null) PrintSeriesProof(sheet,last.Series,"print-series-receipt");
             var sold = active.Sum(e => e.Sold);
             var gross = active.Sum(e => e.Revenue);
@@ -322,7 +355,9 @@ public partial class MainScene
                 bool Joint() => coverChoice?.ButtonPressed == true;
                 Action refresh = null;
                 var series = BuildSeriesControl(sheet,career,article,last,() => refresh?.Invoke());
-                var printers = Enum.GetValues<PrintSupplier>();
+                var printers = Enum.GetValues<PrintSupplier>().Where(p =>
+                    p != PrintSupplier.StandPress || StandPrinter.Available(_world)).ToArray();
+                if (!printers.Contains(_printSupplier)) _printSupplier = PrintSupplier.CopyShop;
                 var supplier = new OptionButton { Name = "print-supplier", FitToLongestItem = false,
                     SizeFlagsHorizontal = SizeFlags.ExpandFill, AccessibilityName = T("Printer", "Типография") };
                 foreach (var shop in printers) supplier.AddItem(PrinterName(shop),(int)shop);
@@ -338,7 +373,10 @@ public partial class MainScene
                     item.ItemSelected += i => set(item.GetItemId((int)i));
                     return item;
                 }
+                var stand = OverviewLabel(sheet,"",17,Ink);
+                stand.Name = "print-stand-status";
                 var invoice = OverviewLabel(sheet,"",17,Ink);
+                invoice.Name = "print-invoice";
                 var forecast = OverviewLabel(sheet,"",17,Ink);
                 var breakeven = BoldLabel(sheet,"",17,Ink);
                 var household = _simulator.PreviewHousehold();
@@ -350,7 +388,7 @@ public partial class MainScene
                     var plan = series();
                     if (plan != null && !SerialIssue.ValidName(plan.Title))
                     {
-                        invoice.Visible = forecast.Visible = breakeven.Visible = false;
+                        stand.Visible = invoice.Visible = forecast.Visible = breakeven.Visible = false;
                         warning.Text = T("Give the periodical a name of 2–36 characters.","Введите название издания от 2 до 36 знаков.");
                         warning.Show();
                         foreach (var shop in printers) supplier.SetItemText(supplier.GetItemIndex((int)shop),PrinterName(shop));
@@ -364,17 +402,29 @@ public partial class MainScene
                     {
                         var details = !IndependentPublication.CanSupply(shop,_printRun) || quote.Delivery == null ? "" :
                             $"   /   {Money(quote.Cost)}   /   {MatchDate(quote.Delivery.Value)}";
+                        if (quote.Shop is { } district && (!district.Open || district.Capacity < _printRun))
+                            details = district.Open ? T($" · up to {district.Capacity}",$" · до {district.Capacity}") : T(" · closed"," · закрыто");
                         supplier.SetItemText(supplier.GetItemIndex((int)shop),PrinterName(shop) + details);
                     }
                     var offer = quotes[_printSupplier];
-                    var available = IndependentPublication.CanSupply(_printSupplier,_printRun);
+                    stand.Visible = offer.Shop != null;
+                    if (offer.Shop is { } state)
+                    {
+                        stand.Text = PrintStandHours(state)+"\n"+PrintStandAccounts(state);
+                        stand.SetMeta("cash",(double)state.Cash);
+                        stand.SetMeta("capacity",state.Capacity);
+                        stand.SetMeta("open",state.Open);
+                        stand.SetMeta("reserve",state.Reserve);
+                    }
+                    var available = IndependentPublication.CanSupply(_printSupplier,_printRun) &&
+                        (offer.Shop == null || offer.Shop.Open && offer.Shop.Capacity >= _printRun);
                     invoice.Visible = forecast.Visible = breakeven.Visible = available;
                     invoice.Text = T($"Setup {Money(offer.Setup)} · Printer {Money(offer.Printer)} · Stall {Money(offer.Stall)} · Total {Money(offer.Cost)}",
                         $"Запуск {Money(offer.Setup)} · Печать {Money(offer.Printer)} · Место {Money(offer.Stall)} · Всего {Money(offer.Cost)}");
                     if (offer.Contract is { Discount: > 0 } contract)
                         invoice.Text += T($" · includes repeat discount {Money(contract.Discount)}",
                             $" · учтена скидка за повторный заказ {Money(contract.Discount)}");
-                    else if (offer.Contract != null)
+                    else if (offer.Contract != null && offer.Shop == null)
                         invoice.Text += T($"\nReorder here within {IndependentPublication.RepeatDays} days of delivery for a discount.",
                             $"\nСкидка за повторный заказ здесь в течение {IndependentPublication.RepeatDays} дней после доставки.");
                     var when = offer.Delivery is { } first ? $"{MatchDate(first)} + {MatchDate(first.AddDays(IndependentPublication.StallDays))}" : "";
@@ -397,8 +447,11 @@ public partial class MainScene
                     forecast.Name = "print-estimate";
                     order.Text = T("Order · personal cost ","Заказать · из личных ") + Money(offer.Required) + T(" · 2 h"," · 2 ч");
                     if (!available) order.Text = T("Choose a smaller run","Уменьшите тираж");
+                    if (offer.Shop is { Open:false }) order.Text = T("Choose a different printer","Выберите другую типографию");
                     var reason = offer.Block switch
                     {
+                        PrintBlock.ShopClosed => T("No private orders today.","Сегодня частные заказы не принимают."),
+                        PrintBlock.ShopStock => T("Not enough paper for this run.","Не хватает бумаги на такой тираж."),
                         PrintBlock.Capacity => T("Express takes at most 20 copies.","Срочно можно напечатать до 20 экземпляров."),
                         PrintBlock.Morning => T("Letters arrive the next morning.","Отклики проверяют наутро."),
                         PrintBlock.Stale => T("This match is over four weeks old.","Со дня матча прошло больше четырёх недель."),

@@ -2,15 +2,20 @@ using System.Text.Json.Serialization;
 
 namespace Terrace.Core;
 
-public enum PrintSupplier { CopyShop, Express, Cooperative }
-public sealed record PrintContract(PrintSupplier Supplier, EventId? PriorDelivery, decimal Discount);
+public enum PrintSupplier { CopyShop, Express, Cooperative, StandPress }
+public sealed record PrintContract(PrintSupplier Supplier, EventId? PriorDelivery, decimal Discount)
+{
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public StandPressSlip? Shop { get; init; }
+}
 
 public enum PrintAction { Order, OpeningSale, Markdown, LastSale, Draw, Close }
-public enum PrintBlock { Share, Morning, Stale, AlreadyPrinted, InProgress, Rest, Time, Funds, Calendar, Capacity }
+public enum PrintBlock { Share, Morning, Stale, AlreadyPrinted, InProgress, Rest, Time, Funds, Calendar, Capacity, ShopClosed, ShopStock }
 public sealed record PrintEstimate(int Readers, int RecentSales, decimal Setup, decimal Printer, decimal Stall, decimal Required,
     DateOnly? Delivery, int Low, int High, PrintBlock? Block)
 {
     public SerialIssue? Series { get; init; }
+    public StandPressState? Shop { get; init; }
     public decimal Cost => Setup + Printer + Stall + (Series?.Cost ?? 0m);
     public PrintContract? Contract { get; init; }
 }
@@ -57,6 +62,7 @@ public sealed record PrintEntry(EventId Id, FixtureId Fixture, DateOnly Day, Pri
                 .. Series?.Plan.Letter is { } letter ? new[] {letter.Value} : Array.Empty<Guid>(),
                 .. Series?.Plan.SecondPost is { } page ? new[] {page.Value} : Array.Empty<Guid>(),
                 .. Series?.Payment(career,this) is { } column ? new[] {column.Id} : Array.Empty<Guid>(),
+                .. Contract?.Shop?.Referral is { } referral ? new[] { referral.Value } : Array.Empty<Guid>(),
                 .. Contract?.PriorDelivery is { } prior ? new[] { prior.Value } : Array.Empty<Guid>(),
                 .. Payment(career) is { } transfer ? new[] { transfer.Id } : Array.Empty<Guid>()])
             { RestrictedTo = [], Provenance = DataProvenance.Simulated };
@@ -76,6 +82,9 @@ public static class IndependentPublication
     private static (decimal Fee, int Days, PrintContract? Contract) SupplierTerms(
         IReadOnlyList<PrintEntry> ledger, DateOnly day, int quantity, EconomyRates rates, PrintSupplier supplier)
     {
+        if (supplier == PrintSupplier.StandPress)
+            return (StandPrinter.Fee(rates,quantity),(quantity == 40 ? 4 : 3) + (rates.Materials > 1.15m ? 1 : 0),
+                new(supplier,null,0));
         if (supplier == PrintSupplier.CopyShop)
             return (rates.Quote(2m + .85m * quantity, false),
                 (quantity == 40 ? 4 : 2) + (rates.Materials > 1.15m ? 1 : 0), null);
@@ -113,7 +122,15 @@ public static class IndependentPublication
             .Select(r => r.Post!.Reply!.Reader).Distinct().Take(6).Count();
         var recentSales = ledger.Where(e => day.DayNumber - e.Day.DayNumber is >= 0 and < 28).Sum(e => e.Sold);
         var setup = last == null || last.Closed ? rates.Quote(4m, false) : 0;
-        var (printer,lead,contract) = SupplierTerms(ledger,day,quantity,rates,supplier);
+        var shopRates = supplier == PrintSupplier.StandPress ? world.EconomyAt(DepotPlacement.Club,day) : rates;
+        var (printer,lead,contract) = SupplierTerms(ledger,day,quantity,shopRates,supplier);
+        StandPressState? shop = null;
+        if (supplier == PrintSupplier.StandPress)
+        {
+            shop = StandPrinter.Book(world,career,ledger,day);
+            var stock = StandPrinter.Stock(shopRates,quantity);
+            contract = contract! with { Shop = new(shop.Cash,stock,printer,shop.Cash-stock+printer,shop.Referral) };
+        }
         var stall = rates.Quote(2m + .10m * quantity, true);
         if (series?.Delay is not (null or 0 or 2)) throw new InvalidOperationException("Unknown publication delay.");
         lead += series?.Delay ?? 0;
@@ -126,6 +143,8 @@ public static class IndependentPublication
             : ledger.Any(e => e.Fixture == report.Fixture) ? PrintBlock.AlreadyPrinted
             : last?.Due != null ? PrintBlock.InProgress
             : previous != null && day.DayNumber - previous.Day.DayNumber < Interval ? PrintBlock.Rest
+            : shop is { Open:false } ? PrintBlock.ShopClosed
+            : shop != null && quantity > shop.Capacity ? PrintBlock.ShopStock
             : !CanSupply(supplier,quantity) ? PrintBlock.Capacity
             : delivery == null ? PrintBlock.Calendar : null;
         int low = 0, high = 0;
@@ -138,7 +157,7 @@ public static class IndependentPublication
                 high += Math.Max(0, interest + 2);
             }
         return new(readers,recentSales,setup,printer,stall,required,delivery,Math.Min(quantity,low),Math.Min(quantity,high),block)
-            { Contract = contract, Series = edition };
+            { Contract = contract, Series = edition, Shop = shop };
     }
 
     // Final prices affect a smaller, distinct audience. The kiosk is busier

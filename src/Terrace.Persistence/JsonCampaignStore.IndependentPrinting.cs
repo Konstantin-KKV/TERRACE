@@ -29,7 +29,7 @@ public sealed partial class JsonCampaignStore
         var records = world.History.Where(h => h.Type == IndependentPublication.RecordType).ToArray();
         if (world.Career is not { Press.Publication: { } journal } career)
         {
-            if (version is SeriesVersion or PublicationFormatVersion or PrintSupplierFormatVersion or JointCoverFormatVersion || movements.Length != 0 || records.Length != 0)
+            if (version is StandPressVersion or SeriesVersion or PublicationFormatVersion or PrintSupplierFormatVersion or JointCoverFormatVersion || movements.Length != 0 || records.Length != 0)
                 throw new InvalidDataException("A publication must have an owner and ledger.");
             return;
         }
@@ -37,6 +37,9 @@ public sealed partial class JsonCampaignStore
             throw new InvalidDataException("Missing publication receipts or incompatible version.");
         if (journal.Any(e => e?.Series != null) ? version < SeriesVersion : version == SeriesVersion)
             throw new InvalidDataException("Missing periodical or incompatible format.");
+        if (journal.Any(e => e?.Contract?.Supplier == PrintSupplier.StandPress)
+            ? version < StandPressVersion : version == StandPressVersion)
+            throw new InvalidDataException("A stand printer contract needs its own shop receipt and version.");
         bool alternate = journal.Any(e => e?.Contract != null);
         if (alternate && version < PrintSupplierFormatVersion || !alternate && version == PrintSupplierFormatVersion)
             throw new InvalidDataException("A supplier contract is missing or has an incompatible format.");

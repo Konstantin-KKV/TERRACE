@@ -208,7 +208,8 @@ public sealed partial class JsonCampaignStore
     internal const int WireVersion = 179;
     internal const int NewsroomVersion = 180;
     internal const int SeriesVersion = 181;
-    public const int CurrentFormatVersion = SeriesVersion;
+    internal const int StandPressVersion = 182;
+    public const int CurrentFormatVersion = StandPressVersion;
 
     private static bool UsesTypefaces(WorldState world) => world.StandDesigns.Any(d =>
         d.Revisions.Any(r => r.Layers.Any(l => l.Typeface != StandTypeface.Campaign)));
@@ -225,6 +226,7 @@ public sealed partial class JsonCampaignStore
     // old saves use the lowest compatible schema until new evidence is recorded.
     private static int RequiredFormat(WorldState world)
     {
+        if (world.Career?.Press?.Publication?.Any(e => e.Contract?.Supplier == PrintSupplier.StandPress) == true) return StandPressVersion;
         if (world.Career?.Press?.Publication?.Any(e => e.Series != null) == true) return SeriesVersion;
         if (world.Wire?.Staffed != null) return NewsroomVersion;
         if (world.Wire != null) return WireVersion;
