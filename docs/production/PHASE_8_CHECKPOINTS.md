@@ -316,3 +316,4 @@ This history records exact implementation revisions in subsequent evidence commi
 | 4725473 | [V226 seat guides](../qa/PHASE_8_SEAT_GUIDES.md) | 130 focused, 11 native passes, 1 initial popup miss |
 | 95f11f5 | [V227 panel supports](../qa/PHASE_8_PANEL_LINES.md) | 8 native checks, 192 measured redraws |
 | 3307146 | [V228 commissioning clients](../qa/PHASE_8_ART_PATRONS.md) | 64 focused, 8 native passes |
+| 3a4ae71 | [Original signatures](../qa/PHASE_8_SIGNED_DESIGNS.md) | 124 focused checks and 8 native journeys |

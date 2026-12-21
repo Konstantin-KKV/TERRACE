@@ -672,3 +672,7 @@ Compare two separated flat runs to the centred sparse visitor cut. Look for actu
 ### Three payers
 
 As an independent artist compare the group, club and publisher on the same personal desk. Change the club emblem to left placement, submit and withdraw after feedback. In another campaign try colour on a publisher proof, then correct it and inspect the credit and payment after reload.
+
+### Choosing an artist
+
+Start a fresh sector drawing and choose a current artist next to the title. Change language, save the game, recover the unsaved work and save the drawing. Order a display and edit the next revision. Inspect the first receipt and the duplicate. Confirm that the original signature and paid artwork survive.

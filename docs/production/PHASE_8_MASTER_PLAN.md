@@ -793,3 +793,5 @@ V226 closes P8-262 in the pilot lower and centre sectors. Wider venue layouts mu
 V227 preserves P8-223 while grounding flat card bays. Keep holder identity and camera projections separate from decorative crowd counts.
 
 V228 closes P8-276 for group, club and independent city publisher commissions. Preserve exact payer and beneficiary in exhibition histories.
+
+V229a adds an optional signer before the first save. Preserve existing duplicate, venue branch and paid use records. V229b depends on the named r1, stay and local evening.

@@ -211,3 +211,4 @@ One fictional pilot has a fully signed cultural and civic print comparison. Othe
 - V226 monitor quantity selection on popup reopen. One failure in concurrent native launches. Two isolated RU passes and one EN pass. Metric and seat guide captions now match the selected view.
 - V227 addresses floating continuous cards. At long range the physical grips can be small. Stepped bottoms keep the existing upper supports.
 - V228 separates external fictional issuers from beneficiary cash. Annual stipends and tariffs need campaign playtesting for balance. No external financial actions.
+- V229a guards organization-free language changes. A departed member is not silently replaced by the next name in the list. Retain group credit on old anonymous works.
