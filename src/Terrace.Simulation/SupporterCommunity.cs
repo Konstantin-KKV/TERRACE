@@ -356,6 +356,7 @@ public sealed partial class CampaignSimulator
                 Outcome = new CommunityEventOutcome(date, result, roster.ToArray(), impact, place, history.Id, collectibleId, traditionId)
                     { Lineage = lineage }
             };
+            ResolveGuestShow(_world.CommunityEvents[index]);
             if(collection!=null) _world.History.Add(collection.Paper(_world.CommunityEvents[index]));
             if (result==CommunityEventResult.Completed && _world.Career?.OralHistory is { } pages)
                 foreach(var leaf in pages.Where(p=>p.Group==item.OrganizationId && (OralLeaf.Local(p.Edition) || p.Bilingual(_world)) &&

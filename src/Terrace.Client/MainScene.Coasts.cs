@@ -165,6 +165,16 @@ public partial class MainScene
             RoomLink(links,BiographyText("Decision","Решение"),()=>OpenArchiveRecord(verdict)).Name="guest-decision";
         if (joined.LastOrDefault()?.Outcome is { } recent)
             RoomLink(links,BiographyText("Last evening","Последний вечер"),()=>OpenArchiveRecord(recent.HistoryId)).Name="guest-evening";
+        var exhibit=_world.GuestShows.LastOrDefault(s=>s.Offer.Host==owner.Id);
+        if (exhibit!=null)
+        {
+            var record=exhibit.Outcome?.Record ?? exhibit.Permission;
+            var kindOfPrint=exhibit.Outcome switch
+            {
+                null=>GuestShow.Permit, {Shown:true}=>GuestShow.Published, _=>GuestShow.Missed
+            };
+            RoomLink(links,GuestPrintTitle(kindOfPrint),()=>OpenArchiveRecord(record)).Name="guest-catalog";
+        }
         if (agreed.Decision!=null && !agreed.Settled) return;
         if (agreed.Settled) PrintSchool(owner);
         if (_simulator.NextSharedEvening(owner.Id) is { } proposal)
@@ -178,9 +188,90 @@ public partial class MainScene
                 }));
             pay.Name="guest-session";
             pay.Disabled=proposal.Funding.First(f=>f.FundId==null).UnavailableReason!=null;
+            if (!pay.Disabled) PrintExhibitChoice(owner);
         }
         else if (_world.CommunityEvents.FirstOrDefault(e=>e.OrganizationId==owner.Id && e.Kind==CommunityEventKind.Culture && e.Outcome==null) is { } pending)
             OverviewLabel(_exchangeLead,BiographyText("Next story evening","Ближайший вечер историй")+"   /   "+MatchDate(pending.EventDate),17,Burgundy).Name="guest-pending";
+    }
+
+    private string GuestPrintTitle(string kind) => kind switch
+    {
+        GuestShow.Permit=>BiographyText("One print for the evening","Разрешение на показ"),
+        GuestShow.Published=>BiographyText("Exhibition catalogue","Каталог выставки"),
+        _=>BiographyText("Print not shown","Показ не состоялся")
+    };
+
+    private string GuestPrintNote(GuestShow exhibit, string kind)
+    {
+        var offer=exhibit.Offer;
+        var title=_simulator.GetStandDesign(offer.Design).Name+"  ·  r1";
+        var author=CharacterName(offer.Designer);
+        if (exhibit.Contributor(_world) is { } joint) author+=" & "+CharacterName(joint);
+        var guest=CharacterName(PrintResidency.Guest);
+        var credit=MatchDate(offer.Date)+"   /   "+title+"\n"+BiographyText("Drawing · ","Рисунок · ")+author;
+        if (kind==GuestShow.Permit)
+            return credit+"\n"+BiographyText($"Permission for one local print. The evening cost {Money(offer.Cost)}. No rights to other editions.",
+                $"Разрешён один местный показ. Вечер обошёлся в {Money(offer.Cost)}. Другие версии в разрешение не входят.");
+        if (kind==GuestShow.Missed)
+            return credit+"\n"+BiographyText("No joint print was shown. No exhibition credit.","Совместного показа не было. Работа в каталог не вошла.");
+        var crossed=MatchDate(_world.InternationalPrograms.First(p=>p.Id==_world.PrintStay.Exchange).Outcome.On);
+        return credit+"\n"+BiographyText($"Caption · {guest}\nFrom Northport to Moscow · the exchange of {crossed}",
+            $"Подпись к работе · {guest}\nИз Нортпорта в Москву · обмен {crossed}");
+    }
+
+    private void DrawExhibitionPrint(GridContainer grid, GuestPrintOffer print)
+    {
+        var drawing=_simulator.GetStandDesign(print.Design);
+        var first=drawing.Revisions[0];
+        var art=ReadRevisionProof(drawing,first);
+        DrawCultureGrid(grid,art.Terms.Pattern,(r,c)=>art.Letters[r,c],Math.Min(18,Math.Min(320/first.Columns,152/first.Rows)));
+        grid.SetMeta("edition",first.HistoryId.Value.ToString("N"));
+        grid.AccessibilityName=drawing.Name+" r1";
+    }
+
+    private GridContainer _archivePrint;
+    private void PrintExhibitChoice(Organization owner)
+    {
+        var choices=_simulator.GuestPrintOffers(owner.Id);
+        if (choices.Count==0)
+        {
+            OverviewLabel(_exchangeLead,BiographyText(
+                "For a joint show, save a new original signed by a member. One evening per design, first edition only.",
+                "Для показа сохраните новый оригинал за подписью участника. Каждый рисунок выставляют один раз в первой версии."),17,MutedInk);
+            return;
+        }
+        var guest=CharacterName(PrintResidency.Guest);
+        OverviewLabel(_exchangeLead,BiographyText(
+            $"Or add a print at the same price. Only a show with {guest} earns a joint catalogue entry.",
+            $"Можно добавить выставку за ту же цену. Работа попадёт в каталог, только если в показе участвует {guest}."),17,Ink);
+        string Edition(GuestPrintOffer offer)
+        {
+            var by=CharacterName(offer.Designer);
+            if (_simulator.CommissionCredit(offer.Design,1)?.Contributor is { } joint) by+=" & "+CharacterName(joint);
+            return _simulator.GetStandDesign(offer.Design).Name+"  r1   /   "+by;
+        }
+        var prints=StudyOptions(_exchangeLead,"guest-print",BiographyText("Original drawing","Оригинал рисунка"),
+            choices.Select(Edition).ToArray());
+        var proof=new GridContainer { Name="guest-print-proof", SizeFlagsHorizontal=Control.SizeFlags.ShrinkCenter };
+        _exchangeLead.AddChild(proof);
+        var share=new CheckButton { Name="guest-share", Text=BiographyText("Allow one local show of r1","Разрешить один показ r1") };
+        _exchangeLead.AddChild(share);
+        var reserve=RoomLink(_exchangeLead,BiographyText("Book evening with print","Оплатить вечер с показом")+"   /   "+
+            MatchDate(choices[0].Date)+"   /   "+Money(choices[0].Cost),()=>RunCultureAction(()=>
+            {
+                _simulator.BookGuestPrint(choices[prints.Selected],share.ButtonPressed);
+                return GuestPrintTitle(GuestShow.Permit);
+            }));
+        reserve.Name="guest-exhibit";
+        void Preview()
+        {
+            share.SetPressedNoSignal(false);
+            reserve.Disabled=true;
+            DrawExhibitionPrint(proof,choices[prints.Selected]);
+        }
+        share.Toggled+=allowed=>reserve.Disabled=!allowed;
+        prints.ItemSelected+=_=>Preview();
+        Preview();
     }
 
     private string PrintQuote(CommunityEventPreview night) =>

@@ -202,7 +202,8 @@ public sealed partial class JsonCampaignStore
     internal const int VenueAdaptationVersion=173;
     internal const int ArtPitchVersion=174;
     internal const int ArtPatronVersion=175;
-    public const int CurrentFormatVersion = ArtPatronVersion;
+    internal const int GuestShowVersion=176;
+    public const int CurrentFormatVersion = GuestShowVersion;
 
     private static bool UsesTypefaces(WorldState world) => world.StandDesigns.Any(d =>
         d.Revisions.Any(r => r.Layers.Any(l => l.Typeface != StandTypeface.Campaign)));
@@ -219,6 +220,7 @@ public sealed partial class JsonCampaignStore
     // old saves use the lowest compatible schema until new evidence is recorded.
     private static int RequiredFormat(WorldState world)
     {
+        if (world.GuestShows.Count > 0) return GuestShowVersion;
         if (world.Career?.DesignCommissions?.Any(j=>j.Terms.Issuer!=ArtIssuer.Group)==true) return ArtPatronVersion;
         if (world.Career?.DesignCommissions?.Any(j=>j.Terms.Pitch!=null)==true) return ArtPitchVersion;
         if (world.WorkshopProjects.Exists(e=>e.Adaptation!=null)) return VenueAdaptationVersion;
@@ -438,6 +440,7 @@ public sealed partial class JsonCampaignStore
             Pantry = world.Pantry,
             PrintLessons = world.PrintLessons.Count == 0 ? null : world.PrintLessons,
             PrintStay = world.PrintStay,
+            GuestShows = world.GuestShows.Count == 0 ? null : world.GuestShows,
             TwinEditions = world.TwinEditions.Count>0 ? world.TwinEditions : null,
             CoastAgreements = world.CoastAgreements.Count == 0 ? null : world.CoastAgreements,
             CivicLife = world.CivicLife.Count == 0 ? null : world.CivicLife,
@@ -862,6 +865,7 @@ public sealed partial class JsonCampaignStore
         LoadGoodsRuns(snapshot, world);
         LoadWorkshopProjects(snapshot, world);
         ValidateDesignCommissions(snapshot, world);
+        LoadGuestShows(snapshot, world);
         RecordPhase("institutions");
         ValidateCareerProgression(snapshot, world);
         ValidateVeteranStories(snapshot, world);
@@ -1764,6 +1768,8 @@ public sealed partial class JsonCampaignStore
         public PrintResidency? PrintStay { get; init; }
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         public List<PrintLesson>? PrintLessons { get; init; }
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public List<GuestShow>? GuestShows { get; init; }
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         public DepotPantry? Pantry { get; init; }
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]

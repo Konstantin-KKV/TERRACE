@@ -416,6 +416,8 @@ public partial class MainScene
         _archiveDetail = OverviewLabel(record, string.Empty, 23, Ink);
         _archiveDetail.AddThemeFontOverride("font", _editorialFont);
         _archiveDetail.Name = "archive-selected-detail";
+        _archivePrint=new GridContainer { Name="archive-guest-print", Visible=false, SizeFlagsHorizontal=SizeFlags.ShrinkBegin };
+        record.AddChild(_archivePrint);
         BuildOriginalWording(record);
         var sources = BuildArchiveSourceTray(desk, record);
         _archiveMatchday = RoomLink(sources, Ui("archive-fixture"), () => OpenMatchday(_archiveFixtureId));
@@ -988,6 +990,7 @@ public partial class MainScene
         GateCollection.Record => BiographyText("A collection in two cities","Сбор в двух городах"),
         TwinEdition.Opened or TwinEdition.Done => BiographyText("Letters between stands","Письма между трибунами"),
         PrintLesson.Type => BiographyText("Print credits","Редакторы выпуска"),
+        GuestShow.Permit or GuestShow.Published or GuestShow.Missed => GuestPrintTitle(type),
         PrintResidency.Began or PrintResidency.Stayed or PrintResidency.Left => PrintStayTitle(type),
         MillhavenArchive.Evidence => BiographyText("Reading room application","Заявка в читальню"),
         YearbookImprint.Evidence => BiographyText("Yearbook vote","Голосование по ежегоднику"),
@@ -1243,6 +1246,9 @@ public partial class MainScene
             return EditionArchive(reading,reading.Receipt==entry.Id);
         if (entry.Type==PrintLesson.Type && _world.PrintLessons.FirstOrDefault(l=>l.Credit==entry.Id) is { } printEdition)
             return PrintCredit(printEdition);
+        if (entry.Type is GuestShow.Permit or GuestShow.Published or GuestShow.Missed &&
+            _world.GuestShows.FirstOrDefault(e=>e.Permission==entry.Id || e.Outcome?.Record==entry.Id) is { } exhibit)
+            return GuestPrintNote(exhibit,entry.Type);
         if (PrintResidency.IsRecord(entry.Type)) return PrintStayNote(entry.Type);
         if (DepotPlacement.IsRecord(entry.Type)) return PlacementText(entry.Type);
         if (IndependentRole.IsRecord(entry.Type)) return IndependentRoleText(entry);
@@ -1506,6 +1512,13 @@ public partial class MainScene
         _archiveKind.Text = entry is null ? string.Empty : ArchiveKind(entry.Type).ToUpperInvariant();
         _archiveDate.Text = entry is null ? string.Empty : FormatDate(entry.Date);
         _archiveDetail.Text = entry is null ? string.Empty : ArchiveText(entry) + ServiceArchiveTrail(entry) + HandoverTrail(entry);
+        _archivePrint.Visible=false;
+        if (entry?.Type is GuestShow.Published or GuestShow.Permit &&
+            _world.GuestShows.FirstOrDefault(e=>e.Permission==entry.Id || e.Outcome?.Record==entry.Id) is { } show)
+        {
+            DrawExhibitionPrint(_archivePrint,show.Offer);
+            _archivePrint.Visible=true;
+        }
         RefreshOriginalWording(entry);
         ShowArchivePaper(entry);
         _archiveFixtureId = null;
