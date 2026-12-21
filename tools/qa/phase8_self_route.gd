@@ -25,6 +25,7 @@ func run() -> void:
     change_scene_to_file("res://StartScene.tscn")
     if not await wait_for("start-new") or not await career_open("Aida Karimova"):return
     if not await click("read-personal-profile",true):return
+    if not await capture("00-biography.png"):return
     if not await fill_field("career-citizenships","North; South") or not await fill_field("career-ancestries","West; East"):return
     if not await click("career-identity-save",true) or not await click("profile-tab-1",true):return
     if not await fill_field("self-culture","Harbour; Canal") or not await fill_field("self-region","Old port"):return

@@ -52,11 +52,14 @@ public partial class MainScene
             : name;
     }
 
+    private VBoxContainer _newsRail;
+
     private void RefreshNewsDesk()
     {
         RefreshWireNotice();
         if (_newsFold is null || _newsFold.Folded) return;
         ClearChildren(_newsColumns);
+        if (_newsRail != null) ClearChildren(_newsRail);
         var observer = GetSelectedOrganization().Id;
         var clipping = _newsPinned is { } id ? _simulator.PublishedNewsItem(observer, id) : null;
         var mast = new HBoxContainer { Name = "news-masthead" };
@@ -372,7 +375,10 @@ public partial class MainScene
             agreement.AutowrapMode = TextServer.AutowrapMode.WordSmart;
         }
         var feed = new VBoxContainer { Name = "wire-feed" };
-        _newsColumns.AddChild(feed);
+        var rail = _newsRail == null ? _newsColumns : DocumentSurface(_newsRail,"document",Sheet,1,21,14);
+        rail.AddChild(feed);
+        var alternate = new VBoxContainer { Name = "wire-alternatives" };
+        rail.AddChild(alternate);
         var row = Columns(_newsColumns, 12);
         var titles = Enum.GetValues<WireScope>();
         var desk = StudyOptions(row, "wire-scope", T("All papers","Все издания"), titles.Select(WireTitle).ToArray());
@@ -387,6 +393,7 @@ public partial class MainScene
         void Read(int index)
         {
             ClearChildren(body);
+            ClearChildren(alternate);
             if (index < 0)
             {
                 viewing(null);
@@ -397,6 +404,26 @@ public partial class MainScene
             var issue = archive[index];
             viewing(issue.Credits?.Letter?.Post);
             if (_simulator.PublishedNewsItem(observer,issue.Source) is not { } source) return;
+            var related = _simulator.ParallelEditions(observer,issue);
+            if (related.Count > 0)
+            {
+                Rule(alternate,Ink,2);
+                BoldLabel(alternate,T("SAME STORY","ОБ ЭТОМ ЖЕ") + "   /   " + MatchDate(issue.Published),18,Burgundy);
+                foreach (var other in related)
+                {
+                    var link = RoomLink(alternate,WireTitle(other.Scope),() =>
+                    {
+                        Browse(other.Scope,other);
+                        desk.GrabFocus();
+                    });
+                    link.Name = "wire-compare-" + (int)other.Scope;
+                    link.SetMeta("source",other.Source.Value.ToString("N"));
+                    link.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+                    link.Alignment = HorizontalAlignment.Left;
+                    link.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+                    EditorialLabel(alternate,WireComment(other),19,Ink);
+                }
+            }
             var text = EditorialLabel(body, MatchDate(source.Date) + "   /   " + ArchiveText(source), 24, Ink);
             text.Name = "wire-report";
             text.SetMeta("source",issue.Source.Value.ToString("N"));
@@ -421,7 +448,7 @@ public partial class MainScene
             RoomLink(proof,T("Check source","К источнику"),()=>OpenArchiveRecord(issue.Source)).Name = "wire-source";
             if (_simulator.ReadPressInquiry(observer,issue) is { } file) PrintInquiry(body,file);
         }
-        void Browse(WireScope scope)
+        void Browse(WireScope scope, WireIssue target = null)
         {
             desk.Select((int)scope);
             follow.SetPressedNoSignal(!wire.Muted.Contains(scope));
@@ -430,14 +457,16 @@ public partial class MainScene
             foreach (var copy in archive) issues.AddItem(Edition(copy));
             issues.Disabled = archive.Length == 0;
             if (issues.Disabled) issues.AddItem("—");
-            Read(archive.Length == 0 ? -1 : 0);
+            int index = target == null ? 0 : Array.IndexOf(archive,target);
+            if (index >= 0 && !issues.Disabled) issues.Select(index);
+            Read(issues.Disabled ? -1 : index);
         }
         void Digest()
         {
             ClearChildren(feed);
             var latest = _simulator.RecommendedPapers(observer).ToArray();
-            var rack = Columns(feed,12);
-            var heading = BoldLabel(rack,T("SUBSCRIPTIONS","ПОДПИСКИ"),18,Burgundy);
+            var heading = BoldLabel(feed,T("SUBSCRIPTIONS","ПОДПИСКИ"),18,Burgundy);
+            var rack = Columns(feed,8);
             heading.Name = "wire-heading";
             heading.AutowrapMode = TextServer.AutowrapMode.Off;
             heading.SizeFlagsHorizontal = SizeFlags.ShrinkBegin;
@@ -448,8 +477,16 @@ public partial class MainScene
                 return;
             }
             var papers = StudyOptions(rack,"wire-digest",T("Latest issues","Свежие выпуски"),
-                latest.Select(i => WireTitle(i.Scope)+"     "+Edition(i)).ToArray());
-            RoomLink(rack,T("Read","Читать"),()=> Browse(latest[papers.Selected].Scope)).Name = "wire-read";
+                latest.Select(i => WireTitle(i.Scope).Split('/')[0].TrimEnd()+"   № "+i.Number).ToArray());
+            void Identify() => papers.TooltipText = WireTitle(latest[papers.Selected].Scope)+"   /   "+Edition(latest[papers.Selected]);
+            Identify();
+            papers.ItemSelected += _ => Identify();
+            RoomLink(rack,T("Read","Читать"),() =>
+            {
+                var copy = latest[papers.Selected];
+                Browse(copy.Scope,copy);
+                desk.GrabFocus();
+            }).Name = "wire-read";
         }
         desk.ItemSelected += i => Browse((WireScope)i);
         issues.ItemSelected += i => Read((int)i);

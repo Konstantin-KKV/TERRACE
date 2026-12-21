@@ -88,7 +88,7 @@ func run() -> void:
     if not await open_paper(): return
     var outlets := []
     var opinions := {}
-    var repeated := false
+    var matched := []
     var digest := node("wire-digest") as OptionButton
     var front := node("read-newspaper") as Button
     if not check(digest != null and digest.item_count == 5 and front.text.ends_with("5"),
@@ -110,13 +110,13 @@ func run() -> void:
             if not check(score in report,"Score missing from actual headline "+report): return
         var headline := wire_headline()
         if opinions.has(headline):
-            repeated = true
+            matched = [scope,opinions[headline][2],headline]
             if not check(opinions[headline][0] == report and opinions[headline][1] != opinion,
                 "Same event should have the same facts and a different interpretation"): return
-        opinions[headline] = [report,opinion]
+        opinions[headline] = [report,opinion,scope]
         if not await capture_folio("02-scope-" + str(scope) + ".png", node("wire-scope")): return
     if not await wire_pick("wire-scope", 3, 5): return
-    if not check(repeated, "No shared result for editorial comparison"): return
+    if not check(matched.size()==3, "No shared result for editorial comparison"): return
     var old_headline := wire_headline()
     var old_text := (node("wire-report") as Label).text
     var follow := node("wire-follow") as CheckButton
@@ -127,7 +127,7 @@ func run() -> void:
     if not check(digest != null and digest.item_count == 4, "Feed did not refresh on unsubscribe"): return
     if not check(front.text.ends_with("4") and outlets[3] not in front.tooltip_text, "Wrong subscription notice"):return
     for i in digest.item_count:
-        if not check(outlets[3] not in digest.get_item_text(i), "Unfollowed club still in the feed"): return
+        if not check(outlets[3].get_slice("/",0).strip_edges() not in digest.get_item_text(i), "Unfollowed club still in the feed"): return
     if not await click("wire-follow", true) or not check(front.text.ends_with("5") and outlets[3] in front.tooltip_text,
         "Resubscribe did not restore the title"):return
     if not await click("wire-follow", true):return
@@ -165,7 +165,26 @@ func run() -> void:
     if not await wire_pick("wire-issue", older, 2): return
     if not check(wire_headline() == old_headline and (node("wire-report") as Label).text == old_text,
         "Opening a dated issue rewrote its report"): return
-    if not await capture_folio("04-august.png", node("wire-scope")) or not await click("wire-source", true): return
+    if not await capture_folio("04-august.png", node("wire-scope")):return
+    if not await wire_pick("wire-scope",matched[0],5) or not await wire_pick("wire-issue",older,2):return
+    var first_opinion := (node("wire-opinion") as Label).text
+    var first_report := (node("wire-report") as Label).text
+    var other := "wire-compare-"+str(matched[1])
+    var related := node(other) as Button
+    var rail := node("news-cuttings")
+    if not check(related != null and rail != null and rail.is_ancestor_of(related)
+        and related.get_meta("source","")==matched[2], "No parallel dated edition"):return
+    if not await capture_folio("04-parallel.png",node("wire-scope")):return
+    if not await click(other,true):return
+    if not check((node("wire-scope") as OptionButton).selected == matched[1] and
+        (node("wire-issue") as OptionButton).selected==older and wire_headline()==matched[2] and
+        (node("wire-report") as Label).text==first_report and (node("wire-opinion") as Label).text!=first_opinion
+        and root.gui_get_focus_owner()==node("wire-scope"),"Comparison changed source, month or lost keyboard focus"):return
+    if not await click("wire-compare-"+str(matched[0]),true) or not check(
+        (node("wire-opinion") as Label).text==first_opinion and await read_pointer_save()==september,
+        "Comparison round trip changed the issue or campaign"):return
+    if not await wire_pick("wire-scope",3,5) or not await wire_pick("wire-issue",older,2):return
+    if not await click("wire-source", true): return
     var record := node("archive-open-document")
     if not check(record != null and record.is_visible_in_tree() and record.get_meta("history_id", "") == old_headline,
         "Archive opened the latest event instead of the selected source"): return

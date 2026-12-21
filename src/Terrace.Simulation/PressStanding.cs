@@ -47,6 +47,16 @@ public sealed partial class CampaignSimulator
         return new(trust,trust-issue.Credibility,current);
     }
 
+    // Looking up a public back issue does not follow the publisher or expose
+    // other articles about the same club. Match the exact event and press date.
+    public IReadOnlyList<WireIssue> ParallelEditions(OrganizationId observer, WireIssue issue)
+    {
+        if (issue == null || _world.Wire is not { } wire || !_world.Organizations.ContainsKey(observer) ||
+            !wire.Issues.Contains(issue) || PublishedNewsItem(observer,issue.Source) == null) return [];
+        return wire.Issues.Where(copy => copy.Source == issue.Source && copy.Published == issue.Published &&
+            copy.Scope != issue.Scope).OrderBy(copy => copy.Scope).ToArray();
+    }
+
     public IReadOnlyList<WireIssue> RecommendedPapers(OrganizationId observer)
     {
         if (_world.Wire == null || !_world.Organizations.ContainsKey(observer)) return [];

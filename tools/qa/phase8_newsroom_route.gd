@@ -53,14 +53,21 @@ func proof(report:Dictionary, tag:String) -> bool:
     var digest := page_item("wire-digest")
     var discussion := find_button("wire-discussion-",true,true)
     var duplicate := page_item("press-clarification")
-    if not check(heading.get_line_count() == 1 and digest.size.y <= 60 and digest.size.x >= 320
-        and heading.get_global_rect().end.x <= digest.get_global_rect().position.x,
+    var scope := page_item("wire-scope")
+    var rack := page_item("news-cuttings")
+    print("GODOT NEWS RAIL ",rack," child=",rack!=null and rack.is_ancestor_of(digest),
+        " line=",heading.get_line_count()," heading=",heading.get_global_rect()," picker=",digest.get_global_rect(),
+        " scope=",scope.get_global_rect()," logical=",root.get_visible_rect().size," display=",root.size)
+    if not await capture_folio(tag+".png",scope):return false
+    if not check(rack != null and rack.is_ancestor_of(digest) and heading.get_line_count() == 1
+        and digest.size.y <= 60 and digest.size.x >= 320
+        and heading.get_global_rect().end.y <= digest.get_global_rect().position.y
+        and scope.get_global_rect().end.x < digest.global_position.x and digest.get_global_rect().end.x <= root.get_visible_rect().end.x,
         "Collapsed digest heading, clipped picker or oversized subscription strip"):return false
     if not check(discussion != null and discussion.visible and duplicate != null and not duplicate.is_visible_in_tree(),
         "Original repeated under its own reprint"):return false
     if not check(discussion.size.y<=80 and discussion.size.x>=320 and discussion.global_position.y -
         credits.global_position.y < 168,"Discussion stretched or pushed past a blank sheet "+str(discussion.get_global_rect())):return false
-    if not await capture_folio(tag+".png",digest):return false
     if not await click_button(discussion) or not check(duplicate.is_visible_in_tree() and text_visible(report.Post.Reply.Byline),
         "Could not read the conversation behind this reprint"):return false
     return await click_button(discussion)

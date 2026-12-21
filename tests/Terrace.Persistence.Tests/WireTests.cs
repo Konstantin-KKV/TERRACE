@@ -74,6 +74,32 @@ public sealed class WireTests
     }
 
     [Fact]
+    public void A_shared_story_keeps_its_original_press_date_and_does_not_change_subscriptions()
+    {
+        var world = CampaignFactory.CreateNewCampaign();
+        var sim = CampaignSimulator.ForLivePilot(world);
+        sim.StartWire();
+        sim.AdvanceTo(August);
+        var owner = world.SelectedOrganizationId!.Value;
+        var shared = world.Wire!.Issues.GroupBy(i => i.Source).First(set => set.Count() > 1)
+            .OrderBy(i => i.Scope).ToArray();
+        var reference = shared[0];
+        var muted = shared[1];
+        sim.SetWireSubscription(muted.Scope,false);
+        sim.AdvanceTo(August.AddMonths(1));
+        var reloaded = Reload(world);
+        var back = new CampaignSimulator(reloaded);
+        var sequence = reloaded.IdentifierSequence;
+        Assert.Equal(shared.Skip(1),back.ParallelEditions(owner,reference));
+        Assert.Contains(reference,back.ParallelEditions(owner,muted));
+        Assert.Empty(back.ParallelEditions(owner,reference with { Published = August.AddMonths(1) }));
+        Assert.Empty(back.ParallelEditions(default,reference));
+        Assert.DoesNotContain(back.RecommendedPapers(owner),i => i.Scope == muted.Scope);
+        Assert.Equal(sequence,reloaded.IdentifierSequence);
+        Assert.Equal(world.Wire.Issues.ToArray(),Reload(reloaded).Wire!.Issues.ToArray());
+    }
+
+    [Fact]
     public void A_mid_month_reload_preserves_the_next_deadline_and_fifty_year_index()
     {
         var world = CampaignFactory.CreateNewCampaign(15);

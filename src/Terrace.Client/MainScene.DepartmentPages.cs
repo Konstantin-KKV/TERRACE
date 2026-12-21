@@ -218,6 +218,11 @@ public partial class MainScene
             }
             _refreshFront += RefreshFixtures;
             RefreshFixtures();
+            // Keep subscription controls alongside the schedule. The clipping
+            // branch above deliberately has neither today's rack nor fixtures.
+            _newsRail = new VBoxContainer { Name = "news-cuttings" };
+            press.AddChild(_newsRail);
+            _putBack.Push(() => _newsRail = null);
             void OpenSupplement(bool internalMail)
             {
                 spread.Hide();
