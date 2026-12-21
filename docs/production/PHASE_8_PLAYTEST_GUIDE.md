@@ -784,3 +784,7 @@ In a Várzea start try Banco Comprido, then Margem de Lá. Open the print-table 
 ### Compare an item
 
 Open a replica after buying the player issue. In the personal shelf, filter to unconfirmed pieces and compare against the player issue. Inspect number, cost, condition and proof. Close and reopen the same item from the filtered list. A dealer sale removes it from comparisons.
+
+### Follow the gift
+
+Donate a used ticket. In group mode fit the room, display the accession, find it in HQ and reload. Return it, repeat the placement, then move it to the exhibition. Open the two pages of earlier moves. Reopen a return receipt and verify the same object is selected on return.

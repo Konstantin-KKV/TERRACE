@@ -825,3 +825,7 @@ The registers have 169 implemented (104 scoped passes and 65 to recheck), 558 pa
 ## Through 25250e5
 
 370 implemented (343 scoped passes and 27 to recheck), 419 partial and one blocked. Next finish the display movement and print inventory checks.
+
+## Through 8fa13d0
+
+374 implemented (347 scoped passes and 27 to recheck), 415 partial and one blocked. Next finish A3 and A2 proofs, then reconcile the item categories.

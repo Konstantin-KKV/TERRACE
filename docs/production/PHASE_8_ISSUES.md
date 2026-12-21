@@ -239,3 +239,4 @@ One fictional pilot has a fully signed cultural and civic print comparison. Othe
 - Dealer supply measures accepted stock by claim over 90 days. It does not simulate all global apparel inventories. Acquisition and verification expenses remain sunk costs.
 - Four regional elevations are fictional. Other regional venues still use existing illustrations. Never use these as documentary images of the cities.
 - Shirt comparisons use catalogue drawings of the two serials and a fixture image on inspection. They do not authenticate a real garment.
+- Item movement is for small eligible objects. Existing banners have a separate wear and restoration trail. Broader marketplace and inheritance work remains separate.
