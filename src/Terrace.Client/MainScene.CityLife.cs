@@ -430,6 +430,152 @@ public partial class MainScene
         ReadPaper(_journalDesk,"career-path");
     }
 
+    // Four fictional club prints. Match a registered ground, never the visitor's
+    // citizenship or even the city name. Two different clubs use Porto Alegre.
+    private sealed record LocalGround(Guid Venue, string Key, int Plate, string En, string Ru);
+    private static readonly LocalGround[] VarzeaPrints =
+    [
+        new(new("73000000-0000-0008-000f-000000000001"),"letters",0,
+            "The night shift hangs its ballot box under the sawtooth roof.",
+            "Ночная смена вешает урну для голосования под зубчатой крышей."),
+        new(new("73000000-0000-0008-000f-000000000002"),"bench",5,
+            "The long bench has a seat for a guest from across the water.",
+            "На длинной скамье оставляют место гостю с другого берега."),
+        new(new("73000000-0000-0008-000f-000000000003"),"ferry",3,
+            "At the ferry landing, two scarves stand in for the riders in the club photo.",
+            "На пристани для клубного снимка вывешивают два шарфа вместо портретов."),
+        new(new("73000000-0000-0008-000f-000000000004"),"ramp",4,
+            "A second signal at the bend lets the back row see the start.",
+            "За поворотом пандуса дублируют сигнал старта для задних рядов.")
+    ];
+
+    // A small screen print on the empty bank. Coordinates are in the printer's
+    // 300 by 100 plate, with the caption and pointer targets outside the print.
+    private static void MountLocalPrint(Control frame, LocalGround ground)
+    {
+        frame.SetMeta("local_print",ground.Key);
+        frame.SetMeta("local_venue",ground.Venue.ToString("D"));
+        // PrintPhoto already hooks resize on this exact frame.
+        frame.Draw += () =>
+        {
+            var s = MathF.Min((frame.Size.X-24)*.46f/300f,(frame.Size.Y-16)*.5f/100f);
+            if (s < .55f) return;
+            Vector2 Point(float x,float y) => new(frame.Size.X-14+(x-300)*s,9+y*s);
+            var paper = new Color("e9d8b8");
+            var ink = new Color("202527");
+            var red = new Color("9c282c");
+            void Stroke(float x,float y,float end,float top,float weight=2) =>
+                frame.DrawLine(Point(x,y),Point(end,top),ink,weight*s,true);
+            void Tile(float x,float y,float w,float h,Color colour) =>
+                frame.DrawRect(new Rect2(Point(x,y),new Vector2(w,h)*s),colour);
+            Tile(2,5,297,94,new Color("11111188"));
+            Tile(0,0,296,95,paper);
+            Tile(7,7,5,81,red);
+            for (int i=0;i<8;i++) Tile(282,9+i*10,6,6,ink);
+            Stroke(21,83,275,83,3);
+            // The common ink edge and ticket teeth surround a different elevation.
+            switch (ground.Key)
+            {
+                case "letters":
+                    for (int x=25;x<260;x+=61)
+                    {
+                        Stroke(x,45,x+55,15,4);
+                        Stroke(x+55,15,x+55,43,4);
+                        Tile(x,46,57,36,ink);
+                        for (int i=0;i<4;i++) Tile(x+4+i*13,50,10,12,paper);
+                        for (int i=0;i<4;i++) Stroke(x+32+i*5,39,x+32+i*5,34-i*3);
+                    }
+                    Tile(103,64,28,18,red);
+                    Tile(109,68,16,2,paper);
+                    break;
+                case "bench":
+                    Stroke(24,18,270,18,5);
+                    for (int x=31;x<265;x+=46)
+                    {
+                        Stroke(x,21,x,72,3);
+                        Stroke(x,22,x+22,37);
+                        Stroke(x+22,37,x+44,22);
+                        Stroke(x,37,x+44,37);
+                    }
+                    Tile(44,48,202,9,red);
+                    Tile(40,61,210,6,ink);
+                    for (int x=48;x<246;x+=47) Tile(x,67,6,15,ink);
+                    for (int y=70;y<=78;y+=4) Stroke(22,y,270,y,1);
+                    break;
+                case "ferry":
+                    Stroke(23,39,69,21,4);
+                    Stroke(68,21,124,39,4);
+                    Tile(30,40,87,27,ink);
+                    for (int x=38;x<104;x+=18) Tile(x,44,12,10,paper);
+                    for (int x=35;x<120;x+=25) Tile(x,66,5,15,ink);
+                    Stroke(115,34,258,23);
+                    for (int x=134;x<=155;x+=21)
+                    {
+                        Tile(x,32,14,34,x==134 ? ink : red);
+                        Tile(x,57,14,3,paper);
+                        for (int i=0;i<5;i++) Tile(x+i*3,66,1,4,ink);
+                    }
+                    Tile(194,47,51,13,ink);
+                    Tile(208,39,9,9,ink);
+                    Stroke(179,61,190,71,4);
+                    Stroke(190,71,246,71,4);
+                    Stroke(246,71,260,61,4);
+                    for (int x=127;x<257;x+=32) Stroke(x,77,x+22,77);
+                    break;
+                case "ramp":
+                    Tile(222,14,46,68,ink);
+                    Tile(232,36,26,46,paper);
+                    for (int i=0;i<=6;i++)
+                    {
+                        Stroke(33+i*31,35+i*4,33+i*31,47+i*4);
+                        Stroke(33+i*31,34-i*3,33+i*31,46-i*3);
+                    }
+                    for (int i=0;i<2;i++)
+                    {
+                        Stroke(30,35+i*12,232,15+i*12,i==0?2:4);
+                        Stroke(30,35+i*12,267,67+i*12,i==0?2:4);
+                    }
+                    for (int i=0;i<2;i++)
+                    {
+                        var x = 28+i*107;
+                        var y = 16+i*21;
+                        Tile(x,y,21,12,red);
+                        Tile(x+3,y+5,14,2,paper);
+                        Stroke(x,y+12,x,y+21);
+                    }
+                    break;
+            }
+        };
+    }
+
+    private void GroundNeighbourhood(VBoxContainer board, CitySession room)
+    {
+        if (room.Activity is not (CityActivity.PrintTable or CityActivity.Training)) return;
+        var club = _world.Clubs[_world.Organizations[room.Group].ClubId];
+        if (club.HomeVenueId is not { } home || !_world.Venues.TryGetValue(home,out var stadium)
+            || !_world.Cities.TryGetValue(stadium.CityId,out var town) || town.Name != room.City
+            || VarzeaPrints.FirstOrDefault(p => p.Venue == home.Value) is not { } print) return;
+        var title = club.Name+"   /   "+stadium.Name;
+        var story = OverviewLabel(board,title+"   ·   "+BiographyText(print.En,print.Ru),18,Ink);
+        story.Name = "city-ground-note";
+        story.SetMeta("venue",home.Value.ToString("D"));
+        if (room.Activity == CityActivity.Training) return;
+        var sessions = _simulator.CityCalendar(room.Group,14).Where(s => s.Activity==CityActivity.Training &&
+            s.Venue==home.Value && s.City==room.City && s.Day>=room.Day).ToArray();
+        if ((sessions.FirstOrDefault(s => s.Block==null) ?? sessions.FirstOrDefault()) is not { } next) return;
+        var reason = next.Block is { } why ? CityReason(why) :
+            BiographyText($"Free places {next.Capacity-next.Crew.Count}",$"Свободно {next.Capacity-next.Crew.Count}");
+        var link = SeasonLink(board,ActivityTitle(next.Activity)+"   /   "+MatchDate(next.Day)+"   ·   "+reason,
+            "city-ground-date",() =>
+            {
+                _cityHost = next.Group;
+                _townFilter = next.Activity;
+                _visitDate = next.Day;
+                ReadPaper(_journalDesk,"city-life");
+            });
+        link.SetMeta("day",next.Day.ToString("yyyy-MM-dd",System.Globalization.CultureInfo.InvariantCulture));
+    }
+
     private void PlaceBoard(VBoxContainer desk,VBoxContainer photo,CitySession date,CityVisit recent)
     {
         if (date.Block is CityBlock.WrongCity or CityBlock.Closed or CityBlock.Dissolved or
@@ -477,6 +623,7 @@ public partial class MainScene
             header.SetMeta("kind",file.Kind.ToString());
             header.SetMeta("capacity",room.Capacity);
             header.SetMeta("visits",file.Visits.Count);
+            GroundNeighbourhood(board,room);
             if (date.Activity == CityActivity.ClubShop)
             {
                 var operatorLabel = OverviewLabel(board,T("Club members’ trust","Общество пайщиков клуба"),18,Ink);
@@ -642,11 +789,14 @@ public partial class MainScene
                     lastEntry.Activity == date.Activity ? lastEntry : null;
                 var tenancy = recent == null ? date.Tenancy : recent.Tenancy;
                 var fit = tenancy is { } lease ? _world.HeadquartersImprovementOf(lease) : null;
+                var ground = date.Activity == CityActivity.Training
+                    ? VarzeaPrints.FirstOrDefault(p=>p.Venue == (recent?.Venue ?? date.Venue)) : null;
                 var art = date.Activity switch
                 {
                     CityActivity.SupportersPub => PhaseSixArt.Environment("meeting-room"),
                     CityActivity.ClubShop => PhaseSixArt.Environment("02-established"),
                     CityActivity.Square => TerraceKitArt.Photo("world_station_hall"),
+                    CityActivity.Training when ground != null => StandSectionProof.GroundPhoto(StandSectionProof.Venues[ground.Plate]),
                     CityActivity.Training => StandSectionProof.GroundPhoto(StandSectionProof.ForFixture(recent?.Venue ?? date.Venue)),
                     CityActivity.Exhibition => PhaseSixArt.Environment("gallery"),
                     _ when fit != null && fit.ReadyOn <= date.Day => PhaseSixArt.Environment("print-workshop"),
@@ -655,8 +805,10 @@ public partial class MainScene
                     _ when date.Place == "a back room of the station cafe" => TerraceKitArt.Photo("world_station_hall"),
                     _ => TerraceKitArt.Photo("hq_native")
                 };
-                var photo = MemberPrint(desk,"local-activity",art,LongDate(date.Day) + "    /    " + owner.Name,
-                    SessionName(date),212,34);
+                var groundCaption = LongDate(date.Day) + "    /    " + owner.Name;
+                if (ground != null && art != null) groundCaption += BiographyText("    /    Club print","    /    Клубная графика");
+                var photo = MemberPrint(desk,"local-activity",art,groundCaption,SessionName(date),212,34);
+                if (ground != null) MountLocalPrint(photo.GetParent<Control>(),ground);
                 EditorialLabel(desk,FiledPlace(recent?.Place ?? date.Place),25,Ink).Name="city-visit-place";
                 PlaceBoard(desk,photo,date,recent);
                 if (date.Activity == CityActivity.ClubShop && TerraceKitArt.Active &&

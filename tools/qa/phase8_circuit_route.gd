@@ -67,6 +67,8 @@ func run() -> void:
     var salvador:=OS.get_cmdline_user_args().has("--tile")
     var ferry:=OS.get_cmdline_user_args().has("--ferry")
     if brazil:
+        # Both bank and ferry clubs play in Porto Alegre.
+        other = other or ferry
         target="Pelotas" if lower else "Salvador" if salvador else "Porto Alegre" if other else "São Paulo"
         alias="Пелотас" if lower else "Салвадор" if salvador else "Порту-Алегри" if other else "Сан-Паулу"
     var carmel:=OS.get_cmdline_user_args().has("--carmel")
@@ -728,6 +730,43 @@ func calendar_member(loaded:Dictionary,person:String)->bool:
     return check(final.PersonalCareer==after.PersonalCareer and final.Seasons==after.Seasons and
         final.CircuitOrigin==origin,"Regional history lost on reload")
 
+func ground_print(team: String) -> bool:
+    var teams := ["Tipo Móvel","Banco Comprido","Margem de Lá","Mãos na Grade"]
+    var blocks := ["letters","bench","ferry","ramp"]
+    var grounds := ["Pátio das Letras","Cais da Cal","Parque da Balsa","Largo da Oficina"]
+    var i := teams.find(team)
+    var before := await read_pointer_save()
+    var home := "73000000-0000-0008-000f-00000000000"+str(i+1)
+    if i<0 or not await click("city-place-open",true):return false
+    for frame in 5: await process_frame
+    var line := named_control("city-ground-note") as Label
+    var training := find_button("city-ground-date",true)
+    if not check(line!=null and line.is_visible_in_tree() and grounds[i] in line.text
+        and line.get_meta("venue","")==home and training!=null and not training.disabled,
+        "Posting was for another club or has no training link"):return false
+    var date: String=training.get_meta("day","")
+    if not await capture_folio("10a-ground.png",line) or not await click("city-ground-date",true):return false
+    for frame in 5: await process_frame
+    var print_frame := named_control("local-activity") as Control
+    var list := named_control("city-calendar") as ItemList
+    var selector := named_control("city-type") as OptionButton
+    var attend := find_button("city-attend",true)
+    if not check(print_frame!=null and print_frame.get_meta("local_print","")==blocks[i]
+        and print_frame.get_meta("local_venue","")==home and not print_frame.has_meta("illustration")
+        and list!=null and list.get_selected_items().size()==1 and selector.selected==2
+        and list.get_item_text(list.get_selected_items()[0]).begins_with(date.substr(8,2)+"."+date.substr(5,2))
+        and attend!=null and attend.disabled and before==await read_pointer_save(),
+        "Wrong ground, unexpected charge, date jump or admission"):return false
+    if not await capture_folio("10b-elevation.png",print_frame):return false
+    selector.select(1)
+    selector.item_selected.emit(1)
+    for frame in 5:await process_frame
+    var back := named_control("local-activity") as Control
+    if not check(back!=null and not back.has_meta("local_print") and before==await read_pointer_save(),
+        "Print outlived its venue or the visit was booked early"):return false
+    print("CITY PRINT ",team," ",grounds[i]," ",blocks[i]," ",date)
+    return true
+
 func proof_table(rs:bool,alb:bool,paired:bool,team:String="")->bool:
     var one:="Srpski" if rs else "Shqip"
     var two:="Magyar" if rs else "Italiano" if alb else "Srpski"
@@ -798,7 +837,9 @@ func proof_table(rs:bool,alb:bool,paired:bool,team:String="")->bool:
     if not await click("self-commit",true):return false
     for i in 5:
         if not await click("campaign-advance-day",true):return false
-    if not await click("read-city-life",true) or not await click("city-attend",true):return false
+    if not await click("read-city-life",true):return false
+    if brazil and OS.get_cmdline_user_args().has("--ground-print") and not await ground_print(team):return false
+    if not await click("city-attend",true):return false
     var label:=named_control("city-context") as Label
     var pick:=find_button("city-oral-CoEdited" if paired else "city-oral-Parallel",true)
     if not check(label!=null and source in label.text and pick!=null and
