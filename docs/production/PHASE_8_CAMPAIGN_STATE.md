@@ -601,3 +601,7 @@ The registers have 169 implemented (104 scoped passes and 65 to recheck), 558 pa
 ## Through dc23637
 
 289 implemented (250 scoped passes and 39 to recheck), 500 partial and one blocked. 40 persistence, 14 simulation, 19 observer and 8 native checks passed on the crew changes. Across builds 666 stored pairs with 4,966 captures. The 055a09a recovery passed 1,914 tests. Next bind group capacity to active premises.
+
+## Through d14062d
+
+290 implemented (251 scoped passes and 39 to recheck), 499 partial and one blocked. 54 focused and 19 observer checks plus six final native journeys. 668 recorded pairs, 4,974 captures. Next verify an optional faster proof using a rented or fitted room.
