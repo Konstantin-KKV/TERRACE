@@ -51,7 +51,9 @@ public partial class MainScene
         SetAvailability(_goodsButton, last == null && !group.Members.Values.Any(WorldState.IsCurrentMember)
             ? BiographyText("A current member must sign the proof.","Подписать макет может только участник группы.") : null);
         _goodsButton.Text = BiographyText("Club goods", "Атрибутика") +
-            (last == null ? "" : last.Open ? $"   ·   {last.Received}/{last.Quantity}"
+            (last == null ? "" : last.Awaiting ? BiographyText(
+                $" · {Money(last.Outstanding)} by {MatchDate(last.Deposit.Due)}",
+                $" · доплата {Money(last.Outstanding)} по {MatchDate(last.Deposit.Due)}") : last.Open ? $"   ·   {last.Received}/{last.Quantity}"
                 : BiographyText($"   ·   in stock {last.Stock}", $"   ·   в наличии {last.Stock}"));
     }
 
@@ -144,6 +146,9 @@ public partial class MainScene
         var finish=new CheckButton { Name="goods-finish",Visible=false,CustomMinimumSize=new Vector2(0,44) };
         finish.AddThemeFontSizeOverride("font_size",19);
         left.AddChild(finish);
+        var deposit=new CheckButton { Name="goods-deposit",Visible=false,CustomMinimumSize=new Vector2(0,44) };
+        deposit.AddThemeFontSizeOverride("font_size",19);
+        left.AddChild(deposit);
         var source = OverviewLabel(left,"",20,TerraceDesign.Text);
         source.Name = "goods-source";
         var rights = OverviewLabel(left,T("Local campaign only. A copy conveys no artwork or distribution rights.",
@@ -202,6 +207,10 @@ public partial class MainScene
         details.Name = "goods-details";
         var summary = BoldLabel(paper,"",21,Burgundy);
         summary.Name = "goods-status";
+        var settle=Key(paper,"settle",T("Review balance","Проверить доплату"));
+        var balanceReceipt=Key(shelf,"balance",T("Final payment","Чек доплаты"));
+        bool settling=false;
+        decimal balance=0;
         var controls = Columns(paper,8);
         var back = Key(controls,"back",T("Back","Назад"));
         var review = Key(controls,"review",T("Review order","Проверить заказ"));
@@ -228,6 +237,9 @@ public partial class MainScene
         void Draw(bool locked)
         {
             reviewing = locked;
+            if (!locked) settling=false;
+            settle.Visible=deposit.Visible=balanceReceipt.Visible=false;
+            deposit.Disabled=locked;
             create.Visible = !personal && !drafting && versions.Count > 0 && makers.Count > 0 && !locked;
             projects.Visible = drafting && !locked;
             projects.Text = active == null ? T("Drafts","Черновики") : T($"Drafts · r{active.Number}",$"Черновики · r{active.Number}");
@@ -280,6 +292,18 @@ public partial class MainScene
                     }
                 }
                 else finish.SetPressedNoSignal(false);
+                deposit.Visible=count>=3 && offer.Rate!=null;
+                if (!deposit.Visible) deposit.SetPressedNoSignal(false);
+                else
+                {
+                    mount.CustomMinimumSize=new Vector2(0,finish.Visible ? 308 : 360);
+                    var initial=Money(rate.Total(1));
+                    var rest=Money(rate.Unit*(count-1));
+                    var due=MatchDate(_world.CurrentDate.AddDays(GoodsDeposit.Days));
+                    deposit.Text=T($"Deposit {initial} · pay {rest} by {due}",$"Аванс {initial} · доплатить {rest} по {due}");
+                    if (deposit.ButtonPressed)
+                        offer=_simulator.QuoteGoods(group.Id,image,count,finish.ButtonPressed,true);
+                }
                 checkedOrder = locked ? offer : null;
                 checkedTemplate = locked && active?.Proof == image && active.Quantity == count ? active.Ticket : null;
                 var ready = OverviewDate(_world.CurrentDate.AddDays(rate.Days(count)));
@@ -290,11 +314,22 @@ public partial class MainScene
                 details.Text = GoodsMaterial(type) + T($" {material} · labour {work} · setup {start}\n{rate.DailyCapacity}/day · ready {ready} · setup and finished items are final.",
                     $" {material} · работа {work} · запуск {start}\nЗа день — {rate.DailyCapacity} шт. Срок — {ready}. Возврат только за неготовые вещи.");
                 summary.Text = T($"Total {total}   /   cash left {Money(offer.CashAfter)}", $"Итого {total}   /   в кассе останется {Money(offer.CashAfter)}");
+                if (offer.Deposit is { } hold)
+                {
+                    var due=MatchDate(hold.Due);
+                    var latest=MatchDate(hold.Due.AddDays(rate.Days(count)));
+                    details.Text=T($"Total {total} · setup {start} retained · {rate.DailyCapacity}/day after payment.\nPay by {due} inclusive or get {Money(rate.Unit)} back. Ready by {latest}.",
+                        $"Всего {total} · невозвратная плата за запуск {start}. После оплаты {rate.DailyCapacity} шт. в день.\nСрок по {due} включительно, иначе вернётся {Money(rate.Unit)}. Готовность до {latest}.");
+                    summary.Text=T($"Now {Money(rate.Total(1))} · cash left {Money(offer.CashAfter)}",
+                        $"Сейчас {Money(rate.Total(1))} · останется {Money(offer.CashAfter)}");
+                }
                 if (offer.Limit != GoodsLimit.None) summary.Text = type == GoodsKind.Cover && issues.Count == 0
                     ? T("Publish a fanzine before ordering its jacket.", "Сначала выпустите номер фанзина.") : GoodsBlock(offer.Limit);
                 review.Disabled = offer.Limit != GoodsLimit.None || !agree.ButtonPressed;
                 review.Text = T("Review order","Проверить заказ");
-                confirm.Text = T($"Pay {total} from club funds",$"Оплатить из кассы · {total}");
+                confirm.Text = offer.Deposit!=null ?
+                    T($"Pay deposit {Money(rate.Total(1))}",$"Внести аванс {Money(rate.Total(1))}") :
+                    T($"Pay {total} from club funds",$"Оплатить из кассы · {total}");
             }
             else
             {
@@ -342,6 +377,7 @@ public partial class MainScene
                 }
                 else
                 {
+                    balanceReceipt.Visible=!locked && job.Deposit?.Paid!=null;
                     stopping = job.Returnable;
                     review.Visible = !locked && job.Open;
                     review.Text = T("Stop remaining work","Снять остаток с печати");
@@ -349,6 +385,26 @@ public partial class MainScene
                     details.Text = GoodsTerms(job);
                     summary.Text = job.Open ? T($"If stopped now · refund {Money(stopping)}", $"При отмене сейчас вернётся {Money(stopping)}")
                         : T($"Net production cost {Money(job.NetCost)}", $"Затраты на тираж {Money(job.NetCost)}");
+                    if (job.Awaiting)
+                    {
+                        balance=job.Outstanding;
+                        var funds=_world.Organizations[job.Owner].Cash;
+                        settle.Visible=!locked;
+                        settle.Disabled=funds<balance;
+                        var ready=MatchDate(_world.CurrentDate.AddDays(rate.Days(job.Quantity)));
+                        settle.Text=T($"Review balance {Money(balance)} · ready {ready}",
+                            $"Проверить доплату {Money(balance)} · готовность {ready}");
+                        review.Text=T("Cancel hold","Отменить бронь");
+                        if (settling)
+                        {
+                            confirm.Text=T($"Pay balance {Money(balance)}",$"Доплатить {Money(balance)}");
+                            summary.Text=T($"Cash left {Money(funds-balance)} · ready {ready}",
+                                $"Останется {Money(funds-balance)} · готовность {ready}");
+                        }
+                        else if (funds<balance)
+                            summary.Text=T($"Short {Money(balance-funds)} · refund {Money(stopping)}",
+                                $"Не хватает {Money(balance-funds)} · возврат {Money(stopping)}");
+                    }
                 }
             }
             var original = _simulator.GetStandDesign(image.Design);
@@ -416,6 +472,8 @@ public partial class MainScene
             else if (selectedProof.Fixture is { } match) OpenMatchday(match);
         };
         receipt.Pressed += () => Archive(Job().Receipt);
+        balanceReceipt.Pressed += () => Archive(Job().Deposit.Paid.Record);
+        settle.Pressed += () => { settling=true; Draw(true); back.GrabFocus(); };
         refund.Pressed += () => Archive(Job().Stop.Record);
         transfer.Pressed += () => Archive(Job().Sale.Record);
         artwork.ItemSelected += _ =>
@@ -428,13 +486,21 @@ public partial class MainScene
         foreach (var picker in new[]{artwork,kind,large,quantity,field,band,fixture,issue,maker})
             picker.ItemSelected += _ => { agree.SetPressedNoSignal(false); Draw(false); };
         title.TextChanged += _ => { agree.SetPressedNoSignal(false); Draw(false); };
+        deposit.Toggled += _ => { agree.SetPressedNoSignal(false); Draw(false); };
         finish.Toggled += _ => { agree.SetPressedNoSignal(false); Draw(false); };
         agree.Toggled += _ => Draw(false);
         index.ItemSelected += _ => Draw(false);
-        create.Pressed += () => { finish.SetPressedNoSignal(false); drafting = true; agree.SetPressedNoSignal(false); Draw(false); artwork.GrabFocus(); };
+        create.Pressed += () => { deposit.SetPressedNoSignal(false); finish.SetPressedNoSignal(false); drafting = true; agree.SetPressedNoSignal(false); Draw(false); artwork.GrabFocus(); };
         orders.Pressed += () => { drafting = false; Draw(false); index.GrabFocus(); };
         review.Pressed += () => { Draw(true); back.GrabFocus(); };
-        back.Pressed += () => { Draw(false); review.GrabFocus(); };
+        void BackToTerms()
+        {
+            bool pay=settling;
+            Draw(false);
+            if (pay && settle.Visible && !settle.Disabled) settle.GrabFocus();
+            else review.GrabFocus();
+        }
+        back.Pressed += BackToTerms;
         confirm.Pressed += () =>
         {
             if (!reviewing) return;
@@ -443,6 +509,7 @@ public partial class MainScene
             {
                 if (drafting) id = _simulator.CommissionGoods(checkedOrder,agree.ButtonPressed,checkedTemplate).Id;
                 else if (personal) { _simulator.BuyCounterCopy(checkedSale); id = checkedSale.Run; }
+                else if (settling) id = _simulator.SettleGoods(Job().Id,balance).Id;
                 else id = _simulator.StopGoods(Job().Id,stopping).Id;
             }
             catch (InvalidOperationException)
@@ -462,7 +529,7 @@ public partial class MainScene
             if (e is not InputEventKey { Pressed: true, Echo: false, Keycode: Godot.Key.Escape }) return;
             window.SetInputAsHandled();
             if (closeProjects != null) { closeProjects(); return; }
-            if (reviewing) { Draw(false); review.GrabFocus(); }
+            if (reviewing) BackToTerms();
             else Close();
         };
         Draw(false);

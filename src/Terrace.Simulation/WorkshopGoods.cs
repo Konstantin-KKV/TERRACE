@@ -4,16 +4,16 @@ namespace Terrace.Simulation;
 
 public enum GoodsLimit { None, Account, Proof, Quantity, Signature, Busy, Funds, Bench }
 public sealed record GoodsOffer(OrganizationId Owner, GoodsProof Proof, int Quantity, GoodsLimit Limit, DateOnly OrderedOn,
-    GoodsRate? Rate = null, decimal CashAfter = 0, Guid? PreviousOrder = null, GoodsBench? Bench = null);
+    GoodsRate? Rate = null, decimal CashAfter = 0, Guid? PreviousOrder = null, GoodsBench? Bench = null, GoodsDeposit? Deposit = null);
 public sealed record CounterOffer(Guid Run, CharacterId Buyer, Guid Item, decimal Price, DateOnly On, decimal CashAfter);
 
 public sealed partial class CampaignSimulator
 {
-    public GoodsOffer QuoteGoods(OrganizationId owner, GoodsProof proof, int quantity, bool finish=false)
+    public GoodsOffer QuoteGoods(OrganizationId owner, GoodsProof proof, int quantity, bool finish=false, bool deposit=false)
     {
         GoodsOffer Block(GoodsLimit limit) => new(owner, proof, quantity, limit, _world.CurrentDate);
         if (!IsPlayerControlled(owner)) return Block(GoodsLimit.Account);
-        if (quantity is not (1 or 3 or 6 or 12)) return Block(GoodsLimit.Quantity);
+        if (quantity is not (1 or 3 or 6 or 12) || deposit && quantity<3) return Block(GoodsLimit.Quantity);
         var group = GetOrganization(owner);
         if (!_world.ValidGoodsSubject(owner, proof, _world.CurrentDate) ||
             !_world.StandDesigns.Any(d => d.OwnerId == owner && d.Id == proof.Design &&
@@ -33,15 +33,18 @@ public sealed partial class CampaignSimulator
             if (sorted.Days(quantity)>=rate.Days(quantity)) return Block(GoodsLimit.Bench);
             rate=sorted;
         }
-        var left = group.Cash - rate.Total(quantity);
+        if (_world.CurrentDate.DayNumber+rate.Days(quantity)+(deposit ? GoodsDeposit.Days : 0)>DateOnly.MaxValue.DayNumber)
+            return Block(GoodsLimit.Quantity);
+        var hold=deposit ? new GoodsDeposit(_world.CurrentDate.AddDays(GoodsDeposit.Days)) : null;
+        var left = group.Cash - rate.Total(deposit ? 1 : quantity);
         var limit = previous?.Open == true ? GoodsLimit.Busy : left < 0 ? GoodsLimit.Funds : GoodsLimit.None;
-        return new(owner, proof, quantity, limit, _world.CurrentDate, rate, left, previous?.Id,bench);
+        return new(owner, proof, quantity, limit, _world.CurrentDate, rate, left, previous?.Id,bench,hold);
     }
 
     public GoodsRun CommissionGoods(GoodsOffer reviewed, bool privateUseConfirmed, EventId? template = null)
     {
         if (!privateUseConfirmed || reviewed.Limit != GoodsLimit.None ||
-            reviewed != QuoteGoods(reviewed.Owner, reviewed.Proof, reviewed.Quantity,reviewed.Bench!=null))
+            reviewed != QuoteGoods(reviewed.Owner, reviewed.Proof, reviewed.Quantity,reviewed.Bench!=null,reviewed.Deposit!=null))
             throw new InvalidOperationException("Review the current proof, budget and private-use permission first.");
         if (template is { } ticket &&
             (_world.WorkshopProjects.SingleOrDefault(e => e.Ticket == ticket) is not { } draft ||
@@ -52,7 +55,7 @@ public sealed partial class CampaignSimulator
         var source = GetRevision(GetStandDesign(proof.Design), proof.Revision);
         var group = GetOrganization(reviewed.Owner);
         var job = new GoodsRun(_world.NextDeterministicGuid(), group.Id, proof, reviewed.Quantity, reviewed.Rate!,
-            _world.CurrentDate, true, _world.NextDeterministicGuid(), default, Array.Empty<GoodsDelivery>()) { Template = template, Bench=reviewed.Bench };
+            _world.CurrentDate, true, _world.NextDeterministicGuid(), default, Array.Empty<GoodsDelivery>()) { Template = template, Bench=reviewed.Bench, Deposit=reviewed.Deposit };
         _world.Organizations[group.Id] = group with { Cash = reviewed.CashAfter };
         _world.Transactions.Add(new(job.Debit, job.OrderedOn, -job.NetCost, group.Id.Value.ToString(),
             job.Voucher, GoodsRun.Cost));
@@ -63,6 +66,25 @@ public sealed partial class CampaignSimulator
         return job;
     }
 
+    public GoodsRun SettleGoods(Guid run,decimal reviewedAmount)
+    {
+        int index=_world.GoodsRuns.FindIndex(r=>r.Id==run);
+        if (index<0 || _world.GoodsRuns[index] is not { Awaiting:true, Deposit:{ } hold } job ||
+            !IsPlayerControlled(job.Owner) || _world.CurrentDate>hold.Due ||
+            reviewedAmount!=job.Outstanding || reviewedAmount<=0 ||
+            GetOrganization(job.Owner) is not { } group || group.Cash<reviewedAmount)
+            throw new InvalidOperationException("Review the balance, owner and current payment deadline.");
+        var debit=_world.NextDeterministicGuid();
+        _world.Organizations[group.Id]=group with { Cash=group.Cash-reviewedAmount };
+        _world.Transactions.Add(new(debit,_world.CurrentDate,-reviewedAmount,group.Id.Value.ToString(),
+            job.Voucher,GoodsRun.Cost));
+        var entry=RecordInternal(group,GoodsRun.Final,$"Balance paid · {job.Proof.Caption} × {job.Quantity}.",
+            null,job.BalanceLinks(debit));
+        var next=job with {Deposit=hold with {Paid=new(_world.CurrentDate,reviewedAmount,debit,entry.Id)}};
+        _world.GoodsRuns[index]=next;
+        return next;
+    }
+
     // Only unfinished orders are scheduled when an advance starts. Clock advances,
     // interrupted play and resumes all create exactly one lot per working date.
     private void DeliverGoods(List<int> queue, DateOnly on)
@@ -71,6 +93,14 @@ public sealed partial class CampaignSimulator
         {
             int index = queue[i];
             var job = _world.GoodsRuns[index];
+            if (job.Awaiting)
+            {
+                if (on<=job.Deposit!.Due) { i++; continue; }
+                // No automatic debit. A hold expires on the morning after its last valid day.
+                ReturnGoods(index,job,job.Returnable);
+                queue.RemoveAt(i);
+                continue;
+            }
             int quantity = Math.Min(job.Rate.DailyCapacity, job.Quantity - job.Received);
             var items = Array.AsReadOnly(Enumerable.Range(0, quantity).Select(_ => _world.NextDeterministicGuid()).ToArray());
             var record = AddRestrictedHistory(GoodsRun.Delivered, $"Delivered · {job.Proof.Caption} × {quantity}.",
@@ -89,6 +119,11 @@ public sealed partial class CampaignSimulator
         if (index < 0 || _world.GoodsRuns[index] is not { Open: true } job ||
             !IsPlayerControlled(job.Owner) || job.Returnable != reviewedReturn)
             throw new InvalidOperationException("Check the outstanding work and refund before stopping the run.");
+        return ReturnGoods(index,job,reviewedReturn);
+    }
+
+    private GoodsRun ReturnGoods(int index,GoodsRun job,decimal reviewedReturn)
+    {
         var group = GetOrganization(job.Owner);
         var credit = _world.NextDeterministicGuid();
         _world.Organizations[group.Id] = group with { Cash = group.Cash + reviewedReturn };

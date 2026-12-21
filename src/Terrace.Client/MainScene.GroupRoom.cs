@@ -409,6 +409,19 @@ public partial class MainScene
                 return;
             }
         }
+        if (_simulator.IsPlayerControlled(organization.Id) &&
+            _world.GoodsRuns.LastOrDefault(r=>r.Owner==organization.Id) is { Awaiting:true } printHold)
+        {
+            var due=MatchDate(printHold.Deposit.Due);
+            var amount=Money(printHold.Outstanding);
+            Button reminder=null;
+            reminder=RoomLink(minutes,BiographyText($"Print balance {amount} · due {due}",
+                $"Доплата за тираж {amount} · по {due}"),()=>OpenGoods(reminder,false,printHold.Id));
+            reminder.Name="hq-goods-balance";
+            reminder.TooltipText=GoodsTerms(printHold);
+            reminder.AutowrapMode=TextServer.AutowrapMode.WordSmart;
+            reminder.SizeFlagsHorizontal=SizeFlags.ExpandFill;
+        }
         BuildPriorityStrip(minutes, organization, item, upcoming);
         if (_rentPriority == organization.Id)
             BuildRentPriority(minutes, organization);

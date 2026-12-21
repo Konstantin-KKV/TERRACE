@@ -53,6 +53,12 @@ public sealed record GoodsBench(HeadquartersDecisionId Tenancy,HeadquartersImpro
     };
 }
 
+public sealed record GoodsBalance(DateOnly On, decimal Amount, Guid Debit, EventId Record);
+public sealed record GoodsDeposit(DateOnly Due, GoodsBalance? Paid=null)
+{
+    public const int Days=3;
+}
+
 public sealed record GoodsDelivery(DateOnly On, IReadOnlyList<Guid> Items, EventId Record);
 public sealed record GoodsCancellation(DateOnly On, decimal Returned, Guid Credit, EventId Record);
 public sealed record GoodsSale(DateOnly On, CharacterId Buyer, Guid Item, decimal Price,
@@ -71,12 +77,19 @@ public sealed record GoodsRun(Guid Id, OrganizationId Owner, GoodsProof Proof, i
     public EventId? Template { get; init; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public GoodsBench? Bench { get; init; }
+    public const string Final="GoodsSettled";
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public GoodsDeposit? Deposit { get; init; }
     [JsonIgnore] public int Received => Lots.Sum(l => l.Items.Count);
     [JsonIgnore] public int Stock => Received - (Sale == null ? 0 : 1);
     [JsonIgnore] public bool Open => Stop == null && Received < Quantity;
-    [JsonIgnore] public DateOnly Ready => OrderedOn.AddDays(Rate.Days(Quantity));
-    [JsonIgnore] public decimal Returnable => Open ? (Quantity - Received) * Rate.Unit : 0;
-    [JsonIgnore] public decimal NetCost => Rate.Total(Quantity) - (Stop?.Returned ?? 0);
+    [JsonIgnore] public bool Awaiting => Deposit is { Paid:null } && Stop==null;
+    [JsonIgnore] public DateOnly Start => Deposit?.Paid?.On ?? Deposit?.Due ?? OrderedOn;
+    [JsonIgnore] public DateOnly Ready => Start.AddDays(Rate.Days(Quantity));
+    [JsonIgnore] public decimal Initial => Deposit==null ? Rate.Total(Quantity) : Rate.Total(1);
+    [JsonIgnore] public decimal Outstanding => Awaiting ? Rate.Total(Quantity)-Initial : 0;
+    [JsonIgnore] public decimal Returnable => Open ? (Awaiting ? 1 : Quantity-Received)*Rate.Unit : 0;
+    [JsonIgnore] public decimal NetCost => Initial+(Deposit?.Paid?.Amount ?? 0)-(Stop?.Returned ?? 0);
 
     // Keep the approved caption and dimensions bound to the private voucher. Avoid copying
     // player lettering into counterparty labels or using locale-dependent money strings.
@@ -86,7 +99,8 @@ public sealed record GoodsRun(Guid Id, OrganizationId Owner, GoodsProof Proof, i
         {
             var p = Proof;
             var caption = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(p.Caption)));
-            return FormattableString.Invariant($"Print/{Id:N}/{p.Design.Value:N}/{p.Revision}/{(int)p.Kind}/{p.Large}/{(int)p.Field}/{(int)p.Band}/{caption}/{Rate.Tariff}/{Quantity}");
+            return FormattableString.Invariant($"Print/{Id:N}/{p.Design.Value:N}/{p.Revision}/{(int)p.Kind}/{p.Large}/{(int)p.Field}/{(int)p.Band}/{caption}/{Rate.Tariff}/{Quantity}")+
+                (Deposit==null ? "" : FormattableString.Invariant($"/hold/{Deposit.Due.DayNumber}"));
         }
     }
 
@@ -97,8 +111,10 @@ public sealed record GoodsRun(Guid Id, OrganizationId Owner, GoodsProof Proof, i
          .. Template is { } template ? new[] { template.Value } : Array.Empty<Guid>(),
          .. Bench is { } room ? new[] { room.Tenancy.Value } : Array.Empty<Guid>(),
          .. Bench?.Fit is { } fit ? new[] { fit.Value } : Array.Empty<Guid>()];
-    public Guid[] DeliveryLinks(IReadOnlyList<Guid> items) => [Id, Owner.Value, Receipt.Value, ..items];
-    public Guid[] RefundLinks(Guid credit) => [Id, Owner.Value, Debit, Receipt.Value, credit, ..Lots.Select(l => l.Record.Value)];
+    public Guid[] BalanceLinks(Guid debit) => [Id, Owner.Value, Debit, Receipt.Value, debit];
+    private Guid[] Settlement() => Deposit?.Paid is { } paid ? [paid.Debit,paid.Record.Value] : [];
+    public Guid[] DeliveryLinks(IReadOnlyList<Guid> items) => [Id, Owner.Value, Receipt.Value, ..Settlement(), ..items];
+    public Guid[] RefundLinks(Guid credit) => [Id, Owner.Value, Debit, Receipt.Value, credit, ..Settlement(), ..Lots.Select(l => l.Record.Value)];
     public Guid[] SaleLinks(GoodsSale sale) => [Id, Owner.Value, Receipt.Value, sale.Item, sale.Buyer.Value,
         sale.PersonalDebit, sale.GroupCredit];
 }

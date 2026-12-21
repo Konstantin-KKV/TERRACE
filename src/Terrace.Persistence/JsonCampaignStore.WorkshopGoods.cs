@@ -8,11 +8,14 @@ public sealed partial class JsonCampaignStore
     {
         const string wallet = "Personal: " + GoodsRun.Wallet;
         var runs = snapshot.GoodsRuns ?? [];
+        bool holds=runs.Any(r=>r?.Deposit!=null);
+        if (holds && snapshot.FormatVersion<GoodsDepositVersion || !holds && snapshot.FormatVersion==GoodsDepositVersion)
+            throw new InvalidDataException("Incorrect format for held workshop orders.");
         bool prepared=runs.Any(r=>r?.Bench!=null);
         if (prepared && snapshot.FormatVersion<GoodsBenchVersion || !prepared && snapshot.FormatVersion==GoodsBenchVersion)
             throw new InvalidDataException("Incorrect format for room-assisted printing.");
         int payments = world.Transactions.Count(t => t.Category is GoodsRun.Cost or GoodsRun.Refund or GoodsRun.Income or wallet);
-        int records = world.History.Count(h => h.Type is GoodsRun.Paid or GoodsRun.Delivered or GoodsRun.Cancelled or GoodsRun.Sold);
+        int records = world.History.Count(h => h.Type is GoodsRun.Paid or GoodsRun.Final or GoodsRun.Delivered or GoodsRun.Cancelled or GoodsRun.Sold);
         if (runs.Count == 0)
         {
             if (payments != 0 || records != 0 || snapshot.FormatVersion == GoodsFormatVersion)
@@ -44,13 +47,13 @@ public sealed partial class JsonCampaignStore
         // The key can be handed back after an order on the very same day.
         // Reconstruct access at the paid receipt, never from today's address.
         var positions=new Dictionary<EventId,int>();
-        if (prepared)
+        if (prepared || holds)
         {
             var keys=world.HeadquartersDecisions.Select(d=>d.HistoryId).ToHashSet();
             for (int i=0;i<world.History.Count;i++)
             {
                 var e=world.History[i];
-                if (e.Type==GoodsRun.Paid || keys.Contains(e.Id)) positions.TryAdd(e.Id,i);
+                if (e.Type is GoodsRun.Paid or GoodsRun.Final or GoodsRun.Delivered or GoodsRun.Cancelled or GoodsRun.Sold || keys.Contains(e.Id)) positions.TryAdd(e.Id,i);
             }
         }
         bool ValidRate(GoodsRun run)
@@ -73,7 +76,7 @@ public sealed partial class JsonCampaignStore
                 run.OrderedOn == default || run.OrderedOn > world.CurrentDate ||
                 run.Quantity is not (1 or 3 or 6 or 12) || run.Lots == null ||
                 !world.ValidGoodsSubject(run.Owner, proof, run.OrderedOn) || !ValidRate(run) ||
-                run.OrderedOn.DayNumber + run.Rate.Days(run.Quantity) > DateOnly.MaxValue.DayNumber ||
+                run.OrderedOn.DayNumber+run.Rate.Days(run.Quantity)+(run.Deposit!=null ? GoodsDeposit.Days : 0)>DateOnly.MaxValue.DayNumber ||
                 recent.TryGetValue(run.Owner, out var previous) && (previous.Open ||
                     run.OrderedOn < (previous.Stop?.On ?? previous.Ready)))
                 throw new InvalidDataException("Invalid product, permission, capacity or overlapping workshop runs.");
@@ -81,29 +84,55 @@ public sealed partial class JsonCampaignStore
                 .Revisions.FirstOrDefault(r => r.Number == proof.Revision && r.SavedOn <= run.OrderedOn);
             var account = run.Owner.Value.ToString();
             if (revision == null ||
-                !Debit(run.Debit, run.OrderedOn, GoodsRun.Cost, -run.Rate.Total(run.Quantity), account, run.Voucher) ||
+                !Debit(run.Debit, run.OrderedOn, GoodsRun.Cost, -run.Initial, account, run.Voucher) ||
                 !Entry(run.Owner, run.Receipt, run.OrderedOn, GoodsRun.Paid, run.OrderLinks(revision)))
                 throw new InvalidDataException("The product has lost its source artwork, order or payment.");
             var last = run.Stop?.On ?? world.CurrentDate;
-            if (last < run.OrderedOn || last > world.CurrentDate ||
-                run.Lots.Count != Math.Min(last.DayNumber - run.OrderedOn.DayNumber, run.Rate.Days(run.Quantity)))
+            int previousRow=run.Deposit!=null ? positions[run.Receipt] : -1;
+            bool Next(EventId receipt)
+            {
+                if (run.Deposit==null) return true;
+                if (!positions.TryGetValue(receipt,out int at) || at<=previousRow) return false;
+                previousRow=at;
+                return true;
+            }
+            if (run.Deposit is { } hold)
+            {
+                if (run.Quantity<3 || hold.Due!=run.OrderedOn.AddDays(GoodsDeposit.Days))
+                    throw new InvalidDataException("Invalid print hold or deadline.");
+                if (hold.Paid is { } paid)
+                {
+                    if (paid.On<run.OrderedOn || paid.On>hold.Due || paid.On>last ||
+                        paid.Amount!=run.Rate.Total(run.Quantity)-run.Initial ||
+                        !Debit(paid.Debit,paid.On,GoodsRun.Cost,-paid.Amount,account,run.Voucher) ||
+                        !Entry(run.Owner,paid.Record,paid.On,GoodsRun.Final,run.BalanceLinks(paid.Debit)) || !Next(paid.Record))
+                        throw new InvalidDataException("Invalid workshop balance.");
+                }
+                else if (run.Lots.Count!=0 || last>hold.Due.AddDays(run.Stop==null ? 0 : 1))
+                    throw new InvalidDataException("Unpaid work delivered or stale print hold.");
+            }
+            int expectedLots=run.Deposit is {Paid:null} ? 0 :
+                Math.Min(last.DayNumber-run.Start.DayNumber,run.Rate.Days(run.Quantity));
+            if (last < run.OrderedOn || last > world.CurrentDate || run.Lots.Count != expectedLots)
                 throw new InvalidDataException("Missing or premature product delivery.");
             int remaining = run.Quantity;
             for (int i = 0; i < run.Lots.Count; i++)
             {
                 var lot = run.Lots[i];
-                if (lot?.Items == null || lot.On != run.OrderedOn.AddDays(i + 1) ||
+                if (lot?.Items == null || lot.On != run.Start.AddDays(i + 1) || !Next(lot.Record) ||
                     lot.Items.Count != Math.Min(remaining, run.Rate.DailyCapacity) || !lot.Items.All(Item) ||
                     !Entry(run.Owner, lot.Record, lot.On, GoodsRun.Delivered, run.DeliveryLinks(lot.Items)))
                     throw new InvalidDataException("Invalid delivery date, serial number or ownership.");
                 remaining -= lot.Items.Count;
             }
-            if (run.Stop is { } stop && (remaining == 0 || stop.Returned != remaining * run.Rate.Unit ||
+            if (run.Stop is { } stop && (remaining == 0 || !Next(stop.Record) ||
+                stop.Returned != (run.Deposit is {Paid:null} ? 1 : remaining)*run.Rate.Unit ||
                 !Debit(stop.Credit, stop.On, GoodsRun.Refund, stop.Returned, run.Voucher, account) ||
                 !Entry(run.Owner, stop.Record, stop.On, GoodsRun.Cancelled, run.RefundLinks(stop.Credit))))
                 throw new InvalidDataException("Invalid return for unfinished items.");
             if (run.Sale is { } sale && (world.Career is not { } career || sale.Buyer != career.CharacterId ||
-                run.Lots.Count == 0 || sale.Item != run.Lots[0].Items[0] || sale.On < run.Lots[0].On ||
+                run.Lots.Count == 0 || sale.Item != run.Lots[0].Items[0] ||
+                run.Deposit!=null && (!positions.TryGetValue(sale.Record,out int saleAt) || saleAt<=positions[run.Lots[0].Record]) || sale.On < run.Lots[0].On ||
                 sale.On < career.StartedOn || sale.On > world.CurrentDate || sale.Price != run.Rate.Unit ||
                 !Debit(sale.PersonalDebit, sale.On, wallet, -sale.Price, sale.Buyer.Value.ToString(), GoodsRun.Wallet) ||
                 !Debit(sale.GroupCredit, sale.On, GoodsRun.Income, sale.Price, run.Voucher, account) ||
