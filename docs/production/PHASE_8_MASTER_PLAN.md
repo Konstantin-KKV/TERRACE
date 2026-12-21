@@ -745,3 +745,5 @@ V204 locks the facility contribution to each approved run. Add a time-limited de
 V205 closes the pilot deposit, settlement, expiry and receipt paths. V205b follows the original item through a failed replacement and a real match.
 
 V205b verifies the first paid item after a cancelled replacement. Next test multiple physical copies of one banner and a changed drawing.
+
+V206 binds paid pieces to their patterns without changing the historical shelf. V207 tests a portable hand flag and return on a second matchday.

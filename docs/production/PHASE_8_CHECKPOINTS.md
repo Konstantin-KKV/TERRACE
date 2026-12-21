@@ -292,3 +292,4 @@ This history records exact implementation revisions in subsequent evidence commi
 | b487b90 | [Room-assisted production](../qa/PHASE_8_GOODS_FINISHING.md) | 81 focused, 19 observer and 2 native with credit receipt |
 | 8cd44ed | [Print deposits](../qa/PHASE_8_GOODS_DEPOSIT.md) | 53 focused, 19 observer, 4 final native |
 | 74cec0e | [Failed replacement](../qa/PHASE_8_GOODS_REPLACEMENT.md) | 42 focused and 6 final native with a real transfer and match |
+| 3068072 | [Edition and cloth](../qa/PHASE_8_BANNER_EDITIONS.md) | 86 focused, 19 observer, 2 final native and 2 companion crew runs |

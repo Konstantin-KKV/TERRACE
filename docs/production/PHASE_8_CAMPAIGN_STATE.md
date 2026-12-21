@@ -617,3 +617,7 @@ The registers have 169 implemented (104 scoped passes and 65 to recheck), 558 pa
 ## Through 74cec0e
 
 295 implemented (256 scoped passes and 39 to recheck), 494 partial and one blocked. 42 focused checks, 6 final native paths. Cumulative 676 distinct pairs and 5,046 frames across builds. Next connect paid banner copies to immutable revisions.
+
+## Through 3068072
+
+296 implemented (257 scoped passes and 39 to recheck), 493 partial and one blocked. Step 376 full regression passed 423 simulation and 1,523 persistence tests before the latest same-day guard and edition changes. Step 381 clean, 86 targeted checks and both final native routes passed. 678 pairs and 5,060 frames across builds. Next check a handheld flag on two real dates.

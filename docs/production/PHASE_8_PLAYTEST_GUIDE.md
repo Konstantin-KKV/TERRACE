@@ -576,3 +576,7 @@ On the group bench select six large scarves. Reserve with 19, leave the bench, o
 ### After a failed order
 
 Leave the second print unpaid through its last day. Load on 6 July, trace the credit and purchase the remaining original scarf as a member. Take it to the match. Compare its serial at the counter, in the passport and after load.
+
+### One drawing, two editions
+
+Make and book a banner. Copy it under another inventory name. Copy again with changed lettering. Verify three receipts and two editions. Unlink a fourth draft and load. Only the first piece should be raised or worn.
