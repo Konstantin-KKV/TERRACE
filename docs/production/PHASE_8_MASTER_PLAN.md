@@ -775,3 +775,5 @@ V217 adds two layered originals under the existing template and palette workflow
 V218 brings production timing into the sketch viewport. Carry the actual date through the existing booking path. Retain the detailed estimate for review.
 
 V219 closes pilot P8-263/264 for two independently assigned sectors. Reuse disjoint holder sets in forecasts, press and match playback. Continue with projected text legibility.
+
+V220 closes P8-265/267 for rehearsal in the pilot renderer. Preserve the letter evidence and active-revision identity during adaptations.

@@ -202,3 +202,4 @@ One fictional pilot has a fully signed cultural and civic print comparison. Othe
 - V217 preserves versioned sources on the new sheets. Broader external library coverage and origin history for pre-existing work remain open.
 - V218 resolved the missing compact schedule. Match selection is temporary until paid. No implicit delivery or physical booking follows a rehearsal.
 - V219 corrected the omitted second crew without a gate plan and premature shelf status after cancellation. Additional stands beyond this two-sector pilot remain outside evidence.
+- V220 fixed inflated character counts and conflicting crew versus camera guidance. Readability for individual observers and slow frames remain separate checks.

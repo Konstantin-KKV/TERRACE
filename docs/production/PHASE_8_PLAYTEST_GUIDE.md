@@ -636,3 +636,7 @@ Try Station four days after starting. Compare the time warning on each of the fi
 ### Two crews
 
 Book a primary and two extra copies with only two people. Compare the projected shortfall with the end and press after playing. Reopen from the ticket. On another save withdraw before print finishes and advance two days to see storage become available.
+
+### Lettering in context
+
+Open the away rehearsal with two text layers. Select the right view then restore wide. Switch to sparse attendance. Check that the advice and counts differ and that returning to the editor makes no changes.
