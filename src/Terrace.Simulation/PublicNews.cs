@@ -8,6 +8,9 @@ public sealed partial class CampaignSimulator
 
     public void StartWire() => _world.OpenWire();
 
+    public void OpenNewsrooms() =>
+        (_world.Wire ?? throw new InvalidOperationException("Open the pilot press first.")).OpenNewsrooms(_world.CurrentDate);
+
     public void SetWireSubscription(WireScope scope, bool followed)
     {
         if (!Enum.IsDefined(scope)) throw new ArgumentOutOfRangeException(nameof(scope));

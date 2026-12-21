@@ -9,7 +9,11 @@ public enum WireScope { National, Regional, City, Club, Independent }
 // emphasis but never supplies its own result, quote, turnout or venue.
 public sealed record WireIssue(WireScope Scope, int Number, DateOnly Published, EventId Source,
     FixtureId? Fixture, EventId? Context, int Readers, int Budget, int Credibility, int Reputation,
-    int Independence, int Cost, int Receipts, Guid Evidence);
+    int Independence, int Cost, int Receipts, Guid Evidence)
+{
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public WireCredits? Credits { get; init; }
+}
 
 public sealed partial class WorldState
 {
@@ -29,7 +33,7 @@ public sealed partial class WorldState
     }
 }
 
-public sealed class PressWire(DateOnly started)
+public sealed partial class PressWire(DateOnly started)
 {
     public DateOnly Started { get; } = started;
     public Guid Opening { get; init; }
@@ -79,7 +83,7 @@ public sealed class PressWire(DateOnly started)
         var last = Month(day) - 1;
         var items = w.History.Skip(_cursor).Where(e => Candidate(e) && Month(e.Date) == last).ToList();
         _cursor = w.History.Count;
-        if (items.Count > 0) Print(day, Gather(w, items));
+        if (items.Count > 0) Print(w, day, Gather(w, items));
     }
 
     internal PressWire Check(WorldState w)
@@ -91,6 +95,14 @@ public sealed class PressWire(DateOnly started)
 
         var now = Month(w.CurrentDate);
         var replay = new PressWire(Started) { Opening = Opening };
+        if (Staffed is { } began)
+        {
+            if (began < Started || began > w.CurrentDate || Contract != StaffKey(began,"staff"))
+                throw new InvalidDataException("Invalid newsroom opening.");
+            replay.OpenNewsrooms(began);
+        }
+        else if (Contract != null)
+            throw new InvalidDataException("Missing newsroom.");
         var ids = Issues.SelectMany(i => i == null ? Array.Empty<EventId>() :
             i.Context is { } c ? new[] { i.Source, c } : new[] { i.Source }).ToHashSet();
         var journal = new List<HistoricalEvent>();
@@ -105,7 +117,7 @@ public sealed class PressWire(DateOnly started)
             else replay._cursor = Math.Min(i, replay._cursor);
         }
         foreach (var batch in Gather(w, journal).GroupBy(t => Month(t.Source.Date)).OrderBy(g => g.Key))
-            replay.Print(new DateOnly(batch.Key / 12 + 1, batch.Key % 12 + 1, 1), batch);
+            replay.Print(w, new DateOnly(batch.Key / 12 + 1, batch.Key % 12 + 1, 1), batch);
         if (!replay.Issues.SequenceEqual(Issues)) throw new InvalidDataException("Press issues disagree with public evidence.");
         replay.Muted.AddRange(Muted);
         return replay;
@@ -188,7 +200,7 @@ public sealed class PressWire(DateOnly started)
         _ => 0
     };
 
-    private void Print(DateOnly day, IEnumerable<Story> leads)
+    private void Print(WorldState world, DateOnly day, IEnumerable<Story> leads)
     {
         var stories = leads.ToArray();
         foreach (var desk in Desks)
@@ -197,16 +209,33 @@ public sealed class PressWire(DateOnly started)
             var prior = last?.Published ?? Started;
             var budget = Math.Min(2 * desk.Reserve,(last?.Budget ?? desk.Reserve) +
                 Math.Max(0,Month(day)-Month(prior)-1)*(desk.Print / 3));
-            var story = stories.Where(s => Priority(desk.Scope,s) > 0)
-                .OrderByDescending(s => Priority(desk.Scope,s)).ThenByDescending(s => s.Interest)
-                .ThenByDescending(s => s.Source.Date).ThenBy(s => s.Source.Id.Value).FirstOrDefault();
-            if (story == null || budget < desk.Print) continue;
-            var context = budget >= desk.Print+2 ? story.Context : null;
-            var cost = desk.Print + (context == null ? 0 : 2);
+            if (budget < desk.Print) continue;
+            var shift = Shift(desk.Scope,day);
+            var pick = stories.Where(s => Priority(desk.Scope,s) > 0)
+                .Select(s => (Lead:s, Letter:Correspondence(world,desk.Scope,day,s)))
+                .OrderByDescending(t => t.Letter != null)
+                .ThenByDescending(t => Priority(desk.Scope,t.Lead) + Preference(shift?.Editor,t.Lead))
+                .ThenByDescending(t => Preference(shift?.Reporter,t.Lead))
+                .ThenByDescending(t => t.Lead.Interest)
+                .ThenByDescending(t => t.Lead.Source.Date).ThenBy(t => t.Lead.Source.Id.Value).FirstOrDefault();
+            if (pick.Lead is not { } story) continue;
+            if (shift != null && pick.Letter != null) shift = shift with { Letter = pick.Letter };
+            int plate = shift?.Photographer.Beat == WireBeat.Terraces ? 1 : 2;
+            var context = budget >= desk.Print+plate ? story.Context : null;
+            // The existing print fee includes the regular staff. Preparing
+            // an extra plate incurs a smaller cost with a stand specialist.
+            var cost = desk.Print + (context == null ? 0 : plate);
             var quality = context != null ? 12 : story.Game != null ? 5 : 2;
             int trust = last?.Credibility ?? desk.Trust;
             trust += Math.Sign(desk.Trust + quality - trust);
+            if (pick.Letter is { } letter)
+            {
+                // A clarification is disclosed with the observation. It is
+                // evidence of follow-up, never another score or another fee.
+                trust = Math.Min(100,trust + (letter.Correction != null ? 2 : 1));
+            }
             var pull = Math.Min(14,story.Goals + (story.Game == null || context != null ? Math.Min(8,story.Interest) : 0));
+            if (pick.Letter != null) pull += 2;
             int reputation = last?.Reputation ?? 50;
             reputation += Math.Sign(trust + pull - 8 - reputation);
             int target = desk.Base * (100 + 2 * pull + reputation - 58) / 100;
@@ -216,7 +245,7 @@ public sealed class PressWire(DateOnly started)
                 story.City, Venue = story.Ground?.Id, Note = context?.Description };
             var seal = new Guid(SHA256.HashData(JsonSerializer.SerializeToUtf8Bytes(citation)).AsSpan(0,16));
             Issues.Add(new WireIssue(desk.Scope,(last?.Number ?? 0)+1,day,story.Source.Id,story.Game?.Id,
-                context?.Id,readers,budget-cost+receipts,trust,reputation,desk.Independence,cost,receipts,seal));
+                context?.Id,readers,budget-cost+receipts,trust,reputation,desk.Independence,cost,receipts,seal) { Credits = shift });
         }
     }
 }

@@ -39,10 +39,32 @@ public partial class MainScene
             "И мне на трибуне запомнилось именно это.")
     };
 
-    private void PrintSharedReports(VBoxContainer paper)
+    private Action<EventId?> PrintSharedReports(VBoxContainer page)
     {
+        Action<EventId?> sync = null;
         foreach (var report in _simulator.SignedReports(true,limit: 3))
         {
+            var paper = page;
+            if (_world.Wire?.Staffed != null && report.Post is { } post)
+            {
+                var column = new VBoxContainer();
+                var expand = RoomLink(page,BiographyText("Original and reader letters","Оригинал и письма читателей") +
+                    "   /   " + report.Byline, () => column.Visible = !column.Visible, false);
+                expand.ToggleMode = true;
+                expand.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+                expand.Alignment = HorizontalAlignment.Left;
+                expand.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+                expand.Name = $"wire-discussion-{post.Id.Value:N}";
+                page.AddChild(column);
+                sync += selected =>
+                {
+                    bool duplicate = selected == post.Id;
+                    expand.Visible = duplicate;
+                    expand.SetPressedNoSignal(false);
+                    column.Visible = !duplicate;
+                };
+                paper = column;
+            }
             BoldLabel(paper, PaperName(report.Desk).ToUpper(UiCulture) + "   /   " + report.Byline + "   /   " +
                 LongDate(report.Published),17,Burgundy).AddThemeFontOverride("font",_figureFont);
             var source = RoomLink(paper, report.Citation, () => OpenArchiveRecord(report.Result));
@@ -56,6 +78,7 @@ public partial class MainScene
             PrintLetters(paper,report.Correction,report.Post);
             Rule(paper,Ink,2);
         }
+        return sync;
     }
 
     private void PrintWitnessQuestion(VBoxContainer page,StandQuestion question,DispatchCorrection correction,

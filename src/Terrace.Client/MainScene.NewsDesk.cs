@@ -110,9 +110,12 @@ public partial class MainScene
         EventId? selected = null;
         if (clipping == null)
         {
-            PrintWire(observer);
+            EventId? reprinted = null;
+            Action<EventId?> sync = null;
+            PrintWire(observer,post => { reprinted = post; sync?.Invoke(post); });
             selected = PrintOfficialDesk(_newsColumns,observer);
-            PrintSharedReports(_newsColumns);
+            sync = PrintSharedReports(_newsColumns);
+            sync?.Invoke(reprinted);
         }
         OfficialPressFile editorial = null;
         if (news.Length == 0)
@@ -204,7 +207,44 @@ public partial class MainScene
         };
     }
 
-    private void PrintWire(OrganizationId observer)
+    private void PrintWireStaff(Container parent, WireIssue issue, WireCredits staff)
+    {
+        string T(string en,string ru) => BiographyText(en,ru);
+        if (staff.Letter is { } letter)
+        {
+            Rule(parent,Burgundy,1);
+            BoldLabel(parent,T("EYEWITNESS","ОЧЕВИДЕЦ") + $"   /   {letter.Byline}   /   {MatchDate(letter.Shared)}",18,Burgundy)
+                .Name = "wire-byline";
+            EditorialLabel(parent,letter.Copy,21,Ink).Name = "wire-letter";
+            if (letter.Updated is { } day)
+            {
+                BoldLabel(parent,T("CLARIFICATION","УТОЧНЕНИЕ") + "   /   " + MatchDate(day),17,Burgundy);
+                OverviewLabel(parent,letter.Clarification,19,Ink).Name = "wire-clarification";
+            }
+        }
+        Rule(parent,Ink,1);
+        var beat = staff.Editor.Beat switch
+        {
+            WireBeat.Results => T("Goals","Голы"),
+            WireBeat.CloseGames => T("Close games","Упорные матчи"),
+            _ => T("Terraces","Трибуны")
+        };
+        var desk = T($"Editor {staff.Editor.Name}   /   {beat}   ·   Reporter {staff.Reporter.Name}   ·   Photo desk {staff.Photographer.Name}",
+            $"Редактор {staff.Editor.Name}   /   {beat}   ·   Корреспондент {staff.Reporter.Name}   ·   Фотослужба {staff.Photographer.Name}");
+        var credits = OverviewLabel(parent,desk,17,Ink);
+        credits.Name = "wire-credits";
+        var staffIndex = new[] { staff.Editor, staff.Reporter, staff.Photographer };
+        var past = _world.Wire.Issues.Where(i => i.Scope == issue.Scope && i.Number <= issue.Number && i.Credits != null).ToArray();
+        credits.TooltipText = string.Join("\n",staffIndex.Select(person =>
+        {
+            int count = past.Count(i => i.Credits.Editor.Id == person.Id || i.Credits.Reporter.Id == person.Id ||
+                i.Credits.Photographer.Id == person.Id);
+            return $"{person.Name}   ·   " + T($"Joined {MatchDate(person.Joined)}   ·   Issues {count}",
+                $"В штате с {MatchDate(person.Joined)}   ·   Выпусков {count}");
+        }));
+    }
+
+    private void PrintWire(OrganizationId observer, Action<EventId?> viewing)
     {
         string T(string en, string ru) => BiographyText(en,ru);
         if (_world.Wire is not { } wire)
@@ -220,6 +260,21 @@ public partial class MainScene
         }
 
         string Edition(WireIssue copy) => $"№ {copy.Number}   /   {MatchDate(copy.Published)}";
+        if (wire.Staffed == null)
+        {
+            var agreement = RoomLink(_newsColumns,T("Open the desks to public contributions",
+                "Открыть редакции для публичных заметок"), () => RunCultureAction(() =>
+                {
+                    _simulator.OpenNewsrooms();
+                    return T("Only new public posts will be considered.","Редакции примут только новые открытые публикации.");
+                }));
+            agreement.Name = "wire-staff";
+            agreement.TooltipText = T("From tomorrow, public match reports can run under the original byline. No extra fee. Group copies stay private.",
+                "С завтрашнего дня газеты смогут перепечатать открытый репортаж с подписью автора. Без второго гонорара. Заметки для группы останутся в группе.");
+            agreement.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+            agreement.Alignment = HorizontalAlignment.Left;
+            agreement.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+        }
         var feed = new VBoxContainer { Name = "wire-feed" };
         _newsColumns.AddChild(feed);
         var row = Columns(_newsColumns, 12);
@@ -238,11 +293,13 @@ public partial class MainScene
             ClearChildren(body);
             if (index < 0)
             {
+                viewing(null);
                 OverviewLabel(body, T("No issue yet. The paper goes to press on the first with news from the previous month.",
                     "Номеров пока нет. Редакция выходит первого числа с новостями за прошлый месяц."),18,MutedInk);
                 return;
             }
             var issue = archive[index];
+            viewing(issue.Credits?.Letter?.Post);
             if (_simulator.PublishedNewsItem(observer,issue.Source) is not { } source) return;
             var text = EditorialLabel(body, MatchDate(source.Date) + "   /   " + ArchiveText(source), 24, Ink);
             text.Name = "wire-report";
@@ -251,9 +308,12 @@ public partial class MainScene
             {
                 var testimony = RoomLink(body,ArchiveText(stand),()=>OpenArchiveRecord(id));
                 testimony.Name = "wire-context";
+                testimony.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+                testimony.Alignment = HorizontalAlignment.Left;
                 testimony.AutowrapMode = TextServer.AutowrapMode.WordSmart;
             }
             OverviewLabel(body,T("OPINION   /   ","МНЕНИЕ   /   ")+WireComment(issue),19,Burgundy).Name = "wire-opinion";
+            if (issue.Credits is { } staff) PrintWireStaff(body,issue,staff);
             var proof = Columns(body,16);
             var metrics = ColumnBody(proof);
             var audience = T($"Readers {issue.Readers}   ·   Trust {issue.Credibility}   ·   Reputation {issue.Reputation}   ·   Independence {issue.Independence}",
@@ -279,7 +339,11 @@ public partial class MainScene
             ClearChildren(feed);
             var latest = wire.Feed().ToArray();
             var rack = Columns(feed,12);
-            BoldLabel(rack,T("SUBSCRIPTIONS","ПОДПИСКИ"),18,Burgundy);
+            var heading = BoldLabel(rack,T("SUBSCRIPTIONS","ПОДПИСКИ"),18,Burgundy);
+            heading.Name = "wire-heading";
+            heading.AutowrapMode = TextServer.AutowrapMode.Off;
+            heading.SizeFlagsHorizontal = SizeFlags.ShrinkBegin;
+            heading.VerticalAlignment = VerticalAlignment.Center;
             if (latest.Length == 0)
             {
                 OverviewLabel(rack, T("No current editions in your feed.", "В ленте пока нет выпусков."),18,MutedInk);
