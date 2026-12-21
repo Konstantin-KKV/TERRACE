@@ -304,3 +304,4 @@ This history records exact implementation revisions in subsequent evidence commi
 | dd5e1ae | [V214 layer specimen](../qa/PHASE_8_LAYER_SPECIMEN.md) | 12 native runs and restored 83ff525 suite 1992/1992 |
 | 86cabf0 | [V215 shared bearer](../qa/PHASE_8_FLAG_ROTATION.md) | 74 focused, 19 observer, 8 native |
 | d00b1c0 | [V216 transfer inks](../qa/PHASE_8_TRANSFER_INKS.md) | 12 focused, 19 observer, 6 native |
+| 134b47e | [V217 cut sheets](../qa/PHASE_8_CUT_SHEETS.md) | 21 focused tests and 10 native passes |

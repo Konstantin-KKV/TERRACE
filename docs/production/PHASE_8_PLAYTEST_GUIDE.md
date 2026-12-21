@@ -624,3 +624,7 @@ Book a two metre hand flag and a two-person display at home. Compare entrance, d
 ### Reuse a palette
 
 Name two different colours, save, then select a local motif. A palette that erases its second colour explains the conflict before apply. Try the second recipe, undo, redo and reopen the saved work.
+
+### A destination sign
+
+Choose Templates on a blank board. Try Station, undo, switch to club colours, then insert Floodlights. Change the lettering and save a second version. Point at each layer for its origin.

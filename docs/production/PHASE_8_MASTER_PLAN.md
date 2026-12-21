@@ -769,3 +769,5 @@ V214 verifies selected layer appearance, saved ink and real paid rehearsal geome
 V215 repairs a shared-bearer conflict without changing ticket or stock records. Continue workshop palette and template work.
 
 V216 closes named colour and coverage transfer including a regional collision. Keep original template sources independently traceable.
+
+V217 adds two layered originals under the existing template and palette workflow. Preserve staged art review as a separate task.
