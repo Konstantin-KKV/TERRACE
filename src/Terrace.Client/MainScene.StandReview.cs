@@ -6,9 +6,66 @@ using Terrace.Simulation;
 
 public partial class MainScene
 {
+    private void AddPersonalStandLink(Container links, PersonalCareer career, PersonalTrip ticket, Fixture game)
+    {
+        if (_simulator.ReadPersonalStand(career.CharacterId,ticket.Id) == null) return;
+        Button open = null;
+        open = RoomLink(links,BiographyText("Watch my match","Мой матч"),()=>
+        {
+            if (open.HasNode("personal-replay") ||
+                _simulator.ReadPersonalStand(career.CharacterId,ticket.Id) is not { } review) return;
+            var stand = _world.Organizations[review.Stand];
+            var host = new VBoxContainer { Name="personal-replay", MouseFilter=MouseFilterEnum.Ignore };
+            open.AddChild(host);
+            BuildEndStage(host,stand,game,ReadGround(stand,game,out _),review.Sequence.Away,review,open);
+        });
+        open.Name="career-stand-review";
+    }
+
+    private void PersonalBeat(Label cue, PersonalStand review, StandBeat beat)
+    {
+        var phase = beat.Moment;
+        var ticket = review.Ticket;
+        string T(string en,string ru) => BiographyText(en,ru);
+        string status = phase.ToString();
+        string text;
+        switch (phase)
+        {
+            case StandMoment.Arrival when ticket.Welcome?.End is { } duty:
+                status = duty.Result.ToString();
+                text = WelcomeText(duty.Result);
+                break;
+            case StandMoment.Arrival:
+                text = MatchDate(review.Stamp.Date)+"  /  "+review.Stamp.Ground+"  /  "+review.Stamp.City;
+                break;
+            case StandMoment.Entrance:
+                status = ticket.Result.Value.ToString();
+                text = review.Stamp.OrganizationId is { } party
+                    ? T("Entered with ","Вход с группой · ")+OrganizationName(party)
+                    : T("Personal ticket · stamped","Личный билет · вход подтверждён");
+                break;
+            case StandMoment.Interval when ticket.Interval?.End is { } meeting:
+                status = meeting.Result.ToString();
+                text = CharacterName(ticket.Interval.Peer)+"  /  "+IntervalText(meeting.Result);
+                break;
+            case StandMoment.Interval:
+                text = T("A breather at half-time","Передышка в перерыве");
+                break;
+            case StandMoment.Response:
+                text = T("In your passport · ","В паспорте · ")+review.Stamp.Ground+"  /  "+MatchDate(review.Stamp.Date);
+                break;
+            default:
+                text = BeatTitle(review.Sequence,beat);
+                break;
+        }
+        cue.SetMeta("status",status);
+        cue.Text=text;
+        cue.AccessibilityName=text;
+    }
+
     // Inspect the same projection. It retains the print, masks, personal banners and visitor allocation.
     private void OpenStandReview(MarginContainer aperture, StandSectionProof stage, Fixture game, MatchdaySequence sequence,
-        Choreography order, int participants, Button source, int lighting, Action restore)
+        Choreography order, int participants, Button source, int lighting, Action restore, PersonalStand personal = null)
     {
         if (aperture.HasNode("stand-review")) return;
         var viewport = aperture.GetViewport();
@@ -58,6 +115,15 @@ public partial class MainScene
             count.Name="review-gate-record";
             count.HorizontalAlignment=HorizontalAlignment.Center;
         }
+        Label cue = null;
+        if (personal != null)
+        {
+            cue = BoldLabel(body,"",18,TerraceDesign.Focus);
+            cue.Name="review-personal";
+            cue.HorizontalAlignment=HorizontalAlignment.Center;
+            window.SetMeta("personal_ticket",personal.Ticket.Id.Value.ToString("N"));
+            window.SetMeta("personal_stamp",personal.Stamp.HistoryId.Value.ToString("N"));
+        }
         var controls = Columns(body,9);
         var index = 0;
         var beats = sequence.Beats;
@@ -88,6 +154,8 @@ public partial class MainScene
         legend.VerticalAlignment = VerticalAlignment.Center;
         var back = AddButton(controls, BiographyText("Return", "К матчу") + "   Esc", Close);
         back.Name = "review-close";
+        // An embedded viewport can receive keyboard input directly through the GUI chain.
+        back.Shortcut = new Shortcut { Events = new Godot.Collections.Array { new InputEventKey { Keycode=Key.Escape } } };
         void Toggle()
         {
             if (!playing && index == beats.Count - 1) { index = 0; progress = 0; }
@@ -106,6 +174,7 @@ public partial class MainScene
             previous.Disabled = index == 0;
             next.Disabled = index == beats.Count - 1;
             select.Select(index);
+            if (cue != null) PersonalBeat(cue,personal,beats[index]);
             play.Text = playing ? BiographyText("Pause","Пауза") : index == beats.Count - 1 ?
                 BiographyText("Replay","Сначала") : BiographyText("Play","Смотреть");
             stage.PrintCaption = beats[index].Moment == StandMoment.Display ? ticketCaption : place;

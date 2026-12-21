@@ -466,7 +466,8 @@ public partial class MainScene
         else stage.ShowPattern(filed.Pattern);
     }
 
-    private void BuildEndStage(VBoxContainer ground, Organization organization, Fixture fixture, GroundReading reading, bool away)
+    private void BuildEndStage(VBoxContainer ground, Organization organization, Fixture fixture, GroundReading reading,
+        bool away, PersonalStand personal = null, Button sourceButton = null)
     {
         var stage = new StandSectionProof
         {
@@ -490,24 +491,29 @@ public partial class MainScene
         bool illustrated = profile is not null && stage.Preview(profile);
         if (!illustrated) stage.Preview(StandSectionProof.IllustrativeView(venue,_world.VenueOf(fixture).Ground));
         stage.SetMeta("illustrative", !illustrated);
-        var viewStamp = illustrated ? BiographyText(profile.English, profile.Russian)
-            : BiographyText("Illustrative view", "Условный вид");
-        var phase = reading.Phase == GroundLocator.Phase.Withdrawn ? BiographyText("WITHDRAWN", "ПОКАЗ ОТМЕНЁН")
-            : fixture.Result is not null ? BiographyText("MATCH RECORD", "ИТОГ МАТЧА")
-            : reading.Phase == GroundLocator.Phase.Planned ? BiographyText("PAID PLAN", "ОПЛАЧЕННЫЙ ПЛАН")
-            : BiographyText("FORECAST", "ПРОГНОЗ");
-        var broadcast = new HBoxContainer { Name = "stand-camera-bar", Theme = _campaignFrame };
-        ground.AddChild(broadcast);
-        ground.MoveChild(broadcast, aperture.GetIndex());
-        PressBand(broadcast, BiographyText("STAND", "ТРИБУНА"), true);
-        var view = BoldLabel(broadcast, phase + "   /   " + viewStamp, 18, TerraceDesign.Text);
-        view.Name = "stand-view-phase";
-        view.VerticalAlignment = VerticalAlignment.Center;
-        view.SizeFlagsHorizontal = SizeFlags.ExpandFill;
-        var sequence = _simulator.StandSequence(organization.Id, fixture.Id);
-        var lighting = StandLighting(broadcast, "matchday-light", sequence.Conditions);
-        lighting.ItemSelected += i => stage.ApplyLight((int)i, sequence.Conditions, StandMoment.Display);
-        AddStandCamera(broadcast, stage);
+        var sequence = personal?.Sequence ?? _simulator.StandSequence(organization.Id, fixture.Id);
+        HBoxContainer broadcast = null;
+        OptionButton lighting = null;
+        if (personal == null)
+        {
+            var viewStamp = illustrated ? BiographyText(profile.English, profile.Russian)
+                : BiographyText("Illustrative view", "Условный вид");
+            var phase = reading.Phase == GroundLocator.Phase.Withdrawn ? BiographyText("WITHDRAWN", "ПОКАЗ ОТМЕНЁН")
+                : fixture.Result is not null ? BiographyText("MATCH RECORD", "ИТОГ МАТЧА")
+                : reading.Phase == GroundLocator.Phase.Planned ? BiographyText("PAID PLAN", "ОПЛАЧЕННЫЙ ПЛАН")
+                : BiographyText("FORECAST", "ПРОГНОЗ");
+            broadcast = new HBoxContainer { Name = "stand-camera-bar", Theme = _campaignFrame };
+            ground.AddChild(broadcast);
+            ground.MoveChild(broadcast, aperture.GetIndex());
+            PressBand(broadcast, BiographyText("STAND", "ТРИБУНА"), true);
+            var view = BoldLabel(broadcast, phase + "   /   " + viewStamp, 18, TerraceDesign.Text);
+            view.Name = "stand-view-phase";
+            view.VerticalAlignment = VerticalAlignment.Center;
+            view.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+            lighting = StandLighting(broadcast, "matchday-light", sequence.Conditions);
+            lighting.ItemSelected += i => stage.ApplyLight((int)i, sequence.Conditions, StandMoment.Display);
+            AddStandCamera(broadcast, stage);
+        }
         int people = reading.People;
         float coverage = 0;
         if (!away && fixture.Kind != FootballFixtureKind.NationalFriendly &&
@@ -571,6 +577,19 @@ public partial class MainScene
         }
         stage.AccessibilityName = caption + " · " + stage.PrintCaption;
         stage.Stage(people, coverage, holders: ordered?.Cancellation == null ? reading.People : 0);
+        var chant = fixture.Result == null ? null : _simulator.ChantsOf(organization.Id).FirstOrDefault(c =>
+            c.FixtureId == fixture.Id && c.Outcome is { CrowdIntensity: > 0, Voices.Count: > 0 });
+        if (chant?.Outcome is { } sung)
+            stage.RecordChant(ChantAccents(chant.MotifId == ChantCatalog.TwoEndsEcho), sung.CrowdIntensity, sung.Voices.Count);
+        if (personal != null)
+        {
+            // The journal borrows the same recorded stage, without creating any organization controls.
+            stage.MatchGate(sequence.Gate);
+            stage.SetPublicOccupancy(sequence.PublicStudy,false);
+            OpenStandReview(aperture,stage,fixture,sequence,ordered,people,sourceButton,
+                StandSectionProof.FixtureLight,ground.QueueFree,personal);
+            return;
+        }
         var report = new HBoxContainer();
         ground.AddChild(report);
         var headcount = BoldLabel(report, caption, 20, TerraceDesign.Text);
@@ -586,11 +605,8 @@ public partial class MainScene
                 $"Останется свёрнутым · {shortCloth.Name} · ожидается {crew} из {needed}"),18,TerraceDesign.Text)
                 .Name="stand-crew-short-"+shortCloth.Id.Value.ToString("N");
         }
-        var chant = fixture.Result == null ? null : _simulator.ChantsOf(organization.Id).FirstOrDefault(c =>
-            c.FixtureId == fixture.Id && c.Outcome is { CrowdIntensity: > 0, Voices.Count: > 0 });
         if (chant?.Outcome is { } song)
         {
-            stage.RecordChant(ChantAccents(chant.MotifId == ChantCatalog.TwoEndsEcho), song.CrowdIntensity, song.Voices.Count);
             OverviewLabel(ground, MatchChant(chant, song), 18, TerraceDesign.Text).Name = "stand-recorded-chant";
         }
         if (fixture.Result is not null && people > 0 && (coverage > 0 || chant != null || clubScore.HasValue))

@@ -2,6 +2,9 @@ extends "phase8_welcome_route.gd"
 
 # A group arrival, a volunteer entering alone, and a late move to the gallery
 # all use the same paid fixture. The two stamps may cite the same plan record.
+func personal_review(_separate: bool, _volunteer: bool) -> bool:
+    return true
+
 func contribution(before: Dictionary) -> bool:
     var volunteer := OS.get_cmdline_user_args().has("--volunteer")
     var separate := OS.get_cmdline_user_args().has("--separate")
@@ -77,6 +80,7 @@ func contribution(before: Dictionary) -> bool:
     var outcome := platform_control("interval-outcome") as Label
     if not check(outcome != null and not outcome.text.strip_edges().is_empty(), "Missing interval receipt"): return false
     if not await capture_folio("03-outcome.png", outcome): return false
+    if not await personal_review(separate,volunteer): return false
     if platform_control("contact-timeline") != null:
         if not await click("contact-timeline", true): return false
         var heading := platform_control("contact-heading") as Label

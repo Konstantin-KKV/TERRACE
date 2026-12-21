@@ -542,6 +542,7 @@ public partial class MainScene
                 var company = stamp.OrganizationId == null ? BiographyText("Independently", "Самостоятельно") : stamp.With;
                 OverviewLabel(note, BiographyText("Passport stamp", "Штамп в паспорте") + "   ·   " + company, 19, Ink);
                 Link("travel-book", "Find stamp", "Найти штамп", () => _showStoryStamp?.Invoke(stamp.FixtureId));
+                if (entry.Trip is { } paidTicket) AddPersonalStandLink(links,career,paidTicket,match);
             }
             else
                 OverviewLabel(note, BiographyText("No attendance stamp.", "Отметки о посещении нет."), 18, MutedInk);
