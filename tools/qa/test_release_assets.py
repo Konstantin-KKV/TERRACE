@@ -22,6 +22,35 @@ class ReleaseAssetsTests(unittest.TestCase):
             "review": "approved", "release_allowed": True,
         }]}))
 
+    def test_private_work_never_exports_even_with_an_approved_digest(self):
+        manifest = json.loads(self.manifest.read_text())
+        paths = ["campaign-save.json", "copy/CAMPAIGN-SAVE-3.JSON.bak", "workshop-import/private.png",
+                 "nested/workshop-v1/older.json", "first-banner-v1.json", "practice-v1/club/picture.png"]
+        for relative in paths:
+            candidate = self.project / relative
+            candidate.parent.mkdir(exist_ok=True, parents=True)
+            candidate.write_bytes(self.asset.read_bytes())
+            manifest["files"].append(dict(manifest["files"][0], path=relative))
+        self.manifest.write_text(json.dumps(manifest))
+        problems = check(self.project, self.manifest)
+        self.assertEqual(len(problems), len(paths))
+        for relative in paths:
+            self.assertTrue(any(relative in p and "no distribution rights" in p for p in problems))
+
+    def test_a_player_folder_outside_the_packaged_project_is_untouched(self):
+        drop = self.project.parent / "workshop-import"
+        drop.mkdir()
+        (drop / "art.png").write_bytes(b"local")
+        self.assertEqual(check(self.project, self.manifest), [])
+        self.assertEqual((drop / "art.png").read_bytes(), b"local")
+
+    def test_exact_hash_is_insufficient_without_review_and_release_status(self):
+        for review, permission in [("pending", True), ("approved", False)]:
+            manifest = json.loads(self.manifest.read_text())
+            manifest["files"][0].update(review=review, release_allowed=permission)
+            self.manifest.write_text(json.dumps(manifest))
+            self.assertEqual(check(self.project, self.manifest), ["Not approved for export: existing.png"])
+
     def test_existing_file_and_its_import_sidecar_are_allowed(self):
         self.asset.with_suffix(".png.import").touch()
         self.assertEqual(check(self.project, self.manifest), [])

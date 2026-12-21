@@ -10,6 +10,14 @@ from pathlib import Path
 import sys
 
 
+def private_workspace_file(relative: str) -> bool:
+    # Matches WorkFolder, StudyFolder, the PNG drop folder and all three slots.
+    # An asset review cannot turn a copied save or its backup into runtime art.
+    *parents, name = relative.casefold().replace("\\", "/").split("/")
+    return bool({"practice-v1", "workshop-v1", "workshop-import"}.intersection(parents) or
+                re.fullmatch(r"(?:campaign-save(?:-\d+)?|first-banner-v1)\.json(?:\..*)?", name))
+
+
 def check(project: Path, manifest: Path, qa_script: Path | None = None) -> list[str]:
     catalog = json.loads(manifest.read_text(encoding="utf-8"))
     approved = {
@@ -33,6 +41,11 @@ def check(project: Path, manifest: Path, qa_script: Path | None = None) -> list[
             relative = entry.relative_to(project).as_posix()
             if entry.is_symlink() or not entry.is_file():
                 errors.append(f"Non-regular file: {relative}")
+                continue
+            if private_workspace_file(relative):
+                errors.append(f"Private campaign content cannot be exported: {relative}. "
+                              "Permission to play locally grants no distribution rights.")
+                actual.add(relative)
                 continue
             if relative in approved:
                 actual.add(relative)
