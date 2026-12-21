@@ -181,3 +181,4 @@ One fictional pilot has a fully signed cultural and civic print comparison. Othe
 - Partial receipt was absent from the first matrix because the shortfall route skipped the ledger journey. project358 now exports all eight final receipts.
 - Observer expected future filing before the encounter in paired292. The order and negative checks are fixed. Native voice selection remains outside this targeted gate.
 - V200 checks the order of payment, delivery, transfer and packing even on one day. The prior banner resolver can count the same people once per cloth. Reuse must respect other bookings.
+- V201 does not allow mending during travel or after packing. A later unused trip must not erase the last wear. Check before and after counts in the journal and member counter.

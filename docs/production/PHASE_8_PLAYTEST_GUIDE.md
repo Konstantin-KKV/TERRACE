@@ -552,3 +552,7 @@ In Passport → Personal scrapbooks choose a stamped home match. Pick a confirme
 ### Follow the scarf
 
 Approve a private scarf, receive one, buy it at the member counter, then take it on an already paid home ticket. Reload, play and inspect Matches, passport and the counter. Let work prevent a rail trip on the second branch. Check that the serial stays the same and only actual admission wears it.
+
+### Mend a worn scarf
+
+From the following day open My story, Matches and the stamped visit. Check the original condition, spend one free hour and reload. The same receipt still shows the matchday wear followed by the dated repair. Verify the next reservation and today's remaining time.

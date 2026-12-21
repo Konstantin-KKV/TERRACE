@@ -593,3 +593,7 @@ The registers have 169 implemented (104 scoped passes and 65 to recheck), 558 pa
 ## Through bf9b69e
 
 289 implemented (250 scoped passes and 39 to recheck), 500 partial and one blocked. 30 focused and 19 observer tests passed. Rechecked 660 recorded native pairs across builds. Rebuild and restore this point, then address maintenance and duplicate banner crews.
+
+## Through 8c2ac3c
+
+289 implemented (250 scoped passes and 39 to recheck), 500 partial and one blocked. 33 focused and 19 observer checks plus both native repair routes passed. 662 stored route/language pairs across builds, 4,946 captures. Next prevent duplicate carriers on the same gate list.
