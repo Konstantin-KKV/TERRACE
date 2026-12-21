@@ -88,6 +88,7 @@ public sealed record WorkshopEntry(Guid Project, OrganizationId Owner, bool Good
         var key = FormattableString.Invariant($"{Goods}/{Number}/{Hash(Name)}/{(int)Action}/{Quantity}");
         if (Proof is { } p)
             key += FormattableString.Invariant($"/{p.Design.Value:N}/{p.Revision}/{(int)p.Kind}/{p.Large}/{(int)p.Field}/{(int)p.Band}/{Hash(p.Caption)}/{p.Maker.Value:N}/{p.Fixture?.Value:N}/{p.Issue?.Value:N}");
+        if (Proof?.Imprint is { } mark) key += $"/imprint/{mark.Value:N}";
         if (Adaptation is { } fit)
             key += FormattableString.Invariant($"/venue-fit-v1/{fit.Fixture.Value:N}/{fit.Venue.Value:N}/{fit.Edition.Value:N}/{fit.Seal:N}");
         var stamp = new Guid(SHA256.HashData(Encoding.UTF8.GetBytes(key)).AsSpan(0,16));

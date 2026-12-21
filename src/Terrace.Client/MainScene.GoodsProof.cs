@@ -34,7 +34,7 @@ public partial class MainScene
 
     // The local preview draws the immutable stand revision. Crop empty outer
     // margins only, preserving the original cell ratio, holes, marks and lettering.
-    private void PaintGoods(Control mount, GoodsProof proof, GoodsRate rate, GoodsTribute tribute=null)
+    private void PaintGoods(Control mount, GoodsProof proof, GoodsRate rate, GoodsTribute tribute=null, GroupMark ballot=null)
     {
         var bed = new Rect2(Vector2.Zero, mount.Size);
         mount.DrawRect(bed, new Color("24262a"));
@@ -44,7 +44,9 @@ public partial class MainScene
         var design = _simulator.GetStandDesign(proof.Design);
         var art = design.Revisions.Single(r => r.Number == proof.Revision);
         var top = StandDesignGeometry.Compose(art.Rows, art.Columns, art.Layers);
-        var pattern = StandDesignGeometry.Pattern(art.Rows, art.Columns, art.Layers);
+        var markEdition=ballot ?? (proof.Imprint is { } receipt ? _world.GroupMarks.LastOrDefault(m=>
+            m.Design==design.Id && m.Revision==art.Number && m.Record==receipt && m.Accepted) : null);
+        var pattern = markEdition?.Pattern(art) ?? StandDesignGeometry.Pattern(art.Rows, art.Columns, art.Layers);
         int minX = art.Columns, minY = art.Rows, maxX = -1, maxY = -1;
         for (int r = 0; r < art.Rows; r++)
         for (int c = 0; c < art.Columns; c++)

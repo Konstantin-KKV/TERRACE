@@ -78,6 +78,161 @@ public partial class MainScene
         _ => BiographyText("Check the artwork, title and two contrasting colours.", "Проверьте эскиз, название и два разных цвета.")
     };
 
+    private string MarkCaption(GroupMark mark) =>
+        mark.Name+$"   /   v{mark.Version}   /   "+WorkshopColour(mark.Field)+" · "+WorkshopColour(mark.Ink);
+
+    private string MarkReport(GroupMark mark)
+    {
+        var count=BiographyText($"Support {mark.Support} · required {mark.Required}",
+            $"За {mark.Support} · нужно {mark.Required}");
+        return BiographyText(mark.Accepted ? "Adopted" : "Declined",mark.Accepted ? "Принято" : "Отклонено")+
+            "   /   "+MarkCaption(mark)+"\n"+GovernanceLabel(mark.Rule)+"   /   "+count;
+    }
+
+    private void BuildGroupMarkEditor(Container page, Organization group, Action changed, Action back, Action<GroupMark> use)
+    {
+        string T(string en,string ru)=>BiographyText(en,ru);
+        var body=Columns(page,16);
+        body.SizeFlagsVertical=SizeFlags.ExpandFill;
+        var plate=ColumnBody(body);
+        var form=Panel(body,PaperStyle(Sheet,RuleInk,22,18),1);
+        var left=BoldLabel(plate,T("PRINTING MARK","ЗНАК ДЛЯ ПЕЧАТИ"),30,TerraceDesign.Text);
+        left.AddThemeFontOverride("font",_displayFont);
+        var sample=new Control { Name="goods-sign-proof", SizeFlagsVertical=SizeFlags.ExpandFill,
+            CustomMinimumSize=new Vector2(0,236),MouseFilter=Control.MouseFilterEnum.Ignore };
+        plate.AddChild(sample);
+        GoodsProof card=null;
+        GroupMark impression=null;
+        sample.Draw+=()=>
+        {
+            if (card!=null) PaintGoods(sample,card,GoodsRate.Pilot(card),ballot:impression);
+        };
+        var account=OverviewLabel(plate,"",19,TerraceDesign.Text);
+        account.Name="goods-sign-outcome";
+        var apply=AddButton(plate,"",()=> {});
+        apply.Name="goods-sign-apply";
+        apply.CustomMinimumSize=new Vector2(0,44);
+        StylePrimaryAdvance(apply);
+        void Active()
+        {
+            var current=_world.CurrentMark(group.Id);
+            var last=_world.GroupMarks.LastOrDefault(m=>m.Owner==group.Id);
+            account.Text=last==null ? T("The group has no printing mark yet.","У группы пока нет своего знака.") :
+                MatchDate(last.On)+"   /   "+MarkReport(last);
+            account.SetMeta("accepted",last?.Accepted==true);
+            account.SetMeta("version",current?.Version ?? 0);
+            apply.Visible=current!=null;
+            if (current!=null)
+            {
+                apply.Text=T("Use on proof","Применить к макету")+$"   /   {current.Name}  v{current.Version}";
+                apply.ClipText=true;
+                apply.TooltipText=MarkCaption(current);
+            }
+        }
+        apply.Pressed+=()=> { if (_world.CurrentMark(group.Id) is { } mark) use(mark); };
+        Active();
+        var header=Columns(form);
+        var title=BoldLabel(header,GovernanceLabel(group.Governance),22,Burgundy);
+        title.SizeFlagsHorizontal=SizeFlags.ExpandFill;
+        var close=AddButton(header,T("Back to proof","К макету"),back);
+        close.Name="goods-sign-back";
+        Rule(form,RuleInk,1);
+        var sources=_simulator.MarkSources(group.Id);
+        if (sources.Count==0)
+        {
+            OverviewLabel(form,T("Save an original drawing in one or two colours first. Copies, stencils, commissions and imported images cannot become the group mark.",
+                "Сначала сохраните собственный рисунок в один или два цвета. Копии, трафареты, заказы и импортированные картинки для знака не подходят."),20,Ink);
+            close.GrabFocus();
+            return;
+        }
+        var source=StudyOptions(form,"goods-sign-source",T("Original","Оригинал"),sources.Select(d=>d.Name+$"   /   r{d.Latest.Number}").ToArray());
+        var name=new LineEdit { Name="goods-sign-name", MaxLength=GroupMark.NameLimit,
+            CustomMinimumSize=new Vector2(0,44),PlaceholderText=T("Printed name","Название для печати") };
+        form.AddChild(name);
+        var colours=Columns(form);
+        OptionButton Dye(string id,string label, DesignColour initial)
+        {
+            var input=StudyOptions(colours,"goods-sign-"+id,label,
+                Enum.GetValues<DesignColour>().Select(c=>label+" · "+WorkshopColour(c)).ToArray());
+            input.Select((int)initial);
+            return input;
+        }
+        var field=Dye("field",T("Ground","Фон"),DesignColour.White);
+        var ink=Dye("ink",T("Ink","Краска"),DesignColour.Red);
+        var poll=OverviewLabel(form,"",19,Ink);
+        var sourceInfo=OverviewLabel(form,"",18,Burgundy);
+        poll.Name="goods-sign-count";
+        OverviewLabel(form,T("Local use only. The name, mark and colours apply to new proofs you choose. Club identity and existing stock stay unchanged.",
+            "Только для этой кампании. Знак, название и цвета можно перенести на новый макет. Символика клуба и готовые вещи останутся прежними."),18,MutedInk);
+        var declaration=new CheckButton { Name="goods-sign-rights", Text=T("We created this original","Это наша собственная работа"),
+            CustomMinimumSize=new Vector2(0,44) };
+        form.AddChild(declaration);
+        var vote=AddButton(form,T("Hold vote","Провести голосование"),()=> {});
+        vote.Name="goods-sign-vote";
+        vote.CustomMinimumSize=new Vector2(0,46);
+        StylePrimaryAdvance(vote);
+        GroupMark proposal=null;
+        void Sketch()
+        {
+            declaration.SetPressedNoSignal(false);
+            vote.Disabled=true;
+            var drawing=sources[source.Selected];
+            var cut=drawing.Latest;
+            var credit=drawing.DesignerId is { } id ? CharacterName(id) : group.Name;
+            sourceInfo.Text=T("Original by ","Автор оригинала · ")+credit+"   /   "+MatchDate(cut.SavedOn);
+            var paper=(DesignColour)field.Selected;
+            var colour=(DesignColour)ink.Selected;
+            var label=name.Text.Trim();
+            proposal=_simulator.ProposeMark(group.Id,drawing.Id,cut.Number,label,paper,colour);
+            declaration.Disabled=proposal==null;
+            sample.AccessibilityName=T("Sample postcard","Пробная открытка")+" · "+drawing.Name;
+            var print=proposal ?? _world.GroupMarks.LastOrDefault(m=>m.Owner==group.Id && m.Edition==cut.HistoryId &&
+                m.Field==paper && m.Ink==colour && string.Equals(label,m.Name,StringComparison.OrdinalIgnoreCase));
+            impression=print;
+            card=new GoodsProof(drawing.Id,cut.Number,GoodsKind.Card,false,paper,colour,
+                label.Length==0 ? drawing.Name : label,drawing.DesignerId ?? group.Members.First(m=>WorldState.IsCurrentMember(m.Value)).Key);
+            sample.QueueRedraw();
+            if (proposal==null)
+            {
+                poll.Text=print!=null ? T("Already put to a vote. Change the name, inks or edition.","По этому знаку уже голосовали. Измените надпись, цвета или версию.") :
+                    paper==colour ? T("Choose different colours.","Выберите разные цвета.") :
+                    T("Choose a printed name distinct from the club name.","Введите название, отличное от названия клуба.");
+                return;
+            }
+            var backing=proposal.Support;
+            var required=proposal.Required;
+            var people=proposal.Votes.Count;
+            poll.Text=T($"Voters {people}   /   Support {backing}   /   Required {required}",
+                $"Участников {people}   /   За {backing}   /   Нужно {required}");
+            if (!GroupMark.Contrasts(paper,colour))
+                poll.Text+=T("\nThe mark needs a light and a dark ink.","\nДля контраста нужны светлая и тёмная краски.");
+            else if (proposal.Votes.Any(v=>!v.Backs))
+                poll.Text+=T("\nSome members want to keep the name or colours.","\nЧасть группы хочет сохранить прежнее имя или цвета.");
+        }
+        foreach (var picker in new[]{source,field,ink}) picker.ItemSelected+=_=>Sketch();
+        name.TextChanged+=_=>Sketch();
+        declaration.Toggled+=ok=>vote.Disabled=!ok || proposal==null;
+        vote.Pressed+=()=>
+        {
+            if (proposal==null || !declaration.ButtonPressed) return;
+            try
+            {
+                _simulator.DecideMark(proposal,true);
+                changed();
+                Active();
+                Sketch();
+                (apply.Visible ? apply : close).GrabFocus();
+            }
+            catch (InvalidOperationException)
+            {
+                Sketch();
+                poll.Text=T("Terms changed. Review the mark again.","Условия изменились. Проверьте знак ещё раз.");
+            }
+        };
+        Sketch();
+        name.GrabFocus();
+    }
+
     private void OpenGoods(Button opener, bool personal, Guid? selected = null)
     {
         string T(string en,string ru) => BiographyText(en,ru);
@@ -129,6 +284,9 @@ public partial class MainScene
         GoodsProof baseline = null;
         int originalQuantity = 0;
         Action closeProjects = null;
+        var identity = Key(top,"identity",T("Group mark","Знак группы"));
+        EventId? signature=null;
+        Action closeIdentity=null;
         var projects = Key(top,"projects",T("Drafts","Черновики"));
         var create = Key(top,"create",T("New run","Новый тираж"));
         var orders = Key(top,"orders",T("Orders and stock","Заказы и склад"));
@@ -254,6 +412,7 @@ public partial class MainScene
             if (details.HasMeta("delay_date")) details.RemoveMeta("delay_date");
             deposit.Disabled=locked;
             create.Visible = !personal && !drafting && versions.Count > 0 && makers.Count > 0 && !locked;
+            identity.Visible = drafting && !locked;
             projects.Visible = drafting && !locked;
             projects.Text = active == null ? T("Drafts","Черновики") : T($"Drafts · r{active.Number}",$"Черновики · r{active.Number}");
             orders.Visible = drafting && jobs.Count != 0 && !locked;
@@ -283,7 +442,7 @@ public partial class MainScene
                 image = new(drawing.Id,revision.Number,type,large.Selected == 1,(DesignColour)field.Selected,
                     (DesignColour)band.Selected,title.Text.Trim(),makers[maker.Selected],
                     fixture.Visible && fixture.Selected > 0 ? matches[fixture.Selected - 1].Id : null,
-                    issue.Visible ? issues[issue.Selected].Id : null);
+                    issue.Visible ? issues[issue.Selected].Id : null) { Imprint=signature };
                 rate = GoodsRate.Pilot(image);
                 int count = quantities[quantity.Selected];
                 if (baseline == null) { baseline = image; originalQuantity = count; }
@@ -459,6 +618,8 @@ public partial class MainScene
                 by += " & " + CharacterName(jointArtist);
             source.Text = $"{original.Name}   /   r{image.Revision}   /   {by}\n" +
                 T("Adapted by ","Оформление · ") + CharacterName(image.Maker) + "   /   " + GoodsMaterial(image.Kind);
+            if (image.Imprint is { } stamp && _world.GroupMarks.LastOrDefault(m=>m.Record==stamp) is { } markOnItem)
+                source.Text+="\n"+MarkCaption(markOnItem);
             var saved = drafting ? active : Job().Template is { } ticket ?
                 _world.WorkshopProjects.FirstOrDefault(e => e.Ticket == ticket) : null;
             if (saved != null)
@@ -475,6 +636,7 @@ public partial class MainScene
         {
             commemorate.SetPressedNoSignal(false);
             var p = draft.Proof;
+            signature=p.Imprint;
             artwork.Select(versions.FindIndex(v => v.Design.Id == p.Design && v.Revision.Number == p.Revision));
             kind.Select((int)p.Kind);
             large.Select(p.Large ? 1 : 0);
@@ -489,6 +651,39 @@ public partial class MainScene
             baseline = p;
             originalQuantity = draft.Quantity;
         }
+        identity.Pressed += () =>
+        {
+            top.Visible=deck.Visible=false;
+            var panel=ColumnBody(page);
+            panel.Name="goods-sign-desk";
+            panel.SizeFlagsVertical=SizeFlags.ExpandFill;
+            void Leave()
+            {
+                closeIdentity=null;
+                page.RemoveChild(panel);
+                panel.QueueFree();
+                top.Visible=deck.Visible=true;
+                identity.GrabFocus();
+            }
+            closeIdentity=Leave;
+            BuildGroupMarkEditor(panel,group,()=>changed=true,Leave,mark=>
+            {
+                var place=versions.FindIndex(v=>v.Design.Id==mark.Design && v.Revision.Number==mark.Revision);
+                if (place<0) return;
+                artwork.Select(place);
+                title.Text=mark.Name;
+                field.Select((int)mark.Field);
+                band.Select((int)mark.Ink);
+                signature=mark.Record;
+                active=null;
+                baseline=null;
+                commemorate.SetPressedNoSignal(false);
+                agree.SetPressedNoSignal(false);
+                Leave();
+                Draw(false);
+                kind.GrabFocus();
+            });
+        };
         projects.Pressed += () =>
         {
             var count = quantities[quantity.Selected];
@@ -533,12 +728,14 @@ public partial class MainScene
             field.Select((int)DesignColour.Black);
             band.Select((int)GoodsStripe(choice.Revision));
         };
+        foreach (var picker in new[]{artwork,field,band})
+            picker.ItemSelected += _ => signature=null;
         foreach (var picker in new[]{artwork,kind,fixture})
             picker.ItemSelected += _ => commemorate.SetPressedNoSignal(false);
         commemorate.Toggled += _ => { agree.SetPressedNoSignal(false); Draw(false); };
         foreach (var picker in new[]{artwork,kind,large,quantity,field,band,fixture,issue,maker})
             picker.ItemSelected += _ => { agree.SetPressedNoSignal(false); Draw(false); };
-        title.TextChanged += _ => { agree.SetPressedNoSignal(false); Draw(false); };
+        title.TextChanged += _ => { signature=null; agree.SetPressedNoSignal(false); Draw(false); };
         deposit.Toggled += _ => { agree.SetPressedNoSignal(false); Draw(false); };
         finish.Toggled += _ => { agree.SetPressedNoSignal(false); Draw(false); };
         agree.Toggled += _ => Draw(false);
@@ -589,6 +786,7 @@ public partial class MainScene
         {
             if (e is not InputEventKey { Pressed: true, Echo: false, Keycode: Godot.Key.Escape }) return;
             window.SetInputAsHandled();
+            if (closeIdentity != null) { closeIdentity(); return; }
             if (closeProjects != null) { closeProjects(); return; }
             if (reviewing) BackToTerms();
             else Close();

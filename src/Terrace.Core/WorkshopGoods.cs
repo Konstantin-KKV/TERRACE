@@ -14,7 +14,7 @@ public sealed record GoodsTribute(FixtureId Game, DateOnly On, EventId Result, E
     public static GoodsTribute? Resolve(WorldState w, OrganizationId owner, GoodsProof proof, DateOnly on,
         Func<EventId,HistoricalEvent?>? history = null, Func<Guid,FinancialTransaction?>? payment = null)
     {
-        if (proof is not { Kind: GoodsKind.Card, Fixture: { } id } || !proof.IsValid() ||
+        if (proof is not { Kind: GoodsKind.Card, Fixture: { } id, Imprint: null } || !proof.IsValid() ||
             !w.Organizations.TryGetValue(owner,out var group) ||
             w.Fixtures.FirstOrDefault(f => f.Id == id) is not { Result: { } score } game ||
             game.Kind == FootballFixtureKind.NationalFriendly || game.Date > on || on > w.CurrentDate ||
@@ -74,6 +74,8 @@ public sealed record GoodsProof(StandDesignId Design, int Revision, GoodsKind Ki
     DesignColour Field, DesignColour Band, string Caption, CharacterId Maker, FixtureId? Fixture = null,
     FanzineIssueId? Issue = null)
 {
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public EventId? Imprint { get; init; }
     public const int TitleLimit = 28;
     public bool IsValid() => Enum.IsDefined(Kind) && Enum.IsDefined(Field) && Enum.IsDefined(Band)
         && Field != Band && Caption is { Length: > 0 and <= TitleLimit } && Caption == Caption.Trim()
@@ -190,7 +192,8 @@ public sealed record GoodsRun(Guid Id, OrganizationId Owner, GoodsProof Proof, i
             var caption = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(p.Caption)));
             return FormattableString.Invariant($"Print/{Id:N}/{p.Design.Value:N}/{p.Revision}/{(int)p.Kind}/{p.Large}/{(int)p.Field}/{(int)p.Band}/{caption}/{Rate.Tariff}/{Quantity}")+
                 (Deposit==null ? "" : FormattableString.Invariant($"/hold/{Deposit.Due.DayNumber}")) +
-                (Tribute == null ? "" : $"/tribute/{Tribute.Seal:N}");
+                (Tribute == null ? "" : $"/tribute/{Tribute.Seal:N}") +
+                (p.Imprint is { } mark ? $"/imprint/{mark.Value:N}" : "");
         }
     }
 
@@ -198,6 +201,7 @@ public sealed record GoodsRun(Guid Id, OrganizationId Owner, GoodsProof Proof, i
         [Id, Owner.Value, Debit, Proof.Design.Value, source.HistoryId.Value, Proof.Maker.Value,
          .. Proof.Fixture is { } match ? new[] { match.Value } : Array.Empty<Guid>(),
          .. Proof.Issue is { } issue ? new[] { issue.Value } : Array.Empty<Guid>(),
+         .. Proof.Imprint is { } mark ? new[]{mark.Value} : Array.Empty<Guid>(),
          .. Template is { } template ? new[] { template.Value } : Array.Empty<Guid>(),
          .. Bench is { } room ? new[] { room.Tenancy.Value } : Array.Empty<Guid>(),
          .. Bench?.Fit is { } fit ? new[] { fit.Value } : Array.Empty<Guid>(),
@@ -224,6 +228,10 @@ public sealed partial class WorldState
     {
         if (!Organizations.TryGetValue(owner, out var group) || !proof.IsValid() ||
             !Characters.ContainsKey(proof.Maker)) return false;
+        if (proof.Imprint is { } imprint && !GroupMarks.Any(m =>
+            m.Owner==owner && m.On<=at && m.Design==proof.Design && m.Revision==proof.Revision &&
+            m.Name==proof.Caption && m.Field==proof.Field && m.Ink==proof.Band && m.Accepted && m.Record==imprint))
+            return false;
         if (proof.Fixture is { } id && !Fixtures.Any(f => f.Id == id && f.Date <= at && f.Result != null &&
             f.Kind != FootballFixtureKind.NationalFriendly && (f.HomeClubId == group.ClubId || f.AwayClubId == group.ClubId))) return false;
         return proof.Issue is not { } issue || FanzineIssues.Any(i => i.Id == issue && i.OrganizationId == owner && i.PublishedOn <= at);

@@ -991,6 +991,7 @@ public partial class MainScene
         TwinEdition.Opened or TwinEdition.Done => BiographyText("Letters between stands","Письма между трибунами"),
         PrintLesson.Type => BiographyText("Print credits","Редакторы выпуска"),
         GuestShow.Permit or GuestShow.Published or GuestShow.Missed => GuestPrintTitle(type),
+        GroupMark.Evidence => BiographyText("Vote on printing mark","Голосование по знаку группы"),
         PrintResidency.Began or PrintResidency.Stayed or PrintResidency.Left => PrintStayTitle(type),
         MillhavenArchive.Evidence => BiographyText("Reading room application","Заявка в читальню"),
         YearbookImprint.Evidence => BiographyText("Yearbook vote","Голосование по ежегоднику"),
@@ -1246,6 +1247,8 @@ public partial class MainScene
             return EditionArchive(reading,reading.Receipt==entry.Id);
         if (entry.Type==PrintLesson.Type && _world.PrintLessons.FirstOrDefault(l=>l.Credit==entry.Id) is { } printEdition)
             return PrintCredit(printEdition);
+        if (entry.Type==GroupMark.Evidence && _world.GroupMarks.FirstOrDefault(m=>m.Record==entry.Id) is { } markDecision)
+            return MarkReport(markDecision);
         if (entry.Type is GuestShow.Permit or GuestShow.Published or GuestShow.Missed &&
             _world.GuestShows.FirstOrDefault(e=>e.Permission==entry.Id || e.Outcome?.Record==entry.Id) is { } exhibit)
             return GuestPrintNote(exhibit,entry.Type);
