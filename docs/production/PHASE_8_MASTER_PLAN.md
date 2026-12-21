@@ -835,3 +835,5 @@ V242 · P8-306 and 310 rechecked. Same-source opinions share one paper spread. N
 V243 · P8-342 and 344–346 passed for current meeting and room paths. Continue with city search and map navigation.
 
 V244 · P8-338 and 341 passed in the pilot. Next build the supplier ledger and permissioned shifts for P8-343.
+
+V245 · P8-343 passed for one supporter printer interacting with the existing publication business. Continue with location history and board interactions.

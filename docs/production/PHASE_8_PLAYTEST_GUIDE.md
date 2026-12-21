@@ -756,3 +756,7 @@ Rent and fit out North Stand's room. In Aida's personal career, open the print t
 ### Follow the local calendar
 
 Start as Aida and return to group mode. Select Moscow on the map and open personal meetings. Search for Orlov, an unknown name and White Borough. Clear the query, hide unavailable dates, then attend once. Reload and verify the receipt. Kazan should have no link to Moscow meetings.
+
+### Try a different printer
+
+Publish a match report and compare an eight-copy run on Saturday with Sunday. Visit the print table in another career and try the following Friday. Collect a paid run before returning, then compare access after an early closure. Check the original receipt and supplier till on the first of a new month.

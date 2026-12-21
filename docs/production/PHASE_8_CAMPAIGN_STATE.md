@@ -797,3 +797,7 @@ The registers have 169 implemented (104 scoped passes and 65 to recheck), 558 pa
 ## Through 69ccd98
 
 360 implemented (333 scoped passes and 27 to recheck), 429 partial and one blocked. Next connect local publishing to an independent shop and its schedule.
+
+## Through 9f162a4
+
+361 implemented (334 scoped passes and 27 to recheck), 428 partial and one blocked. Next inspect dated venue states and their linked meetings.

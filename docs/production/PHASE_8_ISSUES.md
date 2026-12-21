@@ -232,3 +232,4 @@ One fictional pilot has a fully signed cultural and civic print comparison. Othe
 - P8-307 stays open on secondary pages. Fixed the QA comparison of physical and logical rectangles. Internal app 33a3cbd predates the paper spread.
 - Venue alternatives cover real local groups within fourteen days. Unserved towns, public location types and transfer of ownership remain separate tasks.
 - City search is limited to the player's current community and next fourteen days. Wider provider and venue coverage remains open.
+- Shop margins and upkeep are tuning values. Repeat monthly capacity samples across additional world paths before wider rollout.
