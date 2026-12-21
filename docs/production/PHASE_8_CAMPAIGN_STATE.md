@@ -657,3 +657,7 @@ The registers have 169 implemented (104 scoped passes and 65 to recheck), 558 pa
 ## Through dd5e1ae
 
 306 implemented (277 scoped passes and 29 to recheck), 483 partial and one blocked. Selected face, pinned controls, empty inspector and cell-level deployment equivalence verified. Finish the 720p production glance and shared flag bearer.
+
+## Through 86cabf0
+
+306 implemented (277 scoped passes and 29 to recheck), 483 partial and one blocked. Named shared flag bearer verified in complete and partial displays. Next protect reusable inks and expand editable templates.

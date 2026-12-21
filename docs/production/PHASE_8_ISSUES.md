@@ -197,3 +197,4 @@ One fictional pilot has a fully signed cultural and civic print comparison. Othe
 - Resolved V212. A pinned layer could be crossed through undo, body drag left marked partners behind and stage descriptions exposed runtime type names.
 - V213 fixed false exposure credit for unsuccessful outcomes and print counts before delivery. Retain the single buyer rule of the existing goods model.
 - V214 closed wrong thumbnail face and stale editable inspector. A compact production cue for 720p is still pending.
+- V215 resolved a paid flag that never appeared with all hands on choreography. The pre-match forecast uses estimated shared hands until the recorded roster exists.

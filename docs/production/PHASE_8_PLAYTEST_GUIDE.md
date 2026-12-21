@@ -616,3 +616,7 @@ Accept a collaboration, open the original edition and inspect both names. Check 
 ### Compare a printed word
 
 Switch the lower word to PT Serif, undo and redo. Compare the selected thumbnail and the projected caption. Pin the layer to check the property locks, then save and follow the paid print into the archive.
+
+### Follow the pole
+
+Book a two metre hand flag and a two-person display at home. Compare entrance, deployment and play, then reload the same game and verify that the banner condition is unchanged.

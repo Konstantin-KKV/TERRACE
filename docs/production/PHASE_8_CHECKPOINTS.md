@@ -302,3 +302,4 @@ This history records exact implementation revisions in subsequent evidence commi
 | bb2bdc0 | [V212 linked cuts](../qa/PHASE_8_LINKED_CUTS.md) | 14 distinct language/route checks including corrected lettering and the settled draft |
 | 7e3cce6 | [V213 project record](../qa/PHASE_8_REVISION_RECORD.md) | 89 focused tests and 8 native runs |
 | dd5e1ae | [V214 layer specimen](../qa/PHASE_8_LAYER_SPECIMEN.md) | 12 native runs and restored 83ff525 suite 1992/1992 |
+| 86cabf0 | [V215 shared bearer](../qa/PHASE_8_FLAG_ROTATION.md) | 74 focused, 19 observer, 8 native |
