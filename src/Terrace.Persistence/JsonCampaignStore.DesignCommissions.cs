@@ -6,13 +6,17 @@ public sealed partial class JsonCampaignStore
 {
     private static void ValidateDesignCommissions(CampaignSnapshot snapshot, WorldState world)
     {
+        bool patron = world.Career?.DesignCommissions?.Any(j=>j?.Terms is { Issuer: not ArtIssuer.Group })==true;
+        if (patron && snapshot.FormatVersion<ArtPatronVersion || !patron && snapshot.FormatVersion==ArtPatronVersion)
+            throw new InvalidDataException("Incorrect format for funded design commissions.");
         bool pitched = world.Career?.DesignCommissions?.Any(j=>j?.Terms?.Pitch!=null)==true;
         if (pitched && snapshot.FormatVersion<ArtPitchVersion || !pitched && snapshot.FormatVersion==ArtPitchVersion)
             throw new InvalidDataException("Incorrect format for artist proposals.");
         const string fee = "Personal: " + ArtCommission.Fee;
         // An adjustment on the reserve still belongs to this ledger even when its label changes.
         int bills = world.Transactions.Count(t => t.Category is ArtCommission.Held or ArtCommission.Returned or ArtCommission.Share or fee ||
-            ArtCommission.IsReserveAccount(t.Source) || ArtCommission.IsReserveAccount(t.Destination));
+            ArtCommission.IsReserveAccount(t.Source) || ArtCommission.IsReserveAccount(t.Destination) ||
+            ArtBrief.IsPatronAccount(t.Source) || ArtBrief.IsPatronAccount(t.Destination));
         int records = world.History.Count(e => e.Type is ArtCommission.Signed or ArtCommission.Declined or ArtCommission.Reviewed or ArtCommission.Closed);
         if (world.Career?.DesignCommissions is not { Count: > 0 } jobs)
         {
@@ -26,6 +30,9 @@ public sealed partial class JsonCampaignStore
         var index = IndexFor(world);
         var used = new HashSet<Guid>();
         var games = new HashSet<FixtureId>();
+        // Rebuild each year's balance in signing order. An overdraft cannot be
+        // hidden by a later cancellation or charged to another year's account.
+        var funds = new Dictionary<string,decimal>(StringComparer.Ordinal);
         // The two append-only lists preserve ordering within a day. Each cursor walks
         // the campaign once, skipping unrelated activity between signing and settlement.
         int eventCursor = 0, billCursor = 0;
@@ -64,12 +71,24 @@ public sealed partial class JsonCampaignStore
                 match.HomeClubId != client.ClubId || match.Kind == FootballFixtureKind.NationalFriendly ||
                 b.Offered < last || b.Offered > world.CurrentDate || b.Deadline <= b.Offered ||
                 match.Date.DayNumber - b.Deadline.DayNumber != ArtBrief.Lead ||
-                b.Pitch is { } motif && (!Enum.IsDefined(motif) || job.Reserve == null) ||
+                !ArtBrief.Allows(b.Issuer,b.Compact,b.Contributor.HasValue,b.Pitch) ||
+                b.Pitch.HasValue && job.Reserve == null ||
+                (b.Issuer == ArtIssuer.Group ? b.Patron.HasValue :
+                    !b.Patron.HasValue || b.Patron != ArtBrief.PatronFor(world,client.ClubId,b.Issuer) ||
+                    world.ClubDissolved(client.ClubId,b.Offered) ||
+                    !world.Characters.TryGetValue(b.Artist,out var artist) || artist.ClubAffinity != client.ClubId) ||
                 match.Date.DayNumber - b.Offered.DayNumber > (b.Pitch.HasValue ? ArtBrief.PitchWindow : ArtBrief.Window) ||
                 !Entry(job.Brief,job.Reserve == null ? ArtCommission.Declined : ArtCommission.Signed,b.Offered,b.Links(job.Reserve)))
                 throw new InvalidDataException("Invalid client, fixture, contributor, deadline or commission terms.");
             if (job.Draft != null && (!job.Open || !job.Draft.Valid()))
                 throw new InvalidDataException("A saved private proof requires an active design brief.");
+            if (b.Issuer != ArtIssuer.Group)
+            {
+                var remaining = funds.GetValueOrDefault(b.FundingAccount,ArtBrief.AnnualLimit(b.Issuer));
+                if (b.Budget > remaining)
+                    throw new InvalidDataException("Commission exceeds its issuer's annual allowance.");
+                if (job.Reserve.HasValue) funds[b.FundingAccount] = remaining - b.Budget;
+            }
             last = b.Offered;
             if (job.Reserve is not { } debit)
             {
@@ -77,7 +96,7 @@ public sealed partial class JsonCampaignStore
                     throw new InvalidDataException("A declined design brief contains work.");
                 continue;
             }
-            if (!Payment(debit,b.Offered,-b.Budget,b.Client.Value.ToString(),job.Account,ArtCommission.Held) ||
+            if (!Payment(debit,b.Offered,-b.Budget,b.FundingAccount,job.Account,ArtCommission.Held) ||
                 job.Studies.Count > 2)
                 throw new InvalidDataException("Invalid brief reservation or revision count.");
 
@@ -127,8 +146,10 @@ public sealed partial class JsonCampaignStore
                 lastDrawing[b.Client] = art.Revisions[0];
             }
             else if (end.Drawing != null || end.Share != null ||
-                !Payment(end.Payment,end.On,b.Budget,job.Account,b.Client.Value.ToString(),ArtCommission.Returned))
+                !Payment(end.Payment,end.On,b.Budget,job.Account,b.FundingAccount,ArtCommission.Returned))
                 throw new InvalidDataException("An unapproved design must release the complete reserve.");
+            else if (b.Issuer != ArtIssuer.Group)
+                funds[b.FundingAccount] += b.Budget;
             if (!Entry(end.Receipt,ArtCommission.Closed,end.On,end.Links(job)))
                 throw new InvalidDataException("A commission lacks its final receipt.");
             standing += job.Standing;

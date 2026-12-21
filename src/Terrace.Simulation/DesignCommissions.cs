@@ -9,20 +9,49 @@ public sealed partial class CampaignSimulator
 {
     /// <summary>A group posts one opportunity per real home match. Prefer an independent
     /// supporter before an insider and rotate eligible clients across the season.</summary>
-    public ArtBrief? DesignOffer(bool compact, bool shared) => FindArtBrief(compact,shared,null);
+    public ArtBrief? DesignOffer(bool compact, bool shared, ArtIssuer issuer = ArtIssuer.Group) =>
+        FindArtBrief(compact,shared,null,issuer);
+
+    /// <summary>Uncommitted design labour for the affiliated office or local publisher.
+    /// A hold encumbers the year it was signed. Only a paid drawing consumes it permanently.
+    /// The group itself has no annual allowance and still pays from its cash balance.</summary>
+    public decimal ArtFunds(ArtIssuer issuer)
+    {
+        var career = ActiveCareer();
+        var club = GetCharacter(career.CharacterId).ClubAffinity;
+        return ArtBrief.PatronFor(_world,club,issuer) is { } patron ? ArtFunds(career,issuer,patron) : 0m;
+    }
+
+    private decimal ArtFunds(PersonalCareer career, ArtIssuer issuer, Guid patron)
+    {
+        decimal available = ArtBrief.AnnualLimit(issuer);
+        if (career.DesignCommissions is not { } jobs) return available;
+        int year = _world.CurrentDate.Year;
+        for (int i = jobs.Count - 1; i >= 0; --i)
+        {
+            var job = jobs[i];
+            if (job.Terms.Offered.Year < year) break;
+            if (job.Terms.Issuer == issuer && job.Terms.Patron == patron &&
+                (job.Open || job.Closure?.Result == ArtResult.Accepted)) available -= job.Terms.Budget;
+        }
+        return available;
+    }
 
     /// <summary>Propose a motif for the furthest eligible fixture. A preview consumes
     /// neither money nor a place on the board. Only a signed proposal occupies the desk.</summary>
-    public ArtBrief? DesignPitch(ArtMotif motif, bool compact, bool shared) => FindArtBrief(compact,shared,motif);
+    public ArtBrief? DesignPitch(ArtMotif motif, bool compact, bool shared) => FindArtBrief(compact,shared,motif,ArtIssuer.Group);
 
-    private ArtBrief? FindArtBrief(bool compact, bool shared, ArtMotif? pitch)
+    private ArtBrief? FindArtBrief(bool compact, bool shared, ArtMotif? pitch, ArtIssuer issuer)
     {
-        if (pitch is { } motif && !Enum.IsDefined(motif)) return null;
+        if (!ArtBrief.Allows(issuer,compact,shared,pitch)) return null;
         var career = ActiveCareer();
         if (career.CurrentCommission != null) return null;
         var past = career.DesignCommissions ?? [];
         var club = GetCharacter(career.CharacterId).ClubAffinity;
         var date = _world.CurrentDate;
+        var patron = ArtBrief.PatronFor(_world,club,issuer);
+        if (issuer != ArtIssuer.Group && (patron == null || _world.ClubDissolved(club,date))) return null;
+        var available = patron is { } key ? ArtFunds(career,issuer,key) : 0m;
         var answered = past.Select(c => c.Terms.Fixture).ToHashSet();
         int window = pitch.HasValue ? ArtBrief.PitchWindow : ArtBrief.Window;
         var fixtures = _world.Fixtures.Where(f => f.Result == null && f.HomeClubId == club &&
@@ -43,8 +72,9 @@ public sealed partial class CampaignSimulator
                     GetCharacter(id).Skills.Contains(CharacterSkill.CulturalWork)).Select(id => (CharacterId?)id).FirstOrDefault() : null;
             if (shared && helper == null) continue;
             var brief = new ArtBrief(group.Id,career.CharacterId,reviewer,helper,game.Id,date,game.Date.AddDays(-ArtBrief.Lead),
-                compact,career.ArtistStanding) { Pitch = pitch };
-            if (roster.Count >= brief.Crew && group.Cash >= brief.Budget + brief.Materials) return brief;
+                compact,career.ArtistStanding) { Pitch = pitch, Issuer = issuer, Patron = patron };
+            if (roster.Count >= brief.Crew && (issuer == ArtIssuer.Group
+                ? group.Cash >= brief.Budget + brief.Materials : available >= brief.Budget)) return brief;
         }
         return null;
     }
@@ -55,7 +85,7 @@ public sealed partial class CampaignSimulator
         // Dismissing an unsent idea must never decline the client's actual notice.
         if (brief.Pitch.HasValue && !accept)
             throw new InvalidOperationException("Only a posted commission can be declined.");
-        if (brief != FindArtBrief(brief.Compact,brief.Contributor.HasValue,brief.Pitch))
+        if (brief != FindArtBrief(brief.Compact,brief.Contributor.HasValue,brief.Pitch,brief.Issuer))
             throw new InvalidOperationException("The commission terms changed.");
         var client = GetOrganization(brief.Client);
         Guid? hold = accept ? _world.NextDeterministicGuid() : null;
@@ -64,8 +94,9 @@ public sealed partial class CampaignSimulator
         var job = new ArtCommission(brief,record.Id,hold,Array.Empty<ArtStudy>());
         if (hold is { } debit)
         {
-            _world.Organizations[client.Id] = client with { Cash = client.Cash-brief.Budget };
-            _world.Transactions.Add(new(debit,brief.Offered,-brief.Budget,client.Id.Value.ToString(),job.Account,ArtCommission.Held));
+            if (brief.Issuer == ArtIssuer.Group)
+                _world.Organizations[client.Id] = client with { Cash = client.Cash-brief.Budget };
+            _world.Transactions.Add(new(debit,brief.Offered,-brief.Budget,brief.FundingAccount,job.Account,ArtCommission.Held));
         }
         (career.DesignCommissions ??= []).Add(job);
         return job;
@@ -74,6 +105,7 @@ public sealed partial class CampaignSimulator
     private bool ArtTeamAvailable(ArtBrief terms)
     {
         var group = GetOrganization(terms.Client);
+        if (terms.Issuer != ArtIssuer.Group && _world.ClubDissolved(group.ClubId,_world.CurrentDate)) return false;
         var roster = MatchdayRoster(group);
         return !_world.IsDissolved(group.Id) && group.LeaderId == terms.Reviewer && roster.Contains(terms.Reviewer) &&
             (terms.Contributor is not { } helper || roster.Contains(helper)) && roster.Count >= terms.Crew;
@@ -164,8 +196,9 @@ public sealed partial class CampaignSimulator
         }
         else
         {
-            _world.Organizations[client.Id] = client with { Cash = client.Cash + terms.Budget };
-            _world.Transactions.Add(new(payment,on,terms.Budget,job.Account,client.Id.Value.ToString(),ArtCommission.Returned));
+            if (terms.Issuer == ArtIssuer.Group)
+                _world.Organizations[client.Id] = client with { Cash = client.Cash + terms.Budget };
+            _world.Transactions.Add(new(payment,on,terms.Budget,job.Account,terms.FundingAccount,ArtCommission.Returned));
         }
         var end = new ArtClosure(result,on,payment,share,drawing);
         var receipt = AddPersonalHistory(ArtCommission.Closed,$"{client.Name} · {terms.Width} × 2",end.Links(job));

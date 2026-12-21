@@ -2219,7 +2219,7 @@ public partial class MainScene
             foreach (var proof in job.Studies)
                 lines.Add((proof.On,proof.Cut.Title+" · "+ArtFeedback(proof.Verdict),proof.Hours,null,false));
             if (job.Closure is { } end || job.Reserve == null)
-                lines.Add((job.Closure?.On ?? job.Terms.Offered,OrganizationName(job.Terms.Client)+" · "+ArtStatus(job),
+                lines.Add((job.Closure?.On ?? job.Terms.Offered,ArtPayer(job.Terms)+" · "+ArtStatus(job),
                     0,null,job.Standing < 0));
         }
 

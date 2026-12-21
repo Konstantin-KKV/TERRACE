@@ -587,4 +587,232 @@ public sealed class DesignCommissionTests
         Assert.True(world.Career!.DesignCommissions!.Last().Terms.Budget>13m);
         Assert.DoesNotContain(world.Organizations.Values,g=>g.Members.ContainsKey(artist) || g.LeaderId==artist);
     }
+
+    private static ArtCut PatronProof(ArtIssuer issuer) => issuer == ArtIssuer.Club ? Motif :
+        Motif with { Width = 6, Ground = DesignColour.White, Ink = DesignColour.Black };
+
+    [Theory]
+    [InlineData(ArtIssuer.Club, true)]
+    [InlineData(ArtIssuer.Club, false)]
+    [InlineData(ArtIssuer.Publisher, true)]
+    [InlineData(ArtIssuer.Publisher, false)]
+    public void Patron_controls_the_revision_and_only_the_patron_pays(ArtIssuer issuer, bool correct)
+    {
+        var (world, sim, artist) = Start();
+        bool club = issuer == ArtIssuer.Club;
+        var side = world.Clubs[world.Characters[artist].ClubAffinity];
+        var patron = club ? side.Id.Value : world.Venues[side.HomeVenueId!.Value].CityId.Value;
+        var allowance = club ? 45m : 28m;
+        var price = club ? 20m : 12m;
+        Assert.Equal(allowance, ArtBrief.AnnualLimit(issuer));
+        Assert.Equal(allowance, sim.ArtFunds(issuer));
+        Assert.Null(sim.DesignOffer(club, false, issuer));
+        if (!club) Assert.Null(sim.DesignOffer(true, true, issuer));
+        var offer = sim.DesignOffer(!club, club, issuer)!;
+        Assert.Equal(issuer, offer.Issuer);
+        Assert.Equal(patron, offer.Patron);
+        Assert.Equal(side.Id, world.Organizations[offer.Client].ClubId);
+        Assert.Equal((club ? 10 : 6, price, club ? 4m : 0m), (offer.Width, offer.Budget, offer.ContributorPay));
+        Assert.Null(offer.Pitch);
+        Assert.False(sim.IsPlayerControlled(offer.Client));
+        var cash = world.Organizations[offer.Client].Cash;
+        var wallet = world.PersonalBalance(artist);
+        var seq = world.IdentifierSequence;
+        Assert.Throws<InvalidOperationException>(() => sim.AnswerDesignOffer(offer with { Patron = offer.Client.Value }, true));
+        Assert.Throws<InvalidOperationException>(() => sim.AnswerDesignOffer(offer with { Pitch = ArtMotif.Band }, true));
+        Assert.Equal(seq, world.IdentifierSequence);
+        var job = sim.AnswerDesignOffer(offer, true);
+        Assert.Null(sim.DesignOffer(true, false));
+        Assert.Equal(allowance - price, sim.ArtFunds(issuer));
+        Assert.Equal(cash, world.Organizations[offer.Client].Cash);
+        var held = Assert.Single(world.Transactions.Where(t => t.Id == job.Reserve));
+        Assert.Equal((offer.FundingAccount, job.Account, -price, ArtCommission.Held),
+            (held.Source, held.Destination, held.Amount, held.Category));
+        var original = PatronProof(issuer);
+        var first = sim.PreviewArtwork(club ? original with { Position = 1 } : original with { Ink = DesignColour.Red });
+        var reason = club ? ArtVerdict.Centre : ArtVerdict.Monochrome;
+        Assert.Null(first.Block);
+        Assert.Equal(reason, first.Study!.Verdict);
+        Assert.True(sim.SubmitArtwork(job.Brief, first.Study, true).Open);
+        world = Reload(world, j => Assert.Equal(175, j["FormatVersion"]!.GetValue<int>()));
+        sim = CampaignSimulator.ForLivePilot(world);
+        Assert.Equal(offer, world.Career!.CurrentCommission!.Terms);
+        Assert.Equal(wallet, world.PersonalBalance(artist));
+        Assert.Equal(allowance - price, sim.ArtFunds(issuer));
+        var revision = sim.PreviewArtwork(correct ? original :
+            club ? original with { Position = -1 } : original with { Ink = DesignColour.Blue });
+        Assert.Null(revision.Block);
+        Assert.Equal(correct ? ArtVerdict.Approved : reason, revision.Study!.Verdict);
+        Assert.Equal(1, revision.Study.Hours);
+        var done = sim.SubmitArtwork(job.Brief, revision.Study, true);
+        Assert.Throws<InvalidOperationException>(() => sim.SubmitArtwork(job.Brief, revision.Study, true));
+        var final = Reload(world);
+        var saved = Assert.Single(final.Career!.DesignCommissions!);
+        Assert.Equal(correct ? ArtResult.Accepted : ArtResult.Rejected, saved.Closure!.Result);
+        Assert.Equal(done.Closure, saved.Closure);
+        Assert.Equal(cash, final.Organizations[offer.Client].Cash);
+        Assert.Equal(offer.Hours + 1, final.Career.StudioHours(final.CurrentDate));
+        Assert.Equal(wallet + (correct ? offer.ArtistPay : 0m), final.PersonalBalance(artist));
+        Assert.Equal(allowance - (correct ? price : 0m), CampaignSimulator.ForLivePilot(final).ArtFunds(issuer));
+        foreach (var record in new[] { saved.Brief, saved.Closure.Receipt })
+        {
+            var links = final.History.Single(e => e.Id == record).RelatedEntityIds;
+            Assert.Contains(patron, links);
+            Assert.Contains(offer.Client.Value, links);
+        }
+        var payment = Assert.Single(final.Transactions.Where(t => t.Id == saved.Closure.Payment));
+        Assert.Equal(job.Account, payment.Source);
+        if (correct)
+        {
+            var design = Assert.Single(final.StandDesigns);
+            Assert.Equal(offer.Client, design.OwnerId);
+            Assert.Equal(artist, design.DesignerId);
+            Assert.Equal((artist.Value.ToString(), offer.ArtistPay), (payment.Destination, payment.Amount));
+            if (club)
+            {
+                var share = Assert.Single(final.Transactions.Where(t => t.Id == saved.Closure.Share));
+                Assert.Equal((offer.Contributor!.Value.Value.ToString(), 4m), (share.Destination, share.Amount));
+            }
+            else Assert.Null(saved.Closure.Share);
+        }
+        else
+        {
+            Assert.Empty(final.StandDesigns);
+            Assert.Null(saved.Closure.Share);
+            Assert.Equal((offer.FundingAccount, price, ArtCommission.Returned), (payment.Destination, payment.Amount, payment.Category));
+        }
+        Assert.Empty(final.Choreographies);
+    }
+
+    [Theory]
+    [InlineData(ArtIssuer.Club, true)]
+    [InlineData(ArtIssuer.Club, false)]
+    [InlineData(ArtIssuer.Publisher, true)]
+    [InlineData(ArtIssuer.Publisher, false)]
+    public void Decline_or_withdraw_closes_one_fixture_across_issuers_once(ArtIssuer issuer, bool sign)
+    {
+        var (world, sim, artist) = Start();
+        var notice = sim.DesignOffer(true, false)!;
+        var terms = sim.DesignOffer(issuer == ArtIssuer.Publisher, false, issuer)!;
+        Assert.Equal(notice.Fixture, terms.Fixture);
+        var wallet = world.PersonalBalance(artist);
+        var cash = world.Organizations[terms.Client].Cash;
+        var count = world.Transactions.Count;
+        var job = sim.AnswerDesignOffer(terms, sign);
+        if (sign)
+        {
+            world = Reload(world);
+            sim = CampaignSimulator.ForLivePilot(world);
+            var closed = sim.WithdrawArtwork(job.Brief);
+            Assert.Equal(ArtResult.Withdrawn, closed.Closure!.Result);
+            var refund = world.Transactions.Single(t => t.Id == closed.Closure.Payment);
+            Assert.Equal((job.Account, terms.FundingAccount, terms.Budget), (refund.Source, refund.Destination, refund.Amount));
+        }
+        else Assert.Null(job.Reserve);
+        Assert.Throws<InvalidOperationException>(() => sim.WithdrawArtwork(job.Brief));
+        Assert.Throws<InvalidOperationException>(() => sim.AnswerDesignOffer(notice, true));
+        var restored = Reload(world);
+        var next = CampaignSimulator.ForLivePilot(restored);
+        foreach (var kind in new[] { ArtIssuer.Group, ArtIssuer.Club, ArtIssuer.Publisher })
+            Assert.NotEqual(terms.Fixture, next.DesignOffer(kind != ArtIssuer.Club, false, kind)?.Fixture);
+        Assert.Equal(ArtBrief.AnnualLimit(issuer), next.ArtFunds(issuer));
+        Assert.Equal(count + (sign ? 2 : 0), restored.Transactions.Count);
+        Assert.Equal(cash, restored.Organizations[terms.Client].Cash);
+        Assert.Equal(wallet, restored.PersonalBalance(artist));
+        Assert.Empty(restored.StandDesigns);
+    }
+
+    [Theory]
+    [InlineData(ArtIssuer.Club)]
+    [InlineData(ArtIssuer.Publisher)]
+    public void Two_paid_jobs_exhaust_one_patrons_allowance_until_the_next_year(ArtIssuer issuer)
+    {
+        var (world, sim, _) = Start();
+        var other = issuer == ArtIssuer.Club ? ArtIssuer.Publisher : ArtIssuer.Club;
+        var start = world.CurrentDate;
+        var remaining = ArtBrief.AnnualLimit(issuer);
+        for (int i = 0; i < 2; i++)
+        {
+            if (i == 1) sim.AdvanceTo(start.AddDays(27));
+            var offer = sim.DesignOffer(issuer == ArtIssuer.Publisher, false, issuer)!;
+            Assert.NotNull(offer);
+            var cash = world.Organizations[offer.Client].Cash;
+            var job = sim.AnswerDesignOffer(offer, true);
+            var proof = PatronProof(issuer) with { Title = $"Edition {i}", Shape = i == 0 ? ArtMotif.Band : ArtMotif.Wedge };
+            var study = sim.PreviewArtwork(proof);
+            Assert.Null(study.Block);
+            Assert.Equal(ArtVerdict.Approved, study.Study!.Verdict);
+            sim.SubmitArtwork(job.Brief, study.Study, true);
+            remaining -= offer.Budget;
+            world = Reload(world);
+            sim = CampaignSimulator.ForLivePilot(world);
+            Assert.Equal(cash, world.Organizations[offer.Client].Cash);
+            Assert.Equal(remaining, sim.ArtFunds(issuer));
+            Assert.Equal(ArtBrief.AnnualLimit(other), sim.ArtFunds(other));
+        }
+        // A third home fixture is still in the notice window. Only one desk ran out of funding.
+        Assert.NotNull(sim.DesignOffer(other == ArtIssuer.Publisher, false, other));
+        Assert.Null(sim.DesignOffer(issuer == ArtIssuer.Publisher, false, issuer));
+        Assert.InRange(remaining, 0m, 5m);
+        var original = world.Career!.DesignCommissions![0].Terms;
+        sim.AdvanceTo(new DateOnly(start.Year + 1, 1, 1));
+        world = Reload(world);
+        sim = CampaignSimulator.ForLivePilot(world);
+        Assert.Equal(ArtBrief.AnnualLimit(issuer), sim.ArtFunds(issuer));
+        Assert.Equal(original, world.Career!.DesignCommissions![0].Terms);
+        Assert.Equal(2, world.Transactions.Count(t => t.Source == original.FundingAccount && t.Category == ArtCommission.Held));
+    }
+
+    [Fact]
+    public void A_poor_beneficiary_cannot_fund_its_own_brief_but_can_receive_patron_art()
+    {
+        var (world, sim, artist) = Start();
+        var side = world.Characters[artist].ClubAffinity;
+        foreach (var g in world.Organizations.Values.Where(g => g.ClubId == side).ToArray())
+            world.Organizations[g.Id] = g with { Cash = 0 };
+        Assert.Null(sim.DesignOffer(true, false));
+        var offer = sim.DesignOffer(false, false, ArtIssuer.Club)!;
+        var job = sim.AnswerDesignOffer(offer, true);
+        sim.SubmitArtwork(job.Brief, sim.PreviewArtwork(Motif).Study!, true);
+        Assert.Equal(0m, world.Organizations[offer.Client].Cash);
+        Assert.Equal(offer.Client, Assert.Single(world.StandDesigns).OwnerId);
+        Assert.Empty(world.Choreographies);
+    }
+
+    [Fact]
+    public void Group_notices_keep_the_old_format_and_cannot_be_relabelled_as_an_outside_payment()
+    {
+        var (world, sim, _) = Start();
+        var local = sim.AnswerDesignOffer(sim.DesignOffer(false, false)!, true);
+        var loaded = Reload(world, j =>
+        {
+            Assert.Equal(65, j["FormatVersion"]!.GetValue<int>());
+            var terms = j["PersonalCareer"]!["DesignCommissions"]![0]!["Terms"]!.AsObject();
+            Assert.False(terms.ContainsKey("Issuer"));
+            Assert.False(terms.ContainsKey("Patron"));
+        });
+        var old = loaded.Career!.CurrentCommission!.Terms;
+        Assert.Equal(ArtIssuer.Group, old.Issuer);
+        Assert.Null(old.Patron);
+        Assert.Equal(local.Terms.Client.Value.ToString(), old.FundingAccount);
+        var resumed = CampaignSimulator.ForLivePilot(loaded);
+        resumed.WithdrawArtwork(local.Brief);
+        var foreign = resumed.AnswerDesignOffer(resumed.DesignOffer(true, false, ArtIssuer.Publisher)!, true);
+        resumed.WithdrawArtwork(foreign.Brief);
+        var debit = loaded.Transactions.FindIndex(t => t.Id == foreign.Reserve);
+        var credit = loaded.Transactions.FindIndex(t => t.Source == foreign.Account);
+        Assert.True(debit >= 0 && credit >= 0);
+        static JsonObject Client(JsonObject j) => j["PersonalCareer"]!["DesignCommissions"]![1]!["Terms"]!.AsObject();
+        void Fail(Action<JsonObject> alter) => Assert.Throws<InvalidDataException>(() => Reload(loaded, alter));
+        Reload(loaded);
+        Fail(j => j["FormatVersion"] = 174);
+        Fail(j => Client(j)["Issuer"] = (int)ArtIssuer.Club);
+        Fail(j => Client(j)["Patron"] = foreign.Terms.Client.Value);
+        Fail(j => Client(j).Remove("Patron"));
+        Fail(j => Client(j).Remove("Issuer"));
+        Fail(j => Client(j)["Pitch"] = (int)ArtMotif.Wedge);
+        Fail(j => j["Transactions"]![debit]!["Source"] = old.FundingAccount);
+        Fail(j => j["Transactions"]![credit]!["Destination"] = old.FundingAccount);
+        Fail(j => j["Transactions"]![credit]!["Amount"] = foreign.Terms.Budget + 1);
+    }
 }

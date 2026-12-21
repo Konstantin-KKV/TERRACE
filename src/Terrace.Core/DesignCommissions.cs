@@ -5,7 +5,8 @@ using System.Text.Json.Serialization;
 namespace Terrace.Core;
 
 public enum ArtMotif { Block, Band, Checks, Wedge }
-public enum ArtVerdict { Approved, Width, Contrast, Materials, Crew, Repeat, Motif }
+public enum ArtVerdict { Approved, Width, Contrast, Materials, Crew, Repeat, Motif, Centre, Monochrome }
+public enum ArtIssuer { Group, Club, Publisher }
 public enum ArtResult { Accepted, Rejected, Late, ClientCancelled, Withdrawn }
 
 /// <summary>One fictional home-end commission. This pays for design labour only.
@@ -19,11 +20,51 @@ public sealed record ArtBrief(OrganizationId Client, CharacterId Artist, Charact
     // Older noticeboard terms keep their original price, hours and receipt.
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public ArtMotif? Pitch { get; init; }
+    // Client always owns the resulting display. A club office or a fictional
+    // local publisher can fund the labour independently of the group's till.
+    // The local press is keyed by its home city, not a municipal account.
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public ArtIssuer Issuer { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public Guid? Patron { get; init; }
+
+    public static bool Allows(ArtIssuer issuer, bool compact, bool shared, ArtMotif? pitch) => issuer switch
+    {
+        ArtIssuer.Group => pitch == null || Enum.IsDefined(pitch.Value),
+        ArtIssuer.Club => !compact && pitch == null,
+        ArtIssuer.Publisher => compact && !shared && pitch == null,
+        _ => false
+    };
+
+    public static Guid? PatronFor(WorldState world, ClubId club, ArtIssuer issuer)
+    {
+        if (club.Value == Guid.Empty || !world.Clubs.TryGetValue(club,out var home)) return null;
+        if (issuer == ArtIssuer.Club) return club.Value;
+        if (issuer == ArtIssuer.Publisher && home.HomeVenueId is { } ground &&
+            world.Venues.TryGetValue(ground,out var venue) && venue.CityId.Value != Guid.Empty &&
+            world.Cities.ContainsKey(venue.CityId)) return venue.CityId.Value;
+        return null;
+    }
+
+    public static decimal AnnualLimit(ArtIssuer issuer) => issuer switch
+    {
+        ArtIssuer.Club => 45m, ArtIssuer.Publisher => 28m, _ => 0m
+    };
+
+    private const string PatronPrefix = "ArtFund/";
+    public static bool IsPatronAccount(string? value) =>
+        value?.StartsWith(PatronPrefix,StringComparison.OrdinalIgnoreCase) == true;
+    [JsonIgnore] public string FundingAccount => Issuer == ArtIssuer.Group ? Client.Value.ToString() :
+        FormattableString.Invariant($"{PatronPrefix}{(int)Issuer}/{Patron.GetValueOrDefault():N}/{Offered.Year}");
+    internal Guid IssuerSeal() =>
+        Seal(FormattableString.Invariant($"beneficiary/{Client.Value:N}/{Fixture.Value:N}/{FundingAccount}/{Budget:G29}/{Hours}/{Crew}"));
+
     public const int Lead = 4;
     [JsonIgnore] public int Width => Compact ? 6 : 10;
     [JsonIgnore] public int Crew => Compact ? 1 : 2;
     [JsonIgnore] public decimal Materials => Compact ? 24 : 38;
-    [JsonIgnore] public decimal Budget => (Compact ? 10 : 16) + Math.Clamp(Reputation/3,0,6) + (Pitch.HasValue ? PitchPremium : 0);
+    [JsonIgnore] public decimal Budget => (Compact ? 10 : 16) + Math.Clamp(Reputation/3,0,6) + (Pitch.HasValue ? PitchPremium : 0)
+        + (Issuer switch { ArtIssuer.Club => 4m, ArtIssuer.Publisher => 2m, _ => 0m });
     [JsonIgnore] public decimal ContributorPay => Contributor == null ? 0 : 4;
     [JsonIgnore] public decimal ArtistPay => Budget - ContributorPay;
     [JsonIgnore] public int Hours => (Compact ? 2 : 3) - (Contributor == null ? 0 : 1) + (Pitch.HasValue ? PitchHours : 0);
@@ -31,6 +72,7 @@ public sealed record ArtBrief(OrganizationId Client, CharacterId Artist, Charact
         [Client.Value,Artist.Value,Reviewer.Value,Fixture.Value,
          Seal(FormattableString.Invariant($"{Offered.DayNumber}/{Deadline.DayNumber}/{Compact}/{Reputation}/{reserve.HasValue}")),
          .. Pitch is { } motif ? new[]{Seal(FormattableString.Invariant($"pitch/{(int)motif}"))} : Array.Empty<Guid>(),
+         .. Issuer == ArtIssuer.Group ? Array.Empty<Guid>() : new[]{Patron.GetValueOrDefault(),IssuerSeal()},
          .. Contributor.HasValue ? new[]{Contributor.Value.Value} : Array.Empty<Guid>(),
          .. reserve.HasValue ? new[]{reserve.Value} : Array.Empty<Guid>()];
 
@@ -76,6 +118,8 @@ public sealed record ArtCut(string Title, int Width, DesignColour Ground, Design
     public ArtVerdict Verdict(ArtBrief terms, decimal material, int hands, StandDesignRevision? previous) =>
         Width != terms.Width ? ArtVerdict.Width :
         terms.Pitch is { } motif && motif != Shape ? ArtVerdict.Motif :
+        terms.Issuer == ArtIssuer.Club && Position != 0 ? ArtVerdict.Centre :
+        terms.Issuer == ArtIssuer.Publisher && (Ground != DesignColour.White || Ink != DesignColour.Black) ? ArtVerdict.Monochrome :
         Light(Ink) == Light(Ground) ? ArtVerdict.Contrast :
         material > terms.Materials ? ArtVerdict.Materials : hands > terms.Crew ? ArtVerdict.Crew :
         previous != null && StandDesignGeometry.Pattern(previous.Rows,previous.Columns,previous.Layers).SequenceEqual(
@@ -96,7 +140,10 @@ public sealed record ArtClosure(ArtResult Result, DateOnly On, Guid Payment, Gui
 {
     public Guid[] Links(ArtCommission contract) =>
         [contract.Terms.Artist.Value,contract.Brief.Value,contract.Reserve!.Value,Payment,
-         ArtBrief.Seal(Result.ToString()), .. contract.Studies.Select(s => s.Review.Value),
+         ArtBrief.Seal(Result.ToString()),
+         .. contract.Terms.Issuer == ArtIssuer.Group ? Array.Empty<Guid>() :
+            new[]{contract.Terms.Client.Value,contract.Terms.Patron.GetValueOrDefault(),contract.Terms.IssuerSeal()},
+         .. contract.Studies.Select(s => s.Review.Value),
          .. Share is { } share ? new[]{share} : Array.Empty<Guid>(),
          .. Drawing is { } id ? new[]{id.Value} : Array.Empty<Guid>()];
 }

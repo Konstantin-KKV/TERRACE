@@ -19,7 +19,7 @@ func exercise() -> void:
     if not need(not base.PersonalCareer.has("DesignCommissions"),"Unexpected existing contract"):return
     if not await open_studio() or not await pick("size",1,true):return
     var selector := goods("pitch") as OptionButton
-    if not need(selector!=null and selector.item_count==5 and selector.selected==0 and
+    if not need(selector!=null and selector.item_count==7 and selector.selected==0 and
         goods("refuse").is_visible_in_tree() and not (goods("shared") as BaseButton).button_pressed,
         "Missing solo noticeboard or artist choices"):return
     var board := str(goods("sector").get_meta("fixture",""))

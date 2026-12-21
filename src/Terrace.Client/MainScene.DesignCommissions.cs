@@ -26,10 +26,24 @@ public partial class MainScene
         ArtVerdict.Contrast => BiographyText("Use a light emblem on dark, or dark on light.","Нужен светлый знак на тёмном фоне или наоборот."),
         ArtVerdict.Materials => BiographyText("Use a cheaper cut or material.","Упростите фигуру или возьмите материал дешевле."),
         ArtVerdict.Repeat => BiographyText("Use a different pattern from your last commission here.","Измените рисунок с вашего прошлого заказа для этой группы."),
+        ArtVerdict.Centre => BiographyText("Place the emblem in the centre.","Разместите знак по центру."),
+        ArtVerdict.Monochrome => BiographyText("The publisher needs a black emblem on white.","Издателю нужен чёрный знак на белом фоне."),
         ArtVerdict.Motif => BiographyText("Use the motif you promised.","Верните фигуру из своего предложения."),
         ArtVerdict.Crew => BiographyText("Too few holders for this cut.","Для такой фигуры мало держателей."),
         _ => BiographyText("Meets the brief.","Соответствует заданию.")
     };
+
+    private string ArtPayer(ArtBrief brief)
+    {
+        if (brief.Patron is { } patron)
+        {
+            if (brief.Issuer == ArtIssuer.Club)
+                return BiographyText("Club · ", "Клуб · ") + _world.Clubs[new ClubId(patron)].Name;
+            if (brief.Issuer == ArtIssuer.Publisher)
+                return BiographyText("Publisher · ", "Издатель · ") + _world.Cities[new CityId(patron)].Name;
+        }
+        return OrganizationName(brief.Client);
+    }
 
     private void BuildArtistLink(Container owner, PersonalCareer career)
     {
@@ -117,7 +131,8 @@ public partial class MainScene
         };
         var terms = Columns(paper);
         var pitch = Choose(terms,"pitch",T("Brief or my idea","Задание или свой рисунок"),
-            new[]{T("Client brief","Задание группы")}.Concat(Enum.GetValues<ArtMotif>().Select(m=>T("Pitch · ","Идея · ")+Motif(m))));
+            new[]{T("Client brief","Задание группы")}.Concat(Enum.GetValues<ArtMotif>().Select(m=>T("Pitch · ","Идея · ")+Motif(m)))
+                .Concat(new[]{T("Club office","Клуб"),T("Publisher","Издатель")}));
         var scale = Choose(terms,"size",T("Scope","Объём"),[T("Wide · 10 × 2","Широкий · 10 × 2"),T("Compact · 6 × 2","Малый · 6 × 2")]);
         var shared = new CheckButton { Name="art-shared",Text=T("Co-author","Соавтор"),CustomMinimumSize=new Vector2(0,46) };
         terms.AddChild(shared);
@@ -169,7 +184,7 @@ public partial class MainScene
             log = (career.DesignCommissions ?? []).AsEnumerable().Reverse().ToList();
             catalog.Clear();
             foreach (var job in log)
-                catalog.AddItem(OverviewDate(job.Terms.Offered)+"   /   "+OrganizationName(job.Terms.Client)+"   /   "+ArtStatus(job));
+                catalog.AddItem(OverviewDate(job.Terms.Offered)+"   /   "+ArtPayer(job.Terms)+"   /   "+ArtStatus(job));
         }
         Index();
         void Editions()
@@ -197,8 +212,9 @@ public partial class MainScene
             var job = career.CurrentCommission;
             var cut = job?.Draft ?? job?.Studies.LastOrDefault()?.Cut;
             caption.Text = cut?.Title ?? T("Home end","Свой сектор")+" · "+_world.CurrentDate.ToString("yyyy-MM-dd");
-            field.Select((int)(cut?.Ground ?? DesignColour.Red));
-            ink.Select((int)(cut?.Ink ?? DesignColour.White));
+            bool monochrome=job?.Terms.Issuer==ArtIssuer.Publisher;
+            field.Select((int)(cut?.Ground ?? (monochrome ? DesignColour.White : DesignColour.Red)));
+            ink.Select((int)(cut?.Ink ?? (monochrome ? DesignColour.Black : DesignColour.White)));
             shape.Select((int)(cut?.Shape ?? job?.Terms.Pitch ?? ArtMotif.Band));
             width.Select((cut?.Width ?? job?.Terms.Width) == 6 ? 1 : 0);
             place.Select((cut?.Position ?? 0)+1);
@@ -239,10 +255,15 @@ public partial class MainScene
             var job = archive ? log[catalog.Selected] : career.CurrentCommission;
             bool working = !archive && job != null;
             bool offering = !archive && !working;
-            bool proposing = offering && pitch.Selected>0;
+            bool proposing = offering && pitch.Selected is >=1 and <=4;
+            var issuer = pitch.Selected switch { 5 => ArtIssuer.Club, 6 => ArtIssuer.Publisher, _ => ArtIssuer.Group };
+            scale.Disabled = issuer != ArtIssuer.Group;
+            shared.Disabled = issuer == ArtIssuer.Publisher;
+            if (scale.Disabled) scale.Select(issuer==ArtIssuer.Club ? 0 : 1);
+            if (shared.Disabled) shared.SetPressedNoSignal(false);
             proposal = job?.Terms ?? (proposing
                 ? _simulator.DesignPitch((ArtMotif)(pitch.Selected-1),scale.Selected==1,shared.ButtonPressed)
-                : _simulator.DesignOffer(scale.Selected==1,shared.ButtonPressed));
+                : _simulator.DesignOffer(scale.Selected==1,shared.ButtonPressed,issuer));
             var b = proposal;
             title.Text = T($"DESIGN COMMISSIONS   /   standing {career.ArtistStanding}",$"ЗАКАЗЫ НА ЭСКИЗЫ   /   репутация {career.ArtistStanding}");
             portfolio.Visible = !archive && log.Count > 0 && !locked;
@@ -273,6 +294,12 @@ public partial class MainScene
                 if (proposing)
                     detail.Text=T($"No funded home date within {ArtBrief.PitchWindow} days for this scope. Try a smaller piece or the client brief.",
                         $"На ближайшие {ArtBrief.PitchWindow} дней нет заказчика с таким бюджетом. Выберите меньший формат или задание группы.");
+                if (issuer!=ArtIssuer.Group)
+                {
+                    var budget=Money(_simulator.ArtFunds(issuer));
+                    detail.Text=T($"Annual funds left {budget}. Check upcoming home dates and the crew required. You can also try a group brief.",
+                        $"Остаток на год {budget}. Проверьте домашние матчи и состав. Можно посмотреть задания группы.");
+                }
                 fixtureLine.Text = T("Club calendar","Календарь клуба");
                 var club = _world.Characters[career.CharacterId].ClubAffinity;
                 artist.Text = string.Join("\n",_world.Fixtures.Where(f => f.HomeClubId == club && f.Result == null &&
@@ -284,6 +311,12 @@ public partial class MainScene
             client.Text = OrganizationName(b.Client)+"   /   "+T("Due ","Сдать до ")+OverviewDate(b.Deadline);
             detail.Text = T($"Lower block · {b.Width} × 2 · {b.Crew} holders · materials up to {Money(b.Materials)}",
                 $"Нижний ярус · {b.Width} × 2 · держателей {b.Crew} · материалы до {Money(b.Materials)}");
+            if (b.Issuer != ArtIssuer.Group)
+            {
+                client.Text = ArtPayer(b) + "\n" + T("For ","Для группы ") + client.Text;
+                detail.Text += b.Issuer==ArtIssuer.Club ? T(" · centred emblem"," · знак по центру")
+                    : T(" · black on white"," · чёрным по белому");
+            }
             if (b.Pitch is { } promise)
                 detail.Text += T(" · promised "," · по договору ")+Motif(promise);
             artist.Text = T("Design · ","Эскиз · ")+CharacterName(b.Artist)+(b.Contributor is { } co ?
@@ -291,7 +324,9 @@ public partial class MainScene
                 "\n"+T("Review · ","Приёмка · ")+CharacterName(b.Reviewer);
             var live = working ? _simulator.PreviewArtwork(Cut()) : null;
             var chosen = archive && rounds.Selected >= 0 ? job.Studies[rounds.Selected] : live?.Study;
-            var sample = chosen?.Cut ?? new ArtCut("—",b.Width,DesignColour.Red,DesignColour.White,b.Pitch ?? ArtMotif.Band,DesignMaterial.Paper,0);
+            bool mono = b.Issuer==ArtIssuer.Publisher;
+            var sample = chosen?.Cut ?? new ArtCut("—",b.Width,mono ? DesignColour.White : DesignColour.Red,
+                mono ? DesignColour.Black : DesignColour.White,b.Pitch ?? ArtMotif.Band,DesignMaterial.Paper,0);
             Preview(b,game,sample.Layers(job?.Brief ?? default,b.Contributor),chosen?.Hands ?? b.Crew);
             rehearsal.Text = chosen == null ? T("SAMPLE","ПРИМЕР") : T("REHEARSAL","РЕПЕТИЦИЯ");
             if (archive)
@@ -333,6 +368,12 @@ public partial class MainScene
                 if (earlier != null) feedback.Text += "\n"+T("New pattern required after ","Нужен новый рисунок после ")+earlier.Studies[^1].Cut.Title;
                 stats.Text = fees+"\n"+T($"Client holds {Money(b.Budget)}. Production ordered separately.",
                     $"Заказчик резервирует {Money(b.Budget)}. Изготовление оплачивается отдельно.");
+                if (b.Issuer!=ArtIssuer.Group)
+                {
+                    var available=Money(_simulator.ArtFunds(b.Issuer));
+                    stats.Text = fees + "\n" + T($"Reserve {Money(b.Budget)} of {available} remaining this year. No charge to the group.",
+                        $"В резерв уйдёт {Money(b.Budget)} из {available} до конца года. Группа за эскиз не платит.");
+                }
             }
             else
             {
@@ -364,7 +405,8 @@ public partial class MainScene
             else
             {
                 feedback.Text = offering ? T("Pass on this fixture. No funds held.","Пропустить этот матч. Деньги не резервируются.") :
-                    T($"Return {Money(b.Budget)} to the group and close the commission.",$"Вернуть группе {Money(b.Budget)} и закрыть заказ.");
+                    T($"Refund {Money(b.Budget)} to {ArtPayer(b)} and close the commission.",
+                        $"Возврат {Money(b.Budget)} · {ArtPayer(b)}. Заказ будет закрыт.");
                 commit.Text = offering ? T("Decline brief","Отказаться от заказа") : T("Withdraw","Снять работу");
             }
         }
