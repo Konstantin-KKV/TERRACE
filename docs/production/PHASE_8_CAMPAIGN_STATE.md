@@ -781,3 +781,7 @@ The registers have 169 implemented (104 scoped passes and 65 to recheck), 558 pa
 ## Through e675b3d
 
 350 implemented (321 scoped passes and 29 to recheck), 439 partial and one blocked. Next close workshop guidance and focus gaps.
+
+## Through 3eab6a0
+
+354 implemented (325 scoped passes and 29 to recheck), 435 partial and one blocked. Next compare public accounts of the same event and verify the profile layout.

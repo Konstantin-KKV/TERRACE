@@ -827,3 +827,5 @@ V238b · The six distinct formats and the positive federation path passed. Conti
 V239 · Pilot P8-319–321 extends existing careers, print orders and credited covers. Next address disputed coverage in local circulation.
 
 V240 · P8-317 and 324 passed with disputed testimony, observed turnout and independent local credibility. Next cover workshop help and quote guidance.
+
+V241 · P8-295–297 and 302 verified in the workshop. Next compare editions against shared historical sources and check profile composition.

@@ -740,3 +740,7 @@ Share an article in your personal career. After a reader replies, name a periodi
 ### Read a disputed reprint
 
 Start the papers, accept public posts, and organize an incomplete display. Publish a supporter report. Leave the letter open in one career and clarify it in the other. Compare the first recommended paper, the local rating and the actual turnout. Follow the evidence back to the archive.
+
+### Plan a second cut
+
+Hover over copy, then focus remove with the mouse still. Read the estimate before duplicating a layer, pin its neighbour, try to move past it and inspect the reason. Unpin, remove and undo. Compare the estimate to the order page before paying.

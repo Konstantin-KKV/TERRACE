@@ -333,3 +333,4 @@ This history records exact implementation revisions in subsequent evidence commi
 | 4058e36 | [Formats and licensing](../qa/PHASE_8_PRESS_FORMS.md) | 12 retained journeys and two positive clearance runs |
 | fa2f2df | [Periodicals](../qa/PHASE_8_PERIODICALS.md) | 62 combined checks, two serial and two ordinary runs |
 | e675b3d | [Local trust](../qa/PHASE_8_LOCAL_TRUST.md) | 28 tests, four native challenges including an unanswered letter |
+| 3eab6a0 | [Layer guidance](../qa/PHASE_8_LAYER_HELP.md) | 113 focused tests and six final native journeys |
