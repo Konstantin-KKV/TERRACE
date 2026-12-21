@@ -26,6 +26,9 @@ public partial class MainScene
         return custody;
     }
 
+    private static bool ExpiredHold(GoodsRun job) =>
+        job.Deposit is { Paid: null } hold && job.Stop is { } stop && stop.On > hold.Due;
+
     private string GoodsTerms(GoodsRun job)
     {
         var date = MatchDate(job.OrderedOn);
@@ -34,8 +37,9 @@ public partial class MainScene
             return BiographyText($"Deposit {price} · pay {Money(job.Outstanding)} by {MatchDate(job.Deposit.Due)} inclusive.\nPrinting starts after payment. If unpaid, {Money(job.Returnable)} comes back.",
                 $"Аванс {price} · доплата {Money(job.Outstanding)} по {MatchDate(job.Deposit.Due)} включительно.\nПечать после оплаты. При просрочке вернётся {Money(job.Returnable)}.");
         var state = job.Stop is { } stop
-            ? BiographyText($"Stopped {OverviewDate(stop.On)} · refunded {Money(stop.Returned)}",
-                $"Остановлено {OverviewDate(stop.On)} · вернулось {Money(stop.Returned)}")
+            ? (ExpiredHold(job) ? BiographyText("Payment overdue", "Срок доплаты истёк") : BiographyText("Stopped", "Остановлено")) +
+                BiographyText($" {OverviewDate(stop.On)} · refunded {Money(stop.Returned)}",
+                    $" {OverviewDate(stop.On)} · вернулось {Money(stop.Returned)}")
             : job.Open
                 ? BiographyText($"In production · {job.Rate.DailyCapacity}/day · finish {MatchDate(job.Ready)}",
                     $"В работе · {job.Rate.DailyCapacity} шт. в день · срок {MatchDate(job.Ready)}")
@@ -73,7 +77,8 @@ public partial class MainScene
             return BiographyText($"Copy {PaperNumber(sale.Item)} transferred to {CharacterName(sale.Buyer)} for {Money(sale.Price)}. Artwork rights unchanged.",
                 $"Экземпляр {PaperNumber(sale.Item)} · получатель {CharacterName(sale.Buyer)}. Цена {Money(sale.Price)}. Права на рисунок сохранены.");
         if (job.Stop is { } stop && stop.Record == id)
-            return BiographyText($"Refund {Money(stop.Returned)} · {job.Received} completed · final cost {Money(job.NetCost)}",
+            return (ExpiredHold(job) ? BiographyText("Payment overdue · ", "Срок доплаты истёк · ") : "") +
+                BiographyText($"Refund {Money(stop.Returned)} · {job.Received} completed · final cost {Money(job.NetCost)}",
                 $"Вернулось {Money(stop.Returned)} · готово {job.Received} · затраты {Money(job.NetCost)}");
         if (job.Lots.FirstOrDefault(l => l.Record == id) is { } lot)
             return BiographyText($"Received {lot.Items.Count} · ",$"Получено {lot.Items.Count} · ") + string.Join(" · ",lot.Items.Select(PaperNumber));

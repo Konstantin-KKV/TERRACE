@@ -61,6 +61,13 @@ public sealed record GoodsDeposit(DateOnly Due, GoodsBalance? Paid=null)
 
 public sealed record GoodsDelivery(DateOnly On, IReadOnlyList<Guid> Items, EventId Record);
 public sealed record GoodsCancellation(DateOnly On, decimal Returned, Guid Credit, EventId Record);
+
+/// <summary>Terms reviewed by the owner. An unpaid hold and one final unmade unit
+/// can have exactly the same return but represent different commitments.</summary>
+public sealed record GoodsStopQuote(Guid Run, OrganizationId Owner, EventId Receipt, bool Awaiting,
+    EventId? Settlement, int Quantity, int Received, int Deliveries, EventId? LastDelivery,
+    EventId? Sale, decimal Refund);
+
 public sealed record GoodsSale(DateOnly On, CharacterId Buyer, Guid Item, decimal Price,
     Guid PersonalDebit, Guid GroupCredit, EventId Record);
 
@@ -90,6 +97,10 @@ public sealed record GoodsRun(Guid Id, OrganizationId Owner, GoodsProof Proof, i
     [JsonIgnore] public decimal Outstanding => Awaiting ? Rate.Total(Quantity)-Initial : 0;
     [JsonIgnore] public decimal Returnable => Open ? (Awaiting ? 1 : Quantity-Received)*Rate.Unit : 0;
     [JsonIgnore] public decimal NetCost => Initial+(Deposit?.Paid?.Amount ?? 0)-(Stop?.Returned ?? 0);
+    [JsonIgnore] public GoodsStopQuote? StopQuote => Open
+        ? new(Id,Owner,Receipt,Awaiting,Deposit?.Paid?.Record,Quantity,Received,Lots.Count,
+            Lots.LastOrDefault()?.Record,Sale?.Record,Returnable)
+        : null;
 
     // Keep the approved caption and dimensions bound to the private voucher. Avoid copying
     // player lettering into counterparty labels or using locale-dependent money strings.

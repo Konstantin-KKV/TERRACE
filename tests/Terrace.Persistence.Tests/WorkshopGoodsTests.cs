@@ -104,7 +104,8 @@ public sealed class WorkshopGoodsTests
         Assert.Equal(2, Assert.Single(settled.StandDesigns).Latest.Number);
         Assert.Equal(held.Lots.SelectMany(l => l.Items), Assert.Single(world.GoodsRuns).Lots.SelectMany(l => l.Items));
         Assert.Equal(6, held.Lots.SelectMany(l => l.Items).Distinct().Count());
-        Assert.Throws<InvalidOperationException>(() => sim.StopGoods(run.Id, 0));
+        Assert.Null(held.StopQuote);
+        Assert.Throws<InvalidOperationException>(() => sim.StopGoods(run.StopQuote!));
         Assert.Single(world.Transactions, t => t.Category == GoodsRun.Cost);
         Assert.DoesNotContain(world.Transactions, t => t.Category == GoodsRun.Refund);
     }
@@ -119,10 +120,13 @@ public sealed class WorkshopGoodsTests
         var quote = sim.QuoteGoods(owner,proof,6);
         var job = sim.CommissionGoods(quote,true);
         sim.AdvanceTo(world.CurrentDate.AddDays(days));
-        Assert.Throws<InvalidOperationException>(() => sim.StopGoods(job.Id, amount-1));
-        sim.StopGoods(job.Id, amount);
+        var stop = Assert.IsType<GoodsStopQuote>(Assert.Single(world.GoodsRuns).StopQuote);
+        Assert.Equal(job.Id,stop.Run);
+        Assert.Equal((decimal)amount,stop.Refund);
+        Assert.Throws<InvalidOperationException>(() => sim.StopGoods(stop with { Refund = amount-1 }));
+        sim.StopGoods(stop);
         Assert.Equal(costBefore - 28 + amount, world.Organizations[owner].Cash);
-        Assert.Throws<InvalidOperationException>(() => sim.StopGoods(job.Id, amount));
+        Assert.Throws<InvalidOperationException>(() => sim.StopGoods(stop));
         Assert.Throws<InvalidOperationException>(() => sim.CommissionGoods(quote,true));
         var next = sim.CommissionGoods(sim.QuoteGoods(owner, proof, 1),true);
         sim.AdvanceTo(next.Ready.AddDays(1));
@@ -167,7 +171,9 @@ public sealed class WorkshopGoodsTests
         var run = sim.CommissionGoods(sim.QuoteGoods(owner, proof, 6),true);
         Assert.Null(sim.QuoteCounter(run.Id));
         sim.AdvanceTo(world.CurrentDate.AddDays(1));
-        sim.StopGoods(run.Id,12);
+        var stop = Assert.IsType<GoodsStopQuote>(Assert.Single(world.GoodsRuns).StopQuote);
+        Assert.Equal(12m,stop.Refund);
+        sim.StopGoods(stop);
         var cash = world.Organizations[owner].Cash;
         var designer = Assert.Single(world.StandDesigns).DesignerId;
         sim.BeginPersonalCareer(proof.Maker);

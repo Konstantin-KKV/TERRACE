@@ -19,7 +19,9 @@ public sealed partial class PersonalCareerPersistenceTests
         var cut=new GoodsProof(first.Id,1,GoodsKind.Scarf,true,DesignColour.Red,DesignColour.White,"Край трибуны",Mikhail);
         var job=sim.CommissionGoods(sim.QuoteGoods(group,cut,3),true);
         sim.AdvanceTo(world.CurrentDate.AddDays(1));
-        sim.StopGoods(job.Id,job.Rate.Unit*2);
+        var stop = Assert.IsType<GoodsStopQuote>(Assert.Single(world.GoodsRuns).StopQuote);
+        Assert.Equal(job.Rate.Unit*2,stop.Refund);
+        sim.StopGoods(stop);
         sim.BeginPersonalCareer(Mikhail);
         var sale=sim.BuyCounterCopy(sim.QuoteCounter(job.Id)!);
         sim.BookPersonalTrip(home.Id,PersonalTravel.HomeTicket);

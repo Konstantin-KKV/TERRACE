@@ -117,6 +117,7 @@ func exercise() -> void:
     if not await pick("qty", 2) or not await tap_good("deposit"): return
     var terms := (goods("details") as Label).text + " " + (goods("status") as Label).text + " " + (goods("deposit") as Button).text
     if not need((goods("deposit") as Button).button_pressed and "19" in terms and "65" in terms
+        and "48" in terms and "84" in terms and local("labour 30","работа 30") in terms and local("setup 6","запуск 6") in terms
         and goods("sample").get_meta("mm") == Vector2i(1550, 190), "Missing initial or deferred amount"): return
     if not await sheet_frame("01-terms") or not await tap_good("private") or not await tap_good("review"): return
     if not need("19" in (goods("commit") as Button).text, "The confirmation charges the full run"): return
@@ -151,6 +152,8 @@ func exercise() -> void:
     if not await open_goods() or not await tap_good("orders"): return
     if not need(not can_pay_balance() and not goods("review").visible and not goods("commit").visible and
         goods("refund").is_visible_in_tree(), "A stopped run still allows a payment or repeated refund"): return
+    var overdue := local("Payment overdue","Срок доплаты истёк") in (goods("details") as Label).text
+    if not need(overdue == expire, "Mixed up manual stop and overdue deposit"): return
     if not await sheet_frame("06-reloaded") or not await tap_good("refund"): return
     var archive := named("archive-open-document")
     if not need(archive != null and archive.get_meta("history_id", "") == gid(stopped.GoodsRuns[0].Stop.Record)

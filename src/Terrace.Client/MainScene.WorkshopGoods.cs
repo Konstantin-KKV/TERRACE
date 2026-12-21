@@ -231,12 +231,13 @@ public partial class MainScene
         EventId? checkedTemplate = null;
         GoodsOffer checkedOrder = null;
         CounterOffer checkedSale = null;
-        decimal stopping = 0;
+        GoodsStopQuote checkedStop = null;
         bool drafting = selected == null && !personal && versions.Count != 0 && makers.Count != 0 && (jobs.Count == 0 || !jobs[0].Open);
         bool reviewing = false;
         void Draw(bool locked)
         {
             reviewing = locked;
+            checkedStop = null;
             if (!locked) settling=false;
             settle.Visible=deposit.Visible=balanceReceipt.Visible=false;
             deposit.Disabled=locked;
@@ -318,8 +319,8 @@ public partial class MainScene
                 {
                     var due=MatchDate(hold.Due);
                     var latest=MatchDate(hold.Due.AddDays(rate.Days(count)));
-                    details.Text=T($"Total {total} · setup {start} retained · {rate.DailyCapacity}/day after payment.\nPay by {due} inclusive or get {Money(rate.Unit)} back. Ready by {latest}.",
-                        $"Всего {total} · невозвратная плата за запуск {start}. После оплаты {rate.DailyCapacity} шт. в день.\nСрок по {due} включительно, иначе вернётся {Money(rate.Unit)}. Готовность до {latest}.");
+                    details.Text=GoodsMaterial(type)+T($" {material} · labour {work} · setup {start} retained · total {total}\n{rate.DailyCapacity}/day after payment · pay through {due} or get {Money(rate.Unit)} back · ready by {latest}.",
+                        $" {material} · работа {work} · запуск {start} без возврата · итого {total}\nПосле оплаты {rate.DailyCapacity} шт./день · по {due} включительно, иначе возврат {Money(rate.Unit)} · готово к {latest}.");
                     summary.Text=T($"Now {Money(rate.Total(1))} · cash left {Money(offer.CashAfter)}",
                         $"Сейчас {Money(rate.Total(1))} · останется {Money(offer.CashAfter)}");
                 }
@@ -378,7 +379,8 @@ public partial class MainScene
                 else
                 {
                     balanceReceipt.Visible=!locked && job.Deposit?.Paid!=null;
-                    stopping = job.Returnable;
+                    var stopping = job.Returnable;
+                    if (locked && !settling) checkedStop = job.StopQuote;
                     review.Visible = !locked && job.Open;
                     review.Text = T("Stop remaining work","Снять остаток с печати");
                     confirm.Text = T($"Stop and recover {Money(stopping)}",$"Остановить и вернуть {Money(stopping)}");
@@ -505,17 +507,25 @@ public partial class MainScene
         back.Pressed += BackToTerms;
         confirm.Pressed += () =>
         {
-            if (!reviewing) return;
+            if (!reviewing || !window.Visible || window.IsQueuedForDeletion()) return;
+            reviewing = false;
             Guid id;
             try
             {
                 if (drafting) id = _simulator.CommissionGoods(checkedOrder,agree.ButtonPressed,checkedTemplate).Id;
                 else if (personal) { _simulator.BuyCounterCopy(checkedSale); id = checkedSale.Run; }
                 else if (settling) id = _simulator.SettleGoods(Job().Id,balance).Id;
-                else id = _simulator.StopGoods(Job().Id,stopping).Id;
+                else if (checkedStop != null && index.Selected >= 0 && index.Selected < jobs.Count &&
+                    Job().Id == checkedStop.Run) id = _simulator.StopGoods(checkedStop).Id;
+                else throw new InvalidOperationException("Missing reviewed stop terms.");
             }
             catch (InvalidOperationException)
             {
+                if (checkedStop != null)
+                {
+                    Reindex(checkedStop.Run);
+                    if (jobs.Count == 0) { Close(); return; }
+                }
                 Draw(false);
                 summary.Text = T("Terms changed. Please review again.","Условия изменились. Проверьте ещё раз.");
                 return;

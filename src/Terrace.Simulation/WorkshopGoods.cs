@@ -113,13 +113,14 @@ public sealed partial class CampaignSimulator
         }
     }
 
-    public GoodsRun StopGoods(Guid id, decimal reviewedReturn)
+    public GoodsRun StopGoods(GoodsStopQuote reviewed)
     {
-        int index = _world.GoodsRuns.FindIndex(r => r.Id == id);
+        ArgumentNullException.ThrowIfNull(reviewed);
+        int index = _world.GoodsRuns.FindIndex(r => r.Id == reviewed.Run);
         if (index < 0 || _world.GoodsRuns[index] is not { Open: true } job ||
-            !IsPlayerControlled(job.Owner) || job.Returnable != reviewedReturn)
-            throw new InvalidOperationException("Check the outstanding work and refund before stopping the run.");
-        return ReturnGoods(index,job,reviewedReturn);
+            !IsPlayerControlled(job.Owner) || job.StopQuote != reviewed)
+            throw new InvalidOperationException("Review the current production stage and refund before stopping the run.");
+        return ReturnGoods(index,job,reviewed.Refund);
     }
 
     private GoodsRun ReturnGoods(int index,GoodsRun job,decimal reviewedReturn)

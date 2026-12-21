@@ -56,9 +56,11 @@ public sealed class GoodsDepositTests
         var sequence = world.IdentifierSequence;
         Assert.Throws<InvalidOperationException>(() => sim.CommissionGoods(quote, true));
         Assert.Throws<InvalidOperationException>(() => sim.SettleGoods(job.Id, 50m));
-        Assert.Throws<InvalidOperationException>(() => sim.StopGoods(job.Id, 16m));
+        var stop = Assert.IsType<GoodsStopQuote>(job.StopQuote);
+        Assert.Throws<InvalidOperationException>(() => sim.StopGoods(stop with { Refund = 16m }));
         Assert.Equal(sequence, world.IdentifierSequence);
-        var stopped = sim.StopGoods(job.Id, 10m);
+        Assert.Equal(10m,stop.Refund);
+        var stopped = sim.StopGoods(stop);
         Assert.False(stopped.Open);
         Assert.False(stopped.Awaiting);
         Assert.Equal(6m, stopped.NetCost);
@@ -160,7 +162,7 @@ public sealed class GoodsDepositTests
         Assert.Empty(stopped.Lots);
         if (personal) play.SetPersonalMode(false);
         Assert.Throws<InvalidOperationException>(() => play.SettleGoods(job.Id, 20m));
-        Assert.Throws<InvalidOperationException>(() => play.StopGoods(job.Id, 10m));
+        Assert.Throws<InvalidOperationException>(() => play.StopGoods(job.StopQuote!));
         var repeat = play.CommissionGoods(play.QuoteGoods(owner, proof, 3), true);
         var later = Reload(resumed);
         CampaignSimulator.ForLivePilot(later).AdvanceTo(repeat.Ready.AddDays(2));
@@ -173,6 +175,56 @@ public sealed class GoodsDepositTests
     }
 
     [Fact]
+    public void A_hold_quote_cannot_stop_a_settled_run_for_the_same_refund()
+    {
+        var (world, sim, owner, proof) = Start();
+        var job = sim.CommissionGoods(sim.QuoteGoods(owner, proof, 3, deposit: true), true);
+        var hold = Assert.IsType<GoodsStopQuote>(job.StopQuote);
+        Assert.True(hold.Awaiting);
+        Assert.Equal(10m,hold.Refund);
+        Assert.Equal(16m,job.NetCost);
+        sim.SettleGoods(job.Id,20m);
+        sim.AdvanceTo(job.OrderedOn.AddDays(1));
+        var oneDone = Assert.IsType<GoodsStopQuote>(Assert.Single(world.GoodsRuns).StopQuote);
+        Assert.Equal(20m,oneDone.Refund);
+        sim.AdvanceTo(job.OrderedOn.AddDays(2));
+
+        var loaded = Reload(world);
+        var again = CampaignSimulator.ForLivePilot(loaded);
+        var live = Assert.Single(loaded.GoodsRuns);
+        var last = Assert.IsType<GoodsStopQuote>(live.StopQuote);
+        Assert.False(last.Awaiting);
+        Assert.Equal(hold.Refund,last.Refund);
+        Assert.Equal(2,last.Received);
+        Assert.Equal(2,last.Deliveries);
+        Assert.Equal(live.Lots[^1].Record,last.LastDelivery);
+        Assert.Equal(live.Deposit!.Paid!.Record,last.Settlement);
+        var before = (loaded.IdentifierSequence, Cash: loaded.Organizations[owner].Cash,
+            History: loaded.History.Count, Debits: loaded.Transactions.Count);
+        Assert.Throws<InvalidOperationException>(() => again.StopGoods(hold));
+        Assert.Throws<InvalidOperationException>(() => again.StopGoods(oneDone));
+        Assert.Throws<InvalidOperationException>(() => again.StopGoods(last with { Settlement = null }));
+        Assert.Throws<InvalidOperationException>(() => again.StopGoods(last with { LastDelivery = live.Lots[0].Record }));
+        Assert.Throws<InvalidOperationException>(() => again.StopGoods(last with { Refund = 20m }));
+        Assert.Same(live,Assert.Single(loaded.GoodsRuns));
+        Assert.Equal(before,(loaded.IdentifierSequence, loaded.Organizations[owner].Cash,
+            loaded.History.Count, loaded.Transactions.Count));
+
+        var stopped = again.StopGoods(last);
+        Assert.Null(stopped.StopQuote);
+        Assert.Equal(26m,stopped.NetCost);
+        Assert.Equal(before.Cash+10m,loaded.Organizations[owner].Cash);
+        Assert.Throws<InvalidOperationException>(() => again.StopGoods(last));
+        var retained = Reload(loaded);
+        CampaignSimulator.ForLivePilot(retained).AdvanceTo(live.Ready.AddDays(1));
+        var final = Assert.Single(Reload(retained).GoodsRuns);
+        Assert.Equal(2,final.Stock);
+        Assert.Equal(live.Lots.SelectMany(l=>l.Items),final.Lots.SelectMany(l=>l.Items));
+        Assert.Equal(10m,Assert.Single(retained.Transactions,t=>t.Category==GoodsRun.Refund).Amount);
+        Assert.Equal(final.Stop!.Record,Assert.Single(retained.History,h=>h.Type==GoodsRun.Cancelled).Id);
+    }
+
+    [Fact]
     public void Partial_cancellation_keeps_the_two_made_scarves_and_refunds_the_other_four()
     {
         var (world, sim, owner, proof) = Start();
@@ -182,8 +234,10 @@ public sealed class GoodsDepositTests
         sim.AdvanceTo(job.OrderedOn.AddDays(1));
         sim.SettleGoods(job.Id, job.Outstanding);
         sim.AdvanceTo(job.OrderedOn.AddDays(2));
-        Assert.Throws<InvalidOperationException>(() => sim.StopGoods(job.Id, job.Returnable));
-        var stopped = sim.StopGoods(job.Id, 40m);
+        Assert.Throws<InvalidOperationException>(() => sim.StopGoods(job.StopQuote!));
+        var quote = Assert.IsType<GoodsStopQuote>(Assert.Single(world.GoodsRuns).StopQuote);
+        Assert.Equal(40m,quote.Refund);
+        var stopped = sim.StopGoods(quote);
         Assert.Equal(29m, stopped.NetCost);
         Assert.Equal(start - 29m, world.Organizations[owner].Cash);
         var loaded = Reload(world);
@@ -204,7 +258,7 @@ public sealed class GoodsDepositTests
         var (world, sim, owner, proof) = Start();
         var first = sim.CommissionGoods(sim.QuoteGoods(owner, proof, 3, deposit: firstDeposit), true);
         if (cancel)
-            sim.StopGoods(first.Id, first.Returnable);
+            sim.StopGoods(first.StopQuote!);
         else
         {
             if (firstDeposit) first = sim.SettleGoods(first.Id, first.Outstanding);

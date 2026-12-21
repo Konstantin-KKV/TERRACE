@@ -131,13 +131,15 @@ public sealed class GoodsFinishingTests
         var job = sim.CommissionGoods(sim.QuoteGoods(owner, proof, 12, finish: true), true);
         sim.AdvanceTo(job.OrderedOn.AddDays(days));
         var cash = world.Organizations[owner].Cash;
-        Assert.Throws<InvalidOperationException>(() => sim.StopGoods(job.Id, refund + 9m));
-        var stopped = sim.StopGoods(job.Id, refund);
+        var stop = Assert.IsType<GoodsStopQuote>(Assert.Single(world.GoodsRuns).StopQuote);
+        Assert.Equal((decimal)refund,stop.Refund);
+        Assert.Throws<InvalidOperationException>(() => sim.StopGoods(stop with { Refund = refund + 9m }));
+        var stopped = sim.StopGoods(stop);
         Assert.Equal(129m - refund, stopped.NetCost);
         Assert.Equal(cash + refund, world.Organizations[owner].Cash);
         var resumed = Reload(world);
         var play = CampaignSimulator.ForLivePilot(resumed);
-        Assert.Throws<InvalidOperationException>(() => play.StopGoods(job.Id, refund));
+        Assert.Throws<InvalidOperationException>(() => play.StopGoods(stop));
         play.AdvanceTo(job.Ready);
         var loaded = Reload(resumed);
         Assert.Equal(days * 2, Assert.Single(loaded.GoodsRuns).Stock);
