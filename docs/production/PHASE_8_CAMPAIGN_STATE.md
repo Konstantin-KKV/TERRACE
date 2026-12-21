@@ -673,3 +673,7 @@ The registers have 169 implemented (104 scoped passes and 65 to recheck), 558 pa
 ## Through 1229b20
 
 310 implemented (281 scoped passes and 29 to recheck), 479 partial and one blocked. Workshop date selection and actual booking verified through reload. Next reconcile second-sector attendance, then projected lettering legibility.
+
+## Through 631b60f
+
+312 implemented (283 scoped passes and 29 to recheck), 477 partial and one blocked. Next compare letters on the raised cloth across cameras and attendance.

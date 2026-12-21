@@ -632,3 +632,7 @@ Choose Templates on a blank board. Try Station, undo, switch to club colours, th
 ### Move the print to another home game
 
 Try Station four days after starting. Compare the time warning on each of the first two home dates. Check the crew in rehearsal, then review and pay for the chosen match. Reopen that date and check the existing booking.
+
+### Two crews
+
+Book a primary and two extra copies with only two people. Compare the projected shortfall with the end and press after playing. Reopen from the ticket. On another save withdraw before print finishes and advance two days to see storage become available.

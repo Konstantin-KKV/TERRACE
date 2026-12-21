@@ -773,3 +773,5 @@ V216 closes named colour and coverage transfer including a regional collision. K
 V217 adds two layered originals under the existing template and palette workflow. Preserve staged art review as a separate task.
 
 V218 brings production timing into the sketch viewport. Carry the actual date through the existing booking path. Retain the detailed estimate for review.
+
+V219 closes pilot P8-263/264 for two independently assigned sectors. Reuse disjoint holder sets in forecasts, press and match playback. Continue with projected text legibility.
