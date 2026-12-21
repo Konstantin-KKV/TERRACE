@@ -362,6 +362,84 @@ public sealed class TerraceCulturePersistenceTests
         });
     }
 
+    [Theory]
+    [InlineData(StandPrintTemplates.Station, 8, 3)]
+    [InlineData(StandPrintTemplates.Floodlights, 7, 2)]
+    public void Print_templates_fit_both_stands_in_each_palette_without_shared_layer_ids(string id, int count, int smallCrew)
+    {
+        var world = CampaignFactory.CreateNewCampaign();
+        var sim = CampaignSimulator.ForLivePilot(world);
+        var sequence = world.IdentifierSequence;
+        foreach (var sector in StandDesignCatalog.PilotSectors)
+        foreach (var ink in Enum.GetValues<DesignColour>())
+        foreach (var russian in new[] { false, true })
+        {
+            DesignElement[] Copy() => StandPrintTemplates.Create(id, sector.Rows, sector.Columns, ink, russian);
+            var layers = Copy();
+            var again = Copy();
+            Assert.Equal(count, layers.Length);
+            Assert.True(StandDesignGeometry.SameArtwork(layers, again));
+            Assert.Empty(layers.Select(l => l.LayerId).Intersect(again.Select(l => l.LayerId)));
+            Assert.All(layers, layer =>
+            {
+                Assert.Equal(id, layer.StencilId);
+                Assert.False(string.IsNullOrWhiteSpace(layer.LayerName));
+                Assert.NotNull(layer.LayerId);
+            });
+            var visible = StandDesignGeometry.Compose(sector.Rows, sector.Columns, layers);
+            Assert.Equal(count, visible.Cast<int>().Where(i => i >= 0).Distinct().Count());
+            var lettering = layers[^1];
+            Assert.Equal(DesignElementKind.Text, lettering.Kind);
+            Assert.Equal(id == StandPrintTemplates.Station ? (russian ? "ВЫЕЗД" : "AWAY")
+                : (russian ? "ДОМА" : "HOME"), lettering.Text);
+            Assert.Equal(ink, layers[^2].Colour);
+            Assert.NotEqual(ink, lettering.Colour);
+            var quote = sim.EstimateStandDesign(NorthStand, sector.Id, layers);
+            Assert.True(quote.IsValid, string.Join(", ", quote.Problems));
+            if (sector.Id == StandSurface.LowerId) Assert.Equal(smallCrew, quote.MinimumParticipants);
+        }
+        Assert.Equal(sequence, world.IdentifierSequence);
+        Assert.Throws<ArgumentException>(() => StandPrintTemplates.Create(id, 3, 12, DesignColour.Red, false));
+        Assert.Throws<ArgumentException>(() => StandPrintTemplates.Create(id, 4, 11, DesignColour.Red, false));
+    }
+
+    [Theory]
+    [InlineData(StandPrintTemplates.Station, StandSurface.CentreId)]
+    [InlineData(StandPrintTemplates.Floodlights, StandSurface.LowerId)]
+    public void Template_edits_keep_the_paid_revision_and_reject_unknown_plate_versions(string id, string sectorId)
+    {
+        var world = CampaignFactory.CreateNewCampaign();
+        var sim = CampaignSimulator.ForLivePilot(world);
+        var area = StandSurface.Find(sectorId)!;
+        var cuts = StandPrintTemplates.Create(id, area.Rows, area.Columns, DesignColour.Red, true);
+        var quote = sim.EstimateStandDesign(NorthStand, sectorId, cuts);
+        var title = StandPrintTemplates.Title(id, true);
+        var art = sim.SaveStandDesign(NorthStand, null, title, sectorId, cuts);
+        var paid = sim.ConfirmChoreography(NorthStand, Home, StandDesignCatalog.LayoutIdFor(art.Id, 1));
+        Assert.Equal(quote.Budget, paid.Cost);
+        var edited = cuts.ToArray();
+        edited[^1] = edited[^1] with { Text = "1967", Colour = DesignColour.Yellow };
+        edited[0] = edited[0] with { Hidden = true };
+        sim.SaveStandDesign(NorthStand, art.Id, title, sectorId, edited);
+        WithSaves((path, copy) =>
+        {
+            var store = new JsonCampaignStore();
+            store.Save(world, path);
+            store.Save(store.Load(path), copy, compress: true);
+            var restored = store.Load(copy);
+            var drawing = Assert.Single(restored.StandDesigns);
+            Assert.Equal(cuts, drawing.Revisions[0].Layers.ToArray());
+            Assert.Equal(edited, drawing.Latest.Layers.ToArray());
+            var order = Assert.Single(restored.Choreographies);
+            Assert.Equal(1, order.Design!.Revision);
+            Assert.Equal(quote.Pattern, order.Pattern);
+            var json = JsonNode.Parse(File.ReadAllText(path))!;
+            json["StandDesigns"]![0]!["Revisions"]![1]!["Layers"]![0]!["StencilId"] = id + "-unknown";
+            File.WriteAllText(path, json.ToJsonString());
+            Assert.Throws<InvalidDataException>(() => store.Load(path));
+        });
+    }
+
     private static void WithSaves(Action<string, string> action)
     {
         var directory = Directory.CreateTempSubdirectory("terrace-culture-");

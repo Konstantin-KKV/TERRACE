@@ -294,7 +294,8 @@ public static class StandDesignGeometry
                 element.LayerId == null || element.SecondaryColour == null || element.Colour == element.SecondaryColour)
                 return "a local motif requires two different card colours.";
         }
-        else if (element.StencilId is not (null or "stripes-v1" or "flags-v1" or "diamond-v1" or "disc-v1" or "pennant-v1" or "bar-v1"))
+        else if (!StandPrintTemplates.IsTemplate(element.StencilId) &&
+            element.StencilId is not (null or "stripes-v1" or "flags-v1" or "diamond-v1" or "disc-v1" or "pennant-v1" or "bar-v1"))
             return "unknown artwork source.";
         if (!Enum.IsDefined(element.Kind) || !Enum.IsDefined(element.Colour) || !Enum.IsDefined(element.Material)
             || (element.SecondaryColour is { } secondary && !Enum.IsDefined(secondary)) || (element.Shape is { } shape && !Enum.IsDefined(shape)))

@@ -123,7 +123,9 @@ public partial class MainScene
     {
         var marks = revision.Layers.Where(l => !l.Hidden).Select(l => SymbolRegistry.Resolve(l.StencilId))
             .Where(p => p != null).Distinct().Select(PlateLabel);
-        return string.Join("  /  ",marks);
+        var sheets = revision.Layers.Where(l => !l.Hidden).Select(l => l.StencilId)
+            .Where(StandPrintTemplates.IsTemplate).Distinct().Select(id => StandPrintTemplates.Title(id, _russian));
+        return string.Join("  /  ", marks.Concat(sheets));
     }
 
     private void BuildMotifRack(VBoxContainer board)

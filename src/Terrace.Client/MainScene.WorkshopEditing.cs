@@ -657,6 +657,7 @@ public partial class MainScene
         shape.AddItem(BiographyText("All", "Все"));
         foreach (var kind in new[] { DesignElementKind.Shape, DesignElementKind.Cards, DesignElementKind.Flags })
             shape.AddItem(WorkshopKind(kind));
+        shape.AddItem(BiographyText("Templates", "Шаблоны"));
         var colours = Filter("design-stencil-palette",BiographyText("Stencil palette","Палитра трафарета"));
         colours.AddItem(BiographyText("Original","Оригинал"));
         colours.AddItem(BiographyText("Club","Клуб"));
@@ -756,10 +757,66 @@ public partial class MainScene
                     + (club.Length == 0 ? "" : " · " + club) + "\nTERRACE · " + cut.StencilId;
             });
         }
+        var sheets = Columns(board, 4);
+        sheets.Name = "design-template-rack";
+        foreach (var id in new[] { StandPrintTemplates.Station, StandPrintTemplates.Floodlights })
+        {
+            bool railway = id == StandPrintTemplates.Station;
+            string title = StandPrintTemplates.Title(id, _russian);
+            var original = railway ? DesignColour.Blue : DesignColour.Green;
+            var button = AddButton(sheets, title, () =>
+            {
+                if (_draftLayers.Count != 0 || DesignSector() is not { } target ||
+                    !StandPrintTemplates.Fits(target.Rows, target.Columns)) return;
+                var layers = StandPrintTemplates.Create(id, target.Rows, target.Columns,
+                    colours.Selected == 1 ? WorkshopClubInk() : original, _stencilLanguage.Selected == 0);
+                RecordLayerEdit("add");
+                _draftLayers.AddRange(layers);
+                ReadLayer(_draftLayers.Count - 1);
+                ShowDesign();
+                _designCanvas.GrabFocus();
+            });
+            button.Name = railway ? "design-template-station" : "design-template-floodlights";
+            button.AccessibilityName = title;
+            button.SetMeta("stencil_id", id);
+            button.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+            button.CustomMinimumSize = new Vector2(105, 50);
+            StyleWorkshopTool(button);
+            (int, int, DesignColour, bool)? rendered = null;
+            variants.Add((words, family, club, clubInk, full) =>
+            {
+                bool blank = _draftLayers.Count == 0;
+                var sector = DesignSector();
+                bool fits = sector != null && StandPrintTemplates.Fits(sector.Rows, sector.Columns);
+                var ink = club.Length == 0 ? original : clubInk;
+                string motif = railway ? "station train railway away cab станция поезд выезд вокзал"
+                    : "floodlights lamps lights home towers прожекторы свет дом мачты";
+                var terms = $"{motif} {club} {WorkshopColour(ink)} {ink} TERRACE {id} templates text cloth cards foil flags шаблоны текст ткань фольга карточки флаги "
+                    + (blank && fits ? "available доступно" : "busy занято");
+                button.Visible = (family == 4 || family == 0 && (blank || words.Length > 0)) &&
+                    words.All(w => terms.Contains(w, StringComparison.OrdinalIgnoreCase));
+                if (!button.Visible) return;
+                string reason = !blank ? BiographyText("Open a new drawing to keep your current layers.",
+                    "Откройте новый эскиз, чтобы сохранить текущие слои.") : !fits
+                    ? BiographyText("Requires a 12 × 4 sector or larger.", "Нужен сектор от 12 × 4.") : null;
+                SetAvailability(button, reason);
+                button.TooltipText = button.AccessibilityDescription = $"{title} · TERRACE · {id}\n"
+                    + (reason ?? BiographyText($"Insert { (railway ? 8 : 7) } editable layers", $"Добавить слои для правки · { (railway ? 8 : 7) }"))
+                    + (club.Length == 0 ? "" : "\n" + club);
+                if (!fits) { button.Icon = null; button.Text = title; rendered = null; return; }
+                bool ru = _stencilLanguage.Selected == 0;
+                var key = (sector.Rows, sector.Columns, ink, ru);
+                if (rendered == key) return;
+                var cuts = StandPrintTemplates.Create(id, sector.Rows, sector.Columns, ink, ru);
+                button.Icon = PrintSwatch(sector, cuts);
+                button.Text = button.Icon == null ? title : string.Empty;
+                rendered = key;
+            });
+        }
         var empty = OverviewLabel(board,BiographyText("No matches", "Нет совпадений"),17,TerraceDesign.Muted);
         empty.Name = "design-stencils-empty";
         empty.Hide();
-        (string,int,string,DesignColour,bool)? shown = null;
+        (string,int,string,DesignColour,int,string,int)? shown = null;
         void Refresh()
         {
             if (!IsInstanceValid(row) || !row.IsVisibleInTree() || _designQuote == null) return;
@@ -768,19 +825,37 @@ public partial class MainScene
             var active = colours.Selected == 1 ? club.Name : string.Empty;
             var ink = WorkshopClubInk();
             var full = _draftLayers.Count >= StandDesignCatalog.MaximumLayers;
-            var key = (search.Text,shape.Selected,active,ink,full);
+            var key = (search.Text, shape.Selected, active, ink, _draftLayers.Count, DraftField(_designSector), _stencilLanguage.Selected);
             if (shown == key) return;
             shown = key;
             var words = search.Text.Split(' ',StringSplitOptions.RemoveEmptyEntries);
             foreach (var show in variants) show(words,shape.Selected,active,ink,full);
-            empty.Visible = !row.GetChildren().OfType<Button>().Any(b => b.Visible);
+            sheets.Visible = sheets.GetChildren().OfType<Button>().Any(b => b.Visible);
+            empty.Visible = !sheets.Visible && !row.GetChildren().OfType<Button>().Any(b => b.Visible);
         }
         _refreshStencils = Refresh;
         search.TextChanged += _ => Refresh();
-        search.TextSubmitted += _ => row.GetChildren().OfType<Button>().FirstOrDefault(b => b.Visible && !b.Disabled)?.GrabFocus();
+        _stencilLanguage.ItemSelected += _ => Refresh();
+        search.TextSubmitted += _ => row.GetChildren().Concat(sheets.GetChildren()).OfType<Button>().FirstOrDefault(b => b.Visible && !b.Disabled)?.GrabFocus();
         shape.ItemSelected += _ => Refresh();
         colours.ItemSelected += _ => Refresh();
         row.VisibilityChanged += Refresh;
+    }
+
+    private static Texture2D PrintSwatch(StandSector sector, DesignElement[] cuts)
+    {
+        int pitch = Math.Min(90 / sector.Columns, 41 / sector.Rows);
+        if (pitch < 2) return null;
+        var pattern = StandDesignGeometry.Pattern(sector.Rows, sector.Columns, cuts);
+        using var sample = Image.CreateEmpty(sector.Columns * pitch, sector.Rows * pitch, false, Image.Format.Rgba8);
+        for (int row = 0; row < sector.Rows; row++)
+        for (int col = 0; col < sector.Columns; col++)
+        {
+            var code = pattern[row][col];
+            if (code != StandDesignGeometry.EmptyCell)
+                sample.FillRect(new Rect2I(col * pitch, row * pitch, pitch - 1, pitch - 1), CultureCellColour(code));
+        }
+        return ImageTexture.CreateFromImage(sample);
     }
 
     private static Texture2D StencilSwatch(DesignElement cut,int pitch = 5)
@@ -1300,6 +1375,8 @@ public partial class MainScene
                 $"{index + 1}. {shortName}  {element.Width}×{element.Height}";
             if (index >= _designLayerList.ItemCount) _designLayerList.AddItem(line);
             else if (_designLayerList.GetItemText(index) != line) _designLayerList.SetItemText(index, line);
+            if (StandPrintTemplates.IsTemplate(element.StencilId))
+                tip += $"\nTERRACE · {StandPrintTemplates.Title(element.StencilId, _russian)} · {element.StencilId}";
             _designLayerList.SetItemTooltip(index, tip);
             if (index < _swatchLayers.Length && (sectorChanged || _swatchLayers[index] != element || _designLayerList.GetItemIcon(index) is null))
             {
