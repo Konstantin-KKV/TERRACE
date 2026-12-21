@@ -792,3 +792,7 @@ Donate a used ticket. In group mode fit the room, display the accession, find it
 ### Make and trace a poster
 
 Use a saved drawing. Open goods and choose a wall poster. Compare standard A3 and larger A2. Review six A3 sheets, cancel, then reopen and pay 29. Load the next day after two deliveries by serial, wait for the other four sheets and open the project and receipt.
+
+### Verify collection custody
+
+Inspect a private ticket under My collection. Donate it to the museum, switch to the organization and open Objects and print stock in the register. Match the serial and fixture and verify that the donor no longer holds the ticket. Filter a completed poster batch, inspect the run and confirm that browsing leaves quantities and cash unchanged.

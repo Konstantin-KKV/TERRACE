@@ -833,3 +833,7 @@ The registers have 169 implemented (104 scoped passes and 65 to recheck), 558 pa
 ## Through e69097d
 
 374 implemented (347 scoped passes and 27 to recheck), 415 partial and one blocked. Poster production passed. Next connect the different kinds of collected objects without creating secondary ownership records.
+
+## Through 08e4c63
+
+375 implemented (348 scoped passes and 27 to recheck), 414 partial and one blocked. Next inspect remaining fair, exchange and inheritance requirements 355 and 362.

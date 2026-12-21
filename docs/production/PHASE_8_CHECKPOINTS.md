@@ -346,3 +346,4 @@ This history records exact implementation revisions in subsequent evidence commi
 | 25250e5 | [Compare garments](../qa/PHASE_8_SHIRT_PAIR.md) | 23 focused, two final comparisons and sales |
 | 8fa13d0 | [Museum movement](../qa/PHASE_8_ITEM_TRAIL.md) | 89 overlapping checks, eight studio513 and two extended native routes |
 | e69097d | [Posters](../qa/PHASE_8_POSTERS.md) | 117 related and 22 focused, two poster and two jacket journeys |
+| 08e4c63 | [Collection index](../qa/PHASE_8_COLLECTION_INDEX.md) | 122 and 50 overlapping focused tests, four native runs |

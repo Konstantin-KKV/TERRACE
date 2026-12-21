@@ -853,3 +853,5 @@ V252 · 354 and 365 passed on the shirt path. Keep documentary status separate f
 V253 · 351, 359, 361 and 364 passed on the personal and organization paths. Preserve history order for same-day movement.
 
 V254 · 352 now includes physical posters. Keep the cross-collection register open.
+
+V255 · P8-352 now uses separate personal and group holdings with category filters, custody checks and direct links to the original records. Follow with P8-355 and P8-362.
