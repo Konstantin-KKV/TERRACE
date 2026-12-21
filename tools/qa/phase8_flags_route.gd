@@ -136,7 +136,7 @@ func run() -> void:
             if not check(piece[key]==final.Banners[0][key],"Conservation rewrote "+key): return
         var bill: Dictionary = repaired.Transactions.back()
         var repair: Dictionary = piece.Restorations[0]
-        if not check(bill.Id==repair.TransactionId and bill.Amount==-repair.Cost and bill.Amount<0 and
+        if not check(bill.Id==repair.TransactionId and bill.Amount==-repair.Cost and repair.Cost==5 and repair.Cost<piece.Cost and
             bill.Date==repair.On and repair.PreviousCondition==78 and repair.RestoredCondition==100 and
             find_button("banner-restore",true)==null,"Double charge or mismatched conservation receipt"): return
         if not await reload_career() or not await inspect_cloths(repaired,"08"): return

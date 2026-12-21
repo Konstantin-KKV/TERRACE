@@ -257,7 +257,8 @@ public sealed class TerraceCulturePersistenceTests
         simulator.AdvanceTo(new DateOnly(2026, 7, 10));
         var worn = simulator.GetBanner(banner.Id);
         var cost = simulator.PreviewBannerRestoration(NorthStand, banner.Id).Cost;
-        Assert.True(cost > 0);
+        Assert.Equal(4m,cost);
+        Assert.True(cost < banner.Cost);
         var cash = world.Organizations[NorthStand].Cash;
         simulator.Execute(new RestoreBannerCommand(NorthStand, banner.Id));
         var repaired = simulator.GetBanner(banner.Id);

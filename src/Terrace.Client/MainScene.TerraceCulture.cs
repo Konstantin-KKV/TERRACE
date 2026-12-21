@@ -1266,6 +1266,13 @@ public partial class MainScene
         _restoreBanner.Visible = restoration.Block != BannerRestorationBlock.Intact && banner.Status == BannerStatus.Active;
         _restoreBanner.Text = restoration.Cost > 0 ? WorkshopUi("restore-banner", Money(restoration.Cost)) : WorkshopUi("restore-banner-label");
         SetAvailability(_restoreBanner, restoration.Block is { } block ? WorkshopUi($"banner-restore-block-{block}") : null);
+        if (restoration.Block==null)
+        {
+            var left=Money(organization.Cash-restoration.Cost);
+            _restoreBanner.TooltipText=BiographyText(
+                $"Condition {banner.Condition} → 100. Cash after repair {left}. All earlier displays and credits stay on this cloth.",
+                $"Состояние {banner.Condition} → 100. В кассе останется {left}. История показов и авторство сохранятся.");
+        }
         var retirement=_simulator.BannerRetirementUnavailableReason(organization.Id,bannerId);
         if (_russian && retirement!=null)
             retirement=banner.Status==BannerStatus.Retired ? "Баннер уже в архиве." :

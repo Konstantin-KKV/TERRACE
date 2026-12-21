@@ -282,7 +282,10 @@ public sealed partial class CampaignSimulator
             return new BannerRestorationQuote(0, BannerRestorationBlock.Booked);
         if (banner.Condition >= 100)
             return new BannerRestorationQuote(0, BannerRestorationBlock.Intact);
-        var cost = Math.Max(20, (100 - banner.Condition) * 3);
+        // Two units of bench time plus the worn share of this particular cloth.
+        // Price only a new repair. Historic invoices retain their actual debits.
+        var patch = decimal.Ceiling(banner.Cost * (100 - banner.Condition) / 100m);
+        var cost = Math.Min(2m + patch, Math.Max(1m,decimal.Floor(banner.Cost * .85m)));
         return new BannerRestorationQuote(cost, organization.Cash < cost ? BannerRestorationBlock.Cash : null);
     }
 
