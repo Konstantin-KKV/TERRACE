@@ -110,6 +110,9 @@ func headquarters_case(gift: Dictionary) -> void:
     if not check(node("museum-record").get_meta("object_id","") == item_id and node("museum-unpin") != null,
         "HQ shortcut failed to resolve the displayed object through a stale filter"): return
     if not await reload_career() or not await click("nav-museum",true) or not await click("museum-tab-display",true): return
+    var extended := OS.get_cmdline_user_args().has("--long-trail")
+    if extended:
+        if not await click("museum-unpin",true) or not await click("museum-pin",true):return
     if not await click("museum-unpin",true) or not await click("museum-tab-exhibitions",true): return
     if not await click("museum-exhibition-pick",true) or not await click("museum-exhibition-open",true): return
     if not await click("museum-tab-register",true) or not await search_objects("",9,1): return
@@ -118,6 +121,36 @@ func headquarters_case(gift: Dictionary) -> void:
     if not check(node("museum-pin") == null and node("museum-unpin") == null and
         node("museum-record").get_meta("object_id","") == item_id and after.Transactions == before.Transactions and
         after.PersonalCareer == before.PersonalCareer, "Object held in two places, charged or transferred twice"): return
+    var header := node("museum-itinerary") as Label
+    if not check(header != null and header.is_visible_in_tree() and header.get_meta("count",0)==(6 if extended else 4)
+        and header.get_meta("object_id","")==item_id,"Missing or mixed display trail"): return
+    var actions := ["Exhibition","Removed","Headquarters","Received"]
+    var events := ["MuseumExhibitionOpened","HeadquartersCaseRemoved","HeadquartersCasePlaced","MuseumTicketReceived"]
+    if extended:
+        actions.insert(3,"Removed")
+        actions.insert(4,"Headquarters")
+        events.insert(3,"HeadquartersCaseRemoved")
+        events.insert(4,"HeadquartersCasePlaced")
+    var seen := {}
+    for i in actions.size():
+        if i==4 and not await click("museum-move-earlier",true):return
+        var step := find_button("museum-move-"+str(i%4),true)
+        if not check(step != null and step.get_meta("kind","")==actions[i],
+            "Mixed same-day moves at "+str(i)):return
+        var source: String=step.get_meta("source","")
+        if not check(not seen.has(source),"A display move was duplicated"):return
+        seen[source]=true
+        var notes: Array=after.History.filter(func(h):return h.Id==source)
+        if not check(notes.size()==1 and notes[0].Type==events[i] and source!=gift.Receipt.Value
+            and gift.Stub.Id in notes[0].RelatedEntityIds,"Unrelated or private event in display trail "+str(i)):return
+    if extended:
+        if not await capture_folio("07a-early.png",header) or not await click("museum-move-later",true):return
+        if not check(find_button("museum-move-0",true).get_meta("kind","")=="Exhibition" and
+            find_button("museum-move-later",true).disabled,"Lost latest display page"):return
+    if not await capture_folio("07-trail.png",header):return
+    if not await click("museum-move-1",true) or not await click("archive-return-to-source",true):return
+    if not check(node("museum-record").get_meta("object_id","")==item_id and await read_pointer_save()==after,
+        "An earlier move lost the selected ticket or changed custody"):return
     print("GODOT HQ CASE PASS ",choose("EN","RU"), " ",root.size," gift, filters, fit-out, receipt, reload, exhibit")
     root.close_requested.emit()
 

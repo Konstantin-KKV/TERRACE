@@ -542,6 +542,7 @@ public partial class MainScene
                 _russian ? "Поступление" : "Accession record");
         }
         ShowCaseLocation(entry);
+        ShowCaseTrail(entry);
     }
 
     private void MountAccession(Container parent, BannerArtifact banner, string name, int height)

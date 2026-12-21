@@ -103,6 +103,58 @@ public partial class MainScene
         FocusIntakeTarget(_museumTitle);
     }
 
+    private void ShowCaseTrail(MuseumEntry entry)
+    {
+        if (entry.Gift == null && entry.Souvenir == null) return;
+        var owner=GetSelectedOrganization().Id;
+        var trail=_simulator.MuseumMovement(owner,entry.Id);
+        if (trail.Count<2) return;
+        string T(string en,string ru)=>BiographyText(en,ru);
+        string Caption(CollectionMove move)=>move switch
+        {
+            CollectionMove.Received => T("Entered the collection","Принято в музей"),
+            CollectionMove.Headquarters => T("Placed in the HQ case","Выставлено в штабе"),
+            CollectionMove.Removed => T("Returned to storage","Возвращено в хранилище"),
+            CollectionMove.LeaseReturned => T("Room given up · returned to storage","Аренду завершили · возврат в музей"),
+            CollectionMove.RentLost => T("Rent overdue · returned to storage","Долг за аренду · возврат в музей"),
+            CollectionMove.Dissolved => T("Group closed · case emptied","Группа распущена · витрина снята"),
+            CollectionMove.Exhibition => T("Moved to the exhibition","Передано на выставку"),
+            CollectionMove.ShowClosed => T("Exhibition closed","Выставка закрылась"),
+            _ => throw new ArgumentOutOfRangeException(nameof(move))
+        };
+        var head=Columns(_museumBody,8);
+        var heading=BoldLabel(head,T("Object history","История предмета"),18,Burgundy);
+        heading.Name="museum-itinerary";
+        heading.SizeFlagsHorizontal=SizeFlags.ExpandFill;
+        heading.SetMeta("count",trail.Count);
+        heading.SetMeta("object_id",entry.Id.ToString("N"));
+        const int pageSize=4;
+        int offset=0;
+        var rows=ColumnBody(_museumBody);
+        Button earlier=null, later=null;
+        earlier=RoomLink(head,T("Earlier","Раньше"),()=>{offset+=pageSize; DrawPage();},arrow:false);
+        later=RoomLink(head,T("Later","Позже"),()=>{offset-=pageSize; DrawPage();},arrow:false);
+        earlier.Name="museum-move-earlier";
+        later.Name="museum-move-later";
+        earlier.Visible=later.Visible=trail.Count>pageSize;
+        void DrawPage()
+        {
+            earlier.Disabled=offset+pageSize>=trail.Count;
+            later.Disabled=offset==0;
+            ClearChildren(rows);
+            for (int i=0;i<pageSize && offset+i<trail.Count;i++)
+            {
+                var move=trail[trail.Count-1-offset-i];
+                var link=SeasonLink(rows,MatchDate(move.Date)+"   /   "+Caption(move.Action),"museum-move-"+i,
+                    ()=>OpenArchiveRecord(move.Source,museumObject:entry.Id));
+                link.Alignment=HorizontalAlignment.Left;
+                link.SetMeta("kind",move.Action.ToString());
+                link.SetMeta("source",move.Source.Value.ToString("D"));
+            }
+        }
+        DrawPage();
+    }
+
     private void ShowCaseLocation(MuseumEntry entry)
     {
         ClearChildren(_museumCase);

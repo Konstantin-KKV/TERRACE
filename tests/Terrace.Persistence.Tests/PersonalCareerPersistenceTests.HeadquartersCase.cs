@@ -13,6 +13,7 @@ public sealed partial class PersonalCareerPersistenceTests
         var (world,sim,ticket,group) = MemberTicket();
         var other = world.Organizations.Keys.First(id => id != group);
         var gift = sim.DonateTicket(ticket.Id,group);
+        Assert.Empty(sim.MuseumMovement(group,ticket.Id));
         Assert.Equal(CaseBlock.Authority,sim.HeadquartersCaseBlock(group,ticket.Id));
         sim.SetPersonalMode(false);
         Assert.Equal(CaseBlock.Informal,sim.HeadquartersCaseBlock(group,ticket.Id));
@@ -35,6 +36,13 @@ public sealed partial class PersonalCareerPersistenceTests
         var placement = sim.PlaceInHeadquarters(group,ticket.Id,lease.Id);
         Assert.Equal(gift.Accession,placement.Acquisition);
         Assert.Equal(placement,sim.CurrentHeadquartersCase(group));
+        var trail = sim.MuseumMovement(group,ticket.Id);
+        Assert.Equal(new[]{CollectionMove.Received,CollectionMove.Exhibition,CollectionMove.ShowClosed,CollectionMove.Headquarters},
+            trail.Select(t=>t.Action).ToArray());
+        Assert.Equal(gift.Accession,trail[0].Source);
+        Assert.Equal(placement.Record,trail[^1].Source);
+        Assert.DoesNotContain(trail,t=>t.Source==gift.Receipt);
+        Assert.Single(trail.Skip(1).Select(t=>t.Date).Distinct());
         Assert.Null(sim.HistoryTextFor(placement.Record,other));
         Assert.Equal(CaseBlock.Occupied,sim.HeadquartersCaseBlock(group,ticket.Id));
         Assert.Throws<InvalidOperationException>(() => sim.OpenMuseumExhibition(group,[ticket.Id]));
@@ -45,6 +53,8 @@ public sealed partial class PersonalCareerPersistenceTests
         Assert.Throws<InvalidOperationException>(() => sim.ReturnToMuseumStorage(group,placement.Record));
         sim.SetPersonalMode(false);
         world.SelectOrganization(other);
+        Assert.Empty(sim.MuseumMovement(group,ticket.Id));
+        Assert.Empty(sim.MuseumMovement(other,ticket.Id));
         Assert.Null(sim.CurrentHeadquartersCase(group));
         Assert.Equal(CaseBlock.Object,sim.HeadquartersCaseBlock(other,ticket.Id));
         Assert.Throws<InvalidOperationException>(() => sim.ReturnToMuseumStorage(group,placement.Record));
@@ -61,6 +71,11 @@ public sealed partial class PersonalCareerPersistenceTests
             Assert.Null(run.CurrentHeadquartersCase(group));
             Assert.Throws<InvalidOperationException>(() => run.ReturnToMuseumStorage(group,placement.Record));
             run.OpenMuseumExhibition(group,[ticket.Id]);
+            var filed=run.MuseumMovement(group,ticket.Id);
+            Assert.Equal(6,filed.Count);
+            Assert.Equal(trail.ToArray(),filed.Take(4).ToArray());
+            Assert.Equal(CollectionMove.Removed,filed[4].Action);
+            Assert.Equal(CollectionMove.Exhibition,filed[5].Action);
             Assert.Equal(payments,active.Transactions);
             store.Save(active,path);
             var restored = store.Load(path);
@@ -128,6 +143,12 @@ public sealed partial class PersonalCareerPersistenceTests
             store.Save(world,path);
             var active = store.Load(path);
             var game = CampaignSimulator.ForLivePilot(active);
+            var pathOfItem=game.MuseumMovement(group,item);
+            Assert.Equal(new[]{CollectionMove.Received,CollectionMove.Headquarters,
+                arrears ? CollectionMove.RentLost : CollectionMove.LeaseReturned,CollectionMove.Exhibition},
+                pathOfItem.Select(t=>t.Action).ToArray());
+            Assert.Equal(original.HistoryId,pathOfItem[0].Source);
+            Assert.Equal(placement.Record,pathOfItem[1].Source);
             Assert.Null(game.CurrentHeadquartersCase(group));
             Assert.Equal(original,Assert.Single(game.CollectiblesOf(group)));
             game.CloseMuseumExhibition(group,Assert.Single(game.MuseumExhibitionsOf(group)).Id);
