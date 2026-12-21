@@ -65,6 +65,8 @@ public sealed class GoodsDepositTests
         Assert.Equal(10m, world.Organizations[owner].Cash);
         var saved = Reload(world);
         Assert.Empty(Assert.Single(saved.GoodsRuns).Lots);
+        Assert.Equal(new RevisionInventory(0, 0, 0, 0, 0),
+            CampaignSimulator.ForLivePilot(saved).ReadRevisionUse(proof.Design, 1).Inventory);
         Assert.Equal(-16m, Assert.Single(saved.Transactions, t => t.Category == GoodsRun.Cost).Amount);
         Assert.Equal(10m, Assert.Single(saved.Transactions, t => t.Category == GoodsRun.Refund).Amount);
     }

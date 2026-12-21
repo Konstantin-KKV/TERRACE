@@ -248,6 +248,8 @@ public partial class MainScene
             keep.Text = working && job.Draft == Cut() ? T("Saved","Сохранено") : T("Save draft","Сохранить эскиз");
             back.Visible = commit.Visible = locked;
             feedback.Text = stats.Text = artist.Text = "";
+            foreach (var key in new[] { "published", "shown", "counter_runs" })
+                if (stats.HasMeta(key)) stats.RemoveMeta(key);
             stage.Visible = camera.Visible = centre.Visible = b != null;
             if (b == null)
             {
@@ -280,14 +282,16 @@ public partial class MainScene
                       $"{OverviewDate(chosen.On)}   /   {chosen.Hours} ч · качество {chosen.Quality}/100");
                 if (job.Closure?.Drawing is { } drawing)
                 {
-                    var uses = _simulator.StandDesignUses(drawing).Where(u => u.Revision == 1 && u.Result != null).ToList();
+                    var use = _simulator.ReadRevisionUse(drawing, 1);
                     var printed = _simulator.GetStandDesign(drawing);
-                    var issued = uses.Where(u => u.Result != ChoreographyResult.NotDisplayed).ToArray();
-                    var latest = issued.Length == 0 ? "" : "\n"+OverviewDate(issued[^1].FixtureDate)+"   /   "+issued[^1].Match;
-                    stats.Text = T($"Approved · {printed.Name} r1 · paid {Money(b.ArtistPay)} · displayed {issued.Length}",
-                        $"Утверждено · {printed.Name} r1 · получено {Money(b.ArtistPay)} · показов {issued.Length}") + latest;
+                    stats.Text = T($"Approved · {printed.Name} r1 · paid {Money(b.ArtistPay)} · displayed {use.Shown}",
+                        $"Утверждено · {printed.Name} r1 · получено {Money(b.ArtistPay)} · показов {use.Shown}");
+                    if (use.LastDate is { } shownOn) stats.Text += "\n"+OverviewDate(shownOn)+"   /   "+use.LastMatch;
+                    if (use.CounterRuns > 0)
+                        stats.Text += T($"\nMember counter · {use.CounterRuns} editions", $"\nТиражей на витрине участников · {use.CounterRuns}");
                     stats.SetMeta("published",drawing.Value.ToString("N"));
-                    stats.SetMeta("shown",issued.Length);
+                    stats.SetMeta("shown",use.Shown);
+                    stats.SetMeta("counter_runs",use.CounterRuns);
                 }
                 else stats.Text = job.Reserve == null ? T("No funds held.","Резерва нет.") : job.Open ?
                     T("Held · ","В резерве · ")+Money(b.Budget) : T("Returned · ","Возвращено · ")+Money(b.Budget);

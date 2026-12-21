@@ -129,6 +129,8 @@ public sealed class WorkshopGoodsTests
         var loaded = Reload(world);
         Assert.Equal(3*days,loaded.GoodsRuns[0].Stock);
         Assert.Equal(1,loaded.GoodsRuns[1].Stock);
+        var totals = CampaignSimulator.ForLivePilot(loaded).ReadRevisionUse(proof.Design, 1).Inventory;
+        Assert.Equal(new RevisionInventory(0, days + 1, 3 * days + 1, 3 * days + 1, 0), totals);
         Assert.Single(loaded.Transactions, t => t.Category == GoodsRun.Refund);
     }
 
@@ -181,6 +183,13 @@ public sealed class WorkshopGoodsTests
         Assert.Equal(balance - 4, saved.PersonalBalance(proof.Maker));
         var stock = Assert.Single(saved.GoodsRuns);
         Assert.Equal((proof, sale, 2, true), (stock.Proof,stock.Sale,stock.Stock,stock.PrivateUse));
+        var viewer = CampaignSimulator.ForLivePilot(saved);
+        var personal = viewer.ReadRevisionUse(proof.Design, 1);
+        Assert.Null(personal.Inventory);
+        Assert.Equal(1, personal.CounterRuns);
+        viewer.SetPersonalMode(false);
+        Assert.Equal(new RevisionInventory(0, 1, 3, 2, 1), viewer.ReadRevisionUse(proof.Design, 1).Inventory);
+        viewer.SetPersonalMode(true);
         Assert.Equal(stock.Lots[0].Items[0],sale.Item);
         Assert.Equal(designer, Assert.Single(saved.StandDesigns).DesignerId);
         Assert.NotEqual(designer,proof.Maker);

@@ -1,7 +1,7 @@
 extends "phase8_workshop_goods_route.gd"
 
 func goods(key: String) -> Control:
-    return named(key) if key.begins_with("project-") else named("art-"+key)
+    return named(key) if key.begins_with("project-") or key.begins_with("goods-") else named("art-"+key)
 
 func open_studio() -> bool:
     if not await use("art-open"):return false
@@ -126,12 +126,21 @@ func exercise() -> void:
     var names := (named("project-credit") as Label).text
     if not need(names.contains("Yuri Gromov") and names.contains("Aida Karimova") and names.contains("Mikhail Orlov"),
         "Client project has lost the named contributors"):return
+    var totals := named("project-uses")
+    if not need(totals.get_meta("shown",-1)==0 and totals.get_meta("received",-1)==0 and
+        totals.get_meta("runs",-1)==0,"Approval counted as delivery or display"):return
     if not await shot("06-credit") or not await tap_good("project-back",true):return
+    if not await open_goods():return
+    var partners: Array = signed.Characters.filter(func(c): return gid(c.Id)==gid(contract.Terms.Contributor))
+    var byline := (named("goods-source") as Label).text.get_slice("\n",0)
+    if not need(partners.size()==1 and "Yuri Gromov" in byline and partners[0].Name in byline and
+        named("goods-sample").get_meta("source")==gid(design.Id),"Lost joint credit on the first print proof"):return
+    if not await sheet_frame("06-byline") or not await tap_good("goods-close"):return
     if not await use("workshop-review-saved-design"):return
     if not await use("matchday-choreography-commit") or not await use("campaign-advance-fixture"):return
     if not await use("campaign-career-mode") or not await open_studio() or not await tap_good("portfolio"):return
-    if not await studio_frame("07-played") or not need(goods("quote").get_meta("shown")==1,
-        "No physical display on artist record"):return
+    if not await studio_frame("07-played") or not need(goods("quote").get_meta("shown")==1 and
+        goods("quote").get_meta("counter_runs",-1)==0,"Wrong display or counter history on artist record"):return
     if not await tap_good("close"):return
     var played := await snapshot()
     if not need(played.PersonalCareer.DesignCommissions==signed.PersonalCareer.DesignCommissions and

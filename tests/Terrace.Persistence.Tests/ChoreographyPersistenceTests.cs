@@ -237,6 +237,10 @@ public class ChoreographyPersistenceTests
             Assert.Equal(1, use.Revision);
             Assert.Equal(withdrawn.Cancellation, use.Cancellation);
             Assert.Null(use.Result);
+            var project = new CampaignSimulator(after).ReadRevisionUse(design.Id, 1);
+            Assert.Equal(0, project.Shown);
+            Assert.Null(project.LastDate);
+            Assert.Equal(0, project.Inventory!.Bookings);
             var stored = new CampaignSimulator(after).PrintMaterialsFor(NorthStand, HomeFixture)!;
             Assert.Equal(PrintCustody.Retained, stored.Custody);
             Assert.Equal(6, stored.Total);

@@ -161,6 +161,10 @@ public sealed class SecondSectorTests
         Assert.Single(loaded.History, h => h.Id == side.Deployment.HistoryId && h.Type == SecondSectorPrint.Played);
         var use = Assert.Single(resumed.StandDesignUses(cut.DesignId));
         Assert.Equal((1, issued, quote.Cost), (use.Revision, use.Participants, use.Paid));
+        var original = CampaignSimulator.ForLivePilot(loaded).ReadRevisionUse(cut.DesignId, 1);
+        Assert.Equal(issued == 0 ? 0 : 1, original.Shown);
+        Assert.Equal(issued == 0 ? (DateOnly?)null : match.Date, original.LastDate);
+        Assert.Equal(0, resumed.ReadRevisionUse(cut.DesignId, 2).Shown);
     }
 
     [Fact]

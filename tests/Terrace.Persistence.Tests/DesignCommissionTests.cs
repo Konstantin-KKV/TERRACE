@@ -105,6 +105,43 @@ public sealed class DesignCommissionTests
     }
 
     [Fact]
+    public void Joint_credit_and_delivered_pieces_follow_the_approved_edition_without_exposing_private_stock()
+    {
+        var (world, sim, _) = Start();
+        var offer = sim.DesignOffer(false, true)!;
+        var job = sim.AnswerDesignOffer(offer, true);
+        sim.SubmitArtwork(job.Brief, sim.PreviewArtwork(Motif).Study!, true);
+        var design = Assert.Single(world.StandDesigns);
+        var credit = new RevisionCredit(offer.Reviewer, offer.Contributor);
+        var earned = world.Career!.ArtistStanding;
+        Assert.NotNull(credit.Contributor);
+        Assert.Equal(credit, sim.CommissionCredit(design.Id, 1));
+        sim.SetPersonalMode(false);
+        world.SelectOrganization(offer.Client);
+        var proof = new GoodsProof(design.Id, 1, GoodsKind.Patch, false,
+            DesignColour.Red, DesignColour.White, "North", offer.Reviewer);
+        var order = sim.CommissionGoods(sim.QuoteGoods(offer.Client, proof, 3), true);
+        Assert.Equal(0, sim.ReadRevisionUse(design.Id, 1).Inventory!.Runs);
+        sim.SaveStandDesign(offer.Client, design.Id, design.Name, StandSurface.LowerId,
+            (Motif with { Ground = DesignColour.Blue }).Layers(job.Brief, offer.Contributor));
+        sim.AdvanceTo(order.Ready);
+        var loaded = Reload(world);
+        var resumed = CampaignSimulator.ForLivePilot(loaded);
+        var sequence = loaded.IdentifierSequence;
+        Assert.Equal(credit, resumed.CommissionCredit(design.Id, 1));
+        Assert.Null(resumed.CommissionCredit(design.Id, 2));
+        Assert.Equal(new RevisionInventory(0, 1, 3, 3, 0), resumed.ReadRevisionUse(design.Id, 1).Inventory);
+        Assert.Equal(new RevisionInventory(0, 0, 0, 0, 0), resumed.ReadRevisionUse(design.Id, 2).Inventory);
+        resumed.SetPersonalMode(true);
+        var personal = resumed.ReadRevisionUse(design.Id, 1);
+        Assert.Null(personal.Inventory);
+        Assert.Equal(0, personal.CounterRuns);
+        Assert.Equal(0, personal.Shown);
+        Assert.Equal(earned, loaded.Career!.ArtistStanding);
+        Assert.Equal(sequence, loaded.IdentifierSequence);
+    }
+
+    [Fact]
     public void Four_two_row_motifs_are_visually_distinct_and_a_private_draft_is_free()
     {
         var (world, sim, _) = Start();

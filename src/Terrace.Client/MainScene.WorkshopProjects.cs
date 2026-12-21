@@ -200,6 +200,8 @@ public partial class MainScene
         void Inspect()
         {
             var picked = Pick();
+            foreach (var key in new[] { "shown", "runs", "received", "stock", "sold" })
+                if (usage.HasMeta(key)) usage.RemoveMeta(key);
             grid.Visible = picked?.Drawing != null;
             stage.QueueRedraw();
             Enable();
@@ -226,16 +228,22 @@ public partial class MainScene
                 var r = drawing.Revisions[picked.Number-1];
                 var art = ReadRevisionProof(drawing,r);
                 DrawCultureGrid(grid,art.Terms.Pattern,(y,x) => art.Letters[y,x],Math.Min(40,Math.Min(670/r.Columns,340/r.Rows)));
-                var uses = _simulator.StandDesignUses(drawing.Id).Where(u => u.Revision == r.Number).ToList();
-                var played = uses.Count(u => u.Result != null);
-                var runs = _world.GoodsRuns.Count(g => g.Proof.Design == drawing.Id && g.Proof.Revision == r.Number);
-                usage.Text = T($"Selected art   /   {uses.Count} bookings · {played} played · {runs} print runs",
-                    $"Выбранный эскиз   /   заказов {uses.Count} · матчей {played} · тиражей {runs}");
+                var use = _simulator.ReadRevisionUse(drawing.Id, r.Number);
+                usage.Text = T($"Displays {use.Shown}", $"Показов {use.Shown}");
+                usage.SetMeta("shown", use.Shown);
+                if (use.Inventory is { } totals)
+                {
+                    usage.Text += T($" · bookings {totals.Bookings} · runs {totals.Runs}\nReceived {totals.Received} · stock {totals.Stock} · sold {totals.Sold}",
+                        $" · броней {totals.Bookings} · тиражей {totals.Runs}\nПолучено {totals.Received} · на складе {totals.Stock} · продано {totals.Sold}");
+                    usage.SetMeta("runs", totals.Runs);
+                    usage.SetMeta("received", totals.Received);
+                    usage.SetMeta("stock", totals.Stock);
+                    usage.SetMeta("sold", totals.Sold);
+                }
                 var artist = drawing.DesignerId is { } author ? CharacterName(author) : OrganizationName(owner);
                 caption.Text = stamp+"\n"+artist+"   /   "+SectorShortName(art.Sector)+T($"   ·   {r.Layers.Count} layers",$"   ·   слоёв {r.Layers.Count}");
                 if (SourcePlates(r) is { Length: >0 } source) caption.Text += "\n"+source;
-                if (r.Number == 1 && _world.Career?.DesignCommissions?.FirstOrDefault(c =>
-                        c.Closure?.Drawing == drawing.Id)?.Terms is { } credits)
+                if (_simulator.CommissionCredit(drawing.Id, r.Number) is { } credits)
                 {
                     caption.Text += "\n"+T("Approved by ","Приёмка · ")+CharacterName(credits.Reviewer);
                     if (credits.Contributor is { } co)

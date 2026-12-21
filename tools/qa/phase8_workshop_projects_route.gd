@@ -1,8 +1,5 @@
 extends "phase8_workshop_goods_route.gd"
 
-func goods(key: String) -> Control:
-    return named(key) if key.begins_with("project-") else super.goods(key)
-
 func open_file() -> bool:
     if not await use("design-projects"):return false
     desk = current_scene.find_child("project-register",true,false) as Window
@@ -86,5 +83,6 @@ func exercise() -> void:
         booked.GoodsRuns[0].Template==drafts.WorkshopProjects[-2].Ticket and booked.GoodsRuns[0].Lots.size()==3 and booked.Transactions.filter(func(t):return t.Id==booked.GoodsRuns[0].Debit and t.Amount==-40).size()==1,"Paid proof or stock changed on archive"):return
     if not await restore() or not await open_goods() or not await tap_good("orders"):return
     if not await sheet_frame("07-stock") or not await tap_good("close"):return
+    if not await verify_edition(booked,6,0,"08-edition"):return
     if not need(booked==await snapshot(),"Reload changed inventory or draft history"):return
     print("GODOT PROJECTS PASS ",root.size," ",local("EN","RU")," drawings=3 drafts=2 order=40 received=6")

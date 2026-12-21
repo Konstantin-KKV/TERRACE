@@ -136,6 +136,10 @@ public sealed record StandDesignUse(ChoreographyId ChoreographyId, FixtureId Fix
     public ChoreographyCancellation? Cancellation { get; init; }
 }
 
+public sealed record RevisionCredit(CharacterId Reviewer, CharacterId? Contributor);
+public sealed record RevisionInventory(int Bookings, int Runs, int Received, int Stock, int Sold);
+public sealed record RevisionUse(int Shown, DateOnly? LastDate, string? LastMatch, int CounterRuns, RevisionInventory? Inventory);
+
 public sealed partial class CampaignSimulator
 {
     /// <summary>The organization's saved designs, oldest first.</summary>
@@ -278,6 +282,37 @@ public sealed partial class CampaignSimulator
                     side.Cost, side.HandsPerCopy * side.Assignment.Copies, side.Result, side.Deployment?.Holders.Count, null)
                     { Cancellation = order.Cancellation };
         }
+    }
+
+    // A commission licenses the original drawing. Later edits are not the co-author's work.
+    public RevisionCredit? CommissionCredit(StandDesignId id, int revision)
+    {
+        if (revision != 1 || _world.Career is not { DesignCommissions: { } jobs } career) return null;
+        var drawing = GetStandDesign(id);
+        if (!IsPlayerControlled(drawing.OwnerId) && !(career.IsPersonalMode && career.CharacterId == drawing.DesignerId))
+            return null;
+        var terms = jobs.FirstOrDefault(c => c.Closure is { Result: ArtResult.Accepted } end && end.Drawing == id &&
+            c.Terms.Client == drawing.OwnerId && c.Terms.Artist == drawing.DesignerId)?.Terms;
+        return terms == null ? null : new(terms.Reviewer, terms.Contributor);
+    }
+
+    /// <summary>Actual displays and delivered goods for one edition, including one-off orders and retained partial lots.</summary>
+    public RevisionUse ReadRevisionUse(StandDesignId id, int revision)
+    {
+        var drawing = GetStandDesign(id);
+        GetRevision(drawing, revision);
+        var bookings = StandDesignUses(id).Where(u => u.Revision == revision && u.Cancellation == null).ToArray();
+        var shown = bookings.Where(u => u.Result is ChoreographyResult.Complete or ChoreographyResult.Partial)
+            .DistinctBy(u => u.FixtureId).ToArray();
+        var last = shown.LastOrDefault();
+        var runs = _world.GoodsRuns.Where(g => g.Owner == drawing.OwnerId && g.Proof.Design == id &&
+            g.Proof.Revision == revision && g.Received > 0).ToArray();
+        // Counter access does not confer access to the client's stock, buyers or order book.
+        var inventory = IsPlayerControlled(drawing.OwnerId)
+            ? new RevisionInventory(bookings.Length, runs.Length, runs.Sum(g => g.Received),
+                runs.Sum(g => g.Stock), runs.Count(g => g.Sale != null))
+            : null;
+        return new(shown.Length, last?.FixtureDate, last?.Match, runs.Count(CanSeeCounter), inventory);
     }
 
     private static StandDesignRevision GetRevision(StandDesign design, int number) =>

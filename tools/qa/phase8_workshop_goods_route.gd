@@ -1,7 +1,35 @@
 extends "phase8_second_sector_route.gd"
 
 func goods(key: String) -> Control:
-    return named("goods-"+key)
+    return named(key if key.begins_with("project-") else "goods-"+key)
+
+# Read the drawing register, not the proof list. A copied drawing or a later
+# revision must not inherit the linked run, even if its layers are identical.
+func verify_edition(state: Dictionary, received: int, sold: int, frame: String) -> bool:
+    var proof: Dictionary = state.GoodsRuns[0].Proof
+    var source: Array = state.StandDesigns.filter(func(d): return gid(d.Id) == gid(proof.Design))
+    if not need(source.size()==1,"No unique source for printed work") or not await use("design-projects"):return false
+    desk = current_scene.find_child("project-register",true,false) as Window
+    var list := named("project-index") as OptionButton
+    var totals := named("project-uses") as Label
+    if not need(desk!=null and desk.visible and list!=null and totals!=null,"Missing project register"):return false
+    var title := str(source[0].Name)+"   /   r"+str(int(proof.Revision))+"   "
+    var found := 0
+    for i in list.item_count:
+        if not await pick("project-index",i):return false
+        var owns := list.get_item_text(i).begins_with(title)
+        var numbers := [totals.get_meta("shown",-1),totals.get_meta("runs",-1),totals.get_meta("received",-1),
+            totals.get_meta("stock",-1),totals.get_meta("sold",-1)]
+        var expected := [0,int(received>0),received,received-sold,sold] if owns else [0,0,0,0,0]
+        if not need(numbers==expected and totals.is_visible_in_tree() and
+            Rect2(Vector2.ZERO,desk.size).encloses(totals.get_global_rect()),
+            "Incorrect or clipped inventory for "+list.get_item_text(i)+" "+str(numbers)):return false
+        if owns:
+            found += 1
+            if not need(local("Received ","Получено ")+str(received) in totals.text,
+                "The delivery count is missing from the drawing"):return false
+            if not await shot(frame):return false
+    return need(found==1,"Missing or duplicate print source") and await tap_good("project-back")
 
 func open_goods(personal := false) -> bool:
     if not await use("goods-counter" if personal else "goods-open"):return false
@@ -169,6 +197,7 @@ func exercise() -> void:
     var job: Dictionary = paid.GoodsRuns[0]
     if not need(paid.FormatVersion>=58 and paid.GoodsRuns.size()==1 and job.Lots.size()==0 and
         paid.Transactions.size()==base.Transactions.size()+1 and paid.Transactions[-1].Amount==-28,"Wrong order or payment"):return
+    if not await verify_edition(paid,0,0,"04-unmade"):return
     if not await use("design-align-right") or not await use("design-save") or not await use("campaign-advance-day"):return
     var progressed := await snapshot()
     if not need(progressed.GoodsRuns[0].Lots[0].Items.size()==3 and progressed.StandDesigns[0].Revisions.size()==2,
@@ -206,7 +235,8 @@ func exercise() -> void:
     if not await open_goods(true) or not need(not goods("review").visible and
         gid(sale.Item).left(8) in (goods("items") as Label).text.to_lower(),"Lost collection on reload"):return
     if not await tap_good("close") or not await use("campaign-career-mode"):return
-    if not await use("nav-culture") or not await open_goods() or not await tap_good("orders"):return
+    if not await use("nav-culture") or not await verify_edition(owner,3,1,"12-edition"):return
+    if not await open_goods() or not await tap_good("orders"):return
     if not await sheet_frame("12-stock") or not await tap_good("transfer"):return
     if not need(named("archive-open-document").get_meta("history_id")==gid(sale.Record),"Missing sale"):return
     if not await shot("13-transfer",named("archive-desk")):return

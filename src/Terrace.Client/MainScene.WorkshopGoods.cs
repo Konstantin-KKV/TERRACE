@@ -409,6 +409,8 @@ public partial class MainScene
             }
             var original = _simulator.GetStandDesign(image.Design);
             var by = original.DesignerId is { } author ? CharacterName(author) : OrganizationName(original.OwnerId);
+            if (_simulator.CommissionCredit(original.Id, image.Revision)?.Contributor is { } jointArtist)
+                by += " & " + CharacterName(jointArtist);
             source.Text = $"{original.Name}   /   r{image.Revision}   /   {by}\n" +
                 T("Adapted by ","Оформление · ") + CharacterName(image.Maker) + "   /   " + GoodsMaterial(image.Kind);
             var saved = drafting ? active : Job().Template is { } ticket ?
