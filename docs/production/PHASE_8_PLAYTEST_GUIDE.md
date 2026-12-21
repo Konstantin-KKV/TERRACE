@@ -580,3 +580,7 @@ Leave the second print unpaid through its last day. Load on 6 July, trace the cr
 ### One drawing, two editions
 
 Make and book a banner. Copy it under another inventory name. Copy again with changed lettering. Verify three receipts and two editions. Unlink a fourth draft and load. Only the first piece should be raised or worn.
+
+### Flag or rail
+
+Make a 2 × 1 painted piece. On a confirmed home plan choose the flag action. Check the lettering above one pair of hands. Use the same item on the next paid trip, open the visiting end and reload both results. Compare a separate save where the second use was on the rail.

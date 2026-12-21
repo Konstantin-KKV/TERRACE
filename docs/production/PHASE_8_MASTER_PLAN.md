@@ -747,3 +747,5 @@ V205 closes the pilot deposit, settlement, expiry and receipt paths. V205b follo
 V205b verifies the first paid item after a cancelled replacement. Next test multiple physical copies of one banner and a changed drawing.
 
 V206 binds paid pieces to their patterns without changing the historical shelf. V207 tests a portable hand flag and return on a second matchday.
+
+V207 covers P8-218 on home and away dates. The ten physical production rows have scoped pilot evidence. Next verify dynamic plates and listener context in the existing renderer.

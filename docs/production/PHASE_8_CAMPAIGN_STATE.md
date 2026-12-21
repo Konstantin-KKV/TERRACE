@@ -621,3 +621,7 @@ The registers have 169 implemented (104 scoped passes and 65 to recheck), 558 pa
 ## Through 3068072
 
 296 implemented (257 scoped passes and 39 to recheck), 493 partial and one blocked. Step 376 full regression passed 423 simulation and 1,523 persistence tests before the latest same-day guard and edition changes. Step 381 clean, 86 targeted checks and both final native routes passed. 678 pairs and 5,060 frames across builds. Next check a handheld flag on two real dates.
+
+## Through 07f5ab2
+
+297 implemented (258 scoped passes and 39 to recheck), 492 partial and one blocked. 100 focused, 19 observer, 6 native. 680 stored pairs and 5,072 frames across builds. Next gather current frame distributions, test venue layers and remove cross-fixture leakage in personal playback.

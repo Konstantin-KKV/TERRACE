@@ -188,3 +188,4 @@ One fictional pilot has a fully signed cultural and civic print comparison. Othe
 - Unpaid production must not grant inventory. V205 starts the delivery clock at payment of the balance and directs the HQ alert to the selected run. Recheck multi-order workload in long campaigns.
 - Fixed acceptance of a same-day order inserted before the previous release. Deliberate history swaps are rejected for runs involving deposits.
 - Existing unlinked exhibits retain their original format. Copying needs a recorded design. The content fingerprint detects inconsistent records and is not an authenticity guarantee.
+- Portable use is a fictional pilot rule. An all-hands deployment can leave no spare grip for a simultaneous pole. Check that the visual replay remains consistent with recorded assignments.
