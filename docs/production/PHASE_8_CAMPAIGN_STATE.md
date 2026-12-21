@@ -637,3 +637,7 @@ The registers have 169 implemented (104 scoped passes and 65 to recheck), 558 pa
 ## Through 3dead8b
 
 299 implemented (264 scoped passes and 35 to recheck), 490 partial and one blocked. 686 stored pairs with 5,114 frames across builds. Three song fixture checks, 19 observer checks and six native audio paths passed. Next connect actual gate entries to exchanged sections.
+
+## Through 893c3e0
+
+300 implemented (265 scoped passes and 35 to recheck), 489 partial and one blocked. 694 stored pairs and 5,146 frames across builds. 30 focused, 19 observer, 8 native. Next extended labels at each display size and a recorded audio review.

@@ -755,3 +755,5 @@ V208a re-establishes the combined stand reference and includes 1440p resizing on
 V208b restricts live occupancy to six verified banks. Revisit new artwork only after an empty, small and dense projection review.
 
 V209 routes the selected match into the existing stand mixer. Keep human audio review explicitly outstanding. Next test actual exchanged seats across historical views.
+
+V210 verifies P8-222 against the existing home allocations. Next complete native scale and audio evidence before returning to workshop operations.

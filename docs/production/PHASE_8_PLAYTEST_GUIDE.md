@@ -596,3 +596,7 @@ Turn off the public overlay. Check all six venues at zero occupancy. Inspect eac
 ### Historical sound
 
 Select a past ticket with a recorded chant while the upcoming fixture has no song. Open the stand review and play Entrance. Pause, resume and exit while the chant is playing. Repeat with the other motif and with no voices. Confirm no song bleeds into a silent recording.
+
+### Home exchanges
+
+Select different sections on separate copies of the same ticket. After kickoff inspect the entry count in the history and in the full review. Releasing the swap before kickoff should restore group attendance without increasing total entries.

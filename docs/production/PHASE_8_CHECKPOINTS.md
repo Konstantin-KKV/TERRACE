@@ -297,3 +297,4 @@ This history records exact implementation revisions in subsequent evidence commi
 | d1b08be | [Current stand timing](../qa/PHASE_8_STAND_PROFILE.md) | Three live traces with recomputed distributions, five resize transitions |
 | 95aef08 | [Empty stadium plates](../qa/PHASE_8_EMPTY_PLATES.md) | 36 final plate states plus paid print replay in both languages |
 | 3dead8b | [Journal audio](../qa/PHASE_8_JOURNAL_AUDIO.md) | 3 fixture tests, 19 observer, 6 live mixer and navigation paths |
+| 893c3e0 | [Exchanged sections](../qa/PHASE_8_ENTRY_SECTORS.md) | 30 focused, 19 observer and 8 native visits |
