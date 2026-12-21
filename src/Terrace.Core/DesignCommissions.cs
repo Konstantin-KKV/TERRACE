@@ -5,7 +5,7 @@ using System.Text.Json.Serialization;
 namespace Terrace.Core;
 
 public enum ArtMotif { Block, Band, Checks, Wedge }
-public enum ArtVerdict { Approved, Width, Contrast, Materials, Crew, Repeat }
+public enum ArtVerdict { Approved, Width, Contrast, Materials, Crew, Repeat, Motif }
 public enum ArtResult { Accepted, Rejected, Late, ClientCancelled, Withdrawn }
 
 /// <summary>One fictional home-end commission. This pays for design labour only.
@@ -14,17 +14,23 @@ public sealed record ArtBrief(OrganizationId Client, CharacterId Artist, Charact
     FixtureId Fixture, DateOnly Offered, DateOnly Deadline, bool Compact, int Reputation)
 {
     public const int Window = 45;
+    public const int PitchWindow = 90, PitchPremium = 3, PitchHours = 1;
+    // The artist promises a specific motif before a client sets money aside.
+    // Older noticeboard terms keep their original price, hours and receipt.
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public ArtMotif? Pitch { get; init; }
     public const int Lead = 4;
     [JsonIgnore] public int Width => Compact ? 6 : 10;
     [JsonIgnore] public int Crew => Compact ? 1 : 2;
     [JsonIgnore] public decimal Materials => Compact ? 24 : 38;
-    [JsonIgnore] public decimal Budget => (Compact ? 10 : 16) + Math.Clamp(Reputation/3,0,6);
+    [JsonIgnore] public decimal Budget => (Compact ? 10 : 16) + Math.Clamp(Reputation/3,0,6) + (Pitch.HasValue ? PitchPremium : 0);
     [JsonIgnore] public decimal ContributorPay => Contributor == null ? 0 : 4;
     [JsonIgnore] public decimal ArtistPay => Budget - ContributorPay;
-    [JsonIgnore] public int Hours => (Compact ? 2 : 3) - (Contributor == null ? 0 : 1);
+    [JsonIgnore] public int Hours => (Compact ? 2 : 3) - (Contributor == null ? 0 : 1) + (Pitch.HasValue ? PitchHours : 0);
     public Guid[] Links(Guid? reserve) =>
         [Client.Value,Artist.Value,Reviewer.Value,Fixture.Value,
          Seal(FormattableString.Invariant($"{Offered.DayNumber}/{Deadline.DayNumber}/{Compact}/{Reputation}/{reserve.HasValue}")),
+         .. Pitch is { } motif ? new[]{Seal(FormattableString.Invariant($"pitch/{(int)motif}"))} : Array.Empty<Guid>(),
          .. Contributor.HasValue ? new[]{Contributor.Value.Value} : Array.Empty<Guid>(),
          .. reserve.HasValue ? new[]{reserve.Value} : Array.Empty<Guid>()];
 
@@ -68,7 +74,9 @@ public sealed record ArtCut(string Title, int Width, DesignColour Ground, Design
     }
 
     public ArtVerdict Verdict(ArtBrief terms, decimal material, int hands, StandDesignRevision? previous) =>
-        Width != terms.Width ? ArtVerdict.Width : Light(Ink) == Light(Ground) ? ArtVerdict.Contrast :
+        Width != terms.Width ? ArtVerdict.Width :
+        terms.Pitch is { } motif && motif != Shape ? ArtVerdict.Motif :
+        Light(Ink) == Light(Ground) ? ArtVerdict.Contrast :
         material > terms.Materials ? ArtVerdict.Materials : hands > terms.Crew ? ArtVerdict.Crew :
         previous != null && StandDesignGeometry.Pattern(previous.Rows,previous.Columns,previous.Layers).SequenceEqual(
             StandDesignGeometry.Pattern(StandSurface.Lower.Rows,StandSurface.Lower.Columns,Layers(default,terms.Contributor)))

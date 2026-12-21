@@ -9,18 +9,27 @@ public sealed partial class CampaignSimulator
 {
     /// <summary>A group posts one opportunity per real home match. Prefer an independent
     /// supporter before an insider and rotate eligible clients across the season.</summary>
-    public ArtBrief? DesignOffer(bool compact, bool shared)
+    public ArtBrief? DesignOffer(bool compact, bool shared) => FindArtBrief(compact,shared,null);
+
+    /// <summary>Propose a motif for the furthest eligible fixture. A preview consumes
+    /// neither money nor a place on the board. Only a signed proposal occupies the desk.</summary>
+    public ArtBrief? DesignPitch(ArtMotif motif, bool compact, bool shared) => FindArtBrief(compact,shared,motif);
+
+    private ArtBrief? FindArtBrief(bool compact, bool shared, ArtMotif? pitch)
     {
+        if (pitch is { } motif && !Enum.IsDefined(motif)) return null;
         var career = ActiveCareer();
         if (career.CurrentCommission != null) return null;
         var past = career.DesignCommissions ?? [];
         var club = GetCharacter(career.CharacterId).ClubAffinity;
         var date = _world.CurrentDate;
         var answered = past.Select(c => c.Terms.Fixture).ToHashSet();
-        var game = _world.Fixtures.Where(f => f.Result == null && f.HomeClubId == club &&
+        int window = pitch.HasValue ? ArtBrief.PitchWindow : ArtBrief.Window;
+        var fixtures = _world.Fixtures.Where(f => f.Result == null && f.HomeClubId == club &&
                 f.Kind != FootballFixtureKind.NationalFriendly && !answered.Contains(f.Id) &&
-                f.Date.DayNumber - date.DayNumber is > ArtBrief.Lead and <= ArtBrief.Window)
-            .OrderBy(f => f.Date).ThenBy(f => f.Id.Value).FirstOrDefault();
+                f.Date.DayNumber - date.DayNumber > ArtBrief.Lead && f.Date.DayNumber - date.DayNumber <= window)
+            .OrderBy(f => f.Date).ThenBy(f => f.Id.Value);
+        var game = pitch.HasValue ? fixtures.LastOrDefault() : fixtures.FirstOrDefault();
         if (game == null) return null;
         foreach (var group in _world.Organizations.Values.Where(g => g.ClubId == club && g.LeaderId != null &&
             g.LeaderId != career.CharacterId && !_world.IsDissolved(g.Id))
@@ -34,7 +43,7 @@ public sealed partial class CampaignSimulator
                     GetCharacter(id).Skills.Contains(CharacterSkill.CulturalWork)).Select(id => (CharacterId?)id).FirstOrDefault() : null;
             if (shared && helper == null) continue;
             var brief = new ArtBrief(group.Id,career.CharacterId,reviewer,helper,game.Id,date,game.Date.AddDays(-ArtBrief.Lead),
-                compact,career.ArtistStanding);
+                compact,career.ArtistStanding) { Pitch = pitch };
             if (roster.Count >= brief.Crew && group.Cash >= brief.Budget + brief.Materials) return brief;
         }
         return null;
@@ -43,7 +52,10 @@ public sealed partial class CampaignSimulator
     public ArtCommission AnswerDesignOffer(ArtBrief brief, bool accept)
     {
         var career = ActiveCareer();
-        if (brief != DesignOffer(brief.Compact,brief.Contributor.HasValue))
+        // Dismissing an unsent idea must never decline the client's actual notice.
+        if (brief.Pitch.HasValue && !accept)
+            throw new InvalidOperationException("Only a posted commission can be declined.");
+        if (brief != FindArtBrief(brief.Compact,brief.Contributor.HasValue,brief.Pitch))
             throw new InvalidOperationException("The commission terms changed.");
         var client = GetOrganization(brief.Client);
         Guid? hold = accept ? _world.NextDeterministicGuid() : null;

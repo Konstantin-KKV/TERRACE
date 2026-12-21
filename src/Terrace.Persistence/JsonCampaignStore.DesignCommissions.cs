@@ -6,6 +6,9 @@ public sealed partial class JsonCampaignStore
 {
     private static void ValidateDesignCommissions(CampaignSnapshot snapshot, WorldState world)
     {
+        bool pitched = world.Career?.DesignCommissions?.Any(j=>j?.Terms?.Pitch!=null)==true;
+        if (pitched && snapshot.FormatVersion<ArtPitchVersion || !pitched && snapshot.FormatVersion==ArtPitchVersion)
+            throw new InvalidDataException("Incorrect format for artist proposals.");
         const string fee = "Personal: " + ArtCommission.Fee;
         // An adjustment on the reserve still belongs to this ledger even when its label changes.
         int bills = world.Transactions.Count(t => t.Category is ArtCommission.Held or ArtCommission.Returned or ArtCommission.Share or fee ||
@@ -61,7 +64,8 @@ public sealed partial class JsonCampaignStore
                 match.HomeClubId != client.ClubId || match.Kind == FootballFixtureKind.NationalFriendly ||
                 b.Offered < last || b.Offered > world.CurrentDate || b.Deadline <= b.Offered ||
                 match.Date.DayNumber - b.Deadline.DayNumber != ArtBrief.Lead ||
-                match.Date.DayNumber - b.Offered.DayNumber > ArtBrief.Window ||
+                b.Pitch is { } motif && (!Enum.IsDefined(motif) || job.Reserve == null) ||
+                match.Date.DayNumber - b.Offered.DayNumber > (b.Pitch.HasValue ? ArtBrief.PitchWindow : ArtBrief.Window) ||
                 !Entry(job.Brief,job.Reserve == null ? ArtCommission.Declined : ArtCommission.Signed,b.Offered,b.Links(job.Reserve)))
                 throw new InvalidDataException("Invalid client, fixture, contributor, deadline or commission terms.");
             if (job.Draft != null && (!job.Open || !job.Draft.Valid()))

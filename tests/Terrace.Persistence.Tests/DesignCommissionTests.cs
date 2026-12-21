@@ -369,4 +369,222 @@ public sealed class DesignCommissionTests
         Fail(j => j["StandDesigns"]![0]!["Revisions"]![0]!["Layers"]![0]!["Column"]=0);
         Fail(j => j["Transactions"]!.AsArray().RemoveAt(j["Transactions"]!.AsArray().Count-1));
     }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Pitch_changes_the_same_nonmember_artists_real_time_and_pay(bool ownIdea)
+    {
+        var (world, sim, artist) = Start();
+        var board = sim.DesignOffer(true,true)!;
+        var pitch = sim.DesignPitch(ArtMotif.Band,true,true)!;
+        Assert.Null(board.Pitch);
+        Assert.Equal(ArtMotif.Band,pitch.Pitch);
+        Assert.NotEqual(board.Fixture,pitch.Fixture);
+        Assert.Equal(board.Client,pitch.Client);
+        Assert.Equal(board.Contributor,pitch.Contributor);
+        Assert.Equal(board.ArtistPay+3m,pitch.ArtistPay);
+        Assert.Equal(board.Hours+1,pitch.Hours);
+        var matchDay = world.Fixtures.Single(f=>f.Id==pitch.Fixture).Date;
+        Assert.InRange(matchDay.DayNumber-pitch.Offered.DayNumber,46,90);
+
+        // Equal household obligations leave exactly one hour on this working day.
+        sim.DoPersonalActivity(PersonalActionKind.Family);
+        sim.DoPersonalActivity(PersonalActionKind.Study);
+        Assert.Equal(1,sim.PersonalFreeHours(world.CurrentDate));
+        var terms = ownIdea ? pitch : board;
+        var cash = world.Organizations[terms.Client].Cash;
+        var wallet = world.PersonalBalance(artist);
+        var partner = terms.Contributor!.Value;
+        var other = world.PersonalBalance(partner);
+        var job = sim.AnswerDesignOffer(terms,true);
+        Assert.False(sim.IsPlayerControlled(terms.Client));
+        Assert.Equal(cash-terms.Budget,world.Organizations[terms.Client].Cash);
+        Assert.Equal(-terms.Budget,Assert.Single(world.Transactions.Where(t=>t.Id==job.Reserve)).Amount);
+        Assert.Equal(wallet,world.PersonalBalance(artist));
+        var cut = Motif with { Width=6 };
+        var first = sim.PreviewArtwork(cut);
+        if (ownIdea)
+        {
+            Assert.Equal(ArtBlock.Hours,first.Block);
+            Assert.Throws<InvalidOperationException>(()=>sim.SubmitArtwork(job.Brief,first.Study!,true));
+            sim.KeepArtDraft(job.Brief,cut);
+            world = Reload(world,j=>Assert.Equal(174,j["FormatVersion"]!.GetValue<int>()));
+            sim = CampaignSimulator.ForLivePilot(world);
+            Assert.Equal(terms,world.Career!.CurrentCommission!.Terms);
+            Assert.Equal(cut,world.Career.CurrentCommission.Draft);
+            sim.AdvanceTo(world.CurrentDate.AddDays(1));
+            Assert.Throws<InvalidOperationException>(()=>sim.SubmitArtwork(job.Brief,first.Study!,true));
+        }
+        else Assert.Null(first.Block);
+        var review = sim.PreviewArtwork(cut);
+        Assert.Null(review.Block);
+        Assert.Equal(ArtVerdict.Approved,review.Study!.Verdict);
+        var closed = sim.SubmitArtwork(job.Brief,review.Study,true);
+        Assert.Equal(ArtResult.Accepted,closed.Closure!.Result);
+        Assert.Throws<InvalidOperationException>(()=>sim.SubmitArtwork(job.Brief,review.Study,true));
+        var saved = Reload(world);
+        Assert.Equal(ownIdea ? 2 : 1,saved.Career!.StudioHours(saved.CurrentDate));
+        Assert.Equal(wallet+(ownIdea ? 9m : 6m),saved.PersonalBalance(artist));
+        Assert.Equal(other+4m,saved.PersonalBalance(partner));
+        Assert.Equal(artist,Assert.Single(saved.StandDesigns).DesignerId);
+        Assert.DoesNotContain(saved.Organizations.Values,g=>g.Members.ContainsKey(artist) || g.LeaderId==artist);
+        Assert.Single(saved.Transactions.Where(t=>t.Category=="Personal: "+ArtCommission.Fee));
+        Assert.Single(saved.Transactions.Where(t=>t.Category==ArtCommission.Share));
+        if (ownIdea)
+            Assert.Equal(board.Fixture,CampaignSimulator.ForLivePilot(saved).DesignOffer(true,true)!.Fixture);
+    }
+
+    [Fact]
+    public void Pitch_preview_dismissal_observer_and_stale_terms_never_consume_a_notice_or_cash()
+    {
+        var (world, sim, _) = Start();
+        var before = world.IdentifierSequence;
+        var history = world.History.Count;
+        var money = world.Transactions.Count;
+        var board = sim.DesignOffer(true,false)!;
+        var quote = sim.DesignPitch(ArtMotif.Block,true,false)!;
+        Assert.Null(sim.DesignPitch((ArtMotif)99,true,false));
+        Assert.Throws<InvalidOperationException>(()=>sim.AnswerDesignOffer(quote,false));
+        Assert.Throws<InvalidOperationException>(()=>sim.AnswerDesignOffer(quote with { Pitch=(ArtMotif)99 },true));
+        Assert.Throws<InvalidOperationException>(()=>sim.AnswerDesignOffer(quote with { Reputation=30 },true));
+        Assert.Equal(before,world.IdentifierSequence);
+        Assert.Equal(history,world.History.Count);
+        Assert.Equal(money,world.Transactions.Count);
+        Assert.Null(world.Career!.DesignCommissions);
+        Assert.Equal(board,sim.DesignOffer(true,false));
+        sim.SetPersonalMode(false);
+        Assert.Throws<InvalidOperationException>(()=>sim.AnswerDesignOffer(quote,true));
+        sim.SetPersonalMode(true);
+        sim.AdvanceTo(world.CurrentDate.AddDays(1));
+        var next = world.IdentifierSequence;
+        Assert.Throws<InvalidOperationException>(()=>sim.AnswerDesignOffer(quote,true));
+        Assert.Equal(next,world.IdentifierSequence);
+        Assert.DoesNotContain(world.Transactions,t=>t.Category==ArtCommission.Held);
+        var ordinary = sim.AnswerDesignOffer(sim.DesignOffer(true,false)!,false);
+        Assert.Equal(board.Fixture,ordinary.Terms.Fixture);
+        Assert.Null(ordinary.Reserve);
+        Reload(world,j=>Assert.False(j["PersonalCareer"]!["DesignCommissions"]![0]!["Terms"]!.AsObject().ContainsKey("Pitch")));
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void Pitch_review_requires_the_promised_motif_and_settles_only_once(bool correct)
+    {
+        var (world, sim, artist) = Start();
+        var terms = sim.DesignPitch(ArtMotif.Band,true,false)!;
+        var opening = world.Organizations[terms.Client].Cash;
+        var wallet = world.PersonalBalance(artist);
+        var job = sim.AnswerDesignOffer(terms,true);
+        Assert.Null(sim.DesignOffer(true,false));
+        Assert.Null(sim.DesignPitch(ArtMotif.Wedge,true,false));
+        Assert.Throws<InvalidOperationException>(()=>sim.AnswerDesignOffer(terms,true));
+        var first = sim.PreviewArtwork(Motif with { Width=6, Shape=ArtMotif.Wedge }).Study!;
+        Assert.Equal(ArtVerdict.Motif,first.Verdict);
+        Assert.Equal(3,first.Hours);
+        Assert.True(sim.SubmitArtwork(job.Brief,first,true).Open);
+        world = Reload(world);
+        sim = CampaignSimulator.ForLivePilot(world);
+        Assert.Empty(world.StandDesigns);
+        Assert.Equal(wallet,world.PersonalBalance(artist));
+        var revised = sim.PreviewArtwork(Motif with { Width=6, Shape=correct ? ArtMotif.Band : ArtMotif.Block }).Study!;
+        Assert.Equal(1,revised.Hours);
+        Assert.Equal(correct ? ArtVerdict.Approved : ArtVerdict.Motif,revised.Verdict);
+        var answer = sim.SubmitArtwork(job.Brief,revised,true);
+        Assert.Equal(correct ? ArtResult.Accepted : ArtResult.Rejected,answer.Closure!.Result);
+        Assert.Throws<InvalidOperationException>(()=>sim.WithdrawArtwork(job.Brief));
+        var saved = Reload(world);
+        Assert.Equal(4,saved.Career!.StudioHours(saved.CurrentDate));
+        Assert.Equal(wallet+(correct ? 13m : 0m),saved.PersonalBalance(artist));
+        Assert.Equal(opening-(correct ? 13m : 0m),saved.Organizations[terms.Client].Cash);
+        Assert.Equal(correct ? 1 : 0,saved.StandDesigns.Count);
+        var transfer = Assert.Single(saved.Transactions.Where(t=>t.Source==job.Account));
+        Assert.Equal(correct ? "Personal: "+ArtCommission.Fee : ArtCommission.Returned,transfer.Category);
+        Assert.Equal(13m,transfer.Amount);
+    }
+
+    [Fact]
+    public void Pitch_ties_up_the_desk_while_nearer_notices_expire_naturally()
+    {
+        var (world, sim, _) = Start();
+        var near = sim.DesignOffer(true,false)!;
+        var later = sim.DesignPitch(ArtMotif.Band,true,false)!;
+        var job = sim.AnswerDesignOffer(later,true);
+        sim.AdvanceTo(world.Fixtures.Single(f=>f.Id==near.Fixture).Date.AddDays(1));
+        Assert.Equal(job.Brief,world.Career!.CurrentCommission!.Brief);
+        Assert.Null(sim.DesignOffer(true,false));
+        sim.WithdrawArtwork(job.Brief);
+        var resumed = Reload(world);
+        var next = CampaignSimulator.ForLivePilot(resumed).DesignOffer(true,false);
+        Assert.NotNull(next);
+        Assert.NotEqual(near.Fixture,next!.Fixture);
+        Assert.NotEqual(later.Fixture,next.Fixture);
+        Assert.Equal(ArtResult.Withdrawn,Assert.Single(resumed.Career!.DesignCommissions!).Closure!.Result);
+        Assert.DoesNotContain(resumed.History,h=>h.Type==ArtCommission.Declined);
+        Assert.Equal(later.Budget,Assert.Single(resumed.Transactions.Where(t=>t.Category==ArtCommission.Returned)).Amount);
+    }
+
+    [Fact]
+    public void Pitch_signed_evidence_revision_hours_and_premium_cannot_be_substituted()
+    {
+        var (world, sim, _) = Start();
+        var job = sim.AnswerDesignOffer(sim.DesignPitch(ArtMotif.Band,true,false)!,true);
+        var review = sim.PreviewArtwork(Motif with { Width=6 }).Study!;
+        var signed = sim.SubmitArtwork(job.Brief,review,true);
+        Assert.Equal(ArtResult.Accepted,signed.Closure!.Result);
+        int payment = world.Transactions.FindIndex(t=>t.Id==signed.Closure.Payment);
+        int reserve = world.Transactions.FindIndex(t=>t.Id==job.Reserve);
+        Assert.True(payment>=0 && reserve>=0);
+        Reload(world);
+        static JsonNode Work(JsonObject j) => j["PersonalCareer"]!["DesignCommissions"]![0]!;
+        void Fail(Action<JsonObject> change) => Assert.Throws<InvalidDataException>(()=>Reload(world,change));
+        Fail(j=>j["FormatVersion"]=173);
+        Fail(j=>Work(j)["Terms"]!["Pitch"]=99);
+        Fail(j=>Work(j)["Terms"]!["Pitch"]=(int)ArtMotif.Wedge);
+        Fail(j=>Work(j)["Terms"]!.AsObject().Remove("Pitch"));
+        Fail(j=>Work(j)["Studies"]![0]!["Hours"]=2);
+        Fail(j=>j["Transactions"]![reserve]!["Amount"]=-10);
+        Fail(j=>j["Transactions"]![payment]!["Amount"]=10);
+        Fail(j=>{
+            j["FormatVersion"]=65;
+            Work(j)["Terms"]!.AsObject().Remove("Pitch");
+            Work(j)["Studies"]![0]!["Hours"]=2;
+            j["Transactions"]![reserve]!["Amount"]=-10;
+            j["Transactions"]![payment]!["Amount"]=10;
+        });
+    }
+
+    [Fact]
+    public void Pitch_nonmember_can_return_to_commissions_in_later_seasons()
+    {
+        var (world, sim, artist) = Start();
+        var start = world.CurrentDate;
+        var assignments = new HashSet<FixtureId>();
+        foreach (var year in new[]{0,5,25})
+        {
+            sim.AdvanceTo(start.AddYears(year));
+            for (int i=0;i<52 && (sim.DesignPitch(ArtMotif.Band,true,false)==null ||
+                sim.PersonalFreeHours(world.CurrentDate)<3);i++) sim.AdvanceTo(world.CurrentDate.AddDays(7));
+            var terms = sim.DesignPitch(ArtMotif.Band,true,false);
+            Assert.NotNull(terms);
+            Assert.True(assignments.Add(terms!.Fixture));
+            Assert.Equal(world.Career!.ArtistStanding,terms.Reputation);
+            Assert.False(sim.IsPlayerControlled(terms.Client));
+            var wallet = world.PersonalBalance(artist);
+            var active = sim.AnswerDesignOffer(terms,true);
+            var print = Motif with { Title=$"Pitch {year}", Width=6, Position=assignments.Count-2 };
+            var study = sim.PreviewArtwork(print);
+            Assert.Null(study.Block);
+            Assert.Equal(ArtVerdict.Approved,study.Study!.Verdict);
+            sim.SubmitArtwork(active.Brief,study.Study,true);
+            world = Reload(world);
+            sim = CampaignSimulator.ForLivePilot(world);
+            Assert.Equal(wallet+terms.ArtistPay,world.PersonalBalance(artist));
+            Assert.True(world.Career!.ArtistStanding>terms.Reputation);
+        }
+        Assert.Equal(3,world.StandDesigns.Count);
+        Assert.True(world.Career!.DesignCommissions!.Last().Terms.Budget>13m);
+        Assert.DoesNotContain(world.Organizations.Values,g=>g.Members.ContainsKey(artist) || g.LeaderId==artist);
+    }
 }
