@@ -12,7 +12,10 @@ public sealed partial class PersonalCareerPersistenceTests
     {
         var (world,sim,ticket,group) = MemberTicket();
         var other = world.Organizations.Keys.First(id => id != group);
+        Assert.Contains(sim.PrivateCollection(),c=>c.Kind==CollectionType.Ticket && c.Serial==ticket.Id);
         var gift = sim.DonateTicket(ticket.Id,group);
+        Assert.DoesNotContain(sim.PrivateCollection(),c=>c.Serial==ticket.Id);
+        Assert.Empty(sim.GroupCollection(group));
         Assert.Empty(sim.MuseumMovement(group,ticket.Id));
         Assert.Equal(CaseBlock.Authority,sim.HeadquartersCaseBlock(group,ticket.Id));
         sim.SetPersonalMode(false);
@@ -73,6 +76,10 @@ public sealed partial class PersonalCareerPersistenceTests
             run.OpenMuseumExhibition(group,[ticket.Id]);
             var filed=run.MuseumMovement(group,ticket.Id);
             Assert.Equal(6,filed.Count);
+            var copy=Assert.Single(run.GroupCollection(group),m=>m.Serial==ticket.Id);
+            Assert.Equal(CollectionType.Ticket,copy.Kind);
+            Assert.Equal(ticket.Fixture,copy.Game);
+            Assert.Equal(gift.On,copy.Acquired);
             Assert.Equal(trail.ToArray(),filed.Take(4).ToArray());
             Assert.Equal(CollectionMove.Removed,filed[4].Action);
             Assert.Equal(CollectionMove.Exhibition,filed[5].Action);
@@ -143,6 +150,7 @@ public sealed partial class PersonalCareerPersistenceTests
             store.Save(world,path);
             var active = store.Load(path);
             var game = CampaignSimulator.ForLivePilot(active);
+            Assert.Equal(CollectionType.Programme,Assert.Single(game.GroupCollection(group),m=>m.Serial==item).Kind);
             var pathOfItem=game.MuseumMovement(group,item);
             Assert.Equal(new[]{CollectionMove.Received,CollectionMove.Headquarters,
                 arrears ? CollectionMove.RentLost : CollectionMove.LeaseReturned,CollectionMove.Exhibition},

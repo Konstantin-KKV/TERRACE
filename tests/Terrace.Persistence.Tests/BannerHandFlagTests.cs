@@ -49,6 +49,7 @@ public sealed class BannerHandFlagTests
         var (world, sim, owner, cloth, home, away) = Start();
         var before = world.Organizations[owner].Cash;
         sim.BookBanner(owner, cloth.Id, home.Id, handFlag: first);
+        Assert.Contains(sim.GroupCollection(owner), e => e.Kind == CollectionType.Flag && e.Serial == cloth.Id.Value);
         var sequence = world.IdentifierSequence;
         Assert.NotNull(sim.BannerBookingUnavailableReason(owner, cloth.Id, home.Id, handFlag: !first));
         Assert.Throws<InvalidOperationException>(() => sim.BookBanner(owner, cloth.Id, home.Id, handFlag: !first));

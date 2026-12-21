@@ -21,7 +21,18 @@ func run() -> void:
     if not await click("campaign-career-mode",true): return
     var before := await read_pointer_save()
     if not check(before.PersonalCareer.Trips[0].Result == 0, "Expected independent attendance"): return
-    if not await click("read-ticket-box",true) or not await click("stub-gift-",true,true): return
+    var collection := OS.get_cmdline_user_args().has("--inventory")
+    var held := ""
+    if collection:
+        if not await click("read-travel-book",true) or not await click("personal-holdings",true):return
+        var item := node("personal-holdings-detail") as Label
+        if not check(item!=null and item.get_meta("kind","")=="Ticket" and
+            node("personal-holdings-pane").get_meta("count",0)==1,"Personal ticket missing before donation"):return
+        held=item.get_meta("serial","")
+        if not await capture_folio("00-personal.png",item) or not await click("personal-holdings-open",true):return
+        if not check(await read_pointer_save()==before,"Inspection changed the ticket"):return
+    elif not await click("read-ticket-box",true):return
+    if not await click("stub-gift-",true,true): return
     if not await capture("01-review.png") or not await click("stub-keep",true): return
     var kept := await read_pointer_save()
     if not check(before == kept and find_button("stub-offer",true) != null,"Review affected inventory or bids"): return
@@ -39,7 +50,19 @@ func run() -> void:
     if not await click("career-source-ticket-box",true) or not await return_to_entry(gift.Receipt.Value): return
     if not await reload_career() or not await click("read-ticket-box",true): return
     if not check(node("stub-offer") == null and node("stub-donate") == null, "Former owner could dispose of a gift"): return
+    if collection:
+        if not await click("read-travel-book",true) or not await click("personal-holdings",true):return
+        if not check(node("personal-holdings-pane").get_meta("count",-1)==0 and node("personal-holdings-detail")==null,
+            "The donor still owns this ticket"):return
     if not await click("campaign-career-mode",true) or not await click("nav-museum",true): return
+    if collection:
+        if not await click("museum-tab-register",true) or not await click("group-holdings",true):return
+        var item := node("group-holdings-detail") as Label
+        if not check(item!=null and item.get_meta("kind","")=="Ticket" and held==gift.Stub.Id and
+            item.get_meta("serial","")==held and node("group-holdings-pane").get_meta("count",0)==1,
+            "Group accession changed serial or appeared twice"):return
+        if not await capture_folio("02b-group.png",item) or not await click("group-holdings-open",true):return
+        if not check(node("museum-record").get_meta("object_id","")==item_id,"Group index opened a different object"):return
     if wishlist:
         await finish_wishes(visit,item_id)
         return

@@ -128,6 +128,26 @@ public sealed class WorkshopGoodsTests
         var settled = Reload(resumed);
         var held = Assert.Single(settled.GoodsRuns);
         Assert.Equal(6, held.Stock);
+        var roll=CampaignSimulator.ForLivePilot(settled).GroupCollection(owner);
+        var copies=roll.Where(e=>e.Run==held.Id).ToArray();
+        Assert.Equal(6,copies.Length);
+        Assert.Equal(6,copies.Select(e=>e.Serial).Distinct().Count());
+        var type = kind switch
+        {
+            GoodsKind.Scarf=>CollectionType.Scarf,
+            GoodsKind.Card=>CollectionType.Postcard,
+            GoodsKind.Cover=>CollectionType.Jacket,
+            GoodsKind.Poster=>CollectionType.Poster,
+            GoodsKind.Patch=>CollectionType.Patch,
+            _=>throw new NotSupportedException()
+        };
+        Assert.All(copies,e=>
+        {
+            Assert.Equal(type,e.Kind);
+            Assert.Equal(held.Proof.Caption,e.Title);
+            Assert.Equal(held.Lots.Single(l=>l.Items.Contains(e.Serial)).On,e.Acquired);
+        });
+        Assert.Equal(kind==GoodsKind.Cover ? 1 : 0,roll.Count(e=>e.Kind==CollectionType.Fanzine));
         Assert.False(held.Open);
         Assert.Equal(proof, held.Proof);
         Assert.Equal(2, Assert.Single(settled.StandDesigns).Latest.Number);
@@ -210,7 +230,18 @@ public sealed class WorkshopGoodsTests
         var offer = sim.QuoteCounter(run.Id)!;
         Assert.Equal(GoodsLimit.Account,sim.QuoteGoods(owner,proof,3).Limit);
         Assert.Throws<InvalidOperationException>(() => sim.BuyCounterCopy(offer with { Price = 1 }));
+        Assert.Empty(sim.GroupCollection(owner));
+        Assert.Empty(sim.PrivateCollection());
         var sale = sim.BuyCounterCopy(offer);
+        var acquired=Assert.Single(sim.PrivateCollection());
+        Assert.Equal(sale.Item,acquired.Serial);
+        Assert.Equal(sale.On,acquired.Acquired);
+        var reopened=CampaignSimulator.ForLivePilot(Reload(world));
+        Assert.Equal(acquired,Assert.Single(reopened.PrivateCollection()));
+        reopened.SetPersonalMode(false);
+        var remaining=reopened.GroupCollection(owner).Where(row=>row.Run==run.Id).ToArray();
+        Assert.Equal(2,remaining.Length);
+        Assert.DoesNotContain(remaining,row=>row.Serial==sale.Item);
         Assert.Throws<InvalidOperationException>(() => sim.BuyCounterCopy(offer));
         Assert.Null(sim.QuoteCounter(run.Id));
         var saved = Reload(world);

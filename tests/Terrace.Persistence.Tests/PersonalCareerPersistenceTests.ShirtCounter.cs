@@ -24,6 +24,10 @@ public sealed partial class PersonalCareerPersistenceTests
         var count=world.History.Count;
         var hours=sim.PersonalFreeHours(world.CurrentDate);
         var pair=sim.CompareShirts(record,held.Piece.Serial);
+        var garment=Assert.Single(sim.PrivateCollection(),e=>e.Kind==CollectionType.Shirt);
+        Assert.Equal(held.Piece.Serial,garment.Serial);
+        Assert.Equal(ticket.Id,garment.Ticket);
+        Assert.Equal(held.Piece.Claim,garment.Claim);
         Assert.Equal(record,pair.Current);
         Assert.Equal(held,pair.Owned);
         Assert.Equal(ShirtFinding.Unchecked,pair.Current.Finding);
@@ -40,6 +44,7 @@ public sealed partial class PersonalCareerPersistenceTests
             var store=new JsonCampaignStore();
             store.Save(world,path);
             sim=CampaignSimulator.ForLivePilot(store.Load(path));
+            Assert.DoesNotContain(sim.PrivateCollection(),e=>e.Kind==CollectionType.Shirt);
             Assert.Throws<InvalidOperationException>(()=>sim.CompareShirts(Rack(ShirtClaim.Prototype),held.Piece.Serial));
         });
     }

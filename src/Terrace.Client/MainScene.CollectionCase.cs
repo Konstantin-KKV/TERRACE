@@ -103,6 +103,135 @@ public partial class MainScene
         FocusIntakeTarget(_museumTitle);
     }
 
+    private VBoxContainer _holdingRows;
+    private Button _holdingSwitch;
+
+    private string CollectionLabel(CollectionType type)
+    {
+        string T(string en,string ru)=>BiographyText(en,ru);
+        return type switch
+        {
+            CollectionType.Ticket=>T("Ticket","Билет"),
+            CollectionType.Shirt=>T("Shirt","Футболка"),
+            CollectionType.Photograph=>T("Photograph","Фотография"),
+            CollectionType.Fanzine=>T("Fanzine issue","Выпуск фанзина"),
+            CollectionType.Banner=>T("Banner","Баннер"),
+            CollectionType.Flag=>T("Hand flag","Флаг"),
+            CollectionType.Programme=>T("Programme","Программка"),
+            CollectionType.Badge=>T("Badge","Значок"),
+            CollectionType.Keepsake=>T("Memento","Памятная вещь"),
+            CollectionType.Patch=>GoodsTitle(GoodsKind.Patch),
+            CollectionType.Scarf=>GoodsTitle(GoodsKind.Scarf),
+            CollectionType.Postcard=>GoodsTitle(GoodsKind.Card),
+            CollectionType.Jacket=>GoodsTitle(GoodsKind.Cover),
+            CollectionType.Poster=>GoodsTitle(GoodsKind.Poster),
+            _=>throw new ArgumentOutOfRangeException(nameof(type))
+        };
+    }
+
+    private void CollectionBrowser(VBoxContainer parent,bool personal)
+    {
+        string T(string en,string ru)=>BiographyText(en,ru);
+        var key=personal ? "personal-holdings" : "group-holdings";
+        var tab=new Button { Name=key,ToggleMode=true,
+            Text=personal ? T("My collection","Моя коллекция") : T("Objects and print stock","Предметы и тиражи") };
+        parent.AddChild(tab);
+        var pane=new VBoxContainer { Name=key+"-pane", Visible=false };
+        parent.AddChild(pane);
+        if (!personal) { _holdingRows=pane; _holdingSwitch=tab; }
+        tab.Toggled+=opened=>
+        {
+            ClearChildren(pane);
+            pane.Visible=opened;
+            if (!opened) return;
+            var id=_world.SelectedOrganizationId;
+            var person=_world.Career?.CharacterId;
+            IReadOnlyList<CollectionEntry> Index()
+            {
+                if (personal) return _world.Career is {IsPersonalMode:true} career && career.CharacterId==person
+                    ? _simulator.PrivateCollection() : Array.Empty<CollectionEntry>();
+                return id is { } group && group==_world.SelectedOrganizationId
+                    ? _simulator.GroupCollection(group) : Array.Empty<CollectionEntry>();
+            }
+            var entries=Index();
+            pane.SetMeta("count",entries.Count);
+            var paper=DocumentSurface(pane,"receipt",Newsprint);
+            if (entries.Count==0)
+            {
+                OverviewLabel(paper,T("No items held.","Предметов пока нет."),17,Ink);
+                return;
+            }
+            var types=new OptionButton { Name=key+"-type", FitToLongestItem=false, ClipText=true };
+            paper.AddChild(types);
+            types.AddItem(T("All entries","Все записи")+"   ·   "+entries.Count);
+            var groupings=entries.GroupBy(e=>e.Kind).OrderBy(g=>g.Key).ToArray();
+            foreach(var set in groupings) types.AddItem(CollectionLabel(set.Key)+"   ·   "+set.Count());
+            var items=new ItemList { Name=key+"-items", CustomMinimumSize=new Vector2(0,156),
+                SelectMode=ItemList.SelectModeEnum.Single };
+            paper.AddChild(items);
+            var detail=OverviewLabel(paper,"",17,Ink);
+            detail.Name=key+"-detail";
+            Button open=null;
+            IReadOnlyList<CollectionEntry> shown=entries;
+            void Reveal()
+            {
+                if (items.GetSelectedItems() is not [var index] || index>=shown.Count) return;
+                var entry=shown[index];
+                if (!Index().Contains(entry))
+                {
+                    tab.ButtonPressed=false;
+                    return;
+                }
+                if (entry.Run is { } job) { OpenGoods(open,personal,job); return; }
+                if (!personal && id is { } owner)
+                {
+                    if (entry.Kind==CollectionType.Fanzine) OpenPrintedFanzine(new(entry.Serial));
+                    else OpenCaseObject(owner,entry.Serial);
+                }
+                else if (entry.Kind==CollectionType.Photograph && entry.Game is { } game)
+                {
+                    SelectReporter(_world.Career);
+                    _pressFixture=game;
+                    ReadPaper(_journalDesk,"reporting");
+                }
+                else if (entry.Kind==CollectionType.Shirt && entry.Claim is { } claim && entry.Ticket is { } stub)
+                {
+                    _shirtClaim=claim;
+                    _ticketChoice=stub;
+                    ReadPaper(_journalDesk,"shirt-counter");
+                }
+                else if (entry.Kind==CollectionType.Ticket)
+                {
+                    _ticketChoice=entry.Serial;
+                    ReadPaper(_journalDesk,"ticket-box");
+                }
+            }
+            open=RoomLink(paper,T("Inspect","Открыть предмет"),Reveal);
+            open.Name=key+"-open";
+            void Describe(int selected)
+            {
+                var item=shown[selected];
+                detail.Text=(item.Title??CollectionLabel(item.Kind))+"   /   № "+item.Serial.ToString("N")[..10].ToUpperInvariant();
+                detail.SetMeta("serial",item.Serial.ToString("D"));
+                detail.SetMeta("kind",item.Kind.ToString());
+            }
+            void Populate(int selected)
+            {
+                shown=selected==0 ? entries : groupings[selected-1].ToArray();
+                items.Clear();
+                foreach (var item in shown)
+                    items.AddItem(MatchDate(item.Acquired)+"   /   "+CollectionLabel(item.Kind)+"   ·   "+item.Serial.ToString("N")[..8].ToUpperInvariant());
+                items.Select(0);
+                Describe(0);
+            }
+            types.ItemSelected+=index=>Populate((int)index);
+            items.ItemSelected+=index=>Describe((int)index);
+            items.ItemActivated+=_=>Reveal();
+            Populate(0);
+            types.GrabFocus();
+        };
+    }
+
     private void ShowCaseTrail(MuseumEntry entry)
     {
         if (entry.Gift == null && entry.Souvenir == null) return;

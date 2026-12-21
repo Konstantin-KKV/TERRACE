@@ -211,6 +211,7 @@ public partial class MainScene
         _souvenirTotal = InventoryLine(BiographyText("Souvenirs", "Памятные вещи"));
         _editionTotal = InventoryLine(BiographyText("Fanzine issues", "Выпуски фанзина"));
         _visitTotal = InventoryLine(BiographyText("Matches attended", "Посещённые матчи"));
+        CollectionBrowser(register,false);
         var filterRow = new HBoxContainer();
         register.AddChild(filterRow);
         _museumFilterRow = filterRow;
@@ -291,6 +292,12 @@ public partial class MainScene
             _wishDrawer.Visible = false;
         }
 
+        if (_holdingRows.Visible)
+        {
+            _holdingSwitch.SetPressedNoSignal(false);
+            _holdingRows.Hide();
+            ClearChildren(_holdingRows);
+        }
         RefreshWishDrawer();
         RefreshGroupProject();
         var all = owner is { } id ? MuseumEntries(id) : new List<MuseumEntry>();

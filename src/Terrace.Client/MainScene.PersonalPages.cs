@@ -123,6 +123,7 @@ public partial class MainScene
         });
         PaperLink(desk, "travel-book", "Passport", "Паспорт", page =>
         {
+            CollectionBrowser(page,true);
             PlacePaper(page, passport);
             FixtureSlips(page, _simulator.UpcomingPersonalFixtures(), "passport-plan-", id =>
             {

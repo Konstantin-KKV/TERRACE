@@ -34,6 +34,7 @@ public sealed partial class PersonalCareerPersistenceTests
         Assert.Equal(2,photo.Print.Moment.Participants);
         Assert.Equal(4,photo.Print.Moment.Needed);
         var shot=sim.DevelopDisplay(photo);
+        Assert.Contains(sim.PrivateCollection(), e => e.Kind == CollectionType.Photograph && e.Serial == shot.Id.Value && e.Game == shot.Fixture);
         Assert.Equal(hours-1,sim.PersonalFreeHours(world.CurrentDate));
         Assert.Throws<InvalidOperationException>(()=>sim.DevelopDisplay(photo));
         Assert.Null(sim.FrameDisplay(game.Id,PressLens.Detail));

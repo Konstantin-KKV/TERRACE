@@ -199,6 +199,23 @@ func poster_run(base: Dictionary) -> void:
     if not await sheet_frame("04-stock") or not await tap_good("receipt"):return
     if not need(named("archive-open-document").get_meta("history_id")==gid(job.Receipt) and
         completed==await snapshot(),"Wrong edition receipt or inventory changed during inspection"):return
+    if OS.get_cmdline_user_args().has("--inventory"):
+        if not await use("nav-museum") or not await use("museum-tab-register") or not await use("group-holdings"):return
+        var index:=named("group-holdings-type") as OptionButton
+        var stock:=named("group-holdings-items") as ItemList
+        if not need(index!=null and stock!=null and index.item_count==3 and stock.item_count==7,
+            "One issue plus six posters expected"):return
+        index.select(2)
+        index.item_selected.emit(2)
+        for i in 4:await process_frame
+        var detail:=named("group-holdings-detail") as Label
+        if not need(detail.get_meta("kind","")=="Poster" and copies.has(detail.get_meta("serial","")) and stock.item_count==6,
+            "Wrong print type or serial"):return
+        if not await shot("05-registry",detail,0.5) or not await use("group-holdings-open"):return
+        desk = current_scene.find_child("goods-desk",true,false) as Window
+        if not need(desk!=null and desk.visible and goods("sample").get_meta("kind","")=="Poster" and
+            goods("sample").get_meta("source","")==source,"Inventory opened a different run"):return
+        if not await tap_good("close") or not need(completed==await snapshot(),"Inspection changed title or stock"):return
     print("GODOT POSTER PASS ",root.size," ",local("EN","RU")," paid=29 delivered=6 edition=1")
 
 func exercise() -> void:
