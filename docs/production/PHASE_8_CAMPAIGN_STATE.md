@@ -785,3 +785,7 @@ The registers have 169 implemented (104 scoped passes and 65 to recheck), 558 pa
 ## Through 3eab6a0
 
 354 implemented (325 scoped passes and 29 to recheck), 435 partial and one blocked. Next compare public accounts of the same event and verify the profile layout.
+
+## Through 6f4565e
+
+354 implemented (327 scoped passes and 27 to recheck), 435 partial and one blocked. Next test actual same-day and deferred city visits during repairs.

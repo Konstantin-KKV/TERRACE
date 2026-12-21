@@ -829,3 +829,5 @@ V239 · Pilot P8-319–321 extends existing careers, print orders and credited c
 V240 · P8-317 and 324 passed with disputed testimony, observed turnout and independent local credibility. Next cover workshop help and quote guidance.
 
 V241 · P8-295–297 and 302 verified in the workshop. Next compare editions against shared historical sources and check profile composition.
+
+V242 · P8-306 and 310 rechecked. Same-source opinions share one paper spread. Next run the city alternatives and room scenarios for V338.

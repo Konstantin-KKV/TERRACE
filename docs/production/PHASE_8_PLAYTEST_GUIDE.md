@@ -744,3 +744,7 @@ Start the papers, accept public posts, and organize an incomplete display. Publi
 ### Plan a second cut
 
 Hover over copy, then focus remove with the mouse still. Read the estimate before duplicating a layer, pin its neighbour, try to move past it and inspect the reason. Unpin, remove and undo. Compare the estimate to the order page before paying.
+
+### Compare articles
+
+Once two monthly issues have appeared, choose an earlier report covered elsewhere. Read the other editor in the right column, open that issue and return. Confirm the date, score and subscription status. Then open the supporting record.

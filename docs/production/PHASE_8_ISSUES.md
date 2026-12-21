@@ -229,3 +229,4 @@ One fictional pilot has a fully signed cultural and civic print comparison. Othe
 - Editorial staffing of the personal journal is per contribution. The ordinary shop still works without a name. Test all future print changes against the original single and joint cover ledgers.
 - Local weighting is tuned for the pilot. Changing that balance should preserve the citation and the original source. Long campaign engagement is a separate question.
 - Stale prices when switching from mouse to keyboard reproduced and corrected in 3eab6a0. Retain the mixed input regression.
+- P8-307 stays open on secondary pages. Fixed the QA comparison of physical and logical rectangles. Internal app 33a3cbd predates the paper spread.

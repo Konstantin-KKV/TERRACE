@@ -1,0 +1,9 @@
+
+# V242 · One witness, different editors
+
+The edition selector sits beside the active issue. The subscription digest moves to the existing fixture column. Other newspapers appear only if they published the very same historical event on the same date. A reader can inspect a different editorial view in one action, including a muted title, and return to the original issue. Historical news clippings remain separate. No write to the simulation or new save field.
+
+- 22 focused tests passed including 50-year issue continuity, invalid source/date and muted archive checks. Studio483 RU and EN crossed from September to August, compared back issues in both directions, checked the score record, verified unchanged saves and winter break.
+- The initial RU geometry check compared a 1280 physical screen with a 1920 logical viewport. Rechecked in Studio484 then Studio485. Picker widths 516 and 534 logical pixels, one-line headings and a 44px-high control. Signed corrections, discussion and source reload passed in both languages.
+- Reviewed the portrait, club affiliation and private signature leaf on opening the personal profile (studio485/self-ru/00-biography). The adjacent self-description leaf is a form. Identity, personal disclosure and chronology remain separate. Both profile runs saved and reloaded private and public settings. Compare with the eight chapter compositions in studio462, canvas in studio482, and actual stand and ticket replay in the earlier matchday series. P8-306 covers pilot compositions. P8-307 remains open across secondary pages.
+- Both 790-row ledgers are checked in sequence at each documentation checkpoint. A verified bundle from b7e1ff6 includes its history, full restore logs and eight recordings. Internal Mac build 33a3cbd (mac.W17s5f) passed two isolated save/reload runs on Intel. The app predates the comparison change. Binary slice checks do not prove an Apple Silicon runtime pass.
