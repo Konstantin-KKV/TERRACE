@@ -56,8 +56,13 @@ public partial class StandSectionProof : Control
                 _=>1f
             });
 
-    internal void WaveFlags(IReadOnlyList<BannerArtifact> cloths,Func<DesignColour,Color> ink)
+    private FlagRotation _rotation;
+    internal int SharedPoles => _rotation?.Shared ?? 0;
+
+    internal void WaveFlags(IReadOnlyList<BannerArtifact> cloths,Func<DesignColour,Color> ink,FlagRotation rotation)
     {
+        _rotation=rotation;
+        SetMeta("hand_flag_shared",SharedPoles);
         _handFlags=new RailPiece[cloths.Count];
         var ids=new string[cloths.Count];
         for (int i=0;i<cloths.Count;i++)
@@ -672,7 +677,7 @@ public partial class StandSectionProof : Control
     // changing ordinary audience and all live motion stay outside this cache.
     private readonly record struct BankKey(Sightline View, Vector2 Left, Vector2 Right, Vector2 Viewport,
         int People, int Count, int Grips, int Weather, int Voices, int? Outcome,
-        int[] Season, int Gesture, int Seed, bool Flags, int Cutouts, Mood Mood, bool Scarves, bool FlagStudy, float Intensity);
+        int[] Season, int Gesture, int Seed, bool Flags, int Cutouts, Mood Mood, bool Scarves, bool FlagStudy, float Intensity, bool PolesDown);
     private readonly record struct BankSeat(Vector2 Feet, float Height, float Grain, float Delay,
         uint Style, int Facing, bool Carries, float Cohort);
     private BankKey _bankKey;
@@ -824,7 +829,8 @@ public partial class StandSectionProof : Control
         if (batch)
         {
             var key = new BankKey(_view,at(0,0),at(1,1),viewport,_people,count,alongHem,_weather,_voices,
-                _outcome,season,_gestureStudy,house.Seed,flag != null,_cutoutCount,_mood,ScarvesUp,flagsUp,_intensity);
+                _outcome,season,_gestureStudy,house.Seed,flag != null,_cutoutCount,_mood,ScarvesUp,flagsUp,_intensity,
+                SharedPoles>0 && _coverage>0);
             reuse = _bankSeats != null && key == _bankKey;
             if (_traceStage && reuse) _trace[11] = 1;
             _bankKey = key;
@@ -860,9 +866,10 @@ public partial class StandSectionProof : Control
                 bool absent = rank >= count;
                 if (absent && _view != null) continue;
                 bool aisle = IsAisle(c);
-                // Keep all commissioned grips reserved, even during the folded beat.
-                int handIndex = rank - alongHem;
-                bool issued = handIndex >= 0 && handIndex < _handFlags.Length;
+                // A shared bearer keeps the same place. Their pole waits until the
+                // print is completely down, including throughout partial deployment.
+                int handIndex = _rotation?.FlagAt(rank,_coverage>0) ?? -1;
+                bool issued = handIndex >= 0;
                 bool pocketFlag = issued || gathered && rank == alongHem && flag is not null && (SmallGroup || flagsUp);
                 Vector2 feet;
                 float height, grain, delay, pocket;
@@ -1059,11 +1066,23 @@ public partial class StandSectionProof : Control
             for (int i = 0; i < alongHem; i++)
             {
                 ref readonly var grip = ref _grips[i];
-                _rowFigures[i] = (grip.Feet,grip.Height,SupportPose(grip),.07f,grip.Mirror);
+                bool waving = _rotation?.FlagAt(i,_coverage>0) >= 0 && !grip.Engaged;
+                int pose = waving ? (expanded ? 32+i%2 : 5) : SupportPose(grip);
+                _rowFigures[i] = (grip.Feet,grip.Height,pose,.07f,waving ? grip.Feet.X>viewport.X*.5f : grip.Mirror);
                 if (_stationCount > 0 && count == alongHem)
                     NoteStation((i+.5f)/alongHem,.5f,grip.Feet,grip.Height,.5f,holder:true);
             }
             PaintRank(alongHem);
+            if (SharedPoles>0 && _coverage<=0)
+                for (int i=0;i<alongHem;i++)
+                {
+                    int flagIndex = _rotation.FlagAt(i,false);
+                    if (flagIndex<0 || _grips[i].Engaged) continue;
+                    ref readonly var bearer = ref _rowFigures[i];
+                    _flags++;
+                    if (PaintHandFlag(_handFlags[flagIndex],bearer.Feet,bearer.Height,bearer.Pose,bearer.Mirror,
+                        wind+i*.72f,CueReaction(i*.07f))) handPainted++;
+                }
         }
         if (_handPainted != handPainted) SetMeta("hand_flag_painted",_handPainted = handPainted);
         if (_drawn != drawn) SetMeta("rendered_people", _drawn = drawn);

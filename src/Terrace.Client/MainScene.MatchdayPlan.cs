@@ -559,18 +559,25 @@ public partial class MainScene
         bool Handheld(BannerArtifact cloth) => fixture.Result == null
             ? cloth.Bookings.Any(b => b.FixtureId == fixture.Id && b.HandFlag)
             : cloth.Appearances.Any(a => a.FixtureId == fixture.Id && a.HandFlag);
+        var ordered = _simulator.ChoreographyFor(organization.Id, fixture.Id);
         if (raisedCloths.Count>0 && people>0)
         {
             var flags=raisedCloths.Where(Handheld).ToArray();
             var rails=raisedCloths.Where(b=>!Handheld(b)).ToArray();
-            if (flags.Length>0) stage.WaveFlags(flags,b=>CultureCellColour(StandDesignGeometry.Code(b)));
+            if (flags.Length>0)
+            {
+                var bearers = flags.Select(flag => fixture.Result == null
+                    ? lifts.Single(l=>l.Cloth.Id==flag.Id).Assigned.Single()
+                    : flag.Appearances.Single(a=>a.FixtureId==fixture.Id).Assigned.Single()).ToArray();
+                var rotation = new Terrace.Application.FlagRotation(ordered,reading.People,bearers);
+                stage.WaveFlags(flags,b=>CultureCellColour(StandDesignGeometry.Code(b)),rotation);
+            }
             if (rails.Length>0)
             {
                 stage.GroupBanner=true;
                 stage.HangBanners(rails,b=>CultureCellColour(StandDesignGeometry.Code(b)));
             }
         }
-        var ordered = _simulator.ChoreographyFor(organization.Id, fixture.Id);
         stage.MatchEnvironment(Terrace.Application.EndAtmosphere.ForFixture(fixture.Id, turnout,
             ordered?.Outcome, ordered?.Partner?.OrganizationId == organization.Id), sequence.Conditions.WardrobeMonth,
             BiographyText("Illustrative crowd", "Зрители показаны условно"), away);
@@ -611,6 +618,11 @@ public partial class MainScene
             OverviewLabel(ground, BiographyText(stage.IsResult ? "Raised · " : "Booked · ",
                 stage.IsResult ? "Подняли · " : "Заявлены · ") + string.Join("  /  ", railWorks.Select(item=>item.Name + (Handheld(item) ? BiographyText(" (flag)", " (флаг)") : ""))),18,TerraceDesign.Text)
                 .Name = "stand-personal-banners";
+        if (stage.SharedPoles > 0)
+            OverviewLabel(ground,BiographyText(
+                $"Flags before and after the display · bearers on display duty {stage.SharedPoles}",
+                $"Флаги до и после показа · в постановке занято {stage.SharedPoles} чел."),
+                17,TerraceDesign.Muted).Name="stand-flag-rotation";
         foreach(var held in shortCloths)
         {
             var shortCloth=held.Cloth;

@@ -138,6 +138,59 @@ public sealed class BannerHandFlagTests
     }
 
     [Theory]
+    [InlineData(ChoreographyCatalog.CardStripes,ChoreographyResult.Partial)]
+    [InlineData(ChoreographyCatalog.CoordinatedFlags,ChoreographyResult.Complete)]
+    public void The_same_paid_bearer_keeps_their_place_and_lowers_the_pole_for_the_display(
+        string layout, ChoreographyResult expected)
+    {
+        var (world, sim, owner, cloth, home, _) = Start();
+        sim.BookBanner(owner,cloth.Id,home.Id,handFlag:true);
+        sim.ConfirmChoreography(owner,home.Id,layout);
+        var pending = Reload(world);
+        var play = new CampaignSimulator(pending);
+        var bearer = Assert.Single(Assert.Single(play.BannerAssignments(home.Id)).Assigned);
+        var forecast = new FlagRotation(Assert.Single(pending.Choreographies),2,[bearer]);
+        Assert.Equal(1,forecast.Shared);
+        Assert.Equal(-1,forecast.FlagAt(0,true));
+        var fees = pending.Transactions.Where(t=>t.Category==BannerCatalog.LedgerCategory).ToArray();
+        play.AdvanceTo(home.Date);
+        var settled = Reload(pending);
+        var display = Assert.Single(settled.Choreographies);
+        Assert.Equal(expected,display.Outcome!.Result);
+        Assert.Equal(2,display.Outcome.Participants);
+        Assert.Equal(bearer,display.Outcome.OrganizerParticipants[0]);
+        var raised = Assert.Single(Assert.Single(settled.Banners).Appearances);
+        Assert.True(raised.HandFlag);
+        Assert.Equal(92,raised.ConditionAfter);
+        Assert.Equal(bearer,Assert.Single(raised.Assigned!));
+        Assert.Equal(fees,settled.Transactions.Where(t=>t.Category==BannerCatalog.LedgerCategory).ToArray());
+        var rotation = new FlagRotation(display,0,raised.Assigned!);
+        Assert.Equal(1,rotation.Shared);
+        Assert.Equal(0,rotation.FlagAt(0,false));
+        Assert.Equal(-1,rotation.FlagAt(0,true));
+        Assert.Equal(-1,rotation.FlagAt(1,false));
+        Assert.Equal(0,rotation.FlagAt(0,false));
+    }
+
+    [Fact]
+    public void A_separate_bearer_keeps_their_flag_while_the_named_holder_works()
+    {
+        var (world, sim, owner, _, home, _) = Start();
+        sim.ConfirmChoreography(owner,home.Id,ChoreographyCatalog.CoordinatedFlags);
+        sim.AdvanceTo(home.Date);
+        var display = Assert.Single(world.Choreographies);
+        var holders = display.Outcome!.OrganizerParticipants;
+        var spare = world.Characters.Keys.First(id=>!holders.Contains(id));
+        var rotation = new FlagRotation(display,0,[spare,holders[1]]);
+        Assert.Equal(1,rotation.Shared);
+        Assert.Equal(-1,rotation.FlagAt(0,false));
+        Assert.Equal(1,rotation.FlagAt(1,false));
+        Assert.Equal(-1,rotation.FlagAt(1,true));
+        Assert.Equal(0,rotation.FlagAt(2,true));
+        Assert.Equal(0,rotation.FlagAt(2,false));
+    }
+
+    [Theory]
     [InlineData(true, false)]
     [InlineData(true, true)]
     [InlineData(false, false)]

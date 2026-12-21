@@ -21,3 +21,40 @@ public readonly record struct StandProjection(int People, float Extent)
         return new(people, extent);
     }
 }
+
+/// <summary>One place per bearer, including members who change tasks during a paid display.
+/// These are projection ranks, never new gate entries or alterations to the receipts.</summary>
+public sealed class FlagRotation
+{
+    private readonly int[] _flags;
+    private readonly int _holders;
+    public int Shared { get; }
+
+    public FlagRotation(Choreography? display, int forecast, IReadOnlyList<CharacterId> bearers)
+    {
+        // Match the projected primary holder line first, then any additional paid sector.
+        // Before the fixture the projection has only a count, not a confirmed roster.
+        var ranks = new Dictionary<CharacterId,int>();
+        if (display is { Cancellation: null, Outcome: { } result })
+        {
+            foreach (var member in result.OrganizerParticipants.Concat(result.PartnerParticipants))
+                ranks.TryAdd(member, ranks.Count);
+            if (display.SecondSector?.Deployment is { } side)
+                foreach (var member in side.Holders) ranks.TryAdd(member, ranks.Count);
+        }
+        bool preview = display is { Cancellation: null, Outcome: null };
+        _holders = preview ? Math.Max(0,forecast) : ranks.Count;
+        _flags = new int[_holders + bearers.Count];
+        Array.Fill(_flags,-1);
+        int next = _holders;
+        for (int i=0;i<bearers.Count;i++)
+        {
+            int rank = preview ? i : ranks.TryGetValue(bearers[i],out int place) ? place : next++;
+            _flags[rank] = i;
+        }
+        Shared = _flags.Take(_holders).Count(i=>i>=0);
+    }
+
+    public int FlagAt(int rank, bool deployed) =>
+        rank < 0 || rank >= _flags.Length || deployed && rank < _holders ? -1 : _flags[rank];
+}
