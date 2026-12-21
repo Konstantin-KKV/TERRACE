@@ -608,6 +608,7 @@ public partial class MainScene
         {
             var link = SeasonLink(report, BiographyText("Result", "Протокол") + $"  {final.HomeGoals}–{final.AwayGoals}",
                 "stand-score-source", () => OpenArchiveRecord(source));
+            link.AutowrapMode = TextServer.AutowrapMode.Off;
             link.SizeFlagsHorizontal = SizeFlags.ShrinkEnd;
             link.SetMeta("source", source.Value.ToString("N"));
         }
