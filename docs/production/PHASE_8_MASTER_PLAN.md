@@ -831,3 +831,5 @@ V240 · P8-317 and 324 passed with disputed testimony, observed turnout and inde
 V241 · P8-295–297 and 302 verified in the workshop. Next compare editions against shared historical sources and check profile composition.
 
 V242 · P8-306 and 310 rechecked. Same-source opinions share one paper spread. Next run the city alternatives and room scenarios for V338.
+
+V243 · P8-342 and 344–346 passed for current meeting and room paths. Continue with city search and map navigation.

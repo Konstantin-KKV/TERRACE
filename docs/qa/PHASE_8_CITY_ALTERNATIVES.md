@@ -1,0 +1,9 @@
+
+# V243 · When a workshop is unavailable
+
+A full, reserved, unstaffed, renovating or matchday room now offers another open local session, or the next available date inside the existing fourteen days. Same activity and home town, same club. Prefer a different physical place today. Never turn a blocked court into seats at that court through another group. Keep private exhibitions with their own collection and passing lessons with their actual speakers. Show up to three options with host, place, time, free seats and fee. Clicking a link changes only the preview. The existing door check must still succeed.
+
+- 99 focused persistence checks, including five new cases. Some capacity, roster and displaced fixture boundaries use synthetic in-memory changes. Real admissions, visits, personal expenses and historical receipts survive reload. Existing regulars tests include departures and one directed follow-up slot.
+- Studio486 passed twelve Godot runs across RU 1280×720 and EN 1920×1080. During the same July 1 refit Aida met Elena at the station cafe. Elena cannot host herself, so the first eligible print session was July 8 with Mikhail after the work finished. Both paid once at the door (3). No automatic time advance, payment or booking. Original print and training sequence cost 8 and the returning circle produced two regulars after three visits.
+- Actual HQ tenancy, pre-work and fitted scenes, dated rent and loss were exercised in both languages. Cash 775 at the start of work, 760 after seven days. The fit-out route compared the actual phase 5 environment plates, and reloaded before and after the work. Arrears triggered the risk and lost-room scenes. No second ownership record was introduced.
+- P8-342, 344–346 pass in this pilot. The directory, other venue types, history of ownership and broader independent businesses still need work.

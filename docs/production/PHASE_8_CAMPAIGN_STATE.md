@@ -789,3 +789,7 @@ The registers have 169 implemented (104 scoped passes and 65 to recheck), 558 pa
 ## Through 6f4565e
 
 354 implemented (327 scoped passes and 27 to recheck), 435 partial and one blocked. Next test actual same-day and deferred city visits during repairs.
+
+## Through 28b8136
+
+358 implemented (331 scoped passes, 27 to recheck), 431 partial and one blocked. Next connect local meetings to the actual atlas and add time and host search.

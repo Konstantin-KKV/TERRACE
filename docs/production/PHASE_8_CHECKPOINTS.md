@@ -335,3 +335,4 @@ This history records exact implementation revisions in subsequent evidence commi
 | e675b3d | [Local trust](../qa/PHASE_8_LOCAL_TRUST.md) | 28 tests, four native challenges including an unanswered letter |
 | 3eab6a0 | [Layer guidance](../qa/PHASE_8_LAYER_HELP.md) | 113 focused tests and six final native journeys |
 | 6f4565e | [Parallel editions](../qa/PHASE_8_PARALLEL_EDITIONS.md) | 22 focused and six representative native runs |
+| 28b8136 | [Other open doors](../qa/PHASE_8_CITY_ALTERNATIVES.md) | 99 focused checks, 12 native runs |

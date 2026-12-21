@@ -748,3 +748,7 @@ Hover over copy, then focus remove with the mouse still. Read the estimate befor
 ### Compare articles
 
 Once two monthly issues have appeared, choose an earlier report covered elsewhere. Read the other editor in the right column, open that issue and return. Confirm the date, score and subscription status. Then open the supporting record.
+
+### Another place to meet
+
+Rent and fit out North Stand's room. In Aida's personal career, open the print table. Visit Elena today in the station cafe or wait. In a separate career as Elena, filter to printing and inspect the first date after refitting. Compare both receipts and times after reload.
