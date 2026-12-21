@@ -10,6 +10,7 @@ public partial class MainScene
     internal (PresentationAudio.Context, float) AmbienceContext()
     {
         if (_liveSound is { } live) return (PresentationAudio.Context.Stadium, live.Intensity);
+        if (_reviewPaused) return (PresentationAudio.Context.Silence, 0);
         if (_workspaces.Count == 0 || !_organizationMode.Visible)
             return (PresentationAudio.Context.Silence, 0);
         if (_workspaces[Workspace.Overview].Visible) return (PresentationAudio.Context.Headquarters, 0.35f);
@@ -39,9 +40,15 @@ public partial class MainScene
     }
 
     // Presentation timeline supplied by the terrace replay. No timers advance the campaign or invent scores.
-    private void SoundTerrace(int cues, int mood, float progress, float intensity, bool away, int participants)
+    private bool _reviewPaused;
+
+    private void SoundTerrace(int cues, int mood, float progress, float intensity, bool away, int participants) =>
+        PlayStandBeat(_fixtureSound ?? default, cues, mood, progress, intensity, away, participants);
+
+    private void PlayStandBeat(PresentationAudio.Stand stand, int cues, int mood, float progress, float intensity,
+        bool away, int participants)
     {
-        var stand = _fixtureSound ?? default;
+        _reviewPaused = false;
         _liveSound = stand with
         {
             Cues = cues, Mood = (PresentationAudio.Reaction)mood, Progress = Math.Clamp(progress, 0, 1),
@@ -49,13 +56,17 @@ public partial class MainScene
         };
     }
 
-    private void EndTerraceSound() => _liveSound = null;
-
-    private void SelectMatchdayAmbience(Fixture fixture)
+    private void EndTerraceSound()
     {
-        _fixtureSound = null;
-        if (fixture == null) return;
-        var organization = GetSelectedOrganization();
+        _liveSound = null;
+        _reviewPaused = false;
+    }
+
+    private void SelectMatchdayAmbience(Fixture fixture) =>
+        _fixtureSound = fixture == null ? null : SoundForFixture(fixture, GetSelectedOrganization());
+
+    private PresentationAudio.Stand SoundForFixture(Fixture fixture, Organization organization)
+    {
         var away = _simulator.MatchdayVenueFor(organization.Id, fixture.Id) == MatchdayVenue.Away;
         var chant = _simulator.ChantsOf(organization.Id).FirstOrDefault(item => item.FixtureId == fixture.Id);
         var visit = _simulator.MatchdayPlanFor(organization.Id, fixture.Id)?.Outcome;
@@ -69,7 +80,7 @@ public partial class MainScene
             margin > 0 ? PresentationAudio.Reaction.Celebration : PresentationAudio.Reaction.Applause;
         var intensity = fixture.Result == null ? .12f : Math.Max(strength, participants > 0 ? .42f : .23f);
         var song = chant?.Outcome?.Performance == ChantPerformance.Coordinated ? strength : strength * .44f;
-        _fixtureSound = new PresentationAudio.Stand(
+        return new PresentationAudio.Stand(
             display?.Result is ChoreographyResult.Complete or ChoreographyResult.Partial ? 32 : 0,
             mood, 1, intensity, away, participants, chant?.MotifId == ChantCatalog.TwoEndsEcho, song);
     }

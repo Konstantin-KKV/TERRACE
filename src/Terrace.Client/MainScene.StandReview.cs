@@ -72,6 +72,8 @@ public partial class MainScene
         Choreography order, int participants, Button source, int lighting, Action restore, PersonalStand personal = null)
     {
         if (aperture.HasNode("stand-review")) return;
+        // A journal entry can belong to a different match and organization than the group planner.
+        var sound = SoundForFixture(game,personal == null ? GetSelectedOrganization() : _world.Organizations[personal.Stand]);
         var viewport = aperture.GetViewport();
         var window = new Window { Name = "stand-review", Transient = true, Exclusive = true, Borderless = true,
             Theme = _campaignFrame, Title = FixtureLabel(game), Visible = false };
@@ -200,8 +202,12 @@ public partial class MainScene
             stage.ReviewExtent(amount,beat.Moment == StandMoment.Arrival ? progress : 1, sequence.PublicStudy,
                 beat.Moment == StandMoment.Display ? progress/.49f : -1);
             stage.PresentAtmosphere(beat.Layers,beat.Mood,progress,beat.Strength);
-            if (playing) SoundTerrace((int)beat.Layers,beat.Mood,progress,beat.Strength,sequence.Away,participants);
-            else EndTerraceSound();
+            if (playing) PlayStandBeat(sound,(int)beat.Layers,beat.Mood,progress,beat.Strength,sequence.Away,participants);
+            else
+            {
+                _liveSound = null;
+                _reviewPaused = true;
+            }
         }
         void Step()
         {

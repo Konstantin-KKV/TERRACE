@@ -7,7 +7,7 @@ namespace Terrace.Persistence.Tests;
 
 public sealed partial class PersonalCareerPersistenceTests
 {
-    private static (WorldState World,CampaignSimulator Play,Fixture Match,OrganizationId Group) HomeDesk()
+    private static (WorldState World,CampaignSimulator Play,Fixture Match,OrganizationId Group) HomeDesk(string? song=null)
     {
         var world=CampaignFactory.CreateNewCampaign(99);
         var owner=world.SelectedOrganizationId!.Value;
@@ -17,9 +17,46 @@ public sealed partial class PersonalCareerPersistenceTests
         sim.RecruitMember(owner,new CharacterId(Guid.Parse("30000000-0000-0000-0000-000000000007")));
         sim.ConfirmMatchdayPlan(owner,f.Id,MatchdayPlanCatalog.HomeBanner);
         sim.ConfirmChoreography(owner,f.Id,ChoreographyCatalog.CardStripes);
+        if(song!=null) sim.PrepareChant(owner,f.Id,song,song==ChantCatalog.TwoEndsEcho);
         sim.BeginPersonalCareer(Mikhail);
         sim.BookPersonalTrip(f.Id,PersonalTravel.HomeTicket);
         return (world,sim,f,owner);
+    }
+
+    [Theory]
+    [InlineData(ChantCatalog.NorthBankPulse)]
+    [InlineData(ChantCatalog.TwoEndsEcho)]
+    [InlineData(null)]
+    public void Recorded_voices_belong_only_to_the_played_fixture(string? motif)
+    {
+        var (world,sim,game,owner)=HomeDesk(motif);
+        if(Environment.GetEnvironmentVariable("TERRACE_QA_SONG_OUT") is {Length:>0} folder)
+        {
+            var slot=Path.Combine(folder,(motif ?? "quiet")+".json");
+            Assert.True(Path.IsPathFullyQualified(folder) && Directory.Exists(folder) && !File.Exists(slot));
+            new JsonCampaignStore().Save(world,slot,compress:false);
+        }
+        sim.AdvanceTo(game.Date);
+        WithSave(path=>
+        {
+            var store=new JsonCampaignStore();
+            store.Save(world,path);
+            var restored=store.Load(path);
+            var play=CampaignSimulator.ForLivePilot(restored);
+            var next=play.UpcomingMatchdays(owner).First();
+            Assert.NotEqual(game.Id,next.Id);
+            var songs=play.ChantsOf(owner);
+            Assert.DoesNotContain(songs,p=>p.FixtureId==next.Id);
+            if(motif==null) Assert.Empty(songs);
+            else
+            {
+                var recorded=Assert.Single(songs);
+                Assert.Equal(game.Id,recorded.FixtureId);
+                Assert.Equal(motif,recorded.MotifId);
+                Assert.NotEmpty(recorded.Outcome!.Voices);
+                Assert.True(recorded.Outcome.CrowdIntensity>0);
+            }
+        });
     }
 
     private static HomeStock Section(CampaignSimulator sim,Fixture game,HomeSection section,OrganizationId? owner=null)=>

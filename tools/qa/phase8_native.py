@@ -94,6 +94,9 @@ CASES = {
     "kiosk": ("interval","BALANCE",[]),
     "kioskhelp": ("interval","BALANCE",["--volunteer"]),
     "kioskphoto": ("interval","BALANCE",["--separate"]),
+    "mypulse": ("personal_audio","BALANCE",[]),
+    "myecho": ("personal_audio","BALANCE",[]),
+    "myquiet": ("personal_audio","BALANCE",["--silent"]),
     "mystand": ("personal_stand","BALANCE",[]),
     "myduty": ("personal_stand","BALANCE",["--volunteer"]),
     "mygallery": ("personal_stand","BALANCE",["--separate"]),
@@ -421,6 +424,7 @@ SLOT_OPTIONS = {
     "kiosk":"homeend",
     "kioskhelp":"homeend",
     "kioskphoto":"homeend",
+    "mypulse":"pulseprint", "myecho":"echoprint", "myquiet":"homeend",
     "mystand":"homeend",
     "myduty":"homeend",
     "mygallery":"homeend",
@@ -600,6 +604,18 @@ PROOFS = {
         "BALANCE PASS {lang} 2026-07-05 {size}"],["01-terms","02-booked","03-outcome","04-history","05-stamp"]),
     "kioskphoto": (["INTERVAL PASS {lang} {size} volunteer=0 met=0 group=2 reload=2",
         "BALANCE PASS {lang} 2026-07-05 {size}"],["01-terms","02-booked","03-outcome","04-history","05-stamp"]),
+    "mypulse": (["PERSONAL STAND PASS {lang} {size} volunteer=0 met=1 reviews=2",
+        "PERSONAL AUDIO PASS {lang} song=Pulse pause=1 resume=1 escape=1",
+        "INTERVAL PASS {lang} {size} volunteer=0 met=1 group=3 reload=2",
+        "BALANCE PASS {lang} 2026-07-05 {size}"],["01-terms","02-booked","03-outcome","04-history","05-stamp","06-entrance","07-interval"]),
+    "myecho": (["PERSONAL STAND PASS {lang} {size} volunteer=0 met=1 reviews=2",
+        "PERSONAL AUDIO PASS {lang} song=Echo pause=1 resume=1 escape=1",
+        "INTERVAL PASS {lang} {size} volunteer=0 met=1 group=3 reload=2",
+        "BALANCE PASS {lang} 2026-07-05 {size}"],["01-terms","02-booked","03-outcome","04-history","05-stamp","06-entrance","07-interval"]),
+    "myquiet": (["PERSONAL STAND PASS {lang} {size} volunteer=0 met=1 reviews=2",
+        "PERSONAL AUDIO PASS {lang} song=none pause=1 resume=1 escape=1",
+        "INTERVAL PASS {lang} {size} volunteer=0 met=1 group=3 reload=2",
+        "BALANCE PASS {lang} 2026-07-05 {size}"],["01-terms","02-booked","03-outcome","04-history","05-stamp","06-entrance","07-interval"]),
     "mystand": (["PERSONAL STAND PASS {lang} {size} volunteer=0 met=1 reviews=2",
         "INTERVAL PASS {lang} {size} volunteer=0 met=1 group=3 reload=2",
         "BALANCE PASS {lang} 2026-07-05 {size}"],["01-terms","02-booked","03-outcome","04-history","05-stamp","06-entrance","07-interval"]),
@@ -1208,6 +1224,8 @@ def main():
     parser.add_argument("--skydry-slot",type=Path,help="Clear.json from TERRACE_QA_SKY_OUT")
     parser.add_argument("--skycoat-slot",type=Path,help="Cloud.json from TERRACE_QA_SKY_OUT")
     parser.add_argument("--skywet-slot",type=Path,help="Rain.json from TERRACE_QA_SKY_OUT")
+    parser.add_argument("--pulseprint-slot",type=Path,help="north-bank-pulse.json from TERRACE_QA_SONG_OUT")
+    parser.add_argument("--echoprint-slot",type=Path,help="two-ends-echo.json from TERRACE_QA_SONG_OUT")
     parser.add_argument("--homeend-slot",type=Path,help="paid.json from TERRACE_QA_END_OUT")
     parser.add_argument("--guestmotion-slot",type=Path,help="paid.json from TERRACE_QA_GUEST_MOTION_OUT")
     parser.add_argument("--zellijsum-slot", type=Path, help="return-7.json from TERRACE_QA_ZELLIJ_OUT")
