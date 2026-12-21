@@ -773,3 +773,7 @@ The registers have 169 implemented (104 scoped passes and 65 to recheck), 558 pa
 ## Through 4058e36
 
 345 implemented (316 scoped passes and 29 to recheck), 444 partial and one blocked. Next finish title, issue terms and paid reader contribution.
+
+## Through fa2f2df
+
+348 implemented (319 scoped passes and 29 to recheck), 441 partial and one blocked. Next inspect disputed coverage and local editorial trust.

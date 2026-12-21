@@ -226,3 +226,4 @@ One fictional pilot has a fully signed cultural and civic print comparison. Othe
 - Studio472 verified a single-line subscription heading and stopped duplicate full articles. Public clarifications affect trust. Revisit adverse credibility pressure and late replies.
 - Press evidence labels cover missing and confirmed records. Positive clearance and explicit responses to unsupported claims remain to be tested.
 - Rechecked the optional federation file. Unconfirmed means no public federation certificate on file. The supporter trust has its own pathway.
+- Editorial staffing of the personal journal is per contribution. The ordinary shop still works without a name. Test all future print changes against the original single and joint cover ledgers.

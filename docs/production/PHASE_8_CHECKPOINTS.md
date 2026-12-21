@@ -331,3 +331,4 @@ This history records exact implementation revisions in subsequent evidence commi
 | 4788949 | [Mastheads](../qa/PHASE_8_NEWSROOMS.md) | 50 years, 68 editors, two languages. Recovery at 2415e1a passed 2,071 tests |
 | 0847cb0 | [Stadium reporting](../qa/PHASE_8_PRESS_INQUIRY.md) | 30 focused and six native journeys across two languages |
 | 4058e36 | [Formats and licensing](../qa/PHASE_8_PRESS_FORMS.md) | 12 retained journeys and two positive clearance runs |
+| fa2f2df | [Periodicals](../qa/PHASE_8_PERIODICALS.md) | 62 combined checks, two serial and two ordinary runs |

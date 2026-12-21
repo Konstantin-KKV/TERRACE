@@ -732,3 +732,7 @@ Open the papers, follow a transfer on July 2, open the national issue in August 
 ### Verify the federation file
 
 After reading the first monthly inquiry, submit a licensing request from the rules page. Compare the next issue with the original. Each dated source should open its own record.
+
+### Print a periodical
+
+Share an article in your personal career. After a reader replies, name a periodical, select a beat and choose the reader's column. Compare opening dates and break-even counts before paying. Reload on the opening day. Read the order and return to the original. Try a second article on a later issue.
