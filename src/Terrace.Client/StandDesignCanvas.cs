@@ -83,6 +83,19 @@ public partial class StandDesignCanvas : Control
     private float _cell = MinCell;
 
     private Gesture _gesture;
+    internal bool MovingCut => _gesture == Gesture.Move;
+    private Rect2I _linkedBounds;
+    private bool _linkedBlocked;
+
+    internal void ShowLinkedBounds(int count, Rect2I bounds, bool blocked)
+    {
+        _linkedBounds = bounds;
+        _linkedBlocked = blocked;
+        SetMeta("linked_count", count);
+        SetMeta("linked_bounds", bounds);
+        SetMeta("linked_blocked", blocked);
+    }
+
     private Grip _grip;
     private bool _moved, _alt, _reselect;
     private Vector2 _pressAt;
@@ -358,6 +371,18 @@ public partial class StandDesignCanvas : Control
             if (!frame.HasArea()) continue;
             if (_layers[index].Sound) DrawRect(frame.Grow(-1f), Paper with { A = index == _hover ? 0.8f : 0.18f }, false, 1f);
             else Dashed(frame.Grow(-1f), Warning, 1.5f);
+        }
+
+        // A separate broken outline belongs to the whole set. The solid frame
+        // and resize handles still identify the one cut open in the inspector.
+        if (_linkedBounds.Size != Vector2I.Zero)
+        {
+            var outline = CellsRect(_linkedBounds).Intersection(grid).Grow(-4f);
+            if (outline.HasArea())
+            {
+                Dashed(outline, Ink, 4f);
+                Dashed(outline, _linkedBlocked ? Warning : Paper, 2f);
+            }
         }
 
         if (_selected >= 0 && _selected < _layers.Count)

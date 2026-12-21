@@ -940,6 +940,7 @@ public partial class MainScene
     private void ProposeLayerBox(int index, Rect2I box)
     {
         if (CutLocked(index) || index != _selectedLayer || !HasSelectedLayer || DesignSector() is not { } sector) return;
+        if (_designCanvas.MovingCut && TryMoveLinked(box.Position, sector, pointer: true)) return;
         var current = _draftLayers[index];
         var candidate = current with { Row = box.Position.Y, Column = box.Position.X, Height = box.Size.Y, Width = box.Size.X };
         candidate = SnapMove(_gestureBefore?.Layers[index] ?? current,candidate,sector);
@@ -990,6 +991,7 @@ public partial class MainScene
     {
         if (!HasSelectedLayer || DesignSector() is not { } sector) return;
         var current = _draftLayers[_selectedLayer];
+        if (!resize && TryMoveLinked(new Vector2I(current.Column, current.Row) + delta, sector, pointer: false)) return;
         TransformLayer(resize
             ? current with { Width = current.Width + delta.X, Height = current.Height + delta.Y }
             : SnapMove(current,current with { Row = current.Row + delta.Y, Column = current.Column + delta.X },sector),
@@ -1164,9 +1166,16 @@ public partial class MainScene
 
     // ---- presenting ----
 
-    private void PresentDesignCanvas(StandSector sector) =>
+    private void PresentDesignCanvas(StandSector sector)
+    {
+        var ids = ActiveLinkedCuts();
+        bool blocked = ids.Length > 0 && BatchProblem(ids, "move") != null;
+        var bounds = ids.Length == 0 || ids.Any(i => _draftLayers[i].Hidden)
+            ? default : LinkedBounds(_draftLayers, ids);
+        _designCanvas.ShowLinkedBounds(ids.Length, bounds, blocked);
         PaintStandArtwork(sector, _draftLayers, HasSelectedLayer ? _selectedLayer : -1, _designCanvas, _sectionProof,
             _syncRehearsalAudience, _draftLayers.Count < StandDesignCatalog.MaximumLayers);
+    }
 
     private void PaintStandArtwork(StandSector sector, IReadOnlyList<DesignElement> layers, int selected,
         StandDesignCanvas canvas, StandSectionProof stage, Action<bool> syncAudience, bool canAdd)

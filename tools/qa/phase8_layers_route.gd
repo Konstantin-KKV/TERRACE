@@ -99,6 +99,12 @@ func exercise() -> void:
     if not await drag(1,1) or not need((named("design-layer-name") as LineEdit).text==b,"Did not pick the middle row"):return
     if not await use("design-lock") or not await drag(0,2) or not order([b,c,a]):return
     if not await shot("02-dragged") or not await overlap(true):return
+    # Undoing the last drag crosses B. A newly placed pin must block that
+    # operation even though the pinned cut has not changed its own geometry.
+    if not await drag(0,0) or not await use("design-lock"):return
+    var back := named("design-layer-undo") as Button
+    if not need(back.disabled and not back.tooltip_text.is_empty(),"Undo could cross the new pin"):return
+    if not await use("design-lock") or not need(not back.disabled,"Unlock left history blocked"):return
     if not await use("design-layer-undo") or not order([a,b,c]) or not await overlap(false):return
     if not await use("design-layer-redo") or not order([b,c,a]):return
     if not need(reload_current_scene()==OK,"Could not restart studio"):return

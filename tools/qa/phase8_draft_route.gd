@@ -82,6 +82,9 @@ func exercise() -> void:
     await move_cut(3)
     if not await use("design-layer-rotate"):return
     var revision := impression()
+    if not await use("design-layer-undo") or not need(await snapshot()==paid,"Undo changed a paid order"):return
+    if not await use("design-layer-redo") or not need(await snapshot()==paid and impression()==revision,
+        "Redo changed a receipt or failed to restore the edit"):return
     if not need(revision.size()==7,"Expected a second layer"):return
     if not await restore() or not need(not named("design-recover").visible,"Old new-work draft was not retired"):return
     if not await select_revision(title) or not need(named("design-recover").visible and impression().size()==6,
