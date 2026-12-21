@@ -279,3 +279,4 @@ This history records exact implementation revisions in subsequent evidence commi
 | 6485cd0 | [Withdrawal](../qa/PHASE_8_WITHDRAWAL.md) | 423 + 1,435 tests, 18 observer checks and 12 native runs |
 | 0b7df9b | [Fixture conditions](../qa/PHASE_8_FIXTURE_CONDITIONS.md) | 423 + 1,443 tests, 18 observer checks, 22 native runs |
 | 323cce3 | [Stand crew](../qa/PHASE_8_STAND_CREW.md) | 423 + 1,443 tests, 18 native cases, 12 matrix cases and fallback |
+| aff6f28 | [Ground return](../qa/PHASE_8_GROUND_RETURN.md) | 18 observers, 10 paired runs, four keyboard runs, four exact restored images |

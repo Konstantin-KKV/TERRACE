@@ -565,3 +565,7 @@ The registers have 169 implemented (104 scoped passes and 65 to recheck), 558 pa
 ## Through 323cce3
 
 281 implemented (237 scoped passes and 44 to recheck), 508 partial and one blocked. 1,866 tests passed. Next connect individual choices to the phases of a booked matchday.
+
+## Through aff6f28
+
+282 implemented (238 scoped passes and 44 to recheck), 507 partial and one blocked. 1,866 .NET tests on the previous simulation baseline. Step351 build, 18 observers, ten paired routes and four extra keyboard routes passed. Next connect optional matchday service to personal time, access, attendance and career memory.

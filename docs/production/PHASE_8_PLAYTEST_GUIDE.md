@@ -524,3 +524,7 @@ Open the record for the 19:00 fixture. Watch the opening flags, interval and fin
 ### Follow the front line
 
 Open the dated match. Look at the supporters at entry, the lift, the interval and the response. The two bearers should keep their places and lower their hands. Switch to wide view and compare the paid cut with the archived one. Try a short-handed group and one whose order was withdrawn.
+
+### Home and home again
+
+Inspect the paid July win. Check the next home date before and after playing to 7 August. Compare the score, sky, artwork, crowd and score link. Load and go back to 10 July. In the review use Tab and Space, then check replay stepping and focus on return.

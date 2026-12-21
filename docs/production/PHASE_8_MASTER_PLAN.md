@@ -719,3 +719,5 @@ V191 carries a cancellation through the stand, the public record, actual attenda
 V192 binds both ends to the same score record, weather and light. Continue with support geometry, grip scale and crowd depth on the existing renderer.
 
 V193 keeps the original crew on their steps in every review phase. Next link decisions in the personal career to actual admission, work and consequences.
+
+V194 verifies P8-407 in two careers and protects P8-412 during full and partial deployment. Follow with an optional matchday job, keeping ordinary attendance as the default.
