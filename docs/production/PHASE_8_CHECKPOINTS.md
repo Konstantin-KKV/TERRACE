@@ -345,3 +345,4 @@ This history records exact implementation revisions in subsequent evidence commi
 | ba10b80 | [Club prints](../qa/PHASE_8_LOCAL_PRINTS.md) | Eight final native routes, including two Porto Alegre groups |
 | 25250e5 | [Compare garments](../qa/PHASE_8_SHIRT_PAIR.md) | 23 focused, two final comparisons and sales |
 | 8fa13d0 | [Museum movement](../qa/PHASE_8_ITEM_TRAIL.md) | 89 overlapping checks, eight studio513 and two extended native routes |
+| e69097d | [Posters](../qa/PHASE_8_POSTERS.md) | 117 related and 22 focused, two poster and two jacket journeys |

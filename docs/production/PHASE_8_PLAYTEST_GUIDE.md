@@ -788,3 +788,7 @@ Open a replica after buying the player issue. In the personal shelf, filter to u
 ### Follow the gift
 
 Donate a used ticket. In group mode fit the room, display the accession, find it in HQ and reload. Return it, repeat the placement, then move it to the exhibition. Open the two pages of earlier moves. Reopen a return receipt and verify the same object is selected on return.
+
+### Make and trace a poster
+
+Use a saved drawing. Open goods and choose a wall poster. Compare standard A3 and larger A2. Review six A3 sheets, cancel, then reopen and pay 29. Load the next day after two deliveries by serial, wait for the other four sheets and open the project and receipt.

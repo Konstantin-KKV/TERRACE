@@ -851,3 +851,5 @@ V250 · 348 advanced in parallel with 251. Extend only where the actual ground, 
 V252 · 354 and 365 passed on the shirt path. Keep documentary status separate from claims and seller price.
 
 V253 · 351, 359, 361 and 364 passed on the personal and organization paths. Preserve history order for same-day movement.
+
+V254 · 352 now includes physical posters. Keep the cross-collection register open.
