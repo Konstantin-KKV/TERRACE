@@ -717,3 +717,5 @@ V190 connects four historical setbacks with the next viable order. Next show the
 V191 carries a cancellation through the stand, the public record, actual attendance and a later alternative. Next validate match conditions against the simulation and retain independent lighting studies.
 
 V192 binds both ends to the same score record, weather and light. Continue with support geometry, grip scale and crowd depth on the existing renderer.
+
+V193 keeps the original crew on their steps in every review phase. Next link decisions in the personal career to actual admission, work and consequences.

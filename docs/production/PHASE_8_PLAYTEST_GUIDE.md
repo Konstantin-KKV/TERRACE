@@ -520,3 +520,7 @@ Keep the show after entering a reason and check that the next dialog starts blan
 ### One fixture from both ends
 
 Open the record for the 19:00 fixture. Watch the opening flags, interval and final response, then try a manual daytime study. Re-select the kickoff entry. Follow the score into the archive and check the same record after reload. Compare a wet night with a clear one and check crowd motion and lighting settings.
+
+### Follow the front line
+
+Open the dated match. Look at the supporters at entry, the lift, the interval and the response. The two bearers should keep their places and lower their hands. Switch to wide view and compare the paid cut with the archived one. Try a short-handed group and one whose order was withdrawn.

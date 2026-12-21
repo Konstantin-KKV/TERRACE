@@ -173,3 +173,4 @@ One fictional pilot has a fully signed cultural and civic print comparison. Othe
 - V190 shows the lack of a refund twice for cancelled orders. Replace the repeated explanation with the saved reason and verify that it survives the follow-up.
 - V191 fixed the history undercount for a withdrawn programme and the off-screen dialog. The native gate now rejects unreachable embedded actions. Historical weather and lighting still require a reproducible fixture source.
 - V192 keeps the pilot season assumption explicit. There is no timestamp for individual goals. Synthetic weather must not change paid stock or attendance. Rear flag supports and forward crew height still need visual review.
+- V193 fixed the shifting front line and bent pole connections. Supporting figures use stock poses. Their faces do not establish persistent cast identity.
