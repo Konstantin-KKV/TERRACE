@@ -461,7 +461,8 @@ public partial class MainScene
             var choose = new OptionButton { Name = "city-group", FitToLongestItem = false };
             foreach (var group in hosts) choose.AddItem(group.Name);
             calendar.AddChild(choose);
-            var position = Math.Max(0,hosts.FindIndex(g => g.Id == (_cityHost ?? _careerGroup)));
+            var today = career.CityVisits?.LastOrDefault(v => v.On == _world.CurrentDate);
+            var position = Math.Max(0,hosts.FindIndex(g => g.Id == (_cityHost ?? today?.Group ?? _careerGroup)));
             choose.Select(position);
             choose.ItemSelected += index =>
             {
@@ -603,6 +604,44 @@ public partial class MainScene
                     },"read-city-life"));
                     visit.Name = "city-attend";
                     SetAvailability(visit,reason);
+                    if (date.Block != null && career.IsPersonalMode && preferred == null)
+                    {
+                        var options = _simulator.CityAlternatives(date);
+                        if (options.Count > 0)
+                        {
+                            var first = options[0];
+                            Rule(desk,RuleInk,1);
+                            var when = first.Day == date.Day
+                                ? BiographyText("Another place","Другое место")
+                                : BiographyText("Next opening","Ближайшая встреча");
+                            CareerKicker(desk,when+"   /   "+LongDate(first.Day),Burgundy);
+                            int ordinal = 0;
+                            foreach (var other in options.Take(3))
+                            {
+                                var mentor = _world.Characters[other.Host!.Value].Name;
+                                var seats = other.Capacity-other.Crew.Count;
+                                var location = FiledPlace(other.Place);
+                                var hostGroup = _world.Organizations[other.Group].Name;
+                                var open = RoomLink(desk,hostGroup+"   /   "+location+"   ·   "+mentor,() =>
+                                {
+                                    _cityHost = other.Group;
+                                    _visitDate = other.Day;
+                                    ReadPaper(_journalDesk,"city-life");
+                                });
+                                open.Name = "city-alternative-" + ordinal++;
+                                open.SetMeta("day",other.Day.ToString("yyyy-MM-dd",System.Globalization.CultureInfo.InvariantCulture));
+                                open.SetMeta("place",location);
+                                open.SetMeta("seats",seats);
+                                open.SetMeta("host",mentor);
+                                open.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+                                open.Alignment = HorizontalAlignment.Left;
+                                open.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+                                var quote = BiographyText($"Free places {seats} of {other.Capacity}   ·   2h   ·   Your share ",
+                                    $"Свободно {seats} из {other.Capacity}   ·   2 ч   ·   С вас ");
+                                OverviewLabel(desk,quote+Money(other.Cost),18,Ink);
+                            }
+                        }
+                    }
                 }
                 if (_simulator.UpcomingPersonalFixtures().FirstOrDefault() is { } game &&
                     game.Date.DayNumber - _world.CurrentDate.DayNumber < 14)

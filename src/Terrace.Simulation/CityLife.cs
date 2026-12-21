@@ -32,6 +32,43 @@ public sealed partial class CampaignSimulator
     public CitySession PreviewCitySession(OrganizationId group,CityActivity activity,DateOnly day,CharacterId? preferred = null) =>
         LocalSession(group,activity,day,null,preferred);
 
+    /// <summary>Another open door today, otherwise the first available date in
+    /// the same fortnight. This is a new quote, not a transfer or a reservation.</summary>
+    public IReadOnlyList<CitySession> CityAlternatives(CitySession closed)
+    {
+        if (closed == null || !Enum.IsDefined(closed.Activity) || !_world.Organizations.ContainsKey(closed.Group) ||
+            closed.Day < _world.CurrentDate || closed.Day.DayNumber - _world.CurrentDate.DayNumber > 13) return [];
+        var session = PreviewCitySession(closed.Group,closed.Activity,closed.Day);
+        if (session.Block is not (CityBlock.Full or CityBlock.Reserved or CityBlock.Renovation or
+            CityBlock.Fixture or CityBlock.NoHost)) return [];
+
+        var hosts = CareerOrganizations().Where(o => LocalityOf(o) == session.City && !_world.IsDissolved(o.Id) &&
+            (session.Activity != CityActivity.Exhibition || o.Id == session.Group))
+            .OrderByDescending(o => o.Id == session.Group).ToArray();
+        // A passing lesson requires the actual two speakers and their handout.
+        // Ordinary Saturday training is never a substitute for that commitment.
+        bool lesson = OralLeaf.Thursday(session.Activity,session.Day);
+        int last = Math.Min(DateOnly.MaxValue.DayNumber,_world.CurrentDate.DayNumber+13);
+        for (int n=session.Day.DayNumber; n<=last; ++n)
+        {
+            var day = DateOnly.FromDayNumber(n);
+            if (lesson != OralLeaf.Thursday(session.Activity,day) || !lesson && !CityVisit.Scheduled(session.Activity,day)) continue;
+            var options = new List<CitySession>();
+            foreach (var host in hosts)
+            {
+                if (lesson && host.Id != session.Group || day == session.Day && host.Id == session.Group) continue;
+                var candidate = PreviewCitySession(host.Id,session.Activity,day);
+                if (candidate.Block != null || candidate.City != session.City || candidate.Host == null) continue;
+                if (session.Activity == CityActivity.Exhibition && candidate.Venue != session.Venue) continue;
+                if (day == session.Day && (candidate.Place == session.Place ||
+                    session.Venue != null && candidate.Venue == session.Venue)) continue;
+                options.Add(candidate);
+            }
+            if (options.Count != 0) return options;
+        }
+        return [];
+    }
+
     private CitySession LocalSession(OrganizationId group,CityActivity activity,DateOnly day,CityVisit? inside,CharacterId? preferred = null)
     {
         var career = ActiveCareer();
