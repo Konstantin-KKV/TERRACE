@@ -736,3 +736,7 @@ After reading the first monthly inquiry, submit a licensing request from the rul
 ### Print a periodical
 
 Share an article in your personal career. After a reader replies, name a periodical, select a beat and choose the reader's column. Compare opening dates and break-even counts before paying. Reload on the opening day. Read the order and return to the original. Try a second article on a later issue.
+
+### Read a disputed reprint
+
+Start the papers, accept public posts, and organize an incomplete display. Publish a supporter report. Leave the letter open in one career and clarify it in the other. Compare the first recommended paper, the local rating and the actual turnout. Follow the evidence back to the archive.

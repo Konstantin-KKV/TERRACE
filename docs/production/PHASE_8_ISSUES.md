@@ -227,3 +227,4 @@ One fictional pilot has a fully signed cultural and civic print comparison. Othe
 - Press evidence labels cover missing and confirmed records. Positive clearance and explicit responses to unsupported claims remain to be tested.
 - Rechecked the optional federation file. Unconfirmed means no public federation certificate on file. The supporter trust has its own pathway.
 - Editorial staffing of the personal journal is per contribution. The ordinary shop still works without a name. Test all future print changes against the original single and joint cover ledgers.
+- Local weighting is tuned for the pilot. Changing that balance should preserve the citation and the original source. Long campaign engagement is a separate question.

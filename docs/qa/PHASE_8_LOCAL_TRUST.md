@@ -1,0 +1,8 @@
+
+# V240 · When a participant challenges a paper
+
+A supporter report selected by the independent desk can already have a public question from a real participant. That testimony is a separate source. The selected issue now links the actual count to the public display record and identifies what remains disputed. A sightline claim cannot be verified by counting holders. The focal question and response use the issue deadline. A later letter cannot edit a back issue. Only published testimony enters. There is no generator of unsourced accusations.
+
+The stand concerned gives an unresolved challenge −8 and a documented clarification +3. Other stands give −3 and +1. The adjustment halves after 90 days, ends after a year and has aggregate limits. Recent local evidence breaks ties between papers published on the same day. Circulation, publisher reputation, editorial independence, match result and attendance remain distinct. The subscription filter still has priority. The coefficients are tuning choices.
+
+28 focused tests passed. A participant in the two-of-four display supplied the missing context. Correcting or leaving the report open affected the following month's standing. Restoring the save retained the old issue and source. An incorrect initial QA assertion expected a sightline question from every reader. The probe now checks the actual reader focus, including turnout. Studio477 EN 1920×1080 and studio478 RU 1280×720 both passed open and clarified journeys with reload and navigation back to the display. They measured −8 and +3. The second stand, muted feed and source identity also have automated coverage.

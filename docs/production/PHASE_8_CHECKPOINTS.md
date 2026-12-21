@@ -332,3 +332,4 @@ This history records exact implementation revisions in subsequent evidence commi
 | 0847cb0 | [Stadium reporting](../qa/PHASE_8_PRESS_INQUIRY.md) | 30 focused and six native journeys across two languages |
 | 4058e36 | [Formats and licensing](../qa/PHASE_8_PRESS_FORMS.md) | 12 retained journeys and two positive clearance runs |
 | fa2f2df | [Periodicals](../qa/PHASE_8_PERIODICALS.md) | 62 combined checks, two serial and two ordinary runs |
+| e675b3d | [Local trust](../qa/PHASE_8_LOCAL_TRUST.md) | 28 tests, four native challenges including an unanswered letter |
