@@ -2768,6 +2768,7 @@ public partial class MainScene
             "Weekly pay" => BiographyText(label, "Недельный заработок"),
             CourtSession.Payment => BiographyText("Court fee", "Взнос за занятие"),
             SectionPass.Charge => BiographyText("Sporting society ticket","Билет на секцию"),
+            "Column fee" => BiographyText("Column fee","Гонорар за колонку"),
             "Joint cover share" => BiographyText("Co-author share","Доля соавтора"),
             HouseholdMove.Fee => BiographyText("Moving fare","Расходы на переезд"),
             OralLeaf.BenchFee => BiographyText("Two scarves invitation","Приглашение «Два шарфа»"),

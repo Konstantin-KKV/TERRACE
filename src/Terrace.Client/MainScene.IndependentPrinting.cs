@@ -38,6 +38,7 @@ public partial class MainScene
     private string PrintReceipt(PrintEntry entry)
     {
         var line = PrintActionName(entry.Action);
+        if (entry.Series is { } serial) line = $"{serial.Plan.Title} № {serial.Number}   ·   {line}";
         if (entry.Action == PrintAction.Order) return $"{line}  ·  {entry.Quantity} × {Money(entry.Price)}  /  −{Money(entry.Expense)}";
         if (entry.Action == PrintAction.Markdown) return $"{line}  ·  {Money(entry.Price)}";
         if (entry.Action is PrintAction.OpeningSale or PrintAction.LastSale)
@@ -98,6 +99,78 @@ public partial class MainScene
             "В портфолио видны оба автора и перформанс. Расчёты остаются личными."),16,MutedInk);
     }
 
+    private void PrintSeriesProof(Container page,SerialIssue issue,string key)
+    {
+        string T(string en,string ru)=>BiographyText(en,ru);
+        var beat = issue.Plan.Beat == PressDesk.InTheEnd ? T("Stand stories","Жизнь трибун") : T("Scores","Итоги матчей");
+        var line = $"{issue.Plan.Title}   /   № {issue.Number}   /   {beat}   /   {MatchDate(issue.Release)}";
+        if (issue.Contributor != null)
+            line += T($"\nColumn by {issue.Byline}   ·   paid {Money(issue.Fee)}",
+                $"\nКолонка {issue.Byline}   ·   выплачено {Money(issue.Fee)}");
+        EditorialLabel(page,line,20,Burgundy).Name = key;
+        if (issue.Plan.Letter is { } id && _world.Career?.Press?.Reports.Select(r=>r.Post?.Reply)
+                .FirstOrDefault(l=>l?.Id==id) is { } letter)
+            OverviewLabel(page,MatchDate(letter.Day)+"   /   "+ReaderLine(letter),17,Ink);
+        if (issue.SecondCopy != null)
+            OverviewLabel(page,issue.SecondAuthor+"   /   "+issue.SecondCopy,18,Ink);
+    }
+
+    private Func<SeriesPlan> BuildSeriesControl(VBoxContainer sheet, PersonalCareer career, Dispatch report,
+        PrintEntry last, Action refresh)
+    {
+        string T(string en,string ru)=>BiographyText(en,ru);
+        var previous = last is { Closed:false } ? last.Series : null;
+        var active = new CheckButton { Text = previous == null ? T("Start a periodical","Начать серию выпусков") :
+            T("Next issue","Следующий номер"), Name = "print-series", ButtonPressed = previous != null, Disabled = previous != null };
+        sheet.AddChild(active);
+        var lines = new VBoxContainer { Visible = active.ButtonPressed };
+        sheet.AddChild(lines);
+        var heading = Columns(lines,10);
+        var title = new LineEdit { Name = "print-title", Text = previous?.Plan.Title ?? "", MaxLength = 36,
+            PlaceholderText = T("Publication name","Название издания"), AccessibilityName = T("Publication name","Название издания"),
+            Editable = previous == null, SizeFlagsHorizontal = SizeFlags.ExpandFill };
+        heading.AddChild(title);
+        var beat = StudyOptions(heading,"print-beat",T("Focus","Тема"),T("Scores","Итоги матчей"),T("Stand stories","Жизнь трибун"));
+        beat.Select((int)(previous?.Plan.Beat ?? report.Desk));
+        beat.Disabled = previous != null;
+        var timing = Columns(lines,10);
+        var delay = StudyOptions(timing,"print-delay",T("Release","Когда продавать"),T("As printed","Сразу из печати"),
+            T("Hold for two days","Отложить на два дня"));
+        delay.SetItemId(1,2);
+        var day = _world.CurrentDate;
+        var writers = SerialIssue.Volunteers(_world,career,day)
+            .Where(l => SerialIssue.Available(_world,career,l,day) &&
+                !((career.Press.Publication ?? []).Any(i => i.Series?.Plan.Letter == l.Id))).ToArray();
+        var column = StudyOptions(timing,"print-column",T("Guest writer","Пригласить автора"),T("Write alone","Без соавтора"));
+        foreach (var writer in writers) column.AddItem($"{writer.Byline}   /   {MatchDate(writer.Day)}   ·   2");
+        column.Disabled = writers.Length == 0;
+        var pages = SerialIssue.BackPages(career,report,day).ToArray();
+        var second = StudyOptions(lines,"print-page",T("Second article","Второй материал"),
+            T("One article","Один материал"));
+        foreach (var page in pages) second.AddItem($"{MatchDate(page.Played)}   /   {page.Match}   ·   1");
+        second.Visible = pages.Length != 0;
+        var terms = T("The name and focus stay until closure. First setup 2, editing 1 per issue. A second article costs 1.",
+            "Название и тема сохранятся до закрытия. Запуск 2, редактура каждого номера 1. Ещё один материал стоит 1.");
+        var preview = OverviewLabel(lines,"",17,Ink);
+        void Change()
+        {
+            preview.Text = terms;
+            if (column.Selected > 0) preview.Text += "\n" + ReaderLine(writers[column.Selected-1]) +
+                T("   ·   Column fee 2","   ·   Гонорар за колонку 2");
+            else if (writers.Length == 0)
+                preview.Text += T("\nNo available reader letters.","\nПока нет доступных писем читателей.");
+            if (second.Selected > 0) preview.Text += "\n" + pages[second.Selected-1].Copy;
+            refresh();
+        }
+        active.Toggled += yes => { lines.Visible = yes; Change(); if (yes) title.GrabFocus(); };
+        title.TextChanged += _ => refresh();
+        foreach (var picker in new[]{beat,delay,column,second}) picker.ItemSelected += _ => Change();
+        preview.Text = terms;
+        return () => active.ButtonPressed ? new SeriesPlan(title.Text.Trim().Normalize(),(PressDesk)beat.Selected,
+            delay.GetSelectedId(),column.Selected > 0 ? writers[column.Selected-1].Id : null,
+            second.Selected > 0 ? pages[second.Selected-1].Post.Id : null) : null;
+    }
+
     private void BuildIndependentPrinting(VBoxContainer sheet, PersonalCareer career, Dispatch article)
     {
         var journal = career.Press?.Publication;
@@ -120,6 +193,7 @@ public partial class MainScene
             var identity = last.Closed ? T("Closed","Закрыто") : owner.Byline;
             BoldLabel(sheet,$"{identity}   /   {MatchDate(owner.Played)}   /   {owner.Match}",17,Burgundy);
             OverviewLabel(sheet,PrinterReceipt(active[0].Contract),16,MutedInk).Name = "print-supplier-receipt";
+            if (last.Series != null) PrintSeriesProof(sheet,last.Series,"print-series-receipt");
             var sold = active.Sum(e => e.Sold);
             var gross = active.Sum(e => e.Revenue);
             var royalties=active.Sum(r=>r.Royalty);
@@ -178,6 +252,7 @@ public partial class MainScene
                 ClearChildren(lines);
                 var record = orders[i];
                 var report = career.Press.Reports.Single(a => a.Fixture == record.Fixture);
+                if (record.Series != null) PrintSeriesProof(lines,record.Series,"print-series-ledger");
                 BoldLabel(lines,report.Byline + " · " + report.Match,17,Ink);
                 OverviewLabel(lines,PrinterReceipt(record.Contract),16,Ink);
                 if (record.Cover!=null)
@@ -245,6 +320,8 @@ public partial class MainScene
                         $"Первая продажа · до {artwork.OpeningReach} дополнительных покупателей. Вам останется 75% до вычета затрат."),16,MutedInk);
                 }
                 bool Joint() => coverChoice?.ButtonPressed == true;
+                Action refresh = null;
+                var series = BuildSeriesControl(sheet,career,article,last,() => refresh?.Invoke());
                 var printers = Enum.GetValues<PrintSupplier>();
                 var supplier = new OptionButton { Name = "print-supplier", FitToLongestItem = false,
                     SizeFlagsHorizontal = SizeFlags.ExpandFill, AccessibilityName = T("Printer", "Типография") };
@@ -266,12 +343,23 @@ public partial class MainScene
                 var breakeven = BoldLabel(sheet,"",17,Ink);
                 var household = _simulator.PreviewHousehold();
                 var warning = OverviewLabel(sheet,"",16,Burgundy);
-                var order = AddButton(sheet,"",() => Do(() => _simulator.OrderPublication(article.Fixture,_printRun,_coverPrice,_printSupplier,Joint())));
+                var order = AddButton(sheet,"",() => Do(() => _simulator.OrderPublication(article.Fixture,_printRun,_coverPrice,_printSupplier,Joint(),series())));
                 order.Name = "print-order";
                 void Quote()
                 {
+                    var plan = series();
+                    if (plan != null && !SerialIssue.ValidName(plan.Title))
+                    {
+                        invoice.Visible = forecast.Visible = breakeven.Visible = false;
+                        warning.Text = T("Give the periodical a name of 2–36 characters.","Введите название издания от 2 до 36 знаков.");
+                        warning.Show();
+                        foreach (var shop in printers) supplier.SetItemText(supplier.GetItemIndex((int)shop),PrinterName(shop));
+                        order.Text = T("Order","Заказать");
+                        SetAvailability(order,warning.Text);
+                        return;
+                    }
                     var quotes = printers.ToDictionary(shop => shop,
-                        shop => _simulator.QuotePublication(article.Fixture,_printRun,_coverPrice,shop,Joint()));
+                        shop => _simulator.QuotePublication(article.Fixture,_printRun,_coverPrice,shop,Joint(),plan));
                     foreach (var (shop,quote) in quotes)
                     {
                         var details = !IndependentPublication.CanSupply(shop,_printRun) || quote.Delivery == null ? "" :
@@ -293,6 +381,13 @@ public partial class MainScene
                     var sales = offer.Low == offer.High ? offer.High.ToString() : $"{offer.Low}–{offer.High}";
                     forecast.Text = T($"Recent correspondents {offer.Readers} · Copies sold in 28 days {offer.RecentSales}\nStalls {when}. Unsold copies are recycled. No refunds.",
                         $"Ответили читатели {offer.Readers} · Продано за 28 дней {offer.RecentSales}\nПродажи {when}. Остаток списывается без возврата.");
+                    if (offer.Series is { } selected)
+                    {
+                        invoice.Text += T($"\nIssue {selected.Number}   ·   Editorial costs included {Money(selected.Cost)}",
+                            $"\nНомер {selected.Number}   ·   В том числе на редакцию {Money(selected.Cost)}");
+                        forecast.Text += T($"\nOpening demand from the issue plan {selected.Reach:+0;-0;0}",
+                            $"\nВлияние плана на первый день продаж {selected.Reach:+0;-0;0}");
+                    }
                     var needed = (int)Math.Ceiling(offer.Cost / (_coverPrice * (Joint() ? 1m-JointCover.Fraction : 1m)));
                     breakeven.Text = T($"Expected sales {sales} · Break-even {needed}",$"Прогноз продаж {sales} · Окупаемость {needed} экз.");
                     if (household != null && offer.Required > 0 && household.Remaining < offer.Required)
@@ -318,6 +413,7 @@ public partial class MainScene
                     warning.Visible = reason != null;
                     SetAvailability(order,reason);
                 }
+                refresh = Quote;
                 if (coverChoice!=null) coverChoice.Toggled+=_=>Quote();
                 supplier.ItemSelected += i => { _printSupplier = (PrintSupplier)supplier.GetItemId((int)i); Quote(); };
                 Picker("print-quantity",[8,20,40],_printRun,T("Copies","Тираж"),n => { _printRun = n; Quote(); });

@@ -562,6 +562,7 @@ public partial class MainScene
                 if (print != null)
                 {
                     OverviewLabel(note,PrintReceipt(print),19,Ink);
+                    if (print.Series != null) PrintSeriesProof(note,print.Series,"print-series-source");
                     PrintLine(note,BiographyText("Publication till","Касса издания"),Money(print.Till));
                 }
                 OverviewLabel(note, entry.Report.Copy,19,Ink);

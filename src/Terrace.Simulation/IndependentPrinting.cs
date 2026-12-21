@@ -4,24 +4,29 @@ namespace Terrace.Simulation;
 
 public sealed partial class CampaignSimulator
 {
-    public PrintEstimate QuotePublication(FixtureId fixture, int quantity, int price, PrintSupplier supplier = PrintSupplier.CopyShop, bool joint = false)
+    public PrintEstimate QuotePublication(FixtureId fixture, int quantity, int price, PrintSupplier supplier = PrintSupplier.CopyShop, bool joint = false, SeriesPlan? series = null)
     {
         var career = ActiveCareer();
         var report = OwnDispatch(career, fixture);
+        // Availability is checked when the proprietor signs. Later changes
+        // to notification and work preferences cannot retract a paid column.
+        if (series?.Letter is { } id && !SerialIssue.Volunteers(_world,career,_world.CurrentDate)
+            .Any(l => l.Id == id && SerialIssue.Available(_world,career,l,_world.CurrentDate)))
+            throw new InvalidOperationException("Choose a consenting and available correspondent.");
         var offer = IndependentPublication.Estimate(_world,career,career.Press!.Publication ?? [],
-            report,_world.CurrentDate,quantity,price,supplier,joint);
+            report,_world.CurrentDate,quantity,price,supplier,joint,series);
         if (offer.Block != null) return offer;
         if (_world.PersonalBalance(career.CharacterId) < offer.Required) return offer with { Block = PrintBlock.Funds };
         if (PersonalFreeHours(_world.CurrentDate) < 2) return offer with { Block = PrintBlock.Time };
         return offer;
     }
 
-    public PrintEntry OrderPublication(FixtureId fixture, int quantity, int price, PrintSupplier supplier = PrintSupplier.CopyShop, bool joint = false)
+    public PrintEntry OrderPublication(FixtureId fixture, int quantity, int price, PrintSupplier supplier = PrintSupplier.CopyShop, bool joint = false, SeriesPlan? series = null)
     {
         var career = ActiveCareer();
-        if (QuotePublication(fixture,quantity,price,supplier,joint).Block != null)
+        if (QuotePublication(fixture,quantity,price,supplier,joint,series).Block != null)
             throw new InvalidOperationException("The selected print run is unavailable.");
-        return EnterPrintRecord(career,fixture,PrintAction.Order,quantity,price,supplier,joint);
+        return EnterPrintRecord(career,fixture,PrintAction.Order,quantity,price,supplier,joint,series);
     }
 
     public PrintEntry ManagePublication(PrintAction action)
@@ -41,14 +46,15 @@ public sealed partial class CampaignSimulator
     }
 
     private PrintEntry EnterPrintRecord(PersonalCareer career, FixtureId fixture, PrintAction action, int quantity = 0, int price = 0,
-        PrintSupplier supplier = PrintSupplier.CopyShop, bool joint = false)
+        PrintSupplier supplier = PrintSupplier.CopyShop, bool joint = false, SeriesPlan? series = null)
     {
         var report = OwnDispatch(career,fixture);
         var row = IndependentPublication.Next(_world,career,career.Press!.Publication ?? [],
-            report,_world.CurrentDate,action,quantity,price,supplier,joint);
+            report,_world.CurrentDate,action,quantity,price,supplier,joint,series);
         (career.Press.Publication ??= []).Add(row);
         if (row.Payment(career) is { } movement) _world.Transactions.Add(movement);
         if (row.Cover?.Share(career,row) is { } royalty) _world.Transactions.Add(royalty);
+        if (row.Series?.Payment(career,row) is { } fee) _world.Transactions.Add(fee);
         _world.History.Add(row.Evidence(career,report));
         return row;
     }
