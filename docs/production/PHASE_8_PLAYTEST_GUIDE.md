@@ -572,3 +572,7 @@ Rent a room and compare six long scarves with and without preparation. Review th
 ### Deposit and cutoff
 
 On the group bench select six large scarves. Reserve with 19, leave the bench, open the HQ alert. Check the original order and balance of 65. Compare a paid run stopped after one delivery against a second save advanced past the cutoff without paying. Trace the payment and refund receipts. Reload both.
+
+### After a failed order
+
+Leave the second print unpaid through its last day. Load on 6 July, trace the credit and purchase the remaining original scarf as a member. Take it to the match. Compare its serial at the counter, in the passport and after load.

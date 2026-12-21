@@ -186,3 +186,4 @@ One fictional pilot has a fully signed cultural and civic print comparison. Othe
 - V203 retains over-capacity legacy stock. A rejected quote reports the true shortfall, inclusive of existing overflow. The first unbooked and archived hints now match the selected language.
 - V204 compares access when the order was paid, including a handover before a same-day return. Legacy orders keep their dates. A separate reservation/payment cycle is still due.
 - Unpaid production must not grant inventory. V205 starts the delivery clock at payment of the balance and directs the HQ alert to the selected run. Recheck multi-order workload in long campaigns.
+- Fixed acceptance of a same-day order inserted before the previous release. Deliberate history swaps are rejected for runs involving deposits.

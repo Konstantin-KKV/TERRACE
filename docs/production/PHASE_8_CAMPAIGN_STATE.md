@@ -613,3 +613,7 @@ The registers have 169 implemented (104 scoped passes and 65 to recheck), 558 pa
 ## Through 8cd44ed
 
 294 implemented (255 scoped passes and 39 to recheck), 495 partial and one blocked. 53 focused, 19 observer, 4 final native. 674 stored pairs / 5,024 captures across builds. Step 376 regression in progress. Next check a failed replacement against the first serial through the turnstile.
+
+## Through 74cec0e
+
+295 implemented (256 scoped passes and 39 to recheck), 494 partial and one blocked. 42 focused checks, 6 final native paths. Cumulative 676 distinct pairs and 5,046 frames across builds. Next connect paid banner copies to immutable revisions.

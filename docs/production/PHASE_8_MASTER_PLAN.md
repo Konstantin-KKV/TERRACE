@@ -743,3 +743,5 @@ V203 enforces active storage at the current lease and preserves the whole exhibi
 V204 locks the facility contribution to each approved run. Add a time-limited deposit option without changing standard prepayment or the existing rate.
 
 V205 closes the pilot deposit, settlement, expiry and receipt paths. V205b follows the original item through a failed replacement and a real match.
+
+V205b verifies the first paid item after a cancelled replacement. Next test multiple physical copies of one banner and a changed drawing.
