@@ -86,6 +86,15 @@ func check_stage(key: String, revision: String, stored: bool) -> bool:
         right.get_meta("copies")==1 and right.get_meta("requested")==2 and left.get_meta("deployed_cells")==10 and
         right.get_meta("deployed_cells")==10,"Lost a holder or raised a missing copy"):return false
     var key_map := named("pair-omissions") as Control
+    if not need(left.get_meta("sector_bounds",Rect2i())==Rect2i(0,0,12,4) and left.get_meta("sector_capacity",-1)==8 and
+        right.get_meta("sector_bounds",Rect2i())==Rect2i(0,0,16,6) and right.get_meta("sector_capacity",-1)==20 and
+        key_map.get_meta("sector","")=="home-centre" and key_map.get_meta("sector_capacity",-1)==20 and
+        key_map.get_meta("sector_bounds",Rect2i())==Rect2i(0,0,16,6) and not key_map.get_meta("outside",true),
+        "The map did not use the target sector's real limits"):return false
+    # Both planned 2 by 5 copies touch row six. One is withheld for lack of crew.
+    if not need(key_map.get_meta("edge_count",-1)==4 and
+        local("edge cells 4","у края 4 яч.") in (named("pair-extra-facts") as Label).text,
+        "Expected risk guidance for all four planned edge cells"):return false
     if not need(key_map.visible and key_map.get_meta("missing")==10 and
         (right as Control).get_global_rect().encloses(key_map.get_global_rect()),"Missing copy not marked on the stand"):return false
     var rows: PackedStringArray = right.get_meta("print_rows")
@@ -163,7 +172,15 @@ func exercise() -> void:
     if not await use("nav-culture") or not await open_pair("design-pair"):return
     if not await shot("00-start") or not await arrange() or not await check_stage("01-double",design,false):return
     if not await choose("column",15) or not need(named("pair-review").disabled,"Out-of-bounds payment"):return
+    var diagram := named("pair-omissions") as Control
+    if not need(diagram.visible and diagram.get_meta("outside",false) and diagram.get_meta("missing",-1)==0 and
+        diagram.get_meta("edge_count",-1)==0 and named("pair-extra").get_meta("copies",-1)==0 and
+        local("outside 16×6","за границей 16×6") in (named("pair-extra-facts") as Label).text,
+        "Invalid placement left the old copy grid or stale holder shortage"):return
     if not await shot("02-overflow") or not await choose("column",3):return
+    if not need(not diagram.get_meta("outside",true) and diagram.get_meta("edge_count",-1)==4 and
+        diagram.get_meta("missing",-1)==10 and not (named("pair-review") as Button).disabled,
+        "Correcting the column did not restore the real edge and crew limits"):return
     if not await choose("light",4) or not await command("extra-wide",true) or not await shot("03-night"):return
     if not await command("review",true) or not await shot("04-review"):return
     if not need(named("pair-quantity").disabled and named("pair-pay").visible,"Unbound review"):return

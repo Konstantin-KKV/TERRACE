@@ -62,9 +62,62 @@ public partial class StandDesignCanvas : Control
     private bool _panning;
     public Action<int> ZoomStep { get; set; }
     internal string Metres { get; set; } = "m";
-    private Vector2 Pitch => new(_cell, _cell * _columns * StandPrintFormat.Workshop.HeightMm / StandPrintFormat.Workshop.WidthMm / _rows);
-    private bool _registration, _safeArea;
-    public void ShowSafeArea(bool enabled) { _safeArea = enabled; QueueRedraw(); }
+    // A seat diagram is a grid of blocks. The physical print still uses the
+    // approved sheet in millimetres. Neither view changes the layer coordinates.
+    private StandSurface _surface;
+    private bool _registration, _safeArea, _seatView;
+    internal bool SeatView => _seatView && _surface != null;
+    internal int EdgeCount { get; private set; }
+    internal int OutsideCount { get; private set; }
+    internal int RequiredHolders { get; private set; }
+    private float PaperRows(int rows, int columns) => SeatView ? rows :
+        columns * (float)StandPrintFormat.Workshop.HeightMm / StandPrintFormat.Workshop.WidthMm;
+    private Vector2 Pitch => new(_cell, _cell * PaperRows(_rows,_columns) / _rows);
+
+    internal void UseSurface(StandSurface surface, int holders)
+    {
+        if (_surface != surface) _pan = Vector2.Zero;
+        _surface = surface;
+        RequiredHolders = holders;
+        SetMeta("sector",surface.Id);
+        SetMeta("sector_capacity",surface.Capacity);
+        SetMeta("sector_required",holders);
+    }
+
+    internal void ViewSeats(bool enabled)
+    {
+        CancelGesture();
+        _seatView = enabled;
+        _pan = Vector2.Zero;
+        RefreshSurface();
+        Layout();
+    }
+
+    internal static int EdgeCells(IReadOnlyList<string> pattern)
+    {
+        int count = 0;
+        for (int r=0; r<pattern.Count; r++)
+        for (int c=0; c<pattern[r].Length; c++)
+            if ((r==0 || c==0 || r==pattern.Count-1 || c==pattern[r].Length-1) &&
+                pattern[r][c]!=StandDesignGeometry.EmptyCell) count++;
+        return count;
+    }
+
+    private void RefreshSurface()
+    {
+        if (_surface == null) return;
+        var bounds = new Rect2I(0,0,_surface.Columns,_surface.Rows);
+        // Hidden cuts contribute no ink. They still need a valid box to save.
+        OutsideCount = _layers.Count(l=>!bounds.Encloses(l.Box));
+        EdgeCount = EdgeCells(_pattern);
+        SetMeta("sector_bounds",bounds);
+        SetMeta("sector_inset",_safeArea ? new Rect2I(1,1,bounds.Size.X-2,bounds.Size.Y-2) : default(Rect2I));
+        SetMeta("sector_view",SeatView);
+        SetMeta("edge_count",EdgeCount);
+        SetMeta("outside_count",OutsideCount);
+    }
+
+    public void ShowSafeArea(bool enabled) { _safeArea = enabled; RefreshSurface(); QueueRedraw(); }
     public void SetRegistration(bool enabled) { _registration = enabled; QueueRedraw(); }
     public void SetGrid(bool value) { _showGrid = value; QueueRedraw(); }
     public void SetZoom(float factor)
@@ -160,6 +213,7 @@ public partial class StandDesignCanvas : Control
         _selected = chosen;
         _canDraw = canDraw;
         if (_hover >= _layers.Count) _hover = -1;
+        RefreshSurface();
         Layout();
     }
 
@@ -232,7 +286,7 @@ public partial class StandDesignCanvas : Control
         DrawRect(surface, Ink);
         if (_bench is not null) DrawTextureRect(_bench, surface, false, new Color(.86f, .86f, .82f));
         var sheet = StandPrintFormat.Workshop;
-        var bleed = grid.Size.X * sheet.BleedMm / sheet.WidthMm;
+        var bleed = SeatView ? 0f : grid.Size.X * sheet.BleedMm / sheet.WidthMm;
         DrawRect(grid.Grow(bleed + 3), new Color("060a0d"));
         DrawRect(grid.Grow(bleed), new Color("879298"));
         DrawRect(grid, new Color("ecebe3"));
@@ -241,14 +295,25 @@ public partial class StandDesignCanvas : Control
         if (cloth is { } canvas)
             DrawTextureRect(canvas, grid, false, new Color(1, .98f, .92f, .15f));
         // Crop marks sit outside the printable area. They never enter the saved artwork.
-        foreach (var corner in new[] {grid.Position, grid.End, new Vector2(grid.Position.X,grid.End.Y), new Vector2(grid.End.X,grid.Position.Y)})
+        if (!SeatView) foreach (var corner in new[] {grid.Position, grid.End, new Vector2(grid.Position.X,grid.End.Y), new Vector2(grid.End.X,grid.Position.Y)})
         {
             var side = (corner - grid.GetCenter()).Sign();
             DrawLine(corner + side * new Vector2(3,0), corner + side * new Vector2(12,0), Paper, 1.6f);
             DrawLine(corner + side * new Vector2(0,3), corner + side * new Vector2(0,12), Paper, 1.6f);
         }
         var font = GetThemeDefaultFont();
-        if (font is not null)
+        if (font != null && SeatView)
+        {
+            // One-based row and place numbers match the second-sector selectors.
+            int step = Pitch.X < 20 ? 2 : 1;
+            for (int c=0; c<_columns; c+=step)
+                DrawString(font, origin + new Vector2((c+.5f)*Pitch.X-13,-10),
+                    (c+1).ToString(),HorizontalAlignment.Center,26,15,Paper);
+            for (int r=0; r<_rows; r+=step)
+                DrawString(font, origin + new Vector2(-40,(r+.5f)*Pitch.Y+5),
+                    (r+1).ToString(),HorizontalAlignment.Right,28,15,Paper);
+        }
+        else if (font is not null)
         {
             DrawString(font, new Vector2(6, 25), Metres, HorizontalAlignment.Center, 26, 17, FocusRing);
             for (int metre = 0; metre <= sheet.WidthMm / 1000; metre++)
@@ -266,7 +331,7 @@ public partial class StandDesignCanvas : Control
         }
         // Empty paper carries removable registration dots, never printed in
         // the composed pattern, sector proof or saved revision.
-        if (_layers.Count == 0 && _gesture == Gesture.None && _canDraw && !_showGrid && !_registration)
+        if (_layers.Count == 0 && _gesture == Gesture.None && _canDraw && !_showGrid && !_registration && !SeatView && !_safeArea)
         {
             for (var col = 1; col < _columns; col++)
                 for (var row = 1; row < _rows; row++)
@@ -338,7 +403,7 @@ public partial class StandDesignCanvas : Control
                 }
             }
 
-        if (_showGrid)
+        if (_showGrid || SeatView)
         {
             var line = new Color("29343d66");
             for (int x = 1; x < _columns; x++)
@@ -364,7 +429,32 @@ public partial class StandDesignCanvas : Control
             Dashed(inset,Ink,4f);
             Dashed(inset,Paper,2f);
         }
-        Dashed(grid, TerraceDesign.Focus, 1f);
+        if (_surface == null) Dashed(grid, TerraceDesign.Focus, 1f);
+        else
+        {
+            // The outside line is a hard limit. The dashed inset is optional.
+            DrawRect(grid.Grow(1f), OutsideCount > 0 ? TerraceDesign.Warning : TerraceDesign.Focus, false, 2f);
+            if ((SeatView || _safeArea) && EdgeCount > 0)
+            {
+                for (int r=0; r<_rows; r++)
+                for (int c=0; c<_columns; c++)
+                {
+                    if (r>0 && c>0 && r<_rows-1 && c<_columns-1) continue;
+                    if (_pattern[r][c] == StandDesignGeometry.EmptyCell) continue;
+                    var cell = CellsRect(new Rect2I(c,r,1,1));
+                    if (r==0 || r==_rows-1)
+                    {
+                        float y = r==0 ? cell.Position.Y-3 : cell.End.Y+3;
+                        DrawLine(new Vector2(cell.Position.X+2,y),new Vector2(cell.End.X-2,y),Warning,3f);
+                    }
+                    if (c==0 || c==_columns-1)
+                    {
+                        float x = c==0 ? cell.Position.X-3 : cell.End.X+3;
+                        DrawLine(new Vector2(x,cell.Position.Y+2),new Vector2(x,cell.End.Y-2),Warning,3f);
+                    }
+                }
+            }
+        }
         for (var index = 0; index < _layers.Count; index++)
         {
             if (index == _selected || _layers[index].Hidden) continue;
@@ -577,8 +667,8 @@ public partial class StandDesignCanvas : Control
 
     // ---- geometry ----
 
-    private static Vector2 MinimumFor(int rows, int columns, float cell) =>
-        new(GutterLeft + Pad + columns * MinCell, GutterTop + Pad + columns * cell * StandPrintFormat.Workshop.HeightMm / StandPrintFormat.Workshop.WidthMm);
+    private Vector2 MinimumFor(int rows, int columns, float cell) =>
+        new(GutterLeft + Pad + columns * cell, GutterTop + Pad + cell * PaperRows(rows,columns));
 
     // The cell follows the width it is given; the height then follows the cell. Width never depends on height, so this settles.
     private void Layout()
@@ -587,7 +677,7 @@ public partial class StandDesignCanvas : Control
         // would push the material inspector and save controls off a compact screen.
         var fit = Mathf.Clamp(Mathf.Floor((Size.X - GutterLeft - Pad) / _columns), MinCell, MaxCell);
         if (Size.Y > 0) fit = Mathf.Max(MinCell, Mathf.Min(fit, Mathf.Floor((Size.Y - GutterTop - Pad)
-            * StandPrintFormat.Workshop.WidthMm / StandPrintFormat.Workshop.HeightMm / _columns)));
+            / PaperRows(_rows,_columns))));
         _cell = fit * _zoom;
         var minimum = MinimumFor(_rows, _columns, MinCell);
         if (CustomMinimumSize != minimum) CustomMinimumSize = minimum;

@@ -891,6 +891,7 @@ public partial class MainScene
         {
             _alignmentCaption.Text = enabled ? BiographyText("Inside margin","Внутри поля") : WorkshopUi("align");
             _designCanvas.ShowSafeArea(enabled);
+            ShowCanvasStatus(DesignSector());
             UpdateEditingControls();
             RefreshLinkedCuts();
         };
@@ -1420,6 +1421,25 @@ public partial class MainScene
             status = WorkshopUi("canvas-full", StandDesignCatalog.MaximumLayers);
         else
             status = WorkshopUi(_draftLayers.Count == 0 ? "canvas-empty" : "canvas-idle", WorkshopKind(DraftEnum<DesignElementKind>(_elementKind)));
+        string T(string en, string ru) => BiographyText(en,ru);
+        var format = StandPrintFormat.Workshop;
+        var edge = _designCanvas.EdgeCount;
+        var outside = _designCanvas.OutsideCount;
+        var guide = new List<string>();
+        if (_designCanvas.SeatView || SafeInset>0)
+        {
+            var size = string.Create(UiCulture,$"{format.WidthMm/1000m:0.##} × {format.HeightMm/1000m:0.##}");
+            var hands = _designCanvas.RequiredHolders;
+            guide.Add(T($"Print {size} m · holders {hands}/{sector.Capacity}", $"Печать {size} м · держатели {hands}/{sector.Capacity}"));
+        }
+        if (SafeInset>0) guide.Add(T($"Inset {sector.Columns-2}×{sector.Rows-2}", $"Внутри поля {sector.Columns-2}×{sector.Rows-2}"));
+        if (outside>0)
+            guide.Add(T($"Outside sector · {outside} layers. Move or resize.",
+                $"За границей сектора · слоёв {outside}. Сдвиньте или уменьшите."));
+        else if (edge>0 && (_designCanvas.SeatView || SafeInset>0))
+            guide.Add(T($"Edge cells {edge} · leave a row or column clear if possible",
+                $"Ячеек у края {edge} · по возможности отступите на одну"));
+        if (guide.Count>0) status = string.Join(" · ",guide) + "\n" + status;
         _designCanvasStatus.Text = status;
         _designCanvasStatus.TooltipText = WorkshopUi("canvas-keys", OS.GetName() == "macOS" ? "Cmd" : "Ctrl");
         _designCanvasStatus.MouseFilter = MouseFilterEnum.Pass;

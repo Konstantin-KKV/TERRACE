@@ -200,7 +200,8 @@ public partial class MainScene
             PaintPair(left.Stage, primary.Id, print.Number, print.Rows, print.Columns, print.Layers, hands, extent);
             var second = cut.Place(revision, extra) ?? Array.Empty<DesignElement>();
             PaintPair(right.Stage, design.Id, revision.Number, target.Rows, target.Columns, second, extraHands, extra > 0 ? 1f : 0f);
-            showPlan(cut.Place(revision), second);
+            var all = cut.Place(revision);
+            int edges = showPlan(all, second);
             right.Stage.SetMeta("copies",extra);
             right.Stage.SetMeta("requested",cut.Copies);
             if (paid != null)
@@ -215,6 +216,11 @@ public partial class MainScene
             right.Caption.Text = $"{design.Name} · r{revision.Number}   /   " +
                 T($"{extra}/{cut.Copies} copies · holders {extraHands}/{each * cut.Copies}",
                   $"Экземпляры {extra}/{cut.Copies} · держатели {extraHands}/{each * cut.Copies}");
+            if (all == null)
+                right.Caption.Text = $"{design.Name} · r{revision.Number}   /   " +
+                    T($"Row {cut.Row+1} · place {cut.Column+1} · outside {target.Columns}×{target.Rows}",
+                      $"Ряд {cut.Row+1} · место {cut.Column+1} · за границей {target.Columns}×{target.Rows}");
+            else if (edges > 0) right.Caption.Text += T($" · edge cells {edges}", $" · у края {edges} яч.");
             foreach (var picker in selectors) picker.Disabled = paid != null || confirm;
             back.Visible = charge.Visible = confirm;
             review.Visible = paid == null && !confirm;
@@ -335,17 +341,22 @@ public partial class MainScene
         var summary = OverviewLabel(column, "", 20, TerraceDesign.Focus);
         summary.Name = "pair-" + id + "-facts";
         stage.SetMeta("sector", sector);
+        stage.SetMeta("sector_capacity",area.Capacity);
+        stage.SetMeta("sector_bounds",new Rect2I(0,0,area.Columns,area.Rows));
         return (stage, summary);
     }
 
     // The true stadium view has only deployable copies. The key compares the full
     // cut to that exact visible pattern, including holes and rotated artwork.
-    private static Action<IReadOnlyList<DesignElement>, IReadOnlyList<DesignElement>> SectorMap(
+    private static Func<IReadOnlyList<DesignElement>, IReadOnlyList<DesignElement>, int> SectorMap(
         StandSectionProof stage, StandSurface surface)
     {
         const int pitch = 12, margin = 8;
         var map = new Control { Name = "pair-omissions", MouseFilter = MouseFilterEnum.Ignore };
         stage.AddChild(map);
+        map.SetMeta("sector",surface.Id);
+        map.SetMeta("sector_capacity",surface.Capacity);
+        map.SetMeta("sector_bounds",new Rect2I(0,0,surface.Columns,surface.Rows));
         map.SetAnchorsPreset(LayoutPreset.BottomLeft);
         map.OffsetLeft = 12;
         map.OffsetTop = -12 - pitch * surface.Rows - margin * 2;
@@ -354,12 +365,18 @@ public partial class MainScene
         IReadOnlyList<string> planned = null, raised = null;
         map.Draw += () =>
         {
-            if (planned == null) return;
             map.DrawRect(new Rect2(Vector2.Zero, map.Size), new Color("101516ee"));
+            var frame = new Rect2(margin-2,margin-2,pitch*surface.Columns+2,pitch*surface.Rows+2);
+            map.DrawRect(frame, planned == null ? TerraceDesign.Warning : TerraceDesign.Muted, false, 2f);
             for (int r = 0; r < surface.Rows; r++)
             for (int c = 0; c < surface.Columns; c++)
             {
                 var cell = new Vector2(margin + c * pitch, margin + r * pitch);
+                if (planned == null)
+                {
+                    map.DrawRect(new Rect2(cell + new Vector2(4,4), new Vector2(2,2)), TerraceDesign.Muted);
+                    continue;
+                }
                 var ink = raised[r][c];
                 if (ink != StandDesignGeometry.EmptyCell)
                     map.DrawRect(new Rect2(cell, new Vector2(10,10)), CultureCellColour(ink));
@@ -373,13 +390,17 @@ public partial class MainScene
         };
         return (all, shown) =>
         {
-            map.Visible = all != null;
-            if (all == null) return;
-            planned = StandDesignGeometry.Pattern(surface.Rows, surface.Columns, all);
-            raised = StandDesignGeometry.Pattern(surface.Rows, surface.Columns, shown);
+            // Empty projected slots and a placement outside the hard limits are
+            // different outcomes. Never leave the previous valid plan on rejection.
+            planned = all == null ? null : StandDesignGeometry.Pattern(surface.Rows, surface.Columns, all);
+            raised = all == null ? null : StandDesignGeometry.Pattern(surface.Rows, surface.Columns, shown);
             int Filled(IReadOnlyList<string> marks) => marks.Sum(line => line.Count(c => c != StandDesignGeometry.EmptyCell));
-            map.SetMeta("missing", Filled(planned) - Filled(raised));
+            int edges = all == null ? 0 : StandDesignCanvas.EdgeCells(planned);
+            map.SetMeta("outside",all==null);
+            map.SetMeta("edge_count",edges);
+            map.SetMeta("missing",all == null ? 0 : Filled(planned)-Filled(raised));
             map.QueueRedraw();
+            return edges;
         };
     }
 

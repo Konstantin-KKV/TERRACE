@@ -23,7 +23,7 @@ public partial class MainScene
     private SpinBox _elementWidth = null!;
     private SpinBox _elementHeight = null!;
     private HBoxContainer _workshopHeading = null!;
-    private Label _designBoardSector = null!;
+    private Button _designBoardSector = null!;
     private Label _designQuote = null!;
     private Label _designRecord = null!;
     private Button _addLayer = null!;
@@ -311,8 +311,10 @@ public partial class MainScene
         foreach (var sector in StandDesignCatalog.PilotSectors.Select((value, index) => (value, index)))
             _designSector.GetPopup().SetItemTooltip(sector.index, WorkshopSector(sector.value));
         _designSector.ItemSelected += _ => ShowDesign();
-        _designBoardSector = OverviewLabel(header, string.Empty, 17, TerracePlanView.Pencil);
-        _designBoardSector.AutowrapMode = TextServer.AutowrapMode.Off;
+        _designBoardSector = AddButton(header, string.Empty, () => { });
+        _designBoardSector.Name = "design-surface-view";
+        _designBoardSector.ToggleMode = true;
+        _designBoardSector.AddThemeFontSizeOverride("font_size", 17);
         var format = StandPrintFormat.Workshop;
         var measurements = OverviewLabel(registration, BiographyText(
             string.Create(UiCulture, $"CANVAS  {format.CanvasWidthM:0.0} × {format.CanvasHeightM:0.0} m     /     PRINT  {format.WidthMm / 1000} × {format.HeightMm / 1000} m     /     BLEED  {format.BleedMm / 10} cm"),
@@ -333,6 +335,13 @@ public partial class MainScene
         grid.Name = "design-grid";
         grid.ToggleMode = true;
         grid.Toggled += value => _designCanvas.SetGrid(value);
+        _designBoardSector.Toggled += enabled =>
+        {
+            _designCanvas.ViewSeats(enabled);
+            grid.Disabled = enabled;
+            DescribeSurface(DesignSector());
+            ShowCanvasStatus(DesignSector());
+        };
         var zoom = new OptionButton { Name = "design-zoom", AccessibilityName = BiographyText("Canvas zoom", "Масштаб холста") };
         var zoomStops = new[] { 100, 80, 60, 125, 150, 200, 300 };
         foreach (var percent in zoomStops) zoom.AddItem($"{percent}%", percent);
@@ -988,6 +997,24 @@ public partial class MainScene
         _layerRedo.Clear();
     }
 
+    private void DescribeSurface(StandSector sector)
+    {
+        if (sector == null) return;
+        var format = StandPrintFormat.Workshop;
+        var w = format.WidthMm / 1000m / sector.Columns;
+        var h = format.HeightMm / 1000m / sector.Rows;
+        _printPitch.Text = _designCanvas.SeatView
+            ? BiographyText($"Sector plan · places 1–{sector.Columns} · rows 1–{sector.Rows} · print size unchanged",
+                $"Схема сектора · места 1–{sector.Columns} · ряды 1–{sector.Rows} · размер печати сохранён")
+            : BiographyText(
+            string.Create(UiCulture, $"Print grid {sector.Columns} × {sector.Rows} · each cell {w:0.##} × {h:0.##} m · rulers in metres"),
+            string.Create(UiCulture, $"Сетка оттиска {sector.Columns} × {sector.Rows} · ячейка {w:0.##} × {h:0.##} м · линейки в метрах"));
+        _designBoardSector.TooltipText = _designBoardSector.AccessibilityDescription = BiographyText(
+            "Switch between the metric print and numbered seat blocks. The solid boundary limits placement. The dashed inset is optional.",
+            "Переключить печатный лист и схему мест. Сплошная линия ограничивает сектор. Пунктирное поле можно отключить.") +
+            "\n" + _printPitch.Text;
+    }
+
     private void ShowDesign()
     {
         RefreshDesignFor(null);
@@ -1002,17 +1029,13 @@ public partial class MainScene
         var quote = _simulator.EstimateStandDesign(organization.Id, sectorId, _draftLayers);
         _stencilLanguage.Visible = _printStarter.Visible = _draftLayers.Count == 0;
         var sector = StandDesignCatalog.FindSector(sectorId);
-        _designBoardSector.Text = sector is null ? string.Empty : BiographyText($"{sector.Columns} places × {sector.Rows} rows", $"{sector.Columns} мест × {sector.Rows} рядов");
+        _designBoardSector.Text = sector is null ? string.Empty : BiographyText(
+            $"Sector {sector.Columns}×{sector.Rows} · up to {sector.Capacity}",
+            $"Сектор {sector.Columns}×{sector.Rows} · до {sector.Capacity}");
         if (sector != null)
         {
-            var format = StandPrintFormat.Workshop;
-            var w = format.WidthMm / 1000m / sector.Columns;
-            var h = format.HeightMm / 1000m / sector.Rows;
-            _printPitch.Text = BiographyText(
-                string.Create(UiCulture, $"Print grid {sector.Columns} × {sector.Rows} · each cell {w:0.##} × {h:0.##} m · rulers in metres"),
-                string.Create(UiCulture, $"Сетка оттиска {sector.Columns} × {sector.Rows} · ячейка {w:0.##} × {h:0.##} м · линейки в метрах"));
-            _designBoardSector.MouseFilter = MouseFilterEnum.Pass;
-            _designBoardSector.TooltipText = _printPitch.Text;
+            _designCanvas.UseSurface(StandSurface.Find(sector.Id),quote.VisibleCells>0 ? quote.MinimumParticipants : 0);
+            DescribeSurface(sector);
         }
         upcoming ??= _simulator.UpcomingMatchdays(organization.Id);
         var fixture = WorkshopEstimateFixture(organization, upcoming);
@@ -1296,7 +1319,7 @@ public partial class MainScene
             "archive" => BiographyText("Archived", "В архиве"),
             "repair" => BiographyText("Rail · mend to wave", "На перила · для флага нужен ремонт"),
             "flag" => BiographyText("Flag or rail", "Флаг или перила"),
-            "drop" => BiographyText("Vertical on rail", "Вертикально на перила"),
+            "drop" => BiographyText("Vertical on rail", "Вертикально на перилах"),
             _ => BiographyText("Rail", "На перила")
         };
         _bannerClothSize.SetMeta("mount", mount);
@@ -1621,7 +1644,7 @@ public partial class MainScene
             ["banner-quote"] = ("{0:0.##} units · {1:0.##} left after making it\nWear per use · home {2}, away {3}",
                 "Стоимость: {0:0.##} · после изготовления останется {1:0.##}\nИзнос за выход · дома {2}, в гостях {3}"),
             ["make-banner"] = ("Make banner", "Изготовить баннер"),
-            ["cloth-size-one"] = ("{0} × {1} m · {2} carrier", "{0} × {1} м · несут {2} чел."),
+            ["cloth-size-one"] = ("{0} × {1} m · {2} carrier", "{0} × {1} м · нужен {2} человек"),
             ["cloth-size-many"] = ("{0} × {1} m · {2} carriers", "{0} × {1} м · несут {2} чел."),
             ["banner-made"] = ("Made {0} and recorded its cost.", "Баннер «{0}» изготовлен. Расход внесён в кассовую книгу."),
 
