@@ -50,6 +50,15 @@ public partial class MainScene
     private LineEdit _bannerSlogan = null!;
     private OptionButton _bannerMaker = null!;
     private OptionButton _bannerMaterial = null!;
+    private OptionButton _bannerFormat = null!;
+    // Starting cuts only. Inventory and mounting still follow the actual dimensions and stock.
+    private static readonly (string En, string Ru, int Width, int Height)[] BannerFormats =
+    [
+        ("Custom size", "Свой размер", 0, 0),
+        ("Rail", "На перила", 6, 1),
+        ("Vertical", "Вертикальный", 2, 3),
+        ("Hand flag", "Ручной флаг", 2, 1)
+    ];
     private OptionButton _bannerColour = null!;
     private OptionButton _bannerTextColour = null!;
     private TabContainer _workshopTabs = null!;
@@ -724,10 +733,27 @@ public partial class MainScene
         _bannerClothText.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
         clothBoard.AddChild(new Control { SizeFlagsVertical = SizeFlags.ExpandFill, MouseFilter = MouseFilterEnum.Ignore });
         _bannerClothSize = OverviewLabel(clothBoard, string.Empty, 20, Sheet);
+        _bannerClothSize.Name = "banner-fit";
         _bannerClothSize.AddThemeFontOverride("font", _figureFont);
 
         var form = DocumentSurface(bench, "receipt", Sheet, 1.3f, 20, 13);
-        PressBand(form, BiographyText("CUTTING ORDER", "ЗАКАЗ НА РАСКРОЙ"));
+        var heading = new HBoxContainer();
+        form.AddChild(heading);
+        PressBand(heading, BiographyText("CUTTING ORDER", "ЗАКАЗ НА РАСКРОЙ"));
+        _bannerFormat = new OptionButton
+        {
+            Name = "banner-format", AccessibilityName = BiographyText("Cloth format", "Формат полотна"),
+            SizeFlagsHorizontal = SizeFlags.ExpandFill, FitToLongestItem = false, ClipText = true,
+            CustomMinimumSize = new Vector2(192, 36)
+        };
+        heading.AddChild(_bannerFormat);
+        foreach (var cut in BannerFormats)
+            _bannerFormat.AddItem(BiographyText(cut.En, cut.Ru) +
+                (cut.Width == 0 ? "" : $" · {cut.Width} × {cut.Height}" + BiographyText(" m", " м")));
+        _bannerFormat.TooltipText = _bannerFormat.AccessibilityDescription = BiographyText(
+            "Edit either dimension to cut a custom size. Hand flags use painted or sewn cloth. The flag preset replaces vinyl with painted cloth.",
+            "Задайте свои размеры в полях ниже. Для флага нужна расписанная или шитая ткань. При выборе флага винил сменится на расписанную ткань.");
+        _bannerFormat.ItemSelected += ChooseBannerFormat;
         var text = new HFlowContainer();
         form.AddChild(text);
         _bannerName = DraftText(text, WorkshopUi("banner-name"), BannerCatalog.MaximumNameLength, ShowBannerQuote);
@@ -744,6 +770,7 @@ public partial class MainScene
         form.AddChild(options);
         _bannerMaker = CultureSelect(options, WorkshopUi("maker"));
         _bannerMaterial = CultureEnum<BannerMaterial>(options, WorkshopUi("material"), WorkshopBannerMaterial);
+        _bannerMaterial.Name = "banner-material";
         _bannerColour = CultureEnum<DesignColour>(options, WorkshopUi("fabric-colour"), WorkshopColour);
         _bannerTextColour = CultureEnum<DesignColour>(options, WorkshopUi("letter-colour"), WorkshopColour, DesignColour.White);
         foreach (var picker in new[] { _bannerMaker, _bannerMaterial, _bannerColour, _bannerTextColour })
@@ -1086,12 +1113,35 @@ public partial class MainScene
         DraftEnum<DesignColour>(_bannerColour), DraftEnum<DesignColour>(_bannerTextColour), (int)_bannerWidth.Value, (int)_bannerHeight.Value,
         Guid.TryParse(DraftField(_bannerMaker), out var maker) ? new CharacterId(maker) : default, _bannerBasedOn);
 
+    private void ChooseBannerFormat(long index)
+    {
+        if (index < 0 || index >= BannerFormats.Length) return;
+        if (index == 0)
+        {
+            _bannerWidth.GetLineEdit().GrabFocus();
+            ShowBannerQuote();
+            return;
+        }
+        var cut = BannerFormats[index];
+        if (index == 3 && DraftEnum<BannerMaterial>(_bannerMaterial) == BannerMaterial.Vinyl)
+            SetDraftField(_bannerMaterial, BannerMaterial.PaintedCloth.ToString());
+        _bannerWidth.Value = cut.Width;
+        _bannerHeight.Value = cut.Height;
+        // A partial width or height change switches back to custom until both values have landed.
+        _bannerFormat.Select((int)index);
+        ShowBannerQuote();
+    }
+
     private void ShowBannerQuote()
     {
         if (_bannerQuote is null) return;
         var draft = BannerDraft();
+        var selected = _bannerFormat.Selected;
+        if (selected > 0 && (BannerFormats[selected].Width != draft.WidthMetres || BannerFormats[selected].Height != draft.HeightMetres ||
+            selected == 3 && !BannerArtifact.FitsHandFlag(draft.WidthMetres, draft.HeightMetres, draft.Material)))
+            _bannerFormat.Select(0);
         var quote = _simulator.QuoteBanner(GetSelectedOrganization().Id, draft);
-        DrawBannerCloth(draft.Colour, draft.TextColour, draft.WidthMetres, draft.HeightMetres, draft.Slogan, quote.Carriers);
+        DrawBannerCloth(draft.Colour, draft.TextColour, draft.WidthMetres, draft.HeightMetres, draft.Slogan, quote.Carriers, draft.Material);
         var shelf=_simulator.BannerStorage(GetSelectedOrganization().Id);
         int room=shelf.Capacity-shelf.Used-draft.WidthMetres*draft.HeightMetres;
         var stock=BiographyText($"Active cloth · {shelf.Used}/{shelf.Capacity} m²",
@@ -1149,7 +1199,7 @@ public partial class MainScene
         var banner = _simulator.GetBanner(bannerId);
         if (string.IsNullOrWhiteSpace(_bannerName.Text) && string.IsNullOrWhiteSpace(_bannerSlogan.Text))
             DrawBannerCloth(banner.Colour, banner.TextColour, banner.WidthMetres, banner.HeightMetres, banner.Slogan,
-                BannerCatalog.CarriersFor(banner.WidthMetres));
+                BannerCatalog.CarriersFor(banner.WidthMetres), banner.Material, banner);
         _copyBanner.Visible = banner.Cut != null;
         _bannerRecord.Text = ClothEdition(banner) + WorkshopUi("banner-record", banner.Name, WorkshopBannerStatus(banner.Status), banner.Condition) + "\n"
             + string.Join("\n", banner.Trail.Select(entry =>
@@ -1195,7 +1245,8 @@ public partial class MainScene
                 _=>reason
             };
         _bookFlag.Visible = banner.FlagSize && banner.Status == BannerStatus.Active;
-        _bookBanner.Text = _bookFlag.Visible ? BiographyText("Hang on rail", "На перила") : WorkshopUi("book-banner");
+        _bookBanner.Text = _bookFlag.Visible ? BiographyText("Hang on rail", "На перила") :
+            banner.HeightMetres > banner.WidthMetres ? BiographyText("Hang vertically", "Вертикально на перила") : WorkshopUi("book-banner");
         SetAvailability(_bookFlag, reason ?? (banner.Condition < BannerBooking.FlagMinimum
             ? BiographyText(BannerBooking.Unsuitable,"Для флага нужно состояние от 40 из 100. Сначала восстановите полотно.") : null));
         SetAvailability(_bookBanner, reason);
@@ -1220,7 +1271,8 @@ public partial class MainScene
             && _simulator.MatchdayPlanFor(organization.Id, pending) is null;
     }
 
-    private void DrawBannerCloth(DesignColour fabric, DesignColour ink, int width, int height, string lettering, int carriers)
+    private void DrawBannerCloth(DesignColour fabric, DesignColour ink, int width, int height, string lettering,
+        int carriers, BannerMaterial material, BannerArtifact stored = null)
     {
         var scale = _readingKey == "bench"
             ? Math.Min(Math.Min(165, 570 / Math.Max(1, width)), 395 / Math.Max(1, height))
@@ -1235,7 +1287,22 @@ public partial class MainScene
         _bannerClothText.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
         _bannerClothText.ClipText = true;
         _bannerClothText.AddThemeColorOverride("font_color", CultureCellColour(StandDesignGeometry.Code(ink)));
-        _bannerClothSize.Text = WorkshopUi(carriers == 1 ? "cloth-size-one" : "cloth-size-many", width, height, carriers);
+        var flag = BannerArtifact.FitsHandFlag(width, height, material);
+        var mount = stored?.Status == BannerStatus.Retired ? "archive" :
+            flag && stored is { Condition: < BannerBooking.FlagMinimum } ? "repair" :
+            flag ? "flag" : height > width ? "drop" : "rail";
+        var guidance = mount switch
+        {
+            "archive" => BiographyText("Archived", "В архиве"),
+            "repair" => BiographyText("Rail · mend to wave", "На перила · для флага нужен ремонт"),
+            "flag" => BiographyText("Flag or rail", "Флаг или перила"),
+            "drop" => BiographyText("Vertical on rail", "Вертикально на перила"),
+            _ => BiographyText("Rail", "На перила")
+        };
+        _bannerClothSize.SetMeta("mount", mount);
+        _bannerClothSize.SetMeta("carriers", carriers);
+        _bannerClothSize.Text = guidance + "   /   " +
+            WorkshopUi(carriers == 1 ? "cloth-size-one" : "cloth-size-many", width, height, carriers);
     }
 
     private void MakeBanner() => RunCultureAction(() =>

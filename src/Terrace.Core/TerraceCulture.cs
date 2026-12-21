@@ -507,7 +507,9 @@ public sealed record BannerArtifact(
     }
 
     public BannerCut? Cut { get; init; }
-    public bool FlagSize => WidthMetres == 2 && HeightMetres == 1 && Material is BannerMaterial.PaintedCloth or BannerMaterial.SewnFabric;
+    public static bool FitsHandFlag(int width, int height, BannerMaterial material) =>
+        width == 2 && height == 1 && material is BannerMaterial.PaintedCloth or BannerMaterial.SewnFabric;
+    public bool FlagSize => FitsHandFlag(WidthMetres, HeightMetres, Material);
     public BannerStatus Status { get; init; } = BannerStatus.Active;
     public string StorageLocation { get; init; } = string.Empty;
     public IReadOnlyList<BannerBooking> Bookings { get; init; } = Array.Empty<BannerBooking>();
