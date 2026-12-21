@@ -14,6 +14,15 @@ public readonly record struct StandGate(int? Group,int Independent,int Unused,in
 {
     public float ProtestFraction => Signatures==0 ? 0f : Math.Clamp((float)Protest/Signatures,0f,1f);
     public bool HasTicket => Independent+Unused+Returned>0;
+    public HomeSection? IndividualSection { get; init; }
+    public HomeSection? GroupSection { get; init; }
+    public int KnownEntries => (Group ?? 0) + Independent;
+    // A group exchange covers ONE attendee already included in the group. The
+    // unallocated remainder has no recorded block. Never infer one from a sprite.
+    public int InSection(HomeSection end) =>
+        (GroupSection==end && Group>0 ? 1 : 0) + (IndividualSection==end ? Independent : 0);
+    public int Unallocated => KnownEntries - InSection(HomeSection.Gallery)
+        - InSection(HomeSection.Public) - InSection(HomeSection.Level);
 }
 
 /// <summary>Supporter-oriented highlights, never a clock or a claim about when a goal was scored.</summary>
@@ -151,7 +160,13 @@ public sealed partial class CampaignSimulator
             else if(result!=PersonalTripResult.AttendedWithGroup) unused=1;
         }
         return new(group?.Attendance,alone,unused,returned,
-            motion?.Result?.Participation.Count ?? 0,motion?.Pledged.Count ?? 0);
+            motion?.Result?.Participation.Count ?? 0,motion?.Pledged.Count ?? 0)
+        {
+            IndividualSection=side==MatchdayVenue.Home && ticket is { OtherSide:null, Place:{ } swap } &&
+                SectionSwap.Active(ticket) && alone+unused>0 ? swap.Section : null,
+            GroupSection=side==MatchdayVenue.Home && MatchdayPlanFor(id,game.Id)?.Place is { Released:null } place
+                ? place.Section : null
+        };
     }
 
     public MatchdaySequence StandSequence(OrganizationId id, FixtureId match, StandProgramme? rehearsal = null)

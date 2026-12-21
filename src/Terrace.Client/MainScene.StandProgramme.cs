@@ -94,8 +94,20 @@ public partial class MainScene
 
     private string StandGateText(StandGate? gate)
     {
-        if(gate is not { } entry || !entry.HasTicket && entry.Signatures==0) return "";
-        var visits=BiographyText($"Separate entries {entry.Independent}",$"Прошли отдельно {entry.Independent}");
+        if(gate is not { } entry || !entry.HasTicket && entry.Signatures==0 && entry.GroupSection==null) return "";
+        var visits=entry.HasTicket || entry.Signatures!=0
+            ? BiographyText($"Separate entries {entry.Independent}",$"Прошли отдельно {entry.Independent}") : "";
+        if(entry.IndividualSection!=null || entry.GroupSection!=null)
+        {
+            var sectors=new System.Collections.Generic.List<string>();
+            foreach(var end in Enum.GetValues<HomeSection>())
+                if(end==entry.IndividualSection || end==entry.GroupSection)
+                    sectors.Add($"{HomeEndName(end)} {entry.InSection(end)}");
+            if(entry.Unallocated>0)
+                sectors.Add(BiographyText($"No block recorded {entry.Unallocated}",$"Без сектора {entry.Unallocated}"));
+            visits=BiographyText($"Recorded entries {entry.KnownEntries}",$"Прошли по учёту {entry.KnownEntries}")
+                +"   ·   "+string.Join("   ·   ",sectors);
+        }
         if(entry.Signatures>0)
             visits+=BiographyText($"   ·   Boycott {entry.Protest} of {entry.Signatures} signatories",
                 $"   ·   Бойкот поддержали {entry.Protest} из {entry.Signatures} подписавшихся");
