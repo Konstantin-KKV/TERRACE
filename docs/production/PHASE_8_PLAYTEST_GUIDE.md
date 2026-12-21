@@ -604,3 +604,7 @@ Select different sections on separate copies of the same ticket. After kickoff i
 ### Read long names and listen
 
 Replay the two-venue flag journey in RU and EN at all three supported sizes. Check the full name in both venue receipts and the workshop controls. Play the private recording with ordinary listening equipment. Check that the exchange is distinct from the bed and that the pause leaves no song behind.
+
+### Move a set
+
+Mark two cuts under the alignment controls. Drag one by its middle, rotate the set, then undo. Lock one and confirm the set stays still. Clear the group to move just the selected cut.

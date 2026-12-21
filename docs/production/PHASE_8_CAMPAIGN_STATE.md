@@ -645,3 +645,7 @@ The registers have 169 implemented (104 scoped passes and 65 to recheck), 558 pa
 ## Through f67e4f0
 
 301 implemented (267 scoped passes and 34 to recheck), 488 partial and one blocked. 696 stored pairs with 5,158 native screenshots across builds. Plus three-size journeys and a 64.42 second native stereo movie. Next checkpoint a playable recovery and verify real group edits.
+
+## Through bb2bdc0
+
+303 implemented (272 scoped passes and 31 to recheck), 486 partial and one blocked. Linked movements and rotation, pin barriers, settled undo/redo and readable preview inscriptions verified. Next reconcile delivered goods and actual public displays.
