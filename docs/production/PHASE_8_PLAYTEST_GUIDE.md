@@ -668,3 +668,7 @@ Toggle the sector description, safe area and grid separately. Move a wide cut fr
 ### Card anchors
 
 Compare two separated flat runs to the centred sparse visitor cut. Look for actual occupied grips and empty gaps. Replay a hand flag before and after the main display and check that no card line persists.
+
+### Three payers
+
+As an independent artist compare the group, club and publisher on the same personal desk. Change the club emblem to left placement, submit and withdraw after feedback. In another campaign try colour on a publisher proof, then correct it and inspect the credit and payment after reload.

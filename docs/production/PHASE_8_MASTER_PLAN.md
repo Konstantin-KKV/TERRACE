@@ -791,3 +791,5 @@ V225 accepts P8-261 for the pilot cloth, cards and mosaic editors. Keep physical
 V226 closes P8-262 in the pilot lower and centre sectors. Wider venue layouts must declare separate real profiles.
 
 V227 preserves P8-223 while grounding flat card bays. Keep holder identity and camera projections separate from decorative crowd counts.
+
+V228 closes P8-276 for group, club and independent city publisher commissions. Preserve exact payer and beneficiary in exhibition histories.
