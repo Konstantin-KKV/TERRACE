@@ -310,3 +310,4 @@ This history records exact implementation revisions in subsequent evidence commi
 | 8f15891 | [V220 projected letters](../qa/PHASE_8_SIGHTLINES.md) | 46 focused, 8 native and 3 measured launches |
 | a5c6d0b | [V221 print terms](../qa/PHASE_8_STOP_TERMS.md) | 52 focused, 19 observer and 8 native passes |
 | d9b5b6f | [V222 duty](../qa/PHASE_8_MAKER_DUTY.md) | 108 focused, 4 native and 2 targeted reruns |
+| a5bf947 | [V223 away edition](../qa/PHASE_8_VENUE_EDITION.md) | 96 focused checks and 4 native passes |

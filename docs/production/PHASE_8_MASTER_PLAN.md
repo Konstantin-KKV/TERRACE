@@ -781,3 +781,5 @@ V220 closes P8-265/267 for rehearsal in the pilot renderer. Preserve the letter 
 V221 closes P8-271 for pilot workshop goods. Keep P8-274 open for real schedule changes and money after a delay.
 
 V222 accepts P8-273–275 within the local goods lifecycle. Matchday duties now alter real schedules while static proofs, payments and older inventory remain independent.
+
+V223 closes P8-268 for future visitor fixtures. Extend historical attribution through deeper branch chains separately from recording a venue.

@@ -648,3 +648,7 @@ Switch a six-scarf proof to deposit. Compare costs. Settle from headquarters or 
 ### Two duties for the same person
 
 Book a six-metre banner on 10 July. Pay for six large scarves on 8 July using one of its two carriers. Check the warning, cross matchday, inspect the postponement and follow the debit to the original due date. Load the next morning, then advance through delivery. Contrast a booking with too few actual carriers.
+
+### Away artwork
+
+Save a named drawing, select an away rehearsal, fit it to the crew and review. Give the copy a unique name. Load again and inspect both projects, their source credits, usage and venue. Confirm no fare or print payment.

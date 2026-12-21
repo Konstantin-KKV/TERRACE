@@ -689,3 +689,7 @@ The registers have 169 implemented (104 scoped passes and 65 to recheck), 558 pa
 ## Through d9b5b6f
 
 318 implemented (289 scoped passes and 29 to recheck), 471 partial and one blocked. Next retain immutable origins on a free away adaptation and test non-member proposals.
+
+## Through a5bf947
+
+319 implemented (290 scoped passes and 29 to recheck), 470 partial and one blocked. Next artist pitches, format selection and surface bounds.
