@@ -85,6 +85,9 @@ func run() -> void:
     if not check(marks.item_count==4 and marks.is_visible_in_tree(),"Local workshop library missing"):return
     if not await option_key("design-motif",1):return
     if not check(marks.get_item_metadata(1)=="symbol/quay-01" and marks.get_item_icon(1)!=null,"Historic print missing"):return
+    if OS.get_cmdline_user_args().has("--ink-guard"):
+        await check_motif_inks()
+        return
     if not await click("design-motif-add",true) or not await capture("02-workshop.png"):return
     if OS.get_cmdline_user_args().has("--hearing"):
         await review_print()
@@ -116,6 +119,67 @@ func run() -> void:
     if not await click("read-annual",true) or not await capture("04-yearbook.png"):return
     if not check(named_control("symbol-yearbook-cover").get_meta("plate")=="symbol/inland-01","Wrong book"):return
     print("GODOT SYMBOLS PASS ",choose("EN","RU")," ",root.size," dated country, union, regional artwork, private covers and reload")
+    root.close_requested.emit()
+
+func check_motif_inks() -> void:
+    # Save a white and a blue single-ink swatch, then try them on the red/white quay.
+    for i in 2:
+        if not await click("design-cut-disc",true):return
+        var ink := named_control("design-ink") as OptionButton
+        if i==0 and not await option_key("design-ink",1-ink.selected):return
+        if not check(ink.selected==(1 if i==0 else 3),"Unexpected source colour"):return
+        var field := named_control("design-layer-name") as LineEdit
+        field.grab_focus()
+        await process_frame
+        await type_query(root,"Snow" if i==0 else "Sea")
+        await key_in(root,KEY_ENTER)
+    if not await click("design-save",true):return
+    var source := await read_pointer_save()
+    if not check(source.get("StandDesigns",[]).size()==1,"Swatches were not saved"):return
+    var marks := named_control("design-motif") as OptionButton
+    if marks.selected!=1 and not await option_key("design-motif",1-marks.selected):return
+    if not await click("design-motif-add",true):return
+    var layers := named_control("design-layers") as ItemList
+    if not check(layers.item_count==3 and layers.get_item_icon(2)!=null,"Missing target plate"):return
+    var before := hash(layers.get_item_icon(2).get_image().get_data())
+    var price := named_control("workshop-cut-price") as Label
+    var quote := price.text
+    var drawer := named_control("design-ink-presets") as FoldableContainer
+    drawer.grab_focus()
+    if drawer.folded:await key_in(root,KEY_ENTER)
+    for i in 5:await process_frame
+    var recipes := named_control("design-ink-sources") as OptionButton
+    if not check(recipes.item_count==2 and recipes.selected==0,"Missing saved recipes"):return
+    recipes.grab_focus()
+    for i in 6:await process_frame
+    var apply := named_control("design-ink-apply") as Button
+    var note := named_control("design-ink-description") as Label
+    var warning := choose("two different colours","два разных цвета")
+    if not check(apply.disabled and note.text.contains(warning) and apply.tooltip_text.contains(warning),
+        "No collision warning for the white preset"):return
+    if not await capture("02-ink-guard.png"):return
+    # A late callback must recheck the selected plate even if the UI already disabled Apply.
+    apply.pressed.emit()
+    await process_frame
+    if not check(layers.get_item_icon(2)!=null and hash(layers.get_item_icon(2).get_image().get_data())==before and
+        price.text==quote,"Blocked transfer altered the plate or quote"):return
+    if not await option_key("design-ink-sources",1) or not await click("design-ink-apply",true):return
+    if not check(layers.get_item_icon(2)!=null and hash(layers.get_item_icon(2).get_image().get_data())!=before,
+        "Blue ink did not reach the motif"):return
+    if not await click("design-layer-undo",true):return
+    if not check(hash(layers.get_item_icon(2).get_image().get_data())==before,"Undo changed the original"):return
+    if not await click("design-layer-redo",true) or not await click("design-save",true):return
+    var saved := await read_pointer_save()
+    var revisions: Array = saved.StandDesigns[0].Revisions
+    if not check(revisions.size()==2 and revisions[0]==source.StandDesigns[0].Revisions[0] and
+        saved.Transactions==source.Transactions,"Prior artwork or charges changed"):return
+    var layer: Dictionary = revisions[1].Layers[2]
+    if not check(layer.StencilId=="symbol/quay-01" and layer.Colour==3 and layer.SecondaryColour==1,
+        "The saved plate lost its origin or contrast"):return
+    if not await click("campaign-load-command",true):return
+    var replay := await read_pointer_save()
+    if not check(replay.StandDesigns==saved.StandDesigns,"Reopened artwork changed"):return
+    print("GODOT MOTIF INKS PASS ",choose("EN","RU")," ",root.size)
     root.close_requested.emit()
 
 func review_print() -> void:

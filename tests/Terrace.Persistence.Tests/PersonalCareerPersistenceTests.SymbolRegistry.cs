@@ -80,6 +80,57 @@ public sealed partial class PersonalCareerPersistenceTests
         Assert.False(blocked.Local);
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void SymbolRegistry_ink_collision_leaves_the_paid_plate_intact_and_allows_a_different_recipe(bool twoInks)
+    {
+        var owner = RegionalCircuitCampaign.CustomsHouseStand;
+        var world = CircuitStarts.Create(99,false,owner);
+        var sim = CampaignSimulator.ForLivePilot(world);
+        var plate = SymbolRegistry.Resolve("symbol/quay-01")!.Layer(Guid.NewGuid());
+        var drawing = sim.SaveStandDesign(owner,null,"The landing",StandSurface.LowerId,[plate]);
+        var home = world.Organizations[owner].ClubId;
+        var match = world.Fixtures.Where(f=>f.HomeClubId==home && f.Date>world.CurrentDate.AddDays(5))
+            .OrderBy(f=>f.Date).First();
+        var paid = sim.ConfirmChoreography(owner,match.Id,StandDesignCatalog.LayoutIdFor(drawing.Id,1));
+        var swatch = new DesignElement(DesignElementKind.Cards,0,0,2,4,DesignColour.White,DesignMaterial.Card)
+        {
+            LayerId=Guid.NewGuid(),LayerName="Бумага",TransparencyPercent=25,
+            SecondaryColour=twoInks ? DesignColour.White : null
+        };
+        var blue = swatch with { LayerId=Guid.NewGuid(), LayerName="Sea", Colour=DesignColour.Blue, Column=5 };
+        sim.SaveStandDesign(owner,null,"Inks",StandSurface.LowerId,[swatch,blue]);
+        var restored = CoastsLoad(world);
+        var play = CampaignSimulator.ForLivePilot(restored);
+        var ink = WorkshopInk.Available(owner,restored.StandDesigns).ToArray();
+        var white = Assert.Single(ink,i=>i.Cut==swatch.LayerId);
+        var cut = play.GetStandDesign(drawing.Id).Latest.Layers.Single();
+        Assert.Equal(plate,cut);
+        var debits = restored.Transactions.ToArray();
+        var records = restored.History.ToArray();
+        Assert.False(white.TryTransfer(cut,out var rejected));
+        Assert.Same(cut,rejected);
+        Assert.Same(cut,white.Transfer(cut));
+        Assert.True(white.TryTransfer(cut with { StencilId="stripes-v1" },out var plain));
+        Assert.Equal(DesignColour.White,plain.Colour);
+        Assert.Equal(DesignColour.White,plain.SecondaryColour);
+        Assert.NotNull(play.StandDesignUnavailableReason(owner,drawing.Id,drawing.Name,StandSurface.LowerId,
+            [cut with { Colour=DesignColour.White }]));
+        Assert.Equal(records,restored.History);
+        Assert.True(Assert.Single(ink,i=>i.Cut==blue.LayerId).TryTransfer(cut,out var changed));
+        Assert.Equal(cut with { Colour=DesignColour.Blue,TransparencyPercent=25 },changed);
+        play.SaveStandDesign(owner,drawing.Id,drawing.Name,StandSurface.LowerId,[changed]);
+        var saved = CoastsLoad(restored);
+        var revisions = saved.StandDesigns.Single(d=>d.Id==drawing.Id).Revisions;
+        Assert.Equal(new[]{plate,changed},revisions.Select(r=>r.Layers.Single()).ToArray());
+        var order = Assert.Single(saved.Choreographies,c=>c.Design?.DesignId==drawing.Id);
+        Assert.Equal(1,order.Design!.Revision);
+        Assert.Equal(paid.TransactionId,order.TransactionId);
+        Assert.Equal(paid.Pattern,order.Pattern);
+        Assert.Equal(debits,saved.Transactions);
+    }
+
     [Fact]
     public void SymbolRegistry_replays_a_paid_historic_plate_after_revision_and_change_of_flag()
     {

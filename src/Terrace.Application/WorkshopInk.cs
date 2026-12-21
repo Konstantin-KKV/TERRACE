@@ -25,10 +25,20 @@ public sealed record WorkshopInk(OrganizationId Owner, StandDesignId Design, str
 
     // Keep an existing second ink if the chosen recipe has only one. A text glyph
     // or fabric cut never acquires an unsupported second colour.
-    public DesignElement Transfer(DesignElement target) => target with
+    public DesignElement Transfer(DesignElement target) =>
+        TryTransfer(target, out var cut) ? cut : target;
+
+    public bool TryTransfer(DesignElement target, out DesignElement result)
     {
-        Colour = Colour,
-        SecondaryColour = TwoInks(target) ? Accent ?? target.SecondaryColour : target.SecondaryColour,
-        TransparencyPercent = Transparency
-    };
+        var accent = TwoInks(target) ? Accent ?? target.SecondaryColour : target.SecondaryColour;
+        // A registered plate needs two distinct inks even if this recipe only
+        // supplies one. Plain cards and flags may intentionally be monochrome.
+        if (SymbolRegistry.Resolve(target.StencilId) != null && (accent == null || Colour == accent))
+        {
+            result = target;
+            return false;
+        }
+        result = target with { Colour = Colour, SecondaryColour = accent, TransparencyPercent = Transparency };
+        return true;
+    }
 }

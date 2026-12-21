@@ -28,17 +28,22 @@ public partial class MainScene
         IReadOnlyList<StandDesign> designs = Array.Empty<StandDesign>();
         WorkshopInk[] available = Array.Empty<WorkshopInk>();
         WorkshopInk Chosen() => picker.Selected < 0 || picker.Selected >= available.Length ? null : available[picker.Selected];
-        DesignElement Proposed()
+        DesignElement Proposed(out bool colourConflict)
         {
+            colourConflict = false;
             if (!HasSelectedLayer || CutLocked(_selectedLayer) || Chosen() is not { } recipe ||
                 recipe.Owner != GetSelectedOrganization().Id) return null;
             var before = _draftLayers[_selectedLayer];
-            var after = recipe.Transfer(before);
+            if (!recipe.TryTransfer(before, out var after))
+            {
+                colourConflict = true;
+                return null;
+            }
             return after == before ? null : after;
         }
         var apply = AddButton(line,BiographyText("Apply","Применить"),() =>
         {
-            if (Proposed() is not { } cut || Chosen() is not { } recipe) return;
+            if (Proposed(out _) is not { } cut || Chosen() is not { } recipe) return;
             var source = _simulator.GetStandDesign(recipe.Design);
             if (source.OwnerId != recipe.Owner || source.Latest.Number != recipe.Revision) return;
             RecordLayerEdit("edit");
@@ -58,8 +63,11 @@ public partial class MainScene
                     "Назовите слой и сохраните эскиз. Его цвета и заполнение появятся здесь.");
                 return;
             }
+            var proposed = Proposed(out bool colourConflict);
             var reason = !HasSelectedLayer ? WorkshopUi("select-layer-first") : CutLocked(_selectedLayer) ? LockedReason :
-                Proposed() != null ? null : BiographyText("Already applied.","Уже применено.");
+                colourConflict ? BiographyText("This motif needs two different colours. Choose another preset.",
+                    "Для мотива нужны два разных цвета. Выберите другую палитру.") :
+                proposed != null ? null : BiographyText("Already applied.","Уже применено.");
             SetAvailability(apply,reason);
             var pair = ink.Accent is { } accent ? WorkshopColour(ink.Colour) + " / " + WorkshopColour(accent) : WorkshopColour(ink.Colour);
             var single = HasSelectedLayer && !UsesSecondColour(_draftLayers[_selectedLayer].Kind) && ink.Accent != null;
