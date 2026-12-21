@@ -178,3 +178,4 @@ One fictional pilot has a fully signed cultural and civic print comparison. Othe
 - The first welcome note layout and upward navigation failed in paired287. Both fixed and covered by paired288. Other-end meetings remain a separate check.
 - Meetings are planned before kickoff. No event time or half-time score is inferred from a final result. Personal playback remains a distinct check.
 - Second-open Escape fixed for embedded windows in paired291. The end shown to an independent ticket holder is an observed end, not a reconstruction of a specific seat.
+- Partial receipt was absent from the first matrix because the shortfall route skipped the ledger journey. project358 now exports all eight final receipts.

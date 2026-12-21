@@ -581,3 +581,7 @@ The registers have 169 implemented (104 scoped passes and 65 to recheck), 558 pa
 ## Through bbf3bdf
 
 284 implemented (243 scoped passes and 41 to recheck), 505 partial and one blocked. Step356 passed 30 focused and 18 observer checks. 14 native routes passed, full solution regression in progress. Extend design-to-archive checks for absent holders and manual withdrawal. Link private notes to actual match moments.
+
+## Through 4db3a80
+
+286 implemented (246 scoped passes and 40 to recheck), 503 partial and one blocked. Step356 full regression passed all 1,896 tests. The four-outcome workshop matrix passed eight native routes with 198 captures. Next close source-linked personal pages.

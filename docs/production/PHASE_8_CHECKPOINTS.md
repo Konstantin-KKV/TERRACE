@@ -283,3 +283,4 @@ This history records exact implementation revisions in subsequent evidence commi
 | 1d9fcfa | [Welcome desk](../qa/PHASE_8_WELCOME_DESK.md) | 15 targeted, 423 simulation, 18 observers, ten native runs |
 | 6b48f07 | [Home end kiosk](../qa/PHASE_8_INTERVAL.md) | 26 focused cases, 18 observers, 10 native passes |
 | bbf3bdf | [My match](../qa/PHASE_8_PERSONAL_STAND.md) | 30 focused cases, 18 observers, 14 native routes, 12 personal reviews |
+| 4db3a80 | [Four paid outcomes](../qa/PHASE_8_PROJECT_OUTCOMES.md) | 8 native journeys, 198 captures, 8 reconciled receipts |

@@ -540,3 +540,7 @@ Select a member on the paid home post. Reload and play on with the group, with a
 ### Follow the same match through the journal
 
 On My path → Matches select an attended ticket and open Watch my match. Step through entry, display, interval and the response. Return, reopen with Space and use Escape. Confirm the same row and button have focus. Check that the closed match never offers a new invitation.
+
+### Follow the first draft after a second revision
+
+Pay for revision one. Compare a 20-card order with two people, a 30-card order with only two, the first order after a Fan ID change and a voluntary withdrawal. Inspect the material lot, deployed picture, cause and both receipts after reload.

@@ -727,3 +727,5 @@ V195 adds volunteer service to the existing matchday jobs. P8-193 and P8-413 pas
 V196 connects P8-405 and P8-406 from a home appointment to private relationship history. Next let the supporter revisit these exact moments without leaving personal mode.
 
 V197 connects the private matchday sequence to the same recorded stage as the group. Next exercise real design failures under P8-232 and P8-419. Then connect the stamp, memory and its source under P8-415.
+
+V198 verifies P8-232, P8-416 and P8-419 for the edited home project, including absence and withdrawal. Next keep match records distinct from personal testimony.
