@@ -23,7 +23,7 @@ public partial class MainScene
             _linkedCuts.Count != 0 || _lockedCuts.Count != 0) return false;
         return _editedDesign is { } id
             ? SavedStandMatchesDraft(_simulator.GetStandDesign(id))
-            : _draftLayers.Count == 0 && _designName.Text.Length == 0;
+            : _draftLayers.Count == 0 && _designName.Text.Length == 0 && DraftAuthor()==null;
     }
 
     private void BuildDraftRecovery(Container parent)
@@ -71,6 +71,7 @@ public partial class MainScene
         if (!_recoverDraft.Visible || !WorkbenchClean() || _lastCheckpoint is not { } copy || DraftOwner() != copy.Origin ||
             (_editedDesign != null && copy.Title != _designName.Text)) return;
         SetDraftField(_designSector,copy.Sector);
+        if (_editedDesign==null) FillDraftAuthors(GetSelectedOrganization(),copy.Signatory);
         _designName.Text = copy.Title;
         _draftLayers.Clear();
         _draftLayers.AddRange(copy.Layers);
@@ -93,7 +94,7 @@ public partial class MainScene
             .Where(item => item.LayerId is Guid id && marked.Contains(id))
             .Select(item => item.LayerId.Value).ToArray();
         var copy = new WorkshopDraft(DraftOwner(),_world.CurrentDate,_designName.Text,DraftField(_designSector),
-            _draftLayers.ToArray(),_selectedLayer,Marks(_lockedCuts),Marks(_linkedCuts));
+            _draftLayers.ToArray(),_selectedLayer,Marks(_lockedCuts),Marks(_linkedCuts)) { Signatory = DraftAuthor()?.Value };
         if (_lastCheckpoint != null && copy.SameContent(_lastCheckpoint)) return;
         try
         {

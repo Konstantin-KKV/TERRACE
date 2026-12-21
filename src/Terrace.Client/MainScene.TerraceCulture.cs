@@ -8,6 +8,21 @@ using Terrace.Simulation;
 public partial class MainScene
 {
     private OptionButton _designPicker = null!;
+    private OptionButton _designAuthor = null!;
+
+    private CharacterId? DraftAuthor() => _editedDesign == null &&
+        Guid.TryParse(DraftField(_designAuthor),out var author) ? new CharacterId(author) : null;
+
+    private void FillDraftAuthors(Organization owner, Guid? selected)
+    {
+        var list = owner.Members.Where(p=>WorldState.IsCurrentMember(p.Value))
+            .OrderBy(p=>CharacterName(p.Key),StringComparer.Ordinal)
+            .Select(p=>(CharacterName(p.Key),p.Key.Value.ToString())).ToList();
+        list.Insert(0,(BiographyText("Group credit","От группы"),string.Empty));
+        if (selected is { } id && list.All(p=>p.Item2!=id.ToString()))
+            list.Add((BiographyText("Choose a new artist","Выберите автора"),id.ToString()));
+        Fill(_designAuthor,list,selected?.ToString() ?? string.Empty);
+    }
     private OptionButton _designSector = null!;
     private LineEdit _designName = null!;
     private Label _workshopTreasury;
@@ -442,6 +457,14 @@ public partial class MainScene
         _designName.SizeFlagsHorizontal = SizeFlags.ExpandFill;
         _designName.SizeFlagsStretchRatio = .42f;
         order.MoveChild(_designName, 4);
+        _designAuthor = new OptionButton { Name="design-author", ClipText=true, FitToLongestItem=false,
+            CustomMinimumSize=new Vector2(192,44), AccessibilityName=BiographyText("Original artist","Автор оригинала"),
+            TooltipText=BiographyText("Credit the group or a current member on the first edition. Later revisions keep this credit.",
+                "Укажите группу или участника как автора оригинала. Подпись сохранится при следующих правках.") };
+        _designAuthor.AddThemeFontSizeOverride("font_size",18);
+        order.AddChild(_designAuthor);
+        order.MoveChild(_designAuthor,5);
+        _designAuthor.ItemSelected += _ => ShowDesign();
         _designName.AddThemeColorOverride("font_color", TerraceDesign.Text);
         _designName.AddThemeColorOverride("font_uneditable_color", TerraceDesign.Muted);
         _designName.AddThemeColorOverride("font_placeholder_color", TerraceDesign.Muted);
@@ -849,6 +872,7 @@ public partial class MainScene
         Fill(_designPicker, new[] { (WorkshopUi("new-design"), string.Empty) }.Concat(designs.Select(item => (item.Name, item.Id.Value.ToString()))),
             _editedDesign?.Value.ToString() ?? string.Empty);
         var upcoming = _simulator.UpcomingMatchdays(organization.Id);
+        FillDraftAuthors(organization,DraftAuthor()?.Value);
         RefreshDesignFor(upcoming);
 
         var maker = DraftField(_bannerMaker);
@@ -883,6 +907,7 @@ public partial class MainScene
         _linkedCuts.Clear();
         _lockedCuts.Clear();
         _editedDesign = null;
+        if (_designAuthor.ItemCount>0) _designAuthor.Select(0);
         _selectedLayer = -1;
         _draftLayers.Clear();
         ClearLayerHistory();
@@ -1044,7 +1069,12 @@ public partial class MainScene
         RefreshPrintDate(quote, organization, fixture, upcoming, roster?.Count);
         var lines = WorkOrderLines(organization, sectorId, quote, fixture, roster?.Count ?? 0);
         lines.AddRange(quote.Problems.Select(WorkshopDesignReason));
-        var saveReason = WorkshopDesignReason(_simulator.StandDesignUnavailableReason(organization.Id, _editedDesign, _designName.Text, sectorId, _draftLayers));
+        _designAuthor.Visible = !_editedDesign.HasValue;
+        var author = DraftAuthor();
+        var saveReason = author is { } artist && (!organization.Members.TryGetValue(artist,out var member) ||
+            !WorldState.IsCurrentMember(member)) ? BiographyText("Choose a current member to sign the drawing.",
+                "Выберите действующего участника для подписи.") :
+            WorkshopDesignReason(_simulator.StandDesignUnavailableReason(organization.Id, _editedDesign, _designName.Text, sectorId, _draftLayers, author));
         if (saveReason is not null && !lines.Contains(saveReason)
             && (_editedDesign is not { } savedDesign || !SavedStandMatchesDraft(_simulator.GetStandDesign(savedDesign))))
             lines.Add(saveReason);
@@ -1070,7 +1100,7 @@ public partial class MainScene
     {
         var organization = GetSelectedOrganization();
         var origin = DraftOwner();
-        _simulator.Execute(new SaveStandDesignCommand(organization.Id, _editedDesign, _designName.Text, DraftField(_designSector), _draftLayers.ToArray(), null));
+        _simulator.Execute(new SaveStandDesignCommand(organization.Id, _editedDesign, _designName.Text, DraftField(_designSector), _draftLayers.ToArray(), DraftAuthor()));
         RetireCheckpoint(origin);
         ClearLayerHistory();
         _editedDesign ??= _simulator.StandDesignsOf(organization.Id).Last().Id;

@@ -41,6 +41,23 @@ public sealed class WorkshopProjectTests
     }
 
     [Fact]
+    public void First_save_and_filed_original_preserve_the_member_credit_without_signing_a_derivative()
+    {
+        var (world, sim, owner, proof)=Start();
+        var drawing=sim.CopyDrawing(owner,"Rail",null,0,StandSurface.LowerId,[Stripe],proof.Maker);
+        Assert.Equal(proof.Maker,drawing.DesignerId);
+        Assert.Throws<InvalidOperationException>(()=>sim.CopyDrawing(owner,"Relabel",drawing.Id,1,author:proof.Maker));
+        world.Organizations[owner].Members[proof.Maker]=MembershipStatus.FormerMember;
+        Assert.Throws<InvalidOperationException>(()=>sim.CopyDrawing(owner,"Late",null,0,StandSurface.LowerId,[Stripe],proof.Maker));
+        var amended=sim.SaveStandDesign(owner,drawing.Id,drawing.Name,StandSurface.LowerId,[Stripe with { Column=1 }]);
+        var copy=sim.CopyDrawing(owner,"Copy",amended.Id,1);
+        var loaded=Reload(world);
+        Assert.Equal(proof.Maker,loaded.StandDesigns.Single(d=>d.Id==drawing.Id).DesignerId);
+        Assert.Equal(proof.Maker,loaded.StandDesigns.Single(d=>d.Id==copy.Id).DesignerId);
+        Assert.Empty(loaded.GoodsRuns);
+    }
+
+    [Fact]
     public void Branches_preserve_paid_art_and_unpublished_changes()
     {
         var (world, sim, owner, proof) = Start();

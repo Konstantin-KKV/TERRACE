@@ -7,6 +7,19 @@ public sealed class WorkshopDraftTests
 {
     private readonly string _folder = Path.Combine(AppContext.BaseDirectory,"WorkshopDraftTests",Guid.NewGuid().ToString("N"));
 
+    [Fact]
+    public void Unsaved_credit_roundtrips_but_cannot_replace_the_artist_of_an_existing_project()
+    {
+        var revision = Draft();
+        var blank = revision with { Origin = revision.Origin with { Design = null, Revision = 0 } };
+        var signed = blank with { Signatory = Guid.NewGuid() };
+        Assert.False(signed.SameContent(blank));
+        Assert.True(signed.Checkpoint(_folder));
+        Assert.False((revision with { Signatory = signed.Signatory }).Checkpoint(_folder));
+        Assert.False((blank with { Signatory = Guid.Empty }).Checkpoint(_folder));
+        Assert.True(signed.SameContent(WorkshopDraft.Read(_folder,blank.Origin)!));
+    }
+
     private static WorkshopDraft Draft()
     {
         var owner = new WorkshopOrigin(1,438,Guid.NewGuid(),Guid.NewGuid(),2);

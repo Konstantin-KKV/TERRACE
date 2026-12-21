@@ -14,12 +14,16 @@ public sealed record WorkshopOrigin(int Slot, int Seed, Guid Organization, Guid?
 public sealed record WorkshopDraft(WorkshopOrigin Origin, DateOnly EditedOn, string Title, string Sector,
     DesignElement[] Layers, int Selected, Guid[] Locked, Guid[] Linked)
 {
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public Guid? Signatory { get; init; }
+
     private sealed record Envelope(int Version, WorkshopDraft? Content);
     private const int SizeLimit = 64 * 1024;
 
     private bool Valid()
     {
-        if (Origin is not { Slot: > 0 } || Origin.Organization == Guid.Empty || EditedOn == default ||
+        if (Origin is not { Slot: > 0 } || Signatory == Guid.Empty || Signatory.HasValue && Origin.Design.HasValue ||
+            Origin.Organization == Guid.Empty || EditedOn == default ||
             (Origin.Design == null ? Origin.Revision != 0 : Origin.Design == Guid.Empty || Origin.Revision <= 0) ||
             Title is not { Length: <= StandDesignCatalog.MaximumNameLength } || Title.Any(char.IsControl) ||
             Layers is not { Length: > 0 and <= StandDesignCatalog.MaximumLayers } ||
@@ -34,7 +38,7 @@ public sealed record WorkshopDraft(WorkshopOrigin Origin, DateOnly EditedOn, str
         return Subset(Locked) && Subset(Linked);
     }
 
-    public bool SameContent(WorkshopDraft other) => Origin == other.Origin && Title == other.Title &&
+    public bool SameContent(WorkshopDraft other) => Origin == other.Origin && Title == other.Title && Signatory == other.Signatory &&
         Sector == other.Sector && Selected == other.Selected && Layers.SequenceEqual(other.Layers) &&
         Locked.SequenceEqual(other.Locked) && Linked.SequenceEqual(other.Linked);
 

@@ -43,6 +43,13 @@ func exercise() -> void:
     var baseline := await snapshot()
     if not need(not baseline.is_empty(),"No baseline") or not await use("nav-culture"):return
     if not need(not named("design-recover").visible,"Unexpected recovery in fresh campaign"):return
+    var signer := named("design-author") as OptionButton
+    if not need(signer.is_visible_in_tree() and signer.item_count>1 and signer.selected==0,
+        "Expected an unsigned drawing and at least one active member"):return
+    signer.select(1)
+    signer.item_selected.emit(1)
+    var artist := gid(signer.get_item_metadata(1))
+    if not need(not artist.is_empty(),"Missing draft author"):return
     var title := local("Visitors from the North","Гости с северной трибуны")
     var input := named("design-name-input") as LineEdit
     input.text = title
@@ -62,6 +69,8 @@ func exercise() -> void:
         "Expected an offer with a blank studio"):return
     if not await shot("02-offer") or not await pointer_action(offer):return
     for i in 3:await process_frame
+    signer = named("design-author") as OptionButton
+    if not need(gid(signer.get_item_metadata(signer.selected))==artist,"Restored drawing lost its signature"):return
     if not need(impression()==draft and not offer.visible,"Recovered cuts, marks, title or quote changed"):return
     if not need(await snapshot()==baseline,"Draft recovery mutated the campaign") or not await shot("03-recovered"):return
     for index in [0 if ru else 1,1 if ru else 0]:
@@ -70,13 +79,15 @@ func exercise() -> void:
         language.select(index)
         language.item_selected.emit(index)
         for i in 6:await process_frame
+        signer = named("design-author") as OptionButton
+        if not need(gid(signer.get_item_metadata(signer.selected))==artist,"Language change reassigned the original"):return
         if not need((named("design-name-input") as LineEdit).text==title and (named("design-layer-remove") as Button).disabled,
             "Live language change lost the draft"):return
     if not need(impression()==draft,"Workshop state drifted after changing language"):return
     if not await use("design-lock") or not await use("design-save"):return
     if not await use("workshop-review-saved-design") or not await use("matchday-choreography-commit"):return
     var paid := await snapshot()
-    if not need(paid.StandDesigns.size()==1 and paid.Choreographies.size()==1 and paid.Transactions.size()==baseline.Transactions.size()+1,
+    if not need(paid.StandDesigns.size()==1 and gid(paid.StandDesigns[0].DesignerId)==artist and paid.Choreographies.size()==1 and paid.Transactions.size()==baseline.Transactions.size()+1,
         "Original revision or payment missing"):return
     if not await use("nav-culture") or not await use("design-cut-disc"):return
     await move_cut(3)
@@ -93,7 +104,8 @@ func exercise() -> void:
     if not need(impression()==revision,"Revision preview changed") or not need(await snapshot()==paid,"Revision recovery changed a paid order"):return
     if not await use("design-save"):return
     var saved := await snapshot()
-    if not need(saved.StandDesigns[0].Revisions.size()==2 and saved.StandDesigns[0].Revisions[0]==paid.StandDesigns[0].Revisions[0] and
+    if not need(gid(saved.StandDesigns[0].DesignerId)==artist and not named("design-author").is_visible_in_tree() and
+        saved.StandDesigns[0].Revisions.size()==2 and saved.StandDesigns[0].Revisions[0]==paid.StandDesigns[0].Revisions[0] and
         saved.Choreographies==paid.Choreographies and saved.Transactions==paid.Transactions,
         "Recovery replaced the first revision or changed a settled order"):return
     if not await shot("05-new-revision") or not await restore() or not await select_revision(title):return

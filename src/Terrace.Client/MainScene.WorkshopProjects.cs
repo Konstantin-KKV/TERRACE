@@ -311,7 +311,7 @@ public partial class MainScene
             {
                 var origin = DraftOwner();
                 var result = _simulator.CopyDrawing(owner,name.Text.Trim(),_editedDesign,number,
-                    DraftField(_designSector),_draftLayers.ToArray());
+                    DraftField(_designSector),_draftLayers.ToArray(),DraftAuthor());
                 RetireCheckpoint(origin);
                 ClearLayerHistory();
                 _editedDesign = result.Id;

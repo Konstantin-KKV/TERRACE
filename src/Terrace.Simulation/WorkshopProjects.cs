@@ -22,20 +22,20 @@ public sealed partial class CampaignSimulator
     /// <summary>A fork saves the live workbench. A duplicate reads only the referenced original,
     /// including the original artist's credit even if they have since left.</summary>
     public StandDesign CopyDrawing(OrganizationId owner, string name, StandDesignId? parent, int revision,
-        string? sector = null, IReadOnlyList<DesignElement>? workbench = null)
+        string? sector = null, IReadOnlyList<DesignElement>? workbench = null, CharacterId? author = null)
     {
         CheckWorkshop(owner, name);
         var original = _world.StandDesigns.SingleOrDefault(d => d.OwnerId == owner && d.Id == parent);
         var source = original?.Revisions.SingleOrDefault(r => r.Number == revision);
         bool duplicate = workbench == null;
-        if (parent != null && source == null || duplicate && (source == null || sector != null) ||
+        if (parent != null && (source == null || author != null) || duplicate && (source == null || sector != null) ||
             !duplicate && (sector == null || revision != (original?.Latest.Number ?? 0)))
             throw new InvalidOperationException("Choose the saved revision or refresh your workbench.");
         var target = sector ?? source!.SectorId;
         var layers = workbench ?? source!.Layers;
-        if (StandDesignUnavailableReason(owner,null,name,target,layers) is { } reason)
+        if (StandDesignUnavailableReason(owner,null,name,target,layers,author) is { } reason)
             throw new InvalidOperationException(reason);
-        var child = WriteStandDesign(owner,null,name,target,layers,duplicate ? original!.DesignerId : null,duplicate ? source : null);
+        var child = WriteStandDesign(owner,null,name,target,layers,duplicate ? original!.DesignerId : author,duplicate ? source : null);
         RegisterProject(new(child.Id.Value,owner,false,1,name,_world.CurrentDate,
             duplicate ? ProjectAction.Duplicate : ProjectAction.SaveAs,source?.HistoryId));
         return child;
