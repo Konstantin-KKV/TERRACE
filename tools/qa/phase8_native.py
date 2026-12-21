@@ -236,6 +236,7 @@ CASES = {
     "replacement": ("scarf","REPLACEMENT",["--failed-replacement"]),
     "cuts": ("cuts","CUTS",[]),
     "flags": ("flags","FLAGS",[]),
+    "longflag": ("flags","LONG FLAG",["--long-labels"]),
     "worn": ("scarf", "SCARF", []),
     "patch": ("workshop_goods", "LOCAL GOODS", []),
     "jacket": ("workshop_goods", "LOCAL JACKET", ["--jacket"]),
@@ -659,6 +660,8 @@ PROOFS = {
         ["01-proof","01a-replacement","01b-deadline","01c-credit","02-delivery","03-owner","04-paid","05-packed","06-worn","07-passport","08-counter"]),
     "cuts": (["CUTS PASS {lang} {size} copies=3 revisions=2 paid=54 booked=1 raised=1 reload=2"],
         ["01-original","02-copy","03-revision","04-unlinked","05-forecast","06-raised","07-reloaded"]),
+    "longflag": (["LONG FLAG PASS {lang} {size} made=12 home=1 away=1 condition=78 reload=2"],
+        ["01-flag","02-forecast","03-home","04-rail","05-away","06-reloaded"]),
     "flags": (["FLAGS PASS {lang} {size} made=12 home=1 away=1 condition=78 reload=2"],
         ["01-flag","02-forecast","03-home","04-rail","05-away","06-reloaded"]),
     "worn": (["SCARF PASS {lang} {size} made=19 sale=13 ticket=22 stock=0 worn=1 reload=2"],
@@ -1202,6 +1205,8 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--godot", default=os.environ.get("GODOT_BIN") or shutil.which("godot"))
     parser.add_argument("--language", choices=["ru","en","both"], default="both")
+    parser.add_argument("--resolution", choices=["1280x720","1920x1080","2560x1440"],
+                        help="Use the same native size for all selected languages.")
     parser.add_argument("--supervised-slot", type=Path, help="Supervised.json from HarbourBudget with TERRACE_QA_CUP_DUES_OUT")
     parser.add_argument("--localroom-slot", type=Path, help="SelfGoverning.json from HarbourBudget with TERRACE_QA_CUP_DUES_OUT")
     parser.add_argument("--reading-slot", type=Path, help="Synthetic reading-room.json from TERRACE_QA_MILLHAVEN_OUT")
@@ -1292,6 +1297,8 @@ def main():
         for lang,size in SIZES.items():
             if args.language not in ("both",lang):
                 continue
+            if args.resolution:
+                size = tuple(map(int,args.resolution.split("x")))
             resolution = "%dx%d"%size
             for case in dict.fromkeys(selected):
                 script,_,switches = CASES[case]

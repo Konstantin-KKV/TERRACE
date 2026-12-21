@@ -2,6 +2,11 @@ extends "phase8_crew_route.gd"
 
 # One physical flag, two paid fixtures and two dated assignments. The away
 # stand is built only when the visiting-end inspector opens after the match.
+func flag_title() -> String:
+    if OS.get_cmdline_user_args().has("--long-labels"):
+        return choose("Last train from the North Bank platform", "Последняя электричка с Северной трибуны")
+    return choose("Last train", "Последний поезд")
+
 func flag_day(game: String, visiting: bool) -> bool:
     if not await click("nav-matchday", true): return false
     var rail := node("fixture-binding")
@@ -22,6 +27,14 @@ func flag_view(game: String, serial: String, visiting: bool, frame: String) -> b
         stage.get_meta("fixture_id", "") == game.replace("-", "") and
         stage.get_meta("visiting_view", not visiting) == visiting, "Wrong end or game"): return false
     if not await capture_folio(frame, node("stand-camera-bar")): return false
+    if OS.get_cmdline_user_args().has("--long-labels"):
+        var label := node("stand-personal-banners") as Label
+        if label != null:
+            print("LONG LABEL ",label.get_global_rect()," viewport=",label.get_viewport_rect()," pixels=",root.size," lines=",label.get_visible_line_count(),"/",label.get_line_count()," font=",label.get_line_height()," min=",label.get_combined_minimum_size()," clip=",label.clip_text," name=",flag_title() in label.text)
+        if not check(label != null and flag_title() in label.text and label.is_visible_in_tree() and
+            label.get_visible_line_count() >= label.get_line_count() and
+            label.get_viewport_rect().encloses(label.get_global_rect()),
+            "The historical flag name was lost or clipped on " + frame): return false
     return check(stage.get_meta("hand_flag_count", -1) == 1 and stage.get_meta("hand_flag_painted", -1) == 1 and
         stage.get_meta("hand_flag_serials", PackedStringArray()) == PackedStringArray([key]) and
         not key in stage.get_meta("rail_serials", PackedStringArray()) and stage.get_meta("rail_painted", 0) == 0,
@@ -78,7 +91,7 @@ func run() -> void:
     await scene_changed
     await process_frame
     if not await click(choose("New campaign", "Новая кампания")) or not await bench(): return
-    if not await make_cloth(choose("Last train", "Последний поезд"), choose("NORTH", "СЕВЕР"), 2): return
+    if not await make_cloth(flag_title(), choose("NORTH", "СЕВЕР"), 2): return
     if not await click("banner-open-booking", true) or not await click("matchday-book-on-ticket-home-banner", true): return
     if not await bench(): return
     var hand := find_button("banner-hand-flag", true)
@@ -110,5 +123,6 @@ func run() -> void:
     if not await reload_career() or not await flag_day(away, true): return
     if not await flag_view(away, initial.Id, true, "06-reloaded.png"): return
     if not check(await read_pointer_save() == final, "Reviewing the visiting end repeated billing or flag wear"): return
-    print("GODOT FLAGS PASS ", choose("EN", "RU"), " ", root.size, " made=12 home=1 away=1 condition=78 reload=2")
+    var marker := "LONG FLAG" if OS.get_cmdline_user_args().has("--long-labels") else "FLAGS"
+    print("GODOT ", marker, " PASS ", choose("EN", "RU"), " ", root.size, " made=12 home=1 away=1 condition=78 reload=2")
     root.close_requested.emit()
