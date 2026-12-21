@@ -799,3 +799,5 @@ V229a adds an optional signer before the first save. Preserve existing duplicate
 V229b connects the paid host visit, signed first edition and actual presence to the catalogue. V230 follows a paid performance into physical card stock.
 
 V230 uses the verified performance and score on a numbered postcard. V231 reviews the cloth collection and conservation record.
+
+V231a checks the physical register from acquisition to repair. V231b protects private content before packaging. Rebalance new repairs while retaining old payments.

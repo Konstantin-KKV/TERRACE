@@ -684,3 +684,7 @@ Use the civic pilot and two coasts with seed 15. Complete the visit, pay for lod
 ### Matchday reprint
 
 After a paid design runs successfully, change the drawing. In club goods choose the played match, then compare the old and new revisions. Only the displayed edition offers the commemorative stamp. Print one card, inspect its source fixture and buy the numbered copy on the member counter. Reload and compare the mark.
+
+### Follow the serial
+
+Use a hand flag at home and away. In the museum compare the two wear entries and their named carriers. Return to the workshop and pay for conservation. Reopen after saving and compare origin, authorization, dated repair and both past appearances.

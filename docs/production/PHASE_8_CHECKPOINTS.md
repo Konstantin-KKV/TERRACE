@@ -319,3 +319,4 @@ This history records exact implementation revisions in subsequent evidence commi
 | 3a4ae71 | [Original signatures](../qa/PHASE_8_SIGNED_DESIGNS.md) | 124 focused checks and 8 native journeys |
 | d95820e | [Northport joint print](../qa/PHASE_8_GUEST_PRINT.md) | 77 focused, final 66 repeated and 6 native journeys |
 | 0bd95a9 | [Performed edition postcard](../qa/PHASE_8_TRIBUTE_CARD.md) | 54 focused, 4 native, previous 95d58c0 recovery 2052 passed |
+| f909c2f | [Physical registers](../qa/PHASE_8_CLOTH_REGISTER.md) | 102 focused and 6 completed native journeys |

@@ -725,3 +725,7 @@ The registers have 169 implemented (104 scoped passes and 65 to recheck), 558 pa
 ## Through 0bd95a9
 
 326 implemented (297 scoped passes and 29 to recheck), 463 partial and one blocked. Next inspect individual manufactured copies and conservation after use.
+
+## Through f909c2f
+
+329 implemented (300 scoped passes and 29 to recheck), 460 partial and one blocked. Next isolate private sources at export, adjust conservation costs and review the group mark.
