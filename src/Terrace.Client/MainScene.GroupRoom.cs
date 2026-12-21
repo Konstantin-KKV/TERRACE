@@ -276,6 +276,10 @@ public partial class MainScene
             return $"Арендованная комната · {AtlasCityLabel(seat[rented.Length..])}";
         return seat switch
         {
+            Terrace.Core.CivicPlace.Tap => "Норт-Бэнк · Паб «Турникет»",
+            Terrace.Core.CivicPlace.Shop => "Red Stars · Клубный магазин",
+            Terrace.Core.CivicPlace.Successor => "Red Stars · Прилавок Standbridge",
+            Terrace.Core.CivicPlace.Plaza => "Норт-Бэнк · Привокзальная площадь",
             Terrace.Simulation.CommunityEventCatalog.SchoolCourt => "Школьное поле для мини-футбола",
             "the supporters' room under the north stand" => "Комната болельщиков под северной трибуной",
             "a back room of the station cafe" => "Подсобка привокзального кафе",

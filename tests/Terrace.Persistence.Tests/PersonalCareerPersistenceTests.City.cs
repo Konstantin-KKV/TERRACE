@@ -526,4 +526,186 @@ public sealed partial class PersonalCareerPersistenceTests
         Assert.Throws<InvalidOperationException>(() => sim.CityPlace(owner,CityActivity.Training,day));
         Assert.Equal(before,(world.IdentifierSequence,world.Transactions.Count,world.PersonalBalance(Nikita)));
     }
+
+    [Fact]
+    public void City_public_dates_are_opt_in_and_the_fixture_blocks_the_square_without_substituting_a_room()
+    {
+        var world = CampaignFactory.CreateNewCampaign();
+        var sim = new CampaignSimulator(world);
+        var owner = world.SelectedOrganizationId!.Value;
+        sim.BeginPersonalCareer(Nikita);
+        var before = (world.IdentifierSequence,world.Transactions.Count,world.History.Count);
+        var ordinary = sim.CityCalendar(owner,14);
+        var extended = sim.CityCalendar(owner,14,true);
+        Assert.Equal(6,ordinary.Count);
+        Assert.Equal(12,extended.Count);
+        var added = extended.Where(c => c.Activity is CityActivity.Square or CityActivity.SupportersPub
+            or CityActivity.ClubShop).ToArray();
+        Assert.Equal(new[]{3,6,7,10,13,14},added.Select(c => c.Day.Day).ToArray());
+        Assert.Equal(3,added.Select(c => c.Venue).Distinct().Count());
+        Assert.Equal(ordinary.Select(c => (c.Day,c.Activity,c.Block)),
+            extended.Except(added).Select(c => (c.Day,c.Activity,c.Block)));
+        var blocked = added.Single(c => c.Day == new DateOnly(2026,7,10));
+        Assert.Equal(CityActivity.Square,blocked.Activity);
+        Assert.Equal(CityBlock.Fixture,blocked.Block);
+        Assert.Equal(added[0].Venue,blocked.Venue);
+        Assert.Empty(sim.CityAlternatives(blocked));
+        Assert.Equal(before,(world.IdentifierSequence,world.Transactions.Count,world.History.Count));
+        sim.AdvanceTo(blocked.Day);
+        var balance = world.PersonalBalance(Nikita);
+        var hours = sim.PersonalFreeHours(blocked.Day);
+        var square = sim.CityPlace(owner,CityActivity.Square,blocked.Day);
+        Assert.Equal(CityBlock.Fixture,square.Session.Block);
+        Assert.Throws<InvalidOperationException>(() => sim.AttendCitySession(square.Session with { Block=null }));
+        Assert.Equal(balance,world.PersonalBalance(Nikita));
+        Assert.Equal(hours,sim.PersonalFreeHours(blocked.Day));
+        Assert.Null(world.Career!.CityVisits);
+        Assert.Null(sim.CurrentCityInvitation());
+    }
+
+    [Theory]
+    [InlineData(CityActivity.Square,CityPlaceKind.Square,3,16,1)]
+    [InlineData(CityActivity.SupportersPub,CityPlaceKind.SupportersPub,6,10,2)]
+    [InlineData(CityActivity.ClubShop,CityPlaceKind.ClubShop,7,8,3)]
+    public void City_public_venue_is_independent_of_headquarters_and_earns_one_paid_visit_and_volunteer_shift(
+        CityActivity activity, CityPlaceKind kind, int day, int capacity, int fee)
+    {
+        var world = CampaignFactory.CreateNewCampaign();
+        var sim = CampaignSimulator.ForLivePilot(world);
+        var owner = world.SelectedOrganizationId!.Value;
+        var date = new DateOnly(2026,7,day);
+        sim.BeginPersonalCareer(Nikita);
+        var first = sim.CityPlace(owner,activity,date);
+        Assert.Equal(kind,first.Kind);
+        Assert.Equal("Moscow",first.Session.City);
+        Assert.False(string.IsNullOrWhiteSpace(first.Session.Place));
+        Assert.NotNull(first.Session.Venue);
+        Assert.NotEqual(Guid.Empty,first.Session.Venue!.Value);
+        Assert.Null(first.Session.Tenancy);
+        Assert.Equal(2,first.Dates.Count);
+        Assert.All(first.Dates,d => Assert.Equal(first.Session.Venue,d.Venue));
+        sim.SetPersonalMode(false);
+        var lease = sim.RentHeadquartersRoom(owner).Decision;
+        sim.FitOutHeadquartersRoom(owner);
+        sim.SetPersonalMode(true);
+        sim.AdvanceTo(date);
+        var file = sim.CityPlace(owner,activity,date);
+        var door = file.Session;
+        Assert.Equal(kind,file.Kind);
+        Assert.Equal(first.Session.Place,door.Place);
+        Assert.Equal(first.Session.Venue,door.Venue);
+        Assert.NotEqual(lease.Place,door.Place);
+        Assert.Null(door.Tenancy);
+        Assert.Null(door.Block);
+        Assert.NotNull(door.Host);
+        Assert.Equal(capacity,door.Capacity);
+        Assert.Equal((decimal)fee,door.Cost);
+        var cash = world.PersonalBalance(Nikita);
+        var group = world.Organizations[owner].Cash;
+        var hours = sim.PersonalFreeHours(date);
+        Assert.Throws<InvalidOperationException>(() => sim.AttendCitySession(door with { Venue=Guid.Empty }));
+        Assert.Throws<InvalidOperationException>(() => sim.AttendCitySession(door with { Tenancy=lease.Id }));
+        var visit = sim.AttendCitySession(door);
+        Assert.Equal(door.Host,visit.Host);
+        Assert.Equal(door.Venue,visit.Venue);
+        Assert.Null(visit.Tenancy);
+        Assert.Equal(hours-CityVisit.Hours,sim.PersonalFreeHours(date));
+        Assert.Throws<InvalidOperationException>(() => sim.AttendCitySession(door));
+        var invitation = Assert.IsType<CityInvitation>(sim.CurrentCityInvitation());
+        Assert.Equal(visit.Receipt,invitation.Visit.Receipt);
+        Assert.Null(invitation.Blocked);
+        var reply = sim.AnswerCityInvitation(invitation,true);
+        Assert.Equal(CityVisit.FollowUp,reply.Type);
+        Assert.Equal(PersonalActionKind.Volunteer,Assert.Single(world.Career!.Activities).Kind);
+        Assert.Throws<InvalidOperationException>(() => sim.AnswerCityInvitation(invitation,true));
+        Assert.Equal(group,world.Organizations[owner].Cash);
+        Assert.Equal(cash-fee,world.PersonalBalance(Nikita));
+        Assert.Equal(hours-CityVisit.Hours-invitation.Hours,sim.PersonalFreeHours(date));
+        var debit = Assert.Single(world.Transactions.Where(t => t.Category=="Personal: "+CityVisit.Fee));
+        Assert.Equal(visit.Payment,debit.Id);
+        Assert.Equal(-(decimal)fee,debit.Amount);
+        WithSave(path =>
+        {
+            var store = new JsonCampaignStore();
+            store.Save(world,path,compress:false);
+            var original = File.ReadAllText(path);
+            Assert.Equal(183,JsonNode.Parse(original)!["FormatVersion"]!.GetValue<int>());
+            var active = store.Load(path);
+            var restored = CampaignSimulator.ForLivePilot(active);
+            var place = restored.CityPlace(owner,activity,date);
+            Assert.Equal(kind,place.Kind);
+            Assert.Equal(visit.Receipt,Assert.Single(place.Visits).Receipt);
+            Assert.Equal(door.Venue,place.Session.Venue);
+            Assert.Equal(CityBlock.AlreadyVisited,place.Session.Block);
+            Assert.Null(restored.CurrentCityInvitation());
+            Assert.Equal(reply.Id,restored.CityReply(place.Visits[0])!.Id);
+            Assert.Equal(cash-fee,active.PersonalBalance(Nikita));
+            void Reject(Action<JsonNode,JsonNode> change)
+            {
+                var j = JsonNode.Parse(original)!;
+                change(j,j["PersonalCareer"]!["CityVisits"]![0]!);
+                File.WriteAllText(path,j.ToJsonString());
+                Assert.Throws<InvalidDataException>(() => store.Load(path));
+            }
+            Reject((j,_) => j["FormatVersion"]=182);
+            Reject((_,v) => v["Venue"]=Guid.Empty);
+            Reject((_,v) => v["Venue"]=null);
+            Reject((_,v) => v["Place"]=lease.Place);
+            Reject((_,v) => v["Capacity"]=capacity+1);
+            Reject((_,v) => v["Activity"]=(int)CityActivity.PrintTable);
+            Reject((_,v) => v["Tenancy"]=new JsonObject { ["Value"]=lease.Id.Value });
+        });
+    }
+
+    [Fact]
+    public void City_shop_handover_changes_admission_only_after_the_public_transfer_record()
+    {
+        var world = CampaignFactory.CreateNewCampaign();
+        var group = world.SelectedOrganizationId!.Value;
+        var sim = CampaignSimulator.ForLivePilot(world);
+        sim.BeginPersonalCareer(Nikita);
+        sim.AdvanceTo(new DateOnly(2026,7,7));
+        var visit = sim.AttendCitySession(sim.PreviewCitySession(group,CityActivity.ClubShop,world.CurrentDate));
+        sim.SetPersonalMode(false);
+        var notice = sim.FollowClubTransition(group);
+        sim.SetPersonalMode(true);
+        var next = world.CurrentDate.AddDays(7);
+        var pending = sim.PreviewCitySession(group,CityActivity.ClubShop,next);
+        Assert.Equal(visit.Venue,pending.Venue);
+        Assert.Null(pending.Block);
+        sim.AdvanceTo(next);
+        var proof = world.ClubTransitions.Single(change => change.Id == notice.Id);
+        var held = sim.PreviewCitySession(group,CityActivity.ClubShop,next);
+        Assert.Equal(CityBlock.Stocktake,held.Block);
+        Assert.Equal(proof.TransferId!.Value.Value,held.Venue);
+        Assert.NotEqual(visit.Venue,held.Venue);
+        Assert.Equal(6,held.Capacity);
+        var cash = world.PersonalBalance(Nikita);
+        Assert.Throws<InvalidOperationException>(() => sim.AttendCitySession(pending));
+        Assert.Throws<InvalidOperationException>(() => sim.AttendCitySession(held));
+        Assert.Equal(cash,world.PersonalBalance(Nikita));
+        var later = sim.CityAlternatives(held)[0];
+        Assert.Equal(next.AddDays(7),later.Day);
+        Assert.Equal(group,later.Group);
+        Assert.Equal(held.Venue,later.Venue);
+        sim.AdvanceTo(later.Day);
+        var current = sim.CityPlace(group,CityActivity.ClubShop,later.Day);
+        Assert.Empty(current.Visits);
+        var reopened = sim.AttendCitySession(current.Session);
+        Assert.Equal(6,reopened.Capacity);
+        Assert.Equal(CivicPlace.Successor,reopened.Place);
+        WithSave(path =>
+        {
+            var store = new JsonCampaignStore();
+            store.Save(world,path,compress:false);
+            var active = store.Load(path);
+            Assert.Equal(visit.Venue,active.Career!.CityVisits![0].Venue);
+            var page = new CampaignSimulator(active).CityPlace(group,CityActivity.ClubShop,later.Day);
+            Assert.Equal(reopened.Receipt,Assert.Single(page.Visits).Receipt);
+            var json = JsonNode.Parse(File.ReadAllText(path))!;
+            json["PersonalCareer"]!["CityVisits"]![1]!["Venue"] = visit.Venue!.Value;
+            File.WriteAllText(path,json.ToJsonString());
+            Assert.Throws<InvalidDataException>(()=>store.Load(path));
+        });
+    }
 }

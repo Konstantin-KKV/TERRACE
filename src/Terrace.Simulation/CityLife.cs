@@ -2,7 +2,7 @@ using Terrace.Core;
 
 namespace Terrace.Simulation;
 
-public enum CityPlaceKind { Informal, Workshop, Renovating, Fitted, Court, Gallery }
+public enum CityPlaceKind { Informal, Workshop, Renovating, Fitted, Court, Gallery, SupportersPub, ClubShop, Square }
 
 public sealed record CityPlaceFile(CitySession Session, CityPlaceKind Kind, DateOnly? ReadyOn,
     IReadOnlyList<CityVisit> Visits, IReadOnlyList<CitySession> Dates)
@@ -11,7 +11,7 @@ public sealed record CityPlaceFile(CitySession Session, CityPlaceKind Kind, Date
 }
 
 public enum CityBlock { Closed, WrongCity, MembersOnly, NoExhibition, Fixture, Reserved, Renovation,
-    Full, NoHost, Hours, Funds, AlreadyVisited, AlreadyMet, Dissolved }
+    Full, NoHost, Hours, Funds, AlreadyVisited, AlreadyMet, Dissolved, Stocktake }
 
 public sealed record CitySession(DateOnly Day,CityActivity Activity,OrganizationId Group,string City,string Place,
     int Capacity,HeadquartersDecisionId? Tenancy,Guid? Venue,decimal Rate,IReadOnlyList<CharacterId> Crew,CityBlock? Block)
@@ -32,15 +32,18 @@ public sealed partial class CampaignSimulator
     }
 
     /// <summary>A dated preview, never a reservation. The door rechecks the whole offer.</summary>
-    public IReadOnlyList<CitySession> CityCalendar(OrganizationId group,int days = 7)
+    public IReadOnlyList<CitySession> CityCalendar(OrganizationId group,int days = 7,bool includePublic = false)
     {
         var from = _world.CurrentDate;
         var sessions = new List<CitySession>();
+        bool publicPlaces = includePublic && CivicPlace.Covers(_world,group,LocalityOf(GetOrganization(group)));
         for (int n = 0; n < Math.Clamp(days,1,14) && from.DayNumber + n <= DateOnly.MaxValue.DayNumber; ++n)
         {
             var day = from.AddDays(n);
             foreach (var kind in Enum.GetValues<CityActivity>())
-                if (CityVisit.Scheduled(kind,day) || OralLeaf.PassingOffer(_world,group,kind,day)!=null) sessions.Add(PreviewCitySession(group,kind,day));
+                if ((publicPlaces || CivicPlace.For(kind) == null) &&
+                    (CityVisit.Scheduled(kind,day) || OralLeaf.PassingOffer(_world,group,kind,day)!=null))
+                    sessions.Add(PreviewCitySession(group,kind,day));
         }
         return sessions;
     }
@@ -60,6 +63,9 @@ public sealed partial class CampaignSimulator
         var refit = rent == null ? null : _world.HeadquartersImprovementOf(rent.Id);
         var kind = activity switch
         {
+            CityActivity.SupportersPub => CityPlaceKind.SupportersPub,
+            CityActivity.ClubShop => CityPlaceKind.ClubShop,
+            CityActivity.Square => CityPlaceKind.Square,
             CityActivity.Training => CityPlaceKind.Court,
             CityActivity.Exhibition => CityPlaceKind.Gallery,
             _ when rent == null => CityPlaceKind.Informal,
@@ -71,7 +77,7 @@ public sealed partial class CampaignSimulator
             lease == session.Tenancy && venue == session.Venue && city == session.City && place == session.Place;
         var past = (career.CityVisits ?? []).Where(v => v.Group == group && v.Activity == activity &&
             Same(v.Venue,v.Tenancy,v.City,v.Place)).OrderByDescending(v => v.On).ToArray();
-        var dates = CityCalendar(group,14).Where(s => s.Activity == activity &&
+        var dates = CityCalendar(group,14,CivicPlace.For(activity) != null).Where(s => s.Activity == activity &&
             Same(s.Venue,s.Tenancy,s.City,s.Place)).ToArray();
         return new(session,kind,refit?.ReadyOn,past,dates) { Since = rent?.EffectiveOn };
     }
@@ -84,7 +90,7 @@ public sealed partial class CampaignSimulator
             closed.Day < _world.CurrentDate || closed.Day.DayNumber - _world.CurrentDate.DayNumber > 13) return [];
         var session = PreviewCitySession(closed.Group,closed.Activity,closed.Day);
         if (session.Block is not (CityBlock.Full or CityBlock.Reserved or CityBlock.Renovation or
-            CityBlock.Fixture or CityBlock.NoHost)) return [];
+            CityBlock.Fixture or CityBlock.NoHost or CityBlock.Stocktake)) return [];
 
         var hosts = LocalHosts(session.City).Where(o => session.Activity != CityActivity.Exhibition || o.Id == session.Group)
             .OrderByDescending(o => o.Id == session.Group).ToArray();
@@ -120,20 +126,23 @@ public sealed partial class CampaignSimulator
         var club = _world.Clubs[owner.ClubId];
         if (!Enum.IsDefined(activity) || day < _world.CurrentDate || day.DayNumber - _world.CurrentDate.DayNumber > 13)
             throw new ArgumentOutOfRangeException(nameof(day));
-        var indoors = activity != CityActivity.Training;
+        var site = CivicPlace.At(_world,activity,day);
+        var indoors = activity != CityActivity.Training && site == null;
         var location = indoors ? LocalityOf(owner) : club.City;
         var room = IndoorEventCapacity(group,day);
         var tenancy = indoors ? room.TenancyId : null;
-        var capacity = indoors ? room.Capacity : CityVisit.CourtPlaces;
-        var place = indoors ? room.Place : club.Ground ?? club.Name;
-        Guid? source = indoors ? null : club.HomeVenueId?.Value;
+        var capacity = indoors ? room.Capacity : site?.Seats ?? CityVisit.CourtPlaces;
+        var place = indoors ? room.Place : site?.Name ?? club.Ground ?? club.Name;
+        Guid? source = indoors ? null : site?.Id ?? club.HomeVenueId?.Value;
         var rate = _world.EconomyAt(owner.ClubId,day).Materials;
         var crew = new List<CharacterId>();
         CitySession Return(CityBlock? blocked) =>
             new(day,activity,group,location,place,capacity,tenancy,source,rate,crew,blocked) { PreferredHost = preferred };
-        if (!SameCareerClub(career,owner) || LocalityOf(visitor) != location)
+        if (!SameCareerClub(career,owner) || LocalityOf(visitor) != location ||
+            site != null && (!CivicPlace.Covers(_world,group,location) || LocalityOf(owner) != location))
         {
             place = "";
+            source = null;
             return Return(CityBlock.WrongCity);
         }
         if (_world.IsDissolved(group)) return Return(CityBlock.Dissolved);
@@ -149,6 +158,7 @@ public sealed partial class CampaignSimulator
         if (inside == null && career.CityVisits?.Any(v => v.On == day) == true) return Return(CityBlock.AlreadyVisited);
         if (_world.Fixtures.Any(f => f.Date == day && _world.SupporterVenueOf(owner.ClubId,f) != null))
             return Return(CityBlock.Fixture);
+        if (CivicPlace.Inventory(_world,activity,day)) return Return(CityBlock.Stocktake);
         if (tenancy is { } rent && _world.HeadquartersImprovementOf(rent) is { } work &&
             work.StartedOn <= day && day < work.ReadyOn) return Return(CityBlock.Renovation);
         if (_world.CommunityEvents.Any(e => e.OrganizationId == group && e.EventDate == day))
@@ -156,6 +166,9 @@ public sealed partial class CampaignSimulator
 
         bool Interested(Character member) => activity switch
         {
+            CityActivity.SupportersPub => member.Skills.Overlaps([CharacterSkill.Strategy,CharacterSkill.CommunityWork]),
+            CityActivity.ClubShop => member.Skills.Overlaps([CharacterSkill.CulturalWork,CharacterSkill.Mentorship]),
+            CityActivity.Square => member.Skills.Overlaps([CharacterSkill.CommunityWork,CharacterSkill.Mentorship]),
             CityActivity.Training when card!=null => member.Id==card.Host || member.Id==card.Partner,
             CityActivity.Training => member.Skills.Overlaps([CharacterSkill.Strategy,CharacterSkill.Logistics]),
             CityActivity.PrintTable => member.Skills.Overlaps([CharacterSkill.CulturalWork,CharacterSkill.Mentorship]) ||

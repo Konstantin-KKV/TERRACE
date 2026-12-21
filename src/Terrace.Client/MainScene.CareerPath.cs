@@ -385,6 +385,9 @@ public partial class MainScene
             heading = VisitTitle(visit);
             picture = visit.Activity switch
             {
+                CityActivity.SupportersPub => PhaseSixArt.Environment("meeting-room"),
+                CityActivity.ClubShop => PhaseSixArt.Environment("02-established"),
+                CityActivity.Square => TerraceKitArt.Photo("world_station_hall"),
                 CityActivity.Training => StandSectionProof.GroundPhoto(StandSectionProof.ForFixture(visit.Venue)),
                 CityActivity.Exhibition => PhaseSixArt.Environment("gallery"),
                 _ => visit.Tenancy == null ? TerraceKitArt.Photo("hq_native") : PhaseSixArt.Environment("meeting-room")

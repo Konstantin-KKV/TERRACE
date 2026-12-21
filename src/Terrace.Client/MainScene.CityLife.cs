@@ -13,6 +13,9 @@ public partial class MainScene
     {
         CityActivity.PrintTable => BiographyText("At the print table","За печатным столом"),
         CityActivity.Training => BiographyText("Supporters’ training","Тренировка болельщиков"),
+        CityActivity.SupportersPub => BiographyText("Pub quiz · Club history","Викторина в пабе · История клуба"),
+        CityActivity.ClubShop => BiographyText("Club shop · Scarf care","Клубный магазин · Уход за шарфами"),
+        CityActivity.Square => BiographyText("Poster exchange","Обмен афишами"),
         _ => BiographyText("Exhibition tour","Экскурсия по выставке")
     };
 
@@ -23,6 +26,8 @@ public partial class MainScene
         CityBlock.NoExhibition => BiographyText("The group has no open exhibition.","У группы сейчас нет открытой выставки."),
         CityBlock.Fixture => BiographyText("Matchday. The hosts are unavailable.","День матча. Организаторы заняты."),
         CityBlock.Reserved => BiographyText("Another gathering is already scheduled.","На этот день уже назначена встреча."),
+        CityBlock.Stocktake => BiographyText("Inventory after the takeover. No workshops this week.",
+            "Идёт инвентаризация после смены владельца. На этой неделе занятий нет."),
         CityBlock.Renovation => BiographyText("The work tables are being refitted.","Идёт переоборудование рабочих мест."),
         CityBlock.Full => BiographyText("All places are taken.","Мест не осталось."),
         CityBlock.NoHost => BiographyText("No local host is available.","Сегодня некому провести встречу."),
@@ -42,6 +47,10 @@ public partial class MainScene
         if (reply.Type == CityVisit.Declined) return BiographyText("You left after the meeting.","Вы ушли после встречи.");
         return visit.Activity switch
         {
+            CityActivity.SupportersPub => BiographyText("You helped check the quiz answers against old programmes.",
+                "Вы помогли сверить ответы викторины со старыми программками."),
+            CityActivity.ClubShop => BiographyText("You stayed to sort the donated scarves.","Вы остались разобрать подаренные шарфы."),
+            CityActivity.Square => BiographyText("You stayed to take down the poster tables.","Вы помогли убрать столы после обмена афишами."),
             CityActivity.PrintTable => BiographyText("You stayed for a volunteer shift at the print table.",
                 "Вы остались помогать в печатной мастерской."),
             CityActivity.Training => BiographyText("You attended a logistics class after training.",
@@ -368,6 +377,12 @@ public partial class MainScene
         }
         string question = visit.Activity switch
         {
+            CityActivity.SupportersPub => BiographyText("“Someone remembers a different score. Help check the old programmes?”",
+                "«Про тот матч называют два разных счёта. Поможешь свериться с программками?»"),
+            CityActivity.ClubShop => BiographyText("“The donated scarves need sorting by fabric. Stay for a shift?”",
+                "«Нам передали шарфы. Поможешь разобрать их по составу ткани?»"),
+            CityActivity.Square => BiographyText("“The posters are packed. Can you help us take the tables down?”",
+                "«Афиши упаковали. Поможешь убрать столы?»"),
             CityActivity.PrintTable => BiographyText("“We still have a stack to fold. Can you do a volunteer shift?”",
                 "«У нас ещё целая стопка. Останешься помочь с фальцовкой?»"),
             CityActivity.Training => BiographyText("“There’s a logistics class after training. Want to come along?”",
@@ -445,6 +460,9 @@ public partial class MainScene
             var room = file.Session;
             string description = file.Kind switch
             {
+                CityPlaceKind.SupportersPub => T("The Turnstile · Monday tea and quiz","«Турникет» · Чай и викторина по понедельникам"),
+                CityPlaceKind.ClubShop => T("Club counter · Tuesday sewing circle","Прилавок клуба · По вторникам швейный кружок"),
+                CityPlaceKind.Square => T("Station forecourt · Friday stalls","У вокзала · Обмен по пятницам"),
                 CityPlaceKind.Court => T("Practice court · Open air","Тренировочная площадка · На открытом воздухе"),
                 CityPlaceKind.Gallery => T("Collection · Members' tour","Коллекция · Экскурсия для участников"),
                 CityPlaceKind.Workshop => T("Rented room · Shared tables","Арендованная комната · Общие столы"),
@@ -459,24 +477,39 @@ public partial class MainScene
             header.SetMeta("kind",file.Kind.ToString());
             header.SetMeta("capacity",room.Capacity);
             header.SetMeta("visits",file.Visits.Count);
+            if (date.Activity == CityActivity.ClubShop)
+            {
+                var operatorLabel = OverviewLabel(board,T("Club members’ trust","Общество пайщиков клуба"),18,Ink);
+                operatorLabel.Name = "city-place-operator";
+                if (Terrace.Core.CivicPlace.Handover(_world,room.Day) is { TransferId: { } deed } change)
+                {
+                    operatorLabel.Text = change.IncomingOwner + T("   ·   Took over ","   ·   Смена владельца ")+
+                        MatchDate(change.TransferOn);
+                    operatorLabel.SetMeta("transfer",deed.Value.ToString("N"));
+                    if (_world.Career?.CityVisits?.LastOrDefault(v => v.Activity==room.Activity &&
+                        v.Group==room.Group && v.On < change.TransferOn && v.Place==Terrace.Core.CivicPlace.Shop) is { } earlier)
+                    {
+                        var old = SeasonLink(board,T("Before the takeover · ","До смены владельца · ")+MatchDate(earlier.On)+
+                            "   /   "+FiledPlace(earlier.Place),"city-place-previous",()=>ReadLocalMeeting(earlier));
+                        old.SetMeta("receipt",earlier.Receipt.Value.ToString("N"));
+                    }
+                }
+            }
             foreach (var next in file.Dates)
             {
+                if (next.Day == date.Day) continue;
                 var state = next.Block is { } reason ? CityReason(reason)
                     : T($"{next.Capacity-next.Crew.Count} free",$"Свободно {next.Capacity-next.Crew.Count}")+
                         (next.Host is { } host ? "   ·   "+_world.Characters[host].Name : "")+
                         T("   ·   Fee ","   ·   Взнос ")+Money(next.Cost);
                 var text = MatchDate(next.Day)+"   /   "+state;
-                if (next.Day == date.Day) OverviewLabel(board,text,18,Ink);
-                else
+                var route = SeasonLink(board,text,"city-place-date-"+next.Day.ToString("yyyyMMdd",System.Globalization.CultureInfo.InvariantCulture),() =>
                 {
-                    var route = SeasonLink(board,text,"city-place-date-"+next.Day.ToString("yyyyMMdd",System.Globalization.CultureInfo.InvariantCulture),() =>
-                    {
-                        _visitDate = next.Day;
-                        ReadPaper(_journalDesk,"city-life");
-                    });
-                    route.Alignment = HorizontalAlignment.Left;
-                    route.TooltipText = T("Review this date without booking","Посмотреть дату без записи");
-                }
+                    _visitDate = next.Day;
+                    ReadPaper(_journalDesk,"city-life");
+                });
+                route.Alignment = HorizontalAlignment.Left;
+                route.TooltipText = T("Review this date without booking","Посмотреть дату без записи");
             }
             if (file.Visits.FirstOrDefault(v => v.On < date.Day) is { } last)
             {
@@ -557,8 +590,12 @@ public partial class MainScene
             };
             var owner = hosts[position];
             var filter = new OptionButton { Name = "city-type", FitToLongestItem = false };
-            filter.AddItem(BiographyText("All activities","Все встречи"));
-            foreach (var kind in Enum.GetValues<CityActivity>()) filter.AddItem(ActivityTitle(kind));
+            bool listings = Terrace.Core.CivicPlace.Covers(_world,owner.Id,city);
+            if (!listings && _townFilter is { } civic && Terrace.Core.CivicPlace.For(civic)!=null) _townFilter=null;
+            filter.AddItem(listings ? BiographyText("Group dates · Choose a city activity","Встречи группы · Выбрать занятие в городе")
+                : BiographyText("All activities","Все встречи"));
+            foreach (var kind in Enum.GetValues<CityActivity>())
+                if (listings || Terrace.Core.CivicPlace.For(kind)==null) filter.AddItem(ActivityTitle(kind));
             filter.Select(_townFilter is { } selectedKind ? (int)selectedKind + 1 : 0);
             calendar.AddChild(filter);
             filter.ItemSelected += index =>
@@ -567,7 +604,8 @@ public partial class MainScene
                 _visitDate = null;
                 ReadPaper(_journalDesk,"city-life");
             };
-            var dates = _simulator.CityCalendar(owner.Id,14).Where(d => _townFilter == null || d.Activity == _townFilter).ToList();
+            bool publicOnly = _townFilter is { } selectedActivity && Terrace.Core.CivicPlace.For(selectedActivity) != null;
+            var dates = _simulator.CityCalendar(owner.Id,14,publicOnly).Where(d => _townFilter == null || d.Activity == _townFilter).ToList();
             var allDates = dates.ToArray();
             var seek = Columns(calendar,8);
             var search = new LineEdit
@@ -606,6 +644,9 @@ public partial class MainScene
                 var fit = tenancy is { } lease ? _world.HeadquartersImprovementOf(lease) : null;
                 var art = date.Activity switch
                 {
+                    CityActivity.SupportersPub => PhaseSixArt.Environment("meeting-room"),
+                    CityActivity.ClubShop => PhaseSixArt.Environment("02-established"),
+                    CityActivity.Square => TerraceKitArt.Photo("world_station_hall"),
                     CityActivity.Training => StandSectionProof.GroundPhoto(StandSectionProof.ForFixture(recent?.Venue ?? date.Venue)),
                     CityActivity.Exhibition => PhaseSixArt.Environment("gallery"),
                     _ when fit != null && fit.ReadyOn <= date.Day => PhaseSixArt.Environment("print-workshop"),
@@ -618,11 +659,28 @@ public partial class MainScene
                     SessionName(date),212,34);
                 EditorialLabel(desk,FiledPlace(recent?.Place ?? date.Place),25,Ink).Name="city-visit-place";
                 PlaceBoard(desk,photo,date,recent);
+                if (date.Activity == CityActivity.ClubShop && TerraceKitArt.Active &&
+                    TerraceKitArt.VerifiedPng("city/sample-scarf",System.IO.Path.Combine(TerraceKitArt.LibraryRoot,"1.0","scarf_01.png"),
+                    "DEB5AC86F6E8F1C7B294BE6665B57220D83A022FADCB1A69A7463E7F6079DEAB") is { } textile)
+                {
+                    var example = new TextureRect { Name="city-sample-scarf", Texture=textile,
+                        CustomMinimumSize=new Vector2(188,108), ExpandMode=TextureRect.ExpandModeEnum.IgnoreSize,
+                        StretchMode=TextureRect.StretchModeEnum.KeepAspectCentered,
+                        MouseFilter=MouseFilterEnum.Ignore, SizeFlagsHorizontal=SizeFlags.ShrinkEnd };
+                    photo.AddChild(example);
+                    photo.MoveChild(example,0);
+                }
                 if (recent != null) ShowCityEncounter(desk,recent);
                 else
                 {
                     var terms = date.Activity switch
                     {
+                        CityActivity.SupportersPub => BiographyText("Club-history quiz in the back room. Afternoon tea, no alcohol. Entry",
+                            "За чаем обсуждают историю клуба. Дневная встреча без алкоголя. Вход"),
+                        CityActivity.ClubShop => BiographyText("Learn to repair a loose fringe on a sample. Your own scarves stay untouched. Thread",
+                            "Учимся восстанавливать бахрому на образце. Личные шарфы остаются без изменений. Нитки"),
+                        CityActivity.Square => BiographyText("Bring an extra copy or browse the poster tables by the station. Table share",
+                            "Загляните к столам с афишами у вокзала. Можно прийти без своей афиши. Взнос за стол"),
                         CityActivity.PrintTable => BiographyText("Fold and stitch a sample issue. Practice counts once a week. Supplies",
                             "Сложите и сшейте пробный выпуск. Практика засчитывается раз в неделю. Материалы"),
                         CityActivity.Training when OralLeaf.Thursday(date.Activity,date.Day) =>

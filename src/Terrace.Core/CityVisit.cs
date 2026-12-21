@@ -2,7 +2,43 @@ using System.Text.Json.Serialization;
 
 namespace Terrace.Core;
 
-public enum CityActivity { PrintTable, Training, Exhibition }
+public enum CityActivity { PrintTable, Training, Exhibition, SupportersPub, ClubShop, Square }
+
+// Pilot listings use permanent venue identifiers, independent of the host
+// group's current lease. The offered sessions are public, not a tenancy.
+public sealed record CivicPlace(Guid Id, CityActivity Activity, string Name, int Seats)
+{
+    public const string Tap = "North Bank · The Turnstile";
+    public const string Shop = "Red Stars · Club shop";
+    public const string Successor = "Red Stars · Standbridge counter";
+
+    // Only the recorded transfer changes the key on the shop door. A public
+    // announcement by itself grants no rights over the site. The first seven
+    // days are for inventory. Other independently operated places stay open.
+    public static ClubTransition? Handover(WorldState world,DateOnly day) =>
+        world.ClubTransitions.SingleOrDefault(change => change.ClubId == DepotPlacement.Club &&
+            change.TransferId != null && change.TransferOn <= day);
+
+    public static CivicPlace? At(WorldState world,CityActivity activity,DateOnly day) =>
+        activity == CityActivity.ClubShop && Handover(world,day)?.TransferId is { } deed
+            ? new CivicPlace(deed.Value,activity,Successor,6) : For(activity);
+
+    public static bool Inventory(WorldState world,CityActivity activity,DateOnly day) =>
+        activity == CityActivity.ClubShop && Handover(world,day) is { } change &&
+            day.DayNumber-change.TransferOn.DayNumber < 7;
+    public const string Plaza = "North Bank · Station square";
+    private static readonly CivicPlace[] Directory =
+    [
+        new(new("16834000-6274-4314-86b4-122277385502"),CityActivity.SupportersPub,Tap,10),
+        new(new("16834000-6274-4314-86b4-122277385503"),CityActivity.ClubShop,Shop,8),
+        new(new("16834000-6274-4314-86b4-122277385504"),CityActivity.Square,Plaza,16)
+    ];
+
+    public static CivicPlace? For(CityActivity activity) => Directory.FirstOrDefault(place => place.Activity == activity);
+    public static bool Covers(WorldState world,OrganizationId group,string city) =>
+        world.Organizations.TryGetValue(group,out var host) && host.ClubId == DepotPlacement.Club &&
+        world.Clubs.TryGetValue(host.ClubId,out var club) && city == club.City && city == "Moscow";
+}
 
 /// <summary>One actual two-hour meeting. The venue is its historical location, not a lookup of today's seat.</summary>
 public sealed record CityVisit(DateOnly On,CityActivity Activity,OrganizationId Group,CharacterId Host,
@@ -21,6 +57,9 @@ public sealed record CityVisit(DateOnly On,CityActivity Activity,OrganizationId 
         (CityActivity.PrintTable,DayOfWeek.Wednesday) => true,
         (CityActivity.Training,DayOfWeek.Saturday) => true,
         (CityActivity.Exhibition,DayOfWeek.Sunday) => true,
+        (CityActivity.SupportersPub,DayOfWeek.Monday) => true,
+        (CityActivity.ClubShop,DayOfWeek.Tuesday) => true,
+        (CityActivity.Square,DayOfWeek.Friday) => true,
         _ => false
     };
 
@@ -28,6 +67,7 @@ public sealed record CityVisit(DateOnly On,CityActivity Activity,OrganizationId 
     public static decimal Price(CityActivity activity) => activity switch
     {
         CityActivity.PrintTable => 3m, CityActivity.Training => 5m, CityActivity.Exhibition => 1m,
+        CityActivity.SupportersPub => 2m, CityActivity.ClubShop => 3m, CityActivity.Square => 1m,
         _ => throw new ArgumentOutOfRangeException(nameof(activity))
     };
 

@@ -12,12 +12,15 @@ public sealed partial class JsonCampaignStore
         var fees = world.Transactions.Count(t => t.Category == category);
         if (world.Career is not { CityVisits: { } visits } career)
         {
-            if (version == CityVisitFormatVersion || receipts.Length != 0 || replies.Length != 0 || fees != 0)
+            if (version is CivicPlaceVersion or CityVisitFormatVersion || receipts.Length != 0 || replies.Length != 0 || fees != 0)
                 throw new InvalidDataException("A city session is missing its participants.");
             return;
         }
         if (version < CityVisitFormatVersion || visits.Count == 0 || visits.Count != receipts.Length || fees != visits.Count)
             throw new InvalidDataException("Incompatible or incomplete visit register.");
+        if (visits.Any(v => v != null && CivicPlace.For(v.Activity) != null)
+            ? version < CivicPlaceVersion : version == CivicPlaceVersion)
+            throw new InvalidDataException("A civic meeting needs a dated public place.");
         var index = IndexFor(world);
         var meetings = career.Commitments.ToDictionary(c => c.RecordId);
         var commitments = new HashSet<EventId>();
@@ -48,6 +51,14 @@ public sealed partial class JsonCampaignStore
                 transfer.Category != category || transfer.Destination != CityVisit.Fee || transfer.Date != v.On ||
                 transfer.Amount != -CityVisit.Quote(v.Activity,v.Rate) || transfer.Source != career.CharacterId.Value.ToString())
                 throw new InvalidDataException("A city session lacks its personal payment.");
+            if (CivicPlace.At(world,v.Activity,v.On) is { } publicRoom)
+            {
+                if (CivicPlace.Inventory(world,v.Activity,v.On) || v.Tenancy != null || !CivicPlace.Covers(world,v.Group,v.City) || v.Venue != publicRoom.Id ||
+                    v.Place != publicRoom.Name || v.Capacity != publicRoom.Seats ||
+                    v.Rate != world.EconomyAt(DepotPlacement.Club,v.On).Materials)
+                    throw new InvalidDataException("The city venue does not match the advertised meeting.");
+                continue;
+            }
             if (v.Activity == CityActivity.Training)
             {
                 if (v.Tenancy != null || v.Capacity != CityVisit.CourtPlaces ||
