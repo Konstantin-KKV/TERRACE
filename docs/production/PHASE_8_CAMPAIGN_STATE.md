@@ -653,3 +653,7 @@ The registers have 169 implemented (104 scoped passes and 65 to recheck), 558 pa
 ## Through 7e3cce6
 
 305 implemented (275 scoped passes and 30 to recheck), 484 partial and one blocked. The workshop uses real display, commission and edition records. Next verify thumbnails and projection equivalence.
+
+## Through dd5e1ae
+
+306 implemented (277 scoped passes and 29 to recheck), 483 partial and one blocked. Selected face, pinned controls, empty inspector and cell-level deployment equivalence verified. Finish the 720p production glance and shared flag bearer.

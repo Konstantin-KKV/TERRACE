@@ -763,3 +763,5 @@ V211 closes the scoped three-resolution and recording acceptance for the stand. 
 V212 closes linked editing and rechecks canvas, history and zoom. Continue the creator portfolio and selected layer inspector.
 
 V213 reconciled drawing histories to actual visible outcomes and inventory. Keep private customer stock behind management access.
+
+V214 verifies selected layer appearance, saved ink and real paid rehearsal geometry. The compact view still needs production readiness within reach.

@@ -196,3 +196,4 @@ One fictional pilot has a fully signed cultural and civic print comparison. Othe
 - Test coordinate units corrected at 720p. Always inspect the decoded media duration. Listening, final art rights and additional hardware remain outside the pilot pass.
 - Resolved V212. A pinned layer could be crossed through undo, body drag left marked partners behind and stage descriptions exposed runtime type names.
 - V213 fixed false exposure credit for unsuccessful outcomes and print counts before delivery. Retain the single buyer rule of the existing goods model.
+- V214 closed wrong thumbnail face and stale editable inspector. A compact production cue for 720p is still pending.

@@ -612,3 +612,7 @@ Mark two cuts under the alignment controls. Drag one by its middle, rotate the s
 ### Follow a drawing
 
 Accept a collaboration, open the original edition and inspect both names. Check the register before delivery and after a sale. Compare the next revision, then return to the artist and read the actual display history.
+
+### Compare a printed word
+
+Switch the lower word to PT Serif, undo and redo. Compare the selected thumbnail and the projected caption. Pin the layer to check the property locks, then save and follow the paid print into the archive.
