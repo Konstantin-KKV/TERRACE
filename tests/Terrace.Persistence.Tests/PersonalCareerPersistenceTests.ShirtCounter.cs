@@ -7,6 +7,44 @@ namespace Terrace.Persistence.Tests;
 public sealed partial class PersonalCareerPersistenceTests
 {
     [Fact]
+    public void Shirt_comparison_rechecks_live_custody_and_inspects_without_issuing_evidence()
+    {
+        var (world,sim,ticket)=StubCareer();
+        ShirtInspection Rack(ShirtClaim claim)=>sim.InspectShirt(ticket.Id,claim);
+        var original=Rack(ShirtClaim.Prototype);
+        var other=Rack(ShirtClaim.Replica);
+        Assert.Throws<InvalidOperationException>(()=>sim.CompareShirts(original,other.Piece.Serial));
+        sim.ConfirmShirt(other,ShirtAction.Purchase);
+        Assert.Throws<InvalidOperationException>(()=>sim.CompareShirts(original,other.Piece.Serial));
+        sim.ConfirmShirt(Rack(ShirtClaim.Replica),ShirtAction.Trace);
+        var record=Rack(ShirtClaim.Prototype);
+        var held=Rack(ShirtClaim.Replica);
+        Assert.Throws<InvalidOperationException>(()=>sim.CompareShirts(held,held.Piece.Serial));
+        var cash=world.PersonalBalance(Nikita);
+        var count=world.History.Count;
+        var hours=sim.PersonalFreeHours(world.CurrentDate);
+        var pair=sim.CompareShirts(record,held.Piece.Serial);
+        Assert.Equal(record,pair.Current);
+        Assert.Equal(held,pair.Owned);
+        Assert.Equal(ShirtFinding.Unchecked,pair.Current.Finding);
+        Assert.Null(pair.Current.Purchase);
+        Assert.NotNull(pair.Owned.Trace);
+        Assert.Equal(hours,sim.PersonalFreeHours(world.CurrentDate));
+        Assert.Equal(cash,world.PersonalBalance(Nikita));
+        Assert.Equal(count,world.History.Count);
+        sim.AdvanceTo(new DateOnly(2026,7,18));
+        Assert.Throws<InvalidOperationException>(()=>sim.CompareShirts(record,held.Piece.Serial));
+        sim.SellShirt(sim.ShirtOffer(ticket.Id,ShirtClaim.Replica)!);
+        WithSave(path=>
+        {
+            var store=new JsonCampaignStore();
+            store.Save(world,path);
+            sim=CampaignSimulator.ForLivePilot(store.Load(path));
+            Assert.Throws<InvalidOperationException>(()=>sim.CompareShirts(Rack(ShirtClaim.Prototype),held.Piece.Serial));
+        });
+    }
+
+    [Fact]
     public void Shirt_counter_uses_a_paid_stamp_and_checks_a_claim_without_selling_a_guarantee()
     {
         var (world,sim,ticket) = StubCareer();

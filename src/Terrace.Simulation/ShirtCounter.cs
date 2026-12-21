@@ -57,6 +57,23 @@ public sealed partial class CampaignSimulator
         };
     }
 
+    // Resolve both sides from the live private ledger. Changing the active
+    // profile, selling the comparator or revisiting a guide invalidates a pair.
+    public (ShirtInspection Current,ShirtInspection Owned) CompareShirts(ShirtInspection viewed,Guid held)
+    {
+        var career=ActiveCareer();
+        var purchase=career.ShirtSlips?.SingleOrDefault(s=>s.Action==ShirtAction.Purchase && s.Piece.Serial==held);
+        if (purchase==null || purchase.Customer!=career.CharacterId || held==viewed.Piece.Serial ||
+            career.Transferred(held)!=null)
+            throw new InvalidOperationException("Choose a different shirt still in your collection.");
+        var current=InspectShirt(viewed.Ticket.Id,viewed.Piece.Claim);
+        if (current!=viewed) throw new InvalidOperationException("The selected entry has changed.");
+        var other=InspectShirt(purchase.Ticket,purchase.Piece.Claim);
+        if (other.Piece.Serial!=held || other.Owner!=career.CharacterId)
+            throw new InvalidOperationException("This shirt is no longer available.");
+        return (current,other);
+    }
+
     public ShirtSlip ConfirmShirt(ShirtInspection reviewed, ShirtAction action)
     {
         var career = ActiveCareer();

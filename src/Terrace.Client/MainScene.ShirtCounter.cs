@@ -58,7 +58,9 @@ public partial class MainScene
         var item = _simulator.InspectShirt(ticket.Id,_shirtClaim);
         var piece = item.Piece;
         var game = _world.Fixtures.Single(f => f.Id == ticket.Fixture);
-        var club = _world.Clubs[supporter.ClubAffinity];
+        // The ticket records the side attended. A later change of allegiance
+        // does not change the shirt's club or redraw it in new colours.
+        var club = _world.Clubs[ticket.Away ? game.AwayClubId : game.HomeClubId];
         var claims = Columns(page,4);
         void Select(Guid selected, ShirtClaim choice)
         {
@@ -200,7 +202,7 @@ public partial class MainScene
             History(item.Purchase,BiographyText("Purchase receipt","Чек покупки"));
         }
         SecondHandTable(file,item);
-        if (held.Length > 0) ShirtCollection(page,held,career,Select);
+        if (held.Length > 0) ShirtCollection(page,held,career,item,Select);
     }
 
     private string SaleTitle(ShirtTransfer sale)=>BiographyText("Shirt sold","Продажа футболки")+" · "+
@@ -289,7 +291,67 @@ public partial class MainScene
         }).Name="shirt-sell";
     }
 
-    private void ShirtCollection(VBoxContainer page, ShirtSlip[] owned, PersonalCareer career, Action<Guid,ShirtClaim> select)
+    private void ShirtPair(VBoxContainer target, ShirtInspection viewed, Guid other, Button origin)
+    {
+        ClearChildren(target);
+        string T(string en,string ru)=>BiographyText(en,ru);
+        (ShirtInspection Current,ShirtInspection Owned) pair;
+        try { pair = _simulator.CompareShirts(viewed,other); }
+        catch (InvalidOperationException)
+        {
+            ReadPaper(_journalDesk,"shirt-counter");
+            return;
+        }
+        var close = RoomLink(target,T("Back to collection","К списку коллекции"),() =>
+        {
+            ClearChildren(target);
+            target.Hide();
+            origin.GrabFocus();
+        },arrow:false);
+        close.Name = "shirt-pair-close";
+        var row = Columns(target,16);
+        void Card(ShirtInspection entry,string key,string title)
+        {
+            var side = ColumnBody(row);
+            side.Name = "shirt-pair-"+key;
+            var stub = entry.Ticket;
+            var match = _world.Fixtures.Single(f=>f.Id==stub.Fixture);
+            var team = _world.Clubs[stub.Away ? match.AwayClubId : match.HomeClubId];
+            var piece = entry.Piece;
+            side.SetMeta("serial",piece.Serial.ToString("D"));
+            side.SetMeta("club",team.Id.Value.ToString("D"));
+            var item = Columns(side,12);
+            ShirtDrawing(item,piece,team.Id);
+            var record = ColumnBody(item);
+            CareerKicker(record,title+"   /   "+piece.Mark(),Burgundy);
+            EditorialLabel(record,ShirtLabel(piece.Claim),24,Ink);
+            OverviewLabel(record,team.Name+"   /   "+piece.Season,18,Ink);
+            OverviewLabel(record,ShirtVerdict(entry.Finding),17,MutedInk);
+            var score = match.Result is { } result ? $"   {result.HomeGoals}–{result.AwayGoals}" : "";
+            OverviewLabel(side,MatchDate(stub.Acquired)+"   /   "+FixtureLabel(match)+score,17,Ink);
+            PrintLine(side,T("Condition","Сохранность"),$"{piece.Condition(entry.On)} / 100");
+            if (entry.Purchase is { } purchase)
+                PrintLine(side,MatchDate(purchase.On)+T("   ·   Paid","   ·   Куплено"),Money(piece.Ask));
+            else PrintLine(side,T("Asking price","Цена продавца"),Money(piece.Ask));
+            if (entry.Trace is { } trace)
+                PrintLine(side,MatchDate(trace.On)+T("   ·   Search","   ·   Проверка"),Money(ShirtPiece.ResearchFee));
+            else PrintLine(side,T("Search","Проверка"),"—");
+            if (entry.Transfer is { } sale)
+                PrintLine(side,MatchDate(sale.On)+T("   ·   Sold","   ·   Продано"),Money(sale.Paid));
+            else if (entry.Finding != ShirtFinding.Contradicted)
+                PrintLine(side,T("Estimate only","Ориентир"),Money(entry.Guide.Low)+" – "+Money(entry.Guide.High));
+            else PrintLine(side,T("Withdrawn","Снято с продажи"),"—");
+            OverviewLabel(side,ShirtEvidence(entry),17,MutedInk);
+        }
+        Card(pair.Current,"current",T("Selected","Выбрано"));
+        row.AddChild(new VSeparator { MouseFilter=MouseFilterEnum.Ignore });
+        Card(pair.Owned,"owned",T("In my collection","В коллекции"));
+        target.Show();
+        close.GrabFocus();
+    }
+
+    private void ShirtCollection(VBoxContainer page, ShirtSlip[] owned, PersonalCareer career, ShirtInspection viewed,
+        Action<Guid,ShirtClaim> select)
     {
         const int pageSize = 3;
         var evidence = career.ShirtSlips!.Where(s => s.Action == ShirtAction.Trace)
@@ -304,6 +366,9 @@ public partial class MainScene
         int offset = 0;
         Button prev = null, next = null;
         var list = ColumnBody(shelf);
+        var pair = ColumnBody(shelf);
+        pair.Name = "shirt-comparison";
+        pair.Hide();
         var toggle = RoomLink(heading,BiographyText("Without supporting records","Без подтверждения"),() =>
         {
             filter = !filter;
@@ -318,6 +383,8 @@ public partial class MainScene
         next.Name = "shirt-older";
         void Refresh()
         {
+            ClearChildren(pair);
+            pair.Hide();
             ClearChildren(list);
             var entries = filter ? uncertain : owned;
             prev.Visible = next.Visible = entries.Length > pageSize;
@@ -335,6 +402,13 @@ public partial class MainScene
                 link.Name = "shirt-owned-" + slip.Piece.Mark();
                 link.SizeFlagsHorizontal = SizeFlags.ExpandFill;
                 PrintLine(ColumnBody(line),ShirtVerdict(Finding(slip)),$"{slip.Piece.Condition(_world.CurrentDate)} / 100");
+                if (viewed.Piece.Serial != slip.Piece.Serial)
+                {
+                    Button compare = null;
+                    compare = RoomLink(line,BiographyText("Compare","Сравнить"),
+                        ()=>ShirtPair(pair,viewed,slip.Piece.Serial,compare),arrow:false);
+                    compare.Name = "shirt-compare-"+slip.Piece.Mark();
+                }
             }
         }
         Refresh();

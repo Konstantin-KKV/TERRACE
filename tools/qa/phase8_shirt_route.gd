@@ -66,6 +66,24 @@ func run() -> void:
     if not await click("shirt-choice-PlayerIssued",true) or not await capture("08-reloaded.png"): return
     var serial := str(slips[2].Piece.Serial).left(8).to_upper()
     if not await click("shirt-choice-Replica",true) or not await click("shirt-unconfirmed",true): return
+    if OS.get_cmdline_user_args().has("--compare"):
+        var compare_key := "shirt-compare-"+serial
+        var baseline := await read_pointer_save()
+        if not await click(compare_key,true):return
+        for frame in 5: await process_frame
+        var left := node("shirt-pair-current") as Control
+        var right := node("shirt-pair-owned") as Control
+        var close := find_button("shirt-pair-close",true)
+        if not check(left!=null and right!=null and left.is_visible_in_tree() and right.is_visible_in_tree()
+            and left.get_meta("serial","")!=right.get_meta("serial","") and right.get_meta("serial","")==slips[2].Piece.Serial
+            and left.get_meta("club","A")==right.get_meta("club","B") and close!=null and close.has_focus()
+            and left.find_child("shirt-diagram",true,false)!=null and right.find_child("shirt-diagram",true,false)!=null
+            and left.get_global_rect().end.x<=right.global_position.x and right.get_global_rect().end.x<=root.get_visible_rect().size.x+1,
+            "Comparison lost the selected lot, private holding, drawings, focus or width"):return
+        if not await capture_folio("08b-comparison.png",close) or not await click("shirt-pair-close",true):return
+        if not check(find_button(compare_key,true).has_focus() and (node("shirt-unconfirmed") as Button).button_pressed
+            and not (node("shirt-comparison") as Control).visible and await read_pointer_save()==baseline,
+            "Comparison changed the filter, purchase, search evidence or profile"):return
     if not await click("shirt-owned-" + serial,true): return
     if not check((node("shirt-choice-PlayerIssued") as Button).button_pressed and
         (node("shirt-serial") as Label).text.contains(serial), "Personal shelf opened a different shirt"): return
@@ -101,6 +119,8 @@ func resale(previous: Dictionary, serial: String) -> bool:
     if not await reload_career() or not await click("read-shirt-counter",true) or not await click("shirt-choice-PlayerIssued",true):return false
     if not check(node("shirt-owned-"+serial)==null and node("shirt-dealer-title")!=null and node("shirt-Purchase")==null
         and node("shirt-sell")==null and node("shirt-Trace")==null,"Former owner kept the shirt"):return false
+    if not check(node("shirt-compare-"+serial)==null and node("shirt-comparison")==null,
+        "An item transferred to the shop stayed in the comparison shelf"):return false
     if not await capture("10-title.png") or not await click("shirt-sale-source",true):return false
     if not await source_payment(transfers[0].Receipt.Value,transfers[0].Credit,"11-credit"):return false
     if not await click("resale-purchase",true):return false
