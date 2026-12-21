@@ -50,8 +50,8 @@ public partial class StandSectionProof
         public readonly Color[] Colours = new Color[Capacity];
         public readonly int[] Triangles = new int[Limit*MaxFolds*6];
         public readonly (int First,int Last,bool Top,Vector2? LeftEye,Vector2? RightEye,
-            bool Hem, StandLetter? Letter,char Colour,Color? Roll)[] Edges =
-            new (int,int,bool,Vector2?,Vector2?,bool,StandLetter?,char,Color?)[Limit];
+            bool Hem, StandLetter? Letter,char Colour,Color? Roll,int ProofIndex)[] Edges =
+            new (int,int,bool,Vector2?,Vector2?,bool,StandLetter?,char,Color?,int)[Limit];
         public int Count, Vertices, Indices;
     }
 
@@ -83,7 +83,8 @@ public partial class StandSectionProof
             if (part.Hem)
                 for (int j = part.First+1; j < part.Last; j+=2)
                     DrawLine(points[j],points[j+2],new Color(0,0,0,.40f),1.1f);
-            if (part.Letter is { } letter && font != null) PrintProjectedGlyph(font,letter,part.Colour);
+            if (part.Letter is { } letter && font != null)
+                PrintProjectedGlyph(font,letter,part.Colour,part.ProofIndex);
             if (part.Roll is { } ink) DrawRoll(_corners[1],_corners[2],ink);
         }
         batch.Count = batch.Vertices = batch.Indices = 0;
@@ -365,10 +366,48 @@ public partial class StandSectionProof
 
     // Optional Workshop observer. Measure the same projected material corners the player sees,
     // including the current venue, crop, hand positions and partially lifted cloth.
-    internal Action<int,int,int,int> ObservePrint { get; set; }
+    internal enum GlyphState : byte { None, NotLifted, Incomplete, Cropped, TooSmall, Unsupported, Rendered }
+    private Action<int,int,int,int> _observePrint;
+    private GlyphState[] _glyphProof = Array.Empty<GlyphState>();
+    private int _readGlyphs;
 
-    private void PaintDeployment(Func<float, float, Vector2> project)
+    internal Action<int,int,int,int> ObservePrint
     {
+        get => _observePrint;
+        set
+        {
+            _observePrint = value;
+            BindGlyphProof();
+        }
+    }
+
+    // Resize only on a pattern or observer change. A camera move, deployment
+    // step or new frame reuses the buffer. StandDeployment has checked the grid.
+    private void BindGlyphProof()
+    {
+        int count = ObservePrint == null || _letter == null || _pattern.Count == 0
+            ? 0 : _pattern.Count * _pattern[0].Length;
+        if (count == 0) _glyphProof = Array.Empty<GlyphState>();
+        else if (_glyphProof.Length != count) _glyphProof = new GlyphState[count];
+        else Array.Clear(_glyphProof);
+    }
+
+    // Query in ObservePrint, after every sewn run has flushed. Only exposed
+    // non-space letters belong to the reading, including when nobody turned up.
+    internal GlyphState GlyphAt(int row, int column)
+    {
+        if (_glyphProof.Length == 0 || (uint)row >= (uint)_pattern.Count ||
+            (uint)column >= (uint)_pattern[0].Length) return GlyphState.None;
+        var state = _glyphProof[row * _pattern[0].Length + column];
+        if (state != GlyphState.None) return state;
+        return _letter(row,column) is { } mark && !char.IsWhiteSpace(mark.Value)
+            ? GlyphState.NotLifted : GlyphState.None;
+    }
+
+    private void PaintDeployment(Func<float, float, Vector2> project, Vector2 printOrigin, float printZoom)
+    {
+        _readGlyphs = 0;
+        if (_glyphProof.Length != 0) Array.Clear(_glyphProof);
         if (_coverage <= 0 || _pattern.Count == 0 || _pattern[0].Length == 0)
         {
             ObservePrint?.Invoke(0,0,0,0);
@@ -387,8 +426,8 @@ public partial class StandSectionProof
         float light = _night ? .84f : 1f;
         float wind = Air;
         bool Open(int r, int c) => r >= 0 && c >= 0 && r < rows && c < columns && _sheet.Fraction(r, c, _coverage) > .0001f;
-        float printScale = ObservePrint==null ? 1f : GetScreenTransform().Scale.Y;
-        int clipped = 0, letters = 0, minPitch = int.MaxValue;
+        float printScale = ObservePrint==null ? 1f : GetScreenTransform().Scale.Y * printZoom;
+        int clipped = 0, minPitch = int.MaxValue;
         int sockets = 0, handheld = 0, suspended = 0, fabric = 0;
         DrawPanelLines(columns,rows,project);
         _lastSocketRow = -1;
@@ -436,15 +475,29 @@ public partial class StandSectionProof
                 var corners = _corners;
                 corners[0] = At(u, v); corners[1] = At(end, v);
                 corners[2] = At(end, foot); corners[3] = At(u, foot);
+                var glyph = _letter?.Invoke(row,col);
+                int proofIndex = -1;
                 if (ObservePrint != null)
                 {
                     bool cropped = false;
                     for (int i=0;i<4;i++)
-                        if (corners[i].X < 0 || corners[i].Y < 0 || corners[i].X > Size.X || corners[i].Y > Size.Y) cropped=true;
+                    {
+                        var point = corners[i] * printZoom + printOrigin;
+                        if (point.X < 0 || point.Y < 0 || point.X > Size.X || point.Y > Size.Y) cropped=true;
+                    }
+                    if (glyph is { } mark && !char.IsWhiteSpace(mark.Value))
+                    {
+                        int index = row * columns + col;
+                        // Priority is physical deployment, then framing, then actual glyph output.
+                        // A cropped or partial glyph may still draw, but cannot count as complete.
+                        if (portion < .9999f) _glyphProof[index] = GlyphState.Incomplete;
+                        else if (cropped) _glyphProof[index] = GlyphState.Cropped;
+                        else if (font == null) _glyphProof[index] = GlyphState.Unsupported;
+                        else proofIndex = index;
+                    }
                     if (cropped) clipped++;
                     else
                     {
-                        if (_letter?.Invoke(row,col) is { } mark && !char.IsWhiteSpace(mark.Value) && portion>=.9999f) letters++;
                         var pitch = MathF.Min(corners[0].DistanceTo(corners[3]),corners[1].DistanceTo(corners[2]));
                         minPitch = Math.Min(minPitch,(int)(pitch*printScale));
                     }
@@ -540,7 +593,7 @@ public partial class StandSectionProof
                     batch.Edges[batch.Count++] = (start,start+length-2,topEdge,
                         topEdge && (!Open(row,col-1) || col%4 == 0) ? project(u-.016f,v-.11f) : null,
                         topEdge && rightEdge ? project(end+.016f,v-.11f) : null,
-                        bottom,_letter?.Invoke(row,col),colour,rolling ? ink : null);
+                        bottom,glyph,colour,rolling ? ink : null,proofIndex);
                     continue;
                 }
                 PaintStrip(steps, texture);
@@ -559,11 +612,11 @@ public partial class StandSectionProof
                 for (int i = 0; i < steps; i++)
                     DrawLine(_folds[i*2+1], _folds[i*2+3], new Color(0,0,0,.40f),
                         material == DesignMaterial.Card ? 1.95f : 1.1f);
-                if (_letter?.Invoke(row, col) is { } letter && font != null)
-                    PrintProjectedGlyph(font, letter, colour);
+                if (glyph is { } letter && font != null)
+                    PrintProjectedGlyph(font, letter, colour, proofIndex);
             }
         FlushFabric(linen, font);
-        ObservePrint?.Invoke(pieces,clipped,letters,minPitch==int.MaxValue ? 0 : minPitch);
+        ObservePrint?.Invoke(pieces,clipped,_readGlyphs,minPitch==int.MaxValue ? 0 : minPitch);
         StampMaterials(mask);
         for (int i = 0; i < _gripCount; i++)
             if (_supports[i].Cloth && _grips[i].Engaged) fabric++;
@@ -630,12 +683,16 @@ public partial class StandSectionProof
     // Conform the baseline to the same folded surface as the cell. A glyph entering
     // the roll is foreshortened instead of extending into undeployed material.
     private int _printedStyles;
-    private void PrintProjectedGlyph(Font font, StandLetter glyph, char colour)
+    private void PrintProjectedGlyph(Font font, StandLetter glyph, char colour, int proofIndex)
     {
         var right = (_corners[1] - _corners[0] + _corners[2] - _corners[3]) * .5f;
         var down = (_corners[3] - _corners[0] + _corners[2] - _corners[1]) * .5f;
         int size = Math.Max(6, (int)Math.Min(right.Length() * 1.4f, down.Length() * 1.08f));
-        if (right.Length() < 2 || down.Length() < 3) return;
+        if (right.Length() < 2 || down.Length() < 3)
+        {
+            if (proofIndex >= 0) _glyphProof[proofIndex] = GlyphState.TooSmall;
+            return;
+        }
         var mark = glyph.Resolve(font);
         font = mark.Font;
         var text = mark.Text;
@@ -648,12 +705,20 @@ public partial class StandSectionProof
         if (detail)
         {
             DrawString(font, _corners[0] + down * .86f, text, HorizontalAlignment.Center, right.Length(), size, ink);
-            return;
         }
-        var origin = (_corners[0] + _corners[1] + _corners[2] + _corners[3]) * .25f;
-        DrawSetTransformMatrix(new Transform2D(right.Normalized() * Math.Min(1, right.Length() * .93f / length), down.Normalized(), origin));
-        DrawString(font, new Vector2(-length * .5f, size * .36f), text, HorizontalAlignment.Left, -1, size, ink);
-        DrawSetTransform(Vector2.Zero);
+        else
+        {
+            var origin = (_corners[0] + _corners[1] + _corners[2] + _corners[3]) * .25f;
+            DrawSetTransformMatrix(new Transform2D(right.Normalized() * Math.Min(1, right.Length() * .93f / length), down.Normalized(), origin));
+            DrawString(font, new Vector2(-length * .5f, size * .36f), text, HorizontalAlignment.Left, -1, size, ink);
+            DrawSetTransform(Vector2.Zero);
+        }
+        if (proofIndex >= 0)
+        {
+            // A substitute font can still show the original character. A '?' fallback cannot.
+            _glyphProof[proofIndex] = mark.Supported ? GlyphState.Rendered : GlyphState.Unsupported;
+            if (mark.Supported) _readGlyphs++;
+        }
     }
 
     private void DrawRoll(Vector2 a, Vector2 b, Color ink)

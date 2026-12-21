@@ -404,7 +404,6 @@ public partial class MainScene
             stage.ShowPattern(run.Pattern,(r,c)=>top[r,c]<0 ? null : StandLetter.At(run.Layers[top[r,c]],r,c),
                 (r,c)=>top[r,c]<0 ? null : run.Layers[top[r,c]].Material,(r,c)=>top[r,c]<0 ? null : run.Layers[top[r,c]].Kind);
             stage.Stage(run.Hands,run.Extent,holders:run.Hands);
-            ObservePrintFit(stage,sight,run,top);
             var pct = Math.Round(100*run.Extent);
             outcome.Text = T($"Lift {pct}% · Open {run.Full} · Partial {run.Partial} · Missing {run.Missing}",
                 $"Раскрытие {pct}% · Полностью {run.Full} · Частично {run.Partial} · Пропуски {run.Missing}");
@@ -435,6 +434,7 @@ public partial class MainScene
                 if (!paid && CutLocked(i)) lines[i].Text += T(" · locked"," · замок");
                 lines[i].AddThemeColorOverride("font_color",before!=layer ? Burgundy : Ink);
             }
+            ObservePrintFit(stage,sight,run,top,lines);
             note.Text = confirm ? T($"Cost {Money(record.Cost)} → {Money(run.Cost)}. Review the marked rows. One undo restores every layer. No payment.",
                 $"Смета {Money(record.Cost)} → {Money(run.Cost)}. Проверьте отмеченные строки. Отмена вернёт все слои. Деньги не списываются.")
                 : run.Option switch
@@ -477,12 +477,23 @@ public partial class MainScene
         close.GrabFocus();
     }
 
-    private void ObservePrintFit(StandSectionProof stage,Label label,WorkshopRun run,int[,] top)
+    private void ObservePrintFit(StandSectionProof stage,Label label,WorkshopRun run,int[,] top, Label[] lines)
     {
-        int letters=0;
+        // The visible marks depend on the composed layer stack. A covered word
+        // is not a camera fault. Only ask the renderer about exposed letters.
+        var marks = new List<(int Row,int Column,int Layer)>();
         for(int r=0;r<run.Rows;r++)
         for(int c=0;c<run.Columns;c++)
-            if (top[r,c]>=0 && StandDesignGeometry.Letter(run.Layers[top[r,c]],r,c) is char mark && !char.IsWhiteSpace(mark)) letters++;
+            if (top[r,c]>=0 && StandDesignGeometry.Letter(run.Layers[top[r,c]],r,c) is char mark && !char.IsWhiteSpace(mark))
+                marks.Add((r,c,top[r,c]));
+        int letters = marks.Count;
+        var descriptions = lines.Select(line => line.Text).ToArray();
+        const int stride = (int)StandSectionProof.GlyphState.Rendered + 1;
+        var counts = new int[stride * lines.Length];
+        var previous = new int[counts.Length];
+        foreach (var line in lines)
+            foreach (var field in new[] { "printed", "cut_off", "folded", "too_small", "unsupported" })
+                if (line.HasMeta(field)) line.RemoveMeta(field);
         var cuts = run.Layers.Where(c=>!c.Hidden).ToArray();
         int left=cuts.Min(c=>c.Column), right=run.Columns-cuts.Max(c=>c.Column+c.Width);
         int above=cuts.Min(c=>c.Row), below=run.Rows-cuts.Max(c=>c.Row+c.Height);
@@ -490,11 +501,51 @@ public partial class MainScene
         (int,int,int,int)? last = null;
         stage.ObservePrint = (pieces,cropped,read,pitch) =>
         {
-            if (last == (pieces,cropped,read,pitch)) return;
+            Array.Clear(counts);
+            foreach (var (row,col,layer) in marks)
+                counts[layer * stride + (int)stage.GlyphAt(row,col)]++;
+            bool changed = !counts.AsSpan().SequenceEqual(previous);
+            if (!changed && last == (pieces,cropped,read,pitch)) return;
+            if (changed) Array.Copy(counts, previous, counts.Length);
+            int unraised = 0, cutOff = 0, tiny = 0, unsupported = 0;
+            for (int i = 0; i < lines.Length; i++)
+            {
+                if (run.Layers[i].Kind != DesignElementKind.Text) continue;
+                int Count(StandSectionProof.GlyphState state) => counts[i * stride + (int)state];
+                int folded = Count(StandSectionProof.GlyphState.NotLifted) + Count(StandSectionProof.GlyphState.Incomplete);
+                int cropCount = Count(StandSectionProof.GlyphState.Cropped);
+                int small = Count(StandSectionProof.GlyphState.TooSmall);
+                int missing = Count(StandSectionProof.GlyphState.Unsupported);
+                int printed = Count(StandSectionProof.GlyphState.Rendered);
+                int total = printed + folded + cropCount + small + missing;
+                if (total == 0) continue;
+                unraised += folded;
+                cutOff += cropCount;
+                tiny += small;
+                unsupported += missing;
+                if (!changed) continue;
+                var text = run.Layers[i].Text;
+                var result = BiographyText($"Letters {printed}/{total}", $"Буквы {printed}/{total}");
+                if (folded > 0) result += BiographyText($" · not raised {folded}", $" · не раскрыто {folded}");
+                if (cropCount > 0) result += BiographyText($" · cropped {cropCount}", $" · вне кадра {cropCount}");
+                if (small > 0) result += BiographyText($" · too small {small}", $" · мелкие {small}");
+                if (missing > 0) result += BiographyText($" · missing glyphs {missing}", $" · нет знаков {missing}");
+                var line = lines[i];
+                line.SetDeferred("text", descriptions[i] + "\n«" + text + "»   " + result);
+                line.SetMeta("printed", printed);
+                line.SetMeta("cut_off", cropCount);
+                line.SetMeta("folded", folded);
+                line.SetMeta("too_small", small);
+                line.SetMeta("unsupported", missing);
+            }
             last = (pieces,cropped,read,pitch);
             var crop = BiographyText($"Cropped {cropped}/{pieces}",$"За кадром {cropped}/{pieces}");
             var type = letters>0 ? BiographyText($" · Letters in full {read}/{letters}",$" · Буквы целиком {read}/{letters}") : "";
-            var action = cropped>0 ? BiographyText(" · Try wide view"," · Включите общий план") :
+            var action = unsupported>0 ? BiographyText(" · Check typeface", " · Проверьте шрифт") :
+                cutOff>0 ? BiographyText(" · Try wide view", " · Включите общий план") :
+                unraised>0 ? BiographyText(" · Check crew or simplify", " · Проверьте состав или упростите") :
+                tiny>0 ? BiographyText(" · Enlarge lettering", " · Увеличьте надпись") :
+                cropped>0 ? BiographyText(" · Try wide view"," · Включите общий план") :
                 pieces==0 ? BiographyText(" · Check crew and cost"," · Проверьте состав и смету") :
                 read<letters ? BiographyText(" · Check missing letters"," · Проверьте пропуски букв") :
                 BiographyText(" · Zoom for detail"," · Приблизьте для деталей");

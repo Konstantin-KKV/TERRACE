@@ -539,6 +539,7 @@ public partial class StandSectionProof : Control
         _material = material;
         _element = element;
         _sheet = new Terrace.Application.StandDeployment(pattern, material, element);
+        BindGlyphProof();
         // A print reaching the bottom courses needs room for a person
         // underneath. Use the complete design for the same mounting height
         // in the workshop, on the day and throughout a partial deployment.
@@ -1444,11 +1445,20 @@ public partial class StandSectionProof : Control
         if (close) centre = _view.Bottom + _view.Sag - .014f * (_view.Bottom - _view.Top)
             - (_people > 8 ? .25f : .184f) * visible.Y / source.Y;
         var origin = new Vector2(Mathf.Clamp(source.X * centreX - visible.X / 2, 0, Math.Max(0, source.X - visible.X)), Mathf.Clamp(source.Y * centre - visible.Y / 2, 0, Math.Max(0, source.Y - visible.Y)));
+        // A drawn fallback uses a canvas transform. Photographic views already
+        // include their lens in the projected positions, so never zoom them twice.
+        float printZoom = 1f;
+        Vector2 printOrigin = Vector2.Zero;
         if (_stand is not null)
             DrawTextureRectRegion(_stand, rect, new Rect2(origin, visible), new Color(.88f, .89f, .86f));
         else
         {
-            if (detail) DrawSetTransform(Size * new Vector2(.5f - 1.84f*(.5f+(focus-.5f)*.8f), -.42f), 0, Vector2.One*1.84f);
+            if (detail)
+            {
+                printZoom = 1.84f;
+                printOrigin = Size * new Vector2(.5f - printZoom*(.5f+(focus-.5f)*.8f), -.42f);
+                DrawSetTransform(printOrigin, 0, Vector2.One * printZoom);
+            }
             DrawSectionStudy();
         }
 
@@ -1504,7 +1514,8 @@ public partial class StandSectionProof : Control
         }
         PaintFrontRail();
         PaintGroupCloth(Seat);
-        PaintDeployment(Rig);
+        if (printZoom != 1f) DrawSetTransform(printOrigin, 0, Vector2.One * printZoom);
+        PaintDeployment(Rig, printOrigin, printZoom);
         PaintAtmosphere(foreground:true);
         if (_traceStage)
         {
