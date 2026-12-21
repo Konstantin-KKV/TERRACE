@@ -34,7 +34,7 @@ public partial class MainScene
 
     // The local preview draws the immutable stand revision. Crop empty outer
     // margins only, preserving the original cell ratio, holes, marks and lettering.
-    private void PaintGoods(Control mount, GoodsProof proof, GoodsRate rate)
+    private void PaintGoods(Control mount, GoodsProof proof, GoodsRate rate, GoodsTribute tribute=null)
     {
         var bed = new Rect2(Vector2.Zero, mount.Size);
         mount.DrawRect(bed, new Color("24262a"));
@@ -136,7 +136,16 @@ public partial class MainScene
             mount.DrawRect(Area(0,0,1,.20f),stripe);
             mount.DrawRect(Area(0,.216f,1,.009f),stripe);
             Type(Area(.045f,.025f,.91f,.145f),edition?.Title ?? name,43,Writing(stripe));
-            Mark(Area(.10f,.29f,.80f,.37f));
+            if (tribute!=null)
+            {
+                Mark(Area(.07f,.29f,.51f,.37f));
+                var stamp=Area(.64f,.30f,.29f,.36f);
+                mount.DrawRect(stamp,ink,false,1.8f);
+                Type(Area(.65f,.317f,.27f,.096f),$"{tribute.On:dd.MM.yy}",17,ink,true);
+                Type(Area(.65f,.41f,.27f,.15f),$"{tribute.HomeGoals}–{tribute.AwayGoals}",31,ink,true);
+                Type(Area(.65f,.56f,.27f,.08f),BiographyText("STAND","СЕКТОР")+$" / r{art.Number}",14,ink);
+            }
+            else Mark(Area(.10f,.29f,.80f,.37f));
             Type(Area(.05f,.705f,.90f,.12f),proof.Caption,35,ink);
             mount.DrawRect(Area(.05f,.853f,.90f,.006f),ink);
             var imprint = edition != null ? name + " · " + OverviewDate(edition.PublishedOn)

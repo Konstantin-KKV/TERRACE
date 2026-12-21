@@ -67,6 +67,8 @@ public partial class MainScene
 
     private string GoodsBlock(GoodsLimit limit) => limit switch
     {
+        GoodsLimit.Tribute => BiographyText("Choose the edition actually displayed at this match.",
+            "Выберите версию, которую действительно показали на матче."),
         GoodsLimit.Bench => BiographyText("Room preparation needs an active lease and must save at least one day.",
             "Нужны арендованное помещение и экономия хотя бы одного дня."),
         GoodsLimit.Busy => BiographyText("The local printer has an unfinished run. See stock for the release date.",
@@ -142,7 +144,15 @@ public partial class MainScene
         left.AddChild(mount);
         GoodsProof image = null;
         GoodsRate rate = null;
-        mount.Draw += () => PaintGoods(mount,image,rate);
+        GoodsTribute tribute=null;
+        mount.Draw += () => PaintGoods(mount,image,rate,tribute);
+        var commemorate=new CheckButton { Name="goods-tribute", Visible=false, CustomMinimumSize=new Vector2(0,44),
+            Text=T("Reprint the matchday display","Памятная открытка с показа") };
+        commemorate.AddThemeFontSizeOverride("font_size",19);
+        left.AddChild(commemorate);
+        var memorial=OverviewLabel(left,"",18,TerraceDesign.Text);
+        memorial.Name="goods-tribute-note";
+        memorial.Visible=false;
         var finish=new CheckButton { Name="goods-finish",Visible=false,CustomMinimumSize=new Vector2(0,44) };
         finish.AddThemeFontSizeOverride("font_size",19);
         left.AddChild(finish);
@@ -256,6 +266,9 @@ public partial class MainScene
             foreach (var picker in new[]{artwork,kind,large,quantity,field,band,fixture,issue,maker,index}) picker.Disabled = locked;
             title.Editable = !locked;
             agree.Disabled = locked;
+            commemorate.Disabled=locked;
+            commemorate.Visible=false;
+            tribute=null;
             finish.Disabled=locked;
             finish.Visible=false;
             mount.CustomMinimumSize=new Vector2(0,412);
@@ -274,8 +287,12 @@ public partial class MainScene
                 rate = GoodsRate.Pilot(image);
                 int count = quantities[quantity.Selected];
                 if (baseline == null) { baseline = image; originalQuantity = count; }
-                var offer = _simulator.QuoteGoods(group.Id,image,count);
-                if (offer.Rate!=null && _simulator.QuoteGoods(group.Id,image,count,finish:true) is
+                var shown=_simulator.TributeFor(group.Id,image);
+                commemorate.Visible=shown!=null;
+                if (shown==null) commemorate.SetPressedNoSignal(false);
+                var mark=commemorate.ButtonPressed;
+                var offer = _simulator.QuoteGoods(group.Id,image,count,tribute:mark);
+                if (offer.Rate!=null && _simulator.QuoteGoods(group.Id,image,count,finish:true,tribute:mark) is
                     { Bench:{ } room, Rate:{ } accelerated } faster)
                 {
                     finish.Visible=true;
@@ -305,8 +322,9 @@ public partial class MainScene
                     var due=MatchDate(_world.CurrentDate.AddDays(GoodsDeposit.Days));
                     deposit.Text=T($"Deposit {initial} · pay {rest} by {due}",$"Аванс {initial} · доплатить {rest} по {due}");
                     if (deposit.ButtonPressed)
-                        offer=_simulator.QuoteGoods(group.Id,image,count,finish.ButtonPressed,true);
+                        offer=_simulator.QuoteGoods(group.Id,image,count,finish.ButtonPressed,true,mark);
                 }
+                tribute=offer.Tribute;
                 checkedOrder = locked ? offer : null;
                 checkedTemplate = locked && active?.Proof == image && active.Quantity == count ? active.Ticket : null;
                 var ready = OverviewDate(_world.CurrentDate.AddDays(rate.Days(count)));
@@ -340,6 +358,7 @@ public partial class MainScene
             else
             {
                 var job = Job();
+                tribute=job.Tribute;
                 image = job.Proof;
                 rate = job.Rate;
                 head.Text = personal ? T("ONE COPY PER MEMBER","ОДИН ЭКЗЕМПЛЯР НА УЧАСТНИКА")
@@ -423,6 +442,18 @@ public partial class MainScene
                 }
             }
             var original = _simulator.GetStandDesign(image.Design);
+            memorial.Visible=tribute!=null;
+            if (tribute!=null)
+            {
+                memorial.Text=MatchDate(tribute.On)+$"   /   {tribute.HomeGoals}–{tribute.AwayGoals}   /   {original.Name}  r{image.Revision}";
+                memorial.SetMeta("fixture",tribute.Game.Value.ToString("N"));
+                memorial.SetMeta("revision",image.Revision);
+            }
+            if (tribute!=null || commemorate.Visible)
+            {
+                int extra=(tribute!=null ? 42 : 0)+(commemorate.Visible ? 52 : 0);
+                mount.CustomMinimumSize=new Vector2(0,Math.Max(202,mount.CustomMinimumSize.Y-extra));
+            }
             var by = original.DesignerId is { } author ? CharacterName(author) : OrganizationName(original.OwnerId);
             if (_simulator.CommissionCredit(original.Id, image.Revision)?.Contributor is { } jointArtist)
                 by += " & " + CharacterName(jointArtist);
@@ -442,6 +473,7 @@ public partial class MainScene
         }
         void LoadTemplate(WorkshopEntry draft)
         {
+            commemorate.SetPressedNoSignal(false);
             var p = draft.Proof;
             artwork.Select(versions.FindIndex(v => v.Design.Id == p.Design && v.Revision.Number == p.Revision));
             kind.Select((int)p.Kind);
@@ -501,6 +533,9 @@ public partial class MainScene
             field.Select((int)DesignColour.Black);
             band.Select((int)GoodsStripe(choice.Revision));
         };
+        foreach (var picker in new[]{artwork,kind,fixture})
+            picker.ItemSelected += _ => commemorate.SetPressedNoSignal(false);
+        commemorate.Toggled += _ => { agree.SetPressedNoSignal(false); Draw(false); };
         foreach (var picker in new[]{artwork,kind,large,quantity,field,band,fixture,issue,maker})
             picker.ItemSelected += _ => { agree.SetPressedNoSignal(false); Draw(false); };
         title.TextChanged += _ => { agree.SetPressedNoSignal(false); Draw(false); };
@@ -508,7 +543,7 @@ public partial class MainScene
         finish.Toggled += _ => { agree.SetPressedNoSignal(false); Draw(false); };
         agree.Toggled += _ => Draw(false);
         index.ItemSelected += _ => Draw(false);
-        create.Pressed += () => { deposit.SetPressedNoSignal(false); finish.SetPressedNoSignal(false); drafting = true; agree.SetPressedNoSignal(false); Draw(false); artwork.GrabFocus(); };
+        create.Pressed += () => { commemorate.SetPressedNoSignal(false); deposit.SetPressedNoSignal(false); finish.SetPressedNoSignal(false); drafting = true; agree.SetPressedNoSignal(false); Draw(false); artwork.GrabFocus(); };
         orders.Pressed += () => { drafting = false; Draw(false); index.GrabFocus(); };
         review.Pressed += () => { Draw(true); back.GrabFocus(); };
         void BackToTerms()

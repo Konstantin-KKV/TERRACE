@@ -211,4 +211,146 @@ public sealed class WorkshopGoodsTests
         Assert.Throws<InvalidDataException>(() => Reload(world,j => j["FormatVersion"] = 56));
         Assert.Throws<InvalidDataException>(() => Reload(world,j => j.Remove("GoodsRuns")));
     }
+
+    private static (WorldState World, CampaignSimulator Sim, OrganizationId Owner, GoodsProof Card) PlayedCard()
+    {
+        var (world, sim, owner, proof) = Start();
+        var match = sim.UpcomingMatchdays(owner).First();
+        var card = proof with { Kind=GoodsKind.Card, Fixture=match.Id };
+        sim.ConfirmChoreography(owner,match.Id,StandDesignCatalog.LayoutIdFor(card.Design,1));
+        Assert.Null(sim.TributeFor(owner,card));
+        sim.AdvanceTo(match.Date);
+        Assert.Equal(ChoreographyResult.Complete,Assert.Single(world.Choreographies).Outcome!.Result);
+        return (world,sim,owner,card);
+    }
+
+    [Fact]
+    public void Tribute_uses_the_performed_revision_and_follows_the_serial_to_a_buyer()
+    {
+        var (world,sim,owner,card) = PlayedCard();
+        var quote = sim.QuoteGoods(owner,card,1,tribute:true);
+        var source = Assert.IsType<GoodsTribute>(quote.Tribute);
+        var match = world.Fixtures.Single(f=>f.Id==card.Fixture);
+        var art = Assert.Single(world.StandDesigns);
+        Assert.Equal(match.Date,source.On);
+        Assert.Equal(match.Id,source.Game);
+        Assert.Equal(match.Result!.Value,(source.HomeGoals,source.AwayGoals));
+        Assert.Equal(art.Latest.HistoryId,source.Edition);
+        Assert.Equal(Assert.Single(world.Choreographies).Outcome!.HistoryId,source.Display);
+        Assert.Contains(world.History,h=>h.Type=="FixtureResult" && h.Id==source.Result &&
+            h.RelatedEntityIds.Contains(match.Id.Value));
+
+        // Editing creates a new edition. It cannot inherit r1's performance or
+        // invalidate a genuine quote explicitly naming the old artwork.
+        sim.SaveStandDesign(owner,art.Id,art.Name,StandSurface.LowerId,[Stripe with { Column=4 }]);
+        var newer = card with { Revision=2 };
+        Assert.Null(sim.TributeFor(owner,newer));
+        Assert.Equal(GoodsLimit.Tribute,sim.QuoteGoods(owner,newer,1,tribute:true).Limit);
+        var sequence = world.IdentifierSequence;
+        Assert.Throws<InvalidOperationException>(()=>sim.CommissionGoods(quote with { Proof=newer },true));
+        Assert.Throws<InvalidOperationException>(()=>sim.CommissionGoods(quote with { Tribute=source with { HomeGoals=source.HomeGoals+1 } },true));
+        Assert.Throws<InvalidOperationException>(()=>sim.CommissionGoods(quote,false));
+        Assert.Equal(sequence,world.IdentifierSequence);
+        var cash = world.Organizations[owner].Cash;
+        var job = sim.CommissionGoods(quote,true);
+        Assert.Throws<InvalidOperationException>(()=>sim.CommissionGoods(quote,true));
+        Assert.Equal(5m,job.NetCost);
+        Assert.Empty(job.Lots);
+        world = Reload(world,j=>Assert.Equal(177,j["FormatVersion"]!.GetValue<int>()));
+        sim = CampaignSimulator.ForLivePilot(world);
+        sim.AdvanceTo(job.Ready);
+        sim.BeginPersonalCareer(card.Maker);
+        var opening = world.PersonalBalance(card.Maker);
+        var offer = sim.QuoteCounter(job.Id)!;
+        var sold = sim.BuyCounterCopy(offer);
+        Assert.Throws<InvalidOperationException>(()=>sim.BuyCounterCopy(offer));
+        var saved = Reload(world);
+        var owned = Assert.Single(saved.GoodsRuns);
+        Assert.Equal(source,owned.Tribute);
+        Assert.Equal(card,owned.Proof);
+        Assert.Equal(0,owned.Stock);
+        var lot = Assert.Single(owned.Lots);
+        Assert.Equal(Assert.Single(lot.Items),sold.Item);
+        Assert.Equal(sold,owned.Sale);
+        Assert.Equal(opening-2m,saved.PersonalBalance(card.Maker));
+        Assert.Equal(cash-3m,saved.Organizations[owner].Cash);
+        foreach (var record in new[] {job.Receipt,lot.Record,sold.Record})
+        {
+            var receipt = saved.History.Single(e=>e.Id==record);
+            Assert.Equal(owner,Assert.Single(receipt.RestrictedTo!));
+            foreach (var id in new[]{source.Game.Value,source.Result.Value,source.Display.Value,source.Edition.Value,source.Seal})
+                Assert.Contains(id,receipt.RelatedEntityIds);
+        }
+        void Fail(Action<JsonObject> edit) => Assert.Throws<InvalidDataException>(()=>Reload(saved,edit));
+        static JsonNode Print(JsonObject j) => j["GoodsRuns"]![0]!;
+        Fail(j=>j["FormatVersion"]=176);
+        Fail(j=>Print(j).AsObject().Remove("Tribute"));
+        Fail(j=>Print(j)["Proof"]!["Revision"]=2);
+        foreach (var key in new[]{"Game","Result","Edition","Display"})
+            Fail(j=>Print(j)["Tribute"]![key]!["Value"]=Guid.NewGuid());
+        Fail(j=>Print(j)["Tribute"]!["HomeGoals"]=source.HomeGoals+1);
+        Fail(j=>Print(j)["Tribute"]!["AwayGoals"]=source.AwayGoals+1);
+        Fail(j=>Print(j)["Tribute"]!["Seal"]=Guid.NewGuid());
+        Fail(j=>Print(j)["Tribute"]!["On"]=source.On.AddDays(-1).ToString("yyyy-MM-dd"));
+        foreach (var kind in new[]{GoodsRun.Paid,GoodsRun.Delivered,GoodsRun.Sold})
+            Fail(j=>{
+                var links = j["History"]!.AsArray().Single(h=>h!["Type"]!.GetValue<string>()==kind)!["RelatedEntityIds"]!.AsArray();
+                links.RemoveAt(links.Count-1);
+            });
+        int shown = saved.History.FindIndex(h=>h.Id==source.Display);
+        int ordered = saved.History.FindIndex(h=>h.Id==job.Receipt);
+        (saved.History[shown],saved.History[ordered])=(saved.History[ordered],saved.History[shown]);
+        Assert.Throws<InvalidDataException>(()=>Reload(saved));
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void Tribute_is_never_inferred_from_an_ordinary_postcard_or_cancelled_display(bool cancel)
+    {
+        var (world,sim,owner,proof) = Start();
+        var match = sim.UpcomingMatchdays(owner).First();
+        if (cancel)
+        {
+            sim.ConfirmChoreography(owner,match.Id,StandDesignCatalog.LayoutIdFor(proof.Design,1));
+            sim.CancelChoreography(owner,match.Id,"Stand closed");
+        }
+        sim.AdvanceTo(match.Date);
+        var card = proof with { Kind=GoodsKind.Card,Fixture=match.Id };
+        var unavailable = sim.QuoteGoods(owner,card,1,tribute:true);
+        Assert.Equal(GoodsLimit.Tribute,unavailable.Limit);
+        Assert.Throws<InvalidOperationException>(()=>sim.CommissionGoods(unavailable,true));
+        var regular = sim.CommissionGoods(sim.QuoteGoods(owner,card,1),true);
+        sim.AdvanceTo(regular.Ready);
+        var saved = Reload(world,j=>{
+            Assert.True(j["FormatVersion"]!.GetValue<int>()<177);
+            Assert.False(j["GoodsRuns"]![0]!.AsObject().ContainsKey("Tribute"));
+        });
+        Assert.Null(Assert.Single(saved.GoodsRuns).Tribute);
+        Assert.Throws<InvalidDataException>(()=>Reload(saved,j=>j["FormatVersion"]=177));
+    }
+
+    [Fact]
+    public void Tribute_hold_preserves_the_original_after_a_later_balance_payment()
+    {
+        var (world,sim,owner,card) = PlayedCard();
+        var offer = sim.QuoteGoods(owner,card,3,deposit:true,tribute:true);
+        var held = sim.CommissionGoods(offer,true);
+        sim.AdvanceTo(held.Deposit!.Due);
+        world = Reload(world);
+        var pending = Assert.Single(world.GoodsRuns);
+        Assert.Equal(5m,pending.NetCost);
+        Assert.Equal(4m,pending.Outstanding);
+        Assert.Empty(pending.Lots);
+        sim = CampaignSimulator.ForLivePilot(world);
+        var paid = sim.SettleGoods(pending.Id,pending.Outstanding);
+        Assert.Empty(paid.Lots);
+        sim.AdvanceTo(paid.Ready);
+        var saved = Reload(world);
+        var job = Assert.Single(saved.GoodsRuns);
+        Assert.Equal(9m,job.NetCost);
+        Assert.Equal(offer.Tribute,Assert.IsType<GoodsTribute>(job.Tribute));
+        Assert.Equal(3,job.Stock);
+        Assert.Equal(held.Deposit.Due.AddDays(1),Assert.Single(job.Lots).On);
+    }
 }

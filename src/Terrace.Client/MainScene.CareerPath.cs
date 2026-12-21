@@ -517,7 +517,7 @@ public partial class MainScene
                     MouseFilter=MouseFilterEnum.Ignore, AccessibilityName=GoodsLabel(job) };
                 sample.SetMeta("serial",scarf.Item.ToString());
                 sample.SetMeta("revision",scarf.Revision);
-                sample.Draw+=()=>PaintGoods(sample,job.Proof,job.Rate);
+                sample.Draw+=()=>PaintGoods(sample,job.Proof,job.Rate,job.Tribute);
                 note.AddChild(sample);
                 OverviewLabel(note,ScarfReceipt(scarf),18,Burgundy).Name="scarf-worn";
                 if (entry.Id==garment.OutcomeId && scarf.End?.Result==ScarfResult.Worn)

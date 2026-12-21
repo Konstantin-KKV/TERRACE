@@ -4,6 +4,69 @@ using System.Text.Json.Serialization;
 
 namespace Terrace.Core;
 
+/// <summary>One physical card edition of the exact picture carried at a real
+/// fixture. Ordinary club and match cards make no claim of a stand performance.</summary>
+public sealed record GoodsTribute(FixtureId Game, DateOnly On, EventId Result, EventId Display,
+    EventId Edition, int HomeGoals, int AwayGoals, Guid Seal)
+{
+    internal Guid[] Copies() => [Game.Value,Result.Value,Display.Value,Edition.Value,Seal];
+
+    public static GoodsTribute? Resolve(WorldState w, OrganizationId owner, GoodsProof proof, DateOnly on,
+        Func<EventId,HistoricalEvent?>? history = null, Func<Guid,FinancialTransaction?>? payment = null)
+    {
+        if (proof is not { Kind: GoodsKind.Card, Fixture: { } id } || !proof.IsValid() ||
+            !w.Organizations.TryGetValue(owner,out var group) ||
+            w.Fixtures.FirstOrDefault(f => f.Id == id) is not { Result: { } score } game ||
+            game.Kind == FootballFixtureKind.NationalFriendly || game.Date > on || on > w.CurrentDate ||
+            score.HomeGoals < 0 || score.AwayGoals < 0 || group.ClubId != game.HomeClubId && group.ClubId != game.AwayClubId ||
+            w.Choreographies.Where(c => c.FixtureId == id && c.OrganizationId == owner && c.Cancellation == null)
+                .Take(2).ToArray() is not [var lift] || lift.Design is not { } signed ||
+            signed.DesignId != proof.Design || signed.Revision != proof.Revision ||
+            lift.LayoutId != FormattableString.Invariant($"{ChoreographyDesignTerms.LayoutPrefix}{proof.Design.Value:D}@{proof.Revision}") ||
+            lift.ConfirmedOn >= game.Date || lift.Cost <= 0 ||
+            lift.Outcome is not { Result: ChoreographyResult.Complete, OrganizerParticipants.Count: > 0 } show ||
+            show.ResolvedOn != game.Date || show.Participants < lift.MinimumParticipants ||
+            w.StandDesigns.FirstOrDefault(d => d.OwnerId == owner && d.Id == proof.Design) is not { } art ||
+            art.Revisions.FirstOrDefault(r => r.Number == signed.Revision) is not { } cut || cut.SavedOn > lift.ConfirmedOn ||
+            signed.SectorId != cut.SectorId || !lift.Pattern.SequenceEqual(StandDesignGeometry.Pattern(cut.Rows,cut.Columns,cut.Layers)) ||
+            cut.Layers.Any(l => SymbolRegistry.Resolve(l.StencilId) is { } mark && !SymbolRegistry.CanPrint(w,owner,mark,on))) return null;
+
+        // Snapshot replay passes its indexed lookups. A live review reads only
+        // identified receipts and never treats the latest drawing as evidence.
+        history ??= key => w.History.Where(h => h.Id == key).Take(2).ToArray() is [var record] ? record : null;
+        payment ??= key => w.Transactions.Where(t => t.Id == key).Take(2).ToArray() is [var line] ? line : null;
+        bool Paid(Guid debit, OrganizationId payer, decimal cost) => debit != Guid.Empty && cost > 0 &&
+            payment(debit) is { Category: "Choreography" } t && t.Amount == -cost &&
+            t.Date == lift.ConfirmedOn && t.Source == payer.Value.ToString();
+        Guid[] order = [lift.Id.Value,owner.Value,id.Value,lift.TransactionId,
+            .. lift.Partner is { } p ? new[]{p.OrganizationId.Value,p.ProposalId.Value,p.TransactionId} : Array.Empty<Guid>()];
+        if (!Paid(lift.TransactionId,owner,lift.Cost) ||
+            lift.Partner is { } other && !Paid(other.TransactionId,other.OrganizationId,other.Cost) ||
+            history(cut.HistoryId) is not { RestrictedTo:null } issued || issued.Date != cut.SavedOn ||
+            issued.Type != (cut.Number == 1 ? "StandDesignCreated" : "StandDesignRevised") ||
+            issued.RelatedEntityIds == null || !issued.RelatedEntityIds.Take(2).SequenceEqual([art.Id.Value,owner.Value]) ||
+            history(lift.ConfirmationHistoryId) is not { Type:"ChoreographyConfirmed", RestrictedTo:null } paid ||
+            paid.Date != lift.ConfirmedOn || paid.RelatedEntityIds == null || !paid.RelatedEntityIds.SequenceEqual(order) ||
+            history(show.HistoryId) is not { Type:"ChoreographyOutcome", RestrictedTo:null } display ||
+            display.Date != game.Date || display.RelatedEntityIds is not { Count: >= 5 } ids ||
+            !ids.Take(3).SequenceEqual([lift.Id.Value,owner.Value,id.Value])) return null;
+        var result = new EventId(ids.ElementAt(3));
+        if (history(result) is not { Type:"FixtureResult", RestrictedTo:null } report || report.Date != game.Date ||
+            report.RelatedEntityIds == null || !report.RelatedEntityIds.SequenceEqual([id.Value,game.HomeClubId.Value,game.AwayClubId.Value]) ||
+            report.Description?.EndsWith(FormattableString.Invariant($": {score.HomeGoals}-{score.AwayGoals}"),StringComparison.Ordinal) != true ||
+            !ids.Skip(4).SequenceEqual([.. lift.Partner is { } partner ? new[]{partner.OrganizationId.Value} : Array.Empty<Guid>(),
+                art.Id.Value, .. lift.Edition is { } extra ? new[]{extra.Receipt,extra.Payment} : Array.Empty<Guid>()])) return null;
+        var bytes = System.Text.Json.JsonSerializer.SerializeToUtf8Bytes(new
+        {
+            owner, game.HomeClubId, game.AwayClubId, game.Date, score.HomeGoals, score.AwayGoals,
+            result, lift.Id, lift.TransactionId, lift.ConfirmationHistoryId, display = display.Id,
+            proof.Design, art.DesignerId, cut
+        });
+        return new(id,game.Date,result,display.Id,cut.HistoryId,score.HomeGoals,score.AwayGoals,
+            new Guid(SHA256.HashData(bytes).AsSpan(0,16)));
+    }
+}
+
 public enum GoodsKind { Card, Patch, Scarf, Cover }
 
 /// <summary>Artwork credit remains on the original StandDesign. The maker signs only this adaptation.</summary>
@@ -95,6 +158,8 @@ public sealed record GoodsRun(Guid Id, OrganizationId Owner, GoodsProof Proof, i
     public GoodsDelay? Delay { get; init; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public GoodsDeposit? Deposit { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public GoodsTribute? Tribute { get; init; }
     [JsonIgnore] public int Received => Lots.Sum(l => l.Items.Count);
     [JsonIgnore] public int Stock => Received - (Sale == null ? 0 : 1);
     [JsonIgnore] public bool Open => Stop == null && Received < Quantity;
@@ -124,7 +189,8 @@ public sealed record GoodsRun(Guid Id, OrganizationId Owner, GoodsProof Proof, i
             var p = Proof;
             var caption = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(p.Caption)));
             return FormattableString.Invariant($"Print/{Id:N}/{p.Design.Value:N}/{p.Revision}/{(int)p.Kind}/{p.Large}/{(int)p.Field}/{(int)p.Band}/{caption}/{Rate.Tariff}/{Quantity}")+
-                (Deposit==null ? "" : FormattableString.Invariant($"/hold/{Deposit.Due.DayNumber}"));
+                (Deposit==null ? "" : FormattableString.Invariant($"/hold/{Deposit.Due.DayNumber}")) +
+                (Tribute == null ? "" : $"/tribute/{Tribute.Seal:N}");
         }
     }
 
@@ -134,19 +200,20 @@ public sealed record GoodsRun(Guid Id, OrganizationId Owner, GoodsProof Proof, i
          .. Proof.Issue is { } issue ? new[] { issue.Value } : Array.Empty<Guid>(),
          .. Template is { } template ? new[] { template.Value } : Array.Empty<Guid>(),
          .. Bench is { } room ? new[] { room.Tenancy.Value } : Array.Empty<Guid>(),
-         .. Bench?.Fit is { } fit ? new[] { fit.Value } : Array.Empty<Guid>()];
+         .. Bench?.Fit is { } fit ? new[] { fit.Value } : Array.Empty<Guid>(),
+         .. Tribute is { } t ? new[]{t.Result.Value,t.Display.Value,t.Seal} : Array.Empty<Guid>()];
     public Guid[] BalanceLinks(Guid debit) => [Id, Owner.Value, Debit, Receipt.Value, debit];
     private Guid[] Settlement() => Deposit?.Paid is { } paid ? [paid.Debit,paid.Record.Value] : [];
     public Guid[] DelayLinks(EventId lastDelivery, EventId duty) =>
         [Id, Owner.Value, Receipt.Value, Proof.Maker.Value, ..Settlement(), lastDelivery.Value, duty.Value];
     public Guid[] DeliveryLinks(IReadOnlyList<Guid> items, DateOnly on) =>
         [Id, Owner.Value, Receipt.Value, ..Settlement(),
-         .. Delay is { } d && on > d.On ? new[] { d.Record.Value } : Array.Empty<Guid>(), ..items];
+         .. Delay is { } d && on > d.On ? new[] { d.Record.Value } : Array.Empty<Guid>(), ..items, .. Tribute?.Copies() ?? Array.Empty<Guid>()];
     public Guid[] RefundLinks(Guid credit) =>
         [Id, Owner.Value, Debit, Receipt.Value, credit, ..Settlement(),
          .. Delay is { } d ? new[] { d.Record.Value } : Array.Empty<Guid>(), ..Lots.Select(l => l.Record.Value)];
     public Guid[] SaleLinks(GoodsSale sale) => [Id, Owner.Value, Receipt.Value, sale.Item, sale.Buyer.Value,
-        sale.PersonalDebit, sale.GroupCredit];
+        sale.PersonalDebit, sale.GroupCredit, .. Tribute?.Copies() ?? Array.Empty<Guid>()];
 }
 
 public sealed partial class WorldState

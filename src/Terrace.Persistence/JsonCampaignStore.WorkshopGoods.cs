@@ -8,6 +8,9 @@ public sealed partial class JsonCampaignStore
     {
         const string wallet = "Personal: " + GoodsRun.Wallet;
         var runs = snapshot.GoodsRuns ?? [];
+        bool tributes=runs.Any(r=>r?.Tribute!=null);
+        if (tributes && snapshot.FormatVersion<GoodsTributeVersion || !tributes && snapshot.FormatVersion==GoodsTributeVersion)
+            throw new InvalidDataException("Incorrect format for commemorative prints.");
         bool delayed=runs.Any(r=>r?.Delay!=null);
         if (delayed && snapshot.FormatVersion<GoodsDelayVersion || !delayed && snapshot.FormatVersion==GoodsDelayVersion)
             throw new InvalidDataException("Incorrect format for delayed workshop handovers.");
@@ -50,12 +53,14 @@ public sealed partial class JsonCampaignStore
         // The key can be handed back after an order on the very same day.
         // Reconstruct access at the paid receipt, never from today's address.
         var positions=new Dictionary<EventId,int>();
-        if (prepared || holds || delayed)
+        if (prepared || holds || delayed || tributes)
         {
             var keys=world.HeadquartersDecisions.Select(d=>d.HistoryId).ToHashSet();
             for (int i=0;i<world.History.Count;i++)
             {
                 var e=world.History[i];
+                if (tributes && e.Type is "StandDesignCreated" or "StandDesignRevised" or "FixtureResult" or "ChoreographyOutcome")
+                    positions.TryAdd(e.Id,i);
                 if (e.Type is GoodsRun.Paid or GoodsRun.Final or GoodsRun.Delivered or GoodsRun.Cancelled or GoodsRun.Sold or GoodsRun.Deferred or "BannerDisplayed" || keys.Contains(e.Id)) positions.TryAdd(e.Id,i);
             }
         }
@@ -104,8 +109,17 @@ public sealed partial class JsonCampaignStore
                 !Debit(run.Debit, run.OrderedOn, GoodsRun.Cost, -run.Initial, account, run.Voucher) ||
                 !Entry(run.Owner, run.Receipt, run.OrderedOn, GoodsRun.Paid, run.OrderLinks(revision)))
                 throw new InvalidDataException("The product has lost its source artwork, order or payment.");
+            if (run.Tribute is { } tribute &&
+                (tribute != GoodsTribute.Resolve(world,run.Owner,proof,run.OrderedOn,
+                    id => index.History[id] is [var h] ? h : null,
+                    id => index.Transactions[id] is [var t] ? t : null) ||
+                 !positions.TryGetValue(tribute.Edition,out var edition) ||
+                 !positions.TryGetValue(tribute.Result,out var score) ||
+                 !positions.TryGetValue(tribute.Display,out var lift) ||
+                 !(edition < score && score < lift && lift < positions[run.Receipt])))
+                throw new InvalidDataException("Missing original artwork, score or paid stand performance.");
             var last = run.Stop?.On ?? world.CurrentDate;
-            bool ordered=run.Deposit!=null || run.Delay!=null;
+            bool ordered=run.Deposit!=null || run.Delay!=null || run.Tribute!=null;
             int previousRow=ordered ? positions[run.Receipt] : -1;
             bool Next(EventId receipt)
             {
