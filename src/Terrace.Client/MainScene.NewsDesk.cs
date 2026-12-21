@@ -258,13 +258,13 @@ public partial class MainScene
             Citation("licence",MatchDate(file.Cleared.Value)+T("   /   International club licence restored",
                 "   /   Федерация восстановила международный допуск клуба"),licence);
         var conclusion = file.Ruling != null
-            ? T("The association sets the entry terms. International eligibility needs its own federation decision.",
-                "Условия входа определяет ассоциация. Допуск клуба к международным играм зависит от отдельного решения федерации.")
+            ? T("The association sets entry terms. Its stadium ruling alone cannot confirm international eligibility.",
+                "Условия входа определяет ассоциация. Её решение о стадионе само по себе не подтверждает международный допуск клуба.")
             : T("The ownership announcement alone cannot confirm the association’s final rules.",
                 "Из объявления о смене владельца нельзя узнать итоговые правила ассоциации.");
         OverviewLabel(body,T("FINDING   /   ","ВЫВОД   /   ")+conclusion,18,Ink).Name="inquiry-finding";
         if (file.Clearance == null)
-            OverviewLabel(body,T("International clearance unconfirmed.","Международный допуск не подтверждён."),17,MutedInk)
+            OverviewLabel(body,T("No public clearance letter from the federation on file.","В открытых документах нет решения федерации о допуске."),17,MutedInk)
                 .Name="inquiry-unconfirmed";
     }
 

@@ -72,6 +72,30 @@ public sealed class PressInquiryTests
     }
 
     [Fact]
+    public void International_licence_has_its_own_day_and_does_not_change_the_admission_order()
+    {
+        var world = CampaignFactory.CreateNewCampaign(15);
+        var owner = world.SelectedOrganizationId!.Value;
+        var sim = CampaignSimulator.ForLivePilot(world);
+        sim.StartWire();
+        sim.FollowClubTransition(owner);
+        sim.AdvanceTo(new DateOnly(2026,7,30));
+        sim.RequestFederationReview(owner);
+        sim.AdvanceTo(new DateOnly(2026,9,1));
+        var after = Reload(world);
+        var live = CampaignSimulator.ForLivePilot(after);
+        var old = live.ReadPressInquiry(owner,Paper(after,1))!;
+        var current = live.ReadPressInquiry(owner,Paper(after,2))!;
+        Assert.Null(old.Clearance);
+        Assert.Null(old.Cleared);
+        Assert.Equal(old.Ruling,current.Ruling);
+        Assert.NotNull(current.Clearance);
+        Assert.Equal(after.ClubTransitions.Single().Federation!.ClearanceId,current.Clearance);
+        Assert.Equal(new DateOnly(2026,8,1),current.Cleared);
+        Assert.NotEqual(current.Enacted,current.Clearance);
+    }
+
+    [Fact]
     public void A_later_case_does_not_create_an_earlier_headline()
     {
         var w = CampaignFactory.CreateNewCampaign(15);

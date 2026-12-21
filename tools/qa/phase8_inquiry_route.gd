@@ -1,5 +1,7 @@
 extends "phase8_wire_route.gd"
 
+var sponsor := OS.get_cmdline_user_args().has("--licence")
+
 func inspect_issue(n:int,count:int,implemented:bool,change:Dictionary,label:String) -> bool:
     if not await wire_pick("wire-issue",n,count):return false
     var evidence := node("inquiry-evidence")
@@ -17,9 +19,14 @@ func inspect_issue(n:int,count:int,implemented:bool,change:Dictionary,label:Stri
     if not check(node("inquiry-ruling").get_meta("citation")==wire_id(ruling.Record)
         and node("inquiry-transfer").get_meta("citation")==wire_id(change.TransferId)
         and node("inquiry-announcement").get_meta("citation")==wire_id(change.AnnouncementId)
-        and node("inquiry-hearing").get_meta("citation")==wire_id(change.AccessReviews[0].Record)
-        and node("inquiry-unconfirmed")!=null and node("inquiry-licence")==null,
+        and node("inquiry-hearing").get_meta("citation")==wire_id(change.AccessReviews[0].Record),
         "Unrelated citation or international clearance implied by a stadium decision"):return false
+    if sponsor and implemented:
+        if not check(node("inquiry-unconfirmed")==null and node("inquiry-licence")!=null and
+            node("inquiry-licence").get_meta("citation")==wire_id(change.Federation.ClearanceId),
+            "Wrong federation citation"):return false
+    elif not check(node("inquiry-unconfirmed")!=null and node("inquiry-licence")==null,
+        "An earlier issue claims a future licence"):return false
     if implemented:
         if not check(node("inquiry-pending")==null and node("inquiry-enforced")!=null and
             node("inquiry-enforced").get_meta("citation")==wire_id(ruling.Implemented),
@@ -48,6 +55,9 @@ func run() -> void:
         "Wrong transfer or consultation dates"):return
     if not await open_paper() or not await inspect_issue(0,1,false,first,"01-pending"):return
     var earlier: String=(node("inquiry-pending") as Label).text
+    if sponsor:
+        for action in ["nav-world","world-open-rules","licence-file"]:
+            if not await click(action,true):return
     if not await advance_press(4):return
     var september:=await read_pointer_save()
     var story:Dictionary=september.ClubTransitions[0]
@@ -56,12 +66,14 @@ func run() -> void:
     if not await inspect_issue(0,2,true,story,"02-enforced"):return
     if not await inspect_issue(1,2,false,story,"03-back-issue"):return
     if not check((node("inquiry-pending") as Label).text==earlier,"Earlier article changed"):return
-    if not await click("inquiry-ruling",true):return
+    if sponsor:
+        if not await inspect_issue(0,2,true,story,"04-clearance") or not await click("inquiry-licence",true):return
+    elif not await click("inquiry-ruling",true):return
     var record:=node("archive-open-document")
-    if not check(record!=null and record.get_meta("history_id","")==wire_id(story.AccessReviews[0].Decision.Record),
+    if not check(record!=null and record.get_meta("history_id","")==wire_id(story.Federation.ClearanceId if sponsor else story.AccessReviews[0].Decision.Record),
         "The original ruling was replaced with a later policy"):return
     if not await capture_folio("04-record.png",record):return
     if not check(await read_pointer_save()==september,"Inspection changed the save"):return
     print("GODOT PRESS INQUIRY PASS ",choose("EN","RU")," ",root.size," ruling=",story.AccessReviews[0].Decision.AdoptedOn,
-        " effective=",story.AccessReviews[0].Decision.EffectiveOn," licence=unconfirmed")
+        " effective=",story.AccessReviews[0].Decision.EffectiveOn," licence=", "verified" if sponsor else "unconfirmed")
     root.close_requested.emit()
