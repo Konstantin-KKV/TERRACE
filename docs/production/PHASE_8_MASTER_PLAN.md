@@ -731,3 +731,5 @@ V197 connects the private matchday sequence to the same recorded stage as the gr
 V198 verifies P8-232, P8-416 and P8-419 for the edited home project, including absence and withdrawal. Next keep match records distinct from personal testimony.
 
 V199 closes the local memory and diary path for P8-410 and P8-415. P8-414 remains open for social follow-up. Continue into P8-211–220 with real goods and ownership.
+
+V200 connects a delivered serial to a paid personal trip, real attendance and reuse. Continue with time-limited repair, allocation of distinct banner crews and storage constraints.

@@ -180,3 +180,4 @@ One fictional pilot has a fully signed cultural and civic print comparison. Othe
 - Second-open Escape fixed for embedded windows in paired291. The end shown to an independent ticket holder is an observed end, not a reconstruction of a specific seat.
 - Partial receipt was absent from the first matrix because the shortfall route skipped the ledger journey. project358 now exports all eight final receipts.
 - Observer expected future filing before the encounter in paired292. The order and negative checks are fixed. Native voice selection remains outside this targeted gate.
+- V200 checks the order of payment, delivery, transfer and packing even on one day. The prior banner resolver can count the same people once per cloth. Reuse must respect other bookings.

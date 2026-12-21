@@ -589,3 +589,7 @@ The registers have 169 implemented (104 scoped passes and 65 to recheck), 558 pa
 ## Through b6ffe28
 
 288 implemented (248 scoped passes and 40 to recheck), 501 partial and one blocked. 37 focused tests, 19 observer checks and six native runs passed. Next connect a sold serial from the workshop to actual attendance, irreversible wear and repeat use.
+
+## Through bf9b69e
+
+289 implemented (250 scoped passes and 39 to recheck), 500 partial and one blocked. 30 focused and 19 observer tests passed. Rechecked 660 recorded native pairs across builds. Rebuild and restore this point, then address maintenance and duplicate banner crews.

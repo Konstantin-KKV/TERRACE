@@ -548,3 +548,7 @@ Pay for revision one. Compare a 20-card order with two people, a 30-card order w
 ### Tie a note to the day
 
 In Passport → Personal scrapbooks choose a stamped home match. Pick a confirmed encounter, service or public performance. Write a private caption, file once and reload. Open it from Matches. Compare the original event, your wording and stamp. Check that a missed encounter is absent.
+
+### Follow the scarf
+
+Approve a private scarf, receive one, buy it at the member counter, then take it on an already paid home ticket. Reload, play and inspect Matches, passport and the counter. Let work prevent a rail trip on the second branch. Check that the serial stays the same and only actual admission wears it.

@@ -285,3 +285,4 @@ This history records exact implementation revisions in subsequent evidence commi
 | bbf3bdf | [My match](../qa/PHASE_8_PERSONAL_STAND.md) | 30 focused cases, 18 observers, 14 native routes, 12 personal reviews |
 | 4db3a80 | [Four paid outcomes](../qa/PHASE_8_PROJECT_OUTCOMES.md) | 8 native journeys, 198 captures, 8 reconciled receipts |
 | b6ffe28 | [Match memories](../qa/PHASE_8_MEMORY_SOURCES.md) | 37 targeted, 19 observers, 6 native runs |
+| bf9b69e | [Wearing the actual print](../qa/PHASE_8_SCARF_TRAVEL.md) | 30 focused, 19 observer, 2 final native and 12 companion paths |
