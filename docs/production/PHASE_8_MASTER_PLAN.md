@@ -847,3 +847,5 @@ V249 · 349 passed across ten editorial starts. Keep 348 open for local club arc
 V251 · 356 and 357 passed for the shirt dealer. Check the existing private and museum collection flows for remaining gaps.
 
 V250 · 348 advanced in parallel with 251. Extend only where the actual ground, local story and visual source can be matched.
+
+V252 · 354 and 365 passed on the shirt path. Keep documentary status separate from claims and seller price.

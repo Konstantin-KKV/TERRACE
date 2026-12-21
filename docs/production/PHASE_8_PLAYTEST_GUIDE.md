@@ -780,3 +780,7 @@ As Nikita visit the July 10 and July 24 games. Buy a replica from each admission
 ### Follow the club print
 
 In a Várzea start try Banco Comprido, then Margem de Lá. Open the print-table notice and choose training. Check the different grounds, dates and drawings. Return via the activity filter and interview the actual participants.
+
+### Compare an item
+
+Open a replica after buying the player issue. In the personal shelf, filter to unconfirmed pieces and compare against the player issue. Inspect number, cost, condition and proof. Close and reopen the same item from the filtered list. A dealer sale removes it from comparisons.

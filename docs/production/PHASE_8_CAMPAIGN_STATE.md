@@ -821,3 +821,7 @@ The registers have 169 implemented (104 scoped passes and 65 to recheck), 558 pa
 ## Through ba10b80
 
 368 implemented (341 scoped passes and 27 to recheck), 421 partial and one blocked. P8-348 is still partial. Next verify comparison and object movement histories.
+
+## Through 25250e5
+
+370 implemented (343 scoped passes and 27 to recheck), 419 partial and one blocked. Next finish the display movement and print inventory checks.

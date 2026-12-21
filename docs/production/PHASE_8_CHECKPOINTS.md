@@ -343,3 +343,4 @@ This history records exact implementation revisions in subsequent evidence commi
 | b34f88e | [Private fields](../qa/PHASE_8_PRIVATE_FIELDS.md) | 66 final focused, ten matched groups and two native journeys |
 | 9e957c8 | [Shirt supply](../qa/PHASE_8_SHIRT_SUPPLY.md) | 136 focused, 18 including legacy upgrade and two native double sales |
 | ba10b80 | [Club prints](../qa/PHASE_8_LOCAL_PRINTS.md) | Eight final native routes, including two Porto Alegre groups |
+| 25250e5 | [Compare garments](../qa/PHASE_8_SHIRT_PAIR.md) | 23 focused, two final comparisons and sales |
