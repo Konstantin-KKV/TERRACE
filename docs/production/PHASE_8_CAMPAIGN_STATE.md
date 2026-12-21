@@ -793,3 +793,7 @@ The registers have 169 implemented (104 scoped passes and 65 to recheck), 558 pa
 ## Through 28b8136
 
 358 implemented (331 scoped passes, 27 to recheck), 431 partial and one blocked. Next connect local meetings to the actual atlas and add time and host search.
+
+## Through 69ccd98
+
+360 implemented (333 scoped passes and 27 to recheck), 429 partial and one blocked. Next connect local publishing to an independent shop and its schedule.

@@ -752,3 +752,7 @@ Once two monthly issues have appeared, choose an earlier report covered elsewher
 ### Another place to meet
 
 Rent and fit out North Stand's room. In Aida's personal career, open the print table. Visit Elena today in the station cafe or wait. In a separate career as Elena, filter to printing and inspect the first date after refitting. Compare both receipts and times after reload.
+
+### Follow the local calendar
+
+Start as Aida and return to group mode. Select Moscow on the map and open personal meetings. Search for Orlov, an unknown name and White Borough. Clear the query, hide unavailable dates, then attend once. Reload and verify the receipt. Kazan should have no link to Moscow meetings.
