@@ -813,3 +813,5 @@ V233 completes practice isolation and associated workshop evidence. V234 checks 
 V234 tests persisted music controls, keyboard and text signals. V235 verifies scale and focus continuity. Preserve historical sound and observer evidence.
 
 V235a covers P8-301 and 305 on the available Mac. Next verify press selection, source provenance and the separation of player subscriptions from publication.
+
+V236 · Pilot national, regional, city, club and independent issues, 50-year rebuild, filters and source lookup pass. Add release notices and link staff turnover and signed reporting to actual print decisions.

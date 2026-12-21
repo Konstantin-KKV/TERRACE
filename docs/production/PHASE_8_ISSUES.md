@@ -221,3 +221,4 @@ One fictional pilot has a fully signed cultural and civic print comparison. Othe
 - V233 distinguishes recording size from game viewport. The replay is a controlled input scenario, not an external player evaluation.
 - V234 separates live generated music from applause, ambience and per-channel levels. Machine audio checks cannot certify listening quality.
 - Six runs in studio462 passed. Font coverage outside the tested RU/EN sample and other OS checks stay open.
+- The monthly desk currently covers the pilot and a limited source taxonomy. The digest already filters titles. A front-page subscription notice is pending.

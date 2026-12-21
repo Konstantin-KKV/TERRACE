@@ -712,3 +712,7 @@ Remap workspace keys in Screen and sound. Try all eight, disable them and use th
 ### Long names and window focus
 
 Use the longest allowed imprint, raise the content scale to 125%, vote, order and reload. Tab to a chapter, resize the window and switch chapters by keyboard.
+
+### Follow the monthly press
+
+Start the papers from Records, advance five weeks, compare the scores and opinions. Unfollow the club, pass four weeks, save and reload. Check the digest, then open both monthly club editions and compare July against the original archive.

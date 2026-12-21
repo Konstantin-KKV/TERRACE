@@ -1,0 +1,13 @@
+
+# V236 · Papers beyond the player's desk
+
+The reader can start a district in a standard or civic pilot. Its first eligible stories are strictly after the opening day. Saves without the wire retain their original format. Each first of the month covers the previous calendar month. A desk without an eligible lead or funds holds the issue. Printing, extra evidence, sales and reserve recovery during breaks belong to publishers. The reader's account and the shared simulation ID stream remain unchanged.
+
+Final Whistle favours total goals in domestic matches. Two Capitals looks for tight games at grounds in Moscow and Saint Petersburg. Under the Arches prefers Moscow community meetings over local stands. Red Stars Dispatch gives travelling supporters priority. Turnstile No. 8 puts displays ahead of singing, then community events. Each published issue has an edition number, dated citation, optional related public evidence, circulation, costs, receipts, trust, reputation and independence. The opinion line is separate from the verified result. Unfollowing removes the title from the digest. The issue picker and source link still work.
+
+## Evidence
+
+- Isolated build with the wider press filter passed 96 cases. Subsequent build passed 28 checks covering feed, official and independent publishing. Final WireTests passed 7 cases with an additional long campaign. These filters overlap.
+- Seed 15 went through compressed restoration at 5, 10, 25 and 50 years. The issue counts were 80, 155, 380 and 755. The latest five issues had a combined circulation of 19,484, 20,972, 20,800 and 20,391 respectively. No duplicate dates or citations within a title. No rewriting the first month. Coverage includes an interrupted first month and a community event without a game. There are also negative tests for altered publisher balances, publication identity, private ballots and changed dates.
+- Native Godot, RU 1280×720 and EN 1920×1080. The first combined RU assertion compared an array of parsed JSON numbers to an integer array. Separate numeric, transaction and issue comparisons passed on rerun. In studio466 both languages compare the score on screen against the fixture, require a shared source with distinct opinions, remove one subscription, go four weeks without opening the paper and restore 10 issues. The older club issue opens the July record. Studio465 preserves the existing group-only circulation and authorised replies in both languages.
+- The pilot does not yet credit a changing team, fold reader corrections into trust or cover every institutional topic. The time series tests continuity and budgets, not independent editorial quality or global coverage.

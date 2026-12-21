@@ -326,3 +326,4 @@ This history records exact implementation revisions in subsequent evidence commi
 | 9ed6c84 | [Practice and live work](../qa/PHASE_8_WORKSHOP_RETURN.md) | 4 journeys and one 1,679-frame native recording |
 | ac3540f | [Settings in play](../qa/PHASE_8_SETTINGS_PLAY.md) | 8 native journeys, 2 stereo measurements and 8 contrast ratios |
 | 0f22a8d | [Resize](../qa/PHASE_8_RESIZE_FOCUS.md) | 192 visits and two long-name print cycles |
+| 143b1ff | [Monthly desks](../qa/PHASE_8_WIRE.md) | 755 issues after 50 years, eight RU/EN journeys |

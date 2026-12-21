@@ -753,3 +753,7 @@ The registers have 169 implemented (104 scoped passes and 65 to recheck), 558 pa
 ## Through 0f22a8d
 
 337 implemented (308 scoped passes and 29 to recheck), 452 partial and one blocked. Next connect public press sources to distinct editorial decisions and saved subscriptions.
+
+## Through 143b1ff
+
+340 implemented (311 scoped passes and 29 to recheck), 449 partial and one blocked. Wire v179 reads source dates and follows preferences. Next surface subscribed releases, bylines, succession and career correspondence.
