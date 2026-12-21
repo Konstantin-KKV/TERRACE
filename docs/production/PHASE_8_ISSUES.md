@@ -182,3 +182,4 @@ One fictional pilot has a fully signed cultural and civic print comparison. Othe
 - Observer expected future filing before the encounter in paired292. The order and negative checks are fixed. Native voice selection remains outside this targeted gate.
 - V200 checks the order of payment, delivery, transfer and packing even on one day. The prior banner resolver can count the same people once per cloth. Reuse must respect other bookings.
 - V201 does not allow mending during travel or after packing. A later unused trip must not erase the last wear. Check before and after counts in the journal and member counter.
+- V202 corrected double-counting, phantom memories and single-banner rendering. Legacy records retain unknown carriers. Separate physical flag stock still needs explicit evidence.

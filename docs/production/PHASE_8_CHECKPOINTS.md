@@ -287,3 +287,4 @@ This history records exact implementation revisions in subsequent evidence commi
 | b6ffe28 | [Match memories](../qa/PHASE_8_MEMORY_SOURCES.md) | 37 targeted, 19 observers, 6 native runs |
 | bf9b69e | [Wearing the actual print](../qa/PHASE_8_SCARF_TRAVEL.md) | 30 focused, 19 observer, 2 final native and 12 companion paths |
 | 8c2ac3c | [Personal maintenance](../qa/PHASE_8_SCARF_MEND.md) | 33 focused, 19 observer, 2 native plus previous app save and restore |
+| dc23637 | [Named crews](../qa/PHASE_8_BANNER_CREWS.md) | 40 persistence, 14 simulation, 19 observer, 8 native runs and restored 055a09a |

@@ -556,3 +556,7 @@ Approve a private scarf, receive one, buy it at the member counter, then take it
 ### Mend a worn scarf
 
 From the following day open My story, Matches and the stamped visit. Check the original condition, spend one free hour and reload. The same receipt still shows the matchday wear followed by the dated repair. Verify the next reservation and today's remaining time.
+
+### Two orders on one rail
+
+With two members book a pair of 6 m banners on the same day. Inspect the second carrier forecast, play, reload and reuse the unraised piece away. Repeat with two 3 m banners. Both should be visible with distinct lettering and one credit per person. Try moving a large roll to a date already promised to a different crew.

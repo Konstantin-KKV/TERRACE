@@ -597,3 +597,7 @@ The registers have 169 implemented (104 scoped passes and 65 to recheck), 558 pa
 ## Through 8c2ac3c
 
 289 implemented (250 scoped passes and 39 to recheck), 500 partial and one blocked. 33 focused and 19 observer checks plus both native repair routes passed. 662 stored route/language pairs across builds, 4,946 captures. Next prevent duplicate carriers on the same gate list.
+
+## Through dc23637
+
+289 implemented (250 scoped passes and 39 to recheck), 500 partial and one blocked. 40 persistence, 14 simulation, 19 observer and 8 native checks passed on the crew changes. Across builds 666 stored pairs with 4,966 captures. The 055a09a recovery passed 1,914 tests. Next bind group capacity to active premises.

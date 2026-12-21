@@ -735,3 +735,5 @@ V199 closes the local memory and diary path for P8-410 and P8-415. P8-414 remain
 V200 connects a delivered serial to a paid personal trip, real attendance and reuse. Continue with time-limited repair, allocation of distinct banner crews and storage constraints.
 
 V201 spends an hour of actual personal time on a previously worn serial. Keep P8-215 open for group stock limits.
+
+V202 reuses paid artifacts in receipt order, enforces individual duties on moves and paints every raised rail cloth. Continue with active storage and workshop throughput, then flag reuse.
