@@ -750,6 +750,7 @@ public partial class MainScene
             group.GetChild<Label>(0).AddThemeColorOverride("font_color", Ink);
         Rule(form, Burgundy, 1);
         _bannerQuote = OverviewLabel(form, "", 18, Ink);
+        _bannerHeight.Name="banner-height-metres";
         _bannerQuote.Name = "banner-cut-order";
         _makeBanner = AddButton(form, WorkshopUi("make-banner"), MakeBanner);
         _makeBanner.Name = "banner-make";
@@ -769,6 +770,7 @@ public partial class MainScene
         _bookBanner = AddButton(archive, WorkshopUi("book-banner"), BookBanner);
         _retireBanner = AddButton(archive, WorkshopUi("retire-banner"), RetireBanner);
         _restoreBanner = AddButton(archive, WorkshopUi("restore-banner-label"), RestoreBanner);
+        _retireBanner.Name="banner-retire";
         _restoreBanner.Name = "banner-restore";
         _bookBanner.Name="banner-book";
         _bannerBookingReason = OverviewLabel(register, string.Empty, 19, MutedInk);
@@ -806,7 +808,7 @@ public partial class MainScene
             _justMadeBanner?.Value.ToString() ?? DraftField(_bannerPicker));
         _justMadeBanner = null;
         EnsureDraftSelection(_bannerPicker);
-        Fill(_bannerFixture, upcoming.Select(item => ($"{FormatDate(item.Date)} {FixtureLabel(item)}", item.Id.Value.ToString())), DraftField(_bannerFixture));
+        Fill(_bannerFixture, upcoming.Select(item => ($"{MatchDate(item.Date)} · {FixtureLabel(item)}", item.Id.Value.ToString())), DraftField(_bannerFixture));
         EnsureDraftSelection(_bannerFixture);
         ShowBanner();
 
@@ -1035,10 +1037,27 @@ public partial class MainScene
         var draft = BannerDraft();
         var quote = _simulator.QuoteBanner(GetSelectedOrganization().Id, draft);
         DrawBannerCloth(draft.Colour, draft.TextColour, draft.WidthMetres, draft.HeightMetres, draft.Slogan, quote.Carriers);
-        var blocked = _russian && quote.UnavailableReason == "A banner needs a name."
-            ? "Укажите название баннера." : quote.UnavailableReason;
+        var shelf=_simulator.BannerStorage(GetSelectedOrganization().Id);
+        int room=shelf.Capacity-shelf.Used-draft.WidthMetres*draft.HeightMetres;
+        var stock=BiographyText($"Active cloth · {shelf.Used}/{shelf.Capacity} m²",
+            $"Баннеры в работе · {shelf.Used}/{shelf.Capacity} м²");
+        if (room<0)
+            stock+=BiographyText($" · short by {-room} m²",$" · не хватает {-room} м²");
+        else
+            stock+=BiographyText($" · {room} m² left after printing",$" · после изготовления останется {room} м²");
+        var blocked = !_russian ? quote.UnavailableReason : quote.UnavailableReason switch
+        {
+            "A banner needs a name." => "Укажите название баннера.",
+            "The banner must be made by a current member of the organization." => "Выберите мастера из действующего состава.",
+            { } why when why.Contains(" already has a banner named '",StringComparison.Ordinal) => "Такое название уже есть в реестре группы.",
+            { } why when why.Contains(" cannot afford this banner:",StringComparison.Ordinal) =>
+                $"В кассе не хватает {Money(-quote.BalanceAfter)} на изготовление.",
+            BannerStorageQuote.Full => "Уменьшите размер, сдайте старый баннер в архив или расширьте помещение.",
+            _=>quote.UnavailableReason
+        };
         _bannerQuote.Text = $"{draft.WidthMetres} × {draft.HeightMetres}   /   {draft.WidthMetres * draft.HeightMetres} " + BiographyText("m²", "м²")
             + "   ·   " + WorkshopBannerMaterial(draft.Material) + "\n" + WorkshopUi("banner-quote", quote.Cost, quote.BalanceAfter, quote.HomeWear, quote.AwayWear)
+            + "\n" + stock
             + (blocked is { } reason ? $"\n{reason}" : string.Empty);
         SetAvailability(_makeBanner, blocked);
     }
@@ -1076,7 +1095,12 @@ public partial class MainScene
         _restoreBanner.Visible = restoration.Block != BannerRestorationBlock.Intact && banner.Status == BannerStatus.Active;
         _restoreBanner.Text = restoration.Cost > 0 ? WorkshopUi("restore-banner", Money(restoration.Cost)) : WorkshopUi("restore-banner-label");
         SetAvailability(_restoreBanner, restoration.Block is { } block ? WorkshopUi($"banner-restore-block-{block}") : null);
-        SetAvailability(_retireBanner, _simulator.BannerRetirementUnavailableReason(organization.Id, bannerId));
+        var retirement=_simulator.BannerRetirementUnavailableReason(organization.Id,bannerId);
+        if (_russian && retirement!=null)
+            retirement=banner.Status==BannerStatus.Retired ? "Баннер уже в архиве." :
+                banner.Bookings.Count>0 ? "Передать в архив можно после последнего назначенного матча." :
+                "Баннером распоряжается его группа.";
+        SetAvailability(_retireBanner,retirement);
         var fixtureId = Guid.TryParse(DraftField(_bannerFixture), out var fixture) ? new FixtureId(fixture) : (FixtureId?)null;
         var reason = fixtureId is { } upcoming
             ? _simulator.BannerBookingUnavailableReason(organization.Id, bannerId, upcoming)
@@ -1091,6 +1115,17 @@ public partial class MainScene
             else if (fixtureId!=null && banner.Bookings.Any(b=>b.FixtureId==fixtureId))
                 reason=BiographyText("This match already has the banner.","Баннер назначен на этот матч.");
         }
+        if (_russian && reason!=null && fixtureId!=null)
+            reason=reason switch
+            {
+                "A banner travels with a confirmed matchday plan. Confirm a plan for this fixture first." =>
+                    "Сначала подтвердите план группы на этот матч.",
+                "A banner must be booked before matchday." => "Заявить баннер нужно до дня матча.",
+                "The carrying team has already moved this banner to another fixture." => "Баннер перенесли на другой матч.",
+                _ when banner.Status==BannerStatus.Retired => "Баннер в архиве. Его можно посмотреть в музее.",
+                _ when banner.Bookings.Any(q=>q.FixtureId==fixtureId) => "Баннер уже заявлен на этот матч.",
+                _=>reason
+            };
         SetAvailability(_bookBanner, reason);
         _bannerBookingReason.Text = reason ?? string.Empty;
         if (fixtureId is { } game && (reason==null || banner.Bookings.Any(b=>b.FixtureId==game)))
@@ -1100,7 +1135,7 @@ public partial class MainScene
             bool reserved=banner.Bookings.Any(b=>b.FixtureId==game);
             _bannerBookingReason.Text=(reserved ? BiographyText("Booked · ","Заявлен · ") : "")+
                 BiographyText($"Carriers {ready}/{need} · earlier bookings take priority.",
-                    $"Могут нести {ready}/{need} · сначала выдают баннеры по ранним заявкам.")+
+                    $"Свободно {ready}/{need} чел. · приоритет у ранних заявок.")+
                 (ready==need ? "" : BiographyText(" If nobody joins, it stays rolled.",
                     " Без пополнения баннер останется свёрнутым."));
         }

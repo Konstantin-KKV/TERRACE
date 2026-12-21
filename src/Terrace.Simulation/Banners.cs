@@ -2,6 +2,13 @@ using Terrace.Core;
 
 namespace Terrace.Simulation;
 
+/// <summary>Active cloth area in square metres. Retired exhibits keep their provenance in the archive.</summary>
+public sealed record BannerStorageQuote(int Used,int Capacity)
+{
+    public const string Full="The active banner shelf is full. Reduce the size, archive a banner or secure more room.";
+    public int Free=>Math.Max(0,Capacity-Used);
+}
+
 public enum BannerRestorationBlock { ForeignOwner, Retired, Booked, Intact, Cash }
 public sealed record BannerRestorationQuote(decimal Cost, BannerRestorationBlock? Block);
 
@@ -99,6 +106,20 @@ public sealed partial class CampaignSimulator
             organization.Cash - cost, BannerUnavailableReason(organization, specification, cost));
     }
 
+    // Current tenancy and completed work on this lease only. Existing cloth
+    // remains usable after a move even when the new shelf is over capacity.
+    public BannerStorageQuote BannerStorage(OrganizationId id)
+    {
+        GetOrganization(id);
+        var day=_world.CurrentDate;
+        int capacity=36;
+        if (_world.HeadquartersTenancyOn(id,day)!=null) capacity+=24;
+        if (_world.HeadquartersImprovementInForceOn(id,day)!=null) capacity+=12;
+        int used=_world.Banners.Where(b=>b.OwnerId==id && b.Status==BannerStatus.Active)
+            .Sum(b=>b.WidthMetres*b.HeightMetres);
+        return new(used,capacity);
+    }
+
     private string? BannerUnavailableReason(Organization organization, BannerSpecification specification, decimal cost)
     {
         if (!IsPlayerControlled(organization.Id))
@@ -117,6 +138,8 @@ public sealed partial class CampaignSimulator
             return "The banner must be made by a current member of the organization.";
         if (_world.Banners.Any(banner => banner.OwnerId == organization.Id && string.Equals(banner.Name, name, StringComparison.OrdinalIgnoreCase)))
             return $"{organization.Name} already has a banner named '{name}'.";
+        if (specification.WidthMetres*specification.HeightMetres>BannerStorage(organization.Id).Free)
+            return BannerStorageQuote.Full;
         if (cost > organization.Cash)
             return $"{organization.Name} cannot afford this banner: {cost:0.00} units needed, {organization.Cash:0.00} available.";
         return null;

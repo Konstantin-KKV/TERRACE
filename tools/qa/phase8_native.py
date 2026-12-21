@@ -271,6 +271,7 @@ CASES = {
     "reopen": ("two_coasts", "TWO COASTS", []),
     "newtown": ("household_move", "RESIDENCE", ["--keyboard"]),
     "staying": ("household_move", "RESIDENCE", ["--stay"]),
+    "shelfspace": ("shelf","SHELF",[]),
     "tworolls": ("crew","CREW",[]),
     "twoshort": ("crew","CREW",["--short"]),
     "standcover": ("relief","RELIEF",[]),
@@ -771,6 +772,8 @@ PROOFS = {
                 ["01-town","02-offer","03-receipt","04-debit","05-capital","06-family","07-back"]),
     "staying": (["RESIDENCE PASS {lang} {size} moves=0 fare=0"],
                 ["01-town","02-offer","03-stay"]),
+    "shelfspace": (["SHELF PASS {lang} {size} stock=3/36 first=216 second=18 archived=1 reload=2"],
+        ["01-full","02-reload","03-archived","04-shelf"]),
     "tworolls": (["CREW PASS {lang} {size} width=6 raised=1 rolled=1 assigned=2 reload=1"],
         ["01-first","02-advice","03-forecast","04-match","05-reloaded"]),
     "twoshort": (["CREW PASS {lang} {size} width=3 raised=2 rolled=0 assigned=2 reload=1"],
@@ -1252,7 +1255,7 @@ def main():
                 if case in slots:
                     env["TERRACE_QA_CAREER_SLOT"] = str(slots[case].resolve(strict=True))
                 cmd = [args.godot,"--path",str(CLIENT),"--windowed","--max-fps","75","--resolution",resolution,
-                       "--rendering-method","gl_compatibility","--audio-driver","Dummy","--quit-after","14000" if script in {"circuit_portraits","two_coasts","club_trust","ground_heritage","second_colours","club_origin","depot_placement","household_move","print_guest","pantry","debate","relief","crew"} else
+                       "--rendering-method","gl_compatibility","--audio-driver","Dummy","--quit-after","14000" if script in {"circuit_portraits","two_coasts","club_trust","ground_heritage","second_colours","club_origin","depot_placement","household_move","print_guest","pantry","debate","relief","crew","shelf"} else
                        "9500" if case in HANDOVER_SLOTS else "4600",
                        "--script",str(ROOT/"tools"/"qa"/("phase8_"+script+"_route.gd")),
                        "--","--language="+lang,"--window-size="+resolution,"--qa-draw",*switches]
