@@ -310,6 +310,7 @@ public sealed partial class CampaignSimulator
                 AdvanceNpcMatchdayRoles(resolved);
                 ResolvePersonalTrip(resolved);
                 ResolveWelcome(resolved);
+                ResolveInterval(resolved);
                 ResolvePersonalAwayDay(resolved);
                 ResolveChoreographies(resolved, history);
                 // Draws identifiers only when a banner was booked for this fixture.

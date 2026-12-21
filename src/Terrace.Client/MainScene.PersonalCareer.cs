@@ -1076,6 +1076,7 @@ public partial class MainScene
             if (venue == MatchdayVenue.Home)
             {
                 WelcomeDeskControls(decision,match,trip);
+                IntervalControls(decision,match,trip);
                 HomeExchangeDesk(decision,match);
             }
         }
@@ -1362,6 +1363,50 @@ public partial class MainScene
         }
         var later = matches.Count - first - Math.Min(window, matches.Count - first);
         if (later > 0) RailNote(rail, CareerUi("rail-later", later));
+    }
+
+    private string IntervalText(IntervalResult result) => result switch
+    {
+        IntervalResult.Met => BiographyText("Met at the kiosk · closer to them · health −2", "Поговорили у киоска · симпатия выросла · здоровье −2"),
+        IntervalResult.Separated => BiographyText("Different ends · no meeting", "На разных трибунах · встреча сорвалась"),
+        IntervalResult.Absent => BiographyText("You missed the meeting", "Вы не попали на встречу"),
+        IntervalResult.Away => BiographyText("No sign of them at the group entrance", "Собеседник не пришёл с группой"),
+        IntervalResult.Rested => BiographyText("Low on energy · rested at the break", "Не хватило сил · в перерыве отдыхали"),
+        _ => BiographyText("Meeting cancelled with your entry", "Встреча отменена вместе с посещением")
+    };
+
+    private void IntervalControls(VBoxContainer paper, Fixture f, PersonalTrip trip)
+    {
+        string T(string en,string ru) => BiographyText(en,ru);
+        if (trip.Interval is { } meeting)
+        {
+            var name = CharacterName(meeting.Peer);
+            var same = _simulator.MatchdayPlanFor(meeting.Group,f.Id) is { } order &&
+                IntervalMeeting.SameEnd(trip,order);
+            var memo = meeting.End is { } end ? IntervalText(end.Result) : same ?
+                T("Half-time at the kiosk · health −2 if you meet", "У киоска в перерыве · при встрече здоровье −2") :
+                T("Different ends · meet only if back on the same side", "Разные трибуны · встретитесь только на одной стороне");
+            OverviewLabel(paper,name+" · "+memo,18,same ? Ink : Burgundy).Name="interval-booked";
+            return;
+        }
+        var offers = _simulator.IntervalOffers(f.Id);
+        if (offers.Count == 0) return;
+        Rule(paper,RuleInk,1);
+        OverviewLabel(paper,T("Half-time · rest or get to know someone at the kiosk. Meet in the same end with 30 health or more.",
+            "В перерыве можно отдохнуть или познакомиться у киоска. Нужна общая трибуна и хотя бы 30 здоровья."),18,Ink).Name="interval-terms";
+        var line = new HBoxContainer();
+        paper.AddChild(line);
+        var peer = StudyOptions(line,"interval-peer",T("Meet at half-time","С кем встретиться"),
+            offers.Select(o=>CharacterName(o.Peer)).ToArray());
+        var button = AddButton(line,T("Arrange to meet · health −2","Договориться · здоровье −2"),()=>RunCareerAction(()=>
+        {
+            var chosen = offers[peer.Selected];
+            _simulator.ArrangeInterval(chosen);
+            _personalFixture=f.Id;
+            return T("Meet at the kiosk · ","У киоска в перерыве · ")+CharacterName(chosen.Peer);
+        },"post-"+f.Id.Value));
+        button.Name="interval-invite";
+        button.AutowrapMode=TextServer.AutowrapMode.Off;
     }
 
     private string WelcomeText(WelcomeResult? result) => result switch

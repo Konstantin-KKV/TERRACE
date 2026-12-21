@@ -95,6 +95,11 @@ public partial class MainScene
                     AwayDayLabel(awayDay.Choice, awayDay.Outcome == id ? awayDay.Result : null), AwayDay: awayDay));
             else if (activities[id].FirstOrDefault() is { } action)
                 entries.Add(new(record, StoryKind.Life, CareerUi($"activity-{action.Kind}"), Activity: action));
+            else if (record.Type is IntervalMeeting.Invitation or IntervalMeeting.Settlement &&
+                career.Trips.Find(t => t.Interval != null && record.RelatedEntityIds.Contains(t.Id.Value)) is { } visit)
+                entries.Add(new(record, StoryKind.Matches, record.Type == IntervalMeeting.Settlement
+                    ? BiographyText("Half-time","Перерыв")+" · "+CharacterName(visit.Interval.Peer)
+                    : BiographyRecordText(record,career), Trip:visit));
             else if (record.Type is WelcomeShift.Signup or WelcomeShift.Settlement &&
                 career.Trips.Find(t => t.Welcome != null && record.RelatedEntityIds.Contains(t.Id.Value)) is { } volunteer)
                 entries.Add(new(record, StoryKind.Matches, record.Type == WelcomeShift.Settlement
@@ -217,6 +222,8 @@ public partial class MainScene
             if(item.Witness is { } witness) return witness.Reader;
             if(item.Contact is { } exchange) return exchange.Contact;
             if(item.Commitment?.Counterpart is { } participant) return participant;
+            if(item.Event?.Type == IntervalMeeting.Settlement && item.Trip?.Interval is { End.Result:IntervalResult.Met } talk)
+                return talk.Peer;
             if(item.Event?.Type is PromisedAccount.Evidence or ContactRepair.Evidence)
                 return new CharacterId(item.Event.RelatedEntityIds.ElementAt(1));
             return null;
@@ -499,7 +506,10 @@ public partial class MainScene
                     if (plan.Result == null) Link("day", "Plan for this day", "План на этот день");
                 }
             }
-            if (entry.Trip?.Welcome is { } shift)
+            if (entry.Event?.Type == IntervalMeeting.Settlement && entry.Trip?.Interval?.End is { } interval)
+                OverviewLabel(note,IntervalText(interval.Result),19,Burgundy).Name="interval-outcome";
+            if (entry.Event?.Type is not (IntervalMeeting.Settlement or IntervalMeeting.Invitation) &&
+                entry.Trip?.Welcome is { } shift)
             {
                 if (entry.Event.Type == WelcomeShift.Settlement)
                     OverviewLabel(note,WelcomeText(shift.End?.Result),19,Burgundy).Name="welcome-outcome";

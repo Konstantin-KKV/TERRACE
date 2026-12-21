@@ -36,6 +36,8 @@ public sealed partial class CampaignSimulator
         _world.History.Add(record);
         if (!alone && ticket.Welcome is { End:null })
             FinishWelcome(career, slot, WelcomeResult.StayedAway, record.Id, terms.Day);
+        if (!alone && ticket.Interval is { End:null })
+            FinishInterval(career,slot,new(terms.Day,IntervalResult.Cancelled,null,null,record.Id,null));
         return reply;
     }
 }

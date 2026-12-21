@@ -15,30 +15,7 @@ public sealed partial class JsonCampaignStore
 
         var index = IndexFor(world);
         var holder = world.Career!.CharacterId;
-        // Calendar dates alone cannot order a release, a change of end and a refund filed on the same day.
-        var receipts = trips.Select(t => t.BookedId).ToHashSet();
-        foreach (var t in trips)
-            if (t.OutcomeId is { } receipt) receipts.Add(receipt);
-        var positions = new Dictionary<EventId, int>();
-        for (int i = 0; i < world.History.Count; i++)
-        {
-            var e = world.History[i];
-            if (e.Type is WelcomeShift.Signup or WelcomeShift.Settlement or SectionSwap.Taken or
-                SectionSwap.GivenBack or BoycottReply.EvidenceType || receipts.Contains(e.Id))
-                positions.TryAdd(e.Id, i);
-        }
-        int At(EventId id) => positions.TryGetValue(id, out int pos) && index.History[id] is [_]
-            ? pos : throw new InvalidDataException("Missing or repeated welcome reference.");
-        int Check(HistoricalEvent paper)
-        {
-            int pos = At(paper.Id);
-            var e = world.History[pos];
-            if (e.Date != paper.Date || e.Type != paper.Type || e.Description != paper.Description ||
-                e.Provenance != paper.Provenance || e.RestrictedTo is not { Count:0 } ||
-                !e.RelatedEntityIds.SequenceEqual(paper.RelatedEntityIds))
-                throw new InvalidDataException("Invalid private volunteer record.");
-            return pos;
-        }
+        var (At, Check) = MatchRecordOrder(world,trips);
 
         foreach (var t in trips)
         {

@@ -37,6 +37,9 @@ public sealed partial class CampaignSimulator
                     Worked:worked,CreditedPeer:role.Kind==CareerCommitmentKind.VouchForTrainee,
                     CreditedOwner:role.Kind==CareerCommitmentKind.Mentor));
             }
+            else if(e.Type == IntervalMeeting.Settlement && e.Description == nameof(IntervalResult.Met) &&
+                e.RelatedEntityIds.ElementAtOrDefault(1) == peer.Value)
+                notes.Add(new(e.Id,e.Date,Met:true));
             else if(exchanges.TryGetValue(e.Id,out var exchange))
                 notes.Add(new(e.Id,e.Date,Met:true,Worked:exchange.Introduction!=null));
             else if(e.Type is PromisedAccount.Evidence or ContactRepair.Evidence or WitnessPage.Evidence &&

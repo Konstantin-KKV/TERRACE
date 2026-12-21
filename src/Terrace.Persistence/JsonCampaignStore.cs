@@ -189,7 +189,8 @@ public sealed partial class JsonCampaignStore
     internal const int HomeExchangeVersion=160;
     internal const int FollowUpVersion=161;
     internal const int WelcomeVersion=162;
-    public const int CurrentFormatVersion = WelcomeVersion;
+    internal const int IntervalVersion=163;
+    public const int CurrentFormatVersion = IntervalVersion;
 
     private static bool UsesTypefaces(WorldState world) => world.StandDesigns.Any(d =>
         d.Revisions.Any(r => r.Layers.Any(l => l.Typeface != StandTypeface.Campaign)));
@@ -206,6 +207,7 @@ public sealed partial class JsonCampaignStore
     // old saves use the lowest compatible schema until new evidence is recorded.
     private static int RequiredFormat(WorldState world)
     {
+        if (world.Career?.Trips.Exists(t=>t.Interval!=null)==true) return IntervalVersion;
         if (world.Career?.Trips.Exists(t=>t.Welcome!=null)==true) return WelcomeVersion;
         if (world.Choreographies.Any(c=>c.FollowUp!=null)) return FollowUpVersion;
         if (world.Career?.Trips.Exists(t=>t.Place!=null)==true || world.MatchdayPlans.Exists(p=>p.Place!=null))
@@ -921,6 +923,7 @@ public sealed partial class JsonCampaignStore
         ValidateHomeBooks(world,snapshot.FormatVersion);
         ValidateBoycottReplies(world,snapshot.FormatVersion);
         ValidateWelcome(world,snapshot.FormatVersion);
+        ValidateIntervals(world,snapshot.FormatVersion);
         ValidateHomeExchanges(world,snapshot.FormatVersion);
         ValidateDisplayRevisions(world,snapshot.FormatVersion);
         RestoreStandMinutes(snapshot,world);

@@ -73,5 +73,7 @@ public sealed partial class CampaignSimulator
         career.Trips[i] = ticket with { Result = result, OutcomeId = item.Receipt };
         if (ticket.Welcome is { End:null })
             FinishWelcome(career, i, WelcomeResult.Returned, item.Receipt, item.Day);
+        if (ticket.Interval is { End:null })
+            FinishInterval(career,i,new(item.Day,IntervalResult.Cancelled,null,null,item.Receipt,null));
     }
 }
