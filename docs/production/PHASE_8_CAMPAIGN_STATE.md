@@ -717,3 +717,7 @@ The registers have 169 implemented (104 scoped passes and 65 to recheck), 558 pa
 ## Through 3a4ae71
 
 324 implemented (295 scoped passes and 29 to recheck), 465 partial and one blocked. Next connect the signed first edition to the existing guest exchange.
+
+## Through d95820e
+
+325 implemented (296 scoped passes and 29 to recheck), 464 partial and one blocked. Next bind numbered postcards to proven stand performances.

@@ -676,3 +676,7 @@ As an independent artist compare the group, club and publisher on the same perso
 ### Choosing an artist
 
 Start a fresh sector drawing and choose a current artist next to the title. Change language, save the game, recover the unsaved work and save the drawing. Order a display and edit the next revision. Inspect the first receipt and the duplicate. Confirm that the original signature and paid artwork survive.
+
+### Joint evening
+
+Use the civic pilot and two coasts with seed 15. Complete the visit, pay for lodging and save a new original under a current member. Review its first edition in international exchanges, revoke consent and verify payment is unavailable. Authorize and book once. Change the work before the evening. Return after the event and open the catalogue. The first picture, author and visitor remain separate credits.

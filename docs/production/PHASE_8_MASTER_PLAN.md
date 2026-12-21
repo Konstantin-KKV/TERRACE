@@ -795,3 +795,5 @@ V227 preserves P8-223 while grounding flat card bays. Keep holder identity and c
 V228 closes P8-276 for group, club and independent city publisher commissions. Preserve exact payer and beneficiary in exhibition histories.
 
 V229a adds an optional signer before the first save. Preserve existing duplicate, venue branch and paid use records. V229b depends on the named r1, stay and local evening.
+
+V229b connects the paid host visit, signed first edition and actual presence to the catalogue. V230 follows a paid performance into physical card stock.

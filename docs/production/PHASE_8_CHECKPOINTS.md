@@ -317,3 +317,4 @@ This history records exact implementation revisions in subsequent evidence commi
 | 95f11f5 | [V227 panel supports](../qa/PHASE_8_PANEL_LINES.md) | 8 native checks, 192 measured redraws |
 | 3307146 | [V228 commissioning clients](../qa/PHASE_8_ART_PATRONS.md) | 64 focused, 8 native passes |
 | 3a4ae71 | [Original signatures](../qa/PHASE_8_SIGNED_DESIGNS.md) | 124 focused checks and 8 native journeys |
+| d95820e | [Northport joint print](../qa/PHASE_8_GUEST_PRINT.md) | 77 focused, final 66 repeated and 6 native journeys |
