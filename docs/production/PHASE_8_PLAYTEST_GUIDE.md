@@ -680,3 +680,7 @@ Start a fresh sector drawing and choose a current artist next to the title. Chan
 ### Joint evening
 
 Use the civic pilot and two coasts with seed 15. Complete the visit, pay for lodging and save a new original under a current member. Review its first edition in international exchanges, revoke consent and verify payment is unavailable. Authorize and book once. Change the work before the evening. Return after the event and open the catalogue. The first picture, author and visitor remain separate credits.
+
+### Matchday reprint
+
+After a paid design runs successfully, change the drawing. In club goods choose the played match, then compare the old and new revisions. Only the displayed edition offers the commemorative stamp. Print one card, inspect its source fixture and buy the numbered copy on the member counter. Reload and compare the mark.

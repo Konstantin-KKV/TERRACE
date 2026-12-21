@@ -797,3 +797,5 @@ V228 closes P8-276 for group, club and independent city publisher commissions. P
 V229a adds an optional signer before the first save. Preserve existing duplicate, venue branch and paid use records. V229b depends on the named r1, stay and local evening.
 
 V229b connects the paid host visit, signed first edition and actual presence to the catalogue. V230 follows a paid performance into physical card stock.
+
+V230 uses the verified performance and score on a numbered postcard. V231 reviews the cloth collection and conservation record.
