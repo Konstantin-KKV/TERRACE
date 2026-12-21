@@ -760,3 +760,7 @@ Start as Aida and return to group mode. Select Moscow on the map and open person
 ### Try a different printer
 
 Publish a match report and compare an eight-copy run on Saturday with Sunday. Visit the print table in another career and try the following Friday. Collect a paid run before returning, then compare access after an early closure. Check the original receipt and supplier till on the first of a new month.
+
+### Follow the notice board
+
+During the refit, open the notice on the meeting photograph. Choose the next print date or the other host. After attending, reload, open the next date for that place, and follow the older meeting. Compare it with the original host and payment.

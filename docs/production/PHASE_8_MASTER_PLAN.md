@@ -837,3 +837,5 @@ V243 · P8-342 and 344–346 passed for current meeting and room paths. Continue
 V244 · P8-338 and 341 passed in the pilot. Next build the supplier ledger and permissioned shifts for P8-343.
 
 V245 · P8-343 passed for one supporter printer interacting with the existing publication business. Continue with location history and board interactions.
+
+V246 · P8-340 and 350 verified on current venues. Extend the public listing with appropriate activities before tackling changes of operator.

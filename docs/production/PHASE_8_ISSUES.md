@@ -233,3 +233,4 @@ One fictional pilot has a fully signed cultural and civic print comparison. Othe
 - Venue alternatives cover real local groups within fourteen days. Unserved towns, public location types and transfer of ownership remain separate tasks.
 - City search is limited to the player's current community and next fourteen days. Wider provider and venue coverage remains open.
 - Shop margins and upkeep are tuning values. Repeat monthly capacity samples across additional world paths before wider rollout.
+- Station scene shows the real station plate as a location illustration. Same-name tenancies are isolated. Wider ownership transfer remains open.

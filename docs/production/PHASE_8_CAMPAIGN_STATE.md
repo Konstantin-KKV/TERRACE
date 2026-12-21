@@ -801,3 +801,7 @@ The registers have 169 implemented (104 scoped passes and 65 to recheck), 558 pa
 ## Through 9f162a4
 
 361 implemented (334 scoped passes and 27 to recheck), 428 partial and one blocked. Next inspect dated venue states and their linked meetings.
+
+## Through 059e2bf
+
+363 implemented (336 scoped passes and 27 to recheck), 426 partial and one blocked. Next add dated public activities outside group rooms.
