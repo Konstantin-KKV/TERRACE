@@ -341,3 +341,4 @@ This history records exact implementation revisions in subsequent evidence commi
 | 059e2bf | [Venue board](../qa/PHASE_8_PLACE_BOARD.md) | 52 focused, four native histories |
 | 36c374e | [Public venues](../qa/PHASE_8_PUBLIC_ROOM.md) | 65 focused and 12 final native journeys |
 | b34f88e | [Private fields](../qa/PHASE_8_PRIVATE_FIELDS.md) | 66 final focused, ten matched groups and two native journeys |
+| 9e957c8 | [Shirt supply](../qa/PHASE_8_SHIRT_SUPPLY.md) | 136 focused, 18 including legacy upgrade and two native double sales |

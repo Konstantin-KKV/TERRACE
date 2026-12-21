@@ -813,3 +813,7 @@ The registers have 169 implemented (104 scoped passes and 65 to recheck), 558 pa
 ## Through b34f88e
 
 366 implemented (339 scoped passes and 27 to recheck), 423 partial and one blocked. Next ground regional club prints in actual local sessions.
+
+## Through 9e957c8
+
+368 implemented (341 scoped passes and 27 to recheck), 421 partial and one blocked. Regional print checks remain in progress. Next compare actual holdings and verify existing museum custody.

@@ -772,3 +772,7 @@ As Aida, select North Stand and choose the club shop in City. Attend July 7. Fol
 ### Edit and join
 
 Use Aida’s profile. Fill personal details, publish a location and keep the practice private. Change a single opinion from private to public. Load and go to the print table. Join the one shift and verify that the journal keeps the same three revisions and a single charge.
+
+### Offer two shirts
+
+As Nikita visit the July 10 and July 24 games. Buy a replica from each admission and request both register checks. Sell July 18, then examine the second offer on July 29. Compare price and net, cancel once and then accept. Load, inspect the former owner and open the two dealer receipts.

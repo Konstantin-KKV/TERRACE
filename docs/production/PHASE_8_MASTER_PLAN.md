@@ -843,3 +843,5 @@ V246 · P8-340 and 350 verified on current venues. Extend the public listing wit
 V247–248 · 339 and 347 passed in the pilot. Preserve the old operator when tracing earlier visits. Next test personal field isolation and regional activity art.
 
 V249 · 349 passed across ten editorial starts. Keep 348 open for local club architecture.
+
+V251 · 356 and 357 passed for the shirt dealer. Check the existing private and museum collection flows for remaining gaps.

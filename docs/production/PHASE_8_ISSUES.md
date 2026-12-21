@@ -236,3 +236,4 @@ One fictional pilot has a fully signed cultural and civic print comparison. Othe
 - Station scene shows the real station plate as a location illustration. Same-name tenancies are isolated. Wider ownership transfer remains open.
 - The three new venues are limited to local Red Stars hosts. Their illustrative plates do not establish commercial rights or depict exact buildings. The transfer is the pilot club event.
 - Paired comparisons cover the tested decision paths and casts. Do not extrapolate to new rules without a new comparison.
+- Dealer supply measures accepted stock by claim over 90 days. It does not simulate all global apparel inventories. Acquisition and verification expenses remain sunk costs.
