@@ -809,3 +809,5 @@ V231c fixes the small-cloth charge discovered during collection inspection. Actu
 V232 closes the local identity decision and production link. V233 exercises cross-mode draft recovery and evidence. Keep the remaining craft and accessibility checks before media expansion.
 
 V233 completes practice isolation and associated workshop evidence. V234 checks the existing presentation settings during actual play.
+
+V234 tests persisted music controls, keyboard and text signals. V235 verifies scale and focus continuity. Preserve historical sound and observer evidence.

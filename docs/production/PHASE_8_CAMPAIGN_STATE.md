@@ -745,3 +745,7 @@ The registers have 169 implemented (104 scoped passes and 65 to recheck), 558 pa
 ## Through 9ed6c84
 
 333 implemented (304 scoped passes and 29 to recheck), 456 partial and one blocked. Next test key remapping, status readability and live sound settings.
+
+## Through ac3540f
+
+335 implemented (306 scoped passes and 29 to recheck), 454 partial and one blocked. Next inspect native resize and long names on the actual print desk.

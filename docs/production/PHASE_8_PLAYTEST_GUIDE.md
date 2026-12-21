@@ -704,3 +704,7 @@ Make an original design by hand and save it. In Club goods open Group mark, name
 ### Pause a tutorial beside a live draft
 
 Leave a locked workbench drawing unsaved. Pause the first banner at Text, go to the menu and choose a different practice module. Make another independent drawing, exit and resume. Continue the live campaign, recover the original and save it. Only this last drawing should enter the live design register.
+
+### Sound and shortcuts
+
+Remap workspace keys in Screen and sound. Try all eight, disable them and use the sidebar, then cancel a further change. With the stand playing, lower music to zero. Check the printed beat, crowd and independent controls. Restore music and reopen the same paid fixture with reduced effects.
