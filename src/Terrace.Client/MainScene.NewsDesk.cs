@@ -207,6 +207,67 @@ public partial class MainScene
         };
     }
 
+    private void PrintInquiry(Container page, PressInquiry file)
+    {
+        string T(string en,string ru) => BiographyText(en,ru);
+        var club = _world.Clubs[file.Club].Name;
+        var body = new VBoxContainer { Name = "inquiry-evidence", Visible = false };
+        var show = RoomLink(page, T("Investigation   /   Who sets the entry rules at ","Расследование   /   Кто решает, как попасть на стадион ") +
+            club + "?", () => body.Visible = !body.Visible, false);
+        show.Name = "wire-inquiry";
+        show.ToggleMode = true;
+        show.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+        show.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+        show.Alignment = HorizontalAlignment.Left;
+        page.AddChild(body);
+        Rule(body,Burgundy,2);
+        BoldLabel(body,T("ON RECORD THROUGH   /   ","ДОКУМЕНТЫ НА   /   ") + MatchDate(file.AsOf),18,Burgundy);
+        void Citation(string id,string title,EventId record)
+        {
+            var link = RoomLink(body,title,()=>OpenArchiveRecord(record));
+            link.Name = "inquiry-" + id;
+            link.SetMeta("citation",record.Value.ToString("N"));
+            link.Alignment = HorizontalAlignment.Left;
+            link.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+            link.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+        }
+        Citation("announcement",MatchDate(file.AnnouncedOn) + T($"   /   Proposed transfer to {file.IncomingOwner}",
+            $"   /   Объявлен переход к {file.IncomingOwner}"),file.Announcement);
+        if (file.Transfer is { } sale)
+            Citation("transfer",MatchDate(file.Due) + T("   /   Transfer complete. Fan ID trial begins.",
+                "   /   Клуб сменил владельца. Начался пробный режим Fan ID."),sale);
+        else OverviewLabel(body,T($"Transfer due {MatchDate(file.Due)}. Completion unconfirmed.",
+            $"Передачу назначили на {MatchDate(file.Due)}. Подтверждения пока нет."),18,MutedInk);
+        if (file.Consultation is { } hearing)
+            Citation("hearing",T("Association consultation on admission","Обсуждение правил входа в ассоциации"),hearing);
+        if (file.Ruling is { } ruling)
+        {
+            var policy = _world.ClubTransitions.Single(p => p.Id == file.Policy);
+            var change = AccessRulingLabel(file.Change.Value);
+            var terms = AccessScopeLabel(file.Terms.Value,policy);
+            Citation("ruling",MatchDate(file.Adopted.Value) + "   /   " + change + "   ·   " + terms,ruling);
+            if (file.Enacted is { } enactment)
+                Citation("enforced",MatchDate(file.Effective.Value) + T("   /   Rules in force","   /   Правила вступили в силу"),enactment);
+            else OverviewLabel(body,T($"Due {MatchDate(file.Effective.Value)}. Implementation unconfirmed.",
+                $"Назначено на {MatchDate(file.Effective.Value)}. Вступление в силу пока не подтверждено."),18,MutedInk)
+                    .Name = "inquiry-pending";
+        }
+        else OverviewLabel(body,T("No verified ruling on file.","Подтверждённого решения пока нет."),18,MutedInk)
+            .Name = "inquiry-pending";
+        if (file.Clearance is { } licence)
+            Citation("licence",MatchDate(file.Cleared.Value)+T("   /   International club licence restored",
+                "   /   Федерация восстановила международный допуск клуба"),licence);
+        var conclusion = file.Ruling != null
+            ? T("The association sets the entry terms. International eligibility needs its own federation decision.",
+                "Условия входа определяет ассоциация. Допуск клуба к международным играм зависит от отдельного решения федерации.")
+            : T("The ownership announcement alone cannot confirm the association’s final rules.",
+                "Из объявления о смене владельца нельзя узнать итоговые правила ассоциации.");
+        OverviewLabel(body,T("FINDING   /   ","ВЫВОД   /   ")+conclusion,18,Ink).Name="inquiry-finding";
+        if (file.Clearance == null)
+            OverviewLabel(body,T("International clearance unconfirmed.","Международный допуск не подтверждён."),17,MutedInk)
+                .Name="inquiry-unconfirmed";
+    }
+
     private void PrintWireStaff(Container parent, WireIssue issue, WireCredits staff)
     {
         string T(string en,string ru) => BiographyText(en,ru);
@@ -322,6 +383,7 @@ public partial class MainScene
             OverviewLabel(metrics,T($"Print −{issue.Cost}   ·   Sales +{issue.Receipts}   ·   Desk balance {issue.Budget}",
                 $"Печать −{issue.Cost}   ·   Продажи +{issue.Receipts}   ·   В редакции {issue.Budget}"),17,MutedInk);
             RoomLink(proof,T("Check source","К источнику"),()=>OpenArchiveRecord(issue.Source)).Name = "wire-source";
+            if (_simulator.ReadPressInquiry(observer,issue) is { } file) PrintInquiry(body,file);
         }
         void Browse(WireScope scope)
         {
@@ -363,6 +425,8 @@ public partial class MainScene
         };
         Digest();
         Browse(wire.Feed().FirstOrDefault()?.Scope ?? titles.FirstOrDefault(s => !wire.Muted.Contains(s)));
+        BoldLabel(_newsColumns,T("TODAY’S NEWS   /   ","ЛЕНТА НА   /   ") + MatchDate(_world.CurrentDate),
+            17,Burgundy).Name = "wire-today";
     }
 
     // Keep an attributed public quote separate from the dated news feed. In particular,
