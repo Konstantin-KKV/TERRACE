@@ -649,3 +649,7 @@ The registers have 169 implemented (104 scoped passes and 65 to recheck), 558 pa
 ## Through bb2bdc0
 
 303 implemented (272 scoped passes and 31 to recheck), 486 partial and one blocked. Linked movements and rotation, pin barriers, settled undo/redo and readable preview inscriptions verified. Next reconcile delivered goods and actual public displays.
+
+## Through 7e3cce6
+
+305 implemented (275 scoped passes and 30 to recheck), 484 partial and one blocked. The workshop uses real display, commission and edition records. Next verify thumbnails and projection equivalence.

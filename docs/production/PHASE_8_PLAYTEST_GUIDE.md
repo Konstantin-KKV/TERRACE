@@ -608,3 +608,7 @@ Replay the two-venue flag journey in RU and EN at all three supported sizes. Che
 ### Move a set
 
 Mark two cuts under the alignment controls. Drag one by its middle, rotate the set, then undo. Lock one and confirm the set stays still. Clear the group to move just the selected cut.
+
+### Follow a drawing
+
+Accept a collaboration, open the original edition and inspect both names. Check the register before delivery and after a sale. Compare the next revision, then return to the artist and read the actual display history.

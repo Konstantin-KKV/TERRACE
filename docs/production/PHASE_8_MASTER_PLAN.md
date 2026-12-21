@@ -761,3 +761,5 @@ V210 verifies P8-222 against the existing home allocations. Next complete native
 V211 closes the scoped three-resolution and recording acceptance for the stand. Next revisit linked layers, locks, portfolio and actual delivered work.
 
 V212 closes linked editing and rechecks canvas, history and zoom. Continue the creator portfolio and selected layer inspector.
+
+V213 reconciled drawing histories to actual visible outcomes and inventory. Keep private customer stock behind management access.
