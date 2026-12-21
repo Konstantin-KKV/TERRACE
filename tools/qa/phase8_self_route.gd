@@ -28,6 +28,8 @@ func run() -> void:
     if not await capture("00-biography.png"):return
     if not await fill_field("career-citizenships","North; South") or not await fill_field("career-ancestries","West; East"):return
     if not await click("career-identity-save",true) or not await click("profile-tab-1",true):return
+    var table := OS.get_cmdline_user_args().has("--identity-visit")
+    if table and (not await fill_field("self-nation","Portuguese") or not await fill_field("self-ethnicity","Mixed")):return
     if not await fill_field("self-culture","Harbour; Canal") or not await fill_field("self-region","Old port"):return
     if not await fill_field("self-faith","Personal") or not await fill_field("self-tradition","Winter feast"):return
     if not await fill_field("self-practice","Family evenings"):return
@@ -50,5 +52,20 @@ func run() -> void:
     if not await capture("03-disclosed.png") or not await click("profile-tab-1",true):return
     if not check((node("self-practice") as LineEdit).text=="Family evenings" and (node("self-politics") as OptionButton).selected==2,"Private fields altered"):return
     if not await click("read-career-path",true) or not await capture("04-chronology.png"):return
+    if table:
+        if not check("Portuguese" not in preview and "Mixed" not in preview, "A private label was disclosed"):return
+        if not await click("read-city-life",true) or not await click("city-attend",true):return
+        if not await capture("05-host.png") or not await click("city-stay",true):return
+        var attended := await read_pointer_save()
+        var fees: Array = attended.Transactions.filter(func(t): return t.Category=="Personal: City session")
+        var visits: Array = attended.PersonalCareer.CityVisits
+        if not check(visits.size()==1 and visits[0].Participants.has(visits[0].Host) and visits[0].Activity==0
+            and fees.size()==1 and fees[0].Amount==-3 and fees[0].Id==visits[0].Payment
+            and attended.PersonalCareer.Descriptions==entries,"Editor, profile or fee changed at the print table"):return
+        if not await click("campaign-load-command",true) or not await click("read-city-life",true):return
+        var played := await read_pointer_save()
+        if not check(played.PersonalCareer.CityVisits==visits and played.PersonalCareer.Descriptions==entries
+            and not find_button("city-stay",true) and not find_button("city-attend",true),"Repeat admission after reload"):return
+        if not await capture("06-visit.png"):return
     print("GODOT SELF PASS ",choose("EN","RU")," ",root.size," two citizenships, private belief, voluntary disclosure and reload")
     root.close_requested.emit()

@@ -7,7 +7,7 @@ namespace Terrace.Persistence.Tests;
 
 public sealed partial class PersonalCareerPersistenceTests
 {
-    private static WorldState TwoLanguageTable(int slot)
+    private static WorldState TwoLanguageTable(int slot,SelfDescription? profile=null)
     {
         var g=EditorialRegister.Group(slot);
         var key=slot switch{105=>CircuitStarts.Serbia,801=>CircuitStarts.Kosovo,901=>CircuitStarts.Albania,
@@ -26,6 +26,7 @@ public sealed partial class PersonalCareerPersistenceTests
         sim.BeginPersonalCareer(editor);
         Assert.Null(NeighbourhoodVoices.Public(world,editor));
         Assert.Empty(sim.IntroductionOf(editor).Cultures);
+        if (profile != null) sim.DescribeSelf(profile);
         sim.AttendCitySession(sim.PreviewCitySession(g,CityActivity.PrintTable,world.CurrentDate));
         return CoastsLoad(world);
     }
@@ -196,6 +197,71 @@ public sealed partial class PersonalCareerPersistenceTests
         Assert.NotNull(s.InterviewOffer(OralEdition.Parallel));
         Assert.Empty(b.Career!.Identity!.Citizenships);
         Assert.Equal("",b.Career.CurrentDescription.Nationality);
+    }
+
+    [Theory]
+    [InlineData(105)]
+    [InlineData(801)]
+    [InlineData(901)]
+    [InlineData(1001)]
+    [InlineData(1101)]
+    [InlineData(1201)]
+    [InlineData(1301)]
+    [InlineData(1401)]
+    [InlineData(1502)]
+    [InlineData(1601)]
+    public void Private_origin_fields_do_not_assign_interview_partners_work_terms_or_guest_turnout(int slot)
+    {
+        var group = EditorialRegister.Group(slot);
+        var baseline = SelfDescription.Blank with { Nationality="Portuguese", Ethnicity="Mixed", Affiliation="Christian" };
+        WorldState Read(SelfDescription card)
+        {
+            var w = TwoLanguageTable(slot,card);
+            var editor = w.Career!.CharacterId;
+            var sim = CampaignSimulator.ForLivePilot(w);
+            var shared = sim.InterviewOffer(OralEdition.Shared)!;
+            var pair = NeighbourhoodVoices.Pair(w,shared.Work.Visit.Host,shared.Partner!.Value)!;
+            sim.SetSupporterIdentity(new([],[],[pair.EditorText,pair.ReaderText],""));
+            w = CoastsLoad(w);
+            sim = CampaignSimulator.ForLivePilot(w);
+            Assert.NotNull(sim.InterviewOffer(OralEdition.CoEdited));
+            var leaf = sim.RecordInterview(sim.InterviewOffer(OralEdition.Parallel)!);
+            Assert.Equal(editor,leaf.Editor);
+            sim.SetPersonalMode(false);
+            var when = w.CurrentDate.AddDays(4);
+            var plan = sim.ScheduleCommunityEvent(group,CommunityEventKind.Culture,CommunityEventScale.Local,when,null);
+            sim.AdvanceTo(when);
+            w = CoastsLoad(w);
+            Assert.Equal(plan.Id,leaf.FirstReading(w)!.Id);
+            var after = w.Career!.CurrentDescription;
+            Assert.Equal((card.Nationality,card.Ethnicity,card.Affiliation),(after.Nationality,after.Ethnicity,after.Affiliation));
+            return w;
+        }
+        var a = Read(baseline);
+        var first = Assert.Single(a.Career!.OralHistory!);
+        var expected = first.FirstReading(a)!.Outcome!;
+        Assert.NotEmpty(expected.Participants);
+        Assert.NotEmpty(a.Relationships);
+        foreach (var other in new[] {baseline with { Nationality="Brazilian" },
+                                     baseline with { Ethnicity="Arab" },
+                                     baseline with { Affiliation="Muslim" }})
+        {
+            var b = Read(other);
+            var copy = Assert.Single(b.Career!.OralHistory!);
+            var outcome = copy.FirstReading(b)!.Outcome!;
+            var visit = Assert.Single(a.Career.CityVisits!);
+            var arrival = Assert.Single(b.Career.CityVisits!);
+            Assert.Equal(visit.Host,arrival.Host);
+            Assert.Equal(visit.Participants.ToArray(),arrival.Participants.ToArray());
+            Assert.Equal((first.Host,first.Partner,first.Editor),(copy.Host,copy.Partner,copy.Editor));
+            Assert.Equal(expected.Participants.ToArray(),outcome.Participants.ToArray());
+            Assert.Equal(expected.Impact,outcome.Impact);
+            Assert.Equal(a.Transactions.Single(t=>t.Id==first.Payment).Amount,b.Transactions.Single(t=>t.Id==copy.Payment).Amount);
+            Assert.Equal(a.PersonalBalance(first.Editor),b.PersonalBalance(copy.Editor));
+            Assert.Equal(a.Organizations[group].Cash,b.Organizations[group].Cash);
+            Assert.Equal(a.Relationships.ToArray(),b.Relationships.ToArray());
+            Assert.Equal(a.OrganizationRelationships.ToArray(),b.OrganizationRelationships.ToArray());
+        }
     }
 
     [Fact]
