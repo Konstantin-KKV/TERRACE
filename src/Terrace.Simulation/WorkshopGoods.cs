@@ -85,6 +85,33 @@ public sealed partial class CampaignSimulator
         return next;
     }
 
+    /// <summary>At risk only. The actual lift is resolved after attendance, not when booking.</summary>
+    public DateOnly? GoodsDutyRisk(OrganizationId owner, CharacterId maker, DateOnly start, DateOnly ready)
+    {
+        if (ready.DayNumber-start.DayNumber<2 || !IsPlayerControlled(owner)) return null;
+        var games = _world.Banners.Where(b=>b.OwnerId==owner).SelectMany(b=>b.Bookings)
+            .Select(b=>b.FixtureId).Distinct().Select(GetFixture)
+            .Where(f=>f.Date>_world.CurrentDate && f.Date>start && f.Date<ready).OrderBy(f=>f.Date);
+        foreach (var game in games)
+            if (BannerAssignments(game.Id).Any(a=>a.Cloth.OwnerId==owner && a.Assigned.Contains(maker)))
+                return game.Date.AddDays(1);
+        return null;
+    }
+
+    // A real carrier misses tomorrow's handover, once per open run. The morning
+    // delivery already exists. Never infer duty by scanning legacy match reports.
+    private void DeferGoodsForBanner(OrganizationId owner, IReadOnlyList<CharacterId> carriers, EventId duty)
+    {
+        int index = _world.GoodsRuns.FindLastIndex(r => r.Owner == owner);
+        if (index < 0 || _world.GoodsRuns[index] is not { Open: true, Awaiting: false, Delay: null } job ||
+            !carriers.Contains(job.Proof.Maker) || job.Lots.Count == 0 || job.Lots[^1].On != _world.CurrentDate ||
+            job.Ready == DateOnly.MaxValue) return;
+        var entry = AddRestrictedHistory(GoodsRun.Deferred,
+            $"The maker carried a banner · {job.Proof.Caption}. The next handover moves back one day.",
+            [owner], job.DelayLinks(job.Lots[^1].Record, duty));
+        _world.GoodsRuns[index] = job with { Delay = new(_world.CurrentDate, duty, entry.Id) };
+    }
+
     // Only unfinished orders are scheduled when an advance starts. Clock advances,
     // interrupted play and resumes all create exactly one lot per working date.
     private void DeliverGoods(List<int> queue, DateOnly on)
@@ -101,10 +128,11 @@ public sealed partial class CampaignSimulator
                 queue.RemoveAt(i);
                 continue;
             }
+            if (job.Delay?.Skip == on) { i++; continue; }
             int quantity = Math.Min(job.Rate.DailyCapacity, job.Quantity - job.Received);
             var items = Array.AsReadOnly(Enumerable.Range(0, quantity).Select(_ => _world.NextDeterministicGuid()).ToArray());
             var record = AddRestrictedHistory(GoodsRun.Delivered, $"Delivered · {job.Proof.Caption} × {quantity}.",
-                [job.Owner], job.DeliveryLinks(items));
+                [job.Owner], job.DeliveryLinks(items, on));
             var lot = new GoodsDelivery(on, items, record.Id);
             var next = job with { Lots = Array.AsReadOnly(job.Lots.Append(lot).ToArray()) };
             _world.GoodsRuns[index] = next;

@@ -426,6 +426,7 @@ public sealed partial class CampaignSimulator
                     condition, notableFor, history.Id) { Assigned=attendees, HandFlag=lift.HandFlag }).ToArray(),
                 Trail = trail
             });
+            DeferGoodsForBanner(owner.Id, attendees, history.Id);
         }
     }
 

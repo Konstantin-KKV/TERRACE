@@ -1098,6 +1098,7 @@ public partial class MainScene
         SectionPrint.SettledType => BiographyText("Section report","Показ на игре секции"),
         GoodsRun.Final => BiographyText("Print balance","Доплата за тираж"),
         GoodsRun.Paid => BiographyText("Goods order","Заказ атрибутики"),
+        GoodsRun.Deferred => BiographyText("Delivery postponed","Перенос выдачи"),
         GoodsRun.Delivered => BiographyText("Goods delivery","Выдача тиража"),
         GoodsRun.Cancelled => BiographyText("Print run stopped","Остановка тиража"),
         GoodsRun.Sold => BiographyText("Copy transferred","Передача экземпляра"),
@@ -1300,7 +1301,7 @@ public partial class MainScene
         if (entry.Type is SectionPrint.OrderedType or SectionPrint.SettledType &&
             SectionHistory(GetSelectedOrganization().Id,entry.Id) is { } section)
             return SectionDescription(section,entry.Type==SectionPrint.SettledType);
-        if (entry.Type is GoodsRun.Paid or GoodsRun.Final or GoodsRun.Delivered or GoodsRun.Cancelled or GoodsRun.Sold &&
+        if (entry.Type is GoodsRun.Paid or GoodsRun.Final or GoodsRun.Deferred or GoodsRun.Delivered or GoodsRun.Cancelled or GoodsRun.Sold &&
             GoodsHistory(GetSelectedOrganization().Id, entry.Id) is { } goods)
             return GoodsWording(goods,entry.Id);
         if(entry.Type==DisplayRevision.EvidenceType && _world.Choreographies.Find(c=>

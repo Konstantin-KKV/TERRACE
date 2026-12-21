@@ -38,6 +38,173 @@ public sealed class GoodsDepositTests
         finally { File.Delete(path); }
     }
 
+    // The scarf printer hands over one piece each morning. The evening lift is
+    // a separate obligation, so it can only affect the following morning.
+    private static (WorldState World, Fixture Match, GoodsRun Order) AtRail(bool flag, bool deposit, string scenario = "")
+    {
+        var (world, sim, owner, proof) = Start();
+        var match = sim.UpcomingMatchdays(owner).First();
+        sim.ConfirmMatchdayPlan(owner, match.Id, MatchdayPlanCatalog.HomeBanner);
+        var crew = sim.BannerCrew(owner, match.Id);
+        Assert.Equal(2, crew.Count);
+        var maker = crew[scenario == "spectator" ? 1 : 0];
+        var cloth = sim.CreateBanner(owner, new("Visiting end", "EAST", BannerMaterial.PaintedCloth,
+            DesignColour.Red, DesignColour.White, scenario == "rolled" ? 6 : 2, 1, maker));
+        sim.BookBanner(owner, cloth.Id, match.Id, handFlag: flag);
+        sim.AdvanceTo(match.Date.AddDays(scenario == "finished" ? -3 : -2));
+        if (scenario == "rolled") world.Organizations[owner].Members[crew[1]] = MembershipStatus.InactiveMember;
+        int quantity = scenario == "finished" ? 3 : 6;
+        var order = sim.CommissionGoods(sim.QuoteGoods(owner, proof with { Maker = maker }, quantity, deposit: deposit), true);
+        if (deposit && scenario != "unpaid") order = sim.SettleGoods(order.Id, order.Outstanding);
+        sim.AdvanceTo(match.Date.AddDays(-1));
+        if (scenario == "stopped") sim.StopGoods(Assert.Single(world.GoodsRuns).StopQuote!);
+        return (world, match, order);
+    }
+
+    [Theory]
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    public void Actual_carrier_misses_one_handover_and_resumes_at_the_normal_rate(bool flag, bool deposit)
+    {
+        var (world, match, order) = AtRail(flag, deposit);
+        var day = match.Date;
+        var branch = Reload(world, j => Assert.True(j["FormatVersion"]!.GetValue<int>() < 172));
+        CampaignSimulator.ForLivePilot(world).AdvanceTo(order.Ready.AddDays(1));
+        CampaignSimulator.ForLivePilot(branch).AdvanceTo(day);
+        var after = Reload(branch, j => Assert.Equal(172, j["FormatVersion"]!.GetValue<int>()));
+        var active = Assert.Single(after.GoodsRuns);
+        var delay = Assert.IsType<GoodsDelay>(active.Delay);
+        var lift = Assert.Single(Assert.Single(after.Banners).Appearances);
+        Assert.Equal(order.Proof.Maker, Assert.Single(lift.Assigned!));
+        Assert.Equal((day, lift.HistoryId, day.AddDays(1)), (delay.On, delay.Duty, delay.Skip));
+        Assert.Equal((2, day, order.Ready.AddDays(1)), (active.Received, active.Lots[^1].On, active.Ready));
+        var entry = Assert.Single(after.History, h => h.Type == GoodsRun.Deferred);
+        Assert.Equal((delay.Record, day, order.Owner), (entry.Id, entry.Date, Assert.Single(entry.RestrictedTo!)));
+        Assert.Contains(active.Lots[^1].Record.Value, entry.RelatedEntityIds);
+        Assert.Contains(lift.HistoryId.Value, entry.RelatedEntityIds);
+        Assert.Contains(order.Proof.Maker.Value, entry.RelatedEntityIds);
+        if (active.Deposit?.Paid is { } paid) Assert.Contains(paid.Record.Value, entry.RelatedEntityIds);
+
+        var play = CampaignSimulator.ForLivePilot(after);
+        var terms = Assert.IsType<GoodsStopQuote>(active.StopQuote);
+        Assert.Equal(delay.Record, terms.Deferred);
+        Assert.Throws<InvalidOperationException>(() => play.StopGoods(terms with { Deferred = null }));
+        play.AdvanceTo(delay.Skip);
+        var resumed = Reload(after);
+        var paused = Assert.Single(resumed.GoodsRuns);
+        Assert.Equal(2, paused.Received);
+        Assert.Equal(terms, paused.StopQuote);
+        Assert.Equal(delay, paused.Delay);
+        var stop = play.StopGoods(terms);
+        Assert.Equal(4 * order.Rate.Unit, stop.Stop!.Returned);
+        Assert.False(Assert.Single(Reload(after).GoodsRuns).Open);
+
+        var live = CampaignSimulator.ForLivePilot(resumed);
+        for (int n = 3; n <= 6; n++)
+        {
+            live.AdvanceTo(resumed.CurrentDate.AddDays(1));
+            var job = Assert.Single(resumed.GoodsRuns);
+            Assert.Equal((n, n < 6), (job.Received, job.Open));
+            Assert.Equal(resumed.CurrentDate, job.Lots[^1].On);
+        }
+        var final = Assert.Single(Reload(resumed).GoodsRuns);
+        var direct = Assert.Single(world.GoodsRuns);
+        Assert.Equal(final.Ready, resumed.CurrentDate);
+        Assert.Equal(direct.Delay, final.Delay);
+        Assert.Equal(direct.Lots.Select(l => (l.On, l.Record, Assert.Single(l.Items))),
+            final.Lots.Select(l => (l.On, l.Record, Assert.Single(l.Items))));
+        Assert.Equal(order.NetCost, final.NetCost);
+        Assert.Single(resumed.History, h => h.Type == GoodsRun.Deferred);
+        Assert.Equal(world.Transactions, resumed.Transactions);
+    }
+
+    [Theory]
+    [InlineData("spectator")]
+    [InlineData("rolled")]
+    [InlineData("finished")]
+    [InlineData("unpaid")]
+    [InlineData("stopped")]
+    public void Attendance_or_an_ineligible_run_never_costs_a_working_day(string scenario)
+    {
+        var (world, match, order) = AtRail(scenario != "rolled", scenario == "unpaid", scenario);
+        var sim = CampaignSimulator.ForLivePilot(world);
+        sim.AdvanceTo(match.Date);
+        var cloth = Assert.Single(world.Banners);
+        if (scenario == "rolled") Assert.Empty(cloth.Appearances);
+        else Assert.Equal(scenario != "spectator", Assert.Single(cloth.Appearances).Assigned!.Contains(order.Proof.Maker));
+        if (scenario == "unpaid") order = sim.SettleGoods(order.Id, order.Outstanding);
+        sim.AdvanceTo(order.Ready);
+        var saved = Reload(world, j => Assert.True(j["FormatVersion"]!.GetValue<int>() < 172));
+        var run = Assert.Single(saved.GoodsRuns);
+        Assert.Null(run.Delay);
+        Assert.DoesNotContain(saved.History, h => h.Type == GoodsRun.Deferred);
+        Assert.Equal(scenario == "stopped" ? 1 : order.Quantity, run.Received);
+        Assert.Equal(order.Ready, run.Ready);
+    }
+
+    [Fact]
+    public void A_historic_flag_does_not_remove_a_workday_from_an_old_running_order()
+    {
+        var (world, match, order) = AtRail(true, false);
+        CampaignSimulator.ForLivePilot(world).AdvanceTo(match.Date);
+        var legacy = Reload(world, j =>
+        {
+            // A pre-delay reader had the same dated booking and assignment, but no deferral record.
+            j["FormatVersion"] = 171;
+            j["GoodsRuns"]![0]!.AsObject().Remove("Delay");
+            var log = j["History"]!.AsArray();
+            log.Remove(log.Single(h => h!["Type"]!.GetValue<string>() == GoodsRun.Deferred));
+        });
+        CampaignSimulator.ForLivePilot(legacy).AdvanceTo(order.Ready);
+        var job = Assert.Single(Reload(legacy, j => Assert.Equal(171, j["FormatVersion"]!.GetValue<int>())).GoodsRuns);
+        Assert.Null(job.Delay);
+        Assert.Equal(match.Date.AddDays(1), job.Lots[2].On);
+        Assert.Equal(order.Quantity, job.Received);
+    }
+
+    [Theory]
+    [InlineData("format")]
+    [InlineData("missing")]
+    [InlineData("duty")]
+    [InlineData("record")]
+    [InlineData("order")]
+    [InlineData("lot")]
+    public void Deferral_requires_the_original_receipt_lift_and_one_real_gap(string field)
+    {
+        var (world, match, _) = AtRail(true, true);
+        CampaignSimulator.ForLivePilot(world).AdvanceTo(match.Date.AddDays(2));
+        var job = Assert.Single(world.GoodsRuns);
+        var delay = Assert.IsType<GoodsDelay>(job.Delay);
+        Assert.Throws<InvalidDataException>(() => Reload(world, json =>
+        {
+            var run = json["GoodsRuns"]![0]!;
+            var history = json["History"]!.AsArray();
+            int Row(EventId id) => history.IndexOf(history.Single(h => h!["Id"]!.GetValue<Guid>() == id.Value));
+            int note = Row(delay.Record);
+            switch (field)
+            {
+                case "format": json["FormatVersion"] = 171; break;
+                case "missing": run.AsObject().Remove("Delay"); break;
+                case "duty":
+                    run["Delay"]!["Duty"]!["Value"] = job.Receipt.Value;
+                    history[note]!["RelatedEntityIds"]!.AsArray()[^1] = job.Receipt.Value;
+                    break;
+                case "record": history.RemoveAt(note); break;
+                case "order":
+                    int lift = Row(delay.Duty);
+                    Assert.True(lift < note);
+                    var copy = history[note]!.DeepClone();
+                    history[note] = history[lift]!.DeepClone();
+                    history[lift] = copy;
+                    break;
+                case "lot":
+                    run["Lots"]![2]!["On"] = delay.Skip.ToString("yyyy-MM-dd");
+                    history[Row(job.Lots[2].Record)]!["Date"] = delay.Skip.ToString("yyyy-MM-dd");
+                    break;
+            }
+        }));
+    }
+
     [Fact]
     public void The_deposit_may_fit_the_budget_even_when_the_balance_does_not()
     {

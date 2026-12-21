@@ -59,6 +59,12 @@ public sealed record GoodsDeposit(DateOnly Due, GoodsBalance? Paid=null)
     public const int Days=3;
 }
 
+/// <summary>Actual service on the terrace postponed one handover after today's lot.</summary>
+public sealed record GoodsDelay(DateOnly On, EventId Duty, EventId Record)
+{
+    [JsonIgnore] public DateOnly Skip => On.AddDays(1);
+}
+
 public sealed record GoodsDelivery(DateOnly On, IReadOnlyList<Guid> Items, EventId Record);
 public sealed record GoodsCancellation(DateOnly On, decimal Returned, Guid Credit, EventId Record);
 
@@ -66,7 +72,7 @@ public sealed record GoodsCancellation(DateOnly On, decimal Returned, Guid Credi
 /// can have exactly the same return but represent different commitments.</summary>
 public sealed record GoodsStopQuote(Guid Run, OrganizationId Owner, EventId Receipt, bool Awaiting,
     EventId? Settlement, int Quantity, int Received, int Deliveries, EventId? LastDelivery,
-    EventId? Sale, decimal Refund);
+    EventId? Sale, EventId? Deferred, decimal Refund);
 
 public sealed record GoodsSale(DateOnly On, CharacterId Buyer, Guid Item, decimal Price,
     Guid PersonalDebit, Guid GroupCredit, EventId Record);
@@ -84,7 +90,9 @@ public sealed record GoodsRun(Guid Id, OrganizationId Owner, GoodsProof Proof, i
     public EventId? Template { get; init; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public GoodsBench? Bench { get; init; }
-    public const string Final="GoodsSettled";
+    public const string Final="GoodsSettled", Deferred="GoodsDeferred";
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public GoodsDelay? Delay { get; init; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public GoodsDeposit? Deposit { get; init; }
     [JsonIgnore] public int Received => Lots.Sum(l => l.Items.Count);
@@ -92,14 +100,19 @@ public sealed record GoodsRun(Guid Id, OrganizationId Owner, GoodsProof Proof, i
     [JsonIgnore] public bool Open => Stop == null && Received < Quantity;
     [JsonIgnore] public bool Awaiting => Deposit is { Paid:null } && Stop==null;
     [JsonIgnore] public DateOnly Start => Deposit?.Paid?.On ?? Deposit?.Due ?? OrderedOn;
-    [JsonIgnore] public DateOnly Ready => Start.AddDays(Rate.Days(Quantity));
+    [JsonIgnore] public DateOnly Ready => DeliveryOn(Rate.Days(Quantity));
+    public DateOnly DeliveryOn(int lotNumber)
+    {
+        var day = Start.AddDays(lotNumber);
+        return Delay is { } delay && day > delay.On ? day.AddDays(1) : day;
+    }
     [JsonIgnore] public decimal Initial => Deposit==null ? Rate.Total(Quantity) : Rate.Total(1);
     [JsonIgnore] public decimal Outstanding => Awaiting ? Rate.Total(Quantity)-Initial : 0;
     [JsonIgnore] public decimal Returnable => Open ? (Awaiting ? 1 : Quantity-Received)*Rate.Unit : 0;
     [JsonIgnore] public decimal NetCost => Initial+(Deposit?.Paid?.Amount ?? 0)-(Stop?.Returned ?? 0);
     [JsonIgnore] public GoodsStopQuote? StopQuote => Open
         ? new(Id,Owner,Receipt,Awaiting,Deposit?.Paid?.Record,Quantity,Received,Lots.Count,
-            Lots.LastOrDefault()?.Record,Sale?.Record,Returnable)
+            Lots.LastOrDefault()?.Record,Sale?.Record,Delay?.Record,Returnable)
         : null;
 
     // Keep the approved caption and dimensions bound to the private voucher. Avoid copying
@@ -124,8 +137,14 @@ public sealed record GoodsRun(Guid Id, OrganizationId Owner, GoodsProof Proof, i
          .. Bench?.Fit is { } fit ? new[] { fit.Value } : Array.Empty<Guid>()];
     public Guid[] BalanceLinks(Guid debit) => [Id, Owner.Value, Debit, Receipt.Value, debit];
     private Guid[] Settlement() => Deposit?.Paid is { } paid ? [paid.Debit,paid.Record.Value] : [];
-    public Guid[] DeliveryLinks(IReadOnlyList<Guid> items) => [Id, Owner.Value, Receipt.Value, ..Settlement(), ..items];
-    public Guid[] RefundLinks(Guid credit) => [Id, Owner.Value, Debit, Receipt.Value, credit, ..Settlement(), ..Lots.Select(l => l.Record.Value)];
+    public Guid[] DelayLinks(EventId lastDelivery, EventId duty) =>
+        [Id, Owner.Value, Receipt.Value, Proof.Maker.Value, ..Settlement(), lastDelivery.Value, duty.Value];
+    public Guid[] DeliveryLinks(IReadOnlyList<Guid> items, DateOnly on) =>
+        [Id, Owner.Value, Receipt.Value, ..Settlement(),
+         .. Delay is { } d && on > d.On ? new[] { d.Record.Value } : Array.Empty<Guid>(), ..items];
+    public Guid[] RefundLinks(Guid credit) =>
+        [Id, Owner.Value, Debit, Receipt.Value, credit, ..Settlement(),
+         .. Delay is { } d ? new[] { d.Record.Value } : Array.Empty<Guid>(), ..Lots.Select(l => l.Record.Value)];
     public Guid[] SaleLinks(GoodsSale sale) => [Id, Owner.Value, Receipt.Value, sale.Item, sale.Buyer.Value,
         sale.PersonalDebit, sale.GroupCredit];
 }

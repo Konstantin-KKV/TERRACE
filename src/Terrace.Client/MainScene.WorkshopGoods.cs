@@ -200,6 +200,7 @@ public partial class MainScene
         var links = Columns(shelf,8);
         var origin = Key(links,"origin",T("Source","Источник"));
         var receipt = Key(links,"receipt",T("Receipt","Чек"));
+        var delay = Key(links,"delay",T("Postponement","Перенос"));
         var refund = Key(links,"refund",T("Refund","Возврат"));
         var transfer = Key(links,"transfer",T("Sale","Продажа"));
         Rule(paper,RuleInk,1);
@@ -239,7 +240,8 @@ public partial class MainScene
             reviewing = locked;
             checkedStop = null;
             if (!locked) settling=false;
-            settle.Visible=deposit.Visible=balanceReceipt.Visible=false;
+            settle.Visible=deposit.Visible=balanceReceipt.Visible=delay.Visible=false;
+            if (details.HasMeta("delay_date")) details.RemoveMeta("delay_date");
             deposit.Disabled=locked;
             create.Visible = !personal && !drafting && versions.Count > 0 && makers.Count > 0 && !locked;
             projects.Visible = drafting && !locked;
@@ -324,6 +326,9 @@ public partial class MainScene
                     summary.Text=T($"Now {Money(rate.Total(1))} · cash left {Money(offer.CashAfter)}",
                         $"Сейчас {Money(rate.Total(1))} · останется {Money(offer.CashAfter)}");
                 }
+                if (offer is { Limit: GoodsLimit.None, Deposit: null } &&
+                    _simulator.GoodsDutyRisk(group.Id,image.Maker,_world.CurrentDate,_world.CurrentDate.AddDays(rate.Days(count))) is { } risk)
+                    details.Text += DeliveryWarning(risk);
                 if (offer.Limit != GoodsLimit.None) summary.Text = type == GoodsKind.Cover && issues.Count == 0
                     ? T("Publish a fanzine before ordering its jacket.", "Сначала выпустите номер фанзина.") : GoodsBlock(offer.Limit);
                 review.Disabled = offer.Limit != GoodsLimit.None || !agree.ButtonPressed;
@@ -385,6 +390,11 @@ public partial class MainScene
                     review.Text = T("Stop remaining work","Снять остаток с печати");
                     confirm.Text = T($"Stop and recover {Money(stopping)}",$"Остановить и вернуть {Money(stopping)}");
                     details.Text = GoodsTerms(job);
+                    if (job.Delay is { } pause)
+                    {
+                        delay.Visible = !locked;
+                        details.SetMeta("delay_date",pause.Skip.ToString("yyyy-MM-dd",System.Globalization.CultureInfo.InvariantCulture));
+                    }
                     summary.Text = job.Open ? T($"If stopped now · refund {Money(stopping)}", $"При отмене сейчас вернётся {Money(stopping)}")
                         : T($"Net production cost {Money(job.NetCost)}", $"Затраты на тираж {Money(job.NetCost)}");
                     if (job.Awaiting)
@@ -396,6 +406,9 @@ public partial class MainScene
                         var ready=MatchDate(_world.CurrentDate.AddDays(rate.Days(job.Quantity)));
                         settle.Text=T($"Review balance {Money(balance)} · ready {ready}",
                             $"Проверить доплату {Money(balance)} · готовность {ready}");
+                        if (settling && _simulator.GoodsDutyRisk(job.Owner,image.Maker,
+                            _world.CurrentDate,_world.CurrentDate.AddDays(rate.Days(job.Quantity))) is { } risk)
+                            details.Text+=DeliveryWarning(risk);
                         review.Text=T("Cancel hold","Отменить бронь");
                         if (settling)
                         {
@@ -478,6 +491,7 @@ public partial class MainScene
         receipt.Pressed += () => Archive(Job().Receipt);
         balanceReceipt.Pressed += () => Archive(Job().Deposit.Paid.Record);
         settle.Pressed += () => { settling=true; Draw(true); back.GrabFocus(); };
+        delay.Pressed += () => Archive(Job().Delay.Record);
         refund.Pressed += () => Archive(Job().Stop.Record);
         transfer.Pressed += () => Archive(Job().Sale.Record);
         artwork.ItemSelected += _ =>
