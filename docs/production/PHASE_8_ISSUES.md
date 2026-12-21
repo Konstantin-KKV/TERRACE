@@ -237,3 +237,4 @@ One fictional pilot has a fully signed cultural and civic print comparison. Othe
 - The three new venues are limited to local Red Stars hosts. Their illustrative plates do not establish commercial rights or depict exact buildings. The transfer is the pilot club event.
 - Paired comparisons cover the tested decision paths and casts. Do not extrapolate to new rules without a new comparison.
 - Dealer supply measures accepted stock by claim over 90 days. It does not simulate all global apparel inventories. Acquisition and verification expenses remain sunk costs.
+- Four regional elevations are fictional. Other regional venues still use existing illustrations. Never use these as documentary images of the cities.

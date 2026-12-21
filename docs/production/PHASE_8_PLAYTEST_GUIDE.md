@@ -776,3 +776,7 @@ Use Aida’s profile. Fill personal details, publish a location and keep the pra
 ### Offer two shirts
 
 As Nikita visit the July 10 and July 24 games. Buy a replica from each admission and request both register checks. Sell July 18, then examine the second offer on July 29. Compare price and net, cancel once and then accept. Load, inspect the former owner and open the two dealer receipts.
+
+### Follow the club print
+
+In a Várzea start try Banco Comprido, then Margem de Lá. Open the print-table notice and choose training. Check the different grounds, dates and drawings. Return via the activity filter and interview the actual participants.

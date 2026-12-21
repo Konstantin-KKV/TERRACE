@@ -817,3 +817,7 @@ The registers have 169 implemented (104 scoped passes and 65 to recheck), 558 pa
 ## Through 9e957c8
 
 368 implemented (341 scoped passes and 27 to recheck), 421 partial and one blocked. Regional print checks remain in progress. Next compare actual holdings and verify existing museum custody.
+
+## Through ba10b80
+
+368 implemented (341 scoped passes and 27 to recheck), 421 partial and one blocked. P8-348 is still partial. Next verify comparison and object movement histories.
