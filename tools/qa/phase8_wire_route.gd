@@ -90,7 +90,9 @@ func run() -> void:
     var opinions := {}
     var repeated := false
     var digest := node("wire-digest") as OptionButton
-    if not check(digest != null and digest.item_count == 5,"Missing new issues in feed"): return
+    var front := node("read-newspaper") as Button
+    if not check(digest != null and digest.item_count == 5 and front.text.ends_with("5"),
+        "Missing new issues in feed or front page"): return
     for scope in 5:
         if not await wire_pick("wire-scope", scope, 5): return
         var issue: Dictionary = august.Wire.Issues.filter(func(e): return e.Scope == scope)[0]
@@ -123,8 +125,12 @@ func run() -> void:
     if not await click("wire-follow", true): return
     digest = node("wire-digest") as OptionButton
     if not check(digest != null and digest.item_count == 4, "Feed did not refresh on unsubscribe"): return
+    if not check(front.text.ends_with("4") and outlets[3] not in front.tooltip_text, "Wrong subscription notice"):return
     for i in digest.item_count:
         if not check(outlets[3] not in digest.get_item_text(i), "Unfollowed club still in the feed"): return
+    if not await click("wire-follow", true) or not check(front.text.ends_with("5") and outlets[3] in front.tooltip_text,
+        "Resubscribe did not restore the title"):return
+    if not await click("wire-follow", true):return
     var muted := await read_pointer_save()
     if not check(muted.Wire.Muted.size()==1 and muted.Wire.Muted[0]==3, "Wrong saved mute " + str(muted.Wire.Muted)):return
     if not check(muted.Wire.Issues == august.Wire.Issues, "Mute affected publication"):return
@@ -140,6 +146,7 @@ func run() -> void:
     follow = node("wire-follow") as CheckButton
     if not check(follow != null and not follow.button_pressed, "Club mute lost on reload"): return
     digest = node("wire-digest") as OptionButton
+    if not check((node("read-newspaper") as Button).text.ends_with("4"), "Notice lost on reload"):return
     if not check(digest.item_count == 4 and await wire_pick("wire-digest",1,4) and await click("wire-read",true)
         and (node("wire-scope") as OptionButton).selected == 1, "Followed edition did not open"):return
     if not await wire_pick("wire-scope", 3, 5):return
@@ -164,5 +171,11 @@ func run() -> void:
         "Archive opened the latest event instead of the selected source"): return
     if not await capture_folio("05-source.png", record): return
     if not check(await read_pointer_save() == september, "Reading historical press mutated the campaign"): return
+    # All five desks have stopped for the winter. The archive is still browsable.
+    if not await advance_press(19) or not await open_paper():return
+    if not check((node("read-newspaper") as Button).text == choose("Terrace paper","Газета трибуны")
+        and (node("wire-digest") as OptionButton).item_count == 4,
+        "Stale front-page notice in the winter break or unavailable older issues"):return
+    if not await capture_folio("06-break.png",node("wire-digest")):return
     print("GODOT WIRE PASS ", choose("EN", "RU"), " ", root.size, " outlets=5 issues=10 muted=3 old=",old_headline," latest=",latest)
     root.close_requested.emit()

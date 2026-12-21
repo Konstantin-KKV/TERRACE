@@ -39,8 +39,22 @@ public partial class MainScene
         _newsFold.FoldingChanged += folded => { if (!folded) RefreshNewsDesk(); };
     }
 
+    private void RefreshWireNotice()
+    {
+        if (_accounts == null || !_accounts.Pages.TryGetValue("newspaper",out var page)) return;
+        var date = _world.CurrentDate;
+        var copies = _world.Wire?.Feed().Where(i => i.Published.Month == date.Month && i.Published.Year == date.Year)
+            .Select(i => WireTitle(i.Scope)).ToArray() ?? [];
+        var name = BiographyText("Terrace paper","Газета трибуны");
+        page.Button.Text = copies.Length > 0 ? $"{name}   ·   {copies.Length}" : name;
+        page.Button.TooltipText = copies.Length > 0
+            ? BiographyText("This month","За этот месяц") + "\n" + string.Join("\n",copies)
+            : name;
+    }
+
     private void RefreshNewsDesk()
     {
+        RefreshWireNotice();
         if (_newsFold is null || _newsFold.Folded) return;
         ClearChildren(_newsColumns);
         var observer = GetSelectedOrganization().Id;
@@ -280,6 +294,7 @@ public partial class MainScene
         follow.Toggled += yes =>
         {
             _simulator.SetWireSubscription((WireScope)desk.Selected,yes);
+            RefreshWireNotice();
             Digest();
         };
         Digest();
