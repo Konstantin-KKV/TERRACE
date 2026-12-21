@@ -96,6 +96,7 @@ public partial class MainScene
         EventId? selected = null;
         if (clipping == null)
         {
+            PrintWire(observer);
             selected = PrintOfficialDesk(_newsColumns,observer);
             PrintSharedReports(_newsColumns);
         }
@@ -136,6 +137,153 @@ public partial class MainScene
             lead = false;
         }
         if (news.Length == 0) PrintOtherStands();
+    }
+
+    private string WireTitle(WireScope scope) => scope switch
+    {
+        WireScope.National => BiographyText("Final Whistle   /   National", "Финальный свисток   /   Страна"),
+        WireScope.Regional => BiographyText("Two Capitals   /   Region", "Две столицы   /   Регион"),
+        WireScope.City => BiographyText("Under the Arches   /   Moscow", "Под арками   /   Москва"),
+        WireScope.Club => BiographyText("Red Stars Dispatch   /   Club", "Вестник Red Stars   /   Клуб"),
+        _ => BiographyText("Turnstile No. 8   /   Independent", "Турникет № 8   /   Фанзин")
+    };
+
+    private string WireComment(WireIssue issue)
+    {
+        string T(string en, string ru) => BiographyText(en,ru);
+        if (issue.Fixture is not { } id)
+            return issue.Scope == WireScope.City
+                ? T("A gathering like this deserves a place in the city calendar.",
+                    "Такую встречу стоит занести в городской календарь.")
+                : T("The next issue should give the organisers the floor.",
+                    "В следующем номере стоит дать слово организаторам.");
+        var game = _world.Fixtures.First(f => f.Id == id);
+        if (game.Result is not { } result) return T("Result pending.","Результат ожидается.");
+        var goals = result.HomeGoals + result.AwayGoals;
+        var margin = Math.Abs(result.HomeGoals - result.AwayGoals);
+        var away = _world.Clubs[game.AwayClubId].Name;
+        return issue.Scope switch
+        {
+            WireScope.National => goals == 0
+                ? T("A goalless lead for the results page. We would start with the defences.",
+                    "На первой полосе нули. Мы бы начали разбор с игры в защите.")
+                : T($"{goals} goals. Our pick for the national results page.",
+                    $"Всего голов — {goals}. Наш выбор для главной полосы."),
+            WireScope.Regional => margin < 2
+                ? T("One more goal could have changed the outcome. Our pick for a rematch.",
+                    "Ещё один гол мог изменить исход игры. Мы бы сходили и на ответную встречу.")
+                : T($"A gap of {margin}. Closing it should be the priority in the return leg.",
+                    $"Разница в счёте — {margin}. На ответную встречу есть над чем поработать."),
+            WireScope.City => issue.Context == null
+                ? T("Our pick for the Moscow stadium diary.", "Наш выбор для хроники московских стадионов.")
+                : T("The stand deserves a column of its own in the city pages.",
+                    "Эта трибуна заслуживает отдельной колонки в городской хронике."),
+            WireScope.Club => game.AwayClubId == DepotPlacement.Club
+                ? T($"We would ask the {away} travelling support for their account.",
+                    $"Мы бы спросили о матче тех, кто ездил за {away}.")
+                : T($"We would give the home end the last word on the visit of {away}.",
+                    $"Последнее слово о приезде {away} мы бы оставили хозяйской трибуне."),
+            _ => issue.Context != null
+                ? T("We would lead with the work on the terraces.", "Мы бы открыли номер работой на секторе.")
+                : T("The score leaves one question open. How did it feel in the away end?",
+                    "По счёту не понять, каким этот матч запомнился гостевому сектору.")
+        };
+    }
+
+    private void PrintWire(OrganizationId observer)
+    {
+        string T(string en, string ru) => BiographyText(en,ru);
+        if (_world.Wire is not { } wire)
+        {
+            if (_simulator.CanStartWire)
+                RoomLink(_newsColumns,T("Follow five monthly papers from today", "Подписаться на пять ежемесячных изданий с сегодняшнего дня"),
+                    () => RunCultureAction(() =>
+                    {
+                        _simulator.StartWire();
+                        return T("First editions due next month.", "Первые номера выйдут в следующем месяце.");
+                    })).Name = "wire-start";
+            return;
+        }
+
+        string Edition(WireIssue copy) => $"№ {copy.Number}   /   {MatchDate(copy.Published)}";
+        var feed = new VBoxContainer { Name = "wire-feed" };
+        _newsColumns.AddChild(feed);
+        var row = Columns(_newsColumns, 12);
+        var titles = Enum.GetValues<WireScope>();
+        var desk = StudyOptions(row, "wire-scope", T("All papers","Все издания"), titles.Select(WireTitle).ToArray());
+        var issues = StudyOptions(row, "wire-issue", T("Archived issues","Подшивка"));
+        var follow = new CheckButton { Name = "wire-follow", Text = T("In my feed","В моей ленте") };
+        row.AddChild(follow);
+        var body = new VBoxContainer();
+        _newsColumns.AddChild(body);
+        Rule(_newsColumns,Ink,2);
+
+        WireIssue[] archive = [];
+        void Read(int index)
+        {
+            ClearChildren(body);
+            if (index < 0)
+            {
+                OverviewLabel(body, T("No issue yet. The paper goes to press on the first with news from the previous month.",
+                    "Номеров пока нет. Редакция выходит первого числа с новостями за прошлый месяц."),18,MutedInk);
+                return;
+            }
+            var issue = archive[index];
+            if (_simulator.PublishedNewsItem(observer,issue.Source) is not { } source) return;
+            var text = EditorialLabel(body, MatchDate(source.Date) + "   /   " + ArchiveText(source), 24, Ink);
+            text.Name = "wire-report";
+            text.SetMeta("source",issue.Source.Value.ToString("N"));
+            if (issue.Context is { } id && _simulator.PublishedNewsItem(observer,id) is { } stand)
+            {
+                var testimony = RoomLink(body,ArchiveText(stand),()=>OpenArchiveRecord(id));
+                testimony.Name = "wire-context";
+                testimony.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+            }
+            OverviewLabel(body,T("OPINION   /   ","МНЕНИЕ   /   ")+WireComment(issue),19,Burgundy).Name = "wire-opinion";
+            var proof = Columns(body,16);
+            var metrics = ColumnBody(proof);
+            var audience = T($"Readers {issue.Readers}   ·   Trust {issue.Credibility}   ·   Reputation {issue.Reputation}   ·   Independence {issue.Independence}",
+                $"Читателей {issue.Readers}   ·   Доверие {issue.Credibility}   ·   Репутация {issue.Reputation}   ·   Независимость {issue.Independence}");
+            OverviewLabel(metrics,audience,17,Ink);
+            OverviewLabel(metrics,T($"Print −{issue.Cost}   ·   Sales +{issue.Receipts}   ·   Desk balance {issue.Budget}",
+                $"Печать −{issue.Cost}   ·   Продажи +{issue.Receipts}   ·   В редакции {issue.Budget}"),17,MutedInk);
+            RoomLink(proof,T("Check source","К источнику"),()=>OpenArchiveRecord(issue.Source)).Name = "wire-source";
+        }
+        void Browse(WireScope scope)
+        {
+            desk.Select((int)scope);
+            follow.SetPressedNoSignal(!wire.Muted.Contains(scope));
+            archive = wire.Issues.Where(i => i.Scope == scope).Reverse().ToArray();
+            issues.Clear();
+            foreach (var copy in archive) issues.AddItem(Edition(copy));
+            issues.Disabled = archive.Length == 0;
+            if (issues.Disabled) issues.AddItem("—");
+            Read(archive.Length == 0 ? -1 : 0);
+        }
+        void Digest()
+        {
+            ClearChildren(feed);
+            var latest = wire.Feed().ToArray();
+            var rack = Columns(feed,12);
+            BoldLabel(rack,T("SUBSCRIPTIONS","ПОДПИСКИ"),18,Burgundy);
+            if (latest.Length == 0)
+            {
+                OverviewLabel(rack, T("No current editions in your feed.", "В ленте пока нет выпусков."),18,MutedInk);
+                return;
+            }
+            var papers = StudyOptions(rack,"wire-digest",T("Latest issues","Свежие выпуски"),
+                latest.Select(i => WireTitle(i.Scope)+"     "+Edition(i)).ToArray());
+            RoomLink(rack,T("Read","Читать"),()=> Browse(latest[papers.Selected].Scope)).Name = "wire-read";
+        }
+        desk.ItemSelected += i => Browse((WireScope)i);
+        issues.ItemSelected += i => Read((int)i);
+        follow.Toggled += yes =>
+        {
+            _simulator.SetWireSubscription((WireScope)desk.Selected,yes);
+            Digest();
+        };
+        Digest();
+        Browse(wire.Feed().FirstOrDefault()?.Scope ?? titles.FirstOrDefault(s => !wire.Muted.Contains(s)));
     }
 
     // Keep an attributed public quote separate from the dated news feed. In particular,

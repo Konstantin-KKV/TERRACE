@@ -4,6 +4,18 @@ namespace Terrace.Simulation;
 
 public sealed partial class CampaignSimulator
 {
+    public bool CanStartWire => PressWire.Available(_world);
+
+    public void StartWire() => _world.OpenWire();
+
+    public void SetWireSubscription(WireScope scope, bool followed)
+    {
+        if (!Enum.IsDefined(scope)) throw new ArgumentOutOfRangeException(nameof(scope));
+        var wire = _world.Wire ?? throw new InvalidOperationException("Open the pilot press first.");
+        if (followed) wire.Muted.Remove(scope);
+        else if (!wire.Muted.Contains(scope)) wire.Muted.Add(scope);
+    }
+
     public VisibleHistoryEntry? PublishedNewsItem(OrganizationId observer, EventId id)
     {
         if (!_world.Organizations.ContainsKey(observer)) return null;

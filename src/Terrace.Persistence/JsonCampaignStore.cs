@@ -205,7 +205,8 @@ public sealed partial class JsonCampaignStore
     internal const int GuestShowVersion=176;
     internal const int GoodsTributeVersion=177;
     internal const int GroupMarkVersion=178;
-    public const int CurrentFormatVersion = GroupMarkVersion;
+    internal const int WireVersion = 179;
+    public const int CurrentFormatVersion = WireVersion;
 
     private static bool UsesTypefaces(WorldState world) => world.StandDesigns.Any(d =>
         d.Revisions.Any(r => r.Layers.Any(l => l.Typeface != StandTypeface.Campaign)));
@@ -222,6 +223,7 @@ public sealed partial class JsonCampaignStore
     // old saves use the lowest compatible schema until new evidence is recorded.
     private static int RequiredFormat(WorldState world)
     {
+        if (world.Wire != null) return WireVersion;
         if (world.GroupMarks.Count > 0) return GroupMarkVersion;
         if (world.GoodsRuns.Exists(r=>r.Tribute!=null)) return GoodsTributeVersion;
         if (world.GuestShows.Count > 0) return GuestShowVersion;
@@ -430,6 +432,7 @@ public sealed partial class JsonCampaignStore
             HeadquartersCharges = world.HeadquartersCharges.Count == 0 ? null : world.HeadquartersCharges.ToList(),
             HeadquartersImprovements = world.HeadquartersImprovements.Count == 0 ? null : world.HeadquartersImprovements.ToList(),
             FanzineIssues = world.FanzineIssues.Count == 0 ? null : world.FanzineIssues.ToList(),
+            Wire = world.Wire,
             GroupMarks = world.GroupMarks.Count == 0 ? null : world.GroupMarks.ToList(),
             WorkshopProjects = world.WorkshopProjects.Count == 0 ? null : world.WorkshopProjects.ToList(),
             GoodsRuns = world.GoodsRuns.Count == 0 ? null : world.GoodsRuns.ToList(),
@@ -991,6 +994,10 @@ public sealed partial class JsonCampaignStore
             throw new InvalidDataException("Section calendar option and save version disagree.");
         try { world.SetSectionPause(snapshot.SectionsPausedOn); }
         catch (InvalidOperationException e) { throw new InvalidDataException("Invalid section calendar date.",e); }
+        if ((snapshot.Wire != null && snapshot.FormatVersion < WireVersion) ||
+            (snapshot.Wire == null && snapshot.FormatVersion == WireVersion))
+            throw new InvalidDataException("Pilot press and campaign save version disagree.");
+        if (snapshot.Wire is { } wire) world.RestoreWire(wire);
         return world;
     }
 
@@ -1764,6 +1771,8 @@ public sealed partial class JsonCampaignStore
         public List<GoodsRun>? GoodsRuns { get; init; }
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         public List<GroupMark>? GroupMarks { get; init; }
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public PressWire? Wire { get; init; }
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         public List<WorkshopEntry>? WorkshopProjects { get; init; }
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]

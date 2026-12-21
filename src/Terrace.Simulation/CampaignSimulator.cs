@@ -265,6 +265,7 @@ public sealed partial class CampaignSimulator
         {
             date = date.AddDays(1);
             _world.AdvanceDate(date);
+            if (date.Day == 1) _world.Wire?.CloseMonth(_world);
             AdvanceHarbour(date);
             ReissueHarbourCup(date);
             ReviewHarbourReturn(date);
