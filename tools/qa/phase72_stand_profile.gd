@@ -62,7 +62,10 @@ func resize_study(stage: Control, people: int, extent: float) -> bool:
     stage.call("Stage", people, extent, false, 7)
     for i in 4: await RenderingServer.frame_post_draw
     var booked := int(stage.get_meta("deployed_cells"))
-    for next in [Vector2i(1280,720),Vector2i(1600,900),Vector2i(1920,1080)]:
+    var sizes := [Vector2i(1280,720),Vector2i(1600,900),Vector2i(1920,1080)]
+    if OS.get_cmdline_user_args().has("--resize-1440"):
+        sizes.append_array([Vector2i(2560,1440),Vector2i(1920,1080)])
+    for next in sizes:
         await process_frame
         var started := Time.get_ticks_usec()
         root.size = next
