@@ -330,3 +330,4 @@ This history records exact implementation revisions in subsequent evidence commi
 | c62b468 | [Release notices](../qa/PHASE_8_WIRE_NOTICE.md) | Four native journeys. Internal Mac build at beeefa4 tested on Intel |
 | 4788949 | [Mastheads](../qa/PHASE_8_NEWSROOMS.md) | 50 years, 68 editors, two languages. Recovery at 2415e1a passed 2,071 tests |
 | 0847cb0 | [Stadium reporting](../qa/PHASE_8_PRESS_INQUIRY.md) | 30 focused and six native journeys across two languages |
+| 4058e36 | [Formats and licensing](../qa/PHASE_8_PRESS_FORMS.md) | 12 retained journeys and two positive clearance runs |

@@ -769,3 +769,7 @@ The registers have 169 implemented (104 scoped passes and 65 to recheck), 558 pa
 ## Through 0847cb0
 
 344 implemented (315 scoped passes and 29 to recheck), 445 partial and one blocked. Next recheck formats and implement named independent periodicals.
+
+## Through 4058e36
+
+345 implemented (316 scoped passes and 29 to recheck), 444 partial and one blocked. Next finish title, issue terms and paid reader contribution.

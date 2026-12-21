@@ -728,3 +728,7 @@ Open the papers and enable public contributions. Publish a supporter report, sha
 ### Compare the back issues
 
 Open the papers, follow a transfer on July 2, open the national issue in August and read the investigation. Compare September and go back to the July ruling after reloading. The separate international licence should still be unconfirmed.
+
+### Verify the federation file
+
+After reading the first monthly inquiry, submit a licensing request from the rules page. Compare the next issue with the original. Each dated source should open its own record.
