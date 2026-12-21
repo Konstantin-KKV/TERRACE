@@ -184,3 +184,4 @@ One fictional pilot has a fully signed cultural and civic print comparison. Othe
 - V201 does not allow mending during travel or after packing. A later unused trip must not erase the last wear. Check before and after counts in the journal and member counter.
 - V202 corrected double-counting, phantom memories and single-banner rendering. Legacy records retain unknown carriers. Separate physical flag stock still needs explicit evidence.
 - V203 retains over-capacity legacy stock. A rejected quote reports the true shortfall, inclusive of existing overflow. The first unbooked and archived hints now match the selected language.
+- V204 compares access when the order was paid, including a handover before a same-day return. Legacy orders keep their dates. A separate reservation/payment cycle is still due.

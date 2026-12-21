@@ -739,3 +739,5 @@ V201 spends an hour of actual personal time on a previously worn serial. Keep P8
 V202 reuses paid artifacts in receipt order, enforces individual duties on moves and paints every raised rail cloth. Continue with active storage and workshop throughput, then flag reuse.
 
 V203 enforces active storage at the current lease and preserves the whole exhibit during transfer to the museum. Verify room-assisted assembly next.
+
+V204 locks the facility contribution to each approved run. Add a time-limited deposit option without changing standard prepayment or the existing rate.

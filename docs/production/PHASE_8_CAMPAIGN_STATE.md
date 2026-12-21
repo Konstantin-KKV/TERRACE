@@ -605,3 +605,7 @@ The registers have 169 implemented (104 scoped passes and 65 to recheck), 558 pa
 ## Through d14062d
 
 290 implemented (251 scoped passes and 39 to recheck), 499 partial and one blocked. 54 focused and 19 observer checks plus six final native journeys. 668 recorded pairs, 4,974 captures. Next verify an optional faster proof using a rented or fitted room.
+
+## Through b487b90
+
+293 implemented (254 scoped passes and 39 to recheck), 496 partial and one blocked. 81 focused, 19 observer and two native room-assisted paths passed. Recorded evidence now has 670 distinct pairs and 4,988 frames across builds. Next test an optional reservation and separate balance with cancellation and automatic expiry.

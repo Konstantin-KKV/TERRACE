@@ -564,3 +564,7 @@ With two members book a pair of 6 m banners on the same day. Inspect the second 
 ### Fill the working shelf
 
 Make a 12 × 3 m painted cloth. Enter a second 3 × 1 m order and reload before purchase. The quote must show the three missing metres squared. Archive the first item, order the next one and verify 3/36 after reloading. The museum keeps the old paid object.
+
+### Print before the next game
+
+Rent a room and compare six long scarves with and without preparation. Review the fee, date and rate before signing. Stop after the first two arrive, reopen the credit and check the same two serials the next day. Repeat after the current fit-out is ready.

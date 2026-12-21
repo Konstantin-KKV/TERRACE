@@ -289,3 +289,4 @@ This history records exact implementation revisions in subsequent evidence commi
 | 8c2ac3c | [Personal maintenance](../qa/PHASE_8_SCARF_MEND.md) | 33 focused, 19 observer, 2 native plus previous app save and restore |
 | dc23637 | [Named crews](../qa/PHASE_8_BANNER_CREWS.md) | 40 persistence, 14 simulation, 19 observer, 8 native runs and restored 055a09a |
 | d14062d | [Working shelf](../qa/PHASE_8_BANNER_STORAGE.md) | 54 focused, 19 observer, 6 final native paths |
+| b487b90 | [Room-assisted production](../qa/PHASE_8_GOODS_FINISHING.md) | 81 focused, 19 observer and 2 native with credit receipt |
