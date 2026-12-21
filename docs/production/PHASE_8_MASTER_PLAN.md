@@ -787,3 +787,5 @@ V223 closes P8-268 for future visitor fixtures. Extend historical attribution th
 V224 accepts P8-279 for the independent artist path. Next separate other issuers and lawful exhibition participation from commissioned group use.
 
 V225 accepts P8-261 for the pilot cloth, cards and mosaic editors. Keep physical cuts on existing inventory, venue-aware placement in the sector editor.
+
+V226 closes P8-262 in the pilot lower and centre sectors. Wider venue layouts must declare separate real profiles.

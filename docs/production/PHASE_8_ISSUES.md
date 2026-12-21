@@ -208,3 +208,4 @@ One fictional pilot has a fully signed cultural and civic print comparison. Othe
 - V223 fixed the loss of venue identity when filing a rehearsal. No entitlement to guest-end production or match attendance is created.
 - V224 adds artist-initiated work and opportunity cost. A pilot price and time adjustment is not full campaign balance. P8-276 and P8-280 remain separate.
 - V225 gives vertical rail cloth an explicit starting size and visible consequences for crew. A preset is not a permanent guarantee of eligibility after wear.
+- V226 monitor quantity selection on popup reopen. One failure in concurrent native launches. Two isolated RU passes and one EN pass. Metric and seat guide captions now match the selected view.

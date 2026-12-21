@@ -660,3 +660,7 @@ As a nonmember, open the personal artist book, scope a compact job and propose c
 ### Choosing a cut
 
 Compare a painted horizontal strip with a vertical drop. Check cost and hands at equal area. Select vinyl, switch to a hand flag, then return to a custom size. Buy the vertical cut. Review the real serial and assigned carrier after the fixture and after reload.
+
+### Grid limits
+
+Toggle the sector description, safe area and grid separately. Move a wide cut from the centre section to the smaller lower block. Try to order it off the right edge, then align it to fit and save. Check the original physical sheet and inspect the second sector with and without a fit.
