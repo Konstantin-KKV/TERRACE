@@ -768,3 +768,7 @@ During the refit, open the notice on the meeting photograph. Choose the next pri
 ### Follow the club counter
 
 As Aida, select North Stand and choose the club shop in City. Attend July 7. Follow the club transfer in group mode. Return to the personal shop on July 14, open the board and inspect July 21. Advance to that date separately and attend. After loading, follow the previous operator back to the first meeting and verify the two independent receipts.
+
+### Edit and join
+
+Use Aida’s profile. Fill personal details, publish a location and keep the practice private. Change a single opinion from private to public. Load and go to the print table. Join the one shift and verify that the journal keeps the same three revisions and a single charge.

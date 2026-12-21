@@ -841,3 +841,5 @@ V245 · P8-343 passed for one supporter printer interacting with the existing pu
 V246 · P8-340 and 350 verified on current venues. Extend the public listing with appropriate activities before tackling changes of operator.
 
 V247–248 · 339 and 347 passed in the pilot. Preserve the old operator when tracing earlier visits. Next test personal field isolation and regional activity art.
+
+V249 · 349 passed across ten editorial starts. Keep 348 open for local club architecture.
