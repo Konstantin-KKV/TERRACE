@@ -92,7 +92,8 @@ public sealed partial record PersonalCareer
             if (day.Result == AwayDayResult.Travelled) Earn(day.Day,1,5);
 
         var shifts = Activities.Where(a => a.Kind == PersonalActionKind.Volunteer).Select(a => a.On)
-            .Concat(Commitments.Where(c => c.Kind == CareerCommitmentKind.HelpGroup).Select(c => c.On));
+            .Concat(Commitments.Where(c => c.Kind == CareerCommitmentKind.HelpGroup).Select(c => c.On))
+            .Concat(Trips.Where(t => t.Welcome?.End?.Result == WelcomeResult.Served).Select(t => t.Welcome!.MatchDay));
         foreach (var day in shifts.Distinct()) Earn(day,2,5);
         foreach (var duty in Duties ?? [])
             switch (duty.Kind)

@@ -32,7 +32,10 @@ public sealed partial class CampaignSimulator
         var ticket=career.Trips[slot];
         var reply=new BoycottReply(terms.Ballot,terms.Group,terms.Day,alone,terms.Credential);
         career.Trips[slot]=ticket with {Pledge=reply};
-        _world.History.Add(reply.Evidence(career.CharacterId,ticket));
+        var record=reply.Evidence(career.CharacterId,ticket);
+        _world.History.Add(record);
+        if (!alone && ticket.Welcome is { End:null })
+            FinishWelcome(career, slot, WelcomeResult.StayedAway, record.Id, terms.Day);
         return reply;
     }
 }

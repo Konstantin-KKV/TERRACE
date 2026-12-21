@@ -376,8 +376,8 @@ public partial class MainScene
         var help = _world.CommunityEvents.Count(e => e.Outcome is { Result: CommunityEventResult.Completed } outcome &&
             outcome.Date >= c.StartedOn && outcome.Participants.Contains(c.CharacterId));
         OverviewLabel(detail,BiographyText(
-            $"Home {r.Home} · Away {r.Away} · Workshop {r.Workshop} · Press {r.Press}\nTravel planning {r.Journeys} · Motions {r.Assembly} · Teaching {r.Teaching} · Legacy {r.Legacy}",
-            $"Дома {r.Home} · На выезде {r.Away} · Мастерская {r.Workshop} · Фанзины {r.Press}\nБрони {r.Journeys} · Инициативы {r.Assembly} · Обучение {r.Teaching} · Наследие {r.Legacy}"),17,Ink);
+            $"Home {r.Home} · Away {r.Away} · Volunteer work {r.Workshop} · Press {r.Press}\nTravel planning {r.Journeys} · Motions {r.Assembly} · Teaching {r.Teaching} · Legacy {r.Legacy}",
+            $"Дома {r.Home} · На выезде {r.Away} · Волонтёрство {r.Workshop} · Фанзины {r.Press}\nБрони {r.Journeys} · Инициативы {r.Assembly} · Обучение {r.Teaching} · Наследие {r.Legacy}"),17,Ink);
         OverviewLabel(detail,BiographyText(
             "Each field earns up to ten a year. Earlier work counts half, then a quarter. A record of service remains.",
             "В каждом деле можно набрать до десяти за год. Через год вес падает вдвое, ещё через год — вчетверо. Стаж остаётся."),16,MutedInk);

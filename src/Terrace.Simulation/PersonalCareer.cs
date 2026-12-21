@@ -95,7 +95,8 @@ public sealed partial class CampaignSimulator
                 || (record.RestrictedTo is null && publicAppearances.Contains(record.Id)));
         // A pause and a return can share their date. Keep the actual order of
         // decisions, including correspondence written after a missed deadline, newest first.
-        return projects.Length == 0 && career.LettersHome==null ? history.OrderByDescending(record => record.Date).ThenByDescending(record => record.Id.Value).ToList()
+        return projects.Length == 0 && career.LettersHome==null && !career.Trips.Exists(t=>t.Welcome!=null)
+            ? history.OrderByDescending(record => record.Date).ThenByDescending(record => record.Id.Value).ToList()
             : history.Reverse().OrderByDescending(record => record.Date).ToList();
     }
 
@@ -188,6 +189,11 @@ public sealed partial class CampaignSimulator
         {
             yield return trip.BookedId;
             if (trip.OutcomeId is { } outcome) yield return outcome;
+            if (trip.Welcome is { } shift)
+            {
+                yield return shift.Evidence(career.CharacterId, trip, false).Id;
+                if (shift.End != null) yield return shift.Evidence(career.CharacterId, trip, true).Id;
+            }
         }
     }
 
@@ -294,7 +300,8 @@ public sealed partial class CampaignSimulator
         if (_world.Career is not { } career) return 0;
         // Today and earlier visits already appear as completed activities.
         var reserved = day > _world.CurrentDate && career.SundayBooking(day) != null ? PersonalCareer.VisitHours : 0;
-        reserved += JourneyHomeHours(day);
+        // The extra hour is optional. GateResult checks the ticket first.
+        reserved += JourneyHomeHours(day) + career.Trips.Sum(t => t.Welcome?.HoursOn(day) ?? 0);
         return PersonalDayHours(career, day) - PersonalNonTripHours(career, day) - reserved - StopoverHours(day)
             - career.Trips.Where(item => item.Pledge?.Alone!=false &&
                 (item.Result is null or PersonalTripResult.Attended or PersonalTripResult.AttendedWithGroup)

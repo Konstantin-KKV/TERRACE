@@ -180,6 +180,8 @@ public sealed record PersonalTrip(PersonalTripId Id, FixtureId FixtureId, Person
     public BoycottReply? Pledge { get; init; }
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public SectionSwap? Place { get; init; }
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public WelcomeShift? Welcome { get; init; }
     public PersonalTripResult? Result { get; init; }
     public EventId? OutcomeId { get; init; }
 }

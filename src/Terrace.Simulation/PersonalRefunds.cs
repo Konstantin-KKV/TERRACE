@@ -71,5 +71,7 @@ public sealed partial class CampaignSimulator
             $"{result} · {FixtureLabel(GetFixture(ticket.FixtureId))} · {credit:0.00} returned.", item.References(owner))
             { RestrictedTo = [], Provenance = DataProvenance.Simulated });
         career.Trips[i] = ticket with { Result = result, OutcomeId = item.Receipt };
+        if (ticket.Welcome is { End:null })
+            FinishWelcome(career, i, WelcomeResult.Returned, item.Receipt, item.Day);
     }
 }

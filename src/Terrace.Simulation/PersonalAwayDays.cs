@@ -114,7 +114,7 @@ public sealed partial class CampaignSimulator
             (fixture.Kind == FootballFixtureKind.Club && ManagementSeason(group) && HasIntake(group)
                 || CanSimulateMembershipFor(group) && LatestService(group.Id,member)?.Type == SeasonOffice.Veteran)) return false;
         if (_world.Career is not { } career || member != career.CharacterId) return true;
-        if(career.Trips.Exists(t=>t.FixtureId==fixture.Id && (t.Pledge!=null || SectionSwap.Active(t)))) return false;
+        if(career.Trips.Exists(t=>t.FixtureId==fixture.Id && (t.Pledge!=null || SectionSwap.Active(t) || t.Welcome is { End:null }))) return false;
         if(fixture.Date==_world.CurrentDate && career.Trips.Find(t=>t.FixtureId==fixture.Id &&
             t.Travel==PersonalTravel.HomeTicket && t.Result==null) is { } homeTicket &&
             GateResult(career,fixture,homeTicket)!=PersonalTripResult.Attended) return false;

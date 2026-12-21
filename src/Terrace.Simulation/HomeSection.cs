@@ -37,7 +37,8 @@ public sealed partial class CampaignSimulator
             int cap=pool.Capacity(sector);
             var held=ledger.Where(r=>r.Place.Section==sector).ToArray();
             ExchangeOption? action=null;
-            if(open && (group==null || sector==HomeSection.Level))
+            if(open && (group==null || sector==HomeSection.Level) &&
+                !(group==null && sector==HomeSection.Gallery && ticket?.Welcome is { End:null }))
             {
                 var number=own==null ? Enumerable.Range(1,cap).FirstOrDefault(n=>!held.Any(r=>r.Place.Number==n)) :
                     active && own.Section==sector ? own.Number : 0;

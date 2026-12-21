@@ -1073,7 +1073,11 @@ public partial class MainScene
                 CareerUi("trip-paid", Money(trip.Cost))) + "\n" + OverviewDate(trip.BookedOn));
             TicketReturnControl(decision, match.Id);
             BoycottReplyDesk(decision,match,trip);
-            if(venue==MatchdayVenue.Home) HomeExchangeDesk(decision,match);
+            if (venue == MatchdayVenue.Home)
+            {
+                WelcomeDeskControls(decision,match,trip);
+                HomeExchangeDesk(decision,match);
+            }
         }
         else
         {
@@ -1358,6 +1362,55 @@ public partial class MainScene
         }
         var later = matches.Count - first - Math.Min(window, matches.Count - first);
         if (later > 0) RailNote(rail, CareerUi("rail-later", later));
+    }
+
+    private string WelcomeText(WelcomeResult? result) => result switch
+    {
+        WelcomeResult.Served => BiographyText("Welcomed arrivals · 1h · health −3", "Встретили зрителей · 1 ч · здоровье −3"),
+        WelcomeResult.Released => BiographyText("Gave up the shift · hour freed", "Отказались от смены · час свободен"),
+        WelcomeResult.Returned => BiographyText("Shift cancelled with the ticket", "Смена снята при возврате билета"),
+        WelcomeResult.StayedAway => BiographyText("Stood down for the boycott", "Отказались от смены ради бойкота"),
+        WelcomeResult.ShortOfTime => BiographyText("Attended · no time for the shift", "На матч успели, на смену нет"),
+        WelcomeResult.Rested => BiographyText("Attended · rested instead of working", "На матче берегли силы · смену пропустили"),
+        WelcomeResult.Missed => BiographyText("No entry · shift missed", "На стадион не попали · смену пропустили"),
+        _ => BiographyText("Welcome shift booked · 1h", "Запись на встречу зрителей · 1 ч")
+    };
+
+    private void WelcomeDeskControls(VBoxContainer paper, Fixture f, PersonalTrip trip)
+    {
+        string T(string en,string ru) => BiographyText(en,ru);
+        if (trip.Welcome?.End is { } end)
+        {
+            OverviewLabel(paper,WelcomeText(end.Result),18,MutedInk).Name="welcome-filed";
+            return;
+        }
+        if (_simulator.WelcomeDesk(f.Id) is not { } offer) return;
+        Rule(paper,RuleInk,1);
+        string terms = offer.Block switch
+        {
+            WelcomeBlock.Gallery => T("Welcome desk · return the gallery place first.", "Встреча зрителей · сначала освободите место на галерее."),
+            WelcomeBlock.Admission => T("Welcome desk · entry required.", "Встреча зрителей · нужен допуск на стадион."),
+            WelcomeBlock.Hours => T("Welcome desk · you need a spare hour.", "Встреча зрителей · нужен ещё час."),
+            WelcomeBlock.Health => T("Welcome desk · minimum health 35.", "Встреча зрителей · нужно 35 здоровья."),
+            _ when offer.Release => T("Welcome desk · 1h reserved. Enter separately. Giving up this shift is final.",
+                "Встреча зрителей · отложен час. Вход отдельно. После отказа повторной записи нет."),
+            _ => T("Help newcomers find their seats before kick-off. Enter separately and miss the group display.",
+                "Помочь новичкам найти места до матча. Вход отдельно, в перформансе группы вы не участвуете.")
+        };
+        OverviewLabel(paper,terms,18,Ink).Name="welcome-terms";
+        if (offer.Block != null) return;
+        var title = offer.Release ? T("Give up shift · +1h","Отказаться от смены · +1 ч") :
+            T("Volunteer · 1h · health −3","Помочь у входа · 1 ч · здоровье −3");
+        var button = AddButton(paper,title,()=>RunCareerAction(()=>
+        {
+            _simulator.ChooseWelcome(offer);
+            _personalFixture=f.Id;
+            return WelcomeText(offer.Release ? WelcomeResult.Released : null);
+        },"post-"+f.Id.Value));
+        button.Name=offer.Release ? "welcome-release" : "welcome-join";
+        button.SizeFlagsHorizontal=SizeFlags.ShrinkBegin;
+        OverviewLabel(paper,T("Unpaid · only completed shifts count towards experience.",
+            "Без оплаты · в стаж войдёт только отработанная смена."),17,MutedInk).Name="welcome-credit";
     }
 
     private void BoycottReplyDesk(VBoxContainer paper,Fixture f,PersonalTrip trip)

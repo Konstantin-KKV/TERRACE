@@ -95,6 +95,11 @@ public partial class MainScene
                     AwayDayLabel(awayDay.Choice, awayDay.Outcome == id ? awayDay.Result : null), AwayDay: awayDay));
             else if (activities[id].FirstOrDefault() is { } action)
                 entries.Add(new(record, StoryKind.Life, CareerUi($"activity-{action.Kind}"), Activity: action));
+            else if (record.Type is WelcomeShift.Signup or WelcomeShift.Settlement &&
+                career.Trips.Find(t => t.Welcome != null && record.RelatedEntityIds.Contains(t.Id.Value)) is { } volunteer)
+                entries.Add(new(record, StoryKind.Matches, record.Type == WelcomeShift.Settlement
+                    ? BiographyText("Welcome desk · shift record","Встреча зрителей · итог смены")
+                    : BiographyRecordText(record,career), Trip:volunteer));
             else if (bookings[id].FirstOrDefault() is { } booking)
                 entries.Add(new(record, StoryKind.Matches, CareerUi($"travel-{booking.Travel}"), Trip: booking));
             else if (results[id].FirstOrDefault() is { } trip)
@@ -493,6 +498,13 @@ public partial class MainScene
                     PrintLine(note, BiographyText("Time reserved", "Время в плане"), CareerUi("hours-short", plan.Journey?.TotalHours() ?? PersonalAwayDay.Hours(plan.Choice)));
                     if (plan.Result == null) Link("day", "Plan for this day", "План на этот день");
                 }
+            }
+            if (entry.Trip?.Welcome is { } shift)
+            {
+                if (entry.Event.Type == WelcomeShift.Settlement)
+                    OverviewLabel(note,WelcomeText(shift.End?.Result),19,Burgundy).Name="welcome-outcome";
+                else if (entry.Event.Type != WelcomeShift.Signup)
+                    PrintLine(note,BiographyText("Welcome desk","Встреча зрителей"),WelcomeText(shift.End?.Result));
             }
             if (entry.Trip is { } returned && PersonalRefund.Closed(returned))
             {
