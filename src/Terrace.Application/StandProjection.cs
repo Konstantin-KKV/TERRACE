@@ -5,6 +5,22 @@ namespace Terrace.Application;
 /// <summary>Presentation-only estimate. The record has no individual seat locations or whole-ground attendance.</summary>
 public readonly record struct StandProjection(int People, float Extent)
 {
+    /// <summary>The whole end includes the second crew, even without a separate group booking.
+    /// Only the first crew determines how far the primary artwork opens.</summary>
+    public static StandProjection FromDisplay(Choreography display, int primary, IEnumerable<CharacterId> attendees,
+        int forecastCopies = 0)
+    {
+        if (display is { Outcome: not null, Cancellation: null, SecondSector.Deployment: { } used })
+            attendees = attendees.Concat(used.Holders);
+        var frame = FromRecord(display.Outcome, display.MinimumParticipants, primary, attendees,
+            withdrawn: false, cancelled: display.Cancellation != null);
+        if (display is not { Outcome: null, Cancellation: null, SecondSector: { } side }) return frame;
+        if (frame.People < display.MinimumParticipants)
+            return frame with { Extent = frame.People / (float)display.MinimumParticipants };
+        var copies = Math.Clamp(forecastCopies, 0, side.Assignment.Copies);
+        return frame with { People = frame.People + copies * side.HandsPerCopy };
+    }
+
     public static StandProjection FromRecord(ChoreographyOutcome? outcome, int required, int projected,
         IEnumerable<CharacterId> attendees, bool withdrawn, bool cancelled = false)
     {

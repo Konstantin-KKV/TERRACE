@@ -58,6 +58,12 @@ func choose(key: String, index: int, keyboard := false) -> bool:
     for i in 4: await process_frame
     return need(picker.selected==index,"Wrong selection for "+key)
 
+func whole_end(key: String) -> bool:
+    var stage := named("matchday-stand-stage")
+    if not need(stage!=null,"Missing panorama") or not await shot(key,stage):return false
+    return need(stage.get_meta("rendered_people",-1)==2 and stage.get_meta("positioned_holders",-1)==1 and
+        stage.get_meta("coverage",-1.0)==1.0,"Missing second crew or duplicate primary grip in "+key)
+
 func check_stage(key: String, revision: String, stored: bool) -> bool:
     if not await shot(key):return false
     var bounds := Rect2(Vector2.ZERO,desk.size)
@@ -108,6 +114,10 @@ func withdraw_order(saved: Dictionary) -> void:
     if not need(order.Cancellation!=null and withdrawn.Transactions==saved.Transactions and
         order.SecondSector==saved.Choreographies[0].SecondSector,"Withdrawal changed a debit or print"):return
     if not await restore() or not await use("nav-matchday") or not await open_pair("matchday-pair"):return
+    if not need(named("pair-ticket").get_meta("ready",true)==false and
+        local("in production","в печати") in (named("pair-total") as Label).text and
+        local("printing until","печать до") in (named("pair-ticket") as Label).text,
+        "An unfinished print appeared to be in storage"):return
     if not await shot("07-held") or not need(named("pair-extra").get_meta("copies")==0 and
         named("pair-omissions").get_meta("missing")==20 and named("pair-play")==null,
         "Raised stock after withdrawal"):return
@@ -125,6 +135,17 @@ func withdraw_order(saved: Dictionary) -> void:
     var words := (named("archive-selected-detail") as Label).text
     if not need(local("No refund","Без возврата") in words and "60" in words,"Withdrawal omitted total"):return
     if not await shot("08-cancelled",named("archive-desk")) or not need(await snapshot()==withdrawn,"Reading mutated the withdrawal"):return
+    for i in 2:
+        if not await use("campaign-advance-day"):return
+    if not await use("nav-matchday"):return
+    if not need(named("pair-ticket").get_meta("ready",false) and
+        local("Held after withdrawal","На хранении после отмены") in (named("pair-ticket") as Label).text and
+        named("order-material-lot").get_meta("ready",false),"No handover after printing"):return
+    var ready := await snapshot()
+    if not need(ready.Choreographies==withdrawn.Choreographies and
+        ready.Transactions.filter(func(row): return row.Category=="Choreography")==
+        withdrawn.Transactions.filter(func(row): return row.Category=="Choreography"),"Handover duplicated print or debit"):return
+    if not await shot("09-ready",named("pair-ticket"),0.5):return
     print("GODOT TWO SECTORS WITHDRAWAL PASS ",root.size," ",local("EN","RU")," paid=60 issued=0 retained=2")
 
 func exercise() -> void:
@@ -163,6 +184,7 @@ func exercise() -> void:
         "Revision changed the authorized copy"):return
     if not await restore() or not await use("nav-matchday") or not await open_pair("matchday-pair"):return
     if not await check_stage("06-reload",design,true) or not await command("close"):return
+    if not await whole_end("06-whole-end"):return
     if OS.get_cmdline_user_args().has("--withdraw"):
         await withdraw_order(changed)
         return
@@ -173,6 +195,7 @@ func exercise() -> void:
     if not need(supplement.ItemIds==side.ItemIds and supplement.Deployment.Holders.size()==1 and
         actual.Outcome.OrganizerParticipantIds.size()==1 and gid(supplement.Deployment.Holders[0])!=gid(actual.Outcome.OrganizerParticipantIds[0]),
         "Member counted twice or swapped copies"):return
+    if not await whole_end("07-whole-end"):return
     if not await open_pair("matchday-pair") or not await check_stage("07-played",design,true):return
     if not await command("play"):return
     await create_timer(0.7).timeout

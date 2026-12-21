@@ -62,7 +62,7 @@ public partial class MainScene
         var attendees=_world.MatchdayPlans.Where(p=>p.FixtureId==fixture.Id && p.Venue==MatchdayVenue.Home &&
             (p.OrganizationId==display.OrganizationId || p.OrganizationId==display.Partner?.OrganizationId) &&
             p.Outcome!=null && p.Cancellation==null).SelectMany(p=>p.Outcome!.Attendees);
-        var frame=StandProjection.FromRecord(display.Outcome,display.MinimumParticipants,0,attendees,false);
+        var frame=StandProjection.FromDisplay(display,0,attendees);
         stage.MatchEnvironment(EndAtmosphere.ForFixture(fixture.Id,turnout,display.Outcome,false),
             fixture.Date.Month,T("Illustrative crowd","Зрители показаны условно"),false);
         stage.Stage(frame.People,frame.Extent,holders:subject.Participants);

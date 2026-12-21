@@ -3,8 +3,8 @@ using Terrace.Core;
 
 namespace Terrace.Simulation;
 
-/// <summary>A batch of cut artwork is dedicated to one order. Retained pieces are
-/// already printed, so they cannot be spent again as blank paper or cash.</summary>
+/// <summary>Custody describes the destination of a paid batch. A withdrawn
+/// batch can still be in production before it reaches the shelf.</summary>
 public enum PrintCustody { Reserved, Retained, Issued }
 
 public sealed record PrintMaterialLot(ChoreographyId OrderId, OrganizationId OwnerId, FixtureId FixtureId,
@@ -12,6 +12,8 @@ public sealed record PrintMaterialLot(ChoreographyId OrderId, OrganizationId Own
     IReadOnlyDictionary<DesignMaterial, int> Cells, PrintCustody Custody)
 {
     public int Total => Cells.Values.Sum();
+    public DateOnly ReadyOn { get; init; }
+    public bool Ready { get; init; }
 }
 
 public sealed partial class CampaignSimulator
@@ -61,8 +63,10 @@ public sealed partial class CampaignSimulator
         if (cells.Count == 0) return null;
         var custody = order.Cancellation != null || order.Outcome?.Result == ChoreographyResult.NotDisplayed
             ? PrintCustody.Retained : order.Outcome == null ? PrintCustody.Reserved : PrintCustody.Issued;
+        var readyOn = order.ConfirmedOn.AddDays(terms.PreparationDays);
         return new PrintMaterialLot(order.Id, order.OrganizationId, fixture, terms.DesignId, terms.Revision,
-            order.TransactionId, order.Partner?.TransactionId, new ReadOnlyDictionary<DesignMaterial, int>(cells), custody);
+            order.TransactionId, order.Partner?.TransactionId, new ReadOnlyDictionary<DesignMaterial, int>(cells), custody)
+            { ReadyOn = readyOn, Ready = _world.CurrentDate >= readyOn };
 
         bool Receipted(OrganizationId owner, decimal cost, Guid id)
         {

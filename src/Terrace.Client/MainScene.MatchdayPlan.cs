@@ -524,8 +524,8 @@ public partial class MainScene
                                (plan.OrganizationId == filed.OrganizationId || plan.OrganizationId == filed.Partner?.OrganizationId) &&
                                plan.Cancellation is null && plan.Outcome is not null)
                 .SelectMany(plan => plan.Outcome!.Attendees);
-            var projection = Terrace.Application.StandProjection.FromRecord(filed.Outcome,
-                filed.MinimumParticipants, reading.People, attendees, withdrawn: false, cancelled: filed.Cancellation != null);
+            var projection = Terrace.Application.StandProjection.FromDisplay(filed, reading.People, attendees,
+                _simulator.PlannedSecondSectorCopies(filed));
             coverage = projection.Extent;
             people = projection.People;
             stage.SetMeta("display_withdrawn", filed.Cancellation != null);
@@ -569,7 +569,7 @@ public partial class MainScene
                 var bearers = flags.Select(flag => fixture.Result == null
                     ? lifts.Single(l=>l.Cloth.Id==flag.Id).Assigned.Single()
                     : flag.Appearances.Single(a=>a.FixtureId==fixture.Id).Assigned.Single()).ToArray();
-                var rotation = new Terrace.Application.FlagRotation(ordered,reading.People,bearers);
+                var rotation = new Terrace.Application.FlagRotation(ordered,people,bearers);
                 stage.WaveFlags(flags,b=>CultureCellColour(StandDesignGeometry.Code(b)),rotation);
             }
             if (rails.Length>0)
@@ -1167,11 +1167,19 @@ public partial class MainScene
                     PrintCustody.Retained => BiographyText("Retained", "На хранении"),
                     _ => BiographyText("Used", "Израсходовано")
                 };
+                if (!lot.Ready)
+                {
+                    var due = MatchDate(lot.ReadyOn);
+                    state = lot.Custody == PrintCustody.Retained
+                        ? BiographyText($"Printing · Retained from {due}", $"Печать · На хранении с {due}")
+                        : BiographyText($"Reserved · printing until {due}", $"В резерве · печать до {due}");
+                }
                 var lotLabel = OverviewLabel(ticket, BiographyText(
                     $"{state} · {lot.Total} cells   /   r{lot.Revision}",
                     $"{state} · {lot.Total} яч.   /   версия {lot.Revision}"), 18, Ink);
                 lotLabel.Name = "order-material-lot";
                 lotLabel.SetMeta("material_cells", lot.Total);
+                lotLabel.SetMeta("ready", lot.Ready);
                 var cut = string.Join("  ·  ",lot.Cells.OrderBy(m => m.Key)
                     .Select(m => $"{WorkshopDesignMaterial(m.Key)} × {m.Value}"));
                 if (cut.Length > 0) OverviewLabel(ticket, BiographyText("Paid cut list · ", "Оплаченный раскрой · ") +

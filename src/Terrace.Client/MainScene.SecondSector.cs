@@ -54,7 +54,11 @@ public partial class MainScene
         if (side == null && (order.Cancellation != null || order.Outcome != null)) return;
         if (side != null)
         {
-            string state = order.Cancellation != null ? BiographyText("Held after withdrawal", "На хранении после отмены")
+            bool ready = _world.CurrentDate >= side.ReadyOn;
+            string state = order.Cancellation != null
+                ? ready ? BiographyText("Held after withdrawal", "На хранении после отмены")
+                    : BiographyText($"Withdrawn · printing until {MatchDate(side.ReadyOn)}",
+                        $"Показ отменён · печать до {MatchDate(side.ReadyOn)}")
                 : side.Deployment != null ? BiographyText($"Raised {side.Issued}/{side.ItemIds.Count} · kept {side.ItemIds.Count-side.Issued}",
                     $"Подняли {side.Issued}/{side.ItemIds.Count} · осталось {side.ItemIds.Count-side.Issued}")
                 : _world.CurrentDate >= side.ReadyOn ? BiographyText("Ready", "Готово")
@@ -62,6 +66,7 @@ public partial class MainScene
             var point = OverviewLabel(ticket, SectorPrintLabel(side) + "   /   " + state, 18, Ink);
             point.Name = "pair-ticket";
             point.SetMeta("issued", side.Issued);
+            point.SetMeta("ready", ready);
             point.SetMeta("revision", side.Assignment.Revision);
         }
         var link = RoomLink(ticket, side == null ? BiographyText("Add a second sector", "Добавить второй сектор")
@@ -217,10 +222,15 @@ public partial class MainScene
             if (paid != null)
             {
                 var ready = MatchDate(paid.ReadyOn);
-                rule.Text = T($"Ready {ready}. × marks unused prints. They stay with this order.",
+                bool printing = _world.CurrentDate < paid.ReadyOn;
+                rule.Text = printing && withdrawn
+                    ? T($"Withdrawn. Printing until {ready}. The copies will go into storage.",
+                        $"Показ отменён. Печать до {ready}. Затем экземпляры поступят на хранение.")
+                    : T($"Ready {ready}. × marks unused prints. They stay with this order.",
                     $"Срок печати — {ready}. Крестики на схеме — экземпляры в запасе. Они остаются за этим заказом.");
                 summary.Text = T($"Second sector paid {Money(paid.Cost)}", $"Второй сектор оплачен · {Money(paid.Cost)}")
-                    + (played || withdrawn ? T($" · kept {cut.Copies-extra}", $" · осталось {cut.Copies-extra}")
+                    + (withdrawn && printing ? T($" · in production {cut.Copies}", $" · в печати {cut.Copies}")
+                        : played || withdrawn ? T($" · kept {cut.Copies-extra}", $" · осталось {cut.Copies-extra}")
                         : T($" · forecast reserve {cut.Copies-extra}", $" · останется по прогнозу {cut.Copies-extra}"));
                 return;
             }

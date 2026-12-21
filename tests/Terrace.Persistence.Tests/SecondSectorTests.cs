@@ -137,8 +137,11 @@ public sealed class SecondSectorTests
         var resumed = CampaignSimulator.ForLivePilot(bank);
         var pending = Assert.Single(bank.Choreographies);
         Assert.Equal(issued, resumed.PlannedSecondSectorCopies(pending));
-        Assert.Equal(2 - issued, resumed.PreviewChoreographyOptions(owner, match.Id)
-            .Single(q => q.Layout.Id == pending.LayoutId && q.PartnerId == null).ProjectedParticipants);
+        var primary = resumed.PreviewChoreographyOptions(owner, match.Id)
+            .Single(q => q.Layout.Id == pending.LayoutId && q.PartnerId == null).ProjectedParticipants;
+        Assert.Equal(2 - issued, primary);
+        Assert.Equal(new StandProjection(2, 1),
+            StandProjection.FromDisplay(pending, primary, [], resumed.PlannedSecondSectorCopies(pending)));
         resumed.AdvanceTo(match.Date);
         var loaded = Reload(Reload(bank));
         var result = Assert.Single(loaded.Choreographies);
@@ -147,6 +150,10 @@ public sealed class SecondSectorTests
         Assert.Equal(paid.ItemIds, side.ItemIds);
         Assert.Equal(paid.Assignment, side.Assignment);
         Assert.Equal(2, result.Outcome!.Participants + issued);
+        // No plan: both recorded crews are present. An overlapping gate list adds nobody.
+        Assert.Equal(new StandProjection(2, 1), StandProjection.FromDisplay(result, 0, []));
+        var attendees = result.Outcome.OrganizerParticipants.Concat(side.Deployment!.Holders);
+        Assert.Equal(new StandProjection(2, 1), StandProjection.FromDisplay(result, 0, attendees));
         if(result.Outcome.Result==ChoreographyResult.Complete && issued<quantity)
         {
             var report=DisplayShortfall.Read(result)!;
@@ -184,14 +191,40 @@ public sealed class SecondSectorTests
     }
 
     [Fact]
+    public void Forecast_does_not_open_a_two_person_sheet_fully_after_a_late_absence()
+    {
+        var (world, sim, owner, game, cut) = Desk(2);
+        sim.OrderSecondSector(owner, game.Id, sim.QuoteSecondSector(owner, game.Id, cut));
+        world.Organizations[owner].Members[sim.ProjectedMatchdayMembers(owner, game.Id).Last()] = MembershipStatus.InactiveMember;
+        var order = Assert.Single(world.Choreographies);
+        var run = WorkshopRun.Reserved(sim, owner, game.Id)!;
+        var forecast = StandProjection.FromDisplay(order, run.Hands, [], sim.PlannedSecondSectorCopies(order));
+        Assert.Equal(new StandProjection(1, .5f), forecast);
+        Assert.Equal(run.Extent, forecast.Extent);
+        sim.AdvanceTo(game.Date);
+        Assert.Equal(forecast, StandProjection.FromDisplay(Assert.Single(Reload(world).Choreographies), 0, []));
+    }
+
+    [Fact]
     public void Withdrawal_keeps_receipts_and_unissued_stock_without_spurious_reports()
     {
         var (world, sim, owner, match, cut) = Desk();
         sim.OrderSecondSector(owner, match.Id, sim.QuoteSecondSector(owner, match.Id, cut));
         sim.CancelChoreography(owner, match.Id, "Stand closed");
+        var waiting = CampaignSimulator.ForLivePilot(Reload(world)).PrintMaterialsFor(owner, match.Id)!;
+        Assert.Equal(PrintCustody.Retained, waiting.Custody);
+        Assert.False(waiting.Ready);
+        var order = Assert.Single(world.Choreographies);
+        Assert.Equal(order.ConfirmedOn.AddDays(order.Design!.PreparationDays), waiting.ReadyOn);
+        var money = world.Organizations[owner].Cash;
+        sim.AdvanceTo(waiting.ReadyOn);
+        Assert.True(sim.PrintMaterialsFor(owner, match.Id)!.Ready);
+        Assert.Equal(money,world.Organizations[owner].Cash);
         sim.AdvanceTo(match.Date);
         var bank = Reload(world);
-        Assert.Null(Assert.Single(bank.Choreographies).SecondSector!.Deployment);
+        var cancelled = Assert.Single(bank.Choreographies);
+        Assert.Null(cancelled.SecondSector!.Deployment);
+        Assert.Equal(new StandProjection(0, 0), StandProjection.FromDisplay(cancelled, 1, [], 1));
         Assert.Single(bank.Transactions, t => t.Category == SecondSectorPrint.Category);
         Assert.DoesNotContain(bank.History, h => h.Type == SecondSectorPrint.Played);
     }
