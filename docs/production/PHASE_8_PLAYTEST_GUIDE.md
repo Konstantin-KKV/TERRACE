@@ -700,3 +700,7 @@ Compare the repair cost and remaining treasury before payment. Reload and verify
 ### Vote on an imprint
 
 Make an original design by hand and save it. In Club goods open Group mark, name it and use contrasting inks. Confirm your group's original work and vote. Apply the mark, check that the order still needs separate approval and print three. Reload the delivered lot. Inspect the approved signature and the undisturbed club record.
+
+### Pause a tutorial beside a live draft
+
+Leave a locked workbench drawing unsaved. Pause the first banner at Text, go to the menu and choose a different practice module. Make another independent drawing, exit and resume. Continue the live campaign, recover the original and save it. Only this last drawing should enter the live design register.

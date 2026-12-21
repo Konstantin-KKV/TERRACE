@@ -323,3 +323,4 @@ This history records exact implementation revisions in subsequent evidence commi
 | b67902b | [Private work](../qa/PHASE_8_PRIVATE_WORK.md) | 7 Python tests, real allowlist check, 2 PNG native runs |
 | 73b2585 | [Conservation quote](../qa/PHASE_8_CLOTH_QUOTE.md) | 57 focused, 161 combined, 2 native repairs |
 | 1ee41d6 | [Group printing mark](../qa/PHASE_8_GROUP_MARK.md) | 161 combined, 4 imprint and 2 card journeys |
+| 9ed6c84 | [Practice and live work](../qa/PHASE_8_WORKSHOP_RETURN.md) | 4 journeys and one 1,679-frame native recording |

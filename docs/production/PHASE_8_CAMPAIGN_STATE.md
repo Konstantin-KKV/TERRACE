@@ -741,3 +741,7 @@ The registers have 169 implemented (104 scoped passes and 65 to recheck), 558 pa
 ## Through 1ee41d6
 
 331 implemented (302 scoped passes and 29 to recheck), 458 partial and one blocked. Next isolate tutorial and live workshop state, verify evidence and accessibility.
+
+## Through 9ed6c84
+
+333 implemented (304 scoped passes and 29 to recheck), 456 partial and one blocked. Next test key remapping, status readability and live sound settings.

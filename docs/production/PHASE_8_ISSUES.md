@@ -218,3 +218,4 @@ One fictional pilot has a fully signed cultural and civic print comparison. Othe
 - V231b prevents accidental inclusion of private workshop data despite a matching approved file hash. External clearance remains outstanding.
 - V231c resolved the 66-unit repair. The two-unit setup and 85 percent ceiling are balancing choices for new work. Continue watching larger cloths.
 - V232 initially lacked a live preview and used a ready-made test stencil. The verified route now builds a manual flag layer and renders the same inks as the physical order. No real-world permission is inferred.
+- V233 distinguishes recording size from game viewport. The replay is a controlled input scenario, not an external player evaluation.

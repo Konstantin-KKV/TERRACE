@@ -807,3 +807,5 @@ V231b keeps every supported import, workshop recovery file and campaign slot loc
 V231c fixes the small-cloth charge discovered during collection inspection. Actual historic debits remain intact.
 
 V232 closes the local identity decision and production link. V233 exercises cross-mode draft recovery and evidence. Keep the remaining craft and accessibility checks before media expansion.
+
+V233 completes practice isolation and associated workshop evidence. V234 checks the existing presentation settings during actual play.
