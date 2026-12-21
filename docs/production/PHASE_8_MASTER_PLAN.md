@@ -721,3 +721,5 @@ V192 binds both ends to the same score record, weather and light. Continue with 
 V193 keeps the original crew on their steps in every review phase. Next link decisions in the personal career to actual admission, work and consequences.
 
 V194 verifies P8-407 in two careers and protects P8-412 during full and partial deployment. Follow with an optional matchday job, keeping ordinary attendance as the default.
+
+V195 adds volunteer service to the existing matchday jobs. P8-193 and P8-413 pass for the documented pilot. Keep the free default and connect the interval to real attendance next.

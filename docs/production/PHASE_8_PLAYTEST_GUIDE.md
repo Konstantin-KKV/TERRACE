@@ -528,3 +528,7 @@ Open the dated match. Look at the supporters at entry, the lift, the interval an
 ### Home and home again
 
 Inspect the paid July win. Check the next home date before and after playing to 7 August. Compare the score, sky, artwork, crowd and score link. Load and go back to 10 July. In the review use Tab and Space, then check replay stepping and focus on return.
+
+### Work the entrance
+
+Start with the three-person banner plan and an individual home ticket. Compare taking a shift and releasing it. Check the hour, remaining crew, fee and gallery availability. Play through the following Sunday. Open the shift under My path → Matches and follow the stamp and charge.
