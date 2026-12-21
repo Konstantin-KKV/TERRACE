@@ -57,7 +57,8 @@ public sealed partial class CampaignSimulator
             identity.Ancestries.ToArray(), identity.Languages.ToArray(), identity.Appearance);
     }
 
-    public void FilePassportKeepsake(FixtureId fixture, PassportKeepsakeKind kind, string caption)
+    public void FilePassportKeepsake(FixtureId fixture, PassportKeepsakeKind kind, string caption,
+        MatchMemorySource? source = null)
     {
         var career = ActiveCareer();
         var stamp = _world.PassportStamps.SingleOrDefault(item => item.CharacterId == career.CharacterId && item.FixtureId == fixture);
@@ -68,9 +69,14 @@ public sealed partial class CampaignSimulator
             throw new InvalidOperationException("This passport already holds that type of entry for the fixture.");
         if (PersonalFreeHours(_world.CurrentDate) < 1)
             throw new InvalidOperationException("Filing a passport entry takes one free hour.");
+        if (source != null && (kind != PassportKeepsakeKind.MatchMemory || source.Fixture != fixture ||
+            !MatchMemorySource.Available(_world,career.CharacterId,fixture).Contains(source)))
+            throw new InvalidOperationException("The selected match moment is not in this passport.");
         var history = AddPersonalHistory("PassportKeepsakeFiled", $"{Name(career.CharacterId)} filed a passport entry for {stamp.Ground}.",
             career.CharacterId.Value, fixture.Value, stamp.HistoryId.Value);
-        (career.Keepsakes ??= []).Add(new(fixture, kind, clean, _world.CurrentDate, history.Id));
+        var page = new PassportKeepsake(fixture,kind,clean,_world.CurrentDate,history.Id) { Source=source };
+        (career.Keepsakes ??= []).Add(page);
+        if (source != null) _world.History.Add(source.Filing(career.CharacterId,page));
     }
 
     public void SetPersonalMode(bool active)

@@ -267,6 +267,45 @@ public partial class MainScene
         _ => BiographyText("Terrace memory", "Воспоминание с трибуны")
     };
 
+    private string MemorySourceTitle(MatchMemorySource source)
+    {
+        if (source.Kind==MatchMemoryKind.Welcome)
+            return BiographyText("Before kick-off · welcome desk","До матча · встреча зрителей");
+        if (source.Kind==MatchMemoryKind.Interval)
+        {
+            var talk=_world.Career.Trips.Find(t=>t.FixtureId==source.Fixture).Interval;
+            return BiographyText("Half-time · ","Перерыв · ")+CharacterName(talk.Peer);
+        }
+        if (source.Kind==MatchMemoryKind.Display)
+        {
+            var order=_world.Choreographies.First(o=>o.Outcome?.HistoryId==source.Record);
+            return BiographyText("Display · ","Перформанс · ")+OrganizationName(order.OrganizationId)+
+                $" · {order.Outcome.Participants}/{order.MinimumParticipants}";
+        }
+        var song=_world.ChantPlans.First(o=>o.Outcome?.HistoryId==source.Record);
+        return BiographyText("Voices · ","Голоса · ")+OrganizationName(song.OrganizationId)+
+            $" · {song.Outcome.Voices.Count}/{song.RequiredVoices}";
+    }
+
+    private void MemorySourceLine(VBoxContainer paper, MatchMemorySource source, string scope, bool original)
+    {
+        var title=MemorySourceTitle(source);
+        var line=OverviewLabel(paper,BiographyText("Match record · ","По протоколу · ")+title,18,Burgundy);
+        line.Name=scope+"-fact";
+        line.SetMeta("source",source.Record.Value.ToString());
+        line.SetMeta("stamp",source.Stamp.Value.ToString());
+        line.SetMeta("score",source.Score.Value.ToString());
+        if (source.Kind is MatchMemoryKind.Interval or MatchMemoryKind.Welcome)
+            RoomLink(paper,BiographyText("Open the original entry","К исходной записи"),
+                ()=>OpenLifeSource(source.Record,StoryKind.Matches)).Name=scope+"-source";
+        else if (original)
+        {
+            var ticket=_world.Career.Trips.Find(t=>t.FixtureId==source.Fixture);
+            if (ticket!=null) AddPersonalStandLink(paper,_world.Career,ticket,_world.Fixtures.First(f=>f.Id==source.Fixture));
+        }
+        CareerKicker(paper,BiographyText("My private note","Моя личная заметка"),MutedInk);
+    }
+
     private void BuildPassportKeepsakes(VBoxContainer stamps, PersonalCareer career, IReadOnlyList<PassportEntry> entries)
     {
         var fold = new FoldableContainer { Name = "passport-keepsakes", Title = BiographyText("Personal scrapbooks", "Личные альбомы"), Folded = true };
@@ -293,12 +332,16 @@ public partial class MainScene
         foreach (var option in kinds) kind.AddItem(KeepsakeLabel(option));
         contents.AddChild(kind);
         kind.Select(Array.IndexOf(kinds, _scrapbookKind));
+        var moment=StudyOptions(contents,"passport-moment",BiographyText("Link a match record","Привязать событие матча"));
+        FixtureId? listed=null;
+        IReadOnlyList<MatchMemorySource> choices=Array.Empty<MatchMemorySource>();
         var caption = new LineEdit { Name = "passport-scrapbook-caption", MaxLength = PassportKeepsake.MaximumCaptionLength,
             PlaceholderText = BiographyText("Your note from the match", "Ваша заметка о матче") };
         contents.AddChild(caption);
         var action = AddButton(contents, BiographyText("File in the passport · 1 hour", "Вклеить в паспорт · 1 час"), () => RunCareerAction(() =>
         {
-            _simulator.FilePassportKeepsake(entries[fixture.Selected].FixtureId, kinds[kind.Selected], caption.Text);
+            var anchor = moment.Visible && moment.Selected>0 ? choices[moment.Selected-1] : null;
+            _simulator.FilePassportKeepsake(entries[fixture.Selected].FixtureId,kinds[kind.Selected],caption.Text,anchor);
             return BiographyText("Filed in the passport.", "Запись добавлена в паспорт.");
         }));
         action.Name = "passport-scrapbook-file";
@@ -312,6 +355,22 @@ public partial class MainScene
             var note = (career.Keepsakes ?? []).FirstOrDefault(item => item.FixtureId == selected.FixtureId && item.Kind == kinds[kind.Selected]);
             ClearChildren(saved);
             slip.Visible = note is not null;
+            bool linkable=note==null && kinds[kind.Selected]==PassportKeepsakeKind.MatchMemory;
+            if (linkable && selected.FixtureId!=listed)
+            {
+                listed=selected.FixtureId;
+                choices=MatchMemorySource.Available(_world,career.CharacterId,selected.FixtureId);
+                moment.Clear();
+                moment.AddItem(BiographyText("Just my note","Только моя заметка"));
+                foreach (var fact in choices)
+                {
+                    moment.AddItem(MemorySourceTitle(fact));
+                    moment.SetItemMetadata(moment.ItemCount-1,fact.Kind.ToString());
+                }
+                moment.Select(0);
+            }
+            moment.Visible=linkable && choices.Count>0;
+            if (!linkable && moment.ItemCount>0) moment.Select(0);
             if (note is not null)
             {
                 BoldLabel(saved, KeepsakeLabel(note.Kind) + "     " + LongDate(selected.Date), 17, Burgundy);
@@ -320,6 +379,7 @@ public partial class MainScene
                 EditorialLabel(saved, match + (selected.Score is { } score ? "   " + score : ""), 30, Ink);
                 OverviewLabel(saved, $"{selected.Ground} · {AtlasCityLabel(selected.City)}", 17, Ink);
                 Rule(saved, RuleInk, 1);
+                if (note.Source is { } fact) MemorySourceLine(saved,fact,"passport-memory",true);
                 EditorialLabel(saved, note.Caption, 23, Ink);
                 if(career.WitnessPages?.Find(w=>w.Page==note.HistoryId) is { } source)
                     RoomLink(saved,PageTitle(source.Joint)+" · "+CharacterName(source.Reader),

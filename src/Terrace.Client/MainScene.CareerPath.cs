@@ -486,7 +486,11 @@ public partial class MainScene
                 result.AddThemeFontOverride("font", _figureFont);
             }
             AlbumProof(note,entry.Event,career);
-            if (entry.Keepsake is { } keepsake) OverviewLabel(note, keepsake.Caption, 19, Ink);
+            if (entry.Keepsake is { } keepsake)
+            {
+                if (keepsake.Source is { } fact) MemorySourceLine(note,fact,"story-memory",true);
+                OverviewLabel(note, keepsake.Caption, 19, Ink).Name="story-memory-caption";
+            }
             if(entry.Witness is { } witness)
             {
                 var wanted=CharacterName(witness.Reader)+"   /   "+KeepsakeLabel(witness.Proposal);

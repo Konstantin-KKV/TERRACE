@@ -13,6 +13,8 @@ public enum PassportKeepsakeKind { MatchMemory, TravelNotes, TicketCollection, M
 public sealed record PassportKeepsake(FixtureId FixtureId, PassportKeepsakeKind Kind, string Caption, DateOnly FiledOn, EventId HistoryId)
 {
     public const int MaximumCaptionLength = 200;
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public MatchMemorySource? Source { get; init; }
 }
 
 public enum CareerDutyKind { ArrangeTravel, EditIssue, TableQuestion, ReviewPayment, CouncilBallot }
