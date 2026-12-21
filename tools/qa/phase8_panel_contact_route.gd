@@ -10,7 +10,8 @@ func frame(label:String) -> bool:
     var pieces := 20 if label=="01-held" else 10
     var evidence := {}
     for key in ["positioned_holders","rendered_people","visible_gripping_hands","background_marks",
-            "cutout_count","deployed_cells","suspended_panels","panel_posts","panel_bystanders","panel_bays"]:
+            "cutout_count","deployed_cells","suspended_panels","panel_posts","panel_bystanders","panel_bays",
+            "panel_lower_lines","panel_lower_cuts","panel_lower_grips"]:
         evidence[key]=stage.get_meta(key,-1)
     print("PANEL CONTACT ",label," ",JSON.stringify(evidence))
     if not need(stage.get_meta("rendered_people")==hands and stage.get_meta("positioned_holders")==hands and
@@ -18,6 +19,8 @@ func frame(label:String) -> bool:
         stage.get_meta("suspended_panels")==pieces,"Wrong holders or exposed panel count"):return false
     if not OS.get_cmdline_user_args().has("--reference"):
         if not need(stage.get_meta("panel_posts",0)==2 and stage.get_meta("panel_bays",0)==1,"No anchored span"):return false
+        if label=="03-centred" and not need(evidence.panel_lower_lines==1 and evidence.panel_lower_cuts==5 and
+            evidence.panel_lower_grips==1,"Expected one centred span with a single real holder"):return false
         if label=="03-centred" and not need(stage.get_meta("panel_bystanders",0)>0 and stage.get_meta("panel_bystanders")<=4,"No spare spectators or duplicated flank"):return false
         var public_count := 179 if label=="01-held" else (67 if label=="02-sparse" else 68)
         if not need(stage.get_meta("background_marks")==public_count,"Changed the number of ordinary spectators"):return false

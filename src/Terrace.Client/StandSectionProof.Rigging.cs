@@ -6,23 +6,31 @@ public partial class StandSectionProof
 {
     private int[] _drops = Array.Empty<int>();
     private int _panelPosts = -1, _panelBays = -1;
+    private (int Lines, int Cuts, int Grips) _panelHem = (-1,-1,-1);
 
-    private void StampPanelFrame(int bays,int posts)
+    private void StampPanelFrame(int bays,int posts,int lines=0,int cuts=0,int grips=0)
     {
         if (_panelPosts!=posts) SetMeta("panel_posts",_panelPosts=posts);
         if (_panelBays!=bays) SetMeta("panel_bays",_panelBays=bays);
+        if (_panelHem == (lines,cuts,grips)) return;
+        _panelHem = (lines,cuts,grips);
+        SetMeta("panel_lower_lines",lines);
+        SetMeta("panel_lower_cuts",cuts);
+        SetMeta("panel_lower_grips",grips);
     }
 
     // The top rope is tensioned between uprights. Work in the projection of
     // this particular stand, with the feet on a tread below the lowest card.
     // These are static fixtures. They never add a person or a hand to a grip.
-    private void PanelUpright(float x, int column, int last, int rows, int columns, Vector2 eye,
-        bool right, Func<float,float,Vector2> project)
+    private Vector2 PanelUpright(float x, int column, int last, int rows, int columns, Vector2 eye,
+        bool right, bool braced, Func<float,float,Vector2> project)
     {
         int row = _drops[column];
         var material = _material?.Invoke(row,column);
         var corner = Pin(row,column,columns,rows,right ? 1 : 0,1,material,false,Air,1,project);
-        var toe = project(x,Math.Min(1.09f+_rigClearance,(last+1f)/rows+.20f));
+        float depth = (last+1f)/rows;
+        var toe = project(x,braced ? SocketTread(depth-_rigClearance)+_rigClearance :
+            Math.Min(1.09f+_rigClearance,depth+.20f));
         var lip = project(x,(last+1f)/rows);
         float pitch = MathF.Abs(lip.Y-project(x,last/(float)rows).Y);
         float radius = Math.Clamp(.032f*pitch,.9f,2.4f);
@@ -42,6 +50,59 @@ public partial class StandSectionProof
         DrawCircle(cap,radius*1.52f,dark);
         DrawTie(corner,wire);
         DrawLine(wire-half*1.48f,wire+half*1.48f,dark,radius*1.57f,true);
+        return wire;
+    }
+
+    // Brace only a continuous row of card bottoms. Keep open spaces,
+    // stepped hems and the lower edge of any other material clear.
+    private bool ContinuousCards(int start,int end,int row,int rows)
+    {
+        if (end-start<2) return false;
+        for (int c=start;c<end;c++)
+            if (_drops[c]!=row || _element?.Invoke(row,c)!=DesignElementKind.Cards ||
+                row+1<rows && _sheet.Fraction(row+1,c,_coverage)>0) return false;
+        return true;
+    }
+
+    // The lower line passes through the actual hand stations. Short loops
+    // support the loose cards in between. Project each contact separately
+    // so a bowed terrace still follows its own rake at the inspection lens.
+    private int BraceCards(int start,int end,int row,int rows,int columns,Vector2 left,Vector2 right,
+        Func<float,float,Vector2> project)
+    {
+        float pitch=project(.5f,row/(float)rows).DistanceTo(project(.5f,(row+1f)/rows));
+        float gauge=Math.Clamp(pitch*.042f,.86f,1.9f);
+        var shade=new Color("211e1a");
+        var cord=new Color("c8b99a");
+        void Segment(Vector2 a,Vector2 b)
+        {
+            DrawLine(a,b,shade,2.4f*gauge,true);
+            DrawLine(a,b,cord,gauge,true);
+        }
+        var previous=left;
+        int contacts=0;
+        for (int c=start;c<end;c++)
+        {
+            int before=contacts;
+            for (int i=0;i<_gripCount;i++)
+            {
+                if (_supports[i].Row!=row || _supports[i].Col!=c || !_grips[i].Engaged) continue;
+                var grip=_grips[i].Edge;
+                Segment(previous,grip);
+                previous=grip;
+                contacts++;
+            }
+            if (contacts!=before) continue;
+            var edge=Pin(row,c,columns,rows,.5f,1,_material?.Invoke(row,c),false,Air,1,project);
+            var knot=edge+Vector2.Down*(gauge*3.4f);
+            Segment(previous,knot);
+            Segment(knot,edge);
+            DrawCircle(knot,1.65f*gauge,shade);
+            DrawCircle(knot,.83f*gauge,cord);
+            previous=knot;
+        }
+        Segment(previous,right);
+        return contacts;
     }
 
     // A row of card or paper drops shares a tension line. Use its highest
@@ -50,6 +111,7 @@ public partial class StandSectionProof
     {
         if (_drops.Length < columns) _drops = new int[columns];
         int begin = 0, top = rows, bottom = -1, posts = 0, bays = 0;
+        int lines = 0, cuts = 0, grips = 0;
         var cord = new Color("d3bf99");
         var shade = new Color("2a201c");
         for (int c = 0; c <= columns; c++)
@@ -84,11 +146,13 @@ public partial class StandSectionProof
                 }
                 var previous = Header(begin);
                 bool framed = c-begin>1 || bottom>top;
+                bool braced = framed && ContinuousCards(begin,c,bottom,rows);
+                Vector2 left = default;
                 if (framed)
                 {
                     bays++;
                     posts+=2;
-                    PanelUpright((begin-.10f)/columns,begin,bottom,rows,columns,previous,false,project);
+                    left = PanelUpright((begin-.10f)/columns,begin,bottom,rows,columns,previous,false,braced,project);
                 }
                 else DrawTie(previous,project((begin-.15f)/columns,(top-.52f)/rows));
                 for (int col = begin; col <= c; col++)
@@ -106,14 +170,23 @@ public partial class StandSectionProof
                     }
                     previous = eye;
                 }
-                if (framed) PanelUpright((c+.10f)/columns,c-1,bottom,rows,columns,previous,true,project);
+                if (framed)
+                {
+                    var right = PanelUpright((c+.10f)/columns,c-1,bottom,rows,columns,previous,true,braced,project);
+                    if (braced)
+                    {
+                        grips += BraceCards(begin,c,bottom,rows,columns,left,right,project);
+                        lines++;
+                        cuts += c-begin;
+                    }
+                }
                 else DrawTie(previous,project((c+.15f)/columns,(top-.52f)/rows));
             }
             begin = c+1;
             top = rows;
             bottom = -1;
         }
-        StampPanelFrame(bays,posts);
+        StampPanelFrame(bays,posts,lines,cuts,grips);
     }
 
     private void DrawPanelClip(Vector2[] corners, DesignMaterial? material, int row, int col,

@@ -112,7 +112,15 @@ func exercise() -> void:
         "Expected a forecast with two available helpers and no tickets"): return
     if not await frame("01-reduced") or not await tap("review"): return
     if not need(can_adapt() and impression() == draft, "No adaptation offer or review modified the source"): return
-    if not await frame("02-confirm") or not await tap("adapt"): return
+    if not await frame("02-confirm"): return
+    # Two independent five-column bays. The two blank columns must remain open.
+    var stage := named("run-stage")
+    if not need(stage.get_meta("panel_bays", -1) == 2 and stage.get_meta("panel_posts", -1) == 4 and
+        stage.get_meta("panel_lower_lines", -1) == 2 and stage.get_meta("panel_lower_cuts", -1) == 10 and
+        stage.get_meta("panel_lower_grips", -1) == 2 and stage.get_meta("suspended_panels", -1) == 20 and
+        stage.get_meta("positioned_holders", -1) == 2 and stage.get_meta("rendered_people", -1) == 2,
+        "Expected two separate card lines attached to the two real holders"): return
+    if not await tap("adapt"): return
     if not need((not is_instance_valid(sheet) or not sheet.visible) and impression() == draft,
         "Adaptation overwrote the current board or left confirmation open"): return
     var after := await snapshot()

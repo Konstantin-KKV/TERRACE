@@ -39,6 +39,9 @@ func shift_press(window: Window, key: String) -> bool:
 func shift_stage(stage: Control, serial: String, deployed: bool, cards: bool) -> bool:
     var key := serial.replace("-","")
     var extent := (0.5 if cards else 1.0) if deployed else 0.0
+    if not cards or not deployed:
+        if not check(stage.get_meta("panel_lower_lines",0)==0 and stage.get_meta("panel_lower_cuts",0)==0 and
+            stage.get_meta("panel_lower_grips",0)==0,"A card line remained during a flag or an empty replay moment"): return false
     if not check(stage.get_meta("hand_flag_count",-1) == 1 and stage.get_meta("hand_flag_shared",-1) == 1 and
         stage.get_meta("hand_flag_serials",PackedStringArray()) == PackedStringArray([key]) and
         not key in stage.get_meta("rail_serials",PackedStringArray()) and stage.get_meta("rail_painted",0) == 0 and
