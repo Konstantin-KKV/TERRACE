@@ -26,13 +26,15 @@ public partial class MainScene
     private Entry[] HandbookEntries()
     {
         string T(string en, string ru) => BiographyText(en, ru);
+        var home = PresentationSettingsDialog.WorkspaceKey(1);
+        var back = home.Length == 0 ? string.Empty : T($"{home} returns to HQ. ", $"{home} возвращает в штаб. ");
         return new Entry[]
         {
             new("hq",1,Workspace.Overview,"01-basement",T("Around HQ","В штабе"),
                 T("Start with the next fixture. The cashbook opens group payments. Once the group has a room, the meeting table leads to the council and the cabinet to the archive.",
                   "Сначала посмотрите, когда следующий матч. В кассе видны платежи группы. В арендованной комнате стол собраний ведёт в совет, а шкаф — в архив."),
-                T("Use Tab to reach a room link and Space to follow it. Alt + 1 returns to HQ. Hover over an unavailable action and press F1 to see its reason.",
-                  "Нажимайте Tab, чтобы выбрать предмет, и пробел, чтобы открыть его. Alt + 1 возвращает в штаб. Наведите мышь на недоступное действие и нажмите F1, чтобы узнать причину."),
+                T("Use Tab to reach a room link and Space to follow it. " + back + "Hover over an unavailable action and press F1 to see its reason.",
+                  "Нажимайте Tab, чтобы выбрать предмет, и пробел, чтобы открыть его. " + back + "Наведите мышь на недоступное действие и нажмите F1, чтобы узнать причину."),
                 "council","headquarters room штаб доска объявлений комната"),
             new("council",1,Workspace.Group,"meeting-room",T("Council decisions","Решения совета"),
                 T("Check who belongs to the group and what is waiting on the agenda. A proposal can fail. Read the decision before relying on the proposed policy.",

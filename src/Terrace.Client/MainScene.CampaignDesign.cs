@@ -183,6 +183,7 @@ public partial class MainScene
             bool briefBefore=PresentationSettingsDialog.BriefNotices;
             PresentationSettingsDialog.Open(this, _russian, () =>
             {
+                RefreshWorkspaceKeys();
                 UpdateChantVolume();
                 ShowChantAudioButton();
                 if (FindChild("matchday-replay", true, false) is Button replay) SetReplayAccess(replay);
@@ -750,6 +751,26 @@ public partial class MainScene
         RefreshMatchClock();
     }
 
+    private void RefreshWorkspaceKeys()
+    {
+        var mode = PresentationSettingsDialog.Keys;
+        var alternate = mode == PresentationSettingsDialog.WorkspaceKeys.ControlShift;
+        int number = 0;
+        foreach (var button in _navigationButtons.Values)
+        {
+            var chord = PresentationSettingsDialog.WorkspaceKey(++number);
+            button.AccessibilityDescription = chord.Length == 0 ? button.TooltipText : $"{button.TooltipText}   ·   {chord}";
+            button.Shortcut = chord.Length == 0 ? null : new Shortcut
+            {
+                Events = new Godot.Collections.Array
+                {
+                    new InputEventKey { Keycode = (Key)((long)Key.Key0 + number),
+                        AltPressed = !alternate, CtrlPressed = alternate, ShiftPressed = alternate }
+                }
+            };
+        }
+    }
+
     private void BuildWorkspaceNavigation(VBoxContainer page)
     {
         var navigation = new HBoxContainer { Name = "campaign-navigation", Theme = _campaignFrame };
@@ -796,12 +817,6 @@ public partial class MainScene
         {
             var button = AddButton(navigation, label, () => ShowWorkspace(workspace));
             button.Name = "nav-" + workspace.ToString().ToLowerInvariant();
-            var number = _navigationButtons.Count + 1;
-            var shortcut = new Shortcut();
-            shortcut.Events = new Godot.Collections.Array {
-                new InputEventKey { Keycode = (Key)((long)Key.Key0 + number), AltPressed = true }
-            };
-            button.Shortcut = shortcut;
             button.Alignment = HorizontalAlignment.Center;
             button.SizeFlagsHorizontal = SizeFlags.ExpandFill;
             button.CustomMinimumSize = new Vector2(0, 46);
@@ -813,7 +828,6 @@ public partial class MainScene
                 _ => label.ToUpperInvariant()
             };
             button.TooltipText = label;
-            button.AccessibilityDescription = $"{label}   ·   Alt + {number}";
             button.AddThemeFontSizeOverride("font_size", 17);
             button.AddThemeFontOverride("font", _displayFont);
             if (TerraceKitArt.Active)
@@ -831,6 +845,7 @@ public partial class MainScene
             button.AddThemeFontOverride("font", TerraceDesign.BoldCondensed(_displayFont));
             _navigationButtons.Add(workspace, button);
         }
+        RefreshWorkspaceKeys();
         var menu = AddButton(navigation, BiographyText("Menu", "Меню") + "  →", ReturnToMainMenu);
         menu.TooltipText = Ui("main-menu");
         menu.Alignment = HorizontalAlignment.Center;

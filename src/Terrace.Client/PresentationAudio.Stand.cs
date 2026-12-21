@@ -98,7 +98,9 @@ public partial class PresentationAudio
             var player = track.Player;
             float target = active ? Target(track.Stem) * (_ducked ? DuckGain : 1f) : 0f;
             if (target <= 0f && track.Gain == 0f) continue;
-            if (PresentationSettingsDialog.MuteAmbience || !IsAudible(track.Channel))
+            bool beat = track.Stem is Stem.Pulse or Stem.Echo or Stem.Drums;
+            float music = beat ? PresentationSettingsDialog.MusicVolume / 100f : 1f;
+            if (music == 0 || PresentationSettingsDialog.MuteAmbience || !IsAudible(track.Channel))
             {
                 if (track.Gain > 0) player.Stop();
                 track.Gain = 0;
@@ -106,7 +108,6 @@ public partial class PresentationAudio
                 continue;
             }
             if (!Prepare(track)) continue;
-            bool beat = track.Stem is Stem.Pulse or Stem.Echo or Stem.Drums;
             if (beat) player.PitchScale = tempo;
             if (!player.Playing && target > 0f)
             {
@@ -127,7 +128,7 @@ public partial class PresentationAudio
                 player.Stop();
                 continue;
             }
-            player.VolumeDb = track.Gain > .0001f ? Mathf.LinearToDb(track.Gain) : SilentDb;
+            player.VolumeDb = track.Gain > .0001f ? Mathf.LinearToDb(track.Gain * music) : SilentDb;
             _standPlaying = true;
         }
     }

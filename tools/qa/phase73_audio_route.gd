@@ -132,6 +132,29 @@ func reaction_probe() -> bool:
     print("GODOT PHASE73 REACTION PROBE PASS")
     return await wait_for("Stadium",LAYERS)
 
+func music_probe(manual: AudioStreamPlayer) -> bool:
+    if not await open_prefs(): return false
+    var initial := pref("volume-music") as HSlider
+    if not check(initial != null and initial.value == 100,"Legacy music gain changed"): return false
+    if not await keypress(initial, KEY_HOME) or not await keypress(dialog.get_cancel_button(), KEY_SPACE): return false
+    if not await wait_for("Stadium",LAYERS) or not await open_prefs(): return false
+    if not check(pref("volume-music").value == 100, "Cancel changed music"): return false
+    if not await keypress(pref("volume-music"),KEY_HOME) or not await apply_prefs(): return false
+    await create_timer(.25).timeout
+    if not await wait_for("Stadium", {"Home":"Stadium","Visitors":"Stadium"}): return false
+    var stored := ConfigFile.new()
+    if not check(stored.load(SETTINGS) == OK and stored.get_value("presentation","music_volume",-1)==0 and
+        not manual.playing and manual.volume_db <= -79 and
+        current_scene.find_child("stand-recorded-chant",true,false) != null,"Silent record or music setting lost"): return false
+    for stem in ["Pulse","Echo","Drums"]:
+        if not check(not host().get_node("StandSound"+stem).playing,"Muted music stem "+stem): return false
+    for key in ["Chants","Percussion"]:
+        if not check(not AudioServer.is_bus_mute(AudioServer.get_bus_index(key)),"Bus overwritten: "+key): return false
+    if not await open_prefs() or not await keypress(pref("volume-music"),KEY_END) or not await apply_prefs(): return false
+    if not await wait_for("Stadium",LAYERS): return false
+    print("GODOT MUSIC MIX PASS ",choose("EN","RU")," ",root.size)
+    return true
+
 func run() -> void:
     var isolated := "terrace-p73-audio-" + Crypto.new().generate_random_bytes(12).hex_encode()
     ProjectSettings.set_setting("application/config/use_custom_user_dir", true)
@@ -189,6 +212,7 @@ func run() -> void:
     var manual := current_scene.find_child("ChantAtmospherePlayback", true, false) as AudioStreamPlayer
     if not check(manual.bus == "Chants" and manual.stream is AudioStreamWAV and manual.stream.stereo, "Chant replay missing"): return
     await create_timer(2.2).timeout
+    if OS.get_cmdline_user_args().has("--music-probe") and not await music_probe(manual): return
     if OS.get_cmdline_user_args().has("--layer-probe") and not await reaction_probe(): return
     if not await capture("01-performance.png"): return
     var saved := await read_pointer_save()

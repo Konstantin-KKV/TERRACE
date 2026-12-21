@@ -485,7 +485,8 @@ public partial class MainScene
         var intensity = BiographyText($"Voices  {song.Voices.Count}     Intensity  {song.CrowdIntensity}/100",
             $"Голосов  {song.Voices.Count}     Сила звука  {song.CrowdIntensity}/100");
         OverviewLabel(article, intensity, 18, Burgundy);
-        if (song.CrowdIntensity > 0 && !ChantSoundMuted)
+        // The printed beat pattern is also the silent alternative.
+        if (song.CrowdIntensity > 0)
         {
             var recording = Columns(article, 12);
             var rhythm = new Control { Name = "programme-beats", CustomMinimumSize = new Vector2(102, 27),
@@ -502,9 +503,16 @@ public partial class MainScene
                 }
             };
             var play = SeasonLink(recording, BiographyText("Play chant", "Слушать заряд"), "programme-listen", () => PlayChant(chant));
-            play.Text = BiographyText("Play chant", "Слушать заряд");
+            SetProgrammeAudio(play);
             play.Alignment = HorizontalAlignment.Left;
         }
+    }
+
+    private void SetProgrammeAudio(Button play)
+    {
+        play.Disabled = ChantSoundMuted;
+        play.Text = play.Disabled ? BiographyText("Sound off", "Звук выключен") : BiographyText("Play chant", "Слушать заряд");
+        play.TooltipText = play.Disabled ? ChantUi("sound-muted") : "";
     }
 
     private void OrderReceipt(Container parent, string key, string kind, DateOnly on, decimal cost, Guid transaction, string title)

@@ -73,8 +73,34 @@ internal static partial class TerraceDesign
             theme.SetColor(key + "_ink", "TerracePalette", resolved.CustomInk);
         }
 
-        theme.SetColor("success", "TerraceState", Success);
-        theme.SetColor("warning", "TerraceState", Warning);
+        RegisterStates(theme);
+    }
+
+    // Status ink is chosen by paper/graphite and meaning. The club binding
+    // remains independent, even when the club uses red, green or yellow.
+    internal enum Signal { Error, Warning, Pending, Success }
+
+    internal static Color StatusInk(Signal signal, bool onPaper=false)
+    {
+        var hex = signal switch
+        {
+            Signal.Error => onPaper ? "922331" : "F78C80",
+            Signal.Warning => onPaper ? "775009" : "E2B95F",
+            Signal.Pending => onPaper ? "275678" : "88BDE4",
+            Signal.Success => onPaper ? "245D41" : "80B790",
+            _ => throw new ArgumentOutOfRangeException(nameof(signal))
+        };
+        return EnsureContrast(new Color(hex),onPaper ? Paper : Panel);
+    }
+
+    internal static void RegisterStates(Theme theme)
+    {
+        foreach (var signal in Enum.GetValues<Signal>())
+        {
+            var key=signal.ToString().ToLowerInvariant();
+            theme.SetColor(key,"TerraceState",StatusInk(signal));
+            theme.SetColor(key,"TerracePaperState",StatusInk(signal,true));
+        }
         theme.SetColor("information", "TerraceState", Muted);
         theme.SetColor("disabled", "TerraceState", DisabledText);
     }

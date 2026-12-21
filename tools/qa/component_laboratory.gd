@@ -11,7 +11,7 @@ const STATES := [
     ["loading", "Reading the printing ledger…", "Открываем книгу тиражей…", "information"],
     ["error", "The print order could not be read", "Не удалось прочитать заказ", "error"],
     ["insufficient_funds", "The print deposit exceeds the treasury", "В кассе не хватает денег на задаток", "warning"],
-    ["pending_vote", "Council vote outstanding", "Совет ещё голосует", "warning"],
+    ["pending_vote", "Council vote outstanding", "Совет ещё голосует", "pending"],
     ["approved", "Print run approved", "Тираж одобрен", "success"],
     ["rejected", "The proposal was rejected", "Предложение отклонено", "error"],
     ["cancelled", "Print order cancelled", "Заказ отменён", "information"],
@@ -227,6 +227,18 @@ func run() -> void:
         var outline := theme.get_stylebox("focus", role) as StyleBoxFlat
         expect(outline != null and not outline.draw_center, "Opaque keyboard focus " + role)
     var frame := nav.theme
+    for surface in ["TerraceState","TerracePaperState"]:
+        var bg := frame.get_color("panel" if surface=="TerraceState" else "paper","TerraceDesign").srgb_to_linear().get_luminance()
+        var seen := []
+        for state in ["error","warning","pending","success"]:
+            var value := theme.get_color(state,surface)
+            var lum := value.srgb_to_linear().get_luminance()
+            expect(value not in seen and frame.get_color(state,surface)==value,"Mixed signal: "+surface+"/"+state)
+            seen.append(value)
+            expect((maxf(bg,lum)+0.05)/(minf(bg,lum)+0.05)>=4.5,"Low signal contrast: "+surface+"/"+state)
+            for club in INKS:
+                expect(value!=theme.get_color(club[0],"TerraceClub"),"Club colour reused: "+club[0])
+            print("SIGNAL ",surface," ",state," ",value.to_html(false)," ratio=",(maxf(bg,lum)+0.05)/(minf(bg,lum)+0.05))
     for palette in ["blue", "red", "chalk", "green"]:
         for pair in [["on_deep", "deep"], ["on_deep", "selected_hover"], ["on_accent", "accent"], ["ink", "panel"]]:
             var foreground: String = palette + "_" + pair[0]

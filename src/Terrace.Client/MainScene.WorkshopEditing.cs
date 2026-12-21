@@ -493,7 +493,9 @@ public partial class MainScene
                     + (slack < 0 ? BiographyText($" · short by {-slack}", $" · не хватает {-slack}")
                         : BiographyText($" · spare {slack}", $" · запас {slack}"))
                     + "\n" + BiographyText("Start by ", "Начать до ") + MatchDate(fixture.Date.AddDays(-quote.PreparationDays));
-            _prepWindow.AddThemeColorOverride("font_color", valid && slack < 0 ? TerraceDesign.Warning : TerraceDesign.Text);
+            _prepWindow.AddThemeColorOverride("font_color", !valid ? TerraceDesign.Text :
+                TerraceDesign.StatusInk(slack < 0 ? TerraceDesign.Signal.Error :
+                    slack == 0 ? TerraceDesign.Signal.Warning : TerraceDesign.Signal.Pending));
         }
         _workshopHolders.Text = roster is null
             ? BiographyText($"Holders required: {quote.MinimumParticipants}", $"Нужно держателей: {quote.MinimumParticipants}")

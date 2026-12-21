@@ -119,6 +119,8 @@ public partial class MainScene
             var last=_world.GroupMarks.LastOrDefault(m=>m.Owner==group.Id);
             account.Text=last==null ? T("The group has no printing mark yet.","У группы пока нет своего знака.") :
                 MatchDate(last.On)+"   /   "+MarkReport(last);
+            account.AddThemeColorOverride("font_color",last==null ? TerraceDesign.Text :
+                TerraceDesign.StatusInk(last.Accepted ? TerraceDesign.Signal.Success : TerraceDesign.Signal.Error));
             account.SetMeta("accepted",last?.Accepted==true);
             account.SetMeta("version",current?.Version ?? 0);
             apply.Visible=current!=null;
@@ -185,6 +187,7 @@ public partial class MainScene
             var label=name.Text.Trim();
             proposal=_simulator.ProposeMark(group.Id,drawing.Id,cut.Number,label,paper,colour);
             declaration.Disabled=proposal==null;
+            poll.AddThemeColorOverride("font_color",Ink);
             sample.AccessibilityName=T("Sample postcard","Пробная открытка")+" · "+drawing.Name;
             var print=proposal ?? _world.GroupMarks.LastOrDefault(m=>m.Owner==group.Id && m.Edition==cut.HistoryId &&
                 m.Field==paper && m.Ink==colour && string.Equals(label,m.Name,StringComparison.OrdinalIgnoreCase));
@@ -199,6 +202,8 @@ public partial class MainScene
                     T("Choose a printed name distinct from the club name.","Введите название, отличное от названия клуба.");
                 return;
             }
+            poll.AddThemeColorOverride("font_color",TerraceDesign.StatusInk(proposal.Accepted ?
+                TerraceDesign.Signal.Pending : TerraceDesign.Signal.Warning,true));
             var backing=proposal.Support;
             var required=proposal.Required;
             var people=proposal.Votes.Count;
@@ -406,6 +411,7 @@ public partial class MainScene
         void Draw(bool locked)
         {
             reviewing = locked;
+            var status=TerraceDesign.Signal.Pending;
             checkedStop = null;
             if (!locked) settling=false;
             settle.Visible=deposit.Visible=balanceReceipt.Visible=delay.Visible=false;
@@ -509,6 +515,8 @@ public partial class MainScene
                 if (offer.Limit != GoodsLimit.None) summary.Text = type == GoodsKind.Cover && issues.Count == 0
                     ? T("Publish a fanzine before ordering its jacket.", "Сначала выпустите номер фанзина.") : GoodsBlock(offer.Limit);
                 review.Disabled = offer.Limit != GoodsLimit.None || !agree.ButtonPressed;
+                if (offer.Limit!=GoodsLimit.None) status=TerraceDesign.Signal.Error;
+                else if (offer.Deposit!=null) status=TerraceDesign.Signal.Warning;
                 review.Text = T("Review order","Проверить заказ");
                 confirm.Text = offer.Deposit!=null ?
                     T($"Pay deposit {Money(rate.Total(1))}",$"Внести аванс {Money(rate.Total(1))}") :
@@ -535,6 +543,8 @@ public partial class MainScene
                     review.Visible = quote != null && !locked;
                     review.Text = T("Review purchase","Проверить покупку");
                     review.Disabled = quote?.CashAfter < 0;
+                    if (review.Disabled) status=TerraceDesign.Signal.Error;
+                    else if (quote==null) status=TerraceDesign.Signal.Success;
                     if (quote != null)
                     {
                         var price = Money(quote.Price);
@@ -565,6 +575,8 @@ public partial class MainScene
                     var stopping = job.Returnable;
                     if (locked && !settling) checkedStop = job.StopQuote;
                     review.Visible = !locked && job.Open;
+                    status=job.Stop!=null || job.Open && (job.Outstanding>0 || job.Delay!=null)
+                        ? TerraceDesign.Signal.Warning : job.Open ? TerraceDesign.Signal.Pending : TerraceDesign.Signal.Success;
                     review.Text = T("Stop remaining work","Снять остаток с печати");
                     confirm.Text = T($"Stop and recover {Money(stopping)}",$"Остановить и вернуть {Money(stopping)}");
                     details.Text = GoodsTerms(job);
@@ -600,6 +612,8 @@ public partial class MainScene
                     }
                 }
             }
+            summary.AddThemeColorOverride("font_color",TerraceDesign.StatusInk(status,true));
+            summary.SetMeta("meaning",status.ToString().ToLowerInvariant());
             var original = _simulator.GetStandDesign(image.Design);
             memorial.Visible=tribute!=null;
             if (tribute!=null)
@@ -774,6 +788,8 @@ public partial class MainScene
                 }
                 Draw(false);
                 summary.Text = T("Terms changed. Please review again.","Условия изменились. Проверьте ещё раз.");
+                summary.AddThemeColorOverride("font_color",TerraceDesign.StatusInk(TerraceDesign.Signal.Error,true));
+                summary.SetMeta("meaning","error");
                 return;
             }
             changed = true;
