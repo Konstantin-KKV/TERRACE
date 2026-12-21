@@ -817,3 +817,5 @@ V235a covers P8-301 and 305 on the available Mac. Next verify press selection, s
 V236 · Pilot national, regional, city, club and independent issues, 50-year rebuild, filters and source lookup pass. Add release notices and link staff turnover and signed reporting to actual print decisions.
 
 V236b · P8-323 subscription feed and notices passed in both languages through the winter break. Next preserve dated mastheads and clarify public/private sharing.
+
+V237 · P8-313 and 322 are covered on the five desks. Next extend public sourcing to contested access rules. Keep adverse credibility challenges on the list.

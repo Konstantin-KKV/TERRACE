@@ -761,3 +761,7 @@ The registers have 169 implemented (104 scoped passes and 65 to recheck), 558 pa
 ## Through c62b468
 
 341 implemented (312 scoped passes and 29 to recheck), 448 partial and one blocked. Next connect public bylines and staff changes.
+
+## Through 4788949
+
+343 implemented (314 scoped passes and 29 to recheck), 446 partial and one blocked. Next inspect dated ownership, access and licence decisions in national and club papers.

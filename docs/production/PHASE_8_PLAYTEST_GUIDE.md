@@ -720,3 +720,7 @@ Start the papers from Records, advance five weeks, compare the scores and opinio
 ### Newsstand
 
 Follow and unfollow the club. The monthly count and its list of titles should change immediately and stay in sync after a reload. Open the paper in winter and look for the autumn issues in the digest.
+
+### Follow a byline
+
+Open the papers and enable public contributions. Publish a supporter report, share it, answer a reader and clarify the original before month end. Find the fan paper. Check the original plus clarification and expand the correspondence. A privately circulated report must stay private.

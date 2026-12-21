@@ -328,3 +328,4 @@ This history records exact implementation revisions in subsequent evidence commi
 | 0f22a8d | [Resize](../qa/PHASE_8_RESIZE_FOCUS.md) | 192 visits and two long-name print cycles |
 | 143b1ff | [Monthly desks](../qa/PHASE_8_WIRE.md) | 755 issues after 50 years, eight RU/EN journeys |
 | c62b468 | [Release notices](../qa/PHASE_8_WIRE_NOTICE.md) | Four native journeys. Internal Mac build at beeefa4 tested on Intel |
+| 4788949 | [Mastheads](../qa/PHASE_8_NEWSROOMS.md) | 50 years, 68 editors, two languages. Recovery at 2415e1a passed 2,071 tests |
