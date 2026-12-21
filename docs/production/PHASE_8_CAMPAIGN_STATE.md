@@ -693,3 +693,7 @@ The registers have 169 implemented (104 scoped passes and 65 to recheck), 558 pa
 ## Through a5bf947
 
 319 implemented (290 scoped passes and 29 to recheck), 470 partial and one blocked. Next artist pitches, format selection and surface bounds.
+
+## Through d469f68
+
+320 implemented (291 scoped passes and 29 to recheck), 469 partial and one blocked. Next inspect new cloth formats and safe bounds. P8-276 still needs distinct paying clients.

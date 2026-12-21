@@ -652,3 +652,7 @@ Book a six-metre banner on 10 July. Pay for six large scarves on 8 July using on
 ### Away artwork
 
 Save a named drawing, select an away rehearsal, fit it to the crew and review. Give the copy a unique name. Load again and inspect both projects, their source credits, usage and venue. Confirm no fare or print payment.
+
+### An independent proposal
+
+As a nonmember, open the personal artist book, scope a compact job and propose checks. Compare the date, offered pay and hours. Return to the client notice before committing. Then sign, send a block, inspect feedback, reload and send checks. Reopen both proofs from the portfolio.
