@@ -69,6 +69,11 @@ func run() -> void:
         var active := ""
         for chapter in NAV:
             if (control("nav-"+chapter) as Button).button_pressed: active = chapter
+        var anchor: Control = control("nav-"+active) if not active.is_empty() else null
+        if anchor:
+            anchor.grab_focus()
+            await process_frame
+            check(root.gui_get_focus_owner()==anchor,"Cannot focus "+active+" before resizing")
         DisplayServer.window_set_size(target)
         for frame in 10: await process_frame
         var actual := DisplayServer.window_get_size()
@@ -76,6 +81,8 @@ func run() -> void:
         if not check(actual==target,"Native size constrained by the host at "+str(target)):continue
         checked += 1
         check(is_equal_approx(root.content_scale_factor,factor),"Text scale reset on resize")
+        if anchor:
+            check(root.gui_get_focus_owner()==anchor,"Focus lost on resize to "+str(target))
         if not active.is_empty():check((control("nav-"+active) as Button).button_pressed,"Lost current chapter")
         for id in ["campaign-advance-day","campaign-advance-week","campaign-advance-fixture","campaign-load-command","campaign-save-command","campaign-main-menu","campaign-group"]:
             visible(id)

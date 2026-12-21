@@ -39,10 +39,17 @@ func imprint_record(state: Dictionary, base: Dictionary, title: String, field: i
         "Ballot, approval, edition, production or single charge did not reconcile"): return false
     return true
 
+func scale_proof() -> bool:
+    if OS.get_cmdline_user_args().has("--large-ui"):
+        root.content_scale_factor=1.25
+        for i in 5: await process_frame
+        if not need(is_equal_approx(root.content_scale_factor,1.25),"Wrong workshop scale"): return false
+    return true
+
 func exercise() -> void:
     if not await activate(button("New campaign", "Новая кампания")): return
     if current_scene.find_child("nav-culture", true, false) == null: await scene_changed
-    if not await use("nav-culture"): return
+    if not await scale_proof() or not await use("nav-culture"): return
     (named("workshop-tabs") as TabContainer).current_tab = 0
     for i in 4: await process_frame
     var art := named("design-name-input") as LineEdit
@@ -76,11 +83,16 @@ func exercise() -> void:
     var field := ground.selected
     var ink := dye.selected
     var title := local("North landing", "Северный причал")
+    if OS.get_cmdline_user_args().has("--long-name"):
+        title=local("The North End Press Assembly","Общество северной типографии")
+        if not need(title.length()==28,"Wrong title boundary"):return
     entry.text = title
     entry.text_changed.emit(title)
     for i in 3: await process_frame
     if not need(field in [0,1] and ink in [0,1] and field != ink and vote.disabled,
         "Expected red and white with the vote blocked before declaration"): return
+    print("IMPRINT WINDOW ",root.size," viewport=",root.get_visible_rect()," scale=",root.content_scale_factor,
+        " sheet=",desk.size," bounds=",desk.get_visible_rect().size," title=",title.length())
     if not await sheet_frame("01-ballot") or not await tap_good("sign-rights"): return
     if not need(not vote.disabled, "Valid original did not unlock the vote"): return
     if not await tap_good("sign-vote", true): return
@@ -104,7 +116,7 @@ func exercise() -> void:
     if not need(stock.GroupMarks == signed.GroupMarks and stock.Clubs == base.Clubs
         and job.Proof == signed.GoodsRuns[0].Proof and job.Lots.size() == 1 and job.Lots[0].Items.size() == 3,
         "The approved proof did not reach actual inventory"): return
-    if not await restore() or not await open_goods() or not await tap_good("orders"): return
+    if not await restore() or not await scale_proof() or not await open_goods() or not await tap_good("orders"): return
     if not imprint_label(drawing, title): return
     if not await sheet_frame("05-stock") or not await tap_good("close"): return
     if not need(await snapshot() == stock, "Inspecting the reloaded imprint changed the campaign"): return
