@@ -1,5 +1,3 @@
-using System.Security.Cryptography;
-using System.Text;
 using Terrace.Core;
 
 namespace Terrace.Simulation;
@@ -19,15 +17,10 @@ public readonly record struct StandConditions(FixtureId Fixture, VenueId? Ground
     {
         var ground = world.GroundIdOf(fixture);
         WorldVenue? venue = ground is { } id ? world.Venues.GetValueOrDefault(id) : null;
-        Guid place = venue?.CityId.Value ?? ground?.Value ?? fixture.HomeClubId.Value;
         var day = fixture.Date;
-        var key = FormattableString.Invariant($"terrace/stand/v1/{world.RandomSeed}/{day.DayNumber}/{place:N}");
-        // Same weather across town. Kickoff slots are set by the match programme.
-        var sky = SHA256.HashData(Encoding.UTF8.GetBytes(key))[0] switch
-        {
-            < 46 => StandSky.Rain, < 131 => StandSky.Cloud, _ => StandSky.Clear
-        };
-        var slot = SHA256.HashData(Encoding.UTF8.GetBytes(key + "/" + fixture.Id.Value.ToString("N")))[0] % 3;
+        var weather = MatchWeather.For(world,fixture);
+        var sky = weather.Rain ? StandSky.Rain : weather.Cloud ? StandSky.Cloud : StandSky.Clear;
+        var slot = weather.KickoffSlot;
         var kickoff = day.DayOfWeek is DayOfWeek.Saturday or DayOfWeek.Sunday
             ? 14 + 2 * slot : 18 + slot;
         // An authored seasonal light curve, not a local sunset calculation.

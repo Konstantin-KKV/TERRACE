@@ -529,6 +529,9 @@ public partial class MainScene
 
     private string BiographyRecordText(HistoricalEvent record, PersonalCareer career)
     {
+        if (record.Type is ScarfTrip.Signup or ScarfTrip.Settlement &&
+            career.Trips.Find(t=>t.Scarf!=null && record.RelatedEntityIds.Contains(t.Id.Value))?.Scarf is { } cloth)
+            return ScarfReceipt(record.Type==ScarfTrip.Signup ? cloth with { End=null } : cloth);
         if (record.Type is IntervalMeeting.Invitation or IntervalMeeting.Settlement &&
             career.Trips.Find(t => t.Interval != null && record.RelatedEntityIds.Contains(t.Id.Value))?.Interval is { } meeting)
             return (record.Type == IntervalMeeting.Invitation ? BiographyText("Meet at half-time","Встреча в перерыве")

@@ -38,6 +38,8 @@ public sealed partial class CampaignSimulator
             FinishWelcome(career, slot, WelcomeResult.StayedAway, record.Id, terms.Day);
         if (!alone && ticket.Interval is { End:null })
             FinishInterval(career,slot,new(terms.Day,IntervalResult.Cancelled,null,null,record.Id,null));
+        if (!alone && ticket.Scarf is { End:null } scarf)
+            FinishScarf(career,slot,new(terms.Day,ScarfResult.StayedAway,record.Id,null,scarf.Before));
         return reply;
     }
 }

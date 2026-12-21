@@ -44,6 +44,10 @@ public partial class MainScene
                     ? T("Entered with ","Вход с группой · ")+OrganizationName(party)
                     : T("Personal ticket · stamped","Личный билет · вход подтверждён");
                 break;
+            case StandMoment.Play when ticket.Scarf is { End.Result:ScarfResult.Worn } worn:
+                status = "Worn";
+                text = ScarfReceipt(worn);
+                break;
             case StandMoment.Interval when ticket.Interval?.End is { } meeting:
                 status = meeting.Result.ToString();
                 text = CharacterName(ticket.Interval.Peer)+"  /  "+IntervalText(meeting.Result);

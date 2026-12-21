@@ -1073,6 +1073,7 @@ public partial class MainScene
                 CareerUi("trip-paid", Money(trip.Cost))) + "\n" + OverviewDate(trip.BookedOn));
             TicketReturnControl(decision, match.Id);
             BoycottReplyDesk(decision,match,trip);
+            ScarfPacking(decision,match,trip);
             if (venue == MatchdayVenue.Home)
             {
                 WelcomeDeskControls(decision,match,trip);
@@ -1363,6 +1364,50 @@ public partial class MainScene
         }
         var later = matches.Count - first - Math.Min(window, matches.Count - first);
         if (later > 0) RailNote(rail, CareerUi("rail-later", later));
+    }
+
+    private string ScarfReceipt(ScarfTrip scarf)
+    {
+        var serial=PaperNumber(scarf.Item);
+        var state=scarf.End?.Result switch
+        {
+            ScarfResult.Worn=>BiographyText("Worn","На трибуне"),
+            ScarfResult.Missed=>BiographyText("No entry · unused","Без прохода · не надевали"),
+            ScarfResult.Returned=>BiographyText("Booking closed · unused","Бронь закрыта · не надевали"),
+            ScarfResult.StayedAway=>BiographyText("Stayed home","Остался дома"),
+            _=>BiographyText("Packed","Взяли с собой")
+        };
+        var condition=scarf.End is { Result:ScarfResult.Worn } end ? $"{scarf.Before} → {end.After}" : $"{scarf.Before}";
+        return BiographyText($"Scarf {serial} · {state} · condition {condition}/100",
+            $"Шарф {serial} · {state} · состояние {condition}/100");
+    }
+
+    private void ScarfPacking(VBoxContainer paper, Fixture game, PersonalTrip ticket)
+    {
+        if (ticket.Scarf is { } packed)
+        {
+            OverviewLabel(paper,ScarfReceipt(packed),18,Ink).Name="scarf-packed";
+            return;
+        }
+        var options=_simulator.ScarfOffers(game.Id);
+        if (options.Count==0) return;
+        Rule(paper,RuleInk,1);
+        var line=new HBoxContainer();
+        paper.AddChild(line);
+        var menu=StudyOptions(line,"scarf-choice",BiographyText("Your scarves","Ваши шарфы"),
+            options.Select(o=>_world.GoodsRuns.First(j=>j.Id==o.Run).Proof.Caption+
+                $" · {PaperNumber(o.Item)} · {o.Condition}/100").ToArray());
+        var pack=AddButton(line,BiographyText("Take scarf","Взять шарф"),()=>RunCareerAction(()=>
+        {
+            var offer=options[menu.Selected];
+            _simulator.PackScarf(offer);
+            _personalFixture=game.Id;
+            return ScarfReceipt(offer.Scarf);
+        },"post-"+game.Id.Value));
+        pack.AutowrapMode=TextServer.AutowrapMode.Off;
+        pack.Name="scarf-pack";
+        OverviewLabel(paper,BiographyText("Reserved until the match. Wear on entry only · 10 points, 15 in rain.",
+            "До матча шарф будет занят. Износ при посещении · 10 пунктов, в дождь 15."),17,MutedInk);
     }
 
     private string IntervalText(IntervalResult result) => result switch

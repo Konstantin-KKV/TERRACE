@@ -299,7 +299,15 @@ public partial class MainScene
                     }
                     else
                     {
-                        details.Text = T("Original condition. The print and your receipt stay in this collection.",
+                        if (job.Proof.Kind == GoodsKind.Scarf && job.Sale is { } sold &&
+                            _world.Career is { } buyer && buyer.CharacterId==sold.Buyer)
+                        {
+                            int left=ScarfTrip.Condition(buyer,sold.Item);
+                            int count=buyer.Trips.Count(t=>t.Scarf is { End.Result:ScarfResult.Worn } cloth && cloth.Item==sold.Item);
+                            details.Text=T($"Condition {left}/100 · worn to {count} matches · r{job.Proof.Revision}",
+                                $"Состояние {left}/100 · матчей с шарфом {count} · версия {job.Proof.Revision}");
+                        }
+                        else details.Text = T("Original condition. The print and your receipt stay in this collection.",
                             "Состояние при выдаче. Вещь и чек останутся в личной коллекции.");
                         summary.Text = T("In your collection","В вашей коллекции");
                     }

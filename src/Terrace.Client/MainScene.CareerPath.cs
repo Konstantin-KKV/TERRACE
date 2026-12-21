@@ -510,6 +510,17 @@ public partial class MainScene
                     if (plan.Result == null) Link("day", "Plan for this day", "План на этот день");
                 }
             }
+            if (entry.Trip is { Scarf:{ } scarf } garment && (entry.Id==garment.OutcomeId || entry.Id==garment.BookedId))
+            {
+                var job=_world.GoodsRuns.First(g=>g.Id==scarf.Run);
+                var sample=new Control { Name="scarf-proof", CustomMinimumSize=new Vector2(0,148),
+                    MouseFilter=MouseFilterEnum.Ignore, AccessibilityName=GoodsLabel(job) };
+                sample.SetMeta("serial",scarf.Item.ToString());
+                sample.SetMeta("revision",scarf.Revision);
+                sample.Draw+=()=>PaintGoods(sample,job.Proof,job.Rate);
+                note.AddChild(sample);
+                OverviewLabel(note,ScarfReceipt(scarf),18,Burgundy).Name="scarf-worn";
+            }
             if (entry.Event?.Type == IntervalMeeting.Settlement && entry.Trip?.Interval?.End is { } interval)
                 OverviewLabel(note,IntervalText(interval.Result),19,Burgundy).Name="interval-outcome";
             if (entry.Event?.Type is not (IntervalMeeting.Settlement or IntervalMeeting.Invitation) &&
