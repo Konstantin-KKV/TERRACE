@@ -767,3 +767,5 @@ V213 reconciled drawing histories to actual visible outcomes and inventory. Keep
 V214 verifies selected layer appearance, saved ink and real paid rehearsal geometry. The compact view still needs production readiness within reach.
 
 V215 repairs a shared-bearer conflict without changing ticket or stock records. Continue workshop palette and template work.
+
+V216 closes named colour and coverage transfer including a regional collision. Keep original template sources independently traceable.

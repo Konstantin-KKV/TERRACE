@@ -661,3 +661,7 @@ The registers have 169 implemented (104 scoped passes and 65 to recheck), 558 pa
 ## Through 86cabf0
 
 306 implemented (277 scoped passes and 29 to recheck), 483 partial and one blocked. Named shared flag bearer verified in complete and partial displays. Next protect reusable inks and expand editable templates.
+
+## Through d00b1c0
+
+307 implemented (278 scoped passes and 29 to recheck), 482 partial and one blocked. Tested preset transfer against registered motifs and plain designs. Next original layered templates and production timing.

@@ -1,0 +1,6 @@
+
+# V216 · Transfer a named palette without erasing a local plate
+
+The existing saved-layer library combines named colours, optional second ink and coverage. A one-colour recipe keeps the target accent. On a registered motif that could turn both inks into the same colour, preventing a later save. Resolve this at the existing WorkshopInk boundary. Decline the entire change, including coverage, show the bilingual reason and reject stale callbacks. Plain cards and flags may still be monochrome. No ownership changes.
+
+Debug build clean. Twelve focused tests in WorkshopInk, SymbolRegistry and WorkshopProject include the collision on a paid drawing. Nineteen observer tests. Run tools/qa/phase8_native.py --only motifinks, then phase8_presets_route.gd and phase8_stencils_route.gd in isolated RU 1280×720 and EN 1920×1080 profiles. Six native passes. Check the refused and allowed inks, undo and redo, original paid plate, same source and unchanged transactions. The successful reusable swatch control recalculated the materials quote from 38 to 30. Evidence in paired325 and studio409 under Local-TERRACE/p8. The stored observer index now covers 702 case/language records with 5182 images across builds.

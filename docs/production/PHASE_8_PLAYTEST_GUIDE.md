@@ -620,3 +620,7 @@ Switch the lower word to PT Serif, undo and redo. Compare the selected thumbnail
 ### Follow the pole
 
 Book a two metre hand flag and a two-person display at home. Compare entrance, deployment and play, then reload the same game and verify that the banner condition is unchanged.
+
+### Reuse a palette
+
+Name two different colours, save, then select a local motif. A palette that erases its second colour explains the conflict before apply. Try the second recipe, undo, redo and reopen the saved work.
