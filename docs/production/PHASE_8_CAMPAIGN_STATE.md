@@ -629,3 +629,7 @@ The registers have 169 implemented (104 scoped passes and 65 to recheck), 558 pa
 ## Through d1b08be
 
 298 implemented (260 scoped passes and 38 to recheck), 491 partial and one blocked. Three real-time trials and five live resize transitions passed. Next check all six plates and the journal soundtrack.
+
+## Through 95aef08
+
+299 implemented (262 scoped passes and 37 to recheck), 490 partial and one blocked. 36 final venue samples and two restored print journeys. Next verify actual recorded song selection, silence and stop behavior.

@@ -588,3 +588,7 @@ Make a 2 × 1 painted piece. On a confirmed home plan choose the flag action. Ch
 ### Live frame check
 
 Follow the V208a report. Keep resize stimuli and offline capture outside live frame timing. Verify the paid design and holder positions after each run.
+
+### Empty stands
+
+Turn off the public overlay. Check all six venues at zero occupancy. Inspect each lower bank and upper tier for baked spectators, then compare five and 1,008 projected figures. Reset the proof and replay the booked print.

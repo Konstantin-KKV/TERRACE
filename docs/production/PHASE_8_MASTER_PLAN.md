@@ -751,3 +751,5 @@ V206 binds paid pieces to their patterns without changing the historical shelf. 
 V207 covers P8-218 on home and away dates. The ten physical production rows have scoped pilot evidence. Next verify dynamic plates and listener context in the existing renderer.
 
 V208a re-establishes the combined stand reference and includes 1440p resizing on the Intel host. Retain independent hardware and listening checks.
+
+V208b restricts live occupancy to six verified banks. Revisit new artwork only after an empty, small and dense projection review.
