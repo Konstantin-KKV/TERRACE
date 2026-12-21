@@ -210,7 +210,8 @@ public sealed partial class JsonCampaignStore
     internal const int SeriesVersion = 181;
     internal const int StandPressVersion = 182;
     internal const int CivicPlaceVersion = 183;
-    public const int CurrentFormatVersion = CivicPlaceVersion;
+    internal const int ShirtSupplyVersion = 184;
+    public const int CurrentFormatVersion = ShirtSupplyVersion;
 
     private static bool UsesTypefaces(WorldState world) => world.StandDesigns.Any(d =>
         d.Revisions.Any(r => r.Layers.Any(l => l.Typeface != StandTypeface.Campaign)));
@@ -227,6 +228,7 @@ public sealed partial class JsonCampaignStore
     // old saves use the lowest compatible schema until new evidence is recorded.
     private static int RequiredFormat(WorldState world)
     {
+        if (world.Career?.ShirtTransfers?.Any(t => t.Comparison != null) == true) return ShirtSupplyVersion;
         if (world.Career?.CityVisits?.Any(v => CivicPlace.For(v.Activity) != null) == true) return CivicPlaceVersion;
         if (world.Career?.Press?.Publication?.Any(e => e.Contract?.Supplier == PrintSupplier.StandPress) == true) return StandPressVersion;
         if (world.Career?.Press?.Publication?.Any(e => e.Series != null) == true) return SeriesVersion;

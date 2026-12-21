@@ -10,7 +10,7 @@ public sealed partial class JsonCampaignStore
         var notes=world.History.Where(h=>h.Type==ShirtTransfer.Evidence).ToArray();
         if (world.Career is not {ShirtTransfers:{ } list} career)
         {
-            if (version==ResaleVersion || cash.Length+notes.Length!=0)
+            if (version is ResaleVersion or ShirtSupplyVersion || cash.Length+notes.Length!=0)
                 throw new InvalidDataException("A second-hand payment needs a title transfer.");
             return;
         }
@@ -23,6 +23,7 @@ public sealed partial class JsonCampaignStore
         var sold=new HashSet<Guid>();
         var title=career.ShirtSlips.Where(s=>s.Action==ShirtAction.Purchase).ToDictionary(s=>s.Record);
         var checks=career.ShirtSlips.Where(s=>s.Action==ShirtAction.Trace).ToDictionary(s=>s.Record);
+        bool indexed=false;
         for (int i=0;i<list.Count;++i)
         {
             var sale=list[i];
@@ -40,8 +41,19 @@ public sealed partial class JsonCampaignStore
             var ticket=tickets[purchase.Ticket];
             var last=career.Charity?.Auctions.FindLast(a=>a.Stub.Id==ticket.Id && a.Ends()<=sale.On)?.Result;
             var book=TurnstileBook.At(world,career,sale.On,list.Take(i));
+            // Older full-price receipts can precede the first indexed intake.
+            // Recompute only from earlier records. A later sale cannot reprice this one.
+            var price=ShirtTransfer.Price(purchase.Piece,sale.On,check.Document,ticket,last);
+            if (sale.Comparison!=null || indexed)
+            {
+                var shelf=ShirtShelf.At(purchase.Piece,sale.On,list.Take(i),title);
+                if (version<ShirtSupplyVersion || sale.Comparison!=shelf.Reference)
+                    throw new InvalidDataException("A comparable shirt needs its earlier dealer receipt.");
+                price=shelf.Offer(price);
+                indexed=true;
+            }
             if (last?.Record!=sale.Auction || sale.Paid<=0 || sale.Paid>book.Cash || book.Cash!=sale.TillBefore ||
-                sale.Paid!=ShirtTransfer.Price(purchase.Piece,sale.On,check.Document,ticket,last) ||
+                sale.Paid!=price ||
                 sale.Credit==Guid.Empty || debits[sale.Credit].Count()!=1 ||
                 debits[check.Debit].Single()>=debits[sale.Credit].Single() ||
                 debits[purchase.Debit].Single()>=debits[sale.Credit].Single() ||
@@ -49,5 +61,7 @@ public sealed partial class JsonCampaignStore
                     career.CharacterId.Value.ToString(),"Personal: "+ShirtTransfer.Income))
                 throw new InvalidDataException("Second-hand price, till or personal credit does not match.");
         }
+        if (version==ShirtSupplyVersion && !indexed)
+            throw new InvalidDataException("This format requires a comparable garment.");
     }
 }

@@ -8,7 +8,15 @@ public sealed record ShirtInspection(TicketStub Ticket, ShirtPiece Piece, DateOn
     ShirtSlip? Purchase, StubSettlement? Market, decimal Balance, int Hours, ShirtBlock? Counter)
 {
     public ShirtFinding Finding => Piece.Assess(Trace?.Document);
-    public (int Low,int High) Guide => Piece.Guide(On,Trace?.Document,Ticket.Decisive,Market);
+    public ShirtShelf Shelf { get; init; } = ShirtShelf.Clear;
+    public (int Low,int High) Guide
+    {
+        get
+        {
+            var (low,high)=Piece.Guide(On,Trace?.Document,Ticket.Decisive,Market);
+            return (Shelf.Guide(low),Shelf.Guide(high));
+        }
+    }
     public ShirtTransfer? Transfer { get; init; }
     public CharacterId? Owner => Transfer==null ? Purchase?.Customer : null;
 
@@ -41,7 +49,12 @@ public sealed partial class CampaignSimulator
             career.ShirtSlips?.Find(s => s.Piece.Serial == piece.Serial && s.Action == action);
         var result = career.Charity?.Auctions.FindLast(a => a.Stub.Id == ticket && a.Result != null)?.Result;
         return new(stamp,piece,today,Slip(ShirtAction.Trace),Slip(ShirtAction.Purchase),result,
-            _world.PersonalBalance(career.CharacterId),PersonalFreeHours(today),counter) {Transfer=career.Transferred(piece.Serial)};
+            _world.PersonalBalance(career.CharacterId),PersonalFreeHours(today),counter)
+        {
+            Transfer=career.Transferred(piece.Serial),
+            Shelf=career.ShirtTransfers is {Count:>0} transfers ? ShirtShelf.At(piece,today,transfers,
+                career.ShirtSlips!.Where(s=>s.Action==ShirtAction.Purchase).ToDictionary(s=>s.Record)) : ShirtShelf.Clear
+        };
     }
 
     public ShirtSlip ConfirmShirt(ShirtInspection reviewed, ShirtAction action)

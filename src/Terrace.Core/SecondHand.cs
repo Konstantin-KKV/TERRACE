@@ -39,9 +39,34 @@ public sealed record TurnstileBook(int Gates,int Margin,int Space,int Outlay,int
     }
 }
 
+// Only a completed transfer to this counter occupies a place. A player's
+// own purchase, guide lookup or failed offer never changes the buying price.
+public sealed record ShirtShelf(int Recent,EventId? Reference,DateOnly? ReviewOn)
+{
+    public const int Window=90;
+    public static readonly ShirtShelf Clear = new(0,null,null);
+    public static ShirtShelf At(ShirtPiece item,DateOnly on,IEnumerable<ShirtTransfer> transfers,
+        IReadOnlyDictionary<EventId,ShirtSlip> titles)
+    {
+        var same=transfers.Where(t=>t.Serial!=item.Serial && t.On<=on && on.DayNumber-t.On.DayNumber<Window &&
+            titles.TryGetValue(t.Purchase,out var title) && title.Piece.Claim==item.Claim)
+            .OrderBy(t=>t.On).ToArray();
+        if (same.Length==0) return Clear;
+        var expires=same[0].On.DayNumber+Window;
+        return new(same.Length,same[^1].Receipt,
+            expires<=DateOnly.MaxValue.DayNumber ? DateOnly.FromDayNumber(expires) : null);
+    }
+
+    public int Guide(int price)=>Recent==0 || price<=0 ? price : Math.Max(1,price*(Recent==1 ? 3 : 2)/4);
+    public int Offer(int price)=>Recent>=2 ? 0 : Guide(price);
+}
+
 public sealed record ShirtTransfer(Guid Serial,EventId Purchase,EventId Search,DateOnly On,int Paid,
     int TillBefore,EventId? Auction,Guid Credit,EventId Receipt)
 {
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)]
+    public EventId? Comparison { get; init; }
+
     public const string Evidence="ShirtTransferredToDealer", Income="Second-hand shirt sale";
     public static int Price(ShirtPiece item,DateOnly day,ShirtDocument document,TicketStub ticket,StubSettlement? market)
     {
@@ -55,9 +80,11 @@ public sealed record ShirtTransfer(Guid Serial,EventId Purchase,EventId Search,D
         };
     }
 
-    public string Text()=>FormattableString.Invariant($"Turnstile · {Serial:N} · {TillBefore} - {Paid} · 1 h");
+    public string Text()=>FormattableString.Invariant($"Turnstile · {Serial:N} · {TillBefore} - {Paid} · 1 h")+
+        (Comparison is { } prior ? $" · 90d / {prior.Value:N}" : "");
     public Guid[] References(CharacterId owner)=>[owner.Value,Serial,Purchase.Value,Search.Value,Credit,
-        ..Auction.HasValue ? new[]{Auction.Value.Value} : []];
+        ..Auction.HasValue ? new[]{Auction.Value.Value} : [],
+        ..Comparison.HasValue ? new[]{Comparison.Value.Value} : []];
 }
 
 public sealed partial record PersonalCareer

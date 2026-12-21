@@ -151,6 +151,27 @@ public partial class MainScene
         OverviewLabel(file,item.Market == null ? BiographyText("No ticket auction result yet.","Итога торгов за билет пока нет.")
             : item.Market.Buyer == null ? BiographyText("Less interest. Ticket unsold.","Спрос ниже. Билет не продан.")
             : BiographyText("More interest. Ticket sold for ","Спрос выше. Билет продан за ") + Money(item.Market.Amount),17,MutedInk);
+        if (item.Transfer == null && item.Shelf.Recent > 0)
+        {
+            var count = item.Shelf.Recent;
+            var reset = item.Shelf.ReviewOn is { } day
+                ? BiographyText("   ·   Review from ","   ·   Пересмотр с ")+MatchDate(day) : "";
+            var note = OverviewLabel(file,BiographyText(
+                $"Bought in this category in 90 days · {count}. ",
+                $"Куплено в этой категории за 90 дней · {count}. ")+
+                (count == 1 ? BiographyText("Lower estimate for a similar item.","Похожую вещь оценивают ниже.")
+                    : BiographyText("No more space on the rack.","На полке нет места."))+reset,17,Burgundy);
+            note.Name = "shirt-supply";
+            note.SetMeta("recent",count);
+            if (item.Trace?.Document is { } doc)
+            {
+                var normal = ShirtTransfer.Price(piece,item.On,doc,ticket,item.Market);
+                note.SetMeta("normal",normal);
+                if (normal > 0 && count == 1 && _simulator.ShirtOffer(ticket.Id,piece.Claim) is { Reason:null } bid)
+                    note.Text += BiographyText("   ·   Offer with and without stock ","   ·   Выкуп сейчас и без запаса ")+
+                        Money(bid.Price)+" / "+Money(normal);
+            }
+        }
         if (item.Finding == ShirtFinding.Contradicted)
             OverviewLabel(file,item.Owner == null
                 ? BiographyText("Listing withdrawn.","Продавец снял вещь с продажи.")
@@ -192,6 +213,15 @@ public partial class MainScene
         Rule(file,RuleInk,1);
         if (item.Transfer is { } past)
         {
+            if (past.Comparison is { } source && _world.Career?.ShirtTransfers?.Find(t=>t.Receipt==source) is { } prior)
+            {
+                var note = OverviewLabel(file,T("Previous intake in this category · ","Прежняя покупка в этой категории · ")+
+                    LongDate(prior.On)+T("   /   Reduced offer","   /   Сниженная цена выкупа"),17,Burgundy);
+                note.Name = "shirt-comparable";
+                note.SetMeta("prior",source.Value.ToString("D"));
+                RoomLink(file,T("Earlier receipt · ","Прежний чек · ")+prior.Serial.ToString("N")[..8].ToUpperInvariant(),
+                    ()=>SectionJournal(source)).Name="shirt-prior-sale";
+            }
             RoomLink(file,SaleTitle(past)+"   /   +"+Money(past.Paid),()=>SectionJournal(past.Receipt))
                 .Name="shirt-sale-source";
             return;
@@ -212,6 +242,8 @@ public partial class MainScene
                 ResaleBlock.Unchecked=>T("A register search is required before resale.","Перед продажей нужен поиск по реестру."),
                 ResaleBlock.Contradicted=>T("Conflicting paperwork. No offer.","Документы расходятся. Приёма нет."),
                 ResaleBlock.Local=>T("Only in person in the club’s city.","Только лично в городе клуба."),
+                ResaleBlock.Stocked=>T("Two similar shirts already accepted. Keep it or return after review.",
+                    "Две похожие футболки уже приняли. Оставьте вещь у себя или вернитесь после пересмотра."),
                 ResaleBlock.Booked=>T("Today’s intake is full.","Сегодня больше не принимают."),
                 ResaleBlock.Closed=>T("The table is closed today.","Сегодня прилавок закрыт."),
                 ResaleBlock.NoHour=>T("You need a free hour.","Нужен свободный час."),
@@ -232,6 +264,12 @@ public partial class MainScene
             review.Show();
             OverviewLabel(review,T("The shop takes the shirt. Your match admission and old receipts remain in the journal.",
                 "Футболка перейдёт магазину. В дневнике останутся посещение и прежние чеки."),17,Ink);
+            var total = item.Piece.Ask + ShirtPiece.ResearchFee;
+            var net = offer.Price-total;
+            var difference = PrintLine(review,T("Net after purchase and search","Итог с учётом покупки и проверки"),
+                (net>0?"+":"")+Money(net));
+            difference.Name = "shirt-net";
+            difference.SetMeta("net",net);
             PrintLine(review,T("After sale","После продажи"),Money(item.Balance+offer.Price));
             var buttons=Columns(review,8);
             var cancel=RoomLink(buttons,T("Keep it","Оставить себе"),()=>
