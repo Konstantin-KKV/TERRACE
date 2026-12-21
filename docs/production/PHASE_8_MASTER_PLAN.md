@@ -789,3 +789,5 @@ V224 accepts P8-279 for the independent artist path. Next separate other issuers
 V225 accepts P8-261 for the pilot cloth, cards and mosaic editors. Keep physical cuts on existing inventory, venue-aware placement in the sector editor.
 
 V226 closes P8-262 in the pilot lower and centre sectors. Wider venue layouts must declare separate real profiles.
+
+V227 preserves P8-223 while grounding flat card bays. Keep holder identity and camera projections separate from decorative crowd counts.

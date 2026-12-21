@@ -664,3 +664,7 @@ Compare a painted horizontal strip with a vertical drop. Check cost and hands at
 ### Grid limits
 
 Toggle the sector description, safe area and grid separately. Move a wide cut from the centre section to the smaller lower block. Try to order it off the right edge, then align it to fit and save. Check the original physical sheet and inspect the second sector with and without a fit.
+
+### Card anchors
+
+Compare two separated flat runs to the centred sparse visitor cut. Look for actual occupied grips and empty gaps. Replay a hand flag before and after the main display and check that no card line persists.
