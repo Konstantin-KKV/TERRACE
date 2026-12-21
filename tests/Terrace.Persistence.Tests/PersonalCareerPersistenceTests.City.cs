@@ -209,6 +209,27 @@ public sealed partial class PersonalCareerPersistenceTests
     }
 
     [Fact]
+    public void Atlas_only_lists_resident_groups_without_opening_the_personal_journal()
+    {
+        var world = CampaignFactory.CreateNewCampaign();
+        var sim = new CampaignSimulator(world);
+        Assert.Empty(sim.LocalHosts("Moscow"));
+        sim.BeginPersonalCareer(Nikita);
+        var hosts = sim.LocalHosts("Moscow");
+        Assert.Equal(2,hosts.Count);
+        sim.SetPersonalMode(false);
+        var before = (world.IdentifierSequence,world.CurrentDate,world.SelectedOrganizationId,world.PersonalBalance(Nikita));
+        Assert.Empty(sim.LocalHosts("Kazan"));
+        Assert.Equal(hosts,sim.LocalHosts("Moscow"));
+        Assert.Throws<InvalidOperationException>(() => sim.CityCalendar(hosts[0].Id));
+        Assert.False(world.Career!.IsPersonalMode);
+        Assert.Equal(before,(world.IdentifierSequence,world.CurrentDate,world.SelectedOrganizationId,world.PersonalBalance(Nikita)));
+        world.Characters[Nikita] = world.Characters[Nikita] with { Locality="Kazan" };
+        Assert.Empty(sim.LocalHosts("Moscow"));
+        Assert.Empty(sim.LocalHosts("Kazan"));
+    }
+
+    [Fact]
     public void City_alternatives_find_another_room_today_but_only_entry_spends_the_fee()
     {
         var world = CampaignFactory.CreateNewCampaign();

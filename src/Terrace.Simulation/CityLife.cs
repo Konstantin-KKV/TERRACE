@@ -15,6 +15,14 @@ public sealed record CitySession(DateOnly Day,CityActivity Activity,Organization
 
 public sealed partial class CampaignSimulator
 {
+    /// <summary>The atlas may list hosts without opening the personal journal.
+    /// No access to meetings, receipts or private plans is granted in group mode.</summary>
+    public IReadOnlyList<Organization> LocalHosts(string town)
+    {
+        if (_world.Career is not { } career || LocalityOf(GetCharacter(career.CharacterId)) != town) return [];
+        return OrganizationsOf(career).Where(group => LocalityOf(group) == town && !_world.IsDissolved(group.Id)).ToList();
+    }
+
     /// <summary>A dated preview, never a reservation. The door rechecks the whole offer.</summary>
     public IReadOnlyList<CitySession> CityCalendar(OrganizationId group,int days = 7)
     {
@@ -42,8 +50,7 @@ public sealed partial class CampaignSimulator
         if (session.Block is not (CityBlock.Full or CityBlock.Reserved or CityBlock.Renovation or
             CityBlock.Fixture or CityBlock.NoHost)) return [];
 
-        var hosts = CareerOrganizations().Where(o => LocalityOf(o) == session.City && !_world.IsDissolved(o.Id) &&
-            (session.Activity != CityActivity.Exhibition || o.Id == session.Group))
+        var hosts = LocalHosts(session.City).Where(o => session.Activity != CityActivity.Exhibition || o.Id == session.Group)
             .OrderByDescending(o => o.Id == session.Group).ToArray();
         // A passing lesson requires the actual two speakers and their handout.
         // Ordinary Saturday training is never a substitute for that commitment.

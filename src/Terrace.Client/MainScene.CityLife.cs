@@ -423,7 +423,7 @@ public partial class MainScene
             return;
         }
         var city = supporter.Locality ?? _world.Clubs[supporter.ClubAffinity].City;
-        var hosts = _simulator.CareerOrganizations().Where(o => _simulator.LocalityOf(o) == city && !_world.IsDissolved(o.Id)).ToList();
+        var hosts = _simulator.LocalHosts(city).ToList();
         var spread = Columns(page,9);
         var calendar = DocumentSurface(spread,"document",Sheet,1,16,14);
         var desk = DocumentSurface(spread,"fanzine",Newsprint,1.53f,17,14);
@@ -483,19 +483,29 @@ public partial class MainScene
                 ReadPaper(_journalDesk,"city-life");
             };
             var dates = _simulator.CityCalendar(owner.Id,14).Where(d => _townFilter == null || d.Activity == _townFilter).ToList();
+            var allDates = dates.ToArray();
+            var seek = Columns(calendar,8);
+            var search = new LineEdit
+            {
+                Name = "city-search", ClearButtonEnabled = true, MaxLength = 90,
+                PlaceholderText = BiographyText("Place, host, date or club","Место, ведущий, дата или клуб"),
+                SizeFlagsHorizontal = SizeFlags.ExpandFill
+            };
+            search.AccessibilityName = search.PlaceholderText;
+            seek.AddChild(search);
+            var available = new CheckButton { Name = "city-open-only",
+                Text = BiographyText("Open dates","Есть места") };
+            available.TooltipText = BiographyText("Hide unavailable meetings. Fixtures are listed separately.",
+                "Скрыть недоступные встречи. Матчи показаны отдельно.");
+            seek.AddChild(available);
             var list = NewList(Math.Max(92,dates.Count * 39 + 10));
             StyleRegisterIndex(list);
             list.Name = "city-calendar";
             calendar.AddChild(list);
             string SessionName(CitySession session) => OralLeaf.Thursday(session.Activity,session.Day)
                 ? BiographyText("Two calls for a pass","Как попросить пас") : ActivityTitle(session.Activity);
-            foreach (var row in dates)
-            {
-                string status = row.Day == _world.CurrentDate ? BiographyText("TODAY","СЕГОДНЯ") : row.Day.ToString("dd.MM",UiCulture);
-                var line = status + "    /    " + SessionName(row);
-                var item = list.AddItem(line);
-                list.SetItemTooltip(item,line + "  ·  " + (row.Block is { } why ? CityReason(why) : FiledPlace(row.Place)));
-            }
+            var matches = new VBoxContainer { Name = "city-fixtures" };
+            calendar.AddChild(matches);
             OverviewLabel(calendar,BiographyText("Next two weeks. Seats and costs are checked again at the door.",
                 "Ближайшие две недели. Места и стоимость проверяем в день встречи."),17,MutedInk);
             void Show(int index,CharacterId? preferred = null)
@@ -643,23 +653,81 @@ public partial class MainScene
                         }
                     }
                 }
-                if (_simulator.UpcomingPersonalFixtures().FirstOrDefault() is { } game &&
-                    game.Date.DayNumber - _world.CurrentDate.DayNumber < 14)
-                    SeasonLink(desk,MatchDate(game.Date) + "   /   " + FixtureLabel(game),"city-next-match",() =>
-                    {
-                        _personalFixture = game.Id;
-                        CloseReading();
-                        RefreshPersonalCareer();
-                        ReadPaper(_journalDesk,"day");
-                    });
             }
-            if (dates.Count > 0)
+
+            // Search the current fortnight in memory. Selecting an alternative or
+            // opening a fixture always leads to a fresh quote on the destination.
+            var fixtures = _simulator.UpcomingPersonalFixtures()
+                .Where(game => game.Date.DayNumber - _world.CurrentDate.DayNumber is >= 0 and < 14).ToList();
+            var linksByDate = fixtures.Select((game,index) =>
             {
+                var caption = game.Date.ToString("dd.MM",UiCulture) + "   /   " + FixtureLabel(game);
+                var key = index == 0 ? "city-next-match" : "city-match-" + index;
+                var link = SeasonLink(matches,caption,key,() =>
+                {
+                    _personalFixture = game.Id;
+                    CloseReading();
+                    RefreshPersonalCareer();
+                    ReadPaper(_journalDesk,"day");
+                });
+                link.Alignment = HorizontalAlignment.Left;
+                link.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+                return (link, words:caption+" "+MatchDate(game.Date));
+            }).ToArray();
+            CitySession shown = null;
+            list.ItemSelected += n =>
+            {
+                shown = dates[(int)n];
+                _visitDate = shown.Day;
+                Show((int)n);
+            };
+            void Narrow()
+            {
+                string query = search.Text.Trim();
+                bool Match(string value) => value.Contains(query,StringComparison.OrdinalIgnoreCase);
+                foreach (var (link,words) in linksByDate) link.Visible = Match(words);
+                matches.Visible = linksByDate.Any(pair => pair.link.Visible);
+                list.Clear();
+                dates.Clear();
+                foreach (var row in allDates)
+                {
+                    if (available.ButtonPressed && row.Block != null) continue;
+                    string digits = row.Day.ToString("dd.MM",UiCulture);
+                    string status = row.Day == _world.CurrentDate ? BiographyText("TODAY","СЕГОДНЯ") : digits;
+                    var line = status + "    /    " + SessionName(row);
+                    string place = FiledPlace(row.Place);
+                    string host = row.Host is { } id ? _world.Characters[id].Name : "";
+                    var notes = row.Block is { } why ? CityReason(why) : place+"   /   "+host;
+                    if (!Match($"{line} {digits} {LongDate(row.Day)} {place} {host} {notes}")) continue;
+                    dates.Add(row);
+                    var item = list.AddItem(line);
+                    list.SetItemTooltip(item,line + "  ·  " + notes);
+                }
+                list.Visible = dates.Count > 0;
+                if (dates.Count == 0)
+                {
+                    shown = null;
+                    ClearChildren(desk);
+                    var hint = matches.Visible
+                        ? BiographyText("A club fixture matches. Open its date to plan attendance.",
+                            "Найден матч клуба. Откройте дату, чтобы спланировать посещение.")
+                        : BiographyText("No meetings match these filters in the next two weeks. Try another date or group.",
+                            "За ближайшие две недели подходящих встреч нет. Попробуйте другую дату или группу.");
+                    EditorialLabel(desk,hint,24,Ink).Name = "city-no-results";
+                    return;
+                }
+                list.CustomMinimumSize = new Vector2(list.CustomMinimumSize.X, Math.Max(58,dates.Count * 39 + 10));
                 int selected = Math.Max(0,dates.FindIndex(d => d.Day == _visitDate));
-                list.ItemSelected += n => { _visitDate = dates[(int)n].Day; Show((int)n); };
                 list.Select(selected);
-                Show(selected);
+                if (shown != dates[selected])
+                {
+                    shown = dates[selected];
+                    Show(selected);
+                }
             }
+            search.TextChanged += _ => Narrow();
+            available.Toggled += _ => Narrow();
+            Narrow();
         }
         if (career.CityVisits is not { Count: > 0 } visits) return;
         Rule(calendar,Ink,2);

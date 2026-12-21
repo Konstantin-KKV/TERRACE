@@ -18,10 +18,14 @@ public sealed partial class CampaignSimulator
 
     public IReadOnlyList<Organization> CareerOrganizations()
     {
-        var career = ActiveCareer();
+        return OrganizationsOf(ActiveCareer()).ToList();
+    }
+
+    private IEnumerable<Organization> OrganizationsOf(PersonalCareer career)
+    {
         var club = _world.PrimaryClub(career.CharacterId);
         return _world.Organizations.Values.Where(item => item.ClubId == club)
-            .OrderBy(item => item.Name, StringComparer.Ordinal).ThenBy(item => item.Id.Value).ToList();
+            .OrderBy(item => item.Name, StringComparer.Ordinal).ThenBy(item => item.Id.Value);
     }
 
     public IReadOnlyList<CareerChoice> PersonalProgressionChoices(OrganizationId id)

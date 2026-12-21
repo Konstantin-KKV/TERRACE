@@ -180,6 +180,7 @@ public partial class MainScene
         // controls on return. Merely looking at the journal leaves the group view intact.
         if (_groupBoundAsObserver && _world.Career?.IsPersonalMode != true) RefreshAll();
         else RefreshPersonalCareer();
+        RefreshAtlasMeetings();
         _campaignScroll.ScrollVertical = 0;
         if (!_careerPanel.Visible) return;
         if (_world.Career is null) FocusFirstIn(_careerMode);

@@ -21,6 +21,7 @@ public partial class MainScene
     private VBoxContainer _atlasSide;
     private VBoxContainer _atlasDepartures;
     private Label _atlasCityTitle = null!;
+    private Button _atlasCityLife;
     private Label _atlasHomeMark = null!;
     private VBoxContainer _atlasFacts = null!;
     private VBoxContainer _atlasTrips = null!;
@@ -163,6 +164,13 @@ public partial class MainScene
         directory.AddChild(_atlasDirectory);
         _atlasCityTitle = EditorialLabel(sheet, string.Empty, 34, Ink);
         _atlasCityTitle.Name = "world-atlas-city-title";
+        _atlasCityLife = RoomLink(sheet,BiographyText("Personal career · Local meetings",
+            "Личная карьера · Встречи в городе"),OpenAtlasMeetings);
+        _atlasCityLife.Name = "atlas-city-life";
+        _atlasCityLife.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+        _atlasCityLife.Alignment = HorizontalAlignment.Left;
+        _atlasCityLife.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+        _atlasCityLife.Hide();
         _atlasRegistration = OverviewLabel(sheet, string.Empty, 17, Ink);
         _atlasRegistration.Name = "atlas-registration";
         _atlasRegistration.Hide();
@@ -370,6 +378,30 @@ public partial class MainScene
         ShowAtlasCity();
     }
 
+    private void RefreshAtlasMeetings()
+    {
+        if (_atlasCityLife == null) return;
+        _atlasCityLife.Hide();
+        if (_world.Career is not { IsPersonalMode: false } || _atlasCity == null) return;
+        var hosts = _simulator.LocalHosts(_atlasCity);
+        _atlasCityLife.Visible = hosts.Count > 0;
+        _atlasCityLife.TooltipText = string.Join("\n",hosts.Select(host => host.Name));
+    }
+
+    private void OpenAtlasMeetings()
+    {
+        if (_world.Career is not { IsPersonalMode: false } career || _atlasCity == null) return;
+        var hosts = _simulator.LocalHosts(_atlasCity);
+        if (hosts.Count == 0) return;
+        var last = career.CityVisits?.LastOrDefault(visit => visit.On == _world.CurrentDate);
+        _cityHost = (hosts.FirstOrDefault(host => host.Id == last?.Group) ??
+            hosts.FirstOrDefault(host => host.Id == GetSelectedOrganization().Id) ?? hosts[0]).Id;
+        _townFilter = null;
+        _visitDate = null;
+        ToggleCareerMode();
+        OpenPersonalReport(null);
+    }
+
     private void ShowAtlasCity()
     {
         var city = _atlasCities.Concat(_atlasDirectoryCities).FirstOrDefault(item => item.Name == _atlasCity);
@@ -378,7 +410,9 @@ public partial class MainScene
         _atlasHomeMark.Hide();
         _atlasRegistration.Hide();
         _atlasFixtureId = null;
+        _atlasCityLife.Hide();
         if (city is null) return;
+        RefreshAtlasMeetings();
         var foreign = _atlasDirectoryCities.Contains(city);
         _atlasPlot.Visible = _atlasView.Visible = !foreign;
         _atlasLayerLegend.Visible = _atlasPlot.Visible;
