@@ -22,16 +22,17 @@ public partial class StandSectionProof : Control
     };
 
     internal sealed record Sightline(string Key, string English, string Russian, string Digest,
-        float LeftTop, float RightTop, float Top, float LeftBottom, float RightBottom, float Bottom, float Sag = 0);
+        float LeftTop, float RightTop, float Top, float LeftBottom, float RightBottom, float Bottom, float Sag = 0, bool EmptyBank = false);
 
+    // Only the six digest-checked empty banks reviewed in the plate study can host live spectators.
     internal static readonly Sightline[] Venues =
     {
-        new("compact-english", "English ground", "Английский стадион", "2D9851A84163A1051843AB5FC873108B2E9E92F8780732977B309F3ADEBC9284", .266f,.733f,.455f,.236f,.770f,.64f),
-        new("modern-arena", "Modern arena", "Современная арена", "C8A86D4851EB894AD92988A7AE69F6EB240542E72AB70873E2B333EB59F8E581", .324f,.675f,.516f,.284f,.719f,.664f),
-        new("eastern-europe", "Eastern Europe", "Восточная Европа", "EE6A086A2B4618708FE0BCE7D783D64A7117130A8B12650CF43FE12207C84D58", .358f,.648f,.492f,.322f,.689f,.706f),
-        new("balkan-terrace", "Balkan terrace", "Балканская трибуна", "D51247DC368CE0064FC57D31BF4C4643676770C1EAD00969772D72CEB94957D5", .207f,.724f,.417f,.161f,.785f,.68f),
-        new("italian-curved", "Italian curva", "Итальянская курва", "05D4892F028D8D11EC40A14DE7A172BA290C8C636D109628B3B841B4BB86454A", .231f,.771f,.536f,.266f,.737f,.66f,.029f),
-        new("south-american", "South America", "Южная Америка", "1A73660C2B669FFE43F57DB201099F16C89D17729BA021971AC4917B35654D56", .33f,.67f,.505f,.28f,.713f,.685f)
+        new("compact-english", "English ground", "Английский стадион", "2D9851A84163A1051843AB5FC873108B2E9E92F8780732977B309F3ADEBC9284", .266f,.733f,.455f,.236f,.770f,.64f, EmptyBank: true),
+        new("modern-arena", "Modern arena", "Современная арена", "C8A86D4851EB894AD92988A7AE69F6EB240542E72AB70873E2B333EB59F8E581", .324f,.675f,.516f,.284f,.719f,.664f, EmptyBank: true),
+        new("eastern-europe", "Eastern Europe", "Восточная Европа", "EE6A086A2B4618708FE0BCE7D783D64A7117130A8B12650CF43FE12207C84D58", .358f,.648f,.492f,.322f,.689f,.706f, EmptyBank: true),
+        new("balkan-terrace", "Balkan terrace", "Балканская трибуна", "D51247DC368CE0064FC57D31BF4C4643676770C1EAD00969772D72CEB94957D5", .207f,.724f,.417f,.161f,.785f,.68f, EmptyBank: true),
+        new("italian-curved", "Italian curva", "Итальянская курва", "05D4892F028D8D11EC40A14DE7A172BA290C8C636D109628B3B841B4BB86454A", .231f,.771f,.536f,.266f,.737f,.66f,.029f, EmptyBank: true),
+        new("south-american", "South America", "Южная Америка", "1A73660C2B669FFE43F57DB201099F16C89D17729BA021971AC4917B35654D56", .33f,.67f,.505f,.28f,.713f,.685f, EmptyBank: true)
     };
 
     internal Font PrintFont { get; set; }
@@ -505,11 +506,14 @@ public partial class StandSectionProof : Control
 
     internal bool Preview(Sightline view)
     {
+        // A future editorial photograph may still be used by GroundPhoto in the archive.
+        if (view is not { EmptyBank: true }) return false;
         var texture = GroundPhoto(view);
         if (texture is null) return false;
         _view = view;
         _stand = texture;
         SetMeta("preview_venue", view.Key);
+        SetMeta("empty_bank_verified", view.EmptyBank);
         QueueRedraw();
         return true;
     }

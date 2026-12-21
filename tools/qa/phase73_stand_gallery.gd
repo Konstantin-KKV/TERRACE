@@ -22,6 +22,8 @@ func check_camera(proof: Control, expected: int) -> bool:
     await process_frame
     var picker := named("design-venue-preview") as OptionButton
     if not need(picker != null and picker.item_count == 6, "Six workshop plates unavailable"):return false
+    if OS.get_cmdline_user_args().has("--empty-plates"):
+        return await check_empty_plates(proof, picker, expected)
     var original := picker.selected
     var tag := mark_study(proof)
     for i in [0,1,2,3,4,5]:
@@ -43,7 +45,81 @@ func check_camera(proof: Control, expected: int) -> bool:
     tag.queue_free()
     return true
 
+# Inspect the actual six image-backed workshop surfaces at identical settings.
+# The editor has no MatchEnvironment. It may have no background_marks probe at
+# all. Do not report that as a measured zero or infer empty pixels from counters.
+# The plate-empty-* captures also need an independent visual check.
+func check_empty_plates(proof: Control, picker: OptionButton, expected: int) -> bool:
+    if not need(not folder.is_empty() and DisplayServer.get_name() != "headless",
+            "The empty bank study needs a native viewport and a capture directory"): return false
+    var names := ["compact-english", "modern-arena", "eastern-europe", "balkan-terrace", "italian-curved", "south-american"]
+    var previous := picker.selected
+    var previous_plate := str(proof.get_meta("preview_venue", ""))
+    var previous_coverage := float(proof.get_meta("coverage"))
+    var old_fraction := float(proof.get_meta("public_fraction",-1.0))
+    var old_closed := bool(proof.get_meta("public_closed",false))
+    var empty_hashes := {}
+    proof.call("SetLens",0)
+    proof.call("SetWide",true)
+    proof.call("StudyLight",0)
+    proof.call("SetPublicOccupancy",0.0,true)
+    proof.call("PresentAtmosphere",0,0,.46,1.0)
+    for i in names.size():
+        var key: String = names[i]
+        picker.select(i)
+        picker.item_selected.emit(i)
+        if not need(picker.selected == i and not picker.is_item_disabled(i) and
+                proof.get_meta("preview_venue","") == key, "Missing, disabled or substituted plate " + key):return false
+        var pictures := {}
+        for people in [0,5,1008]:
+            var state := "empty" if people == 0 else ("sparse" if people == 5 else "full")
+            var frame_name := "plate-" + state + "-" + key
+            proof.call("Stage",people,0.0,false,0)
+            if not await shot(frame_name,proof,.16):return false
+            if not need(proof.get_meta("empty_bank_verified",false) and proof.get_meta("preview_venue","") == key and proof.get_meta("public_closed",false)
+                    and proof.get_meta("wide_view",false) and proof.get_meta("rendered_people",-1) == people
+                    and proof.get_meta("coverage",-1.0) == 0.0 and proof.get_meta("visible_extent",-1.0) == 0.0,
+                    "Unexpected plate, camera or occupancy on " + frame_name):return false
+            for metric in ["positioned_holders","deployed_cells","visible_gripping_hands","fixed_flag_sockets",
+                    "handheld_flags","suspended_panels","cloth_supports","atmosphere_cues","atmosphere_sources"]:
+                if not need(proof.has_meta(metric) and proof.get_meta(metric) == 0,
+                        "Nonzero or missing " + metric + " on " + frame_name):return false
+            if proof.has_meta("background_marks") and not need(proof.get_meta("background_marks") == 0,
+                    "Public overlay appeared behind " + frame_name):return false
+            if people == 0 and not need(proof.get_meta("atmosphere_flags",-1) == 0 and
+                    proof.get_meta("atmosphere_scarves",-1) == 0, "Empty venue retained flags or scarves: " + key):return false
+            # Exclude the picker, text captions and adjacent editor when comparing the images.
+            var pixels := root.get_texture().get_image()
+            var area := Rect2i(proof.get_global_rect()).intersection(Rect2i(Vector2i.ZERO,pixels.get_size()))
+            var scroll := named("campaign-scroll") as ScrollContainer
+            if scroll != null and scroll.is_ancestor_of(proof):
+                area = area.intersection(Rect2i(scroll.get_global_rect()))
+            area = area.grow_side(SIDE_TOP,-50).grow_side(SIDE_BOTTOM,-42)
+            if not need(area.size.x >= 140 and area.size.y >= 70, "Stand was clipped: " + frame_name):return false
+            var mark := hash(pixels.get_region(area).get_data())
+            if not need(not pictures.has(mark),"Changing turnout did not change stand pixels on " + frame_name):return false
+            pictures[mark] = true
+            if people == 0:
+                if not need(not empty_hashes.has(mark), "Duplicate empty surface for " + key):return false
+                empty_hashes[mark] = true
+            print("PLATE SAMPLE ",key," ",state," people=",people," public=",proof.get_meta("background_marks","no-overlay"),
+                " frame=",area," hash=",mark)
+    picker.select(previous)
+    picker.item_selected.emit(previous)
+    proof.call("SetWide",false)
+    proof.call("SetPublicOccupancy",old_fraction,old_closed)
+    proof.call("PresentAtmosphere",0,0,-1.0,1.0)
+    proof.call("Stage",-1,1.0,false,0)
+    await process_frame
+    await present_frame()
+    if not need(proof.get_meta("preview_venue","") == previous_plate and
+            proof.get_meta("rendered_people",-1) == expected and proof.get_meta("coverage") == previous_coverage,
+            "The plate check did not restore the populated design"):return false
+    print("PLATE STUDY PASS empty=",empty_hashes.size()," sparse=6 full=6 restored=",expected)
+    return true
+
 func profile_stand(stage: Control, people: int, extent: float, label: String) -> bool:
+    if OS.get_cmdline_user_args().has("--empty-plates"):return true
     if people != 1008 or label != "repeat":return true
     var tag := mark_study(stage)
     var old_caption: String = stage.get("PrintCaption")
