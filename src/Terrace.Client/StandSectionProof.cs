@@ -492,8 +492,10 @@ public partial class StandSectionProof : Control
 
     private int _holders;
 
+    private bool _inReview;
     internal Action BeginStandReview()
     {
+        _inReview = true;
         bool wide = _wide;
         int lens = _lens;
         if (_replayTime >= 0) EndDeployment();
@@ -501,6 +503,7 @@ public partial class StandSectionProof : Control
         SetLens(0);
         return () =>
         {
+            _inReview = false;
             SetWide(wide);
             SetLens(lens);
         };
@@ -955,7 +958,7 @@ public partial class StandSectionProof : Control
             for (int i = 0; i < alongHem; i++)
             {
                 ref readonly var grip = ref _grips[i];
-                _rowFigures[i] = (grip.Feet,grip.Height,grip.Pose,.07f,grip.Mirror);
+                _rowFigures[i] = (grip.Feet,grip.Height,SupportPose(grip),.07f,grip.Mirror);
                 if (_stationCount > 0 && count == alongHem)
                     NoteStation((i+.5f)/alongHem,.5f,grip.Feet,grip.Height,.5f,holder:true);
             }

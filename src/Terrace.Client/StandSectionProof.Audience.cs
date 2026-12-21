@@ -247,6 +247,33 @@ public partial class StandSectionProof
 
     private float _nearTreadHeight;
 
+    private (int Rows, int Seats, float Rise, int Aisle, float Edge) PublicCourses() => _view?.Key switch
+    {
+        "compact-english" => (10,38,.22f, 9,.02f),
+        "balkan-terrace" => (11,46,.18f,12,.02f),
+        "italian-curved" => (12,60,.23f,15,.01f),
+        "modern-arena" => (15,58,.21f,19,.02f),
+        "eastern-europe" => (13,48,.19f,16,.03f),
+        _ => (14,52,.16f,13,.01f)
+    };
+
+    private static float PublicDepth(float t, float rise, bool share) => share
+        ? (DeckDepth(t)+.53f*DeckPitch(t))*1.38f-.22f
+        : -rise + t * (1.17f + rise) - .18f * t * (1 - t);
+
+    private float SocketTread(float start)
+    {
+        var layout = PublicCourses();
+        bool share = _people > 16;
+        int rows = share ? DeckRows : layout.Rows;
+        for (int i = 0; i < rows; i++)
+        {
+            float depth = PublicDepth((i+.5f)/rows, layout.Rise, share);
+            if (depth >= start + .11f) return depth;
+        }
+        return 1.16f;
+    }
+
     // Match the near group to a row of individual places. A sparse party
     // should not leave a rectangular hole across several public courses.
     private bool FrontPlaceReserved(Vector2 feet, float height, Func<float,float,Vector2> project)
@@ -338,15 +365,7 @@ public partial class StandSectionProof
             density = Mathf.Lerp(PublicDensity(publicView, EndPhase.Arrival),density,Mathf.SmoothStep(0,.92f,t));
             density = Mathf.Lerp(density,PublicDensity(publicView, EndPhase.Departure),Mathf.SmoothStep(2.98f,3.48f,t));
         }
-        var (rows, seats, rise, aisle, edge) = _view.Key switch
-        {
-            "compact-english" => (10,38,.22f, 9,.02f),
-            "balkan-terrace" => (11,46,.18f,12,.02f),
-            "italian-curved" => (12,60,.23f,15,.01f),
-            "modern-arena" => (15,58,.21f,19,.02f),
-            "eastern-europe" => (13,48,.19f,16,.03f),
-            _ => (14,52,.16f,13,.01f)
-        };
+        var (rows, seats, rise, aisle, edge) = PublicCourses();
         bool front = SmallGroup && !_wide && _lens == 0;
         bool share = _people > 16;
         if (share) (rows,seats) = (DeckRows,SeatsPerRow);
@@ -367,8 +386,7 @@ public partial class StandSectionProof
         {
             StartRow(r);
             float t = (r+.5f)/rows;
-            float depth = -rise + t * (1.17f + rise) - .18f * t * (1 - t);
-            if (share) depth = (DeckDepth(t)+.53f*DeckPitch(t))*1.38f-.22f;
+            float depth = PublicDepth(t,rise,share);
             float advance = share ? DeckPitch(t)*1.38f : course*(.86f+.28f*t);
             float rowPitch = project(.5f,depth).DistanceTo(project(.5f,depth + advance));
             float step = project(0,depth).DistanceTo(project(1,depth))/seats;

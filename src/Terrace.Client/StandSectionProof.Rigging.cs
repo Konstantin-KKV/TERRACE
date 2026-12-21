@@ -132,20 +132,40 @@ public partial class StandSectionProof
         DrawLine(corners[3]-normal*radius,corners[2]-normal*radius,new Color("cda67083"),radius,true);
     }
 
-    private bool HeldPole(int row, int col)
+    private int PoleCarrier(int row, int col)
     {
         for (int i = 0; i < _gripCount; i++)
             if (_grips[i].Pole && _grips[i].Engaged && _supports[i].Row == row && _supports[i].Col == col)
-                return true;
-        return false;
+                return i;
+        return -1;
     }
 
-    private void DrawSocket(Vector2 top, Vector2 pivot, float radius, float rail)
+    private Vector2 _lastSocket;
+    private int _lastSocketRow, _lastSocketColumn;
+
+    private void DrawSocket(Vector2 top, Vector2 pivot, float radius, float x, float depth,
+        Func<float,float,Vector2> project, int row, int column)
     {
+        // Fix each uncarried flag to a real projected course. The old uniform
+        // pole length ended above people's shoulders on the rear steps.
+        float tread = SocketTread(depth - _rigClearance);
+        float y = project(x, tread + _rigClearance).Y;
         var axis = (pivot-top).Normalized();
-        float length = Math.Min(top.DistanceTo(pivot)*.92f, Math.Max(0,rail-pivot.Y));
-        var foot = pivot + axis*length;
+        float length = (y-pivot.Y)/Math.Max(.25f,axis.Y);
         if (length < 1) return;
+        var foot = pivot + axis*length;
+        // Join neighbouring footplates along the same step. Keep openings
+        // in the print, passages and the working space of bearers clear.
+        if (_lastSocketRow == row && column - _lastSocketColumn <= 2 &&
+            (column - _lastSocketColumn == 1 || _pattern[row][column-1] == '.'))
+        {
+            DrawLine(_lastSocket,foot,new Color("1e1916"),2.4f*radius,true);
+            var crown = Vector2.Up * .52f * radius;
+            DrawLine(_lastSocket+crown,foot+crown,new Color("9b9589"),.83f*radius,true);
+        }
+        (_lastSocket,_lastSocketRow,_lastSocketColumn) = (foot,row,column);
+        var shadow = Vector2.Right * (radius * 4.5f);
+        DrawLine(foot-shadow,foot+shadow,new Color(0,0,0,.38f),radius*3,true);
         DrawLine(pivot,foot,new Color("2c2017"),radius*2,true);
         DrawLine(pivot,foot,new Color("c4ae85"),radius,true);
         var half = Vector2.Right * (radius*3f);

@@ -43,7 +43,17 @@ func capacity(before:Dictionary)->bool:
     var bounds:=Rect2(Vector2.ZERO,window.size)
     for key in ["review-light","review-close","review-play","review-moment","review-previous","review-next"]:
         if not check(bounds.encloses(node(key).get_global_rect()),"Off-screen review control "+key):return false
+    if not await sky_pick(beat,1):return false
+    var feet:PackedVector2Array=stage.get_meta("holder_feet",PackedVector2Array())
+    var heights:PackedFloat32Array=stage.get_meta("holder_heights",PackedFloat32Array())
+    if not check(feet.size()==2 and heights.size()==2 and feet[0].distance_to(feet[1])>heights[0]
+        and stage.get_meta("deployed_cells")==0 and stage.get_meta("visible_gripping_hands")==0,
+        "People or clear hands missing before the lift"):return false
     if not await sky_pick(beat,2):return false
+    if not check(stage.get_meta("holder_feet")==feet and stage.get_meta("holder_heights")==heights
+        and stage.get_meta("visible_gripping_hands")==4 and stage.get_meta("handheld_flags")==2
+        and stage.get_meta("fixed_flag_sockets")==22 and stage.get_meta("deployed_cells")==24,
+        "The flag line jumped or an extra bearer appeared"):return false
     if not check(window.get_meta("moment")=="Display" and stage.get_meta("fixture_daylight")=="Day"
         and not stage.get_meta("night") and stage.get_meta("coverage")==1.0,"Opening display or first light lost"):return false
     if not check(absf(stage.get_meta("public_fraction")-(.635 if sky=="Rain" else .71))<.001
@@ -63,6 +73,11 @@ func capacity(before:Dictionary)->bool:
     if not check(window.get_meta("moment")=="Response" and stage.get_meta("fixture_daylight")=="Lamps"
         and stage.get_meta("visible_extent",1.0)==0 and stage.get_meta("night") and stage.get_meta("fixture_light")
         and stage.get_meta("weather_study")== (5 if sky=="Clear" else forecast),"Failed to restore match conditions"):return false
+    if not check(stage.get_meta("holder_feet")==feet and stage.get_meta("holder_heights")==heights
+        and stage.get_meta("visible_gripping_hands")==0 and stage.get_meta("deployed_cells")==0
+        and stage.get_meta("fixed_flag_sockets")==0 and stage.get_meta("rendered_people")==2,
+        "People moved or flags stayed up after full time"):return false
+    print("END LINE ",feet," heights=",heights)
     if not await capture("04-lamps.png") or not await gate_button(window,"review-close"):return false
     for i in 4:await process_frame
     if not check(stage.get_meta("fixture_daylight")=="Day" and not stage.get_meta("night"),"Review changed the ticket"):return false

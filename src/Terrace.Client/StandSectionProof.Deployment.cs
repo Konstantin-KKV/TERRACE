@@ -182,13 +182,21 @@ public partial class StandSectionProof
         return (edge.Row, edge.Col, Math.Clamp(slot - (int)slot, .18f, .82f));
     }
 
+    // The booked place belongs to the person throughout the reconstruction.
+    // The instantaneous coverage controls only what their hands are doing.
+    private float CrewExtent => _inReview || LiftClock >= 0 ? _recordedExtent : _coverage;
+    private static int SupportPose(in Grip grip) => grip.Engaged ? grip.Pose : grip.Pose switch
+    {
+        28 => 24, 29 => 16, 30 => 23, 31 => 25, 32 => 21, 33 => 22, _ => grip.Pose
+    };
+
     private int CollectHem()
     {
         _hem.Clear();
         _gripCount = 0;
         // Allocate each holder once against the final recorded hem. During
         // replay the fabric reaches the person, never the other way round.
-        float target = LiftClock >= 0 ? _recordedExtent : _coverage;
+        float target = CrewExtent;
         if (target <= 0 || _pattern.Count == 0) return -1;
         int last = -1, columns = _pattern[0].Length;
         for (int c = 0; c < columns; c++)
@@ -223,13 +231,14 @@ public partial class StandSectionProof
     }
 
     private Vector2[] _holderFeet = Array.Empty<Vector2>();
+    private float[] _holderHeights = Array.Empty<float>();
 
     private void PlaceHolders(Func<float,float,Vector2> project, Func<float,float,Vector2> deck)
     {
         _gripCount = _hem.Count == 0 ? 0 : Math.Min(_grips.Length,_holders);
         // All support points must exist before projecting the first person.
         // Otherwise neighbouring grips would move as the cloth unfurls.
-        float target = LiftClock >= 0 ? _recordedExtent : _coverage;
+        float target = CrewExtent;
         for (int i = 0; i < _gripCount; i++)
         {
             var (row, col, part) = Contact(i,_gripCount);
@@ -287,14 +296,23 @@ public partial class StandSectionProof
             _grips[i] = new(edge,feet,feet+a,feet+b,height,pose,pole,mirror,engaged,Hem(feet+a),Hem(feet+b));
         }
         bool changed = _holderFeet.Length != _gripCount;
-        if (changed) _holderFeet = new Vector2[_gripCount];
+        if (changed)
+        {
+            _holderFeet = new Vector2[_gripCount];
+            _holderHeights = new float[_gripCount];
+        }
         for (int i = 0; i < _gripCount; i++)
         {
-            if (_holderFeet[i] == _grips[i].Feet) continue;
+            if (_holderFeet[i] == _grips[i].Feet && _holderHeights[i] == _grips[i].Height) continue;
+            _holderHeights[i] = _grips[i].Height;
             _holderFeet[i] = _grips[i].Feet;
             changed = true;
         }
-        if (changed) SetMeta("holder_feet", _holderFeet);
+        if (changed)
+        {
+            SetMeta("holder_feet", _holderFeet);
+            SetMeta("holder_heights", _holderHeights);
+        }
     }
 
     private bool HolderStandingAt(Vector2 feet, float height)
@@ -373,6 +391,7 @@ public partial class StandSectionProof
         int clipped = 0, letters = 0, minPitch = int.MaxValue;
         int sockets = 0, handheld = 0, suspended = 0, fabric = 0;
         DrawPanelLines(columns,rows,project);
+        _lastSocketRow = -1;
         for (int row = 0; row < rows; row++)
             for (int col = 0; col < columns; col++)
             {
@@ -392,10 +411,27 @@ public partial class StandSectionProof
                 float phase = col * 2.7f + row * 1.17f;
                 mask |= 1 << (int)(material ?? DesignMaterial.Paper);
                 if (flag) mask |= 1 << 5;
+                int carrier = flag ? PoleCarrier(row, col) : -1;
+                Vector2 anchor = default;
+                float shear = 0;
+                if (flag)
+                {
+                    anchor = Pin(row,col,columns,rows,0,1.30f,material,true,wind,raised,project);
+                    if (carrier >= 0 && _cutoutCount > 12)
+                    {
+                        // The two measured palms define a single straight pole.
+                        // Shear the printed surface with it, leaving the fly free.
+                        var top = Pin(row,col,columns,rows,0,0,material,true,wind,raised,project);
+                        var palm = _grips[carrier].Right;
+                        shear = (palm.X-anchor.X) / Math.Max(1f, palm.Y-anchor.Y)
+                            - (anchor.X-top.X) / Math.Max(1f, anchor.Y-top.Y);
+                    }
+                }
                 Vector2 At(float x, float y)
                 {
                     if (cloth) return project(x, FoldDepth(x, y, material));
-                    return Pin(row,col,columns,rows,x*columns-col,y*rows-row,material,flag,wind,raised,project);
+                    var point = Pin(row,col,columns,rows,x*columns-col,y*rows-row,material,flag,wind,raised,project);
+                    return shear == 0 ? point : point + Vector2.Right * (shear * (point.Y-anchor.Y));
                 }
                 var corners = _corners;
                 corners[0] = At(u, v); corners[1] = At(end, v);
@@ -422,14 +458,14 @@ public partial class StandSectionProof
                 }
                 if (flag)
                 {
-                    var anchor = Pin(row,col,columns,rows,0,1.30f,material,true,wind,raised,project);
                     float radius = Math.Clamp(corners[0].DistanceTo(corners[3]) * .044f, 1, 3.2f);
-                    if (HeldPole(row, col)) handheld++;
+                    if (carrier >= 0) handheld++;
                     else
                     {
                         // Flags without an assigned bearer are fixed to the
                         // deck. Never promote a background spectator to crew.
-                        DrawSocket(corners[0], anchor, radius, project(u,1.16f).Y);
+                        var pin = StandDeployment.Piece(material,true,0,1.30f,phase,0);
+                        DrawSocket(corners[0], anchor, radius, (col+pin.X)/columns, (row+pin.Y)/rows, project, row, col);
                         sockets++;
                     }
                     DrawLine(corners[0],anchor,new Color("2c2017"),radius*2,true);
