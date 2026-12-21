@@ -772,6 +772,7 @@ public partial class MainScene
         _restoreBanner.Name = "banner-restore";
         _bookBanner.Name="banner-book";
         _bannerBookingReason = OverviewLabel(register, string.Empty, 19, MutedInk);
+        _bannerBookingReason.Name="banner-crew-advice";
         register.AddChild(_standRota=new VBoxContainer {Visible=false});
         _bannerMatchdayLink = RoomLink(register, WorkshopUi("open-booking"), () =>
         {
@@ -1092,6 +1093,17 @@ public partial class MainScene
         }
         SetAvailability(_bookBanner, reason);
         _bannerBookingReason.Text = reason ?? string.Empty;
+        if (fixtureId is { } game && (reason==null || banner.Bookings.Any(b=>b.FixtureId==game)))
+        {
+            int need=BannerCatalog.CarriersFor(banner.WidthMetres);
+            int ready=Math.Min(need,_simulator.AvailableCarriers(organization.Id,game,bannerId));
+            bool reserved=banner.Bookings.Any(b=>b.FixtureId==game);
+            _bannerBookingReason.Text=(reserved ? BiographyText("Booked · ","Заявлен · ") : "")+
+                BiographyText($"Carriers {ready}/{need} · earlier bookings take priority.",
+                    $"Могут нести {ready}/{need} · сначала выдают баннеры по ранним заявкам.")+
+                (ready==need ? "" : BiographyText(" If nobody joins, it stays rolled.",
+                    " Без пополнения баннер останется свёрнутым."));
+        }
         _bannerMatchdayLink.Visible = banner.Status == BannerStatus.Active && fixtureId is { } pending
             && _simulator.MatchdayPlanFor(organization.Id, pending) is null;
     }

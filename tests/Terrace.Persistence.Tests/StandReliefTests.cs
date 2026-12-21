@@ -44,6 +44,34 @@ public sealed class StandReliefTests
         return Load(w);
     }
 
+    [Fact]
+    public void Moving_a_rolled_banner_rechecks_prior_reservations_before_releasing_its_booking()
+    {
+        var world=Start();
+        var sim=CampaignSimulator.ForLivePilot(world);
+        var duty=Assert.Single(world.StandBreaks);
+        var away=world.MatchdayPlans.Single(p=>p.OrganizationId==Host && p.Venue==MatchdayVenue.Away).FixtureId;
+        var mate=world.StandDebates.Single().Latest().People[0];
+        sim.BeginPersonalCareer(mate);
+        sim.TakeWorkshopCover(duty.Notice);
+        sim.CommitPersonalAwayDay(away,AwayDayChoice.WithGroup,Host);
+        sim.SetPersonalMode(false);
+        Assert.Equal(away,Assert.Single(sim.LaterBannerDates(duty.Notice)).Id);
+        var early=sim.CreateBanner(Host,new("First call","FIRST",BannerMaterial.PaintedCloth,DesignColour.Blue,
+            DesignColour.White,3,1,mate));
+        sim.BookBanner(Host,early.Id,away);
+        var ready=Load(world);
+        var again=CampaignSimulator.ForLivePilot(ready);
+        Assert.Equal(1,again.AvailableCarriers(Host,away,duty.Cloth));
+        Assert.Empty(again.LaterBannerDates(duty.Notice));
+        var paid=ready.Transactions.Count;
+        var count=ready.History.Count;
+        Assert.Throws<InvalidOperationException>(()=>again.DeferStandBanner(duty.Notice,away));
+        Assert.Equal(duty.Booking,Assert.Single(again.GetBanner(duty.Cloth).Bookings).HistoryId);
+        Assert.Equal(paid,ready.Transactions.Count);
+        Assert.Equal(count,ready.History.Count);
+    }
+
     [Theory]
     [InlineData(true,true)]
     [InlineData(true,false)]

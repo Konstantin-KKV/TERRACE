@@ -657,6 +657,9 @@ public partial class MainScene
                 var line = MuseumUi("appearance", MatchDate(appearance.Date), match, appearance.Ground, AtlasCityLabel(appearance.City),
                     MuseumUi(appearance.Venue == MatchdayVenue.Home ? "home" : "away"), appearance.Carriers, appearance.Wear, appearance.ConditionAfter);
                 OverviewLabel(page, line, 19, Ink);
+                if (appearance.Assigned is { Count:>0 } assigned)
+                    OverviewLabel(page,BiographyText("Carried by ","Несли · ")+
+                        string.Join(", ",assigned.Select(c=>CharacterName(c))),18,Burgundy);
                 RoomLink(page, FanzineCopy("Open the matchday record", "Открыть запись дня матча"), () => OpenArchiveRecord(appearance.HistoryId, museumObject: banner.Id.Value));
                 if (appearance.NotableFor is not null)
                     OverviewLabel(page, MuseumUi("notable", BannerAppearanceNote(appearance, banner.OwnerId)), 18, Burgundy);

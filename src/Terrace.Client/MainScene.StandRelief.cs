@@ -53,7 +53,7 @@ public partial class MainScene
         {
             if (duty.Move==null && first.Date>_world.CurrentDate)
             {
-                var ready=_simulator.BannerCrew(duty.Group,duty.First).Count;
+                var ready=_simulator.AvailableCarriers(duty.Group,duty.First,duty.Cloth);
                 int needed=BannerCatalog.CarriersFor(_simulator.GetBanner(duty.Cloth).WidthMetres);
                 var later=_simulator.LaterBannerDates(duty.Notice);
                 var advice=BiographyText("The cloth stays rolled if the team is short. To move it, confirm another match with enough carriers. A personal traveller must sign up separately.",
@@ -105,7 +105,7 @@ public partial class MainScene
             return;
         }
         if (!cloth.Bookings.Any(q=>q.HistoryId==duty.Booking)) return;
-        int ready=_simulator.BannerCrew(group.Id,fixture.Id).Count;
+        int ready=_simulator.AvailableCarriers(group.Id,fixture.Id,cloth.Id);
         int required=BannerCatalog.CarriersFor(cloth.WidthMetres);
         if (ready>=required) return;
         var link=RoomLink(ticket,$"{cloth.Name}   /   {ready}"+BiographyText(" of "," из ")+required+

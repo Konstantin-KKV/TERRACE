@@ -37,9 +37,9 @@ public sealed partial class CampaignSimulator
         foreach (var (cloth,booking,match) in orders)
         {
             if (MatchdayPlanFor(group,match.Id)==null) continue;
-            var roster=BannerCrew(group,match.Id);
+            var assignment=BannerAssignments(match.Id).First(a=>a.Cloth.Id==cloth.Id);
             int seats=BannerCatalog.CarriersFor(cloth.WidthMetres);
-            if (seats<2 || roster.Count!=seats || !roster.Contains(member)) continue;
+            if (seats<2 || assignment.Free!=seats || !assignment.Assigned.Contains(member)) continue;
             var next=new StandRelief(group,member,item.Record,cloth.Id,booking.HistoryId,match.Id,item.On,default);
             var note=DutyRecord(next,StandRelief.Opened);
             _world.StandBreaks.Add(next with {Notice=note.Id});
@@ -101,7 +101,7 @@ public sealed partial class CampaignSimulator
         return _world.MatchdayPlans.Where(p=>p.OrganizationId==duty.Group && p.Cancellation==null && p.Outcome==null)
             .Select(p=>GetFixture(p.FixtureId)).Where(f=>f.Date>=duty.ReturnOn() &&
                 BannerBookingUnavailableReason(duty.Group,duty.Cloth,f.Id)==null &&
-                BannerCrew(duty.Group,f.Id).Count>=BannerCatalog.CarriersFor(cloth.WidthMetres))
+                AvailableCarriers(duty.Group,f.Id,cloth.Id)>=BannerCatalog.CarriersFor(cloth.WidthMetres))
             .OrderBy(f=>f.Date).ThenBy(f=>f.Id.Value).ToList();
     }
 

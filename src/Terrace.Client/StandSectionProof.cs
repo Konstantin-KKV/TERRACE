@@ -38,9 +38,33 @@ public partial class StandSectionProof : Control
     internal Color ClubInk { get; set; } = TerraceDesign.BluePalette.Accent;
     internal Texture2D ClubMark { get; set; }
     internal Color ClubTrim { get; set; } = new("e8dcc3");
-    internal Color? RailColour { get; set; }
-    internal Color? RailType { get; set; }
-    internal float RailAspect { get; set; }
+    private readonly record struct RailPiece(string Letters,Color? Fabric,Color? Ink,int Width,int Height,float Flex);
+    private RailPiece[] _cloths=Array.Empty<RailPiece>();
+    private float _clothWidth, _clothHeight;
+
+    internal void HangBanners(IReadOnlyList<BannerArtifact> cloths,Func<DesignColour,Color> ink)
+    {
+        _cloths=new RailPiece[cloths.Count];
+        var ids=new string[cloths.Count];
+        _clothWidth=0;
+        _clothHeight=0;
+        for (int i=0;i<cloths.Count;i++)
+        {
+            var cloth=cloths[i];
+            ids[i]=cloth.Id.Value.ToString("N");
+            _cloths[i]=new(cloth.Slogan,ink(cloth.Colour),ink(cloth.TextColour),
+                cloth.WidthMetres,cloth.HeightMetres,cloth.Material switch
+                {
+                    BannerMaterial.Vinyl=>.27f,
+                    BannerMaterial.SewnFabric=>.69f,
+                    _=>1f
+                });
+            _clothWidth+=cloth.WidthMetres;
+            _clothHeight=Math.Max(_clothHeight,cloth.HeightMetres);
+        }
+        if (ids.Length>0) SetMeta("rail_artifact",ids[0]);
+        SetMeta("rail_serials",ids);
+    }
     internal bool GroupBanner { get; set; }
     internal string GroupLetters { get; set; } = string.Empty;
     internal string EndName { get; set; }
@@ -237,26 +261,52 @@ public partial class StandSectionProof : Control
         var post = near ? _railCentre - Vector2.Down * _railScale * .48f : at(.5f, 1);
         var width = near ? _railScale * 2.64f : Math.Min(Size.X * .32f, at(.58f, 1).DistanceTo(at(.42f, 1)));
         width = Math.Min(width, Math.Min(Size.X * .55f, Math.Max(0, Size.Y - post.Y - 9) * 4.5f));
-        float drop = width * .22f;
-        if (RailAspect > 0)
+        if (_cloths.Length==0)
         {
-            drop = Math.Min(Math.Min(Size.Y * .28f,Size.Y-post.Y-10), width/RailAspect);
-            width = Math.Min(width,drop*RailAspect);
+            PaintRailPiece(post,width,width*.22f,new(GroupLetters,null,null,0,0,1f),0);
+            return;
         }
-        if (width < 7 || post.X + width < 0 || post.X - width > Size.X) return;
+        // Keep one metres-to-pixels ratio. A shorter cloth cannot consume its
+        // neighbour's space or force a taller banner into a different aspect.
+        float gap=Math.Min(9,Size.X*.08f/_cloths.Length);
+        float gaps=gap*(_cloths.Length-1);
+        float span=Math.Min(width*_cloths.Length,Size.X*.86f-gaps);
+        float scale=Math.Min(span/_clothWidth,Math.Min(Size.Y*.28f,Size.Y-post.Y-10)/_clothHeight);
+        if (scale<=0) return;
+        float start=post.X-(_clothWidth*scale+gaps)*.5f;
+        int painted=0;
+        for (int i=0;i<_cloths.Length;i++)
+        {
+            var piece=_cloths[i];
+            float run=piece.Width*scale;
+            if (PaintRailPiece(new Vector2(start+run*.5f,post.Y),run,piece.Height*scale,piece,i*1.41f)) painted++;
+            start+=run+gap;
+        }
+        if (_paintedRolls!=painted)
+        {
+            _paintedRolls=painted;
+            SetMeta("rail_painted",painted);
+        }
+    }
+
+    private int _paintedRolls=-1;
+
+    private bool PaintRailPiece(Vector2 post,float width,float drop,RailPiece piece,float phase)
+    {
+        if (width<3 || drop<1 || post.X+width*.5f<0 || post.X-width*.5f>Size.X) return false;
         Vector2 At(float u, float v)
         {
             // The rope loops pin five points, so each span sags independently.
             float span = Math.Clamp(u * 4.4f - .2f, 0, 4) % 1;
             float sag = 4 * span * (1 - span);
-            float fold = MathF.Sin(27 * u + _wind * .61f) * .024f + .037f * MathF.Sin(13 * u + _wind);
+            float fold = piece.Flex*(MathF.Sin(27*u+_wind*.61f+phase)*.024f+.037f*MathF.Sin(13*u+_wind+phase));
             return post + new Vector2(width * (u - .5f + v * fold * .08f),
-                drop * (.023f + v + (1 - .8f*v)*.052f*sag + v*fold));
+                drop * (.023f + v + (1 - .8f*v)*.052f*sag*piece.Flex + v*fold));
         }
         var cloth = TerraceKitArt.Photo("material_cloth");
         // The shorthand rail print uses contrasting stock. A player's specified
         // inks on a historical banner are never substituted.
-        var linen = RailType ?? (ClubInk.Luminance > .37f ? new Color("10161a") : new Color("fff0d4"));
+        var linen = piece.Ink ?? (ClubInk.Luminance > .37f ? new Color("10161a") : new Color("fff0d4"));
         var shade = new Vector2(.041f, .073f) * drop;
         const int strips = 44;
         for (int i = 0; i < strips; ++i)
@@ -268,22 +318,25 @@ public partial class StandSectionProof : Control
             DrawColoredPolygon(_shadow, new Color("100d0b88"));
             _uv[0] = new(a, 0); _uv[1] = new(b, 0); _uv[2] = new(b, 1); _uv[3] = new(a, 1);
             float dark = .135f + .09f * MathF.Sin(44*a - _wind*.26f) + .04f * MathF.Cos(93*a);
-            var col = i is 1 or 3 or 40 or 42 ? linen : (RailColour ?? ClubInk);
+            var col = i is 1 or 3 or 40 or 42 ? linen : (piece.Fabric ?? ClubInk);
             DrawColoredPolygon(_strip, col.Darkened(dark));
             if (cloth != null) DrawColoredPolygon(_strip, new Color(1f,1f,1f,.17f), _uv, cloth);
             DrawLine(_strip[0],_strip[1], linen.Darkened(.22f), Math.Max(1, drop*.025f));
             DrawLine(_strip[3],_strip[2], new Color("171815"), Math.Max(1, drop*.028f));
         }
-        if (drop <= 10) return;
+        if (drop<=10) return true;
         var badge = drop * .72f;
-        if (RailColour == null && ClubMark != null) DrawTextureRect(ClubMark, new Rect2(At(.228f,.5f) - Vector2.One * badge * .5f, Vector2.One * badge), false);
-        var font = PrintFont ?? GetThemeDefaultFont();
-        var textWidth = width*(RailColour == null ? .49f : .82f);
-        var point = Math.Max(6,(int)(drop*.70f));
-        float actual = font.GetStringSize(GroupLetters,fontSize:point).X;
-        if (actual>textWidth) point = Math.Max(5,(int)(point*textWidth/actual));
-        DrawString(font, At(RailColour == null ? .33f : .09f, .5f+.35f*point/drop), GroupLetters,
-            HorizontalAlignment.Center, textWidth, point, linen);
+        if (width>=18)
+        {
+            if (piece.Fabric == null && ClubMark != null) DrawTextureRect(ClubMark, new Rect2(At(.228f,.5f) - Vector2.One * badge * .5f, Vector2.One * badge), false);
+            var font = PrintFont ?? GetThemeDefaultFont();
+            var textWidth = width*(piece.Fabric == null ? .49f : .82f);
+            var point = Math.Max(6,(int)(drop*.70f));
+            float actual = font.GetStringSize(piece.Letters,fontSize:point).X;
+            if (actual>textWidth) point = Math.Max(5,(int)(point*textWidth/actual));
+            DrawString(font, At(piece.Fabric == null ? .33f : .09f, .5f+.35f*point/drop), piece.Letters,
+                HorizontalAlignment.Center, textWidth, point, linen);
+        }
         for (int i = 0; i < 5; i++)
         {
             var eye = At((2f + 10 * i)/strips,.06f);
@@ -294,6 +347,7 @@ public partial class StandSectionProof : Control
             DrawLine(knot, eye, new Color("d7c6a5"), Math.Max(1, drop*.027f));
             DrawLine(knot, eye + new Vector2(.046f,-.036f) * drop, new Color("a99e88"), Math.Max(1, drop*.021f));
         }
+        return true;
     }
 
     private readonly Texture2D[] _wardrobe = new Texture2D[30];

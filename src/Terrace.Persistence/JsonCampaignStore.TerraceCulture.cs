@@ -17,7 +17,7 @@ public sealed partial class JsonCampaignStore
         banner.Bookings.Select(booking => new BannerBookingSnapshot(booking.FixtureId.Value, booking.BookedOn, booking.HistoryId.Value)).ToList(),
         banner.Appearances.Select(appearance => new BannerAppearanceSnapshot(appearance.FixtureId.Value, appearance.Date, appearance.Venue,
             appearance.Ground, appearance.City, appearance.Carriers, appearance.Wear, appearance.ConditionAfter, appearance.NotableFor,
-            appearance.HistoryId.Value)).ToList(),
+            appearance.HistoryId.Value,appearance.Assigned?.Select(c=>c.Value).ToList())).ToList(),
         banner.Trail.Select(entry => new BannerTrailSnapshot(entry.On, entry.Kind, entry.Note, entry.HistoryId.Value)).ToList(),
         banner.Restorations.Count == 0 ? null : banner.Restorations.ToList());
 
@@ -96,6 +96,7 @@ public sealed partial class JsonCampaignStore
 
         foreach (var banner in snapshot.Banners ?? [])
             world.Banners.Add(FromBannerSnapshot(banner, world, snapshot.FormatVersion));
+        ValidateBannerCrews(world,snapshot.FormatVersion);
         var restored = world.Banners.SelectMany(item => item.Restorations).ToList();
         if (world.Transactions.Count(item => item.Category == BannerRestoration.LedgerCategory) != restored.Count
             || world.History.Count(item => item.Type == BannerRestoration.HistoryType) != restored.Count
@@ -125,6 +126,61 @@ public sealed partial class JsonCampaignStore
         return new ChoreographyDesignTerms(designId, terms.Revision, terms.SectorId, terms.Capacity, terms.PreparationDays, terms.EstimatedQuality);
     }
 
+    private static void ValidateBannerCrews(WorldState w,int version)
+    {
+        int expected=w.Banners.Sum(b=>b.Appearances.Count(a=>a.Assigned!=null));
+        if (version==BannerCrewVersion && expected==0)
+            throw new InvalidDataException("Missing banner crew details.");
+        if (w.Banners.Count==0) return;
+        // Legacy histories used four references and counted everyone at the gate.
+        // New settlements carry their exact booking and the assigned people in gate order.
+        var orders=new Dictionary<Guid,(int Order,HistoricalEvent Row)>();
+        var decisions=new List<(HistoricalEvent Row,Guid[] Keys,int Order)>();
+        int lastOrder=0;
+        foreach (var e in w.History)
+        {
+            if (e.Type=="BannerBooked") orders[e.Id.Value]=(++lastOrder,e);
+            if (e.Type is not ("BannerDisplayed" or "BannerNotDisplayed") || e.RelatedEntityIds.Count<=4) continue;
+            var keys=e.RelatedEntityIds.ToArray();
+            if (!orders.TryGetValue(keys[4],out var q) || !q.Row.RelatedEntityIds.SequenceEqual(keys.Take(3)) ||
+                q.Row.Date>e.Date) throw new InvalidDataException("Invalid banner booking receipt.");
+            decisions.Add((e,keys,q.Order));
+        }
+        if (decisions.Count==0 && expected==0) return;
+        var cloths=w.Banners.ToLookup(b=>b.Id.Value);
+        var plans=w.MatchdayPlans.ToLookup(p=>(p.OrganizationId.Value,p.FixtureId.Value));
+        var memories=w.Memories.ToLookup(m=>m.HistoricalEventId);
+        foreach (var fixture in decisions.GroupBy(x=>x.Keys[2]))
+        {
+            var taken=new HashSet<CharacterId>();
+            var seen=new HashSet<Guid>();
+            foreach (var (row,keys,_) in fixture.OrderBy(x=>x.Order))
+            {
+                if (!seen.Add(keys[0]) || cloths[keys[0]].ToArray() is not [var cloth] ||
+                    cloth.OwnerId.Value!=keys[1] ||
+                    !cloth.Trail.Any(t=>t.Kind==BannerProvenanceKind.Booked && t.HistoryId.Value==keys[4]))
+                    throw new InvalidDataException("Inconsistent cloth or reservation.");
+                var result=plans[(keys[1],keys[2])].FirstOrDefault(p=>p.Outcome!=null)?.Outcome;
+                var crew=BannerLift.Take(cloth,new EventId(keys[4]),result?.Attendees ?? [],taken);
+                if (crew.Raised!=(row.Type=="BannerDisplayed") ||
+                    !keys.Skip(5).SequenceEqual(crew.Assigned.Select(c=>c.Value)) ||
+                    !memories[row.Id].Select(m=>m.CharacterId).OrderBy(c=>c.Value).SequenceEqual(crew.Assigned.OrderBy(c=>c.Value)))
+                    throw new InvalidDataException("Banner holders disagree with attendance, priority or memories.");
+                if (crew.Raised)
+                {
+                    if (cloth.Appearances.Where(a=>a.FixtureId.Value==keys[2]).ToArray() is not [{Assigned:not null} use] ||
+                        use.HistoryId!=row.Id || use.Date!=row.Date || !use.Assigned.SequenceEqual(crew.Assigned))
+                        throw new InvalidDataException("Missing or repeated banner assignment.");
+                    expected--;
+                }
+                else if (cloth.Appearances.Any(a=>a.FixtureId.Value==keys[2]) ||
+                    !cloth.Trail.Any(t=>t.Kind==BannerProvenanceKind.NotDisplayed && t.HistoryId==row.Id))
+                    throw new InvalidDataException("A rolled banner was credited with an appearance.");
+            }
+        }
+        if (expected!=0) throw new InvalidDataException("Banner carriers have no settlement.");
+    }
+
     private static BannerArtifact FromBannerSnapshot(BannerSnapshot banner, WorldState world, int version)
     {
         var owner = new OrganizationId(banner.OwnerId);
@@ -149,7 +205,9 @@ public sealed partial class JsonCampaignStore
                 || !world.History.Any(item => item.Id.Value == booking.HistoryId && item.Type == "BannerBooked"))
             || appearances.Any(appearance => !world.MatchdayPlans.Any(plan => plan.FixtureId.Value == appearance.FixtureId
                     && plan.OrganizationId == owner && plan.Venue == appearance.Venue && plan.Outcome is { } outcome
-                    && outcome.ResolvedOn == appearance.Date && outcome.Attendees.Count == appearance.Carriers)
+                    && outcome.ResolvedOn == appearance.Date &&
+                    (appearance.Assigned==null ? outcome.Attendees.Count==appearance.Carriers :
+                        version>=BannerCrewVersion && appearance.Assigned.Count==appearance.Carriers))
                 || appearance.Carriers <= 0 || appearance.Wear < 0 || appearance.ConditionAfter is < 0 or > 100
                 || !world.History.Any(item => item.Id.Value == appearance.HistoryId && item.Type == "BannerDisplayed"))
             || trail.Count == 0 || trail[0].HistoryId != banner.CreationHistoryId
@@ -181,7 +239,8 @@ public sealed partial class JsonCampaignStore
             Provenance = banner.Provenance,
             Bookings = bookings.Select(item => new BannerBooking(new FixtureId(item.FixtureId), item.BookedOn, new EventId(item.HistoryId))).ToList(),
             Appearances = appearances.Select(item => new BannerAppearance(new FixtureId(item.FixtureId), item.Date, item.Venue, item.Ground,
-                item.City, item.Carriers, item.Wear, item.ConditionAfter, item.NotableFor, new EventId(item.HistoryId))).ToList(),
+                item.City, item.Carriers, item.Wear, item.ConditionAfter, item.NotableFor, new EventId(item.HistoryId))
+                {Assigned=item.Assigned?.Select(id=>new CharacterId(id)).ToArray()}).ToList(),
             Restorations = restorations,
             Trail = trail.Select(item => new BannerProvenanceEntry(item.On, item.Kind, item.Note, new EventId(item.HistoryId))).ToList()
         };
@@ -209,7 +268,8 @@ public sealed partial class JsonCampaignStore
     private sealed record BannerBookingSnapshot(Guid FixtureId, DateOnly BookedOn, Guid HistoryId);
 
     private sealed record BannerAppearanceSnapshot(Guid FixtureId, DateOnly Date, MatchdayVenue Venue, string Ground, string City,
-        int Carriers, int Wear, int ConditionAfter, string? NotableFor, Guid HistoryId);
+        int Carriers, int Wear, int ConditionAfter, string? NotableFor, Guid HistoryId,
+        [property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] List<Guid>? Assigned=null);
 
     private sealed record BannerTrailSnapshot(DateOnly On, BannerProvenanceKind Kind, string Note, Guid HistoryId);
 }

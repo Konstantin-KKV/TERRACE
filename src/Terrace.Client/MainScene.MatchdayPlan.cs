@@ -543,18 +543,23 @@ public partial class MainScene
         var railWorks = Terrace.Application.EndAtmosphere.ClothAt(_world.Banners, organization.Id, fixture.Id, fixture.Result != null);
         // Keep the reservation on the page even if the group cannot lift it.
         // Completed records come only from the actual appearance list.
-        int crew=fixture.Result==null && railWorks.Count>0
-            ? _simulator.BannerCrew(organization.Id,fixture.Id).Count : int.MaxValue;
-        var shortCloths=railWorks.Where(b=>BannerCatalog.CarriersFor(b.WidthMetres)>crew).ToArray();
+        var lifts=fixture.Result==null && railWorks.Count>0
+            ? _simulator.BannerAssignments(fixture.Id).Where(q=>q.Cloth.OwnerId==organization.Id).ToArray()
+            : Array.Empty<BannerLift>();
+        if (lifts.Length>0) railWorks=lifts.Select(q=>q.Cloth).ToArray();
+        var shortCloths=lifts.Where(q=>!q.Raised).ToArray();
         if (shortCloths.Length>0 && shortCloths.Length==railWorks.Count) stage.GroupBanner=false;
-        if (railWorks.FirstOrDefault(b=>BannerCatalog.CarriersFor(b.WidthMetres)<=crew) is { } cloth && people > 0)
+        if (fixture.Result!=null && railWorks.Count>1)
         {
-            stage.GroupBanner = true;
-            stage.RailColour = CultureCellColour(StandDesignGeometry.Code(cloth.Colour));
-            stage.RailType = CultureCellColour(StandDesignGeometry.Code(cloth.TextColour));
-            stage.RailAspect = (float)cloth.WidthMetres / cloth.HeightMetres;
-            stage.GroupLetters = cloth.Slogan;
-            stage.SetMeta("rail_artifact", cloth.Id.Value.ToString("N"));
+            // The new resolver writes the receipts in reservation order.
+            var entries=railWorks.ToDictionary(b=>b.Appearances.First(a=>a.FixtureId==fixture.Id).HistoryId);
+            railWorks=_world.History.Where(h=>entries.ContainsKey(h.Id)).Select(h=>entries[h.Id]).ToArray();
+        }
+        var raisedCloths=fixture.Result!=null ? railWorks : lifts.Where(q=>q.Raised).Select(q=>q.Cloth).ToArray();
+        if (raisedCloths.Count>0 && people>0)
+        {
+            stage.GroupBanner=true;
+            stage.HangBanners(raisedCloths,b=>CultureCellColour(StandDesignGeometry.Code(b)));
         }
         var ordered = _simulator.ChoreographyFor(organization.Id, fixture.Id);
         stage.MatchEnvironment(Terrace.Application.EndAtmosphere.ForFixture(fixture.Id, turnout,
@@ -597,9 +602,11 @@ public partial class MainScene
             OverviewLabel(ground, BiographyText(stage.IsResult ? "Raised · " : "Booked · ",
                 stage.IsResult ? "Подняли · " : "Заявлены · ") + string.Join("  /  ", railWorks.Select(item=>item.Name)),18,TerraceDesign.Text)
                 .Name = "stand-personal-banners";
-        foreach(var shortCloth in shortCloths)
+        foreach(var held in shortCloths)
         {
-            var needed=BannerCatalog.CarriersFor(shortCloth.WidthMetres);
+            var shortCloth=held.Cloth;
+            var needed=held.Needed;
+            int crew=held.Free;
             OverviewLabel(ground,BiographyText(
                 $"Kept rolled · {shortCloth.Name} · {crew} of {needed} carriers expected",
                 $"Останется свёрнутым · {shortCloth.Name} · ожидается {crew} из {needed}"),18,TerraceDesign.Text)

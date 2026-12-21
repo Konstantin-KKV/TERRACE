@@ -276,8 +276,27 @@ public sealed class TerraceCulturePersistenceTests
             var store = new JsonCampaignStore();
             store.Save(world, path);
             var json = JsonNode.Parse(File.ReadAllText(path))!;
-            Assert.Equal(20, json["FormatVersion"]!.GetValue<int>());
-            Assert.Equal(receipt, Assert.Single(Assert.Single(store.Load(path).Banners).Restorations));
+            Assert.Equal(167, json["FormatVersion"]!.GetValue<int>());
+            var current=Assert.Single(store.Load(path).Banners);
+            Assert.Equal(receipt,Assert.Single(current.Restorations));
+            Assert.Single(Assert.Single(current.Appearances).Assigned!);
+
+            // Original v20 recorded total gate attendance and four public keys.
+            // Re-saving a legacy exhibit must not invent names or upgrade it.
+            var legacy=json.DeepClone();
+            legacy["FormatVersion"]=20;
+            var old=legacy["Banners"]![0]!["Appearances"]![0]!.AsObject();
+            old.Remove("Assigned");
+            old["Carriers"]=simulator.MatchdayPlanFor(NorthStand,Home)!.Outcome!.Attendees.Count;
+            var keys=legacy["History"]!.AsArray().Single(h=>h!["Type"]!.GetValue<string>()=="BannerDisplayed")!
+                ["RelatedEntityIds"]!.AsArray();
+            while(keys.Count>4) keys.RemoveAt(keys.Count-1);
+            File.WriteAllText(path,legacy.ToJsonString());
+            var previous=store.Load(path);
+            Assert.Null(Assert.Single(Assert.Single(previous.Banners).Appearances).Assigned);
+            store.Save(previous,path);
+            Assert.Equal(20,JsonNode.Parse(File.ReadAllText(path))!["FormatVersion"]!.GetValue<int>());
+            Assert.Equal(receipt,Assert.Single(Assert.Single(store.Load(path).Banners).Restorations));
             json["Banners"]![0]!["Restorations"]![0]!["Cost"] = cost + 1;
             File.WriteAllText(path, json.ToJsonString());
             Assert.Throws<InvalidDataException>(() => store.Load(path));

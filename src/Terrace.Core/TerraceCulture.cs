@@ -383,7 +383,28 @@ public sealed record BannerAppearance(
     int Wear,
     int ConditionAfter,
     string? NotableFor,
-    EventId HistoryId);
+    EventId HistoryId)
+{
+    // Null on legacy entries, where the gate count was recorded instead of names.
+    public IReadOnlyList<CharacterId>? Assigned { get; init; }
+}
+
+/// <summary>One place on the rail per attendee. A roll lacking its full crew consumes no hands.</summary>
+public sealed record BannerLift(BannerArtifact Cloth, EventId Booking, int Free, IReadOnlyList<CharacterId> Assigned)
+{
+    public const int MetresPerCarrier=3;
+    public static int Required(int width) => 1+(width-1)/MetresPerCarrier;
+    public int Needed => Required(Cloth.WidthMetres);
+    public bool Raised => Assigned.Count==Needed;
+    public static BannerLift Take(BannerArtifact cloth,EventId booking,IReadOnlyList<CharacterId> roster,HashSet<CharacterId> taken)
+    {
+        var free=roster.Where(id=>!taken.Contains(id)).Distinct().ToArray();
+        int n=Required(cloth.WidthMetres);
+        var team=free.Length>=n ? free.Take(n).ToArray() : Array.Empty<CharacterId>();
+        taken.UnionWith(team);
+        return new(cloth,booking,free.Length,team);
+    }
+}
 
 /// <summary>
 /// A persistent banner. The name, maker, design, size, material, price, and creation record never change; condition, status,
