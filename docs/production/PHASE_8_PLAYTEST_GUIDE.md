@@ -708,3 +708,7 @@ Leave a locked workbench drawing unsaved. Pause the first banner at Text, go to 
 ### Sound and shortcuts
 
 Remap workspace keys in Screen and sound. Try all eight, disable them and use the sidebar, then cancel a further change. With the stand playing, lower music to zero. Check the printed beat, crowd and independent controls. Restore music and reopen the same paid fixture with reduced effects.
+
+### Long names and window focus
+
+Use the longest allowed imprint, raise the content scale to 125%, vote, order and reload. Tab to a chapter, resize the window and switch chapters by keyboard.

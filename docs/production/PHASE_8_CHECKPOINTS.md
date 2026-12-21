@@ -325,3 +325,4 @@ This history records exact implementation revisions in subsequent evidence commi
 | 1ee41d6 | [Group printing mark](../qa/PHASE_8_GROUP_MARK.md) | 161 combined, 4 imprint and 2 card journeys |
 | 9ed6c84 | [Practice and live work](../qa/PHASE_8_WORKSHOP_RETURN.md) | 4 journeys and one 1,679-frame native recording |
 | ac3540f | [Settings in play](../qa/PHASE_8_SETTINGS_PLAY.md) | 8 native journeys, 2 stereo measurements and 8 contrast ratios |
+| 0f22a8d | [Resize](../qa/PHASE_8_RESIZE_FOCUS.md) | 192 visits and two long-name print cycles |

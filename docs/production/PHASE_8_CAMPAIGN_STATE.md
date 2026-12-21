@@ -749,3 +749,7 @@ The registers have 169 implemented (104 scoped passes and 65 to recheck), 558 pa
 ## Through ac3540f
 
 335 implemented (306 scoped passes and 29 to recheck), 454 partial and one blocked. Next inspect native resize and long names on the actual print desk.
+
+## Through 0f22a8d
+
+337 implemented (308 scoped passes and 29 to recheck), 452 partial and one blocked. Next connect public press sources to distinct editorial decisions and saved subscriptions.

@@ -811,3 +811,5 @@ V232 closes the local identity decision and production link. V233 exercises cros
 V233 completes practice isolation and associated workshop evidence. V234 checks the existing presentation settings during actual play.
 
 V234 tests persisted music controls, keyboard and text signals. V235 verifies scale and focus continuity. Preserve historical sound and observer evidence.
+
+V235a covers P8-301 and 305 on the available Mac. Next verify press selection, source provenance and the separation of player subscriptions from publication.
