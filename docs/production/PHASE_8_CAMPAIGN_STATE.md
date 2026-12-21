@@ -697,3 +697,7 @@ The registers have 169 implemented (104 scoped passes and 65 to recheck), 558 pa
 ## Through d469f68
 
 320 implemented (291 scoped passes and 29 to recheck), 469 partial and one blocked. Next inspect new cloth formats and safe bounds. P8-276 still needs distinct paying clients.
+
+## Through d62fe20
+
+321 implemented (292 scoped passes and 29 to recheck), 468 partial and one blocked. Next inspect hard sector limits separately from suggested margins.

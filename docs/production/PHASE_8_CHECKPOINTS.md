@@ -312,3 +312,4 @@ This history records exact implementation revisions in subsequent evidence commi
 | d9b5b6f | [V222 duty](../qa/PHASE_8_MAKER_DUTY.md) | 108 focused, 4 native and 2 targeted reruns |
 | a5bf947 | [V223 away edition](../qa/PHASE_8_VENUE_EDITION.md) | 96 focused checks and 4 native passes |
 | d469f68 | [V224 artist pitches](../qa/PHASE_8_ART_PROPOSALS.md) | 52 focused and 4 native passes |
+| d62fe20 | [V225 measured cuts](../qa/PHASE_8_MEASURED_CUTS.md) | 108 focused tests and 4 native passes |

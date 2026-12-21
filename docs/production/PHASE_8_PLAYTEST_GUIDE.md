@@ -656,3 +656,7 @@ Save a named drawing, select an away rehearsal, fit it to the crew and review. G
 ### An independent proposal
 
 As a nonmember, open the personal artist book, scope a compact job and propose checks. Compare the date, offered pay and hours. Return to the client notice before committing. Then sign, send a block, inspect feedback, reload and send checks. Reopen both proofs from the portfolio.
+
+### Choosing a cut
+
+Compare a painted horizontal strip with a vertical drop. Check cost and hands at equal area. Select vinyl, switch to a hand flag, then return to a custom size. Buy the vertical cut. Review the real serial and assigned carrier after the fixture and after reload.

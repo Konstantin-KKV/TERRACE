@@ -785,3 +785,5 @@ V222 accepts P8-273–275 within the local goods lifecycle. Matchday duties now 
 V223 closes P8-268 for future visitor fixtures. Extend historical attribution through deeper branch chains separately from recording a venue.
 
 V224 accepts P8-279 for the independent artist path. Next separate other issuers and lawful exhibition participation from commissioned group use.
+
+V225 accepts P8-261 for the pilot cloth, cards and mosaic editors. Keep physical cuts on existing inventory, venue-aware placement in the sector editor.
