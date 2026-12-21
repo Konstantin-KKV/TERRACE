@@ -741,3 +741,5 @@ V202 reuses paid artifacts in receipt order, enforces individual duties on moves
 V203 enforces active storage at the current lease and preserves the whole exhibit during transfer to the museum. Verify room-assisted assembly next.
 
 V204 locks the facility contribution to each approved run. Add a time-limited deposit option without changing standard prepayment or the existing rate.
+
+V205 closes the pilot deposit, settlement, expiry and receipt paths. V205b follows the original item through a failed replacement and a real match.

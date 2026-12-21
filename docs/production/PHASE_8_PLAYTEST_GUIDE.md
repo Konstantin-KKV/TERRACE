@@ -568,3 +568,7 @@ Make a 12 × 3 m painted cloth. Enter a second 3 × 1 m order and reload before 
 ### Print before the next game
 
 Rent a room and compare six long scarves with and without preparation. Review the fee, date and rate before signing. Stop after the first two arrive, reopen the credit and check the same two serials the next day. Repeat after the current fit-out is ready.
+
+### Deposit and cutoff
+
+On the group bench select six large scarves. Reserve with 19, leave the bench, open the HQ alert. Check the original order and balance of 65. Compare a paid run stopped after one delivery against a second save advanced past the cutoff without paying. Trace the payment and refund receipts. Reload both.

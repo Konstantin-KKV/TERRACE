@@ -609,3 +609,7 @@ The registers have 169 implemented (104 scoped passes and 65 to recheck), 558 pa
 ## Through b487b90
 
 293 implemented (254 scoped passes and 39 to recheck), 496 partial and one blocked. 81 focused, 19 observer and two native room-assisted paths passed. Recorded evidence now has 670 distinct pairs and 4,988 frames across builds. Next test an optional reservation and separate balance with cancellation and automatic expiry.
+
+## Through 8cd44ed
+
+294 implemented (255 scoped passes and 39 to recheck), 495 partial and one blocked. 53 focused, 19 observer, 4 final native. 674 stored pairs / 5,024 captures across builds. Step 376 regression in progress. Next check a failed replacement against the first serial through the turnstile.
