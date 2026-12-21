@@ -37,7 +37,9 @@ public partial class MainScene
                 ? BiographyText($"In production · {job.Rate.DailyCapacity}/day · finish {MatchDate(job.Ready)}",
                     $"В работе · {job.Rate.DailyCapacity} шт. в день · срок {MatchDate(job.Ready)}")
                 : BiographyText($"Delivered {MatchDate(job.Ready)}", $"Тираж получен {MatchDate(job.Ready)}");
-        return BiographyText($"Paid {price} on {date}","Оплачено " + price + " · " + date) + "\n" + state;
+        var intake=job.Bench==null ? "" : BiographyText(
+            $" · HQ prep +{Money(3*job.Bench.Extra)}", $" · подготовка в штабе +{Money(3*job.Bench.Extra)}");
+        return BiographyText($"Paid {price} on {date}","Оплачено " + price + " · " + date) + intake + "\n" + state;
     }
 
     private GoodsRun GoodsHistory(OrganizationId owner,EventId id) => _world.GoodsRuns.FirstOrDefault(r =>

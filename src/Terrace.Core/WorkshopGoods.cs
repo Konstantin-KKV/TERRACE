@@ -40,6 +40,19 @@ public sealed record GoodsRate(int Tariff, int WidthMm, int HeightMm, int DailyC
     };
 }
 
+/// <summary>Sorting and cutting done in the room at handover. This is a one-off
+/// setup cost. The printer keeps the prepared job even if the group moves.</summary>
+public sealed record GoodsBench(HeadquartersDecisionId Tenancy,HeadquartersImprovementId? Fit)
+{
+    [JsonIgnore] public int Extra=>Fit.HasValue ? 2 : 1;
+    public GoodsRate Apply(GoodsRate standard) => standard with
+    {
+        Tariff=standard.Tariff+Extra,
+        DailyCapacity=standard.DailyCapacity+Extra,
+        Setup=standard.Setup+3*Extra
+    };
+}
+
 public sealed record GoodsDelivery(DateOnly On, IReadOnlyList<Guid> Items, EventId Record);
 public sealed record GoodsCancellation(DateOnly On, decimal Returned, Guid Credit, EventId Record);
 public sealed record GoodsSale(DateOnly On, CharacterId Buyer, Guid Item, decimal Price,
@@ -56,6 +69,8 @@ public sealed record GoodsRun(Guid Id, OrganizationId Owner, GoodsProof Proof, i
         Cancelled = "GoodsStopped", Sold = "GoodsCollected";
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public EventId? Template { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public GoodsBench? Bench { get; init; }
     [JsonIgnore] public int Received => Lots.Sum(l => l.Items.Count);
     [JsonIgnore] public int Stock => Received - (Sale == null ? 0 : 1);
     [JsonIgnore] public bool Open => Stop == null && Received < Quantity;
@@ -79,7 +94,9 @@ public sealed record GoodsRun(Guid Id, OrganizationId Owner, GoodsProof Proof, i
         [Id, Owner.Value, Debit, Proof.Design.Value, source.HistoryId.Value, Proof.Maker.Value,
          .. Proof.Fixture is { } match ? new[] { match.Value } : Array.Empty<Guid>(),
          .. Proof.Issue is { } issue ? new[] { issue.Value } : Array.Empty<Guid>(),
-         .. Template is { } template ? new[] { template.Value } : Array.Empty<Guid>()];
+         .. Template is { } template ? new[] { template.Value } : Array.Empty<Guid>(),
+         .. Bench is { } room ? new[] { room.Tenancy.Value } : Array.Empty<Guid>(),
+         .. Bench?.Fit is { } fit ? new[] { fit.Value } : Array.Empty<Guid>()];
     public Guid[] DeliveryLinks(IReadOnlyList<Guid> items) => [Id, Owner.Value, Receipt.Value, ..items];
     public Guid[] RefundLinks(Guid credit) => [Id, Owner.Value, Debit, Receipt.Value, credit, ..Lots.Select(l => l.Record.Value)];
     public Guid[] SaleLinks(GoodsSale sale) => [Id, Owner.Value, Receipt.Value, sale.Item, sale.Buyer.Value,

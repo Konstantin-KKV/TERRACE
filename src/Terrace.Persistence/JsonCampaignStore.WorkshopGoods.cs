@@ -8,6 +8,9 @@ public sealed partial class JsonCampaignStore
     {
         const string wallet = "Personal: " + GoodsRun.Wallet;
         var runs = snapshot.GoodsRuns ?? [];
+        bool prepared=runs.Any(r=>r?.Bench!=null);
+        if (prepared && snapshot.FormatVersion<GoodsBenchVersion || !prepared && snapshot.FormatVersion==GoodsBenchVersion)
+            throw new InvalidDataException("Incorrect format for room-assisted printing.");
         int payments = world.Transactions.Count(t => t.Category is GoodsRun.Cost or GoodsRun.Refund or GoodsRun.Income or wallet);
         int records = world.History.Count(h => h.Type is GoodsRun.Paid or GoodsRun.Delivered or GoodsRun.Cancelled or GoodsRun.Sold);
         if (runs.Count == 0)
@@ -38,12 +41,38 @@ public sealed partial class JsonCampaignStore
                 entry.Type == type && entry.Date == date && audience.Contains(owner) && refs.SequenceEqual(links);
         }
 
+        // The key can be handed back after an order on the very same day.
+        // Reconstruct access at the paid receipt, never from today's address.
+        var positions=new Dictionary<EventId,int>();
+        if (prepared)
+        {
+            var keys=world.HeadquartersDecisions.Select(d=>d.HistoryId).ToHashSet();
+            for (int i=0;i<world.History.Count;i++)
+            {
+                var e=world.History[i];
+                if (e.Type==GoodsRun.Paid || keys.Contains(e.Id)) positions.TryAdd(e.Id,i);
+            }
+        }
+        bool ValidRate(GoodsRun run)
+        {
+            var standard=GoodsRate.Pilot(run.Proof);
+            if (run.Bench==null) return run.Rate==standard;
+            if (!positions.TryGetValue(run.Receipt,out int at)) return false;
+            var lease=world.HeadquartersDecisions.LastOrDefault(d=>d.OrganizationId==run.Owner &&
+                d.EffectiveOn<=run.OrderedOn && positions.TryGetValue(d.HistoryId,out var pos) && pos<at);
+            if (lease?.Kind!=HeadquartersDecisionKind.RentRoom) return false;
+            var fit=world.HeadquartersImprovementOf(lease.Id);
+            var bench=new GoodsBench(lease.Id,fit!=null && fit.ReadyOn<=run.OrderedOn ? fit.Id : null);
+            return run.Bench==bench && run.Rate==bench.Apply(standard) &&
+                run.Rate.Days(run.Quantity)<standard.Days(run.Quantity);
+        }
+
         foreach (var run in runs)
         {
             if (run == null || !Item(run.Id) || !run.PrivateUse || run.Proof is not { } proof ||
                 run.OrderedOn == default || run.OrderedOn > world.CurrentDate ||
                 run.Quantity is not (1 or 3 or 6 or 12) || run.Lots == null ||
-                !world.ValidGoodsSubject(run.Owner, proof, run.OrderedOn) || GoodsRate.Pilot(proof) != run.Rate ||
+                !world.ValidGoodsSubject(run.Owner, proof, run.OrderedOn) || !ValidRate(run) ||
                 run.OrderedOn.DayNumber + run.Rate.Days(run.Quantity) > DateOnly.MaxValue.DayNumber ||
                 recent.TryGetValue(run.Owner, out var previous) && (previous.Open ||
                     run.OrderedOn < (previous.Stop?.On ?? previous.Ready)))

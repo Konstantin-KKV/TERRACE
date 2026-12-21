@@ -65,6 +65,8 @@ public partial class MainScene
 
     private string GoodsBlock(GoodsLimit limit) => limit switch
     {
+        GoodsLimit.Bench => BiographyText("Room preparation needs an active lease and must save at least one day.",
+            "Нужны арендованное помещение и экономия хотя бы одного дня."),
         GoodsLimit.Busy => BiographyText("The local printer has an unfinished run. See stock for the release date.",
             "Идёт печать другого тиража. Дата готовности указана на складе."),
         GoodsLimit.Funds => BiographyText("Insufficient unrestricted funds.", "Не хватает свободных средств."),
@@ -139,6 +141,9 @@ public partial class MainScene
         GoodsProof image = null;
         GoodsRate rate = null;
         mount.Draw += () => PaintGoods(mount,image,rate);
+        var finish=new CheckButton { Name="goods-finish",Visible=false,CustomMinimumSize=new Vector2(0,44) };
+        finish.AddThemeFontSizeOverride("font_size",19);
+        left.AddChild(finish);
         var source = OverviewLabel(left,"",20,TerraceDesign.Text);
         source.Name = "goods-source";
         var rights = OverviewLabel(left,T("Local campaign only. A copy conveys no artwork or distribution rights.",
@@ -236,6 +241,9 @@ public partial class MainScene
             foreach (var picker in new[]{artwork,kind,large,quantity,field,band,fixture,issue,maker,index}) picker.Disabled = locked;
             title.Editable = !locked;
             agree.Disabled = locked;
+            finish.Disabled=locked;
+            finish.Visible=false;
+            mount.CustomMinimumSize=new Vector2(0,412);
             if (drafting)
             {
                 head.Text = locked ? T("SIGN OFF THE PRINT RUN","ПРОВЕРКА ПЕРЕД ПЕЧАТЬЮ") :
@@ -252,6 +260,26 @@ public partial class MainScene
                 int count = quantities[quantity.Selected];
                 if (baseline == null) { baseline = image; originalQuantity = count; }
                 var offer = _simulator.QuoteGoods(group.Id,image,count);
+                if (offer.Rate!=null && _simulator.QuoteGoods(group.Id,image,count,finish:true) is
+                    { Bench:{ } room, Rate:{ } accelerated } faster)
+                {
+                    finish.Visible=true;
+                    mount.CustomMinimumSize=new Vector2(0,360);
+                    var charge=Money(accelerated.Setup-rate.Setup);
+                    var gain=rate.Days(count)-accelerated.Days(count);
+                    var place=room.Fit==null ? T("Prep at HQ","Подготовить в штабе") :
+                        T("Prep in fitted room","Подготовить в мастерской штаба");
+                    finish.Text=place+T($" · +{charge} setup · {gain} d sooner",
+                        $" · +{charge} за запуск · на {gain} дн. раньше");
+                    finish.TooltipText=T("Sort and cut before handover. The setup charge is final.",
+                        "Раскрой и сортировка до передачи в печать. Плата за запуск не возвращается.");
+                    if (finish.ButtonPressed)
+                    {
+                        offer=faster;
+                        rate=accelerated;
+                    }
+                }
+                else finish.SetPressedNoSignal(false);
                 checkedOrder = locked ? offer : null;
                 checkedTemplate = locked && active?.Proof == image && active.Quantity == count ? active.Ticket : null;
                 var ready = OverviewDate(_world.CurrentDate.AddDays(rate.Days(count)));
@@ -400,9 +428,10 @@ public partial class MainScene
         foreach (var picker in new[]{artwork,kind,large,quantity,field,band,fixture,issue,maker})
             picker.ItemSelected += _ => { agree.SetPressedNoSignal(false); Draw(false); };
         title.TextChanged += _ => { agree.SetPressedNoSignal(false); Draw(false); };
+        finish.Toggled += _ => { agree.SetPressedNoSignal(false); Draw(false); };
         agree.Toggled += _ => Draw(false);
         index.ItemSelected += _ => Draw(false);
-        create.Pressed += () => { drafting = true; agree.SetPressedNoSignal(false); Draw(false); artwork.GrabFocus(); };
+        create.Pressed += () => { finish.SetPressedNoSignal(false); drafting = true; agree.SetPressedNoSignal(false); Draw(false); artwork.GrabFocus(); };
         orders.Pressed += () => { drafting = false; Draw(false); index.GrabFocus(); };
         review.Pressed += () => { Draw(true); back.GrabFocus(); };
         back.Pressed += () => { Draw(false); review.GrabFocus(); };

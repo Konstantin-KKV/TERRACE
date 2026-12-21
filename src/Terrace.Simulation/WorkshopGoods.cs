@@ -2,14 +2,14 @@ using Terrace.Core;
 
 namespace Terrace.Simulation;
 
-public enum GoodsLimit { None, Account, Proof, Quantity, Signature, Busy, Funds }
+public enum GoodsLimit { None, Account, Proof, Quantity, Signature, Busy, Funds, Bench }
 public sealed record GoodsOffer(OrganizationId Owner, GoodsProof Proof, int Quantity, GoodsLimit Limit, DateOnly OrderedOn,
-    GoodsRate? Rate = null, decimal CashAfter = 0, Guid? PreviousOrder = null);
+    GoodsRate? Rate = null, decimal CashAfter = 0, Guid? PreviousOrder = null, GoodsBench? Bench = null);
 public sealed record CounterOffer(Guid Run, CharacterId Buyer, Guid Item, decimal Price, DateOnly On, decimal CashAfter);
 
 public sealed partial class CampaignSimulator
 {
-    public GoodsOffer QuoteGoods(OrganizationId owner, GoodsProof proof, int quantity)
+    public GoodsOffer QuoteGoods(OrganizationId owner, GoodsProof proof, int quantity, bool finish=false)
     {
         GoodsOffer Block(GoodsLimit limit) => new(owner, proof, quantity, limit, _world.CurrentDate);
         if (!IsPlayerControlled(owner)) return Block(GoodsLimit.Account);
@@ -23,15 +23,25 @@ public sealed partial class CampaignSimulator
             return Block(GoodsLimit.Signature);
         var previous = _world.GoodsRuns.LastOrDefault(r => r.Owner == owner);
         var rate = GoodsRate.Pilot(proof);
+        GoodsBench? bench=null;
+        if (finish)
+        {
+            if (_world.HeadquartersTenancyOn(owner,_world.CurrentDate) is not { } lease)
+                return Block(GoodsLimit.Bench);
+            bench=new(lease.Id,_world.HeadquartersImprovementInForceOn(owner,_world.CurrentDate)?.Id);
+            var sorted=bench.Apply(rate);
+            if (sorted.Days(quantity)>=rate.Days(quantity)) return Block(GoodsLimit.Bench);
+            rate=sorted;
+        }
         var left = group.Cash - rate.Total(quantity);
         var limit = previous?.Open == true ? GoodsLimit.Busy : left < 0 ? GoodsLimit.Funds : GoodsLimit.None;
-        return new(owner, proof, quantity, limit, _world.CurrentDate, rate, left, previous?.Id);
+        return new(owner, proof, quantity, limit, _world.CurrentDate, rate, left, previous?.Id,bench);
     }
 
     public GoodsRun CommissionGoods(GoodsOffer reviewed, bool privateUseConfirmed, EventId? template = null)
     {
         if (!privateUseConfirmed || reviewed.Limit != GoodsLimit.None ||
-            reviewed != QuoteGoods(reviewed.Owner, reviewed.Proof, reviewed.Quantity))
+            reviewed != QuoteGoods(reviewed.Owner, reviewed.Proof, reviewed.Quantity,reviewed.Bench!=null))
             throw new InvalidOperationException("Review the current proof, budget and private-use permission first.");
         if (template is { } ticket &&
             (_world.WorkshopProjects.SingleOrDefault(e => e.Ticket == ticket) is not { } draft ||
@@ -42,7 +52,7 @@ public sealed partial class CampaignSimulator
         var source = GetRevision(GetStandDesign(proof.Design), proof.Revision);
         var group = GetOrganization(reviewed.Owner);
         var job = new GoodsRun(_world.NextDeterministicGuid(), group.Id, proof, reviewed.Quantity, reviewed.Rate!,
-            _world.CurrentDate, true, _world.NextDeterministicGuid(), default, Array.Empty<GoodsDelivery>()) { Template = template };
+            _world.CurrentDate, true, _world.NextDeterministicGuid(), default, Array.Empty<GoodsDelivery>()) { Template = template, Bench=reviewed.Bench };
         _world.Organizations[group.Id] = group with { Cash = reviewed.CashAfter };
         _world.Transactions.Add(new(job.Debit, job.OrderedOn, -job.NetCost, group.Id.Value.ToString(),
             job.Voucher, GoodsRun.Cost));
