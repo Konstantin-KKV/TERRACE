@@ -805,3 +805,5 @@ V231a checks the physical register from acquisition to repair. V231b protects pr
 V231b keeps every supported import, workshop recovery file and campaign slot local. Use the existing packaging gate on the next internal build.
 
 V231c fixes the small-cloth charge discovered during collection inspection. Actual historic debits remain intact.
+
+V232 closes the local identity decision and production link. V233 exercises cross-mode draft recovery and evidence. Keep the remaining craft and accessibility checks before media expansion.

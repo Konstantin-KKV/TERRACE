@@ -322,3 +322,4 @@ This history records exact implementation revisions in subsequent evidence commi
 | f909c2f | [Physical registers](../qa/PHASE_8_CLOTH_REGISTER.md) | 102 focused and 6 completed native journeys |
 | b67902b | [Private work](../qa/PHASE_8_PRIVATE_WORK.md) | 7 Python tests, real allowlist check, 2 PNG native runs |
 | 73b2585 | [Conservation quote](../qa/PHASE_8_CLOTH_QUOTE.md) | 57 focused, 161 combined, 2 native repairs |
+| 1ee41d6 | [Group printing mark](../qa/PHASE_8_GROUP_MARK.md) | 161 combined, 4 imprint and 2 card journeys |

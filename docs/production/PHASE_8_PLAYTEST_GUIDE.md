@@ -696,3 +696,7 @@ Import an original image in a private profile, approve its local use and reopen 
 ### Conservation quote
 
 Compare the repair cost and remaining treasury before payment. Reload and verify the dated amount and both pre-repair conditions on the same physical flag.
+
+### Vote on an imprint
+
+Make an original design by hand and save it. In Club goods open Group mark, name it and use contrasting inks. Confirm your group's original work and vote. Apply the mark, check that the order still needs separate approval and print three. Reload the delivered lot. Inspect the approved signature and the undisturbed club record.
