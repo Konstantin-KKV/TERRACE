@@ -415,6 +415,91 @@ public partial class MainScene
         ReadPaper(_journalDesk,"career-path");
     }
 
+    private void PlaceBoard(VBoxContainer desk,VBoxContainer photo,CitySession date,CityVisit recent)
+    {
+        if (date.Block is CityBlock.WrongCity or CityBlock.Closed or CityBlock.Dissolved or
+            CityBlock.MembersOnly or CityBlock.NoExhibition) return;
+        // An earlier same-day visit still refers to the place on the receipt.
+        if (recent != null && (recent.Tenancy != date.Tenancy || recent.Venue != date.Venue ||
+            recent.Place != date.Place || recent.City != date.City)) return;
+
+        string T(string en,string ru) => BiographyText(en,ru);
+        var board = new VBoxContainer { Name="city-place-page", Visible=false };
+        desk.AddChild(board);
+        var bar = new HBoxContainer { SizeFlagsHorizontal=SizeFlags.ShrinkBegin };
+        photo.AddChild(bar);
+        photo.MoveChild(bar,0);
+        var tab = new Button { Name="city-place-open", ToggleMode=true, Text=T("Notice board","Доска объявлений"),
+            CustomMinimumSize=new Vector2(0,44) };
+        bar.AddChild(tab);
+        if (recent != null)
+        {
+            var memory = AddButton(bar,T("Today's entry","Запись за сегодня"),()=>ReadLocalMeeting(recent));
+            memory.Name = "city-place-today";
+        }
+        tab.Toggled += opened =>
+        {
+            board.Visible = opened;
+            if (!opened || board.GetChildCount() != 0) return;
+            var file = _simulator.CityPlace(date.Group,date.Activity,date.Day);
+            var room = file.Session;
+            string description = file.Kind switch
+            {
+                CityPlaceKind.Court => T("Practice court · Open air","Тренировочная площадка · На открытом воздухе"),
+                CityPlaceKind.Gallery => T("Collection · Members' tour","Коллекция · Экскурсия для участников"),
+                CityPlaceKind.Workshop => T("Rented room · Shared tables","Арендованная комната · Общие столы"),
+                CityPlaceKind.Renovating => T("Tables out of use · Work due ","Столы на ремонте · Окончание ")+MatchDate(file.ReadyOn.Value),
+                CityPlaceKind.Fitted => T("Extra workstations since ","Новые рабочие места с ")+MatchDate(file.ReadyOn.Value),
+                _ => T("Borrowed space · Small group","Временная площадка · Малый круг")
+            };
+            var identity = description + T($"   /   {room.Capacity} places",$"   /   Мест {room.Capacity}");
+            if (file.Since is { } since) identity += T("   ·   Leased since ","   ·   В аренде с ")+MatchDate(since);
+            var header = BoldLabel(board,identity,18,Burgundy);
+            header.Name = "city-place-condition";
+            header.SetMeta("kind",file.Kind.ToString());
+            header.SetMeta("capacity",room.Capacity);
+            header.SetMeta("visits",file.Visits.Count);
+            foreach (var next in file.Dates)
+            {
+                var state = next.Block is { } reason ? CityReason(reason)
+                    : T($"{next.Capacity-next.Crew.Count} free",$"Свободно {next.Capacity-next.Crew.Count}")+
+                        (next.Host is { } host ? "   ·   "+_world.Characters[host].Name : "")+
+                        T("   ·   Fee ","   ·   Взнос ")+Money(next.Cost);
+                var text = MatchDate(next.Day)+"   /   "+state;
+                if (next.Day == date.Day) OverviewLabel(board,text,18,Ink);
+                else
+                {
+                    var route = SeasonLink(board,text,"city-place-date-"+next.Day.ToString("yyyyMMdd",System.Globalization.CultureInfo.InvariantCulture),() =>
+                    {
+                        _visitDate = next.Day;
+                        ReadPaper(_journalDesk,"city-life");
+                    });
+                    route.Alignment = HorizontalAlignment.Left;
+                    route.TooltipText = T("Review this date without booking","Посмотреть дату без записи");
+                }
+            }
+            if (file.Visits.FirstOrDefault(v => v.On < date.Day) is { } last)
+            {
+                var note = SeasonLink(board,T("Last time here · ","Прошлая встреча здесь · ")+MatchDate(last.On)+"   /   "+
+                    _world.Characters[last.Host].Name,"city-place-memory",()=>ReadLocalMeeting(last));
+                note.SetMeta("receipt",last.Receipt.Value.ToString("N"));
+            }
+            if (date.Activity == CityActivity.PrintTable && StandPrinter.Available(_world) &&
+                date.City == _world.Clubs[DepotPlacement.Club].City && _world.Career is { } writer)
+            {
+                var shop = StandPrinter.Book(_world,writer,writer.Press?.Publication ?? [],_world.CurrentDate);
+                Rule(board,RuleInk,1);
+                var hours = PrinterName(PrintSupplier.StandPress)+"   /   "+MatchDate(_world.CurrentDate)+"   ·   "+PrintStandHours(shop);
+                OverviewLabel(board,hours,18,Ink).Name="city-place-press";
+                OverviewLabel(board,PrintStandAccounts(shop),17,MutedInk);
+                if (writer.Press?.Reports.Any(r => r.Post != null && r.Circle == null) == true)
+                    SeasonLink(board,T("Open my reports","Перейти к моим репортажам"),"city-place-reports",() =>
+                        ReadPaper(_journalDesk,"reporting"));
+            }
+            Rule(board,RuleInk,1);
+        };
+    }
+
     private void BuildCityLife(VBoxContainer page,PersonalCareer career,Character supporter)
     {
         if (_personalReport is { } number)
@@ -517,16 +602,22 @@ public partial class MainScene
                 var lastEntry = career.CityVisits?.LastOrDefault();
                 var recent = lastEntry != null && lastEntry.On == date.Day && lastEntry.Group == date.Group &&
                     lastEntry.Activity == date.Activity ? lastEntry : null;
+                var tenancy = recent == null ? date.Tenancy : recent.Tenancy;
+                var fit = tenancy is { } lease ? _world.HeadquartersImprovementOf(lease) : null;
                 var art = date.Activity switch
                 {
                     CityActivity.Training => StandSectionProof.GroundPhoto(StandSectionProof.ForFixture(recent?.Venue ?? date.Venue)),
                     CityActivity.Exhibition => PhaseSixArt.Environment("gallery"),
-                    _ => (recent == null ? date.Tenancy : recent.Tenancy) == null
-                        ? TerraceKitArt.Photo("hq_native") : PhaseSixArt.Environment("meeting-room")
+                    _ when fit != null && fit.ReadyOn <= date.Day => PhaseSixArt.Environment("print-workshop"),
+                    _ when fit != null && fit.StartedOn <= date.Day => PhaseSixArt.Environment("workshop-threshold"),
+                    _ when tenancy != null => PhaseSixArt.Environment("02-established"),
+                    _ when date.Place == "a back room of the station cafe" => TerraceKitArt.Photo("world_station_hall"),
+                    _ => TerraceKitArt.Photo("hq_native")
                 };
-                MemberPrint(desk,"local-activity",art,LongDate(date.Day) + "    /    " + owner.Name,
+                var photo = MemberPrint(desk,"local-activity",art,LongDate(date.Day) + "    /    " + owner.Name,
                     SessionName(date),212,34);
                 EditorialLabel(desk,FiledPlace(recent?.Place ?? date.Place),25,Ink).Name="city-visit-place";
+                PlaceBoard(desk,photo,date,recent);
                 if (recent != null) ShowCityEncounter(desk,recent);
                 else
                 {

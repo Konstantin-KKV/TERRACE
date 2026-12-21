@@ -8,6 +8,19 @@ func no_city_charge(state: Dictionary) -> bool:
         not state.Transactions.any(func(t): return t.Category == "Personal: City session"),
         "Viewing a date or waiting created a visit or a charge")
 
+func room_board(kind: String,seats: int,visits: int,shot: String)->bool:
+    var control := find_button("city-place-open",true)
+    var photo := current_scene.find_child("local-activity",true,false) as Control
+    if not check(photo != null and control != null and photo.is_ancestor_of(control)
+        and photo.get_global_rect().encloses(control.get_global_rect()),"Notice is outside its photograph"):return false
+    if not await click("city-place-open",true):return false
+    for frame in 5: await process_frame
+    var description := city_control("place-condition") as Label
+    if not check(description != null and description.is_visible_in_tree() and description.get_meta("kind","")==kind
+        and description.get_meta("capacity",0)==seats and description.get_meta("visits",-1)==visits
+        and city_control("place-press")!=null, "Wrong place conditions for "+kind+" "+str(description)):return false
+    return await capture_folio(shot,photo)
+
 func run() -> void:
     var isolated := "terrace-alternatives-" + Crypto.new().generate_random_bytes(12).hex_encode()
     ProjectSettings.set_setting("application/config/use_custom_user_dir",true)
@@ -63,7 +76,17 @@ func run() -> void:
     var free := int(option.get_meta("seats", -1))
     if not check(day == ("2026-07-08" if filtered else "2026-07-01") and not host.is_empty() and not place.is_empty() and free > 0,
         "The first open print date omitted the host, venue or available seats"): return
-    if not await capture_folio("01-refit.png", reason) or not await click("city-alternative-0", true): return
+    var inspect := OS.get_cmdline_user_args().has("--board")
+    if not await capture_folio("01-refit.png", reason):return
+    if inspect:
+        if not await room_board("Renovating",30,0,"01-closed.png"):return
+        var route := find_button("city-place-date-20260708",true)
+        if not check(route != null and not route.disabled,"Missing actual post-renovation date"):return
+        if filtered:
+            if not await click("city-place-date-20260708",true):return
+        else:
+            if not await click("city-place-open",true) or not await click("city-alternative-0",true):return
+    elif not await click("city-alternative-0",true):return
     for i in 5: await process_frame
     var agenda := city_control("calendar") as ItemList
     var kind := city_control("type") as OptionButton
@@ -91,6 +114,9 @@ func run() -> void:
     if not no_city_charge(ready) or not check(ready.CurrentDate == day and attend != null and not attend.disabled
         and (city_control("visit-place") as Label).text == place and text_visible(host),
         "The real first day after the fit-out did not match the preview"): return
+    if inspect:
+        if not await room_board("Fitted" if filtered else "Informal",42 if filtered else 12,0,"03-available.png"):return
+        if not await click("city-place-open",true) or not check(await read_pointer_save()==ready,"Reading the board charged a fee"):return
     if not await capture_folio("03-open.png", city_control("visit-place")) or not await click("city-attend", true): return
     var paid := await read_pointer_save()
     var visits: Array = paid.PersonalCareer.get("CityVisits", [])
@@ -110,6 +136,19 @@ func run() -> void:
     if not check(find_button("city-attend", true) == null and (city_control("speaker") as Label).text == host
         and await read_pointer_save() == paid, "Reload offered a duplicate visit or changed the receipt"): return
     if not await capture_folio("04-visit.png", city_control("speaker")): return
+    if inspect:
+        if not await room_board("Fitted" if filtered else "Informal",42 if filtered else 12,1,"05-history.png"):return
+        var next_key := "city-place-date-20260715" if filtered else "city-place-date-20260708"
+        if not await click(next_key,true) or not await room_board("Fitted" if filtered else "Informal",
+            42 if filtered else 12,1,"06-next.png"):return
+        var record := find_button("city-place-memory",true)
+        if not check(record != null and record.get_meta("receipt","")==str(visit.Receipt.Value).replace("-",""),
+            "Previous visit changed when selecting next date"):return
+        if not await click("city-place-memory",true):return
+        var trace := current_scene.find_child("career-path-detail",true,false) as Control
+        if not check(trace != null and trace.is_visible_in_tree() and trace.get_meta("history_id","")==visit.Meeting.Value
+            and await read_pointer_save()==paid,"Different historical meeting or changed receipts"):return
+        if not await capture_folio("07-trace.png",trace):return
     print("GODOT CITY ALTERNATIVE PASS ", choose("EN","RU"), " ", root.size, " filtered=", filtered,
         " day=", day, " host=", host, " charge=", charges[0].Amount, " visit=",visit.Receipt.Value)
     root.close_requested.emit()

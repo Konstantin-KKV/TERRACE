@@ -372,4 +372,158 @@ public sealed partial class PersonalCareerPersistenceTests
         Assert.NotNull(other.Host);
         Assert.Null(world.Career!.CityVisits);
     }
+
+    [Fact]
+    public void City_place_shows_the_closed_week_and_the_actual_fitted_room_then_recalls_one_visit()
+    {
+        var world = CampaignFactory.CreateNewCampaign();
+        var sim = CampaignSimulator.ForLivePilot(world);
+        var group = world.SelectedOrganizationId!.Value;
+        var start = world.CurrentDate;
+        sim.BeginPersonalCareer(Nikita);
+        var informal = sim.CityPlace(group,CityActivity.PrintTable,start);
+        Assert.Equal(CityPlaceKind.Informal,informal.Kind);
+        Assert.Null(informal.Session.Block);
+        sim.SetPersonalMode(false);
+        var lease = sim.RentHeadquartersRoom(group).Decision;
+        var works = sim.FitOutHeadquartersRoom(group).Project;
+        sim.SetPersonalMode(true);
+        var before = (world.IdentifierSequence,world.Transactions.Count,world.History.Count,world.PersonalBalance(Nikita));
+        var file = sim.CityPlace(group,CityActivity.PrintTable,start);
+        Assert.Equal(CityPlaceKind.Renovating,file.Kind);
+        Assert.Equal(works.ReadyOn,file.ReadyOn);
+        Assert.Equal(lease.Id,file.Session.Tenancy);
+        Assert.Equal(CityBlock.Renovation,file.Session.Block);
+        Assert.Empty(file.Visits);
+        Assert.Equal(new[]{ start,works.ReadyOn },file.Dates.Select(d => d.Day).ToArray());
+        Assert.Equal(CityBlock.Renovation,file.Dates[0].Block);
+        Assert.Null(file.Dates[1].Block);
+        Assert.All(file.Dates,d =>
+        {
+            Assert.Equal(lease.Id,d.Tenancy);
+            Assert.Equal(group,d.Group);
+            Assert.Equal(CityActivity.PrintTable,d.Activity);
+            Assert.Equal(lease.Place,d.Place);
+        });
+        Assert.Throws<InvalidOperationException>(() => sim.AttendCitySession(informal.Session));
+        Assert.Throws<InvalidOperationException>(() => sim.AttendCitySession(file.Dates[1]));
+        Assert.Equal(before,(world.IdentifierSequence,world.Transactions.Count,world.History.Count,world.PersonalBalance(Nikita)));
+        sim.AdvanceTo(works.ReadyOn);
+        var open = sim.CityPlace(group,CityActivity.PrintTable,world.CurrentDate);
+        Assert.Equal(CityPlaceKind.Fitted,open.Kind);
+        Assert.Equal(42,open.Session.Capacity);
+        var visit = sim.AttendCitySession(open.Session);
+        WithSave(path =>
+        {
+            var store = new JsonCampaignStore();
+            store.Save(world,path);
+            var active = store.Load(path);
+            var current = CampaignSimulator.ForLivePilot(active).CityPlace(group,CityActivity.PrintTable,active.CurrentDate);
+            Assert.Equal(CityPlaceKind.Fitted,current.Kind);
+            Assert.Equal(CityBlock.AlreadyVisited,current.Session.Block);
+            Assert.Equal(visit.Receipt,Assert.Single(current.Visits).Receipt);
+            Assert.Equal(visit.Payment,Assert.Single(active.Career!.CityVisits!).Payment);
+        });
+    }
+
+    [Fact]
+    public void City_place_same_rental_name_does_not_transfer_an_earlier_tenancy_or_admit_its_quote()
+    {
+        var world = CampaignFactory.CreateNewCampaign();
+        var sim = CampaignSimulator.ForLivePilot(world);
+        var group = world.SelectedOrganizationId!.Value;
+        var first = sim.RentHeadquartersRoom(group).Decision;
+        sim.BeginPersonalCareer(Nikita);
+        var door = sim.CityPlace(group,CityActivity.PrintTable,world.CurrentDate);
+        Assert.Equal(CityPlaceKind.Workshop,door.Kind);
+        var old = sim.AttendCitySession(door.Session);
+        sim.SetPersonalMode(false);
+        sim.AdvanceTo(first.RecordedOn.AddDays(28));
+        sim.ReturnToInformalPremises(group);
+        sim.AdvanceTo(world.CurrentDate.AddDays(28));
+        var second = sim.RentHeadquartersRoom(group).Decision;
+        Assert.Equal(first.Place,second.Place);
+        Assert.NotEqual(first.Id,second.Id);
+        sim.SetPersonalMode(true);
+        var fresh = sim.CityPlace(group,CityActivity.PrintTable,world.CurrentDate);
+        Assert.Equal(second.Id,fresh.Session.Tenancy);
+        Assert.Empty(fresh.Visits);
+        Assert.All(fresh.Dates,d => Assert.Equal(second.Id,d.Tenancy));
+        var cash = world.PersonalBalance(Nikita);
+        Assert.Throws<InvalidOperationException>(() => sim.AttendCitySession(door.Session));
+        Assert.Throws<InvalidOperationException>(() => sim.AttendCitySession(fresh.Session with { Tenancy=first.Id }));
+        Assert.Equal(cash,world.PersonalBalance(Nikita));
+        Assert.Equal(old.Receipt,Assert.Single(world.Career!.CityVisits!).Receipt);
+        WithSave(path =>
+        {
+            var store = new JsonCampaignStore();
+            store.Save(world,path);
+            var active = store.Load(path);
+            var prior = Assert.Single(active.Career!.CityVisits!);
+            Assert.Equal(first.Id,prior.Tenancy);
+            Assert.Equal(old.Receipt,prior.Receipt);
+            var after = CampaignSimulator.ForLivePilot(active).CityPlace(group,CityActivity.PrintTable,active.CurrentDate);
+            Assert.Equal(second.Id,after.Session.Tenancy);
+            Assert.Empty(after.Visits);
+        });
+    }
+
+    [Fact]
+    public void City_place_rehanging_the_same_cloth_does_not_reuse_the_first_exhibition_audience()
+    {
+        var world = CampaignFactory.CreateNewCampaign();
+        var sim = CampaignSimulator.ForLivePilot(world);
+        var group = world.SelectedOrganizationId!.Value;
+        var banner = sim.CreateBanner(group,new BannerSpecification("Exhibition cloth","TERRACE",BannerMaterial.PaintedCloth,
+            DesignColour.Red,DesignColour.White,3,1,Mikhail));
+        sim.OpenMuseumExhibition(group,[banner.Id.Value]);
+        var first = Assert.Single(sim.MuseumExhibitionsOf(group));
+        sim.BeginPersonalCareer(Mikhail);
+        sim.AdvanceTo(world.CurrentDate.AddDays(4));
+        var show = sim.CityPlace(group,CityActivity.Exhibition,world.CurrentDate);
+        Assert.Equal(CityPlaceKind.Gallery,show.Kind);
+        Assert.Equal(first.Id.Value,show.Session.Venue);
+        var visit = sim.AttendCitySession(show.Session);
+        Assert.Equal(visit.Receipt,Assert.Single(sim.CityPlace(group,CityActivity.Exhibition,world.CurrentDate).Visits).Receipt);
+        sim.SetPersonalMode(false);
+        sim.CloseMuseumExhibition(group,first.Id);
+        sim.AdvanceTo(world.CurrentDate.AddDays(1));
+        sim.OpenMuseumExhibition(group,[banner.Id.Value]);
+        sim.SetPersonalMode(true);
+        var next = sim.CityPlace(group,CityActivity.Exhibition,world.CurrentDate.AddDays(6));
+        Assert.Equal(show.Session.Place,next.Session.Place);
+        Assert.NotEqual(show.Session.Venue,next.Session.Venue);
+        Assert.Equal(sim.MuseumExhibitionsOf(group).Last().Id.Value,next.Session.Venue);
+        Assert.Empty(next.Visits);
+        Assert.All(next.Dates,d => Assert.Equal(next.Session.Venue,d.Venue));
+        Assert.Equal(visit.Receipt,Assert.Single(world.Career!.CityVisits!).Receipt);
+    }
+
+    [Fact]
+    public void City_place_court_shares_physical_ground_but_not_private_attendance_between_hosts_or_modes()
+    {
+        var world = CampaignFactory.CreateNewCampaign();
+        var sim = new CampaignSimulator(world);
+        var owner = world.SelectedOrganizationId!.Value;
+        sim.BeginPersonalCareer(Nikita);
+        var other = sim.LocalHosts("Moscow").Single(g => g.Id!=owner).Id;
+        sim.AdvanceTo(world.CurrentDate.AddDays(3));
+        var day = world.CurrentDate;
+        var court = sim.CityPlace(owner,CityActivity.Training,day);
+        Assert.Equal(CityPlaceKind.Court,court.Kind);
+        Assert.NotNull(court.Session.Venue);
+        var visit = sim.AttendCitySession(court.Session);
+        Assert.Equal(visit.Receipt,Assert.Single(sim.CityPlace(owner,CityActivity.Training,day).Visits).Receipt);
+        var nearby = sim.CityPlace(other,CityActivity.Training,day);
+        Assert.Equal(court.Session.Venue,nearby.Session.Venue);
+        Assert.Empty(nearby.Visits);
+        var before = (world.IdentifierSequence,world.Transactions.Count,world.PersonalBalance(Nikita));
+        sim.SetPersonalMode(false);
+        Assert.Throws<InvalidOperationException>(() => sim.CityPlace(owner,CityActivity.Training,day));
+        Assert.False(world.Career!.IsPersonalMode);
+        sim.SetPersonalMode(true);
+        world.Characters[Nikita] = world.Characters[Nikita] with { Locality="Kazan" };
+        Assert.Throws<InvalidOperationException>(() => sim.CityPlace(owner,CityActivity.Training,day));
+        Assert.Equal(before,(world.IdentifierSequence,world.Transactions.Count,world.PersonalBalance(Nikita)));
+    }
 }

@@ -2,6 +2,14 @@ using Terrace.Core;
 
 namespace Terrace.Simulation;
 
+public enum CityPlaceKind { Informal, Workshop, Renovating, Fitted, Court, Gallery }
+
+public sealed record CityPlaceFile(CitySession Session, CityPlaceKind Kind, DateOnly? ReadyOn,
+    IReadOnlyList<CityVisit> Visits, IReadOnlyList<CitySession> Dates)
+{
+    public DateOnly? Since { get; init; }
+}
+
 public enum CityBlock { Closed, WrongCity, MembersOnly, NoExhibition, Fixture, Reserved, Renovation,
     Full, NoHost, Hours, Funds, AlreadyVisited, AlreadyMet, Dissolved }
 
@@ -39,6 +47,34 @@ public sealed partial class CampaignSimulator
 
     public CitySession PreviewCitySession(OrganizationId group,CityActivity activity,DateOnly day,CharacterId? preferred = null) =>
         LocalSession(group,activity,day,null,preferred);
+
+    /// <summary>Place history follows the specific tenancy, court or exhibition.
+    /// Two rentals of the same address are not the same room in the journal.</summary>
+    public CityPlaceFile CityPlace(OrganizationId group, CityActivity activity, DateOnly day)
+    {
+        var career = ActiveCareer();
+        var session = PreviewCitySession(group,activity,day);
+        if (session.Block == CityBlock.WrongCity || !LocalHosts(session.City).Any(host => host.Id == group))
+            throw new InvalidOperationException("This place is not in the local calendar.");
+        var rent = session.Tenancy == null ? null : _world.HeadquartersDecisions.Single(d => d.Id == session.Tenancy);
+        var refit = rent == null ? null : _world.HeadquartersImprovementOf(rent.Id);
+        var kind = activity switch
+        {
+            CityActivity.Training => CityPlaceKind.Court,
+            CityActivity.Exhibition => CityPlaceKind.Gallery,
+            _ when rent == null => CityPlaceKind.Informal,
+            _ when refit == null || refit.StartedOn > day => CityPlaceKind.Workshop,
+            _ when refit.ReadyOn > day => CityPlaceKind.Renovating,
+            _ => CityPlaceKind.Fitted
+        };
+        bool Same(Guid? venue, HeadquartersDecisionId? lease, string city, string place) =>
+            lease == session.Tenancy && venue == session.Venue && city == session.City && place == session.Place;
+        var past = (career.CityVisits ?? []).Where(v => v.Group == group && v.Activity == activity &&
+            Same(v.Venue,v.Tenancy,v.City,v.Place)).OrderByDescending(v => v.On).ToArray();
+        var dates = CityCalendar(group,14).Where(s => s.Activity == activity &&
+            Same(s.Venue,s.Tenancy,s.City,s.Place)).ToArray();
+        return new(session,kind,refit?.ReadyOn,past,dates) { Since = rent?.EffectiveOn };
+    }
 
     /// <summary>Another open door today, otherwise the first available date in
     /// the same fortnight. This is a new quote, not a transfer or a reservation.</summary>
