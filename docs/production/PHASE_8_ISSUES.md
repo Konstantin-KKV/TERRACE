@@ -215,3 +215,4 @@ One fictional pilot has a fully signed cultural and civic print comparison. Othe
 - V229b handles a competing evening by withholding publication when the visiting artist does not take part. Never infer permission from a souvenir.
 - V230 requires a completed performance for the stamped edition. Ordinary match cards remain available without that claim. Score links follow the purchased serial.
 - V231a found a 66-unit repair on a 12-unit flag. Preserve the dated ledger and reprice future repairs in proportion to the actual cloth.
+- V231b prevents accidental inclusion of private workshop data despite a matching approved file hash. External clearance remains outstanding.

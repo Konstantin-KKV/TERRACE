@@ -688,3 +688,7 @@ After a paid design runs successfully, change the drawing. In club goods choose 
 ### Follow the serial
 
 Use a hand flag at home and away. In the museum compare the two wear entries and their named carriers. Return to the workshop and pay for conservation. Reopen after saving and compare origin, authorization, dated repair and both past appearances.
+
+### Private images
+
+Import an original image in a private profile, approve its local use and reopen the saved pattern. The source remains in that profile. Use the isolated packaging tests to verify that copying private data into the game source would block packaging.

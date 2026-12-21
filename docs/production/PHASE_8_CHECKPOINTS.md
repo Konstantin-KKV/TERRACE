@@ -320,3 +320,4 @@ This history records exact implementation revisions in subsequent evidence commi
 | d95820e | [Northport joint print](../qa/PHASE_8_GUEST_PRINT.md) | 77 focused, final 66 repeated and 6 native journeys |
 | 0bd95a9 | [Performed edition postcard](../qa/PHASE_8_TRIBUTE_CARD.md) | 54 focused, 4 native, previous 95d58c0 recovery 2052 passed |
 | f909c2f | [Physical registers](../qa/PHASE_8_CLOTH_REGISTER.md) | 102 focused and 6 completed native journeys |
+| b67902b | [Private work](../qa/PHASE_8_PRIVATE_WORK.md) | 7 Python tests, real allowlist check, 2 PNG native runs |

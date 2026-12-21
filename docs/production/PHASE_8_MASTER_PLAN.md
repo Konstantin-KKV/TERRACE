@@ -801,3 +801,5 @@ V229b connects the paid host visit, signed first edition and actual presence to 
 V230 uses the verified performance and score on a numbered postcard. V231 reviews the cloth collection and conservation record.
 
 V231a checks the physical register from acquisition to repair. V231b protects private content before packaging. Rebalance new repairs while retaining old payments.
+
+V231b keeps every supported import, workshop recovery file and campaign slot local. Use the existing packaging gate on the next internal build.
