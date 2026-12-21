@@ -308,3 +308,4 @@ This history records exact implementation revisions in subsequent evidence commi
 | 1229b20 | [V218 print dates](../qa/PHASE_8_PRINT_DATES.md) | 46 simulation tests and 8 native runs |
 | 631b60f | [V219 two crews](../qa/PHASE_8_END_CREWS.md) | 62 focused and 6 native passes |
 | 8f15891 | [V220 projected letters](../qa/PHASE_8_SIGHTLINES.md) | 46 focused, 8 native and 3 measured launches |
+| a5c6d0b | [V221 print terms](../qa/PHASE_8_STOP_TERMS.md) | 52 focused, 19 observer and 8 native passes |

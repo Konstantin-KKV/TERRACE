@@ -640,3 +640,7 @@ Book a primary and two extra copies with only two people. Compare the projected 
 ### Lettering in context
 
 Open the away rehearsal with two text layers. Select the right view then restore wide. Switch to sparse attendance. Check that the advice and counts differ and that returning to the editor makes no changes.
+
+### Print settlement
+
+Switch a six-scarf proof to deposit. Compare costs. Settle from headquarters or wait beyond the deadline. After one delivery stop remaining work, reopen, inspect the credit and payment records.
