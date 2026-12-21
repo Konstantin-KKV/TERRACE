@@ -19,7 +19,7 @@ public sealed partial class JsonCampaignStore
             appearance.Ground, appearance.City, appearance.Carriers, appearance.Wear, appearance.ConditionAfter, appearance.NotableFor,
             appearance.HistoryId.Value,appearance.Assigned?.Select(c=>c.Value).ToList())).ToList(),
         banner.Trail.Select(entry => new BannerTrailSnapshot(entry.On, entry.Kind, entry.Note, entry.HistoryId.Value)).ToList(),
-        banner.Restorations.Count == 0 ? null : banner.Restorations.ToList());
+        banner.Restorations.Count == 0 ? null : banner.Restorations.ToList(), banner.Cut);
 
     private static PassportStampSnapshot ToPassportSnapshot(PassportStamp stamp) => new(stamp.CharacterId.Value,
         stamp.OrganizationId?.Value, stamp.FixtureId.Value, stamp.PlanId?.Value, stamp.Date, stamp.Venue, stamp.HostClubId.Value,
@@ -195,6 +195,24 @@ public sealed partial class JsonCampaignStore
             || !world.History.Any(item => item.Id.Value == banner.CreationHistoryId && item.Type == "BannerCreated"))
             throw new InvalidDataException($"Banner {banner.Id} has invalid ownership, design, or creation records.");
 
+        var creation = world.History.First(h => h.Id.Value == banner.CreationHistoryId);
+        if (banner.Cut is { } cut)
+        {
+            var id = new BannerId(banner.Id);
+            var expected = BannerCut.Resolve(world.Banners, owner, id, cut.Parent, banner.Slogan,
+                banner.Material, banner.Colour, banner.TextColour, banner.WidthMetres, banner.HeightMetres, out _);
+            if (version < BannerCutVersion || cut != expected || creation.Date != banner.CreatedOn ||
+                banner.Slogan == null || banner.Slogan != banner.Slogan.Trim() ||
+                banner.WidthMetres is < 2 or > 12 || banner.HeightMetres is < 1 or > 3 ||
+                !creation.RelatedEntityIds.SequenceEqual(cut.Receipt(id, owner, creator, banner.TransactionId)) ||
+                !world.Transactions.Any(t => t.Id == banner.TransactionId && t.Date == banner.CreatedOn &&
+                    t.Category == "Banner" && t.Destination == banner.Name) ||
+                cut.Parent is { } source && world.Banners.First(b => b.Id == source).CreatedOn > banner.CreatedOn)
+                throw new InvalidDataException("The purchased banner no longer matches its design or source edition.");
+        }
+        else if (creation.RelatedEntityIds.Count > 4)
+            throw new InvalidDataException("A linked banner has lost its design record.");
+
         var bookings = banner.Bookings ?? [];
         var appearances = banner.Appearances ?? [];
         var trail = banner.Trail ?? [];
@@ -233,6 +251,7 @@ public sealed partial class JsonCampaignStore
             banner.Material, banner.Colour, banner.TextColour, banner.WidthMetres, banner.HeightMetres, banner.Cost,
             banner.TransactionId, new EventId(banner.CreationHistoryId))
         {
+            Cut = banner.Cut,
             Condition = banner.Condition,
             Status = banner.Status,
             StorageLocation = banner.StorageLocation,
@@ -263,7 +282,8 @@ public sealed partial class JsonCampaignStore
         BannerMaterial Material, DesignColour Colour, DesignColour TextColour, int WidthMetres, int HeightMetres, decimal Cost,
         Guid TransactionId, Guid CreationHistoryId, int Condition, BannerStatus Status, string StorageLocation, DataProvenance Provenance,
         List<BannerBookingSnapshot>? Bookings, List<BannerAppearanceSnapshot>? Appearances, List<BannerTrailSnapshot>? Trail,
-        [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] List<BannerRestoration>? Restorations = null);
+        [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] List<BannerRestoration>? Restorations = null,
+        [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] BannerCut? Cut = null);
 
     private sealed record BannerBookingSnapshot(Guid FixtureId, DateOnly BookedOn, Guid HistoryId);
 

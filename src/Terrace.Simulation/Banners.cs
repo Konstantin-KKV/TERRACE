@@ -21,7 +21,13 @@ public sealed record BannerSpecification(
     DesignColour TextColour,
     int WidthMetres,
     int HeightMetres,
-    CharacterId CreatorId);
+    CharacterId CreatorId,
+    BannerId? BasedOn = null)
+{
+    public BannerCut? Resolve(IReadOnlyList<BannerArtifact> stock, OrganizationId owner, BannerId piece, out string? error) =>
+        BannerCut.Resolve(stock, owner, piece, BasedOn, Slogan?.Trim() ?? string.Empty, Material, Colour,
+            TextColour, WidthMetres, HeightMetres, out error);
+}
 
 /// <summary>
 /// Fictional, reversible pilot values for banner artifacts. They are placeholders for playtesting, not researched prices. A banner
@@ -138,6 +144,8 @@ public sealed partial class CampaignSimulator
             return "The banner must be made by a current member of the organization.";
         if (_world.Banners.Any(banner => banner.OwnerId == organization.Id && string.Equals(banner.Name, name, StringComparison.OrdinalIgnoreCase)))
             return $"{organization.Name} already has a banner named '{name}'.";
+        if (specification.BasedOn != null && specification.Resolve(_world.Banners, organization.Id, default, out var error) == null)
+            return error;
         if (specification.WidthMetres*specification.HeightMetres>BannerStorage(organization.Id).Free)
             return BannerStorageQuote.Full;
         if (cost > organization.Cash)
@@ -159,6 +167,8 @@ public sealed partial class CampaignSimulator
         var name = specification.Name.Trim();
         var slogan = specification.Slogan?.Trim() ?? string.Empty;
         var creator = GetCharacter(specification.CreatorId);
+        var cut = specification.Resolve(_world.Banners, organization.Id, id, out var error)
+            ?? throw new InvalidOperationException(error);
         _world.Organizations[organization.Id] = organization with { Cash = organization.Cash - quote.Cost };
         _world.Transactions.Add(new FinancialTransaction(transactionId, _world.CurrentDate, -quote.Cost, organization.Id.Value.ToString(), name,
             BannerCatalog.LedgerCategory));
@@ -166,11 +176,12 @@ public sealed partial class CampaignSimulator
         var history = RecordOrganizationEvent(organization, "BannerCreated",
             $"{creator.Name} made the banner {name} for {organization.Name}: {specification.WidthMetres} m by {specification.HeightMetres} m of "
             + $"{BannerCatalog.MaterialLabel(specification.Material)}{lettering} ({quote.Cost:0.00} units).",
-            new[] { id.Value, organization.Id.Value, creator.Id.Value, transactionId });
+            cut.Receipt(id, organization.Id, creator.Id, transactionId));
         var storage = organization.Seat ?? $"with the members of {organization.Name}";
         var banner = new BannerArtifact(id, name, organization.Id, creator.Id, _world.CurrentDate, slogan, specification.Material, specification.Colour,
             specification.TextColour, specification.WidthMetres, specification.HeightMetres, quote.Cost, transactionId, history.Id)
         {
+            Cut = cut,
             StorageLocation = storage,
             Trail = new[] { new BannerProvenanceEntry(_world.CurrentDate, BannerProvenanceKind.Created, $"Made by {creator.Name}; kept at {storage}.", history.Id) }
         };

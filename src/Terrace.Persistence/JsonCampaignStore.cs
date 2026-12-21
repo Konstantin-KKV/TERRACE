@@ -196,7 +196,8 @@ public sealed partial class JsonCampaignStore
     internal const int BannerCrewVersion=167;
     internal const int GoodsBenchVersion=168;
     internal const int GoodsDepositVersion=169;
-    public const int CurrentFormatVersion = GoodsDepositVersion;
+    internal const int BannerCutVersion=170;
+    public const int CurrentFormatVersion = BannerCutVersion;
 
     private static bool UsesTypefaces(WorldState world) => world.StandDesigns.Any(d =>
         d.Revisions.Any(r => r.Layers.Any(l => l.Typeface != StandTypeface.Campaign)));
@@ -213,6 +214,7 @@ public sealed partial class JsonCampaignStore
     // old saves use the lowest compatible schema until new evidence is recorded.
     private static int RequiredFormat(WorldState world)
     {
+        if (world.Banners.Any(b=>b.Cut!=null)) return BannerCutVersion;
         if (world.GoodsRuns.Exists(r=>r.Deposit!=null)) return GoodsDepositVersion;
         if (world.GoodsRuns.Exists(r=>r.Bench!=null)) return GoodsBenchVersion;
         if (world.Banners.Any(b=>b.Appearances.Any(a=>a.Assigned!=null))) return BannerCrewVersion;

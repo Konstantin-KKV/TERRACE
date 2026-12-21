@@ -2129,6 +2129,11 @@ public partial class MainScene : Control
         _careerRecordPage = 0;
         CloseReading();
         ResetWorldPages();
+        if (_bannerBasedOn != null)
+        {
+            _bannerBasedOn = null;
+            _bannerName.Text = _bannerSlogan.Text = string.Empty;
+        }
         _world = campaign.World;
         _pinnedWeek = null;
         _newsPinned = null;

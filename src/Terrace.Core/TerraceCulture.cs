@@ -354,6 +354,54 @@ public sealed record PassportStamp(
 
 public enum BannerMaterial { PaintedCloth, SewnFabric, Vinyl }
 
+/// <summary>One paid piece references a drawing and the exact edition it was cut from.</summary>
+public sealed record BannerCut(Guid Design, int Revision, Guid Seal, BannerId? Parent)
+{
+    public const string Missing = "Choose a documented banner belonging to this group.";
+    public const string Stale = "Use the latest edition for changes. This edition can still be reprinted unchanged.";
+
+    public Guid[] Receipt(BannerId item, OrganizationId owner, CharacterId maker, Guid debit)
+    {
+        Guid[] keys = [item.Value, owner.Value, maker.Value, debit, Design, Seal];
+        return Parent is { } source ? [..keys, source.Value] : keys;
+    }
+
+    private static Guid Key(string text) => new(System.Security.Cryptography.SHA256.HashData(
+        System.Text.Encoding.UTF8.GetBytes(text)).AsSpan(0, 16));
+
+    // No RNG draw. The same rule is applied to the preceding inventory when reading a save.
+    public static BannerCut? Resolve(IReadOnlyList<BannerArtifact> earlier, OrganizationId owner,
+        BannerId item, BannerId? parent, string slogan, BannerMaterial material, DesignColour ground,
+        DesignColour ink, int width, int height, out string? blocked)
+    {
+        blocked = null;
+        Guid design;
+        int revision = 1;
+        if (parent is { } source)
+        {
+            var cloth = earlier.FirstOrDefault(b => b.Id == source && b.OwnerId == owner);
+            if (cloth?.Cut is not { } cut)
+            {
+                blocked = Missing;
+                return null;
+            }
+            if (cloth.Slogan == slogan && cloth.Material == material && cloth.Colour == ground &&
+                cloth.TextColour == ink && cloth.WidthMetres == width && cloth.HeightMetres == height)
+                return cut with { Parent = source };
+            if (earlier.Any(b => b.Cut is { } other && other.Design == cut.Design && other.Revision > cut.Revision))
+            {
+                blocked = Stale;
+                return null;
+            }
+            design = cut.Design;
+            revision = cut.Revision + 1;
+        }
+        else design = Key($"cloth-v1/{owner.Value:N}/{item.Value:N}");
+        var seal = Key(FormattableString.Invariant($"proof-v1/{design:N}/{revision}/{(int)material}/{(int)ground}/{(int)ink}/{width}/{height}/{slogan}"));
+        return new(design, revision, seal, parent);
+    }
+}
+
 public enum BannerStatus { Active, Retired }
 
 public enum BannerProvenanceKind { Created, Booked, Displayed, NotDisplayed, Retired, Restored, Deferred }
@@ -427,6 +475,7 @@ public sealed record BannerArtifact(
     EventId CreationHistoryId)
 {
     public int Condition { get; init; } = 100;
+    public BannerCut? Cut { get; init; }
     public BannerStatus Status { get; init; } = BannerStatus.Active;
     public string StorageLocation { get; init; } = string.Empty;
     public IReadOnlyList<BannerBooking> Bookings { get; init; } = Array.Empty<BannerBooking>();

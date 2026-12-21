@@ -63,6 +63,9 @@ public partial class MainScene
     private Label _bannerBookingReason = null!;
     private Button _bannerMatchdayLink = null!;
     private BannerId? _justMadeBanner;
+    private BannerId? _bannerBasedOn;
+    private Button _copyBanner = null!;
+    private Button _unlinkBanner = null!;
     private Button _makeBanner = null!;
     private OptionButton _bannerPicker = null!;
     private OptionButton _bannerFixture = null!;
@@ -752,7 +755,16 @@ public partial class MainScene
         _bannerQuote = OverviewLabel(form, "", 18, Ink);
         _bannerHeight.Name="banner-height-metres";
         _bannerQuote.Name = "banner-cut-order";
-        _makeBanner = AddButton(form, WorkshopUi("make-banner"), MakeBanner);
+        var printActions = new HFlowContainer();
+        form.AddChild(printActions);
+        _makeBanner = AddButton(printActions, WorkshopUi("make-banner"), MakeBanner);
+        _unlinkBanner = AddButton(printActions, BiographyText("Use as new design", "Отдельный рисунок"), () =>
+        {
+            _bannerBasedOn = null;
+            ShowBannerQuote();
+        });
+        _unlinkBanner.Name = "banner-unlink";
+        _unlinkBanner.Hide();
         _makeBanner.Name = "banner-make";
         _makeBanner.SizeFlagsHorizontal = SizeFlags.ShrinkBegin;
         PrimaryStyle(_makeBanner);
@@ -773,6 +785,8 @@ public partial class MainScene
         _retireBanner.Name="banner-retire";
         _restoreBanner.Name = "banner-restore";
         _bookBanner.Name="banner-book";
+        _copyBanner = AddButton(archive, BiographyText("Copy to bench", "Повторить раскрой"), CopyBanner);
+        _copyBanner.Name = "banner-copy";
         _bannerBookingReason = OverviewLabel(register, string.Empty, 19, MutedInk);
         _bannerBookingReason.Name="banner-crew-advice";
         register.AddChild(_standRota=new VBoxContainer {Visible=false});
@@ -802,6 +816,11 @@ public partial class MainScene
             .OrderBy(id => CharacterName(id), StringComparer.Ordinal).ToList();
         Fill(_bannerMaker, members.Select(id => (CharacterName(id), id.Value.ToString())), maker);
         EnsureDraftSelection(_bannerMaker);
+        if (_bannerBasedOn is { } source && !_world.Banners.Any(b => b.Id == source && b.OwnerId == organization.Id))
+        {
+            _bannerBasedOn = null;
+            _bannerName.Text = _bannerSlogan.Text = string.Empty;
+        }
         ShowBannerQuote();
         var banners = _simulator.BannersOf(organization.Id);
         Fill(_bannerPicker, banners.Select(item => (item.Name, item.Id.Value.ToString())),
@@ -1027,9 +1046,39 @@ public partial class MainScene
         if (!button.Disabled) button.TooltipText = button.AccessibilityName;
     }
 
+    private void CopyBanner()
+    {
+        if (!Guid.TryParse(DraftField(_bannerPicker), out var id)) return;
+        var cloth = _simulator.GetBanner(new BannerId(id));
+        if (cloth.Cut == null || cloth.OwnerId != GetSelectedOrganization().Id) return;
+        _bannerBasedOn = cloth.Id;
+        _bannerName.Text = string.Empty;
+        _bannerSlogan.Text = cloth.Slogan;
+        SetDraftField(_bannerMaterial, cloth.Material.ToString());
+        SetDraftField(_bannerColour, cloth.Colour.ToString());
+        SetDraftField(_bannerTextColour, cloth.TextColour.ToString());
+        _bannerWidth.Value = cloth.WidthMetres;
+        _bannerHeight.Value = cloth.HeightMetres;
+        ShowBannerQuote();
+        _bannerName.GrabFocus();
+    }
+
+    private string ClothEdition(BannerArtifact cloth)
+    {
+        if (cloth.Cut is not { } cut) return string.Empty;
+        var number = cut.Design.ToString("N")[..8];
+        var line = BiographyText($"Drawing {number} · edition {cut.Revision}", $"Рисунок {number} · версия {cut.Revision}");
+        if (cut.Parent is { } parent)
+        {
+            var origin = _simulator.GetBanner(parent);
+            line += BiographyText($" · from {origin.Name}", $" · по образцу «{origin.Name}»");
+        }
+        return line + "\n";
+    }
+
     private BannerSpecification BannerDraft() => new(_bannerName.Text, _bannerSlogan.Text, DraftEnum<BannerMaterial>(_bannerMaterial),
         DraftEnum<DesignColour>(_bannerColour), DraftEnum<DesignColour>(_bannerTextColour), (int)_bannerWidth.Value, (int)_bannerHeight.Value,
-        Guid.TryParse(DraftField(_bannerMaker), out var maker) ? new CharacterId(maker) : default);
+        Guid.TryParse(DraftField(_bannerMaker), out var maker) ? new CharacterId(maker) : default, _bannerBasedOn);
 
     private void ShowBannerQuote()
     {
@@ -1052,10 +1101,22 @@ public partial class MainScene
             { } why when why.Contains(" already has a banner named '",StringComparison.Ordinal) => "Такое название уже есть в реестре группы.",
             { } why when why.Contains(" cannot afford this banner:",StringComparison.Ordinal) =>
                 $"В кассе не хватает {Money(-quote.BalanceAfter)} на изготовление.",
+            BannerCut.Missing => "Выберите баннер группы с сохранённым рисунком.",
+            BannerCut.Stale => "Изменять можно только последнюю версию. Этот вариант можно повторить без изменений.",
             BannerStorageQuote.Full => "Уменьшите размер, сдайте старый баннер в архив или расширьте помещение.",
             _=>quote.UnavailableReason
         };
-        _bannerQuote.Text = $"{draft.WidthMetres} × {draft.HeightMetres}   /   {draft.WidthMetres * draft.HeightMetres} " + BiographyText("m²", "м²")
+        _unlinkBanner.Visible = draft.BasedOn != null;
+        var edition = string.Empty;
+        if (draft.BasedOn is { } parent && draft.Resolve(_world.Banners,GetSelectedOrganization().Id,default,out _) is { } next)
+        {
+            var original = _simulator.GetBanner(parent);
+            edition = next.Revision == original.Cut!.Revision
+                ? BiographyText($"Reprint · {original.Name} · edition {next.Revision}", $"Повтор · «{original.Name}» · версия {next.Revision}")
+                : BiographyText($"After {original.Name} · new edition {next.Revision}", $"По образцу «{original.Name}» · новая версия {next.Revision}");
+            edition += "\n";
+        }
+        _bannerQuote.Text = edition + $"{draft.WidthMetres} × {draft.HeightMetres}   /   {draft.WidthMetres * draft.HeightMetres} " + BiographyText("m²", "м²")
             + "   ·   " + WorkshopBannerMaterial(draft.Material) + "\n" + WorkshopUi("banner-quote", quote.Cost, quote.BalanceAfter, quote.HomeWear, quote.AwayWear)
             + "\n" + stock
             + (blocked is { } reason ? $"\n{reason}" : string.Empty);
@@ -1083,7 +1144,8 @@ public partial class MainScene
         if (string.IsNullOrWhiteSpace(_bannerName.Text) && string.IsNullOrWhiteSpace(_bannerSlogan.Text))
             DrawBannerCloth(banner.Colour, banner.TextColour, banner.WidthMetres, banner.HeightMetres, banner.Slogan,
                 BannerCatalog.CarriersFor(banner.WidthMetres));
-        _bannerRecord.Text = WorkshopUi("banner-record", banner.Name, WorkshopBannerStatus(banner.Status), banner.Condition) + "\n"
+        _copyBanner.Visible = banner.Cut != null;
+        _bannerRecord.Text = ClothEdition(banner) + WorkshopUi("banner-record", banner.Name, WorkshopBannerStatus(banner.Status), banner.Condition) + "\n"
             + string.Join("\n", banner.Trail.Select(entry =>
             {
                 var repaired = banner.Restorations.FirstOrDefault(item => item.HistoryId == entry.HistoryId);
@@ -1167,6 +1229,7 @@ public partial class MainScene
         var group = GetSelectedOrganization().Id;
         _simulator.Execute(new CreateBannerCommand(group, draft));
         _justMadeBanner = _simulator.BannersOf(group).Last().Id;
+        _bannerBasedOn = null;
         _bannerName.Text = string.Empty;
         _bannerSlogan.Text = string.Empty;
         return WorkshopUi("banner-made", draft.Name.Trim());
