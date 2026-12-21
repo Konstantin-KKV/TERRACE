@@ -1078,9 +1078,8 @@ public partial class MainScene
 
     // ---- duplicate, alignment ----
 
-    private void DuplicateLayer()
+    private DesignElement AdjacentCopy(StandSector sector)
     {
-        if (!HasSelectedLayer || _draftLayers.Count >= StandDesignCatalog.MaximumLayers || DesignSector() is not { } sector) return;
         var source = _draftLayers[_selectedLayer];
         var copy = source;
         // One cell down and right where that fits the sector, otherwise the nearest neighbouring cell, otherwise exactly on top.
@@ -1091,6 +1090,13 @@ public partial class MainScene
             copy = shifted;
             break;
         }
+        return copy;
+    }
+
+    private void DuplicateLayer()
+    {
+        if (!HasSelectedLayer || _draftLayers.Count >= StandDesignCatalog.MaximumLayers || DesignSector() is not { } sector) return;
+        var copy = AdjacentCopy(sector);
         RecordLayerEdit("duplicate");
         _selectedLayer++;
         _draftLayers.Insert(_selectedLayer, copy with { LayerId = Guid.NewGuid() });
@@ -1397,11 +1403,93 @@ public partial class MainScene
         }
     }
 
+    private Button _layerHover;
+    private Button _layerFocus;
+    private string _canvasRest = "";
+
+    private string LayerObstacle(Button command)
+    {
+        string T(string en,string ru)=>BiographyText(en,ru);
+        if (!HasSelectedLayer) return _draftLayers.Count == 0
+            ? T("Draw a layer or pick a stencil first.","Нарисуйте слой или выберите трафарет.")
+            : T("Select a layer on the canvas or in the list.","Выберите слой на схеме или в списке.");
+        if (CutLocked(_selectedLayer))
+            return T("Unpin the selected layer first.","Сначала открепите выбранный слой.");
+        int other = _selectedLayer + (command == _raiseLayer ? 1 : -1);
+        if (other < 0) return T("Already at the bottom.","Это нижний слой.");
+        if (other >= _draftLayers.Count) return T("Already at the top.","Это верхний слой.");
+        if (CutLocked(other)) return T($"Unpin layer {other+1} first.",$"Сначала открепите слой {other+1}.");
+        return command.AccessibilityName;
+    }
+
+    private void BindLayerHelp(Button command)
+    {
+        command.MouseEntered += () => { _layerHover = command; DescribeLayerTool(); };
+        command.MouseExited += () => { if (_layerHover==command) _layerHover=null; DescribeLayerTool(); };
+        // Whichever input moved last owns the hint. Tabbing past a stationary
+        // pointer must not keep showing the quote for a different operation.
+        command.FocusEntered += () => { _layerHover = null; _layerFocus = command; DescribeLayerTool(); };
+        command.GuiInput += input =>
+        {
+            if (input is InputEventMouseMotion && _layerHover != command)
+            {
+                _layerHover = command;
+                DescribeLayerTool();
+            }
+        };
+        command.FocusExited += () => { if (_layerFocus==command) _layerFocus=null; DescribeLayerTool(); };
+    }
+
+    private void DescribeLayerTool()
+    {
+        if (_designCanvasStatus == null) return;
+        var action = _layerHover ?? _layerFocus;
+        if (action == null || !action.IsVisibleInTree())
+        {
+            _designCanvasStatus.Text = _canvasRest;
+            return;
+        }
+        string T(string en,string ru)=>BiographyText(en,ru);
+        var name = action.AccessibilityName;
+        var position = HasSelectedLayer ? T($"Layer {_selectedLayer+1}   /   ", $"Слой {_selectedLayer+1}   /   ") : "";
+        var text = position + name;
+        if (action.Disabled)
+        {
+            var reason = action == _lowerLayer || action == _raiseLayer || action == _removeLayer
+                ? LayerObstacle(action) : action.TooltipText;
+            if (string.IsNullOrWhiteSpace(reason) || reason == name)
+                reason = HasSelectedLayer ? T("Unavailable for this layer.","Недоступно для этого слоя.") :
+                    T("Choose a layer first.","Выберите слой.");
+            text += "   ·   " + reason;
+        }
+        else if (HasSelectedLayer && (action == _duplicateLayer || action == _removeLayer) && DesignSector() is { } sector)
+        {
+            var next = _draftLayers.ToList();
+            if (action == _duplicateLayer) next.Insert(_selectedLayer+1,AdjacentCopy(sector) with {LayerId=Guid.NewGuid()});
+            else next.RemoveAt(_selectedLayer);
+            text += T("   ·   No charge now","   ·   Без списания");
+            if (next.Count == 0) text += T("   ·   Clears the canvas","   ·   Очистит холст");
+            else
+            {
+                var group = GetSelectedOrganization().Id;
+                var area = DraftField(_designSector);
+                var estimate = _simulator.EstimateStandDesign(group,area,next);
+                var before = _simulator.EstimateStandDesign(group,area,_draftLayers);
+                text += "\n" + (estimate.Problems.FirstOrDefault() is { } problem ? WorkshopDesignReason(problem) :
+                    T($"Material estimate {Money(before.Budget)} → {Money(estimate.Budget)}   ·   People needed {estimate.MinimumParticipants}",
+                      $"Смета материалов {Money(before.Budget)} → {Money(estimate.Budget)}   ·   Нужно человек {estimate.MinimumParticipants}"));
+            }
+        }
+        else if (action == _standLayerOpacity || action == _turnStandLayer || action == _layerVisibility)
+            text += T("   ·   Preview only. No charge.","   ·   Примерка без списания.");
+        _designCanvasStatus.Text = text;
+    }
+
     private void ShowCanvasStatus(StandSector sector)
     {
         if (sector is null)
         {
-            _designCanvasStatus.Text = string.Empty;
+            _designCanvasStatus.Text = _canvasRest = string.Empty;
             return;
         }
         string status;
@@ -1442,7 +1530,8 @@ public partial class MainScene
             guide.Add(T($"Edge cells {edge} · leave a row or column clear if possible",
                 $"Ячеек у края {edge} · по возможности отступите на одну"));
         if (guide.Count>0) status = string.Join(" · ",guide) + "\n" + status;
-        _designCanvasStatus.Text = status;
+        _canvasRest = status;
+        DescribeLayerTool();
         _designCanvasStatus.TooltipText = WorkshopUi("canvas-keys", OS.GetName() == "macOS" ? "Cmd" : "Ctrl");
         _designCanvasStatus.MouseFilter = MouseFilterEnum.Pass;
     }

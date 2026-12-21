@@ -609,6 +609,8 @@ public partial class MainScene
         _lowerLayer = AddButton(actions, WorkshopUi("layer-down"), () => MoveLayer(-1));
         _raiseLayer = AddButton(actions, WorkshopUi("layer-up"), () => MoveLayer(1));
         _removeLayer = AddButton(actions, WorkshopUi("remove-layer"), RemoveLayer);
+        _lowerLayer.Name = "design-layer-lower";
+        _raiseLayer.Name = "design-layer-raise";
         _removeLayer.Name = "design-layer-remove";
         _removeLayer.ThemeTypeVariation = "TerraceDestructive";
         _duplicateLayer = AddButton(actions, WorkshopUi("duplicate"), DuplicateLayer);
@@ -635,6 +637,9 @@ public partial class MainScene
         Mount(_raiseLayer, "M5 10L12 3 19 10M12 3V20");
         Mount(_lowerLayer, "M5 14L12 21 19 14M12 21V4");
         Mount(_removeLayer, "M4 6H20M9 6V3H15V6M6 6L7 21H17L18 6M10 10V17M14 10V17");
+        _turnStandLayer.TooltipText = _turnStandLayer.AccessibilityName;
+        foreach (var command in new Button[] { _undoLayer,_redoLayer,_duplicateLayer,_raiseLayer,_lowerLayer,
+            _removeLayer,_layerVisibility,_turnStandLayer,_standLayerOpacity }) BindLayerHelp(command);
         void FitWorkbench()
         {
             // Reserve room for the shell, binding, tabs and job line in logical pixels.
@@ -1122,6 +1127,8 @@ public partial class MainScene
         _raiseLayer.Disabled = CutLocked(_selectedLayer) || CutLocked(_selectedLayer + 1) || _selectedLayer < 0 || _selectedLayer == _draftLayers.Count - 1;
         ShowLayerHistory(_undoLayer, _layerUndo, "undo");
         ShowLayerHistory(_redoLayer, _layerRedo, "redo");
+        foreach (var button in new[]{ _removeLayer, _lowerLayer, _raiseLayer })
+            button.TooltipText = button.Disabled ? LayerObstacle(button) : button.AccessibilityName;
     }
 
     /// <summary>Names the edit the button would reverse or reapply; with nothing to do it stays disabled and says why.</summary>
@@ -1612,7 +1619,7 @@ public partial class MainScene
             ["layer-unsound"] = (" · outside specification", " · требуется исправление"),
             ["canvas-selected"] = ("Layer {0}/{1} · {2} · {3} × {4} · row {5}, column {6}", "Слой {0}/{1} · {2} · {3} × {4} · ряд {5}, место {6}"),
             ["canvas-full"] = ("All {0} layers are in use. Select one to edit or remove it.", "Заняты все слои ({0}). Выберите слой для правки или удаления."),
-            ["canvas-empty"] = ("Drag across the empty sector to lay out {0}.", "Очертите область на секторе · {0}"),
+            ["canvas-empty"] = ("Drag to place {0} or pick a stencil. Saving a sketch is free.", "Очертите область для «{0}» или выберите трафарет. Сохранение бесплатно."),
             ["canvas-idle"] = ("Select a layer or draw another area for {0}.", "Выберите слой или очертите область для {0}."),
             ["canvas-keys"] = ("Arrows move · Shift + arrows resize · {0} + D duplicates", "Стрелки — перемещение · Shift + стрелки — размер · {0} + D — копия"),
             ["problem-material"] = ("{0} cannot use {1}.", "Для слоя «{0}» материал «{1}» недоступен."),
