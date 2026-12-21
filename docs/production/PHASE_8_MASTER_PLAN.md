@@ -819,3 +819,5 @@ V236 · Pilot national, regional, city, club and independent issues, 50-year reb
 V236b · P8-323 subscription feed and notices passed in both languages through the winter break. Next preserve dated mastheads and clarify public/private sharing.
 
 V237 · P8-313 and 322 are covered on the five desks. Next extend public sourcing to contested access rules. Keep adverse credibility challenges on the list.
+
+V238 · Dated investigation and contextual reporting. Check formats and start the personal publishing track.

@@ -765,3 +765,7 @@ The registers have 169 implemented (104 scoped passes and 65 to recheck), 558 pa
 ## Through 4788949
 
 343 implemented (314 scoped passes and 29 to recheck), 446 partial and one blocked. Next inspect dated ownership, access and licence decisions in national and club papers.
+
+## Through 0847cb0
+
+344 implemented (315 scoped passes and 29 to recheck), 445 partial and one blocked. Next recheck formats and implement named independent periodicals.

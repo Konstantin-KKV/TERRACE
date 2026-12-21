@@ -224,3 +224,4 @@ One fictional pilot has a fully signed cultural and civic print comparison. Othe
 - The monthly desk currently covers the pilot and a limited source taxonomy. The digest already filters titles. A front-page subscription notice is pending.
 - The original Mac export failed in .NET publish. The separate beeefa4 export succeeded with two isolated save/reload checks. Intel only.
 - Studio472 verified a single-line subscription heading and stopped duplicate full articles. Public clarifications affect trust. Revisit adverse credibility pressure and late replies.
+- Press evidence labels cover missing and confirmed records. Positive clearance and explicit responses to unsupported claims remain to be tested.

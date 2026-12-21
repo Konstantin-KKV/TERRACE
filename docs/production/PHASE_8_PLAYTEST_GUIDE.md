@@ -724,3 +724,7 @@ Follow and unfollow the club. The monthly count and its list of titles should ch
 ### Follow a byline
 
 Open the papers and enable public contributions. Publish a supporter report, share it, answer a reader and clarify the original before month end. Find the fan paper. Check the original plus clarification and expand the correspondence. A privately circulated report must stay private.
+
+### Compare the back issues
+
+Open the papers, follow a transfer on July 2, open the national issue in August and read the investigation. Compare September and go back to the July ruling after reloading. The separate international licence should still be unconfirmed.
