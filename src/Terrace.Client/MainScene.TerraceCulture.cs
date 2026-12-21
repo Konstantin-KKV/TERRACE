@@ -71,6 +71,7 @@ public partial class MainScene
     private OptionButton _bannerFixture = null!;
     private Label _bannerRecord = null!;
     private Button _bookBanner = null!;
+    private Button _bookFlag = null!;
     private Button _retireBanner = null!;
     private Button _restoreBanner = null!;
     private OptionButton _passportHolder = null!;
@@ -779,7 +780,9 @@ public partial class MainScene
         _bannerFixture = CultureSelect(archive, WorkshopUi("fixture"));
         _bannerPicker.ItemSelected += _ => ShowBanner();
         _bannerFixture.ItemSelected += _ => ShowBanner();
-        _bookBanner = AddButton(archive, WorkshopUi("book-banner"), BookBanner);
+        _bookBanner = AddButton(archive, WorkshopUi("book-banner"), () => BookBanner(false));
+        _bookFlag = AddButton(archive, BiographyText("Wave as flag", "Взять как флаг"), () => BookBanner(true));
+        _bookFlag.Name = "banner-hand-flag";
         _retireBanner = AddButton(archive, WorkshopUi("retire-banner"), RetireBanner);
         _restoreBanner = AddButton(archive, WorkshopUi("restore-banner-label"), RestoreBanner);
         _retireBanner.Name="banner-retire";
@@ -1188,14 +1191,23 @@ public partial class MainScene
                 _ when banner.Bookings.Any(q=>q.FixtureId==fixtureId) => "Баннер уже заявлен на этот матч.",
                 _=>reason
             };
+        _bookFlag.Visible = banner.FlagSize && banner.Status == BannerStatus.Active;
+        _bookBanner.Text = _bookFlag.Visible ? BiographyText("Hang on rail", "На перила") : WorkshopUi("book-banner");
+        SetAvailability(_bookFlag, reason ?? (banner.Condition < BannerBooking.FlagMinimum
+            ? BiographyText(BannerBooking.Unsuitable,"Для флага нужно состояние от 40 из 100. Сначала восстановите полотно.") : null));
         SetAvailability(_bookBanner, reason);
         _bannerBookingReason.Text = reason ?? string.Empty;
         if (fixtureId is { } game && (reason==null || banner.Bookings.Any(b=>b.FixtureId==game)))
         {
             int need=BannerCatalog.CarriersFor(banner.WidthMetres);
             int ready=Math.Min(need,_simulator.AvailableCarriers(organization.Id,game,bannerId));
-            bool reserved=banner.Bookings.Any(b=>b.FixtureId==game);
-            _bannerBookingReason.Text=(reserved ? BiographyText("Booked · ","Заявлен · ") : "")+
+            var order=banner.Bookings.SingleOrDefault(b=>b.FixtureId==game);
+            var mounting=order?.HandFlag==true ? BiographyText("Hand flag · ","Ручной флаг · ") :
+                order!=null ? BiographyText("Booked · ","Заявлен · ") :
+                banner.FlagSize ? BiographyText("Flag or rail · ","Флаг или перила · ") : "";
+            if (banner.FlagSize && banner.Condition<BannerBooking.FlagMinimum)
+                mounting=BiographyText("Repair before waving · ","Для флага нужен ремонт · ");
+            _bannerBookingReason.Text=mounting+
                 BiographyText($"Carriers {ready}/{need} · earlier bookings take priority.",
                     $"Свободно {ready}/{need} чел. · приоритет у ранних заявок.")+
                 (ready==need ? "" : BiographyText(" If nobody joins, it stays rolled.",
@@ -1235,11 +1247,11 @@ public partial class MainScene
         return WorkshopUi("banner-made", draft.Name.Trim());
     });
 
-    private void BookBanner() => RunCultureAction(() =>
+    private void BookBanner(bool handFlag) => RunCultureAction(() =>
     {
         _simulator.Execute(new BookBannerCommand(GetSelectedOrganization().Id, new BannerId(Guid.Parse(DraftField(_bannerPicker))),
-            new FixtureId(Guid.Parse(DraftField(_bannerFixture)))));
-        return WorkshopUi("banner-booked");
+            new FixtureId(Guid.Parse(DraftField(_bannerFixture))), handFlag));
+        return handFlag ? BiographyText("Hand flag booked.", "Флаг заявлен на матч.") : WorkshopUi("banner-booked");
     });
 
     private void RestoreBanner() => RunCultureAction(() =>

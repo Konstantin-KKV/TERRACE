@@ -14,10 +14,10 @@ public sealed partial class JsonCampaignStore
         banner.OwnerId.Value, banner.CreatorId.Value, banner.CreatedOn, banner.Slogan, banner.Material, banner.Colour, banner.TextColour,
         banner.WidthMetres, banner.HeightMetres, banner.Cost, banner.TransactionId, banner.CreationHistoryId.Value,
         banner.Condition, banner.Status, banner.StorageLocation, banner.Provenance,
-        banner.Bookings.Select(booking => new BannerBookingSnapshot(booking.FixtureId.Value, booking.BookedOn, booking.HistoryId.Value)).ToList(),
+        banner.Bookings.Select(booking => new BannerBookingSnapshot(booking.FixtureId.Value, booking.BookedOn, booking.HistoryId.Value, booking.HandFlag)).ToList(),
         banner.Appearances.Select(appearance => new BannerAppearanceSnapshot(appearance.FixtureId.Value, appearance.Date, appearance.Venue,
             appearance.Ground, appearance.City, appearance.Carriers, appearance.Wear, appearance.ConditionAfter, appearance.NotableFor,
-            appearance.HistoryId.Value,appearance.Assigned?.Select(c=>c.Value).ToList())).ToList(),
+            appearance.HistoryId.Value,appearance.Assigned?.Select(c=>c.Value).ToList(),appearance.HandFlag)).ToList(),
         banner.Trail.Select(entry => new BannerTrailSnapshot(entry.On, entry.Kind, entry.Note, entry.HistoryId.Value)).ToList(),
         banner.Restorations.Count == 0 ? null : banner.Restorations.ToList(), banner.Cut);
 
@@ -139,12 +139,27 @@ public sealed partial class JsonCampaignStore
         int lastOrder=0;
         foreach (var e in w.History)
         {
-            if (e.Type=="BannerBooked") orders[e.Id.Value]=(++lastOrder,e);
+            if (e.Type=="BannerBooked")
+            {
+                if (e.RelatedEntityIds.Count==4 && version<BannerFlagVersion)
+                    throw new InvalidDataException("This format cannot store a hand flag.");
+                orders[e.Id.Value]=(++lastOrder,e);
+            }
             if (e.Type is not ("BannerDisplayed" or "BannerNotDisplayed") || e.RelatedEntityIds.Count<=4) continue;
             var keys=e.RelatedEntityIds.ToArray();
-            if (!orders.TryGetValue(keys[4],out var q) || !q.Row.RelatedEntityIds.SequenceEqual(keys.Take(3)) ||
+            if (!orders.TryGetValue(keys[4],out var q) || !q.Row.RelatedEntityIds.Take(3).SequenceEqual(keys.Take(3)) ||
                 q.Row.Date>e.Date) throw new InvalidDataException("Invalid banner booking receipt.");
             decisions.Add((e,keys,q.Order));
+        }
+        foreach (var cloth in w.Banners)
+        {
+            foreach (var booking in cloth.Bookings)
+                if (!orders.TryGetValue(booking.HistoryId.Value,out var q) ||
+                    !q.Row.RelatedEntityIds.SequenceEqual(BannerBooking.Keys(cloth,booking.FixtureId,booking.HandFlag)) ||
+                    booking.HandFlag && (!cloth.FlagSize || cloth.ConditionBefore(booking.HistoryId)<BannerBooking.FlagMinimum))
+                    throw new InvalidDataException("The selected cloth or mounting no longer matches the booking.");
+            if (cloth.Appearances.Any(a=>a.HandFlag && (version<BannerFlagVersion || a.Assigned==null)))
+                throw new InvalidDataException("A flag appearance needs a recorded holder.");
         }
         if (decisions.Count==0 && expected==0) return;
         var cloths=w.Banners.ToLookup(b=>b.Id.Value);
@@ -161,7 +176,13 @@ public sealed partial class JsonCampaignStore
                     !cloth.Trail.Any(t=>t.Kind==BannerProvenanceKind.Booked && t.HistoryId.Value==keys[4]))
                     throw new InvalidDataException("Inconsistent cloth or reservation.");
                 var result=plans[(keys[1],keys[2])].FirstOrDefault(p=>p.Outcome!=null)?.Outcome;
-                var crew=BannerLift.Take(cloth,new EventId(keys[4]),result?.Attendees ?? [],taken);
+                var order=orders[keys[4]].Row;
+                bool hand=order.RelatedEntityIds.Count==4;
+                if (!order.RelatedEntityIds.SequenceEqual(BannerBooking.Keys(cloth,new FixtureId(keys[2]),hand)) ||
+                    hand && (!cloth.FlagSize || cloth.ConditionBefore(order.Id)<BannerBooking.FlagMinimum))
+                    throw new InvalidDataException("The flag booking is inconsistent with its paid piece.");
+                var crew=BannerLift.Take(cloth,order.Id,result?.Attendees ?? [],taken,hand,
+                    hand ? cloth.ConditionBefore(row.Id) : null);
                 if (crew.Raised!=(row.Type=="BannerDisplayed") ||
                     !keys.Skip(5).SequenceEqual(crew.Assigned.Select(c=>c.Value)) ||
                     !memories[row.Id].Select(m=>m.CharacterId).OrderBy(c=>c.Value).SequenceEqual(crew.Assigned.OrderBy(c=>c.Value)))
@@ -169,7 +190,7 @@ public sealed partial class JsonCampaignStore
                 if (crew.Raised)
                 {
                     if (cloth.Appearances.Where(a=>a.FixtureId.Value==keys[2]).ToArray() is not [{Assigned:not null} use] ||
-                        use.HistoryId!=row.Id || use.Date!=row.Date || !use.Assigned.SequenceEqual(crew.Assigned))
+                        use.HandFlag!=hand || use.HistoryId!=row.Id || use.Date!=row.Date || !use.Assigned.SequenceEqual(crew.Assigned))
                         throw new InvalidDataException("Missing or repeated banner assignment.");
                     expected--;
                 }
@@ -256,10 +277,10 @@ public sealed partial class JsonCampaignStore
             Status = banner.Status,
             StorageLocation = banner.StorageLocation,
             Provenance = banner.Provenance,
-            Bookings = bookings.Select(item => new BannerBooking(new FixtureId(item.FixtureId), item.BookedOn, new EventId(item.HistoryId))).ToList(),
+            Bookings = bookings.Select(item => new BannerBooking(new FixtureId(item.FixtureId), item.BookedOn, new EventId(item.HistoryId),item.HandFlag)).ToList(),
             Appearances = appearances.Select(item => new BannerAppearance(new FixtureId(item.FixtureId), item.Date, item.Venue, item.Ground,
                 item.City, item.Carriers, item.Wear, item.ConditionAfter, item.NotableFor, new EventId(item.HistoryId))
-                {Assigned=item.Assigned?.Select(id=>new CharacterId(id)).ToArray()}).ToList(),
+                {Assigned=item.Assigned?.Select(id=>new CharacterId(id)).ToArray(),HandFlag=item.HandFlag}).ToList(),
             Restorations = restorations,
             Trail = trail.Select(item => new BannerProvenanceEntry(item.On, item.Kind, item.Note, new EventId(item.HistoryId))).ToList()
         };
@@ -285,11 +306,13 @@ public sealed partial class JsonCampaignStore
         [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] List<BannerRestoration>? Restorations = null,
         [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] BannerCut? Cut = null);
 
-    private sealed record BannerBookingSnapshot(Guid FixtureId, DateOnly BookedOn, Guid HistoryId);
+    private sealed record BannerBookingSnapshot(Guid FixtureId, DateOnly BookedOn, Guid HistoryId,
+        [property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)] bool HandFlag=false);
 
     private sealed record BannerAppearanceSnapshot(Guid FixtureId, DateOnly Date, MatchdayVenue Venue, string Ground, string City,
         int Carriers, int Wear, int ConditionAfter, string? NotableFor, Guid HistoryId,
-        [property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] List<Guid>? Assigned=null);
+        [property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] List<Guid>? Assigned=null,
+        [property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)] bool HandFlag=false);
 
     private sealed record BannerTrailSnapshot(DateOnly On, BannerProvenanceKind Kind, string Note, Guid HistoryId);
 }

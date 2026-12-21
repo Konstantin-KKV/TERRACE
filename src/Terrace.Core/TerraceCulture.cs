@@ -415,7 +415,15 @@ public sealed record BannerRestoration(DateOnly On, int PreviousCondition, int R
 }
 
 /// <summary>A banner promised to an upcoming fixture. Turned into an appearance, or a recorded non-appearance, on matchday.</summary>
-public sealed record BannerBooking(FixtureId FixtureId, DateOnly BookedOn, EventId HistoryId);
+public sealed record BannerBooking(FixtureId FixtureId, DateOnly BookedOn, EventId HistoryId, bool HandFlag = false)
+{
+    public const int FlagMinimum = 40;
+    public const string Unsuitable = "A hand flag needs 2 × 1 m painted or sewn cloth in at least 40/100 condition.";
+    // The fourth key links a handheld booking directly to the paid cloth receipt.
+    public static Guid[] Keys(BannerArtifact cloth, FixtureId game, bool handFlag) => handFlag
+        ? [cloth.Id.Value, cloth.OwnerId.Value, game.Value, cloth.CreationHistoryId.Value]
+        : [cloth.Id.Value, cloth.OwnerId.Value, game.Value];
+}
 
 /// <summary>
 /// One match at which the banner was actually raised. <see cref="NotableFor"/> is set when the appearance was a first or stood
@@ -433,6 +441,7 @@ public sealed record BannerAppearance(
     string? NotableFor,
     EventId HistoryId)
 {
+    public bool HandFlag { get; init; }
     // Null on legacy entries, where the gate count was recorded instead of names.
     public IReadOnlyList<CharacterId>? Assigned { get; init; }
 }
@@ -440,17 +449,21 @@ public sealed record BannerAppearance(
 /// <summary>One place on the rail per attendee. A roll lacking its full crew consumes no hands.</summary>
 public sealed record BannerLift(BannerArtifact Cloth, EventId Booking, int Free, IReadOnlyList<CharacterId> Assigned)
 {
+    public bool HandFlag { get; init; }
+    public bool TooWorn { get; init; }
     public const int MetresPerCarrier=3;
     public static int Required(int width) => 1+(width-1)/MetresPerCarrier;
     public int Needed => Required(Cloth.WidthMetres);
     public bool Raised => Assigned.Count==Needed;
-    public static BannerLift Take(BannerArtifact cloth,EventId booking,IReadOnlyList<CharacterId> roster,HashSet<CharacterId> taken)
+    public static BannerLift Take(BannerArtifact cloth,EventId booking,IReadOnlyList<CharacterId> roster,HashSet<CharacterId> taken,
+        bool handFlag=false, int? previousCondition=null)
     {
         var free=roster.Where(id=>!taken.Contains(id)).Distinct().ToArray();
         int n=Required(cloth.WidthMetres);
-        var team=free.Length>=n ? free.Take(n).ToArray() : Array.Empty<CharacterId>();
+        bool unsuitable=handFlag && (!cloth.FlagSize || (previousCondition ?? cloth.Condition) < BannerBooking.FlagMinimum);
+        var team=!unsuitable && free.Length>=n ? free.Take(n).ToArray() : Array.Empty<CharacterId>();
         taken.UnionWith(team);
-        return new(cloth,booking,free.Length,team);
+        return new(cloth,booking,free.Length,team) { HandFlag=handFlag, TooWorn=unsuitable };
     }
 }
 
@@ -475,7 +488,25 @@ public sealed record BannerArtifact(
     EventId CreationHistoryId)
 {
     public int Condition { get; init; } = 100;
+    // Later wear or repair must not change a past flag's eligibility.
+    public int ConditionBefore(EventId id)
+    {
+        int condition=100;
+        foreach (var entry in Trail)
+        {
+            if (entry.HistoryId==id) return condition;
+            if (entry.Kind==BannerProvenanceKind.Displayed &&
+                Appearances.FirstOrDefault(a=>a.HistoryId==entry.HistoryId) is { } use)
+                condition=use.ConditionAfter;
+            if (entry.Kind==BannerProvenanceKind.Restored &&
+                Restorations.FirstOrDefault(a=>a.HistoryId==entry.HistoryId) is { } repair)
+                condition=repair.RestoredCondition;
+        }
+        throw new InvalidDataException("Cloth history is missing a receipt.");
+    }
+
     public BannerCut? Cut { get; init; }
+    public bool FlagSize => WidthMetres == 2 && HeightMetres == 1 && Material is BannerMaterial.PaintedCloth or BannerMaterial.SewnFabric;
     public BannerStatus Status { get; init; } = BannerStatus.Active;
     public string StorageLocation { get; init; } = string.Empty;
     public IReadOnlyList<BannerBooking> Bookings { get; init; } = Array.Empty<BannerBooking>();

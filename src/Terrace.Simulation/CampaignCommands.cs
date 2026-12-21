@@ -67,7 +67,7 @@ public sealed record SaveStandDesignCommand(OrganizationId OrganizationId, Stand
 /// <summary>Has a member make a banner; the materials are paid for at once and the banner becomes a persistent artifact.</summary>
 public sealed record CreateBannerCommand(OrganizationId OrganizationId, BannerSpecification Specification) : CampaignCommand;
 /// <summary>Promises one of the organization's banners to an upcoming fixture for which it has a confirmed matchday plan.</summary>
-public sealed record BookBannerCommand(OrganizationId OrganizationId, BannerId BannerId, FixtureId FixtureId) : CampaignCommand;
+public sealed record BookBannerCommand(OrganizationId OrganizationId, BannerId BannerId, FixtureId FixtureId, bool HandFlag = false) : CampaignCommand;
 /// <summary>Takes a banner out of use for good and keeps it, with its record, in the organization's archive.</summary>
 public sealed record RestoreBannerCommand(OrganizationId OrganizationId, BannerId BannerId) : CampaignCommand;
 

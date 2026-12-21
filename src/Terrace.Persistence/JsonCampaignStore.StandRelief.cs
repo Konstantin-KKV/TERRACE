@@ -37,8 +37,9 @@ public sealed partial class JsonCampaignStore
                 if (index.History[id].Count()!=1) return false;
                 var h=index.History[id].Single();
                 return h.Type=="BannerBooked" && h.Date<=by &&
-                    h.RelatedEntityIds.SequenceEqual([b.Cloth.Value,b.Group.Value,game.Value]) &&
-                    world.Banners.Any(c=>c.Id==b.Cloth && c.Trail.Any(t=>t.HistoryId==id && t.Kind==BannerProvenanceKind.Booked)) &&
+                    world.Banners.Any(c=>c.Id==b.Cloth &&
+                        h.RelatedEntityIds.SequenceEqual(BannerBooking.Keys(c,game,h.RelatedEntityIds.Count==4)) &&
+                        c.Trail.Any(t=>t.HistoryId==id && t.Kind==BannerProvenanceKind.Booked)) &&
                     world.MatchdayPlans.Any(p=>p.OrganizationId==b.Group && p.FixtureId==game && p.ConfirmedOn<=h.Date);
             }
             void Check(EventId id,string kind,DateOnly on,params Guid[] extra)

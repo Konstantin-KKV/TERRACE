@@ -97,10 +97,11 @@ public sealed partial class CampaignSimulator
         if (duty==null || duty.Move!=null || !IsPlayerControlled(duty.Group) ||
             _world.CurrentDate>=GetFixture(duty.First).Date || _world.IsDissolved(duty.Group)) return [];
         var cloth=GetBanner(duty.Cloth);
-        if (cloth.Bookings.All(b=>b.HistoryId!=duty.Booking)) return [];
+        var booking=cloth.Bookings.FirstOrDefault(b=>b.HistoryId==duty.Booking);
+        if (booking==null) return [];
         return _world.MatchdayPlans.Where(p=>p.OrganizationId==duty.Group && p.Cancellation==null && p.Outcome==null)
             .Select(p=>GetFixture(p.FixtureId)).Where(f=>f.Date>=duty.ReturnOn() &&
-                BannerBookingUnavailableReason(duty.Group,duty.Cloth,f.Id)==null &&
+                BannerBookingUnavailableReason(duty.Group,duty.Cloth,f.Id,booking.HandFlag)==null &&
                 AvailableCarriers(duty.Group,f.Id,cloth.Id)>=BannerCatalog.CarriersFor(cloth.WidthMetres))
             .OrderBy(f=>f.Date).ThenBy(f=>f.Id.Value).ToList();
     }
@@ -110,7 +111,8 @@ public sealed partial class CampaignSimulator
         if (!LaterBannerDates(notice).Any(f=>f.Id==target))
             throw new InvalidOperationException("Check the paid order and carriers for the new date.");
         var duty=_world.StandBreaks.Single(b=>b.Notice==notice);
-        var banner=BookBanner(duty.Group,duty.Cloth,target);
+        bool hand=GetBanner(duty.Cloth).Bookings.Single(b=>b.HistoryId==duty.Booking).HandFlag;
+        var banner=BookBanner(duty.Group,duty.Cloth,target,hand);
         var next=banner.Bookings.Single(b=>b.FixtureId==target);
         var proof=DutyRecord(duty,StandRelief.Deferred,target.Value,next.HistoryId.Value);
         ReplaceBanner(banner with

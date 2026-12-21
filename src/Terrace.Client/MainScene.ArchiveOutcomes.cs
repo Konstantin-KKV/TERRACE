@@ -427,7 +427,7 @@ public partial class MainScene
                 var game = _world.Fixtures.FirstOrDefault(f => f.Id == appearance.FixtureId);
                 if (game == null) return null;
                 var note = BannerAppearanceNote(appearance, group);
-                return $"{subject}. {FixtureLabel(game)} · {appearance.Ground}, {AtlasCityLabel(appearance.City)}. "
+                return $"{subject}. {(appearance.HandFlag ? "Ручной флаг. " : "")}{FixtureLabel(game)} · {appearance.Ground}, {AtlasCityLabel(appearance.City)}. "
                     + $"Несли: {appearance.Carriers}. Состояние после матча — {appearance.ConditionAfter} из 100."
                     + (string.IsNullOrEmpty(note) ? "" : " " + MuseumUi("notable", note) + ".");
             case "BannerBooked":
@@ -441,7 +441,17 @@ public partial class MainScene
                 var carriers = BannerCatalog.CarriersFor(banner.WidthMetres);
                 var date = $"{FixtureLabel(match)} · {MatchDate(match.Date)}";
                 if (entry.Type == "BannerBooked")
-                    return $"{subject}. Назначен на матч {date}. Нужно человек: {carriers}.";
+                    return record.RelatedEntityIds.Count==4
+                        ? $"{subject}. Заявлен как ручной флаг на матч {date}. Нужен один человек."
+                        : $"{subject}. Назначен на матч {date}. Нужно человек: {carriers}.";
+                if (record.RelatedEntityIds.Count>=5)
+                {
+                    bool handheld=_world.History.Any(e=>e.Id.Value==record.RelatedEntityIds.ElementAt(4)
+                        && e.Type=="BannerBooked" && e.RelatedEntityIds.Count==4);
+                    return handheld && banner.ConditionBefore(record.Id)<BannerBooking.FlagMinimum
+                        ? $"{subject}. {date}. Полотно не подняли, нужен ремонт."
+                        : $"{subject}. {date}. Полотно осталось свёрнутым. Не хватило свободных участников.";
+                }
                 var attendance = entry.Text.Split(", but ", 2).Last().Split(" member(s) attended", 2);
                 if (attendance.Length != 2 || !int.TryParse(attendance[0], out var count)) return null;
                 return $"{subject}. {date}. Баннер остался свёрнутым. Пришло {count} из необходимых {carriers}.";

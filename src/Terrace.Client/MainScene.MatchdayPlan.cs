@@ -556,10 +556,19 @@ public partial class MainScene
             railWorks=_world.History.Where(h=>entries.ContainsKey(h.Id)).Select(h=>entries[h.Id]).ToArray();
         }
         var raisedCloths=fixture.Result!=null ? railWorks : lifts.Where(q=>q.Raised).Select(q=>q.Cloth).ToArray();
+        bool Handheld(BannerArtifact cloth) => fixture.Result == null
+            ? cloth.Bookings.Any(b => b.FixtureId == fixture.Id && b.HandFlag)
+            : cloth.Appearances.Any(a => a.FixtureId == fixture.Id && a.HandFlag);
         if (raisedCloths.Count>0 && people>0)
         {
-            stage.GroupBanner=true;
-            stage.HangBanners(raisedCloths,b=>CultureCellColour(StandDesignGeometry.Code(b)));
+            var flags=raisedCloths.Where(Handheld).ToArray();
+            var rails=raisedCloths.Where(b=>!Handheld(b)).ToArray();
+            if (flags.Length>0) stage.WaveFlags(flags,b=>CultureCellColour(StandDesignGeometry.Code(b)));
+            if (rails.Length>0)
+            {
+                stage.GroupBanner=true;
+                stage.HangBanners(rails,b=>CultureCellColour(StandDesignGeometry.Code(b)));
+            }
         }
         var ordered = _simulator.ChoreographyFor(organization.Id, fixture.Id);
         stage.MatchEnvironment(Terrace.Application.EndAtmosphere.ForFixture(fixture.Id, turnout,
@@ -600,14 +609,15 @@ public partial class MainScene
         var headcount = BoldLabel(report, caption, 20, TerraceDesign.Text);
         if (railWorks.Count > 0)
             OverviewLabel(ground, BiographyText(stage.IsResult ? "Raised · " : "Booked · ",
-                stage.IsResult ? "Подняли · " : "Заявлены · ") + string.Join("  /  ", railWorks.Select(item=>item.Name)),18,TerraceDesign.Text)
+                stage.IsResult ? "Подняли · " : "Заявлены · ") + string.Join("  /  ", railWorks.Select(item=>item.Name + (Handheld(item) ? BiographyText(" (flag)", " (флаг)") : ""))),18,TerraceDesign.Text)
                 .Name = "stand-personal-banners";
         foreach(var held in shortCloths)
         {
             var shortCloth=held.Cloth;
             var needed=held.Needed;
             int crew=held.Free;
-            OverviewLabel(ground,BiographyText(
+            OverviewLabel(ground,held.TooWorn ? BiographyText($"Kept rolled · {shortCloth.Name} needs repair",
+                $"Останется свёрнутым · нужен ремонт «{shortCloth.Name}»") : BiographyText(
                 $"Kept rolled · {shortCloth.Name} · {crew} of {needed} carriers expected",
                 $"Останется свёрнутым · {shortCloth.Name} · ожидается {crew} из {needed}"),18,TerraceDesign.Text)
                 .Name="stand-crew-short-"+shortCloth.Id.Value.ToString("N");

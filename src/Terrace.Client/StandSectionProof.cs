@@ -42,6 +42,36 @@ public partial class StandSectionProof : Control
     private RailPiece[] _cloths=Array.Empty<RailPiece>();
     private float _clothWidth, _clothHeight;
 
+    private RailPiece[] _handFlags=Array.Empty<RailPiece>();
+    private Texture2D _flagWeave;
+    private int _handPainted;
+
+    private static RailPiece CutCloth(BannerArtifact cloth, Func<DesignColour,Color> ink) =>
+        new(cloth.Slogan,ink(cloth.Colour),ink(cloth.TextColour),
+            cloth.WidthMetres,cloth.HeightMetres,cloth.Material switch
+            {
+                BannerMaterial.Vinyl=>.27f,
+                BannerMaterial.SewnFabric=>.69f,
+                _=>1f
+            });
+
+    internal void WaveFlags(IReadOnlyList<BannerArtifact> cloths,Func<DesignColour,Color> ink)
+    {
+        _handFlags=new RailPiece[cloths.Count];
+        var ids=new string[cloths.Count];
+        for (int i=0;i<cloths.Count;i++)
+        {
+            _handFlags[i]=CutCloth(cloths[i],ink);
+            ids[i]=cloths[i].Id.Value.ToString("N");
+        }
+        _flagWeave=cloths.Count>0 ? TerraceKitArt.Photo("material_cloth") : null;
+        _bankSeats=null; // A cached rank may now need a different pose and grip.
+        SetMeta("hand_flag_count",cloths.Count);
+        SetMeta("hand_flag_serials",ids);
+        SetMeta("hand_flag_painted",_handPainted=0);
+        QueueRedraw();
+    }
+
     internal void HangBanners(IReadOnlyList<BannerArtifact> cloths,Func<DesignColour,Color> ink)
     {
         _cloths=new RailPiece[cloths.Count];
@@ -52,13 +82,7 @@ public partial class StandSectionProof : Control
         {
             var cloth=cloths[i];
             ids[i]=cloth.Id.Value.ToString("N");
-            _cloths[i]=new(cloth.Slogan,ink(cloth.Colour),ink(cloth.TextColour),
-                cloth.WidthMetres,cloth.HeightMetres,cloth.Material switch
-                {
-                    BannerMaterial.Vinyl=>.27f,
-                    BannerMaterial.SewnFabric=>.69f,
-                    _=>1f
-                });
+            _cloths[i]=CutCloth(cloth,ink);
             _clothWidth+=cloth.WidthMetres;
             _clothHeight=Math.Max(_clothHeight,cloth.HeightMetres);
         }
@@ -767,7 +791,10 @@ public partial class StandSectionProof : Control
             _railScale = FrontRowScale(count);
         }
         SetMeta("group_banner", GroupBanner && count > 0);
-        var flag = showFlag && occupied ? _flagInk : null;
+        // An issued flag replaces the generic overlay. The rail and the paid
+        // deployment have their own independent drawing passes.
+        var flag = showFlag && occupied && _handFlags.Length == 0 ? _flagInk : null;
+        int handPainted = 0;
         int poses = occupied ? _poseCount : 0, size = occupied ? _wardrobeCount : 0;
         if (_poses != poses) SetMeta("poses", _poses = poses);
         if (_atlasSize != size) SetMeta("wardrobe", _atlasSize = size);
@@ -828,7 +855,10 @@ public partial class StandSectionProof : Control
                 bool absent = rank >= count;
                 if (absent && _view != null) continue;
                 bool aisle = IsAisle(c);
-                bool pocketFlag = gathered && rank == alongHem && flag is not null && (SmallGroup || flagsUp);
+                // Keep all commissioned grips reserved, even during the folded beat.
+                int handIndex = rank - alongHem;
+                bool issued = handIndex >= 0 && handIndex < _handFlags.Length;
+                bool pocketFlag = issued || gathered && rank == alongHem && flag is not null && (SmallGroup || flagsUp);
                 Vector2 feet;
                 float height, grain, delay, pocket;
                 bool carries;
@@ -896,6 +926,9 @@ public partial class StandSectionProof : Control
                         (flagsUp ? bearer && !aisle : rank % 67 == 0 && r < 5);
                     facing = 0;
                     style = house.Site(r,c,6);
+                    // The two front bearers face outwards. Keep the pole in the
+                    // same hand throughout the replay, including when swaying.
+                    if (issued) style = c < seats/2 ? style & 0x7fffffffu : style | 0x80000000u;
                     if (_cutouts != null)
                     {
                         ulong adjacent = Nearby(r,c);
@@ -999,9 +1032,18 @@ public partial class StandSectionProof : Control
                 {
                     _flags++;
                     if (queued > 0) { PaintRank(queued); queued = 0; }
-                    float edge = height * (pocketFlag ? 1.53f : (flagsUp ? 2.85f : 2.1f) + grain * .62f);
-                    DrawFlag(flag, feet, edge * (1 + MathF.Min(0, reaction) * .32f), wind + rank * .72f,
-                        pocketFlag, reaction, facing,height,(style & 0x80000000u) != 0);
+                    bool mirror = (style & 0x80000000u) != 0;
+                    if (issued)
+                    {
+                        if (PaintHandFlag(_handFlags[handIndex],feet,height,facing,mirror,
+                            wind + rank * .72f,reaction)) handPainted++;
+                    }
+                    else
+                    {
+                        float edge = height * (pocketFlag ? 1.53f : (flagsUp ? 2.85f : 2.1f) + grain * .62f);
+                        DrawFlag(flag, feet, edge * (1 + MathF.Min(0, reaction) * .32f), wind + rank * .72f,
+                            pocketFlag, reaction, facing,height,mirror);
+                    }
                 }
             }
             if (queued > 0) PaintRank(queued);
@@ -1018,6 +1060,7 @@ public partial class StandSectionProof : Control
             }
             PaintRank(alongHem);
         }
+        if (_handPainted != handPainted) SetMeta("hand_flag_painted",_handPainted = handPainted);
         if (_drawn != drawn) SetMeta("rendered_people", _drawn = drawn);
         if (_placed != positioned) SetMeta("positioned_holders", _placed = positioned);
         if (_night && !PresentationSettingsDialog.ReducedLighting)
@@ -1071,6 +1114,83 @@ public partial class StandSectionProof : Control
     }
 
     // Anchor the pole at the supporter. Wind displacement grows towards the free edge.
+    // Use the same articulated pole hands and strip buffers as the stand
+    // display. Only the free edge moves relative to the shaft.
+    private bool PaintHandFlag(RailPiece piece,Vector2 feet,float height,int pose,bool mirror,
+        float phase,float response)
+    {
+        float side = mirror ? 1 : -1;
+        bool articulated = pose is 32 or 33;
+        var (a,b) = articulated ? Hands(pose,height,mirror) :
+            (new Vector2(side*.14f,-.95f)*height,new Vector2(side*.13f,-.63f)*height);
+        a += feet;
+        b += feet;
+        var axis = (a-b).Normalized();
+        // Scale from the bearer's standing height. Leave headroom for the tip
+        // in the close rail view without shrinking a flag in a zoomed crop.
+        float metre = height / 1.75f;
+        if (_railScale > 0) metre = Math.Min(metre, Math.Max(0,a.Y-4)/(piece.Height+.31f));
+        float drop = piece.Height*metre, span = piece.Width*metre;
+        if (drop < 1 || span < 1) return false;
+        var tip = a + axis*(drop+.20f*metre);
+        var fabric = piece.Fabric ?? ClubInk;
+        var print = piece.Ink ?? ClubTrim;
+        float flex = piece.Flex;
+        float lift = Math.Clamp(response,-1f,1f)*.13f;
+        const int steps = 10;
+        var bounds = new Rect2(tip,Vector2.Zero);
+        for (int i=0;i<=steps;i++)
+        {
+            float u = i/(float)steps;
+            float ripple = MathF.Sin(phase*1.8f - 8*u);
+            float fold = flex*(ripple*.13f + .038f*MathF.Sin(phase*3.1f - 15*u));
+            var top = tip + new Vector2(side * span * u * (.94f-.28f*fold),
+                drop*u*(.07f + fold - lift));
+            var bottom = top - axis*drop + new Vector2(side*drop*fold*.24f,drop*fold*.17f)*u;
+            _folds[i*2] = top;
+            _folds[i*2+1] = bottom;
+            bounds = bounds.Expand(top).Expand(bottom);
+            _clothUv[i*2] = new(u,0);
+            _clothUv[i*2+1] = new(u,1);
+            float dim = .10f+.085f*flex*MathF.Cos(phase*1.8f-8*u);
+            _tones[i*2] = fabric.Darkened(dim);
+            _tones[i*2+1] = fabric.Darkened(dim+.07f);
+        }
+        if (!bounds.Intersects(new Rect2(Vector2.Zero,Size))) return false;
+        var basePoint = b - axis*height*.11f;
+        var cap = tip + axis*height*.032f;
+        DrawLine(basePoint,cap,new Color(.13f,.10f,.08f),Math.Max(1f,height*.022f));
+        DrawLine(basePoint,cap,new Color(.79f,.69f,.50f),Math.Max(.6f,height*.011f));
+        PaintStrip(steps,_flagWeave);
+        DrawLine(tip,_folds[1],print,Math.Max(1f,drop*.044f));
+        DrawLine(_folds[2*steps],_folds[2*steps+1],print.Darkened(.14f),Math.Max(1f,drop*.027f));
+        if (articulated && height>=14)
+        {
+            var grip = new Grip(tip,feet,a,b,height,pose,true,mirror,true,default,default);
+            DrawHand(grip,true);
+            DrawHand(grip,false);
+        }
+        if (drop >= 10 && span >= 18 && !string.IsNullOrEmpty(piece.Letters))
+        {
+            // Read left to right on either side of the pole. Follow the
+            // moving centre line, including the angle of the bearer's grip.
+            var start = (_folds[2]+_folds[3])*.5f;
+            var end = (_folds[18]+_folds[19])*.5f;
+            var baseline = (end-start)*side;
+            var font = PrintFont ?? GetThemeDefaultFont();
+            int point = Math.Max(6,(int)(drop*.6f));
+            float length = Math.Max(1,font.GetStringSize(piece.Letters,fontSize:point).X);
+            float fit = Math.Min(1,baseline.Length()/length);
+            if (point*fit >= 5)
+            {
+                DrawSetTransformMatrix(new Transform2D(baseline.Normalized()*fit,-axis*fit,(start+end)*.5f));
+                DrawString(font,new Vector2(-length*.5f,point*.35f),piece.Letters,HorizontalAlignment.Left,-1,point,print);
+                DrawSetTransform(Vector2.Zero);
+            }
+        }
+        return true;
+    }
+
     private readonly Vector2[] _flagVertices = new Vector2[22], _flagUv = new Vector2[22];
     private readonly Color[] _flagLight = new Color[22];
     private static readonly int[] FlagTriangles = MakeTriangles(10);

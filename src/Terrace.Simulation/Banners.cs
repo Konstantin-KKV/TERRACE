@@ -190,7 +190,7 @@ public sealed partial class CampaignSimulator
     }
 
     /// <summary>Returns null when the banner can be booked for the fixture now, otherwise a player-facing reason.</summary>
-    public string? BannerBookingUnavailableReason(OrganizationId organizationId, BannerId bannerId, FixtureId fixtureId)
+    public string? BannerBookingUnavailableReason(OrganizationId organizationId, BannerId bannerId, FixtureId fixtureId, bool handFlag = false)
     {
         var organization = GetOrganization(organizationId);
         var banner = GetBanner(bannerId);
@@ -201,6 +201,8 @@ public sealed partial class CampaignSimulator
             return $"{banner.Name} belongs to another organization.";
         if (banner.Status == BannerStatus.Retired)
             return $"{banner.Name} has been retired and is kept in the archive.";
+        if (handFlag && (!banner.FlagSize || banner.Condition < BannerBooking.FlagMinimum))
+            return BannerBooking.Unsuitable;
         if (VenueOf(organization, fixture) is null)
             return $"{ClubName(organization.ClubId)} does not play in {FixtureLabel(fixture)}.";
         if (fixture.Result is not null || fixture.Date <= _world.CurrentDate)
@@ -215,20 +217,20 @@ public sealed partial class CampaignSimulator
     }
 
     /// <summary>Books the banner. Booking is free and is recorded; whether the banner is raised is decided by who attends.</summary>
-    public BannerArtifact BookBanner(OrganizationId organizationId, BannerId bannerId, FixtureId fixtureId)
+    public BannerArtifact BookBanner(OrganizationId organizationId, BannerId bannerId, FixtureId fixtureId, bool handFlag = false)
     {
-        if (BannerBookingUnavailableReason(organizationId, bannerId, fixtureId) is { } reason)
+        if (BannerBookingUnavailableReason(organizationId, bannerId, fixtureId, handFlag) is { } reason)
             throw new InvalidOperationException(reason);
         var organization = GetOrganization(organizationId);
         var banner = GetBanner(bannerId);
         var fixture = GetFixture(fixtureId);
         var carriers = BannerCatalog.CarriersFor(banner.WidthMetres);
         var history = AddHistory(_world.CurrentDate, "BannerBooked",
-            $"{organization.Name} will take the banner {banner.Name} to {FixtureLabel(fixture)} on {fixture.Date:yyyy-MM-dd}. It needs {carriers} carrier(s) on the day.",
-            banner.Id.Value, organization.Id.Value, fixture.Id.Value);
+            $"{organization.Name} will take the {(handFlag ? "hand flag" : "banner")} {banner.Name} to {FixtureLabel(fixture)} on {fixture.Date:yyyy-MM-dd}. It needs {carriers} carrier(s) on the day.",
+            BannerBooking.Keys(banner, fixture.Id, handFlag));
         return ReplaceBanner(banner with
         {
-            Bookings = banner.Bookings.Append(new BannerBooking(fixture.Id, _world.CurrentDate, history.Id)).ToArray(),
+            Bookings = banner.Bookings.Append(new BannerBooking(fixture.Id, _world.CurrentDate, history.Id, handFlag)).ToArray(),
             Trail = banner.Trail.Append(new BannerProvenanceEntry(_world.CurrentDate, BannerProvenanceKind.Booked,
                 $"Booked for {FixtureLabel(fixture)} on {fixture.Date:yyyy-MM-dd}.", history.Id)).ToArray()
         });
@@ -322,7 +324,7 @@ public sealed partial class CampaignSimulator
     {
         var orders=(from cloth in _world.Banners
                     from q in cloth.Bookings where q.FixtureId==game
-                    select (cloth,q.HistoryId)).ToArray();
+                    select (cloth,q.HistoryId,q.HandFlag)).ToArray();
         if (orders.Length==0) return [];
         if (orders.Length>1)
         {
@@ -338,7 +340,7 @@ public sealed partial class CampaignSimulator
         }
         var taken=new HashSet<CharacterId>();
         var rosters=orders.Select(o=>o.cloth.OwnerId).Distinct().ToDictionary(id=>id,id=>BannerCrew(id,game));
-        return orders.Select(o=>BannerLift.Take(o.cloth,o.HistoryId,rosters[o.cloth.OwnerId],taken)).ToArray();
+        return orders.Select(o=>BannerLift.Take(o.cloth,o.HistoryId,rosters[o.cloth.OwnerId],taken,o.HandFlag)).ToArray();
     }
 
     public int AvailableCarriers(OrganizationId group,FixtureId game,BannerId id)
@@ -368,12 +370,14 @@ public sealed partial class CampaignSimulator
             if (plan?.Outcome is null || !lift.Raised)
             {
                 var missed = AddHistory(_world.CurrentDate, "BannerNotDisplayed",
+                    lift.TooWorn ? $"{owner.Name} kept {banner.Name} rolled up at {match}. The cloth needs repair before waving." :
                     $"{owner.Name} had booked the banner {banner.Name} for {match}, but only {lift.Free} member(s) were available and it needs {carriers} to carry it. It stayed rolled up.",
                     banner.Id.Value, owner.Id.Value, fixture.Id.Value, fixtureHistory.Id.Value, lift.Booking.Value);
                 ReplaceBanner(banner with
                 {
                     Bookings = remaining,
                     Trail = banner.Trail.Append(new BannerProvenanceEntry(_world.CurrentDate, BannerProvenanceKind.NotDisplayed,
+                        lift.TooWorn ? $"Not raised at {match}. Repair needed." :
                         $"Not raised at {match}: too few carriers attended.", missed.Id)).ToArray()
                 });
                 continue;
@@ -392,7 +396,7 @@ public sealed partial class CampaignSimulator
             var notableFor = notable.Count > 0 ? string.Join("; ", notable) : null;
 
             var history = AddHistory(_world.CurrentDate, "BannerDisplayed",
-                $"{owner.Name} raised the banner {banner.Name} at {match} ({ground}, {city}), carried by {attendees.Count} member(s). "
+                $"{owner.Name} raised the {(lift.HandFlag ? "hand flag" : "banner")} {banner.Name} at {match} ({ground}, {city}), carried by {attendees.Count} member(s). "
                 + $"Condition is now {BannerCatalog.ConditionLabel(condition)} ({condition} of 100)."
                 + (notableFor is null ? string.Empty : $" Notable: {notableFor}."),
                 [banner.Id.Value, owner.Id.Value, fixture.Id.Value, fixtureHistory.Id.Value, lift.Booking.Value,
@@ -419,7 +423,7 @@ public sealed partial class CampaignSimulator
                 Status = status,
                 Bookings = remaining,
                 Appearances = banner.Appearances.Append(new BannerAppearance(fixture.Id, _world.CurrentDate, plan.Venue, ground, city, attendees.Count, wear,
-                    condition, notableFor, history.Id) { Assigned=attendees }).ToArray(),
+                    condition, notableFor, history.Id) { Assigned=attendees, HandFlag=lift.HandFlag }).ToArray(),
                 Trail = trail
             });
         }
