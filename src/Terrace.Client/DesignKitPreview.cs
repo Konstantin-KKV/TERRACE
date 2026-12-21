@@ -51,7 +51,7 @@ internal static class DesignKitPreview
     // A letterpress mark is a fallback, not an invented photograph. The folded edge
     // and ink are derived from the permanent ID. The letters use only the public name.
     private static readonly Dictionary<(Guid Id, string Letters), Texture2D> Marks = new();
-    private static readonly Dictionary<char, Image> LetterInk = new();
+    private static readonly Dictionary<(ulong Face, char Letter), Image> LetterInk = new();
     private static readonly Color[] MarkInks = [new("87313a"), new("22465a"), new("35554a"), new("4b414e"), new("584330")];
     private static FontFile _stampFace;
 
@@ -95,20 +95,43 @@ internal static class DesignKitPreview
     {
         // Reuse a single rasterized glyph per initial instead of keeping a viewport per card.
         _stampFace ??= GD.Load<FontFile>("res://fonts/RobotoCondensed.ttf");
-        if (LetterInk.TryGetValue(letter, out var existing)) return existing;
+        return GlyphMask(_stampFace, letter);
+    }
+
+    internal static Image WorkshopMask(StandLetter letter, Font campaign)
+    {
+        var mark = letter.Resolve(campaign);
+        char value = mark.Text[0];
+        // The campaign face can package distinct Latin and Cyrillic files.
+        // RenderGlyph addresses a single file, unlike DrawString on the canvas.
+        if (mark.Font is FontFile face)
+        {
+            if (face.GetGlyphIndex(49, value, 0) != 0) return GlyphMask(face, value);
+            foreach (var fallback in face.Fallbacks)
+                if (fallback is FontFile file && file.GetGlyphIndex(49, value, 0) != 0)
+                    return GlyphMask(file, value);
+        }
+        return LetterMask(value);
+    }
+
+    private static Image GlyphMask(FontFile face, char letter)
+    {
+        var key = (face.GetInstanceId(), letter);
+        if (LetterInk.TryGetValue(key, out var existing)) return existing;
         var size = new Vector2I(49, 0);
-        var glyph = _stampFace.GetGlyphIndex(size.X, letter, 0);
-        if (glyph == 0) glyph = _stampFace.GetGlyphIndex(size.X, '?', 0);
-        _stampFace.RenderGlyph(0, size, glyph);
-        var bounds = (Rect2I)_stampFace.GetGlyphUVRect(0, size, glyph);
-        var index = _stampFace.GetGlyphTextureIdx(0, size, glyph);
+        var glyph = face.GetGlyphIndex(size.X, letter, 0);
+        if (glyph == 0) glyph = face.GetGlyphIndex(size.X, '?', 0);
+        face.RenderGlyph(0, size, glyph);
+        var bounds = (Rect2I)face.GetGlyphUVRect(0, size, glyph);
+        var index = face.GetGlyphTextureIdx(0, size, glyph);
         if (index < 0 || !bounds.HasArea()) return null;
-        var atlas = _stampFace.GetTextureImage(0, size, index);
+        var atlas = face.GetTextureImage(0, size, index);
         var shape = atlas.GetRegion(bounds);
         shape.Convert(Image.Format.Rgba8);
         if (shape.GetWidth() > 39 || shape.GetHeight() > 58)
             shape.Resize(Math.Min(39, shape.GetWidth()), Math.Min(58, shape.GetHeight()), Image.Interpolation.Lanczos);
-        LetterInk[letter] = shape;
+        if (LetterInk.Count >= 512) LetterInk.Remove(LetterInk.Keys.First());
+        LetterInk[key] = shape;
         return shape;
     }
 

@@ -31,6 +31,12 @@ func choose_face(dialog: Window, key: Button) -> bool:
     for i in 5:await process_frame
     return need(fired[0] and not is_instance_valid(dialog),"Could not select the sample")
 
+func ink_on_layer() -> PackedByteArray:
+    var list := named("design-layers") as ItemList
+    var rows := list.get_selected_items()
+    if rows.size()!=1 or list.get_item_icon(rows[0])==null:return PackedByteArray()
+    return list.get_item_icon(rows[0]).get_image().get_data()
+
 func exercise() -> void:
     if not await activate(button("New campaign","Новая кампания")):return
     if current_scene.find_child("nav-culture",true,false)==null:await scene_changed
@@ -68,6 +74,14 @@ func exercise() -> void:
     edit.text_changed.emit(edit.text)
     var price := named("workshop-cut-price") as Label
     var cost := price.text
+    var baseline := ink_on_layer()
+    if not need(not baseline.is_empty(),"Text thumbnail missing"):return
+    if not await use("design-lock"):return
+    if not need(not edit.editable and (named("design-element-kind") as OptionButton).disabled and
+        (named("design-ink") as OptionButton).disabled and (named("design-font") as Button).disabled,
+        "Pinned text still offers active controls"):return
+    if not await use("design-lock") or not need(edit.editable and not (named("design-ink") as OptionButton).disabled,
+        "Unlock did not restore properties"):return
     if not await use("design-font"):return
     dialog = current_scene.find_child("design-fonts",true,false) as Window
     for style in BUNDLED:
@@ -84,11 +98,19 @@ func exercise() -> void:
     var serif := "res://fonts/PT_Serif-Web-Regular.ttf"
     if not need(edit.get_theme_font("font").resource_path==serif and edit.text==original and price.text==cost,
         "Font choice changed text or cost"):return
-    if not await use("design-layer-undo") or not need(edit.get_theme_font("font").resource_path!=serif,"Undo face"):return
+    var printed := ink_on_layer()
+    if not need(not printed.is_empty() and printed!=baseline,"Thumbnail ignored the selected typeface"):return
+    if not await use("design-layer-undo") or not need(edit.get_theme_font("font").resource_path!=serif and
+        ink_on_layer()==baseline,"Undo face"):return
     if not await use("design-layer-redo") or not need(edit.get_theme_font("font").resource_path==serif,"Redo face"):return
+    if not need(ink_on_layer()==printed,"Redo did not redraw the layer thumbnail"):return
+    var pixels: String = named("design-canvas").get_meta("qa_print","")
+    var inspect_print := OS.get_cmdline_user_args().has("--qa-draw")
+    if inspect_print and not need(pixels.length()>0,"No composed ink"):return
     if not await use("design-view-stage"):return
     var proof := named("design-sector-proof")
     if not await shot("03-proof",proof):return
+    if inspect_print and not need(proof.get_meta("qa_print","")==pixels,"Proof changed the cell layout"):return
     if not need((int(proof.get_meta("print_styles",0)) & 9)==9,"The two text layers did not render together"):return
     if not await use("design-view-sketch") or not await use("design-save"):return
     var saved := await snapshot()
@@ -102,6 +124,7 @@ func exercise() -> void:
     if not need(stage and result.StandDesigns==saved.StandDesigns and result.Choreographies.size()==1 and
         int(result.Choreographies[0].Design.Revision)==1 and result.Choreographies[0].Outcome!=null,"Missing paid artwork"):return
     if not await shot("04-deployed",stage,.18):return
+    if inspect_print and not need(stage.get_meta("qa_print","")==pixels,"Stage changed the paid print"):return
     if not need((int(stage.get_meta("print_styles",0)) & 9)==9,"Wrong projected face on matchday"):return
     if not await activate(button("Load","Загрузить")):return
     for i in 600:
@@ -109,7 +132,11 @@ func exercise() -> void:
         if named("campaign-loading")==null:break
     var status := named("campaign-status") as Label
     if not need(status and status.text==local("Campaign loaded.","Кампания загружена."),"Load failed"):return
-    if not await use("nav-culture") or not await use("design-projects"):return
+    if not await use("nav-culture"):return
+    if not await select_revision(local("The railway end","Железнодорожный сектор")):return
+    if inspect_print and not need(named("design-canvas").get_meta("qa_print","")==pixels and
+        named("design-sector-proof").get_meta("qa_print","")==pixels,"Reopening changed saved cells"):return
+    if not await use("design-projects"):return
     var sample_grid := named("project-sample")
     var line := ""
     for item in sample_grid.find_children("*","Label",true,false):

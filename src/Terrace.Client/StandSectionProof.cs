@@ -550,6 +550,7 @@ public partial class StandSectionProof : Control
             for (var col = 0; col < pattern[row].Length; col++)
                 if (letter(row, col) is { } glyph) inscription.Append(glyph.Value);
         AccessibilityDescription = inscription.ToString();
+        StandLetter.RecordProof(this, pattern, letter);
         CustomMinimumSize = new Vector2(0, Math.Max(156, CustomMinimumSize.Y));
         QueueRedraw();
     }

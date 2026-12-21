@@ -488,6 +488,7 @@ public partial class MainScene
         var settings = Columns(board, 8);
         board.MoveChild(settings, detail.GetParent().GetIndex());
         _designInspectorTitle = EditorialLabel(settings, WorkshopUi("inspector-new"), 25, TerraceDesign.Focus);
+        _designInspectorTitle.Name = "design-inspector-title";
         _designInspectorTitle.AddThemeFontOverride("font", _displayFont);
         _designInspectorTitle.SizeFlagsHorizontal = SizeFlags.ExpandFill;
         BuildLayerName(settings);
@@ -1481,7 +1482,7 @@ public partial class MainScene
             ["inspector-selected"] = ("Properties · layer {0}", "Свойства слоя {0}"),
             ["layer-unsound"] = (" · outside specification", " · требуется исправление"),
             ["canvas-selected"] = ("Layer {0}/{1} · {2} · {3} × {4} · row {5}, column {6}", "Слой {0}/{1} · {2} · {3} × {4} · ряд {5}, место {6}"),
-            ["canvas-full"] = ("All {0} layers are in use.", "Использованы все слои: {0}."),
+            ["canvas-full"] = ("All {0} layers are in use. Select one to edit or remove it.", "Заняты все слои ({0}). Выберите слой для правки или удаления."),
             ["canvas-empty"] = ("Drag across the empty sector to lay out {0}.", "Очертите область на секторе · {0}"),
             ["canvas-idle"] = ("Select a layer or draw another area for {0}.", "Выберите слой или очертите область для {0}."),
             ["canvas-keys"] = ("Arrows move · Shift + arrows resize · {0} + D duplicates", "Стрелки — перемещение · Shift + стрелки — размер · {0} + D — копия"),

@@ -154,6 +154,7 @@ public partial class StandDesignCanvas : Control
                 _top[row, column] = index >= 0 && index < _layers.Count ? index : -1;
             }
 
+        StandLetter.RecordProof(this, _pattern, (row, column) => _letters[row, column]);
         var chosen = selected >= 0 && selected < _layers.Count && !_layers[selected].Hidden ? selected : -1;
         if (chosen != _selected && (_gesture is Gesture.Move or Gesture.Resize)) _gesture = Gesture.None;
         _selected = chosen;

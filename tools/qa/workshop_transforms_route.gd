@@ -334,6 +334,12 @@ func inspect_cuts() -> bool:
         and layers.get_item_icon(7) != null, "Unable to inspect the eighth layer"): return false
     if not await inspect_job_strip(): return false
     canvas.grab_focus()
+    await key_input(KEY_ESCAPE)
+    var title := named("design-inspector-title") as Label
+    if not expect(layers.get_selected_items().is_empty() and title and title.text==("Выберите слой" if russian else "Select a layer")
+        and (named("design-ink") as OptionButton).disabled, "Full inspector offered an impossible ninth layer"): return false
+    await key_input(KEY_PAGEDOWN)
+    if not expect(layers.is_selected(7) and not (named("design-ink") as OptionButton).disabled, "Last layer is no longer editable"):return false
     var order := InputEventKey.new()
     order.keycode = KEY_PAGEDOWN
     order.pressed = true

@@ -10,6 +10,26 @@ public readonly record struct StandLetter(char Value, StandTypeface Typeface)
     internal static StandLetter? At(DesignElement cut, int row, int column) =>
         StandDesignGeometry.Letter(cut, row, column) is char mark ? new(mark, cut.Typeface) : null;
 
+    // Capture only when the native review runner requests it. Compare the
+    // colour grid, glyph, position and face at each rendering boundary.
+    private static readonly bool TracePrint = System.Array.IndexOf(OS.GetCmdlineUserArgs(), "--qa-draw") >= 0;
+    internal static void RecordProof(Control surface, IReadOnlyList<string> pattern, System.Func<int, int, StandLetter?> letter)
+    {
+        if (!TracePrint) return;
+        var print = new System.Text.StringBuilder();
+        for (int row = 0; row < pattern.Count; row++)
+        {
+            print.Append(pattern[row]).Append('|');
+            for (int col = 0; col < pattern[row].Length; col++)
+            {
+                if (letter?.Invoke(row, col) is not { } glyph) continue;
+                print.Append(col).Append(':').Append((int)glyph.Value).Append(':').Append((int)glyph.Typeface).Append(',');
+            }
+            print.AppendLine();
+        }
+        surface.SetMeta("qa_print", print.ToString());
+    }
+
     // Fixed IDs only. Neither campaign files nor stand imports can supply a font path.
     private static readonly Dictionary<StandTypeface, Font> Fonts = new();
     // Check the face's own character map before drawing. OS fallback varies from PC to PC.

@@ -1215,7 +1215,7 @@ public partial class MainScene
 
     // Show each cut at its location on the whole print. A layer of flags must
     // have a different proof from a solid red sheet over the same cells.
-    private static Texture2D LayerImpression(DesignElement source, StandSector sector)
+    private Texture2D LayerImpression(DesignElement source, StandSector sector)
     {
         const int width = 148, height = 64;
         using var sample = Image.CreateEmpty(width, height, false, Image.Format.Rgba8);
@@ -1239,8 +1239,8 @@ public partial class MainScene
                     break;
                 case DesignElementKind.Text:
                     sample.FillRect(new Rect2I(x, y, w, h), ink);
-                    if (StandDesignGeometry.Letter(cut, r, c) is char letter && !char.IsWhiteSpace(letter)
-                        && DesignKitPreview.LetterMask(letter) is { } mask && w > 2 && h > 2)
+                    if (w > 2 && h > 2 && StandLetter.At(cut, r, c) is { } letter && !char.IsWhiteSpace(letter.Value)
+                        && DesignKitPreview.WorkshopMask(letter, _displayFont) is { } mask)
                     {
                         using var print = mask.GetRegion(new Rect2I(Vector2I.Zero, mask.GetSize()));
                         print.Resize(w - 2, h - 2, Image.Interpolation.Lanczos);
@@ -1330,6 +1330,8 @@ public partial class MainScene
             var element = _draftLayers[_selectedLayer];
             status = WorkshopUi("canvas-selected", _selectedLayer + 1, _draftLayers.Count, WorkshopKind(element.Kind),
                 element.Width, element.Height, element.Row + 1, element.Column + 1);
+            if (CutLocked(_selectedLayer)) status += BiographyText("  ·  Locked", "  ·  Закреплён");
+            if (element.Hidden) status += BiographyText("  ·  Hidden", "  ·  Скрыт");
             if (WorkshopLayerProblem(element, sector) is { } problem) status += "\n" + problem;
             else if (LayerSound(element, sector))
             {
@@ -1389,12 +1391,19 @@ public partial class MainScene
                     ? BiographyText("Align to the one-cell margin.","Выровнять по полю в одну ячейку.")
                     : WorkshopUi($"align-tip-{edge}") + (CentreIsUneven(element, sector, edge) ? " " + WorkshopUi("align-half") : string.Empty);
         }
-        _elementKind.Disabled = element?.LocalMosaic != null;
-        _faceButton.Disabled = HasSelectedLayer && CutLocked(_selectedLayer);
-        _elementKind.TooltipText = _elementKind.Disabled
+        // With no selection the same fields define the next cut, if there is room.
+        bool atLimit = element is null && full != null;
+        bool readOnly = atLimit || CutLocked(_selectedLayer);
+        _elementKind.Disabled = readOnly || element?.LocalMosaic != null;
+        _elementMaterial.Disabled = _elementColour.Disabled = _elementAccent.Disabled = _elementShape.Disabled = readOnly;
+        _elementRow.Editable = _elementColumn.Editable = _elementWidth.Editable = _elementHeight.Editable = !readOnly;
+        _elementLetters.Editable = !readOnly;
+        _faceButton.Disabled = readOnly;
+        _elementKind.TooltipText = atLimit ? full : readOnly ? LockedReason : element?.LocalMosaic != null
             ? BiographyText("PNG masks remain editable card layers.","Маска PNG сохраняется в слое карточек.") : "";
         SyncLayerName(element);
-        _designInspectorTitle.Text = element is null ? WorkshopUi("inspector-new") : WorkshopUi("inspector-selected", _selectedLayer + 1);
+        _designInspectorTitle.Text = element is not null ? WorkshopUi("inspector-selected", _selectedLayer + 1)
+            : WorkshopUi(atLimit ? "select-layer-first" : "inspector-new");
     }
 
     // ---- work order ----

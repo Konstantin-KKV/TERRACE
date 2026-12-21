@@ -1,27 +1,36 @@
-extends "terrace_display_chain_route.gd"
-
-func use(key: String) -> bool:
-    if not await activate(named(key) as Button):return false
-    for i in 4:await process_frame
-    return true
+extends "phase8_draft_route.gd"
 
 func pick(key: String, index: int) -> bool:
     var picker := named(key) as OptionButton
     if not need(picker!=null and index>=0 and index<picker.item_count,"Missing option "+key):return false
     picker.grab_focus()
     for i in 3:await process_frame
-    var keys := [KEY_SPACE]
-    for i in abs(index-picker.selected): keys.append(KEY_DOWN if index>picker.selected else KEY_UP)
-    keys.append(KEY_ENTER)
-    for code in keys:
-        for down in [true,false]:
-            var event := InputEventKey.new()
-            event.keycode = code
-            event.pressed = down
-            root.push_input(event)
-            await process_frame
+    await pick_key(KEY_SPACE)
+    var menu := picker.get_popup()
+    for i in 40:
+        if menu.visible and menu.has_focus():break
+        await process_frame
+    if not need(menu.visible and menu.has_focus(),"No popup focus "+key):return false
+    # Godot may focus the row under the pointer when the native menu opens.
+    for i in menu.item_count+2:
+        var here := menu.get_focused_item()
+        if here==index:break
+        await pick_key(KEY_DOWN if here<index else KEY_UP)
+    if not need(menu.get_focused_item()==index,"Keyboard missed "+key):return false
+    await pick_key(KEY_ENTER)
+    for i in 12:
+        if not menu.visible and picker.selected==index:break
+        await process_frame
     for i in 4:await process_frame
     return need(picker.selected==index,"Wrong option "+key+" "+str(picker.selected))
+
+func pick_key(code: Key) -> void:
+    for down in [true,false]:
+        var event := InputEventKey.new()
+        event.keycode = code
+        event.pressed = down
+        root.push_input(event)
+        await process_frame
 
 func mentions(en: String, russian: String) -> bool:
     var note := named("design-letter-advice") as Label
