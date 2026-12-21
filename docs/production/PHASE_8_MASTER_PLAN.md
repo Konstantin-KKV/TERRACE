@@ -803,3 +803,5 @@ V230 uses the verified performance and score on a numbered postcard. V231 review
 V231a checks the physical register from acquisition to repair. V231b protects private content before packaging. Rebalance new repairs while retaining old payments.
 
 V231b keeps every supported import, workshop recovery file and campaign slot local. Use the existing packaging gate on the next internal build.
+
+V231c fixes the small-cloth charge discovered during collection inspection. Actual historic debits remain intact.

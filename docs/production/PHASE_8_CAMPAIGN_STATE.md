@@ -733,3 +733,7 @@ The registers have 169 implemented (104 scoped passes and 65 to recheck), 558 pa
 ## Through b67902b
 
 330 implemented (301 scoped passes and 29 to recheck), 459 partial and one blocked. Next adjust the repair quote and finish the charter mark.
+
+## Through 73b2585
+
+330 implemented (301 scoped passes and 29 to recheck), 459 partial and one blocked. Next inspect new printing marks on manufactured goods.

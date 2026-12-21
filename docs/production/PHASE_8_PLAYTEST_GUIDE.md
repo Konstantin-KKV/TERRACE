@@ -692,3 +692,7 @@ Use a hand flag at home and away. In the museum compare the two wear entries and
 ### Private images
 
 Import an original image in a private profile, approve its local use and reopen the saved pattern. The source remains in that profile. Use the isolated packaging tests to verify that copying private data into the game source would block packaging.
+
+### Conservation quote
+
+Compare the repair cost and remaining treasury before payment. Reload and verify the dated amount and both pre-repair conditions on the same physical flag.

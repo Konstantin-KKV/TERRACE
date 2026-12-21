@@ -321,3 +321,4 @@ This history records exact implementation revisions in subsequent evidence commi
 | 0bd95a9 | [Performed edition postcard](../qa/PHASE_8_TRIBUTE_CARD.md) | 54 focused, 4 native, previous 95d58c0 recovery 2052 passed |
 | f909c2f | [Physical registers](../qa/PHASE_8_CLOTH_REGISTER.md) | 102 focused and 6 completed native journeys |
 | b67902b | [Private work](../qa/PHASE_8_PRIVATE_WORK.md) | 7 Python tests, real allowlist check, 2 PNG native runs |
+| 73b2585 | [Conservation quote](../qa/PHASE_8_CLOTH_QUOTE.md) | 57 focused, 161 combined, 2 native repairs |
