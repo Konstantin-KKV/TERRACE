@@ -28,20 +28,90 @@ func scarf_ledger(state: Dictionary, original: Dictionary) -> bool:
     var sale: Dictionary = order.Sale
     var buyer: String = original.PersonalCareer.CharacterId.Value
     var group: String = original.SelectedOrganizationId
+    var replacing := OS.get_cmdline_user_args().has("--failed-replacement")
+    if replacing and not replacement_credit(state): return false
     var categories := ["Workshop goods", "Members counter", "Personal: Memento purchase"]
     var receipts: Array = state.Transactions.filter(func(t):
         return t.Category in categories and (t.Source in [buyer,group] or t.Destination in [buyer,group]))
     var tickets: Array = state.Transactions.filter(func(t): return t.Category == "Personal: Home ticket" and t.Source == buyer)
     var transfers: Array = state.History.filter(func(h): return h.Type == "GoodsCollected" and order.Id in h.RelatedEntityIds)
     return need(state.GoodsRuns == original.GoodsRuns and state.StandDesigns == original.StandDesigns and
-        receipts.size() == 3 and receipts.any(func(t): return t.Id == order.Debit and t.Amount == -19 and t.Source == group)
+        receipts.size() == 3 + int(replacing) and receipts.any(func(t): return t.Id == order.Debit and t.Amount == -19 and t.Source == group)
         and receipts.any(func(t): return t.Id == sale.PersonalDebit and t.Amount == -13 and t.Source == buyer)
         and receipts.any(func(t): return t.Id == sale.GroupCredit and t.Amount == 13 and t.Destination == group)
         and tickets.size() == 1 and tickets[0].Amount == -22 and tickets[0].Id == original.PersonalCareer.Trips[0].TransactionId
         and transfers.size() == 1 and gid(transfers[0].Id) == gid(sale.Record) and sale.Item in transfers[0].RelatedEntityIds,
         "Showed a different print, resold the scarf, changed stock or rebilled a transfer")
 
+# Leave the replacement unpaid while retaining the first physical copy.
+# Dates, receipts and the sale are all obtained through the campaign's UI.
+func replacement_credit(state: Dictionary) -> bool:
+    if not need(state.GoodsRuns.size() == 2, "Replacement order disappeared or duplicated"): return false
+    var first: Dictionary = state.GoodsRuns[0]
+    var rejected: Dictionary = state.GoodsRuns[1]
+    var group: String = state.SelectedOrganizationId
+    var notes: Array = state.History.filter(func(h): return rejected.Id in h.RelatedEntityIds)
+    var credits: Array = state.Transactions.filter(func(t): return t.Category == "Workshop return" and t.Destination == group)
+    var charges: Array = state.Transactions.filter(func(t): return t.Category == "Workshop goods" and t.Source == group)
+    if not need(rejected.Id != first.Id and rejected.Debit != first.Debit and rejected.Receipt != first.Receipt and
+        rejected.Proof.Design == first.Proof.Design and rejected.Proof.Revision == first.Proof.Revision and
+        rejected.Proof.Caption != first.Proof.Caption and rejected.Proof.Kind == 2 and rejected.Proof.Large and
+        rejected.Quantity == 3 and rejected.Deposit.Due == "2026-07-05" and rejected.Deposit.get("Paid") == null and
+        rejected.Lots == [] and rejected.get("Sale") == null and rejected.get("Stop") != null and
+        rejected.Stop.On == "2026-07-06" and rejected.Stop.Returned == 13,
+        "Expired print was delivered, paid in full, sold or lost its distinct proof"): return false
+    return need(charges.size() == 2 and charges.any(func(t): return t.Id == first.Debit and t.Amount == -19) and
+        charges.any(func(t): return t.Id == rejected.Debit and t.Amount == -19 and t.Date == "2026-07-02") and
+        credits.size() == 1 and credits[0].Amount == 13 and credits[0].Id == rejected.Stop.Credit and
+        credits[0].Date == rejected.Stop.On and
+        notes.filter(func(h): return h.Type == "GoodsOrdered" and gid(h.Id) == gid(rejected.Receipt)).size() == 1 and
+        notes.filter(func(h): return h.Type == "GoodsStopped" and gid(h.Id) == gid(rejected.Stop.Record) and rejected.Stop.Credit in h.RelatedEntityIds).size() == 1 and
+        not notes.any(func(h): return h.Type in ["GoodsSettled", "GoodsReceived", "GoodsCollected"]),
+        "One of the two order debits, the single return or its history changed")
+
+func fail_replacement(original: Dictionary) -> Dictionary:
+    if not await open_goods() or not await pick("kind", 2) or not await pick("size", 1) or not await pick("qty", 1): return {}
+    var label := goods("title") as LineEdit
+    var change := local("Replacement run", "Замена тиража")
+    label.text = change
+    label.text_changed.emit(change)
+    if not await tap_good("deposit") or not await tap_good("private") or not await tap_good("review"): return {}
+    if not need("19" in (goods("commit") as Button).text, "Wrong deposit for replacement"): return {}
+    if not await sheet_frame("01a-replacement") or not await tap_good("commit") or not await tap_good("close"): return {}
+    var pending := await snapshot()
+    if not need(pending.GoodsRuns.size() == 2 and pending.GoodsRuns[0] == original.GoodsRuns[0] and
+        pending.GoodsRuns[1].Proof.Caption == change and pending.GoodsRuns[1].get("Deposit") != null and
+        pending.GoodsRuns[1].Deposit.Due == "2026-07-05" and pending.GoodsRuns[1].Lots == [] and
+        pending.Transactions.size() == original.Transactions.size()+1,
+        "The second print changed or appropriated the original serial"): return {}
+    for i in 3:
+        if not await use("campaign-advance-day"): return {}
+    var due := await snapshot()
+    if not need(due.CurrentDate == "2026-07-05" and due.GoodsRuns == pending.GoodsRuns,
+        "Replacement deadline was not inclusive"): return {}
+    if not await open_goods(): return {}
+    var settle := goods("settle") as Button
+    if not need(settle != null and settle.is_visible_in_tree() and not settle.disabled and "26" in settle.text,
+        "Expected an unpaid balance for exactly two scarves"): return {}
+    if not await sheet_frame("01b-deadline") or not await tap_good("close"): return {}
+    if not await use("campaign-advance-day"): return {}
+    var expired := await snapshot()
+    if not need(expired.CurrentDate == "2026-07-06" and expired.GoodsRuns[0] == original.GoodsRuns[0] and
+        expired.StandDesigns == original.StandDesigns and expired.GoodsRuns[1].Id == pending.GoodsRuns[1].Id,
+        "The first stock or its artwork changed on expiry") or not replacement_credit(expired): return {}
+    if not await restore() or not need(await snapshot() == expired, "Loading repeated a debit or refund"): return {}
+    if not await open_goods() or not await tap_good("orders"): return {}
+    if not need(not goods("settle").is_visible_in_tree() and not goods("review").visible and
+        goods("refund").is_visible_in_tree(), "Expired replacement still allows payment or a second refund"): return {}
+    if not await tap_good("refund"): return {}
+    var archive := named("archive-open-document")
+    if not need(archive != null and archive.get_meta("history_id","") == gid(expired.GoodsRuns[1].Stop.Record) and
+        archive.get_meta("paper_kind","") == "workshop-goods", "Wrong replacement credit receipt"): return {}
+    if not await shot("01c-credit", named("archive-desk")) or not await use("nav-culture"): return {}
+    return expired
+
 func exercise() -> void:
+    var replacement := OS.get_cmdline_user_args().has("--failed-replacement")
     if not await activate(button("New campaign", "Новая кампания")): return
     if current_scene.find_child("nav-culture", true, false) == null: await scene_changed
     if not await use("nav-culture"): return
@@ -76,9 +146,14 @@ func exercise() -> void:
     if not need(arrived.CurrentDate == "2026-07-02" and lots.size() == 1 and lots[0].On == arrived.CurrentDate and
         lots[0].Items.size() == 1 and arrived.GoodsRuns[0].get("Sale") == null, "Missing first delivery"): return
     var serial := gid(lots[0].Items[0]).left(8)
+    if replacement:
+        arrived = await fail_replacement(arrived)
+        if arrived.is_empty(): return
     if not await switch_member(): return
     for i in 6: await process_frame
     if not await open_goods(true): return
+    if replacement and not need((goods("index") as OptionButton).item_count == 1,
+        "The unmade replacement appeared at the member counter"): return
     if not need(serial in (goods("items") as Label).text.to_lower(), "Missing offered item number"): return
     if not await sheet_frame("02-delivery") or not await tap_good("review") or not await tap_good("commit", true): return
     if not need(not goods("review").visible and serial in (goods("items") as Label).text.to_lower(),
@@ -96,7 +171,7 @@ func exercise() -> void:
     if not await use("scarf-pack"): return
     var packed := await snapshot()
     var scarf: Dictionary = packed.PersonalCareer.Trips[0].Scarf
-    if not need(packed.FormatVersion == 165 and scarf.Run == job.Id and scarf.Item == sale.Item and
+    if not need(packed.FormatVersion == (169 if replacement else 165) and scarf.Run == job.Id and scarf.Item == sale.Item and
         scarf.Sale == sale.Record and scarf.Receipt == job.Receipt and scarf.Delivery == lots[0].Record and
         scarf.Design == job.Proof.Design and scarf.Revision == job.Proof.Revision and scarf.Packed == paid.CurrentDate and
         scarf.MatchDay == "2026-07-10" and scarf.Before == 100 and scarf.get("End") == null and
@@ -137,6 +212,9 @@ func exercise() -> void:
         "The counter failed to disclose actual wear"): return
     if not await sheet_frame("08-counter") or not await tap_good("close"): return
     if not need(await snapshot() == played, "Reading the outcome repeated wear or changed the career"): return
+    if replacement:
+        print("GODOT REPLACEMENT PASS ", local("EN", "RU"), " ", root.size, " made=19 deposit=19 refund=13 sale=13 original=1 worn=1 reload=3")
+        return
     if OS.get_cmdline_user_args().has("--mend"):
         await mend_scarf(played, paid)
         return

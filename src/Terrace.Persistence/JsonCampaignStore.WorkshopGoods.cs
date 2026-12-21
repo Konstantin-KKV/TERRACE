@@ -70,6 +70,21 @@ public sealed partial class JsonCampaignStore
                 run.Rate.Days(run.Quantity)<standard.Days(run.Quantity);
         }
 
+        bool PrinterAvailable(GoodsRun run)
+        {
+            if (!recent.TryGetValue(run.Owner, out var previous)) return true;
+            if (previous.Open) return false;
+            var released = previous.Stop?.On ?? previous.Ready;
+            if (run.OrderedOn != released) return run.OrderedOn > released;
+            if (previous.Deposit == null && run.Deposit == null) return true;
+
+            // Same-day reuse starts after the return receipt or final delivery.
+            // A later sale at the members' counter does not occupy the printer.
+            var release = previous.Stop?.Record ?? previous.Lots[^1].Record;
+            return positions.TryGetValue(release, out int end) &&
+                positions.TryGetValue(run.Receipt, out int start) && end < start;
+        }
+
         foreach (var run in runs)
         {
             if (run == null || !Item(run.Id) || !run.PrivateUse || run.Proof is not { } proof ||
@@ -77,8 +92,7 @@ public sealed partial class JsonCampaignStore
                 run.Quantity is not (1 or 3 or 6 or 12) || run.Lots == null ||
                 !world.ValidGoodsSubject(run.Owner, proof, run.OrderedOn) || !ValidRate(run) ||
                 run.OrderedOn.DayNumber+run.Rate.Days(run.Quantity)+(run.Deposit!=null ? GoodsDeposit.Days : 0)>DateOnly.MaxValue.DayNumber ||
-                recent.TryGetValue(run.Owner, out var previous) && (previous.Open ||
-                    run.OrderedOn < (previous.Stop?.On ?? previous.Ready)))
+                !PrinterAvailable(run))
                 throw new InvalidDataException("Invalid product, permission, capacity or overlapping workshop runs.");
             var revision = world.StandDesigns.FirstOrDefault(d => d.Id == proof.Design && d.OwnerId == run.Owner)?
                 .Revisions.FirstOrDefault(r => r.Number == proof.Revision && r.SavedOn <= run.OrderedOn);

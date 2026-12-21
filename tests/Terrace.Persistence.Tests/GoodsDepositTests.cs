@@ -192,6 +192,45 @@ public sealed class GoodsDepositTests
     }
 
     [Theory]
+    [InlineData(true, false, true)]
+    [InlineData(false, true, true)]
+    [InlineData(true, true, false)]
+    [InlineData(false, true, false)]
+    public void Same_day_replacement_requires_the_previous_printer_release_first(
+        bool firstDeposit, bool nextDeposit, bool cancel)
+    {
+        var (world, sim, owner, proof) = Start();
+        var first = sim.CommissionGoods(sim.QuoteGoods(owner, proof, 3, deposit: firstDeposit), true);
+        if (cancel)
+            sim.StopGoods(first.Id, first.Returnable);
+        else
+        {
+            if (firstDeposit) first = sim.SettleGoods(first.Id, first.Outstanding);
+            sim.AdvanceTo(first.Ready);
+        }
+        var finished = Assert.Single(world.GoodsRuns);
+        var release = finished.Stop?.Record ?? finished.Lots[^1].Record;
+        var next = sim.CommissionGoods(sim.QuoteGoods(owner, proof, 3, deposit: nextDeposit), true);
+        Assert.Equal(finished.Stop?.On ?? finished.Ready, next.OrderedOn);
+
+        var loaded = Reload(world);
+        Assert.False(loaded.GoodsRuns[0].Open);
+        Assert.Equal(next.Receipt, loaded.GoodsRuns[1].Receipt);
+        Assert.True(loaded.GoodsRuns[1].Open);
+        Assert.Equal(world.Transactions, loaded.Transactions);
+        Assert.Throws<InvalidDataException>(() => Reload(world, json =>
+        {
+            var history = json["History"]!.AsArray();
+            int Row(EventId id) => history.IndexOf(history.Single(h => h!["Id"]!.GetValue<Guid>() == id.Value));
+            int end = Row(release), start = Row(next.Receipt);
+            Assert.True(end < start);
+            var approval = history[start]!.DeepClone();
+            history[start] = history[end]!.DeepClone();
+            history[end] = approval;
+        }));
+    }
+
+    [Theory]
     [InlineData("due")]
     [InlineData("amount")]
     [InlineData("debit")]
