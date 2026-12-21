@@ -577,3 +577,7 @@ The registers have 169 implemented (104 scoped passes and 65 to recheck), 558 pa
 ## Through 6b48f07
 
 283 implemented (242 scoped passes and 41 to recheck), 506 partial and one blocked. 26 welcome and interval tests and ten bilingual native runs passed. Extend the existing stand review to the holder’s journal without exposing organization controls.
+
+## Through bbf3bdf
+
+284 implemented (243 scoped passes and 41 to recheck), 505 partial and one blocked. Step356 passed 30 focused and 18 observer checks. 14 native routes passed, full solution regression in progress. Extend design-to-archive checks for absent holders and manual withdrawal. Link private notes to actual match moments.

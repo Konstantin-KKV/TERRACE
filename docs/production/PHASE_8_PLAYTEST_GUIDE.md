@@ -536,3 +536,7 @@ Start with the three-person banner plan and an individual home ticket. Compare t
 ### Try the same meeting three ways
 
 Select a member on the paid home post. Reload and play on with the group, with an earlier welcome shift, or after exchanging to the gallery. Compare each receipt with both names at the gate and the relationship history. Only a genuine encounter changes affinity.
+
+### Follow the same match through the journal
+
+On My path → Matches select an attended ticket and open Watch my match. Step through entry, display, interval and the response. Return, reopen with Space and use Escape. Confirm the same row and button have focus. Check that the closed match never offers a new invitation.

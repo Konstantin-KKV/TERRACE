@@ -725,3 +725,5 @@ V194 verifies P8-407 in two careers and protects P8-412 during full and partial 
 V195 adds volunteer service to the existing matchday jobs. P8-193 and P8-413 pass for the documented pilot. Keep the free default and connect the interval to real attendance next.
 
 V196 connects P8-405 and P8-406 from a home appointment to private relationship history. Next let the supporter revisit these exact moments without leaving personal mode.
+
+V197 connects the private matchday sequence to the same recorded stage as the group. Next exercise real design failures under P8-232 and P8-419. Then connect the stamp, memory and its source under P8-415.

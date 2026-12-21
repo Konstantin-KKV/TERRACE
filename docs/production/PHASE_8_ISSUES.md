@@ -177,3 +177,4 @@ One fictional pilot has a fully signed cultural and civic print comparison. Othe
 - Fixed the narrow wrapped score link at RU 720p. Independent listening and OS-level accessibility checks are still open.
 - The first welcome note layout and upward navigation failed in paired287. Both fixed and covered by paired288. Other-end meetings remain a separate check.
 - Meetings are planned before kickoff. No event time or half-time score is inferred from a final result. Personal playback remains a distinct check.
+- Second-open Escape fixed for embedded windows in paired291. The end shown to an independent ticket holder is an observed end, not a reconstruction of a specific seat.
