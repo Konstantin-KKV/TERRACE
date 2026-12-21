@@ -815,3 +815,5 @@ V234 tests persisted music controls, keyboard and text signals. V235 verifies sc
 V235a covers P8-301 and 305 on the available Mac. Next verify press selection, source provenance and the separation of player subscriptions from publication.
 
 V236 · Pilot national, regional, city, club and independent issues, 50-year rebuild, filters and source lookup pass. Add release notices and link staff turnover and signed reporting to actual print decisions.
+
+V236b · P8-323 subscription feed and notices passed in both languages through the winter break. Next preserve dated mastheads and clarify public/private sharing.

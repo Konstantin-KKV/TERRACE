@@ -716,3 +716,7 @@ Use the longest allowed imprint, raise the content scale to 125%, vote, order an
 ### Follow the monthly press
 
 Start the papers from Records, advance five weeks, compare the scores and opinions. Unfollow the club, pass four weeks, save and reload. Check the digest, then open both monthly club editions and compare July against the original archive.
+
+### Newsstand
+
+Follow and unfollow the club. The monthly count and its list of titles should change immediately and stay in sync after a reload. Open the paper in winter and look for the autumn issues in the digest.
