@@ -753,3 +753,5 @@ V207 covers P8-218 on home and away dates. The ten physical production rows have
 V208a re-establishes the combined stand reference and includes 1440p resizing on the Intel host. Retain independent hardware and listening checks.
 
 V208b restricts live occupancy to six verified banks. Revisit new artwork only after an empty, small and dense projection review.
+
+V209 routes the selected match into the existing stand mixer. Keep human audio review explicitly outstanding. Next test actual exchanged seats across historical views.

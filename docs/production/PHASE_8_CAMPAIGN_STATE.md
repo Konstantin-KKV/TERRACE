@@ -633,3 +633,7 @@ The registers have 169 implemented (104 scoped passes and 65 to recheck), 558 pa
 ## Through 95aef08
 
 299 implemented (262 scoped passes and 37 to recheck), 490 partial and one blocked. 36 final venue samples and two restored print journeys. Next verify actual recorded song selection, silence and stop behavior.
+
+## Through 3dead8b
+
+299 implemented (264 scoped passes and 35 to recheck), 490 partial and one blocked. 686 stored pairs with 5,114 frames across builds. Three song fixture checks, 19 observer checks and six native audio paths passed. Next connect actual gate entries to exchanged sections.

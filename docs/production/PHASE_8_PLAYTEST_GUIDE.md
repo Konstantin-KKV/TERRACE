@@ -592,3 +592,7 @@ Follow the V208a report. Keep resize stimuli and offline capture outside live fr
 ### Empty stands
 
 Turn off the public overlay. Check all six venues at zero occupancy. Inspect each lower bank and upper tier for baked spectators, then compare five and 1,008 projected figures. Reset the proof and replay the booked print.
+
+### Historical sound
+
+Select a past ticket with a recorded chant while the upcoming fixture has no song. Open the stand review and play Entrance. Pause, resume and exit while the chant is playing. Repeat with the other motif and with no voices. Confirm no song bleeds into a silent recording.
