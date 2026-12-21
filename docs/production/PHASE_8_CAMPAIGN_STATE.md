@@ -625,3 +625,7 @@ The registers have 169 implemented (104 scoped passes and 65 to recheck), 558 pa
 ## Through 07f5ab2
 
 297 implemented (258 scoped passes and 39 to recheck), 492 partial and one blocked. 100 focused, 19 observer, 6 native. 680 stored pairs and 5,072 frames across builds. Next gather current frame distributions, test venue layers and remove cross-fixture leakage in personal playback.
+
+## Through d1b08be
+
+298 implemented (260 scoped passes and 38 to recheck), 491 partial and one blocked. Three real-time trials and five live resize transitions passed. Next check all six plates and the journal soundtrack.

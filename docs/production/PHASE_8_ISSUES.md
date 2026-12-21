@@ -189,3 +189,4 @@ One fictional pilot has a fully signed cultural and civic print comparison. Othe
 - Fixed acceptance of a same-day order inserted before the previous release. Deliberate history swaps are rejected for runs involving deposits.
 - Existing unlinked exhibits retain their original format. Copying needs a recorded design. The content fingerprint detects inconsistent records and is not an authenticity guarantee.
 - Portable use is a fictional pilot rule. An all-hands deployment can leave no spare grip for a simultaneous pole. Check that the visual replay remains consistent with recorded assignments.
+- Phase 7.3 profilers used a retired quality argument. Use phase8_stand_profile.gd with verified full effects. OpenGL GPU timer values of zero do not indicate zero GPU cost.

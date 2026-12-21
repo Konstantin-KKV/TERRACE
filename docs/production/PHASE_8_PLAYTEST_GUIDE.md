@@ -584,3 +584,7 @@ Make and book a banner. Copy it under another inventory name. Copy again with ch
 ### Flag or rail
 
 Make a 2 × 1 painted piece. On a confirmed home plan choose the flag action. Check the lettering above one pair of hands. Use the same item on the next paid trip, open the visiting end and reload both results. Compare a separate save where the second use was on the rail.
+
+### Live frame check
+
+Follow the V208a report. Keep resize stimuli and offline capture outside live frame timing. Verify the paid design and holder positions after each run.

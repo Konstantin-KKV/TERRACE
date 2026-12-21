@@ -294,3 +294,4 @@ This history records exact implementation revisions in subsequent evidence commi
 | 74cec0e | [Failed replacement](../qa/PHASE_8_GOODS_REPLACEMENT.md) | 42 focused and 6 final native with a real transfer and match |
 | 3068072 | [Edition and cloth](../qa/PHASE_8_BANNER_EDITIONS.md) | 86 focused, 19 observer, 2 final native and 2 companion crew runs |
 | 07f5ab2 | [One flag, two grounds](../qa/PHASE_8_HAND_FLAGS.md) | 100 focused, 19 observer and 6 native paths |
+| d1b08be | [Current stand timing](../qa/PHASE_8_STAND_PROFILE.md) | Three live traces with recomputed distributions, five resize transitions |

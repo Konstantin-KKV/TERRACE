@@ -749,3 +749,5 @@ V205b verifies the first paid item after a cancelled replacement. Next test mult
 V206 binds paid pieces to their patterns without changing the historical shelf. V207 tests a portable hand flag and return on a second matchday.
 
 V207 covers P8-218 on home and away dates. The ten physical production rows have scoped pilot evidence. Next verify dynamic plates and listener context in the existing renderer.
+
+V208a re-establishes the combined stand reference and includes 1440p resizing on the Intel host. Retain independent hardware and listening checks.
