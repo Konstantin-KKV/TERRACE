@@ -532,3 +532,7 @@ Inspect the paid July win. Check the next home date before and after playing to 
 ### Work the entrance
 
 Start with the three-person banner plan and an individual home ticket. Compare taking a shift and releasing it. Check the hour, remaining crew, fee and gallery availability. Play through the following Sunday. Open the shift under My path → Matches and follow the stamp and charge.
+
+### Try the same meeting three ways
+
+Select a member on the paid home post. Reload and play on with the group, with an earlier welcome shift, or after exchanging to the gallery. Compare each receipt with both names at the gate and the relationship history. Only a genuine encounter changes affinity.

@@ -723,3 +723,5 @@ V193 keeps the original crew on their steps in every review phase. Next link dec
 V194 verifies P8-407 in two careers and protects P8-412 during full and partial deployment. Follow with an optional matchday job, keeping ordinary attendance as the default.
 
 V195 adds volunteer service to the existing matchday jobs. P8-193 and P8-413 pass for the documented pilot. Keep the free default and connect the interval to real attendance next.
+
+V196 connects P8-405 and P8-406 from a home appointment to private relationship history. Next let the supporter revisit these exact moments without leaving personal mode.
