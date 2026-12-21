@@ -298,3 +298,4 @@ This history records exact implementation revisions in subsequent evidence commi
 | 95aef08 | [Empty stadium plates](../qa/PHASE_8_EMPTY_PLATES.md) | 36 final plate states plus paid print replay in both languages |
 | 3dead8b | [Journal audio](../qa/PHASE_8_JOURNAL_AUDIO.md) | 3 fixture tests, 19 observer, 6 live mixer and navigation paths |
 | 893c3e0 | [Exchanged sections](../qa/PHASE_8_ENTRY_SECTORS.md) | 30 focused, 19 observer and 8 native visits |
+| f67e4f0 | [Three sizes and sound](../qa/PHASE_8_END_SIZE.md) | 6 scale journeys, 19 observer checks, 1,546 decoded movie frames |

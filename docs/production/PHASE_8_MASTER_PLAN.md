@@ -757,3 +757,5 @@ V208b restricts live occupancy to six verified banks. Revisit new artwork only a
 V209 routes the selected match into the existing stand mixer. Keep human audio review explicitly outstanding. Next test actual exchanged seats across historical views.
 
 V210 verifies P8-222 against the existing home allocations. Next complete native scale and audio evidence before returning to workshop operations.
+
+V211 closes the scoped three-resolution and recording acceptance for the stand. Next revisit linked layers, locks, portfolio and actual delivered work.

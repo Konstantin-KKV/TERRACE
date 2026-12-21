@@ -600,3 +600,7 @@ Select a past ticket with a recorded chant while the upcoming fixture has no son
 ### Home exchanges
 
 Select different sections on separate copies of the same ticket. After kickoff inspect the entry count in the history and in the full review. Releasing the swap before kickoff should restore group attendance without increasing total entries.
+
+### Read long names and listen
+
+Replay the two-venue flag journey in RU and EN at all three supported sizes. Check the full name in both venue receipts and the workshop controls. Play the private recording with ordinary listening equipment. Check that the exchange is distinct from the bed and that the pause leaves no song behind.

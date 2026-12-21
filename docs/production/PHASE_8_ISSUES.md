@@ -193,3 +193,4 @@ One fictional pilot has a fully signed cultural and civic print comparison. Othe
 - The default for a new sightline is documentary use only. Missing assets retain the fallback. Empty-bank acceptance does not settle commercial licensing.
 - Resolved wrong or missing chant playback when the group planner points to another fixture. Dummy signal proofs cannot replace human listening.
 - Sector totals cover known records in the viewed end. A group exchange reserves one place only. Remaining entries have no asserted block. Continue to distinguish them from the anonymous crowd.
+- Test coordinate units corrected at 720p. Always inspect the decoded media duration. Listening, final art rights and additional hardware remain outside the pilot pass.

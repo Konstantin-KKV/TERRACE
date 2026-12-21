@@ -641,3 +641,7 @@ The registers have 169 implemented (104 scoped passes and 65 to recheck), 558 pa
 ## Through 893c3e0
 
 300 implemented (265 scoped passes and 35 to recheck), 489 partial and one blocked. 694 stored pairs and 5,146 frames across builds. 30 focused, 19 observer, 8 native. Next extended labels at each display size and a recorded audio review.
+
+## Through f67e4f0
+
+301 implemented (267 scoped passes and 34 to recheck), 488 partial and one blocked. 696 stored pairs with 5,158 native screenshots across builds. Plus three-size journeys and a 64.42 second native stereo movie. Next checkpoint a playable recovery and verify real group edits.
