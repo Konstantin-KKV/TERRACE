@@ -6,23 +6,9 @@ public sealed record OpenStatement(CivicTopic Topic,int Direction,StatementSourc
 {
     public const int Threshold=25;
 
-    public static OpenStatement? Read(WorldState world,CharacterId person,CivicTopic topic)
-    {
-        if (world.Career is { } career && career.CharacterId==person)
-        {
-            var last=career.Descriptions?.FindLast(r=>r.View?.Topic==topic);
-            return last?.View is {Audience:Disclosure.Open} view
-                ? new(topic,Math.Sign(view.Value),StatementSource.Personal,last.Day) : null;
-        }
-        if (Enum.TryParse<BeliefDimension>(topic.ToString(),out var dimension) &&
-            world.CharacterBeliefs.FirstOrDefault(b=>b.CharacterId==person && b.Dimension==dimension) is { } belief)
-            return belief.IsDeclared
-                ? new(topic,Math.Abs(belief.Value)>=Threshold?Math.Sign(belief.Value):0,StatementSource.Stand,null) : null;
-        if (topic is not (CivicTopic.RegionalAutonomy or CivicTopic.PoliticalActivism)) return null;
-        var speaker=NeighbourhoodVoices.Public(world,person);
-        var sign=topic==CivicTopic.RegionalAutonomy ? speaker?.Autonomy : speaker?.Campaigning;
-        return sign.HasValue ? new(topic,sign.Value,StatementSource.Interview,null) : null;
-    }
+    public static OpenStatement? Read(WorldState world,CharacterId person,CivicTopic topic) =>
+        world.Characters.ContainsKey(person) && Enum.IsDefined(topic)
+            ? new CivicProfile(world,person).Introduction(topic) : null;
 }
 
 public enum ReflectionChoice { Reconsider, SetAside }

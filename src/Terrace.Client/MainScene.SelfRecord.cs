@@ -120,11 +120,11 @@ public partial class MainScene
         if (visible.Interests.Count>0) lines.Add(BiographyText("Interests · ","Интересы · ")+string.Join(", ",visible.Interests.Select(InterestLabel)));
         if (visible.Region.Length>0) lines.Add(visible.Region);
         if (visible.Belonging != LocalIdentity.Unspecified) lines.Add(Places()[(int)visible.Belonging]);
-        if (visible.Cultures.Count!=0) lines.Add(string.Join(", ",NeighbourhoodVoices.Public(_world,id)==null
+        if (visible.Cultures.Count!=0) lines.Add(string.Join(", ",!visible.InterviewCultures
             ? visible.Cultures : visible.Cultures.Select(LocalCulture)));
         if (visible.Cultures.Count!=0)
             lines[^1]=BiographyText("Culture · ","Культура · ")+lines[^1];
-        if (NeighbourhoodVoices.Public(_world,id)?.NationalIdentity is { } nation)
+        if (visible.InterviewIdentity is { } nation)
         {
             var name=nation switch
             {

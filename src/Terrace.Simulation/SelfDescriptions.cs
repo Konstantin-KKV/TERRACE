@@ -7,6 +7,8 @@ namespace Terrace.Simulation;
 public sealed record PublicIntroduction(string Region, LocalIdentity Belonging, IReadOnlyList<string> Cultures,
     PoliticalLife Politics, IReadOnlyList<(CivicTopic Topic, int Direction)> Views)
 {
+    public string? InterviewIdentity {get;init;}
+    public bool InterviewCultures {get;init;}
     public IReadOnlyList<OpenStatement> Statements {get;init;}=[];
     public IReadOnlyList<string> Citizenships {get;init;}=[];
     public IReadOnlyList<string> Languages {get;init;}=[];
@@ -42,17 +44,20 @@ public sealed partial class CampaignSimulator
     public PublicIntroduction IntroductionOf(CharacterId id)
     {
         _ = GetCharacter(id);
-        var career = _world.Career?.CharacterId == id ? _world.Career : null;
-        var card = career?.CurrentDescription ?? SelfDescription.Blank;
-        if(career==null && NeighbourhoodVoices.Public(_world,id) is { } witness)
+        var profile=new CivicProfile(_world,id);
+        var card=profile.Description ?? SelfDescription.Blank;
+        var witness=profile.Interview;
+        if(witness!=null)
             card=card with { Cultures=witness.PublicCultures.ToArray(), ShareCultures=true };
-        var statements=Enum.GetValues<CivicTopic>().Select(t=>OpenStatement.Read(_world,id,t)).OfType<OpenStatement>().ToArray();
+        var statements=Enum.GetValues<CivicTopic>().Select(profile.Introduction).OfType<OpenStatement>().ToArray();
         var positions=statements.Select(s=>(s.Topic,s.Direction)).ToArray();
-        var sharing=career?.Sharing;
+        var sharing=profile.Shared;
         return new(card.SharePlace ? card.Region : "",card.SharePlace ? card.Belonging : LocalIdentity.Unspecified,
             card.ShareCultures ? card.Cultures.ToArray() : sharing?.Cultures?.ToArray()??[],card.SharePolitics ? card.Politics : PoliticalLife.Unspecified,positions)
         {
             Statements=statements,
+            InterviewIdentity=witness?.NationalIdentity,
+            InterviewCultures=witness!=null,
             Citizenships=sharing?.Citizenships?.ToArray()??[],
             Languages=sharing?.Languages.ToArray()??[],
             Interests=sharing?.Interests.ToArray()??[]
@@ -126,7 +131,4 @@ public sealed partial class CampaignSimulator
         return (first??0)+(voice??0)-(second??0);
     }
 
-    private Conviction? RevisedOpinion(CharacterId id,BeliefDimension dimension) =>
-        _world.Career?.CharacterId == id && Enum.TryParse<CivicTopic>(dimension.ToString(),out var topic)
-            ? _world.Career.PersonalView(topic) : null;
 }

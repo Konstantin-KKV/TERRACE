@@ -809,7 +809,7 @@ public sealed partial class CampaignSimulator
         {
             var distrustsLeader = organization.LeaderId is { } leaderId && leaderId != memberId
                 && _world.Relationships.FirstOrDefault(edge => edge.From == memberId && edge.To == leaderId) is { Trust: < 0 };
-            if (distrustsLeader || RevisedOpinion(memberId,dispute.Dimension)?.Audience == Disclosure.Private)
+            if (distrustsLeader || new CivicProfile(_world,memberId).Council(dispute.Dimension).Audience == Disclosure.Private)
                 silent.Add(memberId);
             else
                 spoke.Add((memberId, IsAmbitious(organization, memberId) ? PolicyPosition.Uncommitted : TrueStance(dispute, memberId)));
@@ -838,18 +838,12 @@ public sealed partial class CampaignSimulator
         return updated;
     }
 
-    private CharacterBelief? BeliefOf(CharacterId characterId, BeliefDimension dimension) =>
-        RevisedOpinion(characterId,dimension) is { } view
-            ? new CharacterBelief(characterId, dimension, view.Weight(), view.Audience == Disclosure.Open)
-            : _world.CharacterBeliefs.FirstOrDefault(item => item.CharacterId == characterId && item.Dimension == dimension)
-                ?? InterviewStatement(characterId,dimension);
-
-    // A named speaker may volunteer a position. A saved opinion, including a private one,
-    // always takes precedence. The player's character no longer supplies an NPC answer.
-    private CharacterBelief? InterviewStatement(CharacterId person,BeliefDimension dimension) =>
-        dimension==BeliefDimension.PoliticalActivism &&
-        NeighbourhoodVoices.Public(_world,person)?.Campaigning is { } sign
-            ? new(person,dimension,sign*GovernancePolicy.StanceThreshold,true) : null;
+    private CharacterBelief? BeliefOf(CharacterId characterId, BeliefDimension dimension)
+    {
+        var opinion=new CivicProfile(_world,characterId).Council(dimension);
+        return opinion.Weight is { } score
+            ? new(characterId,dimension,score,opinion.Audience==Disclosure.Open) : null;
+    }
 
     /// <summary>What the member really thinks, from their belief. Private unless declared.</summary>
     private PolicyPosition TrueStance(PolicyDispute dispute, CharacterId characterId)

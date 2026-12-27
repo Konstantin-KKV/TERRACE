@@ -74,17 +74,15 @@ public sealed partial class CampaignSimulator
     private MotifPosition PositionFor(CharacterId id,bool club)
     {
         // Only volunteered views and public reasons for this particular proposal.
-        if (_world.Career is { } career && career.CharacterId==id)
-        {
-            if (career.CurrentDescription is {SharePolitics:true,Politics:PoliticalLife.AgainstCampaigning})
-                return MotifPosition.Remove;
-            if (career.PersonalView(CivicTopic.Traditionalism) is { Audience:Disclosure.Open,Salience:Importance.High } opinion
-                && opinion.Value!=0) return opinion.Value>0 ? MotifPosition.Back : MotifPosition.Remove;
-        }
-        var declared=_world.CharacterBeliefs.Where(b=>b.CharacterId==id && b.IsDeclared).ToArray();
-        if (club && declared.Any(b=>b.Dimension==BeliefDimension.SupporterIndependence && b.Value>40))
+        var profile=new CivicProfile(_world,id);
+        if (profile.Description is {SharePolitics:true,Politics:PoliticalLife.AgainstCampaigning})
             return MotifPosition.Remove;
-        if (declared.Any(b=>b.Dimension==BeliefDimension.Traditionalism && b.Value>40)) return MotifPosition.Back;
+        var tradition=profile.Opinion(CivicTopic.Traditionalism);
+        if (tradition is { Audience:Disclosure.Open,Salience:Importance.High,Direction:1 or -1 })
+            return tradition.Direction>0 ? MotifPosition.Back : MotifPosition.Remove;
+        if (club && profile.Opinion(CivicTopic.SupporterIndependence) is { Audience:Disclosure.Open,Weight:>40 })
+            return MotifPosition.Remove;
+        if (tradition is { Audience:Disclosure.Open,Weight:>40 }) return MotifPosition.Back;
         var skills=_world.Characters[id].Skills;
         if (club && skills.Contains(CharacterSkill.Finance)) return MotifPosition.Remove;
         return skills.Overlaps([CharacterSkill.CulturalWork,CharacterSkill.Strategy,CharacterSkill.Logistics])
