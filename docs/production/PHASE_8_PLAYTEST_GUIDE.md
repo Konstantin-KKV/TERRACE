@@ -1180,3 +1180,7 @@ Open a consultation under a public mandate after a paid voluntary boycott. Inspe
 ### Follow a stranded exchange
 
 At World → Exchanges compare the fare refund with the review deadline. Apply on 13 July or 14 July in seed 34 after the 4 July handover. On the 15th check actual attendance. After restoration open the decision, paid filing and transfer. Compare a voluntary withdrawal and an unpaid national fixture.
+
+### Return to the print table after a fee waiver
+
+On 7 October read the announced terms. Wait a day to see the July visit reopen the table. Compare housing plus one evening with two, leave the opportunity to expire or repeat with an unused rail booking. Follow the dated invitation back to both sources.

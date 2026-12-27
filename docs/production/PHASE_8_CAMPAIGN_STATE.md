@@ -1221,3 +1221,7 @@ The registers have 169 implemented (104 scoped passes and 65 to recheck), 558 pa
 ## Through d7b8d0a8
 
 539 implemented (519 scoped passes and 20 to recheck), 250 partial and one blocked. Next follow earlier paid visits across a change of travel terms.
+
+## Through 8a07471f
+
+545 implemented (525 scoped passes and 20 to recheck), 244 partial and one blocked. Next support archive discovery by country and time across both sides of the exchange.

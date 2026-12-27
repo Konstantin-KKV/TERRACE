@@ -338,3 +338,4 @@ One fictional pilot has a fully signed cultural and civic print comparison. Othe
 - V349 · The material list belongs to the fictional Mill Yard lease. The restriction only applies to its specific reissued Harbour Cup opener. Previously paid prints remain in history.
 - V350 · The matched hearing study isolates the effect of one qualified submission. A rule change is possible and uncommon in this sample. Results apply to fictional civic pilots.
 - V351 · Future competition resumption still depends on the bilateral agreement, travel terms and independent entry rules. The 256 paired pilots cover the existing two-country exchange.
+- V352 · A 14-day second chance is a tuning choice for the Northport pilot. The century cases exercise the original print programme. The delayed invitation has separate expiry and six-week settlement coverage.

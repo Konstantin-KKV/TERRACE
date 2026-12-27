@@ -444,3 +444,4 @@ This history records exact implementation revisions in subsequent evidence commi
 | 49cc56df | [Mill Yard](../qa/PHASE_8_YARD_DISPLAY.md) | 425 + 102, four allocation cases, 6 native and 2 final workshop checks |
 | c8055a98 | [Supporter seat](../qa/PHASE_8_SEAT_TESTIMONY.md) | 425 + 85, 16 native, 31 matched hearings |
 | d7b8d0a8 | [Exchange licence](../qa/PHASE_8_EXCHANGE_LICENCE.md) | 425 + 87, 8 final native, 256 paired campaigns |
+| 8a07471f | [Return invitation](../qa/PHASE_8_RETURNING_INVITATION.md) | 425 + 95, eight RU/EN native |
