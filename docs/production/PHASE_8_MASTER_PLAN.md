@@ -1051,3 +1051,5 @@ V351 · 653–654. Calculate effective competition eligibility at the original f
 V352 · 659, 661–663, 667 and 670. Follow actual attendance into annual club review and a dated guest opportunity. Link spending, relationships, artist activity and eventual settlement to the same effective agreement.
 
 V353 · 669. Cross country, publication and return dates without exposing another observer's records.
+
+V354 · 671–678 and 680. Isolate political uncertainty at scenario creation, replay 25 live campaigns and exercise independent personal study 50 years later.

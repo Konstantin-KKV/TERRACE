@@ -1229,3 +1229,7 @@ The registers have 169 implemented (104 scoped passes and 65 to recheck), 558 pa
 ## Through ba8edf6a
 
 546 implemented (526 scoped passes and 20 to recheck), 243 partial and one blocked. Next test independent institutional settings, campaign diversity and remaining differences in public awareness.
+
+## Through 5576ef90
+
+555 implemented (535 scoped passes and 20 to recheck), 234 partial and one blocked. Next connect public reporting, direct experience and differences between supporter generations. Clean recovery 8b5e6213 in progress, exported Intel saves passed twice.

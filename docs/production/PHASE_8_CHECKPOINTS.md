@@ -446,3 +446,4 @@ This history records exact implementation revisions in subsequent evidence commi
 | d7b8d0a8 | [Exchange licence](../qa/PHASE_8_EXCHANGE_LICENCE.md) | 425 + 87, 8 final native, 256 paired campaigns |
 | 8a07471f | [Return invitation](../qa/PHASE_8_RETURNING_INVITATION.md) | 425 + 95, eight RU/EN native |
 | ba8edf6a | [Country timelines](../qa/PHASE_8_COUNTRY_TIMELINE.md) | 425 + 76 and four native |
+| 5576ef90 | [Institutional horizons](../qa/PHASE_8_INSTITUTIONAL_HORIZONS.md) | 425 + 38, 10 controls, 12 native, 75 × 2 checkpoints |

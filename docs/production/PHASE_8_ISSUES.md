@@ -340,3 +340,4 @@ One fictional pilot has a fully signed cultural and civic print comparison. Othe
 - V351 · Future competition resumption still depends on the bilateral agreement, travel terms and independent entry rules. The 256 paired pilots cover the existing two-country exchange.
 - V352 · A 14-day second chance is a tuning choice for the Northport pilot. The century cases exercise the original print programme. The delayed invitation has separate expiry and six-week settlement coverage.
 - V353 · A country tag can identify a club affiliation or jurisdiction. It cannot establish the nationality or residence of an individual.
+- V354 · The 25 pilots use five settings and five seeds. The three uninterrupted outcomes are right-censored at year 50. Broader subjective pacing and additional territories remain separate.

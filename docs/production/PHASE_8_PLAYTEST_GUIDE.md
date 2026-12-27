@@ -1188,3 +1188,7 @@ On 7 October read the announced terms. Wait a day to see the July visit reopen t
 ### Find both sides of the agreement
 
 In the archive open the chronology and choose Country. Compare both domestic reports on 2026-10-01, then keep the date and switch to Two Coasts. Select the printmaker's return and move the end of the range from 18 to 19 November. Clear the filters.
+
+### Tune the fictional world
+
+Choose Civic Life and compare rare reforms with high volatility against frequent reforms with low volatility. On 7 October reopen both reports. Return to the default preset and verify earlier results. Open a 2076 generation save, study and compare the two accounts.
