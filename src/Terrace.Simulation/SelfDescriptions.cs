@@ -55,10 +55,10 @@ public sealed partial class CampaignSimulator
     public void DescribeSelf(SelfDescription card)
     {
         var career = ActiveCareer();
-        if (card == null || !card.Valid() || career.CurrentDescription.Same(card))
+        if (card == null || !card.ValidFor(GetCharacter(career.CharacterId),career) || career.CurrentDescription.Same(card))
             throw new InvalidOperationException("The self-description is invalid or unchanged.");
         RecordDescription(career,new(career.Descriptions?.Count ?? 0,_world.CurrentDate,
-            card with { Cultures = card.Cultures.ToArray() },null));
+            card with { Cultures=card.Cultures.ToArray(),PreviousHomes=card.PreviousHomes?.ToArray() },null));
     }
 
     public void ReflectOn(Conviction view)

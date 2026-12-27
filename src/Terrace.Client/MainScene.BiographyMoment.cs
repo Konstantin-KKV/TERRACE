@@ -1,3 +1,4 @@
+using System.Linq;
 using Godot;
 using Terrace.Core;
 using Terrace.Simulation;
@@ -14,7 +15,11 @@ public partial class MainScene
         CareerKicker(card,T("PRIVATE   /   ","ЛИЧНОЕ   /   ")+LongDate(moment.Day)
             +T("   /   Age ","   /   Возраст · ")+moment.Age,Burgundy).Name="biography-date";
         Rule(card,RuleInk,1);
-        var home=OverviewLabel(card,AtlasCityLabel(moment.Residence)+"   /   "+_world.Clubs[moment.Club].Name,19,Ink);
+        var city=AtlasCityLabel(moment.Residence);
+        var matches=_world.Cities.Values.Where(c=>c.Name==moment.Residence).Take(2).ToArray();
+        if (matches.Length==1 && _world.Countries.TryGetValue(matches[0].CountryId,out var country))
+            city+=", "+PassportCountry(country.Name);
+        var home=OverviewLabel(card,city+"   /   "+_world.Clubs[moment.Club].Name,19,Ink);
         home.Name="biography-residence";
         home.SetMeta("address",moment.Residence);
         home.SetMeta("club",moment.Club.Value.ToString());

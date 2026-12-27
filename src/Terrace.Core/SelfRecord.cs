@@ -25,7 +25,7 @@ public sealed record Conviction(CivicTopic Topic, int Value, Importance Salience
 }
 
 /// <summary>Only the holder supplies these descriptions. None are derived from legal status or location.</summary>
-public sealed record SelfDescription(string Birthplace, string Nationality, string Ethnicity, string Region,
+public sealed partial record SelfDescription(string Birthplace, string Nationality, string Ethnicity, string Region,
     string[] Cultures, LocalIdentity Belonging, PoliticalLife Politics, string Affiliation, string Tradition,
     string Practice, bool SharePlace, bool ShareCultures, bool SharePolitics)
 {
@@ -37,15 +37,15 @@ public sealed record SelfDescription(string Birthplace, string Nationality, stri
         "","","",false,false,false);
     private static bool ValidPart(string? text) => text is { Length: <= SupporterIdentity.MaximumTerm }
         && text.Trim() == text && !text.Any(c => char.IsControl(c) || char.GetUnicodeCategory(c) == System.Globalization.UnicodeCategory.Format);
-    public bool Valid() => (BirthCity == null || Matchbook.First.Places.Any(p => p.Id == BirthCity && p.Named(Birthplace))) &&
+    public bool Valid() => ValidOrigin() && (BirthCity == null || Matchbook.First.Places.Any(p => p.Id == BirthCity && p.Named(Birthplace))) &&
         Enum.IsDefined(Belonging) && Enum.IsDefined(Politics) &&
         new[] { Birthplace,Nationality,Ethnicity,Region,Affiliation,Tradition,Practice }.All(ValidPart) &&
         Cultures is { Length: <= SupporterIdentity.MaximumEntries } && Cultures.All(t => ValidPart(t) &&
             t.Length != 0 && !t.Contains(';')) && Cultures.Distinct(StringComparer.OrdinalIgnoreCase).Count()==Cultures.Length &&
         (!SharePlace || Region.Length > 0 || Belonging!=LocalIdentity.Unspecified) &&
         (!ShareCultures || Cultures.Length > 0) && (!SharePolitics || Politics!=PoliticalLife.Unspecified);
-    public bool Same(SelfDescription other) => this with { Cultures = other.Cultures } == other &&
-        Cultures.SequenceEqual(other.Cultures);
+    public bool Same(SelfDescription other) => this with { Cultures=other.Cultures,PreviousHomes=other.PreviousHomes } == other &&
+        Cultures.SequenceEqual(other.Cultures) && (PreviousHomes??[]).SequenceEqual(other.PreviousHomes??[]);
 }
 
 public sealed record SelfRecord(int Sequence, DateOnly Day, SelfDescription? Description, Conviction? View)

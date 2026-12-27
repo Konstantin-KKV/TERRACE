@@ -33,6 +33,8 @@ public partial class MainScene
         if (entry.View is { } view)
             return $"{Subjects()[(int)view.Topic]} · {Positions()[2+view.Value]} · {Audiences()[(int)view.Audience]}";
         var card = entry.Description;
+        if (card.PreviousHomes is {Length:>0} addresses)
+            return BiographyText("Earlier homes · ","Прежние места жительства · ")+addresses[0].From+"–"+addresses[^1].Until;
         var labels = new[] {card.Region, string.Join(", ",card.Cultures),
             card.Politics == PoliticalLife.Unspecified ? "" : Politics()[(int)card.Politics]};
         var text = string.Join(" · ",labels.Where(l => l.Length>0));
@@ -419,9 +421,12 @@ public partial class MainScene
         var practice = Entry(right,"practice",card.Practice,T("Personal observance","Личная практика"));
         OverviewLabel(right,T("Only fields marked Public appear in the membership book. Faith, origins and citizenship stay private.",
             "В списке участников видны только открытые строки. Вера, происхождение и гражданство остаются личными."),18,MutedInk);
+        var help=T("A description changes neither your address nor your vote.",
+            "Эти сведения не меняют адрес и не определяют ваш голос.");
+        Label notice=null;
+        var origins=EarlierAddresses(pageOne,career,()=>{ if (notice!=null) notice.Text=help; });
         Rule(pageOne,RuleInk,1);
-        var notice = OverviewLabel(pageOne,T("A description changes neither your address nor your vote.",
-            "Эти сведения не меняют адрес и не определяют ваш голос."),18,Ink);
+        notice=OverviewLabel(pageOne,help,18,Ink);
         RoomLink(pageOne,T("Save my description","Записать в дневник"),() =>
         {
             var names = cultures.Text.Split(';',StringSplitOptions.RemoveEmptyEntries|StringSplitOptions.TrimEntries);
@@ -429,6 +434,14 @@ public partial class MainScene
                 names,(LocalIdentity)local.Selected,(PoliticalLife)politics.Selected,faith.Text.Trim(),tradition.Text.Trim(),practice.Text.Trim(),
                 exposePlace.ButtonPressed,exposeCultures.ButtonPressed,exposePolitics.ButtonPressed)
                 { BirthCity = link.ButtonPressed ? linkedTown?.Id : null };
+            data=origins(data);
+            if (data.HasOrigins && !data.ValidFor(_world.Characters[career.CharacterId],career)
+                && (data with {OriginCountry=null,PreviousHomes=null}).Valid())
+            {
+                notice.Text=T("Check each city, country and year. Use consecutive or separate periods before the career, without overlaps.",
+                    "Проверьте города, страны и годы. Периоды должны идти по порядку до начала карьеры и не пересекаться.");
+                return;
+            }
             if (!data.Valid() || data.Same(card))
             {
                 notice.Text = data.Same(card) ? T("Nothing has changed.","Изменений нет.") :

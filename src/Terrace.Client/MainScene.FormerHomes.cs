@@ -1,0 +1,83 @@
+using Godot;
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using Terrace.Core;
+
+public partial class MainScene
+{
+    private Func<SelfDescription,SelfDescription> EarlierAddresses(VBoxContainer page,PersonalCareer career,Action edited)
+    {
+        string T(string en,string ru)=>BiographyText(en,ru);
+        var current=career.CurrentDescription;
+        var birth=_world.Characters[career.CharacterId].BirthDate.Year;
+        var through=career.StartedOn.Year-1;
+        var fold=new FoldableContainer {Name="former-homes",Folded=true,
+            Title=T("Before the career · private","До начала карьеры · личное")};
+        page.AddChild(fold);
+        var paper=new VBoxContainer();
+        fold.AddChild(paper);
+        var header=Columns(paper,12);
+        var label=BoldLabel(header,T("Country of origin","Страна происхождения"),17,Burgundy);
+        label.AutowrapMode=TextServer.AutowrapMode.Off;
+        var origin=new LineEdit {Name="former-origin",MaxLength=SupporterIdentity.MaximumTerm,
+            AccessibilityName=label.Text,Text=current.OriginCountry??"",PlaceholderText=T("Optional","По желанию"),
+            SizeFlagsHorizontal=SizeFlags.ExpandFill};
+        origin.TextChanged+=_=>edited();
+        header.AddChild(origin);
+        OverviewLabel(paper,T($"Former homes in order, from {birth} to {through}. Give whole years without overlaps. Leave gaps if unsure.",
+            $"Где вы жили с {birth} по {through} год. Укажите годы по порядку, без пересечений. Неизвестные периоды можно пропустить."),17,MutedInk);
+        var rows=new VBoxContainer();
+        paper.AddChild(rows);
+        var homes=new List<(LineEdit Start,LineEdit End,LineEdit Town,LineEdit Country)>();
+        Button append=null;
+        int next=0;
+        void Add(FormerHome saved)
+        {
+            var n=next++;
+            var row=Columns(rows,8);
+            LineEdit Field(string key,string hint,string text,bool year)
+            {
+                var cell=new LineEdit {Name=$"former-{key}-{n}",PlaceholderText=hint,AccessibilityName=hint,Text=text??"",
+                    MaxLength=year?4:SupporterIdentity.MaximumTerm,SizeFlagsHorizontal=year?SizeFlags.Fill:SizeFlags.ExpandFill,
+                    CustomMinimumSize=new Vector2(year?112:120,40)};
+                cell.TextChanged+=_=>edited();
+                row.AddChild(cell);
+                return cell;
+            }
+            var item=(Field("from",T("From","С года"),saved?.From.ToString(),true),
+                Field("until",T("Through","По год"),saved?.Until.ToString(),true),
+                Field("city",T("City","Город"),saved?.City,false),
+                Field("country",T("Country","Страна"),saved?.Country,false));
+            homes.Add(item);
+            var remove=RoomLink(row,T("Remove","Убрать"),()=>
+            {
+                edited();
+                homes.Remove(item);
+                rows.RemoveChild(row);
+                row.QueueFree();
+                append.Disabled=false;
+            },arrow:false);
+            remove.Name="former-remove-"+n;
+            append.Disabled=homes.Count>=SupporterIdentity.MaximumEntries;
+            if (saved==null) { edited(); item.Item1.GrabFocus(); }
+        }
+        append=RoomLink(paper,T("Add a former home","Добавить место жительства"),()=>Add(null));
+        append.Name="former-add";
+        foreach (var home in current.PreviousHomes??[]) Add(home);
+        OverviewLabel(paper,T("This is a private recollection. It does not grant citizenship, local access or match stamps.",
+            "Личное воспоминание. Оно не даёт гражданства, доступа к местным встречам или отметок о матчах."),16,MutedInk);
+        return data=>
+        {
+            var name=origin.Text.Trim();
+            var places=new List<FormerHome>();
+            foreach (var (start,end,city,country) in homes)
+            {
+                int.TryParse(start.Text,out var from);
+                int.TryParse(end.Text,out var until);
+                places.Add(new(from,until,city.Text.Trim(),country.Text.Trim()));
+            }
+            return data with {OriginCountry=name.Length==0?null:name,PreviousHomes=places.Count==0?null:places.ToArray()};
+        };
+    }
+}

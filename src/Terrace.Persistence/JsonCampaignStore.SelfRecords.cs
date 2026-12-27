@@ -11,6 +11,9 @@ public sealed partial class JsonCampaignStore
         if (changes is { Count: 0 } || changes != null && version < SelfRecordVersion ||
             changes == null && version == SelfRecordVersion)
             throw new InvalidDataException("Incompatible personal reflection register.");
+        var extended=changes?.Any(r=>r?.Description?.HasOrigins==true)==true;
+        if (extended ? version<FormerHomeVersion : version==FormerHomeVersion)
+            throw new InvalidDataException("Incompatible former residence register.");
         int n = 0;
         var previous = SelfDescription.Blank;
         var beliefs = new Dictionary<CivicTopic,Conviction>();
@@ -24,7 +27,7 @@ public sealed partial class JsonCampaignStore
             ++n;
             if (entry.Description is { } data)
             {
-                if (!data.Valid() || data.Same(previous))
+                if (!data.ValidFor(world.Characters[career.CharacterId],career) || data.Same(previous))
                     throw new InvalidDataException("Invalid or duplicated self-description.");
                 previous = data;
             }

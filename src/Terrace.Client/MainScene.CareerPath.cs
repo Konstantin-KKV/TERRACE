@@ -840,11 +840,22 @@ public partial class MainScene
                     var sheet = Matchbook.First.Reports.First(s => s.Venue == town.Key || Matchbook.First.Team(s.Home).City == town.Key);
                     Link("birthplace", "Find birthplace in the atlas", "Найти место рождения в атласе", () => OpenPersonalReport(sheet.Number));
                 }
+                if (details.OriginCountry is { } origin)
+                    PrintLine(note,BiographyText("Country of origin","Страна происхождения"),origin);
+                if (details.PreviousHomes is {Length:>0} addresses)
+                {
+                    BoldLabel(note,BiographyText("Earlier homes · my account","Прежние места жительства · из воспоминаний"),17,Burgundy).Name="former-caption";
+                    int i=0;
+                    foreach (var address in addresses)
+                        OverviewLabel(note,$"{address.From}–{address.Until}   /   {address.City} · {address.Country}",18,Ink)
+                            .Name="former-entry-"+i++;
+                }
                 foreach (var (key, value) in new[] {
                     (BiographyText("Birthplace","Место рождения"),details.Birthplace),
                     (BiographyText("Nationality","Национальная идентичность"),details.Nationality),
                     (BiographyText("Ethnic identity","Этническая идентичность"),details.Ethnicity),
-                    (BiographyText("Attachment","Место"),Places()[(int)details.Belonging]),
+                    (BiographyText("Local ties","Близкое место"),details.Region),
+                    (BiographyText("Attachment","Связь"),details.Belonging==LocalIdentity.Unspecified?"":Places()[(int)details.Belonging]),
                     (BiographyText("Religious affiliation","Вероисповедание"),details.Affiliation),
                     (BiographyText("Tradition","Традиция"),details.Tradition),
                     (BiographyText("Observance","Практика"),details.Practice) })
