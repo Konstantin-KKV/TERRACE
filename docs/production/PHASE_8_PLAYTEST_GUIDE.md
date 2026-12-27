@@ -892,3 +892,7 @@ As Aida, print checks against a wedge. Follow your stamp from My contribution. O
 ### After-match roles
 
 As Aida, open Work and match after a group books a festival. Open the dated invitation, prepare, decline or withdraw. Play the match with both sides booked. Compare who took the role against both passenger lists. Leave the counterpart unbooked to check a match-only outcome.
+
+### Across the missing year
+
+Open the 2031 exchange register. Look at the 2027 host and 2028 refusal. In the 2031 entry compare Previous edition and Last completed meeting. The 2027 national award must link to the receiving stand's edition.

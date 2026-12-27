@@ -372,3 +372,4 @@ This history records exact implementation revisions in subsequent evidence commi
 | 0a62b07 | [Print contest](../qa/PHASE_8_PRINT_DUEL.md) | 231 focused, eight contest checks, two languages including private bylines |
 | fe997ad | [Print letters](../qa/PHASE_8_PRINT_LETTERS.md) | 330 tests and eight native career decisions |
 | c7f1216 | [Personal role](../qa/PHASE_8_FESTIVAL_PLEDGE.md) | 338 focused and six final native runs |
+| 5661634 | [Changing hosts](../qa/PHASE_8_FESTIVAL_EDITIONS.md) | 344 focused tests, six native routes covering 2026–31 |

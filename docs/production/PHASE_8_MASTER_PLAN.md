@@ -903,3 +903,5 @@ V277 · P8-395/404 adds staged creative competition, based on the workshop geome
 V278 · P8-399 enables individual contact, optional cultural practice and a changed return contest after a real first meeting.
 
 V279 · P8-398. Personal entry and withdrawal use the funded roster and existing calendar. Group transport remains independent.
+
+V280 · P8-402 links successive real annual events and preserves intervening refusals. The earlier story-evening routes still reproduce.
