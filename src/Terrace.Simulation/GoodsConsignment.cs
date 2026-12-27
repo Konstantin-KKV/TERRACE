@@ -27,6 +27,21 @@ public sealed partial class CampaignSimulator
         _world.GoodsRuns[index]=job;
     }
 
+    public ShopMarkdown? QuoteShopCut(Guid run) =>
+        _world.GoodsRuns.FirstOrDefault(r=>r.Id==run) is
+            { Stall:{ } shelf, Markdown:null, Returned:null } job && IsPlayerControlled(job.Owner)
+                ? shelf.OfferCut(_world.CurrentDate) : null;
+
+    public void LowerShopPrice(ShopMarkdown reviewed)
+    {
+        if (QuoteShopCut(reviewed.Run)!=reviewed)
+            throw new InvalidOperationException("The window for this price has closed.");
+        int index=_world.GoodsRuns.FindIndex(r=>r.Id==reviewed.Run);
+        var next=_world.GoodsRuns[index] with {Markdown=reviewed};
+        _world.History.Add(reviewed.Evidence(next));
+        _world.GoodsRuns[index]=next;
+    }
+
     public void RecallGoods(GoodsConsignment signed)
     {
         if (!_world.GoodsRuns.Any(r=>r.Stall==signed && r.Returned==null && IsPlayerControlled(r.Owner)) ||

@@ -204,6 +204,8 @@ public sealed record GoodsRun(Guid Id, OrganizationId Owner, GoodsProof Proof, i
     public MemberReservation? Reservation { get; init; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public GoodsReturn? Returned { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public ShopMarkdown? Markdown { get; init; }
     [JsonIgnore] public int SoldCount => (Sale==null?0:1)+(Returned?.Sold??0);
     [JsonIgnore] public int Stock => Received-SoldCount;
     public IEnumerable<Guid> OwnedCopies()

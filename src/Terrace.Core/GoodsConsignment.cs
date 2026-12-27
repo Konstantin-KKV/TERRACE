@@ -10,7 +10,7 @@ public enum StallPrice { Neighbours, Standard, Premium }
 public sealed record GoodsConsignment(Guid Run, DateOnly Signed, CharacterId Artist, StallPrice Band,
     decimal Price, decimal Fee, int Quantity, int Recent, int Audience)
 {
-    public const string Placed="StockConsigned", Closed="ConsignmentReturned";
+    public const string Placed="StockConsigned", Closed="ConsignmentReturned", Cut="ConsignmentDiscount";
     public const string Rent="Stall rent", Income="Stall proceeds", ArtistPay="Personal: Print royalty";
     public const string ShopPay="Stall commission";
     [JsonIgnore] public DateOnly Due => Signed.AddDays(7);
@@ -59,6 +59,21 @@ public sealed record GoodsConsignment(Guid Run, DateOnly Signed, CharacterId Art
         return new(job.Id,date,artist,band,price,fee,quantity,recent,audience);
     }
 
+    /// <summary>One advertised markdown applies only to the end-of-week sale.
+    /// Elapsed display days cannot attract new buyers at a price not yet posted.</summary>
+    public ShopMarkdown? OfferCut(DateOnly on)
+    {
+        if (Band==StallPrice.Neighbours || on<=Signed || on>=Due) return null;
+        int remaining=Due.DayNumber-on.DayNumber;
+        int extra=(Band==StallPrice.Premium?4:2)*remaining/7;
+        decimal lower=decimal.Floor(Price*1.5m)/2m;
+        if (extra==0 || lower<=0 || lower>=Price) return null;
+        return new(Run,on,new EventId(Key(FormattableString.Invariant($"cut/{on.DayNumber}"))),lower,extra);
+    }
+
+    public GoodsConsignment Displayed(ShopMarkdown? change) => change==null
+        ? this : this with { Price=change.Price, Audience=Audience+change.Extra };
+
     public GoodsReturn Settle(WorldState world,GoodsRun job,DateOnly on)
     {
         if (on<Signed || on>Due) throw new InvalidOperationException("Outside the shop window.");
@@ -71,8 +86,9 @@ public sealed record GoodsConsignment(Guid Run, DateOnly Signed, CharacterId Art
         var footfall=fixture?.Result is { } score ? score.HomeGoals>score.AwayGoals ? 3 : 2 : 0;
         var variation=CupPartners.Draw(FormattableString.Invariant(
             $"terrace/shop-crowd/1/{world.RandomSeed}/{job.Owner.Value:N}/{job.Proof.Design.Value:N}/{Signed.DayNumber}"))[0]%3-1;
-        int sold=Math.Clamp(Audience+footfall+variation,0,Quantity);
-        return Split(on,fixture?.Id,sold);
+        var terms=Displayed(job.Markdown);
+        int sold=Math.Clamp(terms.Audience+footfall+variation,0,Quantity);
+        return terms.Split(on,fixture?.Id,sold);
     }
 
     private GoodsReturn Split(DateOnly on,FixtureId? match,int sold)
@@ -105,10 +121,18 @@ public sealed record GoodsConsignment(Guid Run, DateOnly Signed, CharacterId Art
         return new(closing?Receipt:Approval,end?.On??Signed,closing?Closed:Placed,note,
             [job.Owner.Value,Run,job.Receipt.Value,job.Proof.Design.Value,Artist.Value,job.Proof.Maker.Value,
              .. closing ? new[]{Approval.Value} : Array.Empty<Guid>(),
+             .. closing && job.Markdown is { } cut ? new[]{cut.Record.Value} : Array.Empty<Guid>(),
              .. end?.Match is { } match ? new[]{match.Value} : Array.Empty<Guid>(),
              .. Payments(job).Where(p=>closing ? p.Category!=Rent : p.Category==Rent).Select(p=>p.Id),
              .. job.Lots.SelectMany(l=>l.Items).Skip(1).Take(end?.Sold??Quantity)]) {RestrictedTo=[job.Owner]};
     }
+}
+
+public sealed record ShopMarkdown(Guid Run,DateOnly On,EventId Record,decimal Price,int Extra)
+{
+    public HistoricalEvent Evidence(GoodsRun stock) => new(Record,On,GoodsConsignment.Cut,
+        FormattableString.Invariant($"Turnstile · {stock.Stall!.Price} → {Price} · {Extra}"),
+        [stock.Owner.Value,Run,stock.Stall.Approval.Value,stock.Receipt.Value]) {RestrictedTo=[stock.Owner]};
 }
 
 public sealed record GoodsReturn(DateOnly On,bool Withdrawn,FixtureId? Match,int Sold,decimal Gross,

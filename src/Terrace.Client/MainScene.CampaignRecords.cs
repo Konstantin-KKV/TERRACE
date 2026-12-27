@@ -1112,6 +1112,7 @@ public partial class MainScene
         GoodsRun.Sold => BiographyText("Copy transferred","Передача экземпляра"),
         GoodsConsignment.Placed=>StallHeading(false),
         GoodsConsignment.Closed=>StallHeading(true),
+        GoodsConsignment.Cut=>BiographyText("Shop markdown","Уценка в лавке"),
         SecondSectorPrint.Ordered => BiographyText("Second sector receipt", "Чек второго сектора"),
         SecondSectorPrint.Played => BiographyText("Second sector report", "Отчёт второго сектора"),
         DisplayRevision.EvidenceType => BiographyText("Next stand order","Следующий заказ для трибуны"),
@@ -1316,7 +1317,7 @@ public partial class MainScene
         if (entry.Type is SectionPrint.OrderedType or SectionPrint.SettledType &&
             SectionHistory(GetSelectedOrganization().Id,entry.Id) is { } section)
             return SectionDescription(section,entry.Type==SectionPrint.SettledType);
-        if (entry.Type is GoodsRun.Paid or GoodsRun.Final or GoodsRun.Deferred or GoodsRun.Delivered or GoodsRun.Cancelled or GoodsRun.Sold or GoodsConsignment.Placed or GoodsConsignment.Closed &&
+        if (entry.Type is GoodsRun.Paid or GoodsRun.Final or GoodsRun.Deferred or GoodsRun.Delivered or GoodsRun.Cancelled or GoodsRun.Sold or GoodsConsignment.Placed or GoodsConsignment.Closed or GoodsConsignment.Cut &&
             GoodsHistory(GetSelectedOrganization().Id, entry.Id) is { } goods)
             return GoodsWording(goods,entry.Id);
         if(entry.Type==DisplayRevision.EvidenceType && _world.Choreographies.Find(c=>

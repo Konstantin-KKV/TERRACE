@@ -80,7 +80,7 @@ public partial class MainScene
     }
 
     private GoodsRun GoodsHistory(OrganizationId owner,EventId id) => _world.GoodsRuns.FirstOrDefault(r =>
-        r.Owner == owner && (r.Receipt == id || r.Stall?.Approval==id || r.Returned!=null && r.Stall?.Receipt==id || r.Delay?.Record==id || r.Deposit?.Paid?.Record==id || r.Stop?.Record == id || r.Sale?.Record == id || r.Lots.Any(l => l.Record == id)));
+        r.Owner == owner && (r.Receipt == id || r.Markdown?.Record==id || r.Stall?.Approval==id || r.Returned!=null && r.Stall?.Receipt==id || r.Delay?.Record==id || r.Deposit?.Paid?.Record==id || r.Stop?.Record == id || r.Sale?.Record == id || r.Lots.Any(l => l.Record == id)));
 
     private GoodsRun GoodsPayment(OrganizationId owner,Guid id) => _world.GoodsRuns.FirstOrDefault(r =>
         r.Owner == owner && (r.Debit == id || r.Stall!=null && (r.Stall.Key("rent")==id ||
@@ -95,6 +95,7 @@ public partial class MainScene
 
     private string GoodsWording(GoodsRun job, EventId id)
     {
+        if (job.Markdown?.Record==id) return CutText(job.Markdown);
         if (job.Stall is { } stall && (id==stall.Approval || id==stall.Receipt))
             return StallWording(job,id==stall.Receipt);
         if (job.Delay is { } pause && pause.Record==id)
@@ -124,7 +125,7 @@ public partial class MainScene
 
     private ReceiptPaper GoodsReceipt(GoodsRun job, EventId id)
     {
-        var type = id==job.Stall?.Approval ? GoodsConsignment.Placed : id==job.Stall?.Receipt ? GoodsConsignment.Closed :
+        var type = id==job.Markdown?.Record ? GoodsConsignment.Cut : id==job.Stall?.Approval ? GoodsConsignment.Placed : id==job.Stall?.Receipt ? GoodsConsignment.Closed :
             id == job.Receipt ? GoodsRun.Paid : id==job.Deposit?.Paid?.Record ? GoodsRun.Final : id == job.Stop?.Record ? GoodsRun.Cancelled
             : id == job.Delay?.Record ? GoodsRun.Deferred : id == job.Sale?.Record ? GoodsRun.Sold : GoodsRun.Delivered;
         var rate = job.Rate;

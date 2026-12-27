@@ -7,13 +7,16 @@ public sealed partial class JsonCampaignStore
     // Run after regional crisis restoration so a historic rent uses its own date.
     private static void ValidateConsignments(int version,WorldState world)
     {
+        if ((world.GoodsRuns.Exists(r=>r.Markdown!=null) ? version<ShopPriceVersion : version==ShopPriceVersion) ||
+            world.GoodsRuns.Exists(r=>r.Markdown!=null && r.Stall==null))
+            throw new InvalidDataException("Incorrect format for shelf price changes.");
         var listed=world.GoodsRuns.Where(r=>r.Stall!=null).OrderBy(r=>r.Stall!.Signed).ToArray();
         if ((listed.Length>0 ? version<ConsignmentVersion : version==ConsignmentVersion) ||
             world.GoodsRuns.Exists(r=>r.Returned!=null && r.Stall==null))
             throw new InvalidDataException("Incorrect format for the local shop register.");
         bool ShopPayment(FinancialTransaction t) => t.Category is GoodsConsignment.Rent or
             GoodsConsignment.Income or GoodsConsignment.ArtistPay or GoodsConsignment.ShopPay;
-        bool ShopNote(HistoricalEvent h) => h.Type is GoodsConsignment.Placed or GoodsConsignment.Closed;
+        bool ShopNote(HistoricalEvent h) => h.Type is GoodsConsignment.Placed or GoodsConsignment.Closed or GoodsConsignment.Cut;
         int payments=world.Transactions.Count(ShopPayment);
         int notes=world.History.Count(ShopNote);
         if (listed.Length==0 && payments==0 && notes==0) return;
@@ -40,6 +43,12 @@ public sealed partial class JsonCampaignStore
                 sale!=GoodsConsignment.Terms(world,job,sale.Signed,sale.Band,sale.Quantity))
                 throw new InvalidDataException("Invalid shop licence or overlapping consignment.");
             int approval=Verify(sale.Evidence(job,false),Position(job.Stop?.Record??job.Lots[^1].Record));
+            if (job.Markdown is { } cut)
+            {
+                if (cut.On>world.CurrentDate || cut.On>job.Returned?.On || sale.OfferCut(cut.On)!=cut)
+                    throw new InvalidDataException("Invalid price or date on local shop display.");
+                approval=Verify(cut.Evidence(job),approval);
+            }
             if (job.Returned is { } end)
             {
                 if (end.On>world.CurrentDate || end.On<sale.Signed || end.On>sale.Due ||

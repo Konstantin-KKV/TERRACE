@@ -125,7 +125,7 @@ public partial class MainScene
                 request.Owner==owner && request.Payment is { } fee => new[] {fee,request.Order},
             SectionPrint.OrderedType or SectionPrint.SettledType when SectionHistory(owner,entry.Id) is { } section
                 => new[] {section.Payment().Id},
-            GoodsRun.Paid or GoodsRun.Final or GoodsRun.Deferred or GoodsRun.Delivered or GoodsRun.Cancelled or GoodsRun.Sold or GoodsConsignment.Placed or GoodsConsignment.Closed
+            GoodsRun.Paid or GoodsRun.Final or GoodsRun.Deferred or GoodsRun.Delivered or GoodsRun.Cancelled or GoodsRun.Sold or GoodsConsignment.Placed or GoodsConsignment.Closed or GoodsConsignment.Cut
                 when GoodsHistory(owner,entry.Id) is { } order => GoodsDebits(order),
             SecondSectorPrint.Ordered or SecondSectorPrint.Played or StandEdition.Ordered or "ChoreographyConfirmed"
                 or "ChoreographyOutcome" or "ChoreographyCancelled" when StandRecord(owner, entry.Id) is { SecondSector: { } side } pair
@@ -446,7 +446,7 @@ public partial class MainScene
         {
             SectionPrint.OrderedType or SectionPrint.SettledType when SectionHistory(owner,entry.Id) is { } section
                 => SectionReceipt(section),
-            GoodsRun.Paid or GoodsRun.Final or GoodsRun.Deferred or GoodsRun.Delivered or GoodsRun.Cancelled or GoodsRun.Sold or GoodsConsignment.Placed or GoodsConsignment.Closed
+            GoodsRun.Paid or GoodsRun.Final or GoodsRun.Deferred or GoodsRun.Delivered or GoodsRun.Cancelled or GoodsRun.Sold or GoodsConsignment.Placed or GoodsConsignment.Closed or GoodsConsignment.Cut
                 when GoodsHistory(owner,entry.Id) is { } run => GoodsReceipt(run,entry.Id),
             SecondSectorPrint.Ordered when StandRecord(owner, entry.Id)?.SecondSector is { } charge
                 => PaymentPaper(owner, charge.Payment),

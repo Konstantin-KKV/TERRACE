@@ -22,6 +22,10 @@ public partial class MainScene
             $"Продано {end.Sold} из {c.Quantity} · выручка {Money(end.Gross)}\nГруппе {Money(end.Net)} · автору {Money(end.Royalty)} · лавке {Money(end.Commission)}");
     }
 
+    private string CutText(ShopMarkdown notice) =>
+        BiographyText($"Reduced {MatchDate(notice.On)} · {Money(notice.Price)} each",
+            $"Уценка {MatchDate(notice.On)} · {Money(notice.Price)} за штуку");
+
     private void FillStall(VBoxContainer card,GoodsRun job,Action changed,Action back,Action<EventId> open)
     {
         string T(string en,string ru)=>BiographyText(en,ru);
@@ -41,6 +45,8 @@ public partial class MainScene
         if (job.Stall is { } signed)
         {
             OverviewLabel(card,StallWording(job,false),18,Ink);
+            if (job.Markdown is { } notice)
+                RoomLink(card,CutText(notice)+" →",()=>open(notice.Record)).Name="goods-stall-notice";
             if (job.Returned is { } returned)
             {
                 var statement=BoldLabel(card,StallWording(job,true),19,Burgundy);
@@ -58,6 +64,18 @@ public partial class MainScene
             {
                 OverviewLabel(card,T($"On the shelf · {signed.Quantity}. Unsold copies return on {MatchDate(signed.Due)}. An early recall cancels all sales. The shelf fee is final.",
                     $"На полке {signed.Quantity} шт. Остаток вернётся {MatchDate(signed.Due)}. При отзыве продаж не будет, плата за место останется у лавки."),18,Ink);
+                if (_simulator.QuoteShopCut(job.Id) is { } lower)
+                {
+                    var current=signed.Displayed(lower);
+                    OverviewLabel(card,T($"One price cut for the remaining dates. Potential sales {current.Low}–{current.High} of {signed.Quantity}.",
+                        $"Одно снижение цены до конца недели. Прогноз {current.Low}–{current.High} из {signed.Quantity}."),17,Ink);
+                    ButtonFor("cut",T($"Reduce to {Money(lower.Price)} each",
+                        $"Снизить до {Money(lower.Price)} за штуку"),()=>
+                    {
+                        _simulator.LowerShopPrice(lower);
+                        changed();
+                    });
+                }
                 ButtonFor("recall",T("Recall copies · forfeit rent","Вернуть тираж без возврата аренды"),()=>
                 {
                     _simulator.RecallGoods(signed);
