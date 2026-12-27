@@ -1201,3 +1201,7 @@ The registers have 169 implemented (104 scoped passes and 65 to recheck), 558 pa
 ## Through 8ee4f1c0
 
 528 implemented (508 scoped passes and 20 to recheck), 261 partial and one blocked. Next retain boycott history and separate lifting restrictions from the return of a group. Last clean recovery 959f3b97 passed 2,500 tests.
+
+## Through b50313d3
+
+530 implemented (510 scoped passes and 20 to recheck), 259 partial and one blocked. Next compare published entry conditions with the international booking deadline. Last full recovery 959f3b97.

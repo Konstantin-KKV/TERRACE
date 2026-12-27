@@ -333,3 +333,4 @@ One fictional pilot has a fully signed cultural and civic print comparison. Othe
 - V344 · Real-world travel and permissions are outside the fictional travel check. Complete the other joint event categories under 589.
 - V345 · Durations are fictional calibration. Historical competition mapping in 641 and distinct policy predecessors remain separate. The access study tests continuity, not enjoyment.
 - V346 · A conditional weight is valid only for the current inputs. Country names identify the fictional association’s jurisdiction. The real historical chronology remains separate.
+- V347 · Recovery windows of 90, 180 and 365 days are balance choices. Measure later returns separately from opening the gate. The five matched cases cover the first home fixture.

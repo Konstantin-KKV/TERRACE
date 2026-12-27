@@ -1160,3 +1160,7 @@ After an association announces a league-wide extension, open World → club rule
 ### Follow the entry rule
 
 Open World → Rules. Check the effect of a gate report before submitting it. Expand Entry rules and choose an older decision. Open the consultation and compare its date with adoption and implementation. Follow the earlier rule for a replacement. A pending ruling should have no implementation link.
+
+### Return after repeal
+
+In World → Rules read the prior boycott. Compare the next home roster before paying, after booking and after the evening has happened. Repeat after the earlier witness leaves. Hosting an evening with just the two former boycotters should not bring either back. Invite the new supporter and compare two completed evenings.
