@@ -18,6 +18,8 @@ public sealed partial class CampaignSimulator
         var service=_world.SupporterBackgrounds.Where(b=>b.Source==RecruitmentSource.CommunityActivity)
             .Select(b=>b.CharacterId).Concat(_world.CommunityEvents.Where(e=>e.Outcome?.Result==CommunityEventResult.Completed)
                 .SelectMany(e=>e.Outcome!.Participants)).ToHashSet();
+        var berezina=_world.CircuitOrigin?.Key==StandCompact.Circuit && _world.StandMinutes.Count>0;
+        var overseas=berezina ? _world.OverseasRoom()?.BranchOrganizationId : null;
         var offers=new List<SupporterStart>();
         foreach(var person in CareerChoices())
         {
@@ -43,6 +45,25 @@ public sealed partial class CampaignSimulator
             var member=active.FirstOrDefault(g=>g.Group.LeaderId!=id && g.Status is MembershipStatus.NewMember
                 or MembershipStatus.RegularMember or MembershipStatus.ActiveMember);
             if(member.Group!=null) Offer(StartingRoute.Active,member.Group.Id,member.Status);
+            if(!berezina) continue;
+            // Keep at most one start of a given kind per person, including after transfers.
+            var local=active.FirstOrDefault(g=>_world.Compact(g.Group.Id)!=null &&
+                g.Status is MembershipStatus.NewMember or MembershipStatus.RegularMember
+                    or MembershipStatus.ActiveMember or MembershipStatus.Organizer or MembershipStatus.Veteran);
+            if(local.Group!=null)
+            {
+                var group=local.Group.Id;
+                var position=_world.Compact(group)!.Result;
+                if(position==StandPosition.Dormant) Offer(StartingRoute.DormantMember,group,local.Status);
+                if(person.Age(_world.CurrentDate)<=25 && person.Skills.Contains(CharacterSkill.CulturalWork))
+                    Offer(StartingRoute.YoungCreator,group,local.Status);
+                if((local.Group.LeaderId==id || local.Status==MembershipStatus.Organizer) &&
+                   position is StandPosition.Boycotting or StandPosition.Divided or StandPosition.Recovering or StandPosition.Dormant)
+                    Offer(StartingRoute.RevivalOrganizer,group,local.Status);
+            }
+            if(id==ArchiveLetter.Curator && overseas is {} branch && active.Any(g=>g.Group.Id==branch &&
+                VotingMembers(g.Group).Contains(id)))
+                Offer(StartingRoute.OverseasArchivist,branch,_world.Organizations[branch].Members[id]);
         }
         return offers;
     }

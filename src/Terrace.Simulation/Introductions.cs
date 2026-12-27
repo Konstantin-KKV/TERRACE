@@ -27,7 +27,7 @@ public sealed partial class CampaignSimulator
                TieOf(c.CharacterId,source) is not {Known:true} || !CompatibleNeighbours(c.CharacterId,source) ||
                ContactAfterBreach(source) is {Stance:not ContactStance.Reconnected} ||
                _world.SectionDuty(source,day) || _world.CourtDuty(source,day) ||
-               c.Commitments.Any(a=>a.On==day && (a.Counterpart==source || a.Partner?.Pupil==source))) continue;
+               c.Commitments.Any(a=>a.On==day && (a.Counterpart==source || a.Partner?.Pupil==source || a.OpeningPair?.Peer==source))) continue;
             foreach(var target in board.Outing.Crew.Where(id=>id!=source &&
                 !c.Commitments.Any(m=>m.Counterpart==id && m.Kind==CareerCommitmentKind.MeetSupporter)))
                 contacts.Add(new(day,notice,source,target,talk.RecordId));

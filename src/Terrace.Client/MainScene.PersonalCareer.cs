@@ -315,6 +315,10 @@ public partial class MainScene
         StartingRoute.Active=>BiographyText("First active season","Первый активный сезон"),
         StartingRoute.Artist=>BiographyText("Independent artist","Независимый художник"),
         StartingRoute.Volunteer=>BiographyText("Experienced volunteer","Опытный волонтёр"),
+        StartingRoute.DormantMember=>BiographyText("Dormant group member","Группа на паузе"),
+        StartingRoute.YoungCreator=>BiographyText("Young printmaker","Молодой художник"),
+        StartingRoute.OverseasArchivist=>BiographyText("Berlin archivist","Архивист в Берлине"),
+        StartingRoute.RevivalOrganizer=>BiographyText("Revival organizer","Организатор встреч"),
         _=>BiographyText("Organizer","Организатор")
     };
 
@@ -328,6 +332,14 @@ public partial class MainScene
             "Без членства в группе. Найдите заказ на эскиз и решите, разрешать ли группе его использовать."),
         StartingRoute.Volunteer=>BiographyText("You have already helped locally. Set aside time for new shifts and home commitments.",
             "У вас есть опыт местных дел. Распределите время между волонтёрскими сменами и домом."),
+        StartingRoute.DormantMember=>BiographyText("Start with a witness to the old stand. You can work together while group attendance is suspended.",
+            "Познакомьтесь со свидетелем первых выездов. Пока группа на паузе, вместе можно работать в мастерской."),
+        StartingRoute.YoungCreator=>BiographyText("Train at the depot and find someone from the original crew to share your first shift.",
+            "Совместите стажировку в депо с первой сменой в мастерской. Напарника можно найти среди основателей."),
+        StartingRoute.OverseasArchivist=>BiographyText("The reading room has received both copies. Work with a local reader or printer on your first shift.",
+            "В читальный зал пришли обе копии. Первую смену можно провести с местной читательницей или печатником."),
+        StartingRoute.RevivalOrganizer=>BiographyText("Hear a different view before taking a shift. A meeting leaves the collective vote intact.",
+            "Перед сменой выслушайте участника с другой позицией. Разговор не отменяет решения группы."),
         _=>BiographyText("You already organize the stand. Your own time and money stay separate from the group budget.",
             "Вы уже организуете работу сектора. Личные расходы и время учитываются отдельно от кассы группы.")
     };
@@ -426,6 +438,8 @@ public partial class MainScene
         rolePicker.AddItem(BiographyText("All supporters · choose freely","Все болельщики · свободный выбор"));
         foreach(var role in Enum.GetValues<StartingRoute>())
         {
+            if((int)role>(int)StartingRoute.Organizer && (_world.CircuitOrigin?.Key!=StandCompact.Circuit ||
+                _world.StandMinutes.Count==0)) break;
             int count=routes.Count(o=>o.Route==role);
             rolePicker.AddItem(StartTitle(role)+"   /   "+count);
             rolePicker.SetItemDisabled((int)role+1,count==0);
@@ -510,7 +524,11 @@ public partial class MainScene
             RunCareerAction(() =>
             {
                 if(origin==null) _simulator.BeginWithProfile(chosen.Id,_careerOpening,fields);
-                else _simulator.BeginFromRoute(origin,_careerOpening,fields);
+                else
+                {
+                    _simulator.BeginFromRoute(origin,_careerOpening,fields);
+                    if(origin.IsStandOpening()) _careerGroup=origin.Group;
+                }
                 _startRoute=null;
                 _applicationDraft=null;
                 _careerOpening = CareerOpening.Regular;
@@ -1859,6 +1877,7 @@ public partial class MainScene
         BoldLabel(desk, string.Join(" · ", standing), 20, Ink);
         Rule(desk, Ink, 1);
 
+        var invited=BuildFirstStandShift(desk,career,organization);
         BuildLocalMeeting(desk,career,organization);
         BuildArchiveReturn(desk,career,organization);
         BuildContributions(desk,career,organization);
@@ -2009,7 +2028,7 @@ public partial class MainScene
         }
         BuildPortfolioLessons(left,career,organization);
         BuildVeteranLessons(left, career, organization, choices);
-        BuildCareerPeople(right, career, organization, choices.Where(item => item.Counterpart is not null &&
+        BuildCareerPeople(right, career, organization, invited, choices.Where(item => item.Counterpart is not null &&
             (application?.Recommendation == null || item.Kind != CareerCommitmentKind.SeekSponsor)).ToList());
 
         // A short, dated selection goes below the role controls. The complete
@@ -2067,7 +2086,7 @@ public partial class MainScene
     /// People in the group, one row each: the supporter's known trust and affinity, and the actions offered with that person.
     /// Known contacts come first by trust; the rest follow by name.
     /// </summary>
-    private void BuildCareerPeople(VBoxContainer column, PersonalCareer career, Organization organization, IReadOnlyList<CareerChoice> choices)
+    private void BuildCareerPeople(VBoxContainer column, PersonalCareer career, Organization organization, CharacterId? invited, IReadOnlyList<CareerChoice> choices)
     {
         var id = career.CharacterId;
         var introductions = career.Commitments.Where(c => c.Kind is (CareerCommitmentKind.MeetSupporter or CareerCommitmentKind.Contribute)
@@ -2156,6 +2175,8 @@ public partial class MainScene
             var personChoices = actionsByPerson[person];
             foreach (var choice in personChoices)
             {
+                if(person==invited && choice.Kind==CareerCommitmentKind.MeetSupporter && choice.GuestInvitation==null)
+                    continue;
                 var key = $"person-{choice.Kind}-{person.Value}";
                 var caption = PersonActionLabel(choice.Kind);
                 if (choice.GuestInvitation is { } invitation)
@@ -2824,6 +2845,7 @@ public partial class MainScene
     private string CareerRecordText(CareerCommitment commitment, CharacterId owner, string text)
     {
         if (text is null) return BiographyText("Entry unavailable", "Запись недоступна");
+        if (commitment.OpeningPair is {} pair) return FirstStandReceipt(pair);
         if (commitment is {Kind:CareerCommitmentKind.Mentor, Subject:{ } proof, Counterpart:{ } pupil} &&
             _world.Career?.PracticeSamples().FirstOrDefault(s=>s.Source.Value==proof) is { } work)
             return LessonLine(work,pupil);
