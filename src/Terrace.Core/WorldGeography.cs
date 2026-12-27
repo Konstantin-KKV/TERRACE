@@ -27,6 +27,8 @@ public sealed record InternationalProgram(
     Guid TransactionId,
     EventId AgreementHistoryId)
 {
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public SupporterFestival? Festival { get; init; }
     public InternationalProgramOutcome? Outcome { get; init; }
 }
 

@@ -58,7 +58,7 @@ func capture(filename: String) -> bool:
     var destination := OS.get_environment("TERRACE_CAPTURE_DIR")
     if destination.is_empty() or DisplayServer.get_name() == "headless":
         return true
-    await process_frame
+    for i in 6:await process_frame
     await RenderingServer.frame_post_draw
     return check(root.get_texture().get_image().save_png(destination.path_join(filename)) == OK, "Could not capture " + filename)
 
@@ -127,6 +127,9 @@ func run() -> void:
     var program: Dictionary = state["InternationalPrograms"][0]
     if not check(program["PartnerId"] == BREAKWATER and program["Cost"] == 95, "The saved program lost its partner or price."):
         return
+    if OS.get_cmdline_user_args().has("--festival"):
+        await festival(program)
+        return
     if OS.get_cmdline_user_args().has("--cancel-trip"):
         await cancel_visit(program)
         return
@@ -183,6 +186,56 @@ func run() -> void:
     print("GODOT EXCHANGE PASS: priced comparison, competing choice lock, booking, reload, two perspectives on attendance and trust.")
     quit()
 
+
+func festival(program: Dictionary) -> void:
+    var sponsor := str(program.OrganizerId)
+    var decline := OS.get_cmdline_user_args().has("--decline")
+    var cup := OS.get_cmdline_user_args().has("--cup")
+    var fee := 24 if cup else 12
+    if not open_exchange_register(sponsor):return
+    if not await capture("meet-01-programme.png"):return
+    if not press_named("festival-book-"+("TargetCup" if cup else "StoryTable")):return
+    var started := save_state()
+    var invitation: Dictionary = started.InternationalPrograms[0].Festival
+    if not check(started.FormatVersion==198 and invitation.Fee==fee and
+        started.Transactions.filter(func(t):return t.Category=="Supporter festival" and t.Amount==-fee).size()==1,
+        "Incorrect venue charge"):return
+    if not press("Load","Загрузить") or not open_exchange_register(BREAKWATER):return
+    if not check(current_scene.find_child("festival-accept",true,false)==null,"Unbooked side could sign"):return
+    if not decline:
+        if not press_named("exchange-open-matchday") or not press_named("matchday-book-on-ticket-home-banner"):return
+        if not open_exchange_register(BREAKWATER):return
+    if not await capture("meet-02-invite.png") or not press_named("festival-decline" if decline else "festival-accept"):return
+    var signed_save := save_state()
+    if not check(signed_save.InternationalPrograms[0].Festival.Reply.Accepted==(not decline),"Wrong invitation reply"):return
+    if not press("Load","Загрузить") or not select_group(sponsor):return
+    for i in 2:
+        if not press("To next fixture","К матчу"):return
+    var settled := save_state()
+    var meet: Dictionary = settled.InternationalPrograms[0].Festival
+    var outcome: Dictionary = meet.Result
+    if not check(outcome.State==(1 if decline else 0) and
+        (outcome.Hosts.is_empty() and outcome.Guests.is_empty() if decline else
+            outcome.Hosts.size()>=2 and outcome.Guests.size()>=2) and
+        settled.Transactions.filter(func(t):return t.Category=="Supporter festival").size()==1,
+        "Attendance, refusal or fee mismatch"):return
+    if not press("Load","Загрузить") or not open_exchange_register(sponsor):return
+    var result := current_scene.find_child("festival-result",true,false) as Label
+    if not check(result!=null and result.get_meta("state")==("Declined" if decline else "Held"),"Missing meeting result"):return
+    if not await capture("meet-03-result.png"):return
+    if not check(root.get_visible_rect().encloses(result.get_global_rect()),
+            "Festival result is outside the viewport"):return
+    var response := current_scene.find_child("exchange-response",true,false) as Label
+    if not decline and not check(response.text.contains("На совместной встрече" if russian else "At the shared session")
+        and response.text.contains(str(outcome.Guests.size())),"Meeting missing from partner response"):return
+    if not press_named("festival-record"):return
+    for i in 3:await process_frame
+    var source := current_scene.find_child("archive-open-document",true,false)
+    if not check(source!=null and str(source.get_meta("history_id",""))==str(outcome.Record.Value).replace("-",""),
+        "Festival result lost its source"):return
+    if not await capture("meet-04-history.png"):return
+    print("GODOT FESTIVAL PASS ",root.size," cup=",cup," declined=",decline," fee=",fee," sides=",outcome.Hosts.size(),"/",outcome.Guests.size()," scores=",outcome.Home,"/",outcome.Away)
+    quit()
 
 func cancel_visit(program: Dictionary) -> void:
     if not press_named("nav-world") or not press_named("world-open-exchange") \

@@ -216,6 +216,7 @@ public partial class MainScene
                 "Restriction released at split" => BiographyText("Funds released", "Снят запрет"),
                 DepotPantry.Account => BiographyText("Grocery delivery","Доставка продуктов"),
                 PrintResidency.Account => BiographyText("Guest lodging","Жильё для гостя"),
+                SupporterFestival.Category => BiographyText("Supporter festival","Встреча трибун"),
                 "International program" => BiographyText("Exchange", "Обмен групп"),
                 "Organizational expense" => LedgerCounterparty(entry, owner),
                 _ => LedgerCategoryText(entry.Category)
@@ -762,6 +763,7 @@ public partial class MainScene
         "Organizational expense" => Ui("ledger-group-expense"),
         DepotPantry.Account => BiographyText("Grocery delivery","Доставка продуктов"),
         PrintResidency.Account => BiographyText("Guest lodging","Жильё для гостя"),
+        SupporterFestival.Category => BiographyText("Festival venue hire","Аренда площадки для встречи"),
         "International program" => Ui("matchday-exchange-arrangement"),
         HeadquartersCatalog.LedgerCategory => PremisesCopy("Headquarters", "Помещение штаба"),
         BannerCatalog.LedgerCategory => BiographyText("Banner", "Изготовление баннера"),
@@ -842,6 +844,7 @@ public partial class MainScene
             };
         if (transaction.Category == DepotPantry.Account) return "Пункт помощи в Калиновке";
         if (transaction.Category == PrintResidency.Account) return "Жильё для печатника из Нортпорта";
+        if (transaction.Category == SupporterFestival.Category) return "Площадка у стадиона";
         if (transaction.Category == "International program" && _world.InternationalPrograms.FirstOrDefault(item =>
                 item.OrganizerId == organization && item.TransactionId == transaction.Id) is { } program)
             return program.PartnerId is { } partner
@@ -1097,6 +1100,9 @@ public partial class MainScene
         StepFreePlace.Surrendered => BiographyText("Back to regular seating","Возврат к обычному месту"),
         "MatchdayPlanConfirmed" => Ui("archive-booking-kind"),
         MatchdayPlanCancellation.HistoryType => BiographyText("Away travel cancelled", "Отмена выезда"),
+        SupporterFestival.Reserved => BiographyText("Invitation to the stand","Приглашение на встречу"),
+        SupporterFestival.Answered => BiographyText("Delegation reply","Ответ делегации"),
+        SupporterFestival.Finished => BiographyText("Supporter festival","Встреча трибун"),
         CampaignSimulator.ExchangeTravelWithdrawalHistoryType => ExchangeUi("withdrawal-record"),
         MatchGrant.Evidence => LedgerCategoryText(MatchGrant.Account),
         HarbourCharter.Evidence => BiographyText("Port programme register","Реестр программок порта"),
@@ -1392,6 +1398,31 @@ public partial class MainScene
             h.RestrictedTo?.Contains(GetSelectedOrganization().Id) == true) is { } coSigned)
             return ReturnCredit(coSigned);
         if (_russian && RussianOutcomeText(entry) is { } outcome) return outcome;
+        if (entry.Type is SupporterFestival.Reserved or SupporterFestival.Answered or SupporterFestival.Finished &&
+            _world.InternationalPrograms.FirstOrDefault(p=>p.Festival is { } f &&
+                (f.Invitation==entry.Id || f.Reply?.Record==entry.Id || f.Result?.Record==entry.Id)) is { } date &&
+            date.Festival is { } fest)
+        {
+            var title=fest.Kind==FestivalKind.TargetCup ? BiographyText("Target cup","Кубок точности") :
+                BiographyText("Stand stories","Истории трибун");
+            var venue=_world.VenueOf(_world.Fixtures.Single(f=>f.Id==date.FixtureId));
+            var where=title+" · "+venue.Item1+" · "+venue.Item2+" · "+MatchDate(entry.Date);
+            if (entry.Type==SupporterFestival.Reserved)
+                return where+" · "+OrganizationName(date.OrganizerId)+" → "+OrganizationName(date.PartnerId!.Value);
+            if (entry.Type==SupporterFestival.Answered)
+                return where+ (fest.Reply!.Accepted ? BiographyText(" · accepted"," · участие подтверждено")
+                    : BiographyText(" · declined"," · отказ"));
+            var result=fest.Result!;
+            return where+" · "+(result.State switch
+            {
+                FestivalState.Withdrawn=>BiographyText("Travel cancelled","Поездка отменена"),
+                FestivalState.Declined=>BiographyText("Invitation declined","Приглашение отклонено"),
+                FestivalState.ShortTeam=>BiographyText("Incomplete team","Неполная команда"),
+                FestivalState.Empty=>BiographyText("Missing delegation","Делегация не приехала"),
+                _ when fest.Kind==FestivalKind.TargetCup=>$"{result.Home} – {result.Away}",
+                _=>BiographyText($"Stories shared · {result.Home+result.Away}",$"Рассказано историй · {result.Home+result.Away}")
+            });
+        }
         if (entry.Type == CampaignSimulator.ExchangeTravelWithdrawalHistoryType
             && _world.History.FirstOrDefault(item => item.Id == entry.Id) is { } notice
             && _world.Organizations.TryGetValue(new OrganizationId(notice.RelatedEntityIds.FirstOrDefault()), out var withdrawing))

@@ -20,6 +20,7 @@ public partial class MainScene
     private Control _exchangeReceiptSheet = null!;
     private ItemList _programRecord = null!;
     private VBoxContainer _exchangeSources = null!;
+    private VBoxContainer _festivalSheet = null!;
     private Label _programDetails = null!;
     private Label _programResponse = null!;
     private Button _programPartner = null!;
@@ -87,7 +88,11 @@ public partial class MainScene
         _programRecord.Name = "exchange-register";
         _programRecord.SizeFlagsStretchRatio = 0.9f;
         _programRecord.ItemSelected += index => ShowExchangeRecord((int)index);
-        records.AddChild(_programRecord);
+        var left=new VBoxContainer { SizeFlagsHorizontal=SizeFlags.ExpandFill,SizeFlagsStretchRatio=.9f };
+        records.AddChild(left);
+        left.AddChild(_programRecord);
+        _festivalSheet=new VBoxContainer { Name="exchange-festival" };
+        left.AddChild(_festivalSheet);
 
         var receipt = DocumentSurface(records, "receipt", Sheet, 1.1f, 22, 18);
         _exchangeReceiptSheet = (Control)receipt.GetParent();
@@ -111,10 +116,18 @@ public partial class MainScene
         receipt.AddChild(_exchangeSources);
     }
 
-    private void ShowExchangeReceipts()
+    private async void ShowExchangeReceipts()
     {
-        _campaignScroll.EnsureControlVisible(_exchangeReceiptSheet);
-        if (_programRecord.ItemCount > 0) _programRecord.GrabFocus();
+        if (_programRecord.ItemCount==0) return;
+        _programRecord.GrabFocus();
+        // Detail height changes when switching organisations and after loading.
+        // Wait for the list and the receipt to agree on their final dimensions.
+        for (int i=0;i<3;i++)
+        {
+            await ToSignal(GetTree(),SceneTree.SignalName.ProcessFrame);
+            if (!IsInstanceValid(_programRecord) || !_programRecord.IsVisibleInTree() || !_programRecord.HasFocus()) return;
+            _campaignScroll.ScrollVertical+=Mathf.RoundToInt(_exchangeRecords.GlobalPosition.Y-_campaignScroll.GlobalPosition.Y);
+        }
     }
 
     private void RefreshInternationalSection()
@@ -516,11 +529,112 @@ public partial class MainScene
         });
     }
 
+    private void ExchangeFestival(InternationalProgram programme, Fixture fixture, OrganizationId selected)
+    {
+        if (programme.PartnerId is not { } partner) return;
+        var owner=programme.OrganizerId;
+        var sponsor=selected==owner;
+        var sheet=_festivalSheet;
+        string T(string en,string ru)=>BiographyText(en,ru);
+        string Title(FestivalKind kind) => kind==FestivalKind.TargetCup
+            ? T("Target cup","Кубок точности") : T("Stand stories","Истории трибун");
+        var forward=_simulator.MatchdayPlanFor(owner,fixture.Id);
+        var other=_simulator.MatchdayPlanFor(partner,fixture.Id);
+        bool canAct=_simulator.IsPlayerControlled(selected) && programme.Outcome==null;
+        if (programme.Festival is not { } meeting)
+        {
+            if (!canAct || !sponsor || forward==null || fixture.Date.DayNumber-_world.CurrentDate.DayNumber<2) return;
+            var prior=SupporterFestival.Prior(_world,programme,_world.CurrentDate);
+            Rule(sheet,Burgundy,1);
+            BoldLabel(sheet,T("After the match","После матча"),19,Burgundy);
+            OverviewLabel(sheet,T("Invite the other stand. The venue is prepaid even if the trip falls through. Each group needs its own match booking.",
+                "Пригласите другую трибуну. Аренда без возврата даже при срыве поездки. Каждая группа отдельно бронирует матч."),16,Ink);
+            OverviewLabel(sheet,T("Past journeys add stories. A shared away day earns the pair a bonus hit.",
+                "Прошлые выезды добавляют истории. Совместный выезд даёт паре бонусное попадание."),16,Ink);
+            if (prior!=null)
+                RoomLink(sheet,T("Previous meeting · save 6","Прошлая встреча · скидка 6"),()=>OpenArchiveRecord(prior.Value)).Name="festival-return";
+            foreach (var kind in Enum.GetValues<FestivalKind>())
+            {
+                var fee=SupporterFestival.Price(kind,prior!=null);
+                var terms=kind==FestivalKind.StoryTable ? T("1–3 per side · bring passport stories","По 1–3 человека · истории поездок") :
+                    T("2 per side · three shots each","По двое · три удара на игрока");
+                var book=RoomLink(sheet,Title(kind)+"   /   "+T("Pay ","Оплатить ")+Money(fee),()=>RunCultureAction(()=>
+                {
+                    _simulator.InviteFestival(fixture.Id,kind);
+                    _exchangeFixture=fixture.Id;
+                    return Title(kind)+"   /   −"+Money(fee);
+                }));
+                book.Name="festival-book-"+kind;
+                SetAvailability(book,_world.Organizations[owner].Cash<fee ? T("Group funds are short.","Не хватает денег группы.") : null);
+                OverviewLabel(sheet,terms,16,Ink);
+            }
+            return;
+        }
+
+        Rule(sheet,Burgundy,1);
+        BoldLabel(sheet,Title(meeting.Kind)+"   /   "+MatchDate(fixture.Date),19,Burgundy);
+        if (meeting.Result is { } result)
+        {
+            var outcome=result.State switch
+            {
+                FestivalState.Withdrawn=>T("Travel cancelled","Поездка отменена"),
+                FestivalState.Declined=>T("Invitation declined","Приглашение отклонено"),
+                FestivalState.ShortTeam=>T("Two players needed on each side","Не набралось по два игрока"),
+                FestivalState.Empty=>T("A delegation was absent","Одна из групп не приехала"),
+                _ when meeting.Kind==FestivalKind.StoryTable=>T("Stories shared","Обмен историями"),
+                _=>T("Shots on target","Попадания в цель")
+            };
+            var held=result.State==FestivalState.Held;
+            if (held) outcome+=meeting.Kind==FestivalKind.TargetCup
+                ? $"   /   {result.Home} – {result.Away}" : $"   /   {result.Home+result.Away}";
+            if (held && meeting.Kind==FestivalKind.TargetCup && result.Home==result.Away)
+                outcome+=T(" · draw"," · ничья");
+            var status=OverviewLabel(sheet,outcome,18,Ink);
+            status.Name="festival-result";
+            status.SetMeta("state",result.State.ToString());
+            var attendees=sponsor ? result.Hosts : result.Guests;
+            if (attendees.Length>0)
+                OverviewLabel(sheet,T("Our side · ","От нас · ")+string.Join(", ",attendees.Select(id=>CharacterName(id))),16,Ink);
+            if (held)
+            {
+                OverviewLabel(sheet,T("A return visit within 550 days costs 6 less.","Следующая встреча в течение 550 дней обойдётся на 6 дешевле."),16,Ink);
+                if (meeting.Kind==FestivalKind.StoryTable && result.Sources.Length>0)
+                    OverviewLabel(sheet,T($"Past trips remembered · {result.Sources.Length}",$"Вспомнили поездки · {result.Sources.Length}"),16,Ink);
+            }
+            if (held && result.Sources.Length!=0 && meeting.Kind==FestivalKind.TargetCup)
+                OverviewLabel(sheet,T("Shared away trips earned an extra hit.","Совместный выезд принёс дополнительное попадание."),16,Ink);
+            RoomLink(sheet,T("Festival record","Запись о встрече"),()=>OpenArchiveRecord(result.Record)).Name="festival-record";
+            return;
+        }
+        var state=meeting.Reply is { } reply
+            ? reply.Accepted ? T("Accepted","Участие подтверждено") : T("Declined","Отказ")
+            : T("Open invitation · attending groups join unless they decline",
+                "Открытое приглашение · приехавшие группы участвуют, если не отказались");
+        if (forward==null || _simulator.CancelledMatchdayPlanFor(partner,fixture.Id)!=null)
+            state=T("Travel cancelled · venue already paid","Поездка отменена · место уже оплачено");
+        else if (other==null && meeting.Reply==null)
+            state+=T("\nThe invited group has no match booking.","\nПриглашённая группа не оформила бронь.");
+        OverviewLabel(sheet,state,17,Ink).Name="festival-invite";
+        if (!canAct || sponsor || meeting.Reply!=null || forward==null) return;
+        foreach (bool yes in new[]{true,false})
+        {
+            if (yes && other==null) continue;
+            var caption=yes ? T("Accept invitation","Подтвердить участие") : T("Decline invitation","Отказаться от встречи");
+            RoomLink(sheet,caption,()=>RunCultureAction(()=>
+            {
+                _simulator.AnswerFestival(fixture.Id,yes);
+                _exchangeFixture=fixture.Id;
+                return caption;
+            })).Name=yes ? "festival-accept" : "festival-decline";
+        }
+    }
+
     private void ShowExchangeRecord(int index)
     {
         _exchangeFixture = null;
         _exchangeCounterpart = null;
         ClearChildren(_exchangeSources);
+        ClearChildren(_festivalSheet);
         _programFixture.Hide();
         _programPartner.Hide();
         _programDetails.Text = ExchangeUi("empty");
@@ -560,6 +674,11 @@ public partial class MainScene
             paid -= cancelled.Refund;
             lines.Add(CancelledTravelText(cancelled));
         }
+        if (organizedHere && program.Festival is { } meeting)
+        {
+            paid+=meeting.Fee;
+            lines.Add(BiographyText("Room hire · ","Аренда площадки · ")+Money(meeting.Fee)+"   /   "+MatchDate(meeting.Booked));
+        }
         if (paid > 0) lines.Add(ExchangeUi(withdrawn is null ? "receipt-total" : "receipt-net", Money(paid)));
 
         if (organizedHere && program.Outcome is { } result) lines.Add(ExchangeUi("attended", result.Participants.Count));
@@ -590,6 +709,7 @@ public partial class MainScene
         if (withdrawn?.Cancellation is { } stop)
             Evidence(BiographyText("Travel withdrawal","Отказ от поездки")+"   /   "+MatchDate(stop.CancelledOn),"refund",stop.HistoryId);
 
+        ExchangeFestival(program,fixture,group);
         _programResponse.Text = ExchangeResponse(program, fixture, group, organizedHere);
         _exchangeCounterpart = organizedHere ? program.PartnerId : program.OrganizerId;
         if (_exchangeCounterpart is { } counterpart)
@@ -641,6 +761,9 @@ public partial class MainScene
         if (attended is { } count)
             lines.Add(count > 0 ? ExchangeUi("response-attended", name, count, MatchDate(recordedOn))
                 : ExchangeUi("response-absent", name, MatchDate(recordedOn)));
+        else if (organizedHere && program.Festival?.Result is { State:FestivalState.Held } shared)
+            lines.Add(BiographyText($"At the shared session · {name} · {shared.Guests.Length}",
+                $"На совместной встрече · {name} · {shared.Guests.Length}"));
         else
             lines.Add(program.Outcome is null && fixture.Date >= _world.CurrentDate
                 ? ExchangeUi("response-pending", name, MatchDate(fixture.Date))

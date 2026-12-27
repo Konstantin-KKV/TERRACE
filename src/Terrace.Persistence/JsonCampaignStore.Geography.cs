@@ -44,7 +44,7 @@ public sealed partial class JsonCampaignStore
         new(program.Id.Value, program.OrganizerId.Value, program.PartnerId?.Value, program.FixtureId.Value, program.Kind,
             program.AgreedOn, program.Cost, program.TransactionId, program.AgreementHistoryId.Value,
             program.Outcome is { } outcome ? new InternationalOutcomeSnapshot(outcome.On,
-                outcome.Participants.Select(id => id.Value).ToList(), outcome.HistoryId.Value) : null);
+                outcome.Participants.Select(id => id.Value).ToList(), outcome.HistoryId.Value) : null, program.Festival);
 
     private static void LoadInternationalPrograms(CampaignSnapshot snapshot, WorldState world)
     {
@@ -109,7 +109,7 @@ public sealed partial class JsonCampaignStore
             }
 
             world.InternationalPrograms.Add(new InternationalProgram(new InternationalProgramId(saved.Id), organizer, partner, fixtureId,
-                saved.Kind, saved.AgreedOn, saved.Cost, saved.TransactionId, new EventId(saved.AgreementHistoryId)) { Outcome = outcome });
+                saved.Kind, saved.AgreedOn, saved.Cost, saved.TransactionId, new EventId(saved.AgreementHistoryId)) { Outcome = outcome, Festival=saved.Festival });
         }
         if (world.History.Any(h => h.Type == "InternationalProgramAgreed" && !agreements.Contains(h.Id) ||
                 h.Type == "InternationalProgramResolved" && !settlements.Contains(h.Id)))
@@ -121,6 +121,8 @@ public sealed partial class JsonCampaignStore
     private sealed record CitySnapshot(Guid Id, Guid CountryId, string Name, DataProvenance Provenance);
     private sealed record VenueSnapshot(Guid Id, Guid CityId, string Name, DataProvenance Provenance);
     private sealed record InternationalProgramSnapshot(Guid Id, Guid OrganizerId, Guid? PartnerId, Guid FixtureId, InternationalProgramKind Kind,
-        DateOnly AgreedOn, decimal Cost, Guid TransactionId, Guid AgreementHistoryId, InternationalOutcomeSnapshot? Outcome);
+        DateOnly AgreedOn, decimal Cost, Guid TransactionId, Guid AgreementHistoryId, InternationalOutcomeSnapshot? Outcome,
+        [property:System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+        SupporterFestival? Festival = null);
     private sealed record InternationalOutcomeSnapshot(DateOnly On, List<Guid> Participants, Guid HistoryId);
 }

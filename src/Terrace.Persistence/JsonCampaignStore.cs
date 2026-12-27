@@ -224,7 +224,8 @@ public sealed partial class JsonCampaignStore
     internal const int ShopPriceVersion = 195;
     internal const int PrintTradeVersion = 196;
     internal const int PrintDeedVersion = 197;
-    public const int CurrentFormatVersion = PrintDeedVersion;
+    internal const int FestivalVersion = 198;
+    public const int CurrentFormatVersion = FestivalVersion;
 
     private static bool UsesTypefaces(WorldState world) => world.StandDesigns.Any(d =>
         d.Revisions.Any(r => r.Layers.Any(l => l.Typeface != StandTypeface.Campaign)));
@@ -241,6 +242,7 @@ public sealed partial class JsonCampaignStore
     // old saves use the lowest compatible schema until new evidence is recorded.
     private static int RequiredFormat(WorldState world)
     {
+        if (world.InternationalPrograms.Any(p=>p.Festival!=null)) return FestivalVersion;
         if (world.Career?.Press?.Publication?.Any(e=>e.Deed!=null)==true) return PrintDeedVersion;
         if (world.Career?.Press?.Publication?.Any(e=>e.Trade!=null)==true) return PrintTradeVersion;
         if (world.GoodsRuns.Exists(r=>r.Markdown!=null)) return ShopPriceVersion;
@@ -895,6 +897,7 @@ public sealed partial class JsonCampaignStore
         LoadCivicLife(snapshot,world);
         LoadHarbourReturn(snapshot,world);
         LoadCoasts(snapshot,world);
+        ValidateFestivals(world,snapshot.FormatVersion);
         LoadInterruptedSeason(snapshot,world);
         LoadMillhaven(snapshot,world);
         LoadMillhavenArchive(snapshot,world);

@@ -347,5 +347,6 @@ public sealed partial class CampaignSimulator
         }
         AddMemories(participants, record, message, 4, true);
         _world.InternationalPrograms[index] = program with { Outcome = new InternationalProgramOutcome(_world.CurrentDate, participants, record.Id) };
+        SettleFestival(_world.InternationalPrograms[index]);
     }
 }
