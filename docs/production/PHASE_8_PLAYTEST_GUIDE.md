@@ -904,3 +904,7 @@ Book Breakwater by rail, reserve the room and switch to the other group. Try ref
 ### V282 · Under load
 
 Use the paid club print route on a live viewport. Replay at full detail, tighten the trace deadline and confirm the same grip coordinates, audience and receipt. Afterward the archived print should regain the requested detail. Compare the three normal runs and matched pressure run with phase8_verify_replay_budget.py.
+
+### V283 · Both ends of the final
+
+Play a neutral final to the end of the week. Inspect the new top tier. Switch groups, open the bracket and the visiting end, then select the last scene of each review. Only the promoted side should celebrate. A 0–0 shootout should have no goals in the replay.

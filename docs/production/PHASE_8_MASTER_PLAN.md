@@ -909,3 +909,5 @@ V280 · P8-402 links successive real annual events and preserves intervening ref
 V281 · P8-414 [post-match settlement](../qa/PHASE_8_FINAL_BILL.md). Both perspectives use recorded costs and actual attendance. The programme opens the paid source and subsequent account separately.
 
 V282 · P8-418 [replay targets and fallback](../qa/PHASE_8_REPLAY_BUDGET.md). Sample the rendering cost only. Retain the match clock, accessibility settings and every holder.
+
+V283 · P8-407, P8-408 [neutral finals](../qa/PHASE_8_NEUTRAL_ENDS.md). Separate paid travel from the sporting side and record a shootout as a decision rather than goals.
