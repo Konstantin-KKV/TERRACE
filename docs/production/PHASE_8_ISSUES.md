@@ -319,3 +319,4 @@ One fictional pilot has a fully signed cultural and civic print comparison. Othe
 - V330 · Retention only distinguishes equally excluded eligible people. It cannot independently create a resignation or split. Track voluntary separation under P8-512–515.
 - V331 · The Customs House co-sponsor is an isolated QA fixture. The two North Stand and Railway groups in the shipping world test the actual player path.
 - V332 · The public record covers the actual group and print. It does not impute political affiliations to individual supporters. External editorial reactions are tracked separately in P8-518.
+- V333 · Readership response models actual exchange partners. An aggregate request cannot identify the people behind it. Form 221 is conditional. The cross-campaign rate of requests is not measured.

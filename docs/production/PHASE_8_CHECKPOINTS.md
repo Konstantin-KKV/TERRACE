@@ -425,3 +425,4 @@ This history records exact implementation revisions in subsequent evidence commi
 | 53b48eaa | [Stand priorities](../qa/PHASE_8_STAND_PRIORITIES.md) | 425 simulation + 75 related checks, ten distinct RU/EN native cases |
 | 7993a892 | [Shared displays](../qa/PHASE_8_JOINT_SCOPE.md) | 425 simulation, 66 related checks, RU/EN club and signed layout, 8e9bf0e7 export x2 |
 | 53e80ded | [Public editions and minutes](../qa/PHASE_8_MANDATE_TRAIL.md) | 425 simulation, 72 related, six native paths, 8e9bf0e7 clean restore 2447 |
+| 15deb5c9 | [Editorial responses](../qa/PHASE_8_PRINT_CONCERN.md) | 425 simulation, 96 related checks, eight final native exchanges |

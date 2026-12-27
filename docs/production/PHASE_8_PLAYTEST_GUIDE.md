@@ -1104,3 +1104,7 @@ From the same-club save select a home match, partner and flags. Compare the rule
 ### P8-519 and P8-520 · Read an old rule
 
 Open the July council minutes for a group that put its name to an appeal. Follow the proposed question back to the vote. Read the August showing, compare a direct reissue and a negotiated compromise and reload. On a second save check a leadership settlement, the dated partner receipt and its two contributions. Repeat a year later to separate the standing record from the permanent archive.
+
+### P8-518 · Across two desks
+
+Open the world exchange after a civic appeal at the Customs House ground. Approach The Lockkeepers and compare two readers asking for separate titles with a separate case where the group itself requires neutrality. Keep both readings. Repeat with readers who know the other editorial desk and with private views. Check the original issue after a week, after reloading and after another print.

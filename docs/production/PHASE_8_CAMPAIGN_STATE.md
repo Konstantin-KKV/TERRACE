@@ -1145,3 +1145,7 @@ The registers have 169 implemented (104 scoped passes and 65 to recheck), 558 pa
 ## Through 53e80ded
 
 485 implemented (463 scoped passes and 22 to recheck), 304 partial and one blocked. Latest full restore 8e9bf0e7 passed all 2447 checks. Next test how a public appeal affects individual editorial circles and partners, then voluntary splits.
+
+## Through 15deb5c9
+
+486 implemented (464 scoped passes and 22 to recheck), 303 partial and one blocked. Next resolve personal departures and voluntary separation, heritage and reconciliation. Latest verified full recovery is 8e9bf0e7.
