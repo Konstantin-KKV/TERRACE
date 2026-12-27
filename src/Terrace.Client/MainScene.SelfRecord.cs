@@ -435,6 +435,11 @@ public partial class MainScene
                 exposePlace.ButtonPressed,exposeCultures.ButtonPressed,exposePolitics.ButtonPressed)
                 { BirthCity = link.ButtonPressed ? linkedTown?.Id : null };
             data=origins(data);
+            if (data.PrivateNames?.Valid()==false)
+            {
+                notice.Text=T("Check the name and hometown.","Проверьте имя и родной город.");
+                return;
+            }
             if (data.HasOrigins && !data.ValidFor(_world.Characters[career.CharacterId],career)
                 && (data with {OriginCountry=null,PreviousHomes=null}).Valid())
             {

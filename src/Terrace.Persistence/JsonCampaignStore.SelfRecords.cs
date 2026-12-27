@@ -14,6 +14,9 @@ public sealed partial class JsonCampaignStore
         var extended=changes?.Any(r=>r?.Description?.HasOrigins==true)==true;
         if (extended ? version<FormerHomeVersion : version==FormerHomeVersion)
             throw new InvalidDataException("Incompatible former residence register.");
+        var names=changes?.Any(r=>r?.Description?.PrivateNames!=null)==true;
+        if (names ? version<PersonalNamesVersion : version==PersonalNamesVersion)
+            throw new InvalidDataException("Incompatible personal names.");
         int n = 0;
         var previous = SelfDescription.Blank;
         var beliefs = new Dictionary<CivicTopic,Conviction>();

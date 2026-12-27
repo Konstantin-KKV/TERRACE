@@ -441,14 +441,22 @@ public partial class MainScene
         FieldLine(pass, CareerUi("groups"), groups.Count == 0 ? CareerUi("no-groups") : string.Join(", ", groups));
 
         Rule(pass, RuleInk, 1);
-        var start = AddButton(pass, CareerUi("begin-as", chosen.Name), () => RunCareerAction(() =>
+        var draft=CareerApplicationForm(pass,chosen);
+        var start = AddButton(pass, CareerUi("begin-as", _applicationDraft.Preview), () =>
         {
-            _simulator.BeginPersonalCareer(chosen.Id, _careerOpening);
-            _careerOpening = CareerOpening.Regular;
-            _choosingCareer = false;
-            _careerCandidate = null;
-            return CareerUi("career-started");
-        }, "begin"));
+            var fields=draft();
+            if (fields==null) return;
+            RunCareerAction(() =>
+            {
+                _simulator.BeginWithProfile(chosen.Id,_careerOpening,fields);
+                _applicationDraft=null;
+                _careerOpening = CareerOpening.Regular;
+                _choosingCareer = false;
+                _careerCandidate = null;
+                return CareerUi("career-started");
+            }, "begin");
+        });
+        start.Name="application-start";
         start.SizeFlagsHorizontal = SizeFlags.ExpandFill;
         start.AutowrapMode = TextServer.AutowrapMode.WordSmart;
         start.CustomMinimumSize = new Vector2(0, 49);
@@ -525,7 +533,7 @@ public partial class MainScene
         head.AddChild(title);
         var journal = CareerUi("diary-kicker").ToUpper(UiCulture);
         CareerKicker(title, journal, TerraceDesign.Focus);
-        EditorialLabel(title, character.Name, 47, Sheet);
+        EditorialLabel(title, career.PersonalLabel(character), 47, Sheet);
         if (career.CurrentName is { Nickname.Length: > 0 } current)
             OverviewLabel(title,SignatureText(current),18,TerraceDesign.Focus).Name = "journal-signature";
         var club = _world.Clubs[_world.PrimaryClub(character.Id)];

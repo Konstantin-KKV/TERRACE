@@ -57,7 +57,9 @@ func option(id: String, index: int) -> bool:
     if not check(popup.get_focused_item() == index, "Wrong popup item for " + id): return false
     await step(KEY_ENTER)
     for frame in 4: await process_frame
-    return check(picker.selected == index, "Failed choosing " + id)
+    # Changing a career contract rebuilds its chooser during the signal.
+    var active:=node(id) as OptionButton
+    return check(active!=null and active.selected==index,"Failed choosing "+id)
 
 func advance_week() -> bool:
     if not await click("campaign-advance-week", true): return false

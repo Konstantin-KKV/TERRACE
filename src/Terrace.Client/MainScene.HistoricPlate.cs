@@ -7,8 +7,8 @@ public partial class MainScene
         BiographyText("Campaign portrait withdrawn","Портрет карьеры снят") :
         BiographyText($"Portrait · P-{number:D3}",$"Портрет · P-{number:D3}");
 
-    private Texture2D HistoricPlateImage(int number) =>
-        CircuitPortraits.Filed(_world.Career.CharacterId,number) is { } art
+    private Texture2D HistoricPlateImage(int number,CharacterId? person=null) =>
+        CircuitPortraits.Filed(person??_world.Career.CharacterId,number) is { } art
             ? CircuitPortraits.Texture(number,art.Sha256) : null;
 
     private void HistoricPlate(VBoxContainer page,int number)

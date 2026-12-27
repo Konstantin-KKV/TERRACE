@@ -37,7 +37,7 @@ public sealed partial record SelfDescription(string Birthplace, string Nationali
         "","","",false,false,false);
     private static bool ValidPart(string? text) => text is { Length: <= SupporterIdentity.MaximumTerm }
         && text.Trim() == text && !text.Any(c => char.IsControl(c) || char.GetUnicodeCategory(c) == System.Globalization.UnicodeCategory.Format);
-    public bool Valid() => ValidOrigin() && (BirthCity == null || Matchbook.First.Places.Any(p => p.Id == BirthCity && p.Named(Birthplace))) &&
+    public bool Valid() => (PrivateNames?.Valid()??true) && ValidOrigin() && (BirthCity == null || Matchbook.First.Places.Any(p => p.Id == BirthCity && p.Named(Birthplace))) &&
         Enum.IsDefined(Belonging) && Enum.IsDefined(Politics) &&
         new[] { Birthplace,Nationality,Ethnicity,Region,Affiliation,Tradition,Practice }.All(ValidPart) &&
         Cultures is { Length: <= SupporterIdentity.MaximumEntries } && Cultures.All(t => ValidPart(t) &&

@@ -6,7 +6,7 @@ namespace Terrace.Simulation;
 /// today's residence, work, club or signature to explain an earlier decision.</summary>
 public sealed record BiographyMoment(EventId Source,DateOnly Day,int Order,int Age,string Residence,
     ClubId Club,PersonalEmployment Employment,string Nickname,bool PublicName,bool Retired,
-    CareerAim Goal,string Birthplace,int Portrait);
+    CareerAim Goal,string Birthplace,int Portrait,PersonalNames? Names);
 
 public sealed partial class CampaignSimulator
 {
@@ -48,6 +48,7 @@ public sealed partial class CampaignSimulator
         var goal=CareerAim.None;
         var retired=false;
         var birthplace="";
+        PersonalNames? personal=null;
         Nameplate? name=null;
         var record=new Dictionary<EventId,BiographyMoment>();
         var active=false;
@@ -62,9 +63,13 @@ public sealed partial class CampaignSimulator
             if (signatures?.GetValueOrDefault(e.Id) is { } sign) name=sign;
             if (decisions.GetValueOrDefault(e.Id) is { } decision) retired=decision.Kind==CareerCommitmentKind.Retire;
             if (aims?.GetValueOrDefault(e.Id) is { } aim) goal=aim.Aim;
-            if (details?.GetValueOrDefault(e.Id)?.Description is { } self) birthplace=self.Birthplace;
+            if (details?.GetValueOrDefault(e.Id)?.Description is { } self)
+            {
+                birthplace=self.Birthplace;
+                personal=self.PrivateNames;
+            }
             record[e.Id]=new(e.Id,e.Date,record.Count,person.Age(e.Date),home,club,job,
-                name?.Nickname??"",name?.Public??false,retired,goal,birthplace,portrait);
+                name?.Nickname??"",name?.Public??false,retired,goal,birthplace,portrait,personal);
         }
         return record;
     }

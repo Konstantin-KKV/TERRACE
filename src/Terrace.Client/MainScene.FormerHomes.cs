@@ -17,6 +17,18 @@ public partial class MainScene
         page.AddChild(fold);
         var paper=new VBoxContainer();
         fold.AddChild(paper);
+        var personal=Columns(paper,12);
+        LineEdit NameField(string key,string prompt,string text,int limit)
+        {
+            var cell=new LineEdit {Name="private-"+key,PlaceholderText=prompt,AccessibilityName=prompt,Text=text??"",
+                MaxLength=limit,SizeFlagsHorizontal=SizeFlags.ExpandFill};
+            cell.TextChanged+=_=>edited();
+            personal.AddChild(cell);
+            return cell;
+        }
+        var given=NameField("given",T("Private given name","Имя в дневнике"),current.PrivateNames?.Given,36);
+        var family=NameField("family",T("Family name","Фамилия"),current.PrivateNames?.Family,36);
+        var hometown=NameField("hometown",T("Hometown","Родной город"),current.PrivateNames?.Hometown,SupporterIdentity.MaximumTerm);
         var header=Columns(paper,12);
         var label=BoldLabel(header,T("Country of origin","Страна происхождения"),17,Burgundy);
         label.AutowrapMode=TextServer.AutowrapMode.Off;
@@ -77,7 +89,8 @@ public partial class MainScene
                 int.TryParse(end.Text,out var until);
                 places.Add(new(from,until,city.Text.Trim(),country.Text.Trim()));
             }
-            return data with {OriginCountry=name.Length==0?null:name,PreviousHomes=places.Count==0?null:places.ToArray()};
+            return data with {OriginCountry=name.Length==0?null:name,PreviousHomes=places.Count==0?null:places.ToArray(),
+                PrivateNames=PersonalNames.Optional(given.Text.Trim(),family.Text.Trim(),hometown.Text.Trim())};
         };
     }
 }

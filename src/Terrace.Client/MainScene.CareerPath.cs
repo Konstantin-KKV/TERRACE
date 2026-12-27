@@ -177,8 +177,12 @@ public partial class MainScene
         var owner = ColumnBody(cover);
         var club = _world.Clubs[_world.PrimaryClub(supporter.Id)];
         var banner=CareerKicker(owner, BiographyText("MY STORY", "МОЙ ПУТЬ") + "   /   " + club.Name, Burgundy);
+        var privateName=EditorialLabel(owner,career.PersonalLabel(supporter),33,Ink);
+        privateName.Name="biography-holder";
         void SetCover(BiographyMoment moment)
         {
+            privateName.Text=moment==null ? career.PersonalLabel(supporter) :
+                moment.Names?.Full is {Length:>0} whenWritten ? whenWritten : supporter.Name;
             banner.Text=BiographyText("MY STORY","МОЙ ПУТЬ")+"   /   "+(moment==null?club.Name:_world.Clubs[moment.Club].Name);
             oldPhoto.Visible=moment!=null && career.Portraits!=null;
             currentPhoto.Visible=!oldPhoto.Visible;
@@ -188,7 +192,6 @@ public partial class MainScene
             oldPhoto.Texture=moment.Portrait==0 ? DesignKitPreview.IdentityIcon(supporter.Id,supporter.Name,_world)
                 : HistoricPlateImage(moment.Portrait);
         }
-        EditorialLabel(owner, supporter.Name, 33, Ink);
         Rule(owner, TerraceDesign.ResolveClubTheme(club).Palette.Deep, 4);
         BoldLabel(owner, BiographyText("Since ", "Ведётся с ") + LongDate(career.StartedOn), 17, Ink);
         var direction=new VBoxContainer();
@@ -839,6 +842,11 @@ public partial class MainScene
                 {
                     var sheet = Matchbook.First.Reports.First(s => s.Venue == town.Key || Matchbook.First.Team(s.Home).City == town.Key);
                     Link("birthplace", "Find birthplace in the atlas", "Найти место рождения в атласе", () => OpenPersonalReport(sheet.Number));
+                }
+                if (details.PrivateNames is { } names)
+                {
+                    if (names.Full.Length>0) PrintLine(note,BiographyText("Private name","Личное имя"),names.Full);
+                    if (names.Hometown.Length>0) PrintLine(note,BiographyText("Hometown","Родной город"),names.Hometown);
                 }
                 if (details.OriginCountry is { } origin)
                     PrintLine(note,BiographyText("Country of origin","Страна происхождения"),origin);
