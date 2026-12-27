@@ -952,3 +952,7 @@ Choose Vera. Ask Aida to vouch for the application. After admission, work a shif
 ### Follow-up after a departure
 
 Meet the same person twice on different dates, work a shift and leave. Compare the next morning with the eighth day. Try opting out of public credit. Reopen the personal record after loading. Check a transfer separately with and without a recent service reference.
+
+### Paid work from a portfolio
+
+Complete two local sports classes on separate dates. On the next day compare the sports hall, counter and library on Work and match. Sign, reload and follow the four paydays. Check the original session dates in the personal archive and verify that the same activities cannot renew the job.

@@ -993,3 +993,7 @@ The registers have 169 implemented (104 scoped passes and 65 to recheck), 558 pa
 ## Through 4faae79
 
 428 implemented (404 scoped passes and 24 to recheck), 361 partial and one blocked. Next, connect completed personal work to temporary employment and the pay ledger.
+
+## Through 3c7d94d
+
+429 implemented (405 scoped passes and 24 to recheck), 360 partial and one blocked. P8-081 through P8-090 have scoped evidence. Next, distinguish a reported introduction from actual attendance and first-hand knowledge.

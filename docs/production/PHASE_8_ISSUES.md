@@ -281,3 +281,4 @@ One fictional pilot has a fully signed cultural and civic print comparison. Othe
 - V292 joint shifts need a recent voluntary return, a prior portfolio lesson and a willing local learner. Other duties and later returns use the original path.
 - V293. Personal branch formation covers the regular pilot site. The three hours, fee of six and 90-day service window need broader balance testing.
 - V294. Independence opts out of references and public workshop credit. A quiet week affects former colleagues only, never outstanding promises or unrelated messages.
+- V295. Wages and free time in the four pilot postings are measured at the baseline household rate. New economies still require balance checks.

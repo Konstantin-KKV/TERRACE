@@ -933,3 +933,5 @@ V292 · P8-089, 090. Keep the actual pupil and the actual officeholder through a
 V293 · P8-083. Reuse the parent consent and local recruitment process for a personal application. Preserve special regional mandates.
 
 V294 · P8-083. Reconcile sponsor and transfer gates with personally funded founding, voluntary reasons and later contacts.
+
+V295 · P8-085. Pay for actual scheduled work. Two dated prior examples qualify a supporter without requiring a seat or a particular ambition.
