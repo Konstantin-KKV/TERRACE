@@ -51,6 +51,10 @@ public sealed class ChantPersistenceTests
                 && fixture.HomeClubId == loaded.Organizations[NorthStand].ClubId).Id;
             resumed.ConfirmMatchdayPlan(NorthStand, nextHome, MatchdayPlanCatalog.HomeBanner);
             Assert.Equal(1, resumed.PreviewChant(NorthStand, nextHome, ChantCatalog.NorthBankPulse).RequiredVoices);
+            var proposed = resumed.SuggestRehearsal(NorthStand, nextHome)!;
+            Assert.Equal(RehearsalReason.Tradition, proposed.Reason);
+            Assert.Equal(ChantCatalog.NorthBankPulse, proposed.Terms.Motif.Id);
+            Assert.False(proposed.Pair);
             Assert.Equal(4, resumed.PreviewChant(NorthStand, nextHome, ChantCatalog.TwoEndsEcho).RequiredVoices);
             resumed.PrepareChant(NorthStand, nextHome, ChantCatalog.TwoEndsEcho);
             resumed.AdvanceTo(nextDate);
