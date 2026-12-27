@@ -127,6 +127,7 @@ public partial class MainScene
                 ProgrammeBlock.Closed=>T("Next fair · ","Следующая ярмарка · ")+LongDate(next),
                 ProgrammeBlock.AlreadyVisited=>T("One transfer per day. Come back tomorrow.","Сегодня вы уже передали или получили экземпляр."),
                 ProgrammeBlock.Elsewhere=>T("Visit the home city · ","Нужно быть в городе клуба · ")+AtlasCityLabel(market.City),
+                ProgrammeBlock.Away=>T("You are away with the club. Come back after the trip.","Сегодня вы на выезде. Загляните после возвращения."),
                 ProgrammeBlock.NoHour=>T("You need one free hour.","Нужен один свободный час."),
                 ProgrammeBlock.UnderAge=>T("Only adult supporters can transfer copies.","Передавать экземпляры можно с 18 лет."),
                 _=>T("Not enough personal savings.","Не хватает личных средств.")

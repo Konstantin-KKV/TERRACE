@@ -10,6 +10,25 @@ public sealed partial class PersonalCareerPersistenceTests
     private static readonly DateOnly FairDay=new(2026,7,18);
 
     [Fact]
+    public void Programme_fair_cannot_hand_over_a_home_copy_while_at_an_away_match()
+    {
+        var (world,sim,_)=StubCareer();
+        var trip=sim.UpcomingPersonalFixtures().First();
+        sim.BookPersonalTrip(trip.Id,PersonalTravel.AwayRail);
+        sim.AdvanceTo(FairDay);
+        var paper=Assert.Single(sim.ProgrammeMarket().Listings);
+        sim.ConfirmProgramme(sim.ReviewProgramme(ProgrammeAction.Purchase,paper.Serial));
+        sim.AdvanceTo(trip.Date);
+        Assert.Contains(world.PassportStamps,s=>s.CharacterId==Nikita && s.FixtureId==trip.Id);
+        var peer=sim.ProgrammeMarket().Readers.First();
+        var gift=sim.ReviewProgramme(ProgrammeAction.Gift,paper.Serial,recipient:peer.Id);
+        Assert.Equal(ProgrammeBlock.Away,gift.Block);
+        Assert.Throws<InvalidOperationException>(()=>sim.ConfirmProgramme(gift));
+        sim.AdvanceTo(trip.Date.AddDays(1));
+        Assert.Null(sim.ReviewProgramme(ProgrammeAction.Gift,paper.Serial,recipient:peer.Id).Block);
+    }
+
+    [Fact]
     public void Programme_fair_cannot_charge_a_remote_visitor_but_family_can_release_a_copy_at_home()
     {
         var world=CampaignFactory.CreateNewCampaign(99);

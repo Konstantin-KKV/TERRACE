@@ -52,6 +52,9 @@ public sealed partial class PersonalCareerPersistenceTests
             Assert.Equal(pay,saved.PersonalBalance(actor));
             Assert.Throws<InvalidOperationException>(()=>play.ChangePort(b));
             Assert.Equal(a.Club,saved.PrimaryClub(actor));
+            Assert.All(play.ProgrammeMarket().Listings,copy=>Assert.Equal(a.Club,copy.Club));
+            Assert.DoesNotContain(play.ProgrammeMarket().Listings,copy=>copy.Fixture==file.Fixture);
+            Assert.All(play.ProgrammeMarket().Readers,reader=>Assert.Equal(a.Club,reader.ClubAffinity));
             Assert.Equal(file.Club,saved.Characters[actor].ClubAffinity);
             Assert.Equal(MembershipStatus.FormerMember,saved.Organizations[file.Host].Members[actor]);
             Assert.False(saved.Organizations[a.Group].Members.ContainsKey(actor));

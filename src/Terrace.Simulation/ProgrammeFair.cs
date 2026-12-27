@@ -2,7 +2,7 @@ using Terrace.Core;
 
 namespace Terrace.Simulation;
 
-public enum ProgrammeBlock { UnderAge, Elsewhere, NoHour, AlreadyVisited, Closed, Short }
+public enum ProgrammeBlock { UnderAge, Elsewhere, NoHour, AlreadyVisited, Closed, Short, Away }
 
 public sealed record ProgrammeFair(DateOnly On, string City, CharacterId Actor, decimal Cash, int Hours,
     ProgrammeBlock? Block, bool InTown, IReadOnlyList<MatchProgramme> Listings, IReadOnlyList<ProgrammeMove> Owned,
@@ -25,7 +25,7 @@ public sealed partial class CampaignSimulator
     {
         var career = ActiveCareer();
         var actor = GetCharacter(career.CharacterId);
-        var club = _world.Clubs[actor.ClubAffinity];
+        var club = _world.Clubs[_world.PrimaryClub(actor.Id)];
         var today = _world.CurrentDate;
         var hours = PersonalFreeHours(today);
         var moves = career.Programmes ?? [];
@@ -39,11 +39,14 @@ public sealed partial class CampaignSimulator
         var held = ProgrammeMove.Holdings(moves).Values.OrderByDescending(m=>m.On).ToArray();
         var legacy = moves.Any(m=>m.Action==ProgrammeAction.Inherit) ? null :
             ProgrammeLegacy.For(_world,career,today);
+        bool away = ItineraryAt(career,today)!=null || _world.PassportStamps.Any(s=>
+            s.Date==today && s.CharacterId==actor.Id && s.Venue==MatchdayVenue.Away);
         ProgrammeBlock? block = actor.Age(today) < 18 ? ProgrammeBlock.UnderAge :
+            away ? ProgrammeBlock.Away :
             moves.Any(m=>m.On==today) ? ProgrammeBlock.AlreadyVisited :
             hours < 1 ? ProgrammeBlock.NoHour : null;
-        var readers = _world.Characters.Values.Where(p=>StubAuction.Eligible(p,actor,today)
-            && LocalityOf(p)==LocalityOf(actor)).OrderBy(p=>p.Id.Value).ToArray();
+        var readers = _world.Characters.Values.Where(p=>p.Id!=actor.Id && p.Age(today)>=18 && p.ClubAffinity==club.Id
+            && LocalityOf(p)==LocalityOf(actor) && !_world.PassportStamps.Any(s=>s.CharacterId==p.Id && s.Date==today && s.Venue==MatchdayVenue.Away)).OrderBy(p=>p.Id.Value).ToArray();
         return new(today,club.City,actor.Id,_world.PersonalBalance(actor.Id),hours,block,LocalityOf(actor)==club.City,available,held,legacy,readers);
     }
 

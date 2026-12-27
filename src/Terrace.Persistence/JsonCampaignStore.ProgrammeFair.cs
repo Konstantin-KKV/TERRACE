@@ -41,7 +41,7 @@ public sealed partial class JsonCampaignStore
                 move.Record.Value==Guid.Empty || move.Record!=note.Id || At(note.Id)<0 || note.Date!=move.On ||
                 note.Provenance!=DataProvenance.Simulated || note.RestrictedTo is not { Count:0 } ||
                 note.Description!=move.Caption() || !note.RelatedEntityIds.SequenceEqual(move.References()) ||
-                move.Item.Club!=actor.ClubAffinity || fixtures[move.Item.Fixture].Count()!=1)
+                fixtures[move.Item.Fixture].Count()!=1)
                 throw new InvalidDataException("Invalid programme owner, date, scope or source.");
             previous=move.On;
             bool buying=move.Action==ProgrammeAction.Purchase, giving=move.Action==ProgrammeAction.Gift;
@@ -51,15 +51,16 @@ public sealed partial class JsonCampaignStore
                 !buying && move.Paid!=0)
                 throw new InvalidDataException("Unexpected consideration for a programme transfer.");
             var game = fixtures[move.Item.Fixture].Single();
+            var club = world.ClubAtEntry(career,move.On,move.Record);
             if ((buying || swapping) && (move.On.DayOfWeek!=DayOfWeek.Saturday ||
-                !MatchProgramme.Listed(game,actor.ClubAffinity,move.On) ||
-                move.Item!=MatchProgramme.Issue(game,actor.ClubAffinity,ProgrammeSource.Stall)))
+                !MatchProgramme.Listed(game,club,move.On) ||
+                move.Item!=MatchProgramme.Issue(game,club,ProgrammeSource.Stall)))
                 throw new InvalidDataException("The programme was not offered at this fair.");
             if (move.Outgoing is { } serial)
             {
                 if (!owned.Remove(serial,out var prior) || prior.Record!=move.Previous ||
                     giving && (prior.Item!=move.Item || !world.Characters.TryGetValue(move.Recipient!.Value,out var reader) ||
-                        !StubAuction.Eligible(reader,actor,move.On)) ||
+                        reader.Id==actor.Id || reader.Age(move.On)<18 || reader.ClubAffinity!=club) ||
                     swapping && !MatchProgramme.CanSwap(prior,move.Item,move.On))
                     throw new InvalidDataException("A programme needs a unique prior owner and eligible recipient.");
             }
