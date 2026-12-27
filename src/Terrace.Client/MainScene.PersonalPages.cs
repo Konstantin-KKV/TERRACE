@@ -123,7 +123,17 @@ public partial class MainScene
         });
         PaperLink(desk, "travel-book", "Passport", "Паспорт", page =>
         {
-            CollectionBrowser(page,true);
+            if (_programmeJump is { } serial)
+            {
+                _programmeJump = null;
+                ProgrammeDesk(page,career,serial);
+                return;
+            }
+            var holdings = Columns(page,8);
+            var objects = ColumnBody(holdings,1);
+            CollectionBrowser(objects,true);
+            RoomLink(holdings,BiographyText("Programme fair","Ярмарка программок"),()=>OpenProgrammeFair())
+                .Name="programme-market";
             PlacePaper(page, passport);
             FixtureSlips(page, _simulator.UpcomingPersonalFixtures(), "passport-plan-", id =>
             {

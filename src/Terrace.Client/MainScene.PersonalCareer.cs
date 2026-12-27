@@ -2234,6 +2234,11 @@ public partial class MainScene
                 lines.Add((bid.Hearing(),TrustTitle(true),0,SupporterTrust.Stake,false));
             }
         }
+        foreach (var move in career.Programmes ?? [])
+        {
+            if (move.Debit is { } receipt) linked.Add(receipt);
+            lines.Add((move.On,ProgrammeHeading(move),1,move.Paid==0 ? null : -move.Paid,false));
+        }
         foreach (var sale in career.ShirtTransfers ?? [])
         {
             linked.Add(sale.Credit);
@@ -2389,6 +2394,8 @@ public partial class MainScene
             yield return (story.Hours(day),PortDecisionTitle(story,story.Gathering==day ? story.Memory : story.Change.Record));
         if (career.Continuity is { Ticket:null } entry && entry.On==day)
             yield return (ClubContinuity.ArchiveHours,ContinuityTitle(entry));
+        foreach (var move in career.Programmes ?? [])
+            if (move.On==day) yield return (1,ProgrammeHeading(move));
         foreach (var sale in career.ShirtTransfers ?? [])
             if (sale.On == day) yield return (1,SaleTitle(sale));
         foreach (var slip in career.ShirtSlips ?? [])
@@ -2758,6 +2765,7 @@ public partial class MainScene
         {
             SupporterTrust.Gift => TrustTitle(false),
             SupporterTrust.Rebate => TrustTitle(true),
+            ProgrammeMove.Payment => BiographyText("Programme fair","Ярмарка программок"),
             ShirtTransfer.Income => BiographyText("Shirt sold","Продажа футболки"),
             ShirtSlip.Payment => BiographyText("Shirt purchase","Покупка футболки"),
             ShirtSlip.Research => BiographyText("Kit register search","Поиск в реестре формы"),

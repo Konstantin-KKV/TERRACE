@@ -139,6 +139,7 @@ public sealed partial class CampaignSimulator
             yield return subscription.Receipt;
             if (t.Ruling?.PrivateReturn is { } credit) yield return credit;
         }
+        foreach (var move in career.Programmes ?? []) yield return move.Record;
         foreach (var sale in career.ShirtTransfers ?? []) yield return sale.Receipt;
         foreach (var slip in career.ShirtSlips ?? []) yield return slip.Record;
         foreach (var gift in career.TicketGifts ?? []) yield return gift.Receipt;
@@ -336,6 +337,7 @@ public sealed partial class CampaignSimulator
         + (career.Moves?.Any(m=>m.On==day)==true ? HouseholdMove.Hours : 0)
         + (career.Conversations?.Where(c => c.Day == day).Sum(c => c.Hours()) ?? 0)
         + career.Trips.Count(t => t.Scarf?.Repair?.Day == day) * ScarfMend.Hours
+        + (career.Programmes?.Count(m => m.On == day) ?? 0)
         + (career.ShirtTransfers?.Count(s => s.On == day) ?? 0)
         + (career.ShirtSlips?.Count(s => s.On == day) ?? 0)
         + (career.TicketGifts?.Count(g => g.On == day) ?? 0)

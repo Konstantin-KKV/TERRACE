@@ -37,6 +37,8 @@ public sealed partial class CampaignSimulator
             if (slip.Customer==player && slip.Action==ShirtAction.Purchase && !sold.Contains(slip.Piece.Serial))
                 entries.Add(new(CollectionType.Shirt,slip.Piece.Serial,slip.On,Claim:slip.Piece.Claim,
                     Ticket:slip.Ticket,Game:slip.Piece.Fixture));
+        foreach (var move in ProgrammeMove.Holdings(career.Programmes ?? []).Values)
+            entries.Add(new(CollectionType.Programme,move.Item.Serial,move.On,Game:move.Item.Fixture));
         foreach (var negative in career.Press?.Film??[])
             if (negative.Owner==player)
                 entries.Add(new(CollectionType.Photograph,negative.Id.Value,negative.Developed,

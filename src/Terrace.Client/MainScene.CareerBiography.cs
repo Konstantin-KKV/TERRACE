@@ -549,6 +549,8 @@ public partial class MainScene
         if (record.Type == SectionExchange.Evidence &&
             career.SectionFriends?.Find(e=>e.Receipt==record.Id) is { } contact)
             return ExchangeHeading(contact);
+        if (record.Type==ProgrammeMove.Evidence && career.Programmes?.Find(p=>p.Record==record.Id) is { } programme)
+            return ProgrammeHeading(programme);
         if (record.Type == TicketGift.Given && career.TicketGifts?.Find(g => g.Receipt == record.Id) is { } gift)
             return GiftHeading(gift);
         if (record.Type==HouseholdMove.Evidence && career.Moves?.Find(m=>m.Record==record.Id) is { } move)

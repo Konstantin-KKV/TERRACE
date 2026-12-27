@@ -77,7 +77,7 @@ public partial class MainScene
             if(editions.TryGetValue(id,out var edition))
                 entries.Add(new(record,StoryKind.Matches,PageTitle(edition.Joint)+" · "+CharacterName(edition.Reader),
                     Keepsake:files[edition.Page],Witness:edition));
-            else if (record.Type==NationalFollowing.Evidence || PortLoyalty.Private(record.Type) || StubAuction.Private(record.Type) || record.Type is TicketGift.Given or ShirtSlip.Checked or ShirtSlip.Bought or ShirtTransfer.Evidence or SupporterTrust.PrivatePledge or SupporterTrust.PrivateRefund or ClubFollowing.Evidence or ClubConversation.Evidence or ClubOrigin.Evidence or ClubContinuity.Evidence or ReaderResponse.Evidence or HouseholdMove.Evidence)
+            else if (record.Type==NationalFollowing.Evidence || PortLoyalty.Private(record.Type) || StubAuction.Private(record.Type) || record.Type is ProgrammeMove.Evidence or TicketGift.Given or ShirtSlip.Checked or ShirtSlip.Bought or ShirtTransfer.Evidence or SupporterTrust.PrivatePledge or SupporterTrust.PrivateRefund or ClubFollowing.Evidence or ClubConversation.Evidence or ClubOrigin.Evidence or ClubContinuity.Evidence or ReaderResponse.Evidence or HouseholdMove.Evidence)
                 entries.Add(new(record, StoryKind.Life, BiographyRecordText(record,career)));
             else if (tickets.TryGetValue(id,out var pass))
                 entries.Add(new(record, StoryKind.Matches, SectionHeading(pass,id), Hall: pass));
@@ -656,6 +656,20 @@ public partial class MainScene
                 OverviewLabel(note,ShirtVerdict(receipt.Piece.Assess(receipt.Document)),19,Burgundy);
             Link("shirt-counter","Inspect shirt","Осмотреть футболку");
         }
+        else if (entry.Event?.Type==ProgrammeMove.Evidence &&
+            career.Programmes?.Find(m=>m.Record==entry.Id) is { } issueMove)
+        {
+            PrintLine(note,LongDate(issueMove.On),ProgrammeHeading(issueMove));
+            SeasonLink(links,BiographyText("Inspect programme","Открыть программку"),"programme-original",
+                ()=>OpenProgrammeFair(issueMove.Item.Serial));
+            if (issueMove.Previous is { } priorReceipt)
+                SeasonLink(links,BiographyText("Previous receipt","Предыдущая запись"),"programme-prior",()=>OpenLifeSource(priorReceipt));
+            if (issueMove.Legacy is { } familyProof)
+            {
+                SeasonLink(links,BiographyText("Family colours","Семейная история"),"programme-family",()=>OpenLifeSource(familyProof.Origin));
+                SeasonLink(links,BiographyText("Family visit","Встреча с семьёй"),"programme-visit",()=>OpenLifeSource(familyProof.Release));
+            }
+        }
         else if (entry.Event?.Type == TicketGift.Given)
         {
             PrintLine(note, LongDate(entry.Date),entry.Heading);
@@ -871,7 +885,8 @@ public partial class MainScene
         var sale = entry.Event?.Type==ShirtTransfer.Evidence ? career.ShirtTransfers?.Find(s=>s.Receipt==entry.Id) : null;
         var shirtSlip = entry.Event?.Type is ShirtSlip.Checked or ShirtSlip.Bought
             ? career.ShirtSlips?.Find(s => s.Record == entry.Id) : null;
-        if (entry.Event?.Type is StubAuction.Opened or TicketGift.Given || shirtSlip != null || sale != null || entry.Event?.Type == SupporterTrust.PrivatePledge) hours = 1;
+        var paperMove=entry.Event?.Type==ProgrammeMove.Evidence ? career.Programmes?.Find(p=>p.Record==entry.Id) : null;
+        if (entry.Event?.Type is StubAuction.Opened or TicketGift.Given || paperMove!=null || shirtSlip != null || sale != null || entry.Event?.Type == SupporterTrust.PrivatePledge) hours = 1;
         if (entry.Sport?.Record == entry.Id) hours = entry.Sport.ReservedHours();
         if (entry.Event?.Type==NationalFollowing.Evidence) hours=NationalFollowing.Hours;
         if (entry.Event?.Type==PortLoyalty.Remembered) hours=PortLoyalty.MeetingHours;
@@ -889,7 +904,7 @@ public partial class MainScene
             SupporterTrust.PrivateRefund => _world.ClubTrust?.Ruling?.ReturnToDonor,
             _ => null
         };
-        var transaction = moveReceipt?.Payment ?? trustPayment ?? sale?.Credit ?? shirtSlip?.Debit ?? entry.Activity?.TransactionId ?? entry.Trip?.TransactionId ?? print?.Payment(career)?.Id;
+        var transaction = paperMove?.Debit ?? moveReceipt?.Payment ?? trustPayment ?? sale?.Credit ?? shirtSlip?.Debit ?? entry.Activity?.TransactionId ?? entry.Trip?.TransactionId ?? print?.Payment(career)?.Id;
         if (entry.Sport?.Record == entry.Id) transaction = entry.Sport.Charge;
         if (entry.Hall != null && entry.Contact == null) transaction = entry.Hall.Payment;
         if (entry.AwayDay is { } settledDay && settledDay.Outcome == entry.Id)

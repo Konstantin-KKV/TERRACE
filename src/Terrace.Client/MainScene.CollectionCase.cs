@@ -188,6 +188,7 @@ public partial class MainScene
                     if (entry.Kind==CollectionType.Fanzine) OpenPrintedFanzine(new(entry.Serial));
                     else OpenCaseObject(owner,entry.Serial);
                 }
+                else if (entry.Kind==CollectionType.Programme) OpenProgrammeFair(entry.Serial);
                 else if (entry.Kind==CollectionType.Photograph && entry.Game is { } game)
                 {
                     SelectReporter(_world.Career);
