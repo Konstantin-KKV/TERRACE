@@ -518,6 +518,7 @@ public partial class MainScene
                 Inspect(0,0);
             }
 
+            if(scope==HonoursScope.Members && !book.Personal) HistoryOfMembers(details,book,sheetYear.Through);
             EditorialLabel(details,owner,27,Ink);
             OverviewLabel(details,LongDate(sheetYear.From) + " — " + LongDate(sheetYear.Through),18,Burgundy);
             var compare = Columns(details);
