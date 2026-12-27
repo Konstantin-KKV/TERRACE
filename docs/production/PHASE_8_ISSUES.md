@@ -284,3 +284,4 @@ One fictional pilot has a fully signed cultural and civic print comparison. Othe
 - V295. Wages and free time in the four pilot postings are measured at the baseline household rate. New economies still require balance checks.
 - V296. Absence in the A/B control is induced by a locality change. No frequency of natural cancellations is inferred.
 - V297 · Repeated costs still concentrate cancellations in certain seasons. Fewer different crews met in the two passive careers. Recheck after changes to travel or recruitment.
+- V298 · Check the full restored campaign before closing regional version regressions. Only two simultaneously active countries were profiled. Single-country read latency varied.

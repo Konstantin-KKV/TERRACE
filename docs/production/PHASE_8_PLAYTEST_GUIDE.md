@@ -964,3 +964,7 @@ Meet one of the residents, then call before the advertised meeting. Read the wor
 ### Work on the day of a photo walk
 
 Open My Town on 1 September 2026. Compare the same notice a week later, reload and advance one day. Try meeting someone who was working. After a later trip check who was able to participate in October. Group cash must stay independent of these shifts.
+
+### Two active calendars
+
+Load the one-year Dresden samples. Switch between membership and town, advance a week and reload. Confirm the same person, previous appointments and paid visits. Switch the followed organization in group mode and check which country gets the monthly digest.

@@ -1005,3 +1005,7 @@ The registers have 169 implemented (104 scoped passes and 65 to recheck), 558 pa
 ## Through f3fbc45
 
 431 implemented (407 scoped passes and 24 to recheck), 358 partial and one blocked. Next, measure individual reads and background commitments across linked leagues. The latest full restored test report is for 7967adf.
+
+## Through f9d86b5
+
+432 implemented (408 scoped passes and 24 to recheck), 357 partial and one blocked. Verify the complete recovery of this writer and schedule. Then check leader availability, eligibility and succession under each form of governance.

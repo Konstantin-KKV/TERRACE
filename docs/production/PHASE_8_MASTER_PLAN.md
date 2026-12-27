@@ -939,3 +939,5 @@ V295 · P8-085. Pay for actual scheduled work. Two dated prior examples qualify 
 V296 · P8-074. Distinguish the prior conversation, a named prediction, the attendance register and actual follow-up.
 
 V297 · 071 uses dated work alongside existing NPC interests and ties. Character transitions and the linked simulation budget remain separate.
+
+V298 · 079 has a linked pilot profile with stable resident history and a faster advance. The ordinary writer version is restored in 00163d8.
