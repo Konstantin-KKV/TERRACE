@@ -12,6 +12,12 @@ public partial class MainScene
     {
         ClearChildren(_lineageSheet);
         _lineageSheet.Visible=false;
+        if (item?.Type is "PolicyQuestionRaised" or "PolicySettled" &&
+            _simulator.ReadMandate(GetSelectedOrganization().Id,item.Id) is { } trace)
+        {
+            ShowMandateTrail(item.Id,trace);
+            return;
+        }
         if(item?.Type is not (HarbourLease.Closed or PortRegistration.Registered or "BranchFounded" or "OrganizationSplit"
             or OrganizationLifecycle.DissolvedHistoryType or OrganizationLifecycle.RevivedHistoryType))
             return;
@@ -33,6 +39,43 @@ public partial class MainScene
             button.Name="lineage-"+link.Role.ToString().ToLowerInvariant()+"-"+link.Group.Value.ToString("N");
             button.SetMeta("group",link.Group.Value.ToString("N"));
         }
+    }
+
+    private void ShowMandateTrail(EventId source, StandMandateHistory trace)
+    {
+        _lineageSheet.Visible=true;
+        string T(string en,string ru)=>BiographyText(en,ru);
+        void Source(EventId id,string title,string key)
+        {
+            RoomLink(_lineageSheet,title,()=>OpenArchiveRecord(id)).Name="mandate-"+key;
+        }
+        Rule(_lineageSheet,Burgundy,1);
+        var route=trace.ByAgreement ? T("Leadership agreement","Соглашение о руководстве") :
+            T("Members’ ballot","Голосование участников");
+        BoldLabel(_lineageSheet,route+"   /   "+T($"Support {trace.Support} of {trace.Cast}",
+            $"Поддержка {trace.Support} из {trace.Cast}"),18,Burgundy).Name="mandate-support";
+        var rule=PolicyPositionTitle(TerraceMandate.Id,trace.Rule,string.Empty);
+        OverviewLabel(_lineageSheet,T("Adopted ","Принято ")+MatchDate(trace.Effective)+" · "+rule,17,Ink)
+            .Name="mandate-outcome";
+        if(source==trace.Motion)
+            Source(trace.Decision,T("Read the decision","Открыть решение"),"decision");
+        else Source(trace.Motion,T("Proposal of ","Вопрос от ")+MatchDate(trace.Filed),"proposal");
+        if(trace.Previous is { } prior)
+            Source(prior,T("Earlier rule","Прежнее правило"),"previous");
+        if(trace.Latest is { } print)
+        {
+            var title=print.Kind switch
+            {
+                DisplayStatement.Appeal=>T("Signed appeal","С обращением"),
+                DisplayStatement.Compromise=>T("Art after a rejected appeal","Рисунок после отказа от обращения"),
+                _=>T("Art reissued without the appeal","Повторный показ без обращения")
+            };
+            Source(print.Record,T($"Shown under this rule · {trace.Shown} · last ",
+                $"Показов по этому правилу · {trace.Shown} · последний ")+MatchDate(print.Day)+" · "+title,"display");
+        }
+        if(trace.LastPartnerRecord is { } partner)
+            Source(partner,T($"Joint agreements · {trace.Partnerships} · latest terms",
+                $"Совместные показы · договорённостей {trace.Partnerships} · последние условия"),"partner");
     }
 
     private void FollowLineage(LineageLink link)

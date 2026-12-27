@@ -3,7 +3,7 @@ using Terrace.Core;
 namespace Terrace.Simulation;
 
 public enum StandPractice { Unsettled, Neutral, IndividualHearing, Campaigning }
-public enum DisplayStatement { Appeal, Compromise }
+public enum DisplayStatement { Appeal, Compromise, Artwork }
 public sealed record PublicDisplay(DateOnly Day,EventId Record,DisplayStatement Kind);
 public sealed record StandRecord(StandPractice Practice,bool Divided,int Appeals,int Compromises,PublicDisplay? Latest);
 
@@ -37,10 +37,23 @@ public sealed partial class CampaignSimulator
             m.Fixture==display.FixtureId && m.Design==art.DesignId && m.Revision==art.Revision &&
             m.Verdict==MotifVerdict.Accepted);
         if (review?.Motion==MotifMotion.Civic) return DisplayStatement.Appeal;
-        if (review is not { Motion:MotifMotion.Programme, Previous:{ } previous }) return null;
-        return _world.MotifReviews.Any(m=>m.Owner==display.OrganizationId && m.Fixture==display.FixtureId &&
-            m.Design==art.DesignId && m.Revision==art.Revision && m.Motion==MotifMotion.Civic &&
-            m.Verdict==MotifVerdict.Rejected && m.Entry().Id==previous) ? DisplayStatement.Compromise : null;
+        if (review == null) return null;
+        if (review is { Motion:MotifMotion.Programme, Previous:{ } previous } &&
+            _world.MotifReviews.Any(m=>m.Owner==display.OrganizationId && m.Fixture==display.FixtureId &&
+                m.Design==art.DesignId && m.Revision==art.Revision && m.Motion==MotifMotion.Civic &&
+                m.Verdict==MotifVerdict.Rejected && m.Entry().Id==previous)) return DisplayStatement.Compromise;
+
+        // A later public edition of the same work can drop its appeal without a
+        // defeated vote. Unrelated flags, a private revision or a paid order
+        // cannot undo what spectators saw. No compromise bonus is earned.
+        if (!_world.MotifReviews.Any(m=>m.Owner==display.OrganizationId && m.Design==art.DesignId &&
+            m.Motion==MotifMotion.Civic && m.Verdict==MotifVerdict.Accepted)) return null;
+        return _world.Choreographies.Any(c=>c.OrganizationId==display.OrganizationId &&
+            c.Design?.DesignId==art.DesignId && c.Outcome is {Result:ChoreographyResult.Complete,
+                OrganizerParticipants.Count:>0} earlier && earlier.ResolvedOn < display.Outcome.ResolvedOn &&
+            _world.MotifReviews.Any(m=>m.Owner==c.OrganizationId && m.Design==art.DesignId &&
+                m.Revision==c.Design.Revision && m.Fixture==c.FixtureId && m.Motion==MotifMotion.Civic &&
+                m.Verdict==MotifVerdict.Accepted)) ? DisplayStatement.Artwork : null;
     }
 
     private IEnumerable<PublicDisplay> RecentDisplays(OrganizationId owner)
@@ -78,7 +91,7 @@ public sealed partial class CampaignSimulator
     // response to each kind of joint work per year, not a reward per banner.
     private void ReconcileDisplayCrew(Choreography display)
     {
-        if (DisplayedPosition(display) is not { } kind ||
+        if (DisplayedPosition(display) is not { } kind || kind==DisplayStatement.Artwork ||
             RecentDisplays(display.OrganizationId).Any(d=>d.Kind==kind &&
                 d.Record!=display.Outcome!.HistoryId)) return;
         var members=VotingMembers(GetOrganization(display.OrganizationId)).ToHashSet();

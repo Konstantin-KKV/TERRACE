@@ -27,7 +27,12 @@ public partial class MainScene
             BoldLabel(sheet,line,17,Ink).Name="stand-practice";
             OverviewLabel(sheet,T($"Shown in 365 days · appeals {practice.Appeals} · compromises {practice.Compromises}",
                 $"За 365 дней на трибуне · обращений {practice.Appeals} · компромиссов {practice.Compromises}"),17,Ink).Name="stand-displays";
-            var title=last.Kind==DisplayStatement.Appeal ? T("Signed appeal","С обращением") : T("Artwork alone","Только рисунок");
+            var title=last.Kind switch
+            {
+                DisplayStatement.Appeal=>T("Signed appeal","С обращением"),
+                DisplayStatement.Artwork=>T("Reissued without the appeal","Повторный показ без обращения"),
+                _=>T("Artwork alone","Только рисунок")
+            };
             RoomLink(sheet,MatchDate(last.Day)+" · "+title,()=>OpenArchiveRecord(last.Record)).Name="stand-display-source";
         }
         foreach(var topic in System.Enum.GetValues<CivicTopic>())
