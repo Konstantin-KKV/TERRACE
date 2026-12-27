@@ -6,7 +6,7 @@ public enum HonoursScope { Local, National, International, Members }
 public enum Distinction
 {
     Voices, Display, Community, Sport, Travel, Service, Creator, Archive, Editor,
-    SmallCrew, LargeCrew, Revival, Exchange
+    SmallCrew, LargeCrew, Revival, Exchange, TargetCup, TravelStories
 }
 
 public enum AnnualRole { Artwork, Cup, Organizer, Coach, Donor }
@@ -260,6 +260,27 @@ public sealed class SupporterYearbook
                 Valid(exchange.HistoryId,exchange.On,"InternationalProgramResolved",agreement.Id.Value,true))
                 PublicProject(agreement.OrganizerId,Distinction.Exchange,
                     new(exchange.HistoryId,exchange.On,"",agreement.FixtureId),exchange.Participants);
+        foreach (var programme in world.InternationalPrograms)
+        {
+            if (programme.PartnerId is not { } other || programme.Outcome is not { } attended ||
+                programme.Festival is not { Result:{ State:FestivalState.Held } result } meeting ||
+                !Valid(result.Record,attended.On,SupporterFestival.Finished,programme.FixtureId.Value,true) ||
+                result.Hosts.Length==0 || result.Guests.Length==0) continue;
+            bool shooting = meeting.Kind==FestivalKind.TargetCup;
+            void Entry(OrganizationId team, CharacterId[] people,int points)
+            {
+                // Three attempts per player in a pair. The story table instead
+                // measures distinct past grounds per speaker, never crowd size.
+                int quality = shooting ? points : 100*(points-people.Length)/people.Length;
+                var proof=new Citation(result.Record,attended.On,"",programme.FixtureId,Quality:quality,Crew:people.Length);
+                if (quality>0) Credit(team,shooting ? Distinction.TargetCup : Distinction.TravelStories,proof);
+                if (owner==team || career!=null && proof.Day>=_from && people.Contains(career.CharacterId))
+                    At(proof.Day).Projects++;
+                foreach (var person in people) Credit(team,Distinction.Service,proof with {Quality=null,Crew=null},person);
+            }
+            Entry(programme.OrganizerId,result.Hosts,result.Home);
+            Entry(other,result.Guests,result.Away);
+        }
         foreach (var project in world.CommunityEvents)
             if (project.Outcome is { Result: CommunityEventResult.Completed } o &&
                 Valid(o.HistoryId,o.Date,"CommunityEventResolved",project.Id.Value,true))
@@ -478,7 +499,7 @@ public sealed class SupporterYearbook
                         var merit = field.Key switch
                         {
                             Distinction.Sport => 5 - proof[0].Place!.Value,
-                            Distinction.SmallCrew or Distinction.LargeCrew => proof[0].Quality!.Value,
+                            Distinction.SmallCrew or Distinction.LargeCrew or Distinction.TargetCup or Distinction.TravelStories => proof[0].Quality!.Value,
                             _ => proof.Select(p => p.Day).Distinct().Count()
                         };
                         return new Nomination(field.Key,group.Key.Group,group.Key.Person,merit,proof,false,

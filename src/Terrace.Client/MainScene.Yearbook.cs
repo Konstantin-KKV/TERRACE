@@ -13,6 +13,8 @@ public partial class MainScene
         Distinction.SmallCrew => BiographyText("Design · 1–2 holders","Эскиз · 1–2 участника"),
         Distinction.LargeCrew => BiographyText("Design · 3+ holders","Эскиз · от 3 участников"),
         Distinction.Revival => BiographyText("Songs brought back","Возвращённые песни"),
+        Distinction.TargetCup => BiographyText("Target cup","Кубок точности"),
+        Distinction.TravelStories => BiographyText("Grounds remembered","Истории стадионов"),
         Distinction.Exchange => BiographyText("Exchanges attended","Участие в обменах"),
         Distinction.Display => BiographyText("Complete displays","Полные перформансы"),
         Distinction.Community => BiographyText("Community projects","Общие дела"),
@@ -33,6 +35,11 @@ public partial class MainScene
             return LayoutName(display.LayoutId,display.LayoutLabel);
         if (_world.CommunityEvents.Find(c => c.Outcome?.HistoryId == item.Source) is { } e &&
             e.Name == CommunityEventCatalog.Find(e.Kind).Name) return CommunityEventName(e.Kind);
+        if (_world.InternationalPrograms.FirstOrDefault(p=>p.Festival?.Result?.Record==item.Source) is { } festival)
+        {
+            var venue=_world.VenueOf(_world.Fixtures.Single(f=>f.Id==festival.FixtureId));
+            return venue.Item1+"   /   "+venue.Item2;
+        }
         return item.Title;
     }
 
@@ -287,6 +294,7 @@ public partial class MainScene
                     var status = row.Awarded ? BiographyText("Winner","Лауреат") : BiographyText("Nominee","Номинант");
                     var line = $"{status}   /   {AwardTitle(row.Category)}   ·   {name}";
                     int ordinal = index.AddItem(line);
+                    index.SetItemMetadata(ordinal,row.Category.ToString());
                     index.SetItemTooltip(ordinal,line);
                 }
                 var exhibit = ColumnBody(stage);
@@ -304,11 +312,18 @@ public partial class MainScene
                     var score = AnnualDrawing(exhibit,book,proof);
                     var metric = candidate.Category switch
                     {
+                        Distinction.TargetCup => BiographyText($"Best round · {candidate.Merit} of 6",$"Лучший раунд · {candidate.Merit} из 6"),
+                        Distinction.TravelStories => BiographyText($"Past grounds per speaker · {candidate.Merit}%",$"Стадионы на рассказчика · {candidate.Merit}%"),
                         Distinction.Sport => BiographyText($"Best place · {5 - candidate.Merit} of 4",$"Лучшее место · {5 - candidate.Merit} из 4"),
                         Distinction.SmallCrew or Distinction.LargeCrew => BiographyText($"Best quality · {candidate.Merit}/100",$"Лучшее качество · {candidate.Merit}/100"),
                         _ => BiographyText($"Distinct days · {candidate.Merit}",$"Дней участия · {candidate.Merit}")
                     };
-                    if (proof.Quality is { } quality)
+                    if (candidate.Category is Distinction.TargetCup or Distinction.TravelStories)
+                        OverviewLabel(score,candidate.Category==Distinction.TargetCup
+                            ? BiographyText($"Hits · {proof.Quality} of 6 · two players",$"Попадания · {proof.Quality} из 6 · два участника")
+                            : BiographyText($"Distinct past grounds per speaker · {proof.Quality}% · {proof.Crew} speakers",
+                                $"Разные стадионы на рассказчика · {proof.Quality}% · участников {proof.Crew}"),17,Ink);
+                    else if (proof.Quality is { } quality)
                         OverviewLabel(score,(candidate.Evidence.Count > 1 ?
                             BiographyText($"On display · {quality}/100   /   ",$"На трибуне · {quality}/100   /   ") : "") +
                             BiographyText($"Required crew · {proof.Crew}",$"Требовалось участников · {proof.Crew}"),17,Ink);

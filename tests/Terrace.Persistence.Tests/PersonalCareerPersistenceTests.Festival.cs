@@ -111,6 +111,38 @@ public sealed partial class PersonalCareerPersistenceTests
         Assert.Empty(world.Memories.Where(m=>m.HistoricalEventId==meeting.Result.Record));
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void Festival_awards_need_the_completed_pair_and_closed_year(bool attend)
+    {
+        var (world,sim,trip,day)=FestivalStart(FestivalKind.TargetCup);
+        var partner=trip.PartnerId!.Value;
+        sim.ConfirmMatchdayPlan(partner,trip.FixtureId,MatchdayPlanCatalog.HomeBanner);
+        sim.AnswerFestival(trip.FixtureId,attend);
+        world.SelectOrganization(trip.OrganizerId);
+        sim.AdvanceTo(day);
+        var game=world.InternationalPrograms.Single(p=>p.Id==trip.Id).Festival!.Result!;
+        var early=SupporterYearbook.ForGroup(world,trip.OrganizerId);
+        var field=early.Edition(day.Year,HonoursScope.International).Where(n=>n.Category==Distinction.TargetCup).ToArray();
+        Assert.Equal(attend ? 2 : 0,field.Length);
+        Assert.All(field,n=>
+        {
+            Assert.False(n.Awarded);
+            Assert.Null(n.Contributor);
+            Assert.Equal(game.Record,Assert.Single(n.Evidence).Source);
+            Assert.Equal(n.Group==partner ? game.Away : game.Home,n.Merit);
+        });
+        sim.AdvanceTo(new DateOnly(day.Year+1,1,1));
+        var after=SupporterYearbook.ForGroup(CivicSave(world),trip.OrganizerId);
+        foreach (var scope in new[] { HonoursScope.Local, HonoursScope.National, HonoursScope.International })
+        {
+            var awards=after.Edition(day.Year,scope).Where(n=>n.Category==Distinction.TargetCup).ToArray();
+            Assert.Equal(attend ? scope==HonoursScope.International ? 2 : 1 : 0,awards.Length);
+            Assert.All(awards,n=>Assert.Equal(n.Merit==awards.Max(a=>a.Merit),n.Awarded));
+        }
+    }
+
     [Fact]
     public void Festival_no_travel_booking_does_not_create_visitors_and_receipts_reject_edits()
     {

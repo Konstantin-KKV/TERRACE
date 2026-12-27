@@ -234,6 +234,29 @@ func festival(program: Dictionary) -> void:
     if not check(source!=null and str(source.get_meta("history_id",""))==str(outcome.Record.Value).replace("-",""),
         "Festival result lost its source"):return
     if not await capture("meet-04-history.png"):return
+    if cup:
+        if not press_named("nav-records") or not press_named("read-honours") or not press_named("honours-International"):return
+        for i in 4:await process_frame
+        var entries := current_scene.find_child("honours-index",true,false) as ItemList
+        if not check(entries!=null,"Missing international register"):return
+        var nominations := 0
+        for i in entries.item_count:
+            if str(entries.get_item_metadata(i))=="TargetCup":
+                if not check(entries.get_item_text(i).contains("Номинант" if russian else "Nominee"),
+                        "Cup awarded before calendar close"):return
+                entries.select(i)
+                entries.item_selected.emit(i)
+                nominations += 1
+        if not check(nominations==(0 if decline else 2),"Missing cross-border cup nominations"):return
+        if not decline:
+            if not await capture("meet-05-honours.png"):return
+            var link := current_scene.find_child("honours-record",true,false)
+            if not check(link!=null and str(link.get_meta("source"))==str(outcome.Record.Value),"Wrong award citation"):return
+            if not press_named("honours-record"):return
+            for i in 4:await process_frame
+            var original := current_scene.find_child("archive-open-document",true,false)
+            if not check(original!=null and str(original.get_meta("history_id",""))==str(outcome.Record.Value).replace("-",""),
+                    "Wrong award archive page"):return
     print("GODOT FESTIVAL PASS ",root.size," cup=",cup," declined=",decline," fee=",fee," sides=",outcome.Hosts.size(),"/",outcome.Guests.size()," scores=",outcome.Home,"/",outcome.Away)
     quit()
 
