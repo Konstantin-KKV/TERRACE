@@ -923,3 +923,5 @@ V287 · P8-425/431 independent proposals between local supporters, changing host
 V288 · P8-432 private calls and group-limited recognition after resignation. Preserve the service record and old conversations across a primary club change.
 
 V289 · P8-429 earned differences between organizers. Check both the reserve-constrained incumbent and an affordable alternative, using two actual hosting histories.
+
+V290 · P8-073, 075–076, 086 and 088 map the active invitation, omission and later reply back to verified contacts. Corrected editor attribution in the timeline.

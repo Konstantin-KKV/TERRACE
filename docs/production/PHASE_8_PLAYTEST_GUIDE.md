@@ -932,3 +932,7 @@ On Work and match compare a former teammate who met you twice, a colleague who r
 ### Returning hosts
 
 Open Workshop and the programme in the January 2036 fixture. Compare the host named for an evening of stories with the proposed organizer of the food drive or cup. Pay once, reload the pending booking, advance a week and check both the collectible and the original transaction. Inactive hosts cannot earn joint credit.
+
+### What changed between us?
+
+In My path open a co-edited issue, then Our history. Check the editor and each source. Compare neutral and unknown cases. Reading must never generate a meeting or reveal the other side’s hidden trust.

@@ -382,3 +382,4 @@ This history records exact implementation revisions in subsequent evidence commi
 | c96e4d7 | [Outings](../qa/PHASE_8_CITY_OUTINGS.md) | 150 focused, four native, 50-year passive campaigns at 2026 and 99 |
 | cdab653 | [Former contacts](../qa/PHASE_8_LEAVING_CONTACTS.md) | 245 focused, eight native and ordered same-day Northport changes |
 | 88d5133 | [Returning hosts](../qa/PHASE_8_PROGRAMME_RETURN.md) | 133 focused, six native and two ordinary vs funded pairs |
+| 6558f37 | [Known facts](../qa/PHASE_8_CONTACT_EVIDENCE.md) | 185 focused, four native, matched invitation and actual follow-up |

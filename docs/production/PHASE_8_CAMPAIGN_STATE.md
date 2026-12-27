@@ -973,3 +973,7 @@ The registers have 169 implemented (104 scoped passes and 65 to recheck), 558 pa
 ## Through 88d5133
 
 418 implemented (393 scoped passes and 25 to recheck), 371 partial and one blocked. P8-421 through P8-445 have scoped implementation evidence. Reconcile cross-cutting individual agency against the same live decisions.
+
+## Through 6558f37
+
+423 implemented (398 scoped passes and 25 to recheck), 366 partial and one blocked. Next, connect validated supporter starts to the existing employment, aim and personal identity application.
