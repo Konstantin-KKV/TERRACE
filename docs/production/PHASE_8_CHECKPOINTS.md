@@ -357,3 +357,4 @@ This history records exact implementation revisions in subsequent evidence commi
 | 23f6c4f | [Earlier homes](../qa/PHASE_8_FORMER_HOMES.md) | 83 focused cases and four native routes |
 | b02f706 | [Career entry](../qa/PHASE_8_APPLICATION.md) | 95 selected tests plus eight native runs |
 | 88574c4 | [Credit for work](../qa/PHASE_8_PERSONAL_CREDIT.md) | 75 focused cases, independent shifts, teaching and three witnessed memory paths per language |
+| aba06aa | [One life](../qa/PHASE_8_ONE_LIFE.md) | 2 × 50 years, 10 exact reloads, changed-record probes, 23 focused cases, 4 veteran profiles |

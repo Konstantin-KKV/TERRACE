@@ -832,3 +832,7 @@ Choose a supporter and open Personal details and first goal. Leave the form clos
 ### Read the evidence for standing
 
 Volunteer on four different days without taking office. Open My Story, expand recognition, pick the oldest shift and open its original entry. Check that the annual cap still allows inspecting every shift. Visit a match and connect a scrapbook entry to its dated witness.
+
+### Follow two versions of one life
+
+Compare the two handover routes. Inspect age, club, name and photograph in the opening and closing entries. Check the first trainees and the actual successor. Save a week later and reopen. A private profile change should have no impact on the seasonal organization ledger.

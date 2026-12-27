@@ -873,3 +873,5 @@ V262 · P8-368 prior residence and family background now coexist with in-world m
 V263 · P8-366 integrated into the original entry path. Continue P8-375/376 with precise supporting work, independent of office.
 
 V264 · P8-375/376 passed. Follow life changes across a 50-year career.
+
+V265 · P8-378/380 passed. Proceed to P8-381–394 using existing press, creative rights and stock systems.
