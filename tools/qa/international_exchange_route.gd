@@ -334,6 +334,31 @@ func festival(program: Dictionary) -> void:
         if not check(stamp!=null and stamp.is_visible_in_tree() and str(stamp.get_meta("fixture_id",""))==str(program.FixtureId),
                 "Private print credit did not lead to the exact passport stamp"):return
         if not await capture("meet-07-passport.png"):return
+        if OS.get_cmdline_user_args().has("--letter"):
+            if not press_named("campaign-advance-day") or not press_named("read-annual"):return
+            for i in 4:await process_frame
+            var teach := OS.get_cmdline_user_args().has("--teach")
+            var key := "printer-Teach" if teach else "printer-Learn"
+            var decision := current_scene.find_child(key,true,false) as Button
+            if not await capture("meet-08-invitation.png"):return
+            if not check(decision!=null and decision.is_visible_in_tree() and root.get_visible_rect().encloses(decision.get_global_rect()),
+                "Print correspondence not visible after the match"):return
+            var baseline := save_state()
+            if not press_named(key):return
+            var sent := save_state()
+            var career: Dictionary = sent.PersonalCareer
+            if not check(sent.FormatVersion==200 and career.PrintLetters.size()==1 and
+                career.Activities.size()==baseline.PersonalCareer.Activities.size()+1 and
+                career.Activities.back().Hours==3 and career.Health==baseline.PersonalCareer.Health-6 and
+                career.PrintLetters[0].Contest.Value==outcome.Record.Value and
+                career.PrintLetters[0].Reply==int(teach),"Wrong time, cost or credit for the letter"):return
+            if not press("Load","Загрузить") or not press_named("read-annual"):return
+            for i in 4:await process_frame
+            var line := current_scene.find_child("printer-sent",true,false)
+            if not check(line!=null and str(line.get_meta("source"))==str(career.PrintLetters[0].Record.Value) and
+                current_scene.find_child(key,true,false)==null,"No receipt after reload or the shift can be repeated"):return
+            if not await capture("meet-09-exchanged.png"):return
+            print("GODOT PRINT LETTER PASS ",root.size," teach=",teach," hours=3 health=6")
         print("GODOT PRINTER PASS ",root.size," author=Aida credit=1 stamp=1")
     print("GODOT FESTIVAL PASS ",root.size," category=",category," declined=",decline," fee=",fee," sides=",outcome.Hosts.size(),"/",outcome.Guests.size()," scores=",outcome.Home,"/",outcome.Away)
     quit()

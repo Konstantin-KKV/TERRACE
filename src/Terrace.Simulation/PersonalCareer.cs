@@ -398,6 +398,8 @@ public sealed partial class CampaignSimulator
         return null;
     }
 
+    private int WorkshopShiftHealth() => CareerPractice().HasWorkshopRoutine ? 3 : 6;
+
     public void DoPersonalActivity(PersonalActionKind kind) => DoPersonalActivity(kind, null);
 
     public void StudyMatchReport(int number, CityId venue)
@@ -410,7 +412,7 @@ public sealed partial class CampaignSimulator
         DoPersonalActivity(PersonalActionKind.Study, sheet);
     }
 
-    private void DoPersonalActivity(PersonalActionKind kind, BookMatch? sheet)
+    private void DoPersonalActivity(PersonalActionKind kind, BookMatch? sheet,EventId? press=null)
     {
         var career = ActiveCareer();
         if (PersonalActivityUnavailableReason(kind) is { } reason) throw new InvalidOperationException(reason);
@@ -434,10 +436,11 @@ public sealed partial class CampaignSimulator
                     GetCharacter(career.CharacterId).Skills.Add(CharacterSkill.Logistics);
                 break;
             case PersonalActionKind.Volunteer:
-                career.Health = Math.Max(0, career.Health - (CareerPractice().HasWorkshopRoutine ? 3 : 6));
+                career.Health = Math.Max(0, career.Health - WorkshopShiftHealth());
                 break;
         }
         var references = payment is { } id ? new[] { career.CharacterId.Value, id } : new[] { career.CharacterId.Value };
+        if (press is { } source) references=[career.CharacterId.Value,source.Value];
         if (sheet != null) references = sheet.Links(career.CharacterId, payment!.Value, Matchbook.First).ToArray();
         var history = AddPersonalHistory("PersonalActivity", $"{Name(career.CharacterId)}: {ActivityLabel(kind)} ({hours} hours).", references);
         career.Activities.Add(new PersonalActivity(kind, _world.CurrentDate, hours, history.Id, payment) { ReportNumber = sheet?.Number });

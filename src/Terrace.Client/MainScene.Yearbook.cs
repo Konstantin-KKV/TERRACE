@@ -117,6 +117,7 @@ public partial class MainScene
             {
                 var contest=_world.InternationalPrograms.Single(p=>p.Festival?.Result?.Record==e.Source);
                 FestivalEntryPrint(proof,contest,e.Entrant==contest.OrganizerId,16);
+                PrinterCorrespondence(proof,e);
                 if (_simulator.HasAttended(_world.Career.CharacterId,contest.FixtureId))
                 {
                     var stamp=SeasonLink(proof,BiographyText("My stamp","Мой штамп"),"honours-print-source",()=>
@@ -144,6 +145,53 @@ public partial class MainScene
         }
         selector.ItemSelected += i => Show((int)i);
         Show(0);
+    }
+
+    private void PrinterCorrespondence(Container page,AnnualCredit entry)
+    {
+        string T(string en,string ru)=>BiographyText(en,ru);
+        if (_world.Career.PrintLetters?.SingleOrDefault(l=>l.Contest==entry.Source) is { } reply)
+        {
+            var learned=reply.Reply==PrintReply.Learn;
+            var caption=learned ? T("Practised their cut","Освоили чужой рисунок") : T("Shared your cut","Поделились рисунком");
+            var receipt=BoldLabel(page,caption+" · "+CharacterName(reply.Contact)+" · "+MatchDate(reply.On),17,Burgundy);
+            receipt.Name="printer-sent";
+            receipt.SetMeta("source",reply.Record.Value.ToString());
+            OverviewLabel(page,learned ? T("One day of practice counts toward your next print for a year.",
+                "В течение года у вас есть день практики для следующего конкурса.") :
+                T("Your partner gained practice and has more trust in you.",
+                    "У партнёра появился день практики и выросло доверие к вам."),16,Ink);
+            return;
+        }
+        if (_simulator.PrintCorrespondent(entry.Source) is not { } offer) return;
+        var until=MatchDate(offer.Deadline);
+        var title=offer.Delay==PressDelay.Declined ? T("Workshop","Мастерская") : CharacterName(offer.Contact);
+        BoldLabel(page,title+T(" · reply by "," · ответ до ")+until,17,Burgundy).Name="printer-offer";
+        if (offer.Delay is { } reason)
+        {
+            OverviewLabel(page,reason switch
+            {
+                PressDelay.Tomorrow=>T("From tomorrow you can swap printing notes.","С завтрашнего дня можно обменяться приёмами печати."),
+                PressDelay.Declined=>T("The other printer declined.","Второй автор отказался."),
+                PressDelay.Unavailable=>T("One of you is occupied today.","Сегодня один из вас занят."),
+                PressDelay.Duplicated=>T("You already worked a shift today.","Сегодня вы уже отработали смену."),
+                PressDelay.Rest=>T("Rest before taking another shift.","Сначала отдохните."),
+                _=>T("You need three free hours.","Нужны три свободных часа.")
+            },16,Ink).Name="printer-delay";
+            return;
+        }
+        OverviewLabel(page,T($"One workshop shift · {offer.Hours} h · −{offer.Health} health. The learner gains practice for a year. Teaching builds more trust.",
+            $"Одна смена · {offer.Hours} ч · −{offer.Health} здоровья. Ученику засчитают день практики на год. Наставнику станут больше доверять."),16,Ink);
+        foreach (var choice in Enum.GetValues<PrintReply>())
+        {
+            var label=choice==PrintReply.Learn ? T("Learn their cut","Разобрать чужой рисунок") :
+                T("Send your working notes","Отправить свою инструкцию");
+            RoomLink(page,label,()=>RunCareerAction(()=>
+            {
+                _simulator.ReplyToPrinter(offer,choice);
+                return label+" · "+CharacterName(offer.Contact);
+            },"honours-print-source")).Name="printer-"+choice;
+        }
     }
 
     private void AnnualHallPrints(Container page,SupporterYearbook book,int year)

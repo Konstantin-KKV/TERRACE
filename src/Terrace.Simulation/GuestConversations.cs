@@ -109,24 +109,25 @@ public sealed partial class CampaignSimulator
             account = $"Compared memories of {visit.Mine.Ground} with {Name(guest)}.";
         }
 
-        void Recognize(CharacterId from, CharacterId to, int trustChange, int affinityChange)
-        {
-            var index = _world.Relationships.FindIndex(r => r.From == from && r.To == to);
-            if (index >= 0)
-                _world.Relationships[index] = _world.Relationships[index].WithDelta(trustChange, affinityChange);
-            else
-            {
-                var old = _world.SupporterBackgrounds.SelectMany(b => b.Ties).FirstOrDefault(t => t.From == from && t.To == to);
-                _world.Relationships.Add(new Relationship(from, to, old?.Trust ?? 0, old?.Affinity ?? 0, true)
-                    .WithDelta(trustChange, affinityChange));
-            }
-        }
-        Recognize(actor, guest, 0, 0);
-        Recognize(guest, actor, trust, affinity);
+        RecognizeCorrespondent(actor, guest, 0, 0);
+        RecognizeCorrespondent(guest, actor, trust, affinity);
         _world.History.Add(new HistoricalEvent(id, today, GuestConversation.Evidence, account, visit.References())
             { RestrictedTo = [], Provenance = DataProvenance.Simulated });
         career.Commitments.Add(new(CareerCommitmentKind.MeetSupporter, today, GuestConversation.Hours, id, group,
             guest, visit.Mine.FixtureId.Value));
         return account;
+    }
+
+    private void RecognizeCorrespondent(CharacterId from, CharacterId to, int trustChange, int affinityChange)
+    {
+        var index = _world.Relationships.FindIndex(r => r.From == from && r.To == to);
+        if (index >= 0)
+            _world.Relationships[index] = _world.Relationships[index].WithDelta(trustChange, affinityChange);
+        else
+        {
+            var old = _world.SupporterBackgrounds.SelectMany(b => b.Ties).FirstOrDefault(t => t.From == from && t.To == to);
+            _world.Relationships.Add(new Relationship(from, to, old?.Trust ?? 0, old?.Affinity ?? 0, true)
+                .WithDelta(trustChange, affinityChange));
+        }
     }
 }

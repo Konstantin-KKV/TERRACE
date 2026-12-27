@@ -451,6 +451,9 @@ public sealed class SupporterYearbook
                 }
             foreach (var duty in career.Duties ?? [])
                 if (events.ContainsKey(duty.Record)) At(duty.Day).Duties++;
+            foreach (var letter in career.PrintLetters ?? [])
+                if (Private(letter.Record,letter.On,PressLetter.Evidence,letter.References(career.CharacterId)))
+                    At(letter.On).Contacts++;
             foreach (var c in career.Commitments)
                 if (c.Counterpart != null && events.ContainsKey(c.RecordId)) At(c.On).Contacts++;
         }

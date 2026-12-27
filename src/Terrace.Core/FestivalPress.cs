@@ -62,6 +62,17 @@ public static class FestivalPress
                 project.Outcome is { Result:ChoreographyResult.Complete } shown && Recent(shown.ResolvedOn))
                 dates.Add((shown.ResolvedOn,shown.HistoryId,
                     project.OrganizationId==group ? shown.OrganizerParticipants : shown.PartnerParticipants));
+        // A later volunteer lesson can build on a previous public print.
+        // Only that earlier public contest is cited, never the private letter.
+        if (world.Career is { PrintLetters:{ } mail } career)
+            foreach (var reply in mail.Where(r=>Recent(r.On)))
+            {
+                var student=reply.Student(career.CharacterId);
+                if (world.InternationalPrograms.Any(p=>p.FixtureId==reply.Fixture &&
+                    p.Festival?.Result is { } result && (p.OrganizerId==group && result.Hosts.Contains(student) ||
+                    p.PartnerId==group && result.Guests.Contains(student))))
+                    dates.Add((reply.On,reply.Contest,[student]));
+            }
         var days=dates.OrderByDescending(date=>date.Day).ThenBy(date=>date.Source.Value).ToArray();
         // One person can compete. A large roster cannot pool practice or turn a
         // paid but unstaffed meeting into an experienced printer.
