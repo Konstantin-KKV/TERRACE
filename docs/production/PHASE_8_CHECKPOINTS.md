@@ -410,3 +410,4 @@ This history records exact implementation revisions in subsequent evidence commi
 | f25686a | [League copies](../qa/PHASE_8_LEAGUE_COPIES.md) | 19 related, four native, three sample files |
 | cff9847 | [Local newspaper](../qa/PHASE_8_AUTHORED_PAPER.md) | 22 related, six native, two editor positions |
 | 4b526cf | [World settings](../qa/PHASE_8_WORLD_CHOICES.md) | 425 simulation and 29 targeted, four native, five rule profiles and a control |
+| 887084f | [Book permissions](../qa/PHASE_8_AFFILIATION_SHARING.md) | Five focused persistence cases and six native scenarios |

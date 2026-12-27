@@ -1085,3 +1085,7 @@ The registers have 169 implemented (104 scoped passes and 65 to recheck), 558 pa
 ## Through 4b526cf
 
 462 implemented (439 scoped passes and 23 to recheck), 327 partial and one blocked. Next audit evidence and knowledge boundaries in the existing identity model.
+
+## Through 887084f
+
+463 implemented (440 scoped passes and 23 to recheck), 326 partial and one blocked. Next, preserve effective dates without silently archiving private details.

@@ -1044,3 +1044,7 @@ Set both titles and choose the artist of a numbered end. Complete a round and re
 ### V317 · Same opening, different campaign
 
 Test identical starts with intake and automatic bookings on and off. Compare 2026, 2027 and 2028 with a two-season gathering interval. Check that the player can still buy a place, the result settles on time and the next season opens.
+
+### Choosing what the group can read
+
+Enter two citizenships in Profile and signature and two cultures in In my own words. Open Visibility, mark one of each and apply. Save and reload, compare My views with the book, revoke both, save and reload again. All original terms should remain editable in private.

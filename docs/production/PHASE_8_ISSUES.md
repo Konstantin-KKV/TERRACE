@@ -304,3 +304,4 @@ One fictional pilot has a fully signed cultural and civic print comparison. Othe
 - V315 · A duplicate country number is rejected. Adding to a live save is outside the editor's scope. World edition and stored game format are different versions.
 - V316 · The first local paper follows the founding editor. It has no fabricated interview text or inferred members.
 - V317 · Cadence governs proposals. A permitted date still depends on financial and staffing eligibility. The switch for automatic bookings applies only to routine NPC match plans.
+- V318 · Earlier blanket permissions remain a supported legacy form. Current grants are separate from testimony, history and private political preferences.
