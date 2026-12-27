@@ -184,7 +184,7 @@ public sealed partial class CampaignSimulator
         !_world.RequiresIdentification(fixture, member) && !BoycottsFixture(organization, fixture, member);
 
     private bool AvailableBeforeGate(Organization organization,Fixture fixture,CharacterId member) =>
-        _world.TakesGroupPlace(organization.Id,member) &&
+        _world.TakesGroupPlace(organization.Id,member) && !WaitingForReturn(organization,fixture,member) &&
         (fixture.Kind != FootballFixtureKind.InternationalClubFriendly || !_world.ClubCompetitionSuspended(organization.ClubId, fixture.Date))
         && !(_world.Career is { } actor && actor.CharacterId==member && actor.SocietyDay(fixture.Date)!=null)
         && !(_world.Career is { } fan && fan.CharacterId == member && SideTicketDay(fan,fixture.Date));
@@ -264,6 +264,7 @@ public sealed partial class CampaignSimulator
                 var history = AddHistory(fixture.Date, "BoycottResolved",
                     $"{participation.Length} supporters of {organization.Name} stayed away in protest (influence {influence}). {response} Administration standing: {standing:+0;-0}.",
                     policy.Id.Value, organization.Id.Value, fixture.Id.Value);
+                AddMemories(participation,history,$"I stayed away from the home game on {fixture.Date:yyyy-MM-dd} over Fan ID.",3,true);
                 policy.Boycotts[index] = vote with { Result = new BoycottResult(participation, influence, success, standing, history.Id) };
             }
         }

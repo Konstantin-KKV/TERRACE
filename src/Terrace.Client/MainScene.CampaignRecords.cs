@@ -1038,6 +1038,8 @@ public partial class MainScene
         PrintResidency.Began or PrintResidency.Stayed or PrintResidency.Left => PrintStayTitle(type),
         MillhavenArchive.Evidence => BiographyText("Reading room application","Заявка в читальню"),
         YearbookImprint.Evidence => BiographyText("Yearbook vote","Голосование по ежегоднику"),
+        "BoycottResolved" => BiographyText("Attendance boycott","Итоги бойкота"),
+        "BoycottVote" => BiographyText("Boycott vote","Голосование о бойкоте"),
         ArchiveVisit.Invite or ArchiveVisit.Decision or ArchiveVisit.Report=>BiographyText("Archive exchange","Встреча архивистов"),
         ArchiveLetter.Evidence => BiographyText("Reading room letters","Письма из читальни"),
         MillhavenLetter.Evidence => BiographyText("A letter from Millhaven","Письмо из Миллхейвена"),
@@ -1278,6 +1280,8 @@ public partial class MainScene
                 "Лив Хальм подала заявку, чтобы изучить рассказ Эрика Вейла о переезде из Нортпорта в Миллхейвен.");
         if(entry.Type==YearbookImprint.Evidence && _world.Imprints.FirstOrDefault(e=>e.Entry().Id==entry.Id) is { } imprintVote)
             return EditionLine(imprintVote);
+        if (entry.Type is "BoycottResolved" or "BoycottVote" && ProtestRecord(entry.Id) is {Length:>0} protestText)
+            return protestText;
         if(entry.Type is ArchiveVisit.Invite or ArchiveVisit.Decision or ArchiveVisit.Report &&
             _world.History.FirstOrDefault(e=>e.Id==entry.Id) is {} readingProof &&
             _world.ArchiveVisits.Find(v=>readingProof.RelatedEntityIds.Contains(v.Night.Value)) is {} travel)

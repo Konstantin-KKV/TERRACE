@@ -85,6 +85,7 @@ public partial class MainScene
     private void AccessNotice(VBoxContainer notice, ClubTransition policy, OrganizationId id)
     {
         BuildPaidAccessNotice(notice,id);
+        BuildStandReturn(notice,id);
         if (policy.AccessReviews?.LastOrDefault() is not { } hearing) return;
         Rule(notice, Ink, 2);
         var marker = BoldLabel(notice, BiographyText("ASSOCIATION   /   FICTIONAL SCENARIO", "АССОЦИАЦИЯ   /   ИГРОВОЙ СЦЕНАРИЙ"),

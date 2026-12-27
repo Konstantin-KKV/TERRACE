@@ -141,6 +141,7 @@ public partial class MainScene
                 return BiographyText($"{count} Fan ID registrations approved.", $"Оформлено паспортов болельщика · {count}.");
             }));
         credentials.Name = "trust-credentials";
+        credentials.Visible = pending > 0 && _world.RegistrationRelevant(policy);
         SetAvailability(credentials,
             _simulator.RequestCredentialsUnavailableReason(id) == "Registration is closed while identification is inactive."
                 ? BiographyText("Registration closed while Fan ID is inactive.", "Пока Fan ID не требуется, оформление закрыто.")
@@ -183,7 +184,7 @@ public partial class MainScene
                 var reason => reason
             });
         var fixture = _simulator.NextBoycottFixture(id);
-        SetAvailability(Decision(
+        var voteAction=Decision(
             BiographyText("Put a peaceful boycott to a vote", "Голосовать за мирный бойкот") + (fixture is null ? "" : " · " + MatchDate(fixture.Date)), () =>
             RunCultureAction(() =>
             {
@@ -191,7 +192,15 @@ public partial class MainScene
                 return vote.Approved
                     ? BiographyText($"Boycott approved. {vote.Pledged.Count} supporters pledged to stay away.", $"Бойкот одобрен. Отказались от посещения матча · {vote.Pledged.Count}.")
                     : BiographyText($"Boycott declined. Consent {vote.Consent}, required {vote.Required}.", $"Бойкот отклонён. За · {vote.Consent}, требуется · {vote.Required}.");
-            })), _simulator.BoycottUnavailableReason(id));
+            }));
+        voteAction.Visible = fixture != null;
+        SetAvailability(voteAction,_simulator.BoycottUnavailableReason(id) switch
+        {
+            "No members currently support a boycott." => BiographyText("No members currently support a boycott.","Пока никто не поддержал бойкот."),
+            "The members have already voted on this fixture with this support." =>
+                BiographyText("A vote has already taken place.","Голосование по этому матчу уже прошло."),
+            var reason => reason
+        });
         foreach (var vote in policy.Boycotts.Where(item => item.OrganizationId == id))
         {
             var match = _world.Fixtures.Single(item => item.Id == vote.FixtureId);
