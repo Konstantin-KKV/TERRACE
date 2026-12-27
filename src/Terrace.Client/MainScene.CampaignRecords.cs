@@ -668,7 +668,7 @@ public partial class MainScene
             return _simulator.HistoryTextFor(vote.Id,group)!=null ? vote.Id : null;
         if (SectionPayment(group,entry) is { } section && _simulator.HistoryTextFor(section.OrderId(),group)!=null)
             return section.OrderId();
-        if (entry.Category is GoodsRun.Cost or GoodsRun.Refund or GoodsRun.Income && GoodsPayment(group,entry.Id) is { } run)
+        if (entry.Category is GoodsRun.Cost or GoodsRun.Refund or GoodsRun.Income or GoodsConsignment.Rent or GoodsConsignment.Income && GoodsPayment(group,entry.Id) is { } run)
             return GoodsReceiptId(run,entry.Id);
         if (StandPayment(group, entry.Id)?.SecondSector is { } side && side.Payment == entry.Id)
             return _simulator.HistoryTextFor(side.Receipt, group) != null ? side.Receipt : null;
@@ -744,6 +744,10 @@ public partial class MainScene
         GoodsRun.Cost => BiographyText("Club goods","Атрибутика"),
         GoodsRun.Refund => BiographyText("Unfinished goods","Возврат за тираж"),
         GoodsRun.Income => BiographyText("Member purchase","Покупка участника"),
+        GoodsConsignment.Rent=>BiographyText("Shelf rent","Аренда полки"),
+        GoodsConsignment.Income=>BiographyText("Shop proceeds","Выручка из лавки"),
+        GoodsConsignment.ArtistPay=>BiographyText("Artist royalty","Доля автора"),
+        GoodsConsignment.ShopPay=>BiographyText("Shop commission","Доля лавки"),
         SecondSectorPrint.Category => BiographyText("Second sector", "Второй сектор"),
         StandEdition.Category => BiographyText("Stand programme", "Программа показа"),
         ChoreographyCatalog.LedgerCategory => Ui("ledger-display"),
@@ -794,7 +798,7 @@ public partial class MainScene
             return transaction.Source=="Travel donations" ? BiographyText("Travel donations","Сбор на выезд") : BiographyText("Banner donations","Сбор на баннер");
         if (SectionPayment(organization,transaction) is { } section)
             return SectionTitle(section.Game)+"   /   "+MatchDate(section.Day);
-        if (transaction.Category is GoodsRun.Cost or GoodsRun.Refund or GoodsRun.Income)
+        if (transaction.Category is GoodsRun.Cost or GoodsRun.Refund or GoodsRun.Income or GoodsConsignment.Rent or GoodsConsignment.Income)
             return GoodsPayment(organization,transaction.Id) is { } product ? GoodsLabel(product) : LedgerCategoryText(transaction.Category);
         if (transaction.Category == SecondSectorPrint.Category)
             return StandPayment(organization, transaction.Id)?.SecondSector is { } side
@@ -1106,6 +1110,8 @@ public partial class MainScene
         GoodsRun.Delivered => BiographyText("Goods delivery","Выдача тиража"),
         GoodsRun.Cancelled => BiographyText("Print run stopped","Остановка тиража"),
         GoodsRun.Sold => BiographyText("Copy transferred","Передача экземпляра"),
+        GoodsConsignment.Placed=>StallHeading(false),
+        GoodsConsignment.Closed=>StallHeading(true),
         SecondSectorPrint.Ordered => BiographyText("Second sector receipt", "Чек второго сектора"),
         SecondSectorPrint.Played => BiographyText("Second sector report", "Отчёт второго сектора"),
         DisplayRevision.EvidenceType => BiographyText("Next stand order","Следующий заказ для трибуны"),
@@ -1310,7 +1316,7 @@ public partial class MainScene
         if (entry.Type is SectionPrint.OrderedType or SectionPrint.SettledType &&
             SectionHistory(GetSelectedOrganization().Id,entry.Id) is { } section)
             return SectionDescription(section,entry.Type==SectionPrint.SettledType);
-        if (entry.Type is GoodsRun.Paid or GoodsRun.Final or GoodsRun.Deferred or GoodsRun.Delivered or GoodsRun.Cancelled or GoodsRun.Sold &&
+        if (entry.Type is GoodsRun.Paid or GoodsRun.Final or GoodsRun.Deferred or GoodsRun.Delivered or GoodsRun.Cancelled or GoodsRun.Sold or GoodsConsignment.Placed or GoodsConsignment.Closed &&
             GoodsHistory(GetSelectedOrganization().Id, entry.Id) is { } goods)
             return GoodsWording(goods,entry.Id);
         if(entry.Type==DisplayRevision.EvidenceType && _world.Choreographies.Find(c=>

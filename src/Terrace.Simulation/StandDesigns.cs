@@ -310,7 +310,7 @@ public sealed partial class CampaignSimulator
         // Counter access does not confer access to the client's stock, buyers or order book.
         var inventory = IsPlayerControlled(drawing.OwnerId)
             ? new RevisionInventory(bookings.Length, runs.Length, runs.Sum(g => g.Received),
-                runs.Sum(g => g.Stock), runs.Count(g => g.Sale != null))
+                runs.Sum(g => g.Stock), runs.Sum(g => g.SoldCount))
             : null;
         return new(shown.Length, last?.FixtureDate, last?.Match, runs.Count(CanSeeCounter), inventory);
     }

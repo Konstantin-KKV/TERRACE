@@ -6,7 +6,7 @@ using Terrace.Simulation;
 
 namespace Terrace.Persistence.Tests;
 
-public sealed class WorkshopGoodsTests
+public sealed partial class WorkshopGoodsTests
 {
     private static readonly DesignElement Stripe = new(DesignElementKind.Cards, 0, 0, 2, 5, DesignColour.Red, DesignMaterial.Card)
         { SecondaryColour = DesignColour.White };

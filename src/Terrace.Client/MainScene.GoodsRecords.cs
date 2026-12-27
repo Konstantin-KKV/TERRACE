@@ -18,11 +18,15 @@ public partial class MainScene
         }
         var custody = BiographyText($"Owner · {OrganizationName(job.Owner)}\nNew · in stock {job.Stock} · received {job.Received}/{job.Quantity}",
             $"Владелец · {OrganizationName(job.Owner)}\nНовое · в наличии {job.Stock} · получено {job.Received}/{job.Quantity}");
-        if (job.Stock > 0) custody += "\n" + string.Join(" · ",job.Lots.SelectMany(l => l.Items)
-            .Where(item => item != job.Sale?.Item).Select(PaperNumber));
+        if (job.Stock > 0) custody += "\n" + string.Join(" · ",job.OwnedCopies().Select(PaperNumber));
         if (job.Sale is { } sale)
             custody += "\n" + BiographyText($"Transferred {OverviewDate(sale.On)} · {PaperNumber(sale.Item)} · {CharacterName(sale.Buyer)}",
                 $"Передано {OverviewDate(sale.On)} · {PaperNumber(sale.Item)} · {CharacterName(sale.Buyer)}");
+        if (job.Stall is { } listed)
+            custody+="\n"+(job.Returned is { } end
+                ? BiographyText($"Shop · sold {end.Sold} / {listed.Quantity}",$"Лавка · продано {end.Sold} из {listed.Quantity}")
+                : BiographyText($"On the shelf · {listed.Quantity} through {MatchDate(listed.Due)}",
+                    $"В лавке {listed.Quantity} шт. по {MatchDate(listed.Due)}"));
         return custody;
     }
 
@@ -64,18 +68,23 @@ public partial class MainScene
     }
 
     private GoodsRun GoodsHistory(OrganizationId owner,EventId id) => _world.GoodsRuns.FirstOrDefault(r =>
-        r.Owner == owner && (r.Receipt == id || r.Delay?.Record==id || r.Deposit?.Paid?.Record==id || r.Stop?.Record == id || r.Sale?.Record == id || r.Lots.Any(l => l.Record == id)));
+        r.Owner == owner && (r.Receipt == id || r.Stall?.Approval==id || r.Returned!=null && r.Stall?.Receipt==id || r.Delay?.Record==id || r.Deposit?.Paid?.Record==id || r.Stop?.Record == id || r.Sale?.Record == id || r.Lots.Any(l => l.Record == id)));
 
     private GoodsRun GoodsPayment(OrganizationId owner,Guid id) => _world.GoodsRuns.FirstOrDefault(r =>
-        r.Owner == owner && (r.Debit == id || r.Deposit?.Paid?.Debit==id || r.Stop?.Credit == id || r.Sale?.GroupCredit == id));
+        r.Owner == owner && (r.Debit == id || r.Stall!=null && (r.Stall.Key("rent")==id ||
+            r.Returned?.Sold>0 && r.Stall.Key("group")==id) || r.Deposit?.Paid?.Debit==id || r.Stop?.Credit == id || r.Sale?.GroupCredit == id));
 
     private static Guid[] GoodsDebits(GoodsRun run) =>
-        [run.Debit, .. run.Deposit?.Paid is { } balance ? new[] {balance.Debit} : Array.Empty<Guid>(),
+        [run.Debit, .. run.Stall is { } shelf ? new[]{shelf.Key("rent")} : Array.Empty<Guid>(),
+            .. run.Returned?.Sold>0 ? new[]{run.Stall.Key("group")} : Array.Empty<Guid>(),
+            .. run.Deposit?.Paid is { } balance ? new[] {balance.Debit} : Array.Empty<Guid>(),
             .. run.Stop is { } stop ? new[] {stop.Credit} : Array.Empty<Guid>(),
             .. run.Sale is { } sale ? new[] {sale.GroupCredit} : Array.Empty<Guid>()];
 
     private string GoodsWording(GoodsRun job, EventId id)
     {
+        if (job.Stall is { } stall && (id==stall.Approval || id==stall.Receipt))
+            return StallWording(job,id==stall.Receipt);
         if (job.Delay is { } pause && pause.Record==id)
             return BiographyText($"{CharacterName(job.Proof.Maker)} carried the banner on {MatchDate(pause.On)}. No handover on {MatchDate(pause.Skip)}. Revised date {MatchDate(job.Ready)}. No extra charge.",
                 $"Показ баннера {MatchDate(pause.On)} · {CharacterName(job.Proof.Maker)}. Выдача {MatchDate(pause.Skip)} пропущена. Новый срок — {MatchDate(job.Ready)}. Без доплаты.");
@@ -103,7 +112,8 @@ public partial class MainScene
 
     private ReceiptPaper GoodsReceipt(GoodsRun job, EventId id)
     {
-        var type = id == job.Receipt ? GoodsRun.Paid : id==job.Deposit?.Paid?.Record ? GoodsRun.Final : id == job.Stop?.Record ? GoodsRun.Cancelled
+        var type = id==job.Stall?.Approval ? GoodsConsignment.Placed : id==job.Stall?.Receipt ? GoodsConsignment.Closed :
+            id == job.Receipt ? GoodsRun.Paid : id==job.Deposit?.Paid?.Record ? GoodsRun.Final : id == job.Stop?.Record ? GoodsRun.Cancelled
             : id == job.Delay?.Record ? GoodsRun.Deferred : id == job.Sale?.Record ? GoodsRun.Sold : GoodsRun.Delivered;
         var rate = job.Rate;
         var title = GoodsLabel(job) + "   /   " + PaperNumber(job.Id);
@@ -113,6 +123,8 @@ public partial class MainScene
     }
 
     private static EventId GoodsReceiptId(GoodsRun job, Guid transaction)
-        => transaction == job.Debit ? job.Receipt : transaction==job.Deposit?.Paid?.Debit ? job.Deposit.Paid.Record :
+        => job.Stall is { } listing && transaction==listing.Key("rent") ? listing.Approval :
+            job.Stall is { } shop && transaction==shop.Key("group") ? shop.Receipt :
+            transaction == job.Debit ? job.Receipt : transaction==job.Deposit?.Paid?.Debit ? job.Deposit.Paid.Record :
             transaction == job.Stop?.Credit ? job.Stop.Record : job.Sale.Record;
 }

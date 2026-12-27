@@ -294,6 +294,8 @@ public partial class MainScene
         Action closeIdentity=null;
         var projects = Key(top,"projects",T("Drafts","Черновики"));
         var create = Key(top,"create",T("New run","Новый тираж"));
+        var stall=Key(top,"stall",T("Local shop","Лавка"));
+        Action leaveShop=null;
         var orders = Key(top,"orders",T("Orders and stock","Заказы и склад"));
         var close = Key(top,"close",T("Close","Закрыть"));
         close.Pressed += Close;
@@ -419,6 +421,8 @@ public partial class MainScene
             deposit.Disabled=locked;
             create.Visible = !personal && !drafting && versions.Count > 0 && makers.Count > 0 && !locked;
             identity.Visible = drafting && !locked;
+            stall.Visible=!personal && !drafting && !locked && jobs.Count>0 && !Job().Open &&
+                Job().Received>=2 && (Job().Stall!=null || _simulator.IsPlayerControlled(Job().Owner));
             projects.Visible = drafting && !locked;
             projects.Text = active == null ? T("Drafts","Черновики") : T($"Drafts · r{active.Number}",$"Черновики · r{active.Number}");
             orders.Visible = drafting && jobs.Count != 0 && !locked;
@@ -735,6 +739,32 @@ public partial class MainScene
             if (selectedProof.Issue is { } printed) OpenPrintedFanzine(printed);
             else if (selectedProof.Fixture is { } match) OpenMatchday(match);
         };
+        stall.Pressed+=()=>
+        {
+            var job=Job();
+            var pane=Panel(deck,PaperStyle(Sheet,RuleInk,22,18),1);
+            var frame=pane.GetParent<PanelContainer>();
+            var original=paper.GetParent<PanelContainer>();
+            original.Hide();
+            stall.Hide();
+            create.Hide();
+            heading.Text=T("DISTRIBUTION","ПЕРЕДАЧА В ЛАВКУ");
+            void Leave()
+            {
+                if (leaveShop==null) return;
+                leaveShop=null;
+                frame.Hide();
+                deck.RemoveChild(frame);
+                frame.QueueFree();
+                original.Show();
+                heading.Text=T("CLUB GOODS","АТРИБУТИКА ГРУППЫ");
+                Reindex(job.Id);
+                Draw(false);
+                stall.GrabFocus();
+            }
+            leaveShop=Leave;
+            FillStall(pane,job,()=>{ changed=true; Leave(); },Leave,Archive);
+        };
         receipt.Pressed += () => Archive(Job().Receipt);
         balanceReceipt.Pressed += () => Archive(Job().Deposit.Paid.Record);
         settle.Pressed += () => { settling=true; Draw(true); back.GrabFocus(); };
@@ -809,6 +839,7 @@ public partial class MainScene
             if (e is not InputEventKey { Pressed: true, Echo: false, Keycode: Godot.Key.Escape }) return;
             window.SetInputAsHandled();
             if (closeIdentity != null) { closeIdentity(); return; }
+            if (leaveShop!=null) { leaveShop(); return; }
             if (closeProjects != null) { closeProjects(); return; }
             if (reviewing) BackToTerms();
             else Close();

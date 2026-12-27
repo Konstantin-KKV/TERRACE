@@ -230,6 +230,9 @@ func receive_stock(base:Dictionary,job:Dictionary,product:String,category:String
     if not await open_goods() or not await tap_good("orders"):return
     if not need(goods("sample").get_meta("kind")==product and not goods("review").visible,
         "Completed run reopened or missing poster"):return
+    if OS.get_cmdline_user_args().has("--stall"):
+        await local_shop(completed)
+        return
     if not await sheet_frame("04-stock") or not await tap_good("receipt"):return
     if not need(named("archive-open-document").get_meta("history_id")==gid(job.Receipt) and
         completed==await snapshot(),"Wrong edition receipt or inventory changed during inspection"):return
@@ -256,6 +259,60 @@ func receive_stock(base:Dictionary,job:Dictionary,product:String,category:String
             goods("sample").get_meta("source","")==source,"Inventory opened a different run"):return
         if not await tap_good("close") or not need(completed==await snapshot(),"Inspection changed title or stock"):return
     print("GODOT ",product.to_upper()," PASS ",root.size," ",local("EN","RU")," paid=",amount," delivered=6 edition=1")
+
+func local_shop(completed: Dictionary) -> void:
+    var recall:=OS.get_cmdline_user_args().has("--recall")
+    if not await tap_good("stall",true):return
+    if not await pick("stall-count",2) or not await pick("stall-price",2,true):return
+    if not need(goods("stall-forecast").get_meta("supply")==3,"Wrong shelf capacity"):return
+    if not await sheet_frame("04-terms") or not await tap_good("stall-back") or not await tap_good("close"):return
+    if not need(await snapshot()==completed,"Browsing a contract changed the account"):return
+    if not await open_goods() or not await tap_good("orders") or not await tap_good("stall"):return
+    if not await tap_good("stall-sign",true) or not await tap_good("close"):return
+    var signed:=await snapshot()
+    var stock:Dictionary=signed.GoodsRuns[0]
+    var fees:Array=signed.Transactions.filter(func(t):return t.Category=="Stall rent")
+    if not need(signed.FormatVersion==193 and fees.size()==1 and fees[0].Amount==-stock.Stall.Fee and
+        stock.Stall.Quantity==5 and stock.Stall.Band==1 and stock.Lots==completed.GoodsRuns[0].Lots,
+        "Expected five listed items and one fee"):return
+    if not await restore() or not need(signed==await snapshot(),"Contract changed during load"):return
+    if not await open_goods() or not await tap_good("orders") or not await tap_good("stall"):return
+    if not await sheet_frame("05-licensed"):return
+    if recall:
+        if not await tap_good("stall-recall",true):return
+    elif not await tap_good("stall-back"):return
+    if not await tap_good("close") or not await use("campaign-advance-week"):return
+    var final:=await snapshot()
+    var job:Dictionary=final.GoodsRuns[0]
+    var report:Dictionary=job.Returned
+    var proceeds:Array=final.Transactions.filter(func(t):return t.Category=="Stall proceeds")
+    var fees_paid:Array=final.Transactions.filter(func(t):return t.Category=="Stall commission")
+    var art:Array=final.Transactions.filter(func(t):return t.Category=="Personal: Print royalty")
+    var receipt:Array=final.History.filter(func(h):return h.Type=="ConsignmentReturned")
+    if not need(receipt.size()==1 and report.Withdrawn==recall and stock.Lots==job.Lots and job.Sale==null,
+        "Member copy, physical shipment or receipt changed"):return
+    if recall:
+        if not need(report.Sold==0 and proceeds.is_empty() and fees_paid.is_empty() and art.is_empty(),"Recalled goods paid out"):return
+    else:
+        if not need(report.Match!=null and report.Sold>0 and report.Sold<=5 and proceeds.size()==1 and
+            fees_paid.size()==1 and art.size()==1 and art[0].Destination==job.Stall.Artist.Value and
+            abs(proceeds[0].Amount+art[0].Amount+fees_paid[0].Amount-report.Sold*job.Stall.Price)<0.001,
+            "Incorrect author or revenue split"):return
+    if not await restore() or not need(final==await snapshot(),"Settlement changed during load"):return
+    if not await verify_edition(final,6,int(report.Sold),"06-stock"):return
+    if not await open_goods() or not await tap_good("orders") or not await tap_good("stall"):return
+    if not need(goods("stall-paid").get_meta("sold")==report.Sold,"Wrong sales report"):return
+    if not await sheet_frame("07-results") or not await tap_good("stall-statement",true):return
+    var record:=named("archive-open-document")
+    if not need(record.get_meta("history_id")==gid(receipt[0].Id) and record.get_meta("paper_kind")=="workshop-goods",
+        "No original shop receipt"):return
+    if not await shot("08-receipt",named("archive-desk")):return
+    if not recall:
+        if not await use("archive-payment-"+gid(proceeds[0].Id)) or not await shot("09-group",named("cashbook-receipt")):return
+        if not await use("ledger-open-record") or not need(record.get_meta("history_id")==gid(receipt[0].Id),
+            "Wrong shop sale from ledger"):return
+    print("GODOT LOCAL SHOP PASS ",root.size," ",local("EN","RU")," rental=",stock.Stall.Fee,
+        " sold=",report.Sold," gross=",report.Gross," recall=",recall)
 
 func exercise() -> void:
     if not await activate(button("New campaign","Новая кампания")):return

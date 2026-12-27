@@ -74,10 +74,13 @@ public sealed partial class CampaignSimulator
         foreach (var issue in FanzineIssuesOf(owner))
             entries.Add(new(CollectionType.Fanzine,issue.Id.Value,issue.PublishedOn,Title:issue.Title));
         foreach (var run in _world.GoodsRuns.Where(r=>r.Owner==owner))
+        {
+            var unsold=run.OwnedCopies().ToHashSet();
             foreach (var lot in run.Lots)
                 foreach (var serial in lot.Items)
-                    if (run.Sale?.Item!=serial)
+                    if (unsold.Contains(serial))
                         entries.Add(new(PrintedKind(run.Proof.Kind),serial,lot.On,run.Id,run.Proof.Caption));
+        }
         return Latest(entries);
     }
 }

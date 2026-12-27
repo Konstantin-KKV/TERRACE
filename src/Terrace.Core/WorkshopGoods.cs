@@ -182,7 +182,21 @@ public sealed record GoodsRun(Guid Id, OrganizationId Owner, GoodsProof Proof, i
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public GoodsTribute? Tribute { get; init; }
     [JsonIgnore] public int Received => Lots.Sum(l => l.Items.Count);
-    [JsonIgnore] public int Stock => Received - (Sale == null ? 0 : 1);
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public GoodsConsignment? Stall { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public GoodsReturn? Returned { get; init; }
+    [JsonIgnore] public int SoldCount => (Sale==null?0:1)+(Returned?.Sold??0);
+    [JsonIgnore] public int Stock => Received-SoldCount;
+    public IEnumerable<Guid> OwnedCopies()
+    {
+        int position=0;
+        foreach (var serial in Lots.SelectMany(l=>l.Items))
+        {
+            if (position==0 ? Sale==null : position>(Returned?.Sold??0)) yield return serial;
+            position++;
+        }
+    }
     [JsonIgnore] public bool Open => Stop == null && Received < Quantity;
     [JsonIgnore] public bool Awaiting => Deposit is { Paid:null } && Stop==null;
     [JsonIgnore] public DateOnly Start => Deposit?.Paid?.On ?? Deposit?.Due ?? OrderedOn;

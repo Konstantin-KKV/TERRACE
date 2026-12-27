@@ -256,6 +256,8 @@ public sealed partial class CampaignSimulator
                 reported.Add(f.AwayClubId);
             }
         }
+        var consignments = _world.GoodsRuns.Count==0 ? null : _world.GoodsRuns.Where(r=>r.Stall!=null && r.Returned==null)
+            .ToLookup(r=>r.Stall!.Due);
         var goodsQueue = _world.GoodsRuns.Count == 0 ? null
             : Enumerable.Range(0, _world.GoodsRuns.Count).Where(i => _world.GoodsRuns[i].Open).ToList();
         var eventsTriggeredBefore = _world.TriggeredEvents.Count;
@@ -331,6 +333,8 @@ public sealed partial class CampaignSimulator
 
             SettleNorthport(date);
             SettleSectionPrints(date);
+            if (consignments is { Count:>0 })
+                foreach (var stock in consignments[date]) CloseShopWindow(stock.Id);
             ResolveSocietyGame(date);
 
             // Competitions are updated once all of the day's fixtures are in, before finances and organization activity.
