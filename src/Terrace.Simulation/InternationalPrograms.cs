@@ -92,6 +92,7 @@ public sealed record InternationalProgramOption(InternationalProgramKind Kind, s
 
     /// <summary>Nominal planning days from the current date; <see cref="Date"/> is the actual calendar date after clashes.</summary>
     public int BookingLeadDays { get; init; }
+    public CoastAgreement? TravelPermit { get; init; }
 }
 
 public sealed partial class CampaignSimulator
@@ -163,8 +164,6 @@ public sealed partial class CampaignSimulator
         {
             cost += coast.Fee(kind);
             lead += coast.Processing(kind);
-            if (kind == InternationalProgramKind.VisitAbroad && coast.Entry == VisitorRule.Permit)
-                travel = Math.Max(travel,CoastAgreement.PermitDays);
         }
         // The national friendly keeps the classic calendar, which also steps around Northport fixtures.
         var partnerClub = successor ? _world.Organizations[counterpart!.Id].ClubId
@@ -182,6 +181,11 @@ public sealed partial class CampaignSimulator
                 && item.EventDate.DayNumber == day)))
             day++;
         var date = DateOnly.FromDayNumber((int)Math.Min(day, DateOnly.MaxValue.DayNumber));
+        // The invitation is costed today. The rail deadline must also respect
+        // changes announced for the final fixture date after calendar clashes.
+        var permit = coast != null && kind == InternationalProgramKind.VisitAbroad
+            ? _world.CoastPermitSource(_world.CurrentDate,date) : null;
+        if (permit != null) travel = Math.Max(travel,CoastAgreement.PermitDays);
         var sameKind = _world.InternationalPrograms.Where(program => program.OrganizerId == organizationId && program.Kind == kind).ToList();
         var yearly = (expanded || coast != null || successor) && !national;
         var noun = kind == InternationalProgramKind.VisitAbroad ? "visit abroad" : "hosted exchange";
@@ -214,6 +218,7 @@ public sealed partial class CampaignSimulator
         {
             ExpectedTrustGain = OrganizerTrustGainFor(kind, national ? null : chosen),
             ExpectedPartnerTrustGain = PartnerTrustGainFor(kind, national ? null : chosen),
+            TravelPermit = permit,
             BookingLeadDays = lead
         };
     }

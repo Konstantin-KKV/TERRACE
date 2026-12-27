@@ -101,8 +101,13 @@ public sealed partial class WorldState
         History.Add(report.Paper());
     }
 
-    public bool CoastPermit(DateOnly booked,DateOnly scheduled) =>
-        CoastOn(booked,booked)?.Entry == VisitorRule.Permit || CoastOn(scheduled,booked)?.Entry == VisitorRule.Permit;
+    // Use only terms published by purchase. A permit at either end of the
+    // notice period matters. Its source also identifies the paper to show.
+    public CoastAgreement? CoastPermitSource(DateOnly booked,DateOnly scheduled) =>
+        CoastOn(booked,booked) is {Entry:VisitorRule.Permit} current ? current :
+        CoastOn(scheduled,booked) is {Entry:VisitorRule.Permit} upcoming ? upcoming : null;
+
+    public bool CoastPermit(DateOnly booked,DateOnly scheduled) => CoastPermitSource(booked,scheduled) != null;
 
     public string? CoastProgramBlock(DateOnly agreed,DateOnly scheduled)
     {

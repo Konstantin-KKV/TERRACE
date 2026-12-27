@@ -225,7 +225,22 @@ public partial class MainScene
         BoldLabel(sheet, KickoffText(preview.Date), 19, Ink);
         OverviewLabel(sheet, preview.Destination, 19, Ink);
         BuildPriceLedger(sheet, owner, preview.Cost, attendance, visit ? "travel-line" : "home-line");
-        if (visit)
+        if (visit && preview.TravelPermit is {} permit && preview.UnavailableReason == null)
+        {
+            var deadline = preview.Date.AddDays(-preview.TravelDays);
+            var due = MatchDate(deadline);
+            var days = preview.TravelDays;
+            var timing = OverviewLabel(sheet,BiographyText(
+                $"Book travel by {due} · permit needs {days} days.",
+                $"Оформите поездку до {due} включительно · на разрешение нужно {days} дн."),18,Burgundy);
+            timing.Name = "coast-travel-deadline";
+            timing.SetMeta("days",days);
+            timing.SetMeta("deadline",deadline.ToString("yyyy-MM-dd",System.Globalization.CultureInfo.InvariantCulture));
+            var proof = SeasonLink(sheet,BiographyText("Entry terms from ","Условия въезда с ")+MatchDate(permit.Effective),
+                "coast-permit-source",()=>OpenArchiveRecord(permit.Record));
+            proof.SetMeta("source",permit.Record.Value.ToString("N"));
+        }
+        else if (visit)
             OverviewLabel(sheet, PilotPyramid.IsEnrolled(_world)
                 ? ExchangeUi("book-by", preview.TravelDays, MatchDate(preview.Date.AddDays(-preview.TravelDays)))
                 : ExchangeUi("travel-notice", preview.TravelDays), 18, MutedInk);
