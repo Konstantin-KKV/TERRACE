@@ -963,3 +963,5 @@ V307 · 452–453 reconcile retired testimony and exhibitions with stable archiv
 V308 · 454–455 carry an actual stadium handover into a priced restoration with real first and final prints.
 
 V309 · 456–457 file the calendar year separately from the charter retrospective and personal negatives.
+
+V310 · 458 and detailed 459 include direct stable object and fixture lookup, with distinct date semantics.

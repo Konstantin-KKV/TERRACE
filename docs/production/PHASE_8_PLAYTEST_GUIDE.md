@@ -1012,3 +1012,7 @@ Win protection by returning with the witness and another display. Open the venue
 ### Archive a season
 
 Choose a past year in Yearbook. Open the season album, select a cover, file it and reload. Open the archived issue and follow Source record. Repeat with the separate charter anniversary. In a photographer's personal annual review check the private image. Switch to the group and compare the public design.
+
+### Trace an object
+
+Use Object in the archive and select a donated ticket. Follow the three dated records, then use Fixture to find the original game. In a long career type a date and a club fragment and press Enter.
