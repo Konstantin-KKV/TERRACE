@@ -1024,3 +1024,7 @@ Follow an old performance in the current paper and open the old clipping. A date
 ### V312 · Two winning seasons
 
 Use the regional honours fixture with the inland pyramid. Open the 2027 district and follow both club and peer clippings. In reliability compare the international field with the regional title. Open the previous title and verify its original 2026 evidence. Check that the Hamburg start offers a national scope without a duplicate.
+
+### V313 · Follow the seat
+
+Open the 2026 group yearbook in both movement fixtures. Select the departure and open its original record. Check expulsion in the first case, former member in the second and no personal reason on either page.

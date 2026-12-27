@@ -405,3 +405,4 @@ This history records exact implementation revisions in subsequent evidence commi
 | db751f0 | [Index](../qa/PHASE_8_LONG_INDEX.md) | 103 targeted, two object routes and two 50-year careers |
 | de4d25e | [Paths](../qa/PHASE_8_HERITAGE_PATHS.md) | 425 simulation, 84 related, six final native |
 | dbde461 | [Editions](../qa/PHASE_8_REGIONAL_AWARDS.md) | 39 related checks, eight native runs across regional books, annual roles and closing dates |
+| d0c73d1 | [Group season](../qa/PHASE_8_GROUP_SEASON.md) | 425 simulation, 96 targeted, four native runs |

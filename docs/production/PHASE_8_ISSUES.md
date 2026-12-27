@@ -299,3 +299,4 @@ One fictional pilot has a fully signed cultural and civic print comparison. Othe
 - V310 · Reported route times include Godot frames. Release verification of later heads is separate from the f12d1e5 recovery.
 - V311 · The retrospective covers a group's public seasonal performances, with no synthetic article in an empty month.
 - V312 · National-only registers do not define additional regional electorates. Older saves never infer regions from similar names or reconstruct a missed receipt.
+- V313 · Unknown legacy status receipts stay readable and invalidate affected membership totals. Never infer them from the current roster.
