@@ -383,3 +383,4 @@ This history records exact implementation revisions in subsequent evidence commi
 | cdab653 | [Former contacts](../qa/PHASE_8_LEAVING_CONTACTS.md) | 245 focused, eight native and ordered same-day Northport changes |
 | 88d5133 | [Returning hosts](../qa/PHASE_8_PROGRAMME_RETURN.md) | 133 focused, six native and two ordinary vs funded pairs |
 | 6558f37 | [Known facts](../qa/PHASE_8_CONTACT_EVIDENCE.md) | 185 focused, four native, matched invitation and actual follow-up |
+| 7447dcf | [Supporter starts](../qa/PHASE_8_SUPPORTER_STARTS.md) | 107 focused, twelve native RU and EN runs including original applications |

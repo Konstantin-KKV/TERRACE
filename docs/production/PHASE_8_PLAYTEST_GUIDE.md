@@ -936,3 +936,7 @@ Open Workshop and the programme in the January 2036 fixture. Compare the host na
 ### What changed between us?
 
 In My path open a co-edited issue, then Our history. Check the editor and each source. Compare neutral and unknown cases. Reading must never generate a meeting or reveal the other side’s hidden trust.
+
+### An independent start
+
+Choose a supporter route. Check the actual person, group, known contacts and proposed job. Change the suggested aim, start, reload and open the first personal entry in My path. Compare with free choice. Try Yuri’s paid commission or Nikita’s home ticket and two volunteer days a week apart without joining.

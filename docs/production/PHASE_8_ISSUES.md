@@ -277,3 +277,4 @@ One fictional pilot has a fully signed cultural and civic print comparison. Othe
 - V288 checks direct former colleagues with a recent meeting. No contact is inferred solely from another person supporting the same club.
 - V289 demonstrates differences after a shared teaching programme. The paired economic controls intentionally isolate extra cash in tests. No age-based preference is assumed.
 - V290 varies the private assessment and contact objection in isolated controls. Knowledge from rumors and a complete civilian schedule for every distant actor remain separate.
+- V291 covers the live pilot. Do not equate opening role with current status or infer a new group when no one qualifies.

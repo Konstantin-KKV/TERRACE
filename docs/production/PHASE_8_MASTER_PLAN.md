@@ -925,3 +925,5 @@ V288 · P8-432 private calls and group-limited recognition after resignation. Pr
 V289 · P8-429 earned differences between organizers. Check both the reserve-constrained incumbent and an affordable alternative, using two actual hosting histories.
 
 V290 · P8-073, 075–076, 086 and 088 map the active invitation, omission and later reply back to verified contacts. Corrected editor attribution in the timeline.
+
+V291 · P8-081, 082, 084. Original people and seats govern the five editable starts. Reuse the same history through breaks, mentorship and other changes of role.
