@@ -384,3 +384,4 @@ This history records exact implementation revisions in subsequent evidence commi
 | 88d5133 | [Returning hosts](../qa/PHASE_8_PROGRAMME_RETURN.md) | 133 focused, six native and two ordinary vs funded pairs |
 | 6558f37 | [Known facts](../qa/PHASE_8_CONTACT_EVIDENCE.md) | 185 focused, four native, matched invitation and actual follow-up |
 | 7447dcf | [Supporter starts](../qa/PHASE_8_SUPPORTER_STARTS.md) | 107 focused, twelve native RU and EN runs including original applications |
+| 53442c0 | [First shift back](../qa/PHASE_8_RETURN_SHIFT.md) | 172 focused checks and six native journeys across two languages |

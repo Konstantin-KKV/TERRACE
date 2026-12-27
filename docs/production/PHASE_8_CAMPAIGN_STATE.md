@@ -981,3 +981,7 @@ The registers have 169 implemented (104 scoped passes and 65 to recheck), 558 pa
 ## Through 7447dcf
 
 426 implemented (401 scoped passes and 25 to recheck), 363 partial and one blocked. Next, preserve the opening through paid work, joining, a break, a lesson and return.
+
+## Through 53442c0
+
+427 implemented (403 scoped passes and 24 to recheck), 362 partial and one blocked. Next, connect personal founding to existing voting, relationships and transfers.

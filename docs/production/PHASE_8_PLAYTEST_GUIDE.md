@@ -940,3 +940,7 @@ In My path open a co-edited issue, then Our history. Check the editor and each s
 ### An independent start
 
 Choose a supporter route. Check the actual person, group, known contacts and proposed job. Change the suggested aim, start, reload and open the first personal entry in My path. Compare with free choice. Try Yuri’s paid commission or Nikita’s home ticket and two volunteer days a week apart without joining.
+
+### First day back
+
+Teach from a ticket or two weeks of service during a break. Return after at least a week. Compare the workshop choices before taking a shift. Check hours, fatigue, the current leader and the saved record. Repeat after already meeting the pupil that day.
