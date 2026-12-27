@@ -248,7 +248,8 @@ public sealed partial class JsonCampaignStore
     internal const int NameSpellingVersion = 217;
     internal const int FormerTownVersion = 218;
     internal const int JointCallVersion = 219;
-    public const int CurrentFormatVersion = JointCallVersion;
+    internal const int StandPetitionVersion = 220;
+    public const int CurrentFormatVersion = StandPetitionVersion;
 
     private static bool UsesTypefaces(WorldState world) => world.StandDesigns.Any(d =>
         d.Revisions.Any(r => r.Layers.Any(l => l.Typeface != StandTypeface.Campaign)));
@@ -265,6 +266,7 @@ public sealed partial class JsonCampaignStore
     // old saves use the lowest compatible schema until new evidence is recorded.
     private static int RequiredFormat(WorldState world)
     {
+        if (world.PolicyDisputes.Any(q=>q.Petition!=null)) return StandPetitionVersion;
         if (world.StandMinutes.Any(m=>m.Pair!=null)) return JointCallVersion;
         if (world.Career?.Origin?.FormerTown!=null) return FormerTownVersion;
         if (world.Career?.Descriptions?.Any(r=>r.Description?.PrivateNames?.HasVariants==true)==true) return NameSpellingVersion;
@@ -612,7 +614,7 @@ public sealed partial class JsonCampaignStore
             PolicyDisputes = world.PolicyDisputes.Select(d => new PolicyDisputeSnapshot(d.Id.Value, d.OrganizationId.Value, d.PolicyId, d.Title, d.Dimension,
                 d.ForWhenPositive, d.ForLabel, d.AgainstLabel, d.ForPrinciple, d.AgainstPrinciple, d.RaisedOn, d.RaisedHistoryId.Value,
                 d.DeclaredStances.Select(s => new DeclaredStanceSnapshot(s.CharacterId.Value, s.Position, s.DeclaredOn)).ToList(),
-                d.LastConsultedOn, d.Status, d.SettledPosition, d.SettledOn, d.SettledHistoryId?.Value)).ToList(),
+                d.LastConsultedOn, d.Status, d.SettledPosition, d.SettledOn, d.SettledHistoryId?.Value){Petition=d.Petition}).ToList(),
             LeadershipDecisions = world.LeadershipDecisions.Select(d => new LeadershipDecisionSnapshot(d.Id.Value, d.OrganizationId.Value, d.OpenedOn, d.Cause,
                 d.OpenedHistoryId.Value, d.IncumbentAtOpening?.Value, d.ChallengerId?.Value, d.DisputeId?.Value,
                 d.FailedAttempts.Select(a => new LeadershipAttemptSnapshot(a.On, ToSnapshot(a.Terms), a.ConsentWeight, a.RequiredWeight, a.TotalWeight,
@@ -1103,6 +1105,7 @@ public sealed partial class JsonCampaignStore
         RestoreOfficialLetters(world,snapshot);
         RestoreSectionPrints(world,snapshot);
         ValidateTerraceMandates(world, snapshot);
+        ValidatePetitions(world,snapshot.FormatVersion);
         RestoreMotifReviews(world,snapshot);
         RestoreHarbour(world,snapshot);
         ValidateMatchGrants(world,snapshot.FormatVersion);
@@ -1358,6 +1361,7 @@ public sealed partial class JsonCampaignStore
         return new PolicyDispute(id, organizationId, dispute.PolicyId, dispute.Title, dispute.Dimension, dispute.ForWhenPositive, dispute.ForLabel,
             dispute.AgainstLabel, dispute.ForPrinciple, dispute.AgainstPrinciple, dispute.RaisedOn, new EventId(dispute.RaisedHistoryId))
         {
+            Petition=dispute.Petition,
             DeclaredStances = stances,
             LastConsultedOn = dispute.LastConsultedOn,
             Status = dispute.Status,
@@ -2017,7 +2021,11 @@ public sealed partial class JsonCampaignStore
     private sealed record PolicyDisputeSnapshot(Guid Id, Guid OrganizationId, string PolicyId, string Title, BeliefDimension Dimension, bool ForWhenPositive,
         string ForLabel, string AgainstLabel, string ForPrinciple, string AgainstPrinciple, DateOnly RaisedOn, Guid RaisedHistoryId,
         List<DeclaredStanceSnapshot> DeclaredStances, DateOnly? LastConsultedOn, PolicyDisputeStatus Status, PolicyPosition? SettledPosition,
-        DateOnly? SettledOn, Guid? SettledHistoryId);
+        DateOnly? SettledOn, Guid? SettledHistoryId)
+    {
+        [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)]
+        public StandPetition? Petition {get;init;}
+    }
     private sealed record LeadershipTermsSnapshot(Guid CandidateId, PolicyPosition? PolicyCommitment, Guid? RoleOfferedTo);
     private sealed record LeadershipAttemptSnapshot(DateOnly On, LeadershipTermsSnapshot Terms, int ConsentWeight, int RequiredWeight, int TotalWeight,
         List<Guid> Withheld, Guid HistoryId);

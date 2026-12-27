@@ -169,6 +169,12 @@ public partial class MainScene
                     : motion.Status == PolicyDisputeStatus.Lapsed
                         ? BiographyText("No majority. Existing policy stands.", "Голосов не хватило. Правила прежние.")
                         : PolicySettlementText(motion), 19, Ink);
+                if(motion.Petition is { } pair)
+                {
+                    OverviewLabel(register,PetitionText(pair),18,Burgundy).Name=$"petition-{motion.Id.Value:N}";
+                    RoomLink(register,BiographyText("Previous decision","Прежнее решение"),
+                        ()=>OpenArchiveRecord(pair.Previous)).Name=$"petition-first-{motion.Id.Value:N}";
+                }
                 if (motion.IsOpen)
                 {
                     Rule(register, RuleInk, 1);

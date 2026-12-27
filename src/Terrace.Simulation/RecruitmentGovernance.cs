@@ -766,16 +766,16 @@ public sealed partial class CampaignSimulator
         return RecordPolicyQuestion(GetOrganization(organizationId), policyId);
     }
 
-    private PolicyDispute RecordPolicyQuestion(Organization organization, string policyId)
+    private PolicyDispute RecordPolicyQuestion(Organization organization, string policyId,StandPetition? petition=null)
     {
         var organizationId = organization.Id;
         var policy = GovernancePolicy.Find(policyId)!;
         var id = new PolicyDisputeId(_world.NextDeterministicGuid());
         var history = RecordInternal(organization, "PolicyQuestionRaised",
-            $"{organization.Name} began arguing a question: \"{policy.Title}\" ({policy.ForLabel} or {policy.AgainstLabel}).",
-            null, id.Value, organizationId.Value);
+            petition?.Caption() ?? $"{organization.Name} began arguing a question: \"{policy.Title}\" ({policy.ForLabel} or {policy.AgainstLabel}).",
+            null, petition?.References(id) ?? [id.Value,organizationId.Value]);
         var dispute = new PolicyDispute(id, organizationId, policy.Id, policy.Title, policy.Dimension, policy.ForWhenPositive, policy.ForLabel,
-            policy.AgainstLabel, policy.ForPrinciple, policy.AgainstPrinciple, _world.CurrentDate, history.Id);
+            policy.AgainstLabel, policy.ForPrinciple, policy.AgainstPrinciple, _world.CurrentDate, history.Id){Petition=petition};
         _world.PolicyDisputes.Add(dispute);
         return Declare(dispute, VotingMembers(organization)
             .Where(memberId => BeliefOf(memberId, dispute.Dimension) is { IsDeclared: true })

@@ -6,6 +6,10 @@ using Terrace.Simulation;
 
 public partial class MainScene
 {
+    private string PetitionText(StandPetition pair) =>
+        BiographyText("Joint request · ","Совместное предложение · ")+CharacterName(pair.Proposer)+" + "+CharacterName(pair.Second)+
+        " · "+PolicyPositionTitle(TerraceMandate.Id,pair.Side,string.Empty);
+
     private bool _careerDutiesOpen;
     private Action<CareerDuty> _showStoryDuty;
     private CareerDutyKind _careerDuty = CareerDutyKind.ArrangeTravel;
@@ -251,6 +255,19 @@ public partial class MainScene
                     if (policy.Id == TerraceMandate.Id)
                         OverviewLabel(details, MandateTerms(), 17, MutedInk).Name = "mandate-explained";
                 }
+                if (_simulator.PetitionFor(group.Id) is { } pair)
+                {
+                    BoldLabel(details,PetitionText(pair),18,Burgundy).Name="petition-signers";
+                    OverviewLabel(details,BiographyText(
+                        "After your recent meetings a dissenter offers to sign with you. If you both stand by the request, a hesitant colleague who trusts you may join you. The earlier rule holds until a majority agrees.",
+                        "После ваших встреч участник, который возражал на прошлом заседании, готов подписаться вместе с вами. Если вы оба поддержите предложение, к вам может присоединиться тот, кто вам доверяет. До решения большинства действует прежнее правило."),
+                        17,Ink);
+                    RoomLink(details,BiographyText("File together · 1 hour","Выступить вместе · 1 час"),()=>RunCareerAction(()=>
+                    {
+                        _simulator.TablePetition(pair);
+                        return BiographyText("Both names are in the minutes.","Обе подписи в протоколе.");
+                    })).Name="petition-table";
+                }
             }
             else if (kind == CareerDutyKind.CouncilBallot)
             {
@@ -283,6 +300,8 @@ public partial class MainScene
                 }
                 EditorialLabel(details, PolicyTitle(question.PolicyId, question.Title), 23, Ink);
                 if (TerraceMandate.IsPolicy(question)) OverviewLabel(details, MandateTerms(), 17, MutedInk);
+                if (question.Petition is { } proposal)
+                    OverviewLabel(details,PetitionText(proposal),18,Burgundy).Name="petition-ballot";
                 var rounds = career.Duties?.Count(d => d.Kind == CareerDutyKind.CouncilBallot && d.Subject == question.Id.Value) ?? 0;
                 var ballotBlock = _simulator.PersonalBallotBlock(group.Id);
                 if (rounds >= PolicyDispute.MaximumInconclusiveBallots - 1)

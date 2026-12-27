@@ -134,10 +134,14 @@ public sealed partial class CampaignSimulator
         // Only the aggregate is recorded; other members cast their own ballots without revealing private individual beliefs.
         var electorate = Electorate(Politics(group));
         var statement = DeclaredStanceOf(question, actor);
+        var voters=question.Petition==null ? null : electorate.Select(s=>s.Id).ToHashSet();
         var votes = electorate.Select(seat =>
         {
             if (seat.Id == actor) return vote;
-            var stance = DeclaredStanceOf(question, seat.Id) ?? TrueStance(question, seat.Id);
+            var spoken=DeclaredStanceOf(question,seat.Id);
+            if (spoken==null && question.Petition is { } pair && SupportsDelegation(pair,seat.Id,vote,voters!))
+                return pair.Side;
+            var stance = spoken ?? TrueStance(question, seat.Id);
             // An undecided peer can support a statement made openly by a member they already trust.
             return stance == PolicyPosition.Uncommitted && statement is PolicyPosition.For or PolicyPosition.Against &&
                 _world.Relationships.Any(tie => tie.From == seat.Id && tie.To == actor && tie.IsKnown && tie.Trust >= 50)

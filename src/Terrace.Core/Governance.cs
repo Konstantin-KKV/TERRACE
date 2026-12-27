@@ -119,6 +119,8 @@ public sealed record PolicyDispute(
     DateOnly RaisedOn,
     EventId RaisedHistoryId)
 {
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public StandPetition? Petition {get;init;}
     public IReadOnlyList<DeclaredStance> DeclaredStances { get; init; } = Array.Empty<DeclaredStance>();
     public DateOnly? LastConsultedOn { get; init; }
     public PolicyDisputeStatus Status { get; init; } = PolicyDisputeStatus.Open;

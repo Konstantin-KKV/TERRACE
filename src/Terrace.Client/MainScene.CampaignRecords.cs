@@ -1529,7 +1529,8 @@ public partial class MainScene
                 item.RaisedHistoryId == entry.Id && item.OrganizationId == GetSelectedOrganization().Id) is { } motion)
             return PolicyTitle(motion.PolicyId, motion.Title) + " · " +
                 PolicyPositionTitle(motion.PolicyId, PolicyPosition.For, motion.ForLabel) + " / " +
-                PolicyPositionTitle(motion.PolicyId, PolicyPosition.Against, motion.AgainstLabel);
+                PolicyPositionTitle(motion.PolicyId, PolicyPosition.Against, motion.AgainstLabel)+
+                (motion.Petition is { } requestPair ? " · "+PetitionText(requestPair) : "");
         if (entry.Type == "PolicySettled" && _world.PolicyDisputes.FirstOrDefault(item => item.SettledHistoryId == entry.Id
                 && item.OrganizationId == GetSelectedOrganization().Id && item.SettledPosition is not null && item.SettledOn is not null) is { } policy)
             return PolicySettlementText(policy);
