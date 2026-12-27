@@ -61,6 +61,7 @@ public sealed class ArchiveTimeline
                 {
                     // A private vote may refer to a participant without disclosing their identity.
                     if(e.Description.Contains(person.Name,StringComparison.Ordinal) ||
+                         e.Type==StandInterview.FiledKind && e.RelatedEntityIds.Skip(3).Take(2).Contains(key) ||
                          editors.TryGetValue(e.Id,out var editor) && editor==person.Id ||
                          e.Type is AnniversaryEdition.Shown or AnniversaryEdition.Missed && e.RelatedEntityIds.ElementAtOrDefault(3)==key)
                         Link(e.Id,new(TimelineDomain.Person,key,person.Name));

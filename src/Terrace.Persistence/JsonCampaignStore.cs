@@ -1063,6 +1063,7 @@ public sealed partial class JsonCampaignStore
         ValidateCityOutings(world,snapshot.FormatVersion);
         ValidateRelief(world);
         ValidateAnniversaries(world);
+        ValidateStandInterviews(world);
         ValidateIntroductions(world,snapshot.FormatVersion);
         ValidateDepartures(world,snapshot.FormatVersion);
         ValidateLeavingContacts(world,snapshot.FormatVersion);
