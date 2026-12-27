@@ -1013,3 +1013,5 @@ V332 · P8-519 and P8-520. Tie the public assessment to the actual reissue, pres
 V333 · P8-518. Delivered public work may change editorial terms at another group, with different outcomes for personal contacts, separate editions and institutional rules.
 
 V334 · P8-512 personal route passed. The group route still needs its own verification.
+
+V335 · P8-512–514 local choice, stable identities, original objects and separate ledgers checked through native play. V334 covers the individual alternative.

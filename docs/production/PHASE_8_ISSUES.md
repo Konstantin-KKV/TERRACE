@@ -321,3 +321,4 @@ One fictional pilot has a fully signed cultural and civic print comparison. Othe
 - V332 · The public record covers the actual group and print. It does not impute political affiliations to individual supporters. External editorial reactions are tracked separately in P8-518.
 - V333 · Readership response models actual exchange partners. An aggregate request cannot identify the people behind it. Form 221 is conditional. The cross-campaign rate of requests is not measured.
 - Private dissent is limited to an actual opposing personal ballot on the stand mandate. No inference from background or an unspoken view.
+- Branch assets stay with their recorded institution. Shared history conveys no stock or ownership rights. Compromise after a disputed grant remains separate.

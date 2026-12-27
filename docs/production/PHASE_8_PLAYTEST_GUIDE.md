@@ -1112,3 +1112,7 @@ Open the world exchange after a civic appeal at the Customs House ground. Approa
 ### Resign after a lost vote
 
 On the day after a stand vote, open Group and people. Compare the private reasons after supporting and opposing the decision. Stay or choose the dispute and leave. Verify the decision in the group and the personal reason only in the private diary after reopening.
+
+### Follow the split
+
+Open Council → Branches. Compare a matched charter with a conflicting one, then try a refused local banner request. Choose what to do with the remaining 200. Vote and reload. Open the settlement, then follow the founding minutes and the local cloth. Check the other group retains its own original.
