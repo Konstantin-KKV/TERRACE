@@ -956,3 +956,7 @@ Meet the same person twice on different dates, work a shift and leave. Compare t
 ### Paid work from a portfolio
 
 Complete two local sports classes on separate dates. On the next day compare the sports hall, counter and library on Work and match. Sign, reload and follow the four paydays. Check the original session dates in the personal archive and verify that the same activities cannot renew the job.
+
+### An introduction in town
+
+Meet one of the residents, then call before the advertised meeting. Read the words and source separately from the roll. Compare with a changed residence. Only a later conversation should create a record of meeting the requested contributor.

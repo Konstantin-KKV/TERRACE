@@ -935,3 +935,5 @@ V293 · P8-083. Reuse the parent consent and local recruitment process for a per
 V294 · P8-083. Reconcile sponsor and transfer gates with personally funded founding, voluntary reasons and later contacts.
 
 V295 · P8-085. Pay for actual scheduled work. Two dated prior examples qualify a supporter without requiring a seat or a particular ambition.
+
+V296 · P8-074. Distinguish the prior conversation, a named prediction, the attendance register and actual follow-up.

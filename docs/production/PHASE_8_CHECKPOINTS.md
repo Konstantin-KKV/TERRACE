@@ -388,3 +388,4 @@ This history records exact implementation revisions in subsequent evidence commi
 | 3550b4b | [Personal founding](../qa/PHASE_8_BRANCH_PETITIONS.md) | 202 focused and four native journeys, prior fe4e91b recovery 2307 tests |
 | 4faae79 | [Personal departures](../qa/PHASE_8_DEPARTURES.md) | 211 focused, eight native journeys including plain resignation |
 | 3c7d94d | [Earned postings](../qa/PHASE_8_EARNED_POSTS.md) | 360 focused plus eight earned and four standard native routes |
+| 8739ef4 | [Introductions](../qa/PHASE_8_INTRODUCTIONS.md) | 123 focused and four paired native paths |
