@@ -1052,3 +1052,7 @@ Enter two citizenships in Profile and signature and two cultures in In my own wo
 ### Profile at the time
 
 Save personal particulars, start their history and enter a public view. Replace the citizenships and make the view private. Reload and select earlier and later records in My path → Biography. The earlier page should retain its original list and open view. Pause, edit and restart. During the gap there is no dated citizenship claim.
+
+### Testing voluntary representation
+
+Start as Aida. In My views choose community ownership, a firm favourable position, medium importance and open disclosure. Explicitly turn on voting, record and save. In group mode follow the club transfer. Three days later inspect the full offer. Compare a position for private ownership and a character with no instruction. Review the rolls and check both accounts.

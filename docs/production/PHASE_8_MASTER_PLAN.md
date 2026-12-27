@@ -983,3 +983,5 @@ V317 · 475 links the existing economy control to independent population, bookin
 V318 · P8-483 covers separate current citizenship and cultural permissions. Couple dated records to the private biography only.
 
 V319 · P8-482, 493. Use event order for earlier beliefs and effective facts. Keep current book permissions separate from the private biography.
+
+V320 · P8-488 and 491. Implemented issue-specific participation and competing opinions through the actual group and club rules.

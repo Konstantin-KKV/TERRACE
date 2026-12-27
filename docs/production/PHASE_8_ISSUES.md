@@ -306,3 +306,4 @@ One fictional pilot has a fully signed cultural and civic print comparison. Othe
 - V317 · Cadence governs proposals. A permitted date still depends on financial and staffing eligibility. The switch for automatic bookings applies only to routine NPC match plans.
 - V318 · Earlier blanket permissions remain a supported legacy form. Current grants are separate from testimony, history and private political preferences.
 - V319 · Date of first filing is the earliest evidence, not proof of when a person acquired legal status. A pause preserves earlier private entries. No historical guesses are made.
+- V320 · Instructions are optional and currently apply to two specific ballots. They do not model general proxy voting or a transfer of leadership.
