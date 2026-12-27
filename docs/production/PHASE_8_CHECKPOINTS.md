@@ -400,3 +400,4 @@ This history records exact implementation revisions in subsequent evidence commi
 | e831a65 | [Two readings](../qa/PHASE_8_STAND_INTERVIEWS.md) | 84 related, three focused, six native, retirement, privacy and competing accounts |
 | 17a00a9 | [Archive contributions](../qa/PHASE_8_PRINT_LOANS.md) | 66 related tests, four native runs |
 | 0382611 | [Predecessor archives](../qa/PHASE_8_PREDECESSORS.md) | 425 simulation, three continuity fixtures, six final Godot runs |
+| b773bac | [Gate refit and paired prints](../qa/PHASE_8_GATE_REFIT.md) | 425 simulation, 95 focused, four native runs |

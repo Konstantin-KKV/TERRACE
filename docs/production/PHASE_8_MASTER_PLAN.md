@@ -959,3 +959,5 @@ V305 · P8-450 first-person evidence and editorial readings have separate owners
 V306 · 451 distinguishes permanent donation, time-limited display and private testimony.
 
 V307 · 452–453 reconcile retired testimony and exhibitions with stable archives across restructuring.
+
+V308 · 454–455 carry an actual stadium handover into a priced restoration with real first and final prints.

@@ -1004,3 +1004,7 @@ Open a personal match negative, review the byline and last display date and cons
 ### Follow the old group
 
 At the port, search New club registration and open Original group. Return to the registration and follow a second claimant. In a separated branch use Before independence. In a dissolved association open Assembly minutes before and after reconvening. Compare the old record and treasury.
+
+### Restore the gate
+
+Win protection by returning with the witness and another display. Open the venue decision under World. Compare opening dates with the anniversary window and commission work. Reload, advance, compare the cost of the new issue and follow both prints to their real matches.
