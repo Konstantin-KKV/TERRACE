@@ -26,7 +26,7 @@ public sealed partial class CampaignSimulator
         OpeningShiftOffer? waiting=null;
         foreach(var peer in members.Where(start.CanPair))
         {
-            if(GetCharacter(peer).SteppedBackOn!=null ||
+            if(GetCharacter(peer).SteppedBackOn!=null || _world.ReadingJourney(peer,day) ||
                 ContactAfterBreach(peer) is {Stance:not ContactStance.Reconnected}) continue;
             var meeting=c.Commitments.LastOrDefault(a=>a.Kind==CareerCommitmentKind.MeetSupporter &&
                 a.OrganizationId==group && a.Counterpart==peer);

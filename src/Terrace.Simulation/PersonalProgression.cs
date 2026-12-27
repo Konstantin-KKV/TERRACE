@@ -204,6 +204,8 @@ public sealed partial class CampaignSimulator
         var id = career.CharacterId;
         var member = VotingMembers(organization).Contains(id);
         var status = organization.Members.GetValueOrDefault(id, MembershipStatus.FormerMember);
+        if(other is {} traveller && _world.ReadingJourney(traveller,_world.CurrentDate))
+            return "The reading room delegation is away.";
         if(other is {} busy && career.Commitments.Any(m=>m.On==_world.CurrentDate && m.OpeningPair?.Peer==busy))
             return "This is already on today's record.";
         if(kind==CareerCommitmentKind.MeetSupporter && other is { } peer &&

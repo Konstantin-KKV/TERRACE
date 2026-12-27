@@ -194,6 +194,8 @@ public sealed partial class CampaignSimulator
             return $"Schedule it {leadDays} to {CommunityEventCatalog.MaximumPlanningDays} days ahead.";
         if (_world.Fixtures.Any(fixture => fixture.Date == date && (fixture.HomeClubId == organization.ClubId || fixture.AwayClubId == organization.ClubId)))
             return "The club has a fixture that day.";
+        if (_world.ArchiveVisits.Any(v=>v.Room==organization.Id && v.Answer?.Payment!=null && v.Window(date)))
+            return "The reading room delegation is away.";
         if (_world.CommunityEvents.Any(item => item.OrganizationId == organization.Id && (item.EventDate == date
                 || (item.Kind == kind && item.Outcome is null))))
             return "There is already an event on that date or a pending event of this kind.";
@@ -359,6 +361,7 @@ public sealed partial class CampaignSimulator
                 Outcome = new CommunityEventOutcome(date, result, roster.ToArray(), impact, place, history.Id, collectibleId, traditionId)
                     { Lineage = lineage }
             };
+            ResolveReadingVisit(_world.CommunityEvents[index]);
             ResolveGuestShow(_world.CommunityEvents[index]);
             ResolveAnniversaryEdition(_world.CommunityEvents[index]);
             if(collection!=null) _world.History.Add(collection.Paper(_world.CommunityEvents[index]));

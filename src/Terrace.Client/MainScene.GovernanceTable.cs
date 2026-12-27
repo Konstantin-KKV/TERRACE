@@ -613,8 +613,8 @@ public partial class MainScene
             var target=_world.Organizations[other];
             var rate=branch.IsAffiliated ? BranchPolicy.RemittancePercent(branch.Autonomy) : 0;
             OverviewLabel(box,branch.IsAffiliated
-                ? T($"Berlin keeps the copies. HQ receives {rate}% of local dues. No group travel.",
-                    $"Копии хранятся в Берлине. В штаб идёт {rate}% местных взносов. Общих поездок нет.")
+                ? T($"Berlin keeps the copies. HQ receives {rate}% of local dues. No match trips.",
+                    $"Копии хранятся в Берлине. В штаб идёт {rate}% местных взносов. Выездов на матчи нет.")
                 : T("The reading room is independent.","Читальня стала самостоятельной."),17,Ink);
             if(!branch.IsAffiliated) return;
             if(!local && count==2 && target.Cash<35m &&
@@ -636,6 +636,7 @@ public partial class MainScene
                             return;
                         }
                 }).Name="desk-switch";
+            if(count==3) ReadingVisitDesk(box,group,ActionAtDesk);
             if(!local || count==3) return;
         }
         if(_simulator.NextArchiveLetter(group.Id) is { } offer)

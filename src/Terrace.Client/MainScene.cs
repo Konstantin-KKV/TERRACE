@@ -1542,6 +1542,7 @@ public partial class MainScene : Control
         "Too few active members for this project." => "Слишком мало активных участников.",
         "Not enough ordinary cash." => "Недостаточно денег в кассе.",
         "The club has a fixture that day." => "В этот день играет клуб.",
+        "The reading room delegation is away." => "Делегация читальни в поездке.",
         "There is already an event on that date or a pending event of this kind." => "Дата занята или такое событие уже оплачено.",
         _ => "Предложение уже недоступно."
     };

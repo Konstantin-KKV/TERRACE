@@ -2739,6 +2739,7 @@ public partial class MainScene
             GuestInvitation.Previous => "Этот выезд вы уже обсудили.",
             GuestInvitation.Notes => "Добавьте в альбом запись об этом матче, чтобы обсудить её вместе.",
             "You have already done this today." => "Сегодня это занятие уже было.",
+            "The reading room delegation is away." => "Делегация читальни в поездке.",
             "They're working an extra shift today." => "Сегодня у собеседника дополнительная смена.",
             "They're at a neighbourhood gathering today." => "Сегодня у собеседника городская встреча.",
             "They want to share a match before meeting again." => "Собеседник хочет сначала снова побывать с вами на матче.",

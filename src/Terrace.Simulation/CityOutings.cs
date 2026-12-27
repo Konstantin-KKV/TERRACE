@@ -126,7 +126,7 @@ public sealed partial class CampaignSimulator
     private bool OutingFree(CharacterId id,string city,DateOnly date,bool checkingContract=false)
     {
         var person=GetCharacter(id);
-        return _world.Career?.CharacterId!=id && !(person.SteppedBackOn<=date) && person.Age(date)>=18 &&
+        return !_world.ReadingJourney(id,date) && _world.Career?.CharacterId!=id && !(person.SteppedBackOn<=date) && person.Age(date)>=18 &&
             LocalityOf(person)==city && (checkingContract || !WorkingExtra(id,date)) && !_world.FootballOn(_world.PrimaryClub(id),date) &&
             !_world.SectionDuty(id,date) && !_world.CourtDuty(id,date) &&
             !_world.PassportStamps.Any(s=>s.CharacterId==id && s.Date==date) &&

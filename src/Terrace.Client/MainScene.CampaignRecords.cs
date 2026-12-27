@@ -798,6 +798,7 @@ public partial class MainScene
         ChantCatalog.LedgerCategory => BiographyText("Chant rehearsal", "Репетиция заряда"),
         GroupService.Expense => BiographyText("Anniversary booklet", "Юбилейный сборник"),
         ArchiveCustody.Expense => BiographyText("Programme facsimile", "Копия программки"),
+        ArchiveVisit.Account => BiographyText("Reading room travel","Поездка читальни"),
         YearbookImprint.Account => BiographyText("Yearbook printing","Печать ежегодника"),
         CommunityEventCatalog.LedgerCategory => BiographyText("Community event", "Событие группы"),
         BranchRedress.Category => BiographyText("Separation settlement","Расчёт после отделения"),
@@ -818,6 +819,7 @@ public partial class MainScene
 
     private string LedgerCounterparty(FinancialTransaction transaction, OrganizationId organization)
     {
+        if (transaction.Category==ArchiveVisit.Account) return BiographyText("Berlin – Novopolotsk","Берлин – Новополоцк");
         if (transaction.Category==YearbookImprint.Account) return BiographyText("Programme press","Типография программок");
         if (transaction.Category==HarbourReturn.Account) return "Harbour Field";
         if (transaction.Category==InterruptedSeason.RemovalAccount)
@@ -1036,6 +1038,7 @@ public partial class MainScene
         PrintResidency.Began or PrintResidency.Stayed or PrintResidency.Left => PrintStayTitle(type),
         MillhavenArchive.Evidence => BiographyText("Reading room application","Заявка в читальню"),
         YearbookImprint.Evidence => BiographyText("Yearbook vote","Голосование по ежегоднику"),
+        ArchiveVisit.Invite or ArchiveVisit.Decision or ArchiveVisit.Report=>BiographyText("Archive exchange","Встреча архивистов"),
         ArchiveLetter.Evidence => BiographyText("Reading room letters","Письма из читальни"),
         MillhavenLetter.Evidence => BiographyText("A letter from Millhaven","Письмо из Миллхейвена"),
         HarbourReturn.Evidence => BiographyText("Home programme","Возвращение на своё поле"),
@@ -1275,6 +1278,10 @@ public partial class MainScene
                 "Лив Хальм подала заявку, чтобы изучить рассказ Эрика Вейла о переезде из Нортпорта в Миллхейвен.");
         if(entry.Type==YearbookImprint.Evidence && _world.Imprints.FirstOrDefault(e=>e.Entry().Id==entry.Id) is { } imprintVote)
             return EditionLine(imprintVote);
+        if(entry.Type is ArchiveVisit.Invite or ArchiveVisit.Decision or ArchiveVisit.Report &&
+            _world.History.FirstOrDefault(e=>e.Id==entry.Id) is {} readingProof &&
+            _world.ArchiveVisits.Find(v=>readingProof.RelatedEntityIds.Contains(v.Night.Value)) is {} travel)
+            return ReadingVisitLine(travel,entry.Type);
         if(entry.Type==ArchiveLetter.Evidence && _world.ArchiveLetters.FirstOrDefault(l=>
             l.Paper(_world.CommunityEvents.Single(e=>e.Id==l.Source)).Id==entry.Id) is { } berlinArchiveEntry) return LetterText(berlinArchiveEntry);
         if (entry.Type==MillhavenLetter.Evidence && _world.MillhavenLetters.Find(l=>l.Record==entry.Id) is { } reader)

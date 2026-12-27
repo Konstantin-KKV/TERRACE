@@ -74,7 +74,10 @@ public sealed partial class WorldState
         // Count distinct members, not seats sold, and never count private tickets.
         var participants=CommunityEvents.Where(e=>e.OrganizationId==id && e.Outcome?.Result==CommunityEventResult.Completed &&
                 e.EventDate<=CurrentDate && CurrentDate.DayNumber-e.EventDate.DayNumber<365)
-            .SelectMany(e=>e.Outcome!.Participants).Where(members.Contains).Distinct().Count();
+            .SelectMany(e=>e.Outcome!.Participants)
+            .Concat(ArchiveVisits.Where(v=>v.Result==VisitOutcome.Shared && v.Room==id &&
+                CurrentDate.DayNumber-v.Day.DayNumber is >=0 and <365).SelectMany(_=>ArchiveVisit.Visitors))
+            .Where(members.Contains).Distinct().Count();
         if(closed)
             return new(StandPosition.Dissolved,life!.Date,members.Count,participants,false,life.Id);
         StandActivity current;

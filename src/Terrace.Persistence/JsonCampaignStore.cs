@@ -253,7 +253,8 @@ public sealed partial class JsonCampaignStore
     internal const int DissentVersion = 222;
     internal const int RedressVersion = 223;
     internal const int StandOpeningVersion = 224;
-    public const int CurrentFormatVersion = StandOpeningVersion;
+    internal const int ArchiveVisitVersion = 225;
+    public const int CurrentFormatVersion = ArchiveVisitVersion;
 
     private static bool UsesTypefaces(WorldState world) => world.StandDesigns.Any(d =>
         d.Revisions.Any(r => r.Layers.Any(l => l.Typeface != StandTypeface.Campaign)));
@@ -270,6 +271,7 @@ public sealed partial class JsonCampaignStore
     // old saves use the lowest compatible schema until new evidence is recorded.
     private static int RequiredFormat(WorldState world)
     {
+        if (world.ArchiveVisits.Count!=0) return ArchiveVisitVersion;
         if (world.Career?.StartAs?.IsStandOpening()==true) return StandOpeningVersion;
         if (world.RegionalBranches.Count>0 && world.History.Exists(BranchRedress.Signed)) return RedressVersion;
         if (world.Career?.Commitments.Any(a=>a.Reason==DepartureReason.Mandate)==true) return DissentVersion;
@@ -518,6 +520,7 @@ public sealed partial class JsonCampaignStore
             ArchiveRequest = world.ArchiveRequest,
             StandMinutes = world.StandMinutes.Count==0 ? null : world.StandMinutes.ToList(),
             ArchiveLetters = world.ArchiveLetters.Count==0 ? null : world.ArchiveLetters.ToList(),
+            ArchiveVisits = world.ArchiveVisits.Count==0 ? null : world.ArchiveVisits.ToList(),
             Imprints = world.Imprints.Count==0 ? null : world.Imprints.ToList(),
             FormatVersion = RequiredFormat(world),
             CurrentDate = world.CurrentDate,
@@ -1082,6 +1085,7 @@ public sealed partial class JsonCampaignStore
         ValidateDisplayRevisions(world,snapshot.FormatVersion);
         RestoreStandMinutes(snapshot,world);
         RestoreArchiveLetters(snapshot,world);
+        RestoreArchiveVisits(snapshot,world);
         RestoreImprints(snapshot,world);
         LoadTwinEditions(snapshot,world);
         ValidateOralHistory(world,snapshot.FormatVersion);
@@ -1953,6 +1957,8 @@ public sealed partial class JsonCampaignStore
         public List<StandMinute>? StandMinutes { get; init; }
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         public List<ArchiveLetter>? ArchiveLetters { get; init; }
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public List<ArchiveVisit>? ArchiveVisits { get; init; }
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         public List<YearbookImprint>? Imprints { get; init; }
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
