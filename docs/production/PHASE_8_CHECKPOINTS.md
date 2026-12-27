@@ -434,3 +434,4 @@ This history records exact implementation revisions in subsequent evidence commi
 | f9433c9d | [Local wording](../qa/PHASE_8_STAND_TERMS.md) | 425 simulation, 19 targeted, six native routes |
 | bec0c245 | [Local references](../qa/PHASE_8_PRINT_CONTEXT.md) | 425 simulation, 73 targeted, ten final native scenarios. Prior wider run 135 passed |
 | 32d654f1 | [Regional reading and return](../qa/PHASE_8_STAND_READING.md) | 425 + 12, ten council routes, six final booking repeats, two compact gallery runs |
+| 2e3a1465 | [Stand origins](../qa/PHASE_8_STAND_ORIGINS.md) | 425 + 45, 10 bilingual native runs |

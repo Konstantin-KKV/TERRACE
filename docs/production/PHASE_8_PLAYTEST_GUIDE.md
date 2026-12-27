@@ -1140,3 +1140,7 @@ Visit the Bilbao table and compare the year in the account with the date of the 
 ### Compare an evening with the archive
 
 Open Council → Charter and roll → Local history and story evenings. Compare the dates, readers, predicted stories and cost. Open a proposal and leave without paying. Reopen, book, advance beyond the event and reload. Check the original programme, last date and actual outcome in the same section.
+
+### Establish a group
+
+Start in Gomel and deliver a home banner twice on different matchdays. Bring at least two people each time, including a returning supporter. Open Council → charter and roll after each reload. Compare the original entry with the dated activity line. Check that paying in advance alone leaves the group new.
