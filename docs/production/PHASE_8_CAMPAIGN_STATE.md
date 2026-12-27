@@ -925,3 +925,7 @@ The registers have 169 implemented (104 scoped passes and 65 to recheck), 558 pa
 ## Through 0a62b07
 
 406 implemented (381 scoped passes and 25 to recheck), 383 partial and one blocked. Next support optional personal follow-up and verify the competition across later sessions.
+
+## Through fe997ad
+
+407 implemented (382 scoped passes and 25 to recheck), 382 partial and one blocked. Next audit individual entry and withdrawal without cancelling the group trip.

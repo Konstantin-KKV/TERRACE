@@ -899,3 +899,5 @@ V275 · P8-396/400 reconcile shared print and heritage records with scored festi
 V276 · P8-403 tested after dissolution and loss of ground. Historical nominations retain their original source.
 
 V277 · P8-395/404 adds staged creative competition, based on the workshop geometry and earned experience. Continue P8-398/399 with opt-in work from actual participants.
+
+V278 · P8-399 enables individual contact, optional cultural practice and a changed return contest after a real first meeting.
