@@ -14,13 +14,21 @@ public sealed partial class CampaignSimulator
 
     public StandMinute? PreviewStandReview(OrganizationId id,StandMotion request)
     {
-        if(request is not (StandMotion.Archive or StandMotion.Volunteers) || CompactEvening(id) is not { } meeting ||
+        if(request is not (StandMotion.Archive or StandMotion.Volunteers or StandMotion.JointCall) || CompactEvening(id) is not { } meeting ||
             _world.CurrentDate.DayNumber-meeting.EventDate.DayNumber<14 || _world.IsDissolved(id)) return null;
         var group=GetOrganization(id);
-        if(request==StandMotion.Volunteers && (group.LeaderId==null || group.LeadershipConfidence<40 ||
-            group.Cash<60 || !meeting.Outcome!.Participants.All(person=>
-                group.Members.TryGetValue(person,out var current) && WorldState.IsCurrentMember(current)))) return null;
-        return _world.Compact(id)!.Review(meeting,_world.CurrentDate,request,_world.ThirdWitness(id,_world.CurrentDate));
+        if(request!=StandMotion.Archive && (group.LeaderId==null || group.LeadershipConfidence<40 ||
+            group.Cash<60 || !VotingMembers(group).ToHashSet().IsSupersetOf(meeting.Outcome!.Participants))) return null;
+        var prior=_world.Compact(id)!;
+        bool restricted=_world.ThirdWitness(id,_world.CurrentDate);
+        if(request!=StandMotion.JointCall) return prior.Review(meeting,_world.CurrentDate,request,restricted);
+        var offer=prior.ReviewWithPair(_world,meeting,_world.CurrentDate,restricted);
+        if (offer?.Pair is not { } pair || _world.Career?.CharacterId==pair.Volunteer ||
+            _world.Career?.CharacterId==pair.Founder) return null;
+        // A shared table does not override a personal refusal.
+        return _world.Relationships.Any(t=>t.Trust<0 &&
+            (t.From==pair.Volunteer && t.To==pair.Founder || t.To==pair.Volunteer && t.From==pair.Founder))
+            ? null : offer;
     }
 
     public StandMinute ReviewStand(OrganizationId id,StandMotion request)
@@ -62,7 +70,8 @@ public sealed partial class CampaignSimulator
             if(CompactEvening(id) is { } session)
             {
                 if(today.DayNumber-session.EventDate.DayNumber<21) continue;
-                var entry=PreviewStandReview(id,StandMotion.Volunteers) ?? PreviewStandReview(id,StandMotion.Archive);
+                var entry=PreviewStandReview(id,StandMotion.JointCall) ??
+                    PreviewStandReview(id,StandMotion.Volunteers) ?? PreviewStandReview(id,StandMotion.Archive);
                 if(entry!=null) _world.FileMinute(entry);
                 continue;
             }

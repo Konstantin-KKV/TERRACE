@@ -4,7 +4,7 @@ using System.Text;
 namespace Terrace.Core;
 
 public enum StandPosition { Active, Boycotting, Dormant, Recovering, New, Divided }
-public enum StandMotion { Opening, Archive, Volunteers }
+public enum StandMotion { Opening, Archive, Volunteers, JointCall }
 public enum StandVoice { Hold, Document, Return }
 
 /// <summary>Fictional opening declarations. The four letters are public positions at the
@@ -42,7 +42,7 @@ public sealed record StandCompact(int Slot,DateOnly Since,StandPosition Position
     public StandMinute Opening() => new(Group,Epoch,StandMotion.Opening,Position,null,0,0,false);
 }
 
-public sealed record StandMinute(OrganizationId Group,DateOnly On,StandMotion Motion,StandPosition Result,
+public sealed partial record StandMinute(OrganizationId Group,DateOnly On,StandMotion Motion,StandPosition Result,
     CommunityEventId? Source,int For,int Against,bool Restricted)
 {
     public const string Record="StandCompactMinute";
@@ -71,6 +71,11 @@ public sealed record StandMinute(OrganizationId Group,DateOnly On,StandMotion Mo
         var refs=new List<Guid>{Group.Value};
         if(Source is { } source) refs.Add(source.Value);
         else refs.AddRange(Enumerable.Range(0,4).Select(i=>c.Founder(i).Value));
+        if(Pair is { } pair)
+        {
+            refs.AddRange([pair.Founder.Value,pair.Volunteer.Value,pair.Arrival.Value,pair.Earlier.Value]);
+            text+=$" · {pair.Founder.Value:N} + {pair.Volunteer.Value:N} · {pair.Arrival.Value:N} · {pair.Earlier.Value:N}";
+        }
         var input=FormattableString.Invariant($"Berezina/1/{On:yyyy-MM-dd}/{Group.Value}/{Source?.Value}/{text}");
         var id=new EventId(new Guid(SHA256.HashData(Encoding.UTF8.GetBytes(input)).AsSpan(0,16)));
         return new(id,On,Record,text,refs){RestrictedTo=[Group],Provenance=DataProvenance.Simulated};

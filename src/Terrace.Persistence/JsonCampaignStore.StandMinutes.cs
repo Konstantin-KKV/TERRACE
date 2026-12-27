@@ -32,11 +32,14 @@ public sealed partial class JsonCampaignStore
                     throw new InvalidDataException("Opening declaration changed.");
             }
             else if(world.Compact(m.Group) is not { } prior || prior.Permits() ||
-                m.Motion is not (StandMotion.Archive or StandMotion.Volunteers) || m.Source is not { } key ||
+                m.Motion is not (StandMotion.Archive or StandMotion.Volunteers or StandMotion.JointCall) ||
+                m.Motion==StandMotion.JointCall && snapshot.FormatVersion<JointCallVersion || m.Source is not { } key ||
                 !meetings.TryGetValue(key,out var session) || session.OrganizationId!=m.Group ||
                 session.Kind!=CommunityEventKind.Culture || session.Outcome?.Result!=CommunityEventResult.Completed ||
                 session.EventDate<=prior.On || m.On.DayNumber-session.EventDate.DayNumber is <14 or >42 ||
-                prior.Review(session,m.On,m.Motion,world.ThirdWitness(m.Group,m.On))!=m)
+                (m.Motion==StandMotion.JointCall
+                    ? prior.ReviewWithPair(world,session,m.On,world.ThirdWitness(m.Group,m.On))
+                    : prior.Review(session,m.On,m.Motion,world.ThirdWitness(m.Group,m.On)))!=m)
                 throw new InvalidDataException("Unsubstantiated council review.");
             var proof=m.Evidence();
             var paper=papers[i];

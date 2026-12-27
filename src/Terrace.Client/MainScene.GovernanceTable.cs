@@ -223,6 +223,9 @@ public partial class MainScene
             var date=MatchDate(StandCompact.Charters[m.Group].Since);
             return title+BiographyText($" since {date}   /   Fictional group",$" с {date}   /   Вымышленная группа");
         }
+        if (m.Pair is { } pair)
+            return $"{MatchDate(m.On)}   /   {CharacterName(pair.Founder)} + {CharacterName(pair.Volunteer)}   /   {title}   ·   "+
+                BiographyText($"{m.For} willing, {m.Against} opposed",$"готовы {m.For}, против {m.Against}");
         var mode=m.Motion==StandMotion.Archive ? BiographyText("Archive only","Только архив") :
             BiographyText("Volunteers","Добровольцы");
         return $"{MatchDate(m.On)}   /   {mode}   /   {title}   ·   "+BiographyText(
@@ -266,6 +269,9 @@ public partial class MainScene
         if(last.Source!=null)
             RoomLink(links,BiographyText("First minute","Первый протокол"),
                 ()=>OpenArchiveRecord(charter.Opening().Evidence().Id)).Name="first-compact";
+        if (last.Pair is { } filed)
+            RoomLink(links,BiographyText("Earlier meeting","Предыдущая встреча"),
+                ()=>OpenArchiveRecord(filed.Earlier)).Name="joint-prior";
         if(last.Permits() || _world.IsDissolved(group.Id))
         {
             var count=group.Members.Count(p=>WorldState.IsCurrentMember(p.Value) && _world.TakesGroupPlace(group.Id,p.Key));
@@ -293,6 +299,15 @@ public partial class MainScene
                 {
                     void AddMotion(StandMotion pick,string text,string id) =>
                         RoomLink(links,text,()=>Act(()=>StandMinuteText(_simulator.ReviewStand(group.Id,pick)))).Name=id;
+                    if(_simulator.PreviewStandReview(group.Id,StandMotion.JointCall) is {Pair:{ } pair} call)
+                    {
+                        var names=$"{CharacterName(pair.Founder)} + {CharacterName(pair.Volunteer)}";
+                        OverviewLabel(sheet,names+BiographyText(
+                            " · After two evenings together a founder and a new member offer to lead a trial. A second vote is still required.",
+                            " · После двух общих вечеров основатель и новый участник готовы собрать группу. Для возвращения понадобится ещё одно голосование."),18,Ink).Name="joint-pair";
+                        AddMotion(StandMotion.JointCall,BiographyText($"Hear both · {call.For} for / {call.Against} against",
+                            $"Поддержать двоих · за {call.For} / против {call.Against}"),"stand-joint");
+                    }
                     AddMotion(StandMotion.Archive,BiographyText("Keep the current decision","Оставить всё в силе"),"stand-keep");
                     if(_simulator.PreviewStandReview(group.Id,StandMotion.Volunteers) is { } vote)
                         AddMotion(StandMotion.Volunteers,BiographyText($"Call volunteers · {vote.For} for / {vote.Against} against",
