@@ -362,6 +362,7 @@ public partial class MainScene
                 "    /    " + year + "    ·    " + (closed ? BiographyText("Year closed","Год завершён")
                     : BiographyText("Final after 31 December","Итог после 31 декабря")),Burgundy);
             Rule(stage,Ink,2);
+            YearAlbums(stage,year,book.Personal);
             if(bound!=null && bound.Payment is { } paidIndex)
             {
                 var meeting=_world.CommunityEvents.Single(e=>e.Id==bound.Source);

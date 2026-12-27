@@ -1003,6 +1003,7 @@ public sealed partial class JsonCampaignStore
             throw new InvalidDataException("A profile disclosure needs explicit, current language or work entries.");
         ValidateGroundTransfer(world,snapshot.FormatVersion);
         ValidateGateRefit(world,snapshot.FormatVersion);
+        ValidateSeasonAlbums(world);
         ValidateHeadquartersCases(world, snapshot.FormatVersion);
         ValidateChapters(world,snapshot.FormatVersion);
         if (world.History.Any(h => MuseumWish.IsRecord(h.Type)))

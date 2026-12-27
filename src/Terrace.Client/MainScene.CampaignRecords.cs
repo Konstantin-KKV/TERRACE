@@ -427,6 +427,8 @@ public partial class MainScene
         record.AddChild(_lineageSheet);
         _gateProofs=new VBoxContainer { Name="gate-proofs", Visible=false };
         record.AddChild(_gateProofs);
+        _boundAlbum=new VBoxContainer { Name="archive-album",Visible=false };
+        record.AddChild(_boundAlbum);
         _chronicleLinks=OverviewLabel(record,"",16,Burgundy);
         _chronicleLinks.Name="archive-context";
         _chronicleLinks.Visible=false;
@@ -1092,6 +1094,8 @@ public partial class MainScene
         ReadingRoom.AwardType => BiographyText("Reading room decision","Решение по читальному залу"),
         SupporterTrust.Ballot => BiographyText("Community share ballot","Голосование по паю"),
         SupporterTrust.Judgement => BiographyText("Community share ruling","Решение по паю"),
+        SeasonAlbum.Bound=>AlbumHeading(false),
+        SeasonAlbum.CelebrationBound=>AlbumHeading(true),
         GateRefit.Work => BiographyText("Gate renovation","Ремонт ворот"),
         GateRefit.Open => BiographyText("Gate reopening","Открытие ворот"),
         GroundTransfer.FiledKind => BiographyText("Ground handover","Заявка на сохранение трибуны"),
@@ -1190,6 +1194,8 @@ public partial class MainScene
                 BiographyText("Copy for the group archive. Original with the photographer.","Копия для архива группы. Оригинал у автора.");
         if(entry.Type==ArchivePrint.Recalled) return BiographyText("The photographer ended the display early.",
             "Автор забрал копию до конца срока показа.");
+        if(entry.Type is SeasonAlbum.Bound or SeasonAlbum.CelebrationBound)
+            return AlbumHeading(entry.Type==SeasonAlbum.CelebrationBound)+"   /   "+entry.Text[..4];
         if(entry.Type is GateRefit.Open or GateRefit.Work && _world.OldEnd is {Refit:{ } gate} site)
             return GateWorkText(site,gate,entry.Type==GateRefit.Open);
         if(entry.Type==StandInterview.FiledKind) return FiledInterview(entry);
@@ -1624,6 +1630,7 @@ public partial class MainScene
         ShowLoan(entry);
         ShowArchiveLineage(entry);
         ShowGateProofs(entry);
+        ShowBoundAlbum(entry);
         _archiveDetail.Text = entry is null ? string.Empty : ArchiveText(entry) + ServiceArchiveTrail(entry) + HandoverTrail(entry);
         _archivePrint.Visible=false;
         if (entry?.Type is GuestShow.Published or GuestShow.Permit &&
