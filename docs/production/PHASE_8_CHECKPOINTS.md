@@ -394,3 +394,4 @@ This history records exact implementation revisions in subsequent evidence commi
 | a84f4d4 | [Retirement ballot](../qa/PHASE_8_VACANCY_BALLOTS.md) | 424 simulation, 69 targeted, 66 life-course checks, 16 native runs, 10 horizon saves |
 | 69a5fbb | [Return work](../qa/PHASE_8_RETURN_SHIFTS.md) | 424 simulation, 86 targeted, four native, two 50-year careers |
 | 1888581 | [Founding dates](../qa/PHASE_8_FOUNDING_DAY.md) | 425 simulation, 90 related, 10 focused, four native runs with two reloads each |
+| 7513500 | [Original editions](../qa/PHASE_8_FOUNDING_EDITIONS.md) | 425 simulation, 111 related checks, signed issue to 50 years, RU and EN native plus corrected one-line year |

@@ -980,3 +980,7 @@ Read the group register on 7 November. Check that the job is booked. Advance to 
 ### A first birthday
 
 Found the Kalinovka branch and select it. In the last month of its first year, open Council → Group register → Charter. Compare expected volunteers and cost. Pay once and save. Load before the event, withdraw helpers or keep the roster, then open the report on the chosen date. Revisit in year five.
+
+### Follow the edition
+
+Open the charter in the month before the anniversary. Choose the twenty-copy issue, write your own title and account, pay and reload before the event. Keep the organizer or stand them down. Compare the outcome and open the issue. Repeat with a drawing, revise it after booking, and check the first print. A later birthday can display the object from a past gathering.

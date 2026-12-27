@@ -947,3 +947,5 @@ V299 · 095 rechecked and 096 scoped to autonomous succession through the actual
 V300 · 078 covers dated relief work, moves, career availability, stepping back and subsequent office transfers. Next take 446–447 from the existing sources.
 
 V301 · P8-446 uses a dated founding record, one funded commitment and the actual final roster. Keep the prior service counter. P8-447 still needs media beyond gatherings.
+
+V302 · P8-447 connects the anniversary programme to printing, workshop originals, existing museum pieces and real attendance. Next, follow sources by person, club, organization and place.
