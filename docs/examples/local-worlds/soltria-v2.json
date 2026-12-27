@@ -1,0 +1,69 @@
+{
+  "Version": 2,
+  "Parent": "pilot-2026",
+  "Rights": "fictional-local",
+  "StartCountry": 9002,
+  "StartEnd": 1,
+  "Countries": [
+    {
+      "Number": 9002,
+      "Name": "Soltria",
+      "League": "Copa Mar",
+      "Rounds": 6,
+      "CostPercent": 125,
+      "Ends": [
+        {
+          "Number": 1,
+          "City": "Puerto Olmo",
+          "Ground": "El Faro",
+          "Club": "Olmo Uni\u00F3n",
+          "Group": "Curva Faro",
+          "Founder": "Toni Sol",
+          "Partner": "Mar\u00EDa Cruz",
+          "Treasury": 300,
+          "Governance": 1
+        },
+        {
+          "Number": 2,
+          "City": "R\u00EDo Cobre",
+          "Ground": "El Puente",
+          "Club": "Cobre Azul",
+          "Group": "La Orilla",
+          "Founder": "Erika Soler",
+          "Partner": "Julio Gil",
+          "Treasury": 520,
+          "Governance": 2
+        },
+        {
+          "Number": 3,
+          "City": "Valdearena",
+          "Ground": "Las Redes",
+          "Club": "Arena Norte",
+          "Group": "Fondo Bajo",
+          "Founder": "In\u00E9s Roca",
+          "Partner": "Ra\u00FAl Doval",
+          "Treasury": 875,
+          "Governance": 2
+        },
+        {
+          "Number": 4,
+          "City": "Casaluz",
+          "Ground": "El Reloj",
+          "Club": "Casaluz del Sur",
+          "Group": "Calle Nueve",
+          "Founder": "Beto Vera",
+          "Partner": "Luz Cruz",
+          "Treasury": 400,
+          "Governance": 0
+        }
+      ],
+      "Register": {
+        "Namespace": "terrace.local/1/9002",
+        "Version": 1,
+        "Requires": "pilot-2026",
+        "Competition": "ec0094ba-6722-58ac-758a-8f52a2cf44bc",
+        "FoundingTitle": "Copa Mar"
+      }
+    }
+  ]
+}

@@ -1,0 +1,69 @@
+{
+  "Version": 2,
+  "Parent": "pilot-2026",
+  "Rights": "fictional-local",
+  "StartCountry": 9001,
+  "StartEnd": 3,
+  "Countries": [
+    {
+      "Number": 9001,
+      "Name": "Aldern",
+      "League": "Canal League",
+      "Rounds": 6,
+      "CostPercent": 100,
+      "Ends": [
+        {
+          "Number": 1,
+          "City": "Gantwick",
+          "Ground": "The Locks",
+          "Club": "Gantwick Towpath",
+          "Group": "Lock Four",
+          "Founder": "Lee Fallon",
+          "Partner": "Marie Powell",
+          "Treasury": 650,
+          "Governance": 2
+        },
+        {
+          "Number": 2,
+          "City": "Aster",
+          "Ground": "Clay Street",
+          "Club": "Aster Railway",
+          "Group": "Wagon End",
+          "Founder": "Ali Flint",
+          "Partner": "Jane Hull",
+          "Treasury": 420,
+          "Governance": 1
+        },
+        {
+          "Number": 3,
+          "City": "Bram",
+          "Ground": "The Mill",
+          "Club": "Bram Rovers",
+          "Group": "Grey Stairs",
+          "Founder": "Robert Hall",
+          "Partner": "John Bell",
+          "Treasury": 500,
+          "Governance": 0
+        },
+        {
+          "Number": 4,
+          "City": "Smith Quay",
+          "Ground": "North Basin",
+          "Club": "Quay Works",
+          "Group": "Far Bank",
+          "Founder": "Lin Croft",
+          "Partner": "Sam Lake",
+          "Treasury": 380,
+          "Governance": 2
+        }
+      ],
+      "Register": {
+        "Namespace": "terrace.local/1/9001",
+        "Version": 1,
+        "Requires": "pilot-2026",
+        "Competition": "ecdf7781-bbc8-c6c1-b315-ee409bab57b7",
+        "FoundingTitle": "Canal League"
+      }
+    }
+  ]
+}

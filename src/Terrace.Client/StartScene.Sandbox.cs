@@ -209,7 +209,13 @@ public partial class StartScene
                     "Treasury"=>L("Choose a whole number from 0 to 5000.","Укажите целую сумму от 0 до 5000."),
                     "Schedule"=>L("Each league needs four clubs and six rounds.","В каждой лиге нужны четыре клуба и шесть туров."),
                     "Country ID" or "Team ID" or "Start"=>L("Check the unique country and team numbers and starting group.","Проверьте номера стран, клубов и стартовой группы."),
-                    "Schema" or "Duplicate field" or "Size"=>L("Expected local world v1, no repeated fields, up to 64 KiB.","Нужен пакет мира v1 без повторения полей, до 64 КиБ."),
+                    "Schema" or "Duplicate field" or "Size"=>L("Expected a local world v1 or v2, no repeated fields, up to 64 KiB.","Нужен пакет мира v1 или v2 без повторения полей, до 64 КиБ."),
+                    "League register"=>L("Check the league namespace, version, pilot dependency and competition ID.",
+                        "Проверьте код лиги, версию, зависимость от пилотного мира и номер турнира."),
+                    "League collision"=>L("This country number is already in use. The original league is unchanged.",
+                        "Номер страны уже занят. Исходная лига сохранена."),
+                    "One league"=>L("Select a single league copy to add.","Выберите отдельный пакет лиги."),
+                    "Full world"=>L("Both league slots are occupied.","Обе лиги уже заняты."),
                     "Person" or "City" or "Country" or "League" or "Ground" or "Club" or "Group" =>
                         L("Enter unique names for each field. Check the other clubs too.","Заполните поля уникальными названиями и именами. Проверьте и другие клубы."),
                     _=>L("Check the file, permissions and reserved place or club names.","Проверьте пакет, доступ к файлу и совпадения с названиями пилотной лиги.")
@@ -238,17 +244,33 @@ public partial class StartScene
             Launch(seed,false,CampaignFormat.Classic,sandbox:world);
         }
         Command(commands,"check",L("Preview","Проверить"),()=>Attempt(()=>Preview(false)));
-        Command(commands,"export",L("Save a copy","Сохранить копию"),()=>Attempt(()=>
+        SupporterSandbox ReadWorld(string filename)
         {
-            Preview(false);
+            using var stream=IO.File.OpenRead(IO.Path.Combine(dir,filename));
+            if (stream.Length>SupporterSandbox.Limit) throw new IO.InvalidDataException("Size");
+            var bytes=new byte[stream.Length];
+            stream.ReadExactly(bytes);
+            return SupporterSandbox.Read(bytes);
+        }
+        void CopyWorld(bool one)
+        {
+            Capture();
+            var next = project.Upgrade();
+            var payload = one ? next.SingleLeague(next.StartCountry,next.StartEnd) : next;
+            SandboxFactory.Create(payload,Seed());
+            var bytes = payload.Export();
             IO.Directory.CreateDirectory(dir);
-            var path=IO.Path.Combine(dir,"local-"+Guid.NewGuid().ToString("N")[..12]+".json");
-            using (var stream=new IO.FileStream(path,IO.FileMode.CreateNew,IO.FileAccess.Write)) stream.Write(project.Export());
+            var stem = one ? $"league-{payload.StartCountry}-" : "local-";
+            var path = IO.Path.Combine(dir,stem+Guid.NewGuid().ToString("N")[..12]+".json");
+            using (var stream=new IO.FileStream(path,IO.FileMode.CreateNew,IO.FileAccess.Write)) stream.Write(bytes);
             ListFiles(path);
-            _draftChanged=false;
+            project=next;
+            if (!one || next.Countries.Count == 1) _draftChanged=false;
             pendingImport=null;
-            note.Text=L("Saved a new file   /   ","Копия сохранена   /   ")+IO.Path.GetFileName(path);
-        }));
+            note.Text=L("Saved a new v2 copy   /   ","Копия v2 сохранена   /   ")+IO.Path.GetFileName(path);
+        }
+        Command(commands,"export",L("Save a copy","Сохранить копию"),()=>Attempt(()=>CopyWorld(false)));
+        Command(commands,"league-copy",L("Copy league","Копия лиги"),()=>Attempt(()=>CopyWorld(true)));
         Command(commands,"import",L("Open file","Открыть пакет"),()=>Attempt(()=>
         {
             if (files.Selected<0) {note.Text=L("No local files yet.","Пока нет локальных пакетов.");return;}
@@ -261,11 +283,7 @@ public partial class StartScene
                 return;
             }
             pendingImport=null;
-            using var stream=IO.File.OpenRead(IO.Path.Combine(dir,file));
-            if (stream.Length>SupporterSandbox.Limit) throw new IO.InvalidDataException("Size");
-            var bytes=new byte[stream.Length];
-            stream.ReadExactly(bytes);
-            var candidate=SupporterSandbox.Read(bytes);
+            var candidate=ReadWorld(file);
             SandboxFactory.Create(candidate,Seed());
             project=candidate;
             _draftChanged=false;
@@ -273,6 +291,22 @@ public partial class StartScene
             rowIndex=project.Countries[index].Ends.ToList().FindIndex(t=>t.Number==project.StartEnd);
             ShowRow();
             Preview(false);
+            if (candidate.Version==1)
+                note.Text+=L("   ·   v1. Save a copy to upgrade.","   ·   v1. Для обновления сохраните копию.");
+        }));
+        Command(commands,"merge",L("Add league","Добавить лигу"),()=>Attempt(()=>
+        {
+            pendingImport=null;
+            if (files.Selected<0) {note.Text=L("No local files yet.","Пока нет локальных пакетов.");return;}
+            var source=ReadWorld(files.GetItemText(files.Selected));
+            Capture();
+            var candidate=project.WithLeague(source);
+            SandboxFactory.Create(candidate,Seed());
+            project=candidate;
+            _draftChanged=true;
+            ShowRow();
+            var added=project.Countries.Last();
+            note.Text=L("League added to draft","Лига добавлена в черновик")+"   /   "+added.Name+"   ·   "+added.League;
         }));
         Command(commands,"play",L($"Start in slot {_slot}",$"Начать в слоте {_slot}"),()=>Attempt(()=>Preview(true)));
         for(int i=0;i<focus.Count;i++)

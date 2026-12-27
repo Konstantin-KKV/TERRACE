@@ -11,6 +11,8 @@ public sealed record SandboxEnd(int Number, string City, string Ground, string C
 public sealed record SandboxCountry(int Number,string Name,string League,int Rounds,int CostPercent,
     IReadOnlyList<SandboxEnd> Ends)
 {
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public LocalLeagueRegister? Register { get; init; }
     public Guid Key(string kind,int row = 0) => KeyFor(Number,kind,row);
     private static Guid KeyFor(int number,string kind,int row)
     {
@@ -30,7 +32,7 @@ public sealed record SandboxCountry(int Number,string Name,string League,int Rou
     public EconomyRates Rates() => new(CostPercent/100m,CostPercent/100m,1,1);
 }
 
-public sealed record SupporterSandbox(int Version, string Parent, string Rights, int StartCountry, int StartEnd,
+public sealed partial record SupporterSandbox(int Version, string Parent, string Rights, int StartCountry, int StartEnd,
     IReadOnlyList<SandboxCountry> Countries)
 {
     public const int Limit = 65536;
@@ -73,9 +75,13 @@ public sealed record SupporterSandbox(int Version, string Parent, string Rights,
         return data;
     }
 
+    internal static bool ValidName(string name) =>
+        !string.IsNullOrWhiteSpace(name) && name.Length <= 36 && name == name.Trim() &&
+        !name.Any(ch => char.IsControl(ch) || ch is '[' or ']' || char.GetUnicodeCategory(ch)==System.Globalization.UnicodeCategory.Format);
+
     public void Validate()
     {
-        if (Version != 1 || Parent != "pilot-2026" || Rights != "fictional-local" || Countries is not { Count: >=1 and <=2 })
+        if (Version is not (1 or 2) || Parent != "pilot-2026" || Rights != "fictional-local" || Countries is not { Count: >=1 and <=2 })
             throw new InvalidDataException("Schema");
         var ids = new HashSet<int>();
         var words = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
@@ -84,6 +90,8 @@ public sealed record SupporterSandbox(int Version, string Parent, string Rights,
             if (c == null || c.Number is < 9001 or > 9099 || !ids.Add(c.Number)) throw new InvalidDataException("Country ID");
             Name(c.Name,"Country");
             Name(c.League,"League");
+            if ((Version == 2) != (c.Register != null)) throw new InvalidDataException("League register");
+            c.Register?.Check(c);
             if (c.Rounds != 6 || c.Ends is not { Count:4 }) throw new InvalidDataException("Schedule");
             if (c.CostPercent is < 75 or > 150) throw new InvalidDataException("Cost");
             var roster = new HashSet<int>();
@@ -100,9 +108,7 @@ public sealed record SupporterSandbox(int Version, string Parent, string Rights,
         if (!ids.Contains(StartCountry) || StartEnd is < 1 or > 4) throw new InvalidDataException("Start");
         void Name(string name,string kind)
         {
-            if (string.IsNullOrWhiteSpace(name) || name.Length > 36 || name!=name.Trim() ||
-                name.Any(ch => char.IsControl(ch) || ch is '[' or ']' || char.GetUnicodeCategory(ch)==System.Globalization.UnicodeCategory.Format)
-                || !words.Add(kind+"/"+name.Normalize())) throw new InvalidDataException(kind);
+            if (!ValidName(name) || !words.Add(kind+"/"+name.Normalize())) throw new InvalidDataException(kind);
         }
     }
 }

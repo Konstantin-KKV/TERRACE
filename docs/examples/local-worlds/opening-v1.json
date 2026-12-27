@@ -1,0 +1,115 @@
+{
+  "Version": 1,
+  "Parent": "pilot-2026",
+  "Rights": "fictional-local",
+  "StartCountry": 9001,
+  "StartEnd": 3,
+  "Countries": [
+    {
+      "Number": 9001,
+      "Name": "Aldern",
+      "League": "Canal League",
+      "Rounds": 6,
+      "CostPercent": 100,
+      "Ends": [
+        {
+          "Number": 1,
+          "City": "Gantwick",
+          "Ground": "The Locks",
+          "Club": "Gantwick Towpath",
+          "Group": "Lock Four",
+          "Founder": "Lee Fallon",
+          "Partner": "Marie Powell",
+          "Treasury": 650,
+          "Governance": 2
+        },
+        {
+          "Number": 2,
+          "City": "Aster",
+          "Ground": "Clay Street",
+          "Club": "Aster Railway",
+          "Group": "Wagon End",
+          "Founder": "Ali Flint",
+          "Partner": "Jane Hull",
+          "Treasury": 420,
+          "Governance": 1
+        },
+        {
+          "Number": 3,
+          "City": "Bram",
+          "Ground": "The Mill",
+          "Club": "Bram Rovers",
+          "Group": "Grey Stairs",
+          "Founder": "Robert Hall",
+          "Partner": "John Bell",
+          "Treasury": 500,
+          "Governance": 0
+        },
+        {
+          "Number": 4,
+          "City": "Smith Quay",
+          "Ground": "North Basin",
+          "Club": "Quay Works",
+          "Group": "Far Bank",
+          "Founder": "Lin Croft",
+          "Partner": "Sam Lake",
+          "Treasury": 380,
+          "Governance": 2
+        }
+      ]
+    },
+    {
+      "Number": 9002,
+      "Name": "Soltria",
+      "League": "Copa Mar",
+      "Rounds": 6,
+      "CostPercent": 125,
+      "Ends": [
+        {
+          "Number": 1,
+          "City": "Puerto Olmo",
+          "Ground": "El Faro",
+          "Club": "Olmo Uni\u00F3n",
+          "Group": "Curva Faro",
+          "Founder": "Toni Sol",
+          "Partner": "Mar\u00EDa Cruz",
+          "Treasury": 300,
+          "Governance": 1
+        },
+        {
+          "Number": 2,
+          "City": "R\u00EDo Cobre",
+          "Ground": "El Puente",
+          "Club": "Cobre Azul",
+          "Group": "La Orilla",
+          "Founder": "Erika Soler",
+          "Partner": "Julio Gil",
+          "Treasury": 520,
+          "Governance": 2
+        },
+        {
+          "Number": 3,
+          "City": "Valdearena",
+          "Ground": "Las Redes",
+          "Club": "Arena Norte",
+          "Group": "Fondo Bajo",
+          "Founder": "In\u00E9s Roca",
+          "Partner": "Ra\u00FAl Doval",
+          "Treasury": 875,
+          "Governance": 2
+        },
+        {
+          "Number": 4,
+          "City": "Casaluz",
+          "Ground": "El Reloj",
+          "Club": "Casaluz del Sur",
+          "Group": "Calle Nueve",
+          "Founder": "Beto Vera",
+          "Partner": "Luz Cruz",
+          "Treasury": 400,
+          "Governance": 0
+        }
+      ]
+    }
+  ]
+}
