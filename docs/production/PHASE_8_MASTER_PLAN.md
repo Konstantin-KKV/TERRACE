@@ -867,3 +867,5 @@ V259 · P8-379 selective, revocable profile choices. Keep public descriptions se
 V260 · P8-374 now reconstructs the holder at the selected source. Continue appearance continuity and earlier residence evidence.
 
 V261 · P8-377 verified in pilot, regional and generated careers. Continue with voluntary residence history.
+
+V262 · P8-368 prior residence and family background now coexist with in-world moves. Continue admission forms and public names.

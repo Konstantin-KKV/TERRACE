@@ -820,3 +820,7 @@ In My path open Biography, choose the year of a visit, then check the club, home
 ### Record a campaign portrait
 
 Choose a portrait in Profile. When the character already has a device-specific selector, switch to campaign mode first. Select an illustration and save. Choose a second one, save and load. In My path → Biography, revisit the first receipt and the opening entry. Restore to leave the choice in the archive and use the earlier device setting.
+
+### Read or correct an earlier home
+
+In Profile → In my own words expand Before the career. Country of origin is optional. Add homes from oldest to newest, leaving unknown years blank between ranges. Record the description. Check Visibility and then My path → Biography. The actual address and private earlier homes should remain distinct.

@@ -861,3 +861,7 @@ The registers have 169 implemented (104 scoped passes and 65 to recheck), 558 pa
 ## Through 56d2d9a
 
 383 implemented (356 scoped passes and 27 to recheck), 406 partial and one blocked. Next retain former homes separately from current residence.
+
+## Through 23f6c4f
+
+384 implemented (357 scoped passes and 27 to recheck), 405 partial and one blocked. Next connect optional personal particulars to career creation.

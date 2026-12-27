@@ -354,3 +354,4 @@ This history records exact implementation revisions in subsequent evidence commi
 | 8978d6a | [Selective disclosure](../qa/PHASE_8_SHARING.md) | 152 focused cases and four native routes. Prior V258 career suite 916 passed |
 | 5fcbc6f | [Private biography](../qa/PHASE_8_PRIVATE_TIMELINE.md) | 50 + 7 test selections, ten native runs including 12- and 66-week histories |
 | 56d2d9a | [Dated portraits](../qa/PHASE_8_DATED_PORTRAITS.md) | 60 targeted cases, bilingual local and portable paths. Recovery at af53baa passed 2,152 tests |
+| 23f6c4f | [Earlier homes](../qa/PHASE_8_FORMER_HOMES.md) | 83 focused cases and four native routes |
