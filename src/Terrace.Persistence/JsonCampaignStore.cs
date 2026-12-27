@@ -245,7 +245,8 @@ public sealed partial class JsonCampaignStore
     internal const int PrivateParticularsVersion = 214;
     internal const int BallotInstructionVersion = 215;
     internal const int SharedReflectionVersion = 216;
-    public const int CurrentFormatVersion = SharedReflectionVersion;
+    internal const int NameSpellingVersion = 217;
+    public const int CurrentFormatVersion = NameSpellingVersion;
 
     private static bool UsesTypefaces(WorldState world) => world.StandDesigns.Any(d =>
         d.Revisions.Any(r => r.Layers.Any(l => l.Typeface != StandTypeface.Campaign)));
@@ -262,6 +263,7 @@ public sealed partial class JsonCampaignStore
     // old saves use the lowest compatible schema until new evidence is recorded.
     private static int RequiredFormat(WorldState world)
     {
+        if (world.Career?.Descriptions?.Any(r=>r.Description?.PrivateNames?.HasVariants==true)==true) return NameSpellingVersion;
         if (world.Career?.Descriptions?.Any(r=>r.Reflection!=null)==true) return SharedReflectionVersion;
         if (world.Career?.Descriptions?.Any(r=>r.View?.InstructBallot==true)==true) return BallotInstructionVersion;
         if (world.Career?.LastParticulars!=null) return PrivateParticularsVersion;

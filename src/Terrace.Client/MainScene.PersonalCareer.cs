@@ -596,7 +596,7 @@ public partial class MainScene
         head.AddChild(title);
         var journal = CareerUi("diary-kicker").ToUpper(UiCulture);
         CareerKicker(title, journal, TerraceDesign.Focus);
-        EditorialLabel(title, career.PersonalLabel(character), 47, Sheet);
+        EditorialLabel(title, career.PersonalLabel(character,_russian), 47, Sheet);
         if (career.CurrentName is { Nickname.Length: > 0 } current)
             OverviewLabel(title,SignatureText(current),18,TerraceDesign.Focus).Name = "journal-signature";
         var club = _world.Clubs[_world.PrimaryClub(character.Id)];

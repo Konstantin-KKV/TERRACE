@@ -454,7 +454,7 @@ public partial class MainScene
             data=origins(data);
             if (data.PrivateNames?.Valid()==false)
             {
-                notice.Text=T("Check the name and hometown.","Проверьте имя и родной город.");
+                notice.Text=T("Check the name, alternate spellings and hometown.","Проверьте имя, варианты написания и родной город.");
                 return;
             }
             if (data.HasOrigins && !data.ValidFor(_world.Characters[career.CharacterId],career)

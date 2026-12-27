@@ -196,12 +196,12 @@ public partial class MainScene
         var owner = ColumnBody(cover);
         var club = _world.Clubs[_world.PrimaryClub(supporter.Id)];
         var banner=CareerKicker(owner, BiographyText("MY STORY", "МОЙ ПУТЬ") + "   /   " + club.Name, Burgundy);
-        var privateName=EditorialLabel(owner,career.PersonalLabel(supporter),33,Ink);
+        var privateName=EditorialLabel(owner,career.PersonalLabel(supporter,_russian),33,Ink);
         privateName.Name="biography-holder";
         void SetCover(BiographyMoment moment)
         {
-            privateName.Text=moment==null ? career.PersonalLabel(supporter) :
-                moment.Names?.Full is {Length:>0} whenWritten ? whenWritten : supporter.Name;
+            privateName.Text=moment==null ? career.PersonalLabel(supporter,_russian) :
+                moment.Names?.ForReader(_russian) is {Length:>0} whenWritten ? whenWritten : supporter.Name;
             banner.Text=BiographyText("MY STORY","МОЙ ПУТЬ")+"   /   "+(moment==null?club.Name:_world.Clubs[moment.Club].Name);
             oldPhoto.Visible=moment!=null && career.Portraits!=null;
             currentPhoto.Visible=!oldPhoto.Visible;
@@ -899,6 +899,8 @@ public partial class MainScene
                 if (details.PrivateNames is { } names)
                 {
                     if (names.Full.Length>0) PrintLine(note,BiographyText("Private name","Личное имя"),names.Full);
+                    if (names.InEnglish!=null) PrintLine(note,BiographyText("English spelling","Написание на английском"),names.InEnglish);
+                    if (names.InRussian!=null) PrintLine(note,BiographyText("Russian spelling","Написание на русском"),names.InRussian);
                     if (names.Hometown.Length>0) PrintLine(note,BiographyText("Hometown","Родной город"),names.Hometown);
                 }
                 if (details.OriginCountry is { } origin)

@@ -72,7 +72,7 @@ public partial class MainScene
         var file = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
         identity.AddChild(file);
         CareerKicker(file, BiographyText("Supporter passport", "Паспорт болельщика"), Burgundy);
-        EditorialLabel(file, career.PersonalLabel(character), 33, Ink);
+        EditorialLabel(file, career.PersonalLabel(character,_russian), 33, Ink);
         var club = _world.Clubs[_world.PrimaryClub(character.Id)];
         var theme = TerraceDesign.ResolveClubTheme(club);
         Rule(file, theme.Palette.Deep, 4);

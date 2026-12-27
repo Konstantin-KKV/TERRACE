@@ -14,6 +14,9 @@ public sealed partial class JsonCampaignStore
         var extended=changes?.Any(r=>r?.Description?.HasOrigins==true)==true;
         if (extended ? version<FormerHomeVersion : version==FormerHomeVersion)
             throw new InvalidDataException("Incompatible former residence register.");
+        if (changes?.Any(r=>r?.Description?.PrivateNames?.HasVariants==true)==true
+            ? version<NameSpellingVersion : version==NameSpellingVersion)
+            throw new InvalidDataException("Incompatible personal spelling history.");
         var names=changes?.Any(r=>r?.Description?.PrivateNames!=null)==true;
         if (names ? version<PersonalNamesVersion : version==PersonalNamesVersion)
             throw new InvalidDataException("Incompatible personal names.");

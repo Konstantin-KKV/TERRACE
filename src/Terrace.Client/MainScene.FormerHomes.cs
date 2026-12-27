@@ -13,7 +13,7 @@ public partial class MainScene
         var birth=_world.Characters[career.CharacterId].BirthDate.Year;
         var through=career.StartedOn.Year-1;
         var fold=new FoldableContainer {Name="former-homes",Folded=true,
-            Title=T("Before the career · private","До начала карьеры · личное")};
+            Title=T("Names and earlier homes · private","Имя и прежние адреса · личное")};
         page.AddChild(fold);
         var paper=new VBoxContainer();
         fold.AddChild(paper);
@@ -29,6 +29,42 @@ public partial class MainScene
         var given=NameField("given",T("Private given name","Имя в дневнике"),current.PrivateNames?.Given,36);
         var family=NameField("family",T("Family name","Фамилия"),current.PrivateNames?.Family,36);
         var hometown=NameField("hometown",T("Hometown","Родной город"),current.PrivateNames?.Hometown,SupporterIdentity.MaximumTerm);
+        personal=Columns(paper,12);
+        var english=NameField("en",T("Full name in English","Полное имя на английском"),current.PrivateNames?.InEnglish,73);
+        var russian=NameField("ru",T("Full name in Russian","Полное имя на русском"),current.PrivateNames?.InRussian,73);
+        var familyFirst=AddButton(personal,"",()=>{});
+        familyFirst.Name="private-order";
+        familyFirst.ToggleMode=true;
+        familyFirst.ButtonPressed=current.PrivateNames?.FamilyFirst==true;
+        var sample=OverviewLabel(paper,"",17,Ink);
+        sample.Name="private-name-preview";
+        PersonalNames Proposed()
+        {
+            var en=english.Text.Trim();
+            var ru=russian.Text.Trim();
+            var names=PersonalNames.Optional(given.Text.Trim(),family.Text.Trim(),hometown.Text.Trim());
+            if (en.Length+ru.Length==0 && !familyFirst.ButtonPressed) return names;
+            return (names??new("","","")) with {FamilyFirst=familyFirst.ButtonPressed,
+                InEnglish=en.Length==0?null:en,InRussian=ru.Length==0?null:ru};
+        }
+        void Preview()
+        {
+            bool two=given.Text.Trim().Length!=0 && family.Text.Trim().Length!=0;
+            familyFirst.Disabled=!two;
+            if (!two) familyFirst.SetPressedNoSignal(false);
+            familyFirst.Text=familyFirst.ButtonPressed ? T("Family name first","Сначала фамилия") : T("Given name first","Сначала имя");
+            var draft=Proposed();
+            if (draft?.Valid()==false)
+                sample.Text=T("Enter a name before adding a spelling. Use letters and name punctuation.",
+                    "Сначала укажите имя или фамилию. Для вариантов используйте буквы и знаки в составе имени.");
+            else if (draft is {Full.Length:>0})
+                sample.Text=T("Original · ","Исходное имя · ")+draft.Full+"    /    EN · "+draft.ForReader(false)+"    /    RU · "+draft.ForReader(true);
+            else sample.Text=T("Optional spellings appear only in your personal journal. Your public signature stays separate.",
+                "Варианты имени используются в личном дневнике. Публичная подпись задаётся отдельно.");
+        }
+        foreach(var cell in new[]{given,family,english,russian}) cell.TextChanged+=_=>Preview();
+        familyFirst.Toggled+=_=>{Preview();edited();};
+        Preview();
         var header=Columns(paper,12);
         var label=BoldLabel(header,T("Country of origin","Страна происхождения"),17,Burgundy);
         label.AutowrapMode=TextServer.AutowrapMode.Off;
@@ -90,7 +126,7 @@ public partial class MainScene
                 places.Add(new(from,until,city.Text.Trim(),country.Text.Trim()));
             }
             return data with {OriginCountry=name.Length==0?null:name,PreviousHomes=places.Count==0?null:places.ToArray(),
-                PrivateNames=PersonalNames.Optional(given.Text.Trim(),family.Text.Trim(),hometown.Text.Trim())};
+                PrivateNames=Proposed()};
         };
     }
 }
