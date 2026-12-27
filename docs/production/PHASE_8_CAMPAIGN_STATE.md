@@ -1061,3 +1061,7 @@ The registers have 169 implemented (104 scoped passes and 65 to recheck), 558 pa
 ## Through de4d25e
 
 449 implemented (426 scoped passes and 23 to recheck), 340 partial and one blocked. Next compare public award jurisdictions, coverage and evidence.
+
+## Through dbde461
+
+454 implemented (431 scoped passes and 23 to recheck), 335 partial and one blocked. Next audit membership movement and trace year changes to actual career records.

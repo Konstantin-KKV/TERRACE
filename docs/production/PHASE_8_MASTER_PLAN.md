@@ -967,3 +967,5 @@ V309 · 456–457 file the calendar year separately from the charter retrospecti
 V310 · 458 and detailed 459 include direct stable object and fixture lookup, with distinct date semantics.
 
 V311 · 459–460 reconcile timeline and five historical entry points with migration, retirement and succession evidence.
+
+V312 · 461–465 and 468 use calendar editions with separate public coverage, organizer reliability, source-linked selections and consistent repeat credits.
