@@ -844,3 +844,7 @@ Compare a shirt and a sticker on one drawing. Change size and check quantity con
 ### Price a batch
 
 Produce six shirts, go to finished stock and open Local shop. Compare the three prices and change the quantity. Review the date and expected range, sign and load the campaign again. After seven days follow the proceeds to the cashbook. On another run withdraw early and check rent and the return of unsold copies.
+
+### Follow the first copy
+
+Approve three patches as a limited run. Switch to a member and reserve before delivery. Load, cancel or let the first batch arrive. Compare both ledgers and the private diary. Check that the signed quantity stays fixed. Repeat with a standard run and renew the order from stock with a fresh signature.

@@ -360,3 +360,4 @@ This history records exact implementation revisions in subsequent evidence commi
 | aba06aa | [One life](../qa/PHASE_8_ONE_LIFE.md) | 2 × 50 years, 10 exact reloads, changed-record probes, 23 focused cases, 4 veteran profiles |
 | 323ee09, 143857c | [Physical goods](../qa/PHASE_8_STOCK_RANGE.md) | 190 unique client script ids after export, 76 focused tests, 8 stock routes |
 | 6085cfe | [Turnstile](../qa/PHASE_8_TURNSTILE.md) | 42 focused checks including 78 price/date pairs, four native distribution cases |
+| 09e26bf | [First copy](../qa/PHASE_8_FIRST_COPY.md) | 120 focused cases, eight customer and group paths |

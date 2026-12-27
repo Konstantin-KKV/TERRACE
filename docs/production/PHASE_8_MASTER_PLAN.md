@@ -879,3 +879,5 @@ V265 · P8-378/380 passed. Proceed to P8-381–394 using existing press, creativ
 V266 · P8-386 passed. Extend P8-385/389/390 through deliveries, licensed custody and proceeds.
 
 V267 · P8-385/389/390 passed for the existing workshop and local partner. P8-387 next, including stopped production and reservation custody.
+
+V268 · P8-387 passed for limited and repeat production and paid first-copy orders. Continue distribution and seasonal risk.

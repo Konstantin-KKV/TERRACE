@@ -885,3 +885,7 @@ The registers have 169 implemented (104 scoped passes and 65 to recheck), 558 pa
 ## Through 6085cfe
 
 391 implemented (366 scoped passes and 25 to recheck), 398 partial and one blocked. Next support finite runs and paid member reservations with cancellation.
+
+## Through 09e26bf
+
+392 implemented (367 scoped passes and 25 to recheck), 397 partial and one blocked. Next test unsold inventory and regional disruption, and allow dated shop reductions.
