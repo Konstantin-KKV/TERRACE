@@ -912,3 +912,7 @@ Play a neutral final to the end of the week. Inspect the new top tier. Switch gr
 ### V284 · The next home chant
 
 Perform in unison, then book the next home match. Open rehearsal from its ticket, inspect the pair and compare the price. Return to unison or pay for the pair. Save and advance past the date. Compare the performance, the original match, the exact cost and who sang.
+
+### V285 · Listen to the apprentice
+
+In the Council portrait register, open the independent learner after one paid appearance. Ask to compare notes or hand over the review. Check who actually travelled and which direction trust changed. Follow the private source, reload and play the second paid match.

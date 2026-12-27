@@ -913,3 +913,5 @@ V282 · P8-418 [replay targets and fallback](../qa/PHASE_8_REPLAY_BUDGET.md). Sa
 V283 · P8-407, P8-408 [neutral finals](../qa/PHASE_8_NEUTRAL_ENDS.md). Separate paid travel from the sporting side and record a shootout as a decision rather than goals.
 
 V284 · P8-408 [choice of rehearsal](../qa/PHASE_8_RETURNING_VOICES.md). Bind the suggestion to performed voices and current terms while the player retains control of payment.
+
+V285 · P8-430 and P8-424 [the independent apprentice](../qa/PHASE_8_APPRENTICE_REPLY.md). Bind trust to recollections from real shifts. Do not waive attendance.

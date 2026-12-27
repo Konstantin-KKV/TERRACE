@@ -953,3 +953,7 @@ The registers have 169 implemented (104 scoped passes and 65 to recheck), 558 pa
 ## Through 6c6c99c
 
 412 implemented (387 scoped passes and 25 to recheck), 377 partial and one blocked. Next support the independent apprentice’s choice of role and the practical advice an experienced member can offer. Keep rights, independent listening and playtesting separate.
+
+## Through 158178c
+
+413 implemented (388 scoped passes and 25 to recheck), 376 partial and one blocked. Next support creative collaborations extending beyond one co-signed witness page.
