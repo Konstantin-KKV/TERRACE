@@ -28,6 +28,7 @@ public static class ChoreographyCatalog
     public static string PartnerPolicySummary =>
         $"A partner organization agrees when it is asked at least {PartnerNoticeDays} days before the fixture, has members available, "
         + $"is not already committed to another display at that fixture, and keeps at least {PartnerReserve:0.00} units after paying its share. "
+        + "A neutral partner will share the work on a football display but will not fund an appeal. "
         + "A declined proposal costs nothing and is kept on record.";
 
     public static IReadOnlyList<ChoreographyLayout> PilotLayouts { get; } = new[]
@@ -280,7 +281,7 @@ public sealed partial class CampaignSimulator
             throw new InvalidOperationException(reason);
 
         var proposalId = new ChoreographyProposalId(_world.NextDeterministicGuid());
-        var declineReason = PartnerDeclineReason(partner, fixture, layout);
+        var declineReason = PartnerDeclineReason(organization, partner, fixture, layout);
         var terms = $"{layout.Label} at {FixtureLabel(fixture)} on {fixture.Date:yyyy-MM-dd} "
             + $"({layout.JointOrganizerCost:0.00} units from {organization.Name}, {layout.JointPartnerCost:0.00} from {partner.Name})";
         var partnerMembers = CurrentMembers(partner);
@@ -309,7 +310,7 @@ public sealed partial class CampaignSimulator
     /// The documented, deterministic partner policy. Returns null to accept, otherwise the reason given to the proposer. Checked
     /// in this order: already committed at the fixture, too little notice, nobody available, funds below the reserve.
     /// </summary>
-    private string? PartnerDeclineReason(Organization partner, Fixture fixture, ChoreographyLayout layout)
+    private string? PartnerDeclineReason(Organization host, Organization partner, Fixture fixture, ChoreographyLayout layout)
     {
         if (ChoreographyFor(partner.Id, fixture.Id) is not null)
             return "it is already committed to another display at this fixture.";
@@ -318,6 +319,8 @@ public sealed partial class CampaignSimulator
             return $"it needs at least {ChoreographyCatalog.PartnerNoticeDays} days' notice and was asked {notice} day(s) before the fixture.";
         if (FixtureRoster(partner, fixture).Count == 0)
             return "it has no members available to take part.";
+        if (DisplayScope(host.Id, partner.Id, fixture.Id, layout.Id).GuestDeclinesAppeal)
+            return NeutralDisplayRefusal;
         if (partner.Cash - layout.JointPartnerCost < ChoreographyCatalog.PartnerReserve)
             return $"paying its {layout.JointPartnerCost:0.00}-unit share would leave it below its {ChoreographyCatalog.PartnerReserve:0.00}-unit reserve.";
         return null;

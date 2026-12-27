@@ -69,6 +69,7 @@ public partial class MainScene : Control
     private GridContainer _choreoGrid = null!;
     private Label _choreoPreview = null!;
     private Button _choreoCommit = null!;
+    private Button _footballOption = null!;
     private Label _choreoError = null!;
     private Label _choreoRecord = null!;
     private OptionButton _icebergSubjectSelector = null!;
@@ -414,13 +415,25 @@ public partial class MainScene : Control
         _choreoGrid.AddThemeConstantOverride("h_separation", 2);
         _choreoGrid.AddThemeConstantOverride("v_separation", 2);
         _choreographySection.AddChild(_choreoGrid);
-        _choreoPreview = new Label { AutowrapMode = TextServer.AutowrapMode.WordSmart };
+        _choreoPreview = new Label { Name = "joint-display-terms", AutowrapMode = TextServer.AutowrapMode.WordSmart };
         _choreographySection.AddChild(_choreoPreview);
         BuildHomeOrder(_choreographySection);
         _choreoCommit = AddButton(_homeOrderActions, Ui("matchday-choreography"), CommitChoreography);
         _homeOrderActions.MoveChild(_choreoCommit, 0);
         _choreoCommit.ThemeTypeVariation = TerraceDesign.Payment;
         _choreoCommit.Name = "matchday-choreography-commit";
+        _footballOption = RoomLink(_homeOrderActions, BiographyText("Price the flags together", "Рассчитать совместный показ флагов"), () =>
+        {
+            if (_choreoPartnerId == null || SelectedMatchdayFixture() is not { } fixture) return;
+            _choreoLayoutId = ChoreographyCatalog.CoordinatedFlags;
+            ShowChoreographyError(string.Empty);
+            ShowChoreography(fixture);
+            if (!_choreoCommit.Disabled) _choreoCommit.GrabFocus();
+            else _choreoLayoutSelector.GrabFocus();
+        });
+        _footballOption.Name = "joint-display-flags";
+        _footballOption.Visible = false;
+        _homeOrderActions.MoveChild(_footballOption, 1);
         _choreoCommit.SizeFlagsHorizontal = SizeFlags.ShrinkBegin;
         _choreoError = new Label { AutowrapMode = TextServer.AutowrapMode.WordSmart, Visible = false };
         _choreoError.AddThemeColorOverride("font_color", new Color(0.9f, 0.35f, 0.3f));
@@ -535,6 +548,7 @@ public partial class MainScene : Control
             && _simulator.MatchdayVenueFor(organization.Id, fixture.Id) == MatchdayVenue.Home;
         var confirmed = isHome ? _simulator.ChoreographyFor(organization.Id, fixture!.Id) : null;
         RefreshHomeOrder(organization, fixture, null);
+        _footballOption.Visible = false;
         _choreographySection.Visible = isHome;
         if (!isHome) return;
         _choreoChoiceRow.Visible = confirmed is null;
@@ -598,8 +612,20 @@ public partial class MainScene : Control
         _choreoDetails.Text = Ui("matchday-display-preview", LayoutName(selected.Layout.Id, selected.Layout.Label), MatchDate(fixture.Date));
         RefreshHomeOrder(organization, fixture, selected);
         var notes = new List<string>(exchanged);
-        if (selected.PartnerId is not null)
+        if (selected.PartnerId is { } guest)
+        {
             notes.Add(Ui("matchday-display-partner-policy", ChoreographyCatalog.PartnerNoticeDays, Money(ChoreographyCatalog.PartnerReserve)));
+            var scope = _simulator.DisplayScope(organization.Id, guest, fixture.Id, selected.Layout.Id);
+            if (scope.HasTerms) notes.Add(DisplayTerms(organization.Id, guest, scope, true));
+            if (scope.GuestDeclinesAppeal)
+            {
+                _footballOption.Visible = true;
+                bool refused = _simulator.ChoreographyProposalsFor(organization.Id, fixture.Id).Any(p =>
+                    p.PartnerId == guest && p.LayoutId == selected.Layout.Id && p.ProposedOn == _world.CurrentDate &&
+                    p.DeclineReason == CampaignSimulator.NeutralDisplayRefusal);
+                if (refused) _choreoCommit.Visible = false;
+            }
+        }
         _choreoPreview.Text = string.Join("\n", notes);
         RenderChoreographyPattern(selected.Layout.Pattern, selected.ProjectedResult == ChoreographyResult.Complete ? 1f : 0.45f, selected.Layout.Design);
 
@@ -659,7 +685,14 @@ public partial class MainScene : Control
                 _simulator.Execute(new ProposeJointChoreographyCommand(organization.Id, fixture.Id, _choreoLayoutId, partnerId));
                 var answer = _simulator.ChoreographyProposalsFor(organization.Id, fixture.Id).Last();
                 RefreshAll();
-                if (answer.Response == ProposalResponse.Accepted)
+                if (answer.DeclineReason == CampaignSimulator.NeutralDisplayRefusal)
+                {
+                    ShowChoreographyError(string.Empty);
+                    _statusLabel.Text = BiographyText("The partner declined the appeal. No charge.",
+                        "Партнёр отказался от обращения. Списаний нет.");
+                    if (_footballOption.Visible) _footballOption.GrabFocus();
+                }
+                else if (answer.Response == ProposalResponse.Accepted)
                 {
                     _statusLabel.Text = BiographyText(
                         $"{OrganizationName(partnerId)} accepted. Joint {layoutLabel} confirmed. Both shares are in the ledgers.",
@@ -700,6 +733,7 @@ public partial class MainScene : Control
 
     private string RussianDisplayRefusal(ChoreographyProposal answer, Fixture fixture) => answer.DeclineReason switch
     {
+        CampaignSimulator.NeutralDisplayRefusal => "по правилу нейтралитета группа не оплачивает обращения. Можно предложить футбольный показ",
         { } s when s.StartsWith("it is already", StringComparison.Ordinal) => "на этот матч уже запланирован другой показ",
         { } s when s.StartsWith("it needs", StringComparison.Ordinal) =>
             $"до игры осталось {fixture.Date.DayNumber - answer.ProposedOn.DayNumber} дн., нужно хотя бы {ChoreographyCatalog.PartnerNoticeDays}",
@@ -709,7 +743,35 @@ public partial class MainScene : Control
         _ => "условия не подошли"
     };
 
+    private string DisplayTerms(OrganizationId host, OrganizationId guest, JointDisplayScope scope, bool preview)
+    {
+        string Rule(PolicyPosition? rule) => rule switch
+        {
+            PolicyPosition.For => BiographyText("neutral", "нейтралитет"),
+            PolicyPosition.Against => BiographyText("appeals by vote", "обращения по решению группы"),
+            _ => BiographyText("no rule adopted", "нет принятого правила")
+        };
+        string purpose = !scope.Appeal
+            ? BiographyText("Shared materials and crew only. Each group keeps its own position.",
+                "Вместе готовим материалы и выход на трибуну. Каждая группа сохраняет свою позицию.")
+            : preview && scope.GuestDeclinesAppeal
+                ? BiographyText("The partner cannot fund this appeal. Offer flags or cards instead.",
+                    "Партнёр не может оплатить обращение. Предложите флаги или карточки.")
+                : BiographyText("The host signs the appeal. The partner provides materials and crew.",
+                    "Обращение подписывают организаторы. Вклад партнёра — материалы и помощь на трибуне.");
+        return $"{OrganizationName(host)} · {Rule(scope.Host)}    /    {OrganizationName(guest)} · {Rule(scope.Guest)}\n{purpose}";
+    }
+
     private string DisplayProposalLine(ChoreographyProposal offer,Fixture fixture)
+    {
+        var line = DisplayAnswer(offer, fixture);
+        if (offer.Response != ProposalResponse.Accepted ||
+            _simulator.HistoryTextFor(offer.HistoryId, GetSelectedOrganization().Id) == null ||
+            _simulator.DisplayScopeAt(offer) is not { HasTerms:true } scope) return line;
+        return line + "\n" + DisplayTerms(offer.ProposerId, offer.PartnerId, scope, false);
+    }
+
+    private string DisplayAnswer(ChoreographyProposal offer,Fixture fixture)
     {
         if (_simulator.HistoryTextFor(offer.HistoryId, GetSelectedOrganization().Id) is not { } entry)
             return BiographyText("This record is private.","Запись закрыта.");
