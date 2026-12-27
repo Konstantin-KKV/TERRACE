@@ -12,6 +12,8 @@ public sealed partial class JsonCampaignStore
         var readers=(world.Career?.Responses??[]).Where(r=>r?.Meeting!=null).Select(r=>r.Meeting!.Value).ToHashSet();
         // A meeting around two pieces of work is checked against its own dated source pair.
         readers.UnionWith((world.Career?.InterestSessions??[]).Where(s=>s!=null).Select(s=>s.Meeting));
+        if(world.Career is {Folios:not null} holder)
+            readers.UnionWith(holder.Folios.Where(f=>f!=null).Select(f=>f.Entry(holder).Id));
         var meetings = (world.Career?.Commitments ?? []).Where(c => c.Kind == CareerCommitmentKind.MeetSupporter
             && c.Subject == null && !readers.Contains(c.RecordId) && index.History[c.RecordId] is [{ RestrictedTo.Count: 0 }]).ToArray();
         if (meetings.Length != lessons.Length)

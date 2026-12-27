@@ -68,6 +68,7 @@ public partial class MainScene
         var files=(career.Keepsakes ?? []).ToDictionary(item=>item.HistoryId);
         var editions=(career.WitnessPages ?? []).Where(w=>visible.Contains(w.Page))
             .ToDictionary(w=>w.Entry(career,files[w.Page].Caption).Id);
+        var boundIssues=(career.Folios??[]).ToDictionary(f=>f.Entry(career).Id);
         var publications = paired.Values.Select(item => item.HistoryId).ToHashSet();
         publications.UnionWith(editions.Where(p=>visible.Contains(p.Key)).Select(p=>p.Value.Page));
         foreach (var record in history)
@@ -122,7 +123,9 @@ public partial class MainScene
                 entries.Add(new(record, StoryKind.Groups, title, Duty: duty, Issue: issue));
             }
             else if (commitments[id].FirstOrDefault() is { } role)
-                entries.Add(new(record, StoryKind.Groups, career.InterestSessions?.Find(s=>s.Meeting==role.RecordId) is { } gathering
+                entries.Add(new(record, StoryKind.Groups, boundIssues.TryGetValue(id,out var issuePair)
+                    ? FolioTitle(issuePair)
+                    : career.InterestSessions?.Find(s=>s.Meeting==role.RecordId) is { } gathering
                     ? ConversationSubject(gathering.Field)+" · "+CharacterName(gathering.Contact)
                     : role.Counterpart is { } participant
                     ? (record.Type == GuestConversation.Evidence ? BiographyText("After the trip", "После выезда")
@@ -703,11 +706,24 @@ public partial class MainScene
                 else if (role.Kind is CareerCommitmentKind.Mentor or CareerCommitmentKind.VouchForTrainee or CareerCommitmentKind.MatchDebrief or CareerCommitmentKind.ShareHistory or CareerCommitmentKind.Contribute
                     || role.Kind == CareerCommitmentKind.MeetSupporter && role.Subject == null && entry.Event.RestrictedTo is { Count: 0 })
                 {
-                    if (career.InterestSessions?.Any(s=>s.Meeting==role.RecordId)!=true)
+                    if (career.InterestSessions?.Any(s=>s.Meeting==role.RecordId)!=true &&
+                        career.Folios?.Any(f=>f.Entry(career).Id==role.RecordId)!=true)
                         OverviewLabel(contact, CareerRecordText(role, career.CharacterId, entry.Event.Description), 18, Ink);
                 }
                 if (_world.Relationships.LastOrDefault(item => item.From == career.CharacterId && item.To == person && item.IsKnown) is { } tie)
                     PrintLine(contact, BiographyText("Trust today", "Доверие сегодня"), tie.Trust.ToString(UiCulture));
+            }
+            if (career.Folios?.Find(f=>f.Entry(career).Id==entry.Id) is { } edition)
+            {
+                BoldLabel(note,CharacterName(career.CharacterId)+"   +   "+CharacterName(edition.Reader),18,Burgundy).Name="folio-byline";
+                void Source(EventId id,string key)
+                {
+                    var sheet=career.WitnessPages.Single(w=>w.Page==id);
+                    var item=career.Keepsakes.Single(k=>k.HistoryId==id);
+                    RoomLink(note,item.Caption,()=>OpenLifeSource(sheet.Entry(career,item.Caption).Id,StoryKind.Matches)).Name=key;
+                }
+                Source(edition.First,"folio-first");
+                Source(edition.Second,"folio-second");
             }
             if (career.InterestSessions?.Find(s=>s.Meeting==entry.Id) is { } topicMeeting)
             {

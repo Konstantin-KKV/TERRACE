@@ -27,10 +27,13 @@ public sealed partial class CampaignSimulator
         var visible=PersonalHistory(holder);
         var interactions=career.Commitments.Where(c=>c.Counterpart==peer).ToDictionary(c=>c.RecordId);
         var exchanges=(career.SectionFriends??[]).Where(x=>x.Contact==peer).ToDictionary(x=>x.Receipt);
+        var editions=(career.Folios??[]).Where(f=>f.Reader==peer).ToDictionary(f=>f.Entry(career).Id);
         var notes=new List<ContactFact>();
         foreach(var e in visible)
         {
-            if(interactions.TryGetValue(e.Id,out var role))
+            if(editions.TryGetValue(e.Id,out var folio))
+                notes.Add(new(e.Id,e.Date,Met:true,Worked:true,CreditedPeer:folio.Editor==peer,CreditedOwner:folio.Editor==holder));
+            else if(interactions.TryGetValue(e.Id,out var role))
             {
                 bool worked=role.Kind is CareerCommitmentKind.Mentor or CareerCommitmentKind.MatchDebrief or CareerCommitmentKind.ShareHistory;
                 notes.Add(new(e.Id,e.Date,Met:worked || role.Kind==CareerCommitmentKind.MeetSupporter,

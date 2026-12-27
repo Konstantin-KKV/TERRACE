@@ -741,6 +741,7 @@ public partial class MainScene
         BuildPersonalShare(page,career);
         BuildPersonalLetter(page,career);
         BuildWitnessPage(page,career);
+        BuildWitnessFolio(page,career);
         if(career.LettersHome?.LastOrDefault() is { Missed:{ } whenMissed } recent &&
             today.DayNumber-whenMissed.DayNumber<=14 && !career.CanAnswer(today))
             BuildRepairOffer(page,recent.Request.Reader,"day");
@@ -2669,6 +2670,8 @@ public partial class MainScene
         if (commitment is {Kind:CareerCommitmentKind.Mentor, Subject:{ } proof, Counterpart:{ } pupil} &&
             _world.Career?.PracticeSamples().FirstOrDefault(s=>s.Source.Value==proof) is { } work)
             return LessonLine(work,pupil);
+        if (_world.Career?.Folios?.Find(f=>f.Entry(_world.Career).Id==commitment.RecordId) is { } bound)
+            return FolioTitle(bound);
         if (_world.Career?.InterestSessions?.Find(s=>s.Meeting==commitment.RecordId) is { } gathering)
             return ConversationSubject(gathering.Field)+"   /   "+CharacterName(gathering.Contact);
         if (PracticeEntry(commitment,owner) is { } practice) return practice;

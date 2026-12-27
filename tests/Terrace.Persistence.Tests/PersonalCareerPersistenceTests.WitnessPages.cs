@@ -99,7 +99,10 @@ public sealed partial class PersonalCareerPersistenceTests
     [Theory]
     [InlineData(true)]
     [InlineData(false)]
-    public void Witness_page_after_different_takes_waits_for_an_actual_shared_visit(bool joint)
+    public void Witness_page_after_different_takes_waits_for_an_actual_shared_visit(bool joint) =>
+        SecondWitnessPage(joint);
+
+    private static (WorldState World,CampaignSimulator Play,AccountRequest Request) SecondWitnessPage(bool joint)
     {
         var (w,sim,q)=AccountStart();
         sim.SendPrivateAccount(sim.ReplyToAccountRequest(q,true),"This ground matters.");
@@ -128,6 +131,7 @@ public sealed partial class PersonalCareerPersistenceTests
         sim.SendPrivateAccount(sim.ReplyToAccountRequest(next,true),"Back again.");
         sim.AdvanceTo(home.Date.AddDays(2));
         Assert.Equal(PassportKeepsakeKind.TicketCollection,sim.WitnessInvitation()!.Proposal);
+        return (w,sim,q);
     }
 
     [Fact]

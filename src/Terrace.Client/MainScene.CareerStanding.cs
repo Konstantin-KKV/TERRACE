@@ -10,6 +10,35 @@ public partial class MainScene
     private string PageTitle(bool joint)=>joint?BiographyText("Two signatures","Две подписи"):
         BiographyText("Different takes","Разные взгляды");
 
+    private string FolioTitle(WitnessFolio folio) => BiographyText("Two matches · edited by ","Два матча · редактор ")+CharacterName(folio.Editor);
+
+    private void BuildWitnessFolio(VBoxContainer page,PersonalCareer career)
+    {
+        if(career.Folios?.FindLast(f=>f.Day==_world.CurrentDate) is { } bound)
+        {
+            RoomLink(page,FolioTitle(bound),()=>OpenLifeSource(bound.Entry(career).Id,StoryKind.Groups)).Name="folio-history";
+            return;
+        }
+        if(_simulator.FolioOffer() is not { } offer) return;
+        var name=CharacterName(offer.Reader);
+        BoldLabel(page,BiographyText("Two matches in one issue","Два матча в одном выпуске")+"   /   "+
+            BiographyText("Until ","До ")+LongDate(offer.Until),19,Burgundy).Name="folio-offer";
+        foreach(var sheet in new[]{offer.First,offer.Second})
+            OverviewLabel(page,career.Keepsakes.Single(k=>k.HistoryId==sheet.Page).Caption,17,Ink);
+        OverviewLabel(page,BiographyText("A private copy for the two of you. The editor earns the other author’s trust. Letters stay private.",
+            "Выпуск останется у вас двоих. У соавтора вырастет доверие к редактору. Письма в выпуск не попадут."),17,MutedInk);
+        void Choice(bool edit)
+        {
+            var title=edit?BiographyText("Edit it myself · 3 h","Взять редактуру на себя · 3 ч")
+                :BiographyText("Give the edit to ","Передать редактуру · ")+name+BiographyText(" · 2 h"," · 2 ч");
+            var button=RoomLink(page,title,()=>RunCareerAction(()=>FolioTitle(_simulator.BindWitnessFolio(offer,edit)),"read-day"));
+            button.Name=edit?"folio-edit":"folio-delegate";
+            button.Disabled=edit && offer.Hours<3;
+        }
+        Choice(true);
+        Choice(false);
+    }
+
     private void BuildWitnessPage(VBoxContainer page,PersonalCareer career)
     {
         if(career.WitnessPages?.FindLast(w=>w.Day==_world.CurrentDate) is { } recorded)
