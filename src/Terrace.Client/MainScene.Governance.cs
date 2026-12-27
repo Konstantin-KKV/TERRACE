@@ -88,6 +88,7 @@ public partial class MainScene
         _candidateName = EditorialLabel(facts, "", 27, Burgundy);
         Rule(facts, Burgundy, 2);
         _candidateProfile = OverviewLabel(facts, "", 19, Ink);
+        _candidateProfile.Name = "assembly-candidate-grounds";
         Rule(slip, RuleInk, 1);
         _recruitButtons = new HFlowContainer();
         slip.AddChild(_recruitButtons);
@@ -163,6 +164,9 @@ public partial class MainScene
             BiographyText("What the group knows", "Что известно группе")
         };
         lines.AddRange(view.Grounds.Select(line => $"— {CouncilCopy(line)}"));
+        if (_simulator.PublicDifference(organization.Id, characterId))
+            lines.Add(BiographyText("The applicant spoke against our approach to campaigning. A sponsor can still vouch.",
+                "Позиция кандидата по обращениям расходится с практикой группы. Поручительство по-прежнему возможно."));
         if (view.Routes.Count > 0)
         {
             lines.Add(BiographyText("Application status", "Состояние заявки"));
@@ -896,6 +900,11 @@ public partial class MainScene
         _votePreview.Text = vote.UnavailableReason is { } blocked
             ? CouncilCopy(blocked)
             : ForecastCopy(vote.Summary) + "\n" + string.Join("\n", vote.Lines.Select(line => $"  {ForecastCopy(line)}"));
+        if (vote.UnavailableReason == null && _simulator.OpenDispute(organization.Id) == null &&
+            CurrentBallot().Any(id => _simulator.PublicDifference(organization.Id, id)))
+            _votePreview.Text += "\n" + BiographyText(
+                "Campaigning divides the ballot. A close vote can turn on a public position or a trusted colleague.",
+                "В списке есть несогласные с группой по вопросу обращений. При близких шансах могут решить позиция кандидата или личное доверие.");
     }
 
     private void DecideLeadership() => RunLeadership(() =>

@@ -13,6 +13,9 @@ public partial class MainScene
         string T(string en,string ru)=>BiographyText(en,ru);
         if (practice.Divided)
             OverviewLabel(sheet,T("Members have spoken on both sides.","Среди участников есть и сторонники, и противники."),17,Burgundy).Name="stand-division";
+        if (practice.Divided && practice.Practice is StandPractice.Neutral or StandPractice.Campaigning)
+            OverviewLabel(sheet,T("When several people miss out on away seats for three seasons, a trusted friend can help a dissenter stay.",
+                "Если нескольким участникам три сезона не хватало мест на выездах, несогласного с группой может удержать доверие к товарищу."),17,Ink).Name="stand-retention";
         if (practice.Latest is { } last)
         {
             var line=practice.Practice switch

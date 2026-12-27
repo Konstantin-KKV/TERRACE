@@ -1776,7 +1776,7 @@ public partial class MainScene : Control
             _memberProfile.Text += "\n" + Ui("profile-skills",
                 string.Join(", ", character.Skills.OrderBy(skill => skill).Select(LocalizedSkill)));
         if (_world.SupporterBackgrounds.FirstOrDefault(background => background.CharacterId == memberId) is { } bio)
-            _memberProfile.Text += "\n\n" + bio.PublicRecord;
+            _memberProfile.Text += "\n\n" + RecruitmentRecord(bio.PublicRecord);
         if (_world.History.LastOrDefault(item => item.Type == CampaignSimulator.NpcSupporterRoleType
                 && item.RelatedEntityIds.FirstOrDefault() == memberId.Value && _simulator.IsHistoryVisibleTo(item, organization.Id)) is { } role)
             _memberProfile.Text += "\n" + Ui("profile-earned-role", MatchDate(role.Date));

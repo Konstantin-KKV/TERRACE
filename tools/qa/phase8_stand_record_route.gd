@@ -8,6 +8,9 @@ func capacity(before:Dictionary)->bool:
     if not check(names!=null and node("stand-division")!=null and names.text.split("\n")[-1].ends_with("2") and
         node("stand-view-Boycotts")==null and (node("stand-view-Equality")!=null)==(not neutral),
         "Hidden position exposed or public minority missing"):return false
+    var retention:=node("stand-retention") as Label
+    if not check((retention!=null)==(not compromise) and (compromise or
+        choose("three seasons","три сезона") in retention.text),"Wrong active rule for membership"):return false
     if neutral:
         if not check(node("stand-displays")==null and node("stand-display-source")==null,
             "Plain artwork became an appeal"):return false

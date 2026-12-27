@@ -5,6 +5,25 @@ using Terrace.Simulation;
 
 public partial class MainScene
 {
+    private string RecruitmentRecord(string record) => !_russian ? record : record switch
+    {
+        "Has stood in the home stand since 2022 and travelled to two away matches last season." =>
+            "На домашней трибуне с 2022 года. В прошлом сезоне дважды ездил на выезд.",
+        "Runs the supporters' food collection outside the ground on matchdays." =>
+            "Ведёт сбор продуктов у стадиона в дни матчей.",
+        "A season-ticket holder who paints banners at home; nobody in the groups knows him well." =>
+            "Владелец абонемента. Рисует баннеры дома. В группах его почти не знают.",
+        "Keeps the accounts of a student supporters' society." =>
+            "Ведёт кассу студенческого объединения.",
+        "Drives the Kalinovka supporters' minibus to every home match and runs a youth football session at the rail depot." =>
+            "Возит болельщиков из Калиновки на каждый домашний матч. В депо тренирует ребят.",
+        "Has travelled in from Kalinovka for home matches for fifteen years; paints the minibus flags." =>
+            "Пятнадцать лет ездит из Калиновки на домашние матчи. Расписывает флаги для микроавтобуса.",
+        "Keeps the minibus kitty in a school exercise book that balances to the kopeck." =>
+            "Ведёт кассу микроавтобуса в школьной тетради. Всё сходится до копейки.",
+        _ => record
+    };
+
     // Only translate already disclosed statements. No lookup of private attitudes or relationships.
     private string CouncilCopy(string text)
     {
@@ -14,9 +33,22 @@ public partial class MainScene
             "Not nominated. Nominating opens a bid; it does not admit." => "Заявка не подана. Выдвижение открывает рассмотрение.",
             "How they came to us: a regular in the stand." => "Постоянно ходит на трибуну.",
             "How they came to us: through a student supporters' society." => "Из студенческого объединения болельщиков.",
-            "On record: A season-ticket holder who paints banners at home; nobody in the groups knows him well." =>
-                "Владелец абонемента. Рисует баннеры дома. В группах его почти не знают.",
-            "On record: Keeps the accounts of a student supporters' society." => "Ведёт кассу студенческого объединения.",
+            "How they came to us: a friend of a member." => "Знакомство через участника группы.",
+            "How they came to us: a young supporter." => "Из молодёжи на трибуне.",
+            "How they came to us: through community work around the ground." => "Помогает в общих делах у стадиона.",
+            "How they came to us: a former member." => "Раньше состоял в группе.",
+            "How they came to us: from another organization." => "Из другой организации.",
+            _ when text.StartsWith("On record: ", StringComparison.Ordinal) => RecruitmentRecord(text["On record: ".Length..]),
+            "What they say: \"Aida keeps telling me to stop watching from the side. I can help organise the away travel.\"" =>
+                "«Аида всё зовёт меня в дело. Я мог бы заняться выездами».",
+            "What they say: \"The collection needs a group behind it, and the group could use what it brings in.\"" =>
+                "«Сбору нужна поддержка группы. Да и группе пригодятся люди, которые к нам приходят».",
+            "What they say: \"Kalinovka has enough of us now for a group of its own, if North Stand will have us.\"" =>
+                "«В Калиновке уже хватит народу для своего отделения. Лишь бы нас приняли на Северной».",
+            "What they say: \"I go where Vera's minibus goes.\"" =>
+                "«Куда Вера на своём микроавтобусе, туда и я».",
+            "What they say: \"Someone has to count the money.\"" =>
+                "«Должен же кто-то считать деньги».",
             "What they say: \"The stand deserves better displays than it gets.\"" => "«Наша трибуна заслуживает более ярких выступлений».",
             "What they say: \"I only want to put a group's books in order.\"" => "«Я просто хочу привести в порядок кассовые книги».",
             "Known for: cultural work, mentorship." => "Опыт · культурная работа и наставничество.",

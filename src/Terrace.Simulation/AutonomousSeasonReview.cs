@@ -155,6 +155,7 @@ public sealed partial class CampaignSimulator
         }
         bool Unresolved(HistoricalEvent incident, CharacterId member) =>
             balance.GetValueOrDefault((incident.RelatedEntityIds.ElementAt(1), member), 1) > 0;
+        var direction = StandDirection(group.Id);
         var departure = group.Members
             .Where(item => item.Key != group.LeaderId && item.Key != _world.Career?.CharacterId
                 && item.Value is MembershipStatus.RegularMember or MembershipStatus.NewMember or MembershipStatus.ActiveMember)
@@ -164,7 +165,9 @@ public sealed partial class CampaignSimulator
                 .DistinctBy(record => record.RelatedEntityIds.ElementAt(1)).ToArray()))
             .Where(item => item.Missed.Length >= RepeatedShortageSeasons
                 && item.Missed[0].RelatedEntityIds.ElementAt(1) == season.Id.Value)
-            .OrderByDescending(item => item.Missed.Length).ThenBy(item => item.Member.Value)
+            .OrderByDescending(item => item.Missed.Length)
+            .ThenByDescending(item => DeparturePriority(group, direction, item.Member))
+            .ThenBy(item => item.Member.Value)
             .FirstOrDefault();
         if (departure.Missed is null) return;
         RecordInternal(group, "NpcAwayMemberLeft",

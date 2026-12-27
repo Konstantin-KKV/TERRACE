@@ -100,8 +100,7 @@ public sealed partial class CampaignSimulator
             var peer=contacts[person].Where(e=>directions[e.To]==-side)
                 .OrderByDescending(e=>e.Trust).ThenBy(e=>e.To.Value).FirstOrDefault();
             var other=peer?.To ?? first[-side];
-            bool firm=view.Salience==Importance.High || view.Salience==null &&
-                Math.Abs(view.Weight!.Value)>=GovernancePolicy.StrongStance;
+            bool firm=FirmConcern(view);
             bool trusts=peer?.Trust>=GovernancePolicy.RecommendationTrust;
             // A compromise acknowledges both sides. A campaign strains an
             // objector's trust only when it matters and no close tie buffers it.

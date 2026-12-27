@@ -965,10 +965,14 @@ public sealed partial class CampaignSimulator
     public LeadershipDecision? OpenLeadershipDecision(OrganizationId organizationId) =>
         _world.LeadershipDecisions.FirstOrDefault(item => item.IsOpen && item.OrganizationId == organizationId);
 
-    private sealed record PoliticalContext(Organization Organization, PolicyDispute? Dispute, IReadOnlyDictionary<CharacterId, int> Weights, IReadOnlyList<CharacterId> Voting);
+    private sealed record PoliticalContext(Organization Organization, PolicyDispute? Dispute, IReadOnlyDictionary<CharacterId, int> Weights, IReadOnlyList<CharacterId> Voting, int Direction = 0);
 
-    private PoliticalContext Politics(Organization organization) =>
-        new(organization, OpenDispute(organization.Id), AuthorityWeights(organization), VotingMembers(organization));
+    private PoliticalContext Politics(Organization organization)
+    {
+        var dispute = OpenDispute(organization.Id);
+        return new(organization, dispute, AuthorityWeights(organization), VotingMembers(organization),
+            dispute == null ? StandDirection(organization.Id) : 0);
+    }
 
     /// <summary>Eligible leaders, incumbent first, then the deterministic succession order.</summary>
     private IReadOnlyList<CharacterId> LeadershipCandidates(Organization organization)
@@ -1001,6 +1005,8 @@ public sealed partial class CampaignSimulator
             if (platform is PolicyPosition.For or PolicyPosition.Against && own is PolicyPosition.For or PolicyPosition.Against)
                 support += platform == own ? 30 : -30;
         }
+        else
+            support -= PlatformCost(context.Direction, voter, candidate, knownOnly);
         if (candidate == organization.LeaderId)
             support += (organization.LeadershipConfidence - 50) / 5;
         return support;
@@ -1527,6 +1533,8 @@ public sealed partial class CampaignSimulator
 
     private bool IsUncertain(PoliticalContext context, CharacterId member, IEnumerable<CharacterId> candidates) =>
         (context.Dispute is { } dispute && DeclaredStanceOf(dispute, member) is null)
+        || context.Direction != 0 && (CampaignView(member).Statement() == null ||
+            CampaignView(member).Source == StatementSource.Personal)
         || !candidates.Any(candidate => candidate != member && _world.Relationships.Any(edge => edge.IsKnown && edge.From == member && edge.To == candidate));
 
     /// <summary>What a vote on this ballot looks like from declared positions and known ties. The real vote may differ.</summary>

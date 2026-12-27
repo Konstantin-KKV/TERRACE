@@ -106,8 +106,10 @@ public sealed partial class CampaignSimulator
         }
 
         if (options.Count == 0) return null;
+        var direction = retirement || options.Count == 1 ? 0 : StandDirection(organization.Id);
         var best = options
             .OrderByDescending(option => option.Live)
+            .ThenByDescending(option => NominationPriority(direction, option.Candidate, option.Trust))
             .ThenByDescending(option => option.Trust)
             .ThenBy(option => option.Candidate.Value)
             .ThenBy(option => option.Recommender.Value)
