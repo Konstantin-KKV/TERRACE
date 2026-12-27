@@ -54,7 +54,8 @@ public sealed partial class SupporterYearbook
         public bool UnknownRoster;
         public int Creative;
         public int Visits, Away, Projects, Publications, Admissions, Departures, Duties, Contacts;
-        public decimal Income, Expenses;
+        public decimal Income, Expenses, StartingCash;
+        public FinancialTransaction? Inflow, Outflow;
         public int Shared, Letters, HandedOut, Readers;
         public Dispatch? Highlight;
         public FanzineIssue? Circulated;
@@ -534,9 +535,12 @@ public sealed partial class SupporterYearbook
         foreach (var t in world.Transactions)
             if (t.Date >= _from && t.Date <= _today && (t.Source == account || t.Destination == account) && !restricted.Contains(t.Id))
             {
+                if (career != null) WalletEntry(At(t.Date),t);
                 if (t.Amount > 0) At(t.Date).Income += t.Amount;
                 else At(t.Date).Expenses -= t.Amount;
             }
+
+        if (career != null) IndexWallet();
 
         var pools = new Dictionary<HonoursScope,List<Work>>();
         foreach (var scope in Scopes) pools.Add(scope,[]);

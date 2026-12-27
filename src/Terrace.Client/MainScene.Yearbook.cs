@@ -354,16 +354,133 @@ public partial class MainScene
         SetRow(0);
     }
 
+    // Draw only from records that the private journal can actually open. Rank within
+    // each type of activity so a string of weekly chores cannot hide a work change.
+    private sealed record JournalMoment(string Lane,int Priority,StoryEntry Entry);
+
+    private static JournalMoment YearMoment(StoryEntry e)
+    {
+        if (e.Event?.Type == "PersonalShiftChanged") return new("Work",4,e);
+        if (e.Event?.Type is PromisedAccount.Evidence or ContactRepair.Evidence or LeavingContact.Evidence)
+            return new("People",5,e);
+        if (e.Commitment?.Kind is CareerCommitmentKind.Retire or CareerCommitmentKind.ReturnToActivity
+            or CareerCommitmentKind.FoundBranch or CareerCommitmentKind.Resign or CareerCommitmentKind.Promote)
+            return new("Group",6,e);
+        if (StoryContact(e) != null)
+            return new("People",e.Commitment?.Kind is CareerCommitmentKind.Mentor or CareerCommitmentKind.VouchForTrainee ? 4 : 2,e);
+        if (e.Event?.Type is CareerAimEntry.Evidence or RoomLease.Evidence or LifeChapter.Filed)
+            return new("Life",4,e);
+        if (e.Event?.Type == PressBook.Issued || e.Issue != null) return new("Press",4,e);
+        if (e.Visit != null || e.Trip?.OutcomeId == e.Id) return new("Match",e.Visit != null ? 3 : 2,e);
+        if (e.Commitment != null || e.Duty != null) return new("Group",3,e);
+        if (e.Activity != null || e.Sport != null) return new("Life",1,e);
+        return null;
+    }
+
+    private void PrivateHighlights(VBoxContainer stage,JournalMoment[] options)
+    {
+        var match = options.FirstOrDefault(e => e.Lane == "Match")?.Entry;
+        if ((match?.Visit?.FixtureId ?? match?.Trip?.FixtureId) is { } fixture &&
+            _world.PassportStamps.FirstOrDefault(s => s.FixtureId == fixture && s.CharacterId == _world.Career.CharacterId) is { } stamp &&
+            _world.Fixtures.FirstOrDefault(f => f.Id == fixture) is { } game)
+        {
+            var photo = StandSectionProof.GroundPhoto(StandSectionProof.ForFixture(_world.GroundIdOf(game)?.Value));
+            MemberPrint(stage,"annual-ground",photo,LongDate(stamp.Date) + "   /   " + stamp.Ground,FixtureLabel(game),178,28);
+        }
+        EditorialLabel(stage,BiographyText("From my journal","Из моего дневника"),26,Ink);
+        Rule(stage,Burgundy,2);
+        foreach (var moment in options)
+        {
+            var entry = moment.Entry;
+            var link = SeasonLink(stage,MatchDate(entry.Date) + "    /    " + entry.Heading,
+                moment == options[0] ? "honours-story" : "annual-story-" + moment.Lane,
+                () => OpenLifeSource(entry.Id,StoryKind.All));
+            link.Alignment = HorizontalAlignment.Left;
+            link.SetMeta("source",entry.Id.Value.ToString());
+            link.SetMeta("lane",moment.Lane);
+        }
+        OverviewLabel(stage,BiographyText("No public nominations in this edition.","В этом зачёте номинаций нет."),17,MutedInk);
+    }
+
+    private void AnnualJournalLinks(Container parent,JournalMoment[] options)
+    {
+        if (options == null || options.Length == 0)
+        {
+            SeasonLink(parent,BiographyText("My story","Мой путь"),"honours-story",() =>
+            {
+                _storyOwner = _world.Career.CharacterId;
+                _storyFilter = StoryKind.All;
+                _storySelection = null;
+                ReadPaper(_journalDesk,"career-path");
+            });
+            return;
+        }
+        var line = Columns(parent,8);
+        var index = new OptionButton { Name="annual-causes", FitToLongestItem=false,
+            SizeFlagsHorizontal=SizeFlags.ExpandFill, ClipText=true };
+        line.AddChild(index);
+        foreach (var choice in options)
+        {
+            var e = choice.Entry;
+            var label = choice.Lane switch
+            {
+                "Work" => BiographyText("Work schedule","График работы"),
+                "People" => BiographyText("Contacts","Знакомые"),
+                "Press" => BiographyText("Publication","Публикация"),
+                "Match" => BiographyText("Match","Матч"),
+                "Group" => BiographyText("Group","Группа"),
+                _ => BiographyText("Personal","Личное")
+            };
+            index.AddItem(MatchDate(e.Date) + "   /   " + label);
+            index.SetItemMetadata(index.ItemCount - 1,choice.Lane);
+        }
+        var open = SeasonLink(line,BiographyText("My story","Мой путь"),"honours-story",
+            () => OpenLifeSource(options[index.Selected].Entry.Id,StoryKind.All));
+        open.AutowrapMode = TextServer.AutowrapMode.Off;
+        open.CustomMinimumSize = new Vector2(116,32);
+        open.SizeFlagsHorizontal = SizeFlags.ShrinkEnd;
+        void SetRow(int i)
+        {
+            index.TooltipText = options[i].Entry.Heading;
+            open.SetMeta("source",options[i].Entry.Id.Value.ToString());
+        }
+        index.ItemSelected += i => SetRow((int)i);
+        SetRow(0);
+    }
+
+    private void AnnualPayments(Container parent,AnnualWallet wallet)
+    {
+        if (wallet.LargestReceipt == null && wallet.LargestExpense == null) return;
+        var line = new HFlowContainer();
+        parent.AddChild(line);
+        OverviewLabel(line,BiographyText("Largest entries","Крупные операции"),16,MutedInk).AutowrapMode=TextServer.AutowrapMode.Off;
+        void Receipt(FinancialTransaction payment,bool positive)
+        {
+            if (payment == null) return;
+            var caption = MatchDate(payment.Date) + "    " + (positive ? "+" : "−") + Money(Math.Abs(payment.Amount));
+            var open = SeasonLink(line,caption,positive ? "annual-paid" : "annual-spent",() =>
+            {
+                ReadPaper(_journalDesk,"personal-money");
+                _showStoryPayment?.Invoke(payment.Id);
+            });
+            open.TooltipText = (positive ? BiographyText("Largest receipt","Крупнейшее поступление")
+                : BiographyText("Largest expense","Крупнейший расход")) + " · " + PersonalPaymentLabel(payment.Category);
+            open.SetMeta("transaction",payment.Id.ToString());
+        }
+        Receipt(wallet.LargestReceipt,true);
+        Receipt(wallet.LargestExpense,false);
+    }
+
     private void BuildYearbook(VBoxContainer page,SupporterYearbook book)
     {
         ClearChildren(page);
         var owner = book.Personal ? _world.Characters[_world.Career.CharacterId].Name : GetSelectedOrganization().Name;
-        // Reuse the journal's visibility boundary when picking a private highlight.
-        var milestones = book.Personal ? PersonalStory(_world.Career).Where(e =>
-            e.Commitment != null || e.Duty != null || e.Visit != null || e.Event?.Type == PressBook.Issued ||
-            e.Event?.Type == "PersonalShiftChanged").GroupBy(e => e.Date.Year).ToDictionary(g => g.Key,g =>
-            g.OrderByDescending(e => e.Commitment != null || e.Duty != null)
-                .ThenByDescending(e => e.Event?.Type == PressBook.Issued).ThenByDescending(e => e.Date).First()) : null;
+        var diary = book.Personal ? PersonalStory(_world.Career) : null;
+        var contacts = diary?.Where(e => StoryContact(e).HasValue).GroupBy(e => e.Date.Year)
+            .ToDictionary(g => g.Key,g => g.Select(StoryContact).Distinct().Count());
+        var milestones = diary?.Select(YearMoment).Where(e => e != null).GroupBy(m => m.Entry.Date.Year)
+            .ToDictionary(g => g.Key,g => g.OrderByDescending(m => m.Priority).ThenByDescending(m => m.Entry.Date)
+                .DistinctBy(m => m.Lane).ToArray());
         var years = book.Years;
         var year = years.First();
         var comparison = years.Count > 1 ? years[1] : year;
@@ -396,6 +513,8 @@ public partial class MainScene
                 SymbolBlock.Set(personalPlate,SymbolRegistry.Resolve(bound?.Plate()),_russian,bound?.Day ?? _world.CurrentDate);
             var previous = comparison == year ? null : book.Review(comparison);
             var rows = book.Edition(year,scope);
+            var annual = milestones?.GetValueOrDefault(year);
+            bool showDiary = rows.Count == 0 && annual is { Length: > 0 };
             foreach (var tool in scopes.GetChildren().OfType<Button>())
             {
                 tool.SetPressedNoSignal(tool.Name.ToString() == "honours-" + scope);
@@ -461,6 +580,7 @@ public partial class MainScene
                         .Name="hall-citation-"+show.Game;
                 }
             }
+            else if (showDiary) PrivateHighlights(stage,annual);
             else if (rows.Count == 0)
             {
                 MemberPrint(stage,"year-blank",TerraceKitArt.Photo("world_ground_gate"),year.ToString(),
@@ -611,6 +731,9 @@ public partial class MainScene
             HBoxContainer Stat(string label,Func<YearFigures,string> field) =>
                 PrintLine(details,label,field(sheetYear) + (previous == null ? "" : "    /    " + field(previous)));
             if (book.Personal) AnnualBylines(details,book,year);
+            if (previous != null && (!sheetYear.FullYear || !previous.FullYear))
+                Stat(BiographyText("Days recorded","Дней в отчёте"),
+                    v => (v.Through.DayNumber - v.From.DayNumber + 1).ToString()).Name="annual-days";
             Stat(BiographyText("Calendar year","Календарный год"),v => v.From.Year.ToString());
             Stat(book.HallBook(year).Count>0 || book.Personal && _world.Career.SectionPasses?.Count>0
                 ? BiographyText("Football · away","Футбол · выезды") : BiographyText("Visits · away","Матчи · выезды"),v => $"{v.Visits} · {v.Away}");
@@ -619,7 +742,9 @@ public partial class MainScene
             if (book.Personal)
             {
                 Stat(BiographyText("Group duties","Поручения"),v => v.Duties.ToString());
-                Stat(BiographyText("Personal commitments","Дела с другими"),v => v.Contacts.ToString());
+                Stat(BiographyText("Shared activities · contacts","Общие дела · знакомые"),
+                    v => $"{v.Contacts} · {contacts.GetValueOrDefault(v.From.Year)}").Name="annual-contacts";
+                if (!showDiary) AnnualJournalLinks(details,annual);
             }
             else
             {
@@ -634,8 +759,19 @@ public partial class MainScene
                 GroupReading(details,book,year);
             }
             Rule(details,RuleInk,1);
-            Stat(BiographyText("Money in","Приход"),v => v.Income == 0 ? "0" : "+" + Money(v.Income));
+            if (book.Personal)
+                Stat(BiographyText("Opening funds","На начало периода"),v => Money(book.Wallet(v.From.Year).Opening)).Name="annual-opening";
+            Stat(BiographyText("Money in","Приход"),v =>
+            {
+                var income = book.Wallet(v.From.Year)?.Receipts ?? v.Income;
+                return income == 0 ? "0" : "+" + Money(income);
+            });
             Stat(BiographyText("Money out","Расход"),v => v.Expenses == 0 ? "0" : "−" + Money(v.Expenses)).Name="yearbook-expenses";
+            if (book.Personal)
+            {
+                Stat(BiographyText("Closing funds","На конец периода"),v => Money(book.Wallet(v.From.Year).Closing)).Name="annual-closing";
+                AnnualPayments(details,book.Wallet(year));
+            }
             CareerKicker(details,BiographyText("PUBLIC PROJECTS","ОТКРЫТЫЕ ПРОЕКТЫ"),Burgundy);
             Stat(BiographyText("At the club","У клуба"),v => v.ClubProjects.ToString());
             Stat(AtlasCityLabel(book.Locality),v => v.LocalProjects.ToString());
@@ -699,16 +835,6 @@ public partial class MainScene
                     });
                     link.SetMeta("source",sales.Receipt.Value.ToString());
                 }
-                var highlight = milestones.GetValueOrDefault(year);
-                var caption = highlight == null ? BiographyText("My story","Мой путь") :
-                    MatchDate(highlight.Date) + "   /   " + highlight.Heading;
-                SeasonLink(details,caption,"honours-story",() =>
-                {
-                    _storyOwner = _world.Career.CharacterId;
-                    _storyFilter = StoryKind.All;
-                    _storySelection = highlight?.Id;
-                    ReadPaper(_journalDesk,"career-path");
-                });
             }
             else
             {

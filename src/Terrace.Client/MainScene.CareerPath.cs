@@ -31,6 +31,18 @@ public partial class MainScene
     private StoryKind _storyFilter;
     private EventId? _storySelection;
 
+    private static CharacterId? StoryContact(StoryEntry item)
+    {
+        if(item.Witness is { } witness) return witness.Reader;
+        if(item.Contact is { } exchange) return exchange.Contact;
+        if(item.Commitment?.Counterpart is { } participant) return participant;
+        if(item.Event?.Type == IntervalMeeting.Settlement && item.Trip?.Interval is { End.Result:IntervalResult.Met } talk)
+            return talk.Peer;
+        if(item.Event?.Type is PromisedAccount.Evidence or ContactRepair.Evidence or LeavingContact.Evidence)
+            return new CharacterId(item.Event.RelatedEntityIds.ElementAt(1));
+        return null;
+    }
+
     private List<StoryEntry> PersonalStory(PersonalCareer career)
     {
         var activities = career.Activities.ToLookup(item => item.RecordId);
@@ -258,17 +270,6 @@ public partial class MainScene
         var filters = new Dictionary<StoryKind, Button>();
         CharacterId? conversation=null;
         ContactBook contactBook=null;
-        CharacterId? Contact(StoryEntry item)
-        {
-            if(item.Witness is { } witness) return witness.Reader;
-            if(item.Contact is { } exchange) return exchange.Contact;
-            if(item.Commitment?.Counterpart is { } participant) return participant;
-            if(item.Event?.Type == IntervalMeeting.Settlement && item.Trip?.Interval is { End.Result:IntervalResult.Met } talk)
-                return talk.Peer;
-            if(item.Event?.Type is PromisedAccount.Evidence or ContactRepair.Evidence or LeavingContact.Evidence)
-                return new CharacterId(item.Event.RelatedEntityIds.ElementAt(1));
-            return null;
-        }
         void SelectEntry(int index)
         {
             var entry = visible[index];
@@ -281,7 +282,7 @@ public partial class MainScene
             SetCover(state);
             if (toggle.ButtonPressed) ShowBiographyMoment(biography,state);
             ShowStoryEvidence(detail, career, entry, visits, payments);
-            if(Contact(entry) is { } person)
+            if(StoryContact(entry) is { } person)
             {
                 var caption=conversation.HasValue?BiographyText("All entries","Все записи")
                     :BiographyText("Our history","История общения")+" · "+CharacterName(person);
@@ -332,7 +333,7 @@ public partial class MainScene
                 tab.Text=$"{Caption(kind)}  {total}";
             }
             visible=pool.Where(item => (filter == StoryKind.All || item.Kind == filter) &&
-                (!conversation.HasValue || Contact(item)==conversation)).ToList();
+                (!conversation.HasValue || StoryContact(item)==conversation)).ToList();
             list.SetMeta("contact_count",conversation.HasValue?visible.Count:0);
             list.Clear();
             list.Visible = visible.Count != 0;
