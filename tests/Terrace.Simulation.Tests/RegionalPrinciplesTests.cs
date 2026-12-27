@@ -32,6 +32,18 @@ public sealed class RegionalPrinciplesTests
     }
 
     [Fact]
+    public void Founded_branches_translate_the_room_and_the_local_charter_line()
+    {
+        foreach(var site in BranchPolicy.PilotSites.Append(BranchPolicy.ReadingRoom).Append(BranchPolicy.BerlinDesk))
+        {
+            var line="Local traditions of "+site.Locality;
+            Assert.NotEqual(site.Venue,RegionalPrinciples.MeetingPlace(site.Venue,true));
+            Assert.NotEqual(line,RegionalPrinciples.Render(line,true));
+            Assert.Equal(line,RegionalPrinciples.Render(line,false));
+        }
+    }
+
+    [Fact]
     public void City_descriptions_translate_without_renaming_meeting_places()
     {
         var assembly=typeof(RegionalCircuitCampaign).Assembly;
