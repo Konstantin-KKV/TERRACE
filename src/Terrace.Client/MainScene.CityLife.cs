@@ -251,23 +251,37 @@ public partial class MainScene
             "Для общей публикации нужно согласие двух собеседников за столом."),17,Ink);
         if(NeighbourhoodVoices.Context(_world,visit.Group) is not { } history) return;
         var city=AtlasCityLabel(visit.City);
+        var context=OverviewLabel(desk,city+"   /   "+BiographyText(history.En,history.Ru),17,MutedInk);
+        context.Name="city-context";
+        var source=OverviewLabel(desk,SourceCaption(history)+"   /   "+
+            BiographyText("Fictional interviews","Беседы вымышлены"),16,MutedInk);
+        source.Name="city-reference";
+        CitePrintSource(source,history);
+        if(history.FictionEn!=null && history.FictionRu!=null)
+            OverviewLabel(desk,BiographyText("At this table · ","За этим столом · ")+
+                BiographyText(history.FictionEn,history.FictionRu),17,Ink).Name="city-story";
+    }
+
+    private string Published(PrintCitation c)=>c.Published switch
+    {
+        null=>BiographyText("date unknown","дата неизвестна"),
+        {Length:10} d=>d[8..]+"."+d[5..7]+"."+d[..4],
+        {Length:7} d=>d[5..]+"."+d[..4],
+        var d=>d
+    };
+
+    private string SourceCaption(PrintContext history)
+    {
         var scope=history.Retrospective ? BiographyText("Retrospective","Ретроспектива") :
             history.Confidence=="context" ? BiographyText("Background","Контекст") :
             BiographyText("Documented","Подтверждено");
-        var context=OverviewLabel(desk,city+"   /   "+BiographyText(history.En,history.Ru),17,MutedInk);
-        context.Name="city-context";
-        string Published(PrintCitation c)=>c.Published switch
-        {
-            null=>BiographyText("date unknown","дата неизвестна"),
-            {Length:10} d=>d[8..]+"."+d[5..7]+"."+d[..4],
-            {Length:7} d=>d[5..]+"."+d[..4],
-            var d=>d
-        };
         var first=history.Sources[0];
         var extra=history.Sources.Count>1 ? "  +"+(history.Sources.Count-1) : "";
-        var source=OverviewLabel(desk,$"{scope} · {first.Outlet} · {Published(first)}{extra}   /   "+
-            BiographyText("Fictional interviews","Беседы вымышлены"),16,MutedInk);
-        source.Name="city-reference";
+        return $"{scope} · {first.Outlet} · {Published(first)}{extra}";
+    }
+
+    private void CitePrintSource(Label source,PrintContext history)
+    {
         source.MouseFilter=MouseFilterEnum.Pass;
         var checkedOn=BiographyText("Checked ","Проверено ")+history.Checked.ToString("dd.MM.yyyy");
         var basis=history.Confidence=="context" ? BiographyText("Background","Контекст") :
@@ -284,9 +298,6 @@ public partial class MainScene
         }
         source.TooltipText=Details(true);
         source.AccessibilityDescription=Details(false);
-        if(history.FictionEn!=null && history.FictionRu!=null)
-            OverviewLabel(desk,BiographyText("At this table · ","За этим столом · ")+
-                BiographyText(history.FictionEn,history.FictionRu),17,Ink).Name="city-story";
     }
 
     private string ReflectionCaption(SharedReflection source)

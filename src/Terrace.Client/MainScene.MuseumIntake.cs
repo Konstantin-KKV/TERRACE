@@ -95,40 +95,20 @@ public partial class MainScene
             return;
         }
 
-        var template = CommunityEventCatalog.Find(CommunityEventKind.Culture);
-        var funds = _world.RestrictedFunds.Any(fund => fund.HolderId == owner.Id && fund.IsOpen
-            && fund.PurposeId == CommunityEventCatalog.FundingPurpose && fund.Balance >= template.Cost);
-        if (funds || owner.Cash >= template.Cost)
+        if (_simulator.NextStoryEvening(owner.Id) is { } draft)
         {
-            var horizon = Math.Min(CommunityEventCatalog.MaximumPlanningDays, DateOnly.MaxValue.DayNumber - _world.CurrentDate.DayNumber);
-            for (var days = template.LeadDays; days <= horizon; days++)
-            {
-                var preview = _simulator.PreviewCommunityEvent(owner.Id, template.Kind, CommunityEventScale.Local, _world.CurrentDate.AddDays(days));
-                if (preview.ExpectedParticipants < preview.Required || preview.Funding.FirstOrDefault(option => option.UnavailableReason is null) is not { } funding)
-                    continue;
-                var programme = FirstObjectSlip(true, preview.Date);
-                EditorialLabel(programme, BiographyText("Stand story evening", "Вечер историй"), 26, Ink);
-                BoldLabel(programme, $"{MatchDate(preview.Date)}   ·   {Money(preview.Cost)}", 18, Burgundy);
-                OverviewLabel(programme, BiographyText(
-                    $"To file the programme, at least {preview.Required} must attend. Expected turnout {preview.ExpectedParticipants}.",
-                    $"Программа попадёт в музей, если придут хотя бы {preview.Required}. Ожидаем {preview.ExpectedParticipants}."), 19, Ink);
-                var prepare = AddButton(programme, BiographyText("Plan the evening", "Подготовить вечер"), () =>
-                {
-                    ShowWorkspace(Workspace.Culture);
-                    ReadPaper(_workshopBook, "programme");
-                    SetDraftField(_communityKind, template.Kind.ToString());
-                    SetDraftField(_communityScale, CommunityEventScale.Local.ToString());
-                    _communityDays.Value = preview.Date.DayNumber - _world.CurrentDate.DayNumber;
-                    ShowCommunityPreview();
-                    SetDraftField(_communityFunding, funding.FundId?.Value.ToString() ?? string.Empty);
-                    ShowCommunityPreview();
-                    FocusIntakeTarget(_scheduleCommunity);
-                });
-                prepare.Name = "museum-first-event";
-                prepare.SizeFlagsHorizontal = SizeFlags.ShrinkBegin;
-                PrimaryStyle(prepare);
-                return;
-            }
+            var preview = draft.Preview;
+            var programme = FirstObjectSlip(true, preview.Date);
+            EditorialLabel(programme, BiographyText("Stand story evening", "Вечер историй"), 26, Ink);
+            BoldLabel(programme, $"{MatchDate(preview.Date)}   ·   {Money(preview.Cost)}", 18, Burgundy);
+            OverviewLabel(programme, BiographyText(
+                $"Museum entry · readers needed {preview.Required}, expected {preview.ExpectedParticipants}.",
+                $"Чтецы для музея · минимум {preview.Required}, ожидаем {preview.ExpectedParticipants}."), 19, Ink);
+            var prepare = AddButton(programme, BiographyText("Plan the evening", "Подготовить вечер"), () => OpenEveningDraft(draft));
+            prepare.Name = "museum-first-event";
+            prepare.SizeFlagsHorizontal = SizeFlags.ShrinkBegin;
+            PrimaryStyle(prepare);
+            return;
         }
 
         if (quote.UnavailableReason is null) return;

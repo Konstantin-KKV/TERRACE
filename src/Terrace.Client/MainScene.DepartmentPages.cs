@@ -15,6 +15,7 @@ public partial class MainScene
             var row = Columns(page);
             var cover = ColumnBody(row, .81f);
             Frontispiece(cover, "hq_native", Ui("assembly-constitution"), GetSelectedOrganization().Name, 230);
+            RegionalReading(cover);
             PlacePaper(cover, rules);
             PlacePaper(row, roster, 1.4f);
             ExtendList(_memberList, 228);
