@@ -1164,3 +1164,7 @@ Open World → Rules. Check the effect of a gate report before submitting it. Ex
 ### Return after repeal
 
 In World → Rules read the prior boycott. Compare the next home roster before paying, after booking and after the evening has happened. Repeat after the earlier witness leaves. Hosting an evening with just the two former boycotters should not bring either back. Invite the new supporter and compare two completed evenings.
+
+### Permit notice
+
+Start a civic campaign with Partnership and seed 34. On 1 October 2026 open World → Exchanges and check the link to the change effective 8 October. Arrange a visit. Save a copy. Try the rail order on 6 October, then compare the same trip without a booking through 7 October. Check the attendance record after 11 October.

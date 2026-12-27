@@ -1039,3 +1039,5 @@ V345 · 634–636, 638, 640, 642. Preserve time of purchase, case adoption and e
 V346 · P8-631–633, 637, 639, 643 and 647. The case history, jurisdiction, report weight and binding dates share one source. Continue with disputed attendance after repeal.
 
 V347 · P8-649 and 650. Preserve protest evidence and connect collective recovery to dated meetings, the remaining group and new arrivals. Keep the personal decision independent.
+
+V348 · P8-655 and 658. A newly announced permit now changes the quote on the same day. Continue with grounded venue exceptions and separate eligibility decisions.

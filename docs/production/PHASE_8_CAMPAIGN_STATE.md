@@ -1205,3 +1205,7 @@ The registers have 169 implemented (104 scoped passes and 65 to recheck), 558 pa
 ## Through b50313d3
 
 530 implemented (510 scoped passes and 20 to recheck), 259 partial and one blocked. Next compare published entry conditions with the international booking deadline. Last full recovery 959f3b97.
+
+## Through b8e72bdf
+
+532 implemented (512 scoped passes and 20 to recheck), 257 partial and one blocked. Next audit displaced venue rules and tournament eligibility. Prepare a clean recovery of this checkpoint.
