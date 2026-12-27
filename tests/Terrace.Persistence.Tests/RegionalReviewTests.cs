@@ -59,6 +59,13 @@ public sealed class RegionalReviewTests
         sim.AdvanceTo(day.AddDays(AccessInquiry.CommentDays));
         var ruling = Assert.Single(world.ClubTransitions).AccessReviews![0].Decision!;
         Assert.Null(ruling.Implemented);
+        Assert.Equal("Serbia",world.Countries[changed.CountryId].Name);
+        if(!circulate && Environment.GetEnvironmentVariable("TERRACE_QA_REGIONAL_POLICY") is {Length:>0} folder)
+        {
+            var output=Path.Combine(folder,"serbia.json");
+            Assert.True(Path.IsPathFullyQualified(folder) && Directory.Exists(folder) && !File.Exists(output));
+            new JsonCampaignStore().Save(world,output,compress:false);
+        }
         Assert.False(world.ClubCompetitionSuspended(changed.ClubId, world.CurrentDate));
         var path = Path.GetTempFileName();
         try

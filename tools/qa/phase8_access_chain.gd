@@ -22,6 +22,19 @@ func capacity(before:Dictionary)->bool:
     for frame in 6:await process_frame
     var selector:=node("gate-hearing") as OptionButton
     if not check(selector!=null and selector.item_count==series.size(),"Missing earlier reviews"):return false
+    if "--regional" in flags:
+        var country:=node("gate-country") as Label
+        if not check(country!=null and country.text.begins_with(choose("Serbia","Сербия")) and
+            not node("gate-live-source").is_visible_in_tree() and node("gate-rule-source").is_visible_in_tree(),
+            "Jurisdiction or adoption date changed"):return false
+        if not await capture_folio("01-region.png",country):return false
+        if not await click("gate-rule-source",true):return false
+        for frame in 10:await process_frame
+        var doc:=node("archive-open-document")
+        if not check(doc!=null and doc.get_meta("history_id","")==series.back().Decision.Record.Value.replace("-",""),
+            "Missing regional decision"):return false
+        print("GODOT REVIEW REGION PASS ",choose("EN","RU")," 2031")
+        return true
     var choices:Array=series.filter(func(h):return h.get("Decision")!=null and h.Decision.Before==5 and h.Decision.Ruling==6)
     if not check(not choices.is_empty(),"No renewal in this saved timeline"):return false
     var decision:Dictionary=choices[0].Decision

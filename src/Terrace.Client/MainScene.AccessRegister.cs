@@ -14,8 +14,10 @@ public partial class MainScene
         sheet.AddChild(fold);
         var view=new VBoxContainer();
         fold.AddChild(view);
-        OverviewLabel(view,CivicPlace(policy.CountryId)+"   /   "+T("Fictional football association",
-            "Игровая футбольная ассоциация"),17,Ink);
+        var country=policy.Regional!=null && _world.Countries.TryGetValue(policy.CountryId,out var association)
+            ? PassportCountry(association.Name) : CivicPlace(policy.CountryId);
+        OverviewLabel(view,country+"   /   "+T("Fictional football association",
+            "Игровая футбольная ассоциация"),17,Ink).Name="gate-country";
         SeasonLink(view,T("Trial announced ","Пробный режим объявлен ")+MatchDate(policy.AnnouncedOn)+
             T(" · starts "," · вводится ")+MatchDate(policy.TransferOn),"gate-original",()=>OpenArchiveRecord(policy.AnnouncementId));
         var choose=new OptionButton{Name="gate-hearing",FitToLongestItem=false,ClipText=true};
