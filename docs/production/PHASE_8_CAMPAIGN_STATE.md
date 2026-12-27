@@ -1029,3 +1029,7 @@ The registers have 169 implemented (104 scoped passes and 65 to recheck), 558 pa
 ## Through b9e7118
 
 437 implemented (414 scoped passes and 23 to recheck), 352 partial and one blocked. Next, recover long-running service, authorship and teaching from settled records, then run a full clean restore.
+
+## Through 5b722b1
+
+438 implemented (415 scoped passes and 23 to recheck), 351 partial and one blocked. Next, separate witness and interpretation from the factual report, including actual retirement. Restore V301–304 from Git.

@@ -988,3 +988,7 @@ Open the charter in the month before the anniversary. Choose the twenty-copy iss
 ### Follow the founding party
 
 From Cash and archive open the index, then Timeline. Pick a person, group, club or city. Select the anniversary presentation and enter 2027-07-01..2027-07-01. Compare against a June cutoff. Reset, follow the editor, reverse chronology, visit Council and return.
+
+### Find a teacher
+
+Open Cash and archive → Honours → Members only. Choose a volume and a contributor in People in our history. Follow an actual source. Compare the 2061 volume with October 2067 after teaching or declining. Check the original group record and the absence of the private roll on public pages.

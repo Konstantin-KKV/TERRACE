@@ -290,3 +290,4 @@ One fictional pilot has a fully signed cultural and civic print comparison. Othe
 - V301 only dates groups with founding evidence. Original anniversary publications, exhibition objects and workshop commemorations remain open.
 - V302 closes the media gap of V301 within a real funded gathering. The group must own the source. Private loans and oral testimony are separate archive tasks.
 - V303 deliberately omits anonymous links and unrecorded locations. Bulk browsing of large sets needs further field play. A single named appearance is insufficient evidence of sustained service.
+- V304 uses a private documented record, without public celebrity points. The existing 365-day and three-date threshold is a design choice still open to balancing.
