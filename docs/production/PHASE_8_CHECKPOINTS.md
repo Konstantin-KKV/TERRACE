@@ -438,3 +438,4 @@ This history records exact implementation revisions in subsequent evidence commi
 | 3cd701c6 | [First shifts](../qa/PHASE_8_STAND_STARTS.md) | 425 + 61, eight final native passes |
 | b8b25967 | [Reading visit](../qa/PHASE_8_READING_VISIT.md) | 425 + 69, five outcomes, four exact-day native passes |
 | fa206ef6 | [Paid access](../qa/PHASE_8_PAID_ACCESS.md) | 425 + 28, four native runs, 1,536 controlled paths and three centuries of live play |
+| e504e0e2 + 8ee4f1c0 | [Association register](../qa/PHASE_8_ACCESS_REGISTER.md) | 425 + 42, 12 native, 1,536 controls and three centuries matched |

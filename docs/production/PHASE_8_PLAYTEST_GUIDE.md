@@ -1156,3 +1156,7 @@ Finish all three letters. In Novopolotsk open the roll and book a programme exch
 ### Follow the train invoice
 
 After an association announces a league-wide extension, open World → club rules. Compare registering the two eligible supporters for 16 with opening the previously paid train and reclaiming 45 before the deadline. The original 90 payment must remain in both cases. Continue through matchday on the first path and compare attendance with the unregistered control.
+
+### Follow the entry rule
+
+Open World → Rules. Check the effect of a gate report before submitting it. Expand Entry rules and choose an older decision. Open the consultation and compare its date with adoption and implementation. Follow the earlier rule for a replacement. A pending ruling should have no implementation link.
