@@ -179,7 +179,11 @@ public sealed partial class WorldState
     private bool CoversFixture(ClubTransition policy, Fixture fixture)
     {
         if (fixture.Kind == FootballFixtureKind.NationalFriendly || fixture.Date < policy.TransferOn) return false;
-        var scope = AccessOn(policy, fixture.Date);
+        return CoversFixture(policy,fixture,AccessOn(policy,fixture.Date));
+    }
+
+    private bool CoversFixture(ClubTransition policy,Fixture fixture,AccessScope scope)
+    {
         if (scope is AccessScope.Repealed or AccessScope.Suspended) return false;
         if (scope is AccessScope.Ground or AccessScope.HomeLeague)
             return fixture.HomeClubId == policy.ClubId && GroundIdOf(fixture) == Clubs[policy.ClubId].HomeVenueId
