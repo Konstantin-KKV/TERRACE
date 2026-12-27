@@ -1144,3 +1144,7 @@ Open Council → Charter and roll → Local history and story evenings. Compare 
 ### Establish a group
 
 Start in Gomel and deliver a home banner twice on different matchdays. Bring at least two people each time, including a returning supporter. Open Council → charter and roll after each reload. Compare the original entry with the dated activity line. Check that paying in advance alone leaves the group new.
+
+### Try a first shift
+
+Open Brest, Minsk, Novopolotsk or the founded Berlin reading room. Choose the corresponding opening in Personal career and open Group and people. Meet the proposed partner, save, and advance a day. Compare a solo shift and a joint shift on separate copies. Check health, hours, the private receipt, and the original attendance decision.

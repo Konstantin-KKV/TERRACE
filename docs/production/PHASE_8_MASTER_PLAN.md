@@ -1029,3 +1029,5 @@ V340 · 542–544. Respect source precision, preserve previously bound reference
 V341 · 542, 544, 550. Calendar and source scope are visible at the stand. Compare actual readers, continuity, funding and availability before committing to local or open work.
 
 V342 · 552–554, 562. Keep the original declarations and personal testimony alongside evidence of later collective activity.
+
+V343 · 560. Keep ordinary roles and service qualifications alongside personal work during boycotts. A paid workshop or a private contact cannot change the whole group's decision.
