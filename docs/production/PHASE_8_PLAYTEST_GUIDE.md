@@ -1000,3 +1000,7 @@ After a paid home match, wait one week. In the archive open the attendance repor
 ### Temporary print
 
 Open a personal match negative, review the byline and last display date and consent to a copy. Switch to the photographed group and search for Print on loan. Recall in personal mode, save, reopen and check that the original remains personal and the group has only the receipt.
+
+### Follow the old group
+
+At the port, search New club registration and open Original group. Return to the registration and follow a second claimant. In a separated branch use Before independence. In a dissolved association open Assembly minutes before and after reconvening. Compare the old record and treasury.
