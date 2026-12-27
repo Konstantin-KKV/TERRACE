@@ -1,0 +1,7 @@
+# V323 · How the holder writes their name
+
+P8-499. The existing private names entry accepts family-first order and independent full spellings for English and Russian. A missing spelling uses the original form with the chosen order. A mononym remains valid. No transliteration, language, ancestry, faith, political affiliation or public byline is inferred. A localized private heading follows the dated private name on the selected page. Old signatures and cast IDs remain intact. Historical entries with an optional spelling or alternate order use format 217.
+
+At d5774c0f the solution built without warnings. 32 focused checks passed, including combining marks, name particles, a single name, multiple citizenships, validation of prior entries, a spelling change, removal, byline stability and rejection of invisible controls. Six native routes in studio732 covered RU 1280×720 and EN 1920×1080 with spellings, former homes and dated profile. The diary starts with the original fictional cast name. After filing, the same character displays Nagy Áron as the original and either Aron Nagy or Арон Надь for the selected language. No variant appeared in the public book.
+
+The preceding recovery at 65cf385d restored 425 simulation and 1,981 persistence checks from the Git bundle. Checksums, gallery and two save/reload runs of the universal macOS export passed on Intel. The new name history needs a later restoration run.

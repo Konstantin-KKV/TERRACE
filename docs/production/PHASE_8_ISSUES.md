@@ -309,3 +309,4 @@ One fictional pilot has a fully signed cultural and civic print comparison. Othe
 - V320 · Instructions are optional and currently apply to two specific ballots. They do not model general proxy voting or a transfer of leadership.
 - V321 · A host declaration must be supported by the stand register or the interview. Future changes to those sources will need immutable historical evidence. Matched demographic checks cover the exercised paths.
 - V322 · The register shows only the latest settled declaration per person and issue. Earlier meetings remain in the archive. Silence is distinct from a neutral answer.
+- V323 · The player provides alternate spellings. Deliberately no inference from the region, club or alphabet.

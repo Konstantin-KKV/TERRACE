@@ -1064,3 +1064,7 @@ As Nikita, record strong opposition to club independence at medium importance. A
 ### Read a declaration
 
 Open the Customs House Stand register after the neutrality vote. Compare a dissenting speaker, a member who favoured the decision and a person without a declaration. Follow the dated minutes. A current private position must remain undisclosed.
+
+### Read the private name in both languages
+
+Under In my own words expand Names and earlier homes. Fill a given name, family name and both spellings, then choose family-first order. In Biography compare the first and most recent entries. The public book and club records must still use only authorized details.

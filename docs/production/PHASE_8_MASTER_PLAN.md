@@ -989,3 +989,5 @@ V320 · P8-488 and 491. Implemented issue-specific participation and competing o
 V321 · P8-490, 492, 497, 500. Source-bound private change after working together. Keep the host, actual shift and private revision traceable.
 
 V322 · P8-494, 496 verified in the actual council and register. P8-481 remains partial for wider personal context.
+
+V323 · P8-499 adds family-first and explicit local spellings in personal views with event-order recall.

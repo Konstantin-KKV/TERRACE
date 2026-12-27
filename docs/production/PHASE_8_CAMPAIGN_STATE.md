@@ -1105,3 +1105,7 @@ The registers have 169 implemented (104 scoped passes and 65 to recheck), 558 pa
 ## Through 2d9f6747
 
 473 implemented (450 scoped passes and 23 to recheck), 316 partial and one blocked. Next support localized private spellings and family-first order, then exercise new cohorts and migration.
+
+## Through d5774c0f
+
+474 implemented (451 scoped passes and 23 to recheck), 315 partial and one blocked. Next connect earlier residence to actual support away from home.
