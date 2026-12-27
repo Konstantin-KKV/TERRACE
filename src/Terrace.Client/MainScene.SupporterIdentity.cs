@@ -296,6 +296,36 @@ public partial class MainScene
                 return BiographyText("Personal particulars saved.", "Личные сведения сохранены.");
             });
         }).Name = "career-identity-save";
+        if (career.LastParticulars is {Closed:false} || current is {Citizenships.Count:>0} or {Ancestries.Count:>0})
+        {
+            var keeping=career.LastParticulars is {Closed:false};
+            Rule(page,RuleInk,1);
+            OverviewLabel(page,keeping
+                ? BiographyText("My path records each saved change to citizenship or ancestry. Pausing keeps earlier entries.",
+                    "В «Мой путь» попадают изменения гражданства и происхождения. При остановке прежние записи сохранятся.")
+                : BiographyText("Optional · Keep the last saved citizenships and ancestry and future edits in My path. Only you can read earlier entries.",
+                    "По желанию можно записать сохранённые гражданства и происхождение в «Мой путь» и вести историю изменений. Записи видны только вам."),17,Ink);
+            var filing=RoomLink(page,keeping?BiographyText("Pause private history","Приостановить запись")
+                :BiographyText("Start private history today","Вести историю с сегодняшнего дня"),()=>
+            {
+                RunCareerAction(()=>
+                {
+                    _simulator.KeepPrivateParticulars(!keeping);
+                    return keeping?BiographyText("History paused.","Запись приостановлена.")
+                        :BiographyText("Filed under My path.","Записано в «Мой путь».");
+                });
+            });
+            filing.Name="career-origins-log";
+            // Filing uses the saved profile. Avoid losing an in-progress edit.
+            void SaveFirst()
+            {
+                filing.Disabled=true;
+                filing.Text=BiographyText("Save your edits first","Сначала сохраните правки");
+            }
+            foreach (var field in new[]{citizenships,ancestry,languages,appearance,subject.GetNode<LineEdit>("signature-name")})
+                field.TextChanged+=_=>SaveFirst();
+            subject.GetNode<Button>("signature-audience").Toggled+=_=>SaveFirst();
+        }
         if (career.Names is { Count: > 0 } names)
         {
             Rule(page,RuleInk,1);

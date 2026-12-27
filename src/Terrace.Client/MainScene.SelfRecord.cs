@@ -32,6 +32,9 @@ public partial class MainScene
     {
         if (entry.View is { } view)
             return $"{Subjects()[(int)view.Topic]} · {Positions()[2+view.Value]} · {Audiences()[(int)view.Audience]}";
+        if (entry.Particulars is { } record)
+            return record.Closed ? BiographyText("Paused the private record","Запись сведений приостановлена")
+                : BiographyText("Citizenship and ancestry · private","Гражданство и происхождение · личное");
         var card = entry.Description;
         if (card.PreviousHomes is {Length:>0} addresses)
             return BiographyText("Earlier homes · ","Прежние места жительства · ")+addresses[0].From+"–"+addresses[^1].Until;

@@ -883,6 +883,12 @@ public partial class MainScene
         else if (entry.Event?.Type == SelfRecord.Evidence &&
             career.Descriptions?.Find(x => x.Entry(career).Id == entry.Id) is { } disclosure)
         {
+            if (disclosure.Particulars is { Closed:false } leaf)
+            {
+                string Show(string[] values)=>values.Length==0?BiographyText("Unspecified","Не указано"):string.Join(", ",values);
+                OverviewLabel(note,BiographyText("Citizenships · ","Гражданства · ")+Show(leaf.Citizenships),18,Ink).Name="filed-citizenships";
+                OverviewLabel(note,BiographyText("Ancestry · ","Происхождение · ")+Show(leaf.Ancestries),18,Ink).Name="filed-ancestry";
+            }
             if (disclosure.Description is { } details)
             {
                 if (details.BirthCity is { } home && Matchbook.First.Places.FirstOrDefault(c => c.Id == home) is { } town)
@@ -910,6 +916,7 @@ public partial class MainScene
                     (BiographyText("Nationality","Национальная идентичность"),details.Nationality),
                     (BiographyText("Ethnic identity","Этническая идентичность"),details.Ethnicity),
                     (BiographyText("Local ties","Близкое место"),details.Region),
+                    (BiographyText("Cultures","Культуры"),string.Join(", ",details.Cultures)),
                     (BiographyText("Attachment","Связь"),details.Belonging==LocalIdentity.Unspecified?"":Places()[(int)details.Belonging]),
                     (BiographyText("Religious affiliation","Вероисповедание"),details.Affiliation),
                     (BiographyText("Tradition","Традиция"),details.Tradition),

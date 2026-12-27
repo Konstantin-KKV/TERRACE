@@ -35,5 +35,37 @@ public partial class MainScene
             OverviewLabel(card,PortraitCaption(moment.Portrait),17,Ink).Name="biography-portrait";
         if (moment.Goal!=CareerAim.None)
             OverviewLabel(card,T("Goal · ","Цель · ")+AimTitle(moment.Goal),17,Burgundy).Name="biography-goal";
+        if (_world.Career is not { } career || _simulator.PrivateProfileAt(career.CharacterId,moment) is not { } profile ||
+            profile is {Legal:null,Description:null,PublicStatements.Count:0}) return;
+        var fold=new FoldableContainer { Name="biography-particulars",Folded=true,
+            Title=T("Profile at this point","Профиль на тот момент") };
+        card.AddChild(fold);
+        var body=new VBoxContainer {SizeFlagsHorizontal=SizeFlags.ExpandFill};
+        fold.AddChild(body);
+        void Row(string key,string heading,string value)
+        {
+            if(value.Length>0) OverviewLabel(body,heading+" · "+value,17,Ink).Name="biography-"+key;
+        }
+        if (profile.Legal?.Particulars is { } filed)
+        {
+            OverviewLabel(body,LongDate(profile.Legal.Day),17,Burgundy);
+            Row("papers",T("Citizenships","Гражданства"),string.Join(", ",filed.Citizenships));
+            Row("roots",T("Ancestry","Происхождение"),string.Join(", ",filed.Ancestries));
+            if (filed.Citizenships.Length+filed.Ancestries.Length==0)
+                OverviewLabel(body,T("Citizenship and ancestry unspecified","Гражданство и происхождение не указаны"),17,Ink);
+        }
+        if (profile.Description?.Description is { } cardAtDate)
+        {
+            OverviewLabel(body,LongDate(profile.Description.Day),17,Burgundy);
+            Row("nation",T("National identity","Национальная идентичность"),cardAtDate.Nationality);
+            Row("cultures",T("Cultures","Культуры"),string.Join(", ",cardAtDate.Cultures));
+            Row("region",T("Regional ties","Связь с регионом"),cardAtDate.Region);
+            if (cardAtDate.Politics!=PoliticalLife.Unspecified)
+                Row("engagement",T("Political participation","Участие в политике"),Politics()[(int)cardAtDate.Politics]);
+        }
+        if (profile.PublicStatements.Count>0)
+            BoldLabel(body,T("OPEN VIEWS AT THE TIME","ОТКРЫТЫЕ ПОЗИЦИИ НА ТОТ МОМЕНТ"),17,Burgundy);
+        foreach (var position in profile.PublicStatements)
+            Row("view-"+position.View.Topic,LongDate(position.Day),SelfSummary(position));
     }
 }

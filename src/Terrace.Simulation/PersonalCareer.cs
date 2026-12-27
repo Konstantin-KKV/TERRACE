@@ -53,9 +53,26 @@ public sealed partial class CampaignSimulator
         var career = ActiveCareer();
         if (identity is not null && !identity.IsValid())
             throw new InvalidOperationException("The personal profile contains empty, repeated or overlong entries.");
+        if (career.LastParticulars is {Closed:false} prior && !prior.Matches(identity))
+            RecordParticulars(career,PrivateParticulars.Capture(identity));
         career.Sharing=career.Sharing?.Retain(identity,career.CurrentDescription);
         career.Identity = identity is null ? null : new SupporterIdentity(identity.Citizenships.ToArray(),
             identity.Ancestries.ToArray(), identity.Languages.ToArray(), identity.Appearance);
+    }
+
+    public void KeepPrivateParticulars(bool enabled)
+    {
+        var career=ActiveCareer();
+        if (enabled==(career.LastParticulars is {Closed:false}))
+            throw new InvalidOperationException("The private journal setting has not changed.");
+        RecordParticulars(career,enabled ? PrivateParticulars.Capture(career.Identity) : new([],[],true));
+    }
+
+    private void RecordParticulars(PersonalCareer career,PrivateParticulars next)
+    {
+        if (!next.Follows(career.LastParticulars))
+            throw new InvalidOperationException("First enter citizenship or ancestry in the personal profile.");
+        RecordDescription(career,new(career.Descriptions?.Count??0,_world.CurrentDate,null,null){Particulars=next});
     }
 
     public void FilePassportKeepsake(FixtureId fixture, PassportKeepsakeKind kind, string caption,

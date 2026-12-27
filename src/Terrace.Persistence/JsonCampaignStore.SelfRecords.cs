@@ -17,6 +17,7 @@ public sealed partial class JsonCampaignStore
         var names=changes?.Any(r=>r?.Description?.PrivateNames!=null)==true;
         if (names ? version<PersonalNamesVersion : version==PersonalNamesVersion)
             throw new InvalidDataException("Incompatible personal names.");
+        PrivateParticulars? previousDetails=null;
         int n = 0;
         var previous = SelfDescription.Blank;
         var beliefs = new Dictionary<CivicTopic,Conviction>();
@@ -25,7 +26,7 @@ public sealed partial class JsonCampaignStore
             if (note.Type != SelfRecord.Evidence) continue;
             if (career == null || changes == null || n >= changes.Count || changes[n] is not { } entry ||
                 entry.Sequence != n || entry.Day < career.StartedOn || entry.Day > world.CurrentDate ||
-                n > 0 && entry.Day < changes[n-1].Day || (entry.Description == null) == (entry.View == null))
+                n > 0 && entry.Day < changes[n-1].Day || (entry.Description==null?0:1)+(entry.View==null?0:1)+(entry.Particulars==null?0:1)!=1)
                 throw new InvalidDataException("Missing, duplicate or out-of-order personal reflection.");
             ++n;
             if (entry.Description is { } data)
@@ -40,12 +41,21 @@ public sealed partial class JsonCampaignStore
                     throw new InvalidDataException("Invalid or duplicated opinion.");
                 beliefs[view.Topic] = view;
             }
+            if (entry.Particulars is { } details)
+            {
+                if (version<PrivateParticularsVersion || !details.Follows(previousDetails))
+                    throw new InvalidDataException("Invalid private particulars revision.");
+                previousDetails=details;
+            }
             var expected = entry.Entry(career);
             if (note.Id != expected.Id || note.Date != expected.Date || note.Description != expected.Description ||
                 note.Provenance != expected.Provenance || note.RestrictedTo is not { Count: 0 } ||
                 !note.RelatedEntityIds.SequenceEqual(expected.RelatedEntityIds))
                 throw new InvalidDataException("An owner-only personal reflection receipt has changed.");
         }
+        if (previousDetails==null && version==PrivateParticularsVersion ||
+            previousDetails is {Closed:false} && !previousDetails.Matches(career!.Identity))
+            throw new InvalidDataException("Private particulars do not match the filed record.");
         if (n != (changes?.Count ?? 0)) throw new InvalidDataException("Missing reflection receipt.");
     }
 }

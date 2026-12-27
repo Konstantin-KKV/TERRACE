@@ -242,7 +242,8 @@ public sealed partial class JsonCampaignStore
     internal const int ShiftVersion = 211;
     internal const int GateRefitVersion = 212;
     internal const int AffiliationSharingVersion = 213;
-    public const int CurrentFormatVersion = AffiliationSharingVersion;
+    internal const int PrivateParticularsVersion = 214;
+    public const int CurrentFormatVersion = PrivateParticularsVersion;
 
     private static bool UsesTypefaces(WorldState world) => world.StandDesigns.Any(d =>
         d.Revisions.Any(r => r.Layers.Any(l => l.Typeface != StandTypeface.Campaign)));
@@ -259,6 +260,7 @@ public sealed partial class JsonCampaignStore
     // old saves use the lowest compatible schema until new evidence is recorded.
     private static int RequiredFormat(WorldState world)
     {
+        if (world.Career?.LastParticulars!=null) return PrivateParticularsVersion;
         if (world.Career?.Sharing?.HasAffiliations==true) return AffiliationSharingVersion;
         if (world.OldEnd?.Refit!=null) return GateRefitVersion;
         if (world.Career?.Commitments.Any(a=>a.Lead!=null)==true) return IntroductionVersion;

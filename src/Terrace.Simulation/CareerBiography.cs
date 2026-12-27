@@ -6,7 +6,13 @@ namespace Terrace.Simulation;
 /// today's residence, work, club or signature to explain an earlier decision.</summary>
 public sealed record BiographyMoment(EventId Source,DateOnly Day,int Order,int Age,string Residence,
     ClubId Club,PersonalEmployment Employment,string Nickname,bool PublicName,bool Retired,
-    CareerAim Goal,string Birthplace,int Portrait,PersonalNames? Names);
+    CareerAim Goal,string Birthplace,int Portrait,PersonalNames? Names)
+{
+    // An event-order boundary distinguishes multiple revisions on the same day.
+    public int ProfileCount {get;init;}
+}
+
+public sealed record DatedProfile(SelfRecord? Legal,SelfRecord? Description,IReadOnlyList<SelfRecord> PublicStatements);
 
 public sealed partial class CampaignSimulator
 {
@@ -21,6 +27,26 @@ public sealed partial class CampaignSimulator
         if (_world.History.Any(h=>h.Id==proof.Id)) throw new InvalidOperationException("Portrait already filed.");
         (career.Portraits??=[]).Add(next);
         _world.History.Add(proof);
+    }
+
+    public DatedProfile? PrivateProfileAt(CharacterId reader,BiographyMoment moment)
+    {
+        if (_world.Career is not { } career || reader!=career.CharacterId || moment.ProfileCount<=0 ||
+            career.Descriptions is not { } entries || entries.Count<moment.ProfileCount) return null;
+        SelfRecord? legal=null, self=null;
+        var seen=new HashSet<CivicTopic>();
+        var positions=new List<SelfRecord>();
+        for(int i=moment.ProfileCount-1;i>=0;--i)
+        {
+            var item=entries[i];
+            if (item.Day>moment.Day) return null;
+            if (item.Particulars!=null) legal??=item;
+            if (item.Description!=null) self??=item;
+            if (item.View is { } view && seen.Add(view.Topic) && view.Audience==Disclosure.Open)
+                positions.Add(item);
+        }
+        // A pause is a boundary. Never fill gaps from a newer personal card.
+        return new(legal?.Particulars?.Closed==true ? null : legal,self,positions);
     }
 
     // One forward pass through the holder's records. An attendance stamp
@@ -39,7 +65,8 @@ public sealed partial class CampaignSimulator
             .ToDictionary(c=>c.RecordId);
         var places=career.Moves?.ToDictionary(m=>m.Record);
         var aims=career.Aims?.ToDictionary(a=>a.Record);
-        var details=career.Descriptions?.Where(d=>d.Description!=null).ToDictionary(d=>d.Entry(career).Id);
+        var details=career.Descriptions?.ToDictionary(d=>d.Entry(career).Id);
+        int profileCount=0;
         var home=career.Moves?.FirstOrDefault() is { } first ? _world.Cities[first.From].Name : LocalityOf(person);
         var club=person.ClubAffinity;
         var job=career.WorkChanges?.FirstOrDefault()?.Before??career.Employment;
@@ -63,13 +90,17 @@ public sealed partial class CampaignSimulator
             if (signatures?.GetValueOrDefault(e.Id) is { } sign) name=sign;
             if (decisions.GetValueOrDefault(e.Id) is { } decision) retired=decision.Kind==CareerCommitmentKind.Retire;
             if (aims?.GetValueOrDefault(e.Id) is { } aim) goal=aim.Aim;
-            if (details?.GetValueOrDefault(e.Id)?.Description is { } self)
+            if (details?.GetValueOrDefault(e.Id) is { } revision)
             {
-                birthplace=self.Birthplace;
-                personal=self.PrivateNames;
+                profileCount=revision.Sequence+1;
+                if (revision.Description is { } self)
+                {
+                    birthplace=self.Birthplace;
+                    personal=self.PrivateNames;
+                }
             }
             record[e.Id]=new(e.Id,e.Date,record.Count,person.Age(e.Date),home,club,job,
-                name?.Nickname??"",name?.Public??false,retired,goal,birthplace,portrait,personal);
+                name?.Nickname??"",name?.Public??false,retired,goal,birthplace,portrait,personal){ProfileCount=profileCount};
         }
         return record;
     }

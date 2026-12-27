@@ -50,18 +50,44 @@ public sealed partial record SelfDescription(string Birthplace, string Nationali
 
 public sealed record SelfRecord(int Sequence, DateOnly Day, SelfDescription? Description, Conviction? View)
 {
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)]
+    public PrivateParticulars? Particulars {get;init;}
+
     public const string Evidence = "PersonalSelfRecord";
     public HistoricalEvent Entry(PersonalCareer career)
     {
         var data = JsonSerializer.SerializeToUtf8Bytes(this);
         var key = new EventId(new Guid(SHA256.HashData([..career.StartedId.Value.ToByteArray(),..data]).AsSpan(0,16)));
-        return new HistoricalEvent(key,Day,Evidence, View == null ? "Self-description revised." : "Personal view revised.",
+        return new HistoricalEvent(key,Day,Evidence,
+            Particulars!=null ? "Private particulars revised." : View == null ? "Self-description revised." : "Personal view revised.",
             [career.CharacterId.Value]) { RestrictedTo = [], Provenance = DataProvenance.Simulated };
+    }
+}
+
+/// <summary>One opt-in private diary leaf. Closing a series records only its
+/// end. No language, address or owner permission is copied to the diary.</summary>
+public sealed record PrivateParticulars(string[] Citizenships,string[] Ancestries,bool Closed)
+{
+    public static PrivateParticulars Capture(SupporterIdentity? profile) =>
+        new(profile?.Citizenships.ToArray()??[],profile?.Ancestries.ToArray()??[],false);
+
+    public bool Matches(SupporterIdentity? profile) =>
+        Citizenships.SequenceEqual(profile?.Citizenships??[]) && Ancestries.SequenceEqual(profile?.Ancestries??[]);
+
+    public bool Follows(PrivateParticulars? previous)
+    {
+        if (Citizenships==null || Ancestries==null) return false;
+        if (Closed) return previous is {Closed:false} && Citizenships.Length+Ancestries.Length==0;
+        var current=new SupporterIdentity(Citizenships,Ancestries,[],"");
+        if (Citizenships.Length+Ancestries.Length>0 && !current.IsValid()) return false;
+        return previous is {Closed:false} ? !previous.Matches(current) : Citizenships.Length+Ancestries.Length>0;
     }
 }
 
 public sealed partial record PersonalCareer
 {
+    [JsonIgnore] public PrivateParticulars? LastParticulars =>
+        Descriptions?.FindLast(r=>r.Particulars!=null)?.Particulars;
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public List<SelfRecord>? Descriptions { get; set; }
     [JsonIgnore] public SelfDescription CurrentDescription =>
