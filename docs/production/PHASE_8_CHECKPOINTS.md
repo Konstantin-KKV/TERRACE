@@ -349,3 +349,4 @@ This history records exact implementation revisions in subsequent evidence commi
 | 08e4c63 | [Collection index](../qa/PHASE_8_COLLECTION_INDEX.md) | 122 and 50 overlapping focused tests, four native runs |
 | V256 | [Museum wording](../qa/PHASE_8_COLLECTION_INDEX.md) | Two native print runs with inventory and museum accession checks |
 | 7fc74c5 | [Programme fair](../qa/PHASE_8_PROGRAMME_FAIR.md) | 115 focused checks, four native runs with reload |
+| ab56810 | [Travel and allegiance](../qa/PHASE_8_FAIR_MOBILITY.md) | 120 targeted tests, four native runs |

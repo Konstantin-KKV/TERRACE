@@ -800,3 +800,7 @@ Inspect a private ticket under My collection. Donate it to the museum, switch to
 ### Follow the original programme
 
 Visit Passport → Programme fair after a match. Compare Wednesday and Saturday, cancel a purchase and check cash, then buy. Wait for another match and exchange the copy. Follow the receipt in My path and verify that the old copy is unavailable. In a separate career select Family after a family visit and a home match. Spend time with family four weeks later, accept the bequest and reopen it in My collection.
+
+### Away purchases
+
+Buy a programme before a trip. On the away match date inspect the copy. A gift must be unavailable. Try again after returning. An old purchase should remain attached to its original fixture.

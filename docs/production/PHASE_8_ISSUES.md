@@ -243,3 +243,4 @@ One fictional pilot has a fully signed cultural and civic print comparison. Othe
 - Posters are for the existing private campaign only. The rates have been tested for order, delivery and cancellation. Balance across all possible long careers is still open.
 - V255 counts fanzines per issue and physical stock per delivered serial. Expand native detail coverage beyond donated tickets and print runs. Keep P8-355 and P8-362 partial pending fairs, exchanges and inheritance.
 - V257 covers one explicit family entitlement and a weekly collector fair. Keep full-estate simulation outside this scope. Check travel conflicts and the long-term value of collecting alongside interests and mentorship.
+- V257b has no native evidence of every migration or allegiance change. The pilot club switch is covered by targeted automated tests.
