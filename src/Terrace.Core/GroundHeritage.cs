@@ -49,6 +49,9 @@ public sealed record GroundTransfer(EndMemory First, CharacterId Delegate, Herit
     public const int NoticeDays = 14;
     public EventId? FarewellRecord { get; init; }
     public EndSettlement? Settlement { get; init; }
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public GateRefit? Refit { get; init; }
+    public decimal EditionPrice(DateOnly day)=>Refit is {Reopened:not null} works && works.Due()<=day ? 4m : PublicationCost;
     public List<EndAnniversary> Editions { get; init; } = [];
 
     public static bool Home(Fixture f) => f.HomeClubId == Club && f.Kind == FootballFixtureKind.Club &&
@@ -143,7 +146,7 @@ public sealed record GroundTransfer(EndMemory First, CharacterId Delegate, Herit
     public Guid[] EditionLinks(Guid debit) => [First.Group.Value,Bank.Value,First.Print.Value,First.Report.Value,First.Witness.Value,
         First.Fixture.Value,Farewell.Value,Settlement!.Record.Value,debit];
     public string EditionText(DateOnly on) => FormattableString.Invariant(
-        $"North Bank Ground · {First.Sector} · {First.On:yyyy-MM-dd} · {on.Year - First.On.Year} · {PublicationCost}");
+        $"North Bank Ground · {First.Sector} · {First.On:yyyy-MM-dd} · {on.Year - First.On.Year} · {EditionPrice(on)}");
 }
 
 public sealed partial class WorldState

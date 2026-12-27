@@ -83,7 +83,7 @@ public sealed partial class JsonCampaignStore
         {
             if (anniversary == null || plan.Settlement == null || anniversary.On > world.CurrentDate ||
                 anniversary.On.Year <= year || plan.Anniversary(anniversary.On) == null ||
-                !Debit(anniversary.Debit,GroundTransfer.PublicationCost,anniversary.On,GroundTransfer.Publication) ||
+                !Debit(anniversary.Debit,plan.EditionPrice(anniversary.On),anniversary.On,GroundTransfer.Publication) ||
                 !Note(anniversary.Record,anniversary.On,GroundTransfer.AnniversaryKind,plan.EditionText(anniversary.On),
                     plan.EditionLinks(anniversary.Debit)))
                 throw new InvalidDataException("Invalid or repeated first-use anniversary.");

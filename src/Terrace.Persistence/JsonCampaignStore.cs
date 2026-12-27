@@ -240,7 +240,8 @@ public sealed partial class JsonCampaignStore
     // Read the short-lived explicit shift format. Shifts are journal entries,
     // just like city notices. Other features still select the writer version.
     internal const int ShiftVersion = 211;
-    public const int CurrentFormatVersion = ShiftVersion;
+    internal const int GateRefitVersion = 212;
+    public const int CurrentFormatVersion = GateRefitVersion;
 
     private static bool UsesTypefaces(WorldState world) => world.StandDesigns.Any(d =>
         d.Revisions.Any(r => r.Layers.Any(l => l.Typeface != StandTypeface.Campaign)));
@@ -257,6 +258,7 @@ public sealed partial class JsonCampaignStore
     // old saves use the lowest compatible schema until new evidence is recorded.
     private static int RequiredFormat(WorldState world)
     {
+        if (world.OldEnd?.Refit!=null) return GateRefitVersion;
         if (world.Career?.Commitments.Any(a=>a.Lead!=null)==true) return IntroductionVersion;
         if (world.Career?.Postings?.Any(a=>a.Work!=null)==true) return EarnedPostingVersion;
         if (world.Career?.Commitments.Any(a=>a.Reason!=null)==true) return DepartureVersion;
@@ -1000,6 +1002,7 @@ public sealed partial class JsonCampaignStore
             : snapshot.FormatVersion==SharingVersion)
             throw new InvalidDataException("A profile disclosure needs explicit, current language or work entries.");
         ValidateGroundTransfer(world,snapshot.FormatVersion);
+        ValidateGateRefit(world,snapshot.FormatVersion);
         ValidateHeadquartersCases(world, snapshot.FormatVersion);
         ValidateChapters(world,snapshot.FormatVersion);
         if (world.History.Any(h => MuseumWish.IsRecord(h.Type)))

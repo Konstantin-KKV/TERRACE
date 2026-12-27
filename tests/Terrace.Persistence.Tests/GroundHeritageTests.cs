@@ -230,6 +230,79 @@ public sealed class GroundHeritageTests
         Assert.DoesNotContain(world.Transactions,t => t.Category == GroundTransfer.Conservation);
     }
 
+    [Theory]
+    [InlineData(GateContract.Regular,26,14,8)]
+    [InlineData(GateContract.Express,29,3,4)]
+    public void Gate_repairs_change_the_anniversary_cost_preserving_two_real_revisions(GateContract method,int price,int days,int firstCost)
+    {
+        var (world,sim,owner,first,design)=Origin();
+        Assert.Null(sim.ReviewGate(owner,method));
+        var plan=sim.FileEnd(sim.ReviewEnd(owner,HeritageGoal.PreserveGate,true)!);
+        StandDesign Revision(DesignColour colour)
+        {
+            var layer=new DesignElement(DesignElementKind.Cards,0,0,2,12,colour,DesignMaterial.Card)
+            {SecondaryColour=DesignColour.White,LayerId=Guid.Parse("93010000-0000-0000-0000-000000000001")};
+            return sim.SaveStandDesign(owner,design,"North",StandSurface.LowerId,[layer]);
+        }
+        var second=Revision(DesignColour.Blue);
+        sim.ConfirmMatchdayPlan(owner,plan.Farewell,MatchdayPlanCatalog.HomeBanner);
+        sim.ConfirmChoreography(owner,plan.Farewell,StandDesignCatalog.LayoutIdFor(design,2));
+        sim.AdvanceTo(plan.ClosedOn());
+        var original=world.OldEnd!;
+        Assert.Equal(HeritageDecision.Protected,original.Settlement!.Review.Decision);
+        var stale=sim.ReviewGate(owner,method)!;
+        var third=Revision(DesignColour.Green);
+        var birthday=first.Date.AddYears(1);
+        sim.AdvanceTo(birthday.AddDays(-7));
+        Assert.Throws<InvalidOperationException>(()=>sim.RestoreGate(stale));
+        if(method==GateContract.Regular && Environment.GetEnvironmentVariable("TERRACE_QA_GATE_OUT") is { } folder)
+            new JsonCampaignStore().Save(world,Path.Combine(folder,"old.json.gz"),compress:true);
+
+        var quote=sim.ReviewGate(owner,method)!;
+        var works=sim.RestoreGate(quote);
+        Assert.Throws<InvalidOperationException>(()=>sim.RestoreGate(quote));
+        Assert.Equal(quote.Cash-price,world.Organizations[owner].Cash);
+        Assert.Equal(world.CurrentDate.AddDays(days),works.Due());
+        Assert.False(world.OldEnd!.OwnsPlate(owner,plan.Plate()));
+        Saved(world,(path,store)=>
+        {
+            var loaded=store.Load(path);
+            var active=CampaignSimulator.ForLivePilot(loaded);
+            Assert.Equal(works,loaded.OldEnd!.Refit);
+            Assert.Null(active.ReviewGate(owner,method));
+            active.AdvanceTo(birthday);
+            var firstIssue=active.PublishEndAnniversary(owner,birthday);
+            Assert.Equal(-(decimal)firstCost,loaded.Transactions.Single(t=>t.Id==firstIssue.Debit).Amount);
+            if(method==GateContract.Regular) Assert.Null(loaded.OldEnd!.Refit!.Reopened);
+            active.AdvanceTo(birthday.AddYears(1));
+            var later=active.PublishEndAnniversary(owner,loaded.CurrentDate);
+            Assert.Equal(-4m,loaded.Transactions.Single(t=>t.Id==later.Debit).Amount);
+            var proof=Assert.Single(loaded.History,h=>h.Type==GateRefit.Open);
+            Assert.Equal(works.Due(),proof.Date);
+            Assert.Contains(original.First.Report.Value,proof.RelatedEntityIds);
+            Assert.Contains(second.Revisions[0].HistoryId.Value,proof.RelatedEntityIds);
+            Assert.Contains(second.Revisions[1].HistoryId.Value,proof.RelatedEntityIds);
+            Assert.DoesNotContain(third.Revisions[2].HistoryId.Value,proof.RelatedEntityIds);
+            Assert.False(active.IsHistoryVisibleTo(proof,loaded.Organizations.Keys.First(x=>x!=owner)));
+            store.Save(loaded,path);
+            Assert.Equal(proof.Id,store.Load(path).OldEnd!.Refit!.Reopened);
+            var json=File.ReadAllText(path);
+            void Reject(Action<JsonNode> mutate)
+            {
+                var node=JsonNode.Parse(json)!;
+                mutate(node);
+                File.WriteAllText(path,node.ToJsonString());
+                Assert.Throws<InvalidDataException>(()=>store.Load(path));
+            }
+            Reject(n=>n["OldEnd"]!["Refit"]!["Reopened"]=null);
+            Assert.Equal(212,JsonNode.Parse(json)!["FormatVersion"]!.GetValue<int>());
+            Reject(n=>n["FormatVersion"]=81);
+            Reject(n=>n["OldEnd"]!["Refit"]!["Contract"]=44);
+            Reject(n=>n["OldEnd"]!["Refit"]!["Started"]="2027-01-01");
+            Reject(n=>n["History"]!.AsArray().Single(r=>r!["Type"]!.GetValue<string>()==GateRefit.Open)!["RelatedEntityIds"]![8]=Guid.NewGuid());
+        });
+    }
+
     [Fact]
     public void Heritage_rejects_rewritten_dates_venue_sale_and_false_evidence()
     {

@@ -22,7 +22,7 @@ public partial class MainScene
         HeritageDecision.Acquired => BiographyText("Transfer approved. The museum holds the plate.",
             "Передача одобрена. Табличка хранится в музее."),
         HeritageDecision.Protected => BiographyText("The trust kept the gate on site for public access.",
-            "Попечители сохранили ворота на месте. Вход открыт для всех."),
+            "Попечители сохранили ворота для общего пользования."),
         HeritageDecision.NoReturningWitness => BiographyText("No returning witness at the farewell. The trust refused the proposal.",
             "Свидетель не вернулся на прощальный матч. Попечители отклонили заявку."),
         HeritageDecision.NoSectorDisplay => BiographyText("No repeat display in the original sector. The gate was not protected.",
@@ -96,13 +96,14 @@ public partial class MainScene
                         FocusIntakeTarget(target);
                 }).CallDeferred();
             }).Name = "end-plate";
+        GateDesk(record,plan);
         Rule(actions,RuleInk,1);
         var today = _world.CurrentDate;
         if (_simulator.EndAnniversaryFor(id) is { } day)
         {
             OverviewLabel(actions,BiographyText("Publish the story of this sector by ","Опубликовать историю сектора до ") +
                 LongDate(day.AddDays(13)),18,Ink);
-            RoomLink(actions,BiographyText("Anniversary issue","Выпуск к годовщине") + " / " + Money(GroundTransfer.PublicationCost),
+            RoomLink(actions,BiographyText("Anniversary issue","Выпуск к годовщине") + " / " + Money(plan.EditionPrice(today)),
                 () => RunCultureAction(() =>
                 {
                     _simulator.PublishEndAnniversary(id,today);

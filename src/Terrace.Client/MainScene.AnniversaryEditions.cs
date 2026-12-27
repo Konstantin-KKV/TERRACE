@@ -23,8 +23,13 @@ public partial class MainScene
 
     private void AnniversaryProof(VBoxContainer parent,AnniversaryEdition edition,int year)
     {
-        var design=_world.StandDesigns.First(d=>d.Revisions.Any(r=>r.HistoryId==edition.Source));
-        var revision=design.Revisions.First(r=>r.HistoryId==edition.Source);
+        DesignImprint(parent,edition.Source,year,"anniversary-proof","anniversary-imprint-year");
+    }
+
+    private void DesignImprint(VBoxContainer parent,EventId source,int year,string key,string yearKey)
+    {
+        var design=_world.StandDesigns.First(d=>d.Revisions.Any(r=>r.HistoryId==source));
+        var revision=design.Revisions.First(r=>r.HistoryId==source);
         var art=ReadRevisionProof(design,revision);
         var group=_world.Organizations[design.OwnerId];
         var sheet=DocumentSurface(parent,"material_paper",Sheet,1f);
@@ -32,7 +37,7 @@ public partial class MainScene
         var artBox=new CenterContainer();
         plate.AddChild(artBox);
         var caption=design.Name+"  ·  r"+revision.Number;
-        var grid=new GridContainer { Name="anniversary-proof", AccessibilityName=caption };
+        var grid=new GridContainer { Name=key, AccessibilityName=caption };
         artBox.AddChild(grid);
         var pattern=art.Terms.Pattern;
         var filled=(from row in Enumerable.Range(0,pattern.Count)
@@ -52,7 +57,7 @@ public partial class MainScene
         var masthead=Columns(imprint,10);
         ClubPrint(masthead,_world.Clubs[group.ClubId],38);
         var stamp=BoldLabel(masthead,year.ToString(),25,Ink);
-        stamp.Name="anniversary-imprint-year";
+        stamp.Name=yearKey;
         stamp.AutowrapMode=TextServer.AutowrapMode.Off;
         stamp.SizeFlagsHorizontal=SizeFlags.ExpandFill;
         stamp.VerticalAlignment=VerticalAlignment.Center;

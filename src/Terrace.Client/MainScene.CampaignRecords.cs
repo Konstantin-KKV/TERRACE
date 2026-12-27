@@ -425,6 +425,8 @@ public partial class MainScene
         record.AddChild(_showing);
         _lineageSheet=new VBoxContainer { Name="archive-lineage",Visible=false };
         record.AddChild(_lineageSheet);
+        _gateProofs=new VBoxContainer { Name="gate-proofs", Visible=false };
+        record.AddChild(_gateProofs);
         _chronicleLinks=OverviewLabel(record,"",16,Burgundy);
         _chronicleLinks.Name="archive-context";
         _chronicleLinks.Visible=false;
@@ -1090,6 +1092,8 @@ public partial class MainScene
         ReadingRoom.AwardType => BiographyText("Reading room decision","Решение по читальному залу"),
         SupporterTrust.Ballot => BiographyText("Community share ballot","Голосование по паю"),
         SupporterTrust.Judgement => BiographyText("Community share ruling","Решение по паю"),
+        GateRefit.Work => BiographyText("Gate renovation","Ремонт ворот"),
+        GateRefit.Open => BiographyText("Gate reopening","Открытие ворот"),
         GroundTransfer.FiledKind => BiographyText("Ground handover","Заявка на сохранение трибуны"),
         GroundTransfer.FarewellKind => BiographyText("Last game at North Bank","Последняя игра на North Bank"),
         GroundTransfer.ClosedKind => BiographyText("Heritage decision","Решение попечителей стадиона"),
@@ -1186,6 +1190,8 @@ public partial class MainScene
                 BiographyText("Copy for the group archive. Original with the photographer.","Копия для архива группы. Оригинал у автора.");
         if(entry.Type==ArchivePrint.Recalled) return BiographyText("The photographer ended the display early.",
             "Автор забрал копию до конца срока показа.");
+        if(entry.Type is GateRefit.Open or GateRefit.Work && _world.OldEnd is {Refit:{ } gate} site)
+            return GateWorkText(site,gate,entry.Type==GateRefit.Open);
         if(entry.Type==StandInterview.FiledKind) return FiledInterview(entry);
         if(_russian && BranchArchiveNote(entry) is { } branchNote) return branchNote;
         if(entry.Type is AnniversaryEdition.Shown or AnniversaryEdition.Missed)
@@ -1617,6 +1623,7 @@ public partial class MainScene
         ShowStandAccounts(entry);
         ShowLoan(entry);
         ShowArchiveLineage(entry);
+        ShowGateProofs(entry);
         _archiveDetail.Text = entry is null ? string.Empty : ArchiveText(entry) + ServiceArchiveTrail(entry) + HandoverTrail(entry);
         _archivePrint.Visible=false;
         if (entry?.Type is GuestShow.Published or GuestShow.Permit &&
@@ -1645,7 +1652,7 @@ public partial class MainScene
                 _archiveFixtureId = _world.Fixtures.FirstOrDefault(fixture => record.RelatedEntityIds.Contains(fixture.Id.Value)
                     && _simulator.MatchdayVenueFor(group, fixture.Id) is not null)?.Id;
         }
-        _archiveMatchday.Visible = _archiveFixtureId is not null;
+        _archiveMatchday.Visible = _archiveFixtureId is not null && entry?.Type!=GateRefit.Open;
         _archiveMandateId = entry?.Type == "ChoreographyConfirmed"
             ? _world.RuleAtReceipt(GetSelectedOrganization().Id, entry.Id) : null;
         _archiveMandate.Visible = _archiveMandateId is not null;

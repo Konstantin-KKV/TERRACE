@@ -272,6 +272,7 @@ public sealed partial class CampaignSimulator
             ReissueHarbourCup(date);
             ReviewHarbourReturn(date);
             SettleEnd(date);
+            ReopenGate(date);
             SettleTrust(date);
             DecideRoom(date);
             ReviewPrintGuest(date);

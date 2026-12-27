@@ -74,7 +74,7 @@ public sealed partial class CampaignSimulator
         var day = _world.CurrentDate;
         if (_world.OldEnd is not { Settlement: not null } plan || plan.First.Group != owner ||
             !IsPlayerControlled(owner) ||
-            GetOrganization(owner).Cash < GroundTransfer.PublicationCost ||
+            GetOrganization(owner).Cash < plan.EditionPrice(day) ||
             plan.Editions.Exists(e => e.On.Year == day.Year)) return null;
         return plan.Anniversary(day);
     }
@@ -84,7 +84,7 @@ public sealed partial class CampaignSimulator
         if (today != _world.CurrentDate || EndAnniversaryFor(owner) == null)
             throw new InvalidOperationException("The anniversary archive call is closed.");
         var plan = _world.OldEnd!;
-        var debit = PayEnd(owner,GroundTransfer.PublicationCost,GroundTransfer.Publication,plan.Payee());
+        var debit = PayEnd(owner,plan.EditionPrice(today),GroundTransfer.Publication,plan.Payee());
         var note = RecordOrganizationEvent(GetOrganization(owner),GroundTransfer.AnniversaryKind,plan.EditionText(today),
             plan.EditionLinks(debit),[plan.First.Witness]);
         var edition = new EndAnniversary(today,debit,note.Id);
