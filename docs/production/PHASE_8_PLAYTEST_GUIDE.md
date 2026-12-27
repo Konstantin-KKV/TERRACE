@@ -948,3 +948,7 @@ Teach from a ticket or two weeks of service during a break. Return after at leas
 ### Petition a parent group
 
 Choose Vera. Ask Aida to vouch for the application. After admission, work a shift. On the next day open Local branch and compare obligations. Check which wallet was charged, who leads and what happened to the parent roster after reloading.
+
+### Follow-up after a departure
+
+Meet the same person twice on different dates, work a shift and leave. Compare the next morning with the eighth day. Try opting out of public credit. Reopen the personal record after loading. Check a transfer separately with and without a recent service reference.

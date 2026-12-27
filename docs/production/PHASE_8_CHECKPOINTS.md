@@ -386,3 +386,4 @@ This history records exact implementation revisions in subsequent evidence commi
 | 7447dcf | [Supporter starts](../qa/PHASE_8_SUPPORTER_STARTS.md) | 107 focused, twelve native RU and EN runs including original applications |
 | 53442c0 | [First shift back](../qa/PHASE_8_RETURN_SHIFT.md) | 172 focused checks and six native journeys across two languages |
 | 3550b4b | [Personal founding](../qa/PHASE_8_BRANCH_PETITIONS.md) | 202 focused and four native journeys, prior fe4e91b recovery 2307 tests |
+| 4faae79 | [Personal departures](../qa/PHASE_8_DEPARTURES.md) | 211 focused, eight native journeys including plain resignation |

@@ -931,3 +931,5 @@ V291 · P8-081, 082, 084. Original people and seats govern the five editable sta
 V292 · P8-089, 090. Keep the actual pupil and the actual officeholder through a break. Compare the next shift with a solo control.
 
 V293 · P8-083. Reuse the parent consent and local recruitment process for a personal application. Preserve special regional mandates.
+
+V294 · P8-083. Reconcile sponsor and transfer gates with personally funded founding, voluntary reasons and later contacts.
