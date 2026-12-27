@@ -40,6 +40,89 @@ public partial class MainScene
         _ => BiographyText("Cover stock", "Обложечная бумага")
     };
 
+    // The catalogue is code-only. Its input has no art, byline, crest, uploaded
+    // file, free text, consent bit or campaign identifier.
+    private static void DrawCataloguePlate(Control mount, GoodsBlank blank)
+    {
+        var bed = new Rect2(Vector2.Zero, mount.Size);
+        var ivory = new Color("e9dbc0");
+        var red = new Color("982734");
+        var carbon = new Color("19242a");
+        var shadow = new Color("080d12a0");
+        mount.DrawRect(bed,new Color("282b2a"));
+        var rate=blank.Rate;
+        var width=(float)rate.WidthMm;
+        var height=(float)rate.HeightMm;
+        bool shirt=blank.Kind==GoodsKind.Shirt, badge=blank.Kind==GoodsKind.PinBadge;
+        bool scarf=blank.Kind==GoodsKind.Scarf;
+        float scale=Math.Min((mount.Size.X-76)/(width*(shirt?1.49f:1)),(mount.Size.Y-74)/height);
+        if (scale<=0) return;
+        var size=new Vector2(width,height)*scale;
+        var corner=bed.GetCenter()-size*.5f+new Vector2(0,12);
+        Vector2 At(float x,float y)=>corner+size*new Vector2(x,y);
+        Rect2 Tile(float x,float y,float w,float h)=>new(At(x,y),size*new Vector2(w,h));
+        void Strip(float x,float y,float w,float h,Color ink)=>mount.DrawRect(Tile(x,y,w,h),ink);
+        var offset=new Vector2(4,5);
+        if (shirt)
+        {
+            Vector2[] seams=[At(.31f,0),At(.39f,.072f),At(.5f,.088f),At(.61f,.072f),At(.69f,0),
+                At(1,.08f),At(1.235f,.29f),At(1.06f,.402f),At(1,.34f),At(1,1),
+                At(0,1),At(0,.34f),At(-.06f,.402f),At(-.235f,.29f),At(0,.08f)];
+            mount.DrawColoredPolygon(seams.Select(p=>p+offset).ToArray(),shadow);
+            mount.DrawColoredPolygon(seams,ivory);
+            mount.DrawPolyline([..seams,seams[0]],carbon,2,true);
+            Strip(.03f,.964f,.94f,.004f,carbon);
+            mount.DrawArc(At(.5f,-.004f),size.X*.19f,.15f,Mathf.Pi-.15f,48,red,4,true);
+        }
+        else if (badge)
+        {
+            float radius=size.X/2;
+            mount.DrawCircle(At(.5f,.5f)+offset,radius,shadow);
+            mount.DrawCircle(At(.5f,.5f),radius,ivory);
+            mount.DrawArc(At(.5f,.5f),radius*.925f,0,Mathf.Tau,96,carbon,3,true);
+            mount.DrawArc(At(.5f,.5f),radius*.86f,0,Mathf.Tau,96,red,1.5f,true);
+        }
+        else
+        {
+            mount.DrawRect(new Rect2(corner+offset,size),shadow);
+            Strip(0,0,1,1,ivory);
+            if (scarf)
+            {
+                foreach (float x in new[]{.025f,.055f,.92f,.95f}) Strip(x,0,.024f,1,red);
+                for (int i=0;i<24;i++)
+                {
+                    mount.DrawLine(At(0,i/24f),At(-.035f,(i+.35f)/24),ivory,1);
+                    mount.DrawLine(At(1,i/24f),At(1.035f,(i+.35f)/24),ivory,1);
+                }
+            }
+            else
+            {
+                mount.DrawRect(Tile(.034f,.036f,.932f,.928f),carbon,false,2);
+                Strip(.045f,.055f,.91f,.057f,red);
+                Strip(.045f,.898f,.91f,.019f,carbon);
+                if (blank.Kind==GoodsKind.Cover) Strip(.077f,.064f,.008f,.853f,carbon);
+            }
+        }
+        // A stepped stand, the open side of a pitch and its floodlights.
+        float unit=Math.Min(size.X*(shirt?.69f:badge?.68f:.78f)/36f,size.Y*(shirt?.43f:.63f)/17f);
+        var origin=At(.5f,shirt?.43f:.5f)-new Vector2(18,8.5f)*unit;
+        void Block(float x,float y,float w,float h,Color ink)=>
+            mount.DrawRect(new Rect2(origin+new Vector2(x,y)*unit,new Vector2(w,h)*unit),ink);
+        for (int row=0; row<5;row++)
+        {
+            Block(2+row,6+row*1.6f,12-row,1.15f,row%2==0?red:carbon);
+            Block(22,6+row*1.6f,12-row,1.15f,row%2==0?carbon:red);
+        }
+        foreach (int side in new[]{4,31})
+        {
+            Block(side,1,.65f,5,carbon);
+            for (int lamp=0;lamp<4;lamp++) Block(side-1.6f+lamp,0,.84f,1.8f,red);
+        }
+        Block(8,15,20,.62f,carbon);
+        Block(17.7f,12,.6f,5,carbon);
+        mount.DrawArc(origin+new Vector2(18,15)*unit,2*unit,Mathf.Pi,Mathf.Tau,22,carbon,Math.Max(1,unit*.4f),true);
+    }
+
     // The local preview draws the immutable stand revision. Crop empty outer
     // margins only, preserving the original cell ratio, holes, marks and lettering.
     private void PaintGoods(Control mount, GoodsProof proof, GoodsRate rate, GoodsTribute tribute=null, GroupMark ballot=null)

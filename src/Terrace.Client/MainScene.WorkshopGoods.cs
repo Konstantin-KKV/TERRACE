@@ -318,7 +318,29 @@ public partial class MainScene
         GoodsProof image = null;
         GoodsRate rate = null;
         GoodsTribute tribute=null;
-        mount.Draw += () => PaintGoods(mount,image,rate,tribute);
+        var compare = new Button { Name="goods-blank", ToggleMode=true, Visible=false,
+            MouseDefaultCursorShape=CursorShape.PointingHand, FocusMode=FocusModeEnum.All,
+            TooltipText=T("Only size and cut enter this sample. Your lettering and mark stay in the campaign.",
+                "Образец учитывает только вид и размер изделия. Надпись и знак остаются в кампании.") };
+        compare.AddThemeFontSizeOverride("font_size",17);
+        mount.AddChild(compare);
+        compare.SetAnchorsAndOffsetsPreset(LayoutPreset.TopRight);
+        compare.OffsetLeft=-203;
+        compare.OffsetRight=-4;
+        compare.OffsetTop=3;
+        compare.OffsetBottom=38;
+        void SetPlate(bool neutral)
+        {
+            compare.Text = neutral ? T("Back to my proof","Вернуть макет") : T("Plain sample","Чистый образец");
+            mount.SetMeta("blank",neutral);
+            mount.QueueRedraw();
+        }
+        compare.Toggled+=SetPlate;
+        mount.Draw += () =>
+        {
+            if (compare.ButtonPressed && image!=null) DrawCataloguePlate(mount,GoodsBlank.From(image));
+            else PaintGoods(mount,image,rate,tribute);
+        };
         var commemorate=new CheckButton { Name="goods-tribute", Visible=false, CustomMinimumSize=new Vector2(0,44),
             Text=T("Reprint the matchday display","Памятная открытка с показа") };
         commemorate.AddThemeFontSizeOverride("font_size",19);
@@ -425,6 +447,9 @@ public partial class MainScene
             reviewing = locked;
             var status=TerraceDesign.Signal.Pending;
             checkedStop = null;
+            compare.SetPressedNoSignal(false);
+            compare.Visible=false;
+            SetPlate(false);
             if (!locked) settling=false;
             settle.Visible=deposit.Visible=balanceReceipt.Visible=delay.Visible=false;
             if (details.HasMeta("delay_date")) details.RemoveMeta("delay_date");
@@ -707,6 +732,7 @@ public partial class MainScene
                 source.Text += "\n" + (drafting && (image != saved.Proof || quantities[quantity.Selected] != saved.Quantity)
                     ? T("One-off order · unsaved changes","Разовый заказ · есть несохранённые правки")
                     : T("Proof · ","Макет · ")+saved.Name+$"   /   r{saved.Number}");
+            compare.Visible=drafting && !locked;
             mount.SetMeta("source",original.Id.Value.ToString("N"));
             mount.SetMeta("revision",image.Revision);
             mount.SetMeta("kind",image.Kind.ToString());

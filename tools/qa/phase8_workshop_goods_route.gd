@@ -176,6 +176,44 @@ func poster_run(base: Dictionary) -> void:
         paid.Transactions[-1].Id==job.Debit and paid.Transactions[-1].Amount==-29,"Incorrect A3 tariff or debit"):return
     await receive_stock(base,job,"Poster","Poster",2,29)
 
+func sample_pixels() -> PackedByteArray:
+    var area := goods("sample").get_global_rect()
+    area.position.y += 58
+    area.size.y -= 66
+    area.position.x += 8
+    area.size.x -= 16
+    var buffer := desk.get_texture().get_image()
+    # The embedded workshop applies a content scale independently of the desktop.
+    var pixel_scale := Vector2(buffer.get_size())/Vector2((desk.get_child(0) as Control).size)
+    var rect := Rect2i(area.position*pixel_scale,area.size*pixel_scale)
+    if not Rect2i(Vector2i.ZERO,buffer.get_size()).encloses(rect):return PackedByteArray()
+    return buffer.get_region(rect).get_data()
+
+func compare_stock(base: Dictionary) -> bool:
+    var sample := goods("sample")
+    var label := goods("title") as LineEdit
+    var original := label.text
+    var private_pixels := sample_pixels()
+    if not await tap_good("blank", true) or not await sheet_frame("01a-blank"):return false
+    var neutral := sample_pixels()
+    if not need(bool(sample.get_meta("blank")) and neutral.size()>10000 and neutral!=private_pixels,
+            "No neutral cut visible"):return false
+    if not await tap_good("blank"):return false
+    if not await sheet_frame("01b-restored"):return false
+    if not need(sample_pixels()==private_pixels,"Private proof lost"):return false
+    label.text = local("Across the end","С противоположной стороны")
+    label.text_changed.emit(label.text)
+    for i in 5:await process_frame
+    if not need(sample_pixels()!=private_pixels,"Local proof did not update"):return false
+    if not await tap_good("blank") or not need(sample_pixels()==neutral,"Personal lettering leaked into sample"):return false
+    label.text = original
+    label.text_changed.emit(original)
+    for i in 4:await process_frame
+    if not need(not bool(sample.get_meta("blank")) and sample_pixels()==private_pixels,
+            "Preview stayed on a stale sample"):return false
+    if not await tap_good("close") or not need(base==await snapshot(),"Sample changed the campaign"):return false
+    return await open_goods()
+
 func stock_order(base:Dictionary,flag:String)->void:
     var i:=["--shirt","--sticker","--badge"].find(flag)
     var product:String=["Shirt","Sticker","PinBadge"][i]
@@ -190,7 +228,10 @@ func stock_order(base:Dictionary,flag:String)->void:
         sample.get_meta("kind")==product and sample.get_meta("mm")==standard and not goods("issue").visible,
         "Unsupported quantity or wrong proof for "+product):return
     if not await pick("size",1) or not need(sample.get_meta("mm")==large,"Large proof dimensions"):return
-    if not await sheet_frame("01-large") or not await pick("size",0) or not await pick("qty",2):return
+    if not await sheet_frame("01-large"):return
+    if OS.get_cmdline_user_args().has("--catalogue"):
+        if not await compare_stock(base) or not await pick("kind",5+i,true):return
+    if not await pick("size",0) or not await pick("qty",2):return
     if not need((goods("review") as Button).disabled,"Missing private-use consent"):return
     if not await tap_good("private") or not await tap_good("review",true):return
     if not await sheet_frame("02-review") or not await tap_good("commit") or not await tap_good("close"):return

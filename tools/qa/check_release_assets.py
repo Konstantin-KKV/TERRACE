@@ -14,7 +14,9 @@ def private_workspace_file(relative: str) -> bool:
     # Matches WorkFolder, StudyFolder, the PNG drop folder and all three slots.
     # An asset review cannot turn a copied save or its backup into runtime art.
     *parents, name = relative.casefold().replace("\\", "/").split("/")
-    return bool({"practice-v1", "workshop-v1", "workshop-import"}.intersection(parents) or
+    return bool({"practice-v1", "workshop-v1", "workshop-import", "goods-drafts", "goods-import",
+                 "goods-templates"}.intersection(parents) or
+                name.endswith((".terrace-goods.json", ".terrace-proof.png")) or
                 re.fullmatch(r"(?:campaign-save(?:-\d+)?|first-banner-v1)\.json(?:\..*)?", name))
 
 

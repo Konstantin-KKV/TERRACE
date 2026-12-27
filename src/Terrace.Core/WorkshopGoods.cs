@@ -98,6 +98,14 @@ public sealed record GoodsProof(StandDesignId Design, int Revision, GoodsKind Ki
         && (Issue != null) == (Kind == GoodsKind.Cover);
 }
 
+/// <summary>Only physical cut and size can cross from the private workshop
+/// to the built-in catalogue. Approval inside a save is never art clearance.</summary>
+public readonly record struct GoodsBlank(GoodsKind Kind, bool Large)
+{
+    public GoodsRate Rate => GoodsRate.Stock(Kind,Large);
+    public static GoodsBlank From(GoodsProof p) => new(p.Kind,p.Large);
+}
+
 /// <summary>Fictional local printer rate card. Keep rate 1 readable for the life of its receipts.</summary>
 public sealed record GoodsRate(int Tariff, int WidthMm, int HeightMm, int DailyCapacity,
     decimal Setup, decimal Material, decimal Labour)
@@ -106,7 +114,9 @@ public sealed record GoodsRate(int Tariff, int WidthMm, int HeightMm, int DailyC
     public decimal Total(int quantity) => Setup + Unit * quantity;
     public int Days(int quantity) => (quantity + DailyCapacity - 1) / DailyCapacity;
 
-    public static GoodsRate Pilot(GoodsProof p) => (p.Kind, p.Large) switch
+    public static GoodsRate Pilot(GoodsProof p) => Stock(p.Kind,p.Large);
+
+    public static GoodsRate Stock(GoodsKind kind, bool large) => (kind, large) switch
     {
         (GoodsKind.Card, false) => new(1,105,148,4,3,1,1),
         (GoodsKind.Card, true)  => new(1,148,210,3,3,2,1),
@@ -124,7 +134,7 @@ public sealed record GoodsRate(int Tariff, int WidthMm, int HeightMm, int DailyC
         (GoodsKind.Sticker,true) => new(1,140,90,3,4,.8m,.4m),
         (GoodsKind.PinBadge,false)=> new(1,32,32,3,5,1,.5m),
         (GoodsKind.PinBadge,true) => new(1,56,56,2,6,1.5m,1),
-        _ => throw new ArgumentOutOfRangeException(nameof(p))
+        _ => throw new ArgumentOutOfRangeException(nameof(kind))
     };
 }
 

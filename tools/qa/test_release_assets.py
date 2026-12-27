@@ -24,7 +24,8 @@ class ReleaseAssetsTests(unittest.TestCase):
 
     def test_private_work_never_exports_even_with_an_approved_digest(self):
         manifest = json.loads(self.manifest.read_text())
-        paths = ["campaign-save.json", "copy/CAMPAIGN-SAVE-3.JSON.bak", "workshop-import/private.png",
+        paths = ["goods-templates/brand.png", "art/Goods-Import/sticker.svg", "goods-drafts/carrier.bmp",
+                 "queued/crest.terrace-goods.json", "art/X.terrace-proof.png", "campaign-save.json", "copy/CAMPAIGN-SAVE-3.JSON.bak", "workshop-import/private.png",
                  "nested/workshop-v1/older.json", "first-banner-v1.json", "practice-v1/club/picture.png"]
         for relative in paths:
             candidate = self.project / relative
