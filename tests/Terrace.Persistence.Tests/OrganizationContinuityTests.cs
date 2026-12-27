@@ -25,6 +25,11 @@ public sealed class OrganizationContinuityTests
         sim.AdvanceTo(new DateOnly(2027, 1, 1));
         Assert.True(world.IsDissolved(group.Id));
         var closure = world.LatestLifecycleRecord(group.Id)!;
+        var activity=Assert.IsType<StandActivity>(world.ActivityAtStand(group.Id));
+        Assert.Equal(StandPosition.Dissolved,activity.Position);
+        Assert.Equal(closure.Date,activity.Since);
+        Assert.False(activity.AttendanceAllowed);
+        Assert.Equal(closure.Id,activity.Evidence);
         Assert.Equal(openingCash, world.Organizations[group.Id].Cash);
         world.SelectOrganization(group.Id);
         Assert.False(sim.CanReviveSelectedOrganization(group.Id));

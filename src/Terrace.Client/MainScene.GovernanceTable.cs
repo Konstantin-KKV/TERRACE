@@ -232,15 +232,64 @@ public partial class MainScene
             $"{m.For} willing, {m.Against} opposed",$"готовы {m.For}, против {m.Against}");
     }
 
+    private void StandAttendance(VBoxContainer sheet,Organization group)
+    {
+        if(_world.ActivityAtStand(group.Id) is not {} status) return;
+        string T(string en,string ru)=>BiographyText(en,ru);
+        var position=TerracePresentation.StandTitle(status.Position,_russian);
+        var since=MatchDate(status.Since);
+        var recent=T($"Members {status.Members} · at gatherings in the last 365 days {status.Participants}",
+            $"В группе {status.Members} · участвовали во встречах за год {status.Participants}");
+        OverviewLabel(sheet,position+T(" since "," с ")+since+"  /  "+recent,16,Ink).Name="stand-current";
+        if(status.Position==StandPosition.New)
+            OverviewLabel(sheet,T("To establish a group, bring at least two people to two matches on different days. One person must return.",
+                "Для закрепления группы нужны два матча в разные дни. На каждом нужны хотя бы двое, один участник должен прийти оба раза."),16,Ink)
+                .Name="stand-first-season";
+        if(status.Position is StandPosition.DiasporaBased or StandPosition.Dissolved)
+        {
+            OverviewLabel(sheet,status.Position==StandPosition.DiasporaBased
+                ? T("The readers keep their own archive. Sending a programme does not reserve match tickets.",
+                    "У читателей свой архив. Отправка программки не даёт брони на матч.")
+                : T("A new meeting needs willing local members. Earlier minutes stay in the archive.",
+                    "Для нового собрания нужны местные участники, готовые вернуться. Старые протоколы остаются в архиве."),
+                17,Ink).Name="stand-participation";
+        }
+        if(!StandCompact.Charters.TryGetValue(group.Id,out var charter) || _world.Compact(group.Id)==null) return;
+        var folder=new FoldableContainer {Name="stand-testimonies",Folded=true,
+            Title=T("Two voices at the opening meeting","Два голоса на первом собрании")};
+        sheet.AddChild(folder);
+        var statements=new VBoxContainer();
+        folder.AddChild(statements);
+        var opening=MatchDate(StandCompact.Epoch);
+        OverviewLabel(statements,opening+T(" · Fictional accounts. Current positions of real groups are unknown here.",
+            " · Вымышленные свидетельства. Нынешние позиции реальных групп неизвестны."),16,MutedInk).Name="stand-limits";
+        foreach(var account in StandOrigins.For(group.Id))
+        {
+            var id=charter.Founder(account.Index);
+            if(_world.Career?.CharacterId==id) continue;
+            var intent=charter.Voice(id) switch
+            {
+                StandVoice.Hold=>T("Stay away","Не идти"),
+                StandVoice.Document=>T("Archive first","Сначала архив"),
+                _=>T("Ready to go","Готовность вернуться")
+            };
+            var who=CharacterName(id);
+            BoldLabel(statements,who+"  /  "+intent,17,Burgundy);
+            OverviewLabel(statements,T(account.En,account.Ru),17,Ink).Name="stand-voice-"+account.Index;
+        }
+    }
+
     private void BuildStandMinutes(VBoxContainer table,Organization group)
     {
         if(_world.Compact(group.Id) is not { } last)
         {
-            if(FleetbogenPress.Participates(_world,group.Id)) FleetbogenDesk(table,group);
+            if(_world.IsDissolved(group.Id)) StandAttendance(table,group);
+            else if(FleetbogenPress.Participates(_world,group.Id)) FleetbogenDesk(table,group);
             else if(_world.OverseasRoom()?.BranchOrganizationId==group.Id)
             {
                 var room=new VBoxContainer{Name="stand-minutes"};
                 table.AddChild(room);
+                StandAttendance(room,group);
                 ArchiveDesk(room,group);
             }
             return;
@@ -248,8 +297,11 @@ public partial class MainScene
         var sheet=new VBoxContainer{Name="stand-minutes"};
         table.AddChild(sheet);
         var charter=StandCompact.Charters[group.Id];
-        BoldLabel(sheet,StandMinuteText(last),21,Burgundy).Name="stand-verdict";
+        var original=last.Motion==StandMotion.Opening && _world.ActivityAtStand(group.Id)?.Position!=last.Result;
+        BoldLabel(sheet,(original ? BiographyText("At the opening · ","На старте · ") : "")+
+            StandMinuteText(last),21,Burgundy).Name="stand-verdict";
         EditorialHistory(sheet,group.Id);
+        StandAttendance(sheet,group);
         string Names(StandVoice voice) => string.Join(", ",Enumerable.Range(0,4).Select(charter.Founder)
             .Where(id=>charter.Voice(id)==voice).Select(CharacterName));
         var voices=new List<string>();
@@ -272,7 +324,8 @@ public partial class MainScene
         if (last.Pair is { } filed)
             RoomLink(links,BiographyText("Earlier meeting","Предыдущая встреча"),
                 ()=>OpenArchiveRecord(filed.Earlier)).Name="joint-prior";
-        if(last.Permits() || _world.IsDissolved(group.Id))
+        if(_world.IsDissolved(group.Id)) return;
+        if(last.Permits())
         {
             var count=group.Members.Count(p=>WorldState.IsCurrentMember(p.Value) && _world.TakesGroupPlace(group.Id,p.Key));
             OverviewLabel(sheet,BiographyText($"Volunteers for the stand · {count}",$"На трибуну по желанию · {count}"),18,Ink).Name="stand-active";

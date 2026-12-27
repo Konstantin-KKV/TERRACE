@@ -147,6 +147,7 @@ public partial class StartScene
             {
                 title.Text = Local("No matching groups","Группы не найдены");
                 location.Text = ground.Text = group.Text = register.Text = next.Text = "";
+                group.TooltipText = "";
                 SymbolBlock.Set(flag,null,_russian);
                 SymbolBlock.Set(seal,null,_russian);
                 return;
@@ -161,6 +162,10 @@ public partial class StartScene
             ground.Text = item.Ground.Name + "\n" + item.Division + "\n" + (_russian ? item.Association.Ru : item.Association.Name);
             group.Text = StandCompact.Charters.TryGetValue(item.Group,out var charter)
                 ? item.GroupName+"   /   "+TerracePresentation.StandTitle(charter.Position,_russian) : item.GroupName;
+            group.TooltipText = charter==null ? "" : Local(
+                $"Fictional group · since {charter.Since:dd.MM.yyyy}. No current position is attributed to a real supporter group.",
+                $"Вымышленная группа · с {charter.Since:dd.MM.yyyy}. Нынешняя позиция реальных болельщиков неизвестна.");
+            group.MouseFilter=MouseFilterEnum.Pass;
             register.Text = Local($"Members {item.Members}   /   Treasury {item.Cash:0.##}",
                 $"Участников {item.Members}   /   Касса {item.Cash:0.##}");
             var games = item.Matches == 26 && item.Region.Pack == "regional-mesaoria" ? Local("26 + 10 or 7","26 + 10 или 7")

@@ -11,6 +11,8 @@ internal static class TerracePresentation
         StandPosition.Dormant=>ru?"Пауза в выездах и матчах":"Stand on hold",
         StandPosition.Divided=>ru?"Совет разделился":"Council divided",
         StandPosition.Recovering=>ru?"Сбор добровольцев":"Calling volunteers",
+        StandPosition.DiasporaBased=>ru?"Зарубежная группа":"Diaspora group",
+        StandPosition.Dissolved=>ru?"Группа распущена":"Group dissolved",
         StandPosition.New=>ru?"Новая группа":"New group",
         _=>ru?"Группа на трибуне":"Back in the stand"
     };

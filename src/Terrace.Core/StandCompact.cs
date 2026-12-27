@@ -3,7 +3,7 @@ using System.Text;
 
 namespace Terrace.Core;
 
-public enum StandPosition { Active, Boycotting, Dormant, Recovering, New, Divided }
+public enum StandPosition { Active, Boycotting, Dormant, Recovering, New, Divided, DiasporaBased, Dissolved }
 public enum StandMotion { Opening, Archive, Volunteers, JointCall }
 public enum StandVoice { Hold, Document, Return }
 
@@ -16,21 +16,7 @@ public sealed record StandCompact(int Slot,DateOnly Since,StandPosition Position
     public static readonly DateOnly Epoch=new(2026,7,1);
     public OrganizationId Group => new(Guid.Parse($"20000000-0000-0005-0000-{Slot:x12}"));
     public CharacterId Founder(int i) => new(Guid.Parse($"30000000-0000-0005-0000-{Slot*100+i:x12}"));
-    public static readonly IReadOnlyDictionary<OrganizationId,StandCompact> Charters=new StandCompact[]
-    {
-        new(301,new(2020,8,28),StandPosition.Boycotting,"HDVV"),
-        new(302,new(2022,2,18),StandPosition.Dormant,"DVVH"),
-        new(303,new(2021,3,7),StandPosition.Divided,"VHHD"),
-        new(304,new(2025,9,13),StandPosition.Active,"VVHV"),
-        new(305,new(2026,4,19),StandPosition.New,"VDVV"),
-        new(306,new(2026,5,1),StandPosition.Recovering,"VDHV"),
-        new(307,new(2024,9,2),StandPosition.Active,"HVVV"),
-        new(308,new(2021,6,9),StandPosition.Dormant,"HDHD"),
-        new(309,new(2020,9,12),StandPosition.Boycotting,"HHVD"),
-        new(310,new(2026,6,7),StandPosition.New,"DVVV"),
-        new(311,new(2023,2,4),StandPosition.Dormant,"DHDV"),
-        new(312,new(2025,8,5),StandPosition.Active,"VVVH")
-    }.ToDictionary(c=>c.Group);
+    public static IReadOnlyDictionary<OrganizationId,StandCompact> Charters => StandOrigins.Charters;
 
     public StandVoice Voice(CharacterId id)
     {

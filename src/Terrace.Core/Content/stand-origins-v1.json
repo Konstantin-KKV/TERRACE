@@ -1,0 +1,224 @@
+{
+  "schema": 1,
+  "circuit": "terrace-berezina",
+  "epoch": "2026-07-01",
+  "scope": "fictional",
+  "charters": [
+    {
+      "slot": 301,
+      "since": "2020-08-28",
+      "position": "Boycotting",
+      "voices": "HDVV",
+      "accounts": [
+        {
+          "index": 0,
+          "en": "I still have the notebook from August 2020. A new ticket order can wait until we copy the journeys in it.",
+          "ru": "У меня осталась тетрадь с августа 2020-го. Пока не перепишем старые выезды, с заказом билетов лучше повременить."
+        },
+        {
+          "index": 2,
+          "en": "I can take a train with whoever wants to go. I want a page for our own first trip too.",
+          "ru": "Поеду на поезде с теми, кто захочет. Хочу оставить страницу и для нашего первого выезда."
+        }
+      ]
+    },
+    {
+      "slot": 302,
+      "since": "2022-02-18",
+      "position": "Dormant",
+      "voices": "DVVH",
+      "accounts": [
+        {
+          "index": 0,
+          "en": "Three old scarves are still in my locker. I promised the families a lending list.",
+          "ru": "У меня в шкафчике до сих пор три старых шарфа. Семьям я обещала составить список, у кого они на руках."
+        },
+        {
+          "index": 2,
+          "en": "Let people borrow one for the match. I can take it back to the lock afterwards.",
+          "ru": "Давайте брать шарф на матч. Потом я сама верну его к шлюзу."
+        }
+      ]
+    },
+    {
+      "slot": 303,
+      "since": "2021-03-07",
+      "position": "Divided",
+      "voices": "VHHD",
+      "accounts": [
+        {
+          "index": 0,
+          "en": "I kept the drum when we stopped going together. I am ready to go back without it.",
+          "ru": "Когда перестали ходить вместе, барабан остался у меня. На трибуну я готов вернуться без него."
+        },
+        {
+          "index": 2,
+          "en": "I still hear that rhythm at the foundry. Count me out of a group order, even a quiet one.",
+          "ru": "В литейном цехе до сих пор слышу этот ритм. Меня в общую заявку не включайте, даже если идём без барабана."
+        }
+      ]
+    },
+    {
+      "slot": 304,
+      "since": "2025-09-13",
+      "position": "Active",
+      "voices": "VVHV",
+      "accounts": [
+        {
+          "index": 0,
+          "en": "Our first trip back had one paper list. I will go again and give a second copy to a new traveller.",
+          "ru": "На первом выезде после паузы у нас был один бумажный список. Снова поеду и отдам копию новичку."
+        },
+        {
+          "index": 2,
+          "en": "I can copy the route for them at the river. Leave my name off the coach list.",
+          "ru": "Я перепишу маршрут для ребят у реки. В автобус меня не записывайте."
+        }
+      ]
+    },
+    {
+      "slot": 305,
+      "since": "2026-04-19",
+      "position": "New",
+      "voices": "VDVV",
+      "accounts": [
+        {
+          "index": 1,
+          "en": "We started this spring. I want the first printed list to show who paid for the spare seat.",
+          "ru": "Мы собрались этой весной. В первом списке я хочу отметить, кто оплатил свободное место."
+        },
+        {
+          "index": 2,
+          "en": "The seat was empty on my first bus. I will go again if a newcomer can sit beside me.",
+          "ru": "В мою первую поездку рядом было пусто. Поеду ещё раз, если возьмём с собой новичка."
+        }
+      ]
+    },
+    {
+      "slot": 306,
+      "since": "2026-05-01",
+      "position": "Recovering",
+      "voices": "VDHV",
+      "accounts": [
+        {
+          "index": 0,
+          "en": "My shifts finally line up. I can take a turn with the cloth and go to the ground.",
+          "ru": "Смены наконец совпали. Могу дежурить у полотна и пойти на стадион."
+        },
+        {
+          "index": 2,
+          "en": "I take over at home after the late shift. I cannot promise the group an evening in the stand.",
+          "ru": "После поздней смены я нужен дома. Не могу обещать группе вечер на трибуне."
+        }
+      ]
+    },
+    {
+      "slot": 307,
+      "since": "2024-09-02",
+      "position": "Active",
+      "voices": "HVVV",
+      "accounts": [
+        {
+          "index": 0,
+          "en": "We argued about the unsigned proof last autumn. I am staying off the stand while that name is missing.",
+          "ru": "Осенью мы спорили из-за пробы без подписи. Пока на ней нет имени автора, на трибуну не иду."
+        },
+        {
+          "index": 2,
+          "en": "I want to bring the corrected proof myself and put the designer’s name on it.",
+          "ru": "Я хочу сам привезти исправленную пробу и вписать имя художника."
+        }
+      ]
+    },
+    {
+      "slot": 308,
+      "since": "2021-06-09",
+      "position": "Dormant",
+      "voices": "HDHD",
+      "accounts": [
+        {
+          "index": 0,
+          "en": "I picked up the spare key in 2021. A seat in the stand cannot replace the friends who left.",
+          "ru": "Запасной ключ у меня с 2021 года. Место на трибуне не заменит уехавших друзей."
+        },
+        {
+          "index": 3,
+          "en": "There are two versions of the last walk over the bridge. I want to record both first.",
+          "ru": "О последнем переходе через мост рассказывают по-разному. Хочу сначала записать обе версии."
+        }
+      ]
+    },
+    {
+      "slot": 309,
+      "since": "2020-09-12",
+      "position": "Boycotting",
+      "voices": "HHVD",
+      "accounts": [
+        {
+          "index": 0,
+          "en": "I folded the old panel when we stopped going in 2020. Keep it intact and leave me off the order.",
+          "ru": "Когда в 2020-м мы перестали ходить на матчи, я сложила старое полотно. Не распарывайте его и заказывайте билеты без меня."
+        },
+        {
+          "index": 2,
+          "en": "I can make the trip with a copy. The stitched original can stay here.",
+          "ru": "Я могу поехать с копией. Старое шитое полотно пусть останется здесь."
+        }
+      ]
+    },
+    {
+      "slot": 310,
+      "since": "2026-06-07",
+      "position": "New",
+      "voices": "DVVV",
+      "accounts": [
+        {
+          "index": 0,
+          "en": "We have only been together since June. I want a contact print of the first trip before we plan another.",
+          "ru": "Мы вместе только с июня. До следующего выезда я хочу сделать контрольный отпечаток первого."
+        },
+        {
+          "index": 2,
+          "en": "There is room on the roll. I am ready to go now and photograph the return trip too.",
+          "ru": "На плёнке есть место. Я готова ехать сейчас и снять ещё и обратную дорогу."
+        }
+      ]
+    },
+    {
+      "slot": 311,
+      "since": "2023-02-04",
+      "position": "Dormant",
+      "voices": "DHDV",
+      "accounts": [
+        {
+          "index": 0,
+          "en": "I kept the envelopes when we stopped meeting. Send copies to the readers abroad before asking them to travel.",
+          "ru": "Когда мы перестали встречаться, конверты остались у меня. Прежде чем звать людей в дорогу, отправим копии за границу."
+        },
+        {
+          "index": 3,
+          "en": "I want to take a programme on the road and bring the readers a page of my own.",
+          "ru": "Я хочу взять программку в дорогу и привезти читателям свою страницу."
+        }
+      ]
+    },
+    {
+      "slot": 312,
+      "since": "2025-08-05",
+      "position": "Active",
+      "voices": "VVVH",
+      "accounts": [
+        {
+          "index": 0,
+          "en": "We hung the repaired sign last summer. I am ready to take it back to the ground.",
+          "ru": "Прошлым летом мы повесили отремонтированную вывеску. Я готова вернуть её на стадион."
+        },
+        {
+          "index": 3,
+          "en": "I will fix the fourth board here. Please do not include me in the group booking.",
+          "ru": "Четвёртую доску починю здесь. В общую бронь меня, пожалуйста, не включайте."
+        }
+      ]
+    }
+  ]
+}

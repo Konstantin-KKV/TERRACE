@@ -1315,6 +1315,20 @@ func check_minutes(loaded:Dictionary,lower:bool)->bool:
     if not await click("front-compact",true):return false
     for tick in 9:await process_frame
     if not await capture("06-minutes.png"):return false
+    var folder:=named_control("stand-testimonies") as FoldableContainer
+    var status:=named_control("stand-current") as Label
+    if not check(folder!=null and status!=null and "2020" in status.text,"No dated opening status"):return false
+    folder.folded=false
+    for tick in 5:await process_frame
+    var first:=named_control("stand-voice-0") as Label
+    var second:=named_control("stand-voice-2") as Label
+    if not check(first!=null and second!=null and "2020" in first.text and
+        (choose("stitched","шитое") if lower else choose("train","поезде")) in second.text and
+        choose("Fictional accounts","Вымышленные свидетельства") in named_control("stand-limits").text,
+        "Founding testimony or uncertainty missing"):return false
+    if not await capture_folio("06a-voices.png",first):return false
+    folder.folded=true
+    for tick in 4:await process_frame
     for i in 2:
         if not await click("stand-book",true):return false
         if not check(named_control("stand-booked")!=null,"Missing paid date"):return false
@@ -1344,6 +1358,9 @@ func check_minutes(loaded:Dictionary,lower:bool)->bool:
     var result:=named_control("stand-verdict") as Label
     if not check(result!=null and result.is_visible_in_tree() and result.text.contains(
         choose("Stand boycott","Бойкот трибуны") if lower else choose("Back in the stand","Группа на трибуне")),"Reload did not preserve the decision"):return false
+    var current:=named_control("stand-current") as Label
+    if not check(current!=null and ("2020" if lower else "2026") in current.text and
+        (choose("last 365 days 4","за год 4") in current.text),"Lost participation, dissent or continuity date"):return false
     if not await capture("11-checked.png"):return false
     if not await click("first-compact",true):return false
     for tick in 7:await process_frame
