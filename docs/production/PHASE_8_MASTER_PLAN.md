@@ -1019,3 +1019,5 @@ V335 · P8-512–514 local choice, stable identities, original objects and separ
 V336 · P8-179, 515 reconciliation alternative verified. The independent entities and objection history survive. Continue the existing registry and separate personal and official contexts.
 
 V337 · P8-522, 524–526, 529, 535 and 540. Multiple official references and voluntary dated entries verified together with the existing public, workshop, neutral and personal contexts.
+
+V338 · 534, 536–539. Validate the register of source-drawn plates alongside file assets. Preserve contextual information when samples are hidden and keep internal rights holds independent of venue policy.

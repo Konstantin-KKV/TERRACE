@@ -1,0 +1,7 @@
+# V338 · Source-drawn marks
+
+P8-534, 536–539, internal scope. The inventory binds 14 fictional drawings and five references to individual source, purpose, date and rights decisions. The in-game history, contextual meaning, stencil access, venue decision and commercial hold remain independent. Fictional plates such as the Old quay and the returned stub have original artwork and the same editing workflow. Neutral display suppresses the thumbnail while preserving the original and the access information.
+
+- Clean solution build, 425 simulation and 57 focused tests. Nine Python checks cover source changes, missing entries, duplication, self-clearance, private work and the underlying asset list. The internal allowlist passed. The additional read-only distribution preflight exited 1 with 19 holds as required. See [asset review](../assets/LEGAL_REVIEW_STATUS.md).
+- Native studio772 in Russian at 1280×720 and English at 1920×1080 passed both the symbol options and Berezina routes. Checked dates, unclipped record labels, unchanged guest and venue decisions, private references, covers and reload. The internal check date can be later than the campaign date.
+- Previous checkpoint b7e155f9 restored from a Git bundle with fsck, checksums and all 2,468 tests passing (425 simulation, 2,043 persistence). Two macOS Intel runs of its private universal build passed. No Apple Silicon run, external rights decision, distribution or release claim.

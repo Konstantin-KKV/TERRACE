@@ -324,3 +324,4 @@ One fictional pilot has a fully signed cultural and civic print comparison. Othe
 - Branch assets stay with their recorded institution. Shared history conveys no stock or ownership rights. Compromise after a disputed grant remains separate.
 - Reconciliation resolves only the objection recorded at separation. Legal reunification is not implemented. Revisit the 90-day limit and −5/−15 trust gates after playtesting.
 - Only a unique match with an appropriate dated country plate gets a graphic. No artwork is synthesized for other countries or ambiguous labels. Scope is the loaded games and reviewed references.
+- V338 · All 19 marks remain held. No rights determination or public export. A future release needs independent evidence or verified exclusions.

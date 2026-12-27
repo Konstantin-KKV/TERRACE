@@ -1124,3 +1124,7 @@ In Council → Branches, host an open meeting after a contested separation. Prop
 ### Read the earlier citizenships
 
 Use the two dates from CitizenshipReferences. Visit Profile, then My path and the chronological view. Select the first private filing and unfold its details. Compare the earlier national mark with both the current one and the privately preferred historic motif. No edits are needed.
+
+### Source-drawn marks
+
+Hide samples and inspect the Old quay record, then enable samples and repeat. Check that the meaning, source review date, edition, venue warning and commercial hold stay visible. Apply the design privately, reload and verify that changing display settings does not change the selected artwork.
