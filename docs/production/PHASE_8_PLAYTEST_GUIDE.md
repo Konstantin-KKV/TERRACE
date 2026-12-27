@@ -1176,3 +1176,7 @@ In the Interrupted opening try Mill Yard with the town allocation and with a pai
 ### Speak for a seated cooperative
 
 Open a consultation under a public mandate after a paid voluntary boycott. Inspect the mandate and seat. File once and follow all three dated links after reloading. Compare seed 189 with abstention on the same day. Check the different review years.
+
+### Follow a stranded exchange
+
+At World → Exchanges compare the fare refund with the review deadline. Apply on 13 July or 14 July in seed 34 after the 4 July handover. On the 15th check actual attendance. After restoration open the decision, paid filing and transfer. Compare a voluntary withdrawal and an unpaid national fixture.

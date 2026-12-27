@@ -1217,3 +1217,7 @@ The registers have 169 implemented (104 scoped passes and 65 to recheck), 558 pa
 ## Through c8055a98
 
 537 implemented (517 scoped passes and 20 to recheck), 252 partial and one blocked. Next test whether a change of licence can strand a booked exchange. Verified clean recovery c2051e8f passed 2,511 tests.
+
+## Through d7b8d0a8
+
+539 implemented (519 scoped passes and 20 to recheck), 250 partial and one blocked. Next follow earlier paid visits across a change of travel terms.

@@ -443,3 +443,4 @@ This history records exact implementation revisions in subsequent evidence commi
 | a7cc84de + b8e72bdf | [Published entry terms](../qa/PHASE_8_PERMIT_NOTICE.md) | 425 + 48, six final Godot routes, both travel dates |
 | 49cc56df | [Mill Yard](../qa/PHASE_8_YARD_DISPLAY.md) | 425 + 102, four allocation cases, 6 native and 2 final workshop checks |
 | c8055a98 | [Supporter seat](../qa/PHASE_8_SEAT_TESTIMONY.md) | 425 + 85, 16 native, 31 matched hearings |
+| d7b8d0a8 | [Exchange licence](../qa/PHASE_8_EXCHANGE_LICENCE.md) | 425 + 87, 8 final native, 256 paired campaigns |

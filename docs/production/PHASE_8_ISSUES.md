@@ -337,3 +337,4 @@ One fictional pilot has a fully signed cultural and civic print comparison. Othe
 - V348 · Invitation fees accrue on agreement and transport eligibility is checked again on booking. Pilot coverage has no real border or visa feed.
 - V349 · The material list belongs to the fictional Mill Yard lease. The restriction only applies to its specific reissued Harbour Cup opener. Previously paid prints remain in history.
 - V350 · The matched hearing study isolates the effect of one qualified submission. A rule change is possible and uncommon in this sample. Results apply to fictional civic pilots.
+- V351 · Future competition resumption still depends on the bilateral agreement, travel terms and independent entry rules. The 256 paired pilots cover the existing two-country exchange.

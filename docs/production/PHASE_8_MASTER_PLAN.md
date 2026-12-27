@@ -1045,3 +1045,5 @@ V348 · P8-655 and 658. A newly announced permit now changes the quote on the sa
 V349 · P8-657. Restrict the single displaced cup stand according to venue and competition. Forecast and performance now use the same number of places.
 
 V350 · 651, 652, 656, 660. Follow elected representation through mandate, paid voluntary boycott, public evidence, future decision and reload.
+
+V351 · 653–654. Calculate effective competition eligibility at the original fixture and later review. Preserve receipts and distinguish travel and admission.
