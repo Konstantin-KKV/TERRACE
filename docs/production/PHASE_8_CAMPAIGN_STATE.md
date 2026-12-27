@@ -1141,3 +1141,7 @@ The registers have 169 implemented (104 scoped passes and 65 to recheck), 558 pa
 ## Through 7993a892
 
 483 implemented (461 scoped passes and 22 to recheck), 306 partial and one blocked. Next connect dated decisions, display evidence and distinct external responses. The split and reconciliation work remains open.
+
+## Through 53e80ded
+
+485 implemented (463 scoped passes and 22 to recheck), 304 partial and one blocked. Latest full restore 8e9bf0e7 passed all 2447 checks. Next test how a public appeal affects individual editorial circles and partners, then voluntary splits.

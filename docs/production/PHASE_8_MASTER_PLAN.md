@@ -1007,3 +1007,5 @@ V329 · 508 compare real public activity, governance and principles before chang
 V330 · P8-510 and P8-516. Ranked eligible bids, retained the three-season floor, kept personal conviction out of the forecast, tested practical constraints and matched matchday outcomes.
 
 V331 · P8-517. Preserve different charter decisions during a joint football display. The neutral partner can decline sponsorship and still take part at the same match.
+
+V332 · P8-519 and P8-520. Tie the public assessment to the actual reissue, preserve the original artwork, and connect motion, vote, decision and dated consequences.
