@@ -127,6 +127,10 @@ public partial class MainScene
             if (mandate.SettledPosition==PolicyPosition.Against && last?.Verdict is MotifVerdict.Submitted or MotifVerdict.Amend)
             {
                 OverviewLabel(host, CivicAppeal(), 17, Burgundy).Name = "appeal-copy";
+                if (_simulator.StandRecordOf(group.Id).Divided)
+                    OverviewLabel(host,T("A signed appeal can strain working ties. Carrying a compromise together can build trust.",
+                        "Спорное обращение может осложнить отношения. Совместный показ компромиссного рисунка укрепляет доверие."),
+                        17,Ink).Name="appeal-ties";
                 if (_simulator.PreviousAppealCrew(group.Id, fixture.Id) is { } crew)
                     OverviewLabel(host, MatchDate(crew.ResolvedOn) + T(
                         " · The previous league display carried an appeal. Some holders may want a break unless a trusted colleague from that match is here.",

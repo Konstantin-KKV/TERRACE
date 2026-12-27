@@ -527,6 +527,7 @@ public sealed partial class CampaignSimulator
                 SecondSector = ResolveSecondSector(choreography, history.Id, additional),
                 Outcome = new ChoreographyOutcome(_world.CurrentDate, result, own, theirs, history.Id, relationshipHistory?.Id) { Quality = quality }
             };
+            ReconcileDisplayCrew(_world.Choreographies[index]);
         }
     }
 

@@ -1,10 +1,41 @@
 using System.Linq;
 using Godot;
 using Terrace.Core;
+using Terrace.Simulation;
 
 public partial class MainScene
 {
     private ReadingDesk _councilDesk;
+
+    private void StandPracticeNote(VBoxContainer sheet,OrganizationId owner)
+    {
+        var practice=_simulator.StandRecordOf(owner);
+        string T(string en,string ru)=>BiographyText(en,ru);
+        if (practice.Divided)
+            OverviewLabel(sheet,T("Members have spoken on both sides.","Среди участников есть и сторонники, и противники."),17,Burgundy).Name="stand-division";
+        if (practice.Latest is { } last)
+        {
+            var line=practice.Practice switch
+            {
+                StandPractice.Campaigning=>CivicAppeal(),
+                StandPractice.Neutral=>T("Neutrality is in force.","Сейчас действует нейтралитет."),
+                _=>T("Each appeal goes to a vote.","Каждое обращение выносят на голосование.")
+            };
+            BoldLabel(sheet,line,17,Ink).Name="stand-practice";
+            OverviewLabel(sheet,T($"Shown in 365 days · appeals {practice.Appeals} · compromises {practice.Compromises}",
+                $"За 365 дней на трибуне · обращений {practice.Appeals} · компромиссов {practice.Compromises}"),17,Ink).Name="stand-displays";
+            var title=last.Kind==DisplayStatement.Appeal ? T("Signed appeal","С обращением") : T("Artwork alone","Только рисунок");
+            RoomLink(sheet,MatchDate(last.Day)+" · "+title,()=>OpenArchiveRecord(last.Record)).Name="stand-display-source";
+        }
+        foreach(var topic in System.Enum.GetValues<CivicTopic>())
+        {
+            if (topic==CivicTopic.PoliticalActivism) continue;
+            var count=_simulator.MemberViews(owner,topic);
+            if(count.For+count.Against+count.Neutral==0) continue;
+            OverviewLabel(sheet,Subjects()[(int)topic]+T($" · for {count.For}, against {count.Against}, neutral {count.Neutral}, undisclosed {count.Unknown}",
+                $" · за {count.For}, против {count.Against}, нейтрально {count.Neutral}, без заявления {count.Unknown}"),17,Ink).Name="stand-view-"+topic;
+        }
+    }
 
     private void OpenCouncilMember(CharacterId member)
     {
@@ -94,6 +125,7 @@ public partial class MainScene
                 positions.TooltipText=BiographyText("Only views shared openly in the current membership. See the dated ballot for the actual vote.",
                     "Только открытые позиции нынешних участников. Итог голосования указан в протоколе за день заседания.");
             }
+            StandPracticeNote(index,group.Id);
             RoomLink(index, BiographyText("Back to the agenda", "К повестке"), () =>
             {
                 CloseReading();

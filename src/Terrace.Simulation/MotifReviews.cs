@@ -23,16 +23,8 @@ public sealed partial class CampaignSimulator
     // Unknowns are not counted as moderates and personal revisions can narrow disclosure.
     public StandOpinions StandOpinionOf(OrganizationId owner)
     {
-        int oppose = 0, favour = 0, undecided = 0, undisclosed = 0;
-        foreach (var voter in VotingMembers(GetOrganization(owner)))
-        {
-            if (BeliefOf(voter, BeliefDimension.PoliticalActivism) is not { IsDeclared:true } opinion)
-                ++undisclosed;
-            else if (opinion.Value <= -GovernancePolicy.StanceThreshold) ++oppose;
-            else if (opinion.Value >= GovernancePolicy.StanceThreshold) ++favour;
-            else ++undecided;
-        }
-        return new(_world.Decision(owner)?.SettledPosition, oppose, favour, undecided, undisclosed);
+        var views=MemberViews(owner,CivicTopic.PoliticalActivism);
+        return new(_world.Decision(owner)?.SettledPosition,views.Against,views.For,views.Neutral,views.Unknown);
     }
 
     // Only the most recent full print carried by this stand is relevant. Reserving,
