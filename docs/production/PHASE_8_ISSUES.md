@@ -265,3 +265,4 @@ One fictional pilot has a fully signed cultural and civic print comparison. Othe
 - V276 resolves the P8-403 closure check. No broader ground relocation or new association semantics inferred.
 - V277 · The contest verifies small-group and non-officer recognition. Personal contact needs a voluntary follow-up. The cd83b00 full recovery is earlier than the contest.
 - V278 · A volunteer reply is available only in the holder's personal annual contribution. Calendar links for joining or leaving a prior booking are separate.
+- V279 · A prepared applicant is still subject to admission. The category credits performances, not applications.

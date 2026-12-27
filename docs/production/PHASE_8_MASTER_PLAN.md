@@ -901,3 +901,5 @@ V276 · P8-403 tested after dissolution and loss of ground. Historical nominatio
 V277 · P8-395/404 adds staged creative competition, based on the workshop geometry and earned experience. Continue P8-398/399 with opt-in work from actual participants.
 
 V278 · P8-399 enables individual contact, optional cultural practice and a changed return contest after a real first meeting.
+
+V279 · P8-398. Personal entry and withdrawal use the funded roster and existing calendar. Group transport remains independent.

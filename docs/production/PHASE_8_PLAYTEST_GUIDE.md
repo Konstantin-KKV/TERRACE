@@ -888,3 +888,7 @@ Book a cross-border trip and select a cut in the receipt register before paying 
 ### Two different return visits
 
 As Aida, print checks against a wedge. Follow your stamp from My contribution. On the following day open the yearbook again and learn or teach the other printer. Check the three hours, health and private receipt. Reverse the venue and compare which contestant benefits on the second visit.
+
+### After-match roles
+
+As Aida, open Work and match after a group books a festival. Open the dated invitation, prepare, decline or withdraw. Play the match with both sides booked. Compare who took the role against both passenger lists. Leave the counterpart unbooked to check a match-only outcome.

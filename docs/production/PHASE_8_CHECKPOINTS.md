@@ -371,3 +371,4 @@ This history records exact implementation revisions in subsequent evidence commi
 | 9b6d2ac | [Continuity](../qa/PHASE_8_HONOURS_CONTINUITY.md) | 185 tests, four native runs, loss and renewal |
 | 0a62b07 | [Print contest](../qa/PHASE_8_PRINT_DUEL.md) | 231 focused, eight contest checks, two languages including private bylines |
 | fe997ad | [Print letters](../qa/PHASE_8_PRINT_LETTERS.md) | 330 tests and eight native career decisions |
+| c7f1216 | [Personal role](../qa/PHASE_8_FESTIVAL_PLEDGE.md) | 338 focused and six final native runs |
