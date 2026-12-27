@@ -1017,3 +1017,7 @@ The registers have 169 implemented (104 scoped passes and 65 to recheck), 558 pa
 ## Through 69a5fbb
 
 434 implemented (411 scoped passes and 23 to recheck), 355 partial and one blocked. Next, preserve dates of actual foundations and distinguish them from years of documented service. Run a clean restore for V299–300.
+
+## Through 1888581
+
+435 implemented (412 scoped passes and 23 to recheck), 354 partial and one blocked. Next, connect an original issue, a historic object and a workshop edition to the funded celebration.

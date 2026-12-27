@@ -287,3 +287,4 @@ One fictional pilot has a fully signed cultural and civic print comparison. Othe
 - V298 · Check the full restored campaign before closing regional version regressions. Only two simultaneously active countries were profiled. Single-country read latency varied.
 - V299 · b519b08 cleared the regional format regression. Contested retirement ballots have separate focused and horizon coverage. Recheck the next clean restore.
 - V300 · All seventeen return shifts in two passive campaigns completed. Cancellation has controlled relocation evidence only. Keep the boundary of the allowance separate from household payroll.
+- V301 only dates groups with founding evidence. Original anniversary publications, exhibition objects and workshop commemorations remain open.

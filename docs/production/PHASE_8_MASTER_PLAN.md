@@ -945,3 +945,5 @@ V298 · 079 has a linked pilot profile with stable resident history and a faster
 V299 · 095 rechecked and 096 scoped to autonomous succession through the actual vacancy. Keep 078 separate for ordinary work commitments.
 
 V300 · 078 covers dated relief work, moves, career availability, stepping back and subsequent office transfers. Next take 446–447 from the existing sources.
+
+V301 · P8-446 uses a dated founding record, one funded commitment and the actual final roster. Keep the prior service counter. P8-447 still needs media beyond gatherings.

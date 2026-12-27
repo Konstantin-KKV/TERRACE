@@ -976,3 +976,7 @@ Open the democratic and support saves from TERRACE_QA_VACANCY_OUT. Compare the g
 ### Follow the second job
 
 Read the group register on 7 November. Check that the job is booked. Advance to 8 November, save and reload. The same worker can finish locally or lose the shift after a move. Compare the next call and keep payment private.
+
+### A first birthday
+
+Found the Kalinovka branch and select it. In the last month of its first year, open Council → Group register → Charter. Compare expected volunteers and cost. Pay once and save. Load before the event, withdraw helpers or keep the roster, then open the report on the chosen date. Revisit in year five.
