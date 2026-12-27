@@ -283,3 +283,4 @@ One fictional pilot has a fully signed cultural and civic print comparison. Othe
 - V294. Independence opts out of references and public workshop credit. A quiet week affects former colleagues only, never outstanding promises or unrelated messages.
 - V295. Wages and free time in the four pilot postings are measured at the baseline household rate. New economies still require balance checks.
 - V296. Absence in the A/B control is induced by a locality change. No frequency of natural cancellations is inferred.
+- V297 · Repeated costs still concentrate cancellations in certain seasons. Fewer different crews met in the two passive careers. Recheck after changes to travel or recruitment.

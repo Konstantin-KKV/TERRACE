@@ -389,3 +389,4 @@ This history records exact implementation revisions in subsequent evidence commi
 | 4faae79 | [Personal departures](../qa/PHASE_8_DEPARTURES.md) | 211 focused, eight native journeys including plain resignation |
 | 3c7d94d | [Earned postings](../qa/PHASE_8_EARNED_POSTS.md) | 360 focused plus eight earned and four standard native routes |
 | 8739ef4 | [Introductions](../qa/PHASE_8_INTRODUCTIONS.md) | 123 focused and four paired native paths |
+| f3fbc45 | [Work and outings](../qa/PHASE_8_RESIDENT_SHIFTS.md) | 19 focused checks, four native runs, ten horizon saves |

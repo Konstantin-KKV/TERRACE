@@ -960,3 +960,7 @@ Complete two local sports classes on separate dates. On the next day compare the
 ### An introduction in town
 
 Meet one of the residents, then call before the advertised meeting. Read the words and source separately from the roll. Compare with a changed residence. Only a later conversation should create a record of meeting the requested contributor.
+
+### Work on the day of a photo walk
+
+Open My Town on 1 September 2026. Compare the same notice a week later, reload and advance one day. Try meeting someone who was working. After a later trip check who was able to participate in October. Group cash must stay independent of these shifts.

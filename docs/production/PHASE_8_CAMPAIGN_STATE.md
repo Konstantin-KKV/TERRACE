@@ -1001,3 +1001,7 @@ The registers have 169 implemented (104 scoped passes and 65 to recheck), 558 pa
 ## Through 8739ef4
 
 430 implemented (406 scoped passes and 24 to recheck), 359 partial and one blocked. Next, connect everyday NPC resources to existing local commitments and evaluate distant activity cost.
+
+## Through f3fbc45
+
+431 implemented (407 scoped passes and 24 to recheck), 358 partial and one blocked. Next, measure individual reads and background commitments across linked leagues. The latest full restored test report is for 7967adf.
