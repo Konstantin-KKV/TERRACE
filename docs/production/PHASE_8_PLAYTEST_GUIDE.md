@@ -1016,3 +1016,7 @@ Choose a past year in Yearbook. Open the season album, select a cover, file it a
 ### Trace an object
 
 Use Object in the archive and select a donated ticket. Follow the three dated records, then use Fixture to find the original game. In a long career type a date and a club fragment and press Enter.
+
+### Public and internal sources
+
+Follow an old performance in the current paper and open the old clipping. A dated cutting cannot acquire this month’s material. Check the original ground on the map and return to the private gate work from headquarters. Open the celebration report and a dated teaching source from an older member's biography.

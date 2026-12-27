@@ -403,3 +403,4 @@ This history records exact implementation revisions in subsequent evidence commi
 | b773bac | [Gate refit and paired prints](../qa/PHASE_8_GATE_REFIT.md) | 425 simulation, 95 focused, four native runs |
 | 65c91e9 | [Paired albums](../qa/PHASE_8_SEASON_ALBUMS.md) | 104 targeted, six final native, four campaign horizons |
 | db751f0 | [Index](../qa/PHASE_8_LONG_INDEX.md) | 103 targeted, two object routes and two 50-year careers |
+| de4d25e | [Paths](../qa/PHASE_8_HERITAGE_PATHS.md) | 425 simulation, 84 related, six final native |
