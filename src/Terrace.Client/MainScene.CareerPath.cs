@@ -926,6 +926,13 @@ public partial class MainScene
             if (disclosure.View is { } held)
             {
                 var levels = _russian ? new[] {"Низкая","Средняя","Высокая"} : new[] {"Low","Medium","High"};
+                if (disclosure.Reflection is { } source)
+                {
+                    OverviewLabel(note,ReflectionCaption(source),18,Burgundy).Name="shift-source";
+                    OverviewLabel(note,source.Choice==ReflectionChoice.SetAside
+                        ? BiographyText("Kept my view, gave it less weight.","Сохранил позицию, спор стал менее важен.")
+                        : BiographyText("Reconsidered after our shared shift.","Пересмотрел позицию после общей смены."),17,Ink);
+                }
                 if(held.InstructBallot)
                     OverviewLabel(note,BiographyText("Instruction for eligible group ballots","Поручение для голосований группы"),17,Burgundy);
                 PrintLine(note,BiographyText("Importance","Важность"),levels[(int)held.Salience]);

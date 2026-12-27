@@ -7,6 +7,7 @@ namespace Terrace.Simulation;
 public sealed record PublicIntroduction(string Region, LocalIdentity Belonging, IReadOnlyList<string> Cultures,
     PoliticalLife Politics, IReadOnlyList<(CivicTopic Topic, int Direction)> Views)
 {
+    public IReadOnlyList<OpenStatement> Statements {get;init;}=[];
     public IReadOnlyList<string> Citizenships {get;init;}=[];
     public IReadOnlyList<string> Languages {get;init;}=[];
     public IReadOnlyList<CareerAim> Interests {get;init;}=[];
@@ -21,25 +22,13 @@ public sealed partial class CampaignSimulator
         var card = career?.CurrentDescription ?? SelfDescription.Blank;
         if(career==null && NeighbourhoodVoices.Public(_world,id) is { } witness)
             card=card with { Cultures=witness.PublicCultures.ToArray(), ShareCultures=true };
-        var positions = new List<(CivicTopic Topic,int Direction)>();
-        if (NeighbourhoodVoices.Public(_world,id)?.Autonomy is { } position)
-            positions.Add((CivicTopic.RegionalAutonomy,position));
-        foreach (var topic in Enum.GetValues<CivicTopic>())
-        {
-            if (career?.PersonalView(topic) is { } view)
-            {
-                if (view.Audience == Disclosure.Open) positions.Add((topic,Math.Sign(view.Value)));
-            }
-            // A previous council declaration remains in its minutes. A personal
-            // profile needs its own explicit permission for each position.
-            else if (career==null && Enum.TryParse<BeliefDimension>(topic.ToString(),out var dimension) &&
-                BeliefOf(id,dimension) is { IsDeclared: true } expressed)
-                positions.Add((topic, Math.Abs(expressed.Value) >= GovernancePolicy.StanceThreshold ? Math.Sign(expressed.Value) : 0));
-        }
+        var statements=Enum.GetValues<CivicTopic>().Select(t=>OpenStatement.Read(_world,id,t)).OfType<OpenStatement>().ToArray();
+        var positions=statements.Select(s=>(s.Topic,s.Direction)).ToArray();
         var sharing=career?.Sharing;
         return new(card.SharePlace ? card.Region : "",card.SharePlace ? card.Belonging : LocalIdentity.Unspecified,
             card.ShareCultures ? card.Cultures.ToArray() : sharing?.Cultures?.ToArray()??[],card.SharePolitics ? card.Politics : PoliticalLife.Unspecified,positions)
         {
+            Statements=statements,
             Citizenships=sharing?.Citizenships?.ToArray()??[],
             Languages=sharing?.Languages.ToArray()??[],
             Interests=sharing?.Interests.ToArray()??[]

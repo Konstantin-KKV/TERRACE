@@ -147,8 +147,16 @@ public partial class MainScene
             lines.Add(BiographyText("Identity · "+nation,"Связь с нацией · "+name));
         }
         if (visible.Politics != PoliticalLife.Unspecified) lines.Add(Politics()[(int)visible.Politics]);
-        foreach (var (topic,stance) in visible.Views)
-            lines.Add($"{Subjects()[(int)topic]} — {Positions()[2+2*stance]}");
+        foreach (var statement in visible.Statements)
+        {
+            var source=statement.Source switch
+            {
+                StatementSource.Interview => BiographyText("Interview","Интервью"),
+                StatementSource.Stand => BiographyText("Open statement","Открытая позиция"),
+                _ => statement.On is { } day ? LongDate(day) : ""
+            };
+            lines.Add($"{Subjects()[(int)statement.Topic]} — {Positions()[2+2*statement.Direction]} · {source}");
+        }
         return string.Join("   /   ",lines);
     }
 

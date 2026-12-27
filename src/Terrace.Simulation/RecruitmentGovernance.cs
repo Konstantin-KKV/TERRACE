@@ -32,7 +32,7 @@ public static class GovernancePolicy
     public const int DeclinedSponsorTrustShift = -8;
     public const int ConsultationCooldownDays = 7;
     /// <summary>A belief at or beyond this value (either sign) is a position; at or beyond <see cref="StrongStance"/> it is held strongly.</summary>
-    public const int StanceThreshold = 25;
+    public const int StanceThreshold = OpenStatement.Threshold;
     public const int StrongStance = 50;
     /// <summary>A lone declared voice counts as a bloc when it holds at least this share (percent) of the authority weight.</summary>
     public const int LoneVoiceWeightPercent = 25;

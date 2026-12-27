@@ -358,6 +358,51 @@ public partial class MainScene
         OverviewLabel(desk,city+"   /   "+LocalPrintContext(visit),17,MutedInk).Name="city-context";
     }
 
+    private string ReflectionCaption(SharedReflection source)
+    {
+        var speaker=CharacterName(source.Host);
+        var position=Subjects()[(int)source.Statement.Topic]+" · "+Positions()[2+2*source.Statement.Direction];
+        return speaker+"   /   "+position;
+    }
+
+    private void ShowShiftReflection(VBoxContainer desk,CityVisit visit)
+    {
+        string T(string en,string ru)=>BiographyText(en,ru);
+        if (_world.Career?.Descriptions?.Find(r=>r.Reflection?.Visit==visit.Receipt) is { } recorded)
+        {
+            OverviewLabel(desk,SelfSummary(recorded),18,Ink).Name="shift-view-recorded";
+            return;
+        }
+        var offers=_simulator.AfterWorkingTogether().Where(o=>o.Evidence.Visit==visit.Receipt).ToArray();
+        if (offers.Length==0) return;
+        Rule(desk,RuleInk,1);
+        BoldLabel(desk,T("AFTER THE SHIFT","ПОСЛЕ СМЕНЫ"),18,Burgundy);
+        OverviewLabel(desk,T("You worked together despite disagreeing. You can leave things as they are or revise one position privately. An earlier public record stays in the archive.",
+            "Вы сработались, хотя мнения разные. Можно оставить всё как есть или пересмотреть одну позицию для себя. Прежние заявления останутся в архиве."),17,Ink);
+        foreach (var group in offers.GroupBy(o=>o.Evidence.Statement.Topic))
+        {
+            var first=group.First();
+            var credit=first.Evidence.Statement.Source==StatementSource.Interview
+                ? T("Interview","Интервью") : T("Open statement","Открытая позиция");
+            OverviewLabel(desk,credit+" · "+ReflectionCaption(first.Evidence),18,Burgundy).Name="shift-voice-"+group.Key;
+            OverviewLabel(desk,T("My view · ","Моя позиция · ")+Positions()[first.Previous.Value+2],17,Ink);
+            if (group.All(o=>o.Evidence.Choice!=ReflectionChoice.Reconsider))
+                OverviewLabel(desk,T("With a firm conviction, one meeting is too little to change your mind.",
+                    "Уверенность высокая. Одной встречи мало, чтобы изменить мнение."),17,MutedInk);
+            foreach (var option in group)
+            {
+                string text=option.Evidence.Choice==ReflectionChoice.Reconsider
+                    ? T("Reconsider · ","Пересмотреть · ")+Positions()[option.Next.Value+2]
+                    : T("Stand by it, give it less weight","Сохранить мнение, снизить важность");
+                RoomLink(desk,text,()=>RunCareerAction(()=>
+                {
+                    _simulator.NoteDifference(option);
+                    return T("Private reflection filed.","Личная заметка записана.");
+                },"read-city-life")).Name="shift-"+option.Evidence.Choice+"-"+group.Key;
+            }
+        }
+    }
+
     private void ShowCityEncounter(VBoxContainer desk,CityVisit visit)
     {
         var host = _world.Characters[visit.Host].Name;
@@ -365,6 +410,7 @@ public partial class MainScene
         if (reply != null)
         {
             OverviewLabel(desk,CityReplyText(visit,reply),20,Burgundy).Name = "city-answer";
+            if (reply.Type==CityVisit.FollowUp) ShowShiftReflection(desk,visit);
             if(_world.Career?.OralHistory?.Find(leaf=>leaf.Visit==visit.Receipt) is { } page)
                 PrintTestimony(desk,page,"oral-desk");
             return;

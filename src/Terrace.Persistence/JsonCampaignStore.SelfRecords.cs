@@ -24,8 +24,18 @@ public sealed partial class JsonCampaignStore
         int n = 0;
         var previous = SelfDescription.Blank;
         var beliefs = new Dictionary<CivicTopic,Conviction>();
-        foreach (var note in world.History)
+        var viewsAt=new Dictionary<CivicTopic,int>();
+        var reflected=new HashSet<EventId>();
+        var visited=new Dictionary<EventId,int>();
+        var worked=new Dictionary<EventId,HistoricalEvent>();
+        var linked=changes?.Any(c=>c?.Reflection!=null)==true;
+        if(linked ? version<SharedReflectionVersion : version==SharedReflectionVersion)
+            throw new InvalidDataException("Incompatible shift reflection register.");
+        for(int ordinal=0;ordinal<world.History.Count;ordinal++)
         {
+            var note=world.History[ordinal];
+            if (linked && note.Type==CityVisit.HistoryType) visited[note.Id]=ordinal;
+            if (linked && note.Type==CityVisit.FollowUp) worked[note.Id]=note;
             if (note.Type != SelfRecord.Evidence) continue;
             if (career == null || changes == null || n >= changes.Count || changes[n] is not { } entry ||
                 entry.Sequence != n || entry.Day < career.StartedOn || entry.Day > world.CurrentDate ||
@@ -38,10 +48,26 @@ public sealed partial class JsonCampaignStore
                     throw new InvalidDataException("Invalid or duplicated self-description.");
                 previous = data;
             }
+            if (entry.Reflection is { } source)
+            {
+                if (entry.View is not { } changed || source.Statement==null ||
+                    !beliefs.TryGetValue(changed.Topic,out var before) ||
+                    !visited.TryGetValue(source.Visit,out var seen) || viewsAt[changed.Topic]>=seen ||
+                    !reflected.Add(source.Visit) || !worked.TryGetValue(source.Shift,out var paid) ||
+                    paid.Date!=entry.Day || paid.RelatedEntityIds.ElementAt(2)!=source.Visit.Value ||
+                    career.CityVisits?.Find(v=>v.Receipt==source.Visit) is not { } encounter ||
+                    encounter.Host!=source.Host || encounter.On!=entry.Day ||
+                    !SharedReflection.Relevant(encounter.Activity,changed.Topic) ||
+                    OpenStatement.Read(world,source.Host,changed.Topic)!=source.Statement ||
+                    SharedReflection.Change(before,source.Statement,
+                        career.CityVisits.Any(v=>v.Host==source.Host && v.On<entry.Day),source.Choice)!=changed)
+                    throw new InvalidDataException("The private reflection lacks a matching shift and earlier disagreement.");
+            }
             if (entry.View is { } view)
             {
                 if (!view.Valid() || beliefs.GetValueOrDefault(view.Topic)==view)
                     throw new InvalidDataException("Invalid or duplicated opinion.");
+                viewsAt[view.Topic]=ordinal;
                 beliefs[view.Topic] = view;
             }
             if (entry.Particulars is { } details)

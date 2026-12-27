@@ -58,6 +58,8 @@ public sealed record SelfRecord(int Sequence, DateOnly Day, SelfDescription? Des
 {
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)]
     public PrivateParticulars? Particulars {get;init;}
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)]
+    public SharedReflection? Reflection {get;init;}
 
     public const string Evidence = "PersonalSelfRecord";
     public HistoricalEvent Entry(PersonalCareer career)
