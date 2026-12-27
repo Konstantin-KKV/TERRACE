@@ -1168,3 +1168,7 @@ In World → Rules read the prior boycott. Compare the next home roster before p
 ### Permit notice
 
 Start a civic campaign with Partnership and seed 34. On 1 October 2026 open World → Exchanges and check the link to the change effective 8 October. Arrange a visit. Save a copy. Try the rail order on 6 October, then compare the same trip without a booking through 7 October. Check the attendance record after 11 October.
+
+### Check a displaced home game
+
+In the Interrupted opening try Mill Yard with the town allocation and with a paid share. Open Northport's draft. Compare foil and light paper. A refused design can still be revised. In Matchday try flags with either one or two places, then check the recorded crew after the fixture.

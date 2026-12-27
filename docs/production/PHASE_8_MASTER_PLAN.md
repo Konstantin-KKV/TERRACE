@@ -1041,3 +1041,5 @@ V346 · P8-631–633, 637, 639, 643 and 647. The case history, jurisdiction, rep
 V347 · P8-649 and 650. Preserve protest evidence and connect collective recovery to dated meetings, the remaining group and new arrivals. Keep the personal decision independent.
 
 V348 · P8-655 and 658. A newly announced permit now changes the quote on the same day. Continue with grounded venue exceptions and separate eligibility decisions.
+
+V349 · P8-657. Restrict the single displaced cup stand according to venue and competition. Forecast and performance now use the same number of places.

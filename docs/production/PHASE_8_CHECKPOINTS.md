@@ -441,3 +441,4 @@ This history records exact implementation revisions in subsequent evidence commi
 | e504e0e2 + 8ee4f1c0 | [Association register](../qa/PHASE_8_ACCESS_REGISTER.md) | 425 + 42, 12 native, 1,536 controls and three centuries matched |
 | b50313d3 | [Recovery after repeal](../qa/PHASE_8_STAND_RETURN.md) | 425 + 47, five actual gate outcomes, 8 native and two earlier sponsorship controls |
 | a7cc84de + b8e72bdf | [Published entry terms](../qa/PHASE_8_PERMIT_NOTICE.md) | 425 + 48, six final Godot routes, both travel dates |
+| 49cc56df | [Mill Yard](../qa/PHASE_8_YARD_DISPLAY.md) | 425 + 102, four allocation cases, 6 native and 2 final workshop checks |

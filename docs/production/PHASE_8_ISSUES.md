@@ -335,3 +335,4 @@ One fictional pilot has a fully signed cultural and civic print comparison. Othe
 - V346 · A conditional weight is valid only for the current inputs. Country names identify the fictional association’s jurisdiction. The real historical chronology remains separate.
 - V347 · Recovery windows of 90, 180 and 365 days are balance choices. Measure later returns separately from opening the gate. The five matched cases cover the first home fixture.
 - V348 · Invitation fees accrue on agreement and transport eligibility is checked again on booking. Pilot coverage has no real border or visa feed.
+- V349 · The material list belongs to the fictional Mill Yard lease. The restriction only applies to its specific reissued Harbour Cup opener. Previously paid prints remain in history.
