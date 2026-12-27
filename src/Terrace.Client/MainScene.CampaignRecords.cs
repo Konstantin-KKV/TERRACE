@@ -685,6 +685,9 @@ public partial class MainScene
     /// </summary>
     private EventId? LedgerRecordOf(FinancialTransaction entry, OrganizationId group, LedgerFundMove move)
     {
+        if(entry.Category==BranchRedress.Category && _world.History.FirstOrDefault(e=>BranchRedress.Signed(e) &&
+            e.RelatedEntityIds.Contains(entry.Id)) is { } treaty && _simulator.HistoryTextFor(treaty.Id,group)!=null)
+            return treaty.Id;
         if(entry.Category==GuestPetition.Category &&
            _world.History.FirstOrDefault(h=>h.Type==GuestPetition.FiledType && h.RestrictedTo?.Contains(group)==true &&
              h.RelatedEntityIds.LastOrDefault()==entry.Id) is { } vote)
@@ -797,6 +800,7 @@ public partial class MainScene
         ArchiveCustody.Expense => BiographyText("Programme facsimile", "Копия программки"),
         YearbookImprint.Account => BiographyText("Yearbook printing","Печать ежегодника"),
         CommunityEventCatalog.LedgerCategory => BiographyText("Community event", "Событие группы"),
+        BranchRedress.Category => BiographyText("Separation settlement","Расчёт после отделения"),
         RelationshipIcebergPolicy.LedgerCategory => BiographyText("Relations", "Отношения"),
         CampaignSimulator.OperatingCostLedgerCategory => Ui("ledger-operations"),
         BranchPolicy.RemittanceCategory => BiographyText("Branch remittance", "Отчисления в штаб"),
@@ -848,6 +852,9 @@ public partial class MainScene
         if (transaction.Category == CommunityEventCatalog.LedgerCategory && _world.CommunityEvents.FirstOrDefault(e =>
                 e.OrganizationId == organization && e.TransactionId == transaction.Id) is { } activity)
             return activity.Name == CommunityEventCatalog.Find(activity.Kind).Name ? CommunityEventName(activity.Kind) : activity.Name;
+        if (transaction.Category==BranchRedress.Category &&
+            _world.History.FirstOrDefault(e=>BranchRedress.Signed(e) && e.RelatedEntityIds.Contains(transaction.Id)) is { } treaty)
+            return OrganizationName(new(treaty.RelatedEntityIds.ElementAt(transaction.Amount>0?0:1)));
         if (transaction.Category == RelationshipIcebergPolicy.LedgerCategory)
         {
             foreach (var (prefix, translation) in new[] { ("Inquiries about ", "Сбор сведений о группе "),
@@ -1086,6 +1093,10 @@ public partial class MainScene
         "EventSuperseded" => BiographyText("Event superseded", "Вопрос снят"),
         OrganizationLifecycle.DissolvedHistoryType=>BiographyText("Association dissolved","Группа распущена"),
         OrganizationLifecycle.RevivedHistoryType=>BiographyText("Association reconvened","Новый созыв группы"),
+        BranchRedress.Full or BranchRedress.Half => BiographyText("Separation dispute settled","Соглашение после отделения"),
+        "OrganizationRelationshipChanged" => BiographyText("Group relations","Отношения групп"),
+        "ChoreographyProposalAccepted" => BiographyText("Joint display agreed","Совместный показ согласован"),
+        "ChoreographyProposalDeclined" => BiographyText("Joint display declined","Отказ от совместного показа"),
         "BranchBudgetAllocated" => BiographyText("Branch funding","Финансирование отделения"),
         "BranchIndependenceNotBacked" => BiographyText("Separation declined","Отказ от отделения"),
         "LeadershipDecisionOpened" => BiographyText("Leadership review","Обсуждение руководства"),
@@ -1228,6 +1239,32 @@ public partial class MainScene
         if(entry.Type is GateRefit.Open or GateRefit.Work && _world.OldEnd is {Refit:{ } gate} site)
             return GateWorkText(site,gate,entry.Type==GateRefit.Open);
         if(entry.Type==StandInterview.FiledKind) return FiledInterview(entry);
+        if (entry.Type is BranchRedress.Half or BranchRedress.Full &&
+            _world.History.FirstOrDefault(e=>e.Id==entry.Id) is { } agreement)
+        {
+            var ids=agreement.RelatedEntityIds.ToArray();
+            var value=ids.Length>6 ? _world.Transactions.First(t=>t.Id==ids[7]).Amount : 0;
+            return OrganizationName(new(ids[0]))+"   →   "+OrganizationName(new(ids[1]))+"   /   "+Money(value)+"\n"+
+                BiographyText("The groups settled the objection after a meeting and a joint display. Both remain independent.",
+                    "После встречи и совместного показа группы урегулировали спор об отделении. Обе сохранили независимость.");
+        }
+        if (_russian && entry.Type is "ChoreographyProposalAccepted" or "ChoreographyProposalDeclined" &&
+            _world.ChoreographyProposals.FirstOrDefault(p=>p.HistoryId==entry.Id) is { } idea)
+        {
+            var parties=OrganizationName(idea.ProposerId)+"   /   "+OrganizationName(idea.PartnerId);
+            return idea.Response==ProposalResponse.Accepted ?
+                $"{parties} · расходы на совместный показ {Money(idea.ProposerCost)} и {Money(idea.PartnerCost)}.":
+                $"{parties} · предложение отклонено, деньги остались в кассах.";
+        }
+        if (_russian && entry.Type=="OrganizationRelationshipChanged" &&
+            _world.Choreographies.FirstOrDefault(c=>c.Outcome?.RelationshipHistoryId==entry.Id) is {Partner:{ } partner,Outcome:{ } jointResult} joint)
+        {
+            var first=OrganizationName(joint.OrganizationId);
+            var second=OrganizationName(partner.OrganizationId);
+            return $"{first}   /   {second} · на показ вышли {jointResult.OrganizerParticipants.Count} и {jointResult.PartnerParticipants.Count}. "+
+                (jointResult.OrganizerParticipants.Count>0 && jointResult.PartnerParticipants.Count>0?
+                    "Общая работа укрепила доверие.":"Неявка подорвала доверие.");
+        }
         if(_russian && BranchArchiveNote(entry) is { } branchNote) return branchNote;
         if(entry.Type is AnniversaryEdition.Shown or AnniversaryEdition.Missed)
             return EditionArchiveNote(entry)??entry.Text;

@@ -251,7 +251,8 @@ public sealed partial class JsonCampaignStore
     internal const int StandPetitionVersion = 220;
     internal const int PrintConcernVersion = 221;
     internal const int DissentVersion = 222;
-    public const int CurrentFormatVersion = DissentVersion;
+    internal const int RedressVersion = 223;
+    public const int CurrentFormatVersion = RedressVersion;
 
     private static bool UsesTypefaces(WorldState world) => world.StandDesigns.Any(d =>
         d.Revisions.Any(r => r.Layers.Any(l => l.Typeface != StandTypeface.Campaign)));
@@ -268,6 +269,7 @@ public sealed partial class JsonCampaignStore
     // old saves use the lowest compatible schema until new evidence is recorded.
     private static int RequiredFormat(WorldState world)
     {
+        if (world.RegionalBranches.Count>0 && world.History.Exists(BranchRedress.Signed)) return RedressVersion;
         if (world.Career?.Commitments.Any(a=>a.Reason==DepartureReason.Mandate)==true) return DissentVersion;
         if (world.TwinEditions.Exists(i=>i.Home.Concern!=null || i.Guest.Concern!=null)) return PrintConcernVersion;
         if (world.PolicyDisputes.Any(q=>q.Petition!=null)) return StandPetitionVersion;
@@ -1038,6 +1040,7 @@ public sealed partial class JsonCampaignStore
         }
         foreach (var branch in world.RegionalBranches)
             ValidateSplitObligation(branch, world);
+        ValidateBranchRedress(world,snapshot.FormatVersion);
         if ((snapshot.FormatVersion == SerrandiaPyramidFormatVersion || world.Seasons.Any(season => season.CompetitionId == SerrandiaPyramid.Lower))
             && (snapshot.FormatVersion < SerrandiaPyramidFormatVersion || !SerrandiaPyramid.HasConsistentDivisions(world)))
             throw new InvalidDataException("A two-tier Serrandia calendar requires two distinct four-club divisions for every year and save format 27 or later.");

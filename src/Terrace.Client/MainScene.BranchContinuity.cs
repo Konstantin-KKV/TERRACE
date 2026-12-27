@@ -74,6 +74,7 @@ public partial class MainScene
             var open=RoomLink(_branchOrigins,BiographyText("Settlement and retained objects","Расчёт и опись при отделении")+
                 "   /   "+OrganizationName(link.BranchOrganizationId),()=>OpenArchiveRecord(id));
             open.Name="split-book-"+link.BranchOrganizationId.Value.ToString("N");
+            BranchPeace(link,viewer);
         }
     }
 

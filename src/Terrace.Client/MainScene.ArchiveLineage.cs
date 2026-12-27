@@ -12,6 +12,11 @@ public partial class MainScene
     {
         ClearChildren(_lineageSheet);
         _lineageSheet.Visible=false;
+        if(item?.Type is BranchRedress.Half or BranchRedress.Full)
+        {
+            PeaceSources(item);
+            return;
+        }
         if (item?.Type is "PolicyQuestionRaised" or "PolicySettled" &&
             _simulator.ReadMandate(GetSelectedOrganization().Id,item.Id) is { } trace)
         {

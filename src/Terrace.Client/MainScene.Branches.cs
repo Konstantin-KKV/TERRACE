@@ -210,6 +210,9 @@ public partial class MainScene
     {
         var organization = GetSelectedOrganization();
         var view = _simulator.ViewBranches(organization.Id);
+        // Do not propose founding the group's own seat or a duplicate branch.
+        view=view with {Sites=view.Sites.Where(s=>s.Locality!=organization.Locality &&
+            !_world.RegionalBranches.Any(b=>b.ParentId==organization.Id && b.SiteId==s.SiteId)).ToArray()};
         _branchLocation.Text = organization.Name;
         var lines = new List<string> { _russian ? view.Seat.Replace("Based in Moscow", "Москва")
             .Replace(", meeting at the supporters' room under the north stand.", " · комната под северной трибуной.") : view.Seat };
