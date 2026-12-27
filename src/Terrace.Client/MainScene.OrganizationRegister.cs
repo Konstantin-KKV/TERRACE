@@ -100,6 +100,17 @@ public partial class MainScene
                         CharacterName(candidate)+"   /   "+handover.Result.Ballots.Where(b=>b.ChoiceId==candidate).Sum(b=>b.Weight)));
                     label.MouseFilter=Control.MouseFilterEnum.Pass;
                 }
+                foreach(var duty in _simulator.GroupRelief(group.Id))
+                {
+                    var title=duty.Stage switch
+                    {
+                        ResidentCover.Worked=>BiographyText("Shift completed","Смена отработана"),
+                        ResidentCover.Released=>BiographyText("Shift cancelled","Смена отменена"),
+                        _=>BiographyText("Booked for work","Назначена смена")
+                    };
+                    OverviewLabel(terms,MatchDate(duty.Due)+"   /   "+CharacterName(duty.Person)+" · "+title,17,Ink)
+                        .Name="group-shift-"+duty.Person.Value.ToString("N");
+                }
                 Rule(terms, RuleInk, 1);
                 foreach (var principle in group.Principles)
                 {

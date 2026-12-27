@@ -14,6 +14,7 @@ public sealed partial class CampaignSimulator
         if(day.Day is not (1 or 8)) return;
         if(day.Day==8)
         {
+            SettleRelief(day);
             foreach(var entry in EvidenceOf(CityOuting.Notice).Where(h=>day.DayNumber-h.Date.DayNumber==7).ToArray())
             {
                 var outing=CityOuting.Read(entry);
@@ -29,12 +30,13 @@ public sealed partial class CampaignSimulator
                     var lastShift=EvidenceOf(ResidentShift.Type).LastOrDefault(h=>
                         day.DayNumber-h.Date.DayNumber is >0 and <=ResidentShift.PlanningMemory && ResidentShift.Covers(h,id,h.Date));
                     var work=ResidentShift.Choose(outing,person,_world.EconomyAt(person.ClubAffinity,day),
-                        _world.PassportStamps.Where(s=>s.CharacterId==id),lastShift);
+                        _world.PassportStamps.Where(s=>s.CharacterId==id),lastShift,ReliefReserve(id,day));
                     if(work!=null) shifts.Add(work);
                     else actual.Add(id);
                 }
                 _world.History.AddRange(shifts);
                 _world.History.Add(outing.Result(actual.ToArray(),shifts));
+                foreach(var shift in shifts) OfferRelief(shift);
                 if(actual.Count<2) continue;
                 foreach(var person in actual) IntroduceBackgroundTies(person);
                 foreach(var person in actual)
@@ -121,11 +123,11 @@ public sealed partial class CampaignSimulator
     private bool CompatibleNeighbours(CharacterId a,CharacterId b) =>
         TieOf(a,b) is not {Trust:<0} && TieOf(b,a) is not {Trust:<0};
 
-    private bool OutingFree(CharacterId id,string city,DateOnly date)
+    private bool OutingFree(CharacterId id,string city,DateOnly date,bool checkingContract=false)
     {
         var person=GetCharacter(id);
         return _world.Career?.CharacterId!=id && !(person.SteppedBackOn<=date) && person.Age(date)>=18 &&
-            LocalityOf(person)==city && !WorkingExtra(id,date) && !_world.FootballOn(_world.PrimaryClub(id),date) &&
+            LocalityOf(person)==city && (checkingContract || !WorkingExtra(id,date)) && !_world.FootballOn(_world.PrimaryClub(id),date) &&
             !_world.SectionDuty(id,date) && !_world.CourtDuty(id,date) &&
             !_world.PassportStamps.Any(s=>s.CharacterId==id && s.Date==date) &&
             _world.Career?.Commitments.Any(c=>c.On==date && c.Counterpart==id)!=true &&
@@ -134,7 +136,7 @@ public sealed partial class CampaignSimulator
     }
 
     private bool WorkingExtra(CharacterId id,DateOnly day) => day.Day==8 &&
-        EvidenceOf(ResidentShift.Type).Any(h=>ResidentShift.Covers(h,id,day));
+        (ReliefReserved(id,day) || EvidenceOf(ResidentShift.Type).Any(h=>ResidentShift.Covers(h,id,day)));
 
     private bool ResidentBusy(CharacterId id,DateOnly day) => AtCityOuting(id,day) || WorkingExtra(id,day);
 

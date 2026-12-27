@@ -19,7 +19,8 @@ public sealed partial class CampaignSimulator
         {
             [SupporterIntake.HistoryType] = [], [NpcIntroductionType] = [],
             [NpcSupporterRoleType] = [], [NpcSupporterDutyType] = [],
-            [CityOuting.Notice] = [], [CityOuting.Held] = [], [ResidentShift.Type] = []
+            [CityOuting.Notice] = [], [CityOuting.Held] = [], [ResidentShift.Type] = [],
+            [ResidentCover.Accepted] = [], [ResidentCover.Worked] = [], [ResidentCover.Released] = []
         };
         private readonly Dictionary<(OrganizationId Group, CharacterId Person), HistoricalEvent> _lastService = [];
         private int _historyCount;

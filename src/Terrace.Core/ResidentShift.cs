@@ -28,7 +28,7 @@ public static class ResidentShift
     // Only the preceding month's shift can overlap the six-week window. Retain the
     // original prices, even when a crisis later ends or a resident changes jobs.
     public static HistoricalEvent? Choose(CityOuting notice, Character person, EconomyRates rates,
-        IEnumerable<PassportStamp> visits,HistoricalEvent? previous)
+        IEnumerable<PassportStamp> visits,HistoricalEvent? previous,decimal earnedRelief=0m)
     {
         var trips=Journeys(visits,notice.Due).ToArray();
         if(trips.Length==0) return null;
@@ -40,7 +40,7 @@ public static class ResidentShift
             throw new InvalidDataException("A previous shift belongs to this resident and predates the meeting.");
         if(previous!=null && notice.Due.DayNumber-previous.Date.DayNumber>PlanningMemory) previous=null;
         var cost=person.Skills.Contains(CharacterSkill.Logistics) || previous!=null ? 5m : 6m;
-        var budget=decimal.Round(baseline*rates.HouseholdIncome,2);
+        var budget=decimal.Round(baseline*rates.HouseholdIncome,2)+earnedRelief;
         if(previous!=null && notice.Due.DayNumber-previous.Date.DayNumber<=Window) budget+=Credit(previous);
         var spent=decimal.Round(cost*trips.Length*rates.Transport,2);
         if(spent<=budget) return null;

@@ -146,7 +146,7 @@ public sealed partial class CampaignSimulator
     // A scheduled handover never borrows the player's consent or the time
     // of a member already promised to a workshop, a visitor or a local group.
     private bool FreeToTakeOffice(CharacterId id,DateOnly date) =>
-        GetCharacter(id).Age(date)>=18 && !_world.CourtDuty(id,date) && !_world.SectionDuty(id,date) &&
+        GetCharacter(id).Age(date)>=18 && !ReliefReserved(id,date) && !_world.CourtDuty(id,date) && !_world.SectionDuty(id,date) &&
         _world.Career?.Commitments.Any(m=>m.On==date && m.Counterpart==id)!=true &&
         !(date.Day==8 && EvidenceOf(CityOuting.Notice).Any(h=>date.DayNumber-h.Date.DayNumber==7 &&
             h.RelatedEntityIds.Skip(2).Contains(id.Value)));
