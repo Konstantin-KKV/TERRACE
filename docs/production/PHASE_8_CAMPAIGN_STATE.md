@@ -881,3 +881,7 @@ The registers have 169 implemented (104 scoped passes and 65 to recheck), 558 pa
 ## Through 143857c
 
 388 implemented (363 scoped passes and 25 to recheck), 401 partial and one blocked. Next connect actual inventory to a priced local distribution contract.
+
+## Through 6085cfe
+
+391 implemented (366 scoped passes and 25 to recheck), 398 partial and one blocked. Next support finite runs and paid member reservations with cancellation.

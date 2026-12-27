@@ -840,3 +840,7 @@ Compare the two handover routes. Inspect age, club, name and photograph in the o
 ### Archive an order
 
 Compare a shirt and a sticker on one drawing. Change size and check quantity constraints before signing. Let the printer deliver one day, reload, finish the order and inspect the stock register. From a serial return to the original drawing revision. A printed shirt must not claim any player's match provenance.
+
+### Price a batch
+
+Produce six shirts, go to finished stock and open Local shop. Compare the three prices and change the quantity. Review the date and expected range, sign and load the campaign again. After seven days follow the proceeds to the cashbook. On another run withdraw early and check rent and the return of unsold copies.

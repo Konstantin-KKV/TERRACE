@@ -877,3 +877,5 @@ V264 · P8-375/376 passed. Follow life changes across a 50-year career.
 V265 · P8-378/380 passed. Proceed to P8-381–394 using existing press, creative rights and stock systems.
 
 V266 · P8-386 passed. Extend P8-385/389/390 through deliveries, licensed custody and proceeds.
+
+V267 · P8-385/389/390 passed for the existing workshop and local partner. P8-387 next, including stopped production and reservation custody.
