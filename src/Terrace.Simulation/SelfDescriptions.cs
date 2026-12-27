@@ -13,8 +13,32 @@ public sealed record PublicIntroduction(string Region, LocalIdentity Belonging, 
     public IReadOnlyList<CareerAim> Interests {get;init;}=[];
 }
 
+/// <summary>Individual evidence from a meeting the active organization can actually read.
+/// The group decision is separate from the member's earlier declaration.</summary>
+public sealed record MemberStatement(string Policy,DateOnly DeclaredOn,PolicyPosition Said,
+    DateOnly SettledOn,PolicyPosition Decision,EventId Minutes);
+
 public sealed partial class CampaignSimulator
 {
+    public IReadOnlyList<MemberStatement> DeclarationsOf(OrganizationId observer,CharacterId person)
+    {
+        if (!IsPlayerControlled(observer) || !GetOrganization(observer).Members.ContainsKey(person)) return [];
+        var result=new List<MemberStatement>();
+        var seen=new HashSet<string>();
+        for(int i=_world.PolicyDisputes.Count-1;i>=0;i--)
+        {
+            var item=_world.PolicyDisputes[i];
+            if (item.OrganizationId!=observer || item.Status!=PolicyDisputeStatus.Settled ||
+                item.SettledHistoryId is not { } record || item.SettledPosition is not { } decision ||
+                item.SettledOn is not { } day || seen.Contains(item.PolicyId) ||
+                item.DeclaredStances.FirstOrDefault(d=>d.CharacterId==person) is not { } declaration ||
+                HistoryTextFor(record,observer)==null) continue;
+            result.Add(new(item.PolicyId,declaration.DeclaredOn,declaration.Position,day,decision,record));
+            seen.Add(item.PolicyId);
+        }
+        return result;
+    }
+
     public PublicIntroduction IntroductionOf(CharacterId id)
     {
         _ = GetCharacter(id);

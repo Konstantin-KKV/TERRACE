@@ -257,6 +257,23 @@ public partial class MainScene
             }
             if (MemberIntroduction(person.Id) is { Length: >0 } spoken)
                 OverviewLabel(text,spoken,18,Burgundy).Name="member-introduction";
+            else
+                OverviewLabel(text,BiographyText("No public introduction","Нет открытых сведений о себе"),17,MutedInk).Name="member-unspecified";
+            foreach (var statement in _simulator.DeclarationsOf(group.Id,person.Id))
+            {
+                string Label(PolicyPosition position)=>position==PolicyPosition.Uncommitted
+                    ? BiographyText("Undecided","Пока не определился")
+                    : PolicyPositionTitle(statement.Policy,position,string.Empty);
+                Rule(text,RuleInk,1);
+                var title=PolicyTitle(statement.Policy,string.Empty);
+                BoldLabel(text,title,17,Ink);
+                OverviewLabel(text,MatchDate(statement.DeclaredOn)+BiographyText(" · member · "," · участник · ")+
+                    Label(statement.Said),17,Ink).Name="member-said-"+statement.Policy;
+                OverviewLabel(text,MatchDate(statement.SettledOn)+BiographyText(" · decision · "," · решение · ")+
+                    Label(statement.Decision),17,Burgundy).Name="member-rule-"+statement.Policy;
+                RoomLink(text,Ui("assembly-open-minutes"),()=>OpenArchiveRecord(statement.Minutes))
+                    .Name="member-minutes-"+statement.Policy;
+            }
             if (IndependentRole.Find(_world,group.Id,person.Id) is { } role)
             {
                 var days = role.Practice(_world);
