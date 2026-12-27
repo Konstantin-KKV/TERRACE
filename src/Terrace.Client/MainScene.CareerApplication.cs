@@ -72,6 +72,7 @@ public partial class MainScene
         share.Toggled+=SetPermission;
         const int max=(SupporterIdentity.MaximumTerm+2)*SupporterIdentity.MaximumEntries;
         var citizens=Entry(right,"citizenships",T("Citizenships","Гражданства"),max);
+        CitizenshipLines(right,"application-official",_world.CurrentDate,citizens.Text.Split(';'),citizens);
         var roots=Entry(right,"roots",T("Ancestry","Семейное происхождение"),max);
         var languages=Entry(right,"languages",T("Languages","Языки"),max);
         OverviewLabel(right,T("Separate entries with a semicolon.","Разделяйте значения точкой с запятой."),16,MutedInk);

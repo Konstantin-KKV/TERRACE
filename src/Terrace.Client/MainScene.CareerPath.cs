@@ -887,6 +887,7 @@ public partial class MainScene
             {
                 string Show(string[] values)=>values.Length==0?BiographyText("Unspecified","Не указано"):string.Join(", ",values);
                 OverviewLabel(note,BiographyText("Citizenships · ","Гражданства · ")+Show(leaf.Citizenships),18,Ink).Name="filed-citizenships";
+                CitizenshipLines(note,"filed-official",disclosure.Day,leaf.Citizenships);
                 OverviewLabel(note,BiographyText("Ancestry · ","Происхождение · ")+Show(leaf.Ancestries),18,Ink).Name="filed-ancestry";
             }
             if (disclosure.Description is { } details)

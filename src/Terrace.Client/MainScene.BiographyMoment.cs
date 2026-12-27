@@ -50,6 +50,7 @@ public partial class MainScene
         {
             OverviewLabel(body,LongDate(profile.Legal.Day),17,Burgundy);
             Row("papers",T("Citizenships","Гражданства"),string.Join(", ",filed.Citizenships));
+            CitizenshipLines(body,"biography-official",profile.Legal.Day,filed.Citizenships);
             Row("roots",T("Ancestry","Происхождение"),string.Join(", ",filed.Ancestries));
             if (filed.Citizenships.Length+filed.Ancestries.Length==0)
                 OverviewLabel(body,T("Citizenship and ancestry unspecified","Гражданство и происхождение не указаны"),17,Ink);
