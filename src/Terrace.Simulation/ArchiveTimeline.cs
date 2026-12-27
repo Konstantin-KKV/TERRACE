@@ -2,7 +2,7 @@ using Terrace.Core;
 
 namespace Terrace.Simulation;
 
-public enum TimelineDomain { Person, Group, Club, City, Fixture, Object }
+public enum TimelineDomain { Person, Group, Club, City, Fixture, Object, Country }
 public enum ArchiveObjectKind { Cloth, Souvenir, Ticket, Plate }
 public sealed record TimelineSubject(TimelineDomain Domain,Guid Id,string Name,
     DateOnly? Day=null,ArchiveObjectKind? Item=null);
@@ -53,9 +53,20 @@ public sealed partial class ArchiveTimeline
         var editors=world.FanzineIssues.Where(i=>i.EditorId!=null).ToDictionary(i=>i.HistoryId,i=>i.EditorId!.Value);
         var venues=world.CommunityEvents.ToDictionary(e=>e.Id.Value);
         var branches=world.RegionalBranches.ToDictionary(b=>b.FoundingHistoryId);
+        // Country means a documented jurisdiction, affiliated club or place.
+        // Never derive an address, citizenship or interest from a person's ID.
+        var jurisdictions=world.ClubTransitions.ToDictionary(t=>t.Id.Value,t=>t.CountryId);
+        var affiliations=world.Clubs.Keys.ToDictionary(key=>key,key=>world.CountryOf(key));
+        void Country(EventId id,CountryId key)
+        {
+            if(world.Countries.TryGetValue(key,out var country))
+                Link(id,new(TimelineDomain.Country,key.Value,country.Name));
+        }
         void City(EventId id,CityId city)
         {
-            if(world.Cities.TryGetValue(city,out var town)) Link(id,new(TimelineDomain.City,city.Value,town.Name));
+            if(!world.Cities.TryGetValue(city,out var town)) return;
+            Link(id,new(TimelineDomain.City,city.Value,town.Name));
+            Country(id,town.CountryId);
         }
         void Local(EventId id,string name)
         {
@@ -64,7 +75,9 @@ public sealed partial class ArchiveTimeline
         }
         void Club(EventId id,ClubId key)
         {
-            if(world.Clubs.TryGetValue(key,out var club)) Link(id,new(TimelineDomain.Club,key.Value,club.Name));
+            if(!world.Clubs.TryGetValue(key,out var club)) return;
+            Link(id,new(TimelineDomain.Club,key.Value,club.Name));
+            if(affiliations[key] is {} country) Country(id,country.Id);
         }
 
         foreach(var e in world.History)
@@ -75,6 +88,11 @@ public sealed partial class ArchiveTimeline
                 openShows.TryGetValue(e.RelatedEntityIds.ElementAtOrDefault(1),out var shown))
                 foreach(var picture in shown) Link(e.Id,picture);
             if(branches.TryGetValue(e.Id,out var branch)) Local(e.Id,branch.Locality);
+            if(world.PrintStay is {} stay && (e.Id==stay.Decision || e.Id==stay.Opening))
+            {
+                City(e.Id,PrintResidency.Port);
+                City(e.Id,DepotPlacement.Destination);
+            }
             foreach(var key in e.RelatedEntityIds)
             {
                 if(key==Guid.Empty) continue;
@@ -94,6 +112,8 @@ public sealed partial class ArchiveTimeline
                         Link(e.Id,new(TimelineDomain.Person,key,person.Name));
                 }
                 else if(world.Clubs.ContainsKey(new(key))) Club(e.Id,new(key));
+                else if(world.Countries.ContainsKey(new(key))) Country(e.Id,new(key));
+                else if(jurisdictions.TryGetValue(key,out var jurisdiction)) Country(e.Id,jurisdiction);
                 else if(world.Cities.ContainsKey(new(key))) City(e.Id,new(key));
                 else if(world.Venues.TryGetValue(new(key),out var ground)) City(e.Id,ground.CityId);
                 else if(fixtures.TryGetValue(key,out var match))

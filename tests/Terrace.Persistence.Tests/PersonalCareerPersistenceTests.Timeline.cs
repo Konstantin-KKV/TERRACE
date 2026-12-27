@@ -7,7 +7,52 @@ namespace Terrace.Persistence.Tests;
 public sealed partial class PersonalCareerPersistenceTests
 {
     [Fact]
-    public void Archive_timeline_keeps_four_contexts_and_scoped_access_after_loading()
+    public void Archive_country_filter_respects_both_parties_dates_and_private_records_after_reload()
+    {
+        var world=CivicPilot.Create(0,coast:CoastStart.Application);
+        var group=world.SelectedOrganizationId!.Value;
+        var sim=CampaignSimulator.ForLivePilot(world);
+        var trip=sim.ArrangeInternationalProgram(group,InternationalProgramKind.VisitAbroad);
+        sim.ConfirmMatchdayPlan(group,trip.FixtureId,MatchdayPlanCatalog.InternationalRail);
+        var transfer=sim.FollowClubTransition(group);
+        sim.AdvanceTo(transfer.TransferOn);
+        sim.FileExchangeLicence(Assert.Single(sim.ExchangeLicences(group)));
+        sim.AdvanceTo(new DateOnly(2026,10,8));
+        var stay=sim.HostPrintGuest(sim.PrintStayOffer(group)!);
+        sim.AdvanceTo(stay.ReviewOn());
+        var copy=CoastsLoad(world);
+        SavePriorities(copy,"country-desk");
+        var review=copy.CoastAgreements.Last();
+        var partner=trip.PartnerId!.Value;
+        var privateNote=new HistoricalEvent(new(copy.NextDeterministicGuid()),copy.CurrentDate,"PrivateNote",
+            "A private reminder",[review.Partner.Value]){RestrictedTo=[partner]};
+        copy.History.Add(privateNote);
+        var personal=new HistoricalEvent(new(copy.NextDeterministicGuid()),copy.CurrentDate,"PrivateNote",
+            "Norhaven and Russia",[PrintResidency.Guest.Value]){RestrictedTo=[group]};
+        copy.History.Add(personal);
+        var index=CampaignSimulator.ForLivePilot(copy).Timeline(group);
+        var home=Assert.Single(index.Subjects,s=>s.Domain==TimelineDomain.Country && s.Id==review.Origin.Value);
+        var away=Assert.Single(index.Subjects,s=>s.Domain==TimelineDomain.Country && s.Id==review.Partner.Value);
+        Assert.True(index.Matches(review.OriginMandate,home));
+        Assert.False(index.Matches(review.OriginMandate,away));
+        Assert.True(index.Matches(review.PartnerMandate,away));
+        Assert.False(index.Matches(review.PartnerMandate,home));
+        foreach(var link in new[]{review.Record,stay.Opening,stay.Crossing,copy.PrintStay!.Decision!.Value})
+        {
+            Assert.True(index.Matches(link,home));
+            Assert.True(index.Matches(link,away));
+            Assert.Equal(2,index.Context(link).Count(s=>s.Domain==TimelineDomain.Country));
+        }
+        var file=copy.ClubTransitions.Single().Federation!;
+        Assert.True(index.Matches(file.SubmissionId,home));
+        Assert.False(index.Matches(file.ClearanceId!.Value,away));
+        Assert.Empty(index.Context(privateNote.Id));
+        Assert.DoesNotContain(index.Context(personal.Id),s=>s.Domain==TimelineDomain.Country);
+        Assert.True(CampaignSimulator.ForLivePilot(copy).Timeline(partner).Matches(privateNote.Id,away));
+    }
+
+    [Fact]
+    public void Archive_timeline_keeps_five_contexts_and_scoped_access_after_loading()
     {
         var world=AnniversaryDesk(false);
         var sim=CampaignSimulator.ForLivePilot(world);
@@ -23,7 +68,9 @@ public sealed partial class PersonalCareerPersistenceTests
         var archive=sim.Timeline(id);
         var report=world.History.Single(e=>e.Type==AnniversaryEdition.Shown);
         var linked=archive.Context(report.Id).ToArray();
-        Assert.Equal(4,linked.Length);
+        Assert.Equal(5,linked.Length);
+        Assert.Equal(4,linked.Count(s=>s.Domain!=TimelineDomain.Country));
+        Assert.Contains(linked,s=>s.Domain==TimelineDomain.Country && s.Id==PilotWorldGeography.DomesticCountry.Value);
         Assert.Contains(linked,s=>s.Domain==TimelineDomain.Person && s.Id==night.Organizer.Value);
         Assert.Contains(linked,s=>s.Domain==TimelineDomain.Group && s.Id==id.Value);
         Assert.Contains(linked,s=>s.Domain==TimelineDomain.Club && s.Id==world.Organizations[id].ClubId.Value);

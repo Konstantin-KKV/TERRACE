@@ -24,6 +24,7 @@ public partial class MainScene
         TimelineDomain.Person=>BiographyText("Person","Человек"),
         TimelineDomain.Group=>BiographyText("Group","Группа"),
         TimelineDomain.Club=>BiographyText("Club","Клуб"),
+        TimelineDomain.Country=>BiographyText("Country","Страна"),
         TimelineDomain.Fixture=>BiographyText("Fixture","Матч"),
         TimelineDomain.Object=>BiographyText("Object","Предмет"),
         _=>BiographyText("City","Город")
@@ -32,6 +33,7 @@ public partial class MainScene
     private string TimelineName(TimelineSubject subject)
     {
         if(subject.Domain==TimelineDomain.City) return AtlasCityLabel(subject.Name);
+        if(subject.Domain==TimelineDomain.Country) return PassportCountry(subject.Name);
         if(subject.Day is not { } day) return subject.Name;
         var name=subject.Item switch
         {
@@ -294,7 +296,7 @@ public partial class MainScene
         if(_chronicleFocus.Subject is {Domain:TimelineDomain.Object} item &&
             _chronicle.Matches(entry,item) && _simulator.IsPlayerControlled(GetSelectedOrganization().Id))
             _chronicleObject.Visible=true;
-        var links=_chronicle.Context(entry).OrderBy(s=>s.Domain).ThenBy(TimelineName)
+        var links=_chronicle.Context(entry).OrderByDescending(s=>s==_chronicleFocus.Subject).ThenBy(s=>s.Domain).ThenBy(TimelineName)
             .Select(s=>TimelineHeading(s.Domain)+" · "+TimelineName(s)).ToArray();
         if(links.Length==0) return;
         _chronicleLinks.Text=string.Join("    /    ",links.Take(6))+(links.Length>6 ? "   +"+(links.Length-6) : "");
