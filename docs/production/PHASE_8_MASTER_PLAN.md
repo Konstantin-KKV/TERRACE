@@ -929,3 +929,5 @@ V290 · P8-073, 075–076, 086 and 088 map the active invitation, omission and l
 V291 · P8-081, 082, 084. Original people and seats govern the five editable starts. Reuse the same history through breaks, mentorship and other changes of role.
 
 V292 · P8-089, 090. Keep the actual pupil and the actual officeholder through a break. Compare the next shift with a solo control.
+
+V293 · P8-083. Reuse the parent consent and local recruitment process for a personal application. Preserve special regional mandates.

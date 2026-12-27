@@ -985,3 +985,7 @@ The registers have 169 implemented (104 scoped passes and 65 to recheck), 558 pa
 ## Through 53442c0
 
 427 implemented (403 scoped passes and 24 to recheck), 362 partial and one blocked. Next, connect personal founding to existing voting, relationships and transfers.
+
+## Through 3550b4b
+
+427 implemented (403 scoped passes and 24 to recheck), 362 partial and one blocked. P8-083 has a verified personal founding path. Next, complete the reasons and follow-up for leaving.

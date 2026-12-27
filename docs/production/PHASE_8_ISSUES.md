@@ -279,3 +279,4 @@ One fictional pilot has a fully signed cultural and civic print comparison. Othe
 - V290 varies the private assessment and contact objection in isolated controls. Knowledge from rumors and a complete civilian schedule for every distant actor remain separate.
 - V291 covers the live pilot. Do not equate opening role with current status or infer a new group when no one qualifies.
 - V292 joint shifts need a recent voluntary return, a prior portfolio lesson and a willing local learner. Other duties and later returns use the original path.
+- V293. Personal branch formation covers the regular pilot site. The three hours, fee of six and 90-day service window need broader balance testing.

@@ -944,3 +944,7 @@ Choose a supporter route. Check the actual person, group, known contacts and pro
 ### First day back
 
 Teach from a ticket or two weeks of service during a break. Return after at least a week. Compare the workshop choices before taking a shift. Check hours, fatigue, the current leader and the saved record. Repeat after already meeting the pupil that day.
+
+### Petition a parent group
+
+Choose Vera. Ask Aida to vouch for the application. After admission, work a shift. On the next day open Local branch and compare obligations. Check which wallet was charged, who leads and what happened to the parent roster after reloading.
