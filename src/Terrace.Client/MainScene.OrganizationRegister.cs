@@ -80,6 +80,26 @@ public partial class MainScene
                 FieldLine(terms, BiographyText("Home", "Место"), AtlasCityLabel(group.Locality ?? club.City));
                 if (!string.IsNullOrEmpty(group.Seat)) FieldLine(terms, BiographyText("Meeting place", "Место встреч"), MeetingPlaceText(group.Seat));
                 if (group.LeaderId is { } leader) FieldLine(terms, BiographyText("Holds office", "Руководитель"), CharacterName(leader));
+                if(_simulator.LatestVacancyBallot(group.Id) is { } handover)
+                {
+                    var former=CharacterName(handover.Predecessor);
+                    var count=handover.Candidates.Length;
+                    var record=BiographyText($"Previous leader · {former}   /   {count} candidates",
+                        $"Предыдущий руководитель · {former}   /   Кандидатов {count}");
+                    var total=handover.Result.Governance==GovernanceKind.SingleLeader
+                        ? BiographyText($"Weighted votes · {handover.Support} of {handover.Cast}",
+                            $"С учётом веса голосов · {handover.Support} из {handover.Cast}")
+                        : BiographyText($"Votes for · {handover.Support} of {handover.Cast}",
+                            $"Голосов за · {handover.Support} из {handover.Cast}");
+                    if(handover.Candidates.Any(candidate=>candidate!=handover.Result.LeaderId &&
+                        handover.Result.Ballots.Where(b=>b.ChoiceId==candidate).Sum(b=>b.Weight)==handover.Support))
+                        total+=BiographyText(" · tied vote"," · поровну");
+                    var label=OverviewLabel(terms,record+"\n"+MatchDate(handover.Result.ConcludedOn)+"   /   "+total,17,Ink);
+                    label.Name="office-handover";
+                    label.TooltipText=string.Join("\n",handover.Candidates.Select(candidate=>
+                        CharacterName(candidate)+"   /   "+handover.Result.Ballots.Where(b=>b.ChoiceId==candidate).Sum(b=>b.Weight)));
+                    label.MouseFilter=Control.MouseFilterEnum.Pass;
+                }
                 Rule(terms, RuleInk, 1);
                 foreach (var principle in group.Principles)
                 {

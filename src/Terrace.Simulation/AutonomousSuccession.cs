@@ -143,6 +143,54 @@ public sealed partial class CampaignSimulator
             && h.RelatedEntityIds.Contains(group.Id.Value) && h.RelatedEntityIds.Contains(leader.Value))
         && IntroducedByLeader(group, next);
 
+    // A scheduled handover never borrows the player's consent or the time
+    // of a member already promised to a workshop, a visitor or a local group.
+    private bool FreeToTakeOffice(CharacterId id,DateOnly date) =>
+        GetCharacter(id).Age(date)>=18 && !_world.CourtDuty(id,date) && !_world.SectionDuty(id,date) &&
+        _world.Career?.Commitments.Any(m=>m.On==date && m.Counterpart==id)!=true &&
+        !(date.Day==8 && EvidenceOf(CityOuting.Notice).Any(h=>date.DayNumber-h.Date.DayNumber==7 &&
+            h.RelatedEntityIds.Skip(2).Contains(id.Value)));
+
+    private CharacterId[] Shortlist(Organization group,CharacterId? leader,DateOnly date) =>
+        EventSuccessors(group,leader).Where(id=>
+            group.Members[id] is MembershipStatus.ActiveMember or MembershipStatus.Organizer &&
+            GetCharacter(id).Age(date)<RetirementCrisisAge && FreeToTakeOffice(id,date)).Take(3).ToArray();
+
+    // Resolve the original vacancy event exactly once. Only an autonomous
+    // scheduled retirement with competing qualified candidates needs a poll.
+    private bool ContestRetirement(Organization vacant,TriggeredEvent trigger)
+    {
+        if(!_autonomousSuccession || trigger.DefinitionId!=LeadershipCrisisDefinition || vacant.LeaderId!=null ||
+           IsPlayerControlled(vacant.Id) || LeadershipReviewBlockedReason(vacant)!=null) return false;
+        var day=_world.CurrentDate;
+        if(!_world.History.Any(h=>h.Id==trigger.TriggeringHistoryId && h.Type=="LeadershipVacancyDetected" &&
+            h.Date==day && h.RelatedEntityIds.Contains(vacant.Id.Value))) return false;
+        var source=_world.History.LastOrDefault(h=>h.Type=="NpcLeaderSteppedBack" && h.Date==day &&
+            h.RelatedEntityIds.Contains(vacant.Id.Value));
+        if(source==null) return false;
+        var outgoing=new CharacterId(source.RelatedEntityIds.First());
+        var step=source.Id;
+        var shortlist=Shortlist(vacant,null,day);
+        if(shortlist.Length<2) return false;
+        // The extra reference distinguishes this opening from an ordinary
+        // review in an old campaign, even if the ballot receipt goes missing.
+        OpenLeadership(vacant,LeadershipDecisionCause.CalledByOrganization,null,
+            $"{Name(outgoing)} stepped back. The group has {shortlist.Length} available successors.",step);
+        var decision=Vote(vacant,shortlist);
+        _world.History.Add(new VacancyBallot(outgoing,shortlist,decision).Seal(step));
+        return true;
+    }
+
+    public VacancyBallot? LatestVacancyBallot(OrganizationId group)
+    {
+        if(!IsPlayerControlled(group)) return null;
+        var latest=_world.LeadershipDecisions.LastOrDefault(d=>d.OrganizationId==group && d.Outcome!=null);
+        if(latest==null || latest.Outcome!.LeaderId!=GetOrganization(group).LeaderId) return null;
+        var row=_world.History.LastOrDefault(h=>h.Type==VacancyBallot.Evidence &&
+            h.RelatedEntityIds.ElementAt(1)==latest.Id.Value);
+        return row==null?null:VacancyBallot.Read(row,latest);
+    }
+
     /// <summary>Step back if the normal vacancy process already has a prepared member first in line.</summary>
     private bool TryStepBackNpcLeader(Organization organization, Character leader, DateOnly date)
     {
@@ -161,6 +209,11 @@ public sealed partial class CampaignSimulator
             || !SupportedIntakeSeasons().Any(entry => entry.Season.Participants.Contains(organization.ClubId)))
             return false;
 
+        var eligible=EventSuccessors(organization,leader.Id);
+        if(!FreeToTakeOffice(eligible[0],date)) return false;
+        var shortlist=Shortlist(organization,leader.Id,date);
+        if(shortlist.Length>1 && (IsPlayerControlled(organization.Id) || LeadershipReviewBlockedReason(organization)!=null))
+            return false;
         _world.Characters[leader.Id] = leader with { SteppedBackOn = date };
         RecordInternal(organization, "NpcLeaderSteppedBack",
             $"{leader.Name} stepped back from leading {organization.Name} and stays on as a veteran.",

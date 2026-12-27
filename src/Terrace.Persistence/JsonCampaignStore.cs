@@ -1059,6 +1059,7 @@ public sealed partial class JsonCampaignStore
         ValidateRepairs(world,snapshot.FormatVersion);
         ValidateWitnessPages(world,snapshot.FormatVersion);
         ValidateWitnessFolios(world,snapshot.FormatVersion);
+        ValidateVacancyBallots(world);
         ValidateCityOutings(world,snapshot.FormatVersion);
         ValidateIntroductions(world,snapshot.FormatVersion);
         ValidateDepartures(world,snapshot.FormatVersion);

@@ -1071,7 +1071,8 @@ public sealed partial class CampaignSimulator
                 break;
             case EventEffectKind.LeadershipSuccession:
                 // Availability was checked before any mutation, so an eligible candidate exists.
-                AppointLeader(organization, EventSuccessors(organization, organization.LeaderId)[0]);
+                if(!ContestRetirement(organization,triggered))
+                    AppointLeader(organization, EventSuccessors(organization, organization.LeaderId)[0]);
                 break;
             case EventEffectKind.CounterpartRelationship or EventEffectKind.AdvanceFunds:
                 break; // applied by ApplyCounterpartEffect once the resolution record exists

@@ -1120,12 +1120,13 @@ public sealed partial class CampaignSimulator
                 : $"{organization.Name} opened a decision on who should fill its vacant leadership.");
     }
 
-    private LeadershipDecision OpenLeadership(Organization organization, LeadershipDecisionCause cause, CharacterId? challenger, string description)
+    private LeadershipDecision OpenLeadership(Organization organization, LeadershipDecisionCause cause, CharacterId? challenger, string description, EventId? retirement=null)
     {
         var id = new LeadershipDecisionId(_world.NextDeterministicGuid());
         var related = new List<Guid> { id.Value, organization.Id.Value };
         if (organization.LeaderId is { } leaderId) related.Add(leaderId.Value);
         if (challenger is { } named) related.Add(named.Value);
+        if(retirement is { } vacancy) related.Add(vacancy.Value);
         var history = RecordInternal(organization, "LeadershipDecisionOpened",
             $"{description} {GovernancePolicy.Deciders(organization.Governance, organization.LeaderId is not null)}", null, related.ToArray());
         var decision = new LeadershipDecision(id, organization.Id, _world.CurrentDate, cause, history.Id)
