@@ -6,7 +6,7 @@ func ensure_press() -> bool:
     if mast==null or not mast.is_visible_in_tree():
         if not await click("read-reporting",true):return false
         mast = current_scene.find_child("print-heading",true,false) as Label
-    return check(mast!=null and mast.text==choose("My own zine","Свой фанзин"),"Missing localized print desk")
+    return check(mast!=null and mast.text==choose("Zines and match goods","Фанзины и товары к матчу"),"Missing localized print desk")
 
 func choose_quote(key: String, value: int) -> bool:
     var menu := current_scene.find_child(key,true,false) as OptionButton
@@ -26,12 +26,31 @@ func run() -> void:
     var express := OS.get_cmdline_user_args().has("--express")
     var pooled := OS.get_cmdline_user_args().has("--co-op")
     var supplier := 1 if express else 2 if pooled else 0
+    var line := 0
+    var names := ["",choose("Print shop","Печатня"),choose("Memorabilia","Сувениры"),choose("Photo studio","Фотостудия"),choose("Merch","Лавка")]
+    for option in ["--sheet","--stub","--studio","--merch"]:
+        if OS.get_cmdline_user_args().has(option):
+            line = ["","--sheet","--stub","--studio","--merch"].find(option)
+    var station := OS.get_cmdline_user_args().has("--station")
     var large := OS.get_cmdline_user_args().has("--overstock")
     if not check(change_scene_to_file("res://StartScene.tscn")==OK,"Start scene unavailable"):return
     await scene_changed
     await process_frame
     if not await click(choose("New campaign","Новая кампания")):return
     if not await click("nav-matchday",true) or not await click("matchday-book-on-ticket-home-banner",true):return
+    if line==3:
+        if not await click(choose("Bookings, partners and designs for any fixture","Бронь, партнёры и эскизы по матчам"),false,true):return
+        var partner := current_scene.find_child("matchday-display-partner-picker",true,false) as OptionButton
+        partner.select(0)
+        partner.item_selected.emit(0)
+        var picker := current_scene.find_child("matchday-layout-picker",true,false) as OptionButton
+        for i in picker.item_count:
+            if str(picker.get_item_metadata(i))=="card-stripes":
+                picker.select(i)
+                picker.item_selected.emit(i)
+                break
+        await process_frame
+        if not await click("matchday-choreography-commit",true):return
     if not await click("campaign-career-mode",true):return
     var candidates := current_scene.find_child("career-candidate",true,false) as OptionButton
     for i in candidates.item_count:
@@ -43,12 +62,21 @@ func run() -> void:
     if not await click("read-reporting",true) or not await click("press-next",true):return
     if not await click("trip-HomeTicket",true) or not await click(choose("To next fixture","К матчу")):return
     if not await click("read-reporting",true):return
+    if line==3 and not await click("photo-develop",true):return
     if not await write_note(choose("Our row stayed until the lights went out.","Наш ряд остался, пока не погас свет.")):return
     if not await click("press-draft",true) or not await click("press-publish",true):return
-    if not await click("press-share",true):return
+    if not await click("press-share-photo" if line==3 else "press-share",true):return
     var now := find_button("print-order",true)
     if not check(now!=null and now.disabled,"Sold an issue before overnight reader mail"):return
     if not await click(choose("+1 day","+1 день")) or not await ensure_press():return
+    var options := current_scene.find_child("print-business",true,false) as OptionButton
+    if not check(options!=null and options.is_item_disabled(3)==(line!=3),"Private photo rights missing"):return
+    if line!=0:
+        if not await choose_quote("print-business",line):return
+        if not await choose_quote("print-site",1 if station else 0):return
+        if not station or line==3 or line==4:
+            if not await choose_quote("print-quantity",40):return
+            if not check(find_button("print-order",true).disabled,"Overran shop capacity"):return
     if not await choose_quote("print-supplier",supplier):return
     if express:
         if not await choose_quote("print-quantity",40):return
@@ -57,7 +85,12 @@ func run() -> void:
     if not await capture("01-print-quote.png") or not await click("print-order",true):return
     var initial := await read_pointer_save()
     var issue: Array = initial.PersonalCareer.Press.Publication
-    if not check(int(initial.FormatVersion)==(62 if supplier==0 else 66) and
+    if line!=0:
+        var batch: Dictionary = issue[0].Trade
+        if not check(batch.Plan.Line==line-1 and batch.Plan.Site==(1 if station else 0) and
+                batch.Equipment>0 and batch.Materials>0 and (batch.Rent>0)==station and
+                batch.Owner==initial.PersonalCareer.CharacterId,"Trade owner, terms or finances changed"):return
+    if not check(int(initial.FormatVersion)==(196 if line!=0 else 62 if supplier==0 else 66) and
         (issue[0].get("Contract")==null if supplier==0 else int(issue[0].Contract.Supplier)==supplier),
         "Wrong printer or version"):return
     if not check(issue.size()==1 and int(issue[0].Quantity)==(40 if large else 8) and int(issue[0].Readers)==1 and
@@ -66,7 +99,9 @@ func run() -> void:
     var receipt := current_scene.find_child("print-supplier-receipt",true,false) as Label
     var title := [choose("Local copy shop","Копицентр у дома"),choose("Express","Срочная печать"),choose("Print co-op","Кооператив")]
     if not check(receipt!=null and receipt.text.begins_with(title[supplier]),"Lost the supplier on reload"):return
-    for i in (1 if express else 5 if pooled else 4 if large else 2):
+    if line!=0 and not check(text_visible(names[line]),"Missing shop on reload"):return
+    var delay := int(issue[0].Trade.ExtraDays) if line!=0 else 0
+    for i in range(delay+(1 if express else 5 if pooled else 4 if large else 2)):
         if not await click(choose("+1 day","+1 день")):return
     if not await ensure_press() or not await capture("02-delivery.png"):return
     if pooled and not large:
@@ -75,6 +110,8 @@ func run() -> void:
         if not check(opening.Sold==4 and opening.Stock==4 and opening.Revenue==12 and opening.Due=="2026-07-22" and
                 find_button("print-draw",true)==null, "Co-op first sale lost stock or made unsettled proceeds available"):return
         if not await click("campaign-load-command",true) or not await ensure_press():return
+    if line!=0 and find_button("print-draw",true)==null:
+        if not await click("campaign-advance-week",true) or not await ensure_press():return
     if large or pooled:
         if large and not await click("print-discount",true):return
         if not await click("campaign-advance-week",true) or not await ensure_press():return
@@ -86,7 +123,11 @@ func run() -> void:
     for row in ledger:
         sales+=int(row.Sold)
         earnings+=float(row.Revenue)
-    if not check(ledger.size()==(4 if large else 3 if pooled else 2) and ledger[-1].Stock==0 and ledger[-1].get("Due")==null and
+    if line!=0:
+        if not check(ledger.size()>=2 and ledger.size()<=3 and ledger[-1].Stock==0 and ledger[-1].get("Due")==null and
+                ledger[-1].Trade==issue[0].Trade and sales+int(ledger[-1].Discarded)==8 and
+                earnings==sales*3 and ledger[-1].Till==earnings,"Unreconciled shop"):return
+    elif not check(ledger.size()==(4 if large else 3 if pooled else 2) and ledger[-1].Stock==0 and ledger[-1].get("Due")==null and
             sales+int(ledger[-1].Discarded)==int(issue[0].Quantity) and
             (earnings<float(issue[0].Expense) if large else
                 (ledger[-1].Action==3 and earnings==sales*3 and ledger[-1].Till==earnings) if pooled else earnings>float(issue[0].Expense)), "Implausible sales or stock"):return
@@ -107,7 +148,7 @@ func run() -> void:
     var list := current_scene.find_child("career-path-events",true,false) as ItemList
     var receipts := 0
     for i in list.item_count:
-        if not list.get_item_text(i).contains(choose("My zine","Мой фанзин")):continue
+        if not list.get_item_text(i).contains(names[line] if line!=0 else choose("My zine","Мой фанзин")):continue
         receipts+=1
         if list.get_item_text(i).contains(choose("Printer paid","Типография оплачена")):
             list.select(i)
@@ -120,6 +161,6 @@ func run() -> void:
     if not await click("career-source-return",true) or not await capture("05-history.png"):return
     if not await click("career-source-reporting",true) or not await ensure_press():return
     if not check(text_visible(choose("Our row stayed","Наш ряд остался")),"The original report could not be found"):return
-    print("GODOT INDEPENDENT PRINT PASS ", choose("EN","RU"), " ",root.size, " · supplier ",title[supplier]," · sold ",sales,
+    print("GODOT INDEPENDENT PRINT PASS ", choose("EN","RU"), " ",root.size, " · line ",line," · station ",station," · supplier ",title[supplier]," · sold ",sales,
         " · recycled ",ledger[-1].Discarded," · expense ",issue[0].Expense," · revenue ",earnings," · transfers ",transfers.size())
     root.close_requested.emit()

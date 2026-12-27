@@ -2373,7 +2373,7 @@ public partial class MainScene
         {
             var transfer = entry.Payment(career);
             if (transfer != null) linked.Add(transfer.Id);
-            lines.Add((entry.Day, BiographyText("My zine · ", "Мой фанзин · ") + PrintActionName(entry.Action),
+            lines.Add((entry.Day, PrintEventName(entry),
                 entry.Hours, transfer?.Amount, entry.Discarded > 0));
         }
         foreach (var payment in payments.Where(item => !linked.Contains(item.Id)))
@@ -2434,7 +2434,7 @@ public partial class MainScene
         foreach (var duty in (career.Duties ?? []).Where(item => item.Day == day))
             yield return (duty.Hours, DutyLabel(duty.Kind));
         foreach (var printTask in (career.Press?.Publication ?? []).Where(e => e.Day == day && e.Hours > 0))
-            yield return (printTask.Hours, BiographyText("My zine · ", "Мой фанзин · ") + PrintActionName(printTask.Action));
+            yield return (printTask.Hours, PrintEventName(printTask));
         foreach (var reply in (career.Responses??[]).Where(r=>r.Copy!=null && r.Day==day))
             yield return (1,ResponseTitle(reply));
         foreach (var item in career.Press?.Reports ?? [])
@@ -2801,7 +2801,7 @@ public partial class MainScene
             OralLeaf.SlipsFee => BiographyText("Separate reading slips","Два листка для чтений"),
             OralLeaf.Fee => BiographyText("Second interview copy","Второй экземпляр интервью"),
             CityVisit.Fee => BiographyText("City session","Встреча в городе"),
-            IndependentPublication.TransferLabel => BiographyText("Independent zine", "Независимый фанзин"),
+            IndependentPublication.TransferLabel => BiographyText("Independent print business", "Личная печатня"),
             PressBook.FeeCategory => BiographyText("Reporting fee", "Гонорар за репортаж"),
             MemberContribution.Category => BiographyText(label, "Членские взносы"),
             PersonalCareer.CoverCategory => BiographyText(label, "Помощь по дому"),

@@ -92,7 +92,7 @@ public partial class MainScene
             else if (reports.TryGetValue(id,out var article))
                 entries.Add(new(record, StoryKind.Matches, PressAction(record.Type) + " · " + PaperName(article.Desk), Report: article));
             else if (printed.TryGetValue(id,out var movement))
-                entries.Add(new(record, StoryKind.Life, BiographyText("My zine · ", "Мой фанзин · ") + PrintActionName(movement.Action),
+                entries.Add(new(record, StoryKind.Life, PrintEventName(movement),
                     Report: byMatch[movement.Fixture]));
             else if (awayDays.TryGetValue(id, out var awayDay))
                 entries.Add(new(record, awayDay.Group.HasValue ? StoryKind.Matches : StoryKind.Life,
@@ -639,7 +639,8 @@ public partial class MainScene
                 {
                     OverviewLabel(note,PrintReceipt(print),19,Ink);
                     if (print.Series != null) PrintSeriesProof(note,print.Series,"print-series-source");
-                    PrintLine(note,BiographyText("Publication till","Касса издания"),Money(print.Till));
+                    if (print.Trade is { } work) OverviewLabel(note,TradeTerms(work,entry.Report),17,Ink);
+                    PrintLine(note,BiographyText("Business till","Касса дела"),Money(print.Till));
                 }
                 OverviewLabel(note, entry.Report.Copy,19,Ink);
                 Link("reporting","Open the original","Открыть оригинал");

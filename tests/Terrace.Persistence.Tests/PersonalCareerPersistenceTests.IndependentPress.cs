@@ -342,13 +342,20 @@ public sealed partial class PersonalCareerPersistenceTests
     [InlineData(99, 8, 3)]
     [InlineData(99, 20, 2)]
     [InlineData(99, 40, 4)]
+    [InlineData(2026, 8, 3, PrintSupplier.CopyShop, PrintTrade.Handbill, TradePremises.Home)]
+    [InlineData(2026, 8, 3, PrintSupplier.CopyShop, PrintTrade.Sticker, TradePremises.Station)]
+    [InlineData(2026, 8, 3, PrintSupplier.CopyShop, PrintTrade.Souvenir, TradePremises.Home)]
+    [InlineData(99, 8, 3, PrintSupplier.CopyShop, PrintTrade.Sticker, TradePremises.Home)]
+    [InlineData(99, 20, 4, PrintSupplier.CopyShop, PrintTrade.Sticker, TradePremises.Home)]
+    [InlineData(99, 8, 3, PrintSupplier.CopyShop, PrintTrade.Souvenir, TradePremises.Station)]
     public void IndependentPressFiveSeasonEconomicsFollowOnlyAttendedAndPublishedMatches(int seed, int run, int price,
-        PrintSupplier supplier = PrintSupplier.CopyShop)
+        PrintSupplier supplier = PrintSupplier.CopyShop, PrintTrade? line = null, TradePremises site = TradePremises.Home)
     {
         var world = CampaignFactory.CreateNewCampaign(seed);
         var sim = CampaignSimulator.ForLivePilot(world);
         sim.BeginPersonalCareer(Nikita);
         sim.ChangePersonalEmployment(PersonalEmployment.FullTime);
+        var trade = line.HasValue ? new TradePlan(line.Value,site) : null;
         var end = world.CurrentDate.AddYears(5);
         var filed = 0;
         var cashShortfalls = 0;
@@ -372,15 +379,15 @@ public sealed partial class PersonalCareerPersistenceTests
             sim.PublishDispatch(next.Id);
             sim.ShareDispatch(next.Id);
             sim.AdvanceTo(world.CurrentDate.AddDays(1));
-            var quote = sim.QuotePublication(next.Id,run,price,supplier);
+            var quote = sim.QuotePublication(next.Id,run,price,supplier,trade:trade);
             if (quote.Block == PrintBlock.Funds)
             {
                 cashShortfalls++;
-                Assert.Throws<InvalidOperationException>(() => sim.OrderPublication(next.Id,run,price,supplier));
+                Assert.Throws<InvalidOperationException>(() => sim.OrderPublication(next.Id,run,price,supplier,trade:trade));
             }
             if (quote.Block != null) continue;
             if (quote.Required < quote.Cost) carried++;
-            sim.OrderPublication(next.Id,run,price,supplier);
+            sim.OrderPublication(next.Id,run,price,supplier,trade:trade);
         }
         var entries = world.Career!.Press!.Publication!;
         var costs = entries.Sum(e => e.Expense);
@@ -398,7 +405,19 @@ public sealed partial class PersonalCareerPersistenceTests
         var wages = world.Transactions.Where(t => t.Category=="Personal: Weekly pay").Sum(t => t.Amount);
         Assert.True(sales-costs < wages/4);
         Assert.Contains(orders,s => s.RecentSales > 0);
-        Assert.Contains(entries,s => s.Discarded > 0);
+        if (trade == null || run > 8) Assert.Contains(entries,s => s.Discarded > 0);
+        if (trade != null)
+        {
+            Assert.True(orders[0].Trade!.Equipment > 0);
+            Assert.All(orders.Skip(1),order => Assert.Equal(0m,order.Trade!.Equipment));
+            Assert.All(orders,order =>
+            {
+                Assert.Equal(trade,order.Trade!.Plan);
+                Assert.Equal(site==TradePremises.Station,order.Trade!.Rent>0);
+            });
+            Assert.All(entries,entry=>Assert.InRange(entry.Reputation,0,4));
+            if (run==20) Assert.True(costs > sales);
+        }
         if (run == 8 && supplier == PrintSupplier.CopyShop) Assert.True(sales > costs && carried > 0);
         var repeat = orders.Count(o => o.Contract?.PriorDelivery != null);
         if (supplier != PrintSupplier.CopyShop)
@@ -414,7 +433,7 @@ public sealed partial class PersonalCareerPersistenceTests
             }
             Assert.True(repeat < orders.Length - 1);
         }
-        Console.WriteLine($"PRINT_5Y supplier={supplier} repeat={repeat} seed={seed} qty={run} price={price} paid={filed} orders={orders.Length} shortfalls={cashShortfalls} reinvested={carried} cost={costs} revenue={sales} net={sales-costs} sales={entries.Sum(e => e.Sold)} recycled={entries.Sum(e => e.Discarded)} wages={wages}");
+        Console.WriteLine($"PRINT_5Y supplier={supplier} repeat={repeat} seed={seed} qty={run} price={price} paid={filed} orders={orders.Length} shortfalls={cashShortfalls} reinvested={carried} cost={costs} revenue={sales} net={sales-costs} sales={entries.Sum(e => e.Sold)} recycled={entries.Sum(e => e.Discarded)} wages={wages} line={line} site={site}");
         WithSave(path =>
         {
             var store = new JsonCampaignStore();

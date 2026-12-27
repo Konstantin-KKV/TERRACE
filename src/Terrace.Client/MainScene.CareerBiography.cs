@@ -593,7 +593,7 @@ public partial class MainScene
         if (record.Type == "CareerCommitment" && career.CityVisits?.Find(v => v.Meeting == record.Id) is { } visit)
             return VisitTitle(visit);
         if (record.Type == IndependentPublication.RecordType && career.Press?.Publication?.Find(e => e.Id == record.Id) is { } sale)
-            return PrintReceipt(sale);
+            return (sale.Trade is { } business ? TradeName(business.Plan.Line) + " · " : "") + PrintReceipt(sale);
         if (PressBook.IsRecord(record.Type) && career.Press?.Reports.Find(r => r.RecordIds().Contains(record.Id)) is { } report)
             return PressAction(record.Type) + " · " + PaperName(report.Desk) + " · " + report.Match;
         if (career.AwayDays?.FirstOrDefault(d => d.Decision == record.Id || d.Outcome == record.Id) is { } away)

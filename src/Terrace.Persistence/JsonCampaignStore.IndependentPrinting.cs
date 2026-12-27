@@ -29,12 +29,14 @@ public sealed partial class JsonCampaignStore
         var records = world.History.Where(h => h.Type == IndependentPublication.RecordType).ToArray();
         if (world.Career is not { Press.Publication: { } journal } career)
         {
-            if (version is StandPressVersion or SeriesVersion or PublicationFormatVersion or PrintSupplierFormatVersion or JointCoverFormatVersion || movements.Length != 0 || records.Length != 0)
+            if (version is PrintTradeVersion or StandPressVersion or SeriesVersion or PublicationFormatVersion or PrintSupplierFormatVersion or JointCoverFormatVersion || movements.Length != 0 || records.Length != 0)
                 throw new InvalidDataException("A publication must have an owner and ledger.");
             return;
         }
         if (version < PublicationFormatVersion || journal.Count == 0 || records.Length != journal.Count)
             throw new InvalidDataException("Missing publication receipts or incompatible version.");
+        if (journal.Any(e => e?.Trade != null) ? version < PrintTradeVersion : version == PrintTradeVersion)
+            throw new InvalidDataException("A trade order requires a compatible journal.");
         if (journal.Any(e => e?.Series != null) ? version < SeriesVersion : version == SeriesVersion)
             throw new InvalidDataException("Missing periodical or incompatible format.");
         if (journal.Any(e => e?.Contract?.Supplier == PrintSupplier.StandPress)
@@ -59,7 +61,8 @@ public sealed partial class JsonCampaignStore
             {
                 expected = IndependentPublication.Next(world,career,verified,report,row.Day,row.Action,row.Quantity,row.Price,
                     row.Contract?.Supplier ?? PrintSupplier.CopyShop,row.Action==PrintAction.Order && row.Cover!=null,
-                    row.Action==PrintAction.Order ? row.Series?.Plan : null);
+                    row.Action==PrintAction.Order ? row.Series?.Plan : null,
+                    row.Action==PrintAction.Order ? row.Trade?.Plan : null);
             }
             catch (Exception ex) when (ex is InvalidOperationException or ArgumentOutOfRangeException)
             {
