@@ -1225,3 +1225,7 @@ The registers have 169 implemented (104 scoped passes and 65 to recheck), 558 pa
 ## Through 8a07471f
 
 545 implemented (525 scoped passes and 20 to recheck), 244 partial and one blocked. Next support archive discovery by country and time across both sides of the exchange.
+
+## Through ba8edf6a
+
+546 implemented (526 scoped passes and 20 to recheck), 243 partial and one blocked. Next test independent institutional settings, campaign diversity and remaining differences in public awareness.

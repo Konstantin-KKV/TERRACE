@@ -1,0 +1,7 @@
+# V353 · One report per side, one shared agreement
+
+P8-669 · ba8edf6a. The existing observer-filtered timeline indexes country IDs, explicit jurisdictions, locations, participating clubs and the documented endpoints of print stays. A record referencing both countries appears only once per result list. Neither personal names, a mention in prose nor a current private address establish a country. The selected subject now stays first in a long context line. Country is appended after the older filters. No new archive copy or save field.
+
+The October 1, 2026 civic reports belong to their respective countries. The bilateral agreement is searchable on both sides by publication date. The Northport artist's return on November 19 is absent through the 18th and present under both countries at the inclusive endpoint. The original lodging, attendance and ruling remain linked after a save round-trip. The observer test includes private and unaddressed records.
+
+425 simulation checks passed. An older assertion expected exactly four subjects on a jubilee page. It now verifies all four original subjects plus the domestic country. The repeated 76-test persistence selection passed. Two studio826 Godot routes used the keyboard, dates, subject, type, context and reset in RU and EN. Two studio827 runs using the older jubilee slot verified the prior filters, order and reading place. Searching left the save unchanged.

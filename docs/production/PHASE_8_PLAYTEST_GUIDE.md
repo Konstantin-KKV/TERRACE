@@ -1184,3 +1184,7 @@ At World → Exchanges compare the fare refund with the review deadline. Apply o
 ### Return to the print table after a fee waiver
 
 On 7 October read the announced terms. Wait a day to see the July visit reopen the table. Compare housing plus one evening with two, leave the opportunity to expire or repeat with an unused rail booking. Follow the dated invitation back to both sources.
+
+### Find both sides of the agreement
+
+In the archive open the chronology and choose Country. Compare both domestic reports on 2026-10-01, then keep the date and switch to Two Coasts. Select the printmaker's return and move the end of the range from 18 to 19 November. Clear the filters.

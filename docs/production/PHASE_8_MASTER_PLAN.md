@@ -1049,3 +1049,5 @@ V350 · 651, 652, 656, 660. Follow elected representation through mandate, paid 
 V351 · 653–654. Calculate effective competition eligibility at the original fixture and later review. Preserve receipts and distinguish travel and admission.
 
 V352 · 659, 661–663, 667 and 670. Follow actual attendance into annual club review and a dated guest opportunity. Link spending, relationships, artist activity and eventual settlement to the same effective agreement.
+
+V353 · 669. Cross country, publication and return dates without exposing another observer's records.

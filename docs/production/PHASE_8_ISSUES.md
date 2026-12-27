@@ -339,3 +339,4 @@ One fictional pilot has a fully signed cultural and civic print comparison. Othe
 - V350 · The matched hearing study isolates the effect of one qualified submission. A rule change is possible and uncommon in this sample. Results apply to fictional civic pilots.
 - V351 · Future competition resumption still depends on the bilateral agreement, travel terms and independent entry rules. The 256 paired pilots cover the existing two-country exchange.
 - V352 · A 14-day second chance is a tuning choice for the Northport pilot. The century cases exercise the original print programme. The delayed invitation has separate expiry and six-week settlement coverage.
+- V353 · A country tag can identify a club affiliation or jurisdiction. It cannot establish the nationality or residence of an individual.
