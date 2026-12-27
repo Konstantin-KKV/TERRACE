@@ -2124,6 +2124,7 @@ public partial class MainScene : Control
         _careerGroup = null;
         _careerCandidate = null;
         _careerCandidateClub = null;
+        _startRoute=null;
         _careerRejection = null;
         _careerAllPeople = false;
         _careerRecordPage = 0;

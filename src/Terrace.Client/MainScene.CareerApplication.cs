@@ -25,7 +25,8 @@ public partial class MainScene
     {
         string T(string en,string ru)=>BiographyText(en,ru);
         if (_applicationDraft?.Campaign!=_world || _applicationDraft.Person!=chosen.Id)
-            _applicationDraft=new ApplicantDraft(_world,chosen.Id);
+            _applicationDraft=new ApplicantDraft(_world,chosen.Id)
+                {Aim=_startRoute is { } suggested ? SupporterStart.Aim(suggested) : CareerAim.None};
         var draft=_applicationDraft;
         Label warning=null;
         var fold=new FoldableContainer {Name="application-details",Folded=!draft.Open,

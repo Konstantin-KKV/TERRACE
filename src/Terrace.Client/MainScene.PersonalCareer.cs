@@ -26,6 +26,7 @@ public partial class MainScene
     private bool _choosingCareer;
     private CharacterId? _careerCandidate;
     private CareerOpening _careerOpening;
+    private StartingRoute? _startRoute;
     private ClubId? _careerCandidateClub;
     private (DateOnly On, string Message)? _careerRejection;
     private bool _careerAllPeople;
@@ -308,6 +309,29 @@ public partial class MainScene
         JournalPages(career, character, passport, payments, pages, group.GetParent<Control>(), record, reopen);
     }
 
+    private string StartTitle(StartingRoute role)=>role switch
+    {
+        StartingRoute.Casual=>BiographyText("Casual supporter","Обычный болельщик"),
+        StartingRoute.Active=>BiographyText("First active season","Первый активный сезон"),
+        StartingRoute.Artist=>BiographyText("Independent artist","Независимый художник"),
+        StartingRoute.Volunteer=>BiographyText("Experienced volunteer","Опытный волонтёр"),
+        _=>BiographyText("Organizer","Организатор")
+    };
+
+    private string StartDescription(StartingRoute role)=>role switch
+    {
+        StartingRoute.Casual=>BiographyText("No membership. Buy your own tickets and keep a record of the grounds you visit.",
+            "Без членства в группе. Покупайте билеты сами и отмечайте стадионы в паспорте."),
+        StartingRoute.Active=>BiographyText("Already a member. Make time for group shifts alongside your day job.",
+            "Вы уже в группе. Совмещайте смены в мастерской с основной работой."),
+        StartingRoute.Artist=>BiographyText("No membership. Look for an art brief and decide whether the group may use your work.",
+            "Без членства в группе. Найдите заказ на эскиз и решите, разрешать ли группе его использовать."),
+        StartingRoute.Volunteer=>BiographyText("You have already helped locally. Set aside time for new shifts and home commitments.",
+            "У вас есть опыт местных дел. Распределите время между волонтёрскими сменами и домом."),
+        _=>BiographyText("You already organize the stand. Your own time and money stay separate from the group budget.",
+            "Вы уже организуете работу сектора. Личные расходы и время учитываются отдельно от кассы группы.")
+    };
+
     private string OpeningTitle(CareerOpening opening) => opening switch
     {
         CareerOpening.Trainee => BiographyText("Depot trainee", "Стажировка в депо"),
@@ -385,12 +409,41 @@ public partial class MainScene
             clubFilter.ItemSelected += index =>
             {
                 _careerCandidateClub = index == 0 ? null : clubs[(int)index - 1];
+                if(_startRoute is { } route && !_simulator.SupporterStarts(_careerCandidateClub).Any(o=>o.Route==route))
+                {
+                    _startRoute=null;
+                    _careerOpening=CareerOpening.Regular;
+                    if(_applicationDraft?.Campaign==_world) _applicationDraft.Aim=CareerAim.None;
+                }
                 RefreshPersonalCareer();
                 FocusCareer("career-club");
             };
         }
 
-        var choices = eligible.Where(item => _careerCandidateClub is null || item.ClubAffinity == _careerCandidateClub).ToList();
+        var routes=_simulator.SupporterStarts(_careerCandidateClub);
+        var rolePicker=new OptionButton{Name="career-route",FitToLongestItem=false,ClipText=true};
+        heading.AddChild(rolePicker);
+        rolePicker.AddItem(BiographyText("All supporters · choose freely","Все болельщики · свободный выбор"));
+        foreach(var role in Enum.GetValues<StartingRoute>())
+        {
+            int count=routes.Count(o=>o.Route==role);
+            rolePicker.AddItem(StartTitle(role)+"   /   "+count);
+            rolePicker.SetItemDisabled((int)role+1,count==0);
+        }
+        if(_startRoute is { } prior && !routes.Any(o=>o.Route==prior)) _startRoute=null;
+        rolePicker.Select(_startRoute is { } selected?(int)selected+1:0);
+        rolePicker.ItemSelected+=index=>
+        {
+            _startRoute=index>0?(StartingRoute)(index-1):null;
+            _careerOpening=_startRoute is { } role?SupporterStart.Contract(role):CareerOpening.Regular;
+            if(_applicationDraft?.Campaign==_world)
+                _applicationDraft.Aim=_startRoute is { } use?SupporterStart.Aim(use):CareerAim.None;
+            RefreshPersonalCareer();
+            FocusCareer("career-route");
+        };
+        var proposed=routes.Where(o=>o.Route==_startRoute).ToDictionary(o=>o.Person);
+        var choices = eligible.Where(item => (_careerCandidateClub is null || item.ClubAffinity == _careerCandidateClub) &&
+            (!_startRoute.HasValue || proposed.ContainsKey(item.Id))).ToList();
         if (_careerCandidate is not { } wanted || choices.All(item => item.Id != wanted)) _careerCandidate = choices[0].Id;
         var chosen = choices.First(item => item.Id == _careerCandidate);
         var supporters = new OptionButton
@@ -411,6 +464,14 @@ public partial class MainScene
             FocusCareer("career-candidate");
         };
 
+        var origin=proposed.GetValueOrDefault(chosen.Id);
+        if(origin!=null)
+        {
+            BoldLabel(heading,StartTitle(origin.Route),21,Sheet).Name="career-route-title";
+            OverviewLabel(heading,StartDescription(origin.Route),18,Sheet);
+            OverviewLabel(heading,BiographyText("Known contacts at the start · ","Знакомых на старте · ")+origin.Known+
+                BiographyText("   /   Suggested goal · ","   /   Предложенная цель · ")+AimTitle(SupporterStart.Aim(origin.Route)),17,Sheet);
+        }
         var club = _world.Clubs[chosen.ClubAffinity];
         var card = new HBoxContainer { Name = "career-candidate-identity" };
         card.AddThemeConstantOverride("separation", 20);
@@ -448,7 +509,9 @@ public partial class MainScene
             if (fields==null) return;
             RunCareerAction(() =>
             {
-                _simulator.BeginWithProfile(chosen.Id,_careerOpening,fields);
+                if(origin==null) _simulator.BeginWithProfile(chosen.Id,_careerOpening,fields);
+                else _simulator.BeginFromRoute(origin,_careerOpening,fields);
+                _startRoute=null;
                 _applicationDraft=null;
                 _careerOpening = CareerOpening.Regular;
                 _choosingCareer = false;

@@ -1039,6 +1039,13 @@ public partial class MainScene
             OverviewLabel(team, AtlasCityLabel(firstTown), 18, MutedInk);
             PrintLine(note, BiographyText("Opening savings", "Начальные сбережения"), Money(PersonalCareer.SavingsFor(career.Opening ?? CareerOpening.Regular)));
             PrintLine(note, BiographyText("Starting circumstances", "На старте"), OpeningTitle(career.Opening ?? CareerOpening.Regular));
+            if(career.StartAs is { } start)
+            {
+                BoldLabel(note,StartTitle(start.Route),20,Burgundy).Name="story-start-route";
+                PrintLine(note,BiographyText("Contacts then","Знакомых тогда"),start.Known.ToString(UiCulture));
+                if(start.Group is { } firstGroup)
+                    PrintLine(note,OrganizationName(firstGroup),MembershipStatusLabel(start.Status.Value));
+            }
             Link("personal-profile", "Profile", "Профиль");
         }
         else Link("personal-log", "Diary", "Дневник");
