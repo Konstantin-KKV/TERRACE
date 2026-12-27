@@ -937,3 +937,7 @@ The registers have 169 implemented (104 scoped passes and 65 to recheck), 558 pa
 ## Through 5661634
 
 409 implemented (384 scoped passes and 25 to recheck), 380 partial and one blocked. Next reconcile the match ticket and organizer's ledger with the charged room and post-match archive.
+
+## Through f607a6d
+
+410 implemented (385 scoped passes and 25 to recheck), 379 partial and one blocked. Next profile the live presentation and preserve outcomes under load. Keep the external listening, rights, hardware and independent play gates open.

@@ -896,3 +896,7 @@ As Aida, open Work and match after a group books a festival. Open the dated invi
 ### Across the missing year
 
 Open the 2031 exchange register. Look at the 2027 host and 2028 refusal. In the 2031 entry compare Previous edition and Last completed meeting. The 2027 national award must link to the receiving stand's edition.
+
+### V281 · After the print contest
+
+Book Breakwater by rail, reserve the room and switch to the other group. Try refusing or paying for a banner and accepting. In another campaign cancel the train. Play through the fixture, save and load. Open the match programme, read both counts, follow hire to the 18 debit, return to the match, open the closing report and check the same net again.

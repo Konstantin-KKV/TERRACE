@@ -905,3 +905,5 @@ V278 · P8-399 enables individual contact, optional cultural practice and a chan
 V279 · P8-398. Personal entry and withdrawal use the funded roster and existing calendar. Group transport remains independent.
 
 V280 · P8-402 links successive real annual events and preserves intervening refusals. The earlier story-evening routes still reproduce.
+
+V281 · P8-414 [post-match settlement](../qa/PHASE_8_FINAL_BILL.md). Both perspectives use recorded costs and actual attendance. The programme opens the paid source and subsequent account separately.

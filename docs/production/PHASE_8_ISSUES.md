@@ -267,3 +267,4 @@ One fictional pilot has a fully signed cultural and civic print comparison. Othe
 - V278 · A volunteer reply is available only in the holder's personal annual contribution. Calendar links for joining or leaving a prior booking are separate.
 - V279 · A prepared applicant is still subject to admission. The category credits performances, not applications.
 - P8-414 · organizer receipt includes venue hire while the matchday voucher currently omits that debit. Follow the same payment into the ledger, match and archive.
+- V281 · The exchange subtotal excludes personal costs, display and rehearsals. Never use it as a new charge or infer who attended the meeting from a stamp.
