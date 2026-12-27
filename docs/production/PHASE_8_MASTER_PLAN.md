@@ -1033,3 +1033,5 @@ V342 · 552–554, 562. Keep the original declarations and personal testimony al
 V343 · 560. Keep ordinary roles and service qualifications alongside personal work during boycotts. A paid workshop or a private contact cannot change the whole group's decision.
 
 V344 · 556, 586. Maintain independent hospitality, travel, affiliation and dues. Verify annual archive visits before broadening 589.
+
+V345 · 634–636, 638, 640, 642. Preserve time of purchase, case adoption and enforcement. Distinguish controlled calibration from actual simulation.

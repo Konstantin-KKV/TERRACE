@@ -1152,3 +1152,7 @@ Open Brest, Minsk, Novopolotsk or the founded Berlin reading room. Choose the co
 ### Try the Berlin invitation
 
 Finish all three letters. In Novopolotsk open the roll and book a programme exchange. Compare the same meeting with and without a shortfall grant. Switch to Berlin and accept or decline. Reload on the printed meeting date. Check both ledgers, the visit report and the original letters. A football stamp must never be issued for the visit.
+
+### Follow the train invoice
+
+After an association announces a league-wide extension, open World → club rules. Compare registering the two eligible supporters for 16 with opening the previously paid train and reclaiming 45 before the deadline. The original 90 payment must remain in both cases. Continue through matchday on the first path and compare attendance with the unregistered control.

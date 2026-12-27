@@ -1193,3 +1193,7 @@ The registers have 169 implemented (104 scoped passes and 65 to recheck), 558 pa
 ## Through b8b25967
 
 515 implemented (495 scoped passes and 20 to recheck), 274 partial and one blocked. Last complete restore f3c541ff. Next verify a fresh checkpoint, access policy duration and effects on prepaid plans.
+
+## Through fa206ef6
+
+521 implemented (501 scoped passes and 20 to recheck), 268 partial and one blocked. Next inspect dated authority, predecessor and replacement records across the full association review chain. Restore 959f3b97 running.
