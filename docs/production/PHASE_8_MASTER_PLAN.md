@@ -975,3 +975,5 @@ V313 · 467 link membership, office, creations and decisions to the correct hist
 V314 · 466, 469 and 470 compare covered periods, actual private contacts, a stamped visit, dated decisions and carried funds.
 
 V315 · 474 and 479 combine local packs in the editor through versioned references and validated copies.
+
+V316 · 472 completes the local authoring path with bilingual newspaper titles and a real editor reference.

@@ -1077,3 +1077,7 @@ The registers have 169 implemented (104 scoped passes and 65 to recheck), 558 pa
 ## Through f25686a
 
 460 implemented (437 scoped passes and 23 to recheck), 329 partial and one blocked. Next author a fictional local newspaper and connect it to played rounds, then extend the rules.
+
+## Through cff9847
+
+461 implemented (438 scoped passes and 23 to recheck), 328 partial and one blocked. Next exercise stored rules via comparable starts.

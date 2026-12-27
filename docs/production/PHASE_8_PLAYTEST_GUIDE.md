@@ -1036,3 +1036,7 @@ In the annual wallet fixture select 2026 and compare against 2027. Follow wages 
 ### V315 · Add a league
 
 Open the Aldern copy. Rename its competition. Try adding Aldern a second time and check the draft. Select Soltria, add it and launch. Verify both local schedules, original founding title, cash and unchanged source files.
+
+### V316 · First edition
+
+Set both titles and choose the artist of a numbered end. Complete a round and read the local newspaper from that country. After a later round open the first one again and follow a score into the archive.
