@@ -8,7 +8,7 @@ public readonly record struct PersonalPayWeek(DateOnly PayDay, int Weekdays, int
     public int LongDays {get;init;}
 }
 public enum PersonalActionKind { Rest, Family, Study, Volunteer, Housework, FamilySundays }
-public enum CareerCommitmentKind { MeetSupporter, Apply, SeekSponsor, HelpGroup, Promote, Resign, StandForOffice, SpeakAtAssembly, Retire, Mentor, Register, ReturnToActivity, VouchForTrainee, MatchDebrief, ShareHistory, Contribute }
+public enum CareerCommitmentKind { MeetSupporter, Apply, SeekSponsor, HelpGroup, Promote, Resign, StandForOffice, SpeakAtAssembly, Retire, Mentor, Register, ReturnToActivity, VouchForTrainee, MatchDebrief, ShareHistory, Contribute, FoundBranch }
 public enum PassportKeepsakeKind { MatchMemory, TravelNotes, TicketCollection, MatchReport }
 public sealed record PassportKeepsake(FixtureId FixtureId, PassportKeepsakeKind Kind, string Caption, DateOnly FiledOn, EventId HistoryId)
 {
@@ -171,6 +171,8 @@ public sealed record CareerCommitment(CareerCommitmentKind Kind, DateOnly On, in
 {
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public ReturnPartner? Partner { get; init; }
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public BranchPetition? Petition { get; init; }
 }
 
 public sealed record PersonalTrip(PersonalTripId Id, FixtureId FixtureId, PersonalTravel Travel, DateOnly BookedOn,

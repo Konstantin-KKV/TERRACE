@@ -229,9 +229,10 @@ public sealed partial class CampaignSimulator
         return tie is null || (knownOnly && !tie.Value.Known) || tie.Value.Trust >= 0;
     }
 
-    private string? SiteUnavailableReason(Organization parent, BranchSite site)
+    private string? SiteUnavailableReason(Organization parent, BranchSite site, bool petition=false)
     {
-        if (!IsPlayerControlled(parent.Id)) return OnlySelected;
+        if (petition ? _world.Career?.IsPersonalMode!=true || _world.IsDissolved(parent.Id)
+                     : !IsPlayerControlled(parent.Id)) return OnlySelected;
         if (site.Id==ArchiveLetter.Site && !HasReadingRoom(parent)) return "The editors need two programmes and a working correspondence.";
         if (site.Id==MillhavenLetter.Site && !MillhavenFounders(parent)) return "Two Millhaven readers and the return of the parent assembly are needed.";
         if (site.Id==BranchPolicy.Kalinovka && MatchGrant.LocalProjects(_world,parent)) return "The depot is outside this club's region.";
@@ -247,11 +248,14 @@ public sealed partial class CampaignSimulator
     }
 
     public string? FoundingUnavailableReason(OrganizationId parentId, string siteId, CharacterId leaderId, BranchAutonomy autonomy)
+        => FoundingBlock(parentId,siteId,leaderId,autonomy,false);
+
+    private string? FoundingBlock(OrganizationId parentId,string siteId,CharacterId leaderId,BranchAutonomy autonomy,bool petition)
     {
         var parent = GetOrganization(parentId);
         if (!Enum.IsDefined(autonomy)) return "Choose an autonomy for the branch.";
         if (BranchPolicy.FindSite(siteId) is not { } site) return $"There is no branch site '{siteId}'.";
-        if (SiteUnavailableReason(parent, site) is { } reason) return reason;
+        if (SiteUnavailableReason(parent, site, petition) is { } reason) return reason;
         if (siteId==MillhavenLetter.Site && leaderId!=PrintResidency.Guest) return "The Millhaven readers have invited Erik Vale.";
         if (!_world.Characters.TryGetValue(leaderId, out var leader)) return "The proposed local leader does not exist.";
         // The Berlin mandate nominates a resident keeper after two actual editions.
@@ -304,6 +308,11 @@ public sealed partial class CampaignSimulator
     public bool FoundBranch(OrganizationId parentId, string siteId, CharacterId leaderId, BranchAutonomy autonomy)
     {
         if (FoundingUnavailableReason(parentId, siteId, leaderId, autonomy) is { } reason) throw new InvalidOperationException(reason);
+        return ResolveFounding(parentId,siteId,leaderId,autonomy);
+    }
+
+    private bool ResolveFounding(OrganizationId parentId,string siteId,CharacterId leaderId,BranchAutonomy autonomy)
+    {
         var parent = GetOrganization(parentId);
         var site = BranchPolicy.FindSite(siteId)!;
         var founders = LocalSupporters(parent, site).Where(id => WillFound(id, leaderId, knownOnly: false)).ToList();

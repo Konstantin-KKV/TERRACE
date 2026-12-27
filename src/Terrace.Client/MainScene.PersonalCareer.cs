@@ -1820,6 +1820,7 @@ public partial class MainScene
         BoldLabel(desk, string.Join(" · ", standing), 20, Ink);
         Rule(desk, Ink, 1);
 
+        BuildLocalMeeting(desk,career,organization);
         BuildArchiveReturn(desk,career,organization);
         BuildContributions(desk,career,organization);
         var columns = new HBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
@@ -2749,6 +2750,7 @@ public partial class MainScene
             return FolioTitle(bound);
         if (_world.Career?.InterestSessions?.Find(s=>s.Meeting==commitment.RecordId) is { } gathering)
             return ConversationSubject(gathering.Field)+"   /   "+CharacterName(gathering.Contact);
+        if (commitment.Petition!=null) return PetitionText(commitment);
         if (commitment.Partner is { } partner)
             return BiographyText($"First shift back with {CharacterName(partner.Pupil)} · health −{partner.Cost}",
                 $"Первая смена после перерыва вместе с {CharacterName(partner.Pupil)} · здоровье −{partner.Cost}");
@@ -2865,6 +2867,7 @@ public partial class MainScene
             MemberReservation.Return=>BiographyText("Preorder refund","Возврат предзаказа"),
             GoodsRun.Wallet => BiographyText("Club goods","Атрибутика группы"),
             ArtCommission.Fee => BiographyText("Design fee","Гонорар за эскиз"),
+            BranchPetition.Fee => BiographyText(label,"Встреча учредителей отделения"),
             "Starting savings" => BiographyText(label, "Начальные сбережения"),
             PersonalAwayDay.WageCategory => BiographyText(label, "Смена на вокзале"),
             PersonalRefund.Label => BiographyText(label, "Возврат за билет"),
