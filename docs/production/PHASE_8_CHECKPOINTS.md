@@ -413,3 +413,4 @@ This history records exact implementation revisions in subsequent evidence commi
 | 887084f | [Book permissions](../qa/PHASE_8_AFFILIATION_SHARING.md) | Five focused persistence cases and six native scenarios |
 | b52f84c | [Dated personal record](../qa/PHASE_8_DATED_PARTICULARS.md) | 23 focused, six native. Restored e6ce4b6 separately passed 2,391 checks |
 | c2816cb4 | [Personal voting instructions](../qa/PHASE_8_BALLOT_INSTRUCTIONS.md) | 425 simulation, 36 focused persistence and twelve native routes |
+| c2b5a5f0 | [Post-shift reflection](../qa/PHASE_8_SHARED_REFLECTIONS.md) | 53 targeted and six native scenarios |

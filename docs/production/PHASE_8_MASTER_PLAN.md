@@ -985,3 +985,5 @@ V318 · P8-483 covers separate current citizenship and cultural permissions. Cou
 V319 · P8-482, 493. Use event order for earlier beliefs and effective facts. Keep current book permissions separate from the private biography.
 
 V320 · P8-488 and 491. Implemented issue-specific participation and competing opinions through the actual group and club rules.
+
+V321 · P8-490, 492, 497, 500. Source-bound private change after working together. Keep the host, actual shift and private revision traceable.

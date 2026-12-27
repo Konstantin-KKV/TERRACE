@@ -307,3 +307,4 @@ One fictional pilot has a fully signed cultural and civic print comparison. Othe
 - V318 · Earlier blanket permissions remain a supported legacy form. Current grants are separate from testimony, history and private political preferences.
 - V319 · Date of first filing is the earliest evidence, not proof of when a person acquired legal status. A pause preserves earlier private entries. No historical guesses are made.
 - V320 · Instructions are optional and currently apply to two specific ballots. They do not model general proxy voting or a transfer of leadership.
+- V321 · A host declaration must be supported by the stand register or the interview. Future changes to those sources will need immutable historical evidence. Matched demographic checks cover the exercised paths.

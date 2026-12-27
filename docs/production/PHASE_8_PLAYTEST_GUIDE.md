@@ -1056,3 +1056,7 @@ Save personal particulars, start their history and enter a public view. Replace 
 ### Testing voluntary representation
 
 Start as Aida. In My views choose community ownership, a firm favourable position, medium importance and open disclosure. Explicitly turn on voting, record and save. In group mode follow the club transfer. Three days later inspect the full offer. Compare a position for private ownership and a character with no instruction. Review the rolls and check both accounts.
+
+### Work through a disagreement
+
+As Nikita, record strong opposition to club independence at medium importance. Attend the first Wednesday print table and help. Read the host’s open position. Compare a moderate-confidence career with a high-confidence one. After revising, save and inspect My path. The earlier view and shared work remain, the new position stays private.
