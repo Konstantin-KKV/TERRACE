@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using Godot;
 using Terrace.Core;
@@ -339,7 +340,7 @@ public partial class MainScene
         }
     }
 
-    private void BuildPersonalDirection(VBoxContainer file, PersonalCareer c)
+    private void BuildPersonalDirection(VBoxContainer file, PersonalCareer c,List<StoryEntry> visible)
     {
         var last = c.Aims?.LastOrDefault();
         var current = last?.Aim ?? CareerAim.None;
@@ -380,6 +381,15 @@ public partial class MainScene
         file.AddChild(fold);
         var detail = new VBoxContainer { Name = "career-recognition-notes" };
         fold.AddChild(detail);
+        bool prepared=false;
+        void Prepare()
+        {
+            if (prepared || fold.Folded || !detail.IsVisibleInTree()) return;
+            prepared=true;
+            BuildRecognitionSources(detail,c,visible);
+        }
+        detail.VisibilityChanged+=Prepare;
+        fold.FoldingChanged+=_=>Prepare();
         var trusted = _world.Relationships.Count(t => t.IsKnown && t.To == c.CharacterId && t.Trust >= 30);
         var offices = _world.Organizations.Values.Where(g => g.LeaderId == c.CharacterId).Select(g => g.Name).ToArray();
         var balloted = (c.Duties ?? []).Count(d => d.Kind == CareerDutyKind.CouncilBallot);

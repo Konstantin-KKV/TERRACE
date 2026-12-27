@@ -68,45 +68,67 @@ public sealed partial record PersonalCareer
 
     /// <summary>Recognition is earned by doing the work. Neither an office nor staying
     /// on the rolls generates points. Household and skill records are independent.</summary>
-    public CareerRecognition Recognition(WorldState world)
+    public CareerRecognition Recognition(WorldState world)=>Recognition(world,null);
+
+    public IReadOnlyList<RecognitionSource> RecognitionSources(WorldState world)
+    {
+        var entries=new List<RecognitionSource>();
+        Recognition(world,entries);
+        return entries.OrderByDescending(row=>row.Date).ToArray();
+    }
+
+    private CareerRecognition Recognition(WorldState world,List<RecognitionSource>? entries)
     {
         var current = world.CurrentDate.Year;
         var years = new HashSet<int>();
         // Each strand has its own memory. Two early shifts and two home matches
         // still give the same first organizer opportunity as the original pilot.
         var points = new int[7,3];
-        void Earn(DateOnly day, int strand, int value)
+        void Earn(DateOnly day, RecognitionField field, int value,EventId? source)
         {
             var age = current - day.Year;
             if (age < 0 || day < StartedOn || day > world.CurrentDate) return;
             years.Add(day.Year);
-            if (age < 3) points[strand,age] += value;
+            if (age < 3) points[(int)field,age] += value;
+            if (entries!=null && source is { } id) entries.Add(new(day,field,id,value));
         }
 
-        var attended = Trips.Where(t => t.OtherSide == null && t.Result is PersonalTripResult.Attended or PersonalTripResult.AttendedWithGroup)
-            .Select(t => t.FixtureId).ToHashSet();
+        var attended=new Dictionary<FixtureId,EventId?>();
+        foreach (var t in Trips)
+            if (t.OtherSide==null && t.Result is PersonalTripResult.Attended or PersonalTripResult.AttendedWithGroup)
+                attended.TryAdd(t.FixtureId,t.OutcomeId);
         foreach (var stamp in world.PassportStamps)
-            if (stamp.CharacterId == CharacterId && attended.Remove(stamp.FixtureId))
-                Earn(stamp.Date,stamp.Venue == MatchdayVenue.Home ? 0 : 1,stamp.Venue == MatchdayVenue.Home ? 3 : 5);
+            if (stamp.CharacterId==CharacterId && attended.Remove(stamp.FixtureId,out var outcome))
+            {
+                bool home=stamp.Venue==MatchdayVenue.Home;
+                Earn(stamp.Date,home?RecognitionField.Home:RecognitionField.Away,home?3:5,outcome);
+            }
         foreach (var day in AwayDays ?? [])
-            if (day.Result == AwayDayResult.Travelled) Earn(day.Day,1,5);
+            if (day.Result==AwayDayResult.Travelled) Earn(day.Day,RecognitionField.Away,5,day.Outcome);
 
-        var shifts = Activities.Where(a => a.Kind == PersonalActionKind.Volunteer).Select(a => a.On)
-            .Concat(Commitments.Where(c => c.Kind == CareerCommitmentKind.HelpGroup).Select(c => c.On))
-            .Concat(Trips.Where(t => t.Welcome?.End?.Result == WelcomeResult.Served).Select(t => t.Welcome!.MatchDay));
-        foreach (var day in shifts.Distinct()) Earn(day,2,5);
+        var shifts=new HashSet<DateOnly>();
+        foreach (var activity in Activities)
+            if (activity.Kind==PersonalActionKind.Volunteer && shifts.Add(activity.On))
+                Earn(activity.On,RecognitionField.Workshop,5,activity.RecordId);
+        foreach (var work in Commitments)
+            if (work.Kind==CareerCommitmentKind.HelpGroup && shifts.Add(work.On))
+                Earn(work.On,RecognitionField.Workshop,5,work.RecordId);
+        foreach (var ticket in Trips)
+            if (ticket.Welcome is {End.Result:WelcomeResult.Served} welcome && shifts.Add(welcome.MatchDay))
+                Earn(welcome.MatchDay,RecognitionField.Workshop,5,
+                    entries==null?null:welcome.Evidence(CharacterId,ticket,true).Id);
         foreach (var duty in Duties ?? [])
             switch (duty.Kind)
             {
-                case CareerDutyKind.EditIssue: Earn(duty.Day,3,3); break;
-                case CareerDutyKind.ArrangeTravel: Earn(duty.Day,4,3); break;
-                case CareerDutyKind.TableQuestion: Earn(duty.Day,5,3); break;
+                case CareerDutyKind.EditIssue: Earn(duty.Day,RecognitionField.Press,3,duty.Record); break;
+                case CareerDutyKind.ArrangeTravel: Earn(duty.Day,RecognitionField.Journeys,3,duty.Record); break;
+                case CareerDutyKind.TableQuestion: Earn(duty.Day,RecognitionField.Assembly,3,duty.Record); break;
             }
         foreach (var report in Press?.Reports ?? [])
-            if (report.Published is { } issue) Earn(issue.Day,3,3);
+            if (report.Published is { } issue) Earn(issue.Day,RecognitionField.Press,3,issue.Id);
         foreach (var lesson in Commitments.Where(c => c.Kind is CareerCommitmentKind.Mentor
                      or CareerCommitmentKind.ShareHistory or CareerCommitmentKind.MatchDebrief or CareerCommitmentKind.Contribute)
-                     .DistinctBy(c => (c.On.Year,c.Counterpart))) Earn(lesson.On,6,4);
+                     .DistinctBy(c => (c.On.Year,c.Counterpart))) Earn(lesson.On,RecognitionField.Teaching,4,lesson.RecordId);
 
         int Score(int strand)
         {
@@ -119,6 +141,9 @@ public sealed partial record PersonalCareer
             Math.Min(12,years.Count(y => y < current)));
     }
 }
+
+public enum RecognitionField { Home, Away, Workshop, Press, Journeys, Assembly, Teaching }
+public sealed record RecognitionSource(DateOnly Date,RecognitionField Field,EventId Source,int BaseValue);
 
 public readonly record struct CareerRecognition(int Home, int Away, int Workshop, int Press,
     int Journeys, int Assembly, int Teaching, int Legacy)

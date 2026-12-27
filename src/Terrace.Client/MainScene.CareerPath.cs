@@ -196,7 +196,7 @@ public partial class MainScene
         BoldLabel(owner, BiographyText("Since ", "Ведётся с ") + LongDate(career.StartedOn), 17, Ink);
         var direction=new VBoxContainer();
         file.AddChild(direction);
-        BuildPersonalDirection(direction,career);
+        BuildPersonalDirection(direction,career,entries);
         var biography=new VBoxContainer {Name="biography-moment",Visible=false};
         file.AddChild(biography);
         IReadOnlyDictionary<EventId,BiographyMoment> moments=null;
