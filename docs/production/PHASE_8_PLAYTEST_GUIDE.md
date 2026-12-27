@@ -816,3 +816,7 @@ Record two languages, complete a volunteer shift, open Profile → Visibility, t
 ### Read a biography in date order
 
 In My path open Biography, choose the year of a visit, then check the club, home and age alongside the ticket. Home and End take you to the first and last entries in that filter. Use Back to goals to return to the newest-first view. For the long pointer route add `--second-page` to `career_path_route.gd`.
+
+### Record a campaign portrait
+
+Choose a portrait in Profile. When the character already has a device-specific selector, switch to campaign mode first. Select an illustration and save. Choose a second one, save and load. In My path → Biography, revisit the first receipt and the opening entry. Restore to leave the choice in the archive and use the earlier device setting.

@@ -247,3 +247,4 @@ One fictional pilot has a fully signed cultural and civic print comparison. Othe
 - V258 · verify more contacts across districts and creative fields in longer careers. The native routes exercise volunteering and collecting.
 - V259 · Public disclosure controls the in-game membership book. Personal save documents still contain private gameplay evidence. Never publish real player slots.
 - V260 · Membership and other fields without a dated source must never be backfilled into an old entry. Further international and leadership transitions remain open.
+- V261 · Verify transfer between physical machines with the same catalogue. This internal plate set has no commercial clearance.

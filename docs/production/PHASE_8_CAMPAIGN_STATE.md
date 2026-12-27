@@ -857,3 +857,7 @@ The registers have 169 implemented (104 scoped passes and 65 to recheck), 558 pa
 ## Through 5fcbc6f
 
 382 implemented (355 scoped passes and 27 to recheck), 407 partial and one blocked. Next retain original portrait choices in a personal save.
+
+## Through 56d2d9a
+
+383 implemented (356 scoped passes and 27 to recheck), 406 partial and one blocked. Next retain former homes separately from current residence.
