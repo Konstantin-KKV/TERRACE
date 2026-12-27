@@ -4,6 +4,34 @@ namespace Terrace.Persistence;
 
 public sealed partial class JsonCampaignStore
 {
+    private static void ValidatePrintConcerns(WorldState world,int version)
+    {
+        bool any=false;
+        foreach(var issue in world.TwinEditions)
+        foreach(var desk in new[]{issue.Home,issue.Guest})
+        {
+            if(desk.Concern is not { } note) continue;
+            any=true;
+            var press=desk.Group==issue.Home.Group ? issue.Guest.Group : issue.Home.Group;
+            if(version<PrintConcernVersion || note.Readers<0 || note.Readers>desk.SeparateOnly ||
+                note.Readers==0 && note.Neutrality==null || PrintConcern.Report(world,press,issue.Booked)!=note.Display ||
+                note.Neutrality!=null && issue.Credit==PressCredit.Shared)
+                throw new InvalidDataException("A desk needs a recent public appeal and compatible credit.");
+            var decisions=world.PolicyDisputes.Where(q=>q.OrganizationId==desk.Group && TerraceMandate.IsPolicy(q) &&
+                q.Status==PolicyDisputeStatus.Settled).ToDictionary(q=>q.SettledHistoryId!.Value);
+            EventId? ban=null;
+            foreach(var record in world.History)
+            {
+                if(record.Id==issue.Agreement) break;
+                if(decisions.TryGetValue(record.Id,out var vote))
+                    ban=vote.SettledPosition==PolicyPosition.For ? record.Id : null;
+            }
+            if(ban!=note.Neutrality)
+                throw new InvalidDataException("The neutrality rule does not match the date of the two readings.");
+        }
+        if(!any && version==PrintConcernVersion) throw new InvalidDataException("Missing print response.");
+    }
+
     private static void LoadTwinEditions(CampaignSnapshot snapshot,WorldState world)
     {
         var papers=world.History.Where(h=>h.Type is TwinEdition.Opened or TwinEdition.Done or GateCollection.Record).ToArray();
@@ -49,7 +77,8 @@ public sealed partial class JsonCampaignStore
                     issue.Booked,issue.On)) ||
                 item.RequiredParticipants!=2 || !world.Characters.TryGetValue(desk.Editor,out var editor) ||
                 editor.Age(issue.On)<18 || desk.Consulted<2 || desk.Consulted>world.Characters.Count ||
-                desk.SeparateOnly<0 || desk.SeparateOnly>=desk.Consulted ||
+                desk.SeparateOnly<0 || desk.SeparateOnly>desk.Consulted ||
+                desk.SeparateOnly==desk.Consulted && desk.Concern is not {Readers:>0} ||
                 issue.Credit==PressCredit.Shared && desk.SeparateOnly*2>=desk.Consulted ||
                 index.Transactions[item.TransactionId].Count()!=1 ||
                 !index.Transactions[item.TransactionId].Any(t=>t.Category=="Community event" && t.Destination==item.Name &&

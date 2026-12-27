@@ -60,6 +60,8 @@ public sealed partial class PersonalCareerPersistenceTests
         Assert.Equal(1,live.StandRecordOf(PrintGroup).Appeals);
         Assert.Equal(propose ? 1 : 0,live.StandRecordOf(PrintGroup).Compromises);
         Assert.Equal(StandPractice.IndividualHearing,live.StandRecordOf(PrintGroup).Practice);
+        Assert.Equal(early.Latest.Record,PrintConcern.Report(copy,PrintGroup,next.Date));
+        Assert.Null(PrintConcern.Report(copy,PrintGroup,next.Date.AddDays(1)));
         var saved=CivicSave(copy);
         SavePriorities(saved,propose ? "compromise" : "edition");
         var game2=CampaignSimulator.ForLivePilot(saved);

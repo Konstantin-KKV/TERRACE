@@ -13,6 +13,8 @@ public sealed record EditionDesk(OrganizationId Group, CharacterId Editor, Commu
 {
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public AwayByline? Reservation {get;init;}
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public PrintConcern? Concern {get;init;}
 }
 
 // A concern about speaking for people who missed a trip, regardless of why they
@@ -67,6 +69,14 @@ public sealed record TwinEdition(EditionDesk Home, EditionDesk Guest, DateOnly B
                 refs.Add(note.Matchday.Value);
                 text+=string.Create(CultureInfo.InvariantCulture,
                     $" · {(desk==Home ? "home" : "guest")} readers missing from last trip {note.Readers}");
+            }
+        foreach(var desk in new[]{Home,Guest})
+            if(desk.Concern is { } view)
+            {
+                refs.Add(view.Display.Value);
+                if (view.Neutrality is { } rule) refs.Add(rule.Value);
+                text+=string.Create(CultureInfo.InvariantCulture,
+                    $" · {(desk==Home ? "home" : "guest")} after appeal {view.Readers}, neutrality {view.Neutrality!=null}");
             }
         if(outcome) text+=" · "+Result;
         return new HistoricalEvent(outcome ? Receipt!.Value : Agreement, outcome ? On : Booked,

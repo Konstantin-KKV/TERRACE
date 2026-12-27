@@ -35,6 +35,8 @@ public sealed partial class CampaignSimulator
         name=string.Empty;
         if(members.Length<2) return null;
         var restricted=new HashSet<CharacterId>();
+        var report=PrintConcern.Report(_world,other,_world.CurrentDate);
+        var objections=new HashSet<CharacterId>();
         bool KnowsReader(CharacterId id)=>_world.Relationships.Any(r=>r.From==id && r.Trust>0 &&
             _world.Organizations.TryGetValue(other,out var peer) &&
             peer.Members.TryGetValue(r.To,out var status) && WorldState.IsCurrentMember(status));
@@ -52,6 +54,9 @@ public sealed partial class CampaignSimulator
                 restricted.Add(id);
                 away++;
             }
+            // Public objections affect the credit line. A reader who knows
+            // the other desk can vouch for it, even after a controversial issue.
+            if(report!=null && OpenConcern(1,id) && !KnowsReader(id)) objections.Add(id);
             var concern=_world.CharacterBeliefs.FirstOrDefault(b=>b.CharacterId==id &&
                 b.Dimension==BeliefDimension.SupporterIndependence)?.Value ?? 0;
             if(concern>=55 && (concern>=70 || link.Rhythm!=PressRhythm.InTouch))
@@ -59,13 +64,20 @@ public sealed partial class CampaignSimulator
         }
         var editor=members.Where(id=>id!=_world.Career?.CharacterId && !restricted.Contains(id) &&
                 GetCharacter(id).Age(on)>=18 && !(GetCharacter(id).SteppedBackOn<=on))
-            .OrderByDescending(KnowsReader)
+            .OrderBy(id=>objections.Contains(id))
+            .ThenByDescending(KnowsReader)
             .ThenByDescending(id=>GetCharacter(id).Skills.Contains(CharacterSkill.CulturalWork))
             .ThenBy(id=>id.Value).FirstOrDefault();
         if(editor==default) return null;
         name=GetCharacter(editor).Name;
+        var rule=_world.Decision(group.Id) is {SettledPosition:PolicyPosition.For} vote ? vote.SettledHistoryId : null;
+        restricted.UnionWith(objections);
         return new(group.Id,editor,default,members.Length,restricted.Count)
-            {Reservation=away>0 ? new(last!.HistoryId,away) : null};
+        {
+            Reservation=away>0 ? new(last!.HistoryId,away) : null,
+            Concern=report is { } print && (objections.Count>0 || rule!=null)
+                ? new(print,objections.Count,rule) : null
+        };
     }
 
     private CommunityEventPreview EditionPreview(Organization group,DateOnly date) =>
@@ -108,7 +120,8 @@ public sealed partial class CampaignSimulator
             var local=EditionPreview(group,date);
             var abroad=other.EditionPreview(peer,date);
             if(peer.Cash-abroad.Cost<other.ExchangeReserveThrough(peer,date)) return null;
-            bool shared=trust>=0 && a.SeparateOnly*2<a.Consulted && b.SeparateOnly*2<b.Consulted &&
+            bool shared=trust>=0 && a.Concern?.Neutrality==null && b.Concern?.Neutrality==null &&
+                a.SeparateOnly*2<a.Consulted && b.SeparateOnly*2<b.Consulted &&
                 GateCollection.Joint(GateCollection.Contact(_world,owner,partner),link);
             return new(a,b,day,date,author,correspondent,local.Cost,abroad.Cost,link,
                 history.LastOrDefault()?.Receipt,shared,group.Cash>=local.Cost);

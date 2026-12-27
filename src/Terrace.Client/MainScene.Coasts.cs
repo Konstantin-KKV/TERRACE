@@ -681,9 +681,23 @@ public partial class MainScene
                 $"Пропустили выезд {date} и попросили отдельный выпуск · {note.Readers}");
     }
 
+    private string EditorialResponse(EditionDesk desk)
+    {
+        if(desk.Concern is not { } note ||
+            _world.Choreographies.FirstOrDefault(c=>c.Outcome?.HistoryId==note.Display)?.Outcome is not { } print)
+            return string.Empty;
+        var title=OrganizationName(desk.Group)+" · "+BiographyText("After the appeal on ","После обращения ")+MatchDate(print.ResolvedOn);
+        var readers=note.Readers>0 ? BiographyText($" · readers requesting separate titles {note.Readers}",
+            $" · за отдельные выпуски {note.Readers}") : "";
+        var terms=note.Neutrality!=null ? BiographyText(" · separate titles under the neutrality rule",
+            " · по правилу нейтралитета выпуски раздельные") : "";
+        return "\n"+title+readers+terms;
+    }
+
     private string EditionArchive(TwinEdition edition,bool finished)
     {
-        string remark=TripOpinion(edition.Home)+TripOpinion(edition.Guest);
+        string remark=TripOpinion(edition.Home)+TripOpinion(edition.Guest)+
+            EditorialResponse(edition.Home)+EditorialResponse(edition.Guest);
         return BiographyText("Fictional correspondence","Вымышленная переписка")+"   /   "+MatchDate(edition.On)+
             "\n"+_world.Organizations[edition.Home.Group].Name+"  ·  "+CharacterName(edition.Home.Editor)+
             "\n"+_world.Organizations[edition.Guest.Group].Name+"  ·  "+CharacterName(edition.Guest.Editor)+
@@ -701,10 +715,15 @@ public partial class MainScene
         }
         if(_world.LinkedCircuit==null || !_simulator.IsPlayerControlled(owner.Id))
         {
-            OverviewLabel(_exchangeLead,_world.LinkedCircuit==null
-                ? T("This campaign covers one association. No foreign supporter group is registered.",
-                    "В этой карьере участвует одна ассоциация. Зарубежных объединений в реестре пока нет.")
-                : T("Booking an evening requires group mode.","Для организации чтений нужен режим группы."),18,Ink);
+            int contacts=_simulator.EditionPartners(owner.Id).Count;
+            var status=!_simulator.IsPlayerControlled(owner.Id)
+                ? T("Booking an evening requires group mode.","Для организации чтений нужен режим группы.")
+                : contacts>0
+                    ? T($"Editorial contacts · {contacts}. Each desk sets its own terms.",
+                        $"Редакций для переписки · {contacts}. У каждой свои условия.")
+                    : T("No other desk is available for a postal exchange.",
+                        "Пока нет доступных редакций для обмена по почте.");
+            OverviewLabel(_exchangeLead,status,18,Ink).Name="readings-contacts-count";
             SeasonLink(_exchangeLead,T("Week book","Недельник"),"readings-week",()=>OpenWorldPage(4));
             return;
         }
@@ -896,6 +915,9 @@ public partial class MainScene
             int total=offer.Home.Consulted;
             OverviewLabel(right,T($"Our readers asking for separate titles · {against} of {total}",
                 $"За раздельные выпуски у нас · {against} из {total}"),17,Ink).Name="readings-views";
+            var reaction=(EditorialResponse(offer.Home)+EditorialResponse(offer.Guest)).Trim();
+            if(reaction.Length>0)
+                OverviewLabel(right,reaction,17,Burgundy).Name="readings-appeal";
             if(TripOpinion(offer.Home) is {Length:>0} opinion)
                 OverviewLabel(right,opinion+"\n"+T("A later trip can change the next vote.",
                     "После следующего выезда голоса могут измениться."),17,Burgundy).Name="readings-absent";

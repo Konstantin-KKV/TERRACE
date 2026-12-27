@@ -249,7 +249,8 @@ public sealed partial class JsonCampaignStore
     internal const int FormerTownVersion = 218;
     internal const int JointCallVersion = 219;
     internal const int StandPetitionVersion = 220;
-    public const int CurrentFormatVersion = StandPetitionVersion;
+    internal const int PrintConcernVersion = 221;
+    public const int CurrentFormatVersion = PrintConcernVersion;
 
     private static bool UsesTypefaces(WorldState world) => world.StandDesigns.Any(d =>
         d.Revisions.Any(r => r.Layers.Any(l => l.Typeface != StandTypeface.Campaign)));
@@ -266,6 +267,7 @@ public sealed partial class JsonCampaignStore
     // old saves use the lowest compatible schema until new evidence is recorded.
     private static int RequiredFormat(WorldState world)
     {
+        if (world.TwinEditions.Exists(i=>i.Home.Concern!=null || i.Guest.Concern!=null)) return PrintConcernVersion;
         if (world.PolicyDisputes.Any(q=>q.Petition!=null)) return StandPetitionVersion;
         if (world.StandMinutes.Any(m=>m.Pair!=null)) return JointCallVersion;
         if (world.Career?.Origin?.FormerTown!=null) return FormerTownVersion;
@@ -1107,6 +1109,7 @@ public sealed partial class JsonCampaignStore
         ValidateTerraceMandates(world, snapshot);
         ValidatePetitions(world,snapshot.FormatVersion);
         RestoreMotifReviews(world,snapshot);
+        ValidatePrintConcerns(world,snapshot.FormatVersion);
         RestoreHarbour(world,snapshot);
         ValidateMatchGrants(world,snapshot.FormatVersion);
         if (snapshot.FormatVersion<=SocietyPauseVersion && (snapshot.FormatVersion==SocietyPauseVersion)!=(snapshot.SectionsPausedOn!=null))
