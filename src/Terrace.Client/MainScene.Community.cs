@@ -193,6 +193,14 @@ public partial class MainScene
         _communityQuote.Text = description + "\n" + BiographyText("Cost", "Цена") + "   " + Money(preview.Cost)
             + "     /     " + BiographyText("Expected / required", "Ожидается / нужно") + $"   {preview.ExpectedParticipants} / {preview.Required}"
             + "\n" + BiographyText("Projection", "Прогноз") + "   ·   " + impact;
+        if(preview.Voices is { } voices)
+        {
+            var project=CommunityEventName(voices.Learned);
+            _communityQuote.Text+="\n"+CharacterName(voices.Regular)+BiographyText(" · three readings. "," · три вечера историй. ")+
+                CharacterName(voices.NewHost)+BiographyText(" would lead "," хочет вести «")+project+BiographyText(".","».");
+            _communityQuote.Text+="\n"+BiographyText("Lead here · ","Здесь ведёт · ")+CharacterName(voices.Lead(preview.Template.Kind))+
+                BiographyText(" · trust +2 if both take part"," · доверие +2 при участии обоих");
+        }
         if (preview.Lineage is { } link)
             _communityQuote.Text += "\n" + StoryContinuity(link);
         if(preview.Collection is { } sheet)
@@ -397,7 +405,21 @@ public partial class MainScene
                 note = $"{title} · {AtlasCityLabel(source.Locality)} · {MatchDate(result.Date)}. {CommunityImpact(source.Kind, result.Impact)}.";
             }
         }
+        if(source!=null && _world.History.FirstOrDefault(e=>e.Type is ProgrammeReturn.Met or ProgrammeReturn.Missed &&
+            e.RelatedEntityIds.ElementAt(1)==source.Id.Value) is { } feedback) note+="\n"+ProgrammeFeedback(feedback);
         return note;
+    }
+
+    private string ProgrammeFeedback(HistoricalEvent e)
+    {
+        var lead=CharacterName(new CharacterId(e.RelatedEntityIds.ElementAt(3)));
+        var partner=CharacterName(new CharacterId(e.RelatedEntityIds.ElementAt(4)));
+        return e.Type switch
+        {
+            ProgrammeReturn.Met=>partner+BiographyText(" backed "," поддерживает · ")+lead+BiographyText(" · trust +2"," · доверие +2"),
+            ProgrammeReturn.Missed=>BiographyText("The pair could not lead together. Trust unchanged.","Вдвоём провести встречу не удалось. Доверие без изменений."),
+            _=>BiographyText("Lead · ","Ведёт · ")+lead+BiographyText("   /   Partner · ","   /   Помогает · ")+partner
+        };
     }
 
     private void ShowCollectible(int index)

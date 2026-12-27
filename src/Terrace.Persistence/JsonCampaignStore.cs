@@ -1004,6 +1004,7 @@ public sealed partial class JsonCampaignStore
         ValidateNpcAwayShortages(world);
         ValidateTravelMandates(world);
         ValidateCommunityHosts(world);
+        ValidateProgrammeReturns(world);
         var hasPyramid = world.Seasons.Any(s => s.CompetitionId.Value.ToString("D").StartsWith("77000000-0000-0008-",StringComparison.Ordinal));
         if (hasPyramid && snapshot.FormatVersion < CountryFormatVersion
             || !hasPyramid && snapshot.FormatVersion == CountryFormatVersion

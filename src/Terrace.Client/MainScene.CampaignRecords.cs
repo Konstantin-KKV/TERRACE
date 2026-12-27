@@ -1071,6 +1071,8 @@ public partial class MainScene
         MuseumTicket.Received => BiographyText("Donated ticket", "Билет в дар музею"),
         "CommunityCollectibleAcquired" => BiographyText("Museum accession", "Пополнение музея"),
         "CommunityTraditionEstablished" => BiographyText("New tradition", "Новая традиция"),
+        ProgrammeReturn.Chosen => BiographyText("Who leads next","Кто ведёт следующую встречу"),
+        ProgrammeReturn.Met or ProgrammeReturn.Missed => BiographyText("Returning hosts","Снова вместе"),
         CommunityHosting.Learned => BiographyText("A new host", "Новый организатор встречи"),
         StandMinute.Record => BiographyText("Stand council minutes","Протокол о возвращении на трибуну"),
         "CommunityEventScheduled" => BiographyText("Community event booked", "Встреча запланирована"),
@@ -1270,6 +1272,12 @@ public partial class MainScene
             return GuestPrintNote(exhibit,entry.Type);
         if (PrintResidency.IsRecord(entry.Type)) return PrintStayNote(entry.Type);
         if (DepotPlacement.IsRecord(entry.Type)) return PlacementText(entry.Type);
+        if(ProgrammeReturn.IsRecord(entry.Type))
+        {
+            var voices=_world.History.FirstOrDefault(e=>e.Id==entry.Id);
+            return voices?.RestrictedTo is { Count:1 } && voices.RestrictedTo.Single()==GetSelectedOrganization().Id
+                ? ProgrammeFeedback(voices) : string.Empty;
+        }
         if(entry.Type==LeavingContact.Thanks)
         {
             var groupCredit=_world.History.FirstOrDefault(e=>e.Id==entry.Id);

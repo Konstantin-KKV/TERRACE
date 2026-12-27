@@ -6,7 +6,7 @@ using Terrace.Simulation;
 
 namespace Terrace.Persistence.Tests;
 
-public sealed class TravelMandateTests
+public sealed partial class TravelMandateTests
 {
     private static readonly OrganizationId North = new(Guid.Parse("20000000-0000-0000-0000-000000000001"));
     private static readonly OrganizationId Railway = new(Guid.Parse("20000000-0000-0000-0000-000000000002"));

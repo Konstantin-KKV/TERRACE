@@ -34,6 +34,7 @@ public sealed record CommunityEventPreview(CommunityEventTemplate Template, Date
     int ExpectedParticipants, int EstimatedImpact, IReadOnlyList<CommunityFundingOption> Funding)
 {
     public StoryLineage? Lineage { get; init; }
+    public ProgrammeReturn? Voices { get; init; }
     public int PassingBonus { get; init; }
     public int RotationBonus { get; init; }
     public GateCollection? Collection { get; init; }
@@ -109,6 +110,7 @@ public sealed partial class CampaignSimulator
             {
                 Collection=collection,
                 Lineage=lineage,
+                Voices=roster.Count>=required ? ProgrammeVoices(organization,template.Kind,roster) : null,
                 PassingBonus=template.Kind==CommunityEventKind.Tournament &&
                     interviews.Edition is OralEdition.CoEdited or OralEdition.Parallel ? interviews.Amount : 0,
                 RotationBonus=interviews.Edition==OralEdition.RotationCard ? interviews.Amount : 0,
@@ -245,6 +247,7 @@ public sealed partial class CampaignSimulator
         var scheduled = new CommunityEvent(id, organizationId, kind, scale, preview.Template.Name, LocalityOf(organization),
             preview.Venue, _world.CurrentDate, date, preview.Required, preview.Cost, fundId, transactionId, record.Id);
         _world.CommunityEvents.Add(scheduled);
+        if(preview.Voices is { } voices) _world.History.Add(voices.Entry(scheduled,false));
         return scheduled;
     }
 
@@ -365,6 +368,7 @@ public sealed partial class CampaignSimulator
                         if(receipt.RelatedEntityIds.ElementAt(1)==item.Id.Value) _world.History.Add(receipt);
             if (pair != null && result == CommunityEventResult.Completed) CreditPrintLesson(pair,_world.CommunityEvents[index]);
             TeachCommunityHost(organization, _world.CommunityEvents[index], template.Skill);
+            ResolveProgrammeReturn(_world.CommunityEvents[index]);
             OfferArchiveCustody(_world.CommunityEvents[index]);
             if (result == CommunityEventResult.Completed)
             {

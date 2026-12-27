@@ -205,6 +205,21 @@ public sealed partial class CampaignSimulator
                 break;
             }
         }
+        // The returning host may lead the first programme of the next season
+        // after another shared paid trip. Do not displace a mandate or a dispute.
+        if(_contextualEvents && best.Template.Kind==CommunityEventKind.Culture && handover==null &&
+           initiative==null && hosted==null && pair==null && !LeadershipQuestionPending(group.Id) &&
+           OpenDispute(group.Id)==null && ProgrammeReturn.For(_world,group.Id,_world.CurrentDate) is {ReturnTrip:not null} voice &&
+           voice.Regular!=_world.Career?.CharacterId && voice.NewHost!=_world.Career?.CharacterId)
+        {
+            var alternative=options.FirstOrDefault(o=>o.Template.Kind==voice.Learned);
+            if(alternative.Template!=null)
+            {
+                var (room,_)=CommunityVenueRoster(group,voice.Learned,alternative.Date,alternative.Scale,_world.CurrentDate,out _);
+                var (_,need,_)=CommunityTerms(alternative.Template,alternative.Scale);
+                if(room.Count>=need && ProgrammeVoices(group,voice.Learned,room)!=null) best=alternative;
+            }
+        }
         var funding = new[] { new CommunityFundingOption(null, "Ordinary cash", null) };
         return (best.Scale, CommunityPreviewFor(group, best.Template, best.Scale, best.Date, funding), handover, initiative, renewal, hosted, pair);
     }
