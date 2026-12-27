@@ -1,0 +1,503 @@
+{
+  "schema": 1,
+  "labels": {
+    "Afro-Brazilian": "Афробразильская",
+    "Agadir": "Агадир",
+    "Albanian": "Албанская",
+    "Amazigh": "Амазигская",
+    "Arab": "Арабская",
+    "Aranese": "Аранская",
+    "Armenian": "Армянская",
+    "Armenian Cypriot": "Армяно-кипрская",
+    "Bahian": "Баия",
+    "Banja Luka": "Баня-Лука",
+    "Basque": "Баскская",
+    "Belfast": "Белфаст",
+    "Belgrade": "Белград",
+    "Black Sea": "Черноморская",
+    "Bosniak": "Босняцкая",
+    "Bosnian": "Боснийская",
+    "Brazilian": "Бразильская",
+    "British": "Британская",
+    "Casablanca": "Касабланка",
+    "Catalan": "Каталонская",
+    "Circassian": "Черкесская",
+    "Crimean Tatar": "Крымскотатарская",
+    "Croatian": "Хорватская",
+    "Cypriot": "Кипрская",
+    "Diyarbakır": "Диярбакыр",
+    "Donetsk": "Донецк",
+    "Druze": "Друзская",
+    "Ethiopian": "Эфиопская",
+    "Florence": "Флоренция",
+    "French": "Французская",
+    "Gaúcho": "Гаушу",
+    "German": "Немецкая",
+    "Glaswegian": "Глазго",
+    "Greek": "Греческая",
+    "Greek Cypriot": "Греко-кипрская",
+    "Haifa": "Хайфа",
+    "Herzegovinian": "Герцеговинская",
+    "Hungarian": "Венгерская",
+    "Irish": "Ирландская",
+    "Israeli": "Израильская",
+    "Italian": "Итальянская",
+    "Japanese Brazilian": "Японо-бразильская",
+    "Jewish": "Еврейская",
+    "Kosovar": "Косовская",
+    "Kurdish": "Курдская",
+    "Kyiv": "Киев",
+    "Laz": "Лазская",
+    "Livorno": "Ливорно",
+    "Lviv": "Львов",
+    "Macedonian": "Македонская",
+    "Maronite Cypriot": "Кипрских маронитов",
+    "Moroccan": "Марокканская",
+    "Mostar": "Мостар",
+    "Nazareth": "Назарет",
+    "Nicosia": "Никосия",
+    "Northern Irish": "Североирландская",
+    "Palestinian": "Палестинская",
+    "Pisa": "Пиза",
+    "Polish": "Польская",
+    "Porto Alegre": "Порту-Алегри",
+    "Pristina": "Приштина",
+    "Pyla": "Пила",
+    "Rabat": "Рабат",
+    "Roma": "Ромская",
+    "Romanian": "Румынская",
+    "Russian": "Русская",
+    "Sakhnin": "Сахнин",
+    "Salvador": "Салвадор",
+    "Sarajevo": "Сараево",
+    "Scottish": "Шотландская",
+    "Serbian": "Сербская",
+    "Slovene": "Словенская",
+    "Souss": "Сус",
+    "Spanish": "Испанская",
+    "São Paulo": "Сан-Паулу",
+    "Tirana": "Тирана",
+    "Trabzon": "Трабзон",
+    "Turin": "Турин",
+    "Turkish": "Турецкая",
+    "Turkish Cypriot": "Турко-кипрская",
+    "Ukrainian": "Украинская",
+    "Ulster Scots": "Ольстерско-шотландская",
+    "Uruguayan": "Уругвайская",
+    "Van": "Ван",
+    "Yugoslav": "Югославская",
+    "Zaza": "Заза"
+  },
+  "circuits": [
+    {
+      "circuit": "terrace-neretva",
+      "book": "neighbourhoods-v1.json",
+      "languages": [
+        "Bosanski",
+        "Srpski",
+        "Hrvatski"
+      ],
+      "cultures": [
+        "Bosnian",
+        "Bosniak",
+        "Serbian",
+        "Croatian",
+        "Yugoslav",
+        "Herzegovinian",
+        "Mostar",
+        "Sarajevo",
+        "Banja Luka"
+      ],
+      "statements": [],
+      "campaigning": false,
+      "offers": {}
+    },
+    {
+      "circuit": "terrace-ibai",
+      "book": "neighbourhoods-ibai-v1.json",
+      "languages": [
+        "Català",
+        "Euskara",
+        "Castellano",
+        "Aranés"
+      ],
+      "cultures": [
+        "Catalan",
+        "Basque",
+        "Spanish",
+        "Aranese"
+      ],
+      "statements": [
+        "Basque",
+        "Catalan",
+        "Spanish",
+        "Basque and Spanish",
+        "Catalan and Spanish"
+      ],
+      "campaigning": false,
+      "offers": {}
+    },
+    {
+      "circuit": "terrace-firth",
+      "book": "neighbourhoods-firth-v1.json",
+      "languages": [
+        "English",
+        "Scots",
+        "Gàidhlig"
+      ],
+      "cultures": [
+        "Scottish",
+        "Irish",
+        "Glaswegian",
+        "British"
+      ],
+      "statements": [
+        "Irish",
+        "Scottish",
+        "British",
+        "Scottish and British",
+        "Irish and Scottish"
+      ],
+      "campaigning": false,
+      "offers": {
+        "601": "ParcelList"
+      }
+    },
+    {
+      "circuit": "terrace-lough",
+      "book": "neighbourhoods-lough-v1.json",
+      "languages": [
+        "English",
+        "Gaeilge",
+        "Ulster Scots"
+      ],
+      "cultures": [
+        "Irish",
+        "Northern Irish",
+        "British",
+        "Ulster Scots",
+        "Belfast"
+      ],
+      "statements": [
+        "Irish",
+        "Northern Irish",
+        "British",
+        "Northern Irish and British",
+        "Irish and Northern Irish"
+      ],
+      "campaigning": false,
+      "offers": {
+        "701": "SeparateSlips"
+      }
+    },
+    {
+      "circuit": "terrace-danube",
+      "book": "neighbourhoods-danube-v1.json",
+      "languages": [
+        "Srpski",
+        "Magyar",
+        "Shqip",
+        "Bosanski",
+        "Romani"
+      ],
+      "cultures": [
+        "Serbian",
+        "Yugoslav",
+        "Belgrade",
+        "Hungarian",
+        "Albanian",
+        "Bosniak",
+        "Roma"
+      ],
+      "statements": [
+        "Serbian",
+        "Yugoslav"
+      ],
+      "campaigning": false,
+      "offers": {}
+    },
+    {
+      "circuit": "terrace-drini",
+      "book": "neighbourhoods-drini-v1.json",
+      "languages": [
+        "Shqip",
+        "Srpski",
+        "Türkçe",
+        "Bosanski",
+        "Romani"
+      ],
+      "cultures": [
+        "Albanian",
+        "Serbian",
+        "Kosovar",
+        "Pristina",
+        "Bosniak",
+        "Turkish",
+        "Roma",
+        "Yugoslav"
+      ],
+      "statements": [
+        "Albanian",
+        "Serbian",
+        "Kosovar",
+        "Kosovar and Albanian"
+      ],
+      "campaigning": false,
+      "offers": {}
+    },
+    {
+      "circuit": "terrace-lana",
+      "book": "neighbourhoods-lana-v1.json",
+      "languages": [
+        "Shqip",
+        "Italiano",
+        "Ελληνικά",
+        "Maqedonisht",
+        "Romani"
+      ],
+      "cultures": [
+        "Albanian",
+        "Italian",
+        "Tirana",
+        "Greek",
+        "Macedonian",
+        "Roma"
+      ],
+      "statements": [
+        "Albanian",
+        "Italian"
+      ],
+      "campaigning": false,
+      "offers": {}
+    },
+    {
+      "circuit": "terrace-mesaoria",
+      "book": "neighbourhoods-mesaoria-v1.json",
+      "languages": [
+        "Ελληνικά",
+        "Türkçe",
+        "English",
+        "Հայերեն"
+      ],
+      "cultures": [
+        "Cypriot",
+        "Greek Cypriot",
+        "Turkish Cypriot",
+        "Armenian Cypriot",
+        "Maronite Cypriot",
+        "Nicosia",
+        "Pyla"
+      ],
+      "statements": [
+        "Cypriot"
+      ],
+      "campaigning": true,
+      "offers": {
+        "1001": "DerbyCaptions",
+        "1002": "DerbyCaptions",
+        "1015": "RotationCard"
+      }
+    },
+    {
+      "circuit": "terrace-turna",
+      "book": "neighbourhoods-turna-v1.json",
+      "languages": [
+        "Türkçe",
+        "Kurmancî",
+        "Deutsch",
+        "Zazakî",
+        "Հայերեն",
+        "Lazuri",
+        "العربية",
+        "English"
+      ],
+      "cultures": [
+        "Turkish",
+        "Kurdish",
+        "Zaza",
+        "Armenian",
+        "Laz",
+        "Circassian",
+        "Black Sea",
+        "Diyarbakır",
+        "Trabzon",
+        "Van"
+      ],
+      "statements": [
+        "Turkish",
+        "Kurdish",
+        "Kurdish and Turkish"
+      ],
+      "campaigning": true,
+      "offers": {}
+    },
+    {
+      "circuit": "terrace-vatra",
+      "book": "neighbourhoods-vatra-v1.json",
+      "languages": [
+        "Українська",
+        "Русский",
+        "Polski",
+        "English",
+        "Qırımtatarca",
+        "Română",
+        "Magyar",
+        "Romani"
+      ],
+      "cultures": [
+        "Ukrainian",
+        "Donetsk",
+        "Lviv",
+        "Kyiv",
+        "Crimean Tatar",
+        "Polish",
+        "Romanian",
+        "Hungarian",
+        "Jewish",
+        "Roma",
+        "Russian"
+      ],
+      "statements": [
+        "Ukrainian",
+        "Polish",
+        "Ukrainian and Polish",
+        "Crimean Tatar"
+      ],
+      "campaigning": true,
+      "offers": {
+        "1219": "BootSizes"
+      }
+    },
+    {
+      "circuit": "terrace-filigrana",
+      "book": "neighbourhoods-filigrana-v1.json",
+      "languages": [
+        "Italiano",
+        "English",
+        "Français",
+        "Shqip",
+        "Deutsch",
+        "العربية",
+        "Română",
+        "Slovenščina"
+      ],
+      "cultures": [
+        "Italian",
+        "Turin",
+        "Florence",
+        "Livorno",
+        "Pisa",
+        "French",
+        "Albanian",
+        "Moroccan",
+        "Romanian",
+        "German",
+        "Slovene"
+      ],
+      "statements": [
+        "Italian",
+        "Italian and French"
+      ],
+      "campaigning": true,
+      "offers": {}
+    },
+    {
+      "circuit": "terrace-carmel",
+      "book": "neighbourhoods-carmel-v1.json",
+      "languages": [
+        "עברית",
+        "العربية",
+        "English",
+        "Русский",
+        "አማርኛ",
+        "Français",
+        "יידיש"
+      ],
+      "cultures": [
+        "Haifa",
+        "Arab",
+        "Jewish",
+        "Palestinian",
+        "Israeli",
+        "Sakhnin",
+        "Nazareth",
+        "Druze",
+        "Armenian",
+        "Russian",
+        "Ethiopian"
+      ],
+      "statements": [
+        "Israeli",
+        "Palestinian",
+        "Arab and Israeli"
+      ],
+      "campaigning": true,
+      "offers": {}
+    },
+    {
+      "circuit": "terrace-varzea",
+      "book": "neighbourhoods-varzea-v1.json",
+      "languages": [
+        "Português",
+        "Español",
+        "English",
+        "Libras",
+        "Guarani",
+        "Italiano",
+        "日本語",
+        "Deutsch"
+      ],
+      "cultures": [
+        "Brazilian",
+        "São Paulo",
+        "Porto Alegre",
+        "Salvador",
+        "Gaúcho",
+        "Bahian",
+        "Uruguayan",
+        "Afro-Brazilian",
+        "Japanese Brazilian"
+      ],
+      "statements": [
+        "Brazilian",
+        "Uruguayan",
+        "Brazilian and Uruguayan"
+      ],
+      "campaigning": true,
+      "offers": {
+        "1502": "BenchInvitation",
+        "1503": "BenchInvitation"
+      }
+    },
+    {
+      "circuit": "terrace-zellij",
+      "book": "neighbourhoods-zellij-v1.json",
+      "languages": [
+        "العربية",
+        "Français",
+        "Darija",
+        "Tachelhit",
+        "Tamazight",
+        "Español",
+        "English"
+      ],
+      "cultures": [
+        "Moroccan",
+        "Casablanca",
+        "Agadir",
+        "Rabat",
+        "Amazigh",
+        "Arab",
+        "French",
+        "Souss"
+      ],
+      "statements": [
+        "Moroccan",
+        "French",
+        "Moroccan and French"
+      ],
+      "campaigning": true,
+      "offers": {}
+    }
+  ]
+}

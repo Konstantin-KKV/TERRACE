@@ -44,43 +44,16 @@ public partial class MainScene
         return text.Length>0 ? text : BiographyText("Personal details revised","Изменены сведения о себе");
     }
 
-    private string LocalCulture(string value) => !_russian ? value : value switch
-    {
-        "Casablanca"=>"Касабланка","Agadir"=>"Агадир","Rabat"=>"Рабат","Souss"=>"Сус","Amazigh"=>"Амазигская",
-        "São Paulo"=>"Сан-Паулу","Porto Alegre"=>"Порту-Алегри","Salvador"=>"Салвадор",
-        "Brazilian"=>"Бразильская","Uruguayan"=>"Уругвайская","Bahian"=>"Баия","Gaúcho"=>"Гаушу",
-        "Afro-Brazilian"=>"Афробразильская","Japanese Brazilian"=>"Японо-бразильская",
-        "Haifa"=>"Хайфа","Sakhnin"=>"Сахнин","Nazareth"=>"Назарет","Arab"=>"Арабская",
-        "Palestinian"=>"Палестинская","Israeli"=>"Израильская","Druze"=>"Друзская","Ethiopian"=>"Эфиопская",
-        "Turin"=>"Турин","Florence"=>"Флоренция","Livorno"=>"Ливорно","Pisa"=>"Пиза",
-        "French"=>"Французская","Moroccan"=>"Марокканская","German"=>"Немецкая","Slovene"=>"Словенская",
-        "Ukrainian"=>"Украинская","Donetsk"=>"Донецк","Lviv"=>"Львов","Kyiv"=>"Киев",
-        "Crimean Tatar"=>"Крымскотатарская","Polish"=>"Польская","Romanian"=>"Румынская","Jewish"=>"Еврейская","Russian"=>"Русская",
-        "Kurdish"=>"Курдская","Zaza"=>"Заза","Armenian"=>"Армянская","Laz"=>"Лазская",
-        "Circassian"=>"Черкесская","Black Sea"=>"Черноморская",
-        "Cypriot"=>"Кипрская","Greek Cypriot"=>"Греко-кипрская","Turkish Cypriot"=>"Турко-кипрская",
-        "Armenian Cypriot"=>"Армяно-кипрская","Maronite Cypriot"=>"Кипрских маронитов","Nicosia"=>"Никосия","Pyla"=>"Пила",
-        "Belgrade"=>"Белград","Pristina"=>"Приштина","Tirana"=>"Тирана","Italian"=>"Итальянская",
-        "Hungarian"=>"Венгерская","Albanian"=>"Албанская","Kosovar"=>"Косовская","Turkish"=>"Турецкая",
-        "Greek"=>"Греческая","Macedonian"=>"Македонская","Roma"=>"Ромская",
-        "Irish"=>"Ирландская","Scottish"=>"Шотландская","British"=>"Британская",
-        "Northern Irish"=>"Североирландская","Ulster Scots"=>"Ольстерско-шотландская",
-        "Glaswegian"=>"Глазго","Belfast"=>"Белфаст",
-        "Catalan"=>"Каталонская","Basque"=>"Баскская","Spanish"=>"Испанская","Aranese"=>"Аранская",
-        "Bosnian"=>"Боснийская","Bosniak"=>"Босняцкая","Serbian"=>"Сербская","Croatian"=>"Хорватская",
-        "Yugoslav"=>"Югославская","Herzegovinian"=>"Герцеговинская", _=>AtlasCityLabel(value)
-    };
-
     private void OfferLocalNames(VBoxContainer column,LineEdit entry,bool languages=false)
     {
         if(!languages) BoldLabel(column,BiographyText("Optional wording · choose several","Варианты для строки «Культуры»"),17,Burgundy);
         var row=new HFlowContainer();
         column.AddChild(row);
         int index=0;
-        var suggestions=NeighbourhoodVoices.OfferedTerms(_world.CircuitOrigin?.Key,languages);
+        var suggestions=NeighbourhoodVoices.OfferedTerms(_world.ActiveCircuit?.Key,languages);
         foreach(var term in suggestions)
         {
-            var word=languages?term:LocalCulture(term);
+            var word=languages?term:StandTerms.Label(term,_russian);
             string[] Read() => entry.Text.Split(';',StringSplitOptions.RemoveEmptyEntries|StringSplitOptions.TrimEntries);
             var pick=RoomLink(row,word,()=>
             {
@@ -121,7 +94,7 @@ public partial class MainScene
         if (visible.Region.Length>0) lines.Add(visible.Region);
         if (visible.Belonging != LocalIdentity.Unspecified) lines.Add(Places()[(int)visible.Belonging]);
         if (visible.Cultures.Count!=0) lines.Add(string.Join(", ",!visible.InterviewCultures
-            ? visible.Cultures : visible.Cultures.Select(LocalCulture)));
+            ? visible.Cultures : visible.Cultures.Select(c=>StandTerms.Label(c,_russian))));
         if (visible.Cultures.Count!=0)
             lines[^1]=BiographyText("Culture · ","Культура · ")+lines[^1];
         if (visible.InterviewIdentity is { } nation)

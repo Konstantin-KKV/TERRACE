@@ -20,110 +20,23 @@ public static class NeighbourhoodVoices
     private static readonly Dictionary<CharacterId,(OrganizationId Group,NeighbourhoodVoice Card)> People=new();
     private const string Neretva="terrace-neretva";
     private static readonly Dictionary<OrganizationId,string> Circuits=new();
-    public static IReadOnlyList<string> IbaiCultures { get; } =
-        Array.AsReadOnly(new[]{"Catalan","Basque","Spanish","Aranese"});
-    public static IReadOnlyList<string> IbaiLanguages { get; } =
-        Array.AsReadOnly(new[]{"Català","Euskara","Castellano","Aranés"});
-    public static IReadOnlyList<string> Suggestions { get; } = Array.AsReadOnly(new[]
-    {
-        "Bosnian","Bosniak","Serbian","Croatian","Yugoslav","Herzegovinian","Mostar","Sarajevo","Banja Luka"
-    });
     public const string Firth="terrace-firth", Lough="terrace-lough";
-    private static readonly IReadOnlyList<string> ClydeCultures=Array.AsReadOnly(new[]{"Scottish","Irish","Glaswegian","British"});
-    private static readonly IReadOnlyList<string> LaganCultures=Array.AsReadOnly(new[]{"Irish","Northern Irish","British","Ulster Scots","Belfast"});
-    private static readonly IReadOnlyList<string> ClydeLanguages=Array.AsReadOnly(new[]{"English","Scots","Gàidhlig"});
-    private static readonly IReadOnlyList<string> LaganLanguages=Array.AsReadOnly(new[]{"English","Gaeilge","Ulster Scots"});
     public const string Danube="terrace-danube",Drini="terrace-drini",Lana="terrace-lana";
-    private static readonly IReadOnlyList<string> DanubeLanguages=Array.AsReadOnly(new[]{"Srpski","Magyar","Shqip","Bosanski","Romani"});
-    private static readonly IReadOnlyList<string> DriniLanguages=Array.AsReadOnly(new[]{"Shqip","Srpski","Türkçe","Bosanski","Romani"});
-    private static readonly IReadOnlyList<string> LanaLanguages=Array.AsReadOnly(new[]{"Shqip","Italiano","Ελληνικά","Maqedonisht","Romani"});
-    private static readonly IReadOnlyList<string> DanubeCultures=Array.AsReadOnly(new[]{"Serbian","Yugoslav","Belgrade","Hungarian","Albanian","Bosniak","Roma"});
-    private static readonly IReadOnlyList<string> DriniCultures=Array.AsReadOnly(new[]{"Albanian","Serbian","Kosovar","Pristina","Bosniak","Turkish","Roma","Yugoslav"});
-    private static readonly IReadOnlyList<string> LanaCultures=Array.AsReadOnly(new[]{"Albanian","Italian","Tirana","Greek","Macedonian","Roma"});
-    private static readonly IReadOnlyList<string> IslandLanguages=Array.AsReadOnly(new[]{"Ελληνικά","Türkçe","English","Հայերեն"});
-    private static readonly IReadOnlyList<string> IslandCultures=Array.AsReadOnly(new[]{
-        "Cypriot","Greek Cypriot","Turkish Cypriot","Armenian Cypriot","Maronite Cypriot","Nicosia","Pyla"});
-    private static readonly IReadOnlyList<string> TurnaLanguages=Array.AsReadOnly(new[]{
-        "Türkçe","Kurmancî","Deutsch","Zazakî","Հայերեն","Lazuri","العربية","English"});
-    private static readonly IReadOnlyList<string> TurnaCultures=Array.AsReadOnly(new[]{
-        "Turkish","Kurdish","Zaza","Armenian","Laz","Circassian","Black Sea","Diyarbakır","Trabzon","Van"});
-    private static readonly IReadOnlyList<string> VatraLanguages=Array.AsReadOnly(new[]{
-        "Українська","Русский","Polski","English","Qırımtatarca","Română","Magyar","Romani"});
-    private static readonly IReadOnlyList<string> VatraCultures=Array.AsReadOnly(new[]{
-        "Ukrainian","Donetsk","Lviv","Kyiv","Crimean Tatar","Polish","Romanian","Hungarian","Jewish","Roma","Russian"});
-    private static readonly IReadOnlyList<string> FiligranaLanguages=Array.AsReadOnly(new[]{
-        "Italiano","English","Français","Shqip","Deutsch","العربية","Română","Slovenščina"});
-    private static readonly IReadOnlyList<string> FiligranaCultures=Array.AsReadOnly(new[]{
-        "Italian","Turin","Florence","Livorno","Pisa","French","Albanian","Moroccan","Romanian","German","Slovene"});
-    private static readonly IReadOnlyList<string> CarmelLanguages=Array.AsReadOnly(new[]{
-        "עברית","العربية","English","Русский","አማርኛ","Français","יידיש"});
-    private static readonly IReadOnlyList<string> CarmelCultures=Array.AsReadOnly(new[]{
-        "Haifa","Arab","Jewish","Palestinian","Israeli","Sakhnin","Nazareth","Druze","Armenian","Russian","Ethiopian"});
-    private static readonly IReadOnlyList<string> VarzeaLanguages=Array.AsReadOnly(new[]{
-        "Português","Español","English","Libras","Guarani","Italiano","日本語","Deutsch"});
-    private static readonly IReadOnlyList<string> VarzeaCultures=Array.AsReadOnly(new[]{
-        "Brazilian","São Paulo","Porto Alegre","Salvador","Gaúcho","Bahian","Uruguayan","Afro-Brazilian","Japanese Brazilian"});
-    private static readonly IReadOnlyList<string> ZellijLanguages=Array.AsReadOnly(new[]{
-        "العربية","Français","Darija","Tachelhit","Tamazight","Español","English"});
-    private static readonly IReadOnlyList<string> ZellijCultures=Array.AsReadOnly(new[]{
-        "Moroccan","Casablanca","Agadir","Rabat","Amazigh","Arab","French","Souss"});
-    public static IReadOnlyList<string> OfferedTerms(string? key,bool languages) => key switch
-    {
-        LeagueCalendar.Zellij=>languages ? ZellijLanguages : ZellijCultures,
-        LeagueCalendar.Varzea=>languages ? VarzeaLanguages : VarzeaCultures,
-        LeagueCalendar.Carmel=>languages ? CarmelLanguages : CarmelCultures,
-        LeagueCalendar.Filigrana=>languages ? FiligranaLanguages : FiligranaCultures,
-        LeagueCalendar.Vatra=>languages ? VatraLanguages : VatraCultures,
-        LeagueCalendar.Turna=>languages ? TurnaLanguages : TurnaCultures,
-        LeagueCalendar.Mesaoria=>languages ? IslandLanguages : IslandCultures,
-        Danube=>languages ? DanubeLanguages : DanubeCultures,
-        Drini=>languages ? DriniLanguages : DriniCultures,
-        Lana=>languages ? LanaLanguages : LanaCultures,
-        Firth=>languages ? ClydeLanguages : ClydeCultures,
-        Lough=>languages ? LaganLanguages : LaganCultures,
-        SymbolRegistry.Ibai=>languages ? IbaiLanguages : IbaiCultures,
-        Neretva when !languages=>Suggestions,
-        _=>Array.Empty<string>()
-    };
-    public static bool Available(WorldState world) => OfferedTerms(world.CircuitOrigin?.Key,false).Count!=0;
-    private static bool ValidIdentity(string key,string? name) => name==null || key switch
-    {
-        LeagueCalendar.Zellij=>name is "Moroccan" or "French" or "Moroccan and French",
-        LeagueCalendar.Varzea=>name is "Brazilian" or "Uruguayan" or "Brazilian and Uruguayan",
-        LeagueCalendar.Carmel=>name is "Israeli" or "Palestinian" or "Arab and Israeli",
-        LeagueCalendar.Filigrana=>name is "Italian" or "Italian and French",
-        LeagueCalendar.Vatra=>name is "Ukrainian" or "Polish" or "Ukrainian and Polish" or "Crimean Tatar",
-        LeagueCalendar.Turna=>name is "Turkish" or "Kurdish" or "Kurdish and Turkish",
-        LeagueCalendar.Mesaoria=>name=="Cypriot",
-        Danube=>name is "Serbian" or "Yugoslav",
-        Drini=>name is "Albanian" or "Serbian" or "Kosovar" or "Kosovar and Albanian",
-        Lana=>name is "Albanian" or "Italian",
-        Firth=>name is "Irish" or "Scottish" or "British" or "Scottish and British" or "Irish and Scottish",
-        Lough=>name is "Irish" or "Northern Irish" or "British" or "Northern Irish and British" or "Irish and Northern Irish",
-        SymbolRegistry.Ibai=>name is "Basque" or "Catalan" or "Spanish" or "Basque and Spanish" or "Catalan and Spanish",
-        _=>false
-    };
+    public static IReadOnlyList<string> IbaiCultures => OfferedTerms(SymbolRegistry.Ibai,false);
+    public static IReadOnlyList<string> IbaiLanguages => OfferedTerms(SymbolRegistry.Ibai,true);
+    public static IReadOnlyList<string> Suggestions => OfferedTerms(Neretva,false);
+    public static IReadOnlyList<string> OfferedTerms(string? key,bool languages) =>
+        StandTerms.For(key) is { } entry ? languages ? entry.Languages : entry.Cultures : Array.Empty<string>();
+    public static bool Available(WorldState world) => OfferedTerms(world.ActiveCircuit?.Key,false).Count!=0;
 
     static NeighbourhoodVoices()
     {
-        Load("neighbourhoods-v1.json",Neretva,Suggestions);
-        Load("neighbourhoods-ibai-v1.json",SymbolRegistry.Ibai,IbaiCultures);
-        Load("neighbourhoods-firth-v1.json",Firth,ClydeCultures);
-        Load("neighbourhoods-lough-v1.json",Lough,LaganCultures);
-        Load("neighbourhoods-danube-v1.json",Danube,DanubeCultures);
-        Load("neighbourhoods-drini-v1.json",Drini,DriniCultures);
-        Load("neighbourhoods-lana-v1.json",Lana,LanaCultures);
-        Load("neighbourhoods-mesaoria-v1.json",LeagueCalendar.Mesaoria,IslandCultures);
-        Load("neighbourhoods-turna-v1.json",LeagueCalendar.Turna,TurnaCultures);
-        Load("neighbourhoods-vatra-v1.json",LeagueCalendar.Vatra,VatraCultures);
-        Load("neighbourhoods-filigrana-v1.json",LeagueCalendar.Filigrana,FiligranaCultures);
-        Load("neighbourhoods-carmel-v1.json",LeagueCalendar.Carmel,CarmelCultures);
-        Load("neighbourhoods-varzea-v1.json",LeagueCalendar.Varzea,VarzeaCultures);
-        Load("neighbourhoods-zellij-v1.json",LeagueCalendar.Zellij,ZellijCultures);
+        foreach(var entry in StandTerms.All) Load(entry);
     }
 
-    private static void Load(string file,string key,IReadOnlyList<string> cultures)
+    private static void Load(StandTerms entry)
     {
+        var (key,file,cultures)=(entry.Circuit,entry.Book,entry.Cultures);
         using var stream=typeof(NeighbourhoodVoices).Assembly.GetManifestResourceStream("Terrace.Core.Content."+file)
             ?? throw new InvalidDataException("Missing local interview register.");
         using var json=JsonDocument.Parse(stream);
@@ -144,6 +57,8 @@ public static class NeighbourhoodVoices
                     throw new InvalidDataException("Unbound local source.");
                 HistoricalNote.Verify(note,pack.Epoch);
             }
+        if(entry.Offers.Keys.Except(book.Fictional.Select(w=>w.Slot)).Any())
+            throw new InvalidDataException("Missing workshop for a local print offer.");
         foreach(var crew in book.Fictional)
         {
             HistoricalNote? historical=null;
@@ -152,17 +67,9 @@ public static class NeighbourhoodVoices
                     throw new InvalidDataException("Unknown local source.");
             var owner=EditorialRegister.Group(crew.Slot);
             var team=new ClubId(crew.Club);
-            OralEdition? local=crew.LocalEdition switch
-            {
-                null=>null,
-                nameof(OralEdition.BenchInvitation) when key==LeagueCalendar.Varzea && crew.Slot is 1502 or 1503=>OralEdition.BenchInvitation,
-                nameof(OralEdition.BootSizes) when key==LeagueCalendar.Vatra && crew.Slot==1219=>OralEdition.BootSizes,
-                nameof(OralEdition.DerbyCaptions) when key==LeagueCalendar.Mesaoria && crew.Slot is 1001 or 1002=>OralEdition.DerbyCaptions,
-                nameof(OralEdition.RotationCard) when key==LeagueCalendar.Mesaoria && crew.Slot==1015=>OralEdition.RotationCard,
-                nameof(OralEdition.ParcelList) when key==Firth=>OralEdition.ParcelList,
-                nameof(OralEdition.SeparateSlips) when key==Lough=>OralEdition.SeparateSlips,
-                _=>throw new InvalidDataException("Unknown local print offer.")
-            };
+            var local=entry.Offers.TryGetValue(crew.Slot,out var offer) ? (OralEdition?)offer : null;
+            if(crew.LocalEdition!=local?.ToString())
+                throw new InvalidDataException("Incorrect local print offer.");
             if(crew.Slot is <1 or >9999 || crew.Voices is not {Length:>=2 and <=99} ||
                 pack.AssociationOn(team,pack.Epoch)==null ||
                 new[]{crew.Title,crew.Ru,crew.Question,crew.QuestionRu}.Any(s=>string.IsNullOrWhiteSpace(s) ||
@@ -180,8 +87,8 @@ public static class NeighbourhoodVoices
                     (voice.Language!=null && (voice.Memory==null || !OfferedTerms(key,true).Contains(voice.Language))) ||
                     (voice.Proofreader && (voice.Original==null || !voice.AllowsSecondCopy)) ||
                     voice.Autonomy is <-1 or >1 ||
-                    (voice.Campaigning is { } stance && (key is not (LeagueCalendar.Mesaoria or LeagueCalendar.Turna or LeagueCalendar.Vatra or LeagueCalendar.Filigrana or LeagueCalendar.Carmel or LeagueCalendar.Varzea or LeagueCalendar.Zellij) || stance is <-1 or >1)) ||
-                    !ValidIdentity(key,voice.NationalIdentity) ||
+                    (voice.Campaigning is { } stance && (!entry.Campaigning || stance is <-1 or >1)) ||
+                    (voice.NationalIdentity!=null && !entry.Statements.Contains(voice.NationalIdentity)) ||
                     new[]{voice.Memory,voice.MemoryRu,voice.Original}.Any(t=>t!=null && (string.IsNullOrWhiteSpace(t) || t.Length>220 || t.Any(char.IsControl))) ||
                     !People.TryAdd(member,(owner,new(Array.AsReadOnly(voice.PublicCultures),voice.AllowsSecondCopy,voice.Memory,
                         voice.MemoryRu,voice.Language,voice.Original,voice.Autonomy,voice.NationalIdentity,voice.Proofreader,voice.Campaigning))))
@@ -202,7 +109,7 @@ public static class NeighbourhoodVoices
     }
 
     public static OralSubject? Subject(WorldState world,OrganizationId group) =>
-        Subjects.TryGetValue(group,out var subject) && world.CircuitOrigin?.Key==Circuits[group] &&
+        Subjects.TryGetValue(group,out var subject) && world.RegisterFor(subject.Club)?.Key==Circuits[group] &&
         world.Organizations.TryGetValue(group,out var org) && org.ClubId==subject.Club ? subject : null;
 
     public static NeighbourhoodVoice? Public(WorldState world,CharacterId person) =>
