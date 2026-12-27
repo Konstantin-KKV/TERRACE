@@ -301,3 +301,4 @@ One fictional pilot has a fully signed cultural and civic print comparison. Othe
 - V312 · National-only registers do not define additional regional electorates. Older saves never infer regions from similar names or reconstruct a missed receipt.
 - V313 · Unknown legacy status receipts stay readable and invalidate affected membership totals. Never infer them from the current roster.
 - V314 · Compare calendar coverage before drawing conclusions. Gross inflows in legacy data include opening savings. The new personal statement separates them.
+- V315 · A duplicate country number is rejected. Adding to a live save is outside the editor's scope. World edition and stored game format are different versions.

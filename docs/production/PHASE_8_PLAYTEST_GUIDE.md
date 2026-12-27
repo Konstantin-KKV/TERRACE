@@ -1032,3 +1032,7 @@ Open the 2026 group yearbook in both movement fixtures. Select the departure and
 ### V314 · A closed year
 
 In the annual wallet fixture select 2026 and compare against 2027. Follow wages and the ticket to their own cashbook lines. Reopen the year and check the change of schedule, shared time, attended game and published article against their dated entries. Return to group mode and confirm that private payments and film disappear.
+
+### V315 · Add a league
+
+Open the Aldern copy. Rename its competition. Try adding Aldern a second time and check the draft. Select Soltria, add it and launch. Verify both local schedules, original founding title, cash and unchanged source files.

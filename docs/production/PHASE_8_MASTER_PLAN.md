@@ -973,3 +973,5 @@ V312 · 461–465 and 468 use calendar editions with separate public coverage, o
 V313 · 467 link membership, office, creations and decisions to the correct historical evidence.
 
 V314 · 466, 469 and 470 compare covered periods, actual private contacts, a stamped visit, dated decisions and carried funds.
+
+V315 · 474 and 479 combine local packs in the editor through versioned references and validated copies.
