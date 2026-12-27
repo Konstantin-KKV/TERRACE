@@ -924,3 +924,7 @@ Meet the reader before each shared match, reply on time and co-sign both passpor
 ### Independent local outings
 
 In the September 2026 Nikita fixture, open My town on the first. Advance one week, compare the roll call to the original announcement, save and reload. Advance one day and meet the contributor. Check the two hours in the diary and reload. In the alternate fixture two residents moved away. No meeting or follow-up should be credited.
+
+### After leaving a group
+
+On Work and match compare a former teammate who met you twice, a colleague who remembers your workshop shift and a reader whose letter was never delivered. Reload and follow the response to its source. In Northport compare switching clubs before or after speaking to the colleague. A club change must never appear in the old group's message.

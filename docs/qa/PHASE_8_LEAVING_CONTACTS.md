@@ -1,0 +1,10 @@
+# V288 · Leaving a group
+
+The former member has fourteen days from the day after resignation for one optional reply. Contact depends on an actual meeting in that group in the preceding ninety days. Two distinct meeting days or a co-signed witness page, plus positive known trust, sustain a private line. A one-hour call changes the other person's affinity by three. A colleague can instead acknowledge a real recent workshop shift, with the former member's consent, in two hours. That changes their trust by two. The old group sees the workshop acknowledgment only. A negative tie or a broken promise without a proper reunion can close both paths. Silence does not create hostility.
+
+A change of primary club ends the old-group workshop offer. It does not erase the old friendship. The private response can point to the earlier allegiance declaration. A later change on the same day cannot rewrite the already recorded response. The former group has no access to the allegiance record or private meeting link. No action restores membership or pays a second wage.
+
+- Optional v204 for replies. Existing departure routes alone retain their original format. Validate the latest exit, source contact, shift, same-day ordering, audience and causal links. Two loaded five-year routes retain both kinds of evidence.
+- Build 636 clean. 245 focused tests passed including six new cases. Stale, duplicate, unauthorised, misdirected and mutated records rejected.
+- TERRACE_QA_LEAVING_OUT writes four isolated slots for phase8_leaving_contacts.gd. In studio636, friend, colleague with --credit, breach with --breach and Northport with --port each passed in RU 1280×720 and EN 1920×1080. The active routes reload, open My path and follow the resignation, old shift or changed club respectively. The refusal route keeps the original breach without issuing a reply.
+- Godot generated the missing script UID for the previously verified apprentice screen during the 491c0e2 export. This commit preserves it. That binary predates this new response.

@@ -274,3 +274,4 @@ One fictional pilot has a fully signed cultural and civic print comparison. Othe
 - V285 · The independent role conversation belongs to a qualifying group and one admission. No universal availability for learners without this history.
 - V286 checks a two-person editorial partnership. This does not certify autonomous city gatherings, commercial print rights or the private choices of other players.
 - V287 observes two passive pilots with 84 open sessions each. The fixed monthly slot limits cadence. Cancellation requires a controlled intervention in this evidence. Follow-up is optional and available to a local colleague in the holder's club.
+- V288 checks direct former colleagues with a recent meeting. No contact is inferred solely from another person supporting the same club.

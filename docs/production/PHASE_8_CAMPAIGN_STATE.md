@@ -965,3 +965,7 @@ The registers have 169 implemented (104 scoped passes and 65 to recheck), 558 pa
 ## Through c96e4d7
 
 416 implemented (391 scoped passes and 25 to recheck), 373 partial and one blocked. Next, contextual responses to membership changes and differences in generational priorities.
+
+## Through cdab653
+
+417 implemented (392 scoped passes and 25 to recheck), 372 partial and one blocked. Next priority is generational preferences in viable community programmes.
