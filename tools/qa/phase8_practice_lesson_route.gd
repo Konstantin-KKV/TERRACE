@@ -76,5 +76,30 @@ func run()->void:
     if not check(not back.PersonalCareer.IsRetired and node("practice-teach")==null and
         skill in back.Characters.filter(func(c):return c.Id==person)[0].Skills,"Return discarded a lesson"):return
     if not await capture_folio("05-back.png",node("career-group")):return
+    if "--shared" in OS.get_cmdline_user_args():
+        if not check(node("role-shared-return")!=null,"Missing joint return with former pupil"):return
+        if not await capture_folio("06-offer.png",node("role-shared-return")):return
+        if not await click("role-shared-return",true):return
+        var paired:=await read_pointer_save()
+        var work:Dictionary=paired.PersonalCareer.Commitments.back()
+        if not check(paired.FormatVersion==206 and work.Kind==3 and work.Hours==3 and
+            work.Partner.Pupil.Value==person and work.Partner.Lesson==lesson.RecordId and
+            work.Partner.Return==back.PersonalCareer.Commitments.back().RecordId and
+            paired.PersonalCareer.Health==back.PersonalCareer.Health-work.Partner.Cost and
+            paired.Transactions==back.Transactions and node("role-shared-return")==null,"Invalid joint shift"):return
+        if not await reload_career() or not check(paired==await read_pointer_save(),"Changed after loading joint shift"):return
+        if not await click("read-career-path",true) or not await click("career-path-Groups",true):return
+        var rows:=node("career-path-events") as ItemList
+        var found:=-1
+        for n in rows.item_count:
+            if choose("First shift back","Первая смена после перерыва") in rows.get_item_text(n):
+                found=n
+                break
+        if not check(found>=0,"Joint shift missing from diary"):return
+        rows.select(found)
+        rows.item_selected.emit(found)
+        for frame in 5:await process_frame
+        if not await capture_folio("07-shift.png",node("career-path-detail")):return
+        print("GODOT RETURN PASS ",field," health cost ",work.Partner.Cost)
     print("GODOT PRACTICE LESSON PASS ",choose("EN","RU")," ",root.size," work=",field," skill=",int(skill)," hours=2 returned=1")
     root.close_requested.emit()

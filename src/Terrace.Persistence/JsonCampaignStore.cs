@@ -232,7 +232,8 @@ public sealed partial class JsonCampaignStore
     internal const int FolioVersion = 203;
     internal const int LeavingVersion = 204;
     internal const int SupporterStartVersion = 205;
-    public const int CurrentFormatVersion = SupporterStartVersion;
+    internal const int ReturnPartnerVersion = 206;
+    public const int CurrentFormatVersion = ReturnPartnerVersion;
 
     private static bool UsesTypefaces(WorldState world) => world.StandDesigns.Any(d =>
         d.Revisions.Any(r => r.Layers.Any(l => l.Typeface != StandTypeface.Campaign)));
@@ -249,6 +250,7 @@ public sealed partial class JsonCampaignStore
     // old saves use the lowest compatible schema until new evidence is recorded.
     private static int RequiredFormat(WorldState world)
     {
+        if (world.Career?.Commitments.Any(a=>a.Partner!=null)==true) return ReturnPartnerVersion;
         if (world.Career?.StartAs!=null) return SupporterStartVersion;
         if (world.Career?.Farewells is {Count:>0}) return LeavingVersion;
         if (world.Career?.Folios is {Count:>0}) return FolioVersion;
@@ -1048,6 +1050,7 @@ public sealed partial class JsonCampaignStore
         ValidateCityOutings(world);
         ValidateLeavingContacts(world,snapshot.FormatVersion);
         ValidateSupporterStart(world,snapshot.FormatVersion);
+        ValidateReturnPartners(world,snapshot.FormatVersion);
         ValidateSymbols(world,snapshot.FormatVersion);
         if (UsesTypefaces(world) ? snapshot.FormatVersion < TypefaceVersion : snapshot.FormatVersion == TypefaceVersion)
             throw new InvalidDataException("Missing lettering style or incompatible format.");

@@ -1924,6 +1924,14 @@ public partial class MainScene
                 var warning = choice.Kind == CareerCommitmentKind.Resign && application != null
                     ? BiographyText("You cannot reapply after withdrawing.", "После отзыва подать заявку снова нельзя.") : null;
                 AddCareerChoice(grid, $"role-{choice.Kind}-{index}", label, choice, organization.Id, warning);
+                if(choice.Kind==CareerCommitmentKind.HelpGroup && _simulator.SharedReturn(organization.Id) is { } shift)
+                {
+                    var pupil=CharacterName(shift.Partner.Pupil);
+                    CareerActionRow(grid,"role-shared-return",BiographyText("Work together · 3h","Вместе в мастерской · 3 ч"),
+                        null,()=>OwnRecordText(_simulator.WorkWithPupil(shift),career.CharacterId),
+                        BiographyText($"{pupil} offers to help after your lesson. Health −{shift.Partner.Cost} together, −{shift.SoloCost} alone.",
+                            $"{pupil} предлагает помощь после вашего урока. Здоровье −{shift.Partner.Cost} вдвоём, −{shift.SoloCost} в одиночку."));
+                }
             }
         }
         BuildPortfolioLessons(left,career,organization);
@@ -2741,6 +2749,9 @@ public partial class MainScene
             return FolioTitle(bound);
         if (_world.Career?.InterestSessions?.Find(s=>s.Meeting==commitment.RecordId) is { } gathering)
             return ConversationSubject(gathering.Field)+"   /   "+CharacterName(gathering.Contact);
+        if (commitment.Partner is { } partner)
+            return BiographyText($"First shift back with {CharacterName(partner.Pupil)} · health −{partner.Cost}",
+                $"Первая смена после перерыва вместе с {CharacterName(partner.Pupil)} · здоровье −{partner.Cost}");
         if (PracticeEntry(commitment,owner) is { } practice) return practice;
         if (commitment.Kind == CareerCommitmentKind.MeetSupporter && commitment.Subject is { } game
             && commitment.Counterpart is { } guest && _world.PassportStamps.FirstOrDefault(s =>

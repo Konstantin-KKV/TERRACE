@@ -127,7 +127,7 @@ public sealed partial class CampaignSimulator
             CareerCommitmentKind.Apply => ApplyForPersonalMembership(organization, supporter, out subject),
             CareerCommitmentKind.SeekSponsor => SeekRecommendation(id, supporter, counterpart!.Value, allowed: true)
                 ? $"{Name(counterpart.Value)} vouched for you." : $"{Name(counterpart.Value)} declined to vouch.",
-            CareerCommitmentKind.HelpGroup => HelpCareerOrganization(career, organization),
+            CareerCommitmentKind.HelpGroup => HelpCareerOrganization(career, organization, WorkshopCost()),
             CareerCommitmentKind.Promote => PromoteCareerSupporter(organization, supporter),
             CareerCommitmentKind.Resign => ResignCareerSupporter(organization, supporter),
             CareerCommitmentKind.StandForOffice => StandForCareerOffice(organization, supporter, out subject),
@@ -204,6 +204,9 @@ public sealed partial class CampaignSimulator
         var id = career.CharacterId;
         var member = VotingMembers(organization).Contains(id);
         var status = organization.Members.GetValueOrDefault(id, MembershipStatus.FormerMember);
+        if(kind==CareerCommitmentKind.MeetSupporter && other is { } peer &&
+            career.Commitments.Any(m=>m.Partner?.Pupil==peer && m.On==_world.CurrentDate))
+            return "This is already on today's record.";
         if(kind==CareerCommitmentKind.MeetSupporter && other is { } colleague &&
             career.Farewells?.Any(a=>a.Peer==colleague && a.Day==_world.CurrentDate)==true)
             return "This is already on today's record.";
@@ -312,9 +315,9 @@ public sealed partial class CampaignSimulator
         return $"Submitted an application to {organization.Name}. Review begins in {EarliestCareerReview} days and closes after {CareerReviewDeadline} days.";
     }
 
-    private string HelpCareerOrganization(PersonalCareer career, Organization organization)
+    private string HelpCareerOrganization(PersonalCareer career, Organization organization, int cost)
     {
-        career.Health = Math.Max(0, career.Health - (CareerPractice().HasWorkshopRoutine ? 2 : 4));
+        career.Health = Math.Max(0, career.Health - cost);
         return $"You completed a workshop shift for {organization.Name}.";
     }
 

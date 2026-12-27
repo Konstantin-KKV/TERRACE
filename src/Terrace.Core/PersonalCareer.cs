@@ -167,7 +167,11 @@ public sealed record PersonalActivity(PersonalActionKind Kind, DateOnly On, int 
 }
 
 public sealed record CareerCommitment(CareerCommitmentKind Kind, DateOnly On, int Hours, EventId RecordId,
-    OrganizationId? OrganizationId = null, CharacterId? Counterpart = null, Guid? Subject = null);
+    OrganizationId? OrganizationId = null, CharacterId? Counterpart = null, Guid? Subject = null)
+{
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public ReturnPartner? Partner { get; init; }
+}
 
 public sealed record PersonalTrip(PersonalTripId Id, FixtureId FixtureId, PersonalTravel Travel, DateOnly BookedOn,
     decimal Cost, int Hours, MatchdayVenue Venue, Guid TransactionId, EventId BookedId)
