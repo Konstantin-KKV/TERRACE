@@ -205,7 +205,8 @@ public sealed partial class CampaignSimulator
         var member = VotingMembers(organization).Contains(id);
         var status = organization.Members.GetValueOrDefault(id, MembershipStatus.FormerMember);
         if(kind==CareerCommitmentKind.MeetSupporter && other is { } peer &&
-            career.Commitments.Any(m=>m.Partner?.Pupil==peer && m.On==_world.CurrentDate))
+            career.Commitments.Any(m=>m.On==_world.CurrentDate &&
+                (m.Partner?.Pupil==peer || m.Lead!=null && m.Counterpart==peer)))
             return "This is already on today's record.";
         if(kind==CareerCommitmentKind.MeetSupporter && other is { } colleague &&
             career.Farewells?.Any(a=>a.Peer==colleague && a.Day==_world.CurrentDate)==true)

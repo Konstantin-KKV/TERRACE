@@ -2821,6 +2821,7 @@ public partial class MainScene
             return ConversationSubject(gathering.Field)+"   /   "+CharacterName(gathering.Contact);
         if (commitment.Reason is { } why && commitment.OrganizationId is { } former)
             return BiographyText($"Left {OrganizationName(former)}",$"Уход из «{OrganizationName(former)}»")+" · "+DepartureText(why);
+        if (commitment.Lead!=null) return IntroductionText(commitment);
         if (commitment.Petition!=null) return PetitionText(commitment);
         if (commitment.Partner is { } partner)
             return BiographyText($"First shift back with {CharacterName(partner.Pupil)} · health −{partner.Cost}",

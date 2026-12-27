@@ -698,6 +698,7 @@ public partial class MainScene
         if(notice.Present is not {Length:<2})
             line+="   ·   "+string.Join(", ",(notice.Present??card.Crew).Select(p=>CharacterName(p)));
         OverviewLabel(calendar,line,17,Ink).Name="outing-roll";
+        IntroductionDesk(calendar,notice);
         if(notice.Contact is { } neighbour)
         {
             var name=CharacterName(neighbour);

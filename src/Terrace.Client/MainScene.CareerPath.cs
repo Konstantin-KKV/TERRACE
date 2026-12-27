@@ -731,6 +731,12 @@ public partial class MainScene
                 if (_world.Relationships.LastOrDefault(item => item.From == career.CharacterId && item.To == person && item.IsKnown) is { } tie)
                     PrintLine(contact, BiographyText("Trust today", "Доверие сегодня"), tie.Trust.ToString(UiCulture));
             }
+            if (role.Lead is { } message)
+            {
+                OverviewLabel(note,IntroductionText(role),18,Ink).Name="introduction-result";
+                RoomLink(note,BiographyText("Earlier conversation","Предыдущий разговор"),
+                    ()=>OpenLifeSource(message.Prior,StoryKind.Groups)).Name="introduction-origin";
+            }
             if (career.Folios?.Find(f=>f.Entry(career).Id==entry.Id) is { } edition)
             {
                 BoldLabel(note,CharacterName(career.CharacterId)+"   +   "+CharacterName(edition.Reader),18,Burgundy).Name="folio-byline";

@@ -139,7 +139,11 @@ public sealed partial class CampaignSimulator
             ItineraryAt(c,day)==null && !c.Commitments.Any(m=>m.On>outing.Due &&
                 m.Kind==CareerCommitmentKind.MeetSupporter && m.Counterpart is { } p && present.Contains(p)))
         {
-            foreach(var id in present)
+            // Honour a requested introduction only when both people came.
+            // Keep the original open meeting if the introduced person is unavailable.
+            var call=c.Commitments.LastOrDefault(m=>m.Lead!=null && m.Subject==entry.Id.Value);
+            var preferred=call?.Counterpart is { } source && present.Contains(source) ? call.Lead!.Target : (CharacterId?)null;
+            foreach(var id in present.OrderByDescending(id=>id==preferred))
             foreach(var group in CareerOrganizations())
             {
                 if(!VotingMembers(group).Contains(id) || LocalityOf(group)!=city || !OutingFree(id,city,day) ||
