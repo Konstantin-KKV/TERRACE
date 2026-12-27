@@ -4,6 +4,30 @@ namespace Terrace.Persistence;
 
 public sealed partial class JsonCampaignStore
 {
+    private static void ValidateDepartures(WorldState world,int version)
+    {
+        var rows=world.History.Where(h=>h.Type==DepartureNote.Evidence).ToList();
+        if(world.Career is not { } c || !c.Commitments.Any(a=>a.Reason!=null))
+        {
+            if(version==DepartureVersion || rows.Count!=0)
+                throw new InvalidDataException("A private departure note lost its resignation.");
+            return;
+        }
+        foreach(var exit in c.Commitments.Where(a=>a.Reason!=null))
+        {
+            if(version<DepartureVersion || exit.Kind!=CareerCommitmentKind.Resign ||
+                !Enum.IsDefined(exit.Reason!.Value) || world.MembershipCandidacies.Any(b=>b.OrganizationId==exit.OrganizationId &&
+                b.CharacterId==c.CharacterId && b.Status==CandidacyStatus.Declined && b.ResolvedOn==exit.On))
+                throw new InvalidDataException("Invalid reason or former member.");
+            var proof=DepartureNote.Entry(c,exit);
+            if(rows.RemoveAll(h=>h.Id==proof.Id && h.Date==exit.On && h.Description==proof.Description &&
+                h.RestrictedTo is {Count:0} && h.Provenance==proof.Provenance &&
+                h.RelatedEntityIds.SequenceEqual(proof.RelatedEntityIds))!=1)
+                throw new InvalidDataException("Private departure reason changed.");
+        }
+        if(rows.Count!=0) throw new InvalidDataException("Unlinked departure reason.");
+    }
+
     private static void ValidateLeavingContacts(WorldState world,int version)
     {
         var proof=world.History.Where(h=>h.Type is LeavingContact.Evidence or LeavingContact.Thanks).ToArray();

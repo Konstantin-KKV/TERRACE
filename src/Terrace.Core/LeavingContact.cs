@@ -34,9 +34,12 @@ public sealed record LeavingContact(EventId Exit,CharacterId Peer,OrganizationId
     public static IEnumerable<(LeavingContact Record,bool Close)> Contacts(PersonalCareer c,CareerCommitment exit,DateOnly day)
     {
         if(exit.Kind!=CareerCommitmentKind.Resign || exit.OrganizationId is not { } group ||
-            day.DayNumber-exit.On.DayNumber is <1 or >Window) yield break;
+            day.DayNumber-exit.On.DayNumber is <1 or >Window ||
+            exit.Reason==DepartureReason.TimeAway && day.DayNumber-exit.On.DayNumber<=DepartureNote.QuietDays)
+            yield break;
         var earlier=c.Commitments.TakeWhile(m=>m.RecordId!=exit.RecordId).Where(m=>m.OrganizationId==group).ToArray();
-        var work=earlier.LastOrDefault(m=>m.Kind==CareerCommitmentKind.HelpGroup &&
+        var work=exit.Reason==DepartureReason.Independent ? null :
+            earlier.LastOrDefault(m=>m.Kind==CareerCommitmentKind.HelpGroup &&
             exit.On.DayNumber-m.On.DayNumber<=90)?.RecordId;
         var change=c.Port?.Change is { } switched && switched.Day<=day && switched.Day>=exit.On ? switched.Record : (EventId?)null;
         foreach(var talks in earlier.Where(m=>m.Kind==CareerCommitmentKind.MeetSupporter && m.Counterpart!=null)
@@ -46,6 +49,7 @@ public sealed record LeavingContact(EventId Exit,CharacterId Peer,OrganizationId
             if(exit.On.DayNumber-last.On.DayNumber>90) continue;
             bool close=talks.Select(m=>m.On).Distinct().Take(2).Count()==2 ||
                 c.WitnessPages?.Any(w=>w.Reader==talks.Key && w.Joint && w.Day<exit.On)==true;
+            if(!close && exit.Reason==DepartureReason.Independent) continue;
             yield return (new(exit.RecordId,talks.Key,group,last.RecordId,work,day,change,false),close);
         }
     }

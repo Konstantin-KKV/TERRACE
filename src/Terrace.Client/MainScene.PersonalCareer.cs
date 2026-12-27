@@ -1924,6 +1924,29 @@ public partial class MainScene
                         "Повторную заявку в эту группу подать нельзя.") };
                 var warning = choice.Kind == CareerCommitmentKind.Resign && application != null
                     ? BiographyText("You cannot reapply after withdrawing.", "После отзыва подать заявку снова нельзя.") : null;
+                if(choice.Kind==CareerCommitmentKind.Resign && status!=MembershipStatus.Candidate)
+                {
+                    var reason=new OptionButton{Name="private-departure",FitToLongestItem=false,ClipText=true,
+                        SizeFlagsHorizontal=SizeFlags.ExpandFill};
+                    reason.AddItem(BiographyText("Private reason · optional","Личная причина · по желанию"));
+                    foreach(var why in Enum.GetValues<DepartureReason>()) reason.AddItem(DepartureText(why));
+                    var key=$"role-{choice.Kind}-{index}";
+                    var leave=AddButton(grid,label,()=>
+                    {
+                        var selected=reason.Selected==0?(DepartureReason?)null:(DepartureReason)(reason.Selected-1);
+                        RunCareerAction(()=>OwnRecordText(_simulator.LeaveGroup(organization.Id,selected),id),key);
+                    });
+                    leave.Name=key;
+                    leave.Alignment=HorizontalAlignment.Left;
+                    SetAvailability(leave,CareerRestrictionText(choice.UnavailableReason));
+                    grid.AddChild(reason);
+                    if(choice.UnavailableReason!=null)
+                    {
+                        reason.Disabled=true;
+                        reason.TooltipText=CareerRestrictionText(choice.UnavailableReason);
+                    }
+                    continue;
+                }
                 AddCareerChoice(grid, $"role-{choice.Kind}-{index}", label, choice, organization.Id, warning);
                 if(choice.Kind==CareerCommitmentKind.HelpGroup && _simulator.SharedReturn(organization.Id) is { } shift)
                 {
@@ -2740,6 +2763,13 @@ public partial class MainScene
             : BiographyText("Application closed", "Заявка закрыта");
     }
 
+    private string DepartureText(DepartureReason reason)=>reason switch
+    {
+        DepartureReason.TimeAway=>BiographyText("Taking time off · no follow-up for 7 days","Перерыв · 7 дней без звонков после ухода"),
+        DepartureReason.Independent=>BiographyText("Going solo · no service reference or public credit","Самостоятельно · без рекомендаций и благодарностей"),
+        _=>BiographyText("Looking for another group","Ищу другую группу")
+    };
+
     private string CareerRecordText(CareerCommitment commitment, CharacterId owner, string text)
     {
         if (text is null) return BiographyText("Entry unavailable", "Запись недоступна");
@@ -2750,6 +2780,8 @@ public partial class MainScene
             return FolioTitle(bound);
         if (_world.Career?.InterestSessions?.Find(s=>s.Meeting==commitment.RecordId) is { } gathering)
             return ConversationSubject(gathering.Field)+"   /   "+CharacterName(gathering.Contact);
+        if (commitment.Reason is { } why && commitment.OrganizationId is { } former)
+            return BiographyText($"Left {OrganizationName(former)}",$"Уход из «{OrganizationName(former)}»")+" · "+DepartureText(why);
         if (commitment.Petition!=null) return PetitionText(commitment);
         if (commitment.Partner is { } partner)
             return BiographyText($"First shift back with {CharacterName(partner.Pupil)} · health −{partner.Cost}",
