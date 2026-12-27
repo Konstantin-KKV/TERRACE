@@ -1060,3 +1060,7 @@ Start as Aida. In My views choose community ownership, a firm favourable positio
 ### Work through a disagreement
 
 As Nikita, record strong opposition to club independence at medium importance. Attend the first Wednesday print table and help. Read the host’s open position. Compare a moderate-confidence career with a high-confidence one. After revising, save and inspect My path. The earlier view and shared work remain, the new position stays private.
+
+### Read a declaration
+
+Open the Customs House Stand register after the neutrality vote. Compare a dissenting speaker, a member who favoured the decision and a person without a declaration. Follow the dated minutes. A current private position must remain undisclosed.

@@ -987,3 +987,5 @@ V319 · P8-482, 493. Use event order for earlier beliefs and effective facts. Ke
 V320 · P8-488 and 491. Implemented issue-specific participation and competing opinions through the actual group and club rules.
 
 V321 · P8-490, 492, 497, 500. Source-bound private change after working together. Keep the host, actual shift and private revision traceable.
+
+V322 · P8-494, 496 verified in the actual council and register. P8-481 remains partial for wider personal context.
