@@ -230,6 +230,41 @@ public sealed class GroundHeritageTests
         Assert.DoesNotContain(world.Transactions,t => t.Category == GroundTransfer.Conservation);
     }
 
+    [Fact]
+    public void Ground_retrospective_uses_the_dated_venue_and_never_uses_an_unpublished_display()
+    {
+        var (world,sim,owner,first,design)=Origin();
+        Assert.Null(sim.DisplayRetrospective(owner));
+        var site=sim.FileEnd(sim.ReviewEnd(owner,HeritageGoal.PreserveGate,true)!);
+        sim.ConfirmMatchdayPlan(owner,site.Farewell,MatchdayPlanCatalog.HomeBanner);
+        sim.ConfirmChoreography(owner,site.Farewell,StandDesignCatalog.LayoutIdFor(design,1));
+        sim.AdvanceTo(site.ClosedOn());
+        var job=sim.RestoreGate(sim.ReviewGate(owner,GateContract.Regular)!);
+        sim.AdvanceTo(first.Date.AddYears(1));
+        var after=world.OldEnd!;
+        var news=sim.DisplayRetrospective(owner)!;
+        Assert.Equal(site.First.Report,news.Report);
+        Assert.Equal(site.First.On,news.Day);
+        Assert.Equal(first.Id,news.Fixture);
+        Assert.Equal(GroundTransfer.Bank,news.Site);
+        Assert.True(news.Participants>0);
+        Assert.NotEqual(job.Order,news.Report);
+        Assert.Null(sim.PublishedNewsItem(owner,after.Refit!.Reopened!.Value));
+        Saved(world,(path,store)=>
+        {
+            var restored=store.Load(path);
+            var active=CampaignSimulator.ForLivePilot(restored);
+            Assert.Equal(news,active.DisplayRetrospective(owner));
+            if(Environment.GetEnvironmentVariable("TERRACE_QA_RETRO_OUT") is { } folder)
+                store.Save(restored,Path.Combine(folder,"ground.json.gz"),compress:true);
+            var index=restored.History.FindIndex(h=>h.Id==news.Report);
+            restored.History[index]=restored.History[index] with {RestrictedTo=[owner]};
+            Assert.Null(active.DisplayRetrospective(owner));
+            active.AdvanceTo(site.LastMatch.AddYears(1));
+            Assert.Equal(after.Settlement!.Review.Art,active.DisplayRetrospective(owner)!.Report);
+        });
+    }
+
     [Theory]
     [InlineData(GateContract.Regular,26,14,8)]
     [InlineData(GateContract.Express,29,3,4)]

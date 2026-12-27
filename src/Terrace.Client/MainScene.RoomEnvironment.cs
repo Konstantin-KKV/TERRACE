@@ -394,6 +394,7 @@ public partial class MainScene
             : RoomEnvironmentUi("stage.informal_terms", People(offer.IndoorCapacityWithRoom), Money(offer.CostToRent));
         var description = SpreadLabel(footer, terms, 19, TerraceDesign.Muted);
         description.Name = "hq-stage-terms";
+        RoomArchiveLink(parent,organization.Id);
         AddRoomSouvenirs(parent, organization);
         BuildRoomHistory(parent, organization);
         var due = rented ? offer.WeeklyRent : offer.CostToRent;

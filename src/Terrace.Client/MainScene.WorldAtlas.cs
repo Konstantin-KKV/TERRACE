@@ -482,6 +482,7 @@ public partial class MainScene
         _atlasFacts.AddChild(register);
         foreach (var team in clubs.Take(5)) ClubPrint(register, team, 46);
         register.Visible = clubs.Count > 0;
+        if(city.Ids.Contains(GroundTransfer.City)) PastGroundNotice(_atlasFacts,organization.Id);
         var visits = _world.PassportStamps.Where(s => s.OrganizationId == organization.Id && s.City == city.Name)
             .OrderByDescending(s => s.Date).DistinctBy(s => s.FixtureId).ToArray();
         if (visits.Length > 0)

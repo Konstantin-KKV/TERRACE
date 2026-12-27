@@ -113,6 +113,7 @@ public partial class MainScene
         EventId? selected = null;
         if (clipping == null)
         {
+            PrintGroundRetrospective(_newsColumns,observer);
             EventId? reprinted = null;
             Action<EventId?> sync = null;
             PrintWire(observer,post => { reprinted = post; sync?.Invoke(post); });
