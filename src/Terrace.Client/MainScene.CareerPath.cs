@@ -397,6 +397,7 @@ public partial class MainScene
         var line=book.Sources.FirstOrDefault(e=>e.Source==selected);
         var page=DocumentSurface(detail,"archive_folder",Newsprint,1f,14,9);
         page.Name="contact-book";
+        page.SetMeta("assessed",book.Assessed);
         page.SetMeta("cooperation",book.Cooperation);
         page.SetMeta("disagreements",book.Disagreements);
         page.SetMeta("familiarity",book.Familiarity);
@@ -408,20 +409,37 @@ public partial class MainScene
             BoldLabel(page,BiographyText($"My ties today · {closeness}    /    My trust {trust}",
                 $"Отношения · {closeness}    /    Моё доверие {trust}"),18,Ink);
         }
+        else
+            BoldLabel(page,BiographyText("No current assessment of trust or closeness",
+                "Оценки доверия и близости пока нет"),18,Ink).Name="contact-unknown";
         PrintLine(page,BiographyText("Days in contact","Дней общения"),book.Familiarity.ToString(UiCulture));
         PrintLine(page,BiographyText("Shared projects","Совместных дел"),book.Cooperation.ToString(UiCulture));
         PrintLine(page,BiographyText("Credit given / received","Признание вклада · моё / ответное"),
             $"{book.RespectGiven} / {book.RespectReceived}");
         PrintLine(page,BiographyText("Differences of opinion","Разногласия"),book.Disagreements.ToString(UiCulture));
-        if(line is not null && (line.Worked || line.Differed || line.CreditedPeer))
-            OverviewLabel(page,line.Differed
-                ? BiographyText("This entry records a disagreement. Friendship and trust were unchanged.",
-                    "Мы разошлись во мнениях. Близость и доверие не изменились.")
-                :line.CreditedPeer && line.CreditedOwner
-                    ? BiographyText("Both signatures acknowledge the other person’s work.",
-                        "Обе подписи подтверждают вклад друг друга.")
-                    :line.CreditedPeer?BiographyText("You vouched for this person.","Вы поручились за этого человека.")
-                    :BiographyText("You worked together on this date.","В этот день вы работали вместе."),17,Burgundy);
+        if(line==null) return;
+        var why=line.Reason switch
+        {
+            ContactSource.Editor=>line.CreditedOwner
+                ?BiographyText("You edited the two signed pages. The other author credited you.",
+                    "Вы собрали выпуск из двух подписанных страниц. Соавтор отметил ваш вклад.")
+                :BiographyText("You gave the other author editorial credit for the two pages.",
+                    "Вы отметили вклад соавтора в редактуру двух страниц."),
+            ContactSource.WorkshopThanks=>BiographyText("Your former group received the acknowledgment of your workshop shift.",
+                "Прежняя группа получила подтверждение вашей смены в мастерской."),
+            ContactSource.PrivateCall=>BiographyText("You stayed in touch privately after leaving the group.",
+                "После выхода из группы вы созвонились лично."),
+            ContactSource.Endorsement=>BiographyText("You vouched for this person.","Вы поручились за этого человека."),
+            ContactSource.SharedSignature=>BiographyText("Both signatures acknowledge the other person’s work.",
+                "Обе подписи подтверждают вклад друг друга."),
+            ContactSource.Meeting=>BiographyText("You met on this day. It counts once in your contact history.",
+                "В этот день вы встречались. В истории общения он учтён один раз."),
+            _ when line.Differed=>BiographyText("This entry records a disagreement. Friendship and trust were unchanged.",
+                "Мы разошлись во мнениях. Близость и доверие не изменились."),
+            _ when line.Worked=>BiographyText("You worked together on this date.","В этот день вы работали вместе."),
+            _=>null
+        };
+        if(why!=null) OverviewLabel(page,why,17,Burgundy).Name="contact-reason";
     }
 
     private void ShowStoryEvidence(VBoxContainer detail, PersonalCareer career, StoryEntry entry, PassportView visits,
