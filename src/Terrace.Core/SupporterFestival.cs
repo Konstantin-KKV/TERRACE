@@ -28,6 +28,8 @@ public sealed record SupporterFestival(FestivalKind Kind, DateOnly Booked, decim
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public ArtMotif? Cut { get; init; }
     public ArtMotif GuestCut(InternationalProgram programme)=>Reply?.Cut ?? FestivalPress.HouseCut(programme);
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public FestivalPledge? Pledge { get; init; }
     public FestivalReply? Reply { get; init; }
     public FestivalResult? Result { get; init; }
 
@@ -72,12 +74,14 @@ public sealed record SupporterFestival(FestivalKind Kind, DateOnly Booked, decim
         var visiting=world.MatchdayPlans.SingleOrDefault(r=>r.FixtureId==program.FixtureId && r.OrganizationId==program.PartnerId);
         if (Reply is { Accepted:false }) return new(record,FestivalState.Declined,[],[],0,0,[]);
         if (local?.Cancellation!=null || visiting?.Cancellation!=null) return new(record,FestivalState.Withdrawn,[],[],0,0,[]);
+        IEnumerable<CharacterId> Adults(MatchdayPlan? plan) =>
+            (plan?.Outcome?.Attendees ?? []).Where(id=>world.Characters[id].Age(day)>=18 &&
+                (Pledge?.Actor!=id || Pledge.Active() && plan!.OrganizationId==Pledge.Side));
         if (Kind==FestivalKind.PrintDuel)
         {
-            IEnumerable<CharacterId> Adults(MatchdayPlan? plan) =>
-                (plan?.Outcome?.Attendees ?? []).Where(id=>world.Characters[id].Age(day)>=18);
-            var first=FestivalPress.Select(world,program.OrganizerId,day,Adults(local));
-            var second=FestivalPress.Select(world,program.PartnerId!.Value,day,Adults(visiting).Except(first.People));
+            var preferred=Pledge is { } ticket && ticket.Active() ? (CharacterId?)ticket.Actor : null;
+            var first=FestivalPress.Select(world,program.OrganizerId,day,Adults(local),preferred);
+            var second=FestivalPress.Select(world,program.PartnerId!.Value,day,Adults(visiting).Except(first.People),preferred);
             if (first.People.Length==0 || second.People.Length==0)
                 return new(record,FestivalState.Empty,first.People,second.People,0,0,[]);
             var different=Cut!=GuestCut(program);
@@ -87,8 +91,8 @@ public sealed record SupporterFestival(FestivalKind Kind, DateOnly Booked, decim
                 [..first.Practice,..second.Practice]);
         }
         int places=Kind==FestivalKind.TargetCup ? 2 : 3;
-        CharacterId[] Team(MatchdayPlan? plan) => (plan?.Outcome?.Attendees ?? [])
-            .Where(id=>world.Characters[id].Age(day)>=18).OrderBy(id=>id.Value).Take(places).ToArray();
+        CharacterId[] Team(MatchdayPlan? plan) => Adults(plan).OrderByDescending(id=>Pledge?.Actor==id)
+            .ThenBy(id=>id.Value).Take(places).ToArray();
         var a=Team(local);
         var b=Team(visiting).Except(a).ToArray();
         if (a.Length==0 || b.Length==0) return new(record,FestivalState.Empty,a,b,0,0,[]);

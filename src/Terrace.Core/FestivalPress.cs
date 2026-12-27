@@ -49,7 +49,7 @@ public static class FestivalPress
         p.Kind==InternationalProgramKind.VisitAbroad ? ArtMotif.Band : ArtMotif.Block;
 
     public static (CharacterId[] People,EventId[] Practice) Select(
-        WorldState world,OrganizationId group,DateOnly day,IEnumerable<CharacterId> eligible)
+        WorldState world,OrganizationId group,DateOnly day,IEnumerable<CharacterId> eligible,CharacterId? prepared=null)
     {
         var dates=new List<(DateOnly Day,EventId Source,IReadOnlyList<CharacterId> People)>();
         bool Recent(DateOnly date)=>day.DayNumber-date.DayNumber is >0 and <=365;
@@ -85,7 +85,7 @@ public static class FestivalPress
             .ToLookup(id=>id);
         var author=eligible.Select(id=>(Id:id,Proof:days.Where(d=>d.People.Contains(id))
             .DistinctBy(d=>d.Day).Take(2).Select(d=>d.Source).ToArray()))
-            .OrderByDescending(entry=>entry.Proof.Length)
+            .OrderByDescending(entry=>entry.Id==prepared).ThenByDescending(entry=>entry.Proof.Length)
             .ThenBy(entry=>prior[entry.Id].Count()).ThenByDescending(entry=>entry.Id.Value).Take(1).ToArray();
         return author.Length==0 ? ([],[]) : ([author[0].Id],author[0].Proof);
     }

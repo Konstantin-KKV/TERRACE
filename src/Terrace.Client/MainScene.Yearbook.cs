@@ -147,6 +147,83 @@ public partial class MainScene
         Show(0);
     }
 
+    private bool PersonalFestivalCalls(Container page,PersonalCareer career)
+    {
+        if (!career.IsPersonalMode) return false;
+        bool shown=false;
+        string T(string en,string ru)=>BiographyText(en,ru);
+        foreach (var trip in _world.InternationalPrograms.Where(p=>p.Festival!=null &&
+            (p.Outcome==null || p.Festival.Pledge!=null && _world.CurrentDate.DayNumber-p.Outcome.On.DayNumber<=7)))
+        {
+            if (_simulator.PersonalFestival(trip.FixtureId) is not { } form) continue;
+            shown=true;
+            var key=trip.FixtureId.Value.ToString("N");
+            Rule(page,Burgundy,1);
+            var heading=FestivalTitle(form.Kind)+"   /   "+MatchDate(form.Match);
+            var game=_world.Fixtures.Single(f=>f.Id==trip.FixtureId);
+            if (trip.Outcome==null && _simulator.UpcomingPersonalFixtures().Any(g=>g.Id==game.Id))
+                RoomLink(page,heading+" · "+FixtureLabel(game),()=>
+                {
+                    _personalFixture=game.Id;
+                    RefreshPersonalCareer();
+                    FocusCareer($"post-{game.Id.Value}");
+                }).Name="festival-game-"+key;
+            else BoldLabel(page,heading,18,Burgundy);
+            var title=form.State switch
+            {
+                FestivalRole.Invited=>T("Your role after the match","Ваша роль после матча"),
+                FestivalRole.Applied=>T("Prepared · subject to attendance","Подготовка пройдена · нужно приехать"),
+                FestivalRole.Declined=>T("You declined the role only.","Вы отказались только от роли."),
+                FestivalRole.Withdrawn=>T("Withdrawn. The preparation shift still counts.","Заявка отозвана. Смена подготовки засчитана."),
+                FestivalRole.Served=>T("Took part in the festival","Участие в фестивале"),
+                FestivalRole.MatchOnly=>T("Attended the match only","Удалось попасть только на матч"),
+                FestivalRole.CalledOff=>T("The meeting was called off","Встреча отменена"),
+                _=>T("Did not travel","Не удалось поехать")
+            };
+            var status=OverviewLabel(page,OrganizationName(form.Side)+" · "+title,17,Ink);
+            status.Name="festival-role-"+key;
+            status.SetMeta("role",form.State.ToString());
+            if (form.State is not (FestivalRole.Invited or FestivalRole.Applied)) continue;
+            if (form.Block is { } reason)
+                OverviewLabel(page,reason switch
+                {
+                    FestivalBlock.NoPlan=>T("The group has no match booking.","У группы нет брони на матч."),
+                    FestivalBlock.NotExpected=>T("No seat in the projected party.","В ожидаемом составе для вас нет места."),
+                    FestivalBlock.Calendar=>T("Your matchday schedule conflicts.","День матча занят другими делами."),
+                    FestivalBlock.Health=>T("Rest before preparing.","Перед подготовкой отдохните."),
+                    FestivalBlock.Shift=>T("One free workshop shift is needed today.","Сегодня нужна свободная смена в мастерской."),
+                    FestivalBlock.NoMember=>T("You are no longer in this group.","Вы больше не состоите в группе."),
+                    _=>T("The trip or meeting was cancelled.","Поездка или встреча отменена.")
+                },16,Burgundy);
+            if (form.Block==FestivalBlock.Cancelled) continue;
+            if (form.State==FestivalRole.Invited && form.Block==null)
+            {
+                OverviewLabel(page,T($"Group booking {Money(form.GroupFare)} · venue {Money(form.VenueFee)} paid by organizer. No personal charge.",
+                    $"Бронь группы {Money(form.GroupFare)} · площадка {Money(form.VenueFee)} за счёт организатора. Лично платить не нужно."),16,Ink);
+                OverviewLabel(page,T("Preparing gives priority among attendees. Without a reply the usual selection applies. Declining keeps the match booking.",
+                    "Подготовка даёт приоритет среди приехавших. Без ответа действует обычный отбор. Отказ не отменяет бронь на матч."),16,Ink);
+            }
+            void Action(FestivalChoice choice,string label)
+            {
+                RoomLink(page,label,()=>RunCareerAction(()=>
+                {
+                    _simulator.ChooseFestivalRole(form,choice);
+                    return FestivalTitle(form.Kind)+" · "+label;
+                },"read-day")).Name="festival-role-"+choice+"-"+key;
+            }
+            if (form.State==FestivalRole.Applied)
+                Action(FestivalChoice.Withdraw,T("Withdraw · keep the match booking","Отозвать заявку · оставить бронь"));
+            else
+            {
+                if (form.Block==null)
+                    Action(FestivalChoice.Apply,T($"Prepare · {form.Hours} h · −{form.Health} health",
+                        $"Подготовиться · {form.Hours} ч · −{form.Health} здоровья"));
+                Action(FestivalChoice.Decline,T("Decline the role only","Отказаться только от роли"));
+            }
+        }
+        return shown;
+    }
+
     private void PrinterCorrespondence(Container page,AnnualCredit entry)
     {
         string T(string en,string ru)=>BiographyText(en,ru);

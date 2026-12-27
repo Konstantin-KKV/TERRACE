@@ -246,6 +246,32 @@ func festival(program: Dictionary) -> void:
         (not duel or invitation.Cut==2) and
         started.Transactions.filter(func(t):return t.Category=="Supporter festival" and t.Amount==-fee).size()==1,
         "Incorrect venue charge"):return
+    var role := OS.get_cmdline_user_args().has("--role")
+    var refuse := OS.get_cmdline_user_args().has("--sit-out")
+    var back := OS.get_cmdline_user_args().has("--step-back")
+    var fixture_key := str(program.FixtureId).replace("-","")
+    if role:
+        if not press("Personal career","Личная карьера") or not press_named("read-day"):return
+        for i in 4:await process_frame
+        if not press_named("festival-game-"+fixture_key):return
+        for i in 3:await process_frame
+        var match_post := current_scene.find_child("post-"+str(program.FixtureId),true,false) as Button
+        if not check(match_post!=null and match_post.button_pressed,"Personal calendar opened the wrong exchange"):return
+        var apply := "festival-role-"+("Decline" if refuse else "Apply")+"-"+fixture_key
+        var target := current_scene.find_child(apply,true,false) as Button
+        if not await capture("meet-01a-duty.png"):return
+        if not check(target!=null and target.is_visible_in_tree() and root.get_visible_rect().encloses(target.get_global_rect()),
+            "Festival reply not visible in personal calendar"):return
+        if not press_named(apply):return
+        if back and not press_named("festival-role-Withdraw-"+fixture_key):return
+        var choice := save_state()
+        if not check(choice.FormatVersion==201 and choice.PersonalCareer.Activities.size()==(0 if refuse else 1)
+            and choice.Transactions.size()==started.Transactions.size() and
+            (choice.InternationalPrograms[0].Festival.Pledge.Withdrawal!=null)==back,
+            "The personal role changed group funds or charged the wrong time"):return
+        if not await capture("meet-01b-reply.png") or not press("Organization mode","Режим группы"):return
+        var resumed := save_state()
+        if not check(resumed.FormatVersion==201,"The group lost a personal answer"):return
     if not press("Load","Загрузить") or not open_exchange_register(partner):return
     if not check(current_scene.find_child("festival-accept",true,false)==null,"Unbooked side could sign"):return
     if not decline:
@@ -322,7 +348,18 @@ func festival(program: Dictionary) -> void:
             var original := current_scene.find_child("archive-open-document",true,false)
             if not check(original!=null and str(original.get_meta("history_id",""))==str(outcome.Record.Value).replace("-",""),
                     "Wrong award archive page"):return
-    if OS.get_cmdline_user_args().has("--printer-career"):
+    if role:
+        if not press("Personal career","Личная карьера") or not press_named("read-day"):return
+        for i in 4:await process_frame
+        var role_label := current_scene.find_child("festival-role-"+fixture_key,true,false)
+        var expected := "Declined" if refuse else ("Withdrawn" if back else "Served")
+        if not check(role_label!=null and role_label.get_meta("role")==expected and
+            (outcome.Hosts[0].Value==meet.Pledge.Actor.Value)==(not refuse and not back) and
+            settled.InternationalPrograms[0].Outcome.Participants.size()==2,
+            "The role and real match passengers disagree"):return
+        if not await capture("meet-06-duty.png"):return
+        print("GODOT ROLE PASS ",root.size," state=",expected," match=2 printers=1")
+    elif OS.get_cmdline_user_args().has("--printer-career"):
         if not press("Personal career","Личная карьера") or not press_named("read-annual"):return
         for i in 4:await process_frame
         var my_print := current_scene.find_child("honours-print-source",true,false) as Button

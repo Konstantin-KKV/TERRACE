@@ -737,6 +737,7 @@ public partial class MainScene
         caption.SizeFlagsVertical = SizeFlags.ShrinkCenter;
         caption.SizeFlagsHorizontal = SizeFlags.ExpandFill;
         HourStrip(page, booked, free);
+        var festival=PersonalFestivalCalls(page,career);
         BuildPersonalShare(page,career);
         BuildPersonalLetter(page,career);
         BuildWitnessPage(page,career);
@@ -747,7 +748,7 @@ public partial class MainScene
             RoomLink(page,BiographyText("First home game after the sale","Первый домашний матч после смены владельца"),
                 ()=>ReadPaper(_journalDesk,"travel-book")).Name="continuity-open";
 
-        if (entries.Count == 0) OverviewLabel(page, CareerUi("empty-day"), 19, MutedInk);
+        if (!festival && entries.Count == 0) OverviewLabel(page, CareerUi("empty-day"), 19, MutedInk);
         foreach (var entry in entries)
             RecordLine(page, CareerUi("hours-short", entry.Hours.ToString(CultureInfo.InvariantCulture)), entry.Text, Ink, gutter: 56);
 
