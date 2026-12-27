@@ -250,3 +250,4 @@ One fictional pilot has a fully signed cultural and civic print comparison. Othe
 - V261 · Verify transfer between physical machines with the same catalogue. This internal plate set has no commercial clearance.
 - V262 · Pre-career homes use whole years and cannot stand in for later international moves or proof of attendance.
 - V263 · The optional form starts from a real supporter slot. Hometown is not permission to move. Keep career identity distinct from cast and historical credits.
+- Recognition links show the holder’s readable records. Do not infer access to private committee sources from a score.

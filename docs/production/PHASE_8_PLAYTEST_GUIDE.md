@@ -828,3 +828,7 @@ In Profile → In my own words expand Before the career. Country of origin is op
 ### Start with your own particulars
 
 Choose a supporter and open Personal details and first goal. Leave the form closed for the classic start. A public signature requires a nickname. Preview a work arrangement and a portrait, then start. Confirm the chosen goal, private name and signature in My path. Correct a private name later under Profile → In my own words → Before the career.
+
+### Read the evidence for standing
+
+Volunteer on four different days without taking office. Open My Story, expand recognition, pick the oldest shift and open its original entry. Check that the annual cap still allows inspecting every shift. Visit a match and connect a scrapbook entry to its dated witness.

@@ -356,3 +356,4 @@ This history records exact implementation revisions in subsequent evidence commi
 | 56d2d9a | [Dated portraits](../qa/PHASE_8_DATED_PORTRAITS.md) | 60 targeted cases, bilingual local and portable paths. Recovery at af53baa passed 2,152 tests |
 | 23f6c4f | [Earlier homes](../qa/PHASE_8_FORMER_HOMES.md) | 83 focused cases and four native routes |
 | b02f706 | [Career entry](../qa/PHASE_8_APPLICATION.md) | 95 selected tests plus eight native runs |
+| 88574c4 | [Credit for work](../qa/PHASE_8_PERSONAL_CREDIT.md) | 75 focused cases, independent shifts, teaching and three witnessed memory paths per language |
