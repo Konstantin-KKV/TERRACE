@@ -901,3 +901,7 @@ The registers have 169 implemented (104 scoped passes and 65 to recheck), 558 pa
 ## Through f85b25c
 
 399 implemented (374 scoped passes and 25 to recheck), 390 partial and one blocked. Next audit product template separation and original unbranded fallbacks.
+
+## Through b18fb09
+
+400 implemented (375 scoped passes and 25 to recheck), 389 partial and one blocked. Next bind international agreements, attendance and participant history to their own fixtures.

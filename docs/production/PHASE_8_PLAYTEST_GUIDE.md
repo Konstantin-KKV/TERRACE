@@ -860,3 +860,7 @@ Attend a match. Develop a display photo before publishing. Share the signed repo
 ### Transfer a stall
 
 Use the co-op to print eight copies at 3. After the first sales, look for a same-end reader offer. Compare remaining stock and prepaid period against closing early. Sign, reload, advance one week and compare the two receipts. The original owner cannot withdraw again.
+
+### Compare an unbranded sample
+
+Open a new goods order. Toggle Plain sample, then return to the private proof. Edit the lettering and repeat. Compare size, shape and caption. Approval is still required to order the actual private proof.

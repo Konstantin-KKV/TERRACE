@@ -1,0 +1,7 @@
+# V272 · Original catalogue samples
+
+b18fb09. The built-in product template interface accepts a product cut and size only. It draws its own two stands, pitch and floodlights with procedural geometry. The sample never requests player marks, bitmap art, organization names, match or project references, fonts, inscriptions or stock textures. The workshop toggles back to the original proof. Changing the work or entering review also returns to the real proof. It is not possible to turn local approval into a release asset by editing a campaign field.
+
+The export check rejects private product folders and loose private proof suffixes even if a manifest row approves a matching digest. Normal assets remain subject to the existing digest and approval controls. This is a technical product-template boundary. It neither certifies commercial rights to the asset library nor enables distribution.
+
+198 persistence tests passed including all 16 cut and size combinations. Seven packaging tests and the current client allowlist passed. Studio579 ran six native routes at 1280×720 RU and 1920×1080 EN. Shirt, pin and sticker comparison, edited local text, identical clean pixels, private approval, payment, stock and delivery passed. The test originally read logical coordinates as viewport pixels and then tried to save behind the modal. The corrected probe measures the scaled sample region and saves after closing. The campaign was unchanged by comparison.
