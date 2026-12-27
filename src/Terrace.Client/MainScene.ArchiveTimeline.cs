@@ -29,6 +29,27 @@ public partial class MainScene
 
     private string BranchArchiveNote(VisibleHistoryEntry item)
     {
+        if(item.Type is OrganizationLifecycle.DissolvedHistoryType or OrganizationLifecycle.RevivedHistoryType &&
+            _world.History.FirstOrDefault(e=>e.Id==item.Id)?.RelatedEntityIds.ToArray() is {Length:>=2} refs)
+        {
+            var group=OrganizationName(new(refs[0]));
+            if(item.Type==OrganizationLifecycle.DissolvedHistoryType)
+                return $"«{group}» распущена после длительного отсутствия действующих участников. Архив и счёт сохранены.";
+            if(refs.Length>=4)
+                return $"{CharacterName(new(refs[3]))} вновь созывает «{group}» после местного набора. Всего участников — {refs.Length-3}. Архив и счёт сохранены.";
+        }
+        if(item.Type=="OrganizationSplit" && _world.RegionalBranches.FirstOrDefault(b=>b.Split?.HistoryId==item.Id) is {Split:{ } split} former)
+        {
+            var terms=split.SettledAmount==0 ? "Неиспользованных средств не осталось." : split.Settlement switch
+            {
+                AllocationSettlement.ReturnUnspent=>$"Возвращено {Money(split.SettledAmount)}.",
+                AllocationSettlement.RepayLater=>$"Нужно вернуть {Money(split.SettledAmount)} до {LongDate(split.On.AddDays(BranchPolicy.RepaymentDays))}.",
+                _=>$"Остаток {Money(split.SettledAmount)} оставлен как безвозмездная помощь."
+            };
+            var consent=split.Kind==SplitKind.Negotiated ? "Условия согласованы." : "Группа-учредитель возражала.";
+            return $"{AtlasCityLabel(former.Locality)} · отделение «{split.FormerName}» вышло из «{OrganizationName(former.ParentId)}». "+
+                $"Новое название — «{OrganizationName(former.BranchOrganizationId)}». {consent} {terms}";
+        }
         if(item.Type is not ("BranchFounded" or "MemberTransferredToBranch" or "BranchRemittance" or
             "MembershipIncome" or "CommunityEventScheduled" or "CommunityEventResolved")) return null;
         if(_world.History.FirstOrDefault(e=>e.Id==item.Id) is not { } entry) return null;
@@ -41,7 +62,7 @@ public partial class MainScene
             _world.RegionalBranches.FirstOrDefault(b=>b.FoundingHistoryId==item.Id) is { } site)
         {
             var names=ids.Skip(2).Select(key=>CharacterName(new(key)));
-            return $"{OrganizationName(site.ParentId)} · новое отделение «{OrganizationName(site.BranchOrganizationId)}».\n"+
+            return $"{OrganizationName(site.ParentId)} · новое отделение «{site.Split?.FormerName??OrganizationName(site.BranchOrganizationId)}».\n"+
                 $"{AtlasCityLabel(site.Locality)}   /   {MeetingPlaceText(site.Venue)}\nУчредители · {string.Join(", ",names)}";
         }
         if(ids.Length==3 && _world.RegionalBranches.FirstOrDefault(b=>b.BranchOrganizationId.Value==ids[2] &&

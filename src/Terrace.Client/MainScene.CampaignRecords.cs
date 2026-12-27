@@ -423,6 +423,8 @@ public partial class MainScene
         record.AddChild(_standAccounts);
         _showing=new VBoxContainer { Name="loan-print-file",Visible=false };
         record.AddChild(_showing);
+        _lineageSheet=new VBoxContainer { Name="archive-lineage",Visible=false };
+        record.AddChild(_lineageSheet);
         _chronicleLinks=OverviewLabel(record,"",16,Burgundy);
         _chronicleLinks.Name="archive-context";
         _chronicleLinks.Visible=false;
@@ -1071,6 +1073,9 @@ public partial class MainScene
         "EventTriggered" => BiographyText("Event triggered", "Событие кампании"),
         "EventResolved" => BiographyText("Event resolved", "Принятое решение"),
         "EventSuperseded" => BiographyText("Event superseded", "Вопрос снят"),
+        OrganizationLifecycle.DissolvedHistoryType=>BiographyText("Association dissolved","Группа распущена"),
+        OrganizationLifecycle.RevivedHistoryType=>BiographyText("Association reconvened","Новый созыв группы"),
+        "OrganizationSplit" => BiographyText("Branch independence","Отделение группы"),
         "BranchFounded" => BiographyText("Branch founded","Основание отделения"),
         "MemberTransferredToBranch" => BiographyText("Transfer to branch","Переход в отделение"),
         "BranchRemittance" => BiographyText("Branch remittance","Отчисления отделения"),
@@ -1611,6 +1616,7 @@ public partial class MainScene
         _archiveDate.Text = entry is null ? string.Empty : FormatDate(entry.Date);
         ShowStandAccounts(entry);
         ShowLoan(entry);
+        ShowArchiveLineage(entry);
         _archiveDetail.Text = entry is null ? string.Empty : ArchiveText(entry) + ServiceArchiveTrail(entry) + HandoverTrail(entry);
         _archivePrint.Visible=false;
         if (entry?.Type is GuestShow.Published or GuestShow.Permit &&

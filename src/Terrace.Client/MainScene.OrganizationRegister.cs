@@ -80,6 +80,7 @@ public partial class MainScene
                 FieldLine(terms, BiographyText("Home", "Место"), AtlasCityLabel(group.Locality ?? club.City));
                 if (!string.IsNullOrEmpty(group.Seat)) FieldLine(terms, BiographyText("Meeting place", "Место встреч"), MeetingPlaceText(group.Seat));
                 if (group.LeaderId is { } leader) FieldLine(terms, BiographyText("Holds office", "Руководитель"), CharacterName(leader));
+                RegisterOrigins(terms,group);
                 ShowAnniversary(terms,group);
                 if(_simulator.LatestVacancyBallot(group.Id) is { } handover)
                 {

@@ -400,6 +400,8 @@ public partial class MainScene
                 _ => _russian ? "Собрания возобновились" : "Meetings resumed"
             };
             OverviewLabel(minutes, $"{MatchDate(stage.Date)} · {label}", 20, Ink);
+            if(stage.Type is OrganizationLifecycle.DissolvedHistoryType or OrganizationLifecycle.RevivedHistoryType)
+                RoomLink(minutes,BiographyText("Assembly minutes","Протокол собрания"),()=>OpenArchiveRecord(stage.Id)).Name="assembly-record";
             if (closed)
             {
                 OverviewLabel(minutes, _russian ? "Счёт и архив группы сохранены. Для нового созыва нужны трое сторонников, доверяющих друг другу, и новый местный набор."

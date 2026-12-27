@@ -8,7 +8,7 @@ public sealed record TimelineSubject(TimelineDomain Domain,Guid Id,string Name);
 /// <summary>Observer-specific references into the existing archive. No duplicate
 /// descriptions or chronology. Unnamed participants and current home addresses
 /// do not become historical facts by inference.</summary>
-public sealed class ArchiveTimeline
+public sealed partial class ArchiveTimeline
 {
     private readonly Dictionary<TimelineSubject,HashSet<EventId>> _subjects=new();
     private readonly Dictionary<EventId,HashSet<TimelineSubject>> _contexts=new();

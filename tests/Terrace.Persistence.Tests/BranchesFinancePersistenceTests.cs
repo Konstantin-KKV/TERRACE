@@ -121,6 +121,37 @@ public class BranchesFinancePersistenceTests
     }
 
     [Fact]
+    public void Archive_lineage_follows_the_branch_before_and_after_the_name_change()
+    {
+        var (world, sim, id) = MidProcess();
+        string name = world.Organizations[id].Name;
+        Assert.Empty(sim.ArchiveLineage(id,world.RegionalBranches.Single().FoundingHistoryId));
+        Assert.True(sim.ProposeBranchIndependence(id, AllocationSettlement.RepayLater));
+        WithTempFiles("branch-history",(path,_) =>
+        {
+            var store = new JsonCampaignStore();
+            store.Save(world,path);
+            var loaded=store.Load(path);
+            var link=Assert.Single(loaded.RegionalBranches);
+            var actor=new CampaignSimulator(loaded);
+            var archive=actor.Timeline(id);
+            foreach(var source in new[]{link.FoundingHistoryId,link.Split!.HistoryId})
+            {
+                var links=actor.ArchiveLineage(id,source).ToArray();
+                Assert.Equal(North,Assert.Single(links,l=>l.Role==LineageRole.Parent).Group);
+                var branch=Assert.Single(links,l=>l.Role==LineageRole.Branch);
+                Assert.Equal(name,branch.FormerName);
+                Assert.Equal(id,branch.Group);
+                var subject=archive.GroupById(id)!;
+                Assert.Equal(loaded.Organizations[id].Name,subject.Name);
+                Assert.True(archive.Matches(source,subject));
+            }
+            if(Environment.GetEnvironmentVariable("TERRACE_QA_LINEAGE_OUT") is { } folder)
+                store.Save(loaded,Path.Combine(folder,"branch.json.gz"),compress:true);
+        });
+    }
+
+    [Fact]
     public void A_split_reloads_with_both_organizations_their_records_and_the_open_obligation()
     {
         var (world, simulator, branchId) = MidProcess();

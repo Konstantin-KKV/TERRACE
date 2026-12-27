@@ -42,6 +42,9 @@ public sealed class OrganizationContinuityTests
             var live = CampaignSimulator.ForLivePilot(restored);
             live.AdvanceTo(new DateOnly(2027, 8, 1));
             Assert.True(live.CanReviveSelectedOrganization(group.Id));
+            if(Environment.GetEnvironmentVariable("TERRACE_QA_LINEAGE_OUT") is { } folder)
+                store.Save(restored,Path.Combine(folder,"closed.json.gz"),compress:true);
+            Assert.Equal(closure.Id,Assert.Single(live.ArchiveLineage(group.Id,closure.Id)).Anchor);
             live.ReviveSelectedOrganization(group.Id);
             var revival = restored.LatestLifecycleRecord(group.Id)!;
             Assert.Equal(OrganizationLifecycle.RevivedHistoryType, revival.Type);
@@ -51,7 +54,17 @@ public sealed class OrganizationContinuityTests
             Assert.True(live.IsPlayerControlled(group.Id));
             Assert.Throws<InvalidOperationException>(() => live.ReviveSelectedOrganization(group.Id));
             store.Save(restored, path);
-            Assert.Equal(revival.Id, store.Load(path).LatestLifecycleRecord(group.Id)!.Id);
+            var after=store.Load(path);
+            Assert.Equal(revival.Id, after.LatestLifecycleRecord(group.Id)!.Id);
+            var view=CampaignSimulator.ForLivePilot(after);
+            var origin=Assert.Single(view.ArchiveLineage(group.Id,revival.Id));
+            Assert.Equal(group.Id,origin.Group);
+            Assert.Equal(closure.Id,origin.Anchor);
+            var timeline=view.Timeline(group.Id);
+            var subject=timeline.GroupById(group.Id)!;
+            Assert.True(timeline.Matches(closure.Id,subject));
+            Assert.True(timeline.Matches(revival.Id,subject));
+            Assert.Empty(view.ArchiveLineage(after.Organizations.Keys.First(id=>id!=group.Id),revival.Id));
         }
         finally
         {
