@@ -1149,3 +1149,7 @@ The registers have 169 implemented (104 scoped passes and 65 to recheck), 558 pa
 ## Through 15deb5c9
 
 486 implemented (464 scoped passes and 22 to recheck), 303 partial and one blocked. Next resolve personal departures and voluntary separation, heritage and reconciliation. Latest verified full recovery is 8e9bf0e7.
+
+## Through 57d0e835
+
+486 implemented (464 scoped passes and 22 to recheck), 303 partial and one blocked. Private dissent implemented. Next verify actual split causes, assets, obligations and shared history.

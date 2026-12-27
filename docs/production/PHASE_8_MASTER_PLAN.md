@@ -1011,3 +1011,5 @@ V331 · P8-517. Preserve different charter decisions during a joint football dis
 V332 · P8-519 and P8-520. Tie the public assessment to the actual reissue, preserve the original artwork, and connect motion, vote, decision and dated consequences.
 
 V333 · P8-518. Delivered public work may change editorial terms at another group, with different outcomes for personal contacts, separate editions and institutional rules.
+
+V334 · P8-512 personal route passed. The group route still needs its own verification.

@@ -1,0 +1,7 @@
+# V334 · Private dissent
+
+P8-512 remains partial until the collective case passes. Reused the ordinary resignation and contacts. Nobody is forced out. Only an opposing, non-abstaining personal ballot on the last settled stand motion offers this reason. No public credit or service reference follows the member. Private conversations retain their existing prerequisites. The private receipt points to the minutes in force at the time, including on days with multiple decisions. Only a save using this reason needs format 222.
+
+- 425 simulation tests and 27 targeted persistence checks passed. DissentExit uses the same member in two controlled votes and verifies forbidden early use, the majority case, retained ties, actual former status, privacy, compressed reload and rejection of a removed link.
+- Native Godot on Intel macOS, phase8_dissent_exit_route with the two isolated TERRACE_QA_PRIORITIES_OUT saves. The first four runs exposed clipped text at 1280. Condensed the choice and kept the long explanation. Four reruns in studio759 passed in Russian at 1280×720 and English at 1920×1080 with keyboard selection, a text-width check, a private exit, no changed payments or rule, save/reload equality and no dissent choice for the majority.
+- Earlier d5db9baa universal app mac.FkCj0L passed two Intel save and reload pairs. Its separate restore is still running. Neither the earlier binary nor those pairs include this change.
