@@ -416,3 +416,4 @@ This history records exact implementation revisions in subsequent evidence commi
 | c2b5a5f0 | [Post-shift reflection](../qa/PHASE_8_SHARED_REFLECTIONS.md) | 53 targeted and six native scenarios |
 | 2d9f6747 | [Public words and minutes](../qa/PHASE_8_MEMBER_STATEMENTS.md) | 44 targeted, 93 people, four native runs |
 | d5774c0f | [Private spelling](../qa/PHASE_8_PRIVATE_SPELLINGS.md) | 32 focused and six native. Earlier 65cf385d restored 2,406 checks |
+| 9d735745 | [Former town](../qa/PHASE_8_FORMER_TOWN.md) | 425 simulation, 26 focused and 6 desktop routes |

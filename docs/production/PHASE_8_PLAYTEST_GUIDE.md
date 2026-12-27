@@ -1068,3 +1068,7 @@ Open the Customs House Stand register after the neutrality vote. Compare a disse
 ### Read the private name in both languages
 
 Under In my own words expand Names and earlier homes. Fill a given name, family name and both spellings, then choose family-first order. In Biography compare the first and most recent entries. The public book and club records must still use only authorized details.
+
+### Earlier homes and away days
+
+Visit the first home match in a new Vera career. Add two earlier addresses in Profile, including Saint Petersburg, Russia. In Passport choose the second address when recording a club memory. Spend the return game at home. Check that the host becomes optional and the away end stays blank. Buy the later trip and revisit both earlier sources after reloading.

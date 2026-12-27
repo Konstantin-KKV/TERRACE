@@ -991,3 +991,5 @@ V321 · P8-490, 492, 497, 500. Source-bound private change after working togethe
 V322 · P8-494, 496 verified in the actual council and register. P8-481 remains partial for wider personal context.
 
 V323 · P8-499 adds family-first and explicit local spellings in personal views with event-order recall.
+
+V324 · 498 ties an earlier place on a private page to a voluntary loyalty choice after a real fixture and a later family day.
