@@ -103,7 +103,7 @@ public partial class MainScene
     }
 
     private string MemberIntroduction(CharacterId id) =>
-        (_world.Career?.CharacterId==id && _world.Career.Descriptions!=null || NeighbourhoodVoices.Public(_world,id)!=null)
+        (_world.Career?.CharacterId==id && (_world.Career.Descriptions!=null || _world.Career.Sharing!=null) || NeighbourhoodVoices.Public(_world,id)!=null)
             && DisclosedProfile(id) is { Length: >0 } declared
             ? BiographyText("In their own words · ","Со слов участника · ")+declared : "";
 
@@ -111,6 +111,8 @@ public partial class MainScene
     {
         var visible = _simulator.IntroductionOf(id);
         var lines = new List<string>();
+        if (visible.Languages.Count>0) lines.Add(BiographyText("Languages · ","Языки · ")+string.Join(", ",visible.Languages));
+        if (visible.Interests.Count>0) lines.Add(BiographyText("Interests · ","Интересы · ")+string.Join(", ",visible.Interests.Select(InterestLabel)));
         if (visible.Region.Length>0) lines.Add(visible.Region);
         if (visible.Belonging != LocalIdentity.Unspecified) lines.Add(Places()[(int)visible.Belonging]);
         if (visible.Cultures.Count!=0) lines.Add(string.Join(", ",NeighbourhoodVoices.Public(_world,id)==null
@@ -314,6 +316,7 @@ public partial class MainScene
         var titles = new List<string>{T("Profile and signature","Профиль и подпись"),T("In my own words","О себе"),T("My views","Моя позиция")};
         if (plates.Length != 0) titles.Add(T("My symbols","Мои символы"));
         if(career.HomeBooks is {Count:>0}) titles.Add(T("Club cards","Клубные карты"));
+        titles.Add(T("Visibility","Видимость"));
         var leaves = new VBoxContainer[titles.Count];
         var tabs = new Button[titles.Count];
         if (career.PersonalMark(SymbolContext.Notebook,_world.CurrentDate) is { } badge)
@@ -332,7 +335,8 @@ public partial class MainScene
         {
             var n = i;
             var tab = tabs[i] = AddButton(index,titles[i],() => Select(n));
-            tab.Name = career.HomeBooks is {Count:>0} && i==titles.Count-1 ? "profile-home-books" : "profile-tab-" + i;
+            tab.Name = i==titles.Count-1 ? "profile-sharing" :
+                career.HomeBooks is {Count:>0} && i==titles.Count-2 ? "profile-home-books" : "profile-tab-" + i;
             tab.ToggleMode = true;
             tab.SizeFlagsHorizontal = SizeFlags.ExpandFill;
             leaves[i] = new VBoxContainer();
@@ -484,7 +488,8 @@ public partial class MainScene
             RunCareerAction(() => { _simulator.ReflectOn(view); return T("View recorded.","Позиция записана."); });
         }).Name = "self-confirm-view";
         if (plates.Length > 0) BuildSymbolNotebook(leaves[3],career,plates);
-        if(career.HomeBooks is {Count:>0} books) ShowHomeBooks(leaves[^1],career,books);
+        if(career.HomeBooks is {Count:>0} books) ShowHomeBooks(leaves[^2],career,books);
+        BuildProfileSharing(leaves[^1],career);
         Select(Math.Min(_profileLeaf,tabs.Length-1));
     }
 }

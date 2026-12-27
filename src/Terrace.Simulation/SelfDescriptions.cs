@@ -5,7 +5,11 @@ namespace Terrace.Simulation;
 // A visitor gets a narrow projection. Earlier disclosures are part of their contemporary decisions,
 // never a reason to reveal the holder's current private register, faith, birthplace or opinion scores.
 public sealed record PublicIntroduction(string Region, LocalIdentity Belonging, IReadOnlyList<string> Cultures,
-    PoliticalLife Politics, IReadOnlyList<(CivicTopic Topic, int Direction)> Views);
+    PoliticalLife Politics, IReadOnlyList<(CivicTopic Topic, int Direction)> Views)
+{
+    public IReadOnlyList<string> Languages {get;init;}=[];
+    public IReadOnlyList<CareerAim> Interests {get;init;}=[];
+}
 
 public sealed partial class CampaignSimulator
 {
@@ -25,12 +29,27 @@ public sealed partial class CampaignSimulator
             {
                 if (view.Audience == Disclosure.Open) positions.Add((topic,Math.Sign(view.Value)));
             }
-            else if (Enum.TryParse<BeliefDimension>(topic.ToString(),out var dimension) &&
+            // A previous council declaration remains in its minutes. A personal
+            // profile needs its own explicit permission for each position.
+            else if (career==null && Enum.TryParse<BeliefDimension>(topic.ToString(),out var dimension) &&
                 BeliefOf(id,dimension) is { IsDeclared: true } expressed)
                 positions.Add((topic, Math.Abs(expressed.Value) >= GovernancePolicy.StanceThreshold ? Math.Sign(expressed.Value) : 0));
         }
+        var sharing=career?.Sharing;
         return new(card.SharePlace ? card.Region : "",card.SharePlace ? card.Belonging : LocalIdentity.Unspecified,
-            card.ShareCultures ? card.Cultures.ToArray() : [],card.SharePolitics ? card.Politics : PoliticalLife.Unspecified,positions);
+            card.ShareCultures ? card.Cultures.ToArray() : [],card.SharePolitics ? card.Politics : PoliticalLife.Unspecified,positions)
+        {
+            Languages=sharing?.Languages.ToArray()??[],
+            Interests=sharing?.Interests.ToArray()??[]
+        };
+    }
+
+    public void SetProfileSharing(ProfileSharing? selection)
+    {
+        var career=ActiveCareer();
+        if (selection!=null && !selection.ValidFor(career))
+            throw new InvalidOperationException("Choose only listed languages and interests with completed work.");
+        career.Sharing=selection==null ? null : new(selection.Languages.ToArray(),selection.Interests.ToArray());
     }
 
     public void DescribeSelf(SelfDescription card)
