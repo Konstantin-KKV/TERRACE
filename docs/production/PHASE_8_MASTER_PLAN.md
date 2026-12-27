@@ -885,3 +885,5 @@ V268 · P8-387 passed for limited and repeat production and paid first-copy orde
 V269 · 384/388 regional shop pressure, one price change, recall and print failure controls verified.
 
 V270 · 381–383/392. Extend existing personal press and preserve prior commission and supplier behavior.
+
+V271 · 393. Close, relocate, or transfer an active stall with a final dated settlement.

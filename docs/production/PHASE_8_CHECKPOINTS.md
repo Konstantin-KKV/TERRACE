@@ -363,3 +363,4 @@ This history records exact implementation revisions in subsequent evidence commi
 | 09e26bf | [First copy](../qa/PHASE_8_FIRST_COPY.md) | 120 focused cases, eight customer and group paths |
 | 51c1521 | [Shelf reductions](../qa/PHASE_8_SHOP_DATES.md) | 157 focused tests, 8 native runs |
 | 63129c1 | [Print trade](../qa/PHASE_8_PRINT_TRADE.md) | 184 targeted tests, 17 native routes, previous restore 2189 |
+| f85b25c | [Stall succession](../qa/PHASE_8_STALL_SUCCESSION.md) | 197 targeted, 4 final native runs |

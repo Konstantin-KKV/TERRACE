@@ -856,3 +856,7 @@ Sign a premium shop contract, advance one day, reduce the price, then save and l
 ### Try a kiosk
 
 Attend a match. Develop a display photo before publishing. Share the signed report with the picture and advance one day. Compare the studio at home with a kiosk, including hours and sales needed to recover costs. Open a second release in the same line and compare the equipment cost with a move.
+
+### Transfer a stall
+
+Use the co-op to print eight copies at 3. After the first sales, look for a same-end reader offer. Compare remaining stock and prepaid period against closing early. Sign, reload, advance one week and compare the two receipts. The original owner cannot withdraw again.
