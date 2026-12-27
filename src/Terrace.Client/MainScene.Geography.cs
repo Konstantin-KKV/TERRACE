@@ -609,6 +609,40 @@ public partial class MainScene
             $"{FestivalPress.Coverage(cut)}/{FestivalPress.Target(programme)}",16,Ink);
     }
 
+    private void FestivalLineage(Container page,EventId record)
+    {
+        if (!FestivalEdition.Register(_world).TryGetValue(record,out var edition) || edition.Previous==null) return;
+        string T(string en,string ru)=>BiographyText(en,ru);
+        var stage=edition.Stage switch
+        {
+            FestivalRun.Repeat=>T("Return in the same cycle","Повторная встреча"),
+            FestivalRun.Resumed=>T("Back after a break","Возвращение после перерыва"),
+            FestivalRun.Interrupted=>T("Run interrupted","Серия прервалась"),
+            FestivalRun.Renewed=>T("Another season","Новый сезон"),
+            _=>T("First edition","Первая встреча")
+        };
+        var line=BoldLabel(page,stage+T($" · {edition.Held} held · {edition.Seasons} consecutive seasons",
+            $" · встреч состоялось {edition.Held} · сезонов подряд {edition.Seasons}"),16,Burgundy);
+        line.Name="festival-lineage";
+        line.SetMeta("stage",edition.Stage.ToString());
+        line.SetMeta("seasons",edition.Seasons);
+        line.SetMeta("held",edition.Held);
+        line.SetMeta("moved",edition.Moved);
+        var host=edition.Moved ? T("New host · ","Новый хозяин · ") : T("Host · ","Принимает · ");
+        string change=edition.AudienceChange==0 ? "" : T($" · participants {edition.AudienceChange:+0;-0}",
+            $" · участников {edition.AudienceChange:+0;-0}");
+        OverviewLabel(page,host+OrganizationName(edition.Host)+change,16,Ink);
+        void Link(EventId id,string text,string name)
+        {
+            var link=RoomLink(page,text,()=>OpenArchiveRecord(id));
+            link.Name=name;
+            link.SetMeta("source",id.Value.ToString());
+        }
+        Link(edition.Previous.Value,T("Previous edition","Предыдущая встреча"),"festival-previous");
+        if (edition.LastPlayed is { } held && held!=edition.Previous)
+            Link(held,T("Last completed meeting","Последняя состоявшаяся встреча"),"festival-last-played");
+    }
+
     private void ExchangeFestival(InternationalProgram programme, Fixture fixture, OrganizationId selected)
     {
         if (programme.PartnerId is not { } partner) return;
@@ -693,6 +727,7 @@ public partial class MainScene
             if (held && result.Sources.Length!=0 && meeting.Kind==FestivalKind.TargetCup)
                 OverviewLabel(sheet,T("Shared away trips earned an extra hit.","Совместный выезд принёс дополнительное попадание."),16,Ink);
             RoomLink(sheet,T("Festival record","Запись о встрече"),()=>OpenArchiveRecord(result.Record)).Name="festival-record";
+            FestivalLineage(sheet,result.Record);
             return;
         }
         var state=meeting.Reply is { } reply

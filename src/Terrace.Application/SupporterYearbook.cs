@@ -6,7 +6,7 @@ public enum HonoursScope { Local, National, International, Members }
 public enum Distinction
 {
     Voices, Display, Community, Sport, Travel, Service, Creator, Archive, Editor,
-    SmallCrew, LargeCrew, Revival, Exchange, TargetCup, TravelStories, PrintDuel
+    SmallCrew, LargeCrew, Revival, Exchange, TargetCup, TravelStories, PrintDuel, AnnualHost
 }
 
 public enum AnnualRole { Artwork, Cup, Organizer, Coach, Donor, Printer }
@@ -260,12 +260,16 @@ public sealed class SupporterYearbook
                 Valid(exchange.HistoryId,exchange.On,"InternationalProgramResolved",agreement.Id.Value,true))
                 PublicProject(agreement.OrganizerId,Distinction.Exchange,
                     new(exchange.HistoryId,exchange.On,"",agreement.FixtureId),exchange.Participants);
+        var series=FestivalEdition.Register(world);
         foreach (var programme in world.InternationalPrograms)
         {
             if (programme.PartnerId is not { } other || programme.Outcome is not { } attended ||
                 programme.Festival is not { Result:{ State:FestivalState.Held } result } meeting ||
                 !Valid(result.Record,attended.On,SupporterFestival.Finished,programme.FixtureId.Value,true) ||
                 result.Hosts.Length==0 || result.Guests.Length==0) continue;
+            if (series.TryGetValue(result.Record,out var edition) && edition.Stage==FestivalRun.Renewed)
+                Credit(edition.Host,Distinction.AnnualHost,
+                    new(result.Record,attended.On,"",programme.FixtureId,Quality:edition.Seasons));
             var category = meeting.Kind switch
             {
                 FestivalKind.PrintDuel => Distinction.PrintDuel,
@@ -509,7 +513,7 @@ public sealed class SupporterYearbook
                         var merit = field.Key switch
                         {
                             Distinction.Sport => 5 - proof[0].Place!.Value,
-                            Distinction.SmallCrew or Distinction.LargeCrew or Distinction.TargetCup or Distinction.TravelStories or Distinction.PrintDuel => proof[0].Quality!.Value,
+                            Distinction.SmallCrew or Distinction.LargeCrew or Distinction.TargetCup or Distinction.TravelStories or Distinction.PrintDuel or Distinction.AnnualHost => proof[0].Quality!.Value,
                             _ => proof.Select(p => p.Day).Distinct().Count()
                         };
                         return new Nomination(field.Key,group.Key.Group,group.Key.Person,merit,proof,false,

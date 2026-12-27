@@ -71,10 +71,24 @@ func run() -> void:
         "The exchange route could not isolate its save."):
         return
     russian = OS.get_cmdline_user_args().has("--language=ru")
+    var editions := OS.get_cmdline_user_args().has("--series")
+    var series_slot := OS.get_environment("TERRACE_QA_SERIES_SLOT")
+    var before := ""
+    if editions:
+        if not check(series_slot.is_absolute_path() and FileAccess.file_exists(series_slot),"Missing series slot"):return
+        before=FileAccess.get_sha256(series_slot)
+        if not check(DirAccess.make_dir_recursive_absolute(snapshot_path.get_base_dir())==OK and
+            DirAccess.copy_absolute(series_slot,snapshot_path)==OK,"Could not isolate series slot"):return
     var menu := str(ProjectSettings.get_setting("application/run/main_scene"))
     if not check(change_scene_to_file(menu) == OK, "Startup scene is unavailable."):
         return
     await scene_changed
+    if editions:
+        await process_frame
+        if not press("Continue campaign","Продолжить кампанию"):return
+        await scene_changed
+        await series(series_slot,before)
+        return
     var format := current_scene.find_child("start-format", true, false) as OptionButton
     if not check(format != null and format.item_count > 1, "The expanded mode is unavailable."):
         return
@@ -200,6 +214,64 @@ func run() -> void:
     if not await capture("exchange-attendance-partner.png"):
         return
     print("GODOT EXCHANGE PASS: priced comparison, competing choice lock, booking, reload, two perspectives on attendance and trust.")
+    quit()
+
+
+func series(slot: String, checksum: String) -> void:
+    for i in 12:await process_frame
+    var data := JSON.parse_string(FileAccess.get_file_as_string(slot)) as Dictionary
+    var history: Array = data.InternationalPrograms
+    if not check(history.size()==4 and data.CurrentDate.begins_with("2031-"),"Wrong annual fixture set"):return
+    if not open_exchange_register(str(data.SelectedOrganizationId)):return
+    var records := current_scene.find_child("exchange-register",true,false) as ItemList
+    if not check(records!=null and records.item_count==4,"Lost a cancelled edition"):return
+    for i in [1,2,3]:
+        var row := -1
+        for j in records.item_count:
+            if str(records.get_item_metadata(j))==str(history[i].FixtureId):row=j
+        if not check(row>=0,"Missing edition"):return
+        records.select(row)
+        records.item_selected.emit(row)
+        for frame in 5:await process_frame
+        var line := current_scene.find_child("festival-lineage",true,false)
+        var stage: String = ["","Renewed","Interrupted","Resumed"][i]
+        var prior := current_scene.find_child("festival-previous",true,false)
+        if not check(line!=null and line.get_meta("stage")==stage and line.get_meta("seasons")==[1,2,0,1][i]
+            and line.get_meta("held")==[1,2,2,3][i] and (i!=1 or line.get_meta("moved")) and
+            str(prior.get_meta("source"))==str(history[i-1].Festival.Result.Record.Value),"Wrong history · "+stage):return
+        var area: Node = line
+        while area!=null:
+            if area is ScrollContainer:area.ensure_control_visible(prior)
+            area=area.get_parent()
+        if not await capture("edition-0"+str(i)+"-"+stage+".png"):return
+    var target := str(history[1].Festival.Result.Record.Value)
+    var last := current_scene.find_child("festival-last-played",true,false)
+    if not check(last!=null and str(last.get_meta("source"))==target,"The interruption replaced the last held event"):return
+    if not press_named("festival-last-played"):return
+    for i in 4:await process_frame
+    var old := current_scene.find_child("archive-open-document",true,false)
+    if not check(old!=null and str(old.get_meta("history_id",""))==target.replace("-",""),"Wrong annual host receipt"):return
+    if not await capture("edition-04-source.png"):return
+    if not press_named("nav-records") or not press_named("read-honours") or not press_named("honours-National"):return
+    var year := current_scene.find_child("honours-year",true,false) as OptionButton
+    for i in year.item_count:
+        if year.get_item_text(i)=="2027":
+            year.select(i)
+            year.item_selected.emit(i)
+            break
+    for i in 5:await process_frame
+    var list := current_scene.find_child("honours-index",true,false) as ItemList
+    var found := false
+    for i in list.item_count:
+        if str(list.get_item_metadata(i))=="AnnualHost":
+            list.select(i)
+            list.item_selected.emit(i)
+            found=true
+    var link := current_scene.find_child("honours-record",true,false)
+    if not check(found and link!=null and str(link.get_meta("source"))==target,"Host recognition lost original fixture"):return
+    if not await capture("edition-05-award.png"):return
+    if not check(FileAccess.get_sha256(slot)==checksum,"Changed the seed file"):return
+    print("GODOT SERIES PASS ",root.size," rotated=1 lapse=1 held=3 season=1 award=2027")
     quit()
 
 

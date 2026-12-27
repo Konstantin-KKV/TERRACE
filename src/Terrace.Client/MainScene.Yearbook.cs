@@ -13,6 +13,7 @@ public partial class MainScene
         Distinction.SmallCrew => BiographyText("Design · 1–2 holders","Эскиз · 1–2 участника"),
         Distinction.LargeCrew => BiographyText("Design · 3+ holders","Эскиз · от 3 участников"),
         Distinction.Revival => BiographyText("Songs brought back","Возвращённые песни"),
+        Distinction.AnnualHost => BiographyText("Annual hosts","Хозяева ежегодных встреч"),
         Distinction.PrintDuel => BiographyText("Two-colour prints","Двухцветные оттиски"),
         Distinction.TargetCup => BiographyText("Target cup","Кубок точности"),
         Distinction.TravelStories => BiographyText("Grounds remembered","Истории стадионов"),
@@ -454,6 +455,7 @@ public partial class MainScene
                     var score = AnnualDrawing(exhibit,book,proof);
                     var metric = candidate.Category switch
                     {
+                        Distinction.AnnualHost => BiographyText($"Best run · {candidate.Merit} seasons",$"Лучшая серия · сезонов подряд {candidate.Merit}"),
                         Distinction.PrintDuel => BiographyText($"Best print · {candidate.Merit}/100",$"Лучший оттиск · {candidate.Merit}/100"),
                         Distinction.TargetCup => BiographyText($"Best round · {candidate.Merit} of 6",$"Лучший раунд · {candidate.Merit} из 6"),
                         Distinction.TravelStories => BiographyText($"Past grounds per speaker · {candidate.Merit}%",$"Стадионы на рассказчика · {candidate.Merit}%"),
@@ -461,7 +463,10 @@ public partial class MainScene
                         Distinction.SmallCrew or Distinction.LargeCrew => BiographyText($"Best quality · {candidate.Merit}/100",$"Лучшее качество · {candidate.Merit}/100"),
                         _ => BiographyText($"Distinct days · {candidate.Merit}",$"Дней участия · {candidate.Merit}")
                     };
-                    if (candidate.Category==Distinction.PrintDuel)
+                    if (candidate.Category==Distinction.AnnualHost)
+                        OverviewLabel(score,BiographyText($"Annual editions · {proof.Quality}. Only the receiving stand qualifies.",
+                            $"Встреч подряд по годам · {proof.Quality}. В зачёте только принимающая сторона."),17,Ink);
+                    else if (candidate.Category==Distinction.PrintDuel)
                     {
                         var contest=_world.InternationalPrograms.Single(p=>p.Festival?.Result?.Record==proof.Source);
                         FestivalEntryPrint(score,contest,contest.OrganizerId==candidate.Group,15);
