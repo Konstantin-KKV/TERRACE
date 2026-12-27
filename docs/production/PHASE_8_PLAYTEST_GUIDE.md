@@ -1084,3 +1084,7 @@ Read the current rule, opinions and display history in Council → Minutes. Comp
 ### Two evenings, then a second vote
 
 Compare keeping the group dormant and supporting the pair under the same treasury. Open the previous meeting, reload and fund the next story evening. Return to the council after the review window opens. Check the original minute and the individual holdout before booking a group trip.
+
+### A minority returns
+
+Start the request slot, open the agenda in personal duties, and compare the ordinary motion with filing together. Let discussion run for a week. Vote for individual hearings and compare both results. Reopen Council → Minutes in group mode and follow the link to the original decision.

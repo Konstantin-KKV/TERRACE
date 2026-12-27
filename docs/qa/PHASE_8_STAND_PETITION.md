@@ -1,0 +1,10 @@
+# V328 · An earlier minority can come back
+
+The existing authority blocs continue to handle live disputes. P8-507 adds a way for a former minority to ask for a new hearing a year after the previous settlement. The career holder and an earlier public dissenter must both be eligible members and openly support the alternative. Two personal meetings on distinct dates within 90 days and trust of at least 20 in each direction are required. The ordinary one-hour application remains available.
+
+Filing together costs the same hour. It links the signers and earlier ruling in the group's minutes. Meetings stay in the private book. The vote still requires a week and a majority. A hesitant, undeclared peer may back the pair when they trust a signer, both signers still have seats and the proposer supports the requested option on the ballot. No compelling a declared or strong opponent. The established rule holds on a tie. The proposal does not print artwork or charge the stand.
+
+- Seed 99. Tomás Cabrera and Damián Lucero. The original decision kept neutrality. Annual review with a joint application and a relationship with a third member gave 3–1 for hearing appeals individually. Either the same meetings and a solo application, or the joint application without that relationship, yielded 2–2. No hidden ballots were published.
+- The career can change the public statement after filing. The request keeps the earlier two signatures. Revalidate the earlier minority, date, qualifying meetings, open expression at filing, question, signers and hour on load. Format 220 only with a petition. Corrupt signers, side, prior link, missing petition and downgrade rejected.
+- Clean solution build, 425 simulation cases and 28 targeted persistence cases passed. Use TERRACE_QA_PETITION_OUT with Stand_petition tests to export request.json. Both phase8_petition_route.gd paths (default and --alone) passed in studio741 in RU 1280×720 and EN 1920×1080 with reload, ballot and minutes checks.
+- Scoped to a stand rule review. No automatic expulsion, split or outside organization commitment.

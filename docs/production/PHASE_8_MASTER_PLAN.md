@@ -999,3 +999,5 @@ V325 · 481 shared live sources now drive introductions, consultations and motif
 V326 · 502 and 504 derive current practice from ratified terms and actual displays, preserve visible disagreement and change working trust in the crew.
 
 V327 · 505 a new member can help change an inherited stand decision. Keep the founding evidence, individual objections and follow-up vote.
+
+V328 · 507 A trusted pair can renew a minority proposal after a full year through the personal duty and the existing council.

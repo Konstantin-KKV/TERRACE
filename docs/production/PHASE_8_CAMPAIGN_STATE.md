@@ -1125,3 +1125,7 @@ The registers have 169 implemented (104 scoped passes and 65 to recheck), 558 pa
 ## Through 1e0f3b11
 
 479 implemented (456 scoped passes and 23 to recheck), 310 partial and one blocked. Next trusted minority proposals on existing policy disputes. Keep private views and historic testimony separate.
+
+## Through c16b935b
+
+480 implemented (457 scoped passes and 23 to recheck), 309 partial and one blocked. Next distinguish coexisting groups of the same club before selection. Universal internal build 1be4fa06 passed two Intel save and reload runs.

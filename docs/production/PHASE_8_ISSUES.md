@@ -314,3 +314,4 @@ One fictional pilot has a fully signed cultural and civic print comparison. Othe
 - V325 · Legacy weights cannot tell us whether someone wants to talk or how important a topic is. Missing answers stay missing.
 - V326 · Campaigning evidence currently uses the fictional ground board appeal. The same-club split, property and reunion requirements remain separate.
 - V327 · The joint proposal is a limited route for the fictional compact. It does not compel a personal endorsement or rewrite a founder.
+- V328 · A joint request applies only to stand neutrality. It does not settle a motion on its own or make the third member's ballot public.
