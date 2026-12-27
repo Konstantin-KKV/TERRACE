@@ -32,7 +32,7 @@ public sealed partial class CampaignSimulator
             if(!VotingMembers(org).Contains(pupil) || person.SteppedBackOn!=null ||
                 LocalityOf(person)!=LocalityOf(org) || TieOf(pupil,me) is not {Known:true,Trust:>0} ||
                 TieOf(me,pupil) is {Trust:<0} || ContactAfterBreach(pupil) is {Stance:not ContactStance.Reconnected} ||
-                AtCityOuting(pupil,day) || _world.SectionDuty(pupil,day) || _world.CourtDuty(pupil,day) ||
+                ResidentBusy(pupil,day) || _world.SectionDuty(pupil,day) || _world.CourtDuty(pupil,day) ||
                 c.Commitments.Any(m=>m.On==day && m.Counterpart==pupil) ||
                 c.WitnessPages?.Any(w=>w.Reader==pupil && w.Day==day)==true ||
                 c.ContactRepairs?.Any(r=>r.Reader==pupil && r.Day==day)==true ||

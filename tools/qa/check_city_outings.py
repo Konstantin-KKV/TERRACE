@@ -5,6 +5,7 @@ from collections import Counter
 from datetime import date, timedelta
 import gzip
 import json
+from decimal import Decimal
 from pathlib import Path
 
 
@@ -13,7 +14,7 @@ def examine(root, route):
     for year in (1, 5, 10, 25, 50):
         with gzip.open(root / f"{route}-{year}.json", "rt", encoding="utf-8") as file:
             state = json.load(file)
-        rows = [r for r in state["History"] if r["Type"].startswith("CityOuting")]
+        rows = [r for r in state["History"] if r["Type"].startswith("CityOuting") or r["Type"] == "ResidentExtraShift"]
         if rows[:len(prior)] != prior:
             raise ValueError(f"Y{year} rewrote an earlier neighbourhood record")
         prior = rows
@@ -22,6 +23,8 @@ def examine(root, route):
         assigned, used = {}, set()
         dates, people, rosters, hosts, subjects = [], set(), set(), set(), []
         cancelled = 0
+        shifts, seen, labour = {}, {}, set()
+        workers, shifts_worked = set(), 0
         for row in rows:
             day = date.fromisoformat(row["Date"])
             ids = row["RelatedEntityIds"]
@@ -41,7 +44,29 @@ def examine(root, route):
                         raise ValueError("The sources do not establish two recent visits")
                 assigned[row["Id"]] = day + timedelta(days=7), crew, row["Description"]
                 continue
+            if row["Type"] == "ResidentExtraShift":
+                source, worker, *references = ids
+                due, crew, subject = assigned[source]
+                if due != day or worker not in crew or (worker, day) in labour:
+                    raise ValueError("Unannounced worker or duplicate shift")
+                spending, cost, earned = map(Decimal, row["Description"].split("/"))
+                trips = sorted((s["Date"], s["HistoryId"]) for s in stamps.values()
+                               if s["CharacterId"] == worker and s["Venue"] == 1
+                               and 0 < (day - date.fromisoformat(s["Date"])).days <= 42)
+                expected = [r for _, r in trips]
+                if worker in seen and (day - seen[worker][0]).days <= 731:
+                    expected.append(seen[worker][1])
+                if not trips or expected != references or cost <= spending or earned <= 0:
+                    raise ValueError("Unsupported journey, reserve or prior shift")
+                seen[worker] = day, row["Id"]
+                labour.add((worker, day))
+                workers.add(worker)
+                shifts_worked += 1
+                shifts.setdefault(source, set()).add(worker)
+                continue
             source, *arrived = ids
+            if shifts.pop(source, set()).intersection(arrived):
+                raise ValueError("A worker also attended the gathering")
             due, crew, subject = assigned.pop(source)
             if day != due or subject != row["Description"] or arrived != [p for p in crew if p in arrived]:
                 raise ValueError("Invalid date, topic or attendee")
@@ -57,11 +82,11 @@ def examine(root, route):
             rosters.add(frozenset(arrived))
             hosts.add(arrived[0])
             subjects.append(subject)
-        if any(due <= date.fromisoformat(state["CurrentDate"]) for due, _, _ in assigned.values()):
+        if shifts or any(due <= date.fromisoformat(state["CurrentDate"]) for due, _, _ in assigned.values()):
             raise ValueError("Missing roll call")
         repeats = sum(a == b for a, b in zip(subjects, subjects[1:]))
         print(f"Y{year} held={len(dates)} lapsed={cancelled} hosts={len(hosts)} residents={len(people)} "
-              f"rosters={len(rosters)} repeats={repeats} topics={dict(Counter(subjects))}")
+              f"rosters={len(rosters)} repeats={repeats} shifts={shifts_worked} workers={len(workers)} topics={dict(Counter(subjects))}")
     if len(rosters) < 2 or len(hosts) < 2:
         raise ValueError("No turnover in fifty seasons")
 

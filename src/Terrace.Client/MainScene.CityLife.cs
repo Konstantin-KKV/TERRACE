@@ -698,6 +698,9 @@ public partial class MainScene
         if(notice.Present is not {Length:<2})
             line+="   ·   "+string.Join(", ",(notice.Present??card.Crew).Select(p=>CharacterName(p)));
         OverviewLabel(calendar,line,17,Ink).Name="outing-roll";
+        if(notice.Present!=null && _simulator.ShiftOnBulletin(card))
+            OverviewLabel(calendar,BiographyText("A late shift changed the line-up.",
+                "Из-за подработки состав изменился."),16,Ink).Name="outing-shift";
         IntroductionDesk(calendar,notice);
         if(notice.Contact is { } neighbour)
         {

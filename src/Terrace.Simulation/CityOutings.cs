@@ -22,9 +22,20 @@ public sealed partial class CampaignSimulator
                 var present=outing.Crew.Where(id=>OutingFree(id,city,day) &&
                     InterestSession.Interested(GetCharacter(id),outing.Interest)).ToArray();
                 var actual=new List<CharacterId>();
+                var shifts=new List<HistoricalEvent>();
                 foreach(var id in present)
-                    if(actual.All(other=>CompatibleNeighbours(id,other))) actual.Add(id);
-                _world.History.Add(outing.Result(actual.ToArray()));
+                {
+                    if(!actual.All(other=>CompatibleNeighbours(id,other))) continue;
+                    var person=GetCharacter(id);
+                    var lastShift=_world.History.LastOrDefault(h=>h.Type==ResidentShift.Type &&
+                        day.DayNumber-h.Date.DayNumber is >0 and <=ResidentShift.PlanningMemory && ResidentShift.Covers(h,id,h.Date));
+                    var work=ResidentShift.Choose(outing,person,_world.EconomyAt(person.ClubAffinity,day),
+                        _world.PassportStamps.Where(s=>s.CharacterId==id),lastShift);
+                    if(work!=null) shifts.Add(work);
+                    else actual.Add(id);
+                }
+                _world.History.AddRange(shifts);
+                _world.History.Add(outing.Result(actual.ToArray(),shifts));
                 if(actual.Count<2) continue;
                 foreach(var person in actual) IntroduceBackgroundTies(person);
                 foreach(var person in actual)
@@ -59,8 +70,17 @@ public sealed partial class CampaignSimulator
         var led=met.GroupBy(h=>h.People[0]).ToDictionary(g=>g.Key,g=>g.Max(h=>h.Date));
         DateOnly LastTogether(CharacterId a,CharacterId b)=>met.Where(h=>h.People.Contains(a) && h.People.Contains(b))
             .Select(h=>h.Date).DefaultIfEmpty().Max();
-        DateOnly LastTopic(CityOuting p)=>met.Where(h=>h.Description==p.Interest.ToString() &&
-                h.People.Count(p.Crew.Contains)>=2).Select(h=>h.Date).DefaultIfEmpty().Max();
+        // The neighbourhood remembers what was on even when all the faces
+        // change. Use the actual host ground, never a later home address.
+        var playedAt=_world.PassportStamps.Where(s=>day.DayNumber-s.Date.DayNumber is >0 and <=490)
+            .GroupBy(s=>s.FixtureId.Value).ToDictionary(g=>g.Key,g=>g.First().City);
+        var towns=_world.History.Where(h=>h.Type==CityOuting.Notice &&
+                day.DayNumber-h.Date.DayNumber is >0 and <=407)
+            .ToDictionary(h=>h.Id.Value,h=>playedAt.GetValueOrDefault(h.RelatedEntityIds.ElementAt(1)));
+        var posters=_world.History.Where(h=>h.Type==CityOuting.Held &&
+                day.DayNumber-h.Date.DayNumber is >0 and <=400)
+            .GroupBy(h=>(towns.GetValueOrDefault(h.RelatedEntityIds.First()),h.Description))
+            .ToDictionary(g=>g.Key,g=>g.Max(h=>h.Date));
         foreach(var town in recent.GroupBy(s=>s.City).OrderBy(g=>g.Key,StringComparer.Ordinal))
         {
             var pairs=town.GroupBy(s=>s.CharacterId)
@@ -92,7 +112,7 @@ public sealed partial class CampaignSimulator
                         break;
                     }
                 }
-                var choice=proposals.OrderBy(LastTopic).ThenByDescending(p=>p.Crew.Length)
+                var choice=proposals.OrderBy(p=>posters.GetValueOrDefault((town.Key,p.Interest.ToString()))).ThenByDescending(p=>p.Crew.Length)
                     .ThenBy(p=>last.GetValueOrDefault(p.Crew[0]))
                     .ThenBy(p=>led.GetValueOrDefault(p.Crew[0])).FirstOrDefault();
                 if(choice==null) continue;
@@ -109,13 +129,22 @@ public sealed partial class CampaignSimulator
     {
         var person=GetCharacter(id);
         return _world.Career?.CharacterId!=id && !(person.SteppedBackOn<=date) && person.Age(date)>=18 &&
-            LocalityOf(person)==city && !_world.FootballOn(_world.PrimaryClub(id),date) &&
+            LocalityOf(person)==city && !WorkingExtra(id,date) && !_world.FootballOn(_world.PrimaryClub(id),date) &&
             !_world.SectionDuty(id,date) && !_world.CourtDuty(id,date) &&
             !_world.PassportStamps.Any(s=>s.CharacterId==id && s.Date==date) &&
             _world.Career?.Commitments.Any(c=>c.On==date && c.Counterpart==id)!=true &&
             !_world.CommunityEvents.Any(e=>e.EventDate==date && (e.Outcome?.Participants.Contains(id)==true ||
                 GetOrganization(e.OrganizationId).Members.TryGetValue(id,out var status) && WorldState.IsCurrentMember(status)));
     }
+
+    private bool WorkingExtra(CharacterId id,DateOnly day) => day.Day==8 &&
+        _world.History.Any(h=>ResidentShift.Covers(h,id,day));
+
+    private bool ResidentBusy(CharacterId id,DateOnly day) => AtCityOuting(id,day) || WorkingExtra(id,day);
+
+    public bool ShiftOnBulletin(CityOuting notice) =>
+        _world.History.Any(h=>h.Type==ResidentShift.Type && h.Date==notice.Due &&
+            h.RelatedEntityIds.First()==notice.Announcement().Id.Value);
 
     private bool AtCityOuting(CharacterId id,DateOnly day) => day.Day==8 && _world.History.Any(h=>
         h.Date==day && h.Type is CityOuting.Held or CityOuting.Lapsed && h.RelatedEntityIds.Skip(1).Contains(id.Value));

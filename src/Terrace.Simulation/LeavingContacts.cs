@@ -26,7 +26,7 @@ public sealed partial class CampaignSimulator
                 trust is {Trust:<0} || TieOf(me,id) is {Trust:<0};
             var stance=wary?LeavingStance.NeedsRepair:close && trust is {Known:true,Trust:>0}
                 ? LeavingStance.KeepInTouch : LeavingStance.Colleague;
-            var available=!wary && !AtCityOuting(id,day) && !_world.SectionDuty(id,day) &&
+            var available=!wary && !ResidentBusy(id,day) && !_world.SectionDuty(id,day) &&
                 !_world.CourtDuty(id,day) && ItineraryAt(c,day)==null &&
                 !c.Commitments.Any(m=>m.Counterpart==id && m.On==day) &&
                 c.WitnessPages?.Any(w=>w.Reader==id && w.Day==day)!=true &&

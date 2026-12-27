@@ -211,6 +211,9 @@ public sealed partial class CampaignSimulator
         if(kind==CareerCommitmentKind.MeetSupporter && other is { } colleague &&
             career.Farewells?.Any(a=>a.Peer==colleague && a.Day==_world.CurrentDate)==true)
             return "This is already on today's record.";
+        if (kind is CareerCommitmentKind.MeetSupporter or CareerCommitmentKind.Mentor &&
+            other is { } worker && WorkingExtra(worker,_world.CurrentDate))
+            return "They're working an extra shift today.";
         if (kind==CareerCommitmentKind.MeetSupporter && other is { } neighbour && AtCityOuting(neighbour,_world.CurrentDate))
             return "They're at a neighbourhood gathering today.";
         var otherIsMember = other is { } target && target != id && VotingMembers(organization).Contains(target);

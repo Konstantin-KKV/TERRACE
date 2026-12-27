@@ -18,8 +18,13 @@ public sealed record CityOuting(DateOnly Posted,FixtureId First,FixtureId Latest
     }
 
     public HistoricalEvent Announcement()=>Row(Notice,Posted,[First.Value,Latest.Value,..Crew.Select(c=>c.Value)]);
-    public HistoricalEvent Result(CharacterId[] present)=>Row(present.Length<2?Lapsed:Held,Due,
-        [Announcement().Id.Value,..present.Select(c=>c.Value)]);
+    public HistoricalEvent Result(CharacterId[] present,IReadOnlyList<HistoricalEvent>? shifts=null)
+    {
+        var result=Row(present.Length<2?Lapsed:Held,Due,[Announcement().Id.Value,..present.Select(c=>c.Value)]);
+        if(shifts==null || shifts.Count==0) return result;
+        var key="terrace/roll/2/"+result.Id.Value.ToString("N")+"/"+string.Join("/",shifts.Select(h=>h.Id.Value.ToString("N")));
+        return result with { Id=new EventId(new Guid(CupPartners.Draw(key).AsSpan(0,16))) };
+    }
 
     public static CityOuting Read(HistoricalEvent e)
     {
