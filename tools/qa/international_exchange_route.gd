@@ -93,15 +93,22 @@ func run() -> void:
         return
     if not await capture("exchange-comparison.png"):
         return
-    second.pressed.emit()
-    first = visit_button(NORTHPORT)
-    if not check(first != null and first.disabled, "The competing visit stayed available after committing to Breakwater."):
-        return
-    if not press_named("exchange-open-matchday") or not press("Compare options in the Group Room  →", "Сравнить варианты в штабе  →"):
-        return
-    if not press_named("room-open-partner") or not selected_relationship_is(BREAKWATER):
-        return
-    if not press_named("nav-overview") or not press_named("room-open-fixture-plan"):
+    var lease := OS.get_cmdline_user_args().has("--lease")
+    if lease:
+        first.pressed.emit()
+        if not press_named("field-enroll"):return
+    else:
+        second.pressed.emit()
+        first = visit_button(NORTHPORT)
+        if not check(first != null and first.disabled, "The competing visit stayed available after committing to Breakwater."):
+            return
+        if not press_named("exchange-open-matchday") or not press("Compare options in the Group Room  →", "Сравнить варианты в штабе  →"):
+            return
+        if not press_named("room-open-partner") or not selected_relationship_is(BREAKWATER):
+            return
+    if lease:
+        if not press_named("exchange-lead-matchday"):return
+    elif not press_named("nav-overview") or not press_named("room-open-fixture-plan"):
         return
     if not check(label_contains("Exchange arrangement" if not russian else "Организация обмена"), "The dated exchange payment is missing from Matchday."):
         return
@@ -125,7 +132,7 @@ func run() -> void:
     if not check(state.get("InternationalPrograms", []).size() == 1, "The international program did not save exactly once."):
         return
     var program: Dictionary = state["InternationalPrograms"][0]
-    if not check(program["PartnerId"] == BREAKWATER and program["Cost"] == 95, "The saved program lost its partner or price."):
+    if not check(program["PartnerId"] == (NORTHPORT if lease else BREAKWATER) and program["Cost"] == (60 if lease else 95), "The saved program lost its partner or price."):
         return
     if OS.get_cmdline_user_args().has("--festival"):
         await festival(program)
@@ -189,6 +196,8 @@ func run() -> void:
 
 func festival(program: Dictionary) -> void:
     var sponsor := str(program.OrganizerId)
+    var lease := OS.get_cmdline_user_args().has("--lease")
+    var partner := str(program.PartnerId)
     var decline := OS.get_cmdline_user_args().has("--decline")
     var cup := OS.get_cmdline_user_args().has("--cup")
     var fee := 24 if cup else 12
@@ -200,18 +209,23 @@ func festival(program: Dictionary) -> void:
     if not check(started.FormatVersion==198 and invitation.Fee==fee and
         started.Transactions.filter(func(t):return t.Category=="Supporter festival" and t.Amount==-fee).size()==1,
         "Incorrect venue charge"):return
-    if not press("Load","Загрузить") or not open_exchange_register(BREAKWATER):return
+    if not press("Load","Загрузить") or not open_exchange_register(partner):return
     if not check(current_scene.find_child("festival-accept",true,false)==null,"Unbooked side could sign"):return
     if not decline:
         if not press_named("exchange-open-matchday") or not press_named("matchday-book-on-ticket-home-banner"):return
-        if not open_exchange_register(BREAKWATER):return
+        if not open_exchange_register(partner):return
     if not await capture("meet-02-invite.png") or not press_named("festival-decline" if decline else "festival-accept"):return
     var signed_save := save_state()
     if not check(signed_save.InternationalPrograms[0].Festival.Reply.Accepted==(not decline),"Wrong invitation reply"):return
     if not press("Load","Загрузить") or not select_group(sponsor):return
     for i in 2:
         if not press("To next fixture","К матчу"):return
+    if lease:
+        for i in 2:
+            if not press_named("campaign-advance-week"):return
     var settled := save_state()
+    if lease and not check(settled.NorthportLease.Ruling!=null and not settled.NorthportLease.Ruling.Renewed,
+            "Harbour Field should have closed before visiting the archive"):return
     var meet: Dictionary = settled.InternationalPrograms[0].Festival
     var outcome: Dictionary = meet.Result
     if not check(outcome.State==(1 if decline else 0) and

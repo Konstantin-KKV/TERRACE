@@ -143,6 +143,67 @@ public sealed partial class PersonalCareerPersistenceTests
         }
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void Festival_results_survive_the_loss_or_renewal_of_harbour_field(bool renew)
+    {
+        var (world,sim,file)=NorthportStart();
+        sim.InviteFestival(file.Fixture,FestivalKind.TargetCup);
+        world.SelectOrganization(file.Host);
+        sim.ConfirmMatchdayPlan(file.Host,file.Fixture,MatchdayPlanCatalog.HomeBanner);
+        sim.AnswerFestival(file.Fixture,true);
+        world.SelectOrganization(file.Visitor);
+        sim.AdvanceTo(file.Match);
+        var result=world.InternationalPrograms.Single().Festival!.Result!;
+        Assert.Equal(FestivalState.Held,result.State);
+        var source=world.History.Single(e=>e.Id==result.Record);
+        var venue=world.VenueOf(world.Fixtures.Single(f=>f.Id==file.Fixture));
+        if (renew) sim.CoverNorthport(world.NorthportLease!);
+        sim.AdvanceTo(new DateOnly(file.Match.Year+1,1,1));
+        var loaded=CivicSave(world);
+        Assert.Equal(!renew,loaded.ClubDissolved(file.Club,loaded.CurrentDate));
+        Assert.Equal(venue,loaded.VenueOf(loaded.Fixtures.Single(f=>f.Id==file.Fixture)));
+        var proof=loaded.History.Single(e=>e.Id==source.Id);
+        Assert.Equal(source.RelatedEntityIds,proof.RelatedEntityIds);
+        var field=SupporterYearbook.ForGroup(loaded,file.Visitor).Edition(file.Match.Year,HonoursScope.International)
+            .Where(n=>n.Category==Distinction.TargetCup).ToDictionary(n=>n.Group);
+        Assert.Equal(2,field.Count);
+        Assert.Equal(result.Away>=result.Home,field[file.Host].Awarded);
+        Assert.Equal(result.Home>=result.Away,field[file.Visitor].Awarded);
+        Assert.All(field.Values,n=>Assert.Equal((file.Fixture,source.Id),(n.Evidence.Single().Fixture!.Value,n.Evidence.Single().Source)));
+    }
+
+    [Fact]
+    public void Festival_closed_stand_keeps_its_international_record_and_attendees()
+    {
+        var (world,sim,trip,day)=FestivalStart(FestivalKind.TargetCup);
+        var partner=trip.PartnerId!.Value;
+        sim.ConfirmMatchdayPlan(partner,trip.FixtureId,MatchdayPlanCatalog.HomeBanner);
+        sim.AnswerFestival(trip.FixtureId,true);
+        world.SelectOrganization(trip.OrganizerId);
+        sim.AdvanceTo(day);
+        var result=world.InternationalPrograms.Single(p=>p.Id==trip.Id).Festival!.Result!;
+        Assert.Equal(FestivalState.Held,result.State);
+        var oldVenue=world.VenueOf(world.Fixtures.Single(f=>f.Id==trip.FixtureId));
+        foreach (var member in world.Organizations[partner].Members.Keys.ToArray())
+            sim.ChangeMembershipStatus(partner,member,MembershipStatus.InactiveMember);
+        sim.AdvanceTo(new DateOnly(day.Year+1,3,1));
+        var loaded=CivicSave(world);
+        Assert.True(loaded.IsDissolved(partner));
+        var group=SupporterYearbook.ForGroup(loaded,trip.OrganizerId);
+        var former=Assert.Single(group.Edition(day.Year,HonoursScope.International)
+            .Where(n=>n.Group==partner && n.Category==Distinction.TargetCup));
+        Assert.Equal(result.Away>=result.Home,former.Awarded);
+        Assert.Equal(result.Away,former.Merit);
+        var citation=Assert.Single(former.Evidence);
+        Assert.Equal((day,result.Record,trip.FixtureId),(citation.Day,citation.Source,citation.Fixture!.Value));
+        Assert.Equal(oldVenue,loaded.VenueOf(loaded.Fixtures.Single(f=>f.Id==citation.Fixture)));
+        var archive=Assert.Single(loaded.History.Where(h=>h.Id==citation.Source));
+        Assert.All(result.Guests,id=>Assert.Contains(id.Value,archive.RelatedEntityIds));
+        Assert.Equal(result.Guests,loaded.InternationalPrograms.Single(p=>p.Id==trip.Id).Festival!.Result!.Guests);
+    }
+
     [Fact]
     public void Festival_no_travel_booking_does_not_create_visitors_and_receipts_reject_edits()
     {
