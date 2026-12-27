@@ -943,3 +943,5 @@ V297 · 071 uses dated work alongside existing NPC interests and ties. Character
 V298 · 079 has a linked pilot profile with stable resident history and a faster advance. The ordinary writer version is restored in 00163d8.
 
 V299 · 095 rechecked and 096 scoped to autonomous succession through the actual vacancy. Keep 078 separate for ordinary work commitments.
+
+V300 · 078 covers dated relief work, moves, career availability, stepping back and subsequent office transfers. Next take 446–447 from the existing sources.

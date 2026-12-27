@@ -972,3 +972,7 @@ Load the one-year Dresden samples. Switch between membership and town, advance a
 ### Two different successors
 
 Open the democratic and support saves from TERRACE_QA_VACANCY_OUT. Compare the group register on 10 and 11 July. The same two candidates stand in each case. Read the actual holder and the count. Compare the council tie and weighted vacancy. Review the outgoing member's veteran status.
+
+### Follow the second job
+
+Read the group register on 7 November. Check that the job is booked. Advance to 8 November, save and reload. The same worker can finish locally or lose the shift after a move. Compare the next call and keep payment private.

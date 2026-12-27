@@ -1013,3 +1013,7 @@ The registers have 169 implemented (104 scoped passes and 65 to recheck), 558 pa
 ## Through a84f4d4
 
 433 implemented (410 scoped passes and 23 to recheck), 356 partial and one blocked. Extend dated NPC commitments beyond the isolated placement and reassess P8-078. b519b08 is the latest full clean restore.
+
+## Through 69a5fbb
+
+434 implemented (411 scoped passes and 23 to recheck), 355 partial and one blocked. Next, preserve dates of actual foundations and distinguish them from years of documented service. Run a clean restore for V299–300.
