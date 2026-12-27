@@ -69,9 +69,29 @@ public partial class MainScene
                 $"Новое название — «{OrganizationName(former.BranchOrganizationId)}». {consent} {terms}";
         }
         if(item.Type is not ("BranchFounded" or "MemberTransferredToBranch" or "BranchRemittance" or
-            "MembershipIncome" or "CommunityEventScheduled" or "CommunityEventResolved")) return null;
+            "MembershipIncome" or "CommunityEventScheduled" or "CommunityEventResolved" or
+            "LeadershipDecisionOpened" or "LeadershipRetained" or "RelationshipChanged" or "BranchBudgetAllocated" or
+            "FundRedesignationRefused" or "FundRedesignated" or "BranchIndependenceNotBacked" or "CommunityCollectibleAcquired")) return null;
         if(_world.History.FirstOrDefault(e=>e.Id==item.Id) is not { } entry) return null;
         var ids=entry.RelatedEntityIds.ToArray();
+        if (item.Type=="RelationshipChanged" && ids.Length==2 && ids.All(id=>_world.Characters.ContainsKey(new(id))))
+            return $"{CharacterName(new(ids[0]))} · изменилось отношение к {CharacterName(new(ids[1]))}.";
+        if (item.Type is "LeadershipDecisionOpened" or "LeadershipRetained" && ids.Length>=2 &&
+            _world.LeadershipDecisions.FirstOrDefault(d=>d.Id.Value==ids[0] && d.OrganizationId.Value==ids[1]) is { } review)
+        {
+            var name=OrganizationName(review.OrganizationId);
+            if (item.Type=="LeadershipDecisionOpened") return $"«{name}» · участники обсуждают руководство.";
+            if (ids.Length>=3) return $"«{name}» · руководитель {CharacterName(new(ids[2]))} сохраняет полномочия.";
+        }
+        if (item.Type=="CommunityCollectibleAcquired" && _world.Collectibles.FirstOrDefault(c=>c.HistoryId==item.Id) is { } relic)
+            return $"{OrganizationName(relic.OwnerId)} · в коллекцию передан предмет «{relic.Name}».";
+        if (item.Type is "FundRedesignationRefused" or "FundRedesignated" &&
+            _world.RegionalBranches.SelectMany(b=>b.Requests).FirstOrDefault(r=>r.HistoryId==item.Id) is { } request)
+            return $"{LedgerPurpose(request.FromPurposeId)} → {LedgerPurpose(request.ToPurposeId)}   /   "+
+                (request.Granted?"Штаб согласился.":"Штаб отказал.")+$" За {request.Consent}, требовалось {request.Required}.";
+        if(item.Type=="BranchIndependenceNotBacked" && _world.RegionalBranches.SelectMany(b=>b.FailedIndependence)
+            .FirstOrDefault(a=>a.HistoryId==item.Id) is { } attempt)
+            return $"{SettlementLabel(attempt.Settlement)}   /   За отделение {attempt.LocalSupport}, требовалось {attempt.LocalRequired}.";
         if(item.Type=="MembershipIncome" && ids.Length==2 &&
             _world.Transactions.FirstOrDefault(t=>t.Id==ids[1] && t.Date==entry.Date && t.Amount>0 &&
                 t.Destination==ids[0].ToString() && t.Category=="Membership dues") is { } dues)
@@ -87,7 +107,13 @@ public partial class MainScene
             b.ParentId.Value==ids[1]) is { } branch)
         {
             var parent=OrganizationName(branch.ParentId);
-            var local=OrganizationName(branch.BranchOrganizationId);
+            var local=branch.Split?.FormerName??OrganizationName(branch.BranchOrganizationId);
+            if(item.Type=="BranchBudgetAllocated")
+            {
+                var goal=_world.RestrictedFunds.FirstOrDefault(f=>f.Id.Value==ids[0])?.Movements.FirstOrDefault(m=>m.HistoryId==item.Id);
+                return goal==null?$"«{parent}» передаёт средства в «{local}» без ограничений на расходы.":
+                    $"«{parent}» → «{local}»   /   {Money(goal.Amount)}   ·   "+(goal.FundingPurposeId==null?"целевые средства":LedgerPurpose(goal.FundingPurposeId));
+            }
             if(item.Type=="MemberTransferredToBranch")
                 return $"{CharacterName(new(ids[0]))} · переход из «{parent}» в отделение «{local}».";
             if(item.Type=="BranchRemittance" && _world.Transactions.FirstOrDefault(t=>t.Date==item.Date &&

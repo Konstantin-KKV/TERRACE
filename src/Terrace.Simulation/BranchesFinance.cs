@@ -105,7 +105,10 @@ public static class BranchPolicy
     };
 }
 
-public sealed record BranchProjection(string Summary, IReadOnlyList<string> Lines, string? UnavailableReason);
+public sealed record BranchProjection(string Summary, IReadOnlyList<string> Lines, string? UnavailableReason)
+{
+    public IndependenceForecast? Ballot { get; init; }
+}
 
 public sealed record LocalLeaderOption(CharacterId Id, string Name, string? UnavailableReason);
 
@@ -339,7 +342,9 @@ public sealed partial class CampaignSimulator
             new[] { parentId.Value, branchId.Value }.Concat(founders.Select(id => id.Value)).ToArray());
         var branch = new Organization(branchId, name, parent.ClubId, 0m, GovernanceKind.Democratic)
         {
-            Principles = parent.Principles.Append($"Local traditions of {site.Locality}").ToList(),
+            // A branch can only acquire a stand rule through its own decision.
+            Principles = parent.Principles.Where(p => p is not (TerraceMandate.OpenRule or TerraceMandate.NeutralRule))
+                .Append($"Local traditions of {site.Locality}").ToList(),
             Locality = site.Locality,
             Seat = site.Venue,
             LeadershipConfidence = 0,
@@ -783,7 +788,15 @@ public sealed partial class CampaignSimulator
         var belief = BeliefOf(member, BeliefDimension.SupporterIndependence);
         if (belief is null || (knownOnly && !belief.IsDeclared)) return false;
         if (belief.Value >= GovernancePolicy.StanceThreshold) return true;
-        return belief.Value >= 0 && link.Requests.Any(request => !request.Granted);
+        if (belief.Value < 0) return false;
+        if (link.Requests.Any(request => !request.Granted)) return true;
+
+        // A disagreement over who may sign an appeal matters to a supporter who
+        // favours the local procedure. Never turn ancestry or age into a ballot.
+        if (belief.Value == 0 || RuleDifference(link) is not { } localRule) return false;
+        var view = CampaignView(member);
+        var position = knownOnly ? view.Statement()?.Direction : view.Direction;
+        return position == (localRule == PolicyPosition.For ? -1 : 1);
     }
 
     /// <summary>Whether a member of headquarters accepts the proposed terms for unspent allocations.</summary>
@@ -860,7 +873,12 @@ public sealed partial class CampaignSimulator
             + $"{money} Without our members' backing nothing changes and leadership confidence falls by {BranchPolicy.FailedIndependenceConfidenceCost}. "
             + "With it we leave either way: by agreement if headquarters accepts the terms, otherwise over its objection, which it will hold against us. "
             + $"We stay {_world.Clubs[branch.ClubId].Name} supporters; only our affiliation changes.",
-            lines, null);
+            lines, null)
+        {
+            Ballot = new(backing,localRequired,consent,required,unspent,RuleDifference(link),
+                local.Where(e=>BeliefOf(e.Id,BeliefDimension.SupporterIndependence) is not {IsDeclared:true})
+                    .Sum(e=>e.Weight))
+        };
     }
 
     /// <summary>

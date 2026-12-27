@@ -22,6 +22,8 @@ public partial class MainScene
             or OrganizationLifecycle.DissolvedHistoryType or OrganizationLifecycle.RevivedHistoryType))
             return;
         var observer=GetSelectedOrganization().Id;
+        if (_simulator.SeparationBook(observer,item.Id) is { } separation)
+            SplitReceipts(separation,item.Id);
         foreach(var link in _simulator.ArchiveLineage(observer,item.Id))
         {
             var title=link.Role switch

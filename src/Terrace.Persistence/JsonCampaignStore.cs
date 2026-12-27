@@ -1192,9 +1192,26 @@ public sealed partial class JsonCampaignStore
 
     private static void ValidateSplitObligation(RegionalBranch branch, WorldState world)
     {
-        if (branch.Split?.ObligationId is not { } obligationId) return;
+        if (branch.Split is not { } split) return;
+        var foundation = world.History.FindIndex(h => h.Id == branch.FoundingHistoryId);
+        var at = world.History.FindIndex(h => h.Id == split.HistoryId);
+        if (foundation < 0 || at <= foundation || world.History[foundation].Type != "BranchFounded" ||
+            world.History[foundation].Date != branch.FoundedOn || !world.History[foundation].RelatedEntityIds
+                .Take(2).SequenceEqual(new[] {branch.ParentId.Value,branch.BranchOrganizationId.Value}) ||
+            world.History[at].Type != "OrganizationSplit" || world.History[at].Date != split.On ||
+            split.On < branch.FoundedOn || split.On > world.CurrentDate || string.IsNullOrWhiteSpace(split.FormerName) ||
+            !world.History[at].RelatedEntityIds.SequenceEqual(new[] {branch.Id.Value,branch.BranchOrganizationId.Value,branch.ParentId.Value}))
+            throw new InvalidDataException("A separation lost its founding record or its parties.");
+        var movements = world.RestrictedFunds.Where(f=>f.HolderId==branch.BranchOrganizationId &&
+            f.GrantorId==branch.ParentId && f.Source==FundSource.Allocation).SelectMany(f=>f.Movements)
+            .Where(m=>m.HistoryId==split.HistoryId).ToArray();
+        var expected = split.Settlement == AllocationSettlement.ReturnUnspent ? FundMovementKind.Returned : FundMovementKind.Released;
+        if (movements.Any(m=>m.On!=split.On || m.Kind!=expected) || movements.Sum(m=>m.Amount)!=split.SettledAmount)
+            throw new InvalidDataException("The split settlement does not match the fund movements.");
+        if (split.ObligationId is not { } obligationId) return;
         if (!world.RelationshipFacts.Any(fact => fact.Id == obligationId && fact.Kind == RelationshipFactKind.Obligation
-                && fact.From == branch.BranchOrganizationId && fact.To == branch.ParentId))
+                && fact.From == branch.BranchOrganizationId && fact.To == branch.ParentId
+                && fact.Amount == split.SettledAmount && fact.SourceHistoryId == split.HistoryId))
             throw new InvalidDataException($"Regional branch {branch.Id.Value} refers to a repayment obligation that does not exist.");
     }
 

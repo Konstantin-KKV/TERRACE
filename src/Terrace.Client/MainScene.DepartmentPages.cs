@@ -50,8 +50,12 @@ public partial class MainScene
             var spread = Columns(page);
             PlacePaper(spread, branches, 2.45f);
             var list = ColumnBody(spread);
+            var selected=GetSelectedOrganization();
+            var link=_simulator.BranchLinkOf(selected.Id);
+            var heading=link==null ? BiographyText("Our group","Наша группа") : link.IsAffiliated
+                ? BiographyText("Parent group","Головная группа") : BiographyText("Founding group","Группа-учредитель");
             MemberPrint(list, "branch-origin-print", TerraceKitArt.Photo("hq_native"),
-                BiographyText("Parent group", "Головная группа"), GetSelectedOrganization().Name, 214);
+                heading, link==null?selected.Name:OrganizationName(link.ParentId),214);
             PlacePaper(list, rules);
         });
         PaperLink(desk, "minutes", "Minutes", "Протоколы", CouncilMinuteBook);

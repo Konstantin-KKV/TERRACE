@@ -73,6 +73,8 @@ public partial class MainScene
             "Отделение поддерживает тот же клуб, ведёт свою кассу и выбирает местного руководителя."), 18, MutedInk);
         _branchLabel = new Label { AutowrapMode = TextServer.AutowrapMode.WordSmart };
         section.AddChild(_branchLabel);
+        _branchOrigins = new VBoxContainer();
+        section.AddChild(_branchOrigins);
 
         _foundingControls = new VBoxContainer();
         section.AddChild(_foundingControls);
@@ -147,11 +149,11 @@ public partial class MainScene
         allocation.AddChild(_allocationAmount);
         allocation.AddChild(new Label { Text = BiographyText("as", "на") });
         _allocationKindSelector = new OptionButton();
-        _allocationKindSelector.AddItem("Ordinary cash (no strings, not reclaimable)");
+        _allocationKindSelector.AddItem(BiographyText("Ordinary cash (no strings, not reclaimable)","Безвозмездно · без ограничений"));
         _allocationKindSelector.SetItemMetadata(0, string.Empty);
         foreach (var purpose in BranchPolicy.Purposes)
         {
-            _allocationKindSelector.AddItem($"Restricted budget for {purpose.Label}");
+            _allocationKindSelector.AddItem(BiographyText($"Restricted budget for {purpose.Label}",LedgerPurpose(purpose.Id)));
             _allocationKindSelector.SetItemMetadata(_allocationKindSelector.ItemCount - 1, purpose.Id);
         }
         _allocationKindSelector.ItemSelected += index =>
@@ -172,7 +174,7 @@ public partial class MainScene
         var independence = new HFlowContainer();
         _affiliationControls.AddChild(independence);
         independence.AddChild(new Label { Text = BiographyText("Unspent allocations", "Остаток выделенных средств") });
-        _settlementSelector = new OptionButton();
+        _settlementSelector = new OptionButton{Name="split-terms-selector"};
         foreach (var settlement in Enum.GetValues<AllocationSettlement>())
         {
             _settlementSelector.AddItem(BranchPolicy.SettlementLabel(settlement));
@@ -184,9 +186,10 @@ public partial class MainScene
             RefreshBranches();
         };
         independence.AddChild(_settlementSelector);
-        _independencePreview = new Label { AutowrapMode = TextServer.AutowrapMode.WordSmart };
+        _independencePreview = new Label { Name="split-preview", AutowrapMode = TextServer.AutowrapMode.WordSmart };
         _affiliationControls.AddChild(_independencePreview);
         _independenceButton = AddButton(_affiliationControls, BiographyText("Propose to break away", "Предложить отделение"), ProposeIndependence);
+        _independenceButton.Name="split-vote";
         _independenceButton.SizeFlagsHorizontal = SizeFlags.ShrinkBegin;
         _branchError = NewErrorLabel(section);
     }
@@ -210,6 +213,16 @@ public partial class MainScene
         _branchLocation.Text = organization.Name;
         var lines = new List<string> { _russian ? view.Seat.Replace("Based in Moscow", "Москва")
             .Replace(", meeting at the supporters' room under the north stand.", " · комната под северной трибуной.") : view.Seat };
+
+        BranchOrigins(organization.Id);
+        if (_russian && _simulator.BranchLinkOf(organization.Id) is { } location)
+            lines[0]=location.SiteId switch
+            {
+                BranchPolicy.Kalinovka=>"Калиновка · клуб депо",
+                MillhavenLetter.Site=>"Миллхейвен · читальня",
+                ArchiveLetter.Site=>"Берлин · читальня на Шпрее",
+                _=>location.Locality+" · "+location.Venue
+            };
 
         // Founding: only for an organization that is not itself an affiliated branch.
         var canFoundAnywhere = view.Affiliation is not { Status: BranchStatus.Affiliated };
@@ -256,6 +269,11 @@ public partial class MainScene
             lines.Add(BiographyText("Branches we founded:", "Наши отделения"));
             foreach (var branch in view.Branches)
             {
+                if(_russian)
+                {
+                    lines.AddRange(BranchLedger(_simulator.BranchLinkOf(branch.BranchId)!));
+                    continue;
+                }
                 lines.Add($"- {branch.Name} [{(branch.Status == BranchStatus.Affiliated ? BranchPolicy.AutonomyLabel(branch.Autonomy) : "independent")}]");
                 lines.AddRange(branch.Lines.Select(line => $"    {line}"));
             }
@@ -268,7 +286,8 @@ public partial class MainScene
             Fill(_branchTargetSelector, affiliated.Select(branch => (branch.Name, branch.BranchId.Value.ToString())), _branchTargetId!.Value.Value.ToString());
             var target = affiliated.Single(branch => branch.BranchId == _branchTargetId);
             var next = target.Autonomy == BranchAutonomy.Supervised ? BranchAutonomy.SelfGoverning : BranchAutonomy.Supervised;
-            _autonomyButton.Text = $"Make it {BranchPolicy.AutonomyLabel(next).ToLowerInvariant()}";
+            _autonomyButton.Text = _russian ?
+                (next==BranchAutonomy.Supervised?"Взять под контроль":"Дать самоуправление") : $"Make it {BranchPolicy.AutonomyLabel(next).ToLowerInvariant()}";
             SetAvailability(_autonomyButton, target.AutonomyUnavailableReason);
             if (target.AutonomyUnavailableReason is null) _autonomyButton.TooltipText = BranchPolicy.AutonomyRule(next);
             RefreshAllocationAvailability();
@@ -278,14 +297,24 @@ public partial class MainScene
         _affiliationControls.Visible = view.Affiliation is { Status: BranchStatus.Affiliated };
         if (view.Affiliation is { } own)
         {
-            lines.Add(own.Status == BranchStatus.Affiliated ? $"Our affiliation with {own.ParentName}:" : "Our history as a branch:");
-            lines.AddRange(own.Lines.Select(line => $"- {line}"));
+            if(_russian)
+            {
+                lines.Add((own.Status==BranchStatus.Affiliated?"Головная группа":"Основано группой")+"   /   "+own.ParentName);
+                lines.AddRange(BranchLedger(_simulator.BranchLinkOf(organization.Id)!));
+            }
+            else
+            {
+                lines.Add(own.Status == BranchStatus.Affiliated ? $"Our affiliation with {own.ParentName}:" : "Our history as a branch:");
+                lines.AddRange(own.Lines.Select(line => $"- {line}"));
+            }
             ClearChildren(_redesignationButtons);
             foreach (var option in own.Redesignations)
             {
                 var fundId = option.FundId;
                 var purposeId = option.ToPurposeId;
-                var button = AddButton(_redesignationButtons, option.Label, () => RequestRedesignation(fundId, purposeId));
+                var fund=_world.RestrictedFunds.Single(f=>f.Id==fundId);
+                var caption=_russian?$"{Money(fund.Balance)}   /   {LedgerPurpose(fund.PurposeId)} → {LedgerPurpose(purposeId)}":option.Label;
+                var button = AddButton(_redesignationButtons, caption, () => RequestRedesignation(fundId, purposeId));
                 SetAvailability(button, option.Preview.UnavailableReason);
                 if (option.Preview.UnavailableReason is null)
                     button.TooltipText = option.Preview.Summary + "\n" + string.Join("\n", option.Preview.Lines);
@@ -294,11 +323,14 @@ public partial class MainScene
                 _redesignationButtons.AddChild(new Label { Text = BiographyText("We hold no allocated money from headquarters.", "Нет средств, выделенных штабом.") });
             if (own.Independence.FirstOrDefault(option => option.Settlement == _settlement) is { } chosen)
             {
-                Fill(_settlementSelector, own.Independence.Select(option => (option.Label, option.Settlement.ToString())), _settlement.ToString());
-                SetAvailability(_independenceButton, chosen.Preview.UnavailableReason);
-                _independencePreview.Text = chosen.Preview.UnavailableReason is { } blocked
-                    ? blocked
-                    : chosen.Preview.Summary + "\n" + string.Join("\n", chosen.Preview.Lines);
+                Fill(_settlementSelector, own.Independence.Select(option => (SettlementLabel(option.Settlement), option.Settlement.ToString())), _settlement.ToString());
+                var blocked=chosen.Preview.UnavailableReason;
+                if (_russian && blocked!=null)
+                    blocked=blocked.StartsWith("The members did not back")?"Сегодня участники уже отклонили эти условия. Измените их или вернитесь завтра.":
+                        organization.LeaderId==null?"Сначала выберите руководителя.":"Сначала завершите открытое решение руководства.";
+                SetAvailability(_independenceButton,blocked);
+                _independencePreview.Text=blocked??BranchTermsText(chosen.Preview.Ballot!,_settlement);
+                if (blocked==null) _independenceButton.TooltipText=_russian?_independencePreview.Text:string.Join("\n",chosen.Preview.Lines);
             }
         }
         _branchLabel.Text = string.Join("\n", lines);
@@ -367,6 +399,7 @@ public partial class MainScene
     {
         var organization = GetSelectedOrganization();
         var granted = _simulator.RequestFundRedesignation(organization.Id, fundId, purposeId);
+        if(_russian) return granted?$"Штаб согласился на новое назначение средств — {LedgerPurpose(purposeId)}.":"Штаб отказал. Решение есть в записях обеих групп.";
         return granted
             ? $"Headquarters agreed: the money can now be spent on {BranchPolicy.PurposeLabel(purposeId)}."
             : "Headquarters refused. The refusal is on record for both organizations.";
@@ -377,6 +410,9 @@ public partial class MainScene
         var organization = GetSelectedOrganization();
         var left = _simulator.ProposeBranchIndependence(organization.Id, _settlement);
         var link = _simulator.BranchLinkOf(organization.Id)!;
+        if (_russian) return left
+            ? $"{link.Split!.FormerName} вышло из объединения {(link.Split.Kind==SplitKind.Negotiated?"по соглашению":"при возражении штаба")}. Новое название — {GetSelectedOrganization().Name}."
+            : "Участники отклонили выход. Доверие к руководству снизилось.";
         return left
             ? $"{link.Split!.FormerName} broke away {(link.Split.Kind == SplitKind.Negotiated ? "by agreement" : "over headquarters' objection")} and continues as {GetSelectedOrganization().Name}."
             : "Our members did not back breaking away. The attempt is on record and leadership confidence fell.";
