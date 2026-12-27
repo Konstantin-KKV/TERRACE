@@ -13,6 +13,9 @@ public partial class MainScene
     private OptionButton _chronicleDomain,_chronicleSubject,_chronicleType;
     private Button _chronicleOrder;
     private Label _chronicleLinks;
+    private Button _chronicleObject;
+    private LineEdit _chronicleFind;
+    private (TimelineSubject Subject,string Text)[] _chronicleChoices=[];
     private TimelineSubject[] _chronicleNames=[];
     private string[] _chronicleTypes=[];
 
@@ -21,11 +24,26 @@ public partial class MainScene
         TimelineDomain.Person=>BiographyText("Person","Человек"),
         TimelineDomain.Group=>BiographyText("Group","Группа"),
         TimelineDomain.Club=>BiographyText("Club","Клуб"),
+        TimelineDomain.Fixture=>BiographyText("Fixture","Матч"),
+        TimelineDomain.Object=>BiographyText("Object","Предмет"),
         _=>BiographyText("City","Город")
     };
 
-    private string TimelineName(TimelineSubject subject)=>subject.Domain==TimelineDomain.City
-        ? AtlasCityLabel(subject.Name) : subject.Name;
+    private string TimelineName(TimelineSubject subject)
+    {
+        if(subject.Domain==TimelineDomain.City) return AtlasCityLabel(subject.Name);
+        if(subject.Day is not { } day) return subject.Name;
+        var name=subject.Item switch
+        {
+            ArchiveObjectKind.Ticket when _simulator.MuseumTicketsOf(GetSelectedOrganization().Id)
+                .FirstOrDefault(t=>t.Id==subject.Id) is { } ticket=>MuseumStubLabel(ticket),
+            ArchiveObjectKind.Plate=>PlateName(_world.OldEnd),
+            ArchiveObjectKind.Souvenir when _world.Collectibles.FirstOrDefault(c=>c.Id.Value==subject.Id) is { } piece=>
+                CollectibleTitle(piece,_world.CommunityEvents.FirstOrDefault(s=>s.Id==piece.SourceEventId)),
+            _=>subject.Name
+        };
+        return FormatDate(day)+" · "+name;
+    }
 
     private string BranchArchiveNote(VisibleHistoryEntry item)
     {
@@ -108,6 +126,26 @@ public partial class MainScene
             [BiographyText("All","Все"),..Enum.GetValues<TimelineDomain>().Select(TimelineHeading)]);
         _chronicleSubject=StudyOptions(top,"timeline-subject",BiographyText("Follow","Проследить"));
         _chronicleSubject.SizeFlagsStretchRatio=1.8f;
+        _chronicleFind=new LineEdit { Name="timeline-find", Visible=false, ClearButtonEnabled=true,
+            PlaceholderText=BiographyText("Narrow the list by name or date","Сократить список по имени или дате") };
+        leaf.AddChild(_chronicleFind);
+        _chronicleFind.TextChanged+=term=>
+        {
+            ShowChronicleChoices(term);
+            if(_chronicleFocus.Subject!=null && _chronicleSubject.Selected==0)
+            {
+                _chronicleFocus=_chronicleFocus with { Subject=null };
+                ChangeChronicle();
+            }
+        };
+        _chronicleFind.TextSubmitted+=_=>
+        {
+            if(_chronicleNames.Length==0) return;
+            _chronicleSubject.Select(1);
+            _chronicleFocus=_chronicleFocus with { Subject=_chronicleNames[0] };
+            ChangeChronicle();
+            _historyList.GrabFocus();
+        };
         var bottom=Columns(leaf,6);
         _chronicleType=StudyOptions(bottom,"timeline-kind",BiographyText("Event type","Вид события"));
         _chronicleOrder=AddButton(bottom,"",()=>
@@ -143,11 +181,27 @@ public partial class MainScene
     private void FillChronicleNames()
     {
         var index=_chronicleDomain.Selected-1;
-        _chronicleNames=index<0 ? [] : _chronicle.Subjects.Where(s=>(int)s.Domain==index)
-            .OrderBy(TimelineName,StringComparer.CurrentCultureIgnoreCase).ThenBy(s=>s.Id).ToArray();
+        _chronicleChoices=index<0 ? [] : _chronicle.Subjects.Where(s=>(int)s.Domain==index)
+            .Select(s=>(Subject:s,Text:TimelineName(s))).OrderByDescending(pair=>pair.Subject.Day)
+            .ThenBy(pair=>pair.Text,StringComparer.CurrentCultureIgnoreCase).ThenBy(pair=>pair.Subject.Id).ToArray();
+        _chronicleFind.Visible=_chronicleChoices.Length>24;
+        _chronicleFind.Text="";
+        ShowChronicleChoices("");
+    }
+
+    private void ShowChronicleChoices(string term)
+    {
+        var words=term.Split(' ',StringSplitOptions.RemoveEmptyEntries);
+        var matches=words.Length==0?_chronicleChoices:_chronicleChoices.Where(pair=>
+            words.All(word=>pair.Text.Contains(word,StringComparison.OrdinalIgnoreCase))).ToArray();
+        _chronicleNames=matches.Select(pair=>pair.Subject).ToArray();
         _chronicleSubject.Clear();
         _chronicleSubject.AddItem(BiographyText("All names","Все названия"));
-        foreach(var subject in _chronicleNames) _chronicleSubject.AddItem(TimelineName(subject));
+        foreach(var (subject,label) in matches)
+        {
+            _chronicleSubject.AddItem(label);
+            _chronicleSubject.SetItemMetadata(_chronicleSubject.ItemCount-1,subject.Id.ToString("N"));
+        }
         _chronicleSubject.Disabled=_chronicleNames.Length==0;
         _chronicleSubject.Select(Array.IndexOf(_chronicleNames,_chronicleFocus.Subject)+1);
     }
@@ -208,8 +262,12 @@ public partial class MainScene
 
     private void RefreshChronicleLinks(EventId? id)
     {
+        _chronicleObject.Visible=false;
         _chronicleLinks.Visible=false;
         if(_chronicleDrawer.Folded || _chronicle==null || id is not { } entry) return;
+        if(_chronicleFocus.Subject is {Domain:TimelineDomain.Object} item &&
+            _chronicle.Matches(entry,item) && _simulator.IsPlayerControlled(GetSelectedOrganization().Id))
+            _chronicleObject.Visible=true;
         var links=_chronicle.Context(entry).OrderBy(s=>s.Domain).ThenBy(TimelineName)
             .Select(s=>TimelineHeading(s.Domain)+" · "+TimelineName(s)).ToArray();
         if(links.Length==0) return;

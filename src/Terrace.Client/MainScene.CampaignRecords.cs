@@ -431,6 +431,13 @@ public partial class MainScene
         record.AddChild(_boundAlbum);
         _chronicleLinks=OverviewLabel(record,"",16,Burgundy);
         _chronicleLinks.Name="archive-context";
+        _chronicleObject=RoomLink(record,BiographyText("Museum record","Музейная карточка"),()=>
+        {
+            if(_chronicleFocus.Subject is {Domain:TimelineDomain.Object} item)
+                OpenCaseObject(GetSelectedOrganization().Id,item.Id);
+        });
+        _chronicleObject.Name="timeline-object";
+        _chronicleObject.Visible=false;
         _chronicleLinks.Visible=false;
         _archivePrint=new GridContainer { Name="archive-guest-print", Visible=false, SizeFlagsHorizontal=SizeFlags.ShrinkBegin };
         record.AddChild(_archivePrint);

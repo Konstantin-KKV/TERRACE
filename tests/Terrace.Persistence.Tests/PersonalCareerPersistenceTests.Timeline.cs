@@ -58,6 +58,7 @@ public sealed partial class PersonalCareerPersistenceTests
         var index=sim.Timeline(id);
         Assert.Contains(index.Context(record.Id),s=>s.Domain==TimelineDomain.City &&
             s.Id==w.Venues[w.GroundIdOf(fixture)!.Value].CityId.Value);
+        Assert.Contains(index.Context(record.Id),s=>s.Domain==TimelineDomain.Fixture && s.Id==fixture.Id.Value && s.Day==fixture.Date);
         Assert.DoesNotContain(index.Context(record.Id),s=>s.Domain==TimelineDomain.Person);
         Assert.DoesNotContain(index.Context(sealedVote.Id),s=>s.Domain is TimelineDomain.Person or TimelineDomain.City);
     }

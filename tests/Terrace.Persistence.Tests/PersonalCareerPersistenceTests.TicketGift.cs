@@ -86,6 +86,19 @@ public sealed partial class PersonalCareerPersistenceTests
             Assert.Equal(gift,Assert.Single(restored.Career!.TicketGifts!));
             var final = CampaignSimulator.ForLivePilot(restored);
             Assert.NotNull(Assert.Single(final.MuseumExhibitionsOf(group)).ClosedOn);
+            var timeline=final.Timeline(group);
+            var subject=Assert.Single(timeline.Subjects,s=>s.Domain==TimelineDomain.Object && s.Id==ticket.Id);
+            var fixture=Assert.Single(timeline.Subjects,s=>s.Domain==TimelineDomain.Fixture && s.Id==ticket.Fixture.Value);
+            Assert.Equal(piece.Used,fixture.Day);
+            Assert.Equal(piece.Acquired,subject.Day);
+            Assert.True(timeline.Matches(gift.Accession,fixture));
+            Assert.False(timeline.Matches(gift.Receipt,fixture));
+            var trail=final.VisibleHistory(group).Where(e=>timeline.Matches(e.Id,subject)).ToArray();
+            Assert.Equal(new[]{CampaignSimulator.MuseumExhibitionClosedHistoryType,CampaignSimulator.MuseumExhibitionOpenedHistoryType,
+                MuseumTicket.Received},trail.Select(t=>t.Type));
+            Assert.DoesNotContain(final.Timeline(other).Subjects,t=>t.Domain==TimelineDomain.Object && t.Id==ticket.Id);
+            if(Environment.GetEnvironmentVariable("TERRACE_QA_INDEX_OUT") is { } folder)
+                store.Save(restored,Path.Combine(folder,"ticket.json.gz"),compress:true);
             Assert.Equal(piece,Assert.Single(final.MuseumTicketsOf(group)));
             Assert.Throws<InvalidOperationException>(() => final.OfferTicketForCharity(ticket.Id,StubReserve.Open));
             var baseline = File.ReadAllText(path);

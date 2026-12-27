@@ -2,8 +2,10 @@ using Terrace.Core;
 
 namespace Terrace.Simulation;
 
-public enum TimelineDomain { Person, Group, Club, City }
-public sealed record TimelineSubject(TimelineDomain Domain,Guid Id,string Name);
+public enum TimelineDomain { Person, Group, Club, City, Fixture, Object }
+public enum ArchiveObjectKind { Cloth, Souvenir, Ticket, Plate }
+public sealed record TimelineSubject(TimelineDomain Domain,Guid Id,string Name,
+    DateOnly? Day=null,ArchiveObjectKind? Item=null);
 
 /// <summary>Observer-specific references into the existing archive. No duplicate
 /// descriptions or chronology. Unnamed participants and current home addresses
@@ -26,6 +28,27 @@ public sealed partial class ArchiveTimeline
     internal ArchiveTimeline(WorldState world,OrganizationId viewer,Func<HistoricalEvent,OrganizationId,bool> visible)
     {
         var fixtures=world.Fixtures.ToDictionary(f=>f.Id.Value);
+        // Resolve physical IDs only inside this owner's collection. Neither a
+        // former owner's personal record nor another group's stock enters the index.
+        var objects=new Dictionary<Guid,TimelineSubject>();
+        void Keep(Guid id,string label,DateOnly acquired,ArchiveObjectKind kind,EventId accession)
+        {
+            var subject=new TimelineSubject(TimelineDomain.Object,id,label,acquired,kind);
+            objects[id]=subject;
+            objects[accession.Value]=subject;
+        }
+        foreach(var banner in world.Banners.Where(b=>b.OwnerId==viewer))
+            Keep(banner.Id.Value,banner.Name,banner.CreatedOn,ArchiveObjectKind.Cloth,banner.CreationHistoryId);
+        foreach(var piece in world.Collectibles.Where(p=>p.OwnerId==viewer))
+            Keep(piece.Id.Value,piece.Name,piece.AcquiredOn,ArchiveObjectKind.Souvenir,piece.HistoryId);
+        foreach(var gift in (world.Career?.TicketGifts??[]).Where(g=>g.Group==viewer))
+        {
+            var ticket=gift.Exhibit();
+            Keep(ticket.Id,ticket.Label(),ticket.Acquired,ArchiveObjectKind.Ticket,ticket.Accession);
+        }
+        if(world.OldEnd is { Settlement:{ } close } transfer && transfer.OwnsPlate(viewer,transfer.Plate()))
+            Keep(transfer.Plate(),"North Bank",close.On,ArchiveObjectKind.Plate,close.Record);
+        var openShows=new Dictionary<Guid,TimelineSubject[]>();
         var cities=world.Cities.Values.ToLookup(c=>c.Name,StringComparer.Ordinal);
         var editors=world.FanzineIssues.Where(i=>i.EditorId!=null).ToDictionary(i=>i.HistoryId,i=>i.EditorId!.Value);
         var venues=world.CommunityEvents.ToDictionary(e=>e.Id.Value);
@@ -48,11 +71,15 @@ public sealed partial class ArchiveTimeline
         {
             if(!visible(e,viewer)) continue;
             if(e.Type=="OrganizationRelationshipChanged") continue;
+            if(e.Type==CampaignSimulator.MuseumExhibitionClosedHistoryType &&
+                openShows.TryGetValue(e.RelatedEntityIds.ElementAtOrDefault(1),out var shown))
+                foreach(var picture in shown) Link(e.Id,picture);
             if(branches.TryGetValue(e.Id,out var branch)) Local(e.Id,branch.Locality);
             foreach(var key in e.RelatedEntityIds)
             {
                 if(key==Guid.Empty) continue;
-                if(world.Organizations.TryGetValue(new(key),out var group))
+                if(objects.TryGetValue(key,out var item) && item.Day<=e.Date) Link(e.Id,item);
+                else if(world.Organizations.TryGetValue(new(key),out var group))
                 {
                     Link(e.Id,new(TimelineDomain.Group,key,group.Name));
                     Club(e.Id,group.ClubId);
@@ -71,6 +98,8 @@ public sealed partial class ArchiveTimeline
                 else if(world.Venues.TryGetValue(new(key),out var ground)) City(e.Id,ground.CityId);
                 else if(fixtures.TryGetValue(key,out var match))
                 {
+                    if(world.Clubs.TryGetValue(match.HomeClubId,out var home) && world.Clubs.TryGetValue(match.AwayClubId,out var away))
+                        Link(e.Id,new(TimelineDomain.Fixture,key,home.Name+" – "+away.Name,match.Date));
                     Club(e.Id,match.HomeClubId);
                     Club(e.Id,match.AwayClubId);
                     if(world.GroundIdOf(match) is { } site && world.Venues.TryGetValue(site,out var venue))
@@ -78,6 +107,8 @@ public sealed partial class ArchiveTimeline
                 }
                 else if(venues.TryGetValue(key,out var session)) Local(e.Id,session.Locality);
             }
+            if(e.Type==CampaignSimulator.MuseumExhibitionOpenedHistoryType)
+                openShows[e.Id.Value]=Context(e.Id).Where(t=>t.Domain==TimelineDomain.Object).ToArray();
         }
     }
 }
