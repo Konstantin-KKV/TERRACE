@@ -1,12 +1,13 @@
 using Terrace.Core;
+using Terrace.Simulation;
 
 namespace Terrace.Application;
 
-public enum HonoursScope { Local, National, International, Members }
+public enum HonoursScope { Local, National, International, Members, Regional }
 public enum Distinction
 {
     Voices, Display, Community, Sport, Travel, Service, Creator, Archive, Editor,
-    SmallCrew, LargeCrew, Revival, Exchange, TargetCup, TravelStories, PrintDuel, AnnualHost
+    SmallCrew, LargeCrew, Revival, Exchange, TargetCup, TravelStories, PrintDuel, AnnualHost, Reliability
 }
 
 public enum AnnualRole { Artwork, Cup, Organizer, Coach, Donor, Printer }
@@ -35,6 +36,7 @@ public sealed record YearFigures(DateOnly From,DateOnly Through,int Visits,int A
     int Admissions,int Departures,int Duties,int Contacts,decimal Income,decimal Expenses,
     int ClubProjects,int LocalProjects,int CountryProjects)
 {
+    public int RegionProjects { get; init; }
     public bool FullYear => From.DayOfYear == 1 && Through.Month == 12 && Through.Day == 31;
 }
 
@@ -52,7 +54,7 @@ public sealed class SupporterYearbook
         public int Shared, Letters, HandedOut, Readers;
         public Dispatch? Highlight;
         public FanzineIssue? Circulated;
-        public HashSet<EventId> Club = [], Local = [], Country = [];
+        public HashSet<EventId> Club = [], Local = [], Region = [], Country = [];
     }
     private readonly Dictionary<int,Totals> _totals = [];
     private readonly Dictionary<int,IssueSales> _sales = [];
@@ -100,11 +102,17 @@ public sealed class SupporterYearbook
         _bylines.TryGetValue(year,out var credits) ? credits : [];
     private readonly Dictionary<(int,HonoursScope),List<Nomination>> _editions = [];
     private readonly DateOnly _from, _today;
+    private readonly HashSet<OrganizationId> _clubGroups;
     public IReadOnlyList<int> Years { get; }
     public string Locality { get; }
     public string? Country { get; }
+    public string? CountryRu { get; }
     public bool Personal { get; }
-    public IEnumerable<HonoursScope> Scopes => Enum.GetValues<HonoursScope>().Where(s =>
+    public CircuitRegion? Region { get; }
+    private static readonly HonoursScope[] Order = [HonoursScope.Local, HonoursScope.Regional,
+        HonoursScope.National, HonoursScope.International, HonoursScope.Members];
+    public IEnumerable<HonoursScope> Scopes => Order.Where(s =>
+        (s != HonoursScope.Regional || Region != null) &&
         (s != HonoursScope.Members || !Personal) && (s != HonoursScope.National || Country != null));
 
     public static SupporterYearbook ForGroup(WorldState world,OrganizationId group)
@@ -128,7 +136,7 @@ public sealed class SupporterYearbook
         return new(year == _from.Year ? _from : new DateOnly(year,1,1),
             year == _today.Year ? _today : new DateOnly(year,12,31),
             t.Visits,t.Away,t.Projects,t.Publications,t.Admissions,t.Departures,t.Duties,t.Contacts,
-            t.Income,t.Expenses,t.Club.Count,t.Local.Count,t.Country.Count);
+            t.Income,t.Expenses,t.Club.Count,t.Local.Count,t.Country.Count) { RegionProjects = t.Region.Count };
     }
 
     // The day a response arrived belongs to its own edition, even across New Year.
@@ -146,6 +154,20 @@ public sealed class SupporterYearbook
     public IReadOnlyList<Nomination> Edition(int year,HonoursScope scope) =>
         _editions.TryGetValue((year,scope),out var list) ? list : [];
 
+    // A public highlight uses the same winning evidence as the relevant edition.
+    // The second clipping gives a different club a voice if the region has other work.
+    public Nomination? PublicHighlight(int year,bool acrossRegion) =>
+        Edition(year,acrossRegion ? HonoursScope.Regional : HonoursScope.Local)
+            .Where(n => n.Contributor == null && _clubGroups.Contains(n.Group) != acrossRegion)
+            .OrderByDescending(n => n.Awarded)
+            .ThenByDescending(n => n.Category is Distinction.Reliability or Distinction.Revival or Distinction.AnnualHost)
+            .ThenByDescending(n => n.Evidence[0].Place == 1 || n.Evidence[0].Quality.HasValue)
+            .ThenByDescending(n => n.Evidence[0].Day).ThenBy(n => n.Group.Value).FirstOrDefault();
+
+    public IEnumerable<int> PriorTitles(int year,HonoursScope scope,Nomination candidate) =>
+        Years.Where(y => y < year && Edition(y,scope).Any(n => n.Awarded && n.Category == candidate.Category &&
+            n.Group == candidate.Group && n.Contributor == candidate.Contributor));
+
     private SupporterYearbook(WorldState world,ClubId club,OrganizationId? owner,PersonalCareer? career)
     {
         Personal = career != null;
@@ -154,8 +176,20 @@ public sealed class SupporterYearbook
             ?? world.History.Select(e => e.Date).DefaultIfEmpty(_today).Min();
         Years = Enumerable.Range(_from.Year,_today.Year - _from.Year + 1).Reverse().ToArray();
         Locality = world.Clubs[club].City;
+        _clubGroups = world.Organizations.Values.Where(o => o.ClubId == club).Select(o => o.Id).ToHashSet();
         var country = world.CountryOf(club);
         Country = country?.Name;
+        CircuitRegion? District(ClubId id) => world.Clubs[id].HomeVenueId is { } ground &&
+            world.Venues.TryGetValue(ground,out var venue) ? world.RegionFor(venue.CityId) : null;
+        // Some registries use one nationwide circuit. Duplicating the same electorate
+        // there would give a single achievement two identical titles.
+        var district = District(club);
+        CountryRu = district?.CountryRu;
+        if (district is { } area && world.Circuits.SelectMany(r => r.Regions)
+            .Any(other => other.Country == area.Country && other.Id != area.Id &&
+                other.Cities.Keys.Any(key => world.Cities.ContainsKey(new CityId(key)))))
+            Region = area;
+        var regionalClubs = Region == null ? null : world.Clubs.Keys.Where(id => District(id)?.Id == Region.Id).ToHashSet();
         var events = world.History.Where(h => h.Date.Year >= _from.Year && h.Date <= _today).ToDictionary(h => h.Id);
         if (owner is { } stand && SportingSociety.For(world,club) is { } society)
         {
@@ -301,6 +335,25 @@ public sealed class SupporterYearbook
                 PublicProject(project.OrganizationId,sport ? Distinction.Sport : Distinction.Community,
                     new(o.HistoryId,o.Date,project.Name,null,o.TournamentPlace),o.Participants);
             }
+        // One missed commitment rules out the entire run. An open booking is not a result.
+        // Reuse days in the public record without adding projects or issuing member credits twice.
+        var fees = world.Transactions.Where(t => t.Category == CommunityEventCatalog.LedgerCategory)
+            .ToDictionary(t => t.Id);
+        foreach (var run in world.CommunityEvents.Where(p => p.EventDate <= _today && p.Cost > 0 &&
+                     p.EventDate.Year >= _from.Year && p.Outcome is { } o && o.Date == p.EventDate &&
+                     Valid(o.HistoryId,o.Date,"CommunityEventResolved",p.Id.Value,true) &&
+                     events[o.HistoryId].RelatedEntityIds.Contains(p.OrganizationId.Value))
+                 .GroupBy(p => (p.OrganizationId,p.EventDate.Year)))
+        {
+            if (run.Select(p => p.EventDate).Distinct().Take(3).Count() < 3 ||
+                !run.Select(p => p.EventDate.Month).Distinct().Skip(1).Any() ||
+                run.Any(p => p.Outcome!.Result != CommunityEventResult.Completed ||
+                    p.Outcome.Participants.Distinct().Count() < p.RequiredParticipants ||
+                    !fees.TryGetValue(p.TransactionId,out var fee) || fee.Amount != -p.Cost ||
+                    fee.Date != p.ScheduledOn || fee.Source != p.OrganizationId.Value.ToString())) continue;
+            foreach (var p in run)
+                Credit(p.OrganizationId,Distinction.Reliability,new(p.Outcome!.HistoryId,p.EventDate,p.Name,null));
+        }
         var designers = world.StandDesigns.ToDictionary(d => d.Id);
         var commissions = (world.Career?.DesignCommissions ?? []).Where(c =>
             c.Reserve != null && c.Closure is { Result: ArtResult.Accepted, Drawing: not null } close &&
@@ -489,6 +542,11 @@ public sealed class SupporterYearbook
             {
                 pools[HonoursScope.Local].Add(note);
                 t.Local.Add(note.Proof.Source);
+            }
+            if (regionalClubs?.Contains(candidate) == true)
+            {
+                pools[HonoursScope.Regional].Add(note);
+                t.Region.Add(note.Proof.Source);
             }
             if (country != null && nation?.Id == country.Id)
             {

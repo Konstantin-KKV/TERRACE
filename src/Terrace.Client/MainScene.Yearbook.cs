@@ -19,6 +19,7 @@ public partial class MainScene
         Distinction.TravelStories => BiographyText("Grounds remembered","Истории стадионов"),
         Distinction.Exchange => BiographyText("Exchanges attended","Участие в обменах"),
         Distinction.Display => BiographyText("Complete displays","Полные перформансы"),
+        Distinction.Reliability => BiographyText("Kept commitments","Надёжность организаторов"),
         Distinction.Community => BiographyText("Community projects","Общие дела"),
         Distinction.Sport => BiographyText("Best tournament finish","Лучшее место на турнире"),
         Distinction.Voices => BiographyText("Coordinated songs","Слаженное пение"),
@@ -100,6 +101,7 @@ public partial class MainScene
             {
                 var place = e.Award switch
                 {
+                    HonoursScope.Regional => BiographyText("Region","Регион"),
                     HonoursScope.Local => BiographyText("City","Город"),
                     HonoursScope.National => BiographyText("Country","Страна"),
                     _ => BiographyText("International","Мир")
@@ -342,7 +344,7 @@ public partial class MainScene
         var stage = ColumnBody(sheet);
         var details = ColumnBody(margin);
 
-        void Refresh()
+        void Refresh(Nomination selectedEntry = null)
         {
             ClearChildren(stage);
             ClearChildren(details);
@@ -357,11 +359,16 @@ public partial class MainScene
             var previous = comparison == year ? null : book.Review(comparison);
             var rows = book.Edition(year,scope);
             foreach (var tool in scopes.GetChildren().OfType<Button>())
+            {
                 tool.SetPressedNoSignal(tool.Name.ToString() == "honours-" + scope);
+                StyleFixtureTab(tool);
+            }
             CareerKicker(stage,(closed ? BiographyText("AWARDS","НАГРАДЫ") : BiographyText("NOMINATIONS","НОМИНАЦИИ")) +
                 "    /    " + year + "    ·    " + (closed ? BiographyText("Year closed","Год завершён")
                     : BiographyText("Final after 31 December","Итог после 31 декабря")),Burgundy);
             Rule(stage,Ink,2);
+            if (scope == HonoursScope.Regional && book.Region is { } area)
+                EditorialLabel(stage,_russian ? area.Ru : area.Name,24,Ink).Name="honours-district";
             YearAlbums(stage,year,book.Personal);
             if(bound!=null && bound.Payment is { } paidIndex)
             {
@@ -456,6 +463,7 @@ public partial class MainScene
                     var score = AnnualDrawing(exhibit,book,proof);
                     var metric = candidate.Category switch
                     {
+                        Distinction.Reliability => BiographyText($"Days fully staffed · {candidate.Merit}",$"Дней с полным составом · {candidate.Merit}"),
                         Distinction.AnnualHost => BiographyText($"Best run · {candidate.Merit} seasons",$"Лучшая серия · сезонов подряд {candidate.Merit}"),
                         Distinction.PrintDuel => BiographyText($"Best print · {candidate.Merit}/100",$"Лучший оттиск · {candidate.Merit}/100"),
                         Distinction.TargetCup => BiographyText($"Best round · {candidate.Merit} of 6",$"Лучший раунд · {candidate.Merit} из 6"),
@@ -487,7 +495,28 @@ public partial class MainScene
                         $"Побед прежде · {candidate.PreviousWins}"),18,Burgundy).Name = "honours-score";
                     if (fixture != null && !string.IsNullOrEmpty(title))
                         OverviewLabel(score,FixtureLabel(fixture),18,Ink);
-                    if (scope == HonoursScope.International)
+                    if (candidate.Category == Distinction.Reliability)
+                        OverviewLabel(exhibit,BiographyText(
+                            "At least three paid dates across two months. Every event met its staffing target.",
+                            "От трёх оплаченных дат за два разных месяца или больше. На каждую встречу собрали нужный состав."),
+                            17,Ink).Name="honours-run";
+                    if (candidate.PreviousWins > 0)
+                    {
+                        var prior = book.PriorTitles(year,scope,candidate).First();
+                        SeasonLink(exhibit,BiographyText($"Previous title · {prior}",$"Предыдущая победа · {prior}"),
+                            "honours-prior",() =>
+                            {
+                                comparison = year;
+                                year = prior;
+                                picker.Select(years.ToList().IndexOf(year));
+                                Refresh(candidate);
+                            });
+                    }
+                    if (scope == HonoursScope.International && closed &&
+                        !rows.Any(n => n.Category == candidate.Category && n.Awarded))
+                        OverviewLabel(exhibit,BiographyText("No award · only one country represented in this category.",
+                            "Награда не присуждена. В этой номинации представлена одна страна."),17,Burgundy).Name="honours-withheld";
+                    else if (scope == HonoursScope.International)
                         OverviewLabel(exhibit,BiographyText("A category needs projects from two countries for an award.",
                             "Для награды в номинации нужны проекты хотя бы из двух стран."),17,MutedInk);
                     var evidence = Columns(exhibit,12);
@@ -515,8 +544,11 @@ public partial class MainScene
                         MemberServiceTrail(exhibit,candidate.Group,member,sheetYear.Through);
                 }
                 index.ItemSelected += i => Inspect((int)i,0);
-                index.Select(0);
-                Inspect(0,0);
+                int selected = selectedEntry == null ? 0 : rows.ToList().FindIndex(n =>
+                    n.Category == selectedEntry.Category && n.Group == selectedEntry.Group && n.Contributor == selectedEntry.Contributor);
+                index.Select(selected);
+                index.EnsureCurrentIsVisible();
+                Inspect(selected,0);
             }
 
             if(scope==HonoursScope.Members && !book.Personal) HistoryOfMembers(details,book,sheetYear.Through);
@@ -562,7 +594,26 @@ public partial class MainScene
             CareerKicker(details,BiographyText("PUBLIC PROJECTS","ОТКРЫТЫЕ ПРОЕКТЫ"),Burgundy);
             Stat(BiographyText("At the club","У клуба"),v => v.ClubProjects.ToString());
             Stat(AtlasCityLabel(book.Locality),v => v.LocalProjects.ToString());
-            if (book.Country != null) Stat(PassportCountry(book.Country),v => v.CountryProjects.ToString()).Name="yearbook-country";
+            if (book.Region is { } district)
+                Stat(_russian ? district.Ru : district.Name,v => v.RegionProjects.ToString()).Name="yearbook-region";
+            if (book.Country != null)
+                Stat(_russian && book.CountryRu != null ? book.CountryRu : PassportCountry(book.Country),
+                    v => v.CountryProjects.ToString()).Name="yearbook-country";
+            void Clipping(bool regional)
+            {
+                if (book.PublicHighlight(year,regional) is not { } item) return;
+                var areaLabel = regional ? BiographyText("Around the region","В регионе") : BiographyText("Club","Клуб");
+                var title = areaLabel + "   /   " + MatchDate(item.Evidence[0].Day) + "   ·   " + AwardTitle(item.Category);
+                var action = SeasonLink(details,title,regional ? "yearbook-peer" : "yearbook-club",() =>
+                {
+                    scope = regional ? HonoursScope.Regional : HonoursScope.Local;
+                    Refresh(item);
+                });
+                action.SetMeta("source",item.Evidence[0].Source.Value.ToString());
+                action.TooltipText = _world.Organizations[item.Group].Name + "   /   " + AwardSource(item.Evidence[0]);
+            }
+            Clipping(false);
+            if (book.Region != null) Clipping(true);
             Rule(details,Ink,2);
             if (book.Personal)
             {
@@ -630,6 +681,7 @@ public partial class MainScene
         {
             var name = option switch
             {
+                HonoursScope.Regional => BiographyText("Region","Регион"),
                 HonoursScope.Local => AtlasCityLabel(book.Locality),
                 HonoursScope.National => BiographyText("National","Страна"),
                 HonoursScope.International => BiographyText("International","Мир"),
@@ -637,6 +689,7 @@ public partial class MainScene
             };
             var button = AddButton(scopes,name,() => { scope = option; Refresh(); });
             button.ToggleMode = true;
+            button.TooltipText = name;
             button.Name = "honours-" + option;
         }
         picker.ItemSelected += i =>
