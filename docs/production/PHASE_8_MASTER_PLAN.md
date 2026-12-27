@@ -949,3 +949,5 @@ V300 · 078 covers dated relief work, moves, career availability, stepping back 
 V301 · P8-446 uses a dated founding record, one funded commitment and the actual final roster. Keep the prior service counter. P8-447 still needs media beyond gatherings.
 
 V302 · P8-447 connects the anniversary programme to printing, workshop originals, existing museum pieces and real attendance. Next, follow sources by person, club, organization and place.
+
+V303 · P8-448 preserves original archive rows and adds optional typed references, chronology and date intervals. P8-449 should reuse the yearbook evidence.

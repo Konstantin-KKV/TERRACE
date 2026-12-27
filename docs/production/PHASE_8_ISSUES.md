@@ -289,3 +289,4 @@ One fictional pilot has a fully signed cultural and civic print comparison. Othe
 - V300 · All seventeen return shifts in two passive campaigns completed. Cancellation has controlled relocation evidence only. Keep the boundary of the allowance separate from household payroll.
 - V301 only dates groups with founding evidence. Original anniversary publications, exhibition objects and workshop commemorations remain open.
 - V302 closes the media gap of V301 within a real funded gathering. The group must own the source. Private loans and oral testimony are separate archive tasks.
+- V303 deliberately omits anonymous links and unrecorded locations. Bulk browsing of large sets needs further field play. A single named appearance is insufficient evidence of sustained service.

@@ -1025,3 +1025,7 @@ The registers have 169 implemented (104 scoped passes and 65 to recheck), 558 pa
 ## Through 7513500
 
 436 implemented (413 scoped passes and 23 to recheck), 353 partial and one blocked. Next, add observer-safe timelines to the existing archive and keep query bookmarks. a198036 is the last full restore.
+
+## Through b9e7118
+
+437 implemented (414 scoped passes and 23 to recheck), 352 partial and one blocked. Next, recover long-running service, authorship and teaching from settled records, then run a full clean restore.

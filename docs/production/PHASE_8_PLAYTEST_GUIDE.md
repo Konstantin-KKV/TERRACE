@@ -984,3 +984,7 @@ Found the Kalinovka branch and select it. In the last month of its first year, o
 ### Follow the edition
 
 Open the charter in the month before the anniversary. Choose the twenty-copy issue, write your own title and account, pay and reload before the event. Keep the organizer or stand them down. Compare the outcome and open the issue. Repeat with a drawing, revise it after booking, and check the first print. A later birthday can display the object from a past gathering.
+
+### Follow the founding party
+
+From Cash and archive open the index, then Timeline. Pick a person, group, club or city. Select the anniversary presentation and enter 2027-07-01..2027-07-01. Compare against a June cutoff. Reset, follow the editor, reverse chronology, visit Council and return.

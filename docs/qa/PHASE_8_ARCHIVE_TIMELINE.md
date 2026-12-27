@@ -1,0 +1,11 @@
+# V303 · Archive timeline
+
+P8-448. The existing year, date, free text, original wording, payment links and history reader remain. Open the optional timeline to follow a named participant, group, club or recorded city. Combine with an exact type and inclusive dates. Sort oldest first or keep recent records first. The archive bookmark retains the observer, subject, order, type and prior selection. Reset clears them. The filter uses the existing history IDs and the same visibility policy as the record reader.
+
+The timeline indexes recorded links. A home address is never substituted for an event location. A club fixture uses its historical site, including the previous ground. A reference to a person without a disclosed name does not automatically identify an anonymous voter. Signed issues and curator reports can name their attributed contributor. Redacted relationship changes keep their original observer-safe archive entry without exposing new subject links.
+
+## Verification
+
+- 72 related persistence cases passed in 681 including three new cases. A saved Kalinovka issue resolves to all four contexts. Its private edition report, issue and booked evening are absent for the parent. Synthetic guard examples cover a mention without participation and an unnamed vote. The existing year controls remain unchanged. Simulation suite 685 passed 425.
+- Generate reading.json.gz via Archive_timeline_keeps_four_contexts_and_scoped_access_after_loading with TERRACE_QA_TIMELINE_OUT. Run phase8_timeline.gd --capacity. Programmatic expansion did not emit a fold signal. Keyboard activation fixed the route. An empty archive has one unselectable explanation row. Checked its state and the hidden paper. Added lazy population on actual visibility, plus Russian labels and branch summaries after reading the early capture.
+- studio685 RU 1280×720 and EN 1920×1080 passed. A single 1 July 2027 report opens under all four subjects, disappears when the end is 30 June and returns on a one-day interval. Oldest first leads back to the original 1 July 2026 branch opening. Leaving the archive for the council preserves that reading place. These probes select menu entries via signals, with keyboard drawer activation and native button clicks.

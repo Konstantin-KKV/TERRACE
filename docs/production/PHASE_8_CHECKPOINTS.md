@@ -395,3 +395,4 @@ This history records exact implementation revisions in subsequent evidence commi
 | 69a5fbb | [Return work](../qa/PHASE_8_RETURN_SHIFTS.md) | 424 simulation, 86 targeted, four native, two 50-year careers |
 | 1888581 | [Founding dates](../qa/PHASE_8_FOUNDING_DAY.md) | 425 simulation, 90 related, 10 focused, four native runs with two reloads each |
 | 7513500 | [Original editions](../qa/PHASE_8_FOUNDING_EDITIONS.md) | 425 simulation, 111 related checks, signed issue to 50 years, RU and EN native plus corrected one-line year |
+| b9e7118 | [Archive timeline](../qa/PHASE_8_ARCHIVE_TIMELINE.md) | 72 related, 425 simulation, both native languages and four contexts |
