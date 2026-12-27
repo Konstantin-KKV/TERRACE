@@ -881,3 +881,5 @@ V266 · P8-386 passed. Extend P8-385/389/390 through deliveries, licensed custod
 V267 · P8-385/389/390 passed for the existing workshop and local partner. P8-387 next, including stopped production and reservation custody.
 
 V268 · P8-387 passed for limited and repeat production and paid first-copy orders. Continue distribution and seasonal risk.
+
+V269 · 384/388 regional shop pressure, one price change, recall and print failure controls verified.

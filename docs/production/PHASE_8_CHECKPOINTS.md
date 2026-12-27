@@ -361,3 +361,4 @@ This history records exact implementation revisions in subsequent evidence commi
 | 323ee09, 143857c | [Physical goods](../qa/PHASE_8_STOCK_RANGE.md) | 190 unique client script ids after export, 76 focused tests, 8 stock routes |
 | 6085cfe | [Turnstile](../qa/PHASE_8_TURNSTILE.md) | 42 focused checks including 78 price/date pairs, four native distribution cases |
 | 09e26bf | [First copy](../qa/PHASE_8_FIRST_COPY.md) | 120 focused cases, eight customer and group paths |
+| 51c1521 | [Shelf reductions](../qa/PHASE_8_SHOP_DATES.md) | 157 focused tests, 8 native runs |

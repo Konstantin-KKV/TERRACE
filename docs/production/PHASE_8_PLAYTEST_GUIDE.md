@@ -848,3 +848,7 @@ Produce six shirts, go to finished stock and open Local shop. Compare the three 
 ### Follow the first copy
 
 Approve three patches as a limited run. Switch to a member and reserve before delivery. Load, cancel or let the first batch arrive. Compare both ledgers and the private diary. Check that the signed quantity stays fixed. Repeat with a standard run and renew the order from stock with a fresh signature.
+
+### Timed shop reduction
+
+Sign a premium shop contract, advance one day, reduce the price, then save and load. Inspect both prices on the receipt after settlement. Repeat with a withdrawal and verify the rent remains paid.
