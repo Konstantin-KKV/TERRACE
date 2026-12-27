@@ -1133,3 +1133,7 @@ The registers have 169 implemented (104 scoped passes and 65 to recheck), 558 pa
 ## Through 56d8f95f
 
 481 implemented (458 scoped passes and 23 to recheck), 308 partial and one blocked. Next connect salient disagreements with the existing recruitment, retention and leadership paths. Latest complete recovery 1be4fa06 passed 2433 checks.
+
+## Through 53b48eaa
+
+482 implemented (460 scoped passes and 22 to recheck), 307 partial and one blocked. Next verify when a partner can share the work without signing a political appeal, then connect the different audiences to the public history. Preserve the split, shared inheritance and reconciliation cases.

@@ -1092,3 +1092,7 @@ Start the request slot, open the agenda in personal duties, and compare the ordi
 ### Same club, different decisions
 
 Open the chooser on Red Stars. Compare North Stand Collective and Railway Terrace Group, press Escape, then use the keys to switch. Confirm the other rule, save and reload. An order without attendance must never appear as an earlier visit.
+
+### P8-510 and P8-516 · Member priorities
+
+Compare the seven application files in both languages under a neutrality rule. Open Nikita with and without a public position. Nominate him in both, save and reload. Replay the 2027 eve with a close and a clear sponsor lead. Compare the 2031 seat review at 19 and 20 trust. A private ballot may defeat its projection. An identical ordinary home banner must have identical cost and turnout irrespective of declared campaigning preference.

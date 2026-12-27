@@ -422,3 +422,4 @@ This history records exact implementation revisions in subsequent evidence commi
 | 1e0f3b11 | [Joint call](../qa/PHASE_8_JOINT_CALL.md) | 425 simulation, 59 focused, 4 desktop routes |
 | c16b935b | [Annual petition](../qa/PHASE_8_STAND_PETITION.md) | 425 simulation, 28 focused, four native runs |
 | 56d8f95f | [Coexisting groups](../qa/PHASE_8_SHARED_CLUB.md) | 425 simulation, 26 focused, both native locales. Prior 1be4fa06 restored 2433 tests. |
+| 53b48eaa | [Stand priorities](../qa/PHASE_8_STAND_PRIORITIES.md) | 425 simulation + 75 related checks, ten distinct RU/EN native cases |

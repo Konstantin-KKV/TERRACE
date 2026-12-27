@@ -316,3 +316,4 @@ One fictional pilot has a fully signed cultural and civic print comparison. Othe
 - V327 · The joint proposal is a limited route for the fictional compact. It does not compel a personal endorsement or rewrite a founder.
 - V328 · A joint request applies only to stand neutrality. It does not settle a motion on its own or make the third member's ballot public.
 - V329 · The chooser can abbreviate long rows on narrow displays. Complete wording remains in the tooltip. An independent group need not be a formal breakaway.
+- V330 · Retention only distinguishes equally excluded eligible people. It cannot independently create a resignation or split. Track voluntary separation under P8-512–515.

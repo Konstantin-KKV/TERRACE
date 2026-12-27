@@ -1003,3 +1003,5 @@ V327 · 505 a new member can help change an inherited stand decision. Keep the f
 V328 · 507 A trusted pair can renew a minority proposal after a full year through the personal duty and the existing council.
 
 V329 · 508 compare real public activity, governance and principles before changing the selected group.
+
+V330 · P8-510 and P8-516. Ranked eligible bids, retained the three-season floor, kept personal conviction out of the forecast, tested practical constraints and matched matchday outcomes.
