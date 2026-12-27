@@ -960,6 +960,7 @@ public sealed partial class JsonCampaignStore
         ValidateDepotPlacement(world,snapshot.FormatVersion);
         ValidateCivicSignals(world);
         ValidateFilm(world,snapshot.FormatVersion);
+        ValidatePictureLoans(world);
         ValidateQuestions(world, snapshot.FormatVersion);
         ValidateIndependentPrinting(world, snapshot.FormatVersion);
         ValidatePortfolio(world, snapshot.FormatVersion);

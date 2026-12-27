@@ -205,8 +205,12 @@ public partial class MainScene
             {
                 PrintExposure(sheet,exposure.Print,"press-photo",false);
                 if (view!=null) FrameControls(sheet,view);
-                else BoldLabel(sheet,article?.Post?.Photo==null ? BiographyText("Private print","Личный снимок") :
-                    BiographyText("Shared with the report","Опубликовано с заметкой"),16,Burgundy).Name="press-photo-status";
+                else
+                {
+                    BoldLabel(sheet,article?.Post?.Photo==null ? BiographyText("Personal negative","Личный негатив") :
+                        BiographyText("Shared with the report","Опубликовано с заметкой"),16,Burgundy).Name="press-photo-status";
+                    OfferGroupCopy(sheet,exposure);
+                }
             }
             else
             {

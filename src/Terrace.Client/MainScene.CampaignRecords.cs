@@ -421,6 +421,8 @@ public partial class MainScene
         _archiveDetail.Name = "archive-selected-detail";
         _standAccounts=new VBoxContainer { Name="stand-testimony", Visible=false };
         record.AddChild(_standAccounts);
+        _showing=new VBoxContainer { Name="loan-print-file",Visible=false };
+        record.AddChild(_showing);
         _chronicleLinks=OverviewLabel(record,"",16,Burgundy);
         _chronicleLinks.Name="archive-context";
         _chronicleLinks.Visible=false;
@@ -1034,6 +1036,8 @@ public partial class MainScene
         MatchChronicle.Link => BiographyText("Two generations on the stand","Два поколения на трибуне"),
         StandHandover.Invitation => BiographyText("A lesson from the stand", "Урок у старших"),
         StandHandover.Followup => BiographyText("An apprentice returns", "Ученик вернулся"),
+        ArchivePrint.Lent => BiographyText("Print on loan","Снимок на временном хранении"),
+        ArchivePrint.Recalled => BiographyText("Print returned","Возврат снимка"),
         StandInterview.FiledKind => BiographyText("Private testimony","Личное свидетельство"),
         StandHandover.Taught => BiographyText("Apprentice lesson", "Занятие с наставником"),
         DepotPlacement.Outward => BiographyText("Temporary move","Временный переезд"),
@@ -1172,6 +1176,11 @@ public partial class MainScene
 
     private string ArchiveText(VisibleHistoryEntry entry)
     {
+        if(entry.Type==ArchivePrint.Lent && ArchiveLoan(entry.Id) is { } loan)
+            return $"{loan.Image.Byline}   /   {loan.Image.Ground}   /   {MatchDate(loan.Image.Moment.Day)}\n"+
+                BiographyText("Copy for the group archive. Original with the photographer.","Копия для архива группы. Оригинал у автора.");
+        if(entry.Type==ArchivePrint.Recalled) return BiographyText("The photographer ended the display early.",
+            "Автор забрал копию до конца срока показа.");
         if(entry.Type==StandInterview.FiledKind) return FiledInterview(entry);
         if(_russian && BranchArchiveNote(entry) is { } branchNote) return branchNote;
         if(entry.Type is AnniversaryEdition.Shown or AnniversaryEdition.Missed)
@@ -1601,6 +1610,7 @@ public partial class MainScene
         _archiveKind.Text = entry is null ? string.Empty : ArchiveKind(entry.Type).ToUpperInvariant();
         _archiveDate.Text = entry is null ? string.Empty : FormatDate(entry.Date);
         ShowStandAccounts(entry);
+        ShowLoan(entry);
         _archiveDetail.Text = entry is null ? string.Empty : ArchiveText(entry) + ServiceArchiveTrail(entry) + HandoverTrail(entry);
         _archivePrint.Visible=false;
         if (entry?.Type is GuestShow.Published or GuestShow.Permit &&
