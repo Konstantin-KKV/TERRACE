@@ -426,6 +426,7 @@ public partial class StandSectionProof : Control
         if (_people <= 0 || (_recordedExtent <= 0 && _voices <= 0 && _outcome == null && _cues == 0 && _mood == Mood.Ordinary) || PresentationSettingsDialog.ReducedMotion) return;
         _elapsed = _wind = 0;
         _replayTime = 0;
+        _sampling.Reset();
         _coverage = 0;
         SetMeta("playing", true);
         SetProcess(true);
@@ -479,7 +480,7 @@ public partial class StandSectionProof : Control
         else if ((_people >= 0 && !AwaitingKickoff) || _view is null || !IsVisibleInTree()
                  || PresentationSettingsDialog.ReducedMotion) return;
         _elapsed += delta;
-        const double replayStep = 1d / 60;
+        double replayStep = 1d / _sampling.RedrawHz;
         if (_elapsed + .00001 < (_replayTime >= 0 ? replayStep : .075)) return;
         // A ScrollContainer clips pixels but does not hide children. Suspend ambient work when
         // the reader has scrolled down to the controls. Explicit edits still redraw and stamp QA state.
@@ -488,7 +489,7 @@ public partial class StandSectionProof : Control
             _elapsed = 0;
             return;
         }
-        // Sample explicit replays at up to 60 Hz. Keep fractional time across
+        // Budget only redraws. The match clock and the complete deployment run in real time. Keep fractional time across
         // frames, without accumulating missed draws or charging wind twice.
         if (_replayTime >= 0)
         {
@@ -1294,6 +1295,11 @@ public partial class StandSectionProof : Control
 
     // The opt-in profile is read on frame_post_draw. Keep its order in sync
     // with tools/qa/phase72_verify_profiles.py. No per-supporter sample objects.
+    // A traced QA run can tighten the deadline to exercise fallback on a fast GPU.
+    private static readonly int ReplayTarget = _traceStage &&
+        int.TryParse(System.Environment.GetEnvironmentVariable("TERRACE_TRACE_REPLAY_US"), out int target) &&
+        target is > 0 and <= StandReplayBudget.DefaultMicroseconds ? target : StandReplayBudget.DefaultMicroseconds;
+    private readonly StandReplayBudget _sampling = new(ReplayTarget);
     private readonly long[] _trace = _traceStage ? new long[15] : null;
 
     public override void _Draw()
@@ -1496,9 +1502,11 @@ public partial class StandSectionProof : Control
             Array.Clear(_trace);
             allocationStart = GC.GetAllocatedBytesForCurrentThread();
         }
-        ulong bench = _traceStage ? Time.GetTicksUsec() : 0;
+        bool sampling = _replayTime >= 0;
+        ulong bench = _traceStage || sampling ? Time.GetTicksUsec() : 0;
         StartAtmosphere(_people < 0 ? DeckRows*SeatsPerRow*_density/100 : _people);
         DrawDeck(Seat, PositionOnStand, Rig);
+        ulong airStart = _traceStage ? Time.GetTicksUsec() : 0;
         PaintAtmosphere(foreground:false);
         ulong bankDone = _traceStage ? Time.GetTicksUsec() : 0;
         if (_lastStreetCount != _streetCount) SetMeta("alternate_coats", _lastStreetCount = _streetCount);
@@ -1516,10 +1524,12 @@ public partial class StandSectionProof : Control
         PaintGroupCloth(Seat);
         if (printZoom != 1f) DrawSetTransform(printOrigin, 0, Vector2.One * printZoom);
         PaintDeployment(Rig, printOrigin, printZoom);
+        ulong frontStart = _traceStage ? Time.GetTicksUsec() : 0;
         PaintAtmosphere(foreground:true);
+        ulong done = _traceStage || sampling ? Time.GetTicksUsec() : 0;
+        if (sampling) _sampling.Observe(done - bench);
         if (_traceStage)
         {
-            ulong done = Time.GetTicksUsec();
             _trace[0] = (long)done;
             _trace[1] = (long)(bankDone - bench);
             _trace[2] = (long)(done - bankDone);
@@ -1530,6 +1540,9 @@ public partial class StandSectionProof : Control
             _trace[13] = GC.GetTotalPauseDuration().Ticks / 10;
             _trace[14] = (long)OS.GetThreadCallerId();
             SetMeta("trace72", _trace);
+            SetMeta("trace_atmosphere_us", (long)((bankDone - airStart) + (done - frontStart)));
+            SetMeta("trace_replay_hz", sampling ? _sampling.RedrawHz : 60);
+            SetMeta("trace_effects", _airQuality);
             SetMeta("bench_bank_us", (long)(bankDone - bench));
             SetMeta("bench_material_us", (long)(done - bankDone));
         }

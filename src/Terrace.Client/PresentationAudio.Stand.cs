@@ -18,6 +18,7 @@ public partial class PresentationAudio
         internal readonly Channel Channel = channel;
         internal readonly AudioStreamPlayer Player = player;
         internal Task<Loop> Render;
+        internal int PcmBytes;
         internal float Gain;
         internal bool Failed;
     }
@@ -71,6 +72,7 @@ public partial class PresentationAudio
             track.Failed = true;
             return false;
         }
+        track.PcmBytes = track.Render.Result.Pcm.Length;
         track.Player.Stream = StandStream(track.Render.Result, track.Stem != Stem.Whistle);
         track.Render = null;
         return true;
@@ -82,6 +84,26 @@ public partial class PresentationAudio
         Data = loop.Pcm, LoopMode = repeat ? AudioStreamWav.LoopModeEnum.Forward : AudioStreamWav.LoopModeEnum.Disabled,
         LoopBegin = 0, LoopEnd = loop.Frames
     };
+
+    private static readonly bool TraceMix = System.Environment.GetEnvironmentVariable("TERRACE_TRACE_BENCH") == "1";
+
+    // Measures the client-side mix controls. No PCM copies or audio-thread timing.
+    private void UpdateStandMix(float delta)
+    {
+        if (!TraceMix) { MixStand(delta); return; }
+        ulong start = Time.GetTicksUsec();
+        MixStand(delta);
+        var elapsed = Time.GetTicksUsec() - start;
+        int active = 0, bytes = 0;
+        foreach (var track in _tracks)
+        {
+            if (track.Player.Playing) active++;
+            bytes += track.PcmBytes;
+        }
+        SetMeta("stand_mix_us", (long)elapsed);
+        SetMeta("stand_sources", active);
+        SetMeta("stand_pcm_bytes", bytes);
+    }
 
     private void MixStand(float delta)
     {

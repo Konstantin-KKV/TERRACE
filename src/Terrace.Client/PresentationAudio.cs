@@ -261,7 +261,7 @@ public partial class PresentationAudio : Node
 
         // A bed waiting for its render starts as soon as the render is ready.
         if (_bedContext[_front] != _context && _context != Context.Silence && !PresentationSettingsDialog.MuteAmbience) UpdateBeds();
-        MixStand((float)delta);
+        UpdateStandMix((float)delta);
 
         var step = (float)(delta / FadeSeconds);
         for (var index = 0; index < _beds.Length; index++)

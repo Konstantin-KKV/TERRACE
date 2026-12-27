@@ -153,7 +153,8 @@ public partial class StandSectionProof
     private void StartAtmosphere(int count)
     {
         _flags = _scarves = 0;
-        _airQuality = PresentationSettingsDialog.ReducedMotion ? 0 : _quality;
+        _airQuality = PresentationSettingsDialog.ReducedMotion ? 0 :
+            _replayTime >= 0 ? _sampling.Effects(_quality) : _quality;
         _timedCue = _airQuality > 0 && (_cueProgress >= 0 || _replayTime >= 0 || _people < 0);
         _stageTime = !_timedCue ? .52f : _cueProgress >= 0 ? _cueProgress :
             _replayTime >= 0 ? (float)_replayTime / (UnfurlSeconds + .7f) : _wind / Mathf.Tau;
