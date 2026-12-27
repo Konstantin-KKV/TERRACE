@@ -428,3 +428,4 @@ This history records exact implementation revisions in subsequent evidence commi
 | 15deb5c9 | [Editorial responses](../qa/PHASE_8_PRINT_CONCERN.md) | 425 simulation, 96 related checks, eight final native exchanges |
 | 57d0e835 | [Private dissent](../qa/PHASE_8_DISSENT_EXIT.md) | 425 simulation, 27 focused, four final native cases |
 | 92ed945b | [Independence and ownership](../qa/PHASE_8_BRANCH_CONTINUITY.md) | 425 simulation, 38 focused, eight final native, full earlier restore 2458 |
+| 0eb2b37e | [Talks and settlement](../qa/PHASE_8_BRANCH_PEACE.md) | 425 simulation, 50 focused, six final native cases |

@@ -322,3 +322,4 @@ One fictional pilot has a fully signed cultural and civic print comparison. Othe
 - V333 · Readership response models actual exchange partners. An aggregate request cannot identify the people behind it. Form 221 is conditional. The cross-campaign rate of requests is not measured.
 - Private dissent is limited to an actual opposing personal ballot on the stand mandate. No inference from background or an unspoken view.
 - Branch assets stay with their recorded institution. Shared history conveys no stock or ownership rights. Compromise after a disputed grant remains separate.
+- Reconciliation resolves only the objection recorded at separation. Legal reunification is not implemented. Revisit the 90-day limit and −5/−15 trust gates after playtesting.

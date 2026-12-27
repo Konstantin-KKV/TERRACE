@@ -1015,3 +1015,5 @@ V333 · P8-518. Delivered public work may change editorial terms at another grou
 V334 · P8-512 personal route passed. The group route still needs its own verification.
 
 V335 · P8-512–514 local choice, stable identities, original objects and separate ledgers checked through native play. V334 covers the individual alternative.
+
+V336 · P8-179, 515 reconciliation alternative verified. The independent entities and objection history survive. Continue the existing registry and separate personal and official contexts.
