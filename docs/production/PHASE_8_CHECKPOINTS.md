@@ -401,3 +401,4 @@ This history records exact implementation revisions in subsequent evidence commi
 | 17a00a9 | [Archive contributions](../qa/PHASE_8_PRINT_LOANS.md) | 66 related tests, four native runs |
 | 0382611 | [Predecessor archives](../qa/PHASE_8_PREDECESSORS.md) | 425 simulation, three continuity fixtures, six final Godot runs |
 | b773bac | [Gate refit and paired prints](../qa/PHASE_8_GATE_REFIT.md) | 425 simulation, 95 focused, four native runs |
+| 65c91e9 | [Paired albums](../qa/PHASE_8_SEASON_ALBUMS.md) | 104 targeted, six final native, four campaign horizons |

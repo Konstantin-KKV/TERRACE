@@ -1008,3 +1008,7 @@ At the port, search New club registration and open Original group. Return to the
 ### Restore the gate
 
 Win protection by returning with the witness and another display. Open the venue decision under World. Compare opening dates with the anniversary window and commission work. Reload, advance, compare the cost of the new issue and follow both prints to their real matches.
+
+### Archive a season
+
+Choose a past year in Yearbook. Open the season album, select a cover, file it and reload. Open the archived issue and follow Source record. Repeat with the separate charter anniversary. In a photographer's personal annual review check the private image. Switch to the group and compare the public design.
