@@ -893,3 +893,7 @@ The registers have 169 implemented (104 scoped passes and 65 to recheck), 558 pa
 ## Through 51c1521
 
 394 implemented (369 scoped passes and 25 to recheck), 395 partial and one blocked. Next support premises and differentiated owner-operated release lines.
+
+## Through 63129c1
+
+398 implemented (373 scoped passes and 25 to recheck), 391 partial and one blocked. Next handle succession during the paid selling window.

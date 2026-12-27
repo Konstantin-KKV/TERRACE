@@ -256,3 +256,4 @@ One fictional pilot has a fully signed cultural and civic print comparison. Othe
 - V267 · Broader business ownership, transfer and multi-product economic calibration remain open. The distribution partner is not a player-owned shop.
 - V268 · One prepaid copy per local career and run. The signed limit is per product and original design revision. No general marketplace for real goods.
 - 383/392 · Compare more owner businesses and multi-region cashflow before broad balance acceptance.
+- 393 · Signed transfer of remaining stock and dated payment to a successor still open. Balance evidence covers the tested pilot careers.

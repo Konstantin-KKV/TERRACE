@@ -362,3 +362,4 @@ This history records exact implementation revisions in subsequent evidence commi
 | 6085cfe | [Turnstile](../qa/PHASE_8_TURNSTILE.md) | 42 focused checks including 78 price/date pairs, four native distribution cases |
 | 09e26bf | [First copy](../qa/PHASE_8_FIRST_COPY.md) | 120 focused cases, eight customer and group paths |
 | 51c1521 | [Shelf reductions](../qa/PHASE_8_SHOP_DATES.md) | 157 focused tests, 8 native runs |
+| 63129c1 | [Print trade](../qa/PHASE_8_PRINT_TRADE.md) | 184 targeted tests, 17 native routes, previous restore 2189 |

@@ -883,3 +883,5 @@ V267 · P8-385/389/390 passed for the existing workshop and local partner. P8-38
 V268 · P8-387 passed for limited and repeat production and paid first-copy orders. Continue distribution and seasonal risk.
 
 V269 · 384/388 regional shop pressure, one price change, recall and print failure controls verified.
+
+V270 · 381–383/392. Extend existing personal press and preserve prior commission and supplier behavior.

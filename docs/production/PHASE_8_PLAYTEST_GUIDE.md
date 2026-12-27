@@ -852,3 +852,7 @@ Approve three patches as a limited run. Switch to a member and reserve before de
 ### Timed shop reduction
 
 Sign a premium shop contract, advance one day, reduce the price, then save and load. Inspect both prices on the receipt after settlement. Repeat with a withdrawal and verify the rent remains paid.
+
+### Try a kiosk
+
+Attend a match. Develop a display photo before publishing. Share the signed report with the picture and advance one day. Compare the studio at home with a kiosk, including hours and sales needed to recover costs. Open a second release in the same line and compare the equipment cost with a move.
