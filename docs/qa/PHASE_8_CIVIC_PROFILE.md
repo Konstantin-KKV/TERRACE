@@ -1,0 +1,10 @@
+# V325 · Who can speak for this print?
+
+P8-481. A live profile over the original career, stand statements and volunteered interviews separates self-description, particulars, current strength, direction, salience, certainty, willingness and dated public knowledge. The public introduction exposes only permitted items. Unknown importance or certainty stays unknown for a legacy score. A player taking over an existing member does not automatically publish a personal statement. Previous council declarations remain in force in their own context until revised.
+
+The club endorsement hearing was reading the old raw supporter-independence list after the holder changed their permission. The three-case test failed for private and on-request on the old code. The revised vote uses current permission, preserves genuine objections, keeps skill-based reservations and rechecks the proposal. Old minutes keep the vote as cast. No new save schema or generated political answers.
+
+- Clean debug build. 425 simulation cases and 68 related persistence cases passed. Examined 13 topics for all 93 people in the test world. 9 had public answers, 84 had none. Checked same-day revisions through reload.
+- With TERRACE_QA_CIVIC_OUT set on the Civic_profile tests, use the three exported slots with phase8_disclosure_route.gd, --capacity and --open only for Open.json. In studio735, both 1280×720 RU and 1920×1080 EN passed. Open objection blocks the order. On request or private leaves the participant free to consider the artwork, approval 3 of 4 and one paid order. No fee for the vote. Verified the full save on reload and input slot checksum.
+- The two existing rule outcomes in the member register passed in both languages too. A dissenting member's earlier words remained accessible from the minutes without becoming a personal statement again.
+- Deliberately limited to the currently authored sources. The group may have little public evidence. No cultural identity or place of residence manufactures a view.

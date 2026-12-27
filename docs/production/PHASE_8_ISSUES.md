@@ -311,3 +311,4 @@ One fictional pilot has a fully signed cultural and civic print comparison. Othe
 - V322 · The register shows only the latest settled declaration per person and issue. Earlier meetings remain in the archive. Silence is distinct from a neutral answer.
 - V323 · The player provides alternate spellings. Deliberately no inference from the region, club or alphabet.
 - V324 · Address comparisons require both names. RU aliases cover four pilot towns, not arbitrary variants or historical boundaries.
+- V325 · Legacy weights cannot tell us whether someone wants to talk or how important a topic is. Missing answers stay missing.

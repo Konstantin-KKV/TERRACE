@@ -1072,3 +1072,7 @@ Under In my own words expand Names and earlier homes. Fill a given name, family 
 ### Earlier homes and away days
 
 Visit the first home match in a new Vera career. Add two earlier addresses in Profile, including Saint Petersburg, Russia. In Passport choose the second address when recording a club memory. Spend the return game at home. Check that the host becomes optional and the away end stays blank. Buy the later trip and revisit both earlier sources after reloading.
+
+### A signature is a separate choice
+
+Use the workshop to open the saved Landing drawing, review the proposal and ask for a programme note. Compare the three disclosure profiles. Check the named response, payment availability, minutes and order count after reopening the campaign.

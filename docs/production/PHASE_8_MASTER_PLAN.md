@@ -993,3 +993,5 @@ V322 · P8-494, 496 verified in the actual council and register. P8-481 remains 
 V323 · P8-499 adds family-first and explicit local spellings in personal views with event-order recall.
 
 V324 · 498 ties an earlier place on a private page to a voluntary loyalty choice after a real fixture and a later family day.
+
+V325 · 481 shared live sources now drive introductions, consultations and motif votes. The hearing no longer falls back to a superseded declaration.
