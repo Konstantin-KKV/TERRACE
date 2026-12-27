@@ -44,12 +44,22 @@ internal static class CareerHorizon
         var world = CampaignFactory.CreateNewCampaign(seed);
         world.SelectOrganization(Group);
         var game = CampaignSimulator.ForLivePilot(world);
-        game.BeginPersonalCareer(Actor, route switch
+        bool identity = route == "identity";
+        var holder = world.Characters[Actor];
+        if (identity)
         {
-            "press" => CareerOpening.Trainee,
-            "recovery" => CareerOpening.Carer,
-            _ => CareerOpening.Regular
-        });
+            game.BeginWithProfile(Actor, CareerOpening.Regular, new(new("Nora", "Рыбина", "Brest"),
+                new(["Brazil", "France"], ["Bahia", "Brittany"], ["Italian", "French"], "Coat"),
+                "Pier", true, CareerAim.None, 267, "Recife", "Brazil"));
+            game.SetProfileSharing(new(["French"], []));
+        }
+        else
+            game.BeginPersonalCareer(Actor, route switch
+            {
+                "press" => CareerOpening.Trainee,
+                "recovery" => CareerOpening.Carer,
+                _ => CareerOpening.Regular
+            });
         var aim = route switch
         {
             "specialist" => CareerAim.Specialist,
@@ -81,7 +91,7 @@ internal static class CareerHorizon
             var observations = world.Organizations.Values.Select(o => new Roster(o)).ToArray();
             while (world.CurrentDate < end)
             {
-                if (day % 14 == 0) Act(world, game, route, day / 14, samples,
+                if (day % 14 == 0) Act(world, game, identity ? "handover" : route, day / 14, samples,
                     world.CurrentDate >= recent ? trace : null,firstSeen,teaching);
                 int span = Math.Min(14 - day % 14, end.DayNumber - world.CurrentDate.DayNumber);
                 game.AdvanceTo(world.CurrentDate.AddDays(span));
@@ -154,6 +164,11 @@ internal static class CareerHorizon
                 + $" eventDefinitions={Counts(triggers.Select(t => t.DefinitionId.Value))}"
                 + $" pendingTotal={world.TriggeredEvents.Count(t => t.ResolvedOn == null)}");
             foreach (var roster in observations) roster.Print(key, world, original, start.AddYears(prior));
+            if (identity && target == 10)
+            {
+                game.SetSignature("Jetty", false);
+                game.RecordCareerPortrait(266);
+            }
             var slot = Path.Combine(directory, $"{route}-{target}.json");
             store.Save(world, slot, compress: true);
             string hash = Digest(slot);
@@ -164,6 +179,27 @@ internal static class CareerHorizon
             if (Digest(copy) != hash || world.CurrentDate != end || world.Career?.CharacterId != Actor)
                 throw new InvalidDataException($"Save/reload mismatch at {key}.");
             Console.WriteLine($"{key} | reload=identical bytes={new FileInfo(slot).Length} sha256={hash}");
+            if (identity)
+            {
+                var person = world.Characters[Actor];
+                var profile = world.Career!;
+                var dates = game.BiographyOf(Actor);
+                var former = dates[profile.Portraits!.First().Entry(profile).Id];
+                var current = dates.Values.MaxBy(row => row.Order)!;
+                bool revised = target >= 10;
+                if (person.Name != holder.Name || person.BirthDate != holder.BirthDate ||
+                    profile.PersonalLabel(person) != "Nora Рыбина" ||
+                    profile.Signature(person) != (revised ? person.Name : "Pier") ||
+                    !game.IntroductionOf(Actor).Languages.SequenceEqual(["French"]) ||
+                    dates[profile.StartedId].Names != null || former.Nickname != "Pier" ||
+                    !former.PublicName || former.Portrait != 267 || former.Birthplace != "Recife" ||
+                    current.Nickname != (revised ? "Jetty" : "Pier") || current.PublicName == revised ||
+                    current.Names?.Hometown != "Brest" || current.Portrait != (revised ? 266 : 267) ||
+                    current.Retired != profile.IsRetired || current.Age != person.Age(current.Day) ||
+                    world.PassportStamps.Any(s => s.CharacterId == Actor && !dates.ContainsKey(s.HistoryId)))
+                    throw new InvalidDataException($"Identity history changed at {key}.");
+                Console.WriteLine($"{key} | identity intact, {dates.Count} dated sources, age {current.Age}, portrait {current.Portrait}, retired {current.Retired}");
+            }
             prior = target;
         }
     }

@@ -71,6 +71,29 @@ func run() -> void:
         print("GODOT ARCHIVE PRINT PASS · dates match generated contact IDs")
     if not await capture_folio("03-contact.png", node("career-people-grid")): return
     if not await click("read-career-path", true) or not await capture("04-diary.png"): return
+    if OS.get_cmdline_user_args().has("--chronology"):
+        if not await click("biography-toggle",true):return
+        var rows:=node("career-path-events") as ItemList
+        if not check(rows!=null and rows.item_count>=50 and (node("biography-year") as OptionButton).item_count>25,
+            "Incomplete longitudinal diary"):return
+        rows.grab_focus()
+        await step(KEY_HOME)
+        var opening:=(node("biography-date") as Label).text
+        var opening_record:=current_record()
+        if not check("2026" in opening and opening.ends_with("25") and (node("biography-holder") as Label).text=="Elena Sokolova",
+            "Wrong opening year, age or person: "+opening):return
+        if not await capture_folio("04a-first.png",node("career-path")):return
+        await step(KEY_END)
+        var latest:=(node("biography-date") as Label).text
+        var named:=OS.get_cmdline_user_args().has("--identity")
+        var holder:="Nora Рыбина" if named else "Elena Sokolova"
+        if not check(current_record()!=opening_record and (latest.ends_with("74") or latest.ends_with("75")) and
+            (node("biography-holder") as Label).text==holder,"Lost the aging holder: "+latest):return
+        if named and not check((node("biography-portrait") as Label).text.ends_with("P-266") and
+            (node("biography-alias") as Label).text.ends_with("Jetty") and
+            (node("biography-birth") as Label).text.ends_with("Recife"),"Lost personal records in retirement"):return
+        if not await capture_folio("04b-recent.png",node("career-path")):return
+        print("GODOT LONG BIOGRAPHY PASS ",opening," -> ",latest," records=",rows.item_count)
     if not await click("campaign-advance-week", true) or not await click("campaign-save-command", true): return
     if not await reload_career(): return
     if not await click("read-membership", true) or not live_leader() or not await capture("05-reopened.png"): return
