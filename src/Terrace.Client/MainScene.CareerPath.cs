@@ -74,7 +74,11 @@ public partial class MainScene
         {
             var id = record.Id;
             if (publications.Contains(id)) continue;
-            if(editions.TryGetValue(id,out var edition))
+            if (record.Type is MemberReservation.Held or MemberReservation.Reversed)
+                entries.Add(new(record,StoryKind.Life,record.Type==MemberReservation.Held
+                    ? BiographyText("First copy reserved","Предзаказ атрибутики")
+                    : BiographyText("Preorder refunded","Возврат предзаказа")));
+            else if(editions.TryGetValue(id,out var edition))
                 entries.Add(new(record,StoryKind.Matches,PageTitle(edition.Joint)+" · "+CharacterName(edition.Reader),
                     Keepsake:files[edition.Page],Witness:edition));
             else if (record.Type==NationalFollowing.Evidence || PortLoyalty.Private(record.Type) || StubAuction.Private(record.Type) || record.Type is ProgrammeMove.Evidence or TicketGift.Given or ShirtSlip.Checked or ShirtSlip.Bought or ShirtTransfer.Evidence or SupporterTrust.PrivatePledge or SupporterTrust.PrivateRefund or ClubFollowing.Evidence or ClubConversation.Evidence or ClubOrigin.Evidence or ClubContinuity.Evidence or ReaderResponse.Evidence or HouseholdMove.Evidence)
@@ -965,6 +969,16 @@ public partial class MainScene
             ConversationStory(note,links,career,conversation);
         else if (following != null)
             ClubStory(note,links,career,following);
+        else if (entry.Event?.Type is MemberReservation.Held or MemberReservation.Reversed &&
+            _world.GoodsRuns.FirstOrDefault(g=>g.Reservation?.Record==entry.Id || g.Reservation?.Refund?.Record==entry.Id) is { } reserved)
+        {
+            PrintLine(note,BiographyText("Order","Заказ"),GoodsLabel(reserved));
+            PrintLine(note,BiographyText("From","Группа"),OrganizationName(reserved.Owner));
+            if (reserved.Limited) PrintLine(note,BiographyText("Limited run","Без допечатки"),reserved.Quantity.ToString());
+            Button see=null;
+            see=RoomLink(links,BiographyText("View this order","Открыть заказ"),()=>OpenGoods(see,true,reserved.Id));
+            see.Name="story-member-order";
+        }
         else if (entry.Id == career.StartedId)
         {
             var member = _world.Characters[career.CharacterId];
@@ -1004,7 +1018,14 @@ public partial class MainScene
             SupporterTrust.PrivateRefund => _world.ClubTrust?.Ruling?.ReturnToDonor,
             _ => null
         };
-        var transaction = paperMove?.Debit ?? moveReceipt?.Payment ?? trustPayment ?? sale?.Credit ?? shirtSlip?.Debit ?? entry.Activity?.TransactionId ?? entry.Trip?.TransactionId ?? print?.Payment(career)?.Id;
+        Guid? reservationPayment=null;
+        if (entry.Event?.Type is MemberReservation.Held or MemberReservation.Reversed)
+            foreach (var run in _world.GoodsRuns)
+            {
+                if (run.Reservation?.Record==entry.Id) reservationPayment=run.Reservation.Debit;
+                if (run.Reservation?.Refund?.Record==entry.Id) reservationPayment=run.Reservation.Refund.Credit;
+            }
+        var transaction = reservationPayment ?? paperMove?.Debit ?? moveReceipt?.Payment ?? trustPayment ?? sale?.Credit ?? shirtSlip?.Debit ?? entry.Activity?.TransactionId ?? entry.Trip?.TransactionId ?? print?.Payment(career)?.Id;
         if (entry.Sport?.Record == entry.Id) transaction = entry.Sport.Charge;
         if (entry.Hall != null && entry.Contact == null) transaction = entry.Hall.Payment;
         if (entry.AwayDay is { } settledDay && settledDay.Outcome == entry.Id)

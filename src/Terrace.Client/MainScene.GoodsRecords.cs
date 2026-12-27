@@ -13,6 +13,15 @@ public partial class MainScene
             if (job.Sale is { } mine)
                 return BiographyText($"Owner · {CharacterName(mine.Buyer)}\nItem {PaperNumber(mine.Item)} · collected {MatchDate(mine.On)}\nPersonal receipt {PaperNumber(mine.PersonalDebit)} · {Money(mine.Price)}",
                     $"Владелец · {CharacterName(mine.Buyer)}\nНомер {PaperNumber(mine.Item)} · получено {MatchDate(mine.On)}\nЛичный чек {PaperNumber(mine.PersonalDebit)} · {Money(mine.Price)}");
+            if (job.Received==0)
+            {
+                var stage=job.Stop!=null ? BiographyText("Printing cancelled","Печать отменена") :
+                    job.Awaiting ? BiographyText($"Printer balance due {MatchDate(job.Deposit.Due)}",
+                        $"Срок доплаты за печать · {MatchDate(job.Deposit.Due)}") :
+                    BiographyText($"First delivery · {MatchDate(job.DeliveryOn(1))}",
+                        $"Первая выдача · {MatchDate(job.DeliveryOn(1))}");
+                return OrganizationName(job.Owner)+"   /   "+stage;
+            }
             return BiographyText($"From {OrganizationName(job.Owner)}\nNew · serial {PaperNumber(job.Lots[0].Items[0])}",
                 $"От группы {OrganizationName(job.Owner)}\nНовое изделие · номер {PaperNumber(job.Lots[0].Items[0])}");
         }
@@ -22,6 +31,9 @@ public partial class MainScene
         if (job.Sale is { } sale)
             custody += "\n" + BiographyText($"Transferred {OverviewDate(sale.On)} · {PaperNumber(sale.Item)} · {CharacterName(sale.Buyer)}",
                 $"Передано {OverviewDate(sale.On)} · {PaperNumber(sale.Item)} · {CharacterName(sale.Buyer)}");
+        if (job.Reservation is {Refund:null} && job.Received==0)
+            custody+="\n"+BiographyText("One paid preorder. Stopping print returns the member’s payment.",
+                "Один оплаченный предзаказ. При остановке печати участник получит деньги обратно.");
         if (job.Stall is { } listed)
             custody+="\n"+(job.Returned is { } end
                 ? BiographyText($"Shop · sold {end.Sold} / {listed.Quantity}",$"Лавка · продано {end.Sold} из {listed.Quantity}")

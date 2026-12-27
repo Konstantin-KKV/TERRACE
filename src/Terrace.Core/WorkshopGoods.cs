@@ -77,6 +77,10 @@ public sealed record GoodsProof(StandDesignId Design, int Revision, GoodsKind Ki
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public EventId? Imprint { get; init; }
     public const int TitleLimit = 28;
+    // The limit covers all cuts, lettering and colours of the same product and
+    // drawing revision. An adaptation or another operator cannot reopen it.
+    public bool SameEdition(GoodsProof other) =>
+        Design==other.Design && Revision==other.Revision && Kind==other.Kind;
 
     // Shirts can be cut individually but only six blanks fit the drying rack.
     // Vinyl sheets and badge press kits are supplied in threes.
@@ -156,7 +160,17 @@ public sealed record GoodsCancellation(DateOnly On, decimal Returned, Guid Credi
 /// can have exactly the same return but represent different commitments.</summary>
 public sealed record GoodsStopQuote(Guid Run, OrganizationId Owner, EventId Receipt, bool Awaiting,
     EventId? Settlement, int Quantity, int Received, int Deliveries, EventId? LastDelivery,
-    EventId? Sale, EventId? Deferred, decimal Refund);
+    EventId? Sale, EventId? Deferred, decimal Refund,EventId? MemberOrder=null);
+
+public sealed record MemberRefund(DateOnly On,Guid Credit,EventId Record);
+public sealed record MemberReservation(DateOnly On, CharacterId Buyer, decimal Price,
+    Guid Debit,EventId Record,MemberRefund? Refund=null)
+{
+    public const string Held="MemberPrintReserved",Reversed="MemberPrintReleased";
+    public const string Charge="Member preorder",Return="Preorder returned";
+    public Guid[] Links(GoodsRun job) => [Buyer.Value,job.Id,job.Receipt.Value,Debit];
+    public Guid[] ReturnLinks(GoodsRun job,Guid credit) => [..Links(job),Record.Value,credit];
+}
 
 public sealed record GoodsSale(DateOnly On, CharacterId Buyer, Guid Item, decimal Price,
     Guid PersonalDebit, Guid GroupCredit, EventId Record);
@@ -184,6 +198,10 @@ public sealed record GoodsRun(Guid Id, OrganizationId Owner, GoodsProof Proof, i
     [JsonIgnore] public int Received => Lots.Sum(l => l.Items.Count);
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public GoodsConsignment? Stall { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool Limited { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public MemberReservation? Reservation { get; init; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public GoodsReturn? Returned { get; init; }
     [JsonIgnore] public int SoldCount => (Sale==null?0:1)+(Returned?.Sold??0);
@@ -212,7 +230,7 @@ public sealed record GoodsRun(Guid Id, OrganizationId Owner, GoodsProof Proof, i
     [JsonIgnore] public decimal NetCost => Initial+(Deposit?.Paid?.Amount ?? 0)-(Stop?.Returned ?? 0);
     [JsonIgnore] public GoodsStopQuote? StopQuote => Open
         ? new(Id,Owner,Receipt,Awaiting,Deposit?.Paid?.Record,Quantity,Received,Lots.Count,
-            Lots.LastOrDefault()?.Record,Sale?.Record,Delay?.Record,Returnable)
+            Lots.LastOrDefault()?.Record,Sale?.Record,Delay?.Record,Returnable,Reservation?.Refund?.Record??Reservation?.Record)
         : null;
 
     // Keep the approved caption and dimensions bound to the private voucher. Avoid copying
@@ -224,6 +242,7 @@ public sealed record GoodsRun(Guid Id, OrganizationId Owner, GoodsProof Proof, i
             var p = Proof;
             var caption = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(p.Caption)));
             return FormattableString.Invariant($"Print/{Id:N}/{p.Design.Value:N}/{p.Revision}/{(int)p.Kind}/{p.Large}/{(int)p.Field}/{(int)p.Band}/{caption}/{Rate.Tariff}/{Quantity}")+
+                (Limited ? "/limited" : "") +
                 (Deposit==null ? "" : FormattableString.Invariant($"/hold/{Deposit.Due.DayNumber}")) +
                 (Tribute == null ? "" : $"/tribute/{Tribute.Seal:N}") +
                 (p.Imprint is { } mark ? $"/imprint/{mark.Value:N}" : "");

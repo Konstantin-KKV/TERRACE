@@ -124,6 +124,12 @@ public sealed partial class CampaignSimulator
     private IEnumerable<EventId> PersonalRecordIds(PersonalCareer career)
     {
         yield return career.StartedId;
+        foreach (var run in _world.GoodsRuns)
+            if (run.Reservation is { } held && held.Buyer==career.CharacterId)
+            {
+                yield return held.Record;
+                if (held.Refund is { } reversed) yield return reversed.Record;
+            }
         foreach (var portrait in career.Portraits??[]) yield return portrait.Entry(career).Id;
         if (career.National!=null) yield return career.National.Note;
         if (career.Origin != null) yield return career.Origin.Record;

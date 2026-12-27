@@ -67,6 +67,8 @@ public partial class MainScene
 
     private string GoodsBlock(GoodsLimit limit) => limit switch
     {
+        GoodsLimit.Edition => BiographyText("A limited issue must be the first and only run of this product and artwork revision.",
+            "Лимитированный тираж должен быть единственным для этого изделия и версии рисунка."),
         GoodsLimit.Tribute => BiographyText("Choose the edition actually displayed at this match.",
             "Выберите версию, которую действительно показали на матче."),
         GoodsLimit.Bench => BiographyText("Room preparation needs an active lease and must save at least one day.",
@@ -294,6 +296,12 @@ public partial class MainScene
         Action closeIdentity=null;
         var projects = Key(top,"projects",T("Drafts","Черновики"));
         var create = Key(top,"create",T("New run","Новый тираж"));
+        var limited=new CheckButton {Name="goods-limited",Text=T("Limited run","Без допечатки"),
+            TooltipText=T("Only one run of this product and drawing revision, even if stopped.",
+                "Один тираж изделия с этой версией рисунка, даже при отмене.")};
+        limited.AddThemeFontSizeOverride("font_size",19);
+        top.AddChild(limited);
+        var reprint=Key(top,"reprint",T("Reorder","Допечатать"));
         var stall=Key(top,"stall",T("Local shop","Лавка"));
         Action leaveShop=null;
         var orders = Key(top,"orders",T("Orders and stock","Заказы и склад"));
@@ -407,6 +415,8 @@ public partial class MainScene
         EventId? checkedTemplate = null;
         GoodsOffer checkedOrder = null;
         CounterOffer checkedSale = null;
+        MemberOrder prepay=null;
+        MemberReservation release=null;
         GoodsStopQuote checkedStop = null;
         bool drafting = selected == null && !personal && versions.Count != 0 && makers.Count != 0 && (jobs.Count == 0 || !jobs[0].Open);
         bool reviewing = false;
@@ -421,6 +431,13 @@ public partial class MainScene
             deposit.Disabled=locked;
             create.Visible = !personal && !drafting && versions.Count > 0 && makers.Count > 0 && !locked;
             identity.Visible = drafting && !locked;
+            prepay=null;
+            release=null;
+            limited.Visible=drafting;
+            limited.Disabled=locked;
+            reprint.Visible=!personal && !drafting && !locked && jobs.Count>0 && !jobs[0].Open &&
+                !Job().Limited && versions.Any(pair=>pair.Design.Id==Job().Proof.Design &&
+                    pair.Revision.Number==Job().Proof.Revision) && makers.Contains(Job().Proof.Maker);
             stall.Visible=!personal && !drafting && !locked && jobs.Count>0 && !Job().Open &&
                 Job().Received>=2 && (Job().Stall!=null || _simulator.IsPlayerControlled(Job().Owner));
             projects.Visible = drafting && !locked;
@@ -445,6 +462,8 @@ public partial class MainScene
             {
                 head.Text = locked ? T("SIGN OFF THE PRINT RUN","ПРОВЕРКА ПЕРЕД ПЕЧАТЬЮ") :
                     T("PROOF   /   SAVED ARTWORK","МАКЕТ   /   СОХРАНЁННЫЙ ЭСКИЗ");
+                if (limited.ButtonPressed)
+                    head.Text=T("ONE RUN   /   NO REPRINTS","ОДИН ТИРАЖ   /   БЕЗ ДОПЕЧАТКИ");
                 var (drawing, revision) = versions[artwork.Selected];
                 var type = (GoodsKind)kind.Selected;
                 large.SetItemText(0,type==GoodsKind.Shirt ? "M" : T("Standard","Стандарт"));
@@ -466,8 +485,8 @@ public partial class MainScene
                 commemorate.Visible=shown!=null;
                 if (shown==null) commemorate.SetPressedNoSignal(false);
                 var mark=commemorate.ButtonPressed;
-                var offer = _simulator.QuoteGoods(group.Id,image,count,tribute:mark);
-                if (offer.Rate!=null && _simulator.QuoteGoods(group.Id,image,count,finish:true,tribute:mark) is
+                var offer = _simulator.QuoteGoods(group.Id,image,count,tribute:mark,limited:limited.ButtonPressed);
+                if (offer.Rate!=null && _simulator.QuoteGoods(group.Id,image,count,finish:true,tribute:mark,limited:limited.ButtonPressed) is
                     { Bench:{ } room, Rate:{ } accelerated } faster)
                 {
                     finish.Visible=true;
@@ -497,7 +516,7 @@ public partial class MainScene
                     var due=MatchDate(_world.CurrentDate.AddDays(GoodsDeposit.Days));
                     deposit.Text=T($"Deposit {initial} · pay {rest} by {due}",$"Аванс {initial} · доплатить {rest} по {due}");
                     if (deposit.ButtonPressed)
-                        offer=_simulator.QuoteGoods(group.Id,image,count,finish.ButtonPressed,true,mark);
+                        offer=_simulator.QuoteGoods(group.Id,image,count,finish.ButtonPressed,true,mark,limited.ButtonPressed);
                 }
                 tribute=offer.Tribute;
                 checkedOrder = locked ? offer : null;
@@ -540,6 +559,7 @@ public partial class MainScene
                 rate = job.Rate;
                 head.Text = personal ? T("ONE COPY PER MEMBER","ОДИН ЭКЗЕМПЛЯР НА УЧАСТНИКА")
                     : T("LOCAL PRINTER   /   DELIVERY","МЕСТНАЯ ТИПОГРАФИЯ   /   ВЫДАЧА");
+                if (job.Limited) head.Text=T($"LIMITED RUN   /   {job.Quantity} COPIES",$"БЕЗ ДОПЕЧАТКИ   /   {job.Quantity} ШТ.");
                 items.Text = GoodsItems(job,personal);
                 origin.Visible = image.Issue != null || image.Fixture != null;
                 origin.Text = image.Issue != null ? T("Issue","Фанзин") : T("Match","Матч");
@@ -555,7 +575,38 @@ public partial class MainScene
                     review.Disabled = quote?.CashAfter < 0;
                     if (review.Disabled) status=TerraceDesign.Signal.Error;
                     else if (quote==null) status=TerraceDesign.Signal.Success;
-                    if (quote != null)
+                    if (job.Received==0 && _simulator.QuoteMemberOrder(job.Id) is { } preorder)
+                    {
+                        prepay=locked?preorder:null;
+                        review.Visible=!locked;
+                        review.Disabled=preorder.CashAfter<0;
+                        status=review.Disabled?TerraceDesign.Signal.Error:TerraceDesign.Signal.Pending;
+                        review.Text=T("Check preorder","Проверить предзаказ");
+                        details.Text=preorder.NeedsBalance
+                            ? T("The group still owes the printer. Your copy is refundable until delivery. If printing lapses the money returns automatically.",
+                                "Группе предстоит доплата. До выдачи можно вернуть деньги. При срыве печати возврат автоматический.")
+                            : T($"First copy due {MatchDate(preorder.Earliest)}. Cancel for a full refund before delivery.",
+                                $"Первый экземпляр к {MatchDate(preorder.Earliest)}. До выдачи деньги можно вернуть полностью.");
+                        summary.Text=review.Disabled?T("Insufficient savings","Не хватает личных средств"):
+                            T($"Pay {Money(preorder.Price)} · left {Money(preorder.CashAfter)}",
+                                $"К оплате {Money(preorder.Price)} · останется {Money(preorder.CashAfter)}");
+                        confirm.Text=T("Pay for first copy","Оплатить предзаказ");
+                    }
+                    else if (job.Received==0 && job.Reservation is {Refund:null} pending)
+                    {
+                        release=locked?pending:null;
+                        review.Visible=!locked;
+                        review.Text=T("Cancel preorder","Отменить предзаказ");
+                        details.Text=T("The first copy goes into your collection when delivered. No second charge.",
+                            "Первый экземпляр попадёт в коллекцию при выдаче. Повторной оплаты нет.");
+                        summary.Text=T($"Prepaid · {Money(pending.Price)}",$"Внесено · {Money(pending.Price)}");
+                        status=TerraceDesign.Signal.Pending;
+                        if (locked)
+                            details.Text=T("You will give up the first copy. You can buy at the counter after delivery if still eligible.",
+                                "Вы откажетесь от первого экземпляра. Участники смогут купить его после выдачи.");
+                        confirm.Text=T($"Return {Money(pending.Price)}",$"Вернуть {Money(pending.Price)}");
+                    }
+                    else if (quote != null)
                     {
                         var price = Money(quote.Price);
                         details.Text = T("One physical copy at material and labour cost. Your personal funds pay the group.",
@@ -566,7 +617,13 @@ public partial class MainScene
                     }
                     else
                     {
-                        if (job.Proof.Kind == GoodsKind.Scarf && job.Sale is { } sold &&
+                        if (job.Sale==null && job.Reservation is {Refund:{ } returned} cancelled)
+                        {
+                            details.Text=T($"Refunded {Money(cancelled.Price)} on {MatchDate(returned.On)}.",
+                                $"Возвращено {Money(cancelled.Price)} · {MatchDate(returned.On)}.");
+                            summary.Text=T("Preorder cancelled","Предзаказ отменён");
+                        }
+                        else if (job.Proof.Kind == GoodsKind.Scarf && job.Sale is { } sold &&
                             _world.Career is { } buyer && buyer.CharacterId==sold.Buyer)
                         {
                             int left=ScarfTrip.Condition(buyer,sold.Item);
@@ -576,7 +633,7 @@ public partial class MainScene
                         }
                         else details.Text = T("Original condition. The print and your receipt stay in this collection.",
                             "Состояние при выдаче. Вещь и чек останутся в личной коллекции.");
-                        summary.Text = T("In your collection","В вашей коллекции");
+                        if (job.Sale!=null) summary.Text = T("In your collection","В вашей коллекции");
                     }
                 }
                 else
@@ -656,15 +713,16 @@ public partial class MainScene
             mount.SetMeta("mm",new Vector2I(rate.WidthMm,rate.HeightMm));
             mount.QueueRedraw();
         }
-        void LoadTemplate(WorkshopEntry draft)
+        void LoadTemplate(WorkshopEntry draft) => SetProof(draft.Proof,draft.Quantity,draft);
+        void SetProof(GoodsProof p,int count,WorkshopEntry draft)
         {
+            limited.SetPressedNoSignal(false);
             commemorate.SetPressedNoSignal(false);
-            var p = draft.Proof;
             signature=p.Imprint;
             artwork.Select(versions.FindIndex(v => v.Design.Id == p.Design && v.Revision.Number == p.Revision));
             kind.Select((int)p.Kind);
             large.Select(p.Large ? 1 : 0);
-            quantity.Select(Array.IndexOf(quantities,draft.Quantity));
+            quantity.Select(Array.IndexOf(quantities,count));
             field.Select((int)p.Field);
             band.Select((int)p.Band);
             title.Text = p.Caption;
@@ -673,7 +731,7 @@ public partial class MainScene
             maker.Select(Math.Max(0,makers.IndexOf(p.Maker)));
             active = draft;
             baseline = p;
-            originalQuantity = draft.Quantity;
+            originalQuantity = count;
         }
         identity.Pressed += () =>
         {
@@ -747,6 +805,7 @@ public partial class MainScene
             var original=paper.GetParent<PanelContainer>();
             original.Hide();
             stall.Hide();
+            reprint.Hide();
             create.Hide();
             heading.Text=T("DISTRIBUTION","ПЕРЕДАЧА В ЛАВКУ");
             void Leave()
@@ -789,8 +848,21 @@ public partial class MainScene
         deposit.Toggled += _ => { agree.SetPressedNoSignal(false); Draw(false); };
         finish.Toggled += _ => { agree.SetPressedNoSignal(false); Draw(false); };
         agree.Toggled += _ => Draw(false);
+        limited.Toggled+=_=>{ agree.SetPressedNoSignal(false); Draw(false); };
+        reprint.Pressed+=()=>
+        {
+            var previous=Job();
+            drafting=true;
+            SetProof(previous.Proof,previous.Quantity,null);
+            agree.SetPressedNoSignal(false);
+            finish.SetPressedNoSignal(false);
+            deposit.SetPressedNoSignal(false);
+            commemorate.SetPressedNoSignal(previous.Tribute!=null);
+            Draw(false);
+            quantity.GrabFocus();
+        };
         index.ItemSelected += _ => Draw(false);
-        create.Pressed += () => { commemorate.SetPressedNoSignal(false); deposit.SetPressedNoSignal(false); finish.SetPressedNoSignal(false); drafting = true; agree.SetPressedNoSignal(false); Draw(false); artwork.GrabFocus(); };
+        create.Pressed += () => { limited.SetPressedNoSignal(false); commemorate.SetPressedNoSignal(false); deposit.SetPressedNoSignal(false); finish.SetPressedNoSignal(false); drafting = true; agree.SetPressedNoSignal(false); Draw(false); artwork.GrabFocus(); };
         orders.Pressed += () => { drafting = false; Draw(false); index.GrabFocus(); };
         review.Pressed += () => { Draw(true); back.GrabFocus(); };
         void BackToTerms()
@@ -809,6 +881,8 @@ public partial class MainScene
             try
             {
                 if (drafting) id = _simulator.CommissionGoods(checkedOrder,agree.ButtonPressed,checkedTemplate).Id;
+                else if (personal && prepay!=null) { _simulator.ReserveMemberCopy(prepay); id=prepay.Run; }
+                else if (personal && release!=null) { id=Job().Id; _simulator.CancelMemberCopy(id,release); }
                 else if (personal) { _simulator.BuyCounterCopy(checkedSale); id = checkedSale.Run; }
                 else if (settling) id = _simulator.SettleGoods(Job().Id,balance).Id;
                 else if (checkedStop != null && index.Selected >= 0 && index.Selected < jobs.Count &&

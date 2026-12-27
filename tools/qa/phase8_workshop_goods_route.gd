@@ -314,6 +314,89 @@ func local_shop(completed: Dictionary) -> void:
     print("GODOT LOCAL SHOP PASS ",root.size," ",local("EN","RU")," rental=",stock.Stall.Fee,
         " sold=",report.Sold," gross=",report.Gross," recall=",recall)
 
+func reload_customer()->bool:
+    if not await activate(button("Load","Загрузить")):return false
+    for i in 600:
+        await process_frame
+        if named("campaign-loading")==null:break
+    return need((named("campaign-status") as Label).text==local("Campaign loaded.","Кампания загружена."),
+        "Lost private member on reload")
+
+func member_order(base:Dictionary)->void:
+    var cancel:=OS.get_cmdline_user_args().has("--cancel")
+    var limited:=not OS.get_cmdline_user_args().has("--repeat")
+    if not await pick("kind",1) or not await pick("qty",1):return
+    if limited and not await tap_good("limited",true):return
+    if not await tap_good("private") or not await tap_good("review",true):return
+    if not await sheet_frame("01-run") or not await tap_good("commit") or not await tap_good("close"):return
+    var issued:=await snapshot()
+    var job:Dictionary=issued.GoodsRuns[0]
+    if not need(job.get("Limited",false)==limited and job.Quantity==3 and job.Lots.is_empty() and
+        issued.Transactions.size()==base.Transactions.size()+1,"Wrong order type"):return
+    if not await switch_member():return
+    for i in 6:await process_frame
+    if not await open_goods(true) or not await tap_good("review",true):return
+    if not await sheet_frame("02-check") or not await tap_good("commit",true):return
+    if not await sheet_frame("03-paid") or not await tap_good("close"):return
+    var held:=await snapshot()
+    var r:Dictionary=held.GoodsRuns[0].Reservation
+    var charges:Array=held.Transactions.filter(func(t):return t.Category=="Personal: Member preorder")
+    if not need(held.FormatVersion==194 and r.Price==4 and charges.size()==1 and charges[0].Id==r.Debit and
+        charges[0].Amount==-4 and held.GoodsRuns[0].Sale==null and held.GoodsRuns[0].Lots.is_empty() and
+        held.Transactions.filter(func(t):return t.Category=="Members counter").is_empty(),"Unfunded or premature sale"):return
+    if not await reload_customer() or not need(await snapshot()==held,"Prepayment changed during load"):return
+    if cancel:
+        if not await open_goods(true) or not await tap_good("review") or not await tap_good("commit",true):return
+        if not await sheet_frame("04-refund") or not await tap_good("close"):return
+    if not await use("campaign-advance-day"):return
+    var end:=await snapshot()
+    var current:Dictionary=end.GoodsRuns[0]
+    var sales:Array=end.Transactions.filter(func(t):return t.Category=="Members counter")
+    var refunds:Array=end.Transactions.filter(func(t):return t.Category=="Personal: Preorder returned")
+    if not need(current.Lots.size()==1 and current.Lots[0].Items.size()==3 and current.Proof==job.Proof and
+        end.Transactions.filter(func(t):return t.Category=="Personal: Member preorder")==charges,
+        "Wrong lot or repeated personal debit"):return
+    if cancel:
+        if not need(current.Sale==null and sales.is_empty() and refunds.size()==1 and refunds[0].Amount==4 and
+            current.Reservation.Refund.Credit==refunds[0].Id,"Cancelled order was delivered"):return
+    elif not need(sales.size()==1 and sales[0].Amount==4 and refunds.is_empty() and
+        current.Sale.PersonalDebit==r.Debit and current.Sale.Item==current.Lots[0].Items[0],
+        "First copy missing or repeated payment"):return
+    if not await reload_customer() or not need(await snapshot()==end,"Delivered copy changed during load"):return
+    if not await use("read-career-path"):return
+    var rows:=named("career-path-events") as ItemList
+    var sought:=gid(current.Reservation.Refund.Record if cancel else r.Record)
+    var selected:=-1
+    for i in rows.item_count:
+        if gid(rows.get_item_metadata(i))==sought:selected=i
+    if not need(selected>=0,"No readable personal order"):return
+    rows.select(selected)
+    rows.item_selected.emit(selected)
+    for i in 4:await process_frame
+    var link:=named("story-member-order")
+    if not need(link!=null,"Missing private source route"):return
+    if not await shot("04-diary",link) or not await use("story-member-order"):return
+    desk=current_scene.find_child("goods-desk",true,false) as Window
+    if not need(desk!=null and desk.visible,"Lost personal goods order"):return
+    if not await sheet_frame("05-member") or not await tap_good("close"):return
+    if not await use("campaign-career-mode") or not await use("nav-culture"):return
+    if not await verify_edition(end,3,0 if cancel else 1,"06-edition"):return
+    if not await open_goods() or not await tap_good("orders"):return
+    if not need(goods("reprint").visible!=limited,"Invalid permission for second run"):return
+    if limited:
+        if not await tap_good("create") or not await pick("kind",1) or not await pick("size",1):return
+        if not await tap_good("private") or not need((goods("review") as Button).disabled,"Reprinted via different size"):return
+        if not await sheet_frame("07-limit") or not await tap_good("close"):return
+    else:
+        if not await tap_good("reprint") or not need((goods("review") as Button).disabled,"Reused consent"):return
+        if not await tap_good("private") or not await tap_good("review") or not await sheet_frame("07-reprint"):return
+        if not await tap_good("commit") or not await tap_good("close"):return
+        var next:=await snapshot()
+        if not need(next.GoodsRuns.size()==2 and next.GoodsRuns[1].Proof==job.Proof and
+            next.GoodsRuns[1].Id!=job.Id and next.GoodsRuns[1].Lots.is_empty(),"Reorder changed prior serials"):return
+        if not await restore() or not need(await snapshot()==next,"Lost additional run"):return
+    print("GODOT MEMBER ORDER PASS ",root.size," ",local("EN","RU")," limited=",limited," refunded=",cancel)
+
 func exercise() -> void:
     if not await activate(button("New campaign","Новая кампания")):return
     if current_scene.find_child("nav-culture",true,false)==null:await scene_changed
@@ -340,6 +423,9 @@ func exercise() -> void:
     var proof := goods("sample")
     if not need(proof.get_meta("source")==gid(base.StandDesigns[0].Id) and proof.get_meta("revision")==1 and
         (goods("review") as Button).disabled,"Unapproved print allowed"):return
+    if OS.get_cmdline_user_args().has("--member-order"):
+        await member_order(base)
+        return
     for flag in ["--shirt","--sticker","--badge"]:
         if OS.get_cmdline_user_args().has(flag):
             await stock_order(base,flag)

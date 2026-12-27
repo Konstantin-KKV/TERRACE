@@ -220,7 +220,8 @@ public sealed partial class JsonCampaignStore
     internal const int PersonalNamesVersion = 191;
     internal const int StockRangeVersion = 192;
     internal const int ConsignmentVersion = 193;
-    public const int CurrentFormatVersion = ConsignmentVersion;
+    internal const int EditionTermsVersion = 194;
+    public const int CurrentFormatVersion = EditionTermsVersion;
 
     private static bool UsesTypefaces(WorldState world) => world.StandDesigns.Any(d =>
         d.Revisions.Any(r => r.Layers.Any(l => l.Typeface != StandTypeface.Campaign)));
@@ -237,6 +238,7 @@ public sealed partial class JsonCampaignStore
     // old saves use the lowest compatible schema until new evidence is recorded.
     private static int RequiredFormat(WorldState world)
     {
+        if (world.GoodsRuns.Exists(r=>r.Limited || r.Reservation!=null)) return EditionTermsVersion;
         if (world.GoodsRuns.Exists(r=>r.Stall!=null)) return ConsignmentVersion;
         if (world.GoodsRuns.Exists(r=>r.Proof.RequiresNewStockFormat()) ||
             world.WorkshopProjects.Exists(e=>e.Proof?.RequiresNewStockFormat()==true)) return StockRangeVersion;
@@ -915,6 +917,7 @@ public sealed partial class JsonCampaignStore
         RecordPhase("career");
         LoadRegionalEconomy(snapshot, world);
         ValidateConsignments(snapshot.FormatVersion,world);
+        ValidateMemberReservations(snapshot.FormatVersion,world);
         ValidateDepotPlacement(world,snapshot.FormatVersion);
         ValidateCivicSignals(world);
         ValidateFilm(world,snapshot.FormatVersion);

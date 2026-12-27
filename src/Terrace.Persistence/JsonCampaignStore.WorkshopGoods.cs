@@ -190,7 +190,9 @@ public sealed partial class JsonCampaignStore
                 run.Lots.Count == 0 || sale.Item != run.Lots[0].Items[0] ||
                 ordered && (!positions.TryGetValue(sale.Record,out int saleAt) || saleAt<=positions[run.Lots[0].Record]) || sale.On < run.Lots[0].On ||
                 sale.On < career.StartedOn || sale.On > world.CurrentDate || sale.Price != run.Rate.Unit ||
-                !Debit(sale.PersonalDebit, sale.On, wallet, -sale.Price, sale.Buyer.Value.ToString(), GoodsRun.Wallet) ||
+                (run.Reservation is {Refund:null} reserve
+                    ? sale.PersonalDebit!=reserve.Debit || sale.On!=run.Lots[0].On
+                    : !Debit(sale.PersonalDebit,sale.On,wallet,-sale.Price,sale.Buyer.Value.ToString(),GoodsRun.Wallet)) ||
                 !Debit(sale.GroupCredit, sale.On, GoodsRun.Income, sale.Price, run.Voucher, account) ||
                 !Entry(run.Owner, sale.Record, sale.On, GoodsRun.Sold, run.SaleLinks(sale))))
                 throw new InvalidDataException("Invalid owner transfer, personal debit or group receipt.");

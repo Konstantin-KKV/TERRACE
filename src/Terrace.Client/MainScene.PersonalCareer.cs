@@ -2779,6 +2779,8 @@ public partial class MainScene
             ShirtTransfer.Income => BiographyText("Shirt sold","Продажа футболки"),
             ShirtSlip.Payment => BiographyText("Shirt purchase","Покупка футболки"),
             ShirtSlip.Research => BiographyText("Kit register search","Поиск в реестре формы"),
+            MemberReservation.Charge=>BiographyText("Member preorder","Предзаказ атрибутики"),
+            MemberReservation.Return=>BiographyText("Preorder refund","Возврат предзаказа"),
             GoodsRun.Wallet => BiographyText("Club goods","Атрибутика группы"),
             ArtCommission.Fee => BiographyText("Design fee","Гонорар за эскиз"),
             "Starting savings" => BiographyText(label, "Начальные сбережения"),
