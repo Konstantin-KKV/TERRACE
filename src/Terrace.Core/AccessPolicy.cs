@@ -62,10 +62,16 @@ public static class AccessReview
         return (int)(((ulong)sample * (uint)range) >> 32);
     }
 
-    // Version 1 intentionally counts unmet demand, including capacity limits, separately from
-    // paid bookings with evidence of a specific ID shortfall. Spending is not a gate-revenue proxy.
-    public static AccessDecision Decide(int seed, CountryId country, DateOnly since, AccessScope prior, EventId priorId,
-        AccessInquiry hearing, AccessIndicators inputs, EventId decisionId, NationalInstitutionalProfile? context = null)
+    public sealed record Options(IReadOnlyList<(AccessRuling Ruling,AccessScope To,int Weight)> Choices,int Deferral)
+    {
+        public decimal Percent(params AccessRuling[] motions)=>
+            decimal.Round(100m*Choices.Where(c=>motions.Contains(c.Ruling)).Sum(c=>c.Weight)/Choices.Sum(c=>c.Weight),1);
+    }
+
+    // One calculation for the public estimate and the eventual seeded draw.
+    // The preview never draws an outcome or creates an evidence identifier.
+    public static Options Weigh(int seed,CountryId country,DateOnly since,AccessScope prior,AccessInquiry hearing,
+        AccessIndicators inputs,NationalInstitutionalProfile? context=null)
     {
         var date = hearing.DecisionOn;
         var days = date.DayNumber - since.DayNumber;
@@ -122,12 +128,23 @@ public static class AccessReview
                     ? AccessScope.Ground : AccessScope.DomesticLeague, 5 + relief / 3));
                 break;
         }
+        return new(choices,Math.Clamp(stable/5-voices-strain,0,55));
+    }
+
+    // Version 1 intentionally counts unmet demand, including capacity limits, separately from
+    // paid bookings with evidence of a specific ID shortfall. Spending is not a gate-revenue proxy.
+    public static AccessDecision Decide(int seed, CountryId country, DateOnly since, AccessScope prior, EventId priorId,
+        AccessInquiry hearing, AccessIndicators inputs, EventId decisionId, NationalInstitutionalProfile? context = null)
+    {
+        var date=hearing.DecisionOn;
+        var options=Weigh(seed,country,since,prior,hearing,inputs,context);
+        var choices=options.Choices;
         var pick = Draw(seed, country, date, 1, choices.Sum(c => c.Weight));
         var selected = choices.First(option => (pick -= option.Weight) < 0);
         // Competing business can keep ordinary cases off the agenda. A suspension always gets a prompt follow-up.
         var interval = hearing.Climate switch { AccessClimate.Deliberate => 1060, AccessClimate.Volatile => 180, _ => 450 };
         var delay = interval + Draw(seed, country, date, 2, interval * 2);
-        var skip = Math.Clamp(stable / 5 - voices - strain, 0, 55);
+        var skip=options.Deferral;
         var deferrals = 0;
         while (selected.To != AccessScope.Suspended && deferrals < 3 &&
                Draw(seed, country, date, 3 + deferrals, 100) < skip)

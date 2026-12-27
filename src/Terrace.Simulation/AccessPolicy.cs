@@ -13,6 +13,20 @@ public sealed partial class CampaignSimulator
     }
 
     /// <summary>A group may submit a specific paid shortfall once. Individual names remain private.</summary>
+    public sealed record ConsultationEstimate(AccessReview.Options Current,AccessReview.Options WithReport);
+
+    public ConsultationEstimate? PreviewAccessReport(OrganizationId id)
+    {
+        if(AccessEvidence(id)==null || DomesticInstitutionOf(id) is not {} policy) return null;
+        var hearing=policy.AccessReviews![^1];
+        var facts=_world.AccessFacts(policy,hearing);
+        var prior=_world.AccessOn(policy,hearing.DecisionOn);
+        var mandate=_world.CivicOn(policy.CountryId,hearing.OpenedOn);
+        AccessReview.Options Weight(AccessIndicators indicators)=>AccessReview.Weigh(_world.RandomSeed,policy.CountryId,
+            policy.TransferOn,prior,hearing,indicators,mandate);
+        return new(Weight(facts),Weight(facts with {Submissions=facts.Submissions+1}));
+    }
+
     public MatchdayPlan? AccessEvidence(OrganizationId id)
     {
         if (!IsPlayerControlled(id) || DomesticInstitutionOf(id) is not { } policy

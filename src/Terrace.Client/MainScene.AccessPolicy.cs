@@ -91,6 +91,7 @@ public partial class MainScene
             17, Burgundy);
         marker.Name = "access-inquiry";
         marker.SetMeta("source", hearing.Record.Value.ToString());
+        BuildAccessRegister(notice,policy);
         if (_world.CivicOn(policy.CountryId,hearing.OpenedOn) is { } report)
             SeasonLink(notice,BiographyText("Mandate at opening · ","Курс на момент открытия · ") + MatchDate(report.On),
                 "civic-hearing-source",() => SeeCivicPaper(report)).SetMeta("source",report.Record.Value.ToString());
@@ -105,6 +106,16 @@ public partial class MainScene
             }
             else if (_simulator.AccessEvidence(id) is { } evidence)
             {
+                if(_simulator.PreviewAccessReport(id) is {} comparison)
+                {
+                    decimal Chance(AccessReview.Options o)=>o.Percent(AccessRuling.Relax,AccessRuling.Repeal,AccessRuling.Suspend);
+                    var a=Chance(comparison.Current);
+                    var b=Chance(comparison.WithReport);
+                    OverviewLabel(notice,BiographyText(
+                        $"Easing, suspension or repeal · {a:0.0}% now, {b:0.0}% if filed. The estimate can change until the vote.",
+                        $"Смягчение, приостановка или отмена · сейчас {a:0.0}%, с ведомостью {b:0.0}%. До решения оценка может измениться."),
+                        17,Ink).Name="access-estimate";
+                }
                 var paid = MatchDate(evidence.Outcome.ResolvedOn) + "   ·   " + Money(evidence.Cost);
                 var submit = AddButton(notice, BiographyText("Submit paid match report · ", "Направить ведомость матча · ") + paid,
                     () => RunCultureAction(() =>

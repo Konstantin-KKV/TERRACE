@@ -22,15 +22,16 @@ public partial class MainScene
             var scope=required ? T("Fan ID required","Нужен Fan ID") : T("No Fan ID required","Fan ID больше не нужен");
             var link=SeasonLink(sheet,date+"   /   "+FixtureLabel(match),"gate-booking-"+name,()=>OpenMatchday(match.Id));
             link.AutowrapMode=TextServer.AutowrapMode.WordSmart;
-            var text=scope+"   ·   "+T($"from {effective}. Paid {paid}.",$"с {effective}. Оплачено {paid}.");
+            var text=scope+" "+T($"from {effective}. Paid {paid}. Eligible now · {change.Ready}.",
+                $"с {effective}. Оплачено {paid}. Сейчас могут пройти · {change.Ready}.");
             if(required && change.Missing>0)
-                text+=T($" Without ID among those available: {change.Missing}.",$" Среди готовых поехать без Fan ID — {change.Missing}.");
+                text+=T($" Still need ID · {change.Missing}.",$" Нужна регистрация · {change.Missing} чел.");
             if(change.Return is {CanCancel:true} refund)
             {
                 var quote=Money(refund.Refund);
                 text+=T($" Cancel today for {quote}.",$" При отмене сегодня вернётся {quote}.");
                 if(refund.Refund>0 && refund.HalfRefundUntil is {} until)
-                    text+=T(" Half back through "," Половина суммы по ")+MatchDate(until)+".";
+                    text+=T(" Half back through "," Возврат 50% по ")+MatchDate(until)+".";
             }
             var line=OverviewLabel(sheet,text,17,Ink);
             line.Name="gate-change-"+name;
