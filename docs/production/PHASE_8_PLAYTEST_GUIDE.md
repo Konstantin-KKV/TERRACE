@@ -1080,3 +1080,7 @@ Use the workshop to open the saved Landing drawing, review the proposal and ask 
 ### The stand after a match
 
 Read the current rule, opinions and display history in Council → Minutes. Compare an actual signed campaign with the programme after a rejected appeal, then check the neutral group. Open the dated exhibition source. Pay attention to who showed up and to existing trust between people who disagreed.
+
+### Two evenings, then a second vote
+
+Compare keeping the group dormant and supporting the pair under the same treasury. Open the previous meeting, reload and fund the next story evening. Return to the council after the review window opens. Check the original minute and the individual holdout before booking a group trip.

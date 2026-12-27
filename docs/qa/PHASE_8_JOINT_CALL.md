@@ -1,0 +1,10 @@
+# V327 · Two generations on the same motion
+
+P8-505. The fictional Berezina compact still records the original four voices. A returning founder and a recent adult entrant who joined the organization can offer a joint call after attending two separately completed story evenings. The earlier one must have council minutes within a year and the recruit must have arrived by then and within two years. No substitution for a holdout, an absent member, an active career holder, distrust or lack of quorum. The option only appears where adding the volunteer actually opens a trial. It still takes a separate subsequent paid gathering and a second decision to restore group orders. Other councils can use the same path.
+
+The evidence links the two signatories, the actual arrival, the first minute and the new meeting. Format 219 is needed only with a joint call. Old original registers still write at 120 when nothing else requires a later feature.
+
+- Charter 311, seed 99, real 2027 season intake, recruitment and two paid sessions. Ordinary motion stayed dormant at 1–1. Joint motion went to recovery at 2–1. Later call passed 4–1. The original opponent remained a member and stayed off the group trip. Earlier minutes survived reload.
+- The inactive-member test originally failed. The meeting now requires voters still eligible to take part. Keeping a record remains available. Negative trust, mismatched witnesses, wrong receipt, format, totals, dates and repeated actions covered. 425 simulation cases and 59 focused persistence cases passed after correction.
+- TERRACE_QA_JOINT_OUT exports a slot at the choice. Use phase8_joint_call_route.gd with --capacity and repeat with --ordinary. The first QA pass expected the home desk after in-place reload. The corrected route navigates back to it. Four native runs passed in studio739, Russian 1280×720 and English 1920×1080. Opened both prior and founding evidence and reloaded the new decision.
+- Limited to the existing fictional circuit compact. This does not imply any real-world organization holds the authored views.

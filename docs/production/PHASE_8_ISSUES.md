@@ -313,3 +313,4 @@ One fictional pilot has a fully signed cultural and civic print comparison. Othe
 - V324 · Address comparisons require both names. RU aliases cover four pilot towns, not arbitrary variants or historical boundaries.
 - V325 · Legacy weights cannot tell us whether someone wants to talk or how important a topic is. Missing answers stay missing.
 - V326 · Campaigning evidence currently uses the fictional ground board appeal. The same-club split, property and reunion requirements remain separate.
+- V327 · The joint proposal is a limited route for the fictional compact. It does not compel a personal endorsement or rewrite a founder.

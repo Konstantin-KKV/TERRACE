@@ -419,3 +419,4 @@ This history records exact implementation revisions in subsequent evidence commi
 | 9d735745 | [Former town](../qa/PHASE_8_FORMER_TOWN.md) | 425 simulation, 26 focused and 6 desktop routes |
 | cf10cf55 | [Civic profile](../qa/PHASE_8_CIVIC_PROFILE.md) | 425 simulation, 68 focused and 10 native routes |
 | 5fccf2c1 | [Stand record](../qa/PHASE_8_STAND_RECORD.md) | 425 simulation, 33 focused, 6 native. Prior be75a036 restore 2423 green. |
+| 1e0f3b11 | [Joint call](../qa/PHASE_8_JOINT_CALL.md) | 425 simulation, 59 focused, 4 desktop routes |

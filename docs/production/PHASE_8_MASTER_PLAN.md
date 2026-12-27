@@ -997,3 +997,5 @@ V324 · 498 ties an earlier place on a private page to a voluntary loyalty choic
 V325 · 481 shared live sources now drive introductions, consultations and motif votes. The hearing no longer falls back to a superseded declaration.
 
 V326 · 502 and 504 derive current practice from ratified terms and actual displays, preserve visible disagreement and change working trust in the crew.
+
+V327 · 505 a new member can help change an inherited stand decision. Keep the founding evidence, individual objections and follow-up vote.
