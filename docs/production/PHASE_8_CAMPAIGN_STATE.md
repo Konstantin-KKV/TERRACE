@@ -837,3 +837,7 @@ The registers have 169 implemented (104 scoped passes and 65 to recheck), 558 pa
 ## Through 08e4c63
 
 375 implemented (348 scoped passes and 27 to recheck), 414 partial and one blocked. Next inspect remaining fair, exchange and inheritance requirements 355 and 362.
+
+## Through 7fc74c5
+
+377 implemented (350 scoped passes and 27 to recheck), 412 partial and one blocked. Next expand supported careers from earned work, preserving the existing portfolio and private register.

@@ -796,3 +796,7 @@ Use a saved drawing. Open goods and choose a wall poster. Compare standard A3 an
 ### Verify collection custody
 
 Inspect a private ticket under My collection. Donate it to the museum, switch to the organization and open Objects and print stock in the register. Match the serial and fixture and verify that the donor no longer holds the ticket. Filter a completed poster batch, inspect the run and confirm that browsing leaves quantities and cash unchanged.
+
+### Follow the original programme
+
+Visit Passport → Programme fair after a match. Compare Wednesday and Saturday, cancel a purchase and check cash, then buy. Wait for another match and exchange the copy. Follow the receipt in My path and verify that the old copy is unavailable. In a separate career select Family after a family visit and a home match. Spend time with family four weeks later, accept the bequest and reopen it in My collection.

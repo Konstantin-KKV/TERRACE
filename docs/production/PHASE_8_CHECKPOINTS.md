@@ -348,3 +348,4 @@ This history records exact implementation revisions in subsequent evidence commi
 | e69097d | [Posters](../qa/PHASE_8_POSTERS.md) | 117 related and 22 focused, two poster and two jacket journeys |
 | 08e4c63 | [Collection index](../qa/PHASE_8_COLLECTION_INDEX.md) | 122 and 50 overlapping focused tests, four native runs |
 | V256 | [Museum wording](../qa/PHASE_8_COLLECTION_INDEX.md) | Two native print runs with inventory and museum accession checks |
+| 7fc74c5 | [Programme fair](../qa/PHASE_8_PROGRAMME_FAIR.md) | 115 focused checks, four native runs with reload |

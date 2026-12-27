@@ -855,3 +855,5 @@ V253 · 351, 359, 361 and 364 passed on the personal and organization paths. Pre
 V254 · 352 now includes physical posters. Keep the cross-collection register open.
 
 V255 · P8-352 now uses separate personal and group holdings with category filters, custody checks and direct links to the original records. Follow with P8-355 and P8-362.
+
+V257 · P8-355 and P8-362 passed in the pilot. Preserve the dealer and auction paths. Carry private evidence into the next personal-career milestones.
