@@ -905,3 +905,7 @@ The registers have 169 implemented (104 scoped passes and 65 to recheck), 558 pa
 ## Through b18fb09
 
 400 implemented (375 scoped passes and 25 to recheck), 389 partial and one blocked. Next bind international agreements, attendance and participant history to their own fixtures.
+
+## Through 7c29864
+
+401 implemented (376 scoped passes and 25 to recheck), 388 partial and one blocked. Next support cultural programmes tied to actual cross-border attendance, invitations and outcomes.

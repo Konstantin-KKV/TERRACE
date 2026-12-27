@@ -864,3 +864,7 @@ Use the co-op to print eight copies at 3. After the first sales, look for a same
 ### Compare an unbranded sample
 
 Open a new goods order. Toggle Plain sample, then return to the private proof. Edit the lettering and repeat. Compare size, shape and caption. Approval is still required to order the actual private proof.
+
+### Follow the exchange receipts
+
+Arrange a Breakwater visit in the expanded world. Compare the agreement with the rail booking. Attend or cancel, reload and open the two dated archive links from the exchange register. Switch to the other organisation to verify that its record does not reproduce the organiser’s private cash book.

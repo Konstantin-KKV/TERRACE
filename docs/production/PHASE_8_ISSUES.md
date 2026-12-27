@@ -259,3 +259,4 @@ One fictional pilot has a fully signed cultural and civic print comparison. Othe
 - 393 · Signed transfer of remaining stock and dated payment to a successor still open. Balance evidence covers the tested pilot careers.
 - 393 · Succession is scoped to the paid business term. Long-lived NPC owners beyond this term remain an expansion opportunity.
 - The product-template fallback is verified. Broader commercial asset clearance remains external and unverified.
+- 395–399/403 · Fixture exchanges alone do not satisfy every cultural activity, selection and follow-up requirement.

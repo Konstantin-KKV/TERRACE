@@ -889,3 +889,5 @@ V270 · 381–383/392. Extend existing personal press and preserve prior commiss
 V271 · 393. Close, relocate, or transfer an active stall with a final dated settlement.
 
 V272 · 394. Only the cut and size enter the code-only sample. Private proofs retain local status.
+
+V273 · 397. Existing international programme register and budgets reconciled against actual attendance and history.
