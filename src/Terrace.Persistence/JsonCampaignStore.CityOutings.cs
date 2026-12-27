@@ -9,7 +9,7 @@ public sealed partial class JsonCampaignStore
     {
         var entries=world.History.Where(h=>h.Type is CityOuting.Notice or CityOuting.Held or CityOuting.Lapsed or ResidentShift.Type).ToList();
         var worked=entries.Any(h=>h.Type==ResidentShift.Type);
-        if(version==ShiftVersion && !worked || version<ShiftVersion && worked)
+        if(version==ShiftVersion && !worked)
             throw new InvalidDataException("Resident shifts and format disagree.");
         if(entries.Count==0) return;
         var stamps=world.PassportStamps.ToLookup(s=>(s.CharacterId,s.FixtureId));

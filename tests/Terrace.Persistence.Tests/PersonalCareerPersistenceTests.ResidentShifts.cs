@@ -75,7 +75,16 @@ public sealed partial class PersonalCareerPersistenceTests
             Reject((_,_,e)=>e["Description"]="10.00/10.50/8.30");
             Reject((_,_,e)=>e["RelatedEntityIds"]![2]=Guid.Empty);
             Reject((_,_,e)=>e["RestrictedTo"]=null);
-            Reject((root,_,_)=>root["FormatVersion"]=210);
+            Reject((_,rows,e)=>rows.Add(e.DeepClone()));
+            var interim=JsonNode.Parse(original)!.AsObject();
+            Assert.True(interim["FormatVersion"]!.GetValue<int>()<211);
+            interim["FormatVersion"]=211;
+            File.WriteAllText(path,interim.ToJsonString());
+            var upgraded=store.Load(path);
+            store.Save(upgraded,path);
+            Assert.Equal(JsonNode.Parse(original)!["FormatVersion"]!.GetValue<int>(),
+                JsonNode.Parse(File.ReadAllText(path))!["FormatVersion"]!.GetValue<int>());
+            Assert.Equal(shifts.Select(h=>h.Id),upgraded.History.Where(h=>h.Type==ResidentShift.Type).Select(h=>h.Id));
         });
         var later=CoastsLoad(w);
         var next=CampaignSimulator.ForLivePilot(later);
