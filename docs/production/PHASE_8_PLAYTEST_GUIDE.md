@@ -808,3 +808,7 @@ Buy a programme before a trip. On the away match date inspect the copy. A gift m
 ### Meet someone through your work
 
 On two different days volunteer or collect programmes from two fixtures. In My path, try a suggestion and record it only if you like it. On a later free day choose a local contact and spend two hours together. Open the meeting in the record and follow both source dates. Save, load and choose a different ambition. Earlier work should still be there.
+
+### Choose what appears in the membership book
+
+Record two languages, complete a volunteer shift, open Profile → Visibility, then choose just one language and the volunteering field. Apply changes and save. Load, compare with My views, clear the two choices, apply and save again. Check both private languages and the original shift are still available after loading.

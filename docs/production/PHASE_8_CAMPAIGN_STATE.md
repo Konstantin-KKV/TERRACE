@@ -849,3 +849,7 @@ The registers have 169 implemented (104 scoped passes and 65 to recheck), 558 pa
 ## Through 8ccd046
 
 380 implemented (353 scoped passes and 27 to recheck), 409 partial and one blocked. Next inspect individual biography and privacy milestones.
+
+## Through 8978d6a
+
+381 implemented (354 scoped passes and 27 to recheck), 408 partial and one blocked. Continue the private chronology and cross-role identity checks.

@@ -351,3 +351,4 @@ This history records exact implementation revisions in subsequent evidence commi
 | 7fc74c5 | [Programme fair](../qa/PHASE_8_PROGRAMME_FAIR.md) | 115 focused checks, four native runs with reload |
 | ab56810 | [Travel and allegiance](../qa/PHASE_8_FAIR_MOBILITY.md) | 120 targeted tests, four native runs |
 | 8ccd046 | [Interest sessions](../qa/PHASE_8_INTERESTS.md) | 25 targeted tests, eight bilingual native routes |
+| 8978d6a | [Selective disclosure](../qa/PHASE_8_SHARING.md) | 152 focused cases and four native routes. Prior V258 career suite 916 passed |
