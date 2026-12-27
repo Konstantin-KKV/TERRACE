@@ -250,7 +250,7 @@ public partial class MainScene
         const int limit = SupporterIdentity.MaximumEntries * (SupporterIdentity.MaximumTerm + 2);
         var citizenships = Entry("career-citizenships", BiographyText("Citizenships", "Гражданства"),
             current is null ? "" : string.Join("; ", current.Citizenships), limit);
-        // An explicitly entered citizenship is private. Other biography fields,
+        // Citizenship stays private until individually shared. Other biography fields,
         // birthplace, language, club and campaign location do not fill it in.
         bool ibai=_world.CircuitOrigin?.Key==SymbolRegistry.Ibai;
         if((ibai || _world.CircuitOrigin?.Key==StandCompact.Circuit) &&

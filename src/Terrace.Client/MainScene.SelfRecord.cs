@@ -113,13 +113,14 @@ public partial class MainScene
     {
         var visible = _simulator.IntroductionOf(id);
         var lines = new List<string>();
+        if (visible.Citizenships.Count>0) lines.Add(BiographyText("Citizenships · ","Гражданства · ")+string.Join(", ",visible.Citizenships));
         if (visible.Languages.Count>0) lines.Add(BiographyText("Languages · ","Языки · ")+string.Join(", ",visible.Languages));
         if (visible.Interests.Count>0) lines.Add(BiographyText("Interests · ","Интересы · ")+string.Join(", ",visible.Interests.Select(InterestLabel)));
         if (visible.Region.Length>0) lines.Add(visible.Region);
         if (visible.Belonging != LocalIdentity.Unspecified) lines.Add(Places()[(int)visible.Belonging]);
         if (visible.Cultures.Count!=0) lines.Add(string.Join(", ",NeighbourhoodVoices.Public(_world,id)==null
             ? visible.Cultures : visible.Cultures.Select(LocalCulture)));
-        if (visible.Cultures.Count!=0 && NeighbourhoodVoices.Public(_world,id)!=null)
+        if (visible.Cultures.Count!=0)
             lines[^1]=BiographyText("Culture · ","Культура · ")+lines[^1];
         if (NeighbourhoodVoices.Public(_world,id)?.NationalIdentity is { } nation)
         {
@@ -378,7 +379,9 @@ public partial class MainScene
             button.ButtonPressed = yes;
             button.Name = "self-share-"+key;
             button.AutowrapMode = TextServer.AutowrapMode.WordSmart;
-            void Label(bool open) => button.Text = text+" · "+(open ? T("Public","Открыто") : T("Private","Для себя"));
+            void Label(bool open) => button.Text = !open && key=="culture" && career.Sharing?.Cultures!=null
+                ? T("Selected cultures only","Только выбранные культуры")
+                : text+" · "+(open ? T("Public","Открыто") : T("Private","Для себя"));
             button.Toggled += Label;
             Label(yes);
             return button;
@@ -409,7 +412,11 @@ public partial class MainScene
         var nation = Entry(left,"nation",card.Nationality,T("National identity","Национальная идентичность"));
         var ethnicity = Entry(left,"ethnicity",card.Ethnicity,T("Ethnic identity","Этническая идентичность"));
         var cultures = Entry(left,"culture",string.Join("; ",card.Cultures),T("Cultures · use semicolons","Культуры · через точку с запятой"),496);
-        var exposeCultures = Share(left,"culture",T("Cultures","Культуры"),card.ShareCultures);
+        var exposeCultures = Share(left,"culture",T("All cultures","Все культуры"),card.ShareCultures);
+        // A newly typed word must not inherit a previous blanket grant.
+        cultures.TextChanged += _ => exposeCultures.ButtonPressed=false;
+        if (career.Sharing?.Cultures is { } known)
+            OverviewLabel(left,T("Selected under Visibility · ","Открыты в разделе «Видимость» · ")+string.Join(", ",known),17,Ink);
         var region = Entry(centre,"region",card.Region,T("Place I identify with","Близкое мне место"));
         var local = Choice(centre,"home",(int)card.Belonging,T("Strongest attachment","Самая тесная связь"),Places());
         var exposePlace = Share(centre,"place",T("Place and attachment","Место и связь"),card.SharePlace);
@@ -419,8 +426,8 @@ public partial class MainScene
         var faith = Entry(right,"faith",card.Affiliation,T("Religious affiliation","Вероисповедание"));
         var tradition = Entry(right,"tradition",card.Tradition,T("Family tradition","Семейная традиция"));
         var practice = Entry(right,"practice",card.Practice,T("Personal observance","Личная практика"));
-        OverviewLabel(right,T("Only fields marked Public appear in the membership book. Faith, origins and citizenship stay private.",
-            "В списке участников видны только открытые строки. Вера, происхождение и гражданство остаются личными."),18,MutedInk);
+        OverviewLabel(right,T("Choose individual cultures and citizenships under Visibility. Faith and ancestry remain private.",
+            "Отдельные культуры и гражданства можно открыть в разделе «Видимость». Вера и происхождение остаются личными."),18,MutedInk);
         var help=T("A description changes neither your address nor your vote.",
             "Эти сведения не меняют адрес и не определяют ваш голос.");
         Label notice=null;

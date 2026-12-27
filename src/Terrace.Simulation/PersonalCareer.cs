@@ -53,7 +53,7 @@ public sealed partial class CampaignSimulator
         var career = ActiveCareer();
         if (identity is not null && !identity.IsValid())
             throw new InvalidOperationException("The personal profile contains empty, repeated or overlong entries.");
-        career.Sharing=career.Sharing?.RetainLanguages(identity);
+        career.Sharing=career.Sharing?.Retain(identity,career.CurrentDescription);
         career.Identity = identity is null ? null : new SupporterIdentity(identity.Citizenships.ToArray(),
             identity.Ancestries.ToArray(), identity.Languages.ToArray(), identity.Appearance);
     }

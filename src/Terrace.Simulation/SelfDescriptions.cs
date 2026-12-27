@@ -7,6 +7,7 @@ namespace Terrace.Simulation;
 public sealed record PublicIntroduction(string Region, LocalIdentity Belonging, IReadOnlyList<string> Cultures,
     PoliticalLife Politics, IReadOnlyList<(CivicTopic Topic, int Direction)> Views)
 {
+    public IReadOnlyList<string> Citizenships {get;init;}=[];
     public IReadOnlyList<string> Languages {get;init;}=[];
     public IReadOnlyList<CareerAim> Interests {get;init;}=[];
 }
@@ -37,8 +38,9 @@ public sealed partial class CampaignSimulator
         }
         var sharing=career?.Sharing;
         return new(card.SharePlace ? card.Region : "",card.SharePlace ? card.Belonging : LocalIdentity.Unspecified,
-            card.ShareCultures ? card.Cultures.ToArray() : [],card.SharePolitics ? card.Politics : PoliticalLife.Unspecified,positions)
+            card.ShareCultures ? card.Cultures.ToArray() : sharing?.Cultures?.ToArray()??[],card.SharePolitics ? card.Politics : PoliticalLife.Unspecified,positions)
         {
+            Citizenships=sharing?.Citizenships?.ToArray()??[],
             Languages=sharing?.Languages.ToArray()??[],
             Interests=sharing?.Interests.ToArray()??[]
         };
@@ -48,8 +50,26 @@ public sealed partial class CampaignSimulator
     {
         var career=ActiveCareer();
         if (selection!=null && !selection.ValidFor(career))
-            throw new InvalidOperationException("Choose only listed languages and interests with completed work.");
-        career.Sharing=selection==null ? null : new(selection.Languages.ToArray(),selection.Interests.ToArray());
+            throw new InvalidOperationException("Only current particulars and demonstrated interests may be shared.");
+        career.Sharing=selection?.Retain(career.Identity,career.CurrentDescription);
+    }
+
+    // Only the book editor replaces the legacy whole-list grant. A change to
+    // languages alone must never silently open or close an existing category.
+    public void SetBookVisibility(ProfileSharing? selection)
+    {
+        var career=ActiveCareer();
+        var card=career.CurrentDescription;
+        if (selection!=null && !selection.ValidFor(career,replacingAll:true))
+            throw new InvalidOperationException("Unknown profile item.");
+        if (card.ShareCultures)
+        {
+            if (selection?.Cultures?.Length==card.Cultures.Length)
+                selection=selection.Languages.Length+selection.Interests.Length==0 && selection.Citizenships==null
+                    ? null : selection with { Cultures=null };
+            else DescribeSelf(card with { ShareCultures=false });
+        }
+        SetProfileSharing(selection);
     }
 
     public void DescribeSelf(SelfDescription card)
@@ -59,6 +79,7 @@ public sealed partial class CampaignSimulator
             throw new InvalidOperationException("The self-description is invalid or unchanged.");
         RecordDescription(career,new(career.Descriptions?.Count ?? 0,_world.CurrentDate,
             card with { Cultures=card.Cultures.ToArray(),PreviousHomes=card.PreviousHomes?.ToArray() },null));
+        career.Sharing=career.Sharing?.Retain(career.Identity,card);
     }
 
     public void ReflectOn(Conviction view)

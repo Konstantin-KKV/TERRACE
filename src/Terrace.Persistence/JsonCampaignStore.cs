@@ -241,7 +241,8 @@ public sealed partial class JsonCampaignStore
     // just like city notices. Other features still select the writer version.
     internal const int ShiftVersion = 211;
     internal const int GateRefitVersion = 212;
-    public const int CurrentFormatVersion = GateRefitVersion;
+    internal const int AffiliationSharingVersion = 213;
+    public const int CurrentFormatVersion = AffiliationSharingVersion;
 
     private static bool UsesTypefaces(WorldState world) => world.StandDesigns.Any(d =>
         d.Revisions.Any(r => r.Layers.Any(l => l.Typeface != StandTypeface.Campaign)));
@@ -258,6 +259,7 @@ public sealed partial class JsonCampaignStore
     // old saves use the lowest compatible schema until new evidence is recorded.
     private static int RequiredFormat(WorldState world)
     {
+        if (world.Career?.Sharing?.HasAffiliations==true) return AffiliationSharingVersion;
         if (world.OldEnd?.Refit!=null) return GateRefitVersion;
         if (world.Career?.Commitments.Any(a=>a.Lead!=null)==true) return IntroductionVersion;
         if (world.Career?.Postings?.Any(a=>a.Work!=null)==true) return EarnedPostingVersion;
@@ -997,10 +999,13 @@ public sealed partial class JsonCampaignStore
         ValidateProgrammes(world, snapshot.FormatVersion);
         ValidateInterestSessions(world, snapshot.FormatVersion);
         ValidateCareerPortraits(world,snapshot.FormatVersion);
+        if (world.Career?.Sharing?.HasAffiliations==true
+            ? snapshot.FormatVersion<AffiliationSharingVersion : snapshot.FormatVersion==AffiliationSharingVersion)
+            throw new InvalidDataException("Profile visibility version mismatch.");
         if (world.Career?.Sharing is { } sharing
             ? snapshot.FormatVersion<SharingVersion || !sharing.ValidFor(world.Career)
             : snapshot.FormatVersion==SharingVersion)
-            throw new InvalidDataException("A profile disclosure needs explicit, current language or work entries.");
+            throw new InvalidDataException("A profile disclosure needs explicit, current particulars or work entries.");
         ValidateGroundTransfer(world,snapshot.FormatVersion);
         ValidateGateRefit(world,snapshot.FormatVersion);
         ValidateSeasonAlbums(world);
