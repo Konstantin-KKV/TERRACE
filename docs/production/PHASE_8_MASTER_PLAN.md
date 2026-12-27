@@ -981,3 +981,5 @@ V316 · 472 completes the local authoring path with bilingual newspaper titles a
 V317 · 475 links the existing economy control to independent population, booking and gathering settings. P8-471 through 480 are covered within the local editor contract.
 
 V318 · P8-483 covers separate current citizenship and cultural permissions. Couple dated records to the private biography only.
+
+V319 · P8-482, 493. Use event order for earlier beliefs and effective facts. Keep current book permissions separate from the private biography.

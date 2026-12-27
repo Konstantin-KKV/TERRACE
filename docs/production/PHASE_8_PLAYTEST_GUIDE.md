@@ -1048,3 +1048,7 @@ Test identical starts with intake and automatic bookings on and off. Compare 202
 ### Choosing what the group can read
 
 Enter two citizenships in Profile and signature and two cultures in In my own words. Open Visibility, mark one of each and apply. Save and reload, compare My views with the book, revoke both, save and reload again. All original terms should remain editable in private.
+
+### Profile at the time
+
+Save personal particulars, start their history and enter a public view. Replace the citizenships and make the view private. Reload and select earlier and later records in My path → Biography. The earlier page should retain its original list and open view. Pause, edit and restart. During the gap there is no dated citizenship claim.

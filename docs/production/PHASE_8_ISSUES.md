@@ -305,3 +305,4 @@ One fictional pilot has a fully signed cultural and civic print comparison. Othe
 - V316 · The first local paper follows the founding editor. It has no fabricated interview text or inferred members.
 - V317 · Cadence governs proposals. A permitted date still depends on financial and staffing eligibility. The switch for automatic bookings applies only to routine NPC match plans.
 - V318 · Earlier blanket permissions remain a supported legacy form. Current grants are separate from testimony, history and private political preferences.
+- V319 · Date of first filing is the earliest evidence, not proof of when a person acquired legal status. A pause preserves earlier private entries. No historical guesses are made.
