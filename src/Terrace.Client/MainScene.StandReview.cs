@@ -101,7 +101,10 @@ public partial class MainScene
         stage.CustomMinimumSize = Vector2.Zero;
         stage.Reparent(mask,false);
         var status = Columns(body,14);
-        var header = BoldLabel(status,Occasion(sequence.Pressure),18,TerraceDesign.Focus);
+        var occasion = LeagueCalendar.IsTurnaFinal(game) && sequence.Pressure == FixturePressure.Promotion
+            ? BiographyText("PROMOTION FINAL", "ФИНАЛ ЗА ВЫХОД В ЛИГУ") : Occasion(sequence.Pressure);
+        var header = BoldLabel(status,occasion,18,TerraceDesign.Focus);
+        header.Name = "review-occasion";
         header.AutowrapMode = TextServer.AutowrapMode.Off;
         var mark = order?.Design is { } print ? $"r{print.Revision}   /   " : "";
         var attendance = played ? sequence.Gate?.Group is { } group

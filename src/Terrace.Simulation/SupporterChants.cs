@@ -141,9 +141,7 @@ public sealed partial class CampaignSimulator
             var voices = attendance.Outcome!.Attendees.ToArray();
             var performance = voices.Length == 0 ? ChantPerformance.NotPerformed
                 : voices.Length < plan.RequiredVoices ? ChantPerformance.Fragmented : ChantPerformance.Coordinated;
-            var score = fixture.Result!.Value;
-            var scoreDifference = attendance.Venue == MatchdayVenue.Home
-                ? score.HomeGoals - score.AwayGoals : score.AwayGoals - score.HomeGoals;
+            var scoreDifference = _world.ScoreForSupporters(organization.ClubId, fixture)!.Value.Margin;
             var intensity = performance == ChantPerformance.NotPerformed ? 0 : Math.Clamp(
                 20 + 5 * Math.Min(voices.Length, 12) + (performance == ChantPerformance.Coordinated ? 20 : 0)
                 + Math.Sign(scoreDifference) * 8 + (attendance.Venue == MatchdayVenue.Home ? 6 : 0)

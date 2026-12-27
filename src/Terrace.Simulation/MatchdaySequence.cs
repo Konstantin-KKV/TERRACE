@@ -29,6 +29,7 @@ public readonly record struct StandGate(int? Group,int Independent,int Unused,in
 public sealed record MatchdaySequence(FixturePressure Pressure, bool Away, int OurGoals, int TheirGoals,
     StandTradition Tradition, float PublicStudy, IReadOnlyList<StandBeat> Beats)
 {
+    public bool? WonShootout { get; init; }
     public StandGate? Gate { get; init; }
     public StandConditions Conditions { get; init; }
     public EventId? ResultRecord { get; init; }
@@ -179,14 +180,19 @@ public sealed partial class CampaignSimulator
         var away = venue == MatchdayVenue.Away;
         var display = ChoreographyFor(id, match);
         var pressure = PressureFor(group, fixture, display);
+        // A neutral promotion final has no regular-season table row. Preserve
+        // the booking policy but let both ends recognise what is at stake.
+        if (LeagueCalendar.IsTurnaFinal(fixture) && pressure != FixturePressure.Boycott)
+            pressure = FixturePressure.Promotion;
         var style = StandTradition.For(_world, fixture);
         var turnout = MatchdayPlanFor(id, match)?.Outcome;
         var chant = ChantsOf(id).FirstOrDefault(c => c.FixtureId == match)?.Outcome;
         var conditions = StandConditions.For(_world, fixture);
         var scored = fixture.Result;
         var source = scored is null ? null : ResultSource(fixture);
-        var our = (away ? scored?.AwayGoals : scored?.HomeGoals) ?? 0;
-        var their = (away ? scored?.HomeGoals : scored?.AwayGoals) ?? 0;
+        var score = _world.ScoreForSupporters(group.ClubId, fixture);
+        var our = score?.For ?? 0;
+        var their = score?.Against ?? 0;
         var effort = display?.Outcome?.Participants ?? 0;
         var attendance = turnout?.Attendance ?? effort;
         var gate=ObservedGate(id,fixture,venue,turnout);
@@ -239,12 +245,13 @@ public sealed partial class CampaignSimulator
             if (our > 0) Beat(StandMoment.OurGoals, 8, 1.8f, 3.7f, cloth);
             if (their > 0) Beat(StandMoment.TheirGoals, 6, .54f, 3);
             Beat(StandMoment.Whistle, 9, 1.2f, 2.5f);
-            Beat(StandMoment.Response, our > their ? 8 : our == their ? 3 : 6,
-                our > their ? 1.4f : our == their ? .86f : .52f, 4, our >= their ? cloth : StandLayers.None);
+            int margin = score!.Value.Margin;
+            Beat(StandMoment.Response, margin > 0 ? 8 : margin == 0 ? 3 : 6,
+                margin > 0 ? 1.4f : margin == 0 ? .86f : .52f, 4, margin >= 0 ? cloth : StandLayers.None);
         }
         return new(pressure, away, our, their, style, fraction, beats)
         {
-            Gate = gate, Conditions = conditions,
+            Gate = gate, Conditions = conditions, WonShootout = score?.WonShootout,
             ResultRecord = source != null && IsHistoryVisibleTo(source, id) ? source.Id : null
         };
     }

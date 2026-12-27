@@ -76,6 +76,8 @@ public partial class MainScene
         StandMoment.OurGoals => BiographyText($"Our goals · {sequence.OurGoals}", $"Наши голы · {sequence.OurGoals}"),
         StandMoment.TheirGoals => BiographyText($"Conceded · {sequence.TheirGoals}", $"Пропущено · {sequence.TheirGoals}"),
         StandMoment.Whistle => BiographyText("Final whistle", "Финальный свисток"),
+        _ when sequence.WonShootout == true => BiographyText("Won on penalties", "Победа по пенальти"),
+        _ when sequence.WonShootout == false => BiographyText("Lost on penalties", "Поражение по пенальти"),
         _ when sequence.OurGoals > sequence.TheirGoals => BiographyText("Victory", "Победа"),
         _ when sequence.OurGoals < sequence.TheirGoals => BiographyText("Defeat", "Поражение"),
         _ => BiographyText("Draw", "Ничья")
