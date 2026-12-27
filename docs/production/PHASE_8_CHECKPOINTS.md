@@ -391,3 +391,4 @@ This history records exact implementation revisions in subsequent evidence commi
 | 8739ef4 | [Introductions](../qa/PHASE_8_INTRODUCTIONS.md) | 123 focused and four paired native paths |
 | f3fbc45 | [Work and outings](../qa/PHASE_8_RESIDENT_SHIFTS.md) | 19 focused checks, four native runs, ten horizon saves |
 | 00163d8 / f9d86b5 | [Resident profile](../qa/PHASE_8_RESIDENT_PROFILE.md) | 80 and 37 checks, eight native routes and profile pairs |
+| a84f4d4 | [Retirement ballot](../qa/PHASE_8_VACANCY_BALLOTS.md) | 424 simulation, 69 targeted, 66 life-course checks, 16 native runs, 10 horizon saves |

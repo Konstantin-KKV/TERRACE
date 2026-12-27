@@ -1,0 +1,17 @@
+# V299 · Who takes over
+
+An autonomous scheduled retirement still vacates the office through the original membership change, retirement and vacancy event. With two or more prepared successors, the vacancy effect uses the existing political context, electorate, vote and conclusion, including authority, dissent, memories and confidence. One prepared person retains the original event route. The player's own resignation, their right to decline office and an existing challenge or dispute take precedence.
+
+Up to three candidates come from the normal succession order. They must be active members or organizers, 18 to 64, eligible for this group, able to serve and available. Court and section duties, a prior personal commitment and an invitation for the meeting day constrain the shortlist. A senior member still steps back as a veteran. The opening points to the retiring person’s record and a group-only receipt binds the short list, votes, charter, dated conclusion and appointment. Reopening older ordinary votes needs no conversion. The group register shows the former leader, number of candidates, date and tally with ties and weighted votes distinguished.
+
+## Paired decisions and continuity
+
+- On 10 July 2027 the controlled Railway Terrace case has one outgoing leader and two candidates. In the democratic run Elena won 4 of 5. In the paired run only two people’s directed opinions of the candidates were changed. Nikita won 4 of 5. Pavel also changed his vote under the existing authority calculation. Dmitri joined by the regular simulation before polling. Changing a winner in the fixture was never required.
+- The council seats split 1–1 and the existing tie-break applied. The three senior voters in the single-leader vacancy gave Elena 69 of 91 weighted votes. Both outcomes survived the next day and reload.
+- The first implementation bypassed the ordinary vacancy event. LeadershipMandateTests caught this. The ballot is now held during that event. A first test fixture assumed four voting members. It was corrected after confirming an additional member on polling day.
+- 424 simulation checks, 69 focused persistence checks in vacancy667 and 66 overlapping life-course checks in life667. The paired checks reject missing, exposed or substituted candidates and edited ballot weights. Native studio667 passed eight cases including both languages, an additional day and reload. studio668 passed retirement, declining office, temporary work in Moscow and avoiding the move via shared transport in both languages.
+- Run tools/qa/check_retirement_ballots.py on the passive 50-year careers social665x2026 and social665x99. All ten snapshots kept earlier history. Each campaign had four dated retirements with one successor each, three contested. Neither had a retirement in years 1–25. The two late campaigns do not cover every possible charter or timeline.
+
+## Earlier correction confirmed
+
+The wider V297 run finished with 33 format failures among 1,086 tests. All 33 failed cases then passed on their own in fixed33. The clean restore of b519b08 passed 424 simulation and 1,909 persistence tests without failures or skips. Git objects, bundle, gallery and checksums verified. The mac.gb4Mxi export ran save and reload twice on Intel, with and without local optional art. This restore predates the new ballot. Apple Silicon execution, independent audio review and commercial clearance remain unverified.

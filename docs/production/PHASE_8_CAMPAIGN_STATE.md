@@ -1009,3 +1009,7 @@ The registers have 169 implemented (104 scoped passes and 65 to recheck), 558 pa
 ## Through f9d86b5
 
 432 implemented (408 scoped passes and 24 to recheck), 357 partial and one blocked. Verify the complete recovery of this writer and schedule. Then check leader availability, eligibility and succession under each form of governance.
+
+## Through a84f4d4
+
+433 implemented (410 scoped passes and 23 to recheck), 356 partial and one blocked. Extend dated NPC commitments beyond the isolated placement and reassess P8-078. b519b08 is the latest full clean restore.

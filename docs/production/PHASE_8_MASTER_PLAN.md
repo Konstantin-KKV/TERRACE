@@ -941,3 +941,5 @@ V296 · P8-074. Distinguish the prior conversation, a named prediction, the atte
 V297 · 071 uses dated work alongside existing NPC interests and ties. Character transitions and the linked simulation budget remain separate.
 
 V298 · 079 has a linked pilot profile with stable resident history and a faster advance. The ordinary writer version is restored in 00163d8.
+
+V299 · 095 rechecked and 096 scoped to autonomous succession through the actual vacancy. Keep 078 separate for ordinary work commitments.

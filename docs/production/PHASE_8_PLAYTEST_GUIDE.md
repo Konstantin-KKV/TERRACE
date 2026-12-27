@@ -968,3 +968,7 @@ Open My Town on 1 September 2026. Compare the same notice a week later, reload a
 ### Two active calendars
 
 Load the one-year Dresden samples. Switch between membership and town, advance a week and reload. Confirm the same person, previous appointments and paid visits. Switch the followed organization in group mode and check which country gets the monthly digest.
+
+### Two different successors
+
+Open the democratic and support saves from TERRACE_QA_VACANCY_OUT. Compare the group register on 10 and 11 July. The same two candidates stand in each case. Read the actual holder and the count. Compare the council tie and weighted vacancy. Review the outgoing member's veteran status.
