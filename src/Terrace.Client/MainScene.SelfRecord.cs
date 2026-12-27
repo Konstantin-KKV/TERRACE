@@ -476,6 +476,32 @@ public partial class MainScene
         var salience = Choice(opinion,"importance",1,T("Importance","Важность"),levels);
         var confidence = Choice(opinion,"confidence",1,T("Confidence","Уверенность"),levels);
         var audience = Choice(opinion,"audience",0,T("When I will say so","Когда говорить об этом"),Audiences());
+        var instruction=AddButton(opinion,"",()=>{});
+        instruction.Name="self-instruct";
+        instruction.ToggleMode=true;
+        instruction.AutowrapMode=TextServer.AutowrapMode.WordSmart;
+        Conviction Draft()=>new((CivicTopic)topic.Selected,value.Selected-2,(Importance)salience.Selected,
+            (Importance)confidence.Selected,(Disclosure)audience.Selected);
+        void InstructionLabel(bool active)
+        {
+            instruction.Text=instruction.Disabled
+                ? T("Voting needs a public stance of at least medium importance",
+                    "Для голосования нужна открытая позиция средней или высокой важности")
+                : active ? T("Group vote · follow this view","Голосование группы · по этой позиции")
+                    : T("Group vote · no instruction","Голосование группы · без поручения");
+        }
+        void RefreshInstruction()
+        {
+            var draft=Draft();
+            instruction.Visible=Conviction.BallotTopic(draft.Topic);
+            instruction.Disabled=!draft.CanInstruct();
+            if (instruction.Disabled) instruction.ButtonPressed=false;
+            InstructionLabel(instruction.ButtonPressed);
+        }
+        instruction.Toggled+=InstructionLabel;
+        value.ItemSelected+=_=>RefreshInstruction();
+        salience.ItemSelected+=_=>RefreshInstruction();
+        audience.ItemSelected+=_=>RefreshInstruction();
         var prior = BoldLabel(result,"",20,Burgundy);
         var impact = OverviewLabel(result,"",19,Ink);
         void Recall(int i)
@@ -486,6 +512,8 @@ public partial class MainScene
             salience.Select((int)(current?.Salience ?? Importance.Medium));
             confidence.Select((int)(current?.Confidence ?? Importance.Medium));
             audience.Select((int)(current?.Audience ?? Disclosure.Private));
+            instruction.ButtonPressed=current?.InstructBallot==true;
+            RefreshInstruction();
             prior.Text = current == null ? T("No personal entry","Личной записи пока нет") :
                 T("On file · ","Записано · ")+Positions()[current.Value+2]+" · "+Audiences()[(int)current.Audience];
             impact.Text = _reviewTopic switch
@@ -494,6 +522,12 @@ public partial class MainScene
                     "Отношение к независимости влияет на обсуждение оплаты показов клубом."),
                 CivicTopic.PoliticalActivism => T("This informs the stand’s neutrality debate and signed appeals. Only views marked open appear in current public counts.",
                     "Влияет на спор о нейтралитете и подпись под обращениями. В сводке группы учитываются только открытые позиции."),
+                CivicTopic.Commercialization or CivicTopic.Equality =>
+                    T("Optional group vote on home tickets. Equality favours a discount and commercialization weighs against it. A deeper cut needs stronger backing. You must hold a vote and be available.",
+                      "Можно поручить голос за цену домашнего билета. Равенство усиливает поддержку скидки, коммерциализация ослабляет. Для большой скидки нужна более твёрдая позиция. Важны право голоса и возможность прийти."),
+                CivicTopic.SupporterDemocracy or CivicTopic.CommunityOwnership or CivicTopic.PrivateOwnership =>
+                    T("Optional group vote on a cooperative seat. Supporter democracy and community ownership favour the bid, private ownership weighs against it. Only strong support backs paying the full cost. Your personal money stays untouched.",
+                      "Можно поручить голос за пай. Участие болельщиков и общественная собственность усиливают поддержку, частная собственность ослабляет. Для полной оплаты из кассы нужна твёрдая поддержка. Личные деньги не списываются."),
                 CivicTopic.Traditionalism => T("Tradition matters when members consider changing admission rules.",
                     "Отношение к традициям влияет на обсуждение правил приёма новичков."),
                 _ => T("This opinion is part of your biography. The current council has no matching ballot.",
@@ -510,8 +544,7 @@ public partial class MainScene
             "Здесь видны только открытые позиции. Сказанное на совете и поданные голоса останутся в протоколе."),17,MutedInk);
         RoomLink(opinion,T("Record this view","Записать позицию"),() =>
         {
-            var view = new Conviction((CivicTopic)topic.Selected,value.Selected-2,(Importance)salience.Selected,
-                (Importance)confidence.Selected,(Disclosure)audience.Selected);
+            var view = Draft() with { InstructBallot=instruction.ButtonPressed };
             if (view == career.PersonalView(view.Topic)) { prior.Text = T("No change.","Изменений нет.");return; }
             RunCareerAction(() => { _simulator.ReflectOn(view); return T("View recorded.","Позиция записана."); });
         }).Name = "self-confirm-view";

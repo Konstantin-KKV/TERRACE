@@ -53,6 +53,8 @@ public partial class MainScene
             var date=OverviewDate(f.Date.AddDays(-days-1));
             string label=T("Vote · ","Голосовать · ")+Money(motion.Standard)+" → "+Money(motion.Proposed)+
                 T(" · file by "," · подать до ")+date;
+            if(motion.InstructedSupport is { } yes)
+                label+=yes ? T(" · your vote for"," · ваш голос за") : T(" · without your vote"," · без вашего голоса");
             if(motion.On>f.Date.AddDays(-days-1)) label+=T(" · late"," · срок истёк");
             var button=AddButton(row,label,()=>RunCultureAction(()=>HomePriceText(_simulator.SubmitHomePrice(motion),f,false)));
             button.Name="home-price-"+motion.Reduction;

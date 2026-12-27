@@ -98,6 +98,21 @@ public sealed partial class CampaignSimulator
         _world.History.Add(record);
     }
 
+    // A public instruction is scoped to one issue. Resolve conflicting
+    // commitments by their current intensity, without reading personal origins.
+    private int? BallotInstruction(CharacterId holder,bool ticket)
+    {
+        if (_world.Career is not { IsRetired:false,IsPersonalMode:false } career || career.CharacterId!=holder)
+            return null;
+        int? Score(CivicTopic topic) => career.PersonalView(topic) is { InstructBallot:true } view && view.CanInstruct()
+            ? view.Weight() : null;
+        var first=Score(ticket?CivicTopic.Equality:CivicTopic.CommunityOwnership);
+        var second=Score(ticket?CivicTopic.Commercialization:CivicTopic.PrivateOwnership);
+        int? voice=ticket ? null : Score(CivicTopic.SupporterDemocracy);
+        if(first==null && second==null && voice==null) return null;
+        return (first??0)+(voice??0)-(second??0);
+    }
+
     private Conviction? RevisedOpinion(CharacterId id,BeliefDimension dimension) =>
         _world.Career?.CharacterId == id && Enum.TryParse<CivicTopic>(dimension.ToString(),out var topic)
             ? _world.Career.PersonalView(topic) : null;

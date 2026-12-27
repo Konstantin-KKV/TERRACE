@@ -3,7 +3,10 @@ using Terrace.Core;
 namespace Terrace.Simulation;
 
 public sealed record HomePriceMotion(OrganizationId Group,FixtureId Game,Guid Booking,DateOnly On,
-    int Reduction,decimal Standard,decimal Proposed,EventId? Reference);
+    int Reduction,decimal Standard,decimal Proposed,EventId? Reference)
+{
+    public bool? InstructedSupport {get;init;}
+}
 
 public sealed partial class CampaignSimulator
 {
@@ -18,8 +21,14 @@ public sealed partial class CampaignSimulator
         if(game.Kind!=FootballFixtureKind.Club || game.HomeClubId!=group.ClubId || game.Result!=null ||
            game.Date.DayNumber-now.DayNumber<2 || VotingMembers(group).Count==0) return null;
         var rate=_world.EconomyAt(group.ClubId,now);
+        bool? instruction=null;
+        if (_world.Career is { } career && BallotInstruction(career.CharacterId,ticket:true) is { } support &&
+            ConsentRule(Politics(group)).Deciders.Any(v=>v.Id==career.CharacterId) &&
+            FixtureRoster(group,game).Contains(career.CharacterId))
+            instruction=support>=(reduction==6 ? 60 : 1);
         return new(owner,id,paid.TransactionId,now,reduction,rate.Quote(HomeBook.Single,false),
-            rate.Quote(HomeBook.Single-reduction,false),HomeAppeal.Precedent(_world,owner,now));
+            rate.Quote(HomeBook.Single-reduction,false),HomeAppeal.Precedent(_world,owner,now))
+            { InstructedSupport=instruction };
     }
 
     public HomeAppeal SubmitHomePrice(HomePriceMotion motion)
@@ -32,7 +41,8 @@ public sealed partial class CampaignSimulator
         var present=FixtureRoster(group,game).ToHashSet();
         bool Backs(CharacterId id)
         {
-            if(!present.Contains(id) || id==_world.Career?.CharacterId) return false;
+            if(!present.Contains(id)) return false;
+            if(id==_world.Career?.CharacterId) return motion.InstructedSupport==true;
             if(FleetbogenPress.Declared(_world,group.Id,id)?.TicketAppeal==true) return true;
             return BeliefOf(id,BeliefDimension.InstitutionalTrust) is not
                 {IsDeclared:true,Value: <= -GovernancePolicy.StanceThreshold};

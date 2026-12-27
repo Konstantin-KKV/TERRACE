@@ -1,5 +1,23 @@
 extends "phase73_balance_route.gd"
 
+func ballot_option(id: String, index: int) -> bool:
+    var picker := node(id) as OptionButton
+    if not check(picker != null and picker.is_visible_in_tree() and index < picker.item_count, "Missing option " + id): return false
+    if picker.selected == index: return true
+    picker.grab_focus()
+    await step(KEY_SPACE)
+    var popup := picker.get_popup()
+    if not check(popup.visible,"Cannot open " + id): return false
+    for i in picker.item_count:
+        if popup.get_focused_item() == index: break
+        await step(KEY_DOWN if popup.get_focused_item() < index else KEY_UP)
+    if not check(popup.get_focused_item() == index, "Wrong popup item for " + id): return false
+    await step(KEY_ENTER)
+    for frame in 4: await process_frame
+    # Changing a career contract rebuilds its chooser during the signal.
+    var active:=node(id) as OptionButton
+    return check(active!=null and active.selected==index,"Failed choosing "+id)
+
 func capacity(before:Dictionary)->bool:
     var owner:String=before.SelectedOrganizationId
     var person:String=before.PersonalCareer.CharacterId.Value
@@ -10,20 +28,28 @@ func capacity(before:Dictionary)->bool:
     var options:Array=before.MatchdayPlans.filter(func(p):return p.OrganizationId==owner and p.OptionId=="home-banner" and p.Outcome==null)
     if not check(options.size()==1,"Missing paid display"):return false
     var game:String=options[0].FixtureId
+    var vote:=OS.get_cmdline_user_args().has("--instruction")
+    if vote:
+        if not await click("campaign-career-mode",true) or not await click("read-personal-profile",true):return false
+        if not await click("profile-tab-2",true) or not await ballot_option("self-topic",8):return false
+        if not await ballot_option("self-view",0) or not await ballot_option("self-audience",2):return false
+        if not await click("self-instruct",true) or not await click("self-confirm-view",true):return false
+        if not await click("campaign-career-mode",true):return false
     if not await click("nav-matchday",true):return false
     var terms:=node("home-price-terms") as Label
     if not check(terms!=null and terms.get_theme_color("font_color").get_luminance()>0.45 and "90" in terms.text and node("home-price-2")!=null and node("home-price-6")!=null,
         "Missing both proposals or proof rule"):return false
+    if vote and not check(choose("your vote for","ваш голос за") in (node("home-price-6") as Button).text,"Missing vote in price terms"):return false
     if not await capture_folio("00-ground.png",node("fixture-poster")):return false
     if not await capture_folio("01-vote.png",terms) or not await click("home-price-"+str(amount),true):return false
     var tally:=node("home-price-response") as Label
-    if not check(tally!=null and "6" in tally.text and "4" in tally.text and node("home-price-2")==null,
+    if not check(tally!=null and ("7" if vote else "6") in tally.text and "4" in tally.text and node("home-price-2")==null,
         "Missing count or duplicate vote"):return false
     if not await capture_folio("02-pending.png",tally):return false
     var waiting:=await read_pointer_save()
     var filed:Dictionary=waiting.MatchdayPlans.filter(func(p):return p.Id==options[0].Id)[0].AdmissionVote
-    if not check(waiting.FormatVersion==155 and filed.Reply==null and filed.Ballot.size()==7 and
-        filed.Ballot.all(func(v):return v.Person.Value!=person or not v.Supports) and waiting.Transactions==before.Transactions,
+    if not check(waiting.FormatVersion==(215 if vote else 155) and filed.Reply==null and filed.Ballot.size()==7 and
+        filed.Ballot.all(func(v):return v.Person.Value!=person or v.Supports==vote) and waiting.Transactions==before.Transactions,
         "Private signature, bill or early letter"):return false
     if not await reload_career() or not await click("campaign-advance-day",true) or not await click("nav-matchday",true):return false
     tally=node("home-price-response") as Label

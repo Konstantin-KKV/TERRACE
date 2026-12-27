@@ -17,6 +17,9 @@ public sealed partial class JsonCampaignStore
         var names=changes?.Any(r=>r?.Description?.PrivateNames!=null)==true;
         if (names ? version<PersonalNamesVersion : version==PersonalNamesVersion)
             throw new InvalidDataException("Incompatible personal names.");
+        if (changes?.Any(r=>r?.View?.InstructBallot==true)==true
+            ? version<BallotInstructionVersion : version==BallotInstructionVersion)
+            throw new InvalidDataException("Incompatible personal ballot instructions.");
         PrivateParticulars? previousDetails=null;
         int n = 0;
         var previous = SelfDescription.Blank;

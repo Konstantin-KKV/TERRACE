@@ -926,6 +926,8 @@ public partial class MainScene
             if (disclosure.View is { } held)
             {
                 var levels = _russian ? new[] {"Низкая","Средняя","Высокая"} : new[] {"Low","Medium","High"};
+                if(held.InstructBallot)
+                    OverviewLabel(note,BiographyText("Instruction for eligible group ballots","Поручение для голосований группы"),17,Burgundy);
                 PrintLine(note,BiographyText("Importance","Важность"),levels[(int)held.Salience]);
                 PrintLine(note,BiographyText("Confidence","Уверенность"),levels[(int)held.Confidence]);
             }

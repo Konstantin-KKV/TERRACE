@@ -19,7 +19,13 @@ public enum Disclosure { Private, OnRequest, Open }
 /// <summary>Missing means unspecified. An expressed neutral view has a signed value of zero.</summary>
 public sealed record Conviction(CivicTopic Topic, int Value, Importance Salience, Importance Confidence, Disclosure Audience)
 {
-    public bool Valid() => Enum.IsDefined(Topic) && Value is >= -2 and <= 2 && Enum.IsDefined(Salience)
+    // Expressing an opinion alone never authorizes a vote in group mode.
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)]
+    public bool InstructBallot {get;init;}
+    public static bool BallotTopic(CivicTopic topic) => topic is CivicTopic.Commercialization or CivicTopic.Equality or
+        CivicTopic.CommunityOwnership or CivicTopic.PrivateOwnership or CivicTopic.SupporterDemocracy;
+    public bool CanInstruct() => BallotTopic(Topic) && Audience==Disclosure.Open && Value!=0 && Salience!=Importance.Low;
+    public bool Valid() => (!InstructBallot || CanInstruct()) && Enum.IsDefined(Topic) && Value is >= -2 and <= 2 && Enum.IsDefined(Salience)
         && Enum.IsDefined(Confidence) && Enum.IsDefined(Audience);
     public int Weight() => Value * (12 + 11 * (int)Salience + 8 * (int)Confidence);
 }

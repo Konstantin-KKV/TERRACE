@@ -131,7 +131,7 @@ public partial class MainScene
                     TrustPosition.MutualAid => BiographyText("Back either bid","За оба варианта"),
                     TrustPosition.KeepReserve => BiographyText("Share the cost","Разделить расходы"),
                     TrustPosition.SoleBacker => BiographyText("Group funds only","Только из кассы"),
-                    _ => BiographyText("Protect the reserve","Сберечь резерв")
+                    _ => BiographyText("Neither bid","Не поддерживает оба варианта")
                 };
                 PrintLine(review,CharacterName(v.Voter),view + $"  ×{v.Weight}");
             }

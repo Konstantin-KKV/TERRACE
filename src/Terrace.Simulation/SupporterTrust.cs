@@ -19,9 +19,15 @@ public sealed partial class CampaignSimulator
         {
             var skills = GetCharacter(p.Id).Skills;
             var position = group.Cash < 2 * SupporterTrust.Required ? TrustPosition.Independent :
-                skills.Contains(CharacterSkill.Strategy) ? TrustPosition.MutualAid :
-                skills.Contains(CharacterSkill.Finance) ? TrustPosition.SoleBacker :
-                TrustPosition.KeepReserve;
+                BallotInstruction(p.Id,ticket:false) switch
+                {
+                    >= 60 => TrustPosition.MutualAid,
+                    > 0 => TrustPosition.KeepReserve,
+                    <= 0 => TrustPosition.Independent,
+                    _ when skills.Contains(CharacterSkill.Strategy) => TrustPosition.MutualAid,
+                    _ when skills.Contains(CharacterSkill.Finance) => TrustPosition.SoleBacker,
+                    _ => TrustPosition.KeepReserve
+                };
             return new TrusteeBallot(p.Id,p.Weight,position);
         }).ToList();
         return new(transfer.Id,group.ClubId,id,leader,group.Governance,threshold,roster,today,
