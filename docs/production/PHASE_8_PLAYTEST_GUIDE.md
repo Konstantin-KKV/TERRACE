@@ -916,3 +916,7 @@ Perform in unison, then book the next home match. Open rehearsal from its ticket
 ### V285 · Listen to the apprentice
 
 In the Council portrait register, open the independent learner after one paid appearance. Ask to compare notes or hand over the review. Check who actually travelled and which direction trust changed. Follow the private source, reload and play the second paid match.
+
+### Two matches in one issue
+
+Meet the reader before each shared match, reply on time and co-sign both passport pages three or more weeks apart. Reopen Work and match on the following day. Compare doing the edit yourself with asking the reader. Reload, follow both links in My path and compare the time spent and the editor credit. Check that the next day does not sell or offer the same originals again.

@@ -378,3 +378,4 @@ This history records exact implementation revisions in subsequent evidence commi
 | cad8378 | [Two travelling ends](../qa/PHASE_8_NEUTRAL_ENDS.md) | 100 focused, four campaigns twice, both ends |
 | 6c6c99c | [Returning voices](../qa/PHASE_8_RETURNING_VOICES.md) | 44 focused, eight native including manual override and mute |
 | 158178c | [The apprentice replies](../qa/PHASE_8_APPRENTICE_REPLY.md) | 51 focused, three alternatives in two languages |
+| 8851cb7 | [Two matches in one issue](../qa/PHASE_8_WITNESS_FOLIO.md) | 196 focused, four native, five-year continuity |

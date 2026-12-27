@@ -957,3 +957,7 @@ The registers have 169 implemented (104 scoped passes and 65 to recheck), 558 pa
 ## Through 158178c
 
 413 implemented (388 scoped passes and 25 to recheck), 376 partial and one blocked. Next support creative collaborations extending beyond one co-signed witness page.
+
+## Through 8851cb7
+
+414 implemented (389 scoped passes and 25 to recheck), 375 partial and one blocked. V286 closes the returning editor pair. Next, check independent social plans and changes among city regulars.
