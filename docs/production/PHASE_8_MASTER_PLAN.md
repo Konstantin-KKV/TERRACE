@@ -895,3 +895,5 @@ V273 · 397. Existing international programme register and budgets reconciled ag
 V274 · 395,398,399,403. Open invitations, fixed-term fees, actual attendance, partial turnout, dated outcomes and linked return terms.
 
 V275 · P8-396/400 reconcile shared print and heritage records with scored festival entries. Track the specific award across closure and permit individual recognition without office.
+
+V276 · P8-403 tested after dissolution and loss of ground. Historical nominations retain their original source.

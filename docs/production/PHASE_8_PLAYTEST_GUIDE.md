@@ -876,3 +876,7 @@ Arrange an international visit, pay for travel and open the exchange register. C
 ### Festival honours
 
 Complete the exchange with two booked sides. Open Records → Honours → International, choose the cup entry and follow its citation. Verify the pair score. Repeat with a declined invitation. Advance through 1 January before comparing winners.
+
+### After the hearing
+
+Choose Northport, enrol in the lease hearing and book the visiting pair. Run the cup and leave the outstanding 20 unpaid. After the hearing, follow the cup citation in International honours. Compare the original participants with a funded replay.

@@ -262,3 +262,4 @@ One fictional pilot has a fully signed cultural and civic print comparison. Othe
 - 395–399/403 · Fixture exchanges alone do not satisfy every cultural activity, selection and follow-up requirement.
 - Festival pilots are active. Individual consent and evidence of specialist recognition still require separate checks.
 - P8-403/404 · verify a cited festival after closure and independent creative recognition without extending private roster access.
+- V276 resolves the P8-403 closure check. No broader ground relocation or new association semantics inferred.

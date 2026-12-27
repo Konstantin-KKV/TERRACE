@@ -1,0 +1,5 @@
+# V276 · A closed ground still has a history
+
+Three controlled outcomes exercise the existing archive. A live pilot group loses its entire active membership after the target cup. In March the dissolved stand, its named attendees on the historical record, their score, venue, source and prize status survive the reload. Separately, Northport either renews or loses Harbour Field and its registration. Both January registers keep the original two entries, match and recipients after reload. Dissolving a football club does not dissolve the supporter organization.
+
+185 focused tests passed (closed592). In the native client, international_exchange_route.gd --festival --cup --lease opens the yearbook after the ruling, checks both nominations and follows the original source. RU 1280×720 and EN 1920×1080 both produced 5–3. The first attempt opened the next match from the overview. The final route takes the lease dossier directly to the chosen fixture and checks the dated payment. English controls include the ordinary cup (5–5) and the separate lease route with a shortfall of 20, no grant, two reloads and an exact ruling link (studio593/594). No change to production rules.

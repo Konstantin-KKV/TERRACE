@@ -368,3 +368,4 @@ This history records exact implementation revisions in subsequent evidence commi
 | 7c29864 | [Exchange register](../qa/PHASE_8_EXCHANGE_REGISTER.md) | 155 targeted tests, 4 final native runs, 2212 previous restore |
 | 90f4735 | [Festival](../qa/PHASE_8_SUPPORTER_FESTIVAL.md) | 169 related tests, 6 final bilingual runs |
 | 918371d | [Festival honours](../qa/PHASE_8_FESTIVAL_HONOURS.md) | 171 tests, eight native runs, January reload |
+| 9b6d2ac | [Continuity](../qa/PHASE_8_HONOURS_CONTINUITY.md) | 185 tests, four native runs, loss and renewal |
