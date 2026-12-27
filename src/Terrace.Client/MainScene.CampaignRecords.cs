@@ -1117,6 +1117,10 @@ public partial class MainScene
         CommunityHosting.Learned => BiographyText("A new host", "Новый организатор встречи"),
         StandMinute.Record => BiographyText("Stand council minutes","Протокол о возвращении на трибуну"),
         "CommunityEventScheduled" => BiographyText("Community event booked", "Встреча запланирована"),
+        "MemberRecruited" => BiographyText("Direct recruitment","Приём в группу"),
+        "CandidateNominated" => BiographyText("Nomination","Новая кандидатура"),
+        "CandidateAdmitted" => BiographyText("Admission","Решение о приёме"),
+        "MembershipChanged" => BiographyText("Membership change","Изменение статуса"),
         "LeadershipSuccession" => BiographyText("Leadership succession", "Смена руководства"),
         "OrganizationalExpense" => BiographyText("Organizational expense", "Расход группы"),
         "FixtureResult" => BiographyText("Fixture result", "Результат матча"),
@@ -1196,6 +1200,17 @@ public partial class MainScene
 
     private string ArchiveText(VisibleHistoryEntry entry)
     {
+        if (entry.Type == "MembershipChanged" && RosterTransition.ReadBody(entry.Text) is { } movement)
+            return $"{movement.Person}   ·   {movement.Group}\n{MembershipStatusLabel(movement.Change.From)}  →  {MembershipStatusLabel(movement.Change.To)}";
+        if (_russian && entry.Type is "MemberRecruited" or "CandidateNominated")
+        {
+            var join = entry.Type == "MemberRecruited";
+            var wording = join ? " joined " : " became a candidate for ";
+            int split = entry.Text.IndexOf(wording,StringComparison.Ordinal);
+            if (split > 0 && entry.Text.EndsWith('.'))
+                return entry.Text[..split] + "   /   " + entry.Text[(split + wording.Length)..^1] + "   ·   " +
+                    MembershipStatusLabel(join ? MembershipStatus.RegularMember : MembershipStatus.Candidate);
+        }
         if(entry.Type==ArchivePrint.Lent && ArchiveLoan(entry.Id) is { } loan)
             return $"{loan.Image.Byline}   /   {loan.Image.Ground}   /   {MatchDate(loan.Image.Moment.Day)}\n"+
                 BiographyText("Copy for the group archive. Original with the photographer.","Копия для архива группы. Оригинал у автора.");

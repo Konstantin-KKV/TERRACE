@@ -489,7 +489,7 @@ public sealed partial class CampaignSimulator
 
         organization.Members[characterId] = status;
         var change = RecordOrganizationEvent(organization, "MembershipChanged",
-            $"{character.Name} moved from {current} to {status} in {organization.Name}.",
+            new RosterTransition(current,status).Describe(character.Name,organization.Name),
             new[] { characterId.Value, organizationId.Value }, new[] { characterId });
         if (openBid is not null)
             CloseCandidacyAsDeclined(openBid, change);

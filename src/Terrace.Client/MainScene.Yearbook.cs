@@ -316,6 +316,44 @@ public partial class MainScene
         Read(0);
     }
 
+    private void GroupReading(Container parent,SupporterYearbook book,int year)
+    {
+        var entries = book.GroupChanges(year);
+        if (entries.Count == 0) return;
+        var line = Columns(parent,8);
+        var index = new OptionButton { Name = "honours-changes", FitToLongestItem = false,
+            SizeFlagsHorizontal = SizeFlags.ExpandFill, ClipText = true };
+        line.AddChild(index);
+        foreach (var item in entries)
+        {
+            var topic = item.Kind switch
+            {
+                AnnualChangeKind.Entry => BiographyText("Joined","Приём"),
+                AnnualChangeKind.Exit => BiographyText("Left","Уход"),
+                AnnualChangeKind.Role => BiographyText("New role","Смена роли"),
+                AnnualChangeKind.Control => BiographyText("Decision","Решение"),
+                AnnualChangeKind.Artwork => BiographyText("On the stand","На трибуне"),
+                _ => BiographyText("Unclassified change","Неизвестная смена статуса")
+            };
+            var who = item.Person is { } member ? " · " + _world.Characters[member].Name :
+                item.Count > 1 ? " × " + item.Count : "";
+            index.AddItem(MatchDate(item.Day) + "   /   " + topic + who);
+            index.SetItemMetadata(index.ItemCount - 1,item.Kind.ToString());
+        }
+        var link = SeasonLink(line,BiographyText("Record","Запись"),"honours-change",
+            () => OpenArchiveRecord(entries[index.Selected].Record));
+        link.AutowrapMode = TextServer.AutowrapMode.Off;
+        link.CustomMinimumSize = new Vector2(100,32);
+        link.SizeFlagsHorizontal = SizeFlags.ShrinkEnd;
+        void SetRow(int i)
+        {
+            index.TooltipText = index.GetItemText(i);
+            link.SetMeta("source",entries[i].Record.Value.ToString("N"));
+        }
+        index.ItemSelected += i => SetRow((int)i);
+        SetRow(0);
+    }
+
     private void BuildYearbook(VBoxContainer page,SupporterYearbook book)
     {
         ClearChildren(page);
@@ -585,8 +623,15 @@ public partial class MainScene
             }
             else
             {
-                Stat(BiographyText("Admissions · away departures","Приём · уход после выездов"),v => $"{v.Admissions} · {v.Departures}");
-                Stat(BiographyText("Leadership and role changes","Смена лидеров и ролей"),v => v.Duties.ToString());
+                Stat(BiographyText("Joined · left","Пришли · ушли"),v =>
+                    v.IncompleteRoster ? "—" : $"{v.Admissions} · {v.Departures}").Name="yearbook-movement";
+                Stat(BiographyText("Leadership and role changes","Смена лидеров и ролей"),
+                    v => v.IncompleteRoster ? "—" : v.Duties.ToString());
+                if (sheetYear.IncompleteRoster || previous?.IncompleteRoster == true)
+                    OverviewLabel(details,BiographyText("— Some role records could not be classified.",
+                        "— Часть изменений состава не удалось определить."),17,MutedInk);
+                Stat(BiographyText("Banners, displays and songs","Баннеры, показы и песни"),v => v.CreativeUses.ToString()).Name="yearbook-creative";
+                GroupReading(details,book,year);
             }
             Rule(details,RuleInk,1);
             Stat(BiographyText("Money in","Приход"),v => v.Income == 0 ? "0" : "+" + Money(v.Income));

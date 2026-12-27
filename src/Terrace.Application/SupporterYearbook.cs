@@ -36,6 +36,8 @@ public sealed record YearFigures(DateOnly From,DateOnly Through,int Visits,int A
     int Admissions,int Departures,int Duties,int Contacts,decimal Income,decimal Expenses,
     int ClubProjects,int LocalProjects,int CountryProjects)
 {
+    public int CreativeUses { get; init; }
+    public bool IncompleteRoster { get; init; }
     public int RegionProjects { get; init; }
     public bool FullYear => From.DayOfYear == 1 && Through.Month == 12 && Through.Day == 31;
 }
@@ -44,11 +46,13 @@ public sealed record YearFigures(DateOnly From,DateOnly Through,int Visits,int A
 /// Calendar-year editions are projections of immutable receipts. One opening indexes
 /// all years. The same index serves the selected period, comparison and repeat winners.
 /// </summary>
-public sealed class SupporterYearbook
+public sealed partial class SupporterYearbook
 {
     private sealed record Work(Distinction Category,OrganizationId Group,CharacterId? Person,Citation Proof);
     private sealed class Totals
     {
+        public bool UnknownRoster;
+        public int Creative;
         public int Visits, Away, Projects, Publications, Admissions, Departures, Duties, Contacts;
         public decimal Income, Expenses;
         public int Shared, Letters, HandedOut, Readers;
@@ -136,7 +140,8 @@ public sealed class SupporterYearbook
         return new(year == _from.Year ? _from : new DateOnly(year,1,1),
             year == _today.Year ? _today : new DateOnly(year,12,31),
             t.Visits,t.Away,t.Projects,t.Publications,t.Admissions,t.Departures,t.Duties,t.Contacts,
-            t.Income,t.Expenses,t.Club.Count,t.Local.Count,t.Country.Count) { RegionProjects = t.Region.Count };
+            t.Income,t.Expenses,t.Club.Count,t.Local.Count,t.Country.Count)
+            { RegionProjects = t.Region.Count, CreativeUses = t.Creative, IncompleteRoster = t.UnknownRoster };
     }
 
     // The day a response arrived belongs to its own edition, even across New Year.
@@ -411,6 +416,7 @@ public sealed class SupporterYearbook
                 foreach (var display in b.Appearances)
                     if (Valid(display.HistoryId,display.Date,"BannerDisplayed",b.Id.Value,false))
                     {
+                        AddChange(new(display.Date,display.HistoryId,AnnualChangeKind.Artwork));
                         var proof = new Citation(display.HistoryId,display.Date,b.Name,display.FixtureId);
                         Credit(id,Distinction.Creator,proof,b.CreatorId);
                         // Credit the preserved object to the group, not a presumed restorer.
@@ -431,12 +437,19 @@ public sealed class SupporterYearbook
                     row.RelatedEntityIds.SequenceEqual(delivery.Evidence(issue)))
                     Credit(id,Distinction.Editor,new(row.Id,row.Date,issue.Title,issue.Handout),editor);
                 if (!row.RelatedEntityIds.Contains(id.Value) || row.RestrictedTo != null && !row.RestrictedTo.Contains(id)) continue;
-                if (row.Type == "NpcAwayMemberLeft") At(row.Date).Departures++;
-                if (row.Type is "LeadershipSuccession" or "MembershipChanged") At(row.Date).Duties++;
+                IndexMovement(world,id,row);
+                if (row.Type == "LeadershipSuccession") At(row.Date).Duties++;
             }
             foreach (var bid in world.MembershipCandidacies)
                 if (bid.OrganizationId == id && bid.AdmittedBy != null && bid.ResolvedOn is { } on &&
-                    bid.ResolutionHistoryId is { } receipt && events.ContainsKey(receipt)) At(on).Admissions++;
+                    bid.ResolutionHistoryId is { } receipt && Valid(receipt,on,"CandidateAdmitted",bid.Id.Value,false) &&
+                    events[receipt].RelatedEntityIds.Contains(id.Value) &&
+                    events[receipt].RelatedEntityIds.Contains(bid.CharacterId.Value))
+                    AddChange(new(on,receipt,AnnualChangeKind.Entry,bid.CharacterId));
+            foreach (var display in work.Where(w => w.Group == id && w.Person == null &&
+                         w.Category is Distinction.Display or Distinction.Voices).DistinctBy(w => w.Proof.Source))
+                AddChange(new(display.Proof.Day,display.Proof.Source,AnnualChangeKind.Artwork));
+            SummarizeChanges();
         }
         else if (career != null)
         {
