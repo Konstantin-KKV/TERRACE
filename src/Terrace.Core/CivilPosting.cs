@@ -4,7 +4,7 @@ using System.Text.Json.Serialization;
 
 namespace Terrace.Core;
 
-public enum CivilJob { ParcelCounter, LibraryDesk }
+public enum CivilJob { ParcelCounter, LibraryDesk, SportsHall, CommunityDesk, ArchiveRoom, CopyDesk }
 
 /// <summary>Four weeks of temporary cover on the existing part-time contract.
 /// The first shift is next Monday. Leaving that contract ends this assignment.</summary>
@@ -12,6 +12,29 @@ public sealed record CivilPosting(CivilJob Job,DateOnly Signed,EventId Contract)
 {
     public const string Evidence="CivilianPostAccepted";
     public const int Days=28;
+
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)]
+    public InterestPair? Work { get; init; }
+
+    public static CareerAim? EvidenceFor(CivilJob job)=>job switch
+    {
+        CivilJob.SportsHall=>CareerAim.LocalSport,
+        CivilJob.CommunityDesk=>CareerAim.Community,
+        CivilJob.ArchiveRoom=>CareerAim.Collecting,
+        CivilJob.CopyDesk=>CareerAim.Press,
+        _=>null
+    };
+
+    // The personnel desk sees completed examples, never drafts or future reservations.
+    // The last signed pair cannot be used to renew the same assignment indefinitely.
+    public static InterestPair? Qualify(CivilJob job,DateOnly day,IEnumerable<InterestExample> examples,
+        IEnumerable<CivilPosting> prior)
+    {
+        if(EvidenceFor(job) is not { } field) return null;
+        var used=prior.Where(p=>p.Job==job && p.Signed<day && p.Work!=null)
+            .SelectMany(p=>new[]{p.Work!.First.Source,p.Work.Latest.Source}).ToHashSet();
+        return PersonalCareer.PairFor(field,day,examples.Where(e=>!used.Contains(e.Source)),[]);
+    }
     [JsonIgnore] public DateOnly First=>PersonalCareer.NextPayDay(Signed);
     [JsonIgnore] public DateOnly End=>First.AddDays(Days);
     public bool Covers(DateOnly day)=>day>=First && day<End;
@@ -20,6 +43,13 @@ public sealed record CivilPosting(CivilJob Job,DateOnly Signed,EventId Contract)
         (CivilJob.ParcelCounter,DayOfWeek.Wednesday or DayOfWeek.Friday)=>2,
         (CivilJob.LibraryDesk,DayOfWeek.Wednesday)=>-2,
         (CivilJob.LibraryDesk,DayOfWeek.Friday)=>-1,
+        (CivilJob.SportsHall,DayOfWeek.Wednesday)=>2,
+        (CivilJob.SportsHall,DayOfWeek.Friday)=>-1,
+        (CivilJob.CommunityDesk,DayOfWeek.Wednesday or DayOfWeek.Friday)=>1,
+        (CivilJob.ArchiveRoom,DayOfWeek.Wednesday)=>-1,
+        (CivilJob.ArchiveRoom,DayOfWeek.Friday)=>2,
+        (CivilJob.CopyDesk,DayOfWeek.Wednesday)=>1,
+        (CivilJob.CopyDesk,DayOfWeek.Friday)=>2,
         _=>0
     };
     public HistoricalEvent Entry(PersonalCareer career)
@@ -27,7 +57,8 @@ public sealed record CivilPosting(CivilJob Job,DateOnly Signed,EventId Contract)
         var bytes=JsonSerializer.SerializeToUtf8Bytes(this);
         var hash=SHA256.HashData([..career.StartedId.Value.ToByteArray(),..bytes]);
         return new(new EventId(new Guid(hash.AsSpan(0,16))),Signed,Evidence,Job.ToString(),
-            [career.CharacterId.Value,Contract.Value])
+            Work==null ? [career.CharacterId.Value,Contract.Value] :
+                [career.CharacterId.Value,Contract.Value,Work.First.Source.Value,Work.Latest.Source.Value])
             {RestrictedTo=[],Provenance=DataProvenance.Simulated};
     }
 }

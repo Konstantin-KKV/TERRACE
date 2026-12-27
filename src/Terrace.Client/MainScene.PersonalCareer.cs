@@ -700,9 +700,36 @@ public partial class MainScene
     }
 
     /// <summary>The left page: date, free hours, what today already holds, work, what can still be done, and condition.</summary>
-    private string CivilJobLabel(CivilJob job) => job==CivilJob.ParcelCounter
-        ? BiographyText("Parcel counter clerk","Оператор пункта выдачи")
-        : BiographyText("Library assistant","Помощник библиотекаря");
+    private string CivilJobLabel(CivilJob job) => job switch
+    {
+        CivilJob.ParcelCounter=>BiographyText("Parcel counter clerk","Оператор пункта выдачи"),
+        CivilJob.SportsHall=>BiographyText("Sports hall assistant","Помощник в спортзале"),
+        CivilJob.CommunityDesk=>BiographyText("Community coordinator","Координатор местных проектов"),
+        CivilJob.ArchiveRoom=>BiographyText("Collection cataloguer","Составитель описи архива"),
+        CivilJob.CopyDesk=>BiographyText("Match report editor","Редактор отчётов о матчах"),
+        _=>BiographyText("Library assistant","Помощник библиотекаря")
+    };
+
+    private string ExperienceDates(CivilPosting post)
+    {
+        var subject=post.Job switch
+        {
+            CivilJob.SportsHall=>BiographyText("Sessions","Занятия"),
+            CivilJob.CommunityDesk=>BiographyText("Volunteer shifts","Волонтёрские смены"),
+            CivilJob.ArchiveRoom=>BiographyText("Collection records","Записи в коллекции"),
+            _=>BiographyText("Published pieces","Публикации")
+        };
+        return subject+" · "+OverviewDate(post.Work.First.Day)+" / "+OverviewDate(post.Work.Latest.Day);
+    }
+
+    private void PrintPostingWork(VBoxContainer sheet,CivilPosting post)
+    {
+        if(post.Work==null) return;
+        OverviewLabel(sheet,ExperienceDates(post),18,Burgundy).Name="civil-examples";
+        int wed=post.ExtraHours(post.First.AddDays(2)),fri=post.ExtraHours(post.First.AddDays(4));
+        OverviewLabel(sheet,BiographyText($"Work hours · Wed {wed:+#;-#;0}, Fri {fri:+#;-#;0}. Changing schedule ends the job.",
+            $"Рабочие часы · ср {wed:+#;-#;0}, пт {fri:+#;-#;0}. При смене графика подработка закончится."),17,Ink);
+    }
 
     private string PostingCaption(CivilPosting post)
     {
@@ -728,6 +755,11 @@ public partial class MainScene
         {
             BoldLabel(body,PostingCaption(live),19,Burgundy).Name="civil-active";
             if(career.PostingEnd(live)!=live.End) return;
+            if(live.Work!=null)
+            {
+                PrintPostingWork(body,live);
+                return;
+            }
             OverviewLabel(body,live.Job==CivilJob.ParcelCounter
                 ? BiographyText("Wed and Fri · two extra hours each, less recovery. The assignment ends if you change schedule.",
                     "Ср и пт · по два дополнительных часа, меньше отдыха. Смена графика завершит подработку.")
@@ -746,13 +778,20 @@ public partial class MainScene
         OverviewLabel(body,BiographyText($"Four weeks from {start} · pay on {due} / free hours on Wed and Fri",
             $"Четыре недели с {start} · выплата {due} / свободные часы в ср и пт"),17,Burgundy);
         var jobs=Columns(body,8);
-        foreach(var offer in new[]{first,_simulator.PreviewCivilPost(CivilJob.LibraryDesk)})
+        foreach(var offer in new[]{first,_simulator.PreviewCivilPost(CivilJob.LibraryDesk)}.Concat(_simulator.EarnedPostings()))
         {
             var post=offer.Post;
             var key="civil-"+post.Job;
             var line=CivilJobLabel(post.Job)+"\n"+(offer.Block==PostBlock.Depot ? BiographyText("Intake paused","Набор приостановлен")
                 : Money(offer.Pay)+"   /   "+offer.HoursWed+" · "+offer.HoursFri);
-            var pick=AddButton(jobs,line,()=>RunCareerAction(()=>PostingCaption(_simulator.SignCivilPost(offer)),"work-PartTime"));
+            var row=jobs;
+            if(post.Work!=null)
+            {
+                row=Columns(body,8);
+                var proof=OverviewLabel(row,ExperienceDates(post),17,Ink);
+                proof.SizeFlagsHorizontal=SizeFlags.ExpandFill;
+            }
+            var pick=AddButton(row,line,()=>RunCareerAction(()=>PostingCaption(_simulator.SignCivilPost(offer)),"work-PartTime"));
             pick.Name=key;
             pick.SizeFlagsHorizontal=SizeFlags.ExpandFill;
             pick.AutowrapMode=TextServer.AutowrapMode.WordSmart;
@@ -778,8 +817,8 @@ public partial class MainScene
             label.SetMeta("base_cents",(long)(baseline.Amount*100));
             return;
         }
-        OverviewLabel(body,BiographyText("Parcel shifts slow recovery by one point per long day. Changing schedule ends either job.",
-            "На выдаче каждый длинный день отнимает балл восстановления. При смене графика подработка закончится."),17,MutedInk);
+        OverviewLabel(body,BiographyText("Long shifts cost one recovery point each. Two different days of sport, volunteering, collecting or published work can open a job in that field.",
+            "Каждый длинный день отнимает балл восстановления. Два занятия, смены, предмета коллекции или публикации в разные дни открывают подработку по профилю."),17,MutedInk);
     }
 
     private void BuildPersonalSchedule(VBoxContainer page, PersonalCareer career, FinancialTransaction[] payments)

@@ -2,7 +2,7 @@ using Terrace.Core;
 
 namespace Terrace.Simulation;
 
-public enum PostBlock { Hours, Contract, Hold, Training, Depot }
+public enum PostBlock { Hours, Contract, Hold, Training, Depot, Portfolio }
 public sealed record PostingOffer(CivilPosting Post,DateOnly? Clash,PostBlock? Block,decimal Pay,int HoursWed,int HoursFri);
 
 public sealed partial class CampaignSimulator
@@ -17,12 +17,30 @@ public sealed partial class CampaignSimulator
         _world.History.Add(note.Entry(person));
     }
 
+    public IEnumerable<PostingOffer> EarnedPostings()
+    {
+        var c=ActiveCareer();
+        var examples=c.InterestExamples().ToArray();
+        foreach(var job in Enum.GetValues<CivilJob>())
+        {
+            if(CivilPosting.EvidenceFor(job)==null) continue;
+            var pair=CivilPosting.Qualify(job,_world.CurrentDate,examples,c.Postings??[]);
+            if(pair!=null) yield return PreviewCivilPost(job,pair);
+        }
+    }
+
     public PostingOffer PreviewCivilPost(CivilJob job)
+    {
+        var c=ActiveCareer();
+        return PreviewCivilPost(job,CivilPosting.Qualify(job,_world.CurrentDate,c.InterestExamples(),c.Postings??[]));
+    }
+
+    private PostingOffer PreviewCivilPost(CivilJob job,InterestPair? work)
     {
         var career=ActiveCareer();
         if(!Enum.IsDefined(job)) throw new ArgumentOutOfRangeException(nameof(job));
         var on=_world.CurrentDate;
-        var post=new CivilPosting(job,on,career.ContractOn(on));
+        var post=new CivilPosting(job,on,career.ContractOn(on)) {Work=work};
         var wed=post.First.AddDays(2);
         var fri=post.First.AddDays(4);
         var end=post.First.AddDays(7);
@@ -32,7 +50,8 @@ public sealed partial class CampaignSimulator
         var pay=decimal.Round(week*scale/5,2);
         PostBlock? block=career.Employment!=PersonalEmployment.PartTime ? PostBlock.Contract :
             career.PostingOn(on)!=null || career.Postings?.LastOrDefault()?.Signed==on ? PostBlock.Hold :
-            career.OnPlacement(post.First) ? PostBlock.Training : null;
+            career.OnPlacement(post.First) ? PostBlock.Training :
+            CivilPosting.EvidenceFor(job)!=null && work==null ? PostBlock.Portfolio : null;
         if(block==null && _world.CrisisFor(GetCharacter(career.CharacterId).ClubAffinity) is { } crisis &&
             crisis.DepotCityId==DepotPlacement.Origin && ParcelNotice.Affected(post,crisis))
             block=PostBlock.Depot;

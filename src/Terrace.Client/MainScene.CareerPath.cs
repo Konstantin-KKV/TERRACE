@@ -865,6 +865,7 @@ public partial class MainScene
             if(left!=null)
                 OverviewLabel(note,BiographyText("Schedule changed on ","График изменился ")+LongDate(left.Day),18,Burgundy);
             else OverviewLabel(note,PostingCaption(post),18,Ink);
+            PrintPostingWork(note,post);
             Link("day","Work schedule","График работы",()=>FocusCareer("work-"+career.Employment));
         }
         else if (entry.Event?.Type == "PersonalShiftChanged"

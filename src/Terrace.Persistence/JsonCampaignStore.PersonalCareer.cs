@@ -34,6 +34,20 @@ public sealed partial class JsonCampaignStore
             throw new InvalidDataException("This shift was not active at the time of the announcement.");
     }
 
+    private static void ValidateEarnedPostings(WorldState world,int version)
+    {
+        if(world.Career is not { Postings:{ } jobs } c || !jobs.Any(j=>j.Work!=null))
+        {
+            if(version==EarnedPostingVersion) throw new InvalidDataException("A temporary job lost its work samples.");
+            return;
+        }
+        if(version<EarnedPostingVersion) throw new InvalidDataException("Unsupported posting evidence.");
+        var sources=c.InterestExamples().ToArray();
+        foreach(var post in jobs.Where(j=>j.Work!=null))
+            if(CivilPosting.Qualify(post.Job,post.Signed,sources,jobs)!=post.Work)
+                throw new InvalidDataException("A temporary job needs two distinct completed examples.");
+    }
+
     private static void ValidateCivilPostings(CampaignSnapshot snapshot,WorldState world)
     {
         var proof=world.History.Where(r=>r.Type==CivilPosting.Evidence).ToArray();
@@ -51,6 +65,8 @@ public sealed partial class JsonCampaignStore
         {
             var p=posts[i];
             if(p==null || !Enum.IsDefined(p.Job) || p.Signed<c.StartedOn || p.Signed>world.CurrentDate ||
+                (CivilPosting.EvidenceFor(p.Job)!=null)!=(p.Work!=null) ||
+                p.Work is {First:null} or {Latest:null} ||
                 p.Signed.DayNumber>DateOnly.MaxValue.DayNumber-CivilPosting.Days-7 ||
                 last!=null && (p.Signed<=last.Signed || p.Contract==last.Contract && p.Signed<c.PostingEnd(last)) ||
                 c.EmploymentOn(p.Signed)!=PersonalEmployment.PartTime || c.ContractOn(p.Signed)!=p.Contract ||

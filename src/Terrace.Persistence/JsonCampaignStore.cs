@@ -235,7 +235,8 @@ public sealed partial class JsonCampaignStore
     internal const int ReturnPartnerVersion = 206;
     internal const int PetitionVersion = 207;
     internal const int DepartureVersion = 208;
-    public const int CurrentFormatVersion = DepartureVersion;
+    internal const int EarnedPostingVersion = 209;
+    public const int CurrentFormatVersion = EarnedPostingVersion;
 
     private static bool UsesTypefaces(WorldState world) => world.StandDesigns.Any(d =>
         d.Revisions.Any(r => r.Layers.Any(l => l.Typeface != StandTypeface.Campaign)));
@@ -252,6 +253,7 @@ public sealed partial class JsonCampaignStore
     // old saves use the lowest compatible schema until new evidence is recorded.
     private static int RequiredFormat(WorldState world)
     {
+        if (world.Career?.Postings?.Any(a=>a.Work!=null)==true) return EarnedPostingVersion;
         if (world.Career?.Commitments.Any(a=>a.Reason!=null)==true) return DepartureVersion;
         if (world.Career?.Commitments.Any(a=>a.Petition!=null)==true) return PetitionVersion;
         if (world.Career?.Commitments.Any(a=>a.Partner!=null)==true) return ReturnPartnerVersion;
@@ -1047,6 +1049,7 @@ public sealed partial class JsonCampaignStore
         ValidateOralHistory(world,snapshot.FormatVersion);
         ValidateOfficeAnswers(world,snapshot.FormatVersion);
         ValidatePortfolioLessons(world,snapshot.FormatVersion);
+        ValidateEarnedPostings(world,snapshot.FormatVersion);
         ValidatePromisedAccounts(world,snapshot.FormatVersion);
         ValidateRepairs(world,snapshot.FormatVersion);
         ValidateWitnessPages(world,snapshot.FormatVersion);
