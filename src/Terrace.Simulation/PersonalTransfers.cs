@@ -10,12 +10,16 @@ public sealed partial class CampaignSimulator
         if(reason is { } why && (!Enum.IsDefined(why) ||
             GetOrganization(group).Members.GetValueOrDefault(c.CharacterId)==MembershipStatus.Candidate))
             throw new InvalidOperationException("Only a current member may note a personal reason for leaving.");
+        EventId? minutes = null;
+        if (reason == DepartureReason.Mandate)
+            minutes = DepartureNote.Disagreed(_world,group)
+                ?? throw new InvalidOperationException("No opposing personal vote on the current stand rule.");
         DoCareerChoice(CareerCommitmentKind.Resign,group);
         var exit=c.Commitments[^1];
         if(reason==null) return exit;
         exit=exit with {Reason=reason};
         c.Commitments[^1]=exit;
-        _world.History.Add(DepartureNote.Entry(c,exit));
+        _world.History.Add(DepartureNote.Entry(c,exit,minutes));
         return exit;
     }
 
@@ -25,7 +29,7 @@ public sealed partial class CampaignSimulator
     {
         if (_world.Career is not { IsPersonalMode: true } career || _world.IsDissolved(target)) return null;
         var last = career.Commitments.LastOrDefault(c => c.Kind == CareerCommitmentKind.Resign);
-        if (last?.OrganizationId is not { } old || last.Reason==DepartureReason.Independent ||
+        if (last?.OrganizationId is not { } old || last.Reason is DepartureReason.Independent or DepartureReason.Mandate ||
             old == target || _world.IsDissolved(old) ||
             !_world.RegionalBranches.Any(b => b.IsAffiliated &&
                 (b.ParentId == old && b.BranchOrganizationId == target || b.ParentId == target && b.BranchOrganizationId == old)))

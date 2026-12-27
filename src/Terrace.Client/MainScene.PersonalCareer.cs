@@ -1968,11 +1968,21 @@ public partial class MainScene
                     var reason=new OptionButton{Name="private-departure",FitToLongestItem=false,ClipText=true,
                         SizeFlagsHorizontal=SizeFlags.ExpandFill};
                     reason.AddItem(BiographyText("Private reason · optional","Личная причина · по желанию"));
-                    foreach(var why in Enum.GetValues<DepartureReason>()) reason.AddItem(DepartureText(why));
+                    foreach(var why in Enum.GetValues<DepartureReason>())
+                    {
+                        if (why==DepartureReason.Mandate && DepartureNote.Disagreed(_world,organization.Id)==null) continue;
+                        reason.AddItem(why switch
+                        {
+                            DepartureReason.Mandate=>BiographyText("Rule dispute · private calls only","Спор о правиле · личные звонки"),
+                            DepartureReason.Independent=>BiographyText("Going solo · no reference","Самостоятельно · без рекомендаций"),
+                            _=>DepartureText(why)
+                        },(int)why+1);
+                        reason.GetPopup().SetItemTooltip(reason.ItemCount-1,DepartureText(why));
+                    }
                     var key=$"role-{choice.Kind}-{index}";
                     var leave=AddButton(grid,label,()=>
                     {
-                        var selected=reason.Selected==0?(DepartureReason?)null:(DepartureReason)(reason.Selected-1);
+                        var selected=reason.Selected==0?(DepartureReason?)null:(DepartureReason)(reason.GetSelectedId()-1);
                         RunCareerAction(()=>OwnRecordText(_simulator.LeaveGroup(organization.Id,selected),id),key);
                     });
                     leave.Name=key;
@@ -2805,6 +2815,7 @@ public partial class MainScene
 
     private string DepartureText(DepartureReason reason)=>reason switch
     {
+        DepartureReason.Mandate=>BiographyText("Opposed the stand rule · private calls only, no service reference","Разногласия о правиле трибуны · только личные звонки, без рекомендаций"),
         DepartureReason.TimeAway=>BiographyText("Taking time off · no follow-up for 7 days","Перерыв · 7 дней без звонков после ухода"),
         DepartureReason.Independent=>BiographyText("Going solo · no service reference or public credit","Самостоятельно · без рекомендаций и благодарностей"),
         _=>BiographyText("Looking for another group","Ищу другую группу")

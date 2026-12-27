@@ -6,6 +6,9 @@ public sealed partial class JsonCampaignStore
 {
     private static void ValidateDepartures(WorldState world,int version)
     {
+        var dissent = world.Career?.Commitments.Any(a=>a.Reason==DepartureReason.Mandate)==true;
+        if (version == DissentVersion && !dissent || dissent && version < DissentVersion)
+            throw new InvalidDataException("A contested departure requires the matching format.");
         var rows=world.History.Where(h=>h.Type==DepartureNote.Evidence).ToList();
         if(world.Career is not { } c || !c.Commitments.Any(a=>a.Reason!=null))
         {
@@ -19,7 +22,15 @@ public sealed partial class JsonCampaignStore
                 !Enum.IsDefined(exit.Reason!.Value) || world.MembershipCandidacies.Any(b=>b.OrganizationId==exit.OrganizationId &&
                 b.CharacterId==c.CharacterId && b.Status==CandidacyStatus.Declined && b.ResolvedOn==exit.On))
                 throw new InvalidDataException("Invalid reason or former member.");
-            var proof=DepartureNote.Entry(c,exit);
+            EventId? minutes = null;
+            if (exit.Reason == DepartureReason.Mandate)
+            {
+                if (exit.OrganizationId is not { } group ||
+                    DepartureNote.Disagreed(world,group,exit.RecordId) is not { } decision)
+                    throw new InvalidDataException("Missing personal dissent on the rule at departure.");
+                minutes = decision;
+            }
+            var proof=DepartureNote.Entry(c,exit,minutes);
             if(rows.RemoveAll(h=>h.Id==proof.Id && h.Date==exit.On && h.Description==proof.Description &&
                 h.RestrictedTo is {Count:0} && h.Provenance==proof.Provenance &&
                 h.RelatedEntityIds.SequenceEqual(proof.RelatedEntityIds))!=1)

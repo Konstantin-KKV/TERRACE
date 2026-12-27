@@ -21,6 +21,20 @@ public static class TerraceMandate
         world.PolicyDisputes.LastOrDefault(q => IsPolicy(q) && q.OrganizationId == group &&
             q.Status == PolicyDisputeStatus.Settled);
 
+    // A later review may have reversed the rule. Use the actual order within a day.
+    public static PolicyDispute? DecisionBefore(this WorldState world, OrganizationId group, EventId receipt)
+    {
+        var index = world.History.FindIndex(h => h.Id == receipt);
+        if (index < 0) return null;
+        var settled = world.PolicyDisputes.Where(q => IsPolicy(q) && q.OrganizationId == group &&
+            q.Status == PolicyDisputeStatus.Settled && q.SettledHistoryId != null).ToArray();
+        if (settled.Length == 0) return null;
+        for (int i = index - 1; i >= 0; --i)
+            foreach (var q in settled)
+                if (q.SettledHistoryId == world.History[i].Id) return q;
+        return null;
+    }
+
     public static EventId? RuleAtReceipt(this WorldState world, OrganizationId owner, EventId receipt)
     {
         if (world.Decision(owner) == null) return null;

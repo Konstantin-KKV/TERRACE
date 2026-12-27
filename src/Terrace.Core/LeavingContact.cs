@@ -38,7 +38,7 @@ public sealed record LeavingContact(EventId Exit,CharacterId Peer,OrganizationId
             exit.Reason==DepartureReason.TimeAway && day.DayNumber-exit.On.DayNumber<=DepartureNote.QuietDays)
             yield break;
         var earlier=c.Commitments.TakeWhile(m=>m.RecordId!=exit.RecordId).Where(m=>m.OrganizationId==group).ToArray();
-        var work=exit.Reason==DepartureReason.Independent ? null :
+        var work=exit.Reason is DepartureReason.Independent or DepartureReason.Mandate ? null :
             earlier.LastOrDefault(m=>m.Kind==CareerCommitmentKind.HelpGroup &&
             exit.On.DayNumber-m.On.DayNumber<=90)?.RecordId;
         var change=c.Port?.Change is { } switched && switched.Day<=day && switched.Day>=exit.On ? switched.Record : (EventId?)null;
