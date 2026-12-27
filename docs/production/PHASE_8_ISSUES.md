@@ -291,3 +291,4 @@ One fictional pilot has a fully signed cultural and civic print comparison. Othe
 - V302 closes the media gap of V301 within a real funded gathering. The group must own the source. Private loans and oral testimony are separate archive tasks.
 - V303 deliberately omits anonymous links and unrecorded locations. Bulk browsing of large sets needs further field play. A single named appearance is insufficient evidence of sustained service.
 - V304 uses a private documented record, without public celebrity points. The existing 365-day and three-date threshold is a design choice still open to balancing.
+- V305 only uses attributable match attendance records. The annex's later headings and specifications shift by a row. Do not lose retirement or succession coverage.

@@ -397,3 +397,4 @@ This history records exact implementation revisions in subsequent evidence commi
 | 7513500 | [Original editions](../qa/PHASE_8_FOUNDING_EDITIONS.md) | 425 simulation, 111 related checks, signed issue to 50 years, RU and EN native plus corrected one-line year |
 | b9e7118 | [Archive timeline](../qa/PHASE_8_ARCHIVE_TIMELINE.md) | 72 related, 425 simulation, both native languages and four contexts |
 | 5b722b1 | [People in our history](../qa/PHASE_8_GROUP_BIOGRAPHIES.md) | 47 related checks, four native, 2026–2067 volume cutoffs and counterfactual |
+| e831a65 | [Two readings](../qa/PHASE_8_STAND_INTERVIEWS.md) | 84 related, three focused, six native, retirement, privacy and competing accounts |

@@ -992,3 +992,7 @@ From Cash and archive open the index, then Timeline. Pick a person, group, club 
 ### Find a teacher
 
 Open Cash and archive → Honours → Members only. Choose a volume and a contributor in People in our history. Follow an actual source. Compare the 2061 volume with October 2067 after teaching or declining. Check the original group record and the absence of the private roll on public pages.
+
+### Follow two accounts
+
+After a paid home match, wait one week. In the archive open the attendance report. Record a private memory, then choose another speaker and a different reading the next day. Check the original after saving. In a long career look for a retired contributor with earlier attendance and verify their roster status remains unchanged.

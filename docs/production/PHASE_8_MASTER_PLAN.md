@@ -953,3 +953,5 @@ V302 · P8-447 connects the anniversary programme to printing, workshop original
 V303 · P8-448 preserves original archive rows and adds optional typed references, chronology and date intervals. P8-449 should reuse the yearbook evidence.
 
 V304 · P8-449 group biographies derive from delivered and dated work with links to the original. Private bylines remain scoped. Next, distinguish testimony, consent and original history.
+
+V305 · P8-450 first-person evidence and editorial readings have separate ownership and links. Keep both P8-452 and P8-453 open until their headings and detailed clauses converge.
