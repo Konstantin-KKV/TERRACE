@@ -1,0 +1,218 @@
+{
+  "Revision": 1,
+  "SourceDigests": {
+    "SymbolRegistry.cs": "4cb71a16f814f67ec039080b0328c6abc3bf254e3b18c3258a2cae6213b059e4",
+    "MainScene.Symbols.cs": "3167d2af5b2337f697f6cd9b8904f6571672752d48d36346c9ba96aecab34d3f"
+  },
+  "Plates": [
+    {
+      "Id": "symbol/serrandia-01",
+      "Kind": "Country",
+      "Basis": "OriginalArt",
+      "Source": "src/Terrace.Core/SymbolRegistry.cs",
+      "Recorded": "2026-12-28",
+      "SourceChecked": "2026-12-28",
+      "CreativeRights": "Pending",
+      "Distribution": "Hold",
+      "Scope": "Internal"
+    },
+    {
+      "Id": "symbol/serrandia-02",
+      "Kind": "Country",
+      "Basis": "OriginalArt",
+      "Source": "src/Terrace.Core/SymbolRegistry.cs",
+      "Recorded": "2026-12-28",
+      "SourceChecked": "2026-12-28",
+      "CreativeRights": "Pending",
+      "Distribution": "Hold",
+      "Scope": "Internal"
+    },
+    {
+      "Id": "symbol/lorvenne-01",
+      "Kind": "Country",
+      "Basis": "OriginalArt",
+      "Source": "src/Terrace.Core/SymbolRegistry.cs",
+      "Recorded": "2026-12-28",
+      "SourceChecked": "2026-12-28",
+      "CreativeRights": "Pending",
+      "Distribution": "Hold",
+      "Scope": "Internal"
+    },
+    {
+      "Id": "symbol/union-ports-01",
+      "Kind": "Association",
+      "Basis": "OriginalArt",
+      "Source": "src/Terrace.Core/SymbolRegistry.cs",
+      "Recorded": "2026-12-28",
+      "SourceChecked": "2026-12-28",
+      "CreativeRights": "Pending",
+      "Distribution": "Hold",
+      "Scope": "Internal"
+    },
+    {
+      "Id": "symbol/union-valley-01",
+      "Kind": "Association",
+      "Basis": "OriginalArt",
+      "Source": "src/Terrace.Core/SymbolRegistry.cs",
+      "Recorded": "2026-12-28",
+      "SourceChecked": "2026-12-28",
+      "CreativeRights": "Pending",
+      "Distribution": "Hold",
+      "Scope": "Internal"
+    },
+    {
+      "Id": "symbol/coast-01",
+      "Kind": "Regional",
+      "Basis": "OriginalArt",
+      "Source": "src/Terrace.Core/SymbolRegistry.cs",
+      "Recorded": "2026-12-28",
+      "SourceChecked": "2026-12-28",
+      "CreativeRights": "Pending",
+      "Distribution": "Hold",
+      "Scope": "Internal"
+    },
+    {
+      "Id": "symbol/inland-01",
+      "Kind": "Regional",
+      "Basis": "OriginalArt",
+      "Source": "src/Terrace.Core/SymbolRegistry.cs",
+      "Recorded": "2026-12-28",
+      "SourceChecked": "2026-12-28",
+      "CreativeRights": "Pending",
+      "Distribution": "Hold",
+      "Scope": "Internal"
+    },
+    {
+      "Id": "symbol/valley-01",
+      "Kind": "Regional",
+      "Basis": "OriginalArt",
+      "Source": "src/Terrace.Core/SymbolRegistry.cs",
+      "Recorded": "2026-12-28",
+      "SourceChecked": "2026-12-28",
+      "CreativeRights": "Pending",
+      "Distribution": "Hold",
+      "Scope": "Internal"
+    },
+    {
+      "Id": "symbol/quay-01",
+      "Kind": "Historical",
+      "Basis": "OriginalArt",
+      "Source": "src/Terrace.Core/SymbolRegistry.cs",
+      "Recorded": "2026-12-28",
+      "SourceChecked": "2026-12-28",
+      "CreativeRights": "Pending",
+      "Distribution": "Hold",
+      "Scope": "Internal"
+    },
+    {
+      "Id": "symbol/weavers-01",
+      "Kind": "Cultural",
+      "Basis": "OriginalArt",
+      "Source": "src/Terrace.Core/SymbolRegistry.cs",
+      "Recorded": "2026-12-28",
+      "SourceChecked": "2026-12-28",
+      "CreativeRights": "Pending",
+      "Distribution": "Hold",
+      "Scope": "Internal"
+    },
+    {
+      "Id": "symbol/arches-01",
+      "Kind": "Club",
+      "Basis": "OriginalArt",
+      "Source": "src/Terrace.Core/SymbolRegistry.cs",
+      "Recorded": "2026-12-28",
+      "SourceChecked": "2026-12-28",
+      "CreativeRights": "Pending",
+      "Distribution": "Hold",
+      "Scope": "Internal"
+    },
+    {
+      "Id": "symbol/ledger-01",
+      "Kind": "Organization",
+      "Basis": "OriginalArt",
+      "Source": "src/Terrace.Core/SymbolRegistry.cs",
+      "Recorded": "2026-12-28",
+      "SourceChecked": "2026-12-28",
+      "CreativeRights": "Pending",
+      "Distribution": "Hold",
+      "Scope": "Internal"
+    },
+    {
+      "Id": "symbol/by-state-2026",
+      "Kind": "Country",
+      "Basis": "CountryReference",
+      "Source": "docs/research/PHASE_8_BELARUS.md",
+      "Recorded": "2026-12-28",
+      "SourceChecked": "2026-12-17",
+      "CreativeRights": "Pending",
+      "Distribution": "Hold",
+      "Scope": "Internal"
+    },
+    {
+      "Id": "symbol/by-heritage-01",
+      "Kind": "Historical",
+      "Basis": "HistoricalReference",
+      "Source": "docs/research/PHASE_8_BELARUS.md",
+      "Recorded": "2026-12-28",
+      "SourceChecked": "2026-12-17",
+      "CreativeRights": "Pending",
+      "Distribution": "Hold",
+      "Scope": "Internal"
+    },
+    {
+      "Id": "symbol/es-state-2026",
+      "Kind": "Country",
+      "Basis": "CountryReference",
+      "Source": "docs/research/PHASE_8_IBAI.md",
+      "Recorded": "2026-12-28",
+      "SourceChecked": "2026-12-17",
+      "CreativeRights": "Pending",
+      "Distribution": "Hold",
+      "Scope": "Internal"
+    },
+    {
+      "Id": "symbol/es-senyera",
+      "Kind": "Regional",
+      "Basis": "RegionalReference",
+      "Source": "docs/research/PHASE_8_IBAI.md",
+      "Recorded": "2026-12-28",
+      "SourceChecked": "2026-12-17",
+      "CreativeRights": "Pending",
+      "Distribution": "Hold",
+      "Scope": "Internal"
+    },
+    {
+      "Id": "symbol/es-ikurrina",
+      "Kind": "Regional",
+      "Basis": "RegionalReference",
+      "Source": "docs/research/PHASE_8_IBAI.md",
+      "Recorded": "2026-12-28",
+      "SourceChecked": "2026-12-17",
+      "CreativeRights": "Pending",
+      "Distribution": "Hold",
+      "Scope": "Internal"
+    },
+    {
+      "Id": "symbol/es-carnet",
+      "Kind": "Cultural",
+      "Basis": "OriginalArt",
+      "Source": "src/Terrace.Core/SymbolRegistry.cs",
+      "Recorded": "2026-12-28",
+      "SourceChecked": "2026-12-28",
+      "CreativeRights": "Pending",
+      "Distribution": "Hold",
+      "Scope": "Internal"
+    },
+    {
+      "Id": "symbol/es-ends",
+      "Kind": "Cultural",
+      "Basis": "OriginalArt",
+      "Source": "src/Terrace.Core/SymbolRegistry.cs",
+      "Recorded": "2026-12-28",
+      "SourceChecked": "2026-12-28",
+      "CreativeRights": "Pending",
+      "Distribution": "Hold",
+      "Scope": "Internal"
+    }
+  ]
+}

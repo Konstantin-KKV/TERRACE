@@ -32,6 +32,8 @@ func inspect_record(name: String, sample: bool) -> bool:
     for label in panel.find_children("symbol-record-*","Label",true,false):
         if not check(view.encloses(label.get_global_rect()) and label.get_line_count()==label.get_visible_line_count(),
             "Clipped "+str(label.name)):return false
+    if not check(choose("Source reviewed ","Проверка источника ") in named_control("symbol-record-review").text,
+        "Missing source date"):return false
     if not check(choose("commercial rights unverified","коммерческие права не подтверждены") in named_control("symbol-record-review").text and
         choose("no match approval","не даёт разрешения") in named_control("symbol-record-decision").text,"Lost approval context"):return false
     if not await capture(name+".png"):return false

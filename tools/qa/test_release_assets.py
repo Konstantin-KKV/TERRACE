@@ -4,7 +4,44 @@ from pathlib import Path
 import tempfile
 import unittest
 
-from check_release_assets import check
+from check_release_assets import check, symbol_register
+
+
+class PlateInventoryTests(unittest.TestCase):
+    def setUp(self):
+        src = Path(__file__).resolve().parents[2] / "src"
+        self.core = src / "Terrace.Core"
+        self.project = src / "Terrace.Client"
+
+    def test_internal_register_does_not_authorize_distribution(self):
+        self.assertEqual(symbol_register(self.project, self.core), [])
+        errors = symbol_register(self.project, self.core, distribution=True)
+        self.assertEqual(len(errors), 19)
+        self.assertTrue(all("Distribution blocked" in message for message in errors))
+
+    def test_reject_mismatch_missing_review_duplicate_or_self_clearance(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            (root / "Content").mkdir()
+            filename = "Content/symbol-review-v1.json"
+            original = (self.core / filename).read_text(encoding="utf-8")
+            (root / "SymbolRegistry.cs").write_bytes((self.core / "SymbolRegistry.cs").read_bytes())
+            for case in ("missing", "duplicate", "rights", "source", "date", "render"):
+                data = json.loads(original)
+                if case == "missing":
+                    data["Plates"].pop()
+                if case == "duplicate":
+                    data["Plates"][1] = data["Plates"][0]
+                if case == "rights":
+                    data["Plates"][0]["Distribution"] = "Allowed"
+                if case == "source":
+                    data["Plates"][0]["Source"] = ""
+                if case == "date":
+                    data["Plates"][0]["SourceChecked"] = "2099-12-01"
+                if case == "render":
+                    data["SourceDigests"]["MainScene.Symbols.cs"] = "0"*64
+                (root / filename).write_text(json.dumps(data),encoding="utf-8")
+                self.assertTrue(symbol_register(self.project, root), case)
 
 
 class ReleaseAssetsTests(unittest.TestCase):

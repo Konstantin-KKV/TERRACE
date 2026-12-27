@@ -149,12 +149,11 @@ internal static partial class SymbolBlock
         page.AddChild(new Control {SizeFlagsVertical=Control.SizeFlags.ExpandFill});
         Text(page,"decision",T("The register gives no match approval. Check group, venue and competition rules for the chosen fixture.",
             "Реестр не даёт разрешения на показ. Для выбранного матча проверьте правила группы, стадиона и турнира."),18);
-        var review=plate.Review==SymbolReview.OriginalInternal && (plate.Country==SymbolRegistry.Belarus || plate.Country==SymbolRegistry.Spain) ?
-            T("Simplified reference · internal review only.","Условное изображение для внутренней проверки.") :
-            plate.Review==SymbolReview.OriginalInternal ? T("Original pilot artwork · commercial rights unverified.",
-            "Оригинал для пилота · коммерческие права не подтверждены.") : T("On hold","Ожидает проверки");
-        Text(page,"review",review+"   /   "+plate.Attribution,17,true);
-        dialog.PopupCentered(new Vector2I(1060,owner==null ? 448 : 530));
+        var file=SymbolRegistry.ReviewOf(plate);
+        var statusText=T("commercial rights unverified","коммерческие права не подтверждены");
+        Text(page,"review",file.Explanation(russian)+"   /   "+statusText+"\n"+
+            T("Source reviewed ","Проверка источника ")+Day(file.SourceChecked)+"   ·   "+plate.Attribution,17,true);
+        dialog.PopupCentered(new Vector2I(1060,owner==null ? 504 : 588));
         close.GrabFocus();
     }
 }

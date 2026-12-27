@@ -6,6 +6,7 @@ import hashlib
 import json
 import os
 import re
+from datetime import date
 from pathlib import Path
 import sys
 
@@ -78,15 +79,61 @@ def check(project: Path, manifest: Path, qa_script: Path | None = None) -> list[
     return sorted(errors)
 
 
+def symbol_register(project: Path, core: Path, distribution: bool = False) -> list[str]:
+    """The plate data and the Godot renderer are source code, outside the image manifest."""
+    register = core / "Content" / "symbol-review-v1.json"
+    files = {"SymbolRegistry.cs": core / "SymbolRegistry.cs", "MainScene.Symbols.cs": project / "MainScene.Symbols.cs"}
+    if any(p.is_symlink() or not p.is_file() for p in (register, *files.values())):
+        return ["Missing or linked symbol register, plates or renderer."]
+    errors = []
+    try:
+        index = json.loads(register.read_text(encoding="utf-8"))
+        # Normalize checkout line endings, retaining every other byte.
+        digests = {name: hashlib.sha256(p.read_bytes().replace(b"\r\n", b"\n")).hexdigest()
+                   for name, p in files.items()}
+        if index["Revision"] != 1 or index["SourceDigests"] != digests:
+            errors.append("Symbol plates or renderer changed since the internal inventory.")
+        declarations = re.findall(r'Plate\("([a-z0-9-]+)",SymbolKind\.(\w+)', files["SymbolRegistry.cs"].read_text(encoding="utf-8"))
+        expected = {"symbol/" + key: kind for key, kind in declarations}
+        rows = index["Plates"]
+        if not expected or len(expected) != len(declarations) or len(rows) != len(expected) or {
+            row["Id"]: row["Kind"] for row in rows
+        } != expected:
+            errors.append("Unregistered, missing or repeated symbol.")
+        references = {
+            "symbol/by-state-2026": ("CountryReference", "docs/research/PHASE_8_BELARUS.md"),
+            "symbol/by-heritage-01": ("HistoricalReference", "docs/research/PHASE_8_BELARUS.md"),
+            "symbol/es-state-2026": ("CountryReference", "docs/research/PHASE_8_IBAI.md"),
+            "symbol/es-senyera": ("RegionalReference", "docs/research/PHASE_8_IBAI.md"),
+            "symbol/es-ikurrina": ("RegionalReference", "docs/research/PHASE_8_IBAI.md"),
+        }
+        for row in rows:
+            key = row["Id"]
+            basis, source = references.get(key, ("OriginalArt", "src/Terrace.Core/SymbolRegistry.cs"))
+            if (row["Basis"] != basis or row["Source"] != source
+                    or date.fromisoformat(row["SourceChecked"]) > date.fromisoformat(row["Recorded"])
+                    or row["CreativeRights"] != "Pending" or row["Scope"] != "Internal"
+                    or row["Distribution"] != "Hold"):
+                errors.append(f"Invalid source or unsupported review state for {key}")
+            if distribution:
+                errors.append(f"Distribution blocked for {key}. No rights evidence in the internal register.")
+    except (KeyError, ValueError, TypeError, OSError) as exc:
+        errors.append(f"Invalid symbol register ({type(exc).__name__}).")
+    return errors
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("project", type=Path)
     parser.add_argument("manifest", type=Path)
     parser.add_argument("--qa-script", type=Path, help="Admit one packaged QA script by matching its source bytes.")
+    parser.add_argument("--distribution", action="store_true", help="Also require evidence for distribution beyond internal QA.")
     args = parser.parse_args()
     if not args.project.is_dir():
         parser.error("project must be a directory")
     errors = check(args.project, args.manifest, args.qa_script)
+    core = Path(__file__).resolve().parents[2] / "src" / "Terrace.Core"
+    errors.extend(symbol_register(args.project, core, args.distribution))
     for error in errors:
         print(error, file=sys.stderr)
     if errors:

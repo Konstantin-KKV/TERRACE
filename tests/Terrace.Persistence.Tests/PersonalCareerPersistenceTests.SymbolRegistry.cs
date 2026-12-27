@@ -9,6 +9,31 @@ namespace Terrace.Persistence.Tests;
 public sealed partial class PersonalCareerPersistenceTests
 {
     [Fact]
+    public void SymbolRegistry_private_plates_carry_separate_evidence_even_when_a_venue_permits_the_art()
+    {
+        var owner=RegionalCircuitCampaign.CustomsHouseStand;
+        var world=CircuitStarts.Create(99,false,owner);
+        var plates=SymbolRegistry.Plates;
+        var files=plates.Select(SymbolRegistry.ReviewOf).ToArray();
+        Assert.Equal(19,files.Length);
+        Assert.Equal(14,files.Count(f=>f.Basis==SymbolBasis.OriginalArt));
+        Assert.Contains(files,f=>f.Basis==SymbolBasis.HistoricalReference);
+        Assert.Equal(2,files.Count(f=>f.Basis==SymbolBasis.RegionalReference));
+        Assert.Equal(2,files.Count(f=>f.Basis==SymbolBasis.CountryReference));
+        Assert.Contains(plates,p=>SymbolRegistry.CanPrint(world,owner,p,world.CurrentDate));
+        foreach (var plate in plates)
+        {
+            var record=SymbolRegistry.ReviewOf(plate);
+            Assert.Equal(SymbolRights.Pending,record.CreativeRights);
+            Assert.Equal(SymbolDistribution.Hold,record.Distribution);
+            Assert.True(record.SourceChecked<=record.Recorded);
+            Assert.NotEqual(record.Explanation(true),record.Explanation(false));
+            Assert.Throws<InvalidDataException>(()=>SymbolRegistry.ReviewOf(plate with {Cut=new string('#',18),Attribution="Unfiled"}));
+            Assert.Throws<InvalidDataException>(()=>SymbolRegistry.ReviewOf(plate with {Review=SymbolReview.Hold}));
+        }
+    }
+
+    [Fact]
     public void SymbolRegistry_keeps_union_geography_and_artwork_separate_at_a_change_of_flag()
     {
         var before = new DateOnly(2027,12,31);

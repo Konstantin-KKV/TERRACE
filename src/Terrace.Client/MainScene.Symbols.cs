@@ -9,6 +9,7 @@ internal static partial class SymbolBlock
 {
     internal static Texture2D Print(SymbolRecord plate,int scale = 7)
     {
+        SymbolRegistry.ReviewOf(plate);
         if(plate.Id is SymbolRegistry.SpanishFlag or SymbolRegistry.Senyera or SymbolRegistry.Ikurrina)
         {
             int w=SymbolRecord.Width*scale;
