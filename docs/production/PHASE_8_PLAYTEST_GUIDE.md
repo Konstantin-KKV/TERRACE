@@ -996,3 +996,7 @@ Open Cash and archive → Honours → Members only. Choose a volume and a contri
 ### Follow two accounts
 
 After a paid home match, wait one week. In the archive open the attendance report. Record a private memory, then choose another speaker and a different reading the next day. Check the original after saving. In a long career look for a retired contributor with earlier attendance and verify their roster status remains unchanged.
+
+### Temporary print
+
+Open a personal match negative, review the byline and last display date and consent to a copy. Switch to the photographed group and search for Print on loan. Recall in personal mode, save, reopen and check that the original remains personal and the group has only the receipt.

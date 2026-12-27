@@ -292,3 +292,4 @@ One fictional pilot has a fully signed cultural and civic print comparison. Othe
 - V303 deliberately omits anonymous links and unrecorded locations. Bulk browsing of large sets needs further field play. A single named appearance is insufficient evidence of sustained service.
 - V304 uses a private documented record, without public celebrity points. The existing 365-day and three-date threshold is a design choice still open to balancing.
 - V305 only uses attributable match attendance records. The annex's later headings and specifications shift by a row. Do not lose retirement or succession coverage.
+- V306 · The temporary photographic licence is a single 30-day term for the pictured group. Earlier bundle 99603eb predates this feature.

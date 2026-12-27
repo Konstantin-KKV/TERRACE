@@ -955,3 +955,5 @@ V303 · P8-448 preserves original archive rows and adds optional typed reference
 V304 · P8-449 group biographies derive from delivered and dated work with links to the original. Private bylines remain scoped. Next, distinguish testimony, consent and original history.
 
 V305 · P8-450 first-person evidence and editorial readings have separate ownership and links. Keep both P8-452 and P8-453 open until their headings and detailed clauses converge.
+
+V306 · 451 distinguishes permanent donation, time-limited display and private testimony.

@@ -1037,3 +1037,7 @@ The registers have 169 implemented (104 scoped passes and 65 to recheck), 558 pa
 ## Through e831a65
 
 439 implemented (416 scoped passes and 23 to recheck), 350 partial and one blocked. Next, make the rights of a privately developed picture explicit. Reconcile predecessor records with both P8-452 and 453.
+
+## Through 17a00a9
+
+440 implemented (417 scoped passes and 23 to recheck), 349 partial and one blocked. Next retain access across organizational changes.

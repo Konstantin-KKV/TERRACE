@@ -398,3 +398,4 @@ This history records exact implementation revisions in subsequent evidence commi
 | b9e7118 | [Archive timeline](../qa/PHASE_8_ARCHIVE_TIMELINE.md) | 72 related, 425 simulation, both native languages and four contexts |
 | 5b722b1 | [People in our history](../qa/PHASE_8_GROUP_BIOGRAPHIES.md) | 47 related checks, four native, 2026–2067 volume cutoffs and counterfactual |
 | e831a65 | [Two readings](../qa/PHASE_8_STAND_INTERVIEWS.md) | 84 related, three focused, six native, retirement, privacy and competing accounts |
+| 17a00a9 | [Archive contributions](../qa/PHASE_8_PRINT_LOANS.md) | 66 related tests, four native runs |
