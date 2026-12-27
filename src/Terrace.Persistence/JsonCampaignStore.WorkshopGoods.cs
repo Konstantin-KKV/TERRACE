@@ -8,6 +8,10 @@ public sealed partial class JsonCampaignStore
     {
         const string wallet = "Personal: " + GoodsRun.Wallet;
         var runs = snapshot.GoodsRuns ?? [];
+        bool newStock=runs.Any(r=>r?.Proof?.RequiresNewStockFormat()==true) ||
+            snapshot.WorkshopProjects?.Any(p=>p?.Proof?.RequiresNewStockFormat()==true)==true;
+        if (newStock ? snapshot.FormatVersion<StockRangeVersion : snapshot.FormatVersion==StockRangeVersion)
+            throw new InvalidDataException("Incorrect format for workshop shirts, stickers or pin badges.");
         bool posters=runs.Any(r=>r?.Proof?.Kind==GoodsKind.Poster);
         if (posters && snapshot.FormatVersion<PosterVersion || !posters && snapshot.FormatVersion==PosterVersion)
             throw new InvalidDataException("Incorrect format for the poster register.");
@@ -100,7 +104,7 @@ public sealed partial class JsonCampaignStore
         {
             if (run == null || !Item(run.Id) || !run.PrivateUse || run.Proof is not { } proof ||
                 run.OrderedOn == default || run.OrderedOn > world.CurrentDate ||
-                run.Quantity is not (1 or 3 or 6 or 12) || run.Lots == null ||
+                !GoodsProof.FitsRun(proof.Kind,run.Quantity) || run.Lots == null ||
                 !world.ValidGoodsSubject(run.Owner, proof, run.OrderedOn) || !ValidRate(run) ||
                 run.OrderedOn.DayNumber+run.Rate.Days(run.Quantity)+(run.Deposit!=null ? GoodsDeposit.Days : 0)>DateOnly.MaxValue.DayNumber ||
                 !PrinterAvailable(run))

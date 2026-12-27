@@ -125,6 +125,9 @@ public partial class MainScene
             CollectionType.Postcard=>GoodsTitle(GoodsKind.Card),
             CollectionType.Jacket=>GoodsTitle(GoodsKind.Cover),
             CollectionType.Poster=>GoodsTitle(GoodsKind.Poster),
+            CollectionType.PrintedShirt=>GoodsTitle(GoodsKind.Shirt),
+            CollectionType.Sticker=>GoodsTitle(GoodsKind.Sticker),
+            CollectionType.PinBadge=>GoodsTitle(GoodsKind.PinBadge),
             _=>throw new ArgumentOutOfRangeException(nameof(type))
         };
     }

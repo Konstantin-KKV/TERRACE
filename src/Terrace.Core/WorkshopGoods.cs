@@ -67,7 +67,7 @@ public sealed record GoodsTribute(FixtureId Game, DateOnly On, EventId Result, E
     }
 }
 
-public enum GoodsKind { Card, Patch, Scarf, Cover, Poster }
+public enum GoodsKind { Card, Patch, Scarf, Cover, Poster, Shirt, Sticker, PinBadge }
 
 /// <summary>Artwork credit remains on the original StandDesign. The maker signs only this adaptation.</summary>
 public sealed record GoodsProof(StandDesignId Design, int Revision, GoodsKind Kind, bool Large,
@@ -77,6 +77,17 @@ public sealed record GoodsProof(StandDesignId Design, int Revision, GoodsKind Ki
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public EventId? Imprint { get; init; }
     public const int TitleLimit = 28;
+
+    // Shirts can be cut individually but only six blanks fit the drying rack.
+    // Vinyl sheets and badge press kits are supplied in threes.
+    public static bool FitsRun(GoodsKind kind, int quantity) => kind switch
+    {
+        GoodsKind.Shirt => quantity is 1 or 3 or 6,
+        GoodsKind.Sticker or GoodsKind.PinBadge => quantity is 3 or 6 or 12,
+        _ => quantity is 1 or 3 or 6 or 12
+    };
+
+    public bool RequiresNewStockFormat() => Kind is GoodsKind.Shirt or GoodsKind.Sticker or GoodsKind.PinBadge;
     public bool IsValid() => Enum.IsDefined(Kind) && Enum.IsDefined(Field) && Enum.IsDefined(Band)
         && Field != Band && Caption is { Length: > 0 and <= TitleLimit } && Caption == Caption.Trim()
         && !Caption.Any(char.IsControl) && (Fixture == null || Kind == GoodsKind.Card)
@@ -103,6 +114,12 @@ public sealed record GoodsRate(int Tariff, int WidthMm, int HeightMm, int DailyC
         (GoodsKind.Cover,true)  => new(1,210,297,2,3,3,2),
         (GoodsKind.Poster,false)=> new(1,297,420,2,5,3,1),
         (GoodsKind.Poster,true) => new(1,420,594,1,7,5,2),
+        (GoodsKind.Shirt,false) => new(1,510,710,1,10,9,5),
+        (GoodsKind.Shirt,true)  => new(1,580,760,1,12,11,6),
+        (GoodsKind.Sticker,false)=> new(1,90,60,6,3,.4m,.2m),
+        (GoodsKind.Sticker,true) => new(1,140,90,3,4,.8m,.4m),
+        (GoodsKind.PinBadge,false)=> new(1,32,32,3,5,1,.5m),
+        (GoodsKind.PinBadge,true) => new(1,56,56,2,6,1.5m,1),
         _ => throw new ArgumentOutOfRangeException(nameof(p))
     };
 }

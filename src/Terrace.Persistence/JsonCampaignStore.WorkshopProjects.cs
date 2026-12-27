@@ -81,7 +81,7 @@ public sealed partial class JsonCampaignStore
             else if (entry.Goods)
             {
                 var parent = entry.Source is { } source ? versions.GetValueOrDefault(source) : null;
-                if (entry.Proof is not { } proof || entry.Quantity is not (1 or 3 or 6 or 12) ||
+                if (entry.Proof is not { } proof || !GoodsProof.FitsRun(proof.Kind,entry.Quantity) ||
                     !world.ValidGoodsSubject(entry.Owner,proof,entry.On) ||
                     !published.TryGetValue(proof.Design.Value,out var art) || designs[art].Design.OwnerId != entry.Owner ||
                     proof.Revision < 1 || proof.Revision > designs[art].Revision.Number ||

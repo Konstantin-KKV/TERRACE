@@ -8,6 +8,9 @@ public partial class MainScene
 {
     private string GoodsTitle(GoodsKind kind) => kind switch
     {
+        GoodsKind.Shirt => BiographyText("Printed tee", "Футболка с принтом"),
+        GoodsKind.Sticker => BiographyText("Sticker", "Стикер"),
+        GoodsKind.PinBadge => BiographyText("Pin badge", "Закатной значок"),
         GoodsKind.Poster => BiographyText("Wall poster", "Плакат"),
         GoodsKind.Card => BiographyText("Postcard", "Открытка"),
         GoodsKind.Patch => BiographyText("Patch", "Нашивка"),
@@ -27,6 +30,9 @@ public partial class MainScene
 
     private string GoodsMaterial(GoodsKind kind) => kind switch
     {
+        GoodsKind.Shirt => BiographyText("Cotton jersey, screen ink", "Хлопок, шелкография"),
+        GoodsKind.Sticker => BiographyText("Self-adhesive vinyl", "Самоклеящийся винил"),
+        GoodsKind.PinBadge => BiographyText("Steel, paper and film", "Сталь, бумага, плёнка"),
         GoodsKind.Poster => BiographyText("Matt poster paper", "Матовая бумага для плакатов"),
         GoodsKind.Card => BiographyText("Card stock", "Плотный картон"),
         GoodsKind.Patch => BiographyText("Twill and thread", "Саржа и нить"),
@@ -92,16 +98,80 @@ public partial class MainScene
         }
         bool scarf = proof.Kind == GoodsKind.Scarf;
         bool cloth = scarf || proof.Kind == GoodsKind.Patch;
-        float scale = Math.Min((mount.Size.X-(scarf ? 110 : 74))/rate.WidthMm,(mount.Size.Y-80)/rate.HeightMm);
+        float body = proof.Kind==GoodsKind.Shirt ? .76f : 1;
+        float scale = Math.Min((mount.Size.X-(scarf ? 110 : 74))*body/rate.WidthMm,(mount.Size.Y-80)/rate.HeightMm);
         if (scale <= 0) return;
-        var dims = new Vector2(rate.WidthMm,rate.HeightMm)*scale;
+        var dims = new Vector2(rate.WidthMm/body,rate.HeightMm)*scale;
         var cut = new Rect2((mount.Size - dims)*.5f, dims);
         Rect2 Area(float x,float y,float w,float h) => new(cut.Position + new Vector2(x,y)*dims, new Vector2(w,h)*dims);
-        mount.DrawRect(new Rect2(cut.Position+new Vector2(6,9),dims),new Color("07080999"));
-        mount.DrawRect(cut,ground);
         var name = _world.Organizations[design.OwnerId].Name;
         var ink = Writing(ground);
-        if (scarf)
+        Vector2 At(float x,float y) => cut.Position + new Vector2(x,y)*dims;
+        var shadow=new Color("07080999");
+        void LabelSize() => Type(new Rect2(0,cut.End.Y+6,mount.Size.X,28),GoodsSize(rate),17,Sheet,true);
+        if (proof.Kind==GoodsKind.Shirt)
+        {
+            // The measured width is seam to seam, excluding the two sleeves.
+            var shape=new Vector2[] {At(.31f,0),At(.12f,.035f),At(-.16f,.16f),At(-.055f,.345f),
+                At(.131f,.278f),At(.112f,.985f),At(.5f,1),At(.888f,.985f),At(.869f,.278f),
+                At(1.055f,.345f),At(1.16f,.16f),At(.88f,.035f),At(.69f,0),At(.63f,.033f),
+                At(.56f,.051f),At(.44f,.051f),At(.37f,.033f)};
+            mount.DrawColoredPolygon(shape.Select(p=>p+new Vector2(5,8)).ToArray(),shadow);
+            mount.DrawColoredPolygon(shape,ground);
+            if (TerraceKitArt.Photo("material_cloth") is { } cotton)
+                mount.DrawColoredPolygon(shape,new Color(1,.95f,.84f,.19f),
+                    shape.Select(p=>(p-At(-.16f,0))/(dims*new Vector2(1.32f,1))).ToArray(),cotton);
+            mount.DrawPolyline([..shape,shape[0]],new Color("f1e7c084"),1.2f,true);
+            foreach (int side in new[]{0,1})
+            {
+                Vector2 Seam(float x,float y) => At(side==0?x:1-x,y);
+                mount.DrawColoredPolygon([Seam(-.055f,.345f),Seam(.131f,.278f),
+                    Seam(.124f,.249f),Seam(-.072f,.315f)],stripe);
+                mount.DrawLine(Seam(.12f,.035f),Seam(.131f,.278f),new Color("f1e7c044"),1.7f,true);
+                mount.DrawColoredPolygon([Seam(.131f,.278f),Seam(.194f,.5f),Seam(.151f,.905f)],new Color("00000033"));
+            }
+            mount.DrawPolyline([At(.31f,.012f),At(.365f,.061f),At(.44f,.085f),At(.56f,.085f),
+                At(.635f,.061f),At(.69f,.012f)],stripe,Math.Max(3,dims.Y*.029f),true);
+            mount.DrawDashedLine(At(.116f,.965f),At(.884f,.965f),new Color("fff3db88"),1,3);
+            Mark(Area(.235f,.225f,.53f,.298f));
+            Type(Area(.19f,.565f,.62f,.1f),proof.Caption,31,ink);
+            mount.DrawRect(Area(.736f,.866f,.112f,.061f),stripe);
+            Type(Area(.736f,.866f,.112f,.061f),proof.Large?"XL":"M",16,Writing(stripe),true);
+            LabelSize();
+            return;
+        }
+        if (proof.Kind==GoodsKind.PinBadge)
+        {
+            var centre=cut.GetCenter();
+            var radius=dims.X*.5f;
+            mount.DrawCircle(centre+new Vector2(5,8),radius,shadow,true,-1,true);
+            mount.DrawCircle(centre,radius,new Color("adaca4"),true,-1,true);
+            mount.DrawCircle(centre,radius*.98f,stripe,true,-1,true);
+            mount.DrawCircle(centre,radius*.895f,ground,true,-1,true);
+            mount.DrawArc(centre,radius*.86f,0,MathF.Tau,96,ink,1.3f,true);
+            Type(Area(.219f,.205f,.562f,.1f),name,19,ink);
+            Mark(Area(.178f,.34f,.644f,.28f));
+            Type(Area(.208f,.655f,.584f,.114f),proof.Caption,26,ink);
+            foreach (float x in new[]{.104f,.896f}) mount.DrawCircle(At(x,.5f),radius*.022f,ink);
+            mount.DrawArc(centre,radius*.948f,3.39f,5.04f,48,new Color("ffffffa6"),radius*.04f,true);
+            mount.DrawArc(centre,radius*.942f,.22f,1.96f,48,new Color("08091042"),radius*.06f,true);
+            LabelSize();
+            return;
+        }
+        mount.DrawRect(new Rect2(cut.Position+new Vector2(6,9),dims),shadow);
+        mount.DrawRect(cut,ground);
+        if (proof.Kind==GoodsKind.Sticker)
+        {
+            mount.DrawRect(cut.Grow(-3),Sheet,false,6);
+            mount.DrawRect(Area(.028f,.046f,.944f,.214f),stripe);
+            Type(Area(.048f,.047f,.904f,.2f),proof.Caption,43,Writing(stripe));
+            Mark(Area(.09f,.318f,.82f,.41f));
+            Type(Area(.064f,.78f,.81f,.139f),name,21,ink);
+            mount.DrawColoredPolygon([At(.816f,1),At(1,.716f),At(1,1)],new Color("bba873"));
+            mount.DrawColoredPolygon([At(.816f,1),At(1,.716f),At(.825f,.73f)],Sheet);
+            mount.DrawLine(At(.816f,1),At(1,.716f),new Color("6c644f"),2,true);
+        }
+        else if (scarf)
         {
             for (int i = 0; i < 2; i++)
             {
@@ -182,6 +252,6 @@ public partial class MainScene
             for (float y = cut.Position.Y; y < cut.End.Y; y+=4)
                 mount.DrawLine(new Vector2(cut.Position.X,y),new Vector2(cut.End.X,y),new Color("f5eede19"));
         mount.DrawRect(cut,new Color("f9efce66"),false,1.2f);
-        Type(new Rect2(0,cut.End.Y+6,mount.Size.X,28),GoodsSize(rate),17,Sheet,true);
+        LabelSize();
     }
 }

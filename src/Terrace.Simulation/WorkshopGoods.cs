@@ -16,7 +16,7 @@ public sealed partial class CampaignSimulator
     {
         GoodsOffer Block(GoodsLimit limit) => new(owner, proof, quantity, limit, _world.CurrentDate);
         if (!IsPlayerControlled(owner)) return Block(GoodsLimit.Account);
-        if (quantity is not (1 or 3 or 6 or 12) || deposit && quantity<3) return Block(GoodsLimit.Quantity);
+        if (!GoodsProof.FitsRun(proof.Kind,quantity) || deposit && quantity<3) return Block(GoodsLimit.Quantity);
         var group = GetOrganization(owner);
         if (!_world.ValidGoodsSubject(owner, proof, _world.CurrentDate) ||
             !_world.StandDesigns.Any(d => d.OwnerId == owner && d.Id == proof.Design &&

@@ -7,7 +7,7 @@ namespace Terrace.Simulation;
 public enum CollectionType
 {
     Ticket, Shirt, Photograph, Fanzine, Banner, Flag, Programme, Badge,
-    Keepsake, Patch, Scarf, Postcard, Jacket, Poster
+    Keepsake, Patch, Scarf, Postcard, Jacket, Poster, PrintedShirt, Sticker, PinBadge
 }
 
 public sealed record CollectionEntry(CollectionType Kind, Guid Serial, DateOnly Acquired,
@@ -20,6 +20,8 @@ public sealed partial class CampaignSimulator
         GoodsKind.Card=>CollectionType.Postcard, GoodsKind.Patch=>CollectionType.Patch,
         GoodsKind.Scarf=>CollectionType.Scarf, GoodsKind.Cover=>CollectionType.Jacket,
         GoodsKind.Poster=>CollectionType.Poster,
+        GoodsKind.Shirt=>CollectionType.PrintedShirt, GoodsKind.Sticker=>CollectionType.Sticker,
+        GoodsKind.PinBadge=>CollectionType.PinBadge,
         _=>throw new ArgumentOutOfRangeException(nameof(kind))
     };
 

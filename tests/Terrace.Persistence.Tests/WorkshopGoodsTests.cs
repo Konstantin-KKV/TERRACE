@@ -41,6 +41,39 @@ public sealed class WorkshopGoodsTests
     }
 
     [Theory]
+    [InlineData(GoodsKind.Shirt,12,94,6)]
+    [InlineData(GoodsKind.Sticker,1,6.6,1)]
+    [InlineData(GoodsKind.PinBadge,1,14,2)]
+    public void Stock_range_checks_maker_limits_before_saving_a_template_and_signing_the_order(
+        GoodsKind kind,int blocked,double total,int days)
+    {
+        var (world,sim,owner,original) = Start();
+        var proof=original with {Kind=kind};
+        var cash=world.Organizations[owner].Cash;
+        Assert.Equal(GoodsLimit.Quantity,sim.QuoteGoods(owner,proof,blocked).Limit);
+        Assert.Throws<InvalidOperationException>(()=>sim.SaveTemplate(owner,"North batch",proof,blocked));
+        Assert.Empty(world.WorkshopProjects);
+        var saved=sim.SaveTemplate(owner,"North batch",proof,6);
+        Assert.Equal(cash,world.Organizations[owner].Cash);
+        Assert.Throws<InvalidDataException>(()=>Reload(world,node=>node["FormatVersion"]=191));
+        Assert.Throws<InvalidDataException>(()=>Reload(world,node=>node["WorkshopProjects"]![0]!["Quantity"]=blocked));
+        var active=Reload(world);
+        Assert.Equal(proof,Assert.Single(active.WorkshopProjects).Proof);
+        var play=CampaignSimulator.ForLivePilot(active);
+        var offer=play.QuoteGoods(owner,proof,6);
+        Assert.Equal((decimal)total,offer.Rate!.Total(6));
+        Assert.Equal(days,offer.Rate.Days(6));
+        var job=play.CommissionGoods(offer,true,saved.Ticket);
+        Assert.Equal(cash-(decimal)total,active.Organizations[owner].Cash);
+        Assert.Equal(saved.Ticket,job.Template);
+        Assert.Throws<InvalidOperationException>(()=>play.CommissionGoods(offer,true,saved.Ticket));
+        Assert.Throws<InvalidDataException>(()=>Reload(active,node=>node["GoodsRuns"]![0]!["Rate"]!["DailyCapacity"]=20));
+        Assert.Throws<InvalidDataException>(()=>Reload(active,node=>node["GoodsRuns"]![0]!["Proof"]!["Kind"]=(int)GoodsKind.Patch));
+        play.AdvanceTo(job.Ready);
+        Assert.Equal(6,Assert.Single(Reload(active).GoodsRuns).Stock);
+    }
+
+    [Theory]
     [InlineData(false,29,2,16)]
     [InlineData(true,49,1,35)]
     public void Poster_runs_keep_real_sheets_after_cancellation_and_reject_forged_formats(
@@ -103,6 +136,12 @@ public sealed class WorkshopGoodsTests
     [InlineData(GoodsKind.Cover, true,210,297)]
     [InlineData(GoodsKind.Poster, false,297,420)]
     [InlineData(GoodsKind.Poster, true,420,594)]
+    [InlineData(GoodsKind.Shirt, false,510,710)]
+    [InlineData(GoodsKind.Shirt, true,580,760)]
+    [InlineData(GoodsKind.PinBadge, false,32,32)]
+    [InlineData(GoodsKind.PinBadge, true,56,56)]
+    [InlineData(GoodsKind.Sticker, false,90,60)]
+    [InlineData(GoodsKind.Sticker, true,140,90)]
     public void Deliveries_are_physical_and_preserve_sources_after_revision_and_resume(GoodsKind kind, bool large, int width, int height)
     {
         var (world, sim, owner, proof) = Start();
@@ -118,7 +157,7 @@ public sealed class WorkshopGoodsTests
         var quote = sim.QuoteGoods(owner, proof, 6);
         var run = sim.CommissionGoods(quote, true);
         Assert.Equal((width,height), (run.Rate.WidthMm,run.Rate.HeightMm));
-        Assert.Equal(GoodsLimit.Busy, sim.QuoteGoods(owner, proof, 1).Limit);
+        Assert.Equal(GoodsLimit.Busy, sim.QuoteGoods(owner, proof, 3).Limit);
         Assert.Throws<InvalidOperationException>(() => sim.CommissionGoods(quote, true));
         Assert.Equal(0,run.Received);
         sim.SaveStandDesign(owner, proof.Design, "North", StandSurface.LowerId, [Stripe with { Colour = DesignColour.Blue }]);
@@ -138,6 +177,9 @@ public sealed class WorkshopGoodsTests
             GoodsKind.Card=>CollectionType.Postcard,
             GoodsKind.Cover=>CollectionType.Jacket,
             GoodsKind.Poster=>CollectionType.Poster,
+            GoodsKind.Shirt=>CollectionType.PrintedShirt,
+            GoodsKind.Sticker=>CollectionType.Sticker,
+            GoodsKind.PinBadge=>CollectionType.PinBadge,
             GoodsKind.Patch=>CollectionType.Patch,
             _=>throw new NotSupportedException()
         };

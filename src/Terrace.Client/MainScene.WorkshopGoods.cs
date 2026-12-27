@@ -443,6 +443,12 @@ public partial class MainScene
                     T("PROOF   /   SAVED ARTWORK","МАКЕТ   /   СОХРАНЁННЫЙ ЭСКИЗ");
                 var (drawing, revision) = versions[artwork.Selected];
                 var type = (GoodsKind)kind.Selected;
+                large.SetItemText(0,type==GoodsKind.Shirt ? "M" : T("Standard","Стандарт"));
+                large.SetItemText(1,type==GoodsKind.Shirt ? "XL" : T("Large","Большой"));
+                for (int i=0;i<quantities.Length;i++)
+                    quantity.SetItemDisabled(i,!GoodsProof.FitsRun(type,quantities[i]));
+                if (!GoodsProof.FitsRun(type,quantities[quantity.Selected]))
+                    quantity.Select(type==GoodsKind.Shirt ? 2 : 1);
                 fixture.Visible = type == GoodsKind.Card && matches.Count != 0;
                 issue.Visible = type == GoodsKind.Cover && issues.Count != 0;
                 image = new(drawing.Id,revision.Number,type,large.Selected == 1,(DesignColour)field.Selected,

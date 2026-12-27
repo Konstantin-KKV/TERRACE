@@ -70,7 +70,7 @@ func pick(key: String, index: int, keyboard := false) -> bool:
         await desk_key(KEY_SPACE,root)
         var menu := target.get_popup()
         if not need(menu.visible,"No popup for "+key):return false
-        for i in 6:
+        for i in menu.item_count:
             if menu.get_focused_item()==index:break
             await desk_key(KEY_DOWN,root)
         await desk_key(KEY_ENTER,root)
@@ -174,27 +174,61 @@ func poster_run(base: Dictionary) -> void:
         rate.WidthMm==297 and rate.HeightMm==420 and rate.Setup==5 and rate.Material==3 and rate.Labour==1 and
         rate.DailyCapacity==2 and job.Lots.is_empty() and paid.Transactions.size()==base.Transactions.size()+1 and
         paid.Transactions[-1].Id==job.Debit and paid.Transactions[-1].Amount==-29,"Incorrect A3 tariff or debit"):return
+    await receive_stock(base,job,"Poster","Poster",2,29)
+
+func stock_order(base:Dictionary,flag:String)->void:
+    var i:=["--shirt","--sticker","--badge"].find(flag)
+    var product:String=["Shirt","Sticker","PinBadge"][i]
+    var standard:Vector2i=[Vector2i(510,710),Vector2i(90,60),Vector2i(32,32)][i]
+    var large:Vector2i=[Vector2i(580,760),Vector2i(140,90),Vector2i(56,56)][i]
+    var amount:float=[94.0,6.6,14.0][i]
+    var capacity:int=[1,6,3][i]
+    var sample:=goods("sample")
+    if not await pick("qty",3 if i==0 else 0) or not await pick("kind",5+i,true):return
+    var qty:=goods("qty") as OptionButton
+    if not need(qty.is_item_disabled(3 if i==0 else 0) and qty.selected==(2 if i==0 else 1) and
+        sample.get_meta("kind")==product and sample.get_meta("mm")==standard and not goods("issue").visible,
+        "Unsupported quantity or wrong proof for "+product):return
+    if not await pick("size",1) or not need(sample.get_meta("mm")==large,"Large proof dimensions"):return
+    if not await sheet_frame("01-large") or not await pick("size",0) or not await pick("qty",2):return
+    if not need((goods("review") as Button).disabled,"Missing private-use consent"):return
+    if not await tap_good("private") or not await tap_good("review",true):return
+    if not await sheet_frame("02-review") or not await tap_good("commit") or not await tap_good("close"):return
+    var paid:=await snapshot()
+    if not need(paid.FormatVersion==192 and paid.GoodsRuns.size()==1,"Missing new product order"):return
+    var job:Dictionary=paid.GoodsRuns[0]
+    if not need(job.Proof.Kind==5+i and not job.Proof.Large and gid(job.Proof.Design)==gid(base.StandDesigns[0].Id)
+        and job.Proof.Revision==1 and job.Quantity==6 and job.PrivateUse and job.Lots.is_empty()
+        and Vector2i(job.Rate.WidthMm,job.Rate.HeightMm)==standard and job.Rate.DailyCapacity==capacity
+        and paid.Transactions.size()==base.Transactions.size()+1 and paid.Transactions[-1].Id==job.Debit
+        and abs(paid.Transactions[-1].Amount+amount)<0.001,"Actual debit does not match "+product):return
+    await receive_stock(base,job,product,"PrintedShirt" if i==0 else product,capacity,amount)
+
+func receive_stock(base:Dictionary,job:Dictionary,product:String,category:String,capacity:int,amount:float)->void:
+    var source:=gid(base.StandDesigns[0].Id)
+    var rate:Dictionary=job.Rate
     if not await use("campaign-advance-day"):return
     var first := await snapshot()
     var lots: Array = first.GoodsRuns[0].Lots
-    if not need(lots.size()==1 and lots[0].Items.size()==2,"Expected two posters on day one"):return
+    if not need(lots.size()==1 and lots[0].Items.size()==capacity,"Wrong first delivery"):return
     if not await restore() or not need(first==await snapshot(),"Partial delivery changed after load"):return
-    for i in 2:
+    var days:=ceili(6.0/capacity)
+    for i in range(1,days):
         if not await use("campaign-advance-day"):return
     var completed := await snapshot()
     var run: Dictionary = completed.GoodsRuns[0]
-    if not need(run.Id==job.Id and run.Proof==job.Proof and run.Rate==rate and run.Lots.size()==3 and
+    if not need(run.Id==job.Id and run.Proof==job.Proof and run.Rate==rate and run.Lots.size()==days and
         run.Lots[0]==lots[0] and completed.FanzineIssues==base.FanzineIssues and
         completed.Transactions.filter(func(t): return t.Id==job.Debit).size()==1,"Changed proof, issue or order"):return
     var copies := {}
     for lot in run.Lots:
-        if not need(lot.Items.size()==2,"Wrong daily output"):return
+        if not need(lot.Items.size()==capacity,"Wrong daily output"):return
         for item in lot.Items:copies[str(item)]=true
-    if not need(copies.size()==6,"Duplicate or missing poster"):return
+    if not need(copies.size()==6,"Duplicate or missing product"):return
     if not await restore() or not need(completed==await snapshot(),"Completed stock changed after load"):return
     if not await verify_edition(completed,6,0,"03-credited"):return
     if not await open_goods() or not await tap_good("orders"):return
-    if not need(goods("sample").get_meta("kind")=="Poster" and not goods("review").visible,
+    if not need(goods("sample").get_meta("kind")==product and not goods("review").visible,
         "Completed run reopened or missing poster"):return
     if not await sheet_frame("04-stock") or not await tap_good("receipt"):return
     if not need(named("archive-open-document").get_meta("history_id")==gid(job.Receipt) and
@@ -214,14 +248,14 @@ func poster_run(base: Dictionary) -> void:
         index.item_selected.emit(2)
         for i in 4:await process_frame
         var detail:=named("group-holdings-detail") as Label
-        if not need(detail.get_meta("kind","")=="Poster" and copies.has(detail.get_meta("serial","")) and stock.item_count==6,
+        if not need(detail.get_meta("kind","")==category and copies.has(detail.get_meta("serial","")) and stock.item_count==6,
             "Wrong print type or serial"):return
         if not await shot("05-registry",detail,0.5) or not await use("group-holdings-open"):return
         desk = current_scene.find_child("goods-desk",true,false) as Window
-        if not need(desk!=null and desk.visible and goods("sample").get_meta("kind","")=="Poster" and
+        if not need(desk!=null and desk.visible and goods("sample").get_meta("kind","")==product and
             goods("sample").get_meta("source","")==source,"Inventory opened a different run"):return
         if not await tap_good("close") or not need(completed==await snapshot(),"Inspection changed title or stock"):return
-    print("GODOT POSTER PASS ",root.size," ",local("EN","RU")," paid=29 delivered=6 edition=1")
+    print("GODOT ",product.to_upper()," PASS ",root.size," ",local("EN","RU")," paid=",amount," delivered=6 edition=1")
 
 func exercise() -> void:
     if not await activate(button("New campaign","Новая кампания")):return
@@ -249,6 +283,10 @@ func exercise() -> void:
     var proof := goods("sample")
     if not need(proof.get_meta("source")==gid(base.StandDesigns[0].Id) and proof.get_meta("revision")==1 and
         (goods("review") as Button).disabled,"Unapproved print allowed"):return
+    for flag in ["--shirt","--sticker","--badge"]:
+        if OS.get_cmdline_user_args().has(flag):
+            await stock_order(base,flag)
+            return
     if OS.get_cmdline_user_args().has("--poster"):
         await poster_run(base)
         return

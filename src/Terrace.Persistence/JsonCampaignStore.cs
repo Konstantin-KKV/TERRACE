@@ -218,7 +218,8 @@ public sealed partial class JsonCampaignStore
     internal const int PortraitVersion = 189;
     internal const int FormerHomeVersion = 190;
     internal const int PersonalNamesVersion = 191;
-    public const int CurrentFormatVersion = PersonalNamesVersion;
+    internal const int StockRangeVersion = 192;
+    public const int CurrentFormatVersion = StockRangeVersion;
 
     private static bool UsesTypefaces(WorldState world) => world.StandDesigns.Any(d =>
         d.Revisions.Any(r => r.Layers.Any(l => l.Typeface != StandTypeface.Campaign)));
@@ -235,6 +236,8 @@ public sealed partial class JsonCampaignStore
     // old saves use the lowest compatible schema until new evidence is recorded.
     private static int RequiredFormat(WorldState world)
     {
+        if (world.GoodsRuns.Exists(r=>r.Proof.RequiresNewStockFormat()) ||
+            world.WorkshopProjects.Exists(e=>e.Proof?.RequiresNewStockFormat()==true)) return StockRangeVersion;
         if (world.Career?.Descriptions?.Any(r=>r.Description?.PrivateNames!=null)==true) return PersonalNamesVersion;
         if (world.Career?.Descriptions?.Any(r=>r.Description?.HasOrigins==true)==true) return FormerHomeVersion;
         if (world.Career?.Portraits!=null) return PortraitVersion;
