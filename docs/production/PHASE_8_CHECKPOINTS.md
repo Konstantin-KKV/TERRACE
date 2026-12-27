@@ -369,3 +369,4 @@ This history records exact implementation revisions in subsequent evidence commi
 | 90f4735 | [Festival](../qa/PHASE_8_SUPPORTER_FESTIVAL.md) | 169 related tests, 6 final bilingual runs |
 | 918371d | [Festival honours](../qa/PHASE_8_FESTIVAL_HONOURS.md) | 171 tests, eight native runs, January reload |
 | 9b6d2ac | [Continuity](../qa/PHASE_8_HONOURS_CONTINUITY.md) | 185 tests, four native runs, loss and renewal |
+| 0a62b07 | [Print contest](../qa/PHASE_8_PRINT_DUEL.md) | 231 focused, eight contest checks, two languages including private bylines |

@@ -897,3 +897,5 @@ V274 · 395,398,399,403. Open invitations, fixed-term fees, actual attendance, p
 V275 · P8-396/400 reconcile shared print and heritage records with scored festival entries. Track the specific award across closure and permit individual recognition without office.
 
 V276 · P8-403 tested after dissolution and loss of ground. Historical nominations retain their original source.
+
+V277 · P8-395/404 adds staged creative competition, based on the workshop geometry and earned experience. Continue P8-398/399 with opt-in work from actual participants.

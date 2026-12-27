@@ -880,3 +880,7 @@ Complete the exchange with two booked sides. Open Records → Honours → Intern
 ### After the hearing
 
 Choose Northport, enrol in the lease hearing and book the visiting pair. Run the cup and leave the outstanding 20 unpaid. After the hearing, follow the cup citation in International honours. Compare the original participants with a funded replay.
+
+### Two-colour print duel
+
+Book a cross-border trip and select a cut in the receipt register before paying for the press. Take the other side and book its match, then submit a different cut. Compare both prints after the match. In Aida's annual contribution follow the passport stamp. Check the winning scope in January. Try the host edition with more ink or decline the invitation.
