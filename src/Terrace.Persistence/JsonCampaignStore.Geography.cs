@@ -48,6 +48,11 @@ public sealed partial class JsonCampaignStore
 
     private static void LoadInternationalPrograms(CampaignSnapshot snapshot, WorldState world)
     {
+        if (snapshot.InternationalPrograms is not { Count: > 0 } &&
+            !world.History.Any(e => e.Type is "InternationalProgramAgreed" or "InternationalProgramResolved")) return;
+        var index = IndexFor(world);
+        var agreements = new HashSet<EventId>();
+        var settlements = new HashSet<EventId>();
         foreach (var saved in snapshot.InternationalPrograms ?? [])
         {
             var organizer = new OrganizationId(saved.OrganizerId);
@@ -71,9 +76,13 @@ public sealed partial class JsonCampaignStore
                 || (partner is null) != national || world.SupporterVenueOf(group, fixture) != expectedVenue
                 || (partner is { } partnerId && world.SupporterVenueOf(world.Organizations[partnerId], fixture)
                     != (expectedVenue == MatchdayVenue.Home ? MatchdayVenue.Away : MatchdayVenue.Home))
-                || !world.Transactions.Any(item => item.Id == saved.TransactionId && item.Source == saved.OrganizerId.ToString()
-                    && item.Amount == -saved.Cost && item.Date == saved.AgreedOn)
-                || !world.History.Any(item => item.Id.Value == saved.AgreementHistoryId && item.Type == "InternationalProgramAgreed"))
+                || index.Transactions[saved.TransactionId] is not [{ Category: "International program" } payment]
+                || payment.Source != saved.OrganizerId.ToString() || payment.Amount != -saved.Cost || payment.Date != saved.AgreedOn
+                || !agreements.Add(new(saved.AgreementHistoryId))
+                || index.History[new(saved.AgreementHistoryId)] is not [{ Type:"InternationalProgramAgreed",RestrictedTo:null } agreed]
+                || agreed.Date != saved.AgreedOn || agreed.Provenance != DataProvenance.Simulated
+                || agreed.RelatedEntityIds is not { Count: 4 or 5 }
+                || !agreed.RelatedEntityIds.Take(4).SequenceEqual(new[]{saved.Id,saved.OrganizerId,saved.FixtureId,saved.TransactionId}))
                 throw new InvalidDataException($"International program {saved.Id} lacks its fixture, partnership, or payment.");
 
             if ((fixture.Result is null) != (saved.Outcome is null))
@@ -81,10 +90,20 @@ public sealed partial class JsonCampaignStore
             InternationalProgramOutcome? outcome = null;
             if (saved.Outcome is { } result)
             {
-                var attendance = world.MatchdayPlans.SingleOrDefault(item => item.OrganizationId == organizer && item.FixtureId == fixtureId)?.Outcome;
+                var travel = world.MatchdayPlans.SingleOrDefault(item => item.OrganizationId == organizer && item.FixtureId == fixtureId);
+                var attendance = travel?.Outcome;
                 var actual = attendance?.Attendees.Select(id => id.Value) ?? Enumerable.Empty<Guid>();
                 if (result.Participants is null || !actual.SequenceEqual(result.Participants) || result.On != fixture.Date
-                    || !world.History.Any(item => item.Id.Value == result.HistoryId && item.Type == "InternationalProgramResolved"))
+                    || !settlements.Add(new(result.HistoryId))
+                    || index.History[new(result.HistoryId)] is not [{ Type:"InternationalProgramResolved",RestrictedTo:null } settled]
+                    || settled.Date != fixture.Date || settled.Provenance != DataProvenance.Simulated
+                    || settled.RelatedEntityIds is not { Count: 4 or 5 }
+                    || !settled.RelatedEntityIds.Take(3).SequenceEqual(new[]{saved.Id,saved.OrganizerId,saved.FixtureId})
+                    || index.History[new(settled.RelatedEntityIds.ElementAt(3))] is not [{ Type:"FixtureResult" } played]
+                    || played.Date != fixture.Date || !played.RelatedEntityIds.Contains(fixtureId.Value)
+                    || (travel?.Cancellation is { } refund
+                        ? settled.RelatedEntityIds.Count!=5 || settled.RelatedEntityIds.Last()!=refund.HistoryId.Value
+                        : settled.RelatedEntityIds.Count!=4))
                     throw new InvalidDataException($"International program {saved.Id} has no matching attendance or record.");
                 outcome = new InternationalProgramOutcome(result.On, result.Participants.Select(id => new CharacterId(id)).ToList(), new EventId(result.HistoryId));
             }
@@ -92,6 +111,9 @@ public sealed partial class JsonCampaignStore
             world.InternationalPrograms.Add(new InternationalProgram(new InternationalProgramId(saved.Id), organizer, partner, fixtureId,
                 saved.Kind, saved.AgreedOn, saved.Cost, saved.TransactionId, new EventId(saved.AgreementHistoryId)) { Outcome = outcome });
         }
+        if (world.History.Any(h => h.Type == "InternationalProgramAgreed" && !agreements.Contains(h.Id) ||
+                h.Type == "InternationalProgramResolved" && !settlements.Contains(h.Id)))
+            throw new InvalidDataException("A dated international exchange record was detached from its programme.");
     }
 
     private sealed record CountrySnapshot(Guid Id, string Name, DataProvenance Provenance,

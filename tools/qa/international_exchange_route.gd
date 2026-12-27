@@ -163,7 +163,12 @@ func run() -> void:
     await process_frame
     if not press_named("exchange-open-register"):
         return
-    if not await capture("exchange-outcome.png") or not open_exchange_register(BREAKWATER):
+    var delegates := current_scene.find_child("exchange-delegates",true,false) as Label
+    if not check(delegates!=null and delegates.get_meta("size")==2 and not delegates.text.is_empty(),"Missing delegates"):return
+    if not await capture("exchange-outcome.png"):return
+    if not await original_record("outcome",outcome.HistoryId):return
+    if not open_exchange_register(str(program.OrganizerId)) or not await original_record("terms",program.AgreementHistoryId):return
+    if not open_exchange_register(BREAKWATER):
         return
     var response := current_scene.find_child("exchange-response", true, false) as Label
     receipt = current_scene.find_child("exchange-receipt", true, false) as Label
@@ -171,6 +176,8 @@ func run() -> void:
         and receipt != null and not receipt.text.contains("295") and not receipt.text.contains("95"),
         "The invited group did not see the recorded attendance without the payer's costs."):
         return
+    if not check(current_scene.find_child("exchange-proof-terms",true,false)==null and
+            current_scene.find_child("exchange-delegates",true,false)==null,"Leaked host-only records"):return
     if not await capture("exchange-attendance-partner.png"):
         return
     print("GODOT EXCHANGE PASS: priced comparison, competing choice lock, booking, reload, two perspectives on attendance and trust.")
@@ -262,6 +269,7 @@ func cancel_visit(program: Dictionary) -> void:
             or (relation["From"] == BREAKWATER and relation["To"] == program["OrganizerId"]):
             if not check(relation["Trust"] == 0, "Withdrawal created attendance-based trust."):
                 return
+    if not open_exchange_register(str(program.OrganizerId)) or not await original_record("refund",cancellation.HistoryId):return
     if not open_exchange_register(BREAKWATER):
         return
     if not check(exchange_response_shows_withdrawal(), "The invited group did not see the withdrawal without the payer's refund."):
@@ -271,6 +279,15 @@ func cancel_visit(program: Dictionary) -> void:
     print("GODOT EXCHANGE CANCELLATION PASS: confirm, half refund, original payments, reload, readable receipt and zero participants.")
     quit()
 
+
+func original_record(key: String, expected: String) -> bool:
+    await process_frame
+    if not press_named("exchange-proof-"+key):return false
+    for i in 3:await process_frame
+    var source := current_scene.find_child("archive-open-document",true,false)
+    if not check(source!=null and source.is_visible_in_tree() and str(source.get_meta("history_id",""))==expected.replace("-",""),
+            "The original "+key+" record is not selected"):return false
+    return await capture("exchange-source-"+key+".png")
 
 func select_group(group_id: String) -> bool:
     var picker := current_scene.find_child("campaign-group", true, false) as OptionButton

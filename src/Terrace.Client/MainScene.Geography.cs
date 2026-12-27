@@ -19,6 +19,7 @@ public partial class MainScene
     private VBoxContainer _nationalBrief = null!;
     private Control _exchangeReceiptSheet = null!;
     private ItemList _programRecord = null!;
+    private VBoxContainer _exchangeSources = null!;
     private Label _programDetails = null!;
     private Label _programResponse = null!;
     private Button _programPartner = null!;
@@ -106,6 +107,8 @@ public partial class MainScene
         _programPartner.Visible = false;
         _programFixture = RoomLink(receipt, ExchangeUi("open-matchday"), () => OpenMatchday(_exchangeFixture));
         _programFixture.Name = "exchange-open-matchday";
+        _exchangeSources = new VBoxContainer { Name="exchange-sources" };
+        receipt.AddChild(_exchangeSources);
     }
 
     private void ShowExchangeReceipts()
@@ -169,10 +172,16 @@ public partial class MainScene
                 ? organizedHere ? ExchangeUi("attended", result.Participants.Count)
                     : ExchangeUi("attended-by", OrganizationName(program.OrganizerId), result.Participants.Count)
                 : organizedHere ? ExchangeUi("scheduled") : ExchangeUi("register-invited", OrganizationName(program.OrganizerId));
-            var text = $"{MatchDate(fixture.Date)} · {FixtureLabel(fixture)} · {status}";
-            var index = _programRecord.AddItem(text);
+            var withdrawn = _simulator.CancelledMatchdayPlanFor(program.OrganizerId,fixture.Id)?.Cancellation != null;
+            var shortStatus = withdrawn ? BiographyText("Trip cancelled","Выезд отменён") :
+                program.Outcome is { } finished
+                    ? organizedHere ? BiographyText($"Attended {finished.Participants.Count}",$"От нас {finished.Participants.Count}")
+                        : BiographyText($"Organiser · {finished.Participants.Count}",$"Организатор · {finished.Participants.Count}")
+                    : organizedHere ? ExchangeUi("scheduled") : BiographyText("Invited","Приглашение");
+            // Keep the date and state visible even when two long club names need a tooltip.
+            var index = _programRecord.AddItem($"{fixture.Date:dd.MM.yyyy}   /   {shortStatus}   /   {FixtureLabel(fixture)}");
+            _programRecord.SetItemTooltip(index,$"{MatchDate(fixture.Date)} · {FixtureLabel(fixture)} · {status}");
             _programRecord.SetItemMetadata(index, fixture.Id.Value.ToString());
-            _programRecord.SetItemTooltip(index, text);
             if (_exchangeFixture == fixture.Id) selected = index;
         }
         _programRecord.Visible = _exchangeRegisterLink.Visible = _programRecord.ItemCount > 0;
@@ -511,6 +520,7 @@ public partial class MainScene
     {
         _exchangeFixture = null;
         _exchangeCounterpart = null;
+        ClearChildren(_exchangeSources);
         _programFixture.Hide();
         _programPartner.Hide();
         _programDetails.Text = ExchangeUi("empty");
@@ -557,6 +567,28 @@ public partial class MainScene
         else if (!organizedHere && program.Outcome is not null) lines.Add(ExchangeUi("attended", 0));
         else if (withdrawn is null) lines.Add(ExchangeUi(booking is null ? "needs-attendance" : "awaiting-result"));
         _programDetails.Text = string.Join("\n", lines);
+        // The guest may inspect the public exchange. Neither the host's cash
+        // book nor their private roster is exposed to the other organisation.
+        if (booking?.Outcome is { Attendees.Count: >0 } roster)
+        {
+            var people=OverviewLabel(_exchangeSources,BiographyText("Our delegation · ","От нас · ") +
+                string.Join(", ",roster.Attendees.Take(6).Select(id=>CharacterName(id))) +
+                (roster.Attendees.Count>6 ? $"  +{roster.Attendees.Count-6}" : ""),17,Ink);
+            people.Name="exchange-delegates";
+            people.SetMeta("size",roster.Attendees.Count);
+        }
+        void Evidence(string title,string key,EventId record)
+        {
+            var link=RoomLink(_exchangeSources,title,()=>OpenArchiveRecord(record));
+            link.Name="exchange-proof-"+key;
+            link.SetMeta("record",record.Value.ToString("N"));
+        }
+        if (organizedHere) Evidence(BiographyText("Original agreement","Договор об обмене")+
+            "   /   "+MatchDate(program.AgreedOn),"terms",program.AgreementHistoryId);
+        if (program.Outcome is { } completed)
+            Evidence(BiographyText("Exchange report","Отчёт об обмене")+"   /   "+MatchDate(completed.On),"outcome",completed.HistoryId);
+        if (withdrawn?.Cancellation is { } stop)
+            Evidence(BiographyText("Travel withdrawal","Отказ от поездки")+"   /   "+MatchDate(stop.CancelledOn),"refund",stop.HistoryId);
 
         _programResponse.Text = ExchangeResponse(program, fixture, group, organizedHere);
         _exchangeCounterpart = organizedHere ? program.PartnerId : program.OrganizerId;
