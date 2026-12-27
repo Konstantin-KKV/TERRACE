@@ -57,9 +57,9 @@ public sealed partial class CampaignSimulator
     {
         _world = world;
         _recurringPilotSeasons = recurringPilotSeasons;
-        _autonomousMatchdayPlanning = autonomousMatchdayPlanning;
+        _autonomousMatchdayPlanning = autonomousMatchdayPlanning && world.Sandbox?.Rules?.AutomaticMatchdays != false;
         _boundRecurringAgenda = boundRecurringAgenda;
-        _generateSupporterIntake = generateSupporterIntake;
+        _generateSupporterIntake = generateSupporterIntake && world.Sandbox?.Rules?.AnnualIntake != false;
         _autonomousRecruitment = autonomousRecruitment;
         _autonomousSuccession = autonomousSuccession;
         _autonomousMentorship = autonomousMentorship;

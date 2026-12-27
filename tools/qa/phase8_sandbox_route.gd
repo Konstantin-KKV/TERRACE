@@ -36,12 +36,18 @@ func run() -> void:
     field("editor").text="3"
     field("rates").text="199"
     await set_choice("rule",1)
+    await set_choice("intake",1)
+    await set_choice("interval",2)
+    await set_choice("automatic",1)
     if not await click("sandbox-play",true):return
     if not check("75" in notice.text and not FileAccess.file_exists(save_path),"Accepted invalid rates"):return
     if not await capture("02-invalid.png"):return
     if not await click("sandbox-back",true) or not await click("sandbox-open",true):return
     notice=named_control("sandbox-note") as Label
     if not check(field("rates").text=="199" and field("cash").text=="680","Back lost an unfinished draft"):return
+    if not check((named_control("sandbox-intake") as OptionButton).selected==1 and
+        (named_control("sandbox-interval") as OptionButton).selected==2 and
+        (named_control("sandbox-automatic") as OptionButton).selected==1,"Lost play choices"):return
     field("rates").text="115"
     if not check(field("editor").text=="3" and field("paper-ru").text=="Записки южного сектора","Back lost the newsroom"):return
     field("editor").text="5"
@@ -66,6 +72,8 @@ func run() -> void:
     var project: Dictionary = state.Sandbox
     var groups: Array = state.Organizations.filter(func(g): return g.Id==state.SelectedOrganizationId)
     if not check(state.FormatVersion==68 and project.StartCountry==9002 and project.StartEnd==3 and
+        project.Rules.Version==1 and project.Rules.GatheringInterval==3 and
+        not project.Rules.AutomaticMatchdays and not project.Rules.AnnualIntake and project.Countries[1].CostPercent==115 and
         project.Countries[1].Publication.Russian=="Записки южного сектора" and project.Countries[1].Publication.EditorEnd==3 and
         project.Countries[1].Publication.English=="South Stand Notes" and project.Countries[0].Name==choose("Westwater","Западные озёра") and groups.size()==1 and
         groups[0].Name==choose("Last platform","Крайняя платформа") and groups[0].Cash==680 and

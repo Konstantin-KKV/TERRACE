@@ -27,7 +27,9 @@ public sealed partial class CampaignSimulator
     /// </summary>
     private void PlanNpcCommunityEvents(DateOnly date)
     {
-        if (!_autonomousCommunityEvents || date != _world.CurrentDate
+        // Change only new invitations. Already financed commitments always settle.
+        if (!_autonomousCommunityEvents || date != _world.CurrentDate ||
+            _world.Sandbox?.Rules?.GatheringDue(date) == false
             || date.DayNumber > DateOnly.MaxValue.DayNumber - CommunityEventCatalog.MaximumPlanningDays)
             return;
 

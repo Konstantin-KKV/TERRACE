@@ -15,6 +15,7 @@ public partial class StartScene
     private int _countryRow, _homeRow;
     private string[] _pendingText;
     private int _pendingRule;
+    private int[] _pendingPlay;
     private bool _draftChanged;
     private Control _editor;
 
@@ -109,6 +110,8 @@ public partial class StartScene
             _homeRow=rowIndex;
             _pendingText=focus.OfType<LineEdit>().Select(field=>field.Text).ToArray();
             _pendingRule=focus.OfType<OptionButton>().Single(field=>field.Name=="sandbox-rule").Selected;
+            _pendingPlay=focus.OfType<OptionButton>().Where(field=>field.Name.ToString() is
+                "sandbox-interval" or "sandbox-intake" or "sandbox-automatic").Select(field=>field.Selected).ToArray();
             _editor=null;
             shade.QueueFree();
             _sandboxOpen.GrabFocus();
@@ -116,6 +119,17 @@ public partial class StartScene
         Command(head,"back",L("Back","Назад"),Close);
         Line(body,L("Fictional sandbox. Choose the group to start as. The pilot continues alongside both local leagues.",
             "Песочница. Выберите группу для старта. Пилотная лига продолжит играть рядом с вашими лигами."));
+        var settings=Row();
+        var gatherings=Picker(settings,"interval",L("NPC season gatherings","Встречи других групп"));
+        gatherings.AddItem(L("Every season","Каждый сезон"));
+        gatherings.AddItem(L("Every other year","Раз в два года"));
+        gatherings.AddItem(L("Every third year","Раз в три года"));
+        var intake=Picker(settings,"intake",L("Supporter generations","Поколения болельщиков"));
+        intake.AddItem(L("New supporters each year","Новички каждый год"));
+        intake.AddItem(L("Existing population","Текущий состав мира"));
+        var planning=Picker(settings,"automatic",L("NPC matchday bookings","Бронь других групп"));
+        planning.AddItem(L("Automatic","Автоматически"));
+        planning.AddItem(L("No new bookings","Без новых броней"));
         var section=Row();
         var region=Picker(section,"country",L("Country","Страна"));
         var countryName=Entry(section,"name",L("Country name","Название страны"));
@@ -165,6 +179,10 @@ public partial class StartScene
             foreach (var item in project.Countries) region.AddItem($"{item.Number}   {item.Name}");
             region.Select(index);
             var c=project.Countries[index];
+            var policy=project.Rules??SandboxRules.Standard;
+            gatherings.Select(policy.GatheringInterval-1);
+            intake.Select(policy.AnnualIntake ? 0 : 1);
+            planning.Select(policy.AutomaticMatchdays ? 0 : 1);
             end.Clear();
             foreach (var side in c.Ends) end.AddItem($"{side.Number}   {side.Club}");
             end.Select(rowIndex);
@@ -188,6 +206,9 @@ public partial class StartScene
         }
         foreach (var field in focus.OfType<LineEdit>()) field.TextChanged+=_=>Changed();
         governance.ItemSelected+=_=>Changed();
+        gatherings.ItemSelected+=_=>Changed();
+        intake.ItemSelected+=_=>Changed();
+        planning.ItemSelected+=_=>Changed();
         void Capture()
         {
             int Number(LineEdit line,string field)
@@ -196,7 +217,9 @@ public partial class StartScene
                     throw new IO.InvalidDataException(field);
                 return number;
             }
-            var countries=project.Countries.ToArray();
+            var policy = new SandboxRules(1,gatherings.Selected+1,intake.Selected==0,planning.Selected==0);
+            var active = project.Upgrade();
+            var countries=active.Countries.ToArray();
             var c=countries[index];
             var teams=c.Ends.ToArray();
             teams[rowIndex]=new SandboxEnd(teams[rowIndex].Number,city.Text.Trim(),venue.Text.Trim(),club.Text.Trim(),
@@ -205,16 +228,12 @@ public partial class StartScene
             if (english.Text.Trim().Length+russian.Text.Trim().Length+author.Text.Trim().Length>0)
             {
                 paper=new LocalPublication(english.Text.Trim(),russian.Text.Trim(),Number(author,"Editor"));
-                if (project.Version==1)
-                {
-                    project=project.Upgrade();
-                    countries=project.Countries.ToArray();
-                    c=countries[index];
-                }
             }
             countries[index]=c with { Name=countryName.Text.Trim(),League=league.Text.Trim(),
                 CostPercent=Number(costs,"Cost"),Ends=teams,Publication=paper };
-            project=project with {Countries=countries,StartCountry=c.Number,StartEnd=teams[rowIndex].Number};
+            var draft=active with {Countries=countries,StartCountry=c.Number,StartEnd=teams[rowIndex].Number,Rules=policy};
+            draft.Validate();
+            project=draft;
         }
         void Attempt(Action work)
         {
@@ -233,6 +252,8 @@ public partial class StartScene
                         "Укажите оба уникальных названия газеты или очистите все три поля издания."),
                     "Editor"=>L("Use the number of the founding editor’s club, from 1 to 4.",
                         "Укажите номер клуба редактора от 1 до 4."),
+                    "Play rules"=>L("Unsupported simulation rules or gathering interval.",
+                        "Неизвестная версия правил или неверный интервал встреч."),
                     "League register"=>L("Check the league namespace, version, pilot dependency and competition ID.",
                         "Проверьте код лиги, версию, зависимость от пилотного мира и номер турнира."),
                     "League collision"=>L("This country number is already in use. The original league is unchanged.",
@@ -344,6 +365,12 @@ public partial class StartScene
             var fields=focus.OfType<LineEdit>().ToArray();
             for(var i=0;i<fields.Length;i++) fields[i].Text=_pendingText[i];
             governance.Select(_pendingRule);
+            if (_pendingPlay is { Length: 3 })
+            {
+                gatherings.Select(_pendingPlay[0]);
+                intake.Select(_pendingPlay[1]);
+                planning.Select(_pendingPlay[2]);
+            }
             note.Text=L("Draft restored. Check the starting slot before playing.",
                 "Черновик восстановлен. Перед стартом проверьте номер слота.");
         }

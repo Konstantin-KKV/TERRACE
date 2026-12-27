@@ -64,3 +64,16 @@ Use `dotnet test tests/Terrace.Persistence.Tests --filter FullyQualifiedName~San
 One country can have one fictional newspaper. Its optional v2 field `Publication` has the shape `{"English":"North Lock Bulletin","Russian":"Вестник шлюза","EditorEnd":1}`. The titles use the league name limits and must each be unique in their language. The editor number refers to the founding artist of the numbered club. Leave all three form fields blank to omit the publication.
 
 The fixed publication ID comes from the country's local key for `publication`. Names can be edited without changing that key. The editorial choice determines which club's result leads each issue. Open the newspaper from the records desk for a group in the league. Choose an earlier issue to read both scores or open their dated fixture reports. A round missing a public record cannot publish. The issue index is reconstructed from the registered competition and its own dated results.
+
+### Campaign rules
+
+All three selectors in the top row apply to this sandbox, including the pilot league in the same save. The price field below remains per country and changes actual travel and material costs. These settings are fixed at launch. When adding a league the host retains its own rules.
+
+The optional top-level v2 object `Rules` defaults to `{"Version":1,"GatheringInterval":1,"AnnualIntake":true,"AutomaticMatchdays":true}`. Each field is required when the object is present.
+
+- GatheringInterval accepts 1, 2 or 3. Other groups can schedule a season-end community gathering every year, every second year or every third year from the opening year 2026. A permitted year still requires suitable staff, dates and money. Previously paid plans settle on the agreed day.
+- With AnnualIntake disabled the existing population continues to play and change roles, without a new intake of adults at the opening of each league season.
+- With AutomaticMatchdays disabled other groups no longer initiate their routine domestic match bookings. Player bookings and the match calendar continue. No action gives the simulator control of player funds.
+- Projects without explicit rules retain the original behavior. A missing boolean, unknown rule version or invalid interval rejects the draft.
+
+For the comparison tests use `dotnet test tests/Terrace.Persistence.Tests --filter FullyQualifiedName~Sandbox_rules`. These tests run multiple settings with one fixed opening seed and reload before and after the first season.

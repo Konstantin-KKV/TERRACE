@@ -8,6 +8,13 @@ namespace Terrace.Core;
 /// <summary>Local authoring data. The founding register travels with the save, never a path to the editor.</summary>
 public sealed record SandboxEnd(int Number, string City, string Ground, string Club, string Group,
     string Founder, string Partner, [property:JsonRequired] decimal Treasury, [property:JsonRequired] GovernanceKind Governance);
+public sealed record SandboxRules(int Version,int GatheringInterval,
+    [property:JsonRequired] bool AnnualIntake,[property:JsonRequired] bool AutomaticMatchdays)
+{
+    public static readonly SandboxRules Standard = new(1,1,true,true);
+    public bool GatheringDue(DateOnly day) => (day.Year - 2026) % GatheringInterval == 0;
+}
+
 public sealed record LocalPublication(string English,string Russian,int EditorEnd);
 public sealed record SandboxCountry(int Number,string Name,string League,int Rounds,int CostPercent,
     IReadOnlyList<SandboxEnd> Ends)
@@ -38,6 +45,8 @@ public sealed record SandboxCountry(int Number,string Name,string League,int Rou
 public sealed partial record SupporterSandbox(int Version, string Parent, string Rights, int StartCountry, int StartEnd,
     IReadOnlyList<SandboxCountry> Countries)
 {
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public SandboxRules? Rules { get; init; }
     public const int Limit = 65536;
     private static readonly JsonSerializerOptions Settings = new()
     {
@@ -86,6 +95,8 @@ public sealed partial record SupporterSandbox(int Version, string Parent, string
     {
         if (Version is not (1 or 2) || Parent != "pilot-2026" || Rights != "fictional-local" || Countries is not { Count: >=1 and <=2 })
             throw new InvalidDataException("Schema");
+        if (Rules != null && (Version != 2 || Rules.Version != 1 || Rules.GatheringInterval is < 1 or > 3))
+            throw new InvalidDataException("Play rules");
         var ids = new HashSet<int>();
         var words = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         foreach (var c in Countries)
