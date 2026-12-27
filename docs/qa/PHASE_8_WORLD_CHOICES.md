@@ -1,0 +1,7 @@
+# V317 · Opening rules
+
+The three settings govern initiative in this sandbox. An interval gates the opportunity to arrange new end-of-season meetings. The annual intake switch keeps the existing population in play without generating new cohorts. The matchday switch governs other groups' automatic paid bookings. Existing payments and resolutions, human decisions and the league calendar are unaffected. The previous economic percentage remains country-specific.
+
+- 425 simulation tests and 29 targeted checks passed. Five combinations on seed 99 retained the opening player booking and all six completed local seasons by December 2028. The biennial version held meetings in 2026 and 2028. With a three-year interval neither 2027 nor 2028 produced new automatic gatherings. The two cohort modes diverged at subsequent league openings. Booking automation changed NPC attendance plans independently.
+- With seed 2026 the version 1 opening and the explicit standard version 2 rules produced identical history IDs, dates, types and transactions through 2027. Missing booleans and unsupported versions and periods are rejected.
+- Four native studio721 runs at 1280×720 RU and 1920×1080 EN checked edition assembly, modified price 115, original role and paper selections, interval three, no annual intake, no automatic match bookings, draft restoration after errors, file export and import, launch, save and occupied-slot protection. See [settings and JSON](../production/PHASE_8_LOCAL_WORLDS.md).

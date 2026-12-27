@@ -1040,3 +1040,7 @@ Open the Aldern copy. Rename its competition. Try adding Aldern a second time an
 ### V316 · First edition
 
 Set both titles and choose the artist of a numbered end. Complete a round and read the local newspaper from that country. After a later round open the first one again and follow a score into the archive.
+
+### V317 · Same opening, different campaign
+
+Test identical starts with intake and automatic bookings on and off. Compare 2026, 2027 and 2028 with a two-season gathering interval. Check that the player can still buy a place, the result settles on time and the next season opens.

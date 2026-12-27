@@ -977,3 +977,5 @@ V314 · 466, 469 and 470 compare covered periods, actual private contacts, a sta
 V315 · 474 and 479 combine local packs in the editor through versioned references and validated copies.
 
 V316 · 472 completes the local authoring path with bilingual newspaper titles and a real editor reference.
+
+V317 · 475 links the existing economy control to independent population, booking and gathering settings. P8-471 through 480 are covered within the local editor contract.

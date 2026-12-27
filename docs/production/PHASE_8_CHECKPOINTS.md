@@ -409,3 +409,4 @@ This history records exact implementation revisions in subsequent evidence commi
 | 20c1560 | [Personal seasons](../qa/PHASE_8_PRIVATE_SEASONS.md) | 95 related, four final native, earlier 5ae0e65 clean restore 2377 |
 | f25686a | [League copies](../qa/PHASE_8_LEAGUE_COPIES.md) | 19 related, four native, three sample files |
 | cff9847 | [Local newspaper](../qa/PHASE_8_AUTHORED_PAPER.md) | 22 related, six native, two editor positions |
+| 4b526cf | [World settings](../qa/PHASE_8_WORLD_CHOICES.md) | 425 simulation and 29 targeted, four native, five rule profiles and a control |

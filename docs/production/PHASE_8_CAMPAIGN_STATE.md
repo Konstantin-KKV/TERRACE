@@ -1081,3 +1081,7 @@ The registers have 169 implemented (104 scoped passes and 65 to recheck), 558 pa
 ## Through cff9847
 
 461 implemented (438 scoped passes and 23 to recheck), 328 partial and one blocked. Next exercise stored rules via comparable starts.
+
+## Through 4b526cf
+
+462 implemented (439 scoped passes and 23 to recheck), 327 partial and one blocked. Next audit evidence and knowledge boundaries in the existing identity model.
