@@ -1083,8 +1083,12 @@ public partial class MainScene
         // Money: what was paid for this day, each payment stamped with the date it was actually made.
         var exchange = _simulator.InternationalProgramsOf(organization.Id).FirstOrDefault(item => item.FixtureId == fixture.Id);
         var payments = new List<(string Label, decimal Cost, DateOnly On)>();
-        if (exchange?.OrganizerId == organization.Id)
-            payments.Add((Ui("matchday-exchange-arrangement"), exchange.Cost, exchange.AgreedOn));
+        if (exchange?.OrganizerId == organization.Id && _simulator.ExchangeStatement(organization.Id,fixture.Id) is { } bill)
+        {
+            payments.Add((Ui("matchday-exchange-arrangement"), bill.Agreement, exchange.AgreedOn));
+            if (exchange.Festival is { } festival)
+                payments.Add((FestivalTitle(festival.Kind)+BiographyText(" · room hire"," · аренда"),bill.Room,festival.Booked));
+        }
         if (display is not null)
             payments.Add((LayoutName(display.LayoutId, display.LayoutLabel), display.OrganizationId == organization.Id ? display.Cost : display.Partner!.Cost, display.ConfirmedOn));
         if (display?.SecondSector is { } side && display.OrganizationId == organization.Id)

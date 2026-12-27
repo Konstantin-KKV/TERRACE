@@ -147,7 +147,7 @@ public partial class MainScene
         var flags = Terrace.Application.EndAtmosphere.ClothAt(_world.Banners,group.Id,game.Id,played);
         if (flags.Count > 0)
             OverviewLabel(right, (played ? BiographyText("Raised", "Подняли") : BiographyText("Booked banners", "Заявили баннеры")) +
-                "  ·  " + string.Join("  /  ",flags.Select(b => b.Slogan)),19,TerraceDesign.Text).Name = "programme-banners";
+                "  ·  " + string.Join("  /  ",flags.Select(b => b.Slogan)),19,Ink).Name = "programme-banners";
         if (mark != null)
             VisitStub(right, mark, () => OpenVisit(game.Id), "programme-visit", BiographyText("Open visit album", "Открыть альбом"));
         else
@@ -188,6 +188,24 @@ public partial class MainScene
             });
         }
         if (played && plan != null) ProgrammePayment(right, plan);
+        if (played && _simulator.ExchangeStatement(group.Id,game.Id) is { Result:{ } source } bill)
+        {
+            var meeting=_world.InternationalPrograms.Single(p=>p.FixtureId==game.Id).Festival!;
+            var label=BoldLabel(right,FestivalTitle(meeting.Kind)+" · "+BiographyText(
+                $"at match {bill.MatchAttendance}, at session {bill.FestivalAttendance}",
+                $"на матче {bill.MatchAttendance}, на встрече {bill.FestivalAttendance}"),19,Ink);
+            label.Name="programme-festival";
+            label.SetMeta("session",bill.FestivalAttendance!.Value);
+            label.SetMeta("match",bill.MatchAttendance!.Value);
+            var total=OverviewLabel(right,BiographyText("Exchange · net cost ","Обмен · итоговый расход ")+Money(bill.Net),19,Burgundy);
+            total.Name="programme-exchange-net";
+            total.SetMeta("net",(double)bill.Net);
+            if (bill.Room>0)
+                OrderReceipt(right,"programme-room",BiographyText("Room hire","Аренда площадки"),meeting.Booked,
+                    bill.Room,meeting.Debit,FestivalTitle(meeting.Kind));
+            SeasonLink(right,BiographyText("Session report","Итоги встречи"),"programme-festival-source",
+                ()=>OpenArchiveRecord(source)).SetMeta("source",source.Value.ToString());
+        }
         if (_world.ChantPlans.FirstOrDefault(c => c.OrganizationId == group.Id && c.FixtureId == game.Id) is { } rehearsal)
             OrderReceipt(right, "programme-rehearsal", BiographyText("Rehearsal", "Репетиция"), rehearsal.ConfirmedOn,
                 rehearsal.Cost, rehearsal.TransactionId, ChantName(rehearsal.MotifId, rehearsal.MotifName));

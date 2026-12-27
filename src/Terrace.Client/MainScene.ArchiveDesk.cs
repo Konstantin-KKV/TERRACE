@@ -291,6 +291,14 @@ public partial class MainScene
 
     private ReceiptPaper PaymentPaper(OrganizationId owner, Guid transaction)
     {
+        if (_world.InternationalPrograms.FirstOrDefault(p=>p.OrganizerId==owner && p.Festival?.Debit==transaction) is { } exchange &&
+            exchange.Festival is { } meeting && _world.Fixtures.FirstOrDefault(f=>f.Id==exchange.FixtureId) is { } game)
+        {
+            var venue=_world.VenueOf(game);
+            return new ReceiptPaper("ticket",FestivalTitle(meeting.Kind),
+                MatchDate(game.Date)+" · "+venue.Item1+" · "+venue.Item2+"\n"+
+                BiographyText("Room hire · non-refundable","Аренда площадки · без возврата")+" · "+Money(meeting.Fee));
+        }
         if(_ledgerEntries.Any(t=>t.Id==transaction && t.Category==GuestPetition.Category) &&
            _world.GuestSectors.Values.FirstOrDefault(s=>s.Petition is { } q && q.Owner==owner && q.Payment==transaction) is { } pool &&
            pool.Petition is { } letter)

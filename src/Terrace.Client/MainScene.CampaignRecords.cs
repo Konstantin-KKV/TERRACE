@@ -527,7 +527,7 @@ public partial class MainScene
                     (display.OrganizationId == group && display.TransactionId == entry.Id)
                     || (display.Partner is { } partner && partner.OrganizationId == group && partner.TransactionId == entry.Id))?.FixtureId
                 ?? _world.InternationalPrograms.FirstOrDefault(program => program.OrganizerId == group
-                    && program.TransactionId == entry.Id)?.FixtureId;
+                    && (program.TransactionId == entry.Id || program.Festival?.Debit==entry.Id))?.FixtureId;
             _ledgerRecordId = LedgerRecordOf(entry, group, move);
             var paper = PaymentPaper(group, entry.Id);
             SetReceiptStock(_cashbookReceipt, paper?.Kind ?? "entry");
@@ -689,6 +689,7 @@ public partial class MainScene
             ?? _world.FanzineIssues.FirstOrDefault(item => item.OrganizationId == group && item.TransactionId == entry.Id)?.HistoryId
             ?? _world.ChantPlans.FirstOrDefault(item => item.OrganizationId == group && item.TransactionId == entry.Id)?.ConfirmationHistoryId
             ?? _world.CommunityEvents.FirstOrDefault(item => item.OrganizationId == group && item.TransactionId == entry.Id)?.SchedulingHistoryId
+            ?? _world.InternationalPrograms.FirstOrDefault(item=>item.OrganizerId==group && item.Festival?.Debit==entry.Id)?.Festival?.Invitation
             ?? _world.InternationalPrograms.FirstOrDefault(item => item.OrganizerId == group && item.TransactionId == entry.Id)?.AgreementHistoryId;
         return filed is { } id && _simulator.HistoryTextFor(id, group) is not null ? id : (EventId?)null;
     }

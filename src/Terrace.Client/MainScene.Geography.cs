@@ -783,33 +783,26 @@ public partial class MainScene
         var lines = new List<string> { venue, ExchangeUi("receipt-kickoff", MatchDate(fixture.Date)) };
 
         // Only the organizer paid the arrangement fee; the invited group's receipt names the organizer instead.
-        var paid = 0m;
+        if (_simulator.ExchangeStatement(group,fixture.Id) is not { } statement) return;
+        var paid=statement.Net;
         if (organizedHere)
-        {
-            var payment = _world.Transactions.FirstOrDefault(item => item.Id == program.TransactionId);
-            var fee = payment is null ? program.Cost : Math.Abs(payment.Amount);
-            lines.Add(ExchangeUi("receipt-fee", Money(fee), MatchDate(payment?.Date ?? program.AgreedOn)));
-            paid += fee;
-        }
+            lines.Add(ExchangeUi("receipt-fee", Money(statement.Agreement), MatchDate(program.AgreedOn)));
         else lines.Add(ExchangeUi("arranged-by", OrganizationName(program.OrganizerId)));
 
         var withdrawn = _simulator.CancelledMatchdayPlanFor(group, fixture.Id);
         var booking = withdrawn ?? _simulator.MatchdayPlanFor(group, fixture.Id);
         if (booking is not null)
         {
-            lines.Add(ExchangeUi("receipt-travel", OptionLabel(booking.OptionId), Money(booking.Cost), MatchDate(booking.ConfirmedOn)));
-            paid += booking.Cost;
+            lines.Add(ExchangeUi("receipt-travel", OptionLabel(booking.OptionId), Money(statement.Plan), MatchDate(booking.ConfirmedOn)));
         }
         else lines.Add(ExchangeUi(program.Outcome is null ? "receipt-travel-open" : "receipt-travel-none"));
         if (withdrawn?.Cancellation is { } cancelled)
         {
-            paid -= cancelled.Refund;
             lines.Add(CancelledTravelText(cancelled));
         }
         if (organizedHere && program.Festival is { } meeting)
         {
-            paid+=meeting.Fee;
-            lines.Add(BiographyText("Room hire · ","Аренда площадки · ")+Money(meeting.Fee)+"   /   "+MatchDate(meeting.Booked));
+            lines.Add(BiographyText("Room hire · ","Аренда площадки · ")+Money(statement.Room)+"   /   "+MatchDate(meeting.Booked));
         }
         if (paid > 0) lines.Add(ExchangeUi(withdrawn is null ? "receipt-total" : "receipt-net", Money(paid)));
 

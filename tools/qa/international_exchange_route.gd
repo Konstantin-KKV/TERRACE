@@ -295,6 +295,54 @@ func print_cut(index: int, role: String) -> Array:
     return after
 
 
+func show_programme() -> bool:
+    var button := current_scene.find_child("match-programme",true,false) as Button
+    if not check(button!=null and button.is_visible_in_tree() and not button.disabled,"Programme inaccessible"):return false
+    button.button_pressed=true
+    for i in 4:await process_frame
+    return true
+
+func final_bill(settled: Dictionary, cancelled: bool) -> void:
+    var program: Dictionary = settled.InternationalPrograms[0]
+    var booking: Dictionary = program.Festival
+    var expected := 213 if cancelled else 313
+    var session := 0 if cancelled or OS.get_cmdline_user_args().has("--decline") else 1
+    if not press("Load","Загрузить") or not open_exchange_register(str(program.OrganizerId)) or not press_named("exchange-open-matchday"):return
+    if not await show_programme():return
+    var people := current_scene.find_child("programme-festival",true,false) as Label
+    var bill := current_scene.find_child("programme-exchange-net",true,false) as Label
+    var room := current_scene.find_child("programme-room",true,false) as Button
+    if not check(people!=null and people.is_visible_in_tree() and people.get_meta("match")== (0 if cancelled else 2) and
+        people.get_meta("session")==session and bill!=null and bill.text.contains(str(expected)) and
+        room!=null and room.get_meta("transaction")==str(booking.Debit).replace("-",""),
+        "Attendance, net cost or room debit mismatch: "+str([people.text if people else null,bill.text if bill else null,room])):return
+    if not check(people.get_theme_color("font_color").get_luminance()<0.25 and
+        bill.get_theme_color("font_color").get_luminance()<0.25,"Pale text on the printed page"):return
+    var widget: Node = room
+    while widget!=null:
+        if widget is ScrollContainer:widget.ensure_control_visible(room)
+        widget=widget.get_parent()
+    for i in 4:await process_frame
+    if not check(root.get_visible_rect().encloses(room.get_global_rect()),"Room debit clipped"):return
+    if not await capture("bill-01-programme.png") or not press_named("programme-room"):return
+    for i in 4:await process_frame
+    var amount := current_scene.find_child("ledger-selected-amount",true,false) as Label
+    var proof := current_scene.find_child("ledger-open-record",true,false) as Button
+    if not check(amount!=null and amount.text=="−18" and proof!=null and proof.is_visible_in_tree()
+            and proof.get_meta("history_id")==str(booking.Invitation.Value).replace("-",""),"Incorrect room receipt"):return
+    if not await capture("bill-02-ledger.png") or not press_named("ledger-open-paid-fixture"):return
+    if not await show_programme() or not press_named("programme-festival-source"):return
+    for i in 4:await process_frame
+    var report := current_scene.find_child("archive-open-document",true,false)
+    if not check(report!=null and report.is_visible_in_tree() and
+        report.get_meta("history_id")==str(booking.Result.Record.Value).replace("-",""),"Missing final report"):return
+    if not await capture("bill-03-source.png"):return
+    var after := save_state()
+    for key in ["History","Transactions","InternationalPrograms","Memories","MatchdayPlans","IdentifierSequence"]:
+        if not check(after.has(key) and after[key]==settled[key],"Changed or missing on re-entry: "+key):return
+    print("GODOT FESTIVAL BILL PASS: ",expected," net, ",session," at session, room debit and settlement stable.")
+    quit(0)
+
 func festival(program: Dictionary) -> void:
     var sponsor := str(program.OrganizerId)
     var lease := OS.get_cmdline_user_args().has("--lease")
@@ -318,6 +366,18 @@ func festival(program: Dictionary) -> void:
         (not duel or invitation.Cut==2) and
         started.Transactions.filter(func(t):return t.Category=="Supporter festival" and t.Amount==-fee).size()==1,
         "Incorrect venue charge"):return
+    if OS.get_cmdline_user_args().has("--cancel-room"):
+        if not press_named("exchange-open-matchday") or not press_named("matchday-cancel-travel"):return
+        var dialog:=current_scene.find_child("cancel-away-travel-dialog",true,false) as ConfirmationDialog
+        if not check(dialog!=null and dialog.visible,"Travel refund unavailable"):return
+        dialog.get_ok_button().pressed.emit()
+        await process_frame
+        var net:=current_scene.find_child("matchday-net-paid",true,false) as Label
+        if not check(net!=null and net.text=="213","Missing hire on cancelled ticket"):return
+        for i in 2:
+            if not press("To next fixture","К матчу"):return
+        await final_bill(save_state(),true)
+        return
     var role := OS.get_cmdline_user_args().has("--role")
     var refuse := OS.get_cmdline_user_args().has("--sit-out")
     var back := OS.get_cmdline_user_args().has("--step-back")
@@ -372,6 +432,9 @@ func festival(program: Dictionary) -> void:
                 outcome.Hosts.size()>=2 and outcome.Guests.size()>=2)) and
         settled.Transactions.filter(func(t):return t.Category=="Supporter festival").size()==1,
         "Attendance, refusal or fee mismatch"):return
+    if OS.get_cmdline_user_args().has("--bill"):
+        await final_bill(settled,false)
+        return
     if not press("Load","Загрузить") or not open_exchange_register(sponsor):return
     var result := current_scene.find_child("festival-result",true,false) as Label
     if not check(result!=null and result.get_meta("state")==("Declined" if decline else "Held"),"Missing meeting result"):return
