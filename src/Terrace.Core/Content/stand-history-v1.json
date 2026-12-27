@@ -1,0 +1,647 @@
+{
+  "schema": 1,
+  "epoch": "2026-07-01",
+  "notes": [
+    {
+      "circuit": "terrace-varzea",
+      "slots": [
+        1501
+      ],
+      "scope": "historical",
+      "checked": "2026-12-17",
+      "confidence": "documented",
+      "retrospective": false,
+      "sources": [
+        {
+          "outlet": "Museu do Futebol",
+          "published": null,
+          "url": "https://app.museudofutebol.org.br/roteiro-corinthians/i/16832154/democracia-corinthiana"
+        }
+      ],
+      "en": "In the 1980s, Democracia Corinthiana brought votes into club decisions.",
+      "ru": "В 1980-х участники движения Democracia Corinthiana голосовали по делам клуба.",
+      "fictionEn": "Here a fictional print room has to decide who gets to sign a banner.",
+      "fictionRu": "В этой вымышленной типографии спорят, кто может подписать баннер."
+    },
+    {
+      "circuit": "terrace-varzea",
+      "slots": [
+        1502
+      ],
+      "scope": "historical",
+      "checked": "2026-12-17",
+      "confidence": "documented",
+      "retrospective": false,
+      "sources": [
+        {
+          "outlet": "Globo Esporte",
+          "published": "2015-03-01",
+          "url": "https://ge.globo.com/rs/futebol/campeonato-gaucho/noticia/2015/03/caminho-do-gol-reune-30-mil-pessoas-e-torcida-mista-e-exaltada-em-gre-nal.html"
+        }
+      ],
+      "en": "In March 2015, supporters could invite a friend from the opposing stand into a mixed section.",
+      "ru": "В марте 2015 года болельщики могли позвать друга с трибуны соперников в смешанный сектор.",
+      "fictionEn": "Here two friends draw up their own invitation.",
+      "fictionRu": "Здесь двое друзей составляют своё приглашение."
+    },
+    {
+      "circuit": "terrace-varzea",
+      "slots": [
+        1503
+      ],
+      "scope": "historical",
+      "checked": "2026-12-17",
+      "confidence": "documented",
+      "retrospective": false,
+      "sources": [
+        {
+          "outlet": "Globo Esporte",
+          "published": "2016-07",
+          "url": "https://ge.globo.com/rs/futebol/noticia/2016/07/torcida-mista-no-busao-gremistas-e-colorados-viajam-juntos-para-o-gre-nal.html"
+        }
+      ],
+      "en": "In July 2016, fans from both sides shared a derby bus.",
+      "ru": "В июле 2016 года болельщики соперников приехали на дерби в одном автобусе.",
+      "fictionEn": "These fictional passengers want to agree on a photograph before boarding.",
+      "fictionRu": "Здесь вымышленные пассажиры ещё до посадки решают, что делать с фотографией."
+    },
+    {
+      "circuit": "terrace-varzea",
+      "slots": [
+        1504
+      ],
+      "scope": "historical",
+      "checked": "2026-12-17",
+      "confidence": "context",
+      "retrospective": false,
+      "sources": [
+        {
+          "outlet": "EC Bahia",
+          "published": null,
+          "url": "https://www.esporteclubebahia.com.br/capacitacao/"
+        }
+      ],
+      "en": "Bahia has trained staff in accessible communication.",
+      "ru": "В «Баии» учили сотрудников доступному общению.",
+      "fictionEn": "This fictional team tests signs at the ramp. A printed phrase cannot stand in for Libras.",
+      "fictionRu": "Эта вымышленная группа проверяет указатели на пандусе. Надпись не заменяет бразильский жестовый язык Libras."
+    },
+    {
+      "circuit": "terrace-carmel",
+      "slots": [
+        1401
+      ],
+      "scope": "historical",
+      "checked": "2026-12-17",
+      "confidence": "context",
+      "retrospective": false,
+      "sources": [
+        {
+          "outlet": "Hapoel Jerusalem",
+          "published": null,
+          "url": "https://www.hjfc.co.il/pages/our-social-programs?lang=en"
+        }
+      ],
+      "en": "In Jerusalem, a neighbourhood league began pairing teams for Hebrew and Arabic football practice in 2017.",
+      "ru": "В Иерусалиме с 2017 года команды лиги районов вместе учат футбольные слова на иврите и арабском.",
+      "fictionEn": "This fictional Haifa group writes its own cards.",
+      "fictionRu": "Вымышленная группа из Хайфы готовит свои карточки."
+    },
+    {
+      "circuit": "terrace-carmel",
+      "slots": [
+        1402
+      ],
+      "scope": "historical",
+      "checked": "2026-12-17",
+      "confidence": "documented",
+      "retrospective": false,
+      "sources": [
+        {
+          "outlet": "UEFA",
+          "published": "2004-05-18",
+          "url": "https://www.uefa.com/news-media/news/019d-0f8457421429-f3823795bc28-1000--sakhnin-claim-landmark-triumph/"
+        }
+      ],
+      "en": "Bnei Sakhnin won the Israeli Cup in May 2004.",
+      "ru": "В мае 2004 года «Бней Сахнин» выиграл Кубок Израиля.",
+      "fictionEn": "The shop, photograph and two recollections are fictional. Each person chooses what to sign.",
+      "fictionRu": "Лавка, снимок и оба воспоминания вымышлены. Каждый решает, под чем подписаться."
+    },
+    {
+      "circuit": "terrace-carmel",
+      "slots": [
+        1415
+      ],
+      "scope": "historical",
+      "checked": "2026-12-17",
+      "confidence": "documented",
+      "retrospective": false,
+      "sources": [
+        {
+          "outlet": "Hapoel Jerusalem",
+          "published": null,
+          "url": "https://www.hjfc.co.il/about-club?lang=en"
+        }
+      ],
+      "en": "In Jerusalem, supporters founded their own club in 2007.",
+      "ru": "В 2007 году болельщики в Иерусалиме создали собственный клуб.",
+      "fictionEn": "This meeting is fictional. A reader can translate a proposal and still keep a vote private.",
+      "fictionRu": "На этом вымышленном собрании можно перевести предложение и оставить свой голос в тайне."
+    },
+    {
+      "circuit": "terrace-filigrana",
+      "slots": [
+        1301
+      ],
+      "scope": "historical",
+      "checked": "2026-12-17",
+      "confidence": "documented",
+      "retrospective": false,
+      "sources": [
+        {
+          "outlet": "Torino FC",
+          "published": "2014-09",
+          "url": "https://www.torinofc.it/news/25/09/2014/granata-e-viola-insieme-vincere-la-partita-dellintegrazione_2551"
+        }
+      ],
+      "en": "In 2014 supporters of Torino and Fiorentina joined an inclusion appeal.",
+      "ru": "В 2014 году болельщики «Торино» и «Фиорентины» вместе поддержали инициативу по интеграции.",
+      "fictionEn": "The friends here must agree how to account for their own collection.",
+      "fictionRu": "Герои этой истории сами решают, как отчитаться за сбор."
+    },
+    {
+      "circuit": "terrace-filigrana",
+      "slots": [
+        1302
+      ],
+      "scope": "historical",
+      "checked": "2026-12-17",
+      "confidence": "context",
+      "retrospective": false,
+      "sources": [
+        {
+          "outlet": "Torino FC",
+          "published": "2014-09",
+          "url": "https://www.torinofc.it/news/25/09/2014/granata-e-viola-insieme-vincere-la-partita-dellintegrazione_2551"
+        }
+      ],
+      "en": "The 2014 appeal followed decades of friendship between sections of the two crowds.",
+      "ru": "Обращению 2014 года предшествовали десятилетия дружбы между частью болельщиков двух клубов.",
+      "fictionEn": "The local school and the letters on this table are fictional.",
+      "fictionRu": "Местная школа и письма на столе вымышлены."
+    },
+    {
+      "circuit": "terrace-filigrana",
+      "slots": [
+        1321
+      ],
+      "scope": "historical",
+      "checked": "2026-12-17",
+      "confidence": "context",
+      "retrospective": false,
+      "sources": [
+        {
+          "outlet": "M. Doidge",
+          "published": "2013",
+          "url": "https://doi.org/10.1080/14660970.2013.776471"
+        }
+      ],
+      "en": "A 2013 study by Mark Doidge follows left-wing activists among Livorno supporters.",
+      "ru": "В 2013 году Марк Дойдж описал левых активистов среди болельщиков Ливорно.",
+      "fictionEn": "Enzo and Giada have different ideas about signing an appeal.",
+      "fictionRu": "У Энцо и Джады разные взгляды на подпись под обращением."
+    },
+    {
+      "circuit": "terrace-filigrana",
+      "slots": [
+        1322
+      ],
+      "scope": "historical",
+      "checked": "2026-12-17",
+      "confidence": "context",
+      "retrospective": false,
+      "sources": [
+        {
+          "outlet": "M. Doidge",
+          "published": "2013",
+          "url": "https://doi.org/10.1080/14660970.2013.776471"
+        }
+      ],
+      "en": "Mark Doidge wrote about the Pisa and Livorno rivalry in 2013.",
+      "ru": "В 2013 году Марк Дойдж писал о соперничестве Пизы и Ливорно.",
+      "fictionEn": "The shirt collection is a fictional choice for these two groups.",
+      "fictionRu": "Сбор футболок — вымышленная история этих двух групп."
+    },
+    {
+      "circuit": "terrace-vatra",
+      "slots": [
+        1201
+      ],
+      "scope": "historical",
+      "checked": "2026-12-17",
+      "confidence": "documented",
+      "retrospective": false,
+      "sources": [
+        {
+          "outlet": "FC Shakhtar",
+          "published": "2024-05",
+          "url": "https://shakhtar.com/en/news/2024/may/2_news/2_shakhtar_illichivets_2014_05_02/"
+        }
+      ],
+      "en": "In May 2014 Shakhtar played its last match in Donetsk before having to move. Lviv was one of its hosts.",
+      "ru": "В мае 2014 года «Шахтёр» провёл последний матч в Донецке перед вынужденным переездом. Одним из городов, где клуб принимал соперников, стал Львов.",
+      "fictionEn": "Here, two fictional supporters keep different addresses on a match ticket.",
+      "fictionRu": "Здесь своя вымышленная история."
+    },
+    {
+      "circuit": "terrace-vatra",
+      "slots": [
+        1202
+      ],
+      "scope": "historical",
+      "checked": "2026-12-17",
+      "confidence": "context",
+      "retrospective": false,
+      "sources": [
+        {
+          "outlet": "I. Protsyk",
+          "published": "2016",
+          "url": "https://doi.org/10.19195/2083-5345.9.9"
+        }
+      ],
+      "en": "In February 2014 groups from rival clubs in Ukraine agreed a truce.",
+      "ru": "В феврале 2014 года группы болельщиков соперничающих клубов Украины заключили перемирие.",
+      "fictionEn": "The two neighbours at this table decide for themselves what they still want to share.",
+      "fictionRu": "Двое соседей за этим столом сами решают, что им сегодня делать вместе."
+    },
+    {
+      "circuit": "terrace-vatra",
+      "slots": [
+        1219
+      ],
+      "scope": "historical",
+      "checked": "2026-12-17",
+      "confidence": "documented",
+      "retrospective": false,
+      "sources": [
+        {
+          "outlet": "UEFA · 2018/19",
+          "published": null,
+          "url": "https://editorial.uefa.com/resources/025d-0f8430a96bc3-b7b9dc9b2dbe-1000/uefa_fsr_report_2018_19_english_.pdf#page=99"
+        }
+      ],
+      "en": "UEFA’s 2018/19 report describes open football schools for displaced children and their local peers in Ukraine.",
+      "ru": "В отчёте УЕФА за 2018/19 описаны открытые футбольные школы в Украине для местных детей и детей из семей переселенцев.",
+      "fictionEn": "This group runs its own fictional equipment exchange.",
+      "fictionRu": "У этой вымышленной группы своя история обмена формой."
+    },
+    {
+      "circuit": "terrace-turna",
+      "slots": [
+        1101
+      ],
+      "scope": "historical",
+      "checked": "2026-12-17",
+      "confidence": "context",
+      "retrospective": false,
+      "sources": [
+        {
+          "outlet": "Kurdish Studies Journal",
+          "published": "2025",
+          "url": "https://doi.org/10.1163/29502292-bja10007"
+        }
+      ],
+      "en": "Amedspor · In interviews published in 2025, supporters described the importance of Kurdish culture, belonging and encounters with discrimination.",
+      "ru": "Amedspor · В интервью, опубликованных в 2025 году, болельщики говорили о значении курдской культуры, чувстве общности и опыте дискриминации.",
+      "fictionEn": "Each writer here speaks for themselves.",
+      "fictionRu": "Здесь каждый автор говорит за себя."
+    },
+    {
+      "circuit": "terrace-turna",
+      "slots": [
+        1102
+      ],
+      "scope": "historical",
+      "checked": "2026-12-17",
+      "confidence": "context",
+      "retrospective": false,
+      "sources": [
+        {
+          "outlet": "Doğanay",
+          "published": null,
+          "url": "https://dergipark.org.tr/en/pub/siyasal/article/623552"
+        }
+      ],
+      "en": "Trabzonspor · A study of young people in Trabzon traces how stories of the club shape attachment to the city.",
+      "ru": "Trabzonspor · В исследовании о молодёжи Трабзона проследили, как рассказы о клубе влияют на привязанность к городу.",
+      "fictionEn": "This scarf carries two different memories.",
+      "fictionRu": "С этим шарфом связаны две разные истории."
+    },
+    {
+      "circuit": "terrace-turna",
+      "slots": [
+        1119
+      ],
+      "scope": "historical",
+      "checked": "2026-12-17",
+      "confidence": "context",
+      "retrospective": false,
+      "sources": [
+        {
+          "outlet": "M. Eren",
+          "published": "2025",
+          "url": "https://dergipark.org.tr/tr/pub/yyusbed/article/1659297"
+        }
+      ],
+      "en": "Lake Van · In 2025 Metin Eren described the many ways the lake appears in local tales and songs.",
+      "ru": "Озеро Ван · В 2025 году Метин Эрен описал, как по-разному озеро предстаёт в местных сказаниях и песнях.",
+      "fictionEn": "A photograph arrives with the away tickets.",
+      "fictionRu": "С билетами на выезд пришёл снимок."
+    },
+    {
+      "circuit": "terrace-mesaoria",
+      "slots": [
+        1001,
+        1002
+      ],
+      "scope": "historical",
+      "checked": "2026-12-17",
+      "confidence": "context",
+      "retrospective": false,
+      "sources": [
+        {
+          "outlet": "Soccer & Society",
+          "published": null,
+          "url": "https://www.tandfonline.com/doi/abs/10.1080/14660970.2017.1399605"
+        },
+        {
+          "outlet": "LSE · Hellenic Observatory",
+          "published": null,
+          "url": "https://www.lse.ac.uk/Hellenic-Observatory/Assets/Documents/HO-PhD-Symposia/The-4th-HO-Phd-Symposium/26-June/Session-2/Panel-1-History-II-The-Enosis-the-Greek-Junta.pdf"
+        }
+      ],
+      "en": "Nicosia derby · Omonoia and APOEL. The left–right split in Greek Cypriot football goes back to the late 1940s.",
+      "ru": "Дерби Никосии · «Омония» и АПОЭЛ. Разделение на левых и правых в футболе греков-киприотов уходит в конец 1940-х.",
+      "fictionEn": "Ask each writer where they stand today.",
+      "fictionRu": "О сегодняшних взглядах спросите самих авторов."
+    },
+    {
+      "circuit": "terrace-mesaoria",
+      "slots": [
+        1015
+      ],
+      "scope": "historical",
+      "checked": "2026-12-17",
+      "confidence": "documented",
+      "retrospective": false,
+      "sources": [
+        {
+          "outlet": "UNFICYP",
+          "published": "2016-06-21",
+          "url": "https://unficyp.unmissions.org/en/node/72695"
+        }
+      ],
+      "en": "In 2016 local Greek Cypriot and Turkish Cypriot clubs helped organise a tournament in Pyla.",
+      "ru": "В 2016 году местные клубы греков-киприотов и турок-киприотов помогли провести турнир в Пиле.",
+      "fictionEn": "The two tables in this story belong to a fictional event.",
+      "fictionRu": "История о двух столах относится к вымышленной встрече."
+    },
+    {
+      "circuit": "terrace-danube",
+      "slots": [
+        105
+      ],
+      "scope": "historical",
+      "checked": "2026-12-17",
+      "confidence": "documented",
+      "retrospective": false,
+      "sources": [
+        {
+          "outlet": "UEFA",
+          "published": null,
+          "url": "https://www.uefa.com/nationalassociations/SRB/"
+        }
+      ],
+      "en": "In Bari in 1991 Belgrade’s Crvena zvezda won the European Cup on penalties after a goalless final.",
+      "ru": "В 1991 году в Бари белградская «Црвена звезда» выиграла Кубок европейских чемпионов по пенальти после нулевой ничьей.",
+      "fictionEn": null,
+      "fictionRu": null
+    },
+    {
+      "circuit": "terrace-drini",
+      "slots": [
+        801
+      ],
+      "scope": "historical",
+      "checked": "2026-12-17",
+      "confidence": "documented",
+      "retrospective": false,
+      "sources": [
+        {
+          "outlet": "FFK",
+          "published": null,
+          "url": "https://www.ffk-ks.com/en/historiku/"
+        }
+      ],
+      "en": "The FFK dates the opening of a separate championship to a game in Pristina on 13 September 1991.",
+      "ru": "По хронике FFK, 13 сентября 1991 года матчем в Приштине стартовал отдельный чемпионат.",
+      "fictionEn": null,
+      "fictionRu": null
+    },
+    {
+      "circuit": "terrace-lana",
+      "slots": [
+        901
+      ],
+      "scope": "historical",
+      "checked": "2026-12-17",
+      "confidence": "documented",
+      "retrospective": false,
+      "sources": [
+        {
+          "outlet": "UEFA",
+          "published": null,
+          "url": "https://www.uefa.com/nationalassociations/ALB/"
+        }
+      ],
+      "en": "The first Albanian championship in 1930 had six teams. KF Tirana was one of them.",
+      "ru": "В первом чемпионате Албании в 1930 году среди шести команд играла «Тирана».",
+      "fictionEn": null,
+      "fictionRu": null
+    },
+    {
+      "circuit": "terrace-firth",
+      "slots": [
+        601,
+        602
+      ],
+      "scope": "historical",
+      "checked": "2026-12-17",
+      "confidence": "context",
+      "retrospective": false,
+      "sources": [
+        {
+          "outlet": "Celtic FC",
+          "published": null,
+          "url": "https://www.celticfc.com/club/social-mission-statement/"
+        },
+        {
+          "outlet": "Rangers FC",
+          "published": null,
+          "url": "https://www.rangers.co.uk/article/introducing-the-gallant-pioneers-kit/1A83xXlKUTqIvgN3Pkq2tV"
+        }
+      ],
+      "en": "Celtic grew out of relief work in the East End, among families with Irish roots. Rangers remember four young founders from 1872.",
+      "ru": "У истоков «Селтика» в Ист-Энде стояла помощь бедным, в том числе семьям из Ирландии. В «Рейнджерс» помнят четырёх юношей, основавших клуб в 1872 году.",
+      "fictionEn": null,
+      "fictionRu": null
+    },
+    {
+      "circuit": "terrace-lough",
+      "slots": [
+        701,
+        702
+      ],
+      "scope": "historical",
+      "checked": "2026-12-28",
+      "confidence": "documented",
+      "retrospective": false,
+      "sources": [
+        {
+          "outlet": "Belfast Celtic Society",
+          "published": null,
+          "url": "https://www.belfastceltic.org/images/CelticTrail.pdf"
+        },
+        {
+          "outlet": "Belfast Celtic Society",
+          "published": null,
+          "url": "https://www.belfastceltic.org/museumopening.html"
+        },
+        {
+          "outlet": "Glentoran FC",
+          "published": null,
+          "url": "https://www.glentoran.com/about/"
+        }
+      ],
+      "en": "Glentoran was founded in East Belfast. Belfast Celtic left the league in 1949. Supporters preserve the club’s memory in a museum.",
+      "ru": "«Гленторан» основали на востоке Белфаста. «Белфаст Селтик» покинул лигу в 1949 году. Болельщики хранят память о клубе в музее.",
+      "fictionEn": null,
+      "fictionRu": null
+    },
+    {
+      "circuit": "terrace-ibai",
+      "slots": [
+        501,
+        502
+      ],
+      "scope": "historical",
+      "checked": "2026-12-17",
+      "confidence": "documented",
+      "retrospective": false,
+      "sources": [
+        {
+          "outlet": "FC Barcelona",
+          "published": null,
+          "url": "https://penyes.fcbarcelona.com/en/our-penyes/history"
+        }
+      ],
+      "en": "In 1919 a Barcelona supporters’ group asked for a space to hold a dance.",
+      "ru": "В 1919 году болельщики в Барселоне попросили у клуба помещение для танцев.",
+      "fictionEn": null,
+      "fictionRu": null
+    },
+    {
+      "circuit": "terrace-ibai",
+      "slots": [
+        507,
+        508
+      ],
+      "scope": "historical",
+      "checked": "2026-12-17",
+      "confidence": "context",
+      "retrospective": true,
+      "sources": [
+        {
+          "outlet": "Athletic Club",
+          "published": "2026-10-30",
+          "url": "https://www.athletic-club.eus/noticias/2026/10/30/la-ikurrina-de-atotxa-en-san-mames-50-anos-despues/"
+        }
+      ],
+      "en": "At Atotxa in 1976 the two derby captains carried the Ikurriña together.",
+      "ru": "В 1976 году на дерби на «Атотче» капитаны двух команд вместе вынесли икурринью.",
+      "fictionEn": null,
+      "fictionRu": null
+    },
+    {
+      "circuit": "terrace-neretva",
+      "slots": [
+        401,
+        402
+      ],
+      "scope": "historical",
+      "checked": "2026-12-17",
+      "confidence": "context",
+      "retrospective": false,
+      "sources": [
+        {
+          "outlet": "FK Velež",
+          "published": null,
+          "url": "https://fkvelez.ba/prije-ii-svjetskog-rata/"
+        },
+        {
+          "outlet": "HŠK Zrinjski",
+          "published": null,
+          "url": "https://hskzrinjski.ba/en/povijest/"
+        }
+      ],
+      "en": "Velež began as a workers’ club in 1922. Zrinjski traces its roots to 1905 and resumed play in 1992.",
+      "ru": "В 1922 году рабочие основали «Вележ». «Зриньски» ведёт историю с 1905 года и возобновил выступления в 1992-м.",
+      "fictionEn": null,
+      "fictionRu": null
+    },
+    {
+      "circuit": "terrace-neretva",
+      "slots": [
+        403,
+        404
+      ],
+      "scope": "historical",
+      "checked": "2026-12-17",
+      "confidence": "documented",
+      "retrospective": false,
+      "sources": [
+        {
+          "outlet": "FK Željezničar",
+          "published": null,
+          "url": "https://fkzeljeznicar.ba/en/history/forming-a-club/"
+        }
+      ],
+      "en": "Railway workers’ families helped form Željezničar. The team entered competition in 1921.",
+      "ru": "В создании «Железничара» участвовали семьи железнодорожников. В 1921 году команда вышла на соревнования.",
+      "fictionEn": null,
+      "fictionRu": null
+    },
+    {
+      "circuit": "terrace-neretva",
+      "slots": [
+        405
+      ],
+      "scope": "historical",
+      "checked": "2026-12-17",
+      "confidence": "documented",
+      "retrospective": false,
+      "sources": [
+        {
+          "outlet": "FK Borac",
+          "published": null,
+          "url": "https://www.fkborac.net/en/history"
+        }
+      ],
+      "en": "Borac began as a workers’ club in 1926 and won the Yugoslav Cup in 1988.",
+      "ru": "«Борац» появился в 1926 году как рабочий клуб. В 1988-м команда выиграла Кубок Югославии.",
+      "fictionEn": null,
+      "fictionRu": null
+    }
+  ]
+}

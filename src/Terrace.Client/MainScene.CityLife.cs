@@ -157,94 +157,6 @@ public partial class MainScene
         if(page.Partner is { } partner) Quote(partner,"-second");
     }
 
-    private string LocalPrintContext(CityVisit visit) => visit.City switch
-    {
-        "São Paulo" when visit.Group==EditorialRegister.Group(1501)=>BiographyText(
-            "In the 1980s, Democracia Corinthiana brought votes into club decisions. Here a fictional print room has to decide who gets to sign a banner.",
-            "В 1980-х участники движения Democracia Corinthiana голосовали по делам клуба. В этой вымышленной типографии спорят, кто может подписать баннер."),
-        "Porto Alegre" when visit.Group==EditorialRegister.Group(1502)=>BiographyText(
-            "In March 2015, supporters could invite a friend from the opposing stand into a mixed section. Here two friends draw up their own invitation.",
-            "В марте 2015 года болельщики могли позвать друга с трибуны соперников в смешанный сектор. Здесь двое друзей составляют своё приглашение."),
-        "Porto Alegre" when visit.Group==EditorialRegister.Group(1503)=>BiographyText(
-            "In July 2016, fans from both sides shared a derby bus. These fictional passengers want to agree on a photograph before boarding.",
-            "В июле 2016 года болельщики соперников приехали на дерби в одном автобусе. Здесь вымышленные пассажиры ещё до посадки решают, что делать с фотографией."),
-        "Salvador" when visit.Group==EditorialRegister.Group(1504)=>BiographyText(
-            "Bahia has trained staff in accessible communication. This fictional team tests signs at the ramp. A printed phrase cannot stand in for Libras.",
-            "В «Баии» учили сотрудников доступному общению. Эта вымышленная группа проверяет указатели на пандусе. Надпись не заменяет бразильский жестовый язык Libras."),
-        "Haifa" when visit.Group==EditorialRegister.Group(1401)=>BiographyText(
-            "In Jerusalem, a neighbourhood league began pairing teams for Hebrew and Arabic football practice in 2017. This fictional Haifa group writes its own cards.",
-            "В Иерусалиме с 2017 года команды лиги районов вместе учат футбольные слова на иврите и арабском. Вымышленная группа из Хайфы готовит свои карточки."),
-        "Sakhnin" when visit.Group==EditorialRegister.Group(1402)=>BiographyText(
-            "Bnei Sakhnin won the Israeli Cup in May 2004. The shop, photograph and two recollections are fictional. Each person chooses what to sign.",
-            "В мае 2004 года «Бней Сахнин» выиграл Кубок Израиля. Лавка, снимок и оба воспоминания вымышлены. Каждый решает, под чем подписаться."),
-        "Nazareth" when visit.Group==EditorialRegister.Group(1415)=>BiographyText(
-            "In Jerusalem, supporters founded their own club in 2007. This meeting is fictional. A reader can translate a proposal and still keep a vote private.",
-            "В 2007 году болельщики в Иерусалиме создали собственный клуб. На этом вымышленном собрании можно перевести предложение и оставить свой голос в тайне."),
-        "Turin" when visit.Group==EditorialRegister.Group(1301)=>BiographyText(
-            "In 2014 supporters of Torino and Fiorentina joined an inclusion appeal. The friends here must agree how to account for their own collection.",
-            "В 2014 году болельщики «Торино» и «Фиорентины» вместе поддержали инициативу по интеграции. Герои этой истории сами решают, как отчитаться за сбор."),
-        "Florence" when visit.Group==EditorialRegister.Group(1302)=>BiographyText(
-            "The 2014 appeal followed decades of friendship between sections of the two crowds. The local school and the letters on this table are fictional.",
-            "Обращению 2014 года предшествовали десятилетия дружбы между частью болельщиков двух клубов. Местная школа и письма на столе вымышлены."),
-        "Livorno" when visit.Group==EditorialRegister.Group(1321)=>BiographyText(
-            "A 2013 study by Mark Doidge follows left-wing activists among Livorno supporters. Enzo and Giada have different ideas about signing an appeal.",
-            "В 2013 году Марк Дойдж описал левых активистов среди болельщиков Ливорно. У Энцо и Джады разные взгляды на подпись под обращением."),
-        "Pisa" when visit.Group==EditorialRegister.Group(1322)=>BiographyText(
-            "Mark Doidge wrote about the Pisa and Livorno rivalry in 2013. The shirt collection is a fictional choice for these two groups.",
-            "В 2013 году Марк Дойдж писал о соперничестве Пизы и Ливорно. Сбор футболок — вымышленная история этих двух групп."),
-        "Lviv" when visit.Group==EditorialRegister.Group(1201)=>BiographyText(
-            "In May 2014 Shakhtar played its last match in Donetsk before having to move. Lviv was one of its hosts. Here, two fictional supporters keep different addresses on a match ticket.",
-            "В мае 2014 года «Шахтёр» провёл последний матч в Донецке перед вынужденным переездом. Одним из городов, где клуб принимал соперников, стал Львов. Здесь своя вымышленная история."),
-        "Lviv" when visit.Group==EditorialRegister.Group(1202)=>BiographyText(
-            "In February 2014 groups from rival clubs in Ukraine agreed a truce. The two neighbours at this table decide for themselves what they still want to share.",
-            "В феврале 2014 года группы болельщиков соперничающих клубов Украины заключили перемирие. Двое соседей за этим столом сами решают, что им сегодня делать вместе."),
-        "Kyiv" when visit.Group==EditorialRegister.Group(1219)=>BiographyText(
-            "UEFA’s 2018/19 report describes open football schools for displaced children and their local peers in Ukraine. This group runs its own fictional equipment exchange.",
-            "В отчёте УЕФА за 2018/19 описаны открытые футбольные школы в Украине для местных детей и детей из семей переселенцев. У этой вымышленной группы своя история обмена формой."),
-        "Diyarbakır"=>BiographyText(
-            "Amedspor · In interviews published in 2025, supporters described the importance of Kurdish culture, belonging and encounters with discrimination. Each writer here speaks for themselves.",
-            "Amedspor · В интервью, опубликованных в 2025 году, болельщики говорили о значении курдской культуры, чувстве общности и опыте дискриминации. Здесь каждый автор говорит за себя."),
-        "Trabzon"=>BiographyText(
-            "Trabzonspor · A study of young people in Trabzon traces how stories of the club shape attachment to the city. This scarf carries two different memories.",
-            "Trabzonspor · В исследовании о молодёжи Трабзона проследили, как рассказы о клубе влияют на привязанность к городу. С этим шарфом связаны две разные истории."),
-        "Van"=>BiographyText(
-            "Lake Van · In 2025 Metin Eren described the many ways the lake appears in local tales and songs. A photograph arrives with the away tickets.",
-            "Озеро Ван · В 2025 году Метин Эрен описал, как по-разному озеро предстаёт в местных сказаниях и песнях. С билетами на выезд пришёл снимок."),
-        "Nicosia"=>BiographyText(
-            "Nicosia derby · Omonoia and APOEL. The left–right split in Greek Cypriot football goes back to the late 1940s. Ask each writer where they stand today.",
-            "Дерби Никосии · «Омония» и АПОЭЛ. Разделение на левых и правых в футболе греков-киприотов уходит в конец 1940-х. О сегодняшних взглядах спросите самих авторов."),
-        "Pýla"=>BiographyText(
-            "In 2016 local Greek Cypriot and Turkish Cypriot clubs helped organise a tournament in Pyla. The two tables in this story belong to a fictional event.",
-            "В 2016 году местные клубы греков-киприотов и турок-киприотов помогли провести турнир в Пиле. История о двух столах относится к вымышленной встрече."),
-        "Beograd"=>BiographyText(
-            "In Bari in 1991 Belgrade’s Crvena zvezda won the European Cup on penalties after a goalless final.",
-            "В 1991 году в Бари белградская «Црвена звезда» выиграла Кубок европейских чемпионов по пенальти после нулевой ничьей."),
-        "Pristina"=>BiographyText(
-            "The FFK dates the opening of a separate championship to a game in Pristina on 13 September 1991.",
-            "По хронике FFK, 13 сентября 1991 года матчем в Приштине стартовал отдельный чемпионат."),
-        "Tirana"=>BiographyText(
-            "The first Albanian championship in 1930 had six teams. KF Tirana was one of them.",
-            "В первом чемпионате Албании в 1930 году среди шести команд играла «Тирана»."),
-        "Glasgow"=>BiographyText(
-            "Celtic grew out of relief work in the East End, among families with Irish roots. Rangers remember four young founders from 1872.",
-            "У истоков «Селтика» в Ист-Энде стояла помощь бедным, в том числе семьям из Ирландии. В «Рейнджерс» помнят четырёх юношей, основавших клуб в 1872 году."),
-        "Belfast"=>BiographyText(
-            "East Belfast has Glentoran. Off the Falls Road, a supporters’ museum preserves the green and white hoops of Belfast Celtic, who left the league in 1949.",
-            "На востоке города играет «Гленторан». У Фолс-роуд болельщики хранят в музее память о бело-зелёных полосах «Белфаст Селтик». Клуб покинул лигу в 1949 году."),
-        "Barcelona"=>BiographyText("In 1919 a Barcelona supporters’ group asked for a space to hold a dance.",
-            "В 1919 году болельщики в Барселоне попросили у клуба помещение для танцев."),
-        "Bilbao" or "Donostia / San Sebastián"=>BiographyText(
-            "At Atotxa in 1976 the two derby captains carried the Ikurriña together.",
-            "В 1976 году на дерби на «Атотче» капитаны двух команд вместе вынесли икурринью."),
-        "Mostar"=>BiographyText("Velež began as a workers’ club in 1922. Zrinjski traces its roots to 1905 and resumed play in 1992.",
-            "В 1922 году рабочие основали «Вележ». «Зриньски» ведёт историю с 1905 года и возобновил выступления в 1992-м."),
-        "Sarajevo"=>BiographyText("Railway workers’ families helped form Željezničar. The team entered competition in 1921.",
-            "В создании «Железничара» участвовали семьи железнодорожников. В 1921 году команда вышла на соревнования."),
-        "Banja Luka"=>BiographyText("Borac began as a workers’ club in 1926 and won the Yugoslav Cup in 1988.",
-            "«Борац» появился в 1926 году как рабочий клуб. В 1988-м команда выиграла Кубок Югославии."),
-        _=>""
-    };
-
     private void InterviewChoices(VBoxContainer desk,OralOffer note,string blocked)
     {
         var visit=note.Work.Visit;
@@ -337,25 +249,44 @@ public partial class MainScene
         }
         else OverviewLabel(desk,BiographyText("A joint copy needs permission from two people at the table.",
             "Для общей публикации нужно согласие двух собеседников за столом."),17,Ink);
+        if(NeighbourhoodVoices.Context(_world,visit.Group) is not { } history) return;
         var city=AtlasCityLabel(visit.City);
-        if(NeighbourhoodVoices.Subject(_world,visit.Group)?.History is { } history)
+        var scope=history.Retrospective ? BiographyText("Retrospective","Ретроспектива") :
+            history.Confidence=="context" ? BiographyText("Background","Контекст") :
+            BiographyText("Documented","Подтверждено");
+        var context=OverviewLabel(desk,city+"   /   "+BiographyText(history.En,history.Ru),17,MutedInk);
+        context.Name="city-context";
+        string Published(PrintCitation c)=>c.Published switch
         {
-            var context=OverviewLabel(desk,city+"   /   "+BiographyText(history.En,history.Ru),17,MutedInk);
-            context.Name="city-context";
-            var scope=history.Confidence=="context" ? BiographyText("Background","Контекст") :
-                BiographyText("Documented","Подтверждено");
-            var source=OverviewLabel(desk,$"{scope} · {history.Outlet} · {history.Published:dd.MM.yyyy}   /   "+
-                BiographyText("Fictional interviews","Беседы вымышлены"),16,MutedInk);
-            source.Name="city-reference";
-            source.MouseFilter=MouseFilterEnum.Pass;
-            var checkedOn=BiographyText("Checked ","Проверено ")+history.Checked.ToString("dd.MM.yyyy");
-            var url=history.Url;
-            int split=url.LastIndexOf('/',url.Length-2)+1;
-            source.TooltipText=checkedOn+"\n"+(url.Length>90 && split>8 ? url.Insert(split,"\n") : url);
-            source.AccessibilityDescription=checkedOn+"\n"+url;
-            return;
+            null=>BiographyText("date unknown","дата неизвестна"),
+            {Length:10} d=>d[8..]+"."+d[5..7]+"."+d[..4],
+            {Length:7} d=>d[5..]+"."+d[..4],
+            var d=>d
+        };
+        var first=history.Sources[0];
+        var extra=history.Sources.Count>1 ? "  +"+(history.Sources.Count-1) : "";
+        var source=OverviewLabel(desk,$"{scope} · {first.Outlet} · {Published(first)}{extra}   /   "+
+            BiographyText("Fictional interviews","Беседы вымышлены"),16,MutedInk);
+        source.Name="city-reference";
+        source.MouseFilter=MouseFilterEnum.Pass;
+        var checkedOn=BiographyText("Checked ","Проверено ")+history.Checked.ToString("dd.MM.yyyy");
+        var basis=history.Confidence=="context" ? BiographyText("Background","Контекст") :
+            BiographyText("Documented","Подтверждено");
+        string Details(bool wrap)
+        {
+            var citations=history.Sources.Select(c=>
+            {
+                var url=c.Url;
+                int split=url.LastIndexOf('/',url.Length-2)+1;
+                return c.Outlet+"  ·  "+Published(c)+"\n"+(wrap && url.Length>90 && split>8 ? url.Insert(split,"\n") : url);
+            });
+            return checkedOn+"  ·  "+basis+"\n"+string.Join("\n",citations);
         }
-        OverviewLabel(desk,city+"   /   "+LocalPrintContext(visit),17,MutedInk).Name="city-context";
+        source.TooltipText=Details(true);
+        source.AccessibilityDescription=Details(false);
+        if(history.FictionEn!=null && history.FictionRu!=null)
+            OverviewLabel(desk,BiographyText("At this table · ","За этим столом · ")+
+                BiographyText(history.FictionEn,history.FictionRu),17,Ink).Name="city-story";
     }
 
     private string ReflectionCaption(SharedReflection source)

@@ -767,6 +767,18 @@ func ground_print(team: String) -> bool:
     print("CITY PRINT ",team," ",grounds[i]," ",blocks[i]," ",date)
     return true
 
+func verify_local_source(expect_url:String="",retrospective:bool=false)->bool:
+    var note:=named_control("city-reference") as Label
+    if not check(note!=null and choose("Fictional interviews","Беседы вымышлены") in note.text and
+        choose("Checked ","Проверено ") in note.tooltip_text and "https://" in note.accessibility_description and
+        (expect_url.is_empty() or expect_url in note.accessibility_description) and
+        (choose("Retrospective","Ретроспектива") in note.text)==retrospective,
+        "Missing source, scope, date or separation of history and fiction. "+("No note" if note==null else
+        note.text+" / "+note.accessibility_description)):return false
+    if retrospective and not check("30.10.2026" in note.text,"Missing retrospective publication date"):return false
+    if not await capture_folio("12a-evidence.png",note):return false
+    return check(note.get_line_count()==note.get_visible_line_count(),"Clipped local source")
+
 func proof_table(rs:bool,alb:bool,paired:bool,team:String="")->bool:
     var one:="Srpski" if rs else "Shqip"
     var two:="Magyar" if rs else "Italiano" if alb else "Srpski"
@@ -840,7 +852,12 @@ func proof_table(rs:bool,alb:bool,paired:bool,team:String="")->bool:
     if not await click("read-city-life",true):return false
     if brazil and OS.get_cmdline_user_args().has("--ground-print") and not await ground_print(team):return false
     if not await click("city-attend",true):return false
+    if not await verify_local_source("esporteclubebahia.com.br" if team=="Mãos na Grade" else ""):return false
     var label:=named_control("city-context") as Label
+    if team=="Mãos na Grade":
+        var story:=named_control("city-story") as Label
+        if not check(story!=null and source in story.text and source not in label.text,"Accessibility story presented as history"):return false
+        source=choose("Bahia","Баии")
     var pick:=find_button("city-oral-CoEdited" if paired else "city-oral-Parallel",true)
     if not check(label!=null and source in label.text and pick!=null and
         find_button("city-oral-Shared",true)!=null and find_button("city-oral-Notebook",true)!=null and
@@ -1099,6 +1116,7 @@ func check_channel_print(lough:bool,private_only:bool,rotation:bool=false)->bool
     if not await click("read-city-life",true) or not await click("city-attend",true):return false
     var which:="RotationCard" if rotation else "Notebook" if private_only else "SeparateSlips" if lough else "ParcelList"
     var pick:=find_button("city-oral-"+which,true)
+    if not await verify_local_source("belfastceltic.org" if lough else ""):return false
     var context:=named_control("city-context") as Label
     var terms:=named_control("city-print-terms") as Label
     if not check(pick!=null and context!=null and ("2016" if rotation else "1949" if lough else "1872") in context.text and
@@ -1129,6 +1147,7 @@ func check_transcript(biscay:bool)->bool:
         if not await click("campaign-advance-day",true):return false
     if not await click("read-city-life",true) or not await click("city-attend",true):return false
     var lang:="Euskara" if biscay else "Català"
+    if not await verify_local_source("athletic-club.eus" if biscay else "penyes.fcbarcelona.com",biscay):return false
     var reference:="1976" if biscay else "1919"
     var decision:=find_button("city-oral-Parallel",true)
     if not check(named_control("city-context")!=null and reference in named_control("city-context").text and
@@ -1176,6 +1195,7 @@ func check_interview(private_only:bool)->bool:
     if not check(names[0] not in named_control("self-preview").text,"Private word in public profile"):return false
     if not await click("read-city-life",true) or not await click("city-attend",true):return false
     var edition:="Notebook" if private_only else "Shared"
+    if not await verify_local_source("fkvelez.ba"):return false
     if not check(named_control("city-context")!=null and "1922" in named_control("city-context").text and
         find_button("city-oral-Shared",true)!=null and find_button("city-oral-Notebook",true)!=null,
         "Expected two interviews and a local note"):return false

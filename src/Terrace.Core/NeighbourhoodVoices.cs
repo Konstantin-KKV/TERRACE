@@ -29,9 +29,14 @@ public static class NeighbourhoodVoices
         StandTerms.For(key) is { } entry ? languages ? entry.Languages : entry.Cultures : Array.Empty<string>();
     public static bool Available(WorldState world) => OfferedTerms(world.ActiveCircuit?.Key,false).Count!=0;
 
+    private static readonly IReadOnlyDictionary<OrganizationId,PrintContext> Sources;
+    public static PrintContext? Context(WorldState world,OrganizationId group) =>
+        Subject(world,group)!=null ? Sources[group] : null;
+
     static NeighbourhoodVoices()
     {
         foreach(var entry in StandTerms.All) Load(entry);
+        Sources=PrintContext.Bind(Subjects,Circuits);
     }
 
     private static void Load(StandTerms entry)
