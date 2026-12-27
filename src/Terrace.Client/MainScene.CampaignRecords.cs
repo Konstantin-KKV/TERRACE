@@ -1026,6 +1026,7 @@ public partial class MainScene
         StandHandover.Taught => BiographyText("Apprentice lesson", "Занятие с наставником"),
         DepotPlacement.Outward => BiographyText("Temporary move","Временный переезд"),
         DepotPlacement.Homeward => BiographyText("Back at the depot","Возвращение в депо"),
+        PracticeConversation.Evidence => BiographyText("First shift review","Разбор первой смены"),
         IndependentRole.Chosen => BiographyText("Apprentice choice","Выбор ученика"),
         IndependentRole.Earned => BiographyText("Independent practice","Своя практика"),
         StandHandover.Proposed => BiographyText("Apprentice nomination", "Кандидатура ученика"),
@@ -1268,6 +1269,12 @@ public partial class MainScene
             return GuestPrintNote(exhibit,entry.Type);
         if (PrintResidency.IsRecord(entry.Type)) return PrintStayNote(entry.Type);
         if (DepotPlacement.IsRecord(entry.Type)) return PlacementText(entry.Type);
+        if (entry.Type==PracticeConversation.Evidence)
+        {
+            var reply=_world.History.FirstOrDefault(e=>e.Id==entry.Id);
+            return reply?.RestrictedTo is { Count:1 } && reply.RestrictedTo.Single()==GetSelectedOrganization().Id
+                ? PracticeAnswer(reply.Description,reply.RelatedEntityIds) : string.Empty;
+        }
         if (IndependentRole.IsRecord(entry.Type)) return IndependentRoleText(entry);
         if (PrintedLetter(entry) is { } letter) return OfficialCopy(letter);
         if (entry.Type is "ClubTransferAnnounced" or "ClubOwnershipChanged" &&

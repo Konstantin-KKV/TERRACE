@@ -228,7 +228,8 @@ public sealed partial class JsonCampaignStore
     internal const int PrintDuelVersion = 199;
     internal const int PrintLetterVersion = 200;
     internal const int FestivalPledgeVersion = 201;
-    public const int CurrentFormatVersion = FestivalPledgeVersion;
+    internal const int PracticeAdviceVersion = 202;
+    public const int CurrentFormatVersion = PracticeAdviceVersion;
 
     private static bool UsesTypefaces(WorldState world) => world.StandDesigns.Any(d =>
         d.Revisions.Any(r => r.Layers.Any(l => l.Typeface != StandTypeface.Campaign)));
@@ -245,6 +246,7 @@ public sealed partial class JsonCampaignStore
     // old saves use the lowest compatible schema until new evidence is recorded.
     private static int RequiredFormat(WorldState world)
     {
+        if (world.History.Any(h=>h.Type==PracticeConversation.Evidence)) return PracticeAdviceVersion;
         if (world.InternationalPrograms.Any(p=>p.Festival?.Pledge!=null)) return FestivalPledgeVersion;
         if (world.Career?.PrintLetters!=null) return PrintLetterVersion;
         if (world.InternationalPrograms.Any(p=>p.Festival?.Kind==FestivalKind.PrintDuel)) return PrintDuelVersion;
@@ -896,6 +898,7 @@ public sealed partial class JsonCampaignStore
         ValidateGroupService(world,snapshot.FormatVersion);
         ValidateHandover(snapshot.FormatVersion,world);
         ValidateIndependentRoles(world,snapshot.FormatVersion);
+        ValidatePracticeAdvice(world,snapshot.FormatVersion);
         LoadHeadquarters(snapshot, world);
         LoadInternationalPrograms(snapshot, world);
         LoadHarbourLease(snapshot,world);

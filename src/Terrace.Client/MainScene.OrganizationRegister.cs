@@ -232,6 +232,7 @@ public partial class MainScene
                 OverviewLabel(text,RoleProgress(role),18,Ink).Name="member-practice";
                 RoomLink(text,days.Length==2 ? BiographyText("Both fixtures","Оба матча") :
                     BiographyText("The original choice","Запись о выборе"),()=>OpenArchiveRecord(proof.Id)).Name="member-practice-source";
+                AddPracticeConversation(text,role);
             }
             if (_simulator.LatestService(group.Id,person.Id) is { } rotaEntry)
                 FieldLine(dossier, MatchDate(rotaEntry.Date), OfficeText(rotaEntry));
