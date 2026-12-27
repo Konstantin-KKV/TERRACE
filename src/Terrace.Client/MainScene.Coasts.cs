@@ -973,8 +973,23 @@ public partial class MainScene
             p.OrganizerId == owner.Id && p.Kind == InternationalProgramKind.VisitAbroad))
         {
             var game = _world.Fixtures.Single(f => f.Id == project.FixtureId);
-            if (_world.CoastTravelBlock(owner.ClubId,game,_world.CurrentDate) is not { } block ||
-                _simulator.CancelledMatchdayPlanFor(owner.Id,game.Id) != null) continue;
+            if (_simulator.CancelledMatchdayPlanFor(owner.Id,game.Id) != null) continue;
+            if (_world.CoastTravelBlock(owner.ClubId,game,_world.CurrentDate) is not { } block)
+            {
+                if (_world.IsHarbourPartner(project.PartnerId.GetValueOrDefault()) &&
+                    _simulator.MatchdayPlanFor(owner.Id,game.Id) == null &&
+                    _world.CoastPermitSource(_world.CurrentDate,game.Date) is {} permit)
+                {
+                    var last=game.Date.AddDays(-_simulator.InternationalVisitBookingDays(game.Id,owner.Id));
+                    var due=MatchDate(last);
+                    var wording=last==_world.CurrentDate
+                        ? BiographyText("Last day to book travel · ","Сегодня последний день брони · ")
+                        : BiographyText("Travel still unpaid · book through ","Проезд не оплачен · последний день брони ");
+                    SeasonLink(_exchangeLead,wording+due,"coast-travel-due",()=>OpenMatchday(game.Id))
+                        .SetMeta("source",permit.Record.Value.ToString("N"));
+                }
+                continue;
+            }
             if (_simulator.MatchdayPlanFor(owner.Id,game.Id) is { } plan)
             {
                 var quote = _simulator.PreviewAwayTravelCancellation(owner.Id,game.Id);

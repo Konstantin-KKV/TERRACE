@@ -160,7 +160,7 @@ public partial class MainScene
             var heading = Columns(sheet, 12);
             var name = EditorialLabel(heading, partner.Name, 29, Ink);
             name.SizeFlagsHorizontal = SizeFlags.ExpandFill;
-            var destination = BoldLabel(heading, $"{partner.City} · {partner.Country}", 18, Burgundy);
+            var destination = BoldLabel(heading, $"{AtlasCityLabel(partner.City)} · {PassportCountry(partner.Country)}", 18, Burgundy);
             destination.AutowrapMode = TextServer.AutowrapMode.Off;
             destination.VerticalAlignment = VerticalAlignment.Center;
             Rule(sheet, Ink, 1);
@@ -202,6 +202,15 @@ public partial class MainScene
         ShowExchangeRecord(selected);
     }
 
+    private string ExchangeDestination(string text)
+    {
+        if (!_russian) return text;
+        var parts = text.Split(", ",StringSplitOptions.None);
+        if (parts.Length != 2) return text;
+        if (parts[0]=="Common Field") return parts[0]+", "+AtlasCityLabel(parts[1]);
+        return AtlasCityLabel(parts[0])+", "+PassportCountry(parts[1]);
+    }
+
     private ExchangeOffer BuildExchangeAction(VBoxContainer sheet, Organization owner, InternationalProgramKind kind, InternationalExchangePartner partner)
     {
         var visit = kind == InternationalProgramKind.VisitAbroad;
@@ -223,7 +232,7 @@ public partial class MainScene
             return new ExchangeOffer(partner.Name,preview,attendance,null,closed);
         }
         BoldLabel(sheet, KickoffText(preview.Date), 19, Ink);
-        OverviewLabel(sheet, preview.Destination, 19, Ink);
+        OverviewLabel(sheet, ExchangeDestination(preview.Destination), 19, Ink).Name=visit ? "visit-place" : "host-place";
         BuildPriceLedger(sheet, owner, preview.Cost, attendance, visit ? "travel-line" : "home-line");
         if (visit && preview.TravelPermit is {} permit && preview.UnavailableReason == null)
         {
@@ -245,7 +254,7 @@ public partial class MainScene
                 ? ExchangeUi("book-by", preview.TravelDays, MatchDate(preview.Date.AddDays(-preview.TravelDays)))
                 : ExchangeUi("travel-notice", preview.TravelDays), 18, MutedInk);
         OverviewLabel(sheet, ExchangeUi("attendance-trust", preview.ExpectedTrustGain, preview.ExpectedPartnerTrustGain), 19, MutedInk);
-        var action = AddButton(sheet, ExchangeUi(visit ? "visit-action" : "host-action", partner.City), () => ArrangeExchange(owner.Id, kind, partner.Id));
+        var action = AddButton(sheet, ExchangeUi(visit ? "visit-action" : "host-action", AtlasCityLabel(partner.City)), () => ArrangeExchange(owner.Id, kind, partner.Id));
         action.SizeFlagsHorizontal = SizeFlags.ShrinkBegin;
         action.SetMeta("partner_id", partner.Id.Value.ToString());
         action.SetMeta("program_kind", kind.ToString());
@@ -272,7 +281,7 @@ public partial class MainScene
         terms.AddThemeConstantOverride("separation", 8);
         row.AddChild(terms);
         BoldLabel(terms, ExchangeUi("national-what") + " · " + KickoffText(national.Date), 19, Ink);
-        OverviewLabel(terms, national.Destination, 19, Ink);
+        OverviewLabel(terms, ExchangeDestination(national.Destination), 19, Ink);
         BuildPriceLedger(terms, owner, national.Cost, attendance, "national-line");
         var action = AddButton(row, ExchangeUi("national-action"), () => ArrangeExchange(owner.Id, national.Kind, null));
         action.SizeFlagsVertical = SizeFlags.ShrinkCenter;
@@ -489,7 +498,7 @@ public partial class MainScene
             var first = available[0];
             EditorialLabel(_exchangeLead, available.Count > 1 ? ExchangeUi("lead-choose", available.Count) : ExchangeUi("lead-one"), 28, Ink);
             BoldLabel(_exchangeLead, KickoffText(first.Preview.Date), 20, Ink);
-            OverviewLabel(_exchangeLead, ExchangeUi("lead-earliest", first.Title, first.Preview.Destination), 19, Ink);
+            OverviewLabel(_exchangeLead, ExchangeUi("lead-earliest", first.Title, ExchangeDestination(first.Preview.Destination)), 19, Ink);
             OverviewLabel(_exchangeLead, ExchangeUi("lead-price", Money(first.Preview.Cost), Money(first.Attendance),
                 Money(first.Preview.Cost + first.Attendance)), 19, Ink);
             var target = first.Action;
@@ -978,8 +987,8 @@ public partial class MainScene
             ["ticket-deadline"] = ("Book by {0}.", "Бронь до {0} включительно."),
             ["attendance-trust"] = ("If your group attends · our trust +{0} · their trust +{1}.",
                 "При участии группы · наше доверие +{0} · их доверие +{1}."),
-            ["visit-action"] = ("Arrange a visit to {0}", "Организовать выезд в {0}"),
-            ["host-action"] = ("Invite supporters from {0}", "Пригласить болельщиков из {0}"),
+            ["visit-action"] = ("Arrange a visit to {0}", "Организовать выезд · {0}"),
+            ["host-action"] = ("Invite supporters from {0}", "Пригласить болельщиков · {0}"),
             ["unavailable"] = ("Not available · {0}", "Недоступно · {0}"),
 
             ["national-heading"] = ("National fixtures", "Матчи сборных"),

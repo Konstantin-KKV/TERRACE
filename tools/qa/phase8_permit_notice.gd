@@ -6,6 +6,8 @@ func offers()->bool:
 
 func capacity(before:Dictionary)->bool:
     if not await offers():return false
+    if not check(node("visit-place").text==choose("Northport, Norhaven","Нортпорт, Норхейвен") and
+        node("host-place").text==choose("Moscow, Russia","Москва, Россия"),"Wrong cities or locale"):return false
     var notice:Dictionary=before.CoastAgreements[-1]
     var expected:String=notice.Record.Value.replace("-","")
     var label:=node("coast-travel-deadline") as Label
@@ -32,7 +34,10 @@ func capacity(before:Dictionary)->bool:
         if not check(explain!=null and explain.is_visible_in_tree(),"Late crossing still being offered"):return false
         if not await capture_folio("02-late.png",explain):return false
     else:
-        if not await click("exchange-lead-matchday",true):return false
+        var link:=node("coast-travel-due") as Button
+        if not check(link!=null and link.get_meta("source")==expected and
+            choose("Last day","Сегодня") in link.text,"Lost the deadline after paying for an invitation"):return false
+        if not await capture_folio("02-last-day.png",link) or not await click("coast-travel-due",true):return false
         if not await click("travel-preview-international-rail",true) or not await click("travel-focus-fare",true):return false
         if not await capture_folio("02-rail.png",node("matchday-book-in-details-international-rail")):return false
         if not await click("matchday-book-in-details-international-rail",true):return false
