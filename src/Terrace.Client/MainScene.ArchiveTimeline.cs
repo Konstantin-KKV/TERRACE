@@ -1,0 +1,200 @@
+using Godot;
+using System;
+using System.Linq;
+using Terrace.Core;
+using Terrace.Simulation;
+
+public partial class MainScene
+{
+    private FoldableContainer _chronicleDrawer;
+    private ArchiveTimeline _chronicle;
+    private TimelineFilter _chronicleFocus=new();
+    private OrganizationId? _chronicleOwner;
+    private OptionButton _chronicleDomain,_chronicleSubject,_chronicleType;
+    private Button _chronicleOrder;
+    private Label _chronicleLinks;
+    private TimelineSubject[] _chronicleNames=[];
+    private string[] _chronicleTypes=[];
+
+    private string TimelineHeading(TimelineDomain domain)=>domain switch
+    {
+        TimelineDomain.Person=>BiographyText("Person","Человек"),
+        TimelineDomain.Group=>BiographyText("Group","Группа"),
+        TimelineDomain.Club=>BiographyText("Club","Клуб"),
+        _=>BiographyText("City","Город")
+    };
+
+    private string TimelineName(TimelineSubject subject)=>subject.Domain==TimelineDomain.City
+        ? AtlasCityLabel(subject.Name) : subject.Name;
+
+    private string BranchArchiveNote(VisibleHistoryEntry item)
+    {
+        if(item.Type is not ("BranchFounded" or "MemberTransferredToBranch" or "BranchRemittance" or
+            "MembershipIncome" or "CommunityEventScheduled" or "CommunityEventResolved")) return null;
+        if(_world.History.FirstOrDefault(e=>e.Id==item.Id) is not { } entry) return null;
+        var ids=entry.RelatedEntityIds.ToArray();
+        if(item.Type=="MembershipIncome" && ids.Length==2 &&
+            _world.Transactions.FirstOrDefault(t=>t.Id==ids[1] && t.Date==entry.Date && t.Amount>0 &&
+                t.Destination==ids[0].ToString() && t.Category=="Membership dues") is { } dues)
+            return $"{OrganizationName(new(ids[0]))} · поступило взносов на сумму {Money(dues.Amount)}.";
+        if(item.Type=="BranchFounded" && ids.Length>=3 &&
+            _world.RegionalBranches.FirstOrDefault(b=>b.FoundingHistoryId==item.Id) is { } site)
+        {
+            var names=ids.Skip(2).Select(key=>CharacterName(new(key)));
+            return $"{OrganizationName(site.ParentId)} · новое отделение «{OrganizationName(site.BranchOrganizationId)}».\n"+
+                $"{AtlasCityLabel(site.Locality)}   /   {MeetingPlaceText(site.Venue)}\nУчредители · {string.Join(", ",names)}";
+        }
+        if(ids.Length==3 && _world.RegionalBranches.FirstOrDefault(b=>b.BranchOrganizationId.Value==ids[2] &&
+            b.ParentId.Value==ids[1]) is { } branch)
+        {
+            var parent=OrganizationName(branch.ParentId);
+            var local=OrganizationName(branch.BranchOrganizationId);
+            if(item.Type=="MemberTransferredToBranch")
+                return $"{CharacterName(new(ids[0]))} · переход из «{parent}» в отделение «{local}».";
+            if(item.Type=="BranchRemittance" && _world.Transactions.FirstOrDefault(t=>t.Date==item.Date &&
+                t.Category==BranchPolicy.RemittanceCategory && t.Source==ids[2].ToString() && t.Amount<0) is { } charge)
+                return $"{local} · перечислено в «{parent}» из собранных взносов · {Money(-charge.Amount)}.";
+        }
+        if(item.Type is "CommunityEventScheduled" or "CommunityEventResolved" &&
+            _world.CommunityEvents.FirstOrDefault(s=>s.Id.Value==ids.FirstOrDefault()) is { } session &&
+            FoundingDay.For(_world,session.OrganizationId)!=null)
+        {
+            if(AnniversaryOffer.Tagged(entry))
+                return $"{CommunityEventName(session.Kind)}   /   {MatchDate(session.EventDate)}\n"+
+                    $"Организатор · {CharacterName(new(ids[5]))}   /   Из кассы · {Money(session.Cost)}";
+            if(session.Outcome is { } result && result.HistoryId==item.Id)
+                return $"{CommunityEventName(session.Kind)}   /   {FiledPlace(session.Venue)}\n"+
+                    $"Пришло {result.Participants.Count}   /   "+(result.Result==CommunityEventResult.Completed
+                        ? CommunityImpact(session.Kind,result.Impact) : "Нехватка помощников");
+        }
+        return null;
+    }
+
+    private void BuildArchiveTimeline(VBoxContainer parent)
+    {
+        _chronicleDrawer=new FoldableContainer {Name="archive-timeline",Folded=true,
+            Title=BiographyText("Follow a timeline","Хронология")};
+        parent.AddChild(_chronicleDrawer);
+        var leaf=new VBoxContainer();
+        _chronicleDrawer.AddChild(leaf);
+        leaf.VisibilityChanged+=()=>
+        {
+            if(leaf.IsVisibleInTree() && _chronicle==null && _chronicleOwner!=null && !_archiveNeedsRefresh)
+                PrepareChronicle();
+        };
+        var top=Columns(leaf,6);
+        _chronicleDomain=StudyOptions(top,"timeline-domain",BiographyText("Subject","Раздел"),
+            [BiographyText("All","Все"),..Enum.GetValues<TimelineDomain>().Select(TimelineHeading)]);
+        _chronicleSubject=StudyOptions(top,"timeline-subject",BiographyText("Follow","Проследить"));
+        _chronicleSubject.SizeFlagsStretchRatio=1.8f;
+        var bottom=Columns(leaf,6);
+        _chronicleType=StudyOptions(bottom,"timeline-kind",BiographyText("Event type","Вид события"));
+        _chronicleOrder=AddButton(bottom,"",()=>
+        {
+            _chronicleFocus=_chronicleFocus with { Oldest=!_chronicleFocus.Oldest };
+            ChangeChronicle();
+        });
+        _chronicleOrder.Name="timeline-order";
+        OverviewLabel(leaf,BiographyText("Date range in search","Период в строке поиска")+"   /   2026-07-01..2027-07-01",16,Ink);
+        _chronicleDrawer.FoldingChanged+=folded=>
+        {
+            if(!folded) PrepareChronicle();
+            RefreshChronicleLinks(_archiveShownId);
+        };
+        _chronicleDomain.ItemSelected+=_=>
+        {
+            _chronicleFocus=_chronicleFocus with { Subject=null };
+            FillChronicleNames();
+            ChangeChronicle();
+        };
+        _chronicleSubject.ItemSelected+=row=>
+        {
+            _chronicleFocus=_chronicleFocus with { Subject=row>0?_chronicleNames[row-1]:null };
+            ChangeChronicle();
+        };
+        _chronicleType.ItemSelected+=row=>
+        {
+            _chronicleFocus=_chronicleFocus with { Type=row>0?_chronicleTypes[row-1]:null };
+            ChangeChronicle();
+        };
+    }
+
+    private void FillChronicleNames()
+    {
+        var index=_chronicleDomain.Selected-1;
+        _chronicleNames=index<0 ? [] : _chronicle.Subjects.Where(s=>(int)s.Domain==index)
+            .OrderBy(TimelineName,StringComparer.CurrentCultureIgnoreCase).ThenBy(s=>s.Id).ToArray();
+        _chronicleSubject.Clear();
+        _chronicleSubject.AddItem(BiographyText("All names","Все названия"));
+        foreach(var subject in _chronicleNames) _chronicleSubject.AddItem(TimelineName(subject));
+        _chronicleSubject.Disabled=_chronicleNames.Length==0;
+        _chronicleSubject.Select(Array.IndexOf(_chronicleNames,_chronicleFocus.Subject)+1);
+    }
+
+    private void RefreshChronicle()
+    {
+        _chronicle=null;
+        if(_chronicleOwner!=GetSelectedOrganization().Id)
+        {
+            _chronicleOwner=GetSelectedOrganization().Id;
+            _chronicleFocus=new();
+        }
+        if(_chronicleFocus.Active || !_chronicleDrawer.Folded) PrepareChronicle();
+        else ChronicleTitle();
+    }
+
+    private void RestoreChronicle(TimelineFilter selection)
+    {
+        _chronicleFocus=selection;
+        if(selection.Active || !_chronicleDrawer.Folded) PrepareChronicle();
+        else ChronicleTitle();
+    }
+
+    private void PrepareChronicle()
+    {
+        if(_chronicle==null)
+        {
+            _chronicle=_simulator.Timeline(GetSelectedOrganization().Id);
+            _chronicleTypes=_archiveEntries.Select(e=>e.Type).Distinct().OrderBy(ArchiveKind).ThenBy(t=>t).ToArray();
+            _chronicleType.Clear();
+            _chronicleType.AddItem(BiographyText("All events","Все события"));
+            foreach(var type in _chronicleTypes) _chronicleType.AddItem(ArchiveKind(type));
+        }
+        if(_chronicleFocus.Subject is { } subject && !_chronicle.Subjects.Contains(subject))
+            _chronicleFocus=_chronicleFocus with { Subject=null };
+        if(_chronicleFocus.Type is { } kind && !_chronicleTypes.Contains(kind))
+            _chronicleFocus=_chronicleFocus with { Type=null };
+        _chronicleDomain.Select(_chronicleFocus.Subject is { } active ? (int)active.Domain+1 : 0);
+        FillChronicleNames();
+        _chronicleType.Select(Array.IndexOf(_chronicleTypes,_chronicleFocus.Type)+1);
+        ChronicleTitle();
+    }
+
+    private void ChronicleTitle()
+    {
+        _chronicleDrawer.Title=BiographyText("Follow a timeline","Хронология")+
+            (_chronicleFocus.Active ? BiographyText(" · filtered"," · отбор включён") : "");
+        _chronicleOrder.Text=_chronicleFocus.Oldest ? BiographyText("Oldest first","Сначала ранние") :
+            BiographyText("Newest first","Сначала новые");
+    }
+
+    private void ChangeChronicle()
+    {
+        _archiveEntryId=null;
+        ChronicleTitle();
+        ApplyArchiveFilter();
+    }
+
+    private void RefreshChronicleLinks(EventId? id)
+    {
+        _chronicleLinks.Visible=false;
+        if(_chronicleDrawer.Folded || _chronicle==null || id is not { } entry) return;
+        var links=_chronicle.Context(entry).OrderBy(s=>s.Domain).ThenBy(TimelineName)
+            .Select(s=>TimelineHeading(s.Domain)+" · "+TimelineName(s)).ToArray();
+        if(links.Length==0) return;
+        _chronicleLinks.Text=string.Join("    /    ",links.Take(6))+(links.Length>6 ? "   +"+(links.Length-6) : "");
+        _chronicleLinks.TooltipText=string.Join("\n",links);
+        _chronicleLinks.MouseFilter=MouseFilterEnum.Pass;
+        _chronicleLinks.Visible=true;
+    }
+}

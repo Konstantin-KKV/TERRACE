@@ -359,11 +359,13 @@ public partial class MainScene
         {
             _archivePreferredYear = 0;
             _archiveYear.Select(0);
+            RestoreChronicle(new());
             _archiveSearch.Text = "";
             ApplyArchiveFilter();
             _archiveSearch.GrabFocus();
         });
         _clearArchiveFilters.Name = "archive-clear-filters";
+        BuildArchiveTimeline(archive);
         var pagination = new HFlowContainer();
         archive.AddChild(pagination);
         _archiveCount = OverviewLabel(pagination, string.Empty, 18, Burgundy);
@@ -417,6 +419,9 @@ public partial class MainScene
         _archiveDetail = OverviewLabel(record, string.Empty, 23, Ink);
         _archiveDetail.AddThemeFontOverride("font", _editorialFont);
         _archiveDetail.Name = "archive-selected-detail";
+        _chronicleLinks=OverviewLabel(record,"",16,Burgundy);
+        _chronicleLinks.Name="archive-context";
+        _chronicleLinks.Visible=false;
         _archivePrint=new GridContainer { Name="archive-guest-print", Visible=false, SizeFlagsHorizontal=SizeFlags.ShrinkBegin };
         record.AddChild(_archivePrint);
         BuildOriginalWording(record);
@@ -906,17 +911,21 @@ public partial class MainScene
     {
         var year = _archiveYear.GetSelectedId();
         var query = _archiveSearch.Text.Trim();
-        _clearArchiveFilters.Visible = year != 0 || query.Length > 0;
+        var interval=TimelineFilter.Interval(query);
+        _clearArchiveFilters.Visible = year != 0 || query.Length > 0 || _chronicleFocus.Active;
         var dated = DateOnly.TryParseExact(query, "yyyy-MM-dd", CultureInfo.InvariantCulture,
             DateTimeStyles.None, out var queryDate);
         _archiveMatches.Clear();
         var selectedMatch = -1;
-        for (var index = 0; index < _archiveEntries.Count; index++)
+        for(int ordinal=0;ordinal<_archiveEntries.Count;ordinal++)
         {
+            int index=_chronicleFocus.Oldest ? _archiveEntries.Count-1-ordinal : ordinal;
             var entry = _archiveEntries[index];
+            if(!_chronicleFocus.Includes(entry,_chronicle)) continue;
+            if(interval is { } span && (entry.Date<span.Start || entry.Date>span.End)) continue;
             if (year != 0 && entry.Date.Year != year) continue;
             if (dated && entry.Date != queryDate) continue;
-            if (!dated && query.Length > 0 && !entry.Text.Contains(query, StringComparison.OrdinalIgnoreCase)
+            if (interval==null && !dated && query.Length > 0 && !entry.Text.Contains(query, StringComparison.OrdinalIgnoreCase)
                 && (entry.Type != StandEdition.Ordered || !entry.Type.Contains(query, StringComparison.OrdinalIgnoreCase))
                 && !ArchiveKind(entry.Type).Contains(query, StringComparison.OrdinalIgnoreCase)
                 && !ArchiveText(entry).Contains(query, StringComparison.OrdinalIgnoreCase)) continue;
@@ -1055,6 +1064,9 @@ public partial class MainScene
         "EventTriggered" => BiographyText("Event triggered", "Событие кампании"),
         "EventResolved" => BiographyText("Event resolved", "Принятое решение"),
         "EventSuperseded" => BiographyText("Event superseded", "Вопрос снят"),
+        "BranchFounded" => BiographyText("Branch founded","Основание отделения"),
+        "MemberTransferredToBranch" => BiographyText("Transfer to branch","Переход в отделение"),
+        "BranchRemittance" => BiographyText("Branch remittance","Отчисления отделения"),
         "MembershipIncome" => LedgerUi("category-dues"),
         "CommunityEventResolved" => BiographyText("Community event result", "Итоги встречи болельщиков"),
         ArchiveReturn.Signed => BiographyText("Two returns to the stand","Дважды на одной трибуне"),
@@ -1157,6 +1169,7 @@ public partial class MainScene
 
     private string ArchiveText(VisibleHistoryEntry entry)
     {
+        if(_russian && BranchArchiveNote(entry) is { } branchNote) return branchNote;
         if(entry.Type is AnniversaryEdition.Shown or AnniversaryEdition.Missed)
             return EditionArchiveNote(entry)??entry.Text;
         if (entry.Type==PortRegistration.Registered && _world.PortRegistrations.Find(c=>c.Record==entry.Id) is { } charter)
@@ -1550,6 +1563,7 @@ public partial class MainScene
             _archiveReturnPlace = _paymentBookmark ?? CaptureArchivePlace();
             _archivePreferredYear = 0;
             _archiveYear.Select(0);
+            RestoreChronicle(new());
             _archiveSearch.Text = string.Empty;
         }
         _archiveEntryId = record;
@@ -1577,6 +1591,7 @@ public partial class MainScene
         var entry = index < _archiveEntries.Count ? _archiveEntries[index] : null;
         if (remember) _archiveEntryId = entry?.Id;
         _archiveShownId = entry?.Id;
+        RefreshChronicleLinks(_archiveShownId);
         _archiveFile.SetMeta("history_id", entry?.Id.Value.ToString("N") ?? string.Empty);
         _archiveFile.Visible = entry is not null;
         _archiveKind.Text = entry is null ? string.Empty : ArchiveKind(entry.Type).ToUpperInvariant();
