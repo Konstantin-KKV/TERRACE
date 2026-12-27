@@ -971,3 +971,5 @@ V311 · 459–460 reconcile timeline and five historical entry points with migra
 V312 · 461–465 and 468 use calendar editions with separate public coverage, organizer reliability, source-linked selections and consistent repeat credits.
 
 V313 · 467 link membership, office, creations and decisions to the correct historical evidence.
+
+V314 · 466, 469 and 470 compare covered periods, actual private contacts, a stamped visit, dated decisions and carried funds.

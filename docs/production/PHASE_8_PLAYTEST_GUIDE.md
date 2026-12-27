@@ -1028,3 +1028,7 @@ Use the regional honours fixture with the inland pyramid. Open the 2027 district
 ### V313 · Follow the seat
 
 Open the 2026 group yearbook in both movement fixtures. Select the departure and open its original record. Check expulsion in the first case, former member in the second and no personal reason on either page.
+
+### V314 · A closed year
+
+In the annual wallet fixture select 2026 and compare against 2027. Follow wages and the ticket to their own cashbook lines. Reopen the year and check the change of schedule, shared time, attended game and published article against their dated entries. Return to group mode and confirm that private payments and film disappear.

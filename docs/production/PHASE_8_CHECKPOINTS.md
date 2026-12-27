@@ -406,3 +406,4 @@ This history records exact implementation revisions in subsequent evidence commi
 | de4d25e | [Paths](../qa/PHASE_8_HERITAGE_PATHS.md) | 425 simulation, 84 related, six final native |
 | dbde461 | [Editions](../qa/PHASE_8_REGIONAL_AWARDS.md) | 39 related checks, eight native runs across regional books, annual roles and closing dates |
 | d0c73d1 | [Group season](../qa/PHASE_8_GROUP_SEASON.md) | 425 simulation, 96 targeted, four native runs |
+| 20c1560 | [Personal seasons](../qa/PHASE_8_PRIVATE_SEASONS.md) | 95 related, four final native, earlier 5ae0e65 clean restore 2377 |

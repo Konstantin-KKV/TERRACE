@@ -1069,3 +1069,7 @@ The registers have 169 implemented (104 scoped passes and 65 to recheck), 558 pa
 ## Through d0c73d1
 
 455 implemented (432 scoped passes and 23 to recheck), 334 partial and one blocked. Next inspect individual year comparisons and historical cash movements.
+
+## Through 20c1560
+
+458 implemented (435 scoped passes and 23 to recheck), 331 partial and one blocked. Next expand fictional publication authoring, safe pack composition and stored sandbox choices.

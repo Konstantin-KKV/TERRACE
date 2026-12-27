@@ -1,0 +1,9 @@
+# V314 · My season
+
+The journal lends its visibility boundary and contact resolution to the yearbook. Select at most one dated item per topic, preferring consequential changes such as stepping down, returning, teaching or making a promise. A closed year without public nominations now shows the supporter's own journal and a ground image only for an actual passport visit. Personal negatives stay under their original development dates and credit. Group mode has no access to the private selector or wallet.
+
+The cashbook carries closing funds forward, separates the initial endowment from incoming money and links the largest positive and negative movements to their exact ledger rows. The legacy gross inflow remains intact underneath. Partial years state coverage explicitly. Empty years never invent a salary, stamp or published work. The group roster comparison marks unknown legacy data unavailable.
+
+- The 2028 compressed fixture reopens a 184-day 2026 against all 365 days of 2027. In 2026 the supporter started with 100, received 1,315, spent 22 and carried 1,393 forward. A second work change and a later reload left the first statement and prior totals identical. Checks cover an unavailable pre-career year and the open four-day 2028.
+- 95 related checks passed. Native studio716 tested both largest receipts, four exact journal events for employment, meeting, attendance and publishing, plus privacy after leaving individual mode. The first compact pass had a clipped schedule in the narrow selector. The final spread fits the four full entries in the available column. Studio717 rechecked real film, credit and the public performance across the mode switch. Both routes passed RU 1280×720 and EN 1920×1080.
+- Earlier complete restore 5ae0e65 passed 425 simulation and 1,952 persistence checks. Git references, object tree, SHA-256, previews, gallery and recordings verified under Local-TERRACE/p8/release/5ae0e65. That restore predates V313 and V314.

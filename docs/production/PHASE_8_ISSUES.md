@@ -300,3 +300,4 @@ One fictional pilot has a fully signed cultural and civic print comparison. Othe
 - V311 · The retrospective covers a group's public seasonal performances, with no synthetic article in an empty month.
 - V312 · National-only registers do not define additional regional electorates. Older saves never infer regions from similar names or reconstruct a missed receipt.
 - V313 · Unknown legacy status receipts stay readable and invalidate affected membership totals. Never infer them from the current roster.
+- V314 · Compare calendar coverage before drawing conclusions. Gross inflows in legacy data include opening savings. The new personal statement separates them.
