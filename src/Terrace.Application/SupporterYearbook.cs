@@ -6,16 +6,16 @@ public enum HonoursScope { Local, National, International, Members }
 public enum Distinction
 {
     Voices, Display, Community, Sport, Travel, Service, Creator, Archive, Editor,
-    SmallCrew, LargeCrew, Revival, Exchange, TargetCup, TravelStories
+    SmallCrew, LargeCrew, Revival, Exchange, TargetCup, TravelStories, PrintDuel
 }
 
-public enum AnnualRole { Artwork, Cup, Organizer, Coach, Donor }
+public enum AnnualRole { Artwork, Cup, Organizer, Coach, Donor, Printer }
 
 /// <summary>Private bylines. The source opens the exact career receipt or accepted design.
 /// A shared public distinction is attached only to a qualifying performance.</summary>
 public sealed record AnnualCredit(AnnualRole Role, DateOnly Day, EventId Source, IReadOnlyList<CharacterId> Partners,
     FixtureId? Fixture = null, int? Place = null, EventId? Display = null, HonoursScope? Award = null,
-    IReadOnlyList<CharacterId>? Qualifiers = null);
+    IReadOnlyList<CharacterId>? Qualifiers = null, OrganizationId? Entrant = null);
 
 /// <summary>Source is the settled project, never a quote, a scheduled event or a roster as it stands today.</summary>
 public sealed record Citation(EventId Source, DateOnly Day, string Title, FixtureId? Fixture, int? Place = null,
@@ -266,14 +266,21 @@ public sealed class SupporterYearbook
                 programme.Festival is not { Result:{ State:FestivalState.Held } result } meeting ||
                 !Valid(result.Record,attended.On,SupporterFestival.Finished,programme.FixtureId.Value,true) ||
                 result.Hosts.Length==0 || result.Guests.Length==0) continue;
-            bool shooting = meeting.Kind==FestivalKind.TargetCup;
+            var category = meeting.Kind switch
+            {
+                FestivalKind.PrintDuel => Distinction.PrintDuel,
+                FestivalKind.TargetCup => Distinction.TargetCup,
+                _ => Distinction.TravelStories
+            };
             void Entry(OrganizationId team, CharacterId[] people,int points)
             {
                 // Three attempts per player in a pair. The story table instead
                 // measures distinct past grounds per speaker, never crowd size.
-                int quality = shooting ? points : 100*(points-people.Length)/people.Length;
+                int quality = category==Distinction.TravelStories ? 100*(points-people.Length)/people.Length : points;
                 var proof=new Citation(result.Record,attended.On,"",programme.FixtureId,Quality:quality,Crew:people.Length);
-                if (quality>0) Credit(team,shooting ? Distinction.TargetCup : Distinction.TravelStories,proof);
+                if (quality>0) Credit(team,category,proof);
+                if (category==Distinction.PrintDuel && career?.CharacterId==people[0])
+                    Byline(new(AnnualRole.Printer,proof.Day,proof.Source,[],programme.FixtureId,Entrant:team));
                 if (owner==team || career!=null && proof.Day>=_from && people.Contains(career.CharacterId))
                     At(proof.Day).Projects++;
                 foreach (var person in people) Credit(team,Distinction.Service,proof with {Quality=null,Crew=null},person);
@@ -499,7 +506,7 @@ public sealed class SupporterYearbook
                         var merit = field.Key switch
                         {
                             Distinction.Sport => 5 - proof[0].Place!.Value,
-                            Distinction.SmallCrew or Distinction.LargeCrew or Distinction.TargetCup or Distinction.TravelStories => proof[0].Quality!.Value,
+                            Distinction.SmallCrew or Distinction.LargeCrew or Distinction.TargetCup or Distinction.TravelStories or Distinction.PrintDuel => proof[0].Quality!.Value,
                             _ => proof.Select(p => p.Day).Distinct().Count()
                         };
                         return new Nomination(field.Key,group.Key.Group,group.Key.Person,merit,proof,false,
@@ -528,6 +535,15 @@ public sealed class SupporterYearbook
             for (int i = 0; i < credits.Count; i++)
                 if (credits[i].Display is { } show && awarded.TryGetValue(show,out var scope))
                     credits[i] = credits[i] with { Award=scope };
+            // A print contest shares one receipt. A winner on the other side
+            // of that receipt cannot give the runner-up an international prize.
+            foreach (var scope in Scopes)
+                foreach (var winner in Edition(year,scope).Where(n=>n.Awarded && n.Category==Distinction.PrintDuel))
+                    foreach (var plate in winner.Evidence.Where(item=>item.Quality==winner.Merit))
+                        for (int i=0;i<credits.Count;i++)
+                            if (credits[i].Role==AnnualRole.Printer && credits[i].Entrant==winner.Group &&
+                                credits[i].Source==plate.Source)
+                                credits[i]=credits[i] with { Award=scope };
             credits.Sort((a,b) => a.Day == b.Day ? a.Source.Value.CompareTo(b.Source.Value) : b.Day.CompareTo(a.Day));
         }
     }

@@ -82,6 +82,15 @@ func run() -> void:
     if not press("New campaign", "Новая кампания"):
         return
     await scene_changed
+    if OS.get_cmdline_user_args().has("--printer-career"):
+        if not press_named("campaign-career-mode"):return
+        var candidates := current_scene.find_child("career-candidate",true,false) as OptionButton
+        for i in candidates.item_count:
+            if candidates.get_item_text(i).begins_with("Aida Karimova"):
+                candidates.select(i)
+                candidates.item_selected.emit(i)
+                break
+        if not press("Begin as Aida Karimova","Начать за: Aida Karimova") or not press("Organization mode","Режим группы"):return
     if not press_named("nav-world") or not press_named("world-open-exchange"):
         return
     var first := visit_button(NORTHPORT)
@@ -194,19 +203,47 @@ func run() -> void:
     quit()
 
 
+func print_cut(index: int, role: String) -> Array:
+    var picker := current_scene.find_child("festival-cut",true,false) as OptionButton
+    var plate := current_scene.find_child("festival-plate-"+role,true,false) as GridContainer
+    if not check(picker!=null and plate!=null and picker.item_count==4,"Missing print desk"):return []
+    var before := Array(plate.get_meta("pattern"))
+    picker.select(index)
+    picker.item_selected.emit(index)
+    for i in 3:await process_frame
+    var widget: Node = picker
+    while widget!=null:
+        if widget is ScrollContainer:
+            widget.ensure_control_visible(picker)
+        widget=widget.get_parent()
+    for i in 3:await process_frame
+    var after := Array(plate.get_meta("pattern"))
+    if not check(before!=after and after.size()==5 and plate.get_child_count()==50 and
+        root.get_visible_rect().encloses(picker.get_global_rect()),"Print cut did not change on screen"):return []
+    return after
+
+
 func festival(program: Dictionary) -> void:
     var sponsor := str(program.OrganizerId)
     var lease := OS.get_cmdline_user_args().has("--lease")
     var partner := str(program.PartnerId)
     var decline := OS.get_cmdline_user_args().has("--decline")
     var cup := OS.get_cmdline_user_args().has("--cup")
-    var fee := 24 if cup else 12
+    var duel := OS.get_cmdline_user_args().has("--print-duel")
+    var fee := 18 if duel else (24 if cup else 12)
+    var category := "PrintDuel" if duel else ("TargetCup" if cup else "StoryTable")
+    var first: Array = []
+    var second: Array = []
     if not open_exchange_register(sponsor):return
+    if duel:
+        first=await print_cut(2,"a")
+        if first.is_empty():return
     if not await capture("meet-01-programme.png"):return
-    if not press_named("festival-book-"+("TargetCup" if cup else "StoryTable")):return
+    if not press_named("festival-book-"+category):return
     var started := save_state()
     var invitation: Dictionary = started.InternationalPrograms[0].Festival
-    if not check(started.FormatVersion==198 and invitation.Fee==fee and
+    if not check(started.FormatVersion==(199 if duel else 198) and invitation.Fee==fee and
+        (not duel or invitation.Cut==2) and
         started.Transactions.filter(func(t):return t.Category=="Supporter festival" and t.Amount==-fee).size()==1,
         "Incorrect venue charge"):return
     if not press("Load","Загрузить") or not open_exchange_register(partner):return
@@ -214,6 +251,9 @@ func festival(program: Dictionary) -> void:
     if not decline:
         if not press_named("exchange-open-matchday") or not press_named("matchday-book-on-ticket-home-banner"):return
         if not open_exchange_register(partner):return
+    if duel and not decline:
+        second=await print_cut(3,"b")
+        if second.is_empty():return
     if not await capture("meet-02-invite.png") or not press_named("festival-decline" if decline else "festival-accept"):return
     var signed_save := save_state()
     if not check(signed_save.InternationalPrograms[0].Festival.Reply.Accepted==(not decline),"Wrong invitation reply"):return
@@ -230,12 +270,18 @@ func festival(program: Dictionary) -> void:
     var outcome: Dictionary = meet.Result
     if not check(outcome.State==(1 if decline else 0) and
         (outcome.Hosts.is_empty() and outcome.Guests.is_empty() if decline else
-            outcome.Hosts.size()>=2 and outcome.Guests.size()>=2) and
+            (outcome.Hosts.size()==1 and outcome.Guests.size()==1 and meet.Reply.Cut==3 if duel else
+                outcome.Hosts.size()>=2 and outcome.Guests.size()>=2)) and
         settled.Transactions.filter(func(t):return t.Category=="Supporter festival").size()==1,
         "Attendance, refusal or fee mismatch"):return
     if not press("Load","Загрузить") or not open_exchange_register(sponsor):return
     var result := current_scene.find_child("festival-result",true,false) as Label
     if not check(result!=null and result.get_meta("state")==("Declined" if decline else "Held"),"Missing meeting result"):return
+    if duel and not decline:
+        var a := current_scene.find_child("festival-plate-a",true,false)
+        var b := current_scene.find_child("festival-plate-b",true,false)
+        if not check(a!=null and b!=null and first==Array(a.get_meta("pattern")) and second==Array(b.get_meta("pattern")) and
+            outcome.Home>0 and outcome.Away>0,"Restored print differs from its submitted stencil"):return
     if not await capture("meet-03-result.png"):return
     if not check(root.get_visible_rect().encloses(result.get_global_rect()),
             "Festival result is outside the viewport"):return
@@ -248,18 +294,23 @@ func festival(program: Dictionary) -> void:
     if not check(source!=null and str(source.get_meta("history_id",""))==str(outcome.Record.Value).replace("-",""),
         "Festival result lost its source"):return
     if not await capture("meet-04-history.png"):return
-    if cup:
+    if cup or duel:
         if not press_named("nav-records") or not press_named("read-honours") or not press_named("honours-International"):return
         for i in 4:await process_frame
         var entries := current_scene.find_child("honours-index",true,false) as ItemList
         if not check(entries!=null,"Missing international register"):return
         var nominations := 0
         for i in entries.item_count:
-            if str(entries.get_item_metadata(i))=="TargetCup":
+            if str(entries.get_item_metadata(i))==category:
                 if not check(entries.get_item_text(i).contains("Номинант" if russian else "Nominee"),
                         "Cup awarded before calendar close"):return
                 entries.select(i)
                 entries.item_selected.emit(i)
+                if duel:
+                    var one := current_scene.find_child("festival-plate-a",true,false)
+                    var two := current_scene.find_child("festival-plate-b",true,false)
+                    if not check((one!=null and first==Array(one.get_meta("pattern"))) or
+                            (two!=null and second==Array(two.get_meta("pattern"))),"Missing cited plate"):return
                 nominations += 1
         if not check(nominations==(0 if decline else 2),"Missing cross-border cup nominations"):return
         if not decline:
@@ -271,7 +322,20 @@ func festival(program: Dictionary) -> void:
             var original := current_scene.find_child("archive-open-document",true,false)
             if not check(original!=null and str(original.get_meta("history_id",""))==str(outcome.Record.Value).replace("-",""),
                     "Wrong award archive page"):return
-    print("GODOT FESTIVAL PASS ",root.size," cup=",cup," declined=",decline," fee=",fee," sides=",outcome.Hosts.size(),"/",outcome.Guests.size()," scores=",outcome.Home,"/",outcome.Away)
+    if OS.get_cmdline_user_args().has("--printer-career"):
+        if not press("Personal career","Личная карьера") or not press_named("read-annual"):return
+        for i in 4:await process_frame
+        var my_print := current_scene.find_child("honours-print-source",true,false) as Button
+        if not check(my_print!=null and my_print.is_visible_in_tree() and str(my_print.get_meta("source"))==str(outcome.Record.Value)
+            and current_scene.find_child("honours-Members",true,false)==null,"No private printer credit or roster leak"):return
+        if not await capture("meet-06-printer.png") or not press_named("honours-print-source"):return
+        for i in 4:await process_frame
+        var stamp := root.gui_get_focus_owner()
+        if not check(stamp!=null and stamp.is_visible_in_tree() and str(stamp.get_meta("fixture_id",""))==str(program.FixtureId),
+                "Private print credit did not lead to the exact passport stamp"):return
+        if not await capture("meet-07-passport.png"):return
+        print("GODOT PRINTER PASS ",root.size," author=Aida credit=1 stamp=1")
+    print("GODOT FESTIVAL PASS ",root.size," category=",category," declined=",decline," fee=",fee," sides=",outcome.Hosts.size(),"/",outcome.Guests.size()," scores=",outcome.Home,"/",outcome.Away)
     quit()
 
 func cancel_visit(program: Dictionary) -> void:

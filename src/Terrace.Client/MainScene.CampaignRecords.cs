@@ -1403,8 +1403,7 @@ public partial class MainScene
                 (f.Invitation==entry.Id || f.Reply?.Record==entry.Id || f.Result?.Record==entry.Id)) is { } date &&
             date.Festival is { } fest)
         {
-            var title=fest.Kind==FestivalKind.TargetCup ? BiographyText("Target cup","Кубок точности") :
-                BiographyText("Stand stories","Истории трибун");
+            var title=FestivalTitle(fest.Kind);
             var venue=_world.VenueOf(_world.Fixtures.Single(f=>f.Id==date.FixtureId));
             var where=title+" · "+venue.Item1+" · "+venue.Item2+" · "+MatchDate(entry.Date);
             if (entry.Type==SupporterFestival.Reserved)
@@ -1419,6 +1418,7 @@ public partial class MainScene
                 FestivalState.Declined=>BiographyText("Invitation declined","Приглашение отклонено"),
                 FestivalState.ShortTeam=>BiographyText("Incomplete team","Неполная команда"),
                 FestivalState.Empty=>BiographyText("Missing delegation","Делегация не приехала"),
+                _ when fest.Kind==FestivalKind.PrintDuel=>FestivalCut(fest.Cut!.Value)+$" {result.Home} – {result.Away} "+FestivalCut(fest.GuestCut(date)),
                 _ when fest.Kind==FestivalKind.TargetCup=>$"{result.Home} – {result.Away}",
                 _=>BiographyText($"Stories shared · {result.Home+result.Away}",$"Рассказано историй · {result.Home+result.Away}")
             });

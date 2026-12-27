@@ -9,6 +9,8 @@ public sealed partial class JsonCampaignStore
         var entries=world.InternationalPrograms.Where(p=>p.Festival!=null).ToArray();
         if (entries.Length>0 ? version<FestivalVersion : version==FestivalVersion)
             throw new InvalidDataException("The festival register requires its own compatible format.");
+        if (entries.Any(p=>p.Festival!.Kind==FestivalKind.PrintDuel) ? version<PrintDuelVersion : version==PrintDuelVersion)
+            throw new InvalidDataException("A print contest requires its own compatible format.");
         var papers=world.History.Where(h=>h.Type is SupporterFestival.Reserved or SupporterFestival.Answered
             or SupporterFestival.Finished).Select(e=>e.Id).ToHashSet();
         var payments=world.Transactions.Where(t=>t.Category==SupporterFestival.Category).Select(t=>t.Id).ToHashSet();
@@ -20,7 +22,7 @@ public sealed partial class JsonCampaignStore
                 row.Description!=target.Description || !row.RelatedEntityIds.SequenceEqual(target.RelatedEntityIds))
                 throw new InvalidDataException("An exchange session lost its dated evidence.");
         }
-        foreach (var p in entries)
+        foreach (var p in entries.OrderBy(item=>item.Outcome?.On ?? DateOnly.MaxValue))
         {
             var f=p.Festival!;
             var day=index.Fixtures[p.FixtureId].Single().Date;
@@ -28,6 +30,8 @@ public sealed partial class JsonCampaignStore
                 plan.FixtureId==p.FixtureId && plan.OrganizationId==group && plan.ConfirmedOn<=date &&
                 (plan.Cancellation==null || plan.Cancellation.CancelledOn>=date));
             if (p.PartnerId is not { } other || !Enum.IsDefined(f.Kind) || f.Booked<p.AgreedOn ||
+                !FestivalPress.Valid(f.Kind==FestivalKind.PrintDuel,f.Cut) ||
+                !FestivalPress.Valid(f.Kind==FestivalKind.PrintDuel && f.Reply is { Accepted:true },f.Reply?.Cut) ||
                 f.Booked>world.CurrentDate || day.DayNumber-f.Booked.DayNumber<2 || !PaidOn(p.OrganizerId,f.Booked) ||
                 f.ReturnVisit!=SupporterFestival.Prior(world,p,f.Booked) ||
                 f.Fee!=SupporterFestival.Price(f.Kind,f.ReturnVisit!=null) || !payments.Remove(f.Debit) ||

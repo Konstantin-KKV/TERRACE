@@ -13,6 +13,7 @@ public partial class MainScene
         Distinction.SmallCrew => BiographyText("Design · 1–2 holders","Эскиз · 1–2 участника"),
         Distinction.LargeCrew => BiographyText("Design · 3+ holders","Эскиз · от 3 участников"),
         Distinction.Revival => BiographyText("Songs brought back","Возвращённые песни"),
+        Distinction.PrintDuel => BiographyText("Two-colour prints","Двухцветные оттиски"),
         Distinction.TargetCup => BiographyText("Target cup","Кубок точности"),
         Distinction.TravelStories => BiographyText("Grounds remembered","Истории стадионов"),
         Distinction.Exchange => BiographyText("Exchanges attended","Участие в обменах"),
@@ -76,6 +77,7 @@ public partial class MainScene
         if (entries.Count == 0) return;
         string Title(AnnualRole role) => role switch
         {
+            AnnualRole.Printer => BiographyText("My festival print","Мой фестивальный оттиск"),
             AnnualRole.Artwork => BiographyText("My design on show","Мой эскиз на трибуне"),
             AnnualRole.Organizer => BiographyText("Court organizer","Организация занятия"),
             AnnualRole.Coach => BiographyText("Coaching","Тренерская работа"),
@@ -111,6 +113,21 @@ public partial class MainScene
             if (e.Qualifiers is { Count: > 0 } others)
                 OverviewLabel(proof,BiographyText("Also in the semifinal","В полуфинале также играли") +
                     "   /   " + string.Join(", ",others.Select(CharacterName)),17,Ink).Name = "honours-qualifiers";
+            if (e.Role==AnnualRole.Printer)
+            {
+                var contest=_world.InternationalPrograms.Single(p=>p.Festival?.Result?.Record==e.Source);
+                FestivalEntryPrint(proof,contest,e.Entrant==contest.OrganizerId,16);
+                if (_simulator.HasAttended(_world.Career.CharacterId,contest.FixtureId))
+                {
+                    var stamp=SeasonLink(proof,BiographyText("My stamp","Мой штамп"),"honours-print-source",()=>
+                    {
+                        ReadPaper(_journalDesk,"travel-book");
+                        _showStoryStamp?.Invoke(contest.FixtureId);
+                    });
+                    stamp.SetMeta("source",e.Source.Value.ToString());
+                }
+                return;
+            }
             var open = SeasonLink(proof,e.Role == AnnualRole.Artwork ? BiographyText("Original commission","Заказ на эскиз")
                 : BiographyText("Read in my journal","Читать в дневнике"),"honours-contribution",() =>
             {
@@ -312,13 +329,19 @@ public partial class MainScene
                     var score = AnnualDrawing(exhibit,book,proof);
                     var metric = candidate.Category switch
                     {
+                        Distinction.PrintDuel => BiographyText($"Best print · {candidate.Merit}/100",$"Лучший оттиск · {candidate.Merit}/100"),
                         Distinction.TargetCup => BiographyText($"Best round · {candidate.Merit} of 6",$"Лучший раунд · {candidate.Merit} из 6"),
                         Distinction.TravelStories => BiographyText($"Past grounds per speaker · {candidate.Merit}%",$"Стадионы на рассказчика · {candidate.Merit}%"),
                         Distinction.Sport => BiographyText($"Best place · {5 - candidate.Merit} of 4",$"Лучшее место · {5 - candidate.Merit} из 4"),
                         Distinction.SmallCrew or Distinction.LargeCrew => BiographyText($"Best quality · {candidate.Merit}/100",$"Лучшее качество · {candidate.Merit}/100"),
                         _ => BiographyText($"Distinct days · {candidate.Merit}",$"Дней участия · {candidate.Merit}")
                     };
-                    if (candidate.Category is Distinction.TargetCup or Distinction.TravelStories)
+                    if (candidate.Category==Distinction.PrintDuel)
+                    {
+                        var contest=_world.InternationalPrograms.Single(p=>p.Festival?.Result?.Record==proof.Source);
+                        FestivalEntryPrint(score,contest,contest.OrganizerId==candidate.Group,15);
+                    }
+                    else if (candidate.Category is Distinction.TargetCup or Distinction.TravelStories)
                         OverviewLabel(score,candidate.Category==Distinction.TargetCup
                             ? BiographyText($"Hits · {proof.Quality} of 6 · two players",$"Попадания · {proof.Quality} из 6 · два участника")
                             : BiographyText($"Distinct past grounds per speaker · {proof.Quality}% · {proof.Crew} speakers",

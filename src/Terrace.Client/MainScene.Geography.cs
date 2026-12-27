@@ -529,6 +529,86 @@ public partial class MainScene
         });
     }
 
+    private string FestivalTitle(FestivalKind kind) => kind switch
+    {
+        FestivalKind.PrintDuel => BiographyText("Two-colour print duel","Конкурс двухцветных оттисков"),
+        FestivalKind.TargetCup => BiographyText("Target cup","Кубок точности"),
+        _ => BiographyText("Stand stories","Истории трибун")
+    };
+
+    private string FestivalCut(ArtMotif cut) => cut switch
+    {
+        ArtMotif.Block => BiographyText("Block","Плашка"),
+        ArtMotif.Band => BiographyText("Stripe","Полоса"),
+        ArtMotif.Wedge => BiographyText("Wedge","Клин"),
+        _ => BiographyText("Checks","Шашки")
+    };
+
+    private static GridContainer FestivalGrid(Container parent,bool organizer)
+    {
+        var grid=new GridContainer { Name=organizer ? "festival-plate-a" : "festival-plate-b",
+            SizeFlagsVertical=SizeFlags.ShrinkCenter };
+        grid.AddThemeConstantOverride("v_separation",0);
+        grid.AddThemeConstantOverride("h_separation",0);
+        parent.AddChild(grid);
+        return grid;
+    }
+
+    private void FestivalProof(GridContainer grid,ArtMotif cut,bool organizer,int size)
+    {
+        var pattern=FestivalPress.Plate(cut,organizer);
+        grid.AccessibilityName=FestivalCut(cut);
+        DrawCultureGrid(grid,pattern,cellSize:size);
+        grid.SetMeta("pattern",pattern.ToArray());
+    }
+
+    private OptionButton FestivalSelector(Container sheet,InternationalProgram programme,bool organizer)
+    {
+        int target=FestivalPress.Target(programme);
+        BoldLabel(sheet,BiographyText($"Ink brief · {target} of 50 squares",$"Задание · закрасить {target} из 50 клеток"),17,Burgundy);
+        var row=Columns(sheet,10);
+        var grid=FestivalGrid(row,organizer);
+        var notes=ColumnBody(row);
+        var selector=new OptionButton { Name="festival-cut",SizeFlagsHorizontal=SizeFlags.ExpandFill };
+        StyleHeadlineSelector(selector);
+        foreach (var motif in Enum.GetValues<ArtMotif>()) selector.AddItem(FestivalCut(motif));
+        notes.AddChild(selector);
+        var marks=OverviewLabel(notes,"",16,Ink);
+        void Change(int index)
+        {
+            var motif=(ArtMotif)index;
+            FestivalProof(grid,motif,organizer,11);
+            int coverage=FestivalPress.Coverage(motif);
+            int basic=FestivalPress.Score(programme,motif,0,false);
+            int master=FestivalPress.Score(programme,motif,2,false);
+            string points=basic==master ? basic.ToString() : $"{basic}–{master}";
+            marks.Text=BiographyText($"Ink {coverage} · {points}/80",$"Краска {coverage} · {points}/80");
+        }
+        selector.ItemSelected+=index=>Change((int)index);
+        selector.Select((int)FestivalPress.HouseCut(programme));
+        Change(selector.Selected);
+        OverviewLabel(sheet,BiographyText(
+            "One adult printer per stand. Two past display or culture days help with checks and wedges. Different cuts earn 20 extra points each.",
+            "По одному взрослому от трибуны. Опыт двух перформансов или встреч за год помогает с шашками и клином. За разные рисунки обе стороны получают ещё 20 баллов."),16,Ink);
+        return selector;
+    }
+
+    private void FestivalEntryPrint(Container parent,InternationalProgram programme,bool organizer,int size)
+    {
+        var press=programme.Festival!;
+        var result=press.Result!;
+        var cut=organizer ? press.Cut!.Value : press.GuestCut(programme);
+        var mark=organizer ? result.Home : result.Away;
+        var row=Columns(parent,12);
+        var grid=FestivalGrid(row,organizer);
+        FestivalProof(grid,cut,organizer,size);
+        var notes=ColumnBody(row);
+        var author=organizer ? programme.OrganizerId : programme.PartnerId!.Value;
+        BoldLabel(notes,OrganizationName(author),16,Burgundy);
+        OverviewLabel(notes,FestivalCut(cut)+$" · {mark}/100"+BiographyText(" · ink "," · краска ")+
+            $"{FestivalPress.Coverage(cut)}/{FestivalPress.Target(programme)}",16,Ink);
+    }
+
     private void ExchangeFestival(InternationalProgram programme, Fixture fixture, OrganizationId selected)
     {
         if (programme.PartnerId is not { } partner) return;
@@ -536,8 +616,7 @@ public partial class MainScene
         var sponsor=selected==owner;
         var sheet=_festivalSheet;
         string T(string en,string ru)=>BiographyText(en,ru);
-        string Title(FestivalKind kind) => kind==FestivalKind.TargetCup
-            ? T("Target cup","Кубок точности") : T("Stand stories","Истории трибун");
+        string Title(FestivalKind kind) => FestivalTitle(kind);
         var forward=_simulator.MatchdayPlanFor(owner,fixture.Id);
         var other=_simulator.MatchdayPlanFor(partner,fixture.Id);
         bool canAct=_simulator.IsPlayerControlled(selected) && programme.Outcome==null;
@@ -556,11 +635,13 @@ public partial class MainScene
             foreach (var kind in Enum.GetValues<FestivalKind>())
             {
                 var fee=SupporterFestival.Price(kind,prior!=null);
-                var terms=kind==FestivalKind.StoryTable ? T("1–3 per side · bring passport stories","По 1–3 человека · истории поездок") :
+                var choice=kind==FestivalKind.PrintDuel ? FestivalSelector(sheet,programme,true) : null;
+                var terms=kind==FestivalKind.PrintDuel ? T("The organizer brings the ink.","Краску привозит организатор.") :
+                    kind==FestivalKind.StoryTable ? T("1–3 per side · bring passport stories","По 1–3 человека · истории поездок") :
                     T("2 per side · three shots each","По двое · три удара на игрока");
                 var book=RoomLink(sheet,Title(kind)+"   /   "+T("Pay ","Оплатить ")+Money(fee),()=>RunCultureAction(()=>
                 {
-                    _simulator.InviteFestival(fixture.Id,kind);
+                    _simulator.InviteFestival(fixture.Id,kind,choice==null ? null : (ArtMotif)choice.Selected);
                     _exchangeFixture=fixture.Id;
                     return Title(kind)+"   /   −"+Money(fee);
                 }));
@@ -581,17 +662,25 @@ public partial class MainScene
                 FestivalState.Declined=>T("Invitation declined","Приглашение отклонено"),
                 FestivalState.ShortTeam=>T("Two players needed on each side","Не набралось по два игрока"),
                 FestivalState.Empty=>T("A delegation was absent","Одна из групп не приехала"),
+                _ when meeting.Kind==FestivalKind.PrintDuel=>T("Jury scores","Оценки жюри"),
                 _ when meeting.Kind==FestivalKind.StoryTable=>T("Stories shared","Обмен историями"),
                 _=>T("Shots on target","Попадания в цель")
             };
             var held=result.State==FestivalState.Held;
-            if (held) outcome+=meeting.Kind==FestivalKind.TargetCup
+            if (held) outcome+=meeting.Kind!=FestivalKind.StoryTable
                 ? $"   /   {result.Home} – {result.Away}" : $"   /   {result.Home+result.Away}";
-            if (held && meeting.Kind==FestivalKind.TargetCup && result.Home==result.Away)
+            if (held && meeting.Kind!=FestivalKind.StoryTable && result.Home==result.Away)
                 outcome+=T(" · draw"," · ничья");
             var status=OverviewLabel(sheet,outcome,18,Ink);
             status.Name="festival-result";
             status.SetMeta("state",result.State.ToString());
+            if (held && meeting.Kind==FestivalKind.PrintDuel)
+            {
+                FestivalEntryPrint(sheet,programme,true,11);
+                FestivalEntryPrint(sheet,programme,false,11);
+                if (result.Home!=result.Away)
+                    BoldLabel(sheet,T("Winner · ","Победа · ")+OrganizationName(result.Home>result.Away ? owner : partner),17,Burgundy);
+            }
             var attendees=sponsor ? result.Hosts : result.Guests;
             if (attendees.Length>0)
                 OverviewLabel(sheet,T("Our side · ","От нас · ")+string.Join(", ",attendees.Select(id=>CharacterName(id))),16,Ink);
@@ -615,14 +704,22 @@ public partial class MainScene
         else if (other==null && meeting.Reply==null)
             state+=T("\nThe invited group has no match booking.","\nПриглашённая группа не оформила бронь.");
         OverviewLabel(sheet,state,17,Ink).Name="festival-invite";
+        if (meeting.Cut is { } print)
+        {
+            OverviewLabel(sheet,T("Organizer’s cut · ","Оттиск организатора · ")+FestivalCut(print),16,Ink);
+            if (meeting.Reply is not { Accepted:false })
+                OverviewLabel(sheet,(meeting.Reply==null ? T("Default guest cut · ","По умолчанию у второй стороны · ") :
+                    T("Guest cut · ","Оттиск второй стороны · "))+FestivalCut(meeting.GuestCut(programme)),16,Ink);
+        }
         if (!canAct || sponsor || meeting.Reply!=null || forward==null) return;
+        var replyCut=other!=null && meeting.Kind==FestivalKind.PrintDuel ? FestivalSelector(sheet,programme,false) : null;
         foreach (bool yes in new[]{true,false})
         {
             if (yes && other==null) continue;
             var caption=yes ? T("Accept invitation","Подтвердить участие") : T("Decline invitation","Отказаться от встречи");
             RoomLink(sheet,caption,()=>RunCultureAction(()=>
             {
-                _simulator.AnswerFestival(fixture.Id,yes);
+                _simulator.AnswerFestival(fixture.Id,yes,yes && replyCut!=null ? (ArtMotif)replyCut.Selected : null);
                 _exchangeFixture=fixture.Id;
                 return caption;
             })).Name=yes ? "festival-accept" : "festival-decline";

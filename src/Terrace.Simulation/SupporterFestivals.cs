@@ -18,18 +18,20 @@ public sealed partial class CampaignSimulator
         _world.InternationalPrograms[position]=programme with { Festival=next };
     }
 
-    public SupporterFestival InviteFestival(FixtureId fixture, FestivalKind kind)
+    public SupporterFestival InviteFestival(FixtureId fixture, FestivalKind kind, ArtMotif? cut=null)
     {
         var p=OpenExchange(fixture);
         var group=GetOrganization(p.OrganizerId);
         if (!IsPlayerControlled(group.Id) || !Enum.IsDefined(kind) || p.Festival!=null ||
             GetFixture(fixture).Date.DayNumber-_world.CurrentDate.DayNumber<2 || MatchdayPlanFor(group.Id,fixture)==null)
             throw new InvalidOperationException("Book transport before inviting the other group.");
+        if (!FestivalPress.Valid(kind==FestivalKind.PrintDuel,cut))
+            throw new InvalidOperationException("Only a print duel takes a cut. Choose one before paying.");
         var past=SupporterFestival.Prior(_world,p,_world.CurrentDate);
         var price=SupporterFestival.Price(kind,past!=null);
         if (price>group.Cash) throw new InvalidOperationException("Not enough group funds.");
         var deal=new SupporterFestival(kind,_world.CurrentDate,price,_world.NextDeterministicGuid(),
-            new(_world.NextDeterministicGuid()),past);
+            new(_world.NextDeterministicGuid()),past) { Cut=cut };
         _world.Organizations[group.Id]=group with { Cash=group.Cash-price };
         _world.Transactions.Add(deal.Payment(p));
         _world.History.Add(deal.Notice(p));
@@ -37,14 +39,16 @@ public sealed partial class CampaignSimulator
         return deal;
     }
 
-    public FestivalReply AnswerFestival(FixtureId fixture, bool accept)
+    public FestivalReply AnswerFestival(FixtureId fixture, bool accept, ArtMotif? cut=null)
     {
         var p=OpenExchange(fixture);
         var partner=p.PartnerId!.Value;
         if (!IsPlayerControlled(partner) || p.Festival is not { Reply:null } booked ||
             accept && (MatchdayPlanFor(partner,fixture)==null || MatchdayPlanFor(p.OrganizerId,fixture)==null))
             throw new InvalidOperationException("The invited stand needs an active booking to accept.");
-        var answer=new FestivalReply(_world.CurrentDate,accept,new(_world.NextDeterministicGuid()));
+        if (!FestivalPress.Valid(accept && booked.Kind==FestivalKind.PrintDuel,cut))
+            throw new InvalidOperationException("Choose a cut only when accepting a print duel.");
+        var answer=new FestivalReply(_world.CurrentDate,accept,new(_world.NextDeterministicGuid())) { Cut=cut };
         _world.History.Add(booked.Answer(p,answer));
         KeepFestival(p,booked with { Reply=answer });
         return answer;
