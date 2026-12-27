@@ -1486,6 +1486,7 @@ public partial class MainScene : Control
 
     private void RefreshOrganizationSelector()
     {
+        _chooserNames.Clear();
         _organizationSelector.Clear();
         var organizations = _world.Organizations.Values.OrderBy(organization => organization.Name).ToList();
         for (var index = 0; index < organizations.Count; index++)

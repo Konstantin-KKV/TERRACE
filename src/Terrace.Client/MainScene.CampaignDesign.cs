@@ -274,6 +274,8 @@ public partial class MainScene
             AccessibilityName = Ui("organization")
         };
         _organizationSelector.ItemSelected += OnOrganizationSelected;
+        _organizationSelector.GetPopup().AboutToPopup += CompareStands;
+        _organizationSelector.GetPopup().PopupHide += RestoreStandNames;
         StyleHeadlineSelector(_organizationSelector);
         names.AddChild(_organizationSelector);
         _campaignPersona = OverviewLabel(names, string.Empty, 23, TerracePresentation.Text);
