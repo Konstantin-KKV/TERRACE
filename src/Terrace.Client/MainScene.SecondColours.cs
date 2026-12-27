@@ -80,6 +80,9 @@ public partial class MainScene
         var family = side.FamilyStory.HasValue;
         var second = MatchDate(family ? career.AwayDays.Single(d=>d.Outcome==side.Away).Day : OtherStamp(career,side.Away).Date);
         var primary = _world.Clubs[side.Primary].Name;
+        if (family && career.Origin?.FormerTown?.Address(career) is { } past)
+            OverviewLabel(paper,BiographyText($"Former home · {past.City}, {past.Country} · {past.From}–{past.Until}",
+                $"Прежний дом · {past.City}, {past.Country} · {past.From}–{past.Until}"),17,Burgundy).Name="other-town";
         if (family)
             OverviewLabel(paper,BiographyText($"With {primary} · home stamp {first}. Followed the return with family on {second}.",
                 $"За {primary} · штамп {first}. Ответный матч {second} провели дома с близкими."),17,Ink);
@@ -125,6 +128,8 @@ public partial class MainScene
         {
             var label = action.Response switch
             {
+                ClubResponse.Follow when family && career.Origin?.FormerTown!=null =>
+                    BiographyText("Follow the club from my old town","Болеть и за клуб из прежнего города"),
                 ClubResponse.Follow when family => BiographyText("Share this family interest","Разделить семейную симпатию"),
                 ClubResponse.Follow => BiographyText("Follow this club too","Болеть и за этот клуб"),
                 ClubResponse.Pause => BiographyText("Take a break","Сделать перерыв"),

@@ -8,6 +8,7 @@ public partial class MainScene
     {
         ClubReason.Hometown => BiographyText("My hometown club","Клуб родного города"),
         ClubReason.Chosen => BiographyText("My own choice","Личный выбор"),
+        ClubReason.FormerTown => BiographyText("The club I kept after moving","Мой клуб после переезда"),
         _ => BiographyText("A family tradition","Семейная традиция")
     };
 
@@ -34,11 +35,21 @@ public partial class MainScene
         PrintLine(options,BiographyText("Club city","Город клуба"),AtlasCityLabel(city));
         PrintLine(options,BiographyText("Living in","Место жительства"),AtlasCityLabel(actor.Locality ?? city));
         var offers = new[]{ClubReason.Hometown,ClubReason.Chosen,ClubReason.Family}
-            .Select(_simulator.PreviewClubOrigin).Where(e=>e!=null).ToArray();
+            .Select(_simulator.PreviewClubOrigin)
+            .Concat(Enumerable.Range(0,career.CurrentDescription.PreviousHomes?.Length??0).Select(_simulator.PreviewFormerTown))
+            .Where(e=>e!=null).ToArray();
         var reasons = new OptionButton { Name="origin-reason", SizeFlagsHorizontal=SizeFlags.ExpandFill };
         options.AddChild(reasons);
         reasons.AddItem(BiographyText("Choose a memory","Выбрать воспоминание"));
-        foreach (var claim in offers) reasons.AddItem(ClubReasonText(claim.Reason));
+        foreach (var claim in offers)
+        {
+            var title=ClubReasonText(claim.Reason);
+            if (claim.FormerTown?.Address(career) is { } past)
+                title=$"{past.City} · {past.From}–{past.Until} / "+BiographyText("Kept my club","Сохраняю клуб");
+            reasons.AddItem(title);
+        }
+        reasons.FitToLongestItem=false;
+        reasons.TextOverrunBehavior=TextServer.OverrunBehavior.TrimEllipsis;
         var free = _simulator.PersonalFreeHours(_world.CurrentDate);
         var words = OverviewLabel(options,"",17,MutedInk);
         var save = RoomLink(options,BiographyText("Record once · 1 h","Записать один раз · 1 ч"),()=>
@@ -56,6 +67,9 @@ public partial class MainScene
             {
                 ClubReason.Family => BiographyText("Spending an away match at home can open up another family interest.",
                     "Если провести выездной матч дома, можно узнать о другой семейной симпатии."),
+                ClubReason.FormerTown => BiographyText(
+                    "Record one earlier home. Following a return match with family can bring back interest in a club from that town. No away visit is recorded.",
+                    "Выберите прежний дом. Если провести ответный матч с близкими, можно вспомнить клуб из того города. Штампа за выезд не будет."),
                 ClubReason.Hometown => BiographyText($"My hometown is {AtlasCityLabel(city)}. My address stays the same.",
                     $"Мой родной город — {AtlasCityLabel(city)}. Место жительства останется прежним."),
                 ClubReason.Chosen => BiographyText("I chose this side myself, wherever I live.",
@@ -63,7 +77,9 @@ public partial class MainScene
                 _ => BiographyText("Private entry. Your main club stays the same.",
                     "Личная запись. Основной клуб останется прежним.")
             };
-            if (offers.Length<3) words.Text += BiographyText(" A family visit unlocks a family memory.",
+            if (why==ClubReason.FormerTown && offers[(int)index-1].FormerTown?.Address(career) is { } address)
+                words.Text=$"{address.City}, {address.Country} · {address.From}–{address.Until}   /   "+words.Text;
+            if (why!=ClubReason.FormerTown && !offers.Any(e=>e.Reason==ClubReason.Family)) words.Text += BiographyText(" A family visit unlocks a family memory.",
                 " Для семейной истории сначала проведите время с близкими.");
             if (free<1) words.Text += BiographyText(" No free hour today."," Сегодня нет свободного часа.");
         }
@@ -83,6 +99,11 @@ public partial class MainScene
         PrintLine(note,origin.Reason==ClubReason.Hometown ? BiographyText("Hometown","Родной город") :
             BiographyText("Club city","Город клуба"),AtlasCityLabel(team.City));
         PrintLine(note,BiographyText("Living in now","Сейчас живу"),AtlasCityLabel(actor.Locality ?? team.City));
+        if (origin.FormerTown is { } reference && reference.Address(career) is { } address)
+        {
+            OverviewLabel(note,$"{address.City}, {address.Country} · {address.From}–{address.Until}",18,Burgundy).Name="origin-address";
+            RoomLink(links,BiographyText("Earlier homes","Прежние адреса"),()=>OpenLifeSource(reference.Page)).Name="origin-page";
+        }
         var stamp=OtherStamp(career,origin.Home);
         RoomLink(links,BiographyText("Home stamp","Домашний штамп"),()=>
         {

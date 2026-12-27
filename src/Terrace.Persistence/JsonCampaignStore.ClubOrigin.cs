@@ -6,6 +6,8 @@ public sealed partial class JsonCampaignStore
 {
     private static void ValidateClubOrigin(WorldState world,int version)
     {
+        if (world.Career?.Origin?.FormerTown!=null ? version<FormerTownVersion : version==FormerTownVersion)
+            throw new InvalidDataException("Incompatible former-town memory.");
         var proof = world.History.Where(h=>h.Type==ClubOrigin.Evidence).ToArray();
         if (world.Career is not { Origin:{ } story } career)
         {
@@ -19,7 +21,7 @@ public sealed partial class JsonCampaignStore
             At(story.Record)<0 || note.Id!=story.Record || story.On!=note.Date || story.On>world.CurrentDate ||
             note.RestrictedTo is not { Count:0 } || note.Provenance!=DataProvenance.Simulated ||
             !note.RelatedEntityIds.SequenceEqual(story.References(career.CharacterId)) || note.Description!=story.Caption() ||
-            ClubOrigin.Recall(world,career,story.Reason,story.On,id=>At(id)>=0 && At(id)<At(note.Id))
+            ClubOrigin.Recall(world,career,story.Reason,story.On,id=>At(id)>=0 && At(id)<At(note.Id),story.FormerTown?.Index)
                 != story with { Record=default })
             throw new InvalidDataException("Invalid club origin, original attendance or family visit.");
     }
