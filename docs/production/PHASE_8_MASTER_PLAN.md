@@ -1021,3 +1021,5 @@ V336 · P8-179, 515 reconciliation alternative verified. The independent entitie
 V337 · P8-522, 524–526, 529, 535 and 540. Multiple official references and voluntary dated entries verified together with the existing public, workshop, neutral and personal contexts.
 
 V338 · 534, 536–539. Validate the register of source-drawn plates alongside file assets. Preserve contextual information when samples are hidden and keep internal rights holds independent of venue policy.
+
+V339 · 546–548. Source language, cultural choices and local print offers from configuration. Verify the host against the linked club register and retain unique public accounts.

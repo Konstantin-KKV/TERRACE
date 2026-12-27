@@ -1128,3 +1128,7 @@ Use the two dates from CitizenshipReferences. Visit Profile, then My path and th
 ### Source-drawn marks
 
 Hide samples and inspect the Old quay record, then enable samples and repeat. Check that the meaning, source review date, edition, venue warning and commercial hold stay visible. Apply the design privately, reload and verify that changing display settings does not change the selected artwork.
+
+### Two clubs, two tables
+
+Open Volta and publish a parallel transcript. In a separate career in Belgrade, share a proof and check who has volunteered a text before paying. Reload each career and inspect the reader credits and the saved languages. The editor's own words and consent remain separate from the hosts.
