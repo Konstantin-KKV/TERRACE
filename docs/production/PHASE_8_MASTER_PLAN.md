@@ -893,3 +893,5 @@ V272 · 394. Only the cut and size enter the code-only sample. Private proofs re
 V273 · 397. Existing international programme register and budgets reconciled against actual attendance and history.
 
 V274 · 395,398,399,403. Open invitations, fixed-term fees, actual attendance, partial turnout, dated outcomes and linked return terms.
+
+V275 · P8-396/400 reconcile shared print and heritage records with scored festival entries. Track the specific award across closure and permit individual recognition without office.

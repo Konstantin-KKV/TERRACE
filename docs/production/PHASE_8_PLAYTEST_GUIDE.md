@@ -872,3 +872,7 @@ Arrange a Breakwater visit in the expanded world. Compare the agreement with the
 ### Try a post-match invitation
 
 Arrange an international visit, pay for travel and open the exchange register. Choose a story table or the cup. Change to the invited organisation. Compare declining with a home booking and an acceptance. After matchday check the two groups’ records and return pricing.
+
+### Festival honours
+
+Complete the exchange with two booked sides. Open Records → Honours → International, choose the cup entry and follow its citation. Verify the pair score. Repeat with a declined invitation. Advance through 1 January before comparing winners.

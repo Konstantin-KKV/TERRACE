@@ -367,3 +367,4 @@ This history records exact implementation revisions in subsequent evidence commi
 | b18fb09 | [Catalogue](../qa/PHASE_8_CATALOGUE.md) | 198 targeted tests, 7 packaging tests, 6 native runs |
 | 7c29864 | [Exchange register](../qa/PHASE_8_EXCHANGE_REGISTER.md) | 155 targeted tests, 4 final native runs, 2212 previous restore |
 | 90f4735 | [Festival](../qa/PHASE_8_SUPPORTER_FESTIVAL.md) | 169 related tests, 6 final bilingual runs |
+| 918371d | [Festival honours](../qa/PHASE_8_FESTIVAL_HONOURS.md) | 171 tests, eight native runs, January reload |
