@@ -128,7 +128,7 @@ public partial class MainScene
                         ? BiographyText("Practice","Занятие") : PersonActionLabel(role.Kind)) + " · " + CharacterName(participant)
                     : CareerRecordText(role, career.CharacterId, record.Description), Commitment: role));
             else
-                entries.Add(new(record, id == career.StartedId || record.Type is "PersonalShiftChanged" or CivilPosting.Evidence or ContactRepair.Evidence or PromisedAccount.Evidence or ParcelNotice.Evidence or OfficePreference.Evidence or PersonalCareer.CoverStarted or RoomLease.Evidence or CareerAimEntry.Evidence or Nameplate.Evidence or SelfRecord.Evidence or SymbolChoice.Evidence or SportingMemory.Evidence || LifeChapter.IsRecord(record.Type) ? StoryKind.Life : StoryKind.Groups,
+                entries.Add(new(record, id == career.StartedId || record.Type is "PersonalShiftChanged" or CivilPosting.Evidence or ContactRepair.Evidence or PromisedAccount.Evidence or ParcelNotice.Evidence or OfficePreference.Evidence or PersonalCareer.CoverStarted or RoomLease.Evidence or CareerAimEntry.Evidence or Nameplate.Evidence or CareerPortrait.Evidence or SelfRecord.Evidence or SymbolChoice.Evidence or SportingMemory.Evidence || LifeChapter.IsRecord(record.Type) ? StoryKind.Life : StoryKind.Groups,
                     BiographyRecordText(record, career)));
         }
         // Group arrivals have passport stamps even without a personal booking. Only show this
@@ -169,9 +169,25 @@ public partial class MainScene
         var file = DocumentSurface(spread, "archive_folder", Newsprint, .9f, 20, 16);
         var cover = Columns(file, 18);
         AddCareerPortrait(cover, supporter, 126);
+        var currentPhoto=cover.GetChild<TextureRect>(0);
+        var oldPhoto=new TextureRect {Name="biography-cover",Visible=false,CustomMinimumSize=currentPhoto.CustomMinimumSize,
+            SizeFlagsHorizontal=SizeFlags.ShrinkBegin,SizeFlagsVertical=SizeFlags.ShrinkCenter,
+            ExpandMode=TextureRect.ExpandModeEnum.IgnoreSize,StretchMode=TextureRect.StretchModeEnum.KeepAspectCovered};
+        cover.AddChild(oldPhoto);
         var owner = ColumnBody(cover);
         var club = _world.Clubs[_world.PrimaryClub(supporter.Id)];
-        CareerKicker(owner, BiographyText("MY STORY", "МОЙ ПУТЬ") + "   /   " + club.Name, Burgundy);
+        var banner=CareerKicker(owner, BiographyText("MY STORY", "МОЙ ПУТЬ") + "   /   " + club.Name, Burgundy);
+        void SetCover(BiographyMoment moment)
+        {
+            banner.Text=BiographyText("MY STORY","МОЙ ПУТЬ")+"   /   "+(moment==null?club.Name:_world.Clubs[moment.Club].Name);
+            oldPhoto.Visible=moment!=null && career.Portraits!=null;
+            currentPhoto.Visible=!oldPhoto.Visible;
+            if (!oldPhoto.Visible) return;
+            oldPhoto.SetMeta("plate",moment.Portrait);
+            oldPhoto.AccessibilityName=supporter.Name+" · "+LongDate(moment.Day);
+            oldPhoto.Texture=moment.Portrait==0 ? DesignKitPreview.IdentityIcon(supporter.Id,supporter.Name,_world)
+                : HistoricPlateImage(moment.Portrait);
+        }
         EditorialLabel(owner, supporter.Name, 33, Ink);
         Rule(owner, TerraceDesign.ResolveClubTheme(club).Palette.Deep, 4);
         BoldLabel(owner, BiographyText("Since ", "Ведётся с ") + LongDate(career.StartedOn), 17, Ink);
@@ -251,7 +267,9 @@ public partial class MainScene
             count.Text = $"{index + 1}   /   {visible.Count}     ·     " + source;
             ClearChildren(detail);
             detail.SetMeta("history_id", entry.Id.Value.ToString());
-            if (toggle.ButtonPressed) ShowBiographyMoment(biography,moments.GetValueOrDefault(entry.Id));
+            var state=toggle.ButtonPressed ? moments.GetValueOrDefault(entry.Id) : null;
+            SetCover(state);
+            if (toggle.ButtonPressed) ShowBiographyMoment(biography,state);
             ShowStoryEvidence(detail, career, entry, visits, payments);
             if(Contact(entry) is { } person)
             {
@@ -312,6 +330,7 @@ public partial class MainScene
             if (visible.Count == 0)
             {
                 ClearChildren(detail);
+                SetCover(null);
                 if (toggle.ButtonPressed) ShowBiographyMoment(biography,null);
                 if (detail.HasMeta("history_id")) detail.RemoveMeta("history_id");
                 count.Text = BiographyText("No entries in this section yet.", "В этом разделе пока нет записей.");
@@ -838,6 +857,13 @@ public partial class MainScene
                 PrintLine(note,BiographyText("Confidence","Уверенность"),levels[(int)held.Confidence]);
             }
             Link("personal-profile","Current profile","Текущий профиль");
+        }
+        else if (entry.Event?.Type==CareerPortrait.Evidence &&
+            career.Portraits?.Find(p=>p.Entry(career).Id==entry.Id) is { } recorded)
+        {
+            PrintLine(note,LongDate(recorded.Day),PortraitCaption(recorded.Number));
+            if (recorded.Number!=0) HistoricPlate(note,recorded.Number);
+            Link("personal-profile","Profile","Профиль");
         }
         else if (entry.Event?.Type == Nameplate.Evidence &&
             career.Names?.Find(x => x.Entry(career).Id == entry.Id) is { } card)

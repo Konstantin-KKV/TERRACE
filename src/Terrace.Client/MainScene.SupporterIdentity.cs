@@ -20,6 +20,14 @@ public partial class MainScene
             if (!_world.Characters.ContainsKey(id)) return null;
             _portraitKeys.Add(id,subject=CircuitPortraitChoices.Subject(_world,id));
         }
+        if (_world.Career is {PortraitNumber:>0} holder)
+        {
+            if (holder.CharacterId==id) return CircuitPortraits.Filed(id,holder.PortraitNumber);
+            // A preference from another machine can reserve the same spare.
+            // Keep the campaign plate unique without editing the device file.
+            if (subject!=default && CircuitPortraits.For(subject)?.Number==holder.PortraitNumber)
+                return SupporterRegister.Find(id)?.Illustration;
+        }
         return subject==default ? null : CircuitPortraits.For(subject);
     }
 
@@ -47,7 +55,7 @@ public partial class MainScene
         {
             view.SetMeta("portrait_sheet", file.Sheet);
             view.SetMeta("portrait_cell", file.Cell);
-            if (file.Illustration != null) ApplyCircuitCredit(view, id, CircuitPortraits.For(id));
+            if (file.Illustration != null) ApplyCircuitCredit(view, id, file.Illustration);
             else if (edge >= 70) MarkArchivedPhotograph(view, id, edge);
         }
         parent.AddChild(view);

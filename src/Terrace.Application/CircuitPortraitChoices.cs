@@ -56,12 +56,14 @@ public sealed class CircuitPortraitChoices
     public static bool IsScoped(CharacterId subject) =>
         subject.Value.ToString("N").StartsWith("ea71",StringComparison.Ordinal);
 
+    public bool FreeForCareer(CharacterId subject,int number)=>Spare.ContainsKey(number) &&
+        (!_chosen.ContainsValue(number) || _chosen.GetValueOrDefault(subject)==number);
+
     public bool CanUse(CharacterId founder, int number)
     {
         var primary = SupporterRegister.Find(founder)?.Illustration?.Number;
         return (primary.HasValue || IsScoped(founder)) &&
-            (number == (primary ?? 0) || Spare.ContainsKey(number) &&
-            (!_chosen.ContainsValue(number) || _chosen.GetValueOrDefault(founder) == number));
+            (number == (primary ?? 0) || FreeForCareer(founder,number));
     }
 
     public bool TrySet(CharacterId founder, int number)

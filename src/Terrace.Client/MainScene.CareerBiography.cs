@@ -584,6 +584,9 @@ public partial class MainScene
         if (record.Type == SelfRecord.Evidence &&
             career.Descriptions?.Find(n => n.Entry(career).Id == record.Id) is { } statement)
             return SelfSummary(statement);
+        if (record.Type==CareerPortrait.Evidence &&
+            career.Portraits?.Find(p=>p.Entry(career).Id==record.Id) is { } saved)
+            return PortraitCaption(saved.Number);
         if (record.Type == Nameplate.Evidence &&
             career.Names?.Find(n => n.Entry(career).Id == record.Id) is { } card)
             return SignatureText(card);

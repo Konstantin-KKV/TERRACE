@@ -26,6 +26,8 @@ public partial class MainScene
                 17,Ink).Name="biography-alias";
         if (moment.Birthplace.Length>0)
             OverviewLabel(card,T("Born in · ","Место рождения · ")+moment.Birthplace,17,Ink).Name="biography-birth";
+        if (moment.Portrait!=0)
+            OverviewLabel(card,PortraitCaption(moment.Portrait),17,Ink).Name="biography-portrait";
         if (moment.Goal!=CareerAim.None)
             OverviewLabel(card,T("Goal · ","Цель · ")+AimTitle(moment.Goal),17,Burgundy).Name="biography-goal";
     }

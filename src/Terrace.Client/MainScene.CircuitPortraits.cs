@@ -81,7 +81,13 @@ internal static class CircuitPortraits
     }
 
     internal static CircuitPortraitChoices.Alternative[] Available(CharacterId id) =>
-        TerraceKitArt.Active ? Installed.Value.Where(item => Current.CanUse(id, item.Number)).ToArray() : [];
+        TerraceKitArt.Active ? Installed.Value.Where(item => Current.FreeForCareer(id,item.Number)).ToArray() : [];
+
+    internal static SupporterRegister.CircuitPrint Filed(CharacterId id,int number)
+    {
+        var item=CircuitPortraitChoices.Alternatives.FirstOrDefault(a=>a.Number==number);
+        return item==null ? null : new(id.Value,item.Number,item.Artwork,item.Sha256,item.ReleaseAllowed);
+    }
 }
 
 public partial class MainScene
@@ -98,20 +104,29 @@ public partial class MainScene
     private void PortraitChoices(VBoxContainer subject, CharacterId id)
     {
         var subjectKey=CircuitPortraitChoices.Subject(_world,id);
-        if (subjectKey==default) return;
-        var primary=SupporterRegister.Find(subjectKey)?.Illustration?.Number ?? 0;
-        var current = CircuitPortraits.For(subjectKey)?.Number ?? 0;
+        if (_world.Career is not { } career || career.CharacterId!=id ||
+            !CareerPortrait.Available(_world.Characters[id])) return;
+        var primary=subjectKey==default ? 0 : SupporterRegister.Find(subjectKey)?.Illustration?.Number ?? 0;
+        var current=ChosenIllustration(id)?.Number??0;
+        bool file=subjectKey==default || career.PortraitNumber>0;
         var options = CircuitPortraits.Available(subjectKey);
         if (options.Length == 0 && current == primary) return;
         Button opener = null, previous = null, next = null, restore = null;
         Label position = null, notice = null;
         var box = new VBoxContainer { Visible = false };
         subject.AddChild(box);
-        OverviewLabel(box, primary==0
+        var local=OverviewLabel(box, primary==0
             ? BiographyText("Local choice for this seed, club and character. Does not change the campaign.",
                 "Выбор на этом устройстве для этого сида, клуба и персонажа. На игру не влияет.")
             : BiographyText("This character on this device, across all campaigns.",
             "Для этого персонажа во всех кампаниях на этом устройстве."), 16, Ink);
+        var mode=AddButton(box,"",()=>{});
+        mode.Name="portrait-mode";
+        mode.ToggleMode=true;
+        mode.Visible=subjectKey!=default;
+        var caption=OverviewLabel(box,BiographyText(
+            "Each pick is dated in My path and travels with your campaign save. Your device preferences stay unchanged.",
+            "Каждый выбор записывается в «Мой путь» и сохраняется с игрой. Настройки устройства останутся прежними."),16,Ink);
         var strip = Columns(box, 5);
         var footer = Columns(box, 8);
         var page = 0;
@@ -131,16 +146,27 @@ public partial class MainScene
         restore.Name = "portrait-restore";
         notice = OverviewLabel(box, "", 16, Burgundy);
 
+        mode.Toggled+=enabled=>{file=enabled;Show();};
+
         void Choose(int number)
         {
-            if (number == current) return;
-            if (!CircuitPortraits.Set(subjectKey, number))
+            if (file)
+            {
+                var plate=number==primary ? 0 : number;
+                if (plate==career.PortraitNumber) return;
+                _simulator.RecordCareerPortrait(plate);
+                current=ChosenIllustration(id)?.Number??0;
+                _statusLabel.Text=BiographyText("Portrait dated. Save the campaign to keep it.",
+                    "Портрет внесён в биографию. Сохраните игру, чтобы запомнить выбор.");
+            }
+            else if (number==current) return;
+            else if (!CircuitPortraits.Set(subjectKey, number))
             {
                 notice.Text = BiographyText("Could not save this portrait. Previous choice kept.",
                     "Портрет не удалось сохранить. Оставлен прежний вариант.");
                 return;
             }
-            current = number;
+            else current=number;
             // Council and register rows may still be bound behind the journal.
             // Rebind on return, just as when observing a group in personal mode.
             _groupBoundAsObserver = true;
@@ -168,7 +194,16 @@ public partial class MainScene
             previous.Disabled = page <= 0;
             next.Disabled = page + row >= options.Length;
             position.Text = options.Length == 0 ? "" : $"{page + 1}–{Math.Min(page + row, options.Length)} / {options.Length}";
-            restore.Disabled = current == primary;
+            mode.SetPressedNoSignal(file);
+            mode.Disabled=career.PortraitNumber>0;
+            mode.Text=file ? BiographyText("In this campaign","В этой карьере") : BiographyText("On this device","На этом устройстве");
+            if (!file) mode.Text+=BiographyText(" · switch to campaign"," · выбрать для карьеры");
+            caption.Visible=file;
+            local.Visible=!file;
+            restore.Text=file ? BiographyText("Return to device portrait","Вернуть портрет с устройства")
+                : BiographyText("Restore original","Вернуть исходный портрет");
+            if (subjectKey==default) restore.Text=BiographyText("Restore original","Вернуть исходный портрет");
+            restore.Disabled=file ? career.PortraitNumber==0 : current==primary;
             notice.Text = current==0
                 ? BiographyText("Original file", "Исходное дело")
                 : ChosenIllustration(id)==null || IllustrationPhoto(id)==null
@@ -187,7 +222,7 @@ public partial class MainScene
                 pick.Icon = image;
                 pick.ExpandIcon = true;
                 pick.IconAlignment = HorizontalAlignment.Center;
-                pick.Disabled = current == item.Number;
+                pick.Disabled = (file ? career.PortraitNumber : current)==item.Number;
             }
             if (skipped) notice.Text += BiographyText(" · Missing print", " · Нет иллюстрации");
         }

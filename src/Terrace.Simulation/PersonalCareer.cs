@@ -124,6 +124,7 @@ public sealed partial class CampaignSimulator
     private IEnumerable<EventId> PersonalRecordIds(PersonalCareer career)
     {
         yield return career.StartedId;
+        foreach (var portrait in career.Portraits??[]) yield return portrait.Entry(career).Id;
         if (career.National!=null) yield return career.National.Note;
         if (career.Origin != null) yield return career.Origin.Record;
         if (career.Continuity is { } position) yield return position.Record;

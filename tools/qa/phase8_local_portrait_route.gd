@@ -43,7 +43,18 @@ func run() -> void:
     if not await reload_career() or not await click("read-personal-profile",true):return
     await settle_founders()
     if not check(profile_print().get_meta("portrait_cell",0)==267,"Portrait lost on reload"):return
-    if not await click("portrait-options",true) or not await click("portrait-restore",true):return
+    if OS.get_cmdline_user_args().has("--campaign-portrait"):
+        if not await click("portrait-options",true) or not await click("portrait-mode",true) or not await click("portrait-pick-266",true):return
+        var saved:=await read_pointer_save()
+        if not check(saved.PersonalCareer.Portraits.size()==1 and saved.PersonalCareer.Portraits[0].Number==266,
+            "Campaign selection not recorded"):return
+        if not await reload_career() or not await click("read-personal-profile",true):return
+        if not check(profile_print().get_meta("portrait_cell",0)==266,"Device overrode the campaign"):return
+        if not await click("portrait-options",true) or not await click("portrait-restore",true):return
+        if not check(profile_print().get_meta("portrait_cell",0)==267,"Previous device preference lost"):return
+        if not await click("portrait-mode",true):return
+    elif not await click("portrait-options",true):return
+    if not await click("portrait-restore",true):return
     await settle_founders()
     if not check(profile_print().get_meta("portrait_kind")=="initials","Original not restored"):return
     if not await capture_folio("02-return.png",profile_print()):return

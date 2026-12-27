@@ -215,7 +215,8 @@ public sealed partial class JsonCampaignStore
     internal const int ProgrammeVersion = 186;
     internal const int InterestVersion = 187;
     internal const int SharingVersion = 188;
-    public const int CurrentFormatVersion = SharingVersion;
+    internal const int PortraitVersion = 189;
+    public const int CurrentFormatVersion = PortraitVersion;
 
     private static bool UsesTypefaces(WorldState world) => world.StandDesigns.Any(d =>
         d.Revisions.Any(r => r.Layers.Any(l => l.Typeface != StandTypeface.Campaign)));
@@ -232,6 +233,7 @@ public sealed partial class JsonCampaignStore
     // old saves use the lowest compatible schema until new evidence is recorded.
     private static int RequiredFormat(WorldState world)
     {
+        if (world.Career?.Portraits!=null) return PortraitVersion;
         if (world.Career?.Sharing!=null) return SharingVersion;
         if (world.Career is { } profile && (profile.InterestSessions!=null ||
             profile.Aims?.Any(a=>a.Aim>CareerAim.Return)==true)) return InterestVersion;
@@ -939,6 +941,7 @@ public sealed partial class JsonCampaignStore
         ValidateResales(world, snapshot.FormatVersion);
         ValidateProgrammes(world, snapshot.FormatVersion);
         ValidateInterestSessions(world, snapshot.FormatVersion);
+        ValidateCareerPortraits(world,snapshot.FormatVersion);
         if (world.Career?.Sharing is { } sharing
             ? snapshot.FormatVersion<SharingVersion || !sharing.ValidFor(world.Career)
             : snapshot.FormatVersion==SharingVersion)
