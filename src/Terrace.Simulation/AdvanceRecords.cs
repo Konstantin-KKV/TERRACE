@@ -11,24 +11,39 @@ public sealed partial class CampaignSimulator
     private sealed class AdvanceRecords(WorldState world)
     {
         private readonly Dictionary<FixtureId, int> _fixtures = [];
+        private readonly Dictionary<DateOnly,List<int>> _byDate = [];
         private int _fixtureCount;
         private readonly Dictionary<FixtureId, List<int>> _plans = [];
         private int _planCount;
         private readonly Dictionary<string, List<HistoricalEvent>> _evidence = new()
         {
             [SupporterIntake.HistoryType] = [], [NpcIntroductionType] = [],
-            [NpcSupporterRoleType] = [], [NpcSupporterDutyType] = []
+            [NpcSupporterRoleType] = [], [NpcSupporterDutyType] = [],
+            [CityOuting.Notice] = [], [CityOuting.Held] = [], [ResidentShift.Type] = []
         };
         private readonly Dictionary<(OrganizationId Group, CharacterId Person), HistoricalEvent> _lastService = [];
         private int _historyCount;
 
-        public Fixture? Fixture(FixtureId id)
+        private void RefreshSchedule()
         {
             while (_fixtureCount < world.Fixtures.Count)
             {
-                _fixtures.Add(world.Fixtures[_fixtureCount].Id, _fixtureCount);
-                _fixtureCount++;
+                var fixture=world.Fixtures[_fixtureCount];
+                _fixtures.Add(fixture.Id, _fixtureCount);
+                if (!_byDate.TryGetValue(fixture.Date,out var entries)) _byDate[fixture.Date]=entries=[];
+                entries.Add(_fixtureCount++);
             }
+        }
+
+        public IReadOnlyList<int> On(DateOnly day)
+        {
+            RefreshSchedule();
+            return _byDate.TryGetValue(day,out var slots)?slots:Array.Empty<int>();
+        }
+
+        public Fixture? Fixture(FixtureId id)
+        {
+            RefreshSchedule();
             return _fixtures.TryGetValue(id, out var i) ? world.Fixtures[i] : null;
         }
 
@@ -68,6 +83,32 @@ public sealed partial class CampaignSimulator
             RefreshEvidence();
             return _lastService.GetValueOrDefault((group, person));
         }
+    }
+
+    // Take the same ordered snapshot as the small-world path. Qualification
+    // can append fixtures during play and settlement replaces records in place.
+    private (int Index,Fixture Fixture)[] FixturesDue(DateOnly day)
+    {
+        List<(int,Fixture)>? due=null;
+        if (_advancing==null)
+        {
+            for (var i=0;i<_world.Fixtures.Count;i++)
+            {
+                var game=_world.Fixtures[i];
+                if(game.Date==day && game.Result==null) (due??=[]).Add((i,game));
+            }
+        }
+        else
+        {
+            var slots=_advancing.On(day);
+            for (var n=0;n<slots.Count;n++)
+            {
+                var i=slots[n];
+                var game=_world.Fixtures[i];
+                if(game.Result==null) (due??=[]).Add((i,game));
+            }
+        }
+        return due?.ToArray() ?? [];
     }
 
     private IEnumerable<HistoricalEvent> EvidenceOf(string type) =>

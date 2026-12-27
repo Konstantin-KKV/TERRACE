@@ -294,10 +294,9 @@ public sealed partial class CampaignSimulator
             AdvancePersonalCareer(date);
             if (goodsQueue is { Count: > 0 }) DeliverGoods(goodsQueue, date);
             var resolvedToday = new List<(Fixture Fixture, HistoricalEvent History)>();
-            foreach (var fixture in _world.Fixtures.Where(f => f.Date == date && f.Result is null).ToList())
+            foreach (var (index,fixture) in FixturesDue(date))
             {
                 var resolved = ResolveFixture(fixture);
-                var index = _world.Fixtures.IndexOf(fixture);
                 _world.Fixtures[index] = resolved;
                 var history = AddHistory(date, "FixtureResult",
                     $"{ClubName(resolved.HomeClubId)} v {ClubName(resolved.AwayClubId)}: {resolved.Result!.Value.HomeGoals}-{resolved.Result!.Value.AwayGoals}",

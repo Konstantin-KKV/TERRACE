@@ -14,8 +14,7 @@ public sealed partial class CampaignSimulator
         if(day.Day is not (1 or 8)) return;
         if(day.Day==8)
         {
-            foreach(var entry in _world.History.Where(h=>h.Type==CityOuting.Notice &&
-                day.DayNumber-h.Date.DayNumber==7).ToArray())
+            foreach(var entry in EvidenceOf(CityOuting.Notice).Where(h=>day.DayNumber-h.Date.DayNumber==7).ToArray())
             {
                 var outing=CityOuting.Read(entry);
                 var city=_world.PassportStamps.First(s=>s.FixtureId==outing.Latest && s.CharacterId==outing.Crew[0]).City;
@@ -27,7 +26,7 @@ public sealed partial class CampaignSimulator
                 {
                     if(!actual.All(other=>CompatibleNeighbours(id,other))) continue;
                     var person=GetCharacter(id);
-                    var lastShift=_world.History.LastOrDefault(h=>h.Type==ResidentShift.Type &&
+                    var lastShift=EvidenceOf(ResidentShift.Type).LastOrDefault(h=>
                         day.DayNumber-h.Date.DayNumber is >0 and <=ResidentShift.PlanningMemory && ResidentShift.Covers(h,id,h.Date));
                     var work=ResidentShift.Choose(outing,person,_world.EconomyAt(person.ClubAffinity,day),
                         _world.PassportStamps.Where(s=>s.CharacterId==id),lastShift);
@@ -61,9 +60,8 @@ public sealed partial class CampaignSimulator
         if(recent.Count<4) return;
         // Keep last season's actual partners through the winter break. A cancelled
         // appointment never counts as a friendship or an activity people just tried.
-        var past=_world.History.Where(h=>day.DayNumber-h.Date.DayNumber is >0 and <=CityOuting.Lookback &&
-            h.Type==CityOuting.Notice).Select(CityOuting.Read).ToList();
-        var met=_world.History.Where(h=>day.DayNumber-h.Date.DayNumber is >0 and <=400 && h.Type==CityOuting.Held)
+        var past=EvidenceOf(CityOuting.Notice).Where(h=>day.DayNumber-h.Date.DayNumber is >0 and <=CityOuting.Lookback).Select(CityOuting.Read).ToList();
+        var met=EvidenceOf(CityOuting.Held).Where(h=>day.DayNumber-h.Date.DayNumber is >0 and <=400)
             .Select(h=>(h.Date,h.Description,People:h.RelatedEntityIds.Skip(1).Select(g=>new CharacterId(g)).ToArray())).ToList();
         var last=met.SelectMany(h=>h.People.Select(id=>(id,h.Date)))
             .GroupBy(x=>x.id).ToDictionary(g=>g.Key,g=>g.Max(x=>x.Date));
@@ -72,13 +70,11 @@ public sealed partial class CampaignSimulator
             .Select(h=>h.Date).DefaultIfEmpty().Max();
         // The neighbourhood remembers what was on even when all the faces
         // change. Use the actual host ground, never a later home address.
-        var playedAt=_world.PassportStamps.Where(s=>day.DayNumber-s.Date.DayNumber is >0 and <=490)
+        var playedAt=_world.PassportStamps.Where(s=>day.DayNumber-s.Date.DayNumber is >0 and <=497)
             .GroupBy(s=>s.FixtureId.Value).ToDictionary(g=>g.Key,g=>g.First().City);
-        var towns=_world.History.Where(h=>h.Type==CityOuting.Notice &&
-                day.DayNumber-h.Date.DayNumber is >0 and <=407)
+        var towns=EvidenceOf(CityOuting.Notice).Where(h=>day.DayNumber-h.Date.DayNumber is >0 and <=407)
             .ToDictionary(h=>h.Id.Value,h=>playedAt.GetValueOrDefault(h.RelatedEntityIds.ElementAt(1)));
-        var posters=_world.History.Where(h=>h.Type==CityOuting.Held &&
-                day.DayNumber-h.Date.DayNumber is >0 and <=400)
+        var posters=EvidenceOf(CityOuting.Held).Where(h=>day.DayNumber-h.Date.DayNumber is >0 and <=400)
             .GroupBy(h=>(towns.GetValueOrDefault(h.RelatedEntityIds.First()),h.Description))
             .ToDictionary(g=>g.Key,g=>g.Max(h=>h.Date));
         foreach(var town in recent.GroupBy(s=>s.City).OrderBy(g=>g.Key,StringComparer.Ordinal))
@@ -138,7 +134,7 @@ public sealed partial class CampaignSimulator
     }
 
     private bool WorkingExtra(CharacterId id,DateOnly day) => day.Day==8 &&
-        _world.History.Any(h=>ResidentShift.Covers(h,id,day));
+        EvidenceOf(ResidentShift.Type).Any(h=>ResidentShift.Covers(h,id,day));
 
     private bool ResidentBusy(CharacterId id,DateOnly day) => AtCityOuting(id,day) || WorkingExtra(id,day);
 
