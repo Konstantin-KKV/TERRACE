@@ -1148,3 +1148,7 @@ Start in Gomel and deliver a home banner twice on different matchdays. Bring at 
 ### Try a first shift
 
 Open Brest, Minsk, Novopolotsk or the founded Berlin reading room. Choose the corresponding opening in Personal career and open Group and people. Meet the proposed partner, save, and advance a day. Compare a solo shift and a joint shift on separate copies. Check health, hours, the private receipt, and the original attendance decision.
+
+### Try the Berlin invitation
+
+Finish all three letters. In Novopolotsk open the roll and book a programme exchange. Compare the same meeting with and without a shortfall grant. Switch to Berlin and accept or decline. Reload on the printed meeting date. Check both ledgers, the visit report and the original letters. A football stamp must never be issued for the visit.

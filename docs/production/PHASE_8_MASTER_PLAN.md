@@ -1031,3 +1031,5 @@ V341 · 542, 544, 550. Calendar and source scope are visible at the stand. Compa
 V342 · 552–554, 562. Keep the original declarations and personal testimony alongside evidence of later collective activity.
 
 V343 · 560. Keep ordinary roles and service qualifications alongside personal work during boycotts. A paid workshop or a private contact cannot change the whole group's decision.
+
+V344 · 556, 586. Maintain independent hospitality, travel, affiliation and dues. Verify annual archive visits before broadening 589.

@@ -330,3 +330,4 @@ One fictional pilot has a fully signed cultural and civic print comparison. Othe
 - V341 · Member availability can change before delivery. Forecasts are conditional and saved outcomes remain authoritative. Hardware verification remains Intel only.
 - V342 · Fictional histories require no private inference. Verify external historical statements for release. Berlin exchange travel remains open under 556.
 - V343 · The first-month partnership is optional. Overseas careers depend on actual founding. No retrospective contact grant. International meeting participation tracked separately in 556.
+- V344 · Real-world travel and permissions are outside the fictional travel check. Complete the other joint event categories under 589.

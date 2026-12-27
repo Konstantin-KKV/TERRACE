@@ -1189,3 +1189,7 @@ The registers have 169 implemented (104 scoped passes and 65 to recheck), 558 pa
 ## Through 3cd701c6
 
 513 implemented (493 scoped passes and 20 to recheck), 276 partial and one blocked. Next connect real event participation after the third letter. Last complete restore f3c541ff.
+
+## Through b8b25967
+
+515 implemented (495 scoped passes and 20 to recheck), 274 partial and one blocked. Last complete restore f3c541ff. Next verify a fresh checkpoint, access policy duration and effects on prepaid plans.

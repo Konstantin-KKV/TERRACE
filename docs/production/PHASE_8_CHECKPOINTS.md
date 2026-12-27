@@ -436,3 +436,4 @@ This history records exact implementation revisions in subsequent evidence commi
 | 32d654f1 | [Regional reading and return](../qa/PHASE_8_STAND_READING.md) | 425 + 12, ten council routes, six final booking repeats, two compact gallery runs |
 | 2e3a1465 | [Stand origins](../qa/PHASE_8_STAND_ORIGINS.md) | 425 + 45, 10 bilingual native runs |
 | 3cd701c6 | [First shifts](../qa/PHASE_8_STAND_STARTS.md) | 425 + 61, eight final native passes |
+| b8b25967 | [Reading visit](../qa/PHASE_8_READING_VISIT.md) | 425 + 69, five outcomes, four exact-day native passes |
