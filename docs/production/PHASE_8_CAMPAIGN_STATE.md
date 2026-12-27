@@ -865,3 +865,7 @@ The registers have 169 implemented (104 scoped passes and 65 to recheck), 558 pa
 ## Through 23f6c4f
 
 384 implemented (357 scoped passes and 27 to recheck), 405 partial and one blocked. Next connect optional personal particulars to career creation.
+
+## Through b02f706
+
+385 implemented (358 scoped passes and 27 to recheck), 404 partial and one blocked. Next audit earned recognition sources without changing its economy.

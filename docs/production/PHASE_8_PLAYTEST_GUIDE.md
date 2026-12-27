@@ -824,3 +824,7 @@ Choose a portrait in Profile. When the character already has a device-specific s
 ### Read or correct an earlier home
 
 In Profile → In my own words expand Before the career. Country of origin is optional. Add homes from oldest to newest, leaving unknown years blank between ranges. Record the description. Check Visibility and then My path → Biography. The actual address and private earlier homes should remain distinct.
+
+### Start with your own particulars
+
+Choose a supporter and open Personal details and first goal. Leave the form closed for the classic start. A public signature requires a nickname. Preview a work arrangement and a portrait, then start. Confirm the chosen goal, private name and signature in My path. Correct a private name later under Profile → In my own words → Before the career.
