@@ -16,11 +16,31 @@ public sealed record PrintResidency(OrganizationId Host,InternationalProgramId E
     public static bool IsRecord(string type)=>type is Began or Stayed or Left;
     public DateOnly ReviewOn()=>Arrival.AddDays(Days);
 
+    // A legal crossing under a permit can be credited during the first
+    // fortnight of the next fee-free agreement. A missed window cannot
+    // recur on every anniversary. The original lodging rules still apply.
+    public const int ReopeningDays=14;
+
+    public static DateOnly? ReopenedUntil(WorldState w,InternationalProgram p,CoastAgreement paper)
+    {
+        if(p.Kind!=InternationalProgramKind.VisitAbroad || p.PartnerId!=Assembly ||
+            p.Outcome is not {Participants.Count:>=2} stop ||
+            paper is not {Entry:VisitorRule.Facilitated,ClubAccord:true,CompletedExchanges:>0,Previous:{} prior} ||
+            paper.Issued<=stop.On || paper.Effective.DayNumber-stop.On.DayNumber<=60 ||
+            w.CoastOn(stop.On,stop.On) is not {Entry:VisitorRule.Permit,ClubAccord:true} before ||
+            prior!=before.Record || paper.Effective.DayNumber>DateOnly.MaxValue.DayNumber-(ReopeningDays-1))
+            return null;
+        return paper.Effective.AddDays(ReopeningDays-1);
+    }
+
+    public bool Delayed(WorldState w)=>w.InternationalPrograms.FirstOrDefault(p=>p.Id==Exchange)?.Outcome is {} visit &&
+        Arrival.DayNumber-visit.On.DayNumber>60;
+
     public static bool Route(WorldState w,OrganizationId host,DateOnly on,InternationalProgram p)
     {
         if (p.OrganizerId!=host || p.PartnerId!=Assembly || p.Kind!=InternationalProgramKind.VisitAbroad ||
             p.Cost<=0 || p.Outcome is not {Participants.Count:>=2} stop ||
-            on.DayNumber-stop.On.DayNumber is <7 or >60 || DateOnly.MaxValue.DayNumber-on.DayNumber<Days ||
+            on.DayNumber-stop.On.DayNumber<7 || DateOnly.MaxValue.DayNumber-on.DayNumber<Days ||
             !w.Organizations.TryGetValue(host,out var local) || local.ClubId!=DepotPlacement.Club ||
             !w.Cities.TryGetValue(DepotPlacement.Destination,out var capital) ||
             (local.Locality??w.Clubs[local.ClubId].City)!=capital.Name ||
@@ -30,7 +50,8 @@ public sealed record PrintResidency(OrganizationId Host,InternationalProgramId E
             artist.Provenance!=DataProvenance.Fictional || !artist.Skills.Contains(CharacterSkill.CulturalWork) ||
             artist.Age(on) is <18 or >=65 ||
             w.CoastOn(on,on) is not { ClubAccord:true, Entry:VisitorRule.Facilitated } paper ||
-            paper.Origin!=capital.CountryId || paper.Partner!=port.CountryId) return false;
+            paper.Origin!=capital.CountryId || paper.Partner!=port.CountryId ||
+            (on.DayNumber-stop.On.DayNumber>60 && !(ReopenedUntil(w,p,paper)>=on))) return false;
         return w.MatchdayPlans.Any(m=>m.FixtureId==p.FixtureId && m.OrganizationId==host && m.Cost>0 &&
             m.Cancellation==null && m.Outcome is { } result && result.ResolvedOn==stop.On &&
             result.Attendees.SequenceEqual(stop.Participants));

@@ -10,7 +10,7 @@ public sealed partial class JsonCampaignStore
         var payments=world.Transactions.Where(t=>t.Category==PrintResidency.Account).ToArray();
         if (snapshot.PrintStay is not { } stay)
         {
-            if (snapshot.FormatVersion==PrintStayVersion || papers.Length>0 || payments.Length>0)
+            if (snapshot.FormatVersion is PrintStayVersion or ReopenedTableVersion || papers.Length>0 || payments.Length>0)
                 throw new InvalidDataException("A housing agreement is missing.");
             return;
         }
@@ -18,6 +18,7 @@ public sealed partial class JsonCampaignStore
         if (snapshot.FormatVersion<PrintStayVersion || stay.Arrival>world.CurrentDate ||
             world.InternationalPrograms.FirstOrDefault(e=>e.Id==stay.Exchange) is not { } project ||
             !PrintResidency.Route(world,stay.Host,stay.Arrival,project) || project.Outcome!.HistoryId!=stay.Crossing ||
+            (stay.Delayed(world) ? snapshot.FormatVersion<ReopenedTableVersion : snapshot.FormatVersion==ReopenedTableVersion) ||
             world.CoastOn(stay.Arrival,stay.Arrival)?.Record!=stay.Accord ||
             papers.Length is <1 or >2 || payments is not [var transfer] || transfer.Id!=stay.Charge ||
             transfer.Id==Guid.Empty || index.Transactions[transfer.Id].Count()!=1 || transfer.Date!=stay.Arrival ||

@@ -78,6 +78,16 @@ public partial class MainScene
         Rule(desk,Ink,2);
         BoldLabel(desk,BiographyText("SUPPORTER CONTACTS","КОНТАКТЫ БОЛЕЛЬЩИКОВ"),17,Burgundy);
         var owner = GetSelectedOrganization().Id;
+        if(report.Previous is {} prior && _world.CoastAgreements.SingleOrDefault(r=>r.Record==prior) is {} previous)
+        {
+            var start=MatchDate(previous.Issued);
+            var visits=report.CompletedExchanges;
+            var count=OverviewLabel(desk,BiographyText(
+                $"Both countries since {start} · {visits} club exchanges with attendance. Visits support renewal. Entry terms are decided separately.",
+                $"Обе страны с {start} · состоялось клубных обменов с участниками — {visits}. Встречи влияют на продление договора. Въезд решают отдельно."),17,Ink);
+            count.Name="coast-count";
+            count.SetMeta("visits",visits);
+        }
         var attended = _simulator.InternationalProgramsOf(owner).Where(p => p.OrganizerId == owner &&
             p.Kind != InternationalProgramKind.NationalMatch && p.Outcome is { Participants.Count: >0 } trip &&
             trip.On < report.Issued).ToArray();
@@ -119,6 +129,26 @@ public partial class MainScene
         return result+"\n"+BiographyText("Joint evenings","Совместные вечера")+$"   {dates.Length} / 2   "+string.Join(" · ",dates);
     }
 
+    private void ReopenedTable(PrintResidency invitation)
+    {
+        if(!invitation.Delayed(_world)) return;
+        var trip=_world.InternationalPrograms.Single(p=>p.Id==invitation.Exchange);
+        var paper=_world.CoastAgreements.Single(c=>c.Record==invitation.Accord);
+        var visit=MatchDate(trip.Outcome.On);
+        var from=MatchDate(paper.Effective);
+        var end=MatchDate(PrintResidency.ReopenedUntil(_world,trip,paper).Value);
+        var words=_world.PrintStay==null
+            ? BiographyText($"The {visit} trip now counts. No visitor fee from {from}. Accept by {end}.",
+                $"Засчитали поездку {visit}. С {from} въезд без сбора. Принять приглашение можно по {end}.")
+            : BiographyText($"The visit on {visit} qualified when fees ended on {from}.",
+                $"Поездка {visit} дала право на приглашение после отмены сбора {from}.");
+        OverviewLabel(_exchangeLead,words,18,Burgundy).Name="guest-reopened";
+        var links=new HFlowContainer();
+        _exchangeLead.AddChild(links);
+        RoomLink(links,BiographyText("Attendance","Итоги выезда"),()=>OpenArchiveRecord(invitation.Crossing)).Name="guest-trip";
+        RoomLink(links,BiographyText("New terms","Новые условия"),()=>OpenArchiveRecord(invitation.Accord)).Name="guest-accord";
+    }
+
     private void PrintTableInvitation(Organization owner)
     {
         var agreed=_world.PrintStay;
@@ -137,6 +167,7 @@ public partial class MainScene
                 return;
             }
             BoldLabel(_exchangeLead,PrintStayTitle(PrintResidency.Began),20,Burgundy).Name="guest-grant";
+            ReopenedTable(offer);
             var artist=CharacterName(PrintResidency.Guest);
             OverviewLabel(_exchangeLead,BiographyText(
                 $"{artist} offers to work in Moscow. Six weeks of lodging cost 90. Two local evenings cost 35 each. Hold them at least a week apart with someone from your trip. Without both, the guest goes home. No refund.",
@@ -154,6 +185,7 @@ public partial class MainScene
         if (agreed.Host!=owner.Id) return;
         var kind=agreed.Decision==null ? PrintResidency.Began : agreed.Settled ? PrintResidency.Stayed : PrintResidency.Left;
         BoldLabel(_exchangeLead,PrintStayTitle(kind),20,Burgundy).Name="guest-grant";
+        ReopenedTable(agreed);
         OverviewLabel(_exchangeLead,PrintStayNote(kind),18,Ink).Name="guest-outcome";
         var joined=agreed.Work(_world);
         if (agreed.Decision==null)
