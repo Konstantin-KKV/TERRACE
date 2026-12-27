@@ -142,6 +142,7 @@ public sealed partial class CampaignSimulator
         if (fixture.Kind == FootballFixtureKind.NationalFriendly || VenueOf(organization, fixture) != MatchdayVenue.Home) return Array.Empty<ChoreographyPreview>();
 
         var roster = FixtureRoster(organization, fixture).Count;
+        var places = YardAllocation.For(_world,fixture)?.Places ?? int.MaxValue;
         var partners = ChoreographyPartnerCandidates(organizationId, fixtureId);
         var previews = new List<ChoreographyPreview>();
         // The two presets first, exactly as before, then the latest revision of each of the organization's own usable designs.
@@ -160,7 +161,7 @@ public sealed partial class CampaignSimulator
             int sideHands = committed is { Cancellation: null, Outcome: null, SecondSector: { } side } &&
                 committed.LayoutId == layout.Id ? ExtraCopies(roster, committed.MinimumParticipants,
                     side.HandsPerCopy, side.Assignment.Copies) * side.HandsPerCopy : 0;
-            var (own, _) = SectorPlaces(layout.Design, roster - sideHands, 0);
+            var (own, _) = SectorPlaces(layout.Design, roster - sideHands, 0, places);
             previews.Add(new ChoreographyPreview(layout, null, layout.SoloCost, 0m, own, 0,
                 ChoreographyCatalog.ResultFor(own, layout.MinimumParticipants), organization.Cash - layout.SoloCost,
                 ChoreographyUnavailableReason(organization, fixture, layout, null))
@@ -169,7 +170,7 @@ public sealed partial class CampaignSimulator
             });
             foreach (var partner in partners)
             {
-                var (organizerSeats, partnerSeats) = SectorPlaces(layout.Design, roster, FixtureRoster(partner, fixture).Count);
+                var (organizerSeats, partnerSeats) = SectorPlaces(layout.Design, roster, FixtureRoster(partner, fixture).Count, places);
                 var participants = organizerSeats + partnerSeats;
                 previews.Add(new ChoreographyPreview(layout, partner.Id, layout.JointOrganizerCost, layout.JointPartnerCost, organizerSeats, partnerSeats,
                     ChoreographyCatalog.ResultFor(participants, layout.MinimumParticipants), organization.Cash - layout.JointOrganizerCost,
@@ -184,12 +185,12 @@ public sealed partial class CampaignSimulator
     }
 
     /// <summary>Reserves one seat for an available partner before filling a designed sector with organizer priority.</summary>
-    private static (int OrganizerSeats, int PartnerSeats) SectorPlaces(ChoreographyDesignTerms? design, int roster, int partnerRoster)
+    private static (int OrganizerSeats, int PartnerSeats) SectorPlaces(ChoreographyDesignTerms? design, int roster, int partnerRoster, int places)
     {
-        if (design is null) return (roster, partnerRoster);
-        var reserved = partnerRoster > 0 ? 1 : 0;
-        var organizerSeats = Math.Min(roster, design.Capacity - reserved);
-        return (organizerSeats, Math.Min(partnerRoster, design.Capacity - organizerSeats));
+        var capacity = Math.Min(design?.Capacity ?? int.MaxValue, places);
+        var reserved = partnerRoster > 0 && capacity > 1 ? 1 : 0;
+        var organizerSeats = Math.Min(roster, capacity - reserved);
+        return (organizerSeats, Math.Min(partnerRoster, capacity - organizerSeats));
     }
 
     /// <summary>
@@ -360,6 +361,13 @@ public sealed partial class CampaignSimulator
                 return $"{partner.Name} already declined this exact proposal today. Change the layout or ask again another day.";
         }
 
+        if (YardAllocation.For(_world,fixture) is {} yard)
+        {
+            var revision = layout.Design is {} print ? GetRevision(GetStandDesign(print.DesignId),print.Revision) : null;
+            if (yard.Refusal(revision,layout.MinimumParticipants) is {} refusal) return refusal;
+            if (_world.Choreographies.Any(c => c.FixtureId == fixture.Id && c.Cancellation == null))
+                return YardAllocation.Section;
+        }
         if (layout.Design is { } source &&
             MotifLimit(organization.Id,fixture,GetRevision(GetStandDesign(source.DesignId),source.Revision),
                 source.PreparationDays) is { } review) return review;
@@ -447,17 +455,19 @@ public sealed partial class CampaignSimulator
             MatchdayPlanFor(group.Id, fixture.Id)?.Outcome?.Attendees ?? FixtureRoster(group, fixture);
 
         var counted = new HashSet<CharacterId>();
+        var yard = YardAllocation.For(_world,fixture);
         foreach (var (choreography, index) in pending)
         {
             var organizer = GetOrganization(choreography.OrganizationId);
             var partner = choreography.Partner is { } terms ? GetOrganization(terms.OrganizationId) : null;
-            var organizerRoster = Present(organizer).Where(id => !counted.Contains(id)).ToArray();
+            var places = yard == null ? int.MaxValue : Math.Max(0,yard.Places-counted.Count);
+            var organizerRoster = Present(organizer).Where(id => !counted.Contains(id)).Take(places).ToArray();
             var partnerRoster = partner is null ? Array.Empty<CharacterId>()
                 : Present(partner).Where(id => !counted.Contains(id) && !organizerRoster.Contains(id)).ToArray();
             int extra = choreography.SecondSector is { } side && side.ReadyOn <= fixture.Date
                 ? ExtraCopies(organizerRoster.Length, choreography.MinimumParticipants, side.HandsPerCopy,
                     side.Assignment.Copies) * side.HandsPerCopy : 0;
-            var (organizerSeats, partnerSeats) = SectorPlaces(choreography.Design, organizerRoster.Length - extra, partnerRoster.Length);
+            var (organizerSeats, partnerSeats) = SectorPlaces(choreography.Design, organizerRoster.Length - extra, partnerRoster.Length, places-extra);
             var own = organizerRoster.Take(organizerSeats).ToArray();
             var additional = extra == 0 ? [] : organizerRoster.Skip(organizerSeats).Take(extra).ToArray();
             counted.UnionWith(additional);

@@ -141,6 +141,17 @@ public partial class MainScene
             _homeOrderRoster.Text += BiographyText($" Workshop estimate for the saved drawing: {design.EstimatedQuality}/100.",
                 $" Оценка эскиза в мастерской: {design.EstimatedQuality}/100.");
 
+        if (YardAllocation.For(_world,fixture) is {} yard)
+        {
+            var terms = BiographyText($"Harbour Cup · Mill Yard · {yard.Places} places · one block",
+                $"Кубок гавани · Mill Yard · мест {yard.Places} · один сектор");
+            var restriction = selected.UnavailableReason is YardAllocation.Crew or YardAllocation.Material or YardAllocation.Section
+                ? MotifReason(selected.UnavailableReason)
+                : BiographyText("Paper, card or light cloth.","Бумага, картон или лёгкая ткань.");
+            _homeOrderRoster.Text = terms + "\n" + restriction + "\n" + _homeOrderRoster.Text;
+            _homeOrderRoster.SetMeta("yard",yard.Source.Value.ToString("N"));
+        }
+        else if (_homeOrderRoster.HasMeta("yard")) _homeOrderRoster.RemoveMeta("yard");
         RefreshHearing(org,fixture,selected);
         _homeOrderDefer.Text = BiographyText($"Leave {Money(org.Cash)} in the treasury", $"Оставить в кассе {Money(org.Cash)}");
         _homeOrderDefer.TooltipText = BiographyText("Return to the fixture without booking.", "Вернуться к матчу без заказа.");

@@ -159,6 +159,8 @@ public sealed partial class CampaignSimulator
         var plan = MatchdayPlanFor(organizationId, fixtureId);
         var limited = WithGuestLimit(plan);
         var projected = AssignAwaySeats(organization, fixture, limited, FixtureRoster(organization, fixture), limited == plan, out _, out _);
+        if (fixture.HomeClubId == organization.ClubId && YardAllocation.For(_world,fixture) is {} yard)
+            return projected.Take(yard.Places).ToArray();
         return plan != null && _world.GuestSectors.ContainsKey(fixture.Id) && plan.Venue == MatchdayVenue.Away
             ? projected.Take(limited!.Capacity!.Value).ToArray() : projected;
     }

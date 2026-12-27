@@ -487,13 +487,18 @@ public partial class MainScene
             var days = fixture.Date.DayNumber - _world.CurrentDate.DayNumber;
             var valid = _draftLayers.Count > 0 && quote.IsValid;
             var slack = days - quote.PreparationDays;
+            var restriction = valid && YardAllocation.For(_world,fixture) is {} yard && DesignSector() is {} sector &&
+                _simulator.ChoreographyFor(organization.Id,fixture.Id)==null
+                    ? yard.Refusal(_draftLayers,sector.Rows,sector.Columns,quote.MinimumParticipants) : null;
             _prepWindow.Text = BiographyText("Home match · ", "Дома · ") + MatchDate(fixture.Date);
-            _prepWindow.Text += !valid ? BiographyText($" · {PreparationTime(days)} left", $" · до матча {days} дн.")
+            _prepWindow.Text += restriction != null ? "\n"+BiographyText("Mill Yard · revise before ordering", "Mill Yard · измените эскиз до заказа")
+                : !valid ? BiographyText($" · {PreparationTime(days)} left", $" · до матча {days} дн.")
                 : "\n" + BiographyText("Preparation · ", "Подготовка · ") + PreparationTime(quote.PreparationDays)
                     + (slack < 0 ? BiographyText($" · short by {-slack}", $" · не хватает {-slack}")
                         : BiographyText($" · spare {slack}", $" · запас {slack}"))
                     + "\n" + BiographyText("Start by ", "Начать до ") + MatchDate(fixture.Date.AddDays(-quote.PreparationDays));
-            _prepWindow.AddThemeColorOverride("font_color", !valid ? TerraceDesign.Text :
+            _prepWindow.AddThemeColorOverride("font_color", restriction != null ? TerraceDesign.StatusInk(TerraceDesign.Signal.Error)
+                : !valid ? TerraceDesign.Text :
                 TerraceDesign.StatusInk(slack < 0 ? TerraceDesign.Signal.Error :
                     slack == 0 ? TerraceDesign.Signal.Warning : TerraceDesign.Signal.Pending));
         }

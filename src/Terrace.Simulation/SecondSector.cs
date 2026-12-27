@@ -2,7 +2,7 @@ using Terrace.Core;
 
 namespace Terrace.Simulation;
 
-public enum SectorLimit { None, NoOrder, AlreadyPaid, WrongSurface, Source, Outside, Capacity, TooLate, Funds, Motif }
+public enum SectorLimit { None, NoOrder, AlreadyPaid, WrongSurface, Source, Outside, Capacity, TooLate, Funds, Motif, Venue }
 
 public sealed record SectorQuote(SectorAssignment Assignment, SectorLimit Limit, DateOnly ReadyOn = default,
     decimal Cost = 0, int HandsPerCopy = 0, int MaterialCells = 0, int ExpectedCopies = 0,
@@ -22,6 +22,7 @@ public sealed partial class CampaignSimulator
             PrintMaterialsFor(owner, match) is not { Custody: PrintCustody.Reserved })
             return new(assignment, SectorLimit.NoOrder);
         if (order.SecondSector != null) return new(assignment, SectorLimit.AlreadyPaid);
+        if (YardAllocation.For(_world,GetFixture(match)) != null) return new(assignment,SectorLimit.Venue);
         if (StandSurface.Other(main.SectorId) is not { } target || target.Id != assignment.SectorId)
             return new(assignment, SectorLimit.WrongSurface);
         var source = _world.StandDesigns.FirstOrDefault(d => d.OwnerId == owner && d.Id == assignment.DesignId)

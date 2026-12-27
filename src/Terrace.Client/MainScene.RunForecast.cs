@@ -70,8 +70,18 @@ public partial class MainScene
                     missing == 1 ? "One holder short" : $"{missing} holders short", $"Не хватает рук · {missing}")
                 : slack == 0 ? BiographyText("Today", "Сегодня") : BiographyText($"Spare {slack} d", $"Запас {slack} дн."));
         bool risk = order == null && valid && (missing > 0 || slack < 0 || balance < 0);
+        if (order == null && selected >= 0 && YardAllocation.For(_world,fixture) is {} yard && DesignSector() is {} sector)
+        {
+            var refusal = valid ? yard.Refusal(_draftLayers,sector.Rows,sector.Columns,quote.MinimumParticipants) : null;
+            var cap = BiographyText($"Mill Yard · {yard.Places} places", $"Mill Yard · мест {yard.Places}");
+            _printDeadline.Text = cap + "\n" + (refusal == null ? _printDeadline.Text : MotifReason(refusal));
+            _printDeadline.SetMeta("yard_refusal",refusal!=null);
+            risk |= refusal != null;
+        }
+        else if (_printDeadline.HasMeta("yard_refusal")) _printDeadline.RemoveMeta("yard_refusal");
         _printDeadline.AddThemeColorOverride("font_color", risk ? new Color("ffa28b") : TerraceDesign.Text);
-        _printDeadline.TooltipText = _printDeadline.AccessibilityDescription = _draftSummary.TooltipText;
+        _printDeadline.TooltipText = _printDeadline.AccessibilityDescription =
+            (_printDeadline.HasMeta("yard_refusal") ? _printDeadline.Text+"\n" : "")+_draftSummary.TooltipText;
     }
 
     private void BuildRunStudy(Container job)
@@ -453,6 +463,9 @@ public partial class MainScene
             var pct = Math.Round(100*run.Extent);
             outcome.Text = T($"Lift {pct}% · Open {run.Full} · Partial {run.Partial} · Missing {run.Missing}",
                 $"Раскрытие {pct}% · Полностью {run.Full} · Частично {run.Partial} · Пропуски {run.Missing}");
+            var hold = paid || group.ClubId!=fixture.HomeClubId ? null :
+                YardAllocation.For(_world,fixture)?.Refusal(run.Layers,run.Rows,run.Columns,run.Minimum);
+            if (hold != null) outcome.Text = MotifReason(hold);
             grid.QueueRedraw();
             grid.AccessibilityName = stage.AccessibilityName = outcome.Text;
             var price = paid ? T("Paid","Оплачено") : T("Cost","Смета");
@@ -460,6 +473,8 @@ public partial class MainScene
                 $"Держатели {run.Hands} / {run.Minimum}   ·   {price} {Money(run.Cost)}");
             details.Text = T($"Preparation {PreparationTime(run.PreparationDays)}\nExpected quality {run.ProjectedQuality}/100 · Full crew {run.Quality}/100",
                 $"Подготовка {PreparationTime(run.PreparationDays)}\nКачество по прогнозу {run.ProjectedQuality}/100 · Полный состав {run.Quality}/100");
+            if (hold != null) details.Text = T("Rehearsal only · change the drawing before ordering.",
+                "Только репетиция · перед заказом измените эскиз.");
             if (!run.Affordable) details.Text += "\n" + T("Insufficient funds.","Не хватает денег.");
             if (!run.InTime) details.Text += "\n" + T("Too late to prepare.","Не успеваем подготовить.");
             for (int i=0;i<lines.Length;i++)

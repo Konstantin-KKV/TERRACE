@@ -22,6 +22,9 @@ public partial class MainScene
 
     private string MotifReason(string reason)=>reason switch
     {
+        YardAllocation.Crew=>BiographyText(reason,"Для этого рисунка нужно больше людей, чем мест во временном секторе."),
+        YardAllocation.Material=>BiographyText(reason,"На Mill Yard разрешены бумага, картон и лёгкая ткань. Замените фольгу и тяжёлую ткань."),
+        YardAllocation.Section=>BiographyText(reason,"На Mill Yard группе выделили только один сектор."),
         StandCompact.Blocked=>MatchdayBookingReason(reason),
         CampaignSimulator.LocalMandate=>BiographyText(reason,"Группа больше не подписывает обращения. Сохраните новую версию без обращения."),
         CampaignSimulator.LocalVenue=>BiographyText(reason,"Эскиз с голосованием можно показать только на своём стадионе во внутреннем турнире."),
