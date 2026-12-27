@@ -853,3 +853,7 @@ The registers have 169 implemented (104 scoped passes and 65 to recheck), 558 pa
 ## Through 8978d6a
 
 381 implemented (354 scoped passes and 27 to recheck), 408 partial and one blocked. Continue the private chronology and cross-role identity checks.
+
+## Through 5fcbc6f
+
+382 implemented (355 scoped passes and 27 to recheck), 407 partial and one blocked. Next retain original portrait choices in a personal save.

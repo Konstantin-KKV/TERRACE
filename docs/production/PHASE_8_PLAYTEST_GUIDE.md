@@ -812,3 +812,7 @@ On two different days volunteer or collect programmes from two fixtures. In My p
 ### Choose what appears in the membership book
 
 Record two languages, complete a volunteer shift, open Profile → Visibility, then choose just one language and the volunteering field. Apply changes and save. Load, compare with My views, clear the two choices, apply and save again. Check both private languages and the original shift are still available after loading.
+
+### Read a biography in date order
+
+In My path open Biography, choose the year of a visit, then check the club, home and age alongside the ticket. Home and End take you to the first and last entries in that filter. Use Back to goals to return to the newest-first view. For the long pointer route add `--second-page` to `career_path_route.gd`.

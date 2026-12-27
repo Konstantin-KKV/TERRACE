@@ -352,3 +352,4 @@ This history records exact implementation revisions in subsequent evidence commi
 | ab56810 | [Travel and allegiance](../qa/PHASE_8_FAIR_MOBILITY.md) | 120 targeted tests, four native runs |
 | 8ccd046 | [Interest sessions](../qa/PHASE_8_INTERESTS.md) | 25 targeted tests, eight bilingual native routes |
 | 8978d6a | [Selective disclosure](../qa/PHASE_8_SHARING.md) | 152 focused cases and four native routes. Prior V258 career suite 916 passed |
+| 5fcbc6f | [Private biography](../qa/PHASE_8_PRIVATE_TIMELINE.md) | 50 + 7 test selections, ten native runs including 12- and 66-week histories |

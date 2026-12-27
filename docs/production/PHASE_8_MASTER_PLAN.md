@@ -863,3 +863,5 @@ V257b · The market reads the current affiliation and checks dated purchases aga
 V258 · P8-371–373 use private, evidenced introductions and voluntary follow-up goals. Continue with selective public disclosure and structured individual biographies.
 
 V259 · P8-379 selective, revocable profile choices. Keep public descriptions separate from the private biography.
+
+V260 · P8-374 now reconstructs the holder at the selected source. Continue appearance continuity and earlier residence evidence.
