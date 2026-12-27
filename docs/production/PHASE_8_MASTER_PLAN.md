@@ -1043,3 +1043,5 @@ V347 · P8-649 and 650. Preserve protest evidence and connect collective recover
 V348 · P8-655 and 658. A newly announced permit now changes the quote on the same day. Continue with grounded venue exceptions and separate eligibility decisions.
 
 V349 · P8-657. Restrict the single displaced cup stand according to venue and competition. Forecast and performance now use the same number of places.
+
+V350 · 651, 652, 656, 660. Follow elected representation through mandate, paid voluntary boycott, public evidence, future decision and reload.

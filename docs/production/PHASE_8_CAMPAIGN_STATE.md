@@ -1213,3 +1213,7 @@ The registers have 169 implemented (104 scoped passes and 65 to recheck), 558 pa
 ## Through 49cc56df
 
 533 implemented (513 scoped passes and 20 to recheck), 256 partial and one blocked. Next inspect official representation under different civic mandates. The c2051e8f recovery is running.
+
+## Through c8055a98
+
+537 implemented (517 scoped passes and 20 to recheck), 252 partial and one blocked. Next test whether a change of licence can strand a booked exchange. Verified clean recovery c2051e8f passed 2,511 tests.

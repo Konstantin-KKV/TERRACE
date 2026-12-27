@@ -1172,3 +1172,7 @@ Start a civic campaign with Partnership and seed 34. On 1 October 2026 open Worl
 ### Check a displaced home game
 
 In the Interrupted opening try Mill Yard with the town allocation and with a paid share. Open Northport's draft. Compare foil and light paper. A refused design can still be revised. In Matchday try flags with either one or two places, then check the recorded crew after the fixture.
+
+### Speak for a seated cooperative
+
+Open a consultation under a public mandate after a paid voluntary boycott. Inspect the mandate and seat. File once and follow all three dated links after reloading. Compare seed 189 with abstention on the same day. Check the different review years.
