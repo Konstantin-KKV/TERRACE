@@ -845,3 +845,7 @@ The registers have 169 implemented (104 scoped passes and 65 to recheck), 558 pa
 ## Through ab56810
 
 377 implemented (350 scoped passes and 27 to recheck), 412 partial and one blocked. P8-380 remains partial. Continue with voluntary personal interests and opportunities.
+
+## Through 8ccd046
+
+380 implemented (353 scoped passes and 27 to recheck), 409 partial and one blocked. Next inspect individual biography and privacy milestones.

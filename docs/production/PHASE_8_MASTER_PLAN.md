@@ -859,3 +859,5 @@ V255 · P8-352 now uses separate personal and group holdings with category filte
 V257 · P8-355 and P8-362 passed in the pilot. Preserve the dealer and auction paths. Carry private evidence into the next personal-career milestones.
 
 V257b · The market reads the current affiliation and checks dated purchases against their original side. Keep the remaining identity contexts open.
+
+V258 · P8-371–373 use private, evidenced introductions and voluntary follow-up goals. Continue with selective public disclosure and structured individual biographies.
