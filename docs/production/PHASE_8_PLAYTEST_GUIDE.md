@@ -1120,3 +1120,7 @@ Open Council → Branches. Compare a matched charter with a conflicting one, the
 ### Resolve a disputed grant
 
 In Council → Branches, host an open meeting after a contested separation. Propose a joint display, wait for the fixture and return the next day. Check both settlement choices. If the founding group hosted instead it can demand full restitution. Compare the receipt and remaining balance, then follow the meeting and the original objection after resuming.
+
+### Read the earlier citizenships
+
+Use the two dates from CitizenshipReferences. Visit Profile, then My path and the chronological view. Select the first private filing and unfold its details. Compare the earlier national mark with both the current one and the privately preferred historic motif. No edits are needed.

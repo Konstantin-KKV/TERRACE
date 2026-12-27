@@ -1017,3 +1017,5 @@ V334 · P8-512 personal route passed. The group route still needs its own verifi
 V335 · P8-512–514 local choice, stable identities, original objects and separate ledgers checked through native play. V334 covers the individual alternative.
 
 V336 · P8-179, 515 reconciliation alternative verified. The independent entities and objection history survive. Continue the existing registry and separate personal and official contexts.
+
+V337 · P8-522, 524–526, 529, 535 and 540. Multiple official references and voluntary dated entries verified together with the existing public, workshop, neutral and personal contexts.

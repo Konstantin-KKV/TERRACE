@@ -1161,3 +1161,7 @@ The registers have 169 implemented (104 scoped passes and 65 to recheck), 558 pa
 ## Through 0eb2b37e
 
 491 implemented (469 scoped passes and 22 to recheck), 298 partial and one blocked. Next audit remaining dated symbol uses from P8-522, 524–526 and 529. Latest verified clean recovery d5db9baa.
+
+## Through 6b2d5932
+
+498 implemented (476 scoped passes and 22 to recheck), 291 partial and one blocked. Next inspect source-level artwork review and commercial hold, without distribution. Last complete restore d5db9baa.
