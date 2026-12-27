@@ -163,6 +163,7 @@ public sealed partial class CampaignSimulator
             var captions=career.Keepsakes!.ToDictionary(k=>k.HistoryId,k=>k.Caption);
             foreach(var page in pages) yield return page.Entry(career,captions[page.Page]).Id;
         }
+        foreach(var parting in career.Farewells ?? []) yield return parting.Entry(career).Id;
         foreach(var talk in career.ContactRepairs ?? []) yield return talk.Entry(career).Id;
         foreach(var letter in career.LettersHome ?? [])
             foreach(var note in letter.Entries(career)) yield return note.Id;
@@ -354,6 +355,7 @@ public sealed partial class CampaignSimulator
         + (career.Duties?.Where(item => item.Day == day).Sum(item => item.Hours) ?? 0)
         + (career.Keepsakes?.Count(item => item.FiledOn == day) ?? 0)
         + (career.WitnessPages?.Any(w=>w.Day==day && w.Joint)==true?1:0)
+        + (career.Farewells?.Sum(r=>r.Day==day?r.Hours:0)??0)
         + (career.ContactRepairs?.Any(c=>c.Day==day)==true?ContactRepair.Hours:0)
         + (career.LettersHome?.Sum(l=>l.HoursOn(day)) ?? 0)
         + career.StudioHours(day)

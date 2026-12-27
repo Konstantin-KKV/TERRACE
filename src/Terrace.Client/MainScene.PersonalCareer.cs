@@ -742,6 +742,7 @@ public partial class MainScene
         BuildPersonalLetter(page,career);
         BuildWitnessPage(page,career);
         BuildWitnessFolio(page,career);
+        BuildLeavingContacts(page,career);
         if(career.LettersHome?.LastOrDefault() is { Missed:{ } whenMissed } recent &&
             today.DayNumber-whenMissed.DayNumber<=14 && !career.CanAnswer(today))
             BuildRepairOffer(page,recent.Request.Reader,"day");
@@ -2389,6 +2390,8 @@ public partial class MainScene
     /// <summary>What today's page already holds: activities, commitments, and a matchday trip that uses today's hours.</summary>
     private IEnumerable<(int Hours, string Text)> DayEntries(PersonalCareer career, DateOnly day)
     {
+        if(career.Farewells?.Find(f=>f.Day==day) is { } answer)
+            yield return (answer.Hours,LeavingTitle(answer));
         if(career.WitnessPages?.Find(w=>w.Day==day && w.Joint) is { } signed)
             yield return (1,PageTitle(true)+" · "+CharacterName(signed.Reader));
         if(career.ContactRepairs?.Find(c=>c.Day==day) is { } talk)

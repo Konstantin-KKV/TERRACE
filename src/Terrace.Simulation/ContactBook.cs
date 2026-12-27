@@ -45,6 +45,8 @@ public sealed partial class CampaignSimulator
                 notes.Add(new(e.Id,e.Date,Met:true));
             else if(exchanges.TryGetValue(e.Id,out var exchange))
                 notes.Add(new(e.Id,e.Date,Met:true,Worked:exchange.Introduction!=null));
+            else if(e.Type==LeavingContact.Evidence && e.RelatedEntityIds.ElementAt(1)==peer.Value)
+                notes.Add(new(e.Id,e.Date,Met:true,CreditedOwner:e.Description=="Workshop"));
             else if(e.Type is PromisedAccount.Evidence or ContactRepair.Evidence or WitnessPage.Evidence &&
                 e.RelatedEntityIds.ElementAtOrDefault(1)==peer.Value)
             {

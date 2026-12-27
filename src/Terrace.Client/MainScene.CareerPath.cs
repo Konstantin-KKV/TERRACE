@@ -82,7 +82,7 @@ public partial class MainScene
             else if(editions.TryGetValue(id,out var edition))
                 entries.Add(new(record,StoryKind.Matches,PageTitle(edition.Joint)+" · "+CharacterName(edition.Reader),
                     Keepsake:files[edition.Page],Witness:edition));
-            else if (record.Type==NationalFollowing.Evidence || PortLoyalty.Private(record.Type) || StubAuction.Private(record.Type) || record.Type is ProgrammeMove.Evidence or TicketGift.Given or ShirtSlip.Checked or ShirtSlip.Bought or ShirtTransfer.Evidence or SupporterTrust.PrivatePledge or SupporterTrust.PrivateRefund or ClubFollowing.Evidence or ClubConversation.Evidence or ClubOrigin.Evidence or ClubContinuity.Evidence or ReaderResponse.Evidence or HouseholdMove.Evidence)
+            else if (record.Type==LeavingContact.Evidence || record.Type==NationalFollowing.Evidence || PortLoyalty.Private(record.Type) || StubAuction.Private(record.Type) || record.Type is ProgrammeMove.Evidence or TicketGift.Given or ShirtSlip.Checked or ShirtSlip.Bought or ShirtTransfer.Evidence or SupporterTrust.PrivatePledge or SupporterTrust.PrivateRefund or ClubFollowing.Evidence or ClubConversation.Evidence or ClubOrigin.Evidence or ClubContinuity.Evidence or ReaderResponse.Evidence or HouseholdMove.Evidence)
                 entries.Add(new(record, StoryKind.Life, BiographyRecordText(record,career)));
             else if (tickets.TryGetValue(id,out var pass))
                 entries.Add(new(record, StoryKind.Matches, SectionHeading(pass,id), Hall: pass));
@@ -265,7 +265,7 @@ public partial class MainScene
             if(item.Commitment?.Counterpart is { } participant) return participant;
             if(item.Event?.Type == IntervalMeeting.Settlement && item.Trip?.Interval is { End.Result:IntervalResult.Met } talk)
                 return talk.Peer;
-            if(item.Event?.Type is PromisedAccount.Evidence or ContactRepair.Evidence)
+            if(item.Event?.Type is PromisedAccount.Evidence or ContactRepair.Evidence or LeavingContact.Evidence)
                 return new CharacterId(item.Event.RelatedEntityIds.ElementAt(1));
             return null;
         }
@@ -975,6 +975,18 @@ public partial class MainScene
             if (career.Trips.Find(t=>t.FixtureId==friendly.Id) is { } fare)
                 RoomLink(links,BiographyText("Personal ticket","Личный билет"),
                     ()=>OpenLifeSource(fare.BookedId,StoryKind.Matches)).Name="national-fare";
+        }
+        else if (entry.Event?.Type==LeavingContact.Evidence && career.Farewells?.Find(f=>f.Entry(career).Id==entry.Id) is { } leaving)
+        {
+            var detailText=leaving.ThankGroup ? BiographyText("The former group received the workshop acknowledgment. Your messages stayed private.",
+                "Прежняя группа получила благодарность за работу в мастерской. Переписка осталась личной.") :
+                BiographyText("You kept the conversation between the two of you.","О разговоре знаете только вы двое.");
+            OverviewLabel(note,detailText,18,Ink).Name="leaving-proof";
+            SeasonLink(links,OrganizationName(leaving.Former),"leaving-exit",()=>OpenLifeSource(leaving.Exit,StoryKind.Groups));
+            if(leaving.Declaration is { } declaration)
+                SeasonLink(links,BiographyText("Club change","Смена клуба"),"leaving-club",()=>OpenLifeSource(declaration));
+            if(leaving.ThankGroup && leaving.Service is { } work)
+                SeasonLink(links,BiographyText("Workshop shift","Смена в мастерской"),"leaving-shift",()=>OpenLifeSource(work,StoryKind.Groups));
         }
         else if (career.Port is { } port && (entry.Id==port.Memory || entry.Id==port.Change?.Record))
             PortDecisionStory(note,links,port,entry.Id);

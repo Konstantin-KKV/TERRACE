@@ -22,6 +22,7 @@ public sealed partial class CampaignSimulator
             var reader=q.Reader;
             if(c.WitnessPages?.Any(w=>w.Game==q.Game || w.Day==day)==true ||
                 c.Commitments.Any(a=>a.Counterpart==reader && a.On==day) ||
+                c.Farewells?.Any(r=>r.Peer==reader && r.Day==day)==true ||
                 c.ContactRepairs?.Any(r=>r.Reader==reader && r.Day==day)==true ||
                 _world.PassportStamps.Any(s=>s.CharacterId==reader && s.Date==day) ||
                 _world.CommunityEvents.Any(e=>e.Outcome is {Result:CommunityEventResult.Completed} o &&

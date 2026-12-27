@@ -602,6 +602,8 @@ public partial class MainScene
             return DutyText(duty,record.Type);
         if (record.Type==OfficePreference.Evidence && career.OfficeChoices?.Find(r=>r.Entry(career).Id==record.Id) is { } answer)
             return OfficeReplyCaption(answer);
+        if(record.Type==LeavingContact.Evidence && career.Farewells?.Find(f=>f.Entry(career).Id==record.Id) is { } farewell)
+            return LeavingTitle(farewell);
         if (record.Type==WitnessPage.Evidence)
             return PageTitle(record.Description=="Together")+" · "+CharacterName(new CharacterId(record.RelatedEntityIds.ElementAt(1)));
         if (record.Type==ContactRepair.Evidence)

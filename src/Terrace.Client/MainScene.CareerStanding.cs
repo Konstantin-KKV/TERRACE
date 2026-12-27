@@ -10,6 +10,58 @@ public partial class MainScene
     private string PageTitle(bool joint)=>joint?BiographyText("Two signatures","Две подписи"):
         BiographyText("Different takes","Разные взгляды");
 
+    private string LeavingTitle(LeavingContact entry) =>
+        (entry.ThankGroup?BiographyText("Workshop credit","Благодарность за смену"):
+            BiographyText("A private call","Личный звонок"))+"   /   "+CharacterName(entry.Peer);
+
+    private void BuildLeavingContacts(VBoxContainer page,PersonalCareer career)
+    {
+        if(career.Farewells?.FindLast(f=>f.Day==_world.CurrentDate) is { } sent)
+        {
+            RoomLink(page,LeavingTitle(sent),()=>OpenLifeSource(sent.Entry(career).Id)).Name="leaving-history";
+            return;
+        }
+        var offers=_simulator.FormerContacts();
+        if(offers.Count==0) return;
+        BoldLabel(page,OrganizationName(offers[0].Line.Former)+"   /   "+
+            BiographyText("After leaving","После выхода из группы"),19,Burgundy).Name="leaving-offer";
+        OverviewLabel(page,BiographyText("One optional reply by ","Можно ответить одному человеку до ")+LongDate(offers[0].Until),17,Ink);
+        var who=new OptionButton{Name="leaving-speaker",FitToLongestItem=false};
+        foreach(var choice in offers) who.AddItem(CharacterName(choice.Line.Peer));
+        if(offers.Count>1) page.AddChild(who);
+        else { who.Free(); BoldLabel(page,CharacterName(offers[0].Line.Peer),18,Ink); }
+        var line=OverviewLabel(page,string.Empty,17,Ink);
+        var current=offers[0];
+        void Reply(bool thanks)=>RunCareerAction(()=>LeavingTitle(_simulator.AnswerFormerContact(current,thanks)),"read-day");
+        var call=RoomLink(page,BiographyText("Call privately · 1 h","Позвонить лично · 1 ч"),()=>Reply(false));
+        call.Name="leaving-call";
+        var shift=RoomLink(page,BiographyText("Share the workshop credit with the former group · 2 h",
+            "Передать благодарность за смену прежней группе · 2 ч"),()=>Reply(true));
+        shift.Name="leaving-credit";
+        void Show(int index)
+        {
+            current=offers[index];
+            var held=current.Line.Declaration!=null;
+            line.Text=current.Stance switch
+            {
+                LeavingStance.KeepInTouch=>held?BiographyText("“We can still talk, whatever colours you wear.”",
+                    "«Созвонимся. За кого ты теперь болеешь, между нами ничего не меняет»."):
+                    BiographyText("“We can still call each other outside the group.”","«Группа отдельно, а созваниваться давай по-прежнему»."),
+                LeavingStance.NeedsRepair=>BiographyText("“I’m not ready to talk. Let’s leave the group out of this.”",
+                    "«Сейчас я говорить не хочу. И группу давай не будем вмешивать»."),
+                _=>current.Line.Service!=null && !held?BiographyText("“I can acknowledge your last workshop shift.”",
+                    "«Могу передать группе благодарность за твою последнюю смену»."):
+                    BiographyText("“Good luck. See you around.”","«Удачи. Может, ещё увидимся».")
+            };
+            call.Visible=current.Stance==LeavingStance.KeepInTouch;
+            shift.Visible=current.Stance!=LeavingStance.NeedsRepair && !held && current.Line.Service!=null;
+            call.Disabled=!current.Call;
+            shift.Disabled=!current.Thanks;
+        }
+        if(offers.Count>1) who.ItemSelected+=index=>Show((int)index);
+        Show(0);
+    }
+
     private string FolioTitle(WitnessFolio folio) => BiographyText("Two matches · edited by ","Два матча · редактор ")+CharacterName(folio.Editor);
 
     private void BuildWitnessFolio(VBoxContainer page,PersonalCareer career)

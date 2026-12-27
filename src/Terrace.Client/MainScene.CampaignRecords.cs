@@ -1026,6 +1026,7 @@ public partial class MainScene
         StandHandover.Taught => BiographyText("Apprentice lesson", "Занятие с наставником"),
         DepotPlacement.Outward => BiographyText("Temporary move","Временный переезд"),
         DepotPlacement.Homeward => BiographyText("Back at the depot","Возвращение в депо"),
+        LeavingContact.Thanks => BiographyText("Workshop farewell","Благодарность за смену"),
         PracticeConversation.Evidence => BiographyText("First shift review","Разбор первой смены"),
         IndependentRole.Chosen => BiographyText("Apprentice choice","Выбор ученика"),
         IndependentRole.Earned => BiographyText("Independent practice","Своя практика"),
@@ -1269,6 +1270,14 @@ public partial class MainScene
             return GuestPrintNote(exhibit,entry.Type);
         if (PrintResidency.IsRecord(entry.Type)) return PrintStayNote(entry.Type);
         if (DepotPlacement.IsRecord(entry.Type)) return PlacementText(entry.Type);
+        if(entry.Type==LeavingContact.Thanks)
+        {
+            var groupCredit=_world.History.FirstOrDefault(e=>e.Id==entry.Id);
+            if(groupCredit?.RestrictedTo is not {Count:1} || groupCredit.RestrictedTo.Single()!=GetSelectedOrganization().Id) return string.Empty;
+            return CharacterName(new CharacterId(groupCredit.RelatedEntityIds.ElementAt(1)))+
+                BiographyText(" acknowledged the workshop shift by "," · благодарность за смену в мастерской · ")+
+                CharacterName(new CharacterId(groupCredit.RelatedEntityIds.First()));
+        }
         if (entry.Type==PracticeConversation.Evidence)
         {
             var reply=_world.History.FirstOrDefault(e=>e.Id==entry.Id);
