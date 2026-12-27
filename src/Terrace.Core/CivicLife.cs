@@ -8,7 +8,17 @@ public enum PublicPriority { Consultation, Administration, Oversight, Interim }
 
 // These dimensions and the opening cabinet are scenario draws, never inferred
 // from real political systems, nationality or a character's stated beliefs.
-public sealed record CivicCharter(AccessClimate Pace,int Continuity,int Reform,int Volatility,int Participation);
+// Preset retains the original draws and serialization. A reform review can
+// move in either direction. Frequency never chooses which option wins.
+public enum CivicRate { Preset, Low, Standard, High }
+public sealed record CivicCharter(AccessClimate Pace,int Continuity,int Reform,int Volatility,int Participation)
+{
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public CivicRate Reviews { get; init; }
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public CivicRate Swings { get; init; }
+    public bool Custom()=>Reviews!=CivicRate.Preset || Swings!=CivicRate.Preset;
+}
 public sealed record PublicSignals(int DisruptedDays,int Meetings,int Understaffed,int Culture,int Admissions,int Unserved);
 public sealed record PublicMood(int Trust,int Culture,int Voice);
 
@@ -33,12 +43,17 @@ public sealed record NationalInstitutionalProfile(CountryId Country,DateOnly On,
         return new(new Guid(SHA256.HashData(Encoding.UTF8.GetBytes(key)).AsSpan(0,16)));
     }
 
-    public static NationalInstitutionalProfile Opening(CountryId country,DateOnly on,int seed,AccessClimate pace)
+    public static NationalInstitutionalProfile Opening(CountryId country,DateOnly on,int seed,AccessClimate pace,
+        CivicRate reviews=CivicRate.Preset,CivicRate swings=CivicRate.Preset)
     {
+        if (!Enum.IsDefined(reviews)) throw new ArgumentOutOfRangeException(nameof(reviews));
+        if (!Enum.IsDefined(swings)) throw new ArgumentOutOfRangeException(nameof(swings));
         if (!Enum.IsDefined(pace)) throw new ArgumentOutOfRangeException(nameof(pace));
         int Draw(int key,int count) => AccessReview.Draw(seed,country,on,8600+key,count);
         int rate = pace switch { AccessClimate.Volatile => 18, AccessClimate.Deliberate => -18, _ => 0 };
-        var charter = new CivicCharter(pace,32+Draw(1,46)-rate,25+Draw(2,51),24+Draw(3,43)+rate,23+Draw(4,55));
+        int variability=swings switch { CivicRate.Preset=>rate, CivicRate.Low=>-18, CivicRate.High=>18, _=>0 };
+        var charter = new CivicCharter(pace,32+Draw(1,46)-rate,25+Draw(2,51),24+Draw(3,43)+variability,23+Draw(4,55))
+            {Reviews=reviews,Swings=swings};
         return new(country,on,Key(country,on,seed),null,charter,1,on,Math.Clamp(charter.Continuity+Draw(5,25)-12,10,95),
             charter.Participation,new(36+Draw(6,29),36+Draw(7,29),36+Draw(8,29)),new(0,0,0,0,0,0),PublicChange.Opening);
     }
@@ -68,7 +83,11 @@ public sealed record NationalInstitutionalProfile(CountryId Country,DateOnly On,
         bool caretaker = Change != PublicChange.Caretaker && challenged && Draw(6,100)<Charter.Volatility;
         bool replace = Change == PublicChange.Caretaker ? Draw(7,100)<Math.Clamp(85-stability/2,30,85) :
             challenged && !caretaker && years>=1;
-        bool pursue = replace || Draw(8,100)<15+Charter.Volatility/3+Math.Abs(voice-50)/2;
+        int frequency=Charter.Reviews switch
+        {
+            CivicRate.Low=>10, CivicRate.Standard=>30, CivicRate.High=>55, _=>15+Charter.Volatility/3
+        };
+        bool pursue = replace || Draw(8,100)<frequency+Math.Abs(voice-50)/2;
         // An interim cabinet has no new mandate. A replacement can keep a
         // predecessor's priority. Movement is incremental and can reverse.
         int change = caretaker || !pursue ? 0 : (Draw(9,100)<direction ? 1 : -1)*(3+Draw(10,replace ? 17 : 8));

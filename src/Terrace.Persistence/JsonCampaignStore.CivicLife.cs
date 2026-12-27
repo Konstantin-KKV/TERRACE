@@ -11,7 +11,7 @@ public sealed partial class JsonCampaignStore
         var papers = world.History.Where(h => h.Type == NationalInstitutionalProfile.Source).ToArray();
         if (snapshot.CivicLife is not { } series)
         {
-            if (papers.Length != 0 || snapshot.FormatVersion == CivicLifeVersion)
+            if (papers.Length != 0 || snapshot.FormatVersion is CivicLifeVersion or CivicRatesVersion)
                 throw new InvalidDataException("The national review register is missing.");
             return;
         }
@@ -19,6 +19,8 @@ public sealed partial class JsonCampaignStore
         var countries = world.Countries.Keys.OrderBy(id => id.Value).ToArray();
         if (snapshot.FormatVersion < CivicLifeVersion || series.Count == 0 || papers.Length != series.Count ||
             series[0]?.Charter is not { } charter || !Enum.IsDefined(charter.Pace) || countries.Length != 2 ||
+            !Enum.IsDefined(charter.Reviews) || !Enum.IsDefined(charter.Swings) ||
+            (charter.Custom() ? snapshot.FormatVersion<CivicRatesVersion : snapshot.FormatVersion==CivicRatesVersion) ||
             !world.History.Any(h => h.Type == "CampaignStarted" && h.Date == opening))
             throw new InvalidDataException("These national profiles do not belong to this scenario.");
 
@@ -34,7 +36,7 @@ public sealed partial class JsonCampaignStore
                         { Culture: < 0 } or { Admissions: < 0 } or { Unserved: < 0 })
                     throw new InvalidDataException("A national review is incomplete, repeated or out of sequence.");
                 var previous = world.CivicOn(country,on);
-                var expected = previous == null ? NationalInstitutionalProfile.Opening(country,on,world.RandomSeed,charter.Pace)
+                var expected = previous == null ? NationalInstitutionalProfile.Opening(country,on,world.RandomSeed,charter.Pace,charter.Reviews,charter.Swings)
                     : previous.Review(world.RandomSeed,on,row.Signals);
                 var paper = papers[offset++];
                 var note = expected.Announcement();

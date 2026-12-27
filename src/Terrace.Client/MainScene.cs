@@ -109,6 +109,7 @@ public partial class MainScene : Control
     private CampaignFormat _launchFormat;
     private AccessClimate _launchCivicPace;
     private CoastStart _launchCoasts;
+    private CivicRate _launchReforms,_launchSwings;
     private OrganizationId? _launchGroup;
     private int _saveSlot = 1;
     private bool _confirmBeforeReplacingSave;
@@ -124,7 +125,8 @@ public partial class MainScene : Control
     };
 
     internal void ConfigureLaunch(int? seed, bool resume, bool russian, CampaignFormat format, int saveSlot = 1,
-        OrganizationId? group = null,AccessClimate civicPace = AccessClimate.Standard, CoastStart coasts = CoastStart.None)
+        OrganizationId? group = null,AccessClimate civicPace = AccessClimate.Standard, CoastStart coasts = CoastStart.None,
+        CivicRate reviews=CivicRate.Preset,CivicRate swings=CivicRate.Preset)
     {
         _launchSeed = seed;
         _launchRussian = russian;
@@ -132,6 +134,8 @@ public partial class MainScene : Control
         _launchFormat = format;
         _launchCivicPace = civicPace;
         _launchCoasts = coasts;
+        _launchReforms=reviews;
+        _launchSwings=swings;
         _launchGroup = group;
         _saveSlot = Math.Clamp(saveSlot, 1, SaveSlotCount);
     }
@@ -159,7 +163,7 @@ public partial class MainScene : Control
         var seed = _launchSeed ?? CampaignFactory.PilotRandomSeed;
         _world = _sandboxStart ?? _launchFormat switch
         {
-            CampaignFormat.CivicPilot => CivicPilot.Create(seed,_launchCivicPace,_launchCoasts),
+            CampaignFormat.CivicPilot => CivicPilot.Create(seed,_launchCivicPace,_launchCoasts,_launchReforms,_launchSwings),
             CampaignFormat.Linked => CircuitStarts.CreateLinked(seed, _launchGroup),
             CampaignFormat.Ibai => CircuitStarts.CreateCountry(CircuitStarts.Spain, seed, _launchGroup),
             CampaignFormat.Firth => CircuitStarts.CreateCountry(CircuitStarts.Scotland, seed, _launchGroup),

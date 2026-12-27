@@ -165,6 +165,8 @@ public partial class StartScene : Control
     private Label _formatDetail = null!;
     private OptionButton _format = null!;
     private OptionButton _civicPace = null!;
+    private HBoxContainer _civicControls=null!;
+    private OptionButton _reformRate=null!,_swings=null!;
     private OptionButton _coastStart = null!;
     private Label _seedLabel = null!;
     private LineEdit _seed = null!;
@@ -474,6 +476,19 @@ public partial class StartScene : Control
         for (int i = 0; i < 3; i++) _civicPace.AddItem(string.Empty,i);
         _civicPace.Select((int)Terrace.Core.AccessClimate.Standard);
         setupFields.AddChild(_civicPace);
+        _civicControls=new HBoxContainer { Visible=false };
+        setupFields.AddChild(_civicControls);
+        OptionButton Rate(string name)
+        {
+            var field=new OptionButton { Name=name, FitToLongestItem=false, ClipText=true, SizeFlagsHorizontal=Control.SizeFlags.ExpandFill };
+            StyleField(field);
+            field.AddThemeFontSizeOverride("font_size",17);
+            foreach(var value in System.Enum.GetValues<Terrace.Core.CivicRate>()) field.AddItem(string.Empty,(int)value);
+            _civicControls.AddChild(field);
+            return field;
+        }
+        _reformRate=Rate("start-civic-reform");
+        _swings=Rate("start-civic-swings");
         _coastStart = new OptionButton { Name = "start-coasts", Visible = false, FitToLongestItem = false };
         StyleField(_coastStart);
         for (int i = 0; i < System.Enum.GetValues<Terrace.Core.CoastStart>().Length; i++) _coastStart.AddItem(string.Empty,i);
@@ -631,6 +646,23 @@ public partial class StartScene : Control
         _civicPace.SetItemText(1,_russian ? "Обычный темп перемен" : "Standard pace of change");
         _civicPace.SetItemText(2,_russian ? "Выше неопределённость" : "Greater uncertainty");
         _civicPace.AccessibilityName = _russian ? "Устойчивость институтов" : "Institutional stability";
+        _civicPace.TooltipText=_russian ? "Задаёт устойчивость и базовый темп обоих сценариев. Ниже можно уточнить частоту реформ и силу колебаний."
+            : "Sets stability and the default pace for both countries. Adjust reform frequency or volatility below.";
+        string[] reforms=_russian ? ["Реформы · авто","Реформы · редко","Реформы · обычно","Реформы · часто"]
+            : ["Reforms · preset","Reforms · rare","Reforms · normal","Reforms · frequent"];
+        string[] changes=_russian ? ["Колебания · авто","Колебания · слабые","Колебания · средние","Колебания · сильные"]
+            : ["Volatility · preset","Volatility · low","Volatility · normal","Volatility · high"];
+        for(int i=0;i<reforms.Length;i++)
+        {
+            _reformRate.SetItemText(i,reforms[i]);
+            _swings.SetItemText(i,changes[i]);
+        }
+        _reformRate.AccessibilityName=_reformRate.TooltipText=_russian
+            ? "Как часто пересматривают курс. Направление перемен заранее неизвестно."
+            : "How often policy is reconsidered. The direction is undecided.";
+        _swings.AccessibilityName=_swings.TooltipText=_russian
+            ? "Насколько меняются настроения и устойчивость институтов за год."
+            : "How widely public attitudes and institutional stability can vary from year to year.";
         _format.SetItemText((int)CampaignFormat.SerrandiaPyramid, T("format-pyramid"));
         ShowFormatDescription();
         _seedLabel.Text = T("seed");
@@ -669,6 +701,7 @@ public partial class StartScene : Control
             _ => "format-classic-detail"
         };
         _civicPace.Visible = (CampaignFormat)_format.GetSelectedId() == CampaignFormat.CivicPilot;
+        _civicControls.Visible = _civicPace.Visible;
         _coastStart.Visible = _civicPace.Visible;
         _formatTitle.Text = _format.GetItemText(_format.Selected);
         _formatDetail.Text = T(key);
@@ -692,7 +725,7 @@ public partial class StartScene : Control
         if (!_setup.Folded)
         {
             chain.Add(_format);
-            if (_civicPace.Visible) chain.Add(_civicPace);
+            if (_civicPace.Visible) { chain.Add(_civicPace); chain.Add(_reformRate); chain.Add(_swings); }
             if (_coastStart.Visible) chain.Add(_coastStart);
             if (_homeEnd.Visible) chain.Add(_homeEnd);
             chain.Add(_seed);
@@ -756,7 +789,8 @@ public partial class StartScene : Control
 
         // Must run before the node enters the tree: MainScene._Ready reads the launch settings.
         main.ConfigureLaunch(seed, resume, _russian, format, _slot, resume || study != null ? null : ChosenStand?.Group,
-            (Terrace.Core.AccessClimate)_civicPace.Selected,(Terrace.Core.CoastStart)_coastStart.Selected);
+            (Terrace.Core.AccessClimate)_civicPace.Selected,(Terrace.Core.CoastStart)_coastStart.Selected,
+            (Terrace.Core.CivicRate)_reformRate.Selected,(Terrace.Core.CivicRate)_swings.Selected);
         if (sandbox != null) main.UseSandbox(sandbox);
         if (study != null) main.ConfigureStudy(study);
 

@@ -116,6 +116,18 @@ public partial class MainScene
         var desk = DocumentSurface(spread,"document",Sheet,1.14f,22,18);
         EditorialLabel(desk,BiographyText("Mandate and stadium access","Курс и правила входа"),27,Burgundy);
         OverviewLabel(desk,CivicAgenda(paper),19,Ink).Name = "civic-direction";
+        if(paper.Charter.Custom())
+        {
+            string T(string en,string ru)=>BiographyText(en,ru);
+            string Rate(CivicRate rate)=>rate switch
+            {
+                CivicRate.Low=>T("low","низкая"), CivicRate.Standard=>T("standard","средняя"),
+                CivicRate.High=>T("high","высокая"), _=>T("preset","авто")
+            };
+            var review=T("Reform frequency · ","Частота реформ · ")+Rate(paper.Charter.Reviews);
+            var swings=T("Volatility · ","Изменчивость · ")+Rate(paper.Charter.Swings);
+            OverviewLabel(desk,review+"   /   "+swings,17,Ink).Name="civic-settings";
+        }
         var policy = _world.ClubTransitions.FirstOrDefault(c => c.CountryId == country);
         var hearing = policy?.AccessReviews?.LastOrDefault(r => _world.CivicOn(country,r.OpenedOn)?.Record == paper.Record);
         if (hearing != null)
