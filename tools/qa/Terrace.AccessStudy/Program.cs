@@ -5,6 +5,12 @@ using Terrace.Core;
 using Terrace.Persistence;
 using Terrace.Simulation;
 
+if(args is ["--crossings",var route])
+{
+    CrossingCampaign.Run(route);
+    return;
+}
+
 if(args is ["--mandates",var destination])
 {
     SeatCampaign.Run(destination);

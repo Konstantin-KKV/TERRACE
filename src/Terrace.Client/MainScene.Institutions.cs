@@ -16,6 +16,64 @@ public partial class MainScene
         BiographyText($"Relegations in six seasons · {file.Relegations}. Last season at home · {file.HomeVisits} attendances on {file.HomeBookings} group bookings. Transfer on {MatchDate(policy.TransferOn)}.",
             $"Вылеты за шесть сезонов · {file.Relegations}. Дома за прошлый сезон · {file.HomeVisits} посещений по {file.HomeBookings} групповым заявкам. Смена владельца · {MatchDate(policy.TransferOn)}.");
 
+    private void ExchangeLicenceDates(VBoxContainer sheet, OrganizationId owner, bool fromExchange)
+    {
+        string T(string en,string ru)=>BiographyText(en,ru);
+        var risks=_simulator.ExchangeLicences(owner);
+        if(risks.Count==0) return;
+        var policy=_simulator.DomesticInstitutionOf(owner)!;
+        var prefix=fromExchange ? "exchange-licence" : "rules-licence";
+        Rule(sheet,Ink,1);
+        BoldLabel(sheet,T("CLUB EXCHANGES · LICENCE","КЛУБНЫЙ ОБМЕН · ЛИЦЕНЗИЯ"),18,Burgundy).Name=prefix+"-heading";
+        var first=true;
+        foreach(var risk in risks)
+        {
+            var key=prefix+(first ? "" : "-"+risk.Match.Id.Value.ToString("N"));
+            first=false;
+            var game=risk.Match;
+            SeasonLink(sheet,MatchDate(game.Date)+"   /   "+FixtureLabel(game),key+"-plan",()=>OpenMatchday(game.Id));
+            var amount=Money(risk.Invitation);
+            var paid=T($"Invitation paid · {amount}. ",$"Приглашение оплачено · {amount}. ");
+            if(risk.Booking is {} cost)
+                paid+=T($"Booking paid · {Money(cost)}. ",$"Бронь оплачена · {Money(cost)}. ");
+            else paid+=T("Still to book by ","Оформить бронь до ")+MatchDate(risk.NeededBy)+". ";
+            if(risk.Cancellation is {CanCancel:true} refund)
+            {
+                var value=Money(refund.Refund);
+                paid+=refund.Refund>0 && refund.HalfRefundUntil is {} until
+                    ? T($"Withdraw through {MatchDate(until)} for {value} back.",$"Отмена по {MatchDate(until)} · вернут {value}.")
+                    : T("No travel refund remains.","Срок возврата за проезд истёк.");
+            }
+            OverviewLabel(sheet,paid,17,Ink).Name=key+"-cost";
+            if(risk.Booking!=null && _world.CoastTravelBlock(_world.Organizations[owner].ClubId,game,_world.CurrentDate)!=null)
+                OverviewLabel(sheet,T("Travel documents remain valid. Club eligibility is separate.",
+                    "Документы на поездку действуют. Допуск клуба проверяют отдельно."),17,Ink);
+            if(_world.StadiumIdentificationOn(game)!=null)
+                OverviewLabel(sheet,T("Stadium entry also requires Fan ID.","На стадионе также нужен паспорт болельщика."),17,Burgundy);
+            var last=MatchDate(risk.LastFiling);
+            var ruling=risk.Hearing is {} date ? MatchDate(date) : "—";
+            var time=risk.Pending
+                ? T("Decision due ","Решение комиссии · ")+ruling
+                : T($"Apply by {last}. Earliest decision · {ruling}",$"Последний день подачи · {last}. Решение не раньше {ruling}");
+            if(!risk.InTime)
+                time+=T(". Too late for this match. The group cannot attend.",". К этому матчу уже не успеть. Группа не попадёт на трибуну.");
+            else if(!risk.Pending && policy.TransferId==null)
+                time+=T(". Filing opens ",". Начало приёма · ")+MatchDate(policy.TransferOn);
+            var note=OverviewLabel(sheet,time,18,risk.InTime ? Ink : Burgundy);
+            note.Name=key+"-timing";
+            note.SetMeta("in_time",risk.InTime);
+            note.SetMeta("pending",risk.Pending);
+            if(fromExchange && risk.CanFile)
+                SeasonLink(sheet,T("File now · group pays ","Подать сейчас · из кассы ")+Money(risk.Fee),key+"-file",()=>
+                    RunCultureAction(()=>
+                    {
+                        _simulator.FileExchangeLicence(risk);
+                        return T("Licence review paid. Decision due ","Проверка оплачена. Решение комиссии · ")+ruling;
+                    }));
+        }
+        Rule(sheet,Ink,1);
+    }
+
     private void RefreshInstitutions()
     {
         ClearChildren(_institutions);
@@ -166,6 +224,7 @@ public partial class MainScene
                         $"Можно подать сейчас или подождать. За личные билеты, купленные при новом владельце и использованные дома с {since}, клуб платит по 10 из выручки. Предел 30. Повторных списаний нет."),17,Ink);
             }
         }
+        ExchangeLicenceDates(notice,id,false);
         var fileReview=Decision(BiographyText($"Request federation licensing review ({due:0.00} units)", $"Подать документы в федерацию · {Money(due)}"), () =>
             RunCultureAction(() =>
             {
@@ -179,6 +238,16 @@ public partial class MainScene
             fileReview.Text=(lodged.ClearanceId!=null
                 ? BiographyText("Licence restored · ","Лицензия восстановлена · ")
                 : BiographyText("Paid · decision due ","Оплачено · решение "))+MatchDate(lodged.DecisionOn);
+        else if (_simulator.ExchangeLicences(id).FirstOrDefault() is {InTime:false})
+            fileReview.Text=BiographyText("Later matches only · ","Только на будущие матчи · ")+Money(due);
+        if(policy.Federation is {} receipt)
+        {
+            SeasonLink(notice,BiographyText("Application · ","Заявка · ")+MatchDate(receipt.SubmittedOn),
+                "licence-submission",()=>OpenArchiveRecord(receipt.SubmissionId));
+            if(receipt.ClearanceId is {} restored)
+                SeasonLink(notice,BiographyText("Federation decision · ","Решение федерации · ")+MatchDate(receipt.DecisionOn),
+                    "licence-restored",()=>OpenArchiveRecord(restored));
+        }
         SetAvailability(fileReview,_simulator.FederationReviewUnavailableReason(id) switch
             {
                 "The organization cannot afford the licensing review." => BiographyText("Insufficient group funds.","В кассе группы не хватает денег."),

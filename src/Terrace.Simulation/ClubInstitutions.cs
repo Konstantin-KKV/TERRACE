@@ -95,7 +95,7 @@ public sealed partial class CampaignSimulator
         if (_world.TrustCleared(policy,_world.CurrentDate) || policy.Federation is { ClearanceId: not null }) return "International club eligibility has been restored.";
         if (policy.Federation is not null) return $"The licensing decision is due {policy.Federation.DecisionOn:yyyy-MM-dd}.";
         if (GetOrganization(id).ClubId != policy.ClubId) return "Only supporters of the club under new ownership can sponsor this review.";
-        if (_world.CurrentDate.DayNumber > DateOnly.MaxValue.DayNumber - 2) return "The timetable has no room for a licensing decision.";
+        if (_world.CurrentDate.DayNumber > DateOnly.MaxValue.DayNumber - ClubTransition.ReviewDays) return "The timetable has no room for a licensing decision.";
         if (GetOrganization(id).Cash < ClubTransition.ClearanceFee-LicenceContribution(policy)) return "The organization cannot afford the licensing review.";
         return null;
     }
@@ -105,7 +105,7 @@ public sealed partial class CampaignSimulator
         if (FederationReviewUnavailableReason(id) is { } reason) throw new InvalidOperationException(reason);
         var organization = GetOrganization(id);
         var policy = DomesticInstitutionOf(id)!;
-        var date = _world.CurrentDate.AddDays(2);
+        var date = _world.CurrentDate.AddDays(ClubTransition.ReviewDays);
         var admissions=GateContribution.Eligible(_world,policy,_world.CurrentDate);
         GateContribution? gate=null;
         if (admissions.Length>0)

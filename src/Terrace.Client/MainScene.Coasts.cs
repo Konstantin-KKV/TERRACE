@@ -973,7 +973,8 @@ public partial class MainScene
             p.OrganizerId == owner.Id && p.Kind == InternationalProgramKind.VisitAbroad))
         {
             var game = _world.Fixtures.Single(f => f.Id == project.FixtureId);
-            if (_simulator.CancelledMatchdayPlanFor(owner.Id,game.Id) != null) continue;
+            if (_simulator.CancelledMatchdayPlanFor(owner.Id,game.Id) != null ||
+                _simulator.ExchangeLicences(owner.Id).Any(n=>n.Match.Id==game.Id && n.Booking!=null)) continue;
             if (_world.CoastTravelBlock(owner.ClubId,game,_world.CurrentDate) is not { } block)
             {
                 if (_world.IsHarbourPartner(project.PartnerId.GetValueOrDefault()) &&

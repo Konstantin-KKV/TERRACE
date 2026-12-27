@@ -1146,6 +1146,12 @@ public partial class MainScene
         "MembershipChanged" => BiographyText("Membership change","Изменение статуса"),
         "LeadershipSuccession" => BiographyText("Leadership succession", "Смена руководства"),
         "OrganizationalExpense" => BiographyText("Organizational expense", "Расход группы"),
+        "ClubTransferAnnounced" => BiographyText("Ownership notice","Уведомление о смене владельца"),
+        "ClubOwnershipChanged" => BiographyText("Change of ownership","Смена владельца клуба"),
+        "FederationReviewSubmitted" => BiographyText("Licence application","Заявка на лицензию"),
+        "FederationClearanceGranted" => BiographyText("Club licence restored","Лицензия клуба восстановлена"),
+        "InternationalProgramAgreed" => BiographyText("International invitation","Международное приглашение"),
+        "InternationalProgramResolved" => BiographyText("International attendance","Участие в международном матче"),
         "FixtureResult" => BiographyText("Fixture result", "Результат матча"),
         "ChoreographyCancelled" => BiographyText("Stand display withdrawn", "Показ на трибуне отменён"),
         "ChoreographyOutcome" => BiographyText("Stand display result", "Итог оформления трибуны"),
@@ -1418,6 +1424,48 @@ public partial class MainScene
         }
         if (IndependentRole.IsRecord(entry.Type)) return IndependentRoleText(entry);
         if (PrintedLetter(entry) is { } letter) return OfficialCopy(letter);
+        if (entry.Type is "InternationalProgramAgreed" or "InternationalProgramResolved" &&
+            _world.InternationalPrograms.FirstOrDefault(p=>p.AgreementHistoryId==entry.Id || p.Outcome?.HistoryId==entry.Id) is {} itinerary &&
+            _world.Fixtures.FirstOrDefault(g=>g.Id==itinerary.FixtureId) is {} exchangeGame)
+        {
+            var line=FixtureLabel(exchangeGame)+" · "+MatchDate(exchangeGame.Date)+"\n"+_world.Organizations[itinerary.OrganizerId].Name+" · ";
+            if(itinerary.AgreementHistoryId==entry.Id)
+                return line+BiographyText("Invitation agreed. Attendance needs a separate booking.","Приглашение принято. Участие оформляют отдельно.");
+            var participants=itinerary.Outcome.Participants.Count;
+            var transportPlan=_world.MatchdayPlans.FirstOrDefault(p=>p.OrganizationId==itinerary.OrganizerId && p.FixtureId==itinerary.FixtureId);
+            if(transportPlan?.Cancellation is {} cancelled)
+                return line+BiographyText("Journey cancelled on ","Поездка отменена · ")+MatchDate(cancelled.CancelledOn);
+            if(participants==0 && transportPlan!=null && exchangeGame.Kind==FootballFixtureKind.InternationalClubFriendly &&
+                _world.ClubCompetitionSuspended(_world.Organizations[itinerary.OrganizerId].ClubId,exchangeGame.Date))
+                return line+BiographyText("No delegation. The club was ineligible on matchday.",
+                    "Группа не участвовала. В день матча у клуба не было допуска.");
+            return line+BiographyText("Attended · ","Участников · ")+participants;
+        }
+        if (entry.Type is "ClubTransferAnnounced" or "ClubOwnershipChanged" &&
+            _world.ClubTransitions.FirstOrDefault(t=>t.AnnouncementId==entry.Id || t.TransferId==entry.Id)
+                is {Regional:null} acquisition)
+        {
+            var when=MatchDate(acquisition.TransferOn);
+            return BiographyText("Fictional transfer · ","Игровая смена владельца · ")+_world.Clubs[acquisition.ClubId].Name+"\n"+
+                (acquisition.AnnouncementId==entry.Id
+                    ? BiographyText($"Transfer scheduled for {when}. A trial of Fan ID and a club licence review are planned.",
+                        $"Смена владельца назначена на {when}. Запланированы проверка лицензии и пробный режим паспортов болельщика.")
+                    : BiographyText($"From {when} international club eligibility is suspended pending review. National friendlies continue.",
+                        $"С {when} допуск клубов к международным матчам приостановлен до проверки. Матчи сборных продолжаются."));
+        }
+        if (entry.Type is "FederationReviewSubmitted" or "FederationClearanceGranted" &&
+            _world.ClubTransitions.FirstOrDefault(t=>t.Federation?.SubmissionId==entry.Id || t.Federation?.ClearanceId==entry.Id)
+                is {Federation:{} filing} licence)
+        {
+            var decisionDate=MatchDate(filing.DecisionOn);
+            var name=_world.Clubs[licence.ClubId].Name;
+            return BiographyText("Fictional federation · ","Игровая федерация · ")+name+"\n"+
+                (filing.SubmissionId==entry.Id
+                    ? BiographyText($"Licence application paid. Decision due {decisionDate}. National friendlies continue.",
+                        $"Заявка на лицензию оплачена. Решение комиссии · {decisionDate}. Матчи сборных продолжаются.")
+                    : BiographyText($"International club eligibility restored on {decisionDate}. Stadium admission is separate.",
+                        $"С {decisionDate} международные клубные матчи снова разрешены. Правила прохода на стадион действуют отдельно."));
+        }
         if (entry.Type is "ClubTransferAnnounced" or "ClubOwnershipChanged" &&
             _world.ClubTransitions.FirstOrDefault(t => t.AnnouncementId == entry.Id || t.TransferId == entry.Id)
                 is { Regional: { } file } change)

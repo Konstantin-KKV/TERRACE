@@ -101,6 +101,21 @@ public partial class MainScene
         ClearChildren(_archivePaymentLinks);
         if (entry is null) { _archiveSourceCover.Hide(); return; }
         if (PrintedLetter(entry) is { } letter) OfficialSources(letter);
+        if (entry.Type is "FederationReviewSubmitted" or "FederationClearanceGranted" &&
+            _world.ClubTransitions.FirstOrDefault(t=>t.Federation?.SubmissionId==entry.Id || t.Federation?.ClearanceId==entry.Id)
+                is {Federation:{} review,TransferId:{} transfer})
+        {
+            void Cite(EventId record,string key,string text)
+            {
+                if(_archiveEntries.Any(h=>h.Id==record))
+                    SeasonLink(_archivePaymentLinks,text,key,()=>OpenArchiveRecord(record));
+            }
+            if(review.SubmissionId!=entry.Id)
+                Cite(review.SubmissionId,"licence-proof-filing",ArchiveKind("FederationReviewSubmitted")+" · "+MatchDate(review.SubmittedOn));
+            else if(review.ClearanceId is {} approval)
+                Cite(approval,"licence-proof-ruling",ArchiveKind("FederationClearanceGranted")+" · "+MatchDate(review.DecisionOn));
+            Cite(transfer,"licence-proof-transfer",ArchiveKind("ClubOwnershipChanged"));
+        }
         _archiveSlipDate.Text = FormatDate(entry.Date);
         var owner = GetSelectedOrganization().Id;
         if (ArchiveObject(entry, owner) is { } original)
@@ -140,6 +155,10 @@ public partial class MainScene
             FanzineCatalog.HistoryType when ArchivedFanzine(entry) is { } issue => new[] { issue.TransactionId },
             MatchdayPlanCancellation.HistoryType when _world.MatchdayPlans.FirstOrDefault(move => move.OrganizationId == owner && move.Cancellation?.HistoryId == entry.Id) is { } cancelled
                 => cancelled.Cancellation.RefundTransactionId is { } refund ? new[] { refund, cancelled.TransactionId } : new[] { cancelled.TransactionId },
+            "FederationReviewSubmitted" when _world.ClubTransitions.FirstOrDefault(t=>t.Federation?.SubmissionId==entry.Id)?.Federation is {} receipt
+                => new[]{receipt.TransactionId},
+            "InternationalProgramAgreed" when _world.InternationalPrograms.FirstOrDefault(x=>x.OrganizerId==owner && x.AgreementHistoryId==entry.Id) is {} agreed
+                => new[]{agreed.TransactionId},
             "MatchdayPlanConfirmed" when _world.MatchdayPlans.FirstOrDefault(move => move.OrganizationId == owner && move.ConfirmationHistoryId == entry.Id) is { } booking
                 => new[] { booking.TransactionId },
             _ => Array.Empty<Guid>()

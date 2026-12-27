@@ -452,6 +452,7 @@ public partial class MainScene
     {
         ClearChildren(_exchangeLead);
         OverviewLabel(_exchangeLead, ExchangeUi("lead-kicker"), 17, Burgundy);
+        ExchangeLicenceDates(_exchangeLead,owner.Id,true);
         ShowPassageQuote(owner);
         ShowTwinEditions(owner);
         if(_world.RegisterFor(owner.ClubId)!=null)
