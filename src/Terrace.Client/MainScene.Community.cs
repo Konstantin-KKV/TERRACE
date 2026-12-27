@@ -405,6 +405,9 @@ public partial class MainScene
                 note = $"{title} · {AtlasCityLabel(source.Locality)} · {MatchDate(result.Date)}. {CommunityImpact(source.Kind, result.Impact)}.";
             }
         }
+        if(source?.Outcome is { } turnout && _simulator.AnniversaryDisplay(source) is { } edition &&
+            edition.Presented(turnout))
+            note+="\n"+EditionKind(edition.Medium)+"   /   "+EditionCaption(edition);
         if(source!=null && _world.History.FirstOrDefault(e=>e.Type is ProgrammeReturn.Met or ProgrammeReturn.Missed &&
             e.RelatedEntityIds.ElementAt(1)==source.Id.Value) is { } feedback) note+="\n"+ProgrammeFeedback(feedback);
         return note;

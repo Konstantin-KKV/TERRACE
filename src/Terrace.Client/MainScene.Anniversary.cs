@@ -15,12 +15,14 @@ public partial class MainScene
         {
             var title=CommunityEventName(item.Kind)+"   /   "+MatchDate(item.EventDate);
             var outcome=item.Outcome;
+            var extra=_simulator.AnniversaryDisplay(item)?.Extra??0;
             var detail=outcome==null ? BiographyText("Booked","Оплачено")
                 : outcome.Result==CommunityEventResult.Completed ? CommunityImpact(item.Kind,outcome.Impact)
                 : BiographyText("Too few volunteers","Не хватило помощников");
             var turnout=outcome==null ? "" : BiographyText("Attended ","Пришло ")+outcome.Participants.Count+"   /   ";
-            OverviewLabel(page,title+"\n"+FiledPlace(item.Venue)+"   /   "+Money(item.Cost)+"   /   "+CharacterName(last.Organizer)
+            OverviewLabel(page,title+"\n"+FiledPlace(item.Venue)+"   /   "+Money(item.Cost+extra)+"   /   "+CharacterName(last.Organizer)
                 +"\n"+turnout+detail,17,Ink).Name="anniversary-record";
+            AnniversaryEditionRecord(page,last);
             RoomLink(page,outcome==null ? BiographyText("Receipt","Квитанция") : BiographyText("Report","Отчёт"),
                 ()=>OpenArchiveRecord(outcome?.HistoryId??item.SchedulingHistoryId)).Name="anniversary-report";
         }
@@ -44,6 +46,11 @@ public partial class MainScene
                 $"Ожидается {offer.Expected} · нужно {offer.Required}");
             OverviewLabel(page,CommunityEventName(offer.Kind)+"   /   "+MatchDate(offer.Date)+"\n"+
                 FiledPlace(offer.Venue)+"   /   "+staff,17,Ink);
+            if(offer.Kind==CommunityEventKind.Culture)
+            {
+                AnniversaryProgrammeChoice(page,offer);
+                continue;
+            }
             RoomLink(page,BiographyText("Pay from group cash","Из кассы группы")+"   /   "+Money(offer.Cost),
                 ()=>RunCultureAction(()=>
                 {

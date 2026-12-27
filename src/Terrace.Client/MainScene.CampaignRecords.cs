@@ -1034,6 +1034,8 @@ public partial class MainScene
         StandHandover.Lapsed => BiographyText("Missed apprenticeship review", "Встреча не состоялась"),
         _ when LifeChapter.IsRecord(type) => BiographyText("Collection project","Проект музея"),
         GroupService.Source => BiographyText("Years on the terrace", ServiceTitleRu),
+        AnniversaryEdition.Shown => BiographyText("Anniversary presentation","Юбилейный показ"),
+        AnniversaryEdition.Missed => BiographyText("Presentation fell through","Показ сорвался"),
         GroupService.Paid => BiographyText("Anniversary booklet", "Юбилейный сборник"),
         GroupService.Taught => BiographyText("Passing on experience", "Передача опыта"),
         AssociationMinute.RoomWarning => BiographyText("Room lost", "Потеря помещения"),
@@ -1155,6 +1157,8 @@ public partial class MainScene
 
     private string ArchiveText(VisibleHistoryEntry entry)
     {
+        if(entry.Type is AnniversaryEdition.Shown or AnniversaryEdition.Missed)
+            return EditionArchiveNote(entry)??entry.Text;
         if (entry.Type==PortRegistration.Registered && _world.PortRegistrations.Find(c=>c.Record==entry.Id) is { } charter)
             return CharterReport(charter);
         if (entry.Type==MillhavenArchive.Evidence)

@@ -47,9 +47,17 @@ public sealed partial class CampaignSimulator
         var id=offer.Origin.Group;
         if(!AnniversaryOptions(id).Contains(offer))
             throw new InvalidOperationException("The anniversary date, volunteers or budget have changed.");
+        return ReserveAnniversary(offer,null);
+    }
+
+    private CommunityEvent ReserveAnniversary(AnniversaryOffer offer,AnniversaryEdition? edition)
+    {
+        var id=offer.Origin.Group;
         var preview=PreviewCommunityEvent(id,offer.Kind,CommunityEventScale.Local,offer.Date);
+        var links=offer.References();
+        if(edition!=null) links=[..links,..edition.Links(links[^1])];
         var birthday=offer.Origin.Next(offer.AsOf)!.Value;
         return WriteCommunityEvent(GetOrganization(id),CommunityEventScale.Local,preview,preview.Funding[0],null,
-            offer.References(),$"Year {birthday.Year-offer.Origin.Founded.Year} since foundation. Organized by {Name(offer.Organizer)}.");
+            links,$"Year {birthday.Year-offer.Origin.Founded.Year} since foundation. Organized by {Name(offer.Organizer)}.");
     }
 }
