@@ -376,3 +376,4 @@ This history records exact implementation revisions in subsequent evidence commi
 | f607a6d | [Original debits and two crowds](../qa/PHASE_8_FINAL_BILL.md) | 365 focused, eight native including the roomless control |
 | 1e2e50e | [Adaptive replay](../qa/PHASE_8_REPLAY_BUDGET.md) | 54 focused, three normal launches, two pressure controls, two channel checks |
 | cad8378 | [Two travelling ends](../qa/PHASE_8_NEUTRAL_ENDS.md) | 100 focused, four campaigns twice, both ends |
+| 6c6c99c | [Returning voices](../qa/PHASE_8_RETURNING_VOICES.md) | 44 focused, eight native including manual override and mute |

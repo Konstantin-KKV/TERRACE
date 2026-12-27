@@ -911,3 +911,5 @@ V281 · P8-414 [post-match settlement](../qa/PHASE_8_FINAL_BILL.md). Both perspe
 V282 · P8-418 [replay targets and fallback](../qa/PHASE_8_REPLAY_BUDGET.md). Sample the rendering cost only. Retain the match clock, accessibility settings and every holder.
 
 V283 · P8-407, P8-408 [neutral finals](../qa/PHASE_8_NEUTRAL_ENDS.md). Separate paid travel from the sporting side and record a shootout as a decision rather than goals.
+
+V284 · P8-408 [choice of rehearsal](../qa/PHASE_8_RETURNING_VOICES.md). Bind the suggestion to performed voices and current terms while the player retains control of payment.

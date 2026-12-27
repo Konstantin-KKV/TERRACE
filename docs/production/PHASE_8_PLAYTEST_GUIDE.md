@@ -908,3 +908,7 @@ Use the paid club print route on a live viewport. Replay at full detail, tighten
 ### V283 · Both ends of the final
 
 Play a neutral final to the end of the week. Inspect the new top tier. Switch groups, open the bracket and the visiting end, then select the last scene of each review. Only the promoted side should celebrate. A 0–0 shootout should have no goals in the replay.
+
+### V284 · The next home chant
+
+Perform in unison, then book the next home match. Open rehearsal from its ticket, inspect the pair and compare the price. Return to unison or pay for the pair. Save and advance past the date. Compare the performance, the original match, the exact cost and who sang.
