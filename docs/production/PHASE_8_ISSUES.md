@@ -268,3 +268,4 @@ One fictional pilot has a fully signed cultural and civic print comparison. Othe
 - V279 · A prepared applicant is still subject to admission. The category credits performances, not applications.
 - P8-414 · organizer receipt includes venue hire while the matchday voucher currently omits that debit. Follow the same payment into the ledger, match and archive.
 - V281 · The exchange subtotal excludes personal costs, display and rehearsals. Never use it as a new charge or infer who attended the meeting from a stamp.
+- V282 · Recheck the 38.650 ms single-frame outlier, collections and live driver cost on further hardware. No inferred device audio or Apple Silicon result.

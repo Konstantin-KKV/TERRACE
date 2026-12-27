@@ -374,3 +374,4 @@ This history records exact implementation revisions in subsequent evidence commi
 | c7f1216 | [Personal role](../qa/PHASE_8_FESTIVAL_PLEDGE.md) | 338 focused and six final native runs |
 | 5661634 | [Changing hosts](../qa/PHASE_8_FESTIVAL_EDITIONS.md) | 344 focused tests, six native routes covering 2026–31 |
 | f607a6d | [Original debits and two crowds](../qa/PHASE_8_FINAL_BILL.md) | 365 focused, eight native including the roomless control |
+| 1e2e50e | [Adaptive replay](../qa/PHASE_8_REPLAY_BUDGET.md) | 54 focused, three normal launches, two pressure controls, two channel checks |

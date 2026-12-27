@@ -900,3 +900,7 @@ Open the 2031 exchange register. Look at the 2027 host and 2028 refusal. In the 
 ### V281 · After the print contest
 
 Book Breakwater by rail, reserve the room and switch to the other group. Try refusing or paying for a banner and accepting. In another campaign cancel the train. Play through the fixture, save and load. Open the match programme, read both counts, follow hire to the 18 debit, return to the match, open the closing report and check the same net again.
+
+### V282 · Under load
+
+Use the paid club print route on a live viewport. Replay at full detail, tighten the trace deadline and confirm the same grip coordinates, audience and receipt. Afterward the archived print should regain the requested detail. Compare the three normal runs and matched pressure run with phase8_verify_replay_budget.py.
