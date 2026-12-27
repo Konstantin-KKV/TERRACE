@@ -83,6 +83,7 @@ public partial class MainScene
         PrintAction.OpeningSale => BiographyText("First stall", "Первая продажа"),
         PrintAction.LastSale => BiographyText("Final stall", "Последняя продажа"),
         PrintAction.Markdown => BiographyText("Price reduced", "Уценка"),
+        PrintAction.Handover => BiographyText("Stall handed over","Дело передано"),
         PrintAction.Draw => BiographyText("Paid to author", "Выплата автору"),
         _ => BiographyText("Closed", "Дело закрыто")
     };
@@ -90,6 +91,13 @@ public partial class MainScene
     private string PrintReceipt(PrintEntry entry)
     {
         var line = PrintActionName(entry.Action);
+        if (entry.Deed is { } deed)
+        {
+            line += "   /   " + CharacterName(deed.Successor);
+            if (entry.Action==PrintAction.Handover)
+                return line + BiographyText($" · stock {entry.Stock} · returned {Money(entry.Transfer)}",
+                    $" · остаток {entry.Stock} · вам {Money(entry.Transfer)}");
+        }
         if (entry.Series is { } serial) line = $"{serial.Plan.Title} № {serial.Number}   ·   {line}";
         if (entry.Action == PrintAction.Order) return $"{line}  ·  {entry.Quantity} × {Money(entry.Price)}  /  −{Money(entry.Expense)}";
         if (entry.Action == PrintAction.Markdown) return $"{line}  ·  {Money(entry.Price)}";
@@ -242,7 +250,7 @@ public partial class MainScene
         {
             var owner = career.Press.Reports.Single(r => r.Fixture == last.Fixture);
             var active = journal.Where(r => r.Fixture == last.Fixture).ToArray();
-            var identity = last.Closed ? T("Closed","Закрыто") : owner.Byline;
+            var identity = last.Deed != null ? CharacterName(last.Deed.Successor) : last.Closed ? T("Closed","Закрыто") : owner.Byline;
             BoldLabel(sheet,$"{identity}   /   {MatchDate(owner.Played)}   /   {owner.Match}",17,Burgundy);
             OverviewLabel(sheet,PrinterReceipt(active[0].Contract),16,MutedInk).Name = "print-supplier-receipt";
             if (active[0].Contract?.Shop is { } slip)
@@ -261,7 +269,8 @@ public partial class MainScene
             var sold = active.Sum(e => e.Sold);
             var gross = active.Sum(e => e.Revenue);
             var royalties=active.Sum(r=>r.Royalty);
-            var cost = active[0].Expense+royalties;
+            var cost = active[0].Expense;
+            var ownerNet = gross-cost-royalties-(last.Deed?.Payment(career,last)?.Amount ?? 0);
             if (last.Cover is { } joint)
             {
                 JointPrintProof(sheet,joint,"print-cover-proof");
@@ -273,8 +282,11 @@ public partial class MainScene
                 $"Касса {Money(last.Till)}    /    Репутация {last.Reputation}/4"),18,Ink).Name = "print-till";
             OverviewLabel(sheet,T($"Sold {sold}/{last.Quantity} · Stock {last.Stock} · Price {Money(last.Price)}",
                 $"Продано {sold}/{last.Quantity} · Остаток {last.Stock} · Цена {Money(last.Price)}"),17,Ink);
-            OverviewLabel(sheet,T($"Sales {Money(gross)} · Costs {Money(cost)} · Net {Money(gross-cost)}",
-                $"Выручка {Money(gross)} · Расходы {Money(cost)} · Итог {Money(gross-cost)}"),17,Ink).Name = "print-accounts";
+            var accounts=OverviewLabel(sheet,T($"Sales {Money(gross)} · Costs {Money(cost)} · Your net {Money(ownerNet)}",
+                $"Выручка {Money(gross)} · Расходы {Money(cost)} · Ваш итог {Money(ownerNet)}"),17,Ink);
+            accounts.Name = "print-accounts";
+            accounts.SetMeta("cost",(double)cost);
+            accounts.SetMeta("owner_net",(double)ownerNet);
             if (last.Due is { } due)
             {
                 var stage = last.Action == PrintAction.Order ? T("Delivery and first sale","Доставка и начало продаж")
@@ -291,8 +303,32 @@ public partial class MainScene
             if (last.Due == null && last.Till > 0)
                 AddButton(sheet,T("Withdraw to personal cash","Перевести себе") + "   +" + Money(last.Till),
                     () => Do(() => _simulator.ManagePublication(PrintAction.Draw))).Name = "print-draw";
-            if (!last.Closed)
+            if (last.Deed is { } signed)
             {
+                var stage = last.Due == null ? T("Settled","Расчёт завершён") : T("Stock pending","Идёт продажа остатка");
+                var share = last.Deed.Payment(career,last)?.Amount ?? 0;
+                var terms = T($"Stall handed over on {MatchDate(signed.Signed)} · {stage}\n{signed.Inventory} copies · returned to you {Money(signed.Settled)}",
+                    $"Дело передано {MatchDate(signed.Signed)} · {stage}\nПередано {signed.Inventory} экз. · вам выплачено {Money(signed.Settled)}");
+                if (last.Closed) terms += T($" · successor received {Money(share)}",$" · преемнику {Money(share)}");
+                OverviewLabel(sheet,terms,17,Ink).Name="print-deed";
+            }
+            else if (!last.Closed)
+            {
+                if (_simulator.StallSuccessor() is { } next)
+                {
+                    var consent = new VBoxContainer { Visible=false };
+                    var name = CharacterName(next.Reader);
+                    RoomLink(sheet,T($"Stall offer · {name}",$"Предложение о передаче · {name}"),
+                        () => consent.Visible = !consent.Visible).Name="print-transfer-offer";
+                    sheet.AddChild(consent);
+                    OverviewLabel(consent,T(
+                        $"You take {Money(last.Till)} now. {name} takes the stall, equipment and {last.Stock} copies until {MatchDate(last.Due!.Value)}. The remaining sales go to them after royalties. Author credits stay. You cannot undo the transfer.",
+                        $"Вы заберёте {Money(last.Till)}. {name} получит место, инструмент и {last.Stock} экз. до {MatchDate(last.Due!.Value)}. Остаток выручки за вычетом доли автора достанется преемнику. Авторство сохранится. Передачу нельзя отменить."),17,Ink);
+                    var sign=AddButton(consent,T("Hand over the stall · 1 h","Передать дело · 1 ч"),
+                        () => Do(() => _simulator.TransferStall(next.Reader)));
+                    sign.Name="print-transfer-sign";
+                    SetAvailability(sign,_simulator.PersonalFreeHours(_world.CurrentDate)<1 ? T("No free hour.","Нет свободного часа.") : null);
+                }
                 var finish = new VBoxContainer { Visible = false };
                 RoomLink(sheet,last.Trade == null ? T("Close publication","Закрыть издание") : T("Close business","Закрыть дело"),() => finish.Visible = !finish.Visible).Name = "print-close";
                 sheet.AddChild(finish);
@@ -341,6 +377,8 @@ public partial class MainScene
                     else OverviewLabel(lines,text,16,Ink);
                     if (entry.Cover?.Share(career,entry) is { } fee)
                         OverviewLabel(lines,CharacterName(entry.Cover.Partner)+"  /  −"+Money(fee.Amount),16,Burgundy);
+                    if (entry.Deed?.Payment(career,entry) is { } proceeds)
+                        OverviewLabel(lines,CharacterName(entry.Deed.Successor)+"  /  +"+Money(proceeds.Amount),16,Ink);
                     if (entry.Payment(career) is not { } movement) continue;
                     RoomLink(lines,T("Personal account","Личная касса") + "  " + Money(movement.Amount),() =>
                     {

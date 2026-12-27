@@ -104,6 +104,9 @@ func run() -> void:
     for i in range(delay+(1 if express else 5 if pooled else 4 if large else 2)):
         if not await click(choose("+1 day","+1 день")):return
     if not await ensure_press() or not await capture("02-delivery.png"):return
+    if OS.get_cmdline_user_args().has("--handover"):
+        await sign_stall(line)
+        return
     if pooled and not large:
         var first := await read_pointer_save()
         var opening: Dictionary = first.PersonalCareer.Press.Publication[-1]
@@ -163,4 +166,42 @@ func run() -> void:
     if not check(text_visible(choose("Our row stayed","Наш ряд остался")),"The original report could not be found"):return
     print("GODOT INDEPENDENT PRINT PASS ", choose("EN","RU"), " ",root.size, " · line ",line," · station ",station," · supplier ",title[supplier]," · sold ",sales,
         " · recycled ",ledger[-1].Discarded," · expense ",issue[0].Expense," · revenue ",earnings," · transfers ",transfers.size())
+    root.close_requested.emit()
+
+func sign_stall(line: int) -> void:
+    var snapshot := await read_pointer_save()
+    var person: Dictionary = snapshot.PersonalCareer
+    var first: Dictionary = person.Press.Publication[-1]
+    var reader: Dictionary = person.Press.Reports[0].Post.Reply
+    if not check(first.Stock>0 and first.Sold>0 and first.Action==1,"Expected a live business"):return
+    if not await click("print-transfer-offer",true) or not await capture("02a-offer.png"):return
+    if not await click("print-transfer-sign",true):return
+    var signed_save := await read_pointer_save()
+    var deed: Dictionary = signed_save.PersonalCareer.Press.Publication[-1]
+    if not check(signed_save.FormatVersion==197 and deed.Action==6 and deed.Stock==first.Stock and
+            deed.Deed.Letter==reader.Id and deed.Deed.Successor==reader.Reader and deed.Transfer==first.Till and
+            deed.Till==0 and deed.Deed.Inventory==first.Stock and deed.Due==first.Due,"Incorrect settlement"):return
+    if not await click("campaign-load-command",true) or not await ensure_press():return
+    for control in ["print-close","print-draw","print-discount","print-transfer-offer"]:
+        if not check(find_button(control,true)==null,"Former owner control survived transfer"):return
+    if not await capture("03-signed.png") or not await click("campaign-advance-week",true):return
+    if not await ensure_press():return
+    var result := await read_pointer_save()
+    var sale: Dictionary = result.PersonalCareer.Press.Publication[-1]
+    var receipts: Array = result.Transactions.filter(func(t):return t.Category=="Personal: Successor stall sales")
+    if not check(sale.Action==3 and sale.Deed==deed.Deed and sale.Transfer==0 and sale.Till==0 and sale.Stock==0 and
+            sale.Sold+sale.Discarded==first.Stock and sale.Revenue>0 and receipts.size()==1 and
+            receipts[0].Amount==sale.Revenue and str(receipts[0].Destination)==str(reader.Reader.Value),
+            "Final stock or ownership mismatch"):return
+    if not await click("campaign-load-command",true) or not await ensure_press():return
+    if not await click("print-book",true) or not await capture("04-successor.png"):return
+    if not check(current_scene.find_child("print-deed",true,false)!=null and find_button("print-draw",true)==null,
+            "Missing deed or duplicate withdrawal"):return
+    var accounts := current_scene.find_child("print-accounts",true,false)
+    var expense := float(person.Press.Publication[0].Expense)
+    if not check(accounts!=null and is_equal_approx(float(accounts.get_meta("cost")),expense) and
+        is_equal_approx(float(accounts.get_meta("owner_net")),float(first.Revenue)-expense),
+        "Successor takings counted as proprietor costs"):return
+    print("GODOT STALL HANDOVER PASS ",choose("EN","RU")," ",root.size," line=",line," founder=",deed.Transfer,
+        " stock=",first.Stock," successor=",sale.Revenue," recycled=",sale.Discarded)
     root.close_requested.emit()

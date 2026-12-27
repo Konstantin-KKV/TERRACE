@@ -9,7 +9,7 @@ public sealed record PrintContract(PrintSupplier Supplier, EventId? PriorDeliver
     public StandPressSlip? Shop { get; init; }
 }
 
-public enum PrintAction { Order, OpeningSale, Markdown, LastSale, Draw, Close }
+public enum PrintAction { Order, OpeningSale, Markdown, LastSale, Draw, Close, Handover }
 public enum PrintBlock { Share, Morning, Stale, AlreadyPrinted, InProgress, Rest, Time, Funds, Calendar, Capacity, ShopClosed, ShopStock, TradeCapacity }
 public sealed record PrintEstimate(int Readers, int RecentSales, decimal Setup, decimal Printer, decimal Stall, decimal Required,
     DateOnly? Delivery, int Low, int High, PrintBlock? Block)
@@ -38,10 +38,12 @@ public sealed record PrintEntry(EventId Id, FixtureId Fixture, DateOnly Day, Pri
     public JointCover? Cover { get; init; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public SerialIssue? Series { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public PrintDeed? Deed { get; init; }
     [JsonIgnore] public decimal Royalty => Cover == null ? 0 : Revenue * JointCover.Fraction;
-    [JsonIgnore] public int Hours => Action switch { PrintAction.Order => Trade?.Labour ?? 2, PrintAction.Markdown => 1, _ => 0 };
+    [JsonIgnore] public int Hours => Action switch { PrintAction.Order => Trade?.Labour ?? 2, PrintAction.Markdown or PrintAction.Handover => 1, _ => 0 };
     [JsonIgnore] public bool CanDiscount => Action == PrintAction.OpeningSale && Stock > 0 && Price > 2;
-    [JsonIgnore] public bool Closed => Action == PrintAction.Close;
+    [JsonIgnore] public bool Closed => Action == PrintAction.Close || Deed != null && Due == null;
 
     public FinancialTransaction? Payment(PersonalCareer career)
     {
@@ -58,9 +60,13 @@ public sealed record PrintEntry(EventId Id, FixtureId Fixture, DateOnly Day, Pri
             FormattableString.Invariant($"{Action} · {author.Byline} · {author.Citation} · {Quantity} × {Price} · {Sold} sold · {Discarded} recycled · {Till:0.00}") +
                 (Contract is { } deal ? FormattableString.Invariant($" · {deal.Supplier} · {deal.Discount:0.00}") : "") +
                 (Cover!=null ? FormattableString.Invariant($" · Joint cover · {Royalty:0.00}") : "") +
+                (Deed is { } deed ? FormattableString.Invariant($" · Successor · {deed.Inventory} · {deed.Settled:0.00}") : "") +
                 (Trade is { } job ? FormattableString.Invariant($" · {job.Plan.Line} · {job.Plan.Site} · {job.Equipment:0.00} + {job.Materials:0.00} + {job.Rent:0.00}") : "") +
                 (Series is { } issue ? FormattableString.Invariant($" · {issue.Plan.Title} #{issue.Number} · {issue.Receipt:N}") : ""),
             [career.CharacterId.Value, Fixture.Value, author.Published!.Id.Value, author.Post!.Id.Value,
+                .. Deed is { } signed ? new[] { signed.Successor.Value,signed.Letter.Value } : Array.Empty<Guid>(),
+                .. Deed is { } held && Id!=held.Signature ? new[] { held.Signature.Value } : Array.Empty<Guid>(),
+                .. Deed?.Payment(career,this) is { } final ? new[] { final.Id } : Array.Empty<Guid>(),
                 .. Trade is { } release ? new[] { release.Source.Value, release.Club.Value } : Array.Empty<Guid>(),
                 .. Cover is { } art ? new[] {art.Brief.Value,art.Design.Value,art.Performance.Value,art.Partner.Value} : Array.Empty<Guid>(),
                 .. Cover?.Share(career,this) is { } share ? new[] {share.Id} : Array.Empty<Guid>(),
@@ -168,7 +174,7 @@ public static class IndependentPublication
         if (delivery is { } open)
             foreach (var date in new[] { open, open.AddDays(StallDays) })
             {
-                var interest = Interest(world, club, report, date, readers, recentSales, last?.Reputation ?? 1, price, date == open);
+                var interest = Interest(world, club, report, date, readers, recentSales, last?.Deed != null ? 1 : last?.Reputation ?? 1, price, date == open);
                 interest += venture?.Reach(date == open) ?? 0;
                 if (date == open) interest += (cover?.OpeningReach ?? 0) + (edition?.Reach ?? 0);
                 low += Math.Max(0, interest - 2);
@@ -213,6 +219,7 @@ public static class IndependentPublication
             throw new InvalidOperationException("The business date or settlement is invalid.");
         if (action == PrintAction.Order)
         {
+            if (previous?.Deed != null) reputation = 1;
             var offer = Estimate(world,career,ledger,report,day,quantity,price,supplier,joint,series,trade);
             if (offer.Block != null) throw new InvalidOperationException("This issue is not available for print.");
             return new(id,report.Fixture,day,action,quantity,price,offer.Readers,offer.RecentSales,offer.Delivery,0,0,0,0,reputation,
@@ -220,6 +227,9 @@ public static class IndependentPublication
         }
         if (previous == null || previous.Closed || previous.Fixture != report.Fixture)
             throw new InvalidOperationException("No matching publication.");
+        var deed = previous.Deed;
+        if (deed != null && action != PrintAction.LastSale)
+            throw new InvalidOperationException("The former owner no longer controls this stall.");
         quantity = previous.Quantity;
         price = previous.Price;
         int sold = 0, demand = 0, discarded = 0, stock = previous.Stock;
@@ -228,7 +238,7 @@ public static class IndependentPublication
         switch (action)
         {
             case PrintAction.OpeningSale when due == day && previous.Action == PrintAction.Order:
-            case PrintAction.LastSale when due == day && previous.Action is PrintAction.OpeningSale or PrintAction.Markdown:
+            case PrintAction.LastSale when due == day && previous.Action is PrintAction.OpeningSale or PrintAction.Markdown or PrintAction.Handover:
                 var opening = action == PrintAction.OpeningSale;
                 var club = world.Characters[career.CharacterId].ClubAffinity;
                 if (opening) stock = quantity;
@@ -247,6 +257,10 @@ public static class IndependentPublication
                     reputation = Math.Clamp(reputation + (discarded == 0 ? 1 : discarded * 2 > quantity ? -1 : 0),0,4);
                 }
                 break;
+            case PrintAction.Handover when PrintDeed.Candidate(world,career,report,previous,day) is { } reader:
+                transfer = cash;
+                deed = new(id,day,career.CharacterId,reader.Reader,reader.Id,stock,cash);
+                break;
             case PrintAction.Markdown when previous.CanDiscount:
                 price--;
                 break;
@@ -263,7 +277,7 @@ public static class IndependentPublication
             default: throw new InvalidOperationException("This publication decision is unavailable.");
         }
         return new(id,report.Fixture,day,action,quantity,price,previous.Readers,previous.RecentSales,due,demand,sold,stock,discarded,
-            reputation,transfer,0,sold * price,cash + sold * price * (previous.Cover == null ? 1m : 1m-JointCover.Fraction) - transfer)
-            { Trade=previous.Trade, Cover=previous.Cover, Series=previous.Series };
+            reputation,transfer,0,sold * price,deed != null ? 0 : cash + sold * price * (previous.Cover == null ? 1m : 1m-JointCover.Fraction) - transfer)
+            { Deed=deed, Trade=previous.Trade, Cover=previous.Cover, Series=previous.Series };
     }
 }

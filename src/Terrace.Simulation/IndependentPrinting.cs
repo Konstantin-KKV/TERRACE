@@ -29,6 +29,22 @@ public sealed partial class CampaignSimulator
         return EnterPrintRecord(career,fixture,PrintAction.Order,quantity,price,supplier,joint,series,trade);
     }
 
+    public ReaderLetter? StallSuccessor()
+    {
+        var career = ActiveCareer();
+        if (career.Press?.Publication?.LastOrDefault() is not { } last) return null;
+        var reader = PrintDeed.Candidate(_world,career,OwnDispatch(career,last.Fixture),last,_world.CurrentDate);
+        return reader != null && SerialIssue.Available(_world,career,reader,_world.CurrentDate) ? reader : null;
+    }
+
+    public PrintEntry TransferStall(CharacterId successor)
+    {
+        if (StallSuccessor()?.Reader != successor || PersonalFreeHours(_world.CurrentDate)<1)
+            throw new InvalidOperationException("No available successor or signing hour.");
+        var career = ActiveCareer();
+        return EnterPrintRecord(career,career.Press!.Publication![^1].Fixture,PrintAction.Handover);
+    }
+
     public PrintEntry ManagePublication(PrintAction action)
     {
         var career = ActiveCareer();
@@ -55,6 +71,7 @@ public sealed partial class CampaignSimulator
         if (row.Payment(career) is { } movement) _world.Transactions.Add(movement);
         if (row.Cover?.Share(career,row) is { } royalty) _world.Transactions.Add(royalty);
         if (row.Series?.Payment(career,row) is { } fee) _world.Transactions.Add(fee);
+        if (row.Deed?.Payment(career,row) is { } proceeds) _world.Transactions.Add(proceeds);
         _world.History.Add(row.Evidence(career,report));
         return row;
     }

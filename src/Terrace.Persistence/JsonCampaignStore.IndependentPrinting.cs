@@ -23,18 +23,20 @@ public sealed partial class JsonCampaignStore
     private static void ValidateIndependentPrinting(WorldState world, int version)
     {
         var movements = world.Transactions.Where(t =>
-            t.Category == SerialIssue.FeeCategory || t.Category == JointCover.PaymentCategory || t.Category == "Personal: " + IndependentPublication.TransferLabel ||
+            t.Category == PrintDeed.Proceeds || t.Category == SerialIssue.FeeCategory || t.Category == JointCover.PaymentCategory || t.Category == "Personal: " + IndependentPublication.TransferLabel ||
             t.Source?.StartsWith("Publication/",StringComparison.Ordinal) == true ||
             t.Destination?.StartsWith("Publication/",StringComparison.Ordinal) == true).ToArray();
         var records = world.History.Where(h => h.Type == IndependentPublication.RecordType).ToArray();
         if (world.Career is not { Press.Publication: { } journal } career)
         {
-            if (version is PrintTradeVersion or StandPressVersion or SeriesVersion or PublicationFormatVersion or PrintSupplierFormatVersion or JointCoverFormatVersion || movements.Length != 0 || records.Length != 0)
+            if (version is PrintDeedVersion or PrintTradeVersion or StandPressVersion or SeriesVersion or PublicationFormatVersion or PrintSupplierFormatVersion or JointCoverFormatVersion || movements.Length != 0 || records.Length != 0)
                 throw new InvalidDataException("A publication must have an owner and ledger.");
             return;
         }
         if (version < PublicationFormatVersion || journal.Count == 0 || records.Length != journal.Count)
             throw new InvalidDataException("Missing publication receipts or incompatible version.");
+        if (journal.Any(e => e?.Deed != null) ? version < PrintDeedVersion : version == PrintDeedVersion)
+            throw new InvalidDataException("A signed stall transfer requires a compatible journal.");
         if (journal.Any(e => e?.Trade != null) ? version < PrintTradeVersion : version == PrintTradeVersion)
             throw new InvalidDataException("A trade order requires a compatible journal.");
         if (journal.Any(e => e?.Series != null) ? version < SeriesVersion : version == SeriesVersion)
@@ -83,6 +85,9 @@ public sealed partial class JsonCampaignStore
             if (expected.Series?.Payment(career,expected) is { } fee &&
                 (payment>=movements.Length || movements[payment++]!=fee || index.Transactions[fee.Id].Count!=1))
                 throw new InvalidDataException("Missing or repeated column payment.");
+            if (expected.Deed?.Payment(career,expected) is { } proceeds &&
+                (payment>=movements.Length || movements[payment++]!=proceeds || index.Transactions[proceeds.Id].Count!=1))
+                throw new InvalidDataException("Successor sales were paid twice or to the wrong account.");
             verified.Add(expected);
         }
         if (verified[^1].Due <= world.CurrentDate || payment != movements.Length)
