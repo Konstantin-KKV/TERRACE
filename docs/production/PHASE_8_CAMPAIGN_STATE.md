@@ -961,3 +961,7 @@ The registers have 169 implemented (104 scoped passes and 65 to recheck), 558 pa
 ## Through 8851cb7
 
 414 implemented (389 scoped passes and 25 to recheck), 375 partial and one blocked. V286 closes the returning editor pair. Next, check independent social plans and changes among city regulars.
+
+## Through c96e4d7
+
+416 implemented (391 scoped passes and 25 to recheck), 373 partial and one blocked. Next, contextual responses to membership changes and differences in generational priorities.

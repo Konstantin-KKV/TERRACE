@@ -917,3 +917,5 @@ V284 · P8-408 [choice of rehearsal](../qa/PHASE_8_RETURNING_VOICES.md). Bind th
 V285 · P8-430 and P8-424 [the independent apprentice](../qa/PHASE_8_APPRENTICE_REPLY.md). Bind trust to recollections from real shifts. Do not waive attendance.
 
 V286 · P8-424 returning co-authors. Both signature chains precede a voluntary meeting. Editorial responsibility changes time and credit. Reuse the personal diary, contact book, future requests and private history.
+
+V287 · P8-425/431 independent proposals between local supporters, changing hosts, separate roll calls and a voluntary later conversation. Actual attendees inform future invitations.

@@ -920,3 +920,7 @@ In the Council portrait register, open the independent learner after one paid ap
 ### Two matches in one issue
 
 Meet the reader before each shared match, reply on time and co-sign both passport pages three or more weeks apart. Reopen Work and match on the following day. Compare doing the edit yourself with asking the reader. Reload, follow both links in My path and compare the time spent and the editor credit. Check that the next day does not sell or offer the same originals again.
+
+### Independent local outings
+
+In the September 2026 Nikita fixture, open My town on the first. Advance one week, compare the roll call to the original announcement, save and reload. Advance one day and meet the contributor. Check the two hours in the diary and reload. In the alternate fixture two residents moved away. No meeting or follow-up should be credited.

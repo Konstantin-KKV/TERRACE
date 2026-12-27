@@ -379,3 +379,4 @@ This history records exact implementation revisions in subsequent evidence commi
 | 6c6c99c | [Returning voices](../qa/PHASE_8_RETURNING_VOICES.md) | 44 focused, eight native including manual override and mute |
 | 158178c | [The apprentice replies](../qa/PHASE_8_APPRENTICE_REPLY.md) | 51 focused, three alternatives in two languages |
 | 8851cb7 | [Two matches in one issue](../qa/PHASE_8_WITNESS_FOLIO.md) | 196 focused, four native, five-year continuity |
+| c96e4d7 | [Outings](../qa/PHASE_8_CITY_OUTINGS.md) | 150 focused, four native, 50-year passive campaigns at 2026 and 99 |
