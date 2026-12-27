@@ -204,6 +204,8 @@ public sealed partial class CampaignSimulator
         var id = career.CharacterId;
         var member = VotingMembers(organization).Contains(id);
         var status = organization.Members.GetValueOrDefault(id, MembershipStatus.FormerMember);
+        if (kind==CareerCommitmentKind.MeetSupporter && other is { } neighbour && AtCityOuting(neighbour,_world.CurrentDate))
+            return "They're at a neighbourhood gathering today.";
         var otherIsMember = other is { } target && target != id && VotingMembers(organization).Contains(target);
         if(career.IsPersonalMode && kind==CareerCommitmentKind.MeetSupporter && other is { } reader &&
             ContactAfterBreach(reader) is { } state && state.Stance!=ContactStance.Reconnected)

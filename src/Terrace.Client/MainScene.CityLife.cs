@@ -680,6 +680,37 @@ public partial class MainScene
         };
     }
 
+    private void CityOutingBoard(VBoxContainer calendar)
+    {
+        if(_simulator.NeighbourhoodBulletin() is not { } notice) return;
+        var card=notice.Outing;
+        var topic=card.Interest switch
+        {
+            CareerAim.Photography=>BiographyText("Photo walk","Фотопрогулка"),
+            CareerAim.LocalSport=>BiographyText("Kickabout","Дворовый футбол"),
+            CareerAim.Collecting=>BiographyText("Ticket swap","Обмен билетами"),
+            _=>BiographyText("Fanzine circle","Редакция фанзина")
+        };
+        var status=notice.Present==null?BiographyText("Planned","В планах"):
+            notice.Present.Length<2?BiographyText("Called off","Не собрались"):BiographyText("Met","Встретились");
+        BoldLabel(calendar,topic+"   /   "+LongDate(card.Due),19,Burgundy).Name="outing-topic";
+        var line=status;
+        if(notice.Present is not {Length:<2})
+            line+="   ·   "+string.Join(", ",(notice.Present??card.Crew).Select(p=>CharacterName(p)));
+        OverviewLabel(calendar,line,17,Ink).Name="outing-roll";
+        if(notice.Contact is { } neighbour)
+        {
+            var name=CharacterName(neighbour);
+            RoomLink(calendar,BiographyText("Meet a contributor · ","Поговорить с участником · ")+name+
+                BiographyText(" · 2 h"," · 2 ч"),()=>RunCareerAction(()=>
+                {
+                    _simulator.MeetCityContributor(notice);
+                    return topic+"   /   "+name;
+                },"read-city-life")).Name="outing-follow";
+        }
+        Rule(calendar,Burgundy,1);
+    }
+
     private void BuildCityLife(VBoxContainer page,PersonalCareer career,Character supporter)
     {
         if (_personalReport is { } number)
@@ -701,6 +732,7 @@ public partial class MainScene
         RoomLink(cityHeader,BiographyText("Match reports","Протоколы"),
             ()=>OpenPersonalReport(Matchbook.First.Reports[0].Number)).Name="city-reports";
         Rule(calendar,Ink,2);
+        CityOutingBoard(calendar);
         if (hosts.Count == 0)
         {
             MemberPrint(desk,"local-activity",TerraceKitArt.Photo("world_station_hall"),supporter.Name,

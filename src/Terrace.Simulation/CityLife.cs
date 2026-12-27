@@ -175,7 +175,7 @@ public sealed partial class CampaignSimulator
                 NeighbourhoodVoices.VolunteeredAt(_world,group,member.Id),
             _ => member.Skills.Overlaps([CharacterSkill.CommunityWork,CharacterSkill.CulturalWork,CharacterSkill.Mentorship])
         };
-        bool Busy(CharacterId member) => _world.CommunityEvents.Any(e => e.EventDate == day &&
+        bool Busy(CharacterId member) => AtCityOuting(member,day) || _world.CommunityEvents.Any(e => e.EventDate == day &&
             _world.Organizations[e.OrganizationId].Members.TryGetValue(member,out var status) && WorldState.IsCurrentMember(status));
         if (Busy(visitor.Id)) return Return(CityBlock.Reserved);
         // Keep only actual interested residents. Someone who already met the player

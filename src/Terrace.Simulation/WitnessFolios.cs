@@ -28,7 +28,7 @@ public sealed partial class CampaignSimulator
                 TieOf(reader,me.Id) is not {Known:true,Trust:>0} || TieOf(me.Id,reader) is not {Known:true,Trust:>0} ||
                 c.Commitments.Any(m=>m.On==day && m.Counterpart==reader) ||
                 c.ContactRepairs?.Any(r=>r.Reader==reader && r.Day==day)==true ||
-                pages.Any(p=>p.Day==day && p.Reader==reader) || _world.SectionDuty(reader,day) ||
+                pages.Any(p=>p.Day==day && p.Reader==reader) || _world.SectionDuty(reader,day) || _world.CourtDuty(reader,day) ||
                 _world.PassportStamps.Any(s=>s.Date==day && (s.CharacterId==reader || s.CharacterId==me.Id)) ||
                 _world.CommunityEvents.Any(e=>e.EventDate==day &&
                     _world.Organizations[e.OrganizationId].Members.TryGetValue(reader,out var status) && WorldState.IsCurrentMember(status))) continue;

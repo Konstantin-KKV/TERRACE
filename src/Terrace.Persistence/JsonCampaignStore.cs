@@ -1040,6 +1040,7 @@ public sealed partial class JsonCampaignStore
         ValidateRepairs(world,snapshot.FormatVersion);
         ValidateWitnessPages(world,snapshot.FormatVersion);
         ValidateWitnessFolios(world,snapshot.FormatVersion);
+        ValidateCityOutings(world);
         ValidateSymbols(world,snapshot.FormatVersion);
         if (UsesTypefaces(world) ? snapshot.FormatVersion < TypefaceVersion : snapshot.FormatVersion == TypefaceVersion)
             throw new InvalidDataException("Missing lettering style or incompatible format.");

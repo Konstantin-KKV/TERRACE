@@ -421,6 +421,7 @@ public sealed partial class CampaignSimulator
             ResolveLeadershipDecisionsForNpcs();
             AdvanceOrganizationContinuity(date);
             PlanNpcMatchdays(date);
+            AdvanceCityOutings(date);
             // Return only after *all* work due today, even if the first fixture
             // or the first organization already generated a reason to stop.
             if (interruptible && DecisionStop(afterAdvance: true) != null)
