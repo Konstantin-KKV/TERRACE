@@ -1088,3 +1088,7 @@ Compare keeping the group dormant and supporting the pair under the same treasur
 ### A minority returns
 
 Start the request slot, open the agenda in personal duties, and compare the ordinary motion with filing together. Let discussion run for a week. Vote for individual hearings and compare both results. Reopen Council → Minutes in group mode and follow the link to the original decision.
+
+### Same club, different decisions
+
+Open the chooser on Red Stars. Compare North Stand Collective and Railway Terrace Group, press Escape, then use the keys to switch. Confirm the other rule, save and reload. An order without attendance must never appear as an earlier visit.

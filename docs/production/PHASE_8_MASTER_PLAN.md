@@ -1001,3 +1001,5 @@ V326 · 502 and 504 derive current practice from ratified terms and actual displ
 V327 · 505 a new member can help change an inherited stand decision. Keep the founding evidence, individual objections and follow-up vote.
 
 V328 · 507 A trusted pair can renew a minority proposal after a full year through the personal duty and the existing council.
+
+V329 · 508 compare real public activity, governance and principles before changing the selected group.
