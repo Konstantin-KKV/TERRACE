@@ -928,3 +928,7 @@ In the September 2026 Nikita fixture, open My town on the first. Advance one wee
 ### After leaving a group
 
 On Work and match compare a former teammate who met you twice, a colleague who remembers your workshop shift and a reader whose letter was never delivered. Reload and follow the response to its source. In Northport compare switching clubs before or after speaking to the colleague. A club change must never appear in the old group's message.
+
+### Returning hosts
+
+Open Workshop and the programme in the January 2036 fixture. Compare the host named for an evening of stories with the proposed organizer of the food drive or cup. Pay once, reload the pending booking, advance a week and check both the collectible and the original transaction. Inactive hosts cannot earn joint credit.

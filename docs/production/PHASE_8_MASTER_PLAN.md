@@ -921,3 +921,5 @@ V286 · P8-424 returning co-authors. Both signature chains precede a voluntary m
 V287 · P8-425/431 independent proposals between local supporters, changing hosts, separate roll calls and a voluntary later conversation. Actual attendees inform future invitations.
 
 V288 · P8-432 private calls and group-limited recognition after resignation. Preserve the service record and old conversations across a primary club change.
+
+V289 · P8-429 earned differences between organizers. Check both the reserve-constrained incumbent and an affordable alternative, using two actual hosting histories.
