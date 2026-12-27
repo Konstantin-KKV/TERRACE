@@ -213,7 +213,8 @@ public sealed partial class JsonCampaignStore
     internal const int ShirtSupplyVersion = 184;
     internal const int PosterVersion = 185;
     internal const int ProgrammeVersion = 186;
-    public const int CurrentFormatVersion = ProgrammeVersion;
+    internal const int InterestVersion = 187;
+    public const int CurrentFormatVersion = InterestVersion;
 
     private static bool UsesTypefaces(WorldState world) => world.StandDesigns.Any(d =>
         d.Revisions.Any(r => r.Layers.Any(l => l.Typeface != StandTypeface.Campaign)));
@@ -230,6 +231,8 @@ public sealed partial class JsonCampaignStore
     // old saves use the lowest compatible schema until new evidence is recorded.
     private static int RequiredFormat(WorldState world)
     {
+        if (world.Career is { } profile && (profile.InterestSessions!=null ||
+            profile.Aims?.Any(a=>a.Aim>CareerAim.Return)==true)) return InterestVersion;
         if (world.Career?.Programmes != null) return ProgrammeVersion;
         if (world.GoodsRuns.Exists(r=>r.Proof.Kind==GoodsKind.Poster)) return PosterVersion;
         if (world.Career?.ShirtTransfers?.Any(t => t.Comparison != null) == true) return ShirtSupplyVersion;
@@ -933,6 +936,7 @@ public sealed partial class JsonCampaignStore
         ValidateShirtCounter(world, snapshot.FormatVersion);
         ValidateResales(world, snapshot.FormatVersion);
         ValidateProgrammes(world, snapshot.FormatVersion);
+        ValidateInterestSessions(world, snapshot.FormatVersion);
         ValidateGroundTransfer(world,snapshot.FormatVersion);
         ValidateHeadquartersCases(world, snapshot.FormatVersion);
         ValidateChapters(world,snapshot.FormatVersion);

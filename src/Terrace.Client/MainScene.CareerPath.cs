@@ -118,7 +118,9 @@ public partial class MainScene
                 entries.Add(new(record, StoryKind.Groups, title, Duty: duty, Issue: issue));
             }
             else if (commitments[id].FirstOrDefault() is { } role)
-                entries.Add(new(record, StoryKind.Groups, role.Counterpart is { } participant
+                entries.Add(new(record, StoryKind.Groups, career.InterestSessions?.Find(s=>s.Meeting==role.RecordId) is { } gathering
+                    ? ConversationSubject(gathering.Field)+" · "+CharacterName(gathering.Contact)
+                    : role.Counterpart is { } participant
                     ? (record.Type == GuestConversation.Evidence ? BiographyText("After the trip", "После выезда")
                         : role.Kind==CareerCommitmentKind.Mentor && role.Subject!=null
                         ? BiographyText("Taught from my work","Занятие по моей работе")
@@ -628,9 +630,17 @@ public partial class MainScene
                 }
                 else if (role.Kind is CareerCommitmentKind.Mentor or CareerCommitmentKind.VouchForTrainee or CareerCommitmentKind.MatchDebrief or CareerCommitmentKind.ShareHistory or CareerCommitmentKind.Contribute
                     || role.Kind == CareerCommitmentKind.MeetSupporter && role.Subject == null && entry.Event.RestrictedTo is { Count: 0 })
-                    OverviewLabel(contact, CareerRecordText(role, career.CharacterId, entry.Event.Description), 18, Ink);
+                {
+                    if (career.InterestSessions?.Any(s=>s.Meeting==role.RecordId)!=true)
+                        OverviewLabel(contact, CareerRecordText(role, career.CharacterId, entry.Event.Description), 18, Ink);
+                }
                 if (_world.Relationships.LastOrDefault(item => item.From == career.CharacterId && item.To == person && item.IsKnown) is { } tie)
                     PrintLine(contact, BiographyText("Trust today", "Доверие сегодня"), tie.Trust.ToString(UiCulture));
+            }
+            if (career.InterestSessions?.Find(s=>s.Meeting==entry.Id) is { } topicMeeting)
+            {
+                InterestLinks(note,topicMeeting);
+                SeasonLink(links,BiographyText("Original goal","Исходная цель"),"interest-plan",()=>OpenLifeSource(topicMeeting.Plan));
             }
             Link("membership", "Group and people", "Группа и люди", () =>
             {

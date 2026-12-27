@@ -10,6 +10,8 @@ public sealed partial class JsonCampaignStore
         var lessons = world.History.Where(h => h.Type == ServiceRecord.Lesson).ToArray();
         // A private witness appointment has its own letter and separate receipt.
         var readers=(world.Career?.Responses??[]).Where(r=>r?.Meeting!=null).Select(r=>r.Meeting!.Value).ToHashSet();
+        // A meeting around two pieces of work is checked against its own dated source pair.
+        readers.UnionWith((world.Career?.InterestSessions??[]).Where(s=>s!=null).Select(s=>s.Meeting));
         var meetings = (world.Career?.Commitments ?? []).Where(c => c.Kind == CareerCommitmentKind.MeetSupporter
             && c.Subject == null && !readers.Contains(c.RecordId) && index.History[c.RecordId] is [{ RestrictedTo.Count: 0 }]).ToArray();
         if (meetings.Length != lessons.Length)

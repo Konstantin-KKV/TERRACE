@@ -17,7 +17,7 @@ public sealed record RoomLease(LivingArrangement Kind, DateOnly Signed, EventId 
     };
 }
 
-public enum CareerAim { None, Grounds, Artwork, Press, Mentor, Archive, Specialist, Home, Return }
+public enum CareerAim { None, Grounds, Artwork, Press, Mentor, Archive, Specialist, Home, Return, Photography, Collecting, Community, LocalSport }
 public sealed record CareerAimEntry(CareerAim Aim, DateOnly On, EventId Record)
 {
     public const string Evidence = "PersonalAmbition";

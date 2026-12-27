@@ -69,6 +69,8 @@ public sealed partial class PersonalCareerPersistenceTests
         Assert.Throws<InvalidOperationException>(()=>sim.MoveHousehold(offer with { Price=0 }));
         var move=sim.MoveHousehold(offer);
         Assert.Equal(stamp.HistoryId,move.Reason);
+        Assert.Equal(new DirectionSuggestion(CareerAim.Grounds,DirectionReason.Move,move.On,move.Record),sim.NextDirection());
+        Assert.Empty(world.Career!.Aims??[]);
         Assert.Equal(hours-4,sim.PersonalFreeHours(date));
         Assert.Equal(money-move.Price,world.PersonalBalance(Commuter));
         Assert.Equal(treasury,world.Organizations[group].Cash);

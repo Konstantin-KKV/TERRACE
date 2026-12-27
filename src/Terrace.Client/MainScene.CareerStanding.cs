@@ -257,6 +257,10 @@ public partial class MainScene
 
     private string AimTitle(CareerAim aim) => aim switch
     {
+        CareerAim.Photography => BiographyText("Make a photo series","Снять серию с трибуны"),
+        CareerAim.Collecting => BiographyText("Build a match collection","Собрать коллекцию матчей"),
+        CareerAim.Community => BiographyText("Meet other volunteers","Познакомиться с волонтёрами"),
+        CareerAim.LocalSport => BiographyText("Train with local supporters","Тренироваться с болельщиками"),
         CareerAim.Grounds => BiographyText("Visit a new ground","Побывать на новом стадионе"),
         CareerAim.Artwork => BiographyText("See my banner raised","Увидеть свой баннер на трибуне"),
         CareerAim.Press => BiographyText("Put out a fanzine","Выпустить фанзин"),
@@ -277,6 +281,11 @@ public partial class MainScene
         var person = c.CharacterId;
         switch (aim)
         {
+            case CareerAim.Photography:
+            case CareerAim.Collecting:
+            case CareerAim.Community:
+            case CareerAim.LocalSport:
+                return InterestNote(c,aim);
             case CareerAim.Grounds:
                 var grounds = _world.PassportStamps.Where(s => s.CharacterId == person && s.Date >= c.StartedOn)
                     .Select(s => (s.City,s.Ground)).Distinct().ToHashSet();
@@ -362,6 +371,7 @@ public partial class MainScene
         }
         picker.ItemSelected += _ => Preview();
         Preview();
+        PersonalInterests(file,c,picker);
         BuildAlbumProject(file);
         var r = c.Recognition(_world);
         var title = BiographyText($"Recognition · {r.Total}    /    What people remember",

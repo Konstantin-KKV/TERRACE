@@ -36,6 +36,10 @@ public sealed partial class PersonalCareerPersistenceTests
         }
         Assert.Empty(sim.PortfolioLessons(group));
         sim.DoCareerChoice(CareerCommitmentKind.Retire,group);
+        var suggestion=sim.NextDirection();
+        Assert.Equal(DirectionReason.Break,suggestion!.Reason);
+        Assert.Equal(CareerAim.Mentor,suggestion.Aim);
+        Assert.Empty(world.Career!.Aims??[]);
         Assert.Empty(sim.PortfolioLessons(group));
         sim.AdvanceTo(world.CurrentDate.AddDays(1));
         if(archive)
@@ -122,7 +126,9 @@ public sealed partial class PersonalCareerPersistenceTests
         sim.AdvanceTo(game.Date.AddDays(1));
         sim.DraftDispatch(game.Id,PressDesk.InTheEnd,"An unprinted account");
         Assert.Empty(w.Career!.PracticeSamples());
+        Assert.DoesNotContain(w.Career!.InterestExamples(),e=>e.Aim==CareerAim.Press);
         var printed=sim.PublishDispatch(game.Id);
+        Assert.Equal(CareerAim.Press,sim.NextDirection()!.Aim);
         Assert.Equal(printed.Published!.Id,Assert.Single(CoastsLoad(w).Career!.PracticeSamples()).Source);
         var other=CampaignFactory.CreateNewCampaign(99);
         sim=CampaignSimulator.ForLivePilot(other);
@@ -132,5 +138,6 @@ public sealed partial class PersonalCareerPersistenceTests
         var cut=new ArtCut("Белый ромб",10,DesignColour.Red,DesignColour.White,ArtMotif.Band,DesignMaterial.Paper,0);
         var delivered=sim.SubmitArtwork(job.Brief,sim.PreviewArtwork(cut).Study!,true);
         Assert.Equal(delivered.Closure!.Receipt,Assert.Single(CoastsLoad(other).Career!.PracticeSamples()).Source);
+        Assert.Equal(CareerAim.Artwork,sim.NextDirection()!.Aim);
     }
 }

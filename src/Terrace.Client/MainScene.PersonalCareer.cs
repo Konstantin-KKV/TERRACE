@@ -2660,6 +2660,8 @@ public partial class MainScene
         if (commitment is {Kind:CareerCommitmentKind.Mentor, Subject:{ } proof, Counterpart:{ } pupil} &&
             _world.Career?.PracticeSamples().FirstOrDefault(s=>s.Source.Value==proof) is { } work)
             return LessonLine(work,pupil);
+        if (_world.Career?.InterestSessions?.Find(s=>s.Meeting==commitment.RecordId) is { } gathering)
+            return ConversationSubject(gathering.Field)+"   /   "+CharacterName(gathering.Contact);
         if (PracticeEntry(commitment,owner) is { } practice) return practice;
         if (commitment.Kind == CareerCommitmentKind.MeetSupporter && commitment.Subject is { } game
             && commitment.Counterpart is { } guest && _world.PassportStamps.FirstOrDefault(s =>
