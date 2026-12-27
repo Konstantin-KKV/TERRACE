@@ -433,3 +433,4 @@ This history records exact implementation revisions in subsequent evidence commi
 | 650e594e | [Source-drawn marks](../qa/PHASE_8_PLATE_REVIEW.md) | 425 + 57, nine asset checks, four native runs, all 19 distribution holds confirmed |
 | f9433c9d | [Local wording](../qa/PHASE_8_STAND_TERMS.md) | 425 simulation, 19 targeted, six native routes |
 | bec0c245 | [Local references](../qa/PHASE_8_PRINT_CONTEXT.md) | 425 simulation, 73 targeted, ten final native scenarios. Prior wider run 135 passed |
+| 32d654f1 | [Regional reading and return](../qa/PHASE_8_STAND_READING.md) | 425 + 12, ten council routes, six final booking repeats, two compact gallery runs |

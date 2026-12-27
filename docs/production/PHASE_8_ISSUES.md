@@ -327,3 +327,4 @@ One fictional pilot has a fully signed cultural and civic print comparison. Othe
 - V338 · All 19 marks remain held. No rights determination or public export. A future release needs independent evidence or verified exclusions.
 - V339 · 14 interview registers are covered. Unknown regions have no suggested terms. The fictional editor can still enter original wording.
 - V340 · Publication dates remain unknown where absent from the source register. Historical context cannot establish current conduct or grant rights. No fresh external review of every local research file.
+- V341 · Member availability can change before delivery. Forecasts are conditional and saved outcomes remain authoritative. Hardware verification remains Intel only.

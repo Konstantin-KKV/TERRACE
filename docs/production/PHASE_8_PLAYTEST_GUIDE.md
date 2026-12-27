@@ -1136,3 +1136,7 @@ Open Volta and publish a parallel transcript. In a separate career in Belgrade, 
 ### Historical sources at the print table
 
 Visit the Bilbao table and compare the year in the account with the date of the retrospective. In Belfast inspect the citations for the museum. In Salvador check that the fictional ramp belongs to the participants’ own account. Save the selected edition and verify both testimony and payments after reload.
+
+### Compare an evening with the archive
+
+Open Council → Charter and roll → Local history and story evenings. Compare the dates, readers, predicted stories and cost. Open a proposal and leave without paying. Reopen, book, advance beyond the event and reload. Check the original programme, last date and actual outcome in the same section.

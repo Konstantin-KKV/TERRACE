@@ -1025,3 +1025,5 @@ V338 · 534, 536–539. Validate the register of source-drawn plates alongside f
 V339 · 546–548. Source language, cultural choices and local print offers from configuration. Verify the host against the linked club register and retain unique public accounts.
 
 V340 · 542–544. Respect source precision, preserve previously bound references and distinguish retrospective evidence from the fictional workshop. Carry this distinction into the regional calendar and tradition record.
+
+V341 · 542, 544, 550. Calendar and source scope are visible at the stand. Compare actual readers, continuity, funding and availability before committing to local or open work.
