@@ -1117,3 +1117,7 @@ The registers have 169 implemented (104 scoped passes and 65 to recheck), 558 pa
 ## Through cf10cf55
 
 476 implemented (453 scoped passes and 23 to recheck), 313 partial and one blocked. Next connect public stand practice and actual crew cooperation to P8-502 and P8-504. Recovery be75a036 exported for both Mac architectures and completed two save and reload cycles on Intel.
+
+## Through 5fccf2c1
+
+478 implemented (455 scoped passes and 23 to recheck), 311 partial and one blocked. Next founding traditions and voluntary generational change. The latest whole recovery is be75a036. V325 and V326 have focused and native checks on top.

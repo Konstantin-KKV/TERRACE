@@ -995,3 +995,5 @@ V323 · P8-499 adds family-first and explicit local spellings in personal views 
 V324 · 498 ties an earlier place on a private page to a voluntary loyalty choice after a real fixture and a later family day.
 
 V325 · 481 shared live sources now drive introductions, consultations and motif votes. The hearing no longer falls back to a superseded declaration.
+
+V326 · 502 and 504 derive current practice from ratified terms and actual displays, preserve visible disagreement and change working trust in the crew.

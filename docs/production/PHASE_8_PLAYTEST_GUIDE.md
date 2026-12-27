@@ -1076,3 +1076,7 @@ Visit the first home match in a new Vera career. Add two earlier addresses in Pr
 ### A signature is a separate choice
 
 Use the workshop to open the saved Landing drawing, review the proposal and ask for a programme note. Compare the three disclosure profiles. Check the named response, payment availability, minutes and order count after reopening the campaign.
+
+### The stand after a match
+
+Read the current rule, opinions and display history in Council → Minutes. Compare an actual signed campaign with the programme after a rejected appeal, then check the neutral group. Open the dated exhibition source. Pay attention to who showed up and to existing trust between people who disagreed.

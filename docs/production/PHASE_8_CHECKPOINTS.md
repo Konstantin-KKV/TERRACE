@@ -418,3 +418,4 @@ This history records exact implementation revisions in subsequent evidence commi
 | d5774c0f | [Private spelling](../qa/PHASE_8_PRIVATE_SPELLINGS.md) | 32 focused and six native. Earlier 65cf385d restored 2,406 checks |
 | 9d735745 | [Former town](../qa/PHASE_8_FORMER_TOWN.md) | 425 simulation, 26 focused and 6 desktop routes |
 | cf10cf55 | [Civic profile](../qa/PHASE_8_CIVIC_PROFILE.md) | 425 simulation, 68 focused and 10 native routes |
+| 5fccf2c1 | [Stand record](../qa/PHASE_8_STAND_RECORD.md) | 425 simulation, 33 focused, 6 native. Prior be75a036 restore 2423 green. |
