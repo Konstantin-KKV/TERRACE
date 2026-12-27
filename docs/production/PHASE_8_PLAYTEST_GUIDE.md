@@ -1132,3 +1132,7 @@ Hide samples and inspect the Old quay record, then enable samples and repeat. Ch
 ### Two clubs, two tables
 
 Open Volta and publish a parallel transcript. In a separate career in Belgrade, share a proof and check who has volunteered a text before paying. Reload each career and inspect the reader credits and the saved languages. The editor's own words and consent remain separate from the hosts.
+
+### Historical sources at the print table
+
+Visit the Bilbao table and compare the year in the account with the date of the retrospective. In Belfast inspect the citations for the museum. In Salvador check that the fictional ramp belongs to the participants’ own account. Save the selected edition and verify both testimony and payments after reload.

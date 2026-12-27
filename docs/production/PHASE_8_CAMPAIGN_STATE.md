@@ -1173,3 +1173,7 @@ The registers have 169 implemented (104 scoped passes and 65 to recheck), 558 pa
 ## Through f9433c9d
 
 504 implemented (484 scoped passes and 20 to recheck), 285 partial and one blocked. Next bind per-workshop source context, including known publication precision and retrospective evidence. Wider regional test log terms774. Last full restore b7e155f9.
+
+## Through bec0c245
+
+505 implemented (485 scoped passes and 20 to recheck), 284 partial and one blocked. Next connect opening sources, governing associations and calendar dates to live tradition choices. Last complete restore b7e155f9.

@@ -432,3 +432,4 @@ This history records exact implementation revisions in subsequent evidence commi
 | 6b2d5932 | [Dated citizenships](../qa/PHASE_8_DATED_PLATES.md) | 425 simulation, 56 related, 14 native cases |
 | 650e594e | [Source-drawn marks](../qa/PHASE_8_PLATE_REVIEW.md) | 425 + 57, nine asset checks, four native runs, all 19 distribution holds confirmed |
 | f9433c9d | [Local wording](../qa/PHASE_8_STAND_TERMS.md) | 425 simulation, 19 targeted, six native routes |
+| bec0c245 | [Local references](../qa/PHASE_8_PRINT_CONTEXT.md) | 425 simulation, 73 targeted, ten final native scenarios. Prior wider run 135 passed |
