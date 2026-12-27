@@ -7,8 +7,14 @@ public sealed partial class JsonCampaignStore
     private static bool IncludesGateReview(WorldState world) => world.ClubTransitions.Any(
         t=>t.AccessReviews?.Any(h=>h?.Decision?.Indicators?.Gate!=null)==true);
 
+    private static bool HasStandTestimony(WorldState world) => world.ClubTransitions.Any(t =>
+        t.AccessReviews?.Any(h => h?.Submissions?.Any(s => s?.Testimony!=null)==true)==true);
+
     private static void ValidateAccessPolicy(WorldState world, int version)
     {
+        var delegated=HasStandTestimony(world);
+        if (delegated && version<TestimonyVersion || !delegated && version==TestimonyVersion)
+            throw new InvalidDataException("A cooperative submission is inconsistent with the campaign version.");
         var gates=IncludesGateReview(world);
         if(gates && version<GateReviewVersion || !gates && version==GateReviewVersion)
             throw new InvalidDataException("Gate review does not match the save version.");
@@ -50,11 +56,14 @@ public sealed partial class JsonCampaignStore
                         || submission.On >= hearing.DecisionOn || submission.On > world.CurrentDate
                         || !world.Organizations.TryGetValue(submission.Organization, out var speaker)
                         || world.CountryOf(speaker.ClubId)?.Id != policy.CountryId
-                        || world.MatchdayPlans.FirstOrDefault(p => p.Id == submission.Plan) is not { Outcome: { } report } plan
-                        || plan.OrganizationId != submission.Organization || !world.CanSubmitAccessEvidence(policy, plan, submission.On))
-                        throw new InvalidDataException("A stadium submission lacks a corresponding paid shortfall.");
-                    Link(submission.Record, AccessInquiry.Submission, submission.On, policy.Id.Value, hearing.Record.Value,
-                        submission.Organization.Value, plan.Id.Value, report.HistoryId.Value);
+                        || world.MatchdayPlans.FirstOrDefault(p => p.Id == submission.Plan) is not { Outcome: not null } plan
+                        || plan.OrganizationId != submission.Organization ||
+                        (submission.Testimony is {} proof
+                            ? world.CouncilEvidence(policy,hearing,plan,submission.On)!=proof
+                            : !world.CanSubmitAccessEvidence(policy,plan,submission.On)))
+                        throw new InvalidDataException("A stadium submission lacks a corresponding shortfall or authorized protest.");
+                    Link(submission.Record,AccessInquiry.Submission,submission.On,
+                        AccessSubmission.Sources(policy,hearing,plan,submission.Testimony));
                 }
                 if (hearing.Decision is not { } ruling) continue;
                 if (world.DecideAccess(policy, hearing, ruling.Record) != (ruling with { Implemented = null }))

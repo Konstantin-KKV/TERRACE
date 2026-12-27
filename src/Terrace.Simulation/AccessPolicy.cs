@@ -36,7 +36,8 @@ public sealed partial class CampaignSimulator
     }
 
     private MatchdayPlan? EligibleAccessReport(ClubTransition policy, OrganizationId id, DateOnly on) =>
-        _world.MatchdayPlans.Where(p => p.OrganizationId == id && _world.CanSubmitAccessEvidence(policy, p, on))
+        _world.MatchdayPlans.Where(p => p.OrganizationId == id && (_world.CanSubmitAccessEvidence(policy,p,on) ||
+                _world.CouncilEvidence(policy,policy.AccessReviews![^1],p,on)!=null))
             .OrderByDescending(p => p.Outcome!.ResolvedOn).ThenBy(p => p.Id.Value).FirstOrDefault();
 
     public AccessSubmission SubmitAccessEvidence(OrganizationId id, MatchdayPlanId planId)
@@ -49,10 +50,13 @@ public sealed partial class CampaignSimulator
 
     private AccessSubmission FileAccessReport(ClubTransition policy, AccessInquiry inquiry, MatchdayPlan plan)
     {
+        var proof=_world.CouncilEvidence(policy,inquiry,plan,_world.CurrentDate);
+        var name=GetOrganization(plan.OrganizationId).Name;
         var witness = AddHistory(_world.CurrentDate, AccessInquiry.Submission,
-            $"{GetOrganization(plan.OrganizationId).Name} submitted a paid attendance report to the fictional association.",
-            policy.Id.Value, inquiry.Record.Value, plan.OrganizationId.Value, plan.Id.Value, plan.Outcome!.HistoryId.Value);
-        var report = new AccessSubmission(plan.OrganizationId, plan.Id, _world.CurrentDate, witness.Id);
+            proof==null ? $"{name} submitted a paid attendance report to the fictional association." :
+                $"{name} submitted a boycott report through its cooperative seat to the fictional association.",
+            AccessSubmission.Sources(policy,inquiry,plan,proof));
+        var report = new AccessSubmission(plan.OrganizationId, plan.Id, _world.CurrentDate, witness.Id) {Testimony=proof};
         inquiry.Submissions.Add(report);
         return report;
     }
@@ -84,7 +88,7 @@ public sealed partial class CampaignSimulator
         }
         if (date == hearing.DecisionOn.AddDays(-1))
         {
-            // A representative can speak for a group only if a real paid booking went short.
+            // An eligible group can report a paid shortfall or a documented protest through its seat.
             foreach (var group in _world.Organizations.Values.Where(o => !IsPlayerControlled(o.Id)
                          && o.LeaderId != null && _world.CountryOf(o.ClubId)?.Id == policy.CountryId
                          && !hearing.Submissions.Any(s => s.Organization == o.Id)).OrderBy(o => o.Id.Value))

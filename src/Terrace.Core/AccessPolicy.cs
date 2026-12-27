@@ -9,7 +9,17 @@ public enum AccessScope { Ground, HomeLeague, DomesticLeague, DomesticClubEvents
 public enum AccessRuling { Retain, Relax, Expand, Suspend, Repeal, Replace, Restore }
 public enum AccessClimate { Deliberate, Standard, Volatile }
 
-public sealed record AccessSubmission(OrganizationId Organization, MatchdayPlanId Plan, DateOnly On, EventId Record);
+public sealed record AccessSubmission(OrganizationId Organization, MatchdayPlanId Plan, DateOnly On, EventId Record)
+{
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public StandTestimony? Testimony { get; init; }
+
+    public static Guid[] Sources(ClubTransition policy,AccessInquiry hearing,MatchdayPlan paid,StandTestimony? testimony)
+    {
+        Guid[] ids=[policy.Id.Value, hearing.Record.Value, paid.OrganizationId.Value, paid.Id.Value, paid.Outcome!.HistoryId.Value];
+        return testimony==null ? ids : [..ids,testimony.Mandate.Value,testimony.Seat.Value,testimony.Boycott.Value];
+    }
+}
 
 public sealed record AccessIndicators(int Attendance, int Unserved, decimal Spent, int Protests, int Submissions)
 {

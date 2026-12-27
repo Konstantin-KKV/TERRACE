@@ -33,9 +33,17 @@ public partial class MainScene
         var active=SeasonLink(view,T("Implemented","Введено"),"gate-live-source",()=>OpenArchiveRecord(Current().Decision.Implemented.Value));
         var predecessor=SeasonLink(view,T("Earlier rule","Прежнее правило"),"gate-earlier-source",
             ()=>OpenArchiveRecord(Current().Decision.Predecessor));
+        AccessSubmission Filed()=>Current().Submissions.FirstOrDefault(s=>s.Testimony!=null);
+        var report=SeasonLink(view,T("Cooperative report","Отчёт через совет"),"gate-seat-report",
+            ()=>OpenArchiveRecord(Filed().Record));
+        var authority=SeasonLink(view,T("Mandate for this report","Основание подачи отчёта"),"gate-seat-mandate",
+            ()=>OpenArchiveRecord(Filed().Testimony.Mandate));
         void Show()
         {
             var h=Current();
+            report.Visible=authority.Visible=Filed()!=null;
+            if (Filed() is {} filing)
+                report.Text=T("Cooperative report · ","Отчёт через совет · ")+MatchDate(filing.On);
             source.Text=T("Consultation · ","Обсуждение · ")+MatchDate(h.OpenedOn);
             var decision=h.Decision;
             ruling.Visible=decision!=null;

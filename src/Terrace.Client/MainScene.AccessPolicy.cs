@@ -71,6 +71,10 @@ public partial class MainScene
             if (entry.Submissions.FirstOrDefault(s => s.Record == record) is { } statement)
             {
                 var plan = _world.MatchdayPlans.First(p => p.Id == statement.Plan);
+                if (statement.Testimony != null)
+                    return heading + BiographyText("The cooperative seat filed a boycott report. Registered supporters chose to stay away.",
+                        "Представитель болельщиков передал отчёт о бойкоте. Зарегистрированные болельщики отказались от посещения.") +
+                        "\n" + MatchDate(plan.Outcome.ResolvedOn) + "   /   " + Money(plan.Cost);
                 return heading + BiographyText("Attendance report submitted", "Ведомость посещения направлена") +
                     "   ·   " + MatchDate(plan.Outcome.ResolvedOn) + "   ·   " + Money(plan.Cost);
             }
@@ -80,6 +84,16 @@ public partial class MainScene
                 return heading + BiographyText("In force · ", "Действует · ") + AccessScopeLabel(ruling.After, policy);
         }
         return string.Empty;
+    }
+
+    private void ShowSeatEvidence(VBoxContainer sheet,StandTestimony proof)
+    {
+        OverviewLabel(sheet,BiographyText(
+            "Under the consultation mandate your cooperative seat can report a voluntary boycott. Only the association can change entry rules.",
+            "На этих слушаниях место в совете даёт право сообщить о добровольном бойкоте. Решение о входе принимает ассоциация."),
+            17,Ink).Name="stand-testimony";
+        SeasonLink(sheet,BiographyText("Cooperative seat","Место в совете"),"stand-seat-source",()=>OpenArchiveRecord(proof.Seat));
+        SeasonLink(sheet,BiographyText("Recorded boycott","Итоги бойкота"),"stand-vote-source",()=>OpenArchiveRecord(proof.Boycott));
     }
 
     private void AccessNotice(VBoxContainer notice, ClubTransition policy, OrganizationId id)
@@ -102,11 +116,15 @@ public partial class MainScene
                 + BiographyText("   ·   Decision ", "   ·   Решение ") + MatchDate(hearing.DecisionOn), 18, Ink);
             if (hearing.Submissions.FirstOrDefault(s => s.Organization == id) is { } submitted)
             {
-                SeasonLink(notice, BiographyText("Attendance report filed", "Ведомость принята") + "   /   " + MatchDate(submitted.On),
+                var title=submitted.Testimony!=null ? BiographyText("Boycott report filed","Отчёт о бойкоте принят") :
+                    BiographyText("Attendance report filed","Ведомость принята");
+                SeasonLink(notice, title + "   /   " + MatchDate(submitted.On),
                     "access-evidence-receipt", () => OpenArchiveRecord(submitted.Record));
             }
             else if (_simulator.AccessEvidence(id) is { } evidence)
             {
+                var testimony=_world.CouncilEvidence(policy,hearing,evidence,_world.CurrentDate);
+                if (testimony!=null) ShowSeatEvidence(notice,testimony);
                 if(_simulator.PreviewAccessReport(id) is {} comparison)
                 {
                     decimal Chance(AccessReview.Options o)=>o.Percent(AccessRuling.Relax,AccessRuling.Repeal,AccessRuling.Suspend);
@@ -117,8 +135,11 @@ public partial class MainScene
                         $"Смягчение, приостановка или отмена · сейчас {a:0.0}%, с ведомостью {b:0.0}%. До решения оценка может измениться."),
                         17,Ink).Name="access-estimate";
                 }
-                var paid = MatchDate(evidence.Outcome.ResolvedOn) + "   ·   " + Money(evidence.Cost);
-                var submit = AddButton(notice, BiographyText("Submit paid match report · ", "Направить ведомость матча · ") + paid,
+                var paid = MatchDate(evidence.Outcome.ResolvedOn) +
+                    BiographyText("   ·   already paid ","   ·   уже оплачено ")+Money(evidence.Cost);
+                var action=testimony!=null ? BiographyText("File boycott report · ","Подать отчёт о бойкоте · ") :
+                    BiographyText("Submit paid match report · ", "Направить ведомость матча · ");
+                var submit = AddButton(notice, action + paid,
                     () => RunCultureAction(() =>
                     {
                         _simulator.SubmitAccessEvidence(id, evidence.Id);
@@ -131,8 +152,22 @@ public partial class MainScene
                     "Передаются только итоги посещения. Подача бесплатна."), 16, MutedInk);
             }
             else
+            {
                 OverviewLabel(notice, BiographyText("A group can report a paid outing where someone lacked Fan ID in the past year.",
                     "Можно сообщить об оплаченном матче за последний год, куда кто-то не попал без Fan ID."), 17, MutedInk);
+                if (_world.ClubTrust is {} seat && seat.Founder==id && seat.Transfer==policy.Id &&
+                    _world.CivicOn(policy.CountryId,hearing.OpenedOn) is {} body &&
+                    policy.Boycotts.Any(b=>b.OrganizationId==id && b.Result is {Participation.Count:>0}))
+                {
+                    var explanation=seat.Ruling?.Decision!=TrustDecision.Seated ?
+                        BiographyText("No cooperative seat for a boycott report.","У группы нет места в совете для подачи отчёта о бойкоте.") :
+                        body.Priority()!=PublicPriority.Consultation ?
+                        BiographyText("This hearing accepts access refusals only.","На этих слушаниях принимают только отказы во входе.") :
+                        BiographyText("A delegate needs a paid protest within the past year while holding the seat.",
+                            "Представитель может подать отчёт об оплаченном матче за последний год в период своего мандата.");
+                    OverviewLabel(notice,explanation,17,Ink).Name="stand-testimony-reason";
+                }
+            }
         }
         else
         {

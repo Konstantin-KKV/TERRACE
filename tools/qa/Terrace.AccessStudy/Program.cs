@@ -5,6 +5,12 @@ using Terrace.Core;
 using Terrace.Persistence;
 using Terrace.Simulation;
 
+if(args is ["--mandates",var destination])
+{
+    SeatCampaign.Run(destination);
+    return;
+}
+
 // Holds the match record constant in the calibration arm. Never writes synthetic histories to game saves.
 // Live arm advances the same simulator and save codec as Godot, including autonomous activity.
 if (args.Length != 1 || Directory.Exists(args[0])) throw new ArgumentException("Supply an unused output directory.");

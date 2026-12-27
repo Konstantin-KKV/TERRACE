@@ -254,7 +254,8 @@ public sealed partial class JsonCampaignStore
     internal const int RedressVersion = 223;
     internal const int StandOpeningVersion = 224;
     internal const int ArchiveVisitVersion = 225;
-    public const int CurrentFormatVersion = ArchiveVisitVersion;
+    internal const int TestimonyVersion = 226;
+    public const int CurrentFormatVersion = TestimonyVersion;
 
     private static bool UsesTypefaces(WorldState world) => world.StandDesigns.Any(d =>
         d.Revisions.Any(r => r.Layers.Any(l => l.Typeface != StandTypeface.Campaign)));
@@ -271,6 +272,7 @@ public sealed partial class JsonCampaignStore
     // old saves use the lowest compatible schema until new evidence is recorded.
     private static int RequiredFormat(WorldState world)
     {
+        if (HasStandTestimony(world)) return TestimonyVersion;
         if (world.ArchiveVisits.Count!=0) return ArchiveVisitVersion;
         if (world.Career?.StartAs?.IsStandOpening()==true) return StandOpeningVersion;
         if (world.RegionalBranches.Count>0 && world.History.Exists(BranchRedress.Signed)) return RedressVersion;

@@ -173,6 +173,12 @@ public partial class MainScene
                 return BiographyText("The federation accepted the licensing documents for review.", "Федерация приняла документы на рассмотрение.");
             }));
         fileReview.Name="licence-file";
+        if (_world.TrustCleared(policy,_world.CurrentDate))
+            fileReview.Text=BiographyText("Licence through the cooperative · ","Лицензия через совет · ")+MatchDate(_world.ClubTrust.Hearing());
+        else if (policy.Federation is {} lodged)
+            fileReview.Text=(lodged.ClearanceId!=null
+                ? BiographyText("Licence restored · ","Лицензия восстановлена · ")
+                : BiographyText("Paid · decision due ","Оплачено · решение "))+MatchDate(lodged.DecisionOn);
         SetAvailability(fileReview,_simulator.FederationReviewUnavailableReason(id) switch
             {
                 "The organization cannot afford the licensing review." => BiographyText("Insufficient group funds.","В кассе группы не хватает денег."),
