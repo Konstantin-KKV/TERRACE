@@ -130,6 +130,10 @@ public partial class StartScene
         var group=Entry(bench,"group",L("Supporter group","Группа"));
         var founder=Entry(bench,"founder",L("Organizer","Организатор"));
         var partner=Entry(bench,"partner",L("Artist","Художник"));
+        var press=Row();
+        var english=Entry(press,"paper-en",L("Local paper · EN","Газета лиги · EN"));
+        var russian=Entry(press,"paper-ru",L("Local paper · RU","Газета лиги · RU"));
+        var author=Entry(press,"editor",L("Editor · artist of club 1–4","Редактор · художник клуба 1–4"),1);
         var rules=Row();
         var governance=Picker(rules,"rule",L("Decision making","Управление"));
         governance.AddItem(L("One leader","Один лидер"));
@@ -169,6 +173,9 @@ public partial class StartScene
             city.Text=t.City;venue.Text=t.Ground;club.Text=t.Club;group.Text=t.Group;
             founder.Text=t.Founder;partner.Text=t.Partner;cash.Text=t.Treasury.ToString("0",CultureInfo.InvariantCulture);
             governance.Select((int)t.Governance);
+            english.Text=c.Publication?.English??"";
+            russian.Text=c.Publication?.Russian??"";
+            author.Text=c.Publication?.EditorEnd.ToString(CultureInfo.InvariantCulture)??"";
             busy=false;
         }
         void Changed()
@@ -194,7 +201,19 @@ public partial class StartScene
             var teams=c.Ends.ToArray();
             teams[rowIndex]=new SandboxEnd(teams[rowIndex].Number,city.Text.Trim(),venue.Text.Trim(),club.Text.Trim(),
                 group.Text.Trim(),founder.Text.Trim(),partner.Text.Trim(),Number(cash,"Treasury"),(GovernanceKind)governance.Selected);
-            countries[index]=c with { Name=countryName.Text.Trim(),League=league.Text.Trim(),CostPercent=Number(costs,"Cost"),Ends=teams };
+            LocalPublication paper=null;
+            if (english.Text.Trim().Length+russian.Text.Trim().Length+author.Text.Trim().Length>0)
+            {
+                paper=new LocalPublication(english.Text.Trim(),russian.Text.Trim(),Number(author,"Editor"));
+                if (project.Version==1)
+                {
+                    project=project.Upgrade();
+                    countries=project.Countries.ToArray();
+                    c=countries[index];
+                }
+            }
+            countries[index]=c with { Name=countryName.Text.Trim(),League=league.Text.Trim(),
+                CostPercent=Number(costs,"Cost"),Ends=teams,Publication=paper };
             project=project with {Countries=countries,StartCountry=c.Number,StartEnd=teams[rowIndex].Number};
         }
         void Attempt(Action work)
@@ -210,6 +229,10 @@ public partial class StartScene
                     "Schedule"=>L("Each league needs four clubs and six rounds.","В каждой лиге нужны четыре клуба и шесть туров."),
                     "Country ID" or "Team ID" or "Start"=>L("Check the unique country and team numbers and starting group.","Проверьте номера стран, клубов и стартовой группы."),
                     "Schema" or "Duplicate field" or "Size"=>L("Expected a local world v1 or v2, no repeated fields, up to 64 KiB.","Нужен пакет мира v1 или v2 без повторения полей, до 64 КиБ."),
+                    "Paper" or "Paper RU"=>L("Enter both unique newspaper titles or clear all three publication fields.",
+                        "Укажите оба уникальных названия газеты или очистите все три поля издания."),
+                    "Editor"=>L("Use the number of the founding editor’s club, from 1 to 4.",
+                        "Укажите номер клуба редактора от 1 до 4."),
                     "League register"=>L("Check the league namespace, version, pilot dependency and competition ID.",
                         "Проверьте код лиги, версию, зависимость от пилотного мира и номер турнира."),
                     "League collision"=>L("This country number is already in use. The original league is unchanged.",

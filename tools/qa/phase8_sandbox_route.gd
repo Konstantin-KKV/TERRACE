@@ -31,6 +31,9 @@ func run() -> void:
     field("group").text=choose("Last platform","Крайняя платформа")
     field("founder").text=choose("Andrea Serra","Андреа Серра")
     field("cash").text="680"
+    field("paper-en").text="South Stand Notes"
+    field("paper-ru").text="Записки южного сектора"
+    field("editor").text="3"
     field("rates").text="199"
     await set_choice("rule",1)
     if not await click("sandbox-play",true):return
@@ -40,6 +43,11 @@ func run() -> void:
     notice=named_control("sandbox-note") as Label
     if not check(field("rates").text=="199" and field("cash").text=="680","Back lost an unfinished draft"):return
     field("rates").text="115"
+    if not check(field("editor").text=="3" and field("paper-ru").text=="Записки южного сектора","Back lost the newsroom"):return
+    field("editor").text="5"
+    if not await click("sandbox-check",true):return
+    if not check("4" in notice.text and not FileAccess.file_exists(save_path),"Invalid founding editor accepted"):return
+    field("editor").text="3"
     if not await click("sandbox-export",true):return
     var files := named_control("sandbox-file") as OptionButton
     if not check(files.item_count==1 and ".json" in notice.text,"Missing separate pack"):return
@@ -58,7 +66,8 @@ func run() -> void:
     var project: Dictionary = state.Sandbox
     var groups: Array = state.Organizations.filter(func(g): return g.Id==state.SelectedOrganizationId)
     if not check(state.FormatVersion==68 and project.StartCountry==9002 and project.StartEnd==3 and
-        project.Countries[0].Name==choose("Westwater","Западные озёра") and groups.size()==1 and
+        project.Countries[1].Publication.Russian=="Записки южного сектора" and project.Countries[1].Publication.EditorEnd==3 and
+        project.Countries[1].Publication.English=="South Stand Notes" and project.Countries[0].Name==choose("Westwater","Западные озёра") and groups.size()==1 and
         groups[0].Name==choose("Last platform","Крайняя платформа") and groups[0].Cash==680 and
         state.Seasons.size()==3 and state.Fixtures.size()==36,"Start lost league, club or opening funds"):return
     var saved := FileAccess.get_sha256(save_path)

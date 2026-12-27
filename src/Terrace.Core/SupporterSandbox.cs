@@ -8,11 +8,14 @@ namespace Terrace.Core;
 /// <summary>Local authoring data. The founding register travels with the save, never a path to the editor.</summary>
 public sealed record SandboxEnd(int Number, string City, string Ground, string Club, string Group,
     string Founder, string Partner, [property:JsonRequired] decimal Treasury, [property:JsonRequired] GovernanceKind Governance);
+public sealed record LocalPublication(string English,string Russian,int EditorEnd);
 public sealed record SandboxCountry(int Number,string Name,string League,int Rounds,int CostPercent,
     IReadOnlyList<SandboxEnd> Ends)
 {
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public LocalLeagueRegister? Register { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public LocalPublication? Publication { get; init; }
     public Guid Key(string kind,int row = 0) => KeyFor(Number,kind,row);
     private static Guid KeyFor(int number,string kind,int row)
     {
@@ -92,6 +95,12 @@ public sealed partial record SupporterSandbox(int Version, string Parent, string
             Name(c.League,"League");
             if ((Version == 2) != (c.Register != null)) throw new InvalidDataException("League register");
             c.Register?.Check(c);
+            if (c.Publication is { } paper)
+            {
+                if (Version != 2 || paper.EditorEnd is < 1 or > 4) throw new InvalidDataException("Editor");
+                Name(paper.English,"Paper");
+                Name(paper.Russian,"Paper RU");
+            }
             if (c.Rounds != 6 || c.Ends is not { Count:4 }) throw new InvalidDataException("Schedule");
             if (c.CostPercent is < 75 or > 150) throw new InvalidDataException("Cost");
             var roster = new HashSet<int>();

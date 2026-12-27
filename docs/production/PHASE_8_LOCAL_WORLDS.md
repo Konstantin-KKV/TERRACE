@@ -58,3 +58,9 @@ Each v2 country has a required Register object. The v1 reader rejects a non-null
 A collision means both inputs claim the same country number. Use a distinct authored league. The editor never renumbers an incoming league. **One league** means the incoming file must first be split with Copy league. A full two-league world cannot accept a third. An invalid namespace, version, dependency or competition fails register validation. Unknown fields, duplicate keys and content over 64 KiB fail before application. There are no external scripts, content paths or network calls.
 
 Use `dotnet test tests/Terrace.Persistence.Tests --filter FullyQualifiedName~Sandbox`. The two assembly cases exercise migration and unchanged source bytes, identical identifiers and opening fixtures, lost references, invalid names, a duplicate import and a three-season round trip.
+
+### Optional local publication
+
+One country can have one fictional newspaper. Its optional v2 field `Publication` has the shape `{"English":"North Lock Bulletin","Russian":"Вестник шлюза","EditorEnd":1}`. The titles use the league name limits and must each be unique in their language. The editor number refers to the founding artist of the numbered club. Leave all three form fields blank to omit the publication.
+
+The fixed publication ID comes from the country's local key for `publication`. Names can be edited without changing that key. The editorial choice determines which club's result leads each issue. Open the newspaper from the records desk for a group in the league. Choose an earlier issue to read both scores or open their dated fixture reports. A round missing a public record cannot publish. The issue index is reconstructed from the registered competition and its own dated results.

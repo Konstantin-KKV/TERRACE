@@ -1,5 +1,6 @@
 using Godot;
 using Terrace.Core;
+using Terrace.Application;
 using Terrace.Simulation;
 using System;
 using System.Linq;
@@ -54,6 +55,53 @@ public partial class MainScene
 
     private VBoxContainer _newsRail;
 
+    private void PrintLocalPaper(VBoxContainer parent,OrganizationId observer)
+    {
+        if (LeaguePaper.Read(_world,observer) is not { } paper) return;
+        var title = _russian ? paper.Title.Russian : paper.Title.English;
+        var heading = EditorialLabel(parent,title,34,Ink);
+        heading.Name = "league-paper-title";
+        heading.SetMeta("publication",paper.Id.ToString("N"));
+        var credit = paper.League + "   /   " + BiographyText("Founding editor","Первый редактор") +
+            "   ·   " + paper.FoundingEditor;
+        BoldLabel(parent,credit,18,Burgundy).Name = "league-paper-editor";
+        if (paper.Editions.Count == 0)
+        {
+            OverviewLabel(parent,BiographyText("The first issue needs two recorded results in one round.",
+                "Первый выпуск выйдет, когда будут известны оба результата тура."),18,MutedInk).Name="league-paper-pending";
+            return;
+        }
+        var picker = new OptionButton { Name = "league-paper-issues", FitToLongestItem = false };
+        foreach (var edition in paper.Editions)
+            picker.AddItem(MatchDate(edition.Published) + "   /   " +
+                BiographyText($"Round {edition.Round}",$"Тур {edition.Round}"));
+        parent.AddChild(picker);
+        var page = ColumnBody(parent);
+        void Score(LocalScore item,bool lead)
+        {
+            var match = item.Match;
+            var result = match.Result.Value;
+            var title = _world.Clubs[match.HomeClubId].Name + "    " + result.HomeGoals + "–" +
+                result.AwayGoals + "    " + _world.Clubs[match.AwayClubId].Name;
+            var button = SeasonLink(page,title,lead ? "league-paper-lead" : "league-paper-other",
+                () => OpenArchiveRecord(item.Record));
+            button.SetMeta("source",item.Record.Value.ToString("N"));
+            button.SetMeta("match",match.Id.Value.ToString("N"));
+            button.Alignment = HorizontalAlignment.Left;
+            button.AddThemeFontSizeOverride("font_size",lead ? 24 : 19);
+        }
+        void Show(int i)
+        {
+            ClearChildren(page);
+            var issue = paper.Editions[i];
+            Score(issue.Lead,true);
+            Score(issue.Other,false);
+        }
+        picker.ItemSelected += i => Show((int)i);
+        Show(0);
+        Rule(parent,Ink,2);
+    }
+
     private void RefreshNewsDesk()
     {
         RefreshWireNotice();
@@ -95,6 +143,7 @@ public partial class MainScene
             recent.Name = "news-return-to-current";
             recent.SizeFlagsVertical = SizeFlags.ShrinkCenter;
         }
+        if (clipping == null && _world.Sandbox != null) PrintLocalPaper(_newsColumns,observer);
         // Illustrate only the already-published lead. The same issue keeps its plate
         // until another story leads, regardless of which observer has opened the desk.
         var photo = PressPrint(_newsColumns, "news-terrace-print", 225);
