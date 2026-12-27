@@ -96,6 +96,10 @@ public sealed partial class PersonalCareerPersistenceTests
         world=AddressReload(world);
         sim=CampaignSimulator.ForLivePilot(world);
         Assert.Equal("Kalinovka",world.Characters[Commuter].Locality);
+        var diary=sim.BiographyOf(Commuter);
+        Assert.Equal("Kalinovka",diary[world.Career!.StartedId].Residence);
+        Assert.Equal("Moscow",diary[move.Record].Residence);
+        Assert.Equal("Kalinovka",diary[back.Record].Residence);
         Assert.Equal(CityBlock.WrongCity,sim.PreviewCitySession(group,CityActivity.PrintTable,world.CurrentDate.AddDays(1)).Block);
         Assert.Equal(club,world.Characters[Commuter].ClubAffinity);
         Assert.Contains(world.PassportStamps,s=>s.HistoryId==stamp.HistoryId);

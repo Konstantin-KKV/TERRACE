@@ -175,7 +175,20 @@ public partial class MainScene
         EditorialLabel(owner, supporter.Name, 33, Ink);
         Rule(owner, TerraceDesign.ResolveClubTheme(club).Palette.Deep, 4);
         BoldLabel(owner, BiographyText("Since ", "Ведётся с ") + LongDate(career.StartedOn), 17, Ink);
-        BuildPersonalDirection(file,career);
+        var direction=new VBoxContainer();
+        file.AddChild(direction);
+        BuildPersonalDirection(direction,career);
+        var biography=new VBoxContainer {Name="biography-moment",Visible=false};
+        file.AddChild(biography);
+        IReadOnlyDictionary<EventId,BiographyMoment> moments=null;
+        var years=new OptionButton {Name="biography-year",FitToLongestItem=false,Visible=false,
+            SizeFlagsHorizontal=SizeFlags.ExpandFill,AccessibilityName=BiographyText("Year of entry","Год записи")};
+        var toolbar=Columns(owner,8);
+        var toggle=RoomLink(toolbar,BiographyText("Biography","Биография"),()=>{},arrow:false);
+        toggle.Name="biography-toggle";
+        toggle.ToggleMode=true;
+        toolbar.AddChild(years);
+        var year=0;
         var tabs = new HFlowContainer { Name = "career-path-filters" };
         file.AddChild(tabs);
         var correspondent=BoldLabel(file,"",19,Burgundy);
@@ -238,6 +251,7 @@ public partial class MainScene
             count.Text = $"{index + 1}   /   {visible.Count}     ·     " + source;
             ClearChildren(detail);
             detail.SetMeta("history_id", entry.Id.Value.ToString());
+            if (toggle.ButtonPressed) ShowBiographyMoment(biography,moments.GetValueOrDefault(entry.Id));
             ShowStoryEvidence(detail, career, entry, visits, payments);
             if(Contact(entry) is { } person)
             {
@@ -265,6 +279,13 @@ public partial class MainScene
                 open.Name = "contribution-source";
             }
         }
+        string Caption(StoryKind kind)=>kind switch
+        {
+            StoryKind.Life => BiographyText("Personal", "Личное"),
+            StoryKind.Matches => BiographyText("Matches", "Матчи"),
+            StoryKind.Groups => BiographyText("Groups", "Группы"),
+            _ => BiographyText("All", "Все")
+        };
         void Filter(StoryKind filter)
         {
             _storyFilter = filter;
@@ -272,8 +293,17 @@ public partial class MainScene
             correspondent.Visible=conversation.HasValue;
             if(conversation is { } reader)
                 correspondent.Text=BiographyText("Our history","История общения")+" · "+CharacterName(reader);
-            foreach (var (kind, tab) in filters) tab.SetPressedNoSignal(kind == filter);
-            visible = entries.Where(item => (filter == StoryKind.All || item.Kind == filter) &&
+            var pool=toggle.ButtonPressed
+                ? entries.Where(e=>moments.ContainsKey(e.Id) && (year==0 || e.Date.Year==year))
+                    .OrderBy(e=>moments[e.Id].Order).ToList()
+                : entries;
+            foreach (var (kind, tab) in filters)
+            {
+                tab.SetPressedNoSignal(kind==filter);
+                var total=kind==StoryKind.All ? pool.Count : pool.Count(item=>item.Kind==kind);
+                tab.Text=$"{Caption(kind)}  {total}";
+            }
+            visible=pool.Where(item => (filter == StoryKind.All || item.Kind == filter) &&
                 (!conversation.HasValue || Contact(item)==conversation)).ToList();
             list.SetMeta("contact_count",conversation.HasValue?visible.Count:0);
             list.Clear();
@@ -282,6 +312,7 @@ public partial class MainScene
             if (visible.Count == 0)
             {
                 ClearChildren(detail);
+                if (toggle.ButtonPressed) ShowBiographyMoment(biography,null);
                 if (detail.HasMeta("history_id")) detail.RemoveMeta("history_id");
                 count.Text = BiographyText("No entries in this section yet.", "В этом разделе пока нет записей.");
                 MemberPrint(detail, "career-path-waiting", TerraceKitArt.Photo("world_ground_gate"), club.Name, supporter.Name, 208);
@@ -292,29 +323,43 @@ public partial class MainScene
                 var text = item.Date.ToString("dd.MM.yy", UiCulture) + "     " + item.Heading;
                 var row = list.AddItem(text);
                 list.SetItemTooltip(row, text);
+                list.SetItemMetadata(row,item.Id.Value.ToString());
             }
             var selected = Math.Max(0, visible.FindIndex(item => item.Id == _storySelection));
             list.Select(selected);
             list.EnsureCurrentIsVisible();
             SelectEntry(selected);
         }
+        RegisterEndKeys(list);
         list.ItemSelected += index => SelectEntry((int)index);
         foreach (var kind in Enum.GetValues<StoryKind>())
         {
-            var caption = kind switch
-            {
-                StoryKind.Life => BiographyText("Personal", "Личное"),
-                StoryKind.Matches => BiographyText("Matches", "Матчи"),
-                StoryKind.Groups => BiographyText("Groups", "Группы"),
-                _ => BiographyText("All", "Все")
-            };
-            var total = kind == StoryKind.All ? entries.Count : entries.Count(item => item.Kind == kind);
-            var button = RoomLink(tabs, $"{caption}  {total}", () => { conversation=null; contactBook=null; Filter(kind); }, arrow: false);
+            var button = RoomLink(tabs, Caption(kind), () => { conversation=null; contactBook=null; Filter(kind); }, arrow: false);
             button.Name = "career-path-" + kind;
             button.ToggleMode = true;
             StyleIndexEntry(button);
             filters.Add(kind, button);
         }
+        toggle.Toggled+=enabled=>
+        {
+            if (enabled && moments==null)
+            {
+                moments=_simulator.BiographyOf(supporter.Id);
+                years.AddItem(BiographyText("All years","Все годы"),0);
+                foreach(var y in moments.Values.Select(m=>m.Day.Year).Distinct().OrderDescending())
+                    years.AddItem(y.ToString(UiCulture),y);
+            }
+            years.Visible=enabled;
+            direction.Visible=!enabled;
+            biography.Visible=enabled;
+            toggle.Text=enabled ? BiographyText("Back to goals","К целям") : BiographyText("Biography","Биография");
+            Filter(_storyFilter);
+        };
+        years.ItemSelected+=_=>
+        {
+            year=years.GetSelectedId();
+            Filter(_storyFilter);
+        };
         Filter(_storyFilter);
     }
 

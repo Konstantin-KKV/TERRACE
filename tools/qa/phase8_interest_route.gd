@@ -52,6 +52,10 @@ func run() -> void:
         accepted.History.any(func(h):return h.Id==session.Meeting.Value and h.RestrictedTo==[]),"Contact evidence changed or double charged"):return
     if not await click("interest-history",true) or not check(current_record()==session.Meeting.Value,"Wrong conversation"):return
     if not await capture_folio("03-meeting.png",node("interest-latest")):return
+    if not await click("biography-toggle",true):return
+    if not check(node("biography-moment").get_meta("source","")==session.Meeting.Value and node("biography-goal")!=null,
+        "Meeting and the original goal became disconnected"):return
+    if not await capture_folio("03b-biography.png",node("career-path")) or not await click("biography-toggle",true):return
     if not await click("interest-latest",true) or not check(current_record()==last,"Wrong latest example"):return
     if not await reload_career() or not await click("read-career-path",true):return
     if not check(node("interest-meet")==null and node("interest-suggestion")!=null,"Reused a meeting or missing follow-up"):return

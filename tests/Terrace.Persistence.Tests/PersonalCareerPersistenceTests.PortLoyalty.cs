@@ -48,6 +48,9 @@ public sealed partial class PersonalCareerPersistenceTests
             var remaining=play.PersonalFreeHours(saved.CurrentDate);
             Assert.False(play.CanChangePort(a with {Club=file.Club}));
             var chosen=play.ChangePort(a);
+            var journal=play.BiographyOf(actor);
+            Assert.Equal(file.Club,journal[saved.Career!.Commitments.Last(c=>c.Kind==CareerCommitmentKind.Resign).RecordId].Club);
+            Assert.Equal(a.Club,journal[saved.Career.Port!.Change!.Record].Club);
             Assert.Equal(remaining-1,play.PersonalFreeHours(saved.CurrentDate));
             Assert.Equal(pay,saved.PersonalBalance(actor));
             Assert.Throws<InvalidOperationException>(()=>play.ChangePort(b));

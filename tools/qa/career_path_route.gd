@@ -154,17 +154,62 @@ func run() -> void:
     if not await click("journal-back", true): return
     for week in 12:
         if not await click("campaign-advance-week", true): return
-    if not await click("campaign-save-command", true) or not await reload_career(): return
+    var season:=await read_pointer_save()
+    var holder:Dictionary=season.PersonalCareer
+    var visits:Array=season.PassportStamps.filter(func(s):return s.CharacterId==holder.CharacterId.Value)
+    var extended:=OS.get_cmdline_user_args().has("--second-page")
+    var weeks_played:=12
+    if extended:
+        # Attendance is simulated. Play far enough to really turn a page.
+        while visits.size()<6 and weeks_played<120:
+            for week in 6:
+                if not await click("campaign-advance-week",true):return
+            weeks_played+=6
+            season=await read_pointer_save()
+            holder=season.PersonalCareer
+            visits=season.PassportStamps.filter(func(s):return s.CharacterId==holder.CharacterId.Value)
+    var later:Array=visits.filter(func(s):return s.FixtureId!=fixture)
+    if not check(visits.size()==later.size()+1 and holder.Trips.size()==1 and holder.Trips[0].get("OutcomeId")!=null,
+        "Expected exactly one visit on the ticket"):return
+    if not await reload_career(): return
     if not await click("read-career-path", true) or not await click("career-path-Matches", true): return
     rows = node("career-path-events") as ItemList
-    if not check(rows.item_count == 7, "Expected ticket, result and five further group stamps"): return
+    var expected:Array=[booked,holder.Trips[0].OutcomeId.Value]
+    for v in later: expected.append(v.HistoryId)
+    var actual:Array=[]
+    for i in rows.item_count:actual.append(rows.get_item_metadata(i))
+    print("PATH VISITS ",visits.size()," ticket IDs ",expected.size()," actual rows ",rows.item_count)
+    if not check(actual.size()==expected.size() and expected.all(func(id):return actual.count(id)==1),
+        "Diary and passport disagree about the booking, its result or group visits"):return
+    if not check(later.size()>=(5 if extended else 2),"Missing group visits for the original booking"):return
+    if not await click("biography-toggle",true):return
+    var ledger:=node("biography-year") as OptionButton
+    if not check(ledger!=null and ledger.item_count>=2 and rows.get_item_metadata(0)==booked,
+        "Expected ascending biography and a year selector"):return
+    if extended:
+        if not check(ledger.item_count>=3,"Expected multiple calendar years"):return
+        ledger.grab_focus()
+        await step(KEY_SPACE)
+        await step(KEY_DOWN)
+        await step(KEY_ENTER)
+        if not check(ledger.selected>0 and rows.item_count>0 and rows.item_count<expected.size(),
+            "Year selection did not narrow the history"):return
+        var yr:=str(ledger.get_selected_id()).right(2)
+        for k in rows.item_count:
+            if not check(rows.get_item_text(k).substr(6,2)==yr,"Year filter returned another year"):return
+        if not await capture("year.png"):return
+    if not await click("biography-toggle",true):return
+    rows.grab_focus()
+    await step(KEY_HOME)
+    if not check(rows.item_count==expected.size() and rows.get_selected_items()[0]==0,"Normal chronology lost"):return
     var latest := current_record()
     if not await capture("group-visit.png") or not await click("career-source-travel-book", true): return
     if not check(root.gui_get_focus_owner() == node("career-passport-stamp-0"), "Group visit did not open the latest stamp"): return
     if not await return_to_entry(latest): return
     rows = node("career-path-events") as ItemList
-    for index in 5: await step(KEY_DOWN)
-    if not check(rows.get_selected_items()[0] == 5, "Keyboard failed to reach the original outcome"): return
+    for index in later.size(): await step(KEY_DOWN)
+    if not check(rows.get_selected_items()[0]==later.size() and current_record()==holder.Trips[0].OutcomeId.Value,
+        "Keyboard failed to reach the original outcome"): return
     var played := current_record()
     if not check(played != booked and not played.is_empty(), "Outcome replaced the booking"): return
     if not await capture("outcome.png") or not await click("career-source-travel-book", true): return
@@ -179,5 +224,5 @@ func run() -> void:
     if not check(not node("journal-binding").is_visible_in_tree(), "Personal navigation leaked into group mode"): return
     if not await click("campaign-career-mode", true) or not await click("read-career-path", true): return
     if not check(current_scene.find_children("journal-binding", "", true, false).size() == 1, "Duplicate navigation after mode change"): return
-    print("GODOT CAREER PATH PASS ", choose("EN", "RU"), " booking, study, 12 weeks, payment, outcome, stamp, save/load, mode switch")
+    print("GODOT CAREER PATH PASS ", choose("EN", "RU"), " booking, study, ",weeks_played," weeks, payment, outcome, ",visits.size()," stamps, save/load, mode switch")
     root.close_requested.emit()

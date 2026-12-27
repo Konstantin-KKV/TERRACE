@@ -75,8 +75,24 @@ func run() -> void:
         "Lost earlier session, original club or address"):return
     if not await reload_career() or not await click("read-day",true) or not await click("move-source",true):return
     if not check(current_record()==back.PersonalCareer.Moves[1].Record.Value,"Lost return") or not await capture("07-back.png"):return
+    if not await click("biography-toggle",true) or not await check_address(back.PersonalCareer.Moves[1].Record.Value,"Kalinovka","08-return"):return
     if not await click("move-previous",true) or not check(current_record()==first.Record.Value,"Lost first move"):return
+    if not node("biography-moment").is_visible_in_tree() and not await click("biography-toggle",true):return
+    if not await check_address(first.Record.Value,"Moscow","09-address"):return
+    if not await click("career-path-All",true):return
+    var ledger:=node("career-path-events") as ItemList
+    ledger.grab_focus()
+    await step(KEY_HOME)
+    if not await check_address(back.PersonalCareer.StartedId.Value,"Kalinovka","10-opening"):return
     if not await click("read-city-life",true) or not check(node("city-attend")==null,"Still a Moscow resident"):return
     if not check(await read_pointer_save()==back,"Residence changed on restore"):return
     print("GODOT RESIDENCE PASS ",choose("EN","RU")," ",root.size," moves=2 fare=50")
     root.close_requested.emit()
+
+func check_address(source:String,city:String,file:String) -> bool:
+    var address:=node("biography-residence")
+    if not check(current_record()==source and node("biography-moment").get_meta("source","")==source and
+        address!=null and address.get_meta("address","")==city,"Wrong historical address "+city):return false
+    var heading:=node("biography-date")
+    if not check(heading!=null and heading.size.y<65 and heading.size.x>250,"Historical date collapsed"):return false
+    return await capture_folio(file+".png",node("career-path"))
