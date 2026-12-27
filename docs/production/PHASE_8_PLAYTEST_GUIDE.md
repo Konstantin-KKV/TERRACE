@@ -1096,3 +1096,7 @@ Open the chooser on Red Stars. Compare North Stand Collective and Railway Terrac
 ### P8-510 and P8-516 · Member priorities
 
 Compare the seven application files in both languages under a neutrality rule. Open Nikita with and without a public position. Nominate him in both, save and reload. Replay the 2027 eve with a close and a clear sponsor lead. Compare the 2031 seat review at 19 and 20 trust. A private ballot may defeat its projection. An identical ordinary home banner must have identical cost and turnout irrespective of declared campaigning preference.
+
+### P8-517 · Work together without adopting the other charter
+
+From the same-club save select a home match, partner and flags. Compare the rules above the payment slip with the receipt after reload. In the signed-appeal test select the neutral guest. Ask once, check zero debits, price the joint flags without committing, then confirm. The refusal remains in the book. Each group pays once.

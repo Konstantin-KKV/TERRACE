@@ -1005,3 +1005,5 @@ V328 · 507 A trusted pair can renew a minority proposal after a full year throu
 V329 · 508 compare real public activity, governance and principles before changing the selected group.
 
 V330 · P8-510 and P8-516. Ranked eligible bids, retained the three-season floor, kept personal conviction out of the forecast, tested practical constraints and matched matchday outcomes.
+
+V331 · P8-517. Preserve different charter decisions during a joint football display. The neutral partner can decline sponsorship and still take part at the same match.
