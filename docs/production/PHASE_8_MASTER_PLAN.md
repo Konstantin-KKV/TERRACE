@@ -891,3 +891,5 @@ V271 · 393. Close, relocate, or transfer an active stall with a final dated set
 V272 · 394. Only the cut and size enter the code-only sample. Private proofs retain local status.
 
 V273 · 397. Existing international programme register and budgets reconciled against actual attendance and history.
+
+V274 · 395,398,399,403. Open invitations, fixed-term fees, actual attendance, partial turnout, dated outcomes and linked return terms.

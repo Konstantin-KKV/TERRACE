@@ -868,3 +868,7 @@ Open a new goods order. Toggle Plain sample, then return to the private proof. E
 ### Follow the exchange receipts
 
 Arrange a Breakwater visit in the expanded world. Compare the agreement with the rail booking. Attend or cancel, reload and open the two dated archive links from the exchange register. Switch to the other organisation to verify that its record does not reproduce the organiser’s private cash book.
+
+### Try a post-match invitation
+
+Arrange an international visit, pay for travel and open the exchange register. Choose a story table or the cup. Change to the invited organisation. Compare declining with a home booking and an acceptance. After matchday check the two groups’ records and return pricing.

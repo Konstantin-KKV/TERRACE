@@ -909,3 +909,7 @@ The registers have 169 implemented (104 scoped passes and 65 to recheck), 558 pa
 ## Through 7c29864
 
 401 implemented (376 scoped passes and 25 to recheck), 388 partial and one blocked. Next support cultural programmes tied to actual cross-border attendance, invitations and outcomes.
+
+## Through 90f4735
+
+401 implemented (376 scoped passes and 25 to recheck), 388 partial and one blocked. Next link qualifying festival evidence to year-end recognition and recheck earlier creative partners.

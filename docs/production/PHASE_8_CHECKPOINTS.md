@@ -366,3 +366,4 @@ This history records exact implementation revisions in subsequent evidence commi
 | f85b25c | [Stall succession](../qa/PHASE_8_STALL_SUCCESSION.md) | 197 targeted, 4 final native runs |
 | b18fb09 | [Catalogue](../qa/PHASE_8_CATALOGUE.md) | 198 targeted tests, 7 packaging tests, 6 native runs |
 | 7c29864 | [Exchange register](../qa/PHASE_8_EXCHANGE_REGISTER.md) | 155 targeted tests, 4 final native runs, 2212 previous restore |
+| 90f4735 | [Festival](../qa/PHASE_8_SUPPORTER_FESTIVAL.md) | 169 related tests, 6 final bilingual runs |

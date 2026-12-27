@@ -260,3 +260,4 @@ One fictional pilot has a fully signed cultural and civic print comparison. Othe
 - 393 · Succession is scoped to the paid business term. Long-lived NPC owners beyond this term remain an expansion opportunity.
 - The product-template fallback is verified. Broader commercial asset clearance remains external and unverified.
 - 395–399/403 · Fixture exchanges alone do not satisfy every cultural activity, selection and follow-up requirement.
+- Festival pilots are active. Individual consent and evidence of specialist recognition still require separate checks.
