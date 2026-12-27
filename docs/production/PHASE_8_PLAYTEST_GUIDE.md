@@ -836,3 +836,7 @@ Volunteer on four different days without taking office. Open My Story, expand re
 ### Follow two versions of one life
 
 Compare the two handover routes. Inspect age, club, name and photograph in the opening and closing entries. Check the first trainees and the actual successor. Save a week later and reopen. A private profile change should have no impact on the seasonal organization ledger.
+
+### Archive an order
+
+Compare a shirt and a sticker on one drawing. Change size and check quantity constraints before signing. Let the printer deliver one day, reload, finish the order and inspect the stock register. From a serial return to the original drawing revision. A printed shirt must not claim any player's match provenance.

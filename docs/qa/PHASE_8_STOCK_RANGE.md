@@ -1,0 +1,9 @@
+# V266 · From signed design to finished stock
+
+Shirts have two cuts with a cloth preview. The rack takes one shirt daily, with six places per order. Adhesive vinyl is cut in sheets and pin badges require a press, two sizes each, ordered in multiples of three. Actual material, setup, labour and daily throughput differ. Unsupported sizes of run are unavailable at selection and rejected by quotes, draft saves and restoration. Changing a design does not alter older objects. Printed shirts and pin badges have separate stock categories from vintage shirts and tournament awards. The member purchases one serial under an existing rule that leaves ownership of the drawing unchanged.
+
+Save format 192 applies only when a new kind occurs in a saved template or run. Existing numbered categories and tariffs keep their values. Original internal art, private-use approval, English and Russian. No distributable assets or public sale implied.
+
+- Build step557 succeeded cleanly. 76 goods, projects, scarf and collection checks passed, including nine new cases. Checked both sizes, costs, repeat approval, substituted product or speed, rejected quantity, older-format forgery, resumption and immutable sources.
+- Studio557. In Godot, RU 1280×720 and EN 1920×1080, open an actual design and choose a shirt, sticker, badge or poster. Use each with --inventory. Review each size and sign a run of six. Total debits in that order were 94, 6.6, 14 and 29. Daily output was 1, 6, 3 and 2. First delivery and final stock both survived a reload. Open register, filter by type and return from a specific serial to its source. Eight successful runs with forty frames. The original poster still writes format 185.
+- This is existing workshop stock and member distribution. A shop release and contracting are tracked separately.

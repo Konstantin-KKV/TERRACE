@@ -877,3 +877,7 @@ The registers have 169 implemented (104 scoped passes and 65 to recheck), 558 pa
 ## Through aba06aa
 
 387 implemented (362 scoped passes and 25 to recheck), 402 partial and one blocked. Next expand goods on the existing workshop and business ledgers.
+
+## Through 143857c
+
+388 implemented (363 scoped passes and 25 to recheck), 401 partial and one blocked. Next connect actual inventory to a priced local distribution contract.

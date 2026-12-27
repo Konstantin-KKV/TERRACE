@@ -252,3 +252,4 @@ One fictional pilot has a fully signed cultural and civic print comparison. Othe
 - V263 · The optional form starts from a real supporter slot. Hometown is not permission to move. Keep career identity distinct from cast and historical credits.
 - Recognition links show the holder’s readable records. Do not infer access to private committee sources from a score.
 - V265 · Review late-life pacing beyond the handover target set. Up to 13 consecutive fortnightly observations lacked a measured primary option in years 26–50.
+- V266 · Private workshop stock is not a public release. Preserve the member copy, protect the original art and account for each partner separately.
