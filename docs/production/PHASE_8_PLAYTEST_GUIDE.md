@@ -1636,3 +1636,7 @@ After registering both port successors, host one club and visit the other with t
 ### Five fields in one campaign
 
 Workshop → Tier board. Give a food drive a different grade from its result. Switch to art, revisit the banner appearance, then load the campaign again. Compare the aid result and grade and open the league table from football.
+
+### A lesson after returning
+
+Teach from a work sample as a veteran. Return and share a shift with the learner. The following day open My path → Groups and select the shift. Follow the earlier lesson and review the work for two hours. Compare a solo shift and reload to check the review cannot be taken twice.

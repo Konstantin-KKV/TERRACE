@@ -1275,3 +1275,5 @@ V463 · 201, 202. Per-ground allocations with actual ticket release dates, check
 V464 · 732,743 and part of 307. Filed attendance and a seven-day hearing determine competition eligibility while preserving club and supporter histories.
 
 V465 · 119. Separate achievements with their own sources, dated eligibility and manual annotations.
+
+V466 · 172,178. A paired return leads to a limited follow-up. Contacts include both kinds of joint shift, alongside actual coauthor and editorial credits.
