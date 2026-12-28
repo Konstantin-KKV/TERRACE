@@ -377,6 +377,10 @@ public sealed partial class CampaignSimulator
                     prior.Team?.Lead==item.Team.Lead && prior.Team.Jobs.Any(j=>j.Worker==photographer.Worker &&
                         j.CameraOnly==photographer.CameraOnly && j.KeptByBoth(prior))))
                 RecognizeCorrespondent(photographer.Worker,item.Team.Lead,2,0);
+            if (item.Team!=null)
+                foreach (var member in item.Team.Jobs)
+                    if (member.FollowUp is {} follow && follow.WorkedTogether(_world.CommunityEvents[index],member.Worker))
+                        RecognizeCorrespondent(member.Worker,item.Team.Lead,follow.Split ? 1 : 2,0);
             if (item.Team?.Recording is { Payment:not null } recording)
                 _world.History.Add(recording.Paper(_world.CommunityEvents[index],true));
             ResolveReadingVisit(_world.CommunityEvents[index]);

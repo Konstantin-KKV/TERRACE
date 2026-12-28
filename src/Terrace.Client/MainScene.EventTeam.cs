@@ -55,6 +55,10 @@ public partial class MainScene
             BiographyText(" h"," ч")+$" · −{Money(job.Cost())}   /   {status}"+
             (job.Supplement is {} sheet ? " · "+SheetTitle(sheet.Theme)+" · "+SheetDates(sheet) : "")+
             (job.Appeal is {} request ? " · "+DivisionCallName(request) : "")+
+            (job.FollowUp is not {} follow ? "" : " · "+(closed && follow.WorkedTogether(meeting,job.Worker)
+                ? BiographyText("Worked with the chair","Вместе с руководителем")
+                : follow.Split ? BiographyText("Packing after the split vote","Сбор наборов после спора")
+                : BiographyText("After a compromise","После компромисса")))+
             (job.CameraOnly==null ? "" : " · "+(closed && job.KeptByBoth(meeting)
                 ? BiographyText("Worked with the organiser","Общая смена с организатором")
                 : BiographyText("Photography only","Только фотосъёмка")));
@@ -252,6 +256,9 @@ public partial class MainScene
         heading.AddThemeColorOverride("font_color",TerraceDesign.Text);
         foreach(var job in meeting.Team?.Jobs ?? [])
         {
+            if(job.FollowUp is {} follow)
+                RoomLink(_eventCrew,T("Earlier interview vote","Голосование по записи интервью")+" · "+CharacterName(job.Worker),
+                    ()=>OpenArchiveRecord(follow.Ballot)).Name="crew-aid-"+job.Task;
             if(job.CameraOnly is {} ruling)
                 RoomLink(_eventCrew,T("Earlier decision on signing work","Решение о подписи от имени трибуны"),
                     ()=>OpenArchiveRecord(ruling)).Name="crew-stand-rule";
@@ -315,6 +322,12 @@ public partial class MainScene
                 CrewBlock.FullWeek=>T("Weekly limit exceeded","Смена превысит недельный лимит"),
                 CrewBlock.Rest=>T("Taking a break","Отдыхает от дежурств"),
                 CrewBlock.Declined=>T("Declined this task","Отказ от задания"),
+                CrewBlock.DeclinedDispatch=>T("After the split vote, will pack but won't run dispatch.",
+                    "После спора об интервью — только сбор наборов. Доставку возьмёт другой."),
+                null when job.FollowUp is {Split:true}=>T("Will pack. Sharing the shift with the chair can restore trust.",
+                    "Сбор наборов. Общая смена с руководителем поможет вернуть доверие."),
+                null when job.FollowUp!=null=>T("After the compromise, willing to work either shift alongside the chair.",
+                    "После компромисса подходит любая смена. Работа с руководителем укрепит доверие."),
                 CrewBlock.DeclinedArtwork=>T("Declined artwork after the vote. Check the camera shift.",
                     "После голосования не берётся за оформление. Предложите фотосъёмку."),
                 null when job.CameraOnly!=null=>T("Photography only. A shared shift with the organiser can rebuild trust.",

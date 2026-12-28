@@ -11,6 +11,10 @@ public sealed partial class JsonCampaignStore
         if(joint && version<CrewProposalVersion || !joint && version==CrewProposalVersion)
             throw new InvalidDataException("A joint proposal needs a matching format.");
         var past=joint ? meetings.Where(e=>e.Outcome!=null).ToLookup(e=>e.Outcome!.HistoryId) : null;
+        var aidShifts=new HashSet<(CharacterId,EventId)>();
+        bool followed=meetings.Any(e=>e.Team?.Jobs?.Any(j=>j?.FollowUp!=null)==true);
+        if(followed && version<AidReturnVersion || !followed && version==AidReturnVersion)
+            throw new InvalidDataException("A follow-up shift needs a matching format.");
         bool cameraOnly=meetings.Any(e=>e.Team?.Jobs?.Any(j=>j?.CameraOnly!=null)==true);
         if(cameraOnly && version<CameraOnlyVersion || !cameraOnly && version==CameraOnlyVersion)
             throw new InvalidDataException("A camera agreement has the wrong save version.");
@@ -68,6 +72,12 @@ public sealed partial class JsonCampaignStore
                 if (signed<=after || e.Outcome is {} result &&
                     (signed>=At(result.HistoryId) || Check(job.Paper(e,team.Lead,true),e.OrganizationId)<=At(result.HistoryId)))
                     throw new InvalidDataException("Invalid order of project records.");
+                if(job.FollowUp is {} follow &&
+                   (e.Kind!=CommunityEventKind.Charity || follow.Split && job.Task!=CrewTask.Table ||
+                    !aidShifts.Add((job.Worker,follow.Ballot)) || At(follow.Ballot)>=At(follow.Evening) ||
+                    At(follow.Evening)>=signed ||
+                    AidReturn.From(world,e.OrganizationId,team.Lead,job.Worker,job.Accepted,e.EventDate)!=follow))
+                    throw new InvalidDataException("A follow-up shift lost its vote or used the same promise twice.");
                 if(job.CameraOnly is {} policy &&
                    (job.Task!=CrewTask.Camera || e.Kind!=CommunityEventKind.Culture || job.Worker==team.Lead ||
                     world.DecisionBefore(e.OrganizationId,world.History[signed].Id) is not

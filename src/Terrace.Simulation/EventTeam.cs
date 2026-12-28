@@ -2,7 +2,7 @@ using Terrace.Core;
 
 namespace Terrace.Simulation;
 
-public enum CrewBlock { Player, AvailableElsewhere, AlreadyWorking, FullWeek, Rest, Declined, Cost, DeclinedArtwork }
+public enum CrewBlock { Player, AvailableElsewhere, AlreadyWorking, FullWeek, Rest, Declined, Cost, DeclinedArtwork, DeclinedDispatch }
 public sealed record CrewOffer(CommunityEventId Event,CharacterId Lead,DateOnly Due,CrewJob Job,int Assigned,
     int Completed,bool Keen,decimal Balance,CrewBlock? Block);
 
@@ -65,6 +65,9 @@ public sealed partial class CampaignSimulator
             var tie=TieOf(worker,lead);
             var camera=open.Any(t=>t is CrewTask.Camera or CrewTask.Artwork)
                 ? CameraInstead(group.Id,lead,worker,tie,due) : null;
+            var follow=open.Any(t=>t is CrewTask.Table or CrewTask.Dispatch)
+                ? AidReturn.From(_world,group.Id,lead,worker,_world.CurrentDate,due) : null;
+            if(follow!=null && work.Any(x=>x.Job.FollowUp==follow)) follow=null;
             foreach(var role in open)
             {
                 var terms=CrewJob.Terms(role);
@@ -78,10 +81,11 @@ public sealed partial class CampaignSimulator
                     load+terms.Hours>CrewJob.Limit ? CrewBlock.FullWeek :
                     worker!=lead && (tie is {Known:true,Trust:<0} || !keen && (missed>done.Length || load>0))
                         ? CrewBlock.Declined :
+                    follow is {Split:true} && role==CrewTask.Dispatch ? CrewBlock.DeclinedDispatch :
                     camera!=null && role==CrewTask.Artwork ? CrewBlock.DeclinedArtwork :
                     group.Cash<terms.Materials ? CrewBlock.Cost : null;
                 var job=new CrewJob(worker,role,_world.CurrentDate,default,past,missed,skilled)
-                    { CameraOnly=role==CrewTask.Camera ? camera : null };
+                    { CameraOnly=role==CrewTask.Camera ? camera : null, FollowUp=follow };
                 offers.Add(new(id,lead,due,job,load,done.Length,keen,group.Cash,blocked));
             }
         }

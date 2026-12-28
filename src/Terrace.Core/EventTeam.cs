@@ -16,6 +16,9 @@ public sealed record CrewJob(CharacterId Worker,CrewTask Task,DateOnly Accepted,
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public EventId? CameraOnly { get; init; }
 
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public AidReturn? FollowUp { get; init; }
+
     public bool KeptByBoth(CommunityEvent meeting)=>CameraOnly!=null &&
         meeting.Team is {} team && team.Jobs.Any(j=>j.Worker==team.Lead && j.Task==CrewTask.Artwork) &&
         meeting.Outcome is {Result:CommunityEventResult.Completed} outcome &&
@@ -60,6 +63,12 @@ public sealed record CrewJob(CharacterId Worker,CrewTask Task,DateOnly Accepted,
             if(request.Third is {} third) links=[..links,third.Value];
         }
         if(Supplement is { } sheet) links=[..links,..sheet.Sources()];
+        if(FollowUp is {} follow)
+        {
+            links=[..links,follow.Ballot.Value,follow.Evening.Value];
+            if(close && follow.WorkedTogether(item,Worker))
+                links=[..links,item.Team!.Jobs.Single(j=>j.Worker==lead).Materials];
+        }
         if(CameraOnly is {} decision)
         {
             links=[..links,decision.Value];
@@ -73,6 +82,35 @@ public sealed record CrewJob(CharacterId Worker,CrewTask Task,DateOnly Accepted,
         return new HistoricalEvent(id,day,kind,FormattableString.Invariant(
             $"Event crew · {Task} · {state} · {item.EventDate:yyyy-MM-dd} · {Terms(Task).Hours} h"),links)
             { RestrictedTo=[item.OrganizationId] };
+    }
+}
+
+// A named aid volunteer responds to the latest evening they witnessed.
+// One subsequent shift settles that person's request, including a missed shift.
+public sealed record AidReturn(EventId Ballot,EventId Evening,bool Split)
+{
+    public const int Days=56;
+    public bool WorkedTogether(CommunityEvent meeting,CharacterId person)=>
+        meeting.Team is { } team && team.Jobs.Any(j=>j.Worker==team.Lead) &&
+        meeting.Outcome is {Result:CommunityEventResult.Completed} outcome &&
+        outcome.Participants.Contains(person) && outcome.Participants.Contains(team.Lead);
+
+    public static AidReturn? From(WorldState world,OrganizationId owner,CharacterId chair,CharacterId worker,
+        DateOnly signed,DateOnly due)
+    {
+        if(chair==worker) return null;
+        var last=world.CommunityEvents.Where(e=>e.OrganizationId==owner && e.Kind==CommunityEventKind.Culture &&
+            e.EventDate<=signed && due.DayNumber-e.EventDate.DayNumber is >0 and <=Days &&
+            e.Outcome is {Result:CommunityEventResult.Completed} done && done.Participants.Contains(worker) &&
+            done.Participants.Contains(chair) && e.Team?.Recording is {Archive:not null,Aid:{} aid} vote &&
+            vote.Chair==chair && aid.Includes(worker)).MaxBy(e=>e.EventDate);
+        if(last?.Team?.Recording is not {} motion) return null;
+        var split=motion.Both && motion.Result()==RecordingResult.Declined &&
+            motion.Roll.Any(v=>v.Person==worker && v.Vote==RecordingVoice.KeepFunds);
+        var agreement=!motion.Both && motion.Result()==RecordingResult.Carried &&
+            motion.Roll.Any(v=>v.Person==worker && v.Vote==RecordingVoice.Support) &&
+            motion.Delivered(last.Team,last.Outcome!.Participants)>0;
+        return split || agreement ? new(motion.Paper(last,false).Id,last.Outcome!.HistoryId,split) : null;
     }
 }
 
