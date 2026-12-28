@@ -509,3 +509,4 @@ This history records exact implementation revisions in subsequent evidence commi
 | 90b04ef7 | [Ticket counter](../qa/PHASE_8_TICKET_COUNTER.md) | 427 + 150 targeted, ten bilingual native routes |
 | 8d4338e9 | [Closing inventory](../qa/PHASE_8_CLOSING_INVENTORY.md) | 427 + 102 focused, 12 + 10 native, 2 × 50 years |
 | 53a7d111 | [Joint assembly](../qa/PHASE_8_JOINT_ASSEMBLY.md) | 427 + 98, 6 Godot routes, 2 × 50 years |
+| 75e7722c | [Return to the ticket office](../qa/PHASE_8_TICKET_RENEWAL.md) | 427 + 85, 10 native paths |

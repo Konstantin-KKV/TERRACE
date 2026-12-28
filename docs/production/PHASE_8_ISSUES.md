@@ -403,3 +403,4 @@ One fictional pilot has a fully signed cultural and civic print comparison. Othe
 - V414 · The negotiated tariff covers one paid home fixture. Continue P8-059 with community work spanning separate seasons or a change of administration.
 - V415 · No retrospective changes to prior dissolution dates. The new hold applies to prospective reviews. Voluntary consolidation still needs an independent host vote and traceable balances.
 - V416 · A receiving organization keeps its identity. The two fifty-year balance curves coincide. Club-level mergers and wider economy variation remain separate.
+- V417 · Same competition only. A renewal does not transfer across clubs or automatically entitle a new owner to evidence from a prior distribution. Peer decisions under public tariff changes remain to be checked.

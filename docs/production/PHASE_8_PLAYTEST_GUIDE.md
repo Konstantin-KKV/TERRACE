@@ -1440,3 +1440,7 @@ On the closing notice compare completed stock with a late-order campaign. Inspec
 ### Joint assembly
 
 After the room loss and a new intake, open Headquarters. Compare independent revival with the proposed host. Back out before voting, check balances, then submit. Follow joint minutes to the original closure and the posting. Open the host register and compare the other receipt. A lost vote permits independent revival.
+
+### Carry a price appeal into a new season
+
+On the second home order compare the small cut and the large request. Check the named volunteer, both dates and whether the club has changed hands. Vote, advance one day and follow the original reply and distributions in the archive. Compare the price on a private ticket to the control without a second drive.
