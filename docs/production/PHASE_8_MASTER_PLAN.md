@@ -1093,3 +1093,5 @@ V372 · P8-768, P8-770, P8-775 connect the venue ruling to print geometry, admis
 V373 · P8-769. The original pass now competes for the last place after a successful inaugural gallery application. Use the existing group release and one private admission. Reopen V776 with real volunteer commitments.
 
 V374 · P8-776–778, 780, 782 and 785 cover six paid roles in three community projects, capped work, actual attendance and dated group records.
+
+V375 · P8-779, 783–784 extend verified cultural mentoring to named volunteers without inflating the count.

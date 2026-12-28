@@ -1272,3 +1272,7 @@ Reserve the opening gallery trial, book a paid home group plan and take its step
 ### V374 · Organise one evening
 
 Open Workshop → Events and collection and reserve a local story evening for July 5. Try artwork and photography. Check both receipts and look at the same names after July 5. Reduce the active roster below two before the event on a second run. Expenses stay, delivered work does not. Look for an unwilling volunteer after a missed shift.
+
+### V375 · The first photograph
+
+Keep Aida on photography over three staffed evenings spanning a year. In the members' yearbook, select Aida and open her earliest entry. After a private meeting with her and a week of trust, check the personal lesson offer with Mikhail and inspect that year's entry after training.

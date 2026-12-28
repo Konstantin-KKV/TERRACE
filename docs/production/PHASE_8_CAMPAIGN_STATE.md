@@ -1313,3 +1313,7 @@ The registers have 169 implemented (104 scoped passes and 65 to recheck), 558 pa
 ## Through 7f82d74c
 
 606 implemented (586 scoped passes and 20 to recheck), 183 partial and one blocked. Next connect individual shift credits with the existing recognition and mentoring records, then test how access to work and trust affect recruitment and retention.
+
+## Through c9278757
+
+606 implemented (586 scoped passes and 20 to recheck), 183 partial and one blocked. Next test temporary sponsor unavailability and retention under sustained unequal access to work and travel.
