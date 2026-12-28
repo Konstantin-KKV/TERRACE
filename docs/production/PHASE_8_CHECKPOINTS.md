@@ -530,3 +530,4 @@ This history records exact implementation revisions in subsequent evidence commi
 | b1640cbc | [First three matches](../qa/PHASE_8_DIVISION_RESPONSE.md) | 427 + 148, eight final native, five-year comparisons |
 | b26a3155 | [Harbour Cup](../qa/PHASE_8_HARBOUR_ROUND.md) | 427 + 39, eight final native and independent layout review |
 | fbcc451a | [Invitation Shield](../qa/PHASE_8_INVITATION_SHIELD.md) | 427 + 135, six final native, five-year evidence |
+| 246df14d | [Three Nations](../qa/PHASE_8_THREE_NATIONS.md) | 427 + 111 and 8 native. Prior 04d10698 restored 2910. |

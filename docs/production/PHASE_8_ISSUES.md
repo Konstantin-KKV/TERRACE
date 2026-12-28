@@ -424,3 +424,4 @@ One fictional pilot has a fully signed cultural and civic print comparison. Othe
 - A three-match reaction is calibrated to the supported divisions. No claim of historical emotions, and no fabricated founding dates for undocumented clubs.
 - The margin text applies to this two-game table only. Other competitions retain their tiebreakers.
 - The Invitation Shield is a fictional single-match invitational for the Pilot League winner. The host or guest is invited. Other football calendars remain independent.
+- V438 covers the expanded pilot only. No recurring international federation calendar, admission by allegiance alone or club rights are implied.

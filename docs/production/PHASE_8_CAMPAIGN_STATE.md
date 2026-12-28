@@ -1565,3 +1565,7 @@ V422 · 663 implemented (646 scoped passes, 17 to recheck), 126 partial and one 
 ## Through fbcc451a
 
 676 implemented (659 scoped passes and 17 to recheck), 113 partial and one blocked. Next support the independent national tournament calendar and personal choice.
+
+## Through 246df14d
+
+677 implemented (660 scoped passes and 17 to recheck), 112 partial and one blocked. Next inspect club identity and live competition history in the atlas.

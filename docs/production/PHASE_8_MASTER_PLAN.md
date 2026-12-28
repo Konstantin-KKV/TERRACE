@@ -1219,3 +1219,5 @@ V435 · 032, 063. Trace promotion, relegation and the effect of delivered work t
 V436 · 032. Use both actual cup scores and preserve the opening account through a return date change. Next verify international qualification against a completed table.
 
 V437 · 032. Close the supported competition paths with one earned international invitation. Keep separate national-team affiliations in 033.
+
+V438 · P8-033 extends an agreed national fixture into a paid three-nation edition and reconciles every passport entry by date.

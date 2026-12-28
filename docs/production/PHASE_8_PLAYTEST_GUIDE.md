@@ -1524,3 +1524,7 @@ At Mill Yard read the return date before the opening match. On the train order, 
 ### Entering the shield
 
 Use seed 3 and the North Stand. Finish the September league, arrange a foreign exchange and inspect the qualifying table. Compare entry or the ordinary game. Check entry alone before paying for the train and reopen the final decision from Matchday.
+
+### Follow the third nation
+
+In the two-division campaign arrange a national friendly. Before booking the opener add the cup. Compare the three dates at the match desk. Buy the home stand and international rail separately. In personal play follow Veyland, visit Northport independently, then open the profile on 22 July. Select 15 July and check the focused stamp. Reload the final and compare the same table and player club.
