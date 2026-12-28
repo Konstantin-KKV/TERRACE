@@ -1169,3 +1169,5 @@ V410 · 066 connects training, tournaments, journeys and alternative dates to th
 V411 · 052 uses authenticated used tickets, existing auction settlement and a donor-selected class account.
 
 V412 · 051 signs conditional gifts and resolves the roll next day. Keeps direct collections, personal authority, ordinary cash and event attendance separate.
+
+V413 · 056. One choice between selling the reserved member copy and recognizing an attendee. Preserve royalties and trace the copy into personal match use.

@@ -1424,3 +1424,7 @@ Buy the home ticket as Nikita and advance two weeks. Open the passport auction. 
 ### Check tomorrow's collection
 
 Use the four-member Tidegate group. Select a food drive for the whole stand six days out. Compare the signed amount with the target. Authorize the smaller distribution, save and return from HQ the following day. Follow the receipt. Repeat with strict terms or cancel before advancing. There should be no debit in either case.
+
+### V413 · From workshop to stand
+
+Settle an actual sale at the shop and keep the first item. Complete a food distribution. In Workshop → Programme select its past entry and a volunteer. Check the original serial, the artist and the shop figures after saving. Try the same distribution twice. In a separate career as the recipient, inspect the member counter and pack a gifted scarf before a home match.
