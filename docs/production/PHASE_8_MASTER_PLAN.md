@@ -1149,3 +1149,5 @@ V400 · 121 and 122. The direct career shortcut and separate practice are verifi
 V401 · 123 and 127. Preserve the deliberate manual skip, bound protected runs by the existing journal and quote sandbox costs before starting.
 
 V402 · 125. Group scheduled notices without changing their backing actions and use the same deadline service at every clock speed.
+
+V403 · 126. Follow the actual failed rule from the quote to the ledger. Preserve the alternatives for staffing and admission.

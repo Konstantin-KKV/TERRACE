@@ -1384,3 +1384,7 @@ Use the arrow by To decision. Run slowly, press Space, save, reload and choose t
 ### Follow a hidden bill
 
 Rent a room and hide its reminder. Restore it, book the July 10 banner from the journal, open the payment from the grouped menu and enable deadlines and results only. On July 10 check that the rent still posted on July 8.
+
+### Verify the price barrier
+
+In the editor give Lock Four 180. Compare low and severe prices. Buy the home banner, then try the July train. Use Review the budget, check the exact refusal and return via the dated trip. Save and reload.
