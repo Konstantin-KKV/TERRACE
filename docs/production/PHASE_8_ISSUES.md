@@ -402,3 +402,4 @@ One fictional pilot has a fully signed cultural and civic print comparison. Othe
 - V413 · The first serial is the only one available for direct transfer. Volunteer recognition grants no commercial rights or authority over earmarked donations.
 - V414 · The negotiated tariff covers one paid home fixture. Continue P8-059 with community work spanning separate seasons or a change of administration.
 - V415 · No retrospective changes to prior dissolution dates. The new hold applies to prospective reviews. Voluntary consolidation still needs an independent host vote and traceable balances.
+- V416 · A receiving organization keeps its identity. The two fifty-year balance curves coincide. Club-level mergers and wider economy variation remain separate.

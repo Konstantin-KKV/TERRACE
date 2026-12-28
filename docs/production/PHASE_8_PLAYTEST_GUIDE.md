@@ -1436,3 +1436,7 @@ With a paid banner, seek the larger cut without a previous qualifying display. A
 ### V415 · Last delivery before closure
 
 On the closing notice compare completed stock with a late-order campaign. Inspect the original contract, advance a week and check the stock and settlement. At the next monthly review inspect the closed workroom. Follow its paper to the original debit. Reconvene after a fresh intake and compare the same items, balance, leadership and minutes after reload.
+
+### Joint assembly
+
+After the room loss and a new intake, open Headquarters. Compare independent revival with the proposed host. Back out before voting, check balances, then submit. Follow joint minutes to the original closure and the posting. Open the host register and compare the other receipt. A lost vote permits independent revival.
