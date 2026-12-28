@@ -293,7 +293,8 @@ public sealed partial class JsonCampaignStore
     internal const int AssemblyUnionVersion = 262;
     internal const int PricePartnershipVersion = 263;
     internal const int TrialMatchVersion = 264;
-    public const int CurrentFormatVersion = TrialMatchVersion;
+    internal const int FlagReferenceVersion = 265;
+    public const int CurrentFormatVersion = FlagReferenceVersion;
 
     private static bool UsesTypefaces(WorldState world) => world.StandDesigns.Any(d =>
         d.Revisions.Any(r => r.Layers.Any(l => l.Typeface != StandTypeface.Campaign)));
@@ -310,6 +311,7 @@ public sealed partial class JsonCampaignStore
     // old saves use the lowest compatible schema until new evidence is recorded.
     private static int RequiredFormat(WorldState world)
     {
+        if (world.ChoreographyProposals.Any(p=>p.Reference!=null)) return FlagReferenceVersion;
         if (world.ClubTransitions.Any(t=>t.Credentials.Any(c=>c.TrialMatch!=null))) return TrialMatchVersion;
         if (world.HomePricePlans.Values.Any(i=>world.MatchdayPlans[i].AdmissionVote?.Partnership!=null)) return PricePartnershipVersion;
         if (world.Unions.Count>0) return AssemblyUnionVersion;
@@ -659,7 +661,7 @@ public sealed partial class JsonCampaignStore
                 season.Provenance, season.CompletedOn, season.CompletionHistoryId?.Value)).ToList(),
             ChoreographyProposals = world.ChoreographyProposals.Select(p => new ChoreographyProposalSnapshot(p.Id.Value, p.FixtureId.Value,
                 p.ProposerId.Value, p.PartnerId.Value, p.LayoutId, p.ProposerCost, p.PartnerCost, p.ProposedOn, p.Response, p.DeclineReason,
-                p.HistoryId.Value)).ToList(),
+                p.HistoryId.Value,p.Reference)).ToList(),
             Choreographies = world.Choreographies.Select(c => new ChoreographySnapshot(c.Id.Value, c.OrganizationId.Value, c.FixtureId.Value,
                 c.LayoutId, c.LayoutLabel, c.Pattern.ToList(), c.MinimumParticipants, c.Cost, c.ConfirmedOn, c.TransactionId,
                 c.ConfirmationHistoryId.Value,
@@ -965,6 +967,7 @@ public sealed partial class JsonCampaignStore
         foreach (var choreography in snapshot.Choreographies ?? new())
             world.Choreographies.Add(FromChoreographySnapshot(choreography, world, snapshot.FormatVersion));
         ValidateChoreographyCancellations(world, snapshot.FormatVersion);
+        ValidateFlagReferences(world,snapshot.FormatVersion);
         foreach (var relationship in snapshot.OrganizationRelationships ?? new())
             world.OrganizationRelationships.Add(FromOrganizationRelationshipSnapshot(relationship, world));
 
@@ -1673,7 +1676,8 @@ public sealed partial class JsonCampaignStore
             || world.ChoreographyProposals.Any(existing => existing.Id == id))
             throw new InvalidDataException($"Choreography proposal {proposal.Id} is duplicated or has no valid layout or response.");
         return new ChoreographyProposal(id, fixtureId, proposerId, partnerId, proposal.LayoutId, proposal.ProposerCost, proposal.PartnerCost,
-            proposal.ProposedOn, proposal.Response, proposal.DeclineReason, new EventId(proposal.HistoryId));
+            proposal.ProposedOn, proposal.Response, proposal.DeclineReason, new EventId(proposal.HistoryId))
+            { Reference=proposal.Reference };
     }
 
     /// <summary>
@@ -2213,7 +2217,8 @@ public sealed partial class JsonCampaignStore
     private sealed record ChoreographyOutcomeSnapshot(DateOnly ResolvedOn, ChoreographyResult Result, List<Guid> OrganizerParticipantIds,
         List<Guid> PartnerParticipantIds, Guid HistoryId, Guid? RelationshipHistoryId, int? Quality = null);
     private sealed record ChoreographyProposalSnapshot(Guid Id, Guid FixtureId, Guid ProposerId, Guid PartnerId, string LayoutId,
-        decimal ProposerCost, decimal PartnerCost, DateOnly ProposedOn, ProposalResponse Response, string? DeclineReason, Guid HistoryId);
+        decimal ProposerCost, decimal PartnerCost, DateOnly ProposedOn, ProposalResponse Response, string? DeclineReason, Guid HistoryId,
+        [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] EventId? Reference=null);
     private sealed record OrganizationRelationshipSnapshot(Guid From, Guid To, int Trust, int Affinity, int Reliability,
         DateOnly? LastChangedOn, Guid? LastHistoryId);
 

@@ -9,11 +9,11 @@ namespace Terrace.Simulation;
 /// </summary>
 public static class ChoreographyCatalog
 {
-    public const string CoordinatedFlags = "coordinated-flags";
+    public const string CoordinatedFlags = StandWork.Flags;
     public const string CardStripes = "card-stripes";
     public const string LedgerCategory = "Choreography";
 
-    /// <summary>A partner needs at least this many days between the proposal and the fixture to prepare its part.</summary>
+    /// <summary>Ordinary notice. A proven flag team can request the short window.</summary>
     public const int PartnerNoticeDays = 3;
 
     /// <summary>A partner declines if paying its share would leave it with less than this balance.</summary>
@@ -28,6 +28,7 @@ public static class ChoreographyCatalog
     public static string PartnerPolicySummary =>
         $"A partner organization agrees when it is asked at least {PartnerNoticeDays} days before the fixture, has members available, "
         + $"is not already committed to another display at that fixture, and keeps at least {PartnerReserve:0.00} units after paying its share. "
+        + "Coordinated flags can use two days with a qualifying performance and no recent shortfall. "
         + "A neutral partner will share the work on a football display but will not fund an appeal. "
         + "A declined proposal costs nothing and is kept on record.";
 
@@ -63,7 +64,7 @@ public static class ChoreographyCatalog
         : ChoreographyResult.Partial;
 
     /// <summary>A designed display that reaches this quality is remembered as outstanding by those who took part.</summary>
-    public const int OutstandingQuality = 70;
+    public const int OutstandingQuality = StandWork.QualifyingQuality;
 
     /// <summary>
     /// The quality of a designed display as carried out: the estimate it was confirmed with, scaled down by the share of the
@@ -282,7 +283,10 @@ public sealed partial class CampaignSimulator
             throw new InvalidOperationException(reason);
 
         var proposalId = new ChoreographyProposalId(_world.NextDeterministicGuid());
-        var declineReason = PartnerDeclineReason(organization, partner, fixture, layout);
+        var reference = layout.Id==ChoreographyCatalog.CoordinatedFlags &&
+            fixture.Date.DayNumber-_world.CurrentDate.DayNumber==StandWork.Notice
+                ? StandWork.Before(_world,organization.Id,partner.Id,_world.CurrentDate).Reference : null;
+        var declineReason = PartnerDeclineReason(organization, partner, fixture, layout, reference!=null);
         var terms = $"{layout.Label} at {FixtureLabel(fixture)} on {fixture.Date:yyyy-MM-dd} "
             + $"({layout.JointOrganizerCost:0.00} units from {organization.Name}, {layout.JointPartnerCost:0.00} from {partner.Name})";
         var partnerMembers = CurrentMembers(partner);
@@ -301,7 +305,8 @@ public sealed partial class CampaignSimulator
             $"{organization.Name} proposed a joint display to {partner.Name}: {terms}. {partner.Name} accepted.",
             new[] { proposalId.Value, organization.Id.Value, partner.Id.Value, fixture.Id.Value }, partnerMembers);
         var proposal = new ChoreographyProposal(proposalId, fixture.Id, organization.Id, partner.Id, layout.Id,
-            layout.JointOrganizerCost, layout.JointPartnerCost, _world.CurrentDate, ProposalResponse.Accepted, null, accepted.Id);
+            layout.JointOrganizerCost, layout.JointPartnerCost, _world.CurrentDate, ProposalResponse.Accepted, null, accepted.Id)
+            { Reference=reference };
         _world.ChoreographyProposals.Add(proposal);
         CommitChoreography(organization, fixture, layout, partner, proposal);
         return proposal;
@@ -311,12 +316,12 @@ public sealed partial class CampaignSimulator
     /// The documented, deterministic partner policy. Returns null to accept, otherwise the reason given to the proposer. Checked
     /// in this order: already committed at the fixture, too little notice, nobody available, funds below the reserve.
     /// </summary>
-    private string? PartnerDeclineReason(Organization host, Organization partner, Fixture fixture, ChoreographyLayout layout)
+    private string? PartnerDeclineReason(Organization host, Organization partner, Fixture fixture, ChoreographyLayout layout, bool expedited)
     {
         if (ChoreographyFor(partner.Id, fixture.Id) is not null)
             return "it is already committed to another display at this fixture.";
         var notice = fixture.Date.DayNumber - _world.CurrentDate.DayNumber;
-        if (notice < ChoreographyCatalog.PartnerNoticeDays)
+        if (notice < ChoreographyCatalog.PartnerNoticeDays && !expedited)
             return $"it needs at least {ChoreographyCatalog.PartnerNoticeDays} days' notice and was asked {notice} day(s) before the fixture.";
         if (FixtureRoster(partner, fixture).Count == 0)
             return "it has no members available to take part.";

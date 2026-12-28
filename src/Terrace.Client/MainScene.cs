@@ -624,7 +624,16 @@ public partial class MainScene : Control
         var notes = new List<string>(exchanged);
         if (selected.PartnerId is { } guest)
         {
-            notes.Add(Ui("matchday-display-partner-policy", ChoreographyCatalog.PartnerNoticeDays, Money(ChoreographyCatalog.PartnerReserve)));
+            var work=StandWork.Before(_world,organization.Id,guest,_world.CurrentDate);
+            bool flags=selected.Layout.Id==StandWork.Flags;
+            bool quick=flags && work.Reference!=null;
+            int window=quick ? StandWork.Notice : ChoreographyCatalog.PartnerNoticeDays;
+            notes.Add(Ui("matchday-display-partner-policy",window,Money(ChoreographyCatalog.PartnerReserve)));
+            if(flags)
+            {
+                if(work.PaidDates!=0) notes.Add(StandWorkLine(work));
+                notes.Add(FlagNotice(work));
+            }
             var scope = _simulator.DisplayScope(organization.Id, guest, fixture.Id, selected.Layout.Id);
             if (scope.HasTerms) notes.Add(DisplayTerms(organization.Id, guest, scope, true));
             if (scope.GuestDeclinesAppeal)
@@ -772,9 +781,31 @@ public partial class MainScene : Control
         return $"{OrganizationName(host)} · {Rule(scope.Host)}    /    {OrganizationName(guest)} · {Rule(scope.Guest)}\n{purpose}";
     }
 
+    private string StandWorkLine(StandWork work)
+    {
+        var quality=work.BestQuality?.ToString() ?? "—";
+        return BiographyText(
+            $"Year · completed {work.Completed}/{work.PaidDates} · largest crew {work.LargestCrew} · design {quality} · partners {work.Partners} · parcels {work.Parcels} · years on the stand {work.ActiveYears}",
+            $"За год · показов {work.Completed}/{work.PaidDates} · самая большая команда {work.LargestCrew} · эскиз {quality} · партнёров {work.Partners} · наборов {work.Parcels} · лет с показами {work.ActiveYears}");
+    }
+
+    private string FlagNotice(StandWork work)
+    {
+        if(work.RecentSetback)
+            return BiographyText("A display fell short in the last 90 days. Allow the full three days.",
+                "За последние 90 дней был неполный показ. Понадобятся все три дня.");
+        if(work.Reference==null || work.Performed is not {} day)
+            return BiographyText("Two days for flags after a full joint display with this partner or your own design scoring 70+ in the last year.",
+                "Для флагов хватит двух дней после полного показа с этим партнёром или своего эскиза на 70+ за последний год.");
+        return (work.Shared ? BiographyText("Two days for flags · joint display ","Флаги за два дня · общий показ ") :
+            BiographyText("Two days for flags · original artwork ","Флаги за два дня · авторский эскиз "))+MatchDate(day);
+    }
+
     private string DisplayProposalLine(ChoreographyProposal offer,Fixture fixture)
     {
         var line = DisplayAnswer(offer, fixture);
+        if(offer.Reference!=null && _simulator.HistoryTextFor(offer.HistoryId, GetSelectedOrganization().Id)!=null)
+            line+="\n"+FlagNotice(StandWork.Before(_world,offer.ProposerId,offer.PartnerId,offer.ProposedOn));
         if (offer.Response != ProposalResponse.Accepted ||
             _simulator.HistoryTextFor(offer.HistoryId, GetSelectedOrganization().Id) == null ||
             _simulator.DisplayScopeAt(offer) is not { HasTerms:true } scope) return line;

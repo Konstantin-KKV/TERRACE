@@ -107,6 +107,9 @@ public partial class MainScene
                 SeasonLink(_archivePaymentLinks,text,key,()=>OpenArchiveRecord(record));
         }
         PortSources(entry,Cite);
+        if (entry.Type=="ChoreographyProposalAccepted" &&
+            _world.ChoreographyProposals.Find(p=>p.HistoryId==entry.Id)?.Reference is {} example)
+            Cite(example,"flags-reference",BiographyText("Earlier performance","Предыдущий показ"));
         if(entry.Type is HomeAppeal.FiledKind or HomeAppeal.LetterKind &&
            _world.History.Find(e=>e.Id==entry.Id)?.RelatedEntityIds.ElementAtOrDefault(1) is {} matchKey &&
            _world.PriceOrder(new FixtureId(matchKey)) is { AdmissionVote.Partnership:{} proof } priorOrder &&

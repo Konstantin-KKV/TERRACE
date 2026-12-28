@@ -293,7 +293,11 @@ public sealed record ChoreographyProposal(
     DateOnly ProposedOn,
     ProposalResponse Response,
     string? DeclineReason,
-    EventId HistoryId);
+    EventId HistoryId)
+{
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public EventId? Reference { get; init; }
+}
 
 /// <summary>The accepted partner's side of a joint choreography: who, under which proposal, and what they paid.</summary>
 public sealed record ChoreographyPartnerTerms(OrganizationId OrganizationId, ChoreographyProposalId ProposalId, decimal Cost, Guid TransactionId);

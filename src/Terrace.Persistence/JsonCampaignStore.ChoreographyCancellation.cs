@@ -4,6 +4,34 @@ namespace Terrace.Persistence;
 
 public sealed partial class JsonCampaignStore
 {
+    private static void ValidateFlagReferences(WorldState world,int version)
+    {
+        bool shortened=false;
+        foreach(var offer in world.ChoreographyProposals)
+        {
+            if(offer.Response!=ProposalResponse.Accepted)
+            {
+                if(offer.Reference!=null) throw new InvalidDataException("A refusal cannot consume the fast window.");
+                continue;
+            }
+            var date=world.Fixtures.First(f=>f.Id==offer.FixtureId).Date;
+            var lead=date.DayNumber-offer.ProposedOn.DayNumber;
+            if(offer.Reference==null && lead>StandWork.Notice) continue;
+            if(offer.Reference is not {} proof || version<FlagReferenceVersion || lead!=StandWork.Notice ||
+                offer.LayoutId!=StandWork.Flags || offer.ProposedOn>world.CurrentDate ||
+                !world.Choreographies.Any(c=>c.Partner?.ProposalId==offer.Id && c.FixtureId==offer.FixtureId &&
+                    c.LayoutId==offer.LayoutId && c.ConfirmedOn==offer.ProposedOn && c.OrganizationId==offer.ProposerId &&
+                    c.Partner.OrganizationId==offer.PartnerId) ||
+                StandWork.Before(world,offer.ProposerId,offer.PartnerId,offer.ProposedOn).Reference!=proof ||
+                world.History.Count(e=>e.Id==proof && e.Type=="ChoreographyOutcome" && e.Date<offer.ProposedOn)!=1 ||
+                world.History.Count(e=>e.Id==offer.HistoryId && e.Type=="ChoreographyProposalAccepted" &&
+                    e.Date==offer.ProposedOn && e.RelatedEntityIds.Contains(offer.Id.Value))!=1)
+                throw new InvalidDataException("Missing or altered joint display reference.");
+            shortened=true;
+        }
+        if(version==FlagReferenceVersion && !shortened) throw new InvalidDataException("Missing accelerated proposal.");
+    }
+
     // Never infer a withdrawal from a missing result. Prior formats did not support
     // this decision and paid orders in them still resolve normally on matchday.
     private static ChoreographyCancellation? ReadChoreographyCancellation(
