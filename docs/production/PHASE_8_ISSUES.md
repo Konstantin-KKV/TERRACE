@@ -420,3 +420,4 @@ One fictional pilot has a fully signed cultural and civic print comparison. Othe
 - V431 · The standard prepared booking remains available. When two windows coincide, the confirmed international game is offered first. The ordinary two shifts have no seasonal surcharge.
 - V432 · Existing recorded hearings stay final. The comparison covers three seeds in the two-country civic pilot. It does not imply a different administration in every campaign.
 - V433 · The offer covers the two-leg Harbour Cup pilot and the existing legal amendment. A later print run cannot erase an original issue or its payment.
+- Crossing fares are authored for the two-coast pilot. Keep real-world expansion and independent clearance separate.

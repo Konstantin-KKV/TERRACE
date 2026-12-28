@@ -1508,3 +1508,7 @@ Compare ready and short in the transport bulletin. Both groups have two current 
 ### V433 · Printed date and active date
 
 Use cup-press on the exchange page. Print the first result, then move the game and train. Compare 16 September at 20:00 on the page with the live distribution appointment on 19 September at 14:00. Advance two weeks and check no distribution has taken place. Three days later inspect the readers and open the match. Repeat without moving the date.
+
+### Crossing alone
+
+Check the bulletin before paying. Compare a busy permit day with a facilitated crossing. Confirm that booking consumes hours today and on match day separately, save, reload and surrender the reservation. Verify time, refund and access in both journals.

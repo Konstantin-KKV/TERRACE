@@ -1211,3 +1211,5 @@ V431 · P8-067. Derive seasonal printing opportunities from the booked evening, 
 V432 · P8-070. Test the same economic dispute with a smaller or larger community action, changing attendance, a petition or silence and independent annual reviews. [Evidence](../qa/PHASE_8_DEPOT_FORK.md).
 
 V433 · P8-038. Match the paid train, last print date, changed kickoff and actual readers to the same fixture in the existing rescheduling path. [Evidence](../qa/PHASE_8_CUP_PRINT.md).
+
+V434 · 036–037. Apply the dated bilateral agreement to direct purchases, protect earlier terms, and reconcile both days' budgets with actual entry.

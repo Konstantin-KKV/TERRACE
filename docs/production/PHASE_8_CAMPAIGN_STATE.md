@@ -1549,3 +1549,7 @@ V422 · 663 implemented (646 scoped passes, 17 to recheck), 126 partial and one 
 ## Through b56d8589
 
 672 implemented (655 scoped passes and 17 to recheck), 117 partial and one blocked. Next compare ordinary and international personal travel against time, funds and clearance. Refresh the recovery kit after V433.
+
+## Through a1604016
+
+674 implemented (657 scoped passes and 17 to recheck), 115 partial and one blocked. Next follow relegation and promotion into next season's attendance and support.

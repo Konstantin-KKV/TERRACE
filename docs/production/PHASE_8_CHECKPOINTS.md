@@ -526,3 +526,4 @@ This history records exact implementation revisions in subsequent evidence commi
 | c942c88d | [Club print calendar](../qa/PHASE_8_SEASON_SHEET.md) | 427 simulation, 115 selected persistence, ten native routes |
 | b4d82706 | [Depot hearing](../qa/PHASE_8_DEPOT_FORK.md) | 427 simulation, 101 persistence, four native routes, 12 five-year continuations |
 | b56d8589 | [Return press](../qa/PHASE_8_CUP_PRINT.md) | 427 simulation, 114 selected persistence, six native routes |
+| a1604016 | [Personal crossing](../qa/PHASE_8_COAST_TICKET.md) | 427 + 84, 12 native, dd1981f5 clean recovery 2892 |
