@@ -13,7 +13,7 @@ public partial class MainScene
         {
             ArchiveVisit.Invite=>T("Novopolotsk invited the Berlin reading room.","Новополоцк пригласил читальню из Берлина."),
             ArchiveVisit.Decision=>v.Answer?.Payment!=null
-                ? T($"Berlin paid {ArchiveVisit.TravelCost} for two places.","Берлин оплатил два места за "+ArchiveVisit.TravelCost+".")
+                ? T($"Berlin paid {v.PaidFare()} for two places.","Берлин оплатил два места за "+v.PaidFare()+".")
                 : T("The readers declined.","Читатели отказались от поездки."),
             _=>v.Result switch
             {
@@ -25,6 +25,8 @@ public partial class MainScene
                 _=>T("Only the local group met. No travel charge.","Собрались только местные. За проезд не платили.")
             }
         };
+        if(kind!=ArchiveVisit.Invite && v.Answer?.Concession!=null)
+            detail+=T(" · seasonal fare"," · сезонный тариф");
         return MatchDate(v.Day)+"   /   "+detail;
     }
 
@@ -38,8 +40,26 @@ public partial class MainScene
         Rule(box,RuleInk,1);
         BoldLabel(box,T("Programme exchange · Novopolotsk","Обмен программками · Новополоцк"),19,Burgundy).Name="visit-desk";
         var price=ArchiveVisit.TravelCost;
+        var season=_world.ReadingSeason(last?.Room ?? offer!.Room,_world.CurrentDate);
         if(last!=null)
         {
+            if(last.Answer?.Concession is {} paid)
+            {
+                RoomLink(box,T("Visit behind the fare","Встреча в Новополоцке"),()=>OpenArchiveRecord(paid.Exchange))
+                    .Name="visit-season-exchange";
+                RoomLink(box,T("Evening in Berlin","Вечер в Берлине"),()=>OpenArchiveRecord(paid.Local))
+                    .Name="visit-season-local";
+            }
+            if(last.Result==VisitOutcome.Shared && last.Day.Year==_world.CurrentDate.Year && last.Day.Year<9999 &&
+               _world.ReadingSeason(last.Room,new DateOnly(last.Day.Year+1,1,1))==null &&
+               _world.CurrentDate.DayNumber+2<=ReadingConcessionProof.FollowUpDays+last.Day.DayNumber &&
+               _world.CurrentDate.DayNumber+2<=new DateOnly(last.Day.Year,12,31).DayNumber)
+            {
+                var stop=MatchDate(DateOnly.FromDayNumber(Math.Min(new DateOnly(last.Day.Year,12,31).DayNumber,
+                    last.Day.DayNumber+ReadingConcessionProof.FollowUpDays)));
+                OverviewLabel(box,T($"First half of next year · two places for {ReadingConcessionProof.Cost} if Nina and Ihar attend a local reading by {stop}. Book after the trip with Berlin’s own cash.",
+                    $"В первом полугодии следующего года два места за {ReadingConcessionProof.Cost}, если до {stop} Нина и Игорь придут на местный вечер. Бронь после поездки за счёт кассы Берлина."),17,Ink);
+            }
             var night=_world.CommunityEvents.Single(e=>e.Id==last.Night);
             var kind=last.Result!=null ? ArchiveVisit.Report : last.Answer!=null ? ArchiveVisit.Decision : ArchiveVisit.Invite;
             RoomLink(box,ReadingVisitLine(last,kind),()=>OpenArchiveRecord(last.Paper(night,kind).Id))
@@ -59,9 +79,17 @@ public partial class MainScene
                 var room=_world.Organizations[last.Room];
                 OverviewLabel(box,T($"Reply by {MatchDate(until)}. Travel for two costs {price}. Berlin has {Money(room.Cash)}.",
                     $"Ответ до {MatchDate(until)}. Дорога на двоих стоит {price}. В кассе Берлина {Money(room.Cash)}."),17,Ink);
+                var rate=_world.ReadingConcession(last,_world.CurrentDate);
+                if(rate!=null)
+                {
+                    var limit=MatchDate(ReadingConcessionProof.Until(last));
+                    OverviewLabel(box,T($"Berlin reading · two places for {ReadingConcessionProof.Cost} if paid by {limit}.",
+                        $"За вечер в Берлине · два места за {ReadingConcessionProof.Cost} при оплате до {limit}."),17,Ink)
+                        .Name="visit-season-terms";
+                }
                 if(owner)
                 {
-                    var gap=price-room.Cash;
+                    var gap=(rate!=null ? ReadingConcessionProof.Cost : price)-room.Cash;
                     if(gap>0 && _simulator.AllocationUnavailableReason(group.Id,room.Id,gap,null)==null)
                         RoomLink(box,T($"Give Berlin {Money(gap)} · free to decline",$"Передать Берлину {Money(gap)} · поездка по желанию"),()=>run(()=>
                         {
@@ -79,6 +107,14 @@ public partial class MainScene
                     var row=new HFlowContainer();
                     box.AddChild(row);
                     void Answer(bool yes)=>run(()=>ReadingVisitLine(_simulator.AnswerReadingVisit(last,yes),ArchiveVisit.Decision));
+                    if(rate!=null)
+                    {
+                        var reduced=RoomLink(row,T($"Seasonal fare · {ReadingConcessionProof.Cost}",
+                            $"Сезонный тариф · {ReadingConcessionProof.Cost}"),
+                            ()=>run(()=>ReadingVisitLine(_simulator.AnswerReadingVisit(last,true,true),ArchiveVisit.Decision)));
+                        reduced.Name="visit-season-pay";
+                        reduced.Disabled=_simulator.VisitAnswerBlock(last,true,true)!=VisitBlock.None;
+                    }
                     var pay=RoomLink(row,T($"Book two places · {price}",$"Оплатить два места · {price}"),()=>Answer(true));
                     pay.Name="visit-pay";
                     pay.Disabled=block!=VisitBlock.None;
@@ -101,6 +137,13 @@ public partial class MainScene
             quick.Disabled=group.Cash<early.Cost;
         }
         if(offer==null) return;
+        if(season!=null)
+        {
+            var limit=MatchDate(ReadingConcessionProof.Until(offer.Today.Year,offer.On));
+            OverviewLabel(box,T($"Regular date only · Berlin can pay {ReadingConcessionProof.Cost} by {limit} after last year’s reading.",
+                $"Только на обычную дату · за прошлогоднее чтение Берлин может заплатить {ReadingConcessionProof.Cost} до {limit}."),17,Ink)
+                .Name="visit-season-offer";
+        }
         OverviewLabel(box,T("A local evening will go ahead even if the readers decline. Berlin pays for its own travel.",
             "Если гости откажутся, местный вечер останется в календаре. Проезд оплачивает Берлин."),17,Ink);
         var date=MatchDate(offer.On);

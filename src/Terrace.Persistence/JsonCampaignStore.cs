@@ -328,7 +328,8 @@ public sealed partial class JsonCampaignStore
     internal const int LetterVoteVersion = 297;
     internal const int HomeMandateVersion = 298;
     internal const int TrialSiteVersion = 299;
-    public const int CurrentFormatVersion = TrialSiteVersion;
+    internal const int ReadingSeasonVersion = 300;
+    public const int CurrentFormatVersion = ReadingSeasonVersion;
 
     private static bool UsesTypefaces(WorldState world) => world.StandDesigns.Any(d =>
         d.Revisions.Any(r => r.Layers.Any(l => l.Typeface != StandTypeface.Campaign)));
@@ -345,6 +346,7 @@ public sealed partial class JsonCampaignStore
     // old saves use the lowest compatible schema until new evidence is recorded.
     private static int RequiredFormat(WorldState world)
     {
+        if (world.ArchiveVisits.Exists(v=>v.Answer?.Concession!=null)) return ReadingSeasonVersion;
         if (world.ClubTransitions.Any(t=>t.TrialSite!=null)) return TrialSiteVersion;
         if (world.HomeMandates.Count>0) return HomeMandateVersion;
         if (world.LetterVotes.Count>0) return LetterVoteVersion;

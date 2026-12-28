@@ -10,7 +10,7 @@ public sealed partial class JsonCampaignStore
         var payments=world.Transactions.Where(t=>t.Category==ArchiveVisit.Account).ToList();
         if(snapshot.ArchiveVisits is not {} visits)
         {
-            if(papers.Count!=0 || payments.Count!=0 || snapshot.FormatVersion is ArchiveVisitVersion or ReturnExchangeVersion)
+            if(papers.Count!=0 || payments.Count!=0 || snapshot.FormatVersion is ArchiveVisitVersion or ReturnExchangeVersion or ReadingSeasonVersion)
                 throw new InvalidDataException("A reading visit is missing.");
             return;
         }
@@ -21,6 +21,8 @@ public sealed partial class JsonCampaignStore
         var copy=reply.Paper(world.CommunityEvents.Single(e=>e.Id==reply.Source));
         if (snapshot.FormatVersion==ReturnExchangeVersion && !visits.Any(v=>v?.EarlierVisit!=null))
             throw new InvalidDataException("A short-notice invitation has lost its source.");
+        if (snapshot.FormatVersion==ReadingSeasonVersion && !visits.Any(v=>v?.Answer?.Concession!=null))
+            throw new InvalidDataException("A seasonal reading fare has lost both receipts.");
         var last=0;
         EventId? lastShared=null;
         foreach(var v in visits)
@@ -51,6 +53,9 @@ public sealed partial class JsonCampaignStore
             Require(ArchiveVisit.Invite);
             if(v.Answer is {} answer)
             {
+                if(answer.Concession is {} proof && (snapshot.FormatVersion<ReadingSeasonVersion ||
+                   answer.Payment==null || world.ReadingConcession(v,answer.On)!=proof))
+                    throw new InvalidDataException("Reading fare requires a shared visit and a paid return meeting in Berlin.");
                 if(answer.On<v.Invited || answer.On>world.CurrentDate ||
                    v.Day.DayNumber-answer.On.DayNumber<ArchiveVisit.Deadline ||
                    answer.Payment!=null && (answer.Payment==Guid.Empty || payments.RemoveAll(t=>t==v.Fare())!=1 ||

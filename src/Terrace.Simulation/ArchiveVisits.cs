@@ -86,25 +86,28 @@ public sealed partial class CampaignSimulator
         return visit;
     }
 
-    public VisitBlock VisitAnswerBlock(ArchiveVisit visit,bool accept)
+    public VisitBlock VisitAnswerBlock(ArchiveVisit visit,bool accept,bool concession=false)
     {
         if(visit==null || visit.Answer!=null || visit.Result!=null || !IsPlayerControlled(visit.Room) ||
             _world.ArchiveVisits.LastOrDefault()!=visit) return VisitBlock.Closed;
         if(visit.Day.DayNumber-_world.CurrentDate.DayNumber<ArchiveVisit.Deadline) return VisitBlock.NoTime;
+        if(concession && (!accept || _world.ReadingConcession(visit,_world.CurrentDate)==null)) return VisitBlock.Closed;
         if(!accept) return VisitBlock.None;
         if(!FreeToVisit(visit.Room,visit.Day)) return VisitBlock.Away;
-        return GetOrganization(visit.Room).Cash<ArchiveVisit.TravelCost ? VisitBlock.Cash : VisitBlock.None;
+        var charge=concession ? ReadingConcessionProof.Cost : ArchiveVisit.TravelCost;
+        return GetOrganization(visit.Room).Cash<charge ? VisitBlock.Cash : VisitBlock.None;
     }
 
-    public ArchiveVisit AnswerReadingVisit(ArchiveVisit visit,bool accept)
+    public ArchiveVisit AnswerReadingVisit(ArchiveVisit visit,bool accept,bool concession=false)
     {
-        if(VisitAnswerBlock(visit,accept)!=VisitBlock.None) throw new InvalidOperationException("Recheck the Berlin invitation.");
-        var answer=visit with {Answer=new(_world.CurrentDate,accept?_world.NextDeterministicGuid():null)};
+        if(VisitAnswerBlock(visit,accept,concession)!=VisitBlock.None) throw new InvalidOperationException("Recheck the Berlin invitation.");
+        var answer=visit with {Answer=new(_world.CurrentDate,accept?_world.NextDeterministicGuid():null)
+            {Concession=concession ? _world.ReadingConcession(visit,_world.CurrentDate) : null}};
         if(accept)
         {
             var room=GetOrganization(visit.Room);
             _world.Transactions.Add(answer.Fare());
-            _world.Organizations[room.Id]=room with {Cash=room.Cash-ArchiveVisit.TravelCost};
+            _world.Organizations[room.Id]=room with {Cash=room.Cash-answer.PaidFare()};
         }
         _world.ArchiveVisits[^1]=answer;
         _world.History.Add(answer.Paper(_world.CommunityEvents.Single(e=>e.Id==visit.Night),ArchiveVisit.Decision));
