@@ -1295,3 +1295,5 @@ V473 · 601, 607, 608. Link returning votes to paid attendance, the crew and the
 V474 · 624, 625. Personal cross-border housing, dated consent, city work and return to existing contacts.
 
 V475 · 602, 603. Add historical recommendations to the existing public factions and elective contests without binding individual votes.
+
+V476 · 591–593, 596, 598, 599. Dated decisions end or renew only future editorial work.

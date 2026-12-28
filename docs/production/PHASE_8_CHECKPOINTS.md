@@ -568,3 +568,4 @@ This history records exact implementation revisions in subsequent evidence commi
 | d79c48e2 | [Charter reconsideration](../qa/PHASE_8_CHARTER_REPLY.md) | 433 simulation, 247 storage, 15 focused, ten native |
 | 0e9029f1 | [Two addresses](../qa/PHASE_8_TWO_ADDRESSES.md) | 433 simulation, 250 storage, 16 native |
 | f35fdb8e | [Recommendations](../qa/PHASE_8_SIGNED_RECOMMENDATIONS.md) | 433 simulation, 247 storage, 16 native |
+| 5ccd50bf | [Correspondence votes](../qa/PHASE_8_CORRESPONDENCE_VOTES.md) | 433 + 138, 18 native, preceding 8dbc74c8 clean recovery 3084 |

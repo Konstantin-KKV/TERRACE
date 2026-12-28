@@ -462,3 +462,4 @@ One fictional pilot has a fully signed cultural and civic print comparison. Othe
 - V473 · Only the most recent rejected charter can be reconsidered. No guessed claims about ideological conversion or other kinds of disagreement.
 - V474 · The international household route is a fictional Moscow–Northport agreement for the existing capital crew. Other geographies do not automatically inherit this offer.
 - V475 · A signed recommendation is internal to the electorate. A forecast is an estimate based on known positions. Holding office confers no new right to publish a group statement.
+- V476 · One dissenting editor cannot speak for four under a democratic charter. Historical editions retain their own credit. Coverage of later editions is tracked separately.

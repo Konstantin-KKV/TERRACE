@@ -1676,3 +1676,7 @@ In the two-coast partnership arrange a Northport away exchange. Use Aida's own e
 ### Competing recommendations
 
 Under leadership select Mikhail and Nikita during a neutrality dispute following the two crews' July shifts. Compare 19 and 20 trust in Sofia. Inspect the aggregate count after the vote and open the work dates below each signature. Select Sofia as an additional candidate to see the signature withdrawn before polling.
+
+### Joint letters
+
+World → Exchanges → select the other editor. Open the source of a dispute and compare the outgoing charter with the threshold. Leave the question open or vote. After ending the series, hold a new paid local story evening with at least two people and return the following day. Reopening restores an offer only.

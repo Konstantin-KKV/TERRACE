@@ -1717,3 +1717,7 @@ V422 · 663 implemented (646 scoped passes, 17 to recheck), 126 partial and one 
 ## Through f35fdb8e
 
 723 implemented (719 scoped passes and 4 to recheck), 66 partial and one blocked. Next track dormant relationships and their decisions.
+
+## Through 5ccd50bf
+
+729 implemented (725 scoped passes and 4 to recheck), 60 partial and one blocked. Next connect public editions to newspaper evidence.
