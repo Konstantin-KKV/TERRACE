@@ -104,6 +104,10 @@ public sealed class TwoDivisionCampaignTests
         simulator.AdvanceTo(FinalRound.AddDays(1));
         var winners = simulator.SeasonStatus(lower.Id).Champions;
         Assert.True(winners.Count > 1);
+        var unchanged = DivisionFiling.After(world,lower.Id)!;
+        Assert.Empty(unchanged.Joining);
+        Assert.Empty(unchanged.Leaving);
+        Assert.All(lower.Participants, club=>Assert.Equal(unchanged.Next,unchanged.Destination(club)));
         Assert.Equal(4, world.Seasons.Count);
         Assert.Equal(lower.Participants.ToArray(), world.Seasons.Last(season => season.CompetitionId == lower.CompetitionId).Participants.ToArray());
         var upper = world.Seasons.First(season => season.CompetitionId == PilotLeagueCalendar.CompetitionId);

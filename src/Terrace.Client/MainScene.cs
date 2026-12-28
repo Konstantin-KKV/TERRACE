@@ -386,6 +386,8 @@ public partial class MainScene : Control
         BoldLabel(report, BiographyText("SEASON REPORT", "СВОДКА СЕЗОНА"), 17, Burgundy);
         Rule(report, Ink, 2);
         report.AddChild(_seasonStatus);
+        _divisionLinks = ColumnBody(report);
+        _divisionLinks.Visible = false;
         _standingsList = new VBoxContainer { Name = "season-results-table" };
         _standingsList.AddThemeConstantOverride("separation", 1);
         seasonSection.AddChild(_standingsList);
@@ -1725,6 +1727,8 @@ public partial class MainScene : Control
     private void RefreshSeason()
     {
         ClearChildren(_standingsList);
+        ClearChildren(_divisionLinks);
+        _divisionLinks.Visible = false;
         var worldDetails = (TabContainer)_seasonPanel.GetParent();
         worldDetails.SetTabHidden(worldDetails.GetTabIdxFromControl(_seasonPanel), _world.Seasons.Count == 0);
         _worldLinks[0].Visible = _world.Seasons.Count > 0;
@@ -1768,14 +1772,8 @@ public partial class MainScene : Control
             _seasonStatus.Text = Ui("table-final", FormatDate(season.CompletedOn!.Value)) + "\n" + finished;
             if (scheduled is not null)
             {
-                if (_world.History.Any(entry => entry.Type == PilotPyramid.DecisionHistoryType && entry.RelatedEntityIds.Contains(season.Id.Value)))
-                {
-                    var leaving = season.Participants.Except(scheduled.Participants).Select(ClubTableName).ToArray();
-                    var joining = scheduled.Participants.Except(season.Participants).Select(ClubTableName).ToArray();
-                    _seasonStatus.Text += "\n" + (leaving.Length == 0 ? Ui("table-no-exchange")
-                        : Ui("table-exchange", string.Join(", ", leaving), string.Join(", ", joining)));
-                }
-                if (_simulator.SeasonStatus(scheduled.Id) is { FixturesPlayed: 0, NextRoundDate: { } opening })
+                PrintDivisionFiling(season,club);
+                if (!_divisionLinks.Visible && _simulator.SeasonStatus(scheduled.Id) is { FixturesPlayed: 0, NextRoundDate: { } opening })
                     _seasonStatus.Text += "\n" + Ui("table-upcoming-season", scheduled.DisplayName, FormatDate(opening));
             }
         }

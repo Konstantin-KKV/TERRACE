@@ -431,6 +431,32 @@ public partial class MainScene
         OpenFiledTable(season);
     }
 
+    private VBoxContainer _divisionLinks;
+
+    private void PrintDivisionFiling(LeagueSeason season, ClubId club)
+    {
+        if (DivisionFiling.After(_world,season.Id) is not {} filing) return;
+        var outgoing = filing.Leaving.Select(ClubTableName).ToArray();
+        var incoming = filing.Joining.Select(ClubTableName).ToArray();
+        _seasonStatus.Text += "\n" + BiographyText("Filed ","Решение от ") + MatchDate(filing.Filed) + "   /   " +
+            (outgoing.Length+incoming.Length == 0 ? Ui("table-no-exchange") :
+                Ui("table-exchange",string.Join(", ",outgoing),string.Join(", ",incoming)));
+        _divisionLinks.Visible = true;
+        var destination = season.Participants.Contains(club) ? filing.Destination(club) : null;
+        var next = destination ?? filing.Next;
+        var link = SeasonLink(_divisionLinks, (destination==null ? "" : ClubTableName(club)+"   /   ")+next.DisplayName,
+            "division-destination",()=>OpenFiledTable(next));
+        link.SetMeta("decision",filing.Decision.Value.ToString());
+        link.SetMeta("season",next.Id.Value.ToString());
+        if (destination!=null && filing.Opener(_world,club) is { Result:null } opening && opening.Date>_world.CurrentDate)
+        {
+            var match = SeasonLink(_divisionLinks, BiographyText("First match","Первый матч")+"   /   "+
+                MatchDate(opening.Date)+"   ·   "+FixtureLabel(opening),
+                "division-opening",()=>OpenMatchday(opening.Id));
+            match.SetMeta("fixture",opening.Id.Value.ToString());
+        }
+    }
+
     private void OpenFiledTable(LeagueSeason season)
     {
         var table = (Container)_seasonPanel;
