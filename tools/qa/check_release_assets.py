@@ -122,6 +122,38 @@ def symbol_register(project: Path, core: Path, distribution: bool = False) -> li
     return errors
 
 
+def chant_register(project: Path, core: Path, distribution: bool = False) -> list[str]:
+    """Only the registered in-project mixer may supply the two studio previews."""
+    source = project / "PresentationAudio.Stand.cs"
+    register = core / "Content" / "chant-library-v1.json"
+    pattern = project / "MainScene.Chants.cs"
+    if any(p.is_symlink() or not p.is_file() for p in (source, register, pattern)):
+        return ["Missing or linked chant source or library."]
+    try:
+        index = json.loads(register.read_text(encoding="utf-8"))
+        digest = hashlib.sha256(source.read_bytes().replace(b"\r\n", b"\n")).hexdigest()
+        text = pattern.read_text(encoding="utf-8")
+        start = text.index("internal static double[] ChantAccents(")
+        pattern_hash = hashlib.sha256(text[start:text.index(";", start)+1].encode("utf-8")).hexdigest()
+        if index["Revision"] != 1 or index["Mixer"] != digest or index["Pattern"] != pattern_hash:
+            return ["Stand mixer changed since the chant inventory."]
+        parts = {"north-bank-pulse": "Unison", "two-ends-echo": "Answer"}
+        rows = index["Cues"]
+        if len(rows) != len(parts) or {cue["Id"]: cue["Parts"] for cue in rows} != parts:
+            return ["Missing, duplicate or unrecognized chant."]
+        for cue in rows:
+            if (cue["Edition"] != 1 or cue["Source"] != "Procedural" or cue["Author"] != "TERRACE"
+                    or cue["Language"] != "zxx" or cue["Access"] != "Internal"
+                    or cue["Commercial"] != "PendingReview" or cue["Uses"] != ["Studio", "Stand", "Replay"]
+                    or cue["Evidence"] != "docs/production/PHASE_73_AUDIO_REPORT.md"):
+                return ["Unreviewed source, credit, rights change or additional chant use."]
+        if distribution:
+            return [f"Distribution blocked for {key}. Chant review pending." for key in parts]
+        return []
+    except (KeyError, ValueError, TypeError, OSError):
+        return ["Invalid chant register."]
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("project", type=Path)
@@ -134,6 +166,7 @@ def main() -> int:
     errors = check(args.project, args.manifest, args.qa_script)
     core = Path(__file__).resolve().parents[2] / "src" / "Terrace.Core"
     errors.extend(symbol_register(args.project, core, args.distribution))
+    errors.extend(chant_register(args.project, core, args.distribution))
     for error in errors:
         print(error, file=sys.stderr)
     if errors:

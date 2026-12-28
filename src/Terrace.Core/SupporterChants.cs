@@ -50,3 +50,43 @@ public sealed record ChantOutcome(
     int CrowdIntensity,
     EventId HistoryId,
     EventId? TraditionHistoryId);
+
+// The two original nonverbal cues are tied to immutable motif IDs. Existing
+// receipts already store those keys, the commissioning group and fixture.
+// Never relabel a historical key when adding a new arrangement.
+public sealed record ChantCredit(string Id,int Edition,string Author,string Language,string Source,string Parts,
+    string Access,string Commercial,string Evidence,IReadOnlyList<string> Uses)
+{
+    public bool Permits(string use)=>Author=="TERRACE" && Source=="Procedural" && Language=="zxx" &&
+        Access=="Internal" && Commercial=="PendingReview" && Edition==1 &&
+        Evidence=="docs/production/PHASE_73_AUDIO_REPORT.md" &&
+        (Id==ChantTerms.Pulse && Parts=="Unison" || Id==ChantTerms.Echo && Parts=="Answer") &&
+        use is "Studio" or "Stand" or "Replay" && Uses!=null && Uses.Contains(use);
+}
+
+public static class ChantLibrary
+{
+    private sealed record Index(int Revision,string Mixer,List<ChantCredit> Cues);
+    private static readonly IReadOnlyDictionary<string,ChantCredit> Credits=Read();
+    public static ChantCredit? Find(string id)=>id!=null ? Credits.GetValueOrDefault(id) : null;
+    public static bool Permits(string id,string use)=>Find(id)?.Permits(use)==true;
+
+    private static Dictionary<string,ChantCredit> Read()
+    {
+        using var stream=typeof(ChantLibrary).Assembly.GetManifestResourceStream("Terrace.Core.Content.chant-library-v1.json");
+        if(stream==null) return [];
+        try
+        {
+            var index=System.Text.Json.JsonSerializer.Deserialize<Index>(stream);
+            if(index is not {Revision:1,Cues.Count:2,Mixer.Length:64}) return [];
+            var result=new Dictionary<string,ChantCredit>(StringComparer.Ordinal);
+            foreach(var cue in index.Cues)
+            {
+                if(cue?.Id==null || cue.Uses==null ||
+                    !result.TryAdd(cue.Id,cue with {Uses=Array.AsReadOnly(cue.Uses.ToArray())})) return [];
+            }
+            return result;
+        }
+        catch(System.Text.Json.JsonException) { return []; }
+    }
+}

@@ -72,7 +72,8 @@ public partial class MainScene
         var visit = _simulator.MatchdayPlanFor(organization.Id, fixture.Id)?.Outcome;
         var display = _simulator.ChoreographyFor(organization.Id, fixture.Id)?.Outcome;
         var participants = visit?.Attendance ?? display?.Participants ?? 0;
-        var hasSong = chant?.Outcome is { CrowdIntensity: > 0, Voices.Count: > 0 };
+        var hasSong = chant?.Outcome is { CrowdIntensity: > 0, Voices.Count: > 0 }
+            && ChantLibrary.Permits(chant.MotifId,"Stand");
         var strength = hasSong ? Math.Clamp(chant.Outcome.CrowdIntensity / 100f, 0, 1) : 0f;
         int margin = _world.ScoreForSupporters(organization.ClubId, fixture)?.Margin ?? 0;
         var mood = fixture.Result == null ? PresentationAudio.Reaction.Anticipation :
@@ -108,6 +109,10 @@ public partial class MainScene
     private Control _chantScore;
     private Label _chantMotifTitle;
     private string _scoredMotif;
+    private Label _chantCredit;
+    private Button _studioListen;
+    private LineEdit _chantSearch;
+    private bool _samplingChant;
 
     // The ink bars and the PCM player share a single sequence, including rests.
     internal static double[] ChantAccents(bool echo) => echo
@@ -116,7 +121,9 @@ public partial class MainScene
 
     private void MarkChant(string id)
     {
+        if (_samplingChant && _scoredMotif!=id) StopChantPlayback();
         _scoredMotif = id;
+        ShowStudioPermissions();
         var motif = ChantCatalog.Find(id);
         _chantMotifTitle.Text = ChantName(id, motif.Name);
         _chantScore.AccessibilityName = _chantMotifTitle.Text;
@@ -158,6 +165,11 @@ public partial class MainScene
         _chantScore = new Control { Name = "chant-score", CustomMinimumSize = new Vector2(0, 130),
             SizeFlagsHorizontal = SizeFlags.ExpandFill, SizeFlagsVertical = SizeFlags.ExpandFill };
         score.AddChild(_chantScore);
+        _chantCredit=OverviewLabel(score,"",16,new Color("e6dac1"));
+        _chantCredit.Name="chant-credit";
+        _studioListen=AddButton(score,"",HearStudioCue);
+        _studioListen.Name="chant-sample";
+        _studioListen.SizeFlagsHorizontal=SizeFlags.ShrinkBegin;
         var rehearsal = DocumentSurface(desk, "ticket", Sheet, 1, 20, 14);
         PressBand(rehearsal, BiographyText("REHEARSAL SHEET", "ЛИСТ РЕПЕТИЦИИ"));
         _chantScore.Draw += DrawChantScore;
@@ -210,6 +222,17 @@ public partial class MainScene
         _rehearseChant.ThemeTypeVariation = TerraceDesign.Payment;
         var sound = DocumentSurface(section, "archive_folder", Sheet, 1, 18, 12);
         _chantTraditions = OverviewLabel(sound, "", 19, Ink);
+        _chantSearch=new LineEdit
+        {
+            Name="chant-search", ClearButtonEnabled=true,
+            PlaceholderText=BiographyText("Find an outing, motif, club, ground or year","Матч, заряд, клуб, стадион или год")
+        };
+        sound.AddChild(_chantSearch);
+        _chantSearch.TextChanged+=_=>
+        {
+            if (_playingChant!=null) StopChantPlayback();
+            RefreshChantShelf(GetSelectedOrganization());
+        };
         _chantArchive = NewList(90);
         _chantArchive.Name = "chant-records";
         StyleRegisterIndex(_chantArchive);
@@ -239,6 +262,7 @@ public partial class MainScene
         {
             PresentationAudio.Duck(false);
             _playingChant = null;
+            _samplingChant=false;
             ShowChantAudioButton();
         };
         _playingChant = null;
@@ -285,14 +309,37 @@ public partial class MainScene
             ? string.Join("\n", traditions.Select(item =>
                 ChantUi("tradition", ChantName(item.MotifId, item.Name), MatchDate(item.EstablishedOn), item.CoordinatedPerformances)))
             : ChantUi("no-tradition");
+        RefreshChantShelf(organization);
+    }
+
+    private void RefreshChantShelf(Organization organization)
+    {
         var recorded = _simulator.ChantsOf(organization.Id).Where(plan => plan.Outcome is not null)
             .OrderByDescending(plan => plan.Outcome!.PerformedOn).ThenBy(plan => plan.Id.Value).ToList();
+        var total=recorded.Count;
+        var terms=_chantSearch.Text.Split(' ',StringSplitOptions.RemoveEmptyEntries|StringSplitOptions.TrimEntries);
+        if(terms.Length!=0 && total>0)
+        {
+            var byGame=_world.Fixtures.ToDictionary(m=>m.Id);
+            recorded.RemoveAll(plan=>
+            {
+                var game=byGame[plan.FixtureId];
+                var credit=ChantLibrary.Find(plan.MotifId);
+                var index=string.Join(" ",DescribeChant(plan,plan.Outcome),plan.MotifName,plan.MotifId,
+                    plan.Outcome.PerformedOn.ToString("yyyy-MM-dd"),FixtureLabel(game),GroundName(game),
+                    organization.Name,_world.Clubs[organization.ClubId].Name,credit?.Author,credit?.Language,
+                    credit?.Access,credit?.Parts,credit?.Commercial);
+                return terms.Any(word=>!index.Contains(word,StringComparison.OrdinalIgnoreCase));
+            });
+        }
+        _chantArchive.SetMeta("matches",recorded.Count);
         _chantArchive.Clear();
         _chantArchive.CustomMinimumSize = new Vector2(0, recorded.Count == 0 ? 50 : _readingKey == "bench" ? 205 : 90);
         if (recorded.Count == 0)
         {
             _recordedChant = null;
-            var index = _chantArchive.AddItem(ChantUi("no-performance"));
+            var index = _chantArchive.AddItem(total==0 ? ChantUi("no-performance") :
+                BiographyText("No matching performances. Clear the search.","Нет таких записей. Сбросьте поиск."));
             _chantArchive.SetItemSelectable(index, false);
         }
         else
@@ -466,12 +513,15 @@ public partial class MainScene
         var chant = SelectedChant();
         var outcome = chant?.Outcome;
         var silent = ChantSoundMuted;
-        SetAvailability(_listenToChant, outcome is not { CrowdIntensity: > 0 }
+        ShowStudioPermissions();
+        SetAvailability(_listenToChant, outcome is not { CrowdIntensity: > 0 } || !ChantLibrary.Permits(chant.MotifId,"Replay")
             ? ChantUi("choose-record")
             : silent ? ChantUi("sound-muted") : null);
+        var played=outcome==null ? null : _world.Fixtures.First(f=>f.Id==chant.FixtureId);
         _chantFeedback.Text = outcome is null ? string.Empty
             : ChantUi($"performance-{outcome.Performance}") + " · " +
-              FixtureLabel(_world.Fixtures.First(f=>f.Id==chant.FixtureId)) +
+              FixtureLabel(played)+" · "+ChantName(chant.MotifId,chant.MotifName)+
+              (GroundName(played) is {Length:>0} ground ? " · "+ground : "") +
               BiographyText($"   /   Rehearsal {Money(chant.Cost)}", $"   /   Репетиция {Money(chant.Cost)}") + (silent ? "\n" + ChantUi("sound-muted")
                 : _playingChant == chant.Id ? "\n" + ChantUi("sound-playing") : string.Empty);
     }
@@ -525,11 +575,44 @@ public partial class MainScene
             ["choose-record"] = ("Choose a performed chant from the archive.", "Выберите запись заряда в архиве.")
         };
 
+    private void ShowStudioPermissions()
+    {
+        if (_studioListen==null || !GodotObject.IsInstanceValid(_studioListen) || string.IsNullOrEmpty(_scoredMotif)) return;
+        var credit=ChantLibrary.Find(_scoredMotif);
+        var allowed=credit?.Permits("Studio")==true;
+        _chantCredit.Text=allowed ? credit.Author+" · v"+credit.Edition+" · "+BiographyText("Wordless","Без слов")+
+            " · "+credit.Language+"\n"+BiographyText("Rehearsal and stand · Internal use only","Репетиция и трибуна · Только для внутренних сборок") :
+            BiographyText("Source under review","Источник на проверке");
+        _chantCredit.SetMeta("source",_scoredMotif);
+        _studioListen.Text=_samplingChant ? BiographyText("Stop preview","Стоп") :
+            BiographyText("Hear a sample · Free","Послушать образец · Бесплатно");
+        _studioListen.Disabled=!allowed || ChantSoundMuted;
+        _studioListen.TooltipText=!allowed ? _chantCredit.Text : ChantSoundMuted ? ChantUi("sound-muted") :
+            BiographyText("Studio sample. No rehearsal or match record.","Образец. Без заявки и записи в историю.");
+    }
+
+    private void HearStudioCue()
+    {
+        var stop=_samplingChant;
+        StopChantPlayback();
+        if (stop || ChantSoundMuted || !ChantLibrary.Permits(_scoredMotif,"Studio")) return;
+        var echo=_scoredMotif==ChantTerms.Echo;
+        var booked=Guid.TryParse(DraftField(_chantFixture),out var id)
+            ? _simulator.ChantsOf(GetSelectedOrganization().Id).SingleOrDefault(c=>c.FixtureId.Value==id) : null;
+        var voices=booked?.RequiredVoices ?? (echo && _pairPractice.ButtonPressed ? 2 : ChantCatalog.Find(_scoredMotif).RequiredVoices);
+        _chantAudio.Stream=PresentationAudio.ChantReplay(echo,60,voices,true);
+        _samplingChant=true;
+        PresentationAudio.Duck(true);
+        _chantAudio.Play();
+        ShowChantAudioButton();
+    }
+
     private void PlayChant() => PlayChant(SelectedChant());
 
     private void PlayChant(ChantPlan chant)
     {
-        if (chant?.Outcome is not { CrowdIntensity: > 0 } outcome || ChantSoundMuted) return;
+        if (chant?.Outcome is not { CrowdIntensity: > 0 } outcome || ChantSoundMuted ||
+            !ChantLibrary.Permits(chant.MotifId,"Replay")) return;
         StopChantPlayback();
         _chantAudio.Stream = PresentationAudio.ChantReplay(chant.MotifId == ChantCatalog.TwoEndsEcho,
             outcome.CrowdIntensity, outcome.Voices.Count, outcome.Performance == ChantPerformance.Coordinated);
@@ -542,6 +625,8 @@ public partial class MainScene
     private void StopChantPlayback()
     {
         _chantAudio.Stop();
+        _samplingChant=false;
+        ShowStudioPermissions();
         PresentationAudio.Duck(false);
         _playingChant = null;
     }
@@ -555,7 +640,7 @@ public partial class MainScene
         if (latest is null) return;
         _recordedChant = latest.Id;
         RefreshChants();
-        PlayChant();
+        PlayChant(latest);
     }
 
     private void UpdateChantVolume()

@@ -1,0 +1,39 @@
+{
+  "Revision": 1,
+  "Mixer": "f75f3a8d4f13a8b2c92cf8228a913b6c64d59da35736fefc19232a81715709b2",
+  "Cues": [
+    {
+      "Id": "north-bank-pulse",
+      "Edition": 1,
+      "Author": "TERRACE",
+      "Language": "zxx",
+      "Source": "Procedural",
+      "Parts": "Unison",
+      "Access": "Internal",
+      "Commercial": "PendingReview",
+      "Evidence": "docs/production/PHASE_73_AUDIO_REPORT.md",
+      "Uses": [
+        "Studio",
+        "Stand",
+        "Replay"
+      ]
+    },
+    {
+      "Id": "two-ends-echo",
+      "Edition": 1,
+      "Author": "TERRACE",
+      "Language": "zxx",
+      "Source": "Procedural",
+      "Parts": "Answer",
+      "Access": "Internal",
+      "Commercial": "PendingReview",
+      "Evidence": "docs/production/PHASE_73_AUDIO_REPORT.md",
+      "Uses": [
+        "Studio",
+        "Stand",
+        "Replay"
+      ]
+    }
+  ],
+  "Pattern": "c250b228c30edc251ae841ded55c654c2c463fd3f9aefd47b9dc55fd4d468915"
+}

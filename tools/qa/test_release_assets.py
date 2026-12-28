@@ -4,7 +4,7 @@ from pathlib import Path
 import tempfile
 import unittest
 
-from check_release_assets import check, symbol_register
+from check_release_assets import check, symbol_register, chant_register
 
 
 class PlateInventoryTests(unittest.TestCase):
@@ -12,6 +12,37 @@ class PlateInventoryTests(unittest.TestCase):
         src = Path(__file__).resolve().parents[2] / "src"
         self.core = src / "Terrace.Core"
         self.project = src / "Terrace.Client"
+
+    def test_studio_cues_are_internal_only(self):
+        self.assertEqual(chant_register(self.project, self.core), [])
+        blocks = chant_register(self.project, self.core, True)
+        self.assertEqual(len(blocks), 2)
+        self.assertTrue(all("Distribution blocked" in message for message in blocks))
+
+    def test_studio_rejects_forged_rights_credits_duplicates_and_mixer_drift(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            (root / "Content").mkdir()
+            filename = "Content/chant-library-v1.json"
+            original = (self.core / filename).read_text(encoding="utf-8")
+            for key, value in (("Author", ""), ("Language", "en"), ("Uses", ["Release"]),
+                               ("Source", "External"), ("Commercial", "Cleared"), ("Edition", 2),
+                               ("Id", "two-ends-echo"), ("Parts", "Answer"), ("Access", "Public")):
+                data = json.loads(original)
+                data["Cues"][0][key] = value
+                (root / filename).write_text(json.dumps(data), encoding="utf-8")
+                self.assertTrue(chant_register(self.project, root), key)
+            (root / filename).write_text(original, encoding="utf-8")
+            mixer = "PresentationAudio.Stand.cs"
+            score = "MainScene.Chants.cs"
+            (root / score).write_bytes((self.project / score).read_bytes())
+            (root / mixer).write_text("changed", encoding="utf-8")
+            self.assertTrue(chant_register(root, root))
+            (root / mixer).write_bytes((self.project / mixer).read_bytes())
+            self.assertFalse(chant_register(root, root))
+            text = (root / score).read_text(encoding="utf-8").replace("ChantAccents(bool", "ChantAccents( bool")
+            (root / score).write_text(text, encoding="utf-8")
+            self.assertTrue(chant_register(root, root))
 
     def test_internal_register_does_not_authorize_distribution(self):
         self.assertEqual(symbol_register(self.project, self.core), [])

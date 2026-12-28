@@ -508,7 +508,7 @@ public partial class MainScene
             $"Голосов  {song.Voices.Count}     Сила звука  {song.CrowdIntensity}/100");
         OverviewLabel(article, intensity, 18, Burgundy);
         // The printed beat pattern is also the silent alternative.
-        if (song.CrowdIntensity > 0)
+        if (song.CrowdIntensity > 0 && ChantLibrary.Permits(chant.MotifId,"Replay"))
         {
             var recording = Columns(article, 12);
             var rhythm = new Control { Name = "programme-beats", CustomMinimumSize = new Vector2(102, 27),
