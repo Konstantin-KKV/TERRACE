@@ -22,6 +22,8 @@ public partial class MainScene
 
     private string MotifReason(string reason)=>reason switch
     {
+        WharfHearing.Row=>BiographyText(reason,"Оставьте нижний ряд свободным для фотогалереи Wharf Park."),
+        WharfHearing.Edge=>BiographyText(reason,"Оставьте два правых столбца свободными для пандуса Wharf Park."),
         YardAllocation.Crew=>BiographyText(reason,"Для этого рисунка нужно больше людей, чем мест во временном секторе."),
         YardAllocation.Material=>BiographyText(reason,"На Mill Yard разрешены бумага, картон и лёгкая ткань. Замените фольгу и тяжёлую ткань."),
         YardAllocation.Section=>BiographyText(reason,"На Mill Yard группе выделили только один сектор."),

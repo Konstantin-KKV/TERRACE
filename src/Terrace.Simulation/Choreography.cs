@@ -361,6 +361,11 @@ public sealed partial class CampaignSimulator
                 return $"{partner.Name} already declined this exact proposal today. Change the layout or ask again another day.";
         }
 
+        if (layout.Design is {} candidate && WharfHearing.For(_world,fixture) is {} trial)
+        {
+            var art=GetRevision(GetStandDesign(candidate.DesignId),candidate.Revision);
+            if (trial.Refusal(art.Layers,art.Rows,art.Columns) is {} blocked) return blocked;
+        }
         if (YardAllocation.For(_world,fixture) is {} yard)
         {
             var revision = layout.Design is {} print ? GetRevision(GetStandDesign(print.DesignId),print.Revision) : null;

@@ -2,7 +2,7 @@ using Terrace.Core;
 
 namespace Terrace.Simulation;
 
-public enum SectorLimit { None, NoOrder, AlreadyPaid, WrongSurface, Source, Outside, Capacity, TooLate, Funds, Motif, Venue }
+public enum SectorLimit { None, NoOrder, AlreadyPaid, WrongSurface, Source, Outside, Capacity, TooLate, Funds, Motif, Venue, Gallery, Ramp }
 
 public sealed record SectorQuote(SectorAssignment Assignment, SectorLimit Limit, DateOnly ReadyOn = default,
     decimal Cost = 0, int HandsPerCopy = 0, int MaterialCells = 0, int ExpectedCopies = 0,
@@ -28,7 +28,9 @@ public sealed partial class CampaignSimulator
         var source = _world.StandDesigns.FirstOrDefault(d => d.OwnerId == owner && d.Id == assignment.DesignId)
             ?.Revisions.FirstOrDefault(r => r.Number == assignment.Revision);
         if (source == null || source.SavedOn > _world.CurrentDate) return new(assignment, SectorLimit.Source);
-        if (assignment.Place(source) == null) return new(assignment, SectorLimit.Outside);
+        if (assignment.Place(source) is not {} cuts) return new(assignment, SectorLimit.Outside);
+        if (WharfHearing.For(_world,GetFixture(match))?.Refusal(cuts,target.Rows,target.Columns) is {} exit)
+            return new(assignment,exit==WharfHearing.Row ? SectorLimit.Gallery : SectorLimit.Ramp);
         var price = EstimateStandDesign(assignment.DesignId, assignment.Revision);
         if (!price.IsValid || price.Budget <= 0) return new(assignment, SectorLimit.Source);
         var days=price.PreparationDays + assignment.Copies - 1;

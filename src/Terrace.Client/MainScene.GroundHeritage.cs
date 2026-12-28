@@ -102,6 +102,7 @@ public partial class MainScene
                 }).CallDeferred();
             }).Name = "end-plate";
         GateDesk(record,plan);
+        WharfConsultationDesk(actions,plan);
         Rule(actions,RuleInk,1);
         var today = _world.CurrentDate;
         if (_simulator.EndAnniversaryFor(id) is { } day)

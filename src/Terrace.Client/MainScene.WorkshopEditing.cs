@@ -490,8 +490,11 @@ public partial class MainScene
             var restriction = valid && YardAllocation.For(_world,fixture) is {} yard && DesignSector() is {} sector &&
                 _simulator.ChoreographyFor(organization.Id,fixture.Id)==null
                     ? yard.Refusal(_draftLayers,sector.Rows,sector.Columns,quote.MinimumParticipants) : null;
+            if (valid && DesignSector() is {} area && _simulator.ChoreographyFor(organization.Id,fixture.Id)==null)
+                restriction??=WharfHearing.For(_world,fixture)?.Refusal(_draftLayers,area.Rows,area.Columns);
             _prepWindow.Text = BiographyText("Home match · ", "Дома · ") + MatchDate(fixture.Date);
-            _prepWindow.Text += restriction != null ? "\n"+BiographyText("Mill Yard · revise before ordering", "Mill Yard · измените эскиз до заказа")
+            _prepWindow.Text += restriction is WharfHearing.Row or WharfHearing.Edge ? "\n"+MotifReason(restriction)
+                : restriction != null ? "\n"+BiographyText("Mill Yard · revise before ordering", "Mill Yard · измените эскиз до заказа")
                 : !valid ? BiographyText($" · {PreparationTime(days)} left", $" · до матча {days} дн.")
                 : "\n" + BiographyText("Preparation · ", "Подготовка · ") + PreparationTime(quote.PreparationDays)
                     + (slack < 0 ? BiographyText($" · short by {-slack}", $" · не хватает {-slack}")

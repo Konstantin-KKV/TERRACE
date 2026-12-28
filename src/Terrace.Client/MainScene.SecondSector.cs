@@ -296,6 +296,8 @@ public partial class MainScene
         SectorLimit.Outside => BiographyText("The full cut would cross the edge. Move it, turn it or order fewer copies.",
             "Раскрой выходит за край. Сдвиньте его, поверните или уменьшите тираж."),
         SectorLimit.Venue => MotifReason(YardAllocation.Section),
+        SectorLimit.Gallery => MotifReason(WharfHearing.Row),
+        SectorLimit.Ramp => MotifReason(WharfHearing.Edge),
         SectorLimit.Motif => BiographyText("Check the signed design vote, host and programme deadline before the main order.",
             "До основного заказа проверьте голосование по эскизу, стадион и срок печати программки."),
         SectorLimit.Capacity => BiographyText("The sector cannot hold the full crew.", "В секторе не хватит мест для держателей."),

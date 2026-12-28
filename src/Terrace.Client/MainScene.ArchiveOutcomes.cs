@@ -157,6 +157,9 @@ public partial class MainScene
                 if (_world.ClubTrust is not { } trust || trust.Founder != group) return null;
                 if (entry.Id == trust.Minutes) return TrustVote(trust) + (trust.Approved() ? " Одобрено." : " Отклонено.");
                 return trust.Ruling is { } ruling ? TrustOutcome(ruling.Decision) : null;
+            case WharfHearing.Decision:
+                return _world.OldEnd?.Hearing is {} hearing && _world.OldEnd.First.Group==group ?
+                    WharfFinding(hearing) : null;
             case GroundTransfer.FiledKind:
             case GroundTransfer.FarewellKind:
             case GroundTransfer.ClosedKind:

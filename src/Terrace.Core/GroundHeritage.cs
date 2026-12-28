@@ -51,6 +51,8 @@ public sealed record GroundTransfer(EndMemory First, CharacterId Delegate, Herit
     public EndSettlement? Settlement { get; init; }
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public GateRefit? Refit { get; init; }
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public WharfHearing? Hearing { get; init; }
     public decimal EditionPrice(DateOnly day)=>Refit is {Reopened:not null} works && works.Due()<=day ? 4m : PublicationCost;
     public List<EndAnniversary> Editions { get; init; } = [];
 

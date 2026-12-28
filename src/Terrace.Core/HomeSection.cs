@@ -14,7 +14,7 @@ public sealed record HomeExchange(VenueId Venue,int Public,int Gallery,int Level
         if(!GroundTransfer.Home(game) || !GroundTransfer.Pilot(w)) return null;
         var ground=w.GroundIdOf(game);
         if(ground==GroundTransfer.Bank) return new(GroundTransfer.Bank,2,1,1);
-        if(ground==GroundTransfer.Wharf.Id) return new(GroundTransfer.Wharf.Id,4,0,2);
+        if(ground==GroundTransfer.Wharf.Id) return WharfHearing.For(w,game)?.Inventory() ?? new(GroundTransfer.Wharf.Id,4,0,2);
         return null;
     }
 

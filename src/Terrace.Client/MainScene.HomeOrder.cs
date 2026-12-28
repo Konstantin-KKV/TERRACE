@@ -152,6 +152,9 @@ public partial class MainScene
             _homeOrderRoster.SetMeta("yard",yard.Source.Value.ToString("N"));
         }
         else if (_homeOrderRoster.HasMeta("yard")) _homeOrderRoster.RemoveMeta("yard");
+        if (WharfHearing.For(_world,fixture) is {} trial)
+            _homeOrderRoster.Text=(selected.UnavailableReason is WharfHearing.Row or WharfHearing.Edge ?
+                MotifReason(selected.UnavailableReason) : WharfFinding(trial))+"\n"+_homeOrderRoster.Text;
         RefreshHearing(org,fixture,selected);
         _homeOrderDefer.Text = BiographyText($"Leave {Money(org.Cash)} in the treasury", $"Оставить в кассе {Money(org.Cash)}");
         _homeOrderDefer.TooltipText = BiographyText("Return to the fixture without booking.", "Вернуться к матчу без заказа.");

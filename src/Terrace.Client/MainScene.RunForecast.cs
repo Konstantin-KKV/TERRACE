@@ -79,6 +79,12 @@ public partial class MainScene
             risk |= refusal != null;
         }
         else if (_printDeadline.HasMeta("yard_refusal")) _printDeadline.RemoveMeta("yard_refusal");
+        if (order==null && valid && DesignSector() is {} homeEnd &&
+            WharfHearing.For(_world,fixture)?.Refusal(_draftLayers,homeEnd.Rows,homeEnd.Columns) is {} passage)
+        {
+            _printDeadline.Text=MotifReason(passage);
+            risk=true;
+        }
         _printDeadline.AddThemeColorOverride("font_color", risk ? new Color("ffa28b") : TerraceDesign.Text);
         _printDeadline.TooltipText = _printDeadline.AccessibilityDescription =
             (_printDeadline.HasMeta("yard_refusal") ? _printDeadline.Text+"\n" : "")+_draftSummary.TooltipText;
@@ -464,6 +470,7 @@ public partial class MainScene
             outcome.Text = T($"Lift {pct}% · Open {run.Full} · Partial {run.Partial} · Missing {run.Missing}",
                 $"Раскрытие {pct}% · Полностью {run.Full} · Частично {run.Partial} · Пропуски {run.Missing}");
             var hold = paid || group.ClubId!=fixture.HomeClubId ? null :
+                WharfHearing.For(_world,fixture)?.Refusal(run.Layers,run.Rows,run.Columns) ??
                 YardAllocation.For(_world,fixture)?.Refusal(run.Layers,run.Rows,run.Columns,run.Minimum);
             if (hold != null) outcome.Text = MotifReason(hold);
             grid.QueueRedraw();

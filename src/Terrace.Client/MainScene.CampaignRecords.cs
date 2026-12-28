@@ -1136,6 +1136,7 @@ public partial class MainScene
         SeasonAlbum.CelebrationBound=>AlbumHeading(true),
         GateRefit.Work => BiographyText("Gate renovation","Ремонт ворот"),
         GateRefit.Open => BiographyText("Gate reopening","Открытие ворот"),
+        WharfHearing.Decision => BiographyText("Opening layout","Трибуна к открытию"),
         GroundTransfer.FiledKind => BiographyText("Ground handover","Заявка на сохранение трибуны"),
         GroundTransfer.FarewellKind => BiographyText("Last game at North Bank","Последняя игра на North Bank"),
         GroundTransfer.ClosedKind => BiographyText("Heritage decision","Решение попечителей стадиона"),
