@@ -122,6 +122,8 @@ public partial class MainScene
                 entries.Add(new(record, StoryKind.Matches, record.Type == WelcomeShift.Settlement
                     ? BiographyText("Welcome desk · shift record","Встреча зрителей · итог смены")
                     : BiographyRecordText(record,career), Trip:volunteer));
+            else if(record.Type==MorningReturn.Evidence && career.Trips.Find(t=>t.Morning?.Entry==id) is {} moved)
+                entries.Add(new(record,StoryKind.Matches,BiographyText("Later return","Перенос возвращения"),Trip:moved));
             else if (bookings[id].FirstOrDefault() is { } booking)
                 entries.Add(new(record, StoryKind.Matches, CareerUi($"travel-{booking.Travel}"), Trip: booking));
             else if (results[id].FirstOrDefault() is { } trip)
@@ -657,14 +659,16 @@ public partial class MainScene
                 else if (entry.Event.Type != WelcomeShift.Signup)
                     PrintLine(note,BiographyText("Welcome desk","Встреча зрителей"),WelcomeText(shift.End?.Result));
             }
-            if (entry.Trip is { } returned && PersonalRefund.Closed(returned))
+            if(entry.Trip?.Morning is {} later && later.Entry==entry.Id)
+                BoldLabel(note,MorningTerms(later),18,Burgundy).Name="morning-change-record";
+            else if (entry.Trip is { } returned && PersonalRefund.Closed(returned))
             {
                 var credit = ReturnedFare(returned);
                 PrintLine(note, OverviewDate(credit.Day) + " · " + TripResultText(returned.Result.Value), Money(credit.Amount));
             }
             else if (entry.Trip is { } ticket && ticket.BookedId == entry.Id)
             {
-                PrintLine(note, BiographyText("Time reserved", "Время на матч"), CareerUi("hours-short", ticket.Hours));
+                PrintLine(note, BiographyText("Time reserved", "Время на матч"), CareerUi("hours-short", ticket.Hours+(ticket.Morning?.Moved ?? 0)));
                 if (ticket.Result is null && _simulator.UpcomingPersonalFixtures().Any(item => item.Id == match.Id))
                     Link("day", "Booked match", "Матч в расписании");
             }
@@ -1126,6 +1130,7 @@ public partial class MainScene
         var transaction = reservationPayment ?? paperMove?.Debit ?? moveReceipt?.Payment ?? trustPayment ?? sale?.Credit ?? shirtSlip?.Debit ?? entry.Activity?.TransactionId ?? entry.Trip?.TransactionId ?? print?.Payment(career)?.Id;
         if (entry.Sport?.Record == entry.Id) transaction = entry.Sport.Charge;
         if (entry.Hall != null && entry.Contact == null) transaction = entry.Hall.Payment;
+        if(entry.Trip?.Morning is {} roomCharge && roomCharge.Entry==entry.Id) transaction=roomCharge.Payment;
         if (entry.AwayDay is { } settledDay && settledDay.Outcome == entry.Id)
         {
             transaction = settledDay.Wage;

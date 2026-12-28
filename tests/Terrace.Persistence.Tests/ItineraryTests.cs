@@ -6,7 +6,7 @@ using Terrace.Simulation;
 
 namespace Terrace.Persistence.Tests;
 
-public sealed class ItineraryTests
+public sealed partial class ItineraryTests
 {
     private static (WorldState World, CampaignSimulator Sim, Organization Group, Fixture First, Fixture Last) SetUp(
         int second = 1, int gap = 7, CareerOpening opening = CareerOpening.Regular, int elapsed = 12)
@@ -41,7 +41,7 @@ public sealed class ItineraryTests
             if (mutate != null)
             {
                 var json = JsonNode.Parse(File.ReadAllText(path))!;
-                Assert.Equal(51, json["FormatVersion"]!.GetValue<int>());
+                Assert.Equal(world.Career!.Trips.Any(t=>t.Morning!=null) ? 246 : 51, json["FormatVersion"]!.GetValue<int>());
                 mutate(json);
                 File.WriteAllText(path, json.ToJsonString());
             }

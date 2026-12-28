@@ -14,6 +14,7 @@ public sealed partial class CampaignSimulator
     public int JourneyHomeHours(DateOnly day)
     {
         if (_world.Career is not { } career) return 0;
+        if(career.Trips.Find(t=>t.Morning?.TravelOn==day)?.Morning is {} later) return later.Moved;
         var leg = career.Trips.FindIndex(t => t.Travel == PersonalTravel.AwayReturn &&
             t.Result == PersonalTripResult.Cancelled && GetFixture(t.FixtureId).Date == day);
         return leg > 0 && !PersonalRefund.Closed(career.Trips[leg - 1]) ? PersonalRefund.ReturnHours(career.Trips[leg]) : 0;

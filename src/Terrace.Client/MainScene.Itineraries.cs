@@ -22,10 +22,48 @@ public partial class MainScene
     {
         var paid = career.Trips.Where(t => t.FixtureId == path.First.Id || t.FixtureId == path.Last.Id).Sum(t => t.Cost);
         BoldLabel(ticket, RouteLine(path), 20, Ink).Name = "itinerary-receipt";
+        var last=career.Trips.Single(t=>t.FixtureId==path.Last.Id);
+        if(last.Morning is {} moved)
+        {
+            OverviewLabel(ticket,BiographyText($"Tickets and lodging · {Money(paid+moved.Lodging)} · nights away {path.Nights+1}",
+                $"Билеты и проживание · {Money(paid+moved.Lodging)} · ночей в пути {path.Nights+1}"),18,Burgundy);
+            OverviewLabel(ticket,MorningTerms(moved),18,Ink).Name="return-morning-paid";
+            return;
+        }
         OverviewLabel(ticket, ThroughDates(path), 18, Ink);
         OverviewLabel(ticket, BiographyText($"Paid for both matches · {Money(paid)} · nights away {path.Nights}",
             $"За оба матча оплачено {Money(paid)} · ночей в пути {path.Nights}"), 18, Burgundy);
+        if(_simulator.PreviewMorningReturn(path.Last.Id) is not {} choice) return;
+        var night=Money(choice.Night);
+        var day=OverviewDate(choice.TravelOn);
+        var notice=choice.Block switch
+        {
+            ReturnChangeBlock.Committed=>BiographyText("The next day is already committed.","Следующий день занят."),
+            ReturnChangeBlock.MatchHours=>BiographyText("Still short of time for this match.","На сам матч времени всё равно не хватит."),
+            ReturnChangeBlock.ReturnHours=>BiographyText($"On {day} you need {-choice.AtHome} more h for the return.",
+                $"На обратную дорогу {day} не хватает {-choice.AtHome} ч."),
+            ReturnChangeBlock.Funds=>BiographyText("Not enough personal funds for the room.","Личных средств на ночлег не хватает."),
+            _=>null
+        };
+        var detail=notice ?? BiographyText($"Free after the change · matchday {choice.AtGame} h · next day {choice.AtHome} h",
+            $"Свободно после переноса · в день матча {choice.AtGame} ч · на следующий день {choice.AtHome} ч");
+        OverviewLabel(ticket,detail,17,notice==null?Ink:Burgundy).Name="return-morning-hours";
+        OverviewLabel(ticket,BiographyText($"Return on {day} · {choice.Moved} h. The extra night is non-refundable.",
+            $"Обратно {day} · {choice.Moved} ч. Дополнительная ночь без возврата."),17,Ink);
+        var action=RoomLink(ticket,BiographyText($"Move the return · pay {night} for one night",
+            $"Перенести обратную дорогу · оплатить ночь за {night}"),()=>RunCareerAction(()=>
+        {
+            var order=_simulator.MoveReturnToMorning(choice);
+            _personalFixture=path.Last.Id;
+            return MorningTerms(order);
+        },"post-"+path.Last.Id.Value));
+        action.Name="return-morning";
+        SetAvailability(action,notice);
     }
+
+    private string MorningTerms(MorningReturn change)=>BiographyText(
+        $"Home on {OverviewDate(change.TravelOn)} · {change.Moved} h · room paid {Money(change.Lodging)}",
+        $"Обратно {OverviewDate(change.TravelOn)} · {change.Moved} ч · за ночь оплачено {Money(change.Lodging)}");
 
     private void ItineraryOptions(VBoxContainer ticket, Fixture first, System.Collections.Generic.IReadOnlyList<Fixture> matches,
         decimal funds, HouseholdForecast budget)
@@ -120,6 +158,8 @@ public partial class MainScene
             OverviewLabel(decision, BiographyText(
                 $"{OverviewDate(refund.Day)} · returned {Money(refund.Amount)} · retained {loss}",
                 $"{OverviewDate(refund.Day)} · возвращено {Money(refund.Amount)} · удержано {loss}"), 19, Ink).Name = "ticket-returned";
+            if(ticket.Morning is {} move)
+                OverviewLabel(decision,MorningTerms(move),17,Ink).Name="return-morning-paid";
             if (route != null && ticket.Result == PersonalTripResult.Cancelled)
                 OverviewLabel(decision, BiographyText($"Lodging and return still booked · {PersonalRefund.ReturnHours(ticket)}h on the last day",
                     $"Ночлег и обратная дорога сохранены · в последний день занято {PersonalRefund.ReturnHours(ticket)} ч"), 17, MutedInk);

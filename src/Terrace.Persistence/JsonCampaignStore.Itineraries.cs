@@ -14,6 +14,13 @@ public sealed partial class JsonCampaignStore
             (linked == 0 && snapshot.FormatVersion == ItineraryFormatVersion))
             throw new InvalidDataException("A linked itinerary does not match the save format.");
         if (linked != receipts.Length) throw new InvalidDataException("Missing itinerary or ticket payment.");
+        var changed=world.Career?.Trips.Where(t=>t.Morning!=null).ToArray() ?? [];
+        if(changed.Length>0 && snapshot.FormatVersion<MorningReturnVersion ||
+           changed.Length==0 && snapshot.FormatVersion==MorningReturnVersion ||
+           changed.Any(t=>t.Travel!=PersonalTravel.AwayReturn) ||
+           world.Transactions.Count(t=>t.Category==MorningReturn.Category)!=changed.Length ||
+           world.History.Count(e=>e.Type==MorningReturn.Evidence)!=changed.Length)
+            throw new InvalidDataException("Invalid count of rebooked returns.");
         if (linked == 0) return;
         var index = IndexFor(world);
         var career = world.Career!;
@@ -22,6 +29,10 @@ public sealed partial class JsonCampaignStore
         var trips = career.Trips;
         var paid = new HashSet<Guid>();
         var held = new HashSet<DateOnly>();
+        var moves = new HashSet<EventId>();
+        var positions=changed.Length==0 ? null : world.History.Select((h,i)=>(h.Id,i)).ToLookup(t=>t.Id,t=>t.i);
+        int At(EventId id)=>positions![id].Count()==1 ? positions[id].Single() :
+            throw new InvalidDataException("Missing or repeated journey record.");
         var singles = trips.Where(t => !PersonalItinerary.IsLinked(t.Travel) && !PersonalRefund.Closed(t))
             .Select(t => index.Fixtures[t.FixtureId].Single().Date).ToHashSet();
         foreach (var answer in career.AwayDays ?? [])
@@ -56,7 +67,29 @@ public sealed partial class JsonCampaignStore
             }
             var fare = journey.Fare(world.EconomyAt(club, a.BookedOn));
             Check(a, b, PersonalItinerary.FirstLabel, fare.First, journey.FirstHours, journey);
-            Check(b, a, PersonalItinerary.LastLabel, fare.Last, journey.LastHours, journey);
+            int hours=journey.LastHours;
+            if(b.Morning is {} move)
+            {
+                if(a.Result is not (PersonalTripResult.Attended or PersonalTripResult.AttendedWithGroup) ||
+                   a.OutcomeId is not {} stub || move.Changed<journey.First.Date ||
+                   move.Changed>=journey.Last.Date || move.Changed>world.CurrentDate ||
+                   journey.Nights>=PersonalItinerary.MaximumNights ||
+                   move.TravelOn.DayNumber!=journey.Last.Date.DayNumber+1 ||
+                   move.Moved!=MorningReturn.HomeHours(journey) || move.Moved<=0 ||
+                   singles.Contains(move.TravelOn) || !held.Add(move.TravelOn) || career.SocietyDay(move.TravelOn)!=null ||
+                   move.Lodging!=MorningReturn.Room(world.EconomyAt(club,move.Changed),journey.Last.Date) ||
+                   move.Payment==Guid.Empty || !paid.Add(move.Payment) ||
+                   index.Transactions[move.Payment] is not [var room] || room.Category!=MorningReturn.Category ||
+                   room.Date!=move.Changed || room.Amount!= -move.Lodging || room.Source!=owner.Value.ToString() ||
+                   room.Destination!=MorningReturn.Label || !moves.Add(move.Entry) ||
+                   index.History[move.Entry] is not [{ RestrictedTo.Count:0 } note] ||
+                   note.Type!=MorningReturn.Evidence || note.Date!=move.Changed ||
+                   !note.RelatedEntityIds.SequenceEqual(MorningReturn.Links(owner,a,b,move.Payment)) ||
+                   At(move.Entry)<=At(stub) || b.OutcomeId is {} end && At(move.Entry)>=At(end))
+                    throw new InvalidDataException("The return night contradicts the trip, charge or admission.");
+                hours-=move.Moved;
+            }
+            Check(b, a, PersonalItinerary.LastLabel, fare.Last, hours, journey);
         }
     }
 }

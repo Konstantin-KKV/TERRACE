@@ -1193,6 +1193,9 @@ public partial class MainScene
                 ItineraryReceipt(decision, career, path);
             if(trip.Pledge?.Alone==false)
                 FieldLine(decision,CareerUi("that-day"),BiographyText($"Released {trip.Hours}h · free {balance}h",$"Освобождено {trip.Hours} ч · свободно {balance} ч"));
+            else if(balance<0)
+                FieldLine(decision,CareerUi("that-day"),BiographyText($"Travel needs {trip.Hours} h · short by {-balance} h",
+                    $"На поездку нужно {trip.Hours} ч · не хватает {-balance} ч"));
             else FieldLine(decision, CareerUi("that-day"), CareerUi("free-with-trip", balance, trip.Hours));
             var label = CareerUi($"travel-{trip.Travel}");
             var row = new HBoxContainer();
@@ -3021,6 +3024,7 @@ public partial class MainScene
             BranchPetition.Fee => BiographyText(label,"Встреча учредителей отделения"),
             "Starting savings" => BiographyText(label, "Начальные сбережения"),
             PersonalAwayDay.WageCategory => BiographyText(label, "Смена на вокзале"),
+            MorningReturn.Label => BiographyText(label,"Дополнительная ночь перед возвращением"),
             PersonalRefund.Label => BiographyText(label, "Возврат за билет"),
             "Weekly pay" => BiographyText(label, "Недельный заработок"),
             CourtSession.Payment => BiographyText("Court fee", "Взнос за занятие"),

@@ -229,6 +229,7 @@ public sealed partial class CampaignSimulator
         foreach (var trip in career.Trips)
         {
             yield return trip.BookedId;
+            if(trip.Morning is {} move) yield return move.Entry;
             if (trip.OutcomeId is { } outcome) yield return outcome;
             if (trip.Scarf is { } cloth)
             {
@@ -615,7 +616,7 @@ public sealed partial class CampaignSimulator
         AwayShift? shift = null;
         if (fixture.Date <= _world.CurrentDate || fixture.Result is not null || _world.PersonalTravelSide(career,fixture,other?.Other ?? _world.PrimaryClub(character.Id)) != side)
             reason = "This ticket does not serve the upcoming fixture.";
-        else if (SideTicketDay(career,fixture.Date) || other != null && career.Trips.Any(t =>
+        else if (JourneyHomeHours(fixture.Date)>0 || SideTicketDay(career,fixture.Date) || other != null && career.Trips.Any(t =>
             !PersonalRefund.Closed(t) && GetFixture(t.FixtureId).Date == fixture.Date))
             reason = "The day is already committed.";
         else if (career.SocietyDay(fixture.Date)!=null || career.AwayDays?.Any(d => d.Day == fixture.Date) == true || ItineraryAt(career, fixture.Date) != null)

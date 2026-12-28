@@ -21,6 +21,7 @@ public sealed partial class CampaignSimulator
         var actor = GetCharacter(career.CharacterId);
         if (fixture.Kind != FootballFixtureKind.Club || fixture.AwayClubId != actor.ClubAffinity ||
             fixture.Result is not null || fixture.Date.DayNumber - _world.CurrentDate.DayNumber is < 1 or > PersonalAwayDay.NoticeDays
+            || career.Trips.Any(t=>t.Morning?.TravelOn==fixture.Date)
             || career.SocietyDay(fixture.Date)!=null || ItineraryAt(career, fixture.Date) != null
             || career.AwayDays?.Any(d => d.Day == fixture.Date) == true)
             return [];
@@ -43,7 +44,7 @@ public sealed partial class CampaignSimulator
                 fixture.Date.DayNumber - _world.CurrentDate.DayNumber <
                     route.BookingDays + (_autonomousMatchdayPlanning && !IsPlayerControlled(owner) ? 1 : 0);
             bool time = journey == null ? hours >= PersonalAwayDay.Hours(choice)
-                : journey.Stages(fixture.Date).All(stage => ItineraryAt(career, stage.Day) == null &&
+                : journey.Stages(fixture.Date).All(stage => ItineraryAt(career, stage.Day) == null && JourneyHomeHours(stage.Day)==0 &&
                     PersonalFreeHours(stage.Day) >= stage.Hours);
             AwayDayBlock? block = !access ? AwayDayBlock.Access
                 : missed ? AwayDayBlock.Deadline
