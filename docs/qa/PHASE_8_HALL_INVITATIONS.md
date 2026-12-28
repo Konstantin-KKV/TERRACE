@@ -1,0 +1,14 @@
+# V407 · Qualifying for the next competition
+
+P8-057 and P8-145 · a17f6744. The municipal certificate from V406 opens a city competition in the same sport. Complete it to attend the regional cup. A top-three result is required at regional and national level. A fourth place keeps the previous route open. Invitations require both source receipts within 365 days. Every completed entry at the same level gives two points of competition experience up to six for that discipline within the year. No authority or group funds are involved. A seeded draw decides ties.
+
+Capacity, dates, fees, hours, other commitments, current health and the prior result all apply to the existing court register. Costs use the host trip and local rates. The Two Coasts crossing requires its existing travel permissions, checked on application and again for the unpaid trip at arrival. If refused or withdrawn, no admission is charged. The receipt persists scores and source references, and the loader rejects forged eligibility, altered dates, price and standings. Format 256 only for an invitation used.
+
+Intercommunity activity uses the [existing joint festival](PHASE_8_SUPPORTER_FESTIVAL.md), [applications](PHASE_8_FESTIVAL_PLEDGE.md) and [recurring meetings](PHASE_8_FESTIVAL_EDITIONS.md). Held meetings change affinity and memories. No friendship is awarded to a group for the personal athlete's unrelated result.
+
+## Pilot replay
+
+Three seed-1 careers started without a certificate. On 14 November 2026 the city meeting cost 8 and ended first. On 21 November, fourth place in the region gave no national invitation. A 19 December retry cost 22 and ended third, then a 26 December national entry cost 36 and placed third. On 2 January 2027 the Northport international event cost 50 on the ordinary route or 55 with a permit (20 entry and 35 travel). December 28 was the last permitted booking date. December 29 was too late. In the suspended setting no new entry or debit was possible.
+
+* 427 simulation tests, 228 focused checks including festivals, awards, mentorship, recovery, travel and corruption. The available international route is the fictional pilot crossing. Broader pack eligibility requires actual hosts and terms.
+* Godot studio995 revealed a genuine layout bug even though clicks passed. Wrapping a shrink-to-content label produced a narrow vertical calendar. Fixed full row sizing, checked width, height and host visibility. Reviewed the corrected Russian frame. Final studio996 and studio997 passed 18 native cases across Russian 1280×720 and English 1920×1080 with all stages, permit boundary, closure, withdrawal, receipts and reload. Rebuild the isolated slots via Hall_meets_use_live_invitations_and_respect_the_original_border_decision and TERRACE_QA_PRIORITIES_OUT. Use phase8_meet_route.gd with --date=YYYYMMDD and the expected --fee, --place and --weeks or --late, --closed or --withdraw.

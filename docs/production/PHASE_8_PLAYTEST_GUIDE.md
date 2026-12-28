@@ -1400,3 +1400,7 @@ Open Sport as Nikita, choose boxing, wrestling and judo. Compare eligible dates.
 ### Compare an assessment with an ordinary booking
 
 Choose a discipline with two earlier attendances. Compare recent workload, select the extra hour and confirm again. Withdraw or attend. Read the result through My path. On a setback select the final blocked day and the return date.
+
+### Follow the invitation trail
+
+From Sport, open invitations after a successful assessment. Compare qualification records with a player who placed fourth. Enter and withdraw, then reload the saved entry and play through the result. In the permit world, try five and four days before the international competition.

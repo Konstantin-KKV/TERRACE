@@ -1441,3 +1441,7 @@ The registers have 169 implemented (104 scoped passes and 65 to recheck), 558 pa
 ## Through 259586d7
 
 647 implemented (628 scoped passes and 19 to recheck), 142 partial and one blocked. Next P8-145 wider competitions using qualified personal entries.
+
+## Through a17f6744
+
+649 implemented (630 scoped passes and 19 to recheck), 140 partial and one blocked. Next P8-054/055 player and kit evidence.

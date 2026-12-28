@@ -393,3 +393,4 @@ One fictional pilot has a fully signed cultural and civic print comparison. Othe
 - Bookmarks are local preferences. They do not migrate with a shared save. Independent hardware checks remain separate.
 - Local coaches are identified by their venue badge. P8-145 still needs the wider circuit. At V405 the ordinary recovery model has no dated sports injury.
 - V406 resolves the V405 recovery gap in supervised assessments. Ordinary practice carries no assessment penalty. Broad tournament eligibility remains open.
+- The international personal tournament is verified for the Two Coasts pilot. Other host networks have no automatic foreign entry.
