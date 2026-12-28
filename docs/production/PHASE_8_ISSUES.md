@@ -416,3 +416,4 @@ One fictional pilot has a fully signed cultural and civic print comparison. Othe
 - V427 · Two grounds establishes local continuity. Keep national, diaspora and status changes open for independent evidence.
 - V428 · A personal side is specific to the played national match. The other attendee's personal national preference is never inferred from the group plan.
 - V429 · Imported older reading-room visits remain unchanged. A new fully attended exchange can establish the organizational evidence for an earlier date.
+- V430 · The pilot transfer is exercised in its supported world. Local league imports preserve the source modules. No narrative venue replacement is forced into an authored league.

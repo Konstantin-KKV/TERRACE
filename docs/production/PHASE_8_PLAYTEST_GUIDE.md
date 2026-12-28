@@ -1492,3 +1492,7 @@ Choose the visiting national team, pay for an independent seat and attend while 
 ### Return to Novopolotsk
 
 Bring both readers to the evening, observe the room change interval, then move the host. Next January compare invitation dates and both financial decisions. Change desks to Berlin. Pay with its own funds and revisit the original evening through the earlier appointment. Compare with declining the first journey.
+
+### Follow the international admission
+
+Open the national choice from the personal profile after five seasons. Check the original fare and passport, save, reload and play another day. In the ground-transfer case check Common Field, North Bank Ground and Wharf Park. In the local modules confirm both leagues still have the right participants and dates.

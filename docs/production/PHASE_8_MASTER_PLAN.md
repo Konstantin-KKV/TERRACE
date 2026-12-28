@@ -1203,3 +1203,5 @@ V427 · 058 connects independent admissions at two home grounds to a previous me
 V428 · 058 joins the paid international ticket to an existing personal memory and a later club encounter. No ticket, no page or no meeting leaves ordinary alternatives intact.
 
 V429 · 058 closes the pilot chain from club, sporting society and national support to cross-region organizational ties. A trusted pair can change the next date after a real move.
+
+V430 · 031 and 040 verify actual results, local competition imports, changing regions, the international fixture and the genuine pilot ground transfer through five seasons.

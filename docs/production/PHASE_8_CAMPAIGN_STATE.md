@@ -1533,3 +1533,7 @@ V422 · 663 implemented (646 scoped passes, 17 to recheck), 126 partial and one 
 ## Through 65bce22a
 
 667 implemented (650 scoped passes and 17 to recheck), 122 partial and one blocked. Next exercise the imported league calendar, cross-region career and dated venue changes.
+
+## Through b5d3e4b9
+
+669 implemented (652 scoped passes and 17 to recheck), 120 partial and one blocked. Next inspect opportunities and costs in the local calendar. The full recovery at 929366a1 passed all 2,860 tests.

@@ -522,3 +522,4 @@ This history records exact implementation revisions in subsequent evidence commi
 | a082d788 | [Two grounds](../qa/PHASE_8_TWO_GROUNDS.md) | 427 simulation, 244 persistence, four native runs with reload |
 | f13f92a9 | [National page](../qa/PHASE_8_NATIONAL_PAGE.md) | 427 simulation, 99 selected persistence, eight native runs |
 | 65bce22a | [Return visit](../qa/PHASE_8_RETURN_READERS.md) | 427 simulation, 75 selected persistence, six native routes |
+| b5d3e4b9 | [Five-season routes](../qa/PHASE_8_WORLD_ROUTES.md) | 427 simulation, 185 + 13 focused tests, six native routes |
