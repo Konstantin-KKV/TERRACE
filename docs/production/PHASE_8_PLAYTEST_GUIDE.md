@@ -1768,3 +1768,7 @@ Match source.txt against the intended commit. Run the internal verifier with an 
 ### Missing plates
 
 Run phase8_circuit_route.gd with --rhine and --danube and again with no circuit argument. Empty the results and select again. Open phase8_citizenship_route.gd on first and later profiles. Compare both official captions and the free text entry against the earlier diary.
+
+### Compare two addresses
+
+Use the papers scenario with --mixed. Return to Moscow, reopen the Northport entry and compare the two citizenships filed at the time with the single current entry. Open the original ticket. Repeat on the five-year save.

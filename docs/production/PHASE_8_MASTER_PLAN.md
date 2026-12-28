@@ -1341,3 +1341,5 @@ V496 · 581, 584. Two editors can arrange a return. Keep signed group positions,
 V497 · P8-133 private build evidence reviewed. Distinguish the restored revision from the newer exported client. Keep closed alpha and distribution on hold.
 
 V498 · P8-025 and 030. Reuse typed marks and historical plates. Exercise deliberately absent issuers through the city and private profile routes.
+
+V499 · P8-026. Confirm separate self-description, family origins, languages, citizenship and home changes through a real household move.

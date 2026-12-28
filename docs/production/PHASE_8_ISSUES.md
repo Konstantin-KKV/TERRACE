@@ -485,3 +485,4 @@ One fictional pilot has a fully signed cultural and civic print comparison. Othe
 - V496 · The earlier invitation is optional and limited to the proven pair. Ordinary scheduling remains available. Historical alliances still need separate sourcing.
 - V497 · Remain internal. P8-420, Apple Silicon execution, independent listening, rights clearance, regional breadth and final full retest remain open.
 - V498 · Several regions intentionally have text-only issuer labels. Adding approved national art or commercial permissions is separate.
+- V499 · Historical private cards retain the fields authorized for filing. Languages belong to the live profile. No automatic citizenship or heritage inferred.
