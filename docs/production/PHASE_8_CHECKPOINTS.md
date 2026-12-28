@@ -512,3 +512,4 @@ This history records exact implementation revisions in subsequent evidence commi
 | 75e7722c | [Return to the ticket office](../qa/PHASE_8_TICKET_RENEWAL.md) | 427 + 85, 10 native paths |
 | 64f59a21 | [The other home end](../qa/PHASE_8_LOCAL_TRIAL.md) | 427 + 138, 4 final native runs, 4 earlier |
 | bbe9f85c | [Two days for flags](../qa/PHASE_8_TWO_DAYS.md) | 427 + 166, 8 native paths |
+| f2b7b51e | [The rule at nomination](../qa/PHASE_8_ADMISSION_ARTICLES.md) | 427 simulation, 99 focused, 18 native and eight final reruns |

@@ -1493,3 +1493,7 @@ The registers have 169 implemented (104 scoped passes and 65 to recheck), 558 pa
 ## Through bbe9f85c
 
 662 implemented (645 scoped passes and 17 to recheck), 127 partial and one blocked. Next, expose actual association requirements, affiliation and contributions at the point of approach.
+
+## Through f2b7b51e
+
+V420 · 662 implemented (645 scoped passes, 17 to recheck), 127 partial and one blocked. P8-043 now binds entry to the settlement at nomination. Next connect founding evidence, public work and a named contact in the personal introduction. Verified recovery 4273b9db contained 2,806 passing tests and predates V419–420.

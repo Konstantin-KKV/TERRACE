@@ -1452,3 +1452,7 @@ At the July trial, leave Railway autonomous through the booking deadline. Compar
 ### Two days for flags
 
 From Matchday open bookings, partners and designs, choose Railway and coordinated flags. Compare the three-person print with a four-person unscored display. Check the credited date, ask, advance two days and see who actually took part.
+
+### V420 · Which rule applied?
+
+Resolve the entry question before nomination. Compare a member’s word with an attended home match. Keep a second bid open and spend the one trial place. In a separate career apply seven days before the fixture and enter on your own ticket. Repeat without going and compare the dated decision in the register.
