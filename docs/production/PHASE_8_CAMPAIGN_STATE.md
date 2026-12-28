@@ -1777,3 +1777,7 @@ V422 · 663 implemented (646 scoped passes, 17 to recheck), 126 partial and one 
 ## Through d63d1776
 
 749 implemented (748 scoped passes, one recheck), 40 partial and one blocked. Next extend the voluntary national chronicle to regional careers without reissuing earlier history.
+
+## Through b8346c5c
+
+750 implemented (749 scoped passes and one to recheck), 39 partial and one blocked. Regional country chronicles and a same-day reading alternative are live. Restore again after the anniversary fix, then compare the sixteen starts.

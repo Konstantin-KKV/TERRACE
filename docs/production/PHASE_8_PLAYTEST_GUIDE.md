@@ -1736,3 +1736,7 @@ Begin in Dresden or Niš with linked leagues. Enter personal mode on 10 July, bu
 ### Follow the volunteer after a quiet season
 
 The hostshift route opens the 2035 food drive in North's archive. Search for “No story evening in” or “вечера историй не было”. Compare the two shared matches with the later trip and both names. The hostgenerations route checks two programmes from different decades. A separate observer must not see the private booking.
+
+### V491 · Reading room
+
+Start the linked world from Niš (99, ordinary national reviews). On 1 October check Serbia and Germany, then price the open evening six days out. Compare the paid shortfall with the local draft on the same day. Inspect the till and archive after the 7th.

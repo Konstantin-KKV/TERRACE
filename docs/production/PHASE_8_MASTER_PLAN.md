@@ -1325,3 +1325,5 @@ V488 · P8-130 adds role, cup and historic archive checks with settings persiste
 V489 · P8-131–132. [Native outcomes](../qa/PHASE_8_PLAYABLE_SEASONS.md) after payment, a group visit, a personal itinerary and linked competitions.
 
 V490 · P8-120. [Matched opportunity, membership retention and policy comparison](../qa/PHASE_8_INTAKE_TURNS.md) using the same ten seeds. Preserve the counterexamples.
+
+V491 · P8-681 connects country-specific reviews to the existing regional starts and the cost of open story evenings. Preserve the voluntary start and original receipt formats.
