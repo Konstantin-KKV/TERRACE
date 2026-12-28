@@ -6,6 +6,46 @@ using Terrace.Core;
 
 public partial class MainScene
 {
+    private void ShowSeasonDifference(Container page,SeasonStatement a,SeasonStatement b)
+    {
+        BoldLabel(page,BiographyText("What the group achieved","Что удалось группе"),20,Burgundy);
+        Rule(page,Ink,2);
+        var table=new GridContainer { Columns=3, Name="season-comparison-table" };
+        page.AddChild(table);
+        table.AddThemeConstantOverride("h_separation",15);
+        table.AddThemeConstantOverride("v_separation",4);
+        void Row(string key,string metric,string before,string after)
+        {
+            var title=BoldLabel(table,metric,17,Ink);
+            title.SizeFlagsHorizontal=SizeFlags.ExpandFill;
+            foreach(var (suffix,value) in new[]{("previous",before),("selected",after)})
+            {
+                var cell=BoldLabel(table,value,17,suffix=="previous"?Ink:Burgundy);
+                cell.Name="compare-"+key+"-"+suffix;
+                cell.HorizontalAlignment=HorizontalAlignment.Right;
+                cell.AutowrapMode=TextServer.AutowrapMode.Off;
+            }
+        }
+        void Count(string key,string label,Func<SeasonStatement,int> value)=>
+            Row(key,label,value(a).ToString(),value(b).ToString());
+        string Dates(SeasonStatement s)=>$"{s.From:dd.MM.yyyy}\n{s.Through:dd.MM.yyyy}";
+        Row("range",BiographyText("From / through","Начало / конец"),Dates(a),Dates(b));
+        Count("visits",BiographyText("Match visits","Посещений матчей"),s=>s.Visits);
+        Count("away",BiographyText("Away days attended","Выездов с явкой"),s=>s.Count(SeasonLineKind.Away));
+        Count("stories",BiographyText("Stories collected","Собрано историй"),s=>s.Stories);
+        Count("parcels",BiographyText("Food parcels","Наборов помощи"),s=>s.Parcels);
+        Count("copies",BiographyText("Fanzines printed","Экземпляров фанзина"),s=>s.Copies);
+        Count("hours",BiographyText("Event crew hours","Часов добровольцев"),s=>s.CrewHours);
+        Count("missed",BiographyText("Missed events","Срывов встреч"),s=>s.Count(SeasonLineKind.MissedMeeting));
+        Count("join",BiographyText("Joined","Вступили"),s=>s.Count(SeasonLineKind.Join));
+        Count("leave",BiographyText("Left","Ушли"),s=>s.Count(SeasonLineKind.Leave));
+        Row("net",BiographyText("Net ordinary cash","Изменение общей кассы"),
+            Signed(a.Income-a.Spending),Signed(b.Income-b.Spending));
+        Rule(page,Ink,2);
+        OverviewLabel(page,BiographyText("Each supporter counts once per match. Only completed event shifts count. Restricted funds are separate.",
+            "Посещения считаются по людям на каждом матче. Учтены отработанные смены. Целевые фонды отдельно."),16,MutedInk);
+    }
+
     private Action<int> ShowSeasonStatement(VBoxContainer sheet,VBoxContainer page,int requested,Action<int> followReview)
     {
         ClearChildren(sheet);
@@ -19,15 +59,34 @@ public partial class MainScene
         picker.Select(last-Math.Clamp(requested,first,last));
         RoomLink(bar,BiographyText("Monthly cashbook","Касса по месяцам"),()=>ComparisonBook(page));
         var detail=ColumnBody(sheet);
+        bool comparing=false;
         void Draw()
         {
             ClearChildren(detail);
-            var statement=SeasonStatement.Read(_world,_simulator,owner,picker.GetSelectedId());
+            var season=picker.GetSelectedId();
+            if(comparing && SeasonStatement.Compare(_world,_simulator,owner,season) is {} comparison)
+            {
+                RoomLink(detail,BiographyText("Back to sources","К записям сезона"),()=>
+                {
+                    comparing=false;
+                    Draw();
+                }).Name="season-return-sources";
+                ShowSeasonDifference(detail,comparison.Earlier,comparison.Later);
+                return;
+            }
+            comparing=false;
+            var statement=SeasonStatement.Read(_world,_simulator,owner,season);
             var dates=$"{statement.From:dd.MM.yyyy} – {statement.Through:dd.MM.yyyy}";
             BoldLabel(detail,dates+"   /   "+(statement.Closed ? BiographyText("Closed","Завершён")
                 : BiographyText("To date","На сегодня")),18,Burgundy).Name="season-review-dates";
             OverviewLabel(detail,BiographyText("Group activity across competitions · ordinary cash only",
                 "Все турниры группы · только свободные деньги"),16,MutedInk);
+            if(season>first && SeasonStatement.FirstDay(_world,owner).AddYears(1)<=statement.Through)
+                RoomLink(detail,BiographyText("Compare with the same period last season","Сравнить с тем же периодом прошлого сезона"),()=>
+                {
+                    comparing=true;
+                    Draw();
+                }).Name="season-compare-activity";
             Rule(detail,Ink,2);
             int N(SeasonLineKind kind)=>statement.Count(kind);
             var people=statement.Lines.Where(l=>l.Kind is SeasonLineKind.Join or SeasonLineKind.Leave or
