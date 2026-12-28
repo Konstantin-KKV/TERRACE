@@ -101,15 +101,35 @@ public partial class MainScene
         ClearChildren(_archivePaymentLinks);
         if (entry is null) { _archiveSourceCover.Hide(); return; }
         if (PrintedLetter(entry) is { } letter) OfficialSources(letter);
+        void Cite(EventId record,string key,string text)
+        {
+            if(_archiveEntries.Any(h=>h.Id==record))
+                SeasonLink(_archivePaymentLinks,text,key,()=>OpenArchiveRecord(record));
+        }
+        if (entry.Type is "InternationalProgramAgreed" or "InternationalProgramResolved" &&
+            _world.InternationalPrograms.FirstOrDefault(p=>p.AgreementHistoryId==entry.Id || p.Outcome?.HistoryId==entry.Id) is {} trip)
+        {
+            if(entry.Id==trip.AgreementHistoryId)
+            {
+                if(trip.Outcome is {} outcome)
+                    Cite(outcome.HistoryId,"exchange-proof-result",ArchiveKind("InternationalProgramResolved")+" · "+MatchDate(outcome.On));
+            }
+            else
+            {
+                Cite(trip.AgreementHistoryId,"exchange-proof-invitation",ArchiveKind("InternationalProgramAgreed")+" · "+MatchDate(trip.AgreedOn));
+                if(trip.Kind!=InternationalProgramKind.NationalMatch &&
+                    _world.ClubTransitions.FirstOrDefault(t=>t.ClubId==_world.Organizations[trip.OrganizerId].ClubId &&
+                        t.TransferOn<=entry.Date && t.Federation?.DecisionOn>=trip.AgreedOn)?.Federation is {ClearanceId:{} ruling} decision)
+                    Cite(ruling,"exchange-proof-licence",ArchiveKind("FederationClearanceGranted")+" · "+MatchDate(decision.DecisionOn));
+                if(_world.MatchdayPlans.FirstOrDefault(p=>p.OrganizationId==GetSelectedOrganization().Id &&
+                    p.FixtureId==trip.FixtureId) is {} booking)
+                    Cite(booking.ConfirmationHistoryId,"exchange-proof-ticket",OptionLabel(booking.OptionId)+" · "+MatchDate(booking.ConfirmedOn));
+            }
+        }
         if (entry.Type is "FederationReviewSubmitted" or "FederationClearanceGranted" &&
             _world.ClubTransitions.FirstOrDefault(t=>t.Federation?.SubmissionId==entry.Id || t.Federation?.ClearanceId==entry.Id)
                 is {Federation:{} review,TransferId:{} transfer})
         {
-            void Cite(EventId record,string key,string text)
-            {
-                if(_archiveEntries.Any(h=>h.Id==record))
-                    SeasonLink(_archivePaymentLinks,text,key,()=>OpenArchiveRecord(record));
-            }
             if(review.SubmissionId!=entry.Id)
                 Cite(review.SubmissionId,"licence-proof-filing",ArchiveKind("FederationReviewSubmitted")+" · "+MatchDate(review.SubmittedOn));
             else if(review.ClearanceId is {} approval)
@@ -311,6 +331,26 @@ public partial class MainScene
 
     private ReceiptPaper PaymentPaper(OrganizationId owner, Guid transaction)
     {
+        if (_world.ClubTransitions.FirstOrDefault(t=>t.Federation?.TransactionId==transaction) is {Federation:{} review} policy &&
+            _ledgerEntries.Any(t=>t.Id==transaction && t.Source==owner.Value.ToString()))
+        {
+            var filingFee=review.Gate?.Due() ?? ClubTransition.ClearanceFee;
+            var split=review.Gate is {} gate
+                ? BiographyText("   /   Gate share · ","   /   Из билетов · ")+Money(gate.Amount()) : string.Empty;
+            return new ReceiptPaper("entry",ArchiveKind("FederationReviewSubmitted"),
+                _world.Clubs[policy.ClubId].Name+BiographyText("   /   Group · ","   /   От группы · ")+Money(filingFee)+split+"\n"+
+                BiographyText("Decision due · ","Рассмотрение · ")+MatchDate(review.DecisionOn));
+        }
+        if (_world.InternationalPrograms.FirstOrDefault(p=>p.OrganizerId==owner && p.TransactionId==transaction) is {} trip &&
+            _world.Fixtures.FirstOrDefault(f=>f.Id==trip.FixtureId) is {} fixtureDay)
+        {
+            var permit=trip.PartnerId is {} other && _world.IsHarbourPartner(other)
+                ? _world.CoastOn(trip.AgreedOn,trip.AgreedOn)?.Fee(trip.Kind) ?? 0m : 0m;
+            var fee=permit>0 ? BiographyText("   /   Includes entry fee · ","   /   В том числе сбор · ")+Money(permit) : string.Empty;
+            return new ReceiptPaper("ticket",ArchiveKind("InternationalProgramAgreed"),
+                FixtureLabel(fixtureDay)+" · "+MatchDate(fixtureDay.Date)+"\n"+
+                BiographyText("Invitation only · ","Только приглашение · ")+Money(trip.Cost)+fee);
+        }
         if (_world.InternationalPrograms.FirstOrDefault(p=>p.OrganizerId==owner && p.Festival?.Debit==transaction) is { } exchange &&
             exchange.Festival is { } meeting && _world.Fixtures.FirstOrDefault(f=>f.Id==exchange.FixtureId) is { } game)
         {

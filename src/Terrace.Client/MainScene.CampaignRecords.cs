@@ -704,6 +704,8 @@ public partial class MainScene
             return _simulator.HistoryTextFor(receipt, group) != null ? receipt : null;
         }
         var filed = move?.Movement.HistoryId
+            ?? _world.ClubTransitions.FirstOrDefault(t=>t.Federation?.TransactionId==entry.Id &&
+                entry.Source==group.Value.ToString())?.Federation?.SubmissionId
             ?? _world.ExpensePayments.FirstOrDefault(item => item.OrganizationId == group && item.TransactionId == entry.Id)?.HistoryId
             ?? _world.HeadquartersCharges.FirstOrDefault(item => item.OrganizationId == group && item.TransactionId == entry.Id)?.HistoryId
             ?? _world.MatchdayPlans.FirstOrDefault(item => item.OrganizationId == group && item.TransactionId == entry.Id)?.ConfirmationHistoryId
@@ -877,6 +879,7 @@ public partial class MainScene
         if (transaction.Category == DepotPantry.Account) return "Пункт помощи в Калиновке";
         if (transaction.Category == PrintResidency.Account) return "Жильё для печатника из Нортпорта";
         if (transaction.Category == SupporterFestival.Category) return "Площадка у стадиона";
+        if (transaction.Category == "Federation licensing review") return "Комиссия по лицензированию";
         if (transaction.Category == "International program" && _world.InternationalPrograms.FirstOrDefault(item =>
                 item.OrganizerId == organization && item.TransactionId == transaction.Id) is { } program)
             return program.PartnerId is { } partner

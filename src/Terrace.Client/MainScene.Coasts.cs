@@ -87,6 +87,16 @@ public partial class MainScene
                 $"Обе страны с {start} · состоялось клубных обменов с участниками — {visits}. Встречи влияют на продление договора. Въезд решают отдельно."),17,Ink);
             count.Name="coast-count";
             count.SetMeta("visits",visits);
+            var latest=_simulator.InternationalProgramsOf(owner).Where(p=>p.OrganizerId==owner &&
+                p.Kind!=InternationalProgramKind.NationalMatch && p.Outcome is {} outcome &&
+                outcome.On>=previous.Issued && outcome.On<report.Issued).MaxBy(p=>p.Outcome.On);
+            if(latest?.Outcome is {} trip)
+            {
+                var note=trip.Participants.Count==0 ? BiographyText("No delegation","Никто не поехал")
+                    : BiographyText("Attended · ","Участвовали · ")+trip.Participants.Count;
+                SeasonLink(desk,BiographyText("Latest group report · ","Последний отчёт группы · ")+MatchDate(trip.On)+"   /   "+note,
+                    "coast-group-report",()=>OpenArchiveRecord(trip.HistoryId));
+            }
         }
         var attended = _simulator.InternationalProgramsOf(owner).Where(p => p.OrganizerId == owner &&
             p.Kind != InternationalProgramKind.NationalMatch && p.Outcome is { Participants.Count: >0 } trip &&
