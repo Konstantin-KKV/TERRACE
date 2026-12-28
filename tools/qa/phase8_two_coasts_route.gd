@@ -45,6 +45,9 @@ func run() -> void:
     if not await click("civic-coasts",true) or not await capture("02-opening.png"): return
     if not await click("coast-offers",true): return
     if not check((node("coast-visit") as Button).disabled != honour,"Opening did not change exchange access"): return
+    if not honour and not check(node("coast-visit-hold")!=null and node("coast-host-hold")!=null and
+        node("coast-visit-reopen")==null and node("visit-place")==null,
+        "An unavailable trip showed a fixture or a prediction"):return
     if OS.get_cmdline_user_args().has("--letters"):
         await letter_readings()
         return
@@ -60,6 +63,16 @@ func run() -> void:
         var paid := node("coast-honoured")
         if not check(paid != null and paid.is_visible_in_tree(),"Existing booking omitted"): return
         if not await capture_folio("03-right.png",paid): return
+    if not await click("campaign-save-command",true):return
+    var upcoming:=await read_pointer_save()
+    var next:String=upcoming.CoastAgreements.back().Record.Value
+    var source:=node("coast-visit-decision")
+    var restart:=node("coast-visit-reopen")
+    if not check(source!=null and (node("coast-visit") as Button).disabled and node("visit-place")==null and
+        source.get_meta("source")==str(upcoming.CoastAgreements[-1 if honour else 0].Record.Value).replace("-","") and
+        ((honour and restart==null) or (not honour and restart!=null and restart.get_meta("source")==next.replace("-",""))),
+        "The effective suspension and next notice were mixed up"):return
+    if not await capture_folio("03-restricted.png",node("coast-visit-hold")):return
     if not await click("exchange-coasts",true): return
     if not check(node("coast-pending") != null and node("coast-pending").is_visible_in_tree(),"No pending notice"): return
     if not await capture("04-notice.png"): return
@@ -78,6 +91,8 @@ func run() -> void:
     else:
         if not check((node("coast-visit") as Button).disabled,"Early admission"): return
         if not await click("campaign-advance-day",true) or not await exchanges(): return
+        if not check(node("coast-visit-hold")==null and node("visit-place")!=null and
+            not (node("coast-visit") as Button).disabled,"Valid offer not restored"):return
         if not await capture_folio("06-reopening.png",node("coast-visit")) or not await reserve(): return
     if not await click("campaign-advance-fixture",true): return
     var after := await read_pointer_save()

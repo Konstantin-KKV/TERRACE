@@ -84,6 +84,8 @@ public sealed record CoastAgreement(CountryId Origin,CountryId Partner,DateOnly 
     }
 }
 
+public sealed record CoastHold(string Reason, CoastAgreement Source, CoastAgreement? Reopening);
+
 public sealed partial class WorldState
 {
     public List<CoastAgreement> CoastAgreements { get; } = new();
@@ -109,16 +111,25 @@ public sealed partial class WorldState
 
     public bool CoastPermit(DateOnly booked,DateOnly scheduled) => CoastPermitSource(booked,scheduled) != null;
 
-    public string? CoastProgramBlock(DateOnly agreed,DateOnly scheduled)
+    public string? CoastProgramBlock(DateOnly agreed,DateOnly scheduled) =>
+        CoastHoldAt(agreed,scheduled)?.Reason;
+
+    // The association can stop new invitations independently of entry rules.
+    // Cite the applicable decision and only a reopening already announced.
+    public CoastHold? CoastHoldAt(DateOnly agreed, DateOnly scheduled)
     {
         if (CoastOn(agreed,agreed) is not { } today) return null;
         if (today.Opening==CoastStart.Interrupted && (Homecoming==null || agreed<Homecoming.FirstMatch()))
-            return InterruptedSeason.Unavailable;
-        if (!today.ClubAccord) return CoastAgreement.Frozen;
-        if (today.Entry == VisitorRule.Closed) return CoastAgreement.Closed;
+            return new(InterruptedSeason.Unavailable,today,null);
+        if (!today.ClubAccord || today.Entry == VisitorRule.Closed)
+        {
+            var next=CoastAgreements.FirstOrDefault(c=>c.Issued<=agreed && c.Effective>agreed &&
+                c.ClubAccord && c.Entry!=VisitorRule.Closed);
+            return new(!today.ClubAccord ? CoastAgreement.Frozen : CoastAgreement.Closed,today,next);
+        }
         var future = CoastOn(scheduled,agreed);
-        if (future?.ClubAccord == false) return CoastAgreement.Frozen;
-        if (future?.Entry == VisitorRule.Closed) return CoastAgreement.Notice;
+        if (future?.ClubAccord == false) return new(CoastAgreement.Frozen,future,null);
+        if (future?.Entry == VisitorRule.Closed) return new(CoastAgreement.Notice,future,null);
         return null;
     }
 

@@ -224,6 +224,31 @@ public partial class MainScene
             OverviewLabel(sheet,held,18,Burgundy).Name=visit ? "cup-held-visit" : "cup-held-host";
             return new ExchangeOffer(partner.Name,preview,attendance,null,held);
         }
+        if (preview.Hold is {} hold)
+        {
+            // A proposed fixture date and price would imply that this route is
+            // on sale. The effective paper and any published reopening are actionable.
+            var reasonText=PassageText(hold.Reason);
+            var kindKey=visit ? "coast-visit" : "coast-host";
+            var day=MatchDate(hold.Source.Effective);
+            var note=OverviewLabel(sheet,reasonText,19,Burgundy);
+            note.Name=kindKey+"-hold";
+            var source=SeasonLink(sheet,BiographyText("Terms from · ","Условия с · ")+day,
+                kindKey+"-decision",()=>OpenArchiveRecord(hold.Source.Record));
+            source.SetMeta("source",hold.Source.Record.Value.ToString("N"));
+            if(hold.Reopening is {} next)
+            {
+                var again=SeasonLink(sheet,BiographyText("Recheck offers on · ","Проверить предложения · ")+MatchDate(next.Effective),
+                    kindKey+"-reopen",()=>OpenArchiveRecord(next.Record));
+                again.SetMeta("source",next.Record.Value.ToString("N"));
+            }
+            var unavailable=AddButton(sheet,BiographyText("Applications paused","Приём заявок приостановлен"),()=>ArrangeExchange(owner.Id,kind,partner.Id));
+            unavailable.Name=kindKey;
+            unavailable.SetMeta("partner_id",partner.Id.Value.ToString());
+            unavailable.SetMeta("program_kind",kind.ToString());
+            SetAvailability(unavailable,reasonText);
+            return new ExchangeOffer(partner.Name,preview,attendance,unavailable,reasonText);
+        }
         if (_world.IsSuccessorGroup(partner.Id) && preview.UnavailableReason is { } closed &&
             (closed.StartsWith("This organization already arranged",StringComparison.Ordinal) ||
              closed.StartsWith("An earlier",StringComparison.Ordinal)))

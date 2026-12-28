@@ -93,6 +93,7 @@ public sealed record InternationalProgramOption(InternationalProgramKind Kind, s
     /// <summary>Nominal planning days from the current date; <see cref="Date"/> is the actual calendar date after clashes.</summary>
     public int BookingLeadDays { get; init; }
     public CoastAgreement? TravelPermit { get; init; }
+    public CoastHold? Hold { get; init; }
 }
 
 public sealed partial class CampaignSimulator
@@ -191,13 +192,18 @@ public sealed partial class CampaignSimulator
         var noun = kind == InternationalProgramKind.VisitAbroad ? "visit abroad" : "hosted exchange";
 
         string? reason = null;
+        CoastHold? hold = null;
         if (autonomous ? !CanSimulateMembershipFor(organization) : !IsPlayerControlled(organizationId)) reason = OnlySelected;
         else if (!reverse && !IsDomesticExchangeOrganizer(organization)) reason = "The pilot exchange invitation is for domestic associations.";
         else if (partnerReason is not null) reason = partnerReason;
         else if (!national && chosen==PilotWorldGeography.NorthportAssembly &&
             _world.NorthportLease is {Ruling:null or {Renewed:false}} lease)
             reason=lease.Ruling==null ? LeasePending : LeaseLost;
-        else if (coast != null && _world.CoastProgramBlock(_world.CurrentDate,date) is { } legal) reason = legal;
+        else if (coast != null && _world.CoastHoldAt(_world.CurrentDate,date) is { } legal)
+        {
+            hold=legal;
+            reason=legal.Reason;
+        }
         else if (!national && _world.ClubCompetitionSuspended(organization.ClubId, date))
             reason = "The domestic federation has suspended international club licensing. National fixtures remain available.";
         else if ((domestic is not null || successor) && _world.ClubCompetitionSuspended(partnerClub, date))
@@ -219,6 +225,7 @@ public sealed partial class CampaignSimulator
             ExpectedTrustGain = OrganizerTrustGainFor(kind, national ? null : chosen),
             ExpectedPartnerTrustGain = PartnerTrustGainFor(kind, national ? null : chosen),
             TravelPermit = permit,
+            Hold = hold,
             BookingLeadDays = lead
         };
     }
