@@ -1343,3 +1343,5 @@ V497 · P8-133 private build evidence reviewed. Distinguish the restored revisio
 V498 · P8-025 and 030. Reuse typed marks and historical plates. Exercise deliberately absent issuers through the city and private profile routes.
 
 V499 · P8-026. Confirm separate self-description, family origins, languages, citizenship and home changes through a real household move.
+
+V500 · P8-003. Verify club eligibility changes and independent union dates alongside previously accepted division and port records.

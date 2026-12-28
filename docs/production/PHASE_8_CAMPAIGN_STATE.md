@@ -1813,3 +1813,7 @@ V422 · 663 implemented (646 scoped passes, 17 to recheck), 126 partial and one 
 ## Through eca9b252
 
 760 implemented (760 scoped passes), 29 partial and one blocked. Next audit effective association changes against the region and club history. Rebuild and restore the next complete checkpoint when usage permits.
+
+## Through 32d65e8f
+
+761 implemented (761 scoped passes), 28 partial and one blocked. Next inspect dated calendar and split-year pack openings against a shared clock, with a specific check for season-boundary errors.

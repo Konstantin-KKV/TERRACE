@@ -592,3 +592,4 @@ This history records exact implementation revisions in subsequent evidence commi
 | 24776c1a, d800cccc | [Private build report](../qa/PHASE_8_INTERNAL_READY.md) | 3,195 restored on 24776c1a, two Intel save and reload cycles per Mac build, external gates open |
 | 2de51da6 | [Registers and text fallback](../qa/PHASE_8_UNILLUSTRATED_NAMES.md) | 121 persistence, overlapping 8 controls, 6 circuit and 4 private Godot routes |
 | eca9b252 | [Household profile](../qa/PHASE_8_MIXED_PROFILE.md) | Five persistence cases and six native routes |
+| 32d65e8f | [Eligibility and membership](../qa/PHASE_8_ASSOCIATION_DATES.md) | 34 persistence cases, existing dated native evidence |

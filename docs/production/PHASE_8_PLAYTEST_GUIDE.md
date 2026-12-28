@@ -1772,3 +1772,7 @@ Run phase8_circuit_route.gd with --rhine and --danube and again with no circuit 
 ### Compare two addresses
 
 Use the papers scenario with --mixed. Return to Moscow, reopen the Northport entry and compare the two citizenships filed at the time with the single current entry. Open the original ticket. Repeat on the five-year save.
+
+### Check an effective date
+
+Open an old score, follow the league filing and compare both clubs' new fixtures. In the port archive compare the municipal imprint, football clearance and old album. Confirm the original group and the dated result still resolve.
