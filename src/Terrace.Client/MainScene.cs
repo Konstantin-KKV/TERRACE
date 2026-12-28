@@ -2107,6 +2107,7 @@ public partial class MainScene : Control
     public override void _Input(InputEvent input)
     {
         if (input is InputEventMouse pointer) _layerPointer = pointer.Position;
+        if (_clockThrough.HasValue && PauseForInput(input)) return;
         if (_pendingCampaign is not null) GetViewport().SetInputAsHandled();
         else if (input is InputEventKey { Pressed: true, Echo: false, Keycode: Key.F1 }
             && _world != null && _toolSwitch?.IsVisibleInTree() == true)
@@ -2140,6 +2141,7 @@ public partial class MainScene : Control
 
     public override void _Process(double delta)
     {
+        if (_clockThrough.HasValue) TickClock(delta);
         if (_study != null && _pendingCampaign == null) TickStudy(delta);
         if (_pendingCampaign is not { IsCompleted: true } pending) return;
         if (pending.IsCompletedSuccessfully)

@@ -70,6 +70,47 @@ public sealed partial class PersonalCareerPersistenceTests
         });
     }
 
+    [Theory]
+    [InlineData(true, 2026)]
+    [InlineData(true, 99)]
+    [InlineData(false, 2026)]
+    [InlineData(false, 99)]
+    public void Paced_advance_survives_a_midweek_reload_and_stops_before_charging(bool personal, int seed)
+    {
+        WithSave(path =>
+        {
+            var store = new JsonCampaignStore();
+            var world = CampaignFactory.CreateNewCampaign(seed);
+            var expected = CampaignFactory.CreateNewCampaign(seed);
+            var paced = CampaignSimulator.ForLivePilot(world);
+            var direct = CampaignSimulator.ForLivePilot(expected);
+            if (personal)
+            {
+                paced.BeginPersonalCareer(Nikita);
+                direct.BeginPersonalCareer(Nikita);
+            }
+            var end = direct.AdvanceToDecision().FinalDate;
+            Assert.Equal(new DateOnly(2026, 7, 9), end);
+            int steps = 0;
+            while (steps < 28 && paced.DecisionStop(steps > 0) == null)
+            {
+                Assert.Equal(1, paced.AdvanceToDecision(world.CurrentDate.AddDays(1)).DaysAdvanced);
+                if (++steps != 4) continue;
+                store.Save(world, path, compress: true);
+                world = store.Load(path);
+                paced = CampaignSimulator.ForLivePilot(world);
+            }
+            Assert.Equal(8, steps);
+            Assert.Equal(end, world.CurrentDate);
+            Assert.Equal(direct.DecisionStop(), paced.DecisionStop());
+            Assert.Equal(0, paced.AdvanceToDecision(end.AddDays(1)).DaysAdvanced);
+            store.Save(expected, path);
+            var before = File.ReadAllBytes(path);
+            store.Save(world, path);
+            Assert.Equal(before, File.ReadAllBytes(path));
+        });
+    }
+
     [Fact]
     public void Applicant_gets_a_real_decision_and_a_chance_to_board_before_the_automatic_order()
     {

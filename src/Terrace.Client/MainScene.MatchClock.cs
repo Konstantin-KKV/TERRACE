@@ -113,10 +113,10 @@ public partial class MainScene
         day.AccessibilityDescription = day.TooltipText = BiographyText("Advance the campaign by one day.", "Перейти на следующий день.");
         week.AccessibilityDescription = week.TooltipText = BiographyText("Advance the campaign by seven days.", "Перейти на семь дней вперёд.");
         _decisionAdvance = AddButton(advance, BiographyText("To decision", "К решению"),
-            () => ProtectedAdvance(CampaignSimulator.DecisionWindowDays));
+            OnDecisionAdvance);
         _decisionAdvance.Name = "campaign-advance-decision";
         QuietSystemControl(_decisionAdvance);
-        _decisionAdvance.AccessibilityDescription = _decisionAdvance.TooltipText = BiographyText(
+        _normalClockHint = _decisionAdvance.AccessibilityDescription = _decisionAdvance.TooltipText = BiographyText(
             "Advance up to 28 days. Stop for decisions and results. Use +1 day to leave a decision open.",
             "До 28 дней с остановкой на важных решениях и итогах. Чтобы пропустить выбор, нажмите «+1 день».");
         _decisionMenu = new MenuButton
@@ -151,6 +151,12 @@ public partial class MainScene
             menu.AddItem(BiographyText("No known deadlines", "Известных сроков нет"), 0);
             menu.SetItemDisabled(menu.ItemCount - 1, true);
         }
+        if (_study == null && _world.CurrentDate < DateOnly.MaxValue)
+        {
+            menu.AddSeparator(BiographyText("Run until a decision · Space to pause", "До решения · пробел для паузы"));
+            menu.AddItem(BiographyText("Up to one day per second", "До одного дня в секунду"), RunClock);
+            menu.AddItem(BiographyText("Up to four days per second", "До четырёх дней в секунду"), FastClock);
+        }
         menu.AddSeparator(BiographyText("Stop for decisions along the way", "С остановками на важных решениях"));
         var dates = new PopupMenu { Name = "campaign-decision-dates" };
         dates.IdPressed += SelectDecision;
@@ -166,6 +172,11 @@ public partial class MainScene
     private void SelectDecision(long id)
     {
         if (_choosingCareer || id <= 0) return;
+        if (id is RunClock or FastClock)
+        {
+            StartClock(id == FastClock ? 4 : 1);
+            return;
+        }
         if (id <= CampaignSimulator.DecisionWindowDays)
         {
             ProtectedAdvance((int)id);
@@ -187,7 +198,21 @@ public partial class MainScene
     private void ShowDecisionStop(CampaignSimulationResult result)
     {
         var reason = _simulator.DecisionStop(result.DaysAdvanced > 0);
-        var summary = Ui("advance", result.DaysAdvanced, result.FixturesResolved);
+        int days = result.DaysAdvanced, fixtures = result.FixturesResolved;
+        if (_clockThrough is { } end)
+        {
+            _pacedDays += days;
+            _pacedFixtures += fixtures;
+            days = _pacedDays;
+            fixtures = _pacedFixtures;
+            if (reason == null && _world.CurrentDate < end && result.DaysAdvanced > 0)
+            {
+                ClockRunningStatus();
+                return;
+            }
+            PauseClock();
+        }
+        var summary = Ui("advance", days, fixtures);
         if (reason != null) OpenDecision(reason);
         _statusLabel.Text = summary + (reason == null
             ? BiographyText("Planning period complete", "Период планирования завершён") : DecisionLine(reason));
