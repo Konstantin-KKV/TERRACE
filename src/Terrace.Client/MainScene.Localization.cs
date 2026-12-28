@@ -449,6 +449,7 @@ public partial class MainScene
             ["matchday-travel-paid"] = ("{0}, paid. {1}", "{0}. Оплачено. {1}"),
             ["matchday-seats"] = ("{0} seats.", "Мест: {0}."),
             ["matchday-travel-unknown"] = ("Who goes is settled on matchday.", "Состав выезда определится в день матча."),
+            ["matchday-home-projected"] = ("Expected in the home end · {0} of {1}. Attendance is recorded on matchday.", "На домашней трибуне ожидаются {0} из {1}. Явку отметят в день матча."),
             ["matchday-travel-projected"] = ("Projection from today's members: {0} of {1} go. Who goes is settled on matchday.", "По текущему составу поедут {0} из {1}. Выездной состав уточнится в день матча."),
             ["matchday-display-open"] = ("Choreography for {0} is undecided.", "Хореография на {0} ещё не утверждена."),
             ["matchday-travel-open"] = ("No travel is booked for {0}.", "Выезд на {0} пока не забронирован."),

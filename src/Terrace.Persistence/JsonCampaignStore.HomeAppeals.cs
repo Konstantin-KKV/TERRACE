@@ -4,6 +4,28 @@ namespace Terrace.Persistence;
 
 public sealed partial class JsonCampaignStore
 {
+    private static void ValidateTrialMatches(WorldState w,int version)
+    {
+        var seen=new HashSet<(OrganizationId,FixtureId)>();
+        foreach(var policy in w.ClubTransitions)
+        foreach(var c in policy.Credentials)
+        {
+            if(c.TrialMatch is not {} id) continue;
+            if(version<TrialMatchVersion || c.SponsorId is not {} group ||
+               !seen.Add((group,id)) || !w.Organizations.TryGetValue(group,out var owner) || owner.ClubId!=policy.ClubId ||
+               policy.Credentials.Count(other=>other.RecordId==c.RecordId)!=1 ||
+               IndexFor(w).Fixtures[id] is not [{Kind:FootballFixtureKind.Club} match] ||
+               match.HomeClubId!=owner.ClubId || w.StadiumIdentificationOn(match)!=policy ||
+               match.Date.DayNumber-c.IssuedOn.DayNumber!=1 || WorldState.AdoptedAccessOn(policy,match.Date)!=null ||
+               w.PriceOrder(id) is not {} order || order.OrganizationId==group || w.HomeReduction(id,c.IssuedOn)<=0 ||
+               !w.MatchdayPlans.Any(p=>p.FixtureId==id && p.OrganizationId==group &&
+                   p.Venue==MatchdayVenue.Home && p.Cost>0 && p.ConfirmedOn==c.IssuedOn))
+                throw new InvalidDataException("A local access delegation lacks a public concession or its own booking.");
+        }
+        if(version==TrialMatchVersion && seen.Count==0)
+            throw new InvalidDataException("Missing local delegation.");
+    }
+
     private static void ValidateHomeAppeals(WorldState w,int version)
     {
         var index=IndexFor(w);

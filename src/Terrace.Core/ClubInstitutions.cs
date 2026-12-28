@@ -46,7 +46,13 @@ public sealed record FederationReview(DateOnly SubmittedOn, DateOnly DecisionOn,
     public GateContribution? Gate { get; init; }
 }
 
-public sealed record SupporterCredential(CharacterId CharacterId, OrganizationId? SponsorId, DateOnly IssuedOn, EventId RecordId);
+public sealed record SupporterCredential(CharacterId CharacterId, OrganizationId? SponsorId, DateOnly IssuedOn, EventId RecordId)
+{
+    // One volunteer at a local trial. The price ballot belongs to another
+    // association. Only the public tariff and this group's own payment matter.
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public FixtureId? TrialMatch { get; init; }
+}
 
 public sealed record SupporterBoycott(OrganizationId OrganizationId, FixtureId FixtureId, DateOnly On,
     int Consent, int Required, IReadOnlyList<CharacterId> Pledged, EventId RecordId)

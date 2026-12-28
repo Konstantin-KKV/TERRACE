@@ -152,6 +152,18 @@ public partial class MainScene
         ground.AddThemeConstantOverride("separation", 6);
         BuildGroundLocator(ground, organization, fixture, reading);
         BuildTicket(ticket, organization, fixture);
+        if (_world.StadiumIdentificationOn(fixture)?.Credentials.Find(c =>
+                c.TrialMatch==fixture.Id && c.SponsorId==organization.Id) is {} visit)
+        {
+            var who=CharacterName(visit.CharacterId);
+            var cost=Money(ClubTransition.CredentialPrice);
+            OverviewLabel(ground,BiographyText(
+                $"After the public price cut · {who} took the group’s Fan ID place. Registration {cost}.",
+                $"После общей скидки · группа оплатила Fan ID для {who}. Регистрация {cost}."),
+                17,TerraceDesign.Text).Name="trial-delegate";
+            if(_world.History.Find(h=>h.Id==visit.RecordId)?.RelatedEntityIds.LastOrDefault() is {} bill)
+                AddButton(ground,BiographyText("Registration receipt","Квитанция за Fan ID"),()=>{ OpenAccounts("receipts"); FocusPayment(bill); }).Name="trial-receipt";
+        }
         if(_simulator.ChoreographyFor(organization.Id,fixture.Id) is { } print)
             FollowUpTicket(ground,organization,print);
         if(fixture.Kind==FootballFixtureKind.Club && fixture.HomeClubId==organization.ClubId &&
@@ -252,7 +264,9 @@ public partial class MainScene
                 displayFixture ? BiographyText($"{option}, paid {MatchDate(booking.ConfirmedOn)}.", $"{option}, оплачено {MatchDate(booking.ConfirmedOn)}.")
                     : Ui("matchday-travel-paid", option, booking.Capacity is { } capacity ? Ui("matchday-seats", capacity) : Ui("matchday-no-limit")),
                 pending,
-                preview is null ? Ui("matchday-travel-unknown") : Ui("matchday-travel-projected", preview.ProjectedAttendance, preview.EligibleRoster),
+                preview is null ? Ui(venue == MatchdayVenue.Home ? "matchday-holders-unknown" : "matchday-travel-unknown") :
+                    Ui(venue == MatchdayVenue.Home ? "matchday-home-projected" : "matchday-travel-projected",
+                        preview.ProjectedAttendance, preview.EligibleRoster),
                 new TerracePlanView.Sketch(Array.Empty<string>(), preview?.EligibleRoster ?? 0, preview?.ProjectedAttendance ?? 0,
                     TerracePlanView.Mark.Committed, true),
                 null);
@@ -382,15 +396,21 @@ public partial class MainScene
             if (prior.SharedBenches>0)
                 context+=BiographyText($" · Shared bench ×{prior.SharedBenches}",$" · Встречи у трибун ×{prior.SharedBenches}");
             if (context.Length > 0) context += "   ·   ";
-            var interest = prior.InterestChange switch
+            var interest = prior.ExpectedInterest switch
             {
                 >= 3 => BiographyText("Interest rising","Интерес растёт"),
                 <= -3 => BiographyText("Interest cooling","Интерес падает"),
                 _ => BiographyText("Steady interest","Ровный интерес")
             };
+            if (prior.Identification) interest+=" · Fan ID";
+            if (prior.CardOnly) interest+=BiographyText(" · Card discount only"," · Скидка только по карте");
+            if (prior.PublicCut>0) interest+=BiographyText(" · Lower public price"," · Снижена цена для всех");
             var timing = fixture.Result == null ? "" : BiographyText("Pre-match   /   ","До матча   /   ");
             var note = OverviewLabel(place,$"{timing}{form}   ·   {context}{interest}",17,TerraceDesign.Text);
             note.Name = "matchday-form";
+            note.SetMeta("public_cut",prior.PublicCut);
+            note.SetMeta("interest",prior.ExpectedInterest);
+            note.AutowrapMode=TextServer.AutowrapMode.WordSmart;
             note.MouseFilter = MouseFilterEnum.Stop;
             note.TooltipText = BiographyText(
                 $"Before kick-off. Close games in the last five meetings: {prior.TightMeetings}. Shared displays: {prior.JointDisplays}. Form is measured against up to ten earlier games. The crowd is an estimate.",

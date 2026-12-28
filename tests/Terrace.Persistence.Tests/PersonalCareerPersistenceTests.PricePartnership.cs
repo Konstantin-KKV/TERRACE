@@ -59,7 +59,104 @@ public sealed partial class PersonalCareerPersistenceTests
             later.PriceOrder(target.Id)!.AdmissionVote!.Reply);
         Assert.Equal(prior.Filed,later.PriceOrder(first.Id)!.AdmissionVote!.Filed);
         Assert.Equal(eligible ? 6 : 0,later.HomeReduction(target.Id,motion.Due));
+        var sibling=later.Organizations.Values.Single(o=>o.Id!=owner && o.ClubId==club).Id;
+        var peer=CampaignSimulator.ForLivePilot(later);
+        var before=peer.OutlookFor(sibling,target.Id)!;
+        Assert.True(before.Identification);
+        Assert.Equal(eligible?6:0,before.PublicCut);
+        Assert.InRange(before.ExpectedInterest,-12,12);
+        Assert.Null(peer.MatchdayPlanFor(sibling,target.Id));
+        peer.AdvanceTo(target.Date.AddDays(-2));
+        var reserve=later.Organizations[sibling].Cash;
+        if (eligible)
+        {
+            // Same day, same published tariff. Neither an unpayable bundle
+            // nor taking control of the second group authorizes NPC spending.
+            var lean=CoastsLoad(later);
+            lean.Organizations[sibling]=lean.Organizations[sibling] with { Cash=87 };
+            var halted=CampaignSimulator.ForLivePilot(lean);
+            halted.AdvanceTo(target.Date);
+            Assert.Equal(87m,lean.Organizations[sibling].Cash);
+            Assert.DoesNotContain(lean.ClubTransitions.Single().Credentials,c=>c.SponsorId==sibling);
+            Assert.Null(halted.MatchdayPlanFor(sibling,target.Id));
+            var manual=CoastsLoad(later);
+            manual.SelectOrganization(sibling);
+            var held=CampaignSimulator.ForLivePilot(manual);
+            held.AdvanceTo(target.Date);
+            Assert.Equal(reserve,manual.Organizations[sibling].Cash);
+            Assert.Null(held.MatchdayPlanFor(sibling,target.Id));
+        }
+        if(staffed && Environment.GetEnvironmentVariable("TERRACE_QA_TRIAL_OUT") is {Length:>0} trial)
+        {
+            var file=Path.Combine(trial,after?"trial.json":"no-cut.json");
+            Assert.True(Path.IsPathFullyQualified(trial) && !File.Exists(file));
+            new JsonCampaignStore().Save(later,file,compress:false);
+        }
+        peer.AdvanceTo(target.Date.AddDays(-1));
+        var issued=later.ClubTransitions.Single().Credentials.Where(c=>c.TrialMatch==target.Id).ToArray();
+        Console.WriteLine($"TRIAL price={before.PublicCut} interest={before.ExpectedInterest} reserve={reserve} left={later.Organizations[sibling].Cash} issued={issued.Length} crowd={peer.StandSequence(sibling,target.Id).PublicStudy}");
+        Assert.Equal(eligible?1:0,issued.Length);
+        Assert.Equal(eligible,peer.MatchdayPlanFor(sibling,target.Id)!=null);
+        if(eligible)
+        {
+            var stamp=Assert.Single(issued);
+            Assert.Equal(sibling,stamp.SponsorId);
+            Assert.Equal("Elena Sokolova",later.Characters[stamp.CharacterId].Name);
+            WithSave(path =>
+            {
+                var store=new JsonCampaignStore();
+                store.Save(later,path,compress:false);
+                var baseline=File.ReadAllText(path);
+                JsonNode Receipt(JsonNode j)=>j["ClubTransitions"]![0]!["Credentials"]!.AsArray()
+                    .Single(c=>c!["TrialMatch"]!=null)!;
+                foreach(Action<JsonNode> edit in new Action<JsonNode>[] {
+                    j=>j["FormatVersion"]=263,
+                    j=>Receipt(j)["TrialMatch"]=null,
+                    j=>Receipt(j)["TrialMatch"]!["Value"]=first.Id.Value,
+                    j=>Receipt(j)["SponsorId"]!["Value"]=owner.Value
+                })
+                {
+                    var j=JsonNode.Parse(baseline)!;
+                    edit(j);
+                    File.WriteAllText(path,j.ToJsonString());
+                    Assert.Throws<InvalidDataException>(()=>store.Load(path));
+                }
+            });
+            var paid=peer.MatchdayPlanFor(sibling,target.Id)!;
+            Assert.Equal(reserve-paid.Cost-ClubTransition.CredentialPrice,later.Organizations[sibling].Cash);
+            Assert.False(peer.IsHistoryVisibleTo(later.History.Single(e=>e.Id==motion.Evidence(
+                later.PriceOrder(target.Id)!,target,true).Id),sibling));
+        }
+        var copy=CoastsLoad(later);
+        var replay=CampaignSimulator.ForLivePilot(copy);
+        replay.AdvanceTo(target.Date);
+        var end=CoastsLoad(copy);
+        Assert.Equal(before,CampaignSimulator.ForLivePilot(end).OutlookFor(sibling,target.Id));
+        if(eligible) Assert.Contains(issued[0].CharacterId,replay.MatchdayPlanFor(sibling,target.Id)!.Outcome!.Attendees);
         Console.WriteLine($"PRICE owner={transfer.TransferOn} drive={w.CommunityEvents.Last().EventDate} game={target.Date} after={after} credentials={fees} yes={motion.Yes}/{motion.Required}");
+    }
+
+    [Theory]
+    [InlineData(CounterRequest.Card,0)]
+    [InlineData(CounterRequest.Community,2)]
+    public void Casual_interest_uses_only_a_published_general_cut(CounterRequest request,int cut)
+    {
+        var (w,game,owner)=TicketRefusal(true);
+        var play=CampaignSimulator.ForLivePilot(w);
+        var offer=play.TicketCounter(owner,game.Id,request)!;
+        var forecast=play.OutlookFor(owner,game.Id)!;
+        play.MeetTicketOffice(owner,game.Id,offer);
+        Assert.Equal(forecast,play.OutlookFor(owner,game.Id));
+        play.AdvanceTo(offer.Effective());
+        var next=play.OutlookFor(owner,game.Id)!;
+        Assert.Equal(cut,next.PublicCut);
+        Assert.Equal(request==CounterRequest.Card,next.CardOnly);
+        Assert.Equal(cut/2,next.PriceResponse);
+        Assert.Equal(forecast.RecentPoints,next.RecentPoints);
+        Assert.Empty(w.Career!.Trips);
+        Assert.Empty(w.PassportStamps.Where(s=>s.FixtureId==game.Id));
+        Assert.Null(w.PriceOrder(game.Id)!.Outcome);
+        Assert.Equal(next,CampaignSimulator.ForLivePilot(CoastsLoad(w)).OutlookFor(owner,game.Id));
     }
 
     [Theory]

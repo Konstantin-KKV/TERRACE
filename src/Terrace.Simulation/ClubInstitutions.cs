@@ -68,7 +68,7 @@ public sealed partial class CampaignSimulator
         return SponsorCredentials(GetOrganization(id), DomesticInstitutionOf(id)!, PendingCredentials(id));
     }
 
-    private int SponsorCredentials(Organization organization, ClubTransition policy, IReadOnlyList<CharacterId> members)
+    private int SponsorCredentials(Organization organization, ClubTransition policy, IReadOnlyList<CharacterId> members, FixtureId? trial=null)
     {
         var id = organization.Id;
         var cost = members.Count * ClubTransition.CredentialPrice;
@@ -76,7 +76,7 @@ public sealed partial class CampaignSimulator
         var history = AddHistory(_world.CurrentDate, "CredentialsIssued",
             $"The stadium office approved {members.Count} Fan ID registrations sponsored by {organization.Name} for {cost:0.00} units.",
             policy.Id.Value, id.Value, paymentId);
-        policy.Credentials.AddRange(members.Select(member => new SupporterCredential(member, id, _world.CurrentDate, history.Id)));
+        policy.Credentials.AddRange(members.Select(member => new SupporterCredential(member, id, _world.CurrentDate, history.Id) { TrialMatch=trial }));
         return members.Count;
     }
 

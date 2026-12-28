@@ -81,11 +81,20 @@ public sealed partial class CampaignSimulator
         if (fixture.Kind != FootballFixtureKind.Club || IsPlayerControlled(group.Id) || group.LeaderId == null ||
             available < fee || _world.IsDissolved(group.Id) || MatchdayPlanRecord(group.Id, fixture.Id) != null ||
             _world.StadiumIdentificationOn(fixture) is not { TransferId: not null } policy ||
-            _world.CountryOf(group.ClubId)?.Id != policy.CountryId ||
-            WorldState.AdoptedAccessOn(policy, fixture.Date) == null)
+            _world.CountryOf(group.ClubId)?.Id != policy.CountryId)
+            return 0;
+        var local = WorldState.AdoptedAccessOn(policy, fixture.Date) == null;
+        // A public concession can bring back one volunteer while this club
+        // is still testing identification. A member-only deal cannot.
+        if (local && (venue != MatchdayVenue.Home || policy.ClubId != group.ClubId ||
+            _world.PriceOrder(fixture.Id) is not {} appeal || appeal.OrganizationId == group.Id ||
+            _world.HomeReduction(fixture.Id, _world.CurrentDate) <= 0 ||
+            _world.CoastTravelBlock(group.ClubId,fixture,_world.CurrentDate) != null ||
+            policy.Boycotts.Any(b=>b.Approved && b.OrganizationId==group.Id && b.FixtureId==fixture.Id)))
             return 0;
         var willing = MatchdayRoster(group).Where(member => member != _world.Career?.CharacterId &&
             !SupportsBoycott(member) && !BoycottsFixture(group, fixture, member) &&
+            (!local || AvailableBeforeGate(group, fixture, member)) &&
             AvailableForGroupAway(group, fixture, member) && _world.RequiresIdentification(fixture, member)).ToList();
         if (willing.Count == 0) return 0;
         var seats = AvailableMatchdayOptions(group, fixture, venue)
@@ -95,6 +104,7 @@ public sealed partial class CampaignSimulator
             .Select(option => (int)Math.Min(SeatsFor(option.Capacity, willing.Count), (available - option.Cost) / fee))
             .DefaultIfEmpty().Max();
         if (seats == 0) return 0;
+        if (local) return fee * SponsorCredentials(group, policy, [willing.OrderBy(id=>id.Value).First()], fixture.Id);
         return fee * SponsorCredentials(group, policy, willing.Take(seats).ToArray());
     }
 }

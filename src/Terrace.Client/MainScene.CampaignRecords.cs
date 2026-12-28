@@ -560,7 +560,29 @@ public partial class MainScene
             _ledgerBalance.Text = LedgerStanding(entry, move);
             if (journey?.Cancellation?.RefundTransactionId == entry.Id && _ledgerEntries.FirstOrDefault()?.Id == entry.Id && move is null)
                 _ledgerBalance.Text = BiographyText($"Spendable cash now · {Money(organization.Cash)}", $"Свободно в кассе сейчас · {Money(organization.Cash)}");
-            _ledgerFixtureId = stand?.FixtureId ?? journey?.FixtureId
+            FixtureId? trialFixture=null;
+            if (entry.Category=="Fan ID registration" || journey?.Venue==MatchdayVenue.Home)
+            {
+                foreach(var delegateId in _world.ClubTransitions.SelectMany(t=>t.Credentials))
+                {
+                    if (delegateId.SponsorId!=group || delegateId.TrialMatch is not {} game ||
+                        _world.History.Find(e=>e.Id==delegateId.RecordId)?.RelatedEntityIds.LastOrDefault() is not {} fee ||
+                        (entry.Id!=fee && journey?.FixtureId!=game) ||
+                        _simulator.MatchdayPlanFor(group,game) is not {} booking) continue;
+                    bool registered=entry.Id==fee;
+                    var other=registered ? booking.TransactionId : fee;
+                    if (!_ledgerEntries.Any(t=>t.Id==other)) continue;
+                    trialFixture=game;
+                    _relatedCashId=other;
+                    _relatedCashMovement.SetMeta("transaction_id",other.ToString("N"));
+                    _relatedCashMovement.Text=registered
+                        ? BiographyText("Match preparation · ","Подготовка к матчу · ")+Money(booking.Cost)
+                        : BiographyText("Fan ID receipt · ","Квитанция за Fan ID · ")+Money(ClubTransition.CredentialPrice);
+                    if (registered) _ledgerDetail.Text+=" · "+CharacterName(delegateId.CharacterId);
+                    break;
+                }
+            }
+            _ledgerFixtureId = stand?.FixtureId ?? journey?.FixtureId ?? trialFixture
                 ?? (entry.Category==GuestPetition.Category ? _world.GuestSectors.Values.FirstOrDefault(p=>
                        p.Petition is { } submission && submission.Owner==group && submission.Payment==entry.Id)?.Match : null)
                 ?? _world.ChantPlans.FirstOrDefault(song => song.OrganizationId == group && song.TransactionId == entry.Id)?.FixtureId
@@ -831,6 +853,7 @@ public partial class MainScene
         BranchRedress.Category => BiographyText("Separation settlement","Расчёт после отделения"),
         RelationshipIcebergPolicy.LedgerCategory => BiographyText("Relations", "Отношения"),
         CampaignSimulator.OperatingCostLedgerCategory => Ui("ledger-operations"),
+        "Fan ID registration" => BiographyText("Fan ID registration","Регистрация Fan ID"),
         AssociationUnion.Category => BiographyText("Merger transfer","Перевод при объединении"),
         BranchPolicy.RemittanceCategory => BiographyText("Branch remittance", "Отчисления в штаб"),
         BranchPolicy.GrantCategory => BiographyText("Branch grant", "Помощь отделению"),
@@ -875,6 +898,7 @@ public partial class MainScene
         if (transaction.Category == SecondSectorPrint.Category)
             return StandPayment(organization, transaction.Id)?.SecondSector is { } side
                 ? SectorPrintLabel(side) : LedgerCategoryText(transaction.Category);
+        if (transaction.Category=="Fan ID registration") return BiographyText("Stadium office","Касса стадиона");
         if (transaction.Category == StandEdition.Category && StandPayment(organization, transaction.Id)?.Edition is { } edition)
             return EditionName(edition.Programme);
         var counterparty = transaction.Source == organization.Value.ToString() ? transaction.Destination : transaction.Source;

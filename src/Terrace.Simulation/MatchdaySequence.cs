@@ -206,13 +206,17 @@ public sealed partial class CampaignSimulator
             FixturePressure.Promotion or FixturePressure.Title or FixturePressure.Survival => .21f,
             FixturePressure.Anniversary or FixturePressure.Joint => .15f, _ => .10f
         };
-        support += (ReadOutlook(group,fixture)?.InterestChange ?? 0) * .01f;
+        var outlook=ReadOutlook(group,fixture,pressure);
+        support += (outlook?.InterestChange ?? 0) * .01f;
+        // Cheaper public tickets affect the estimated walk-up audience. A card
+        // concession changes individual charges only. Neither creates entries.
+        float walkUp = (outlook?.PriceResponse ?? 0) * .01f;
         var strength = Math.Clamp(.20f + (away ? style.Away : style.Home) * .22f + support
             + (chant?.CrowdIntensity ?? 0) * .003f * style.Singing
             + (effort > 0 ? .12f : 0) + (display?.Outcome?.Quality ?? 0) * .001f
             + (attendance > 0 ? .1f : -.06f) - (turnout?.LeftBehind.Count > 0 ? .05f : 0), .1f, 1f);
         // An independent entry occupies its own ordinary place, never a share of the anonymous background.
-        var fraction = Math.Clamp(style.PublicDensity * (away ? .56f : 1f) + support + conditions.WalkUp
+        var fraction = Math.Clamp(style.PublicDensity * (away ? .56f : 1f) + support + conditions.WalkUp + walkUp
             - (_world.StadiumIdentificationOn(fixture) == null ? 0f : .12f), .04f, .98f);
         var layers = StandLayers.None;
         if (display is { Cancellation: null } && (scored == null || effort > 0))

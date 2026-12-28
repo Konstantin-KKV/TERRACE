@@ -292,7 +292,8 @@ public sealed partial class JsonCampaignStore
     internal const int TicketMeetingVersion = 261;
     internal const int AssemblyUnionVersion = 262;
     internal const int PricePartnershipVersion = 263;
-    public const int CurrentFormatVersion = PricePartnershipVersion;
+    internal const int TrialMatchVersion = 264;
+    public const int CurrentFormatVersion = TrialMatchVersion;
 
     private static bool UsesTypefaces(WorldState world) => world.StandDesigns.Any(d =>
         d.Revisions.Any(r => r.Layers.Any(l => l.Typeface != StandTypeface.Campaign)));
@@ -309,6 +310,7 @@ public sealed partial class JsonCampaignStore
     // old saves use the lowest compatible schema until new evidence is recorded.
     private static int RequiredFormat(WorldState world)
     {
+        if (world.ClubTransitions.Any(t=>t.Credentials.Any(c=>c.TrialMatch!=null))) return TrialMatchVersion;
         if (world.HomePricePlans.Values.Any(i=>world.MatchdayPlans[i].AdmissionVote?.Partnership!=null)) return PricePartnershipVersion;
         if (world.Unions.Count>0) return AssemblyUnionVersion;
         if (world.HomePricePlans.Values.Any(i=>world.MatchdayPlans[i].AdmissionVote?.Meeting!=null)) return TicketMeetingVersion;
@@ -1168,6 +1170,7 @@ public sealed partial class JsonCampaignStore
         ValidateSportingMemories(world,snapshot.FormatVersion);
         CheckRegionalTravel(snapshot.FormatVersion,world);
         ValidateHomeAppeals(world,snapshot.FormatVersion);
+        ValidateTrialMatches(world,snapshot.FormatVersion);
         ValidateCrossings(world,snapshot.FormatVersion);
         ValidateHomeBooks(world,snapshot.FormatVersion);
         ValidateBoycottReplies(world,snapshot.FormatVersion);
