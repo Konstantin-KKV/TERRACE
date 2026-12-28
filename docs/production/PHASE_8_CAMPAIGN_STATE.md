@@ -1649,3 +1649,7 @@ V422 · 663 implemented (646 scoped passes, 17 to recheck), 126 partial and one 
 ## Through 1636bdc8
 
 710 implemented (694 scoped passes and 16 to recheck), 79 partial and one blocked. Next revisit tradition evidence and resolve the two asset inventories.
+
+## Through 246dc1b4
+
+710 implemented (695 scoped passes and 15 to recheck), 79 partial and one blocked. Next align the runtime inventories and verify the missing-art fallback.

@@ -1608,3 +1608,7 @@ Pay for a priority print and a rotated second cut. Save a newer revision before 
 ### Follow a joint commission
 
 As Yuri, submit a joint design, make the correction and save. In group mode order the first version and play the match. With the press running, inspect the independent issue and follow the stand report from another group. Check both credited people and verify that the reviewer and payment records remain private.
+
+### Who still knows the design?
+
+Choose the old end in the ground petition. Compare its dated shows, forecast carriers at Wharf Park, review the first edition, pay and reload before playing. Compare the actual crew after the fixture. A later edition and an unraised copy earn no inherited standing.
