@@ -1,0 +1,12 @@
+# V405 · Adult programmes at the municipal venue
+
+P8-140, 141, 142, 147, 150. Code f7b857c2. The existing personal sport desk now offers Friday and Saturday boxing, wrestling and judo alongside the pitch calendar. Each has its own costs, hours, effort, capacity and local rotating specialist. Grade and returning to the same instructor within 35 days affect only that sport. Senior Friday classes require two completed visits to that discipline. All activity remains abstract.
+
+The player accepts the terms for one dated offer. The simulator rejects changed terms, absence, ineligibility or missing assent and rechecks the schedule, health, fatigue and money at attendance. A booking occupies private time, locks the rate and remains free to cancel before the day. A paid attendance is the only source of skill. The loader reconstructs the terms from past visits, verifies receipts and charges and rejects changes. Only careers using the hall require format 254. Existing football and charity seat dates remain separate.
+
+## Evidence
+
+* Seeds 18, 99 and 2026 over 26 weeks each. All three sports attained multiple attendances, with full groups, off-duty instructors, repeated mentorship and returning-only dates. Football skill, coaching qualification, personal reputation, supporter skills and group authority remained separate. Compressed continuations matched the calendar and charges.
+* Tested refusal of stale rates, missing consent, edited terms, grade, credit and format, lowered health on arrival, cancellation and closed dates. The previous 13-week print and football comparison and voluntary roster remain in force. Personal collection, archive visits, community postings and artwork each have independent requirements and rewards (see P8-085, 102, 351 and 359).
+* 427 simulation tests, 105 focused tests and a further 42 with possible overlap. Godot studio990 and studio991, RU 1280×720 and EN 1920×1080. Eight passes. Nikita chose wrestling on 11 July, grade 2 W-01, three hours and a fee of 9. Revoking assent disabled registration. Reload and pay once, inspect the precise receipt, then return to the hall. A separate withdrawal enabled the original football date. Replayed local cup entry and placement, casual training, refused roster, organizer and assistant coach paths without group leadership.
+* The municipal programme is a pilot. Broader competition and injury recovery have separate requirements 145 and 148.
