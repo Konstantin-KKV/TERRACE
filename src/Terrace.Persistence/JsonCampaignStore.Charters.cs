@@ -4,10 +4,42 @@ namespace Terrace.Persistence;
 
 public sealed partial class JsonCampaignStore
 {
+    private static void CheckCharterReply(WorldState w, CharterMotion m, int version)
+    {
+        if (m.Reply is not {} response)
+        {
+            if (m.Seats.Any(s=>s.Ground==CharterVoice.Stand)) throw new InvalidDataException("A vote lacks its supporting match.");
+            return;
+        }
+        var prior=w.CharterMotions.LastOrDefault(x=>x.Owner==m.Owner);
+        if (version<CharterReplyVersion || prior==null ||
+            !CharterReply.Returns(prior,m.Owner,m.Chair,m.To,m.Submitted) || prior.Paper().Id!=response.Previous ||
+            response.Confidence is <0 or >100 || response.Reserve<0 ||
+            (response.Display==null)!=(response.Party==null) ||
+            response.Unanswered!=(m.Approved()?0:CharterReply.Repeated(prior,m.Seats).Count()))
+            throw new InvalidDataException("Invalid repeated charter request.");
+        var backed=m.Seats.Where(s=>s.Ground==CharterVoice.Stand).ToList();
+        if (backed.Count>0 && !response.Covered()) throw new InvalidDataException("Unfunded support record.");
+        if (response.Display==null) return;
+        if (w.Choreographies.Find(c=>c.Outcome?.HistoryId==response.Display && c.OrganizationId==m.Owner && c.Cost>0) is not
+                { Outcome:{Result:ChoreographyResult.Complete} performance } art ||
+            performance.ResolvedOn<=prior.Submitted || performance.ResolvedOn>m.Submitted ||
+            !performance.OrganizerParticipants.Contains(m.Chair) ||
+            w.MatchdayPlans.Find(p=>p.OrganizationId==m.Owner && p.FixtureId==art.FixtureId && p.Cost>0 &&
+                p.Outcome?.HistoryId==response.Party)?.Outcome is not {} party ||
+            party.LeftBehind.Count!=0 || party.ResolvedOn!=performance.ResolvedOn ||
+            !performance.OrganizerParticipants.All(party.Attendees.Contains) ||
+            backed.Any(s=>!performance.OrganizerParticipants.Contains(new CharacterId(s.Member)) ||
+                !prior.Seats.Any(old=>old.Member==s.Member && !old.Consents())))
+            throw new InvalidDataException("The repeat ballot cites the wrong crew or paid attendance.");
+    }
+
     private static void RestoreCharters(WorldState w, int version, List<CharterMotion>? entries)
     {
         var papers = w.History.Where(h=>h.Type is CharterMotion.Adopted or CharterMotion.Declined or CharterMotion.Lapsed ||
             h.Type==CharterMotion.Applied && h.RelatedEntityIds.Count>1).ToLookup(h=>h.Id);
+        if (version==CharterReplyVersion && entries?.Any(m=>m?.Reply!=null)!=true)
+            throw new InvalidDataException("A repeated motion requires a prior roll.");
         if (entries is not {Count:>0})
         {
             if (papers.Count!=0 || version==CharterMotionVersion)
@@ -32,6 +64,7 @@ public sealed partial class JsonCampaignStore
                 m.Immediate && m.Support()!=m.Seats.Length ||
                 m.Submitted.DayNumber>DateOnly.MaxValue.DayNumber-CharterMotion.Notice)
                 throw new InvalidDataException("Invalid charter roll or sequence.");
+            CheckCharterReply(w,m,version);
             var paper = m.Paper();
             if (!used.Add(paper.Id) || papers[paper.Id].ToArray() is not [var record] ||
                 record.Date!=paper.Date || record.Description!=paper.Description || record.Type!=paper.Type ||

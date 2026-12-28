@@ -1418,7 +1418,8 @@ public partial class MainScene
                 (m.Closed?.Record==entry.Id || m.Paper().Id==entry.Id)) is {} vote)
         {
             var filed=vote.Closed?.Record==entry.Id ? vote : vote with { Closed=null };
-            return CharterRoll(filed)+"   /   "+CharterReasons(filed)+"   /   "+CharterNotice(filed);
+            return CharterRoll(filed)+"   /   "+CharterReasons(filed)+"   /   "+CharterNotice(filed)+
+                (vote.Reply==null ? "" : "\n"+ReturnHearing(vote));
         }
         if (!_russian && entry.Type=="OpenMeetingHeld" && _world.History.Find(h=>h.Id==entry.Id)?.Response is {} posted)
             return entry.Text+PublicProgrammeLine(posted);

@@ -891,11 +891,48 @@ public partial class MainScene
             CharterVoice.KeepsSeat => BiographyText("Keeps a seat","Сохраняют место"),
             CharterVoice.Trust => BiographyText("Trust in the chair","Доверие руководителю"),
             CharterVoice.Service => BiographyText("Shared work","Работали вместе"),
+            CharterVoice.Stand => BiographyText("Delivered display","Участвовали в показе"),
             CharterVoice.Confidence => BiographyText("Confidence in the office","Доверие к руководству"),
             CharterVoice.Objects => BiographyText("Distrust","Недоверие"),
             _ => BiographyText("Oppose losing a vote","Против потери голоса")
         };
         return string.Join("   ·   ",m.Seats.GroupBy(s=>s.Ground).Select(g=>Why(g.Key)+" — "+g.Count()));
+    }
+
+    private string ReturnHearing(CharterMotion motion)
+    {
+        if (motion.Reply is not {} response) return "";
+        var text=BiographyText("Renewed proposal","Повторное предложение");
+        if (response.Display!=null)
+            text+=BiographyText($"   /   Cash {Money(response.Balance)} · next trip reserve {Money(response.Reserve)}",
+                $"   /   Касса {Money(response.Balance)} · резерв на матч {Money(response.Reserve)}");
+        if (response.Unanswered>=2)
+            text+=BiographyText($"\nRepeated objections {response.Unanswered} · trust in the chair {GovernancePolicy.DissentTrustShift} each · confidence {response.Confidence} → {response.After()}",
+                $"\nПовторных возражений — {response.Unanswered} · доверие к руководителю {GovernancePolicy.DissentTrustShift} у каждого · поддержка {response.Confidence} → {response.After()}");
+        else if (response.Display!=null && !response.Covered())
+            text+=BiographyText("   /   The crew needs the next fixture covered first.",
+                "   /   Участники ждут, пока появятся средства на следующий матч.");
+        else if (response.Display==null)
+            text+=BiographyText("   /   No joint display since the previous vote.",
+                "   /   После голосования ещё не было совместного показа.");
+        return text;
+    }
+
+    private void PrintHearing(Container body,CharterMotion motion)
+    {
+        if (motion.Reply is not {} review) return;
+        var line=OverviewLabel(body,ReturnHearing(motion),17,Burgundy);
+        line.Name="repeat-hearing";
+        line.SetMeta("objections",review.Unanswered);
+        line.SetMeta("confidence",review.After());
+        var links=new HFlowContainer();
+        body.AddChild(links);
+        SeasonLink(links,BiographyText("First vote","Прошлое решение"),"hearing-first",()=>OpenArchiveRecord(review.Previous));
+        if (review.Display is {} display && review.Party is {} party)
+        {
+            SeasonLink(links,BiographyText("Display","Показ"),"hearing-display",()=>OpenArchiveRecord(display));
+            SeasonLink(links,BiographyText("Attendance","Явка"),"hearing-party",()=>OpenArchiveRecord(party));
+        }
     }
 
     private void RefreshCharter()
@@ -915,6 +952,8 @@ public partial class MainScene
                 : BiographyText("Insufficient votes. A refusal delays another motion for seven days.",
                     "Голосов не хватает. В случае отказа новое предложение можно внести через неделю.");
             OverviewLabel(_charterFile,outcome,17,Burgundy).Name="charter-date";
+            PrintHearing(_charterFile,option);
+            return;
         }
         else if (target!=GetSelectedOrganization().Governance && last?.Pending()!=true)
         {
@@ -943,6 +982,7 @@ public partial class MainScene
         {
             ClearChildren(record);
             OverviewLabel(record,CharterRoll(motion)+"\n"+CharterNotice(motion),18,Ink).Name="charter-outcome";
+            PrintHearing(record,motion);
             var links=new HFlowContainer();
             record.AddChild(links);
             SeasonLink(links,BiographyText("Minutes","Протокол"),"charter-paper",()=>OpenArchiveRecord(motion.Paper().Id));
