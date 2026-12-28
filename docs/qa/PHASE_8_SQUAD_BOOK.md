@@ -1,0 +1,7 @@
+# V409 · A footballer in the private sporting journal
+
+P8-054 · caf6afc4. The player on the actual kit return can be followed from the shirt desk, including a named unused substitute. The supporter can annotate the entry, revisit the original evidence from the yearbook, and stop following a person without rewriting past entries. The upcoming match shows interest until the team sheet is known. A club, shirt number and three-year registration period identify the fictional player. An inherited number does not create an inherited favourite.
+
+- Build clean, 427 simulation tests and 154 focused persistence tests passed. Seeds 9 and 6 cover a player who appeared and one who did not. A different club or period gives a different identity. A changed ID, source or badge fails validation. The same starting world with and without a favourite produces identical fixture results. The old journal remains readable.
+- Godot, RU 1280×720 and EN 1920×1080. Four routes in studio1001 (used and spare) type a local note, save and reload, inspect the next fixture, open the dated source, unfollow, and check both entries and the unchanged ledger. Four compatibility routes in studio1002 cover the amateur journal and shirt purchase in both languages.
+- The roster is fictional. Other packs can use stable club and number identifiers. This is a private interest, not a promise of selection or ownership of the shirt.

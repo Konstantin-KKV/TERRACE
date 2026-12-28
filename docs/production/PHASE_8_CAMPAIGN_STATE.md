@@ -1449,3 +1449,7 @@ The registers have 169 implemented (104 scoped passes and 65 to recheck), 558 pa
 ## Through 2e40a821
 
 650 implemented (631 scoped passes and 19 to recheck), 139 partial and one blocked. Next P8-054, support club players in the existing sporting memory journal.
+
+## Through caf6afc4
+
+651 implemented (632 scoped passes and 19 to recheck), 138 partial and one blocked. Next P8-066 local calendar collisions and alternatives.

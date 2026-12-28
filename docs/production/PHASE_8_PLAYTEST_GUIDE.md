@@ -1408,3 +1408,7 @@ From Sport, open invitations after a successful assessment. Compare qualificatio
 ### Check a shirt against the club records
 
 After a paid admission, request a manufacturer trace. If it is a player issue, inspect the return record for one private hour. Compare the guide and seller before and after the reply. Try both a verified shirt and an unused spare. Reopen the original trace from My path.
+
+### Follow the footballer on the return
+
+After a paid visit, research the shirt and check the club book. Select the player, enter a memory, save, then open the next date. Follow the interest link back to the yearbook and original club record. Stop following and confirm the next fixture loses the marker while the earlier page survives.
