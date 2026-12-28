@@ -1584,3 +1584,7 @@ Start Stand stories → After the interruption. Open the Railway Terrace Group d
 ### Returning visitors
 
 Meet Railway Terrace Group again after July 15. Compare a local reading, an open reading with too few volunteers, a short reading followed by a full one and no event. Check the stated assessment before paying. Reload and verify the repeat cooldown.
+
+### One calendar, seven choices
+
+Compare no answer, separate letters, early cancellation, local reading, open reading, depot and cup. Use the same paid July 15 meeting. The dossier should stop suggesting a response after expiry. Check the original fare and the actual July 24 party before comparing balances.
