@@ -12,13 +12,15 @@ public sealed record CrewJob(CharacterId Worker,CrewTask Task,DateOnly Accepted,
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public DivisionAppeal? Appeal { get; init; }
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public SeasonSheet? Supplement { get; init; }
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public EventId? CameraOnly { get; init; }
 
     public bool KeptByBoth(CommunityEvent meeting)=>CameraOnly!=null &&
         meeting.Team is {} team && team.Jobs.Any(j=>j.Worker==team.Lead && j.Task==CrewTask.Artwork) &&
         meeting.Outcome is {Result:CommunityEventResult.Completed} outcome &&
         outcome.Participants.Contains(Worker) && outcome.Participants.Contains(team.Lead);
-    public decimal Cost()=>Terms(Task).Materials+(Appeal?.ExtraCost() ?? 0);
+    public decimal Cost()=>Terms(Task).Materials+(Appeal?.ExtraCost() ?? 0)+(Supplement?.Price() ?? 0);
     public const string Bought="EventTeamSupplies",Assigned="EventTeamBooked",Closed="EventTeamResult";
     public const int Limit=4;
     public static CrewTask[] Roles(CommunityEventKind kind)=>kind switch
@@ -39,7 +41,7 @@ public sealed record CrewJob(CharacterId Worker,CrewTask Task,DateOnly Accepted,
         CrewTask.Accounts=>new(2,2,1,CharacterSkill.Finance),
         _=>throw new ArgumentOutOfRangeException(nameof(task))
     };
-    public int Output()=>Terms(Task).Yield+(Skilled || Experience>=2 ? 1 : 0)+(Appeal?.ExtraUnits() ?? 0);
+    public int Output()=>Terms(Task).Yield+(Skilled || Experience>=2 ? 1 : 0)+(Appeal?.ExtraUnits() ?? 0)+(Supplement?.Stories() ?? 0);
     public TaskResult Status(IReadOnlyCollection<CharacterId> people,bool completed)=>
         !people.Contains(Worker) ? TaskResult.Absent : !completed ? TaskResult.ShortCrew : TaskResult.Delivered;
 
@@ -57,6 +59,7 @@ public sealed record CrewJob(CharacterId Worker,CrewTask Task,DateOnly Accepted,
             if(request.Second is {} second) links=[..links,second.Value];
             if(request.Third is {} third) links=[..links,third.Value];
         }
+        if(Supplement is { } sheet) links=[..links,..sheet.Sources()];
         if(CameraOnly is {} decision)
         {
             links=[..links,decision.Value];

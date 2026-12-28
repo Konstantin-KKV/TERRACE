@@ -303,7 +303,8 @@ public sealed partial class JsonCampaignStore
     internal const int CityExchangeVersion = 272;
     internal const int NationalPageVersion = 273;
     internal const int ReturnExchangeVersion = 274;
-    public const int CurrentFormatVersion = ReturnExchangeVersion;
+    internal const int SeasonSheetVersion = 275;
+    public const int CurrentFormatVersion = SeasonSheetVersion;
 
     private static bool UsesTypefaces(WorldState world) => world.StandDesigns.Any(d =>
         d.Revisions.Any(r => r.Layers.Any(l => l.Typeface != StandTypeface.Campaign)));
@@ -320,6 +321,7 @@ public sealed partial class JsonCampaignStore
     // old saves use the lowest compatible schema until new evidence is recorded.
     private static int RequiredFormat(WorldState world)
     {
+        if (world.CommunityEvents.Exists(e=>e.Team?.Jobs.Any(j=>j.Supplement!=null)==true)) return SeasonSheetVersion;
         if (world.ArchiveVisits.Exists(v => v.EarlierVisit.HasValue)) return ReturnExchangeVersion;
         if (world.Career?.Trips.Exists(t => t.Interval?.Programme != null) == true) return NationalPageVersion;
         if (world.Career?.CityExchanges != null) return CityExchangeVersion;

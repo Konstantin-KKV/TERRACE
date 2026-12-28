@@ -14,6 +14,11 @@ public sealed partial class JsonCampaignStore
         bool cameraOnly=meetings.Any(e=>e.Team?.Jobs?.Any(j=>j?.CameraOnly!=null)==true);
         if(cameraOnly && version<CameraOnlyVersion || !cameraOnly && version==CameraOnlyVersion)
             throw new InvalidDataException("A camera agreement has the wrong save version.");
+        bool printed=meetings.Any(e=>e.Team?.Jobs?.Any(j=>j?.Supplement!=null)==true);
+        if(printed && version<SeasonSheetVersion || !printed && version==SeasonSheetVersion)
+            throw new InvalidDataException("A club calendar supplement needs a matching format.");
+        var sheets = new HashSet<(OrganizationId,SeasonSheet)>();
+        var calendar = printed ? world.Fixtures.ToDictionary(m => m.Id) : null;
         int ballots=world.History.Count(h=>h.Type is RecordingMotion.Minutes or RecordingMotion.Closed);
         int invoices=world.Transactions.Count(t=>t.Category==RecordingMotion.Order);
         bool hasVotes=meetings.Any(e=>e.Team!.Recording!=null);
@@ -69,6 +74,15 @@ public sealed partial class JsonCampaignStore
                         {SettledOn:{} settledDay, SettledHistoryId:{} ruling} || ruling!=policy ||
                     settledDay>job.Accepted || e.EventDate.DayNumber-settledDay.DayNumber>90))
                     throw new InvalidDataException("The photography agreement lost the original decision.");
+                if(job.Supplement is { } sheet &&
+                    (job.Task!=CrewTask.Artwork || e.Kind!=CommunityEventKind.Culture || team.Jobs.Length!=2 ||
+                     team.Jobs.Any(j=>j.Accepted!=e.ScheduledOn || j.Appeal!=null) ||
+                     !sheets.Add((e.OrganizationId,sheet)) ||
+                     sheet.Source is { } origin && At(origin)>=At(e.SchedulingHistoryId) ||
+                     !SeasonSheet.Available(world,e.OrganizationId,e.ScheduledOn,e.EventDate,calendar).Contains(sheet) ||
+                     e.Outcome is {Result:CommunityEventResult.Completed} evening &&
+                        evening.Impact<team.Extra(evening.Participants)))
+                    throw new InvalidDataException("The calendar pages need the original fixture window and print order.");
                 if(job.Appeal is {} call && (version<DivisionAppealVersion || team.Jobs.Length!=2 ||
                     team.Jobs.Any(j=>j.Accepted!=e.ScheduledOn) || !calls.Add((e.OrganizationId,call.Decision)) ||
                     At(call.Decision)>=At(e.SchedulingHistoryId) || At(call.PriorShift)>=At(call.Decision) ||

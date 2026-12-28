@@ -53,6 +53,7 @@ public partial class MainScene
             } : BiographyText("Confirmed","Смена принята");
         return $"{CrewTitle(job.Task)} · {CharacterName(job.Worker)}   /   {terms.Hours}"+
             BiographyText(" h"," ч")+$" · −{Money(job.Cost())}   /   {status}"+
+            (job.Supplement is {} sheet ? " · "+SheetTitle(sheet.Theme)+" · "+SheetDates(sheet) : "")+
             (job.Appeal is {} request ? " · "+DivisionCallName(request) : "")+
             (job.CameraOnly==null ? "" : " · "+(closed && job.KeptByBoth(meeting)
                 ? BiographyText("Worked with the organiser","Общая смена с организатором")
@@ -259,6 +260,16 @@ public partial class MainScene
                 var links=Columns(_eventCrew);
                 RoomLink(links,T("Division ruling","Смена дивизиона"),()=>OpenArchiveRecord(request.Decision)).Name="appeal-ruling";
                 RoomLink(links,T("Earlier shift","Прошлая смена"),()=>OpenArchiveRecord(request.PriorShift)).Name="appeal-previous";
+            }
+            if(job.Supplement is { } sheet)
+            {
+                void DateLink(FixtureId key,string name)
+                {
+                    var game=_world.Fixtures.Single(f=>f.Id==key);
+                    RoomLink(_eventCrew,MatchDate(game.Date)+" · "+FixtureLabel(game),()=>OpenAtlasFixture(key)).Name=name;
+                }
+                DateLink(sheet.First,"sheet-first");
+                if(sheet.Second is { } second) DateLink(second,"sheet-second");
             }
             var closed=meeting.Outcome!=null;
             var line=Columns(_eventCrew);

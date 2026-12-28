@@ -90,11 +90,31 @@ public sealed partial class CampaignSimulator
         return null;
     }
 
+    public PreparedMeeting? WithSeasonSheet(PreparedMeeting plan)
+    {
+        if (plan is not { Kind:CommunityEventKind.Culture, First.Task:CrewTask.Artwork } ||
+            plan != PreparedFor(plan.Group,plan.Kind,plan.Scale,plan.Day,plan.Fund)) return null;
+        return SheetOption(plan);
+    }
+
+    private PreparedMeeting? SheetOption(PreparedMeeting plan)
+    {
+        if (plan.Kind != CommunityEventKind.Culture || plan.First.Task != CrewTask.Artwork) return null;
+        foreach (var sheet in SeasonSheet.Available(_world,plan.Group,plan.First.Accepted,plan.Day))
+        {
+            if (_world.CommunityEvents.Exists(e => e.OrganizationId==plan.Group &&
+                e.Team?.Jobs.Any(j => j.Supplement==sheet)==true)) continue;
+            return plan with { First=plan.First with { Supplement=sheet } };
+        }
+        return null;
+    }
+
     public CommunityEvent BookPreparedMeeting(PreparedMeeting reviewed)
     {
         if(reviewed==null ||
             PreparedFor(reviewed.Group,reviewed.Kind,reviewed.Scale,reviewed.Day,reviewed.Fund) is not {} normal ||
-            (reviewed!=normal && (reviewed.OrdinaryAfter<normal.Committed || reviewed!=AppealOption(normal))))
+            (reviewed!=normal && (reviewed.OrdinaryAfter<normal.Committed ||
+                reviewed!=(reviewed.First.Supplement==null ? AppealOption(normal) : SheetOption(normal)))))
             throw new InvalidOperationException("Recheck this day, both shifts and their costs.");
         // Everything is checked together before the first payment. Use the
         // normal order and both existing shift receipts, with no second ledger.
