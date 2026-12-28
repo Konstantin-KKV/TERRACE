@@ -206,6 +206,18 @@ public partial class MainScene
             headline.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
             headline.Alignment = HorizontalAlignment.Left;
             headline.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+            if (clipping != null && article.Type=="FixtureResult" &&
+                _simulator.PublishedScoreSeason(observer,article.Id) is {} season)
+            {
+                var table = RoomLink(_newsColumns, BiographyText("League table   /   ","Таблица   /   ") +
+                    season.DisplayName, () =>
+                {
+                    ShowWorkspace(Workspace.World);
+                    OpenFiledTable(season);
+                });
+                table.Name = "news-score-season";
+                table.SetMeta("season",season.Id.Value.ToString("N"));
+            }
             if (letter != null) OverviewLabel(_newsColumns, OfficialDetails(letter), 19, Ink);
             Rule(_newsColumns, TerracePresentation.Rule, 1);
             if (lead && clipping == null) PrintOtherStands();

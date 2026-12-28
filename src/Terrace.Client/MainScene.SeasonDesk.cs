@@ -428,6 +428,11 @@ public partial class MainScene
             return;
         }
 
+        OpenFiledTable(season);
+    }
+
+    private void OpenFiledTable(LeagueSeason season)
+    {
         var table = (Container)_seasonPanel;
         if (table.GetNodeOrNull<Button>("season-generic-return-week") is null)
         {

@@ -25,5 +25,23 @@ func capacity(before:Dictionary)->bool:
     if not await click("league-paper-lead",true):return false
     if not check(node("archive-open-document").get_meta("history_id","")==event,"Article detached from result"):return false
     if not await capture_folio("03-score.png",node("archive-desk")):return false
+    var key:=event.replace("-","")
+    var score:Dictionary=before.History.filter(func(h):return h.Id.replace("-","")==key)[0]
+    var season:Dictionary=before.Seasons.filter(func(s):return score.RelatedEntityIds[0] in s.FixtureIds)[0]
+    if not await click("archive-open-news-desk",true):return false
+    var article:=node("news-record-"+key) as Button
+    var table:=node("news-score-season") as Button
+    if not await capture_folio("04-clipping.png",node("news-masthead")):return false
+    if not check(article!=null and score.Description==article.text.trim_suffix("  →") and table!=null and
+        season.CompetitionName in table.text and "2026" in table.text and
+        table.get_meta("season","")==season.Id.replace("-",""),"Wrong clipping, score or competition"):return false
+    if not await click("news-record-"+key,true):return false
+    if not check(node("archive-open-document").get_meta("history_id","")==event,"Clipping did not return to the original score"):return false
+    if not await click("archive-open-news-desk",true) or not await click("news-score-season",true):return false
+    var old:=node("table-season") as OptionButton
+    if not check(old!=null and old.is_visible_in_tree() and str(old.get_item_metadata(old.selected))==season.Id,
+        "Old score opened a different league or season"):return false
+    if not await capture_folio("05-table.png",node("season-generic-return-week")):return false
+    if not await click("season-generic-return-week",true):return false
     print("GODOT LOCAL PAPER PASS ",desk.English," ",first.Club," ",event)
     return true
