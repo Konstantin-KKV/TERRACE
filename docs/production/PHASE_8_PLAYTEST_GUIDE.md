@@ -1544,3 +1544,7 @@ In a fresh campaign follow the depot case and advance seven days. Check the firs
 ### Rival columns
 
 In Relationships open a dossier after a close local match with paid attendance or a signed exchange. Host an open meeting. Compare the score and actual authors with the minutes after three days. Try a separate edition or mediation on another playthrough.
+
+### Cup register
+
+As the visiting group, check a programme date already reserved for the joint cup. Compare moving the date against keeping the conflict. After a documented short side, read the host dossier. Try an eligible volunteer shift and then a new open meeting before day 14, or let 28 days pass. Check new tournament registration and the original minutes.
