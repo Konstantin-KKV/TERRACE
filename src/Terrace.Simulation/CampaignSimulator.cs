@@ -406,6 +406,7 @@ public sealed partial class CampaignSimulator
             // Consumes identifiers only when an inter-organization obligation falls due.
             SettleDueObligations(date);
             SettleDueHeadquarters(date);
+            CloseFoodCalls(date);
             ResolveCommunityEvents(date);
             DeliverEditions(date);
             if(CirculationEnabled && date is {Month:7,Day:1}) CirculateLetters(date);

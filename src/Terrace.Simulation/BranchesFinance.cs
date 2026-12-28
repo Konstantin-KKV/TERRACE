@@ -29,7 +29,7 @@ public static class BranchPolicy
     public const int SupervisedRemittancePercent = 50;
     public const int SelfGoverningRemittancePercent = 20;
     public const decimal MaximumAllocation = 1000m;
-    public const decimal FundraiserPerMember = 15m;
+    public const decimal FundraiserPerMember = FoodCall.Gift;
     public const int FundraiserCooldownDays = 28;
     public const int ReviewCooldownDays = 28;
     public const int RequestCooldownDays = 7;
@@ -542,6 +542,8 @@ public sealed partial class CampaignSimulator
         if (purposeId!=DepotPantry.Appeal && BranchPolicy.FindPurpose(purposeId) is null)
             return $"There is no budget purpose '{purposeId}'.";
         if (!IsPlayerControlled(organizationId)) return OnlySelected;
+        if (_world.FoodCalls.FindLast(c=>c.Owner==organizationId) is { Answer:null })
+            return "A food drive is collecting pledges until tomorrow.";
         if (VotingMembers(organization).Count == 0) return $"{organization.Name} has no members to give.";
         var last = _world.RestrictedFunds.Where(fund => fund.HolderId == organizationId && fund.Source == FundSource.Fundraising)
             .SelectMany(fund => fund.Movements).Where(movement => movement.Kind == FundMovementKind.Credit)
@@ -560,7 +562,12 @@ public sealed partial class CampaignSimulator
     {
         if (FundraiserUnavailableReason(organizationId, purposeId) is { } reason) throw new InvalidOperationException(reason);
         var organization = GetOrganization(organizationId);
-        var amount = FundraiserAmount(organization);
+        return CreditDonations(organization,purposeId,FundraiserAmount(organization));
+    }
+
+    private RestrictedFund CreditDonations(Organization organization,string purposeId,decimal amount)
+    {
+        var organizationId=organization.Id;
         var label = BranchPolicy.PurposeLabel(purposeId);
         var fund = _world.RestrictedFunds.FirstOrDefault(item => item.IsOpen && item.HolderId == organizationId && item.Source == FundSource.Fundraising
             && item.PurposeId == purposeId);

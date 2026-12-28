@@ -287,7 +287,8 @@ public sealed partial class JsonCampaignStore
     internal const int HallInvitationVersion = 256;
     internal const int KitReportVersion = 257;
     internal const int CourtPurposeVersion = 258;
-    public const int CurrentFormatVersion = CourtPurposeVersion;
+    internal const int FoodCallVersion = 259;
+    public const int CurrentFormatVersion = FoodCallVersion;
 
     private static bool UsesTypefaces(WorldState world) => world.StandDesigns.Any(d =>
         d.Revisions.Any(r => r.Layers.Any(l => l.Typeface != StandTypeface.Campaign)));
@@ -304,6 +305,7 @@ public sealed partial class JsonCampaignStore
     // old saves use the lowest compatible schema until new evidence is recorded.
     private static int RequiredFormat(WorldState world)
     {
+        if (world.FoodCalls.Count>0) return FoodCallVersion;
         if (world.Career?.Charity?.Auctions.Exists(a => a.Purpose != CourtPurpose.AnyClass) == true) return CourtPurposeVersion;
         if (world.Career?.KitReports != null) return KitReportVersion;
         if (world.Career?.Sport?.Exists(s => s?.Meet != null) == true) return HallInvitationVersion;
@@ -611,6 +613,7 @@ public sealed partial class JsonCampaignStore
             InternationalPrograms = world.InternationalPrograms.Select(ToInternationalSnapshot).ToList(),
             StandBreaks = world.StandBreaks.Count==0 ? null : world.StandBreaks,
             StandDebates = world.StandDebates.Count==0 ? null : world.StandDebates,
+            FoodCalls = world.FoodCalls.Count==0 ? null : world.FoodCalls,
             Pantry = world.Pantry,
             PrintLessons = world.PrintLessons.Count == 0 ? null : world.PrintLessons,
             PrintStay = world.PrintStay,
@@ -1165,6 +1168,7 @@ public sealed partial class JsonCampaignStore
         ValidateOpening(world,snapshot.FormatVersion);
         ReadSeasonNotes(world,snapshot.FormatVersion,snapshot.SeasonNotes);
         ValidateFoodAppeals(world,snapshot.FormatVersion);
+        LoadFoodCalls(snapshot,world);
         ValidateHomeExchanges(world,snapshot.FormatVersion);
         ValidateStepFree(world,snapshot.FormatVersion);
         ValidateDisplayRevisions(world,snapshot.FormatVersion);
@@ -2031,6 +2035,8 @@ public sealed partial class JsonCampaignStore
         public List<PrintLesson>? PrintLessons { get; init; }
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         public List<GuestShow>? GuestShows { get; init; }
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public List<FoodCall>? FoodCalls { get; init; }
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         public DepotPantry? Pantry { get; init; }
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]

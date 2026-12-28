@@ -17,6 +17,10 @@ public partial class MainScene
     private Button _otherCommunityDate = null!;
     private Button _communityPantry = null!;
     private Label _communityQuote = null!;
+    private VBoxContainer _foodCallDesk;
+    private Control _driveFields, _driveBookings;
+    private Button _driveReturn;
+    private EventId? _driveRecord;
     private ItemList _communityArchive = null!;
     private Button _communityArtifact = null!;
     private CommunityEventId? _communityEventSelection;
@@ -53,6 +57,7 @@ public partial class MainScene
         _eventTitle = InnerMast(notice, "event-poster", "world_ground_gate",
             BiographyText("Supporters' programme", "Программа объединения"), "", 116);
         _eventDate = BoldLabel(notice, "", 19, Burgundy);
+        _eventDate.Name="programme-event-date";
         _eventPlace = OverviewLabel(notice, "", 18, Ink);
         _communityConflict = OverviewLabel(notice, "", 18, Burgundy);
         _communityConflict.Name = "community-date-note";
@@ -68,11 +73,14 @@ public partial class MainScene
             else ShowCommunityPreview();
         });
         _otherCommunityDate.Name = "community-other-date";
+        _foodCallDesk=new VBoxContainer { Name="food-call-desk" };
+        notice.AddChild(_foodCallDesk);
         var counter = DocumentSurface(layout, "receipt", Sheet, 1.35f, 16, 11);
         var controls = new HFlowContainer();
         controls.AddThemeConstantOverride("h_separation", 13);
         controls.AddThemeConstantOverride("v_separation", 7);
         counter.AddChild(controls);
+        _driveFields=controls;
         _communityKind = CultureEnum<CommunityEventKind>(controls, CommunityUi("event"), CommunityEventName);
         _communityScale = CultureEnum<CommunityEventScale>(controls, CommunityUi("scale"),
             scale => CommunityUi(scale == CommunityEventScale.Local ? "local" : "open"));
@@ -86,6 +94,14 @@ public partial class MainScene
         _communityQuote.Name="community-forecast";
         var bookings=new HFlowContainer();
         counter.AddChild(bookings);
+        _driveBookings=bookings;
+        _driveReturn=SeasonLink(counter,BiographyText("Plan another event","К планированию"),"drive-planner",()=>
+        {
+            _driveRecord=null;
+            ShowCommunityPreview();
+            FocusIntakeTarget(_communityKind);
+        });
+        _driveReturn.Visible=false;
         _scheduleCommunity = AddButton(bookings, CommunityUi("schedule"), ScheduleCommunity);
         AddTeamSearch(counter,bookings);
         _scheduleCommunity.SizeFlagsHorizontal = SizeFlags.ShrinkBegin;
@@ -96,6 +112,7 @@ public partial class MainScene
         });
         _communityPantry.Name = "community-pantry";
         _communityPantry.Visible = false;
+        _communityDays.Name = "community-programme-days";
         _communityScale.Name = "community-programme-scale";
         _communityKind.Name = "community-programme-kind";
         _communityFunding.Name = "community-programme-payment";
@@ -239,6 +256,8 @@ public partial class MainScene
                 "\nВ том числе от совместных чтений при явке обоих · ")+preview.StoriesFromInterviews;
         var owner=GetSelectedOrganization().Id;
         var reason = funding.UnavailableReason;
+        _driveReturn.Visible=false;
+        _driveFields.Visible=_driveBookings.Visible=true;
         _otherCommunityDate.Visible = false;
         if (reason != null)
         {
@@ -266,11 +285,27 @@ public partial class MainScene
                     _ => ProjectProblem(reason)
                 };
         }
+        if (preview.Template.Kind==CommunityEventKind.Charity && _simulator.IsPlayerControlled(owner))
+        {
+            ShowFoodCall(owner,preview.Date);
+            if (_world.FoodCalls.FindLast(c=>c.Owner==owner) is {} receipt && receipt.Record==_driveRecord)
+            {
+                ShowDriveReceipt(receipt);
+                return;
+            }
+            if (_world.FoodCalls.FindLast(c=>c.Owner==owner) is { Answer:null })
+            {
+                reason=BiographyText("Pledges close tomorrow. No payment today.","Завтра сверка взносов. Сегодня платить не нужно.");
+                _otherCommunityDate.Visible=false;
+            }
+        }
+        else _foodCallDesk.Visible=false;
         _communityConflict.Text = reason ?? "";
         _communityConflict.Visible = reason != null;
         SetAvailability(_scheduleCommunity,reason);
         ResetTeamQuote();
-        _teamSearch.Visible=_simulator.IsPlayerControlled(owner);
+        _teamSearch.Visible=_simulator.IsPlayerControlled(owner) && !(preview.Template.Kind==CommunityEventKind.Charity &&
+            _world.FoodCalls.FindLast(c=>c.Owner==owner) is {Answer:null});
         _communityPantry.Visible=false;
         if (preview.Template.Kind==CommunityEventKind.Charity && _simulator.IsPlayerControlled(owner))
         {

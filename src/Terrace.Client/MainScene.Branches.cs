@@ -626,7 +626,9 @@ public partial class MainScene
                     $"Участники внесли деньги. Баланс фонда «{LedgerPurpose(fund.PurposeId)}» — {Money(fund.Balance)}. Взносы можно потратить только на указанную цель.");
             }));
             collect.Name="budget-collect-"+purposeId;
-            SetAvailability(collect, _russian && fundraiser.UnavailableReason == CampaignSimulator.FundCovered
+            SetAvailability(collect, _russian && _world.FoodCalls.FindLast(c=>c.Owner==GetSelectedOrganization().Id) is {Answer:null}
+                ? "До завтрашней сверки взносов новый сбор закрыт."
+                : _russian && fundraiser.UnavailableReason == CampaignSimulator.FundCovered
                 ? "В фонде уже есть деньги на год работы или на самый дорогой проект. Сначала используйте собранные средства."
                 : fundraiser.UnavailableReason);
         }

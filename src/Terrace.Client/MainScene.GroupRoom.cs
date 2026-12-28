@@ -306,6 +306,17 @@ public partial class MainScene
         actions.AddThemeConstantOverride("v_separation", 6);
         place.AddChild(actions);
 
+        if (_simulator.IsPlayerControlled(organization.Id) && _world.FoodCalls.FindLast(c=>c.Owner==organization.Id) is {} drive &&
+            _world.CurrentDate.DayNumber-drive.Drive.DayNumber<=7)
+            AddButton(actions,BiographyText("Food drive · ","Сбор продуктов · ")+MatchDate(drive.Drive),() =>
+            {
+                ShowWorkspace(Workspace.Culture);
+                ReadPaper(_workshopBook,"programme");
+                _driveRecord=drive.Record;
+                SetDraftField(_communityKind,CommunityEventKind.Charity.ToString());
+                ShowCommunityPreview();
+                if (_foodCallDesk.FindChild("drive-report",true,false) is Button report) FocusIntakeTarget(report);
+            }).Name="hq-food-call";
         if (organization.LeaderId is { } leader && organization.Members.ContainsKey(leader))
         {
             var steward = AddButton(actions, RoomText("desk.steward", CharacterName(leader)), () => OpenStewardProfile(leader));

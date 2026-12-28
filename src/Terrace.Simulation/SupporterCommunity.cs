@@ -74,6 +74,8 @@ public sealed partial class CampaignSimulator
         if (!Enum.IsDefined(scale)) throw new ArgumentOutOfRangeException(nameof(scale));
         var (leadDays, _, cost) = CommunityTerms(template, scale, organization.Id, date);
         var reason = CommunityScheduleReason(organization, kind, date, leadDays);
+        if (kind==CommunityEventKind.Charity && _world.FoodCalls.FindLast(c=>c.Owner==organizationId) is { Answer:null })
+            reason="Close the food drive pledge first.";
         var funding = new List<CommunityFundingOption>
         {
             new(null, "Ordinary cash", reason ?? (cost > organization.Cash ? $"This event needs {cost:0.00} units of ordinary cash." : null))
