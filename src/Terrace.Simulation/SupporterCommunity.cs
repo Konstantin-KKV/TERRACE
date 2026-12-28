@@ -79,8 +79,10 @@ public sealed partial class CampaignSimulator
             new(null, "Ordinary cash", reason ?? (cost > organization.Cash ? $"This event needs {cost:0.00} units of ordinary cash." : null))
         };
         funding.AddRange(_world.RestrictedFunds.Where(fund => fund.HolderId == organization.Id && fund.IsOpen
-                && fund.PurposeId == CommunityEventCatalog.FundingPurpose)
-            .Select(fund => new CommunityFundingOption(fund.Id, $"Restricted community fund ({fund.Balance:0.00} units)",
+                && (fund.PurposeId == CommunityEventCatalog.FundingPurpose ||
+                    kind==CommunityEventKind.Charity && fund.Source==FundSource.Fundraising && fund.PurposeId==DepotPantry.Appeal))
+            .Select(fund => new CommunityFundingOption(fund.Id, fund.PurposeId==DepotPantry.Appeal
+                    ? $"Food drives only ({fund.Balance:0.00} units)" : $"Restricted community fund ({fund.Balance:0.00} units)",
                 reason ?? (fund.Balance < cost ? $"This event needs {cost:0.00} units in the fund." : null))));
         return CommunityPreviewFor(organization, template, scale, date, funding);
     }
@@ -239,7 +241,8 @@ public sealed partial class CampaignSimulator
             var paid = fund with
             {
                 Movements = fund.Movements.Append(new FundMovement(_world.CurrentDate, FundMovementKind.PurposeSpend,
-                    preview.Cost, preview.Template.Name, transactionId, record.Id)).ToList()
+                    preview.Cost, preview.Template.Name, transactionId, record.Id)
+                    { FundingPurposeId=fund.PurposeId==DepotPantry.Appeal ? DepotPantry.Appeal : null }).ToList()
             };
             ReplaceFund(fund, paid.Balance == 0 ? paid with { ClosedOn = _world.CurrentDate } : paid);
         }

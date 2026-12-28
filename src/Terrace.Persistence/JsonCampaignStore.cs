@@ -271,7 +271,8 @@ public sealed partial class JsonCampaignStore
     internal const int EventTeamVersion = 240;
     internal const int OpeningVersion = 241;
     internal const int SeasonNoteVersion = 242;
-    public const int CurrentFormatVersion = SeasonNoteVersion;
+    internal const int FoodAppealVersion = 243;
+    public const int CurrentFormatVersion = FoodAppealVersion;
 
     private static bool UsesTypefaces(WorldState world) => world.StandDesigns.Any(d =>
         d.Revisions.Any(r => r.Layers.Any(l => l.Typeface != StandTypeface.Campaign)));
@@ -288,6 +289,7 @@ public sealed partial class JsonCampaignStore
     // old saves use the lowest compatible schema until new evidence is recorded.
     private static int RequiredFormat(WorldState world)
     {
+        if (world.RestrictedFunds.Any(f=>f.PurposeId==DepotPantry.Appeal)) return FoodAppealVersion;
         if (world.SeasonNotes.Count>0) return SeasonNoteVersion;
         if (world.Opening!=null) return OpeningVersion;
         if (world.CommunityEvents.Exists(e=>e.Team!=null)) return EventTeamVersion;
@@ -1129,6 +1131,7 @@ public sealed partial class JsonCampaignStore
         ValidateWharfPlan(world,snapshot.FormatVersion);
         ValidateOpening(world,snapshot.FormatVersion);
         ReadSeasonNotes(world,snapshot.FormatVersion,snapshot.SeasonNotes);
+        ValidateFoodAppeals(world,snapshot.FormatVersion);
         ValidateHomeExchanges(world,snapshot.FormatVersion);
         ValidateStepFree(world,snapshot.FormatVersion);
         ValidateDisplayRevisions(world,snapshot.FormatVersion);
@@ -1314,6 +1317,9 @@ public sealed partial class JsonCampaignStore
             Redesignations = (fund.Redesignations ?? new()).Select(r => new FundRedesignation(r.On, r.FromPurposeId, r.ToPurposeId, new EventId(r.HistoryId))).ToList(),
             ClosedOn = fund.ClosedOn
         };
+        if (restored.Source==FundSource.Fundraising &&
+            (restored.Redesignations.Count!=0 || movements.Any(m=>m.Kind==FundMovementKind.Credit && m.FundingPurposeId!=restored.PurposeId)))
+            throw new InvalidDataException("A member donation cannot be redesignated.");
         if (restored.Balance < 0 || (restored.ClosedOn is not null && restored.Balance != 0))
             throw new InvalidDataException($"Restricted fund {fund.Id} has a negative balance, or is closed with money left in it.");
         return restored;

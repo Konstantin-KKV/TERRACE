@@ -676,6 +676,7 @@ public partial class MainScene
         BranchPolicy.AwayTravel => LedgerUi("purpose-travel"),
         BranchPolicy.LocalBanner => LedgerUi("purpose-banner"),
         CommunityEventCatalog.FundingPurpose => LedgerUi("purpose-community"),
+        DepotPantry.Appeal => BiographyText("Food drives only","только на продукты"),
         _ => BranchPolicy.PurposeLabel(purposeId)
     };
 

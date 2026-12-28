@@ -94,6 +94,7 @@ public partial class MainScene
         _communityPantry.Name = "community-pantry";
         _communityPantry.Visible = false;
         _communityKind.Name = "community-programme-kind";
+        _communityFunding.Name = "community-programme-payment";
         _scheduleCommunity.Name = "community-reserve";
         PrimaryStyle(_scheduleCommunity);
         _communityArchive = NewList(100);
@@ -180,7 +181,7 @@ public partial class MainScene
         var selection = DraftField(_communityFunding);
         Fill(_communityFunding, preview.Funding.Select(option => (
             option.FundId is null ? CommunityUi("ordinary-cash") : BiographyText(option.Label,
-                "Целевой фонд · "+Money(_world.RestrictedFunds.Single(f=>f.Id==option.FundId).Balance)),
+                CommunityAccountLabel(option.FundId.Value)),
             option.FundId?.Value.ToString() ?? string.Empty)), selection);
         EnsureDraftSelection(_communityFunding);
         var paidFrom = DraftField(_communityFunding);
@@ -277,6 +278,12 @@ public partial class MainScene
                 _communityPantry.Visible=true;
             }
         }
+    }
+
+    private string CommunityAccountLabel(RestrictedFundId id)
+    {
+        var fund=_world.RestrictedFunds.Single(f=>f.Id==id);
+        return (fund.PurposeId==DepotPantry.Appeal ? "Только продукты · " : "Целевой фонд · ")+Money(fund.Balance);
     }
 
     private void ScheduleCommunity() => RunCultureAction(() =>

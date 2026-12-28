@@ -5,6 +5,10 @@ namespace Terrace.Core;
 public sealed record DepotPantry(EconomicCrisisId Crisis, OrganizationId Organizer, RestrictedFundId Fund,
     DateOnly Ordered, DateOnly Monday, Guid Payment, EventId Order, EventId? Delivery=null)
 {
+    // A donor can restrict a new gift to the food drive. This never narrows
+    // older general community gifts or changes a branch appropriation.
+    public const string Appeal = "food-drive-only", AppealName = "food drives only";
+    public const string AppealSource = "Members' donations for "+AppealName;
     public const string Purpose = "community-events", Account = "Depot food delivery", Pantry = "Kalinovka community pantry";
     public const string Booked = "DepotFoodOrder", Delivered = "DepotFoodDelivered";
     public const decimal Cost = 30m;

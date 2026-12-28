@@ -86,7 +86,10 @@ public static class BranchPolicy
         siteId==MillhavenLetter.Site ? ReadingRoom : PilotSites.FirstOrDefault(site => site.Id == siteId);
     public static BudgetPurpose? FindPurpose(string purposeId) => Purposes.FirstOrDefault(purpose => purpose.Id == purposeId);
     public static BudgetExpense? FindExpense(string expenseId) => Expenses.FirstOrDefault(expense => expense.Id == expenseId);
-    public static string PurposeLabel(string purposeId) => FindPurpose(purposeId)?.Label ?? purposeId;
+    public static readonly BudgetPurpose FoodDrive = new(DepotPantry.Appeal, DepotPantry.AppealName,
+        "Donors cover the food drive. This gift cannot be reassigned to another programme.");
+    public static string PurposeLabel(string purposeId) => purposeId==FoodDrive.Id
+        ? FoodDrive.Label : FindPurpose(purposeId)?.Label ?? purposeId;
 
     public static int RemittancePercent(BranchAutonomy autonomy) =>
         autonomy == BranchAutonomy.Supervised ? SupervisedRemittancePercent : SelfGoverningRemittancePercent;
@@ -521,7 +524,9 @@ public sealed partial class CampaignSimulator
         var gifts = _world.RestrictedFunds.Where(f => f.HolderId == owner && f.PurposeId == purpose
             && f.Source == FundSource.Fundraising).ToList();
         if (gifts.Count == 0) return false;
-        var largest = purpose == CommunityEventCatalog.FundingPurpose
+        var largest = purpose==DepotPantry.Appeal
+            ? CommunityTerms(CommunityEventCatalog.Find(CommunityEventKind.Charity),CommunityEventScale.Open).Cost
+            : purpose == CommunityEventCatalog.FundingPurpose
             ? CommunityEventCatalog.Events.Max(t => CommunityTerms(t, CommunityEventScale.Open).Cost)
             : BranchPolicy.Expenses.Where(e => e.PurposeId == purpose).Max(e => e.Cost);
         var since = _world.CurrentDate.AddYears(-1);
@@ -534,7 +539,8 @@ public sealed partial class CampaignSimulator
     public string? FundraiserUnavailableReason(OrganizationId organizationId, string purposeId)
     {
         var organization = GetOrganization(organizationId);
-        if (BranchPolicy.FindPurpose(purposeId) is null) return $"There is no budget purpose '{purposeId}'.";
+        if (purposeId!=DepotPantry.Appeal && BranchPolicy.FindPurpose(purposeId) is null)
+            return $"There is no budget purpose '{purposeId}'.";
         if (!IsPlayerControlled(organizationId)) return OnlySelected;
         if (VotingMembers(organization).Count == 0) return $"{organization.Name} has no members to give.";
         var last = _world.RestrictedFunds.Where(fund => fund.HolderId == organizationId && fund.Source == FundSource.Fundraising)
@@ -1217,7 +1223,7 @@ public sealed partial class CampaignSimulator
                 paid is null ? null : $"Paid {paid.PaidOn:yyyy-MM-dd} from {(paid.Source == PaymentSource.OrdinaryCash ? "ordinary cash" : paid.OffPurpose ? "a restricted fund, off purpose" : "a restricted fund")}.",
                 options);
         }).ToList();
-        var fundraisers = BranchPolicy.Purposes.Select(purpose => new FundraiserOptionView(purpose.Id, $"Collect donations for {purpose.Label}",
+        var fundraisers = BranchPolicy.Purposes.Append(BranchPolicy.FoodDrive).Select(purpose => new FundraiserOptionView(purpose.Id, $"Collect donations for {purpose.Label}",
             FundraiserAmount(organization), FundraiserUnavailableReason(organizationId, purpose.Id))).ToList();
 
         var report = _world.Transactions.Where(item => item.Source == key || item.Destination == key)
