@@ -1204,3 +1204,7 @@ Open World → Exchange → Two Coasts on October 8. Inspect the latest group re
 ### Follow the September evening
 
 Load September 24 with the fanzine and home plan in seed 99. In World → Chronicle check both countries. Book the evening for 35, advance seven days, save and reload. Open the dated local receipts. In 2051 jump back one cabinet, forward to the successor and back to the opening issue. Its association source must still be the original hearing's ruling.
+
+### Compare the paid and missed crossing
+
+With the October 10 save open World → Exchange → Two Coasts. Check the credited pair and dated letter count. Use correspondence to inspect the failed trip. Choose two separate copies. Save, advance a week and reload. The two desks should be friends, the earlier issue still records one reading, and no visit was added. Compare with the honoured paid train.

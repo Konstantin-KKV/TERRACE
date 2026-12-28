@@ -1245,3 +1245,7 @@ The registers have 169 implemented (104 scoped passes and 65 to recheck), 558 pa
 ## Through b525f4d7
 
 569 implemented (549 scoped passes and 20 to recheck), 220 partial and one blocked. P8-681 remains open for region-specific propagation outside the pilot. Next trace actual correspondence and contrasting reactions to deteriorating cross-border terms.
+
+## Through 438c0f3a
+
+573 implemented (553 scoped passes and 20 to recheck), 216 partial and one blocked. Next correct the prominence of unavailable travel offers and dated permit notices. Export 3298ef70 passed two Intel save and reload checks.

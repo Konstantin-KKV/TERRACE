@@ -1059,3 +1059,5 @@ V355 · 664–666, 668. Distinguish an open question, an adopted decision and a 
 V356 · 679. Reconcile all applicable effects of the same campaign through three distinct effective dates and the old payment sources.
 
 V357 · 682–690. Keep subsequent rulings separate from the original edition. Trace successful local activity to the next national survey. 681 still requires other starts.
+
+V358 · 692, 698–700. A lawful local reply after a missed visit requires the prior editors, mutual trust and new payments. A paid crossing and a declined reply are controls.

@@ -450,3 +450,4 @@ This history records exact implementation revisions in subsequent evidence commi
 | 244c40c2 | [Gate discussion](../qa/PHASE_8_GATE_DISCUSSION.md) | 425 + 43 tests, 12 native RU/EN |
 | 4c795b4c | [Three policy dates](../qa/PHASE_8_POLICY_PROPAGATION.md) | 425 + 44 tests, eight native trails |
 | b525f4d7 | [Cabinets and local receipts](../qa/PHASE_8_CIVIC_PERIOD.md) | 425 + 28 tests, four native runs through 2051 |
+| 438c0f3a | [Coastal reply](../qa/PHASE_8_COAST_REPLY.md) | 425 + 35 tests, six native routes |
