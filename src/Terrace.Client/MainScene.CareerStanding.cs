@@ -369,12 +369,9 @@ public partial class MainScene
             case CareerAim.LocalSport:
                 return InterestNote(c,aim);
             case CareerAim.Grounds:
-                var grounds = _world.PassportStamps.Where(s => s.CharacterId == person && s.Date >= c.StartedOn)
-                    .Select(s => (s.City,s.Ground)).Distinct().ToHashSet();
-                var next = _simulator.UpcomingPersonalFixtures().Select(_world.VenueOf)
-                    .FirstOrDefault(v => !grounds.Contains((v.City,v.Ground)));
-                return BiographyText($"Grounds visited · {grounds.Count}",$"Посещено стадионов · {grounds.Count}")
-                    + (string.IsNullOrEmpty(next.Ground) ? "" : BiographyText($" · Next chance at {next.Ground}",$" · Впереди {next.Ground}"));
+                var count=_simulator.IndividualPassport(person).Grounds.Count;
+                return BiographyText($"Grounds visited · {count}. Track new stamps and available tickets in your passport.",
+                    $"Посещено стадионов · {count}. Новые штампы и доступные билеты ищите в паспорте.");
             case CareerAim.Artwork:
                 var banners = _world.Banners.Where(b => b.CreatorId == person && b.CreatedOn >= c.StartedOn).ToArray();
                 var raised = banners.Sum(b => b.Appearances.Count);

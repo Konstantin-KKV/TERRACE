@@ -114,6 +114,8 @@ public partial class MainScene
             FieldLine(holder, BiographyText("Cities", "Города"), string.Join(", ", passport.Cities.Select(AtlasCityLabel)));
         if (passport.Countries.Count > 0)
             FieldLine(holder, BiographyText("Countries", "Страны"), string.Join(", ", passport.Countries.Select(PassportCountry)));
+        if(career.Aims?.LastOrDefault()?.Aim==CareerAim.Grounds && _simulator.PersonalGroundCircuit() is {} circuit)
+            GroundNotebook(holder,circuit);
         OriginCard(holder,career);
         var toCome = career.Trips.Count(trip => trip.Result is null);
         if (toCome > 0)
@@ -133,20 +135,7 @@ public partial class MainScene
             {
                 var preview = StandSectionProof.GroundPhoto(StandSectionProof.ForFixture(_world.GroundIdOf(upcoming)?.Value));
                 PhotoLink(stamps, "passport-next-fixture", preview, BiographyText("Next fixture", "Ближайший матч"),
-                    MatchDate(upcoming.Date) + "   /   " + FixtureLabel(upcoming), () =>
-                    {
-                        if (_readingKey == "travel-book") CloseReading();
-                        _personalFixture = upcoming.Id;
-                        RefreshPersonalCareer();
-                        if (_careerMode.FindChild("career-fixture-page", true, false) is Control page)
-                        {
-                            page.FocusMode = FocusModeEnum.All;
-                            Callable.From(() =>
-                            {
-                                if (IsInstanceValid(page) && page.IsVisibleInTree()) FocusIntakeTarget(page);
-                            }).CallDeferred();
-                        }
-                    });
+                    MatchDate(upcoming.Date) + "   /   " + FixtureLabel(upcoming), () => OpenGroundTicket(upcoming.Id));
             }
             var leaves = new HBoxContainer { Name = "passport-blank-positions", MouseFilter = MouseFilterEnum.Ignore };
             stamps.AddChild(leaves);

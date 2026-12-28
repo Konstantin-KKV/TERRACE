@@ -16,6 +16,8 @@ public sealed record PassportEntry(
     int Party)
 {
     public string? Country { get; init; }
+    public VenueId? GroundId { get; init; }
+    public GroundKey Site=>GroundKey.Of(GroundId,City,Ground);
 }
 
 /// <summary>
@@ -110,14 +112,15 @@ public sealed partial class CampaignSimulator
                 var party = parties.GetValueOrDefault(match.Key, 1);
                 return new PassportEntry(stamp.FixtureId, stamp.Date, fixture is null ? "an unrecorded match" : FixtureLabel(fixture),
                     fixture?.Result is { } score ? $"{score.HomeGoals}-{score.AwayGoals}" : null, stamp.Venue, stamp.Ground, stamp.City,
-                    stamp.OrganizationId, stamp.OrganizationId is { } group ? OrganizationNameOf(group) : "Independent", party) { Country = stamp.Country };
+                    stamp.OrganizationId, stamp.OrganizationId is { } group ? OrganizationNameOf(group) : "Independent", party)
+                    { Country = stamp.Country, GroundId=fixture==null ? null : _world.GroundIdOf(fixture) };
             })
             .OrderBy(entry => entry.Date)
             .ThenBy(entry => entry.FixtureId.Value)
             .ToList();
         var away = entries.Where(entry => entry.Venue == MatchdayVenue.Away).ToList();
         return new PassportView(holder, entries.Count, entries.Count - away.Count, away.Count,
-            entries.Select(entry => entry.Ground).Distinct(StringComparer.Ordinal).ToList(),
+            entries.DistinctBy(entry=>entry.Site).Select(entry => entry.Ground).ToList(),
             entries.Select(entry => entry.City).Distinct(StringComparer.Ordinal).ToList(),
             entries.Count > 0 ? entries[0].Date : null, away.Count > 0 ? away[0].Date : null, entries)
         {

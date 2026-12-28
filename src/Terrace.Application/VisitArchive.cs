@@ -22,12 +22,12 @@ public sealed class VisitArchive
             foreach (var game in season.FixtureIds)
                 if (wanted.Contains(game)) byGame.TryAdd(game, season);
 
-        var visits = new Dictionary<(string City, string Ground), (int Count, DateOnly Date)>();
+        var visits = new Dictionary<GroundKey, (int Count, DateOnly Date)>();
         var pages = new List<Leaf>(dates.Length);
         foreach (var ticket in dates)
         {
             var id = ticket.FixtureId;
-            var at = (ticket.City,ticket.Ground);
+            var at = ticket.Site;
             var (previous, date) = visits.GetValueOrDefault(at,(0,ticket.Date));
             visits[at] = (previous+1,date);
             var season = byGame.GetValueOrDefault(id);

@@ -520,7 +520,7 @@ public partial class MainScene
                 "Каждый новый стадион даёт наклейку. По ней можно вернуться к первому посещению."), 19, Ink);
             return;
         }
-        var grounds = entries.Select((entry, slot) => (entry, slot)).GroupBy(pair => (pair.entry.City, pair.entry.Ground))
+        var grounds = entries.Select((entry, slot) => (entry, slot)).GroupBy(pair => pair.entry.Site)
             .Select(set => set.Last()).OrderByDescending(pair => pair.entry.Date).ToArray();
         BoldLabel(parent, BiographyText($"First visits   /   {grounds.Length}", $"Первые посещения   /   {grounds.Length}"), 18, Burgundy);
         var line = new HFlowContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
