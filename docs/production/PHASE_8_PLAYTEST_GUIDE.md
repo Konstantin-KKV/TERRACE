@@ -1640,3 +1640,7 @@ Workshop → Tier board. Give a food drive a different grade from its result. Sw
 ### A lesson after returning
 
 Teach from a work sample as a veteran. Return and share a shift with the learner. The following day open My path → Groups and select the shift. Follow the earlier lesson and review the work for two hours. Compare a solo shift and reload to check the review cannot be taken twice.
+
+### A council order
+
+Assign two volunteers to an evening of stories. Open Council → Minutes, choose the date, follow the request to the workshop and vote. Reopen after the event. The delivery link goes to the event report. The paid receipt points back to the original decision. Compare with a rejected larger order.

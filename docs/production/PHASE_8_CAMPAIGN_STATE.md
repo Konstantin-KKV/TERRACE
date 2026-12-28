@@ -1681,3 +1681,7 @@ V422 · 663 implemented (646 scoped passes, 17 to recheck), 126 partial and one 
 ## Through b05d7c39
 
 715 implemented (705 scoped passes and 10 to recheck), 74 partial and one blocked. Next inspect funded council commitments, payment records and delivery.
+
+## Through c0b349d1
+
+715 implemented (706 scoped passes and 9 to recheck), 74 partial and one blocked. Next inspect room affordability on completion day and follow the relevant ledger records.
