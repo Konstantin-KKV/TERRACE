@@ -33,6 +33,7 @@ public partial class MainScene
     private OptionButton _elementAccent = null!;
     private OptionButton _elementShape = null!;
     private LineEdit _elementLetters = null!;
+    private Label _letteringLimit = null!;
     private SpinBox _elementRow = null!;
     private SpinBox _elementColumn = null!;
     private SpinBox _elementWidth = null!;
@@ -569,6 +570,24 @@ public partial class MainScene
         _elementLetters.CustomMinimumSize = new Vector2(182, 44);
         _elementLetters.SizeFlagsHorizontal = SizeFlags.ExpandFill;
         BuildLetterFaces(element);
+        var limit=_letteringLimit=OverviewLabel(detail,"",18,TerraceDesign.Focus);
+        limit.Name="design-text-limit";
+        limit.Hide();
+        var lettering=_elementLetters;
+        void ShowLimit(bool rejected)
+        {
+            limit.Visible=lettering.Visible && (rejected || lettering.Text.Length>StandDesignGeometry.MaximumTextLength);
+            if (!limit.Visible) return;
+            limit.Text=rejected
+                ? BiographyText("Only 48 characters fit. Check the end of the line.",
+                    "В поле помещается 48 знаков. Проверьте конец строки.")
+                : BiographyText($"Print cells needed · {lettering.Text.Length} of 48. Shorten this line.",
+                    $"Нужно ячеек · {lettering.Text.Length} из 48. Сократите строку.");
+        }
+        ulong? rejectedAt=null;
+        lettering.TextChangeRejected += _ => { rejectedAt=Engine.GetProcessFrames(); ShowLimit(true); };
+        lettering.TextChanged += _ => ShowLimit(rejectedAt==Engine.GetProcessFrames());
+        lettering.VisibilityChanged += () => ShowLimit(false);
         var coordinates = new HFlowContainer();
         coordinates.AddThemeConstantOverride("h_separation", 6);
         var geometry = new FoldableContainer { Name = "design-cut-measures", Folded = true, Title = BiographyText("Exact position and size", "Точное положение и размер") };
@@ -966,6 +985,7 @@ public partial class MainScene
         SetDraftField(_elementAccent, element.SecondaryColour?.ToString() ?? string.Empty);
         SetDraftField(_elementShape, (element.Shape ?? DesignShape.Rectangle).ToString());
         _elementLetters.Text = element.Text ?? string.Empty;
+        _letteringLimit.Hide();
         SetLetterFace(element.Typeface);
         _elementRow.Value = element.Row + 1;
         _elementColumn.Value = element.Column + 1;
@@ -1625,7 +1645,7 @@ public partial class MainScene
             ["problem-material"] = ("{0} cannot use {1}.", "Для слоя «{0}» материал «{1}» недоступен."),
             ["problem-fit"] = ("Keep the layer inside {0} rows and {1} columns.", "Разместите слой в пределах {0} рядов и {1} мест."),
             ["problem-no-text"] = ("Enter the lettering.", "Введите надпись."),
-            ["problem-long-text"] = ("{0} letters for {1} places.", "Букв: {0}, мест в рамке: {1}."),
+            ["problem-long-text"] = ("The text needs {0} cells. The frame holds {1}.", "Надпись занимает {0} ячеек. В рамке {1}."),
             ["problem-other"] = ("{0}", "{0}"),
             ["select-layer-first"] = ("Select a layer", "Выберите слой"),
             ["layers-full"] = ("The sector already has {0} layers.", "У сектора уже {0} слоёв."),

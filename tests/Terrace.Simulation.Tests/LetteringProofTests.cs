@@ -9,6 +9,29 @@ public sealed class LetteringProofTests
     private static readonly DesignElement Line = new(DesignElementKind.Text,1,1,1,3,DesignColour.Orange,DesignMaterial.Cloth)
         { Text = "Я A" };
 
+    [Fact]
+    public void Mixed_scripts_keep_paid_cell_offsets_after_rotation_and_mirroring()
+    {
+        const string text="ЎЇЂћŠǿΩ📷ЖAЪ";
+        Assert.Equal(12,text.Length);
+        foreach (var turn in new[]{0,1,2,3})
+        foreach (var flip in new[]{true,false})
+        {
+            var line=Line with {Row=0,Column=0,Text=text,Width=turn%2==0?4:3,Height=turn%2==0?3:4,
+                Mirrored=flip,QuarterTurns=turn};
+            Assert.Null(StandDesignGeometry.ElementProblem(line,4,4));
+            var printed=(from r in Enumerable.Range(0,line.Height) from c in Enumerable.Range(0,line.Width)
+                select StandDesignGeometry.Letter(line,r,c)!.Value).ToArray();
+            Assert.Equal(text.Order(),printed.Order());
+            Assert.Equal(text,line.Text);
+        }
+        foreach(var broken in new[]{"A\ud83d","\udcf7A","\ud83dB"})
+            Assert.NotNull(StandDesignGeometry.ElementProblem(Line with {Text=broken},4,4));
+        var longLine=Line with {Row=0,Column=0,Width=12,Height=4,Text=new string('Я',46)+"📷"};
+        Assert.Null(StandDesignGeometry.ElementProblem(longLine,4,12));
+        Assert.NotNull(StandDesignGeometry.ElementProblem(longLine with {Text=longLine.Text+"A"},4,12));
+    }
+
     private static LetteringProof Check(params DesignElement[] cuts) =>
         LetteringProof.Inspect(Sector,cuts,color => color == DesignColour.Orange ? 2 : 5,c => c != '無',12);
 

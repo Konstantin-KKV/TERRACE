@@ -105,7 +105,7 @@ public partial class MainScene
             row.AddChild(sample);
             // Reuse cell resolution here as on the stand, including per-character fallback.
             var proof = new RichTextLabel { Name = "design-font-proof-" + style, BbcodeEnabled = false,
-                AutowrapMode = TextServer.AutowrapMode.Off, ScrollActive = false, MouseFilter = MouseFilterEnum.Ignore,
+                AutowrapMode = TextServer.AutowrapMode.Arbitrary, ScrollActive = false, MouseFilter = MouseFilterEnum.Ignore,
                 VerticalAlignment = VerticalAlignment.Center, SizeFlagsHorizontal = SizeFlags.ExpandFill };
             proof.AddThemeFontSizeOverride("normal_font_size",31);
             proof.AddThemeColorOverride("default_color",TerraceDesign.Focus);
@@ -120,6 +120,20 @@ public partial class MainScene
                 proof.AddText(mark.Text);
                 proof.Pop();
             }
+            // Measure the composed sample, including each substituted face.
+            // Short lines keep the large type. Longer lines use both rows.
+            void FitSample()
+            {
+                if (proof.Size.X<=0 || proof.Size.Y<=0) return;
+                for (int size=31;size>=13;size--)
+                {
+                    proof.AddThemeFontSizeOverride("normal_font_size",size);
+                    if (proof.GetContentWidth()<=proof.Size.X && proof.GetContentHeight()<=proof.Size.Y) break;
+                }
+            }
+            proof.Resized+=FitSample;
+            proof.AccessibilityName=LetterFaceName(style);
+            proof.AccessibilityDescription=proof.GetParsedText();
             if (usedFallback)
             {
                 substitute = true;
@@ -129,6 +143,8 @@ public partial class MainScene
         var note = missing ? T("“?” replaces missing characters. Original text kept.", "«?» заменяет недоступные знаки. Исходный текст сохранён.") : "";
         if (substitute)
             note += (missing ? "   " : "") + T("* Some letters use a substitute font.", "* Часть букв набрана запасным шрифтом.");
+        if (text.Length>StandDesignGeometry.MaximumTextLength)
+            note+=T(" Over 48 print cells."," Превышен предел в 48 ячеек.");
         if (note.Length == 0)
             note = T("Choose a face for this layer. Text and print costs stay the same.",
                 "Выберите шрифт этого слоя. Надпись и стоимость печати сохранятся.");

@@ -1391,7 +1391,11 @@ public partial class MainScene
             if (element.Kind == DesignElementKind.Text && !string.IsNullOrEmpty(element.Text))
             {
                 tip += " · " + element.Text;
-                shortName = "“" + (element.Text.Length <= 9 ? element.Text : element.Text[..8] + "…") + "”";
+                // Keep a surrogate pair together in the list even though the
+                // historical print grid reserves two cells for it.
+                var letters=new System.Globalization.StringInfo(element.Text);
+                shortName = "“" + (letters.LengthInTextElements<=9 ? element.Text :
+                    letters.SubstringByTextElements(0,8)+"…") + "”";
             }
             if (element.LayerName is { } name)
             {
@@ -1570,6 +1574,9 @@ public partial class MainScene
                 : WorkshopUi("problem-material", WorkshopKind(element.Kind), WorkshopDesignMaterial(element.Material));
         if (problem.StartsWith("it does not fit", StringComparison.Ordinal)) return WorkshopUi("problem-fit", sector.Rows, sector.Columns);
         if (problem.StartsWith("a text element needs", StringComparison.Ordinal)) return WorkshopUi("problem-no-text");
+        if (problem.StartsWith("its text is longer", StringComparison.Ordinal))
+            return BiographyText($"This layer needs {element.Text.Length} print cells. Limit 48.",
+                $"Для слоя нужно ячеек · {element.Text.Length}. Предел 48.");
         if (problem.StartsWith("its text has", StringComparison.Ordinal))
             return WorkshopUi("problem-long-text", element.Text?.Length ?? 0, element.Width * element.Height);
         return WorkshopUi("problem-other", problem);

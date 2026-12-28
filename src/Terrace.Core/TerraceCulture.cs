@@ -330,6 +330,13 @@ public static class StandDesignGeometry
             return $"it does not fit inside the sector ({rows} rows by {columns} columns).";
         if (element.Text is { Length: > MaximumTextLength })
             return $"its text is longer than {MaximumTextLength} characters.";
+        if (element.Text is {} line)
+            for (int i=0;i<line.Length;i++)
+                if (char.IsSurrogate(line[i]))
+                {
+                    if (!char.IsSurrogatePair(line,i)) return "its text contains a broken character.";
+                    i++;
+                }
         switch (element.Kind)
         {
             case DesignElementKind.Text:
