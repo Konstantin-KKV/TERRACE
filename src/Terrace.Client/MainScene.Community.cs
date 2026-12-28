@@ -39,6 +39,12 @@ public partial class MainScene
     private Label _rankingEvidence = null!;
     private Button _applyTier = null!;
     private string _rankingTarget = string.Empty;
+    private Button _rankingSource;
+    private Label _rankingSummary;
+    private IReadOnlyList<RankingCandidate> _rankingView = Array.Empty<RankingCandidate>();
+    private bool _chosenField;
+    private PlayerRankingKind RankingRegister => DraftEnum<AchievementField>(_rankingKind) == AchievementField.Football
+        ? PlayerRankingKind.FootballSeasons : PlayerRankingKind.TerraceAchievements;
 
     private void BuildCommunitySections(VBoxContainer right)
     {
@@ -161,12 +167,19 @@ public partial class MainScene
         title.SizeFlagsHorizontal = SizeFlags.ExpandFill;
         title.VerticalAlignment = VerticalAlignment.Center;
         ((Control)ranks.GetParent()).Name = "tier-board";
-        _rankingKind = CultureEnum<PlayerRankingKind>(boardHead, BiographyText("Register", "Реестр"), kind =>
-            kind == PlayerRankingKind.TerraceAchievements ? BiographyText("Terrace achievements", "Дела трибуны") : BiographyText("Football seasons", "Футбольные сезоны"));
+        _rankingKind = CultureEnum<AchievementField>(boardHead, BiographyText("Field", "Направление"), field => field switch
+        {
+            AchievementField.OralHistory => BiographyText("Story archive", "Архив историй"),
+            AchievementField.Football => BiographyText("Football seasons", "Футбольные сезоны"),
+            AchievementField.MutualAid => BiographyText("Mutual aid", "Взаимопомощь"),
+            AchievementField.CommunityCup => BiographyText("Supporter cups", "Кубки болельщиков"),
+            _ => BiographyText("Banners and displays", "Баннеры и перформансы")
+        });
         _rankingKind.Name = "tier-board-kind";
         _rankingKind.FitToLongestItem = true;
         _rankingKind.CustomMinimumSize = new Vector2(225, 0);
         Rule(ranks, Ink, 2);
+        _rankingSummary = OverviewLabel(ranks, string.Empty, 18, MutedInk);
         _tierBoard = new VBoxContainer { Name = "tier-board-rows", SizeFlagsHorizontal = SizeFlags.ExpandFill };
         ranks.AddChild(_tierBoard);
         _rankingList = NewList(98);
@@ -178,11 +191,13 @@ public partial class MainScene
         };
         _rankingKind.ItemSelected += _ =>
         {
+            _chosenField = true;
             _rankingTarget = string.Empty;
             RefreshRankings();
         };
         ranks.AddChild(_rankingList);
         _rankingEvidence = CultureLabel(ranks);
+        _rankingEvidence.Name = "tier-board-evidence";
         var rankControls = new HFlowContainer();
         ranks.AddChild(rankControls);
         _rankingTier = CultureSelect(rankControls, BiographyText("Our tier", "Наша оценка"));
@@ -192,6 +207,8 @@ public partial class MainScene
         _applyTier = AddButton(rankControls, BiographyText("Save tier", "Сохранить оценку"), ApplyPlayerTier);
         _applyTier.Name = "tier-board-save";
         PrimaryStyle(_applyTier);
+        _rankingSource = RoomLink(rankControls, BiographyText("Report", "Отчёт"), OpenRankingSource);
+        _rankingSource.Name = "tier-board-source";
         WorkshopPages(right, SectionFrame(calendar), SectionFrame(ranks));
     }
 
@@ -733,17 +750,28 @@ public partial class MainScene
     private void RefreshRankings()
     {
         _rankingList.Clear();
-        var candidates = _simulator.PlayerRankingsOf(GetSelectedOrganization().Id, DraftEnum<PlayerRankingKind>(_rankingKind));
+        var records = _simulator.PlayerRankingsOf(GetSelectedOrganization().Id, RankingRegister);
+        var field = DraftEnum<AchievementField>(_rankingKind);
+        if (!_chosenField && records.Count > 0 && records.All(record => record.Field != field))
+        {
+            field = records[0].Field;
+            SetDraftField(_rankingKind, field.ToString());
+        }
+        var candidates = _rankingView = records.Where(record => record.Field == field).ToArray();
         if (candidates.All(item => item.Id != _rankingTarget))
             _rankingTarget = candidates.FirstOrDefault()?.Id ?? string.Empty;
         foreach (var candidate in candidates)
         {
-            var index = _rankingList.AddItem(candidate.Name);
+            var index = _rankingList.AddItem(RankingLabel(candidate));
             _rankingList.SetItemMetadata(index, candidate.Id);
             if (candidate.Id == _rankingTarget) _rankingList.Select(index);
         }
         _rankingList.Visible = _rankingList.ItemCount > 0;
         ClearChildren(_tierBoard);
+        var filed = candidates.Count(record => record.PlayerTier.HasValue);
+        _rankingSummary.Text = candidates.Count == 0 ? BiographyText("No results yet", "Результатов пока нет")
+            : BiographyText($"Rated here   {filed} / {candidates.Count}", $"Оценено в разделе   {filed} из {candidates.Count}");
+        _tierBoard.Visible = filed > 0;
         foreach (var tier in Enum.GetValues<PlayerTier>())
         {
             var row = new HBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
@@ -754,7 +782,7 @@ public partial class MainScene
             rung.HorizontalAlignment = HorizontalAlignment.Center;
             rung.AddThemeFontOverride("font", _figureFont);
             TerracePresentation.UseStyle(rung, "normal", PaperStyle(tier == PlayerTier.S ? Burgundy : Ink, Ink, 3, 1));
-            var names = candidates.Where(item => item.PlayerTier == tier).Select(item => item.Name).ToList();
+            var names = candidates.Where(item => item.PlayerTier == tier).Select(RankingLabel).ToList();
             var items = OverviewLabel(row, names.Count == 0 ? "—" : string.Join(" · ", names), 19, names.Count == 0 ? MutedInk : Ink);
             items.SizeFlagsHorizontal = SizeFlags.ExpandFill;
             items.VerticalAlignment = VerticalAlignment.Center;
@@ -763,14 +791,43 @@ public partial class MainScene
         ShowRankingEntry();
     }
 
+    private string RankingLabel(RankingCandidate record)
+    {
+        if (record.Activity is not { } activity) return record.Name;
+        var title = activity.Name == CommunityEventCatalog.Find(activity.Kind).Name
+            ? CommunityEventName(activity.Kind) : activity.Name;
+        return title + "   ·   " + MatchDate(activity.EventDate);
+    }
+
+    private RankingCandidate SelectedAchievement() => _rankingView.FirstOrDefault(entry => entry.Id == _rankingTarget);
+
+    private void OpenRankingSource()
+    {
+        var entry = SelectedAchievement();
+        if (entry?.Report is { } report) OpenArchiveRecord(report);
+        else if (entry?.Season is { } id && entry.Club is { } club)
+        {
+            ShowWorkspace(Workspace.World);
+            OpenArchivedClubSeason(_world.Clubs[club], _world.Seasons.Single(season => season.Id == id));
+        }
+    }
+
     private void ShowRankingEntry()
     {
-        var item = _simulator.PlayerRankingsOf(GetSelectedOrganization().Id, DraftEnum<PlayerRankingKind>(_rankingKind))
-            .SingleOrDefault(candidate => candidate.Id == _rankingTarget);
-        _rankingEvidence.Text = item is null ? BiographyText("A completed match or supporter event will appear here.",
-            "Здесь появятся сыгранные матчи и завершённые дела группы.")
-            : $"{TierBoardEvidence(item)}\n" + BiographyText($"On results: {item.SimulationTier}. Our tier: {item.PlayerTier?.ToString() ?? "—"}.",
-                $"По результатам: {item.SimulationTier}. Наша оценка: {item.PlayerTier?.ToString() ?? "—"}.");
+        var item = SelectedAchievement();
+        _rankingSource.Visible = item is not null;
+        _rankingSource.Text = item?.Season != null ? BiographyText("League table →", "Таблица лиги →")
+            : item?.Id.StartsWith("banner:", StringComparison.Ordinal) == true
+                ? BiographyText("Last appearance →", "Последний показ →") : BiographyText("Open report →", "К отчёту →");
+        _rankingEvidence.Text = item is null ? DraftEnum<AchievementField>(_rankingKind) switch
+        {
+            AchievementField.OralHistory => BiographyText("Hold a story evening to file the first account.", "Проведите вечер историй для первой записи."),
+            AchievementField.MutualAid => BiographyText("Complete a food drive to record the parcels delivered.", "Проведите сбор продуктов. Здесь появится число выданных наборов."),
+            AchievementField.CommunityCup => BiographyText("Finish a supporter cup to record the result.", "Сыграйте кубок болельщиков, чтобы записать результат."),
+            AchievementField.Football => BiographyText("The first league game opens this table.", "Таблица появится после первого матча лиги."),
+            _ => BiographyText("Show a banner or perform a scored display.", "Покажите на трибуне баннер или перформанс с оценкой.")
+        }
+            : TierBoardEvidence(item) + "   ·   " + BiographyText($"Result {item.SimulationTier}", $"Результат {item.SimulationTier}");
         SetDraftField(_rankingTier, item?.PlayerTier?.ToString() ?? string.Empty);
         _rankingTier.Disabled = _applyTier.Disabled = item is null;
     }
@@ -778,8 +835,7 @@ public partial class MainScene
     private string TierBoardEvidence(RankingCandidate item)
     {
         if (!_russian) return item.Evidence;
-        if (item.Id.StartsWith("event:", StringComparison.Ordinal) && Guid.TryParse(item.Id[6..], out var id)
-            && _world.CommunityEvents.FirstOrDefault(e => e.Id.Value == id) is { Outcome: { } outcome } activity)
+        if (item.Activity is { Outcome: { } outcome } activity)
             return outcome.TournamentPlace is { } place ? $"Место: {place} из 4" : CommunityImpact(activity.Kind, outcome.Impact);
         return item.Evidence.Replace("Final position", "Итоговое место").Replace("Provisional position", "Текущее место")
             .Replace(" points from ", " очк. за ").Replace(" matches", " матч.").Replace(" points", " очк.").Replace(" appearance(s)", " показов").Replace(" notable", " особо отмеченных")
@@ -789,7 +845,7 @@ public partial class MainScene
     private void ApplyPlayerTier() => RunCultureAction(() =>
     {
         var selectedTier = Enum.TryParse<PlayerTier>(DraftField(_rankingTier), out var tier) ? tier : (PlayerTier?)null;
-        _simulator.Execute(new SetPlayerTierCommand(GetSelectedOrganization().Id, DraftEnum<PlayerRankingKind>(_rankingKind),
+        _simulator.Execute(new SetPlayerTierCommand(GetSelectedOrganization().Id, RankingRegister,
             _rankingTarget, selectedTier));
         return selectedTier is { } assigned ? BiographyText($"Filed under {assigned}.", $"Записано в тир {assigned}.") : BiographyText("Tier cleared.", "Оценка снята.");
     });

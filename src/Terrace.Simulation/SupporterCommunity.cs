@@ -46,7 +46,17 @@ public sealed record CommunityEventPreview(CommunityEventTemplate Template, Date
     public OralEdition? Edition { get; init; }
 }
 public sealed record CommunityVisit(DateOnly Date, string Name, string Venue, string Locality);
-public sealed record RankingCandidate(string Id, string Name, string Evidence, PlayerTier SimulationTier, PlayerTier? PlayerTier);
+// These categories are projections of dated records. Changing a personal tier does not
+// change any result, the organization's standing or a participant's reputation.
+public enum AchievementField { OralHistory, Football, MutualAid, CommunityCup, StandArt }
+public sealed record RankingCandidate(string Id, string Name, string Evidence, PlayerTier SimulationTier, PlayerTier? PlayerTier,
+    AchievementField Field)
+{
+    public EventId? Report { get; init; }
+    public SeasonId? Season { get; init; }
+    public ClubId? Club { get; init; }
+    public CommunityEvent? Activity { get; init; }
+}
 
 public sealed partial class CampaignSimulator
 {
@@ -435,16 +445,24 @@ public sealed partial class CampaignSimulator
             } : outcome.Impact >= 18 ? PlayerTier.A : PlayerTier.B;
             yield return new RankingCandidate($"event:{item.Id.Value:D}", $"{item.Name} ({item.EventDate:yyyy-MM-dd})",
                 outcome.TournamentPlace is { } position ? $"Place {position} out of four" : $"{outcome.Impact} {CommunityEventCatalog.Find(item.Kind).ImpactLabel}",
-                tier, null);
+                tier, null, item.Kind switch
+                {
+                    CommunityEventKind.Culture => AchievementField.OralHistory,
+                    CommunityEventKind.Charity => AchievementField.MutualAid,
+                    CommunityEventKind.Tournament => AchievementField.CommunityCup,
+                    _ => throw new ArgumentOutOfRangeException(nameof(item.Kind))
+                }) { Report = outcome.HistoryId, Activity = item };
         }
         foreach (var banner in BannersOf(ownerId).Where(item => item.Appearances.Count > 0))
             yield return new RankingCandidate($"banner:{banner.Id.Value:D}", banner.Name,
-                $"{banner.Appearances.Count} appearance(s), {banner.NotableAppearances} notable", banner.NotableAppearances >= 2 ? PlayerTier.A : PlayerTier.B, null);
+                $"{banner.Appearances.Count} appearance(s), {banner.NotableAppearances} notable", banner.NotableAppearances >= 2 ? PlayerTier.A : PlayerTier.B,
+                null, AchievementField.StandArt) { Report = banner.Appearances.MaxBy(a => a.Date)!.HistoryId };
         foreach (var display in _world.Choreographies.Where(item => item.Involves(ownerId) && item.Outcome?.Quality is not null))
         {
             var quality = display.Outcome!.Quality!.Value;
             yield return new RankingCandidate($"display:{display.Id.Value:D}", display.LayoutLabel, $"Performance quality {quality}/100",
-                quality >= 80 ? PlayerTier.A : quality >= 50 ? PlayerTier.B : PlayerTier.C, null);
+                quality >= 80 ? PlayerTier.A : quality >= 50 ? PlayerTier.B : PlayerTier.C,
+                null, AchievementField.StandArt) { Report = display.Outcome.HistoryId };
         }
     }
 
@@ -464,7 +482,8 @@ public sealed partial class CampaignSimulator
                 };
                 yield return new RankingCandidate($"season:{season.Id.Value:D}:{standing.ClubId.Value:D}",
                     $"{ClubName(standing.ClubId)} | {season.DisplayName}",
-                    $"{(season.IsComplete ? "Final" : "Provisional")} position {standing.Position}, {standing.Points} points from {standing.Played} matches", tier, null);
+                    $"{(season.IsComplete ? "Final" : "Provisional")} position {standing.Position}, {standing.Points} points from {standing.Played} matches", tier, null,
+                    AchievementField.Football) { Season = season.Id, Club = standing.ClubId };
             }
         }
     }

@@ -50,7 +50,7 @@ public sealed partial class JsonCampaignStore
         {
             var owner = new OrganizationId(tier.OwnerId);
             if (!world.Organizations.ContainsKey(owner) || !Enum.IsDefined(tier.Kind) || !Enum.IsDefined(tier.Tier)
-                || !KnownRankingTarget(world, owner, tier.Kind, tier.TargetId)
+                || !KnownRankingTarget(world, owner, tier.Kind, tier.TargetId, tier.LastChangedOn)
                 || world.PlayerTierEntries.Any(item => item.OwnerId == owner && item.Kind == tier.Kind && item.TargetId == tier.TargetId))
                 throw new InvalidDataException("A player tier list has an unknown or duplicate entry.");
             world.PlayerTierEntries.Add(new PlayerTierEntry(owner, tier.Kind, tier.TargetId, tier.Tier, tier.LastChangedOn));
@@ -131,21 +131,23 @@ public sealed partial class JsonCampaignStore
             new EventId(saved.SchedulingHistoryId)) { Outcome = outcome, Team=saved.Team };
     }
 
-    private static bool KnownRankingTarget(WorldState world, OrganizationId owner, PlayerRankingKind kind, string target)
+    private static bool KnownRankingTarget(WorldState world, OrganizationId owner, PlayerRankingKind kind, string target, DateOnly on)
     {
-        if (string.IsNullOrWhiteSpace(target)) return false;
+        if (on > world.CurrentDate || string.IsNullOrWhiteSpace(target)) return false;
         var parts = target.Split(':');
         if (parts.Length < 2 || !Guid.TryParse(parts[1], out var id)) return false;
         if (kind == PlayerRankingKind.FootballSeasons)
             return parts.Length == 3 && parts[0] == "season" && Guid.TryParse(parts[2], out var club)
-                && world.Seasons.Any(season => season.Id.Value == id && season.Participants.Any(item => item.Value == club));
+                && world.Seasons.Any(season => season.Id.Value == id && season.Participants.Any(item => item.Value == club)
+                    && season.FixtureIds.Any(fixture => IndexFor(world).Fixtures[fixture].Any(match =>
+                        match.Result != null && match.Date <= on && (match.HomeClubId.Value == club || match.AwayClubId.Value == club))));
         if (parts.Length != 2) return false;
         return parts[0] switch
         {
             "event" => world.CommunityEvents.Any(item => item.Id.Value == id && item.OrganizationId == owner
-                && item.Outcome?.Result == CommunityEventResult.Completed),
-            "banner" => world.Banners.Any(item => item.Id.Value == id && item.OwnerId == owner && item.Appearances.Count > 0),
-            "display" => world.Choreographies.Any(item => item.Id.Value == id && item.Involves(owner) && item.Outcome?.Quality is not null),
+                && item.Outcome?.Result == CommunityEventResult.Completed && item.Outcome.Date <= on),
+            "banner" => world.Banners.Any(item => item.Id.Value == id && item.OwnerId == owner && item.Appearances.Any(a => a.Date <= on)),
+            "display" => world.Choreographies.Any(item => item.Id.Value == id && item.Involves(owner) && item.Outcome?.Quality is not null && item.Outcome.ResolvedOn <= on),
             _ => false
         };
     }

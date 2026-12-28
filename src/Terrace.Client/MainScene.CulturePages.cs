@@ -50,7 +50,7 @@ public partial class MainScene
             var row = Columns(page);
             PlacePaper(row, ranks, 1.15f);
             var ballot = DocumentSurface(row, "receipt", Sheet);
-            EditorialLabel(ballot, BiographyText("Our verdict", "Наша оценка"), 26, Burgundy);
+            EditorialLabel(ballot, BiographyText("Results", "Результаты"), 26, Burgundy);
             Rule(ballot, Ink, 2);
             PlacePaper(ballot, _rankingList);
             ExtendList(_rankingList, 162);
