@@ -410,6 +410,7 @@ public sealed partial class CampaignSimulator
             SettleDueHeadquarters(date);
             CloseFoodCalls(date);
             ResolveCommunityEvents(date);
+            DeliverProgrammes(date);
             DeliverEditions(date);
             if(CirculationEnabled && date is {Month:7,Day:1}) CirculateLetters(date);
             ConveneStandCouncils(date);

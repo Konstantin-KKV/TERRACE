@@ -8,6 +8,9 @@ using Terrace.Simulation;
 public partial class MainScene
 {
     private Label _eventTitle, _eventDate, _eventPlace;
+    private VBoxContainer _delegatedProgramme;
+    private EventId? _programmePlanner;
+    private EventId? _programmeRecord;
     private OptionButton _communityKind = null!;
     private OptionButton _communityScale = null!;
     private SpinBox _communityDays = null!;
@@ -75,6 +78,8 @@ public partial class MainScene
         _otherCommunityDate.Name = "community-other-date";
         _foodCallDesk=new VBoxContainer { Name="food-call-desk" };
         notice.AddChild(_foodCallDesk);
+        _delegatedProgramme = new VBoxContainer { Name = "programme-order-desk", Visible = false };
+        notice.AddChild(_delegatedProgramme);
         var counter = DocumentSurface(layout, "receipt", Sheet, 1.35f, 16, 11);
         var controls = new HFlowContainer();
         controls.AddThemeConstantOverride("h_separation", 13);
@@ -98,6 +103,8 @@ public partial class MainScene
         _driveReturn=SeasonLink(counter,BiographyText("Plan another event","К планированию"),"drive-planner",()=>
         {
             _driveRecord=null;
+            _programmePlanner = _world.LatestProgrammeOrder(GetSelectedOrganization().Id)?.Minute;
+            _programmeRecord = null;
             ShowCommunityPreview();
             FocusIntakeTarget(_communityKind);
         });
@@ -255,6 +262,7 @@ public partial class MainScene
             _communityQuote.Text+=BiographyText("\nIncludes joint readings if both speakers attend · ",
                 "\nВ том числе от совместных чтений при явке обоих · ")+preview.StoriesFromInterviews;
         var owner=GetSelectedOrganization().Id;
+        _delegatedProgramme.Visible = false;
         var reason = funding.UnavailableReason;
         _driveReturn.Visible=false;
         _driveFields.Visible=_driveBookings.Visible=true;
@@ -300,6 +308,7 @@ public partial class MainScene
             }
         }
         else _foodCallDesk.Visible=false;
+        if (ShowProgrammeOrder(owner, preview, funding.FundId == null && reason == null)) return;
         _communityConflict.Text = reason ?? "";
         _communityConflict.Visible = reason != null;
         SetAvailability(_scheduleCommunity,reason);
@@ -323,6 +332,99 @@ public partial class MainScene
                 _communityPantry.Visible=true;
             }
         }
+    }
+
+    private string ProgrammeReply(ProgrammeOrder order)
+    {
+        if (order.Answer?.Booking is { } id && _world.CommunityEvents.Find(e => e.Id == id) is { } booked)
+        {
+            var scope = booked.Scale == CommunityEventScale.Open ? BiographyText("Open", "Открытая встреча")
+                : BiographyText("Local", "Местная встреча");
+            var delivered = booked.Outcome is { } outcome ? outcome.Result == CommunityEventResult.Completed
+                ? CommunityImpact(booked.Kind, outcome.Impact) : BiographyText("Short of volunteers", "Не хватило людей")
+                : BiographyText("Booked", "Оплачено");
+            return $"{scope} · {Money(booked.Cost)} · {delivered}";
+        }
+        return order.Answer?.Reply switch
+        {
+            BookingReply.OfficeChanged => BiographyText("Mandate ended · no payment", "Полномочия отозваны · без оплаты"),
+            BookingReply.Unavailable => BiographyText("Volunteer unavailable · no payment", "Исполнитель недоступен · без оплаты"),
+            BookingReply.TooLate => BiographyText("Date no longer available · no payment", "Дата занята · без оплаты"),
+            BookingReply.NoCrew => BiographyText("Too few volunteers · no payment", "Не хватило людей · без оплаты"),
+            BookingReply.Unfunded => BiographyText("Over budget · no payment", "Не хватило средств · без оплаты"),
+            _ => BiographyText("Reply tomorrow · ceiling ", "Ответ завтра · лимит ") + Money(order.Limit) +
+                 (order.AllowLocal ? BiographyText(" · local allowed", " · можно уменьшить") : BiographyText(" · exact", " · строго по заявке"))
+        };
+    }
+
+    private bool ShowProgrammeOrder(OrganizationId owner, CommunityEventPreview preview, bool ordinary)
+    {
+        var desk = _delegatedProgramme;
+        ClearChildren(desk);
+        if (!_simulator.IsPlayerControlled(owner)) return false;
+        var last = _world.LatestProgrammeOrder(owner);
+        if (last != null)
+        {
+            desk.Visible = true;
+            if (_programmeRecord == last.Minute || _programmePlanner != last.Minute &&
+                _world.CurrentDate.DayNumber - last.Day.DayNumber <= 1)
+            {
+                _driveFields.Visible = _driveBookings.Visible = _foodCallDesk.Visible = false;
+                _driveReturn.Visible = true;
+                _communityConflict.Visible = _otherCommunityDate.Visible = _communityPantry.Visible = false;
+                ResetTeamQuote();
+                _eventTitle.Text = CommunityEventName(last.Kind);
+                _eventDate.Text = LongDate(last.Day);
+                var actual = _world.CommunityEvents.Find(e => e.Id == last.Answer?.Booking);
+                _eventPlace.Text = actual != null ? FiledPlace(actual.Venue) :
+                    BiographyText("No confirmed booking", "Бронь не оформлена");
+                OverviewLabel(desk, CharacterName(last.Worker) + "   /   " + ProgrammeReply(last), 18, Burgundy)
+                    .Name = "programme-answer";
+                _communityQuote.Text = BiographyText("Booking authority · 1h · ", "Поручение · 1 ч · ") +
+                    CharacterName(last.Chair) + " → " + CharacterName(last.Worker) + "\n" +
+                    MatchDate(last.Issued) + "   /   " + BiographyText("Ceiling ", "Лимит ") + Money(last.Limit) +
+                    (last.AllowLocal ? BiographyText(" · local allowed", " · можно уменьшить") :
+                        BiographyText(" · exact scale", " · строго по заявке"));
+                if (actual != null)
+                    _communityQuote.Text += "\n" + BiographyText("Paid from ordinary cash · ", "Из кассы оплачено · ") +
+                        MatchDate(actual.ScheduledOn) + "   /   " + Money(actual.Cost);
+                return true;
+            }
+            RoomLink(desk, BiographyText("Last instruction · ", "Последнее поручение · ") + OverviewDate(last.Day), () =>
+            {
+                _programmeRecord = last.Minute;
+                ShowCommunityPreview();
+            }).Name = "programme-record";
+            if (last.Answer == null) return false;
+        }
+        if (!ordinary) return false;
+        var scale = DraftEnum<CommunityEventScale>(_communityScale);
+        var offers = _simulator.ProgrammeOffers(owner, preview.Template.Kind, scale, preview.Date);
+        if (offers.Count == 0) return false;
+        desk.Visible = true;
+        var chosen = new OptionButton { Name = "programme-volunteer", FitToLongestItem = false, ClipText = true };
+        foreach (var request in offers) chosen.AddItem(CharacterName(request.Order.Worker));
+        OverviewLabel(desk, BiographyText("Tomorrow · 1h to book · ordinary cash up to ",
+            "Завтра · 1 ч на бронь · из кассы до ") + Money(preview.Cost), 18, Ink).Name = "programme-authority";
+        desk.AddChild(chosen);
+        var links = new HFlowContainer();
+        desk.AddChild(links);
+        void Ask(bool local)
+        {
+            var proposal = offers[chosen.Selected];
+            RunCultureAction(() =>
+            {
+                var job = _simulator.DelegateProgramme(proposal,local);
+                _programmeRecord = job.Minute;
+                return CharacterName(job.Worker) + " · " + ProgrammeReply(job);
+            });
+        }
+        RoomLink(links, BiographyText("Delegate as shown", "Поручить по заявке"), () => Ask(false))
+            .Name = "programme-delegate";
+        if (scale == CommunityEventScale.Open)
+            RoomLink(links, BiographyText("Delegate with local fallback", "Поручить с правом уменьшить"), () => Ask(true))
+                .Name = "programme-smaller";
+        return false;
     }
 
     private string CommunityAccountLabel(RestrictedFundId id)

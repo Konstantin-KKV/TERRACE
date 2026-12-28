@@ -99,11 +99,13 @@ public sealed record EventTeam(CharacterId Lead,CrewJob[] Jobs)
     }
 
     // A project cannot avoid the weekly cap by signing a later job first.
-    public static int Load(IEnumerable<(DateOnly Day,CrewJob Job)> jobs,DateOnly day)
+    public static int Load(IEnumerable<(DateOnly Day,CrewJob Job)> jobs,DateOnly day, IEnumerable<DateOnly>? orders = null)
     {
         var near=jobs.Where(j=>Math.Abs(day.DayNumber-j.Day.DayNumber)<7).ToArray();
+        var hours=orders?.Where(d=>Math.Abs(day.DayNumber-d.DayNumber)<7).ToArray();
         return Enumerable.Range(0,7).Max(i=>near.Where(j=>j.Day.DayNumber>=day.DayNumber-i &&
-            j.Day.DayNumber<=day.DayNumber+6-i).Sum(j=>CrewJob.Terms(j.Job.Task).Hours));
+            j.Day.DayNumber<=day.DayNumber+6-i).Sum(j=>CrewJob.Terms(j.Job.Task).Hours) +
+            (hours?.Count(d=>d.DayNumber>=day.DayNumber-i && d.DayNumber<=day.DayNumber+6-i) ?? 0));
     }
 
     public int Extra(IReadOnlyCollection<CharacterId> roster)=>

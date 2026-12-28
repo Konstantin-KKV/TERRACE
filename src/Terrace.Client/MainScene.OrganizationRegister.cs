@@ -166,6 +166,13 @@ public partial class MainScene
         if (row.Latest is { } latest && row.LatestOn is { } day)
             work.Add(OverviewDate(day) + " · " + CommunityEventName(latest));
         if (work.Count > 0) OverviewLabel(sheet, string.Join("   /   ", work), 18, Ink);
+        if (row.Form != StandForm.Closed && _world.LatestProgrammeOrder(group.Id) is { } order &&
+            (order.Answer == null || order.Answer.Booking != null && order.Day >= _world.CurrentDate))
+        {
+            var goal = order.Answer == null ? T("Proposed", "Предложение") : T("On the programme", "В программе");
+            OverviewLabel(sheet, goal + " · " + MatchDate(order.Day) + " · " + CommunityEventName(order.Kind), 18, Burgundy)
+                .Name = outside ? "career-programme-goal" : "register-programme-goal";
+        }
         if (!outside || row.Form == StandForm.Closed) return;
         var source = group.Governance switch
         {

@@ -2292,6 +2292,7 @@ public partial class MainScene : Control
         // The launch world can share character IDs with this slot. An old highlight
         // must not hide the first unresolved bid after a load.
         _selectedSupporterId = null;
+        _programmeRecord = _programmePlanner = null;
         _world = campaign.World;
         _pinnedWeek = null;
         _newsPinned = null;

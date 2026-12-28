@@ -56,7 +56,8 @@ public sealed partial class CampaignSimulator
             var person=GetCharacter(worker);
             if(person.Age(_world.CurrentDate)<18) continue;
             var work=assignments[worker].ToArray();
-            var load=EventTeam.Load(work.Select(x=>(x.Meeting.EventDate,x.Job)),due);
+            var orders = _world.ProgrammeHours(worker).ToArray();
+            var load=EventTeam.Load(work.Select(x=>(x.Meeting.EventDate,x.Job)),due,orders);
             var prior=work.Where(x=>x.Meeting.Outcome!=null).ToArray();
             int missed=prior.Count(x=>!x.Meeting.Outcome!.Participants.Contains(worker));
             var done=prior.Where(x=>x.Meeting.Outcome is {Result:CommunityEventResult.Completed} result &&
@@ -71,7 +72,7 @@ public sealed partial class CampaignSimulator
                 bool skilled=person.Skills.Contains(terms.Skill);
                 bool keen=skilled || past>0 || worker!=lead && tie is {Known:true,Trust:>=40};
                 CrewBlock? blocked=_world.Career?.CharacterId==worker ? CrewBlock.Player :
-                    work.Any(x=>x.Meeting.EventDate==due) ? CrewBlock.AlreadyWorking :
+                    orders.Contains(due) || work.Any(x=>x.Meeting.EventDate==due) ? CrewBlock.AlreadyWorking :
                     !roster.Contains(worker) ? CrewBlock.AvailableElsewhere :
                     _world.OutOfStandDuty(group.Id,worker,due) ? CrewBlock.Rest :
                     load+terms.Hours>CrewJob.Limit ? CrewBlock.FullWeek :
