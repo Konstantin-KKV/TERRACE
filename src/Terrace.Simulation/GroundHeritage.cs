@@ -9,14 +9,15 @@ public sealed record EndProposal(OrganizationId Owner, DateOnly Today, EndMemory
 
 public sealed partial class CampaignSimulator
 {
-    public EndProposal? ReviewEnd(OrganizationId owner, HeritageGoal goal, bool guarantee)
+    public EndProposal? ReviewEnd(OrganizationId owner, HeritageGoal goal, bool guarantee, string? sector=null)
     {
         if (!Enum.IsDefined(goal)) throw new ArgumentOutOfRangeException(nameof(goal));
         var group = GetOrganization(owner);
         if (!GroundTransfer.Pilot(_world) || group.ClubId != GroundTransfer.Club ||
             _world.OldEnd != null || _world.Venues.ContainsKey(GroundTransfer.Wharf.Id)) return null;
         var today = _world.CurrentDate;
-        var first = new [] { StandSurface.LowerId,StandSurface.CentreId }.Select(s => EndMemory.First(_world,owner,s,today))
+        var first = new [] { StandSurface.LowerId,StandSurface.CentreId }
+            .Where(s=>sector==null || s==sector).Select(s => EndMemory.First(_world,owner,s,today))
             .OfType<EndMemory>().OrderBy(x => x.On).ThenBy(x => x.Print.Value).FirstOrDefault();
         var last = GroundTransfer.NextFarewell(_world,today);
         EndBlock? blocked = !IsPlayerControlled(owner) || group.LeaderId == null ? EndBlock.NoMandate :
@@ -38,7 +39,7 @@ public sealed partial class CampaignSimulator
 
     public GroundTransfer FileEnd(EndProposal reviewed)
     {
-        if (reviewed.Block != null || reviewed != ReviewEnd(reviewed.Owner,reviewed.Goal,reviewed.Guarantee))
+        if (reviewed.Block != null || reviewed != ReviewEnd(reviewed.Owner,reviewed.Goal,reviewed.Guarantee,reviewed.First?.Sector))
             throw new InvalidOperationException("Check the fixture, archive, delegate and budget again.");
         var plan = new GroundTransfer(reviewed.First!,reviewed.Delegate!.Value,reviewed.Goal,reviewed.Guarantee,
             reviewed.Farewell!.Value,reviewed.LastMatch!.Value,reviewed.Today,default,default);

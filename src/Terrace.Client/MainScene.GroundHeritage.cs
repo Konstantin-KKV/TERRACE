@@ -7,6 +7,7 @@ using Terrace.Simulation;
 public partial class MainScene
 {
     private HeritageGoal _endGoal;
+    private (OrganizationId Group, EventId Report, string Sector)? _heritageSource;
     private bool _endGuarantee;
 
     private string EndGoal(HeritageGoal goal) => goal == HeritageGoal.MuseumPlate
@@ -38,6 +39,9 @@ public partial class MainScene
         var id = group.Id;
         var plan = _world.OldEnd;
         var quote = _simulator.ReviewEnd(id,_endGoal,_endGuarantee);
+        if (quote!=null && _heritageSource is {} pick && pick.Group==id &&
+            _simulator.ReviewEnd(id,_endGoal,_endGuarantee,pick.Sector) is {First:{} memory} chosen &&
+            memory.Report==pick.Report) quote=chosen;
         var first = plan?.First ?? quote?.First;
         if (first == null || first.Group != id) return;
         var row = Columns(parent,10);
@@ -58,6 +62,7 @@ public partial class MainScene
             PrintLine(record,BiographyText("Final home match","Прощальный матч"),LongDate(date.Value));
             PrintLine(record,GroundTransfer.Wharf.Name,LongDate(date.Value.AddDays(1)));
         }
+        ShowHomeEnds(parent,record,id,first,plan);
         var links = Columns(record);
         RoomLink(links,BiographyText("First display","Первый показ"),() => OpenMatchday(old.Id)).Name = "end-source";
         if (plan != null)

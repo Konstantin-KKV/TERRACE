@@ -5,7 +5,7 @@ using Terrace.Simulation;
 
 namespace Terrace.Persistence.Tests;
 
-public sealed class GroundHeritageTests
+public sealed partial class GroundHeritageTests
 {
     private static (WorldState World,CampaignSimulator Sim,OrganizationId Owner,Fixture First,StandDesignId Design) Origin(bool seasonTicket=false)
     {
