@@ -4,6 +4,39 @@ namespace Terrace.Persistence;
 
 public sealed partial class JsonCampaignStore
 {
+    private static void ValidateKitRoom(WorldState world, int version)
+    {
+        var notes = world.History.Where(h => h.Type == KitReport.Evidence).ToArray();
+        if (world.Career is not { KitReports: { } reports } career)
+        {
+            if (version == KitReportVersion || notes.Length != 0)
+                throw new InvalidDataException("A club reply has no private record.");
+            return;
+        }
+        if (version < KitReportVersion || reports.Count == 0 || reports.Count != notes.Length || career.ShirtSlips == null)
+            throw new InvalidDataException("Incompatible club equipment register.");
+        var returns = new HashSet<Guid>();
+        var stamps = career.TicketStubs(world).ToDictionary(t => t.Id);
+        var slips = career.ShirtSlips.ToDictionary(s => s.Record);
+        var sales = career.ShirtSlips.Where(s => s.Action == ShirtAction.Purchase).ToDictionary(s => s.Piece.Serial);
+        var order = world.History.Select((h,i) => (h.Id,i)).ToLookup(t => t.Id,t => t.i);
+        for (int i = 0; i < reports.Count; i++)
+        {
+            var h = notes[i];
+            var r = reports[i];
+            if (r == null || !returns.Add(r.Serial) || r.Record != h.Id || r.On > world.CurrentDate ||
+                i > 0 && reports[i-1].On > r.On || !slips.TryGetValue(r.Trace,out var trace) ||
+                !stamps.TryGetValue(trace.Ticket,out var ticket) ||
+                KitReport.Read(world,ticket,trace,r.On) is not { } expected || r != (expected with { Record = h.Id }) ||
+                h.Date != r.On || h.RestrictedTo is not { Count: 0 } || h.Provenance != DataProvenance.Simulated ||
+                h.Description != r.Summary() || h.RelatedEntityIds == null || !h.RelatedEntityIds.SequenceEqual(r.References(career.CharacterId)) ||
+                order[r.Record].Count() != 1 || order[r.Trace].Single() >= order[r.Record].Single() ||
+                r.Status == KitDisposition.Spare && sales.TryGetValue(r.Serial,out var bought) &&
+                    order[bought.Record].Single() > order[h.Id].Single())
+                throw new InvalidDataException("Invalid match sheet, kit return, chain of title or private record.");
+        }
+    }
+
     private static void ValidateShirtCounter(WorldState world, int version)
     {
         static bool Charge(FinancialTransaction t) =>

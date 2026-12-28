@@ -30,7 +30,24 @@ public partial class MainScene
         _ => BiographyText("Unchecked","Без проверки")
     };
 
-    private string ShirtEvidence(ShirtInspection item) => item.Trace?.Document?.Source switch
+    private string KitHeadline(KitReport report) => BiographyText("Club register","Клубная ведомость") +
+        "   /   " + _world.Clubs[report.Player.Club].Name + "   ·   №" + report.Player.Number;
+
+    private string KitConclusion(KitReport report) => report.Status switch
+    {
+        KitDisposition.Used => BiographyText("The player appeared. The return book lists this serial as worn.",
+            "Игрок вышел на поле. В книге возврата этот серийный номер отмечен как игровой."),
+        KitDisposition.Spare when report.Played => BiographyText("The player appeared, but this serial was an unused spare.",
+            "Игрок вышел на поле. Эта футболка осталась запасной."),
+        KitDisposition.Spare => BiographyText("The player did not appear. This shirt was issued and remained unused.",
+            "Игрок не выходил на поле. Выданная футболка осталась запасной."),
+        KitDisposition.Unconfirmed => BiographyText("The player appeared. The return book lacks a serial. Match use is unconfirmed.",
+            "Игрок вышел на поле. В книге возврата нет серийного номера. Использование в матче не подтверждено."),
+        _ => BiographyText("The issue and squad number agree. This document only proves issue.",
+            "Номер игрока совпадает с ведомостью. Документ подтверждает только выдачу формы.")
+    };
+
+    private string ShirtEvidence(ShirtInspection item) => item.Kit != null ? KitConclusion(item.Kit) : item.Trace?.Document?.Source switch
     {
         ShirtSource.NoRecord => BiographyText("No matching serial in the maker’s surviving files.",
             "В сохранившихся записях фабрики такого номера нет."),
@@ -146,6 +163,23 @@ public partial class MainScene
             PrintLine(file,LongDate(checkedAt.On),batch);
         }
         OverviewLabel(file,ShirtEvidence(item),18,Ink);
+        if (item.Kit is { } kit)
+        {
+            SeasonLink(file,KitHeadline(kit),"kit-record",() => OpenLifeSource(kit.Record));
+        }
+        else if (item.Trace?.Document?.Source == ShirtSource.EquipmentIssue && item.Transfer == null)
+        {
+            var label = BiographyText("Check the club return book · 1 h", "Сверить с книгой возврата клуба · 1 ч");
+            var enquiry = SeasonLink(file,label,"kit-check",() => RunCareerAction(() =>
+                KitConclusion(_simulator.CheckKitRoom(item)),"kit-record"));
+            if (!item.CanCheckKit)
+            {
+                var why = item.Counter != null ? BiographyText("Available at the home club","Доступно в городе клуба")
+                    : BiographyText("You need one free hour","Нужен свободный час");
+                SetAvailability(enquiry,why);
+                OverviewLabel(file,why,17,Burgundy);
+            }
+        }
         Rule(file,RuleInk,1);
         var (low,high) = item.Guide;
         PrintLine(file,BiographyText("Guide only · no guaranteed sale","Ориентир без гарантии продажи"),
@@ -355,7 +389,7 @@ public partial class MainScene
     {
         const int pageSize = 3;
         var evidence = career.ShirtSlips!.Where(s => s.Action == ShirtAction.Trace)
-            .ToDictionary(s => s.Piece.Serial,s => s.Piece.Assess(s.Document));
+            .ToDictionary(s => s.Piece.Serial,s => s.Piece.Assess(s.Document,career.KitProof(s.Piece.Serial)));
         ShirtFinding Finding(ShirtSlip s) => evidence.GetValueOrDefault(s.Piece.Serial);
         var uncertain = owned.Where(s => Finding(s) != ShirtFinding.Supported).ToArray();
         var shelf = DocumentSurface(page,"receipt",Newsprint);

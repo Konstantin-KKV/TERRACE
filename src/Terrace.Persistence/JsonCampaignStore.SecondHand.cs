@@ -43,7 +43,10 @@ public sealed partial class JsonCampaignStore
             var book=TurnstileBook.At(world,career,sale.On,list.Take(i));
             // Older full-price receipts can precede the first indexed intake.
             // Recompute only from earlier records. A later sale cannot reprice this one.
-            var price=ShirtTransfer.Price(purchase.Piece,sale.On,check.Document,ticket,last);
+            var report = career.KitProof(sale.Serial);
+            if (report != null && records[report.Record].Single() >= records[note.Id].Single())
+                throw new InvalidDataException("A club report cannot reprice an earlier sale.");
+            var price=ShirtTransfer.Price(purchase.Piece,sale.On,check.Document,ticket,last,report);
             if (sale.Comparison!=null || indexed)
             {
                 var shelf=ShirtShelf.At(purchase.Piece,sale.On,list.Take(i),title);

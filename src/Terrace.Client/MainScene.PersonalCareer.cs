@@ -2467,6 +2467,8 @@ public partial class MainScene
             linked.Add(sale.Credit);
             lines.Add((sale.On,SaleTitle(sale),1,sale.Paid,false));
         }
+        foreach (var reply in career.KitReports ?? [])
+            lines.Add((reply.On,KitHeadline(reply),1,null,reply.Status == KitDisposition.Spare));
         foreach (var slip in career.ShirtSlips ?? [])
         {
             linked.Add(slip.Debit);
@@ -2623,6 +2625,8 @@ public partial class MainScene
             if (move.On==day) yield return (1,ProgrammeHeading(move));
         foreach (var sale in career.ShirtTransfers ?? [])
             if (sale.On == day) yield return (1,SaleTitle(sale));
+        foreach (var reply in career.KitReports ?? [])
+            if (reply.On == day) yield return (1,KitHeadline(reply));
         foreach (var slip in career.ShirtSlips ?? [])
             if (slip.On == day) yield return (1,ShirtHeadline(slip));
         foreach (var gift in career.TicketGifts ?? [])

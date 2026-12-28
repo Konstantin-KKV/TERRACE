@@ -570,6 +570,8 @@ public partial class MainScene
         if (record.Type is ShirtSlip.Checked or ShirtSlip.Bought &&
             career.ShirtSlips?.Find(s => s.Record == record.Id) is { } slip) return ShirtHeadline(slip);
         if (StubAuction.Private(record.Type)) return StubHeadline(career,record.Id);
+        if (record.Type == KitReport.Evidence &&
+            career.KitReports?.Find(r => r.Record == record.Id) is { } kit) return KitHeadline(kit);
         if (record.Type == SportingMemory.Evidence &&
             career.SportingMemories?.Find(m => m.Entry(career).Id == record.Id) is { } favourite)
             return SportingEntry(favourite);

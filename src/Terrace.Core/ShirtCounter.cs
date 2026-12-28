@@ -55,7 +55,17 @@ public sealed record ShirtPiece(Guid Serial, FixtureId Fixture, DateOnly Match, 
         return new(source, year, new Guid(draw.AsSpan(1,16)));
     }
 
-    public ShirtFinding Assess(ShirtDocument? sheet) => (Claim,sheet?.Source) switch
+    public ShirtFinding Assess(ShirtDocument? sheet, KitReport? report = null)
+    {
+        if (Claim == ShirtClaim.MatchWorn && sheet?.Source == ShirtSource.EquipmentIssue && report?.Serial == Serial)
+        {
+            if (report.Status == KitDisposition.Used) return ShirtFinding.Supported;
+            if (report.Status == KitDisposition.Spare) return ShirtFinding.Contradicted;
+        }
+        return MakerFinding(sheet);
+    }
+
+    private ShirtFinding MakerFinding(ShirtDocument? sheet) => (Claim,sheet?.Source) switch
     {
         (_, null) => ShirtFinding.Unchecked,
         (_, ShirtSource.NoRecord) => ShirtFinding.Inconclusive,
@@ -69,10 +79,11 @@ public sealed record ShirtPiece(Guid Serial, FixtureId Fixture, DateOnly Match, 
 
     // Sellers' asking prices and unsupported claims have no influence on the guide.
     // Auction activity is a small, local signal of demand for the fixture only.
-    public (int Low,int High) Guide(DateOnly on, ShirtDocument? paper, bool decisive, StubSettlement? market)
+    public (int Low,int High) Guide(DateOnly on, ShirtDocument? paper, bool decisive, StubSettlement? market, KitReport? report = null)
     {
         int baseValue = paper?.Source switch
         {
+            ShirtSource.EquipmentIssue when Claim == ShirtClaim.MatchWorn && Assess(paper,report) == ShirtFinding.Supported => 27,
             ShirtSource.EquipmentIssue => 19,
             ShirtSource.SampleBook => 23,
             ShirtSource.OriginalRun => 18,
@@ -81,7 +92,7 @@ public sealed record ShirtPiece(Guid Serial, FixtureId Fixture, DateOnly Match, 
         int demand = market == null ? 0 : market.Buyer == null ? -3 : Math.Min(4,1 + market.Amount / 6);
         int age = Math.Clamp(on.Year - (paper?.Season ?? Match.Year),0,8);
         int middle = Math.Max(2,(baseValue + age + demand + (decisive ? 2 : 0)) * Condition(on) / 100);
-        int spread = Assess(paper) == ShirtFinding.Supported ? 2 : 5;
+        int spread = Assess(paper,report) == ShirtFinding.Supported ? 2 : 5;
         return (Math.Max(1,middle-spread),middle+spread);
     }
 }

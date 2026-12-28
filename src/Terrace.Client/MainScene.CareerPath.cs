@@ -149,7 +149,7 @@ public partial class MainScene
                         ? BiographyText("Practice","Занятие") : PersonActionLabel(role.Kind)) + " · " + CharacterName(participant)
                     : CareerRecordText(role, career.CharacterId, record.Description), Commitment: role));
             else
-                entries.Add(new(record, id == career.StartedId || record.Type is "PersonalShiftChanged" or CivilPosting.Evidence or ContactRepair.Evidence or PromisedAccount.Evidence or ParcelNotice.Evidence or OfficePreference.Evidence or PersonalCareer.CoverStarted or RoomLease.Evidence or CareerAimEntry.Evidence or Nameplate.Evidence or CareerPortrait.Evidence or SelfRecord.Evidence or SymbolChoice.Evidence or SportingMemory.Evidence or SeasonNote.Evidence || LifeChapter.IsRecord(record.Type) ? StoryKind.Life : StoryKind.Groups,
+                entries.Add(new(record, id == career.StartedId || record.Type is "PersonalShiftChanged" or CivilPosting.Evidence or ContactRepair.Evidence or PromisedAccount.Evidence or ParcelNotice.Evidence or OfficePreference.Evidence or PersonalCareer.CoverStarted or RoomLease.Evidence or CareerAimEntry.Evidence or Nameplate.Evidence or CareerPortrait.Evidence or SelfRecord.Evidence or SymbolChoice.Evidence or SportingMemory.Evidence or KitReport.Evidence or SeasonNote.Evidence || LifeChapter.IsRecord(record.Type) ? StoryKind.Life : StoryKind.Groups,
                     BiographyRecordText(record, career)));
         }
         // Group arrivals have passport stamps even without a personal booking. Only show this
@@ -554,7 +554,8 @@ public partial class MainScene
                 }
                 if (key == "sport" && entry.Sport?.Meet is { } meet) SelectMeet(meet.Sport,entry.Sport.Day);
                 else if (key == "sport" && entry.Sport != null) SelectCourtPage(entry.Sport.Slot().IsShift, entry.Sport.Day, hall: entry.Sport.Hall != null);
-                if (key == "shirt-counter" && career.ShirtSlips?.Find(s => s.Record == entry.Id) is { } shirt)
+                if (key == "shirt-counter" && career.ShirtSlips?.Find(s => s.Record ==
+                    (career.KitReports?.Find(r => r.Record == entry.Id)?.Trace ?? entry.Id)) is { } shirt)
                 {
                     _shirtClaim = shirt.Piece.Claim;
                     _ticketChoice = shirt.Ticket;
@@ -788,6 +789,15 @@ public partial class MainScene
             PrintLine(note,BiographyText("Buying fund","Касса скупки"),Money(transfer.TillBefore)+" → "+Money(transfer.TillBefore-transfer.Paid));
             SeasonLink(links,BiographyText("Original purchase","Исходная покупка"),"resale-purchase",()=>SectionJournal(transfer.Purchase));
             SeasonLink(links,BiographyText("Register result","Ответ реестра"),"resale-trace",()=>SectionJournal(transfer.Search));
+        }
+        else if (entry.Event?.Type == KitReport.Evidence &&
+            career.KitReports?.Find(r => r.Record == entry.Id) is { } kitReply)
+        {
+            PrintLine(note,LongDate(kitReply.On),KitHeadline(kitReply));
+            OverviewLabel(note,KitConclusion(kitReply),19,Ink).Name = "kit-conclusion";
+            SeasonLink(links,BiographyText("Original issue sheet","Ведомость выдачи"),"kit-maker",
+                () => OpenLifeSource(kitReply.Trace));
+            Link("shirt-counter","Inspect shirt","Осмотреть футболку");
         }
         else if (entry.Event?.Type is ShirtSlip.Checked or ShirtSlip.Bought &&
             career.ShirtSlips?.Find(s => s.Record == entry.Id) is { } receipt)
@@ -1105,7 +1115,7 @@ public partial class MainScene
         var shirtSlip = entry.Event?.Type is ShirtSlip.Checked or ShirtSlip.Bought
             ? career.ShirtSlips?.Find(s => s.Record == entry.Id) : null;
         var paperMove=entry.Event?.Type==ProgrammeMove.Evidence ? career.Programmes?.Find(p=>p.Record==entry.Id) : null;
-        if (entry.Event?.Type is StubAuction.Opened or TicketGift.Given || paperMove!=null || shirtSlip != null || sale != null || entry.Event?.Type == SupporterTrust.PrivatePledge) hours = 1;
+        if (entry.Event?.Type is StubAuction.Opened or TicketGift.Given or KitReport.Evidence || paperMove!=null || shirtSlip != null || sale != null || entry.Event?.Type == SupporterTrust.PrivatePledge) hours = 1;
         if (entry.Sport?.Record == entry.Id) hours = entry.Sport.ReservedHours();
         if (entry.Event?.Type==NationalFollowing.Evidence) hours=NationalFollowing.Hours;
         if (entry.Event?.Type==ClubLetter.Posted) hours=ClubLetter.Hours;

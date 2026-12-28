@@ -68,11 +68,11 @@ public sealed record ShirtTransfer(Guid Serial,EventId Purchase,EventId Search,D
     public EventId? Comparison { get; init; }
 
     public const string Evidence="ShirtTransferredToDealer", Income="Second-hand shirt sale";
-    public static int Price(ShirtPiece item,DateOnly day,ShirtDocument document,TicketStub ticket,StubSettlement? market)
+    public static int Price(ShirtPiece item,DateOnly day,ShirtDocument document,TicketStub ticket,StubSettlement? market,KitReport? report=null)
     {
-        var (low,high)=item.Guide(day,document,ticket.Decisive,market);
+        var (low,high)=item.Guide(day,document,ticket.Decisive,market,report);
         // A trace without complete evidence is admitted at the bottom of the range.
-        return item.Assess(document) switch
+        return item.Assess(document,report) switch
         {
             ShirtFinding.Supported=>Math.Max(1,(low+high)*2/5),
             ShirtFinding.Inconclusive=>Math.Max(1,low-1),

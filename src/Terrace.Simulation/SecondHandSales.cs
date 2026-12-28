@@ -15,7 +15,7 @@ public sealed partial class CampaignSimulator
         var day=item.On;
         var account=TurnstileBook.At(_world,career,day,career.ShirtTransfers??[]);
         var normal=item.Trace?.Document is { } source ?
-            ShirtTransfer.Price(item.Piece,day,source,item.Ticket,item.Market) : 0;
+            ShirtTransfer.Price(item.Piece,day,source,item.Ticket,item.Market,item.Kit) : 0;
         var price=item.Shelf.Offer(normal);
         ResaleBlock? block=item.Transfer!=null ? ResaleBlock.Sold :
             item.Trace==null ? ResaleBlock.Unchecked :

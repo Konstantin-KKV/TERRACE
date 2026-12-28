@@ -175,6 +175,7 @@ public sealed partial class CampaignSimulator
         foreach (var move in career.Programmes ?? []) yield return move.Record;
         foreach (var sale in career.ShirtTransfers ?? []) yield return sale.Receipt;
         foreach (var slip in career.ShirtSlips ?? []) yield return slip.Record;
+        foreach (var reply in career.KitReports ?? []) yield return reply.Record;
         foreach (var gift in career.TicketGifts ?? []) yield return gift.Receipt;
         foreach (var id in career.Charity?.Records() ?? []) yield return id;
         foreach (var sport in career.Sport ?? [])
@@ -376,6 +377,7 @@ public sealed partial class CampaignSimulator
         + (career.Programmes?.Count(m => m.On == day) ?? 0)
         + (career.ShirtTransfers?.Count(s => s.On == day) ?? 0)
         + (career.ShirtSlips?.Count(s => s.On == day) ?? 0)
+        + (career.KitReports?.Count(s => s.On == day) ?? 0)
         + (career.TicketGifts?.Count(g => g.On == day) ?? 0)
         + (career.Charity?.Auctions.Exists(a => a.Listed == day) == true ? 1 : 0)
         + (career.AwayDays?.Sum(item => item.ReservedOn(day)) ?? 0)

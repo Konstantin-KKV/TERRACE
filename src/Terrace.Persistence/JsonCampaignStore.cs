@@ -285,7 +285,8 @@ public sealed partial class JsonCampaignStore
     internal const int SportsHallVersion = 254;
     internal const int HallAssessmentVersion = 255;
     internal const int HallInvitationVersion = 256;
-    public const int CurrentFormatVersion = HallInvitationVersion;
+    internal const int KitReportVersion = 257;
+    public const int CurrentFormatVersion = KitReportVersion;
 
     private static bool UsesTypefaces(WorldState world) => world.StandDesigns.Any(d =>
         d.Revisions.Any(r => r.Layers.Any(l => l.Typeface != StandTypeface.Campaign)));
@@ -302,6 +303,7 @@ public sealed partial class JsonCampaignStore
     // old saves use the lowest compatible schema until new evidence is recorded.
     private static int RequiredFormat(WorldState world)
     {
+        if (world.Career?.KitReports != null) return KitReportVersion;
         if (world.Career?.Sport?.Exists(s => s?.Meet != null) == true) return HallInvitationVersion;
         if (world.Career?.Sport?.Exists(s => s?.Assessment != null) == true) return HallAssessmentVersion;
         if (world.Career?.Sport?.Exists(s => s?.Hall != null) == true) return SportsHallVersion;
@@ -1087,6 +1089,7 @@ public sealed partial class JsonCampaignStore
         ValidateTicketCharity(world, snapshot.FormatVersion);
         ValidateTicketGifts(world, snapshot.FormatVersion);
         ValidateShirtCounter(world, snapshot.FormatVersion);
+        ValidateKitRoom(world, snapshot.FormatVersion);
         ValidateResales(world, snapshot.FormatVersion);
         ValidateProgrammes(world, snapshot.FormatVersion);
         ValidateInterestSessions(world, snapshot.FormatVersion);
