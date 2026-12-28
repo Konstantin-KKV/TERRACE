@@ -1380,3 +1380,7 @@ Choose an empty slot and start as a supporter. Inspect work, goals and contacts 
 ### Pause and price a new world
 
 Use the arrow by To decision. Run slowly, press Space, save, reload and choose the faster speed. Try resuming twice at an unpaid deadline. In the world editor compare 75% and 150% with the same 180 opening cash, then enter 115 manually and check the other country.
+
+### Follow a hidden bill
+
+Rent a room and hide its reminder. Restore it, book the July 10 banner from the journal, open the payment from the grouped menu and enable deadlines and results only. On July 10 check that the rent still posted on July 8.

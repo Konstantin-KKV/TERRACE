@@ -1147,3 +1147,5 @@ V399 · 128 adds protected weekly recovery and local labels. Verify first-launch
 V400 · 121 and 122. The direct career shortcut and separate practice are verified in the pilot. Retain the regional opening matrix under 131.
 
 V401 · 123 and 127. Preserve the deliberate manual skip, bound protected runs by the existing journal and quote sandbox costs before starting.
+
+V402 · 125. Group scheduled notices without changing their backing actions and use the same deadline service at every clock speed.
