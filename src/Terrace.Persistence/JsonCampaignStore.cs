@@ -295,7 +295,8 @@ public sealed partial class JsonCampaignStore
     internal const int TrialMatchVersion = 264;
     internal const int FlagReferenceVersion = 265;
     internal const int AdmissionArticleVersion = 266;
-    public const int CurrentFormatVersion = AdmissionArticleVersion;
+    internal const int HomeReferenceVersion = 267;
+    public const int CurrentFormatVersion = HomeReferenceVersion;
 
     private static bool UsesTypefaces(WorldState world) => world.StandDesigns.Any(d =>
         d.Revisions.Any(r => r.Layers.Any(l => l.Typeface != StandTypeface.Campaign)));
@@ -312,6 +313,7 @@ public sealed partial class JsonCampaignStore
     // old saves use the lowest compatible schema until new evidence is recorded.
     private static int RequiredFormat(WorldState world)
     {
+        if (world.MembershipCandidacies.Any(b => b.Recommendation?.Home != null)) return HomeReferenceVersion;
         if (world.MembershipCandidacies.Any(b => b.Article != null)) return AdmissionArticleVersion;
         if (world.ChoreographyProposals.Any(p=>p.Reference!=null)) return FlagReferenceVersion;
         if (world.ClubTransitions.Any(t=>t.Credentials.Any(c=>c.TrialMatch!=null))) return TrialMatchVersion;
@@ -709,7 +711,7 @@ public sealed partial class JsonCampaignStore
                 c.Recommendation is { } given ? new RecommendationSnapshot(given.RecommenderId.Value, given.RecordedOn, given.HistoryId.Value) : null,
                 c.Refusals.Select(r => new RecommendationSnapshot(r.MemberId.Value, r.On, r.HistoryId.Value)).ToList(),
                 c.Waiver is { } waiver ? new RecommendationSnapshot(waiver.LeaderId.Value, waiver.On, waiver.HistoryId.Value) : null,
-                c.Status, c.AdmittedBy, c.ResolvedOn, c.ResolutionHistoryId?.Value, c.NominatedByNpc, c.Article)).ToList(),
+                c.Status, c.AdmittedBy, c.ResolvedOn, c.ResolutionHistoryId?.Value, c.NominatedByNpc, c.Article, c.Recommendation?.Home)).ToList(),
             PolicyDisputes = world.PolicyDisputes.Select(d => new PolicyDisputeSnapshot(d.Id.Value, d.OrganizationId.Value, d.PolicyId, d.Title, d.Dimension,
                 d.ForWhenPositive, d.ForLabel, d.AgainstLabel, d.ForPrinciple, d.AgainstPrinciple, d.RaisedOn, d.RaisedHistoryId.Value,
                 d.DeclaredStances.Select(s => new DeclaredStanceSnapshot(s.CharacterId.Value, s.Position, s.DeclaredOn)).ToList(),
@@ -1446,6 +1448,8 @@ public sealed partial class JsonCampaignStore
     /// </summary>
     private static MembershipCandidacy FromCandidacySnapshot(CandidacySnapshot candidacy, WorldState world)
     {
+        if (candidacy.Home != null && (candidacy.Recommendation == null || candidacy.Article?.Rule != PolicyPosition.Against))
+            throw new InvalidDataException("A home reference needs a signed recommendation.");
         var id = new CandidacyId(candidacy.Id);
         var organizationId = new OrganizationId(candidacy.OrganizationId);
         var characterId = new CharacterId(candidacy.CharacterId);
@@ -1473,7 +1477,7 @@ public sealed partial class JsonCampaignStore
             NominatedByNpc = candidacy.NominatedByNpc,
             Article = candidacy.Article,
             Recommendation = candidacy.Recommendation is { } given
-                ? new CandidacyRecommendation(new CharacterId(given.CharacterId), given.On, new EventId(given.HistoryId)) : null,
+                ? new CandidacyRecommendation(new CharacterId(given.CharacterId), given.On, new EventId(given.HistoryId)) { Home = candidacy.Home } : null,
             Refusals = (candidacy.Refusals ?? new()).Select(item => new RecommendationRefusal(new CharacterId(item.CharacterId), item.On, new EventId(item.HistoryId))).ToList(),
             Waiver = candidacy.Waiver is { } waiver ? new AdmissionWaiver(new CharacterId(waiver.CharacterId), waiver.On, new EventId(waiver.HistoryId)) : null,
             Status = candidacy.Status,
@@ -2178,7 +2182,9 @@ public sealed partial class JsonCampaignStore
         [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
         bool NominatedByNpc = false,
         [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-        AdmissionArticle? Article = null);
+        AdmissionArticle? Article = null,
+        [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        HomeReference? Home = null);
     private sealed record DeclaredStanceSnapshot(Guid CharacterId, PolicyPosition Position, DateOnly DeclaredOn);
     private sealed record PolicyDisputeSnapshot(Guid Id, Guid OrganizationId, string PolicyId, string Title, BeliefDimension Dimension, bool ForWhenPositive,
         string ForLabel, string AgainstLabel, string ForPrinciple, string AgainstPrinciple, DateOnly RaisedOn, Guid RaisedHistoryId,

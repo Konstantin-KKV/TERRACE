@@ -284,7 +284,13 @@ public sealed partial class CampaignSimulator
         var index = _world.MembershipCandidacies.IndexOf(candidacy);
         var tieIndex = _world.Relationships.FindIndex(edge => edge.From == memberId && edge.To == characterId);
         var referred = tieIndex >= 0 && RecognizesService(organization, characterId, _world.Relationships[tieIndex]);
-        if (tieIndex < 0 || (!referred && _world.Relationships[tieIndex].Trust < GovernancePolicy.RecommendationTrust))
+        // The applicant has to ask this witness personally. A public match result or a conversation
+        // with somebody else cannot earn the same trust. The two references never stack.
+        var home = !referred && tieIndex >= 0 && _world.Relationships[tieIndex] is
+                { IsKnown: true, Trust: >= 12 and < GovernancePolicy.RecommendationTrust } &&
+                candidacy.Article?.Rule == PolicyPosition.Against && candidacy.AppliedInPerson(_world.Career)
+            ? HomeReference.Find(_world, organizationId, characterId, memberId, _world.CurrentDate) : null;
+        if (tieIndex < 0 || (!referred && home == null && _world.Relationships[tieIndex].Trust < GovernancePolicy.RecommendationTrust))
         {
             // The same wording whether there is no tie or a private one: a refusal does not explain itself.
             var declined = RecordInternal(organization, "RecommendationDeclined",
@@ -301,10 +307,10 @@ public sealed partial class CampaignSimulator
             $"{Name(memberId)} recommended {Name(characterId)} for membership of {organization.Name} and answers for the bid.",
             new[] { characterId }, candidacy.Id.Value, organizationId.Value, characterId.Value, memberId.Value);
         // Vouching in front of the organization makes the tie known.
-        _world.Relationships[tieIndex] = _world.Relationships[tieIndex].WithDelta(referred ? 8 : 0, 0);
+        _world.Relationships[tieIndex] = _world.Relationships[tieIndex].WithDelta(referred || home != null ? 8 : 0, 0);
         _world.MembershipCandidacies[index] = candidacy with
         {
-            Recommendation = new CandidacyRecommendation(memberId, _world.CurrentDate, recorded.Id)
+            Recommendation = new CandidacyRecommendation(memberId, _world.CurrentDate, recorded.Id) { Home = home }
         };
         return true;
     }

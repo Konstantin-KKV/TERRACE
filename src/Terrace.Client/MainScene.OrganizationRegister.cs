@@ -4,6 +4,7 @@ using System.Linq;
 using Godot;
 using Terrace.Application;
 using Terrace.Core;
+using Terrace.Simulation;
 
 public partial class MainScene
 {
@@ -80,6 +81,7 @@ public partial class MainScene
                 FieldLine(terms, BiographyText("Home", "Место"), AtlasCityLabel(group.Locality ?? club.City));
                 if (!string.IsNullOrEmpty(group.Seat)) FieldLine(terms, BiographyText("Meeting place", "Место встреч"), MeetingPlaceText(group.Seat));
                 if (group.LeaderId is { } leader) FieldLine(terms, BiographyText("Holds office", "Руководитель"), CharacterName(leader));
+                StandAbout(terms, group, false);
                 RegisterOrigins(terms,group);
                 ShowAnniversary(terms,group);
                 if(_simulator.LatestVacancyBallot(group.Id) is { } handover)
@@ -116,11 +118,67 @@ public partial class MainScene
                 Rule(terms, RuleInk, 1);
                 foreach (var principle in group.Principles)
                 {
-                    var text = RegionalPrinciples.Render(principle,_russian);
+                    var policy = GovernancePolicy.PilotPolicies.FirstOrDefault(p =>
+                        p.ForPrinciple == principle || p.AgainstPrinciple == principle);
+                    var text = policy == null ? RegionalPrinciples.Render(principle,_russian)
+                        : PolicyPositionTitle(policy.Id, policy.ForPrinciple == principle
+                            ? PolicyPosition.For : PolicyPosition.Against, principle);
                     OverviewLabel(terms, text, 19, Ink);
                 }
                 break;
         }
+    }
+
+    private void StandAbout(VBoxContainer sheet, Organization group, bool outside)
+    {
+        var row = _simulator.IntroduceStand(group.Id);
+        string T(string en, string ru) => BiographyText(en, ru);
+        var title = row.Form switch
+        {
+            StandForm.Overseas => T("Overseas branch", "Зарубежное отделение"),
+            StandForm.Branch => T("Local branch", "Местное отделение"),
+            StandForm.Independent => T("Independent group", "Самостоятельная группа"),
+            StandForm.Registered => T("New association", "Новое объединение"),
+            StandForm.Closed => T("Former group", "Бывшая группа"),
+            _ => GovernanceLabel(group.Governance)
+        };
+        var facts = new List<string> { title };
+        if (row.Form is StandForm.Branch or StandForm.Overseas or StandForm.Independent &&
+            row.Parent is { } parent && _world.Organizations.TryGetValue(parent, out var from))
+            facts.Add((row.Independent == null ? "" : T("formerly with ", "ранее в составе ")) + from.Name);
+        if (row.Founded is { } birth)
+            facts.Add(T("founded ", "основана ") + MatchDate(birth));
+        else if (row.Charter is { } charter)
+            facts.Add(T("charter of ", "устав от ") + MatchDate(charter));
+        else facts.Add(T("founding year unrecorded", "год основания не указан"));
+        if (row.Independent is { } split) facts.Add(T("independent since ", "отделение от ") + MatchDate(split));
+        if (row.Activity is { } state && row.Form != StandForm.Overseas)
+            facts.Add(TerracePresentation.StandTitle(state, _russian));
+        if (outside && group.Seat is { Length: > 0 } place) facts.Add(MeetingPlaceText(place));
+        OverviewLabel(sheet, string.Join("   /   ", facts), 18, Burgundy)
+            .Name = outside ? "career-group-profile" : "register-group-profile";
+
+        var work = new List<string>();
+        if (outside && row.Principle != null) work.Add(RegionalPrinciples.Render(row.Principle, _russian));
+        if (row.Home + row.Away + row.Completed > 0)
+            work.Add(T($"Last 365 days · home {row.Home} · away {row.Away} · events {row.Completed}",
+                $"За год · дома {row.Home} · выезды {row.Away} · встречи {row.Completed}"));
+        if (row.Latest is { } latest && row.LatestOn is { } day)
+            work.Add(OverviewDate(day) + " · " + CommunityEventName(latest));
+        if (work.Count > 0) OverviewLabel(sheet, string.Join("   /   ", work), 18, Ink);
+        if (!outside || row.Form == StandForm.Closed) return;
+        var source = group.Governance switch
+        {
+            GovernanceKind.SingleLeader => T("the leader", "руководителя"),
+            GovernanceKind.CollectiveCouncil => T("a council member", "члена совета"),
+            _ => T("a full member", "полноправного участника")
+        };
+        var ask = row.Entry == null
+            ? T($"Apply and ask {source} to vouch, or join a trial after applying.",
+                $"Подайте заявку и попросите поручиться {source} или пройдите пробу после подачи.")
+            : T("See the current terms below.", "Условия приёма ниже.");
+        OverviewLabel(sheet, T("Meet a member before joining · 2h. ", "Можно познакомиться до вступления · 2 ч. ") + ask, 18, Ink)
+            .Name = "career-group-contact";
     }
 
     private void RegisterMembership(Organization group)

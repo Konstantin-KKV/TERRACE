@@ -9,6 +9,8 @@ public sealed partial class JsonCampaignStore
         var signed = world.MembershipCandidacies.Where(b => b.Article != null).ToArray();
         if (signed.Length == 0 ? version == AdmissionArticleVersion : version < AdmissionArticleVersion)
             throw new InvalidDataException("Admission terms require a dated settlement.");
+        if (signed.Any(b => b.Recommendation?.Home != null) ? version < HomeReferenceVersion : version == HomeReferenceVersion)
+            throw new InvalidDataException("A home reference requires its two visits and the private meeting.");
         if (signed.Length == 0) return;
 
         var index = IndexFor(world);
@@ -19,6 +21,8 @@ public sealed partial class JsonCampaignStore
             q.Status == PolicyDisputeStatus.Settled && q.SettledHistoryId != null).ToLookup(q => q.OrganizationId);
         var seats = world.History.Where(h => h.Type == "CandidateAdmitted" && h.RelatedEntityIds.Count >= 4)
             .ToLookup(h => (h.RelatedEntityIds.ElementAt(1), h.RelatedEntityIds.ElementAt(3)));
+        var words = world.History.Select((h, i) => (h, i))
+            .Where(x => x.h.Type is "CareerCommitment" or "RecommendationRecorded").ToLookup(x => x.h.Id, x => x.i);
         foreach (var bid in signed)
         {
             var group = bid.OrganizationId;
@@ -48,6 +52,11 @@ public sealed partial class JsonCampaignStore
                 bid.Waiver is { } exception && !Signature(exception.HistoryId, "AdmissionRuleWaived",
                     exception.On, exception.LeaderId))
                 throw new InvalidDataException("A written recommendation or exception belongs to another application.");
+            if (bid.Recommendation is { Home: { } source } signedBy &&
+                (!bid.AppliedInPerson(world.Career) || terms.Rule != PolicyPosition.Against ||
+                 words[source.Meeting].FirstOrDefault(int.MaxValue) >= words[signedBy.HistoryId].FirstOrDefault(-1) ||
+                 source != HomeReference.Find(world, group, bid.CharacterId, signedBy.RecommenderId, signedBy.RecordedOn, source.Meeting)))
+                throw new InvalidDataException("The sponsor did not meet this applicant after the recorded home game.");
             if (bid.Status != CandidacyStatus.Admitted) continue;
             if (bid.ResolutionHistoryId is not { } id ||
                 index.History[id] is not [{ Type: "CandidateAdmitted" } minute] || !Private(minute) ||

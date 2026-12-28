@@ -1940,6 +1940,7 @@ public partial class MainScene
         BoldLabel(desk, string.Join(" · ", standing), 20, Ink);
         Rule(desk, Ink, 1);
 
+        if (!organization.Members.ContainsKey(id)) StandAbout(desk, organization, true);
         var invited=BuildFirstStandShift(desk,career,organization);
         BuildLocalMeeting(desk,career,organization);
         BuildArchiveReturn(desk,career,organization);
@@ -1959,7 +1960,8 @@ public partial class MainScene
         {
             var due = (application?.NominatedOn ?? _world.CurrentDate).AddDays(CampaignSimulator.CareerReviewDeadline);
             var alternative = conditions.Rule == PolicyPosition.For
-                ? BiographyText("Or attend a home game with the group on your own ticket.", "Или сходите на домашний матч вместе с группой по своему билету.")
+                ? BiographyText($"Or attend a home game on your own ticket with the group by {OverviewDate(due)}.",
+                    $"Или сходите с группой на домашний матч по своему билету по {OverviewDate(due)} включительно.")
                 : BiographyText("Attendance alone does not count.", "Одного посещения матча недостаточно.");
             var sponsor = organization.Governance switch
             {
@@ -1969,8 +1971,9 @@ public partial class MainScene
             };
             var title = application == null ? BiographyText("If you apply today", "Если подать сегодня")
                 : BiographyText("Terms on file", "Условия заявки");
-            FieldLine(left, title, BiographyText($"Ask {sponsor} to vouch by {OverviewDate(due)}. ",
-                $"Срок по {OverviewDate(due)} включительно. Попросите поручиться {sponsor}. ") + alternative, "career-admission-terms");
+            var through = OverviewDate(due.AddDays(-1));
+            FieldLine(left, title, BiographyText($"Ask {sponsor} to vouch by {through}. ",
+                $"Попросите поручиться {sponsor}. Последний день — {through}. ") + alternative, "career-admission-terms");
         }
         if ((!organization.Members.ContainsKey(id) || application is { Recommendation: null }) &&
             _simulator.ServiceReference(organization.Id) is { } previous)
@@ -1989,6 +1992,11 @@ public partial class MainScene
                         + string.Join(", ", bid.Refusals.Select(item => CharacterName(item.MemberId))) + "."
                     : string.Empty));
 
+        var endorsed = _world.MembershipCandidacies.FindLast(b => b.OrganizationId == organization.Id &&
+            b.CharacterId == id && b.Recommendation?.Home != null)?.Recommendation;
+        if (endorsed?.Home is { } link && _world.PassportStamps.FirstOrDefault(s => s.HistoryId == link.Ticket) is { } gate)
+            FieldLine(left, BiographyText("Witness", "Поручитель"), CharacterName(endorsed.RecommenderId) +
+                " · " + gate.Ground + " · " + MatchDate(gate.Date), "career-home-reference");
         if (WorldState.IsCurrentMember(status) && organization.Members.ContainsKey(id))
         {
             var leader = organization.LeaderId is { } heldBy ? CharacterName(heldBy)
@@ -2179,8 +2187,10 @@ public partial class MainScene
         var stories = choices.Where(c => c.Story != null).Select(c => c.Story!.Learner).ToHashSet();
         var current = choices.Where(c => c.GuestInvitation is { Block: null } || c.Outreach != null || c.Debrief != null || !organization.Members.ContainsKey(c.Counterpart!.Value))
             .Select(c => c.Counterpart!.Value).ToHashSet();
+        var witnesses = _simulator.HomeWitnesses(organization.Id);
         var people = choices.Select(item => item.Counterpart!.Value).Concat(ties.Keys).Distinct()
             .OrderByDescending(stories.Contains)
+            .ThenByDescending(witnesses.ContainsKey)
             .ThenByDescending(current.Contains)
             .ThenByDescending(person => organization.Members.ContainsKey(person))
             .ThenByDescending(person => ties.TryGetValue(person, out var tie) ? tie.Trust : int.MinValue)
@@ -2244,6 +2254,14 @@ public partial class MainScene
                 : BiographyText("Not yet acquainted", "Пока не знакомы");
             var status = organization.Members.TryGetValue(person, out var their) ? $"{MembershipStatusLabel(their)} · " : string.Empty;
             OverviewLabel(contact, status + tie, 18, Ink);
+            if (witnesses.TryGetValue(person, out var witness))
+            {
+                var through = OverviewDate(witness.AskBy);
+                var hint = witness.Spoke
+                    ? BiographyText($"Spoke after the match · ask by {through}", $"Уже общались после матча · срок до {through}")
+                    : BiographyText($"Shared match · talk by {through}", $"Были на матче · для разговора есть время до {through}");
+                OverviewLabel(contact, hint, 17, Burgundy).Name = "career-home-witness-" + person.Value;
+            }
             if (_simulator.OpenCandidacy(organization.Id, person) is { } bid && bid.Recommendation?.RecommenderId == id)
             {
                 var review = OverviewDate(bid.NominatedOn.AddDays(2));

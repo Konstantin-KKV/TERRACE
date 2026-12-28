@@ -61,7 +61,10 @@ public enum CandidacyStatus { Open, Admitted, Declined }
 public enum AdmissionRoute { Recommendation, TrialMatchday, Waiver }
 
 /// <summary>A member put their name to the bid.</summary>
-public sealed record CandidacyRecommendation(CharacterId RecommenderId, DateOnly RecordedOn, EventId HistoryId);
+public sealed record CandidacyRecommendation(CharacterId RecommenderId, DateOnly RecordedOn, EventId HistoryId)
+{
+    public HomeReference? Home { get; init; }
+}
 
 /// <summary>A member was asked to vouch and did not. The same member is not asked again for the same bid.</summary>
 public sealed record RecommendationRefusal(CharacterId MemberId, DateOnly On, EventId HistoryId);
