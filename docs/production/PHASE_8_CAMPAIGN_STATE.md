@@ -1321,3 +1321,7 @@ The registers have 169 implemented (104 scoped passes and 65 to recheck), 558 pa
 ## Through b169d3fe
 
 607 implemented (587 scoped passes and 20 to recheck), 182 partial and one blocked. Next V786–790, validated starts inside the normal campaign and long-term outcomes, preserving the existing study launcher.
+
+## Through e02fb187
+
+609 implemented (589 scoped passes and 20 to recheck), 180 partial and one blocked. Next inspect native decade checkpoints and pursue the remaining optional goals.

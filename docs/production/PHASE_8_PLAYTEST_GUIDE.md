@@ -1280,3 +1280,7 @@ Keep Aida on photography over three staffed evenings spanning a year. In the mem
 ### V376 · Ask the sponsor later
 
 In the council, nominate a candidate whose sponsor has a three-hour assignment due within the week. Check the stated reason, wait for that date and ask again. In the member register compare the last shift of a person working alone with someone who has a trusted partner.
+
+### V377 · Opening registers
+
+Open campaign settings and choose Stand stories. Try the Berlin grant, then the drummers on 64. Reserve a local evening and reload. Look up the initial figures in the group archive after the treasury changes.

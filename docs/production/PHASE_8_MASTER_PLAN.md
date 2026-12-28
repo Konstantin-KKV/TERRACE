@@ -1097,3 +1097,5 @@ V374 · P8-776–778, 780, 782 and 785 cover six paid roles in three community p
 V375 · P8-779, 783–784 extend verified cultural mentoring to named volunteers without inflating the count.
 
 V376 · P8-781 adds actual sponsor availability and shared volunteer history to the existing public policy, relationship and seat histories.
+
+V377 · P8-786–787 move six fictional starts into ordinary campaign creation with a private register.
