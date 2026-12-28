@@ -184,6 +184,21 @@ public partial class MainScene
             if (article.Id != selected && article.Type is "ChoreographyOutcome" or "ChantPerformance" or "CommunityEventResolved"
                 && (editorial ??= new OfficialPressFile(_world)).Find(article.Id) is { Question: true } shortage)
                 EditorialLabel(_newsColumns, BiographyText("Opinion   /   ", "Мнение   /   ") + QuestionFromPaper(shortage), 20, Ink);
+            if (article.Type=="ChoreographyOutcome" && _simulator.EditionInPaper(observer,article.Id) is {} edition)
+            {
+                var group=_world.Organizations[edition.Owner].Name;
+                var text=edition.Appeal
+                    ? BiographyText($"{group} carried a public appeal in the stand.",
+                        $"Группа {group} выступила с обращением на трибуне.")
+                    : BiographyText($"{group} displayed the work again without the appeal.",
+                        $"Группа {group} снова показала работу, на этот раз без обращения.");
+                var caption=OverviewLabel(_newsColumns,text,18,Burgundy);
+                caption.Name="published-edition-"+article.Id.Value.ToString("N");
+                caption.SetMeta("appeal",edition.Appeal);
+                if (edition.Earlier is {} earlier && edition.Then is {} prior)
+                    SeasonLink(_newsColumns,BiographyText("Earlier display · ","Ранее на трибуне · ")+LongDate(prior),
+                        "published-prior-"+article.Id.Value.ToString("N"),()=>OpenArchiveRecord(earlier));
+            }
             if(GateEditorial(article) is {} note)
                 OverviewLabel(_newsColumns,BiographyText("Editorial comment · ","Мнение редакции · ")+note,18,Ink)
                     .Name="gate-editorial-"+article.Id.Value.ToString("N");

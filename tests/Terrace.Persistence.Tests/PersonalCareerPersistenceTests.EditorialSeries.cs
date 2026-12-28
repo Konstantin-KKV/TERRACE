@@ -52,6 +52,8 @@ public sealed partial class PersonalCareerPersistenceTests
         Assert.NotNull(review);
         Assert.Equal(LetterQuestion.PublicAppeal,review.Agenda.Question);
         Assert.Equal(display,review.Agenda.Source);
+        Assert.True(live.EditionInPaper(peer.Id,display)!.Appeal);
+        Assert.NotNull(live.PublishedNewsItem(peer.Id,display));
         Assert.Equal(single?1:4,review.Seats);
         Assert.Equal(!trust && !single,review.Passed());
         Assert.Equal(review.Seats,review.Concerns);

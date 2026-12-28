@@ -4,6 +4,7 @@ namespace Terrace.Simulation;
 
 public enum StandPractice { Unsettled, Neutral, IndividualHearing, Campaigning }
 public enum DisplayStatement { Appeal, Compromise, Artwork }
+public sealed record PublishedEdition(OrganizationId Owner,DateOnly Day,EventId Report,bool Appeal,EventId? Earlier,DateOnly? Then);
 public sealed record PublicDisplay(DateOnly Day,EventId Record,DisplayStatement Kind);
 public sealed record StandRecord(StandPractice Practice,bool Divided,int Appeals,int Compromises,PublicDisplay? Latest);
 
@@ -54,6 +55,25 @@ public sealed partial class CampaignSimulator
             _world.MotifReviews.Any(m=>m.Owner==c.OrganizationId && m.Design==art.DesignId &&
                 m.Revision==c.Design.Revision && m.Fixture==c.FixtureId && m.Motion==MotifMotion.Civic &&
                 m.Verdict==MotifVerdict.Accepted)) ? DisplayStatement.Artwork : null;
+    }
+
+    // A public edition reports the material actually carried. A private
+    // reason for a compromise, signatures on internal minutes, and subsequent
+    // changes to the group's charter are not newspaper sources.
+    public PublishedEdition? EditionInPaper(OrganizationId observer, EventId report)
+    {
+        if (_world.MotifReviews.Count==0 ||
+            _world.Choreographies.FirstOrDefault(c=>c.Outcome?.HistoryId==report) is not { Design:{} art, Outcome:{} show } display ||
+            DisplayedPosition(display) is not {} position ||
+            PublishedNewsItem(observer,report) is not {Type:"ChoreographyOutcome"}) return null;
+        var owner=display.OrganizationId;
+        var old=_world.Choreographies.Where(c=>c.OrganizationId==owner && c.Design?.DesignId==art.DesignId &&
+            c.Outcome is {} prior && prior.ResolvedOn<show.ResolvedOn &&
+            DisplayedPosition(c)==DisplayStatement.Appeal).OrderByDescending(c=>c.Outcome!.ResolvedOn)
+            .Select(c=>c.Outcome!).FirstOrDefault(p=>PublishedNewsItem(observer,p.HistoryId)!=null);
+        bool appeal=position==DisplayStatement.Appeal;
+        if (!appeal && old==null) return null;
+        return new(owner,show.ResolvedOn,report,appeal,old?.HistoryId,old?.ResolvedOn);
     }
 
     private IEnumerable<PublicDisplay> RecentDisplays(OrganizationId owner)

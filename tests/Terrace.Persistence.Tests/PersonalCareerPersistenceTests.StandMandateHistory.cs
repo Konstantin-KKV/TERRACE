@@ -39,6 +39,10 @@ public sealed partial class PersonalCareerPersistenceTests
         var early=game.ReadMandate(PrintGroup,record)!;
         Assert.Equal(1,early.Shown);
         Assert.Equal(DisplayStatement.Appeal,early.Latest!.Kind);
+        var visitor=world.Organizations.Keys.First(id=>id!=PrintGroup);
+        var clipping=new PublishedEdition(PrintGroup,home.Date,early.Latest.Record,true,null,null);
+        Assert.Equal(clipping,game.EditionInPaper(visitor,early.Latest.Record));
+        Assert.Null(game.EditionInPaper(visitor,record));
         Assert.Equal(StandPractice.Campaigning,game.StandRecordOf(PrintGroup).Practice);
         Vote(next,MotifMotion.Submit);
         if(propose)
@@ -57,6 +61,11 @@ public sealed partial class PersonalCareerPersistenceTests
         Assert.Equal(2,late.Shown);
         Assert.Equal(propose ? DisplayStatement.Compromise : DisplayStatement.Artwork,late.Latest!.Kind);
         Assert.Equal(next.Date,late.Latest.Day);
+        Assert.Equal(clipping,live.EditionInPaper(visitor,early.Latest.Record));
+        var repeat=new PublishedEdition(PrintGroup,next.Date,late.Latest.Record,false,early.Latest.Record,home.Date);
+        Assert.Equal(repeat,live.EditionInPaper(visitor,late.Latest.Record));
+        Assert.Equal(repeat,live.EditionInPaper(PrintGroup,late.Latest.Record));
+        MotionSlot(copy,propose?"paper-vote":"paper-work");
         Assert.Equal(1,live.StandRecordOf(PrintGroup).Appeals);
         Assert.Equal(propose ? 1 : 0,live.StandRecordOf(PrintGroup).Compromises);
         Assert.Equal(StandPractice.IndividualHearing,live.StandRecordOf(PrintGroup).Practice);
@@ -67,6 +76,8 @@ public sealed partial class PersonalCareerPersistenceTests
         var game2=CampaignSimulator.ForLivePilot(saved);
         game2.AdvanceTo(next.Date.AddDays(365));
         Assert.Null(game2.StandRecordOf(PrintGroup).Latest);
+        Assert.Equal(clipping,game2.EditionInPaper(visitor,early.Latest.Record));
+        Assert.Equal(repeat,game2.EditionInPaper(visitor,late.Latest.Record));
         Assert.Equal(late,game2.ReadMandate(PrintGroup,record));
         Assert.Contains(saved.History,h=>h.Id==early.Latest.Record);
     }

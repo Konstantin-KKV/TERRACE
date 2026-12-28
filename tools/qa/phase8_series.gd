@@ -2,6 +2,22 @@ extends "phase8_season_album.gd"
 
 func capacity(before:Dictionary)->bool:
     var args:=OS.get_cmdline_user_args()
+    if args.has("--second"):
+        if not await click("nav-records",true) or not await click("read-newspaper",true):return false
+        var pages:Array=before.History.filter(func(h):return h.Type=="ChoreographyOutcome")
+        if not check(pages.size()==2,"Expected two actually carried editions"):return false
+        var newest:String=pages.back().Id.replace("-","")
+        var earlier:String=pages.front().Id.replace("-","")
+        var repeat:=node("published-edition-"+newest) as Label
+        if not check(repeat!=null and not repeat.get_meta("appeal") and
+            choose("without the appeal","без обращения") in repeat.text,"Later caption missed the actual change"):return false
+        if not await capture_folio("01-reprint.png",repeat):return false
+        if not await click("published-prior-"+newest,true):return false
+        if not check(node("archive-open-document").get_meta("history_id","")==earlier,"A later review replaced the public record"):return false
+        if not await click("archive-open-news-desk",true):return false
+        if not await original_issue(earlier,"02-earlier.png"):return false
+        if not await click("campaign-save-command",true):return false
+        return check(read_slot()==before,"Reading changed private minutes")
     var keep:=args.has("--keep")
     var ready:=args.has("--restore")
     var past:=args.has("--past")
@@ -56,5 +72,15 @@ func capacity(before:Dictionary)->bool:
         if not await click("letters-minutes",true):return false
     if not check(node("archive-open-document").get_meta("history_id","")==source.replace("-",""),"Incorrect private minutes"):return false
     if not await capture_folio("03-file.png",node("archive-desk")):return false
+    if dispute and args.has("--paper"):
+        if not await click("archive-open-news-desk",true):return false
+        if not await original_issue(source.replace("-",""),"04-issue.png"):return false
     print("GODOT POSTAL DECISION PASS ",source," ",saved.LetterVotes.back().For)
     return true
+
+func original_issue(key:String,photo:String)->bool:
+    var caption:=node("published-edition-"+key) as Label
+    if not check(caption!=null and caption.get_meta("appeal") and
+        choose("public appeal","с обращением") in caption.text and node("published-prior-"+key)==null and
+        node("news-record-"+key)!=null,"An early public article leaked a later vote"):return false
+    return await capture_folio(photo,caption)
