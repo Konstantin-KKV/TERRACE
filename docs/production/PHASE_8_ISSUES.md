@@ -353,3 +353,4 @@ One fictional pilot has a fully signed cultural and civic print comparison. Othe
 - The optional 2051 family account records the reader’s own connection only. A shared story does not imply ancestry or reveal a private profile to the branch.
 - Millhaven is a specific two-generation pilot. Keep the public issue independent from optional private family history and retain the original date of displacement.
 - Five first-contact slots per club do not cap archival growth. Seed 7's final 50 years had a slower repeat even though the cumulative CPU and allocations both dropped.
+- Regional sports are opt-in. The Belgrade pilot uses invented prices and traditions. Bind later packs to their own towns and freeze published fixtures for old tickets.

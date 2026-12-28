@@ -1240,3 +1240,7 @@ Hold the readers' evening with Liv and an earlier reader. Save before printing. 
 ### Atlas and long careers
 
 Load a decade or century run. Open World, Groups, Moscow. Compare new adults with recorded moves. Choose 2026 and the worker's home town. Verify a repeat save preserves the archive. Disable future intake and confirm old contacts remain available manually.
+
+### Two clubs on the quay
+
+Play Milica at Šest Lukova or Ivan at Crveni Tramvaj. Compare the 8 and 15 July personal offers. Pause before advancing. Check the ticket book after both dates. In group mode on 5 July submit the same design to the folding desk and the ribbon desk. Confirm only the latter can take money.

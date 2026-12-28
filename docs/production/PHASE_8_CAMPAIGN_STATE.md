@@ -1281,3 +1281,7 @@ The registers have 169 implemented (104 scoped passes and 65 to recheck), 558 pa
 ## Through fe5787fe
 
 590 implemented (570 scoped passes and 20 to recheck), 199 partial and one blocked. Next inspect secondary sport profiles in the regional packs and cross-club contacts.
+
+## Through 9729a0b6
+
+592 implemented (572 scoped passes and 20 to recheck), 197 partial and one blocked. Next connect supporters of the two affiliated clubs through real visits.
