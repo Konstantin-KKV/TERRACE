@@ -516,3 +516,4 @@ This history records exact implementation revisions in subsequent evidence commi
 | 308b79be | [The sponsor at the home end](../qa/PHASE_8_HOME_REFERENCE.md) | 427 simulation, 143 focused, 4 native and 8 final RU/EN |
 | 464d121e | [One delegated booking](../qa/PHASE_8_PROGRAMME_ORDERS.md) | 427 simulation, 193 focused, 6 native and 6 final RU/EN |
 | 87890272 | [One signature](../qa/PHASE_8_ONE_SIGNATURE.md) | 427 simulation, 182 and 26 focused, four native and four final RU/EN |
+| 30b76a6b | [Train an organizer](../qa/PHASE_8_SECOND_ORGANIZER.md) | 427 simulation, 204 focused, 8 final RU/EN |

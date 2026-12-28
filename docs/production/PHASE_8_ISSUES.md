@@ -410,3 +410,4 @@ One fictional pilot has a fully signed cultural and civic print comparison. Othe
 - V421 · A shared visit has value for 14 days. The earlier deadline of an open bid takes precedence. The first recorded visit is not a founding record. Standing goals remain open.
 - V422 · A booking instruction delegates one payment at most. Broader role continuity and long-term group goals remain open. The 071b0531 export has no order UI.
 - V423 · A signed review consumes the two completed reports and an hour. It does not award the finance skill. Unknown historical offices are never reconstructed.
+- V424 · The register currently offers the training objective only after actual work. Legacy local worlds without a charter have no foundation date.
