@@ -93,10 +93,17 @@ public partial class MainScene
             OverviewLabel(detail, BiographyText("Home score first. A tick marks a stamped visit.",
                 "Хозяева указаны первыми. Галочка отмечает посещение со штампом."), 16, MutedInk);
         }
+        int Period(LeagueSeason season) => LifeChapter.Season(
+            season.FixtureIds.Select(id=>fixtures[id].Date).DefaultIfEmpty(_world.CurrentDate).Min());
+        Action<int> followLeague=null;
         if (results.Length > 0)
         {
             int chosen = Math.Max(0, Array.FindIndex(seasons, item => item.Id == _bookSeason));
-            selector.ItemSelected += row => ShowSeason((int)row);
+            selector.ItemSelected += row =>
+            {
+                ShowSeason((int)row);
+                followLeague?.Invoke(Period(seasons[(int)row]));
+            };
             selector.Select(chosen);
             selector.EnsureCurrentIsVisible();
             ShowSeason(chosen);
@@ -106,6 +113,28 @@ public partial class MainScene
             selector.Hide();
             OverviewLabel(detail, BiographyText("No league season for this club.", "У клуба пока нет сезона в лиге."), 19, Ink);
         }
+        if (_world.Career?.IsPersonalMode!=true)
+            RoomLink(financial,BiographyText("Review the group’s season","Сезон группы по записям"),()=>
+            {
+                var chosen=seasons.FirstOrDefault(s=>s.Id==_bookSeason);
+                followLeague=ShowSeasonStatement(financial,page,chosen==null ? LifeChapter.Season(_world.CurrentDate) : Period(chosen),
+                    yr=>
+                    {
+                        if(seasons.Any(s=>s.Id==_bookSeason && Period(s)==yr)) return;
+                        var index=Array.FindIndex(seasons,s=>Period(s)==yr);
+                        if(index<0)
+                        {
+                            _bookSeason=null;
+                            selector.DeselectAll();
+                            ClearChildren(detail);
+                            OverviewLabel(detail,BiographyText("No league dates in this period.","В этом периоде нет матчей лиги."),18,Ink);
+                            return;
+                        }
+                        selector.Select(index);
+                        selector.EnsureCurrentIsVisible();
+                        ShowSeason(index);
+                    });
+            }).Name="season-review-open";
         CashPeriods(financial);
     }
 
