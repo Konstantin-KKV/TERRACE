@@ -267,7 +267,8 @@ public sealed partial class JsonCampaignStore
     internal const int ClubLetterVersion = 236;
     internal const int CrossingVersion = 237;
     internal const int WharfPlanVersion = 238;
-    public const int CurrentFormatVersion = WharfPlanVersion;
+    internal const int WharfQueueVersion = 239;
+    public const int CurrentFormatVersion = WharfQueueVersion;
 
     private static bool UsesTypefaces(WorldState world) => world.StandDesigns.Any(d =>
         d.Revisions.Any(r => r.Layers.Any(l => l.Typeface != StandTypeface.Campaign)));
@@ -284,6 +285,7 @@ public sealed partial class JsonCampaignStore
     // old saves use the lowest compatible schema until new evidence is recorded.
     private static int RequiredFormat(WorldState world)
     {
+        if (world.Career?.Trips.Exists(t=>t.StepFree!=null)==true) return WharfQueueVersion;
         if (world.OldEnd?.Hearing!=null) return WharfPlanVersion;
         if (world.Career?.Trips.Exists(t=>t.Crossing!=null)==true) return CrossingVersion;
         if (world.Career?.ClubLetters!=null) return ClubLetterVersion;
@@ -1116,6 +1118,7 @@ public sealed partial class JsonCampaignStore
         ValidateScarfUse(world,snapshot.FormatVersion);
         ValidateWharfPlan(world,snapshot.FormatVersion);
         ValidateHomeExchanges(world,snapshot.FormatVersion);
+        ValidateStepFree(world,snapshot.FormatVersion);
         ValidateDisplayRevisions(world,snapshot.FormatVersion);
         RestoreStandMinutes(snapshot,world);
         RestoreArchiveLetters(snapshot,world);

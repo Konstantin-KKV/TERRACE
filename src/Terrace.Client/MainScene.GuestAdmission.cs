@@ -222,6 +222,24 @@ public partial class MainScene
             OverviewLabel(sheet,T($"If you attend and a display goes up, develop it in the press room by {until}.",
                 $"Если попадёте на матч и увидите перформанс, проявите плёнку в редакции до {until} включительно."),17,Ink);
         }
+        if(!group && _world.Career.Trips.Find(t=>t.FixtureId==match.Id) is {} mine)
+        {
+            if(mine.StepFree is {} wait && mine.Place==null)
+                OverviewLabel(sheet,T("Waiting for step-free access until ","Ждём место без ступеней до ")+OverviewDate(wait.Deadline)+
+                    T(". Choosing another place ends the request.",". Обмен на другое место отменит заявку."),17,Burgundy).Name="wharf-waiting";
+            else if(_simulator.WaitForLevel(match.Id) is {} offer)
+            {
+                var until=OverviewDate(offer.Request.Deadline);
+                RoomLink(sheet,T($"Wait for step-free access until {until}",$"Ждать место без ступеней до {until}"),
+                    ()=>RunCareerAction(()=>
+                    {
+                        _simulator.JoinStepFreeList(match.Id,offer);
+                        return T("Your season ticket stays valid.","Абонемент остаётся в силе.");
+                    },"wharf-waiting")).Name="wharf-join-list";
+                OverviewLabel(sheet,T("If released, the place is yours automatically. You will enter separately.",
+                    "Если место освободится, обмен пройдёт автоматически. Вход отдельно от группы."),17,Ink);
+            }
+        }
         if(!count.Any(s=>s.Option!=null)) return;
         var controls=new HFlowContainer();
         sheet.AddChild(controls);

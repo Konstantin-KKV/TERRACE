@@ -68,6 +68,7 @@ public sealed partial class CampaignSimulator
             trips[slot]=trips[slot] with {Place=place};
         }
         _world.History.Add(place.Evidence(terms.Match,terms.Booking,terms.Group,terms.Return));
+        TransferReleasedPlace(terms,place);
         return place;
     }
 }
