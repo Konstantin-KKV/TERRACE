@@ -1742,7 +1742,7 @@ public partial class MainScene
                 is {Regional:null} acquisition)
         {
             var when=MatchDate(acquisition.TransferOn);
-            return BiographyText("Fictional transfer · ","Игровая смена владельца · ")+_world.Clubs[acquisition.ClubId].Name+"\n"+
+            return BiographyText("Fictional transfer · ","Игровая смена владельца · ")+_world.Clubs[acquisition.ClubId].Name+" · "+TrialVenueName(acquisition)+"\n"+
                 (acquisition.AnnouncementId==entry.Id
                     ? BiographyText($"Transfer scheduled for {when}. A trial of Fan ID and a club licence review are planned.",
                         $"Смена владельца назначена на {when}. Запланированы проверка лицензии и пробный режим паспортов болельщика.")

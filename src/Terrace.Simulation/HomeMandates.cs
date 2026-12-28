@@ -117,7 +117,7 @@ public sealed partial class CampaignSimulator
     private IReadOnlyList<CharacterId> WillingParty(Organization group,Fixture game)
     {
         var crew=MatchdayRoster(group);
-        if(_world.HomeMandates.Count==0 || game.Kind!=FootballFixtureKind.Club || game.HomeClubId!=group.ClubId ||
+        if(_world.HomeMandates.Count==0 || !_world.DomesticHome(group.ClubId,game) ||
             HomeContacts(group,game.Date) is not {} status || status.Waiting.Count==0) return crew;
         // An existing order predating the initial vote remains vested.
         var first=_world.HomeMandates.Last(v=>v.Owner==group.Id && v.On<status.Vote.On && v.Passed());

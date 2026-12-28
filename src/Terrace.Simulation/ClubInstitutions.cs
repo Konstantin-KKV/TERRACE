@@ -27,12 +27,16 @@ public sealed partial class CampaignSimulator
         var date = start.AddDays(3);
         PilotWorldGeography.Populate(_world);
         var key = new ClubTransitionId(_world.NextDeterministicGuid());
+        var club=_world.Clubs[organization.ClubId];
+        var ground=_world.HomeGroundOn(club,start);
+        var moved=ground!=club.HomeVenueId ? ground : null;
+        Guid[] references=moved is {} site ? [key.Value,club.Id.Value,site.Value] : [key.Value,club.Id.Value];
         var history = AddHistory(start, "ClubTransferAnnounced",
             $"{ClubName(organization.ClubId)}'s outgoing members' trust announced a transfer to Standbridge Cooperative on {date:yyyy-MM-dd}. "
             + "The stadium will trial Fan ID. The federation will also open a separate licensing review for international club fixtures.",
-            key.Value, organization.ClubId.Value);
+            references);
         var transition = new ClubTransition(key, organization.ClubId, _world.CountryOf(organization.ClubId)!.Id, id,
-            "Club members' trust", "Standbridge Cooperative", start, date, history.Id);
+            "Club members' trust", "Standbridge Cooperative", start, date, history.Id) {TrialSite=moved};
         if (AccessInquiry.CanOpen(start))
             transition = transition with { AccessReviews = [OpenAccessInquiry(transition, start, climate)] };
         _world.ClubTransitions.Add(transition);

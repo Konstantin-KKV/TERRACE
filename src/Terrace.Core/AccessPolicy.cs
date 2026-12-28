@@ -195,12 +195,22 @@ public sealed partial class WorldState
             CivicOn(policy.CountryId,inquiry.OpenedOn));
     }
 
+    public VenueId? TrialVenue(ClubTransition policy)=>policy.TrialSite??Clubs[policy.ClubId].HomeVenueId;
+
+    public bool RegistrationCoversHome(ClubTransition policy,AccessScope scope,DateOnly day) => scope switch
+    {
+        AccessScope.DomesticClubEvents or AccessScope.DomesticLeague => true,
+        AccessScope.Ground or AccessScope.HomeLeague => TrialVenue(policy) is {} site &&
+            site==HomeGroundOn(Clubs[policy.ClubId],day),
+        _=>false
+    };
+
     public bool RegistrationRelevant(ClubTransition policy)
     {
         var active = AccessOn(policy, CurrentDate);
-        if (active is not (AccessScope.Repealed or AccessScope.Suspended)) return true;
+        if (RegistrationCoversHome(policy,active,CurrentDate)) return true;
         return policy.AccessReviews?.LastOrDefault()?.Decision is { } decision && decision.EffectiveOn > CurrentDate
-            && decision.After is not (AccessScope.Repealed or AccessScope.Suspended);
+            && RegistrationCoversHome(policy,decision.After,decision.EffectiveOn);
     }
 
     private bool CoversFixture(ClubTransition policy, Fixture fixture)
@@ -213,7 +223,7 @@ public sealed partial class WorldState
     {
         if (scope is AccessScope.Repealed or AccessScope.Suspended) return false;
         if (scope is AccessScope.Ground or AccessScope.HomeLeague)
-            return fixture.HomeClubId == policy.ClubId && GroundIdOf(fixture) == Clubs[policy.ClubId].HomeVenueId
+            return fixture.HomeClubId == policy.ClubId && GroundIdOf(fixture) == TrialVenue(policy)
                 && (scope == AccessScope.Ground || fixture.Kind == FootballFixtureKind.Club);
         return CountryOf(fixture)?.Id == policy.CountryId &&
             (scope == AccessScope.DomesticClubEvents || fixture.Kind == FootballFixtureKind.Club);

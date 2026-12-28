@@ -311,6 +311,7 @@ public partial class MainScene
         OverviewLabel(notice, BiographyText("Federation", "Федерация") + "   /   " + international, 19, Ink);
         PrintLine(notice, BiographyText("Standing with the club", "Отношения с администрацией"),
             _world.AdministrationStanding(id, policy.ClubId).ToString("+0;-0;0"));
+        TrialAfterMove(notice,policy);
         AccessNotice(notice, policy, id);
         var orders = Columns(_institutions, 8);
         _institutions.MoveChild(orders, 1);

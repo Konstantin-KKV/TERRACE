@@ -27,6 +27,11 @@ public sealed record ClubTransition(ClubTransitionId Id, ClubId ClubId, CountryI
 {
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public RegionalReview? Regional { get; init; }
+
+    // Existing rules stay with the original ground. A new announcement
+    // after an actual move is bound to the dated replacement venue.
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public VenueId? TrialSite { get; init; }
     public const decimal CredentialPrice = 8m;
     public const decimal ClearanceFee = 35m;
     public const int ReviewDays = 2;

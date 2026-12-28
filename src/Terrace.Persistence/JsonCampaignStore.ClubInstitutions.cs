@@ -6,6 +6,8 @@ public sealed partial class JsonCampaignStore
 {
     private static void LoadClubInstitutions(CampaignSnapshot snapshot, WorldState world)
     {
+        if(snapshot.FormatVersion==TrialSiteVersion && snapshot.ClubTransitions?.Any(t=>t?.TrialSite!=null)!=true)
+            throw new InvalidDataException("The new trial site is missing.");
         if (snapshot.FormatVersion < 13 && snapshot.ClubTransitions is { Count: > 0 })
             throw new InvalidDataException($"Format version {snapshot.FormatVersion} cannot contain club transitions.");
         foreach (var item in snapshot.ClubTransitions ?? [])
@@ -22,6 +24,14 @@ public sealed partial class JsonCampaignStore
                 || item.Credentials is null || item.Boycotts is null)
                 throw new InvalidDataException("A club transition is incomplete or has inconsistent dates, geography, or history.");
 
+            var announcement=IndexFor(world).History[item.AnnouncementId].Single();
+            if(item.TrialSite is {} site
+                ? snapshot.FormatVersion<TrialSiteVersion || item.Regional!=null ||
+                  site!=GroundTransfer.Wharf.Id || world.OldEnd?.Settlement is not {} move || move.On>item.AnnouncedOn ||
+                  world.HomeGroundOn(world.Clubs[item.ClubId],item.AnnouncedOn)!=site ||
+                  !announcement.RelatedEntityIds.SequenceEqual([item.Id.Value,item.ClubId.Value,site.Value])
+                : announcement.RelatedEntityIds.Contains(GroundTransfer.Wharf.Id.Value))
+                throw new InvalidDataException("A club notice has lost its dated venue.");
             ValidateInstitutionCredentials(world, item, snapshot.FormatVersion);
             ValidateFederationReview(world, item);
             ValidateBoycotts(world, item);

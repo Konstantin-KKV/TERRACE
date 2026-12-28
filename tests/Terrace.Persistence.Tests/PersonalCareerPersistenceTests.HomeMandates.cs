@@ -218,6 +218,68 @@ public sealed partial class PersonalCareerPersistenceTests
     }
 
     [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void The_gate_trial_belongs_to_the_ground_in_the_announcement(bool moved)
+    {
+        var world=CampaignFactory.CreateNewCampaign(99);
+        var owner=world.SelectedOrganizationId!.Value;
+        var sim=CampaignSimulator.ForLivePilot(world);
+        var first=sim.UpcomingMatchdays(owner).First();
+        var stripe=new DesignElement(DesignElementKind.Cards,0,0,1,12,DesignColour.Red,DesignMaterial.Card)
+        {
+            SecondaryColour=DesignColour.White,LayerId=Guid.Parse("93010000-0000-0000-0000-000000000001")
+        };
+        var design=sim.SaveStandDesign(owner,null,"North",StandSurface.LowerId,[stripe]);
+        sim.ConfirmChoreography(owner,first.Id,StandDesignCatalog.LayoutIdFor(design.Id,1));
+        sim.ConfirmMatchdayPlan(owner,first.Id,MatchdayPlanCatalog.HomeBanner);
+        sim.AdvanceTo(first.Date);
+        var end=sim.FileEnd(sim.ReviewEnd(owner,HeritageGoal.MuseumPlate,true)!);
+        if(moved) sim.AdvanceTo(end.ClosedOn());
+        var forecast=sim.FollowClubTransition(owner,AccessClimate.Deliberate);
+        sim.AdvanceTo(forecast.TransferOn);
+        var policy=sim.DomesticInstitutionOf(owner)!;
+        Assert.True(world.RegistrationRelevant(policy));
+        if(!moved) sim.AdvanceTo(end.ClosedOn());
+        var next=sim.UpcomingMatchdays(owner).First(f=>GroundTransfer.Home(f) && f.Date>world.CurrentDate.AddDays(4));
+        Assert.Equal(GroundTransfer.Wharf.Id,world.GroundIdOf(next));
+        Assert.Equal(AccessScope.Ground,world.AccessOn(policy,world.CurrentDate));
+        Assert.Equal(moved,world.RegistrationRelevant(policy));
+        Assert.Equal(moved,world.StadiumIdentificationOn(next)!=null);
+        Assert.Equal(moved,sim.HomeQuestions(owner).Any(q=>q.Grounds.Cause==StandCause.Admission));
+        Assert.Equal(moved,sim.RequestCredentialsUnavailableReason(owner)==null);
+        Assert.NotNull(sim.PublishedNewsItem(owner,forecast.AnnouncementId));
+        var old=world.Fixtures.Single(f=>f.Id==end.Farewell);
+        Assert.Equal(!moved,world.StadiumIdentificationOn(old)!=null);
+        Assert.Equal(GroundTransfer.Bank,world.GroundIdOf(old));
+        var restored=ReopenMotion(world);
+        var play=CampaignSimulator.ForLivePilot(restored);
+        MotionSlot(restored,moved?"new-gate":"old-gate");
+        if(moved)
+        {
+            Assert.Equal(GroundTransfer.Wharf.Id,restored.ClubTransitions.Single().TrialSite);
+            Assert.Throws<InvalidDataException>(()=>ReopenMotion(restored,j=>j["FormatVersion"]=298,299));
+            Assert.Throws<InvalidDataException>(()=>ReopenMotion(restored,j=>j["ClubTransitions"]![0]!["TrialSite"]=null,299));
+            Assert.Throws<InvalidDataException>(()=>ReopenMotion(restored,j=>j["ClubTransitions"]![0]!["TrialSite"]!["Value"]=GroundTransfer.Bank.Value,299));
+        }
+        var amount=restored.Organizations[owner].Cash;
+        if(moved)
+        {
+            Assert.True(play.PreviewMatchdayOptions(owner,next.Id).All(o=>o.EligibleRoster==0));
+            Assert.Equal(2,play.RequestSupporterCredentials(owner));
+        }
+        else Assert.Throws<InvalidOperationException>(()=>play.RequestSupporterCredentials(owner));
+        Assert.Equal(amount-(moved?16:0),restored.Organizations[owner].Cash);
+        play.ConfirmMatchdayPlan(owner,next.Id,MatchdayPlanCatalog.HomeBanner);
+        play.AdvanceTo(next.Date);
+        var gate=play.StandSequence(owner,next.Id).Gate!.Value;
+        Assert.Equal(2,gate.Group);
+        var later=ReopenMotion(restored);
+        Assert.Equal(2,CampaignSimulator.ForLivePilot(later).StandSequence(owner,next.Id).Gate!.Value.Group);
+        Console.WriteLine($"GROUND TRIAL moved={moved} old={old.Date:yyyy-MM-dd} next={next.Date:yyyy-MM-dd} entered={gate.Group} cards={later.ClubTransitions.Single().Credentials.Count}");
+    }
+
+    [Theory]
     [InlineData(6,true)]
     [InlineData(2,false)]
     public void Home_mandate_a_price_refusal_is_specific_to_the_order_and_keeps_that_paid_party(int cut,bool refused)

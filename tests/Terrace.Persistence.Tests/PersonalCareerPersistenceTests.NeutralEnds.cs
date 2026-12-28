@@ -20,6 +20,9 @@ public sealed partial class PersonalCareerPersistenceTests
         var sides=new[]{match.HomeClubId,match.AwayClubId}.Select(team=>
             world.Organizations.Values.Single(o=>o.ClubId==team)).ToArray();
         Assert.Null(world.ScoreForSupporters(match.HomeClubId,match));
+        Assert.All(sides,side=>Assert.False(world.DomesticHome(side.ClubId,match)));
+        Assert.True(world.DomesticHome(match.HomeClubId,world.Fixtures.First(f=>f.HomeClubId==match.HomeClubId &&
+            f.Kind==FootballFixtureKind.Club && !LeagueCalendar.IsTurnaFinal(f))));
         Assert.Null(world.ScoreForSupporters(new ClubId(Guid.NewGuid()),match with {Result=(2,0)}));
         var tied=match with {Result=(1,1)};
         var tieWinner=LeagueCalendar.Decider(seed,tied,null,out bool kicks);

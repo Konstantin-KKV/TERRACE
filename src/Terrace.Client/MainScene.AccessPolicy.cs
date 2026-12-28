@@ -5,9 +5,35 @@ using Terrace.Simulation;
 
 public partial class MainScene
 {
+    private string TrialVenueName(ClubTransition policy) =>
+        _world.TrialVenue(policy) is {} site && _world.Venues.TryGetValue(site,out var ground)
+            ? ground.Name : _world.Clubs[policy.ClubId].Ground;
+
+    private void TrialAfterMove(Container page,ClubTransition policy)
+    {
+        if(policy.ClubId!=GroundTransfer.Club || _world.OldEnd?.Settlement is not {} move) return;
+        var scope=_world.AccessOn(policy,_world.CurrentDate);
+        var atCurrent=_world.RegistrationCoversHome(policy,scope,_world.CurrentDate);
+        var venue=GroundTransfer.Wharf.Name;
+        var title=TrialVenueName(policy);
+        var term=policy.TransferId==null ? BiographyText("Trial announced at ","Пробный режим объявлен на ")+title :
+            atCurrent ? BiographyText($"Fan ID applies at {venue}.",$"На {venue} действует Fan ID.") :
+            scope is AccessScope.Ground or AccessScope.HomeLeague
+            ? BiographyText($"The rule at {title} does not extend to {venue}.",
+                $"Правило на {title} не распространяется на {venue}.")
+            : BiographyText($"No Fan ID required at {venue}.",$"На {venue} Fan ID не требуется.");
+        var line=OverviewLabel(page,MatchDate(move.On)+" · "+BiographyText("New home ground","Переезд команды")+"\n"+term,18,Burgundy);
+        line.Name="trial-ground";
+        line.SetMeta("current",atCurrent);
+        line.SetMeta("site",title);
+        var row=Columns(page);
+        SeasonLink(row,BiographyText("Ground record","Дело о переезде"),"trial-ground-move",()=>OpenArchiveRecord(move.Record));
+        SeasonLink(row,BiographyText("Trial notice","Объявление клуба"),"trial-ground-terms",()=>OpenArchiveRecord(policy.AnnouncementId));
+    }
+
     private string AccessScopeLabel(AccessScope scope, ClubTransition policy)
     {
-        var venue = _world.Clubs[policy.ClubId].Ground;
+        var venue = TrialVenueName(policy);
         return scope switch
         {
             AccessScope.Ground => BiographyText($"Fan ID · {venue}, club games", $"Fan ID · {venue}, клубные матчи"),

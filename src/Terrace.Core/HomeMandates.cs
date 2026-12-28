@@ -48,13 +48,16 @@ public sealed partial class WorldState
         var last=HomeMandates.LastOrDefault(v=>v.Owner==owner && v.On<=day && v.Passed());
         return last!=null && last.Active(day) ? last : null;
     }
+    public bool DomesticHome(ClubId club,Fixture game) =>
+        game.Kind==FootballFixtureKind.Club && SupporterVenueOf(club,game)==MatchdayVenue.Home;
+
     public bool HomeOrderPaused(OrganizationId owner,Fixture game) =>
-        HomeMandates.Count!=0 && game.Kind==FootballFixtureKind.Club &&
-        HomePause(owner,CurrentDate) is {} mandate && game.HomeClubId==mandate.Club && mandate.Active(game.Date);
+        HomeMandates.Count!=0 && HomePause(owner,CurrentDate) is {} mandate &&
+        DomesticHome(mandate.Club,game) && mandate.Active(game.Date);
 
     // Every ground for a motion must be independently traceable before the
     // motion in the archive. Later concessions must not invalidate earlier votes.
-    public IEnumerable<StandGround> HomeGrievances(OrganizationId owner,DateOnly on,Func<EventId,bool> known)
+    public IEnumerable<StandGround> HomeGrievances(OrganizationId owner,DateOnly on,Func<EventId,bool> known,bool archival=false)
     {
         var club=Organizations[owner].ClubId;
         if(club==GroundTransfer.Club && OldEnd?.Settlement is {} move && move.On<=on && known(move.Record))
@@ -69,7 +72,10 @@ public sealed partial class WorldState
             var rule=policy.AccessReviews?.LastOrDefault(r=>r.Decision is {} d && d.EffectiveOn<=on && known(d.Record))?.Decision;
             bool eased=rule==null && policy.Boycotts.Any(b=>b.Result?.AccessSimplified==true &&
                 Fixtures.Any(f=>f.Id==b.FixtureId && f.Date<on));
-            if(!eased && rule?.After is not (AccessScope.Suspended or AccessScope.Repealed))
+            // Original format 298 allowed a vote on the old ground after a move.
+            // Keep that record readable without offering the expired question again.
+            if(!eased && (RegistrationCoversHome(policy,rule?.After??AccessScope.Ground,on) ||
+                archival && policy.TrialSite==null && rule?.After is not (AccessScope.Suspended or AccessScope.Repealed)))
                 yield return new(StandCause.Admission,rule?.Record??transfer,rule?.EffectiveOn??policy.TransferOn);
         }
         foreach(var plan in MatchdayPlans.Where(p=>p.OrganizationId==owner && p.AdmissionVote is

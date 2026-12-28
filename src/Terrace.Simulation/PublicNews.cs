@@ -71,6 +71,7 @@ public sealed partial class CampaignSimulator
                     "ClubTransferAnnounced" => item.Id==policy.AnnouncementId && item.Date==policy.AnnouncedOn &&
                         (policy.Regional is {} file
                             ? links.SequenceEqual([key,policy.ClubId.Value,file.PreviousDrop.Value,file.LatestDrop.Value])
+                            : policy.TrialSite is {} site ? links.SequenceEqual([key,policy.ClubId.Value,site.Value])
                             : links.SequenceEqual([key,policy.ClubId.Value])),
                     "ClubOwnershipChanged" => item.Id==policy.TransferId && item.Date==policy.TransferOn &&
                         links.SequenceEqual([key,policy.ClubId.Value]),

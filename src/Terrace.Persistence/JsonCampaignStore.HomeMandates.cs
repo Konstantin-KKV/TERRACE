@@ -44,7 +44,7 @@ public sealed partial class JsonCampaignStore
                         actual.HistoryId==source && roll.All(s=>!s.Supports || actual.Participants.Contains(s.Person))))
                     throw new InvalidDataException("Invalid return hearing.");
             }
-            else if(active!=null || v.Hearing!=null || !world.HomeGrievances(v.Owner,v.On,Known).Contains(g) ||
+            else if(active!=null || v.Hearing!=null || !world.HomeGrievances(v.Owner,v.On,Known,true).Contains(g) ||
                 world.HomeMandates.Any(m=>m.Owner==v.Owner && m.Grounds==g && m.Passed()))
                 throw new InvalidDataException("Invalid cause or term of a home mandate.");
             var proof=v.Paper();
@@ -63,7 +63,7 @@ public sealed partial class JsonCampaignStore
             var v=accepted[owner].LastOrDefault(p=>p.Vote.On<=paid && p.Index<At(record)).Vote;
             if(v==null || !v.Active(paid)) return;
             var fixture=games[game];
-            if(fixture.Kind==FootballFixtureKind.Club && fixture.HomeClubId==v.Club && v.Active(fixture.Date))
+            if(world.DomesticHome(v.Club,fixture) && v.Active(fixture.Date))
                 throw new InvalidDataException("A paid home order bypassed a mandate.");
         }
         foreach(var plan in world.MatchdayPlans) Check(plan.OrganizationId,plan.FixtureId,plan.ConfirmedOn,plan.ConfirmationHistoryId);
