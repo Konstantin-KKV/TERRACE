@@ -1420,3 +1420,7 @@ Begin as Nikita. Advance one week and select 11 July in town. Compare wrestling,
 ### Direct the proceeds
 
 Buy the home ticket as Nikita and advance two weeks. Open the passport auction. Choose football or fitness and list. Verify no prepayment, recall the order, then advance one week and inspect the buyer. Check again in August. Repeat with the collector minimum a day later for an unsold lot.
+
+### Check tomorrow's collection
+
+Use the four-member Tidegate group. Select a food drive for the whole stand six days out. Compare the signed amount with the target. Authorize the smaller distribution, save and return from HQ the following day. Follow the receipt. Repeat with strict terms or cancel before advancing. There should be no debit in either case.

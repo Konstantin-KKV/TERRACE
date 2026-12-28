@@ -398,3 +398,4 @@ One fictional pilot has a fully signed cultural and civic print comparison. Othe
 - P8-054 · Fictional registration periods, with numeric identifiers where localized squad names are unavailable. No claim that a favourite will play.
 - P8-066 · The pilot models overlapping Saturday practice and dated travel legs. Other local meetings compete for actual time. No minute-by-minute timetable.
 - P8-052 · A grant pays from a single account. A small remainder stays with the selected class. Only authenticated physical stubs are eligible.
+- P8-051 · Contributions use the existing fictional member allowance. A paid event can still be understaffed. No real contributions or payments.

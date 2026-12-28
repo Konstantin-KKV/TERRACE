@@ -1167,3 +1167,5 @@ V409 · 054 follows the actual club player on the dated kit sheet. Confirmed and
 V410 · 066 connects training, tournaments, journeys and alternative dates to the existing calendar.
 
 V411 · 052 uses authenticated used tickets, existing auction settlement and a donor-selected class account.
+
+V412 · 051 signs conditional gifts and resolves the roll next day. Keeps direct collections, personal authority, ordinary cash and event attendance separate.

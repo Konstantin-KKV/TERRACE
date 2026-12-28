@@ -504,3 +504,4 @@ This history records exact implementation revisions in subsequent evidence commi
 | caf6afc4 | [Club favourites](../qa/PHASE_8_SQUAD_BOOK.md) | 427 + 154, eight Godot routes, paired match outcomes |
 | 61580949 | [Home schedule](../qa/PHASE_8_TOWN_SCHEDULE.md) | 427 + 187, eight native journeys |
 | cb49e243 | [Directed ticket sales](../qa/PHASE_8_DIRECTED_STUBS.md) | 427 + 89, eight native journeys |
+| 0120e9c7 | [Signed drive](../qa/PHASE_8_SIGNED_DRIVE.md) | 427 + 59, ten final native paths |
