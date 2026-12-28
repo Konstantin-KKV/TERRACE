@@ -1049,6 +1049,7 @@ public partial class MainScene
         InterruptedSeason.Return => BiographyText("Harbour Cup rescheduled","Новые даты Кубка гавани"),
         CoastAgreement.Source => BiographyText("Two Coasts agreement","Соглашение «Два берега»"),
         NationalInstitutionalProfile.Source => BiographyText("World chronicle","Хроника мира"),
+        GateDiscussion.Type => BiographyText("Reading the ruling","Обсуждение решения"),
         AccessInquiry.Opened => BiographyText("Stadium consultation", "Обсуждение правил входа"),
         AccessInquiry.Submission => BiographyText("Supporter report", "Обращение группы"),
         AccessInquiry.Adopted => BiographyText("Association ruling", "Решение ассоциации"),
@@ -1507,6 +1508,10 @@ public partial class MainScene
             return CoastArchive(coast);
         if (entry.Type == NationalInstitutionalProfile.Source && _world.CivicLife.FirstOrDefault(e => e.Record == entry.Id) is { } paper)
             return CivicArchive(paper);
+        if (entry.Type==GateDiscussion.Type && _world.History.Find(e=>e.Id==entry.Id)?.RelatedEntityIds.ToArray()
+                is [_,_,var meetingForGate,_,_,_] && _world.CommunityEvents.FirstOrDefault(e=>e.Id.Value==meetingForGate) is {} gatheringForGate)
+            return BiographyText("Stadium ruling · group reading booked for ","Решение о проходе на стадион · обсуждение назначено на ")+
+                MatchDate(gatheringForGate.EventDate)+" · "+Money(gatheringForGate.Cost);
         if (entry.Type is AccessInquiry.Opened or AccessInquiry.Submission or AccessInquiry.Adopted or AccessInquiry.Applied)
             return AccessRecord(entry.Id);
         if (entry.Type==MotifReview.Issued && _world.History.Find(h=>h.Id==entry.Id)?.RelatedEntityIds.ElementAtOrDefault(3) is { } acceptance &&

@@ -6,13 +6,7 @@ namespace Terrace.Persistence.Tests;
 
 public sealed partial class PersonalCareerPersistenceTests
 {
-    [Theory]
-    [InlineData(0)]
-    [InlineData(1)]
-    [InlineData(2)]
-    [InlineData(2,true,false)]
-    [InlineData(2,true,true)]
-    public void Recovery_from_repeated_boycotts_needs_real_shared_nights(int meetings,bool departed=false,bool intake=false)
+    private static WorldState BeforeSecondDecision()
     {
         const int seed=18;
         var w=CampaignFactory.CreateNewCampaign(seed);
@@ -39,6 +33,23 @@ public sealed partial class PersonalCareerPersistenceTests
             sim.AdvanceTo(game.Date);
             Assert.Equal(2,Law().Boycotts.Last().Result!.Participation.Count);
         }
+        return w;
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(1)]
+    [InlineData(2)]
+    [InlineData(2,true,false)]
+    [InlineData(2,true,true)]
+    public void Recovery_from_repeated_boycotts_needs_real_shared_nights(int meetings,bool departed=false,bool intake=false)
+    {
+        const int seed=18;
+        var w=BeforeSecondDecision();
+        var sim=CampaignSimulator.ForLivePilot(w);
+        var id=w.SelectedOrganizationId!.Value;
+        ClubTransition Law()=>sim.DomesticInstitutionOf(id)!;
+        var ruling=Law().AccessReviews!.First().Decision!;
         sim.AdvanceTo(ruling.RevisitOn!.Value.AddDays(AccessInquiry.CommentDays+AccessInquiry.TransitionDays));
         var later=Law().AccessReviews!.Last().Decision!;
         Assert.Equal(AccessScope.Repealed,later.After);

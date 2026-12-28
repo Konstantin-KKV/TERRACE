@@ -59,9 +59,13 @@ public sealed partial class CampaignSimulator
         if (elapsed >= (familiar ? 90 : SupportsBoycott(member) ? 365 : 180)) return (true,false,false);
 
         // A later intake can bring people together even after the old contacts leave.
-        var arrivals = EvidenceOf(SupporterIntake.HistoryType).Where(h => h.Date > missed[0] && h.Date < on &&
-            h.RelatedEntityIds.Contains(group.ClubId.Value)).SelectMany(h =>
-                TryReadArrival(h,out var who) ? new[] {who} : Array.Empty<CharacterId>()).ToHashSet();
+        var arrivals=ArrivalsSince(group.ClubId,missed[0],on);
+        // A public announcement alone cannot repair a link. One preparatory
+        // evening can count only for a pair that actually shared the room.
+        var reading=arrivals.Count==0 ? null : ReadingNotice(group.Id,period.Opening.Record);
+        bool read=reading!=null && _world.CommunityEvents.Any(e=>e.Id.Value==reading.RelatedEntityIds.ElementAt(2) &&
+            e.EventDate<on && e.Outcome is {Result:CommunityEventResult.Completed} room &&
+            room.Participants.Contains(member) && room.Participants.Any(other=>other!=member && arrivals.Contains(other)));
         var nights = _world.CommunityEvents.Where(e => e.OrganizationId == group.Id && e.Kind == CommunityEventKind.Culture &&
             e.EventDate >= since && e.EventDate < on && e.Outcome is {Result:CommunityEventResult.Completed} outcome &&
             outcome.Participants.Contains(member) && outcome.Participants.Any(other => other != member &&
@@ -69,7 +73,7 @@ public sealed partial class CampaignSimulator
             .Select(e => e.EventDate).Distinct().Count();
         var together = invited != null && invited.Contains(member) && invited.Any(p => p != member &&
             (witnesses.Contains(p) || arrivals.Contains(p)));
-        return (true, nights < (familiar ? 1 : 2), together);
+        return (true, nights + (read ? 1 : 0) < (familiar ? 1 : 2), together);
     }
 
     public StandReopening? StandReturnAfterVote(OrganizationId owner)

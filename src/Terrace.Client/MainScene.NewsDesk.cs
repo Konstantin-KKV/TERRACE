@@ -182,6 +182,9 @@ public partial class MainScene
             if (article.Id != selected && article.Type is "ChoreographyOutcome" or "ChantPerformance" or "CommunityEventResolved"
                 && (editorial ??= new OfficialPressFile(_world)).Find(article.Id) is { Question: true } shortage)
                 EditorialLabel(_newsColumns, BiographyText("Opinion   /   ", "Мнение   /   ") + QuestionFromPaper(shortage), 20, Ink);
+            if(GateEditorial(article) is {} note)
+                OverviewLabel(_newsColumns,BiographyText("Editorial comment · ","Мнение редакции · ")+note,18,Ink)
+                    .Name="gate-editorial-"+article.Id.Value.ToString("N");
             var letter = PrintedLetter(article);
             var title = letter is null ? ArchiveText(article) : OfficialHeading(letter);
             var headline = RoomLink(_newsColumns, title, () => OpenArchiveRecord(article.Id));

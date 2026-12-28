@@ -1,6 +1,7 @@
 using System.Linq;
 using Godot;
 using Terrace.Core;
+using Terrace.Simulation;
 
 public partial class MainScene
 {
@@ -96,6 +97,78 @@ public partial class MainScene
         SeasonLink(sheet,BiographyText("Recorded boycott","Итоги бойкота"),"stand-vote-source",()=>OpenArchiveRecord(proof.Boycott));
     }
 
+    private void GateReadingRoom(VBoxContainer sheet, OrganizationId owner)
+    {
+        if(_simulator.GateReaders(owner) is not {} room) return;
+        string T(string en,string ru)=>BiographyText(en,ru);
+        Rule(sheet,Ink,1);
+        var heading=BoldLabel(sheet,T("HOW THE NEWS TRAVELLED · ESTIMATE","КАК УЗНАЛИ О РЕШЕНИИ · ОЦЕНКА"),17,Burgundy);
+        heading.Name="gate-room";
+        var brief=OverviewLabel(sheet,T(
+            $"First-hand · {room.Witnesses}   /   Press and council · {room.Readers}   /   Trusted contact · {room.Contacts}   /   No word · {room.Unreached}",
+            $"Очевидцы · {room.Witnesses}   /   Редакция и совет · {room.Readers}   /   Через знакомых · {room.Contacts}   /   Не слышали · {room.Unreached}"),18,Ink);
+        brief.Name="gate-audience";
+        brief.SetMeta("direct",room.Witnesses);
+        brief.SetMeta("newcomers",room.LaterIntake);
+        if(room.Offer is {} offer)
+        {
+            OverviewLabel(sheet,T(
+                $"New since the protests · {room.LaterIntake}. Read the decision with a newcomer before it takes effect. A shared evening can count as one meeting toward a return.",
+                $"После бойкотов пришли · {room.LaterIntake}. Обсудите решение с новичком до вступления в силу. Если он придёт вместе с участниками бойкота, зачтётся одна встреча."),17,Ink);
+            var day=MatchDate(offer.Preview.Date);
+            var price=Money(offer.Preview.Cost);
+            var source=offer.Funding.FundId==null ? T("group cash","касса") : T("community fund","целевой фонд");
+            SeasonLink(sheet,T("Book a reading · ","Обсудить решение · ")+day+"   /   "+price+" · "+source,
+                "gate-read",()=>RunCultureAction(()=>
+                {
+                    _simulator.ReadGateRuling(room);
+                    return T("Reading booked · ","Вечер назначен · ")+day;
+                }));
+        }
+        else if(room.Receipt is {} paper)
+        {
+            SeasonLink(sheet,T("Reading · ","Обсуждение · ")+MatchDate(room.Meeting.EventDate),
+                "gate-reading-proof",()=>OpenArchiveRecord(paper.Id));
+            if(room.Meeting.Outcome is {} result)
+                SeasonLink(sheet,T("Attendance · ","Пришли · ")+result.Participants.Count,
+                    "gate-reading-turnout",()=>OpenArchiveRecord(result.HistoryId));
+        }
+    }
+
+    private string GateEditorial(VisibleHistoryEntry article)
+    {
+        string T(string en,string ru)=>BiographyText(en,ru);
+        if(article.Type is not (AccessInquiry.Opened or AccessInquiry.Adopted or AccessInquiry.Applied)) return null;
+        foreach(var policy in _world.ClubTransitions)
+        foreach(var item in policy.AccessReviews ?? [])
+        {
+            var name=_world.Clubs[policy.ClubId].Name;
+            if(item.Record==article.Id)
+            {
+                var day=MatchDate(item.DecisionOn);
+                return T($"{name} · The hearing is open. No result has been announced. Check the decision on {day} before changing plans.",
+                    $"{name} · Слушания открыты. Итог пока неизвестен. Перед сменой планов проверьте решение {day}.");
+            }
+            if(item.Decision is not {} ruling) continue;
+            if(ruling.Record==article.Id)
+            {
+                var day=MatchDate(ruling.EffectiveOn);
+                if(GateDiscussion.Opening(ruling))
+                    return T($"{name} · The turnstile rules change on {day}. People who stayed away may need time to come back.",
+                        $"{name} · Правила прохода меняются {day}. Тем, кто не ходил на матчи, может понадобиться время, чтобы вернуться.");
+                return ruling.After==ruling.Before
+                    ? T($"{name} · The review kept the same admission rules. Existing bookings still need the same checks.",
+                        $"{name} · Порядок прохода сохранили. Для оплаченных билетов проверки остаются прежними.")
+                    : T($"{name} · Check the scope of the ruling against the venue and tournament for bookings from {day}.",
+                        $"{name} · Для матчей с {day} сверьте новые условия со стадионом и турниром в билете.");
+            }
+            if(ruling.Implemented==article.Id)
+                return T($"{name} · The published terms now apply. Payment alone does not establish who attended.",
+                    $"{name} · Новые условия действуют. По оплате билетов ещё нельзя судить о явке.");
+        }
+        return null;
+    }
+
     private void AccessNotice(VBoxContainer notice, ClubTransition policy, OrganizationId id)
     {
         BuildPaidAccessNotice(notice,id);
@@ -107,6 +180,15 @@ public partial class MainScene
         marker.Name = "access-inquiry";
         marker.SetMeta("source", hearing.Record.Value.ToString());
         BuildAccessRegister(notice,policy);
+        var publication=hearing.Decision?.Record ?? hearing.Record;
+        SeasonLink(notice,hearing.Decision==null
+            ? BiographyText("Read the open call","Объявление о слушаниях")
+            : BiographyText("The ruling in the paper","Газета о решении"),"gate-paper",()=>
+            {
+                ShowWorkspace(Workspace.Records);
+                ShowInNewsDesk(publication);
+            });
+        GateReadingRoom(notice,id);
         if (_world.CivicOn(policy.CountryId,hearing.OpenedOn) is { } report)
             SeasonLink(notice,BiographyText("Mandate at opening · ","Курс на момент открытия · ") + MatchDate(report.On),
                 "civic-hearing-source",() => SeeCivicPaper(report)).SetMeta("source",report.Record.Value.ToString());
