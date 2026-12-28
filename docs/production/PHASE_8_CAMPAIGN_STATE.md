@@ -1257,3 +1257,7 @@ The registers have 169 implemented (104 scoped passes and 65 to recheck), 558 pa
 ## Through 072104ed
 
 575 implemented (555 scoped passes and 20 to recheck), 214 partial and one blocked. Next audit long-term port delegation and the lifetime of jurisdiction records. Clean recovery 3298ef70 passed 2556 tests and two Intel save/reload cycles.
+
+## Through c9874132
+
+578 implemented (558 scoped passes and 20 to recheck), 211 partial and one blocked. Next verify dated ticket, article, map and issuer references against the full port chronology.

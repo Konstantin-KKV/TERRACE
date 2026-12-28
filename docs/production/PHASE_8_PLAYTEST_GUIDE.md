@@ -1216,3 +1216,7 @@ In Two Coasts use the suspended start and seed 56. Inspect the October 7 sources
 ### Try the local shop during a club exchange
 
 Open Workshop → Club goods → Orders → Shop in the October 9 case. Enable the listing, compare rent and range, sign, then advance one week and reload. Open the dated terms from the paid receipt. Compare the same stock without home coordinators and try the earlier permit period.
+
+### Port mandate
+
+Carry an approved signed revision with a holder of the original display. Revisit Puerto Calandra on the fifth anniversary of football recognition. Read the ruling and open the earlier decision. Check the original and the revised deadlines before and after the next fortnight. Compare the next five-year decision after repeating or skipping the amended display.

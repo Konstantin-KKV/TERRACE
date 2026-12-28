@@ -1065,3 +1065,5 @@ V358 · 692, 698–700. A lawful local reply after a missed visit requires the p
 V359 · 694. Show withheld and reopened travel in the same quote as the simulation. Preserve the previously paid and personal travel distinctions.
 
 V360 · 695. Connect the existing international agreement to a conditional shop listing, original stock, crew attendance and the source of each payment.
+
+V361 · P8-701–703 extend the retained trial to a five-year mandate with dated, independent recognition. V362 follows the archived match and issuers.
