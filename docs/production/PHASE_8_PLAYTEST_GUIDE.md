@@ -1212,3 +1212,7 @@ With the October 10 save open World → Exchange → Two Coasts. Check the credi
 ### Compare a suspension with an existing order
 
 In Two Coasts use the suspended start and seed 56. Inspect the October 7 sources and check that October 8 permits a new purchase. In the permit opening with seed 15 reserve before October 1. Check that the existing journey still works after the announcement, while new applications show the restriction.
+
+### Try the local shop during a club exchange
+
+Open Workshop → Club goods → Orders → Shop in the October 9 case. Enable the listing, compare rent and range, sign, then advance one week and reload. Open the dated terms from the paid receipt. Compare the same stock without home coordinators and try the earlier permit period.

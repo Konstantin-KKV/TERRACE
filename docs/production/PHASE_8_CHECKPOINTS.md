@@ -452,3 +452,4 @@ This history records exact implementation revisions in subsequent evidence commi
 | b525f4d7 | [Cabinets and local receipts](../qa/PHASE_8_CIVIC_PERIOD.md) | 425 + 28 tests, four native runs through 2051 |
 | 438c0f3a | [Coastal reply](../qa/PHASE_8_COAST_REPLY.md) | 425 + 35 tests, six native routes |
 | bad47568 | [Dated travel holds](../qa/PHASE_8_TRAVEL_HOLDS.md) | 425 + 51 checks, six native starts |
+| 072104ed | [Hosted exchange listing](../qa/PHASE_8_EXCHANGE_LISTING.md) | 425 + 77 tests, six native routes |

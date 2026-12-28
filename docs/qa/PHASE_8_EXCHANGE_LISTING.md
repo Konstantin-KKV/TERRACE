@@ -1,0 +1,11 @@
+# V360 · A local shop can list a hosted exchange
+
+P8-695 · 072104ed. This builds on actual cultural exchanges, association terms and entry deadlines. The shop remains local and the maker keeps all rights. Optional format 231 applies only to a signed listing.
+
+The listing requires a hosted exchange arranged before the order date, falling inside the seven-day shelf window and covered by sporting cooperation and facilitated entry both now and under terms announced for the event. It costs an additional 2 even if no one comes, with a maximum uplift of two unsold copies based on actual local organizers present. The same eligible stock, ordinary rent, markdown, return and commission rules still apply. The offer is rechecked on commitment. Its approval, settlement and archive cite the original invitation and dated agreement. Neither the membership of a partner nor its identity changes.
+
+- Seed 0 in October, same 12 badges and 11 for sale. A regular shelf sold 6. With a listing and two organizers, 8 sold for 32, paying the group 24, artist 3.20 and shop 4.80. Shelf fee 5.15. After production and rent this is a loss of 4.15, better by 4 than the control. Without organizers both sold 6, leaving the promoted run worse by 2. Recall returned the displayed stock without income. Source lot identifiers remained intact.
+- In the permit opening a regular shelf still works without the listing. In seed 34 a permit taking effect on the event date prevents a new listing while the earlier invitation remains. A forged fee, removed listing, forged terms or lowered format fails.
+- 425 simulation and 77 focused persistence tests. Two early native test assumptions were corrected. Signing returns to the order detail, and a modal must close before a global save. Inspection also caught a double arrow. The strengthened check failed against the older client. Rebuilt step851 and ran all six final keyboard routes in studio851, RU 1280×720 and EN 1920×1080. All passed, including shelf bounds and the exact archived agreement after two reloads.
+
+Separate recovery 3298ef70 verified 2,556 tests (425 + 2,131), bundle, Git, movie and gallery checksums. The universal mac.BbiDDq build passed two isolated save/reload runs on Intel. That recovery predates the early reply, dated holds and local listing.

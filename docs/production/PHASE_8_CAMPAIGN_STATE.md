@@ -1253,3 +1253,7 @@ The registers have 169 implemented (104 scoped passes and 65 to recheck), 558 pa
 ## Through bad47568
 
 574 implemented (554 scoped passes and 20 to recheck), 215 partial and one blocked. Next test an optional shop listing at a real hosted exchange, including missed attendance and changed terms.
+
+## Through 072104ed
+
+575 implemented (555 scoped passes and 20 to recheck), 214 partial and one blocked. Next audit long-term port delegation and the lifetime of jurisdiction records. Clean recovery 3298ef70 passed 2556 tests and two Intel save/reload cycles.
