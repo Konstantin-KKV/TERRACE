@@ -531,6 +531,21 @@ public partial class MainScene
                     + $"Резерв включает долги и билеты ({plan.Bills:0.##}) и бо́льшую из двух сумм — расходы на работу группы за год ({plan.AnnualWork:0.##}) или год взносов. При аренде и филиалах сбор продолжается.");
             }
         }
+        if (_simulator.StoryDuesReview(organization.Id))
+        {
+            var gross=covered ? 0m : _world.MonthlyDues(organization,nextCall);
+            var plan=_simulator.DuesPlan(organization.Id,nextCall);
+            var paused=BiographyText("Dues paused","Сбор приостановлен");
+            var income=covered ? paused : BiographyText($"Dues {gross:0.##}",$"Взносы {gross:0.##}");
+            _budgetProjection.Text=BiographyText(
+                $"{nextCall:dd.MM.yyyy} · {income} · Running costs {register:0.##} · Net {gross-register:0.##}",
+                $"{nextCall:dd.MM.yyyy} · {income} · Расходы {register:0.##} · Итого {gross-register:0.##}")+
+                BiographyText($"\nPause at {plan.PauseAt:0.##} · Resume below {plan.Floor:0.##}",
+                    $"\nПауза при {plan.PauseAt:0.##} · Возобновление ниже {plan.Floor:0.##}");
+            _budgetProjection.TooltipText=BiographyText(
+                $"Allow {plan.Bills:0.##} for twelve monthly bills and open commitments. Last year's work cost {plan.AnnualWork:0.##}. Rent and affiliated branches keep collections open.",
+                $"Расходы на двенадцать месяцев и открытые обязательства — {plan.Bills:0.##}. За прошлый год на проекты ушло {plan.AnnualWork:0.##}. При аренде и зависимых филиалах сбор продолжается.");
+        }
         if (_simulator.HarbourDuesReview(organization.Id,nextCall))
         {
             var gross=covered ? 0m : _world.MonthlyDues(organization,nextCall);

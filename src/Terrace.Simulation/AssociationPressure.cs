@@ -9,6 +9,16 @@ public sealed partial class CampaignSimulator
         && !PilotPyramid.IsEnrolled(_world) && _world.Seasons.Count(s => s.IsComplete
             && s.CompetitionId == PilotLeagueCalendar.CompetitionId && s.Participants.Contains(group.ClubId)) >= completed;
 
+    // These two authored handovers use the two-tier calendar. Count the
+    // club's completed seasons across promotions, even if its owner has
+    // changed desks. Unrelated or older two-division games keep their rules.
+    public bool StoryDuesReview(OrganizationId id) =>
+        _contextualEvents && _recurringPilotSeasons && _world.Opening is { } story &&
+        story.Kind is OpeningKind.Drummers or OpeningKind.Tidegate && story.Group==id &&
+        !_world.IsDissolved(id) && _world.Seasons.Where(s=>s.CompletedOn!=null &&
+            (s.CompetitionId==PilotLeagueCalendar.CompetitionId || s.CompetitionId==PilotPyramid.SecondCompetitionId) &&
+            s.Participants.Contains(story.Club)).Select(s=>s.CompletedOn!.Value.Year).Distinct().Take(3).Count()==3;
+
     // A rolling operating year, plus unpaid obligations and the next card run.
     // Paid bookings are samples for next year's cost, never open invoices.
     // No restricted transfer, refund, rent payment or one-off gift is a run rate.
@@ -18,7 +28,13 @@ public sealed partial class CampaignSimulator
         var due = _world.MonthlyDues(group, day);
         var next = new DateOnly(day.Year, PilotLeagueCalendar.WindowMonth, 1);
         if (next < day) next = next.AddYears(1);
-        var bills = MonthlyOperatingCost(id, next) + _world.RelationshipFacts
+        // The pyramid pays each month, including months without a call.
+        // Classic groups buy cards once. Use next year's calendar and current
+        // roster instead of extrapolating one expensive month.
+        var running = StoryDuesReview(id)
+            ? Enumerable.Range(0,12).Sum(i=>MonthlyOperatingCost(id,day.AddMonths(i)))
+            : MonthlyOperatingCost(id,next);
+        var bills = running + _world.RelationshipFacts
             .Where(f => f.Kind == RelationshipFactKind.Obligation && f.IsOpen && f.From == id
                 && f.To != null && f.DueOn <= day.AddYears(1)).Sum(f => f.Amount);
         var owner = id.Value.ToString();
@@ -87,7 +103,7 @@ public sealed partial class CampaignSimulator
         var group = GetOrganization(id);
         var due = _world.MonthlyDues(group, day);
         if (due <= 0 || group.Cash < 12 * due || _world.HeadquartersTenancyOn(id, day) != null) return false;
-        if (!HarbourDuesReview(id,day) && ((!ClassicAssembly(group,3) && !RegionalDuesReview(id)) ||
+        if (!HarbourDuesReview(id,day) && ((!ClassicAssembly(group,3) && !RegionalDuesReview(id) && !StoryDuesReview(id)) ||
             _world.RegionalBranches.Any(b=>b.IsAffiliated && (b.ParentId==id || b.BranchOrganizationId==id)))) return false;
         var plan = DuesPlan(id, day);
         return group.Cash >= (PreviousCall(id)?.Type == DuesBreak ? plan.Floor : plan.PauseAt);
