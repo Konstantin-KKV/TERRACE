@@ -371,3 +371,4 @@ One fictional pilot has a fully signed cultural and civic print comparison. Othe
 - V382 · The group review counts funded match plans separately from membership actions and individual travel. Existing personal history uses calendar years.
 - V383 · Prepared meetings check today's information. Later absences can still cost money. A forecast is neither a reservation nor a guaranteed outcome.
 - V384 · Seeds 18, 99 and 2026 produce identical 25-year totals within each of five Drummers policies. Investigate how conditions change available work before closing diversity.
+- V385 · The three observed careers differ in dates and totals but each has five division changes. Static policy variety is still limited. No claim for unsupported league formats.

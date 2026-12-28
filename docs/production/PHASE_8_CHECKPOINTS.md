@@ -477,3 +477,4 @@ This history records exact implementation revisions in subsequent evidence commi
 | 75aa109d | [Season book](../qa/PHASE_8_SEASON_STATEMENT.md) | 427 simulation, 33 focused persistence and two native RU/EN reviews with four exact links each |
 | 0f3c2ef9 | [Staffed meetings](../qa/PHASE_8_PREPARED_MEETINGS.md) | 427 + 46, six native paths and two appeal retests |
 | c2b2e717 | [Compare policies](../qa/PHASE_8_SEASON_DIFFERENCE.md) | 427 + 44, 15 long paths twice, four native routes |
+| c3d640c8 | [Division appeals](../qa/PHASE_8_DIVISION_APPEAL.md) | 427 + 45, three adaptive 25-year runs, six native routes |

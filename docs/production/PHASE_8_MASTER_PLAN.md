@@ -1113,3 +1113,5 @@ V382 · 118 · July to June group review reuses the established league book and 
 V383 · P8-116/117. Compare crew load and attendance before ordinary or restricted payment. Keep the unstaffed option and prior obligations. [Evidence](../qa/PHASE_8_PREPARED_MEETINGS.md).
 
 V384 · P8-114 scoped. P8-120 remains partial. [Five affordable strategies](../qa/PHASE_8_SEASON_DIFFERENCE.md), comparable dates, actual work and purse.
+
+V385 · P8-113 and 115 pilot. [Event chains and dated commitments](../qa/PHASE_8_DIVISION_APPEAL.md). P8-120 remains partial.

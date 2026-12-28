@@ -1312,3 +1312,7 @@ Workshop → Events and collection. Select an open reading with only two members
 ### Compare the same part of two seasons
 
 Cash and archive → season book → group review. Pick a year after the first. Compare with the prior period. Check both dates before interpreting figures, then return to the sources. A receipt can predate the work. Look for visits after travel and for volunteer hours only after delivery.
+
+### Follow the final round
+
+In the lower division staff a story evening before the final round. After promotion seek the same photographer within 28 days. Compare ordinary and expanded materials. After relegation the equivalent opportunity needs a previous delivery shift. Check the ruling and earlier work from the completed event.

@@ -1353,3 +1353,7 @@ The registers have 169 implemented (104 scoped passes and 65 to recheck), 558 pa
 ## Through c2b2e717
 
 617 implemented (597 scoped passes and 20 to recheck), 172 partial and one blocked. Five viable priorities on one budget. Identical matched-seed outputs leave long-run variety open. Next address contextual costs and choices.
+
+## Through c3d640c8
+
+619 implemented (599 scoped passes and 20 to recheck), 170 partial and one blocked. Next support remote work from the personal away-day decision and preserve ordinary attendance rules.
