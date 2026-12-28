@@ -247,6 +247,8 @@ public sealed class CircuitRegister
                 }
             }
         }
+        foreach(var country in data.Regions.Select(r=>r.Country).Distinct())
+            if(!keys.Add(country)) throw new InvalidDataException($"Country {country} collides with a region, city, club, competition or association.");
         Schedule?.Check(this);
     }
 

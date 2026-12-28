@@ -10,6 +10,7 @@ public sealed partial class JsonCampaignStore
 
     private static void ValidateSymbols(WorldState world,int version)
     {
+        CheckPlaceSymbols(world);
         var career = world.Career;
         var changes = career?.SymbolChoices;
         var used = UsesSymbols(world);
@@ -18,8 +19,9 @@ public sealed partial class JsonCampaignStore
         foreach (var drawing in world.StandDesigns)
         foreach (var revision in drawing.Revisions)
         foreach (var layer in revision.Layers)
-            if (SymbolRegistry.Resolve(layer.StencilId) is { } mark &&
-                !SymbolRegistry.CanPrint(world,drawing.OwnerId,mark,revision.SavedOn))
+            if (layer.StencilId?.StartsWith(SymbolRegistry.Prefix,StringComparison.Ordinal)==true &&
+                (SymbolRegistry.Resolve(layer.StencilId) is not { } mark ||
+                !SymbolRegistry.CanPrint(world,drawing.OwnerId,mark,revision.SavedOn)))
                 throw new InvalidDataException("Symbol unavailable to this workshop on the date of the print.");
         int n = 0;
         var previous = new Dictionary<(string,SymbolContext),int>();

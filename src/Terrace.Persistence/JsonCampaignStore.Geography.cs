@@ -13,30 +13,39 @@ public sealed partial class JsonCampaignStore
                 || snapshot.PassportStamps?.Any(item => item.Country is not null) == true))
             throw new InvalidDataException($"Format version {snapshot.FormatVersion} cannot contain geographic references or international programs.");
 
+        // The archive stores bare IDs in relationship lists. Reusing the
+        // same GUID for places of different kinds would conflate evidence.
+        var places=new HashSet<Guid>{Guid.Empty};
         foreach (var country in snapshot.Countries ?? [])
         {
+            if(country==null || !places.Add(country.Id) || !Enum.IsDefined(country.Provenance))
+                throw BrokenLink(CampaignReference.Country,$"Country {country?.Id} needs a distinct nonempty place ID and a valid provenance.");
             var id = new CountryId(country.Id);
             if (country.SimulatedEconomy is { } rates && (snapshot.FormatVersion < RegionalEconomyFormatVersion || !rates.IsValidBaseline()))
-                throw new InvalidDataException($"Country {country.Id} has unsupported simulated economic rates.");
+                throw BrokenLink(CampaignReference.Country,$"Country {country.Id} has unsupported simulated economic rates.");
             var restored = new WorldCountry(id, country.Name, country.Provenance) { SimulatedEconomy = country.SimulatedEconomy };
             if (string.IsNullOrWhiteSpace(country.Name) || !world.Countries.TryAdd(id, restored))
-                throw new InvalidDataException($"Country {country.Id} is incomplete or duplicated.");
+                throw BrokenLink(CampaignReference.Country,$"Country {country.Id} is incomplete or duplicated.");
         }
         foreach (var city in snapshot.Cities ?? [])
         {
+            if(city==null || !places.Add(city.Id) || !Enum.IsDefined(city.Provenance))
+                throw BrokenLink(CampaignReference.City,$"City {city?.Id} needs a distinct nonempty place ID and a valid provenance.");
             var country = new CountryId(city.CountryId);
             var id = new CityId(city.Id);
             if (string.IsNullOrWhiteSpace(city.Name) || !world.Countries.ContainsKey(country)
                 || !world.Cities.TryAdd(id, new WorldCity(id, country, city.Name, city.Provenance)))
-                throw new InvalidDataException($"City {city.Id} is incomplete, duplicated, or refers to a missing country.");
+                throw BrokenLink(CampaignReference.City,$"City {city.Id} is incomplete, duplicated, or refers to a missing country.");
         }
         foreach (var venue in snapshot.Venues ?? [])
         {
+            if(venue==null || !places.Add(venue.Id) || !Enum.IsDefined(venue.Provenance))
+                throw BrokenLink(CampaignReference.Venue,$"Venue {venue?.Id} needs a distinct nonempty place ID and a valid provenance.");
             var city = new CityId(venue.CityId);
             var id = new VenueId(venue.Id);
             if (string.IsNullOrWhiteSpace(venue.Name) || !world.Cities.ContainsKey(city)
                 || !world.Venues.TryAdd(id, new WorldVenue(id, city, venue.Name, venue.Provenance)))
-                throw new InvalidDataException($"Venue {venue.Id} is incomplete, duplicated, or refers to a missing city.");
+                throw BrokenLink(CampaignReference.Venue,$"Venue {venue.Id} is incomplete, duplicated, or refers to a missing city.");
         }
     }
 

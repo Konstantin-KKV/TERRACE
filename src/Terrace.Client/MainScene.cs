@@ -2279,6 +2279,23 @@ public partial class MainScene : Control
         }
         if (_study == null) StartScene.RecordSlotCheck(_saveSlot, true);
         _statusLabel.Text = Ui("load-failed");
+        if(JsonCampaignStore.FailedReference(exception) is {} reference)
+        {
+            _suspendCheckpoints=true;
+            var section=reference switch
+            {
+                CampaignReference.Country=>BiographyText("Country","Страна"),
+                CampaignReference.City=>BiographyText("City","Город"),
+                CampaignReference.Venue=>BiographyText("Ground","Стадион"),
+                CampaignReference.Association=>BiographyText("Region or association","Регион или ассоциация"),
+                CampaignReference.Competition=>BiographyText("Competition entry","Заявка на турнир"),
+                CampaignReference.Residence=>BiographyText("Residence history","История переездов"),
+                CampaignReference.PersonalRecord=>BiographyText("Personal record","Личная запись"),
+                _=>BiographyText("Symbol edition","Издание символа")
+            };
+            _statusLabel.Text+=BiographyText($" Broken link in “{section}”. Try an earlier copy.",
+                $" Нарушена связь в разделе «{section}». Откройте более раннюю копию.");
+        }
         _statusLabel.Text += _study == null
             ? BiographyText(" Check slot ", " Проверьте ячейку ") + _saveSlot + "."
             : BiographyText(" Check the practice save.", " Проверьте учебное сохранение.");

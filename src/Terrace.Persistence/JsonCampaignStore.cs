@@ -909,7 +909,7 @@ public sealed partial class JsonCampaignStore
         foreach (var club in snapshot.Clubs)
         {
             if (club.HomeVenueId is { } ground && !world.Venues.ContainsKey(new VenueId(ground)))
-                throw new InvalidDataException($"Club {club.Id} has an unknown home venue.");
+                throw BrokenLink(CampaignReference.Venue,$"Club {club.Id} has an unknown home venue.");
             world.Clubs[new ClubId(club.Id)] = new FootballClub(new ClubId(club.Id), club.Name, club.City)
             {
                 Provenance = club.Provenance ?? DataProvenance.Unverified,
@@ -958,7 +958,7 @@ public sealed partial class JsonCampaignStore
         foreach (var fixture in snapshot.Fixtures)
         {
             if (!Enum.IsDefined(fixture.Kind) || (fixture.VenueId is { } venue && !world.Venues.ContainsKey(new VenueId(venue))))
-                throw new InvalidDataException($"Fixture {fixture.Id} has an unknown kind or venue.");
+                throw BrokenLink(CampaignReference.Venue,$"Fixture {fixture.Id} has an unknown kind or venue.");
             (int HomeGoals, int AwayGoals)? result = fixture.Result is null
                 ? null
                 : (fixture.Result.HomeGoals, fixture.Result.AwayGoals);
@@ -1145,7 +1145,7 @@ public sealed partial class JsonCampaignStore
         LoadHeadquarters(snapshot, world);
         LoadInternationalPrograms(snapshot, world);
         LoadHarbourLease(snapshot,world);
-        LoadPortRegistrations(snapshot,world);
+        CheckLinks(CampaignReference.Association,()=>LoadPortRegistrations(snapshot,world));
         ValidatePortReview(world,snapshot.FormatVersion);
         LoadCivicLife(snapshot,world);
         LoadHarbourReturn(snapshot,world);
@@ -1195,7 +1195,7 @@ public sealed partial class JsonCampaignStore
         ValidatePersonalPayroll(snapshot, world);
         ValidateParcelNotice(world,snapshot.FormatVersion);
         ValidatePersonalHousehold(snapshot, world);
-        ValidateHouseholdMoves(world,snapshot.FormatVersion);
+        CheckLinks(CampaignReference.Residence,()=>ValidateHouseholdMoves(world,snapshot.FormatVersion));
         LoadPantry(snapshot,world);
         LoadStandDebates(snapshot,world);
         LoadStandRelief(snapshot,world);
@@ -1208,12 +1208,12 @@ public sealed partial class JsonCampaignStore
             throw new InvalidDataException("A combined shift requires a recent workshop cover in the signed portfolio.");
         ValidateMemberContributions(world);
         ValidateAwayDays(snapshot, world);
-        ValidateSelfRecords(world, snapshot.FormatVersion);
+        CheckLinks(CampaignReference.PersonalRecord,()=>ValidateSelfRecords(world, snapshot.FormatVersion));
         ValidateClubOrigin(world,snapshot.FormatVersion);
         ValidateContinuity(world,snapshot.FormatVersion);
         ValidatePortLoyalty(world,snapshot.FormatVersion);
-        ValidateNorthernFile(world,snapshot.FormatVersion);
-        ValidateNationsCup(world,snapshot.FormatVersion);
+        CheckLinks(CampaignReference.Association,()=>ValidateNorthernFile(world,snapshot.FormatVersion));
+        CheckLinks(CampaignReference.Competition,()=>ValidateNationsCup(world,snapshot.FormatVersion));
         ValidateNationalFollowing(world,snapshot.FormatVersion);
         ValidateFollowing(world,snapshot.FormatVersion);
         ValidateClubConversations(world,snapshot.FormatVersion);
@@ -1273,7 +1273,7 @@ public sealed partial class JsonCampaignStore
             || hasPyramid != (snapshot.CircuitOrigin is { Key: not "terrace-circuits" })
             || (snapshot.FormatVersion == CircuitFormatVersion && snapshot.CircuitOrigin == null)
             || (snapshot.FormatVersion < CircuitFormatVersion && snapshot.CircuitOrigin != null))
-            throw new InvalidDataException("Invalid circuit origin for this format.");
+            throw BrokenLink(CampaignReference.Association,"Invalid circuit origin for this format.");
         if (snapshot.FormatVersion == LocalMosaicFormatVersion && !world.StandDesigns.Any(d =>
             d.Revisions.Any(r => r.Layers.Any(l => l.LocalMosaic != null))))
             throw new InvalidDataException("A private mosaic save is missing its original masks.");
@@ -1282,8 +1282,8 @@ public sealed partial class JsonCampaignStore
             throw new InvalidDataException("A named-layer save is missing its labels.");
         if ((snapshot.LinkedCircuit != null && (snapshot.FormatVersion < LinkedFormatVersion || !hasPyramid))
             || (snapshot.FormatVersion == LinkedFormatVersion && snapshot.LinkedCircuit == null))
-            throw new InvalidDataException("Invalid companion country or format.");
-        if (snapshot.CircuitOrigin != null) world.BindCircuit(snapshot.CircuitOrigin,snapshot.LinkedCircuit);
+            throw BrokenLink(CampaignReference.Country,"Invalid companion country or format.");
+        if (snapshot.CircuitOrigin != null) CheckLinks(CampaignReference.Association,()=>world.BindCircuit(snapshot.CircuitOrigin,snapshot.LinkedCircuit));
         // Local hall rules depend on the bound home and companion circuits.
         ValidateSociety(world,snapshot.FormatVersion);
         ValidateGuestEdition(world,snapshot.FormatVersion);
@@ -1351,7 +1351,7 @@ public sealed partial class JsonCampaignStore
         ValidateSupporterStart(world,snapshot.FormatVersion);
         ValidateReturnPartners(world,snapshot.FormatVersion);
         ValidateBranchPetitions(world,snapshot.FormatVersion);
-        ValidateSymbols(world,snapshot.FormatVersion);
+        CheckLinks(CampaignReference.Symbol,()=>ValidateSymbols(world,snapshot.FormatVersion));
         if (UsesTypefaces(world) ? snapshot.FormatVersion < TypefaceVersion : snapshot.FormatVersion == TypefaceVersion)
             throw new InvalidDataException("Missing lettering style or incompatible format.");
         ValidateRegionalReviews(world, snapshot.FormatVersion);

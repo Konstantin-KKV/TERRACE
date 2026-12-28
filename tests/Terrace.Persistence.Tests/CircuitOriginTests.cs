@@ -121,6 +121,8 @@ public sealed class CircuitOriginTests
         foreach (var invalid in new Action<JsonNode>[] {
             n => n["packs"]![0]!["requires"] = new JsonArray("absent"),
             n => n["regions"]![0]!["association"] = Guid.Empty.ToString(),
+            n => n["regions"]![0]!["country"] = n["associations"]![0]!["id"]!.DeepClone(),
+            n => n["regions"]![0]!["country"] = n["regions"]![0]!["cities"]!.AsObject().First().Key,
             n => n["regions"]![0]!["memberships"]![0]!["until"] = "2026-06-30",
             n => n["regions"]![0]!["memberships"]!.AsArray().Add(membership.DeepClone()),
             n => n["regions"]!.AsArray().Add(n["regions"]![0]!.DeepClone()),

@@ -96,8 +96,8 @@ public partial class MainScene
             Text(title.ToUpper(game.UiCulture),1210,88,364,31,Soot);
             if (!closed && deadline is { } limit)
             {
-                var caption = rentFirst ? T("Auto debit ", "Списание ") + game.OverviewDate(limit)
-                    : T("By ", "До ") + game.OverviewDate(limit) + "   /   " + Opponent(decision);
+                var caption = rentFirst ? T("Auto debit ", "Списание ") + Dated(limit)
+                    : T("By ", "До ") + Dated(limit) + "   /   " + Opponent(decision);
                 Text(caption,1210,122,367,21,Burgundy,Body);
             }
             else
@@ -130,7 +130,7 @@ public partial class MainScene
                     Text(quote.Label,1210,y+26,273,23,enabled ? Soot : MutedInk);
                     Text(amount,1485,y+26,92,23,Burgundy,Mono,true);
                     Text(estimate,1210,y+51,222,19,enabled ? Ink : Burgundy,Body);
-                    var next = quote.Cutoff != deadline ? T("By ", "До ") + game.OverviewDate(quote.Cutoff)
+                    var next = quote.Cutoff != deadline ? T("By ", "До ") + Dated(quote.Cutoff)
                         : enabled ? T("Review  →", "Сверить  →") : T("Why?  →", "Почему?  →");
                     Text(next,1435,y+51,139,19,Burgundy,Body,true);
                     Hit("quote"+i,quote.Label+" · "+amount+" · "+estimate,1199,y,393,58,() => read(quote));
@@ -152,7 +152,9 @@ public partial class MainScene
                 int y = 297 + index++ * 60;
                 var home = game._simulator.MatchdayVenueFor(group.Id,fixture.Id) == MatchdayVenue.Home;
                 Rule(1209,y,370,new Color("635e55"));
-                Text(fixture.Date.ToString("dd.MM"),1211,y+38,83,22,Brass,Mono);
+                bool crossYear=fixture.Date.Year!=World.CurrentDate.Year;
+                Text(fixture.Date.ToString("dd.MM"),1211,y+(crossYear?25:38),83,22,Brass,Mono);
+                if(crossYear) Text(fixture.Date.Year.ToString(),1211,y+49,83,19,Dust,Mono);
                 Badge(fixture.HomeClubId == group.ClubId ? fixture.AwayClubId : fixture.HomeClubId,1300,y+8,43);
                 Text(Opponent(fixture),1355,y+25,218,23,Chalk);
                 Text(home ? T("Home", "Дома") : City(fixture),1355,y+50,223,19,Dust,Body);

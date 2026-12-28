@@ -110,7 +110,9 @@ public partial class MainScene
         private Font Serif => game._editorialFont;
         private WorldState World => game._world;
         private string T(string en, string ru) => game.BiographyText(en, ru);
-        private string Date(Fixture f) => f == null ? "—" : game.OverviewDate(f.Date);
+        private string Dated(DateOnly day) => day.Year==World.CurrentDate.Year ? game.OverviewDate(day)
+            : day.ToString("dd.MM.yyyy",System.Globalization.CultureInfo.InvariantCulture);
+        private string Date(Fixture f) => f == null ? "—" : Dated(f.Date);
         private string City(Fixture f) => f == null ? "—" : game.AtlasCityLabel(World.VenueOf(f).City);
         private string Opponent(Fixture f) => f == null ? T("No fixture", "Нет матча")
             : World.Clubs[f.HomeClubId == group.ClubId ? f.AwayClubId : f.HomeClubId].Name;
@@ -120,7 +122,7 @@ public partial class MainScene
         private int Members => group.Members.Count(m => WorldState.IsCurrentMember(m.Value));
         private string Topic => decision == null ? T("Week book", "Недельник")
             : display ? T("Stand display", "Оформление трибуны") : T("Away travel", "Проезд на матч");
-        private string Limit => options.Count > 0 ? T("By ", "До ") + game.OverviewDate(options[0].Cutoff) : "";
+        private string Limit => options.Count > 0 ? T("By ", "До ") + Dated(options[0].Cutoff) : "";
         private void Inspect(Fixture f)
         {
             if (f == null) game.OpenNoticeboard();
