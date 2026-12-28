@@ -1273,3 +1273,7 @@ The registers have 169 implemented (104 scoped passes and 65 to recheck), 558 pa
 ## Through c77d67c8
 
 585 implemented (565 scoped passes and 20 to recheck), 204 partial and one blocked. Next inspect live recruitment and shared programmes following the Millhaven handover.
+
+## Through 93da717f
+
+589 implemented (569 scoped passes and 20 to recheck), 200 partial and one blocked. Next inspect the cost of population updates and active NPC bounds under P8-729.

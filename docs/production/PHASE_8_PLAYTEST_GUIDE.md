@@ -1232,3 +1232,7 @@ Allow the late Harbour Cup restart. As the Northport assembly, buy the group tra
 ### Liv’s application
 
 After the loaned programme has been taught, inspect Liv’s career application and enter a personal career. Open Profile → In my own words. Choose one place or both. Pick a team independently and revisit after loading. Check personal savings, family support and the dated result.
+
+### Millhaven after the lesson
+
+Hold the readers' evening with Liv and an earlier reader. Save before printing. Try either column. Compare pending and admitted applicants at an open evening ten days later. Repeat with a collection. Check the original cup result, the restricted application and the branch cash after loading.
