@@ -1828,11 +1828,8 @@ public partial class MainScene : Control
         _shownMember = memberId;
         var character = _world.Characters[memberId];
         _memberProfile.Text = FormatProfile(character, status);
-        if (_world.Career?.IsPersonalMode!=true &&
-            EventTeam.Credits(_world,organization.Id,_world.CurrentDate).Where(s=>s.Job.Worker==memberId)
-                .MaxBy(s=>s.Day) is {} byline)
-            _memberProfile.Text+="\n"+MatchDate(byline.Day)+"   /   "+CrewTitle(byline.Job.Task)+
-                "   /   "+ShiftOutput(byline.Meeting.Kind,byline.Job.Output());
+        if (MemberShift(organization.Id,memberId) is {} credit)
+            _memberProfile.Text+="\n"+credit.Text;
         if (IndependentRole.Find(_world,organization.Id,memberId) is { } ownRole)
             _memberProfile.Text += "\n"+RoleProgress(ownRole);
         if (_world.Career?.CharacterId == memberId)

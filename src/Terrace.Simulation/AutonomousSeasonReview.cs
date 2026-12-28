@@ -167,6 +167,7 @@ public sealed partial class CampaignSimulator
                 && item.Missed[0].RelatedEntityIds.ElementAt(1) == season.Id.Value)
             .OrderByDescending(item => item.Missed.Length)
             .ThenByDescending(item => DeparturePriority(group, direction, item.Member))
+            .ThenByDescending(item => VolunteerPressure(group.Id,item.Member,date))
             .ThenBy(item => item.Member.Value)
             .FirstOrDefault();
         if (departure.Missed is null) return;

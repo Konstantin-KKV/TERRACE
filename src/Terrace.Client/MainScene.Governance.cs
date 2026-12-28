@@ -182,8 +182,12 @@ public partial class MainScene
         foreach (var option in view.Recommenders)
         {
             var memberId = option.MemberId;
-            SetAvailability(AddButton(_recruitButtons, BiographyText($"Ask {option.Name} to vouch ({option.KnownTie})", $"Запросить поручительство · {option.Name}"), () => AskToVouch(characterId, memberId)),
-                option.UnavailableReason);
+            var busy=option.UnavailableReason==CampaignSimulator.BusySponsor;
+            var title=busy ? BiographyText($"{option.Name} · on volunteer duty",$"{option.Name} · занят на сменах") :
+                BiographyText($"Ask {option.Name} to vouch ({option.KnownTie})", $"Запросить поручительство · {option.Name}");
+            var sponsor=AddButton(_recruitButtons,title,()=>AskToVouch(characterId,memberId));
+            sponsor.Name="assembly-sponsor-"+memberId.Value;
+            SetAvailability(sponsor,busy ? CouncilCopy(option.UnavailableReason) : option.UnavailableReason);
         }
         if (view.Routes.Count > 0)
         {

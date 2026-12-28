@@ -255,6 +255,12 @@ public partial class MainScene
                 });
                 OverviewLabel(text, string.Join("  /  ", work), 18, Ink).Name = "member-skills";
             }
+            if(MemberShift(group.Id,person.Id) is {} volunteer)
+            {
+                OverviewLabel(text,volunteer.Text,18,Ink).Name="member-shifts";
+                RoomLink(text,BiographyText("Shift record","Запись о смене"),
+                    ()=>OpenArchiveRecord(volunteer.Source)).Name="member-shift-entry";
+            }
             if (MemberIntroduction(person.Id) is { Length: >0 } spoken)
                 OverviewLabel(text,spoken,18,Burgundy).Name="member-introduction";
             else

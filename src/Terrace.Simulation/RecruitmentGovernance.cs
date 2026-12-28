@@ -256,6 +256,7 @@ public sealed partial class CampaignSimulator
             return $"{member.Name} cannot recommend a candidate under {organization.Name}'s rules.";
         if (candidacy.Refusals.FirstOrDefault(item => item.MemberId == memberId) is { } refusal)
             return $"{member.Name} was asked on {refusal.On:yyyy-MM-dd} and was not prepared to vouch.";
+        if (SponsorHasWork(memberId)) return BusySponsor;
         return null;
     }
 

@@ -8,6 +8,22 @@ public partial class MainScene
 {
     private readonly VBoxContainer _eventCrew=new(){Name="event-crew"};
 
+    private (string Text,EventId Source)? MemberShift(OrganizationId owner,CharacterId member)
+    {
+        if(_world.Career?.IsPersonalMode==true || owner!=_world.SelectedOrganizationId ||
+            EventTeam.Credits(_world,owner,_world.CurrentDate).Where(s=>s.Job.Worker==member)
+                .MaxBy(s=>s.Day) is not {} last) return null;
+        var line=MatchDate(last.Day)+"   /   "+CrewTitle(last.Job.Task)+"   /   "+
+            ShiftOutput(last.Meeting.Kind,last.Job.Output());
+        var pressure=_simulator.VolunteerPressure(owner,member,_world.CurrentDate);
+        if(pressure!=0) line+="\n"+(pressure>0
+            ? BiographyText("Three solo shifts in 90 days. Further missed away trips could prompt a departure.",
+                "Три смены в одиночку за 90 дней. Если снова не хватит мест на выезд, выше риск ухода.")
+            : BiographyText("A regular shift partner helps keep this member involved when away seats run short.",
+                "Постоянный напарник помогает остаться в группе, даже когда на выезды не хватает мест."));
+        return (line,last.Report);
+    }
+
     private string CrewTitle(CrewTask task)=>task switch
     {
         CrewTask.Artwork=>BiographyText("Artwork","Оформление"),

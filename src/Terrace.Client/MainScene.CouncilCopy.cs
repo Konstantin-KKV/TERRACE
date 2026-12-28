@@ -30,6 +30,7 @@ public partial class MainScene
         if (!_russian || string.IsNullOrEmpty(text)) return text;
         return text switch
         {
+            CampaignSimulator.BusySponsor => "У поручителя много смен на этой неделе. Обратитесь после ближайшей смены.",
             "Not nominated. Nominating opens a bid; it does not admit." => "Заявка не подана. Выдвижение открывает рассмотрение.",
             "How they came to us: a regular in the stand." => "Постоянно ходит на трибуну.",
             "How they came to us: through a student supporters' society." => "Из студенческого объединения болельщиков.",

@@ -80,7 +80,7 @@ public sealed partial class CampaignSimulator
     private (CharacterId Candidate, CharacterId Recommender)? ChooseAutonomousNomination(Organization organization, bool retirement)
     {
         var playerCharacter = _world.Career?.CharacterId;
-        var recommenders = EligibleRecommenders(organization).Where(id => id != playerCharacter
+        var recommenders = EligibleRecommenders(organization).Where(id => id != playerCharacter && !SponsorHasWork(id)
             && (!retirement || id == organization.LeaderId)).ToList();
         if (recommenders.Count == 0) return null;
 
