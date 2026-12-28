@@ -287,6 +287,63 @@ public partial class MainScene
         Bind(0);
     }
 
+    private void FamilyNotebook(VBoxContainer host,PersonalCareer career)
+    {
+        if (career.CharacterId!=MillhavenArchive.Applicant) return;
+        var stored=career.Descriptions?.FirstOrDefault(d=>d.Family!=null);
+        if (stored==null && _simulator.FamilyEdition(FamilyRoots.Both,HarbourLease.Northport)==null) return;
+        string T(string en,string ru)=>BiographyText(en,ru);
+        string Place(FamilyRoots roots)=>roots switch
+        {
+            FamilyRoots.Northport=>T("Northport","Нортпорт"),
+            FamilyRoots.Millhaven=>T("Millhaven","Миллхейвен"),
+            _=>T("Northport and Millhaven","Нортпорт и Миллхейвен")
+        };
+        var paper=DocumentSurface(host,"document",Sheet,1,16,10);
+        paper.Name="family-programme";
+        BoldLabel(paper,T("Liv’s family album   /   Private","Семейный альбом Лив   /   Личное"),22,Burgundy);
+        if (stored?.Family is {} kept)
+        {
+            var match=_world.Fixtures.Single(f=>f.Id==(kept.Follow==HarbourLease.Northport
+                ? InterruptedSeason.First : InterruptedSeason.Second));
+            var score=match.Result!.Value;
+            var caption=MatchDate(stored.Day)+" · "+Place(kept.Roots)+"\n"+MatchDate(match.Date)+" · "+
+                _world.Clubs[match.HomeClubId].Name+"  "+score.HomeGoals+"–"+score.AwayGoals+"  "+_world.Clubs[match.AwayClubId].Name;
+            OverviewLabel(paper,caption,18,Ink).Name="family-reading-saved";
+            OverviewLabel(paper,T("Recorded at home after Erik’s lesson. Editing the profile leaves the original entry intact.",
+                "Записано дома после занятия с Эриком. Запись сохранится при изменении профиля."),17,Ink);
+            return;
+        }
+        var cost=PersonalCareer.VisitCost;
+        var hours=PersonalCareer.VisitHours;
+        OverviewLabel(paper,T("Erik’s programme predates Liv’s birth. She can ask her family which match they remember. Choose the places she calls her own, then the team whose report she keeps.",
+            "Программка Эрика вышла до рождения Лив. Дома можно расспросить о Кубке гавани. Выберите, какие города Лив считает своими и о какой команде сохранит вырезку."),18,Ink);
+        OverviewLabel(paper,T($"Family visit · {hours} h · −{cost} from savings. Updates private cultures and belonging. The club stays the same.",
+            $"Встреча с семьёй · {hours} ч · −{cost} из личных средств. В профиль добавятся культура и связь с местом. Клуб останется прежним."),17,Ink);
+        var choices=new HFlowContainer();
+        paper.AddChild(choices);
+        var origin=new OptionButton{Name="family-roots",CustomMinimumSize=new Vector2(220,39)};
+        choices.AddChild(origin);
+        foreach (var roots in Enum.GetValues<FamilyRoots>()) origin.AddItem(Place(roots));
+        origin.Select(-1);
+        origin.Text=T("Choose places","Выбрать города");
+        origin.AccessibilityName=origin.Text;
+        foreach (var club in new[]{HarbourLease.Northport,InterruptedSeason.TownClub.Id})
+        {
+            var button=RoomLink(choices,_world.Clubs[club].Name,()=>RunCareerAction(()=>
+            {
+                var offer=_simulator.FamilyEdition((FamilyRoots)origin.Selected,club);
+                _simulator.ReadWithFamily(offer);
+                return T("Family account filed privately.","Семейная история записана в личный альбом.");
+            }));
+            button.Name=club==HarbourLease.Northport ? "family-northport" : "family-ferrybank";
+            button.Disabled=true;
+            origin.ItemSelected+=_=>button.Disabled=_simulator.PersonalActivityUnavailableReason(PersonalActionKind.Family)!=null;
+        }
+        if (_simulator.PersonalActivityUnavailableReason(PersonalActionKind.Family)!=null)
+            OverviewLabel(paper,T("Check today’s family plans, savings and free time.","Проверьте планы семьи, личные средства и свободное время на сегодня."),17,Burgundy);
+    }
+
     private void BuildSelfNotebook(VBoxContainer page,FoldableContainer identity,PersonalCareer career)
     {
         if (_profileSubject!=career.CharacterId)
@@ -333,6 +390,7 @@ public partial class MainScene
         UnfoldPaper(leaves[0],identity);
         var id = career.CharacterId;
         var card = career.CurrentDescription;
+        FamilyNotebook(leaves[1],career);
         var pageOne = DocumentSurface(leaves[1],"membership_card",Sheet,1,18,12);
         var strip = Columns(pageOne,22);
         var left = ColumnBody(strip);

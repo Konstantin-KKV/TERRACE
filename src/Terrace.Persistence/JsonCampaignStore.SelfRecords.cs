@@ -8,6 +8,9 @@ public sealed partial class JsonCampaignStore
     {
         var career = world.Career;
         var changes = career?.Descriptions;
+        bool familyRead=false;
+        if (changes?.Any(r=>r?.Family!=null)==true ? version<FamilyReadingVersion : version==FamilyReadingVersion)
+            throw new InvalidDataException("Incompatible family reading.");
         if (changes is { Count: 0 } || changes != null && version < SelfRecordVersion ||
             changes == null && version == SelfRecordVersion)
             throw new InvalidDataException("Incompatible personal reflection register.");
@@ -45,6 +48,20 @@ public sealed partial class JsonCampaignStore
                 n > 0 && entry.Day < changes[n-1].Day || (entry.Description==null?0:1)+(entry.View==null?0:1)+(entry.Particulars==null?0:1)!=1)
                 throw new InvalidDataException("Missing, duplicate or out-of-order personal reflection.");
             ++n;
+            if (entry.Family is {} family)
+            {
+                if (familyRead || ordinal==0 || entry.Description==null ||
+                    FamilyReading.Preview(world,career!,previous,entry.Day,family.Roots,family.Follow,family.Visit)!=family ||
+                    !entry.Description.Same(family.Apply(previous)) ||
+                    world.History[ordinal-1] is not {Type:"PersonalActivity",RestrictedTo:{ Count:0 }} visit ||
+                    visit.Id!=family.Visit || visit.Date!=entry.Day ||
+                    career!.Activities.FirstOrDefault(a=>a.RecordId==visit.Id) is not
+                        {Kind:PersonalActionKind.Family,TransactionId:{ } payment,Hours:PersonalCareer.VisitHours} action ||
+                    action.On!=entry.Day || !visit.RelatedEntityIds.SequenceEqual(new[]{career.CharacterId.Value,payment}) ||
+                    world.History.FindIndex(h=>h.Id==family.Lesson)>=ordinal-1)
+                    throw new InvalidDataException("A family reading lost its programme, lesson or paid visit.");
+                familyRead=true;
+            }
             if (entry.Description is { } data)
             {
                 if (!data.ValidFor(world.Characters[career.CharacterId],career) || data.Same(previous))

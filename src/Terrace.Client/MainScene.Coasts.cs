@@ -722,6 +722,18 @@ public partial class MainScene
                         : custody.SelectedChoiceId==ArchiveCustody.Copy ? T("Cultural work","Культурная работа") : T("Mentorship","Наставничество");
                     var line=RoomLink(_exchangeLead,CharacterName(custody.EligibleCharacters[1])+"   /   "+title,()=>OpenArchiveRecord(outcome.Id));
                     line.Name="loan-outcome";
+                    if (taught && _world.Career==null && _simulator.CareerChoices().Any(c=>c.Id==student))
+                    {
+                        RoomLink(_exchangeLead,T("View Liv’s career application","Открыть анкету Лив"),()=>
+                        {
+                            if (_world.Career!=null) return;
+                            _startRoute=null;
+                            _careerCandidateClub=HarbourLease.Northport;
+                            _careerCandidate=student;
+                            _careerOpening=CareerOpening.Regular;
+                            ToggleCareerMode();
+                        }).Name="loan-career";
+                    }
                     line.SetMeta("source",outcome.Id.Value.ToString("N"));
                 }
                 else

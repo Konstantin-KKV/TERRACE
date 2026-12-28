@@ -4,6 +4,28 @@ namespace Terrace.Simulation;
 
 public sealed partial class CampaignSimulator
 {
+    public FamilyReading? FamilyEdition(FamilyRoots roots,ClubId club)
+    {
+        if (_world.Career is not { IsPersonalMode:true,IsRetired:false } career ||
+            career.Descriptions?.Any(d=>d.Family!=null)==true) return null;
+        return FamilyReading.Preview(_world,career,career.CurrentDescription,_world.CurrentDate,roots,club,default);
+    }
+
+    public FamilyReading ReadWithFamily(FamilyReading offered)
+    {
+        if (offered==null || FamilyEdition(offered.Roots,offered.Follow)!=offered)
+            throw new InvalidOperationException("Recheck the family edition and the current profile.");
+        var career=ActiveCareer();
+        var card=offered.Apply(career.CurrentDescription);
+        if (!card.ValidFor(GetCharacter(career.CharacterId),career))
+            throw new InvalidOperationException("Incomplete family edition.");
+        DoPersonalActivity(PersonalActionKind.Family);
+        var saved=offered with {Visit=career.Activities[^1].RecordId};
+        RecordDescription(career,new SelfRecord(career.Descriptions?.Count??0,_world.CurrentDate,card,null){Family=saved});
+        career.Sharing=career.Sharing?.Retain(career.Identity,card);
+        return saved;
+    }
+
     public bool CanInviteReader(OrganizationId group)
     {
         if (_world.ArchiveRequest!=null || _world.MillhavenLetters.Count!=2 || !IsPlayerControlled(group) ||
