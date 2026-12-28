@@ -1620,3 +1620,7 @@ Compare the same played fixture in Workshop → Projects with the private librar
 ### V461 · Find the right print
 
 Search for Red Stars circle under stencils and accept the ink. Under Projects, compare Columns shown and r2 unused. An archive search for ordered stock should change only on delivery. Clear the query and verify the edition.
+
+### V462 · Type samples
+
+Compare ЩW repeated 24 times in the five samples. Check substitute markers for ǿ, then try entering another letter. Reduce the line to the stencil width before saving. Reload and verify the original text.

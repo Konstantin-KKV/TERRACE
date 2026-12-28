@@ -1,0 +1,7 @@
+# V462 · Mixed alphabets on a saved stand
+
+The native red case showed a 1,176-unit sample disappearing outside a 530-unit column. Each specimen now measures the resolved runs, including substitutions, wraps and steps down only when needed. The input reports rejected text and a print-cell overflow separately. Layer captions shorten at a text-element boundary. A broken surrogate is rejected before it can become a different character on disk.
+
+Preserve the print contract of one UTF-16 unit per cell including existing purchases. The original text survives storage and reopening. The campaign face and four bundled faces render a 48-cell wide test, Belarusian, Ukrainian and Serbian Cyrillic, accented Latin and Greek Omega. A missing Chinese glyph, an unsupported combining mark and the two cells of an unsupported camera scalar have explicit question marks. This is coverage of the documented examples. It does not imply complex script shaping or full Unicode support.
+
+Build step1199, 431 simulation and 198 focused persistence tests passed. Eight rotation and mirror combinations keep the same units. The first runner tried to cast a Control to Window. The corrected probe reproduced clipping. A subsequent 10-cell edit correctly failed on the nine-cell English starter. studio1199 checks refusal there, acceptance on the 12-cell Russian starter and recovery with a nine-cell edit. All six native routes passed at RU 1280×720 and EN 1920×1080 with keyboard selection, cell checks, v82 paid edition, event replay, actual save and load. No format increase.

@@ -1661,3 +1661,7 @@ V422 · 663 implemented (646 scoped passes, 17 to recheck), 126 partial and one 
 ## Through d9d98230
 
 711 implemented (697 scoped passes and 14 to recheck), 78 partial and one blocked. Next inspect long and mixed-script lettering.
+
+## Through 16307e92
+
+712 implemented (698 scoped passes and 14 to recheck), 77 partial and one blocked. Next map authored competition inventory to existing home exchanges and visitors.

@@ -1267,3 +1267,5 @@ V459 · 187 retested on two grounds and in two project branches. Only an actual 
 V460 · 190 and 417. Enforce the runtime art register and keep actual issue history legible without the optional venue plate.
 
 V461 · 251. Retrieve original stencil sheets and saved editions using actual showings and stock.
+
+V462 · 254. Check script coverage, long samples and historical cell positions.
