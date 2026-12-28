@@ -1200,3 +1200,7 @@ After two boycotts in seed 18, compare the press on July 29 and July 30, 2027. I
 ### Follow the July trip through October
 
 Open World → Exchange → Two Coasts on October 8. Inspect the latest group report. Compare the invitation, booked train, clearance, original application and transfer. Open the two payments and return through their exact source documents. Contrast July 15 with July 16 clearance.
+
+### Follow the September evening
+
+Load September 24 with the fanzine and home plan in seed 99. In World → Chronicle check both countries. Book the evening for 35, advance seven days, save and reload. Open the dated local receipts. In 2051 jump back one cabinet, forward to the successor and back to the opening issue. Its association source must still be the original hearing's ruling.

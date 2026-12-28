@@ -1057,3 +1057,5 @@ V354 · 671–678 and 680. Isolate political uncertainty at scenario creation, r
 V355 · 664–666, 668. Distinguish an open question, an adopted decision and a shared reading. Test support, refusal, non-attendance and return against the same effective date.
 
 V356 · 679. Reconcile all applicable effects of the same campaign through three distinct effective dates and the old payment sources.
+
+V357 · 682–690. Keep subsequent rulings separate from the original edition. Trace successful local activity to the next national survey. 681 still requires other starts.

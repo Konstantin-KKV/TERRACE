@@ -343,3 +343,4 @@ One fictional pilot has a fully signed cultural and civic print comparison. Othe
 - V354 · The 25 pilots use five settings and five seeds. The three uninterrupted outcomes are right-censored at year 50. Broader subjective pacing and additional territories remain separate.
 - V355 · Group reach is an estimate based on participation and current sources. The optional reading is specific to reopening after repeated boycotts. Do not extrapolate it to every topic or publish private positions.
 - V356 · Cross-border chronicle links to the latest report in the selected period. Other dates remain in the full archive. Later fee changes never reprice earlier trips.
+- V357 · The national loader currently expects the two countries of the civic comparison world. Do not generalize this result to all regional starts. The signals combine autonomous and player activity.

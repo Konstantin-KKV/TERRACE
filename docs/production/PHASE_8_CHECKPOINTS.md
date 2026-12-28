@@ -449,3 +449,4 @@ This history records exact implementation revisions in subsequent evidence commi
 | 5576ef90 | [Institutional horizons](../qa/PHASE_8_INSTITUTIONAL_HORIZONS.md) | 425 + 38, 10 controls, 12 native, 75 × 2 checkpoints |
 | 244c40c2 | [Gate discussion](../qa/PHASE_8_GATE_DISCUSSION.md) | 425 + 43 tests, 12 native RU/EN |
 | 4c795b4c | [Three policy dates](../qa/PHASE_8_POLICY_PROPAGATION.md) | 425 + 44 tests, eight native trails |
+| b525f4d7 | [Cabinets and local receipts](../qa/PHASE_8_CIVIC_PERIOD.md) | 425 + 28 tests, four native runs through 2051 |

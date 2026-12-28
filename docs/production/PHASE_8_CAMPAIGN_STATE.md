@@ -1241,3 +1241,7 @@ The registers have 169 implemented (104 scoped passes and 65 to recheck), 558 pa
 ## Through 4c795b4c
 
 560 implemented (540 scoped passes and 20 to recheck), 229 partial and one blocked. Next connect local evidence to the exact national edition, separate association rulings and cabinet history.
+
+## Through b525f4d7
+
+569 implemented (549 scoped passes and 20 to recheck), 220 partial and one blocked. P8-681 remains open for region-specific propagation outside the pilot. Next trace actual correspondence and contrasting reactions to deteriorating cross-border terms.
