@@ -1592,3 +1592,7 @@ Compare no answer, separate letters, early cancellation, local reading, open rea
 ### Find a recorded chant
 
 Use the workshop rehearsal page. Compare the free sample with a paid match performance. Mute during playback. Search by ground, year, motif or project credit. Try an empty result and clear it. A sample must never buy a rehearsal.
+
+### At a booked chorus
+
+Start the career of a member expected at the paid home rehearsal. Buy a personal ticket, choose to listen, reload and compare with rejoining before the game. Verify two places in the stamp record, then read the match entry under My path for the actual number singing.
