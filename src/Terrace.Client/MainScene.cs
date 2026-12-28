@@ -210,6 +210,12 @@ public partial class MainScene : Control
         if (_pendingCampaign is not null) ShowLoadingOverlay();
         else if (resume) LoadCampaign();
         else if (StartWithSupporter && _study == null && _world.Career == null) ToggleCareerMode();
+        // The temporary campaign does not own the controls during a large restore.
+        if (_pendingCampaign == null) ReportReady();
+    }
+
+    private void ReportReady()
+    {
         GD.Print($"TERRACE interactive client ready: {_world.CurrentDate:yyyy-MM-dd}");
     }
 
@@ -2238,6 +2244,7 @@ public partial class MainScene : Control
         _loadOverlay.QueueFree();
         _loadOverlay = null;
         _loadCaption = null;
+        if (pending.IsCompletedSuccessfully) ReportReady();
     }
 
     private static bool IsCampaignLoadFailure(Exception exception) =>
