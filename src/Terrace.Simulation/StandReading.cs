@@ -47,7 +47,7 @@ public sealed partial class CampaignSimulator
             _world.CommunityEvents.Any(e=>e.OrganizationId==id && e.Kind==CommunityEventKind.Culture && e.Outcome==null))
             return null;
         var template=CommunityEventCatalog.Find(CommunityEventKind.Culture);
-        var lead=CommunityTerms(template,scale).LeadDays;
+        var lead=CommunityLeadDays(id,template.Kind,scale);
         var horizon=Math.Min(CommunityEventCatalog.MaximumPlanningDays,DateOnly.MaxValue.DayNumber-_world.CurrentDate.DayNumber);
         for(int days=lead;days<=horizon;days++)
         {

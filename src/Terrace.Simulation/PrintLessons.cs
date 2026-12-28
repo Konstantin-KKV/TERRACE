@@ -88,10 +88,11 @@ public sealed partial class CampaignSimulator
     {
         if (_world.PrintStay is not {Settled:true} stay || stay.Host != host || !IsPlayerControlled(host)) return null;
         var group = GetOrganization(host);
-        for (int d=4; d<=CommunityEventCatalog.MaximumPlanningDays && _world.CurrentDate.DayNumber<=DateOnly.MaxValue.DayNumber-d; d++)
+        var lead=CommunityLeadDays(host,CommunityEventKind.Culture,CommunityEventScale.Open);
+        for (int d=lead; d<=CommunityEventCatalog.MaximumPlanningDays && _world.CurrentDate.DayNumber<=DateOnly.MaxValue.DayNumber-d; d++)
         {
             var on = _world.CurrentDate.AddDays(d);
-            if (CommunityCalendarReason(group,CommunityEventKind.Culture,on,4) != null) continue;
+            if (CommunityCalendarReason(group,CommunityEventKind.Culture,on,lead) != null) continue;
             CommunityVenueRoster(group,CommunityEventKind.Culture,on,CommunityEventScale.Open,_world.CurrentDate,out var pair);
             if (pair != null)
                 return new(PreviewCommunityEvent(host,CommunityEventKind.Culture,CommunityEventScale.Open,on),

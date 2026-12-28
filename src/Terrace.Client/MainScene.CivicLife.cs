@@ -36,6 +36,14 @@ public partial class MainScene
             "Для правительства важна преемственность. При пересмотре у действующих правил больше шансов сохраниться.")
     };
 
+    private string ReadingNotice(NationalInstitutionalProfile paper)
+    {
+        int local=Terrace.Simulation.CommunityEventCatalog.Find(CommunityEventKind.Culture).LeadDays;
+        int days=Terrace.Simulation.CommunityEventCatalog.OpenReadingDays(paper);
+        return BiographyText($"Apply in advance · open reading {days} days, local {local}. Paid dates stand.",
+            $"Подать заявку заранее · открытый вечер за {days} дн., местный за {local}. Оплаченные даты в силе.");
+    }
+
     private string CivicArchive(NationalInstitutionalProfile report) =>
         BiographyText("Fictional chronicle","Вымышленная хроника") + "   /   " + CivicPlace(report.Country) +
         "   ·   " + CivicTitle(report.Change) + "\n" + CivicAgenda(report) + "\n" +
@@ -44,6 +52,7 @@ public partial class MainScene
 
     private void SeeCivicPaper(NationalInstitutionalProfile paper)
     {
+        if (!_workspaces[Workspace.World].Visible) ShowWorkspace(Workspace.World);
         _coastView = false;
         _civicNation = paper.Country;
         _civicEdition = paper.Record;
@@ -124,6 +133,8 @@ public partial class MainScene
         var desk = DocumentSurface(spread,"document",Sheet,1.14f,22,18);
         EditorialLabel(desk,BiographyText("Mandate and stadium access","Курс и правила входа"),27,Burgundy);
         OverviewLabel(desk,CivicAgenda(paper),19,Ink).Name = "civic-direction";
+        if(paper.Change!=PublicChange.Opening)
+            OverviewLabel(desk,ReadingNotice(paper),18,Ink).Name="civic-reading-notice";
         if(paper.Charter.Custom())
         {
             string T(string en,string ru)=>BiographyText(en,ru);

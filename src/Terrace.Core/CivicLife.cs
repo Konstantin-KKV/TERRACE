@@ -31,6 +31,15 @@ public sealed record NationalInstitutionalProfile(CountryId Country,DateOnly On,
     public PublicPriority Priority() => Change == PublicChange.Caretaker ? PublicPriority.Interim :
         Consultation > 57 ? PublicPriority.Consultation : Consultation < 43 ? PublicPriority.Oversight : PublicPriority.Administration;
 
+    // The opening cabinet has not issued a filing rule yet. Each October
+    // publication replaces the previous notice for new public readings only.
+    public int ReadingExtension() => Change == PublicChange.Opening ? 0 : Priority() switch
+    {
+        PublicPriority.Oversight => 2,
+        PublicPriority.Interim => 3,
+        _ => 0
+    };
+
     public HistoricalEvent Announcement() => new(Record,On,Source,
         FormattableString.Invariant($"Fictional civic chronicle · cabinet {Cabinet} · {Change} · {Priority()} · {On:yyyy-MM-dd}. No change to admission rules by this announcement."),
         Previous is { } prior ? [Country.Value,prior.Value] : [Country.Value]) { Provenance = DataProvenance.Simulated };

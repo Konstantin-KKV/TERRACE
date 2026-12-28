@@ -100,7 +100,8 @@ public sealed partial class CampaignSimulator
         {
             foreach (var scale in new[] { CommunityEventScale.Open, CommunityEventScale.Local })
             {
-                var (leadDays, required, cost) = CommunityTerms(template, scale);
+                var (_, required, cost) = CommunityTerms(template, scale);
+                var leadDays = CommunityLeadDays(group.Id,template.Kind,scale);
                 if (roster.Count < required) continue;
                 var localPress = template.Kind==CommunityEventKind.Culture && scale==CommunityEventScale.Local &&
                     FleetbogenPress.Participates(_world,group.Id);

@@ -520,7 +520,7 @@ public partial class MainScene
         }
         const CommunityEventKind kind = CommunityEventKind.Culture;
         const CommunityEventScale scale = CommunityEventScale.Open;
-        var earliest = _world.CurrentDate.DayNumber + CommunityEventCatalog.Find(kind).LeadDays + 2;
+        var earliest = _world.CurrentDate.DayNumber + _simulator.CommunityLeadDays(owner,kind,scale);
         if (earliest > DateOnly.MaxValue.DayNumber) return;
         var lastDay = Math.Min((long)DateOnly.MaxValue.DayNumber,
             (long)_world.CurrentDate.DayNumber + CommunityEventCatalog.MaximumPlanningDays);

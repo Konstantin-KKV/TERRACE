@@ -14,6 +14,10 @@ public static class CommunityEventCatalog
     public const string SchoolCourt = "school five-a-side pitch";
     public const string LedgerCategory = "Community event";
     public const int MaximumPlanningDays = 30;
+    public const int OpenPreparation = 2;
+
+    public static int OpenReadingDays(NationalInstitutionalProfile? paper) =>
+        Find(CommunityEventKind.Culture).LeadDays + OpenPreparation + (paper?.ReadingExtension() ?? 0);
 
     public static IReadOnlyList<CommunityEventTemplate> Events { get; } = new[]
     {
@@ -162,17 +166,31 @@ public sealed partial class CampaignSimulator
         return (roster,room);
     }
 
+    public NationalInstitutionalProfile? ReadingAuthority(OrganizationId owner)
+    {
+        if (_world.CivicLife.Count==0 || _world.CountryOf(GetOrganization(owner).ClubId) is not {} country) return null;
+        return _world.CivicOn(country.Id,_world.CurrentDate) is { Change:not PublicChange.Opening } notice ? notice : null;
+    }
+
+    public int CommunityLeadDays(OrganizationId owner,CommunityEventKind kind,CommunityEventScale scale)
+    {
+        if (kind==CommunityEventKind.Culture && scale==CommunityEventScale.Open)
+            return CommunityEventCatalog.OpenReadingDays(ReadingAuthority(owner));
+        return CommunityTerms(CommunityEventCatalog.Find(kind),scale).LeadDays;
+    }
+
     private (int LeadDays, int Required, decimal Cost) CommunityTerms(CommunityEventTemplate template,
         CommunityEventScale scale, OrganizationId owner, DateOnly date)
     {
         var terms=CommunityTerms(template,scale);
+        terms.LeadDays=CommunityLeadDays(owner,template.Kind,scale);
         var edition=FleetbogenPress.Terms(_world,owner,template.Kind,scale,_world.CurrentDate,date);
         if (edition==IndexStyle.Hall) terms.Cost=FleetbogenPress.MeetingPrice(edition);
         return terms;
     }
 
     private static (int LeadDays, int Required, decimal Cost) CommunityTerms(CommunityEventTemplate template, CommunityEventScale scale) =>
-        scale == CommunityEventScale.Open ? (template.LeadDays + 2, template.Participants + 2, template.Cost * 1.5m)
+        scale == CommunityEventScale.Open ? (template.LeadDays + CommunityEventCatalog.OpenPreparation, template.Participants + 2, template.Cost * 1.5m)
             : (template.LeadDays, template.Participants, template.Cost);
 
     // A diary suggestion only. The caller must preview the date again with
@@ -183,7 +201,7 @@ public sealed partial class CampaignSimulator
         if (!IsPlayerControlled(owner)) return null;
         if (!Enum.IsDefined(scale)) throw new ArgumentOutOfRangeException(nameof(scale));
         var organization = GetOrganization(owner);
-        var lead = CommunityTerms(CommunityEventCatalog.Find(kind),scale).LeadDays;
+        var lead = CommunityLeadDays(owner,kind,scale);
         if (CommunityCalendarReason(organization,kind,requested,lead)==null ||
             _world.CommunityEvents.Any(e=>e.OrganizationId==owner && e.Kind==kind && e.Outcome==null)) return null;
         var last = Math.Min(CommunityEventCatalog.MaximumPlanningDays,DateOnly.MaxValue.DayNumber-_world.CurrentDate.DayNumber);

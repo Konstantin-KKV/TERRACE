@@ -18,6 +18,7 @@ public partial class MainScene
     private Button _scheduleCommunity = null!;
     private Label _communityConflict = null!;
     private Button _otherCommunityDate = null!;
+    private Button _readingBulletin = null!;
     private Button _communityPantry = null!;
     private Label _communityQuote = null!;
     private VBoxContainer _foodCallDesk;
@@ -103,6 +104,11 @@ public partial class MainScene
         Rule(counter, Burgundy, 1);
         _communityQuote = OverviewLabel(counter, "", 19, Ink);
         _communityQuote.Name="community-forecast";
+        _readingBulletin=RoomLink(counter,"",() =>
+        {
+            if (_simulator.ReadingAuthority(GetSelectedOrganization().Id) is {} paper) SeeCivicPaper(paper);
+        },false);
+        _readingBulletin.Name="community-reading-bulletin";
         var bookings=new HFlowContainer();
         counter.AddChild(bookings);
         _driveBookings=bookings;
@@ -279,6 +285,15 @@ public partial class MainScene
             _communityQuote.Text+=BiographyText("\nIncludes joint readings if both speakers attend · ",
                 "\nВ том числе от совместных чтений при явке обоих · ")+preview.StoriesFromInterviews;
         var owner=GetSelectedOrganization().Id;
+        _readingBulletin.Visible=false;
+        if(preview.Template.Kind==CommunityEventKind.Culture && DraftEnum<CommunityEventScale>(_communityScale)==CommunityEventScale.Open &&
+           _simulator.ReadingAuthority(owner) is {} notice)
+        {
+            _readingBulletin.Visible=true;
+            _readingBulletin.Text=BiographyText("Filing rules · ","Сроки подачи · ")+MatchDate(notice.On)+" →";
+            _readingBulletin.AccessibilityName=_readingBulletin.Text;
+            _communityQuote.Text+="\n"+ReadingNotice(notice);
+        }
         _delegatedProgramme.Visible = false;
         var reason = funding.UnavailableReason;
         if (reason==null && _world.DueAsVisitor(owner,preview.Date) is { } booked)
@@ -291,7 +306,7 @@ public partial class MainScene
         if (reason != null)
         {
             var scale = DraftEnum<CommunityEventScale>(_communityScale);
-            var first = preview.Template.LeadDays + (scale==CommunityEventScale.Open ? 2 : 0);
+            var first = _simulator.CommunityLeadDays(owner,preview.Template.Kind,scale);
             var days = preview.Date.DayNumber - _world.CurrentDate.DayNumber;
             var alternative = _simulator.AlternativeCommunityDate(owner,preview.Template.Kind,scale,preview.Date);
             if (alternative is { } day)
