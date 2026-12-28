@@ -23,9 +23,23 @@ func run() -> void:
     if not await click("sandbox-open",true):return
     var notice := named_control("sandbox-note") as Label
     if not check(notice!=null and "Lock Four" in notice.text,"Missing initial validation"):return
+    var difficulty:=named_control("sandbox-difficulty") as OptionButton
+    if not check(difficulty!=null and difficulty.selected==2,"Opening rates not derived from this country"):return
+    var reserve:=field("cash").text
+    field("cash").text="180"
+    await set_choice("difficulty",1)
+    if not await click("sandbox-check",true):return
+    if not check(field("rates").text=="75" and choose("Left 52.5","Останется 52,5") in notice.text,"Low cost projection "+notice.text):return
+    await set_choice("difficulty",4)
+    if not await click("sandbox-check",true):return
+    if not check(field("rates").text=="150" and choose("Short by 75","Не хватает 75") in notice.text and
+        not FileAccess.file_exists(save_path),"Severe cost projection "+notice.text):return
     if not await capture("01-local.png"):return
+    field("cash").text=reserve
+    await set_choice("difficulty",2)
     field("name").text=choose("Westwater","Западные озёра")
     await set_choice("country",1)
+    if not check(difficulty.selected==3 and field("rates").text=="125","Second country inherited the wrong costs"):return
     await set_choice("end",2)
     field("club").text=choose("Upper Road","Верхняя дорога")
     field("group").text=choose("Last platform","Крайняя платформа")
@@ -44,6 +58,7 @@ func run() -> void:
     if not await capture("02-invalid.png"):return
     if not await click("sandbox-back",true) or not await click("sandbox-open",true):return
     notice=named_control("sandbox-note") as Label
+    difficulty=named_control("sandbox-difficulty") as OptionButton
     if not check(field("rates").text=="199" and field("cash").text=="680","Back lost an unfinished draft"):return
     if not check((named_control("sandbox-intake") as OptionButton).selected==1 and
         (named_control("sandbox-interval") as OptionButton).selected==2 and
@@ -64,7 +79,8 @@ func run() -> void:
     if not await click("sandbox-import",true):return
     if not check(field("cash").text=="1" and choose("Unsaved","Есть изменения") in notice.text,"Import replaced a draft"):return
     if not await click("sandbox-import",true):return
-    if not check(field("cash").text=="680" and field("group").text in notice.text,"File round trip failed"):return
+    if not check(field("cash").text=="680" and field("group").text in notice.text and difficulty.selected==0,
+        "File round trip lost the custom rate"):return
     if not await capture("03-checked.png") or not await click("sandbox-play",true):return
     for tick in 12:await process_frame
     if not await capture("04-hq.png") or not await click(choose("+1 day","+1 день")):return

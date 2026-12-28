@@ -5,6 +5,7 @@ using System.Linq;
 using Godot;
 using Terrace.Application;
 using Terrace.Core;
+using Terrace.Simulation;
 using IO = System.IO;
 
 public partial class StartScene
@@ -130,11 +131,26 @@ public partial class StartScene
         var planning=Picker(settings,"automatic",L("NPC matchday bookings","Бронь других групп"));
         planning.AddItem(L("Automatic","Автоматически"));
         planning.AddItem(L("No new bookings","Без новых броней"));
+        var level=Picker(settings,"difficulty",L("Country costs","Сложность по ценам"));
+        int[] levels=[75,100,125,150];
+        level.AddItem(L("Custom","Свои цены"));
+        level.AddItem(L("Low · 75%","Низкие · 75%"));
+        level.AddItem(L("Standard · 100%","Обычные · 100%"));
+        level.AddItem(L("High · 125%","Высокие · 125%"));
+        level.AddItem(L("Severe · 150%","Предельные · 150%"));
+        level.AccessibilityDescription=level.TooltipText=L(
+            "Sets travel and material costs for every club in this country. Starting funds are unchanged. Preview before playing.",
+            "Задаёт цены на поездки и материалы для всех клубов этой страны. Касса не меняется. Проверьте расходы перед стартом.");
         var section=Row();
         var region=Picker(section,"country",L("Country","Страна"));
         var countryName=Entry(section,"name",L("Country name","Название страны"));
         var league=Entry(section,"league",L("League  /  6 rounds","Лига  /  6 туров"));
         var costs=Entry(section,"rates",L("Travel & materials %","Дорога и материалы, %"),3);
+        void SyncLevel()
+        {
+            level.Select(int.TryParse(costs.Text,NumberStyles.None,CultureInfo.InvariantCulture,out var value)
+                ? Array.IndexOf(levels,value)+1 : 0);
+        }
         var town=Row();
         var end=Picker(town,"end",L("Club  /  start","Клуб  /  старт"));
         var city=Entry(town,"city",L("City","Город"));
@@ -194,6 +210,7 @@ public partial class StartScene
             english.Text=c.Publication?.English??"";
             russian.Text=c.Publication?.Russian??"";
             author.Text=c.Publication?.EditorEnd.ToString(CultureInfo.InvariantCulture)??"";
+            SyncLevel();
             busy=false;
         }
         void Changed()
@@ -205,6 +222,19 @@ public partial class StartScene
                 "Проверьте изменения. Перед открытием другого пакета сохраните копию.");
         }
         foreach (var field in focus.OfType<LineEdit>()) field.TextChanged+=_=>Changed();
+        costs.TextChanged+=_=>SyncLevel();
+        level.ItemSelected+=i=>
+        {
+            if (busy) return;
+            if (i==0)
+            {
+                costs.GrabFocus();
+                costs.SelectAll();
+                return;
+            }
+            costs.Text=levels[(int)i-1].ToString(CultureInfo.InvariantCulture);
+            Changed();
+        };
         governance.ItemSelected+=_=>Changed();
         gatherings.ItemSelected+=_=>Changed();
         intake.ItemSelected+=_=>Changed();
@@ -279,7 +309,24 @@ public partial class StartScene
             var start=world.Fixtures.Where(f=>f.HomeClubId==g.ClubId || f.AwayClubId==g.ClubId).MinBy(f=>f.Date);
             var rival=world.Clubs[start.HomeClubId==g.ClubId ? start.AwayClubId : start.HomeClubId];
             note.Text=$"{g.Name}   /   {start.Date:dd.MM.yyyy}   /   {rival.Name}   /   {g.Cash:0}   ·   "+L("sandbox","песочница");
-            if (!play) return;
+            if (!play)
+            {
+                var sim=CampaignSimulator.ForLivePilot(world);
+                var home=world.Fixtures.Where(f=>f.HomeClubId==g.ClubId).MinBy(f=>f.Date);
+                var away=world.Fixtures.Where(f=>f.AwayClubId==g.ClubId).MinBy(f=>f.Date);
+                var banner=sim.PreviewMatchdayOptions(g.Id,home.Id).FirstOrDefault(p=>p.Option.Id==MatchdayPlanCatalog.HomeBanner);
+                var rail=sim.PreviewMatchdayOptions(g.Id,away.Id).FirstOrDefault(p=>p.Option.Id==MatchdayPlanCatalog.AwayRail);
+                if (banner!=null && rail!=null)
+                {
+                    var rest=g.Cash-banner.Option.Cost-rail.Option.Cost;
+                    string Price(decimal amount)=>amount.ToString("0.##",UiCulture);
+                    note.Text+="\n"+L("At opening prices","По стартовым ценам")+
+                        $"   /   {L("Banner","Баннер")} {home.Date:dd.MM} · {Price(banner.Option.Cost)}"+
+                        $"   /   {L("Train","Поезд")} {away.Date:dd.MM} · {Price(rail.Option.Cost)}"+
+                        "   /   "+(rest<0 ? L("Short by ","Не хватает ") : L("Left ","Останется "))+Price(Math.Abs(rest));
+                }
+                return;
+            }
             if (FileAccess.FileExists(SelectedSavePath))
             {
                 note.Text=L("Occupied slot. Go back and choose an empty slot.","Слот занят. Вернитесь и выберите свободный слот.");
@@ -364,6 +411,7 @@ public partial class StartScene
         {
             var fields=focus.OfType<LineEdit>().ToArray();
             for(var i=0;i<fields.Length;i++) fields[i].Text=_pendingText[i];
+            SyncLevel();
             governance.Select(_pendingRule);
             if (_pendingPlay is { Length: 3 })
             {

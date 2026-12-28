@@ -9,6 +9,53 @@ namespace Terrace.Persistence.Tests;
 public sealed partial class PersonalCareerPersistenceTests
 {
     [Theory]
+    [InlineData(75)]
+    [InlineData(100)]
+    [InlineData(115)]
+    [InlineData(125)]
+    [InlineData(150)]
+    public void Sandbox_opening_prices_move_the_second_order_without_changing_the_other_country(int rate)
+    {
+        var original=SandboxFactory.Example();
+        var local=original.Countries[0];
+        var project=original with { Countries=[local with {
+            CostPercent=rate, Ends=local.Ends.Select(t=>t.Number==1 ? t with {Treasury=180} : t).ToArray()
+        }, original.Countries[1]] };
+        var world=SandboxFactory.Create(SupporterSandbox.Read(project.Export()),99);
+        var play=CampaignSimulator.ForLivePilot(world);
+        var id=world.SelectedOrganizationId!.Value;
+        var club=world.Organizations[id].ClubId;
+        var home=world.Fixtures.Where(f=>f.HomeClubId==club).MinBy(f=>f.Date)!;
+        var away=world.Fixtures.Where(f=>f.AwayClubId==club).MinBy(f=>f.Date)!;
+        var banner=play.PreviewMatchdayOptions(id,home.Id).Single(p=>p.Option.Id==MatchdayPlanCatalog.HomeBanner);
+        var train=play.PreviewMatchdayOptions(id,away.Id).Single(p=>p.Option.Id==MatchdayPlanCatalog.AwayRail);
+        Assert.Equal(0.8m*rate,banner.Option.Cost);
+        Assert.Equal(0.9m*rate,train.Option.Cost);
+        Assert.Equal(180m,world.Organizations[id].Cash);
+        play.ConfirmMatchdayPlan(id,home.Id,banner.Option.Id);
+        world=CoastsLoad(world);
+        play=CampaignSimulator.ForLivePilot(world);
+        var second=play.PreviewMatchdayOptions(id,away.Id).Single(p=>p.Option.Id==train.Option.Id);
+        Assert.Equal(180m-1.7m*rate,second.BalanceAfter);
+        if (rate<=100)
+        {
+            Assert.Null(second.UnavailableReason);
+            play.ConfirmMatchdayPlan(id,away.Id,train.Option.Id);
+            Assert.Equal(second.BalanceAfter,world.Organizations[id].Cash);
+        }
+        else
+        {
+            Assert.NotNull(second.UnavailableReason);
+            Assert.Throws<InvalidOperationException>(()=>play.ConfirmMatchdayPlan(id,away.Id,train.Option.Id));
+            Assert.Equal(180m-banner.Option.Cost,world.Organizations[id].Cash);
+        }
+        var other=new OrganizationId(original.Countries[1].Key("group",1));
+        var match=world.Fixtures.First(f=>f.HomeClubId==world.Organizations[other].ClubId);
+        Assert.Equal(100m,play.PreviewMatchdayOptions(other,match.Id).Single(p=>p.Option.Id==banner.Option.Id).Option.Cost);
+        Assert.Equal(project.Export(),CoastsLoad(world).Sandbox!.Export());
+    }
+
+    [Theory]
     [InlineData(1,true,true)]
     [InlineData(2,true,true)]
     [InlineData(3,false,true)]
