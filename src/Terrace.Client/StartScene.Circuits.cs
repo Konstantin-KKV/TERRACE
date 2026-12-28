@@ -8,6 +8,7 @@ using Terrace.Core;
 public partial class StartScene
 {
     private Button _homeEnd;
+    private OptionButton _regionalCivic;
     private readonly Dictionary<CampaignFormat, CircuitStart> _chosen = new();
     private CircuitStart ChosenStand => _chosen.GetValueOrDefault((CampaignFormat)_format.GetSelectedId());
 
@@ -17,12 +18,28 @@ public partial class StartScene
         TerraceDesign.Command(_homeEnd, "secondary", 14, 8);
         _homeEnd.Pressed += OpenHomeEnd;
         fields.AddChild(_homeEnd);
+        _regionalCivic = new OptionButton { Name="start-regional-civic", Visible=false, FitToLongestItem=false };
+        StyleField(_regionalCivic);
+        for (int i=0;i<4;i++) _regionalCivic.AddItem(string.Empty,i);
+        _regionalCivic.Select(0);
+        fields.AddChild(_regionalCivic);
     }
 
     private void DescribeHomeEnd()
     {
         _homeEnd.Visible = (CampaignFormat)_format.GetSelectedId() is CampaignFormat.RegionalCircuit or CampaignFormat.SerrandiaPyramid or CampaignFormat.Danube or CampaignFormat.Rhine or CampaignFormat.Linked or CampaignFormat.Berezina or CampaignFormat.Neretva or CampaignFormat.Ibai or CampaignFormat.Firth or CampaignFormat.Lough or CampaignFormat.Drini or CampaignFormat.Lana or CampaignFormat.Mesaoria or CampaignFormat.Turna or CampaignFormat.Vatra or CampaignFormat.Filigrana or CampaignFormat.Carmel or CampaignFormat.Varzea or CampaignFormat.Zellij;
+        var format = (CampaignFormat)_format.GetSelectedId();
+        _regionalCivic.Visible = _homeEnd.Visible && (ChosenStand != null ||
+            format is not (CampaignFormat.RegionalCircuit or CampaignFormat.SerrandiaPyramid));
         if (!_homeEnd.Visible) return;
+        _regionalCivic.AccessibilityName = _russian ? "Хроника стран" : "National chronicle";
+        _regionalCivic.TooltipText = _russian
+            ? "Вымышленные правительства. С 1 октября срок заявки на открытый вечер зависит от страны. У каждой страны своя история."
+            : "Fictional cabinets. From 1 October, notice for an open reading depends on the country. Each has a separate history.";
+        string[] labels = _russian
+            ? ["Хроника стран · выкл.", "Хроника стран · плавные перемены", "Хроника стран · обычный темп", "Хроника стран · частые перемены"]
+            : ["National chronicle · off", "National chronicle · gradual", "National chronicle · standard", "National chronicle · volatile"];
+        for (int i=0;i<labels.Length;i++) _regionalCivic.SetItemText(i,labels[i]);
         var pick = ChosenStand;
         _homeEnd.Text = pick == null ? (_russian ? "Выбрать город и группу →" : "Choose city and group →")
             : $"{(_russian ? pick.Region.Cities[pick.City.Id.Value] : pick.City.Name)}   /   {pick.GroupName}   →";

@@ -775,6 +775,7 @@ public partial class StartScene : Control
             if (_civicPace.Visible) { chain.Add(_civicPace); chain.Add(_reformRate); chain.Add(_swings); }
             if (_coastStart.Visible) chain.Add(_coastStart);
             if (_homeEnd.Visible) chain.Add(_homeEnd);
+            if (_regionalCivic.Visible) chain.Add(_regionalCivic);
             if (_storyChoice.Visible) chain.Add(_storyChoice);
             chain.Add(_seed);
         }
@@ -844,6 +845,8 @@ public partial class StartScene : Control
         main.ConfigureLaunch(seed, resume, _russian, format, _slot, resume || study != null ? null : ChosenStand?.Group,
             (Terrace.Core.AccessClimate)_civicPace.Selected,(Terrace.Core.CoastStart)_coastStart.Selected,
             (Terrace.Core.CivicRate)_reformRate.Selected,(Terrace.Core.CivicRate)_swings.Selected);
+        if (!resume && study == null && sandbox == null && _regionalCivic.Visible && _regionalCivic.Selected > 0)
+            main.RegionalCivicPace = (Terrace.Core.AccessClimate)(_regionalCivic.Selected-1);
         if(format==CampaignFormat.Stories) main.StartingStory=(Terrace.Core.OpeningKind)_storyChoice.GetSelectedId();
         if (sandbox != null) main.UseSandbox(sandbox);
         if (study != null) main.ConfigureStudy(study);

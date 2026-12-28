@@ -21,10 +21,31 @@ public partial class MainScene
 
     private VBoxContainer _civicDesk;
 
-    private string CivicPlace(CountryId id) => id == Terrace.Simulation.PilotWorldGeography.DomesticCountry
-        ? BiographyText("Domestic pilot","Страна пилотной лиги") : BiographyText("Norhaven","Норхейвен");
+    private string CivicPlace(CountryId id)
+    {
+        if (id == Terrace.Simulation.PilotWorldGeography.DomesticCountry)
+            return BiographyText("Domestic pilot","Страна пилотной лиги");
+        if (_russian && _world.Circuits.SelectMany(r => r.Regions).FirstOrDefault(r => r.Country == id.Value) is {} area)
+            return area.CountryRu;
+        return PassportCountry(_world.Countries[id].Name);
+    }
 
-    private string CivicAgenda(NationalInstitutionalProfile paper) => paper.Priority() switch
+    private bool CivicCalendarOnly(CountryId id) => _world.CircuitOrigin != null &&
+        !_world.ClubTransitions.Any(t=>t.CountryId==id);
+
+    private string CivicAgenda(NationalInstitutionalProfile paper) => CivicCalendarOnly(paper.Country)
+        ? paper.Priority() switch
+        {
+            PublicPriority.Interim => BiographyText("An interim cabinet handles public bookings.",
+                "Заявки на открытые встречи рассматривает временная администрация."),
+            PublicPriority.Consultation => BiographyText("Local organisers have a voice in public consultations.",
+                "Городские организаторы участвуют в открытых обсуждениях."),
+            PublicPriority.Oversight => BiographyText("Open events face closer review.",
+                "Заявки на открытые мероприятия проверяют тщательнее."),
+            _ => BiographyText("Organisers follow the ordinary filing timetable.",
+                "Действует обычный порядок подачи заявок.")
+        }
+        : paper.Priority() switch
     {
         PublicPriority.Interim => BiographyText("An interim cabinet favours keeping existing terms until its mandate is settled.",
             "Временная администрация предпочитает сохранить прежний порядок до решения о полномочиях."),
@@ -74,7 +95,8 @@ public partial class MainScene
         }
         if (_world.CoastAgreements.Count == 0) _coastView = false;
         var countries = _world.CivicLife.Select(c => c.Country).Distinct().ToArray();
-        var country = _civicNation is { } chosen && countries.Contains(chosen) ? chosen : countries[0];
+        var local = _world.CircuitOrigin != null ? _world.CountryOf(GetSelectedOrganization().ClubId)?.Id : null;
+        var country = _civicNation is { } chosen && countries.Contains(chosen) ? chosen : local ?? countries[0];
         var copies = _world.CivicLife.Where(c => c.Country == country).Reverse().ToArray();
         var paper = copies.FirstOrDefault(e => e.Record == _civicEdition) ?? copies[0];
         var prior = copies.FirstOrDefault(e => e.Record == paper.Previous);
@@ -131,7 +153,8 @@ public partial class MainScene
         OverviewLabel(print,CivicPlace(country) + BiographyText($"   ·   Cabinet {paper.Cabinet} since {MatchDate(paper.Since)}",
             $"   ·   Состав № {paper.Cabinet} с {MatchDate(paper.Since)}"),18,Sheet);
         var desk = DocumentSurface(spread,"document",Sheet,1.14f,22,18);
-        EditorialLabel(desk,BiographyText("Mandate and stadium access","Курс и правила входа"),27,Burgundy);
+        EditorialLabel(desk,CivicCalendarOnly(country) ? BiographyText("Public events","Открытые встречи")
+            : BiographyText("Mandate and stadium access","Курс и правила входа"),27,Burgundy);
         OverviewLabel(desk,CivicAgenda(paper),19,Ink).Name = "civic-direction";
         if(paper.Change!=PublicChange.Opening)
             OverviewLabel(desk,ReadingNotice(paper),18,Ink).Name="civic-reading-notice";
@@ -165,8 +188,11 @@ public partial class MainScene
         }
         else
         {
-            OverviewLabel(desk,BiographyText("This edition has not been used in a hearing. It does not change stadium rules.",
-                "Этот выпуск ещё не рассматривали на слушаниях. Сам по себе он не меняет правила входа."),17,MutedInk);
+            OverviewLabel(desk,CivicCalendarOnly(country)
+                ? BiographyText("The association sets stadium admission rules separately.",
+                    "Правила входа на стадион устанавливает футбольная ассоциация отдельно.")
+                : BiographyText("This edition has not been used in a hearing. It does not change stadium rules.",
+                    "Этот выпуск ещё не рассматривали на слушаниях. Сам по себе он не меняет правила входа."),17,MutedInk);
             if (policy?.AccessReviews?.LastOrDefault(r => r.OpenedOn < paper.On) is { } earlier &&
                 _world.CivicOn(country,earlier.OpenedOn) is { } basis)
                 SeasonLink(desk,BiographyText("Earlier hearing · ","Предыдущие слушания · ") + MatchDate(earlier.OpenedOn),

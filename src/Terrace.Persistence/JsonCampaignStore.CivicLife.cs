@@ -11,14 +11,17 @@ public sealed partial class JsonCampaignStore
         var papers = world.History.Where(h => h.Type == NationalInstitutionalProfile.Source).ToArray();
         if (snapshot.CivicLife is not { } series)
         {
-            if (papers.Length != 0 || snapshot.FormatVersion is CivicLifeVersion or CivicRatesVersion)
+            if (papers.Length != 0 || snapshot.FormatVersion is CivicLifeVersion or CivicRatesVersion or RegionalCivicVersion)
                 throw new InvalidDataException("The national review register is missing.");
             return;
         }
         var opening = new DateOnly(2026,7,1);
         var countries = world.Countries.Keys.OrderBy(id => id.Value).ToArray();
+        var regional = snapshot.CircuitOrigin != null;
         if (snapshot.FormatVersion < CivicLifeVersion || series.Count == 0 || papers.Length != series.Count ||
-            series[0]?.Charter is not { } charter || !Enum.IsDefined(charter.Pace) || countries.Length != 2 ||
+            series[0]?.Charter is not { } charter || !Enum.IsDefined(charter.Pace) ||
+            (regional ? countries.Length < 3 || snapshot.FormatVersion < RegionalCivicVersion || charter.Custom()
+                : countries.Length != 2 || snapshot.FormatVersion == RegionalCivicVersion) ||
             !Enum.IsDefined(charter.Reviews) || !Enum.IsDefined(charter.Swings) ||
             (charter.Custom() ? snapshot.FormatVersion<CivicRatesVersion : snapshot.FormatVersion==CivicRatesVersion) ||
             !world.History.Any(h => h.Type == "CampaignStarted" && h.Date == opening))

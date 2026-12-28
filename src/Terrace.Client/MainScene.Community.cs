@@ -18,6 +18,7 @@ public partial class MainScene
     private Button _scheduleCommunity = null!;
     private Label _communityConflict = null!;
     private Button _otherCommunityDate = null!;
+    private Button _smallerReading = null!;
     private Button _readingBulletin = null!;
     private Button _communityPantry = null!;
     private Label _communityQuote = null!;
@@ -83,6 +84,15 @@ public partial class MainScene
             else ShowCommunityPreview();
         });
         _otherCommunityDate.Name = "community-other-date";
+        _smallerReading = RoomLink(notice,"",() =>
+        {
+            // Change the draft only. The ordinary reserve button still owns payment.
+            SetDraftField(_communityScale,CommunityEventScale.Local.ToString());
+            ShowCommunityPreview();
+            _communityScale.GrabFocus();
+        });
+        _smallerReading.Name="community-smaller-reading";
+        _smallerReading.Visible=false;
         _foodCallDesk=new VBoxContainer { Name="food-call-desk" };
         notice.AddChild(_foodCallDesk);
         _delegatedProgramme = new VBoxContainer { Name = "programme-order-desk", Visible = false };
@@ -347,9 +357,26 @@ public partial class MainScene
         if (funding.UnavailableReason==CupRuling.CalendarReason && _world.CupHold(owner) is { } held)
             reason=BiographyText("New cup entries resume ","Новые заявки на кубок с ")+MatchDate(held.Ruling.Ends())+
                 BiographyText(" · Review in Relationships / "," · Пересмотр в разделе «Отношения» / ")+OrganizationName(held.Owner);
+        _smallerReading.Visible=false;
         if (ShowProgrammeOrder(owner, preview, funding.FundId == null && reason == null)) return;
         _communityConflict.Text = reason ?? "";
         _communityConflict.Visible = reason != null;
+        if (reason == null && preview.Template.Kind == CommunityEventKind.Culture &&
+            DraftEnum<CommunityEventScale>(_communityScale) == CommunityEventScale.Open &&
+            preview.ExpectedParticipants < preview.Required)
+        {
+            _communityConflict.Visible=true;
+            _communityConflict.Text=BiographyText("If turnout stays this low, you pay but collect no stories.",
+                "При такой явке деньги спишутся, а историй в архиве не прибавится.");
+            var small=_simulator.PreviewCommunityEvent(owner,preview.Template.Kind,CommunityEventScale.Local,preview.Date);
+            if (small.ExpectedParticipants >= small.Required &&
+                small.Funding.Any(option=>option.FundId==funding.FundId && option.UnavailableReason==null))
+            {
+                _smallerReading.Text=BiographyText("Same day, local · ","В тот же день для своих · ")+Money(small.Cost)+" →";
+                _smallerReading.AccessibilityName=_smallerReading.Text;
+                _smallerReading.Visible=true;
+            }
+        }
         SetAvailability(_scheduleCommunity,reason);
         ResetTeamQuote();
         _teamSearch.Visible=_simulator.IsPlayerControlled(owner) && !(preview.Template.Kind==CommunityEventKind.Charity &&

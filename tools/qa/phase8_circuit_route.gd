@@ -180,6 +180,14 @@ func run() -> void:
     await key_in(panel,KEY_ENTER)
     for tick in 3: await process_frame
     if not check(not is_instance_valid(panel),"Did not confirm the starting club"):return
+    var charter:="--public-records" in OS.get_cmdline_user_args()
+    if charter:
+        var preset:=named_control("start-regional-civic") as OptionButton
+        if not check(preset!=null and preset.is_visible_in_tree() and preset.selected==0,
+            "The regional register must start as an explicit choice"):return
+        preset.select(2)
+        preset.item_selected.emit(2)
+        for i in 3:await process_frame
     if not await capture("03-launch.png"):return
     if not await click("start-new",true):return
     for tick in 12: await process_frame
@@ -188,7 +196,7 @@ func run() -> void:
     var save := await read_pointer_save()
     var origin: Dictionary = save.get("CircuitOrigin",{})
     var cities: Array = save.get("Cities",[]).filter(func(c):return c.Name == target)
-    if not check(save.get("FormatVersion")==(151 if morocco else 149 if brazil else 147 if carmel else 145 if italy else 143 if vatra else 142 if turna else 139 if island else 120 if by_region else 49 if linked else 44 if de or rs or ba or es or channel or rivers else 43) and save.get("CurrentDate")=="2026-07-02" and origin.get("Seed")==99 and origin.get("Inland")==inland and cities.size()==1 and cities[0].Id==origin.City and origin.Group==save.SelectedOrganizationId,"Wrong dated regional start"):return
+    if not check(save.get("FormatVersion")==(304 if charter else 151 if morocco else 149 if brazil else 147 if carmel else 145 if italy else 143 if vatra else 142 if turna else 139 if island else 120 if by_region else 49 if linked else 44 if de or rs or ba or es or channel or rivers else 43) and save.get("CurrentDate")=="2026-07-02" and origin.get("Seed")==99 and origin.get("Inland")==inland and cities.size()==1 and cities[0].Id==origin.City and origin.Group==save.SelectedOrganizationId,"Wrong dated regional start"):return
     change_scene_to_file(menu)
     await scene_changed
     for tick in 4: await process_frame

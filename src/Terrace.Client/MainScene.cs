@@ -109,6 +109,7 @@ public partial class MainScene : Control
     internal OpeningKind StartingStory { private get; set; }
     private CampaignFormat _launchFormat;
     private AccessClimate _launchCivicPace;
+    internal AccessClimate? RegionalCivicPace { get; set; }
     private CoastStart _launchCoasts;
     private CivicRate _launchReforms,_launchSwings;
     private OrganizationId? _launchGroup;
@@ -195,6 +196,8 @@ public partial class MainScene : Control
             CampaignFormat.TwoDivisions => CampaignFactory.CreateTwoDivisionCampaign(seed),
             _ => CampaignFactory.CreateNewCampaign(seed)
         };
+        if (RegionalCivicPace is { } pace && _world.CircuitOrigin != null)
+            CivicPilot.EnableRegional(_world,pace);
         _sandboxStart = null;
         _simulator = CampaignSimulator.ForLivePilot(_world);
         StartStudy();
