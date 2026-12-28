@@ -1496,3 +1496,7 @@ Bring both readers to the evening, observe the room change interval, then move t
 ### Follow the international admission
 
 Open the national choice from the personal profile after five seasons. Check the original fare and passport, save, reload and play another day. In the ground-transfer case check Common Field, North Bank Ground and Wharf Park. In the local modules confirm both leagues still have the right participants and dates.
+
+### V431 · A winter reprint
+
+Load the Belgrade Break input and search for two volunteers on the programme page. Compare the quoted remainder with the regular shifts. Spend four more, save and advance one week. Inspect the artist's entry in the completed evening and open the February fixture from the same record.

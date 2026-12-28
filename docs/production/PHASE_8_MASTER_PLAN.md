@@ -1205,3 +1205,5 @@ V428 · 058 joins the paid international ticket to an existing personal memory a
 V429 · 058 closes the pilot chain from club, sporting society and national support to cross-region organizational ties. A trusted pair can change the next date after a real move.
 
 V430 · 031 and 040 verify actual results, local competition imports, changing regions, the international fixture and the genuine pilot ground transfer through five seasons.
+
+V431 · P8-067. Derive seasonal printing opportunities from the booked evening, competition schedule, confirmed issue and actual staffing. [Evidence](../qa/PHASE_8_SEASON_SHEET.md).
