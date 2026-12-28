@@ -12,6 +12,7 @@ internal static class TerracePresentation
         StandPosition.Divided=>ru?"Совет разделился":"Council divided",
         StandPosition.Recovering=>ru?"Сбор добровольцев":"Calling volunteers",
         StandPosition.DiasporaBased=>ru?"Зарубежная группа":"Diaspora group",
+        StandPosition.Merged=>ru?"Группа объединилась":"Association merged",
         StandPosition.Dissolved=>ru?"Группа распущена":"Group dissolved",
         StandPosition.New=>ru?"Новая группа":"New group",
         _=>ru?"Группа на трибуне":"Back in the stand"

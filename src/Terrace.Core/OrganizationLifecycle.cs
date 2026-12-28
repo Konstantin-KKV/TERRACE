@@ -2,10 +2,10 @@ namespace Terrace.Core;
 
 // Dissolution and revival of supporter associations (master specification sections 4, 6 and 8; directive 4).
 //
-// Nothing here is stored as a separate field. Where an organization stands is derived from its dated lifecycle records in
+// Stage is derived from the dated lifecycle records in
 // WorldState.History, which every save already keeps: the latest stage record decides. An organization keeps its ID, roster,
 // leader history, cash account, ledger entries, banners, designs, leases, funds and obligations exactly as they were. Dissolving
-// moves no money and changes no membership; reviving resumes the same organization under the same ID.
+// moves no money and changes no membership. A voluntary union has separate terms and cannot be revived.
 //
 // Every lifecycle record names the organization as its first related ID. That convention is what the derived index reads.
 
@@ -17,7 +17,9 @@ public enum OrganizationLifecycleStage
     /// <summary>A decline was recorded: nobody is still active and nobody can hold office. It has not dissolved yet.</summary>
     Declining,
     /// <summary>The association dissolved after a recorded decline. Its records are kept; it does nothing until it is revived.</summary>
-    Dissolved
+    Dissolved,
+    /// <summary>A completed union seals the former register permanently.</summary>
+    Merged
 }
 
 /// <summary>
@@ -36,13 +38,14 @@ public static class OrganizationLifecycle
     public const int RevivalLeaderConfidence = 60;
 
     public static bool IsStageRecord(string type) =>
-        type is DeclineRecordedHistoryType or DeclineLiftedHistoryType or DissolvedHistoryType or RevivedHistoryType;
+        type is DeclineRecordedHistoryType or DeclineLiftedHistoryType or DissolvedHistoryType or RevivedHistoryType or AssociationUnion.Accepted;
 
     /// <summary>The stage an organization is in once a stage record of <paramref name="type"/> is its latest.</summary>
     public static OrganizationLifecycleStage StageAfter(string type) => type switch
     {
         DeclineRecordedHistoryType => OrganizationLifecycleStage.Declining,
         DissolvedHistoryType => OrganizationLifecycleStage.Dissolved,
+        AssociationUnion.Accepted => OrganizationLifecycleStage.Merged,
         DeclineLiftedHistoryType or RevivedHistoryType => OrganizationLifecycleStage.Operating,
         _ => throw new ArgumentOutOfRangeException(nameof(type), type, "Not an organization lifecycle stage record.")
     };
@@ -69,7 +72,7 @@ public sealed partial class WorldState
             : OrganizationLifecycleStage.Operating;
 
     public bool IsDissolved(OrganizationId organizationId) =>
-        LifecycleStageOf(organizationId) == OrganizationLifecycleStage.Dissolved;
+        LifecycleStageOf(organizationId) is OrganizationLifecycleStage.Dissolved or OrganizationLifecycleStage.Merged;
 
     /// <summary>Every lifecycle record of the organization (notices, dissolutions and revivals), oldest first.</summary>
     public IReadOnlyList<HistoricalEvent> LifecycleRecordsOf(OrganizationId organizationId) =>

@@ -180,6 +180,8 @@ public partial class MainScene
         }
         IEnumerable<Guid> payments = entry.Type switch
         {
+            AssociationUnion.Accepted when _world.Unions.Find(u=>u.Paper().Id==entry.Id) is {Debit:{} debit,Credit:{} credit} union
+                => new[]{owner==union.Terms.From ? debit : credit},
             HomeAppeal.FiledKind or HomeAppeal.LetterKind or TicketMeeting.Kind when
                 _world.History.Find(h=>h.Id==entry.Id)?.RelatedEntityIds.ElementAtOrDefault(1) is { } homeKey &&
                 _world.PriceOrder(new FixtureId(homeKey)) is { } orderForHome && orderForHome.OrganizationId==owner
@@ -360,8 +362,15 @@ public partial class MainScene
 
     private string FiledPlace(string text) => MeetingPlaceText(text);
 
+    private AssociationUnion UnionPayment(OrganizationId owner, Guid transaction) =>
+        _world.Unions.Find(u => (u.Terms.From == owner && u.Debit == transaction) ||
+                                (u.Terms.Host == owner && u.Credit == transaction));
+
     private ReceiptPaper PaymentPaper(OrganizationId owner, Guid transaction)
     {
+        if (UnionPayment(owner, transaction) is { } union)
+            return new ReceiptPaper("entry", LedgerCategoryText(AssociationUnion.Category),
+                MatchDate(union.Terms.Day) + " · " + ArchiveKind(AssociationUnion.Accepted) + "\n" + UnionReport(union));
         if (_world.ClubTransitions.FirstOrDefault(t=>t.Federation?.TransactionId==transaction) is {Federation:{} review} policy &&
             _ledgerEntries.Any(t=>t.Id==transaction && t.Source==owner.Value.ToString()))
         {

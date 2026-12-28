@@ -488,7 +488,9 @@ public partial class MainScene
         var members = group.Members.Count(member => WorldState.IsCurrentMember(member.Value));
         var collection = MuseumEntries(group.Id);
         var exhibitions = _simulator.MuseumExhibitionsOf(group.Id).Count;
-        var membership = _world.IsDissolved(group.Id) ? PremisesCopy("Last register","В списке") : PremisesCopy("Members", "Состав");
+        bool archived=_world.IsDissolved(group.Id);
+        if(archived) members=group.Members.Count;
+        var membership = archived ? PremisesCopy("Roll of names","В архиве") : PremisesCopy("Members", "Состав");
         Fact("members", membership, members.ToString(UiCulture), membership);
         var latest = collection.LastOrDefault()?.Name ?? PremisesCopy("No objects yet", "Пока нет предметов");
         Fact("objects", PremisesCopy("Collection", "Коллекция"), $"{collection.Count}  ·  {latest}", latest);
@@ -585,6 +587,9 @@ public partial class MainScene
             if(_world.GoodsRuns.FindLast(r=>r.Owner==organization.Id) is {} job)
                 held.Add(new("hq-last-order",PremisesCopy("Last run · ","Последний тираж · ")+job.Proof.Caption,
                     MatchDate(job.OrderedOn),new(.41f,.62f),null,()=>OpenArchiveRecord(job.Receipt)));
+            else if(_world.MergedInto(organization.Id) is {} union)
+                held.Add(new("hq-closed-assembly",PremisesCopy("Closure record","Протокол роспуска"),OrganizationName(union.Terms.From),
+                    new(.41f,.62f),null,()=>OpenArchiveRecord(union.Terms.Closure)));
             else
                 held.Add(new("hq-closed-assembly",PremisesCopy("Assembly record","Протокол собрания"),MatchDate(closure.Date),
                     new(.41f,.62f),null,()=>OpenArchiveRecord(closure.Id)));

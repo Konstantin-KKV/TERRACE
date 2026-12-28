@@ -247,6 +247,11 @@ public sealed partial class CampaignSimulator
     {
         if (history.RestrictedTo is { } restricted) return restricted.Contains(observerId);
         if (PublicHistoryTypes.Contains(history.Type)) return true;
+        // An approved successor receives the linked closure minute only.
+        // The earlier vacancy, private notice and unrelated files stay sealed.
+        if (history.Type==OrganizationLifecycle.DissolvedHistoryType &&
+            _world.Unions.Any(u=>u.Terms.Host==observerId && u.Terms.Closure==history.Id && u.Terms.Accepted()))
+            return true;
         if (history.RelatedEntityIds.Contains(observerId.Value)) return true;
         var observer = GetOrganization(observerId);
         return history.RelatedEntityIds.Any(id => observer.Members.ContainsKey(new CharacterId(id)));

@@ -3,7 +3,7 @@ using System.Text;
 
 namespace Terrace.Core;
 
-public enum StandPosition { Active, Boycotting, Dormant, Recovering, New, Divided, DiasporaBased, Dissolved }
+public enum StandPosition { Active, Boycotting, Dormant, Recovering, New, Divided, DiasporaBased, Dissolved, Merged }
 public enum StandMotion { Opening, Archive, Volunteers, JointCall }
 public enum StandVoice { Hold, Document, Return }
 

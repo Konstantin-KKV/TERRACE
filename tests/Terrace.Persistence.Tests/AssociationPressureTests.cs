@@ -6,7 +6,7 @@ using static Terrace.Core.AssociationMinute;
 
 namespace Terrace.Persistence.Tests;
 
-public sealed class AssociationPressureTests
+public sealed partial class AssociationPressureTests
 {
     private static WorldState Reload(WorldState world)
     {

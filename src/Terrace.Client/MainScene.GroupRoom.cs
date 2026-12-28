@@ -390,6 +390,67 @@ public partial class MainScene
     }
 
     /// <summary>The open item and its options, or the statement that nothing is open.</summary>
+    private string UnionReport(AssociationUnion entry)
+    {
+        var t=entry.Terms;
+        string T(string en,string ru)=>BiographyText(en,ru);
+        var roll=OrganizationName(t.From)+" → "+OrganizationName(t.Host)+"\n"+
+            T("Chair · ","Ведёт собрание · ")+CharacterName(t.Chair)+" · "+
+            T($"For {t.Support()} · needed {t.Required}",$"За {t.Support()} · нужно {t.Required}");
+        if(!t.Accepted()) return roll+"\n"+T("Declined. The original assembly can still reconvene.",
+            "Отказ. Можно заново созвать свою группу.");
+        return roll+"\n"+string.Join(", ",t.Volunteers.Select(CharacterName))+"\n"+
+            T($"Transferred {Money(t.Treasury)} · copies in the old archive {t.Copies}",
+              $"Переведено {Money(t.Treasury)} · осталось в архиве {t.Copies} шт.");
+    }
+
+    private void UnionDesk(VBoxContainer minutes,Organization group)
+    {
+        string T(string en,string ru)=>BiographyText(en,ru);
+        var earlier=_world.Unions.FindLast(u=>u.Terms.From==group.Id &&
+            (u.Terms.Accepted() || u.Terms.Closure==_world.LatestLifecycleRecord(group.Id)?.Id));
+        if(earlier!=null)
+        {
+            OverviewLabel(minutes,UnionReport(earlier),18,Ink).Name="union-report";
+            RoomLink(minutes,T("Joint minutes","Общий протокол"),()=>OpenArchiveRecord(earlier.Paper().Id))
+                .Name="union-minutes";
+            if(earlier.Terms.Accepted())
+                RoomLink(minutes,T("Go to ","Перейти в ")+OrganizationName(earlier.Terms.Host),()=>
+                {
+                    for(int i=0;i<_organizationSelector.ItemCount;i++)
+                        if(Guid.TryParse(_organizationSelector.GetItemMetadata(i).AsString(),out var key) &&
+                            key==earlier.Terms.Host.Value)
+                        {
+                            _organizationSelector.Select(i);
+                            OnOrganizationSelected(i);
+                            break;
+                        }
+                }).Name="union-host";
+            return;
+        }
+        int number=0;
+        foreach(var offer in _simulator.UnionOffers(group.Id))
+        {
+            var id=number++;
+            var panel=ColumnBody(minutes);
+            VBoxContainer terms=null;
+            var review=RoomLink(panel,T("Discuss a union · ","Обсудить объединение · ")+OrganizationName(offer.Host),
+                ()=>terms.Visible=!terms.Visible);
+            review.Name="union-open-"+id;
+            terms=ColumnBody(panel);
+            terms.Visible=false;
+            OverviewLabel(terms,string.Join(", ",offer.Volunteers.Select(CharacterName))+"\n"+
+                T($"One vote. If accepted, these three join with {Money(offer.Treasury)}. The old register closes permanently. Its goods and archive stay here.",
+                  $"Одно голосование. При согласии эти трое перейдут в группу вместе с суммой {Money(offer.Treasury)}. Прежний состав закроется навсегда. Тиражи и архив останутся здесь."),
+                18,Ink).Name="union-terms-"+id;
+            OverviewLabel(terms,T("The host votes under its own rules. A small host or an empty treasury needs trusted sponsors.",
+                "Принимающая сторона голосует по своему уставу. Если её состав меньше трёх или ваша касса пуста, нужны поручители."),17,MutedInk);
+            RoomLink(terms,T("Submit to the host vote","Передать на голосование"),()=>RunCultureAction(()=>
+                _simulator.SubmitUnion(offer).Terms.Accepted() ? T("Union agreed.","Группы объединились.") :
+                    T("Union declined.","Предложение отклонено."))).Name="union-vote-"+id;
+        }
+    }
+
     private void ClosingInventory(VBoxContainer minutes,Organization group,bool closed)
     {
         string T(string en,string ru)=>BiographyText(en,ru);
@@ -440,6 +501,7 @@ public partial class MainScene
             var closed = _world.IsDissolved(organization.Id);
             var label = stage.Type switch
             {
+                AssociationUnion.Accepted => _russian ? "Группа объединилась" : "Association merged",
                 OrganizationLifecycle.DissolvedHistoryType => _russian ? "Группа распущена" : "Association dissolved",
                 OrganizationLifecycle.RevivedHistoryType => _russian ? "Группа возобновила работу" : "Association reconvened",
                 OrganizationLifecycle.DeclineRecordedHistoryType => _russian ? "Созыв без действующих членов" : "No active members at assembly",
@@ -452,6 +514,11 @@ public partial class MainScene
                 RoomLink(minutes,BiographyText("Assembly minutes","Протокол собрания"),()=>OpenArchiveRecord(stage.Id)).Name="assembly-record";
             if (closed)
             {
+                if(stage.Type==AssociationUnion.Accepted)
+                {
+                    UnionDesk(minutes,organization);
+                    return;
+                }
                 OverviewLabel(minutes, _russian ? "Счёт и архив группы сохранены. Для нового созыва нужны трое сторонников, доверяющих друг другу, и новый местный набор."
                     : "The treasury and archive are held here. Reconvening takes three willing supporters with recorded ties and a new local intake.", 18, MutedInk);
                 if (_simulator.CanReviveSelectedOrganization(organization.Id))
@@ -460,9 +527,13 @@ public partial class MainScene
                         _simulator.ReviveSelectedOrganization(organization.Id);
                         return _russian ? "Собрание состоялось." : "The association reconvened.";
                     }));
+                UnionDesk(minutes,organization);
                 return;
             }
         }
+        if(_world.Unions.FindLast(u=>u.Terms.Host==organization.Id && u.Terms.Accepted()) is {} received)
+            RoomLink(minutes,BiographyText("Joined us · ","Вошли в состав · ")+OrganizationName(received.Terms.From),
+                ()=>OpenArchiveRecord(received.Paper().Id)).Name="union-received";
         if (_simulator.IsPlayerControlled(organization.Id) &&
             _world.GoodsRuns.LastOrDefault(r=>r.Owner==organization.Id) is { Awaiting:true } printHold)
         {

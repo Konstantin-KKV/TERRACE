@@ -24,7 +24,8 @@ public partial class MainScene
             return;
         }
         if(item?.Type is not (HarbourLease.Closed or PortRegistration.Registered or "BranchFounded" or "OrganizationSplit"
-            or OrganizationLifecycle.DissolvedHistoryType or OrganizationLifecycle.RevivedHistoryType))
+            or OrganizationLifecycle.DissolvedHistoryType or OrganizationLifecycle.RevivedHistoryType
+            or AssociationUnion.Accepted or AssociationUnion.Refused))
             return;
         var observer=GetSelectedOrganization().Id;
         if (_simulator.SeparationBook(observer,item.Id) is { } separation)
@@ -35,6 +36,7 @@ public partial class MainScene
             {
                 LineageRole.Predecessor=>BiographyText("Original group","Прежняя группа"),
                 LineageRole.Claimant=>BiographyText("New registration","Новая группа"),
+                LineageRole.Receiver=>BiographyText("Receiving association","Принявшая группа"),
                 LineageRole.Continuity=>BiographyText("Group history","История группы"),
                 LineageRole.Parent=>BiographyText("Founding group","Группа-учредитель"),
                 _=>BiographyText("Independent group","Независимая группа")

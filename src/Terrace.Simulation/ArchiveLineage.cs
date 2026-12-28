@@ -2,7 +2,7 @@ using Terrace.Core;
 
 namespace Terrace.Simulation;
 
-public enum LineageRole { Predecessor, Claimant, Parent, Branch, Continuity }
+public enum LineageRole { Predecessor, Claimant, Parent, Branch, Continuity, Receiver }
 public sealed record LineageLink(LineageRole Role,OrganizationId Group,EventId Anchor,string? FormerName=null);
 
 public sealed partial class CampaignSimulator
@@ -14,11 +14,15 @@ public sealed partial class CampaignSimulator
         if(_world.History.FirstOrDefault(e=>e.Id==source) is not { } entry || !IsHistoryVisibleTo(entry,observer))
             yield break;
         bool PublicToViewer(EventId id)=>_world.History.Any(e=>e.Id==id && IsHistoryVisibleTo(e,observer));
-        if(entry.Type is OrganizationLifecycle.DissolvedHistoryType or OrganizationLifecycle.RevivedHistoryType)
+        if(entry.Type is OrganizationLifecycle.DissolvedHistoryType or OrganizationLifecycle.RevivedHistoryType or AssociationUnion.Accepted or AssociationUnion.Refused)
         {
             var owner=new OrganizationId(entry.RelatedEntityIds.First());
             var closure=entry.Type==OrganizationLifecycle.DissolvedHistoryType ? source : new EventId(entry.RelatedEntityIds.ElementAt(1));
             if(PublicToViewer(closure)) yield return new(LineageRole.Continuity,owner,closure);
+            if(source==closure)
+                foreach(var union in _world.Unions.Where(m=>m.Terms.Closure==closure && m.Terms.Accepted()))
+                    if(PublicToViewer(union.Paper().Id))
+                        yield return new(LineageRole.Receiver,union.Terms.Host,union.Paper().Id);
         }
         if(entry.Type is HarbourLease.Closed or PortRegistration.Registered &&
             _world.NorthportLease is {Ruling:{Renewed:false} ruling} lease && PublicToViewer(ruling.Id) && PublicToViewer(lease.Opening))

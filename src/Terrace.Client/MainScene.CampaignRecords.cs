@@ -705,6 +705,9 @@ public partial class MainScene
     /// </summary>
     private EventId? LedgerRecordOf(FinancialTransaction entry, OrganizationId group, LedgerFundMove move)
     {
+        if (entry.Category == AssociationUnion.Category && UnionPayment(group, entry.Id) is { } union &&
+            union.Paper() is { } minutes && _simulator.HistoryTextFor(minutes.Id, group) != null)
+            return minutes.Id;
         if(entry.Category==BranchRedress.Category && _world.History.FirstOrDefault(e=>BranchRedress.Signed(e) &&
             e.RelatedEntityIds.Contains(entry.Id)) is { } treaty && _simulator.HistoryTextFor(treaty.Id,group)!=null)
             return treaty.Id;
@@ -828,6 +831,7 @@ public partial class MainScene
         BranchRedress.Category => BiographyText("Separation settlement","Расчёт после отделения"),
         RelationshipIcebergPolicy.LedgerCategory => BiographyText("Relations", "Отношения"),
         CampaignSimulator.OperatingCostLedgerCategory => Ui("ledger-operations"),
+        AssociationUnion.Category => BiographyText("Merger transfer","Перевод при объединении"),
         BranchPolicy.RemittanceCategory => BiographyText("Branch remittance", "Отчисления в штаб"),
         BranchPolicy.GrantCategory => BiographyText("Branch grant", "Помощь отделению"),
         "Membership dues" => LedgerUi("category-dues"),
@@ -874,7 +878,7 @@ public partial class MainScene
         if (transaction.Category == StandEdition.Category && StandPayment(organization, transaction.Id)?.Edition is { } edition)
             return EditionName(edition.Programme);
         var counterparty = transaction.Source == organization.Value.ToString() ? transaction.Destination : transaction.Source;
-        if (transaction.Category is BranchPolicy.RemittanceCategory or BranchPolicy.GrantCategory)
+        if (transaction.Category is BranchPolicy.RemittanceCategory or BranchPolicy.GrantCategory or AssociationUnion.Category)
         {
             // Preserve the name on the original posting even if a chapter later changes name or splits.
             var outgoing = transaction.Amount < 0;
@@ -1152,6 +1156,8 @@ public partial class MainScene
         "EventTriggered" => BiographyText("Event triggered", "Событие кампании"),
         "EventResolved" => BiographyText("Event resolved", "Принятое решение"),
         "EventSuperseded" => BiographyText("Event superseded", "Вопрос снят"),
+        AssociationUnion.Accepted=>BiographyText("Associations merged","Объединение групп"),
+        AssociationUnion.Refused=>BiographyText("Union declined","Отказ от объединения"),
         OrganizationLifecycle.DissolvedHistoryType=>BiographyText("Association dissolved","Группа распущена"),
         OrganizationLifecycle.RevivedHistoryType=>BiographyText("Association reconvened","Новый созыв группы"),
         BranchRedress.Full or BranchRedress.Half => BiographyText("Separation dispute settled","Соглашение после отделения"),
@@ -1329,6 +1335,9 @@ public partial class MainScene
 
     private string ArchiveText(VisibleHistoryEntry entry)
     {
+        if (entry.Type is AssociationUnion.Accepted or AssociationUnion.Refused &&
+            _world.Unions.Find(u=>u.Paper().Id==entry.Id) is {} consolidation)
+            return UnionReport(consolidation);
         if (entry.Type==GoodsThanks.Evidence && _world.GoodsRuns.Find(r=>r.Thanks?.Record==entry.Id) is {} volunteerRun)
             return VolunteerCredit(volunteerRun);
         if (entry.Type is FoodCall.Opened or FoodCall.Closed &&

@@ -24,7 +24,7 @@ public sealed partial class JsonCampaignStore
             var expected = record.Type switch
             {
                 OrganizationLifecycle.DissolvedHistoryType or OrganizationLifecycle.DeclineLiftedHistoryType => OrganizationLifecycleStage.Declining,
-                OrganizationLifecycle.RevivedHistoryType => OrganizationLifecycleStage.Dissolved,
+                OrganizationLifecycle.RevivedHistoryType or AssociationUnion.Accepted => OrganizationLifecycleStage.Dissolved,
                 _ => OrganizationLifecycleStage.Operating
             };
             var prior = previous is null ? OrganizationLifecycleStage.Operating : OrganizationLifecycle.StageAfter(previous.Type);

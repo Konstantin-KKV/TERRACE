@@ -39,7 +39,7 @@ public static class StandOrigins
         {
             if(row is not {Voices.Length:4,Accounts.Length:2} || row.Slot!=301+charters.Count ||
                 !Enum.TryParse<StandPosition>(row.Position,out var position) || !Enum.IsDefined(position) ||
-                position is StandPosition.DiasporaBased or StandPosition.Dissolved || position.ToString()!=row.Position ||
+                position is StandPosition.DiasporaBased or StandPosition.Dissolved or StandPosition.Merged || position.ToString()!=row.Position ||
                 row.Since==default || row.Since>book.Epoch || row.Voices.Any(c=>c is not ('H' or 'D' or 'V')) ||
                 row.Accounts.Any(a=>a==null || a.Index is <0 or >3 || !Text(a.En) || !Text(a.Ru)) ||
                 row.Voices[row.Accounts[0].Index]==row.Voices[row.Accounts[1].Index])
@@ -79,7 +79,7 @@ public sealed partial class WorldState
                 CurrentDate.DayNumber-v.Day.DayNumber is >=0 and <365).SelectMany(_=>ArchiveVisit.Visitors))
             .Where(members.Contains).Distinct().Count();
         if(closed)
-            return new(StandPosition.Dissolved,life!.Date,members.Count,participants,false,life.Id);
+            return new(life!.Type==AssociationUnion.Accepted ? StandPosition.Merged : StandPosition.Dissolved,life.Date,members.Count,participants,false,life.Id);
         StandActivity current;
         if(abroad)
             current=new(StandPosition.DiasporaBased,branch!.FoundedOn,members.Count,participants,false,branch.FoundingHistoryId);

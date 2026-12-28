@@ -290,7 +290,8 @@ public sealed partial class JsonCampaignStore
     internal const int FoodCallVersion = 259;
     internal const int GoodsThanksVersion = 260;
     internal const int TicketMeetingVersion = 261;
-    public const int CurrentFormatVersion = TicketMeetingVersion;
+    internal const int AssemblyUnionVersion = 262;
+    public const int CurrentFormatVersion = AssemblyUnionVersion;
 
     private static bool UsesTypefaces(WorldState world) => world.StandDesigns.Any(d =>
         d.Revisions.Any(r => r.Layers.Any(l => l.Typeface != StandTypeface.Campaign)));
@@ -307,6 +308,7 @@ public sealed partial class JsonCampaignStore
     // old saves use the lowest compatible schema until new evidence is recorded.
     private static int RequiredFormat(WorldState world)
     {
+        if (world.Unions.Count>0) return AssemblyUnionVersion;
         if (world.HomePricePlans.Values.Any(i=>world.MatchdayPlans[i].AdmissionVote?.Meeting!=null)) return TicketMeetingVersion;
         if (world.GoodsRuns.Exists(r=>r.Thanks!=null)) return GoodsThanksVersion;
         if (world.FoodCalls.Count>0) return FoodCallVersion;
@@ -617,6 +619,7 @@ public sealed partial class JsonCampaignStore
             InternationalPrograms = world.InternationalPrograms.Select(ToInternationalSnapshot).ToList(),
             StandBreaks = world.StandBreaks.Count==0 ? null : world.StandBreaks,
             StandDebates = world.StandDebates.Count==0 ? null : world.StandDebates,
+            Unions = world.Unions.Count==0 ? null : world.Unions,
             FoodCalls = world.FoodCalls.Count==0 ? null : world.FoodCalls,
             Pantry = world.Pantry,
             PrintLessons = world.PrintLessons.Count == 0 ? null : world.PrintLessons,
@@ -1130,6 +1133,7 @@ public sealed partial class JsonCampaignStore
             && (snapshot.FormatVersion < SerrandiaPyramidFormatVersion || !SerrandiaPyramid.HasConsistentDivisions(world)))
             throw new InvalidDataException("A two-tier Serrandia calendar requires two distinct four-club divisions for every year and save format 27 or later.");
         ValidateRegionalContinuity(world, snapshot.FormatVersion);
+        LoadUnions(snapshot.Unions,world,snapshot.FormatVersion);
         ValidateAssociationMinutes(world);
         ValidateSeasonOffice(world);
         ValidateTrialHosting(world, snapshot.FormatVersion);
@@ -2040,6 +2044,8 @@ public sealed partial class JsonCampaignStore
         public List<PrintLesson>? PrintLessons { get; init; }
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         public List<GuestShow>? GuestShows { get; init; }
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public List<AssociationUnion>? Unions { get; init; }
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         public List<FoodCall>? FoodCalls { get; init; }
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
