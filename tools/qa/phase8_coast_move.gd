@@ -53,6 +53,15 @@ func contribution(before:Dictionary)->bool:
         for frame in 5:await process_frame
         var papers:=node("biography-papers") as Label
         if not check(papers!=null and "Serrandia, Лорвенн" in papers.text,"Lost explicit citizenships"):return false
+        if args.has("--mixed"):
+            var birth:=node("biography-birth") as Label
+            var heritage:=node("biography-roots") as Label
+            var identity:Dictionary=saved.PersonalCareer.Identity
+            if not check(birth!=null and "Mostar" in birth.text and heritage!=null and
+                "Old port, Old town" in heritage.text and identity.Languages==["English","Русский"] and
+                identity.Citizenships==(["Лорвенн"] if back or past else ["Serrandia","Лорвенн"]),
+                "Birthplace, ancestry, languages or edited citizenship changed with residence"):return false
+            print("GODOT MIXED PROFILE PASS ",choose("EN","RU")," moves=",moves.size())
     elif not check(node("biography-papers")==null,"Inferred a passport"):return false
     if not await capture_folio("03-address.png",node("biography-moment")):return false
     if not await click("move-ticket",true):return false

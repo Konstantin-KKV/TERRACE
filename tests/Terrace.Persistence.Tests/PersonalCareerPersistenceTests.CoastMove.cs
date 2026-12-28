@@ -19,9 +19,10 @@ public sealed partial class PersonalCareerPersistenceTests
         var owner=w.SelectedOrganizationId!.Value;
         var host=PrintResidency.Assembly;
         var sim=CampaignSimulator.ForLivePilot(w);
-        var card=new SupporterIdentity(["Serrandia","Лорвенн"],["Old port"],["English"],"");
+        var card=new SupporterIdentity(["Serrandia","Лорвенн"],["Old port","Old town"],["English","Русский"],"");
         if (route=="papers")
         {
+            sim.DescribeSelf(SelfDescription.Blank with {Birthplace="Mostar"});
             sim.SetSupporterIdentity(card);
             sim.KeepPrivateParticulars(true);
         }
@@ -78,7 +79,10 @@ public sealed partial class PersonalCareerPersistenceTests
         Assert.True(tie.Trust>0);
         if (route=="papers")
         {
+            Assert.Equal("Mostar",world.Career.CurrentDescription.Birthplace);
             Assert.Equal(card.Citizenships,world.Career.Identity!.Citizenships);
+            Assert.Equal(card.Ancestries,world.Career.Identity.Ancestries);
+            Assert.Equal(card.Languages,world.Career.Identity.Languages);
             run.SetSupporterIdentity(card with {Citizenships=["Лорвенн"]});
         }
         else Assert.Null(world.Career.Identity);
@@ -111,6 +115,14 @@ public sealed partial class PersonalCareerPersistenceTests
         Assert.Null(later.PrivateProfileAt(Mikhail,pages[moved.Record]));
         if (route=="papers")
         {
+            Assert.Equal("Mostar",last.Career.CurrentDescription.Birthplace);
+            Assert.Equal(card.Languages,last.Career.Identity!.Languages);
+            Assert.Equal(card.Ancestries,last.Career.Identity.Ancestries);
+            foreach (var address in new[]{moved.Record,returned.Record})
+            {
+                var history=later.PrivateProfileAt(who,pages[address])!.Legal!.Particulars!;
+                Assert.Equal(card.Ancestries,history.Ancestries);
+            }
             Assert.Equal(card.Citizenships,later.PrivateProfileAt(who,pages[moved.Record])!.Legal!.Particulars!.Citizenships);
             Assert.Equal(["Лорвенн"],later.PrivateProfileAt(who,pages[returned.Record])!.Legal!.Particulars!.Citizenships);
         }
