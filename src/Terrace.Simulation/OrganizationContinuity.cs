@@ -2,6 +2,9 @@ using Terrace.Core;
 
 namespace Terrace.Simulation;
 
+public enum ClosingAccount { Deposit, Production, Consignment, Section, Pledges }
+public readonly record struct ClosingItem(ClosingAccount Account,DateOnly Due,EventId Document);
+
 public sealed partial class CampaignSimulator
 {
     private Organization OperatingOrganization(OrganizationId id)
@@ -50,10 +53,31 @@ public sealed partial class CampaignSimulator
         }
     }
 
+    // A delivered copy belongs to the archive and can stay there indefinitely.
+    // A printer, shop or signed project still owes a delivery, a refund or a report.
+    // Derive the hold from the original contract so a reload cannot restart the term.
+    public IEnumerable<ClosingItem> PendingHandover(OrganizationId id)
+    {
+        foreach(var job in _world.GoodsRuns)
+        {
+            if(job.Owner!=id) continue;
+            if(job.Awaiting) yield return new(ClosingAccount.Deposit,job.Deposit!.Due,job.Receipt);
+            else if(job.Open) yield return new(ClosingAccount.Production,job.Ready,job.Receipt);
+            if(job.Stall is {} stall && job.Returned==null)
+                yield return new(ClosingAccount.Consignment,stall.Due,stall.Approval);
+        }
+        foreach(var print in _world.SectionPrints)
+            if(print.Owner==id && print.Result==null)
+                yield return new(ClosingAccount.Section,print.Day,print.OrderId());
+        foreach(var call in _world.FoodCalls)
+            if(call.Owner==id && call.Answer==null)
+                yield return new(ClosingAccount.Pledges,call.Due,call.Record);
+    }
+
     private bool HasOutstandingGroupBusiness(Organization group)
     {
         var id = group.Id;
-        return _world.HeadquartersTenancyOn(id, _world.CurrentDate) is not null
+        return PendingHandover(id).Any() || _world.HeadquartersTenancyOn(id, _world.CurrentDate) is not null
             || _world.RegionalBranches.Any(link => link.IsAffiliated && (link.BranchOrganizationId == id || link.ParentId == id))
             || _world.RestrictedFunds.Any(fund => fund.IsOpen && fund.Balance > 0 && (fund.HolderId == id || fund.GrantorId == id))
             || _world.RelationshipFacts.Any(fact => fact.IsOpen && fact.Kind == RelationshipFactKind.Obligation && (fact.From == id || fact.To == id))

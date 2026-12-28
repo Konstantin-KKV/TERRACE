@@ -78,6 +78,13 @@ public partial class MainScene
         StyleJournal(decision);
 
         BuildRoomStage(room, organization, item, upcoming, rented);
+        if (_world.IsDissolved(organization.Id))
+        {
+            // The archive and the assembly remain accessible. A closed association
+            // has no next booking, workshop mandate or room to let.
+            BuildHeadquartersDesk(room,organization);
+            return;
+        }
         BuildRoomRail(room, organization, item, upcoming);
         BuildHeadquartersDesk(room, organization);
 
@@ -132,11 +139,17 @@ public partial class MainScene
         var date = OverviewLabel(byline, _world.CurrentDate.ToString("dd.MM.yyyy"), 18, Burgundy);
         date.AddThemeFontOverride("font", _figureFont);
         date.SizeFlagsHorizontal = SizeFlags.ExpandFill;
-        var back = RoomLink(byline, PremisesCopy("↑  To HQ", "↑  К обзору"), () => {
-            _navigationButtons[Workspace.Overview].GrabFocus();
-            _campaignScroll.ScrollVertical = 0;
-        }, arrow: false);
-        back.Name = "hq-return-cover";
+        if (_world.IsDissolved(organization.Id))
+            RoomLink(byline,PremisesCopy("Group archive","Архив группы"),()=>ShowWorkspace(Workspace.Records))
+                .Name="hq-closed-archive";
+        else
+        {
+            var back = RoomLink(byline, PremisesCopy("↑  To HQ", "↑  К обзору"), () => {
+                _navigationButtons[Workspace.Overview].GrabFocus();
+                _campaignScroll.ScrollVertical = 0;
+            }, arrow: false);
+            back.Name = "hq-return-cover";
+        }
         Rule(head, Ink, 3);
         var money = new HBoxContainer();
         head.AddChild(money);
@@ -197,7 +210,8 @@ public partial class MainScene
         var operations = _simulator.InspectHeadquartersOperations(organization.Id);
         var rentNotice = operations.Situation is HeadquartersSituation.AtRisk or HeadquartersSituation.Inactive;
         if (rentNotice) BuildTenancyNotice(parent, organization, operations);
-        var title = PremisesTitle(rented, programme);
+        var title = _world.IsDissolved(organization.Id) ? PremisesCopy("Last meeting place","Последнее место встреч")
+            : PremisesTitle(rented, programme);
         var legend = new VBoxContainer { Name = "hq-photo-caption", MouseFilter = MouseFilterEnum.Ignore };
         legend.AddThemeConstantOverride("separation", 0);
         var folio = new HBoxContainer();
@@ -385,6 +399,15 @@ public partial class MainScene
         string People(int count) => _russian ? RussianPeople(count) : count.ToString(UiCulture);
         Rule(parent, TerraceDesign.ResolveClubTheme(club).Palette.Accent, 3);
         BuildRoomRecord(parent, organization);
+        if(_world.IsDissolved(organization.Id))
+        {
+            SpreadLabel(parent,PremisesCopy("Archive · no current tenancy or travel orders",
+                "Архив группы · аренды и действующих выездных заявок нет"),19,TerraceDesign.Muted).Name="hq-closed-room";
+            RoomArchiveLink(parent,organization.Id);
+            AddRoomSouvenirs(parent,organization);
+            BuildRoomHistory(parent,organization);
+            return;
+        }
         var footer = new HBoxContainer();
         parent.AddChild(footer);
         RoomLink(footer, PremisesCopy("Week book", "Недельник"), OpenHeadquartersWeek).Name = "hq-open-week";
@@ -465,7 +488,7 @@ public partial class MainScene
         var members = group.Members.Count(member => WorldState.IsCurrentMember(member.Value));
         var collection = MuseumEntries(group.Id);
         var exhibitions = _simulator.MuseumExhibitionsOf(group.Id).Count;
-        var membership = PremisesCopy("Members", "Состав");
+        var membership = _world.IsDissolved(group.Id) ? PremisesCopy("Last register","В списке") : PremisesCopy("Members", "Состав");
         Fact("members", membership, members.ToString(UiCulture), membership);
         var latest = collection.LastOrDefault()?.Name ?? PremisesCopy("No objects yet", "Пока нет предметов");
         Fact("objects", PremisesCopy("Collection", "Коллекция"), $"{collection.Count}  ·  {latest}", latest);
@@ -553,6 +576,20 @@ public partial class MainScene
 
     private List<RoomPoint> RoomPoints(Organization organization, (Fixture Fixture, bool Display)? item, IReadOnlyList<Fixture> upcoming, bool rented, bool staged)
     {
+        if(_world.IsDissolved(organization.Id) && _world.LatestLifecycleRecord(organization.Id) is {} closure)
+        {
+            var held=new List<RoomPoint> {
+                new("hq-cashbook",PremisesCopy("Cashbook","Касса"),PremisesCopy("Review payments","Сверить платежи"),
+                    new(.68f,.83f),null,()=>OpenAccounts("audit"))
+            };
+            if(_world.GoodsRuns.FindLast(r=>r.Owner==organization.Id) is {} job)
+                held.Add(new("hq-last-order",PremisesCopy("Last run · ","Последний тираж · ")+job.Proof.Caption,
+                    MatchDate(job.OrderedOn),new(.41f,.62f),null,()=>OpenArchiveRecord(job.Receipt)));
+            else
+                held.Add(new("hq-closed-assembly",PremisesCopy("Assembly record","Протокол собрания"),MatchDate(closure.Date),
+                    new(.41f,.62f),null,()=>OpenArchiveRecord(closure.Id)));
+            return held;
+        }
         var pending = _simulator.PendingPlayerEvents().Count;
         var nextAway = upcoming.FirstOrDefault(fixture => _simulator.MatchdayVenueFor(organization.Id, fixture.Id) == MatchdayVenue.Away);
         var agendaTarget = RoomAgendaTarget();

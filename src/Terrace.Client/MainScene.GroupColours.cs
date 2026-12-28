@@ -72,6 +72,13 @@ public partial class MainScene
 
     private void BuildRoomAccount(Container strip, Organization group)
     {
+        if(_world.IsDissolved(group.Id))
+        {
+            var held=PhotoLink(strip,"hq-cash-proof",TerraceKitArt.Photo("hq_native"),
+                BiographyText("Treasury held","В кассе"),Money(group.Cash),()=>OpenAccounts("audit"),116);
+            held.TooltipText=held.AccessibilityName=BiographyText("Check the original account","Сверить сохранённый счёт");
+            return;
+        }
         var preview = _simulator.PreviewHeadquarters(group.Id);
         var hasLease = HasRentedRoom(group);
         var due = hasLease ? preview.WeeklyRent : preview.CostToRent;

@@ -390,6 +390,36 @@ public partial class MainScene
     }
 
     /// <summary>The open item and its options, or the statement that nothing is open.</summary>
+    private void ClosingInventory(VBoxContainer minutes,Organization group,bool closed)
+    {
+        string T(string en,string ru)=>BiographyText(en,ru);
+        var orders=_world.GoodsRuns.Where(r=>r.Owner==group.Id).ToArray();
+        var pending=_simulator.PendingHandover(group.Id).OrderBy(p=>p.Due).ToArray();
+        if(orders.Length==0 && pending.Length==0) return;
+        var physical=orders.Sum(o=>o.Stock);
+        var shop=orders.Where(o=>o.Stall!=null && o.Returned==null).Sum(o=>o.Stall.Quantity);
+        var summary=T($"Treasury {Money(group.Cash)} · in storage {physical-shop} · at the shop {shop}",
+            $"Касса {Money(group.Cash)} · на складе {physical-shop} · в лавке {shop}");
+        OverviewLabel(minutes,summary,18,Ink).Name="assembly-stock";
+        if(pending.Length==0) return;
+        OverviewLabel(minutes,closed ? T("Earlier commitments","Ранее принятые обязательства") :
+            T("Closure waits for settlement. The assembly checks again on the first of the month.",
+                "Роспуск отложен до расчёта. Повторная проверка — первого числа месяца."),17,Burgundy).Name="assembly-hold";
+        int number=0;
+        foreach(var item in pending)
+        {
+            var title=item.Account switch
+            {
+                Terrace.Simulation.ClosingAccount.Deposit=>T("Printer balance due","Доплата типографии"),
+                Terrace.Simulation.ClosingAccount.Production=>T("Final delivery","Последняя поставка"),
+                Terrace.Simulation.ClosingAccount.Consignment=>T("Shop statement","Отчёт лавки"),
+                Terrace.Simulation.ClosingAccount.Section=>T("Hall display","Показ в зале"),
+                _=>T("Food drive pledges","Сверка взносов")
+            };
+            RoomLink(minutes,title+" · "+MatchDate(item.Due),()=>OpenArchiveRecord(item.Document)).Name="assembly-order-"+number++;
+        }
+    }
+
     private void BuildMinutesBody(VBoxContainer minutes, Organization organization, (Fixture Fixture, bool Display)? item,
         IReadOnlyList<RoomOption> options, IReadOnlyList<Fixture> upcoming)
     {
@@ -416,6 +446,8 @@ public partial class MainScene
                 _ => _russian ? "Собрания возобновились" : "Meetings resumed"
             };
             OverviewLabel(minutes, $"{MatchDate(stage.Date)} · {label}", 20, Ink);
+            if(closed || stage.Type is OrganizationLifecycle.DeclineRecordedHistoryType or OrganizationLifecycle.RevivedHistoryType)
+                ClosingInventory(minutes,organization,closed);
             if(stage.Type is OrganizationLifecycle.DissolvedHistoryType or OrganizationLifecycle.RevivedHistoryType)
                 RoomLink(minutes,BiographyText("Assembly minutes","Протокол собрания"),()=>OpenArchiveRecord(stage.Id)).Name="assembly-record";
             if (closed)
