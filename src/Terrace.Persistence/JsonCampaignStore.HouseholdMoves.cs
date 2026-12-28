@@ -10,12 +10,13 @@ public sealed partial class JsonCampaignStore
         var charges=world.Transactions.Where(t=>t.Category=="Personal: "+HouseholdMove.Fee).ToArray();
         if (world.Career is not { Moves:{ } moves } career)
         {
-            if (notes.Length!=0 || charges.Length!=0 || version==HouseholdMoveVersion)
+            if (notes.Length!=0 || charges.Length!=0 || version is HouseholdMoveVersion or CoastMoveVersion)
                 throw new InvalidDataException("A private moving record is missing.");
             return;
         }
         if (version<HouseholdMoveVersion || moves.Count==0 || moves.Count!=notes.Length || moves.Count!=charges.Length ||
-            !HouseholdMove.Corridor(world,career))
+            !(HouseholdMove.Corridor(world,career) || HouseholdMove.CoastRoute(world,career)) ||
+            (moves.Any(m=>m?.Overseas()==true) ? version<CoastMoveVersion : version==CoastMoveVersion))
             throw new InvalidDataException("Invalid household move count or city.");
         var order=world.History.Select((h,i)=>(h.Id,i)).ToLookup(a=>a.Id,a=>a.i);
         int At(EventId id)=>order[id].Count()==1 ? order[id].First() : -1;

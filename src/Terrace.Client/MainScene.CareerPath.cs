@@ -1097,11 +1097,17 @@ public partial class MainScene
         else if (entry.Event?.Type==HouseholdMove.Evidence && career.Moves?.Find(m=>m.Record==entry.Id) is { } relocation)
         {
             var leaseSource=career.Leases.Single(l=>l.Record==relocation.Lease);
-            var arrival=relocation.To==DepotPlacement.Destination;
+            var coast=relocation.Overseas();
+            var arrival=relocation.To==(coast?PrintResidency.Port:DepotPlacement.Destination);
             var trigger=_world.History.First(e=>e.Id==relocation.Reason);
-            PrintLine(note,arrival ? BiographyText("Home match","Домашний матч") : BiographyText("Family visit","Встреча с близкими"),MatchDate(trigger.Date));
-            PrintLine(note,BiographyText("Room near work","Жильё рядом с работой"),MatchDate(leaseSource.First)+" — "+MatchDate(leaseSource.End.AddDays(-1)));
+            PrintLine(note,arrival && coast ? BiographyText("Northport away game","Выезд в Нортпорт") :
+                arrival ? BiographyText("Home match","Домашний матч") : BiographyText("Family visit","Встреча с близкими"),MatchDate(trigger.Date));
+            PrintLine(note,coast ? BiographyText("Shared room","Комната с соседями") :
+                BiographyText("Room near work","Жильё рядом с работой"),MatchDate(leaseSource.First)+" — "+MatchDate(leaseSource.End.AddDays(-1)));
             RoomLink(links,BiographyText("Rental agreement","Договор аренды"),()=>OpenLifeSource(relocation.Lease)).Name="move-lease";
+            if (coast && arrival && career.Trips.FirstOrDefault(t=>t.Id==_world.PassportStamps
+                .First(s=>s.HistoryId==relocation.Reason && s.CharacterId==career.CharacterId).PersonalTripId) is {} ride)
+                RoomLink(links,BiographyText("Away ticket","Билет на выезд"),()=>OpenLifeSource(ride.BookedId,StoryKind.Matches)).Name="move-ticket";
             if (relocation.Previous is { } previous)
                 RoomLink(links,BiographyText("Previous move","Предыдущий переезд"),()=>OpenLifeSource(previous)).Name="move-previous";
             Link("city-life","In town","В городе");

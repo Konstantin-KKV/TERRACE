@@ -47,6 +47,12 @@ public sealed partial class JsonCampaignStore
                 !note.RelatedEntityIds.SequenceEqual(CityVisit.Links(career.CharacterId,v.Group,v.Host,
                     v.Meeting,v.Payment,v.Tenancy,v.Venue,v.Participants)))
                 throw new InvalidDataException("A city session lacks its dated meeting or venue receipt.");
+            if (world.Organizations[v.Group].ClubId!=world.ClubAtEntry(career,v.On,v.Meeting) &&
+                (!positions.TryGetValue(v.Meeting,out var at) ||
+                 !HouseholdMove.PrintGuest(career,v.Group,v.Activity,v.On,id=>positions.TryGetValue(id,out var order) && order<at) ||
+                 !world.Cities.TryGetValue(PrintResidency.Port,out var port) || port.Name!=v.City ||
+                 v.Rate!=world.EconomyAt(PrintResidency.Athletic,v.On).Materials))
+                throw new InvalidDataException("A visiting print worker requires a dated Northport residence.");
             if (!charges.Add(v.Payment) || index.Transactions[v.Payment] is not [var transfer] ||
                 transfer.Category != category || transfer.Destination != CityVisit.Fee || transfer.Date != v.On ||
                 transfer.Amount != -CityVisit.Quote(v.Activity,v.Rate) || transfer.Source != career.CharacterId.Value.ToString())

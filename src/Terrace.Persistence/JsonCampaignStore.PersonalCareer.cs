@@ -252,7 +252,10 @@ public sealed partial class JsonCampaignStore
                     || (organization.ClubId != world.ClubAtEntry(career,item.On,item.RecordId) &&
                         // ValidateSectionContacts verifies the private action, society and paid ticket after circuit binding.
                         !(item.Kind==CareerCommitmentKind.MeetSupporter && item.Subject==null &&
-                            (career.SectionFriends?.Any(e=>e!=null && e.Introduction==null && e.Action==item.RecordId &&
+                            (career.CityVisits?.Any(v=>v!=null && v.Meeting==item.RecordId && v.Group==group &&
+                                v.Host==item.Counterpart && v.On==item.On && group==PrintResidency.Assembly &&
+                                v.Activity==CityActivity.PrintTable)==true ||
+                             career.SectionFriends?.Any(e=>e!=null && e.Introduction==null && e.Action==item.RecordId &&
                                 e.Day==item.On && e.Circle==group && e.Contact==item.Counterpart)==true ||
                              career.CityExchanges?.Any(e=>e!=null && e.Action==item.RecordId &&
                                 e.On==item.On && e.Circle==group && e.Friend==item.Counterpart)==true)))))

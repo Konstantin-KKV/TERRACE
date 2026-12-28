@@ -493,7 +493,8 @@ public partial class MainScene
 
     private void ResidenceOptions(VBoxContainer page,PersonalCareer career,HouseholdForecast budget)
     {
-        if (!career.IsPersonalMode || !HouseholdMove.Corridor(_world,career)) return;
+        var coast=HouseholdMove.CoastRoute(_world,career);
+        if (!career.IsPersonalMode || (!coast && !HouseholdMove.Corridor(_world,career))) return;
         var last=career.Moves?.LastOrDefault();
         if (last!=null)
             RoomLink(page,MoveTitle(last)+"   /   "+OverviewDate(last.On),
@@ -501,6 +502,19 @@ public partial class MainScene
         var offer=_simulator.PreviewHouseholdMove();
         if (offer==null)
         {
+            if (coast)
+            {
+                if (last?.To==PrintResidency.Port)
+                {
+                    var end=career.Leases.Single(l=>l.Record==last.Lease).End;
+                    OverviewLabel(page,BiographyText($"Return to Moscow from {LongDate(end)} with a family visit in the past four weeks.",
+                        $"Вернуться в Москву можно с {LongDate(end)}, если за последние четыре недели вы навестили близких."),17,MutedInk);
+                }
+                else
+                    OverviewLabel(page,BiographyText("Northport · attend a new away exchange there, then sign for a shared room. Move during the lease within 90 days of the game while the club exchange and simplified entry are active.",
+                        "Нортпорт · после нового выезда на обмен снимите комнату с соседями. На переезд даётся 90 дней с матча. Нужны действующая аренда, обмен клубов и упрощённый въезд."),17,MutedInk);
+                return;
+            }
             if (last?.To==DepotPlacement.Destination)
             {
                 var through=career.Leases.Last(l=>l.Kind==LivingArrangement.NearWork).End;
@@ -521,7 +535,13 @@ public partial class MainScene
         var terms=new VBoxContainer();
         body.AddChild(terms);
         var town=offer.To==DepotPlacement.Origin;
-        OverviewLabel(terms,town
+        OverviewLabel(terms,coast
+            ? offer.To==PrintResidency.Port
+                ? BiographyText("Work at the Northport print table instead of attending Moscow sessions. Your club and citizenships stay the same.",
+                    "Вместо московских встреч откроется печатный стол Нортпорта. Клуб и гражданства сохранятся.")
+                : BiographyText("Rejoin Moscow sessions. Your Northport contacts, club and citizenships stay with you.",
+                    "Снова откроются встречи в Москве. Знакомства в Нортпорте, клуб и гражданства сохранятся.")
+            : town
             ? BiographyText("Return to the depot town. You can help found a branch again. Moscow meetings will be out of reach.",
                 "Снова можно участвовать в открытии отделения в Калиновке. Встречи в Москве станут недоступны.")
             : BiographyText("Attend Moscow sessions. You will no longer count as a local founder in Kalinovka. Your club stays the same.",

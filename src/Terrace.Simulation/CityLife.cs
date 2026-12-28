@@ -28,7 +28,11 @@ public sealed partial class CampaignSimulator
     public IReadOnlyList<Organization> LocalHosts(string town)
     {
         if (_world.Career is not { } career || LocalityOf(GetCharacter(career.CharacterId)) != town) return [];
-        return OrganizationsOf(career).Where(group => LocalityOf(group) == town && !_world.IsDissolved(group.Id)).ToList();
+        var hosts=OrganizationsOf(career).Where(group => LocalityOf(group) == town && !_world.IsDissolved(group.Id)).ToList();
+        if (HouseholdMove.PrintGuest(career,PrintResidency.Assembly,CityActivity.PrintTable,_world.CurrentDate) &&
+            _world.Organizations.TryGetValue(PrintResidency.Assembly,out var assembly) &&
+            LocalityOf(assembly)==town && !_world.IsDissolved(assembly.Id) && hosts.All(o=>o.Id!=assembly.Id)) hosts.Add(assembly);
+        return hosts;
     }
 
     // A group journey spans real dates. Spare hours on a coach or between
@@ -46,12 +50,15 @@ public sealed partial class CampaignSimulator
     {
         var from = _world.CurrentDate;
         var sessions = new List<CitySession>();
+        bool visiting = _world.Career is {} guest && HouseholdMove.PrintGuest(guest,group,CityActivity.PrintTable,from)
+            && !SameCareerClub(guest,GetOrganization(group));
         bool publicPlaces = includePublic && CivicPlace.Covers(_world,group,LocalityOf(GetOrganization(group)));
         for (int n = 0; n < Math.Clamp(days,1,14) && from.DayNumber + n <= DateOnly.MaxValue.DayNumber; ++n)
         {
             var day = from.AddDays(n);
             foreach (var kind in Enum.GetValues<CityActivity>())
-                if ((publicPlaces || CivicPlace.For(kind) == null) &&
+                if ((!visiting || kind==CityActivity.PrintTable) &&
+                    (publicPlaces || CivicPlace.For(kind) == null) &&
                     (CityVisit.Scheduled(kind,day) || OralLeaf.PassingOffer(_world,group,kind,day)!=null))
                     sessions.Add(PreviewCitySession(group,kind,day));
         }
@@ -149,7 +156,7 @@ public sealed partial class CampaignSimulator
         var crew = new List<CharacterId>();
         CitySession Return(CityBlock? blocked) =>
             new(day,activity,group,location,place,capacity,tenancy,source,rate,crew,blocked) { PreferredHost = preferred };
-        if (!SameCareerClub(career,owner) || LocalityOf(visitor) != location ||
+        if ((!SameCareerClub(career,owner) && !HouseholdMove.PrintGuest(career,group,activity,day)) || LocalityOf(visitor) != location ||
             site != null && (!CivicPlace.Covers(_world,group,location) || LocalityOf(owner) != location))
         {
             place = "";
@@ -233,7 +240,7 @@ public sealed partial class CampaignSimulator
         // This is the host of a published activity, even if both parties recently travelled.
         // Never reinterpret a city fee as a private introduction or album conversation.
         const CareerCommitmentKind kind = CareerCommitmentKind.MeetSupporter;
-        if (CareerChoiceBlockedReason(career,kind,GetOrganization(session.Group),host,null) is { } problem)
+        if (CareerChoiceBlockedReason(career,kind,GetOrganization(session.Group),host,null,cityVisit:session.Activity) is { } problem)
             throw new InvalidOperationException(problem);
         RecordCareerCommitment(career,kind,MeetCareerSupporter(career.CharacterId,host),session.Group,host);
         var meeting = career.Commitments[^1].RecordId;

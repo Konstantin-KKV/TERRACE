@@ -323,7 +323,8 @@ public sealed partial class JsonCampaignStore
     internal const int PortReviewVersion = 292;
     internal const int CharterMotionVersion = 293;
     internal const int CharterReplyVersion = 294;
-    public const int CurrentFormatVersion = CharterReplyVersion;
+    internal const int CoastMoveVersion = 295;
+    public const int CurrentFormatVersion = CoastMoveVersion;
 
     private static bool UsesTypefaces(WorldState world) => world.StandDesigns.Any(d =>
         d.Revisions.Any(r => r.Layers.Any(l => l.Typeface != StandTypeface.Campaign)));
@@ -340,6 +341,7 @@ public sealed partial class JsonCampaignStore
     // old saves use the lowest compatible schema until new evidence is recorded.
     private static int RequiredFormat(WorldState world)
     {
+        if (world.Career?.Moves?.Any(m=>m?.Overseas()==true)==true) return CoastMoveVersion;
         if (world.CharterMotions.Any(m=>m.Reply!=null)) return CharterReplyVersion;
         if (world.CharterMotions.Count>0) return CharterMotionVersion;
         if (world.NorthportLease?.Review!=null) return PortReviewVersion;

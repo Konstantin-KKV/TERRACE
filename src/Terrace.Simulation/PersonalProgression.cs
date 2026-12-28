@@ -187,10 +187,12 @@ public sealed partial class CampaignSimulator
 
     private string? CareerChoiceBlockedReason(PersonalCareer career, CareerCommitmentKind kind, Organization organization,
         CharacterId? other, PolicyPosition? position, CareerOutreach? knownOutreach = null, MatchDebrief? knownDebrief = null,
-        VeteranStory? knownStory = null, SectionPass? hallVisit = null)
+        VeteranStory? knownStory = null, SectionPass? hallVisit = null, CityActivity? cityVisit = null)
     {
         if (_world.IsDissolved(organization.Id)) return "This association has dissolved.";
         if (!SameCareerClub(career, organization) &&
+            !(kind==CareerCommitmentKind.MeetSupporter && cityVisit is {} activity &&
+                HouseholdMove.PrintGuest(career,organization.Id,activity,_world.CurrentDate)) &&
             !(kind==CareerCommitmentKind.MeetSupporter && hallVisit is {Result.Entry:SectionEntry.Present} &&
                 SectionExchange.SharesHall(_world,_world.PrimaryClub(career.CharacterId),organization.ClubId,hallVisit)))
             return "This group backs a different club.";
