@@ -479,3 +479,4 @@ One fictional pilot has a fully signed cultural and civic print comparison. Othe
 - V490 · The gap between new introductions now peaks at three seasons. Eight seasons between admissions remain possible despite ten actual encounters. Delegation outperforms simple expansion in these tests and three narrow strategies repeat their headline totals. Monitor richer decisions independently of reproducibility.
 - V491 · a4afc1c4 failed eight restore checks on anniversary editions. The targeted checks pass after 8d2f5343. Require a fresh complete restore. Regional institutional outcomes are simulated.
 - V492 · The initial fare rule is a controlled comparison. It does not evaluate late-game engagement. The local career routes do not establish cultural authenticity.
+- V493 · The 2280e096 full recovery passed after V491. The bookkeeping tool verifies references and recorded evidence. It cannot provide visual, listening or external review.

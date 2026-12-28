@@ -1785,3 +1785,7 @@ V422 · 663 implemented (646 scoped passes, 17 to recheck), 126 partial and one 
 ## Through 67762918
 
 751 implemented (750 scoped passes and one to recheck), 38 partial and one blocked. Regional gameplay comparison is repeatable. Verify local workshop editions next.
+
+## Through 9a8553d9
+
+752 implemented (751 scoped passes and one to recheck), 37 partial and one blocked. Verified 2280e096 recovery after repair. Continue P8-579 with the workshop country switch, then reconcile the internal build and cross-border decisions.

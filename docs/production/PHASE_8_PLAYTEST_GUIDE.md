@@ -1744,3 +1744,7 @@ Start the linked world from Niš (99, ordinary national reviews). On 1 October c
 ### V492 · Opening fare
 
 At seed 99 compare the first away fare across Mesaoria, Rhine and Berezina. Check the difference between a missing mandate and a shortfall. After travel compare the new roster, receipt and actual stamp.
+
+### V493 · Resume a verified block
+
+Run the ledger against the latest recovery. Inspect later references, retain the issue list and choose the next ready row recorded in the campaign state.
