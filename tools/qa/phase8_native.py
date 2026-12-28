@@ -726,6 +726,8 @@ PROOFS = {
     "kemer": (["TURNA PASS {lang} {size} start=Diyarbakır teams=38 games=686 member=1 reload=2"],NERETVA_IMAGES+["06a-bus"]),
     "sails": (["TURNA PASS {lang} {size} start=Trabzon teams=38 games=686 member=1 reload=2"],NERETVA_IMAGES+["06a-bus"]),
     "lakepost": (["TURNA PASS {lang} {size} start=Van teams=38 games=686 member=1 reload=2"],NERETVA_IMAGES+["06a-bus"]),
+    "relations": (["STUDY PASS {lang} {size} isolated=true paid=true restored=true replay=true"],
+                  ["01-list","02-map","03-price","04-resume","05-replay","05-source","06-corrupt","06-return"]),
     "studydecline": (["CAREER STUDY PASS join {lang} {size} resume and completion"],["01-candidate","02-declined"]),
     "handoff": (["STORY LINEAGE PASS {lang} {size} after=5 readers=3 stories=8 origin=1 reload=1",
                   "BALANCE PASS {lang} 2031-07-10 {size}"],["01-forecast","02-result","03-founding"]),
@@ -1158,6 +1160,24 @@ def checksum_entry(out, path, checksum):
 
 def verdict(code, text, case, lang, size, captures):
     marker = "GODOT " + CASES[case][1] + " PASS "
+    if case == "relations":
+        # Only this route deliberately truncates a disposable lesson. Never
+        # suppress a second failed load, a bad normal save, or an engine error.
+        begin, end = "STUDY DAMAGE BEGIN", "STUDY DAMAGE PRESERVED"
+        if text.count(begin) != 1 or text.count(end) != 1:
+            return "missing broken save check"
+        before, _, tail = text.partition(begin)
+        trial, _, after = tail.partition(end)
+        warning = "WARNING: Expected depth to be zero at the end of the JSON payload."
+        if trial.count(warning) != 1 or marker not in after:
+            return "unexpected recovery trace"
+        trace = re.compile(r"(?m)^[ \t]*(?:at:|\[\d+\]) void MainScene\.ReportCampaignLoadFailure\(System\.Exception\) \([^\r\n()]*MainScene\.cs:\d+\)[ \t]*$")
+        if trial.count("at: void MainScene.ReportCampaignLoadFailure(") != 1:
+            return "unexpected recovery trace"
+        trial, frames = trace.subn("", trial)
+        if not 1 <= frames <= 2:
+            return "unexpected recovery trace"
+        text = before + trial + after
     if code or ERROR.search(text):
         return "engine failure"
     completed = [line for line in text.splitlines() if line.startswith(marker)]
@@ -1210,8 +1230,6 @@ def verdict(code, text, case, lang, size, captures):
                   if (m := re.search(r"\bsold (\d+)(?:\.0+)? .*recycled (\d+)(?:\.0+)? ",line))]
         if not any((int(sold),int(left)) == ((8,0) if case == "pressrun" else (3,37)) for sold,left in totals):
             return "wrong print outcome"
-    if case == "relations" and not any(p.name == "06-corrupt.png" for p in captures):
-        return "missing broken save check"
     if case == "alias" and not any(p.name == "02b-private.png" for p in captures):
         return "missing privacy check"
     if not captures:

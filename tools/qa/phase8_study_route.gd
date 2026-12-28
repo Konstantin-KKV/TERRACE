@@ -36,7 +36,8 @@ func bookmark() -> Dictionary:
     return JSON.parse_string(FileAccess.get_file_as_string(path))
 
 func untouched() -> bool:
-    for path in ["campaign-save-2.json","campaign-save-3.json","first-banner-v1.json"]:
+    for path in ["campaign-save-2.json","campaign-save-3.json","first-banner-v1.json",
+        "campaign-save.json.week-a","campaign-save.json.week-b"]:
         if not check(not FileAccess.file_exists(save_path.get_base_dir().path_join(path)),"Leaked into "+path):return false
     return check(original == FileAccess.get_sha256(save_path),"Campaign overwritten")
 
@@ -84,11 +85,13 @@ func run() -> void:
         bad.store_string("{")
         bad.close()
         var torn := FileAccess.get_sha256(slot)
+        print("STUDY DAMAGE BEGIN")
         if not await click("study-open",true) or not await click("study-resume-relations",true) or not await wait_for("study-return"):return
         if not check((named_control("study-return") as Button).text==choose("Exit without saving","Выйти без сохранения"),"Corrupt resume allowed to save"):return
         if not await click("campaign-save-command",true) or not await capture("06-corrupt.png"):return
         if not await click("study-return",true) or not await wait_for("start-continue"):return
         if not check(page==FileAccess.get_sha256(marker) and torn==FileAccess.get_sha256(slot) and untouched(),"Failed load modified files"):return
+        print("STUDY DAMAGE PRESERVED")
     if not await click("start-continue",true) or not await wait_for("nav-relationships"):return
     if not check(named_control("study-hint")==null and untouched(),"Practice leaked into Continue"):return
     if not await capture("06-return.png"):return

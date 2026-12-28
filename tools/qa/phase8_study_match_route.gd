@@ -158,4 +158,6 @@ func exercise() -> void:
     var missed := await exit_match(0)
     if not need(missed.CurrentDate==saved.CurrentDate and missed.get("Choreographies",[]).is_empty(),
             "Practice fabricated the missed display"):return
+    for suffix in [".week-a",".week-b"]:
+        if not need(not FileAccess.file_exists(SLOT+suffix),"Match practice wrote a normal weekly save"):return
     print("GODOT MATCH PRACTICE PASS ",root.size," ",local("EN","RU")," paid=72 crew=2/3 used=36 raised=24 resume+replay slot-protected reduced=",static_result," past-forecast=",missed_forecast," manual-archive=",manual_report)
