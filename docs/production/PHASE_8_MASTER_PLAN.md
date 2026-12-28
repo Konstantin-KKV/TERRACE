@@ -1301,3 +1301,5 @@ V476 · 591–593, 596, 598, 599. Dated decisions end or renew only future edito
 V477 · 606. Public coverage and prior issues follow actual deployments.
 
 V478 · 610. Workshop progress while a stand mandate is pending.
+
+V479 · 615–617. New group bookings, earlier orders and individual admission now follow separate decisions.

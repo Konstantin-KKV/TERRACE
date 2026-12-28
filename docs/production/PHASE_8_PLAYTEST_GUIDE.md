@@ -1688,3 +1688,7 @@ Under Records open the supporter newspaper for the second performance. Follow th
 ### The private editor
 
 Personal career → Duties → Council ballot. Leave the question open. Volunteer once in each of three weeks. Save each time. Check the original tally, then prepare and print a new signed issue on a day with enough free hours.
+
+### Time away from home games
+
+World → Club rules after the takeover. Pick the actual source and compare the two voting thresholds. If your character has a seat, try adding or withdrawing their support before the decision. Compare an already booked order and a new order. Return after a paid story evening and 28 days. Check the original minute again after several seasons.

@@ -1729,3 +1729,7 @@ V422 · 663 implemented (646 scoped passes, 17 to recheck), 126 partial and one 
 ## Through 6a1968c1
 
 730 implemented (727 scoped passes and 3 to recheck), 59 partial and one blocked. Next distinguish sustained group abstention from a personal ticket.
+
+## Through 2d55980a
+
+733 implemented (730 scoped passes and 3 to recheck), 56 partial and one blocked. Next track those who still prefer to stay away after consent is restored.

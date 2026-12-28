@@ -571,3 +571,4 @@ This history records exact implementation revisions in subsequent evidence commi
 | 5ccd50bf | [Correspondence votes](../qa/PHASE_8_CORRESPONDENCE_VOTES.md) | 433 + 138, 18 native, preceding 8dbc74c8 clean recovery 3084 |
 | 2c9a0620 | [Carried editions](../qa/PHASE_8_CARRIED_EDITIONS.md) | 433 + 268 and 10 native |
 | 6a1968c1 | [Private editor](../qa/PHASE_8_PRIVATE_EDITOR.md) | 433 + 144, 6 native |
+| 2d55980a | [Home booking votes](../qa/PHASE_8_HOME_MANDATES.md) | 433 + 203, 22 native clean after six exit leaks |
