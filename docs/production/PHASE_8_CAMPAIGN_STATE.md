@@ -1573,3 +1573,7 @@ V422 · 663 implemented (646 scoped passes, 17 to recheck), 126 partial and one 
 ## Through b9f18a87
 
 678 implemented (661 scoped passes and 17 to recheck), 111 partial and one blocked. Next align the venue plan, fixture camera and ticket limits.
+
+## Through 65117f8d
+
+679 implemented (662 scoped passes and 17 to recheck), 110 partial and one blocked. Next connect regional pressure and movement to travel decisions.

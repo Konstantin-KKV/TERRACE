@@ -1532,3 +1532,7 @@ In the two-division campaign arrange a national friendly. Before booking the ope
 ### Follow the club book
 
 In World → Clubs, select Belfast and switch from home dates to Club record. Compare two opponents, open the past score or the last completed table. Change the club and follow its group. In Moscow check the same controls when there is one club. Compare the day of the last North Bank game with the following morning.
+
+### Ground plan and ticket availability
+
+In Matchday open By stand. Compare the lower and centre sections with the workshop holder limits. Switch to wide view and floodlights. Check the same allocation after returning to fixture lighting. In the Rhine visitor example two travelling groups and the independent buyer share six entries.

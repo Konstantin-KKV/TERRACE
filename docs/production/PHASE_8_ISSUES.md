@@ -426,3 +426,4 @@ One fictional pilot has a fully signed cultural and civic print comparison. Othe
 - The Invitation Shield is a fictional single-match invitational for the Pilot League winner. The host or guest is invited. Other football calendars remain independent.
 - V438 covers the expanded pilot only. No recurring international federation calendar, admission by allegiance alone or club rights are implied.
 - V439 requires a known ground for the club record. Unknown locations retain the existing unassigned label. A close derby does not create rivalry in the relationship simulation.
+- V440 models fictional stadium inventory. No whole-stadium attendance count is inferred from sprite density. Unknown imported ground data stays unknown.
