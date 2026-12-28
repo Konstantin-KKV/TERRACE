@@ -1748,3 +1748,7 @@ At seed 99 compare the first away fare across Mesaoria, Rhine and Berezina. Chec
 ### V493 · Resume a verified block
 
 Run the ledger against the latest recovery. Inspect later references, retain the issue list and choose the next ready row recorded in the campaign state.
+
+### V494 · Local stencil
+
+Start the linked game in Niš or Dresden. Search for clock or barge in the workshop templates. Undo the whole drawing, reinsert, name it and pay for a home display. Follow the match, switch stands and return to check the original query and receipt.

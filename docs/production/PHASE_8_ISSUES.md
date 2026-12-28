@@ -480,3 +480,4 @@ One fictional pilot has a fully signed cultural and civic print comparison. Othe
 - V491 · a4afc1c4 failed eight restore checks on anniversary editions. The targeted checks pass after 8d2f5343. Require a fresh complete restore. Regional institutional outcomes are simulated.
 - V492 · The initial fare rule is a controlled comparison. It does not evaluate late-game engagement. The local career routes do not establish cultural authenticity.
 - V493 · The 2280e096 full recovery passed after V491. The bookkeeping tool verifies references and recorded evidence. It cannot provide visual, listening or external review.
+- V494 · The 16 data combinations were tested on both sectors. Two linked native campaigns cover the path to a completed local display. Original fictional imagery carries no claim of authentic local iconography.

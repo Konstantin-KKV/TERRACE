@@ -1331,3 +1331,5 @@ V491 · P8-681 connects country-specific reviews to the existing regional starts
 V492 · P8-580 compares a common real spending decision in sixteen registers alongside the specialist native routes. Rerun after changing initial conditions.
 
 V493 · P8-135 checks both registers against persistent scenarios and logged Git revisions. The recovery comparison lists the number of IDs with newer references.
+
+V494 · P8-579 adds versioned regional sheets through existing workshop materials, production, attendance and archive rules.

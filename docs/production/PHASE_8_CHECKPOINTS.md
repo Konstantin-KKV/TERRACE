@@ -586,3 +586,4 @@ This history records exact implementation revisions in subsequent evidence commi
 | 8d2f5343, b8346c5c | [Regional chronicles and receipt repair](../qa/PHASE_8_REGIONAL_REVIEWS.md) | 433 simulation, 70 focused, 38 and 26 overlapping repair checks, 14 native |
 | 67762918 | [Sixteen starting paths](../qa/PHASE_8_START_COMPARISON.md) | 31 managed, 26 Python, 32 native and 485 digests |
 | 9a8553d9 | [Campaign ledger](../qa/PHASE_8_LEDGER.md) | 790 rows, 70 scenarios, four checker tests, 3,190 recovered passes at 2280e096 |
+| 5b51f255 | [Regional sheets and original orders](../qa/PHASE_8_LOCAL_CUTS.md) | 16 packs, 433 simulation, 42 and 276 focused, 10 native |

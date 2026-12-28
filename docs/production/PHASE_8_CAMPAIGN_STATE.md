@@ -1789,3 +1789,7 @@ V422 · 663 implemented (646 scoped passes, 17 to recheck), 126 partial and one 
 ## Through 9a8553d9
 
 752 implemented (751 scoped passes and one to recheck), 37 partial and one blocked. Verified 2280e096 recovery after repair. Continue P8-579 with the workshop country switch, then reconcile the internal build and cross-border decisions.
+
+## Through 5b51f255
+
+753 implemented (752 scoped passes and one to recheck), 36 partial and one blocked. Preserve the regional workshop baseline for internal playtesting, then test the effects of editorial agreements and continuing personal contact.
