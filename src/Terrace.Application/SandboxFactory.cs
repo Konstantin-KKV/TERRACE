@@ -50,6 +50,11 @@ public static class SandboxFactory
             }
             CampaignSimulator.OpenSandboxLeague(world,c,clubs);
         }
+        // The source is supplied by the author. A missing charter does not
+        // turn the start of the campaign into a fictional birthday.
+        var papers = project.Countries.SelectMany(c => c.Ends.Where(t => t.Charter != null)
+            .Select(t => t.Charter!.Paper(c, t))).OrderBy(h => h.Date).ThenBy(h => h.Id.Value);
+        world.History.InsertRange(0, papers);
         world.BindSandbox(project);
         var start=project.Countries.Single(c=>c.Number==project.StartCountry);
         world.SelectOrganization(new OrganizationId(start.Key("group",project.StartEnd)));

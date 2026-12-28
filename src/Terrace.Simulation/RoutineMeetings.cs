@@ -6,7 +6,8 @@ public sealed partial class CampaignSimulator
 {
     private bool LiveRoutine(EventDefinitionId kind) => _contextualEvents &&
         (kind == DuesReviewDefinition || kind == FixtureReflectionDefinition) &&
-        _world.History.Count != 0 && _world.CurrentDate.DayNumber - _world.History[0].Date.DayNumber >= 31;
+        _world.History.FirstOrDefault(h => h.Type != LocalCharter.HistoryType) is { } start &&
+        _world.CurrentDate.DayNumber - start.Date.DayNumber >= 31;
 
     private Relationship? RoutineTie(CharacterId from, CharacterId to) =>
         _world.Relationships.Find(r => r.From == from && r.To == to && r.IsKnown);

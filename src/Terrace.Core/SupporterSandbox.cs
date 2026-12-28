@@ -7,7 +7,11 @@ namespace Terrace.Core;
 
 /// <summary>Local authoring data. The founding register travels with the save, never a path to the editor.</summary>
 public sealed record SandboxEnd(int Number, string City, string Ground, string Club, string Group,
-    string Founder, string Partner, [property:JsonRequired] decimal Treasury, [property:JsonRequired] GovernanceKind Governance);
+    string Founder, string Partner, [property:JsonRequired] decimal Treasury, [property:JsonRequired] GovernanceKind Governance)
+{
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public LocalCharter? Charter { get; init; }
+}
 public sealed record SandboxRules(int Version,int GatheringInterval,
     [property:JsonRequired] bool AnnualIntake,[property:JsonRequired] bool AutomaticMatchdays)
 {
@@ -120,6 +124,10 @@ public sealed partial record SupporterSandbox(int Version, string Parent, string
                 if (team == null || team.Number is < 1 or > 4 || !roster.Add(team.Number)) throw new InvalidDataException("Team ID");
                 Name(team.City,"City"); Name(team.Club,"Club"); Name(team.Ground,"Ground"); Name(team.Group,"Group");
                 Name(team.Founder,"Person"); Name(team.Partner,"Person");
+                if (team.Charter is { } charter &&
+                    (Version != 2 || charter.Founded == default || charter.Founded > new DateOnly(2026, 7, 1) ||
+                     !ValidName(charter.English) || !ValidName(charter.Russian)))
+                    throw new InvalidDataException("Charter");
                 if (!Enum.IsDefined(team.Governance)) throw new InvalidDataException("Governance");
                 if (team.Treasury < 0 || team.Treasury > 5000 || decimal.Truncate(team.Treasury)!=team.Treasury)
                     throw new InvalidDataException("Treasury");
@@ -176,6 +184,7 @@ public sealed partial class WorldState
                     throw new InvalidDataException("Sandbox roster");
             }
         }
+        BindLocalCharters(frozen);
         Sandbox=frozen;
     }
 }

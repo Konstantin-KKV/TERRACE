@@ -159,13 +159,16 @@ public partial class MainScene
             .Name = outside ? "career-group-profile" : "register-group-profile";
 
         var work = new List<string>();
+        if (_world.LocalCharterOf(group.Id) is { } charterText)
+            work.Add(T("Founding purpose · ", "При основании · ") + T(charterText.English, charterText.Russian));
         if (outside && row.Principle != null) work.Add(RegionalPrinciples.Render(row.Principle, _russian));
         if (row.Home + row.Away + row.Completed > 0)
             work.Add(T($"Last 365 days · home {row.Home} · away {row.Away} · events {row.Completed}",
                 $"За год · дома {row.Home} · выезды {row.Away} · встречи {row.Completed}"));
         if (row.Latest is { } latest && row.LatestOn is { } day)
             work.Add(OverviewDate(day) + " · " + CommunityEventName(latest));
-        if (work.Count > 0) OverviewLabel(sheet, string.Join("   /   ", work), 18, Ink);
+        if (work.Count > 0) OverviewLabel(sheet, string.Join("   /   ", work), 18, Ink)
+            .Name = outside ? "career-group-work" : "register-group-work";
         if (row.Form != StandForm.Closed && _world.LatestProgrammeOrder(group.Id) is { } order &&
             (order.Answer == null || order.Answer.Booking != null && order.Day >= _world.CurrentDate))
         {

@@ -1188,6 +1188,7 @@ public partial class MainScene
         "OrganizationRelationshipChanged" => BiographyText("Group relations","Отношения групп"),
         "ChoreographyProposalAccepted" => BiographyText("Joint display agreed","Совместный показ согласован"),
         "ChoreographyProposalDeclined" => BiographyText("Joint display declined","Отказ от совместного показа"),
+        LocalCharter.HistoryType => BiographyText("Founding charter", "Учредительная запись"),
         StandSchool.HistoryType => BiographyText("Organizer training", "Подготовка организатора"),
         "FinancialReview" => BiographyText("Financial review", "Акт ревизии"),
         "FinancialReviewFinding" => BiographyText("Review finding", "Нецелевой расход"),
@@ -1426,6 +1427,11 @@ public partial class MainScene
                 (jointResult.OrganizerParticipants.Count>0 && jointResult.PartnerParticipants.Count>0?
                     "Общая работа укрепила доверие.":"Неявка подорвала доверие.");
         }
+        if (entry.Type == LocalCharter.HistoryType &&
+            _world.History.Find(h => h.Id == entry.Id)?.RelatedEntityIds.FirstOrDefault() is { } charterGroup &&
+            _world.LocalCharterOf(new(charterGroup)) is { } localCharter)
+            return OrganizationName(new(charterGroup)) + " · " + MatchDate(localCharter.Founded) + "\n" +
+                BiographyText(localCharter.English, localCharter.Russian);
         if (entry.Type == StandSchool.HistoryType && _world.StandSchools.Find(s => s.Minute == entry.Id) is { } school)
             return $"{CharacterName(school.Tutor)} → {CharacterName(school.Learner)} · " + CommunityEventName(school.Kind) +
                 " · " + CrewTitle(school.Task) + " · " + MatchDate(school.Started) + "\n" +

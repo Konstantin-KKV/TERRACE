@@ -25,7 +25,7 @@ public sealed partial class CampaignSimulator
             : branch?.Split != null ? StandForm.Independent
             : activity?.Position == StandPosition.DiasporaBased ? StandForm.Overseas
             : branch != null ? StandForm.Branch
-            : origin != null ? StandForm.Registered
+            : origin != null && _world.LocalCharterOf(id) == null ? StandForm.Registered
             : group.Governance switch
             {
                 GovernanceKind.SingleLeader => StandForm.Leader,

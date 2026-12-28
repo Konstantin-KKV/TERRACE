@@ -10,7 +10,7 @@ public sealed record FoundingDay(OrganizationId Group, DateOnly Founded, EventId
             return new(group,branch.FoundedOn,branch.FoundingHistoryId);
         if(world.PortRegistrations.FirstOrDefault(p=>p.Group==group) is { } port)
             return new(group,port.Filed,port.Record);
-        return null;
+        return world.LocalOrigin(group);
     }
 
     // The first birthday and each fifth year. Compute from the original day

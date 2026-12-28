@@ -160,6 +160,10 @@ public partial class StartScene
         var group=Entry(bench,"group",L("Supporter group","Группа"));
         var founder=Entry(bench,"founder",L("Organizer","Организатор"));
         var partner=Entry(bench,"partner",L("Artist","Художник"));
+        var origin = Row();
+        var birth = Entry(origin, "origin", L("Founded · YYYY-MM-DD (optional)", "Основана · ГГГГ-ММ-ДД (необязательно)"), 10);
+        var aimEn = Entry(origin, "aim-en", L("Founding purpose · EN", "Цель при основании · EN"));
+        var aimRu = Entry(origin, "aim-ru", L("Founding purpose · RU", "Цель при основании · RU"));
         var press=Row();
         var english=Entry(press,"paper-en",L("Local paper · EN","Газета лиги · EN"));
         var russian=Entry(press,"paper-ru",L("Local paper · RU","Газета лиги · RU"));
@@ -206,6 +210,9 @@ public partial class StartScene
             countryName.Text=c.Name;league.Text=c.League;costs.Text=c.CostPercent.ToString(CultureInfo.InvariantCulture);
             city.Text=t.City;venue.Text=t.Ground;club.Text=t.Club;group.Text=t.Group;
             founder.Text=t.Founder;partner.Text=t.Partner;cash.Text=t.Treasury.ToString("0",CultureInfo.InvariantCulture);
+            birth.Text = t.Charter?.Founded.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) ?? "";
+            aimEn.Text = t.Charter?.English ?? "";
+            aimRu.Text = t.Charter?.Russian ?? "";
             governance.Select((int)t.Governance);
             english.Text=c.Publication?.English??"";
             russian.Text=c.Publication?.Russian??"";
@@ -252,8 +259,16 @@ public partial class StartScene
             var countries=active.Countries.ToArray();
             var c=countries[index];
             var teams=c.Ends.ToArray();
+            LocalCharter charter = null;
+            if (birth.Text.Trim().Length + aimEn.Text.Trim().Length + aimRu.Text.Trim().Length > 0)
+            {
+                if (!DateOnly.TryParseExact(birth.Text.Trim(), "yyyy-MM-dd", CultureInfo.InvariantCulture,
+                        DateTimeStyles.None, out var founded))
+                    throw new IO.InvalidDataException("Charter");
+                charter = new(founded, aimEn.Text.Trim(), aimRu.Text.Trim());
+            }
             teams[rowIndex]=new SandboxEnd(teams[rowIndex].Number,city.Text.Trim(),venue.Text.Trim(),club.Text.Trim(),
-                group.Text.Trim(),founder.Text.Trim(),partner.Text.Trim(),Number(cash,"Treasury"),(GovernanceKind)governance.Selected);
+                group.Text.Trim(),founder.Text.Trim(),partner.Text.Trim(),Number(cash,"Treasury"),(GovernanceKind)governance.Selected) { Charter = charter };
             LocalPublication paper=null;
             if (english.Text.Trim().Length+russian.Text.Trim().Length+author.Text.Trim().Length>0)
             {
@@ -272,6 +287,8 @@ public partial class StartScene
             {
                 region.Select(index); end.Select(rowIndex);
                 note.Text=ex.Message switch {
+                    "Charter" => L("Enter a founding date through 2026-07-01 and both purposes, or leave all three fields blank.",
+                        "Укажите дату не позднее 2026-07-01 и цель на двух языках или оставьте все три поля пустыми."),
                     "Seed"=>L("Back out and enter a valid campaign seed.","Вернитесь в меню и проверьте сид кампании."),
                     "Cost"=>L("Travel and materials must be 75–150%.","Дорога и материалы должны быть в пределах 75–150%."),
                     "Treasury"=>L("Choose a whole number from 0 to 5000.","Укажите целую сумму от 0 до 5000."),
