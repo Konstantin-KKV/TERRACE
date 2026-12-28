@@ -1269,3 +1269,7 @@ The registers have 169 implemented (104 scoped passes and 65 to recheck), 558 pa
 ## Through 2fee75e4
 
 584 implemented (564 scoped passes and 20 to recheck), 205 partial and one blocked. Next inspect generational continuity, local communities and household histories in the Millhaven and depot pilots.
+
+## Through c77d67c8
+
+585 implemented (565 scoped passes and 20 to recheck), 204 partial and one blocked. Next inspect live recruitment and shared programmes following the Millhaven handover.

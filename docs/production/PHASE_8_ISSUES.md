@@ -350,3 +350,4 @@ One fictional pilot has a fully signed cultural and civic print comparison. Othe
 - Port authority changes only the filing office and its eligible editions. Historical map, press and ticket rendering still need a separate check.
 - The one-city district has programme responsibilities only. New geographical packs need their own validated institutional evidence and rights.
 - The cup date exchange is deliberately limited to one valid block of group rail tickets. Other commitments prevent the switch.
+- The optional 2051 family account records the reader’s own connection only. A shared story does not imply ancestry or reveal a private profile to the branch.

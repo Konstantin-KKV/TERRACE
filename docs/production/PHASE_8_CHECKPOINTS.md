@@ -456,3 +456,4 @@ This history records exact implementation revisions in subsequent evidence commi
 | c9874132 | [Port district](../qa/PHASE_8_PORT_DISTRICT.md) | 425 + 63, six native routes |
 | f3912a15 | [Dated imprints](../qa/PHASE_8_PORT_IMPRINT.md) | 425 + 72, eight native routes, restored 1a9324ce |
 | 2fee75e4 | [Ferrybank rail and schedule](../qa/PHASE_8_CUP_RAIL.md) | 425 + 30, four native runs |
+| c77d67c8 | [Family reading](../qa/PHASE_8_FAMILY_READING.md) | 425 + 22, four native runs |

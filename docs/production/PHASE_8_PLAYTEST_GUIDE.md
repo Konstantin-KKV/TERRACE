@@ -1228,3 +1228,7 @@ Open the ruling in Puerto Calandra and follow the match to the paper and album. 
 ### Ferrybank Park
 
 Allow the late Harbour Cup restart. As the Northport assembly, buy the group train to Ferrybank before the first score. Open exchanges on 2 September and compare retaining the weekday with moving to Saturday. Reopen the original timetable, compare the rail paper, cancel on the fifteenth or ride, and check the final score and attendance.
+
+### Liv’s application
+
+After the loaned programme has been taught, inspect Liv’s career application and enter a personal career. Open Profile → In my own words. Choose one place or both. Pick a team independently and revisit after loading. Check personal savings, family support and the dated result.
