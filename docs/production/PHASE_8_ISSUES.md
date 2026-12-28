@@ -377,3 +377,4 @@ One fictional pilot has a fully signed cultural and civic print comparison. Othe
 - V388 covers one optional extra night on existing two-game domestic trips within the eight-night cap. No wider timetable assumptions.
 - V389 is a group-funded two-person delegation on covered domestic routes. No automatic waiver of a third seat and no international extension.
 - V390 formalizes voluntary consensus for optional recording work. The three controlled forms share one founding roster. The trust route follows a live transfer.
+- V391 limits the new task objection to signed programme work under an actual stand ruling. Other duties still follow their own consent rules.

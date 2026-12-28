@@ -1336,3 +1336,7 @@ On a domestic rail trip with two eligible people or two open group places, compa
 ### Vote on extra interviews
 
 Book a stand story evening with two volunteers. In the event archive read who is deciding and compare support for one or two interviews. A tie or missing quorum prevents payment. Check the original minutes after reloading. Play through the event and open the interview report. In a cooperative try the same action after its representative has actually been seated.
+
+### Respond to an objection
+
+On a story evening with a recent disputed stand rule, compare the same volunteer on artwork and photography. Give the organiser the artwork, settle the day, then reopen the shift report. The linked vote should be the one that governed this assignment. Compare an evening with the photography shift alone.

@@ -1125,3 +1125,5 @@ V388 · 103/104/107. Keep linked fares intact while moving only the return. Chec
 V389 · 105/106. Extend the same regional rail table for a pair. Reconcile group allocation, private release, home passes, venue restrictions and actual admission.
 
 V390 · 092. A delivered crew project can change support for a proposal. A valid cooperative appointment selects the actual founders and delegate.
+
+V391 · 093. Public conflict affects one role. Work with a colleague can rebuild trust without converting a belief.
