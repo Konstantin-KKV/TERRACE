@@ -115,7 +115,7 @@ public sealed partial class GroundHeritageTests
                 Assert.Null(order.Outcome);
                 Assert.Equal(call,order.Team!.Jobs.Single(j=>j.Appeal!=null).Appeal);
                 var doc=JsonNode.Parse(File.ReadAllText(p))!;
-                Assert.Equal(244,doc["FormatVersion"]!.GetValue<int>());
+                InvitationSaveChecks.Verify(w, pending, doc["FormatVersion"]!.GetValue<int>(), 244, p, store);
                 var job=doc["CommunityEvents"]!.AsArray().Last()!["Team"]!["Jobs"]!.AsArray().Single(j=>j!["Appeal"]!=null)!;
                 job["Appeal"]!["PriorShift"]!["Value"]=Guid.Empty;
                 File.WriteAllText(p,doc.ToJsonString());

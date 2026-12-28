@@ -16,7 +16,13 @@ func capacity(before: Dictionary) -> bool:
     if not await capture("02-review.png") or not await click("regional-file", true): return false
     if not await capture("03-file.png") or not await click("campaign-save-command", true): return false
     var slot := read_slot()
-    if not check(slot.FormatVersion == 64 and slot.ClubTransitions.size() == 1, "Expected one regional file"): return false
+    var letters:Array=before.History.filter(func(h):return h.Type.begins_with("ClubInvit"))
+    if not check(letters.is_empty() or (letters.size()==1 and letters[0].Type=="ClubInvitationsDeferred"),
+        "Unexpected invitation in this regional fixture"):return false
+    var required:=64 if letters.is_empty() else 252
+    if not check(slot.FormatVersion==required and slot.ClubTransitions.size()==1 and
+        slot.History.filter(func(h):return h.Type.begins_with("ClubInvit"))==letters,
+        "Expected the regional file and the original invitation record"):return false
     var change: Dictionary = slot.ClubTransitions[0]
     if not check(change.Regional.HomeBookings == 3 and change.Regional.Relegations == 2 and
         node("archive-open-document").get_meta("history_id","") == change.AnnouncementId.Value.replace("-",""), "Unrelated archive record"): return false

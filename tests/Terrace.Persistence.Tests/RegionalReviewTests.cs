@@ -21,6 +21,12 @@ public sealed class RegionalReviewTests
             CampaignSimulator.ForLivePilot(world,circulate).AdvanceTo(world.CurrentDate.AddYears(1));
             world.SelectOrganization(year % 2 == 1 ? b : a);
         }
+        if (!circulate && Environment.GetEnvironmentVariable("TERRACE_QA_REGIONAL_POLICY") is {Length:>0} setup)
+        {
+            var beforeReview = Path.Combine(setup, "prior-july.json");
+            Assert.True(Path.IsPathFullyQualified(setup) && Directory.Exists(setup) && !File.Exists(beforeReview));
+            new JsonCampaignStore().Save(world, beforeReview, compress: false);
+        }
         var sim = CampaignSimulator.ForLivePilot(world,circulate);
         var day = new DateOnly(2031, 7, 25);
         sim.AdvanceTo(day.AddDays(-1));
@@ -74,7 +80,8 @@ public sealed class RegionalReviewTests
             store.Save(world, path, compress: true);
             var active = store.Load(path, out var timings);
             Assert.Equal(circulate,active.TwinEditions.Any(i=>i.Home.Reservation!=null || i.Guest.Reservation!=null));
-            Assert.Equal(format, timings.FormatVersion);
+            Assert.Equal(circulate ? 253 : 252, timings.FormatVersion);
+            InvitationSaveChecks.Verify(world, active, timings.FormatVersion, format, path, store);
             CampaignSimulator.ForLivePilot(active,circulate).AdvanceTo(ruling.EffectiveOn);
             var result = Assert.Single(active.ClubTransitions);
             Assert.Equal(facts, result.Regional);
