@@ -405,3 +405,4 @@ One fictional pilot has a fully signed cultural and civic print comparison. Othe
 - V416 · A receiving organization keeps its identity. The two fifty-year balance curves coincide. Club-level mergers and wider economy variation remain separate.
 - V417 · Same competition only. A renewal does not transfer across clubs or automatically entitle a new owner to evidence from a prior distribution. Peer decisions under public tariff changes remain to be checked.
 - V418 · Local trial applies to the host club, one willing volunteer and public sales only. The two measured crowd estimates are scenario checks and do not establish general elasticity.
+- V419 · Expedited production applies only to coordinated flags in the shared home stand. Clock, reserve, crew and recent outcome checks remain independent. Historical activity counts years with actual performances.

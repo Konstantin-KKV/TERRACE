@@ -1181,3 +1181,5 @@ V416 · 097, 098. [Joint assembly](../qa/PHASE_8_JOINT_ASSEMBLY.md) covers the a
 V417 · 059, part of 064. [Two seasons of ticket advocacy](../qa/PHASE_8_TICKET_RENEWAL.md) ties previous attendance and two completed drives to a paid ticket after a change of season or ownership.
 
 V418 · 061, 064. [The other home end](../qa/PHASE_8_LOCAL_TRIAL.md) links the published tariff to walk-up interest and another association’s decision to pay for a volunteer during the local ownership trial.
+
+V419 · 042. [Two days for flags](../qa/PHASE_8_TWO_DAYS.md) separates creative credit, helpers, delivered work, annual reach and repeat partners in a real proposal.

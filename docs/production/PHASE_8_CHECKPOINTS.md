@@ -511,3 +511,4 @@ This history records exact implementation revisions in subsequent evidence commi
 | 53a7d111 | [Joint assembly](../qa/PHASE_8_JOINT_ASSEMBLY.md) | 427 + 98, 6 Godot routes, 2 × 50 years |
 | 75e7722c | [Return to the ticket office](../qa/PHASE_8_TICKET_RENEWAL.md) | 427 + 85, 10 native paths |
 | 64f59a21 | [The other home end](../qa/PHASE_8_LOCAL_TRIAL.md) | 427 + 138, 4 final native runs, 4 earlier |
+| bbe9f85c | [Two days for flags](../qa/PHASE_8_TWO_DAYS.md) | 427 + 166, 8 native paths |

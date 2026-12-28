@@ -1448,3 +1448,7 @@ On the second home order compare the small cut and the large request. Check the 
 ### The other home end
 
 At the July trial, leave Railway autonomous through the booking deadline. Compare the public quote with the refusal. Switch groups after payment, follow the Fan ID slip to preparation and back, then compare the name with actual entry after the match.
+
+### Two days for flags
+
+From Matchday open bookings, partners and designs, choose Railway and coordinated flags. Compare the three-person print with a four-person unscored display. Check the credited date, ask, advance two days and see who actually took part.
