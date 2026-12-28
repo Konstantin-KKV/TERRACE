@@ -1269,3 +1269,5 @@ V460 · 190 and 417. Enforce the runtime art register and keep actual issue hist
 V461 · 251. Retrieve original stencil sheets and saved editions using actual showings and stock.
 
 V462 · 254. Check script coverage, long samples and historical cell positions.
+
+V463 · 201, 202. Per-ground allocations with actual ticket release dates, checks at entry and preserved old packages.

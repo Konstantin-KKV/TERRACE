@@ -1624,3 +1624,7 @@ Search for Red Stars circle under stencils and accept the ink. Under Projects, c
 ### V462 · Type samples
 
 Compare ЩW repeated 24 times in the five samples. Check substitute markers for ǿ, then try entering another letter. Reduce the line to the stencil width before saving. Reload and verify the original text.
+
+### V463 · Two end sizes
+
+Set the four first-league sides to Small end. Pay for the home banner, reserve a step-free place and book the July 24 train. Compare immediate guarantees with Large end. Verify the July 22 release, both scans, full reload and unchanged transport charge.

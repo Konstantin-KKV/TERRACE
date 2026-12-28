@@ -1665,3 +1665,7 @@ V422 · 663 implemented (646 scoped passes, 17 to recheck), 126 partial and one 
 ## Through 16307e92
 
 712 implemented (698 scoped passes and 14 to recheck), 77 partial and one blocked. Next map authored competition inventory to existing home exchanges and visitors.
+
+## Through 600753f9
+
+714 implemented (700 scoped passes and 14 to recheck), 75 partial and one blocked. Next inspect club registration continuity and ownership boundaries.

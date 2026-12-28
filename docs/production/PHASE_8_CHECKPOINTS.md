@@ -555,3 +555,4 @@ This history records exact implementation revisions in subsequent evidence commi
 | ab31dc20 | [Approved visuals and diagram](../qa/PHASE_8_VENUE_REGISTER.md) | 430 simulation, 163 persistence, 3 sky, 17 Python, 12 native |
 | d9d98230 | [Workshop library](../qa/PHASE_8_WORKSHOP_LIBRARY.md) | 430 simulation, 198 selected and 10 native |
 | 16307e92 | [Mixed alphabets](../qa/PHASE_8_MIXED_ALPHABETS.md) | 431 simulation, 198 selected, 6 native |
+| 600753f9 | [Local league admissions](../qa/PHASE_8_LOCAL_ALLOCATIONS.md) | 431 simulation, 358 selected, 10 native |
