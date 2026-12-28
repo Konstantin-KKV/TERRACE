@@ -1251,3 +1251,5 @@ V451 · P8-155 and 159. The new optional opening ties a voluntary absence to the
 V452 · P8-156. Public outcomes can change a returning audience's assessment and a later event in the same discipline can restore part of it.
 
 V453 · P8-158 and 169. Compare outcomes under equal opening costs and guest contact through year five.
+
+V454 · P8-182 and 183. Bind the original cue credits to verifiable mixer, performance and source data. P8-181 remains in progress.

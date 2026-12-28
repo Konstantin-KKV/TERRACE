@@ -546,3 +546,4 @@ This history records exact implementation revisions in subsequent evidence commi
 | 2352c716 | [One group trip](../qa/PHASE_8_GROUP_PAUSE.md) | 430 + 80 tests, 4 menu and 12 final dossier runs |
 | f7699f4b | [Returning audience](../qa/PHASE_8_RETURNING_AUDIENCE.md) | 430 + 93 tests, eight bilingual native routes |
 | b65f38d8 | [Seven decisions](../qa/PHASE_8_PAUSE_COMPARISON.md) | 430 + 96 tests, 21 five-year paths, 8 native runs |
+| e1e619c3 | [Local cue library](../qa/PHASE_8_CHANT_LIBRARY.md) | 430 + 36 tests, 11 asset checks, two native runs |

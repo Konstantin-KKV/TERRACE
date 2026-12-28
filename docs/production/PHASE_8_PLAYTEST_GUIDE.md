@@ -1588,3 +1588,7 @@ Meet Railway Terrace Group again after July 15. Compare a local reading, an open
 ### One calendar, seven choices
 
 Compare no answer, separate letters, early cancellation, local reading, open reading, depot and cup. Use the same paid July 15 meeting. The dossier should stop suggesting a response after expiry. Check the original fare and the actual July 24 party before comparing balances.
+
+### Find a recorded chant
+
+Use the workshop rehearsal page. Compare the free sample with a paid match performance. Mute during playback. Search by ground, year, motif or project credit. Try an empty result and clear it. A sample must never buy a rehearsal.
