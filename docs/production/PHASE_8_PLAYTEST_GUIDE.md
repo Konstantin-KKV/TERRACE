@@ -1236,3 +1236,7 @@ After the loaned programme has been taught, inspect Liv’s career application a
 ### Millhaven after the lesson
 
 Hold the readers' evening with Liv and an earlier reader. Save before printing. Try either column. Compare pending and admitted applicants at an open evening ten days later. Repeat with a collection. Check the original cup result, the restricted application and the branch cash after loading.
+
+### Atlas and long careers
+
+Load a decade or century run. Open World, Groups, Moscow. Compare new adults with recorded moves. Choose 2026 and the worker's home town. Verify a repeat save preserves the archive. Disable future intake and confirm old contacts remain available manually.

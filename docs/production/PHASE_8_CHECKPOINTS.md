@@ -458,3 +458,4 @@ This history records exact implementation revisions in subsequent evidence commi
 | 2fee75e4 | [Ferrybank rail and schedule](../qa/PHASE_8_CUP_RAIL.md) | 425 + 30, four native runs |
 | c77d67c8 | [Family reading](../qa/PHASE_8_FAMILY_READING.md) | 425 + 22, four native runs |
 | 93da717f | [Millhaven correspondents](../qa/PHASE_8_MILLHAVEN_DESK.md) | 425 simulation, 56 targeted persistence, ten native routes |
+| fe5787fe | [Adult intake](../qa/PHASE_8_COHORT_COST.md) | 427 simulation, 56 focused persistence, 4 native, 2 × 100 years replayed twice |

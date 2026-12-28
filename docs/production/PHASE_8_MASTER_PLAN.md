@@ -1075,3 +1075,5 @@ V363 · P8-714 covers a post-opening return-leg amendment in the existing interr
 V364 · P8-724 gives an adult born after the relocation a private family interpretation and an independent football choice through actual teaching and a family visit.
 
 V365 · P8-722, 725, 727, 728. A paid issue connects two generations in the displaced group to local applicants, formal admission, volunteering and the public record.
+
+V366 · P8-729. Reuse annual windows and sponsor ties, protect older contacts, show adult intake separately from moves. See the measured cost and full digest table.

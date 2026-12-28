@@ -1277,3 +1277,7 @@ The registers have 169 implemented (104 scoped passes and 65 to recheck), 558 pa
 ## Through 93da717f
 
 589 implemented (569 scoped passes and 20 to recheck), 200 partial and one blocked. Next inspect the cost of population updates and active NPC bounds under P8-729.
+
+## Through fe5787fe
+
+590 implemented (570 scoped passes and 20 to recheck), 199 partial and one blocked. Next inspect secondary sport profiles in the regional packs and cross-club contacts.
