@@ -1556,3 +1556,7 @@ Open a local rival dossier after a joint account or successful mediation. On the
 ### Relationship sources
 
 Open a dossier. Ask discreetly, wait a day and check another source. Open the chronology, search both dates, then follow each row to its original statement. Compare a report-only history with a meeting or a delivered letter. The recorded contact days stay independent of the tier.
+
+### V446 · Check a recommendation
+
+In the workshop view Fyodor's references on 16 July. Follow a shift and the story evening separately. Send the local order, advance one day and check for one debit of 35. Save, reopen and inspect the same evidence.

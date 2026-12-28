@@ -538,3 +538,4 @@ This history records exact implementation revisions in subsequent evidence commi
 | 6f5da794 | [Cup register](../qa/PHASE_8_CUP_REGISTER.md) | 427 + 71, 6 native final cases |
 | a972b66e | [City letters](../qa/PHASE_8_DERBY_LETTERS.md) | 427 + 66, 8 final RU/EN native, five-year history |
 | c1b9336f | [Dated sources](../qa/PHASE_8_DATED_SOURCES.md) | 430 + 125, 14 native, 2026 and 2031 |
+| c83469a9 | [Work references](../qa/PHASE_8_BOOKING_REFERENCES.md) | 430 simulation, 88 focused persistence, eight Godot passes |
