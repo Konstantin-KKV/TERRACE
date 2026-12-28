@@ -1196,3 +1196,7 @@ Choose Civic Life and compare rare reforms with high volatility against frequent
 ### Read a ruling together
 
 After two boycotts in seed 18, compare the press on July 29 and July 30, 2027. In World → Club rules after the new intake joins, pay for the reading. Save after advancing a week. Check attendance and confirm no early opening. On August 13 book a follow-up and compare the September home attendance with an ordinary evening and with the only newcomer leaving.
+
+### Follow the July trip through October
+
+Open World → Exchange → Two Coasts on October 8. Inspect the latest group report. Compare the invitation, booked train, clearance, original application and transfer. Open the two payments and return through their exact source documents. Contrast July 15 with July 16 clearance.

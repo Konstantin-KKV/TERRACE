@@ -1237,3 +1237,7 @@ The registers have 169 implemented (104 scoped passes and 65 to recheck), 558 pa
 ## Through 244c40c2
 
 559 implemented (539 scoped passes and 20 to recheck), 230 partial and one blocked. Next follow payment, attendance, relationships and subsequent policy dates through reload. Restored 8b5e6213 passed 2534 tests and two Intel save/reload cycles.
+
+## Through 4c795b4c
+
+560 implemented (540 scoped passes and 20 to recheck), 229 partial and one blocked. Next connect local evidence to the exact national edition, separate association rulings and cabinet history.
