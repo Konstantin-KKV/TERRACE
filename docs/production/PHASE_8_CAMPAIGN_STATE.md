@@ -1741,3 +1741,7 @@ V422 · 663 implemented (646 scoped passes, 17 to recheck), 126 partial and one 
 ## Through 6a17f69e
 
 738 implemented (735 scoped passes and 3 to recheck), 51 partial and one blocked. Next check dated public-event effects, then the separate historical admission case.
+
+## Through c991c078
+
+739 implemented (736 scoped passes and 3 to recheck), 50 partial and one blocked. Next test how a diaspora desk earns and loses a travel opportunity, then historical admission.

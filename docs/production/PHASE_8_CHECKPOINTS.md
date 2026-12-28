@@ -574,3 +574,4 @@ This history records exact implementation revisions in subsequent evidence commi
 | 2d55980a | [Home booking votes](../qa/PHASE_8_HOME_MANDATES.md) | 433 + 203, 22 native clean after six exit leaks |
 | 9452834b | [Home contacts](../qa/PHASE_8_HOME_CONTACTS.md) | 433 + 198, 8 native. ced3b5cb clean recovery 3095 |
 | 6a17f69e | [Effective ground](../qa/PHASE_8_EFFECTIVE_GROUND.md) | 433 + 222, 8 and 6 native |
+| c991c078 | [Filing periods](../qa/PHASE_8_PUBLIC_READINGS.md) | 433 + 132, 12 native RU and EN |

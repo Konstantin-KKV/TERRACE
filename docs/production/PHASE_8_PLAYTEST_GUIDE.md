@@ -1700,3 +1700,7 @@ After a split decision to resume, inspect the number still away in club rules. B
 ### Two different trial grounds
 
 In the classic pilot file an end preservation plan with a completed home design. Follow the ownership case before the move or after its settlement. Check Club rules on the new site. Open the dated move and the original notice. On the September home match compare the cost of admitting two.
+
+### Public readings
+
+In civic seed 0 open the programme on 1 October 2026. Choose the open evening four days away. Compare the filing notice and the two-person option on the same day. Inspect the October source and confirm that the desk has spent nothing until a booking is made.

@@ -1307,3 +1307,5 @@ V479 · 615–617. New group bookings, earlier orders and individual admission n
 V480 · 618–620. Attendance after a decision now depends on real contact, prior participation and current members.
 
 V481 · 611 and 613. Issued venue and current ground separately govern admission and registration.
+
+V482 · 612. Country publications change new open reading dates while paid dates hold.
