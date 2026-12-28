@@ -1605,3 +1605,7 @@ V422 · 663 implemented (646 scoped passes, 17 to recheck), 126 partial and one 
 ## Through 15b82b81
 
 695 implemented (678 scoped passes and 17 to recheck), 94 partial and one blocked. Next distinguish the kinds of standing earned by small groups.
+
+## Through c5aeaa6f
+
+696 implemented (679 scoped passes and 17 to recheck), 93 partial and one blocked. Continue the separate channels for rivalries, individual positions and disputed bylines.

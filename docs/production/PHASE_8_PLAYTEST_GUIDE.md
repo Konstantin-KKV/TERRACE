@@ -1564,3 +1564,7 @@ In the workshop view Fyodor's references on 16 July. Follow a shift and the stor
 ### V447 · Return to the food drive
 
 Compare the two-interview refusal with the single-interview compromise. After July 20 select Nikita for deliveries on July 27. Try packing when he declines. Pair him with Mikhail or leave the other role open. Check the report and follow the vote link.
+
+### V448 · Invite a reader
+
+Open a staffed story evening after two local dates. Compare one interview, two interviews and a reading with a willing witness. Follow both source links, try a vote, save and return after delivery. Compare an absent reader with the original interview order.

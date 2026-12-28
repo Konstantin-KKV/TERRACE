@@ -1239,3 +1239,5 @@ V445 · 166, 173, 174, 180. Separate source dates, access and contact history fr
 V446 · 171 uses named work, attendance and signed proof to qualify a single booking. Verify different organization paths separately under 176.
 
 V447 · 177 links two real proposals, chair decisions and actual work on a later food drive.
+
+V448 · 176 makes the record of a small group matter to its own voters and the contents of the next evening.
