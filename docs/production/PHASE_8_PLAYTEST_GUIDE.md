@@ -1612,3 +1612,7 @@ As Yuri, submit a joint design, make the correction and save. In group mode orde
 ### Who still knows the design?
 
 Choose the old end in the ground petition. Compare its dated shows, forecast carriers at Wharf Park, review the first edition, pay and reload before playing. Compare the actual crew after the fixture. A later edition and an unraised copy earn no inherited standing.
+
+### V460 · Match art without a local kit
+
+Compare the same played fixture in Workshop → Projects with the private library enabled and disabled. Look for a labelled diagram on both sectors in the second run. Compare credits, holders and the exact issue before following the report.

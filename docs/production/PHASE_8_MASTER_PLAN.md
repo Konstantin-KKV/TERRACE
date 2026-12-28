@@ -1263,3 +1263,5 @@ V457 · 185 and 189 unify primary and auxiliary issue evidence, connect workshop
 V458 · 186 connects signed artwork to public reporting and artist histories only after deployment.
 
 V459 · 187 retested on two grounds and in two project branches. Only an actual repeat holder can take the specific print tradition to another end.
+
+V460 · 190 and 417. Enforce the runtime art register and keep actual issue history legible without the optional venue plate.

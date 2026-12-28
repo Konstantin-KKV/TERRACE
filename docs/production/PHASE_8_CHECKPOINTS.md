@@ -552,3 +552,4 @@ This history records exact implementation revisions in subsequent evidence commi
 | 185c9192 | [Artwork by performance](../qa/PHASE_8_SHOWN_EDITIONS.md) | 430, overlapping 202 and 142, twelve native runs |
 | 1636bdc8 | [Public artist credits](../qa/PHASE_8_DISPLAY_BYLINE.md) | 430 + 81, eight native runs |
 | 246dc1b4 | [Returning hands](../qa/PHASE_8_RETURNING_HANDS.md) | 430 + 50, four ground and four project routes |
+| ab31dc20 | [Approved visuals and diagram](../qa/PHASE_8_VENUE_REGISTER.md) | 430 simulation, 163 persistence, 3 sky, 17 Python, 12 native |
