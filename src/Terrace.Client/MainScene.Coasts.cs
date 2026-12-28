@@ -103,6 +103,7 @@ public partial class MainScene
             trip.On < report.Issued).ToArray();
         OverviewLabel(desk,BiographyText($"Before publication · our group attended {attended.Length} exchanges. Friendships depend on shared experience.",
             $"К дате выпуска группа участвовала в обменах · {attended.Length}. Дружба зависит от совместного опыта."),17,Ink);
+        ShowCoastLetters(desk,owner,report);
         var links = new HFlowContainer();
         desk.AddChild(links);
         RoomLink(links,BiographyText("Current offers","Предложения сейчас"),() => OpenWorldPage(1)).Name = "coast-offers";
@@ -113,6 +114,46 @@ public partial class MainScene
             RoomLink(links,CivicPlace(country.Country),() => SeeCivicPaper(country))
                 .Name = country.Country == report.Origin ? "coast-local" : "coast-partner";
         }
+    }
+
+    private void ShowCoastLetters(VBoxContainer desk,OrganizationId owner,CoastAgreement report)
+    {
+        if(!_simulator.IsPlayerControlled(owner)) return;
+        var partners=_simulator.EditionPartners(owner).Where(p=>_world.IsHarbourPartner(p)).ToArray();
+        if(partners.Length==0) return;
+        string T(string en,string ru)=>BiographyText(en,ru);
+        var peer=partners[0];
+        var previous=_world.EditionsOf(owner,peer).Where(i=>i.On<report.Issued &&
+            i.Result==ReadingResult.Exchanged).ToArray();
+        var contacts=previous.Select(i=>i.Home.Group==owner ? (i.Home.Editor,i.Guest.Editor)
+            : (i.Guest.Editor,i.Home.Editor)).Distinct().Count();
+        var lines=OverviewLabel(desk,T(
+            $"By publication · editor pairs {contacts}   /   successful readings {previous.Length}",
+            $"К дате выпуска · пар редакторов {contacts}   /   удачных чтений {previous.Length}"),17,Ink);
+        lines.Name="coast-correspondents";
+        lines.SetMeta("pairs",contacts);
+        lines.SetMeta("letters",previous.Length);
+        if(previous.LastOrDefault() is {Receipt:{} receipt} issue)
+            SeasonLink(desk,T("Last letter · ","Последнее письмо · ")+MatchDate(issue.On),
+                "coast-last-letter",()=>OpenArchiveRecord(receipt));
+        if(report.Record!=_world.CoastAgreements.Last().Record) return;
+        var live=PressLink.From(_world.EditionsOf(owner,peer),_world.CurrentDate);
+        var bond=live.Friends ? T("Friends by post","Друзья по переписке") : T("Correspondence","Переписка");
+        var name=_world.Organizations.TryGetValue(peer,out var group) ? group.Name : InternationalExchangeCatalogue.NorthportAssemblyName;
+        var action=SeasonLink(desk,bond+T(" today · "," сейчас · ")+name,"coast-letters",()=>
+        {
+            _letterDesk=peer;
+            _readingOpen=true;
+            RefreshInternationalSection();
+            OpenWorldPage(1);
+            Callable.From(()=>
+            {
+                if(_readingOpen && _letterDesk==peer &&
+                    _exchangeLead.FindChild("readings-open",true,false) is Button target && target.IsVisibleInTree())
+                    FocusIntakeTarget(target);
+            }).CallDeferred();
+        });
+        action.SetMeta("friends",live.Friends);
     }
 
     private string PrintStayTitle(string kind) => kind switch
@@ -740,6 +781,9 @@ public partial class MainScene
     {
         string remark=TripOpinion(edition.Home)+TripOpinion(edition.Guest)+
             EditorialResponse(edition.Home)+EditorialResponse(edition.Guest);
+        if(edition.Reply!=null)
+            remark+=BiographyText("\nThe editors scheduled earlier readings after the missed trip.",
+                "\nПосле сорванного выезда редакторы назначили чтения раньше обычного.");
         return BiographyText("Fictional correspondence","Вымышленная переписка")+"   /   "+MatchDate(edition.On)+
             "\n"+_world.Organizations[edition.Home.Group].Name+"  ·  "+CharacterName(edition.Home.Editor)+
             "\n"+_world.Organizations[edition.Guest.Group].Name+"  ·  "+CharacterName(edition.Guest.Editor)+
@@ -953,6 +997,15 @@ public partial class MainScene
             OverviewLabel(right,offer.HomeName+"   ×   "+offer.GuestName+"\n"+
                 T("Each desk pays for its own evening. The named readers must attend.",
                     "Каждая группа оплачивает свой вечер. Оба редактора должны прийти."),17,Ink);
+            if(offer.Reply is {} reply && offer.Link.Reopen is {} usual)
+            {
+                var old=MatchDate(usual);
+                OverviewLabel(right,T(
+                    $"The trip fell through. Both editors can meet locally before the usual date of {old}. Each group pays for its own room.",
+                    $"Выезд сорвался. Оба редактора готовы провести встречи у себя раньше обычного срока ({old}). Залы оплачивают отдельно."),17,Burgundy).Name="readings-early";
+                SeasonLink(right,T("Missed visit","Отчёт о выезде"),"readings-missed",()=>OpenArchiveRecord(reply.Missed));
+                SeasonLink(right,T("Entry notice","Условия въезда"),"readings-terms",()=>OpenArchiveRecord(reply.Terms));
+            }
             int against=offer.Home.SeparateOnly;
             int total=offer.Home.Consulted;
             OverviewLabel(right,T($"Our readers asking for separate titles · {against} of {total}",

@@ -4,7 +4,10 @@ namespace Terrace.Simulation;
 
 public sealed record EditionPitch(EditionDesk Home, EditionDesk Guest, DateOnly Booked, DateOnly On,
     string HomeName, string GuestName, decimal HomeCost, decimal GuestCost, PressLink Link, EventId? Previous,
-    bool SharedAllowed, bool CanPay);
+    bool SharedAllowed, bool CanPay)
+{
+    public CoastReply? Reply {get;init;}
+}
 
 public sealed partial class CampaignSimulator
 {
@@ -93,9 +96,20 @@ public sealed partial class CampaignSimulator
         var day=_world.CurrentDate;
         var history=_world.EditionsOf(owner,partner).ToArray();
         var link=PressLink.From(history,day);
-        if(link.Pending || link.Reopen>day ||
+        if(link.Pending ||
             _world.RelationshipFacts.Any(f=>f.Kind==RelationshipFactKind.Grievance && f.IsOpen &&
             (f.From==owner && f.To==partner || f.From==partner && f.To==owner))) return null;
+        var latest=history.LastOrDefault();
+        CoastReply? reply=null;
+        if(link.Reopen>day)
+        {
+            reply=CoastReply.Source(_world,owner,partner,day,latest);
+            if(reply==null || latest==null) return null;
+            bool WillReply(CharacterId from, CharacterId to)=>_world.Relationships.Any(r=>
+                r.From==from && r.To==to && r.IsKnown && r.Trust>0);
+            if(!WillReply(latest.Home.Editor,latest.Guest.Editor) ||
+                !WillReply(latest.Guest.Editor,latest.Home.Editor)) return null;
+        }
         var other=this;
         if(!_world.Organizations.ContainsKey(partner))
         {
@@ -117,6 +131,8 @@ public sealed partial class CampaignSimulator
             var a=ChooseDesk(group,partner,link,date,out var author);
             var b=other.ChooseDesk(peer,owner,link,date,out var correspondent);
             if(a==null || b==null) continue;
+            if(reply!=null && date>=link.Reopen) return null;
+            if(reply!=null && (a.Editor!=latest!.Home.Editor || b.Editor!=latest.Guest.Editor)) continue;
             var local=EditionPreview(group,date);
             var abroad=other.EditionPreview(peer,date);
             if(peer.Cash-abroad.Cost<other.ExchangeReserveThrough(peer,date)) return null;
@@ -124,7 +140,7 @@ public sealed partial class CampaignSimulator
                 a.SeparateOnly*2<a.Consulted && b.SeparateOnly*2<b.Consulted &&
                 GateCollection.Joint(GateCollection.Contact(_world,owner,partner),link);
             return new(a,b,day,date,author,correspondent,local.Cost,abroad.Cost,link,
-                history.LastOrDefault()?.Receipt,shared,group.Cash>=local.Cost);
+                latest?.Receipt,shared,group.Cash>=local.Cost){Reply=reply};
         }
         return null;
     }
@@ -150,7 +166,7 @@ public sealed partial class CampaignSimulator
         var local=Book(offer.Home.Group);
         var remote=Book(offer.Guest.Group);
         var edition=new TwinEdition(offer.Home with {Meeting=local.Id},offer.Guest with {Meeting=remote.Id},
-            offer.Booked,offer.On,credit,new EventId(_world.NextDeterministicGuid()),offer.Previous){Origins=sources};
+            offer.Booked,offer.On,credit,new EventId(_world.NextDeterministicGuid()),offer.Previous){Origins=sources,Reply=offer.Reply};
         _world.History.Add(edition.Paper(local,remote,false));
         _world.TwinEditions.Add(edition);
         return edition;

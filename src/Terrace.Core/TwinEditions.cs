@@ -27,6 +27,27 @@ public sealed record AwayByline(EventId Matchday,int Readers)
             .MaxBy(p=>p.Outcome!.ResolvedOn)?.Outcome;
 }
 
+// A failed visit can bring an existing pair of editors back to the table.
+// Their two local evenings are not a crossing, a refund or club clearance.
+public sealed record CoastReply(EventId Missed,EventId Terms)
+{
+    public static CoastReply? Source(WorldState world,OrganizationId home,OrganizationId peer,
+        DateOnly day,TwinEdition? last)
+    {
+        if(last is not {Result:ReadingResult.Exchanged} || last.Home.Group!=home || last.Guest.Group!=peer ||
+            world.CoastAgreements.Count==0 || !world.IsHarbourPartner(peer)) return null;
+        var visit=world.InternationalPrograms.Where(p=>p.OrganizerId==home && p.PartnerId==peer &&
+            p.Kind==InternationalProgramKind.VisitAbroad && p.Outcome is {} r && r.On<day).MaxBy(p=>p.Outcome!.On);
+        if(visit?.Outcome is not {Participants.Count:0} missed || missed.On<=last.On ||
+            world.CoastOn(missed.On,missed.On) is not {} terms ||
+            terms.Issued<=visit.AgreedOn || terms.Entry!=VisitorRule.Closed && terms.ClubAccord ||
+            world.CoastProgramBlock(visit.AgreedOn,missed.On)!=null ||
+            world.MatchdayPlans.Any(p=>p.OrganizationId==home && p.FixtureId==visit.FixtureId && p.Cancellation==null) ||
+            world.TwinEditions.Any(i=>i.Reply?.Missed==missed.HistoryId)) return null;
+        return new(missed.HistoryId,terms.Record);
+    }
+}
+
 public sealed record LetterOrigins(EventId Home,EventId Guest);
 
 public sealed record TwinEdition(EditionDesk Home, EditionDesk Guest, DateOnly Booked, DateOnly On,
@@ -36,6 +57,8 @@ public sealed record TwinEdition(EditionDesk Home, EditionDesk Guest, DateOnly B
     public const string Opened="TwinEditionAgreed", Done="TwinEditionReported";
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public LetterOrigins? Origins {get;init;}
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public CoastReply? Reply {get;init;}
     [System.Text.Json.Serialization.JsonIgnore]
     public bool Announced => Origins!=null && Result==ReadingResult.Exchanged && Credit==PressCredit.Shared;
     public static bool Recent(DateOnly source,DateOnly invitation) =>
@@ -57,6 +80,7 @@ public sealed record TwinEdition(EditionDesk Home, EditionDesk Guest, DateOnly B
         List<Guid> refs=[Home.Group.Value,Guest.Group.Value,Home.Editor.Value,Guest.Editor.Value,
             home.Id.Value,guest.Id.Value];
         if(Previous is { } past) refs.Add(past.Value);
+        if(Reply is {} noteSource) refs.AddRange([noteSource.Missed.Value,noteSource.Terms.Value]);
         if(Origins is { } source) refs.AddRange([source.Home.Value,source.Guest.Value]);
         if(outcome) refs.AddRange([Agreement.Value,home.Outcome!.HistoryId.Value,guest.Outcome!.HistoryId.Value]);
         else refs.AddRange([home.SchedulingHistoryId.Value,guest.SchedulingHistoryId.Value,
@@ -78,6 +102,7 @@ public sealed record TwinEdition(EditionDesk Home, EditionDesk Guest, DateOnly B
                 text+=string.Create(CultureInfo.InvariantCulture,
                     $" · {(desk==Home ? "home" : "guest")} after appeal {view.Readers}, neutrality {view.Neutrality!=null}");
             }
+        if(Reply!=null) text+=" · Earlier reading after a missed crossing";
         if(outcome) text+=" · "+Result;
         return new HistoricalEvent(outcome ? Receipt!.Value : Agreement, outcome ? On : Booked,
             outcome ? Done : Opened,text,refs){RestrictedTo=[Home.Group,Guest.Group]};

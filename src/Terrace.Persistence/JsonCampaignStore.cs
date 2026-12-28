@@ -258,7 +258,8 @@ public sealed partial class JsonCampaignStore
     internal const int ReopenedTableVersion = 227;
     internal const int CivicRatesVersion = 228;
     internal const int GateDiscussionVersion = 229;
-    public const int CurrentFormatVersion = GateDiscussionVersion;
+    internal const int CoastReplyVersion = 230;
+    public const int CurrentFormatVersion = CoastReplyVersion;
 
     private static bool UsesTypefaces(WorldState world) => world.StandDesigns.Any(d =>
         d.Revisions.Any(r => r.Layers.Any(l => l.Typeface != StandTypeface.Campaign)));
@@ -275,6 +276,7 @@ public sealed partial class JsonCampaignStore
     // old saves use the lowest compatible schema until new evidence is recorded.
     private static int RequiredFormat(WorldState world)
     {
+        if (world.TwinEditions.Exists(i=>i.Reply!=null)) return CoastReplyVersion;
         if (world.History.Exists(h=>h.Type==GateDiscussion.Type)) return GateDiscussionVersion;
         if (world.CivicLife.FirstOrDefault()?.Charter?.Custom()==true) return CivicRatesVersion;
         if (world.PrintStay?.Delayed(world)==true) return ReopenedTableVersion;

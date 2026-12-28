@@ -37,12 +37,14 @@ public sealed partial class JsonCampaignStore
         var papers=world.History.Where(h=>h.Type is TwinEdition.Opened or TwinEdition.Done or GateCollection.Record).ToArray();
         if(snapshot.TwinEditions is not {Count:>0} series)
         {
-            if(papers.Length>0 || snapshot.FormatVersion is TwinEditionVersion or EditionNetworkVersion or AwayBylineVersion or GateCollectionVersion)
+            if(papers.Length>0 || snapshot.FormatVersion is TwinEditionVersion or EditionNetworkVersion or AwayBylineVersion or GateCollectionVersion or CoastReplyVersion)
                 throw new InvalidDataException("A paired reading is missing.");
             return;
         }
         if(snapshot.FormatVersion<TwinEditionVersion) throw new InvalidDataException("Unexpected paired readings.");
         var index=IndexFor(world);
+        if(snapshot.FormatVersion==CoastReplyVersion && !series.Any(i=>i?.Reply!=null))
+            throw new InvalidDataException("A coastal reply is missing.");
         if(snapshot.FormatVersion==EditionNetworkVersion && !series.Any(i=>i?.Origins!=null))
             throw new InvalidDataException("The circuit's letters have no sources.");
         if(snapshot.FormatVersion==AwayBylineVersion &&
@@ -109,6 +111,12 @@ public sealed partial class JsonCampaignStore
             var guest=Meeting(issue.Guest,issue);
             var previous=world.EditionsOf(issue.Home.Group,issue.Guest.Group).ToArray();
             var link=PressLink.From(previous,issue.Booked);
+            if(issue.Reply is {} reply && (snapshot.FormatVersion<CoastReplyVersion ||
+                issue.Origins!=null || previous.LastOrDefault() is not {} prior ||
+                issue.Home.Editor!=prior.Home.Editor || issue.Guest.Editor!=prior.Guest.Editor ||
+                link.Reopen is not {} reopen || issue.On>=reopen ||
+                CoastReply.Source(world,issue.Home.Group,issue.Guest.Group,issue.Booked,prior)!=reply))
+                throw new InvalidDataException("An early reply requires a prior exchange and a missed crossing under the original notice.");
             var pairType=GateCollection.Contact(world,issue.Home.Group,issue.Guest.Group);
             if(pairType!=null)
             {
@@ -119,7 +127,7 @@ public sealed partial class JsonCampaignStore
             }
             if(world.CountryOf(world.Organizations[issue.Home.Group].ClubId) is not { } a ||
                 world.CountryOf(world.Organizations[issue.Guest.Group].ClubId) is not { } b || (a.Id==b.Id)!=(pairType!=null) ||
-                issue.Previous!=previous.LastOrDefault()?.Receipt || link.Pending || link.Reopen>issue.Booked ||
+                issue.Previous!=previous.LastOrDefault()?.Receipt || link.Pending || issue.Reply==null && link.Reopen>issue.Booked ||
                 issue.On.DayNumber-issue.Booked.DayNumber<link.Lead ||
                 issue.On.DayNumber-issue.Booked.DayNumber>30)
                 throw new InvalidDataException("The readings do not follow the two desks' calendar.");
