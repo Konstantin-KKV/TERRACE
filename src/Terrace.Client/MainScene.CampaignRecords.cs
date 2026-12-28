@@ -369,8 +369,11 @@ public partial class MainScene
         };
         _archiveSearch.TextChanged += _ => ApplyArchiveFilter();
         filters.AddChild(_archiveSearch);
+        _onlyPinned = AddButton(filters, BiographyText("Bookmarks", "Закладки"), SetPinFilter);
+        _onlyPinned.Name = "archive-bookmarks";
         _clearArchiveFilters = AddButton(filters, BiographyText("Reset", "Сбросить"), () =>
         {
+            _pinnedOnly = false;
             _archivePreferredYear = 0;
             _archiveYear.Select(0);
             RestoreChronicle(new());
@@ -421,6 +424,8 @@ public partial class MainScene
         // The flow can wrap whole labels to a new line. A word-wrapped child otherwise collapses to a one-letter column.
         _archiveKind.Name = "archive-selected-kind";
         _archiveDate.Name = "archive-selected-date";
+        _archivePin = AddButton(filing, BiographyText("Bookmark", "В закладки"), ToggleArchivePin);
+        _archivePin.Name = "archive-bookmark";
         _archiveKind.AutowrapMode = TextServer.AutowrapMode.Off;
         _archiveDate.AutowrapMode = TextServer.AutowrapMode.Off;
         _archiveKind.SizeFlagsVertical = SizeFlags.ShrinkCenter;
@@ -971,7 +976,7 @@ public partial class MainScene
         var year = _archiveYear.GetSelectedId();
         var query = _archiveSearch.Text.Trim();
         var interval=TimelineFilter.Interval(query);
-        _clearArchiveFilters.Visible = year != 0 || query.Length > 0 || _chronicleFocus.Active;
+        _clearArchiveFilters.Visible = _pinnedOnly || year != 0 || query.Length > 0 || _chronicleFocus.Active;
         var dated = DateOnly.TryParseExact(query, "yyyy-MM-dd", CultureInfo.InvariantCulture,
             DateTimeStyles.None, out var queryDate);
         _archiveMatches.Clear();
@@ -980,6 +985,7 @@ public partial class MainScene
         {
             int index=_chronicleFocus.Oldest ? _archiveEntries.Count-1-ordinal : ordinal;
             var entry = _archiveEntries[index];
+            if (_pinnedOnly && !_visiblePins.Contains(entry.Id)) continue;
             if(!_chronicleFocus.Includes(entry,_chronicle)) continue;
             if(interval is { } span && (entry.Date<span.Start || entry.Date>span.End)) continue;
             if (year != 0 && entry.Date.Year != year) continue;
@@ -1031,7 +1037,11 @@ public partial class MainScene
             : shown == _archiveEntries.Count ? Ui("archive-count", shown) : Ui("archive-filtered-count", shown, _archiveEntries.Count);
         if (shown == 0)
         {
-            _historyList.SetItemSelectable(_historyList.AddItem(_archiveEntries.Count == 0 ? Ui("archive-empty") : Ui("archive-no-match")), false);
+            var empty = _pinnedOnly && _visiblePins.Count == 0 && _archiveEntries.Count > 0
+                ? BiographyText("Select All records and bookmark an open document.",
+                    "Нажмите «Все записи» и добавьте открытый документ в закладки.")
+                : _archiveEntries.Count == 0 ? Ui("archive-empty") : Ui("archive-no-match");
+            _historyList.SetItemSelectable(_historyList.AddItem(empty), false);
             ShowArchiveEntry(_archiveEntries.Count, remember: false);
         }
         else
@@ -1823,6 +1833,7 @@ public partial class MainScene
         if (!insideSelection)
         {
             _archiveReturnPlace = _paymentBookmark ?? CaptureArchivePlace();
+            _pinnedOnly = false;
             _archivePreferredYear = 0;
             _archiveYear.Select(0);
             RestoreChronicle(new());
@@ -1853,6 +1864,7 @@ public partial class MainScene
         var entry = index < _archiveEntries.Count ? _archiveEntries[index] : null;
         if (remember) _archiveEntryId = entry?.Id;
         _archiveShownId = entry?.Id;
+        UpdateArchiveButtons();
         RefreshChronicleLinks(_archiveShownId);
         _archiveFile.SetMeta("history_id", entry?.Id.Value.ToString("N") ?? string.Empty);
         _archiveFile.Visible = entry is not null;

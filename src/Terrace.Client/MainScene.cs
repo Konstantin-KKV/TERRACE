@@ -1820,6 +1820,7 @@ public partial class MainScene : Control
         _archiveNeedsRefresh = false;
         // Only the records the selected organization may see, in their observer-safe wording.
         _archiveEntries = _simulator.VisibleHistory(GetSelectedOrganization().Id).ToList();
+        RefreshArchivePins();
         IndexMemberWork();
         RefreshArchiveYears();
         RefreshChronicle();

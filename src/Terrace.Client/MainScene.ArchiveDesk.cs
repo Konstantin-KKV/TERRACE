@@ -8,7 +8,7 @@ using Terrace.Simulation;
 public partial class MainScene
 {
     private sealed record ArchivePlace(OrganizationId Owner, int Year, string Query, EventId? Record,
-        int Page, int Row, double IndexScroll, int BookScroll, TimelineFilter Lens);
+        int Page, int Row, double IndexScroll, int BookScroll, TimelineFilter Lens, bool Bookmarks);
     private sealed record ReceiptPaper(string Kind, string Title, string Facts)
     {
         /// <summary>The structured paper drawn under the cashbook receipt (MainScene.PaymentPapers.cs); null keeps the plain facts.</summary>
@@ -294,7 +294,7 @@ public partial class MainScene
     {
         var row = _historyList.GetSelectedItems().FirstOrDefault();
         return new ArchivePlace(GetSelectedOrganization().Id, _archivePreferredYear, _archiveSearch.Text,
-            _archiveShownId, _archivePage, row, _historyList.GetVScrollBar().Value, _campaignScroll.ScrollVertical,_chronicleFocus);
+            _archiveShownId, _archivePage, row, _historyList.GetVScrollBar().Value, _campaignScroll.ScrollVertical,_chronicleFocus,_pinnedOnly);
     }
 
     private void RestoreArchivePlace() => RestoreArchivePlace(_archiveReturnPlace);
@@ -306,6 +306,7 @@ public partial class MainScene
         _archiveReturnPlace = _paymentBookmark = null;
         _archiveSource = null;
         _paymentReturn.Hide();
+        _pinnedOnly = place.Bookmarks;
         _archivePreferredYear = place.Year;
         _archiveYear.Select(Math.Max(0, _archiveYear.GetItemIndex(place.Year)));
         RestoreChronicle(place.Lens);

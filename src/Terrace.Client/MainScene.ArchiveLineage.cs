@@ -92,6 +92,7 @@ public partial class MainScene
         _archiveReturnPlace=CaptureArchivePlace();
         _archiveSource=null;
         _paymentBookmark=null;
+        _pinnedOnly=false;
         _archivePreferredYear=0;
         _archiveYear.Select(0);
         _archiveSearch.Text=string.Empty;
