@@ -552,7 +552,7 @@ public partial class MainScene
                     SelectReporter(career);
                     _pressFixture = entry.Report.Fixture;
                 }
-                if (key == "sport" && entry.Sport != null) SelectCourtPage(entry.Sport.Slot().IsShift, entry.Sport.Day);
+                if (key == "sport" && entry.Sport != null) SelectCourtPage(entry.Sport.Slot().IsShift, entry.Sport.Day, hall: entry.Sport.Hall != null);
                 if (key == "shirt-counter" && career.ShirtSlips?.Find(s => s.Record == entry.Id) is { } shirt)
                 {
                     _shirtClaim = shirt.Piece.Claim;
@@ -829,6 +829,7 @@ public partial class MainScene
             var slot = session.Slot();
             PrintLine(note, slot.IsCup ? BiographyText("Referee", "Судья") : BiographyText("Instructor", "Тренер"),
                 slot.Instructor.Badge);
+            if (session.Hall is { } hall) HallTerms(note, hall, entry.Id == session.Record ? session.Result : null);
             if (session.Shift != null) CourtAttendance(note, session.Shift,
                 entry.Id == session.Record && session.Result == CourtResult.Completed);
             else if (session.Round != null && session.Record == entry.Id) CupScorecard(note, career, session);

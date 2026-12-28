@@ -7,12 +7,14 @@ using Terrace.Simulation;
 public partial class MainScene
 {
     private bool _courtHelper;
+    private bool _courtHall;
     private CharacterId? _courtPreferred;
 
-    private void SelectCourtPage(bool helping, DateOnly? day = null, CharacterId? preferred = null)
+    private void SelectCourtPage(bool helping, DateOnly? day = null, CharacterId? preferred = null, bool hall = false)
     {
         _sectionsOpen=false;
         _courtHelper = helping;
+        _courtHall = hall;
         _courtSelection = day;
         _courtPreferred = preferred;
     }
@@ -21,7 +23,7 @@ public partial class MainScene
     {
         var title = _courtHelper ? BiographyText("Training and cup", "Занятия и кубок")
             : BiographyText("Organize or coach", "Организовать или тренировать");
-        bool held = last is { Result: null } && last.Slot().IsShift != _courtHelper;
+        bool held = last is { Result: null, Hall: null } && last.Slot().IsShift != _courtHelper;
         if (held) title += "   ·   " + OverviewDate(last.Day);
         var change = RoomLink(dates, title, () =>
         {
@@ -30,6 +32,16 @@ public partial class MainScene
             FocusCareer("sport-roles");
         });
         change.Name = "sport-roles";
+        string other = _courtHall ? BiographyText("Training and cup", "Занятия и кубок")
+            : BiographyText("Boxing, wrestling and judo", "Бокс, борьба и дзюдо");
+        bool pending = last is { Result: null } && !last.Slot().IsShift && (last.Hall != null) != _courtHall;
+        if (pending) other += "   ·   " + OverviewDate(last.Day);
+        SeasonLink(dates, other, "sport-hall", () =>
+        {
+            SelectCourtPage(false, pending ? last.Day : null, hall: !_courtHall);
+            ReadPaper(_journalDesk, "sport");
+            FocusCareer("sport-hall");
+        });
     }
 
     private void CourtServiceRecord(VBoxContainer dates, PersonalCareer career, DateOnly today)

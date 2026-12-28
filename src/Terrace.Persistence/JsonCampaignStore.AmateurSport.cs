@@ -6,6 +6,10 @@ public sealed partial class JsonCampaignStore
 {
     private static void ValidateAmateurSport(WorldState world, int version)
     {
+        bool hall = world.Career?.Sport?.Exists(s => s?.Hall != null) == true;
+        if (hall && version < SportsHallVersion || !hall && version == SportsHallVersion)
+            throw new InvalidDataException("Incompatible sports hall agreement format.");
+        var progress = new Dictionary<CourtClass, HallProgress>();
         const string category = "Personal: " + CourtSession.Payment;
         var notes = world.History.Where(h => h.Type is CourtSession.Booked or CourtSession.Settled).ToArray();
         int fees = world.Transactions.Count(t => t.Category == category);
@@ -37,13 +41,24 @@ public sealed partial class JsonCampaignStore
                 s.Day.DayNumber - s.BookedOn.DayNumber is < 0 or >= CourtSlot.Window ||
                 s.Venue != club.HomeVenueId || !world.Venues.ContainsKey(s.Venue) ||
                 player.Age(s.Day) < CourtSlot.MinimumAge || !sessionsByDay.Add(s.Day) ||
-                CourtSlot.At(s.Venue, s.Day) is not { } slot || !slot.Instructor.Present || slot.Taken >= slot.Places ||
+                (CourtSlot.At(s.Venue, s.Day) ?? CourtSlot.HallAt(s.Venue, s.Day)) is not { } slot || !slot.Instructor.Present || slot.Taken >= slot.Places ||
                 s.Rate is <= 0m or > 10m || slot.Fee(s.Rate) <= 0m ||
                 slot.IsShift != (s.Shift != null) || s.Shift is { Volunteers: null } ||
                 !slot.IsShift && s.Result == CourtResult.ParticipantUnavailable ||
-                !Receipt(s.Reservation, s.BookedOn, CourtSession.Booked, CourtSession.BookingText(slot, s.Rate, s.Shift),
+                !Receipt(s.Reservation, s.BookedOn, CourtSession.Booked, CourtSession.BookingText(slot, s.Rate, s.Shift, s.Hall),
                     CourtSession.BookingLinks(player.Id, s.Venue, s.Entered, s.Shift)))
                 throw new InvalidDataException("Invalid court registration, site or schedule.");
+
+            if (slot.IsHall != (s.Hall != null))
+                throw new InvalidDataException("Missing or unexpected hall consent.");
+            if (s.Hall is { } agreement)
+            {
+                var prior = progress.GetValueOrDefault(slot.Class);
+                if (agreement != prior.TermsFor(slot) || slot.ReturningOnly && prior.Visits < HallAgreement.RequiredVisits)
+                    throw new InvalidDataException("Hall category, coach or skill credit disagrees with earlier attendance.");
+                if (s.Result == CourtResult.Completed)
+                    progress[slot.Class] = prior.Attend(agreement, s.Day);
+            }
 
             if (slot.IsCup != (s.Entered != null) || (slot.IsCup && s.Result == CourtResult.Completed) != (s.Round != null) ||
                 s.Round is { Partners: null } || !slot.IsCup && s.Result is CourtResult.TeamUnavailable or CourtResult.Weather)

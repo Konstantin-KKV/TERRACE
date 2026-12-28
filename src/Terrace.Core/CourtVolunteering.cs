@@ -39,7 +39,8 @@ public sealed partial record CourtSession
         shift == null ? CupPartners.Booking(owner, venue, partners)
             : [owner.Value, venue.Value, .. shift.Volunteers.People().Select(id => id.Value)];
 
-    public static string BookingText(CourtSlot slot, decimal rate, CourtShift? shift) =>
+    public static string BookingText(CourtSlot slot, decimal rate, CourtShift? shift, HallAgreement? hall = null) =>
+        hall != null ? slot.Summary(rate) + " · " + hall.Terms() :
         shift == null ? slot.Summary(rate) : slot.Summary(rate) + FormattableString.Invariant($" · grade {shift.Grade}");
 }
 
