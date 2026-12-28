@@ -1333,3 +1333,5 @@ V492 · P8-580 compares a common real spending decision in sixteen registers alo
 V493 · P8-135 checks both registers against persistent scenarios and logged Git revisions. The recovery comparison lists the number of IDs with newer references.
 
 V494 · P8-579 adds versioned regional sheets through existing workshop materials, production, attendance and archive rules.
+
+V495 · P8-001 and P8-022 exercise every installed specialised register from the same directory to its own calendar, local project and proof of delivery.

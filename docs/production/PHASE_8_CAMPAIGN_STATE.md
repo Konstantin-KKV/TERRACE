@@ -1793,3 +1793,7 @@ V422 · 663 implemented (646 scoped passes, 17 to recheck), 126 partial and one 
 ## Through 5b51f255
 
 753 implemented (752 scoped passes and one to recheck), 36 partial and one blocked. Preserve the regional workshop baseline for internal playtesting, then test the effects of editorial agreements and continuing personal contact.
+
+## Through a430f420
+
+755 implemented (754 scoped passes and one to recheck), 34 partial and one blocked. Installed city and home links tested. Keep the two-desk return, disagreement and archive controls separate.

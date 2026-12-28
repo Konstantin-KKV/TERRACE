@@ -1752,3 +1752,7 @@ Run the ledger against the latest recovery. Inspect later references, retain the
 ### V494 · Local stencil
 
 Start the linked game in Niš or Dresden. Search for clock or barge in the workshop templates. Undo the whole drawing, reinsert, name it and pay for a home display. Follow the match, switch stands and return to check the original query and receipt.
+
+### V495 · Home and away
+
+Use seed 99, pick a listed city, confirm the home ground in the directory and select the local template. Compare timing and total price against travel before paying. Reopen after matchday to inspect the named holders.
