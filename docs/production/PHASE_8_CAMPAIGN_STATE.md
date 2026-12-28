@@ -1413,3 +1413,7 @@ The registers have 169 implemented (104 scoped passes and 65 to recheck), 558 pa
 ## Through 24918593
 
 634 implemented (615 scoped passes and 19 to recheck), 155 partial and one blocked. Next P8-121/122 first actions and optional practice. Retest the complete recovered tree after fixing five exact format expectations.
+
+## Through 9280a598
+
+636 implemented (617 scoped passes and 19 to recheck), 153 partial and one blocked. Full recovery through eaf16f60 passed. Next P8-123/125 decision controls and P8-127 local costs.

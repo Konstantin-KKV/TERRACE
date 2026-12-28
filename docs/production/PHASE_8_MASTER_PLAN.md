@@ -1143,3 +1143,5 @@ V397 · P8-129 and P8-134. [Membership replay](../qa/PHASE_8_MEMBERSHIP_REPLAY.m
 V398 · P8-044 and P8-120. [Personal return evidence](../qa/PHASE_8_DIRECT_RETURNS.md) before general attendance. Keep timing sensitivity in the balance audit.
 
 V399 · 128 adds protected weekly recovery and local labels. Verify first-launch paths and practice isolation next.
+
+V400 · 121 and 122. The direct career shortcut and separate practice are verified in the pilot. Retain the regional opening matrix under 131.

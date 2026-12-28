@@ -1,0 +1,11 @@
+# V400 · Two starts, optional practice
+
+The main register explains what practice, the world editor and the selected slot are for. The two campaign actions share the seed, format, regional opening and save safeguards. Starting as a supporter opens the existing person, job and goal choices directly. The ordinary opening still reaches headquarters. Enter on the seed still starts a group.
+
+## Evidence
+
+* The eaf16f60 recovery passed Git tree comparison, fsck and all 2,743 tests (427 simulation, 2,316 persistence, zero skipped). SHA-256 checks passed for the bundle, gallery, preview, videos and reports. The universal mac.gcQkO7 export passed two Intel save and reload pairs. These checks cover V399. No native ARM execution is inferred.
+* New opening, studio980. Clean build and 427 simulation checks. Six Godot routes in RU at 1280×720 and EN at 1920×1080. The regular and direct openings both led to Nikita, one existing contact, unchanged cast and organization, explicit career confirmation and a reloaded story. Choosing the direct route saves one navigation step. Invalid seeds for either route, a negative seed, one day of play and manual replacement retained their protections.
+* Run-4oij976w covered activity, household time and money, admission, decline and withdrawal, council, finance, practice replay, relationships, matchday and local editor in each language. Two of 20 were rejected for the deliberate truncated JSON exercise. The fresh run-0ldcjnc4 repeated both language versions of relationships and both matchday variants with stronger save isolation. Across both runs 20 final passes, 112 captures. Log digests and image counts checked. The RU compact menu and personal account were visually inspected.
+* The gate requires one marked exception trace for a damaged lesson, a preserved bookmark, unchanged slot, return to the real game and all eight captures. Unknown errors or another failed load still fail. All 24 runner tests passed. No weekly file may appear from a lesson. Tests use disposable profiles.
+* The rehearsal is optional. No in-game resources or extra skills are granted for following or skipping it. The direct role was tested on the pilot. Other openings still require dedicated combinations under P8-131.

@@ -1372,3 +1372,7 @@ Use the recentrail and recentnorth fixtures in the native membership runner. On 
 ### Recover a week
 
 In a private slot name the campaign, save and advance two separate weeks. Open the older date under Name and copies. Cancel a manual replacement and verify all dates before explicitly confirming. Damage only disposable QA files.
+
+### First day
+
+Choose an empty slot and start as a supporter. Inspect work, goals and contacts before committing. Repeat through headquarters. In Practice try activity, admission and its alternatives, a council vote, rent and the match rehearsal. Return to the ordinary slot and check the date.
