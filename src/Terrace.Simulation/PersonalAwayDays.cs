@@ -22,7 +22,7 @@ public sealed partial class CampaignSimulator
         if (fixture.Kind != FootballFixtureKind.Club || fixture.AwayClubId != actor.ClubAffinity ||
             fixture.Result is not null || fixture.Date.DayNumber - _world.CurrentDate.DayNumber is < 1 or > PersonalAwayDay.NoticeDays
             || career.Trips.Any(t=>t.Morning?.TravelOn==fixture.Date)
-            || career.SocietyDay(fixture.Date)!=null || ItineraryAt(career, fixture.Date) != null
+            || career.OtherSportDay(fixture.Date) || ItineraryAt(career, fixture.Date) != null
             || career.AwayDays?.Any(d => d.Day == fixture.Date) == true)
             return [];
         // A surrendered ticket frees the date for local activities, never a second claim on
@@ -52,7 +52,7 @@ public sealed partial class CampaignSimulator
                     && blockSeats.Remaining <= blockSeats.TotalWaiting ? AwayDayBlock.SoldOut
                 : journey != null && journey.Stages(fixture.Date).Any(s => s.Day != fixture.Date &&
                     (SportingCommitment(career,s.Day) || career.CityVisits?.Any(v => v.On == s.Day) == true ||
-                        career.SocietyDay(s.Day) != null || InTransit(career,s.Day))) ? AwayDayBlock.LocalBooking
+                        career.OtherSportDay(s.Day) || InTransit(career,s.Day))) ? AwayDayBlock.LocalBooking
                 : !time ? AwayDayBlock.Hours
                 : career.Health < PersonalAwayDay.MinimumHealth(choice) ? AwayDayBlock.Health : null;
             var shift = block == AwayDayBlock.Hours && journey != null

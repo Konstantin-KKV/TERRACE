@@ -342,6 +342,7 @@ public sealed partial class CampaignSimulator
             if (consignments is { Count:>0 })
                 foreach (var stock in consignments[date]) CloseShopWindow(stock.Id);
             ResolveSocietyGame(date);
+            ResolveGuestJourney(date);
 
             // Competitions are updated once all of the day's fixtures are in, before finances and organization activity.
             if (resolvedToday.Count > 0)

@@ -87,7 +87,7 @@ public sealed partial class CampaignSimulator
         !_world.IsDissolved(group) && EligibleReporter(person,community,GetOrganization(group).ClubId) &&
         MatchdayRoster(GetOrganization(group)).Contains(person) &&
         !(_world.Career is { } career && career.CharacterId==person && (career.CourtHours(date)>0 ||
-            career.SocietyDay(date)!=null || career.AwayDays?.Any(d=>d.Day==date)==true)) &&
+            career.OtherSportDay(date) || career.AwayDays?.Any(d=>d.Day==date)==true)) &&
         !_world.CommunityEvents.Any(e=>e.OrganizationId==group && e.Id!=ownCup && e.EventDate==date);
 
     private bool CanSharePage(StandDebate d) =>

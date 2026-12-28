@@ -820,7 +820,8 @@ public partial class MainScene
     {
         if (_personalReport is { } number)
         {
-            PersonalReportShelf(page,number);
+            if(number<=0) GuestCalendar(page,career,-number);
+            else PersonalReportShelf(page,number);
             return;
         }
         var city = supporter.Locality ?? _world.Clubs[supporter.ClubAffinity].City;
@@ -837,6 +838,9 @@ public partial class MainScene
         RoomLink(cityHeader,BiographyText("Match reports","Протоколы"),
             ()=>OpenPersonalReport(Matchbook.First.Reports[0].Number)).Name="city-reports";
         Rule(calendar,Ink,2);
+        if (city=="Moscow" || career.GuestCard!=null || career.GuestTickets!=null)
+            RoomLink(calendar,BiographyText("Russia 2026 · visiting supporters","Россия 2026 · гостевая трибуна"),
+                ()=>OpenPersonalReport(0)).Name="city-guest-edition";
         TwoGroundsBoard(calendar, career);
         CityOutingBoard(calendar);
         if (hosts.Count == 0)

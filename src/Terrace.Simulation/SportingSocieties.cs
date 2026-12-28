@@ -39,7 +39,7 @@ public sealed partial class CampaignSimulator
             var day=game.Day;
             var section=game.Section;
             var football=games[day].FirstOrDefault();
-            SectionBlock? block=career.SocietyDay(day)!=null ? SectionBlock.Held
+            SectionBlock? block=career.OtherSportDay(day) ? SectionBlock.Held
                 : game.Gate>=section.Capacity ? SectionBlock.Full
                 : LocalityOf(actor)!=club.City ? SectionBlock.Location
                 : career.Trips.Any(t=>!PersonalRefund.Closed(t) && GetFixture(t.FixtureId).Date==day)

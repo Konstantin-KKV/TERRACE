@@ -32,7 +32,7 @@ public sealed partial class CampaignSimulator
             else if (!mine.Contains(side) || _world.IsDissolved(side)) block=FestivalBlock.NoMember;
             else if (booking==null) block=FestivalBlock.NoPlan;
             else if (PersonalHoursBalance(match.Date)<0 || ItineraryAt(career,match.Date)!=null ||
-                career.SocietyDay(match.Date)!=null || _world.CourtDuty(actor,match.Date)) block=FestivalBlock.Calendar;
+                career.OtherSportDay(match.Date) || _world.CourtDuty(actor,match.Date)) block=FestivalBlock.Calendar;
             else
             {
                 var limited=WithGuestLimit(booking)!;

@@ -61,7 +61,7 @@ public sealed partial class CampaignSimulator
             if (career.Sport?.LastOrDefault() is { Result: null }) return CourtBlock.Booked;
         }
         if (career.SportsReturn(day) != null) return CourtBlock.Recovering;
-        if (career.SocietyDay(day)!=null) return CourtBlock.Busy;
+        if (career.OtherSportDay(day)) return CourtBlock.Busy;
         if (player.Age(day) < CourtSlot.MinimumAge) return CourtBlock.Adults;
         var club = _world.Clubs[player.ClubAffinity];
         if ((slot.Meet == null && club.HomeVenueId != slot.Venue) || !_world.Venues.ContainsKey(slot.Venue) || LocalityOf(player) != club.City)

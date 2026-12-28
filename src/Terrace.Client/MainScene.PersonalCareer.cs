@@ -3196,6 +3196,7 @@ public partial class MainScene
             PersonalRefund.Label => BiographyText(label, "Возврат за билет"),
             "Weekly pay" => BiographyText(label, "Недельный заработок"),
             CourtSession.Payment => BiographyText("Court fee", "Взнос за занятие"),
+            GuestTicket.Charge => BiographyText("Matchbook journey","Поездка на гостевую трибуну"),
             SectionPass.Charge => BiographyText("Sporting society ticket","Билет на секцию"),
             "Column fee" => BiographyText("Column fee","Гонорар за колонку"),
             "Joint cover share" => BiographyText("Co-author share","Доля соавтора"),

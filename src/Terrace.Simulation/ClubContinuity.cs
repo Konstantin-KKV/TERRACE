@@ -13,7 +13,7 @@ public sealed partial class CampaignSimulator
             ClubContinuity.FirstHome(_world,career,_world.CurrentDate) is not { } choice ||
             career.Trips.Any(t=>t.FixtureId==choice.Next)) return null;
         var next=GetFixture(choice.Next);
-        if (next.Result!=null || career.SocietyDay(next.Date)!=null || SideTicketDay(career,next.Date) ||
+        if (next.Result!=null || career.OtherSportDay(next.Date) || SideTicketDay(career,next.Date) ||
             _world.MatchdayPlans.Any(p=>p.FixtureId==choice.Next && p.Cancellation==null &&
                 _world.Organizations[p.OrganizationId].Members.TryGetValue(career.CharacterId,out var role) &&
                 WorldState.IsCurrentMember(role))) return null;

@@ -152,6 +152,12 @@ public sealed partial class CampaignSimulator
                 if (held.Refund is { } reversed) yield return reversed.Record;
             }
         foreach (var portrait in career.Portraits??[]) yield return portrait.Entry(career).Id;
+        if (career.GuestCard is {} card) yield return card.Record;
+        foreach(var guest in career.GuestTickets??[])
+        {
+            yield return guest.Record;
+            if(guest.Result is {} outcome) yield return outcome.Record;
+        }
         if (career.National!=null) yield return career.National.Note;
         if (career.Origin != null) yield return career.Origin.Record;
         if (career.Continuity is { } position) yield return position.Record;
@@ -315,7 +321,8 @@ public sealed partial class CampaignSimulator
                 || d.Result == AwayDayResult.Travelled && d.Journey != null && d.Day.DayNumber + 1 >= today.DayNumber)
             .SelectMany(d => d.ScheduleDates()).Where(date => date >= today);
         var shifts = career.AwayShifts().Where(s => s.WorkOn >= today && career.ShiftCurrent(s)).Select(s => s.WorkOn);
-        return booked.Concat(other).Concat(shifts).Distinct().Order();
+        var guests=(career.GuestTickets??[]).Where(g=>g.Result==null).Select(g=>GuestMatch.Find(g.Number)!.Day);
+        return booked.Concat(other).Concat(shifts).Concat(guests).Distinct().Order();
     }
 
     public WorkScheduleOffer PreviewPersonalEmployment(PersonalEmployment employment)
@@ -385,7 +392,7 @@ public sealed partial class CampaignSimulator
     }
 
     private int PersonalNonTripHours(PersonalCareer career, DateOnly day) =>
-        career.CourtHours(day) + (career.Port?.Hours(day) ?? 0)
+        career.GuestHours(day) + career.CourtHours(day) + (career.Port?.Hours(day) ?? 0)
         + career.Trips.Where(t => t.BookedOn == day).Sum(t => t.Passage?.BookingHours ?? 0)
         + (career.SocietyDay(day) is { Result: null or { Entry:SectionEntry.Present } } pass ? pass.Hours : 0)
         + (_world.ClubTrust?.Subscription?.PaidOn == day ? 1 : 0)
@@ -648,7 +655,7 @@ public sealed partial class CampaignSimulator
         else if (JourneyHomeHours(fixture.Date)>0 || SideTicketDay(career,fixture.Date) || other != null && career.Trips.Any(t =>
             !PersonalRefund.Closed(t) && GetFixture(t.FixtureId).Date == fixture.Date))
             reason = "The day is already committed.";
-        else if (career.SocietyDay(fixture.Date)!=null || career.AwayDays?.Any(d => d.Day == fixture.Date) == true || ItineraryAt(career, fixture.Date) != null)
+        else if (career.OtherSportDay(fixture.Date) || career.AwayDays?.Any(d => d.Day == fixture.Date) == true || ItineraryAt(career, fixture.Date) != null)
             reason = "The day is already committed.";
         else if (career.Trips.Any(item => item.FixtureId == fixture.Id))
             reason = "You have already booked this match.";

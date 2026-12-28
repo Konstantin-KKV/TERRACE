@@ -537,6 +537,11 @@ public partial class MainScene
             return WelcomeText(record.Type == WelcomeShift.Signup ? null : welcome.End?.Result);
         if (record.Type==SeasonNote.Evidence) return SeasonEntry(record.Id);
         if (LifeChapter.IsRecord(record.Type)) return ChapterText(record.Type);
+        if (record.Type==GuestRegistration.Evidence)
+            return BiographyText("Russia 2026 · visiting supporter registration","Россия 2026 · карта болельщика");
+        if (record.Type is GuestTicket.Ordered or GuestTicket.Resolved &&
+            career.GuestTickets?.Find(g=>g.Record==record.Id || g.Result?.Record==record.Id) is {} guest)
+            return GuestHeading(guest,record.Type==GuestTicket.Resolved);
         if (record.Type is SectionPass.Ordered or SectionPass.Played &&
             career.SectionPasses?.Find(p=>p.Receipt==record.Id || p.Result?.Record==record.Id) is { } ticket)
             return SectionHeading(ticket,record.Id);

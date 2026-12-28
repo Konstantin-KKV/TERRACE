@@ -69,7 +69,7 @@ public sealed partial class CampaignSimulator
         for (int i = 0; i <= route.Nights; ++i)
         {
             var day = first.Date.AddDays(i);
-            if (JourneyHomeHours(day)>0 || career.SocietyDay(day)!=null || career.Trips.Any(t => t.Result == null && GetFixture(t.FixtureId).Date == day) || ItineraryAt(career, day) != null
+            if (JourneyHomeHours(day)>0 || career.OtherSportDay(day) || career.Trips.Any(t => t.Result == null && GetFixture(t.FixtureId).Date == day) || ItineraryAt(career, day) != null
                 || career.MovedHours(day) < 0 || career.AwayDays?.Any(d => d.Day == day || d.ReservedOn(day) > 0) == true)
                 return Quote(ItineraryBlock.Committed, day);
             if (i > 0 && i < route.Nights && (career.ReservedAtHomeOrCollege(day) > 0 ||

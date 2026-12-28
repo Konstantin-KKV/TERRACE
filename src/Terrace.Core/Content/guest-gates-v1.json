@@ -1,0 +1,100 @@
+{
+  "Version": 1,
+  "Matches": [
+    {
+      "Number": 1,
+      "Gate": {
+        "Day": "2026-05-24",
+        "Association": "RUS",
+        "Mens": true,
+        "Competition": "Cup",
+        "Stage": "CupFinal",
+        "LeagueVenue": null
+      },
+      "City": "Moscow",
+      "CityRu": "Москва",
+      "Match": "Spartak Moscow – Krasnodar",
+      "MatchRu": "Спартак Москва – Краснодар",
+      "Ground": "Luzhniki",
+      "GroundRu": "Лужники",
+      "Journey": 0,
+      "Notice": "https://www.rfs.ru/news/224247?mobile=no"
+    },
+    {
+      "Number": 2,
+      "Gate": {
+        "Day": "2026-07-18",
+        "Association": "RUS",
+        "Mens": true,
+        "Competition": "SuperCup",
+        "Stage": "SuperCup",
+        "LeagueVenue": null
+      },
+      "City": "Nizhny Novgorod",
+      "CityRu": "Нижний Новгород",
+      "Match": "Zenit – Spartak Moscow",
+      "MatchRu": "Зенит – Спартак Москва",
+      "Ground": "Nizhny Novgorod",
+      "GroundRu": "Нижний Новгород",
+      "Journey": 30,
+      "Notice": "https://www.rfs.ru/mobile/news/view?id=224597"
+    },
+    {
+      "Number": 3,
+      "Gate": {
+        "Day": "2026-07-25",
+        "Association": "RUS",
+        "Mens": true,
+        "Competition": "PremierLeague",
+        "Stage": "League",
+        "LeagueVenue": true
+      },
+      "City": "Voronezh",
+      "CityRu": "Воронеж",
+      "Match": "Fakel – Dynamo Makhachkala",
+      "MatchRu": "Факел – Динамо Махачкала",
+      "Ground": "Fakel",
+      "GroundRu": "Факел",
+      "Journey": 24,
+      "Notice": "https://www.dinamo-mx.ru/news/o-biletah-na-match-fakel-dinamo-2/"
+    },
+    {
+      "Number": 4,
+      "Gate": {
+        "Day": "2026-08-18",
+        "Association": "RUS",
+        "Mens": true,
+        "Competition": "Cup",
+        "Stage": "CupRound",
+        "LeagueVenue": null
+      },
+      "City": "Rostov-on-Don",
+      "CityRu": "Ростов-на-Дону",
+      "Match": "Rostov – Lokomotiv Moscow",
+      "MatchRu": "Ростов – Локомотив Москва",
+      "Ground": "Rostov Arena",
+      "GroundRu": "Ростов Арена",
+      "Journey": 42,
+      "Notice": "https://www.fclm.ru/news/n/info-rostov-cup-26-27/"
+    },
+    {
+      "Number": 5,
+      "Gate": {
+        "Day": "2026-10-13",
+        "Association": "RUS",
+        "Mens": true,
+        "Competition": "Cup",
+        "Stage": "CupRound",
+        "LeagueVenue": true
+      },
+      "City": "Krasnodar",
+      "CityRu": "Краснодар",
+      "Match": "Krasnodar – Fakel",
+      "MatchRu": "Краснодар – Факел",
+      "Ground": "Ozon Arena",
+      "GroundRu": "Ozon Арена",
+      "Journey": 46,
+      "Notice": "https://www.fckrasnodar.ru/team/news/object/?object_id=154219"
+    }
+  ]
+}

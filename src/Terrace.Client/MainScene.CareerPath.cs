@@ -98,6 +98,8 @@ public partial class MainScene
             else if(editions.TryGetValue(id,out var edition))
                 entries.Add(new(record,StoryKind.Matches,PageTitle(edition.Joint)+" · "+CharacterName(edition.Reader),
                     Keepsake:files[edition.Page],Witness:edition));
+            else if(record.Type is GuestRegistration.Evidence or GuestTicket.Ordered or GuestTicket.Resolved)
+                entries.Add(new(record,StoryKind.Matches,BiographyRecordText(record,career)));
             else if (record.Type==LeavingContact.Evidence || record.Type==NationalFollowing.Evidence || PortLoyalty.Private(record.Type) || StubAuction.Private(record.Type) || record.Type is ProgrammeMove.Evidence or TicketGift.Given or ShirtSlip.Checked or ShirtSlip.Bought or ShirtTransfer.Evidence or SupporterTrust.PrivatePledge or SupporterTrust.PrivateRefund or ClubFollowing.Evidence or ClubConversation.Evidence or ClubLetter.Posted or ClubLetter.Answered or ClubOrigin.Evidence or ClubContinuity.Evidence or ReaderResponse.Evidence or HouseholdMove.Evidence)
                 entries.Add(new(record, StoryKind.Life, BiographyRecordText(record,career)));
             else if (comparisons.TryGetValue(id, out var swap))
@@ -912,6 +914,14 @@ public partial class MainScene
         else if (entry.Event?.Type == SportingMemory.Evidence &&
             career.SportingMemories?.Find(m => m.Entry(career).Id == entry.Id) is { } favourite)
             SportingMemoryDetail(note,links,favourite);
+        else if (entry.Event?.Type is GuestTicket.Ordered or GuestTicket.Resolved &&
+            career.GuestTickets?.Find(g=>g.Record==entry.Id || g.Result?.Record==entry.Id) is {} guestJourney &&
+            GuestMatch.Find(guestJourney.Number) is {} guestMatch)
+        {
+            PrintLine(note,MatchDate(guestMatch.Day),BiographyText(guestMatch.Match,guestMatch.MatchRu));
+            PrintLine(note,BiographyText("Personal travel","Личный проезд"),Money(guestMatch.Journey));
+            Link("guest-edition","Open the match notice","Условия входа на матч",()=>OpenPersonalReport(-guestMatch.Number));
+        }
         else if (entry.Sport is { } session)
         {
             PrintLine(note, MatchDate(session.Day), _world.Venues[session.Venue].Name);
@@ -1202,6 +1212,9 @@ public partial class MainScene
         if (entry.Event?.Type is StubAuction.Opened or TicketGift.Given or KitReport.Evidence || paperMove!=null || shirtSlip != null || sale != null || entry.Event?.Type == SupporterTrust.PrivatePledge) hours = 1;
         if (entry.Sport?.Record == entry.Id) hours = entry.Sport.ReservedHours();
         if (entry.Event?.Type==NationalFollowing.Evidence) hours=NationalFollowing.Hours;
+        if (entry.Event?.Type==GuestRegistration.Evidence) hours=GuestRegistration.Hours;
+        if (entry.Event?.Type==GuestTicket.Resolved && career.GuestTickets?.Exists(t=>
+            t.Result?.Record==entry.Id && t.Result.Entry==GuestEntry.Present)==true) hours=GuestTicket.Hours;
         if (entry.Event?.Type==ClubLetter.Posted) hours=ClubLetter.Hours;
         if (entry.Event?.Type==PortLoyalty.Remembered) hours=PortLoyalty.MeetingHours;
         if (entry.Event?.Type==PortLoyalty.Declared) hours=PortLoyalty.ChoiceHours;
