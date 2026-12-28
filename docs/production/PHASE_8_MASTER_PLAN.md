@@ -1231,3 +1231,5 @@ V441 · P8-039 compares ordinary and shared rail decisions with regional income 
 V442 · 152, 160. Extend the existing meeting, dossier and programme with club-specific domestic and exchange evidence. Keep separate accounts valid.
 
 V443 · 060, 161, 162, 164, 167. Signed conflicting dates, review with verified service and bilateral record, automatic expiry and third-party privacy.
+
+V444 · 157, 175. Carry a voluntary collaboration through club rivalry, a real payment and two readings, retaining both authors and the original source.

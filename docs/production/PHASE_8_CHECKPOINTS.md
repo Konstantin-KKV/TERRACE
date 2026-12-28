@@ -536,3 +536,4 @@ This history records exact implementation revisions in subsequent evidence commi
 | d748eead | [Depot fare](../qa/PHASE_8_DEPOT_FARE.md) | 427 + 114 and 8 native |
 | 8c0586ae | [Rival columns](../qa/PHASE_8_RIVAL_COLUMNS.md) | 427 + 63, 22 native passes incl. corrected depot check |
 | 6f5da794 | [Cup register](../qa/PHASE_8_CUP_REGISTER.md) | 427 + 71, 6 native final cases |
+| a972b66e | [City letters](../qa/PHASE_8_DERBY_LETTERS.md) | 427 + 66, 8 final RU/EN native, five-year history |

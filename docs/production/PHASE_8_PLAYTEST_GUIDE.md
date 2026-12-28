@@ -1548,3 +1548,7 @@ In Relationships open a dossier after a close local match with paid attendance o
 ### Cup register
 
 As the visiting group, check a programme date already reserved for the joint cup. Compare moving the date against keeping the conflict. After a documented short side, read the host dossier. Try an eligible volunteer shift and then a new open meeting before day 14, or let 28 days pass. Check new tournament registration and the original minutes.
+
+### City correspondence
+
+Open a local rival dossier after a joint account or successful mediation. On the following day open Readings across town. Each desk funds a local reading. After successful delivery, wait 28 days and compare the signatures and terms. Reopen the original report from the score.
