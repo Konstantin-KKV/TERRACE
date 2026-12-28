@@ -1568,3 +1568,7 @@ Compare the two-interview refusal with the single-interview compromise. After Ju
 ### V448 · Invite a reader
 
 Open a staffed story evening after two local dates. Compare one interview, two interviews and a reading with a willing witness. Follow both source links, try a vote, save and return after delivery. Compare an absent reader with the original interview order.
+
+### V449 · Check a different pair of editors
+
+At the Belfast byline discussion compare the original names against the proposed witnesses. Accept the substitution, advance a week and check the exact two authors. In another branch choose the sporting alternative and verify the host fee.

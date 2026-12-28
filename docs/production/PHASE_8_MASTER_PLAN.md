@@ -1241,3 +1241,5 @@ V446 · 171 uses named work, attendance and signed proof to qualify a single boo
 V447 · 177 links two real proposals, chair decisions and actual work on a later food drive.
 
 V448 · 176 makes the record of a small group matter to its own voters and the contents of the next evening.
+
+V449 · 151 separates editorial consent from the group mandate, public positions, club history and sport. Carry forward audience reactions under 156.
