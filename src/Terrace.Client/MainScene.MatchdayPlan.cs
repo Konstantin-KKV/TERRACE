@@ -731,17 +731,31 @@ public partial class MainScene
         if (personal == null)
         {
             var viewStamp = stage.Diagram ? BiographyText("Stand diagram","Схема сектора")
-                : illustrated ? BiographyText(profile.English, profile.Russian)
+                : illustrated ? GroundName(fixture)
                 : BiographyText("Illustrative view", "Условный вид");
             var phase = reading.Phase == GroundLocator.Phase.Withdrawn ? BiographyText("WITHDRAWN", "ПОКАЗ ОТМЕНЁН")
                 : fixture.Result is not null ? BiographyText("MATCH RECORD", "ИТОГ МАТЧА")
                 : reading.Phase == GroundLocator.Phase.Planned ? BiographyText("PAID PLAN", "ОПЛАЧЕННЫЙ ПЛАН")
                 : BiographyText("FORECAST", "ПРОГНОЗ");
-            broadcast = new HBoxContainer { Name = "stand-camera-bar", Theme = _campaignFrame };
-            ground.AddChild(broadcast);
-            ground.MoveChild(broadcast, aperture.GetIndex());
-            PressBand(broadcast, BiographyText("STAND", "ТРИБУНА"), true);
-            var view = BoldLabel(broadcast, phase + "   /   " + viewStamp, 18, TerraceDesign.Text);
+            // Keep the lens, light and review actions together. If they would
+            // squeeze the caption into broken words, move them to the next line.
+            var bar = new HFlowContainer { Name = "stand-camera-bar", Theme = _campaignFrame };
+            ground.AddChild(bar);
+            ground.MoveChild(bar, aperture.GetIndex());
+            var title = new HBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
+            bar.AddChild(title);
+            PressBand(title, BiographyText("STAND", "ТРИБУНА"), true);
+            var view = BoldLabel(title, phase + "   /   " + viewStamp, 18, TerraceDesign.Text);
+            view.CustomMinimumSize = new Vector2(260, 44);
+            view.AccessibilityName = view.Text;
+            if (illustrated && !stage.Diagram)
+            {
+                view.TooltipText = BiographyText("Illustration reference · " + profile.English,
+                    "Образец для иллюстрации · " + profile.Russian);
+                view.MouseFilter = MouseFilterEnum.Pass;
+            }
+            broadcast = new HBoxContainer { Name = "stand-camera-actions", SizeFlagsVertical = SizeFlags.ShrinkCenter };
+            bar.AddChild(broadcast);
             view.Name = "stand-view-phase";
             view.VerticalAlignment = VerticalAlignment.Center;
             view.SizeFlagsHorizontal = SizeFlags.ExpandFill;

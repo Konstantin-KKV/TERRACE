@@ -440,6 +440,9 @@ public partial class MainScene
     private string BriefFixtureDate(DateOnly date) =>
         date.ToString(date.Year == _world.CurrentDate.Year ? "d MMMM" : "dd.MM.yyyy", UiCulture);
 
+    private string NumericFixtureDate(DateOnly date) =>
+        date.ToString(date.Year == _world.CurrentDate.Year ? "dd.MM" : "dd.MM.yyyy", UiCulture);
+
     private string ClockFixtureDate(DateOnly date)
     {
         var format = _russian ? "d MMMM" : "ddd d MMMM";
@@ -513,7 +516,8 @@ public partial class MainScene
         }
 
         var when = DaysAway(fixture.Date);
-        ClockSegment("clock-next-match", when, BriefFixtureDate(fixture.Date), shortKicker: ClockUi("next-match"));
+        ClockSegment("clock-next-match", when, BriefFixtureDate(fixture.Date),
+            shortKicker: BiographyText("Match", "Матч"), shortValue: NumericFixtureDate(fixture.Date));
         ClockLink("clock-open-week", BiographyText("Open calendar", "Открыть календарь"), () =>
         {
             ShowWorkspace(Workspace.World);
@@ -597,7 +601,8 @@ public partial class MainScene
             var value = lastDay == _world.CurrentDate ? ClockUi("book-by-today") : ClockFixtureDate(lastDay);
             ClockSegment("clock-deadline", ClockUi("book-by"), lastDay == _world.CurrentDate
                 ? ClockUi("today") : BriefFixtureDate(lastDay), TerracePresentation.Focus,
-                shortKicker: BiographyText("Book by", "Бронь до"));
+                shortKicker: BiographyText("Book by", "Бронь до"),
+                shortValue: lastDay == _world.CurrentDate ? ClockUi("today") : NumericFixtureDate(lastDay));
             return $"{ClockUi("book-by")}: {value}.";
         }
         ClockSegment("clock-deadline", ClockUi("closed"), ClockUi("closed-value"), TerracePresentation.QuietText,

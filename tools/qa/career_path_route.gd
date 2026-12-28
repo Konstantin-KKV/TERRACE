@@ -226,3 +226,55 @@ func run() -> void:
     if not check(current_scene.find_children("journal-binding", "", true, false).size() == 1, "Duplicate navigation after mode change"): return
     print("GODOT CAREER PATH PASS ", choose("EN", "RU"), " booking, study, ",weeks_played," weeks, payment, outcome, ",visits.size()," stamps, save/load, mode switch")
     root.close_requested.emit()
+
+# Apply the real presentation dialog before exercising a complete route.
+# Keep the same path for normal and enlarged text and check the persisted
+# settings separately from the game's own save.
+func acceptance_profile()->bool:
+    var flags:=OS.get_cmdline_user_args()
+    if not flags.has("--access-profile"):return true
+    if not await click("presentation-open",true):return false
+    var dialog:=current_scene.find_child("presentation-settings",true,false) as ConfirmationDialog
+    if not check(dialog!=null and dialog.visible,"No presentation settings"):return false
+    var scale:=dialog.find_child("presentation-scale",true,false) as OptionButton
+    var motion:=dialog.find_child("presentation-reduced-motion",true,false) as CheckButton
+    if not check(scale!=null and motion!=null and not motion.button_pressed,"Expected fresh presentation profile"):return false
+    var enlarged:=flags.has("--large-ui")
+    scale.select(int(enlarged))
+    scale.item_selected.emit(int(enlarged))
+    for control in [motion,dialog.get_ok_button()]:
+        control.grab_focus()
+        for frame in 3:await process_frame
+        if not check(dialog.gui_get_focus_owner()==control,"Presentation control did not receive focus"):return false
+        for down in [true,false]:
+            var event:=InputEventKey.new()
+            event.keycode=KEY_SPACE
+            event.pressed=down
+            dialog.push_input(event,true)
+            await process_frame
+        for frame in 4:await process_frame
+    var config:=ConfigFile.new()
+    if not check(config.load("user://presentation.cfg")==OK and
+        config.get_value("presentation","reduced_motion")==1 and
+        config.get_value("presentation","interface_scale")==("larger" if enlarged else "normal") and
+        is_equal_approx(root.content_scale_factor,1.25 if enlarged else 1.0),"Scale or motion preference lost"):return false
+    print("GODOT PROFILE ",root.size," ",choose("EN","RU")," scale=",125 if enlarged else 100,
+        " reduced=1 input=","keys" if flags.has("--keyboard") else "pointer")
+    return true
+
+func acceptance_bounds(control:Control)->bool:
+    if not OS.get_cmdline_user_args().has("--access-profile"):return true
+    if not check(control!=null and control.is_visible_in_tree() and control.size.x>30 and control.size.y>8,
+        "No readable content"):return false
+    var bounds:=control.get_global_rect()
+    var visible:=root.get_visible_rect()
+    var parent:=control.get_parent()
+    while parent!=null:
+        if parent is Control and parent.clip_contents:
+            visible=visible.intersection(parent.get_global_rect())
+        parent=parent.get_parent()
+    if not check(visible.grow(2).encloses(bounds),"Clipped "+str(control.name)+" "+str(bounds)+" inside "+str(visible)):return false
+    if not check(is_equal_approx(root.content_scale_factor,1.25 if OS.get_cmdline_user_args().has("--large-ui") else 1.0),
+        "Scale changed while playing"):return false
+    print("GODOT VISIBLE ",control.name)
+    return true

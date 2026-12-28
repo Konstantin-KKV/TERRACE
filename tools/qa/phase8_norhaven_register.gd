@@ -12,6 +12,7 @@ func run()->void:
     russian=OS.get_cmdline_user_args().has("--language=ru")
     if not check(change_scene_to_file("res://StartScene.tscn")==OK,"Missing menu"):return
     await scene_changed
+    if not await acceptance_profile():return
     (node("start-setup") as FoldableContainer).folded=false
     var selector:=node("start-format") as OptionButton
     var index:=-1
@@ -57,6 +58,7 @@ func atlas(before:Dictionary)->bool:
         and (platform_control("northport-exchange")!=null)==(not opening and not gap),
         "Current registration, eligibility or dated alias incorrect"):return false
     if not await capture_folio("02-facts.png",facts):return false
+    if not acceptance_bounds(facts):return false
     var exchange:=OS.get_cmdline_user_args().has("--exchange")
     var key:="northport-exchange" if exchange else ("northport-paper-0" if opening else "northport-paper-1")
     if not await click(key,true):return false
@@ -69,10 +71,12 @@ func atlas(before:Dictionary)->bool:
         (exchange or (old in detail.text and (current in detail.text)==(not opening) and
         choose("friendlies only","только товарищеские") in detail.text)),"Wrong historical edition or document"):return false
     if not await capture_folio("03-record.png",paper):return false
+    if not acceptance_bounds(detail):return false
     if not await click("campaign-save-command",true):return false
     return check(before==read_slot(),"Atlas read mutated the campaign")
 
 func capacity(before:Dictionary)->bool:
+    if not await acceptance_profile():return false
     if before.CurrentDate in ["2031-12-30","2026-08-01"]:
         if not await click("nav-world",true):return false
         return await atlas(before)
@@ -90,6 +94,19 @@ func capacity(before:Dictionary)->bool:
         (choose("Eligible for the cup","Допуск к кубку") in label.text)==opened and
         (platform_control("nations-enter")!=null)==opened,"Wrong public notice or entry control"):return false
     if not await capture_folio("01-notice.png",label):return false
+    if not acceptance_bounds(label):return false
+    if OS.get_cmdline_user_args().has("--access-profile"):
+        var caption:=platform_control("stand-view-phase") as Label
+        var actions:=platform_control("stand-camera-actions")
+        if not check(caption!=null and actions!=null and caption.get_line_count()<=2 and
+            not caption.get_global_rect().intersects(actions.get_global_rect()) and
+            ("Common Field" in caption.text or choose("Illustrative view","Условный вид") in caption.text) and
+            choose("South America","Южная Америка") not in caption.text,"Broken stand caption or wrong ground"):return false
+        if not acceptance_bounds(caption) or not acceptance_bounds(actions):return false
+        for key in ["clock-next-match","clock-deadline"]:
+            var line:=node(key).get_child(-1) as Label
+            if not check(line!=null and line.get_theme_font("font").get_string_size(line.text,HORIZONTAL_ALIGNMENT_LEFT,
+                -1,line.get_theme_font_size("font_size")).x<=line.size.x+1,"Truncated date "+key):return false
     if not opened:return check(before==await read_pointer_save(),"Pending filing changed money")
     if not await click("nations-enter",true):return false
     var paid:=await read_pointer_save()
@@ -99,5 +116,6 @@ func capacity(before:Dictionary)->bool:
         platform_control("nations-enter")==null and platform_control("nations-table")!=null,
         "Expected one fee and unchanged private allegiance"):return false
     if not await capture_folio("02-entry.png",platform_control("nations-table")):return false
+    if not acceptance_bounds(platform_control("nations-table")):return false
     if not await reload_career():return false
     return check(paid==await read_pointer_save(),"National choice changed after reload")

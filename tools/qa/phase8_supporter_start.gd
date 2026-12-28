@@ -9,6 +9,7 @@ func run() -> void:
     russian=OS.get_cmdline_user_args().has("--language=ru")
     change_scene_to_file("res://StartScene.tscn")
     if not await wait_for("start-new"):return
+    if not await acceptance_profile():return
     var flags:=OS.get_cmdline_user_args()
     if "--direct" in flags:
         var note:=node("start-slot-state") as Label
@@ -39,6 +40,7 @@ func run() -> void:
     (node("application-details") as FoldableContainer).folded=true
     for frame in 4:await process_frame
     if not await capture_folio("01-route.png",node("career-route-title")):return
+    if not acceptance_bounds(node("career-route-title")):return
     if not await click("application-start",true):return
     var data:=await read_pointer_save()
     if not check(data.FormatVersion==205 and data.PersonalCareer!=null,"Missing start"):return
@@ -57,5 +59,6 @@ func run() -> void:
         if node("story-start-route")!=null:break
     if not check(node("story-start-route")!=null,"Missing opening context"):return
     if not await capture_folio("02-proof.png",node("story-start-route")):return
+    if not acceptance_bounds(node("story-start-route")):return
     print("GODOT ROLE PASS ",root.size," ",choose("EN","RU")," ",names[id]," contacts ",c.StartAs.Known)
     root.close_requested.emit()
