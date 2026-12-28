@@ -1208,3 +1208,7 @@ Load September 24 with the fanzine and home plan in seed 99. In World → Chroni
 ### Compare the paid and missed crossing
 
 With the October 10 save open World → Exchange → Two Coasts. Check the credited pair and dated letter count. Use correspondence to inspect the failed trip. Choose two separate copies. Save, advance a week and reload. The two desks should be friends, the earlier issue still records one reading, and no visit was added. Compare with the honoured paid train.
+
+### Compare a suspension with an existing order
+
+In Two Coasts use the suspended start and seed 56. Inspect the October 7 sources and check that October 8 permits a new purchase. In the permit opening with seed 15 reserve before October 1. Check that the existing journey still works after the announcement, while new applications show the restriction.

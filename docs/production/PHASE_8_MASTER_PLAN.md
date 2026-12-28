@@ -1061,3 +1061,5 @@ V356 · 679. Reconcile all applicable effects of the same campaign through three
 V357 · 682–690. Keep subsequent rulings separate from the original edition. Trace successful local activity to the next national survey. 681 still requires other starts.
 
 V358 · 692, 698–700. A lawful local reply after a missed visit requires the prior editors, mutual trust and new payments. A paid crossing and a declined reply are controls.
+
+V359 · 694. Show withheld and reopened travel in the same quote as the simulation. Preserve the previously paid and personal travel distinctions.

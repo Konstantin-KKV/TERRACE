@@ -1249,3 +1249,7 @@ The registers have 169 implemented (104 scoped passes and 65 to recheck), 558 pa
 ## Through 438c0f3a
 
 573 implemented (553 scoped passes and 20 to recheck), 216 partial and one blocked. Next correct the prominence of unavailable travel offers and dated permit notices. Export 3298ef70 passed two Intel save and reload checks.
+
+## Through bad47568
+
+574 implemented (554 scoped passes and 20 to recheck), 215 partial and one blocked. Next test an optional shop listing at a real hosted exchange, including missed attendance and changed terms.
