@@ -1456,3 +1456,7 @@ From Matchday open bookings, partners and designs, choose Railway and coordinate
 ### V420 · Which rule applied?
 
 Resolve the entry question before nomination. Compare a member’s word with an attended home match. Keep a second bid open and spend the one trial place. In a separate career apply seven days before the fixture and enter on your own ticket. Repeat without going and compare the dated decision in the register.
+
+### V421 · An introduction and two possible replies
+
+In the personal register compare North Stand with the station café. After the July 10 home date, talk to Mikhail on July 11, apply and ask him to sign. Check the July 17 cutoff. Advance one week and inspect the source of the decision. Repeat without buying a home ticket.
