@@ -357,3 +357,4 @@ One fictional pilot has a fully signed cultural and civic print comparison. Othe
 - Only clubs with a shared hall profile can use this contact route. A future configuration change must preserve paid tickets and private receipts.
 - V369 · Personal letters expire after a season. A stranger never acquires an arbitrary new club. The recipient path needs an existing trusted relationship.
 - V370 · The same pilot workshop grids work on both grounds. Keep artwork capacity distinct from admission inventory. Transport and reallocation remain open.
+- V371 · Local trips keep original prepaid rights. No extension of these pilot fares to unrelated stadiums.
