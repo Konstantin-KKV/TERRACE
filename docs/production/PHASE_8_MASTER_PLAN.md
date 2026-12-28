@@ -1155,3 +1155,5 @@ V403 · 126. Follow the actual failed rule from the quote to the ledger. Preserv
 V404 · 124 searchable archives and city pages retain the selected visible record on return.
 
 V405 · 140–142, 147 and 150. Reuse training, cups, municipal instructors, private receipts, shift careers and non-sport paths. Continue with 148 before 145.
+
+V406 · 148. Workload, personal time, withdrawal and injury now share dated evidence. Next use certificates for 145.

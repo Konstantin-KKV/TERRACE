@@ -1396,3 +1396,7 @@ In Archives, bookmark a document, restrict to pins and read a linked receipt. Re
 ### Try an adult hall class
 
 Open Sport as Nikita, choose boxing, wrestling and judo. Compare eligible dates. Revoke consent before reserving. Reload, then either withdraw or attend. Compare private cash and the selected discipline with football and the organizer desk. Check the original payment through My path.
+
+### Compare an assessment with an ordinary booking
+
+Choose a discipline with two earlier attendances. Compare recent workload, select the extra hour and confirm again. Withdraw or attend. Read the result through My path. On a setback select the final blocked day and the return date.
