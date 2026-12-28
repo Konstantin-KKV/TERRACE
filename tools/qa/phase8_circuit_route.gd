@@ -638,7 +638,8 @@ func change_stand(group: String) -> bool:
             await key_in(root, KEY_SPACE)
             var menu := picker.get_popup()
             if not check(menu.visible,"Group menu not open"):return false
-            for step_index in picker.item_count:
+            for frame in 3:await process_frame
+            for step_index in picker.item_count+5:
                 if menu.get_focused_item() == i:break
                 await key_in(root, KEY_DOWN if menu.get_focused_item()<i else KEY_UP)
             if not check(menu.get_focused_item() == i, "Did not reach group"):return false

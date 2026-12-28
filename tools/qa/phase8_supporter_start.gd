@@ -60,5 +60,69 @@ func run() -> void:
     if not check(node("story-start-route")!=null,"Missing opening context"):return
     if not await capture_folio("02-proof.png",node("story-start-route")):return
     if not acceptance_bounds(node("story-start-route")):return
+    if "--play-role" in flags and not await play_first_date(data,id):return
     print("GODOT ROLE PASS ",root.size," ",choose("EN","RU")," ",names[id]," contacts ",c.StartAs.Known)
     root.close_requested.emit()
+
+# Follow a personal opening into a real home match and distinguish the
+# individual's purchase from the group's display order and final gate scan.
+func play_first_date(data:Dictionary,role:int)->bool:
+    if not await click("journal-back",true):return false
+    var who:String=data.PersonalCareer.CharacterId.Value
+    if not await click("trip-HomeTicket",true):return false
+    var ticket:=await read_pointer_save()
+    if not check(ticket.PersonalCareer.Trips.size()==1 and ticket.Organizations==data.Organizations and
+        ticket.PersonalCareer.Trips[0].Cost>0 and ticket.MatchdayPlans==data.MatchdayPlans,
+        "An individual booking changed the group order"):return false
+    var trip:Dictionary=ticket.PersonalCareer.Trips[0]
+    var fixture:String=trip.FixtureId.Value
+    if not await capture("03-ticket.png"):return false
+    var organizer:=role==4
+    var owner:=""
+    if organizer:
+        if not await click("campaign-career-mode",true):return false
+        var picker:=node("campaign-group") as OptionButton
+        for i in picker.item_count:
+            if picker.get_item_text(i).begins_with("Railway Terrace Group"):
+                picker.select(i)
+                picker.item_selected.emit(i)
+                for frame in 7:await process_frame
+                break
+        var selected:=await read_pointer_save()
+        owner=selected.SelectedOrganizationId
+        if not check(selected.Organizations.any(func(o):return o.Id==owner and o.LeaderId==who),
+            "Wrong leader or active group"):return false
+        if not await click("nav-matchday",true) or not await click("matchday-book-on-ticket-home-banner",true):return false
+        var group:=await read_pointer_save()
+        if not check(group.PersonalCareer.Trips==ticket.PersonalCareer.Trips and
+            group.MatchdayPlans.any(func(p):return p.OrganizationId==owner and p.FixtureId==fixture and p.Cost==80),
+            "The group order replaced the personal ticket"):return false
+        if not await capture("04-group.png"):return false
+        if not await click("campaign-career-mode",true):return false
+    if not await reload_career():return false
+    for week in 2:
+        if not await click("campaign-advance-week",true):return false
+    var played:=await read_pointer_save()
+    var scans:Array=played.PassportStamps.filter(func(t):return t.FixtureId==fixture and t.CharacterId==who)
+    var ended:Dictionary=played.PersonalCareer.Trips[0]
+    if not check(played.CurrentDate=="2026-07-15" and ended.get("OutcomeId")!=null and
+        played.PersonalCareer.StartAs==data.PersonalCareer.StartAs and
+        played.Transactions.filter(func(t):return t.Id==trip.TransactionId).size()==1 and
+        scans.size()==1 and ended.Result==int(organizer) and
+        (scans[0].get("OrganizationId")==owner if organizer else scans[0].get("PersonalTripId")==trip.Id.Value),
+        "Expected exactly one visit for the actual holder "+str(ended.get("Result"))+" scans="+str(scans.size())):return false
+    if not await reload_career() or not check(played==await read_pointer_save(),"Result changed after load"):return false
+    if not find_button("read-career-path",true) and not await click("campaign-career-mode",true):return false
+    if not await click("read-career-path",true) or not await click("career-path-Matches",true):return false
+    var visits:=node("career-path-events") as ItemList
+    var count:=0
+    for i in visits.item_count:
+        if visits.get_item_metadata(i)==ended.OutcomeId.Value:
+            visits.select(i)
+            visits.item_selected.emit(i)
+            count+=1
+    if not check(count==1,"Expected a single match outcome in the biography"):return false
+    if not await capture_folio("05-visit.png",visits):return false
+    print("GODOT ROLE MATCH PASS ",root.size," ",choose("EN","RU")," role=",role," paid=",trip.Cost,
+        " group=",int(organizer)," scans=",scans.size()," reloads=2")
+    return true
