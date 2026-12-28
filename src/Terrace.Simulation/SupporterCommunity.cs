@@ -333,7 +333,7 @@ public sealed partial class CampaignSimulator
                 ? GateCollection.For(_world,organization.Id,item.Kind,item.Scale,item.ScheduledOn,date,roster) : null;
             impact+=collection?.Parcels ?? 0;
             if (item.Team is {} crew && result==CommunityEventResult.Completed)
-                impact+=crew.Extra(roster)+(crew.Recording?.Delivered(crew,roster) ?? 0);
+                impact+=crew.Extra(roster)+(crew.Recording?.AddedStories(crew,roster) ?? 0);
             if (place.HasValue) place=CupPlace(impact);
             var description = result == CommunityEventResult.Understaffed
                 ? $"{item.Name} at {item.Venue} was understaffed. {roster.Count} of {item.RequiredParticipants} participants arrived."

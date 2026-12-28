@@ -39,7 +39,7 @@ public partial class MainScene
             }
             Rule(16,111,232,Dust);
             Meter(151,T("Confidence","Доверие"),group.LeadershipConfidence);
-            Meter(222,T("Community","Репутация"),game._simulator.CommunityStanding(group.Id));
+            Meter(222,T("Aid & archive","Помощь и архив"),game._simulator.CommunityStanding(group.Id));
             Text(T("Members","Состав"),18,298,140,26,Chalk);
             Text(Members.ToString(),145,298,101,28,Chalk,Mono,true);
             Text(T("Funds","Касса"),18,343,94,26,Chalk);

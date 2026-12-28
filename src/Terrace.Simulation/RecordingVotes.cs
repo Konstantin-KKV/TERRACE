@@ -11,7 +11,22 @@ public sealed partial class CampaignSimulator
 {
     // Signatures are collected at the team briefing. An optional purchase never
     // replaces the original two assignments or authorizes a different project.
-    public RecordingOffer? PreviewRecording(CommunityEventId id,bool both)
+    public GroupReading[] ReadingChoices(RecordingOffer offer)
+    {
+        var motion=offer.Motion;
+        if(motion.Both || !IsPlayerControlled(offer.Owner) || motion.On!=_world.CurrentDate ||
+            !_world.CommunityEvents.Any(e=>e.Id==offer.Evening && e.OrganizationId==offer.Owner &&
+                e.Outcome==null && e.Team is {Recording:null,Jobs.Length:2})) return [];
+        var used=_world.CommunityEvents.Where(e=>e.OrganizationId==offer.Owner &&
+                e.Team?.Recording is {Payment:not null,Reading:not null})
+            .Select(e=>e.Team!.Recording!.Reading!.Later).ToHashSet();
+        var willing=motion.Roll.Where(v=>v.Vote==RecordingVoice.Support &&
+            v.Person!=_world.Career?.CharacterId).Select(v=>v.Person);
+        return GroupReading.Options(_world,offer.Owner,motion.On,willing).Where(p=>!used.Contains(p.Later))
+            .OrderBy(p=>p.Subject).ToArray();
+    }
+
+    public RecordingOffer? PreviewRecording(CommunityEventId id,bool both,GroupReading? reading=null)
     {
         if(_world.CommunityEvents.Find(e=>e.Id==id) is not
            { Kind:CommunityEventKind.Culture,Outcome:null,Team:{Jobs.Length:2,Recording:null} team } evening ||
@@ -75,14 +90,26 @@ public sealed partial class CampaignSimulator
         }
         var roll=electorate.Select(p=>new RecordingVoter(p,Voice(p))).ToArray();
         if(roll.Length<2 || !roll.Any(v=>v.Person==speaker)) return null;
-        return new(id,group.Id,new RecordingMotion(rule,team.Lead,speaker,_world.CurrentDate,both,roll,seat,null)
-            { Archive=archive,Aid=aid },group.Cash);
+        var offer=new RecordingOffer(id,group.Id,new RecordingMotion(rule,team.Lead,speaker,_world.CurrentDate,both,roll,seat,null)
+            { Archive=archive,Aid=aid,Reading=reading },group.Cash);
+        if(reading==null) return offer;
+        if(!ReadingChoices(offer).Contains(reading)) return null;
+        // A named reader must already be willing. Other budget-conscious
+        // members can back the edition when both records are their own history.
+        // Participation never cancels a refusal to work with this chair.
+        var shared=_world.CommunityEvents.Where(e=>e.OrganizationId==group.Id &&
+                e.Outcome is {} report && (report.HistoryId==reading.Earlier || report.HistoryId==reading.Later))
+            .Select(e=>e.Outcome!.Participants).ToArray();
+        var revised=roll.Select(v=>v.Vote==RecordingVoice.KeepFunds && available.Contains(v.Person) &&
+            shared.Length==2 && shared.All(attended=>attended.Contains(v.Person))
+            ? v with {Vote=RecordingVoice.Support} : v).ToArray();
+        return offer with {Motion=offer.Motion with {Roll=revised}};
     }
 
     public RecordingMotion DecideRecording(RecordingOffer offer)
     {
         if(offer?.Motion?.Roll==null || !offer.Affordable ||
-           PreviewRecording(offer.Evening,offer.Motion.Both) is not {} current ||
+           PreviewRecording(offer.Evening,offer.Motion.Both,offer.Motion.Reading) is not {} current ||
            current.Owner!=offer.Owner || current.Cash!=offer.Cash ||
            current.Motion with { Roll=offer.Motion.Roll }!=offer.Motion ||
            !current.Motion.Roll.SequenceEqual(offer.Motion.Roll))

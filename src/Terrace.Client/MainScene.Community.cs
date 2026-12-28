@@ -521,10 +521,17 @@ public partial class MainScene
         ShowCommunityPreview();
         _communityArchive.Clear();
         _standingLine.Text = CommunityUi("standing", _simulator.CommunityStanding(organizationId));
-        _communityArchive.AddItem(_standingLine.Text);
+        var events = _simulator.CommunityEventsOf(organizationId).ToDictionary(e=>e.Id);
+        var held=events.Values.Where(e=>e.Outcome?.Result==CommunityEventResult.Completed).ToArray();
+        int cups=held.Count(e=>e.Kind==CommunityEventKind.Tournament);
+        int designs=held.Count(e=>e.Kind==CommunityEventKind.Culture &&
+            e.Team?.Jobs.Any(j=>e.Outcome.Participants.Contains(j.Worker))==true);
+        int shifts=held.Count(e=>e.Team!=null && e.Team.Jobs.All(j=>e.Outcome.Participants.Contains(j.Worker)));
+        _communityArchive.AddItem(_standingLine.Text+BiographyText(
+            $"    /    Cups · {cups}    /    Art and photo dates · {designs}    /    Full crews · {shifts}",
+            $"    /    Турниры · {cups}    /    Оформление и фото · {designs}    /    Все на смене · {shifts}"));
         _communityArchive.SetItemSelectable(0, false);
         var selected = 1;
-        var events = _simulator.CommunityEventsOf(organizationId).ToDictionary(e=>e.Id);
         foreach (var item in events.Values.OrderByDescending(item => item.EventDate))
         {
             var status = item.Outcome is { } outcome
@@ -713,7 +720,7 @@ public partial class MainScene
             ["open-artifact"] = ("Open the event memento", "Открыть памятный предмет"),
             ["open-museum"] = ("View in the museum", "Посмотреть в музее"),
             ["collection"] = ("Collectible archive", "Коллекция группы"),
-            ["standing"] = ("Community standing: {0}/100", "Репутация в сообществе: {0}/100"),
+            ["standing"] = ("Aid and archive · {0}/100", "Помощь и архив · {0}/100"),
             ["completed"] = ("Completed", "Состоялось"),
             ["understaffed"] = ("Understaffed", "Не хватило участников"),
             ["place"] = (" | Place {0}/4", " | Место {0} из 4"),

@@ -11,6 +11,10 @@ public sealed partial class JsonCampaignStore
         if(joint && version<CrewProposalVersion || !joint && version==CrewProposalVersion)
             throw new InvalidDataException("A joint proposal needs a matching format.");
         var past=joint ? meetings.Where(e=>e.Outcome!=null).ToLookup(e=>e.Outcome!.HistoryId) : null;
+        bool readings=meetings.Any(e=>e.Team?.Recording?.Reading!=null);
+        if(readings && version<GroupReadingVersion || !readings && version==GroupReadingVersion)
+            throw new InvalidDataException("A reading has the wrong save version.");
+        var usedEditions=new List<(GroupReading Piece,int Filed,bool Paid)>();
         var aidShifts=new HashSet<(CharacterId,EventId)>();
         bool followed=meetings.Any(e=>e.Team?.Jobs?.Any(j=>j?.FollowUp!=null)==true);
         if(followed && version<AidReturnVersion || !followed && version==AidReturnVersion)
@@ -125,6 +129,14 @@ public sealed partial class JsonCampaignStore
                     !vote.Roll.Select(v=>v.Person).ToHashSet().SetEquals(team.Jobs.Select(j=>j.Worker).Append(team.Lead)))
                 throw new InvalidDataException("Invalid signatories for stand interviews.");
             int filed=Check(vote.Paper(e,false),e.OrganizationId);
+            if(vote.Reading is {} reading)
+            {
+                if(vote.Both || At(reading.Earlier)>=At(reading.Later) || At(reading.Later)>=filed ||
+                    !vote.Roll.Any(v=>v.Person==reading.Witness && v.Vote==RecordingVoice.Support) ||
+                    !GroupReading.Options(world,e.OrganizationId,vote.On,[reading.Witness]).Contains(reading))
+                    throw new InvalidDataException("A reading needs a willing witness with the two recorded dates.");
+                usedEditions.Add((reading,filed,vote.Payment!=null));
+            }
             if(vote.Archive!=null && vote.Aid!=null && vote.Archive.Overlaps(vote.Aid))
                 throw new InvalidDataException("One person cannot sponsor both proposals.");
             foreach(var pair in new[]{vote.Aid,vote.Archive})
@@ -150,13 +162,19 @@ public sealed partial class JsonCampaignStore
                 {
                     if(Check(vote.Paper(e,true),e.OrganizationId)<=At(report.HistoryId) ||
                        report.Result==CommunityEventResult.Completed &&
-                       report.Impact<team.Extra(report.Participants)+vote.Delivered(team,report.Participants))
+                       report.Impact<team.Extra(report.Participants)+vote.AddedStories(team,report.Participants))
                         throw new InvalidDataException("Invalid stand interview delivery.");
                 }
             }
         }
         if(ballots!=0 || invoices!=0) throw new InvalidDataException("Orphan interview minutes or supplies.");
         if(version==DivisionAppealVersion && calls.Count==0) throw new InvalidDataException("No division appeal.");
+        var taken=new HashSet<EventId>();
+        foreach(var entry in usedEditions.OrderBy(x=>x.Filed))
+        {
+            if(taken.Contains(entry.Piece.Later)) throw new InvalidDataException("Two editions used the same recent source.");
+            if(entry.Paid) taken.Add(entry.Piece.Later);
+        }
         if(receipts!=0 || minutes!=0) throw new InvalidDataException("Orphan task entry.");
         foreach(var employee in duties.GroupBy(d=>d.Job.Worker))
         {

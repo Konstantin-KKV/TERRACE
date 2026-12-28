@@ -88,6 +88,14 @@ public partial class MainScene
     {
         var vote=meeting.Team.Recording;
         var line=MatchDate(vote.On)+BiographyText($" · For {vote.Yes()} · ",$" · За {vote.Yes()} · ")+RecordingVerdict(vote);
+        if(vote.Reading is {} reading)
+        {
+            line+=" · "+GroupReadingName(reading);
+            if(closing && meeting.Outcome is {} report)
+                line+=report.Result==CommunityEventResult.Completed && vote.ReadAloud(meeting.Team,report.Participants)
+                    ? BiographyText(" · Reading archived +1"," · Чтение в архиве +1")
+                    : BiographyText(" · Reading did not take place"," · Чтение не состоялось");
+        }
         if(closing && meeting.Outcome is {} held)
         {
             var count=held.Result==CommunityEventResult.Completed ? vote.Delivered(meeting.Team,held.Participants) : 0;
@@ -151,6 +159,7 @@ public partial class MainScene
             var result=CultureLabel(_eventCrew);
             result.Name="recording-outcome";
             result.Text=RecordingReceipt(meeting,decided.Payment!=null && meeting.Outcome!=null);
+            if(decided.Reading is {} reading) ReadingSources(Columns(_eventCrew),()=>reading);
             var records=Columns(_eventCrew);
             RoomLink(records,T("Minutes","Протокол"),()=>OpenArchiveRecord(decided.Paper(meeting,false).Id))
                 .Name="recording-minutes";
@@ -179,6 +188,59 @@ public partial class MainScene
                 "Для второй записи важны опыт прошлых смен, работа с культурой или доверие к организатору.");
             if(!offer.Affordable) SetAvailability(action,T("Not enough group cash","Недостаточно денег в кассе"));
         }
+        ReadingProposal(one);
+    }
+
+    private string GroupReadingName(GroupReading reading)
+    {
+        string T(string en,string ru)=>BiographyText(en,ru);
+        var label=reading.Subject switch
+        {
+            ReadingSubject.Food=>T("Food drives","Сборы помощи"),
+            ReadingSubject.Heritage=>T("Oral history","Память трибуны"),
+            ReadingSubject.Art=>T("Artwork and photos","Оформление и фото"),
+            ReadingSubject.Stewardship=>T("Keeping commitments","Обязательства группы"),
+            _=>T("Supporters’ cups","Турниры болельщиков")
+        };
+        return label+" · "+CharacterName(reading.Witness);
+    }
+
+    private void ReadingSources(Container row,Func<GroupReading> current)
+    {
+        RoomLink(row,BiographyText("First record","Первая запись"),()=>OpenArchiveRecord(current().Earlier)).Name="reading-first";
+        RoomLink(row,BiographyText("Second record","Вторая запись"),()=>OpenArchiveRecord(current().Later)).Name="reading-last";
+    }
+
+    private void ReadingProposal(RecordingOffer offer)
+    {
+        string T(string en,string ru)=>BiographyText(en,ru);
+        var choices=_simulator.ReadingChoices(offer);
+        if(choices.Length==0) return;
+        var note=CultureLabel(_eventCrew);
+        note.AddThemeColorOverride("font_color",TerraceDesign.Text);
+        var row=Columns(_eventCrew);
+        var choice=StudyOptions(row,"reading-choice",T("Group history","История группы"),choices.Select(GroupReadingName).ToArray());
+        var selected=_simulator.PreviewRecording(offer.Evening,false,choices[0]);
+        var action=RoomLink(row,"",()=>RunCultureAction(()=>RecordingVerdict(_simulator.DecideRecording(selected))));
+        action.Name="reading-vote";
+        void Refresh()
+        {
+            var motion=selected.Motion;
+            action.Text=T($"Vote · {Money(motion.Cost())} · {motion.Yes()} in favour",$"Голосовать · {Money(motion.Cost())} · за {motion.Yes()}");
+            var changed=motion.Roll.Where(v=>v.Vote==RecordingVoice.Support &&
+                offer.Motion.Roll.Any(old=>old.Person==v.Person && old.Vote==RecordingVoice.KeepFunds));
+            var names=string.Join(", ",changed.Select(v=>CharacterName(v.Person)));
+            note.Text=T("One interview and a reading. The witness must attend. The second record can be used once.",
+                "Интервью и чтение. Нужен свидетель. Вторая запись используется один раз.")+
+                (names.Length==0 ? "" : T(" Both dates matter to "," На обоих событиях были и поддержат чтение — ")+names);
+        }
+        choice.ItemSelected+=_=>{
+            selected=_simulator.PreviewRecording(offer.Evening,false,choices[choice.Selected]);
+            Refresh();
+        };
+        Refresh();
+        if(!selected.Affordable) SetAvailability(action,T("Not enough group cash","Недостаточно денег в кассе"));
+        ReadingSources(row,()=>choices[choice.Selected]);
     }
 
     private string GiftHeading(GoodsRun run) => GoodsLabel(run)+"   ·   "+PaperNumber(run.Lots[0].Items[0]);
