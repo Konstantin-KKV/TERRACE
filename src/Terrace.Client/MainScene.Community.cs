@@ -264,6 +264,10 @@ public partial class MainScene
         var owner=GetSelectedOrganization().Id;
         _delegatedProgramme.Visible = false;
         var reason = funding.UnavailableReason;
+        if (reason==null && _world.DueAsVisitor(owner,preview.Date) is { } booked)
+            _communityQuote.Text+=BiographyText("\nCup with ","\nКубок с группой ")+OrganizationName(booked.Owner)+
+                BiographyText(" · This booking will empty both places and suspend new cup entries for 28 days. Choose another date to keep them.",
+                    " · Если оплатить эту дату, оба места пропадут. Новые заявки на кубок закроются на 28 дней. Выберите другой день, чтобы сохранить места.");
         _driveReturn.Visible=false;
         _driveFields.Visible=_driveBookings.Visible=true;
         _otherCommunityDate.Visible = false;
@@ -308,6 +312,9 @@ public partial class MainScene
             }
         }
         else _foodCallDesk.Visible=false;
+        if (funding.UnavailableReason==CupRuling.CalendarReason && _world.CupHold(owner) is { } held)
+            reason=BiographyText("New cup entries resume ","Новые заявки на кубок с ")+MatchDate(held.Ruling.Ends())+
+                BiographyText(" · Review in Relationships / "," · Пересмотр в разделе «Отношения» / ")+OrganizationName(held.Owner);
         if (ShowProgrammeOrder(owner, preview, funding.FundId == null && reason == null)) return;
         _communityConflict.Text = reason ?? "";
         _communityConflict.Visible = reason != null;

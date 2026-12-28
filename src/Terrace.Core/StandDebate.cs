@@ -90,6 +90,8 @@ public sealed record StandDebate(OrganizationId Owner, OrganizationId Other, Eve
 {
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public RivalColumn? Column { get; init; }
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public CupRuling? Ruling { get; init; }
 
     public DebateEntry Latest() => Entries[^1];
     public static bool Pair(WorldState w,OrganizationId owner,OrganizationId other) =>
@@ -134,7 +136,55 @@ public sealed record StandDebate(OrganizationId Owner, OrganizationId Other, Eve
 
 public sealed partial class WorldState
 {
+    public StandDebate? CupHold(OrganizationId guest) =>
+        StandDebates.FindLast(d=>d.Other==guest && d.Ruling?.Active(CurrentDate)==true);
+    public StandDebate? DueAsVisitor(OrganizationId guest,DateOnly day) =>
+        StandDebates.Find(d=>d.Other==guest && d.Latest() is {Reply:StandReply.Sport} entry && entry.Due==day);
+
     public List<StandDebate> StandDebates { get; } = new();
     public StandDebate? ProgrammeBetween(OrganizationId owner,OrganizationId peer) =>
         StandDebates.LastOrDefault(d=>d.Owner==owner && d.Other==peer || d.Owner==peer && d.Other==owner);
+}
+
+/// <summary>One guest organization accepted two incompatible paid rosters.
+/// Only new entries in the supporters' cup are affected. Ordinary absence
+/// never establishes a case. The separate booking stays in the guest ledger.</summary>
+public sealed record CupRuling(DateOnly On, CommunityEventId Conflict, EventId Notice, CupReturn? Return = null)
+{
+    public const string Issued = "CupEntrySuspended";
+    public const string Restored = "CupEntryRestored";
+    public const string Elapsed = "CupEntryElapsed";
+    public const string CalendarReason = "New cup entries are on hold. See the other group's dossier for review and expiry.";
+    public DateOnly ReviewOn() => On.AddDays(14);
+    public DateOnly Ends() => On.AddDays(28);
+    public bool Active(DateOnly day) => day >= On && day < (Return?.On ?? Ends());
+    public string Caption() => FormattableString.Invariant($"Guest cup registration · {On:yyyy-MM-dd} · review {ReviewOn():yyyy-MM-dd} · ends {Ends():yyyy-MM-dd}");
+    public static CommunityEvent? Clash(WorldState w,StandDebate d)
+    {
+        if (d.Latest() is not {Reply:StandReply.ShortSide} loss || d.Entries.Count<2 ||
+            d.Entries[^2] is not {Reply:StandReply.Sport} signed ||
+            signed.People.Skip(2).Any(loss.People.Contains)) return null;
+        var second=w.CommunityEvents.Find(e=>e.OrganizationId==d.Other && e.EventDate==loss.On && e.ScheduledOn>=signed.On);
+        if (second==null || second.Outcome==null) return null;
+        if (second.ScheduledOn==signed.On && w.History.FindIndex(h=>h.Id==second.SchedulingHistoryId) <=
+            w.History.FindIndex(h=>h.Id==signed.Record)) return null;
+        return second;
+    }
+
+    public static Guid[] Sources(StandDebate d,CommunityEventId conflict) =>
+        [d.Owner.Value,d.Other.Value,d.Latest().Record.Value,d.Entries[^2].Record.Value,conflict.Value];
+
+    public bool Service(StandDebate d,CommunityEvent e,DateOnly at) =>
+        e.OrganizationId==d.Other && e.Kind is CommunityEventKind.Charity or CommunityEventKind.Culture &&
+        e.ScheduledOn>=On && e.EventDate>On && e.EventDate<=at &&
+        e.Outcome is {Result:CommunityEventResult.Completed} work && d.Entries[^2].People.Skip(2).Any(work.Participants.Contains);
+}
+
+public sealed record CupEvidence(EventId Meeting,CommunityEventId Shift);
+public sealed record CupReturn(DateOnly On,EventId Record,CupEvidence? Evidence)
+{
+    public string Kind() => Evidence==null ? CupRuling.Elapsed : CupRuling.Restored;
+    public string Caption() => FormattableString.Invariant($"Cup register · {Kind()} · {On:yyyy-MM-dd}");
+    public Guid[] Sources(StandDebate d) => [d.Other.Value,d.Owner.Value,d.Ruling!.Notice.Value,
+        ..Evidence is { } e ? new[]{e.Meeting.Value,e.Shift.Value} : Array.Empty<Guid>()];
 }

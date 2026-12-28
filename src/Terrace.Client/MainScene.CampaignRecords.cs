@@ -1107,6 +1107,8 @@ public partial class MainScene
         "ObligationSettled" => BiographyText("Advance repaid","Аванс возвращён"),
         "CooperationRequested" => BiographyText("Request for an advance","Просьба об авансе"),
         StandRelief.Opened or StandRelief.Reviewed or StandRelief.Deferred or StandRelief.Ended => DutyHeading(type),
+        CupRuling.Issued => BiographyText("Cup registration on hold","Пауза в заявках на кубок"),
+        CupRuling.Elapsed or CupRuling.Restored => BiographyText("Cup registration reopened","Допуск к кубку"),
         DebateEntry.Depot => BiographyText("Joint depot shift","Общая смена у депо"),
         DebateEntry.Kind => BiographyText("Programme byline","Подпись под отчётом"),
         GoodsThanks.Evidence => BiographyText("Volunteer gift","Подарок добровольцу"),
@@ -1554,6 +1556,9 @@ public partial class MainScene
             _world.CommunityEvents.FirstOrDefault(e=>e.Id==thanks.SourceEventId) is {Kind:CommunityEventKind.Charity} charity &&
             thanks.Name==CommunityEventCatalog.Find(charity.Kind).CollectibleName)
             return $"{OrganizationName(thanks.OwnerId)} · Благодарность за сбор продуктов · {MatchDate(charity.EventDate)}\nВыдали продуктовых наборов · {charity.Outcome?.Impact}.";
+        if (entry.Type is CupRuling.Issued or CupRuling.Restored or CupRuling.Elapsed &&
+            _world.StandDebates.Find(d=>d.Ruling?.Notice==entry.Id || d.Ruling?.Return?.Record==entry.Id) is { } ruling)
+            return CupNoticeText(ruling,entry.Type!=CupRuling.Issued);
         if (entry.Type is DebateEntry.Kind or DebateEntry.Depot)
         {
             foreach (var debate in _world.StandDebates)

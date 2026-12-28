@@ -193,6 +193,8 @@ public sealed partial class CampaignSimulator
     /// <summary>Lead time, planning window, fixture and pending-event rules, shared by the player command and the NPC policy.</summary>
     private string? CommunityCalendarReason(Organization organization, CommunityEventKind kind, DateOnly date, int leadDays)
     {
+        if (kind==CommunityEventKind.Tournament && _world.CupHold(organization.Id)!=null)
+            return CupRuling.CalendarReason;
         var days = date.DayNumber - _world.CurrentDate.DayNumber;
         if (days < leadDays || days > CommunityEventCatalog.MaximumPlanningDays)
             return $"Schedule it {leadDays} to {CommunityEventCatalog.MaximumPlanningDays} days ahead.";

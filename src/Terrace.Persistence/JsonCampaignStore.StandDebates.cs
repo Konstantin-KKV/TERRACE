@@ -7,6 +7,9 @@ public sealed partial class JsonCampaignStore
     private static void LoadStandDebates(CampaignSnapshot snapshot, WorldState world)
     {
         var papers=world.History.Where(h=>h.Type is DebateEntry.Kind or DebateEntry.Depot).Select(h=>h.Id).ToHashSet();
+        if (snapshot.StandDebates is not {Count:>0} && (snapshot.FormatVersion==CupRulingVersion ||
+            world.History.Any(h=>h.Type is CupRuling.Issued or CupRuling.Restored or CupRuling.Elapsed)))
+            throw new InvalidDataException("A cup ruling needs its programme agreement.");
         if (snapshot.StandDebates is not {Count:>0} cases)
         {
             if (papers.Count>0 || snapshot.FormatVersion is StandDebateVersion or JointDriveVersion or RivalColumnVersion)
@@ -59,6 +62,56 @@ public sealed partial class JsonCampaignStore
         if (drive && snapshot.FormatVersion<JointDriveVersion || !drive && snapshot.FormatVersion==JointDriveVersion)
             throw new InvalidDataException("A joint depot shift needs its booking and named volunteers.");
         if (papers.Count!=0) throw new InvalidDataException("An orphaned programme reply was found.");
+        CheckCupRulings(snapshot,world);
+    }
+
+    private static void CheckCupRulings(CampaignSnapshot snapshot,WorldState w)
+    {
+        if (snapshot.FormatVersion==CupRulingVersion && !w.StandDebates.Exists(d=>d.Ruling!=null))
+            throw new InvalidDataException("A cup decision is missing.");
+        var papers=w.History.Where(h=>h.Type is CupRuling.Issued or CupRuling.Restored or CupRuling.Elapsed).ToDictionary(h=>h.Id);
+        if (papers.Count==0 && !w.StandDebates.Exists(d=>d.Ruling!=null)) return;
+        var positions=w.History.Select((h,i)=>(h.Id,i)).ToDictionary(x=>x.Id,x=>x.i);
+        bool Minute(EventId id,string kind,string text,DateOnly date,OrganizationId a,OrganizationId b,Guid[] refs) =>
+            papers.Remove(id,out var h) && h.Date==date && date<=w.CurrentDate && h.Provenance==DataProvenance.Simulated &&
+            h.Type==kind && h.Description==text && h.RestrictedTo!=null && h.RestrictedTo.SequenceEqual([a,b]) &&
+            h.RelatedEntityIds.SequenceEqual(refs);
+        foreach (var d in w.StandDebates)
+        {
+            if (d.Ruling is not { } hold) continue;
+            if (snapshot.FormatVersion<CupRulingVersion || hold.On!=d.Latest().On ||
+                DateOnly.MaxValue.DayNumber-hold.On.DayNumber<28 ||
+                CupRuling.Clash(w,d) is not { } clash || clash.Id!=hold.Conflict ||
+                !Minute(hold.Notice,CupRuling.Issued,hold.Caption(),hold.On,d.Owner,d.Other,CupRuling.Sources(d,clash.Id)) ||
+                positions[hold.Notice]<=positions[d.Latest().Record] ||
+                positions[clash.Outcome!.HistoryId]>=positions[hold.Notice])
+                throw new InvalidDataException("The guest side needs two conflicting paid rosters.");
+            int end=int.MaxValue;
+            if (hold.Return is { } result)
+            {
+                if (!Minute(result.Record,result.Kind(),result.Caption(),result.On,d.Other,d.Owner,result.Sources(d)) ||
+                    positions[result.Record]<=positions[hold.Notice])
+                    throw new InvalidDataException("The return to the cup register lacks a matching decision.");
+                end=positions[result.Record];
+                if (result.Evidence is { } proof)
+                {
+                    if (result.On<hold.ReviewOn() || result.On>=hold.Ends() ||
+                        w.History.Find(h=>h.Id==proof.Meeting) is not { } meeting || meeting.Date>result.On ||
+                        !StandDebate.MeetingProof(w,meeting,d.Other,d.Owner) || positions[meeting.Id]>=end ||
+                        w.CommunityEvents.Find(e=>e.Id==proof.Shift) is not { } shift ||
+                        !hold.Service(d,shift,meeting.Date) || positions[shift.Outcome!.HistoryId]>=positions[meeting.Id] ||
+                        positions[shift.SchedulingHistoryId]<=positions[hold.Notice])
+                        throw new InvalidDataException("The review needs a staffed shift and a later return meeting.");
+                }
+                else if (result.On!=hold.Ends()) throw new InvalidDataException("Incorrect cup expiry.");
+            }
+            else if (w.CurrentDate>=hold.Ends()) throw new InvalidDataException("Unresolved cup suspension.");
+            bool During(EventId id) => positions[id]>positions[hold.Notice] && positions[id]<end;
+            if (w.CommunityEvents.Any(e=>e.OrganizationId==d.Other && e.Kind==CommunityEventKind.Tournament && During(e.SchedulingHistoryId)) ||
+                w.StandDebates.Any(other=>other.Other==d.Other && other.Entries.Any(e=>e.Reply==StandReply.Sport && During(e.Record))))
+                throw new InvalidDataException("A new cup entry contradicts an active restriction.");
+        }
+        if (papers.Count!=0) throw new InvalidDataException("A cup decision has no source.");
     }
 
     private static bool DebateTransition(WorldState w,StandDebate debate,DebateEntry? prior,DebateEntry entry,

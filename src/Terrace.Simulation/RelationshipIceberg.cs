@@ -583,6 +583,20 @@ public sealed partial class CampaignSimulator
                 missed++;
         }
 
+        // A shared record is evidence for its two signatories only. It never
+        // changes a tier a second time or discloses a private payment.
+        foreach (var file in _world.StandDebates.Where(d=>d.Ruling!=null &&
+                     (d.Owner==observerId && d.Other==subjectId || d.Other==observerId && d.Owner==subjectId)))
+        {
+            var hold=file.Ruling!;
+            string guest=GetOrganization(file.Other).Name;
+            below.Add(new IcebergEntry($"Two bookings. New cup entries suspended for {guest}.","Cup register",hold.On)
+                {WordingKey="cup-hold",WordingValues=[guest]});
+            if (hold.Return is { } back)
+                below.Add(new IcebergEntry($"Cup registration reopened for {guest}.","Cup register",back.On)
+                    {WordingKey=back.Evidence==null ? "cup-expiry" : "cup-reviewed",WordingValues=[guest]});
+        }
+
         var correspondence = MuseumCorrespondenceBetween(observerId, subjectId);
         below.AddRange(correspondence.Entries);
         evidence += correspondence.Contacts;

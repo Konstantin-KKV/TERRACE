@@ -77,6 +77,50 @@ public partial class MainScene
         _ => ""
     };
 
+    private string CupNoticeText(StandDebate d,bool decision)
+    {
+        var hold=d.Ruling;
+        var name=OrganizationName(d.Other);
+        if (decision && hold.Return is { } result)
+            return name+"  ·  "+MatchDate(result.On)+"\n"+(result.Evidence==null
+                ? BiographyText("The 28 days are over. The group may enter new cups again.",
+                    "Срок в 28 дней истёк. Группа снова может заявляться на кубки.")
+                : BiographyText("The two groups reviewed the shift and the meeting. Early return approved.",
+                    "Обе группы сверили смену и протокол встречи. Досрочный допуск подтверждён."));
+        return name+"  ·  "+MatchDate(hold.On)+"\n"+BiographyText(
+            "After joining the cup the visitors booked a second event that day. Both places stood empty. Only the group's new cup entries are on hold.",
+            "После заявки на кубок гости оплатили другое событие на тот же день. Оба места пустовали. Приостановлены только новые кубковые заявки этой группы.")+
+            "\n"+BiographyText("Review from ","Пересмотр с ")+MatchDate(hold.ReviewOn())+
+            BiographyText("  ·  Automatic return ","  ·  Допуск с ")+MatchDate(hold.Ends());
+    }
+
+    private void CupDossier(OrganizationId owner,StandDebate d)
+    {
+        var hold=d.Ruling;
+        OverviewLabel(_programmeDesk,CupNoticeText(d,hold.Return!=null),16,Ink).Name="cup-notice";
+        if (hold.Return==null && d.Other==owner)
+        {
+            var pair=string.Join(" / ",d.Entries[^2].People.Skip(2).Select(id=>CharacterName(id)));
+            var done=_world.CommunityEvents.Exists(e=>hold.Service(d,e,_world.CurrentDate));
+            OverviewLabel(_programmeDesk,(done ? "✓  " : "1  ")+BiographyText(
+                "Complete a new food drive or story evening with either guest.","Проведите раздачу или вечер историй с одним из гостей.")+
+                "  "+pair+"\n"+BiographyText("2  Then host the other group at an open meeting. Both sides must be on speaking terms.",
+                "2  Затем пригласите вторую группу на открытую встречу. Для пересмотра нужно взаимное доверие."),16,Ink).Name="cup-terms";
+            if (_simulator.CupReview(owner,hold.Notice) is { } proof)
+                RoomLink(_programmeDesk,BiographyText("Review both records and return to the cup","Сверить документы и вернуть допуск"),
+                    ()=>RunIcebergAction(()=>
+                    {
+                        _simulator.RequestCupReview(owner,hold.Notice,proof);
+                        return BiographyText("Registration reopened","Заявки снова принимаются");
+                    })).Name="cup-review";
+        }
+        var buttons=new HFlowContainer();
+        _programmeDesk.AddChild(buttons);
+        RoomLink(buttons,BiographyText("Cup notice","Решение по кубку"),()=>OpenArchiveRecord(hold.Notice)).Name="cup-paper";
+        if (hold.Return is { } end)
+            RoomLink(buttons,BiographyText("Return to the cup","Допуск к кубку"),()=>OpenArchiveRecord(end.Record)).Name="cup-return";
+    }
+
     private void RefreshProgrammeDesk(OrganizationId owner,OrganizationId? subject)
     {
         ClearChildren(_programmeDesk);
@@ -90,6 +134,8 @@ public partial class MainScene
         var item=debate?.Latest();
         Rule(_programmeDesk,Burgundy,1);
         var heading=!fresh && item?.RecordKind()==DebateEntry.Depot ? ArchiveKind(DebateEntry.Depot) : DebateTitle(StandReply.Invite);
+        if (!fresh && debate?.Ruling is { } cup)
+            heading=ArchiveKind(cup.Return?.Kind() ?? CupRuling.Issued);
         BoldLabel(_programmeDesk,heading,18,Burgundy).Name="programme-title";
         var column=fresh ? offers.First(o=>o.Reply==StandReply.Invite).Column : debate?.Column;
         if (column!=null)
@@ -142,6 +188,7 @@ public partial class MainScene
                 RoomLink(buttons,BiographyText("Matchday","День матча"),()=>OpenMatchday(game)).Name="programme-fixture";
             RoomLink(buttons,BiographyText("Minutes","Протокол"),()=>OpenArchiveRecord(item.Record)).Name="programme-paper";
         }
+        if (debate?.Ruling!=null && !fresh) CupDossier(owner,debate);
         if (debate!=null && _world.StandBreaks.LastOrDefault(b=>b.Group==owner &&
             b.CupResult==debate.Latest().Record) is { } duty)
             DutyCard(_programmeDesk,duty,"duty");

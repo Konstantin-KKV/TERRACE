@@ -345,7 +345,8 @@ public sealed partial class CampaignSimulator
         for (var days = leadDays; days <= CommunityEventCatalog.MaximumPlanningDays; days++)
         {
             var date = _world.CurrentDate.AddDays(days);
-            if (CommunityCalendarReason(group, kind, date, leadDays) is null) return date;
+            if (_world.DueAsVisitor(group.Id,date)==null &&
+                CommunityCalendarReason(group, kind, date, leadDays) is null) return date;
         }
 
         return null;

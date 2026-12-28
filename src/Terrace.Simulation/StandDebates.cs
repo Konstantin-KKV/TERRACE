@@ -95,7 +95,7 @@ public sealed partial class CampaignSimulator
         var previous=_world.ProgrammeBetween(owner,other);
         if (previous?.Latest().Due==null)
         {
-            if (previous?.Latest().On.Year==day.Year || _world.IsDissolved(other) ||
+            if (previous?.Ruling is {Return:null} || previous?.Latest().On.Year==day.Year || _world.IsDissolved(other) ||
                 Spokespeople(owner,other).Length!=2) return [];
             var source=_world.History.LastOrDefault(h=>day.DayNumber-h.Date.DayNumber is >=0 and <14 &&
                 (previous==null || h.Date>previous.Latest().On) && StandDebate.MeetingProof(_world,h,owner,other));
@@ -129,7 +129,7 @@ public sealed partial class CampaignSimulator
                 }
                 var group=GetOrganization(owner);
                 var tournament=CommunityEventCatalog.Find(CommunityEventKind.Tournament);
-                if (DebateDelegates(owner).Length==2 && group.Cash>=tournament.Cost)
+                if (DebateDelegates(owner).Length==2 && group.Cash>=tournament.Cost && _world.CupHold(other)==null)
                     for (int wait=tournament.LeadDays;wait<=CommunityEventCatalog.MaximumPlanningDays;wait++)
                     {
                         var on=day.AddDays(wait);
@@ -201,12 +201,55 @@ public sealed partial class CampaignSimulator
             session.EventDate,false,session.Id)).ToArray();
     }
 
+    private void CheckCupOverlap(StandDebate d)
+    {
+        if (DateOnly.MaxValue.DayNumber-_world.CurrentDate.DayNumber<28 ||
+            CupRuling.Clash(_world,d) is not { } conflict) return;
+        var hold=new CupRuling(_world.CurrentDate,conflict.Id,default);
+        var note=AddRestrictedHistory(CupRuling.Issued,hold.Caption(),[d.Owner,d.Other],CupRuling.Sources(d,conflict.Id));
+        _world.StandDebates[_world.StandDebates.IndexOf(d)]=d with {Ruling=hold with {Notice=note.Id}};
+    }
+
+    public CupEvidence? CupReview(OrganizationId guest, EventId notice)
+    {
+        if (!IsPlayerControlled(guest) || _world.CupHold(guest) is not {Ruling:{ } hold} d ||
+            hold.Notice!=notice || _world.CurrentDate<hold.ReviewOn() || _world.IsDissolved(guest) ||
+            _world.IsDissolved(d.Owner) || !CanSharePage(d) || OpenDispute(d.Owner)!=null ||
+            LeadershipQuestionPending(d.Owner) ||
+            _world.OrganizationRelationships.Any(r=>r.From==d.Owner && r.To==guest && r.Trust<0)) return null;
+        var meeting=_world.History.FindLast(h=>h.Date>hold.On && StandDebate.MeetingProof(_world,h,guest,d.Owner));
+        if (meeting==null) return null;
+        var shift=_world.CommunityEvents.FindLast(e=>hold.Service(d,e,meeting.Date));
+        return shift==null ? null : new(meeting.Id,shift.Id);
+    }
+
+    public CupReturn RequestCupReview(OrganizationId guest,EventId notice,CupEvidence proof)
+    {
+        if (proof==null || CupReview(guest,notice)!=proof)
+            throw new InvalidOperationException("Recheck the cup notice, meeting and completed shift.");
+        var file=_world.CupHold(guest)!;
+        var decision=FinishCupHold(file,proof);
+        // Restore only the host's one lost point of confidence in the guest.
+        ShiftOrganizationRelationship(GetOrganization(file.Owner),GetOrganization(guest),0,0,1,decision.Record);
+        return decision;
+    }
+
+    private CupReturn FinishCupHold(StandDebate d,CupEvidence? evidence)
+    {
+        var result=new CupReturn(_world.CurrentDate,default,evidence);
+        var paper=AddRestrictedHistory(result.Kind(),result.Caption(),[d.Other,d.Owner],result.Sources(d));
+        result=result with {Record=paper.Id};
+        _world.StandDebates[_world.StandDebates.IndexOf(d)]=d with {Ruling=d.Ruling! with {Return=result}};
+        return result;
+    }
+
     private void SettleStandDebates(DateOnly day)
     {
         if (_world.StandDebates.Count==0) return;
         for (int i=0;i<_world.StandDebates.Count;i++)
         {
             var file=_world.StandDebates[i];
+            if (file.Ruling is {Return:null} hold && day==hold.Ends()) FinishCupHold(file,null);
             var prior=file.Latest();
             if (prior.Due!=day) continue;
             StandReply result;
@@ -227,6 +270,7 @@ public sealed partial class CampaignSimulator
             else result=StandReply.Expired;
             var finished=AddDebateEntry(file,new(result,day,default,present,null,prior.Match,prior.Cup));
             if (result==StandReply.Played) CheckStandDuty(finished);
+            if (result==StandReply.ShortSide) CheckCupOverlap(finished);
         }
     }
 }
