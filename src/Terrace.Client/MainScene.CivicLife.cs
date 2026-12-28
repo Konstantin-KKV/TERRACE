@@ -105,6 +105,14 @@ public partial class MainScene
             BuildCoastPaper(_world.CoastAgreements.First(a => a.Issued == paper.On));
             return;
         }
+        var observer=GetSelectedOrganization().Id;
+        var period=_simulator.ReadCivicPeriod(observer,paper.Record);
+        if(period?.PreviousCabinet is {} former)
+            RoomLink(index,BiographyText("← Previous cabinet","← Прошлый состав"),
+                ()=>SeeCivicPaper(former),false).Name="civic-previous-cabinet";
+        if(period?.NextCabinet is {} next)
+            RoomLink(index,BiographyText("Next cabinet →","Следующий состав →"),
+                ()=>SeeCivicPaper(next),false).Name="civic-next-cabinet";
         var spread = Columns(_civicDesk,10);
         var print = WorldPhotograph(spread,"civic-front","world_station_hall",.86f,432,
             BiographyText("FICTIONAL WORLD CHRONICLE","ХРОНИКА ВЫМЫШЛЕННОГО МИРА") + "   /   " + MatchDate(paper.On),
@@ -134,8 +142,14 @@ public partial class MainScene
         {
             string note = hearing.Decision is { } ruling ? RulingText(policy,ruling) :
                 BiographyText("The association will decide on ","Ассоциация примет решение ") + MatchDate(hearing.DecisionOn);
-            OverviewLabel(desk,note,18,Burgundy).Name = "civic-response";
-            SeasonLink(desk,BiographyText("Club access · ","Правила клуба · ") + MatchDate(hearing.OpenedOn),
+            OverviewLabel(desk,BiographyText("Association follow-up · ","Рассмотрение ассоциацией · ")+note,18,Burgundy).Name = "civic-response";
+            var files=new HFlowContainer();
+            desk.AddChild(files);
+            var source=hearing.Decision?.Record ?? hearing.Record;
+            var day=hearing.Decision?.AdoptedOn ?? hearing.OpenedOn;
+            SeasonLink(files,BiographyText("Source · ","Документ · ")+MatchDate(day),
+                "civic-hearing-record",()=>OpenArchiveRecord(source));
+            SeasonLink(files,BiographyText("Current club rules","Правила клуба сейчас"),
                 "civic-access",() => OpenWorldPage(2));
         }
         else
@@ -159,14 +173,48 @@ public partial class MainScene
         var context = new System.Collections.Generic.List<string>();
         if (evidence.DisruptedDays > 0) context.Add(BiographyText($"transport disruption · {evidence.DisruptedDays} days",
             $"перебои с транспортом · {evidence.DisruptedDays} дн."));
-        if (evidence.Culture > 0) context.Add(BiographyText("local cultural activity","местная культурная жизнь"));
-        if (evidence.Meetings > 0) context.Add(BiographyText("community events","общественные встречи"));
-        if (evidence.Understaffed > 0) context.Add(BiographyText("volunteer shortfalls","нехватка добровольцев"));
-        if (evidence.Unserved > 0) context.Add(BiographyText("unmet demand at matches","не все желающие попали на матчи"));
+        if (evidence.Culture > 0) context.Add(BiographyText("cultural events and issues · ","культурные встречи и выпуски · ")+evidence.Culture);
+        if (evidence.Meetings > 0) context.Add(BiographyText("meetings held · ","встречи · ")+evidence.Meetings);
+        if (evidence.Understaffed > 0) context.Add(BiographyText("short of volunteers · ","не хватило добровольцев · ")+evidence.Understaffed);
+        if (evidence.Admissions > 0) context.Add(BiographyText("admissions · ","прошли на стадион · ")+evidence.Admissions);
+        if (evidence.Unserved > 0) context.Add(BiographyText("unserved · ","остались за воротами · ")+evidence.Unserved);
         var summary = prior == null ? BiographyText("Starting conditions for this campaign.","Начальные условия кампании.") :
             context.Count > 0 ? BiographyText("Since the previous edition · ","После прошлого выпуска · ") + string.Join(", ",context) :
             BiographyText("No new local pressure recorded this year.","Новых местных потрясений в этом году не зафиксировано.");
         OverviewLabel(desk,summary,17,MutedInk).Name = "civic-factors";
+        if(period!=null) CivicSources(desk,period);
         SeasonLink(desk,BiographyText("Read in the archive","Открыть в архиве"),"civic-record",() => OpenArchiveRecord(paper.Record));
+    }
+
+    private void CivicSources(VBoxContainer desk,Terrace.Simulation.CivicPeriod period)
+    {
+        string T(string en,string ru)=>BiographyText(en,ru);
+        var links=new HFlowContainer();
+        desk.AddChild(links);
+        void Receipt(EventId source,DateOnly date,string caption,string key)
+        {
+            if(_simulator.HistoryTextFor(source,period.Observer)==null) return;
+            SeasonLink(links,caption+" · "+MatchDate(date),key,()=>OpenArchiveRecord(source));
+        }
+        if(period.Meeting?.Outcome is {} room)
+            Receipt(room.HistoryId,room.Date,T("Our meeting","Наша встреча"),"civic-our-room");
+        if(period.Issue is {} issue)
+            Receipt(issue.HistoryId,issue.PublishedOn,T("Our issue","Наш выпуск"),"civic-our-issue");
+        if(period.Match?.Outcome is {} plan)
+            Receipt(plan.HistoryId,plan.ResolvedOn,T("Our attendance","Наша явка"),"civic-our-gate");
+        links.Visible=links.GetChildCount()>0;
+        if(period.Offer is not {} draft) return;
+        var day=MatchDate(draft.Preview.Date);
+        var cost=Money(draft.Preview.Cost);
+        var source=draft.Funding.FundId==null ? T("group cash","касса") : T("community fund","целевой фонд");
+        OverviewLabel(desk,T(
+            "The October edition counts evenings held by September 30. A booking alone has no effect on the survey.",
+            "В октябрьский выпуск попадут встречи, прошедшие до конца сентября. Сама оплата на опрос не влияет."),17,Ink);
+        SeasonLink(desk,T("Book a story evening · ","Назначить вечер историй · ")+day+"   /   "+cost+" · "+source,
+            "civic-book-evening",()=>RunCultureAction(()=>
+            {
+                _simulator.BookCivicEvening(period);
+                return T("Evening booked · ","Вечер назначен · ")+day;
+            }));
     }
 }
