@@ -28,10 +28,15 @@ public sealed record SportingMemory(int Sequence,DateOnly Day,SportingFigure Fig
     public const string Evidence = "PrivateSportingMemory";
     public const int Limit = 96;
 
-    public bool CanFollow(SportingMemory? prior,CourtSession source)
+    public bool CanFollow(SportingMemory? prior,CourtSession source) =>
+        source.Record == Source && source.Day <= Day && SportingFigure.Played(source).Contains(Figure) && ValidEdit(prior);
+
+    public bool CanFollowPlayer(SportingMemory? prior,KitReport proof) =>
+        proof.Record == Source && proof.On <= Day && proof.Player.Figure() == Figure && ValidEdit(prior);
+
+    private bool ValidEdit(SportingMemory? prior)
     {
-        if (source.Record != Source || source.Day > Day || !SportingFigure.Played(source).Contains(Figure) ||
-            Note == null || Note.Length > Limit || Note.Trim() != Note ||
+        if (Note == null || Note.Length > Limit || Note.Trim() != Note ||
             Note.Any(c => char.IsControl(c) || char.GetUnicodeCategory(c) is System.Globalization.UnicodeCategory.Format
                 or System.Globalization.UnicodeCategory.LineSeparator or System.Globalization.UnicodeCategory.ParagraphSeparator
                 or System.Globalization.UnicodeCategory.Surrogate)) return false;

@@ -1176,6 +1176,20 @@ public partial class MainScene
         ticket.AddChild(decision);
 
         NationalCard(decision,career,match,false);
+        var watched = career.WatchList(_world,match,_world.CurrentDate).ToList();
+        if (watched.Count > 0)
+        {
+            var title = string.Join("   ·   ",watched.Take(2).Select(PlayerLabel));
+            if (watched.Count > 2) title += $"   +{watched.Count - 2}";
+            SeasonLink(decision,BiographyText("Following · team not confirmed","В избранном · состав пока неизвестен")
+                + "   /   " + title,"fixture-player-interest",() =>
+            {
+                SelectCourtPage(false);
+                _sportBook = watched[0].Figure();
+                ReadPaper(_journalDesk,"sport");
+                FocusCareer("sport-book-people");
+            });
+        }
         if (venue == MatchdayVenue.Away) GuestPlaces(decision, match);
         var trip = career.Trips.SingleOrDefault(item => item.FixtureId == match.Id);
         var balance = _simulator.PersonalHoursBalance(match.Date);

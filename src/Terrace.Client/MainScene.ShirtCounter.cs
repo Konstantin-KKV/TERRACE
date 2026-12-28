@@ -166,6 +166,13 @@ public partial class MainScene
         if (item.Kit is { } kit)
         {
             SeasonLink(file,KitHeadline(kit),"kit-record",() => OpenLifeSource(kit.Record));
+            SeasonLink(file,PlayerLabel(kit.Player),"kit-player",() =>
+            {
+                SelectCourtPage(false);
+                _sportBook = kit.Player.Figure();
+                ReadPaper(_journalDesk,"sport");
+                FocusCareer("sport-book-people");
+            });
         }
         else if (item.Trace?.Document?.Source == ShirtSource.EquipmentIssue && item.Transfer == null)
         {

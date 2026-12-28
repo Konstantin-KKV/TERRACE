@@ -3,12 +3,25 @@ using System.Linq;
 using System.Collections.Generic;
 using Godot;
 using Terrace.Core;
+using Terrace.Simulation;
 
 public partial class MainScene
 {
     private SportingFigure? _sportBook;
 
-    private string FigureName(SportingFigure figure) => figure.Badge is { } badge ?
+    private string PlayerLabel(SquadPlayer player)
+    {
+        var draw = System.Buffers.Binary.BinaryPrimitives.ReadUInt32LittleEndian(player.Id.ToByteArray());
+        var club = _world.Clubs[player.Club];
+        var name = PilotWorldGeography.IsDomesticPilotClub(player.Club)
+            ? SupporterIntake.NameFor(draw,new HashSet<string>())
+            : club.Name + " · " + player.Id.ToString("N")[..4].ToUpperInvariant();
+        return $"№{player.Number}   /   {name}";
+    }
+
+    private string FigureName(SportingFigure figure) =>
+        figure.Badge == SquadPlayer.Register ? PlayerLabel(_world.Career.KitReports.First(r => r.Player.Id == figure.Id).Player) :
+        figure.Badge is { } badge ?
         BiographyText("Coach ","Тренер ")+badge+" · "+_world.Venues[new VenueId(figure.Id)].Name :
         CharacterName(new CharacterId(figure.Id));
 
@@ -18,6 +31,16 @@ public partial class MainScene
 
     private void SportingMemoryDetail(Container note,Container links,SportingMemory memory)
     {
+        if (memory.Figure.Badge == SquadPlayer.Register)
+        {
+            var report = _world.Career.KitReports.Single(r => r.Record == memory.Source);
+            BoldLabel(note,SportingEntry(memory),20,Burgundy);
+            OverviewLabel(note,KitHeadline(report),18,Ink);
+            if (memory.Note.Length != 0) OverviewLabel(note,memory.Note,19,Ink).Name = "sport-private-copy";
+            SeasonLink(links,BiographyText("Club register","Клубная ведомость"),"sport-memory-result",
+                () => OpenLifeSource(memory.Source));
+            return;
+        }
         var proof = _world.Career.Sport.Single(s => s.Record == memory.Source);
         BoldLabel(note,SportingEntry(memory),20,Burgundy);
         OverviewLabel(note,LongDate(proof.Day)+"   /   "+CourtHeading(proof,memory.Source),18,Ink);
@@ -28,6 +51,15 @@ public partial class MainScene
 
     private void AnnualSportingFigures(Container page,DateOnly through)
     {
+        foreach (var player in _world.Career.FollowedPlayers(through))
+        {
+            int games = _world.Fixtures.Count(g => g.Date.Year == through.Year && g.Date <= through &&
+                player.Appeared(_world.RandomSeed,g));
+            if (games == 0) continue;
+            var caption = PlayerLabel(player) + BiographyText($"   /   {games} appearances",$"   /   Матчей на поле {games}");
+            var receipt = _world.Career.FavouritesOn(through).First(m => m.Figure == player.Figure()).Source;
+            SeasonLink(page,caption,"sport-player-"+player.Id.ToString("N"),() => OpenLifeSource(receipt));
+        }
         var meetings = _world.Career.FavouriteSeason(through).ToList();
         if (meetings.Count==0) return;
         var line = Columns(page,10);
@@ -52,8 +84,11 @@ public partial class MainScene
     {
         string T(string en,string ru) => BiographyText(en,ru);
         var marked = career.FavouritesOn(_world.CurrentDate).ToDictionary(m => m.Figure);
-        var pool = career.Sport.AsEnumerable().Reverse().SelectMany(source =>
-            SportingFigure.Played(source).Select(figure => (figure,source))).GroupBy(row => row.figure)
+        var pool = (career.Sport ?? []).AsEnumerable().Reverse().SelectMany(source =>
+            SportingFigure.Played(source).Select(figure => (figure,source,kit:(KitReport)null)))
+            .Concat((career.KitReports ?? []).AsEnumerable().Reverse().Select(kit =>
+                (figure:kit.Player.Figure(),source:(CourtSession)null,kit)))
+            .GroupBy(row => row.figure)
             .OrderByDescending(group => marked.ContainsKey(group.Key)).ThenBy(group => group.Key.Badge!=null).ToArray();
         var rows = Columns(page,10);
         var directory = DocumentSurface(rows,"membership_card",Sheet,1,16,12);
@@ -66,7 +101,7 @@ public partial class MainScene
             "В расписании появятся отметки, а в ежегоднике — общие результаты с этими людьми."),18,Ink);
         Rule(directory,RuleInk,1);
         var people = new OptionButton { Name = "sport-book-people", FitToLongestItem = false, ClipText = true,
-            AccessibilityName = T("Teammates and coaches","Партнёры по команде и тренеры") };
+            AccessibilityName = T("Players and coaches","Игроки и тренеры") };
         directory.AddChild(people);
         foreach (var group in pool)
         {
@@ -82,13 +117,25 @@ public partial class MainScene
             ClearChildren(timeline);
             ClearChildren(detail);
             var figure = pool[n].Key;
-            var sessions = pool[n].Select(row => row.source).ToArray();
+            var sessions = pool[n].ToArray();
             var active = marked.GetValueOrDefault(figure);
             var memories = career.SportingMemories?.Where(m => m.Figure == figure).Reverse().ToArray() ?? [];
             var changes = memories.Select(m => (m,receipt:m.Entry(career))).ToArray();
-            var earliest = sessions[^1].Day;
-            PrintLine(timeline,T("First met on court","Впервые на площадке"),MatchDate(earliest));
-            PrintLine(timeline,figure.Badge == null ? T("Played together","Игр вместе") : T("Classes","Занятий"),sessions.Length.ToString());
+            if (sessions[0].kit is { } file)
+            {
+                var player = file.Player;
+                PrintLine(timeline,_world.Clubs[player.Club].Name,$"{player.From}–{player.From+3}");
+                int played = _world.Fixtures.Count(g => g.Date <= _world.CurrentDate && player.Appeared(_world.RandomSeed,g));
+                PrintLine(timeline,T("Recorded appearances","Выходы на поле"),played.ToString());
+                OverviewLabel(timeline,T("Simulated club register. Your note is private.",
+                    "Игровой реестр клуба. Запись видна только вам."),17,MutedInk);
+            }
+            else
+            {
+                var earliest = sessions[^1].source.Day;
+                PrintLine(timeline,T("First met on court","Впервые на площадке"),MatchDate(earliest));
+                PrintLine(timeline,figure.Badge == null ? T("Played together","Игр вместе") : T("Classes","Занятий"),sessions.Length.ToString());
+            }
             if (changes.Length != 0)
             {
                 Rule(timeline,RuleInk,1);
@@ -112,21 +159,36 @@ public partial class MainScene
                 AccessibilityName=T("Choose a shared result","Выбрать общий результат") };
             detail.AddChild(source);
             foreach (var session in sessions)
-                source.AddItem(LongDate(session.Day)+"   /   "+CourtHeading(session,session.Record.Value));
-            source.Select(Math.Max(0,Array.FindIndex(sessions,s => s.Record == active?.Source)));
+                source.AddItem(session.kit is { } reply ? LongDate(reply.On)+"   /   "+KitHeadline(reply)
+                    : LongDate(session.source.Day)+"   /   "+CourtHeading(session.source,session.source.Record.Value));
+            source.Select(Math.Max(0,Array.FindIndex(sessions,s => (s.kit?.Record ?? s.source.Record.Value) == active?.Source)));
             var proof = ColumnBody(detail);
             void Show(int i)
             {
                 ClearChildren(proof);
-                var current = sessions[i];
-                var receipt = current.Record.Value;
-                MemberPrint(proof,"sport-book-photo",StandSectionProof.GroundPhoto(StandSectionProof.ForFixture(current.Venue.Value)),
-                    _world.Venues[current.Venue].Name,FigureName(figure),118,28);
-                var line = current.Round is { } cup
-                    ? CourtHeading(current,receipt)+"   /   "+CupSideName(cup.Ours.Away)+
-                        (cup.Place>0 ? T($"   ·   Place {cup.Place}/4",$"   ·   Место {cup.Place}/4") : "")
-                    : CourtTitle(current.Slot().Class)+"   /   "+T($"Grade {current.Slot().Instructor.Grade}",
-                        $"Уровень {current.Slot().Instructor.Grade}");
+                var current = sessions[i].source;
+                var kit = sessions[i].kit;
+                var receipt = kit?.Record ?? current.Record.Value;
+                string line;
+                if (kit != null)
+                {
+                    var game = _world.Fixtures.Single(g => g.Id == kit.Fixture);
+                    MemberPrint(proof,"sport-book-photo",StandSectionProof.GroundPhoto(StandSectionProof.ForFixture(_world.GroundIdOf(game)?.Value)),
+                        LongDate(game.Date)+"   /   "+_world.Clubs[kit.Player.Club].Name,FigureName(figure),118,28);
+                    OverviewLabel(proof,KitConclusion(kit),18,Ink);
+                    line = FixtureLabel(game)+"   /   "+T(kit.Played ? "Played" : "Did not play",
+                        kit.Played ? "Игра в составе" : "Не выходил на поле");
+                }
+                else
+                {
+                    MemberPrint(proof,"sport-book-photo",StandSectionProof.GroundPhoto(StandSectionProof.ForFixture(current.Venue.Value)),
+                        _world.Venues[current.Venue].Name,FigureName(figure),118,28);
+                    line = current.Round is { } cup
+                        ? CourtHeading(current,receipt)+"   /   "+CupSideName(cup.Ours.Away)+
+                            (cup.Place>0 ? T($"   ·   Place {cup.Place}/4",$"   ·   Место {cup.Place}/4") : "")
+                        : CourtTitle(current.Slot().Class)+"   /   "+T($"Grade {current.Slot().Instructor.Grade}",
+                            $"Уровень {current.Slot().Instructor.Grade}");
+                }
                 SeasonLink(proof,line,"sport-book-result",() => OpenLifeSource(receipt))
                     .SetMeta("source",receipt.Value.ToString());
                 var note = new LineEdit { Name = "sport-memory", Text = active?.Note ?? "", MaxLength = SportingMemory.Limit,
@@ -145,8 +207,11 @@ public partial class MainScene
                 }
                 var save = SeasonLink(proof,active == null ? T("Add to favourites","В избранное")
                     : T("Save this memory","Сохранить воспоминание"),"sport-memory-save",() => Save(true));
-                void Changed(string text) => save.Disabled = !new SportingMemory(0,_world.CurrentDate,figure,receipt,text.Trim(),true)
-                    .CanFollow(active,current);
+                void Changed(string text)
+                {
+                    var edit = new SportingMemory(0,_world.CurrentDate,figure,receipt,text.Trim(),true);
+                    save.Disabled = !(kit != null ? edit.CanFollowPlayer(active,kit) : edit.CanFollow(active,current));
+                }
                 note.TextChanged += Changed;
                 Changed(note.Text);
                 if (active != null)

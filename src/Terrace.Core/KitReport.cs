@@ -65,4 +65,17 @@ public sealed partial record PersonalCareer
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public List<KitReport>? KitReports { get; set; }
     public KitReport? KitProof(Guid serial) => KitReports?.Find(r => r.Serial == serial);
+
+    public IEnumerable<SquadPlayer> FollowedPlayers(DateOnly through)
+    {
+        if (KitReports == null) yield break;
+        var marked = FavouritesOn(through).Where(m => m.Figure.Badge == SquadPlayer.Register).Select(m => m.Figure.Id).ToHashSet();
+        foreach (var report in KitReports)
+            if (report.On <= through && marked.Remove(report.Player.Id)) yield return report.Player;
+    }
+
+    // Before kickoff the shirt number is known. A place in the team is not.
+    public IEnumerable<SquadPlayer> WatchList(WorldState world, Fixture fixture, DateOnly through) =>
+        FollowedPlayers(through).Where(p => (p.Club == fixture.HomeClubId || p.Club == fixture.AwayClubId) &&
+            SquadPlayer.For(world.RandomSeed,p.Club,p.Number,fixture.Date) == p);
 }

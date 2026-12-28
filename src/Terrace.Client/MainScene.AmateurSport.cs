@@ -103,7 +103,7 @@ public partial class MainScene
         {
             _sportBook = null;
             _sectionsOpen=false;
-            if (career.Sport?.Any(s => SportingFigure.Played(s).Any()) == true)
+            if (career.KitReports?.Count > 0 || career.Sport?.Any(s => SportingFigure.Played(s).Any()) == true)
             {
                 SportingBook(page,career,selected);
                 return;
@@ -130,8 +130,8 @@ public partial class MainScene
                 FocusCareer("meet-return");
             });
         }
-        if (career.Sport?.Any(s => SportingFigure.Played(s).Any()) == true)
-            SeasonLink(dates,BiographyText($"Teammates and coaches · {followed.Count} favourites",
+        if (career.KitReports?.Count > 0 || career.Sport?.Any(s => SportingFigure.Played(s).Any()) == true)
+            SeasonLink(dates,BiographyText($"Players and coaches · {followed.Count} favourites",
                 $"Игроки и тренеры · в избранном {followed.Count}"),"sport-book",() =>
             {
                 _sportBook = default(SportingFigure);
