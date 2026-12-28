@@ -91,6 +91,84 @@ public partial class MainScene
         return result;
     }
 
+    private void InterviewDocket(VBoxContainer register, Organization group)
+    {
+        if (!_simulator.IsPlayerControlled(group.Id)) return;
+        var nights = _world.CommunityEvents.Where(e=>e.OrganizationId==group.Id &&
+                e.Kind==CommunityEventKind.Culture && e.Team?.Jobs.Length==2 &&
+                (e.Team.Recording!=null || e.Outcome==null && _simulator.PreviewRecording(e.Id,false)!=null))
+            .OrderBy(e=>e.Outcome!=null).ThenBy(e=>e.Outcome==null?e.EventDate.DayNumber:-e.EventDate.DayNumber).ToArray();
+        if (nights.Length==0) return;
+        string T(string en,string ru)=>BiographyText(en,ru);
+        var heading=Columns(register,10);
+        var title=BoldLabel(heading,T("INTERVIEW REQUESTS","ЗАЯВКИ НА ИНТЕРВЬЮ"),18,Burgundy);
+        title.SizeFlagsHorizontal=SizeFlags.ExpandFill;
+        var selector=new OptionButton{Name="interview-register",AccessibilityName=title.Text};
+        heading.AddChild(selector);
+        foreach (var e in nights)
+            selector.AddItem(MatchDate(e.EventDate)+(e.Team.Recording==null?T(" · open"," · открыто"):""));
+        var body=new VBoxContainer{Name="interview-file"};
+        register.AddChild(body);
+        Rule(register,Burgundy,2);
+        void Draw(int n)
+        {
+            ClearChildren(body);
+            var night=nights[n];
+            if (_simulator.InterviewFor(group.Id,night.Id) is not {} item) return;
+            var vote=item.Terms;
+            var roster=string.Join(", ",night.Team.Jobs.Select(job=>CharacterName(job.Worker)));
+            var author=CharacterName(vote.Chair);
+            body.SetMeta("stage",item.Stage.ToString());
+            body.SetMeta("meeting",night.Id.Value.ToString());
+            var dates=MatchDate(item.Opens)+" – "+MatchDate(item.Deadline);
+            OverviewLabel(body,T($"Proposed by {author}   /   Voting window   ",$"Заявка от {author}   /   Срок голосования   ")+dates,
+                18,Ink).Name="interview-terms";
+            OverviewLabel(body,RecordingStatement(vote),17,MutedInk);
+            OverviewLabel(body,T("Assigned to   ","Исполнители   ")+roster,17,Ink);
+            if(item.Stage==InterviewStage.Open)
+            {
+                var two=_simulator.PreviewRecording(night.Id,true);
+                var rates=T("One interview   ","Одно интервью   ")+Money(vote.Cost())+
+                    (two==null?"":T("     /     Two   ","     /     Два   ")+Money(two.Motion.Cost()));
+                BoldLabel(body,rates,18,Burgundy);
+                RoomLink(body,T("Review the terms and vote","К условиям и голосованию"),()=>
+                {
+                    ShowWorkspace(Workspace.Culture);
+                    ReadPaper(_workshopBook,"programme");
+                    _communityEventSelection=night.Id;
+                    RefreshCommunitySections();
+                    _communityArchive.EnsureCurrentIsVisible();
+                    if(_eventCrew.FindChild("recording-call-1",true,false) is Button action)
+                        FocusIntakeTarget(action);
+                }).Name="interview-vote";
+                return;
+            }
+            var verdict=RecordingVerdict(vote);
+            if(vote.Payment==null) verdict+=T(" · requested "," · запрашивали ")+Money(vote.Cost());
+            BoldLabel(body,MatchDate(vote.On)+T($"   ·   For {vote.Yes()}/{vote.Present()}   ·   ",
+                $"   ·   За {vote.Yes()} из {vote.Present()}   ·   ")+verdict,18,Burgundy).Name="interview-verdict";
+            var status=item.Stage switch
+            {
+                InterviewStage.AwaitingCrew=>T($"Due on {MatchDate(night.EventDate)} · interviews ordered {vote.Stories()}",
+                    $"К {MatchDate(night.EventDate)} · заказано интервью {vote.Stories()}"),
+                InterviewStage.Delivered=>T($"Recorded {item.Recorded}/{vote.Stories()}",$"Записано {item.Recorded}/{vote.Stories()}"),
+                InterviewStage.Missed=>T($"Recorded 0/{vote.Stories()} · supplies spent, no refund",
+                    $"Записано 0/{vote.Stories()} · материалы оплачены без возврата"),
+                _=>T("No order placed","Заказ не оформлен")
+            };
+            OverviewLabel(body,status,18,Ink).Name="interview-status";
+            var links=new HFlowContainer();
+            body.AddChild(links);
+            RoomLink(links,T("Minutes","Протокол"),()=>OpenArchiveRecord(item.Minutes.Value)).Name="interview-minutes";
+            if(vote.Payment is {} charge)
+                RoomLink(links,T("Receipt","Чек"),()=>{OpenAccounts("receipts");FocusPayment(charge);}).Name="interview-receipt";
+            if(item.Delivery is {} report)
+                RoomLink(links,T("Delivery","Исполнение"),()=>OpenArchiveRecord(report)).Name="interview-delivery";
+        }
+        selector.ItemSelected+=index=>Draw((int)index);
+        Draw(0);
+    }
+
     private void CouncilMinuteBook(VBoxContainer page)
     {
         var row = Columns(page, 12);
@@ -108,7 +186,7 @@ public partial class MainScene
             var records = _world.PolicyDisputes.Where(q => q.OrganizationId == group.Id &&
                 _simulator.HistoryTextFor(q.SettledHistoryId ?? q.RaisedHistoryId, group.Id) is not null)
                 .OrderByDescending(q => q.SettledOn ?? q.RaisedOn).ThenByDescending(q => q.IsOpen).ToArray();
-            BoldLabel(index, BiographyText("REGISTER OF MOTIONS", "РЕЕСТР ВОПРОСОВ"), 18, Burgundy);
+            BoldLabel(index, BiographyText("POLICY MOTIONS", "ПРАВИЛА ГРУППЫ"), 18, Burgundy);
             Rule(index, Burgundy, 2);
             var open = records.Count(q => q.IsOpen);
             int lapsed = records.Count(q => q.Status == PolicyDisputeStatus.Lapsed);
@@ -140,10 +218,11 @@ public partial class MainScene
                 (_policyButtons.GetChildren().OfType<Button>().FirstOrDefault() ?? _assemblyRollLink).GrabFocus();
                 _campaignScroll.ScrollVertical = 0;
             }).Name = "minutes-to-agenda";
+            InterviewDocket(register,group);
             var governance = _simulator.ViewGovernance(group.Id);
             if (records.Length == 0)
             {
-                EditorialLabel(register, BiographyText("No motions on file", "Вопросов в реестре пока нет"), 29, Ink);
+                EditorialLabel(register, BiographyText("No policy motions on file", "Вопросов о правилах пока нет"), 29, Ink);
                 OverviewLabel(register, BiographyText("Propose a motion at the meeting. Its date, filed ballots and decision will appear here.",
                     "Внесите вопрос на собрании. В реестре появятся дата внесения, протоколы голосования и решение."), 19, MutedInk);
                 var available = governance.Policies.Where(m => m.UnavailableReason is null).ToList();

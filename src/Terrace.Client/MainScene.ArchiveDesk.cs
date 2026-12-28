@@ -382,6 +382,14 @@ public partial class MainScene
 
     private ReceiptPaper PaymentPaper(OrganizationId owner, Guid transaction)
     {
+        if (_world.CommunityEvents.Find(e=>e.OrganizationId==owner && e.Team?.Recording?.Payment==transaction) is {} night &&
+            _simulator.InterviewFor(owner,night.Id) is {} docket)
+        {
+            var ballot=docket.Terms;
+            return new ReceiptPaper("interviews",LedgerCategoryText(RecordingMotion.Order),
+                CharacterName(ballot.Chair)+" · "+MatchDate(night.EventDate)+"\n"+RecordingStatement(ballot)+"\n"+
+                RecordingReceipt(night,docket.Delivery!=null));
+        }
         if (UnionPayment(owner, transaction) is { } union)
             return new ReceiptPaper("entry", LedgerCategoryText(AssociationUnion.Category),
                 MatchDate(union.Terms.Day) + " · " + ArchiveKind(AssociationUnion.Accepted) + "\n" + UnionReport(union));

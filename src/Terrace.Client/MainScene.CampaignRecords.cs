@@ -731,6 +731,9 @@ public partial class MainScene
     /// </summary>
     private EventId? LedgerRecordOf(FinancialTransaction entry, OrganizationId group, LedgerFundMove move)
     {
+        if (entry.Category==RecordingMotion.Order && _world.CommunityEvents.Find(e=>
+            e.OrganizationId==group && e.Team?.Recording?.Payment==entry.Id) is {} night)
+            return _simulator.InterviewFor(group,night.Id)?.Minutes;
         if (entry.Category == AssociationUnion.Category && UnionPayment(group, entry.Id) is { } union &&
             union.Paper() is { } minutes && _simulator.HistoryTextFor(minutes.Id, group) != null)
             return minutes.Id;

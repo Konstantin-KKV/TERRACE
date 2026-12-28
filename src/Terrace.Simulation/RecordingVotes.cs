@@ -7,8 +7,45 @@ public sealed record RecordingOffer(CommunityEventId Evening,OrganizationId Owne
     public bool Affordable=>Cash>=Motion.Cost();
 }
 
+public enum InterviewStage { Open, NoQuorum, Declined, AwaitingCrew, Delivered, Missed }
+
+// An item becomes eligible when the second volunteer signs. The decision
+// stays as filed. Execution is read separately from the actual event roll.
+public sealed record InterviewBusiness(CommunityEvent Evening,RecordingMotion Terms,InterviewStage Stage,
+    EventId? Minutes,EventId? Delivery,int? Recorded)
+{
+    public DateOnly Opens => Evening.Team!.Jobs.Max(j=>j.Accepted);
+    public DateOnly Deadline => Evening.EventDate.AddDays(-1);
+}
+
 public sealed partial class CampaignSimulator
 {
+    public InterviewBusiness? InterviewFor(OrganizationId observer,CommunityEventId id)
+    {
+        if (_world.SelectedOrganizationId!=observer || _world.Career?.IsPersonalMode==true ||
+            _world.CommunityEvents.Find(e=>e.Id==id && e.OrganizationId==observer) is not
+                {Kind:CommunityEventKind.Culture,Team:{Jobs.Length:2} team} evening) return null;
+        if(team.Recording is not { } vote)
+            return PreviewRecording(id,false) is { } preview
+                ? new(evening,preview.Motion,InterviewStage.Open,null,null,null) : null;
+
+        var minutes=vote.Paper(evening,false).Id;
+        if(HistoryTextFor(minutes,observer)==null) return null;
+        var state=vote.Result() switch
+        {
+            RecordingResult.NoQuorum=>InterviewStage.NoQuorum,
+            RecordingResult.Declined=>InterviewStage.Declined,
+            _=>InterviewStage.AwaitingCrew
+        };
+        if(state!=InterviewStage.AwaitingCrew || evening.Outcome==null)
+            return new(evening,vote,state,minutes,null,null);
+        var report=vote.Paper(evening,true).Id;
+        if(HistoryTextFor(report,observer)==null) return null;
+        var count=evening.Outcome.Result==CommunityEventResult.Completed
+            ? vote.Delivered(team,evening.Outcome.Participants) : 0;
+        return new(evening,vote,count==vote.Stories()?InterviewStage.Delivered:InterviewStage.Missed,minutes,report,count);
+    }
+
     // Signatures are collected at the team briefing. An optional purchase never
     // replaces the original two assignments or authorizes a different project.
     public GroupReading[] ReadingChoices(RecordingOffer offer)
