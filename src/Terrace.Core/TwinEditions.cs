@@ -94,6 +94,8 @@ public sealed record TwinEdition(EditionDesk Home, EditionDesk Guest, DateOnly B
     public CoastReply? Reply {get;init;}
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public ColumnLetter? Column {get;init;}
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public EditorsReturn? Return {get;init;}
     [System.Text.Json.Serialization.JsonIgnore]
     public bool Announced => Origins!=null && Result==ReadingResult.Exchanged && Credit==PressCredit.Shared;
     public static bool Recent(DateOnly source,DateOnly invitation) =>
@@ -115,6 +117,12 @@ public sealed record TwinEdition(EditionDesk Home, EditionDesk Guest, DateOnly B
         List<Guid> refs=[Home.Group.Value,Guest.Group.Value,Home.Editor.Value,Guest.Editor.Value,
             home.Id.Value,guest.Id.Value];
         if(Previous is { } past) refs.Add(past.Value);
+        if(Return is {} proof)
+        {
+            refs.Add(proof.Earlier.Value);
+            if(proof.HomeRule is {} left) refs.Add(left.Value);
+            if(proof.GuestRule is {} right) refs.Add(right.Value);
+        }
         if(Reply is {} noteSource) refs.AddRange([noteSource.Missed.Value,noteSource.Terms.Value]);
         if(Column is { } local)
         {
@@ -143,6 +151,7 @@ public sealed record TwinEdition(EditionDesk Home, EditionDesk Guest, DateOnly B
                     $" · {(desk==Home ? "home" : "guest")} after appeal {view.Readers}, neutrality {view.Neutrality!=null}");
             }
         if(Reply!=null) text+=" · Earlier reading after a missed crossing";
+        if(Return!=null) text+=" · Returning editors · "+Return.Accord;
         if(outcome) text+=" · "+Result;
         return new HistoricalEvent(outcome ? Receipt!.Value : Agreement, outcome ? On : Booked,
             outcome ? Done : Opened,text,refs){RestrictedTo=[Home.Group,Guest.Group]};

@@ -1002,6 +1002,16 @@ public partial class MainScene
         return "\n"+title+readers+terms;
     }
 
+    private string ReturnCaption(EditorialAccord accord) => accord switch
+    {
+        EditorialAccord.Matching => BiographyText("Returning editors · both groups adopted the same rule on appeals.",
+            "Знакомые редакторы · группы приняли одно правило об обращениях."),
+        EditorialAccord.Different => BiographyText("Returning editors · different rules on appeals. Separate titles only.",
+            "Знакомые редакторы · правила об обращениях различаются. Только отдельные выпуски."),
+        _ => BiographyText("Returning editors · no common rule on appeals. Separate titles only.",
+            "Знакомые редакторы · общего решения об обращениях нет. Только отдельные выпуски.")
+    };
+
     private string EditionArchive(TwinEdition edition,bool finished)
     {
         string remark=TripOpinion(edition.Home)+TripOpinion(edition.Guest)+
@@ -1011,6 +1021,8 @@ public partial class MainScene
             var game=_world.Fixtures.Single(f=>f.Id==source.Fixture);
             remark+="\n"+MatchDate(game.Date)+" · "+SerrandiaScoreLine(game);
         }
+        if(edition.Return is {} call)
+            remark+="\n"+ReturnCaption(call.Accord);
         if(edition.Reply!=null)
             remark+=BiographyText("\nThe editors scheduled earlier readings after the missed trip.",
                 "\nПосле сорванного выезда редакторы назначили чтения раньше обычного.");
@@ -1310,12 +1322,23 @@ public partial class MainScene
             SeasonLink(left,T("Relationship history","История отношений"),"readings-contacts",()=>OpenRelationshipsFor(other));
         }
         LetterDecisions(right,owner.Id,other);
-        if(_simulator.EditionOffer(owner.Id,other) is { } offer)
+        if(_simulator.CorrespondentOffer(owner.Id,other) is { } offer)
         {
             EditorialLabel(right,MatchDate(offer.On)+"   /   "+Money(offer.HomeCost),24,Burgundy).Name="readings-price";
             OverviewLabel(right,offer.HomeName+"   ×   "+offer.GuestName+"\n"+
                 T("Each desk pays for its own evening. The named readers must attend.",
                     "Каждая группа оплачивает свой вечер. Оба редактора должны прийти."),17,Ink);
+            if(offer.Return is {} call && offer.Link.Reopen is {} regular)
+            {
+                var note=OverviewLabel(right,ReturnCaption(call.Accord)+"\n"+
+                    T($"Two deliveries together. Use this year's early invitation or wait until {MatchDate(regular)}.",
+                      $"Вместе передали два выпуска. Досрочное приглашение доступно раз в год. Можно подождать до {MatchDate(regular)}."),
+                    17,Burgundy);
+                note.Name="readings-return";
+                note.SetMeta("accord",(int)call.Accord);
+                SeasonLink(right,T("First of the two issues","Первый из двух выпусков"),
+                    "readings-pair-origin",()=>OpenArchiveRecord(call.Earlier));
+            }
             if(offer.Reply is {} reply && offer.Link.Reopen is {} usual)
             {
                 var old=MatchDate(usual);
@@ -1339,7 +1362,7 @@ public partial class MainScene
             {
                 var confirm=AddButton(right,EditionCaption(credit)+"  ·  −"+Money(offer.HomeCost),()=>RunCultureAction(()=>
                 {
-                    if(_simulator.EditionOffer(owner.Id,other)!=offer)
+                    if(_simulator.CorrespondentOffer(owner.Id,other)!=offer)
                         return T("The proposal has changed. Check both readings.","Предложение изменилось. Сверьте обе встречи.");
                     var edition=_simulator.PublishTogether(offer,credit);
                     return ReadersResult(edition,false)+" · "+MatchDate(edition.On);
@@ -1349,7 +1372,8 @@ public partial class MainScene
             }
             Sign(PressCredit.Separate);
             if(offer.SharedAllowed) Sign(PressCredit.Shared);
-            OverviewLabel(right,!offer.CanPay ? T("Insufficient ordinary cash.","В обычной кассе не хватает денег.") :
+            if (offer.Return==null || !offer.CanPay || offer.SharedAllowed || offer.Return.Accord==EditorialAccord.Matching)
+                OverviewLabel(right,!offer.CanPay ? T("Insufficient ordinary cash.","В обычной кассе не хватает денег.") :
                 offer.SharedAllowed ? T("A joint title earns more trust but a missed delivery costs more credibility.",
                     "Общий заголовок укрепит доверие, но срыв сильнее ударит по репутации.") :
                 T("The groups have not agreed on a joint title. Separate copies can go ahead.",

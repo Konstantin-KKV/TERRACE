@@ -639,7 +639,8 @@ public sealed partial class CampaignSimulator
             var key=held ? "letters-done" : issue.Result==ReadingResult.Pending ? "letters-agreed" : "letters-missed";
             var title=held ? "Exchanged readings" : issue.Result==ReadingResult.Pending ? "Reading agreed" : "Incomplete exchange";
             below.Add(new IcebergEntry($"{title} · {a} / {b}","Letters",issue.Receipt==null ? issue.Booked : issue.On)
-                {Record=issue.Receipt ?? issue.Agreement,Met=held,WordingKey=key,WordingValues=[a,b]});
+                {Record=issue.Receipt ?? issue.Agreement,Met=held,WordingKey=key,
+                 WordingValues=issue.Return is {} call ? [a,b,call.Accord] : [a,b]});
             if(held) evidence++;
         }
 

@@ -136,6 +136,13 @@ public partial class MainScene
             return (local && reply==StandReply.Accept ? BiographyText("Compare eyewitness letters","Сверка писем очевидцев") :
                 DebateTitle(reply))+(people>0 ? " · "+people : "");
         var wording = entry.WordingKey is { } key ? RelationshipUi("entry." + key, entry.WordingValues.ToArray()) : entry.Text;
+        if (entry.Basis=="Letters" && entry.WordingValues is [string,string,EditorialAccord accord])
+            return wording+" · "+(accord switch
+            {
+                EditorialAccord.Matching => BiographyText("Rules on appeals matched","Правила об обращениях совпали"),
+                EditorialAccord.Different => BiographyText("Different rules on appeals","Разные правила об обращениях"),
+                _ => BiographyText("No common rule on appeals","Нет общего решения об обращениях")
+            });
         if (_russian && entry.Basis=="Obligation" && entry.WordingValues is
             [string debtor,string lender,decimal amount,DateOnly due,DateOnly late,DateOnly paid])
         {

@@ -333,7 +333,8 @@ public sealed partial class JsonCampaignStore
     internal const int NorhavenRegisterVersion = 302;
     internal const int SharedHostVersion = 303;
     internal const int RegionalCivicVersion = 304;
-    public const int CurrentFormatVersion = RegionalCivicVersion;
+    internal const int EditorsReturnVersion = 305;
+    public const int CurrentFormatVersion = EditorsReturnVersion;
 
     private static bool UsesTypefaces(WorldState world) => world.StandDesigns.Any(d =>
         d.Revisions.Any(r => r.Layers.Any(l => l.Typeface != StandTypeface.Campaign)));
@@ -350,6 +351,7 @@ public sealed partial class JsonCampaignStore
     // old saves use the lowest compatible schema until new evidence is recorded.
     private static int RequiredFormat(WorldState world)
     {
+        if (world.TwinEditions.Exists(i=>i.Return!=null)) return EditorsReturnVersion;
         if (world.CircuitOrigin != null && world.CivicLife.Count != 0) return RegionalCivicVersion;
         if (world.History.Exists(CommunityHosting.WithHomeVisit)) return SharedHostVersion;
         if (world.NorthernFile!=null) return NorhavenRegisterVersion;

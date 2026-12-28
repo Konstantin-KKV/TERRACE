@@ -8,6 +8,7 @@ public sealed record EditionPitch(EditionDesk Home, EditionDesk Guest, DateOnly 
 {
     public CoastReply? Reply {get;init;}
     public ColumnLetter? Column {get;init;}
+    public EditorsReturn? Return {get;init;}
 }
 
 public sealed partial class CampaignSimulator
@@ -148,7 +149,15 @@ public sealed partial class CampaignSimulator
         return offer;
     }
 
-    private EditionPitch? ReadingPitch(OrganizationId owner,OrganizationId partner)
+    // The voluntary call between editors never takes over a regular exchange,
+    // a response to a missed crossing or the autonomous July calendar.
+    public EditionPitch? CorrespondentOffer(OrganizationId owner,OrganizationId partner)
+    {
+        if (!EditionPartners(owner).Contains(partner)) return null;
+        return ReadingPitch(owner,partner) ?? ReadingPitch(owner,partner,true);
+    }
+
+    private EditionPitch? ReadingPitch(OrganizationId owner,OrganizationId partner,bool personalCall=false)
     {
         var group=GetOrganization(owner);
         var day=_world.CurrentDate;
@@ -159,7 +168,12 @@ public sealed partial class CampaignSimulator
             (f.From==owner && f.To==partner || f.From==partner && f.To==owner))) return null;
         var latest=history.LastOrDefault();
         CoastReply? reply=null;
-        if(link.Reopen>day)
+        if(personalCall)
+        {
+            if (!link.Friends || link.Reopen is not {} next || next<=day ||
+                latest is not {Result:ReadingResult.Exchanged} || day.DayNumber-latest.On.DayNumber<14) return null;
+        }
+        else if(link.Reopen>day)
         {
             reply=CoastReply.Source(_world,owner,partner,day,latest);
             if(reply==null || latest==null) return null;
@@ -198,16 +212,24 @@ public sealed partial class CampaignSimulator
             if(a==null || b==null) continue;
             if(reply!=null && date>=link.Reopen) return null;
             if(reply!=null && (a.Editor!=latest!.Home.Editor || b.Editor!=latest.Guest.Editor)) continue;
+            EditorsReturn? call=null;
+            if(personalCall)
+            {
+                if(date>=link.Reopen) return null;
+                call=EditorsReturn.From(_world,history,a,b,day,date);
+                if(call==null || TieOf(a.Editor,b.Editor) is not {Known:true,Trust:>0} ||
+                    TieOf(b.Editor,a.Editor) is not {Known:true,Trust:>0}) continue;
+            }
             var local=EditionPreview(group,date);
             var abroad=other.EditionPreview(peer,date);
             if(peer.Cash-abroad.Cost<other.ExchangeReserveThrough(peer,date)) return null;
             bool friends=column==null || column.Returning(_world,a,b) &&
                 TieOf(a.Editor,b.Editor) is {Known:true,Trust:>0} && TieOf(b.Editor,a.Editor) is {Known:true,Trust:>0};
-            bool shared=friends && trust>=0 && a.Concern?.Neutrality==null && b.Concern?.Neutrality==null &&
+            bool shared=(call==null || call.Accord==EditorialAccord.Matching) && friends && trust>=0 && a.Concern?.Neutrality==null && b.Concern?.Neutrality==null &&
                 a.SeparateOnly*2<a.Consulted && b.SeparateOnly*2<b.Consulted &&
                 GateCollection.Joint(GateCollection.Contact(_world,owner,partner),link);
             return new(a,b,day,date,author,correspondent,local.Cost,abroad.Cost,link,
-                latest?.Receipt,shared,group.Cash>=local.Cost){Reply=reply,Column=column};
+                latest?.Receipt,shared,group.Cash>=local.Cost){Reply=reply,Column=column,Return=call};
         }
         return null;
     }
@@ -216,7 +238,7 @@ public sealed partial class CampaignSimulator
     {
         ArgumentNullException.ThrowIfNull(offer);
         if(!Enum.IsDefined(credit) || !offer.CanPay || credit==PressCredit.Shared && !offer.SharedAllowed ||
-            offer!=EditionOffer(offer.Home.Group,offer.Guest.Group))
+            offer!=CorrespondentOffer(offer.Home.Group,offer.Guest.Group))
             throw new InvalidOperationException("Recheck both editors, budgets and available dates.");
         return CommitReadings(offer,credit,null);
     }
@@ -233,7 +255,7 @@ public sealed partial class CampaignSimulator
         var local=Book(offer.Home.Group);
         var remote=Book(offer.Guest.Group);
         var edition=new TwinEdition(offer.Home with {Meeting=local.Id},offer.Guest with {Meeting=remote.Id},
-            offer.Booked,offer.On,credit,new EventId(_world.NextDeterministicGuid()),offer.Previous){Origins=sources,Reply=offer.Reply,Column=offer.Column};
+            offer.Booked,offer.On,credit,new EventId(_world.NextDeterministicGuid()),offer.Previous){Origins=sources,Reply=offer.Reply,Column=offer.Column,Return=offer.Return};
         _world.History.Add(edition.Paper(local,remote,false));
         _world.TwinEditions.Add(edition);
         return edition;
