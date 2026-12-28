@@ -468,3 +468,4 @@ This history records exact implementation revisions in subsequent evidence commi
 | cb0e3e4c | [Transferred pass](../qa/PHASE_8_WHARF_QUEUE.md) | 427 simulation, 82 selected persistence, six native routes |
 | 7f82d74c | [Event volunteers](../qa/PHASE_8_EVENT_TEAM.md) | 427 + 32, three matched campaigns, six native RU/EN routes |
 | c9278757 | [Shift credits](../qa/PHASE_8_SHIFT_CREDITS.md) | 427 + 46, four native RU/EN routes |
+| b169d3fe | [Volunteer continuity](../qa/PHASE_8_VOLUNTEER_CONTINUITY.md) | 427 + 63, eight native RU/EN routes |

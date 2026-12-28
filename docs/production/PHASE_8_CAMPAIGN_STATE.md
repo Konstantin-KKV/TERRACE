@@ -1317,3 +1317,7 @@ The registers have 169 implemented (104 scoped passes and 65 to recheck), 558 pa
 ## Through c9278757
 
 606 implemented (586 scoped passes and 20 to recheck), 183 partial and one blocked. Next test temporary sponsor unavailability and retention under sustained unequal access to work and travel.
+
+## Through b169d3fe
+
+607 implemented (587 scoped passes and 20 to recheck), 182 partial and one blocked. Next V786–790, validated starts inside the normal campaign and long-term outcomes, preserving the existing study launcher.

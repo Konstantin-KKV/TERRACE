@@ -1276,3 +1276,7 @@ Open Workshop → Events and collection and reserve a local story evening for Ju
 ### V375 · The first photograph
 
 Keep Aida on photography over three staffed evenings spanning a year. In the members' yearbook, select Aida and open her earliest entry. After a private meeting with her and a week of trust, check the personal lesson offer with Mikhail and inspect that year's entry after training.
+
+### V376 · Ask the sponsor later
+
+In the council, nominate a candidate whose sponsor has a three-hour assignment due within the week. Check the stated reason, wait for that date and ask again. In the member register compare the last shift of a person working alone with someone who has a trusted partner.
