@@ -478,6 +478,45 @@ public partial class MainScene
             })).Name="cup-weekend";
     }
 
+    private void CupPressDesk(Organization owner)
+    {
+        if (owner.Id != HarbourLease.Assembly || !_simulator.IsPlayerControlled(owner.Id) ||
+            _world.Career?.IsPersonalMode == true) return;
+        string T(string en, string ru) => BiographyText(en, ru);
+        var issue = _world.FanzineIssues.FirstOrDefault(i =>
+            i.Handout == InterruptedSeason.Second && i.OrganizationId == owner.Id);
+        if (issue != null)
+        {
+            var game = _world.CirculationOf(issue).Fixture;
+            var handout = OverviewLabel(_exchangeLead, issue.Title + "   /   " + ReadershipText(issue), 17, Ink);
+            handout.Name = "cup-handout";
+            handout.SetMeta("game", game.Id.Value.ToString("N"));
+            handout.SetMeta("hour", StandConditions.For(_world,game).KickoffHour);
+            handout.SetMeta("day", game.Date.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture));
+            var links = new HFlowContainer();
+            _exchangeLead.AddChild(links);
+            RoomLink(links, T("Printed issue","Печатный выпуск"), () => OpenPrintedFanzine(issue.Id)).Name = "cup-imprint";
+            RoomLink(links, T("Return leg","Ответный матч"), () => OpenMatchday(game.Id)).Name = "cup-handout-match";
+            return;
+        }
+        if (_simulator.CupPrintOffer() is not { } proof) return;
+        var date = MatchDate(proof.Return.Date) + $" · {proof.Hour:00}:00";
+        var first = proof.First.Result.Value;
+        var note = T(
+            $"Mill Yard {first.HomeGoals}–{first.AwayGoals} · Print the first-leg report for the return at {date}. If the game moves, the handout moves with it. The printed date stays. Next issue in seven days.",
+            $"Mill Yard {first.HomeGoals}–{first.AwayGoals} · Отчёт о первой игре к ответному матчу {date}. При переносе раздадим тираж в новый день. На бумаге останется старая дата. Следующий выпуск через семь дней.");
+        OverviewLabel(_exchangeLead, note, 17, Ink).Name = "cup-press-terms";
+        var order = RoomLink(_exchangeLead,
+            T($"Print {proof.Copies} copies · {Money(proof.Cost)}", $"Печатать {proof.Copies} экз. · {Money(proof.Cost)}"),
+            () => RunCultureAction(() =>
+            {
+                if (_simulator.CupPrintOffer() != proof)
+                    return T("Check the date and group fare again.", "Перепроверьте дату и заказ на поезд.");
+                return _simulator.PrintCupReport(proof, _russian).Title;
+            }));
+        order.Name = "cup-print";
+    }
+
     private void ShowCupNotice(Organization owner)
     {
         if (_world.Interruption is not { } notice) return;
@@ -519,6 +558,7 @@ public partial class MainScene
         if (released)
         {
             CupRailDesk(owner,notice);
+            CupPressDesk(owner);
             ShowHomecoming(notice);
             var prior=_world.Homecoming==null;
             foreach (var game in _world.Fixtures.Where(f=>prior

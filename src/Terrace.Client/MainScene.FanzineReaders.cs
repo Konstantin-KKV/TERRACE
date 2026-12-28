@@ -22,7 +22,14 @@ public partial class MainScene
     {
         var result = _world.CirculationOf(issue);
         if (result == null) return "";
-        var day = MatchDate(result.Fixture.Date);
+        var day = MatchDate(result.Fixture.Date) + $" · {StandConditions.For(_world,result.Fixture).KickoffHour:00}:00";
+        if (result.Fixture.Result == null &&
+            _simulator.CancelledMatchdayPlanFor(issue.OrganizationId,result.Fixture.Id) != null)
+            return FanzineCopy($"Trip cancelled · no group handout on {day}. Printing stays paid.",
+                $"Выезд отменён · раздачи от группы на игре {day} не будет. Печать уже оплачена.");
+        if (result.Fixture.Result == null && issue.EditorId == null)
+            return FanzineCopy($"Handout on {day} · one per attendee.",
+                $"Раздача {day} · по экземпляру каждому пришедшему.");
         if (result.Fixture.Result == null)
             return FanzineCopy($"Handout on {day} · one per attendee, excluding the editor.",
                 $"Раздача {day} · по экземпляру каждому пришедшему, кроме редактора.");
@@ -72,7 +79,9 @@ public partial class MainScene
             var venue = date.HomeClubId == group.ClubId ? FanzineCopy("Home", "Дома") : FanzineCopy("Away", "Выезд");
             var paid = _simulator.MatchdayPlanFor(group.Id, date.Id) != null;
             var state = paid ? FanzineCopy("paid", "оплачено") : FanzineCopy("no booking", "нет брони");
-            picker.AddItem($"{OverviewDate(date.Date)} · {venue} · {state}");
+            if (!paid && _simulator.CancelledMatchdayPlanFor(group.Id, date.Id) != null)
+                state = FanzineCopy("cancelled", "отменено");
+            picker.AddItem($"{OverviewDate(date.Date)} · {StandConditions.For(_world,date).KickoffHour:00}:00 · {venue} · {state}");
             picker.SetItemMetadata(picker.ItemCount - 1, date.Id.Value.ToString());
             if (chosen == date.Id) picker.Select(picker.ItemCount - 1);
         }
