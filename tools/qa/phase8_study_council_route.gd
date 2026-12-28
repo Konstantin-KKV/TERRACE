@@ -180,5 +180,7 @@ func run() -> void:
         print("ABANDONED REPLAY PRESERVED BOTH BOOKMARKS")
     if not await click("start-continue",true) or not await wait_for("nav-overview"):return
     if not check(node("study-hint") == null and FileAccess.get_sha256(save_path) == campaign_hash,"Normal slot changed or lesson leaked"): return
+    for suffix in [".week-a",".week-b"]:
+        if not check(not FileAccess.file_exists(save_path+suffix),"Practice leaked into an automatic campaign copy"):return
     print("GODOT PHASE8 STUDY PASS ",choose("EN","RU"), " ", root.size)
     root.close_requested.emit()

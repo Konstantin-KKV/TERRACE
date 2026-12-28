@@ -95,5 +95,7 @@ func run() -> void:
     if not await click("study-return", true) or not await menu(): return
     var bookmark := "user://practice-v1/" + module + "/bookmark.json"
     if not check(FileAccess.file_exists(bookmark) and JSON.parse_string(FileAccess.get_file_as_string(bookmark)).Complete, "Completion did not persist"): return
+    for suffix in [".week-a",".week-b"]:
+        if not check(not FileAccess.file_exists(save_path+suffix),"Practice leaked into an automatic campaign copy"):return
     print("GODOT CAREER STUDY PASS ", module, " ", choose("EN", "RU"), " ", root.size, " resume and completion")
     root.close_requested.emit()
