@@ -384,3 +384,4 @@ One fictional pilot has a fully signed cultural and civic print comparison. Othe
 - V395 · Ordinary first introductions previously excluded anyone met by a different group. Obtain organic competing offers with at least two active autonomous councils.
 - P8-120 · After V396 North had 38 admissions to Railway’s 13 in seed 17. Separate host availability, repeat work and offer order before changing strategy weights.
 - P8-130 · V397 measures keyboard search and pointer decisions in two viewport and locale pairings. Additional resolutions, accessibility combinations and human review remain distinct.
+- P8-120 · Compared with V396, admissions are closer in two of three cohorts. Railway in seed 99 now waits as long as eight seasons instead of five. Inspect actual missing opportunities before setting policy.

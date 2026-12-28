@@ -1364,3 +1364,7 @@ From Council → Applications in a long North or Railway campaign, follow either
 ### Replay a contested decision
 
 Run `python3 -B tools/qa/phase8_native.py --membership` with the internal art library and Godot .NET configured. The printed folder contains synthetic inputs, outcomes, captures and checksums. Inspect both the losing council and the uninvolved branch before accepting a new rule.
+
+### Follow the private return
+
+Use the recentrail and recentnorth fixtures in the native membership runner. On 10 July 2037 open Council → Applications. Railway can open the deciding meeting and the admission. North has its own two meetings. Kalinovka has no access to the invitation.

@@ -1405,3 +1405,7 @@ The registers have 169 implemented (104 scoped passes and 65 to recheck), 558 pa
 ## Through 2e5ac400
 
 633 implemented (614 scoped passes and 19 to recheck), 156 partial and one blocked. Next compare the personal follow-up and general sponsor attendance for P8-120. Keep prior decisions readable.
+
+## Through 87b1e2da
+
+633 implemented (614 scoped passes and 19 to recheck), 156 partial and one blocked. Next P8-128 named slot metadata and protected recovery. Retain the longer gap in seed 99 for P8-120.

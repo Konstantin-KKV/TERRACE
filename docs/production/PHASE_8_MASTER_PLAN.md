@@ -1139,3 +1139,5 @@ V395 · P8-041 and P8-044. [Rival offers](../qa/PHASE_8_RIVAL_INVITATIONS.md) pr
 V396 · P8-044, P8-120. [Two active hosts](../qa/PHASE_8_TWO_HOSTS.md) links earlier paid work to organic rival recruitment.
 
 V397 · P8-129 and P8-134. [Membership replay](../qa/PHASE_8_MEMBERSHIP_REPLAY.md) combines deterministic setup and native outcomes with the existing scenario runner.
+
+V398 · P8-044 and P8-120. [Personal return evidence](../qa/PHASE_8_DIRECT_RETURNS.md) before general attendance. Keep timing sensitivity in the balance audit.

@@ -490,3 +490,4 @@ This history records exact implementation revisions in subsequent evidence commi
 | 43fecacd | [Rival invitations](../qa/PHASE_8_RIVAL_INVITATIONS.md) | 427, 57 and 37 targeted, 12 native, two passive controls |
 | da6763ac | [Two active hosts](../qa/PHASE_8_TWO_HOSTS.md) | 427 simulation, 62 and 20 overlapping persistence, 11 matched files, 12 final native passes |
 | 2e5ac400 | [Membership replay](../qa/PHASE_8_MEMBERSHIP_REPLAY.md) | 23 runner tests, 19 setup cases twice, 38 Godot passes, 92 captures |
+| 87b1e2da | [Direct returns](../qa/PHASE_8_DIRECT_RETURNS.md) | 427 simulation, 22 persistence, 23 Python, 26 repeated files, 4 + 14 native |
