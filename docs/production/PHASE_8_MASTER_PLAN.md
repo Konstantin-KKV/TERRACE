@@ -1141,3 +1141,5 @@ V396 · P8-044, P8-120. [Two active hosts](../qa/PHASE_8_TWO_HOSTS.md) links ear
 V397 · P8-129 and P8-134. [Membership replay](../qa/PHASE_8_MEMBERSHIP_REPLAY.md) combines deterministic setup and native outcomes with the existing scenario runner.
 
 V398 · P8-044 and P8-120. [Personal return evidence](../qa/PHASE_8_DIRECT_RETURNS.md) before general attendance. Keep timing sensitivity in the balance audit.
+
+V399 · 128 adds protected weekly recovery and local labels. Verify first-launch paths and practice isolation next.

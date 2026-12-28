@@ -1368,3 +1368,7 @@ Run `python3 -B tools/qa/phase8_native.py --membership` with the internal art li
 ### Follow the private return
 
 Use the recentrail and recentnorth fixtures in the native membership runner. On 10 July 2037 open Council → Applications. Railway can open the deciding meeting and the admission. North has its own two meetings. Kalinovka has no access to the invitation.
+
+### Recover a week
+
+In a private slot name the campaign, save and advance two separate weeks. Open the older date under Name and copies. Cancel a manual replacement and verify all dates before explicitly confirming. Damage only disposable QA files.

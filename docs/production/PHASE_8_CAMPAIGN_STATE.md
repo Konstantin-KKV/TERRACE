@@ -1409,3 +1409,7 @@ The registers have 169 implemented (104 scoped passes and 65 to recheck), 558 pa
 ## Through 87b1e2da
 
 633 implemented (614 scoped passes and 19 to recheck), 156 partial and one blocked. Next P8-128 named slot metadata and protected recovery. Retain the longer gap in seed 99 for P8-120.
+
+## Through 24918593
+
+634 implemented (615 scoped passes and 19 to recheck), 155 partial and one blocked. Next P8-121/122 first actions and optional practice. Retest the complete recovered tree after fixing five exact format expectations.

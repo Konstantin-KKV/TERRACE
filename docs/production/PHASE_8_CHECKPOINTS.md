@@ -491,3 +491,4 @@ This history records exact implementation revisions in subsequent evidence commi
 | da6763ac | [Two active hosts](../qa/PHASE_8_TWO_HOSTS.md) | 427 simulation, 62 and 20 overlapping persistence, 11 matched files, 12 final native passes |
 | 2e5ac400 | [Membership replay](../qa/PHASE_8_MEMBERSHIP_REPLAY.md) | 23 runner tests, 19 setup cases twice, 38 Godot passes, 92 captures |
 | 87b1e2da | [Direct returns](../qa/PHASE_8_DIRECT_RETURNS.md) | 427 simulation, 22 persistence, 23 Python, 26 repeated files, 4 + 14 native |
+| f993f5bb, 80ed640a, 24918593, 3210d684 | [Named saves](../qa/PHASE_8_SLOT_RECOVERY.md) | 427 simulation, 70 storage and 11 format cases, six final native slot routes |
