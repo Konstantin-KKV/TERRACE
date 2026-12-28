@@ -1416,3 +1416,7 @@ After a paid visit, research the shirt and check the club book. Select the playe
 ### Two plans for Saturday
 
 Begin as Nikita. Advance one week and select 11 July in town. Compare wrestling, accept the class rules and reserve. Reload. Select the same day and follow the next meeting to July 18. Check the original booking. Alternatively withdraw before Saturday, return to July 11, wait until the day and pay for supporters’ training once.
+
+### Direct the proceeds
+
+Buy the home ticket as Nikita and advance two weeks. Open the passport auction. Choose football or fitness and list. Verify no prepayment, recall the order, then advance one week and inspect the buyer. Check again in August. Repeat with the collector minimum a day later for an unsold lot.

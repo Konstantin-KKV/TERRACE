@@ -503,3 +503,4 @@ This history records exact implementation revisions in subsequent evidence commi
 | 2e40a821 | [Kit return](../qa/PHASE_8_KIT_RETURN.md) | 427 simulation, 145 focused, 8 native |
 | caf6afc4 | [Club favourites](../qa/PHASE_8_SQUAD_BOOK.md) | 427 + 154, eight Godot routes, paired match outcomes |
 | 61580949 | [Home schedule](../qa/PHASE_8_TOWN_SCHEDULE.md) | 427 + 187, eight native journeys |
+| cb49e243 | [Directed ticket sales](../qa/PHASE_8_DIRECTED_STUBS.md) | 427 + 89, eight native journeys |

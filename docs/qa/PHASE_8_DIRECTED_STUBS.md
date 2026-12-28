@@ -1,0 +1,8 @@
+# V411 · What a first-visit ticket pays for
+
+P8-052 · cb49e243. Reuse paid match admission, the private stamp, a unique physical ticket, adult local bidders and their shared monthly allowance. The owner chooses any staffed class, football only or fitness only. The declared purpose on the auction record controls the actual destination at close. Each receipt pays from one account. Prefer the designated account for that sport and otherwise use flexible funds only if they independently cover a place. Smaller balances remain available for future receipts. The former owner keeps the passport stamp and cannot sell the stub twice.
+
+- Same seed 99, identical bid and owner change. In the 40 days after closing, 18 units paid for two football places starting July 22 or four fitness places starting August 3. Both retain 2. Open lots produce no cash. A reserve above the best bid keeps ownership and permits relisting after the waiting period.
+- Clean build, 427 simulation and 89 focused persistence checks. Includes invalid beneficiary, changed destination, wrong grant, downgrade, eligibility, no blending, blocked resale and original format 59. Only a designated lot uses 258. Each grant replays against proceeds received by its date.
+- Godot studio1008 RU 1280×720 and EN 1920×1080. Eight fresh routes. Verify the stamp, purchase, winning bid and transfer or unmet reserve, the two distinct accounts and exact ledger after reload. The native run ends earlier than the 40-day test, with two fitness places already funded.
+- This is fictional community giving. No external marketplace, real money, or support for unverified shirts as auction collateral.

@@ -1165,3 +1165,5 @@ V408 · 055. Optional issue, match-day and return evidence now survives custody 
 V409 · 054 follows the actual club player on the dated kit sheet. Confirmed and spare players use the same private journal as the existing sporting figures.
 
 V410 · 066 connects training, tournaments, journeys and alternative dates to the existing calendar.
+
+V411 · 052 uses authenticated used tickets, existing auction settlement and a donor-selected class account.
