@@ -1079,3 +1079,5 @@ V365 · P8-722, 725, 727, 728. A paid issue connects two generations in the disp
 V366 · P8-729. Reuse annual windows and sponsor ties, protect older contacts, show adult intake separately from moves. See the measured cost and full digest table.
 
 V367 · P8-748 and 753. Existing personal tickets and group print orders now share a region-specific hall calendar with different gates and preparation rules.
+
+V368 · P8-751. Visits in two sections can bring two football circles together without exchanging membership rights.

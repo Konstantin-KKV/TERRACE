@@ -1244,3 +1244,7 @@ Load a decade or century run. Open World, Groups, Moscow. Compare new adults wit
 ### Two clubs on the quay
 
 Play Milica at Šest Lukova or Ivan at Crveni Tramvaj. Compare the 8 and 15 July personal offers. Pause before advancing. Check the ticket book after both dates. In group mode on 5 July submit the same design to the folding desk and the ribbon desk. Confirm only the latter can take money.
+
+### A meeting outside the football circle
+
+Use both Tri mola tickets at seed 99. In the first ticket book choose a supporter from the other club. Spend two hours exchanging programmes. After the second date take the joint shift. Reload and verify the diary, clubs, time and the missing duplicate offer.
