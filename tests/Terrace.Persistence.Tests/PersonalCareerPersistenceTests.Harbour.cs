@@ -8,7 +8,7 @@ namespace Terrace.Persistence.Tests;
 public sealed partial class PersonalCareerPersistenceTests
 {
     private static (WorldState World,CampaignSimulator Game,StandDesign Design,Fixture Next,HarbourCharter Offer)
-        PortEvidence(bool appeal,int seed=99)
+        PortEvidence(bool appeal,int seed=99,bool tickets=false)
     {
         var (world,game,design,next)=Hearing(seed);
         var home=world.Fixtures.Single(f=>f.HomeClubId==next.HomeClubId && f.Kind==FootballFixtureKind.Club &&
@@ -22,6 +22,7 @@ public sealed partial class PersonalCareerPersistenceTests
         var art=design.Latest.HistoryId;
         game.HoldMotifVote(game.ProposeMotif(design.Id,1,home.Id,MotifMotion.Submit)!);
         game.HoldMotifVote(game.ProposeMotif(design.Id,1,home.Id,appeal ? MotifMotion.Civic : MotifMotion.Programme)!);
+        if (tickets) game.ConfirmMatchdayPlan(PrintGroup,home.Id,MatchdayPlanCatalog.HomeBanner);
         game.ConfirmChoreography(PrintGroup,home.Id,StandDesignCatalog.LayoutIdFor(design.Id,1));
         Assert.Null(game.PortApplication(PrintGroup,art));
         game.AdvanceTo(home.Date);

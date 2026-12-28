@@ -8,9 +8,9 @@ namespace Terrace.Persistence.Tests;
 public sealed partial class PersonalCareerPersistenceTests
 {
     private static (WorldState World,CampaignSimulator Game,StandDesign Design,HarbourCharter File)
-        CarryPortEdition(bool revised, int seed=99)
+        CarryPortEdition(bool revised, int seed=99,bool tickets=false)
     {
-        var (world,game,design,next,file)=PortEvidence(true,seed);
+        var (world,game,design,next,file)=PortEvidence(true,seed,tickets);
         game.FilePortApplication(file);
         game.AdvanceTo(file.FootballDay());
         if (revised)
@@ -22,6 +22,7 @@ public sealed partial class PersonalCareerPersistenceTests
         int cut=design.Latest.Number;
         game.HoldMotifVote(game.ProposeMotif(design.Id,cut,next.Id,MotifMotion.Submit)!);
         game.HoldMotifVote(game.ProposeMotif(design.Id,cut,next.Id,MotifMotion.Programme)!);
+        if (tickets) game.ConfirmMatchdayPlan(PrintGroup,next.Id,MatchdayPlanCatalog.HomeBanner);
         game.ConfirmChoreography(PrintGroup,next.Id,StandDesignCatalog.LayoutIdFor(design.Id,cut));
         game.AdvanceTo(file.FootballDay().AddYears(5).AddDays(-1));
         Assert.Empty(world.PortDistricts);
@@ -36,7 +37,7 @@ public sealed partial class PersonalCareerPersistenceTests
     [InlineData(false,false)]
     public void DistrictReview_separates_recognition_from_administration_and_checks_actual_renewal(bool changed,bool renew)
     {
-        var (world,game,design,file)=CarryPortEdition(changed);
+        var (world,game,design,file)=CarryPortEdition(changed,tickets:changed);
         var first=Assert.Single(world.PortDistricts);
         var old=world.History.ToArray();
         Assert.Equal(file.City.Value,first.Before);
@@ -62,6 +63,7 @@ public sealed partial class PersonalCareerPersistenceTests
             game.HoldMotifVote(game.ProposeMotif(design.Id,2,match.Id,MotifMotion.Programme)!);
             var layout=StandDesignCatalog.LayoutIdFor(design.Id,2);
             Assert.Null(game.ChoreographyUnavailableReason(PrintGroup,match.Id,layout));
+            game.ConfirmMatchdayPlan(PrintGroup,match.Id,MatchdayPlanCatalog.HomeBanner);
             game.ConfirmChoreography(PrintGroup,match.Id,layout);
             Assert.Equal(game.EstimateStandDesign(design.Id,2).PreparationDays,
                 world.Choreographies.Single(c=>c.FixtureId==match.Id && c.OrganizationId==PrintGroup).Design!.PreparationDays);
@@ -90,6 +92,12 @@ public sealed partial class PersonalCareerPersistenceTests
             Assert.Equal(world.Fixtures.Select(f=>(f.Id,f.HomeClubId,f.AwayClubId,f.Date)),
                 restored.Fixtures.Select(f=>(f.Id,f.HomeClubId,f.AwayClubId,f.Date)));
             if (changed && !renew) SavePriorities(restored,"district-return");
+            if (changed)
+            {
+                var passport=CampaignSimulator.ForLivePilot(restored).OrganizationPassport(PrintGroup);
+                foreach (var show in restored.Choreographies.Where(c=>c.OrganizationId==PrintGroup))
+                    Assert.Contains(passport.Entries,e=>e.FixtureId==show.FixtureId);
+            }
             if (renew) SavePriorities(restored,"district-renew");
         });
     }
@@ -140,5 +148,51 @@ public sealed partial class PersonalCareerPersistenceTests
             store.Save(old,path);
             Assert.Equal(old.PortDistricts,store.Load(path).PortDistricts);
         });
+    }
+    [Fact]
+    public void DistrictReview_preserves_time_specific_maps_plates_and_institutional_identity()
+    {
+        var (world,game,design,file)=CarryPortEdition(true);
+        var grant=world.PortDistricts.Single();
+        PortImprint At(DateOnly day)=>Assert.IsType<PortImprint>(world.PortOn(file.Club,day));
+        var old=At(file.Filed);
+        Assert.Equal(ProgrammeOffice.Regional,old.Administration);
+        Assert.Equal(file.Region,old.Office);
+        Assert.Equal(ProgrammeOffice.Municipal,At(file.MunicipalDay()).Administration);
+        Assert.Equal(file.City.Value,At(file.FootballDay()).Office);
+        Assert.Equal("symbol/serrandia-01",At(new DateOnly(2027,12,31)).Flag.Id);
+        Assert.Equal("symbol/serrandia-02",At(new DateOnly(2028,1,1)).Flag.Id);
+        Assert.Equal(ProgrammeOffice.District,At(grant.Effective).Administration);
+        Assert.Equal(grant.After,At(grant.Effective).Office);
+        Assert.Null(world.PortOn(file.Club,grant.Effective.AddDays(1)));
+        Assert.Equal(old.Pennant,At(grant.Effective).Pennant);
+        Assert.Equal(old.Seal,At(grant.Effective).Seal);
+        Assert.Equal("symbol/quay-01",MotifReview.Visible(design.Latest).Single(p=>p.Kind==SymbolKind.Historical).Id);
+        Assert.True(old.Flag.Available(SymbolUse.Workshop,grant.Effective));
+        Assert.False(old.Flag.Available(SymbolUse.Geography,grant.Effective));
+        Assert.Null(game.PublishedNewsItem(PrintGroup,grant.Paper(file).Id));
+        var before=world.PortDistricts.ToArray();
+        var site=world.Venues[file.Ground];
+        world.Venues[file.Ground]=site with {CityId=new CityId(Guid.NewGuid())};
+        Assert.Throws<InvalidDataException>(()=>world.ValidatePortMap(file,grant.Effective));
+        Assert.Equal(before,world.PortDistricts);
+        world.Venues[file.Ground]=site;
+        var town=world.Cities[file.City];
+        world.Cities[file.City]=town with { CountryId=new CountryId(Guid.NewGuid()) };
+        Assert.Throws<InvalidDataException>(()=>world.ValidatePortMap(file,grant.Effective));
+        world.Cities[file.City]=town;
+        var other=world.Seasons.First(s=>s.Participants.Contains(file.Club)).Participants.First(id=>id!=file.Club);
+        var club=world.Clubs[other];
+        world.Clubs.Remove(other);
+        Assert.Throws<InvalidDataException>(()=>world.ValidatePortMap(file,grant.Effective));
+        world.Clubs[other]=club;
+        world.ValidatePortMap(file,grant.Effective);
+        game.AdvanceTo(grant.Effective.AddYears(5));
+        Assert.Equal(ProgrammeOffice.Municipal,At(world.CurrentDate).Administration);
+        Assert.Equal(old,At(file.Filed));
+        Assert.Equal(grant.After,At(grant.Effective).Office);
+        Assert.Equal(file.City,At(world.CurrentDate).City);
+        Assert.Equal(file.Union,At(world.CurrentDate).Union);
+        Assert.Equal("symbol/serrandia-02",At(world.CurrentDate).Flag.Id);
     }
 }

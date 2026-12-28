@@ -106,6 +106,7 @@ public partial class MainScene
             if(_archiveEntries.Any(h=>h.Id==record))
                 SeasonLink(_archivePaymentLinks,text,key,()=>OpenArchiveRecord(record));
         }
+        PortSources(entry,Cite);
         if (entry.Type==PortDistrict.Evidence && _world.Harbour is { } charter &&
             _world.PortDistricts.FirstOrDefault(d=>d.Effective==entry.Date) is {} district)
         {

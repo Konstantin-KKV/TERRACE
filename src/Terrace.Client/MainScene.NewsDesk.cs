@@ -177,6 +177,8 @@ public partial class MainScene
         foreach (var article in news)
         {
             var date = MatchDate(article.Date);
+            if (clipping!=null && article.Type=="FixtureResult")
+                PortMasthead(_newsColumns,_world.PortOn(PortResult(article.Id)),"press-issuer",false);
             var rubrik = BoldLabel(_newsColumns, date + "   /   " + ArchiveKind(article.Type).ToUpper(UiCulture), 17, Burgundy);
             rubrik.AddThemeFontOverride("font", _figureFont);
             if (article.Id != selected && article.Type is "ChoreographyOutcome" or "ChantPerformance" or "CommunityEventResolved"

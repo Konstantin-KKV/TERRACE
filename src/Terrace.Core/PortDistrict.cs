@@ -25,11 +25,7 @@ public sealed record PortDistrict(DateOnly Effective, CityId City, Guid Region, 
     {
         if (!Due(file,day) || !file.SupporterSeat || file.On(world,day)!=HarbourStage.Retained)
             return null;
-        if (world.RegionFor(file.City)?.Id!=file.Region ||
-            !world.Venues.TryGetValue(file.Ground,out var site) || site.CityId!=file.City ||
-            !world.Clubs.ContainsKey(file.Club) ||
-            world.RegisterFor(file.Club)?.AssociationOn(file.Club,day)?.Id!=file.Union)
-            throw new InvalidDataException("Invalid jurisdiction for the port register.");
+        world.ValidatePortMap(file,day);
         var prior=world.PortDistricts.LastOrDefault();
         var parent=prior?.Paper(file).Id ?? file.Paper(world,file.ReviewDay()).Id;
         var before=prior?.After ?? file.City.Value;

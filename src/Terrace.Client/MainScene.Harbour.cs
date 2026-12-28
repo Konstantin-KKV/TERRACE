@@ -2,9 +2,69 @@ using System;
 using System.Linq;
 using Godot;
 using Terrace.Core;
+using Terrace.Simulation;
 
 public partial class MainScene
 {
+    private Fixture PortResult(EventId id)
+    {
+        if (_world.CircuitOrigin?.Key!=SymbolRegistry.Pilot ||
+            _world.History.FirstOrDefault(e=>e.Id==id) is not { Type:"FixtureResult" } result ||
+            result.RelatedEntityIds.Count!=3) return null;
+        var match=new FixtureId(result.RelatedEntityIds.First());
+        return _world.Fixtures.FirstOrDefault(f=>f.Id==match && f.Date==result.Date && f.Result!=null);
+    }
+
+    private void PortMasthead(Container sheet,PortImprint print,string key,bool full,bool dark=false)
+    {
+        if (print==null) return;
+        string T(string en,string ru)=>BiographyText(en,ru);
+        var line=Columns(sheet,7);
+        line.Name=key;
+        string authority=print.Administration switch
+        {
+            ProgrammeOffice.Regional=>T("Regional register","Реестр региона"),
+            ProgrammeOffice.Municipal=>T("City register","Реестр города"),
+            _=>T("Port district register","Реестр портового округа")
+        };
+        SymbolBlock.Set(SymbolBlock.Box(line,key+"-flag"),print.Flag,_russian,print.Date);
+        var label=OverviewLabel(line,print.Flag.Name(_russian)+" · "+authority,17,dark ? TerracePlanView.Stock : Ink);
+        label.SizeFlagsHorizontal=SizeFlags.ExpandFill;
+        label.SizeFlagsVertical=SizeFlags.ShrinkCenter;
+        label.TooltipText=SymbolBlock.Caption(print.Flag,_russian);
+        if (!full) return;
+        var agencies=Columns(sheet,8);
+        foreach (var (name,stamp) in new[]{("region",print.Pennant),("union",print.Seal)})
+        {
+            SymbolBlock.Set(SymbolBlock.Box(agencies,key+"-"+name),stamp,_russian,print.Date);
+            var legend=OverviewLabel(agencies,stamp.Name(_russian),17,Ink);
+            legend.SizeFlagsHorizontal=SizeFlags.ExpandFill;
+            legend.SizeFlagsVertical=SizeFlags.ShrinkCenter;
+        }
+    }
+
+    private void PortSources(VisibleHistoryEntry entry,Action<EventId,string,string> cite)
+    {
+        if (_world.CircuitOrigin?.Key!=SymbolRegistry.Pilot) return;
+        var owner=GetSelectedOrganization().Id;
+        if (entry.Type=="FixtureResult" && PortResult(entry.Id) is {} match &&
+            _world.PortOn(match) is {} imprint)
+        {
+            PortMasthead(_archivePaymentLinks,imprint,"port-issue",true);
+            if (_world.PassportStamps.Any(v=>v.OrganizationId==owner && v.FixtureId==match.Id))
+                SeasonLink(_archivePaymentLinks,BiographyText("Ticket and stand print","Билет и рисунок трибуны"),
+                    "port-stub",()=>OpenVisit(match.Id));
+            return;
+        }
+        if (_world.Harbour is not {} file || owner!=file.Owner ||
+            entry.Type is not (HarbourCharter.Evidence or PortDistrict.Evidence)) return;
+        var display=entry.Type==HarbourCharter.Evidence ? file.Show :
+            _world.PortDistricts.FirstOrDefault(d=>d.Effective==entry.Date)?.Display;
+        if (display is {} id && _world.Choreographies.FirstOrDefault(c=>c.Outcome?.HistoryId==id) is {} carried &&
+            _world.History.FirstOrDefault(h=>h.Type=="FixtureResult" && h.RelatedEntityIds.FirstOrDefault()==carried.FixtureId.Value) is {} result)
+            cite(result.Id,"port-match",BiographyText("Match report · ","Матч · ")+MatchDate(result.Date));
+    }
+
     private string DistrictTerms(PortDistrict review, DateOnly day)
     {
         string T(string en,string ru)=>BiographyText(en,ru);

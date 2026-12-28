@@ -237,6 +237,7 @@ public partial class MainScene
             var ticket = ColumnBody(mounts, 1);
             ticket.SizeFlagsVertical = SizeFlags.ShrinkCenter;
             VisitStub(ticket, visit, () => OpenMatchday(visit.FixtureId), "album-open-match", Ui("nav-matchday"));
+            PortMasthead(ticket,_world.PortOn(location),"album-issuer",false,dark:true);
             if (_simulator.ChoreographyFor(group.Id, visit.FixtureId) is { Edition: { } edition } paid)
             {
                 var impression = BoldLabel(ticket, EditionName(edition.Programme) + "   /   " + ProgrammeStatus(paid), 17, Ink);
