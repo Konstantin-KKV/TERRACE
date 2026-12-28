@@ -8,6 +8,7 @@ public partial class MainScene
 {
     private string BiographyRole(BiographySource proof) => proof.Work switch
     {
+        BiographyWork.Volunteer=>CrewTitle(proof.Role.Value),
         BiographyWork.Editing=>BiographyText("Distributed issue","Выпуск в обращении"),
         BiographyWork.Curation=>BiographyText("Exhibition curator","Куратор показа"),
         BiographyWork.Teaching=>BiographyText("Taught","Занятие с участником")+" · "+CharacterName(proof.Pupil.Value),

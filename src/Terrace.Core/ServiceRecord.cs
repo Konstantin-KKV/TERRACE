@@ -1,7 +1,11 @@
 namespace Terrace.Core;
 
 /// <summary>Internal authorship of public projects. A public result never publishes its crew.</summary>
-public sealed record ServiceDay(EventId Source,DateOnly Day,CharacterSkill Skill,IReadOnlyList<CharacterId> Crew);
+public sealed record ServiceDay(EventId Source,DateOnly Day,CharacterSkill Skill,IReadOnlyList<CharacterId> Crew)
+{
+    public CrewTask? Role { get; init; }
+    public EventId? Report { get; init; }
+}
 
 public sealed record ServiceRecord(CharacterId Member,OrganizationId Group,CharacterSkill Skill,
     IReadOnlyList<ServiceDay> Days)
@@ -14,6 +18,9 @@ public sealed record ServiceRecord(CharacterId Member,OrganizationId Group,Chara
             && c.Counterpart == mentor && on.DayNumber - c.On.DayNumber >= Gap);
 
     public bool WorkedTogether(CharacterId learner) => Days.Count(d => d.Crew.Contains(learner)) >= 2;
+
+    public CrewTask? SharedTask(CharacterId learner)=>Days.Where(d=>d.Role!=null && d.Crew.Contains(learner))
+        .GroupBy(d=>d.Role).Where(g=>g.Count()>=2).OrderByDescending(g=>g.Max(d=>d.Day)).Select(g=>g.Key).FirstOrDefault();
 
     // Replay the original credits as of a particular day. A departure or a change
     // of office must never rewrite the team listed on an earlier project.
@@ -52,7 +59,31 @@ public sealed record ServiceRecord(CharacterId Member,OrganizationId Group,Chara
                 };
                 Credit(done.HistoryId,done.Date,"CommunityEventResolved",meeting.Id.Value,skill,done.Participants);
             }
-        var entries = work.SelectMany(d => d.Crew.Select(person => (person,d)))
+        // Preserve the original public project IDs for existing practice receipts.
+        // Only the named worker gets the specialist credit. Their colleagues remain
+        // witnesses, including when a second skill differs from the event skill.
+        var shifts=EventTeam.Credits(world,owner,through).ToLookup(s=>(s.Project,s.Job.Worker));
+        IEnumerable<(CharacterId person,ServiceDay d)> Entries()
+        {
+            foreach(var day in work)
+            foreach(var member in day.Crew)
+            {
+                if(shifts[(day.Source,member)].FirstOrDefault() is not {} shift)
+                {
+                    yield return (member,day);
+                    continue;
+                }
+                var skill=CrewJob.Terms(shift.Job.Task).Skill;
+                var byline=day with { Role=shift.Job.Task,Report=shift.Report,Skill=skill };
+                if(skill==day.Skill) yield return (member,byline);
+                else
+                {
+                    yield return (member,day);
+                    yield return (member,byline with { Source=shift.Report });
+                }
+            }
+        }
+        var entries = Entries()
             .GroupBy(pair => (pair.person,pair.d.Skill)).OrderBy(g => g.Key.person.Value).ThenBy(g => g.Key.Skill);
         foreach (var entriesFor in entries)
         {

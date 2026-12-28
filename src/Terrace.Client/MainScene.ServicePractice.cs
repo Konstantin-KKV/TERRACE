@@ -17,12 +17,12 @@ public partial class MainScene
         OverviewLabel(page,CharacterName(person) + "   /   " + summary,18,Ink).Name = "service-profile";
         var line = Columns(page,10);
         var dates = new OptionButton { Name = "service-timeline" };
-        foreach (var day in receipts) dates.AddItem(MatchDate(day.Day) + " · " + LocalizedSkill(day.Skill));
+        foreach (var day in receipts) dates.AddItem(MatchDate(day.Day) + " · " + (day.Role is {} task ? CrewTitle(task) : LocalizedSkill(day.Skill)));
         line.AddChild(dates);
         var open = SeasonLink(line,BiographyText("Read project","Читать о проекте"),"service-open",
-            () => OpenArchiveRecord(receipts[dates.Selected].Source));
-        open.SetMeta("source",receipts[0].Source.Value.ToString());
-        dates.ItemSelected += i => open.SetMeta("source",receipts[(int)i].Source.Value.ToString());
+            () => OpenArchiveRecord(receipts[dates.Selected].Report ?? receipts[dates.Selected].Source));
+        open.SetMeta("source",(receipts[0].Report ?? receipts[0].Source).Value.ToString());
+        dates.ItemSelected += i => open.SetMeta("source",(receipts[(int)i].Report ?? receipts[(int)i].Source).Value.ToString());
     }
 
     private string PracticeEntry(CareerCommitment item,CharacterId owner)
@@ -37,6 +37,7 @@ public partial class MainScene
             .First(r => r.Member == teacher && r.Days[^1].Source.Value == lesson.RelatedEntityIds.Last());
         var name = CharacterName(teacher);
         var skill = LocalizedSkill(record.Skill);
+        if(record.SharedTask(owner) is {} task) skill+=" · "+CrewTitle(task);
         return BiographyText($"Learned from {name} · {skill} · 2 h",$"Занятие с {name} · новый навык «{skill}» · 2 ч");
     }
 
@@ -76,6 +77,9 @@ public partial class MainScene
                 $"{teacher} · {team} · дней участия за {dates} гг. — {current.Days}. Вы работали вместе.");
             accept.Text = BiographyText($"Learn from {teacher} · {LocalizedSkill(current.Skill)} · 2 h",
                 $"Занятие с {teacher} · {LocalizedSkill(current.Skill)} · 2 ч");
+            if (current.Task is {} task)
+                text.Text+=" "+BiographyText("Shared work · ","Общая работа · ")+CrewTitle(task);
+            text.Name="practice-source";
             if (!current.HasTime) accept.Text += BiographyText(" · No free time"," · Не хватает времени");
             accept.Disabled = !current.HasTime;
             accept.SetMeta("teacher",current.Teacher.Value.ToString());

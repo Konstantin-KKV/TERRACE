@@ -2,8 +2,8 @@ using Terrace.Core;
 
 namespace Terrace.Application;
 
-public enum BiographyWork { Service, Journey, Artwork, Editing, Teaching, Curation }
-public sealed record BiographySource(EventId Record,DateOnly Day,BiographyWork Work,CharacterId? Pupil=null);
+public enum BiographyWork { Service, Journey, Artwork, Editing, Teaching, Curation, Volunteer }
+public sealed record BiographySource(EventId Record,DateOnly Day,BiographyWork Work,CharacterId? Pupil=null,CrewTask? Role=null);
 public sealed record GroupBiography(CharacterId Person,IReadOnlyList<BiographySource> Evidence,DateOnly? Retired)
 {
     public int Days=>Evidence.Select(p=>p.Day).Distinct().Count();
@@ -39,6 +39,17 @@ public sealed record GroupBiography(CharacterId Person,IReadOnlyList<BiographySo
                 };
                 foreach(var proof in entry.Evidence) Note(member,new(proof.Source,proof.Day,kind));
             }
+
+        foreach(var shift in EventTeam.Credits(world,owner,through))
+        {
+            var id=shift.Job.Worker;
+            if(work.TryGetValue(id,out var sources) && sources.TryGetValue(shift.Project,out var original) &&
+                original.Work==BiographyWork.Service)
+            {
+                sources.Remove(shift.Project);
+                Note(id,new(shift.Report,shift.Day,BiographyWork.Volunteer,Role:shift.Job.Task));
+            }
+        }
 
         foreach(var e in world.History)
         {

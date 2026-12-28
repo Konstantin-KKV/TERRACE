@@ -52,8 +52,28 @@ public sealed record CrewJob(CharacterId Worker,CrewTask Task,DateOnly Accepted,
     }
 }
 
+public sealed record FinishedShift(CommunityEvent Meeting,CrewJob Job,EventId Report)
+{
+    public DateOnly Day=>Meeting.EventDate;
+    public EventId Project=>Meeting.Outcome!.HistoryId;
+}
+
 public sealed record EventTeam(CharacterId Lead,CrewJob[] Jobs)
 {
+    // Private group attribution. A booking, a missed day or even attendance
+    // at a cancelled event is not evidence that the worker produced anything.
+    public static IEnumerable<FinishedShift> Credits(WorldState world,OrganizationId group,DateOnly through)
+    {
+        foreach(var meeting in world.CommunityEvents)
+        {
+            if(meeting.OrganizationId!=group || meeting.EventDate>through || meeting.Team is not {} team ||
+                meeting.Outcome is not {Result:CommunityEventResult.Completed} outcome) continue;
+            foreach(var job in team.Jobs)
+                if(outcome.Participants.Contains(job.Worker))
+                    yield return new(meeting,job,job.Paper(meeting,team.Lead,true).Id);
+        }
+    }
+
     // A project cannot avoid the weekly cap by signing a later job first.
     public static int Load(IEnumerable<(DateOnly Day,CrewJob Job)> jobs,DateOnly day)
     {

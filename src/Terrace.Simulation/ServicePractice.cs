@@ -5,7 +5,10 @@ namespace Terrace.Simulation;
 // Only dates and the teacher may leave the simulation. A shared result gives
 // no right to inspect the rest of the crew or the group's private business.
 public sealed record ServicePractice(OrganizationId Group,CharacterId Teacher,CharacterSkill Skill,
-    DateOnly On,DateOnly First,DateOnly Latest,int Days,EventId Opening,EventId Source,bool HasTime);
+    DateOnly On,DateOnly First,DateOnly Latest,int Days,EventId Opening,EventId Source,bool HasTime)
+{
+    public CrewTask? Task { get; init; }
+}
 
 public sealed partial class CampaignSimulator
 {
@@ -41,7 +44,8 @@ public sealed partial class CampaignSimulator
                 var first = record.Days[0];
                 var last = record.Days[^1];
                 opportunities.Add(new(group.Id,id,record.Skill,day,first.Day,last.Day,record.Days.Count,
-                    first.Source,last.Source,PersonalFreeHours(day) >= CareerCommitmentHours(CareerCommitmentKind.MeetSupporter)));
+                    first.Source,last.Source,PersonalFreeHours(day) >= CareerCommitmentHours(CareerCommitmentKind.MeetSupporter))
+                    { Task=record.SharedTask(actor.Id) });
             }
         }
         return opportunities;
