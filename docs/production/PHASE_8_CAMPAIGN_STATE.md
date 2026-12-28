@@ -1569,3 +1569,7 @@ V422 · 663 implemented (646 scoped passes, 17 to recheck), 126 partial and one 
 ## Through 246df14d
 
 677 implemented (660 scoped passes and 17 to recheck), 112 partial and one blocked. Next inspect club identity and live competition history in the atlas.
+
+## Through b9f18a87
+
+678 implemented (661 scoped passes and 17 to recheck), 111 partial and one blocked. Next align the venue plan, fixture camera and ticket limits.

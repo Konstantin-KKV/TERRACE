@@ -1528,3 +1528,7 @@ Use seed 3 and the North Stand. Finish the September league, arrange a foreign e
 ### Follow the third nation
 
 In the two-division campaign arrange a national friendly. Before booking the opener add the cup. Compare the three dates at the match desk. Buy the home stand and international rail separately. In personal play follow Veyland, visit Northport independently, then open the profile on 22 July. Select 15 July and check the focused stamp. Reload the final and compare the same table and player club.
+
+### Follow the club book
+
+In World → Clubs, select Belfast and switch from home dates to Club record. Compare two opponents, open the past score or the last completed table. Change the club and follow its group. In Moscow check the same controls when there is one club. Compare the day of the last North Bank game with the following morning.

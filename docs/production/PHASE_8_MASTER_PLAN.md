@@ -1221,3 +1221,5 @@ V436 · 032. Use both actual cup scores and preserve the opening account through
 V437 · 032. Close the supported competition paths with one earned international invitation. Keep separate national-team affiliations in 033.
 
 V438 · P8-033 extends an agreed national fixture into a paid three-nation edition and reconciles every passport entry by date.
+
+V439 · P8-034 follows current and historic public evidence from city programmes into standings, meetings and supporter groups.
