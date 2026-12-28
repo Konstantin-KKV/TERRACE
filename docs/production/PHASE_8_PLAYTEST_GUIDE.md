@@ -1648,3 +1648,7 @@ Assign two volunteers to an evening of stories. Open Council → Minutes, choose
 ### A room or an immediate upgrade
 
 Rent a room and check the remaining cash after work and the next rent. Compare 225 with 240 from the same start. With 225, also defer the work and advance one week. Inspect the room and compare the last weekly receipt with the work payment.
+
+### Follow the first match of an old paper
+
+Open the local newspaper, select the first round, open its lead and read the clipping. The headline must reopen that record. Its table link must pick the league and year in which that match was played. Check both editors.
