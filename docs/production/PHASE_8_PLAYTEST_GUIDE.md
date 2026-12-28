@@ -1572,3 +1572,7 @@ Open a staffed story evening after two local dates. Compare one interview, two i
 ### V449 · Check a different pair of editors
 
 At the Belfast byline discussion compare the original names against the proposed witnesses. Accept the substitution, advance a week and check the exact two authors. In another branch choose the sporting alternative and verify the host fee.
+
+### V450 · Keep Friday free
+
+Start with the overlapping cup and banner. Cover the workshop on July 8, volunteer the next day and check both community desk schedules on July 10. Compare Friday capacity and the July 24 passenger list. After five weeks compare the four full payments.

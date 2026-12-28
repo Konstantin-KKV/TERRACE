@@ -1243,3 +1243,5 @@ V447 · 177 links two real proposals, chair decisions and actual work on a later
 V448 · 176 makes the record of a small group matter to its own voters and the contents of the next evening.
 
 V449 · 151 separates editorial consent from the group mandate, public positions, club history and sport. Carry forward audience reactions under 156.
+
+V450 · 165 connects cover to an earned work pattern, the individual clock, actual travel and weekly settlement.

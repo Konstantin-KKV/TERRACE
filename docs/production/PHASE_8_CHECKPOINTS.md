@@ -542,3 +542,4 @@ This history records exact implementation revisions in subsequent evidence commi
 | 15b82b81 | [After a vote](../qa/PHASE_8_AID_RETURN.md) | 430 simulation, 43 focused persistence, eight Godot passes |
 | c5aeaa6f | [Group readings](../qa/PHASE_8_GROUP_READING.md) | 430 simulation, 68 focused persistence, 14 native Godot cases |
 | 4b496db1 | [Editorial consent](../qa/PHASE_8_EDITORIAL_CONSENT.md) | 430 simulation, 54 focused persistence, ten final native cases |
+| 777f7010 | [Workshop handover](../qa/PHASE_8_WORKSHOP_ROTA.md) | 430 simulation, 24 focused persistence, six native cases |
