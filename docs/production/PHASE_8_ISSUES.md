@@ -359,3 +359,4 @@ One fictional pilot has a fully signed cultural and civic print comparison. Othe
 - V370 · The same pilot workshop grids work on both grounds. Keep artwork capacity distinct from admission inventory. Transport and reallocation remain open.
 - V371 · Local trips keep original prepaid rights. No extension of these pilot fares to unrelated stadiums.
 - V372 · The trial applies only to the actual opening home fixture. Later dates have normal inventory. Do not assign retrospective seats or rewrite earlier plates.
+- V373 · The inaugural list is private and limited to the transferred pass holder. Preserve the earlier guest inventory, receipts, film benefit and original group reservation.

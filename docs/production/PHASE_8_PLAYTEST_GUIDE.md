@@ -1264,3 +1264,7 @@ Use the first transferred Friday ticket. With three free hours the walk will not
 ### The first match at the new ground
 
 After the farewell, open the placement discussion in world rules. Request the gallery after a repeat, and compare with a request after no repeat. From the same repeated display request the ramp instead. Check the artwork quote before moving a copy. Open the venue ruling and the actual date of the new match.
+
+### The last step-free place
+
+Reserve the opening gallery trial, book a paid home group plan and take its step-free exchange. Return to the transferred pass and apply to wait. Try releasing the group place, keeping it or choosing the gallery before release. Check the original pass and exactly one entry on matchday.

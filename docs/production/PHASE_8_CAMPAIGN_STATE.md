@@ -1305,3 +1305,7 @@ The registers have 169 implemented (104 scoped passes and 65 to recheck), 558 pa
 ## Through 076ab9b0
 
 599 implemented (579 scoped passes and 20 to recheck), 190 partial and one blocked. Next follow an existing season pass through the last step-free exchange and a release.
+
+## Through cb0e3e4c
+
+600 implemented (580 scoped passes and 20 to recheck), 189 partial and one blocked. Next inspect project teams, role-specific capacity, delivery and the delegation controls. Keep the 790-row campaign open.
