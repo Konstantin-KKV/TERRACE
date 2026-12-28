@@ -447,3 +447,4 @@ This history records exact implementation revisions in subsequent evidence commi
 | 8a07471f | [Return invitation](../qa/PHASE_8_RETURNING_INVITATION.md) | 425 + 95, eight RU/EN native |
 | ba8edf6a | [Country timelines](../qa/PHASE_8_COUNTRY_TIMELINE.md) | 425 + 76 and four native |
 | 5576ef90 | [Institutional horizons](../qa/PHASE_8_INSTITUTIONAL_HORIZONS.md) | 425 + 38, 10 controls, 12 native, 75 × 2 checkpoints |
+| 244c40c2 | [Gate discussion](../qa/PHASE_8_GATE_DISCUSSION.md) | 425 + 43 tests, 12 native RU/EN |

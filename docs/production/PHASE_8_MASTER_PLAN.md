@@ -1053,3 +1053,5 @@ V352 · 659, 661–663, 667 and 670. Follow actual attendance into annual club r
 V353 · 669. Cross country, publication and return dates without exposing another observer's records.
 
 V354 · 671–678 and 680. Isolate political uncertainty at scenario creation, replay 25 live campaigns and exercise independent personal study 50 years later.
+
+V355 · 664–666, 668. Distinguish an open question, an adopted decision and a shared reading. Test support, refusal, non-attendance and return against the same effective date.

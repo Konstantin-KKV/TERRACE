@@ -1192,3 +1192,7 @@ In the archive open the chronology and choose Country. Compare both domestic rep
 ### Tune the fictional world
 
 Choose Civic Life and compare rare reforms with high volatility against frequent reforms with low volatility. On 7 October reopen both reports. Return to the default preset and verify earlier results. Open a 2076 generation save, study and compare the two accounts.
+
+### Read a ruling together
+
+After two boycotts in seed 18, compare the press on July 29 and July 30, 2027. In World → Club rules after the new intake joins, pay for the reading. Save after advancing a week. Check attendance and confirm no early opening. On August 13 book a follow-up and compare the September home attendance with an ordinary evening and with the only newcomer leaving.
