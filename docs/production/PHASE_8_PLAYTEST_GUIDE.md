@@ -1224,3 +1224,7 @@ Carry an approved signed revision with a holder of the original display. Revisit
 ### Read the port album
 
 Open the ruling in Puerto Calandra and follow the match to the paper and album. Compare the filing with the later qualifying display. Check that the old year shows the two capes while the later date has the open bay. A crew without paid attendance cannot open an invented ticket.
+
+### Ferrybank Park
+
+Allow the late Harbour Cup restart. As the Northport assembly, buy the group train to Ferrybank before the first score. Open exchanges on 2 September and compare retaining the weekday with moving to Saturday. Reopen the original timetable, compare the rail paper, cancel on the fifteenth or ride, and check the final score and attendance.

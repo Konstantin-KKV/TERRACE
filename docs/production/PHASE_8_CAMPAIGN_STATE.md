@@ -1265,3 +1265,7 @@ The registers have 169 implemented (104 scoped passes and 65 to recheck), 558 pa
 ## Through f3912a15
 
 583 implemented (563 scoped passes and 20 to recheck), 206 partial and one blocked. Next inspect paid travel when a cup changes dates after play has begun. Clean recovery 1a9324ce passed all 2564 tests and two Intel save and reload cycles.
+
+## Through 2fee75e4
+
+584 implemented (564 scoped passes and 20 to recheck), 205 partial and one blocked. Next inspect generational continuity, local communities and household histories in the Millhaven and depot pilots.

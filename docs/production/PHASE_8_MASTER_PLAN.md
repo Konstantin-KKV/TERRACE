@@ -1069,3 +1069,5 @@ V360 · 695. Connect the existing international agreement to a conditional shop 
 V361 · P8-701–703 extend the retained trial to a five-year mandate with dated, independent recognition. V362 follows the archived match and issuers.
 
 V362 · P8-704, 706–708, 710 preserve city and association identities through a validated district grant. Printed match evidence now follows its own issuer date.
+
+V363 · P8-714 covers a post-opening return-leg amendment in the existing interrupted season. V364 follows the reading room into the next generation.
