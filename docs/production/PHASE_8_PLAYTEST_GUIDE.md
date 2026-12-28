@@ -1596,3 +1596,7 @@ Use the workshop rehearsal page. Compare the free sample with a paid match perfo
 ### At a booked chorus
 
 Start the career of a member expected at the paid home rehearsal. Buy a personal ticket, choose to listen, reload and compare with rejoining before the game. Verify two places in the stamp record, then read the match entry under My path for the actual number singing.
+
+### Two marks on the same scarf rail
+
+Save two original drawings. Vote for a group mark. Return after attending a home game and open the club series. Try reusing the first drawing. Choose the other design, two contrasting dyes and a separate title. Approve, order three, save, reload and inspect both marks at headquarters. Change the club edition, then check the first delivery retains its original name and colours.

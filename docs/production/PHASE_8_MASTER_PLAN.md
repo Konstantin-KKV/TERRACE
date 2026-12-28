@@ -1255,3 +1255,5 @@ V453 · P8-158 and 169. Compare outcomes under equal opening costs and guest con
 V454 · P8-182 and 183. Bind the original cue credits to verifiable mixer, performance and source data. P8-181 remains in progress.
 
 V455 · P8-181. Choice on a specific paid trip changes actual singing, character credit and the existing contextual sound mix.
+
+V456 · 184 and 188 bind voted club prints to attendance and persistent serials while preserving the original group register.

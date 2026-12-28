@@ -548,3 +548,4 @@ This history records exact implementation revisions in subsequent evidence commi
 | b65f38d8 | [Seven decisions](../qa/PHASE_8_PAUSE_COMPARISON.md) | 430 + 96 tests, 21 five-year paths, 8 native runs |
 | e1e619c3 | [Local cue library](../qa/PHASE_8_CHANT_LIBRARY.md) | 430 + 36 tests, 11 asset checks, two native runs |
 | 04901194 | [Personal participation](../qa/PHASE_8_PERSONAL_VOICE.md) | 430 + 70 tests, eight native journeys |
+| 88c09e02 | [Separate club print register](../qa/PHASE_8_CLUB_PRINTS.md) | 430 + 78, two native runs |

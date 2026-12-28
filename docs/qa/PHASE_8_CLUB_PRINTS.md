@@ -1,0 +1,9 @@
+# V456 · Two registers on the same cloth
+
+The local mark remains available without a match. To put the club's name on a supporter series, the group must have appeared at that club's completed home match within the last 365 dates. The source is the group's actual attendance report. Day 364 qualifies and 365 does not. Reusing an approved name, drawing or cropped silhouette across the two books fails. Both require the existing declaration, original work and charter vote. Each can change its name, colours and design without rewriting an older impression.
+
+The new record binds the club ID, home fixture and attendance to a private decision. The club name is printed alongside the series name on a scarf. Both marks appear on current group bindings. Group decisions confer no power to rename an official team, alter the registered crest or publish assets. The two registries are per owner. The 19 plates, dated official country design and football union remain independent. Existing official approvals and internal-only limits remain in force.
+
+Persistence regression on format 290 checks a premature proposal, stale or false attendance, missing declaration, downgraded save, removed club link and substituted goods signature. Steps stays in force. Three serials of Bridge Gate v1 survive a declined pale palette and an adopted black Station yard v2, including five years later. Old saves omit the new reference.
+
+Build step1177 clean. Simulation 430 and focused persistence 78 passed. Both native runs studio1177/series-{ru,en} choose the second register, vote, switch back and forth, apply and pay 36 for three scarves, reload, advance one week and compare the two bindings with the paid edition. RU 1280×720 and EN 1920×1080 passed. Inspect 01-edition through 04-cloth. No distribution or external rights approval.
