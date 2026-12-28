@@ -237,7 +237,12 @@ def main() -> int:
     parser.add_argument("manifest", type=Path)
     parser.add_argument("--qa-script", type=Path, help="Admit one packaged QA script by matching its source bytes.")
     parser.add_argument("--distribution", action="store_true", help="Also require evidence for distribution beyond internal QA.")
+    parser.add_argument("--identity-report", type=Path, help="Write a new private art inventory outside the project export.")
+    parser.add_argument("--check-library", type=Path, help="Verify actual illustrations in a full local development library.")
     args = parser.parse_args()
+    if args.identity_report and (args.project.resolve() in args.identity_report.resolve().parents or
+                                 args.identity_report.resolve() == args.project.resolve()):
+        parser.error("Keep the private report outside the export.")
     if not args.project.is_dir():
         parser.error("project must be a directory")
     errors = runtime_register(args.manifest, args.distribution)
@@ -249,6 +254,14 @@ def main() -> int:
     core = Path(__file__).resolve().parents[2] / "src" / "Terrace.Core"
     errors.extend(symbol_register(args.project, core, args.distribution))
     errors.extend(chant_register(args.project, core, args.distribution))
+    import identity_assets
+    try:
+        count = identity_assets.review(args.check_library, args.identity_report)
+    except (ValueError, KeyError, TypeError, OSError) as exc:
+        errors.append(f"Internal art register failed: {exc}")
+    else:
+        checked = "checked on disk" if args.check_library else "registers only"
+        print(f"INTERNAL ART {count} records, {checked}, distribution on hold")
     for error in errors:
         print(error, file=sys.stderr)
     if errors:
