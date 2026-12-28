@@ -422,3 +422,4 @@ One fictional pilot has a fully signed cultural and civic print comparison. Othe
 - V433 · The offer covers the two-leg Harbour Cup pilot and the existing legal amendment. A later print run cannot erase an original issue or its payment.
 - Crossing fares are authored for the two-coast pilot. Keep real-world expansion and independent clearance separate.
 - A three-match reaction is calibrated to the supported divisions. No claim of historical emotions, and no fabricated founding dates for undocumented clubs.
+- The margin text applies to this two-game table only. Other competitions retain their tiebreakers.

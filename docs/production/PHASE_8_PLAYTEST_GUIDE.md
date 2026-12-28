@@ -1516,3 +1516,7 @@ Check the bulletin before paying. Compare a busy permit day with a facilitated c
 ### A season in a new division
 
 After the final round, compare a normal meeting with an eligible photo issue or food drive. Inspect the first game, follow both links, then reopen after kickoff. Check the effect has expired by game four.
+
+### The second leg
+
+At Mill Yard read the return date before the opening match. On the train order, check the margin, follow the first report, print once and try the Saturday switch. Compare the final decision with both games.

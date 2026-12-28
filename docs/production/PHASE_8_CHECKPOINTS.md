@@ -528,3 +528,4 @@ This history records exact implementation revisions in subsequent evidence commi
 | b56d8589 | [Return press](../qa/PHASE_8_CUP_PRINT.md) | 427 simulation, 114 selected persistence, six native routes |
 | a1604016 | [Personal crossing](../qa/PHASE_8_COAST_TICKET.md) | 427 + 84, 12 native, dd1981f5 clean recovery 2892 |
 | b1640cbc | [First three matches](../qa/PHASE_8_DIVISION_RESPONSE.md) | 427 + 148, eight final native, five-year comparisons |
+| b26a3155 | [Harbour Cup](../qa/PHASE_8_HARBOUR_ROUND.md) | 427 + 39, eight final native and independent layout review |

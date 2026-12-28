@@ -1215,3 +1215,5 @@ V433 · P8-038. Match the paid train, last print date, changed kickoff and actua
 V434 · 036–037. Apply the dated bilateral agreement to direct purchases, protect earlier terms, and reconcile both days' budgets with actual entry.
 
 V435 · 032, 063. Trace promotion, relegation and the effect of delivered work to a dated table and project. Continue the separate cup and international qualification paths.
+
+V436 · 032. Use both actual cup scores and preserve the opening account through a return date change. Next verify international qualification against a completed table.

@@ -1557,3 +1557,7 @@ V422 · 663 implemented (646 scoped passes, 17 to recheck), 126 partial and one 
 ## Through b1640cbc
 
 675 implemented (658 scoped passes and 17 to recheck), 114 partial and one blocked. Next distinguish cup legs and earned international places.
+
+## Through b26a3155
+
+675 implemented (658 scoped passes and 17 to recheck), 114 partial and one blocked. P8-032 still needs an earned international place.
