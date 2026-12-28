@@ -189,4 +189,32 @@ public sealed record FinancialReview(
     DateOnly On,
     CharacterId? TreasurerId,
     IReadOnlyList<ReviewFinding> Findings,
-    EventId HistoryId);
+    EventId HistoryId)
+{
+    public const int CooldownDays = 28;
+    public ReviewMandate? Mandate { get; init; }
+}
+
+/// <summary>Two completed accounts shifts underwrite just one restricted review.</summary>
+public sealed record ReviewMandate(OrganizationId Owner, CharacterId Chair, CharacterId Clerk, DateOnly On,
+    EventId First, DateOnly Started, EventId Second, DateOnly Finished)
+{
+    public Guid[] Sources() => [Owner.Value, Chair.Value, Clerk.Value, First.Value, Second.Value];
+
+    public static IEnumerable<ReviewMandate> Pairs(WorldState world, OrganizationId owner, CharacterId chair,
+        DateOnly today, IReadOnlySet<EventId> used)
+    {
+        var shifts = EventTeam.Credits(world, owner, today)
+            .Where(s => s.Job.Task == CrewTask.Accounts && !used.Contains(s.Report) &&
+                today.DayNumber - s.Meeting.EventDate.DayNumber is >= 1 and <= 365)
+            .OrderByDescending(s => s.Meeting.EventDate).ThenBy(s => s.Report.Value);
+        foreach (var group in shifts.GroupBy(s => s.Job.Worker))
+        {
+            var second = group.First();
+            var first = group.FirstOrDefault(s => second.Meeting.EventDate.DayNumber - s.Meeting.EventDate.DayNumber >= 7);
+            if (first != null && group.Key != chair)
+                yield return new(owner, chair, group.Key, today, first.Report, first.Meeting.EventDate,
+                    second.Report, second.Meeting.EventDate);
+        }
+    }
+}

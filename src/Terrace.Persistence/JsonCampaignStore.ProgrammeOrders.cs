@@ -60,15 +60,53 @@ public sealed partial class JsonCampaignStore
                 throw new InvalidDataException("The booking reply has different sources.");
         }
         if (used.Count != count) throw new InvalidDataException("Unattached programme order.");
-        var jobs = world.CommunityEvents.Where(e=>e.Team!=null)
-            .SelectMany(e=>e.Team!.Jobs.Select(j=>(Day:e.EventDate, Job:j))).ToLookup(x=>x.Job.Worker);
-        foreach (var worker in orders.GroupBy(o=>o.Worker))
-        {
-            var days = worker.Select(o=>o.Issued.AddDays(1)).ToArray();
-            foreach (var day in days)
-                if (jobs[worker.Key].Any(e=>e.Day==day) || EventTeam.Load(jobs[worker.Key],day,days)>CrewJob.Limit)
-                    throw new InvalidDataException("A programme order overlaps another shift or exceeds four hours.");
-        }
         world.ProgrammeOrders.AddRange(orders);
+    }
+
+    private static void ValidateOfficeHours(int version, WorldState world)
+    {
+        if (world.FinancialReviews.Count == 0 && world.ProgrammeOrders.Count == 0 && version != ReviewMandateVersion) return;
+        var index = IndexFor(world);
+        var used = new HashSet<EventId>();
+        var officials = world.ProgrammeOrders.Select(o => o.Worker).ToHashSet();
+        foreach (var review in world.FinancialReviews)
+        {
+            if (review.Mandate is not { } m)
+            {
+                if (index.History[review.HistoryId].Any(h => h.Type == "FinancialReview" && h.RelatedEntityIds.Count > 1))
+                    throw new InvalidDataException("A signed review is missing its mandate.");
+                continue;
+            }
+
+            // Reconstruct from the closed projects. Current membership, ties and
+            // office holders can all have changed since the signature.
+            if (version < ReviewMandateVersion || m.Owner != review.ReviewerId || m.On != review.On ||
+                m.On > world.CurrentDate || m.Clerk != review.TreasurerId || !world.Characters.ContainsKey(m.Chair) ||
+                world.Characters[m.Clerk].Age(m.On) < 18 ||
+                index.History[review.HistoryId] is not [{ RestrictedTo.Count: 1, Type: "FinancialReview" } receipt] ||
+                !receipt.RestrictedTo.Contains(m.Owner) || receipt.Date != m.On ||
+                !receipt.RelatedEntityIds.SequenceEqual(m.Sources()) ||
+                !ReviewMandate.Pairs(world, m.Owner, m.Chair, m.On, used).Contains(m) ||
+                world.FinancialReviews.Any(r => r.Id != review.Id && r.ReviewerId == m.Owner &&
+                    Math.Abs(r.On.DayNumber - m.On.DayNumber) < FinancialReview.CooldownDays))
+                throw new InvalidDataException("Invalid one-review mandate, interval or source shifts.");
+            used.Add(m.First);
+            used.Add(m.Second);
+            officials.Add(m.Clerk);
+        }
+        if (version == ReviewMandateVersion && used.Count == 0)
+            throw new InvalidDataException("Missing examiner signature.");
+        if (officials.Count == 0) return;
+        var jobs = world.CommunityEvents.Where(e => e.Team != null)
+            .SelectMany(e => e.Team!.Jobs.Select(j => (Day: e.EventDate, Job: j))).ToLookup(x => x.Job.Worker);
+        foreach (var worker in officials)
+        {
+            var days = world.ProgrammeHours(worker).ToArray();
+            if (days.Distinct().Count() != days.Length)
+                throw new InvalidDataException("Two office duties on one day.");
+            foreach (var day in days)
+                if (jobs[worker].Any(e => e.Day == day) || EventTeam.Load(jobs[worker], day, days) > CrewJob.Limit)
+                    throw new InvalidDataException("An office duty overlaps another shift or exceeds four hours.");
+        }
     }
 }

@@ -1188,6 +1188,8 @@ public partial class MainScene
         "OrganizationRelationshipChanged" => BiographyText("Group relations","Отношения групп"),
         "ChoreographyProposalAccepted" => BiographyText("Joint display agreed","Совместный показ согласован"),
         "ChoreographyProposalDeclined" => BiographyText("Joint display declined","Отказ от совместного показа"),
+        "FinancialReview" => BiographyText("Financial review", "Акт ревизии"),
+        "FinancialReviewFinding" => BiographyText("Review finding", "Нецелевой расход"),
         "BranchBudgetAllocated" => BiographyText("Branch funding","Финансирование отделения"),
         "BranchIndependenceNotBacked" => BiographyText("Separation declined","Отказ от отделения"),
         "LeadershipDecisionOpened" => BiographyText("Leadership review","Обсуждение руководства"),

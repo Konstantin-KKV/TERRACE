@@ -31,7 +31,7 @@ public static class BranchPolicy
     public const decimal MaximumAllocation = 1000m;
     public const decimal FundraiserPerMember = FoodCall.Gift;
     public const int FundraiserCooldownDays = 28;
-    public const int ReviewCooldownDays = 28;
+    public const int ReviewCooldownDays = FinancialReview.CooldownDays;
     public const int RequestCooldownDays = 7;
     public const int RepaymentDays = 28;
     /// <summary>A member who trusts the branch leader at least this much agrees to re-designate allocated money despite tradition.</summary>
@@ -1058,11 +1058,36 @@ public sealed partial class CampaignSimulator
     /// cannot act on. An established finding against a branch becomes a grievance and costs its leader confidence; one in the
     /// organization's own funds costs its own leader a little confidence for the disclosure. Each spend is established at most once.
     /// </summary>
-    public FinancialReview ConductFinancialReview(OrganizationId organizationId)
+    public FinancialReview ConductFinancialReview(OrganizationId organizationId) => ReviewBooks(organizationId, null);
+
+    public IReadOnlyList<ReviewMandate> AvailableReviewers(OrganizationId owner)
+    {
+        var group = GetOrganization(owner);
+        if (ReviewUnavailableReason(owner) != null || group.LeaderId is not { } chair ||
+            Treasurer(group) != null || OpenDispute(owner) != null || LeadershipQuestionPending(owner)) return [];
+        var day = _world.CurrentDate;
+        var used = _world.FinancialReviews.Select(r => r.Mandate).OfType<ReviewMandate>()
+            .SelectMany(m => new[] { m.First, m.Second }).ToHashSet();
+        var offers = ReviewMandate.Pairs(_world, owner, chair, day, used)
+            .Where(m => CanTakeOfficeHour(group, m.Clerk, day) && !_world.ProgrammeHours(m.Clerk).Contains(day)).ToArray();
+        if (offers.Length == 0) return [];
+        var shifts = _world.CommunityEvents.Where(e => e.Team != null && Math.Abs(e.EventDate.DayNumber - day.DayNumber) < 7)
+            .SelectMany(e => e.Team!.Jobs.Select(j => (e.EventDate, Job: j))).ToLookup(j => j.Job.Worker);
+        return offers.Where(m => EventTeam.Load(shifts[m.Clerk], day, _world.ProgrammeHours(m.Clerk)) < CrewJob.Limit).ToArray();
+    }
+
+    public FinancialReview ReviewWithClerk(ReviewMandate mandate)
+    {
+        if (!AvailableReviewers(mandate.Owner).Contains(mandate))
+            throw new InvalidOperationException("The examiner or the signed shifts are no longer available.");
+        return ReviewBooks(mandate.Owner, mandate);
+    }
+
+    private FinancialReview ReviewBooks(OrganizationId organizationId, ReviewMandate? mandate)
     {
         if (ReviewUnavailableReason(organizationId) is { } reason) throw new InvalidOperationException(reason);
         var organization = GetOrganization(organizationId);
-        var treasurer = Treasurer(organization);
+        var treasurer = mandate?.Clerk ?? Treasurer(organization);
         var established = _world.FinancialReviews.Where(item => item.ReviewerId == organizationId)
             .SelectMany(item => item.Findings).Where(item => item.Established).Select(item => item.TransactionId).ToHashSet();
         var scope = ReviewScope(organizationId).OrderBy(fund => fund.Id.Value).ToList();
@@ -1085,7 +1110,10 @@ public sealed partial class CampaignSimulator
         else
             lines.AddRange(findings.Select(item => $"Established: {OrganizationNameOf(item.HolderId)} spent {item.Amount:0.00} units of restricted money off purpose."));
 
-        var history = RecordInternal(organization, "FinancialReview", string.Join(" ", lines), null, organizationId.Value);
+        if (mandate != null)
+            lines.Add($"One review only. Accounts shifts on {mandate.Started:yyyy-MM-dd} and {mandate.Finished:yyyy-MM-dd}.");
+        var history = RecordInternal(organization, "FinancialReview", string.Join(" ", lines), null,
+            mandate?.Sources() ?? [organizationId.Value]);
 
         if (treasurer is not null)
         {
@@ -1112,7 +1140,7 @@ public sealed partial class CampaignSimulator
             }
         }
 
-        var review = new FinancialReview(new FinancialReviewId(_world.NextDeterministicGuid()), organizationId, _world.CurrentDate, treasurer, findings, history.Id);
+        var review = new FinancialReview(new FinancialReviewId(_world.NextDeterministicGuid()), organizationId, _world.CurrentDate, treasurer, findings, history.Id) { Mandate = mandate };
         _world.FinancialReviews.Add(review);
         return review;
     }

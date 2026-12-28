@@ -297,7 +297,8 @@ public sealed partial class JsonCampaignStore
     internal const int AdmissionArticleVersion = 266;
     internal const int HomeReferenceVersion = 267;
     internal const int ProgrammeOrderVersion = 268;
-    public const int CurrentFormatVersion = ProgrammeOrderVersion;
+    internal const int ReviewMandateVersion = 269;
+    public const int CurrentFormatVersion = ReviewMandateVersion;
 
     private static bool UsesTypefaces(WorldState world) => world.StandDesigns.Any(d =>
         d.Revisions.Any(r => r.Layers.Any(l => l.Typeface != StandTypeface.Campaign)));
@@ -314,6 +315,7 @@ public sealed partial class JsonCampaignStore
     // old saves use the lowest compatible schema until new evidence is recorded.
     private static int RequiredFormat(WorldState world)
     {
+        if (world.FinancialReviews.Any(r => r.Mandate != null)) return ReviewMandateVersion;
         if (world.ProgrammeOrders.Count > 0) return ProgrammeOrderVersion;
         if (world.MembershipCandidacies.Any(b => b.Recommendation?.Home != null)) return HomeReferenceVersion;
         if (world.MembershipCandidacies.Any(b => b.Article != null)) return AdmissionArticleVersion;
@@ -748,7 +750,7 @@ public sealed partial class JsonCampaignStore
                 p.FundId?.Value, p.OffPurpose, p.TransactionId, p.HistoryId.Value)).ToList(),
             FinancialReviews = world.FinancialReviews.Select(r => new FinancialReviewSnapshot(r.Id.Value, r.ReviewerId.Value, r.On, r.TreasurerId?.Value,
                 r.Findings.Select(f => new ReviewFindingSnapshot(f.FundId.Value, f.HolderId.Value, f.TransactionId, f.Amount, f.Established)).ToList(),
-                r.HistoryId.Value)).ToList()
+                r.HistoryId.Value, r.Mandate)).ToList()
         };
 
         var target = Path.GetFullPath(path);
@@ -1195,6 +1197,7 @@ public sealed partial class JsonCampaignStore
         ValidateFoodAppeals(world,snapshot.FormatVersion);
         LoadFoodCalls(snapshot,world);
         LoadProgrammeOrders(snapshot,world);
+        ValidateOfficeHours(snapshot.FormatVersion, world);
         ValidateHomeExchanges(world,snapshot.FormatVersion);
         ValidateStepFree(world,snapshot.FormatVersion);
         ValidateDisplayRevisions(world,snapshot.FormatVersion);
@@ -1410,13 +1413,13 @@ public sealed partial class JsonCampaignStore
             || (review.TreasurerId is { } treasurer && !world.Characters.ContainsKey(new CharacterId(treasurer))))
             throw new InvalidDataException($"Financial review {review.Id} is duplicated or refers to a missing organization or treasurer.");
         var findings = (review.Findings ?? new()).Select(f => new ReviewFinding(new RestrictedFundId(f.FundId), new OrganizationId(f.HolderId), f.TransactionId, f.Amount, f.Established)).ToList();
-        if (findings.Any(f => f.Established != review.TreasurerId is not null
-                || !world.RestrictedFunds.Any(fund => fund.Id == f.FundId && fund.HolderId == f.HolderId && fund.Movements.Any(m => m.TransactionId == f.TransactionId && m.Kind == FundMovementKind.OffPurposeSpend))))
+        if (findings.Select(f => f.TransactionId).Distinct().Count() != findings.Count || findings.Any(f => f.Established != review.TreasurerId is not null
+                || !world.RestrictedFunds.Any(fund => fund.Id == f.FundId && fund.HolderId == f.HolderId && fund.Movements.Any(m => m.TransactionId == f.TransactionId && m.Amount == f.Amount && m.Kind == FundMovementKind.OffPurposeSpend))))
             throw new InvalidDataException($"Financial review {review.Id} has a finding that does not match a recorded off-purpose spend or its treasurer.");
         var earlier = world.FinancialReviews.Where(existing => existing.ReviewerId == reviewer).SelectMany(existing => existing.Findings).Where(f => f.Established).Select(f => f.TransactionId).ToHashSet();
         if (findings.Any(f => f.Established && earlier.Contains(f.TransactionId)))
             throw new InvalidDataException($"Financial review {review.Id} establishes a finding its organization had already established.");
-        return new FinancialReview(id, reviewer, review.On, review.TreasurerId is { } keeper ? new CharacterId(keeper) : null, findings, new EventId(review.HistoryId));
+        return new FinancialReview(id, reviewer, review.On, review.TreasurerId is { } keeper ? new CharacterId(keeper) : null, findings, new EventId(review.HistoryId)) { Mandate = review.Mandate };
     }
 
     private static bool Bounded(params int[] values) => values.All(value => value is >= -100 and <= 100);
@@ -2174,7 +2177,9 @@ public sealed partial class JsonCampaignStore
     private sealed record ExpensePaymentSnapshot(Guid OrganizationId, string ExpenseId, DateOnly PaidOn, decimal Amount, PaymentSource Source, Guid? FundId,
         bool OffPurpose, Guid TransactionId, Guid HistoryId);
     private sealed record ReviewFindingSnapshot(Guid FundId, Guid HolderId, Guid TransactionId, decimal Amount, bool Established);
-    private sealed record FinancialReviewSnapshot(Guid Id, Guid ReviewerId, DateOnly On, Guid? TreasurerId, List<ReviewFindingSnapshot>? Findings, Guid HistoryId);
+    private sealed record FinancialReviewSnapshot(Guid Id, Guid ReviewerId, DateOnly On, Guid? TreasurerId, List<ReviewFindingSnapshot>? Findings, Guid HistoryId,
+        [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+        ReviewMandate? Mandate);
 
     private sealed record SupporterBackgroundSnapshot(Guid CharacterId, RecruitmentSource Source, string PublicRecord, string StatedMotivation,
         List<BackgroundTieSnapshot> Ties, DataProvenance? Provenance);

@@ -58,6 +58,7 @@ public partial class MainScene
     private HFlowContainer _expenseButtons = null!;
     private HFlowContainer _fundraiserButtons = null!;
     private Button _reviewBooksButton = null!;
+    private VBoxContainer _reviewDelegate = null!;
     private Label _budgetError = null!;
 
     // ----------------------------------------------------------------------------------------------------------------------
@@ -480,6 +481,8 @@ public partial class MainScene
         BoldLabel(section, BiographyText("Restricted fundraising", "Целевые сборы"), 21, Burgundy);
         _fundraiserButtons = new HFlowContainer();
         section.AddChild(_fundraiserButtons);
+        _reviewDelegate = new VBoxContainer { Name = "budget-audit-mandate" };
+        section.AddChild(_reviewDelegate);
         _reviewBooksButton = AddButton(section, BiographyText("Hold an internal financial review", "Провести внутреннюю ревизию"), () => RunBudgetAction(() =>
         {
             var review = _simulator.ConductFinancialReview(GetSelectedOrganization().Id);
@@ -578,10 +581,15 @@ public partial class MainScene
             lines.AddRange(BudgetCommitments(view, organization.Id).Select(line => $"  {line}"));
         }
         lines.Add(string.Empty);
-        lines.Add(_russian ? $"Ревизия. {LocalBudgetReviewScope(view.ReviewScope)}" : $"Review: {view.ReviewScope}");
+        var examiners = _simulator.AvailableReviewers(organization.Id);
+        RefreshReviewDelegate(examiners);
+        lines.Add(examiners.Count > 0
+            ? BiographyText("Review restricted spending and branch grants. A volunteer can verify the entries once.",
+                "Проверка целевых расходов и средств отделений. Волонтёр может разово подтвердить нарушения.")
+            : _russian ? $"Ревизия. {LocalBudgetReviewScope(view.ReviewScope)}" : $"Review: {view.ReviewScope}");
         lines.AddRange((_russian ? _world.FinancialReviews.Where(item => item.ReviewerId == organization.Id)
             .OrderByDescending(item => item.On).Select(item =>
-                $"{MatchDate(item.On)} · {(item.TreasurerId is { } keeper ? CharacterName(keeper) : "без казначея")} · "
+                $"{MatchDate(item.On)} · {(item.TreasurerId is { } keeper ? CharacterName(keeper) + (item.Mandate != null ? " (разовая ревизия)" : "") : "без казначея")} · "
                 + (item.Findings.Count == 0 ? "нарушений не обнаружено" : $"выявлено расходов не по назначению: {item.Findings.Count}; подтверждено: {item.Findings.Count(finding => finding.Established)}"))
             : view.Reviews).Select(line => $"  {line}"));
         _budgetLabel.Text = string.Join("\n", lines);
@@ -633,6 +641,47 @@ public partial class MainScene
                 : fundraiser.UnavailableReason);
         }
         SetAvailability(_reviewBooksButton, view.ReviewUnavailableReason);
+    }
+
+    private void RefreshReviewDelegate(IReadOnlyList<ReviewMandate> examiners)
+    {
+        ClearChildren(_reviewDelegate);
+        _reviewDelegate.Visible = examiners.Count > 0;
+        _reviewBooksButton.Text = examiners.Count == 0
+            ? BiographyText("Hold an internal financial review", "Провести внутреннюю ревизию")
+            : BiographyText("Check without a signature · indications only", "Проверить без подписи · только признаки нарушений");
+        if (examiners.Count == 0) return;
+
+        BoldLabel(_reviewDelegate, BiographyText("Sign off the accounts", "Сверка счетов"), 21, Burgundy);
+        var names = new OptionButton { Name = "budget-examiners", FitToLongestItem = false, ClipText = true };
+        foreach (var m in examiners) names.AddItem(CharacterName(m.Clerk));
+        _reviewDelegate.AddChild(names);
+        names.Visible = examiners.Count > 1;
+        var work = OverviewLabel(_reviewDelegate, string.Empty, 18, Ink);
+        work.Name = "budget-experience";
+        void Terms(long choice)
+        {
+            var m = examiners[(int)choice];
+            work.Text = (examiners.Count == 1 ? CharacterName(m.Clerk) + " · " : "") +
+                BiographyText("Tournament accounts", "Касса турнира") + $" · {MatchDate(m.Started)} / {MatchDate(m.Finished)}\n" +
+                BiographyText($"One review · 1h · no spending rights. Either choice closes reviews for {FinancialReview.CooldownDays} days.",
+                    $"Одна ревизия · 1 ч · без права расходовать деньги. При любом решении новая проверка через {FinancialReview.CooldownDays} дн.");
+        }
+        names.ItemSelected += Terms;
+        Terms(0);
+        var sign = AddButton(_reviewDelegate, BiographyText("Authorize one signed review", "Поручить ревизию с подписью"), () =>
+        {
+            var mandate = examiners[names.Selected];
+            RunBudgetAction(() =>
+            {
+                var report = _simulator.ReviewWithClerk(mandate);
+                var amount = Money(report.Findings.Sum(f => f.Amount));
+                return CharacterName(mandate.Clerk) + " · " +
+                    BiographyText("Confirmed off-purpose spending", "Подтверждённый нецелевой расход") + " · " + amount;
+            });
+        });
+        sign.Name = "budget-authorize-examiner";
+        sign.SizeFlagsHorizontal = SizeFlags.ShrinkBegin;
     }
 
     private void RunBudgetAction(Func<string> action)

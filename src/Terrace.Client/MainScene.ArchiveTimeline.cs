@@ -49,6 +49,23 @@ public partial class MainScene
 
     private string BranchArchiveNote(VisibleHistoryEntry item)
     {
+        if (item.Type == "FinancialReviewFinding" &&
+            _world.RelationshipFacts.FirstOrDefault(f => f.SourceHistoryId == item.Id) is { To: { } branchId } notice &&
+            _world.FinancialReviews.FirstOrDefault(r => r.ReviewerId == notice.From && r.On == item.Date) is { } ledger)
+        {
+            var spend = ledger.Findings.Where(f => f.HolderId == notice.To && f.Established).Sum(f => f.Amount);
+            if (spend > 0) return $"Ревизия группы «{OrganizationName(notice.From)}» подтвердила нецелевой расход отделения «{OrganizationName(branchId)}» на сумму {Money(spend)}.";
+        }
+        if (item.Type == "FinancialReview" && _world.FinancialReviews.FirstOrDefault(r => r.HistoryId == item.Id) is { } audit)
+        {
+            var terms = audit.Mandate is { } m
+                ? $"{CharacterName(m.Clerk)} · разовая ревизия по двум сменам в кассе турнира ({MatchDate(m.Started)} и {MatchDate(m.Finished)})."
+                : audit.TreasurerId is { } treasurer ? $"Кассу ведёт {CharacterName(treasurer)}." : "Без подписи казначея.";
+            var totals = audit.Findings.Count == 0 ? "Нарушений не обнаружено." : string.Join(" ",
+                audit.Findings.GroupBy(f => f.HolderId).Select(g =>
+                    $"{OrganizationName(g.Key)} · {(g.All(f => f.Established) ? "Подтверждён нецелевой расход" : "Имеются признаки нецелевого расхода")} · {Money(g.Sum(f => f.Amount))}."));
+            return $"{OrganizationName(audit.ReviewerId)} · {MatchDate(audit.On)}. {terms} {totals}";
+        }
         if(item.Type is OrganizationLifecycle.DissolvedHistoryType or OrganizationLifecycle.RevivedHistoryType &&
             _world.History.FirstOrDefault(e=>e.Id==item.Id)?.RelatedEntityIds.ToArray() is {Length:>=2} refs)
         {

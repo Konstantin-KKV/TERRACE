@@ -26,7 +26,8 @@ public sealed partial class WorldState
     // A reply takes one hour even if the room cannot be booked. Never move it
     // to the event date or make it vanish when the volunteer changes groups.
     public IEnumerable<DateOnly> ProgrammeHours(CharacterId person) =>
-        ProgrammeOrders.Where(o => o.Worker == person).Select(o => o.Issued.AddDays(1));
+        ProgrammeOrders.Where(o => o.Worker == person).Select(o => o.Issued.AddDays(1))
+            .Concat(FinancialReviews.Where(r => r.Mandate?.Clerk == person).Select(r => r.On));
 
     public ProgrammeOrder? LatestProgrammeOrder(OrganizationId owner) =>
         ProgrammeOrders.FindLast(o => o.Group == owner);

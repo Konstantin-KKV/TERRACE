@@ -8,7 +8,7 @@ public sealed partial class CampaignSimulator
 {
     // One ordinary account, one meeting, one day. An organizer may have done
     // this work before without holding the office or having the formal skill.
-    private bool ReadyToBook(Organization group, CharacterId member, CommunityEventKind kind, DateOnly at)
+    private bool CanTakeOfficeHour(Organization group, CharacterId member, DateOnly at)
     {
         if (group.LeaderId is not { } chair || chair == member || !group.Members.TryGetValue(member, out var status) ||
             status is not (MembershipStatus.RegularMember or MembershipStatus.ActiveMember or MembershipStatus.Organizer or MembershipStatus.Veteran) ||
@@ -19,6 +19,12 @@ public sealed partial class CampaignSimulator
             _world.PassportStamps.Any(s => s.CharacterId == member && s.Date == at) ||
             _world.CommunityEvents.Any(e => e.EventDate == at &&
                 (e.Outcome?.Participants.Contains(member) == true || e.Team?.Jobs.Any(j => j.Worker == member) == true))) return false;
+        return true;
+    }
+
+    private bool ReadyToBook(Organization group, CharacterId member, CommunityEventKind kind, DateOnly at)
+    {
+        if (!CanTakeOfficeHour(group, member, at)) return false;
         return GetCharacter(member).Skills.Contains(CommunityEventCatalog.Find(kind).Skill) ||
             EventTeam.Credits(_world,group.Id,at).Any(c => c.Job.Worker == member && c.Meeting.Kind == kind);
     }
