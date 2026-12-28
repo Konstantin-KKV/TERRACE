@@ -152,7 +152,10 @@ public partial class MainScene
         _letterBulletin.Visible=false;
         var hold=_world.NorthportLease is {Ruling:null or {Renewed:false}};
         var partners = _simulator.InternationalExchangePartners(owner.Id)
-            .Where(p=>!hold || p.Id!=HarbourLease.Assembly).ToList();
+            .Where(p=>!hold || p.Id!=HarbourLease.Assembly)
+            .Where(p=>!_world.IsSuccessorGroup(p.Id) || _world.NorthportLease?.Review is not {} renewal ||
+                renewal.Ruling!=null && (p.Id!=renewal.Terms.Short.End ||
+                    !renewal.Ends(renewal.Terms.Short.Club,_world.CurrentDate))).ToList();
         _exchangeComparison.Columns=Math.Clamp(partners.Count,1,2);
         foreach (var partner in partners)
         {
@@ -173,6 +176,7 @@ public partial class MainScene
         if (_exchangeComparison.GetChildCount() == 0 && !hold && !circuit)
             OverviewLabel(_exchangeComparison, ExchangeUi("no-partners"), 19, MutedInk).SizeFlagsHorizontal = SizeFlags.ExpandFill;
         _exchangeComparison.Visible=_exchangeComparison.GetChildCount()>0;
+        _exchangeProposals.Visible=!circuit && _exchangeComparison.Visible;
         if(!circuit) offers.Add(BuildNationalBrief(owner));
         BuildExchangeLead(owner, programs, offers);
 
@@ -396,6 +400,24 @@ public partial class MainScene
                 LeaseLine(HarbourLease.Opened,_simulator.FollowNorthport(offer)))).Name="field-enroll";
             return;
         }
+        if(lease.Review!=null || _simulator.PortRenewal(owner.Id)!=null)
+        {
+            PortLicences(owner,lease);
+            var records=Columns(_exchangeLead,12);
+            var original=RoomLink(records,"Harbour Field · "+MatchDate(lease.Hearing()),
+                ()=>OpenArchiveRecord(lease.Ruling.Id));
+            original.Name="field-source";
+            original.TooltipText=LeaseLine(HarbourLease.Closed,lease);
+            foreach(var registration in _world.PortRegistrations)
+            {
+                var bid=HarbourBid.Bids().Single(b=>b.Club==registration.Club);
+                var link=RoomLink(records,bid.End,()=>OpenArchiveRecord(registration.Record));
+                link.Name=bid.Claim==HarbourClaim.Dockers ? "charter-dockers" : "charter-printers";
+                link.SetMeta("source",registration.Record.Value.ToString("N"));
+                link.TooltipText=CharterReport(registration);
+            }
+            return;
+        }
         Rule(_exchangeLead,RuleInk,2);
         var headline=BoldLabel(_exchangeLead,"HARBOUR FIELD    /    "+MatchDate(lease.Hearing()),19,Burgundy);
         headline.Name="field-account";
@@ -436,6 +458,88 @@ public partial class MainScene
         return BiographyText($"{bid.End} registered {bid.ClubName} for friendlies in Norhaven at {bid.Field}. {OrganizationName(charter.Sponsor)} paid {bid.Fee}. Northport Athletic's records and property remain separate.",
             $"{bid.End} зарегистрировали {bid.ClubName} для товарищеских матчей в Норхейвене. Поле — {bid.Field}. Взнос {bid.Fee} оплатила группа {OrganizationName(charter.Sponsor)}. История и имущество Northport Athletic остались у прежних владельцев.")
             +" "+CharterLine(bid);
+    }
+
+    private string LicenceText(PortReview file,string topic)
+    {
+        var t=file.Terms;
+        string T(string en,string ru)=>BiographyText(en,ru);
+        var shortName=_world.Clubs[t.Short.Club].Name;
+        var active=_world.Clubs[t.Host.Club].Name;
+        return topic switch
+        {
+            PortReview.Open=>T($"The association reviews {shortName} on {MatchDate(t.Due())}. Shortfall {t.Gap()}.",
+                $"Федерация рассмотрит заявку {shortName} {MatchDate(t.Due())}. Не хватает {t.Gap()}."),
+            PortReview.Paid=>T($"{OrganizationName(t.Sponsor)} paid {t.Gap()} towards {shortName}'s licence. No ownership rights.",
+                $"{OrganizationName(t.Sponsor)} внесли {t.Gap()} за лицензию {shortName}. Долю в клубе взнос не даёт."),
+            PortReview.Retained=>T($"{shortName} restructured its finances. Both clubs retain their own registrations.",
+                $"{shortName} прошёл реструктуризацию. Оба клуба сохранили свои лицензии."),
+            PortReview.Combined=>T($"{shortName} merged into {active}. Only {active} keeps a place in the exchange.",
+                $"{shortName} вошёл в состав {active}. Право на новые обмены осталось у {active}."),
+            _=>T($"{shortName} is insolvent. Its registration ended without a successor. {active} can still play.",
+                $"{shortName} обанкротился. Регистрация закрыта без преемника. {active} продолжает играть.")
+        };
+    }
+
+    private void PortLicences(Organization owner,HarbourLease lease)
+    {
+        var review=lease.Review;
+        var terms=review?.Terms??_simulator.PortRenewal(owner.Id);
+        if(terms==null) return;
+        string T(string en,string ru)=>BiographyText(en,ru);
+        string Line(PortAccount account)=>_world.Clubs[account.Club].Name+"  ·  "+
+            T($"attended {account.Attended}   /   grant {account.Recognized} of {PortTerms.Licence}",
+                $"пришли {account.Attended}   /   зачтено {account.Recognized} из {PortTerms.Licence}");
+        Rule(_exchangeLead,RuleInk,1);
+        BoldLabel(_exchangeLead,T("PORT LICENCES","ЛИЦЕНЗИИ ПОРТА"),19,Burgundy).Name="port-accounts";
+        if(review?.Ruling==null) OverviewLabel(_exchangeLead,T("The city credits 20 per visitor in the port, 10 on the return leg.",
+            "Город засчитывает по 20 за гостя в порту и по 10 на ответном матче."),16,MutedInk);
+        if(review?.Ruling==null) foreach (var account in new[]{terms.Short,terms.Host})
+        {
+            if(!_world.History.Any(h=>h.Id==account.Receipt && _simulator.IsHistoryVisibleTo(h,owner.Id)))
+            {
+                OverviewLabel(_exchangeLead,Line(account),17,Ink);
+                continue;
+            }
+            var link=RoomLink(_exchangeLead,Line(account),()=>OpenArchiveRecord(account.Receipt));
+            link.Name=account==terms.Short?"port-short":"port-host";
+            link.SetMeta("source",account.Receipt.Value.ToString("N"));
+        }
+        var risk=_world.Clubs[terms.Short.Club].Name;
+        var able=_world.Clubs[terms.Host.Club].Name;
+        if(review?.Ruling==null && review?.Aid==null)
+        {
+            var warning=terms.Shared
+                ? T($"Shared attendance permits a merger into {able} if the shortfall remains.",
+                    $"Есть участник обоих обменов. Без взноса клуб войдёт в состав {able}.")
+                : T("No shared attendee. Without funding the club will go bankrupt and lose its place.",
+                    "Общих участников нет. Без взноса клуб обанкротится и лишится лицензии.");
+            OverviewLabel(_exchangeLead,T($"{risk} needs {terms.Gap()}. ",$"Для {risk} не хватает {terms.Gap()}. ")+warning,
+                17,Burgundy).Name="port-terms";
+        }
+        if(review==null)
+        {
+            OverviewLabel(_exchangeLead,T("Filing pauses new agreements with both clubs for seven days. The group may cover the gap during that time.",
+                "После подачи на семь дней остановят новые договоры с обоими клубами. За это время группа может внести разницу."),17,Ink);
+            AddButton(_exchangeLead,T("File both reports · free","Подать оба отчёта · бесплатно"),
+                ()=>RunCultureAction(()=>LicenceText(_simulator.FilePortReview(terms),PortReview.Open))).Name="port-file";
+            return;
+        }
+        var item=review.Evidence().Last();
+        var result=OverviewLabel(_exchangeLead,LicenceText(review,item.Type),18,Ink);
+        result.Name="port-verdict";
+        result.SetMeta("state",item.Type);
+        if(review.Ruling==null && review.Aid==null && owner.Id==terms.Sponsor && _simulator.IsPlayerControlled(owner.Id))
+        {
+            var action=AddButton(_exchangeLead,T($"Pay {terms.Gap()} from group funds · no shares",
+                $"Из кассы группы {terms.Gap()} · без доли в клубе"),
+                ()=>RunCultureAction(()=>LicenceText(_simulator.SupportPort(review),PortReview.Paid)));
+            action.Name="port-support";
+            SetAvailability(action,_simulator.CanSupportPort(review) ? null :
+                T("Check the group's balance and date.","Проверьте кассу и срок."));
+        }
+        RoomLink(_exchangeLead,MatchDate(item.Date)+"   /   "+T("Open record","Открыть запись"),
+            ()=>OpenArchiveRecord(item.Id)).Name="port-register";
     }
 
     private void ShowHarbourBids(Organization owner,HarbourLease lease)
@@ -517,6 +621,10 @@ public partial class MainScene
             return;
         }
 
+        // During a hearing the filing or grant is the pending decision. A
+        // paid fixture still takes precedence above. The national match has
+        // its own terms below, without another summary inside the hearing.
+        if(_world.NorthportLease?.Review is {Ruling:null} || _simulator.PortRenewal(owner.Id)!=null) return;
         var available = offers.Where(offer => offer.Reason is null)
             .OrderBy(offer => offer.Preview.Date).ThenBy(offer => offer.Preview.Kind).ToList();
         if (available.Count > 0)
@@ -956,6 +1064,8 @@ public partial class MainScene
     private string ExchangeReason(string message, int year = 0) => message switch
     {
         CampaignSimulator.LeasePending=>BiographyText(message,"Новые матчи с Northport Athletic отложены до решения по аренде."),
+        CampaignSimulator.PortPaused=>BiographyText(message,"Оба клуба ждут решения по лицензии."),
+        CampaignSimulator.PortEnded=>BiographyText(message,"Регистрация завершена. Архив болельщиков сохранён."),
         CampaignSimulator.LeaseLost=>BiographyText(message,"Northport Athletic распущен. Обмены сохранены в архиве."),
         CoastAgreement.Notice or CoastAgreement.Closed or CoastAgreement.Frozen or InterruptedSeason.Unavailable => PassageText(message),
         "The exchange needs at least two active supporters." => ExchangeUi("need-roster"),

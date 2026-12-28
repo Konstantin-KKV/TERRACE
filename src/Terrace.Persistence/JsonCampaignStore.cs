@@ -320,7 +320,8 @@ public sealed partial class JsonCampaignStore
     internal const int VoiceChoiceVersion = 289;
     internal const int ClubPrintVersion = 290;
     internal const int LocalAllocationVersion = 291;
-    public const int CurrentFormatVersion = LocalAllocationVersion;
+    internal const int PortReviewVersion = 292;
+    public const int CurrentFormatVersion = PortReviewVersion;
 
     private static bool UsesTypefaces(WorldState world) => world.StandDesigns.Any(d =>
         d.Revisions.Any(r => r.Layers.Any(l => l.Typeface != StandTypeface.Campaign)));
@@ -337,6 +338,7 @@ public sealed partial class JsonCampaignStore
     // old saves use the lowest compatible schema until new evidence is recorded.
     private static int RequiredFormat(WorldState world)
     {
+        if (world.NorthportLease?.Review!=null) return PortReviewVersion;
         if (world.HasLocalGates) return LocalAllocationVersion;
         if (world.GroupMarks.Exists(m=>m.ClubPrint!=null)) return ClubPrintVersion;
         if (world.Career?.Trips.Exists(t=>t.Voice!=null)==true) return VoiceChoiceVersion;
@@ -1119,6 +1121,7 @@ public sealed partial class JsonCampaignStore
         LoadInternationalPrograms(snapshot, world);
         LoadHarbourLease(snapshot,world);
         LoadPortRegistrations(snapshot,world);
+        ValidatePortReview(world,snapshot.FormatVersion);
         LoadCivicLife(snapshot,world);
         LoadHarbourReturn(snapshot,world);
         LoadCoasts(snapshot,world);

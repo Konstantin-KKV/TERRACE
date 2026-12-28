@@ -26,7 +26,7 @@ public sealed partial class JsonCampaignStore
             !Proof(trail[0],story.Entry(actor,false)) || Position(file.Ruling.Id)>=Position(story.Memory))
             throw new InvalidDataException("The private meeting must follow the actual club dissolution.");
         if (story.Change is not { } choice) return;
-        if (choice.Day<=story.Gathering || choice.Day>world.CurrentDate ||
+        if (choice.Day<=story.Gathering || choice.Day>world.CurrentDate || world.ClubDissolved(choice.Next,choice.Day) ||
             !Proof(trail[1],story.Entry(actor,true)) ||
             world.PortRegistrations.SingleOrDefault(r=>r.Record==choice.Filing && r.Club==choice.Next) is not { } charter ||
             charter.Filed>choice.Day || Position(charter.Record)>=Position(choice.Record) ||

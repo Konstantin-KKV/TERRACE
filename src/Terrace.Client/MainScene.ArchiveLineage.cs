@@ -23,7 +23,8 @@ public partial class MainScene
             ShowMandateTrail(item.Id,trace);
             return;
         }
-        if(item?.Type is not (HarbourLease.Closed or PortRegistration.Registered or "BranchFounded" or "OrganizationSplit"
+        if(item==null) return;
+        if(!PortReview.IsRecord(item.Type) && item.Type is not (HarbourLease.Closed or PortRegistration.Registered or "BranchFounded" or "OrganizationSplit"
             or OrganizationLifecycle.DissolvedHistoryType or OrganizationLifecycle.RevivedHistoryType
             or AssociationUnion.Accepted or AssociationUnion.Refused))
             return;

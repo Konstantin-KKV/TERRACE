@@ -336,6 +336,7 @@ public sealed partial class CampaignSimulator
                 ReviewPersonalApplications(applicantCareer, date, afterMatches: true);
 
             SettleNorthport(date);
+            SettlePort(date);
             SettleSectionPrints(date);
             if (consignments is { Count:>0 })
                 foreach (var stock in consignments[date]) CloseShopWindow(stock.Id);

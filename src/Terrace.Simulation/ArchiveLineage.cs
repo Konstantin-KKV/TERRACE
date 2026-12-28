@@ -24,6 +24,12 @@ public sealed partial class CampaignSimulator
                     if(PublicToViewer(union.Paper().Id))
                         yield return new(LineageRole.Receiver,union.Terms.Host,union.Paper().Id);
         }
+        if(PortReview.IsRecord(entry.Type) && _world.NorthportLease?.Review is {} balance)
+        {
+            foreach(var party in new[]{balance.Terms.Short,balance.Terms.Host})
+                if(PublicToViewer(party.Registration))
+                    yield return new(LineageRole.Claimant,party.End,party.Registration);
+        }
         if(entry.Type is HarbourLease.Closed or PortRegistration.Registered &&
             _world.NorthportLease is {Ruling:{Renewed:false} ruling} lease && PublicToViewer(ruling.Id) && PublicToViewer(lease.Opening))
         {

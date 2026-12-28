@@ -71,4 +71,48 @@ public sealed partial class CampaignSimulator
             RecordLease(file with {Ruling=new(paid,new(_world.NextDeterministicGuid()))});
         }
     }
+
+    public const string PortPaused="The two port clubs are waiting for a licence ruling.";
+    public const string PortEnded="This registration has ended. The supporters keep their own records.";
+
+    public PortTerms? PortRenewal(OrganizationId sponsor)
+    {
+        if(_world.NorthportLease is not {Review:null} lease || lease.Visitor!=sponsor ||
+            !IsPlayerControlled(sponsor) || _world.PortRegistrations.Count!=2) return null;
+        return PortTerms.Offer(_world,_world.CurrentDate);
+    }
+
+    private PortReview RecordPort(PortReview next)
+    {
+        _world.History.Add(next.Evidence().Last());
+        _world.NorthportLease=_world.NorthportLease! with {Review=next};
+        return next;
+    }
+
+    public PortReview FilePortReview(PortTerms offer)
+    {
+        if(offer==null || PortRenewal(offer.Sponsor)!=offer)
+            throw new InvalidOperationException("Recheck both exchange reports and the current date.");
+        return RecordPort(new(offer,new(_world.NextDeterministicGuid())));
+    }
+
+    public bool CanSupportPort(PortReview file)=>file is {Aid:null,Ruling:null} &&
+        file==_world.NorthportLease?.Review && _world.CurrentDate<file.Terms.Due() &&
+        IsPlayerControlled(file.Terms.Sponsor) && GetOrganization(file.Terms.Sponsor).Cash>=file.Terms.Gap();
+
+    public PortReview SupportPort(PortReview file)
+    {
+        if(!CanSupportPort(file)) throw new InvalidOperationException("Recheck the licence deadline and group funds.");
+        var group=GetOrganization(file.Terms.Sponsor);
+        var next=file with {Aid=new(_world.CurrentDate,_world.NextDeterministicGuid(),new(_world.NextDeterministicGuid()))};
+        _world.Transactions.Add(next.Payment()!);
+        _world.Organizations[group.Id]=group with {Cash=group.Cash-file.Terms.Gap()};
+        return RecordPort(next);
+    }
+
+    private void SettlePort(DateOnly day)
+    {
+        if(_world.NorthportLease?.Review is not {Ruling:null} file || file.Terms.Due()!=day) return;
+        RecordPort(file with {Ruling=new(file.Terms.Verdict(file.Aid!=null),new(_world.NextDeterministicGuid()))});
+    }
 }

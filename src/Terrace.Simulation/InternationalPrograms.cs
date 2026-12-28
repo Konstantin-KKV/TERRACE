@@ -199,6 +199,11 @@ public sealed partial class CampaignSimulator
         else if (!national && chosen==PilotWorldGeography.NorthportAssembly &&
             _world.NorthportLease is {Ruling:null or {Renewed:false}} lease)
             reason=lease.Ruling==null ? LeasePending : LeaseLost;
+        else if(successor && _world.NorthportLease?.Review is {} file && file.Ruling==null)
+            reason=PortPaused;
+        else if(successor && _world.NorthportLease?.Review is {} done && chosen==done.Terms.Short.End &&
+            done.Ends(done.Terms.Short.Club,_world.CurrentDate))
+            reason=PortEnded;
         else if (coast != null && _world.CoastHoldAt(_world.CurrentDate,date) is { } legal)
         {
             hold=legal;

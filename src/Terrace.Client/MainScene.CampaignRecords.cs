@@ -847,6 +847,9 @@ public partial class MainScene
         SupporterFestival.Category => BiographyText("Festival venue hire","Аренда площадки для встречи"),
         NationsCup.Account => NationsName(),
         InvitationShield.Account => ShieldTitle(),
+        PortTerms.Purpose => BiographyText("Licence grant","Взнос на лицензию"),
+        PortRegistration.Purpose => BiographyText("Club registration","Регистрация клуба"),
+        HarbourLease.Purpose => BiographyText("Ground lease grant","Взнос на аренду поля"),
         "International program" => Ui("matchday-exchange-arrangement"),
         HeadquartersCatalog.LedgerCategory => PremisesCopy("Headquarters", "Помещение штаба"),
         BannerCatalog.LedgerCategory => BiographyText("Banner", "Изготовление баннера"),
@@ -878,6 +881,11 @@ public partial class MainScene
 
     private string LedgerCounterparty(FinancialTransaction transaction, OrganizationId organization)
     {
+        if(transaction.Category is PortTerms.Purpose or HarbourLease.Purpose &&
+            Guid.TryParse(transaction.Destination,out var portClub) && _world.Clubs.TryGetValue(new(portClub),out var local))
+            return local.Name;
+        if(transaction.Category==PortRegistration.Purpose && _world.PortRegistrations.Find(r=>r.Payment==transaction.Id) is {} fee)
+            return _world.Clubs[fee.Club].Name;
         if (transaction.Category==ArchiveVisit.Account) return BiographyText("Berlin – Novopolotsk","Берлин – Новополоцк");
         if (transaction.Category==YearbookImprint.Account) return BiographyText("Programme press","Типография программок");
         if (transaction.Category==HarbourReturn.Account) return "Harbour Field";
@@ -1096,6 +1104,11 @@ public partial class MainScene
     /// <summary>"FixtureResult" → "Fixture result": the record's own type, spaced for reading.</summary>
     private string ArchiveKind(string type) => type switch
     {
+        PortReview.Open=>BiographyText("Exchange licence hearing","Рассмотрение лицензий"),
+        PortReview.Paid=>BiographyText("Restricted licence grant","Целевой взнос на лицензию"),
+        PortReview.Retained=>BiographyText("Club restructuring","Реструктуризация клуба"),
+        PortReview.Combined=>BiographyText("Club merger","Объединение клубов"),
+        PortReview.Closed=>BiographyText("Club insolvency","Банкротство клуба"),
         PortRegistration.Registered=>BiographyText("New club registration","Регистрация нового клуба"),
         HarbourLease.Closed=>BiographyText("Club dissolved","Клуб распущен"),
         HarbourLease.Opened or HarbourLease.Assessed or HarbourLease.Paid or HarbourLease.Extended=>
@@ -1478,6 +1491,8 @@ public partial class MainScene
         if(_russian && BranchArchiveNote(entry) is { } branchNote) return branchNote;
         if(entry.Type is AnniversaryEdition.Shown or AnniversaryEdition.Missed)
             return EditionArchiveNote(entry)??entry.Text;
+        if (PortReview.IsRecord(entry.Type) && _world.NorthportLease?.Review is {} portCase)
+            return LicenceText(portCase,entry.Type);
         if (entry.Type==PortRegistration.Registered && _world.PortRegistrations.Find(c=>c.Record==entry.Id) is { } charter)
             return CharterReport(charter);
         if (entry.Type==MillhavenArchive.Evidence)

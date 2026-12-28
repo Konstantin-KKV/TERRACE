@@ -201,6 +201,11 @@ public partial class MainScene
         foreach (var filing in _world.PortRegistrations)
         {
             var target=_world.Clubs[filing.Club].Name;
+            if(_world.ClubDissolved(filing.Club,_world.CurrentDate))
+            {
+                OverviewLabel(note,target+" · "+T("registration ended","регистрация закрыта"),17,Burgundy);
+                continue;
+            }
             var sign=AddButton(note,T("Choose ","Выбрать ")+target+"   /   "+T("1 h","1 ч"),()=>RunCareerAction(()=>
             {
                 var response=_simulator.ChangePort(filing);

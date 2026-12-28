@@ -56,4 +56,46 @@ public sealed partial class JsonCampaignStore
             previous=at;
         }
     }
+
+    private static void ValidatePortReview(WorldState w,int version)
+    {
+        var trail=w.History.Where(h=>PortReview.IsRecord(h.Type)).ToArray();
+        var grants=w.Transactions.Where(t=>t.Category==PortTerms.Purpose).ToArray();
+        if(w.NorthportLease?.Review is not {} file)
+        {
+            if(version==PortReviewVersion || trail.Length!=0 || grants.Length!=0)
+                throw new InvalidDataException("A licence ruling lost its original register.");
+            return;
+        }
+        if(version<PortReviewVersion || file.Terms is not {} terms || terms.Filed>w.CurrentDate ||
+            PortTerms.Offer(w,terms.Filed)!=terms || (w.CurrentDate>=terms.Due())!=(file.Ruling!=null) ||
+            file.Ruling is {} verdict && verdict.Decision!=terms.Verdict(file.Aid!=null) ||
+            grants.Length!=(file.Aid==null?0:1) || file.Aid is {} grant &&
+                (grant.PaidOn<terms.Filed || grant.PaidOn>=terms.Due() || grant.PaidOn>w.CurrentDate ||
+                 grant.Payment==Guid.Empty || grants[0]!=file.Payment() || w.Transactions.Count(t=>t.Id==grant.Payment)!=1))
+            throw new InvalidDataException("Port licences must agree with the two receipts, hearing and restricted payment.");
+
+        int Position(EventId id)=>w.History.FindIndex(h=>h.Id==id);
+        int start=Position(file.Filed);
+        var expected=file.Evidence().ToArray();
+        if(expected.Length!=trail.Length || expected.Select(h=>h.Id).Distinct().Count()!=expected.Length ||
+            new[]{terms.Short.Receipt,terms.Host.Receipt,terms.Short.Registration,terms.Host.Registration}
+                .Any(id=>Position(id)<0 || Position(id)>=start))
+            throw new InvalidDataException("The renewal needs two previous reports and both registrations.");
+        for(int i=0;i<expected.Length;i++)
+        {
+            var a=trail[i];var b=expected[i];
+            if(a.Id!=b.Id || a.Id.Value==Guid.Empty || w.History.Count(e=>e.Id==a.Id)!=1 ||
+                a.Type!=b.Type || a.Provenance!=b.Provenance || a.Date!=b.Date || a.RestrictedTo!=null ||
+                a.Description!=b.Description || !a.RelatedEntityIds.SequenceEqual(b.RelatedEntityIds))
+                throw new InvalidDataException("The public port ruling or its sources were rewritten.");
+        }
+        foreach(var p in w.InternationalPrograms.Where(p=>w.IsSuccessorGroup(p.PartnerId)))
+        {
+            if(p.AgreedOn>=terms.Filed && (p.AgreedOn<terms.Due() ||
+                file.Ruling==null || Position(p.AgreementHistoryId)<=Position(file.Ruling.Id) ||
+                p.PartnerId==terms.Short.End && file.Ends(terms.Short.Club,p.AgreedOn)))
+                throw new InvalidDataException("An exchange used an unavailable registration.");
+        }
+    }
 }
