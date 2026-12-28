@@ -1143,6 +1143,7 @@ public partial class MainScene
         SeasonAlbum.CelebrationBound=>AlbumHeading(true),
         GateRefit.Work => BiographyText("Gate renovation","Ремонт ворот"),
         GateRefit.Open => BiographyText("Gate reopening","Открытие ворот"),
+        CampaignOpening.Filed => BiographyText("Opening register","В начале сезона"),
         CrewJob.Assigned => BiographyText("Volunteer shift","Смена волонтёра"),
         CrewJob.Closed => BiographyText("Shift report","Итог смены"),
         WharfHearing.Decision => BiographyText("Opening layout","Трибуна к открытию"),
@@ -1248,6 +1249,10 @@ public partial class MainScene
 
     private string ArchiveText(VisibleHistoryEntry entry)
     {
+        if(entry.Type==CampaignOpening.Filed && _world.Opening is {} story && story.Group==GetSelectedOrganization().Id)
+            return StoryCopy.Title(story.Kind,_russian)+"   /   "+LongDate(story.Day)+"\n"+StoryCopy.Lead(story.Kind,_russian)+
+                "\n"+BiographyText("Active ","Активны ")+story.Active+BiographyText("   ·   On leave ","   ·   На паузе ")+story.Inactive+
+                BiographyText("   /   Group cash ","   /   Касса ")+Money(story.Cash);
         if(entry.Type is CrewJob.Assigned or CrewJob.Closed) return CrewRecord(entry) ?? entry.Text;
         if (entry.Type == "MembershipChanged" && RosterTransition.ReadBody(entry.Text) is { } movement)
             return $"{movement.Person}   ·   {movement.Group}\n{MembershipStatusLabel(movement.Change.From)}  →  {MembershipStatusLabel(movement.Change.To)}";

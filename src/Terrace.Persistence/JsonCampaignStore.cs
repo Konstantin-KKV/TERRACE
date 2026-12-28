@@ -269,7 +269,8 @@ public sealed partial class JsonCampaignStore
     internal const int WharfPlanVersion = 238;
     internal const int WharfQueueVersion = 239;
     internal const int EventTeamVersion = 240;
-    public const int CurrentFormatVersion = EventTeamVersion;
+    internal const int OpeningVersion = 241;
+    public const int CurrentFormatVersion = OpeningVersion;
 
     private static bool UsesTypefaces(WorldState world) => world.StandDesigns.Any(d =>
         d.Revisions.Any(r => r.Layers.Any(l => l.Typeface != StandTypeface.Campaign)));
@@ -286,6 +287,7 @@ public sealed partial class JsonCampaignStore
     // old saves use the lowest compatible schema until new evidence is recorded.
     private static int RequiredFormat(WorldState world)
     {
+        if (world.Opening!=null) return OpeningVersion;
         if (world.CommunityEvents.Exists(e=>e.Team!=null)) return EventTeamVersion;
         if (world.Career?.Trips.Exists(t=>t.StepFree!=null)==true) return WharfQueueVersion;
         if (world.OldEnd?.Hearing!=null) return WharfPlanVersion;
@@ -537,6 +539,7 @@ public sealed partial class JsonCampaignStore
             OfficialLetters = world.OfficialLetters.Count > 0 ? world.OfficialLetters : null,
             MotifReviews = world.MotifReviews.Count > 0 ? world.MotifReviews : null,
             SectionPrints = world.SectionPrints.Count > 0 ? world.SectionPrints : null,
+            Opening = world.Opening,
             OldEnd = world.OldEnd,
             ClubTrust = world.ClubTrust,
             NorthportLease = world.NorthportLease,
@@ -769,6 +772,7 @@ public sealed partial class JsonCampaignStore
         var world = new WorldState(snapshot.CurrentDate, snapshot.RandomSeed);
         world.RestoreIdentifierSequence(snapshot.IdentifierSequence ?? 0);
         LoadGeography(snapshot, world);
+        world.Opening = snapshot.Opening;
         world.OldEnd = snapshot.OldEnd;
         foreach (var club in snapshot.Clubs)
         {
@@ -1120,6 +1124,7 @@ public sealed partial class JsonCampaignStore
         ValidateMatchMemorySources(world,snapshot.FormatVersion);
         ValidateScarfUse(world,snapshot.FormatVersion);
         ValidateWharfPlan(world,snapshot.FormatVersion);
+        ValidateOpening(world,snapshot.FormatVersion);
         ValidateHomeExchanges(world,snapshot.FormatVersion);
         ValidateStepFree(world,snapshot.FormatVersion);
         ValidateDisplayRevisions(world,snapshot.FormatVersion);
@@ -2016,6 +2021,8 @@ public sealed partial class JsonCampaignStore
         public ReadingRoom? NorthRoom { get; init; }
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         public SupporterTrust? ClubTrust { get; init; }
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public CampaignOpening? Opening { get; init; }
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         public GroundTransfer? OldEnd { get; init; }
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]

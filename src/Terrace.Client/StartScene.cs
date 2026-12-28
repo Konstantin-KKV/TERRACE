@@ -4,7 +4,7 @@ using System.Globalization;
 using Godot;
 using Terrace.Persistence;
 
-internal enum CampaignFormat { Classic, TwoDivisions, Veyland, NorthernCircuit, RegionalCircuit, SerrandiaPyramid, Danube, Rhine, Linked, CivicPilot, Berezina, Neretva, Ibai, Firth, Lough, Drini, Lana, Mesaoria, Turna, Vatra, Filigrana, Carmel, Varzea, Zellij }
+internal enum CampaignFormat { Classic, TwoDivisions, Veyland, NorthernCircuit, RegionalCircuit, SerrandiaPyramid, Danube, Rhine, Linked, CivicPilot, Berezina, Neretva, Ibai, Firth, Lough, Drini, Lana, Mesaoria, Turna, Vatra, Filigrana, Carmel, Varzea, Zellij, Stories }
 
 /// <summary>
 /// Native start menu (F-001, I-003a). Offers a save-slot selector, Continue (only when the selected slot's save
@@ -468,6 +468,7 @@ public partial class StartScene : Control
         _format.AddItem(string.Empty, (int)CampaignFormat.Carmel);
         _format.AddItem(string.Empty, (int)CampaignFormat.Varzea);
         _format.AddItem(string.Empty, (int)CampaignFormat.Zellij);
+        _format.AddItem(string.Empty,(int)CampaignFormat.Stories);
         _format.Select(0);
         _format.ItemSelected += _ => { ShowFormatDescription(); LinkFocus(); };
         formatRow.AddChild(_format);
@@ -494,6 +495,7 @@ public partial class StartScene : Control
         for (int i = 0; i < System.Enum.GetValues<Terrace.Core.CoastStart>().Length; i++) _coastStart.AddItem(string.Empty,i);
         _coastStart.Select((int)Terrace.Core.CoastStart.None);
         setupFields.AddChild(_coastStart);
+        BuildStories(setupFields);
         BuildHomeEnd(setupFields);
         dossier.AddChild(_formatDetail);
         dossier.MoveChild(_formatDetail, 1);
@@ -636,6 +638,7 @@ public partial class StartScene : Control
         _format.SetItemText((int)CampaignFormat.Carmel, T("format-carmel"));
         _format.SetItemText((int)CampaignFormat.Varzea, T("format-varzea"));
         _format.SetItemText((int)CampaignFormat.Zellij, T("format-zellij"));
+        _format.SetItemText((int)CampaignFormat.Stories,_russian?"Истории трибун":"Stand stories");
         _coastStart.SetItemText(0,_russian ? "Норхейвен · обычные обмены" : "Norhaven · ordinary exchanges");
         _coastStart.SetItemText(1,_russian ? "Два берега · свободный обмен" : "Two Coasts · open exchange");
         _coastStart.SetItemText(2,_russian ? "Два берега · визовый режим" : "Two Coasts · visitor permits");
@@ -714,6 +717,7 @@ public partial class StartScene : Control
             _ => "world_ground_gate"
         });
         _formatPlate.Texture ??= GD.Load<Texture2D>("res://art/supporter-register.jpg");
+        DescribeStory();
         _formatPlate.Visible = _formatPlate.Texture != null;
     }
 
@@ -728,6 +732,7 @@ public partial class StartScene : Control
             if (_civicPace.Visible) { chain.Add(_civicPace); chain.Add(_reformRate); chain.Add(_swings); }
             if (_coastStart.Visible) chain.Add(_coastStart);
             if (_homeEnd.Visible) chain.Add(_homeEnd);
+            if (_storyChoice.Visible) chain.Add(_storyChoice);
             chain.Add(_seed);
         }
         chain.Add(_new);
@@ -791,6 +796,7 @@ public partial class StartScene : Control
         main.ConfigureLaunch(seed, resume, _russian, format, _slot, resume || study != null ? null : ChosenStand?.Group,
             (Terrace.Core.AccessClimate)_civicPace.Selected,(Terrace.Core.CoastStart)_coastStart.Selected,
             (Terrace.Core.CivicRate)_reformRate.Selected,(Terrace.Core.CivicRate)_swings.Selected);
+        if(format==CampaignFormat.Stories) main.StartingStory=(Terrace.Core.OpeningKind)_storyChoice.GetSelectedId();
         if (sandbox != null) main.UseSandbox(sandbox);
         if (study != null) main.ConfigureStudy(study);
 

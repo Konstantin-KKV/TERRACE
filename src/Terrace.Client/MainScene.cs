@@ -106,6 +106,7 @@ public partial class MainScene : Control
     private int? _launchSeed;
     private bool? _launchRussian;
     private bool _launchResume;
+    internal OpeningKind StartingStory { private get; set; }
     private CampaignFormat _launchFormat;
     private AccessClimate _launchCivicPace;
     private CoastStart _launchCoasts;
@@ -163,6 +164,7 @@ public partial class MainScene : Control
         var seed = _launchSeed ?? CampaignFactory.PilotRandomSeed;
         _world = _sandboxStart ?? _launchFormat switch
         {
+            CampaignFormat.Stories => CampaignStories.Create(seed,StartingStory),
             CampaignFormat.CivicPilot => CivicPilot.Create(seed,_launchCivicPace,_launchCoasts,_launchReforms,_launchSwings),
             CampaignFormat.Linked => CircuitStarts.CreateLinked(seed, _launchGroup),
             CampaignFormat.Ibai => CircuitStarts.CreateCountry(CircuitStarts.Spain, seed, _launchGroup),

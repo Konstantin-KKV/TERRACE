@@ -116,7 +116,7 @@ public sealed partial class GroundHeritageTests
         Assert.Null(ask.Single(o=>o.Job.Task==CrewTask.Table).Block);
         Saved(world,(p,s)=>Assert.Equal(ask,CampaignSimulator.ForLivePilot(s.Load(p)).CrewOffers(follow.Id)
             .Where(o=>o.Job.Worker==job.Worker).ToArray()));
-        EndSlot(world,"refusal");
+        EndSlot(world,"crew-refusal");
     }
 
     [Theory]
