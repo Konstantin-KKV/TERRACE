@@ -348,3 +348,4 @@ One fictional pilot has a fully signed cultural and civic print comparison. Othe
 - V359 · Opening applications cannot guarantee a ticket, transport, club clearance or price. The issued ticket and refundable amount remain journey-specific.
 - V360 · The exchange listing models local promotion during an international event. The fee and two-copy cap are fictional balance choices. No presumption of foreign sales, rights transfer or guaranteed profit.
 - Port authority changes only the filing office and its eligible editions. Historical map, press and ticket rendering still need a separate check.
+- The one-city district has programme responsibilities only. New geographical packs need their own validated institutional evidence and rights.

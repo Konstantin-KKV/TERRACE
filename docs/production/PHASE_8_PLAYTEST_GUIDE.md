@@ -1220,3 +1220,7 @@ Open Workshop → Club goods → Orders → Shop in the October 9 case. Enable t
 ### Port mandate
 
 Carry an approved signed revision with a holder of the original display. Revisit Puerto Calandra on the fifth anniversary of football recognition. Read the ruling and open the earlier decision. Check the original and the revised deadlines before and after the next fortnight. Compare the next five-year decision after repeating or skipping the amended display.
+
+### Read the port album
+
+Open the ruling in Puerto Calandra and follow the match to the paper and album. Compare the filing with the later qualifying display. Check that the old year shows the two capes while the later date has the open bay. A crew without paid attendance cannot open an invented ticket.

@@ -1067,3 +1067,5 @@ V359 · 694. Show withheld and reopened travel in the same quote as the simulati
 V360 · 695. Connect the existing international agreement to a conditional shop listing, original stock, crew attendance and the source of each payment.
 
 V361 · P8-701–703 extend the retained trial to a five-year mandate with dated, independent recognition. V362 follows the archived match and issuers.
+
+V362 · P8-704, 706–708, 710 preserve city and association identities through a validated district grant. Printed match evidence now follows its own issuer date.

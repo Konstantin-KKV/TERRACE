@@ -1261,3 +1261,7 @@ The registers have 169 implemented (104 scoped passes and 65 to recheck), 558 pa
 ## Through c9874132
 
 578 implemented (558 scoped passes and 20 to recheck), 211 partial and one blocked. Next verify dated ticket, article, map and issuer references against the full port chronology.
+
+## Through f3912a15
+
+583 implemented (563 scoped passes and 20 to recheck), 206 partial and one blocked. Next inspect paid travel when a cup changes dates after play has begun. Clean recovery 1a9324ce passed all 2564 tests and two Intel save and reload cycles.
