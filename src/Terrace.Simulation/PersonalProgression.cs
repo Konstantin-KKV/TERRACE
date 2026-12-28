@@ -187,10 +187,13 @@ public sealed partial class CampaignSimulator
 
     private string? CareerChoiceBlockedReason(PersonalCareer career, CareerCommitmentKind kind, Organization organization,
         CharacterId? other, PolicyPosition? position, CareerOutreach? knownOutreach = null, MatchDebrief? knownDebrief = null,
-        VeteranStory? knownStory = null)
+        VeteranStory? knownStory = null, SectionPass? hallVisit = null)
     {
         if (_world.IsDissolved(organization.Id)) return "This association has dissolved.";
-        if (!SameCareerClub(career, organization)) return "This group backs a different club.";
+        if (!SameCareerClub(career, organization) &&
+            !(kind==CareerCommitmentKind.MeetSupporter && hallVisit is {Result.Entry:SectionEntry.Present} &&
+                SectionExchange.SharesHall(_world,_world.PrimaryClub(career.CharacterId),organization.ClubId,hallVisit)))
+            return "This group backs a different club.";
         if ((other is not null) != (kind is CareerCommitmentKind.MeetSupporter or CareerCommitmentKind.SeekSponsor or CareerCommitmentKind.Mentor or CareerCommitmentKind.VouchForTrainee
                 or CareerCommitmentKind.MatchDebrief or CareerCommitmentKind.ShareHistory)
             || (position is not null) != (kind == CareerCommitmentKind.SpeakAtAssembly))
@@ -393,12 +396,12 @@ public sealed partial class CampaignSimulator
     }
 
     private void RecordCareerCommitment(PersonalCareer career, CareerCommitmentKind kind, string summary,
-        OrganizationId? organization = null, CharacterId? other = null, Guid? subject = null)
+        OrganizationId? organization = null, CharacterId? other = null, Guid? subject = null, bool privateMeeting = false)
     {
         var references = new[] { career.CharacterId.Value, organization?.Value, other?.Value, subject }
             .Where(item => item.HasValue).Select(item => item!.Value).Distinct().ToArray();
         var text = $"{Name(career.CharacterId)}: {summary}";
-        var record = kind is CareerCommitmentKind.ShareHistory or CareerCommitmentKind.Contribute
+        var record = privateMeeting || kind is CareerCommitmentKind.ShareHistory or CareerCommitmentKind.Contribute
             ? AddPersonalHistory("CareerCommitment", text, references)
             : AddHistory(_world.CurrentDate, "CareerCommitment", text, references);
         career.Commitments.Add(new CareerCommitment(kind, _world.CurrentDate, CareerCommitmentHours(kind), record.Id, organization, other, subject));

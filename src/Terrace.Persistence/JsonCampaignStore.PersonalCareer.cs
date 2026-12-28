@@ -249,7 +249,11 @@ public sealed partial class JsonCampaignStore
             if (item is null || !Enum.IsDefined(item.Kind) || !ids.Add(item.RecordId) || item.On < career.StartedOn
                 || item.On > world.CurrentDate || item.On < lastDate || item.Hours is < 1 or > 3
                 || (item.OrganizationId is { } group && (!world.Organizations.TryGetValue(group, out var organization)
-                    || organization.ClubId != world.ClubAtEntry(career,item.On,item.RecordId)))
+                    || (organization.ClubId != world.ClubAtEntry(career,item.On,item.RecordId) &&
+                        // ValidateSectionContacts verifies the private action, society and paid ticket after circuit binding.
+                        !(item.Kind==CareerCommitmentKind.MeetSupporter && item.Subject==null &&
+                            career.SectionFriends?.Any(e=>e!=null && e.Introduction==null && e.Action==item.RecordId &&
+                                e.Day==item.On && e.Circle==group && e.Contact==item.Counterpart)==true))))
                 || (item.OrganizationId is null) != (item.Kind == CareerCommitmentKind.Register)
                 || (item.Counterpart is { } other && (other == career.CharacterId || !world.Characters.ContainsKey(other)))
                 || (item.Counterpart is not null) != (item.Kind is CareerCommitmentKind.MeetSupporter or CareerCommitmentKind.SeekSponsor or CareerCommitmentKind.Mentor or CareerCommitmentKind.VouchForTrainee

@@ -110,7 +110,12 @@ public partial class MainScene
         CareerKicker(page,T("HOLD ON TO YOUR TICKET   /   THROUGH ","ПО БИЛЕТУ   /   ДО ")+until,Burgundy);
         var contacts=new OptionButton{Name="section-contact",FitToLongestItem=false,ClipText=true,
             SizeFlagsHorizontal=SizeFlags.ExpandFill,AccessibilityName=T("Who to meet","С кем встретиться")};
-        foreach (var item in list) contacts.AddItem(CharacterName(item.Contact)+"   /   "+_world.Organizations[item.Circle].Name);
+        foreach (var item in list)
+        {
+            var group=_world.Organizations[item.Circle];
+            var football=group.ClubId==_world.PrimaryClub(career.CharacterId) ? "" : "  ·  "+_world.Clubs[group.ClubId].Name;
+            contacts.AddItem(CharacterName(item.Contact)+"   /   "+group.Name+football);
+        }
         page.AddChild(contacts);
         var lead=OverviewLabel(page,"",17,Ink);
         var meet=RoomLink(page,"",()=>
@@ -128,13 +133,17 @@ public partial class MainScene
         {
             var choice=list[contacts.Selected];
             var once=choice.Intro==null;
-            var sectionList=string.Join(", ",System.Enum.GetValues<SectionGame>()
-                .Where(g=>g!=pass.Game && SectionExchange.Interest(_world.Characters[choice.Contact],g)).Select(SectionTitle));
+            var host=_world.Organizations[choice.Circle];
+            var sectionList=string.Join(", ",SportingSociety.For(_world,host.ClubId).Sections
+                .Where(s=>s.Game!=pass.Game && SectionExchange.Hosts(_world.Characters[choice.Contact],s))
+                .Select(s=>SectionTitle(s.Game)));
             var reason=CareerRestrictionText(choice.Blocked);
             lead.Text=reason ?? (once ? sectionList.Length>0
                 ? T("Also follows ", "Другие интересы · ")+sectionList : T("Exchange programmes after the game.","Можно обменяться программками.")
                 : T("You met at another section. A joint shift costs energy and counts as volunteering.",
                     "Вы познакомились на другой секции. Смена отнимет силы и пойдёт в зачёт волонтёрства."));
+            if (host.ClubId!=_world.PrimaryClub(career.CharacterId))
+                lead.Text+=T(" Your football club stays the same."," Ваш футбольный клуб не изменится.");
             meet.Text=(once ? T("Swap programmes","Обменяться программками") : T("Work together","Выйти вместе в мастерскую"))
                 +T($" · {choice.Hours} h",$" · {choice.Hours} ч")+"   →";
             SetAvailability(meet,reason);

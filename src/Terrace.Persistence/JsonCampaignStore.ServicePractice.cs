@@ -12,6 +12,13 @@ public sealed partial class JsonCampaignStore
         var readers=(world.Career?.Responses??[]).Where(r=>r?.Meeting!=null).Select(r=>r.Meeting!.Value).ToHashSet();
         // A meeting around two pieces of work is checked against its own dated source pair.
         readers.UnionWith((world.Career?.InterestSessions??[]).Where(s=>s!=null).Select(s=>s.Meeting));
+        // The private meeting between different football circles belongs to its
+        // paid section ticket. The hall and both parties are checked after circuit binding.
+        if (world.Career is {SectionFriends:not null} fan)
+            foreach (var visit in fan.SectionFriends)
+                if (visit is {Introduction:null} && world.Organizations.TryGetValue(visit.Circle,out var circle)
+                    && world.Characters[fan.CharacterId].ClubAffinity!=circle.ClubId && !readers.Add(visit.Action))
+                    throw new InvalidDataException("A hall exchange cannot reuse a private appointment.");
         if(world.Career is {Folios:not null} holder)
             readers.UnionWith(holder.Folios.Where(f=>f!=null).Select(f=>f.Entry(holder).Id));
         var meetings = (world.Career?.Commitments ?? []).Where(c => c.Kind == CareerCommitmentKind.MeetSupporter

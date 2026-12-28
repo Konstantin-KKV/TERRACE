@@ -10,6 +10,15 @@ public sealed record SectionExchange(Guid Match, SectionGame Game, DateOnly Day,
     public const string Evidence="SocietyExchange";
     public const int Days=6;
     public const int SeasonDays=365;
+    public static bool Hosts(Character person,SocietySection hall) =>
+        Interest(person,hall.Game) || hall.Local is {} local && person.Skills.Contains(local.Hosts);
+
+    // Check both local registrations and the paid society. A shared city alone
+    // never enables a conversation in somebody else's football organization.
+    public static bool SharesHall(WorldState world,ClubId home,ClubId guest,SectionPass pass) =>
+        SportingSociety.For(world,home) is { } society && society.Code==pass.Society &&
+        (home==guest || society.SharedName!=null && SportingSociety.For(world,guest)?.Code==pass.Society);
+
     public static bool Interest(Character person, SectionGame game) => game switch
     {
         SectionGame.IceHockey=>person.Skills.Overlaps([CharacterSkill.CulturalWork,CharacterSkill.Logistics]),

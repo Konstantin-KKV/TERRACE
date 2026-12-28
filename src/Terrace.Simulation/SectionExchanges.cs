@@ -16,20 +16,26 @@ public sealed partial class CampaignSimulator
             career.SectionFriends?.Any(x=>x.Match==match)==true) return [];
         var me=GetCharacter(career.CharacterId);
         var place=LocalityOf(me);
+        if (_world.PrimaryClub(me.Id)!=me.ClubAffinity ||
+            SportingSociety.For(_world,me.ClubAffinity) is not {} society) return [];
+        var hall=society.Sections.Single(s=>s.Game==visit.Game);
         // A circle can respond to a ticket holder for the week after a game.
         // The volunteer is offering a local meeting, not claiming a stadium stamp.
         if (place!=_world.Clubs[me.ClubAffinity].City || ItineraryAt(career,day)!=null) return [];
         var fixtures=_world.Fixtures.Where(f=>f.Date==day).Select(f=>f.Id).ToHashSet();
         var occupied=_world.PassportStamps.Where(s=>fixtures.Contains(s.FixtureId)).Select(s=>s.CharacterId).ToHashSet();
         var invites=new List<SectionInvitation>();
-        foreach (var group in CareerOrganizations().Where(o=>o.ClubId==me.ClubAffinity && !_world.IsDissolved(o.Id)))
+        foreach (var group in _world.Organizations.Values.Where(o=>!_world.IsDissolved(o.Id) &&
+            SectionExchange.SharesHall(_world,me.ClubAffinity,o.ClubId,visit)))
         {
             if (_world.CommunityEvents.Any(e=>e.OrganizationId==group.Id && e.EventDate==day)) continue;
             foreach (var id in VotingMembers(group))
             {
                 var other=GetCharacter(id);
                 if (id==me.Id || _world.SectionDuty(id,day) || occupied.Contains(id) || other.SteppedBackOn<=day || other.Age(day)<18 ||
-                    LocalityOf(other)!=place || !SectionExchange.Interest(other,visit.Game) ||
+                    LocalityOf(other)!=place || !SectionExchange.Hosts(other,hall) ||
+                    (group.ClubId!=me.ClubAffinity && (other.ClubAffinity!=group.ClubId || ResidentBusy(id,day) ||
+                        _world.ReadingJourney(id,day) || _world.FootballOn(group.ClubId,day))) ||
                     TieOf(id,me.Id) is {Trust:<0} || TieOf(me.Id,id) is {Trust:<0} ||
                     career.Commitments.Any(c=>c.Counterpart==id && c.On==day)) continue;
                 var prior=career.SectionFriends?.LastOrDefault(x=>x.Contact==id && day.DayNumber-x.Day.DayNumber<SectionExchange.SeasonDays);
@@ -38,7 +44,7 @@ public sealed partial class CampaignSimulator
                 var workshop=prior!=null;
                 var hours=workshop ? ActivityTerms(PersonalActionKind.Volunteer).Hours : CareerCommitmentHours(CareerCommitmentKind.MeetSupporter);
                 var reason=workshop ? PersonalActivityUnavailableReason(PersonalActionKind.Volunteer)
-                    : CareerChoiceBlockedReason(career,CareerCommitmentKind.MeetSupporter,group,id,null);
+                    : CareerChoiceBlockedReason(career,CareerCommitmentKind.MeetSupporter,group,id,null,hallVisit:visit);
                 invites.Add(new(match,id,group.Id,prior?.Receipt,hours,reason));
             }
         }
@@ -58,7 +64,8 @@ public sealed partial class CampaignSimulator
         if (offer.Intro==null)
         {
             RecordCareerCommitment(career,CareerCommitmentKind.MeetSupporter,
-                MeetCareerSupporter(career.CharacterId,offer.Contact),offer.Circle,offer.Contact);
+                MeetCareerSupporter(career.CharacterId,offer.Contact),offer.Circle,offer.Contact,
+                privateMeeting:GetOrganization(offer.Circle).ClubId!=_world.PrimaryClub(career.CharacterId));
             action=career.Commitments[^1].RecordId;
         }
         else

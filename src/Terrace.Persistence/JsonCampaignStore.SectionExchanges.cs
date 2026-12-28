@@ -30,7 +30,11 @@ public sealed partial class JsonCampaignStore
                 p.Game!=f.Game || f.Day.DayNumber-p.Day.DayNumber is <0 or >SectionExchange.Days ||
                 f.Day<on || f.Day>world.CurrentDate || f.Contact==actor.Id ||
                 !world.Characters.TryGetValue(f.Contact,out var other) || other.Age(f.Day)<18 ||
-                !world.Organizations.TryGetValue(f.Circle,out var group) || group.ClubId!=actor.ClubAffinity ||
+                !world.Organizations.TryGetValue(f.Circle,out var group) ||
+                !SectionExchange.SharesHall(world,actor.ClubAffinity,group.ClubId,p) ||
+                (group.ClubId!=actor.ClubAffinity && (other.ClubAffinity!=group.ClubId ||
+                    !group.Members.ContainsKey(f.Contact) || world.FootballOn(group.ClubId,f.Day) ||
+                    !SectionExchange.Hosts(other,SportingSociety.For(world,group.ClubId)!.Sections.Single(s=>s.Game==p.Game)))) ||
                 !actions.Add(f.Action) || note.Date!=f.Day || note.Id!=f.Receipt || note.RestrictedTo is not {Count:0} ||
                 note.Description!=SectionExchange.Describe(p,f.Introduction) ||
                 !note.RelatedEntityIds.SequenceEqual(SectionExchange.Links(p,actor.Id,f.Contact,f.Circle,f.Action,f.Introduction)))
@@ -43,6 +47,10 @@ public sealed partial class JsonCampaignStore
                 if (f.Introduction!=null || meetings[f.Action].ToArray() is not [{Kind:CareerCommitmentKind.MeetSupporter,Subject:null,Hours:2} action] ||
                     action.On!=f.Day || action.Counterpart!=f.Contact || action.OrganizationId!=f.Circle)
                     throw new InvalidDataException("Missing the original meeting.");
+                if (group.ClubId!=actor.ClubAffinity &&
+                    (IndexFor(world).History[f.Action] is not [{ RestrictedTo.Count:0 } meeting] ||
+                        !meeting.RelatedEntityIds.SequenceEqual(new[]{actor.Id.Value,group.Id.Value,f.Contact.Value})))
+                    throw new InvalidDataException("Cross-club contact must stay in the private diary.");
             }
             else if (last.Receipt!=f.Introduction || last.Introduction!=null || last.Game==p.Game ||
                 last.Circle!=f.Circle || last.Day>=p.Day ||
