@@ -49,6 +49,11 @@ public sealed partial class CampaignSimulator
             seat=trust.Ruling.Record;
             rule=RecordingRule.Trust;
         }
+        var electorate=panel.Distinct().OrderBy(p=>p.Value).ToArray();
+        var available=electorate.Where(p=>p!=_world.Career?.CharacterId && active.Contains(p) && present.Contains(p) &&
+            !_world.OutOfStandDuty(group.Id,p,evening.EventDate) &&
+            TieOf(p,team.Lead) is not {Known:true,Trust:<0}).ToHashSet();
+        var (archive,aid)=CrewProposal.Candidates(_world,group.Id,_world.CurrentDate,available);
         var previous=EventTeam.Credits(_world,group.Id,_world.CurrentDate)
             .Where(s=>s.Meeting.Kind==CommunityEventKind.Culture).Select(s=>s.Job.Worker).ToHashSet();
         RecordingVoice Voice(CharacterId person)
@@ -57,6 +62,10 @@ public sealed partial class CampaignSimulator
                _world.OutOfStandDuty(group.Id,person,evening.EventDate)) return RecordingVoice.Away;
             var known=TieOf(person,team.Lead);
             if(person!=team.Lead && known is { Known:true, Trust:<0 }) return RecordingVoice.KeepFunds;
+            // People who have delivered aid together want to keep funds for
+            // the next drive. The archive pair accepts a smaller counteroffer.
+            if(aid?.Includes(person)==true) return both ? RecordingVoice.KeepFunds : RecordingVoice.Support;
+            if(archive?.Includes(person)==true) return RecordingVoice.Support;
             // Taking a second interview requires evidence that a volunteer
             // has the skills, has delivered before or can rely on the chair.
             var keen=previous.Contains(person) || GetCharacter(person).Skills.Contains(CharacterSkill.CulturalWork) ||
@@ -64,9 +73,10 @@ public sealed partial class CampaignSimulator
             if(both && !keen) return RecordingVoice.KeepFunds;
             return (workers.Contains(person) || keen || person==speaker) ? RecordingVoice.Support : RecordingVoice.KeepFunds;
         }
-        var roll=panel.Distinct().OrderBy(p=>p.Value).Select(p=>new RecordingVoter(p,Voice(p))).ToArray();
+        var roll=electorate.Select(p=>new RecordingVoter(p,Voice(p))).ToArray();
         if(roll.Length<2 || !roll.Any(v=>v.Person==speaker)) return null;
-        return new(id,group.Id,new(rule,team.Lead,speaker,_world.CurrentDate,both,roll,seat,null),group.Cash);
+        return new(id,group.Id,new RecordingMotion(rule,team.Lead,speaker,_world.CurrentDate,both,roll,seat,null)
+            { Archive=archive,Aid=aid },group.Cash);
     }
 
     public RecordingMotion DecideRecording(RecordingOffer offer)

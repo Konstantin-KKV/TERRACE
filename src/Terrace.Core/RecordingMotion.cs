@@ -13,6 +13,10 @@ public sealed record RecordingVoter(CharacterId Person,RecordingVoice Vote);
 public sealed record RecordingMotion(RecordingRule Rule,CharacterId Chair,CharacterId Delegate,
     DateOnly On,bool Both,RecordingVoter[] Roll,EventId? Seat,Guid? Payment)
 {
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public CrewProposal? Archive { get; init; }
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public CrewProposal? Aid { get; init; }
     public const string Order="StoryRecordingSupplies", Minutes="StoryRecordingBallot", Closed="StoryRecordingResult";
     public int Quorum()=> Rule switch
     {
@@ -46,6 +50,8 @@ public sealed record RecordingMotion(RecordingRule Rule,CharacterId Chair,Charac
             ..Seat.HasValue ? new[]{Seat.Value.Value} : Array.Empty<Guid>(),
             ..Payment.HasValue ? new[]{Payment.Value} : Array.Empty<Guid>(),
             ..report==null ? Array.Empty<Guid>() : new[]{report.HistoryId.Value}];
+        foreach(var pair in new[]{Archive,Aid})
+            if(pair!=null) links=[..links,pair.First.Value,pair.Second.Value,pair.Earlier.Value,pair.Later.Value];
         var total=report?.Result==CommunityEventResult.Completed ? Delivered(team,report.Participants) : 0;
         var bytes=JsonSerializer.SerializeToUtf8Bytes(new {links,Motion=this,closing,total,impact=report?.Impact});
         var id=new EventId(new Guid(SHA256.HashData(bytes).AsSpan(0,16)));

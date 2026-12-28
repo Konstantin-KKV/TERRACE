@@ -124,6 +124,23 @@ public partial class MainScene
         terms.Name="recording-terms";
         terms.AddThemeColorOverride("font_color",TerraceDesign.Text);
         terms.Text=T("Extra interviews · ","Дополнительные интервью · ")+RecordingStatement(motion);
+        foreach(var pair in new[]{motion.Archive,motion.Aid})
+        {
+            if(pair==null) continue;
+            bool archive=pair.Work==CommunityEventKind.Culture;
+            var question=Columns(_eventCrew);
+            var wording=CultureLabel(question);
+            wording.Name=archive ? "recording-archive-pair" : "recording-aid-pair";
+            wording.AddThemeColorOverride("font_color",TerraceDesign.Text);
+            wording.SizeFlagsHorizontal=SizeFlags.ExpandFill;
+            wording.Text=CharacterName(pair.First)+" + "+CharacterName(pair.Second)+" · "+
+                (archive ? T("Archive team proposes two interviews","Архивисты предлагают два интервью")
+                : T("One interview to save funds for food parcels","Одно интервью, чтобы сберечь деньги на помощь"));
+            RoomLink(question,T("First shift","Первая смена"),()=>OpenArchiveRecord(pair.Earlier))
+                .Name=archive ? "recording-archive-first" : "recording-aid-first";
+            RoomLink(question,T("Next shift","Вторая смена"),()=>OpenArchiveRecord(pair.Later))
+                .Name=archive ? "recording-archive-last" : "recording-aid-last";
+        }
         if(decided!=null)
         {
             var result=CultureLabel(_eventCrew);
@@ -147,6 +164,10 @@ public partial class MainScene
             var proposal=offer.Motion;
             var caption=T($"Vote · {proposal.Stories()} {(proposal.Both ? "interviews" : "interview")} · {Money(proposal.Cost())} · {proposal.Yes()} in favour",
                 $"Голосовать · {proposal.Stories()} интервью · цена {Money(proposal.Cost())} · за {proposal.Yes()}");
+            if(motion.Archive!=null && motion.Aid!=null)
+                caption=T(proposal.Both ? "Original" : "Compromise",proposal.Both ? "Заявка" : "Компромисс")+
+                    T($" · {proposal.Stories()} for {Money(proposal.Cost())} · {proposal.Yes()} votes",
+                      $" · интервью {proposal.Stories()} · цена {Money(proposal.Cost())} · за {proposal.Yes()}");
             var action=RoomLink(line,caption,()=>RunCultureAction(()=>RecordingVerdict(_simulator.DecideRecording(offer))));
             action.Name="recording-call-"+proposal.Stories();
             if(proposal.Both) action.TooltipText=T("The larger order needs prior work, cultural experience or trust in the organiser to win support.",

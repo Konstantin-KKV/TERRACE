@@ -7,6 +7,10 @@ public sealed partial class JsonCampaignStore
     private static void ValidateEventTeams(WorldState world,int version)
     {
         var meetings=world.CommunityEvents.Where(e=>e.Team!=null).ToArray();
+        bool joint=meetings.Any(e=>e.Team?.Recording is {Archive:not null} or {Aid:not null});
+        if(joint && version<CrewProposalVersion || !joint && version==CrewProposalVersion)
+            throw new InvalidDataException("A joint proposal needs a matching format.");
+        var past=joint ? meetings.Where(e=>e.Outcome!=null).ToLookup(e=>e.Outcome!.HistoryId) : null;
         bool cameraOnly=meetings.Any(e=>e.Team?.Jobs?.Any(j=>j?.CameraOnly!=null)==true);
         if(cameraOnly && version<CameraOnlyVersion || !cameraOnly && version==CameraOnlyVersion)
             throw new InvalidDataException("A camera agreement has the wrong save version.");
@@ -97,6 +101,20 @@ public sealed partial class JsonCampaignStore
                     !vote.Roll.Select(v=>v.Person).ToHashSet().SetEquals(team.Jobs.Select(j=>j.Worker).Append(team.Lead)))
                 throw new InvalidDataException("Invalid signatories for stand interviews.");
             int filed=Check(vote.Paper(e,false),e.OrganizationId);
+            if(vote.Archive!=null && vote.Aid!=null && vote.Archive.Overlaps(vote.Aid))
+                throw new InvalidDataException("One person cannot sponsor both proposals.");
+            foreach(var pair in new[]{vote.Aid,vote.Archive})
+            {
+                if(pair==null) continue;
+                bool relief=pair==vote.Aid;
+                var stance=relief && vote.Both ? RecordingVoice.KeepFunds : RecordingVoice.Support;
+                if(pair.Work!=(relief ? CommunityEventKind.Charity : CommunityEventKind.Culture) ||
+                   past![pair.Earlier].ToArray() is not [var priorShift] || past[pair.Later].ToArray() is not [var laterShift] ||
+                   At(pair.Later)>=filed || At(pair.Earlier)>=At(pair.Later) ||
+                   !pair.Proven(e.OrganizationId,vote.On,priorShift,laterShift) ||
+                   vote.Roll.Count(v=>pair.Includes(v.Person) && v.Vote==stance)!=2)
+                    throw new InvalidDataException("A proposal must come from two previous joint shifts.");
+            }
             if(filed<=after || e.Outcome is {} outcome && filed>=At(outcome.HistoryId))
                 throw new InvalidDataException("The recording vote must follow both assignments and precede delivery.");
             if(vote.Payment is {} payment)
