@@ -1,0 +1,10 @@
+# V442 · One result, separate accounts
+
+The existing meeting desk now offers two additional contexts. A close competitive game between fictional clubs in one city, or the organizer's signed international friendly with a participating delegation, can lead to competing claims to a programme column. A public meeting costs 50. Its host needs real attendance the previous 1–28 days. The report reconciles actual visits three days later. The dossier and the two-party minutes cite the public result. A refusal, withdrawal, discussion, seven-day mediation or paid four-person tournament still uses the existing decision path. The earlier home column and depot shift remain available in their original context.
+
+* 10 October 2026 in Belfast, 0–0. One paid away party produces three writers. With the home banner too, seven can sign. The exchange on 11 July ends 4–4 with two writers. No simulated allegation attaches to a real club or individual.
+* Save version 279 only with a cross-club source. Reconstruct the fixture, public score, paid visit, exchange and delegation sides. Tests include missing, swapped and unverified evidence, changed audience, dates 0 and 29, five-year preservation and no duplicate fees.
+* Build 1129, 427 simulation and 63 focused persistence tests passed. Fourteen native routes in studio1129, RU 1280×720 and EN 1920×1080. Each reloads the offer and its decision, then checks the linked source. Four more same-club sport and mediation runs passed in studio1130. The depot script incorrectly demanded a default without an advance. studio1131 passed all four cases with and without a default, comparing the exact outstanding debts and receipt.
+* Baseline 730535f6 restored from Git, 427 + 2499 passed, fsck and all recovery digests including gallery and videos passed. Universal Mac build mac.TC9eUN exercised twice on Intel. The recovery predates these new cases.
+
+This checks contextual rivalry and provenance. Disciplinary review, changing audiences and group succession require additional evidence.

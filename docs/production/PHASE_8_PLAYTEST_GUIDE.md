@@ -1540,3 +1540,7 @@ In Matchday open By stand. Compare the lower and centre sections with the worksh
 ### Pay for rail at the depot
 
 In a fresh campaign follow the depot case and advance seven days. Check the first departure and full cash impact. Compare Rail only and Sign and buy in separate careers. At five weeks check the branch roll. At nine weeks check the outward and return records and compare the two months in the atlas.
+
+### Rival columns
+
+In Relationships open a dossier after a close local match with paid attendance or a signed exchange. Host an open meeting. Compare the score and actual authors with the minutes after three days. Try a separate edition or mediation on another playthrough.

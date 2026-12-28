@@ -1581,3 +1581,7 @@ V422 · 663 implemented (646 scoped passes, 17 to recheck), 126 partial and one 
 ## Through d748eead
 
 680 implemented (663 scoped passes and 17 to recheck), 109 partial and one blocked. Next extend the existing stand dispute evidence to rival clubs.
+
+## Through 8c0586ae
+
+682 implemented (665 scoped passes and 17 to recheck), 107 partial and one blocked. Next test how a missed commitment affects further bookings and recovery.

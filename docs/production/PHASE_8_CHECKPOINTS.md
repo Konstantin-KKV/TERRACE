@@ -534,3 +534,4 @@ This history records exact implementation revisions in subsequent evidence commi
 | b9f18a87 | [Club register](../qa/PHASE_8_CLUB_REGISTER.md) | 427 + 141 and 14 native |
 | 65117f8d | [Physical stands](../qa/PHASE_8_PHYSICAL_GROUND.md) | 427 + 100 and 10 native |
 | d748eead | [Depot fare](../qa/PHASE_8_DEPOT_FARE.md) | 427 + 114 and 8 native |
+| 8c0586ae | [Rival columns](../qa/PHASE_8_RIVAL_COLUMNS.md) | 427 + 63, 22 native passes incl. corrected depot check |
