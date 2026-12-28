@@ -1632,3 +1632,7 @@ Set the four first-league sides to Small end. Pay for the home banner, reserve a
 ### A second licence decision
 
 After registering both port successors, host one club and visit the other with the same sponsor. Take two people on the visit. File the reports in Exchanges after the second match. Compare covering the balance with waiting seven days. Try a return fixture and follow the decision back to the original records.
+
+### Five fields in one campaign
+
+Workshop → Tier board. Give a food drive a different grade from its result. Switch to art, revisit the banner appearance, then load the campaign again. Compare the aid result and grade and open the league table from football.
