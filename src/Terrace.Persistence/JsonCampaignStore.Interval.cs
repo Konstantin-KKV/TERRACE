@@ -19,7 +19,7 @@ public sealed partial class JsonCampaignStore
         {
             var e = world.History[i];
             if (e.Type is StepFreeRequest.Asked or WharfCrossing.Issued or ScarfTrip.Signup or ScarfTrip.Settlement or ScarfMend.Receipt or GoodsRun.Paid or GoodsRun.Delivered or GoodsRun.Sold or GoodsThanks.Evidence or
-                IntervalMeeting.Invitation or IntervalMeeting.Settlement or
+                IntervalMeeting.Invitation or IntervalMeeting.Settlement or "PassportKeepsakeFiled" or
                 WelcomeShift.Signup or WelcomeShift.Settlement or SectionSwap.Taken or
                 SectionSwap.GivenBack or BoycottReply.EvidenceType || receipts.Contains(e.Id))
                 positions.TryAdd(e.Id, i);
@@ -47,6 +47,9 @@ public sealed partial class JsonCampaignStore
         if (expected == 0 && version == IntervalVersion || expected > 0 && version < IntervalVersion ||
             w.History.Count(e => e.Type is IntervalMeeting.Invitation or IntervalMeeting.Settlement) != expected)
             throw new InvalidDataException("Incomplete interval records.");
+        int shared = trips.Count(t => t.Interval!.Programme != null);
+        if (shared > 1 || shared == 1 && version < NationalPageVersion || shared == 0 && version == NationalPageVersion)
+            throw new InvalidDataException("The private match page has no unique home invitation.");
         if (expected == 0) return;
 
         var index = IndexFor(w);
@@ -69,6 +72,10 @@ public sealed partial class JsonCampaignStore
                 talk.Invited > w.CurrentDate || talk.Invited >= game.Date || talk.MatchDay != game.Date ||
                 At(ticket.BookedId) >= start || At(plan.ConfirmationHistoryId) >= start)
                 throw new InvalidDataException("Invalid interval participant or home booking.");
+
+            if (talk.Programme is { } page &&
+                (page != NationalPage.From(w,talk.Peer,talk.Group,talk.Invited,talk.MatchDay) || At(page.Page) >= start))
+                throw new InvalidDataException("The national memory needs two admissions and a prior personal page.");
 
             HomeSection? AtInvitation(SectionSwap? place, EventId receipt, OrganizationId? owner) =>
                 place != null && At(place.Evidence(ticket.FixtureId,receipt,owner).Id) < start &&

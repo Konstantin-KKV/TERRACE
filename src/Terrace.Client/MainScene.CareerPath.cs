@@ -661,6 +661,21 @@ public partial class MainScene
                     "От North Bank до Wharf Park. Новая встреча укрепила доверие."),18,Ink).Name="wharf-reunion";
             if (entry.Event?.Type == IntervalMeeting.Settlement && entry.Trip?.Interval?.End is { } interval)
                 OverviewLabel(note,IntervalText(interval.Result),19,Burgundy).Name="interval-outcome";
+            if (entry.Event?.Type is IntervalMeeting.Invitation or IntervalMeeting.Settlement &&
+                entry.Trip?.Interval is { Programme:{ } page } conversationAtMatch)
+            {
+                var text = entry.Event.Type == IntervalMeeting.Invitation
+                    ? BiographyText("I offered to show my match notes.", "Договорились обсудить запись о матче сборных.")
+                    : conversationAtMatch.End?.Result == IntervalResult.Met
+                        ? BiographyText("We compared our accounts of the friendly. Their trust grew.",
+                            "Сверили впечатления о матче сборных. Доверия стало больше.")
+                        : BiographyText("We missed each other. My notes stayed private.", "Разминулись. Запись осталась у меня.");
+                OverviewLabel(note,text,18,Ink).Name = "interval-page-outcome";
+                SeasonLink(links,BiographyText("National match notes","Запись о матче сборных"),"interval-national-page",
+                    () => SectionJournal(page.Page));
+                SeasonLink(links,BiographyText("My side","За кого болели"),"interval-national-side",
+                    () => SectionJournal(page.Choice));
+            }
             if (entry.Event?.Type is not (IntervalMeeting.Settlement or IntervalMeeting.Invitation) &&
                 entry.Trip?.Welcome is { } shift)
             {

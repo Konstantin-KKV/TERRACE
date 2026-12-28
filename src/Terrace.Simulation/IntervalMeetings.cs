@@ -41,14 +41,26 @@ public sealed partial class CampaignSimulator
         return offers.OrderBy(o => o.Peer.Value).ThenBy(o => o.Plan.Value).ToList();
     }
 
-    public void ArrangeInterval(IntervalOffer offer)
+    public NationalPage? IntervalPage(IntervalOffer offer)
+    {
+        if (_world.Career is not { IsPersonalMode: true, IsRetired: false, National: not null } c ||
+            c.Trips.Exists(t => t.Interval?.Programme != null) ||
+            TieOf(offer.Peer,c.CharacterId) is { Trust:<0 } ||
+            ContactAfterBreach(offer.Peer) is { Stance:not ContactStance.Reconnected }) return null;
+        return NationalPage.From(_world,offer.Peer,offer.Group,offer.Today,offer.MatchDay);
+    }
+
+    public void ArrangeInterval(IntervalOffer offer, NationalPage? share = null)
     {
         if (offer == null || !IntervalOffers(offer.Game).Contains(offer))
             throw new InvalidOperationException("The invitation, home end or projected roster has changed.");
         var career = ActiveCareer();
         int slot = career.Trips.FindIndex(t => t.Id == offer.Ticket);
         var ticket = career.Trips[slot];
-        var meeting = new IntervalMeeting(offer.Peer,offer.Group,offer.Plan,offer.Today,offer.MatchDay);
+        if (share != null && IntervalPage(offer) != share)
+            throw new InvalidOperationException("Recheck both admissions and the original page.");
+        var meeting = new IntervalMeeting(offer.Peer,offer.Group,offer.Plan,offer.Today,offer.MatchDay)
+            { Programme = share };
         career.Trips[slot] = ticket with { Interval=meeting };
         _world.History.Add(meeting.Evidence(career.CharacterId,ticket,false));
     }
@@ -78,5 +90,8 @@ public sealed partial class CampaignSimulator
         career.Health -= IntervalMeeting.Effort;
         bool returning=ticket.Crossing?.OldNeighbours(_world,career.CharacterId,meeting.Peer)==true;
         ShiftPersonalTie(career.CharacterId,meeting.Peer,returning ? 2 : 0,2,true);
+        // Keep the normal kiosk effect. The listener only responds to a shared page if both arrived.
+        if (meeting.Programme != null)
+            ShiftPersonalTie(meeting.Peer,career.CharacterId,2,0,true);
     }
 }

@@ -1601,6 +1601,9 @@ public partial class MainScene
                 T("Half-time at the kiosk · health −2 if you meet", "У киоска в перерыве · при встрече здоровье −2") :
                 T("Different ends · meet only if back on the same side", "Разные трибуны · встретитесь только на одной стороне");
             OverviewLabel(paper,name+" · "+memo,18,same ? Ink : Burgundy).Name="interval-booked";
+            if (meeting.Programme != null)
+                OverviewLabel(paper,T("Bringing my account of the national friendly.",
+                    "Возьму свою запись о матче сборных."),17,Ink).Name="interval-page-booked";
             if (meeting.End==null && trip.Crossing?.OldNeighbours(_world,_world.Career.CharacterId,meeting.Peer)==true)
                 OverviewLabel(paper,T("You were both at the farewell. A meeting here can strengthen trust.",
                     "Вы оба были на прощальном матче. Встреча здесь может укрепить доверие."),17,Ink).Name="wharf-neighbours";
@@ -1624,6 +1627,35 @@ public partial class MainScene
         },"post-"+f.Id.Value));
         button.Name="interval-invite";
         button.AutowrapMode=TextServer.AutowrapMode.Off;
+        if (_world.Career?.National is not { Team:not null } side) return;
+        var pages = offers.Select(o => _simulator.IntervalPage(o)).ToArray();
+        if (pages.All(p => p == null)) return;
+        var explanation = OverviewLabel(paper, "", 17, Ink);
+        var share = RoomLink(paper, T("Meet with my notes · health −2", "Встретиться с записью · здоровье −2"), () =>
+        {
+            var chosen = offers[peer.Selected];
+            var page = pages[peer.Selected];
+            if (page == null) return;
+            RunCareerAction(() =>
+            {
+                _simulator.ArrangeInterval(chosen,page);
+                _personalFixture = f.Id;
+                return T("Bringing my notes to the kiosk.", "Возьму запись на встречу у киоска.");
+            }, "post-"+f.Id.Value);
+        });
+        share.Name = "interval-share-page";
+        void Describe(long who)
+        {
+            share.Visible = explanation.Visible = pages[who] != null;
+            if (!share.Visible) return;
+            var game = _world.Fixtures.Single(g => g.Id == side.Fixture);
+            explanation.Text = MatchDate(game.Date) + " · " + FixtureLabel(game) + "\n" +
+                T("You had separate tickets. Share your memory with ", "У вас были отдельные билеты. Показать запись · ") +
+                CharacterName(offers[(int)who].Peer) +
+                T(". Trust grows only if you meet.", ". Доверие вырастет только при встрече.");
+        }
+        peer.ItemSelected += Describe;
+        Describe(peer.Selected);
     }
 
     private string WelcomeText(WelcomeResult? result) => result switch

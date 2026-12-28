@@ -3,6 +3,30 @@ using System.Text.Json;
 
 namespace Terrace.Core;
 
+/// <summary>Two separate admissions to a national game, one private page to share
+/// by choice. A team declaration belongs to the holder, never to the other person.</summary>
+public sealed record NationalPage(EventId Choice, EventId Mine, EventId Theirs, EventId Page)
+{
+    public const int Window = 90;
+
+    public static NationalPage? From(WorldState world, CharacterId peer, OrganizationId group,
+        DateOnly invited, DateOnly match)
+    {
+        if (world.Career is not { National: { Team: not null } side } c ||
+            world.Fixtures.Find(f => f.Id == side.Fixture) is not { Kind:FootballFixtureKind.NationalFriendly, Result:not null } game ||
+            game.Date >= invited || match.DayNumber - game.Date.DayNumber is < 1 or > Window ||
+            !world.Organizations.TryGetValue(group, out var circle) ||
+            side.SharesAllocation(game, world.SupporterVenueOf(circle, game)) ||
+            c.Keepsakes?.Find(k => k.FixtureId == side.Fixture && k.Kind == PassportKeepsakeKind.MatchMemory &&
+                k.FiledOn <= invited) is not { } page) return null;
+        PassportStamp? Stamp(CharacterId who) => world.PassportStamps.FirstOrDefault(s =>
+            s.CharacterId == who && s.FixtureId == game.Id && s.Date == game.Date);
+        if (Stamp(c.CharacterId) is not { PersonalTripId: not null } mine ||
+            Stamp(peer) is not { PlanId: not null } theirs || theirs.OrganizationId != group) return null;
+        return new(side.Note, mine.HistoryId, theirs.HistoryId, page.HistoryId);
+    }
+}
+
 public enum IntervalResult { Met, Separated, Absent, Rested, Cancelled, Away }
 
 public sealed record IntervalEnd(DateOnly Day, IntervalResult Result, EventId? HolderStamp,
@@ -12,6 +36,9 @@ public sealed record IntervalEnd(DateOnly Day, IntervalResult Result, EventId? H
 public sealed record IntervalMeeting(CharacterId Peer, OrganizationId Group, MatchdayPlanId Plan,
     DateOnly Invited, DateOnly MatchDay, IntervalEnd? End = null)
 {
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public NationalPage? Programme { get; init; }
+
     public const string Invitation = "IntervalInvited", Settlement = "IntervalClosed";
     public const int Effort = 2, MinimumEnergy = 30, CooldownDays = 28;
 
@@ -39,6 +66,8 @@ public sealed record IntervalMeeting(CharacterId Peer, OrganizationId Group, Mat
     {
         var final = closed ? End ?? throw new InvalidOperationException("The interval is still ahead.") : null;
         Guid[] keys = [person.Value,Peer.Value,ticket.Id.Value,ticket.FixtureId.Value,Group.Value,Plan.Value,ticket.BookedId.Value];
+        if (Programme is { } p)
+            keys = [..keys, p.Choice.Value, p.Mine.Value, p.Theirs.Value, p.Page.Value];
         if (final != null)
         {
             keys = [..keys, final.Source.Value];
