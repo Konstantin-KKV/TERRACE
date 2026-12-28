@@ -264,12 +264,27 @@ public sealed partial class CampaignSimulator
         var awayTrips = career.Trips.Count(trip => trip.Venue == MatchdayVenue.Away
             && trip.Result is PersonalTripResult.Attended or PersonalTripResult.AttendedWithGroup);
         awayTrips += career.AwayDays?.Count(day => day.Result == AwayDayResult.Travelled) ?? 0;
-        var workshopWeeks = career.Activities.Where(item => item.Kind == PersonalActionKind.Volunteer).Select(item => item.On)
-            .Concat(career.Commitments.Where(item => item.Kind == CareerCommitmentKind.HelpGroup).Select(item => item.On))
-            .Concat((career.DesignCommissions ?? []).Where(c => c.Closure?.Result == ArtResult.Accepted).Select(c => c.Closure!.On))
-            .Concat((career.CityVisits ?? []).Where(v => v.Activity == CityActivity.PrintTable).Select(v => v.On))
-            .Select(day => day.DayNumber / 7).Distinct().Count();
-        return new PersonalPractice(awayTrips, workshopWeeks);
+        return new PersonalPractice(awayTrips, PracticeWeeks(career).Distinct().Count());
+    }
+
+    private static IEnumerable<int> PracticeWeeks(PersonalCareer career) =>
+        career.Activities.Where(item => item.Kind == PersonalActionKind.Volunteer).Select(item => item.On)
+        .Concat(career.Commitments.Where(item => item.Kind == CareerCommitmentKind.HelpGroup).Select(item => item.On))
+        .Concat((career.DesignCommissions ?? []).Where(c => c.Closure?.Result == ArtResult.Accepted).Select(c => c.Closure!.On))
+        .Concat((career.CityVisits ?? []).Where(v => v.Activity == CityActivity.PrintTable).Select(v => v.On))
+        .Select(day => day.DayNumber / 7);
+
+    // A ballot does not occupy the entire week. A volunteer can learn the
+    // print trade without a public intervention or a change to the quorum.
+    public (int Weeks,bool ThisWeek,bool Trained,int Hours,int Health) PrintPractice()
+    {
+        var career=ActiveCareer();
+        var current=_world.CurrentDate.DayNumber/7;
+        var dates=PracticeWeeks(career).ToHashSet();
+        return (dates.Count,dates.Contains(current),
+            dates.Count>=PersonalPractice.WorkshopWeekTarget ||
+                GetCharacter(career.CharacterId).Skills.Contains(CharacterSkill.CulturalWork),
+            ActivityTerms(PersonalActionKind.Volunteer).Hours,Math.Min(WorkshopShiftHealth(),career.Health));
     }
 
     private PersonalCareer ActiveCareer() => _world.Career is { IsPersonalMode: true } career

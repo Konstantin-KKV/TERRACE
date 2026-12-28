@@ -242,6 +242,64 @@ public sealed partial class PersonalCareerPersistenceTests
     private static CharacterId HesitantCarrier(WorldState world) =>
         world.Characters.Values.Single(c => c.Name == "Inés Calderón").Id;
 
+    [Theory]
+    [InlineData(-2)]
+    [InlineData(0)]
+    [InlineData(2)]
+    public void Stand_trail_a_private_member_can_abstain_and_earn_the_editor_duty(int opinion)
+    {
+        var (world,game,_,_)=Hearing();
+        var member=HesitantCarrier(world);
+        game.BeginPersonalCareer(member);
+        var topic=CivicTopic.PoliticalActivism;
+        game.ReflectOn(new(topic,opinion,Importance.High,Importance.High,Disclosure.Private));
+        game.TablePersonalQuestion(PrintGroup,TerraceMandate.Id);
+        var born=world.CurrentDate;
+        var beliefs=world.CharacterBeliefs.ToArray();
+        for (int week=0;week<3;week++)
+        {
+            game.AdvanceTo(born.AddDays(7*week+1));
+            if (week==1)
+            {
+                var poll=game.VoteInPersonalCouncil(PrintGroup,PolicyPosition.Uncommitted);
+                Assert.Equal((1,2,1),(poll.For,poll.Against,poll.Abstentions));
+                Assert.Null(poll.Decision);
+            }
+            Assert.Null(new CivicProfile(world,member).Introduction(topic));
+            var status=game.PrintPractice();
+            Assert.Equal((week,false,false,3,6),status);
+            Assert.NotNull(game.PersonalDutyBlock(PrintGroup,CareerDutyKind.EditIssue));
+            var wallet=world.PersonalBalance(member);
+            var fund=world.Organizations[PrintGroup].Cash;
+            var free=game.PersonalFreeHours(world.CurrentDate);
+            var health=world.Career!.Health;
+            if(week==2) MotionSlot(world,"editor-"+(opinion+2));
+            game.DoPersonalActivity(PersonalActionKind.Volunteer);
+            Assert.Equal(health-status.Health,world.Career.Health);
+            Assert.Equal(free-status.Hours,game.PersonalFreeHours(world.CurrentDate));
+            Assert.Equal(wallet,world.PersonalBalance(member));
+            Assert.Equal(fund,world.Organizations[PrintGroup].Cash);
+            Assert.True(game.PrintPractice().ThisWeek);
+            Assert.Throws<InvalidOperationException>(()=>game.DoPersonalActivity(PersonalActionKind.Volunteer));
+            world=CivicSave(world);
+            game=CampaignSimulator.ForLivePilot(world);
+            Assert.Equal(week+1,game.PrintPractice().Weeks);
+        }
+        Assert.True(game.PrintPractice().Trained);
+        game.AdvanceTo(world.CurrentDate.AddDays(1));
+        Assert.Equal(3,game.PrintPractice().Weeks);
+        var balance=world.Organizations[PrintGroup].Cash;
+        var book=game.EditPersonalIssue(PrintGroup,"By the pier","The last ferry leaves after the match.",20);
+        Assert.Equal(member,book.EditorId);
+        Assert.Equal(balance-book.Cost,world.Organizations[PrintGroup].Cash);
+        var saved=CivicSave(world);
+        Assert.Equal(book,Assert.Single(saved.FanzineIssues));
+        Assert.Equal(beliefs,saved.CharacterBeliefs);
+        Assert.Null(new CivicProfile(saved,member).Introduction(topic));
+        Assert.Null(saved.Decision(PrintGroup));
+        Assert.Equal(PolicyPosition.Uncommitted,Assert.Single(saved.Career!.Duties!,d=>d.Ballot!=null).Ballot!.Vote);
+    }
+
     [Fact]
     public void StandMandate_abstention_delays_authority_and_the_rejected_text_can_be_removed_once()
     {

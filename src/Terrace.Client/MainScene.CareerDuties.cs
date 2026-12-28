@@ -300,6 +300,44 @@ public partial class MainScene
                 }
                 EditorialLabel(details, PolicyTitle(question.PolicyId, question.Title), 23, Ink);
                 if (TerraceMandate.IsPolicy(question)) OverviewLabel(details, MandateTerms(), 17, MutedInk);
+                if (TerraceMandate.IsPolicy(question))
+                {
+                    var route=_simulator.PrintPractice();
+                    Rule(stub,Ink,1);
+                    if (route.Trained)
+                    {
+                        OverviewLabel(stub,BiographyText("You can edit an issue while the council deliberates.",
+                            "Пока идёт обсуждение, можно выпустить фанзин."),17,Ink);
+                        RoomLink(stub,DutyLabel(CareerDutyKind.EditIssue),() =>
+                        {
+                            _careerDuty=CareerDutyKind.EditIssue;
+                            selector.Select(Array.IndexOf(kinds,_careerDuty));
+                            selector.GrabFocus();
+                            DrawDuty();
+                        }).Name="council-print-issue";
+                    }
+                    else
+                    {
+                        var goal=PersonalPractice.WorkshopWeekTarget;
+                        var progress=BiographyText($"Train as an editor · {route.Weeks}/{goal} weeks. No public statement needed.",
+                            $"Практика редактора · {route.Weeks}/{goal} недель. Выступать на совете не обязательно.");
+                        if (route.ThisWeek)
+                            progress+=BiographyText(" This week already counts."," Эта неделя уже зачтена.");
+                        OverviewLabel(stub,progress,17,Ink).Name="council-print-practice";
+                        if (!route.ThisWeek)
+                        {
+                            var text=BiographyText($"Workshop shift · {route.Hours}h · −{route.Health} health",
+                                $"Смена в мастерской · {route.Hours} ч · здоровье −{route.Health}");
+                            var shift=RoomLink(stub,text,()=>RunCareerAction(()=>
+                            {
+                                _simulator.DoPersonalActivity(PersonalActionKind.Volunteer);
+                                return CareerUi("activity-recorded",CareerUi("activity-Volunteer"));
+                            }));
+                            shift.Name="council-print-shift";
+                            SetAvailability(shift,CareerRestrictionText(_simulator.PersonalActivityUnavailableReason(PersonalActionKind.Volunteer)));
+                        }
+                    }
+                }
                 if (question.Petition is { } proposal)
                     OverviewLabel(details,PetitionText(proposal),18,Burgundy).Name="petition-ballot";
                 var rounds = career.Duties?.Count(d => d.Kind == CareerDutyKind.CouncilBallot && d.Subject == question.Id.Value) ?? 0;
