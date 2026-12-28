@@ -1047,6 +1047,8 @@ public partial class MainScene
         ArchiveLetter.Evidence => BiographyText("Reading room letters","Письма из читальни"),
         MillhavenLetter.Evidence => BiographyText("A letter from Millhaven","Письмо из Миллхейвена"),
         HarbourReturn.Evidence => BiographyText("Home programme","Возвращение на своё поле"),
+        CupSlot.Switch => BiographyText("Harbour Cup · Saturday date","Кубок гавани · перенос на субботу"),
+        CupSlot.Ticket => BiographyText("Train tickets reissued","Переоформление билетов на поезд"),
         InterruptedSeason.Halt => BiographyText("Harbour Cup suspended","Кубок гавани приостановлен"),
         InterruptedSeason.Backing => BiographyText("Mill Yard reserved","Аренда Mill Yard"),
         InterruptedSeason.Return => BiographyText("Harbour Cup rescheduled","Новые даты Кубка гавани"),
@@ -1304,7 +1306,9 @@ public partial class MainScene
         if (entry.Type==HarbourReturn.Evidence && _world.Homecoming is { } returned)
             return ReturnLine(returned);
         if (InterruptedSeason.IsRecord(entry.Type) && _world.Interruption is { } pause)
-            return InterruptionLine(entry.Type,pause);
+            return InterruptionLine(entry.Type,pause with {Saturday=null});
+        if (entry.Type is CupSlot.Switch or CupSlot.Ticket && _world.Interruption?.Saturday is {} slot)
+            return SaturdayLine(slot,entry.Type==CupSlot.Ticket);
         if (HarbourLease.IsRecord(entry.Type) && _world.NorthportLease is { } fieldLease)
             return LeaseLine(entry.Type,fieldLease);
         if (entry.Type==MatchGrant.Evidence)

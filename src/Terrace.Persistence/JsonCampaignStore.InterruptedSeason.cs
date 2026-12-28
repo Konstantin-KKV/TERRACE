@@ -4,6 +4,40 @@ namespace Terrace.Persistence;
 
 public sealed partial class JsonCampaignStore
 {
+    private static void CheckCupSlot(CampaignSnapshot save,WorldState world)
+    {
+        var papers=world.History.Where(h=>h.Type is CupSlot.Switch or CupSlot.Ticket).ToArray();
+        if (save.Interruption?.Saturday is not {} offer)
+        {
+            if (papers.Length!=0 || save.FormatVersion==CupSlotVersion)
+                throw new InvalidDataException("A rail transfer has lost its date.");
+            return;
+        }
+        if (save.FormatVersion<CupSlotVersion || offer.Filed>world.CurrentDate ||
+            CupSlot.Terms(world,save.Interruption,offer.Filed)!=offer || papers.Length!=2)
+            throw new InvalidDataException("Invalid return leg transfer.");
+        var ids=world.History.Select((h,i)=>(h.Id,i)).ToLookup(t=>t.Id,t=>t.i);
+        var note=offer.Announcement();
+        var ticket=offer.Endorsement();
+        bool Match(HistoricalEvent item,HistoricalEvent expected) =>
+            item.Id==expected.Id && ids[item.Id].Count()==1 && item.Type==expected.Type &&
+            item.Provenance==expected.Provenance && item.Date==expected.Date && item.Description==expected.Description &&
+            item.RelatedEntityIds.SequenceEqual(expected.RelatedEntityIds);
+        if (world.MatchdayPlans.Where(p=>p.Id==offer.Plan).ToArray() is not [var plan] ||
+            world.Transactions.Count(t=>t.Id==offer.Payment)!=1)
+            throw new InvalidDataException("A rail transfer requires a single paid order.");
+        if (!Match(papers[0],note) || !Match(papers[1],ticket) || papers[0].RestrictedTo!=null ||
+            papers[1].RestrictedTo is not {Count:1} readers || readers.Single()!=HarbourLease.Assembly ||
+            ids[offer.Confirmation].Count()!=1 || ids[offer.FirstResult].Count()!=1 ||
+            ids[offer.FirstResult].Single()>=ids[note.Id].Single() || ids[offer.Confirmation].Single()>=ids[note.Id].Single() ||
+            ids[note.Id].Single()+1!=ids[ticket.Id].Single() ||
+            plan.Cancellation is {} refund && (ids[refund.HistoryId].Count()!=1 || ids[refund.HistoryId].Single()<=ids[ticket.Id].Single()) ||
+            world.History[ids[offer.Confirmation].Single()] is not {Type:"MatchdayPlanConfirmed"} original ||
+            original.Date!=plan.ConfirmedOn ||
+            !original.RelatedEntityIds.SequenceEqual(new[]{plan.Id.Value,plan.OrganizationId.Value,plan.FixtureId.Value,plan.TransactionId}))
+            throw new InvalidDataException("Invalid ticket endorsement or announcement.");
+    }
+
     private static void LoadInterruptedSeason(CampaignSnapshot snapshot,WorldState world)
     {
         var papers=world.History.Where(h=>InterruptedSeason.IsRecord(h.Type)).ToArray();
@@ -12,6 +46,7 @@ public sealed partial class JsonCampaignStore
         var games=world.Fixtures.Where(f=>f.Id!=HarbourReturn.Home && f.Id!=HarbourReturn.Away && (f.Id==InterruptedSeason.First || f.Id==InterruptedSeason.Second ||
             f.HomeClubId==InterruptedSeason.TownClub.Id || f.AwayClubId==InterruptedSeason.TownClub.Id)).ToArray();
         var agreement=world.CoastAgreements.FirstOrDefault();
+        CheckCupSlot(snapshot,world);
         if (snapshot.Interruption is not { } pause)
         {
             if (agreement?.Opening==CoastStart.Interrupted || snapshot.FormatVersion==InterruptedVersion ||

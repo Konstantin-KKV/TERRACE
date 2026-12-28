@@ -261,7 +261,8 @@ public sealed partial class JsonCampaignStore
     internal const int CoastReplyVersion = 230;
     internal const int ExchangeListingVersion = 231;
     internal const int DistrictVersion = 232;
-    public const int CurrentFormatVersion = DistrictVersion;
+    internal const int CupSlotVersion = 233;
+    public const int CurrentFormatVersion = CupSlotVersion;
 
     private static bool UsesTypefaces(WorldState world) => world.StandDesigns.Any(d =>
         d.Revisions.Any(r => r.Layers.Any(l => l.Typeface != StandTypeface.Campaign)));
@@ -278,6 +279,7 @@ public sealed partial class JsonCampaignStore
     // old saves use the lowest compatible schema until new evidence is recorded.
     private static int RequiredFormat(WorldState world)
     {
+        if (world.Interruption?.Saturday!=null) return CupSlotVersion;
         if (world.PortDistricts.Count>0) return DistrictVersion;
         if (world.GoodsRuns.Exists(r=>r.Stall?.Listing!=null)) return ExchangeListingVersion;
         if (world.TwinEditions.Exists(i=>i.Reply!=null)) return CoastReplyVersion;

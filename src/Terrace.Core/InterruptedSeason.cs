@@ -24,7 +24,17 @@ public sealed record InterruptedSeason(DateOnly On, EventId Notice, Guid Removal
     public DateOnly Review() => On.AddDays(21);
     public DateOnly Release() => Share==null ? On.AddDays(56) : Review();
     public int Places() => Share==null ? 1 : 2;
-    public Fixture[] Programme() =>
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public CupSlot? Saturday { get; init; }
+
+    public Fixture[] Programme()
+    {
+        var dates=Printed();
+        if (Saturday!=null) dates[1]=dates[1] with {Date=Saturday.To};
+        return dates;
+    }
+
+    public Fixture[] Printed() =>
     [
         new(First,HarbourLease.Northport,TownClub.Id,Release().AddDays(7))
             {VenueId=Yard.Id,Provenance=DataProvenance.Simulated},
@@ -53,7 +63,7 @@ public sealed record InterruptedSeason(DateOnly On, EventId Notice, Guid Removal
                 [Notice.Value,s.Group.Value,Yard.Id.Value,s.Payment]);
         if (Reissued is { } id)
         {
-            var games=Programme();
+            var games=Printed();
             yield return new(id,Release(),Return,FormattableString.Invariant(
                 $"Harbour Cup · Mill Yard {games[0].Date:yyyy-MM-dd} · Ferrybank Park {games[1].Date:yyyy-MM-dd}. Group places at Mill Yard · {Places()}. Harbour Field remains closed."),
                 [Notice.Value,(Share?.Record??Notice).Value,Cup.Value,Edition.Value,First.Value,Second.Value,Yard.Id.Value,Park.Id.Value]);

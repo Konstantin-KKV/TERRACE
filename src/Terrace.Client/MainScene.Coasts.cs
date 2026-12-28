@@ -427,6 +427,57 @@ public partial class MainScene
             T("\nHarbour Field remains closed.","\nHarbour Field по-прежнему закрыт.");
     }
 
+    private string SaturdayLine(CupSlot offer,bool ticket)
+    {
+        if (ticket)
+            return BiographyText($"Group rail tickets moved to {MatchDate(offer.To)} at the original fare.",
+                $"Билеты на поезд перенесены на {MatchDate(offer.To)} без доплаты.");
+        return BiographyText($"Harbour Cup · Ferrybank Park. The return leg moves from {MatchDate(offer.From)} to Saturday, {MatchDate(offer.To)}.",
+            $"Кубок гавани · Ferrybank Park. Ответный матч перенесён с {MatchDate(offer.From)} на субботу, {MatchDate(offer.To)}.");
+    }
+
+    private void CupRailDesk(Organization owner,InterruptedSeason notice)
+    {
+        string T(string en,string ru)=>BiographyText(en,ru);
+        if (notice.Saturday is { } filed)
+        {
+            var story=RoomLink(_exchangeLead,T("Date change","Перенос матча")+" · "+MatchDate(filed.Filed),
+                ()=>OpenArchiveRecord(filed.Announcement().Id));
+            story.Name="cup-switch";
+            if (owner.Id==HarbourLease.Assembly && _world.Career?.IsPersonalMode!=true)
+                RoomLink(_exchangeLead,T("Rail endorsement","Переоформление билетов"),
+                    ()=>OpenArchiveRecord(filed.Endorsement().Id)).Name="cup-endorsement";
+            return;
+        }
+        if (owner.Id!=HarbourLease.Assembly || !_simulator.IsPlayerControlled(owner.Id)) return;
+        if (_simulator.SaturdayOffer() is not {} offer)
+        {
+            if (notice.Share==null && _world.CurrentDate<=notice.Printed()[1].Date.AddDays(-5) &&
+                !_world.MatchdayPlans.Any(p=>p.FixtureId==InterruptedSeason.Second))
+            {
+                var text=T("Only a paid rail booking can move with the return leg. Check Saturday availability after the first match.",
+                    "На субботу переносят только оплаченную поездку на поезде. Свободную дату проверят после первого матча.");
+                OverviewLabel(_exchangeLead,text,17,Ink);
+                RoomLink(_exchangeLead,T("Return leg · compare fares","Ответный матч · сравнить тарифы"),
+                    ()=>OpenMatchday(InterruptedSeason.Second)).Name="cup-fares";
+            }
+            return;
+        }
+        var until=MatchDate(offer.From.AddDays(-5));
+        var last=MatchDate(offer.To.AddDays(-MatchdayPlanCancellation.RefundNoticeDays));
+        OverviewLabel(_exchangeLead,T(
+            $"After the late restart both clubs can play on Saturday. Keep {MatchDate(offer.From)} or move the match and the paid train together. Answer by {until}. Half the fare remains refundable through {last} if you move.",
+            $"После позднего старта оба клуба готовы сыграть в субботу. Можно оставить {MatchDate(offer.From)} или перенести игру вместе с поездом. Решите до {until} включительно. После переноса половину цены вернут по {last} включительно."),
+            17,Ink).Name="cup-weekend-offer";
+        RoomLink(_exchangeLead,T("Move match and train · ","Перенести матч и поезд · ")+MatchDate(offer.To),
+            ()=>RunCultureAction(()=>
+            {
+                if (_simulator.SaturdayOffer()!=offer) return T("Check the date again.","Перепроверьте дату.");
+                _simulator.TakeSaturday(offer);
+                return SaturdayLine(offer,true);
+            })).Name="cup-weekend";
+    }
+
     private void ShowCupNotice(Organization owner)
     {
         if (_world.Interruption is not { } notice) return;
@@ -467,6 +518,7 @@ public partial class MainScene
         }
         if (released)
         {
+            CupRailDesk(owner,notice);
             ShowHomecoming(notice);
             var prior=_world.Homecoming==null;
             foreach (var game in _world.Fixtures.Where(f=>prior

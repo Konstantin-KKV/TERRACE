@@ -44,6 +44,33 @@ public sealed partial class CampaignSimulator
         return _world.Interruption=receipt;
     }
 
+    public CupSlot? SaturdayOffer()
+    {
+        if (_world.Interruption is not {Saturday:null, Reissued:not null} notice ||
+            !IsPlayerControlled(HarbourLease.Assembly) || _world.Career?.IsPersonalMode==true ||
+            _world.Fixtures.FirstOrDefault(f=>f.Id==InterruptedSeason.Second) is not {Result:null} match ||
+            match!=notice.Printed()[1] ||
+            _world.MatchdayPlans.Where(p=>p.FixtureId==match.Id).ToArray() is not [{Cancellation:null,Outcome:null}] ||
+            _world.Career?.Trips.Any(t=>t.FixtureId==match.Id)==true ||
+            _world.Choreographies.Any(c=>c.FixtureId==match.Id)) return null;
+        return CupSlot.Terms(_world,notice,_world.CurrentDate);
+    }
+
+    public void TakeSaturday(CupSlot offered)
+    {
+        if (offered==null || SaturdayOffer()!=offered)
+            throw new InvalidOperationException("The clubs no longer hold this date for the assembly.");
+        var amended=_world.Interruption! with {Saturday=offered};
+        int index=_world.Fixtures.FindIndex(f=>f.Id==InterruptedSeason.Second);
+        var replacement=amended.Programme()[1];
+        var notice=offered.Announcement();
+        var ticket=offered.Endorsement();
+        _world.Fixtures[index]=replacement;
+        _world.Interruption=amended;
+        _world.History.Add(notice);
+        _world.History.Add(ticket);
+    }
+
     private void ReissueHarbourCup(DateOnly day)
     {
         if (_world.Interruption is not {Reissued:null} notice || day!=notice.Release()) return;

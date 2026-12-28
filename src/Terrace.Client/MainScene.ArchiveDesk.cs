@@ -107,6 +107,16 @@ public partial class MainScene
                 SeasonLink(_archivePaymentLinks,text,key,()=>OpenArchiveRecord(record));
         }
         PortSources(entry,Cite);
+        if (entry.Type is CupSlot.Switch or CupSlot.Ticket && _world.Interruption?.Saturday is {} offer)
+        {
+            Cite(offer.Opening,"cup-print",BiographyText("Original timetable","Первый календарь"));
+            if (entry.Type==CupSlot.Ticket)
+            {
+                Cite(offer.Announcement().Id,"cup-new-date",BiographyText("New date","Новая дата"));
+                Cite(offer.Confirmation,"cup-rail-order",BiographyText("Original rail order","Бронь на поезд"));
+            }
+            else Cite(offer.FirstResult,"cup-first-proof",BiographyText("First leg","Первый матч"));
+        }
         if (entry.Type==PortDistrict.Evidence && _world.Harbour is { } charter &&
             _world.PortDistricts.FirstOrDefault(d=>d.Effective==entry.Date) is {} district)
         {
