@@ -10,8 +10,8 @@ A negative test on July 10 reproduced publication of an altered 99-99 headline i
 
 ## Verification
 
-The build was clean. All 433 simulation tests passed, including altered score, reversed IDs, wrong date and category, unreleased, hidden and unresolved sources and positive project controls. The 13 focused storage cases covered the two editors, public credit and staged policies. The broader filtered regression was started separately.
+The build was clean. All 433 simulation tests passed, including altered score, reversed IDs, wrong date and category, unreleased, hidden and unresolved sources and positive project controls. The 13 focused storage cases covered the two editors, public credit and staged policies. The broader filtered regression passed 262 storage tests in 3m37s. The focused set overlaps that run.
 
-Four native Godot runs of phase8_league_paper.gd used RU 1280×720 and EN 1920×1080 with the old V319-era newsroom slot (news719) and a newly written slot (news1226). Each had 18 rounds on 30 December 2028. The first Gantwick Towpath report (1-2 against Quay Works) and the alternate Bram Rovers lead followed distinct story IDs, returned to the score and opened the exact Canal League 2026 season. The first UI assertion missed the link's trailing arrow. It now strips only that suffix. Evidence in studio1225 and studio1226, frames 01–05.
+Four native Godot runs of phase8_league_paper.gd used RU 1280×720 and EN 1920×1080 with the old V316 newsroom slot (news719) and a newly written slot (news1226). Each had 18 rounds on 30 December 2028. The first Gantwick Towpath report (1-2 against Quay Works) and the alternate Bram Rovers lead followed distinct story IDs, returned to the score and opened the exact Canal League 2026 season. The first UI assertion missed the link's trailing arrow. It now strips only that suffix. Evidence in studio1225 and studio1226, frames 01–05.
 
 Baseline fb10e610 restored independently with 431 simulation and 2616 persistence tests. Bundle, movies and gallery checksums passed. Universal build mac.9J9M2I ran two save/reload cycles on Intel. The new cutting changes postdate that export.
