@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Globalization;
 using Godot;
 using Terrace.Core;
 using Terrace.Simulation;
@@ -188,6 +189,19 @@ public partial class MainScene
         spread.SizeFlagsVertical = SizeFlags.ExpandFill;
         var left = ColumnBody(spread,1.15f);
         left.AddThemeConstantOverride("separation",15);
+        var find = new LineEdit
+        {
+            Name="project-search", ClearButtonEnabled=true, MaxLength=96,
+            PlaceholderText=goods ? T("Club, maker, print, stock…","Клуб, автор, макет, остаток…") :
+                T("Club, artist, material, shown…","Клуб, автор, материал, показан…"),
+            TooltipText=goods ? T("Try r2, ordered, stock or sold","Например, r2, заказан, остаток или продан") :
+                T("Try r1, cloth, shown or unused","Например, r1, ткань, показан или без показа")
+        };
+        find.AccessibilityName=find.PlaceholderText;
+        left.AddChild(find);
+        TerracePresentation.UseStyle(find,"normal",TerraceDesign.FlatStyle(TerraceDesign.Base,TerraceDesign.Rule,9,6));
+        find.AddThemeColorOverride("font_color",TerraceDesign.Text);
+        find.AddThemeColorOverride("font_placeholder_color",TerraceDesign.Muted);
         var filter = Columns(left,12);
         var select = StudyOptions(filter,"project-index",T("Saved revisions","Сохранённые версии"));
         select.ClipText = true;
@@ -308,7 +322,7 @@ public partial class MainScene
         }
         stage.Draw += () =>
         {
-            if ((Pick()?.Draft?.Proof ?? print?.Image) is { } proof) PaintGoods(stage,proof,GoodsRate.Pilot(proof));
+            if ((Pick()?.Draft?.Proof ?? (Searching() ? null : print?.Image)) is { } proof) PaintGoods(stage,proof,GoodsRate.Pilot(proof));
             else
             {
                 var rect = new Rect2(Vector2.Zero,stage.Size);
@@ -334,6 +348,12 @@ public partial class MainScene
             Enable();
             if (picked == null)
             {
+                if (Searching())
+                {
+                    caption.Text=T("No matching editions.","Нет подходящих версий.");
+                    usage.Text="";
+                    return;
+                }
                 caption.Text = archived.ButtonPressed ? T("Nothing archived yet.","Архив пока пуст.") :
                     T("No saved projects here yet.","Здесь пока нет сохранённых проектов.");
                 if (!goods && ValidTable() && StandDesignCatalog.FindSector(DraftField(_designSector)) is { } target)
@@ -404,21 +424,86 @@ public partial class MainScene
                 caption.SetMeta("venue",fit.Venue.Value.ToString());
             }
         }
-        void Index(Guid? chosen)
+        // A modal register is stable until a successful copy or filing.
+        // Index text on the first query. Only Inspect draws an edition.
+        var library = new List<ProjectPage>();
+        var searchable = new Dictionary<EventId,string>();
+        IReadOnlySet<EventId> shown=null;
+        ILookup<EventId,GoodsRun> orders=null;
+        bool Searching() => !string.IsNullOrWhiteSpace(find.Text);
+        string Terms(ProjectPage item)
         {
+            if (searchable.TryGetValue(item.Edition,out var known)) return known;
+            var text=$"{_world.Clubs[group.ClubId].Name} {OrganizationName(owner)} {item.Title} r{item.Number} {item.Saved:yyyy-MM-dd} ";
+            text+=Latest(item) ? "current текущая " : "earlier ранняя ";
+            if (item.Drawing is {} drawing)
+            {
+                var art=drawing.Revisions[item.Number-1];
+                text+=$"{art.SectorLabel} {SourcePlates(art)} ";
+                if (drawing.DesignerId is {} artist) text+=CharacterName(artist)+" ";
+                if (_simulator.CommissionCredit(drawing.Id,item.Number) is {} credit)
+                {
+                    text+=CharacterName(credit.Reviewer)+" ";
+                    if (credit.Contributor is {} co) text+=CharacterName(co)+" ";
+                }
+                foreach (var cut in art.Layers.Where(l=>!l.Hidden))
+                {
+                    text+=$"{cut.Kind} {WorkshopKind(cut.Kind)} {cut.Material} {WorkshopDesignMaterial(cut.Material)} "
+                        + $"{cut.Colour} {WorkshopColour(cut.Colour)} {cut.Shape} {cut.Text} {cut.StencilId} ";
+                    if (cut.SecondaryColour is {} band) text+=$"{band} {WorkshopColour(band)} ";
+                }
+                if (!_simulator.IsPlayerControlled(owner)) return searchable[item.Edition]=text;
+                shown??=_simulator.ShownEditions(owner);
+                text+=shown.Contains(item.Edition) ? "shown показан" : "unused без показа";
+            }
+            else
+            {
+                var proof=item.Draft.Proof;
+                text+=$"{proof.Kind} {GoodsTitle(proof.Kind)} {proof.Caption} {CharacterName(proof.Maker)} "
+                    + $"{_simulator.GetStandDesign(proof.Design).Name} {proof.Field} {WorkshopColour(proof.Field)} "
+                    + $"{proof.Band} {WorkshopColour(proof.Band)} ";
+                orders??=_world.GoodsRuns.Where(g=>g.Template!=null).ToLookup(g=>g.Template.Value);
+                var runs=orders[item.Edition];
+                text+=runs.Any() ? "ordered заказан " : "draft черновик ";
+                if (runs.Any(g=>g.Stock>0)) text+="stock остаток ";
+                if (runs.Any(g=>g.SoldCount>0)) text+="sold продан ";
+            }
+            return searchable[item.Edition]=text;
+        }
+        void Filter(Guid? chosen=null)
+        {
+            var previous=Pick()?.Edition;
+            var words=find.Text.Split(' ',StringSplitOptions.RemoveEmptyEntries);
+            const CompareOptions fold=CompareOptions.IgnoreCase | CompareOptions.IgnoreNonSpace;
             rows.Clear();
-            if (goods)
-                rows.AddRange(_world.WorkshopProjects.Where(e => e.Owner == owner && e.Proof != null)
-                    .Reverse().Select(e => new ProjectPage(e.Project,e.Name,e.Number,e.Ticket,e.On,null,e)));
-            else foreach (var drawing in _simulator.StandDesignsOf(owner).Reverse())
-                rows.AddRange(drawing.Revisions.Reverse().Select(r => new ProjectPage(drawing.Id.Value,drawing.Name,
-                    r.Number,r.HistoryId,r.SavedOn,drawing,null)));
-            rows.RemoveAll(p => _world.FiledProject(p.Id) != archived.ButtonPressed);
+            foreach (var item in library)
+            {
+                if (words.Length>0)
+                {
+                    var text=Terms(item);
+                    if (words.Any(word=>CultureInfo.InvariantCulture.CompareInfo.IndexOf(text,word,fold)<0)) continue;
+                }
+                rows.Add(item);
+            }
             select.Clear();
             foreach (var row in rows) select.AddItem($"{row.Title}   /   r{row.Number}   ·   {OverviewDate(row.Saved)}");
-            if (rows.Count > 0) select.Select(Math.Max(0,rows.FindIndex(p => p.Id == chosen)));
-            select.Disabled = rows.Count == 0;
-            Inspect();
+            if (rows.Count>0) select.Select(Math.Max(0,rows.FindIndex(p=>chosen.HasValue ? p.Id==chosen : p.Edition==previous)));
+            select.Disabled=rows.Count==0;
+            if (previous==null || previous!=Pick()?.Edition) Inspect();
+        }
+        void Index(Guid? chosen)
+        {
+            library.Clear();
+            if (goods)
+                library.AddRange(_world.WorkshopProjects.Where(e => e.Owner == owner && e.Proof != null)
+                    .Reverse().Select(e => new ProjectPage(e.Project,e.Name,e.Number,e.Ticket,e.On,null,e)));
+            else foreach (var drawing in _simulator.StandDesignsOf(owner).Reverse())
+                library.AddRange(drawing.Revisions.Reverse().Select(r => new ProjectPage(drawing.Id.Value,drawing.Name,
+                    r.Number,r.HistoryId,r.SavedOn,drawing,null)));
+            library.RemoveAll(p => _world.FiledProject(p.Id) != archived.ButtonPressed);
+            rows.Clear();
+            if (chosen.HasValue) find.Text="";
+            Filter(chosen);
         }
         void TryWrite(Action commit)
         {
@@ -484,6 +569,8 @@ public partial class MainScene
         });
         select.ItemSelected += _ => Inspect();
         archived.Toggled += _ => Index(null);
+        find.TextChanged += _ => Filter();
+        find.TextSubmitted += _ => { if (!select.Disabled) select.GrabFocus(); };
         name.TextChanged += _ => Enable();
         Index(active);
         name.CallDeferred(Control.MethodName.GrabFocus);

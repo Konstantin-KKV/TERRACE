@@ -52,6 +52,7 @@ public sealed partial class PersonalCareerPersistenceTests
             Assert.Single(restored.Transactions,t=>t.Category==SectionPrint.DebitType);
             Assert.Single(restored.History,h=>h.Type==SectionPrint.SettledType);
             var back=CampaignSimulator.ForLivePilot(restored);
+            Assert.Contains(done.Artwork,back.ShownEditions(owner));
             var display=Assert.Single(back.ArtAppearances(done.Design,done.Revision));
             Assert.Equal(done.Artwork,display.Edition.HistoryId);
             Assert.Equal(done.Volunteer,Assert.Single(display.Holders));

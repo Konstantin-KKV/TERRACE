@@ -42,6 +42,7 @@ public sealed partial class PersonalCareerPersistenceTests
         var loaded=ReopenMotion(world);
         var other=CampaignSimulator.ForLivePilot(loaded);
         Assert.Null(other.CommissionCredit(source.Id,1));
+        Assert.Empty(other.ShownEditions(source.OwnerId));
         Assert.Empty(other.ArtAppearances(source.Id,1));
         var report=played.HistoryId;
         Assert.Contains(loaded.Wire!.Issues,x=>x.Context==report);

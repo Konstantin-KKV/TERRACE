@@ -15,6 +15,29 @@ public sealed record ArtAppearance(StandDesignRevision Edition, DateOnly Day, Ev
 
 public sealed partial class CampaignSimulator
 {
+    // Build the workshop search index once per register. Use deployed ends,
+    // never a booking, as evidence. Hall appearances have no football order.
+    public IReadOnlySet<EventId> ShownEditions(OrganizationId owner)
+    {
+        var shown=new HashSet<EventId>();
+        if(!IsPlayerControlled(owner)) return shown;
+        var drawings=StandDesignsOf(owner).ToDictionary(d=>d.Id);
+        foreach(var order in _world.Choreographies)
+        {
+            if(order.OrganizationId!=owner || order.Outcome==null || order.Design==null) continue;
+            foreach(var (_,use) in EndUse.Raised(order,GetFixture(order.FixtureId)))
+                if(drawings.TryGetValue(use.Design,out var drawing))
+                    shown.Add(GetRevision(drawing,use.Revision).HistoryId);
+        }
+        if(SportingSociety.For(_world,GetOrganization(owner).ClubId)!=null)
+            foreach(var print in _world.SectionPrints)
+                if(print.Owner==owner && print.Result==SectionDisplay.Shown &&
+                    drawings.TryGetValue(print.Design,out var drawing) &&
+                    GetRevision(drawing,print.Revision).HistoryId==print.Artwork)
+                    shown.Add(print.Artwork);
+        return shown;
+    }
+
     // Do not expose a client's private manifests to the designer, customers
     // or other groups. Read only the chosen revision, including filed works.
     public IReadOnlyList<ArtAppearance> ArtAppearances(StandDesignId id, int revision)

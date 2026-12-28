@@ -27,7 +27,7 @@ func find_stencil(words: String, count: int) -> bool:
         if not entry.is_visible_in_tree():continue
         if not need(entry.icon and entry.has_meta("stencil_id") and entry.tooltip_text.contains("TERRACE"),"Missing preview or source"):return false
         found += 1
-    return need(found==count and named("design-stencils-empty").is_visible_in_tree()==(count==0),"Query '"+words+"' returned "+str(found))
+    return need(found==count and named("design-stencils-empty").is_visible_in_tree()==(count==0 and not named("design-stencil-apply-club").is_visible_in_tree()),"Query '"+words+"' returned "+str(found))
 
 func choose(key: String, index: int) -> bool:
     var picker := named(key) as OptionButton
@@ -61,7 +61,12 @@ func exercise() -> void:
     if not await shot("02-no-match") or not await find_stencil(local("available","доступно"),8):return
     if not await choose("design-stencil-family",1) or not await find_stencil("",4):return
     if not await find_stencil(local("circle cloth","круг ткань"),1) or not need(disc.visible,"Expected disc"):return
-    if not await choose("design-stencil-palette",1) or not await find_stencil("red stars circle",1):return
+    if not await find_stencil("red stars circle",0):return
+    if not need(named("design-stencil-apply-club").is_visible_in_tree() and
+        (named("design-stencil-palette") as OptionButton).selected==0,"Palette changed without consent"):return
+    if not await shot("02-proposal") or not await use("design-stencil-apply-club"):return
+    if not need((named("design-stencil-palette") as OptionButton).selected==1,"Palette not applied"):return
+    if not await find_stencil("red stars circle",1):return
     if not need(disc.visible and disc.icon.get_image().get_data()!=original,"Club palette missing"):return
     if not await shot("03-club") or not await use("design-cut-disc"):return
     if not need((named("design-ink") as OptionButton).selected==0,"Club ink was lost"):return

@@ -26,6 +26,31 @@ func on_rail(title:String)->bool:
             return true
     return check(false,"Missing version "+title)
 
+func art_query(words:String,count:int,title:String="")->bool:
+    var field:=art_part("project-search") as LineEdit
+    if not check(field!=null and field.is_visible_in_tree(),"Missing work search"):return false
+    field.grab_focus()
+    await process_frame
+    field.select_all()
+    var points:=words.to_utf32_buffer().to_int32_array() if words!="" else PackedInt32Array([0])
+    for point in points:
+        var event:=InputEventKey.new()
+        event.keycode=KEY_BACKSPACE if point==0 else (KEY_SPACE if point==32 else KEY_A)
+        event.unicode=point
+        for down in [true,false]:
+            event.pressed=down
+            stall_window.push_input(event)
+    for frame in 5:await process_frame
+    var list:=art_part("project-index") as OptionButton
+    if not check(field.text==words and list.item_count==count and list.disabled==(count==0),
+        "Wrong results "+str([words,field.text,count,list.item_count])):return false
+    if count==0:
+        return check((art_part("project-open") as Button).disabled and (art_part("project-file") as Button).disabled and
+            not art_part("project-history").is_visible_in_tree() and
+            not art_part("project-uses").has_meta("shown"),"Empty search retained a work")
+    return check(list.selected>=0 and list.get_item_text(list.selected).begins_with(title),
+        "Version changed "+str([words,title,list.text]))
+
 func check_showing(name:String,report:String)->bool:
     if not await art_press("project-history"):return false
     var bounds:=Rect2(Vector2.ZERO,stall_window.size)
@@ -53,6 +78,14 @@ func capacity(before:Dictionary)->bool:
     if not check(stall_window!=null,"Missing edition library"):return false
     var paid:Dictionary=before.Choreographies[0]
     var rail:Dictionary=paid.SecondSector
+    if not await on_rail("Columns   /   r1"):return false
+    if not await art_query("columns",2,"Columns   /   r1"):return false
+    if not await art_query("red stars Mikhail "+choose("cards shown","показан"),2):return false
+    if not await art_query("columns "+choose("shown","показан"),1,"Columns   /   r1"):return false
+    if not await capture("00-edition.png"):return false
+    if not await art_query("columns r2 "+choose("shown","показан"),0):return false
+    if not await art_query("r2 "+choose("unused blue","без показа синий"),1,"Columns   /   r2"):return false
+    if not await art_query("",3,"Columns   /   r2"):return false
     if not await on_rail("Columns   /   r2"):return false
     if not check(not art_part("project-history").is_visible_in_tree(),"New revision borrowed a showing"):return false
     if not await on_rail("North   /   r1") or not await check_showing("01-primary",paid.Outcome.HistoryId):return false

@@ -11,6 +11,17 @@ func title_for(value: String) -> void:
     input.text_changed.emit(value)
     await process_frame
 
+func filter_proofs(text:String, count:int) -> bool:
+    var input := named("project-search") as LineEdit
+    if not need(input!=null,"Missing edition filter"):return false
+    input.text=text
+    input.text_changed.emit(text)
+    for frame in 4:await process_frame
+    var list:=named("project-index") as OptionButton
+    return need(list.item_count==count and (count!=0 or list.disabled and
+        (named("project-open") as Button).disabled and (named("project-file") as Button).disabled),
+        "Incorrect proofs for "+text+" "+str(list.item_count))
+
 func spread(name: String) -> bool:
     if not await shot(name):return false
     var bounds := Rect2(Vector2.ZERO,desk.size)
@@ -71,17 +82,24 @@ func exercise() -> void:
         drafts.WorkshopProjects[-2].Proof.Large and drafts.WorkshopProjects[-2].Quantity==6,
         "Lost revision or charged a draft"):return
     if not await restore() or not await open_goods() or not await tap_good("projects"):return
-    if not await pick("project-index",1,true) or not await tap_good("project-open",true):return
+    if not await filter_proofs(local("ordered","заказан"),0):return
+    if not await filter_proofs(local("Red Stars Anniversary r2 draft","Red Stars Юбилей r2 черновик"),1):return
+    if not await spread("05-found") or not await tap_good("project-open",true):return
     if not need(goods("sample").get_meta("mm")==Vector2i(100,100) and (goods("qty") as OptionButton).selected==2 and
         (goods("review") as Button).disabled,"Draft lost its dimensions or consent"):return
     if not await tap_good("private") or not await tap_good("review") or not await tap_good("commit"):return
     if not await tap_good("create") or not await tap_good("projects") or not await tap_good("project-file"):return
+    if not await filter_proofs(local("ordered stock","заказан остаток"),0):return
+    if not await filter_proofs(local("ordered","заказан"),1):return
     if not await spread("06-order-filed") or not await tap_good("project-back") or not await tap_good("close"):return
     if not await use("campaign-advance-day") or not await use("campaign-advance-day") or not await use("campaign-advance-day"):return
     var booked := await snapshot()
     if not need(booked.GoodsRuns.size()==1 and booked.GoodsRuns[0].Proof==drafts.WorkshopProjects[-2].Proof and
         booked.GoodsRuns[0].Template==drafts.WorkshopProjects[-2].Ticket and booked.GoodsRuns[0].Lots.size()==3 and booked.Transactions.filter(func(t):return t.Id==booked.GoodsRuns[0].Debit and t.Amount==-40).size()==1,"Paid proof or stock changed on archive"):return
-    if not await restore() or not await open_goods() or not await tap_good("orders"):return
+    if not await restore() or not await open_goods() or not await tap_good("projects"):return
+    if not await tap_good("project-archived"):return
+    if not await filter_proofs(local("ordered stock","заказан остаток"),1):return
+    if not await spread("06-stock-arrived") or not await tap_good("project-back") or not await tap_good("orders"):return
     if not await sheet_frame("07-stock") or not await tap_good("close"):return
     if not await verify_edition(booked,6,0,"08-edition"):return
     if not need(booked==await snapshot(),"Reload changed inventory or draft history"):return

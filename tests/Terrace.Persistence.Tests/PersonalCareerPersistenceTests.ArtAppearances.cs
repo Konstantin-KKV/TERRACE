@@ -23,6 +23,7 @@ public sealed partial class PersonalCareerPersistenceTests
         sim.ConfirmChoreography(owner,match.Id,StandDesignCatalog.LayoutIdFor(first.Id,1));
         var rail=new SectorAssignment(extra.Id,1,StandSurface.CentreId,1,3,1,2);
         var paid=sim.OrderSecondSector(owner,match.Id,sim.QuoteSecondSector(owner,match.Id,rail));
+        Assert.Empty(sim.ShownEditions(owner));
         Assert.Empty(sim.ArtAppearances(first.Id,1));
         Assert.Empty(sim.ArtAppearances(extra.Id,1));
         var changed=sim.SaveStandDesign(owner,extra.Id,extra.Name,StandSurface.LowerId,[stripe with {Colour=DesignColour.Blue}]);
@@ -32,6 +33,7 @@ public sealed partial class PersonalCareerPersistenceTests
         var main=Assert.Single(resume.ArtAppearances(first.Id,1));
         var side=Assert.Single(resume.ArtAppearances(extra.Id,1));
         Assert.Empty(resume.ArtAppearances(extra.Id,2));
+        Assert.True(resume.ShownEditions(owner).SetEquals([first.Latest.HistoryId,extra.Latest.HistoryId]));
         Assert.Null(main.Extra);
         Assert.NotEqual(main.Report,side.Report);
         Assert.Equal(match.Date,side.Day);
@@ -49,6 +51,7 @@ public sealed partial class PersonalCareerPersistenceTests
         resume.AdvanceTo(match.Date.AddYears(5));
         var later=ReopenMotion(read);
         var kept=Assert.Single(CampaignSimulator.ForLivePilot(later).ArtAppearances(extra.Id,1));
+        Assert.Contains(extra.Latest.HistoryId,CampaignSimulator.ForLivePilot(later).ShownEditions(owner));
         Assert.Equal(side.Report,kept.Report);
         Assert.Equal(side.Holders,kept.Holders);
         Assert.Equal(side.Extra.ItemIds,kept.Extra!.ItemIds);

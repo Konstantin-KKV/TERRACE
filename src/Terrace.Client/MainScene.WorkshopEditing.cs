@@ -643,8 +643,8 @@ public partial class MainScene
         {
             Name = "design-find-stencil", MaxLength = 72, ClearButtonEnabled = true,
             PlaceholderText = BiographyText("Find a stencil", "Поиск трафарета"),
-            TooltipText = BiographyText("Name, motif, colour, material or availability",
-                "Название, мотив, цвет, материал или доступность"),
+            TooltipText = BiographyText("Name, motif, club, colour, material or availability",
+                "Название, мотив, клуб, цвет, материал или доступность"),
             SizeFlagsHorizontal = SizeFlags.ExpandFill
         };
         search.AccessibilityName = search.PlaceholderText;
@@ -825,6 +825,17 @@ public partial class MainScene
         }
         var empty = OverviewLabel(board,BiographyText("No matches", "Нет совпадений"),17,TerraceDesign.Muted);
         empty.Name = "design-stencils-empty";
+        // Finding a club should offer its palette without silently recolouring a cut.
+        var offer=AddButton(board,"",() =>
+        {
+            colours.Select(1);
+            colours.EmitSignal(OptionButton.SignalName.ItemSelected,1);
+            search.GrabFocus();
+        });
+        offer.Name="design-stencil-apply-club";
+        offer.Hide();
+        offer.ClipText=true;
+        StyleWorkshopTool(offer);
         empty.Hide();
         (string,int,string,DesignColour,int,string,int)? shown = null;
         void Refresh()
@@ -835,13 +846,19 @@ public partial class MainScene
             var active = colours.Selected == 1 ? club.Name : string.Empty;
             var ink = WorkshopClubInk();
             var full = _draftLayers.Count >= StandDesignCatalog.MaximumLayers;
-            var key = (search.Text, shape.Selected, active, ink, _draftLayers.Count, DraftField(_designSector), _stencilLanguage.Selected);
+            var key = (search.Text, shape.Selected, active.Length==0 ? "0"+club.Name : "1"+club.Name, ink, _draftLayers.Count, DraftField(_designSector), _stencilLanguage.Selected);
             if (shown == key) return;
             shown = key;
             var words = search.Text.Split(' ',StringSplitOptions.RemoveEmptyEntries);
             foreach (var show in variants) show(words,shape.Selected,active,ink,full);
             sheets.Visible = sheets.GetChildren().OfType<Button>().Any(b => b.Visible);
-            empty.Visible = !sheets.Visible && !row.GetChildren().OfType<Button>().Any(b => b.Visible);
+            bool none=!sheets.Visible && !row.GetChildren().OfType<Button>().Any(b => b.Visible);
+            offer.Visible=none && active.Length==0 && !string.IsNullOrWhiteSpace(club.Name) &&
+                search.Text.Contains(club.Name,StringComparison.OrdinalIgnoreCase);
+            if (offer.Visible)
+                offer.Text=offer.TooltipText=offer.AccessibilityName=BiographyText(
+                    $"Use {club.Name} colours",$"Взять цвета {club.Name}");
+            empty.Visible=none && !offer.Visible;
         }
         _refreshStencils = Refresh;
         search.TextChanged += _ => Refresh();
