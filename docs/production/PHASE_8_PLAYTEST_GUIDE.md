@@ -1708,3 +1708,7 @@ In civic seed 0 open the programme on 1 October 2026. Choose the open evening fo
 ### Reading room fare
 
 After a shared visit book the Berlin evening with ordinary cash and ensure both travellers attend. In January compare a regular invitation with the earlier one. Spend 60 on a food drive with 108 available and try paying for the two travellers. Follow both receipts after the journey.
+
+### Visiting supporters
+
+Start a Moscow career as Aida. In My town open the 2026 visiting supporters on 11 July and inspect the Super Cup. Try the league on 18 July, the August Cup on 11 August and the October Cup on 6 October. Compare the August trip before and after a switch to full-time work. The group balance should stay untouched by the reservation.

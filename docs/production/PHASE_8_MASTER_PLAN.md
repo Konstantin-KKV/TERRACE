@@ -1311,3 +1311,5 @@ V481 · 611 and 613. Issued venue and current ground separately govern admission
 V482 · 612. Country publications change new open reading dates while paid dates hold.
 
 V483 · 614. The prior season determines the Berlin branch’s next fare, travel date and ability to run another project.
+
+V484 · 641. Configured five notices and verified private registration, booking, scheduling and settlement independently from the fictional league.

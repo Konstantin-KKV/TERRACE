@@ -470,3 +470,4 @@ One fictional pilot has a fully signed cultural and civic print comparison. Othe
 - V481 · The original local order remains in the historical register. A move alone cannot broaden its scope. The historical Russian start uses separate evidence.
 - V482 · The independent Berlin desk has its own invitation calendar. Check actual travel terms against prior joint activity under 614.
 - V483 · Scenario fare only. A past concession stays in the archive and never qualifies the following season by itself.
+- V484 · The dated reference covers five verified notices only. Do not extrapolate it to other competitions or current ticket advice.

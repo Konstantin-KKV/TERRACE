@@ -576,3 +576,4 @@ This history records exact implementation revisions in subsequent evidence commi
 | 6a17f69e | [Effective ground](../qa/PHASE_8_EFFECTIVE_GROUND.md) | 433 + 222, 8 and 6 native |
 | c991c078 | [Filing periods](../qa/PHASE_8_PUBLIC_READINGS.md) | 433 + 132, 12 native RU and EN |
 | af299dac | [Berlin fare](../qa/PHASE_8_READING_FARE.md) | 433 + 71, seven bilingual native scenarios |
+| 36e47131 | [Guest journeys](../qa/PHASE_8_GUEST_EDITION.md) | 433 + 261, 12 final native RU and EN |
