@@ -397,6 +397,7 @@ public sealed partial class CampaignSimulator
                     $"{organization.Name} cancelled its travel to this fixture on {withdrawal.CancelledOn:yyyy-MM-dd}. A cancelled booking cannot be replaced.")
                 : $"{organization.Name} has already confirmed a plan for this fixture.";
         if (_world.CollectivePaused(organization.Id)) return StandCompact.Blocked;
+        if (_world.HomeOrderPaused(organization.Id,fixture)) return HomeMandate.Block;
         if (AvailableMatchdayOptions(organization, fixture, venue.Value).All(available => available.Id != option.Id))
             return "This itinerary does not serve the selected match.";
         if (_world.CoastTravelBlock(organization.ClubId,fixture,_world.CurrentDate) is { } border) return border;

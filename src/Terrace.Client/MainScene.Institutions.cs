@@ -6,6 +6,106 @@ public partial class MainScene
 {
     private VBoxContainer _institutions = null!;
 
+    private string HomeReason(StandCause cause)=>cause switch
+    {
+        StandCause.Ownership=>BiographyText("Ownership transfer","Смена владельца"),
+        StandCause.TicketPrice=>BiographyText("Ticket discount refused","Отказ снизить цену билета"),
+        StandCause.GroundMove=>BiographyText("Home ground moved","Переезд стадиона"),
+        StandCause.Federation=>BiographyText("International licence suspended","Приостановка международной лицензии"),
+        _=>BiographyText("Identification at the gate","Проверка документов на входе")
+    };
+    private string HomeQuestion(HomeMandate v)=>v.Term switch
+    {
+        HomeTerm.SixWeeks=>BiographyText("Boycott through ","Бойкот по ")+MatchDate(v.On.AddDays(HomeMandate.Duration-1)),
+        HomeTerm.UntilReview=>BiographyText("Boycott until a new vote","Бойкот до нового решения"),
+        _=>BiographyText("Resume home bookings","Возобновить заявки на домашние матчи")
+    };
+    private string HomeMinutes(HomeMandate v)
+    {
+        var verdict=v.Passed()?BiographyText("Carried","Принято"):BiographyText("Declined","Отклонено");
+        return HomeReason(v.Grounds.Cause)+" · "+HomeQuestion(v)+" · "+verdict+" · "+
+            BiographyText($"Support {v.Support()}, needed {v.Required()}.",
+                $"За {v.Support()}, нужно {v.Required()}.");
+    }
+
+    private void HomeMandatesDesk(OrganizationId owner)
+    {
+        var active=_world.HomePause(owner,_world.CurrentDate);
+        var last=_world.HomeMandates.LastOrDefault(v=>v.Owner==owner);
+        var offers=_simulator.HomeQuestions(owner).ToList();
+        if(last==null && offers.Count==0) return;
+        var sheet=DocumentSurface(_institutions,"document",Sheet,1,16,10);
+        BoldLabel(sheet,BiographyText("HOME END   /   GROUP BOOKINGS","ДОМАШНИЙ СЕКТОР   /   ЗАЯВКИ ГРУППЫ"),18,Burgundy).Name="home-order-title";
+        OverviewLabel(sheet,BiographyText("Only new domestic home bookings and displays. Paid plans, personal tickets and away days are separate.",
+            "Только новые заявки и оформление дома во внутренних турнирах. Оплаченные заказы, личные билеты и выезды сохраняются."),17,Ink);
+        if(last!=null)
+        {
+            var text=OverviewLabel(sheet,MatchDate(last.On)+" · "+HomeMinutes(last),18,Ink);
+            text.Name="home-order-result";
+            text.SetMeta("active",active!=null);
+            var row=Columns(sheet);
+            SeasonLink(row,BiographyText("Minutes","Протокол"),"home-order-vote",()=>OpenArchiveRecord(last.Paper().Id));
+            SeasonLink(row,HomeReason(last.Grounds.Cause)+" · "+MatchDate(last.Grounds.Since),"home-order-source",
+                ()=>OpenArchiveRecord(last.Grounds.Source));
+            if(last.Hearing is {} hearing)
+                SeasonLink(row,BiographyText("Story evening","Вечер историй"),"home-order-hearing",()=>OpenArchiveRecord(hearing));
+            if(active!=null)
+            {
+                var since=MatchDate(active.On.AddDays(HomeMandate.ReviewDays));
+                OverviewLabel(sheet,(active!=last ? HomeQuestion(active)+" · " : "")+BiographyText($"Review from {since}. Hold a paid story evening with two participants after the vote. Return within 42 days of the evening. Leadership confidence 40 or more.",
+                    $"Пересмотр с {since}. После решения нужен оплаченный вечер историй с двумя участниками. Обратитесь в течение 42 дней после вечера. Доверие к руководству от 40."),17,Burgundy);
+            }
+            else OverviewLabel(sheet,BiographyText("No current group boycott of home bookings.","Сейчас бойкота домашних заявок нет."),17,Ink);
+        }
+        if(offers.Count==0) return;
+        var options=offers.GroupBy(v=>v.Grounds).ToArray();
+        int chosen=0;
+        bool consent=false;
+        var actions=new VBoxContainer();
+        if(options.Length>1)
+        {
+            var pick=new OptionButton{Name="home-order-reason"};
+            sheet.AddChild(pick);
+            foreach(var item in options) pick.AddItem(HomeReason(item.Key.Cause)+" · "+MatchDate(item.Key.Since));
+            pick.ItemSelected+=index=>{ consent=false; Draw((int)index); };
+        }
+        sheet.AddChild(actions);
+        void Draw(int which)
+        {
+            ClearChildren(actions);
+            chosen=which;
+            var item=options[chosen];
+            if(active==null)
+                SeasonLink(actions,(options.Length==1?HomeReason(item.Key.Cause)+" · "+MatchDate(item.Key.Since):BiographyText("Read the club notice","Открыть основание")),"home-order-grounds",
+                    ()=>OpenArchiveRecord(item.Key.Source));
+            var personal=_simulator.HasHomeVote(item.First());
+            if(personal)
+            {
+                var sign=RoomLink(actions,consent?BiographyText("Including my vote · withdraw","Учитывается мой голос · отозвать"):
+                    BiographyText("Without my vote · add my support","Без моего голоса · поддержать лично"),()=>
+                    {
+                        consent=!consent;
+                        Draw(chosen);
+                        actions.FindChild("home-order-personal",true,false)?.CallDeferred("grab_focus");
+                    });
+                sign.Name="home-order-personal";
+            }
+            var buttons=Columns(actions);
+            var ballot=consent ? _simulator.HomeQuestions(owner,true).Where(m=>m.Grounds==item.Key) : item.AsEnumerable();
+            foreach(var proposal in ballot)
+            {
+                var count=BiographyText($"Vote · {proposal.Support()} in favour, {proposal.Required()} needed",
+                    $"Голосовать · за {proposal.Support()}, нужно {proposal.Required()}");
+                var action=RoomLink(buttons,HomeQuestion(proposal)+"\n"+count,()=>RunCultureAction(()=>
+                    HomeMinutes(_simulator.DecideHomeMandate(proposal,consent))));
+                action.Name="home-order-"+proposal.Term;
+                action.SetMeta("cause",proposal.Grounds.Cause.ToString());
+                action.SetMeta("passed",proposal.Passed());
+            }
+        }
+        Draw(0);
+    }
+
     private void BuildInstitutions(VBoxContainer container)
     {
         _institutions = new VBoxContainer();
@@ -83,6 +183,7 @@ public partial class MainScene
         var home = _world.Clubs[organization.ClubId];
         BuildTrust(_institutions,organization);
         BuildGroundHeritage(_institutions,organization);
+        HomeMandatesDesk(id);
         var address = home.Id == GroundTransfer.Club && _world.OldEnd?.Settlement != null ? GroundTransfer.Wharf.Name : home.Ground;
         var spread = Columns(_institutions, 9);
         var gate = WorldPhotograph(spread, "club-notice", "world_ground_gate", .88f, 468,

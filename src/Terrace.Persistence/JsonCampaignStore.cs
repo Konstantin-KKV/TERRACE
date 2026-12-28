@@ -326,7 +326,8 @@ public sealed partial class JsonCampaignStore
     internal const int CoastMoveVersion = 295;
     internal const int ElectionLettersVersion = 296;
     internal const int LetterVoteVersion = 297;
-    public const int CurrentFormatVersion = LetterVoteVersion;
+    internal const int HomeMandateVersion = 298;
+    public const int CurrentFormatVersion = HomeMandateVersion;
 
     private static bool UsesTypefaces(WorldState world) => world.StandDesigns.Any(d =>
         d.Revisions.Any(r => r.Layers.Any(l => l.Typeface != StandTypeface.Campaign)));
@@ -343,6 +344,7 @@ public sealed partial class JsonCampaignStore
     // old saves use the lowest compatible schema until new evidence is recorded.
     private static int RequiredFormat(WorldState world)
     {
+        if (world.HomeMandates.Count>0) return HomeMandateVersion;
         if (world.LetterVotes.Count>0) return LetterVoteVersion;
         if (world.LeadershipDecisions.Any(d=>d.Outcome?.Election?.Letters!=null)) return ElectionLettersVersion;
         if (world.Career?.Moves?.Any(m=>m?.Overseas()==true)==true) return CoastMoveVersion;
@@ -698,6 +700,7 @@ public sealed partial class JsonCampaignStore
             PrintLessons = world.PrintLessons.Count == 0 ? null : world.PrintLessons,
             PrintStay = world.PrintStay,
             GuestShows = world.GuestShows.Count == 0 ? null : world.GuestShows,
+            HomeMandates = world.HomeMandates.Count>0 ? world.HomeMandates : null,
             LetterVotes = world.LetterVotes.Count>0 ? world.LetterVotes : null,
             TwinEditions = world.TwinEditions.Count>0 ? world.TwinEditions : null,
             CoastAgreements = world.CoastAgreements.Count == 0 ? null : world.CoastAgreements,
@@ -1306,6 +1309,7 @@ public sealed partial class JsonCampaignStore
         RestoreImprints(snapshot,world);
         LoadTwinEditions(snapshot,world);
         LoadLetterVotes(snapshot,world);
+        LoadHomeMandates(snapshot,world);
         ValidateOralHistory(world,snapshot.FormatVersion);
         ValidateOfficeAnswers(world,snapshot.FormatVersion);
         ValidatePortfolioLessons(world,snapshot.FormatVersion);
@@ -2211,6 +2215,8 @@ public sealed partial class JsonCampaignStore
         public List<TwinEdition>? TwinEditions { get; init; }
         [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)]
         public List<LetterVote>? LetterVotes {get;init;}
+        [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)]
+        public List<HomeMandate>? HomeMandates {get;init;}
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         public List<CoastAgreement>? CoastAgreements { get; init; }
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]

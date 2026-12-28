@@ -1204,6 +1204,7 @@ public partial class MainScene : Control
 
     private string MatchdayBookingReason(string reason, Fixture fixture = null, MatchdayPlanPreview preview = null) => reason switch
     {
+        HomeMandate.Block => BiographyText(reason,"Группа приостановила новые заявки на домашние матчи. Личные билеты доступны отдельно."),
         StandCompact.Blocked => BiographyText(reason,"Совет приостановил общие заказы. Личные билеты оформляются отдельно."),
         CampaignSimulator.SoldOut => BiographyText("Guest allocation sold out", "Гостевая квота исчерпана"),
         CampaignSimulator.OpenSaleOnly => BiographyText("Last ticket held for an individual", "Последний билет пока доступен только для личной покупки"),

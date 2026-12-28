@@ -346,6 +346,7 @@ public sealed partial class CampaignSimulator
         if (fixture.Result is not null || fixture.Date <= _world.CurrentDate)
             return "A choreography must be confirmed before matchday.";
         if (_world.CollectivePaused(organization.Id)) return StandCompact.Blocked;
+        if (_world.HomeOrderPaused(organization.Id,fixture)) return HomeMandate.Block;
         if (ChoreographyFor(organization.Id, fixture.Id) is { } existing)
         {
             if (existing.Cancellation is not null) return "Materials for the cancelled display have already been paid for.";
@@ -358,6 +359,7 @@ public sealed partial class CampaignSimulator
         {
             if (partner.Id == organization.Id)
                 return "An organization cannot propose a joint display to itself.";
+            if (_world.HomeOrderPaused(partner.Id,fixture)) return HomeMandate.Block;
             if (partner.ClubId != fixture.HomeClubId)
                 return $"{partner.Name} does not share the home stand at {FixtureLabel(fixture)}.";
             if (_world.ChoreographyProposals.Any(item => item.FixtureId == fixture.Id && item.ProposerId == organization.Id
