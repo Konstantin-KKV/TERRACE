@@ -484,3 +484,4 @@ This history records exact implementation revisions in subsequent evidence commi
 | d95dfe25 | [Two-seat booking](../qa/PHASE_8_RAIL_PAIR.md) | 427 + 122, 10 final native checks including four host rulings |
 | eced696d | [Interview authority](../qa/PHASE_8_RECORDING_VOTE.md) | 427 + 38, twelve native checks including four decision routes |
 | eb666f86 | [Declining illustration](../qa/PHASE_8_CAMERA_AGREEMENT.md) | 427 + 77, eight Godot cases, no repeated trust |
+| d41a866d | [Volunteer proposals](../qa/PHASE_8_CREW_PROPOSAL.md) | 427 + 82, six native routes |

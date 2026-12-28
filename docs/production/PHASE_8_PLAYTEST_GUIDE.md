@@ -1340,3 +1340,7 @@ Book a stand story evening with two volunteers. In the event archive read who is
 ### Respond to an objection
 
 On a story evening with a recent disputed stand rule, compare the same volunteer on artwork and photography. Give the organiser the artwork, settle the day, then reopen the shift report. The linked vote should be the one that governed this assignment. Compare an evening with the photography shift alone.
+
+### Two crews at one meeting
+
+Schedule two local evenings and two food drives. Give each pair at least seven days between shifts. After the second drive, assign the evening volunteers again. Read both requests before voting. Compare the next evening and follow the first shift back to the archive on a retained copy.

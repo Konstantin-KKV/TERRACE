@@ -1127,3 +1127,5 @@ V389 · 105/106. Extend the same regional rail table for a pair. Reconcile group
 V390 · 092. A delivered crew project can change support for a proposal. A valid cooperative appointment selects the actual founders and delegate.
 
 V391 · 093. Public conflict affects one role. Work with a colleague can rebuild trust without converting a belief.
+
+V392 · P8-094. [Volunteer proposals](../qa/PHASE_8_CREW_PROPOSAL.md) reuse shifts, the recording roll and ordinary payments. Review longer careers alongside recruitment.
