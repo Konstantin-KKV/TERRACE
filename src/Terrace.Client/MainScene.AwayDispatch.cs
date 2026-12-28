@@ -272,11 +272,17 @@ public partial class MainScene
         RoomLink(links, Ui("matchday-bookings-link"), FocusLegacyMatchday).TooltipText = Ui("matchday-bookings-tip");
         if (_simulator.InternationalProgramsOf(group.Id).FirstOrDefault(x => x.FixtureId == fixture.Id) is { } exchange)
         {
-            if (exchange.OrganizerId == group.Id)
+            if (exchange.OrganizerId == group.Id && _simulator.ExchangeStatement(group.Id,fixture.Id) is {} bill)
             {
-                OverviewLabel(links, Ui("matchday-exchange-arrangement") + "   " + MatchDate(exchange.AgreedOn),
-                    18, TerraceDesign.Text).AutowrapMode = TextServer.AutowrapMode.Off;
-                var paid = BoldLabel(links, Money(exchange.Cost), 20, TerraceDesign.Focus);
+                var line=Ui("matchday-exchange-arrangement")+"   "+MatchDate(exchange.AgreedOn);
+                if (bill.Entry>0 || bill.Room>0)
+                {
+                    line+=" · "+Money(bill.Agreement);
+                    if (bill.Entry>0) line+=BiographyText(" + shield "," + суперкубок ")+Money(bill.Entry);
+                    if (bill.Room>0) line+=BiographyText(" + room "," + зал ")+Money(bill.Room);
+                }
+                OverviewLabel(links,line,18,TerraceDesign.Text).AutowrapMode=TextServer.AutowrapMode.Off;
+                var paid = BoldLabel(links, Money(bill.Net), 20, TerraceDesign.Focus);
                 paid.AutowrapMode = TextServer.AutowrapMode.Off;
                 paid.Name = "matchday-net-paid";
             }

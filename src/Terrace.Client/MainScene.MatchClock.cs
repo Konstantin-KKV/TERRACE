@@ -536,7 +536,8 @@ public partial class MainScene
             () => OpenMatchday(fixture.Id));
 
         var competition = _simulator.SeasonRoundOf(fixture.Id) is { } placement
-            ? ClockUi("round", placement.Season.CompetitionName, placement.Round)
+            ? placement.Season.CompetitionId==InvitationShield.Competition ? ShieldTitle()
+                : ClockUi("round", placement.Season.CompetitionName, placement.Round)
             : fixture.Kind switch
             {
                 FootballFixtureKind.NationalFriendly => ClockUi("national-friendly"),

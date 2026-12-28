@@ -838,6 +838,8 @@ public partial class MainScene
         if (organizedHere)
             lines.Add(ExchangeUi("receipt-fee", Money(statement.Agreement), MatchDate(program.AgreedOn)));
         else lines.Add(ExchangeUi("arranged-by", OrganizationName(program.OrganizerId)));
+        if(organizedHere && program.Shield is {} title)
+            lines.Add(ShieldTitle()+" · "+Money(statement.Entry)+"   /   "+MatchDate(title.Filed));
 
         var withdrawn = _simulator.CancelledMatchdayPlanFor(group, fixture.Id);
         var booking = withdrawn ?? _simulator.MatchdayPlanFor(group, fixture.Id);

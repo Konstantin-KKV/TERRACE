@@ -5,7 +5,7 @@ namespace Terrace.Application;
 
 public static class CampaignFactory
 {
-    public static readonly CompetitionId PilotLeagueId = new(Guid.Parse("50000000-0000-0000-0000-000000000001"));
+    public static readonly CompetitionId PilotLeagueId = InvitationShield.League;
     public static readonly SeasonId PilotSeasonId = new(Guid.Parse("51000000-0000-0000-0000-000000000001"));
     public static readonly DateOnly PilotFirstRoundDate = new(2026, 7, 10);
     public const int PilotDaysBetweenRounds = 14;

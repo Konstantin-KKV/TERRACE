@@ -233,6 +233,7 @@ public partial class MainScene
                 DepotPantry.Account => BiographyText("Grocery delivery","Доставка продуктов"),
                 PrintResidency.Account => BiographyText("Guest lodging","Жильё для гостя"),
                 SupporterFestival.Category => BiographyText("Supporter festival","Встреча трибун"),
+                InvitationShield.Account => ShieldTitle(),
                 "International program" => BiographyText("Exchange", "Обмен групп"),
                 "Organizational expense" => LedgerCounterparty(entry, owner),
                 _ => LedgerCategoryText(entry.Category)
@@ -763,6 +764,7 @@ public partial class MainScene
             ?? _world.FanzineIssues.FirstOrDefault(item => item.OrganizationId == group && item.TransactionId == entry.Id)?.HistoryId
             ?? _world.ChantPlans.FirstOrDefault(item => item.OrganizationId == group && item.TransactionId == entry.Id)?.ConfirmationHistoryId
             ?? _world.CommunityEvents.FirstOrDefault(item => item.OrganizationId == group && item.TransactionId == entry.Id)?.SchedulingHistoryId
+            ?? _world.InternationalPrograms.FirstOrDefault(item=>item.OrganizerId==group && item.Shield?.Payment==entry.Id)?.Shield?.Entry
             ?? _world.InternationalPrograms.FirstOrDefault(item=>item.OrganizerId==group && item.Festival?.Debit==entry.Id)?.Festival?.Invitation
             ?? _world.InternationalPrograms.FirstOrDefault(item => item.OrganizerId == group && item.TransactionId == entry.Id)?.AgreementHistoryId;
         return filed is { } id && _simulator.HistoryTextFor(id, group) is not null ? id : (EventId?)null;
@@ -841,6 +843,7 @@ public partial class MainScene
         DepotPantry.Account => BiographyText("Grocery delivery","Доставка продуктов"),
         PrintResidency.Account => BiographyText("Guest lodging","Жильё для гостя"),
         SupporterFestival.Category => BiographyText("Festival venue hire","Аренда площадки для встречи"),
+        InvitationShield.Account => ShieldTitle(),
         "International program" => Ui("matchday-exchange-arrangement"),
         HeadquartersCatalog.LedgerCategory => PremisesCopy("Headquarters", "Помещение штаба"),
         BannerCatalog.LedgerCategory => BiographyText("Banner", "Изготовление баннера"),
@@ -945,6 +948,7 @@ public partial class MainScene
         if (transaction.Category == PrintResidency.Account) return "Жильё для печатника из Нортпорта";
         if (transaction.Category == SupporterFestival.Category) return "Площадка у стадиона";
         if (transaction.Category == "Federation licensing review") return "Комиссия по лицензированию";
+        if (transaction.Category == InvitationShield.Account) return "Заявка на суперкубок";
         if (transaction.Category == "International program" && _world.InternationalPrograms.FirstOrDefault(item =>
                 item.OrganizerId == organization && item.TransactionId == transaction.Id) is { } program)
             return program.PartnerId is { } partner
@@ -1256,6 +1260,7 @@ public partial class MainScene
         "ClubOwnershipChanged" => BiographyText("Change of ownership","Смена владельца клуба"),
         "FederationReviewSubmitted" => BiographyText("Licence application","Заявка на лицензию"),
         "FederationClearanceGranted" => BiographyText("Club licence restored","Лицензия клуба восстановлена"),
+        InvitationShield.Evidence => ShieldTitle(),
         "InternationalProgramAgreed" => BiographyText("International invitation","Международное приглашение"),
         "InternationalProgramResolved" => BiographyText("International attendance","Участие в международном матче"),
         "FixtureResult" => BiographyText("Fixture result", "Результат матча"),
@@ -1622,6 +1627,12 @@ public partial class MainScene
         }
         if (IndependentRole.IsRecord(entry.Type)) return IndependentRoleText(entry);
         if (PrintedLetter(entry) is { } letter) return OfficialCopy(letter);
+        if (entry.Type==InvitationShield.Evidence &&
+            _world.InternationalPrograms.Find(p=>p.Shield?.Entry==entry.Id) is {} registered &&
+            _world.Fixtures.FirstOrDefault(f=>f.Id==registered.FixtureId) is {} finalGame)
+            return FixtureLabel(finalGame)+"   /   "+LongDate(finalGame.Date)+"\n"+
+                BiographyText("League champion against the invited side. A draw shares the shield.",
+                    "Чемпион лиги против приглашённого клуба. При ничьей команды разделят трофей.");
         if (entry.Type is "InternationalProgramAgreed" or "InternationalProgramResolved" &&
             _world.InternationalPrograms.FirstOrDefault(p=>p.AgreementHistoryId==entry.Id || p.Outcome?.HistoryId==entry.Id) is {} itinerary &&
             _world.Fixtures.FirstOrDefault(g=>g.Id==itinerary.FixtureId) is {} exchangeGame)

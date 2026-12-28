@@ -7,7 +7,8 @@ namespace Terrace.Simulation;
 public sealed record ExchangeBill(decimal Agreement,decimal Room,decimal Plan,decimal Returned,
     int? MatchAttendance,int? FestivalAttendance,EventId? Result)
 {
-    public decimal Net=>Agreement+Room+Plan-Returned;
+    public decimal Entry {get;init;}
+    public decimal Net=>Agreement+Room+Entry+Plan-Returned;
 }
 
 public sealed partial class CampaignSimulator
@@ -24,6 +25,7 @@ public sealed partial class CampaignSimulator
         int? attended=outcome==null ? null : outcome.State==FestivalState.Held
             ? (owner ? outcome.Hosts : outcome.Guests).Length : 0;
         return new(owner ? program.Cost : 0m,owner ? program.Festival?.Fee ?? 0m : 0m,
-            plan?.Cost ?? 0m,plan?.Cancellation?.Refund ?? 0m,visiting,attended,outcome?.Record);
+            plan?.Cost ?? 0m,plan?.Cancellation?.Refund ?? 0m,visiting,attended,outcome?.Record)
+            {Entry=owner && program.Shield!=null ? InvitationShield.Cost : 0m};
     }
 }

@@ -4,7 +4,7 @@ namespace Terrace.Simulation;
 
 public enum StandMoment { Arrival, Entrance, Display, Play, Interval, Tension, OurGoals, TheirGoals, Whistle, Response }
 public enum FixturePressure { League, SharedCity, Return, Title, Promotion, Survival, International, Anniversary, Joint, Boycott, TopSix,
-    CupOpening, CupReturn, CupChase, CupDefence, CupLevel }
+    CupOpening, CupReturn, CupChase, CupDefence, CupLevel, Shield }
 [Flags]
 public enum StandLayers { None = 0, Glow = 1, Smoke = 2, Paper = 4, Streamers = 8, Scarves = 16, Flags = 32, Lamps = 64, Haze = 128 }
 public readonly record struct StandBeat(StandMoment Moment, StandLayers Layers, int Mood, float Strength, float Seconds);
@@ -82,6 +82,9 @@ public sealed partial class CampaignSimulator
     {
         if (_world.StadiumIdentificationOn(game)?.Boycotts.Any(b => b.Approved && b.OrganizationId == group.Id && b.FixtureId == game.Id) == true)
             return FixturePressure.Boycott;
+        if (game.Kind==FootballFixtureKind.InternationalClubFriendly &&
+            _world.InternationalPrograms.Exists(p=>p.FixtureId==game.Id && p.Shield!=null))
+            return FixturePressure.Shield;
         if (game.Kind != FootballFixtureKind.Club) return FixturePressure.International;
         if (HarbourRound(group.Id,game.Id) is {} tie) return tie.Stakes(game.Id);
         // Never reconstruct a table from the standings at the time the archive is read.
@@ -208,7 +211,7 @@ public sealed partial class CampaignSimulator
             FixturePressure.CupOpening => .10f, FixturePressure.CupReturn => .15f,
             FixturePressure.CupChase => .21f, FixturePressure.CupDefence => .16f,
             FixturePressure.CupLevel => .19f,
-            FixturePressure.Promotion or FixturePressure.Title or FixturePressure.Survival => .21f,
+            FixturePressure.Promotion or FixturePressure.Title or FixturePressure.Survival or FixturePressure.Shield => .21f,
             FixturePressure.Anniversary or FixturePressure.Joint => .15f, _ => .10f
         };
         var outlook=ReadOutlook(group,fixture,pressure);

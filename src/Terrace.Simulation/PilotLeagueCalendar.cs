@@ -17,7 +17,7 @@ namespace Terrace.Simulation;
 public static class PilotLeagueCalendar
 {
     /// <summary>Same value as the application's pilot league ID; duplicated because the simulation cannot reference the factory.</summary>
-    public static readonly CompetitionId CompetitionId = new(Guid.Parse("50000000-0000-0000-0000-000000000001"));
+    public static readonly CompetitionId CompetitionId = InvitationShield.League;
     public static readonly SeasonId FoundingSeasonId = new(Guid.Parse("51000000-0000-0000-0000-000000000001"));
     public const int ParticipantCount = 4;
     public const int WindowMonth = 7;

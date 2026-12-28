@@ -52,6 +52,57 @@ public partial class MainScene
         .Where(item => _world.SupporterVenueOf(organization, item) is not null)
         .OrderBy(item => item.Date).ThenBy(item => item.Id.Value).ToList();
 
+    private string ShieldTitle()=>BiographyText("International Invitation Shield","Международный суперкубок");
+
+    private void ShowInvitationShield(Organization group,Fixture game)
+    {
+        var order=_world.InternationalPrograms.Find(p=>p.FixtureId==game.Id)?.Shield;
+        var offer=_simulator.ShieldFor(group.Id,game.Id);
+        if (order==null && offer==null) return;
+        var row=new HFlowContainer();
+        row.AddThemeConstantOverride("h_separation",12);
+        _matchdayGround.AddChild(row);
+        var source=order?.Table ?? offer.Table;
+        var year=_world.Seasons.First(s=>s.CompletionHistoryId==source).Name;
+        var proof=RoomLink(row,BiographyText($"League winner · {year}",$"Чемпион лиги · {year}"),
+            ()=>OpenArchiveRecord(source));
+        proof.Name="shield-place";
+        proof.SetMeta("source",source.Value.ToString("N"));
+        if(order!=null)
+        {
+            var signed=RoomLink(row,ShieldTitle()+"   /   "+BiographyText("Entry","Заявка"),
+                ()=>OpenArchiveRecord(order.Entry));
+            signed.Name="shield-entry";
+            signed.SetMeta("source",order.Entry.Value.ToString("N"));
+            var season=_world.Seasons.Single(s=>s.Id==order.Edition);
+            if(season.CompletionHistoryId is {} ruling)
+            {
+                var leaders=LeagueTable.Leaders(_simulator.SeasonStatus(season.Id).Standings);
+                var result=RoomLink(row,leaders.Count>1 ? BiographyText("Shared shield","Общий титул")
+                    : _world.Clubs[leaders[0]].Name+"   ·   "+BiographyText("Winner","Победитель"),
+                    ()=>OpenArchiveRecord(ruling));
+                result.Name="shield-winner";
+                result.SetMeta("source",ruling.Value.ToString("N"));
+            }
+            return;
+        }
+        var cost=Money(InvitationShield.Cost);
+        var last=MatchDate(offer.Deadline);
+        var label=offer.Left<0 ? BiographyText($"Short by {Money(-offer.Left)}",$"Не хватает {Money(-offer.Left)}")
+            : BiographyText($"Enter by {last} · {cost}   /   {Money(offer.Left)} left",
+                $"Заявиться до {last} · {cost}   /   Останется {Money(offer.Left)}");
+        var action=RoomLink(row,ShieldTitle()+"   ·   "+label,()=>RunCultureAction(()=>
+        {
+            _simulator.EnterShield(offer);
+            return BiographyText("Entry paid. Match arrangements are unchanged.","Заявка оплачена. Подготовка к матчу без изменений.");
+        }));
+        action.Name="shield-enter";
+        action.Disabled=offer.Left<0;
+        action.TooltipText=BiographyText(
+            "Play this exchange for the shield. One entry per league title. A draw shares it. Travel and attendance remain separate.",
+            "Разыграть трофей в этом матче. Одна заявка за чемпионство. Вничью титул делится. Выезд и участие оплачиваются отдельно.");
+    }
+
     private void ShowHarbourRound(Organization group,Fixture game)
     {
         if (_simulator.HarbourRound(group.Id,game.Id) is not {} cup) return;
@@ -148,6 +199,7 @@ public partial class MainScene
         dates.AddThemeFontSizeOverride("font_size", 17);
 
         ShowHarbourRound(organization,fixture);
+        if(fixture.Kind==FootballFixtureKind.InternationalClubFriendly) ShowInvitationShield(organization,fixture);
         var outlook = _simulator.OutlookFor(organization.Id,fixture.Id);
         if (outlook?.Division is { } wave)
         {
@@ -461,7 +513,9 @@ public partial class MainScene
         };
         if (_simulator.SeasonRoundOf(fixture.Id) is { } placement)
         {
-            var label=placement.Season.CompetitionId==InterruptedSeason.Cup
+            if (placement.Season.CompetitionId==InvitationShield.Competition) occasion="";
+            var label=placement.Season.CompetitionId==InvitationShield.Competition ? ShieldTitle()
+                : placement.Season.CompetitionId==InterruptedSeason.Cup
                 ? BiographyText("Harbour Cup","Кубок гавани")+"   ·   "+(placement.Round==1
                     ? BiographyText("First leg","Первый матч") : BiographyText("Return leg","Ответный матч"))
                 : placement.Season.CompetitionName+"   ·   "+BiographyText($"Round {placement.Round}", $"Тур {placement.Round}");
@@ -1196,6 +1250,8 @@ public partial class MainScene
         if (exchange?.OrganizerId == organization.Id && _simulator.ExchangeStatement(organization.Id,fixture.Id) is { } bill)
         {
             payments.Add((Ui("matchday-exchange-arrangement"), bill.Agreement, exchange.AgreedOn));
+            if(exchange.Shield is {} title)
+                payments.Add((ShieldTitle(),bill.Entry,title.Filed));
             if (exchange.Festival is { } festival)
                 payments.Add((FestivalTitle(festival.Kind)+BiographyText(" · room hire"," · аренда"),bill.Room,festival.Booked));
         }

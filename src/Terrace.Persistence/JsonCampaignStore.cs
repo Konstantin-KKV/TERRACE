@@ -305,7 +305,8 @@ public sealed partial class JsonCampaignStore
     internal const int ReturnExchangeVersion = 274;
     internal const int SeasonSheetVersion = 275;
     internal const int CoastTicketVersion = 276;
-    public const int CurrentFormatVersion = CoastTicketVersion;
+    internal const int ShieldVersion = 277;
+    public const int CurrentFormatVersion = ShieldVersion;
 
     private static bool UsesTypefaces(WorldState world) => world.StandDesigns.Any(d =>
         d.Revisions.Any(r => r.Layers.Any(l => l.Typeface != StandTypeface.Campaign)));
@@ -322,6 +323,7 @@ public sealed partial class JsonCampaignStore
     // old saves use the lowest compatible schema until new evidence is recorded.
     private static int RequiredFormat(WorldState world)
     {
+        if (world.InternationalPrograms.Exists(p=>p.Shield!=null)) return ShieldVersion;
         if (world.Career?.Trips.Exists(t=>t.Passage!=null)==true) return CoastTicketVersion;
         if (world.CommunityEvents.Exists(e=>e.Team?.Jobs.Any(j=>j.Supplement!=null)==true)) return SeasonSheetVersion;
         if (world.ArchiveVisits.Exists(v => v.EarlierVisit.HasValue)) return ReturnExchangeVersion;
@@ -1202,6 +1204,7 @@ public sealed partial class JsonCampaignStore
         ValidateTrialMatches(world,snapshot.FormatVersion);
         ValidateCrossings(world,snapshot.FormatVersion);
         ValidateCoastTickets(world,snapshot.FormatVersion);
+        ValidateInvitationShields(world,snapshot.FormatVersion);
         ValidateHomeBooks(world,snapshot.FormatVersion);
         ValidateBoycottReplies(world,snapshot.FormatVersion);
         ValidateWelcome(world,snapshot.FormatVersion);

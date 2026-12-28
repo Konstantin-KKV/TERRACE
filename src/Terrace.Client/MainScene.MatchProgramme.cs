@@ -188,6 +188,8 @@ public partial class MainScene
             });
         }
         if (played && plan != null) ProgrammePayment(right, plan);
+        if (_world.InternationalPrograms.Find(p=>p.FixtureId==game.Id && p.OrganizerId==group.Id)?.Shield is {} shield)
+            OrderReceipt(right,"programme-shield",ShieldTitle(),shield.Filed,InvitationShield.Cost,shield.Payment,ShieldTitle());
         if (played && _simulator.ExchangeStatement(group.Id,game.Id) is { Result:{ } source } bill)
         {
             var meeting=_world.InternationalPrograms.Single(p=>p.FixtureId==game.Id).Festival!;

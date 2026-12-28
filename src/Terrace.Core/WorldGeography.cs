@@ -29,6 +29,8 @@ public sealed record InternationalProgram(
 {
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public SupporterFestival? Festival { get; init; }
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public InvitationShield? Shield { get; init; }
     public InternationalProgramOutcome? Outcome { get; init; }
 }
 
