@@ -1213,3 +1213,5 @@ V432 · P8-070. Test the same economic dispute with a smaller or larger communit
 V433 · P8-038. Match the paid train, last print date, changed kickoff and actual readers to the same fixture in the existing rescheduling path. [Evidence](../qa/PHASE_8_CUP_PRINT.md).
 
 V434 · 036–037. Apply the dated bilateral agreement to direct purchases, protect earlier terms, and reconcile both days' budgets with actual entry.
+
+V435 · 032, 063. Trace promotion, relegation and the effect of delivered work to a dated table and project. Continue the separate cup and international qualification paths.

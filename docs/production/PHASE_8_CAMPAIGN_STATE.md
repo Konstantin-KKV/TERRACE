@@ -1553,3 +1553,7 @@ V422 · 663 implemented (646 scoped passes, 17 to recheck), 126 partial and one 
 ## Through a1604016
 
 674 implemented (657 scoped passes and 17 to recheck), 115 partial and one blocked. Next follow relegation and promotion into next season's attendance and support.
+
+## Through b1640cbc
+
+675 implemented (658 scoped passes and 17 to recheck), 114 partial and one blocked. Next distinguish cup legs and earned international places.

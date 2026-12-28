@@ -1512,3 +1512,7 @@ Use cup-press on the exchange page. Print the first result, then move the game a
 ### Crossing alone
 
 Check the bulletin before paying. Compare a busy permit day with a facilitated crossing. Confirm that booking consumes hours today and on match day separately, save, reload and surrender the reservation. Verify time, refund and access in both journals.
+
+### A season in a new division
+
+After the final round, compare a normal meeting with an eligible photo issue or food drive. Inspect the first game, follow both links, then reopen after kickoff. Check the effect has expired by game four.
