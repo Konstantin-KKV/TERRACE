@@ -482,3 +482,4 @@ One fictional pilot has a fully signed cultural and civic print comparison. Othe
 - V493 · The 2280e096 full recovery passed after V491. The bookkeeping tool verifies references and recorded evidence. It cannot provide visual, listening or external review.
 - V494 · The 16 data combinations were tested on both sectors. Two linked native campaigns cover the path to a completed local display. Original fictional imagery carries no claim of authentic local iconography.
 - V495 · All 401 opening links were tested. One charter-eligible home stand per pack went through payment, match resolution and reload. Country research and further expansion remain separate.
+- V496 · The earlier invitation is optional and limited to the proven pair. Ordinary scheduling remains available. Historical alliances still need separate sourcing.

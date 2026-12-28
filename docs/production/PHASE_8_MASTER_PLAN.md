@@ -1335,3 +1335,5 @@ V493 · P8-135 checks both registers against persistent scenarios and logged Git
 V494 · P8-579 adds versioned regional sheets through existing workshop materials, production, attendance and archive rules.
 
 V495 · P8-001 and P8-022 exercise every installed specialised register from the same directory to its own calendar, local project and proof of delivery.
+
+V496 · 581, 584. Two editors can arrange a return. Keep signed group positions, publication choices and personal history distinct.

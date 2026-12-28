@@ -1756,3 +1756,7 @@ Start the linked game in Niš or Dresden. Search for clock or barge in the works
 ### V495 · Home and away
 
 Use seed 99, pick a listed city, confirm the home ground in the directory and select the local template. Compare timing and total price against travel before paying. Reopen after matchday to inspect the named holders.
+
+### A return before four weeks
+
+Load the Aug 22 correspondent case. Open the earlier issue, compare both desk positions and pay 35 each or wait. Reopen the August 25 receipt from Relationships in both languages and compare the signatures with July. Repeat with matching, absent and different mandates.
