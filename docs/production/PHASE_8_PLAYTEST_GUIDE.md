@@ -1412,3 +1412,7 @@ After a paid admission, request a manufacturer trace. If it is a player issue, i
 ### Follow the footballer on the return
 
 After a paid visit, research the shirt and check the club book. Select the player, enter a memory, save, then open the next date. Follow the interest link back to the yearbook and original club record. Stop following and confirm the next fixture loses the marker while the earlier page survives.
+
+### Two plans for Saturday
+
+Begin as Nikita. Advance one week and select 11 July in town. Compare wrestling, accept the class rules and reserve. Reload. Select the same day and follow the next meeting to July 18. Check the original booking. Alternatively withdraw before Saturday, return to July 11, wait until the day and pay for supporters’ training once.

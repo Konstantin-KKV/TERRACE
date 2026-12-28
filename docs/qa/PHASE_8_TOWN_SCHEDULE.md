@@ -1,0 +1,7 @@
+# V410 · Home dates during a supporter trip
+
+P8-066 · 61580949. The local calendar now compares the Saturday supporters’ session directly with the actual sports schedule. The sport page returns to that day and host. A conflicting reservation offers another date if one exists. Previewing it never moves the booking. Withdrawal restores training eligibility. The calendar retains fixture links, exhibitions, print work, regulars and civic venues.
+
+- Reproduced the clash before the fix. On July 11 a held wrestling class left a simultaneous local session open after reload. Booking either side first now blocks the other, including a stale offer and the completed class. July 18 is the next available Saturday. Print work and football on a separate schedule still debit only the actual hours.
+- Regional fixture probe, July 12. The initial Berlin journey left insufficient time to separate travel from an ordinary hours shortage. A Munich to Freiburg journey left enough hours for a class on the 11th. Travel itself prevented attendance. Reverse order required releasing the class. No transport restored the return date. Morning returns, stopovers and multi-day travel feed the home availability checks.
+- 427 simulation tests, 187 focused persistence tests. Godot studio1007, RU 1280×720 and EN 1920×1080. Each locale exercised two fresh campaigns, original booking after a preview and actual paid city attendance after withdrawal, plus existing venue alternatives and hall withdrawal. No additional stored state or migration.

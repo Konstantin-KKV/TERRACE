@@ -1163,3 +1163,5 @@ V407 · 057, 145. Qualified sports and existing festival routes verified. Contin
 V408 · 055. Optional issue, match-day and return evidence now survives custody changes.
 
 V409 · 054 follows the actual club player on the dated kit sheet. Confirmed and spare players use the same private journal as the existing sporting figures.
+
+V410 · 066 connects training, tournaments, journeys and alternative dates to the existing calendar.

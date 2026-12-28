@@ -502,3 +502,4 @@ This history records exact implementation revisions in subsequent evidence commi
 | 306339d2, a17f6744 | [Invitations](../qa/PHASE_8_HALL_INVITATIONS.md) | archive UID, 427 simulation, 228 focused, 18 final Godot passes |
 | 2e40a821 | [Kit return](../qa/PHASE_8_KIT_RETURN.md) | 427 simulation, 145 focused, 8 native |
 | caf6afc4 | [Club favourites](../qa/PHASE_8_SQUAD_BOOK.md) | 427 + 154, eight Godot routes, paired match outcomes |
+| 61580949 | [Home schedule](../qa/PHASE_8_TOWN_SCHEDULE.md) | 427 + 187, eight native journeys |

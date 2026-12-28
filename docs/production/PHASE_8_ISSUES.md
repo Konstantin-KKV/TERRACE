@@ -396,3 +396,4 @@ One fictional pilot has a fully signed cultural and civic print comparison. Othe
 - The international personal tournament is verified for the Two Coasts pilot. Other host networks have no automatic foreign entry.
 - The roster is entirely simulated. Issue documents without return evidence cannot substantiate a match-worn claim.
 - P8-054 · Fictional registration periods, with numeric identifiers where localized squad names are unavailable. No claim that a favourite will play.
+- P8-066 · The pilot models overlapping Saturday practice and dated travel legs. Other local meetings compete for actual time. No minute-by-minute timetable.

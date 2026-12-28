@@ -1453,3 +1453,7 @@ The registers have 169 implemented (104 scoped passes and 65 to recheck), 558 pa
 ## Through caf6afc4
 
 651 implemented (632 scoped passes and 19 to recheck), 138 partial and one blocked. Next P8-066 local calendar collisions and alternatives.
+
+## Through 61580949
+
+652 implemented (633 scoped passes and 19 to recheck), 137 partial and one blocked. Next P8-052 directed auction receipts.
