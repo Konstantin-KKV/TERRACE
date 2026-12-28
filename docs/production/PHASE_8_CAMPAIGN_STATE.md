@@ -1737,3 +1737,7 @@ V422 · 663 implemented (646 scoped passes, 17 to recheck), 126 partial and one 
 ## Through 9452834b
 
 736 implemented (733 scoped passes and 3 to recheck), 53 partial and one blocked. Next inspect venue-specific changes and recognition dates.
+
+## Through 6a17f69e
+
+738 implemented (735 scoped passes and 3 to recheck), 51 partial and one blocked. Next check dated public-event effects, then the separate historical admission case.

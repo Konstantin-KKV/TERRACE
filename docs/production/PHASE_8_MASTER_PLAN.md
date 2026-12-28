@@ -1305,3 +1305,5 @@ V478 · 610. Workshop progress while a stand mandate is pending.
 V479 · 615–617. New group bookings, earlier orders and individual admission now follow separate decisions.
 
 V480 · 618–620. Attendance after a decision now depends on real contact, prior participation and current members.
+
+V481 · 611 and 613. Issued venue and current ground separately govern admission and registration.

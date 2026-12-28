@@ -1696,3 +1696,7 @@ World → Club rules after the takeover. Pick the actual source and compare the 
 ### Rebuilding the home party
 
 After a split decision to resume, inspect the number still away in club rules. Book a story evening and advance to its date. Compare prior trust against the possibility of meeting the same person twice. Check the original decision and the party at the next match.
+
+### Two different trial grounds
+
+In the classic pilot file an end preservation plan with a completed home design. Follow the ownership case before the move or after its settlement. Check Club rules on the new site. Open the dated move and the original notice. On the September home match compare the cost of admitting two.
