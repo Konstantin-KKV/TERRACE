@@ -1333,3 +1333,7 @@ The registers have 169 implemented (104 scoped passes and 65 to recheck), 558 pa
 ## Through 56ab4ed0
 
 612 implemented (592 scoped passes and 20 to recheck), 177 partial and one blocked. Next compare the two-division handovers under passive and active budgets.
+
+## Through 89d5b756
+
+612 implemented (592 scoped passes and 20 to recheck), 177 partial and one blocked. Idle reserves in both pyramid handovers reviewed. Next verify restricted donation routing across ordinary, commercial and private activity.

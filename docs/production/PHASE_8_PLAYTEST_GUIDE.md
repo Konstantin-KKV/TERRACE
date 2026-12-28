@@ -1292,3 +1292,7 @@ In 2036 check the 2026 register. Open the council and match calendar, then the m
 ### Two seasons
 
 In a Stand Stories campaign, open headquarters and start the question above the room. Finish a first date before the end of June. After July 1 complete the return condition. Click a date to read its source and file both together. A pause does not move the deadline. The personal path has a separate offer after you choose an interest such as volunteering. Do real work in both seasons. Your group cannot read your private file.
+
+### Budget planning after three seasons
+
+As Tidegate or the Drummers, check the budget before the first of a month. While ordinary reserves cover the work and the buffer, members stop paying. Operating costs still fall due. Compare the next bill with the balance after a trip and use the two reserve levels to judge when collections will restart.

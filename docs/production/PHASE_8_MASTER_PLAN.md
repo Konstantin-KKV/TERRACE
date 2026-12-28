@@ -1103,3 +1103,5 @@ V377 · P8-786–787 move six fictional starts into ordinary campaign creation w
 V378 · P8-790 continues each of the new starts for ten years and resumes ordinary paid bookings.
 
 V379 · 788–789 · Accepted projects use the first and returning season’s actual turnout, hearing, work or private practice. Drummers may start with a local reading when rail is out of reach.
+
+V380 · 113, 114, 120 · The two pyramid handovers retain actual expenses during collection pauses. Compare dates, calls and balances from a common save.
