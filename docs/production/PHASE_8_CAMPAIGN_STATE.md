@@ -1301,3 +1301,7 @@ The registers have 169 implemented (104 scoped passes and 65 to recheck), 558 pa
 ## Through c9fc784f
 
 596 implemented (576 scoped passes and 20 to recheck), 193 partial and one blocked. Next resolve the inaugural section plan and seat reassignment.
+
+## Through 076ab9b0
+
+599 implemented (579 scoped passes and 20 to recheck), 190 partial and one blocked. Next follow an existing season pass through the last step-free exchange and a release.

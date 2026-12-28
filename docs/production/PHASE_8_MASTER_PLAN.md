@@ -1087,3 +1087,5 @@ V369 · P8-756 now follows the current declaration, actual visits and private re
 V370 · P8-766–767 covered for both pilot ends. Sector choice affects the external decision. Only actual returns can carry a print to the new venue. Finish P8-768–770 and P8-775 without invalidating old tickets.
 
 V371 · P8-770 and P8-775 now include timed local travel, actual fare, transferred pass and recognition of a meeting across grounds. Keep geometry and allocation open.
+
+V372 · P8-768, P8-770, P8-775 connect the venue ruling to print geometry, admission inventory and the previously recorded travel, ticket, crew and relationship effects. P8-769 needs the queue on the reduced block.

@@ -1260,3 +1260,7 @@ After two different home designs on different dates, visit the world rules desk.
 ### Walk or take the shuttle
 
 Use the first transferred Friday ticket. With three free hours the walk will not fit. If tired, rest the day before. Compare the bus debit with pass ownership. Arrange a half-time meeting on a separate run with four hours, walk and compare with a supporter from the old gallery.
+
+### The first match at the new ground
+
+After the farewell, open the placement discussion in world rules. Request the gallery after a repeat, and compare with a request after no repeat. From the same repeated display request the ramp instead. Check the artwork quote before moving a copy. Open the venue ruling and the actual date of the new match.

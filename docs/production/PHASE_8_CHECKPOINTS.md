@@ -464,3 +464,4 @@ This history records exact implementation revisions in subsequent evidence commi
 | 0391609b | [Secondary colours by post](../qa/PHASE_8_CLUB_LETTERS.md) | 427 simulation, 28 selected persistence, six native routes |
 | c0bb78aa | [The two home ends](../qa/PHASE_8_HOME_ENDS.md) | 427 simulation, 37 selected persistence, four native routes |
 | c9fc784f | [The quay](../qa/PHASE_8_WHARF_CROSSING.md) | 427 simulation, 74 selected persistence, six native routes |
+| 076ab9b0 | [Opening layout](../qa/PHASE_8_WHARF_HEARING.md) | 427 simulation, 78 selected persistence, six native routes with archive bounds |
