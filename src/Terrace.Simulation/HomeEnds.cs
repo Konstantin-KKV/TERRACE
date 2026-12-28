@@ -6,7 +6,26 @@ namespace Terrace.Simulation;
 // inherits its predecessor's visits, even when both accept the same paper.
 public sealed record EndAddress(VenueId Venue,string Sector,int Edition);
 public sealed record EndUse(FixtureId Match,DateOnly Day,EventId Report,StandDesignId Design,
-    int Revision,IReadOnlyList<CharacterId> Holders,int Allocated,bool Auxiliary);
+    int Revision,IReadOnlyList<CharacterId> Holders,int Allocated,bool Auxiliary)
+{
+    // One entry per deployed rail. A paid but unraised print remains on the
+    // order, never in the record of appearances. Partner names are read from
+    // the same report separately, never counted towards a local tradition.
+    public static IEnumerable<(string Sector,EndUse Show)> Raised(Choreography order,Fixture match)
+    {
+        if(order.FixtureId!=match.Id || match.Result==null || order.Design is not {} terms ||
+           order.Cancellation!=null || order.Cost<=0 || order.Outcome is not {} outcome) yield break;
+        if(outcome.Result!=ChoreographyResult.NotDisplayed && outcome.Participants>0)
+            yield return (terms.SectorId,new(match.Id,match.Date,outcome.HistoryId,terms.DesignId,terms.Revision,
+                outcome.OrganizerParticipants,order.MinimumParticipants,false));
+        if(order.SecondSector is {Issued:>0,Deployment:{} run,Cost:>0} paid)
+        {
+            var cut=paid.Assignment;
+            yield return (cut.SectorId,new(match.Id,match.Date,run.HistoryId,cut.DesignId,cut.Revision,
+                run.Holders,cut.Copies*paid.HandsPerCopy,true));
+        }
+    }
+}
 public sealed record EndLine(EndAddress Address,StandSurface Surface,DateOnly? Opens,DateOnly? LastDay,
     EndAddress? Predecessor,EndUse[] Shows)
 {
@@ -44,23 +63,14 @@ public sealed partial class CampaignSimulator
         var matches=_world.Fixtures.Where(f=>f.Result!=null && GroundTransfer.Home(f)).ToDictionary(f=>f.Id);
         foreach(var order in _world.Choreographies)
         {
-            if (order.OrganizationId!=owner || order.Design is not {} terms ||
-                order.Cancellation!=null || order.Cost<=0 || order.Outcome is not {} outcome) continue;
-            if (!matches.TryGetValue(order.FixtureId,out var match) || _world.GroundIdOf(match) is not {} ground) continue;
-            void Add(string sector,EndUse item)
+            if (order.OrganizationId!=owner || !matches.TryGetValue(order.FixtureId,out var match) ||
+                _world.GroundIdOf(match) is not {} ground) continue;
+            foreach(var (sector,item) in EndUse.Raised(order,match))
             {
+                if(item.Holders.Count==0) continue;
                 var address=new EndAddress(ground,sector,1);
                 if (!shows.TryGetValue(address,out var list)) shows[address]=list=[];
                 list.Add(item);
-            }
-            if (outcome.Result!=ChoreographyResult.NotDisplayed && outcome.OrganizerParticipants.Count>0)
-                Add(terms.SectorId,new(match.Id,match.Date,outcome.HistoryId,terms.DesignId,terms.Revision,
-                    outcome.OrganizerParticipants,order.MinimumParticipants,false));
-            if (order.SecondSector is {Issued:>0,Deployment:{} run,Cost:>0} paid)
-            {
-                var cut=paid.Assignment;
-                Add(cut.SectorId,new(match.Id,match.Date,run.HistoryId,cut.DesignId,cut.Revision,
-                    run.Holders,cut.Copies*paid.HandsPerCopy,true));
             }
         }
         EndLine Section(StandSurface surface,bool current)

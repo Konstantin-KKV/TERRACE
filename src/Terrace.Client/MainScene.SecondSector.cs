@@ -328,6 +328,18 @@ public partial class MainScene
             MouseFilter = MouseFilterEnum.Ignore };
         column.AddChild(frame);
         frame.AddChild(stage);
+        RailEnvironment(stage,fixture,area,id=="priority",played,sequence);
+        var summary = OverviewLabel(column, "", 20, TerraceDesign.Focus);
+        summary.Name = "pair-" + id + "-facts";
+        stage.SetMeta("sector", sector);
+        stage.SetMeta("sector_capacity",area.Capacity);
+        stage.SetMeta("sector_bounds",new Rect2I(0,0,area.Columns,area.Rows));
+        return (stage, summary);
+    }
+
+    private void RailEnvironment(StandSectionProof stage,Fixture fixture,StandSector area,bool priority,
+        bool played,MatchdaySequence sequence)
+    {
         var venue = _world.GroundIdOf(fixture)?.Value;
         var profile = StandSectionProof.ForFixture(venue);
         if (profile == null || !stage.Preview(profile))
@@ -337,16 +349,10 @@ public partial class MainScene
         // Preserve the match density while sampling different illustrative seats
         // in the neighbouring bank. Neither view contributes to attendance.
         var house = EndAtmosphere.ForFixture(fixture.Id, null, null, false);
-        var bank = id == "priority" ? house : house with { Seed = (int)(house.Site(area.Rows, area.Columns) & int.MaxValue) };
+        var bank = priority ? house : house with { Seed = (int)(house.Site(area.Rows, area.Columns) & int.MaxValue) };
         stage.MatchEnvironment(bank, sequence.Conditions.WardrobeMonth, BiographyText("Illustrative crowd", "Зрители показаны условно"));
         stage.SetPublicOccupancy(sequence.PublicStudy, false);
         stage.SetMeta("pair_fixture", fixture.Id.Value.ToString("N"));
-        var summary = OverviewLabel(column, "", 20, TerraceDesign.Focus);
-        summary.Name = "pair-" + id + "-facts";
-        stage.SetMeta("sector", sector);
-        stage.SetMeta("sector_capacity",area.Capacity);
-        stage.SetMeta("sector_bounds",new Rect2I(0,0,area.Columns,area.Rows));
-        return (stage, summary);
     }
 
     // The true stadium view has only deployable copies. The key compares the full

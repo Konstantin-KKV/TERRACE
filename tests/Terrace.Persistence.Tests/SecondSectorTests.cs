@@ -147,7 +147,21 @@ public sealed class SecondSectorTests
         var result = Assert.Single(loaded.Choreographies);
         var side = result.SecondSector!;
         Assert.Equal(issued, side.Issued);
-        var lines=CampaignSimulator.ForLivePilot(loaded).HomeEnds(owner);
+        var games=CampaignSimulator.ForLivePilot(loaded);
+        var raised=games.ArtAppearances(cut.DesignId,cut.Revision);
+        if(issued==0) Assert.Empty(raised);
+        else
+        {
+            var show=Assert.Single(raised);
+            Assert.Equal(side.Deployment!.HistoryId,show.Report);
+            Assert.Equal(side.Deployment.Holders,show.Holders);
+            Assert.Empty(show.Guests);
+            Assert.Equal(side.ItemIds,show.Extra!.ItemIds);
+            Assert.Equal(issued,show.Extra.Issued);
+            Assert.Equal(issued*show.Edition.Layers.Count,show.DisplayLayers().Count);
+            Assert.Equal(1,show.Edition.Number);
+        }
+        var lines=games.HomeEnds(owner);
         var centre=lines.Single(s=>s.Surface.Id==StandSurface.CentreId);
         Assert.Empty(centre.Returning);
         if (issued==0) Assert.Empty(centre.Shows);

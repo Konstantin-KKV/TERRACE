@@ -12,6 +12,111 @@ public partial class MainScene
     private sealed record PrintTable(GoodsProof Image, int Quantity, WorkshopEntry Active, bool Dirty,
         Action<WorkshopEntry> Load);
 
+    // The left side retains the original print and credit, even when only
+    // one rotated copy reached the second rail. This page reads the report.
+    private void BuildArtHistory(VBoxContainer sheet, StandDesign design, int revision,
+        IReadOnlyList<ArtAppearance> dates, bool mayLeave, Action close)
+    {
+        string T(string en,string ru)=>BiographyText(en,ru);
+        var head=BoldLabel(sheet,T("WHERE IT WAS SHOWN","ИСТОРИЯ ПОКАЗОВ"),27,Burgundy);
+        head.AddThemeFontOverride("font",_displayFont);
+        var picker=StudyOptions(sheet,"art-date",T("Select a showing","Выбрать показ"));
+        picker.ClipText=true;
+        foreach(var day in dates)
+        {
+            string place=day.Hall is {} game ? SectionTitle(game.Section.Game) :
+                SectorShortName(StandDesignCatalog.FindSector(day.Sector));
+            picker.AddItem(MatchDate(day.Day)+"    /    "+place+ (day.Extra==null ? "" : T(" · second rail"," · второй сектор")));
+        }
+        var gameName=BoldLabel(sheet,"",21,Ink);
+        gameName.Name="art-occasion";
+        var ground=OverviewLabel(sheet,"",19,Burgundy);
+        ground.Name="art-address";
+        var proof=new StandSectionProof {Name="art-deployed",Palette=CultureCellColour,PrintFont=_displayFont,
+            SizeFlagsHorizontal=SizeFlags.ExpandFill,SizeFlagsVertical=SizeFlags.ExpandFill,MouseFilter=MouseFilterEnum.Ignore};
+        sheet.AddChild(proof);
+        var flat=new CenterContainer {SizeFlagsVertical=SizeFlags.ExpandFill};
+        var paper=new GridContainer {Name="art-hall-copy"};
+        sheet.AddChild(flat);
+        flat.AddChild(paper);
+        var state=BoldLabel(sheet,"",19,Ink);
+        state.Name="art-condition";
+        var holders=OverviewLabel(sheet,"",19,Ink);
+        holders.Name="art-crew";
+        var issue=OverviewLabel(sheet,"",17,Ink);
+        issue.Name="art-copies";
+        Rule(sheet,RuleInk,1);
+        var report=RoomLink(sheet,"",()=>{close();OpenArchiveRecord(dates[picker.Selected].Report);});
+        report.Name="art-report";
+        report.Visible=mayLeave;
+        void Show(int index)
+        {
+            var day=dates[index];
+            var cut=day.Edition;
+            var layers=day.DisplayLayers();
+            var target=StandSurface.Find(day.Sector);
+            int rows=target?.Rows??cut.Rows, columns=target?.Columns??cut.Columns;
+            proof.Visible=day.Match!=null;
+            flat.Visible=!proof.Visible;
+            proof.SetMeta("edition",cut.HistoryId.Value.ToString("N"));
+            proof.SetMeta("report",day.Report.Value.ToString("N"));
+            if(day.Match is {} fixture)
+            {
+                var area=StandDesignCatalog.FindSector(day.Sector);
+                var club=_world.Organizations[design.OwnerId].ClubId;
+                var style=TerraceDesign.ResolveClubTheme(_world.Clubs[club]);
+                proof.ClubInk=style.Palette.Accent;
+                proof.ClubTrim=style.TextOnAccent;
+                proof.ClubMark=ClubBadge(club);
+                proof.IsResult=true;
+                proof.EndName=SectorShortName(area);
+                RailEnvironment(proof,fixture,area,day.Extra==null,true,
+                    _simulator.StandSequence(design.OwnerId,fixture.Id));
+                var hands=day.Holders.Count+day.Guests.Count;
+                // Unissued copies are already absent from the placed layers.
+                // Do not crop a deployed spare a second time.
+                float extent=day.Extra==null ? Math.Clamp(hands/(float)day.Required,0,1) : 1f;
+                PaintPair(proof,design.Id,revision,rows,columns,layers,hands,extent);
+                var place=_world.VenueOf(fixture);
+                var score=fixture.Result.Value;
+                gameName.Text=_world.Clubs[fixture.HomeClubId].Name+"   "+score.HomeGoals+"–"+score.AwayGoals+"   "+
+                    _world.Clubs[fixture.AwayClubId].Name;
+                ground.Text=place.Ground+"   /   "+place.City;
+            }
+            else
+            {
+                var cells=StandDesignGeometry.Compose(rows,columns,layers);
+                DrawCultureGrid(paper,StandDesignGeometry.Pattern(rows,columns,layers),
+                    (r,c)=>cells[r,c]<0 ? null : StandLetter.At(layers[cells[r,c]],r,c),26);
+                var hall=day.Hall;
+                var club=_world.Clubs[_world.Organizations[design.OwnerId].ClubId];
+                gameName.Text=(SportingSociety.For(_world,club.Id)?.SharedName??club.Name)+
+                    $"   {hall.Home}–{hall.Away}   "+hall.Section.Opponent;
+                ground.Text=hall.Section.Hall+"   /   "+SectionTitle(hall.Section.Game);
+            }
+            var who=day.Holders.Concat(day.Guests).ToArray();
+            var result=ResultLabel(day.Result);
+            var category=day.Hall!=null ? T("Paper copy","Бумажная копия") : char.ToUpper(result[0],UiCulture)+result[1..];
+            state.Text=category+"   /   "+T($"Holders {who.Length}",$"Держателей {who.Length}");
+            holders.Text=Names(who);
+            holders.TooltipText=holders.Text;
+            issue.Text="";
+            if(day.Extra is {} print)
+            {
+                string Ids(IEnumerable<Guid> stock)=>string.Join(", ",stock.Select(PaperNumber));
+                issue.Text=T("Raised · ","Подняли · ")+Ids(print.ItemIds.Take(print.Issued));
+                if(print.Issued<print.ItemIds.Count)
+                    issue.Text+="\n"+T("Kept · ","Остались · ")+Ids(print.ItemIds.Skip(print.Issued));
+            }
+            issue.Visible=issue.Text.Length>0;
+            report.Text=T("Original report · ","Первичный отчёт · ")+PaperNumber(day.Report.Value)+"  →";
+            report.Visible=mayLeave && _simulator.HistoryTextFor(day.Report,design.OwnerId)!=null;
+        }
+        picker.ItemSelected+=index=>Show((int)index);
+        Show(0);
+        picker.CallDeferred(Control.MethodName.GrabFocus);
+    }
+
     private void BuildProjectEntry(Container parent)
     {
         Button opener = null;
@@ -101,7 +206,24 @@ public partial class MainScene
         var line = Columns(left,12);
         var open = Key(line,"open",T("Open","Открыть"));
         var file = Key(line,"file",T("Archive","В архив"));
+        var history=goods ? null : Key(line,"history",T("Showings","Показы"));
         var paper = Panel(spread,PaperStyle(Sheet,RuleInk,28,24),1);
+        var book=goods ? null : Panel(spread,PaperStyle(Sheet,RuleInk,28,24),1);
+        if(book!=null) book.GetParent<Control>().Hide();
+        var rows = new List<ProjectPage>();
+        ProjectPage Pick() => select.Selected >= 0 && select.Selected < rows.Count ? rows[select.Selected] : null;
+        IReadOnlyList<ArtAppearance> dates=[];
+        void ReadBook(bool reading)
+        {
+            if(history==null) return;
+            paper.GetParent<Control>().Visible=!reading;
+            book.GetParent<Control>().Visible=reading;
+            history.Text=reading ? T("Back","Назад") : T("Showings","Показы");
+            ClearChildren(book);
+            if(reading && Pick() is {} selected)
+                BuildArtHistory(book,selected.Drawing,selected.Number,dates,!dirty,close);
+        }
+        if(history!=null) history.Pressed+=()=>ReadBook(!book.GetParent<Control>().Visible);
         paper.AddThemeConstantOverride("separation",14);
         var title = BoldLabel(paper,T("WORKBENCH","РАБОЧИЙ СТОЛ"),26,Burgundy);
         title.AddThemeFontOverride("font",_displayFont);
@@ -137,8 +259,6 @@ public partial class MainScene
         OverviewLabel(paper,T("Free. Filing protects the project. Published art, orders and stock remain available.",
             "Бесплатно. Архив защищает проект от правок. Выпущенные эскизы, заказы и склад остаются доступны."),19,Ink);
 
-        var rows = new List<ProjectPage>();
-        ProjectPage Pick() => select.Selected >= 0 && select.Selected < rows.Count ? rows[select.Selected] : null;
         if (section!=null)
         {
             var desk=ColumnBody(page);
@@ -203,6 +323,12 @@ public partial class MainScene
             foreach (var key in new[] { "shown", "runs", "received", "stock", "sold" })
                 if (usage.HasMeta(key)) usage.RemoveMeta(key);
             if (caption.HasMeta("venue")) caption.RemoveMeta("venue");
+            if(history!=null)
+            {
+                ReadBook(false);
+                dates=picked?.Drawing==null ? [] : _simulator.ArtAppearances(picked.Drawing.Id,picked.Number);
+                history.Visible=dates.Count>0;
+            }
             grid.Visible = picked?.Drawing != null;
             stage.QueueRedraw();
             Enable();
@@ -230,7 +356,8 @@ public partial class MainScene
                 var art = ReadRevisionProof(drawing,r);
                 DrawCultureGrid(grid,art.Terms.Pattern,(y,x) => art.Letters[y,x],Math.Min(40,Math.Min(670/r.Columns,340/r.Rows)));
                 var use = _simulator.ReadRevisionUse(drawing.Id, r.Number);
-                usage.Text = T($"Displays {use.Shown}", $"Показов {use.Shown}");
+                usage.Text = T($"Matches {use.Shown}", $"Матчей {use.Shown}");
+                if(dates.Count>0) usage.Text+=T($" · showings {dates.Count}",$" · показов {dates.Count}");
                 usage.SetMeta("shown", use.Shown);
                 if (use.Inventory is { } totals)
                 {
@@ -257,7 +384,7 @@ public partial class MainScene
             {
                 var p = picked.Draft.Proof;
                 var runs = _world.GoodsRuns.Where(g => g.Template == picked.Edition).ToList();
-                int stock = runs.Sum(g => g.Stock), sold = runs.Count(g => g.Sale != null);
+                int stock = runs.Sum(g => g.Stock), sold = runs.Sum(g => g.SoldCount);
                 usage.Text = T($"Selected proof   /   {runs.Count} orders · stock {stock} · sold {sold}",
                     $"Выбранный макет   /   заказов {runs.Count} · на складе {stock} · продано {sold}");
                 caption.Text = stamp+"\n"+GoodsTitle(p.Kind)+$" × {picked.Draft.Quantity}   /   "+
