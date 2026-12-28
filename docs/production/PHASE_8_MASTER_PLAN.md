@@ -1123,3 +1123,5 @@ V387 · P8-102 [Ground goal](../qa/PHASE_8_GROUND_CIRCUIT.md), verified venue id
 V388 · 103/104/107. Keep linked fares intact while moving only the return. Check missed departure and fixture changes against the existing cup, access and refund cases.
 
 V389 · 105/106. Extend the same regional rail table for a pair. Reconcile group allocation, private release, home passes, venue restrictions and actual admission.
+
+V390 · 092. A delivered crew project can change support for a proposal. A valid cooperative appointment selects the actual founders and delegate.

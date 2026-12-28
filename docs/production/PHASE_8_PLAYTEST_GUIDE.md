@@ -1332,3 +1332,7 @@ After entering the first match of a linked trip, open the second paid fixture in
 ### Two guaranteed places or one more on the waiting list
 
 On a domestic rail trip with two eligible people or two open group places, compare Train for two with the ordinary block. Check the per-person price and the cost to the group. In the block case, observe which group has priority if the private ticket expires unsold. Play through the match, inspect the passport entries and try a cancellation from the original save.
+
+### Vote on extra interviews
+
+Book a stand story evening with two volunteers. In the event archive read who is deciding and compare support for one or two interviews. A tie or missing quorum prevents payment. Check the original minutes after reloading. Play through the event and open the interview report. In a cooperative try the same action after its representative has actually been seated.

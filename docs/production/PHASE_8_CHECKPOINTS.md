@@ -482,3 +482,4 @@ This history records exact implementation revisions in subsequent evidence commi
 | 2659326b | [First visits](../qa/PHASE_8_GROUND_CIRCUIT.md) | 427 + 33, four native runs |
 | fa4310dc | [Morning return](../qa/PHASE_8_MORNING_RETURN.md) | 427 + 79, six final Godot runs, changed and surrendered tickets and a refused day |
 | d95dfe25 | [Two-seat booking](../qa/PHASE_8_RAIL_PAIR.md) | 427 + 122, 10 final native checks including four host rulings |
+| eced696d | [Interview authority](../qa/PHASE_8_RECORDING_VOTE.md) | 427 + 38, twelve native checks including four decision routes |
