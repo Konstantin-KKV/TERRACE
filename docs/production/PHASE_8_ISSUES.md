@@ -404,3 +404,4 @@ One fictional pilot has a fully signed cultural and civic print comparison. Othe
 - V415 · No retrospective changes to prior dissolution dates. The new hold applies to prospective reviews. Voluntary consolidation still needs an independent host vote and traceable balances.
 - V416 · A receiving organization keeps its identity. The two fifty-year balance curves coincide. Club-level mergers and wider economy variation remain separate.
 - V417 · Same competition only. A renewal does not transfer across clubs or automatically entitle a new owner to evidence from a prior distribution. Peer decisions under public tariff changes remain to be checked.
+- V418 · Local trial applies to the host club, one willing volunteer and public sales only. The two measured crowd estimates are scenario checks and do not establish general elasticity.

@@ -1444,3 +1444,7 @@ After the room loss and a new intake, open Headquarters. Compare independent rev
 ### Carry a price appeal into a new season
 
 On the second home order compare the small cut and the large request. Check the named volunteer, both dates and whether the club has changed hands. Vote, advance one day and follow the original reply and distributions in the archive. Compare the price on a private ticket to the control without a second drive.
+
+### The other home end
+
+At the July trial, leave Railway autonomous through the booking deadline. Compare the public quote with the refusal. Switch groups after payment, follow the Fan ID slip to preparation and back, then compare the name with actual entry after the match.

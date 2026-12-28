@@ -510,3 +510,4 @@ This history records exact implementation revisions in subsequent evidence commi
 | 8d4338e9 | [Closing inventory](../qa/PHASE_8_CLOSING_INVENTORY.md) | 427 + 102 focused, 12 + 10 native, 2 × 50 years |
 | 53a7d111 | [Joint assembly](../qa/PHASE_8_JOINT_ASSEMBLY.md) | 427 + 98, 6 Godot routes, 2 × 50 years |
 | 75e7722c | [Return to the ticket office](../qa/PHASE_8_TICKET_RENEWAL.md) | 427 + 85, 10 native paths |
+| 64f59a21 | [The other home end](../qa/PHASE_8_LOCAL_TRIAL.md) | 427 + 138, 4 final native runs, 4 earlier |

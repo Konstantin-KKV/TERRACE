@@ -1485,3 +1485,7 @@ The registers have 169 implemented (104 scoped passes and 65 to recheck), 558 pa
 ## Through 75e7722c
 
 659 implemented (642 scoped passes and 17 to recheck), 130 partial and one blocked. Next, measure how public price changes and stadium rules affect a different group at the same match.
+
+## Through 64f59a21
+
+661 implemented (644 scoped passes and 17 to recheck), 128 partial and one blocked. Next, distinguish who leads on creative, civic and operational work and how a peer approaches a smaller stand.
