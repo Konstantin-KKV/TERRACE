@@ -390,3 +390,4 @@ One fictional pilot has a fully signed cultural and civic print comparison. Othe
 - Clock speeds are upper targets. No catch-up is attempted after a slow frame. Focus loss and long-running large worlds need broader platform testing. Opening prices are estimates at the current date.
 - One-off dismissals belong to the current observer and session. The quiet flag is a local interface preference and does not migrate with a save.
 - Commercial platform accessibility checks remain open. No assurance is given for unexercised disabled controls in rare scenarios.
+- Bookmarks are local preferences. They do not migrate with a shared save. Independent hardware checks remain separate.

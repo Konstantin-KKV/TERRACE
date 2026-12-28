@@ -1151,3 +1151,5 @@ V401 · 123 and 127. Preserve the deliberate manual skip, bound protected runs b
 V402 · 125. Group scheduled notices without changing their backing actions and use the same deadline service at every clock speed.
 
 V403 · 126. Follow the actual failed rule from the quote to the ledger. Preserve the alternatives for staffing and admission.
+
+V404 · 124 searchable archives and city pages retain the selected visible record on return.

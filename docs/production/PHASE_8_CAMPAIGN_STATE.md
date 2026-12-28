@@ -1429,3 +1429,7 @@ The registers have 169 implemented (104 scoped passes and 65 to recheck), 558 pa
 ## Through 84004491
 
 640 implemented (621 scoped passes and 19 to recheck), 149 partial and one blocked. Next P8-124 saved archive selections and current place lookups. The 7555bb9f Intel export passed both pairs, full restore in progress.
+
+## Through 499dd0e9
+
+641 implemented (622 scoped passes and 19 to recheck), 148 partial and one blocked. Next audit remaining amateur sport rules and supervised personal paths.

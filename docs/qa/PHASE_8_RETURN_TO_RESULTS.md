@@ -1,0 +1,7 @@
+# V404 · Return to a record or a city
+
+P8-124 · cba85dfd and 499dd0e9. The archive stores local bookmarks per slot, seed and observer. Match the event ID and content digest against visible documents before showing a pin. No hidden event payloads in the preference file. Changes leave campaign serialization alone.
+
+* In Godot, pin the campaign start, filter the book to pins, open a linked payment outside that filter, then return. The original search, event, filter and list focus return. Railway Terrace has no pin. Continue the first career, remove the pin and check the empty list. Both languages passed, along with dated receipt returns. See tools/qa/phase8_archive_pins.gd and the dated receipt regression in studio987.
+* Searching for a in a two-league local world used to leave six of twelve places unreachable. Page forward, read Río Cobre, return to its focused row on page two and use unaccented rio cobre with Enter. Verify a fresh organization and local world. Initial test missed the sandbox prefix. Visual review found the page count wrapping into single characters at 1280. Fixed, checked line count and reviewed the corrected frame.
+* Final studio989 passed four runs, RU 1280×720 and EN 1920×1080. 427 simulation, 72 storage checks for archive and 25 geography checks (overlap possible). The previous clean recovery at 7555bb9f passed 427 + 2325 and bundle, gallery and film checksum checks. The universal build ran on Intel twice. That recovery predates these links.

@@ -496,3 +496,4 @@ This history records exact implementation revisions in subsequent evidence commi
 | 7d614263, d2611071 | [Clock and opening prices](../qa/PHASE_8_CLOCK_AND_PRICES.md) | 427 simulation, two targeted runs of 20, four corrected pace cases and two sandbox reruns |
 | b3c9fe6b | [Journal filters](../qa/PHASE_8_JOURNAL_FILTERS.md) | 427 simulation, 35 targeted, 8 Godot routes |
 | 84004491 | [Booking shortfalls](../qa/PHASE_8_BOOKING_SHORTFALL.md) | 427 simulation, 204 targeted and four native local campaign routes |
+| cba85dfd, 499dd0e9 | [Search and return](../qa/PHASE_8_RETURN_TO_RESULTS.md) | 427 simulation, 72 + 25 focused, 8 final Godot runs |
