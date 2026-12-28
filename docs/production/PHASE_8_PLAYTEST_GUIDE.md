@@ -1728,3 +1728,7 @@ Use the optional --check-library and --identity-report arguments in the illustra
 ### Verify the stand at larger scale
 
 Select larger text with reduced motion, enter the national cup at Common Field and check the phase label and both booking dates. Keep the camera controls together. Switch to a smaller window, check the historic map alias and read the earlier council document.
+
+### Follow the person through a country switch
+
+Begin in Dresden or Niš with linked leagues. Enter personal mode on 10 July, buy the home ticket and attend Saturday training. Switch back to the group, observe the other country into July 2027, reload and return to the original group. Match the first biography result with its stamp and debit. Expect one entry even if the group also travelled.

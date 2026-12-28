@@ -475,3 +475,4 @@ One fictional pilot has a fully signed cultural and civic print comparison. Othe
 - V486 · Repairs offer opening a prior copy. No automatic rewriting of damaged files, personal records or inferred nationality.
 - V487 · Development catalog checks do not resolve missing author agreements. Keep P8-417 open and commercial use disabled.
 - V488 · Programmatic visibility cannot identify every visual flaw. The private matrix leaves source images for human review and supplements the existing screen routes.
+- V489 · Coverage samples occupations and regions. Include deliberate missing hosts and separate travel when extending regional tests.

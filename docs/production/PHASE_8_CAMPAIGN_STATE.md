@@ -1769,3 +1769,7 @@ V422 · 663 implemented (646 scoped passes, 17 to recheck), 126 partial and one 
 ## Through 6281a79f
 
 746 implemented (745 scoped passes and 1 to recheck), 43 partial and one blocked. Next follow two linked countries through a full season and complete personal and group decisions.
+
+## Through b77f22a2
+
+748 implemented (747 scoped passes, one recheck), 41 partial and one blocked. Next compare organic host turns, event diversity and retention over the same fifty years.
