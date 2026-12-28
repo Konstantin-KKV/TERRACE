@@ -11,6 +11,8 @@ import subprocess
 import sys
 import tempfile
 
+import phase8_membership as membership
+
 ROOT = Path(__file__).resolve().parents[2]
 CLIENT = ROOT / "src" / "Terrace.Client"
 # Variant, observer, final Godot log prefix, additional user switches.
@@ -1135,6 +1137,12 @@ PROOFS = {
     "rail": (["AWAY SHIFT PASS {lang} personal=true day=2027-01-13 stamps=1", JANUARY],
              ["01-terms", "02-confirmed"]),
 }
+for name, route in membership.ROUTES.items():
+    if name in CASES or name in PROOFS:
+        raise ValueError(f"Native scenario already registered: {name}")
+    CASES[name] = (route.script, "BALANCE", ["--capacity", *route.switches])
+    PROOFS[name] = (["BALANCE PASS {lang} " + route.date + " {size}"], route.shots)
+
 SIZES = {"ru": (1280,720), "en": (1920,1080)}
 ERROR = re.compile(r"ERROR:|Unhandled exception|ObjectDB instances leaked|FATAL:|SCRIPT ERROR|ReportCampaignLoadFailure|WriteCampaignSave")
 
@@ -1142,6 +1150,10 @@ ERROR = re.compile(r"ERROR:|Unhandled exception|ObjectDB instances leaked|FATAL:
 def digest(file):
     with file.open("rb") as stream:
         return hashlib.file_digest(stream, "sha256").hexdigest() if hasattr(hashlib, "file_digest") else hashlib.sha256(stream.read()).hexdigest()
+
+
+def checksum_entry(out, path, checksum):
+    return f"{checksum}  {path.relative_to(out)}"
 
 
 def verdict(code, text, case, lang, size, captures):
@@ -1164,6 +1176,12 @@ def verdict(code, text, case, lang, size, captures):
         for stage in stages:
             if stage+".png" not in files:
                 return "missing capture " + stage + ".png"
+    if case in membership.ROUTES:
+        # A date alone cannot distinguish opposite outcomes at the same meeting.
+        evidence = membership.ROUTES[case].result
+        prefixes = ("INVITATIONS ", "HOSTING ", "SPONSOR LIST ", "SHARED HOST ", "CIRCLE ", marker)
+        if [line for line in text.splitlines() if line.startswith(prefixes)] != [evidence, completed[0]]:
+            return "incorrect membership outcome"
     if case == "peer" and "GODOT PHASE8 PEER PASS " not in text:
         return "incorrect peer path"
     if case in ("regional","witness","private") and "GODOT BALANCE PASS " + lang.upper() not in text:
@@ -1274,14 +1292,19 @@ def main():
     parser.add_argument("--shift-slot", type=Path, help="Synthetic opening/shift.json.gz from Terrace.ShiftStudy --slot")
     parser.add_argument("--league-slot", type=Path, help="Terrace.ShiftStudy --compare synthetic fixture ending 0089.json.gz")
     parser.add_argument("--handover-dir", type=Path, help="Six fresh synthetic TERRACE_QA_HANDOVER_OUT slots from StandHandover")
-    parser.add_argument("--only", nargs="+", choices=list(CASES))
+    selection = parser.add_mutually_exclusive_group()
+    selection.add_argument("--only", nargs="+", choices=list(CASES))
+    selection.add_argument("--membership", action="store_true",
+                           help="Build and replay all council and admissions cases using fresh synthetic campaigns.")
     parser.add_argument("--timeout", type=int, default=240, help="Wall time limit per route in seconds")
     args = parser.parse_args()
     if not args.godot or args.timeout < 1:
         parser.error("Supply Godot .NET with --godot and a positive timeout.")
     slots = {key: getattr(args, flag+"_slot") for key, flag in SLOT_OPTIONS.items()}
     slots.update({key: args.handover_dir / name if args.handover_dir else None for key,name in HANDOVER_SLOTS.items()})
-    selected = args.only or [k for k in CASES if k not in slots or slots[k]]
+    selected = list(membership.ROUTES) if args.membership else args.only or [
+        k for k in CASES if k not in membership.ROUTES and (k not in slots or slots[k])]
+    replay = any(case in membership.ROUTES for case in selected)
     for key, file in slots.items():
         flag = "--handover-dir" if key in HANDOVER_SLOTS else f"--{SLOT_OPTIONS[key]}-slot"
         if key in selected:
@@ -1289,7 +1312,7 @@ def main():
                 parser.error(f"{key} requires {flag} with its prepared synthetic input.")
             if not file.is_file():
                 parser.error(f"{key} requires a regular input file from {flag}: {file}")
-        if not args.only and not file:
+        if not (args.only or args.membership) and not file:
             print(f"{key} excluded. Supply {flag} to include this route.")
     base = ROOT / "Local-TERRACE" / "p8" / "native"
     base.mkdir(exist_ok=True,parents=True)
@@ -1298,6 +1321,17 @@ def main():
     code = subprocess.check_output(["git","rev-parse","HEAD"],cwd=ROOT,text=True).strip()
     dirty = bool(subprocess.check_output(["git","status","--porcelain"],cwd=ROOT))
     (out/"source.txt").write_text(code + (" with local changes" if dirty else "")+"\n")
+    if replay:
+        try:
+            prepared = membership.prepare(ROOT, out, selected)
+        except (ValueError, OSError, subprocess.CalledProcessError) as error:
+            print(f"Could not prepare isolated campaigns ({error}). See {out / 'prepare.log'}", file=sys.stderr)
+            return 1
+        slots.update(prepared)
+        inputs = {path: digest(path) for path in set(prepared.values())}
+        with (out/"membership.sha256").open("x", encoding="utf-8") as hashes:
+            for path, checksum in sorted(inputs.items()):
+                print(checksum_entry(out, path, checksum), file=hashes)
     failures = 0
     with (out/"results.csv").open("w",newline="",encoding="utf-8") as stream:
         results = csv.writer(stream)
@@ -1313,14 +1347,16 @@ def main():
                 folder = out / (case+"-"+lang)
                 folder.mkdir()
                 log = folder / "run.log"
-                env = dict(os.environ,TERRACE_CAPTURE_DIR=str(folder),TERRACE_QA_DRAIN_MANAGED_SCENES="1")
+                is_member = case in membership.ROUTES
+                env = dict(membership.clean_environment() if is_member else os.environ,
+                           TERRACE_CAPTURE_DIR=str(folder),TERRACE_QA_DRAIN_MANAGED_SCENES="1")
                 env.pop("TERRACE_QA_CAREER_SLOT",None)
                 if case in slots:
                     env["TERRACE_QA_CAREER_SLOT"] = str(slots[case].resolve(strict=True))
                 cmd = [args.godot,"--path",str(CLIENT),"--windowed","--max-fps","75","--resolution",resolution,
-                       "--rendering-method","gl_compatibility","--audio-driver","Dummy","--quit-after","14000" if script in {"circuit_portraits","two_coasts","club_trust","ground_heritage","second_colours","club_origin","depot_placement","household_move","print_guest","pantry","debate","relief","crew","shelf"} else
+                       "--rendering-method","gl_compatibility","--audio-driver","Dummy","--quit-after","14000" if is_member or script in {"circuit_portraits","two_coasts","club_trust","ground_heritage","second_colours","club_origin","depot_placement","household_move","print_guest","pantry","debate","relief","crew","shelf"} else
                        "9500" if case in HANDOVER_SLOTS else "4600",
-                       "--script",str(ROOT/"tools"/"qa"/("phase8_"+script+"_route.gd")),
+                       "--script",str(ROOT/"tools"/"qa"/("phase8_"+script+(".gd" if is_member else "_route.gd"))),
                        "--","--language="+lang,"--window-size="+resolution,"--qa-draw",*switches]
                 with log.open("wb") as handle:
                     try:
@@ -1330,6 +1366,13 @@ def main():
                         status = 124
                 captures = list(folder.glob("*.png"))
                 result = verdict(status,log.read_text(errors="replace"),case,lang,size,captures)
+                if is_member:
+                    source = slots[case]
+                    if source.is_symlink() or not source.is_file() or digest(source) != inputs[source]:
+                        result = "synthetic input changed"
+                    with (out/"membership.sha256").open("a", encoding="utf-8") as hashes:
+                        for path in [log, *sorted(captures)]:
+                            print(checksum_entry(out, path, digest(path)), file=hashes)
                 results.writerow([case,lang,resolution,status,result,len(captures),digest(log)])
                 stream.flush()
                 failures += result!="pass"

@@ -49,12 +49,17 @@ class TestPhase8Gate(unittest.TestCase):
                  "yearsale", "portfolio", "jointcover", "society", "twonames", "onescore", "repair", "keptword", "lateword", "noword", "cutback", "bookdesk", "cataloguer", "shiftlead", "officeno", "officeyes", "parcel", "library", "shift", "newjob", "pledge", "rail", "symboloptions",
                  "sectionfriend", "sectionprints", "chapter", "chaptergift", "chapterskip",
                  "studenthome", "studentaway", "apprentice", "apprenticepass", "apprenticefree", "apprenticeadmit"}
+        names.update({"oralboth", "oraltie", "oralone", "trialmiss", "trialused", "trialclaim",
+                      "trialback", "rollrefuse", "rollsign", "offerbranch", "offernorth", "offerrail",
+                      "offerother", "offerwait", "offerstand", "hostfirst", "hostreturn", "hostother", "hostwait"})
         self.assertEqual(set(PROOFS), names)
         for case in sorted(names):
             lines, stages = PROOFS[case]
             for lang, size in SIZES.items():
                 with self.subTest(case=case, lang=lang):
                     expected = ["GODOT "+marker.format(lang=lang.upper(), size=size) for marker in lines]
+                    if case in phase8_native.membership.ROUTES:
+                        expected.insert(0, phase8_native.membership.ROUTES[case].result)
                     log = "\n".join(expected)
                     self.assertEqual(self.check_proof(case,log,lang), "pass")
                     self.assertNotEqual(self.check_proof(case,log+" incomplete",lang), "pass")
@@ -66,6 +71,68 @@ class TestPhase8Gate(unittest.TestCase):
                         for fragment in expected:
                             self.assertNotEqual(self.check_proof(case,fragment,lang), "pass")
                         self.assertNotEqual(self.check_proof(case,"\n".join(reversed(expected)),lang), "pass")
+
+    def test_membership_hash_has_a_text_mode_marker_and_relative_path(self):
+        folder = Path("native")
+        self.assertEqual(phase8_native.checksum_entry(folder, folder/"proof"/"01-file.png", "a"*64),
+                         "a"*64 + "  proof/01-file.png")
+
+    def test_membership_gate_rejects_reversed_duplicated_or_substituted_results(self):
+        for case, route in phase8_native.membership.ROUTES.items():
+            self.assertTrue((Path(__file__).parent / ("phase8_" + route.script + ".gd")).is_file())
+            done = f"GODOT BALANCE PASS RU {route.date} {SIZES['ru']}"
+            wrong = phase8_native.membership.ROUTES["offernorth" if case == "offerrail" else "offerrail"].result
+            for lines in ([done], [done, route.result], [wrong, done], [wrong, route.result, done],
+                          [route.result, route.result, done], [route.result, done.replace(route.date, "2024-01-01")]):
+                with self.subTest(case=case, lines=lines):
+                    self.assertNotEqual(self.check_proof(case, "\n".join(lines)), "pass")
+
+    def test_new_membership_inputs_cannot_reuse_stale_files_or_inherited_player_paths(self):
+        workflow = phase8_native.membership
+        with tempfile.TemporaryDirectory() as output:
+            root = Path(output)
+            untouched = root/"existing.json"
+            untouched.write_bytes(b"existing")
+            fake = {"TERRACE_QA_CAREER_SLOT": str(untouched), "TERRACE_QA_OTHER_OUT": output,
+                    "TERRACE_QA_VOICE_OUT": output, "TERRACE_CAPTURE_DIR": output}
+
+            def prepare(args, **kw):
+                env = kw["env"]
+                self.assertNotIn("TERRACE_QA_CAREER_SLOT", env)
+                self.assertNotIn("TERRACE_QA_OTHER_OUT", env)
+                self.assertNotIn("TERRACE_CAPTURE_DIR", env)
+                if args[1] == "test":
+                    folder = Path(env["TERRACE_QA_VOICE_OUT"])
+                    self.assertEqual(folder, root/"synthetic")
+                    (folder/"north.json").write_bytes(b"current")
+                else:
+                    self.assertNotIn("TERRACE_QA_VOICE_OUT", env)
+                return CompletedProcess(args, 0)
+
+            with patch.dict("os.environ", fake), patch("subprocess.run", side_effect=prepare):
+                self.assertEqual(workflow.prepare(root, root, ["offernorth", "sectionfriend"]),
+                                 {"offernorth": root/"synthetic"/"north.json"})
+                with self.assertRaises(FileExistsError):
+                    workflow.prepare(root, root, ["offernorth"])
+                self.assertEqual(untouched.read_bytes(), b"existing")
+
+    def test_missing_empty_or_linked_membership_input_stops_before_godot(self):
+        with tempfile.TemporaryDirectory() as output:
+            for name in ("missing", "empty", "link"):
+                root = Path(output)/name
+                root.mkdir()
+
+                def prepare(args, **kw):
+                    if args[1] == "test":
+                        path = root/"synthetic"/"north.json"
+                        if name == "empty":
+                            path.touch()
+                        if name == "link":
+                            path.symlink_to(Path(__file__).resolve())
+                    return CompletedProcess(args, 0)
+
+                with patch("subprocess.run", side_effect=prepare), self.assertRaises(ValueError):
+                    phase8_native.membership.prepare(root, root, ["offernorth"])
 
     def test_journal_requires_a_completed_source_return_and_display_requires_a_ledger(self):
         self.assertEqual(CASES["sectionfriend"], ("section_friend", "SECTION CONTACT", ["--journal"]))

@@ -29,6 +29,7 @@ func capacity(before:Dictionary)->bool:
     var summary:=platform_control("assembly-invitation-answer") as Label
     if live:
         if not check(summary==null,"Uninvolved branch learned rival offers"):return false
+        if not await capture("01-branch.png"):return false
     else:
         if not check(summary!=null and "Nikita" in summary.text and "North Stand" in summary.text and
             "Railway" in summary.text and ("Trust" not in summary.text) and
@@ -50,5 +51,9 @@ func capacity(before:Dictionary)->bool:
         if not await capture_folio("02-file.png",page):return false
     if not check(state==await read_pointer_save(),"Reading the invitations changed the file"):return false
     if not await reload_career() or not check(state==await read_pointer_save(),"Changed after reload"):return false
-    print("INVITATIONS ",letter.Type," live=",live," other=",loser)
+    var choice:="deferred"
+    if not held:
+        var team:Dictionary=state.Organizations.filter(func(g):return g.Id==bids[0].OrganizationId)[0]
+        choice=team.Name
+    print("INVITATIONS ",letter.Type," live=",live," other=",loser," choice=",choice)
     return true
