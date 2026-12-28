@@ -9,18 +9,18 @@ public sealed record FoodShift(CharacterId LocalLead,CharacterId Local,Character
 }
 
 public sealed record DebateOffer(OrganizationId Owner, OrganizationId Other, EventId Meeting, EventId Previous,
-    DateOnly Today, StandReply Reply, DateOnly? Due=null, FixtureId? Match=null, decimal Price=0m, FoodShift? Shift=null);
+    DateOnly Today, StandReply Reply, DateOnly? Due=null, FixtureId? Match=null, decimal Price=0m, FoodShift? Shift=null, RivalColumn? Column=null);
 
 public sealed partial class CampaignSimulator
 {
-    private bool EligibleReporter(CharacterId id,bool community) =>
-        StandDebate.Reporter(_world,id) && GetCharacter(id).Age(_world.CurrentDate)>=18 &&
+    private bool EligibleReporter(CharacterId id,bool community,ClubId? team=null) =>
+        StandDebate.Reporter(_world,id,team) && GetCharacter(id).Age(_world.CurrentDate)>=18 &&
         (!community || GetCharacter(id).Skills.Contains(CharacterSkill.CommunityWork));
 
     private CharacterId[] DebateDelegates(OrganizationId group, bool community=false)
     {
         if (_world.IsDissolved(group)) return [];
-        return MatchdayRoster(GetOrganization(group)).Where(id => EligibleReporter(id,community) &&
+        return MatchdayRoster(GetOrganization(group)).Where(id => EligibleReporter(id,community,GetOrganization(group).ClubId) &&
             !(_world.Career is {IsPersonalMode:true} career && career.CharacterId==id)).Take(2).ToArray();
     }
 
@@ -38,7 +38,7 @@ public sealed partial class CampaignSimulator
     // between personal and organization mode is not itself a calendar conflict.
     private bool DelegateAvailable(CharacterId person,OrganizationId group,DateOnly date,bool community,
         CommunityEventId? ownCup=null) =>
-        !_world.IsDissolved(group) && EligibleReporter(person,community) &&
+        !_world.IsDissolved(group) && EligibleReporter(person,community,GetOrganization(group).ClubId) &&
         MatchdayRoster(GetOrganization(group)).Contains(person) &&
         !(_world.Career is { } career && career.CharacterId==person && (career.CourtHours(date)>0 ||
             career.SocietyDay(date)!=null || career.AwayDays?.Any(d=>d.Day==date)==true)) &&
@@ -87,7 +87,9 @@ public sealed partial class CampaignSimulator
 
     public IReadOnlyList<DebateOffer> ProgrammeReplies(OrganizationId owner,OrganizationId other)
     {
-        if (!IsPlayerControlled(owner) || !StandDebate.Pair(_world,owner,other)) return [];
+        if (!IsPlayerControlled(owner)) return [];
+        bool cross=RivalColumn.Pair(_world,owner,other);
+        if (!cross && !StandDebate.Pair(_world,owner,other)) return [];
         var day=_world.CurrentDate;
         if (DateOnly.MaxValue.DayNumber-day.DayNumber<35) return [];
         var previous=_world.ProgrammeBetween(owner,other);
@@ -97,13 +99,16 @@ public sealed partial class CampaignSimulator
                 Spokespeople(owner,other).Length!=2) return [];
             var source=_world.History.LastOrDefault(h=>day.DayNumber-h.Date.DayNumber is >=0 and <14 &&
                 (previous==null || h.Date>previous.Latest().On) && StandDebate.MeetingProof(_world,h,owner,other));
-            return source==null ? [] : [new(owner,other,source.Id,source.Id,day,StandReply.Invite,day.AddDays(7))];
+            if (source==null) return [];
+            var column=cross ? RivalColumn.Read(_world,owner,other,source.Date) : null;
+            if (cross && column==null) return [];
+            return [new(owner,other,source.Id,source.Id,day,StandReply.Invite,day.AddDays(7),Column:column)];
         }
         var latest=previous.Latest();
         if (previous.Owner!=owner || latest.Due<=day) return [];
         var replies=new List<DebateOffer>();
         void Add(StandReply reply,DateOnly? deadline=null,FixtureId? match=null,decimal amount=0) =>
-            replies.Add(new(owner,other,previous.Meeting,latest.Record,day,reply,deadline,match,amount));
+            replies.Add(new(owner,other,previous.Meeting,latest.Record,day,reply,deadline,match,amount,Column:previous.Column));
         if (latest.Waiting())
         {
             if (latest.Reply==StandReply.Invite) Add(StandReply.Postpone,latest.Due!.Value.AddDays(7));
@@ -113,10 +118,15 @@ public sealed partial class CampaignSimulator
                 Add(StandReply.Discuss);
                 if (Spokespeople(owner,other,true).Length==2)
                     Add(StandReply.Mediate,day.AddDays(7));
-                var home=_world.Fixtures.Where(f=>f.HomeClubId==DepotPlacement.Club &&
-                    f.Result==null && f.Date>day && f.Date<=day.AddDays(35)).OrderBy(f=>f.Date).FirstOrDefault();
-                if (home!=null) Add(StandReply.Accept,home.Date,home.Id);
-                if (FoodDrive(previous) is { } drive) replies.Add(drive);
+                if (previous.Column is { } account)
+                    Add(StandReply.Accept,day.AddDays(3),account.Fixture);
+                else
+                {
+                    var home=_world.Fixtures.Where(f=>f.HomeClubId==DepotPlacement.Club &&
+                        f.Result==null && f.Date>day && f.Date<=day.AddDays(35)).OrderBy(f=>f.Date).FirstOrDefault();
+                    if (home!=null) Add(StandReply.Accept,home.Date,home.Id);
+                    if (FoodDrive(previous) is { } drive) replies.Add(drive);
+                }
                 var group=GetOrganization(owner);
                 var tournament=CommunityEventCatalog.Find(CommunityEventKind.Tournament);
                 if (DebateDelegates(owner).Length==2 && group.Cash>=tournament.Cost)
@@ -140,7 +150,7 @@ public sealed partial class CampaignSimulator
         var (owner,other)=(offer.Owner,offer.Other);
         if (!ProgrammeReplies(owner,other).Contains(offer))
             throw new InvalidOperationException("Recheck this meeting, the two sides and the reply date.");
-        var file=offer.Reply==StandReply.Invite ? new StandDebate(owner,other,offer.Meeting,[]) :
+        var file=offer.Reply==StandReply.Invite ? new StandDebate(owner,other,offer.Meeting,[]){Column=offer.Column} :
             _world.ProgrammeBetween(owner,other)!;
         bool mediation=offer.Reply==StandReply.Mediate;
         var people=Spokespeople(owner,other,mediation);

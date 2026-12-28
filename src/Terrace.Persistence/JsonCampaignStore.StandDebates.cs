@@ -9,7 +9,7 @@ public sealed partial class JsonCampaignStore
         var papers=world.History.Where(h=>h.Type is DebateEntry.Kind or DebateEntry.Depot).Select(h=>h.Id).ToHashSet();
         if (snapshot.StandDebates is not {Count:>0} cases)
         {
-            if (papers.Count>0 || snapshot.FormatVersion is StandDebateVersion or JointDriveVersion)
+            if (papers.Count>0 || snapshot.FormatVersion is StandDebateVersion or JointDriveVersion or RivalColumnVersion)
                 throw new InvalidDataException("A programme debate is missing.");
             return;
         }
@@ -20,18 +20,23 @@ public sealed partial class JsonCampaignStore
         foreach (var d in cases)
         {
             if (snapshot.FormatVersion<StandDebateVersion || d==null || d.Entries is not {Count:>=1 and <=4} ||
-                !StandDebate.Pair(world,d.Owner,d.Other) || !meetings.Add(d.Meeting) ||
+                (d.Column==null ? !StandDebate.Pair(world,d.Owner,d.Other) : !RivalColumn.Pair(world,d.Owner,d.Other)) || !meetings.Add(d.Meeting) ||
                 index.History[d.Meeting].Count()!=1 ||
                 !StandDebate.MeetingProof(world,index.History[d.Meeting].Single(),d.Owner,d.Other))
                 throw new InvalidDataException("The byline dispute needs its own paid meeting.");
             var meeting=index.History[d.Meeting].Single();
+            if (d.Column!=null && (snapshot.FormatVersion<RivalColumnVersion ||
+                RivalColumn.Read(world,d.Owner,d.Other,meeting.Date)!=d.Column))
+                throw new InvalidDataException("The clubs need a dated result and an actual visit before their meeting.");
             var prior=world.ProgrammeBetween(d.Owner,d.Other);
             DebateEntry? before=null;
             foreach (var e in d.Entries)
             {
                 if (e==null || !Enum.IsDefined(e.Reply) || e.Record.Value==Guid.Empty || !papers.Remove(e.Record) ||
                     e.On>world.CurrentDate || e.On<meeting.Date || e.People==null ||
-                    e.People.Distinct().Count()!=e.People.Count || e.People.Any(p=>!StandDebate.Reporter(world,p)) ||
+                    e.People.Distinct().Count()!=e.People.Count || e.People.Any(p=>
+                        !StandDebate.Reporter(world,p,world.Organizations[d.Owner].ClubId) &&
+                        !StandDebate.Reporter(world,p,world.Organizations[d.Other].ClubId)) ||
                     index.History[e.Record].Count()!=1)
                     throw new InvalidDataException("Missing or repeated debate entry.");
                 var record=index.History[e.Record].Single();
@@ -49,6 +54,8 @@ public sealed partial class JsonCampaignStore
                 throw new InvalidDataException("The question is overdue without a result.");
             world.StandDebates.Add(d);
         }
+        if (snapshot.FormatVersion==RivalColumnVersion && world.StandDebates.All(d=>d.Column==null))
+            throw new InvalidDataException("Missing the match connected to a club debate.");
         if (drive && snapshot.FormatVersion<JointDriveVersion || !drive && snapshot.FormatVersion==JointDriveVersion)
             throw new InvalidDataException("A joint depot shift needs its booking and named volunteers.");
         if (papers.Count!=0) throw new InvalidDataException("An orphaned programme reply was found.");
@@ -61,6 +68,16 @@ public sealed partial class JsonCampaignStore
         bool plain=entry.Match==null && entry.Cup==null;
         bool closed=entry.Due==null;
         int? days=entry.Due?.DayNumber-entry.On.DayNumber;
+        if (debate.Column!=null && (prior==null || prior.Waiting()) && people.Count is 2 or 4)
+        {
+            // Alternating crews are not interchangeable. The first half
+            // sign for the host, the second for the other club.
+            for (int i=0;i<people.Count;i++)
+            {
+                var club=w.Organizations[i<people.Count/2 ? debate.Owner : debate.Other].ClubId;
+                if (!StandDebate.Reporter(w,people[i],club) || w.Characters[people[i]].Age(entry.On)<18) return false;
+            }
+        }
         if (prior==null) return entry.Reply==StandReply.Invite && people.Count==2 && plain &&
             entry.On.DayNumber-meeting.DayNumber<14 && days==7;
         if (prior.Due is not { } end || entry.On<prior.On || entry.On>end) return false;
@@ -98,10 +115,12 @@ public sealed partial class JsonCampaignStore
                 return plain && days==7 && people.Count==2 &&
                     people.All(p=>w.Characters[p].Skills.Contains(CharacterSkill.CommunityWork));
             case StandReply.Accept:
+                if (debate.Column is { } column)
+                    return days==3 && people.Count==2 && entry.Cup==null && entry.Match==column.Fixture;
                 return days is >=1 and <=35 && people.Count==2 && entry.Cup==null &&
                     w.Fixtures.Any(f=>f.Id==entry.Match && f.Date==entry.Due && f.HomeClubId==DepotPlacement.Club);
             case StandReply.Drive:
-                return days is >=3 and <=30 && entry.Match==null && people.Count==4 &&
+                return debate.Column==null && days is >=3 and <=30 && entry.Match==null && people.Count==4 &&
                     w.Characters[people[0]].Skills.Contains(CharacterSkill.CommunityWork) &&
                     w.Characters[people[2]].Skills.Contains(CharacterSkill.CommunityWork) &&
                     entry.Cup is { } drive && used.Add(drive) &&

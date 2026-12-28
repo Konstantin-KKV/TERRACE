@@ -20,6 +20,7 @@ public sealed record DebateEntry(StandReply Reply, DateOnly On, EventId Record,
     public string Caption() => FormattableString.Invariant($"{(RecordKind()==Depot ? "Joint depot shift" : "Supporters' programme")} · {Reply} · {On:yyyy-MM-dd} · {People.Count}");
     public Guid[] References(StandDebate debate,EventId previous) =>
         [debate.Owner.Value,debate.Other.Value,debate.Meeting.Value,previous.Value,
+         ..debate.Column?.References() ?? Array.Empty<Guid>(),
          ..Match is { } match ? new[]{match.Value} : [], ..Cup is { } cup ? new[]{cup.Value} : [],
          ..People.Select(p=>p.Value)];
 
@@ -37,9 +38,59 @@ public sealed record DebateEntry(StandReply Reply, DateOnly On, EventId Record,
     };
 }
 
+/// <summary>Two fictional clubs dispute which recollection to print. The
+/// meeting concerns the recorded match only. No off-field incident is inferred.</summary>
+public sealed record RivalColumn(FixtureId Fixture, EventId Result, EventId Visit, EventId? Exchange)
+{
+    public static bool Pair(WorldState w, OrganizationId owner, OrganizationId other) =>
+        w.Organizations.TryGetValue(owner, out var a) && w.Organizations.TryGetValue(other, out var b) &&
+        a.ClubId != b.ClubId && a.Provenance == DataProvenance.Fictional && b.Provenance == DataProvenance.Fictional &&
+        w.Clubs[a.ClubId].Provenance == DataProvenance.Fictional && w.Clubs[b.ClubId].Provenance == DataProvenance.Fictional &&
+        !NationsCup.IsSelect(a.ClubId) && !NationsCup.IsSelect(b.ClubId);
+
+    public static RivalColumn? Read(WorldState w, OrganizationId owner, OrganizationId other, DateOnly meeting)
+    {
+        if (!Pair(w, owner, other)) return null;
+        var a = w.Organizations[owner].ClubId;
+        var b = w.Organizations[other].ClubId;
+        foreach (var game in w.Fixtures.Where(f => f.Result != null && meeting.DayNumber - f.Date.DayNumber is >= 1 and <= 28 &&
+                     (f.HomeClubId == a && f.AwayClubId == b || f.HomeClubId == b && f.AwayClubId == a))
+                     .OrderByDescending(f => f.Date).ThenBy(f => f.Id.Value))
+        {
+            EventId? exchange = null;
+            if (game.Kind == FootballFixtureKind.InternationalClubFriendly)
+            {
+                if (w.InternationalPrograms.Find(p => p.FixtureId == game.Id && p.OrganizerId == owner && p.PartnerId == other)
+                    is not { Outcome: { Participants.Count: >0 } trip }) continue;
+                exchange = trip.HistoryId;
+            }
+            else
+            {
+                var score = game.Result!.Value;
+                if (game.Kind != FootballFixtureKind.Club || Math.Abs(score.HomeGoals - score.AwayGoals) > 1 ||
+                    w.HomeGroundOn(w.Clubs[a],game.Date) is not { } x || w.HomeGroundOn(w.Clubs[b],game.Date) is not { } y ||
+                    w.Venues[x].CityId != w.Venues[y].CityId) continue;
+            }
+            var visit = w.MatchdayPlans.Find(p => p.FixtureId == game.Id && p.OrganizationId == owner &&
+                p.Cancellation == null && p.Outcome is { Attendees.Count: >0 })?.Outcome;
+            if (visit == null) continue;
+            var result = w.History.Find(h => h.Type == "FixtureResult" && h.RestrictedTo == null && h.Date == game.Date &&
+                h.RelatedEntityIds.SequenceEqual([game.Id.Value, game.HomeClubId.Value, game.AwayClubId.Value]));
+            if (result != null) return new(game.Id, result.Id, visit.HistoryId, exchange);
+        }
+        return null;
+    }
+
+    public Guid[] References() => [Fixture.Value, Result.Value, Visit.Value,
+        ..Exchange is { } deal ? new[]{deal.Value} : Array.Empty<Guid>()];
+}
+
 public sealed record StandDebate(OrganizationId Owner, OrganizationId Other, EventId Meeting,
     IReadOnlyList<DebateEntry> Entries)
 {
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public RivalColumn? Column { get; init; }
+
     public DebateEntry Latest() => Entries[^1];
     public static bool Pair(WorldState w,OrganizationId owner,OrganizationId other) =>
         owner!=other && w.Organizations.TryGetValue(owner,out var home) &&
@@ -61,8 +112,8 @@ public sealed record StandDebate(OrganizationId Owner, OrganizationId Other, Eve
         _ => throw new ArgumentOutOfRangeException(nameof(booking))
     };
 
-    public static bool Reporter(WorldState w,CharacterId id) => w.Characters.TryGetValue(id,out var c) &&
-        c.ClubAffinity==DepotPlacement.Club && c.Provenance is DataProvenance.Fictional or DataProvenance.Simulated;
+    public static bool Reporter(WorldState w,CharacterId id,ClubId? club=null) => w.Characters.TryGetValue(id,out var c) &&
+        c.ClubAffinity==(club ?? DepotPlacement.Club) && c.Provenance is DataProvenance.Fictional or DataProvenance.Simulated;
 
     public (StandReply Reply,CharacterId[] Witnesses) Reports(WorldState w,FixtureId game)
     {
@@ -73,7 +124,7 @@ public sealed record StandDebate(OrganizationId Owner, OrganizationId Other, Eve
             var plan=w.MatchdayPlans.FirstOrDefault(p=>p.OrganizationId==side && p.FixtureId==game &&
                 p.Cancellation==null && p.Outcome!=null);
             if (plan?.Outcome is not { } actual) continue;
-            var present=actual.Attendees.Where(id=>Reporter(w,id)).Except(ids).ToArray();
+            var present=actual.Attendees.Where(id=>Reporter(w,id,w.Organizations[side].ClubId)).Except(ids).ToArray();
             if (present.Length>0) represented++;
             ids.AddRange(present);
         }

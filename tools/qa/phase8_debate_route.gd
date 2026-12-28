@@ -91,7 +91,8 @@ func run() -> void:
     if route=="Drive":
         var food:Dictionary=after.CommunityEvents.filter(func(e):return e.Id==last.Cup.Value)[0]
         var debts:Array=invited.RelationshipFacts.filter(func(f):return f.Amount==150 and f.DefaultedOn!=null and f.ResolvedOn==null)
-        if not check(debts.size()==1 and after.RelationshipFacts.has(debts[0]) and
+        var remaining:Array=after.RelationshipFacts.filter(func(f):return f.Amount==150 and f.DefaultedOn!=null and f.ResolvedOn==null)
+        if not check(debts.size()==(1 if overdue else 0) and remaining==debts and
             food.Outcome.Impact==20 and entry.People.size()==4 and food.Outcome.Participants==entry.People.map(func(c):return c.Value) and
             after.Transactions.filter(func(t):return t.Id==food.TransactionId).size()==1,
             "Drive altered debt or lost the paid attendance record"):return

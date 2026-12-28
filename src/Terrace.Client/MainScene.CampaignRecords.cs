@@ -1558,7 +1558,7 @@ public partial class MainScene
         {
             foreach (var debate in _world.StandDebates)
                 if (debate.Entries.FirstOrDefault(e=>e.Record==entry.Id) is { } reply)
-                    return DebateNote(reply)+"\n"+OrganizationName(debate.Owner)+"  /  "+OrganizationName(debate.Other);
+                    return DebateNote(reply,debate.Column)+"\n"+OrganizationName(debate.Owner)+"  /  "+OrganizationName(debate.Other);
         }
         if (entry.Type=="FundraiserHeld")
         {
