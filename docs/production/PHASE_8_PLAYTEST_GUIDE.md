@@ -1716,3 +1716,7 @@ Start a Moscow career as Aida. In My town open the 2026 visiting supporters on 1
 ### Northport and the national side
 
 Choose Norhaven · the national side. Arrange a club exchange with Northport and try sending two visitors or leaving the tickets unpaid. Look up Harbour District on 1 August and compare the two authorities. After the first season, check the clearance date. Arrange a national friendly the day before, choose a side privately and return to the organization. On the displayed date file the cup entry for 35. After reloading, compare the private note and public draw.
+
+### Recovery after a bad geographic link
+
+Use an isolated test directory with a valid October slot and an August autosave. Replace the test input with the malformed copy while the game stays open. Check the warning after Load, advance two weeks and open the earlier copy from the menu. Check the date before explicitly confirming replacement in the test slot.

@@ -1315,3 +1315,5 @@ V483 · 614. The prior season determines the Berlin branch’s next fare, travel
 V484 · 641. Configured five notices and verified private registration, booking, scheduling and settlement independently from the fictional league.
 
 V485 · P8-621, 626, 628 and 630 use the same Northport IDs through handover, recognition, membership and entry. See [Northport and the national side](../qa/PHASE_8_NORHAVEN_REGISTER.md).
+
+V486 · P8-629 now verifies loaded geography, regional ownership of symbols and diagnostics on damaged references. See [Geography and recovery](../qa/PHASE_8_PLACE_REFERENCES.md).

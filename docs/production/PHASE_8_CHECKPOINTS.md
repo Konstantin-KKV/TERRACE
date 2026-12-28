@@ -578,3 +578,4 @@ This history records exact implementation revisions in subsequent evidence commi
 | af299dac | [Berlin fare](../qa/PHASE_8_READING_FARE.md) | 433 + 71, seven bilingual native scenarios |
 | 36e47131 | [Guest journeys](../qa/PHASE_8_GUEST_EDITION.md) | 433 + 261, 12 final native RU and EN |
 | 718c3550 | [Northport and the national side](../qa/PHASE_8_NORHAVEN_REGISTER.md) | 433 + 85, 14 native RU and EN |
+| cb222ae4 | [Geography and recovery](../qa/PHASE_8_PLACE_REFERENCES.md) | 433 + 112 after 375 broader checks, 6 native repairs |
