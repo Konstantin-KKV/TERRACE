@@ -1621,3 +1621,7 @@ V422 · 663 implemented (646 scoped passes, 17 to recheck), 126 partial and one 
 ## Through 2352c716
 
 700 implemented (683 scoped passes and 17 to recheck), 89 partial and one blocked. V451 covers a one-trip absence and succession. Continue with public response and comparable choices.
+
+## Through f7699f4b
+
+701 implemented (684 scoped passes and 17 to recheck), 88 partial and one blocked. Next compare choices at a fixed budget and calendar.

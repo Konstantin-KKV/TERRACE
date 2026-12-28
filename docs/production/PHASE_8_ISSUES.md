@@ -438,3 +438,4 @@ One fictional pilot has a fully signed cultural and civic print comparison. Othe
 - V449 · Private disputes and editorial votes are restricted to their parties. Do not infer a public incident from a refusal.
 - V450 · The optional schedule is specific to the temporary community desk and a recent handover. Existing employment and volunteer routes remain available.
 - V451 validates one fictional trip. Independent verification, public audience response and balance are separate from that result.
+- V452 uses the first posted result between the two paid meetings. The horizon is 90 days and no private fact becomes public.

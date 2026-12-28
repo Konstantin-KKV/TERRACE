@@ -544,3 +544,4 @@ This history records exact implementation revisions in subsequent evidence commi
 | 4b496db1 | [Editorial consent](../qa/PHASE_8_EDITORIAL_CONSENT.md) | 430 simulation, 54 focused persistence, ten final native cases |
 | 777f7010 | [Workshop handover](../qa/PHASE_8_WORKSHOP_ROTA.md) | 430 simulation, 24 focused persistence, six native cases |
 | 2352c716 | [One group trip](../qa/PHASE_8_GROUP_PAUSE.md) | 430 + 80 tests, 4 menu and 12 final dossier runs |
+| f7699f4b | [Returning audience](../qa/PHASE_8_RETURNING_AUDIENCE.md) | 430 + 93 tests, eight bilingual native routes |

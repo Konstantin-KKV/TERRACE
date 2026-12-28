@@ -1247,3 +1247,5 @@ V449 · 151 separates editorial consent from the group mandate, public positions
 V450 · 165 connects cover to an earned work pattern, the individual clock, actual travel and weekly settlement.
 
 V451 · P8-155 and 159. The new optional opening ties a voluntary absence to the original journey and recovery to actual work, deadline and current office.
+
+V452 · P8-156. Public outcomes can change a returning audience's assessment and a later event in the same discipline can restore part of it.

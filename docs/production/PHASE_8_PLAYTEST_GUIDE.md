@@ -1580,3 +1580,7 @@ Start with the overlapping cup and banner. Cover the workshop on July 8, volunte
 ### After the interruption
 
 Start Stand stories → After the interruption. Open the Railway Terrace Group dossier. Choose separate letters and then hold a local story evening with Mikhail, or complete the joint cup. File by July 17 under the sitting chair. Check the original booking on July 24. Compare against keeping the pause and cancelling the train.
+
+### Returning visitors
+
+Meet Railway Terrace Group again after July 15. Compare a local reading, an open reading with too few volunteers, a short reading followed by a full one and no event. Check the stated assessment before paying. Reload and verify the repeat cooldown.
