@@ -44,6 +44,9 @@ public partial class MainScene
             var kind=last.Result!=null ? ArchiveVisit.Report : last.Answer!=null ? ArchiveVisit.Decision : ArchiveVisit.Invite;
             RoomLink(box,ReadingVisitLine(last,kind),()=>OpenArchiveRecord(last.Paper(night,kind).Id))
                 .Name=last.Result==null?"visit-status":"visit-result";
+            if (last.EarlierVisit is { } source)
+                RoomLink(box,T("Earlier visit · both groups","Прошлая встреча двух групп"),
+                    ()=>OpenArchiveRecord(source)).Name="visit-first-source";
             if(last.Result==null && last.Answer==null)
             {
                 var until=last.Day.AddDays(-ArchiveVisit.Deadline);
@@ -82,6 +85,20 @@ public partial class MainScene
                     RoomLink(row,T("Stay in Berlin","Остаться в Берлине"),()=>Answer(false)).Name="visit-decline";
                 }
             }
+        }
+        if (owner && _simulator.InviteReturningReaders() is { } early)
+        {
+            var reply = MatchDate(early.On.AddDays(-ArchiveVisit.Deadline));
+            var earlier = MatchDate(last.Day);
+            OverviewLabel(box, T($"After the visit on {earlier}, both groups can arrange an earlier date. Berlin has until {reply} to pay {price} for two.",
+                $"После встречи {earlier} группы могут договориться на более раннюю дату. Берлину нужно до {reply} оплатить два места за {price}."),
+                17, Ink).Name="visit-earlier-terms";
+            var start=MatchDate(early.On);
+            var quick=RoomLink(box,T($"Invite for {start} · {Money(early.Cost)}",
+                $"Позвать на {start} · {Money(early.Cost)}"),
+                ()=>run(()=>ReadingVisitLine(_simulator.BookReadingVisit(early),ArchiveVisit.Invite)));
+            quick.Name="visit-earlier";
+            quick.Disabled=group.Cash<early.Cost;
         }
         if(offer==null) return;
         OverviewLabel(box,T("A local evening will go ahead even if the readers decline. Berlin pays for its own travel.",

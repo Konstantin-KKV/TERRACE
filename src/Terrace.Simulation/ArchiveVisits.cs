@@ -2,7 +2,10 @@ using Terrace.Core;
 
 namespace Terrace.Simulation;
 
-public sealed record ReadingInvitation(OrganizationId Room,DateOnly Today,DateOnly On,decimal Cost,EventId Reply);
+public sealed record ReadingInvitation(OrganizationId Room,DateOnly Today,DateOnly On,decimal Cost,EventId Reply)
+{
+    public EventId? EarlierVisit {get;init;}
+}
 public enum VisitBlock { None, Closed, NoTime, Away, Cash }
 
 public sealed partial class CampaignSimulator
@@ -29,14 +32,36 @@ public sealed partial class CampaignSimulator
         return true;
     }
 
-    public ReadingInvitation? InviteReaders()
+    public ReadingInvitation? InviteReaders() => InvitationWindow(null);
+
+    // Prior work opens an earlier window. The full notice period and the decision
+    // whether to pay for the journey remain available to the two separate desks.
+    public ReadingInvitation? InviteReturningReaders()
+    {
+        if (_world.ArchiveVisits.LastOrDefault() is not { Result:VisitOutcome.Shared } last ||
+            !ArchiveVisit.CanRecall(last,last.Room,_world.CurrentDate)) return null;
+        var host = ArchiveVisit.Host;
+        var room = last.Room;
+        bool GoodStanding(OrganizationId a,OrganizationId b) =>
+            _world.OrganizationRelationships.Any(r => r.From == a && r.To == b && r.Trust > 0 && r.Reliability > 0);
+        if (!GoodStanding(host,room) || !GoodStanding(room,host) ||
+            ArchiveVisit.Visitors.Any(id =>
+                TieOf(id,ArchiveLetter.Editor) is not { Known:true, Trust:>0 } ||
+                TieOf(ArchiveLetter.Editor,id) is not { Known:true, Trust:>0 })) return null;
+        var night = _world.CommunityEvents.Single(e => e.Id == last.Night);
+        return InvitationWindow(last.Paper(night,ArchiveVisit.Report).Id);
+    }
+
+    private ReadingInvitation? InvitationWindow(EventId? earlier)
     {
         var host=ArchiveVisit.Host;
         if(!IsPlayerControlled(host) || _world.ArchiveLetters is not [_,_,{Edition:LetterEdition.Reply} reply] ||
             _world.OverseasRoom() is not {IsAffiliated:true} branch ||
             _world.ArchiveVisits.Any(v=>v.Result==null || v.Day.Year>=_world.CurrentDate.Year)) return null;
         var room=branch.BranchOrganizationId;
-        for(var i=ArchiveVisit.Notice;i<=CommunityEventCatalog.MaximumPlanningDays &&
+        var first = earlier == null ? ArchiveVisit.Notice : ArchiveVisit.ShortNotice;
+        var limit = earlier == null ? CommunityEventCatalog.MaximumPlanningDays : ArchiveVisit.Notice-1;
+        for(var i=first;i<=limit &&
             _world.CurrentDate.DayNumber<DateOnly.MaxValue.DayNumber-i;i++)
         {
             var day=_world.CurrentDate.AddDays(i);
@@ -44,16 +69,18 @@ public sealed partial class CampaignSimulator
                 !FreeToVisit(room,day)) continue;
             var quote=PreviewCommunityEvent(host,CommunityEventKind.Culture,CommunityEventScale.Local,day);
             return new(room,_world.CurrentDate,day,quote.Cost,
-                reply.Paper(_world.CommunityEvents.Single(e=>e.Id==reply.Source)).Id);
+                reply.Paper(_world.CommunityEvents.Single(e=>e.Id==reply.Source)).Id) { EarlierVisit=earlier };
         }
         return null;
     }
 
     public ArchiveVisit BookReadingVisit(ReadingInvitation quote)
     {
-        if(quote==null || InviteReaders()!=quote) throw new InvalidOperationException("Recheck the invitation.");
+        if (quote==null || (quote.EarlierVisit==null ? InviteReaders() : InviteReturningReaders())!=quote)
+            throw new InvalidOperationException("Recheck the invitation.");
         var night=ScheduleCommunityEvent(ArchiveVisit.Host,CommunityEventKind.Culture,CommunityEventScale.Local,quote.On,null);
-        var visit=new ArchiveVisit(quote.Room,night.Id,quote.Today,quote.On,quote.Reply);
+        var visit=new ArchiveVisit(quote.Room,night.Id,quote.Today,quote.On,quote.Reply)
+            { EarlierVisit=quote.EarlierVisit };
         _world.ArchiveVisits.Add(visit);
         _world.History.Add(visit.Paper(night,ArchiveVisit.Invite));
         return visit;
@@ -96,6 +123,10 @@ public sealed partial class CampaignSimulator
         _world.ArchiveVisits[^1]=finished;
         _world.History.Add(paper);
         if(result!=VisitOutcome.Shared) return;
+        var host = GetOrganization(ArchiveVisit.Host);
+        var guests = GetOrganization(visit.Room);
+        ShiftOrganizationRelationship(host,guests,3,1,3,paper.Id);
+        ShiftOrganizationRelationship(guests,host,3,2,2,paper.Id);
         foreach(var reader in ArchiveVisit.Visitors)
         {
             ShiftPersonalTie(reader,ArchiveLetter.Editor,4,2,true);

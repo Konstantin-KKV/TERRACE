@@ -10,7 +10,13 @@ public sealed record ArchiveVisit(OrganizationId Room,CommunityEventId Night,Dat
     public const string Account="Archive delegation", Invite="ReadingRoomInvitation", Decision="ReadingRoomAnswer",
         Report="ReadingRoomVisit";
     public const decimal TravelCost=60m;
-    public const int Notice=10, Deadline=3;
+    public const int Notice=10, Deadline=3, ShortNotice=7, ReturnWindow=548;
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public EventId? EarlierVisit {get;init;}
+
+    public static bool CanRecall(ArchiveVisit? earlier,OrganizationId room,DateOnly today) =>
+        earlier is {Result:VisitOutcome.Shared} && earlier.Room==room && earlier.Day.Year<today.Year &&
+        today.DayNumber-earlier.Day.DayNumber is >=1 and <=ReturnWindow;
     public static OrganizationId Host=>ArchiveLetter.Home.Group;
     public static IReadOnlyList<CharacterId> Visitors=>[ArchiveLetter.Curator,ArchiveLetter.Printer];
     public ArchiveFare? Answer {get;init;}
@@ -24,6 +30,7 @@ public sealed record ArchiveVisit(OrganizationId Room,CommunityEventId Night,Dat
     {
         var day=Invited;
         var ids=new List<Guid>{Host.Value,Room.Value,Night.Value,Reply.Value,meeting.SchedulingHistoryId.Value};
+        if (EarlierVisit is { } source) ids.Add(source.Value);
         var text="Invitation to the programme exchange";
         if(kind==Decision)
         {

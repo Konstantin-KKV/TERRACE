@@ -10,7 +10,7 @@ public sealed partial class JsonCampaignStore
         var payments=world.Transactions.Where(t=>t.Category==ArchiveVisit.Account).ToList();
         if(snapshot.ArchiveVisits is not {} visits)
         {
-            if(papers.Count!=0 || payments.Count!=0 || snapshot.FormatVersion==ArchiveVisitVersion)
+            if(papers.Count!=0 || payments.Count!=0 || snapshot.FormatVersion is ArchiveVisitVersion or ReturnExchangeVersion)
                 throw new InvalidDataException("A reading visit is missing.");
             return;
         }
@@ -19,12 +19,19 @@ public sealed partial class JsonCampaignStore
            world.OverseasRoom() is not {} branch)
             throw new InvalidDataException("An exchange needs a reply from Berlin.");
         var copy=reply.Paper(world.CommunityEvents.Single(e=>e.Id==reply.Source));
+        if (snapshot.FormatVersion==ReturnExchangeVersion && !visits.Any(v=>v?.EarlierVisit!=null))
+            throw new InvalidDataException("A short-notice invitation has lost its source.");
         var last=0;
+        EventId? lastShared=null;
         foreach(var v in visits)
         {
             if(v==null || v.Room!=branch.BranchOrganizationId || v.Reply!=copy.Id ||
                v.Invited<reply.On || v.Invited>world.CurrentDate || v.Invited.Year<=last ||
-               v.Day.DayNumber-v.Invited.DayNumber is <ArchiveVisit.Notice or >30 || v.Day==DateOnly.MaxValue ||
+               (v.EarlierVisit==null ? v.Day.DayNumber-v.Invited.DayNumber is <ArchiveVisit.Notice or >30 :
+                   snapshot.FormatVersion<ReturnExchangeVersion || v.EarlierVisit!=lastShared ||
+                   !ArchiveVisit.CanRecall(world.ArchiveVisits.LastOrDefault(),v.Room,v.Invited) ||
+                   v.Day.DayNumber-v.Invited.DayNumber is <ArchiveVisit.ShortNotice or >=ArchiveVisit.Notice) ||
+               v.Day==DateOnly.MaxValue ||
                world.CommunityEvents.Where(e=>e.Id==v.Night).ToArray() is not
                    [{Kind:CommunityEventKind.Culture,Scale:CommunityEventScale.Local,FundId:null,Cost:35m} night] ||
                night.OrganizationId!=ArchiveVisit.Host || night.ScheduledOn!=v.Invited || night.EventDate!=v.Day ||
@@ -62,6 +69,7 @@ public sealed partial class JsonCampaignStore
                 if(!valid) throw new InvalidDataException("Invalid international gathering outcome.");
                 Require(ArchiveVisit.Report);
             }
+            lastShared = v.Result==VisitOutcome.Shared ? v.Paper(night,ArchiveVisit.Report).Id : null;
             world.ArchiveVisits.Add(v);
             last=v.Day.Year;
         }
