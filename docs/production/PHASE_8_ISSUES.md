@@ -355,3 +355,4 @@ One fictional pilot has a fully signed cultural and civic print comparison. Othe
 - Five first-contact slots per club do not cap archival growth. Seed 7's final 50 years had a slower repeat even though the cumulative CPU and allocations both dropped.
 - Regional sports are opt-in. The Belgrade pilot uses invented prices and traditions. Bind later packs to their own towns and freeze published fixtures for old tickets.
 - Only clubs with a shared hall profile can use this contact route. A future configuration change must preserve paid tickets and private receipts.
+- V369 · Personal letters expire after a season. A stranger never acquires an arbitrary new club. The recipient path needs an existing trusted relationship.

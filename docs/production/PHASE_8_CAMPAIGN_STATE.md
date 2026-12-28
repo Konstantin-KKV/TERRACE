@@ -1289,3 +1289,7 @@ The registers have 169 implemented (104 scoped passes and 65 to recheck), 558 pa
 ## Through cf1a88ec
 
 593 implemented (573 scoped passes and 20 to recheck), 196 partial and one blocked. Next inspect secondary affiliation strength and voluntary interest outside the main player.
+
+## Through 0391609b
+
+594 implemented (574 scoped passes and 20 to recheck), 195 partial and one blocked. Next track physical sectors at the old ground and its successor.

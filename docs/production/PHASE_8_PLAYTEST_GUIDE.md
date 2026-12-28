@@ -1248,3 +1248,7 @@ Play Milica at Šest Lukova or Ivan at Crveni Tramvaj. Compare the 8 and 15 July
 ### A meeting outside the football circle
 
 Use both Tri mola tickets at seed 99. In the first ticket book choose a supporter from the other club. Spend two hours exchanging programmes. After the second date take the joint shift. Reload and verify the diary, clubs, time and the missing duplicate offer.
+
+### Following at a distance
+
+After a secondary away trip, keep the comparison appointment. The following day send notes from the passport. Pause the secondary club and save. Reload, advance to its next match against a third side and read the private reply. Trace the letter and meeting. Compare with waiting longer than 14 days to send.
