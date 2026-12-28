@@ -265,7 +265,8 @@ public sealed partial class JsonCampaignStore
     internal const int FamilyReadingVersion = 234;
     internal const int DeskVersion = 235;
     internal const int ClubLetterVersion = 236;
-    public const int CurrentFormatVersion = ClubLetterVersion;
+    internal const int CrossingVersion = 237;
+    public const int CurrentFormatVersion = CrossingVersion;
 
     private static bool UsesTypefaces(WorldState world) => world.StandDesigns.Any(d =>
         d.Revisions.Any(r => r.Layers.Any(l => l.Typeface != StandTypeface.Campaign)));
@@ -282,6 +283,7 @@ public sealed partial class JsonCampaignStore
     // old saves use the lowest compatible schema until new evidence is recorded.
     private static int RequiredFormat(WorldState world)
     {
+        if (world.Career?.Trips.Exists(t=>t.Crossing!=null)==true) return CrossingVersion;
         if (world.Career?.ClubLetters!=null) return ClubLetterVersion;
         if (world.ReadingDesk!=null) return DeskVersion;
         if (world.Career?.Descriptions?.Any(c=>c.Family!=null)==true) return FamilyReadingVersion;
@@ -1103,6 +1105,7 @@ public sealed partial class JsonCampaignStore
         ValidateSportingMemories(world,snapshot.FormatVersion);
         CheckRegionalTravel(snapshot.FormatVersion,world);
         ValidateHomeAppeals(world,snapshot.FormatVersion);
+        ValidateCrossings(world,snapshot.FormatVersion);
         ValidateHomeBooks(world,snapshot.FormatVersion);
         ValidateBoycottReplies(world,snapshot.FormatVersion);
         ValidateWelcome(world,snapshot.FormatVersion);

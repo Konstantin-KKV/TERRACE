@@ -634,6 +634,12 @@ public partial class MainScene
                             "Заштопать можно со следующего дня за час дома, пока шарф не собран в дорогу."),17,Ink);
                 }
             }
+            if (entry.Trip is { Crossing:{} crossing } moved && (entry.Id==moved.BookedId || entry.Id==moved.OutcomeId))
+                OverviewLabel(note,CrossingTitle(crossing),18,Ink).Name="wharf-diary";
+            if (entry.Event?.Type==IntervalMeeting.Settlement && entry.Trip?.Interval is {End.Result:IntervalResult.Met} reunion &&
+                entry.Trip.Crossing?.OldNeighbours(_world,career.CharacterId,reunion.Peer)==true)
+                OverviewLabel(note,BiographyText("From North Bank to Wharf Park. Meeting again brought you closer.",
+                    "От North Bank до Wharf Park. Новая встреча укрепила доверие."),18,Ink).Name="wharf-reunion";
             if (entry.Event?.Type == IntervalMeeting.Settlement && entry.Trip?.Interval?.End is { } interval)
                 OverviewLabel(note,IntervalText(interval.Result),19,Burgundy).Name="interval-outcome";
             if (entry.Event?.Type is not (IntervalMeeting.Settlement or IntervalMeeting.Invitation) &&

@@ -83,7 +83,7 @@ public sealed partial class JsonCampaignStore
                 continue;
             }
             var purchase=offer.Prepaid ? offer.Book.Pass! : offer.Book.Membership;
-            if(trip.ClubCard!=offer.Receipt || trip.Travel!=PersonalTravel.HomeTicket || trip.Hours!=3 ||
+            if(trip.ClubCard!=offer.Receipt || trip.Travel!=PersonalTravel.HomeTicket || trip.Hours!=(trip.Crossing?.Hours() ?? 3) ||
                trip.OtherSide!=null || trip.Shift!=null || trip.BookedOn<purchase.On ||
                index.History[trip.BookedId] is not [{RestrictedTo.Count:0} ticket] ||
                !ticket.RelatedEntityIds.SequenceEqual(new[]{trip.Id.Value,c.CharacterId.Value,trip.FixtureId.Value,

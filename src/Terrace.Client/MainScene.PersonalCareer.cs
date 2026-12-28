@@ -1203,6 +1203,8 @@ public partial class MainScene
             OverviewLabel(row,registered,19,Ink).SizeFlagsHorizontal=SizeFlags.ExpandFill;
             AddStamp(row, (trip.ClubCard!=null && trip.Cost==0 ? BiographyText("Season ticket","Абонемент") :
                 CareerUi("trip-paid", Money(trip.Cost))) + "\n" + OverviewDate(trip.BookedOn));
+            if (trip.Crossing is {} crossing)
+                OverviewLabel(decision,CrossingTitle(crossing),18,Ink).Name="wharf-receipt";
             TicketReturnControl(decision, match.Id);
             BoycottReplyDesk(decision,match,trip);
             ScarfPacking(decision,match,trip);
@@ -1556,6 +1558,10 @@ public partial class MainScene
         _ => BiographyText("Meeting cancelled with your entry", "Встреча отменена вместе с посещением")
     };
 
+    private string CrossingTitle(WharfCrossing crossing)=>crossing.Payment==null ?
+        BiographyText("Wharf Park · on foot along the quay","Wharf Park · пешком по набережной") :
+        BiographyText("Wharf Park · shuttle","Wharf Park · автобус")+" · −"+Money(WharfCrossing.Fare);
+
     private void IntervalControls(VBoxContainer paper, Fixture f, PersonalTrip trip)
     {
         string T(string en,string ru) => BiographyText(en,ru);
@@ -1568,6 +1574,9 @@ public partial class MainScene
                 T("Half-time at the kiosk · health −2 if you meet", "У киоска в перерыве · при встрече здоровье −2") :
                 T("Different ends · meet only if back on the same side", "Разные трибуны · встретитесь только на одной стороне");
             OverviewLabel(paper,name+" · "+memo,18,same ? Ink : Burgundy).Name="interval-booked";
+            if (meeting.End==null && trip.Crossing?.OldNeighbours(_world,_world.Career.CharacterId,meeting.Peer)==true)
+                OverviewLabel(paper,T("You were both at the farewell. A meeting here can strengthen trust.",
+                    "Вы оба были на прощальном матче. Встреча здесь может укрепить доверие."),17,Ink).Name="wharf-neighbours";
             return;
         }
         var offers = _simulator.IntervalOffers(f.Id);
@@ -1752,7 +1761,13 @@ public partial class MainScene
         }
 
         var key = $"trip-{offer.Travel}";
-        var book = AddButton(text, prepaid ? BiographyText("Reserve · already paid","Занять место · оплачено") :
+        var shuttle=offer.Travel==PersonalTravel.HomeTicket ? _simulator.WharfShuttle(match.Id) : null;
+        if (shuttle!=null) OverviewLabel(text,BiographyText(
+            "Wharf Park · the walk along the quay adds an hour. The shuttle fare is separate and non-refundable.",
+            "Wharf Park · пешком по набережной на час дольше. Билет на автобус оплачивается отдельно, без возврата."),17,Ink).Name="wharf-terms";
+        var book = AddButton(text, shuttle!=null ?
+            (prepaid ? BiographyText("Walk · 4 h · season ticket","Пешком · 4 ч · по абонементу") :
+            BiographyText($"Walk · 4 h · {Money(offer.Cost)}",$"Пешком · 4 ч · {Money(offer.Cost)}")) : prepaid ? BiographyText("Reserve · already paid","Занять место · оплачено") :
             CareerUi("offer-book", Money(offer.Cost)), () => RunCareerAction(() =>
         {
             _personalFixture = match.Id;
@@ -1763,6 +1778,27 @@ public partial class MainScene
         book.SizeFlagsHorizontal = SizeFlags.ShrinkBegin;
         PrimaryStyle(book);
         SetAvailability(book, blocked);
+        if (shuttle!=null)
+        {
+            var total=shuttle.Cost+shuttle.LocalFare;
+            var fareText=Money(shuttle.LocalFare);
+            var label=prepaid ? BiographyText($"Shuttle · 3 h · fare {fareText}",$"На автобусе · 3 ч · проезд {fareText}") :
+                BiographyText($"With shuttle (+{fareText}) · {shuttle.Hours} h · total {Money(total)}",
+                $"С автобусом (+{fareText}) · {shuttle.Hours} ч · всего {Money(total)}");
+            var bus=AddButton(text,label,()=>RunCareerAction(()=>
+            {
+                _simulator.TakeWharfShuttle(shuttle);
+                _personalFixture=match.Id;
+                return BiographyText("Shuttle reserved.","Место в автобусе забронировано.");
+            },"wharf-receipt"));
+            bus.Name="wharf-bus";
+            bus.SizeFlagsHorizontal=SizeFlags.ShrinkBegin;
+            SetAvailability(bus,total>funds ? CareerUi("trade-funds-short", Money(funds), Money(total-funds)) :
+                CareerRestrictionText(shuttle.UnavailableReason));
+            if (total<=funds && budget!=null && budget.Remaining>=offer.Cost && budget.Remaining<total)
+                OverviewLabel(text,BiographyText("The bus leaves too little for the next household payment.",
+                    "После оплаты автобуса не хватит на ближайшие расходы по дому."),17,Burgundy);
+        }
         if (offer.Shift is { } swap)
         {
             book.Visible = false;
@@ -3001,6 +3037,7 @@ public partial class MainScene
             HomeBook.CardPayment=>BiographyText("Club supporter card","Клубная карта"),
             HomeBook.PassPayment=>BiographyText("Season ticket","Абонемент"),
             "Home ticket" => CareerUi("travel-HomeTicket"),
+            WharfCrossing.Service => BiographyText("Wharf Park shuttle","Автобус до Wharf Park"),
             "Away bus ticket" => CareerUi("travel-AwayBus"),
             "Away rail ticket" => CareerUi("travel-AwayRail"),
             "Away express ticket" => CareerUi("travel-AwayExpress"),

@@ -5,6 +5,7 @@ namespace Terrace.Simulation;
 public sealed record PersonalTripOffer(FixtureId FixtureId, PersonalTravel Travel, string Label, decimal Cost, int Hours, string? UnavailableReason)
 {
     public int? Kilometres { get; init; }
+    public decimal LocalFare { get; init; }
     public AwayShift? Shift { get; init; }
 }
 public sealed record WorkScheduleOffer(PersonalPayWeek NextPay, int WeekdayHours, DateOnly? ConflictDay, int Shortfall);
@@ -521,11 +522,27 @@ public sealed partial class CampaignSimulator
 
     public void BookPersonalTrip(FixtureId id, PersonalTravel travel) => BookPersonalTrip(id,travel,false);
 
-    private void BookPersonalTrip(FixtureId id,PersonalTravel travel,bool moveShift,ClubFollowing? other=null)
+    public PersonalTripOffer? WharfShuttle(FixtureId id)
+    {
+        var career=ActiveCareer();
+        var game=GetFixture(id);
+        if (!WharfCrossing.Applies(_world,game) || game.Result!=null || game.Date<=_world.CurrentDate ||
+            career.Trips.Any(t=>t.FixtureId==id) || _world.PrimaryClub(career.CharacterId)!=game.HomeClubId) return null;
+        return QuotePersonalTrip(career,game,PersonalTravel.HomeTicket,shuttle:true);
+    }
+
+    public void TakeWharfShuttle(PersonalTripOffer offer)
+    {
+        if (offer==null || WharfShuttle(offer.FixtureId)!=offer)
+            throw new InvalidOperationException("Recheck the new ground and fare.");
+        BookPersonalTrip(offer.FixtureId,PersonalTravel.HomeTicket,false,shuttle:true);
+    }
+
+    private void BookPersonalTrip(FixtureId id,PersonalTravel travel,bool moveShift,ClubFollowing? other=null,bool shuttle=false)
     {
         var career = ActiveCareer();
         var fixture = GetFixture(id);
-        var offer = QuotePersonalTrip(career, fixture, travel,other);
+        var offer = QuotePersonalTrip(career, fixture, travel,other,shuttle);
         if (moveShift && offer.Shift == null) throw new InvalidOperationException("The shift exchange is unavailable.");
         if (!moveShift && offer.UnavailableReason is { } reason) throw new InvalidOperationException(reason);
         var character = GetCharacter(career.CharacterId);
@@ -545,13 +562,17 @@ public sealed partial class CampaignSimulator
         EventId? issue=card?.Evidence(included).Id;
         if(issue is { } page) refs.Add(page.Value);
         var history = AddPersonalHistory("PersonalTripBooked",text,refs.ToArray());
+        WharfCrossing? crossing=null;
+        if(travel==PersonalTravel.HomeTicket && WharfCrossing.Applies(_world,fixture))
+            crossing=new(_world.OldEnd!.Notice,shuttle ? PersonalPayment(character.Id,-WharfCrossing.Fare,WharfCrossing.Service) : null);
         career.Trips.Add(new PersonalTrip(key, id, travel, _world.CurrentDate, offer.Cost, offer.Hours,
             _world.PersonalTravelSide(career,fixture,other?.Other ?? _world.PrimaryClub(character.Id))!.Value, payment, history.Id)
-            { Shift = offer.Shift, OtherSide = other?.Record, ClubCard = issue });
+            { Shift = offer.Shift, OtherSide = other?.Record, ClubCard = issue, Crossing=crossing });
+        if (crossing!=null) _world.History.Add(crossing.Evidence(character.Id,career.Trips[^1]));
         IssueGuestTicket(sector, payment, character.Id.Value, null, 1);
     }
 
-    private PersonalTripOffer QuotePersonalTrip(PersonalCareer career, Fixture fixture, PersonalTravel travel,ClubFollowing? other=null)
+    private PersonalTripOffer QuotePersonalTrip(PersonalCareer career, Fixture fixture, PersonalTravel travel,ClubFollowing? other=null,bool shuttle=false)
     {
         bool byRoad=CityJourneyRegistry.RegularBus(_world,other?.Other ?? _world.PrimaryClub(career.CharacterId),fixture);
         if(byRoad && travel==PersonalTravel.AwayRail || !byRoad && travel==PersonalTravel.AwayBus)
@@ -578,6 +599,7 @@ public sealed partial class CampaignSimulator
         if(travel==PersonalTravel.HomeTicket && career.CurrentCard(_world,fixture) is { } registered)
             amount=registered.Pass is { } pass && HomeBook.Covers(pass,_world,fixture) ? 0m : HomeBook.MemberPrice;
         bool home=travel==PersonalTravel.HomeTicket;
+        if(home && WharfCrossing.Applies(_world,fixture)) hours=shuttle ? WharfCrossing.Bus : WharfCrossing.Walk;
         if(home && amount>0) amount-=_world.HomeReduction(fixture.Id,_world.CurrentDate);
         var billTo=home && (career.CurrentCard(_world,fixture)!=null || _world.HomeReduction(fixture.Id,_world.CurrentDate)>0)
             ? fixture.HomeClubId : character.ClubAffinity;
@@ -610,8 +632,9 @@ public sealed partial class CampaignSimulator
                 shift = PreviewAwayShift(career,fixture,hours,MinimumTripHealth(travel));
         }
         else if (career.Health < MinimumTripHealth(travel)) reason = "You need to rest before taking this trip.";
-        else if (_world.PersonalBalance(character.Id) < cost) reason = $"Your personal funds do not cover the {cost:0.00} unit ticket.";
-        return new PersonalTripOffer(fixture.Id, travel, label, cost, hours, reason) { Kilometres = journey?.Kilometres, Shift = shift };
+        else if (_world.PersonalBalance(character.Id) < cost+(shuttle ? WharfCrossing.Fare : 0))
+            reason = $"Your personal funds do not cover the {cost+(shuttle ? WharfCrossing.Fare : 0):0.00} unit ticket.";
+        return new PersonalTripOffer(fixture.Id, travel, label, cost, hours, reason) { Kilometres = journey?.Kilometres, Shift = shift, LocalFare=shuttle ? WharfCrossing.Fare : 0 };
     }
 
     private bool PersonalAccess(PersonalCareer career, Fixture fixture)

@@ -76,6 +76,7 @@ public sealed partial class CampaignSimulator
         _world.History.Add(closed.Evidence(career.CharacterId,ticket,true));
         if (end.Result != IntervalResult.Met) return;
         career.Health -= IntervalMeeting.Effort;
-        ShiftPersonalTie(career.CharacterId,meeting.Peer,0,2,true);
+        bool returning=ticket.Crossing?.OldNeighbours(_world,career.CharacterId,meeting.Peer)==true;
+        ShiftPersonalTie(career.CharacterId,meeting.Peer,returning ? 2 : 0,2,true);
     }
 }
