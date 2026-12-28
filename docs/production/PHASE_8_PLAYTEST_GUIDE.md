@@ -1616,3 +1616,7 @@ Choose the old end in the ground petition. Compare its dated shows, forecast car
 ### V460 · Match art without a local kit
 
 Compare the same played fixture in Workshop → Projects with the private library enabled and disabled. Look for a labelled diagram on both sectors in the second run. Compare credits, holders and the exact issue before following the report.
+
+### V461 · Find the right print
+
+Search for Red Stars circle under stencils and accept the ink. Under Projects, compare Columns shown and r2 unused. An archive search for ordered stock should change only on delivery. Clear the query and verify the edition.

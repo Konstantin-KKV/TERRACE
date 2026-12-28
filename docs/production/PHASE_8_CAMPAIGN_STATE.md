@@ -1657,3 +1657,7 @@ V422 · 663 implemented (646 scoped passes, 17 to recheck), 126 partial and one 
 ## Through ab31dc20
 
 710 implemented (696 scoped passes and 14 to recheck), 79 partial and one blocked. Next inspect live editing, retrieval and character coverage. Keep the 24 distribution holds separate from internal testing.
+
+## Through d9d98230
+
+711 implemented (697 scoped passes and 14 to recheck), 78 partial and one blocked. Next inspect long and mixed-script lettering.

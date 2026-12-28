@@ -447,3 +447,4 @@ One fictional pilot has a fully signed cultural and civic print comparison. Othe
 - V458 · Commission reviews and payment records are private. The press credits the approved primary display. A later client cut is separate.
 - V459 · A transfer needs two prior dates with the same cut. A reprint remains available even when the forecast shows no returning hands.
 - V460 · P8-417 remains partial. Internal review does not grant commercial rights. The distribution check rejects 24 entries.
+- V461 · Library acceptance covers approved existing sheets and campaign editions. No grant to ship outside designs.

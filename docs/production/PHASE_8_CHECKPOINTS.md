@@ -553,3 +553,4 @@ This history records exact implementation revisions in subsequent evidence commi
 | 1636bdc8 | [Public artist credits](../qa/PHASE_8_DISPLAY_BYLINE.md) | 430 + 81, eight native runs |
 | 246dc1b4 | [Returning hands](../qa/PHASE_8_RETURNING_HANDS.md) | 430 + 50, four ground and four project routes |
 | ab31dc20 | [Approved visuals and diagram](../qa/PHASE_8_VENUE_REGISTER.md) | 430 simulation, 163 persistence, 3 sky, 17 Python, 12 native |
+| d9d98230 | [Workshop library](../qa/PHASE_8_WORKSHOP_LIBRARY.md) | 430 simulation, 198 selected and 10 native |
