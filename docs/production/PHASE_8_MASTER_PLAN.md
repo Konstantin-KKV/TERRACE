@@ -1257,3 +1257,5 @@ V454 · P8-182 and 183. Bind the original cue credits to verifiable mixer, perfo
 V455 · P8-181. Choice on a specific paid trip changes actual singing, character credit and the existing contextual sound mix.
 
 V456 · 184 and 188 bind voted club prints to attendance and persistent serials while preserving the original group register.
+
+V457 · 185 and 189 unify primary and auxiliary issue evidence, connect workshop editions to actual match or hall records and retain paid copy identities.

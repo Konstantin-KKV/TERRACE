@@ -1600,3 +1600,7 @@ Start the career of a member expected at the paid home rehearsal. Buy a personal
 ### Two marks on the same scarf rail
 
 Save two original drawings. Vote for a group mark. Return after attending a home game and open the club series. Try reusing the first drawing. Choose the other design, two contrasting dyes and a separate title. Approve, order three, save, reload and inspect both marks at headquarters. Change the club edition, then check the first delivery retains its original name and colours.
+
+### Read a previous showing
+
+Pay for a priority print and a rotated second cut. Save a newer revision before the game. After the final whistle, select the earlier edition in Projects and open Showings. Check original art against the deployed copy, the venue, the named hands and the unissued stock. Open the source report and verify the newer work has no such date.
