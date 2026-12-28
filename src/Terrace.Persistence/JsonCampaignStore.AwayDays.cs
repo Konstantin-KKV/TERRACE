@@ -6,6 +6,9 @@ public sealed partial class JsonCampaignStore
 {
     private static void ValidateAwayDays(CampaignSnapshot snapshot, WorldState world)
     {
+        var desk=world.Career?.AwayDays?.Any(d=>d?.Choice==AwayDayChoice.ScoreDesk)==true;
+        if(desk && snapshot.FormatVersion<ScoreDeskVersion || !desk && snapshot.FormatVersion==ScoreDeskVersion)
+            throw new InvalidDataException("A home score desk needs a decision.");
         var weeks = ValidateTicketShifts(world,snapshot.FormatVersion);
         var timed = world.Career?.AwayDays?.Any(day => day?.Journey != null) == true;
         if (timed && snapshot.FormatVersion < CityReservationFormatVersion ||
@@ -37,6 +40,8 @@ public sealed partial class JsonCampaignStore
                     && !order.TryAdd(h.Id, i))
                     throw new InvalidDataException("A local decision or ticket return has a repeated identifier.");
             }
+        var results=desk ? world.History.Where(h=>h.Type=="FixtureResult" && h.RelatedEntityIds.Count==3)
+            .ToLookup(h=>h.RelatedEntityIds.First()) : null;
         var plans = world.MatchdayPlans.ToLookup(p => p.FixtureId);
         var last = career.StartedOn;
         void Require(EventId id, DateOnly on, string type, List<Guid> refs)
@@ -104,7 +109,18 @@ public sealed partial class JsonCampaignStore
             if (stamps[day.Fixture].Count() != (went ? 1 : 0) || went && stamps[day.Fixture].Single().OrganizationId != day.Group
                 || !Enum.IsDefined(result) || result == AwayDayResult.HealthConflict && day.Choice == AwayDayChoice.AtHome)
                 throw new InvalidDataException("Personal result contradicts attendance or eligibility.");
-            if (result is AwayDayResult.Worked)
+            if (result==AwayDayResult.FiledScore)
+            {
+                if(day.Choice!=AwayDayChoice.ScoreDesk || results==null ||
+                    results[day.Fixture.Value].ToArray() is not [var report] ||
+                    report.Date!=day.Day || !report.RelatedEntityIds.SequenceEqual(
+                        new[]{day.Fixture.Value,match.HomeClubId.Value,match.AwayClubId.Value}))
+                    throw new InvalidDataException("A home score desk lost its fixture result.");
+                refs.Add(report.Id.Value);
+            }
+            else if(day.Choice==AwayDayChoice.ScoreDesk && result!=AwayDayResult.TimeConflict)
+                throw new InvalidDataException("An editor at home cannot travel or collect shift pay.");
+            else if (result is AwayDayResult.Worked)
             {
                 if (day.Choice != AwayDayChoice.StationShift || day.Wage is not { } wage || wage == Guid.Empty || !paid.Add(wage)
                     || index.Transactions[wage] is not [{ Category: "Personal: " + PersonalAwayDay.WageCategory } transfer]

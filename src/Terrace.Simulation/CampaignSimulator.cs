@@ -317,7 +317,7 @@ public sealed partial class CampaignSimulator
                 ResolveWelcome(resolved);
                 ResolveInterval(resolved);
                 ResolveScarf(resolved);
-                ResolvePersonalAwayDay(resolved);
+                ResolvePersonalAwayDay(resolved,history.Id);
                 ResolveChoreographies(resolved, history);
                 // Draws identifiers only when a banner was booked for this fixture.
                 ResolveBannerBookings(resolved, history);

@@ -43,6 +43,11 @@ public sealed partial record PersonalCareer
 
     public IEnumerable<InterestExample> InterestExamples()
     {
+        // A private desk cutting is evidence of editing, never of travelling,
+        // journalism on the ground, publication or access to a press box.
+        foreach (var day in AwayDays ?? [])
+            if (day is { Choice:AwayDayChoice.ScoreDesk, Result:AwayDayResult.FiledScore, Outcome:{} record })
+                yield return new(CareerAim.Press,day.Day,record,day.Fixture.Value);
         foreach (var image in Press?.Film ?? [])
             yield return new(CareerAim.Photography,image.Developed,image.Id,image.Fixture.Value);
         foreach (var work in PracticeSamples())

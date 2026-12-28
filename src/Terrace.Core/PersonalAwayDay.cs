@@ -1,7 +1,7 @@
 namespace Terrace.Core;
 
-public enum AwayDayChoice { WithGroup, StationShift, AtHome }
-public enum AwayDayResult { Travelled, NoTransport, NoPlace, TimeConflict, HealthConflict, Worked, FamilyTime, NoAccess }
+public enum AwayDayChoice { WithGroup, StationShift, AtHome, ScoreDesk }
+public enum AwayDayResult { Travelled, NoTransport, NoPlace, TimeConflict, HealthConflict, Worked, FamilyTime, NoAccess, FiledScore }
 
 // Version one reserves the entire return journey. Split longer travel around the fixture
 // using the common group timetable, before checking each participant's actual shift and home life.
@@ -59,6 +59,7 @@ public sealed record PersonalAwayDay(FixtureId Fixture, DateOnly Day, AwayDayCho
         AwayDayChoice.WithGroup => 7,
         AwayDayChoice.StationShift => 4,
         AwayDayChoice.AtHome => 3,
+        AwayDayChoice.ScoreDesk => 2,
         _ => throw new ArgumentOutOfRangeException(nameof(choice))
     };
     public static int MinimumHealth(AwayDayChoice choice) => choice switch
@@ -67,7 +68,7 @@ public sealed record PersonalAwayDay(FixtureId Fixture, DateOnly Day, AwayDayCho
         AwayDayChoice.StationShift => 30,
         _ => 0
     };
-    public int ReservedHours() => Result is null or AwayDayResult.Travelled or AwayDayResult.Worked or AwayDayResult.FamilyTime
+    public int ReservedHours() => Result is null or AwayDayResult.Travelled or AwayDayResult.Worked or AwayDayResult.FamilyTime or AwayDayResult.FiledScore
         ? Journey?.Matchday ?? Hours(Choice) : 0;
 
     public int ReservedOn(DateOnly date)

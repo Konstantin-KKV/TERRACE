@@ -23,7 +23,7 @@ public sealed partial class GuestAdmissionTests
         foreach (var date in new[] { first, last })
         {
             var choices = sim.PersonalAwayOffers(date.Id);
-            Assert.Equal(new[] { AwayDayChoice.StationShift, AwayDayChoice.AtHome }, choices.Select(o => o.Choice));
+            Assert.Equal(new[] { AwayDayChoice.StationShift, AwayDayChoice.AtHome, AwayDayChoice.ScoreDesk }, choices.Select(o => o.Choice));
             Assert.All(choices, o => Assert.Null(o.Block));
             Assert.Throws<InvalidOperationException>(() => sim.CommitPersonalAwayDay(date.Id, AwayDayChoice.WithGroup, a));
         }

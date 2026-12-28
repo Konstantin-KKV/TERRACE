@@ -1289,11 +1289,13 @@ public partial class MainScene
         AwayDayResult.NoAccess => BiographyText("No longer eligible to travel", "Нет допуска к поездке с группой"),
         AwayDayResult.TimeConflict => BiographyText("Missed after a schedule change", "Планы сорвались из-за графика"),
         AwayDayResult.HealthConflict => PresentationSettingsDialog.BriefNotices ? BriefAbsence() : BiographyText("Missed due to poor health", "Пропуск по состоянию здоровья"),
+        AwayDayResult.FiledScore => BiographyText("Match brief filed from home","Сводка подготовлена дома"),
         AwayDayResult.Worked => BiographyText("Station shift completed", "Смена на вокзале отработана"),
         AwayDayResult.FamilyTime => BiographyText("Spent the day with family", "День с семьёй"),
         _ => choice switch
         {
             AwayDayChoice.WithGroup => BiographyText("Join the group trip", "Записаться на выезд"),
+            AwayDayChoice.ScoreDesk => BiographyText("Write a match brief","Сделать сводку"),
             AwayDayChoice.StationShift => BiographyText("Take a station shift", "Взять смену на вокзале"),
             _ => BiographyText("Stay with family", "Остаться с семьёй")
         }
@@ -1326,6 +1328,8 @@ public partial class MainScene
             {
                 AwayDayChoice.WithGroup => OrganizationName(offer.Group.Value) + BiographyText(" · subject to transport and seats · −12 health",
                     " · если будут транспорт и место · −12 здоровья"),
+                AwayDayChoice.ScoreDesk => BiographyText("From home · no fare or pay. Two briefs can qualify you for copy desk work.",
+                    "Из дома · без расходов и оплаты. Две сводки помогут устроиться в редакцию."),
                 AwayDayChoice.StationShift => BiographyText($"+{Money(pay)} after work · −8 health · −4 family support",
                     $"+{Money(pay)} после смены · −8 здоровья · −4 поддержки семьи")
                     + (trained ? "" : BiographyText(" · 16 with a logistics course", " · 16 с курсом логистики")),
@@ -1410,6 +1414,7 @@ public partial class MainScene
         var title = plan.Choice switch
         {
             AwayDayChoice.WithGroup => BiographyText("Signed up for group travel", "Запись на выезд с группой"),
+            AwayDayChoice.ScoreDesk => BiographyText("Match brief from home planned","Запланирована сводка из дома"),
             AwayDayChoice.StationShift => BiographyText("Station shift booked", "Смена на вокзале назначена"),
             _ => BiographyText("Family time reserved", "День с семьёй запланирован")
         };
@@ -1435,6 +1440,9 @@ public partial class MainScene
             }
             OverviewLabel(ticket, OrganizationName(group) + " · " + status, 18, Ink).Name = "away-day-transport";
         }
+        if (plan.Choice==AwayDayChoice.ScoreDesk)
+            OverviewLabel(ticket,BiographyText("The final score will go into your private portfolio. No visit or ticket.",
+                "После игры счёт попадёт в личное портфолио. Билета и отметки о посещении не будет."),18,Ink).Name="score-desk-receipt";
         if (plan.Choice == AwayDayChoice.StationShift)
         {
             var pay = PersonalAwayDay.ShiftPay(career.LogisticsCourseBefore(plan.Day));

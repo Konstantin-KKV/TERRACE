@@ -67,6 +67,7 @@ public sealed partial class CampaignSimulator
                     Offer(AwayDayChoice.WithGroup, group.Id, CanAttendFixture(group, fixture, actor.Id));
         if (actor.Age(fixture.Date) >= 18) Offer(AwayDayChoice.StationShift);
         Offer(AwayDayChoice.AtHome);
+        Offer(AwayDayChoice.ScoreDesk);
         return offers;
     }
 
@@ -142,7 +143,7 @@ public sealed partial class CampaignSimulator
         day.ScheduleDates().Any(date => PersonalHoursBalance(date) < 0) ? AwayDayResult.TimeConflict :
         career.Health < PersonalAwayDay.MinimumHealth(day.Choice) ? AwayDayResult.HealthConflict : null;
 
-    private void ResolvePersonalAwayDay(Fixture fixture)
+    private void ResolvePersonalAwayDay(Fixture fixture,EventId fixtureResult)
     {
         if (_world.Career is not { AwayDays: { } days } career) return;
         var index = days.FindIndex(d => d.Fixture == fixture.Id && d.Result == null);
@@ -168,6 +169,11 @@ public sealed partial class CampaignSimulator
                     career.Health -= 12;
                 }
             }
+        }
+        else if (result == null && day.Choice == AwayDayChoice.ScoreDesk)
+        {
+            refs.Add(fixtureResult.Value);
+            result=AwayDayResult.FiledScore;
         }
         else if (result == null && day.Choice == AwayDayChoice.StationShift)
         {

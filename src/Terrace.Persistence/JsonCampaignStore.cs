@@ -273,7 +273,8 @@ public sealed partial class JsonCampaignStore
     internal const int SeasonNoteVersion = 242;
     internal const int FoodAppealVersion = 243;
     internal const int DivisionAppealVersion = 244;
-    public const int CurrentFormatVersion = DivisionAppealVersion;
+    internal const int ScoreDeskVersion = 245;
+    public const int CurrentFormatVersion = ScoreDeskVersion;
 
     private static bool UsesTypefaces(WorldState world) => world.StandDesigns.Any(d =>
         d.Revisions.Any(r => r.Layers.Any(l => l.Typeface != StandTypeface.Campaign)));
@@ -290,6 +291,7 @@ public sealed partial class JsonCampaignStore
     // old saves use the lowest compatible schema until new evidence is recorded.
     private static int RequiredFormat(WorldState world)
     {
+        if (world.Career?.AwayDays?.Exists(d=>d.Choice==AwayDayChoice.ScoreDesk)==true) return ScoreDeskVersion;
         if (world.CommunityEvents.Exists(e=>e.Team?.Jobs.Any(j=>j.Appeal!=null)==true)) return DivisionAppealVersion;
         if (world.RestrictedFunds.Any(f=>f.PurposeId==DepotPantry.Appeal)) return FoodAppealVersion;
         if (world.SeasonNotes.Count>0) return SeasonNoteVersion;

@@ -21,6 +21,7 @@ public sealed partial class PersonalCareerPersistenceTests
     [InlineData(null, null, 0, 0, 0)]
     [InlineData(AwayDayChoice.WithGroup, AwayDayResult.Travelled, 7, -12, 0)]
     [InlineData(AwayDayChoice.AtHome, AwayDayResult.FamilyTime, 3, 6, 12)]
+    [InlineData(AwayDayChoice.ScoreDesk, AwayDayResult.FiledScore, 2, 0, 0)]
     [InlineData(AwayDayChoice.StationShift, AwayDayResult.Worked, 4, -8, -4)]
     public void Same_paid_coach_produces_different_lives(AwayDayChoice? choice, AwayDayResult? result, int hours,
         int energy, int support)

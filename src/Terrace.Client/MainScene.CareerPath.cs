@@ -469,6 +469,7 @@ public partial class MainScene
             heading = FixtureLabel(match);
             picture = entry.AwayDay?.Choice switch
             {
+                AwayDayChoice.ScoreDesk => PhaseSixArt.Environment("print-workshop"),
                 AwayDayChoice.StationShift => TerraceKitArt.Photo("world_station_platform"),
                 AwayDayChoice.AtHome => PhaseSixArt.Environment("01-basement"),
                 _ => StandSectionProof.GroundPhoto(StandSectionProof.ForFixture(_world.GroundIdOf(match)?.Value))
@@ -601,6 +602,12 @@ public partial class MainScene
             }
             if (entry.AwayDay is { } plan)
             {
+                if(plan.Result==AwayDayResult.FiledScore && plan.Outcome==entry.Id && match?.Result is {} final)
+                {
+                    BoldLabel(note,$"{FixtureLabel(match)}   /   {final.HomeGoals}–{final.AwayGoals}",19,Burgundy).Name="score-desk-result";
+                    OverviewLabel(note,BiographyText("Private portfolio · written from the result sheet. No stadium visit.",
+                        "Личное портфолио · по протоколу игры. Без посещения стадиона."),17,Ink);
+                }
                 if (plan.Group is { } party) BoldLabel(note, OrganizationName(party), 18, Ink);
                 if (plan.Decision == entry.Id)
                 {
