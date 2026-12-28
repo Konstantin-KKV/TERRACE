@@ -281,7 +281,8 @@ public sealed partial class JsonCampaignStore
     internal const int CrewProposalVersion = 250;
     internal const int TrialHostingVersion = 251;
     internal const int InvitationVersion = 252;
-    public const int CurrentFormatVersion = InvitationVersion;
+    internal const int InvitationReturnVersion = 253;
+    public const int CurrentFormatVersion = InvitationReturnVersion;
 
     private static bool UsesTypefaces(WorldState world) => world.StandDesigns.Any(d =>
         d.Revisions.Any(r => r.Layers.Any(l => l.Typeface != StandTypeface.Campaign)));
@@ -298,6 +299,7 @@ public sealed partial class JsonCampaignStore
     // old saves use the lowest compatible schema until new evidence is recorded.
     private static int RequiredFormat(WorldState world)
     {
+        if (world.History.Exists(h => h.Type == ClubInvitations.FollowUp)) return InvitationReturnVersion;
         if (world.History.Exists(h => ClubInvitations.IsAnswer(h.Type))) return InvitationVersion;
         if (world.History.Exists(IsHostedTrial)) return TrialHostingVersion;
         if (world.CommunityEvents.Exists(e=>e.Team?.Recording is {Archive:not null} or {Aid:not null})) return CrewProposalVersion;

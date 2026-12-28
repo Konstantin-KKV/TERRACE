@@ -1,0 +1,13 @@
+version,seed,group,shared_games,first_plan,solo_games,guests,exclusive,deferrals,attendance,direct,contact,admitted,longest_gap,cash
+before,17,North Stand Collective,111,53,29,45,24,9,11,0,0,38,2,3797.5
+before,17,Railway Terrace Group,111,58,1,25,4,9,0,0,0,13,8,990.0
+before,99,North Stand Collective,115,59,16,38,20,10,9,0,0,32,4,3215.0
+before,99,Railway Terrace Group,115,56,5,29,11,10,1,0,0,19,5,1510.0
+before,2026,North Stand Collective,113,57,28,38,19,9,7,0,0,33,3,3152.5
+before,2026,Railway Terrace Group,113,56,2,30,11,9,0,0,0,15,6,1320.0
+after,17,North Stand Collective,112,47,26,37,20,7,7,0,0,33,5,3340.0
+after,17,Railway Terrace Group,112,65,2,29,12,7,0,3,0,17,6,1435.0
+after,99,North Stand Collective,120,61,12,32,17,8,6,0,0,28,4,2890.0
+after,99,Railway Terrace Group,120,59,6,32,17,8,0,1,0,23,8,1945.0
+after,2026,North Stand Collective,112,47,25,39,16,8,8,0,0,34,3,3297.5
+after,2026,Railway Terrace Group,112,65,2,33,10,8,0,1,0,16,6,1415.0

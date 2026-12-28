@@ -124,9 +124,13 @@ public partial class MainScene
             return BiographyText($"{name} deferred the invitations from {teams}. No application was filed.",
                 $"{name} · выбор отложен. Приглашения от групп {teams}. Заявки пока нет.");
         var selected = _world.Organizations[group].Name;
-        var basis = answer.Answer == ClubInvitations.Contact
-            ? BiographyText("Personal choice", "Личный выбор")
-            : BiographyText("Sponsor attended a more recent home match", "Поручитель недавно был на домашнем матче");
+        var basis = answer.Answer switch
+        {
+            ClubInvitations.Contact => BiographyText("Personal choice", "Личный выбор"),
+            ClubInvitations.FollowUp => BiographyText("The most recent meeting with a sponsor decided it",
+                "Решающей стала последняя личная встреча с поручителем"),
+            _ => BiographyText("Sponsor attended a more recent home match", "Поручитель недавно был на домашнем матче")
+        };
         return BiographyText($"{name} accepted an invitation to apply to {selected}. {basis}. Admission is a separate decision.",
             $"{name} · принято приглашение от «{selected}». {basis}. Решение о приёме остаётся за группой.") +
             "\n" + BiographyText("Invitations from ", "Приглашения от групп ") + teams;
@@ -154,7 +158,9 @@ public partial class MainScene
         for (int i = 0; i < introductions.Length; i++)
         {
             var meeting = introductions[i];
-            RoomLink(links, BiographyText("Meeting ", "Встреча ") + meeting.Date.ToString("dd.MM.yyyy"),
+            var title = answer.Answer == ClubInvitations.FollowUp && answer.Preferred == owner && answer.Welcome == meeting.Id
+                ? BiographyText("Deciding meeting ", "Решающая встреча ") : BiographyText("Meeting ", "Встреча ");
+            RoomLink(links, title + meeting.Date.ToString("dd.MM.yyyy"),
                 () => OpenArchiveRecord(meeting.Id)).Name = "assembly-invitation-meeting-" + i;
         }
         if (answer.Preferred == owner && answer.Nomination is { } source)
@@ -163,7 +169,7 @@ public partial class MainScene
             RoomLink(links, BiographyText("Application","Заявка"), () => OpenArchiveRecord(source)).Name = "assembly-invitation-bid";
             if (bid.ResolutionHistoryId is { } decision)
                 RoomLink(links, BiographyText("Decision","Решение"), () => OpenArchiveRecord(decision)).Name = "assembly-invitation-outcome";
-            if (answer.Welcome is { } home)
+            if (answer.Answer == ClubInvitations.Attendance && answer.Welcome is { } home)
                 RoomLink(links, BiographyText("Home match","Домашний матч"), () => OpenArchiveRecord(home)).Name = "assembly-invitation-home";
         }
     }

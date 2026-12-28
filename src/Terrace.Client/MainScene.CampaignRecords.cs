@@ -1110,7 +1110,7 @@ public partial class MainScene
         CampaignSimulator.NpcIntroductionType => BiographyText("Meeting after the match", "Знакомство после матча"),
         CampaignSimulator.NpcSupporterDutyType => BiographyText("Matchday duty", "Дежурство на матче"),
         CampaignSimulator.NpcSupporterRoleType => BiographyText("New responsibility", "Новая роль в группе"),
-        ClubInvitations.Contact or ClubInvitations.Attendance or ClubInvitations.Wait =>
+        ClubInvitations.Contact or ClubInvitations.Attendance or ClubInvitations.Wait or ClubInvitations.FollowUp =>
             BiographyText("Competing invitations", "Приглашения от разных групп"),
         IndependentRole.Chosen => BiographyText("Apprentice choice","Выбор ученика"),
         IndependentRole.Earned => BiographyText("Independent practice","Своя практика"),

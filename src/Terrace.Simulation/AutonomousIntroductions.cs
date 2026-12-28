@@ -23,7 +23,7 @@ public sealed partial class CampaignSimulator
     /// just that group). RelatedEntityIds are kept in this order:
     /// [organization, host, guest, fixture, the guest's <see cref="SupporterIntake.HistoryType"/> record].
     /// </summary>
-    public const string NpcIntroductionType = "NpcNewcomerIntroduced";
+    public const string NpcIntroductionType = ClubInvitations.Meeting;
 
     /// <summary>The number of distinct home meetings with the same host needed for the host's trust to reach a recommendation.</summary>
     public const int IntroductionMeetings = 2;

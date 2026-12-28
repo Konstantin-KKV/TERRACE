@@ -13,6 +13,17 @@ func capacity(before:Dictionary)->bool:
     if not check(caption!=null and platform_control("assembly-invitation-meeting-0")!=null and
         platform_control("assembly-invitation-meeting-1")!=null,"Missing meeting or letter"):return false
     if not await capture_folio("01-choice.png",caption):return false
+    if OS.get_cmdline_user_args().has("--follow-up"):
+        var won:=not OS.get_cmdline_user_args().has("--other")
+        var link:=platform_control("assembly-invitation-meeting-1") as Button
+        var cue:=choose("Deciding meeting","Решающая встреча")
+        if not check(answer.Type=="ClubInvitationFollowUp" and before.FormatVersion==253 and
+            (answer.RelatedEntityIds[1]==owner)==won and link!=null and (cue in link.text)==won and
+            (answer.RelatedEntityIds.back()==visits[1].Id)==won and
+            (platform_control("assembly-invitation-outcome")!=null)==won and
+            platform_control("assembly-invitation-home")==null and
+            choose("most recent meeting","последняя личная встреча") in caption.text,
+            "Wrong personal decision or another group's private meeting"):return false
     var slot:=1 if OS.get_cmdline_user_args().has("--later") else 0
     if not await click("assembly-invitation-meeting-"+str(slot),true):return false
     var paper:=platform_control("archive-open-document")

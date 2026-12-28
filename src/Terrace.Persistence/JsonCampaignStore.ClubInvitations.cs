@@ -9,7 +9,12 @@ public sealed partial class JsonCampaignStore
         var letters = world.History.Where(h => ClubInvitations.IsAnswer(h.Type)).ToList();
         if (letters.Count > 0 && version < InvitationVersion || letters.Count == 0 && version == InvitationVersion)
             throw new InvalidDataException("A contested invitation needs the correct format.");
+        var direct = letters.Any(h => h.Type == ClubInvitations.FollowUp);
+        if (direct && version < InvitationReturnVersion || !direct && version == InvitationReturnVersion)
+            throw new InvalidDataException("A personal follow-up needs its own format.");
         if (letters.Count == 0) return;
+        var meetings = direct ? world.History.Where(h => h.Type == ClubInvitations.Meeting &&
+            h.RelatedEntityIds.Count == 5).ToLookup(h => h.RelatedEntityIds.ElementAt(2)) : null;
         var index = IndexFor(world);
         var asked = new HashSet<(OrganizationId,DateOnly)>();
         var decisions = new HashSet<(CharacterId,DateOnly)>();
@@ -41,6 +46,32 @@ public sealed partial class JsonCampaignStore
                 vow.Date != reply.On || !vow.RelatedEntityIds.SequenceEqual(
                     [bid.Id.Value,bid.OrganizationId.Value,bid.CharacterId.Value,sponsor.RecommenderId.Value]))
                 throw new InvalidDataException("The selected invitation has no matching signed application.");
+            if (reply.Answer == ClubInvitations.FollowUp)
+            {
+                var encounters = meetings![reply.Applicant.Value].Where(h => h.Date < reply.On &&
+                    reply.Groups.Contains(new OrganizationId(h.RelatedEntityIds.First()))).ToArray();
+                if (encounters.Length != 2 * reply.Groups.Length ||
+                    ClubInvitations.LatestReturn(encounters, reply.Applicant, reply.Groups, reply.On) is not { } latest ||
+                    latest.Id != reply.Welcome || latest.RelatedEntityIds.First() != bid.OrganizationId.Value ||
+                    latest.RelatedEntityIds.ElementAt(1) != sponsor.RecommenderId.Value)
+                    throw new InvalidDataException("The selected sponsor did not make the most recent return visit.");
+                foreach (var encounter in encounters)
+                {
+                    var ids = encounter.RelatedEntityIds.ToArray();
+                    var group = new OrganizationId(ids[0]);
+                    var host = new CharacterId(ids[1]);
+                    if (index.History[encounter.Id] is not [_] || encounter.Provenance != DataProvenance.Simulated ||
+                        !world.Characters.ContainsKey(host) || host == reply.Applicant ||
+                        index.History[new EventId(ids[4])] is not [{ Type: PersonalCareer.PublicArrival } arrival] ||
+                        arrival.Date >= encounter.Date || arrival.RelatedEntityIds.FirstOrDefault() != reply.Applicant.Value ||
+                        arrival.RelatedEntityIds.ElementAtOrDefault(1) != world.Organizations[group].ClubId.Value ||
+                        index.Bookings[(group,new FixtureId(ids[3]))] is not [{ Venue: MatchdayVenue.Home, Outcome: { } report } home] ||
+                        report.ResolvedOn != encounter.Date || !PaidVisit(index, home, group, report.HistoryId.Value) ||
+                        !report.Attendees.Contains(host) || report.Attendees.Contains(reply.Applicant))
+                        throw new InvalidDataException("A personal invitation requires both paid introductions with the original host.");
+                }
+                continue;
+            }
             if (reply.Welcome is { } receipt &&
                 (index.Visit(receipt.Value) is not { Venue: MatchdayVenue.Home, Outcome: { } visit } plan ||
                  !PaidVisit(index, plan, bid.OrganizationId, receipt.Value) || visit.ResolvedOn >= reply.On ||

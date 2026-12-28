@@ -37,8 +37,8 @@ def letter(slot, outcome, group, *switches):
                  ("01-branch",) if live else ("01-answer", "02-file"), switches)
 
 
-def meeting(slot, reply, count, date, *switches, outcome="ClubInvitationAttendance"):
-    return Route("two_hosts", slot, "2076-07-01",
+def meeting(slot, reply, count, date, *switches, outcome="ClubInvitationAttendance", on="2076-07-01"):
+    return Route("two_hosts", slot, on,
                  f"SHARED HOST {reply} {outcome} replies={count} visit={date}",
                  ("01-choice", "02-meeting", "03-duty", "04-role"), switches)
 
@@ -61,14 +61,19 @@ ROUTES = {
     "offerother": letter("other", "ClubInvitationContact", "Railway Terrace Group", "--other"),
     "offerwait": letter("defer", "ClubInvitationsDeferred", "deferred", "--held"),
     "offerstand": letter("attend", "ClubInvitationAttendance", "North Stand Collective", "--home"),
-    "hostfirst": meeting("council-99", "2068-07-09", 20, "2063-07-24"),
-    "hostreturn": meeting("terrace-99", "2068-07-09", 20, "2063-08-21", "--later"),
-    "hostother": meeting("council-17", "2070-07-09", 20, "2068-09-04", "--later"),
-    "hostwait": meeting("terrace-2026", "2075-07-09", 16, "2074-08-07", outcome="ClubInvitationsDeferred"),
+    "hostfirst": meeting("council-99", "2073-07-09", 15, "2072-08-07", outcome="ClubInvitationsDeferred"),
+    "hostreturn": meeting("terrace-99", "2073-07-09", 15, "2072-09-04", "--later", outcome="ClubInvitationsDeferred"),
+    "hostother": meeting("council-17", "2073-07-09", 17, "2072-09-04", "--later", outcome="ClubInvitationsDeferred"),
+    "hostwait": meeting("terrace-17", "2073-07-09", 17, "2072-08-07", outcome="ClubInvitationsDeferred"),
+    "hoststand": meeting("terrace-2026", "2070-07-09", 17, "2064-08-07"),
+    "recentrail": meeting("latest-rail", "2037-07-09", 3, "2036-07-10", "--later", "--follow-up",
+                          on="2037-07-10", outcome="ClubInvitationFollowUp"),
+    "recentnorth": meeting("latest-north", "2037-07-09", 3, "2035-08-21", "--later", "--follow-up", "--other",
+                           on="2037-07-10", outcome="ClubInvitationFollowUp"),
 }
 
 FILTER = "|".join("FullyQualifiedName~" + name for name in (
-    "CrewProposal_", "TrialHost_", "RivalInvitations_", "OpenStand_a_new"))
+    "CrewProposal_", "TrialHost_", "RivalInvitations_", "OpenStand_"))
 
 
 def clean_environment():

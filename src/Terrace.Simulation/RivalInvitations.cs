@@ -65,6 +65,13 @@ public sealed partial class CampaignSimulator
             var closest = willing.Where(o => o.Trust == best).Select(o => o.Offer).ToArray();
             if (closest.Length == 1) return new(closest[0], offers, ClubInvitations.Contact, null);
 
+            if (closest.Length == offers.Length &&
+                ClubInvitations.LatestReturn(EvidenceOf(NpcIntroductionType), closest[0].Candidate,
+                    closest.Select(o => o.Group).ToArray(), day) is { } recent &&
+                closest.FirstOrDefault(o => o.Group.Value == recent.RelatedEntityIds.First() &&
+                    o.Sponsor.Value == recent.RelatedEntityIds.ElementAt(1)) is { } personal)
+                return new(personal, offers, ClubInvitations.FollowUp, recent.Id);
+
             // An invoice or a cancelled event is not a chance to meet the sponsor.
             MatchdayOutcome? LastHome(Invitation invitation) => _world.MatchdayPlans
                 .Where(p => p.OrganizationId == invitation.Group && p.Venue == MatchdayVenue.Home &&
