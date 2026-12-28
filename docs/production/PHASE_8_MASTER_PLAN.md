@@ -1297,3 +1297,5 @@ V474 · 624, 625. Personal cross-border housing, dated consent, city work and re
 V475 · 602, 603. Add historical recommendations to the existing public factions and elective contests without binding individual votes.
 
 V476 · 591–593, 596, 598, 599. Dated decisions end or renew only future editorial work.
+
+V477 · 606. Public coverage and prior issues follow actual deployments.

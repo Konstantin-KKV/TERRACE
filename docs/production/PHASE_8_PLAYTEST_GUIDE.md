@@ -1680,3 +1680,7 @@ Under leadership select Mikhail and Nikita during a neutrality dispute following
 ### Joint letters
 
 World → Exchanges → select the other editor. Open the source of a dispute and compare the outgoing charter with the threshold. Leave the question open or vote. After ending the series, hold a new paid local story evening with at least two people and return the following day. Reopening restores an offer only.
+
+### Paper trail
+
+Under Records open the supporter newspaper for the second performance. Follow the earlier display link. Open the clipping on the first date and check that it contains only its own appeal.

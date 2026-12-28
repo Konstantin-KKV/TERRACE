@@ -1721,3 +1721,7 @@ V422 · 663 implemented (646 scoped passes, 17 to recheck), 126 partial and one 
 ## Through 5ccd50bf
 
 729 implemented (725 scoped passes and 4 to recheck), 60 partial and one blocked. Next connect public editions to newspaper evidence.
+
+## Through 2c9a0620
+
+730 implemented (726 scoped passes and 4 to recheck), 59 partial and one blocked. Next test weekly work alongside a private ballot.

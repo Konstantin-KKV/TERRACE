@@ -569,3 +569,4 @@ This history records exact implementation revisions in subsequent evidence commi
 | 0e9029f1 | [Two addresses](../qa/PHASE_8_TWO_ADDRESSES.md) | 433 simulation, 250 storage, 16 native |
 | f35fdb8e | [Recommendations](../qa/PHASE_8_SIGNED_RECOMMENDATIONS.md) | 433 simulation, 247 storage, 16 native |
 | 5ccd50bf | [Correspondence votes](../qa/PHASE_8_CORRESPONDENCE_VOTES.md) | 433 + 138, 18 native, preceding 8dbc74c8 clean recovery 3084 |
+| 2c9a0620 | [Carried editions](../qa/PHASE_8_CARRIED_EDITIONS.md) | 433 + 268 and 10 native |
