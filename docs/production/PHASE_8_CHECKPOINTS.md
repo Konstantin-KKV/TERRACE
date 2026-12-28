@@ -507,3 +507,4 @@ This history records exact implementation revisions in subsequent evidence commi
 | 0120e9c7 | [Signed drive](../qa/PHASE_8_SIGNED_DRIVE.md) | 427 + 59, ten final native paths |
 | d70052ce | [Volunteer copies](../qa/PHASE_8_VOLUNTEER_COPIES.md) | 427 + 136 targeted, eight native routes, previous clean restore 2776 |
 | 90b04ef7 | [Ticket counter](../qa/PHASE_8_TICKET_COUNTER.md) | 427 + 150 targeted, ten bilingual native routes |
+| 8d4338e9 | [Closing inventory](../qa/PHASE_8_CLOSING_INVENTORY.md) | 427 + 102 focused, 12 + 10 native, 2 × 50 years |

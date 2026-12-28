@@ -401,3 +401,4 @@ One fictional pilot has a fully signed cultural and civic print comparison. Othe
 - P8-051 · Contributions use the existing fictional member allowance. A paid event can still be understaffed. No real contributions or payments.
 - V413 · The first serial is the only one available for direct transfer. Volunteer recognition grants no commercial rights or authority over earmarked donations.
 - V414 · The negotiated tariff covers one paid home fixture. Continue P8-059 with community work spanning separate seasons or a change of administration.
+- V415 · No retrospective changes to prior dissolution dates. The new hold applies to prospective reviews. Voluntary consolidation still needs an independent host vote and traceable balances.

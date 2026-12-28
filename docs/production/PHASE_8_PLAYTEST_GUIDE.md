@@ -1432,3 +1432,7 @@ Settle an actual sale at the shop and keep the first item. Complete a food distr
 ### V414 · A refused home price ballot
 
 With a paid banner, seek the larger cut without a previous qualifying display. After the club declines, read both alternatives at Matchday. Compare a delegate from a recent distribution with a group lacking a witness. Save, inspect both decisions, then switch to an individual and compare a single ticket with club card pricing from the next day. Check the original debit after play.
+
+### V415 · Last delivery before closure
+
+On the closing notice compare completed stock with a late-order campaign. Inspect the original contract, advance a week and check the stock and settlement. At the next monthly review inspect the closed workroom. Follow its paper to the original debit. Reconvene after a fresh intake and compare the same items, balance, leadership and minutes after reload.

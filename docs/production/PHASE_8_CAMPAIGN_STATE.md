@@ -1473,3 +1473,7 @@ The registers have 169 implemented (104 scoped passes and 65 to recheck), 558 pa
 ## Through 90b04ef7
 
 656 implemented (637 scoped passes and 19 to recheck), 133 partial and one blocked. Next inspect outstanding orders at dissolution. Clean restore remains 316d06d0.
+
+## Through 8d4338e9
+
+656 implemented (639 scoped passes and 17 to recheck), 133 partial and one blocked. Next inspect a voluntary same-club merger after a genuine dissolution. Last clean restore 316d06d0.
