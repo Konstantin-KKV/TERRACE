@@ -324,7 +324,8 @@ public sealed partial class JsonCampaignStore
     internal const int CharterMotionVersion = 293;
     internal const int CharterReplyVersion = 294;
     internal const int CoastMoveVersion = 295;
-    public const int CurrentFormatVersion = CoastMoveVersion;
+    internal const int ElectionLettersVersion = 296;
+    public const int CurrentFormatVersion = ElectionLettersVersion;
 
     private static bool UsesTypefaces(WorldState world) => world.StandDesigns.Any(d =>
         d.Revisions.Any(r => r.Layers.Any(l => l.Typeface != StandTypeface.Campaign)));
@@ -341,6 +342,7 @@ public sealed partial class JsonCampaignStore
     // old saves use the lowest compatible schema until new evidence is recorded.
     private static int RequiredFormat(WorldState world)
     {
+        if (world.LeadershipDecisions.Any(d=>d.Outcome?.Election?.Letters!=null)) return ElectionLettersVersion;
         if (world.Career?.Moves?.Any(m=>m?.Overseas()==true)==true) return CoastMoveVersion;
         if (world.CharterMotions.Any(m=>m.Reply!=null)) return CharterReplyVersion;
         if (world.CharterMotions.Count>0) return CharterMotionVersion;
@@ -1310,7 +1312,7 @@ public sealed partial class JsonCampaignStore
         ValidateWitnessFolios(world,snapshot.FormatVersion);
         RestoreCharters(world,snapshot.FormatVersion,snapshot.CharterMotions);
         ValidateVacancyBallots(world);
-        ValidateElectionSheets(world);
+        ValidateElectionSheets(world,snapshot.FormatVersion);
         ValidateCityOutings(world,snapshot.FormatVersion);
         ValidateRelief(world);
         if ((snapshot.Sandbox != null ? snapshot.FormatVersion < SandboxFormatVersion : snapshot.FormatVersion == SandboxFormatVersion) ||

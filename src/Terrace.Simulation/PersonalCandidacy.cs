@@ -13,8 +13,9 @@ public sealed partial class CampaignSimulator
     {
         var context = Politics(group);
         var candidates = ChallengerBallot(LeadershipCandidates(group), challenger);
+        var letters=LettersFor(context,candidates);
         var projected = Electorate(context).Select(v => new LeadershipBallot(v.Id,
-            VoteOf(context, v.Id, candidates, knownOnly: true), v.Weight)).ToArray();
+            VoteOf(context, v.Id, candidates, true,letters), v.Weight)).ToArray();
         return (projected.Where(b => b.ChoiceId == challenger).Select(b => b.VoterId).ToArray(),
             VoteWinner(context, candidates, projected) == challenger);
     }

@@ -4,14 +4,43 @@ namespace Terrace.Persistence;
 
 public sealed partial class JsonCampaignStore
 {
-    private static void ValidateElectionSheets(WorldState world)
+    private static void CheckLetters(WorldState world,LeadershipDecision decision,ElectionSheet sheet,DateOnly day)
     {
+        if (sheet.Letters is not {} letters) return;
+        if (letters.Length is <1 or >2 || letters.Any(l=>l==null) ||
+            letters.Select(l=>l.Side).Distinct().Count()!=letters.Length ||
+            letters.Select(l=>l.Question).Distinct().Count()!=1 ||
+            world.PolicyDisputes.FirstOrDefault(q=>q.Id==letters[0].Question && q.OrganizationId==decision.OrganizationId &&
+                q.RaisedOn<=day && !(q.SettledOn<day)) is not {} question)
+            throw new InvalidDataException("A signed platform has lost its policy question.");
+        var dates=ElectionLetter.Work(world,decision.OrganizationId,day).ToDictionary(j=>j.Report);
+        foreach (var l in letters)
+        {
+            bool Announced(CharacterId member)=>question.DeclaredStances.Any(s=>s.CharacterId==member &&
+                s.DeclaredOn<=day && s.Position==l.Side);
+            if (l.Side is not (PolicyPosition.For or PolicyPosition.Against) || l.Standing<ElectionLetter.MinimumStanding ||
+                !sheet.Candidates.Contains(l.Nominee.Value) || sheet.Candidates.Contains(l.Speaker.Value) ||
+                !Announced(l.Speaker) || !Announced(l.Nominee) ||
+                !dates.TryGetValue(l.First,out var a) || !dates.TryGetValue(l.Last,out var b) ||
+                b.Day.DayNumber-a.Day.DayNumber<ElectionLetter.Gap ||
+                !a.Crew.Contains(l.Speaker) || !a.Crew.Contains(l.Nominee) ||
+                !b.Crew.Contains(l.Speaker) || !b.Crew.Contains(l.Nominee))
+                throw new InvalidDataException("A platform requires two earlier shared shifts and two declared positions.");
+        }
+    }
+
+    private static void ValidateElectionSheets(WorldState world,int version)
+    {
+        if (world.LeadershipDecisions.Any(d=>d.Outcome?.Election?.Letters!=null)
+            ? version<ElectionLettersVersion : version==ElectionLettersVersion)
+            throw new InvalidDataException("A signed platform requires the original vote.");
         var papers = world.History.Where(h=>h.Type is "LeadershipDecisionConcluded" or "LeadershipRetained" &&
             h.RelatedEntityIds.Contains(ElectionSheet.Marker)).ToLookup(h=>h.Id);
         var used = new HashSet<EventId>();
         foreach (var decision in world.LeadershipDecisions)
         {
             if (decision.Outcome is not { Election:{} sheet } vote) continue;
+            CheckLetters(world,decision,sheet,vote.ConcludedOn);
             var roll = vote.Ballots;
             if (vote.Approach!=LeadershipApproach.Vote || vote.ConcludedOn<decision.OpenedOn ||
                 vote.ConcludedOn>world.CurrentDate || roll.Count==0 ||

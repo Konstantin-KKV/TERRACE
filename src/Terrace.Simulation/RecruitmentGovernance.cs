@@ -167,7 +167,10 @@ public sealed record LeadershipCandidateView(CharacterId Id, string Name, bool I
 public sealed record LeadershipApproachView(LeadershipApproach Approach, string Label, string Tradeoff, string? UnavailableReason);
 
 /// <summary>What the organization can expect from a vote or settlement, from declared and known inputs only.</summary>
-public sealed record LeadershipProjection(string Summary, IReadOnlyList<string> Lines, string? UnavailableReason);
+public sealed record LeadershipProjection(string Summary, IReadOnlyList<string> Lines, string? UnavailableReason)
+{
+    public IReadOnlyList<ElectionLetter> Letters {get;init;}=[];
+}
 
 public sealed record LeadershipDecisionView(
     LeadershipDecisionId Id,
@@ -1054,8 +1057,53 @@ public sealed partial class CampaignSimulator
         return support;
     }
 
-    private CharacterId VoteOf(PoliticalContext context, CharacterId voter, IReadOnlyList<CharacterId> ballot, bool knownOnly) =>
-        ballot.OrderByDescending(candidate => Support(context, voter, candidate, knownOnly))
+    // Only the two public camps can sign. Both workers need two shared
+    // service dates, and the most influential qualifying colleague speaks.
+    private ElectionLetter[]? LettersFor(PoliticalContext context,IReadOnlyList<CharacterId> ballot)
+    {
+        if (context.Dispute is not {} question || ballot.Count<2) return null;
+        var camps=Factions(context.Organization,question,context.Weights).Where(side=>side.Members.Count>=2).ToArray();
+        if (camps.Length==0) return null;
+        var work=ElectionLetter.Work(_world,context.Organization.Id,_world.CurrentDate).ToArray();
+        if (work.Length<2) return null;
+        var letters=new List<ElectionLetter>();
+        foreach (var camp in camps)
+        {
+            var side=camp.Members.ToHashSet();
+            var speakers=side.Except(ballot).Where(id=>_world.Career?.CharacterId!=id && context.Weights[id]>=ElectionLetter.MinimumStanding)
+                .OrderByDescending(id=>context.Weights[id]).ThenBy(id=>id.Value);
+            foreach (var speaker in speakers)
+            {
+                var dates=work.Where(w=>w.Crew.Contains(speaker)).ToArray();
+                var options=ballot.Where(id=>side.Contains(id) && TieOf(speaker,id) is {Known:true,Trust:>=GovernancePolicy.RecommendationTrust})
+                    .OrderByDescending(id=>TieOf(speaker,id).GetValueOrDefault().Trust).ThenByDescending(id=>context.Weights[id]).ThenBy(id=>id.Value);
+                foreach(var nominee in options)
+                {
+                    var joint=dates.Where(d=>d.Crew.Contains(nominee)).ToArray();
+                    if (joint.Length<2 || joint[^1].Day.DayNumber-joint[0].Day.DayNumber<ElectionLetter.Gap) continue;
+                    letters.Add(new(speaker,nominee,question.Id,camp.Position,joint[0].Report,joint[^1].Report,context.Weights[speaker]));
+                    break;
+                }
+                if (letters.Any(l=>l.Side==camp.Position)) break;
+            }
+        }
+        return letters.Count==0 ? null : letters.ToArray();
+    }
+
+    private int Persuasion(PoliticalContext context,CharacterId voter,CharacterId candidate,bool knownOnly,ElectionLetter[]? letters)
+    {
+        if (letters==null || voter==candidate || context.Dispute is not {} dispute ||
+            letters.FirstOrDefault(l=>l.Nominee==candidate) is not {} letter || voter==letter.Speaker ||
+            TieOf(voter,letter.Speaker) is not { Known:true, Trust:>=GovernancePolicy.RecommendationTrust } ||
+            TieOf(voter,candidate) is { Known:true,Trust:<0 }) return 0;
+        var position=knownOnly ? DeclaredStanceOf(dispute,voter) : TrueStance(dispute,voter);
+        return position is PolicyPosition.For or PolicyPosition.Against && position!=letter.Side ? 0 : 8;
+    }
+
+    private CharacterId VoteOf(PoliticalContext context, CharacterId voter, IReadOnlyList<CharacterId> ballot,
+        bool knownOnly, ElectionLetter[]? letters) =>
+        ballot.OrderByDescending(candidate => Support(context, voter, candidate, knownOnly) +
+            Persuasion(context,voter,candidate,knownOnly,letters))
             .ThenByDescending(candidate => context.Weights.GetValueOrDefault(candidate))
             .ThenBy(candidate => candidate.Value)
             .First();
@@ -1387,13 +1435,14 @@ public sealed partial class CampaignSimulator
         var decision = OpenLeadershipDecision(organization.Id)!;
         var context = Politics(organization);
         var electorate = Electorate(context);
-        var ballots = electorate.Select(entry => new LeadershipBallot(entry.Id, VoteOf(context, entry.Id, ballot, knownOnly: false), entry.Weight)).ToList();
-        var sheet = ElectionAtClose(context,ballot,ballots);
+        var letters=LettersFor(context,ballot);
+        var ballots = electorate.Select(entry => new LeadershipBallot(entry.Id, VoteOf(context, entry.Id, ballot, false,letters), entry.Weight)).ToList();
+        var sheet = ElectionAtClose(context,ballot,ballots) with { Letters=letters };
         var winner = sheet.Rank(ballots)[0].Candidate;
         var voted = ballots.ToDictionary(cast => cast.VoterId, cast => cast.ChoiceId);
         var stands = context.Voting.ToDictionary(id => id, id => voted.TryGetValue(id, out var choice)
             ? (Backs: choice == winner, Voiced: choice != winner)
-            : (Backs: VoteOf(context, id, ballot, knownOnly: false) == winner, Voiced: false));
+            : (Backs: VoteOf(context, id, ballot, false,letters) == winner, Voiced: false));
         var tally = string.Join(", ", ballot
             .Select(candidate => (Candidate: candidate, Votes: ballots.Where(cast => cast.ChoiceId == candidate).Sum(cast => cast.Weight)))
             .OrderByDescending(entry => entry.Votes).ThenBy(entry => entry.Candidate.Value)
@@ -1593,11 +1642,12 @@ public sealed partial class CampaignSimulator
         var context = Politics(organization);
         var electorate = Electorate(context);
         var lines = new List<string>();
+        var letters=LettersFor(context,ballot);
         var expected = ballot.ToDictionary(id => id, _ => 0);
         var uncertain = 0;
         foreach (var (id, weight) in electorate)
         {
-            var choice = VoteOf(context, id, ballot, knownOnly: true);
+            var choice = VoteOf(context, id, ballot, true,letters);
             var unsure = id != choice && IsUncertain(context, id, ballot);
             expected[choice] += weight;
             if (unsure) uncertain += weight;
@@ -1606,7 +1656,7 @@ public sealed partial class CampaignSimulator
 
         return new LeadershipProjection(
             $"{VoteLabel(organization)}: {string.Join(", ", ballot.Select(id => $"{Name(id)} {expected[id]}"))} expected; {uncertain} of {electorate.Sum(entry => entry.Weight)} uncertain. "
-            + "The result is whatever the deciders actually do; it cannot be controlled or taken back.", lines, null);
+            + "The result is whatever the deciders actually do; it cannot be controlled or taken back.", lines, null) {Letters=letters??[]};
     }
 
     /// <summary>What these terms look like from declared positions and known ties. Consent is only given when asked.</summary>

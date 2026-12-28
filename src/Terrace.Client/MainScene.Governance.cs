@@ -1062,7 +1062,7 @@ public partial class MainScene
         _leadershipControls.AddChild(new Label { Text = BiographyText("02   /   Ballot · select at least two candidates", "02   /   Бюллетень · отметьте минимум двоих") });
         _ballotBoxes = new HFlowContainer();
         _leadershipControls.AddChild(_ballotBoxes);
-        _votePreview = new Label { AutowrapMode = TextServer.AutowrapMode.WordSmart };
+        _votePreview = new Label { Name="election-preview", AutowrapMode = TextServer.AutowrapMode.WordSmart };
         _leadershipControls.AddChild(_votePreview);
         _voteButton = AddButton(_leadershipControls, BiographyText("Hold the vote", "Провести голосование"), HoldLeadershipVote);
         _voteButton.Name = "election-hold";
@@ -1072,6 +1072,13 @@ public partial class MainScene
 
     // A private register. Show the roll and aggregate count, never an
     // individual member's choice or today's influence in an old ballot.
+    private string LetterText(ElectionLetter letter)
+    {
+        var question=_world.PolicyDisputes.First(d=>d.Id==letter.Question);
+        var side=PolicyPositionTitle(question.PolicyId,letter.Side,question.Label(letter.Side));
+        return CharacterName(letter.Speaker)+" → "+CharacterName(letter.Nominee)+"   /   "+side;
+    }
+
     private void PrintElectionBook(Organization group, IReadOnlyList<string> oldRecord)
     {
         var votes = _world.LeadershipDecisions.Where(d=>d.OrganizationId==group.Id && d.Outcome!=null)
@@ -1118,6 +1125,22 @@ public partial class MainScene
                 var electors = result.Ballots.Select(b=>CharacterName(b.VoterId)+(b.Weight==1 ? "" : " × "+b.Weight));
                 OverviewLabel(spread,BiographyText("Voters   /   ","Голосовали   /   ")+string.Join(", ",electors),17,MutedInk)
                     .Name="election-roll";
+                if (sheet.Letters is {} letters)
+                {
+                    BoldLabel(spread,BiographyText("Signed recommendations","Подписанные рекомендации"),18,Burgundy);
+                    foreach(var l in letters)
+                    {
+                        var letter=OverviewLabel(spread,LetterText(l),17,Ink);
+                        letter.Name="election-letter-"+l.Speaker.Value.ToString("N");
+                        var proof=new HFlowContainer();
+                        spread.AddChild(proof);
+                        foreach(var report in new[]{l.First,l.Last})
+                        {
+                            var work=_world.CommunityEvents.First(e=>e.Outcome?.HistoryId==report);
+                            SeasonLink(proof,LongDate(work.EventDate),"shift-"+l.Speaker.Value.ToString("N")+"-"+report.Value.ToString("N"),()=>OpenArchiveRecord(report));
+                        }
+                    }
+                }
             }
             else if (index<oldRecord.Count) OverviewLabel(spread,oldRecord[index],18,Ink);
             var links = new HFlowContainer();
@@ -1304,6 +1327,11 @@ public partial class MainScene
         _votePreview.Text = vote.UnavailableReason is { } blocked
             ? CouncilCopy(blocked)
             : ForecastCopy(vote.Summary) + "\n" + string.Join("\n", vote.Lines.Select(line => $"  {ForecastCopy(line)}"));
+        if (vote.Letters.Count>0)
+            _votePreview.Text+="\n"+BiographyText("After two shared shifts · trusted colleagues can sway a close vote.",
+                "После двух общих смен · доверие к коллеге может решить исход близкого голосования.")+
+                "\n"+string.Join("\n",vote.Letters.Select(LetterText));
+        _votePreview.SetMeta("letters",vote.Letters.Count);
         if (vote.UnavailableReason == null && _simulator.OpenDispute(organization.Id) == null &&
             CurrentBallot().Any(id => _simulator.PublicDifference(organization.Id, id)))
             _votePreview.Text += "\n" + BiographyText(
