@@ -28,6 +28,34 @@ public partial class MainScene
                 $"За {v.Support()}, нужно {v.Required()}.");
     }
 
+    private void HomeCall(Container sheet,OrganizationId owner)
+    {
+        if(_simulator.HomeInvitation(owner) is not {} contact) return;
+        string T(string en,string ru)=>BiographyText(en,ru);
+        var note=OverviewLabel(sheet,T($"Those who waited · ready {contact.Ready}, still away {contact.Waiting}",
+            $"После паузы · готовы вернуться {contact.Ready}, пока остаются дома {contact.Waiting}"),18,Ink);
+        note.Name="home-call-count";
+        note.SetMeta("waiting",contact.Waiting);
+        note.SetMeta("returned",contact.Ready);
+        if(contact.Waiting==0) return;
+        OverviewLabel(sheet,T("Meet someone from the returning party at a story evening. One shared night with a trusted reader or two with the same new contact. A booking alone does not count.",
+            "Нужна встреча с тем, кто возвращается на сектор. Один вечер историй с давним знакомым или два с одним новым. Учитывается личное участие."),17,Ink);
+        if(contact.Booked is {} day)
+            OverviewLabel(sheet,T("Story evening booked · ","Вечер историй назначен · ")+MatchDate(day),17,Burgundy).Name="home-call-date";
+        else if(contact.Offer is {} offer)
+        {
+            var pay=offer.Funding.FundId==null?T("group cash","касса"):T("community fund","целевой фонд");
+            SeasonLink(sheet,T("Book evening · ","Назначить вечер · ")+MatchDate(offer.Preview.Date)+" · "+
+                Money(offer.Preview.Cost)+" · "+pay,"home-call-book",()=>RunCultureAction(()=>
+                {
+                    _simulator.InviteAfterMandate(offer);
+                    return T("Story evening booked · ","Вечер историй назначен · ")+MatchDate(offer.Preview.Date);
+                }));
+        }
+        else OverviewLabel(sheet,T("No joint invitation available. Check contacts and funds.",
+            "Сейчас общая встреча недоступна. Проверьте связи и средства."),17,Burgundy).Name="home-call-empty";
+    }
+
     private void HomeMandatesDesk(OrganizationId owner)
     {
         var active=_world.HomePause(owner,_world.CurrentDate);
@@ -57,6 +85,7 @@ public partial class MainScene
             }
             else OverviewLabel(sheet,BiographyText("No current group boycott of home bookings.","Сейчас бойкота домашних заявок нет."),17,Ink);
         }
+        HomeCall(sheet,owner);
         if(offers.Count==0) return;
         var options=offers.GroupBy(v=>v.Grounds).ToArray();
         int chosen=0;

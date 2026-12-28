@@ -71,6 +71,87 @@ public sealed partial class CampaignSimulator
         }
     }
 
+    // The ending of a collective pause is not permission to put every
+    // former volunteer on the next crew sheet. The original decision and
+    // the invitation are both required. Individual tickets stay separate.
+    private (HomeMandate Vote, HashSet<CharacterId> Waiting, HashSet<CharacterId> Hosts,
+        HashSet<CharacterId> Returned)? HomeContacts(Organization group,DateOnly day)
+    {
+        if(_world.HomeMandates.Count==0) return null;
+        var last=_world.HomeMandates.LastOrDefault(v=>v.Owner==group.Id && v.On<=day && v.Passed());
+        if(last is not {Term:HomeTerm.Reopen}) return null;
+        var initial=_world.HomeMandates.Last(v=>v.Owner==group.Id && v.On<last.On && v.Passed());
+        var crew=MatchdayRoster(group).ToHashSet();
+        var yes=last.Ballot.Where(b=>b.Supports).Select(b=>b.Person).ToHashSet();
+        var reluctant=initial.Ballot.Where(b=>b.Supports && crew.Contains(b.Person) && !yes.Contains(b.Person)
+            && b.Person!=_world.Career?.CharacterId).Select(b=>b.Person).ToHashSet();
+        if(reluctant.Count==0) return null;
+        // A later actual home appearance is conclusive. Membership or a
+        // paid order without attendance cannot anchor a new introduction.
+        var seen=_world.MatchdayPlans.Where(p=>p.OrganizationId==group.Id && p.Venue==MatchdayVenue.Home &&
+            p.Outcome is {} r && r.ResolvedOn>last.On && r.ResolvedOn<day)
+            .SelectMany(p=>p.Outcome!.Attendees).ToHashSet();
+        var hosts=yes.Concat(seen).Where(p=>crew.Contains(p) && _world.TakesGroupPlace(group.Id,p)).ToHashSet();
+        var nights=_world.CommunityEvents.Where(e=>e.OrganizationId==group.Id && e.Kind==CommunityEventKind.Culture &&
+            e.EventDate>last.On && e.EventDate<day && e.Cost>0 &&
+            e.Outcome is {Result:CommunityEventResult.Completed}).ToArray();
+        bool WillReturn(CharacterId member)
+        {
+            if(seen.Contains(member)) return true;
+            foreach(var pair in nights.Where(e=>e.Outcome!.Participants.Contains(member))
+                .SelectMany(e=>e.Outcome!.Participants.Where(p=>p!=member && hosts.Contains(p)).Select(p=>(p,e.EventDate)))
+                .GroupBy(x=>x.p))
+            {
+                var tie=TieOf(member,pair.Key);
+                if(tie is {Known:true,Trust:<0}) continue;
+                if(tie is {Known:true,Trust:>=GovernancePolicy.RecommendationTrust} ||
+                    pair.Select(x=>x.EventDate).Distinct().Take(2).Count()==2) return true;
+            }
+            return false;
+        }
+        var returned=reluctant.Where(WillReturn).ToHashSet();
+        reluctant.ExceptWith(returned);
+        return (last,reluctant,hosts,returned);
+    }
+
+    private IReadOnlyList<CharacterId> WillingParty(Organization group,Fixture game)
+    {
+        var crew=MatchdayRoster(group);
+        if(_world.HomeMandates.Count==0 || game.Kind!=FootballFixtureKind.Club || game.HomeClubId!=group.ClubId ||
+            HomeContacts(group,game.Date) is not {} status || status.Waiting.Count==0) return crew;
+        // An existing order predating the initial vote remains vested.
+        var first=_world.HomeMandates.Last(v=>v.Owner==group.Id && v.On<status.Vote.On && v.Passed());
+        if(_world.MatchdayPlans.Any(p=>p.OrganizationId==group.Id && p.FixtureId==game.Id && p.ConfirmedOn<=first.On)
+            || _world.Choreographies.Any(c=>c.FixtureId==game.Id && c.ConfirmedOn<=first.On &&
+                (c.OrganizationId==group.Id || c.Partner?.OrganizationId==group.Id))) return crew;
+        return crew.Where(p=>!status.Waiting.Contains(p)).ToArray();
+    }
+
+    public sealed record HomeFollowUp(EventId Record,int Waiting,int Ready,DateOnly? Booked,EveningDraft? Offer);
+    public HomeFollowUp? HomeInvitation(OrganizationId id)
+    {
+        if(!IsPlayerControlled(id) || _world.IsDissolved(id) || _world.CurrentDate==DateOnly.MaxValue ||
+            HomeContacts(GetOrganization(id),_world.CurrentDate.AddDays(1)) is not {} desk) return null;
+        var pending=_world.CommunityEvents.FirstOrDefault(e=>e.OrganizationId==id && e.Kind==CommunityEventKind.Culture && e.Outcome==null);
+        EveningDraft? offer=null;
+        if(desk.Waiting.Count>0 && pending==null && desk.Hosts.Count>0 && NextStoryEvening(id) is {} draft)
+        {
+            var invited=CommunityVenueRoster(GetOrganization(id),CommunityEventKind.Culture,draft.Preview.Date,
+                draft.Scale,_world.CurrentDate,out _).Roster;
+            if(invited.Any(person=>desk.Waiting.Contains(person) && invited.Any(p=>desk.Hosts.Contains(p) &&
+                p!=person && TieOf(person,p) is not {Known:true,Trust:<0}))) offer=draft;
+        }
+        return new(desk.Vote.Paper().Id,desk.Waiting.Count,desk.Returned.Count,pending?.EventDate,offer);
+    }
+
+    public void InviteAfterMandate(EveningDraft offer)
+    {
+        if(HomeInvitation(offer.Owner)?.Offer is not {} current || current.Preview.Date!=offer.Preview.Date ||
+            current.Preview.Cost!=offer.Preview.Cost || current.Funding.FundId!=offer.Funding.FundId ||
+            current.Scale!=offer.Scale)
+            throw new InvalidOperationException("The readers, date or funds changed.");
+        ScheduleCommunityEvent(current.Owner,CommunityEventKind.Culture,current.Scale,current.Preview.Date,current.Funding.FundId);
+    }
     public bool HasHomeVote(HomeMandate v)=>_world.Career is {IsRetired:false,IsPersonalMode:false} actor &&
         v.Ballot.Any(b=>b.Person==actor.CharacterId) && (v.Hearing is not {} hearing ||
             _world.CommunityEvents.Any(e=>e.Outcome is {} show && show.HistoryId==hearing &&

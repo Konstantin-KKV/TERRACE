@@ -176,7 +176,7 @@ public sealed partial class CampaignSimulator
             item.FixtureId == fixture.Id && item.OrganizationId == organization.Id && item.Approved && item.Pledged.Contains(member) && SupportsBoycott(member)) == true;
 
     private IReadOnlyList<CharacterId> FixtureRoster(Organization organization, Fixture fixture) =>
-        MatchdayRoster(organization).Where(member => CanAttendFixture(organization, fixture, member)
+        WillingParty(organization,fixture).Where(member => CanAttendFixture(organization, fixture, member)
             && AvailableForGroupAway(organization, fixture, member)).ToList();
 
     private bool CanAttendFixture(Organization organization, Fixture fixture, CharacterId member) =>

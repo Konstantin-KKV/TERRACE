@@ -451,7 +451,7 @@ public sealed partial class CampaignSimulator
             var organization = GetOrganization(plan.OrganizationId);
             // Someone already working or staying home never took a seat and is
             // neither a capacity refusal nor an access/identification refusal.
-            IReadOnlyList<CharacterId> roster = MatchdayRoster(organization)
+            IReadOnlyList<CharacterId> roster = WillingParty(organization,fixture)
                 .Where(member => AvailableForGroupAway(organization, fixture, member)).ToArray();
             var limited = WithGuestLimit(plan)!;
             var ready = FixtureRoster(organization, fixture);

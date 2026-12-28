@@ -63,6 +63,10 @@ public sealed partial class PersonalCareerPersistenceTests
         resumed.AdvanceTo(first.Date);
         Assert.Equal(PersonalTripResult.Attended,Assert.Single(after.Career!.Trips).Result);
         Assert.Null(resumed.MatchdayPlanFor(id,first.Id));
+        var gate=resumed.StandSequence(id,first.Id).Gate!.Value;
+        Assert.Null(gate.Group);
+        Assert.Equal(1,gate.Independent);
+        Assert.Equal(0,gate.Protest);
         resumed.SetPersonalMode(false);
         var later=ReopenMotion(after);
         var play=CampaignSimulator.ForLivePilot(later);
@@ -134,6 +138,83 @@ public sealed partial class PersonalCareerPersistenceTests
         var file=ReopenMotion(w);
         Assert.Null(new CivicProfile(file,Mikhail).Introduction(CivicTopic.Boycotts));
         Assert.Equal(2,Assert.Single(file.HomeMandates).Support());
+    }
+
+    [Theory]
+    [InlineData(0,0,false)]
+    [InlineData(0,1,false)]
+    [InlineData(0,2,true)]
+    [InlineData(20,1,true)]
+    [InlineData(-40,0,false)]
+    public void Home_return_requires_an_actual_invitation_before_the_minority_rejoins(int trust,int nights,bool returns)
+    {
+        var world=CampaignFactory.CreateNewCampaign(99);
+        var game=CampaignSimulator.ForLivePilot(world);
+        var id=world.SelectedOrganizationId!.Value;
+        var sale=game.FollowClubTransition(id);
+        game.AdvanceTo(sale.TransferOn);
+        var reader=new CharacterId(Guid.Parse("30000000-0000-0000-0000-000000000007"));
+        game.RecruitMember(id,reader);
+        game.RequestSupporterCredentials(id);
+        HomeVoice(world,id,45);
+        world.CharacterBeliefs.RemoveAll(b=>b.CharacterId==reader && b.Dimension==BeliefDimension.SupporterIndependence);
+        world.CharacterBeliefs.Add(new(reader,BeliefDimension.SupporterIndependence,75,true));
+        var first=game.DecideHomeMandate(game.HomeQuestions(id).Single(v=>v.Term==HomeTerm.UntilReview &&
+            v.Grounds.Cause==StandCause.Ownership));
+        Assert.Equal(3,first.Support());
+        game.AdvanceTo(first.On.AddDays(28));
+        var draft=game.NextStoryEvening(id)!;
+        var hearing=game.ScheduleCommunityEvent(id,CommunityEventKind.Culture,CommunityEventScale.Local,draft.Preview.Date,null);
+        game.AdvanceTo(hearing.EventDate.AddDays(1));
+        var again=game.DecideHomeMandate(Assert.Single(game.HomeQuestions(id)));
+        Assert.True(again.Passed());
+        Assert.Equal(2,again.Support());
+        foreach(var supporter in again.Ballot.Where(b=>b.Supports))
+            game.SetRelationship(new(reader,supporter.Person,trust,0,true));
+        var group=ReopenMotion(world);
+        var live=CampaignSimulator.ForLivePilot(group);
+        var home=live.UpcomingMatchdays(id).First(f=>f.Kind==FootballFixtureKind.Club &&
+            f.HomeClubId==sale.ClubId && f.Date>group.CurrentDate.AddDays(16));
+        int Capacity()=>live.PreviewMatchdayOptions(id,home.Id).First().EligibleRoster;
+        Assert.Equal(2,Capacity());
+        var intro=live.HomeInvitation(id)!;
+        Assert.Equal((1,0),(intro.Waiting,intro.Ready));
+        Assert.Equal(trust>=0,intro.Offer!=null);
+        if(nights==0 || trust>0) MotionSlot(group,trust<0?"absent":trust>0?"familiar":"invitation");
+        var cash=group.Organizations[id].Cash;
+        for(int i=0;i<nights;i++)
+        {
+            var offer=live.HomeInvitation(id)!.Offer!;
+            Assert.NotNull(offer);
+            live.InviteAfterMandate(offer);
+            Assert.Throws<InvalidOperationException>(()=>live.InviteAfterMandate(offer));
+            Assert.Equal(2,Capacity());
+            Assert.Equal(offer.Preview.Date,live.HomeInvitation(id)!.Booked);
+            live.AdvanceTo(offer.Preview.Date);
+            group=ReopenMotion(group);
+            live=CampaignSimulator.ForLivePilot(group);
+        }
+        var result=live.HomeInvitation(id)!;
+        Assert.Equal(returns?1:0,result.Ready);
+        Assert.Equal(returns?0:1,result.Waiting);
+        Assert.Equal(returns?3:2,Capacity());
+        Assert.Equal(cash-35*nights,group.Organizations[id].Cash);
+        if(nights>0) MotionSlot(group,trust>0?"one-friend":"nights"+nights);
+        live.ConfirmMatchdayPlan(id,home.Id,MatchdayPlanCatalog.HomeBanner);
+        live.AdvanceTo(home.Date);
+        var entry=live.MatchdayPlanFor(id,home.Id)!.Outcome!;
+        Assert.Equal(returns,entry.Attendees.Contains(reader));
+        Assert.DoesNotContain(reader,entry.LeftBehind);
+        Assert.Equal(returns?3:2,entry.Attendance);
+        var gate=live.StandSequence(id,home.Id).Gate!.Value;
+        Assert.Equal(entry.Attendance,gate.Group);
+        Assert.Equal(0,gate.Independent);
+        Console.WriteLine($"HOME INVITE trust={trust} nights={nights} date={home.Date:yyyy-MM-dd} paid={35*nights} attendance={entry.Attendance}");
+        live.AdvanceTo(home.Date.AddYears(5));
+        var future=ReopenMotion(group);
+        Assert.Equal(2,future.HomeMandates.Count);
+        Assert.Equal(again.Paper().Id,future.HomeMandates.Last().Paper().Id);
+        Assert.Equal(entry.HistoryId,CampaignSimulator.ForLivePilot(future).MatchdayPlanFor(id,home.Id)!.Outcome!.HistoryId);
     }
 
     [Theory]
