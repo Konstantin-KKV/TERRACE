@@ -1464,3 +1464,7 @@ In the personal register compare North Stand with the station café. After the J
 ### V422 · Who can book a room?
 
 From Workshop choose the open story evening six days out. Compare the strict instruction with a smaller local event authorized. Check the reply the following day and the stories after the meeting. Return to the draft and reopen the same instruction. Switch to a supporter to compare what is public.
+
+### Verify the books once
+
+Open Records → Audit in the tournament fixture. Compare signing with Aida against checking without a signature. Read the report from the budget. The branch must never see the signer's shifts. Reopen after 28 days and compare the unconfirmed expense with the already established one.

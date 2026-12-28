@@ -1189,3 +1189,5 @@ V420 · P8-043 signed admissions and last-day attendance. [Evidence](../qa/PHASE
 V421 · P8-043 [Group history and a named reference](../qa/PHASE_8_HOME_REFERENCE.md). A home ticket, the sponsor’s own group admission and a later conversation can support a bid. Next bind goals to actual service.
 
 V422 · P8-047 [Limited programme orders](../qa/PHASE_8_PROGRAMME_ORDERS.md). The group may authorize the smaller evening. The same four-hour limit covers meetings and one-hour replies. P8-043 and 046 remain partial.
+
+V423 · P8-046 [One signature after two shifts](../qa/PHASE_8_ONE_SIGNATURE.md). No change of chair or permanent spending rights.

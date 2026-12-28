@@ -1505,3 +1505,7 @@ V421 · 662 implemented (645 scoped passes, 17 to recheck), 127 partial and one 
 ## Through 464d121e
 
 V422 · 663 implemented (646 scoped passes, 17 to recheck), 126 partial and one blocked. P8-047 integrates paid jobs with the four-hour limit on order replies. Next check P8-046 responsibilities and register evidence across role changes. The Intel export at 071b0531 predates this order.
+
+## Through 87890272
+
+664 implemented (647 scoped passes and 17 to recheck), 125 partial and one blocked. Next connect public standing objectives to actual work. Clean recovery 071b0531 passed 2,832 tests.
