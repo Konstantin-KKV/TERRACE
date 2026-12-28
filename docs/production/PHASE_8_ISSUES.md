@@ -444,3 +444,4 @@ One fictional pilot has a fully signed cultural and civic print comparison. Othe
 - V455 native checks verify state and a diary. Listening and commercial distribution remain separate gates.
 - V456 · Supporter print names and ink choices apply within the owner's campaign. No official renaming or public licence. Exact silhouette checks cannot determine rights.
 - V457 · A stand rendering is illustrative. Private inventory and hall records remain owner-only. Imported artwork conveys no public licence.
+- V458 · Commission reviews and payment records are private. The press credits the approved primary display. A later client cut is separate.

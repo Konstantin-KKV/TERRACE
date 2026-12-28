@@ -1604,3 +1604,7 @@ Save two original drawings. Vote for a group mark. Return after attending a home
 ### Read a previous showing
 
 Pay for a priority print and a rotated second cut. Save a newer revision before the game. After the final whistle, select the earlier edition in Projects and open Showings. Check original art against the deployed copy, the venue, the named hands and the unissued stock. Open the source report and verify the newer work has no such date.
+
+### Follow a joint commission
+
+As Yuri, submit a joint design, make the correction and save. In group mode order the first version and play the match. With the press running, inspect the independent issue and follow the stand report from another group. Check both credited people and verify that the reviewer and payment records remain private.

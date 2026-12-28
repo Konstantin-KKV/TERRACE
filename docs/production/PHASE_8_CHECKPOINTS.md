@@ -550,3 +550,4 @@ This history records exact implementation revisions in subsequent evidence commi
 | 04901194 | [Personal participation](../qa/PHASE_8_PERSONAL_VOICE.md) | 430 + 70 tests, eight native journeys |
 | 88c09e02 | [Separate club print register](../qa/PHASE_8_CLUB_PRINTS.md) | 430 + 78, two native runs |
 | 185c9192 | [Artwork by performance](../qa/PHASE_8_SHOWN_EDITIONS.md) | 430, overlapping 202 and 142, twelve native runs |
+| 1636bdc8 | [Public artist credits](../qa/PHASE_8_DISPLAY_BYLINE.md) | 430 + 81, eight native runs |
