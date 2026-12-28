@@ -1480,3 +1480,7 @@ In the world editor enter 2021-07-07 and a founding purpose in both languages. I
 ### Two clubs on a Saturday
 
 Search for Belfast, Glasgow or Beograd in the atlas. Choose Clubs, change teams, switch layers and return. Open a home date outside your own club's calendar and check its ID. A visit to the atlas must never book a ticket.
+
+### Two different home matches
+
+In Beograd, meet a supporter of the neighbouring club at a shared basketball match. Attend separate home games on 18 July. The next day check In town for the pair of grounds. Compare the programmes, reload and follow First meeting and My visit. Check the original result, own payment and absence of an extra passport stamp.

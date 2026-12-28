@@ -1521,3 +1521,7 @@ V422 · 663 implemented (646 scoped passes, 17 to recheck), 126 partial and one 
 ## Through 9c46e2ec
 
 666 implemented (649 scoped passes and 17 to recheck), 123 partial and one blocked. Next test an exchange following real simultaneous home dates in the same city.
+
+## Through a082d788
+
+666 implemented (649 scoped passes and 17 to recheck), 123 partial and one blocked. Continue the relationship cases with the national friendly, diaspora and club changes. Format 272 is conditional on a meeting.

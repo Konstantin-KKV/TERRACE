@@ -1197,3 +1197,5 @@ V424 · P8-043 [A year goal at the cup](../qa/PHASE_8_SECOND_ORGANIZER.md). A se
 V425 · P8-043 [Authored charters and playable anniversaries](../qa/PHASE_8_LOCAL_FOUNDING.md). Preserve undated legacy groups and separate their evidence from the season clock.
 
 V426 · P8-065 [Local clubs and dates](../qa/PHASE_8_CITY_PROGRAMME.md). Preserve calendar and Matchday navigation for other clubs and the selected side.
+
+V427 · 058 connects independent admissions at two home grounds to a previous meeting at a shared hall. Verify the other scales before closing the row.

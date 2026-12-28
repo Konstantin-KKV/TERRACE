@@ -519,3 +519,4 @@ This history records exact implementation revisions in subsequent evidence commi
 | 30b76a6b | [Train an organizer](../qa/PHASE_8_SECOND_ORGANIZER.md) | 427 simulation, 204 focused, 8 final RU/EN |
 | 64922ab8 | [Local founding records](../qa/PHASE_8_LOCAL_FOUNDING.md) | 427 simulation, 117 focused, 6 RU/EN native |
 | 9c46e2ec | [City programmes](../qa/PHASE_8_CITY_PROGRAMME.md) | 427 simulation, 48 focused, 6 native and 6 final RU/EN |
+| a082d788 | [Two grounds](../qa/PHASE_8_TWO_GROUNDS.md) | 427 simulation, 244 persistence, four native runs with reload |

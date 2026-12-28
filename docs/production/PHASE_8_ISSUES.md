@@ -413,3 +413,4 @@ One fictional pilot has a fully signed cultural and civic print comparison. Othe
 - V424 · The register currently offers the training objective only after actual work. Legacy local worlds without a charter have no foundation date.
 - V425 · Only a supplied full date can start an anniversary series. A year inferred from first attendance, a lease or a campaign launch would be misleading.
 - V426 · Distinct local venues require real city keys. Counts cover active local groups and actual recorded work, not an estimate of the stadium crowd.
+- V427 · Two grounds establishes local continuity. Keep national, diaspora and status changes open for independent evidence.
