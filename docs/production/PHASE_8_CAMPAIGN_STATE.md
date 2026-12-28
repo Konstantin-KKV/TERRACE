@@ -1561,3 +1561,7 @@ V422 · 663 implemented (646 scoped passes, 17 to recheck), 126 partial and one 
 ## Through b26a3155
 
 675 implemented (658 scoped passes and 17 to recheck), 114 partial and one blocked. P8-032 still needs an earned international place.
+
+## Through fbcc451a
+
+676 implemented (659 scoped passes and 17 to recheck), 113 partial and one blocked. Next support the independent national tournament calendar and personal choice.

@@ -1520,3 +1520,7 @@ After the final round, compare a normal meeting with an eligible photo issue or 
 ### The second leg
 
 At Mill Yard read the return date before the opening match. On the train order, check the margin, follow the first report, print once and try the Saturday switch. Compare the final decision with both games.
+
+### Entering the shield
+
+Use seed 3 and the North Stand. Finish the September league, arrange a foreign exchange and inspect the qualifying table. Compare entry or the ordinary game. Check entry alone before paying for the train and reopen the final decision from Matchday.

@@ -1217,3 +1217,5 @@ V434 · 036–037. Apply the dated bilateral agreement to direct purchases, prot
 V435 · 032, 063. Trace promotion, relegation and the effect of delivered work to a dated table and project. Continue the separate cup and international qualification paths.
 
 V436 · 032. Use both actual cup scores and preserve the opening account through a return date change. Next verify international qualification against a completed table.
+
+V437 · 032. Close the supported competition paths with one earned international invitation. Keep separate national-team affiliations in 033.
