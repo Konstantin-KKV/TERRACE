@@ -34,5 +34,10 @@ public sealed partial class CampaignSimulator
     {
         if (_world.Harbour is { } file && (day == file.MunicipalDay() || day == file.FootballDay() ||
             day == file.ReviewDay())) _world.History.Add(file.Paper(_world,day));
+        if (_world.Harbour is { } charter && PortDistrict.Review(_world,charter,day) is { } review)
+        {
+            _world.PortDistricts.Add(review);
+            _world.History.Add(review.Paper(charter));
+        }
     }
 }

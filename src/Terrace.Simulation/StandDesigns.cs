@@ -52,11 +52,11 @@ public static class StandDesignCatalog
     /// </summary>
     public static (decimal CostFactor, int CellsPerPerson, int PreparationDays, int Complexity) Kind(DesignElementKind kind) => kind switch
     {
-        DesignElementKind.Flags => (1.0m, 12, 1, 1),
-        DesignElementKind.Cards => (1.0m, 12, 1, 1),
-        DesignElementKind.Shape => (1.2m, 12, 2, 2),
-        DesignElementKind.Text => (2.0m, 6, 2, 3),
-        DesignElementKind.FabricBanner => (1.5m, 16, 3, 2),
+        DesignElementKind.Flags => (1.0m, 12, StandDesignGeometry.LayerDays(kind), 1),
+        DesignElementKind.Cards => (1.0m, 12, StandDesignGeometry.LayerDays(kind), 1),
+        DesignElementKind.Shape => (1.2m, 12, StandDesignGeometry.LayerDays(kind), 2),
+        DesignElementKind.Text => (2.0m, 6, StandDesignGeometry.LayerDays(kind), 3),
+        DesignElementKind.FabricBanner => (1.5m, 16, StandDesignGeometry.LayerDays(kind), 2),
         _ => throw new ArgumentOutOfRangeException(nameof(kind))
     };
 
@@ -378,7 +378,7 @@ public sealed partial class CampaignSimulator
             }
 
         decimal cost = 0m, people = 0m;
-        var (materialQuality, complexity, preparation, visibleCells) = (0, 0, 0, 0);
+        var (materialQuality, complexity, visibleCells) = (0, 0, 0);
         var notes = new List<string>();
         var materials = new Dictionary<DesignMaterial, int>();
         for (var index = 0; index < sound.Count; index++)
@@ -392,7 +392,6 @@ public sealed partial class CampaignSimulator
             people += (decimal)visible[index] / kind.CellsPerPerson;
             materialQuality += visible[index] * material.Quality;
             complexity += kind.Complexity;
-            preparation = Math.Max(preparation, kind.PreparationDays);
             visibleCells += visible[index];
             notes.Add($"{StandDesignCatalog.KindLabel(element.Kind)} in {StandDesignCatalog.MaterialLabel(element.Material)}: {filled[index]} cell(s) filled, "
                 + $"{visible[index]} visible, {layerCost:0.00} units"
@@ -403,7 +402,7 @@ public sealed partial class CampaignSimulator
         var budget = Math.Round(cost, 0, MidpointRounding.AwayFromZero);
         var partnerShare = Math.Round(budget / 3m, 0, MidpointRounding.AwayFromZero);
         var minimum = Math.Max(1, (int)Math.Ceiling(people));
-        preparation += Math.Max(0, sound.Count - 1) / 2;
+        var preparation = StandDesignGeometry.ProductionDays(sound);
         complexity += Math.Max(0, sound.Select(element => element.Colour).Concat(sound.Where(element => element.SecondaryColour is not null)
             .Select(element => element.SecondaryColour!.Value)).Distinct().Count() - 1);
 

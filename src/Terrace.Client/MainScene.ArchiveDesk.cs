@@ -106,6 +106,14 @@ public partial class MainScene
             if(_archiveEntries.Any(h=>h.Id==record))
                 SeasonLink(_archivePaymentLinks,text,key,()=>OpenArchiveRecord(record));
         }
+        if (entry.Type==PortDistrict.Evidence && _world.Harbour is { } charter &&
+            _world.PortDistricts.FirstOrDefault(d=>d.Effective==entry.Date) is {} district)
+        {
+            Cite(district.Predecessor,"port-previous",BiographyText("Previous ruling","Предыдущее решение"));
+            if (district.Display is {} display)
+                Cite(display,"port-carried",BiographyText("Qualifying display","Зачтённый показ"));
+            Cite(charter.Paper(_world,charter.Filed).Id,"port-original",BiographyText("First filing","Первая заявка"));
+        }
         if (entry.Type is "InternationalProgramAgreed" or "InternationalProgramResolved" &&
             _world.InternationalPrograms.FirstOrDefault(p=>p.AgreementHistoryId==entry.Id || p.Outcome?.HistoryId==entry.Id) is {} trip)
         {

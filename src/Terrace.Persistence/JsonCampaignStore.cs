@@ -260,7 +260,8 @@ public sealed partial class JsonCampaignStore
     internal const int GateDiscussionVersion = 229;
     internal const int CoastReplyVersion = 230;
     internal const int ExchangeListingVersion = 231;
-    public const int CurrentFormatVersion = ExchangeListingVersion;
+    internal const int DistrictVersion = 232;
+    public const int CurrentFormatVersion = DistrictVersion;
 
     private static bool UsesTypefaces(WorldState world) => world.StandDesigns.Any(d =>
         d.Revisions.Any(r => r.Layers.Any(l => l.Typeface != StandTypeface.Campaign)));
@@ -277,6 +278,7 @@ public sealed partial class JsonCampaignStore
     // old saves use the lowest compatible schema until new evidence is recorded.
     private static int RequiredFormat(WorldState world)
     {
+        if (world.PortDistricts.Count>0) return DistrictVersion;
         if (world.GoodsRuns.Exists(r=>r.Stall?.Listing!=null)) return ExchangeListingVersion;
         if (world.TwinEditions.Exists(i=>i.Reply!=null)) return CoastReplyVersion;
         if (world.History.Exists(h=>h.Type==GateDiscussion.Type)) return GateDiscussionVersion;
@@ -525,6 +527,7 @@ public sealed partial class JsonCampaignStore
             PortRegistrations = world.PortRegistrations.Count==0 ? null : world.PortRegistrations.ToArray(),
             NorthRoom = world.NorthRoom,
             Harbour = world.Harbour,
+            PortDistricts = world.PortDistricts.Count==0 ? null : world.PortDistricts.ToArray(),
             SectionsPausedOn = world.SectionsPausedOn,
             Interruption = world.Interruption,
             Homecoming = world.Homecoming,
@@ -1135,6 +1138,7 @@ public sealed partial class JsonCampaignStore
         RestoreMotifReviews(world,snapshot);
         ValidatePrintConcerns(world,snapshot.FormatVersion);
         RestoreHarbour(world,snapshot);
+        RestoreDistricts(world,snapshot);
         ValidateMatchGrants(world,snapshot.FormatVersion);
         if (snapshot.FormatVersion<=SocietyPauseVersion && (snapshot.FormatVersion==SocietyPauseVersion)!=(snapshot.SectionsPausedOn!=null))
             throw new InvalidDataException("Section calendar option and save version disagree.");
@@ -1912,6 +1916,8 @@ public sealed partial class JsonCampaignStore
         public PortRegistration[]? PortRegistrations {get;init;}
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         public HarbourCharter? Harbour { get; init; }
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public PortDistrict[]? PortDistricts { get; init; }
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         public DateOnly? SectionsPausedOn { get; init; }
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]

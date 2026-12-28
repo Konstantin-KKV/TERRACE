@@ -1188,6 +1188,7 @@ public partial class MainScene
         SupporterFestival.Finished => BiographyText("Supporter festival","Встреча трибун"),
         CampaignSimulator.ExchangeTravelWithdrawalHistoryType => ExchangeUi("withdrawal-record"),
         MatchGrant.Evidence => LedgerCategoryText(MatchGrant.Account),
+        PortDistrict.Evidence => BiographyText("Port district review","Полномочия портового округа"),
         HarbourCharter.Evidence => BiographyText("Port programme register","Реестр программок порта"),
         MotifReview.Issued => BiographyText("Signed print","Печать согласована"),
         MotifReview.Evidence => BiographyText("Design minutes","Обсуждение эскиза"),
@@ -1311,6 +1312,9 @@ public partial class MainScene
                 if (fund.Movements.FirstOrDefault(m=>m.HistoryId==entry.Id && m.Kind==FundMovementKind.Released &&
                     m.ExpenseId?.StartsWith(MatchGrant.Prefix,StringComparison.Ordinal)==true) is { } release)
                     return GrantSummary(fund,release);
+        if (entry.Type==PortDistrict.Evidence && _world.Harbour is { } grant && grant.Owner==GetSelectedOrganization().Id &&
+            _world.PortDistricts.FirstOrDefault(d=>d.Effective==entry.Date) is {} review)
+            return DistrictEvidence(review,grant);
         if (entry.Type == HarbourCharter.Evidence && _world.Harbour is { } port && port.Owner==GetSelectedOrganization().Id)
         {
             var country = _world.Cities[port.City].CountryId;

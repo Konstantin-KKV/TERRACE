@@ -49,4 +49,54 @@ public sealed partial class JsonCampaignStore
         }
         world.Harbour=file;
     }
+
+    private static void RestoreDistricts(WorldState world, CampaignSnapshot save)
+    {
+        var papers=world.History.Where(h=>h.Type==PortDistrict.Evidence).ToArray();
+        if (save.PortDistricts==null)
+        {
+            if (papers.Length!=0 || save.FormatVersion==DistrictVersion)
+                throw new InvalidDataException("A district review is missing.");
+            return; // Old campaigns join on the next anniversary, with no backdated credits.
+        }
+        var roll=save.PortDistricts;
+        if (world.Harbour is not { } file || save.FormatVersion<DistrictVersion ||
+            roll.Length==0 || papers.Length!=roll.Length || roll[0]==null)
+            throw new InvalidDataException("Invalid district register.");
+        var start=roll[0].Effective;
+        var index=world.History.Select((h,i)=>(h.Id,i)).ToLookup(t=>t.Id,t=>t.i);
+        for (int i=0;i<roll.Length;i++)
+        {
+            var item=roll[i];
+            var note=papers[i];
+            if (item==null || item.Effective>world.CurrentDate || item.Effective.Year-start.Year!=5*i ||
+                PortDistrict.Review(world,file,item.Effective)!=item)
+                throw new InvalidDataException("The district grant lacks a valid predecessor or a qualifying print.");
+            var expected=item.Paper(file);
+            if (note.Id!=expected.Id || note.Date!=expected.Date || note.Description!=expected.Description ||
+                note.Provenance!=DataProvenance.Simulated || !note.RelatedEntityIds.SequenceEqual(expected.RelatedEntityIds) ||
+                note.RestrictedTo is not {Count:1} || note.RestrictedTo.Single()!=file.Owner ||
+                index[note.Id].Count()!=1 || index[item.Predecessor].Count()!=1 ||
+                index[item.Predecessor].Single()>=index[note.Id].Single() ||
+                item.Display is { } display && (index[display].Count()!=1 || index[display].Single()>=index[note.Id].Single()))
+                throw new InvalidDataException("Unverified port district minutes.");
+            world.PortDistricts.Add(item);
+        }
+        var origin=file.FootballDay();
+        int elapsed=roll[^1].Effective.Year-origin.Year+5;
+        if (elapsed<=9999-origin.Year && origin.AddYears(elapsed)<=world.CurrentDate &&
+            PortDistrict.Due(file,origin.AddYears(elapsed)))
+            throw new InvalidDataException("The port district has missed a renewal.");
+
+        // Do not infer the lead time of a past order from the active authority.
+        var project=world.StandDesigns.Single(d=>d.Revisions.Any(r=>r.HistoryId==file.Artwork));
+        foreach (var order in world.Choreographies.Where(c=>c.OrganizationId==file.Owner &&
+            c.Design?.DesignId==project.Id && c.ConfirmedOn>=start))
+        {
+            var cut=project.Revisions.Single(r=>r.Number==order.Design!.Revision);
+            if (world.LastReview(file.Owner,order.FixtureId,cut.HistoryId) is not {Verdict:MotifVerdict.Accepted} vote) continue;
+            if (order.Design!.PreparationDays!=StandDesignGeometry.ProductionDays(cut.Layers)+world.ProgrammeDays(vote,order.ConfirmedOn))
+                throw new InvalidDataException("The recorded programme deadline differs from the dated union ruling.");
+        }
+    }
 }

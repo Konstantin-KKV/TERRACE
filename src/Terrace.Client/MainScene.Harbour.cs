@@ -5,9 +5,46 @@ using Terrace.Core;
 
 public partial class MainScene
 {
+    private string DistrictTerms(PortDistrict review, DateOnly day)
+    {
+        string T(string en,string ru)=>BiographyText(en,ru);
+        var name=T("Puerto Calandra · Fictional campaign","Пуэрто-Каландра · Вымышленная кампания");
+        string action = (review.Before==review.City.Value,review.Extended()) switch
+        {
+            (true,true) => T("The port district takes over programme filing.","Программки перешли в ведение портового округа."),
+            (false,true) => T("The port district kept its mandate.","Портовый округ сохранил полномочия."),
+            (false,false) => T("Programme filing returned to the city.","Программки вернулись в ведение города."),
+            _ => T("The city kept its original remit.","У города остались прежние полномочия.")
+        };
+        bool pending=day<review.RecognitionDay();
+        bool active=_world.DistrictOn(review.City,day,true)?.Extended()==true;
+        var timing=pending && (review.Before!=review.After || review.Extended())
+            ? T($"Union update on {review.RecognitionDay():dd.MM.yyyy}. ",$"Решение союза с {review.RecognitionDay():dd.MM.yyyy}. ") : "";
+        var terms=active
+            ? T("Same-day filing for the original and the registered revision.","В день подачи принимают оригинал и закреплённую правку.")
+            : T("Same-day filing for the original only.","В день подачи принимают только оригинал.");
+        return $"{name} · {review.Effective:dd.MM.yyyy}\n{action} {timing}{terms}";
+    }
+
+    private string DistrictEvidence(PortDistrict review,HarbourCharter file)
+    {
+        string T(string en,string ru)=>BiographyText(en,ru);
+        var country=_world.Cities[file.City].CountryId;
+        var flag=SymbolRegistry.Official(country,review.Effective);
+        var union=SymbolRegistry.Union(file.Union,review.Effective);
+        var proof=review.Edition is { } art &&
+            _world.StandDesigns.SelectMany(d=>d.Revisions).FirstOrDefault(r=>r.HistoryId==art) is {} edition
+            ? T($"Qualifying display · revision {edition.Number}",$"Показ засчитан · версия {edition.Number}")
+            : T("No qualifying revised display in five years.","За пять лет подходящего показа с правками не было.");
+        return DistrictTerms(review,review.Effective)+"\n"+proof+
+            (flag==null ? "" : "\n"+SymbolBlock.Caption(flag,_russian))+
+            (union==null ? "" : "\n"+union.Name(_russian));
+    }
+
     private string HarbourReport(HarbourCharter file, DateOnly day)
     {
         string T(string en,string ru)=>BiographyText(en,ru);
+        if (_world.DistrictOn(file.City,day) is { } review) return DistrictTerms(review,day);
         var town = T("Puerto Calandra · Fictional campaign","Пуэрто-Каландра · Вымышленная кампания");
         var office = file.On(_world,day) switch
         {
@@ -30,7 +67,8 @@ public partial class MainScene
     private bool HarbourDesk(VBoxContainer host, Organization group, Fixture game, StandDesignRevision cut, MotifReview last)
     {
         string T(string en,string ru)=>BiographyText(en,ru);
-        if (_world.Harbour is { } file && file.Owner == group.Id && file.Artwork == cut.HistoryId)
+        if (_world.Harbour is { } file && file.Owner == group.Id &&
+            (file.Artwork==cut.HistoryId || _world.DistrictEdition(cut.HistoryId,_world.CurrentDate)))
         {
             OverviewLabel(host,HarbourReport(file,_world.CurrentDate),17,Ink).Name="port-status";
             if (file.SupporterSeat && file.On(_world,_world.CurrentDate)==HarbourStage.Recognized)
@@ -106,6 +144,14 @@ public partial class MainScene
         if (union!=null) Plate("association",T("Football","Футбол"),SymbolRegistry.Union(union.Id,_world.CurrentDate),_world.CurrentDate);
         if (_world.Harbour is not { } file || city!=file.City || file.Owner!=_world.SelectedOrganizationId ||
             _world.Career?.IsPersonalMode==true) return;
+        if (_world.DistrictOn(city,_world.CurrentDate) is { } review)
+        {
+            var decision=RoomLink(_atlasLeagueSheet,T("Programme ruling · ","Решение о программках · ")+MatchDate(review.Effective),
+                ()=>OpenArchiveRecord(review.Paper(file).Id));
+            decision.Name="port-ruling";
+            OverviewLabel(_atlasLeagueSheet,T("Every five years the district reviews the latest signed revision shown here. To open a district, bring a holder from the first display.",
+                "Раз в пять лет учитывают последний показ подписанной правки. Чтобы открыть округ, нужен участник первого показа."),17,TerracePlanView.Pencil);
+        }
         var cut=_world.StandDesigns.Where(d=>d.OwnerId==file.Owner).SelectMany(d=>d.Revisions)
             .FirstOrDefault(r=>r.HistoryId==file.Artwork);
         if (cut==null) return;

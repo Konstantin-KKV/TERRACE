@@ -116,6 +116,28 @@ public sealed record ChoreographyDesignTerms(StandDesignId DesignId, int Revisio
 /// <summary>Pure geometry of stand designs: which cells an element fills, how layers compose, and structural validity.</summary>
 public static class StandDesignGeometry
 {
+    // Match orders and the loader must use the same production time before any
+    // extra programme day. Hidden layers need no work on the stand.
+    public static int LayerDays(DesignElementKind kind) => kind switch
+    {
+        DesignElementKind.Flags or DesignElementKind.Cards => 1,
+        DesignElementKind.Shape or DesignElementKind.Text => 2,
+        DesignElementKind.FabricBanner => 3,
+        _ => throw new ArgumentOutOfRangeException(nameof(kind))
+    };
+
+    public static int ProductionDays(IEnumerable<DesignElement> layers)
+    {
+        int count=0, days=0;
+        foreach (var layer in layers)
+        {
+            if (layer.Hidden) continue;
+            count++;
+            days=Math.Max(days,LayerDays(layer.Kind));
+        }
+        return days+Math.Max(0,count-1)/2;
+    }
+
     public const int MaximumTextLength = 48;
     public const int MaximumSectorCells = 4096;
     public const char EmptyCell = '.';

@@ -74,7 +74,7 @@ public sealed record HarbourCharter(OrganizationId Owner, CityId City, VenueId G
     }
 
     public bool Covers(WorldState world, MotifReview motion, DateOnly day) =>
-        motion.Owner == Owner && motion.Ground == Ground && motion.Artwork == Artwork &&
+        motion.Owner == Owner && motion.Ground == Ground && (motion.Artwork == Artwork || world.DistrictEdition(motion.Artwork,day)) &&
         motion.Motion is MotifMotion.Programme or MotifMotion.Charter &&
         motion.Verdict == MotifVerdict.Accepted &&
         world.RegisterFor(Club)?.AssociationOn(Club,day)?.Id == Union &&
