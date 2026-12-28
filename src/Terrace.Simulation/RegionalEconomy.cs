@@ -171,3 +171,56 @@ public sealed partial class CampaignSimulator
         _world.EconomicCrises[index] = crisis;
     }
 }
+
+/// <summary>Two alternatives for the first available domestic rail booking.
+/// The fare applies on the day of payment. Paid and cancelled orders are final.</summary>
+public sealed record DepotDeparture(OrganizationId Owner, OrganizationId Partner, EconomicCrisisId Case,
+    DateOnly Today, Fixture Game, decimal Cash, int Expected, decimal Single, decimal ContractFare)
+{
+    public decimal ContractTotal => EconomicCrisis.MutualAidCost + ContractFare;
+}
+
+public sealed partial class CampaignSimulator
+{
+    public DepotDeparture? DepotDepartureFor(OrganizationId id)
+    {
+        if (!IsPlayerControlled(id) || RegionalCrisisOf(id) is not { Response: null, Hearing: null } dispute ||
+            dispute.OrganizerId != id || _world.IsDissolved(id) || _world.CurrentDate < dispute.StartsOn || _world.CurrentDate >= dispute.HearingOn ||
+            MutualAidPartner(id) is not { } partner || _world.IsDissolved(partner.Id)) return null;
+        var crew = GetOrganization(id);
+        var baseline = _world.CountryOf(crew.ClubId)?.SimulatedEconomy ?? EconomyRates.Normal;
+        foreach (var game in UpcomingMatchdays(id).Where(f => f.Kind == FootballFixtureKind.Club &&
+                     f.AwayClubId == crew.ClubId && f.Date < dispute.EndsOn && MatchdayPlanRecord(id, f.Id) == null))
+        {
+            var line = PreviewMatchdayOptions(id,game.Id).FirstOrDefault(p => p.Option.Id == MatchdayPlanCatalog.AwayRail);
+            if (line == null || line.ProjectedAttendance == 0 || line.UnavailableReason != null && line.FundingGap == 0) continue;
+            var shared = QuoteIndividualRoute(crew,GetOption(line.Option.Id),game,baseline);
+            return new(id,partner.Id,dispute.Id,_world.CurrentDate,game,crew.Cash,line.ProjectedAttendance,line.Option.Cost,shared.Cost);
+        }
+        return null;
+    }
+
+    public MatchdayPlan BookDepotDeparture(DepotDeparture choice, bool share)
+    {
+        if (choice == null || DepotDepartureFor(choice.Owner) != choice ||
+            (share ? choice.ContractTotal : choice.Single) > choice.Cash)
+            throw new InvalidOperationException("Recheck this trip, the partner, the fare and the full cost.");
+        var crew = GetOrganization(choice.Owner);
+        var game = GetFixture(choice.Game.Id);
+        // Preflight both debits before either is recorded. Keep the ordinary
+        // trip checks (including quotas and advance notice) in one place.
+        if (share)
+        {
+            var rates = _world.CountryOf(crew.ClubId)?.SimulatedEconomy ?? EconomyRates.Normal;
+            var rail = QuoteIndividualRoute(crew,GetOption(MatchdayPlanCatalog.AwayRail),game,rates);
+            if (RegionalCrisisResponseUnavailableReason(crew.Id,CrisisResponseKind.MutualAid) is { } stopped)
+                throw new InvalidOperationException(stopped);
+            var remaining = crew with { Cash = crew.Cash - EconomicCrisis.MutualAidCost };
+            if (MatchdayPlanUnavailableReason(remaining,game,rail) is { } refused)
+                throw new InvalidOperationException(refused);
+            SetRegionalCrisisResponse(crew.Id,CrisisResponseKind.MutualAid);
+            return RecordPaidMatchdayPlan(GetOrganization(crew.Id),game,rail);
+        }
+        return ConfirmMatchdayPlan(crew.Id,game.Id,MatchdayPlanCatalog.AwayRail);
+    }
+}

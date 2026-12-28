@@ -618,6 +618,12 @@ public sealed partial class CampaignSimulator
             int units = Math.Max(1, (count + seats - 1) / seats);
             return option with { Capacity = units * seats, Cost = rates.Quote(each * units, true) };
         }
+        return QuoteIndividualRoute(organization, option, fixture, rates);
+    }
+
+    private MatchdayPlanOption QuoteIndividualRoute(Organization organization, MatchdayPlanOption option,
+        Fixture? fixture, EconomyRates rates)
+    {
         var price = fixture is not null && option.Id is RailPair.Id or LeagueCalendar.LocalBus or LeagueCalendar.PlayoffSeat or MatchdayPlanCatalog.AwayRail or MatchdayPlanCatalog.AwayCharter
             && RegionalJourneyFor(organization.Id, fixture.Id) is { } route ? route.Fare(option.Id) : option.Cost;
         return option with { Cost = rates.Quote(price, option.Id != MatchdayPlanCatalog.HomeBanner) };

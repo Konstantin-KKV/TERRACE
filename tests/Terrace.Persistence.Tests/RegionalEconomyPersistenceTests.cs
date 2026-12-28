@@ -97,4 +97,85 @@ public sealed class RegionalEconomyPersistenceTests
             directory.Delete(recursive: true);
         }
     }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void Depot_departure_compares_the_actual_pair_of_debits_and_population_flows(bool share)
+    {
+        var world = CampaignFactory.CreateNewCampaign();
+        var sim = CampaignSimulator.ForLivePilot(world);
+        var crisis = sim.FollowRegionalCrisis(NorthStand);
+        Assert.Null(sim.DepotDepartureFor(NorthStand));
+        sim.AdvanceTo(crisis.AnnouncedOn.AddDays(7));
+        var state=world.IdentifierSequence;
+        var offer=sim.DepotDepartureFor(NorthStand)!;
+        Assert.NotNull(offer);
+        Assert.Equal(state,world.IdentifierSequence);
+        Assert.Equal((135m,90m,210m),(offer.Single,offer.ContractFare,offer.ContractTotal));
+        var start=world.Organizations[NorthStand].Cash;
+        var journal=world.Transactions.Count;
+        var paid=sim.BookDepotDeparture(offer,share);
+        Assert.Equal(offer.Game.Id,paid.FixtureId);
+        Assert.Equal(share ? 90m : 135m,paid.Cost);
+        Assert.Equal(share ? 210m : 135m,start-world.Organizations[NorthStand].Cash);
+        Assert.Equal(journal+(share?2:1),world.Transactions.Count);
+        Assert.Throws<InvalidOperationException>(()=>sim.BookDepotDeparture(offer,!share));
+        Assert.DoesNotContain(world.Transactions.Skip(journal),t=>t.Source==offer.Partner.Value.ToString());
+        var person=world.Organizations[NorthStand];
+        Assert.Equal(.75m,world.EconomyAt(person.ClubId,world.CurrentDate).HouseholdIncome);
+        Assert.Equal(12m,world.MonthlyDues(person,world.CurrentDate));
+        Assert.Equal(share?1m:1.50m,world.EconomyAt(world.Organizations[offer.Partner].ClubId,world.CurrentDate,offer.Partner).Transport);
+        WithSave(path=>
+        {
+            var store=new JsonCampaignStore();
+            store.Save(world,path);
+            var copy=store.Load(path);
+            var live=CampaignSimulator.ForLivePilot(copy);
+            Assert.Equal(paid,live.MatchdayPlanFor(NorthStand,paid.FixtureId));
+            Assert.Equal(!share, live.RegionalCrisisResponseUnavailableReason(NorthStand,CrisisResponseKind.PublicHearing)==null);
+            live.AdvanceTo(DepotPlacement.ShiftOn(crisis).AddDays(1));
+            var moved=ResidenceRegister.Read(copy);
+            Assert.Equal((0,share?0:1),moved.Changes(crisis.DepotCityId,2026));
+            Assert.Equal(2,live.MatchdayPlanFor(NorthStand,paid.FixtureId)!.Outcome!.Attendance);
+            live.AdvanceTo(crisis.EndsOn);
+            var flow=ResidenceRegister.Read(copy);
+            Assert.Equal(share?(0,0):(1,1),flow.Changes(crisis.DepotCityId,2026));
+            Assert.Equal(EconomyRates.Normal,copy.EconomyAt(person.ClubId,copy.CurrentDate));
+            Assert.Equal(paid.Cost,live.MatchdayPlanFor(NorthStand,paid.FixtureId)!.Cost);
+            store.Save(copy,path);
+            Assert.Equal(flow.Changes(crisis.DepotCityId),ResidenceRegister.Read(store.Load(path)).Changes(crisis.DepotCityId));
+        });
+    }
+
+    [Fact]
+    public void Depot_departure_refuses_stale_or_underfunded_orders_before_either_charge()
+    {
+        var world = CampaignFactory.CreateNewCampaign();
+        var sim = CampaignSimulator.ForLivePilot(world);
+        var old = sim.UpcomingMatchdays(NorthStand).First(f=>sim.MatchdayVenueFor(NorthStand,f.Id)==MatchdayVenue.Away);
+        var early = sim.ConfirmMatchdayPlan(NorthStand,old.Id,MatchdayPlanCatalog.AwayRail);
+        var crisis = sim.FollowRegionalCrisis(NorthStand);
+        sim.AdvanceTo(crisis.StartsOn);
+        var offer=sim.DepotDepartureFor(NorthStand)!;
+        Assert.NotNull(offer);
+        Assert.NotEqual(old.Id,offer.Game.Id);
+        Assert.Equal(90m,early.Cost);
+        var current = world.Organizations[NorthStand];
+        var seq = world.IdentifierSequence;
+        var bills = world.Transactions.Count;
+        Assert.Throws<InvalidOperationException>(()=>sim.BookDepotDeparture(offer with {ContractFare=1m},true));
+        world.Organizations[NorthStand] = current with {Cash=offer.ContractTotal-.01m};
+        Assert.Throws<InvalidOperationException>(()=>sim.BookDepotDeparture(offer,true));
+        var low = sim.DepotDepartureFor(NorthStand)!;
+        Assert.Throws<InvalidOperationException>(()=>sim.BookDepotDeparture(low,true));
+        Assert.Equal(seq,world.IdentifierSequence);
+        Assert.Equal(bills,world.Transactions.Count);
+        Assert.Null(sim.RegionalCrisisOf(NorthStand)!.Response);
+        world.Organizations[NorthStand] = current;
+        sim.AdvanceTo(crisis.HearingOn);
+        Assert.Null(sim.DepotDepartureFor(NorthStand));
+        Assert.Throws<InvalidOperationException>(()=>sim.BookDepotDeparture(offer,true));
+        Assert.Equal(early.Cost,sim.MatchdayPlanFor(NorthStand,old.Id)!.Cost);
+    }
 }

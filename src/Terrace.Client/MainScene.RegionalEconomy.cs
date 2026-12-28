@@ -101,6 +101,7 @@ public partial class MainScene
             PrintLine(notices, (stage == phase ? "→  " : "") + label, MatchDate(date), stage == phase ? Burgundy : Ink);
 
         PrintDepotPlacement(notices,crisis);
+        PrintDepotTravel(tariffs,organization,crisis);
         PrintPantry(tariffs,crisis,id);
         if (crisis.OrganizerId == id && _simulator.IsPlayerControlled(id) &&
             crisis.Response?.Kind != CrisisResponseKind.MutualAid &&
@@ -154,6 +155,64 @@ public partial class MainScene
             AddCrisisResponse(id, CrisisResponseKind.MutualAid, label, BiographyText("The groups' shared travel contract is now active.", "Договор на совместные поездки заключён."));
         }
         AddCrisisResponse(id, CrisisResponseKind.PublicHearing, BiographyText("Request a regional hearing", "Запросить слушания"), BiographyText("The authority will consider endorsements on the hearing date.", "Поддержку рассмотрят в день слушаний."));
+    }
+
+    private void PrintDepotTravel(VBoxContainer sheet, Organization group, EconomicCrisis crisis)
+    {
+        string T(string en, string ru) => BiographyText(en, ru);
+        var day = _world.CurrentDate;
+        if (day.Year > crisis.EndsOn.Year) return;
+        var moved = ResidenceRegister.Read(_world).Changes(crisis.DepotCityId,day.Year);
+        var stage = crisis.StageOn(day);
+        if (moved.In + moved.Out > 0 || stage == EconomicStage.Disrupted)
+        {
+            var city = AtlasCityLabel(_world.Cities[crisis.DepotCityId].Name);
+            var flow = OverviewLabel(sheet, city + "   /   " + day.Year + T($" · moved in {moved.In} · moved out {moved.Out}",
+                $" · переехали сюда {moved.In} · уехали {moved.Out}"),17,Ink);
+            flow.Name = "depot-moves";
+            flow.SetMeta("arrivals",moved.In);
+            flow.SetMeta("departures",moved.Out);
+        }
+        if (_simulator.DepotDepartureFor(group.Id) is not { } offer) return;
+        var cityName = AtlasCityLabel(_world.VenueOf(offer.Game).City);
+        var partner = OrganizationName(offer.Partner);
+        Rule(sheet, Burgundy, 1);
+        var trip = RoomLink(sheet, MatchDate(offer.Game.Date) + "   /   " + cityName
+            + T($" · expected {offer.Expected}", $" · ожидается {offer.Expected} чел."), () => OpenMatchday(offer.Game.Id));
+        trip.Name = "depot-rail-game";
+        trip.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+        trip.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+        var fee = Money(EconomicCrisis.MutualAidCost);
+        var cost = Money(offer.ContractFare);
+        var pay = _world.EconomyAt(group.ClubId,day).HouseholdIncome;
+        var stable = (_world.CountryOf(group.ClubId)?.SimulatedEconomy ?? EconomyRates.Normal).HouseholdIncome;
+        var wage = (pay / stable).ToString("P0", UiCulture);
+        var terms = OverviewLabel(sheet, T(
+            $"Shared travel with {partner} · contract {fee} + rail {cost}. Both groups pay the regular fare. Local pay stays at {wage} of normal. Signing closes the hearing option.",
+            $"Совместные поездки с {partner} · договор {fee} + поезд {cost}. Обе группы получат обычный тариф. Зарплаты пока составляют {wage} от нормы. После подписания запросить слушания нельзя."),17,Ink);
+        terms.Name = "depot-rail-terms";
+        terms.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+        void Issue(bool share)
+        {
+            var charge = share ? offer.ContractTotal : offer.Single;
+            var caption = share ? T("Sign and buy","Подписать и купить") : T("Rail only","Только поезд");
+            var price = Money(charge);
+            var left = offer.Cash - charge;
+            var state = left >= 0 ? T("left ","останется ") + Money(left) : T("short ","не хватает ") + Money(-left);
+            var button = RoomLink(sheet, caption + "   " + price + "   /   " + state, () => RunCultureAction(() =>
+            {
+                _simulator.BookDepotDeparture(offer,share);
+                return T($"Paid {price} · {cityName}", $"Оплачено {price} · {cityName}");
+            }));
+            button.Name = share ? "depot-rail-contract" : "depot-rail-only";
+            button.SetMeta("charge",charge.ToString(System.Globalization.CultureInfo.InvariantCulture));
+            button.SetMeta("match",offer.Game.Id.Value.ToString());
+            button.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+            button.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+            button.Disabled = left < 0;
+        }
+        Issue(false);
+        Issue(true);
     }
 
     private string DepotRuling(EconomicCrisis crisis, CrisisHearing ruling)

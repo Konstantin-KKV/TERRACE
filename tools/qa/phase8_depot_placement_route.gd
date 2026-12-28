@@ -74,9 +74,31 @@ func run() -> void:
     if not await click(choose("New campaign","Новая кампания")):return
     if not await depot() or not await click("depot-follow",true):return
     if not await posted(3,"01-crew.png"):return
+    var reserve:=OS.get_cmdline_user_args().has("--book")
+    var purchase:=""
     for week in 5:
         if not await click("campaign-advance-week",true):return
-        if week==0 and aid:
+        if week==0 and reserve:
+            if not await depot():return
+            var alone:=node("depot-rail-only") as Button
+            var both:=node("depot-rail-contract") as Button
+            var terms:=node("depot-rail-terms") as Label
+            if not check(alone!=null and both!=null and not alone.disabled and not both.disabled and
+                float(alone.get_meta("charge"))==135 and float(both.get_meta("charge"))==210 and
+                "75" in terms.text and "120" in terms.text and "90" in terms.text,"Wrong contract or fare"):return
+            if not await capture_folio("01b-compare.png",node("depot-rail-game")):return
+            var prior:=await read_pointer_save()
+            purchase=alone.get_meta("match")
+            if not await click("depot-rail-contract" if aid else "depot-rail-only",true):return
+            var filed:=await read_pointer_save()
+            var bill:Array=filed.Transactions.slice(prior.Transactions.size())
+            var plans:Array=filed.MatchdayPlans.filter(func(p):return p.FixtureId==purchase and p.OrganizationId==prior.SelectedOrganizationId)
+            if not check(plans.size()==1 and bill.size()==(2 if aid else 1) and bill.back().Id==plans[0].TransactionId and
+                bill.back().Amount==(-90 if aid else -135) and (not aid or bill[0].Amount==-120),"Unexpected depot debit"):return
+            if not await reload_career() or not check(filed==await read_pointer_save(),"Depot orders changed at reload"):return
+            if not await depot() or not await posted(3,"02-coach.png"):return
+            if not check((node("depot-petition")==null)==aid,"Wrong hearing mandate"):return
+        elif week==0 and aid:
             if not await depot() or not await click("depot-share",true):return
             if not await posted(3,"02-coach.png"):return
     var mid:=await read_pointer_save()
@@ -84,6 +106,13 @@ func run() -> void:
     if not check(shift(mid).Locality==("Kalinovka" if aid else "Moscow") and moves(mid).size()==(0 if aid else 1),
         "The work posting ignored the coach decision"):return
     if not await reload_career() or not await posted(3 if aid else 2,"03-shifts.png"):return
+    if reserve:
+        var settled:Array=mid.MatchdayPlans.filter(func(p):return p.FixtureId==purchase and p.OrganizationId==mid.SelectedOrganizationId)
+        if not check(settled.size()==1 and settled[0].Outcome.AttendeeIds.size()==2 and settled[0].Cost==(90 if aid else 135),
+            "Wrong attendance or repriced receipt"):return
+        var flows:=node("depot-moves")
+        if not check(flows!=null and flows.get_meta("arrivals")==0 and flows.get_meta("departures")==int(not aid),
+            "Flow counter disagrees with work address"):return
     if not check(node("depot-petition")==null and node("depot-share")==null,"Hearing controls survived the deadline"):return
     if not await click("depot-branch",true):return
     for frame in 6:await process_frame
@@ -103,6 +132,10 @@ func run() -> void:
         shift(back).ClubAffinityId==shift(mid).ClubAffinityId and shift(back).Skills==shift(mid).Skills,
         "Posting failed to end or changed the person"):return
     if not await reload_career() or not await posted(3,"05-return.png"):return
+    if reserve and not aid:
+        var returned:=node("depot-moves")
+        if not check(returned!=null and returned.get_meta("arrivals")==1 and returned.get_meta("departures")==1,
+            "The bulletin dropped a prior movement"):return
     if not aid:
         if not check(moves(back)[1].RelatedEntityIds.back()==moves(mid)[0].Id,"Lost outward record"):return
         if not await source(moves(back)[1].Id,"06-homeward.png"):return
