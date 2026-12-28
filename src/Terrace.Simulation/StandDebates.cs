@@ -9,10 +9,56 @@ public sealed record FoodShift(CharacterId LocalLead,CharacterId Local,Character
 }
 
 public sealed record DebateOffer(OrganizationId Owner, OrganizationId Other, EventId Meeting, EventId Previous,
-    DateOnly Today, StandReply Reply, DateOnly? Due=null, FixtureId? Match=null, decimal Price=0m, FoodShift? Shift=null, RivalColumn? Column=null);
+    DateOnly Today, StandReply Reply, DateOnly? Due=null, FixtureId? Match=null, decimal Price=0m, FoodShift? Shift=null, RivalColumn? Column=null)
+{
+    public BylinePair? Editors { get; init; }
+    public BylinePair? Replacement { get; init; }
+}
+
+// An invitation to edit together concerns this byline only. It never
+// disqualifies a participant from a match, mediation or a sporting entry.
+public sealed record BylinePair(CharacterId Editor, CharacterId Guest, bool PublicDifference,
+    bool WillSign, bool Alternate=false);
 
 public sealed partial class CampaignSimulator
 {
+    private BylinePair Editors(CharacterId editor,CharacterId guest,bool alternate=false)
+    {
+        var local=CampaignView(editor);
+        var visitor=CampaignView(guest);
+        int? side=local.Statement()?.Direction;
+        bool opposed=side is 1 or -1 && visitor.Statement()?.Direction==-side;
+        bool Accepts(CharacterId author,CharacterId partner,CivicOpinion own)
+        {
+            var tie=TieOf(author,partner);
+            if(tie is {Known:true,Trust:<0}) return false;
+            return !opposed || !FirmConcern(own) ||
+                tie is {Known:true,Trust:>=GovernancePolicy.RecommendationTrust};
+        }
+        // Only the two public statements and the joint answer leave this method.
+        return new(editor,guest,opposed,Accepts(editor,guest,local) && Accepts(guest,editor,visitor),alternate);
+    }
+
+    private BylinePair? OtherEditors(StandDebate file,BylinePair first,FixtureId game)
+    {
+        IEnumerable<CharacterId> Present(OrganizationId group,CharacterId original)
+        {
+            var attendees=MatchdayPlanFor(group,game)?.Outcome?.Attendees;
+            if(attendees==null) return [];
+            var club=GetOrganization(group);
+            return MatchdayRoster(club).Where(id=>id!=original && attendees.Contains(id) &&
+                EligibleReporter(id,false,club.ClubId) && id!=_world.Career?.CharacterId &&
+                !_world.OutOfStandDuty(group,id,_world.CurrentDate)).OrderBy(id=>id.Value);
+        }
+        var locals=Present(file.Owner,first.Editor);
+        var guests=Present(file.Other,first.Guest).ToArray();
+        // Keep both original representatives clear of the alternative.
+        foreach(var host in locals)
+            foreach(var visitor in guests)
+                if(host!=visitor && Editors(host,visitor,true) is {WillSign:true} pair) return pair;
+        return null;
+    }
+
     private bool EligibleReporter(CharacterId id,bool community,ClubId? team=null) =>
         StandDebate.Reporter(_world,id,team) && GetCharacter(id).Age(_world.CurrentDate)>=18 &&
         (!community || GetCharacter(id).Skills.Contains(CharacterSkill.CommunityWork));
@@ -119,7 +165,15 @@ public sealed partial class CampaignSimulator
                 if (Spokespeople(owner,other,true).Length==2)
                     Add(StandReply.Mediate,day.AddDays(7));
                 if (previous.Column is { } account)
+                {
                     Add(StandReply.Accept,day.AddDays(3),account.Fixture);
+                    if(CanSharePage(previous) && Spokespeople(owner,other) is [var host,var guest])
+                    {
+                        var pair=Editors(host,guest);
+                        replies[^1]=replies[^1] with {Editors=pair,
+                            Replacement=pair.WillSign ? null : OtherEditors(previous,pair,account.Fixture)};
+                    }
+                }
                 else
                 {
                     var home=_world.Fixtures.Where(f=>f.HomeClubId==DepotPlacement.Club &&
@@ -157,6 +211,12 @@ public sealed partial class CampaignSimulator
         if (offer.Reply is StandReply.Accept or StandReply.Sport or StandReply.Discuss &&
             (!CanSharePage(file) || people.Length!=2))
             return AddDebateEntry(file,new(StandReply.Refused,offer.Today,default,people));
+        if(offer.Reply==StandReply.Accept && offer.Editors is {WillSign:false})
+        {
+            if(offer.Replacement is not {WillSign:true} pair)
+                return AddDebateEntry(file,new(StandReply.Refused,offer.Today,default,people));
+            people=[pair.Editor,pair.Guest];
+        }
         CommunityEventId? cup=null;
         if (offer.Reply is StandReply.Sport or StandReply.Drive)
         {
@@ -168,7 +228,8 @@ public sealed partial class CampaignSimulator
             cup=scheduled.Id;
             people=teams;
         }
-        return AddDebateEntry(file,new(offer.Reply,offer.Today,default,people,offer.Due,offer.Match,cup));
+        return AddDebateEntry(file,new(offer.Reply,offer.Today,default,people,offer.Due,offer.Match,cup)
+            { NamedOnly=offer.Replacement!=null });
     }
 
     private StandDebate AddDebateEntry(StandDebate file, DebateEntry next)

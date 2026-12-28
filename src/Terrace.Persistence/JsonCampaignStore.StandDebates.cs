@@ -6,6 +6,9 @@ public sealed partial class JsonCampaignStore
 {
     private static void LoadStandDebates(CampaignSnapshot snapshot, WorldState world)
     {
+        bool named=snapshot.StandDebates?.Any(d=>d?.Entries?.Any(entry=>entry?.NamedOnly==true)==true)==true;
+        if(named && snapshot.FormatVersion<NamedEditorsVersion || !named && snapshot.FormatVersion==NamedEditorsVersion)
+            throw new InvalidDataException("A named commission has the wrong save version.");
         var papers=world.History.Where(h=>h.Type is DebateEntry.Kind or DebateEntry.Depot).Select(h=>h.Id).ToHashSet();
         if (snapshot.StandDebates is not {Count:>0} && (snapshot.FormatVersion==CupRulingVersion ||
             world.History.Any(h=>h.Type is CupRuling.Issued or CupRuling.Restored or CupRuling.Elapsed)))
@@ -118,6 +121,16 @@ public sealed partial class JsonCampaignStore
         DateOnly meeting,HashSet<CommunityEventId> used)
     {
         var people=entry.People;
+        if(entry.NamedOnly)
+        {
+            if(entry.Reply!=StandReply.Accept || debate.Column==null || people.Count!=2) return false;
+            for(int i=0;i<2;++i)
+            {
+                var side=i==0 ? debate.Owner : debate.Other;
+                if(!w.MatchdayPlans.Any(p=>p.FixtureId==entry.Match && p.OrganizationId==side &&
+                    p.Cancellation==null && p.Outcome?.Attendees.Contains(people[i])==true)) return false;
+            }
+        }
         bool plain=entry.Match==null && entry.Cup==null;
         bool closed=entry.Due==null;
         int? days=entry.Due?.DayNumber-entry.On.DayNumber;

@@ -313,7 +313,8 @@ public sealed partial class JsonCampaignStore
     internal const int BookingReferencesVersion = 282;
     internal const int AidReturnVersion = 283;
     internal const int GroupReadingVersion = 284;
-    public const int CurrentFormatVersion = GroupReadingVersion;
+    internal const int NamedEditorsVersion = 285;
+    public const int CurrentFormatVersion = NamedEditorsVersion;
 
     private static bool UsesTypefaces(WorldState world) => world.StandDesigns.Any(d =>
         d.Revisions.Any(r => r.Layers.Any(l => l.Typeface != StandTypeface.Campaign)));
@@ -330,6 +331,7 @@ public sealed partial class JsonCampaignStore
     // old saves use the lowest compatible schema until new evidence is recorded.
     private static int RequiredFormat(WorldState world)
     {
+        if (world.StandDebates.Exists(d=>d.Entries.Any(e=>e.NamedOnly))) return NamedEditorsVersion;
         if (world.CommunityEvents.Exists(e=>e.Team?.Recording?.Reading!=null)) return GroupReadingVersion;
         if (world.CommunityEvents.Exists(e=>e.Team?.Jobs.Any(j=>j.FollowUp!=null)==true)) return AidReturnVersion;
         if (world.ProgrammeOrders.Exists(o=>o.References!=null)) return BookingReferencesVersion;

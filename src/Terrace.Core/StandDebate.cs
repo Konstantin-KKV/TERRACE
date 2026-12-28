@@ -15,9 +15,13 @@ public sealed record DebateEntry(StandReply Reply, DateOnly On, EventId Record,
 {
     public const string Kind="StandProgrammeDebate";
     public const string Depot="JointDepotShift";
+    // A replacement commission is limited to the two consenting eyewitnesses.
+    // Previously saved unrestricted calls still collect the full set of reports.
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public bool NamedOnly { get; init; }
     public string RecordKind() => Reply is StandReply.Drive or StandReply.Distributed or StandReply.Unstaffed ? Depot : Kind;
     public bool Waiting() => Reply is StandReply.Invite or StandReply.Postpone;
-    public string Caption() => FormattableString.Invariant($"{(RecordKind()==Depot ? "Joint depot shift" : "Supporters' programme")} · {Reply} · {On:yyyy-MM-dd} · {People.Count}");
+    public string Caption() => FormattableString.Invariant($"{(RecordKind()==Depot ? "Joint depot shift" : "Supporters' programme")} · {Reply} · {On:yyyy-MM-dd} · {People.Count}")+(NamedOnly ? " · two named editors" : "");
     public Guid[] References(StandDebate debate,EventId previous) =>
         [debate.Owner.Value,debate.Other.Value,debate.Meeting.Value,previous.Value,
          ..debate.Column?.References() ?? Array.Empty<Guid>(),
@@ -120,13 +124,15 @@ public sealed record StandDebate(OrganizationId Owner, OrganizationId Other, Eve
     public (StandReply Reply,CharacterId[] Witnesses) Reports(WorldState w,FixtureId game)
     {
         var ids=new List<CharacterId>();
+        var commission=Entries.FirstOrDefault(e=>e.Reply==StandReply.Accept && e.Match==game && e.NamedOnly);
         int represented=0;
         foreach (var side in new[]{Owner,Other})
         {
             var plan=w.MatchdayPlans.FirstOrDefault(p=>p.OrganizationId==side && p.FixtureId==game &&
                 p.Cancellation==null && p.Outcome!=null);
             if (plan?.Outcome is not { } actual) continue;
-            var present=actual.Attendees.Where(id=>Reporter(w,id,w.Organizations[side].ClubId)).Except(ids).ToArray();
+            var present=actual.Attendees.Where(id=>(commission==null || commission.People.Contains(id)) &&
+                Reporter(w,id,w.Organizations[side].ClubId)).Except(ids).ToArray();
             if (present.Length>0) represented++;
             ids.AddRange(present);
         }

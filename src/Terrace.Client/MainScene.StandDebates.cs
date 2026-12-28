@@ -18,7 +18,7 @@ public partial class MainScene
         StandReply.Accept => BiographyText("Reports from the next home match", "Отчёты с ближайшего домашнего матча"),
         StandReply.Sport => BiographyText("A joint side in the amateur cup", "Общая команда на любительском кубке"),
         StandReply.Expired => BiographyText("No reply. The other group expected one.", "Ответа не было. Другая группа на него рассчитывала."),
-        StandReply.Refused => BiographyText("The other group declined. No fee taken.", "Вторая группа отказалась. Списаний нет."),
+        StandReply.Refused => BiographyText("No joint agreement. No fee taken.", "Согласия нет. Списаний нет."),
         StandReply.Reconciled => BiographyText("Both delegates agreed on shared credits", "Представители договорились об общей подписи"),
         StandReply.NoMandate => BiographyText("One or both delegates were unavailable", "Обсудить текст вдвоём не удалось"),
         StandReply.JointReport => BiographyText("Two reports, one programme", "Два отчёта в одной программке"),
@@ -43,6 +43,7 @@ public partial class MainScene
         }
         if (entry.Due is { } due)
             text+=(entry.Waiting() ? BiographyText(" · Closes "," · Вопрос закроется ") : "   /   ")+MatchDate(due);
+        if(entry.NamedOnly) text+=BiographyText(" · Only the two named witnesses"," · Только два указанных очевидца");
         if (entry.People.Count>0) text+="\n"+string.Join(" · ",entry.People.Select(id=>CharacterName(id)));
         if (entry.Reply==StandReply.Accept && column==null)
             text+=BiographyText("\nOnly actual attendees can file a report. Book attendance separately.",
@@ -71,6 +72,10 @@ public partial class MainScene
         StandReply.Withdraw => BiographyText("Withdraw","Отозвать"),
         StandReply.Discuss => BiographyText("Talk it through","Обсудить вместе"),
         StandReply.Mediate => BiographyText("Delegate review · 7 days","Через посредников · 7 дней"),
+        StandReply.Accept when offer.Column!=null && offer.Replacement!=null =>
+            BiographyText("Ask the other two witnesses","Поручить другим очевидцам"),
+        StandReply.Accept when offer.Column!=null && offer.Editors?.WillSign!=true =>
+            BiographyText("Record the refusal","Принять отказ"),
         StandReply.Accept => BiographyText("Accept · match reports","Принять · отчёты")+ "   /   "+MatchDate(offer.Due!.Value),
         StandReply.Drive => BiographyText("Staff the depot","На раздачу к депо")+"   /   "+Money(offer.Price)+"   /   "+MatchDate(offer.Due!.Value),
         StandReply.Sport => BiographyText("Offer a joint cup entry","Предложить общий кубок")+"   /   "+Money(offer.Price)+"   /   "+MatchDate(offer.Due!.Value),
@@ -141,14 +146,33 @@ public partial class MainScene
         if (column!=null)
         {
             var match=_world.Fixtures.Single(f=>f.Id==column.Fixture);
-            string where=column.Exchange.HasValue ? BiographyText("Exchange","Обмен") : BiographyText("Across town","В одном городе");
+            var rival=_world.Organizations[other].ClubId;
+            var pairing=column.Exchange.HasValue ? null : _simulator.ClubRegisterFor(_world.Organizations[owner].ClubId)?
+                .Pairings.FirstOrDefault(p=>p.Opponent.Id==rival);
+            string where=column.Exchange.HasValue ? BiographyText("Exchange","Обмен") :
+                pairing is {CloseDerby:true} ? BiographyText($"Local derby · {pairing.Played} meetings",$"Дерби · встреч {pairing.Played}") :
+                BiographyText("Match report","Отчёт о матче");
             var report=RoomLink(_programmeDesk,where+"   /   "+MatchDate(match.Date)+" · "+SerrandiaScoreLine(match),
                 ()=>OpenArchiveRecord(column.Result));
             report.Name="programme-result";
             report.SetMeta("source",column.Result.Value.ToString("N"));
             report.SizeFlagsHorizontal=SizeFlags.ExpandFill;
             report.AutowrapMode=TextServer.AutowrapMode.WordSmart;
-            if (fresh || item?.Waiting()==true)
+            if (offers.FirstOrDefault(o=>o.Reply==StandReply.Accept) is {} reply)
+            {
+                string T(string en,string ru)=>BiographyText(en,ru);
+                string Names(BylinePair pair)=>CharacterName(pair.Editor)+" · "+CharacterName(pair.Guest);
+                var answer=reply.Editors is {} pair
+                    ? Names(pair)+(pair.PublicDifference ?
+                        T(" · Different public positions on campaigning"," · Разные публичные позиции по агитации") : "")+
+                        (pair.WillSign ? T(" · Both will edit"," · Оба готовы к сверке")
+                            : T(" · Declined a joint byline"," · Общей подписи не будет"))
+                    : T("The groups cannot agree a joint edition.","Объединения не согласовали общий выпуск.");
+                if(reply.Replacement is {} backups)
+                    answer+="\n"+T("Two other witnesses offered to edit · ","Другие очевидцы готовы сверить письма · ")+Names(backups);
+                OverviewLabel(_programmeDesk,answer,17,Ink).Name="programme-editors";
+            }
+            else if (fresh || item?.Waiting()==true)
                 OverviewLabel(_programmeDesk,BiographyText(
                     "The editors disagree on a shared byline. Only people at this match can sign a letter. Compare accounts in three days, keep separate columns or offer a joint cup entry.",
                     "Чьи имена поставить под отчётом? Подписаться могут только очевидцы. Сверка займёт три дня. Можно выпустить отдельные колонки или предложить общую заявку на кубок."),17,Ink);
