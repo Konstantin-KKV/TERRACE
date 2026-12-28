@@ -1709,3 +1709,7 @@ V422 · 663 implemented (646 scoped passes, 17 to recheck), 126 partial and one 
 ## Through d79c48e2
 
 720 implemented (715 scoped passes and 5 to recheck), 69 partial and one blocked. Next trace explicit citizenship and the household across moves.
+
+## Through 0e9029f1
+
+721 implemented (717 scoped passes and 4 to recheck), 68 partial and one blocked. Next connect public opposition in leadership reviews to actual cooperation.

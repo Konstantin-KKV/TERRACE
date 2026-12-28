@@ -1668,3 +1668,7 @@ In Council open Charter and roll. Select a different form of government in a fou
 ### Charter reconsideration
 
 In Council open the charter and reject a proposal for a single leader. Compare July 9 before the show with July 11 after everyone helped. Keep 280 available, then compare a separate save one cent short. Follow the earlier roll, the display and the party from the second hearing. Reopen the accepted roll in 2031.
+
+### Two addresses
+
+In the two-coast partnership arrange a Northport away exchange. Use Aida's own express ticket. Sign for a shared room on August 5. On August 12 choose the move in the day book, visit the city table and file a private shift. Compare visiting family at lease end and moving back with staying in Northport. In My path follow the preceding move to the original ticket and check the profile on that date.

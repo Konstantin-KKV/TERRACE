@@ -1291,3 +1291,5 @@ V471 · P8-604 and partial P8-609. Preserve actual candidacy, voting authority a
 V472 · P8-605 and P8-609. Approve a dated change under the old charter, check the handover and preserve links to closed mandates.
 
 V473 · 601, 607, 608. Link returning votes to paid attendance, the crew and the reserve, and distinguish unresolved concerns from diverse positions.
+
+V474 · 624, 625. Personal cross-border housing, dated consent, city work and return to existing contacts.
