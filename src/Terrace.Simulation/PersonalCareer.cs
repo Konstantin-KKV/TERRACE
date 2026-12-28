@@ -121,7 +121,7 @@ public sealed partial class CampaignSimulator
                 || (record.RestrictedTo is null && publicAppearances.Contains(record.Id)));
         // A pause and a return can share their date. Keep the actual order of
         // decisions, including correspondence written after a missed deadline, newest first.
-        return projects.Length == 0 && !_world.SeasonNotes.Any(n=>n.Personal) && career.LettersHome==null && !career.Trips.Exists(t=>t.Welcome!=null || t.Interval!=null || t.Scarf!=null)
+        return projects.Length == 0 && !_world.SeasonNotes.Any(n=>n.Personal) && career.LettersHome==null && !career.Trips.Exists(t=>t.Welcome!=null || t.Interval!=null || t.Scarf!=null || t.Voice!=null)
             ? history.OrderByDescending(record => record.Date).ThenByDescending(record => record.Id.Value).ToList()
             : history.Reverse().OrderByDescending(record => record.Date).ToList();
     }
@@ -244,6 +244,11 @@ public sealed partial class CampaignSimulator
             {
                 yield return meeting.Evidence(career.CharacterId,trip,false).Id;
                 if (meeting.End != null) yield return meeting.Evidence(career.CharacterId,trip,true).Id;
+            }
+            if (trip.Voice is {} voice)
+            {
+                yield return voice.Paper(career.CharacterId,trip,false).Id;
+                if(voice.Rejoined!=null) yield return voice.Paper(career.CharacterId,trip,true).Id;
             }
             if (trip.Welcome is { } shift)
             {

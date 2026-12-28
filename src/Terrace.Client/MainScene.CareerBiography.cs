@@ -530,6 +530,8 @@ public partial class MainScene
             career.Trips.Find(t => t.Interval != null && record.RelatedEntityIds.Contains(t.Id.Value))?.Interval is { } meeting)
             return (record.Type == IntervalMeeting.Invitation ? BiographyText("Meet at half-time","Встреча в перерыве")
                 : IntervalText(meeting.End!.Result))+" · "+CharacterName(meeting.Peer);
+        if (record.Type==VoiceChoice.Listening) return BiographyText("Listen from the stand","Слушать с трибуны");
+        if (record.Type==VoiceChoice.Joining) return BiographyText("Rejoin the chorus","Вернуться в хор");
         if (record.Type is WelcomeShift.Signup or WelcomeShift.Settlement &&
             career.Trips.Find(t => t.Welcome != null && record.RelatedEntityIds.Contains(t.Id.Value))?.Welcome is { } welcome)
             return WelcomeText(record.Type == WelcomeShift.Signup ? null : welcome.End?.Result);

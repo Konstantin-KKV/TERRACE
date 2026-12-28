@@ -1246,6 +1246,7 @@ public partial class MainScene
             TicketReturnControl(decision, match.Id);
             BoycottReplyDesk(decision,match,trip);
             ScarfPacking(decision,match,trip);
+            ChorusChoice(decision,match,trip);
             if (venue == MatchdayVenue.Home)
             {
                 WelcomeDeskControls(decision,match,trip);
@@ -1690,6 +1691,33 @@ public partial class MainScene
         WelcomeResult.Missed => BiographyText("No entry · shift missed", "На стадион не попали · смену пропустили"),
         _ => BiographyText("Welcome shift booked · 1h", "Запись на встречу зрителей · 1 ч")
     };
+
+    private void ChorusChoice(VBoxContainer paper,Fixture match,PersonalTrip ticket)
+    {
+        if(ticket.Voice?.Rejoined!=null)
+        {
+            OverviewLabel(paper,BiographyText("Back in the chorus · attendance still required",
+                "Снова в хоре · нужно попасть на матч"),17,Ink).Name="voice-resumed";
+            return;
+        }
+        if(_simulator.VoiceAt(match.Id) is not {} offer) return;
+        var cue=_world.ChantPlans.Single(c=>c.Id==offer.Chorus);
+        var title=ChantName(cue.MotifId,cue.MotifName)+" · "+OrganizationName(offer.Group);
+        var detail=BiographyText($"Without you, {offer.Others} voices expected. Need {offer.Required}. Your ticket and display stay the same.",
+            $"Без вас ожидается голосов — {offer.Others}. Нужно — {offer.Required}. Билет и участие в перформансе сохранятся.");
+        OverviewLabel(paper,title+"\n"+detail,17,Ink).Name="voice-terms";
+        var caption=offer.Rejoin ? BiographyText("Sing after all · final choice","Вернуться в хор · окончательно") :
+            BiographyText("Listen only for this match","На этом матче только слушать");
+        var choice=AddButton(paper,caption,()=>RunCareerAction(()=>
+        {
+            _simulator.ChooseVoice(offer);
+            _personalFixture=match.Id;
+            return offer.Rejoin ? BiographyText("Rejoined the chorus","Снова в хоре") :
+                BiographyText("Listening this time","В этот раз слушаю");
+        },"post-"+match.Id.Value));
+        choice.Name=offer.Rejoin ? "voice-join" : "voice-listen";
+        choice.SizeFlagsHorizontal=SizeFlags.ShrinkBegin;
+    }
 
     private void WelcomeDeskControls(VBoxContainer paper, Fixture f, PersonalTrip trip)
     {

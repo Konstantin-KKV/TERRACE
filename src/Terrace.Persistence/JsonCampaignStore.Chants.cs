@@ -16,6 +16,7 @@ public sealed partial class JsonCampaignStore
             throw new InvalidDataException($"Format version {snapshot.FormatVersion} cannot contain chant plans.");
         foreach (var plan in snapshot.ChantPlans ?? [])
             world.ChantPlans.Add(FromChantSnapshot(plan, world));
+        ValidateVoiceChoices(world,snapshot.FormatVersion);
 
         // Journal order disambiguates two fixtures on the same day. Never
         // silently forget an established tradition if its link was removed.
@@ -53,6 +54,42 @@ public sealed partial class JsonCampaignStore
         }
     }
 
+    private static void ValidateVoiceChoices(WorldState world,int version)
+    {
+        int count=0;
+        if(world.Career is {} person)
+        foreach(var ticket in person.Trips.Where(t=>t.Voice!=null))
+        {
+            var choice=ticket.Voice!;
+            var plan=world.ChantPlans.Find(c=>c.Id==choice.Chorus);
+            int At(EventId id)=>world.History.FindIndex(h=>h.Id==id);
+            int Check(bool rejoin)
+            {
+                var proof=choice.Paper(person.CharacterId,ticket,rejoin);
+                var index=At(proof.Id);
+                if(index<0 || world.History[index] is not {RestrictedTo.Count:0} entry ||
+                    entry.Type!=proof.Type || entry.Date!=proof.Date || entry.Description!=proof.Description ||
+                    entry.Provenance!=proof.Provenance || !entry.RelatedEntityIds.SequenceEqual(proof.RelatedEntityIds) ||
+                    ticket.OutcomeId is {} end && At(end)<=index)
+                    throw new InvalidDataException("A private chorus choice lost its original ticket or date.");
+                count++;
+                return index;
+            }
+            if(version<VoiceChoiceVersion || plan==null || ticket.FixtureId!=plan.FixtureId ||
+                choice.Chosen<plan.ConfirmedOn || choice.Chosen<ticket.BookedOn ||
+                choice.Rejoined<choice.Chosen || (choice.Rejoined??choice.Chosen)>world.CurrentDate ||
+                (choice.Rejoined??choice.Chosen)>=world.Fixtures.Single(f=>f.Id==plan.FixtureId).Date)
+                throw new InvalidDataException("Invalid match or date for a personal chorus choice.");
+            var start=Check(false);
+            if(start<=At(ticket.BookedId) || start<=At(plan.ConfirmationHistoryId) ||
+                choice.Rejoined!=null && Check(true)<=start)
+                throw new InvalidDataException("Personal chorus choice is out of order.");
+        }
+        if((count==0 && version==VoiceChoiceVersion) ||
+            count!=world.History.Count(e=>e.Type is VoiceChoice.Listening or VoiceChoice.Joining))
+            throw new InvalidDataException("A listening choice needs its personal ticket.");
+    }
+
     private static ChantPlan FromChantSnapshot(ChantPlanSnapshot plan, WorldState world)
     {
         var organizationId = new OrganizationId(plan.OrganizationId);
@@ -85,7 +122,8 @@ public sealed partial class JsonCampaignStore
             throw new InvalidDataException($"Chant {plan.Id} must resolve with its matching matchday plan.");
         if (plan.Outcome is { } saved)
         {
-            if (saved.Voices is null || !attendance.Outcome!.Attendees.Select(id => id.Value).SequenceEqual(saved.Voices)
+            if (saved.Voices is null || !VoiceChoice.Singers(world.Career,new ChantPlanId(plan.Id),fixtureId,
+                    attendance.Outcome!.Attendees).Select(id=>id.Value).SequenceEqual(saved.Voices)
                 || saved.PerformedOn != attendance.Outcome.ResolvedOn || saved.CrowdIntensity is < 0 or > 100)
                 throw new InvalidDataException($"Chant {plan.Id} has an outcome inconsistent with actual attendance.");
             var expected = saved.Voices.Count == 0 ? ChantPerformance.NotPerformed

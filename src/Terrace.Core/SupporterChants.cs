@@ -90,3 +90,27 @@ public static class ChantLibrary
         catch(System.Text.Json.JsonException) { return []; }
     }
 }
+
+// This decision belongs to one ticket. No organization learns why a voice is absent.
+public sealed record VoiceChoice(ChantPlanId Chorus,DateOnly Chosen,DateOnly? Rejoined=null)
+{
+    public const string Listening="ListenFromStand", Joining="RejoinChorus";
+    public HistoricalEvent Paper(CharacterId actor,PersonalTrip ticket,bool rejoin)
+    {
+        Guid[] links=[actor.Value,ticket.Id.Value,ticket.FixtureId.Value,ticket.BookedId.Value,Chorus.Value];
+        var type=rejoin?Joining:Listening;
+        var day=rejoin ? Rejoined!.Value : Chosen;
+        var data=System.Text.Json.JsonSerializer.SerializeToUtf8Bytes(new {type,day,links});
+        var id=new EventId(new Guid(System.Security.Cryptography.SHA256.HashData(data).AsSpan(0,16)));
+        return new HistoricalEvent(id,day,type,rejoin?"Join the chorus again":"Listen from the stand",links)
+            { RestrictedTo=[] };
+    }
+
+    public static IEnumerable<CharacterId> Singers(PersonalCareer? career,ChantPlanId chorus,
+        FixtureId fixture,IEnumerable<CharacterId> attendance)
+    {
+        if(career==null || !career.Trips.Exists(t=>t.FixtureId==fixture &&
+            t.Voice is {Rejoined:null} note && note.Chorus==chorus)) return attendance;
+        return attendance.Where(id=>id!=career.CharacterId);
+    }
+}

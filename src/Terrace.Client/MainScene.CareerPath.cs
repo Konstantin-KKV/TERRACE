@@ -124,6 +124,9 @@ public partial class MainScene
                 entries.Add(new(record, StoryKind.Matches, record.Type == IntervalMeeting.Settlement
                     ? BiographyText("Half-time","Перерыв")+" · "+CharacterName(visit.Interval.Peer)
                     : BiographyRecordText(record,career), Trip:visit));
+            else if (record.Type is VoiceChoice.Listening or VoiceChoice.Joining &&
+                career.Trips.Find(t=>t.Voice!=null && record.RelatedEntityIds.Contains(t.Id.Value)) is {} listened)
+                entries.Add(new(record,StoryKind.Matches,BiographyRecordText(record,career),Trip:listened));
             else if (record.Type is WelcomeShift.Signup or WelcomeShift.Settlement &&
                 career.Trips.Find(t => t.Welcome != null && record.RelatedEntityIds.Contains(t.Id.Value)) is { } volunteer)
                 entries.Add(new(record, StoryKind.Matches, record.Type == WelcomeShift.Settlement
@@ -652,6 +655,21 @@ public partial class MainScene
                         OverviewLabel(note,BiographyText("Mend on a later day with an hour at home, before packing again.",
                             "Заштопать можно со следующего дня за час дома, пока шарф не собран в дорогу."),17,Ink);
                 }
+            }
+            if (entry.Trip?.Voice is {} choice && (entry.Event?.Type is VoiceChoice.Listening or VoiceChoice.Joining ||
+                entry.Trip.OutcomeId==entry.Id) &&
+                _world.ChantPlans.Find(c=>c.Id==choice.Chorus) is {Outcome:{} performance} chorus &&
+                _world.MatchdayPlans.Find(p=>p.Id==chorus.AttendancePlanId)?.Outcome is {} attendanceSheet)
+            {
+                var who=_world.Career.CharacterId;
+                string status=performance.Voices.Contains(who) ? BiographyText("Sang with the group","Мой голос в хоре") :
+                    attendanceSheet.Attendees.Contains(who) ? BiographyText("Listened with the group","В секторе · без пения") :
+                    BiographyText("Outside the group section","Вне сектора группы");
+                var record=OverviewLabel(note,ChantName(chorus.MotifId,chorus.MotifName)+" · "+status+"\n"+
+                    BiographyText("Voices ","Голосов ")+performance.Voices.Count+"/"+attendanceSheet.Attendees.Count+
+                    " · "+ChantUi("performance-"+performance.Performance)+" · "+performance.CrowdIntensity+"/100",18,Burgundy);
+                record.Name="voice-result";
+                record.SetMeta("source",performance.HistoryId.Value.ToString("N"));
             }
             if (entry.Trip is { Crossing:{} crossing } moved && (entry.Id==moved.BookedId || entry.Id==moved.OutcomeId))
                 OverviewLabel(note,CrossingTitle(crossing),18,Ink).Name="wharf-diary";

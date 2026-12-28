@@ -35,8 +35,41 @@ public sealed record ChantOption(
 
 public sealed record ChantTradition(string MotifId, string Name, int CoordinatedPerformances, DateOnly EstablishedOn, EventId HistoryId);
 
+public sealed record VoiceOffer(PersonalTripId Ticket,ChantPlanId Chorus,OrganizationId Group,
+    CharacterId Holder,FixtureId Match,DateOnly On,bool Rejoin,int Others,int Required);
+
 public sealed partial class CampaignSimulator
 {
+    public VoiceOffer? VoiceAt(FixtureId id)
+    {
+        if (_world.Career is not {IsPersonalMode:true} career ||
+            career.Trips.Find(t=>t.FixtureId==id && t.Result==null) is not {} ticket ||
+            ticket.Voice?.Rejoined!=null || GetFixture(id).Date<=_world.CurrentDate) return null;
+        foreach(var plan in _world.ChantPlans.Where(c=>c.FixtureId==id && c.Outcome==null))
+        {
+            if (ticket.Voice is {} note && note.Chorus!=plan.Id) continue;
+            if (MatchdayPlanFor(plan.OrganizationId,id) is not {} booking) continue;
+            var eligible=ProjectedMatchdayMembers(plan.OrganizationId,id);
+            var expected=eligible.Take(SeatsFor(booking.Capacity,eligible.Count)).ToArray();
+            if (ticket.Voice==null && !expected.Contains(career.CharacterId)) continue;
+            return new(ticket.Id,plan.Id,plan.OrganizationId,career.CharacterId,id,_world.CurrentDate,
+                ticket.Voice!=null,expected.Count(p=>p!=career.CharacterId),plan.RequiredVoices);
+        }
+        return null;
+    }
+
+    public void ChooseVoice(VoiceOffer offer)
+    {
+        if(offer==null || VoiceAt(offer.Match)!=offer)
+            throw new InvalidOperationException("Recheck your ticket and the planned chorus.");
+        var person=ActiveCareer();
+        int slot=person.Trips.FindIndex(t=>t.Id==offer.Ticket);
+        var ticket=person.Trips[slot];
+        var choice=offer.Rejoin ? ticket.Voice! with {Rejoined=offer.On} : new VoiceChoice(offer.Chorus,offer.On);
+        person.Trips[slot]=ticket with {Voice=choice};
+        _world.History.Add(choice.Paper(person.CharacterId,ticket,offer.Rejoin));
+    }
+
     public IReadOnlyList<ChantPlan> ChantsOf(OrganizationId organizationId)
     {
         GetOrganization(organizationId);
@@ -138,7 +171,7 @@ public sealed partial class CampaignSimulator
             if (plan.FixtureId != fixture.Id || plan.Outcome is not null) continue;
             var organization = GetOrganization(plan.OrganizationId);
             var attendance = MatchdayPlanFor(plan.OrganizationId, fixture.Id)!;
-            var voices = attendance.Outcome!.Attendees.ToArray();
+            var voices = VoiceChoice.Singers(_world.Career,plan.Id,fixture.Id,attendance.Outcome!.Attendees).ToArray();
             var performance = voices.Length == 0 ? ChantPerformance.NotPerformed
                 : voices.Length < plan.RequiredVoices ? ChantPerformance.Fragmented : ChantPerformance.Coordinated;
             var scoreDifference = _world.ScoreForSupporters(organization.ClubId, fixture)!.Value.Margin;
@@ -150,6 +183,7 @@ public sealed partial class CampaignSimulator
             {
                 ChantPerformance.Coordinated => $"{voices.Length} voices carried {plan.MotifName}, crowd intensity {intensity}/100.",
                 ChantPerformance.Fragmented => $"{voices.Length} of {plan.RequiredVoices} voices tried {plan.MotifName}, crowd intensity {intensity}/100.",
+                _ when attendance.Outcome.Attendees.Count>0 => $"{plan.MotifName} stayed silent. Nobody joined in.",
                 _ => $"{plan.MotifName} stayed silent because no members attended."
             };
             var history = AddHistory(_world.CurrentDate, "ChantPerformance",
