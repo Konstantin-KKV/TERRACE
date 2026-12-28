@@ -1319,3 +1319,5 @@ V485 · P8-621, 626, 628 and 630 use the same Northport IDs through handover, re
 V486 · P8-629 now verifies loaded geography, regional ownership of symbols and diagnostics on damaged references. See [Geography and recovery](../qa/PHASE_8_PLACE_REFERENCES.md).
 
 V487 · P8-029 rechecked against project assets and private catalog. See [Illustration preflight](../qa/PHASE_8_IDENTITY_ASSETS.md).
+
+V488 · P8-130 adds role, cup and historic archive checks with settings persistence and input modes. See [Presentation profiles](../qa/PHASE_8_PRESENTATION_PROFILES.md).

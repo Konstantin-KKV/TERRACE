@@ -474,3 +474,4 @@ One fictional pilot has a fully signed cultural and civic print comparison. Othe
 - V485 · The optional Norhaven register covers its own links and dates. P8-629 also needs checks across the wider geography and symbol registers.
 - V486 · Repairs offer opening a prior copy. No automatic rewriting of damaged files, personal records or inferred nationality.
 - V487 · Development catalog checks do not resolve missing author agreements. Keep P8-417 open and commercial use disabled.
+- V488 · Programmatic visibility cannot identify every visual flaw. The private matrix leaves source images for human review and supplements the existing screen routes.

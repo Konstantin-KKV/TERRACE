@@ -1724,3 +1724,7 @@ Use an isolated test directory with a valid October slot and an August autosave.
 ### Check a private art installation
 
 Use the optional --check-library and --identity-report arguments in the illustration preflight. Review the source key, edition hash and credit status on the map references and local portrait edition before comparing an internal and a fallback capture.
+
+### Verify the stand at larger scale
+
+Select larger text with reduced motion, enter the national cup at Common Field and check the phase label and both booking dates. Keep the camera controls together. Switch to a smaller window, check the historic map alias and read the earlier council document.

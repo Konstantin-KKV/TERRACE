@@ -1765,3 +1765,7 @@ V422 · 663 implemented (646 scoped passes, 17 to recheck), 126 partial and one 
 ## Through 2772f1f3
 
 746 implemented (744 scoped passes and 2 to recheck), 43 partial and one blocked. Next exercise the native input and access matrix. The distribution hold remains active.
+
+## Through 6281a79f
+
+746 implemented (745 scoped passes and 1 to recheck), 43 partial and one blocked. Next follow two linked countries through a full season and complete personal and group decisions.
