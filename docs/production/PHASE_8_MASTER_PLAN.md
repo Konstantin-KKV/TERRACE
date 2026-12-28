@@ -1107,3 +1107,5 @@ V379 · 788–789 · Accepted projects use the first and returning season’s ac
 V380 · 113, 114, 120 · The two pyramid handovers retain actual expenses during collection pauses. Compare dates, calls and balances from a common save.
 
 V381 · 112 · Donor-restricted food collection and booking, disjoint commercial, collective and personal funds, load-time source and settlement checks.
+
+V382 · 118 · July to June group review reuses the established league book and annual membership evidence. Move either selector to inspect the corresponding competition or period.

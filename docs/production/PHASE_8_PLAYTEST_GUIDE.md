@@ -1300,3 +1300,7 @@ As Tidegate or the Drummers, check the budget before the first of a month. While
 ### Restricted food collection
 
 Open the audit page in Records. Collect for food only. In the workshop programme, try a story evening and a tournament. Neither can use this fund. Switch to the food drive and select Food drives only. Verify its balance in Records. A second collection may have to wait for the next eligible date or use of the existing balance.
+
+### Follow the season’s records
+
+In Records, open the season book and choose Review the group’s season. Select the earlier period. Pick a line under people, matches, finished work or cash, then open its source. A ticket order is spending now. A visit appears only after attendance. Restricted expenses are visible in their own accounts.

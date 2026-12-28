@@ -368,3 +368,4 @@ One fictional pilot has a fully signed cultural and civic print comparison. Othe
 - V379 · One group and one private project per handover. Ending the project is final. No global mandate or cash prize. Long-term idle reserves remain a separate balance task.
 - V380 · Different collection cycles can leave an active group with more closing cash. Member welfare, broad strategy viability and full multi-decade quality remain open.
 - V381 · The dedicated gift covers food drives only. The older depot household service is still paid by its original general community budget. No external accounts are involved.
+- V382 · The group review counts funded match plans separately from membership actions and individual travel. Existing personal history uses calendar years.
