@@ -172,6 +172,24 @@ public partial class MainScene
             lines.Add(BiographyText("Application status", "Состояние заявки"));
             lines.AddRange(view.Routes.Select(route => $"- {(route.Satisfied ? BiographyText("[met]", "[выполнено]") : BiographyText("[not met]", "[не выполнено]"))} {(_russian ? route.Route switch { AdmissionRoute.Recommendation => "Рекомендация", AdmissionRoute.TrialMatchday => "Пробный матч", _ => "Исключение" } : route.Label)} · {CouncilCopy(route.Status)}"));
         }
+        var hosting = _simulator.OpenCandidacy(organization.Id, characterId) is { } bid
+            ? _simulator.HostingDuty(bid) : null;
+        if (hosting != null)
+        {
+            lines.Insert(1, BiographyText("Each booked home day the group attends can host one trial.",
+                "Один пробный приём на каждый оплаченный домашний матч с участием группы."));
+            if (hosting.Claims.Length > 0)
+            {
+                var people = hosting.Claims.Where(c => c.Returned == null).Select(c => _world.Characters[c.Member].Name).Take(3);
+                var names = string.Join(", ", people) + (hosting.Waiting > 3 ? " …" : "");
+                var count = $"{hosting.Claims.Length - hosting.Waiting}/{hosting.Claims.Length}";
+                lines.Insert(2, BiographyText($"Twice left behind last season · travelled again {count}",
+                    $"Дважды не уехали в прошлом сезоне · снова съездили {count}"));
+                if (hosting.Waiting > 0)
+                    lines.Insert(3, BiographyText($"Before a trial can count, arrange away places for {names}. A sponsor or waiver still works.",
+                        $"Для зачёта пробы нужен выезд для {names}. Остаются поручительство и исключение."));
+            }
+        }
         _candidateProfile.Text = string.Join("\n", lines);
 
         if (view.NominateUnavailableReason is null)
@@ -201,10 +219,14 @@ public partial class MainScene
         }
         if (view.DeclineUnavailableReason is null)
         {
-            SetAvailability(AddButton(_recruitButtons, BiographyText("Admit", "Принять в группу"), () => RunRecruitment(
+            var admit = AddButton(_recruitButtons, BiographyText("Admit", "Принять в группу"), () => RunRecruitment(
                     () => _simulator.Execute(new AdmitCandidateCommand(organization.Id, characterId)),
-                    BiographyText($"{view.Name} was admitted to {organization.Name}.", $"{view.Name} теперь в составе «{organization.Name}»."))),
-                view.AdmitUnavailableReason);
+                    BiographyText($"{view.Name} was admitted to {organization.Name}.", $"{view.Name} теперь в составе «{organization.Name}».")));
+            admit.Name = "assembly-admit-member";
+            SetAvailability(admit, hosting != null && view.AdmitUnavailableReason != null
+                ? BiographyText("Complete the trial, secure a recommendation or request a waiver.",
+                    "Завершите пробу, получите рекомендацию или запросите исключение.")
+                : view.AdmitUnavailableReason);
             AddButton(_recruitButtons, BiographyText("Decline the bid", "Отклонить заявку"), () => RunRecruitment(
                 () => _simulator.Execute(new DeclineCandidateCommand(organization.Id, characterId)),
                 BiographyText($"{organization.Name} declined {view.Name}'s bid. It is kept on record.", $"Группа «{organization.Name}» отклонила заявку {view.Name}. Решение записано.")));

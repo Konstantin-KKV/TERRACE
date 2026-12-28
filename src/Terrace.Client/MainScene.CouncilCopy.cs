@@ -73,6 +73,8 @@ public partial class MainScene
                 .Replace(" knows ", " лично знает ").Replace(" is wary of ", " с осторожностью относится к "),
             _ when text.Contains(" vouched on ", StringComparison.Ordinal) => text.Replace(" vouched on ", " · поручительство от ")
                 .Replace("If admitted, the recruit will owe them.", "После приёма новичок будет в долгу у поручителя."),
+            _ when text.StartsWith("Home visit on ", StringComparison.Ordinal)
+                => text.Replace("Home visit on ", "Домашний матч · ").Replace(". Awaiting away places.", ". Ждём места на выезд."),
             _ when text.StartsWith("One trial place opens when the group attends a booked home fixture. Next home match: ", StringComparison.Ordinal)
                 => text.Replace("One trial place opens when the group attends a booked home fixture. Next home match: ",
                     "На домашний матч с участием группы есть одно пробное место. Ближайшая игра · ").Replace(" on ", " · "),

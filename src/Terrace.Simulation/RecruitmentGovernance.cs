@@ -377,7 +377,10 @@ public sealed partial class CampaignSimulator
         };
         organization.Members[characterId] = MembershipStatus.RegularMember;
         var related = new[] { candidacy.Id.Value, organizationId.Value, characterId.Value };
-        if (trial is not null && (PilotPyramid.IsEnrolled(_world) || HandoverBid(candidacy) ||
+        if (trial is not null && HostingDuty(candidacy) is { } duty)
+            related = [.. related, .. duty.Proof(_world.MatchdayPlans.Single(p => p.OrganizationId == organizationId &&
+                p.FixtureId == trial.Id && p.Outcome != null && p.Cancellation == null))];
+        else if (trial is not null && (PilotPyramid.IsEnrolled(_world) || HandoverBid(candidacy) ||
             _world.Career?.Commitments.Any(c => c.Kind == CareerCommitmentKind.VouchForTrainee
                 && c.Subject == candidacy.Id.Value) == true)) related = [.. related, trial.Id.Value];
         var history = RecordInternal(organization, "CandidateAdmitted",
@@ -454,21 +457,22 @@ public sealed partial class CampaignSimulator
         return candidacy.Waiver is not null ? AdmissionRoute.Waiver : null;
     }
 
-    /// <summary>In expanded leagues, each attended home booking can host one trial admission.</summary>
-    private Fixture? TrialFixture(Organization organization, MembershipCandidacy candidacy)
+    /// <summary>Each paid home day can host one trial in the recurring council or expanded league.</summary>
+    private Fixture? TrialFixture(Organization organization, MembershipCandidacy candidacy, bool bookingOnly = false)
     {
         var played = _world.Fixtures
             .Where(fixture => fixture.Result is not null && fixture.Date > candidacy.NominatedOn
                 && (fixture.HomeClubId == organization.ClubId || fixture.AwayClubId == organization.ClubId))
             .OrderBy(fixture => fixture.Date).ThenBy(fixture => fixture.Id.Value);
-        // Preserve the original pilot trial for old-style applications. A
-        // sponsored learner cannot inherit it from an unbooked club result.
-        if (!PilotPyramid.IsEnrolled(_world) && !HandoverBid(candidacy)
+        var hosting = HostingDuty(candidacy);
+        if (!bookingOnly && hosting is { Waiting: > 0 }) return null;
+        if (hosting == null && !PilotPyramid.IsEnrolled(_world) && !HandoverBid(candidacy)
             && _world.Career?.Commitments.Any(c => c.Kind == CareerCommitmentKind.VouchForTrainee
                 && c.Subject == candidacy.Id.Value) != true) return played.FirstOrDefault();
 
         var attended = _world.MatchdayPlans.Where(plan => plan.OrganizationId == organization.Id
-                && plan.Venue == MatchdayVenue.Home && plan.Outcome is { Attendees.Count: > 0 })
+                && plan.Venue == MatchdayVenue.Home && plan.Outcome is { Attendees.Count: > 0 }
+                && (hosting == null || plan.Cost > 0 && plan.Cancellation == null))
             .Select(plan => plan.FixtureId).ToHashSet();
         if (attended.Count == 0) return null;
         var used = new HashSet<FixtureId>();
@@ -477,7 +481,7 @@ public sealed partial class CampaignSimulator
         {
             var history = _world.History.FirstOrDefault(item => item.Id == admitted.ResolutionHistoryId);
             if (history is not null && history.RelatedEntityIds.Count > 3)
-                used.UnionWith(history.RelatedEntityIds.Select(id => new FixtureId(id)).Where(attended.Contains));
+                used.Add(new FixtureId(history.RelatedEntityIds.ElementAt(3)));
             else if (_world.Fixtures.Where(fixture => fixture.Result is not null && fixture.Date > admitted.NominatedOn
                     && fixture.Date <= admitted.ResolvedOn
                     && (fixture.HomeClubId == organization.ClubId || fixture.AwayClubId == organization.ClubId))
@@ -545,13 +549,16 @@ public sealed partial class CampaignSimulator
                         : $"{Name(recommendation.RecommenderId)} vouched, but the rules no longer accept that member's word."
                     : "Nobody has vouched yet. A member vouches only for someone they personally trust; a refusal stays on record."));
             var trial = TrialFixture(organization, candidacy);
-            var expanded = PilotPyramid.IsEnrolled(_world) || HandoverBid(candidacy);
+            var hosting = HostingDuty(candidacy);
+            var held = hosting is { Waiting: > 0 } ? TrialFixture(organization, candidacy, bookingOnly:true) : null;
+            var expanded = PilotPyramid.IsEnrolled(_world) || HandoverBid(candidacy) || hosting != null;
             var next = _world.Fixtures
                 .Where(fixture => fixture.Result is null && fixture.Date > candidacy.NominatedOn
                     && (fixture.HomeClubId == organization.ClubId || !expanded && fixture.AwayClubId == organization.ClubId))
                 .OrderBy(fixture => fixture.Date).FirstOrDefault();
             routes.Add(new AdmissionRouteView(AdmissionRoute.TrialMatchday, RouteLabel(AdmissionRoute.TrialMatchday), trial is not null,
                 trial is not null ? $"Stood with the group at {FixtureLabel(trial)} on {trial.Date:yyyy-MM-dd}. Owes nobody."
+                : held != null ? $"Home visit on {held.Date:yyyy-MM-dd}. Awaiting away places."
                 : expanded && next is not null ? $"One trial place opens when the group attends a booked home fixture. Next home match: {FixtureLabel(next)} on {next.Date:yyyy-MM-dd}."
                 : next is not null ? $"Not yet. The next match is {FixtureLabel(next)} on {next.Date:yyyy-MM-dd}; until then the bid waits."
                 : "Not possible: no further matches are scheduled."));
