@@ -284,7 +284,22 @@ public partial class MainScene
         ? BiographyText($"Short by {Money(-value)}", $"Не хватает {Money(-value)}")
         : BiographyText($"Left {Money(value)}", $"Остаток {Money(value)}");
 
-    private sealed record MatchEstimate(string Plan, decimal Price, DateOnly By, bool Available);
+    private sealed record MatchEstimate(string Plan, decimal Price, DateOnly By, string Reason)
+    {
+        public bool Available => Reason == null;
+    }
+
+    private string DisplayBlock(Organization group, Fixture game, ChoreographyPreview preview)
+    {
+        var reason = preview.UnavailableReason;
+        if (reason == null) return null;
+        if (reason.StartsWith(group.Name + " cannot afford ", StringComparison.Ordinal))
+            return Ui("matchday-booking-short", Money(preview.OrganizerCost), Money(group.Cash),
+                Money(preview.OrganizerCost - group.Cash));
+        if (preview.Layout.Design is { } art && reason.StartsWith(preview.Layout.Label + " needs ", StringComparison.Ordinal))
+            return ExchangeUi("ticket-deadline", MatchDate(game.Date.AddDays(-art.PreparationDays)));
+        return MotifReason(reason);
+    }
 
     // Keep the cashbook, the calendar cut-offs and the depot timetable on today's same quote.
     // A price blocked by the current balance can explain a shortfall but cannot be selected.
@@ -299,13 +314,13 @@ public partial class MainScene
             return _simulator.PreviewMatchdayOptions(group.Id, game.Id).Where(p => p.BookingDays <= days)
                 .OrderBy(p => p.Option.Cost)
                 .Select(p => new MatchEstimate(OptionLabel(p.Option.Id), p.Option.Cost,
-                    game.Date.AddDays(-p.BookingDays), p.UnavailableReason == null)).ToArray();
+                    game.Date.AddDays(-p.BookingDays), MatchdayBookingReason(p.UnavailableReason, game, p))).ToArray();
         }
         if (game.Kind == FootballFixtureKind.NationalFriendly || _simulator.ChoreographyFor(group.Id, game.Id) != null) return [];
         return _simulator.PreviewChoreographyOptions(group.Id, game.Id)
             .Where(p => p.PartnerId == null && (p.Layout.Design?.PreparationDays ?? 1) <= days).OrderBy(p => p.OrganizerCost)
             .Select(p => new MatchEstimate(LayoutName(p.Layout.Id, p.Layout.Label), p.OrganizerCost,
-                game.Date.AddDays(-Math.Max(1, p.Layout.Design?.PreparationDays ?? 1)), p.UnavailableReason == null)).ToArray();
+                game.Date.AddDays(-Math.Max(1, p.Layout.Design?.PreparationDays ?? 1)), DisplayBlock(group, game, p))).ToArray();
     }
 
     // A pencil estimate only. No draft is committed, no future income is assumed and no
@@ -356,10 +371,11 @@ public partial class MainScene
             if (offers.Length == 0)
             {
                 var lowest = quotes[0];
-                var message = lowest.Price > free
-                    ? $"{lowest.Plan}   /   {Money(lowest.Price)}   ·   {CashbookRemainder(free - lowest.Price)}"
-                    : BiographyText("No options available today.", "Сегодня нет доступных вариантов.");
-                OverviewLabel(sheet, message, 18, Burgundy);
+                var message = lowest.Plan + "   /   " + lowest.Reason;
+                if (group.Cash > free && lowest.Price > free)
+                    message += "\n" + BiographyText("After scheduled payments", "После назначенных платежей") +
+                        "   /   " + CashbookRemainder(free - lowest.Price);
+                OverviewLabel(sheet, message, 18, Burgundy).Name = "cashbook-block-" + key;
                 return;
             }
             choices++;

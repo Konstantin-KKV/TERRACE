@@ -398,7 +398,7 @@ public partial class MainScene
             ["matchday-booked-status"] = ("{0} booked {1}. The payment is in the cashbook.", "Группа «{0}» оплатила «{1}». Расход внесён в кассовую книгу."),
             ["matchday-booking-rejected"] = ("Booking unavailable. {0}", "Бронь недоступна. {0}"),
             ["matchday-booking-too-late"] = ("Booking closes before matchday.", "Бронь закрывается до дня матча."),
-            ["matchday-booking-short"] = ("The group needs {0}, with {1} available.", "Для брони нужно {0}, в кассе есть {1}."),
+            ["matchday-booking-short"] = ("Short by {2}. Cost {0}, available {1}.", "Не хватает {2}. Цена {0}, в кассе {1}."),
             ["matchday-booking-access-block"] = ("Fan ID restrictions or the boycott keep every available member out.",
                 "Никто из доступных участников не сможет пройти из-за Fan ID или бойкота."),
             ["matchday-booking-licence"] = ("The federation has suspended the club's international licence.", "Федерация приостановила международную лицензию клуба."),

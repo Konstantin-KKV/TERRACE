@@ -37,6 +37,8 @@ public sealed partial class PersonalCareerPersistenceTests
         play=CampaignSimulator.ForLivePilot(world);
         var second=play.PreviewMatchdayOptions(id,away.Id).Single(p=>p.Option.Id==train.Option.Id);
         Assert.Equal(180m-1.7m*rate,second.BalanceAfter);
+        Assert.Equal(Math.Max(0,1.7m*rate-180m),second.FundingGap);
+        Assert.All(play.PreviewMatchdayOptions(id,home.Id),p=>Assert.Equal(0m,p.FundingGap));
         if (rate<=100)
         {
             Assert.Null(second.UnavailableReason);

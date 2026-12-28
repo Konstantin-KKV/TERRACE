@@ -643,7 +643,7 @@ public partial class MainScene : Control
             ? Ui("matchday-display-propose", OrganizationName(proposeTo), MatchDate(fixture.Date), Money(selected.OrganizerCost))
             : Ui("matchday-book-dated", Money(selected.OrganizerCost), LayoutName(selected.Layout.Id, selected.Layout.Label), MatchDate(fixture.Date));
         _choreoCommit.Disabled = selected.UnavailableReason is not null;
-        _choreoCommit.TooltipText = MotifReason(selected.UnavailableReason) ?? string.Empty;
+        _choreoCommit.AccessibilityDescription = _choreoCommit.TooltipText = DisplayBlock(organization, fixture, selected) ?? string.Empty;
     }
 
     /// <summary>Draws a stored pattern as coloured cells. A dimmed grid means the projected display would be incomplete.</summary>
@@ -1108,7 +1108,8 @@ public partial class MainScene : Control
         }
 
         lines.Add(Ui("matchday-booking-binding"));
-        foreach (var preview in _simulator.PreviewMatchdayOptions(organization.Id, fixture.Id))
+        var quotes = _simulator.PreviewMatchdayOptions(organization.Id, fixture.Id);
+        foreach (var preview in quotes)
         {
             var seats = preview.Option.Capacity is { } capacity ? Ui("matchday-seats", capacity) : Ui("matchday-no-limit");
             lines.Add(Ui("matchday-booking-estimate", TravelContract(preview.Option.Id, preview.Option.Capacity), Money(preview.Option.Cost), seats,
@@ -1117,6 +1118,25 @@ public partial class MainScene : Control
             AddMatchdayBookingButton(_matchdayButtons, fixture, preview, "matchday-book-in-details");
         }
 
+        if (quotes.Any(q => q.FundingGap > 0))
+        {
+            if (quotes.Where(q => q.UnavailableReason == null).MinBy(q => q.Option.Cost) is { } alternative)
+                lines.Add(BiographyText("Available today", "Сегодня доступно") + "   /   "
+                    + OptionLabel(alternative.Option.Id) + " · " + Money(alternative.Option.Cost));
+            var review = RoomLink(_matchdayButtons, BiographyText("Review the budget", "Проверить бюджет"), () =>
+            {
+                OpenAccounts("audit");
+                Callable.From(() =>
+                {
+                    if (_cashbookOpening.IsVisibleInTree())
+                    {
+                        _cashbookOpening.GrabFocus();
+                        _campaignScroll.EnsureControlVisible(_cashbookOpening);
+                    }
+                }).CallDeferred();
+            });
+            review.Name = "matchday-review-shortfall";
+        }
         _matchdayDetails.Text = string.Join("\n", lines);
     }
 
@@ -1129,6 +1149,7 @@ public partial class MainScene : Control
         button.Name = name + "-" + option.Id;
         button.ThemeTypeVariation = TerraceDesign.Payment;
         SetAvailability(button, MatchdayBookingReason(preview.UnavailableReason, fixture, preview));
+        if (button.Disabled) button.AccessibilityDescription = button.TooltipText;
         if (!button.Disabled) button.TooltipText = BiographyText("Charged today · ", "Спишется сегодня · ") + MatchDate(_world.CurrentDate)
             + "   /   " + BiographyText("Match · ", "Матч · ") + MatchDate(fixture.Date)
             + "   /   " + BiographyText("Cash left · ", "Останется · ") + Money(preview.BalanceAfter);
@@ -1146,8 +1167,8 @@ public partial class MainScene : Control
         "The club's international competition licence is suspended until the federation clears it." => Ui("matchday-booking-licence"),
         _ when preview is not null && reason == $"{preview.Option.Label} requires a booking at least {preview.BookingDays} days before the fixture." =>
             ExchangeUi("ticket-deadline", MatchDate(fixture.Date.AddDays(-preview.BookingDays))),
-        _ when preview is not null && reason?.StartsWith($"{GetSelectedOrganization().Name} cannot afford ", StringComparison.Ordinal) == true =>
-            Ui("matchday-booking-short", Money(preview.Option.Cost), Money(GetSelectedOrganization().Cash)),
+        _ when preview is { FundingGap: > 0 } =>
+            Ui("matchday-booking-short", Money(preview.Option.Cost), Money(GetSelectedOrganization().Cash), Money(preview.FundingGap)),
         _ => reason
     };
 

@@ -82,6 +82,8 @@ public sealed record MatchdayPlanPreview(
 {
     public int BookingDays { get; init; }
     public int? GuestLimit { get; init; }
+    // Zero for an earlier non-financial refusal, even if the group is also short.
+    public decimal FundingGap { get; init; }
 }
 
 /// <summary>Why confirmed away travel cannot be cancelled now. Stable values for the presentation layer to word and localize.</summary>
@@ -198,11 +200,16 @@ public sealed partial class CampaignSimulator
         if (limit.HasValue) staffed = Math.Min(staffed, limit.Value);
         return AvailableMatchdayOptions(organization, fixture, venue.Value)
             .Select(option => QuoteMatchdayOption(organization, option, fixture))
-            .Select(option => new MatchdayPlanPreview(option, roster, Math.Min(staffed, SeatsFor(option.Capacity, roster)),
-                organization.Cash - option.Cost, MatchdayPlanUnavailableReason(organization, fixture, option))
+            .Select(option =>
             {
-                GuestLimit = limit,
-                BookingDays = MatchdayBookingDays(organization.Id, fixture.Id, option)
+                var reason = MatchdayPlanUnavailableReason(organization, fixture, option, out var gap);
+                return new MatchdayPlanPreview(option, roster, Math.Min(staffed, SeatsFor(option.Capacity, roster)),
+                    organization.Cash - option.Cost, reason)
+                {
+                    FundingGap = gap,
+                    GuestLimit = limit,
+                    BookingDays = MatchdayBookingDays(organization.Id, fixture.Id, option)
+                };
             })
             .ToList();
     }
@@ -356,14 +363,24 @@ public sealed partial class CampaignSimulator
     }
 
     private string? MatchdayPlanUnavailableReason(Organization organization, Fixture fixture, MatchdayPlanOption option)
+        => MatchdayPlanUnavailableReason(organization, fixture, option, out _);
+
+    private string? MatchdayPlanUnavailableReason(Organization organization, Fixture fixture, MatchdayPlanOption option,
+        out decimal gap)
     {
+        gap = 0;
         if (!IsPlayerControlled(organization.Id))
             return "Only the selected organization can confirm matchday plans in this slice.";
-        return MatchdayPlanBlockedReason(organization, fixture, option);
+        return MatchdayPlanBlockedReason(organization, fixture, option, out gap);
     }
 
     private string? MatchdayPlanBlockedReason(Organization organization, Fixture fixture, MatchdayPlanOption option)
+        => MatchdayPlanBlockedReason(organization, fixture, option, out _);
+
+    private string? MatchdayPlanBlockedReason(Organization organization, Fixture fixture, MatchdayPlanOption option,
+        out decimal gap)
     {
+        gap = 0;
         var venue = VenueOf(organization, fixture);
         if (venue is null)
             return $"{ClubName(organization.ClubId)} does not play in {FixtureLabel(fixture)}.";
@@ -395,7 +412,10 @@ public sealed partial class CampaignSimulator
         if (GroupWindow(organization, fixture) is { ForGroups: 0 } quota)
             return quota.Remaining > 0 ? OpenSaleOnly : SoldOut;
         if (option.Cost > organization.Cash)
+        {
+            gap = option.Cost - organization.Cash;
             return $"{organization.Name} cannot afford {option.Label}: {option.Cost:0.00} units needed, {organization.Cash:0.00} available.";
+        }
         return null;
     }
 
