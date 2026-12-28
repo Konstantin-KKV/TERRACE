@@ -1513,3 +1513,7 @@ V422 · 663 implemented (646 scoped passes, 17 to recheck), 126 partial and one 
 ## Through 30b76a6b
 
 664 implemented (647 scoped passes and 17 to recheck), 125 partial and one blocked. P8-043 now supports annual objectives. Next allow a local league author to supply its original charter.
+
+## Through 64922ab8
+
+665 implemented (648 scoped passes and 17 to recheck), 124 partial and one blocked. Next connect multi-club city schedules and personal relationships.

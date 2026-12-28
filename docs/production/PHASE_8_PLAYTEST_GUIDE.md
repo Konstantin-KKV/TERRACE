@@ -1472,3 +1472,7 @@ Open Records → Audit in the tournament fixture. Compare signing with Aida agai
 ### Two cups
 
 Take the register in Council after Mikhail's first tournament. Choose the training goal. Repeat the same task with the same learner on August 4 or 5. On August 5 open the tournament programme, ask Aida to book and check the following day. Visit as an outsider and compare the two groups without altering either.
+
+### Local charter
+
+In the world editor enter 2021-07-07 and a founding purpose in both languages. In Council open the charter and the original source. Book a reading for the fifth anniversary, advance one week and reopen. A group with no supplied founding record has no such anniversary.

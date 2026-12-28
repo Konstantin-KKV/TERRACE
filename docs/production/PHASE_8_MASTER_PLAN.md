@@ -1193,3 +1193,5 @@ V422 · P8-047 [Limited programme orders](../qa/PHASE_8_PROGRAMME_ORDERS.md). Th
 V423 · P8-046 [One signature after two shifts](../qa/PHASE_8_ONE_SIGNATURE.md). No change of chair or permanent spending rights.
 
 V424 · P8-043 [A year goal at the cup](../qa/PHASE_8_SECOND_ORGANIZER.md). A second staffed project can qualify a new booking volunteer for that specific programme.
+
+V425 · P8-043 [Authored charters and playable anniversaries](../qa/PHASE_8_LOCAL_FOUNDING.md). Preserve undated legacy groups and separate their evidence from the season clock.
