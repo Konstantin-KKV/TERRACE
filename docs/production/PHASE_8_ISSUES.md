@@ -483,3 +483,4 @@ One fictional pilot has a fully signed cultural and civic print comparison. Othe
 - V494 · The 16 data combinations were tested on both sectors. Two linked native campaigns cover the path to a completed local display. Original fictional imagery carries no claim of authentic local iconography.
 - V495 · All 401 opening links were tested. One charter-eligible home stand per pack went through payment, match resolution and reload. Country research and further expansion remain separate.
 - V496 · The earlier invitation is optional and limited to the proven pair. Ordinary scheduling remains available. Historical alliances still need separate sourcing.
+- V497 · Remain internal. P8-420, Apple Silicon execution, independent listening, rights clearance, regional breadth and final full retest remain open.

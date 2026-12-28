@@ -589,3 +589,4 @@ This history records exact implementation revisions in subsequent evidence commi
 | 5b51f255 | [Regional sheets and original orders](../qa/PHASE_8_LOCAL_CUTS.md) | 16 packs, 433 simulation, 42 and 276 focused, 10 native |
 | a430f420 | [First home match](../qa/PHASE_8_FIRST_HOME.md) | 401 starting groups, 16 paid and completed displays, 16 tests, V492/V494 native evidence |
 | 1cde88b8 | [Earlier two-desk invitation](../qa/PHASE_8_EDITORS_RETURN.md) | 433 simulation, 135 focused persistence, 8 plus 6 repeat Godot routes |
+| 24776c1a, d800cccc | [Private build report](../qa/PHASE_8_INTERNAL_READY.md) | 3,195 restored on 24776c1a, two Intel save and reload cycles per Mac build, external gates open |

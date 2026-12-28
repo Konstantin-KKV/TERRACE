@@ -1337,3 +1337,5 @@ V494 · P8-579 adds versioned regional sheets through existing workshop material
 V495 · P8-001 and P8-022 exercise every installed specialised register from the same directory to its own calendar, local project and proof of delivery.
 
 V496 · 581, 584. Two editors can arrange a return. Keep signed group positions, publication choices and personal history distinct.
+
+V497 · P8-133 private build evidence reviewed. Distinguish the restored revision from the newer exported client. Keep closed alpha and distribution on hold.

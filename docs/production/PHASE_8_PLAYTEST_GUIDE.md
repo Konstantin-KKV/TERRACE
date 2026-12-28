@@ -1760,3 +1760,7 @@ Use seed 99, pick a listed city, confirm the home ground in the directory and se
 ### A return before four weeks
 
 Load the Aug 22 correspondent case. Open the earlier issue, compare both desk positions and pay 35 each or wait. Reopen the August 25 receipt from Relationships in both languages and compare the signatures with July. Repeat with matching, absent and different mandates.
+
+### Internal Mac repeat
+
+Match source.txt against the intended commit. Run the internal verifier with an isolated slot. Confirm two save and reload cycles. File machine architecture and any failed route separately. No invitations or uploads.

@@ -1801,3 +1801,7 @@ V422 · 663 implemented (646 scoped passes, 17 to recheck), 126 partial and one 
 ## Through 1cde88b8
 
 757 implemented (756 scoped passes and one to recheck), 32 partial and one blocked. Next record the verified private build and outstanding external review.
+
+## Through d800cccc
+
+757 implemented (757 scoped passes), 32 partial and one blocked. No recheck outstanding. Internal only. Verify explicit text-only navigation where an issuer lacks a drawing.
