@@ -86,7 +86,7 @@ public partial class MainScene
                 => text.Replace("One trial place opens when the group attends a booked home fixture. Next home match: ",
                     "На домашний матч с участием группы есть одно пробное место. Ближайшая игра · ").Replace(" on ", " · "),
             _ when text.StartsWith("Stood with the group at ", StringComparison.Ordinal)
-                => text.Replace("Stood with the group at ", "Пробный матч · ").Replace(" on ", " · ").Replace("Owes nobody.", "Без поручителя."),
+                => text.Replace("Stood with the group at ", "").Replace(" on ", " · ").Replace("Owes nobody.", "Без поручителя."),
             "Not possible: no further matches are scheduled." => "Новых матчей в календаре пока нет.",
             "No tie between them and any of our members is known." => "Связей с участниками группы пока не выявлено.",
             "No member's regard for them is known." => "Отношение других участников неизвестно.",
@@ -107,7 +107,7 @@ public partial class MainScene
         };
     }
 
-    private string AdmissionTerms(GovernanceKind kind)
+    private string AdmissionTerms(GovernanceKind kind, AdmissionArticle article = null)
     {
         var sponsor = kind switch
         {
@@ -115,8 +115,14 @@ public partial class MainScene
             GovernanceKind.CollectiveCouncil => "члена совета",
             _ => "любого полноправного участника"
         };
-        return $"Нужна рекомендация {sponsor} или посещение матча вместе с группой после выдвижения. "
-            + $"Руководитель может сделать исключение, потеряв {GovernancePolicy.WaiverConfidenceCost} единиц доверия.";
+        if (!_russian) return GovernancePolicy.AdmissionRule(kind, article);
+        var trial = article?.Rule switch
+        {
+            PolicyPosition.Against => "Матч не заменяет поручителя.",
+            PolicyPosition.For => "Можно пройти без неё. На каждом оплаченном домашнем матче с участием группы есть одно пробное место для уже подавших заявку.",
+            _ => "Вместо неё можно посетить матч с группой после выдвижения."
+        };
+        return $"Нужна рекомендация {sponsor}. {trial} Исключение стоит руководителю {GovernancePolicy.WaiverConfidenceCost} единиц доверия.";
     }
 
     private string ApproachCaption(LeadershipApproachView approach)

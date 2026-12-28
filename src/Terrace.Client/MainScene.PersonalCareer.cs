@@ -1953,6 +1953,25 @@ public partial class MainScene
         columns.AddChild(right);
 
         var application = _simulator.OpenCandidacy(organization.Id, id);
+        var conditions = application == null ? _simulator.AdmissionAt(organization.Id) : application.Article;
+        if (conditions != null && (application is { Recommendation: null } || !organization.Members.ContainsKey(id)) &&
+            (application?.NominatedOn ?? _world.CurrentDate).DayNumber <= DateOnly.MaxValue.DayNumber - CampaignSimulator.CareerReviewDeadline)
+        {
+            var due = (application?.NominatedOn ?? _world.CurrentDate).AddDays(CampaignSimulator.CareerReviewDeadline);
+            var alternative = conditions.Rule == PolicyPosition.For
+                ? BiographyText("Or attend a home game with the group on your own ticket.", "Или сходите на домашний матч вместе с группой по своему билету.")
+                : BiographyText("Attendance alone does not count.", "Одного посещения матча недостаточно.");
+            var sponsor = organization.Governance switch
+            {
+                GovernanceKind.SingleLeader => BiographyText("the leader", "руководителя"),
+                GovernanceKind.CollectiveCouncil => BiographyText("a council member", "члена совета"),
+                _ => BiographyText("a full member", "полноправного участника")
+            };
+            var title = application == null ? BiographyText("If you apply today", "Если подать сегодня")
+                : BiographyText("Terms on file", "Условия заявки");
+            FieldLine(left, title, BiographyText($"Ask {sponsor} to vouch by {OverviewDate(due)}. ",
+                $"Срок по {OverviewDate(due)} включительно. Попросите поручиться {sponsor}. ") + alternative, "career-admission-terms");
+        }
         if ((!organization.Members.ContainsKey(id) || application is { Recommendation: null }) &&
             _simulator.ServiceReference(organization.Id) is { } previous)
             FieldLine(left, BiographyText("Reference", "Рекомендация с прежнего места"),

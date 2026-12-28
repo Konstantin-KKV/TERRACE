@@ -1339,7 +1339,9 @@ public partial class MainScene
             foreach (var preview in quote.Where(item => item.UnavailableReason is not null))
                 OverviewLabel(ticket, MatchdayBookingReason(preview.UnavailableReason, fixture, preview), 19, Burgundy);
         }
-        if (!played && displayFixture && PilotPyramid.IsEnrolled(_world) && _simulator.PendingCandidates(organization.Id).Count > 0)
+        if (!played && displayFixture && _world.MembershipCandidacies.Any(b => b.IsOpen &&
+            b.OrganizationId == organization.Id && (b.Article?.Rule == PolicyPosition.For ||
+                b.Article == null && PilotPyramid.IsEnrolled(_world))))
             OverviewLabel(ticket, Ui("matchday-trial-spot"), 19, TerracePlanView.Pencil);
 
         if (chant?.Outcome is { } performance)

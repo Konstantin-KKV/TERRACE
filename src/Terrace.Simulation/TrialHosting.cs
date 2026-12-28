@@ -20,7 +20,7 @@ public sealed partial class CampaignSimulator
     // trial, personal apprenticeships and the pyramid's separate hosting rule.
     public TrialDuty? HostingDuty(MembershipCandidacy bid)
     {
-        if (!bid.IsOpen || bid.NominatedByNpc || _world.Career != null) return null;
+        if (!bid.IsOpen || bid.Article?.Rule == PolicyPosition.Against || bid.NominatedByNpc || _world.Career != null) return null;
         var group = GetOrganization(bid.OrganizationId);
         if (!ManagementSeason(group) || PilotPyramid.IsEnrolled(_world) || HandoverBid(bid)) return null;
         var prior = _world.Seasons.Where(s => s.CompetitionId == PilotLeagueCalendar.CompetitionId &&

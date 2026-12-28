@@ -49,7 +49,7 @@ public static class GovernancePolicy
     public const int RoleOfferSupport = 40;
 
     public const string ClubFundedMaterials = "club-funded-materials";
-    public const string OpenTerraceAdmission = "open-terrace-admission";
+    public const string OpenTerraceAdmission = AdmissionArticle.Policy;
 
     public static IReadOnlyList<PolicyQuestion> PilotPolicies { get; } = new[]
     {
@@ -68,15 +68,19 @@ public static class GovernancePolicy
 
     public static PolicyQuestion? Find(string policyId) => PilotPolicies.FirstOrDefault(policy => policy.Id == policyId);
 
-    public static string AdmissionRule(GovernanceKind governance) => governance switch
+    public static string AdmissionRule(GovernanceKind governance, AdmissionArticle? article = null) => (governance switch
     {
         GovernanceKind.SingleLeader =>
             "Single leader: a bid qualifies on the leader's own recommendation.",
         GovernanceKind.CollectiveCouncil =>
             "Collective council: a bid qualifies on the recommendation of a council member (the leader, an organizer, or a veteran).",
         _ => "Democratic: a bid qualifies on the recommendation of any full member (regular, active, organizer, or veteran)."
-    } + " Without one, the candidate must stand with the group at a match played after the nomination, or the leader in office "
-      + $"must set the rule aside, which costs {WaiverConfidenceCost} leadership confidence.";
+    }) + (article?.Rule switch
+    {
+        PolicyPosition.Against => " A match cannot replace a recommendation.",
+        PolicyPosition.For => " One trial place per paid home match attended by the group after nomination.",
+        _ => " A match with the group after nomination also qualifies."
+    }) + $" A waiver costs the leader {WaiverConfidenceCost} confidence.";
 
     public static string Deciders(GovernanceKind governance, bool officeHeld) => governance switch
     {
@@ -210,11 +214,16 @@ public sealed partial class CampaignSimulator
     public string? NominationUnavailableReason(OrganizationId organizationId, CharacterId characterId) =>
         RecruitmentBlockedReason(GetOrganization(organizationId), GetCharacter(characterId));
 
+    public AdmissionArticle? AdmissionAt(OrganizationId group) =>
+        _world.PolicyDisputes.FindLast(q => q.OrganizationId == group && q.PolicyId == AdmissionArticle.Policy &&
+            q.Status == PolicyDisputeStatus.Settled) is { SettledHistoryId: { } source, SettledPosition: { } rule }
+            ? new(source, rule) : null;
+
     private void OpenCandidacyFor(Organization organization, Character character, HistoricalEvent nomination, bool nominatedByNpc)
     {
         IntroduceBackgroundTies(character.Id);
         _world.MembershipCandidacies.Add(new MembershipCandidacy(new CandidacyId(_world.NextDeterministicGuid()), organization.Id, character.Id,
-            _world.CurrentDate, nomination.Id) { NominatedByNpc = nominatedByNpc });
+            _world.CurrentDate, nomination.Id) { NominatedByNpc = nominatedByNpc, Article = AdmissionAt(organization.Id) });
     }
 
     private void IntroduceBackgroundTies(CharacterId characterId)
@@ -345,9 +354,10 @@ public sealed partial class CampaignSimulator
             return $"{character.Name} is not a candidate for membership of {organization.Name}.";
         if (OpenCandidacy(organizationId, characterId) is not { } candidacy)
             return null; // a candidate recorded before bids were tracked keeps the earlier direct admission
-        return QualifiedRoute(organization, candidacy) is null
-            ? $"{character.Name}'s bid does not qualify yet: it needs a recommendation the rules accept, a match stood with the group after {candidacy.NominatedOn:yyyy-MM-dd}, or the rule set aside by the leader."
-            : null;
+        if (QualifiedRoute(organization, candidacy) != null) return null;
+        if (candidacy.Article is { } article)
+            return GovernancePolicy.AdmissionRule(organization.Governance, article);
+        return $"{character.Name}'s bid does not qualify yet: it needs a recommendation the rules accept, a match stood with the group after {candidacy.NominatedOn:yyyy-MM-dd}, or the rule set aside by the leader.";
     }
 
     /// <summary>
@@ -380,7 +390,7 @@ public sealed partial class CampaignSimulator
         if (trial is not null && HostingDuty(candidacy) is { } duty)
             related = [.. related, .. duty.Proof(_world.MatchdayPlans.Single(p => p.OrganizationId == organizationId &&
                 p.FixtureId == trial.Id && p.Outcome != null && p.Cancellation == null))];
-        else if (trial is not null && (PilotPyramid.IsEnrolled(_world) || HandoverBid(candidacy) ||
+        else if (trial is not null && (candidacy.Article != null || PilotPyramid.IsEnrolled(_world) || HandoverBid(candidacy) ||
             _world.Career?.Commitments.Any(c => c.Kind == CareerCommitmentKind.VouchForTrainee
                 && c.Subject == candidacy.Id.Value) == true)) related = [.. related, trial.Id.Value];
         var history = RecordInternal(organization, "CandidateAdmitted",
@@ -460,20 +470,25 @@ public sealed partial class CampaignSimulator
     /// <summary>Each paid home day can host one trial in the recurring council or expanded league.</summary>
     private Fixture? TrialFixture(Organization organization, MembershipCandidacy candidacy, bool bookingOnly = false)
     {
+        if (candidacy.Article?.Rule == PolicyPosition.Against) return null;
         var played = _world.Fixtures
             .Where(fixture => fixture.Result is not null && fixture.Date > candidacy.NominatedOn
                 && (fixture.HomeClubId == organization.ClubId || fixture.AwayClubId == organization.ClubId))
             .OrderBy(fixture => fixture.Date).ThenBy(fixture => fixture.Id.Value);
         var hosting = HostingDuty(candidacy);
         if (!bookingOnly && hosting is { Waiting: > 0 }) return null;
-        if (hosting == null && !PilotPyramid.IsEnrolled(_world) && !HandoverBid(candidacy)
+        if (candidacy.Article == null && hosting == null && !PilotPyramid.IsEnrolled(_world) && !HandoverBid(candidacy)
             && _world.Career?.Commitments.Any(c => c.Kind == CareerCommitmentKind.VouchForTrainee
                 && c.Subject == candidacy.Id.Value) != true) return played.FirstOrDefault();
 
         var attended = _world.MatchdayPlans.Where(plan => plan.OrganizationId == organization.Id
                 && plan.Venue == MatchdayVenue.Home && plan.Outcome is { Attendees.Count: > 0 }
-                && (hosting == null || plan.Cost > 0 && plan.Cancellation == null))
+                && ((hosting == null && candidacy.Article == null) || plan.Cost > 0 && plan.Cancellation == null))
             .Select(plan => plan.FixtureId).ToHashSet();
+        // A personal applicant must have actually entered the ground too.
+        if (candidacy.Article != null && candidacy.AppliedInPerson(_world.Career))
+            attended.IntersectWith(_world.PassportStamps.Where(s => s.CharacterId == candidacy.CharacterId &&
+                s.Venue == MatchdayVenue.Home).Select(s => s.FixtureId));
         if (attended.Count == 0) return null;
         var used = new HashSet<FixtureId>();
         // Only a later admission can consume a fixture after this nomination.
@@ -549,20 +564,23 @@ public sealed partial class CampaignSimulator
                         ? $"{Name(recommendation.RecommenderId)} vouched on {recommendation.RecordedOn:yyyy-MM-dd}. If admitted, the recruit will owe them."
                         : $"{Name(recommendation.RecommenderId)} vouched, but the rules no longer accept that member's word."
                     : "Nobody has vouched yet. A member vouches only for someone they personally trust; a refusal stays on record."));
-            var trial = TrialFixture(organization, candidacy);
-            var hosting = HostingDuty(candidacy);
-            var held = hosting is { Waiting: > 0 } ? TrialFixture(organization, candidacy, bookingOnly:true) : null;
-            var expanded = PilotPyramid.IsEnrolled(_world) || HandoverBid(candidacy) || hosting != null;
-            var next = _world.Fixtures
-                .Where(fixture => fixture.Result is null && fixture.Date > candidacy.NominatedOn
-                    && (fixture.HomeClubId == organization.ClubId || !expanded && fixture.AwayClubId == organization.ClubId))
-                .OrderBy(fixture => fixture.Date).FirstOrDefault();
-            routes.Add(new AdmissionRouteView(AdmissionRoute.TrialMatchday, RouteLabel(AdmissionRoute.TrialMatchday), trial is not null,
-                trial is not null ? $"Stood with the group at {FixtureLabel(trial)} on {trial.Date:yyyy-MM-dd}. Owes nobody."
-                : held != null ? $"Home visit on {held.Date:yyyy-MM-dd}. Awaiting away places."
-                : expanded && next is not null ? $"One trial place opens when the group attends a booked home fixture. Next home match: {FixtureLabel(next)} on {next.Date:yyyy-MM-dd}."
-                : next is not null ? $"Not yet. The next match is {FixtureLabel(next)} on {next.Date:yyyy-MM-dd}; until then the bid waits."
-                : "Not possible: no further matches are scheduled."));
+            if (candidacy.Article?.Rule != PolicyPosition.Against)
+            {
+                var trial = TrialFixture(organization, candidacy);
+                var hosting = HostingDuty(candidacy);
+                var held = hosting is { Waiting: > 0 } ? TrialFixture(organization, candidacy, bookingOnly:true) : null;
+                var expanded = candidacy.Article != null || PilotPyramid.IsEnrolled(_world) || HandoverBid(candidacy) || hosting != null;
+                var next = _world.Fixtures
+                    .Where(fixture => fixture.Result is null && fixture.Date > candidacy.NominatedOn
+                        && (fixture.HomeClubId == organization.ClubId || !expanded && fixture.AwayClubId == organization.ClubId))
+                    .OrderBy(fixture => fixture.Date).FirstOrDefault();
+                routes.Add(new AdmissionRouteView(AdmissionRoute.TrialMatchday, RouteLabel(AdmissionRoute.TrialMatchday), trial is not null,
+                    trial is not null ? $"Stood with the group at {FixtureLabel(trial)} on {trial.Date:yyyy-MM-dd}. Owes nobody."
+                    : held != null ? $"Home visit on {held.Date:yyyy-MM-dd}. Awaiting away places."
+                    : expanded && next is not null ? $"One trial place opens when the group attends a booked home fixture. Next home match: {FixtureLabel(next)} on {next.Date:yyyy-MM-dd}."
+                    : next is not null ? $"Not yet. The next match is {FixtureLabel(next)} on {next.Date:yyyy-MM-dd}; until then the bid waits."
+                    : "Not possible: no further matches are scheduled."));
+            }
             routes.Add(new AdmissionRouteView(AdmissionRoute.Waiver, RouteLabel(AdmissionRoute.Waiver), candidacy.Waiver is not null,
                 candidacy.Waiver is { } waiver
                     ? $"Set aside by {Name(waiver.LeaderId)} on {waiver.On:yyyy-MM-dd}."
@@ -578,7 +596,8 @@ public sealed partial class CampaignSimulator
         else
             stage = "Not nominated. Nominating opens a bid; it does not admit.";
 
-        return new CandidacyView(characterId, character.Name, stage, GovernancePolicy.AdmissionRule(organization.Governance), grounds, routes, recommenders,
+        return new CandidacyView(characterId, character.Name, stage, GovernancePolicy.AdmissionRule(organization.Governance,
+                candidacy == null ? AdmissionAt(organization.Id) : candidacy.Article), grounds, routes, recommenders,
             isCandidate ? $"{character.Name} is already a candidate." : NominationUnavailableReason(organizationId, characterId),
             candidacy is null ? "There is no open bid to set the rule aside for." : WaiverUnavailableReason(organizationId, characterId),
             AdmissionUnavailableReason(organizationId, characterId),

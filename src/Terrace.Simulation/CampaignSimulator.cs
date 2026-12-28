@@ -332,6 +332,8 @@ public sealed partial class CampaignSimulator
                 resolvedToday.Add((resolved, history));
                 fixturesResolved++;
             }
+            if (_world.Career is { } applicantCareer)
+                ReviewPersonalApplications(applicantCareer, date, afterMatches: true);
 
             SettleNorthport(date);
             SettleSectionPrints(date);

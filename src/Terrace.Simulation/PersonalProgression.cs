@@ -14,7 +14,7 @@ public sealed record CareerChoice(string Label, string? UnavailableReason, Caree
 public sealed partial class CampaignSimulator
 {
     private const int EarliestCareerReview = 2;
-    private const int CareerReviewDeadline = 7;
+    public const int CareerReviewDeadline = 7;
 
     public IReadOnlyList<Organization> CareerOrganizations()
     {
@@ -407,7 +407,7 @@ public sealed partial class CampaignSimulator
         career.Commitments.Add(new CareerCommitment(kind, _world.CurrentDate, CareerCommitmentHours(kind), record.Id, organization, other, subject));
     }
 
-    private void ReviewPersonalApplications(PersonalCareer career, DateOnly date)
+    private void ReviewPersonalApplications(PersonalCareer career, DateOnly date, bool afterMatches = false)
     {
         // The sponsor supplies a recommendation, never the verdict. Recheck the
         // live rules even when the sponsor has resigned since making the pledge.
@@ -422,6 +422,10 @@ public sealed partial class CampaignSimulator
             var applicant = application.Counterpart ?? career.CharacterId;
             var bid = OpenCandidacy(id, applicant);
             if (bid is null || bid.Id.Value != application.Subject) continue;
+            // A signed open-door bid can qualify at the last home game on the seventh day.
+            // Keep the morning review for all other bids, including legacy applications.
+            var waitForGate = bid.Article?.Rule == PolicyPosition.For && bid.Recommendation == null;
+            if (waitForGate != afterMatches) continue;
             if (AdmissionUnavailableReason(id, applicant, allowed: true) is null)
                 AdmitCandidate(id, applicant, allowed: true);
             else if (elapsed >= CareerReviewDeadline)

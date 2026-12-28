@@ -221,6 +221,8 @@ public partial class MainScene
         ClearChildren(_recruitButtons);
         var organization = GetSelectedOrganization();
         var view = _simulator.ViewCandidacy(organization.Id, characterId);
+        var pending = _simulator.OpenCandidacy(organization.Id, characterId);
+        var article = pending == null ? _simulator.AdmissionAt(organization.Id) : pending.Article;
         var character = _world.Characters[characterId];
         _admissionPortrait.Texture = SupporterMark(characterId);
         _admissionPortrait.AccessibilityName = view.Name;
@@ -228,7 +230,7 @@ public partial class MainScene
         var lines = new List<string>
         {
             CouncilCopy(view.Stage),
-            _russian ? AdmissionTerms(organization.Governance) : view.Rule,
+            AdmissionTerms(organization.Governance, article),
             BiographyText("What the group knows", "Что известно группе")
         };
         lines.AddRange(view.Grounds.Select(line => $"— {CouncilCopy(line)}"));
@@ -298,7 +300,9 @@ public partial class MainScene
                     () => _simulator.Execute(new AdmitCandidateCommand(organization.Id, characterId)),
                     BiographyText($"{view.Name} was admitted to {organization.Name}.", $"{view.Name} теперь в составе «{organization.Name}».")));
             admit.Name = "assembly-admit-member";
-            SetAvailability(admit, hosting != null && view.AdmitUnavailableReason != null
+            SetAvailability(admit, article != null && view.AdmitUnavailableReason != null
+                ? AdmissionTerms(organization.Governance, article)
+                : hosting != null && view.AdmitUnavailableReason != null
                 ? BiographyText("Complete the trial, secure a recommendation or request a waiver.",
                     "Завершите пробу, получите рекомендацию или запросите исключение.")
                 : view.AdmitUnavailableReason);

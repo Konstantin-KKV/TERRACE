@@ -294,7 +294,8 @@ public sealed partial class JsonCampaignStore
     internal const int PricePartnershipVersion = 263;
     internal const int TrialMatchVersion = 264;
     internal const int FlagReferenceVersion = 265;
-    public const int CurrentFormatVersion = FlagReferenceVersion;
+    internal const int AdmissionArticleVersion = 266;
+    public const int CurrentFormatVersion = AdmissionArticleVersion;
 
     private static bool UsesTypefaces(WorldState world) => world.StandDesigns.Any(d =>
         d.Revisions.Any(r => r.Layers.Any(l => l.Typeface != StandTypeface.Campaign)));
@@ -311,6 +312,7 @@ public sealed partial class JsonCampaignStore
     // old saves use the lowest compatible schema until new evidence is recorded.
     private static int RequiredFormat(WorldState world)
     {
+        if (world.MembershipCandidacies.Any(b => b.Article != null)) return AdmissionArticleVersion;
         if (world.ChoreographyProposals.Any(p=>p.Reference!=null)) return FlagReferenceVersion;
         if (world.ClubTransitions.Any(t=>t.Credentials.Any(c=>c.TrialMatch!=null))) return TrialMatchVersion;
         if (world.HomePricePlans.Values.Any(i=>world.MatchdayPlans[i].AdmissionVote?.Partnership!=null)) return PricePartnershipVersion;
@@ -707,7 +709,7 @@ public sealed partial class JsonCampaignStore
                 c.Recommendation is { } given ? new RecommendationSnapshot(given.RecommenderId.Value, given.RecordedOn, given.HistoryId.Value) : null,
                 c.Refusals.Select(r => new RecommendationSnapshot(r.MemberId.Value, r.On, r.HistoryId.Value)).ToList(),
                 c.Waiver is { } waiver ? new RecommendationSnapshot(waiver.LeaderId.Value, waiver.On, waiver.HistoryId.Value) : null,
-                c.Status, c.AdmittedBy, c.ResolvedOn, c.ResolutionHistoryId?.Value, c.NominatedByNpc)).ToList(),
+                c.Status, c.AdmittedBy, c.ResolvedOn, c.ResolutionHistoryId?.Value, c.NominatedByNpc, c.Article)).ToList(),
             PolicyDisputes = world.PolicyDisputes.Select(d => new PolicyDisputeSnapshot(d.Id.Value, d.OrganizationId.Value, d.PolicyId, d.Title, d.Dimension,
                 d.ForWhenPositive, d.ForLabel, d.AgainstLabel, d.ForPrinciple, d.AgainstPrinciple, d.RaisedOn, d.RaisedHistoryId.Value,
                 d.DeclaredStances.Select(s => new DeclaredStanceSnapshot(s.CharacterId.Value, s.Position, s.DeclaredOn)).ToList(),
@@ -1173,6 +1175,7 @@ public sealed partial class JsonCampaignStore
         ValidateSportingMemories(world,snapshot.FormatVersion);
         CheckRegionalTravel(snapshot.FormatVersion,world);
         ValidateHomeAppeals(world,snapshot.FormatVersion);
+        ValidateAdmissionArticles(world, snapshot.FormatVersion);
         ValidateTrialMatches(world,snapshot.FormatVersion);
         ValidateCrossings(world,snapshot.FormatVersion);
         ValidateHomeBooks(world,snapshot.FormatVersion);
@@ -1468,6 +1471,7 @@ public sealed partial class JsonCampaignStore
         return new MembershipCandidacy(id, organizationId, characterId, candidacy.NominatedOn, new EventId(candidacy.NominationHistoryId))
         {
             NominatedByNpc = candidacy.NominatedByNpc,
+            Article = candidacy.Article,
             Recommendation = candidacy.Recommendation is { } given
                 ? new CandidacyRecommendation(new CharacterId(given.CharacterId), given.On, new EventId(given.HistoryId)) : null,
             Refusals = (candidacy.Refusals ?? new()).Select(item => new RecommendationRefusal(new CharacterId(item.CharacterId), item.On, new EventId(item.HistoryId))).ToList(),
@@ -2172,7 +2176,9 @@ public sealed partial class JsonCampaignStore
         RecommendationSnapshot? Recommendation, List<RecommendationSnapshot> Refusals, RecommendationSnapshot? Waiver, CandidacyStatus Status,
         AdmissionRoute? AdmittedBy, DateOnly? ResolvedOn, Guid? ResolutionHistoryId,
         [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
-        bool NominatedByNpc = false);
+        bool NominatedByNpc = false,
+        [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        AdmissionArticle? Article = null);
     private sealed record DeclaredStanceSnapshot(Guid CharacterId, PolicyPosition Position, DateOnly DeclaredOn);
     private sealed record PolicyDisputeSnapshot(Guid Id, Guid OrganizationId, string PolicyId, string Title, BeliefDimension Dimension, bool ForWhenPositive,
         string ForLabel, string AgainstLabel, string ForPrinciple, string AgainstPrinciple, DateOnly RaisedOn, Guid RaisedHistoryId,

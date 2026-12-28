@@ -69,6 +69,12 @@ public sealed record RecommendationRefusal(CharacterId MemberId, DateOnly On, Ev
 /// <summary>The leader in office set the admission rule aside for this bid, on their own responsibility.</summary>
 public sealed record AdmissionWaiver(CharacterId LeaderId, DateOnly On, EventId HistoryId);
 
+/// <summary>The settlement in force at nomination. Older bids keep their original terms.</summary>
+public sealed record AdmissionArticle(EventId Motion, PolicyPosition Rule)
+{
+    public const string Policy = "open-terrace-admission";
+}
+
 /// <summary>
 /// One bid for membership, from nomination to the decision. Everything asked and answered is appended here, so a reloaded
 /// campaign continues from the same state and cannot ask, waive, or admit twice.
@@ -80,6 +86,7 @@ public sealed record MembershipCandidacy(
     DateOnly NominatedOn,
     EventId NominationHistoryId)
 {
+    public AdmissionArticle? Article { get; init; }
     public bool NominatedByNpc { get; init; }
     public CandidacyRecommendation? Recommendation { get; init; }
     public IReadOnlyList<RecommendationRefusal> Refusals { get; init; } = Array.Empty<RecommendationRefusal>();
@@ -91,6 +98,10 @@ public sealed record MembershipCandidacy(
     public EventId? ResolutionHistoryId { get; init; }
 
     public bool IsOpen => Status == CandidacyStatus.Open;
+
+    // A career may start after a group-mode trial, even on the same day.
+    public bool AppliedInPerson(PersonalCareer? career) => career?.CharacterId == CharacterId &&
+        career.Commitments.Any(c => c.Kind == CareerCommitmentKind.Apply && c.Subject == Id.Value);
 }
 
 public enum PolicyPosition { For, Against, Uncommitted }

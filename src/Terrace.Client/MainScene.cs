@@ -2289,6 +2289,9 @@ public partial class MainScene : Control
             _bannerBasedOn = null;
             _bannerName.Text = _bannerSlogan.Text = string.Empty;
         }
+        // The launch world can share character IDs with this slot. An old highlight
+        // must not hide the first unresolved bid after a load.
+        _selectedSupporterId = null;
         _world = campaign.World;
         _pinnedWeek = null;
         _newsPinned = null;
