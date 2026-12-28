@@ -839,7 +839,8 @@ public partial class MainScene
         {
             var job=_world.CommunityEvents.Where(e=>e.OrganizationId==organization && e.Team!=null)
                 .SelectMany(e=>e.Team!.Jobs).FirstOrDefault(j=>j.Materials==transaction.Id);
-            return job==null ? LedgerCategoryText(transaction.Category) : CrewTitle(job.Task)+" · "+CharacterName(job.Worker);
+            return job==null ? LedgerCategoryText(transaction.Category) : CrewTitle(job.Task)+" · "+CharacterName(job.Worker)
+                +(job.Appeal is {} call ? " · "+DivisionCallName(call) : "");
         }
         if (transaction.Category == SecondSectorPrint.Category)
             return StandPayment(organization, transaction.Id)?.SecondSector is { } side

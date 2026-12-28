@@ -4,9 +4,10 @@ namespace Terrace.Simulation;
 
 public sealed record PreparedMeeting(OrganizationId Group,CommunityEventKind Kind,CommunityEventScale Scale,
     DateOnly Day,RestrictedFundId? Fund,decimal Fee,decimal OrdinaryBefore,decimal? RestrictedBefore,
-    CharacterId Lead,CrewJob First,CrewJob Second,int Expected,int Required)
+    CharacterId Lead,CrewJob First,CrewJob Second,int Expected,int Required,decimal Committed)
 {
-    public decimal Supplies=>CrewJob.Terms(First.Task).Materials+CrewJob.Terms(Second.Task).Materials;
+    public DivisionAppeal? Appeal=>First.Appeal ?? Second.Appeal;
+    public decimal Supplies=>First.Cost()+Second.Cost();
     public decimal OrdinaryAfter=>OrdinaryBefore-Supplies-(Fund==null?Fee:0);
 }
 
@@ -39,7 +40,15 @@ public sealed partial class CampaignSimulator
         if(pair.a==null) return null;
         decimal? held=fund==null?null:_world.RestrictedFunds.Single(f=>f.Id==fund).Balance;
         return new(owner,kind,scale,day,fund,quote.Cost,group.Cash,held,lead,pair.a.Job,pair.b.Job,
-            quote.ExpectedParticipants,quote.Required);
+            quote.ExpectedParticipants,quote.Required,CommittedAtMeeting(owner,day));
+    }
+
+    private decimal CommittedAtMeeting(OrganizationId owner,DateOnly day)
+    {
+        var debt=CashbookPaymentsOf(owner).Where(p=>p.Kind==CashbookPaymentKind.DebtRepayment && p.Due<=day)
+            .Sum(p=>p.Amount);
+        var room=_world.HeadquartersTenancyOn(owner,_world.CurrentDate);
+        return room==null ? debt : debt+room.WeeklyRent*UnsettledRentWeeks(room,day,inclusive:true).Count;
     }
 
     public PreparedMeeting? FindPreparedMeeting(OrganizationId owner,CommunityEventKind kind,CommunityEventScale scale,
@@ -59,9 +68,33 @@ public sealed partial class CampaignSimulator
         return null;
     }
 
+    // A regular order remains available. The optional material order must
+    // also leave enough for known rent and debt falling due by the event.
+    public PreparedMeeting? WithDivisionAppeal(PreparedMeeting plan)
+    {
+        if(plan==null || plan.Appeal!=null || plan!=PreparedFor(plan.Group,plan.Kind,plan.Scale,plan.Day,plan.Fund))
+            return null;
+        return AppealOption(plan);
+    }
+
+    private PreparedMeeting? AppealOption(PreparedMeeting plan)
+    {
+        foreach(var job in new[]{plan.First,plan.Second})
+        {
+            if(DivisionAppeal.For(_world,plan.Group,job,plan.Day) is not {} request ||
+                _world.CommunityEvents.Any(e=>e.OrganizationId==plan.Group &&
+                    e.Team?.Jobs.Any(j=>j.Appeal?.Decision==request.Decision)==true)) continue;
+            var revised=job with {Appeal=request};
+            return job==plan.First ? plan with {First=revised} : plan with {Second=revised};
+        }
+        return null;
+    }
+
     public CommunityEvent BookPreparedMeeting(PreparedMeeting reviewed)
     {
-        if(reviewed==null || reviewed!=PreparedFor(reviewed.Group,reviewed.Kind,reviewed.Scale,reviewed.Day,reviewed.Fund))
+        if(reviewed==null ||
+            PreparedFor(reviewed.Group,reviewed.Kind,reviewed.Scale,reviewed.Day,reviewed.Fund) is not {} normal ||
+            (reviewed!=normal && (reviewed.OrdinaryAfter<normal.Committed || reviewed!=AppealOption(normal))))
             throw new InvalidOperationException("Recheck this day, both shifts and their costs.");
         // Everything is checked together before the first payment. Use the
         // normal order and both existing shift receipts, with no second ledger.

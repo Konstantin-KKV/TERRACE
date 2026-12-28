@@ -52,8 +52,13 @@ public partial class MainScene
                 _=>BiographyText("Too few participants","Не хватило людей")
             } : BiographyText("Confirmed","Смена принята");
         return $"{CrewTitle(job.Task)} · {CharacterName(job.Worker)}   /   {terms.Hours}"+
-            BiographyText(" h"," ч")+$" · −{Money(terms.Materials)}   /   {status}";
+            BiographyText(" h"," ч")+$" · −{Money(job.Cost())}   /   {status}"+
+            (job.Appeal is {} request ? " · "+DivisionCallName(request) : "");
     }
+
+    private string DivisionCallName(DivisionAppeal request)=>request.Promoted
+        ? BiographyText("Promotion photo prints","Фотопечать к повышению")
+        : BiographyText("Relegation food appeal","Сбор помощи после вылета");
 
     private string CrewRecord(VisibleHistoryEntry entry)
     {
@@ -81,6 +86,12 @@ public partial class MainScene
         heading.AddThemeColorOverride("font_color",TerraceDesign.Text);
         foreach(var job in meeting.Team?.Jobs ?? [])
         {
+            if(job.Appeal is {} request)
+            {
+                var links=Columns(_eventCrew);
+                RoomLink(links,T("Division ruling","Смена дивизиона"),()=>OpenArchiveRecord(request.Decision)).Name="appeal-ruling";
+                RoomLink(links,T("Earlier shift","Прошлая смена"),()=>OpenArchiveRecord(request.PriorShift)).Name="appeal-previous";
+            }
             var closed=meeting.Outcome!=null;
             var line=Columns(_eventCrew);
             var note=CultureLabel(line);

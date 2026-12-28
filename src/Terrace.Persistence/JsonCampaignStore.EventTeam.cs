@@ -9,7 +9,7 @@ public sealed partial class JsonCampaignStore
         var meetings=world.CommunityEvents.Where(e=>e.Team!=null).ToArray();
         int receipts=world.Transactions.Count(t=>t.Category==CrewJob.Bought);
         int minutes=world.History.Count(h=>h.Type is CrewJob.Assigned or CrewJob.Closed);
-        if(meetings.Length==0 && version!=EventTeamVersion && receipts==0 && minutes==0) return;
+        if(meetings.Length==0 && version!=EventTeamVersion && version!=DivisionAppealVersion && receipts==0 && minutes==0) return;
         if(meetings.Length==0 || version<EventTeamVersion)
             throw new InvalidDataException("A community project has no team.");
         var index=IndexFor(world);
@@ -27,6 +27,7 @@ public sealed partial class JsonCampaignStore
             minutes--;
             return n;
         }
+        var calls=new HashSet<(OrganizationId,EventId)>();
         var charges=new HashSet<Guid>();
         var duties=new List<(CommunityEvent Event,CrewJob Job,int Assigned)>();
         foreach(var e in meetings)
@@ -48,10 +49,18 @@ public sealed partial class JsonCampaignStore
                 if (signed<=after || e.Outcome is {} result &&
                     (signed>=At(result.HistoryId) || Check(job.Paper(e,team.Lead,true),e.OrganizationId)<=At(result.HistoryId)))
                     throw new InvalidDataException("Invalid order of project records.");
+                if(job.Appeal is {} call && (version<DivisionAppealVersion || team.Jobs.Length!=2 ||
+                    team.Jobs.Any(j=>j.Accepted!=e.ScheduledOn) || !calls.Add((e.OrganizationId,call.Decision)) ||
+                    At(call.Decision)>=At(e.SchedulingHistoryId) || At(call.PriorShift)>=At(call.Decision) ||
+                    call!=DivisionAppeal.For(world,e.OrganizationId,job,e.EventDate) ||
+                    e.Outcome is {Result:CommunityEventResult.Completed} done &&
+                        done.Impact<team.Extra(done.Participants)))
+                    throw new InvalidDataException("A division appeal lost its decision, returning worker or supplies.");
                 after=signed;
                 duties.Add((e,job,signed));
             }
         }
+        if(version==DivisionAppealVersion && calls.Count==0) throw new InvalidDataException("No division appeal.");
         if(receipts!=0 || minutes!=0) throw new InvalidDataException("Orphan task entry.");
         foreach(var employee in duties.GroupBy(d=>d.Job.Worker))
         {

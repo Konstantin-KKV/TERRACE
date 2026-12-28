@@ -267,8 +267,7 @@ public partial class MainScene
         _communityConflict.Text = reason ?? "";
         _communityConflict.Visible = reason != null;
         SetAvailability(_scheduleCommunity,reason);
-        _teamChoice=null;
-        _teamQuote.Visible=_teamBook.Visible=false;
+        ResetTeamQuote();
         _teamSearch.Visible=_simulator.IsPlayerControlled(owner);
         _communityPantry.Visible=false;
         if (preview.Template.Kind==CommunityEventKind.Charity && _simulator.IsPlayerControlled(owner))

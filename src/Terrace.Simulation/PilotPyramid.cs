@@ -6,7 +6,7 @@ public static class PilotPyramid
 {
     public static readonly CompetitionId SecondCompetitionId = new(Guid.Parse("50000000-0000-0000-0000-000000000002"));
     public static readonly SeasonId SecondFoundingSeasonId = new(Guid.Parse("51000000-0000-0001-0000-000000000001"));
-    public const string DecisionHistoryType = "DivisionPlacesDecided";
+    public const string DecisionHistoryType = DivisionAppeal.PilotDecision;
 
     public static bool IsEnrolled(WorldState world) => world.Seasons.Any(season =>
         season.Id == SecondFoundingSeasonId && season.CompetitionId == SecondCompetitionId);

@@ -9,6 +9,9 @@ public sealed record CrewTerms(int Hours,decimal Materials,int Yield,CharacterSk
 public sealed record CrewJob(CharacterId Worker,CrewTask Task,DateOnly Accepted,Guid Materials,int Experience,
     int Missed,bool Skilled)
 {
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public DivisionAppeal? Appeal { get; init; }
+    public decimal Cost()=>Terms(Task).Materials+(Appeal?.ExtraCost() ?? 0);
     public const string Bought="EventTeamSupplies",Assigned="EventTeamBooked",Closed="EventTeamResult";
     public const int Limit=4;
     public static CrewTask[] Roles(CommunityEventKind kind)=>kind switch
@@ -29,11 +32,11 @@ public sealed record CrewJob(CharacterId Worker,CrewTask Task,DateOnly Accepted,
         CrewTask.Accounts=>new(2,2,1,CharacterSkill.Finance),
         _=>throw new ArgumentOutOfRangeException(nameof(task))
     };
-    public int Output()=>Terms(Task).Yield+(Skilled || Experience>=2 ? 1 : 0);
+    public int Output()=>Terms(Task).Yield+(Skilled || Experience>=2 ? 1 : 0)+(Appeal?.ExtraUnits() ?? 0);
     public TaskResult Status(IReadOnlyCollection<CharacterId> people,bool completed)=>
         !people.Contains(Worker) ? TaskResult.Absent : !completed ? TaskResult.ShortCrew : TaskResult.Delivered;
 
-    public FinancialTransaction Invoice(OrganizationId owner)=>new(Materials,Accepted,-Terms(Task).Materials,
+    public FinancialTransaction Invoice(OrganizationId owner)=>new(Materials,Accepted,-Cost(),
         owner.Value.ToString(),"Community supplies · "+Task,Bought);
 
     public HistoricalEvent Paper(CommunityEvent item,CharacterId lead,bool close)
@@ -41,6 +44,12 @@ public sealed record CrewJob(CharacterId Worker,CrewTask Task,DateOnly Accepted,
         var end=close ? item.Outcome ?? throw new InvalidOperationException("The team is still at work.") : null;
         Guid[] links=[item.OrganizationId.Value,item.Id.Value,lead.Value,Worker.Value,item.SchedulingHistoryId.Value,
             Materials,..end!=null ? new[]{end.HistoryId.Value} : Array.Empty<Guid>()];
+        if(Appeal is {} request)
+        {
+            links=[..links,request.Decision.Value,request.PriorShift.Value,request.Club.Value];
+            if(request.Second is {} second) links=[..links,second.Value];
+            if(request.Third is {} third) links=[..links,third.Value];
+        }
         var day=end?.Date ?? Accepted;
         var kind=close ? Closed : Assigned;
         var state=end==null ? "Accepted" : Status(end.Participants,end.Result==CommunityEventResult.Completed).ToString();
