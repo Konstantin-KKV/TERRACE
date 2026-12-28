@@ -1171,3 +1171,5 @@ V411 · 052 uses authenticated used tickets, existing auction settlement and a d
 V412 · 051 signs conditional gifts and resolves the roll next day. Keeps direct collections, personal authority, ordinary cash and event attendance separate.
 
 V413 · 056. One choice between selling the reserved member copy and recognizing an attendee. Preserve royalties and trace the copy into personal match use.
+
+V414 · 049, 059. A representative can negotiate once after losing a large price request. New public prices apply to future sales only.

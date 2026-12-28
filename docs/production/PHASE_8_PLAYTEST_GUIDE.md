@@ -1428,3 +1428,7 @@ Use the four-member Tidegate group. Select a food drive for the whole stand six 
 ### V413 · From workshop to stand
 
 Settle an actual sale at the shop and keep the first item. Complete a food distribution. In Workshop → Programme select its past entry and a volunteer. Check the original serial, the artist and the shop figures after saving. Try the same distribution twice. In a separate career as the recipient, inspect the member counter and pack a gifted scarf before a home match.
+
+### V414 · A refused home price ballot
+
+With a paid banner, seek the larger cut without a previous qualifying display. After the club declines, read both alternatives at Matchday. Compare a delegate from a recent distribution with a group lacking a witness. Save, inspect both decisions, then switch to an individual and compare a single ticket with club card pricing from the next day. Check the original debit after play.

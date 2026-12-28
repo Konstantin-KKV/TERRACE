@@ -1469,3 +1469,7 @@ The registers have 169 implemented (104 scoped passes and 65 to recheck), 558 pa
 ## Through d70052ce
 
 655 implemented (636 scoped passes and 19 to recheck), 134 partial and one blocked. Next inspect representation after a price refusal. Last complete clean recovery 316d06d0 passed 2776 tests.
+
+## Through 90b04ef7
+
+656 implemented (637 scoped passes and 19 to recheck), 133 partial and one blocked. Next inspect outstanding orders at dissolution. Clean restore remains 316d06d0.
