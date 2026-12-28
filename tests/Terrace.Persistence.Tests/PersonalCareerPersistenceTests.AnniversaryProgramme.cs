@@ -48,6 +48,11 @@ public sealed partial class PersonalCareerPersistenceTests
         Assert.Equal(original,world.History.Count);
         Assert.Equal(prior,world.Organizations[id].Cash);
         var paid=sim.BookAnniversaryProgramme(programme);
+        var receipt=Assert.Single(world.History,h=>h.Id==paid.SchedulingHistoryId);
+        Assert.True(AnniversaryOffer.Tagged(receipt));
+        Assert.Equal(12,receipt.RelatedEntityIds.Count);
+        Assert.False(CommunityHosting.WithHomeVisit(receipt));
+        Assert.False(CommunityHosting.TryPair(receipt,out _,out _));
         Assert.Equal(prior-programme.Total,world.Organizations[id].Cash);
         Assert.Throws<InvalidOperationException>(()=>sim.BookAnniversaryProgramme(programme));
         Assert.Equal(35+(medium==AnniversaryMedium.Fanzine?30:medium==AnniversaryMedium.Poster?10:0),programme.Total);

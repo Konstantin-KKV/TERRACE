@@ -68,7 +68,8 @@ public static class CommunityHosting
     public const string Learned = "NpcCommunityHostTrained";
 
     public static bool WithHomeVisit(HistoricalEvent note) =>
-        note.Type == "CommunityEventScheduled" && note.RelatedEntityIds.Count == 12;
+        // An anniversary edition also has twelve links, but carries a founding-day marker in the season slot.
+        note.Type == "CommunityEventScheduled" && note.RelatedEntityIds.Count == 12 && !AnniversaryOffer.Tagged(note);
 
     // Last year must still be represented. Only one intervening year
     // without an event can be linked by repeat attendance that season.
