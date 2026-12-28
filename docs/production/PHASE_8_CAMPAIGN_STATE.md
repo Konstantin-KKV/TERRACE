@@ -1401,3 +1401,7 @@ The registers have 169 implemented (104 scoped passes and 65 to recheck), 558 pa
 ## Through da6763ac
 
 632 implemented (612 scoped passes and 20 to recheck), 157 partial and one blocked. Next integrate replayable membership scenarios with financial, social and history checks. Retain the directional intake imbalance for P8-120.
+
+## Through 2e5ac400
+
+633 implemented (614 scoped passes and 19 to recheck), 156 partial and one blocked. Next compare the personal follow-up and general sponsor attendance for P8-120. Keep prior decisions readable.

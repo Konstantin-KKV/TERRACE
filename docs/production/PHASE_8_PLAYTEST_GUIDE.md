@@ -1360,3 +1360,7 @@ In Kalinovka, advance from 8 to 9 July 2027 on the controlled competition fixtur
 ### Follow two invitations back to their hosts
 
 From Council → Applications in a long North or Railway campaign, follow either meeting date under the last invitation. Check the host, newcomer and fixture against the other date. Search the archive for Matchday duty or New responsibility to follow actual work. The initial conversation alone earns neither attendance nor a place in the group.
+
+### Replay a contested decision
+
+Run `python3 -B tools/qa/phase8_native.py --membership` with the internal art library and Godot .NET configured. The printed folder contains synthetic inputs, outcomes, captures and checksums. Inspect both the losing council and the uninvolved branch before accepting a new rule.

@@ -1137,3 +1137,5 @@ V394 · P8-044 and P8-120. [Named sponsors](../qa/PHASE_8_SPONSOR_REGISTER.md) r
 V395 · P8-041 and P8-044. [Rival offers](../qa/PHASE_8_RIVAL_INVITATIONS.md) protect existing independent councils and put the prospective member in charge of their choice.
 
 V396 · P8-044, P8-120. [Two active hosts](../qa/PHASE_8_TWO_HOSTS.md) links earlier paid work to organic rival recruitment.
+
+V397 · P8-129 and P8-134. [Membership replay](../qa/PHASE_8_MEMBERSHIP_REPLAY.md) combines deterministic setup and native outcomes with the existing scenario runner.
