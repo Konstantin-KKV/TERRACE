@@ -111,6 +111,10 @@ public sealed partial class PersonalCareerPersistenceTests
         sim.ScheduleCommunityEvent(owner,CommunityEventKind.Culture,CommunityEventScale.Local,w.CurrentDate.AddDays(4),null);
         sim.AdvanceTo(w.CurrentDate.AddDays(5));
         var earlier=Assert.IsType<DeskReturn>(sim.ReviewTrip(owner));
+        var original=ReopenMotion(w);
+        var unchanged=CampaignSimulator.ForLivePilot(original);
+        unchanged.FileTripReview(owner,unchanged.ReviewTrip(owner)!);
+        Assert.Throws<InvalidDataException>(()=>ReopenMotion(original,j=>j["FormatVersion"]=286,287));
         sim.DecideGovernance(owner,GovernanceKind.SingleLeader);
         sim.CallLeadershipReview(owner);
         Assert.Null(sim.ReviewTrip(owner));
@@ -127,10 +131,12 @@ public sealed partial class PersonalCareerPersistenceTests
         live.FileTripReview(owner,approved);
         var copy=ReopenMotion(after);
         Assert.Equal(approved,copy.PauseCase()!.ReturnDesk);
-        Assert.Throws<InvalidDataException>(()=>ReopenMotion(copy,j=>j["FormatVersion"]=286,287));
+        // This continuation includes the leadership charter ballot as well as the original return.
+        Assert.Single(copy.CharterMotions);
+        Assert.Throws<InvalidDataException>(()=>ReopenMotion(copy,j=>j["FormatVersion"]=286,293));
         Assert.Throws<InvalidDataException>(()=>ReopenMotion(copy,j=>
-            j["StandDebates"]![0]!["ReturnDesk"]!["Service"]!["Value"]=approved.Booking.Value,287));
-        Assert.Throws<InvalidDataException>(()=>ReopenMotion(copy,j=>j["StandDebates"]![0]!["ReturnDesk"]=null,287));
+            j["StandDebates"]![0]!["ReturnDesk"]!["Service"]!["Value"]=approved.Booking.Value,293));
+        Assert.Throws<InvalidDataException>(()=>ReopenMotion(copy,j=>j["StandDebates"]![0]!["ReturnDesk"]=null,293));
     }
 
     [Theory]

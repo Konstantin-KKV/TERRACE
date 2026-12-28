@@ -321,7 +321,8 @@ public sealed partial class JsonCampaignStore
     internal const int ClubPrintVersion = 290;
     internal const int LocalAllocationVersion = 291;
     internal const int PortReviewVersion = 292;
-    public const int CurrentFormatVersion = PortReviewVersion;
+    internal const int CharterMotionVersion = 293;
+    public const int CurrentFormatVersion = CharterMotionVersion;
 
     private static bool UsesTypefaces(WorldState world) => world.StandDesigns.Any(d =>
         d.Revisions.Any(r => r.Layers.Any(l => l.Typeface != StandTypeface.Campaign)));
@@ -338,6 +339,7 @@ public sealed partial class JsonCampaignStore
     // old saves use the lowest compatible schema until new evidence is recorded.
     private static int RequiredFormat(WorldState world)
     {
+        if (world.CharterMotions.Count>0) return CharterMotionVersion;
         if (world.NorthportLease?.Review!=null) return PortReviewVersion;
         if (world.HasLocalGates) return LocalAllocationVersion;
         if (world.GroupMarks.Exists(m=>m.ClubPrint!=null)) return ClubPrintVersion;
@@ -769,6 +771,7 @@ public sealed partial class JsonCampaignStore
                 d.ForWhenPositive, d.ForLabel, d.AgainstLabel, d.ForPrinciple, d.AgainstPrinciple, d.RaisedOn, d.RaisedHistoryId.Value,
                 d.DeclaredStances.Select(s => new DeclaredStanceSnapshot(s.CharacterId.Value, s.Position, s.DeclaredOn)).ToList(),
                 d.LastConsultedOn, d.Status, d.SettledPosition, d.SettledOn, d.SettledHistoryId?.Value){Petition=d.Petition}).ToList(),
+            CharterMotions = world.CharterMotions.Count==0 ? null : world.CharterMotions,
             LeadershipDecisions = world.LeadershipDecisions.Select(d => new LeadershipDecisionSnapshot(d.Id.Value, d.OrganizationId.Value, d.OpenedOn, d.Cause,
                 d.OpenedHistoryId.Value, d.IncumbentAtOpening?.Value, d.ChallengerId?.Value, d.DisputeId?.Value,
                 d.FailedAttempts.Select(a => new LeadershipAttemptSnapshot(a.On, ToSnapshot(a.Terms), a.ConsentWeight, a.RequiredWeight, a.TotalWeight,
@@ -1301,6 +1304,7 @@ public sealed partial class JsonCampaignStore
         ValidateRepairs(world,snapshot.FormatVersion);
         ValidateWitnessPages(world,snapshot.FormatVersion);
         ValidateWitnessFolios(world,snapshot.FormatVersion);
+        RestoreCharters(world,snapshot.FormatVersion,snapshot.CharterMotions);
         ValidateVacancyBallots(world);
         ValidateElectionSheets(world);
         ValidateCityOutings(world,snapshot.FormatVersion);
@@ -2247,6 +2251,8 @@ public sealed partial class JsonCampaignStore
         public List<CandidacySnapshot>? MembershipCandidacies { get; init; }
         public List<PolicyDisputeSnapshot>? PolicyDisputes { get; init; }
         public List<LeadershipDecisionSnapshot>? LeadershipDecisions { get; init; }
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public List<CharterMotion>? CharterMotions { get; init; }
         public List<RegionalBranchSnapshot>? RegionalBranches { get; init; }
         public List<FoundingAttemptSnapshot>? BranchFoundingAttempts { get; init; }
         public List<RestrictedFundSnapshot>? RestrictedFunds { get; init; }

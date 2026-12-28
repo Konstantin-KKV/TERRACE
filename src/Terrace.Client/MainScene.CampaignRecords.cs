@@ -1234,6 +1234,13 @@ public partial class MainScene
         "BranchBudgetAllocated" => BiographyText("Branch funding","Финансирование отделения"),
         "BranchIndependenceNotBacked" => BiographyText("Separation declined","Отказ от отделения"),
         "LeadershipDecisionOpened" => BiographyText("Leadership review","Обсуждение руководства"),
+        CharterMotion.Adopted => BiographyText("Charter vote passed","Изменение устава одобрено"),
+        CharterMotion.Declined => BiographyText("Charter vote lost","Изменение устава отклонено"),
+        CharterMotion.Lapsed => BiographyText("Charter amendment lapsed","Изменение устава отменено"),
+        CharterMotion.Applied => BiographyText("Charter in force","Устав вступил в силу"),
+        "MembersConsulted" => BiographyText("Members consulted","Опрос участников"),
+        "RecommendationRecorded" => BiographyText("Recommendation recorded","Поручительство"),
+        "LeadershipDecisionConcluded" => BiographyText("Leadership decision","Решение о руководстве"),
         "LeadershipRetained" => BiographyText("Leadership retained","Полномочия продлены"),
         "RelationshipChanged" => BiographyText("Relationship changed","Перемена в отношениях"),
         "FundRedesignated" => BiographyText("Spending change approved","Смена назначения средств"),
@@ -1406,6 +1413,13 @@ public partial class MainScene
 
     private string ArchiveText(VisibleHistoryEntry entry)
     {
+        if (entry.Type is CharterMotion.Adopted or CharterMotion.Declined or CharterMotion.Lapsed or CharterMotion.Applied &&
+            _world.CharterMotions.FirstOrDefault(m=>m.Owner==GetSelectedOrganization().Id &&
+                (m.Closed?.Record==entry.Id || m.Paper().Id==entry.Id)) is {} vote)
+        {
+            var filed=vote.Closed?.Record==entry.Id ? vote : vote with { Closed=null };
+            return CharterRoll(filed)+"   /   "+CharterReasons(filed)+"   /   "+CharterNotice(filed);
+        }
         if (!_russian && entry.Type=="OpenMeetingHeld" && _world.History.Find(h=>h.Id==entry.Id)?.Response is {} posted)
             return entry.Text+PublicProgrammeLine(posted);
         if (entry.Type is AssociationUnion.Accepted or AssociationUnion.Refused &&

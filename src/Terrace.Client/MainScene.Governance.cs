@@ -855,6 +855,103 @@ public partial class MainScene
     // Leadership decision
     // ----------------------------------------------------------------------------------------------------------------------
 
+    private Button _charterSubmit;
+    private VBoxContainer _charterFile;
+    private CharterMotion _charterDraft;
+
+    private string CharterRoll(CharterMotion m)
+    {
+        var lead = GovernanceLabel(m.From)+" → "+GovernanceLabel(m.To);
+        var votes = BiographyText($"For {m.Support()} of {m.Seats.Length} · need {m.Required()}",
+            $"За {m.Support()} из {m.Seats.Length} · нужно {m.Required()}");
+        return lead+"\n"+votes;
+    }
+
+    private string CharterNotice(CharterMotion m)
+    {
+        if (!m.Approved()) return BiographyText("Rejected. Next hearing ","Отклонено. Повторное рассмотрение с ")+MatchDate(m.Due());
+        var state = m.Closed?.Reason switch
+        {
+            null => BiographyText("Takes effect on ","Вступает в силу "),
+            CharterEnd.Applied => BiographyText("In force from ","Утверждено с "),
+            CharterEnd.NewChair => BiographyText("Lapsed after a handover · ","Отменено после смены руководителя · "),
+            CharterEnd.Review => BiographyText("Lapsed during an election · ","Отменено из-за выборов · "),
+            CharterEnd.LostQuorum => BiographyText("Lapsed after departures · ","После ухода участников не хватило голосов · "),
+            _ => BiographyText("Group dissolved · ","Группа распущена · ")
+        };
+        return state+MatchDate(m.Due());
+    }
+
+    private string CharterReasons(CharterMotion m)
+    {
+        string Why(CharterVoice reason) => reason switch
+        {
+            CharterVoice.Sponsor => BiographyText("Proposer","Инициатор"),
+            CharterVoice.WiderRoll => BiographyText("Wider vote","Голосуют все"),
+            CharterVoice.KeepsSeat => BiographyText("Keeps a seat","Сохраняют место"),
+            CharterVoice.Trust => BiographyText("Trust in the chair","Доверие руководителю"),
+            CharterVoice.Service => BiographyText("Shared work","Работали вместе"),
+            CharterVoice.Confidence => BiographyText("Confidence in the office","Доверие к руководству"),
+            CharterVoice.Objects => BiographyText("Distrust","Недоверие"),
+            _ => BiographyText("Oppose losing a vote","Против потери голоса")
+        };
+        return string.Join("   ·   ",m.Seats.GroupBy(s=>s.Ground).Select(g=>Why(g.Key)+" — "+g.Count()));
+    }
+
+    private void RefreshCharter()
+    {
+        ClearChildren(_charterFile);
+        var id=GetSelectedOrganization().Id;
+        var last=_world.CharterMotions.LastOrDefault(m=>m.Owner==id);
+        var target=GovernanceChoices[_governanceSelector.Selected];
+        _charterDraft=_simulator.CharterProposal(id,target);
+        _charterSubmit.Disabled=_charterDraft==null;
+        _governanceSelector.Disabled=last?.Pending()==true;
+        if (_charterDraft is {} option)
+        {
+            OverviewLabel(_charterFile,CharterRoll(option),18,Ink).Name="charter-vote";
+            OverviewLabel(_charterFile,CharterReasons(option),17,MutedInk);
+            var outcome=option.Approved() ? CharterNotice(option)
+                : BiographyText("Insufficient votes. A refusal delays another motion for seven days.",
+                    "Голосов не хватает. В случае отказа новое предложение можно внести через неделю.");
+            OverviewLabel(_charterFile,outcome,17,Burgundy).Name="charter-date";
+        }
+        else if (target!=GetSelectedOrganization().Governance && last?.Pending()!=true)
+        {
+            var reason=last is {} previous && !previous.Approved() && previous.Due()>_world.CurrentDate
+                ? CharterNotice(previous) : BiographyText("A sitting chair and a closed leadership review are required.",
+                    "Нужен действующий руководитель. Завершите рассмотрение вопроса о руководстве.");
+            OverviewLabel(_charterFile,reason,17,Burgundy);
+        }
+        if (last==null) return;
+        Rule(_charterFile,Ink,1);
+        var record=new VBoxContainer();
+        var papers=_world.CharterMotions.Where(m=>m.Owner==id).Reverse().ToArray();
+        if (papers.Length>1)
+        {
+            var binder=new OptionButton { Name="charter-register", SizeFlagsHorizontal=SizeFlags.ExpandFill };
+            foreach (var paper in papers)
+            {
+                binder.AddItem(MatchDate(paper.Submitted)+"   /   "+GovernanceLabel(paper.To));
+                binder.SetItemMetadata(binder.ItemCount-1,paper.Paper().Id.Value.ToString());
+            }
+            _charterFile.AddChild(binder);
+            binder.ItemSelected+=index=>ShowRecord(papers[(int)index]);
+        }
+        _charterFile.AddChild(record);
+        void ShowRecord(CharterMotion motion)
+        {
+            ClearChildren(record);
+            OverviewLabel(record,CharterRoll(motion)+"\n"+CharterNotice(motion),18,Ink).Name="charter-outcome";
+            var links=new HFlowContainer();
+            record.AddChild(links);
+            SeasonLink(links,BiographyText("Minutes","Протокол"),"charter-paper",()=>OpenArchiveRecord(motion.Paper().Id));
+            if (motion.Closed is {} end)
+                SeasonLink(links,BiographyText("Decision","Решение"),"charter-effect",()=>OpenArchiveRecord(end.Record));
+        }
+        ShowRecord(last);
+    }
+
     private void BuildLeadershipSection(VBoxContainer section)
     {
         section.Name = "leadership-file";

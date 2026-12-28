@@ -297,7 +297,11 @@ public partial class MainScene : Control
         _governanceSelector = new OptionButton { Name = "assembly-governance-kind" };
         foreach (var governance in GovernanceChoices) _governanceSelector.AddItem(GovernanceLabel(governance));
         organizationSection.AddChild(_governanceSelector);
-        AddButton(organizationSection, Ui("assembly-adopt-governance"), DecideGovernance);
+        _charterFile = new VBoxContainer { Name="assembly-charter-roll" };
+        organizationSection.AddChild(_charterFile);
+        _charterSubmit = AddButton(organizationSection, Ui("assembly-adopt-governance"), DecideGovernance);
+        _charterSubmit.Name = "charter-submit";
+        _governanceSelector.ItemSelected += _=>RefreshCharter();
 
         var membersSection = AddSection(roster, Ui("assembly-members"));
         var rosterFilters = new HFlowContainer();
@@ -1652,6 +1656,7 @@ public partial class MainScene : Control
             organization.Members.Values.Count(WorldState.IsCurrentMember), GovernanceLabel(organization.Governance));
         var selectedGovernance = Array.IndexOf(GovernanceChoices, organization.Governance);
         _governanceSelector.Select(selectedGovernance);
+        RefreshCharter();
         _dateLabel.Text = $"  {FormatDate(_world.CurrentDate)}";
     }
 
@@ -1999,17 +2004,17 @@ public partial class MainScene : Control
 
     private void DecideGovernance()
     {
-        var organization = GetSelectedOrganization();
-        var decision = GovernanceChoices[_governanceSelector.Selected];
+        if (_charterDraft==null) return;
         try
         {
-            _simulator.Execute(new DecideGovernanceCommand(organization.Id, decision));
+            var outcome = _simulator.SubmitCharter(_charterDraft);
             RefreshAll();
-            _statusLabel.Text = $"{organization.Name} adopted {GovernanceLabel(decision)} governance.";
+            _statusLabel.Text = CharterNotice(outcome);
         }
-        catch (InvalidOperationException exception)
+        catch (InvalidOperationException)
         {
-            _statusLabel.Text = $"Decision not applied: {exception.Message}";
+            RefreshOrganization();
+            _statusLabel.Text = BiographyText("The roll changed. Review the current terms.","Состав изменился. Проверьте новые условия.");
         }
     }
 

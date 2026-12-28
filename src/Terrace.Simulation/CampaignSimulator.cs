@@ -269,6 +269,7 @@ public sealed partial class CampaignSimulator
             date = date.AddDays(1);
             _world.AdvanceDate(date);
             if (date.Day == 1) _world.Wire?.CloseMonth(_world);
+            AdvanceCharters(date);
             AdvanceHarbour(date);
             ReissueHarbourCup(date);
             ReviewHarbourReturn(date);
@@ -532,9 +533,14 @@ public sealed partial class CampaignSimulator
         if (organization.Governance == governance)
             throw new InvalidOperationException($"{organization.Name} already uses {governance} governance.");
 
-        _world.Organizations[organizationId] = organization with { Governance = governance };
-        RecordOrganizationEvent(organization, "GovernanceDecision",
-            $"{organization.Name} adopted {governance} governance.", new[] { organizationId.Value });
+        // A bare world under construction has no electorate yet.
+        if (organization.Members.Count==0 && _world.History.All(e=>e.Type!="CampaignStarted"))
+        {
+            InstallCharter(organization,governance,[organizationId.Value]);
+            return;
+        }
+        SubmitCharter(CharterProposal(organizationId,governance) ??
+            throw new InvalidOperationException("The group cannot change its rules during another review or without a chair."));
     }
 
     public void Spend(OrganizationId organizationId, decimal amount, string purpose)
