@@ -20,7 +20,7 @@ public partial class MainScene
         PersonalActivity Activity = null, PersonalTrip Trip = null, CareerDuty Duty = null,
         CareerCommitment Commitment = null, PassportKeepsake Keepsake = null, PassportStamp Visit = null,
         FanzineIssue Issue = null, PersonalAwayDay AwayDay = null, Dispatch Report = null, CourtSession Sport = null,
-        SectionPass Hall = null, SectionExchange Contact = null, WitnessPage Witness = null)
+        SectionPass Hall = null, SectionExchange Contact = null, WitnessPage Witness = null, CityExchange Exchange = null)
     {
         public EventId Id => Event?.Id ?? Visit.HistoryId;
         public DateOnly Date => Event?.Date ?? Visit.Date;
@@ -33,6 +33,7 @@ public partial class MainScene
 
     private static CharacterId? StoryContact(StoryEntry item)
     {
+        if(item.Exchange is { } city) return city.Friend;
         if(item.Witness is { } witness) return witness.Reader;
         if(item.Contact is { } exchange) return exchange.Contact;
         if(item.Commitment?.Counterpart is { } participant) return participant;
@@ -60,6 +61,9 @@ public partial class MainScene
         foreach (var pass in games.Values)
             if (pass.Result is { } result) tickets.Add(result.Record,pass);
         var contacts = (career.SectionFriends ?? []).ToDictionary(e => e.Receipt);
+        var comparisons = (career.CityExchanges ?? []).ToDictionary(e => e.Receipt);
+        var exchanges = contacts.Values.Where(e => e.Introduction == null).Select(e => e.Action)
+            .Concat(comparisons.Values.Select(e => e.Action)).ToHashSet();
         var sport = (career.Sport ?? []).ToDictionary(s => s.Reservation);
         foreach (var s in career.Sport ?? [])
             if (s.Record is { } attended) sport[attended] = s;
@@ -96,6 +100,9 @@ public partial class MainScene
                     Keepsake:files[edition.Page],Witness:edition));
             else if (record.Type==LeavingContact.Evidence || record.Type==NationalFollowing.Evidence || PortLoyalty.Private(record.Type) || StubAuction.Private(record.Type) || record.Type is ProgrammeMove.Evidence or TicketGift.Given or ShirtSlip.Checked or ShirtSlip.Bought or ShirtTransfer.Evidence or SupporterTrust.PrivatePledge or SupporterTrust.PrivateRefund or ClubFollowing.Evidence or ClubConversation.Evidence or ClubLetter.Posted or ClubLetter.Answered or ClubOrigin.Evidence or ClubContinuity.Evidence or ReaderResponse.Evidence or HouseholdMove.Evidence)
                 entries.Add(new(record, StoryKind.Life, BiographyRecordText(record,career)));
+            else if (comparisons.TryGetValue(id, out var swap))
+                entries.Add(new(record, StoryKind.Matches, BiographyText("Two grounds", "Два стадиона") +
+                    " · " + CharacterName(swap.Friend), Exchange:swap));
             else if (tickets.TryGetValue(id,out var pass))
                 entries.Add(new(record, StoryKind.Matches, SectionHeading(pass,id), Hall: pass));
             else if (contacts.TryGetValue(id,out var contact))
@@ -145,6 +152,7 @@ public partial class MainScene
                     ? (record.Type == GuestConversation.Evidence ? BiographyText("After the trip", "После выезда")
                         : role.Kind==CareerCommitmentKind.Mentor && role.Subject!=null
                         ? BiographyText("Taught from my work","Занятие по моей работе")
+                        : exchanges.Contains(role.RecordId) ? BiographyText("Meeting", "Встреча")
                         : role.Kind == CareerCommitmentKind.MeetSupporter && role.Subject == null && record.RestrictedTo is { Count: 0 }
                         ? BiographyText("Practice","Занятие") : PersonActionLabel(role.Kind)) + " · " + CharacterName(participant)
                     : CareerRecordText(role, career.CharacterId, record.Description), Commitment: role));
@@ -780,6 +788,8 @@ public partial class MainScene
                     _showStoryPerson?.Invoke(target);
             });
         }
+        else if (entry.Exchange is { } programmes)
+            ShowCityExchange(note, links, programmes);
         else if (entry.Hall is { } pass)
             SectionProof(note,links,career,pass,entry.Id,entry.Contact);
         else if (entry.Event?.Type==ShirtTransfer.Evidence &&

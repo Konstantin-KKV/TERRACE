@@ -748,6 +748,74 @@ public partial class MainScene
         });
     }
 
+    private void TwoGroundsBoard(VBoxContainer board, PersonalCareer career)
+    {
+        if (career.SectionFriends == null) return;
+        var offers = _simulator.ProgrammeSwaps();
+        var last = career.CityExchanges?.LastOrDefault();
+        if (offers.Count == 0 && last == null) return;
+        string T(string en, string ru) => BiographyText(en, ru);
+        Rule(board, RuleInk, 1);
+        BoldLabel(board, T("Two matches in town", "Два матча в городе"), 20, Burgundy);
+        if (offers.Count > 0)
+        {
+            var choice = new OptionButton { Name = "two-grounds-friends", FitToLongestItem = false, ClipText = true };
+            foreach (var o in offers)
+                choice.AddItem(CharacterName(o.Meeting.Friend) + " · " + MatchDate(o.Meeting.Played));
+            board.AddChild(choice);
+            choice.Visible = offers.Count > 1;
+            var text = OverviewLabel(board, "", 18, Ink);
+            text.Name = "two-grounds-pair";
+            void Pick(long index)
+            {
+                var o = offers[(int)index];
+                var deadline = DateOnly.FromDayNumber(Math.Min(DateOnly.MaxValue.DayNumber, o.Meeting.Played.DayNumber + CityExchange.Window));
+                text.Text = MatchDate(o.Meeting.Played) + " · " + o.MyEnd.Ground + " / " + o.OtherEnd.Ground +
+                    "\n" + CharacterName(o.Meeting.Friend) + " · " + OrganizationName(o.Meeting.Circle) +
+                    "\n" + T("Compare programmes through ", "Сверить программки до ") + MatchDate(deadline) +
+                    T(". Each keeps their own stamp.", ". У каждого останется своя отметка.");
+            }
+            choice.ItemSelected += Pick;
+            Pick(0);
+            RoomLink(board, T("Meet and compare · 2h", "Встретиться и сравнить · 2 ч"), () =>
+            {
+                var pair = offers[choice.Selected];
+                RunCareerAction(() =>
+                {
+                    _simulator.SwapProgrammes(pair);
+                    return T("Both match reports entered in the diary.", "Оба матча записаны в дневник.");
+                }, "read-city-life");
+            }).Name = "two-grounds-meet";
+        }
+        if (last != null)
+            RoomLink(board, MatchDate(last.Played) + " · " + CharacterName(last.Friend) +
+                T(" · Open both programmes", " · Обе программки"), () => SectionJournal(last.Receipt))
+                .Name = "two-grounds-link";
+    }
+
+    private void ShowCityExchange(Container note, Container links, CityExchange meeting)
+    {
+        string T(string en, string ru) => BiographyText(en, ru);
+        PrintLine(note, CharacterName(meeting.Friend), MatchDate(meeting.On) + T(" · 2h", " · 2 ч"));
+        var career = _world.Career;
+        var source = meeting.Mine;
+        foreach (var id in new[] { meeting.Mine, meeting.Theirs })
+        {
+            var person = id == meeting.Mine ? career.CharacterId : meeting.Friend;
+            var stamp = _world.PassportStamps.Single(s => s.HistoryId == id && s.CharacterId == person);
+            var fixture = _world.Fixtures.Single(f => f.Id == stamp.FixtureId);
+            // The journal folds a shared group stamp into the holder's own trip outcome.
+            if (id == meeting.Mine)
+                source = career.Trips.Find(t => t.FixtureId == fixture.Id &&
+                    t.Result is PersonalTripResult.Attended or PersonalTripResult.AttendedWithGroup)?.OutcomeId
+                    ?? career.AwayDays?.Find(d => d.Fixture == fixture.Id)?.Outcome ?? meeting.Mine;
+            PrintLine(note, stamp.Ground + " · " + MatchDate(stamp.Date), FixtureLabel(fixture) +
+                (fixture.Result is { } score ? $"  {score.HomeGoals}–{score.AwayGoals}" : ""));
+        }
+        SeasonLink(links, T("First meeting", "Знакомство"), "two-grounds-first", () => SectionJournal(meeting.Introduction));
+        SeasonLink(links, T("My visit", "Моё посещение"), "two-grounds-own", () => SectionJournal(source));
+    }
+
     private void BuildCityLife(VBoxContainer page,PersonalCareer career,Character supporter)
     {
         if (_personalReport is { } number)
@@ -769,6 +837,7 @@ public partial class MainScene
         RoomLink(cityHeader,BiographyText("Match reports","Протоколы"),
             ()=>OpenPersonalReport(Matchbook.First.Reports[0].Number)).Name="city-reports";
         Rule(calendar,Ink,2);
+        TwoGroundsBoard(calendar, career);
         CityOutingBoard(calendar);
         if (hosts.Count == 0)
         {

@@ -21,6 +21,11 @@ public sealed partial class JsonCampaignStore
                     throw new InvalidDataException("A hall exchange cannot reuse a private appointment.");
         if(world.Career is {Folios:not null} holder)
             readers.UnionWith(holder.Folios.Where(f=>f!=null).Select(f=>f.Entry(holder).Id));
+        // Each private conversation has exactly one purpose. A comparison of
+        // two match programmes is validated against both grounds and the original meeting.
+        foreach (var swap in world.Career?.CityExchanges ?? [])
+            if (swap == null || !readers.Add(swap.Action))
+                throw new InvalidDataException("A city exchange cannot reuse a private appointment.");
         var meetings = (world.Career?.Commitments ?? []).Where(c => c.Kind == CareerCommitmentKind.MeetSupporter
             && c.Subject == null && !readers.Contains(c.RecordId) && index.History[c.RecordId] is [{ RestrictedTo.Count: 0 }]).ToArray();
         if (meetings.Length != lessons.Length)

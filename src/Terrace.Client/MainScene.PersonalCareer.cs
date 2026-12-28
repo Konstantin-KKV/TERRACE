@@ -2965,6 +2965,10 @@ public partial class MainScene
         if (commitment.Partner is { } partner)
             return BiographyText($"First shift back with {CharacterName(partner.Pupil)} · health −{partner.Cost}",
                 $"Первая смена после перерыва вместе с {CharacterName(partner.Pupil)} · здоровье −{partner.Cost}");
+        if (_world.Career?.CityExchanges?.Find(e => e.Action == commitment.RecordId) is { } programmes)
+            return BiographyText("Compared match programmes", "Сверили программки") + " · " + CharacterName(programmes.Friend);
+        if (_world.Career?.SectionFriends?.Find(e => e.Action == commitment.RecordId) is { } meeting)
+            return ExchangeHeading(meeting);
         if (PracticeEntry(commitment,owner) is { } practice) return practice;
         if (commitment.Kind == CareerCommitmentKind.MeetSupporter && commitment.Subject is { } game
             && commitment.Counterpart is { } guest && _world.PassportStamps.FirstOrDefault(s =>

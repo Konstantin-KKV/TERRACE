@@ -209,6 +209,7 @@ public sealed partial class CampaignSimulator
         foreach (var shift in career.WorkChanges ?? []) yield return shift.RecordId;
         foreach (var duty in career.Duties ?? []) yield return duty.Record;
         foreach (var exchange in career.SectionFriends ?? []) yield return exchange.Receipt;
+        foreach (var meeting in career.CityExchanges ?? []) yield return meeting.Receipt;
         foreach (var pass in career.SectionPasses ?? [])
         {
             yield return pass.Receipt;
