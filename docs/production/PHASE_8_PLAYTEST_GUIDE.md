@@ -1284,3 +1284,7 @@ In the council, nominate a candidate whose sponsor has a three-hour assignment d
 ### V377 · Opening registers
 
 Open campaign settings and choose Stand stories. Try the Berlin grant, then the drummers on 64. Reserve a local evening and reload. Look up the initial figures in the group archive after the treasury changes.
+
+### V378 · Continuation
+
+In 2036 check the 2026 register. Open the council and match calendar, then the museum, world, books and workshop. Book a new date and verify the same payment and event after reload.

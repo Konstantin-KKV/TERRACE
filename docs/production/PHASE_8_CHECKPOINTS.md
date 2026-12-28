@@ -470,3 +470,4 @@ This history records exact implementation revisions in subsequent evidence commi
 | c9278757 | [Shift credits](../qa/PHASE_8_SHIFT_CREDITS.md) | 427 + 46, four native RU/EN routes |
 | b169d3fe | [Volunteer continuity](../qa/PHASE_8_VOLUNTEER_CONTINUITY.md) | 427 + 63, eight native RU/EN routes |
 | e02fb187 | [Six playable openings](../qa/PHASE_8_CAMPAIGN_OPENINGS.md) | 427 + 60, 18 seed combinations, twelve native starts |
+| 926bef0e | [Decade continuation](../qa/PHASE_8_STORY_DECADE.md) | 66 focused tests, 18 reload pairs and twelve native routes |

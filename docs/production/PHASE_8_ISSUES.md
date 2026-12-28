@@ -364,3 +364,4 @@ One fictional pilot has a fully signed cultural and civic print comparison. Othe
 - V375 · Named specialist duties can add evidence to an ordinary service record. A single role is not by itself a teaching qualification.
 - V376 · The retention comparison applies only after repeated actual exclusion. It does not impose a new baseline exit rate.
 - V377 · The Tannery Close endowment of 64 and Tidegate’s larger roster only apply to their story starts. Ordinary lower-division games are unchanged.
+- V378 · Seed 99 passive Tidegate held 11,645 after ten years. Check large-roster spending, seat pressure and idle accumulation before claiming tuning.
