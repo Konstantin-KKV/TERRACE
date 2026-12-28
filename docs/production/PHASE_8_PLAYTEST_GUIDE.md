@@ -1488,3 +1488,7 @@ In Beograd, meet a supporter of the neighbouring club at a shared basketball mat
 ### Back at the kiosk
 
 Choose the visiting national team, pay for an independent seat and attend while a colleague travels with the home group. File a match memory. At the next paid club home game, compare an ordinary invitation with bringing that memory. Move to a different end in the second run. In My path follow the half-time outcome back to the national selection and the original note.
+
+### Return to Novopolotsk
+
+Bring both readers to the evening, observe the room change interval, then move the host. Next January compare invitation dates and both financial decisions. Change desks to Berlin. Pay with its own funds and revisit the original evening through the earlier appointment. Compare with declining the first journey.

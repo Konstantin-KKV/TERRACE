@@ -1201,3 +1201,5 @@ V426 · P8-065 [Local clubs and dates](../qa/PHASE_8_CITY_PROGRAMME.md). Preserv
 V427 · 058 connects independent admissions at two home grounds to a previous meeting at a shared hall. Verify the other scales before closing the row.
 
 V428 · 058 joins the paid international ticket to an existing personal memory and a later club encounter. No ticket, no page or no meeting leaves ordinary alternatives intact.
+
+V429 · 058 closes the pilot chain from club, sporting society and national support to cross-region organizational ties. A trusted pair can change the next date after a real move.

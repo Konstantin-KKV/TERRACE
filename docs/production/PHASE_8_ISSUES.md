@@ -415,3 +415,4 @@ One fictional pilot has a fully signed cultural and civic print comparison. Othe
 - V426 · Distinct local venues require real city keys. Counts cover active local groups and actual recorded work, not an estimate of the stadium crowd.
 - V427 · Two grounds establishes local continuity. Keep national, diaspora and status changes open for independent evidence.
 - V428 · A personal side is specific to the played national match. The other attendee's personal national preference is never inferred from the group plan.
+- V429 · Imported older reading-room visits remain unchanged. A new fully attended exchange can establish the organizational evidence for an earlier date.

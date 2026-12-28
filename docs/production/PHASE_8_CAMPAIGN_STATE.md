@@ -1529,3 +1529,7 @@ V422 · 663 implemented (646 scoped passes, 17 to recheck), 126 partial and one 
 ## Through f13f92a9
 
 666 implemented (649 scoped passes and 17 to recheck), 123 partial and one blocked. Follow the relationship evidence through a diaspora chapter, office move and club transition.
+
+## Through 65bce22a
+
+667 implemented (650 scoped passes and 17 to recheck), 122 partial and one blocked. Next exercise the imported league calendar, cross-region career and dated venue changes.
