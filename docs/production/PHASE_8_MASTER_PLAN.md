@@ -1317,3 +1317,5 @@ V484 · 641. Configured five notices and verified private registration, booking,
 V485 · P8-621, 626, 628 and 630 use the same Northport IDs through handover, recognition, membership and entry. See [Northport and the national side](../qa/PHASE_8_NORHAVEN_REGISTER.md).
 
 V486 · P8-629 now verifies loaded geography, regional ownership of symbols and diagnostics on damaged references. See [Geography and recovery](../qa/PHASE_8_PLACE_REFERENCES.md).
+
+V487 · P8-029 rechecked against project assets and private catalog. See [Illustration preflight](../qa/PHASE_8_IDENTITY_ASSETS.md).

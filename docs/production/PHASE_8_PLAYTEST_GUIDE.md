@@ -1720,3 +1720,7 @@ Choose Norhaven · the national side. Arrange a club exchange with Northport and
 ### Recovery after a bad geographic link
 
 Use an isolated test directory with a valid October slot and an August autosave. Replace the test input with the malformed copy while the game stays open. Check the warning after Load, advance two weeks and open the earlier copy from the menu. Check the date before explicitly confirming replacement in the test slot.
+
+### Check a private art installation
+
+Use the optional --check-library and --identity-report arguments in the illustration preflight. Review the source key, edition hash and credit status on the map references and local portrait edition before comparing an internal and a fallback capture.

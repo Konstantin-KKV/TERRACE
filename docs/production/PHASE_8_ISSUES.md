@@ -473,3 +473,4 @@ One fictional pilot has a fully signed cultural and civic print comparison. Othe
 - V484 · The dated reference covers five verified notices only. Do not extrapolate it to other competitions or current ticket advice.
 - V485 · The optional Norhaven register covers its own links and dates. P8-629 also needs checks across the wider geography and symbol registers.
 - V486 · Repairs offer opening a prior copy. No automatic rewriting of damaged files, personal records or inferred nationality.
+- V487 · Development catalog checks do not resolve missing author agreements. Keep P8-417 open and commercial use disabled.
