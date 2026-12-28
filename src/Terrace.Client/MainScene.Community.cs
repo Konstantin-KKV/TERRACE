@@ -84,7 +84,10 @@ public partial class MainScene
         Rule(counter, Burgundy, 1);
         _communityQuote = OverviewLabel(counter, "", 19, Ink);
         _communityQuote.Name="community-forecast";
-        _scheduleCommunity = AddButton(counter, CommunityUi("schedule"), ScheduleCommunity);
+        var bookings=new HFlowContainer();
+        counter.AddChild(bookings);
+        _scheduleCommunity = AddButton(bookings, CommunityUi("schedule"), ScheduleCommunity);
+        AddTeamSearch(counter,bookings);
         _scheduleCommunity.SizeFlagsHorizontal = SizeFlags.ShrinkBegin;
         _communityPantry = RoomLink(counter, BiographyText("Kalinovka food delivery","Продукты для Калиновки"), () =>
         {
@@ -93,6 +96,7 @@ public partial class MainScene
         });
         _communityPantry.Name = "community-pantry";
         _communityPantry.Visible = false;
+        _communityScale.Name = "community-programme-scale";
         _communityKind.Name = "community-programme-kind";
         _communityFunding.Name = "community-programme-payment";
         _scheduleCommunity.Name = "community-reserve";
@@ -251,6 +255,8 @@ public partial class MainScene
                 {
                     (true,_,_) => "Планировать может только ваша группа.",
                     (_,true,_) => $"На подготовку нужно дней · {first}.",
+                    (_,_,var message) when message.StartsWith("This event needs ",StringComparison.Ordinal) && funding.FundId!=null
+                        => "В целевом фонде не хватает денег.",
                     (_,_,var message) when message.StartsWith("This event needs ",StringComparison.Ordinal)
                         => $"В кассе не хватает {Money(preview.Cost-GetSelectedOrganization().Cash)}.",
                     (_,_,var message) when message.StartsWith("Too little ",StringComparison.Ordinal)
@@ -261,6 +267,9 @@ public partial class MainScene
         _communityConflict.Text = reason ?? "";
         _communityConflict.Visible = reason != null;
         SetAvailability(_scheduleCommunity,reason);
+        _teamChoice=null;
+        _teamQuote.Visible=_teamBook.Visible=false;
+        _teamSearch.Visible=_simulator.IsPlayerControlled(owner);
         _communityPantry.Visible=false;
         if (preview.Template.Kind==CommunityEventKind.Charity && _simulator.IsPlayerControlled(owner))
         {
