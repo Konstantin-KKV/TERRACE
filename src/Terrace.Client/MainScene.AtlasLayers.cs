@@ -239,6 +239,55 @@ public partial class MainScene
         Show();
     }
 
+    private void ShowCityProgramme(IReadOnlyList<CityClubDates> programme)
+    {
+        var paper = _atlasLayerFacts;
+        var switcher = new OptionButton { Name = "city-programme-clubs", FitToLongestItem = false, ClipText = true };
+        foreach (var row in programme) switcher.AddItem(row.Club.Name);
+        paper.AddChild(switcher);
+        var page = new VBoxContainer { Name = "city-programme" };
+        paper.AddChild(page);
+        void Choose(long index)
+        {
+            ClearChildren(page);
+            var team = programme[(int)index];
+            _atlasClubFilter = team.Club.Id;
+            page.SetMeta("team", team.Club.Id.Value.ToString());
+            var line = Columns(page, 8);
+            ClubPrint(line, team.Club, 40);
+            var label = BoldLabel(line, team.Club.Name + " · " + team.Ground.Name, 18, Ink);
+            label.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+            label.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+            label.Name = "city-programme-ground";
+            if (team.Groups.Length > 0)
+                OverviewLabel(page, string.Join(" · ", team.Groups.Select(OrganizationName)), 17, Burgundy)
+                    .Name = "city-programme-groups";
+            OverviewLabel(page, BiographyText(
+                $"Past 365 days · home games attended {team.HomeDays} · projects held {team.Projects}",
+                $"За год · игр с поддержкой дома {team.HomeDays} · встреч групп {team.Projects}"), 16, MutedInk)
+                .Name = "city-programme-year";
+            if (team.Dates.Length == 0)
+                OverviewLabel(page, BiographyText("No local home dates yet.", "Дома пока нет матчей в расписании."), 17, Ink);
+            foreach (var match in team.Dates)
+            {
+                var place = _world.GroundIdOf(match) == team.Ground.Id ? "" : " · " + _world.VenueOf(match).Ground;
+                var text = MatchDate(match.Date) + " · " + FixtureLabel(match) + place;
+                var open = RoomLink(page, text, () => OpenAtlasFixture(match.Id));
+                open.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+                open.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+                open.Name = "city-programme-date-" + match.Id.Value.ToString("N");
+                open.SetMeta("day", match.Date.ToString("yyyy-MM-dd"));
+                open.SetMeta("match", match.Id.Value.ToString());
+                open.SetMeta("ours", _simulator.MatchdayVenueFor(GetSelectedOrganization().Id, match.Id) != null);
+            }
+        }
+        switcher.ItemSelected += Choose;
+        var currentClub = _atlasClubFilter ?? GetSelectedOrganization().ClubId;
+        var selected = Math.Max(0, programme.ToList().FindIndex(c => c.Club.Id == currentClub));
+        switcher.Select(selected);
+        Choose(selected);
+    }
+
     private void ShowAtlasLayer(AtlasCity city, Organization group)
     {
         ClearChildren(_atlasLayerFacts);
@@ -247,6 +296,12 @@ public partial class MainScene
         BoldLabel(_atlasLayerFacts, AtlasLayerName(_atlasLayer), 18, Burgundy);
         var items = AtlasLayerItems(city, group);
         if (items.Count == 0) OverviewLabel(_atlasLayerFacts, BiographyText("No matching records here.", "Для этого города записей нет."), 17, MutedInk);
+        if (_atlasLayer == AtlasLayer.Clubs && items.Count > 1 && city.Ids.Count == 1 &&
+            _simulator.CityProgramme(city.Ids.Single()) is { Count: > 1 } programme)
+        {
+            ShowCityProgramme(programme);
+            return;
+        }
         foreach (var item in items) OverviewLabel(_atlasLayerFacts, item, 18, Ink);
         if (_atlasLayer==AtlasLayer.Groups && city.Ids.Count==1) ShowLocalRegister(city.Ids.Single());
     }

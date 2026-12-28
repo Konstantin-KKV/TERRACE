@@ -37,12 +37,13 @@ public partial class MainScene
     private Label _atlasRegistration;
     private Label _atlasFixtureDate = null!;
     private Label _atlasFixturePlace = null!;
+    private ClubId? _atlasClubFilter;
     private PanelContainer _atlasNextTicket = null!;
 
     private void KeepDistinctNextMatch()
     {
         if (_atlasNextTicket==null) return;
-        _atlasNextTicket.Visible=_atlasLayer!=AtlasLayer.Groups || _atlasFixtureId==null ||
+        _atlasNextTicket.Visible=_atlasLayer is not (AtlasLayer.Groups or AtlasLayer.Clubs) || _atlasFixtureId==null ||
             _seasonDeskLead==null || _seasonDeskLead.GetMeta("fixture_id","").AsString()!=_atlasFixtureId.Value.Value.ToString();
     }
     private VBoxContainer _atlasLeagueColumn = null!;
@@ -255,6 +256,7 @@ public partial class MainScene
             _atlasFind.Text = "";
             _atlasPrevious = null;
             _atlasSearchOwner = owner;
+            _atlasClubFilter = null;
             _atlasSearchWorld = new WeakReference<WorldState>(_world);
         }
         _atlasFixtureId = null;
@@ -434,6 +436,7 @@ public partial class MainScene
         var directoryIndex = _atlasDirectoryCities.FindIndex(city => city.Name == name);
         if (directoryIndex < 0 && _atlasCities.All(city => city.Name != name)) return;
         if (_seasonDesk.GetParent() == _atlasSide) _atlasSide.MoveChild(_seasonDesk, -1);
+        if (_atlasCity != name) _atlasClubFilter = null;
         _atlasCity = name;
         _atlasPreferredFixture = preferredFixture;
         _atlasView.Select(name);
@@ -602,7 +605,7 @@ public partial class MainScene
             .ToList();
         var next = fixtures.FirstOrDefault(item => item.Id == _atlasPreferredFixture) ?? fixtures.FirstOrDefault();
         _atlasFixtureId = next?.Id;
-        _atlasFixturePlace.Text=_atlasLayer==AtlasLayer.Groups
+        _atlasFixturePlace.Text=_atlasLayer is AtlasLayer.Groups or AtlasLayer.Clubs
             ? BiographyText("NEXT FIXTURE","БЛИЖАЙШИЙ МАТЧ")+"   /   "+AtlasCityLabel(city.Name)
             : AtlasUi("next");
         KeepDistinctNextMatch();

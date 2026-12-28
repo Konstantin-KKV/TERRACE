@@ -121,6 +121,7 @@ public partial class MainScene
         var summary = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
         ticket.AddChild(summary);
         _calendarFixtureTitle = EditorialLabel(summary, string.Empty, 31, Sheet);
+        _calendarFixtureTitle.Name = "calendar-match-title";
         _calendarFixtureDetail = OverviewLabel(summary, string.Empty, 21, new Color("dfd8ca"));
         var actions = new HFlowContainer();
         summary.AddChild(actions);
@@ -134,6 +135,7 @@ public partial class MainScene
     {
         var fixture = index < _calendarFixtures.Count ? _calendarFixtures[index] : null;
         _calendarFixtureId = fixture?.Id;
+        _calendarFixtureTitle.SetMeta("fixture_id", fixture?.Id.Value.ToString() ?? string.Empty);
         _calendarMatchday.Visible = false;
         _calendarAccess.Visible = false;
         if (fixture is null)
