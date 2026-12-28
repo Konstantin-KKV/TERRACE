@@ -1209,3 +1209,5 @@ V430 · 031 and 040 verify actual results, local competition imports, changing r
 V431 · P8-067. Derive seasonal printing opportunities from the booked evening, competition schedule, confirmed issue and actual staffing. [Evidence](../qa/PHASE_8_SEASON_SHEET.md).
 
 V432 · P8-070. Test the same economic dispute with a smaller or larger community action, changing attendance, a petition or silence and independent annual reviews. [Evidence](../qa/PHASE_8_DEPOT_FORK.md).
+
+V433 · P8-038. Match the paid train, last print date, changed kickoff and actual readers to the same fixture in the existing rescheduling path. [Evidence](../qa/PHASE_8_CUP_PRINT.md).

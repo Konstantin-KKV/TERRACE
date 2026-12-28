@@ -1504,3 +1504,7 @@ Load the Belgrade Break input and search for two volunteers on the programme pag
 ### V432 · Before the hearing
 
 Compare ready and short in the transport bulletin. Both groups have two current supporters. Verify the delivery slip or the missed deadline, petition, save, reload and advance seven days. The minutes must show 3/3 for 29 July or 2/3 for 12 August. Repeat without filing to retain the original date.
+
+### V433 · Printed date and active date
+
+Use cup-press on the exchange page. Print the first result, then move the game and train. Compare 16 September at 20:00 on the page with the live distribution appointment on 19 September at 14:00. Advance two weeks and check no distribution has taken place. Three days later inspect the readers and open the match. Repeat without moving the date.

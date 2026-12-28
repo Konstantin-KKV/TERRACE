@@ -525,3 +525,4 @@ This history records exact implementation revisions in subsequent evidence commi
 | b5d3e4b9 | [Five-season routes](../qa/PHASE_8_WORLD_ROUTES.md) | 427 simulation, 185 + 13 focused tests, six native routes |
 | c942c88d | [Club print calendar](../qa/PHASE_8_SEASON_SHEET.md) | 427 simulation, 115 selected persistence, ten native routes |
 | b4d82706 | [Depot hearing](../qa/PHASE_8_DEPOT_FORK.md) | 427 simulation, 101 persistence, four native routes, 12 five-year continuations |
+| b56d8589 | [Return press](../qa/PHASE_8_CUP_PRINT.md) | 427 simulation, 114 selected persistence, six native routes |
