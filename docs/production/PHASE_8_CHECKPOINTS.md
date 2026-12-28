@@ -478,3 +478,4 @@ This history records exact implementation revisions in subsequent evidence commi
 | 0f3c2ef9 | [Staffed meetings](../qa/PHASE_8_PREPARED_MEETINGS.md) | 427 + 46, six native paths and two appeal retests |
 | c2b2e717 | [Compare policies](../qa/PHASE_8_SEASON_DIFFERENCE.md) | 427 + 44, 15 long paths twice, four native routes |
 | c3d640c8 | [Division appeals](../qa/PHASE_8_DIVISION_APPEAL.md) | 427 + 45, three adaptive 25-year runs, six native routes |
+| 83cd96a9 | [Home score desk](../qa/PHASE_8_SCORE_DESK.md) | 427 + 78, four native runs. Prior restore bb779730 2,686 passed |

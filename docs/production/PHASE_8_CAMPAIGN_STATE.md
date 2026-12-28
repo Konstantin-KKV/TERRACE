@@ -1357,3 +1357,7 @@ The registers have 169 implemented (104 scoped passes and 65 to recheck), 558 pa
 ## Through c3d640c8
 
 619 implemented (599 scoped passes and 20 to recheck), 170 partial and one blocked. Next support remote work from the personal away-day decision and preserve ordinary attendance rules.
+
+## Through 83cd96a9
+
+620 implemented (600 scoped passes and 20 to recheck), 169 partial and one blocked. Next audit ground identity in passports and take a personal stadium goal through real bookings and source stamps.

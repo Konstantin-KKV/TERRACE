@@ -1115,3 +1115,5 @@ V383 · P8-116/117. Compare crew load and attendance before ordinary or restrict
 V384 · P8-114 scoped. P8-120 remains partial. [Five affordable strategies](../qa/PHASE_8_SEASON_DIFFERENCE.md), comparable dates, actual work and purse.
 
 V385 · P8-113 and 115 pilot. [Event chains and dated commitments](../qa/PHASE_8_DIVISION_APPEAL.md). P8-120 remains partial.
+
+V386 · P8-110 [A low-cost press route](../qa/PHASE_8_SCORE_DESK.md) through existing personal time, daily choices, private journal and employment.

@@ -1316,3 +1316,7 @@ Cash and archive → season book → group review. Pick a year after the first. 
 ### Follow the final round
 
 In the lower division staff a story evening before the final round. After promotion seek the same photographer within 28 days. Compare ordinary and expanded materials. After relegation the equivalent opportunity needs a previous delivery shift. Check the ruling and earlier work from the completed event.
+
+### Work from the result sheet
+
+Personal career → Work and match → an away date within 28 days. Choose a match brief. After the match find it in My story → Life. Complete two different games, wait until the following day and look for the copy desk job. A placement or an existing contract can delay the start.
