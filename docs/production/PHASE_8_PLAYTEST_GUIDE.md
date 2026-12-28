@@ -1712,3 +1712,7 @@ After a shared visit book the Berlin evening with ordinary cash and ensure both 
 ### Visiting supporters
 
 Start a Moscow career as Aida. In My town open the 2026 visiting supporters on 11 July and inspect the Super Cup. Try the league on 18 July, the August Cup on 11 August and the October Cup on 6 October. Compare the August trip before and after a switch to full-time work. The group balance should stay untouched by the reservation.
+
+### Northport and the national side
+
+Choose Norhaven · the national side. Arrange a club exchange with Northport and try sending two visitors or leaving the tickets unpaid. Look up Harbour District on 1 August and compare the two authorities. After the first season, check the clearance date. Arrange a national friendly the day before, choose a side privately and return to the organization. On the displayed date file the cup entry for 35. After reloading, compare the private note and public draw.

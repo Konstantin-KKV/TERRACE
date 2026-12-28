@@ -1313,3 +1313,5 @@ V482 · 612. Country publications change new open reading dates while paid dates
 V483 · 614. The prior season determines the Berlin branch’s next fare, travel date and ability to run another project.
 
 V484 · 641. Configured five notices and verified private registration, booking, scheduling and settlement independently from the fictional league.
+
+V485 · P8-621, 626, 628 and 630 use the same Northport IDs through handover, recognition, membership and entry. See [Northport and the national side](../qa/PHASE_8_NORHAVEN_REGISTER.md).

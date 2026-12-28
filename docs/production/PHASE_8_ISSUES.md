@@ -471,3 +471,4 @@ One fictional pilot has a fully signed cultural and civic print comparison. Othe
 - V482 · The independent Berlin desk has its own invitation calendar. Check actual travel terms against prior joint activity under 614.
 - V483 · Scenario fare only. A past concession stays in the archive and never qualifies the following season by itself.
 - V484 · The dated reference covers five verified notices only. Do not extrapolate it to other competitions or current ticket advice.
+- V485 · The optional Norhaven register covers its own links and dates. P8-629 also needs checks across the wider geography and symbol registers.
