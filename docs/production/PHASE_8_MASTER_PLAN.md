@@ -1117,3 +1117,5 @@ V384 · P8-114 scoped. P8-120 remains partial. [Five affordable strategies](../q
 V385 · P8-113 and 115 pilot. [Event chains and dated commitments](../qa/PHASE_8_DIVISION_APPEAL.md). P8-120 remains partial.
 
 V386 · P8-110 [A low-cost press route](../qa/PHASE_8_SCORE_DESK.md) through existing personal time, daily choices, private journal and employment.
+
+V387 · P8-102 [Ground goal](../qa/PHASE_8_GROUND_CIRCUIT.md), verified venue identity, no repeat credits, check a real offer and follow the stamp.

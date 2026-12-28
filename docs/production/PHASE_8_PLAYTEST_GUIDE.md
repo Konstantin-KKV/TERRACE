@@ -1320,3 +1320,7 @@ In the lower division staff a story evening before the final round. After promot
 ### Work from the result sheet
 
 Personal career → Work and match → an away date within 28 days. Choose a match brief. After the match find it in My story → Life. Complete two different games, wait until the following day and look for the copy desk job. A placement or an existing contract can delay the start.
+
+### Follow first visits
+
+My story → choose the new ground goal → Passport. Open the suggested ticket and review the actual cost. Saving a reservation leaves the counter alone. Visit, then select an earlier ground and open its original stamp. A visit while the goal is inactive cannot be earned again.

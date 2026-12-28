@@ -1361,3 +1361,7 @@ The registers have 169 implemented (104 scoped passes and 65 to recheck), 558 pa
 ## Through 83cd96a9
 
 620 implemented (600 scoped passes and 20 to recheck), 169 partial and one blocked. Next audit ground identity in passports and take a personal stadium goal through real bookings and source stamps.
+
+## Through 2659326b
+
+621 implemented (601 scoped passes and 20 to recheck), 168 partial and one blocked. Next inspect changing the return leg of a linked two-match trip without losing the first stamp.
