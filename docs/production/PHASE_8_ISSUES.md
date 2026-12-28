@@ -456,3 +456,4 @@ One fictional pilot has a fully signed cultural and civic print comparison. Othe
 - V467 · The voting window ends the day before the staffed event. Other policy motions keep their own rules and can be open ended.
 - V468 · The quote assumes no unrelated cash movements. Other spending or receipts can change the eventual result.
 - V469 · A contradictory score is excluded from newspaper publication. The historical source stays intact. The pilot has no support for arbitrarily rewriting original team names.
+- V470 · Division movement uses the original eligibility records. No synthetic transfers between national federations were introduced.

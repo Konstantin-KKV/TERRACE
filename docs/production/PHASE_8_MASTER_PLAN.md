@@ -1283,3 +1283,5 @@ V467 · 091. Council minutes can now take a specific proposal through workshop v
 V468 · 099. The premises decision includes the week due on completion day with an audit path to the deposit, work and weekly payments.
 
 V469 · P8-068. Verify scored and staged public sources, then open the exact filed league table.
+
+V470 · P8-069. Identify the two finished seasons, verify eligible clubs and follow a real opener in its new division.

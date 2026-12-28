@@ -1652,3 +1652,7 @@ Rent a room and check the remaining cash after work and the next rent. Compare 2
 ### Follow the first match of an old paper
 
 Open the local newspaper, select the first round, open its lead and read the clipping. The headline must reopen that record. Its table link must pick the league and year in which that match was played. Check both editors.
+
+### Follow the club across divisions
+
+After a two-division season, select the outgoing table and follow your club's linked destination. Reopen the old table and choose its next first match. Check the support response and open the original decision. Repeat from the opposite division. After the opening game the table remains reachable and the offer to prepare that game disappears.
