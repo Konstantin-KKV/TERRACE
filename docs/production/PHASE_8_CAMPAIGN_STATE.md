@@ -1369,3 +1369,7 @@ The registers have 169 implemented (104 scoped passes and 65 to recheck), 558 pa
 ## Through fa4310dc
 
 624 implemented (604 scoped passes and 20 to recheck), 165 partial and one blocked. Next inspect individual and small-party demand against a paid group queue.
+
+## Through d95dfe25
+
+626 implemented (606 scoped passes and 20 to recheck), 163 partial and one blocked. Next inspect authority and quorum on crew spending in P8-092.

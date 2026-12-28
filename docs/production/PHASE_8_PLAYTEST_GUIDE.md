@@ -1328,3 +1328,7 @@ My story → choose the new ground goal → Passport. Open the suggested ticket 
 ### Pay for an extra night or return the ticket
 
 After entering the first match of a linked trip, open the second paid fixture in the personal career. Compare the hours on the two dates and the price of a non-refundable room. Move the journey home, save and reload. The return date should appear once. Surrendering the second ticket keeps the room and return travel. Play through the date and compare actual passport stamps with the private match journal.
+
+### Two guaranteed places or one more on the waiting list
+
+On a domestic rail trip with two eligible people or two open group places, compare Train for two with the ordinary block. Check the per-person price and the cost to the group. In the block case, observe which group has priority if the private ticket expires unsold. Play through the match, inspect the passport entries and try a cancellation from the original save.
