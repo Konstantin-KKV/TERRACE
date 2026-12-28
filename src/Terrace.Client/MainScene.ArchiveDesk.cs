@@ -107,6 +107,17 @@ public partial class MainScene
                 SeasonLink(_archivePaymentLinks,text,key,()=>OpenArchiveRecord(record));
         }
         PortSources(entry,Cite);
+        if (entry.Type is MillhavenDesk.Evidence or MillhavenDesk.Reply && _world.ReadingDesk is {} issueDesk)
+        {
+            var night=_world.CommunityEvents.Single(e=>e.Id==issueDesk.Evening);
+            Cite(issueDesk.Report,"mill-match",BiographyText("Ferrybank match","Матч на Ferrybank Park"));
+            if (entry.Type==MillhavenDesk.Reply)
+            {
+                Cite(issueDesk.Nomination,"mill-nomination",BiographyText("Application","Заявка"));
+                Cite(issueDesk.Paper(night).Id,"mill-printed",BiographyText("Printed issue","Выпуск"));
+            }
+            else Cite(night.Outcome.HistoryId,"mill-proof",BiographyText("Story evening","Вечер историй"));
+        }
         if (entry.Type is CupSlot.Switch or CupSlot.Ticket && _world.Interruption?.Saturday is {} offer)
         {
             Cite(offer.Opening,"cup-print",BiographyText("Original timetable","Первый календарь"));

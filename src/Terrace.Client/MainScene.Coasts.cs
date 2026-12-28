@@ -679,6 +679,124 @@ public partial class MainScene
         Rule(_exchangeLead,RuleInk,1);
     }
 
+    private string MillhavenStory(MillhavenColumn column,bool privateNote)
+    {
+        string T(string en,string ru)=>BiographyText(en,ru);
+        if (privateNote) return MillhavenDesk.Correspondent(column).Name+
+            T(" applied to the reading room. The group paid 12 for printing."," · заявка в читальню. Группа заплатила за печать 12.");
+        return column==MillhavenColumn.Illustrations
+            ? T("Ferrybank Park in drawings","Ferrybank Park в рисунках")
+            : T("Ferrybank Park through the eyes of the volunteers","Ferrybank Park глазами волонтёров");
+    }
+
+    private void ShowReadingDesk(Organization group)
+    {
+        string T(string en,string ru)=>BiographyText(en,ru);
+        if (_world.ArchiveRequest?.Branch!=group.Id) return;
+        if (_world.ReadingDesk is {} filed)
+        {
+            var night=_world.CommunityEvents.Single(e=>e.Id==filed.Evening);
+            RoomLink(_exchangeLead,MillhavenStory(filed.Column,false),()=>OpenArchiveRecord(filed.Paper(night).Id)).Name="mill-copy";
+            var applicant=MillhavenDesk.Correspondent(filed.Column);
+            RoomLink(_exchangeLead,MillhavenStory(filed.Column,true),()=>OpenArchiveRecord(filed.Application().Id)).Name="mill-letter";
+            if (!_simulator.IsPlayerControlled(group.Id)) return;
+            if (_simulator.OpenCandidacy(group.Id,applicant.Id)!=null)
+            {
+                bool waiver=_simulator.AdmissionUnavailableReason(group.Id,applicant.Id)!=null;
+                if (waiver)
+                {
+                    OverviewLabel(_exchangeLead,T("The council can seek a recommendation. A leader can make an exception.",
+                        "Можно попросить поручительство в совете. Руководитель вправе сделать исключение."),17,Ink);
+                    if (_simulator.WaiverUnavailableReason(group.Id,applicant.Id)!=null) return;
+                }
+                var verb=T("Admit ","Принять в отделение · ")+applicant.Name;
+                if (waiver) verb+=T(" · leadership confidence −"," · доверие руководителю −")+GovernancePolicy.WaiverConfidenceCost;
+                RoomLink(_exchangeLead,verb,()=>RunCultureAction(()=>
+                {
+                    if (waiver) _simulator.WaiveAdmissionRule(group.Id,applicant.Id);
+                    _simulator.AdmitCandidate(group.Id,applicant.Id);
+                    return applicant.Name+T(" joined the branch."," теперь в отделении.");
+                })).Name="mill-admit";
+            }
+            if (filed.Filed.DayNumber<=DateOnly.MaxValue.DayNumber-10)
+            {
+                var day=filed.Filed.AddDays(10);
+                var held=_world.CommunityEvents.FirstOrDefault(e=>e.OrganizationId==group.Id && e.EventDate==day &&
+                    e.ScheduledOn>=filed.Filed && e.Scale==CommunityEventScale.Open && e.Kind!=CommunityEventKind.Tournament);
+                if (held?.Outcome is {} result)
+                {
+                    var count=result.Result==CommunityEventResult.Completed
+                        ? held.Kind==CommunityEventKind.Culture ? T("Stories · ","Историй · ") : T("Parcels · ","Наборов · ")
+                        : T("Short of volunteers · ","Не хватило людей · ");
+                    RoomLink(_exchangeLead,MatchDate(day)+" · "+count+result.Impact,
+                        ()=>OpenArchiveRecord(result.HistoryId)).Name="mill-next-result";
+                }
+                else if (held!=null)
+                    OverviewLabel(_exchangeLead,T("Booked · ","Назначено · ")+MatchDate(day),17,Ink).Name="mill-next-paid";
+                else if (day>_world.CurrentDate)
+                {
+                    foreach (var kind in new[]{CommunityEventKind.Culture,CommunityEventKind.Charity})
+                    {
+                        var quote=_simulator.PreviewCommunityEvent(group.Id,kind,CommunityEventScale.Open,day);
+                        if (quote.Funding.First(f=>f.FundId==null).UnavailableReason!=null) continue;
+                        var heading=kind==CommunityEventKind.Culture ? T("Open evening","Открытый вечер") : T("Food drive","Сбор продуктов");
+                        var price=Money(quote.Cost);
+                        var unit=kind==CommunityEventKind.Culture ? T("stories","историй") : T("parcels","наборов");
+                        var line=T($"{heading} · {MatchDate(day)} · {quote.ExpectedParticipants} volunteers · about {quote.EstimatedImpact} {unit} · {price}",
+                            $"{heading} · {MatchDate(day)} · участвуют {quote.ExpectedParticipants} · {unit} ≈ {quote.EstimatedImpact} · {price}");
+                        var action=RoomLink(_exchangeLead,line,()=>RunCultureAction(()=>
+                        {
+                            _simulator.ScheduleCommunityEvent(group.Id,kind,CommunityEventScale.Open,day,null);
+                            return T("Booked · ","Назначено · ")+MatchDate(day);
+                        }));
+                        action.Name=kind==CommunityEventKind.Culture ? "mill-stories" : "mill-parcels";
+                        action.SetMeta("volunteers",quote.ExpectedParticipants);
+                        action.SetMeta("impact",quote.EstimatedImpact);
+                    }
+                }
+            }
+            return;
+        }
+        if (_simulator.MillhavenCopy(group.Id,MillhavenColumn.Illustrations)==null &&
+            _simulator.MillhavenCopy(group.Id,MillhavenColumn.Community)==null)
+        {
+            if (_simulator.EditorsNight(group.Id) is {} plan)
+            {
+                OverviewLabel(_exchangeLead,T("Liv and an original reader can edit a new issue after a story evening. Printing a response costs another 12.",
+                    "После вечера Лив и один из первых читателей смогут подготовить выпуск. На печать понадобится ещё 12."),17,Ink);
+                var night=RoomLink(_exchangeLead,T("Ferrybank stories · ","Истории о Ferrybank · ")+MatchDate(plan.Date)+" · "+Money(plan.Cost),
+                    ()=>RunCultureAction(()=>
+                    {
+                        _simulator.ScheduleCommunityEvent(group.Id,CommunityEventKind.Culture,CommunityEventScale.Local,plan.Date,null);
+                        return T("Evening booked · ","Вечер назначен · ")+MatchDate(plan.Date);
+                    }));
+                night.Name="mill-night";
+                night.Disabled=plan.Funding.First(f=>f.FundId==null).UnavailableReason!=null;
+            }
+            else if (_world.CommunityEvents.FirstOrDefault(e=>e.OrganizationId==group.Id && e.Kind==CommunityEventKind.Culture && e.Outcome==null) is {} scheduled)
+                OverviewLabel(_exchangeLead,T("Story evening · ","Вечер историй · ")+MatchDate(scheduled.EventDate),17,Ink).Name="mill-booked";
+            return;
+        }
+        var cost=MillhavenDesk.Cost;
+        OverviewLabel(_exchangeLead,T("One edition. The local contributor will apply to the reading room. Admission is a separate decision.",
+            "Печатаем один выпуск. Местный автор подаст заявку в читальню. Решение о приёме примете отдельно."),17,Ink);
+        foreach (var column in Enum.GetValues<MillhavenColumn>())
+        {
+            if (_simulator.MillhavenCopy(group.Id,column) is not {} offer) continue;
+            bool art=column==MillhavenColumn.Illustrations;
+            var person=MillhavenDesk.Correspondent(column);
+            var wording=art ? T("Siv draws the ground and wants an independent stand.","Сив рисует стадион и выступает за независимость трибуны.")
+                : T("Jan helps neighbours and favours cooperation with the club.","Ян помогает соседям и поддерживает сотрудничество с клубом.");
+            var date=_world.CommunityEvents.Single(e=>e.Id==offer.Evening).EventDate;
+            var due=DateOnly.FromDayNumber(Math.Min(DateOnly.MaxValue.DayNumber,date.DayNumber+21));
+            OverviewLabel(_exchangeLead,wording+T(" By "," До ")+MatchDate(due),17,Ink);
+            var send=RoomLink(_exchangeLead,person.Name+" · "+MillhavenStory(column,false)+" · "+Money(cost),
+                ()=>RunCultureAction(()=>MillhavenStory(_simulator.PrintMillhaven(offer).Column,true)));
+            send.Name=art ? "mill-art" : "mill-volunteers";
+            send.Disabled=group.Cash<cost;
+        }
+    }
+
     private void ShowReadingArchive(Organization group)
     {
         if (!_world.RegionalBranches.Any(b=>b.BranchOrganizationId==group.Id && b.SiteId==MillhavenLetter.Site)) return;
@@ -722,6 +840,7 @@ public partial class MainScene
                         : custody.SelectedChoiceId==ArchiveCustody.Copy ? T("Cultural work","Культурная работа") : T("Mentorship","Наставничество");
                     var line=RoomLink(_exchangeLead,CharacterName(custody.EligibleCharacters[1])+"   /   "+title,()=>OpenArchiveRecord(outcome.Id));
                     line.Name="loan-outcome";
+                    if (taught) ShowReadingDesk(group);
                     if (taught && _world.Career==null && _simulator.CareerChoices().Any(c=>c.Id==student))
                     {
                         RoomLink(_exchangeLead,T("View Liv’s career application","Открыть анкету Лив"),()=>

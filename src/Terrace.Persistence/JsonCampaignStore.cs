@@ -263,7 +263,8 @@ public sealed partial class JsonCampaignStore
     internal const int DistrictVersion = 232;
     internal const int CupSlotVersion = 233;
     internal const int FamilyReadingVersion = 234;
-    public const int CurrentFormatVersion = FamilyReadingVersion;
+    internal const int DeskVersion = 235;
+    public const int CurrentFormatVersion = DeskVersion;
 
     private static bool UsesTypefaces(WorldState world) => world.StandDesigns.Any(d =>
         d.Revisions.Any(r => r.Layers.Any(l => l.Typeface != StandTypeface.Campaign)));
@@ -280,6 +281,7 @@ public sealed partial class JsonCampaignStore
     // old saves use the lowest compatible schema until new evidence is recorded.
     private static int RequiredFormat(WorldState world)
     {
+        if (world.ReadingDesk!=null) return DeskVersion;
         if (world.Career?.Descriptions?.Any(c=>c.Family!=null)==true) return FamilyReadingVersion;
         if (world.Interruption?.Saturday!=null) return CupSlotVersion;
         if (world.PortDistricts.Count>0) return DistrictVersion;
@@ -537,6 +539,7 @@ public sealed partial class JsonCampaignStore
             Homecoming = world.Homecoming,
             MillhavenLetters = world.MillhavenLetters.Count==0 ? null : world.MillhavenLetters,
             ArchiveRequest = world.ArchiveRequest,
+            ReadingDesk = world.ReadingDesk,
             StandMinutes = world.StandMinutes.Count==0 ? null : world.StandMinutes.ToList(),
             ArchiveLetters = world.ArchiveLetters.Count==0 ? null : world.ArchiveLetters.ToList(),
             ArchiveVisits = world.ArchiveVisits.Count==0 ? null : world.ArchiveVisits.ToList(),
@@ -979,6 +982,7 @@ public sealed partial class JsonCampaignStore
         LoadInterruptedSeason(snapshot,world);
         LoadMillhaven(snapshot,world);
         LoadMillhavenArchive(snapshot,world);
+        LoadDesk(snapshot,world);
         ValidateArchiveCustody(world);
         LoadPrintStay(snapshot,world);
         LoadPrintLessons(snapshot,world);
@@ -1971,6 +1975,8 @@ public sealed partial class JsonCampaignStore
         public List<StandRelief>? StandBreaks { get; init; }
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         public MillhavenArchive? ArchiveRequest { get; init; }
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public MillhavenDesk? ReadingDesk { get; init; }
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         public List<MillhavenLetter>? MillhavenLetters { get; init; }
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]

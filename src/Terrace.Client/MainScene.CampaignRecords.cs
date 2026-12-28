@@ -1045,6 +1045,8 @@ public partial class MainScene
         "BoycottVote" => BiographyText("Boycott vote","Голосование о бойкоте"),
         ArchiveVisit.Invite or ArchiveVisit.Decision or ArchiveVisit.Report=>BiographyText("Archive exchange","Встреча архивистов"),
         ArchiveLetter.Evidence => BiographyText("Reading room letters","Письма из читальни"),
+        MillhavenDesk.Evidence => BiographyText("Reading room · Ferrybank edition","Читальня · выпуск о Ferrybank"),
+        MillhavenDesk.Reply => BiographyText("Letter to the reading room","Письмо в читальню"),
         MillhavenLetter.Evidence => BiographyText("A letter from Millhaven","Письмо из Миллхейвена"),
         HarbourReturn.Evidence => BiographyText("Home programme","Возвращение на своё поле"),
         CupSlot.Switch => BiographyText("Harbour Cup · Saturday date","Кубок гавани · перенос на субботу"),
@@ -1301,6 +1303,8 @@ public partial class MainScene
             return ReadingVisitLine(travel,entry.Type);
         if(entry.Type==ArchiveLetter.Evidence && _world.ArchiveLetters.FirstOrDefault(l=>
             l.Paper(_world.CommunityEvents.Single(e=>e.Id==l.Source)).Id==entry.Id) is { } berlinArchiveEntry) return LetterText(berlinArchiveEntry);
+        if (entry.Type is MillhavenDesk.Evidence or MillhavenDesk.Reply && _world.ReadingDesk is {} copyDesk)
+            return MillhavenStory(copyDesk.Column,entry.Type==MillhavenDesk.Reply);
         if (entry.Type==MillhavenLetter.Evidence && _world.MillhavenLetters.Find(l=>l.Record==entry.Id) is { } reader)
             return MillhavenLine(reader);
         if (entry.Type==HarbourReturn.Evidence && _world.Homecoming is { } returned)
