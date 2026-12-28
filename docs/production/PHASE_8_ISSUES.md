@@ -408,3 +408,4 @@ One fictional pilot has a fully signed cultural and civic print comparison. Othe
 - V419 · Expedited production applies only to coordinated flags in the shared home stand. Clock, reserve, crew and recent outcome checks remain independent. Historical activity counts years with actual performances.
 - V420 · The admission article supplies the rule. A separate introduction still needs supported origins, goals and collaboration. No date from a first outing.
 - V421 · A shared visit has value for 14 days. The earlier deadline of an open bid takes precedence. The first recorded visit is not a founding record. Standing goals remain open.
+- V422 · A booking instruction delegates one payment at most. Broader role continuity and long-term group goals remain open. The 071b0531 export has no order UI.

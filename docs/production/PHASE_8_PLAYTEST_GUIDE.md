@@ -1460,3 +1460,7 @@ Resolve the entry question before nomination. Compare a member’s word with an 
 ### V421 · An introduction and two possible replies
 
 In the personal register compare North Stand with the station café. After the July 10 home date, talk to Mikhail on July 11, apply and ask him to sign. Check the July 17 cutoff. Advance one week and inspect the source of the decision. Repeat without buying a home ticket.
+
+### V422 · Who can book a room?
+
+From Workshop choose the open story evening six days out. Compare the strict instruction with a smaller local event authorized. Check the reply the following day and the stories after the meeting. Return to the draft and reopen the same instruction. Switch to a supporter to compare what is public.

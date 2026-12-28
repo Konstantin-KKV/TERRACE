@@ -1501,3 +1501,7 @@ V420 · 662 implemented (645 scoped passes, 17 to recheck), 127 partial and one 
 ## Through 308b79be
 
 V421 · 662 implemented (645 scoped passes, 17 to recheck), 127 partial and one blocked. P8-043 now includes a dated introduction and a private way to earn a recommendation. Next connect public goals and limited authority on the charter.
+
+## Through 464d121e
+
+V422 · 663 implemented (646 scoped passes, 17 to recheck), 126 partial and one blocked. P8-047 integrates paid jobs with the four-hour limit on order replies. Next check P8-046 responsibilities and register evidence across role changes. The Intel export at 071b0531 predates this order.

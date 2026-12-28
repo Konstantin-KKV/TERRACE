@@ -1187,3 +1187,5 @@ V419 · 042. [Two days for flags](../qa/PHASE_8_TWO_DAYS.md) separates creative 
 V420 · P8-043 signed admissions and last-day attendance. [Evidence](../qa/PHASE_8_ADMISSION_ARTICLES.md). Follow with a group introduction and working contacts. Preserve existing bids.
 
 V421 · P8-043 [Group history and a named reference](../qa/PHASE_8_HOME_REFERENCE.md). A home ticket, the sponsor’s own group admission and a later conversation can support a bid. Next bind goals to actual service.
+
+V422 · P8-047 [Limited programme orders](../qa/PHASE_8_PROGRAMME_ORDERS.md). The group may authorize the smaller evening. The same four-hour limit covers meetings and one-hour replies. P8-043 and 046 remain partial.
