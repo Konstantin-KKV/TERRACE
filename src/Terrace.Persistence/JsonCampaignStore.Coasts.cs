@@ -4,6 +4,29 @@ namespace Terrace.Persistence;
 
 public sealed partial class JsonCampaignStore
 {
+    private static void ValidateCoastTickets(WorldState world,int version)
+    {
+        var trips=world.Career?.Trips.Where(t=>t.Passage!=null).ToArray() ?? [];
+        int records=world.History.Count(e=>e.Type==CoastTicket.Receipt);
+        if(records!=trips.Length || records==0 && version==CoastTicketVersion ||
+            records>0 && version<CoastTicketVersion)
+            throw new InvalidDataException("A personal crossing lost its clearance or format.");
+        if(records==0) return;
+        var (at,check)=MatchRecordOrder(world,trips);
+        var actor=world.Career!.CharacterId;
+        foreach(var trip in trips)
+        {
+            var game=world.Fixtures.Single(f=>f.Id==trip.FixtureId);
+            var terms=trip.Passage!;
+            if (trip.Venue!=MatchdayVenue.Away || trip.Shift!=null || trip.Crossing!=null ||
+                terms!=CoastTicket.Quote(world,game,trip.Travel,trip.BookedOn) || trip.BookedOn>terms.Deadline ||
+                world.CoastTravelBlock(game.AwayClubId,game,trip.BookedOn)!=null ||
+                trip.Cost!=terms.Total(world,game,trip.Travel,trip.BookedOn) ||
+                check(terms.Evidence(actor,trip))!=at(trip.BookedId)+1)
+                throw new InvalidDataException("The private journey differs from the published terms at purchase.");
+        }
+    }
+
     private static void LoadCoasts(CampaignSnapshot snapshot,WorldState world)
     {
         var papers = world.History.Where(h => h.Type == CoastAgreement.Source).ToArray();

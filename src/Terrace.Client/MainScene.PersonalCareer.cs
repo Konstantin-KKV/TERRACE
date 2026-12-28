@@ -1222,6 +1222,25 @@ public partial class MainScene
                 CareerUi("trip-paid", Money(trip.Cost))) + "\n" + OverviewDate(trip.BookedOn));
             if (trip.Crossing is {} crossing)
                 OverviewLabel(decision,CrossingTitle(crossing),18,Ink).Name="wharf-receipt";
+            if (trip.Passage is { } passage)
+            {
+                var filed = MatchDate(trip.BookedOn);
+                var proof = OverviewLabel(decision, PassageName(passage) + " · " + filed +
+                    BiographyText($" · {passage.BookingHours} h used when booking", $" · на оформление ушло {passage.BookingHours} ч"),
+                    18, Ink);
+                proof.Name = "passage-paid";
+                var terms = _world.CoastAgreements.Single(c => c.Record == passage.Bulletin);
+                var rules = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
+                decision.AddChild(rules);
+                var source = OverviewLabel(rules, CoastArchive(terms), 17, Ink);
+                source.Name = "passage-rules";
+                source.SetMeta("history_id", terms.Record.Value.ToString("N"));
+                source.Visible = false;
+                var toggle = RoomLink(rules, BiographyText("Entry rules at purchase","Правила въезда при покупке"),
+                    () => source.Visible = !source.Visible);
+                toggle.Name = "passage-source";
+                rules.MoveChild(toggle,0);
+            }
             TicketReturnControl(decision, match.Id);
             BoycottReplyDesk(decision,match,trip);
             ScarfPacking(decision,match,trip);
@@ -1781,6 +1800,10 @@ public partial class MainScene
         OverviewLabel(paper,text,17,rest<0 || budget!=null && budget.Remaining<offer.Cost ? Burgundy : MutedInk).Name="home-book-budget";
     }
 
+    private string PassageName(CoastTicket ticket) => ticket.Permit
+        ? BiographyText("Visitor permit","Разрешение на въезд")
+        : BiographyText("Express clearance","Упрощённый въезд");
+
     private void AddTripOffer(VBoxContainer decision, Fixture match, PersonalTripOffer offer, decimal funds, int freeOnMatchday,
         HouseholdForecast budget)
     {
@@ -1796,6 +1819,18 @@ public partial class MainScene
         var healthTerms = offer.Travel is PersonalTravel.HomeTicket or PersonalTravel.AwayExpress or PersonalTravel.AwayRail or PersonalTravel.AwayBus
             ? BiographyText($" · health ≥ {threshold}",$" · здоровье ≥ {threshold}") : "";
         BoldLabel(text, $"{transport} · {CareerUi("hours-short", offer.Hours)}" + healthTerms, 21, Ink).Name = "trip-terms-" + offer.Travel;
+        if (offer.Passage is { } passage)
+        {
+            var deadline = MatchDate(passage.Deadline);
+            int today = _simulator.PersonalFreeHours(_world.CurrentDate);
+            var line = OverviewLabel(text, PassageName(passage) + BiographyText(
+                $" · apply by {deadline} · {passage.BookingHours} h today ({today} free) · included in fare",
+                $" · оформить до {deadline} вкл. · сегодня {passage.BookingHours} ч из {today} свободных · входит в цену"),
+                17, Ink);
+            line.Name = "passage-" + offer.Travel;
+            line.SetMeta("cost", (double)offer.Cost);
+            line.SetMeta("hours", passage.BookingHours);
+        }
 
         var leftFunds = funds - offer.Cost;
         OverviewLabel(text, leftFunds < 0
@@ -2626,7 +2661,8 @@ public partial class MainScene
             var booking = CareerUi("record-ticket", prepaid ? BiographyText("Season ticket","Абонемент") :
                 CareerUi($"travel-{trip.Travel}"), FixtureLabel(match));
             if (trip.Result is null) booking += " · " + CareerUi("record-match-to-come", OverviewDate(match.Date));
-            lines.Add((trip.BookedOn, booking, 0, amount, false));
+            if (trip.Passage is { } entry) booking += " · " + PassageName(entry);
+            lines.Add((trip.BookedOn, booking, trip.Passage?.BookingHours ?? 0, amount, false));
             if (trip.Result is not { } result) continue;
 
             var outcome = TripResultText(result);
@@ -2755,6 +2791,10 @@ public partial class MainScene
         }
         foreach (var commitment in career.Commitments.Where(item => item.On == day))
             yield return (commitment.Hours, OwnRecordText(commitment, career.CharacterId));
+        foreach (var trip in career.Trips)
+            if (trip.BookedOn == day && trip.Passage is { } permit)
+                yield return (permit.BookingHours, PassageName(permit) + " · " +
+                    FixtureLabel(_world.Fixtures.Single(f => f.Id == trip.FixtureId)));
         foreach (var trip in career.Trips.Where(item => item.Result is null or PersonalTripResult.Attended or PersonalTripResult.AttendedWithGroup))
             if (_world.Fixtures.SingleOrDefault(item => item.Id == trip.FixtureId) is { } fixture && fixture.Date == day)
                 yield return (trip.Hours, CareerUi("entry-match", FixtureLabel(fixture)));
@@ -2775,6 +2815,9 @@ public partial class MainScene
             strip.AddChild(cell);
         }
         var note = OverviewLabel(strip, CareerUi("hours-summary", booked, free), 18, MutedInk);
+        note.Name = "career-day-hours";
+        note.SetMeta("booked", booked);
+        note.SetMeta("free", free);
         note.SizeFlagsHorizontal = SizeFlags.ExpandFill;
         note.SizeFlagsVertical = SizeFlags.ShrinkCenter;
     }
@@ -2914,6 +2957,8 @@ public partial class MainScene
             "No household bill this week." => "На этой неделе нет расходов на хозяйство.",
             CampaignSimulator.SoldOut => "Гостевая квота исчерпана.",
             CoastAgreement.Notice or CoastAgreement.Closed or CoastAgreement.TooLate => PassageText(reason),
+            CoastTicket.Late => BiographyText(reason,"Обычный международный рейс нужно оформить за два дня до матча."),
+            CoastTicket.Busy => BiographyText(reason,"Сегодня не хватает времени на оформление поездки."),
             "The day is already committed." => "Этот день уже занят.",
             "You have already booked this match." => "Билет на этот матч уже куплен.",
             "You need to rest before taking this trip." => "Перед поездкой нужно отдохнуть.",

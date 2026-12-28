@@ -18,7 +18,7 @@ public sealed partial class JsonCampaignStore
         for (int i = 0; i < world.History.Count; i++)
         {
             var e = world.History[i];
-            if (e.Type is StepFreeRequest.Asked or WharfCrossing.Issued or ScarfTrip.Signup or ScarfTrip.Settlement or ScarfMend.Receipt or GoodsRun.Paid or GoodsRun.Delivered or GoodsRun.Sold or GoodsThanks.Evidence or
+            if (e.Type is StepFreeRequest.Asked or CoastTicket.Receipt or WharfCrossing.Issued or ScarfTrip.Signup or ScarfTrip.Settlement or ScarfMend.Receipt or GoodsRun.Paid or GoodsRun.Delivered or GoodsRun.Sold or GoodsThanks.Evidence or
                 IntervalMeeting.Invitation or IntervalMeeting.Settlement or "PassportKeepsakeFiled" or
                 WelcomeShift.Signup or WelcomeShift.Settlement or SectionSwap.Taken or
                 SectionSwap.GivenBack or BoycottReply.EvidenceType || receipts.Contains(e.Id))

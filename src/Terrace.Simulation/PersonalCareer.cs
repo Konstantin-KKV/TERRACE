@@ -6,6 +6,7 @@ public sealed record PersonalTripOffer(FixtureId FixtureId, PersonalTravel Trave
 {
     public int? Kilometres { get; init; }
     public decimal LocalFare { get; init; }
+    public CoastTicket? Passage { get; init; }
     public AwayShift? Shift { get; init; }
 }
 public sealed record WorkScheduleOffer(PersonalPayWeek NextPay, int WeekdayHours, DateOnly? ConflictDay, int Shortfall);
@@ -365,6 +366,7 @@ public sealed partial class CampaignSimulator
 
     private int PersonalNonTripHours(PersonalCareer career, DateOnly day) =>
         career.CourtHours(day) + (career.Port?.Hours(day) ?? 0)
+        + career.Trips.Where(t => t.BookedOn == day).Sum(t => t.Passage?.BookingHours ?? 0)
         + (career.SocietyDay(day) is { Result: null or { Entry:SectionEntry.Present } } pass ? pass.Hours : 0)
         + (_world.ClubTrust?.Subscription?.PaidOn == day ? 1 : 0)
         + (career.National?.Day==day ? NationalFollowing.Hours : 0)
@@ -573,7 +575,8 @@ public sealed partial class CampaignSimulator
             crossing=new(_world.OldEnd!.Notice,shuttle ? PersonalPayment(character.Id,-WharfCrossing.Fare,WharfCrossing.Service) : null);
         career.Trips.Add(new PersonalTrip(key, id, travel, _world.CurrentDate, offer.Cost, offer.Hours,
             _world.PersonalTravelSide(career,fixture,other?.Other ?? _world.PrimaryClub(character.Id))!.Value, payment, history.Id)
-            { Shift = offer.Shift, OtherSide = other?.Record, ClubCard = issue, Crossing=crossing });
+            { Shift = offer.Shift, OtherSide = other?.Record, ClubCard = issue, Crossing=crossing, Passage=offer.Passage });
+        if (offer.Passage is { } passage) _world.History.Add(passage.Evidence(character.Id,career.Trips[^1]));
         if (crossing!=null) _world.History.Add(crossing.Evidence(character.Id,career.Trips[^1]));
         IssueGuestTicket(sector, payment, character.Id.Value, null, 1);
     }
@@ -587,8 +590,8 @@ public sealed partial class CampaignSimulator
         {
             PersonalTravel.HomeTicket => ("Home ticket", HomeBook.Single, 3, MatchdayVenue.Home),
             PersonalTravel.AwayBus => ("Away bus ticket", 18m, 4, MatchdayVenue.Away),
-            PersonalTravel.AwayRail => ("Away rail ticket", 46m, 7, MatchdayVenue.Away),
-            PersonalTravel.AwayExpress => ("Away express ticket", 75m, 4, MatchdayVenue.Away),
+            PersonalTravel.AwayRail => ("Away rail ticket", CoastTicket.RailFare, 7, MatchdayVenue.Away),
+            PersonalTravel.AwayExpress => ("Away express ticket", CoastTicket.ExpressFare, 4, MatchdayVenue.Away),
             _ => throw new ArgumentOutOfRangeException(nameof(travel))
         };
         var character = GetCharacter(career.CharacterId);
@@ -609,11 +612,14 @@ public sealed partial class CampaignSimulator
         if(home && amount>0) amount-=_world.HomeReduction(fixture.Id,_world.CurrentDate,career.CurrentCard(_world,fixture)!=null);
         var billTo=home && (career.CurrentCard(_world,fixture)!=null || _world.HomeReduction(fixture.Id,_world.CurrentDate)>0)
             ? fixture.HomeClubId : character.ClubAffinity;
-        var cost = _world.EconomyAt(billTo, _world.CurrentDate).Quote(amount, side == MatchdayVenue.Away);
+        var passage=CoastTicket.Quote(_world,fixture,travel,_world.CurrentDate);
+        var cost = passage?.Total(_world,fixture,travel,_world.CurrentDate)
+            ?? _world.EconomyAt(billTo, _world.CurrentDate).Quote(amount, side == MatchdayVenue.Away);
         if (career.Trips.FirstOrDefault(t => t.FixtureId == fixture.Id && t.Travel == travel) is { } paid)
         {
             cost = paid.Cost;
             hours = paid.Hours;
+            passage = paid.Passage;
         }
         string? reason = null;
         AwayShift? shift = null;
@@ -627,6 +633,8 @@ public sealed partial class CampaignSimulator
         else if (career.Trips.Any(item => item.FixtureId == fixture.Id))
             reason = "You have already booked this match.";
         else if (_world.CoastTravelBlock(character.ClubAffinity,fixture,_world.CurrentDate) is { } border) reason = border;
+        else if (passage!=null && _world.CurrentDate>passage.Deadline) reason=passage.Permit ? CoastAgreement.TooLate : CoastTicket.Late;
+        else if (passage!=null && PersonalFreeHours(_world.CurrentDate)<passage.BookingHours) reason=CoastTicket.Busy;
         else if (career.Continuity?.SitsOut(fixture.Id)==true) reason=ClubContinuity.Absent;
         else if (!PersonalAccess(career, fixture)) reason = "Stadium admission, club licensing or the group's boycott prevents entry.";
         else if (side == MatchdayVenue.Away && GuestWindow(fixture)?.Availability(_world.CurrentDate).Remaining == 0)
@@ -640,7 +648,7 @@ public sealed partial class CampaignSimulator
         else if (career.Health < MinimumTripHealth(travel)) reason = "You need to rest before taking this trip.";
         else if (_world.PersonalBalance(character.Id) < cost+(shuttle ? WharfCrossing.Fare : 0))
             reason = $"Your personal funds do not cover the {cost+(shuttle ? WharfCrossing.Fare : 0):0.00} unit ticket.";
-        return new PersonalTripOffer(fixture.Id, travel, label, cost, hours, reason) { Kilometres = journey?.Kilometres, Shift = shift, LocalFare=shuttle ? WharfCrossing.Fare : 0 };
+        return new PersonalTripOffer(fixture.Id, travel, label, cost, hours, reason) { Kilometres = journey?.Kilometres, Shift = shift, Passage=passage, LocalFare=shuttle ? WharfCrossing.Fare : 0 };
     }
 
     private bool PersonalAccess(PersonalCareer career, Fixture fixture)

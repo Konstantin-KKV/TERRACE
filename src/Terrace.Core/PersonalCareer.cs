@@ -205,6 +205,8 @@ public sealed record PersonalTrip(PersonalTripId Id, FixtureId FixtureId, Person
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public WharfCrossing? Crossing { get; init; }
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public CoastTicket? Passage { get; init; }
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public StepFreeRequest? StepFree { get; init; }
     public PersonalTripResult? Result { get; init; }
     public EventId? OutcomeId { get; init; }
