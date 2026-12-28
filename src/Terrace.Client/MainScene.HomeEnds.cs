@@ -22,7 +22,9 @@ public partial class MainScene
                 {
                     _heritageSource=(owner,choice.Report,choice.Sector);
                     RefreshInstitutions();
-                    FocusIntakeTarget(_institutions.FindChild("end-line",true,false) as Control);
+                    var button=_institutions.FindChild("end-choose-"+old.Surface.Id,true,false) as Button ??
+                        _institutions.FindChild("end-goal-"+_endGoal,true,false) as Button;
+                    if(button!=null) FocusIntakeTarget(button);
                 }).Name="end-choose-"+other.Surface.Id;
             }
         }
@@ -34,12 +36,26 @@ public partial class MainScene
         if (old.Tradition() is {} kept)
         {
             var title=_simulator.GetStandDesign(kept.Design).Name+" · r"+kept.Revision;
+            var carriers=old.ReturningFor(kept);
             var carried=lines.SingleOrDefault(x=>x.Predecessor==old.Address)?.CarriedFrom(old);
             OverviewLabel(sheet,title+"   /   "+(carried!=null ?
                 T("Carried to Wharf Park","Повторили в Wharf Park")+" · "+OverviewDate(carried.Day) :
                 T("Returning crew","Повторный показ с прежними участниками")),17,Ink).Name="end-tradition";
+            var witnesses=carried==null ? carriers : carriers.Intersect(carried.Holders).ToArray();
+            var register=OverviewLabel(sheet,T("Repeat holders · ","Повторно держали · ")+Names(witnesses),17,Ink);
+            register.Name="end-witnesses";
+            register.SetMeta("holders",witnesses.Select(c=>c.Value.ToString("N")).ToArray());
             if (_simulator.CarryEnd(owner,old.Surface.Id) is {} next)
             {
+                var forecast=_simulator.ProjectedMatchdayMembers(owner,next.Destination.Id)
+                    .Take(next.Quote.OrganizerParticipants).Intersect(carriers).ToArray();
+                var warning=forecast.Length==0;
+                var forecastLabel=OverviewLabel(sheet,warning ?
+                    T("None of the returning holders is expected. A new print can start its own tradition.",
+                      "Прежних держателей в прогнозе нет. Повторный заказ может положить начало новой традиции.") :
+                    T("Expected at Wharf Park · ","В Wharf Park ожидаем · ")+Names(forecast),17,warning ? Burgundy : Ink);
+                forecastLabel.Name="end-expected";
+                forecastLabel.SetMeta("holders",forecast.Select(c=>c.Value.ToString("N")).ToArray());
                 var price=Money(next.Quote.OrganizerCost);
                 var day=OverviewDate(next.Destination.Date);
                 RoomLink(sheet,T($"Review a new print · {day} · {price}",$"Проверить повторный заказ · {day} · {price}"),

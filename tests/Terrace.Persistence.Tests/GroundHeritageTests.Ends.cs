@@ -54,6 +54,32 @@ public sealed partial class GroundHeritageTests
     }
 
     [Fact]
+    public void HomeEnds_transfer_needs_a_repeat_holder_of_this_cut_not_a_bystander_at_the_first_show()
+    {
+        var (_,game,group,first,_)=Origin();
+        var original=game.HomeEnds(group).Single(s=>s.Surface.Id==StandSurface.LowerId);
+        var opening=Assert.Single(original.Shows);
+        var roster=opening.Holders;
+        Assert.Equal(2,roster.Count);
+        CharacterId veteran=roster[0], guest=roster[1];
+        var repeat=opening with {Match=new FixtureId(Guid.NewGuid()),Day=first.Date.AddDays(28),Holders=[veteran]};
+        var old=original with {Shows=[opening,repeat]};
+        var visit=repeat with {Match=new FixtureId(Guid.NewGuid()),Day=first.Date.AddDays(56),Holders=[guest]};
+        var successor=original with {Predecessor=old.Address,
+            Address=old.Address with {Venue=GroundTransfer.Wharf.Id},Shows=[visit]};
+        Assert.NotNull(old.Tradition());
+        Assert.Null(successor.CarriedFrom(old));
+        Assert.Null(successor.CarriedFrom(old with {Shows=[opening,repeat,repeat with {Holders=[guest],Auxiliary=true}]}));
+        Assert.Null(successor.CarriedFrom(old with {Shows=[opening,repeat,repeat with {Holders=[guest],Revision=2}]}));
+        var transferred=successor with {Shows=[visit with {Holders=[veteran]}]};
+        Assert.Equal(visit.Match,transferred.CarriedFrom(old)!.Match);
+        // Joining after the first visit and returning twice is also valid.
+        var late=repeat with {Match=new FixtureId(Guid.NewGuid()),Day=first.Date.AddDays(42),Holders=[guest]};
+        var newcomers=old with {Shows=[opening with {Holders=[veteran]},repeat with {Holders=roster},late]};
+        Assert.Equal(visit.Match,successor.CarriedFrom(newcomers)!.Match);
+    }
+
+    [Fact]
     public void HomeEnds_carry_requires_an_actual_repeat_and_keeps_the_older_edition()
     {
         var (world,sim,owner,first,id)=Origin();

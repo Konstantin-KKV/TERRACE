@@ -16,7 +16,8 @@ func capacity(before:Dictionary)->bool:
     if not await capture_folio("01-sections.png",node("end-ground")):return false
     if choose_end:
         if not await click("end-choose-home-centre",true):return false
-        if not check(node("end-choose-home-lower")!=null and (node("end-line") as Label).text.contains(
+        if not check(node("end-choose-home-lower")!=null and root.gui_get_focus_owner()==node("end-choose-home-lower") and
+            (node("end-line") as Label).text.contains(
             choose("Centre","Центр")),"Petition didn't move"):return false
         if not await click("end-goal-PreserveGate",true) or not await click("end-guarantee",true):return false
         if not await click("end-review",true):return false
@@ -36,6 +37,16 @@ func capacity(before:Dictionary)->bool:
     pick.item_selected.emit(1)
     for i in 4:await process_frame
     if not check(node("end-empty")!=null and node("end-crew")==null and node("end-imprint")==null,"New end inherited old attendance"):return false
+    var witnesses:=node("end-witnesses")
+    var expected:=node("end-expected")
+    var first:Array=before.Choreographies[0].Outcome.OrganizerParticipantIds
+    var again:Array=before.Choreographies[1].Outcome.OrganizerParticipantIds
+    var veterans:=PackedStringArray()
+    for person in first:
+        if person in again:veterans.append(person.replace("-",""))
+    if not check(witnesses!=null and expected!=null and veterans.size()>0 and
+        witnesses.get_meta("holders")==veterans and expected.get_meta("holders")==veterans,
+        "Expected the actual veteran crew of the first edition"):return false
     if not await capture_folio("02-new.png",node("end-line")):return false
     if not await click("end-carry",true):return false
     if not check(before==await read_pointer_save(),"Preview charged or changed a design"):return false
@@ -65,7 +76,12 @@ func capacity(before:Dictionary)->bool:
     for i in 4:await process_frame
     if not check(node("end-crew")!=null and node("end-imprint")!=null and (node("end-days") as OptionButton).item_count==1,
         "The new end should have one appearance"):return false
-    if not await capture_folio("03-return.png",node("end-ground")):return false
+    var actual:=PackedStringArray()
+    for person in shown.Choreographies.back().Outcome.OrganizerParticipantIds:
+        if person.replace("-","") in veterans:actual.append(person.replace("-",""))
+    if not check(node("end-witnesses").get_meta("holders")==actual and node("end-expected")==null,
+        "Named carriers do not match the return receipt"):return false
+    if not await capture_folio("03-return.png",node("end-line")):return false
     if not await click("end-day",true) or not await capture("04-match.png"):return false
     print("END RETURN ",shown.CurrentDate," revision ",order.Design.Revision," paid ",order.Cost)
     return check(shown==await read_pointer_save(),"Reading the first visit changed state")

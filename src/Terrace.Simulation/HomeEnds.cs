@@ -40,11 +40,20 @@ public sealed record EndLine(EndAddress Address,StandSurface Surface,DateOnly? O
         .Where(g=>g.Select(x=>x.Use.Match).Distinct().Skip(1).Any())
         .Select(g=>g.First().Use).OrderBy(x=>x.Day).ThenBy(x=>x.Match.Value).FirstOrDefault();
 
+    // Someone first involved on a later date may earn the same role as a
+    // founder. Appearing once alongside a returning member is insufficient.
+    public CharacterId[] ReturningFor(EndUse edition) =>
+        Shows.Where(s=>!s.Auxiliary && s.Design==edition.Design && s.Revision==edition.Revision)
+            .SelectMany(s=>s.Holders.Select(id=>(Person:id,s.Match)))
+            .GroupBy(x=>x.Person).Where(g=>g.Select(x=>x.Match).Distinct().Skip(1).Any())
+            .Select(g=>g.Key).OrderBy(id=>id.Value).ToArray();
+
     public EndUse? CarriedFrom(EndLine earlier)
     {
         if (Predecessor!=earlier.Address || earlier.Tradition() is not {} original) return null;
+        var returning=earlier.ReturningFor(original);
         return Shows.FirstOrDefault(x=>!x.Auxiliary && x.Design==original.Design &&
-            x.Revision==original.Revision && x.Holders.Intersect(original.Holders).Any());
+            x.Revision==original.Revision && x.Holders.Intersect(returning).Any());
     }
 }
 
