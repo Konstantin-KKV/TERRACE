@@ -1268,3 +1268,7 @@ After the farewell, open the placement discussion in world rules. Request the ga
 ### The last step-free place
 
 Reserve the opening gallery trial, book a paid home group plan and take its step-free exchange. Return to the transferred pass and apply to wait. Try releasing the group place, keeping it or choosing the gallery before release. Check the original pass and exactly one entry on matchday.
+
+### V374 · Organise one evening
+
+Open Workshop → Events and collection and reserve a local story evening for July 5. Try artwork and photography. Check both receipts and look at the same names after July 5. Reduce the active roster below two before the event on a second run. Expenses stay, delivered work does not. Look for an unwilling volunteer after a missed shift.

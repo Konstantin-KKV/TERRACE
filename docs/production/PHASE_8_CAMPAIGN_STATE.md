@@ -1309,3 +1309,7 @@ The registers have 169 implemented (104 scoped passes and 65 to recheck), 558 pa
 ## Through cb0e3e4c
 
 600 implemented (580 scoped passes and 20 to recheck), 189 partial and one blocked. Next inspect project teams, role-specific capacity, delivery and the delegation controls. Keep the 790-row campaign open.
+
+## Through 7f82d74c
+
+606 implemented (586 scoped passes and 20 to recheck), 183 partial and one blocked. Next connect individual shift credits with the existing recognition and mentoring records, then test how access to work and trust affect recruitment and retention.

@@ -360,3 +360,4 @@ One fictional pilot has a fully signed cultural and civic print comparison. Othe
 - V371 · Local trips keep original prepaid rights. No extension of these pilot fares to unrelated stadiums.
 - V372 · The trial applies only to the actual opening home fixture. Later dates have normal inventory. Do not assign retrospective seats or rewrite earlier plates.
 - V373 · The inaugural list is private and limited to the transferred pass holder. Preserve the earlier guest inventory, receipts, film benefit and original group reservation.
+- V374 · The four-hour cap is specific to community projects. Other duties still have their own rules. The paired starts have the same roster. Test other organizations and changing relationships separately.
