@@ -4,9 +4,12 @@ namespace Terrace.Persistence;
 
 public sealed partial class JsonCampaignStore
 {
-    private static void ValidateCommunityHosts(WorldState world)
+    private static void ValidateCommunityHosts(WorldState world, int version)
     {
         var index = IndexFor(world);
+        var bridged = world.History.Where(CommunityHosting.WithHomeVisit).Select(e => e.Id).ToHashSet();
+        if (version < SharedHostVersion && bridged.Count != 0 || version == SharedHostVersion && bridged.Count == 0)
+            throw new InvalidDataException("A linked home visit requires its scheduling record and format.");
         var bookings = new Dictionary<EventId, CommunityEvent>();
         var lessons = new HashSet<(CharacterId, CommunityEventKind)>();
         foreach (var item in world.CommunityEvents)
@@ -35,13 +38,24 @@ public sealed partial class JsonCampaignStore
                 throw new InvalidDataException("The joint booking needs two hosts and their shared paid away trip.");
             var prior = world.CommunityEvents.Where(e => e.OrganizationId == group && e.EventDate <= booking.Date)
                 .OrderByDescending(e => e.EventDate).Take(3).ToArray();
+            var home = CommunityHosting.WithHomeVisit(booking);
+            if (home && (!bridged.Remove(booking.Id) ||
+                CommunityHosting.MissingYear(prior, booking.Date.Year) is not { } year ||
+                world.MatchdayPlans.Find(p => p.Outcome?.HistoryId.Value == ids[10]) is not { Venue: MatchdayVenue.Home, Outcome: {} first } early ||
+                world.MatchdayPlans.Find(p => p.Outcome?.HistoryId.Value == ids[11]) is not { Venue: MatchdayVenue.Home, Outcome: {} second } later ||
+                first.ResolvedOn.Year != year || second.ResolvedOn.Year != year || first.ResolvedOn >= second.ResolvedOn ||
+                !first.Attendees.Contains(learner) || !first.Attendees.Contains(regular) ||
+                !second.Attendees.Contains(learner) || !second.Attendees.Contains(regular) ||
+                !PaidVisit(index,early,group,ids[10]) || !PaidVisit(index,later,group,ids[11])))
+                throw new InvalidDataException("Joint hosts must have attended together in the season without a gathering.");
             if (prior.Length != 3 || prior[0].EventDate >= trip.ResolvedOn
-                || prior.Where((e, i) => e.Kind != CommunityEventKind.Culture || e.EventDate.Year != booking.Date.Year - 1 - i
+                || prior.Where((e, i) => e.Kind != CommunityEventKind.Culture || !home && e.EventDate.Year != booking.Date.Year - 1 - i
                     || e.Outcome is not { Result: CommunityEventResult.Completed } done || done.HistoryId.Value != ids[7 + i]
                     || !done.Participants.Contains(regular) || done.Participants.Contains(learner) != (i == 0)).Any())
                 throw new InvalidDataException("Community hosts do not match the previous three gatherings.");
         }
 
+        if (bridged.Count != 0) throw new InvalidDataException("Unlinked shared host record.");
         foreach (var h in world.History.Where(h => h.Type == CommunityHosting.Learned))
         {
             if (h.RelatedEntityIds.ToArray() is not [var owner, var meeting, var reference, var result, var student, var teacher]

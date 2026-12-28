@@ -135,7 +135,7 @@ public sealed partial class CampaignSimulator
             && item.FixtureIds.Contains(fixture.Id));
         var seasonFixtures = season?.FixtureIds.ToHashSet();
 
-        foreach (var plan in plans)
+        foreach (var plan in WelcomeOrder(plans,meetings,retiring,career,today))
         {
             var organization = GetOrganization(plan.OrganizationId);
             var attended = plan.Outcome!.Attendees.ToHashSet();
@@ -208,6 +208,38 @@ public sealed partial class CampaignSimulator
             metHere.Add(guest);
             if (!shared && !retiring.Contains(organization.Id)) openTables.Add(meeting);
         }
+    }
+
+    // A group that kept bringing the same sponsor to a neighbouring stand's
+    // first introductions for three years can take the first turn this time.
+    // This only orders the queue. An unfinished welcome, a protected career,
+    // a missing host or an ineligible guest still prevents a new meeting.
+    private IEnumerable<MatchdayPlan> WelcomeOrder(List<MatchdayPlan> plans,
+        List<NpcIntroductionMeeting> meetings, HashSet<OrganizationId> retiring,
+        CharacterId? career, DateOnly today)
+    {
+        if (plans.Count < 2 || meetings.Count < 3) return plans;
+        var starts = meetings.GroupBy(m => (m.OrganizationId, m.GuestId))
+            .Select(g => g.MinBy(m => m.On)!)
+            .Where(m => m.On.Year >= today.Year - 3 && m.On < today).ToArray();
+        if (starts.Length < 3) return plans;
+
+        bool Waited(MatchdayPlan plan)
+        {
+            var id = plan.OrganizationId;
+            if (starts.Any(m => m.OrganizationId == id)) return false;
+            var host = EligibleRecommenders(GetOrganization(id))
+                .FirstOrDefault(h => h != career && plan.Outcome!.Attendees.Contains(h));
+            if (host == default) return false;
+            for (var year = today.Year - 3; year < today.Year; year++)
+                if (!starts.Any(m => m.On.Year == year && m.HostId != host &&
+                    MatchdayPlanFor(id,m.FixtureId) is { Venue: MatchdayVenue.Home, Cost: > 0, Outcome: {} paid }
+                    && paid.Attendees.Contains(host))) return false;
+            return true;
+        }
+
+        // Stable ties retain the original plan order, including succession.
+        return plans.OrderByDescending(p => retiring.Contains(p.OrganizationId) ? 2 : Waited(p) ? 1 : 0);
     }
 
     // A second host needs something different to show the guest: work

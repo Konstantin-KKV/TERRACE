@@ -66,7 +66,7 @@ class TestPhase8Gate(unittest.TestCase):
         names.update({"oralboth", "oraltie", "oralone", "trialmiss", "trialused", "trialclaim",
                       "trialback", "rollrefuse", "rollsign", "offerbranch", "offernorth", "offerrail",
                       "offerother", "offerwait", "offerstand", "hostfirst", "hostreturn", "hostother", "hostwait", "hoststand",
-                      "recentrail", "recentnorth"})
+                      "recentrail", "recentnorth", "hostshift", "hostgenerations"})
         self.assertEqual(set(PROOFS), names)
         for case in sorted(names):
             lines, stages = PROOFS[case]

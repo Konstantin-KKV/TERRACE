@@ -24,6 +24,83 @@ public sealed partial class PersonalCareerPersistenceTests
     }
 
     [Fact]
+    public void OpenStand_a_returning_host_gets_the_floor_after_three_shared_years_without_a_new_guest()
+    {
+        var (world,north,railway,_) = OpenStandStart(99);
+        var before = new DateOnly(2054,8,7);
+        CampaignSimulator.ForLivePilot(world).AdvanceTo(before.AddDays(-1));
+        var copy = ReopenMotion(world);
+        static NpcIntroductionMeeting[] Starts(WorldState w, OrganizationId org) => w.History
+            .Select(h=>CampaignSimulator.TryReadNpcIntroduction(h,out var m) ? m : null)
+            .OfType<NpcIntroductionMeeting>().Where(m=>m.OrganizationId==org)
+            .OrderBy(m=>m.On).DistinctBy(m=>m.GuestId).ToArray();
+        var occasions=Starts(copy,north).Where(m=>m.On.Year>=2051).ToArray();
+        Assert.Equal(new[]{2051,2052,2053},occasions.Select(m=>m.On.Year));
+        Assert.DoesNotContain(Starts(copy,railway),m=>m.On.Year>=2051);
+        var host=copy.Organizations[railway].LeaderId!.Value;
+        foreach (var date in occasions)
+        {
+            var paid = Assert.Single(copy.MatchdayPlans,p=>p.OrganizationId==railway && p.FixtureId==date.FixtureId);
+            Assert.True(paid.Cost>0);
+            Assert.Contains(host,paid.Outcome!.Attendees);
+        }
+
+        foreach (var run in new[]{world,copy})
+        {
+            CampaignSimulator.ForLivePilot(run).AdvanceTo(before);
+            var guest=Assert.Single(Starts(run,railway),m=>m.On==before);
+            Assert.Equal(host,guest.HostId);
+            Assert.DoesNotContain(run.MembershipCandidacies,b=>b.CharacterId==guest.GuestId);
+            Assert.DoesNotContain(guest.HistoryId, CampaignSimulator.ForLivePilot(run).VisibleHistory(north).Select(h=>h.Id));
+        }
+        Assert.Equal(Starts(world,railway),Starts(ReopenMotion(copy),railway));
+    }
+
+    [Fact]
+    public void OpenStand_two_shared_home_dates_link_a_paused_series_but_never_replace_the_later_trip()
+    {
+        var (world,north,railway,_) = OpenStandStart(73);
+        var day = new DateOnly(2035,9,18);
+        CampaignSimulator.ForLivePilot(world).AdvanceTo(day.AddDays(-1));
+        Assert.DoesNotContain(world.History,CommunityHosting.WithHomeVisit);
+        var resumed=ReopenMotion(world);
+        CampaignSimulator.ForLivePilot(resumed).AdvanceTo(day);
+        var filed=ReopenMotion(resumed);
+        var booking=Assert.Single(filed.History,CommunityHosting.WithHomeVisit);
+        var ids=booking.RelatedEntityIds.ToArray();
+        var item=Assert.Single(filed.CommunityEvents,e=>e.SchedulingHistoryId==booking.Id);
+        Assert.Equal(CommunityEventKind.Charity,item.Kind);
+        Assert.Equal(60m,item.Cost);
+        Assert.Null(item.Outcome);
+        Assert.True(CommunityHosting.TryPair(booking,out var learner,out var teacher));
+        Assert.NotEqual(filed.Organizations[north].LeaderId,teacher);
+        Assert.DoesNotContain(booking.Id,CampaignSimulator.ForLivePilot(filed).VisibleHistory(railway).Select(h=>h.Id));
+        for (int i=0;i<2;i++)
+        {
+            var stand=Assert.Single(filed.MatchdayPlans,p=>p.Outcome?.HistoryId.Value==ids[10+i]);
+            Assert.Equal(new DateOnly(2033,7+i,i==0?24:21),stand.Outcome!.ResolvedOn);
+            Assert.Contains(learner,stand.Outcome.Attendees);
+            Assert.Contains(teacher,stand.Outcome.Attendees);
+        }
+
+        System.Text.Json.Nodes.JsonNode Links(System.Text.Json.Nodes.JsonNode j) =>
+            j["History"]!.AsArray().Single(h=>h!["Id"]!.GetValue<Guid>()==booking.Id.Value)!["RelatedEntityIds"]!;
+        Assert.Throws<InvalidDataException>(()=>ReopenMotion(filed,j=>j["FormatVersion"]=302,303));
+        Assert.Throws<InvalidDataException>(()=>ReopenMotion(filed,j=>Links(j)[10]=ids[11],303));
+        Assert.Throws<InvalidDataException>(()=>ReopenMotion(filed,j=>{Links(j)[10]=ids[11];Links(j)[11]=ids[10];},303));
+        Assert.Throws<InvalidDataException>(()=>ReopenMotion(filed,j=>{Links(j)[10]=ids[6];Links(j)[6]=ids[10];},303));
+        Assert.Throws<InvalidDataException>(()=>ReopenMotion(filed,j=>Links(j)[11]=Guid.Empty,303));
+        Assert.Throws<InvalidDataException>(()=>ReopenMotion(filed,j=>Links(j).AsArray().RemoveAt(11),303));
+        CampaignSimulator.ForLivePilot(filed).AdvanceTo(item.EventDate);
+        var after=ReopenMotion(filed);
+        Assert.Equal(CommunityEventResult.Completed,after.CommunityEvents.Single(e=>e.Id==item.Id).Outcome!.Result);
+        Assert.Single(after.History,h=>h.Type==CommunityHosting.Learned && h.RelatedEntityIds.Contains(booking.Id.Value));
+        Assert.Contains(CharacterSkill.CommunityWork,after.Characters[learner].Skills);
+        after.SelectOrganization(north);
+        MotionSlot(after,"shared-shift");
+    }
+
+    [Fact]
     public void OpenStand_a_direct_return_beats_general_attendance_without_revealing_the_other_host()
     {
         var (world, north, railway, branch) = OpenStandStart(99);
@@ -86,6 +163,13 @@ public sealed partial class PersonalCareerPersistenceTests
     [InlineData(99)]
     [InlineData(17)]
     [InlineData(2026)]
+    [InlineData(43)]
+    [InlineData(73)]
+    [InlineData(137)]
+    [InlineData(313)]
+    [InlineData(509)]
+    [InlineData(827)]
+    [InlineData(1403)]
     public void OpenStand_a_new_arrival_can_meet_two_groups_without_an_edited_relationship(int seed)
     {
         var (world, north, railway, branch) = OpenStandStart(seed);

@@ -331,7 +331,8 @@ public sealed partial class JsonCampaignStore
     internal const int ReadingSeasonVersion = 300;
     internal const int GuestEditionVersion = 301;
     internal const int NorhavenRegisterVersion = 302;
-    public const int CurrentFormatVersion = NorhavenRegisterVersion;
+    internal const int SharedHostVersion = 303;
+    public const int CurrentFormatVersion = SharedHostVersion;
 
     private static bool UsesTypefaces(WorldState world) => world.StandDesigns.Any(d =>
         d.Revisions.Any(r => r.Layers.Any(l => l.Typeface != StandTypeface.Campaign)));
@@ -348,6 +349,7 @@ public sealed partial class JsonCampaignStore
     // old saves use the lowest compatible schema until new evidence is recorded.
     private static int RequiredFormat(WorldState world)
     {
+        if (world.History.Exists(CommunityHosting.WithHomeVisit)) return SharedHostVersion;
         if (world.NorthernFile!=null) return NorhavenRegisterVersion;
         if (world.Career?.GuestCard!=null || world.Career?.GuestTickets!=null) return GuestEditionVersion;
         if (world.ArchiveVisits.Exists(v=>v.Answer?.Concession!=null)) return ReadingSeasonVersion;
@@ -1264,7 +1266,7 @@ public sealed partial class JsonCampaignStore
         ValidateClubInvitations(world, snapshot.FormatVersion);
         ValidateNpcAwayShortages(world);
         ValidateTravelMandates(world);
-        ValidateCommunityHosts(world);
+        ValidateCommunityHosts(world,snapshot.FormatVersion);
         ValidateEventTeams(world,snapshot.FormatVersion);
         ValidateProgrammeReturns(world);
         var hasPyramid = world.Seasons.Any(s => s.CompetitionId.Value.ToString("D").StartsWith("77000000-0000-0008-",StringComparison.Ordinal));

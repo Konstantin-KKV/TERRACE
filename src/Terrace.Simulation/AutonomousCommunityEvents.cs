@@ -71,7 +71,7 @@ public sealed partial class CampaignSimulator
                 if (choice.Pair is { } pair)
                 {
                     context = [season.Id.Value, pair.Newcomer.Value, pair.Regular.Value, pair.Visit.Value,
-                        .. pair.Gatherings.Select(id => id.Value)];
+                        .. pair.Gatherings.Select(id => id.Value), .. pair.Home.Select(id => id.Value)];
                     proposal = $"{Name(pair.Newcomer)} joined {Name(pair.Regular)} at the last gathering. "
                         + "After travelling to an away match together they offered to run something different.";
                 }
@@ -88,7 +88,7 @@ public sealed partial class CampaignSimulator
     private sealed record LocalInitiative(EventId Departure, CharacterId Host);
     private sealed record MandateHost(CharacterId Host, EventId Proof);
     private sealed record IncomingHost(CharacterId Host, EventId[] Stories);
-    private sealed record JointHosts(CharacterId Newcomer, CharacterId Regular, EventId Visit, EventId[] Gatherings);
+    private sealed record JointHosts(CharacterId Newcomer, CharacterId Regular, EventId Visit, EventId[] Gatherings, EventId[] Home);
 
     private (CommunityEventScale Scale, CommunityEventPreview Preview, EventId? Handover, LocalInitiative? Initiative, IncomingHost? Renewal, MandateHost? Hosted, JointHosts? Pair)?
         ChooseNpcCommunityEvent(Organization group)
@@ -232,8 +232,9 @@ public sealed partial class CampaignSimulator
     {
         var run = _world.CommunityEvents.Where(e => e.OrganizationId == group.Id && e.Outcome != null)
             .OrderByDescending(e => e.EventDate).Take(3).ToArray();
+        var gap = CommunityHosting.MissingYear(run, _world.CurrentDate.Year);
         if (run.Length != 3 || run.Where((e, i) => e.Kind != current || e.Outcome!.Result != CommunityEventResult.Completed
-                || e.EventDate.Year != _world.CurrentDate.Year - i - 1).Any()) return null;
+                || gap == null && e.EventDate.Year != _world.CurrentDate.Year - i - 1).Any()) return null;
         var eligible = room.Where(id => id != _world.Career?.CharacterId
             && GetCharacter(id).SteppedBackOn == null && run[0].Outcome!.Participants.Contains(id)).ToArray();
         var newcomers = eligible.Where(id => id != group.LeaderId && !GetCharacter(id).Skills.Contains(skill)
@@ -248,8 +249,26 @@ public sealed partial class CampaignSimulator
             var visit = plan.Outcome!;
             var first = newcomers.FirstOrDefault(visit.Attendees.Contains);
             var regular = regulars.FirstOrDefault(visit.Attendees.Contains);
-            if (first != default && regular != default)
-                return new(first, regular, visit.HistoryId, run.Select(e => e.Outcome!.HistoryId).ToArray());
+            if (first == default || regular == default) continue;
+            EventId[] home = [];
+            if (gap != null)
+            {
+                // Both people returned together in the year without an event.
+                // A single appearance might be incidental. The chair cannot
+                // underwrite this exception on their own.
+                var dates = _world.MatchdayPlans.Where(p => p.OrganizationId == group.Id &&
+                    p.Venue == MatchdayVenue.Home && p.Cost > 0 && p.Cancellation == null &&
+                    p.Outcome?.ResolvedOn.Year == gap).Select(p => p.Outcome!)
+                    .OrderBy(o => o.ResolvedOn).ThenBy(o => o.HistoryId.Value).ToArray();
+                var shared = (from person in newcomers where visit.Attendees.Contains(person)
+                              from mentor in regulars where mentor != @group.LeaderId && visit.Attendees.Contains(mentor)
+                              let games = dates.Where(o => o.Attendees.Contains(person) && o.Attendees.Contains(mentor))
+                                  .DistinctBy(o => o.ResolvedOn).Take(2).Select(o => o.HistoryId).ToArray()
+                              where games.Length == 2 select (person, mentor, games)).FirstOrDefault();
+                if (shared.games == null) continue;
+                (first, regular, home) = shared;
+            }
+            return new(first, regular, visit.HistoryId, run.Select(e => e.Outcome!.HistoryId).ToArray(),home);
         }
         return null;
     }

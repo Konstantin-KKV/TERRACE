@@ -62,15 +62,28 @@ public sealed record PlayerTierEntry(
     PlayerTier Tier,
     DateOnly LastChangedOn);
 
-/// <summary>Private joint booking. The final six references link the hosts, shared visit and three gatherings.</summary>
+/// <summary>The joint booking links two hosts, a trip and three gatherings, plus two shared home visits when a year was skipped.</summary>
 public static class CommunityHosting
 {
     public const string Learned = "NpcCommunityHostTrained";
 
+    public static bool WithHomeVisit(HistoricalEvent note) =>
+        note.Type == "CommunityEventScheduled" && note.RelatedEntityIds.Count == 12;
+
+    // Last year must still be represented. Only one intervening year
+    // without an event can be linked by repeat attendance that season.
+    public static int? MissingYear(IReadOnlyList<CommunityEvent> recent, int year)
+    {
+        if (recent.Count != 3 || recent[0].EventDate.Year != year-1 ||
+            recent[2].EventDate.Year != year-4) return null;
+        int middle = recent[1].EventDate.Year;
+        return middle == year-2 ? year-3 : middle == year-3 ? year-2 : null;
+    }
+
     public static bool TryPair(HistoricalEvent booking, out CharacterId newcomer, out CharacterId regular)
     {
         newcomer = regular = default;
-        if (booking.Type != "CommunityEventScheduled" || booking.RelatedEntityIds.Count != 10) return false;
+        if (booking.Type != "CommunityEventScheduled" || (booking.RelatedEntityIds.Count != 10 && !WithHomeVisit(booking))) return false;
         newcomer = new CharacterId(booking.RelatedEntityIds.ElementAt(4));
         regular = new CharacterId(booking.RelatedEntityIds.ElementAt(5));
         return true;

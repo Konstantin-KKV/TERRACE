@@ -405,9 +405,13 @@ public partial class MainScene
         _historyList.AddThemeFontSizeOverride("font_size", 19);
         _historyList.AddThemeConstantOverride("v_separation", 13);
         _historyList.Name = "archive-records";
-        _historyList.ItemSelected += index => ShowArchiveEntry(ArchiveIndexAt((int)index));
+        _historyList.ItemSelected += index =>
+        {
+            if (_archiveMatches.Count != 0) ShowArchiveEntry(ArchiveIndexAt((int)index));
+        };
         _historyList.ItemActivated += index =>
         {
+            if (_archiveMatches.Count == 0) return;
             ShowArchiveEntry(ArchiveIndexAt((int)index));
             if (!_archiveFile.Visible) return;
             _archiveFile.GrabFocus();
@@ -1617,7 +1621,8 @@ public partial class MainScene
             return DutyText(duty,entry.Type);
         if (_russian && entry.Type=="CommunityEventScheduled" &&
             _world.CommunityEvents.FirstOrDefault(e=>e.SchedulingHistoryId==entry.Id) is {Kind:CommunityEventKind.Charity} drive &&
-            drive.Name==CommunityEventCatalog.Find(drive.Kind).Name)
+            drive.Name==CommunityEventCatalog.Find(drive.Kind).Name &&
+            !(_world.History.Find(h=>h.Id==entry.Id) is {} jointNotice && CommunityHosting.TryPair(jointNotice,out _,out _)))
             return $"{OrganizationName(drive.OrganizationId)} · {CommunityEventName(drive.Kind)} · {MatchDate(drive.EventDate)}\nУплачено {Money(drive.Cost)}. Минимум участников — {drive.RequiredParticipants}.";
         if (_russian && entry.Type=="CommunityCollectibleAcquired" &&
             _world.Collectibles.FirstOrDefault(c=>c.HistoryId==entry.Id) is { } thanks &&
@@ -1860,6 +1865,11 @@ public partial class MainScene
             var title = CommunityEventName(communityEvent.Kind);
             var learner = CharacterName(new CharacterId(ids[4]));
             var teacher = CharacterName(new CharacterId(ids[5]));
+            if (!learned && CommunityHosting.WithHomeVisit(gathering) &&
+                _world.MatchdayPlans.FirstOrDefault(p => p.Outcome?.HistoryId.Value == ids[10])?.Outcome is { } home &&
+                _world.MatchdayPlans.FirstOrDefault(p => p.Outcome?.HistoryId.Value == ids[11])?.Outcome is { } again)
+                return BiographyText($"{title} · {communityEvent.EventDate:dd.MM.yyyy} · Paid {communityEvent.Cost:0.##}. No story evening in {home.ResolvedOn.Year}. {learner} and {teacher} attended home games together on {home.ResolvedOn:dd.MM} and {again.ResolvedOn:dd.MM.yyyy} and proposed a change on a later trip. Minimum crew · {communityEvent.RequiredParticipants}.",
+                    $"{title} · {communityEvent.EventDate:dd.MM.yyyy} · Оплачено {communityEvent.Cost:0.##}. В {home.ResolvedOn.Year} году вечера историй не было. {learner} и {teacher} побывали вместе на домашних матчах {home.ResolvedOn:dd.MM} и {again.ResolvedOn:dd.MM.yyyy} и позже на выезде предложили сменить программу. Минимум участников — {communityEvent.RequiredParticipants}.");
             return learned
                 ? BiographyText($"{title} · {learner} helped {teacher}. Next time {learner} can lead the event.",
                     $"{title} · {learner} и {teacher} провели встречу вместе. Теперь {learner} может провести её самостоятельно.")
