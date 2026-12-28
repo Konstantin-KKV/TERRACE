@@ -41,6 +41,19 @@ public sealed partial class PersonalCareerPersistenceTests
         later.SetPersonalMode(true);
         later.BookPersonalTrip(next.Id,PersonalTravel.HomeTicket);
         var final = WorldCheckpoint(start,transfer.ClosedOn());
+        var atOpening = CampaignSimulator.ForLivePilot(final);
+        var club = final.Clubs[GroundTransfer.Club];
+        Assert.Equal(GroundTransfer.Bank, final.HomeGroundOn(club,transfer.LastMatch));
+        Assert.Equal(GroundTransfer.Wharf.Id, final.HomeGroundOn(club,transfer.ClosedOn()));
+        Assert.Equal(GroundTransfer.Wharf,atOpening.ClubRegisterFor(club.Id)!.Home);
+        Assert.Equal(GroundTransfer.Wharf,atOpening.CityProgramme(GroundTransfer.City).Single(t=>t.Club.Id==club.Id).Ground);
+        Assert.Equal(GroundTransfer.Bank,club.HomeVenueId);
+        if(seed==99)
+        {
+            var copy = CivicSave(final);
+            CampaignSimulator.ForLivePilot(copy).SetPersonalMode(false);
+            SavePriorities(copy,"club-move");
+        }
         var atWharf = WorldCheckpoint(final,next.Date);
         var venues = new[] { friendly.Id, first.Id, next.Id };
         var papers = venues.Select(id=>atWharf.PassportStamps.Single(p=>p.FixtureId==id && p.CharacterId==Mikhail)).ToArray();

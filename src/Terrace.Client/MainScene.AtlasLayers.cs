@@ -238,13 +238,124 @@ public partial class MainScene
         Show();
     }
 
+    private void ShowClubRegister(VBoxContainer page, ClubRegister file)
+    {
+        string T(string en, string ru) => BiographyText(en, ru);
+        var club = file.Team;
+        var colours = new Control { Name = "club-binding", CustomMinimumSize = new Vector2(0, 9),
+            MouseFilter = MouseFilterEnum.Ignore, SizeFlagsHorizontal = SizeFlags.ExpandFill };
+        page.AddChild(colours);
+        colours.Draw += () => DrawClubBinding(colours, club, new Rect2(Vector2.Zero, colours.Size));
+        var community = OverviewLabel(page, AtlasCityLabel(_world.Cities[file.Home.CityId].Name) + "   /   " +
+            T($"Groups {file.Groups.Length} · active members {file.ActivePeople}",
+                $"Групп {file.Groups.Length} · активных участников {file.ActivePeople}"), 17, Ink);
+        community.Name = "club-community";
+        community.SetMeta("people", file.ActivePeople);
+        if (file.Groups.Length > 0)
+        {
+            var line = Columns(page, 8);
+            var groups = new OptionButton { Name = "club-chapters", FitToLongestItem = false, ClipText = true,
+                SizeFlagsHorizontal = SizeFlags.ExpandFill, Disabled = file.Groups.Length == 1 };
+            line.AddChild(groups);
+            foreach (var id in file.Groups) groups.AddItem(OrganizationName(id));
+            bool Own() => file.Groups[groups.Selected] == GetSelectedOrganization().Id;
+            var inspect = RoomLink(line, "", () =>
+            {
+                if (Own()) ShowWorkspace(Workspace.Group);
+                else OpenRelationshipsFor(file.Groups[groups.Selected]);
+            });
+            inspect.Name = "club-open-chapter";
+            void Chapter(long index)
+            {
+                inspect.Text = (Own() ? T("Council", "Совет") : T("Relations", "Связи")) + "  →";
+                inspect.SetMeta("chapter", file.Groups[(int)index].Value.ToString());
+            }
+            groups.ItemSelected += Chapter;
+            Chapter(0);
+        }
+        var totals = BoldLabel(page, T($"Played {file.Played}     W {file.Won}   D {file.Drawn}   L {file.Lost}",
+            $"Игр {file.Played}     В {file.Won}   Н {file.Drawn}   П {file.Lost}"), 18, Burgundy);
+        totals.Name = "club-record";
+        totals.SetMeta("played", file.Played);
+        void Source(Container host, string title, string name, EventId? record)
+        {
+            if (record is not { } id || _simulator.HistoryTextFor(id, GetSelectedOrganization().Id) == null)
+            {
+                OverviewLabel(host, title, 17, Ink).AutowrapMode = TextServer.AutowrapMode.WordSmart;
+                return;
+            }
+            var open = RoomLink(host, title, () => OpenArchiveRecord(id));
+            open.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+            open.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+            open.Name = name;
+            open.SetMeta("record", id.Value.ToString("N"));
+        }
+        if (file.Previous is { } past)
+        {
+            var row = past.Row;
+            var position = row.SharedPosition ? T("shared place ", "общее место ") : T("place ", "место ");
+            Source(page, past.Season.DisplayName + "   /   " + position + row.Position,
+                "club-edition", past.Season.CompletionHistoryId);
+        }
+
+        if (file.Pairings.Length == 0) return;
+        var opponents = new OptionButton { Name = "club-opponents", FitToLongestItem = false,
+            ClipText = true, SizeFlagsHorizontal = SizeFlags.ExpandFill };
+        page.AddChild(opponents);
+        foreach (var pair in file.Pairings)
+        {
+            var kind = pair.CloseDerby ? T("Derby", "Дерби") : pair.SameCity
+                ? T("Across town", "В одном городе") : T("Opponent", "Соперник");
+            opponents.AddItem(kind + "    /    " + pair.Opponent.Name);
+        }
+        var history = new VBoxContainer { Name = "club-series" };
+        page.AddChild(history);
+        void SelectOpponent(long index)
+        {
+            ClearChildren(history);
+            var pair = file.Pairings[(int)index];
+            history.SetMeta("opponent", pair.Opponent.Id.Value.ToString());
+            history.SetMeta("games", pair.Played);
+            if (pair.Last is { } last)
+            {
+                var count = Math.Min(5, pair.Played);
+                OverviewLabel(history, T($"Meetings {pair.Played} · level or one goal apart in {pair.CloseLastFive} of the last {count}",
+                    $"Встреч {pair.Played} · ничья или разница в один мяч в {pair.CloseLastFive} из {count} последних"), 17, Ink)
+                    .AutowrapMode = TextServer.AutowrapMode.WordSmart;
+                Source(history, MatchDate(last.Date) + "   /   " + SerrandiaScoreLine(last), "club-last-result", pair.Result);
+            }
+            else OverviewLabel(history, T("First meeting ahead.", "Команды ещё не встречались."), 17, MutedInk);
+            if (pair.Next is { } next)
+            {
+                var open = RoomLink(history, MatchDate(next.Date) + " · " + FixtureLabel(next), () => OpenAtlasFixture(next.Id));
+                open.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+                open.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+                open.Name = "club-next-match";
+                open.SetMeta("match", next.Id.Value.ToString());
+            }
+        }
+        opponents.ItemSelected += SelectOpponent;
+        SelectOpponent(0);
+    }
+
     private void ShowCityProgramme(IReadOnlyList<CityClubDates> programme)
     {
         var paper = _atlasLayerFacts;
         var switcher = new OptionButton { Name = "city-programme-clubs", FitToLongestItem = false, ClipText = true };
         foreach (var row in programme) switcher.AddItem(row.Club.Name);
-        paper.AddChild(switcher);
         var page = new VBoxContainer { Name = "city-programme" };
+        var header = Columns(paper, 8);
+        switcher.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+        switcher.Disabled = programme.Count == 1;
+        header.AddChild(switcher);
+        var biography = false;
+        Button toggle = null;
+        toggle = RoomLink(header, BiographyText("Club record", "О клубе"), () =>
+        {
+            biography = !biography;
+            Choose(switcher.Selected);
+        });
+        toggle.Name = "city-club-record";
         paper.AddChild(page);
         void Choose(long index)
         {
@@ -258,6 +369,12 @@ public partial class MainScene
             label.AutowrapMode = TextServer.AutowrapMode.WordSmart;
             label.SizeFlagsHorizontal = SizeFlags.ExpandFill;
             label.Name = "city-programme-ground";
+            toggle.Text = biography ? BiographyText("Home dates  →", "Афиша  →") : BiographyText("Club record  →", "О клубе  →");
+            if (biography && _simulator.ClubRegisterFor(team.Club.Id) is { } file)
+            {
+                ShowClubRegister(page, file);
+                return;
+            }
             if (team.Groups.Length > 0)
                 OverviewLabel(page, string.Join(" · ", team.Groups.Select(OrganizationName)), 17, Burgundy)
                     .Name = "city-programme-groups";
@@ -295,8 +412,8 @@ public partial class MainScene
         BoldLabel(_atlasLayerFacts, AtlasLayerName(_atlasLayer), 18, Burgundy);
         var items = AtlasLayerItems(city, group);
         if (items.Count == 0) OverviewLabel(_atlasLayerFacts, BiographyText("No matching records here.", "Для этого города записей нет."), 17, MutedInk);
-        if (_atlasLayer == AtlasLayer.Clubs && items.Count > 1 && city.Ids.Count == 1 &&
-            _simulator.CityProgramme(city.Ids.Single()) is { Count: > 1 } programme)
+        if (_atlasLayer == AtlasLayer.Clubs && items.Count > 0 && city.Ids.Count == 1 &&
+            _simulator.CityProgramme(city.Ids.Single()) is { Count: > 0 } programme)
         {
             ShowCityProgramme(programme);
             return;

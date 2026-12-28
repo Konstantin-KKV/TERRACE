@@ -62,4 +62,63 @@ public sealed partial class PersonalCareerPersistenceTests
         Assert.Equal(local.Dates[1].Id, after.Dates.First().Id);
         Assert.Empty(game.CityProgramme(default));
     }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void Club_register_uses_played_opponents_completed_table_and_current_people(bool capital)
+    {
+        var entry = CircuitStarts.FindStarts(CircuitStarts.CountryOptions(CircuitStarts.NorthernIreland), "Belfast").First();
+        var world = capital ? CircuitStarts.CreateCountry(CircuitStarts.NorthernIreland,99,entry.Group)
+            : CampaignFactory.CreateNewCampaign(99);
+        var game = CampaignSimulator.ForLivePilot(world);
+        var team = world.Organizations[world.SelectedOrganizationId!.Value].ClubId;
+        var opening = game.ClubRegisterFor(team)!;
+        Assert.NotNull(opening);
+        Assert.Equal(0,opening.Played);
+        Assert.Null(opening.Previous);
+        Assert.All(opening.Pairings,p=>Assert.False(p.CloseDerby));
+        Assert.DoesNotContain(opening.Pairings,p=>p.Last!=null || p.Result!=null);
+        Assert.Null(game.ClubRegisterFor(NationsCup.Domestic));
+        Assert.Null(game.ClubRegisterFor(default));
+        if(!capital) Assert.Single(game.CityProgramme(opening.Home.CityId));
+        game.AdvanceTo(new DateOnly(2027,10,1));
+        var loaded = CivicSave(world);
+        var play = CampaignSimulator.ForLivePilot(loaded);
+        var cursor = loaded.IdentifierSequence;
+        var file = play.ClubRegisterFor(team)!;
+        Assert.Equal(cursor,loaded.IdentifierSequence);
+        var games = loaded.Fixtures.Where(f=>f.Kind==FootballFixtureKind.Club && f.Result.HasValue &&
+            (f.HomeClubId==team || f.AwayClubId==team)).ToArray();
+        Assert.Equal(games.Length,file.Played);
+        Assert.Equal(file.Played,file.Drawn+file.Lost+file.Won);
+        Assert.Equal(file.Played,file.Pairings.Sum(p=>p.Played));
+        Assert.Equal(games.Count(f=>f.Result!.Value.HomeGoals==f.Result.Value.AwayGoals),file.Drawn);
+        Assert.Equal(file.ActivePeople,loaded.Organizations.Values.Where(g=>g.ClubId==team && !loaded.IsDissolved(g.Id))
+            .SelectMany(g=>g.Members).Where(m=>CampaignOpening.ActiveMember(m.Value)).Select(m=>m.Key).Distinct().Count());
+        Assert.NotNull(file.Previous);
+        Assert.Equal(team,file.Previous.Row.ClubId);
+        Assert.Contains(loaded.History,h=>h.Id==file.Previous.Season.CompletionHistoryId);
+        Assert.NotEmpty(file.Pairings);
+        Assert.Equal(capital,file.Pairings.Any(p=>p.SameCity));
+        if(capital) Assert.Contains(file.Pairings,p=>p.CloseDerby);
+        foreach (var pair in file.Pairings.Where(p=>p.Played>0))
+        {
+            var against=games.Where(f=>f.HomeClubId==pair.Opponent.Id || f.AwayClubId==pair.Opponent.Id)
+                .OrderByDescending(f=>f.Date).ToArray();
+            Assert.Equal(against.Length,pair.Played);
+            Assert.Equal(against[0].Id,pair.Last!.Id);
+            Assert.Equal(against.Take(5).Count(f=>Math.Abs(f.Result!.Value.HomeGoals-f.Result.Value.AwayGoals)<=1),pair.CloseLastFive);
+            Assert.Contains(loaded.History,h=>h.Id==pair.Result && h.RestrictedTo==null && h.RelatedEntityIds.Contains(pair.Last.Id.Value));
+            if(pair.Next!=null) Assert.True(pair.Next.Date>pair.Last.Date && pair.Next.Result==null);
+        }
+        var stable = CampaignSimulator.ForLivePilot(CivicSave(loaded)).ClubRegisterFor(team)!;
+        Assert.Equal(file.Pairings,stable.Pairings);
+        Assert.Equal(file.Previous.Row,stable.Previous!.Row);
+        SavePriorities(loaded,capital ? "rivals" : "one-club");
+        var first=file.Pairings.First(p=>p.Result!=null);
+        var i=loaded.History.FindIndex(h=>h.Id==first.Result);
+        loaded.History[i]=loaded.History[i] with {RestrictedTo=[]};
+        Assert.Null(play.ClubRegisterFor(team)!.Pairings.Single(p=>p.Opponent==first.Opponent).Result);
+    }
 }

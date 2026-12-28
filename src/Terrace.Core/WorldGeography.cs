@@ -56,9 +56,15 @@ public sealed partial class WorldState
     public VenueId? GroundIdOf(Fixture fixture)
     {
         var original = fixture.VenueId ?? (Clubs.TryGetValue(fixture.HomeClubId, out var host) ? host.HomeVenueId : null);
-        return OldEnd != null && fixture.HomeClubId == GroundTransfer.Club && original == GroundTransfer.Bank &&
-            fixture.Date > OldEnd.LastMatch ? GroundTransfer.Wharf.Id : original;
+        return EffectiveGround(fixture.HomeClubId, original, fixture.Date);
     }
+
+    public VenueId? HomeGroundOn(FootballClub club, DateOnly day) =>
+        EffectiveGround(club.Id, club.HomeVenueId, day);
+
+    private VenueId? EffectiveGround(ClubId club, VenueId? original, DateOnly day) =>
+        OldEnd != null && club == GroundTransfer.Club && original == GroundTransfer.Bank &&
+            day > OldEnd.LastMatch ? GroundTransfer.Wharf.Id : original;
 
     public WorldCountry? CountryOf(Fixture fixture) =>
         GroundIdOf(fixture) is { } venue ? CountryOf(venue) : null;

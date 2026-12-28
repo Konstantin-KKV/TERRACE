@@ -706,7 +706,8 @@ public partial class MainScene
             _atlasLeagueSheet.AddChild(rail);
             _atlasLeagueSheet.MoveChild(rail, 0);
         }
-        var venue = next == null ? clubs.FirstOrDefault()?.HomeVenueId : _world.GroundIdOf(next);
+        var venue = next != null ? _world.GroundIdOf(next)
+            : clubs.FirstOrDefault() is { } local ? _world.HomeGroundOn(local, _world.CurrentDate) : null;
         var print = StandSectionProof.GroundPhoto(StandSectionProof.ForFixture(venue?.Value));
         var cityLabel = AtlasCityLabel(city.Name);
         var country = clubs.FirstOrDefault() is { } club ? _world.CountryOf(club.Id)?.Name : null;
@@ -1335,7 +1336,7 @@ public partial class MainScene
     }
 
     private string ClubGround(FootballClub club) =>
-        club.HomeVenueId is { } id && _world.Venues.TryGetValue(id, out var venue) ? venue.Name
+        _world.HomeGroundOn(club, _world.CurrentDate) is { } id && _world.Venues.TryGetValue(id, out var venue) ? venue.Name
             : string.IsNullOrWhiteSpace(club.Ground) ? null : club.Ground;
 
     internal static string KnownCityLabel(string name, bool russian) =>
