@@ -1207,3 +1207,5 @@ V429 · 058 closes the pilot chain from club, sporting society and national supp
 V430 · 031 and 040 verify actual results, local competition imports, changing regions, the international fixture and the genuine pilot ground transfer through five seasons.
 
 V431 · P8-067. Derive seasonal printing opportunities from the booked evening, competition schedule, confirmed issue and actual staffing. [Evidence](../qa/PHASE_8_SEASON_SHEET.md).
+
+V432 · P8-070. Test the same economic dispute with a smaller or larger community action, changing attendance, a petition or silence and independent annual reviews. [Evidence](../qa/PHASE_8_DEPOT_FORK.md).

@@ -418,3 +418,4 @@ One fictional pilot has a fully signed cultural and civic print comparison. Othe
 - V429 · Imported older reading-room visits remain unchanged. A new fully attended exchange can establish the organizational evidence for an earlier date.
 - V430 · The pilot transfer is exercised in its supported world. Local league imports preserve the source modules. No narrative venue replacement is forced into an authored league.
 - V431 · The standard prepared booking remains available. When two windows coincide, the confirmed international game is offered first. The ordinary two shifts have no seasonal surcharge.
+- V432 · Existing recorded hearings stay final. The comparison covers three seeds in the two-country civic pilot. It does not imply a different administration in every campaign.

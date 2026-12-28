@@ -1541,3 +1541,7 @@ V422 · 663 implemented (646 scoped passes, 17 to recheck), 126 partial and one 
 ## Through c942c88d
 
 670 implemented (653 scoped passes and 17 to recheck), 119 partial and one blocked. Next compare civic outcomes under different community choices. Recovery at 731f5ac3 passed all 2,875 tests.
+
+## Through b4d82706
+
+671 implemented (654 scoped passes and 17 to recheck), 118 partial and one blocked. Next exercise the moved cup date with a real paid publication and attendance.

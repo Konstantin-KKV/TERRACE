@@ -1500,3 +1500,7 @@ Open the national choice from the personal profile after five seasons. Check the
 ### V431 · A winter reprint
 
 Load the Belgrade Break input and search for two volunteers on the programme page. Compare the quoted remainder with the regular shifts. Spend four more, save and advance one week. Inspect the artist's entry in the completed evening and open the February fixture from the same record.
+
+### V432 · Before the hearing
+
+Compare ready and short in the transport bulletin. Both groups have two current supporters. Verify the delivery slip or the missed deadline, petition, save, reload and advance seven days. The minutes must show 3/3 for 29 July or 2/3 for 12 August. Repeat without filing to retain the original date.
