@@ -11,7 +11,7 @@ public sealed record CityPlaceFile(CitySession Session, CityPlaceKind Kind, Date
 }
 
 public enum CityBlock { Closed, WrongCity, MembersOnly, NoExhibition, Fixture, Reserved, Renovation,
-    Full, NoHost, Hours, Funds, AlreadyVisited, AlreadyMet, Dissolved, Stocktake }
+    Full, NoHost, Hours, Funds, AlreadyVisited, AlreadyMet, Dissolved, Stocktake, Recovery }
 
 public sealed record CitySession(DateOnly Day,CityActivity Activity,OrganizationId Group,string City,string Place,
     int Capacity,HeadquartersDecisionId? Tenancy,Guid? Venue,decimal Rate,IReadOnlyList<CharacterId> Crew,CityBlock? Block)
@@ -155,6 +155,7 @@ public sealed partial class CampaignSimulator
         }
         var card=OralLeaf.PassingOffer(_world,group,activity,day);
         if ((!CityVisit.Scheduled(activity,day) && card==null) || !indoors && source == null) return Return(CityBlock.Closed);
+        if (activity == CityActivity.Training && career.SportsReturn(day) != null) return Return(CityBlock.Recovery);
         if (inside == null && career.CityVisits?.Any(v => v.On == day) == true) return Return(CityBlock.AlreadyVisited);
         if (_world.Fixtures.Any(f => f.Date == day && _world.SupporterVenueOf(owner.ClubId,f) != null))
             return Return(CityBlock.Fixture);

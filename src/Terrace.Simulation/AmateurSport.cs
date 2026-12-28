@@ -2,7 +2,7 @@ using Terrace.Core;
 
 namespace Terrace.Simulation;
 
-public enum CourtBlock { Adults, Location, Staff, Full, Fixture, Busy, Booked, Closed, Time, Health, Fatigue, Money, Qualify, NoSemi, Team, Weather, HostExperience, CoachExperience, Volunteers, HallExperience }
+public enum CourtBlock { Adults, Location, Staff, Full, Fixture, Busy, Booked, Closed, Time, Health, Fatigue, Money, Qualify, NoSemi, Team, Weather, HostExperience, CoachExperience, Volunteers, HallExperience, Recovering }
 public sealed record CourtOffer(CourtSlot Slot, decimal Rate, CourtBlock? Block, CupPartners? Partners = null, CourtShift? Shift = null, HallAgreement? Hall = null)
 {
     public decimal Fee => Slot.Fee(Rate);
@@ -60,6 +60,7 @@ public sealed partial class CampaignSimulator
             if (career.Sport?.Any(s => s.Day == day) == true) return CourtBlock.Closed;
             if (career.Sport?.LastOrDefault() is { Result: null }) return CourtBlock.Booked;
         }
+        if (career.SportsReturn(day) != null) return CourtBlock.Recovering;
         if (career.SocietyDay(day)!=null) return CourtBlock.Busy;
         if (player.Age(day) < CourtSlot.MinimumAge) return CourtBlock.Adults;
         var club = _world.Clubs[player.ClubAffinity];
@@ -93,20 +94,31 @@ public sealed partial class CampaignSimulator
         return _world.PersonalBalance(player.Id) < slot.Fee(rate) ? CourtBlock.Money : null;
     }
 
-    public CourtSession RegisterForCourt(CourtOffer offer, bool acceptHallRules = false)
+    public HallAssessment? AssessmentFor(CourtOffer offer)
+    {
+        if (offer.Block != null || !offer.Slot.IsHall ||
+            PersonalHoursBalance(offer.Slot.Day) < offer.Slot.Hours + HallAssessment.ExtraHours) return null;
+        var career = ActiveCareer();
+        if (career.CityVisits?.Any(v => v.On == offer.Slot.Day && v.Activity == CityActivity.Training) == true) return null;
+        var history = career.Sport;
+        return HallAssessment.Quote(offer.Slot, history ?? [], history?.Count ?? 0);
+    }
+
+    public CourtSession RegisterForCourt(CourtOffer offer, bool acceptHallRules = false, HallAssessment? assessment = null)
     {
         var career = ActiveCareer();
         if (offer.Slot.IsHall && !acceptHallRules)
             throw new InvalidOperationException("Review and accept the hall rules for this date.");
         if (offer.Block != null || !CourtCalendar(offer.Slot.IsShift, offer.Slot.Day,
-                offer.Shift?.Volunteers?.First, offer.Slot.IsHall).Contains(offer))
+                offer.Shift?.Volunteers?.First, offer.Slot.IsHall).Contains(offer) ||
+            assessment != null && assessment != AssessmentFor(offer))
             throw new InvalidOperationException("The selected court session is unavailable.");
         var day = _world.CurrentDate;
         var slot = offer.Slot;
-        var receipt = AddPersonalHistory(CourtSession.Booked, CourtSession.BookingText(slot, offer.Rate, offer.Shift, offer.Hall),
+        var receipt = AddPersonalHistory(CourtSession.Booked, CourtSession.BookingText(slot, offer.Rate, offer.Shift, offer.Hall, assessment),
             CourtSession.BookingLinks(career.CharacterId, slot.Venue, offer.Partners, offer.Shift));
         var session = new CourtSession(slot.Venue, slot.Day, day, offer.Rate, receipt.Id)
-            { Entered = offer.Partners, Shift = offer.Shift, Hall = offer.Hall };
+            { Entered = offer.Partners, Shift = offer.Shift, Hall = offer.Hall, Assessment = assessment };
         (career.Sport ??= []).Add(session);
         return slot.Day == day ? SettleCourt(career, session) : session;
     }
@@ -155,6 +167,8 @@ public sealed partial class CampaignSimulator
             var slot = session.Slot();
             session = session with { Charge = PersonalPayment(career.CharacterId, -slot.Fee(session.Rate), CourtSession.Payment) };
             career.Health -= slot.HealthCost;
+            if (session.Assessment is { } test)
+                session = session with { Assessment = test with { Decision = test.Resolve(_world.RandomSeed, slot) } };
         }
         session = session with { Result = result, ClosedOn = _world.CurrentDate };
         var record = AddPersonalHistory(CourtSession.Settled, session.OutcomeText(), session.References(career.CharacterId));

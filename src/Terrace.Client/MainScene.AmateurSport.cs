@@ -38,6 +38,8 @@ public partial class MainScene
 
     private string CourtBlockText(CourtBlock? reason) => reason switch
     {
+        CourtBlock.Recovering => BiographyText("Sports break. Choose a date after recovery.",
+            "Перерыв в занятиях. Выберите дату после восстановления."),
         CourtBlock.HallExperience => BiographyText("Attend two open sessions in this sport first.",
             "Сначала пройдите два открытых занятия по этому виду спорта."),
         CourtBlock.HostExperience => BiographyText("Attend a class or help at the workshop or print table first. Workshop experience counts from tomorrow.",
@@ -130,7 +132,9 @@ public partial class MainScene
         }
         PrintLine(dates, BiographyText("Stamina / capacity", "Запас сил / форма"), $"{me.Stamina} / {me.Fitness}");
         if (!_courtHall) PrintLine(dates, BiographyText("Football skill", "Навык игры"), $"{me.FootballSkill} / 100");
-        var condition = me.DaysToRecover == 0 ? BiographyText("Rested", "Есть силы")
+        var condition = career.SportsReturn(today) is { } back
+            ? BiographyText($"Sports injury · return {OverviewDate(back)}", $"Травма · возврат к занятиям {OverviewDate(back)}")
+            : me.DaysToRecover == 0 ? BiographyText("Rested", "Есть силы")
             : BiographyText($"Fatigue {me.Fatigue} · {me.DaysToRecover} d to recover",
                 $"Усталость {me.Fatigue} · отдых {me.DaysToRecover} дн.");
         OverviewLabel(dates, BiographyText($"Health {career.Health} · ", $"Здоровье {career.Health} · ") + condition, 18, Burgundy)
@@ -209,14 +213,16 @@ public partial class MainScene
         if (slot.IsShift) CourtVolunteerPanel(pitch, chosen, current);
         else PrintLine(pitch, BiographyText("Places left · ages 18+", "Свободно · 18+"), $"{open} / {slot.Places}");
         var fee = Money(current == null ? chosen.Fee : slot.Fee(current.Rate));
-        PrintLine(pitch, BiographyText("Duration / fee", "Время / взнос"), BiographyText($"{slot.Hours} h · {fee}", $"{slot.Hours} ч · {fee}"));
+        int duration = slot.Hours + (current?.Assessment == null ? 0 : HallAssessment.ExtraHours);
+        PrintLine(pitch, BiographyText("Duration / fee", "Время / взнос"), BiographyText($"{duration} h · {fee}", $"{duration} ч · {fee}"));
+        if (current?.Assessment != null) HallDecision(pitch, current, true);
         if ((current?.Hall ?? chosen.Hall) is { } agreement) HallTerms(pitch, agreement, current?.Result);
         if (slot.IsCup && current?.Round == null && (current?.Entered ?? chosen.Partners) is { } partners)
             CupRoster(pitch, supporter.Id, partners);
         if (current?.Result is { } outcome)
         {
             var paid = outcome == CourtResult.Completed;
-            var summary = paid ? BiographyText($"Paid {fee} · {slot.Hours} h", $"Оплачено {fee} · {slot.Hours} ч")
+            var summary = paid ? BiographyText($"Paid {fee} · {duration} h", $"Оплачено {fee} · {duration} ч")
                 : BiographyText("No charge · time released", "Без оплаты · время свободно");
             PrintLine(pitch, CourtNotice(current), summary, Burgundy).Name = "sport-receipt";
             if (current.Round != null) CupScorecard(pitch, career, current);
@@ -274,6 +280,26 @@ public partial class MainScene
                     ? BiographyText($"Run shift and pay {fee}", $"Провести смену и внести {fee}")
                     : BiographyText("Commit to this shift", "Взять смену");
                 Button consent = null;
+                Button extra = null;
+                var assessment = _simulator.AssessmentFor(chosen);
+                if (assessment != null)
+                {
+                    var risk = assessment.Crowded()
+                        ? BiographyText("Recent workload raises injury risk. A setback means eight days away from sport.",
+                            "Из-за недавней нагрузки есть риск травмы. При травме перерыв в занятиях составит восемь дней.")
+                        : BiographyText("Spaced sessions. No injury risk on this assessment.",
+                            "Между занятиями достаточно времени. На этой аттестации риска травмы нет.");
+                    OverviewLabel(pitch, risk, 17, assessment.Crowded() ? Burgundy : Ink).Name = "sport-assessment-risk";
+                    OverviewLabel(pitch, BiographyText("A pass earns a certificate for this sport. Next attempt in 28 days.",
+                        "За успешную сдачу выдадут свидетельство по этому виду спорта. Повторная попытка через 28 дней."), 17, Ink);
+                    extra = RoomLink(pitch, "", () => { }, arrow: false);
+                    extra.Name = "sport-assessment";
+                    extra.ToggleMode = true;
+                    void LabelTest(bool yes) => extra.Text = (yes ? "[×]   " : "[  ]   ") +
+                        BiographyText("Add assessment · +1 h, no extra fee", "Добавить аттестацию · +1 ч, без доплаты");
+                    LabelTest(false);
+                    extra.Toggled += LabelTest;
+                }
                 if (slot.IsHall && chosen.Block == null)
                 {
                     consent = RoomLink(pitch, "", () => { }, arrow: false);
@@ -283,11 +309,13 @@ public partial class MainScene
                         BiographyText("I accept the rules for this date", "Принимаю правила на эту дату");
                     LabelConsent(false);
                     consent.Toggled += LabelConsent;
+                    if (extra != null) extra.Toggled += _ => consent.ButtonPressed = false;
                 }
                 var book = RoomLink(pitch, action, () => RunCareerAction(() =>
                 {
                     _courtSelection = slot.Day;
-                    return CourtNotice(_simulator.RegisterForCourt(chosen, consent?.ButtonPressed == true));
+                    return CourtNotice(_simulator.RegisterForCourt(chosen, consent?.ButtonPressed == true,
+                        extra?.ButtonPressed == true ? assessment : null));
                 }, $"sport-date-{slot.Day:yyyyMMdd}"));
                 book.Name = "sport-register";
                 var reason = CourtBlockText(chosen.Block);
@@ -311,6 +339,21 @@ public partial class MainScene
             "Форма ускоряет восстановление. Профильный тренер и недавние занятия помогают прогрессу."), 17, MutedInk);
         RoomLink(pitch, BiographyText("Work and match", "Работа и матч"), () => ReadPaper(_journalDesk, "day"))
             .Name = "sport-workday";
+    }
+
+    private void HallDecision(Container page, CourtSession session, bool settled)
+    {
+        string verdict = !settled ? BiographyText("Assessment requested", "Заявка на аттестацию")
+            : session.Assessment.Decision switch
+            {
+                AssessmentResult.Qualified => BiographyText("Passed · certificate awarded", "Зачёт · выдано свидетельство"),
+                AssessmentResult.Deferred => BiographyText("Deferred · try again in 28 days", "Не зачтено · повтор через 28 дней"),
+                AssessmentResult.Strain => BiographyText($"Injury · return to sport {OverviewDate(session.ReturnDate().Value)}",
+                    $"Травма · возврат к занятиям {OverviewDate(session.ReturnDate().Value)}"),
+                _ => session.Result == null ? BiographyText("Assessment reserved", "Запись на аттестацию")
+                    : BiographyText("Assessment cancelled", "Аттестация отменена")
+            };
+        BoldLabel(page, verdict, 18, Burgundy).Name = "sport-assessment-result";
     }
 
     private void HallTerms(Container page, HallAgreement agreement, CourtResult? outcome)

@@ -283,7 +283,8 @@ public sealed partial class JsonCampaignStore
     internal const int InvitationVersion = 252;
     internal const int InvitationReturnVersion = 253;
     internal const int SportsHallVersion = 254;
-    public const int CurrentFormatVersion = SportsHallVersion;
+    internal const int HallAssessmentVersion = 255;
+    public const int CurrentFormatVersion = HallAssessmentVersion;
 
     private static bool UsesTypefaces(WorldState world) => world.StandDesigns.Any(d =>
         d.Revisions.Any(r => r.Layers.Any(l => l.Typeface != StandTypeface.Campaign)));
@@ -300,6 +301,7 @@ public sealed partial class JsonCampaignStore
     // old saves use the lowest compatible schema until new evidence is recorded.
     private static int RequiredFormat(WorldState world)
     {
+        if (world.Career?.Sport?.Exists(s => s?.Assessment != null) == true) return HallAssessmentVersion;
         if (world.Career?.Sport?.Exists(s => s?.Hall != null) == true) return SportsHallVersion;
         if (world.History.Exists(h => h.Type == ClubInvitations.FollowUp)) return InvitationReturnVersion;
         if (world.History.Exists(h => ClubInvitations.IsAnswer(h.Type))) return InvitationVersion;

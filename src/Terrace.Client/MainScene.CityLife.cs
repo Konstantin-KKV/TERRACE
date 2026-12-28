@@ -25,6 +25,7 @@ public partial class MainScene
         CityBlock.MembersOnly => BiographyText("Only members can visit the group collection.","В коллекцию допускают только участников группы."),
         CityBlock.NoExhibition => BiographyText("The group has no open exhibition.","У группы сейчас нет открытой выставки."),
         CityBlock.Fixture => BiographyText("Matchday. The hosts are unavailable.","День матча. Организаторы заняты."),
+        CityBlock.Recovery => BiographyText("Sports break. See Sport for your return date.", "Перерыв в занятиях. Дата возвращения в разделе «Спорт»."),
         CityBlock.Reserved => BiographyText("Another gathering is already scheduled.","На этот день уже назначена встреча."),
         CityBlock.Stocktake => BiographyText("Inventory after the takeover. No workshops this week.",
             "Идёт инвентаризация после смены владельца. На этой неделе занятий нет."),

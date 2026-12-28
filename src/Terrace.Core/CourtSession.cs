@@ -83,11 +83,12 @@ public sealed partial record CourtSession(VenueId Venue, DateOnly Day, DateOnly 
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public LocalCupRound? Round { get; init; }
 
-    public string OutcomeText() => Round is null ? Result.ToString()! : FormattableString.Invariant(
+    public string OutcomeText() => Assessment?.Decision is { } verdict ? $"{Result} · {verdict}"
+        : Round is null ? Result.ToString()! : FormattableString.Invariant(
         $"{Result} · {Round.Partners.First.Value:N} · {Round.Partners.Second.Value:N} · {Round.Place}");
 
     public CourtSlot Slot() => CourtSlot.At(Venue, Day) ?? CourtSlot.HallAt(Venue, Day) ?? throw new InvalidDataException("Unknown court session.");
-    public int ReservedHours() => Result is null or CourtResult.Completed ? Slot().Hours : 0;
+    public int ReservedHours() => Result is null or CourtResult.Completed ? Slot().Hours + (Assessment == null ? 0 : HallAssessment.ExtraHours) : 0;
     public Guid[] References(CharacterId player) => Charge is { } id
         ? [player.Value, Venue.Value, Reservation.Value, id] : [player.Value, Venue.Value, Reservation.Value];
 }

@@ -6,6 +6,10 @@ public sealed partial class JsonCampaignStore
 {
     private static void ValidateAmateurSport(WorldState world, int version)
     {
+        bool assessed = world.Career?.Sport?.Exists(s => s?.Assessment != null) == true;
+        if (assessed && version < HallAssessmentVersion || !assessed && version == HallAssessmentVersion)
+            throw new InvalidDataException("Incompatible hall assessment format.");
+        DateOnly? resume = null;
         bool hall = world.Career?.Sport?.Exists(s => s?.Hall != null) == true;
         if (hall && version < SportsHallVersion || !hall && version == SportsHallVersion)
             throw new InvalidDataException("Incompatible sports hall agreement format.");
@@ -45,10 +49,23 @@ public sealed partial class JsonCampaignStore
                 s.Rate is <= 0m or > 10m || slot.Fee(s.Rate) <= 0m ||
                 slot.IsShift != (s.Shift != null) || s.Shift is { Volunteers: null } ||
                 !slot.IsShift && s.Result == CourtResult.ParticipantUnavailable ||
-                !Receipt(s.Reservation, s.BookedOn, CourtSession.Booked, CourtSession.BookingText(slot, s.Rate, s.Shift, s.Hall),
+                !Receipt(s.Reservation, s.BookedOn, CourtSession.Booked, CourtSession.BookingText(slot, s.Rate, s.Shift, s.Hall, s.Assessment),
                     CourtSession.BookingLinks(player.Id, s.Venue, s.Entered, s.Shift)))
                 throw new InvalidDataException("Invalid court registration, site or schedule.");
 
+            if (s.Day < resume)
+                throw new InvalidDataException("Court activity during a sports recovery period.");
+            if (s.Assessment is { } test)
+            {
+                var quote = HallAssessment.Quote(slot, sessions, i);
+                if (quote == null || test != (s.Result == CourtResult.Completed
+                        ? quote with { Decision = quote.Resolve(world.RandomSeed, slot) } : quote))
+                    throw new InvalidDataException("Invalid hall assessment schedule, workload or decision.");
+                resume = s.ReturnDate();
+                if (resume != null && career.CityVisits?.Any(v =>
+                        v.Activity == CityActivity.Training && v.On >= s.Day && v.On < resume) == true)
+                    throw new InvalidDataException("A city workout overlaps an assessment recovery period.");
+            }
             if (slot.IsHall != (s.Hall != null))
                 throw new InvalidDataException("Missing or unexpected hall consent.");
             if (s.Hall is { } agreement)

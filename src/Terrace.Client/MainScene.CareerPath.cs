@@ -829,6 +829,7 @@ public partial class MainScene
             var slot = session.Slot();
             PrintLine(note, slot.IsCup ? BiographyText("Referee", "Судья") : BiographyText("Instructor", "Тренер"),
                 slot.Instructor.Badge);
+            if (session.Assessment != null) HallDecision(note, session, entry.Id == session.Record);
             if (session.Hall is { } hall) HallTerms(note, hall, entry.Id == session.Record ? session.Result : null);
             if (session.Shift != null) CourtAttendance(note, session.Shift,
                 entry.Id == session.Record && session.Result == CourtResult.Completed);
