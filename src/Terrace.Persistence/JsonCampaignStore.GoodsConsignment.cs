@@ -10,6 +10,8 @@ public sealed partial class JsonCampaignStore
         if ((world.GoodsRuns.Exists(r=>r.Markdown!=null) ? version<ShopPriceVersion : version==ShopPriceVersion) ||
             world.GoodsRuns.Exists(r=>r.Markdown!=null && r.Stall==null))
             throw new InvalidDataException("Incorrect format for shelf price changes.");
+        if (world.GoodsRuns.Exists(r=>r.Stall?.Listing!=null) ? version<ExchangeListingVersion : version==ExchangeListingVersion)
+            throw new InvalidDataException("Incorrect format for the exchange listing.");
         var listed=world.GoodsRuns.Where(r=>r.Stall!=null).OrderBy(r=>r.Stall!.Signed).ToArray();
         if ((listed.Length>0 ? version<ConsignmentVersion : version==ConsignmentVersion) ||
             world.GoodsRuns.Exists(r=>r.Returned!=null && r.Stall==null))
@@ -40,7 +42,7 @@ public sealed partial class JsonCampaignStore
         {
             var sale=job.Stall!;
             if (sale.Signed>world.CurrentDate || sale.Signed<=next.GetValueOrDefault(job.Owner) ||
-                sale!=GoodsConsignment.Terms(world,job,sale.Signed,sale.Band,sale.Quantity))
+                sale!=GoodsConsignment.Terms(world,job,sale.Signed,sale.Band,sale.Quantity,sale.Listing!=null))
                 throw new InvalidDataException("Invalid shop licence or overlapping consignment.");
             int approval=Verify(sale.Evidence(job,false),Position(job.Stop?.Record??job.Lots[^1].Record));
             if (job.Markdown is { } cut)

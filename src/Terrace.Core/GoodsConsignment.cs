@@ -2,6 +2,36 @@ using System.Text.Json.Serialization;
 
 namespace Terrace.Core;
 
+// A paid listing in the local shop for an announced exchange. No foreign
+// branch, rights transfer or presumed visitor is created by the listing.
+public sealed record ExchangeListing(EventId Invitation, EventId Terms, DateOnly Match)
+{
+    public const decimal Cost=2m;
+    public const int Limit=2;
+    private static bool Open(CoastAgreement? report) =>
+        report is {Entry:VisitorRule.Facilitated,ClubAccord:true};
+
+    public static ExchangeListing? Offer(WorldState world,OrganizationId owner,DateOnly on)
+    {
+        if(world.CoastOn(on,on) is not {} rules || !Open(rules)) return null;
+        foreach(var project in world.InternationalPrograms.Where(p=>p.OrganizerId==owner && p.AgreedOn<on &&
+            p.Kind==InternationalProgramKind.HostExchange && world.IsHarbourPartner(p.PartnerId)))
+        {
+            if(world.Fixtures.FirstOrDefault(f=>f.Id==project.FixtureId) is not {} game ||
+                game.Date.DayNumber-on.DayNumber is <1 or >7 || !Open(world.CoastOn(game.Date,on))) continue;
+            return new(project.AgreementHistoryId,rules.Record,game.Date);
+        }
+        return null;
+    }
+
+    public int Reach(WorldState world)
+    {
+        var task=world.InternationalPrograms.FirstOrDefault(p=>p.AgreementHistoryId==Invitation);
+        return task?.Outcome is {} show && show.On==Match && Open(world.CoastOn(Match,Match))
+            ? Math.Min(Limit,show.Participants.Count) : 0;
+    }
+}
+
 public enum StallPrice { Neighbours, Standard, Premium }
 
 /// <summary>One seven-day mandate at the fictional Turnstile shop. The club, maker and
@@ -10,12 +40,14 @@ public enum StallPrice { Neighbours, Standard, Premium }
 public sealed record GoodsConsignment(Guid Run, DateOnly Signed, CharacterId Artist, StallPrice Band,
     decimal Price, decimal Fee, int Quantity, int Recent, int Audience)
 {
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)]
+    public ExchangeListing? Listing { get; init; }
     public const string Placed="StockConsigned", Closed="ConsignmentReturned", Cut="ConsignmentDiscount";
     public const string Rent="Stall rent", Income="Stall proceeds", ArtistPay="Personal: Print royalty";
     public const string ShopPay="Stall commission";
     [JsonIgnore] public DateOnly Due => Signed.AddDays(7);
     [JsonIgnore] public int Low => Math.Clamp(Audience-1,0,Quantity);
-    [JsonIgnore] public int High => Math.Clamp(Audience+4,0,Quantity);
+    [JsonIgnore] public int High => Math.Clamp(Audience+4+(Listing==null?0:ExchangeListing.Limit),0,Quantity);
     public Guid Key(string entry) => new(CupPartners.Draw(FormattableString.Invariant(
         $"terrace/stand-stall/1/{Run:N}/{Signed.DayNumber}/{(int)Band}/{Quantity}/{entry}")).AsSpan(0,16));
     [JsonIgnore] public EventId Approval => new(Key("approval"));
@@ -23,7 +55,7 @@ public sealed record GoodsConsignment(Guid Run, DateOnly Signed, CharacterId Art
     [JsonIgnore] public string Account => $"Turnstile/{Run:N}";
     [JsonIgnore] public string Till => $"StallSales/{Run:N}";
 
-    public static GoodsConsignment? Terms(WorldState world,GoodsRun job,DateOnly date,StallPrice band,int quantity)
+    public static GoodsConsignment? Terms(WorldState world,GoodsRun job,DateOnly date,StallPrice band,int quantity,bool promote=false)
     {
         if (!Enum.IsDefined(band) || !job.PrivateUse || job.Open || job.Received<2 || job.Lots[^1].On>date ||
             job.Stop?.On>date || date.DayNumber>DateOnly.MaxValue.DayNumber-7 ||
@@ -56,7 +88,10 @@ public sealed record GoodsConsignment(Guid Run, DateOnly Signed, CharacterId Art
             done.Sold==r.Stall?.Quantity && date.DayNumber-done.On.DayNumber is >=1 and <=90);
         int audience=local+(job.Tribute==null && job.Proof.Imprint==null?0:1)-Math.Min(6,recent/2)
             +(reputation>=2?1:0)-(band switch { StallPrice.Neighbours=>0, StallPrice.Standard=>1, _=>4 });
-        return new(job.Id,date,artist,band,price,fee,quantity,recent,audience);
+        var listing=promote ? ExchangeListing.Offer(world,job.Owner,date) : null;
+        if(promote && listing==null) return null;
+        if(listing!=null) fee+=ExchangeListing.Cost;
+        return new(job.Id,date,artist,band,price,fee,quantity,recent,audience){Listing=listing};
     }
 
     /// <summary>One advertised markdown applies only to the end-of-week sale.
@@ -87,7 +122,8 @@ public sealed record GoodsConsignment(Guid Run, DateOnly Signed, CharacterId Art
         var variation=CupPartners.Draw(FormattableString.Invariant(
             $"terrace/shop-crowd/1/{world.RandomSeed}/{job.Owner.Value:N}/{job.Proof.Design.Value:N}/{Signed.DayNumber}"))[0]%3-1;
         var terms=Displayed(job.Markdown);
-        int sold=Math.Clamp(terms.Audience+footfall+variation,0,Quantity);
+        int ordinary=Math.Clamp(terms.Audience+footfall+variation,0,Quantity);
+        int sold=Math.Min(Quantity,ordinary+(Listing?.Reach(world)??0));
         return terms.Split(on,fixture?.Id,sold);
     }
 
@@ -118,8 +154,10 @@ public sealed record GoodsConsignment(Guid Run, DateOnly Signed, CharacterId Art
         var note=end==null
             ? FormattableString.Invariant($"Turnstile · {Quantity} × {Price} · {Fee} · {Due:yyyy-MM-dd} · r{job.Proof.Revision}")
             : FormattableString.Invariant($"Turnstile · {end.Withdrawn} · {end.Sold}/{Quantity} · {end.Gross} · {end.Royalty} · {end.Commission} · {end.Net}");
+        if(Listing!=null) note+=" · Two Coasts listing";
         return new(closing?Receipt:Approval,end?.On??Signed,closing?Closed:Placed,note,
             [job.Owner.Value,Run,job.Receipt.Value,job.Proof.Design.Value,Artist.Value,job.Proof.Maker.Value,
+             .. Listing==null ? Array.Empty<Guid>() : new[]{Listing.Invitation.Value,Listing.Terms.Value},
              .. closing ? new[]{Approval.Value} : Array.Empty<Guid>(),
              .. closing && job.Markdown is { } cut ? new[]{cut.Record.Value} : Array.Empty<Guid>(),
              .. end?.Match is { } match ? new[]{match.Value} : Array.Empty<Guid>(),

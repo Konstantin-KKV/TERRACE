@@ -5,17 +5,17 @@ namespace Terrace.Simulation;
 public sealed partial class CampaignSimulator
 {
     // One shelf per group. No overlapping mandates or sales on already sold stock.
-    public GoodsConsignment? QuoteStall(Guid run,StallPrice band,int quantity)
+    public GoodsConsignment? QuoteStall(Guid run,StallPrice band,int quantity,bool promote=false)
     {
         if (_world.GoodsRuns.FirstOrDefault(r=>r.Id==run) is not { Stall:null } job ||
             !IsPlayerControlled(job.Owner) || _world.GoodsRuns.Any(r=>r.Owner==job.Owner && r.Stall!=null &&
                 (r.Returned==null || r.Returned.On>=_world.CurrentDate))) return null;
-        return GoodsConsignment.Terms(_world,job,_world.CurrentDate,band,quantity);
+        return GoodsConsignment.Terms(_world,job,_world.CurrentDate,band,quantity,promote);
     }
 
     public void ConsignGoods(GoodsConsignment reviewed)
     {
-        if (reviewed!=QuoteStall(reviewed.Run,reviewed.Band,reviewed.Quantity))
+        if (reviewed!=QuoteStall(reviewed.Run,reviewed.Band,reviewed.Quantity,reviewed.Listing!=null))
             throw new InvalidOperationException("Review the current shop agreement first.");
         int index=_world.GoodsRuns.FindIndex(r=>r.Id==reviewed.Run);
         var job=_world.GoodsRuns[index] with { Stall=reviewed };

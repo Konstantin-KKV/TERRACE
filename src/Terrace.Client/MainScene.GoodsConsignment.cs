@@ -12,14 +12,21 @@ public partial class MainScene
     private string StallWording(GoodsRun job,bool closed)
     {
         var c=job.Stall;
+        var listing=c.Listing is {} promotion
+            ? BiographyText(" Exchange listing · "," Афиша обмена · ")+MatchDate(promotion.Match) : string.Empty;
         if (!closed)
             return BiographyText($"Turnstile · {c.Quantity} × {Money(c.Price)} · shelf {Money(c.Fee)} through {MatchDate(c.Due)}. Artwork · {CharacterName(c.Artist)} (10%). Shop 15%, group 75%.",
-                $"«У турникета» · {c.Quantity} × {Money(c.Price)} · место {Money(c.Fee)} по {MatchDate(c.Due)}. Рисунок · {CharacterName(c.Artist)} (10%). Лавка 15%, группа 75%.");
+                $"«У турникета» · {c.Quantity} × {Money(c.Price)} · место {Money(c.Fee)} по {MatchDate(c.Due)}. Рисунок · {CharacterName(c.Artist)} (10%). Лавка 15%, группа 75%.")+listing;
         var end=job.Returned;
         if (end.Withdrawn) return BiographyText($"Withdrawn · {c.Quantity} returned. Shelf fee {Money(c.Fee)} retained.",
             $"Отозвано · вернулось {c.Quantity} шт. Удержано за место {Money(c.Fee)}.");
+        if(c.Listing!=null)
+        {
+            var ordinary=(c with {Listing=null}).Settle(_world,job,end.On);
+            listing=BiographyText($" · Listing +{end.Sold-ordinary.Sold}",$" · Афиша +{end.Sold-ordinary.Sold}");
+        }
         return BiographyText($"Sold {end.Sold}/{c.Quantity} · takings {Money(end.Gross)}\nGroup {Money(end.Net)} · artist {Money(end.Royalty)} · shop {Money(end.Commission)}",
-            $"Продано {end.Sold} из {c.Quantity} · выручка {Money(end.Gross)}\nГруппе {Money(end.Net)} · автору {Money(end.Royalty)} · лавке {Money(end.Commission)}");
+            $"Продано {end.Sold} из {c.Quantity} · выручка {Money(end.Gross)}\nГруппе {Money(end.Net)} · автору {Money(end.Royalty)} · лавке {Money(end.Commission)}")+listing;
     }
 
     private string CutText(ShopMarkdown notice) =>
@@ -45,6 +52,9 @@ public partial class MainScene
         if (job.Stall is { } signed)
         {
             OverviewLabel(card,StallWording(job,false),18,Ink);
+            if (signed.Listing is {} listed)
+                RoomLink(card,T("Exchange terms at signing","Правила обмена на дату заказа"),
+                    ()=>open(listed.Terms)).Name="goods-stall-agreement";
             if (job.Markdown is { } notice)
                 RoomLink(card,CutText(notice)+" →",()=>open(notice.Record)).Name="goods-stall-notice";
             if (job.Returned is { } returned)
@@ -93,6 +103,19 @@ public partial class MainScene
         var prices=StudyOptions(card,"goods-stall-price",T("Price","Цена"),
             [T("Local price","Для своих"),T("Regular price","Обычная цена"),T("Premium price","Высокая цена")]);
         prices.Select(1);
+        Button promote=null;
+        if(ExchangeListing.Offer(_world,job.Owner,_world.CurrentDate) is {} exchange)
+        {
+            var fee=Money(ExchangeListing.Cost);
+            var day=MatchDate(exchange.Match);
+            var off=T($"List at exchange · {day} · +{fee}",$"Включить в афишу обмена · {day} · +{fee}");
+            var on=T($"Included in listing · {day} · +{fee}",$"В афише обмена · {day} · +{fee}");
+            promote=new Button{Text=off,MouseDefaultCursorShape=CursorShape.PointingHand};
+            promote.Toggled+=enabled=>promote.Text=enabled ? on : off;
+            card.AddChild(promote);
+            promote.Name="goods-stall-listing";
+            promote.ToggleMode=true;
+        }
         var text=OverviewLabel(card,"",18,Ink);
         text.Name="goods-stall-terms";
         var forecast=BoldLabel(card,"",19,Burgundy);
@@ -108,7 +131,7 @@ public partial class MainScene
         ButtonFor("back",T("Back to stock","К тиражу"),back);
         void Draw()
         {
-            quote=_simulator.QuoteStall(job.Id,(StallPrice)prices.Selected,choices[quantity.Selected]);
+            quote=_simulator.QuoteStall(job.Id,(StallPrice)prices.Selected,choices[quantity.Selected],promote?.ButtonPressed==true);
             sign.Disabled=quote==null || quote.Fee>_world.Organizations[job.Owner].Cash;
             if (quote==null)
             {
@@ -121,20 +144,26 @@ public partial class MainScene
             sign.Show();
             text.Text=T($"Each {Money(quote.Price)} · 7 days, until {MatchDate(quote.Due)}\nGroup 75% · shop 15% · {CharacterName(quote.Artist)} 10%\nCopy one stays with the members. No rights transfer.",
                 $"За штуку {Money(quote.Price)} · 7 дней, по {MatchDate(quote.Due)}\nГруппе 75% · лавке 15% · {CharacterName(quote.Artist)} 10%\nПервый экземпляр участникам. Права остаются у автора.");
+            if(quote.Listing!=null)
+                text.Text+=T("\nUp to 2 more sales with hosts present and terms still open. Listing fee retained.",
+                    "\nДо 2 доп. продаж при явке хозяев и открытом обмене. Сбор за афишу без возврата.");
             var rent=Money(quote.Fee);
             var home=_world.Fixtures.Where(f=>f.HomeClubId==_world.Organizations[job.Owner].ClubId &&
                 f.Date>quote.Signed && f.Date<=quote.Due && f.Kind!=FootballFixtureKind.NationalFriendly)
                 .OrderBy(f=>f.Date).FirstOrDefault();
             var low=Math.Clamp(quote.Audience+(home==null?-1:1),0,quote.Quantity);
-            var high=Math.Clamp(quote.Audience+(home==null?1:4),0,quote.Quantity);
+            var high=Math.Clamp(quote.Audience+(home==null?1:4)+(quote.Listing==null?0:ExchangeListing.Limit),0,quote.Quantity);
             var season=home==null ? T("No home match","Нет матча дома") :
                 T("Home · ","Дома · ")+MatchDate(home.Date);
             forecast.Text=T($"{season} · expected {low}–{high} sold · last 28 days {quote.Recent}\nRun result after costs · {Money(quote.Margin(job,low))} to {Money(quote.Margin(job,high))}\nRent {rent} even with no sales.",
                 $"{season} · прогноз {low}–{high} · за 28 дней продано {quote.Recent}\nИтог тиража с затратами от {Money(quote.Margin(job,low))} до {Money(quote.Margin(job,high))}\nАренда {rent} даже без продаж.");
             forecast.SetMeta("supply",quote.Quantity);
+            forecast.SetMeta("listing",quote.Listing!=null);
+            forecast.SetMeta("rent",(double)quote.Fee);
             sign.Text=sign.Disabled ? T("Not enough in the till","Не хватает в кассе")
                 : T($"Sign and pay {rent}",$"Подписать и заплатить {rent}");
         }
+        if(promote!=null) promote.Toggled+=_=>Draw();
         prices.ItemSelected+=_=>Draw();
         quantity.ItemSelected+=_=>Draw();
         Draw();
