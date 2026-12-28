@@ -8,6 +8,7 @@ public partial class MainScene
     private void MemberServiceTrail(Container page,OrganizationId group,CharacterId person,DateOnly through)
     {
         if (_world.Career?.IsPersonalMode == true || group != GetSelectedOrganization().Id) return;
+        BookingHistory(page,group,person,through,null,"member-service");
         var tracks = ServiceRecord.ForTeam(_world,group,through).Where(r => r.Member == person).ToList();
         if (tracks.Count == 0) return;
         var receipts = tracks.SelectMany(r => r.Days).OrderByDescending(d => d.Day).ThenBy(d => d.Source.Value).ToList();

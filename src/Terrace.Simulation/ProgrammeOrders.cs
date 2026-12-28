@@ -22,9 +22,8 @@ public sealed partial class CampaignSimulator
         return true;
     }
 
-    private bool ReadyToBook(Organization group, CharacterId member, CommunityEventKind kind, DateOnly at)
+    private bool TrainedForProgramme(Organization group, CharacterId member, CommunityEventKind kind, DateOnly at)
     {
-        if (!CanTakeOfficeHour(group, member, at)) return false;
         return GetCharacter(member).Skills.Contains(CommunityEventCatalog.Find(kind).Skill) ||
             EventTeam.Credits(_world,group.Id,at).Any(c => c.Job.Worker == member && c.Meeting.Kind == kind) ||
             _world.SchoolAt(group.Id, at) is { } school && school.Learner == member && school.Kind == kind &&
@@ -48,12 +47,24 @@ public sealed partial class CampaignSimulator
         var roster = CommunityVenueRoster(group,kind,day,scale,handoff,out _).Roster;
         var work = _world.CommunityEvents.Where(e => e.Team != null && Math.Abs(e.EventDate.DayNumber-handoff.DayNumber)<7)
             .SelectMany(e=>e.Team!.Jobs.Select(j=>(Day:e.EventDate, Job:j))).ToLookup(j=>j.Job.Worker);
-        var workers = roster.Where(m => m != chair && ReadyToBook(group,m,kind,handoff) &&
+        var workers = roster.Where(m => m != chair && CanTakeOfficeHour(group,m,handoff) &&
             EventTeam.Load(work[m],handoff,_world.ProgrammeHours(m)) < CrewJob.Limit &&
             !_world.ProgrammeOrders.Any(a => a.Worker == m && a.Answer == null))
             .OrderByDescending(m => TieOf(m,chair)?.Trust ?? 0).ThenBy(m => m.Value);
-        return workers.Select(worker => new BookingOffer(new(owner, chair, worker, kind, scale,
-            _world.CurrentDate, day, preview.Cost, false, default), preview.ExpectedParticipants, preview.Required)).ToArray();
+        var offers = new List<BookingOffer>();
+        foreach (var worker in workers)
+        {
+            BookingReferences? evidence=null;
+            if (!TrainedForProgramme(group,worker,kind,handoff))
+            {
+                evidence=BookingReferences.For(_world,owner,worker,kind,_world.CurrentDate);
+                if (evidence==null) continue;
+            }
+            var order=new ProgrammeOrder(owner,chair,worker,kind,scale,_world.CurrentDate,day,preview.Cost,false,default)
+                {References=evidence};
+            offers.Add(new(order,preview.ExpectedParticipants,preview.Required));
+        }
+        return offers;
     }
 
     public ProgrammeOrder DelegateProgramme(BookingOffer offer, bool allowLocal)
@@ -88,7 +99,9 @@ public sealed partial class CampaignSimulator
         var owner = group.Id;
         if (_world.IsDissolved(owner) || group.LeaderId != order.Chair || LeadershipQuestionPending(owner) ||
             OpenDispute(owner) != null) return (BookingReply.OfficeChanged, null);
-        if (!ReadyToBook(group,order.Worker,order.Kind,date)) return (BookingReply.Unavailable, null);
+        if (!CanTakeOfficeHour(group,order.Worker,date) ||
+            (order.References is { } proof ? BookingReferences.For(_world,owner,order.Worker,order.Kind,order.Issued)!=proof :
+                !TrainedForProgramme(group,order.Worker,order.Kind,date))) return (BookingReply.Unavailable, null);
         if (order.Kind == CommunityEventKind.Charity && _world.FoodCalls.FindLast(c=>c.Owner==owner) is { Answer:null })
             return (BookingReply.TooLate, null);
 

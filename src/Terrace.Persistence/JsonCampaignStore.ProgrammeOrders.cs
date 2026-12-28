@@ -7,6 +7,8 @@ public sealed partial class JsonCampaignStore
     private static void LoadProgrammeOrders(CampaignSnapshot snapshot, WorldState world)
     {
         var count = world.History.Count(h => h.Type is ProgrammeOrder.Signed or ProgrammeOrder.Returned);
+        if (snapshot.FormatVersion==BookingReferencesVersion && snapshot.ProgrammeOrders?.Any(o=>o?.References!=null)!=true)
+            throw new InvalidDataException("A programme order lost its references.");
         if (snapshot.ProgrammeOrders == null && snapshot.FormatVersion != ProgrammeOrderVersion && count == 0) return;
         if (snapshot.FormatVersion < ProgrammeOrderVersion || snapshot.ProgrammeOrders is not { Count: > 0 } orders)
             throw new InvalidDataException("A programme order needs its signed instructions.");
@@ -30,6 +32,11 @@ public sealed partial class JsonCampaignStore
                 used.Add(id) && index.History[id] is [{ RestrictedTo.Count: 1 } note] &&
                 note.RestrictedTo.Contains(o.Group) && note.Date == day && note.Type == type &&
                 note.Description == text && note.RelatedEntityIds.SequenceEqual(sources);
+            if (o.References is { } proof && (snapshot.FormatVersion<BookingReferencesVersion ||
+                BookingReferences.For(world,o.Group,o.Worker,o.Kind,o.Issued)!=proof ||
+                new[]{proof.First,proof.Last,proof.Practice}.Any(id=>index.History[id].Count()!=1 ||
+                    world.History.FindIndex(h=>h.Id==id)>=world.History.FindIndex(h=>h.Id==o.Minute))))
+                throw new InvalidDataException("A booking needs two earlier coordination shifts and the relevant experience.");
             if (!Proof(o.Minute, o.Issued, ProgrammeOrder.Signed, o.OrderText(), o.Parties()))
                 throw new InvalidDataException("The private spending instruction has changed.");
             if (o.Answer is not { } a)

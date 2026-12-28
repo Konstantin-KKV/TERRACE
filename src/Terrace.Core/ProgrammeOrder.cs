@@ -9,12 +9,16 @@ public sealed record ProgrammeOrder(OrganizationId Group, CharacterId Chair, Cha
     CommunityEventKind Kind, CommunityEventScale Scale, DateOnly Issued, DateOnly Day, decimal Limit,
     bool AllowLocal, EventId Minute, BookingAnswer? Answer = null)
 {
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public BookingReferences? References { get; init; }
+
     public const string Signed = "ProgrammeOrder";
     public const string Returned = "ProgrammeReply";
 
     public string OrderText() => FormattableString.Invariant(
         $"{Kind} / {Scale} / {Day:yyyy-MM-dd} / {Limit:G29} / {(AllowLocal ? "Local" : "Exact")}");
-    public Guid[] Parties() => [Group.Value, Chair.Value, Worker.Value];
+    public Guid[] Parties() => [Group.Value, Chair.Value, Worker.Value,
+        ..References is { } refs ? new[]{refs.First.Value,refs.Last.Value,refs.Practice.Value} : Array.Empty<Guid>()];
     public Guid[] Sources(CommunityEvent? meeting) => meeting == null ? [.. Parties(), Minute.Value] :
         [.. Parties(), Minute.Value, meeting.Id.Value, meeting.SchedulingHistoryId.Value, meeting.TransactionId];
 }
@@ -31,4 +35,58 @@ public sealed partial class WorldState
 
     public ProgrammeOrder? LatestProgrammeOrder(OrganizationId owner) =>
         ProgrammeOrders.FindLast(o => o.Group == owner);
+}
+
+// The booking desk and the group's private service book use the same dated
+// attribution. An attendee gets no authorship, and a short crew is not an
+// individual absence. No aggregate rank is computed.
+public enum ServiceField { Art, Reliability, Aid, Coordination, Sport, Absent }
+public sealed record ServiceCredit(ServiceField Field,DateOnly On,EventId Record,CommunityEventId Project);
+public sealed record BookingReferences(EventId First,EventId Last,EventId Practice)
+{
+    public static IEnumerable<ServiceCredit> Credits(WorldState w,OrganizationId owner,CharacterId person,DateOnly day)
+    {
+        foreach (var e in w.CommunityEvents)
+        {
+            if (e.OrganizationId!=owner || e.EventDate>day || day.DayNumber-e.EventDate.DayNumber>=365 || e.Outcome is not { } result) continue;
+            bool present=result.Participants.Contains(person);
+            bool complete=result.Result==CommunityEventResult.Completed;
+            if (e.Team is { } team && team.Jobs.FirstOrDefault(j=>j.Worker==person) is { } job)
+            {
+                var report=job.Paper(e,team.Lead,true).Id;
+                if (!present) yield return new(ServiceField.Absent,e.EventDate,report,e.Id);
+                else if (complete)
+                {
+                    yield return new(ServiceField.Reliability,e.EventDate,report,e.Id);
+                    if (job.Task is CrewTask.Artwork or CrewTask.Camera)
+                        yield return new(ServiceField.Art,e.EventDate,report,e.Id);
+                    if (job.Task is CrewTask.Dispatch or CrewTask.Host or CrewTask.Accounts)
+                        yield return new(ServiceField.Coordination,e.EventDate,report,e.Id);
+                }
+            }
+            if (!present || !complete) continue;
+            if (e.Kind==CommunityEventKind.Charity)
+                yield return new(ServiceField.Aid,e.EventDate,result.HistoryId,e.Id);
+            if (e.Kind==CommunityEventKind.Tournament)
+                yield return new(ServiceField.Sport,e.EventDate,result.HistoryId,e.Id);
+        }
+    }
+
+    public static BookingReferences? For(WorldState w,OrganizationId owner,CharacterId person,CommunityEventKind kind,DateOnly day)
+    {
+        if (w.CommunityEvents.Count<3) return null;
+        var practice=w.CommunityEvents.Where(e=>e.OrganizationId==owner && e.Kind==kind &&
+            day.DayNumber-e.EventDate.DayNumber is >=0 and <365 &&
+            e.Outcome is {Result:CommunityEventResult.Completed} outcome && outcome.Participants.Contains(person))
+            .MaxBy(e=>e.EventDate);
+        if (practice==null) return null;
+        var track=Credits(w,owner,person,day).Where(c=>day.DayNumber-c.On.DayNumber<365).ToArray();
+        var lastMiss=track.Where(c=>c.Field==ServiceField.Absent).Max(c=>(DateOnly?)c.On);
+        var work=track.Where(c=>c.Field==ServiceField.Coordination && c.Project!=practice.Id &&
+            (lastMiss==null || c.On>lastMiss)).OrderByDescending(c=>c.On).ToList();
+        if (work.Count<2) return null;
+        var last=work[0];
+        var first=work.Find(c=>last.On.DayNumber-c.On.DayNumber>=7);
+        return first==null ? null : new(first.Record,last.Record,practice.Outcome!.HistoryId);
+    }
 }

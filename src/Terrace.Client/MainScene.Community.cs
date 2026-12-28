@@ -364,6 +364,61 @@ public partial class MainScene
         };
     }
 
+    // The personnel book is an internal view of the group's own receipts.
+    // For an older spending instruction use the dates visible when it was signed.
+    private void BookingHistory(Container parent,OrganizationId group,CharacterId person,
+        DateOnly day,BookingReferences proof,string prefix)
+    {
+        if (!_simulator.IsPlayerControlled(group)) return;
+        var rows=BookingReferences.Credits(_world,group,person,day).OrderByDescending(c=>c.On).ToArray();
+        if (rows.Length==0) return;
+        int Count(ServiceField field)=>rows.Count(c=>c.Field==field);
+        string Field(ServiceField field)=>field switch
+        {
+            ServiceField.Art=>BiographyText("Art and photography","Оформление и фото"),
+            ServiceField.Coordination=>BiographyText("Coordination","Организация"),
+            ServiceField.Reliability=>BiographyText("Delivered shifts","Выполнено смен"),
+            ServiceField.Absent=>BiographyText("Missed shifts","Пропущено смен"),
+            ServiceField.Aid=>BiographyText("Food drives","Раздачи"),
+            _=>BiographyText("Cups played","Участие в кубках")
+        };
+        var book=new FoldableContainer { Name=prefix+"-book",Folded=true,
+            Title=proof!=null ? BiographyText("Booking references · two shifts and a visit","Основание поручения · две смены и участие")
+                : BiographyText("Project record · last 365 days","Работа в группе · 365 дней") };
+        parent.AddChild(book);
+        var page=new VBoxContainer();
+        book.AddChild(page);
+        var counts=string.Join("    /    ",new[]{ServiceField.Art,ServiceField.Coordination,ServiceField.Aid,ServiceField.Sport,
+            ServiceField.Reliability,ServiceField.Absent}.Select(f=>Field(f)+" "+Count(f)));
+        var text=OverviewLabel(page,CharacterName(person)+"   ·   "+MatchDate(day)+"\n"+counts,16,Ink);
+        text.Name=prefix+"-balance";
+        foreach (var field in Enum.GetValues<ServiceField>()) text.SetMeta(field.ToString(),Count(field));
+        if (proof!=null)
+        {
+            OverviewLabel(page,BiographyText("Two coordination shifts at least a week apart and attendance at this kind of event. Permission covers one booking.",
+                "Две организаторские смены с перерывом от недели и участие в таком же мероприятии. Доверено оформить одну бронь."),16,Ink);
+            var file=Columns(page,8);
+            int i=0;
+            foreach (var id in new[]{proof.First,proof.Last,proof.Practice})
+            {
+                string label=i<2 ? BiographyText("Shift","Смена") : BiographyText("Attendance","Участие");
+                var record=_world.History.First(h=>h.Id==id);
+                var button=RoomLink(file,label+" · "+OverviewDate(record.Date),()=>OpenArchiveRecord(id));
+                button.Name=prefix+"-proof-"+i++;
+                button.SetMeta("source",id.Value.ToString("N"));
+            }
+        }
+        var receipts=rows.GroupBy(c=>c.Record).ToList();
+        var line=Columns(page,8);
+        var list=new OptionButton{Name=prefix+"-work",FitToLongestItem=false,ClipText=true,
+            SizeFlagsHorizontal=SizeFlags.ExpandFill};
+        line.AddChild(list);
+        foreach (var groupBySource in receipts)
+            list.AddItem(OverviewDate(groupBySource.First().On)+" · "+
+                string.Join(" / ",groupBySource.Select(c=>Field(c.Field))));
+        RoomLink(line,BiographyText("Open record","К записи"),()=>OpenArchiveRecord(receipts[list.Selected].Key)).Name=prefix+"-paper";
+    }
+
     private bool ShowProgrammeOrder(OrganizationId owner, CommunityEventPreview preview, bool ordinary)
     {
         var desk = _delegatedProgramme;
@@ -387,6 +442,7 @@ public partial class MainScene
                     BiographyText("No confirmed booking", "Бронь не оформлена");
                 OverviewLabel(desk, CharacterName(last.Worker) + "   /   " + ProgrammeReply(last), 18, Burgundy)
                     .Name = "programme-answer";
+                BookingHistory(desk,owner,last.Worker,last.Issued,last.References,"filed");
                 _communityQuote.Text = BiographyText("Booking authority · 1h · ", "Поручение · 1 ч · ") +
                     CharacterName(last.Chair) + " → " + CharacterName(last.Worker) + "\n" +
                     MatchDate(last.Issued) + "   /   " + BiographyText("Ceiling ", "Лимит ") + Money(last.Limit) +
@@ -414,6 +470,16 @@ public partial class MainScene
         OverviewLabel(desk, BiographyText("Tomorrow · 1h to book · ordinary cash up to ",
             "Завтра · 1 ч на бронь · из кассы до ") + Money(preview.Cost), 18, Ink).Name = "programme-authority";
         desk.AddChild(chosen);
+        var history=new VBoxContainer();
+        desk.AddChild(history);
+        void Explain()
+        {
+            ClearChildren(history);
+            var proposed=offers[chosen.Selected].Order;
+            BookingHistory(history,owner,proposed.Worker,proposed.Issued,proposed.References,"proposed");
+        }
+        chosen.ItemSelected+=_=>Explain();
+        Explain();
         var links = new HFlowContainer();
         desk.AddChild(links);
         void Ask(bool local)
