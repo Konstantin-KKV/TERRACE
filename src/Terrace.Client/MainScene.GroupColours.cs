@@ -19,13 +19,29 @@ public partial class MainScene
             TooltipText = group.Name + "    /    " + caption, AccessibilityName = group.Name + " · " + caption };
         parent.AddChild(ribbon);
         var crest = ClubBadge(group.ClubId);
+        // Only current private bindings carry the two patches. Old programmes,
+        // personal journals and an outsider's dossier retain their own artwork.
+        var marks=new System.Collections.Generic.List<(string[] Cells,GroupMark Mark)>();
+        if (group.Id==_world.SelectedOrganizationId && id is "hq-knit" or "register-members-knit")
+        {
+            foreach(var clubSeries in new[]{false,true})
+            {
+                if(_world.CurrentMark(group.Id,clubSeries) is not {} mark) continue;
+                var art=_world.StandDesigns.Single(d=>d.Id==mark.Design);
+                var cut=art.Revisions.Single(r=>r.HistoryId==mark.Edition);
+                marks.Add((GroupMark.Silhouette(cut),mark));
+                ribbon.SetMeta(clubSeries?"club_print":"group_print",mark.Record.Value.ToString("N"));
+                ribbon.TooltipText+="\n"+MarkCaption(mark);
+            }
+            ribbon.AccessibilityName=ribbon.TooltipText;
+        }
         ribbon.Draw += () =>
         {
             var w = ribbon.Size.X;
             if (w < 100) return;
             ribbon.DrawRect(new Rect2(0, 0, w, 98), palette.Deep.Darkened(.24f));
             var width = 8 + (int)(repeat % 9);
-            for (var i = 0; i < 6; i++)
+            for (var i = 0; i < 6 && (marks.Count==0 || w<=310); i++)
             {
                 float x = w - i * (width + 6);
                 var skew = (repeat & 16) != 0 ? 31 : -31;
@@ -34,6 +50,27 @@ public partial class MainScene
                     new Vector2(x+width+skew,98), new Vector2(x+skew,98) }, dye);
             }
             if (crest != null) ribbon.DrawTextureRect(crest, new Rect2(13,13,72,72),false);
+            if(w>310)
+            {
+                for(int patch=0;patch<marks.Count;patch++)
+                {
+                    var (cells,mark)=marks[patch];
+                    var plate=new Rect2(w-69-64*patch,21,56,56);
+                    var ink=CultureCellColour(StandDesignGeometry.Code(mark.Ink));
+                    ribbon.DrawRect(plate.Grow(3),new Color("18100f"));
+                    ribbon.DrawRect(plate,CultureCellColour(StandDesignGeometry.Code(mark.Field)));
+                    var seam=plate.Grow(-3);
+                    Vector2[] corners=[seam.Position,new(seam.End.X,seam.Position.Y),seam.End,new(seam.Position.X,seam.End.Y)];
+                    for(int i=0;i<4;i++)
+                        ribbon.DrawDashedLine(corners[i],corners[(i+1)%4],ink,1.3f,3);
+                    float scale=40f/Math.Max(cells[0].Length,cells.Length);
+                    var origin=plate.GetCenter()-new Vector2(cells[0].Length,cells.Length)*scale*.5f;
+                    for(int y=0;y<cells.Length;y++)
+                    for(int x=0;x<cells[y].Length;x++)
+                        if(cells[y][x]=='#')
+                            ribbon.DrawRect(new Rect2(origin+new Vector2(x,y)*scale,Vector2.One*(scale+.1f)),ink);
+                }
+            }
             foreach (var y in new[] {5,92})
                 ribbon.DrawDashedLine(new Vector2(0,y), new Vector2(w,y), new Color("e6dac691"),1.5f,6);
             if (cloth != null) ribbon.DrawTextureRect(cloth, new Rect2(0,0,w,98),false,new Color(1,1,1,.17f));

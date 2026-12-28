@@ -187,7 +187,8 @@ public partial class MainScene
         var dims = new Vector2(rate.WidthMm/body,rate.HeightMm)*scale;
         var cut = new Rect2((mount.Size - dims)*.5f, dims);
         Rect2 Area(float x,float y,float w,float h) => new(cut.Position + new Vector2(x,y)*dims, new Vector2(w,h)*dims);
-        var name = _world.Organizations[design.OwnerId].Name;
+        var name = markEdition?.ClubPrint is {} series
+            ? _world.Clubs[series.Club].Name : _world.Organizations[design.OwnerId].Name;
         var ink = Writing(ground);
         Vector2 At(float x,float y) => cut.Position + new Vector2(x,y)*dims;
         var shadow=new Color("07080999");
@@ -270,7 +271,12 @@ public partial class MainScene
                 Mark(Area(i == 0 ? .055f : .805f,.11f,.14f,.78f));
                 mount.DrawRect(Area(0,i == 0 ? .05f : .89f,1,.06f),stripe);
             }
-            Type(Area(.21f,.1f,.58f,.8f),proof.Caption,56,ink);
+            if (markEdition?.ClubPrint != null)
+            {
+                Type(Area(.21f,.115f,.58f,.27f),name,23,ink);
+                Type(Area(.21f,.365f,.58f,.50f),proof.Caption,51,ink);
+            }
+            else Type(Area(.21f,.1f,.58f,.8f),proof.Caption,56,ink);
         }
         else if (cloth)
         {

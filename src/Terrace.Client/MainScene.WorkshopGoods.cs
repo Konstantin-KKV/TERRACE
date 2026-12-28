@@ -81,7 +81,7 @@ public partial class MainScene
     };
 
     private string MarkCaption(GroupMark mark) =>
-        mark.Name+$"   /   v{mark.Version}   /   "+WorkshopColour(mark.Field)+" · "+WorkshopColour(mark.Ink);
+        (mark.ClubPrint is {} series ? _world.Clubs[series.Club].Name+" · " : "")+mark.Name+$"   /   v{mark.Version}   /   "+WorkshopColour(mark.Field)+" · "+WorkshopColour(mark.Ink);
 
     private string MarkReport(GroupMark mark)
     {
@@ -115,11 +115,17 @@ public partial class MainScene
         apply.Name="goods-sign-apply";
         apply.CustomMinimumSize=new Vector2(0,44);
         StylePrimaryAdvance(apply);
+        var scope=new CheckButton{Name="goods-sign-club",Text=T("Club edition · ","Клубная серия · ")+_world.Clubs[group.ClubId].Name};
+        plate.AddChild(scope);
+        plate.MoveChild(scope,1);
         void Active()
         {
-            var current=_world.CurrentMark(group.Id);
-            var last=_world.GroupMarks.LastOrDefault(m=>m.Owner==group.Id);
-            account.Text=last==null ? T("The group has no printing mark yet.","У группы пока нет своего знака.") :
+            var club=scope.ButtonPressed;
+            var current=_world.CurrentMark(group.Id,club);
+            var last=_world.LastMark(group.Id,club);
+            left.Text=club ? T("CLUB EDITION","КЛУБНАЯ СЕРИЯ") : T("PRINTING MARK","ЗНАК ДЛЯ ПЕЧАТИ");
+            account.Text=last==null ? (club ? T("No club edition yet.","Клубной серии пока нет.") :
+                T("The group has no printing mark yet.","У группы пока нет своего знака.")) :
                 MatchDate(last.On)+"   /   "+MarkReport(last);
             account.AddThemeColorOverride("font_color",last==null ? TerraceDesign.Text :
                 TerraceDesign.StatusInk(last.Accepted ? TerraceDesign.Signal.Success : TerraceDesign.Signal.Error));
@@ -133,7 +139,7 @@ public partial class MainScene
                 apply.TooltipText=MarkCaption(current);
             }
         }
-        apply.Pressed+=()=> { if (_world.CurrentMark(group.Id) is { } mark) use(mark); };
+        apply.Pressed+=()=> { if (_world.CurrentMark(group.Id,scope.ButtonPressed) is { } mark) use(mark); };
         Active();
         var header=Columns(form);
         var title=BoldLabel(header,GovernanceLabel(group.Governance),22,Burgundy);
@@ -166,8 +172,7 @@ public partial class MainScene
         var poll=OverviewLabel(form,"",19,Ink);
         var sourceInfo=OverviewLabel(form,"",18,Burgundy);
         poll.Name="goods-sign-count";
-        OverviewLabel(form,T("Local use only. The name, mark and colours apply to new proofs you choose. Club identity and existing stock stay unchanged.",
-            "Только для этой кампании. Знак, название и цвета можно перенести на новый макет. Символика клуба и готовые вещи останутся прежними."),18,MutedInk);
+        var explanation=OverviewLabel(form,"",18,MutedInk);
         var declaration=new CheckButton { Name="goods-sign-rights", Text=T("We created this original","Это наша собственная работа"),
             CustomMinimumSize=new Vector2(0,44) };
         form.AddChild(declaration);
@@ -187,11 +192,21 @@ public partial class MainScene
             var paper=(DesignColour)field.Selected;
             var colour=(DesignColour)ink.Selected;
             var label=name.Text.Trim();
-            proposal=_simulator.ProposeMark(group.Id,drawing.Id,cut.Number,label,paper,colour);
+            bool club=scope.ButtonPressed;
+            var home=club ? _world.ClubSource(group.Id,_world.CurrentDate) : null;
+            explanation.Text=club ? T("Fans vote for a separate club print. The official badge and earlier stock stay unchanged.",
+                "Голосование за клубную серию для болельщиков. Официальный герб и прежние тиражи сохранятся.") :
+                T("Local group mark. Apply it only to the proofs you choose.","Знак группы для этой кампании. Выберите макеты для него сами.");
+            if(home!=null)
+            {
+                var occasion=_world.Fixtures.Single(f=>f.Id==home.Home);
+                sourceInfo.Text+="\n"+MatchDate(occasion.Date)+" · "+GroundName(occasion);
+            }
+            proposal=_simulator.ProposeMark(group.Id,drawing.Id,cut.Number,label,paper,colour,club);
             declaration.Disabled=proposal==null;
             poll.AddThemeColorOverride("font_color",Ink);
             sample.AccessibilityName=T("Sample postcard","Пробная открытка")+" · "+drawing.Name;
-            var print=proposal ?? _world.GroupMarks.LastOrDefault(m=>m.Owner==group.Id && m.Edition==cut.HistoryId &&
+            var print=proposal ?? _world.GroupMarks.LastOrDefault(m=>m.Owner==group.Id && (m.ClubPrint!=null)==club && m.Edition==cut.HistoryId &&
                 m.Field==paper && m.Ink==colour && string.Equals(label,m.Name,StringComparison.OrdinalIgnoreCase));
             impression=print;
             card=new GoodsProof(drawing.Id,cut.Number,GoodsKind.Card,false,paper,colour,
@@ -199,7 +214,10 @@ public partial class MainScene
             sample.QueueRedraw();
             if (proposal==null)
             {
-                poll.Text=print!=null ? T("Already put to a vote. Change the name, inks or edition.","По этому знаку уже голосовали. Измените надпись, цвета или версию.") :
+                poll.Text=club && home==null ? T("Attend a home match with the group in the last year first.","Группе нужно посетить домашний матч за последние 365 дней.") :
+                    !_world.SeparatePrint(group.Id,drawing.Id,cut,label,club) ?
+                        T("Use a separate drawing and name for each mark.","Для каждого знака нужны отдельный рисунок и своё название.") :
+                    print!=null ? T("Already put to a vote. Change the name, inks or edition.","По этому знаку уже голосовали. Измените надпись, цвета или версию.") :
                     paper==colour ? T("Choose different colours.","Выберите разные цвета.") :
                     T("Choose a printed name distinct from the club name.","Введите название, отличное от названия клуба.");
                 return;
@@ -218,6 +236,7 @@ public partial class MainScene
         }
         foreach (var picker in new[]{source,field,ink}) picker.ItemSelected+=_=>Sketch();
         name.TextChanged+=_=>Sketch();
+        scope.Toggled+=_=>{ Active(); Sketch(); };
         declaration.Toggled+=ok=>vote.Disabled=!ok || proposal==null;
         vote.Pressed+=()=>
         {

@@ -8,6 +8,8 @@ public sealed partial class JsonCampaignStore
     // and commission histories are independently checked later in this load.
     private static void LoadGroupMarks(CampaignSnapshot snapshot, WorldState world)
     {
+        if(snapshot.FormatVersion==ClubPrintVersion && snapshot.GroupMarks?.Exists(m=>m?.ClubPrint!=null)!=true)
+            throw new InvalidDataException("A club edition requires its mark.");
         if (snapshot.GroupMarks is not { Count: > 0 } marks)
         {
             if (snapshot.GroupMarks != null || snapshot.FormatVersion == GroupMarkVersion ||
@@ -18,13 +20,14 @@ public sealed partial class JsonCampaignStore
         if (snapshot.FormatVersion < GroupMarkVersion)
             throw new InvalidDataException("This format does not support group marks.");
         var index = IndexFor(world);
+        var attendance=marks.Where(m=>m?.ClubPrint!=null).Select(m=>m!.ClubPrint!.Attendance).ToHashSet();
         var positions = new Dictionary<EventId,int>();
         var decisions = new List<HistoricalEvent>();
         for (int i=0; i<world.History.Count; ++i)
         {
             var h = world.History[i];
             if (h.Type == GroupMark.Evidence) decisions.Add(h);
-            if (h.Type is GroupMark.Evidence or GoodsRun.Paid or WorkshopEntry.HistoryType or "StandDesignCreated" or "StandDesignRevised")
+            if (attendance.Contains(h.Id) || h.Type is GroupMark.Evidence or GoodsRun.Paid or WorkshopEntry.HistoryType or "StandDesignCreated" or "StandDesignRevised")
                 positions[h.Id] = i;
         }
         if (decisions.Count != marks.Count) throw new InvalidDataException("Unmatched group mark decision.");
@@ -45,14 +48,19 @@ public sealed partial class JsonCampaignStore
             if (marks[i] is not { Votes.Count: > 0 } m || !Enum.IsDefined(m.Rule) ||
                 !GroupMark.ValidName(world,m.Owner,m.Name) || !Enum.IsDefined(m.Field) || !Enum.IsDefined(m.Ink) ||
                 m.Field == m.Ink || m.On > world.CurrentDate || i>0 && m.On < marks[i-1].On ||
-                m.Previous != world.GroupMarks.LastOrDefault(v => v.Owner == m.Owner)?.Record ||
-                m.Version != (world.CurrentMark(m.Owner)?.Version ?? 0)+1 ||
+                m.Previous != world.LastMark(m.Owner,m.ClubPrint!=null)?.Record ||
+                m.Version != (world.CurrentMark(m.Owner,m.ClubPrint!=null)?.Version ?? 0)+1 ||
+                m.ClubPrint is {} club && (snapshot.FormatVersion<ClubPrintVersion ||
+                    world.ClubSource(m.Owner,m.On)!=club ||
+                    At(club.Attendance)<0 || At(club.Attendance)>=At(note.Id)) ||
                 !seen.Add((m.Edition,m.Name.ToUpperInvariant(),m.Field,m.Ink)) ||
                 world.StandDesigns.FirstOrDefault(d => d.Id == m.Design && d.OwnerId == m.Owner) is not { } art ||
                 art.DesignerId is { } artist && !world.Characters.ContainsKey(artist) ||
                 art.Revisions.LastOrDefault(r => At(r.HistoryId)>=0 && At(r.HistoryId)<At(note.Id)) is not { } cut ||
                 cut.HistoryId != m.Edition || cut.Number != m.Revision || cut.SavedOn > m.On ||
-                GroupMark.Source(art,cut) != m.Seal || snapshot.PersonalCareer?.DesignCommissions?.Any(c =>
+                GroupMark.Source(art,cut) != m.Seal ||
+                !world.SeparatePrint(m.Owner,m.Design,cut,m.Name,m.ClubPrint!=null) ||
+                snapshot.PersonalCareer?.DesignCommissions?.Any(c =>
                     c?.Closure?.Drawing == art.Id) == true)
                 throw new InvalidDataException("Unknown source, reused ballot or invalid group mark edition.");
 

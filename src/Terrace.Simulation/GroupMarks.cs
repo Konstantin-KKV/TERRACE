@@ -17,11 +17,14 @@ public sealed partial class CampaignSimulator
     }
 
     public GroupMark? ProposeMark(OrganizationId owner, StandDesignId designId, int revision,
-        string name, DesignColour field, DesignColour ink)
+        string name, DesignColour field, DesignColour ink,bool club=false)
     {
+        var link=club ? _world.ClubSource(owner,_world.CurrentDate) : null;
+        if (club && link==null) return null;
         if (!GroupMark.ValidName(_world,owner,name) || !Enum.IsDefined(field) || !Enum.IsDefined(ink) || field == ink ||
             MarkSources(owner).FirstOrDefault(d => d.Id == designId) is not { } art ||
             art.Latest.Number != revision || GroupMark.Source(art,art.Latest) is not { } seal ||
+            !_world.SeparatePrint(owner,designId,art.Latest,name,club) ||
             _world.GroupMarks.Any(m => m.Owner == owner && m.Edition == art.Latest.HistoryId &&
                 m.Field == field && m.Ink == ink && string.Equals(m.Name,name,StringComparison.OrdinalIgnoreCase))) return null;
         var first = art.Revisions[0];
@@ -35,7 +38,7 @@ public sealed partial class CampaignSimulator
         var org = GetOrganization(owner);
         var (panel,required) = ConsentRule(Politics(org));
         if (panel.Count == 0 || required <= 0) return null;
-        var active = _world.CurrentMark(owner);
+        var active = _world.CurrentMark(owner,club);
         bool breaksTradition = active != null && !string.Equals(active.Name,name,StringComparison.OrdinalIgnoreCase) &&
             active.Field != field && active.Ink != ink;
         // A two-ink mark must remain legible. A change of both the name and
@@ -45,14 +48,14 @@ public sealed partial class CampaignSimulator
                 { IsDeclared:true, Value: >= GovernancePolicy.StanceThreshold });
         var votes = panel.OrderBy(d => d.Id.Value).Select(d => new MarkVote(d.Id,d.Weight,Backs(d.Id))).ToArray();
         return new GroupMark(owner,art.Id,revision,art.Latest.HistoryId,name,field,ink,_world.CurrentDate,
-            (active?.Version ?? 0)+1,_world.GroupMarks.LastOrDefault(m => m.Owner == owner)?.Record,
-            org.Governance,required,Array.AsReadOnly(votes),seal);
+            (active?.Version ?? 0)+1,_world.LastMark(owner,club)?.Record,
+            org.Governance,required,Array.AsReadOnly(votes),seal){ClubPrint=link};
     }
 
     public GroupMark DecideMark(GroupMark reviewed, bool originalityConfirmed)
     {
         if (!originalityConfirmed || reviewed == null ||
-            ProposeMark(reviewed.Owner,reviewed.Design,reviewed.Revision,reviewed.Name,reviewed.Field,reviewed.Ink)
+            ProposeMark(reviewed.Owner,reviewed.Design,reviewed.Revision,reviewed.Name,reviewed.Field,reviewed.Ink,reviewed.ClubPrint!=null)
                 is not { } expected || reviewed.Record != expected.Record)
             throw new InvalidOperationException("Recheck the original drawing, local rights and voting members.");
         _world.History.Add(expected.Entry());
