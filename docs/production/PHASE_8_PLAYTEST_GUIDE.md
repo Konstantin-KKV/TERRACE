@@ -1660,3 +1660,7 @@ After a two-division season, select the outgoing table and follow your club's li
 ### Read a leadership ballot
 
 Open Council and the leadership file. Put at least two eligible members on the ballot. The estimate can differ from the actual vote. Compare a council tie with an open members' vote. Check the original minutes and, only on a transfer, the handover. Advance several years and select the earlier count in the register.
+
+### Try a change of government
+
+In Council open Charter and roll. Select a different form of government in a four-member group after the first day. Compare the votes needed with support and review the date before submitting. Retain the old charter through day six. On day seven check the implementation or its recorded reason for lapse. After a later change open the earlier hearing and its separate decision.

@@ -1287,3 +1287,5 @@ V469 · P8-068. Verify scored and staged public sources, then open the exact fil
 V470 · P8-069. Identify the two finished seasons, verify eligible clubs and follow a real opener in its new division.
 
 V471 · P8-604 and partial P8-609. Preserve actual candidacy, voting authority and transitions of office across reloads.
+
+V472 · P8-605 and P8-609. Approve a dated change under the old charter, check the handover and preserve links to closed mandates.

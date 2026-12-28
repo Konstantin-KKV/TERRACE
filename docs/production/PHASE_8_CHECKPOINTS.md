@@ -564,3 +564,4 @@ This history records exact implementation revisions in subsequent evidence commi
 | 49e25256 | [Score clippings](../qa/PHASE_8_SCORE_CLIPPINGS.md) | 433 simulation, 13 focused storage, four native checks |
 | 02dd2283 | [Dated divisions](../qa/PHASE_8_DIVISION_FILING.md) | 433 simulation, 25 targeted storage, 8 native |
 | 8b22c5dd | [Election sheets](../qa/PHASE_8_ELECTION_SHEET.md) | 433 simulation, 156 targeted storage, 10 native |
+| 77ef07c3 | [Charter votes](../qa/PHASE_8_CHARTER_VOTE.md) | 433 simulation, 187 broad storage, 14 native |
