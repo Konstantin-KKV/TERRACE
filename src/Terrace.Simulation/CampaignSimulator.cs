@@ -230,7 +230,8 @@ public sealed partial class CampaignSimulator
         if (targetDate < _world.CurrentDate) throw new ArgumentOutOfRangeException(nameof(targetDate));
 
         // Avoid indexing small campaigns or idle commands. Never retain indexes between controls or after a failure.
-        if (_world.Fixtures.Count < 384 || targetDate == _world.CurrentDate)
+        if (targetDate == _world.CurrentDate ||
+            (_world.Fixtures.Count < 384 && targetDate.DayNumber - _world.CurrentDate.DayNumber < 365))
             return AdvanceDays(targetDate, interruptible);
         _advancing = new AdvanceRecords(_world);
         try { return AdvanceDays(targetDate, interruptible); }

@@ -161,7 +161,8 @@ public sealed partial class CampaignSimulator
         if (!_generateSupporterIntake) return;
         // Pinned country divisions may open in different months. Keep the existing catch-up rule.
         if (!firstDayAdvanced && !InOpeningWindow(date) && !CountryOpening(date)) return;
-        if (!firstDayAdvanced && !_world.Fixtures.Any(fixture => fixture.Date == date)) return;
+        if (!firstDayAdvanced && (_advancing!=null ? _advancing.On(date).Count==0 :
+            !_world.Fixtures.Any(fixture => fixture.Date == date))) return;
         var supported = SupportedIntakeSeasons();
         var due = firstDayAdvanced
             ? supported.Where(entry => entry.Opening <= date).GroupBy(entry => entry.Season.CompetitionId)
@@ -170,7 +171,7 @@ public sealed partial class CampaignSimulator
         // One scan for all divisions. Keep the index in step with every accepted cohort.
         HashSet<EventId>? recorded = null;
         foreach (var (season, opening) in due.ToList())
-            AdmitSeasonIntake(season, opening, date, recorded ??= _world.History.Select(item => item.Id).ToHashSet());
+            AdmitSeasonIntake(season, opening, date, recorded ??= _advancing?.HistoryKeys() ?? _world.History.Select(item => item.Id).ToHashSet());
     }
 
     /// <summary>A public arrival is evidence of a new supporter, never of membership or private contacts.</summary>
@@ -213,7 +214,10 @@ public sealed partial class CampaignSimulator
         || !FourClubLeague.IsBuiltIn(id) && RegionalLeagueCatalog.Find(id)?.League.IsEnrolled(_world) == true;
 
     /// <summary>Generated supported seasons from <see cref="SupporterIntake.FirstIntakeYear"/> on, with their first-round dates.</summary>
-    private List<(LeagueSeason Season, DateOnly Opening)> SupportedIntakeSeasons()
+    private List<(LeagueSeason Season, DateOnly Opening)> SupportedIntakeSeasons() =>
+        _advancing==null ? ReadIntakeSeasons() : _advancing.Openings(ReadIntakeSeasons);
+
+    private List<(LeagueSeason Season, DateOnly Opening)> ReadIntakeSeasons()
     {
         var result = new List<(LeagueSeason, DateOnly)>();
         var fixtureDates = new Dictionary<FixtureId, DateOnly>();

@@ -12,6 +12,8 @@ using Terrace.SimulationHarness;
 // --metrics adds elapsed time, memory and the validated save size on standard error only.
 // The baseline and long-horizon runs live in Terrace.Application so automated tests can verify the same output; the strategy
 // playtest lives in this tool (StrategySeasonComparison.cs) and has no automated test yet.
+if (args is ["--cohort-profile", var cohortDirectory])
+    return CohortProfile.Run(cohortDirectory);
 if (args.FirstOrDefault() == "--resident-profile")
     return args.Length==3 && int.TryParse(args[2],out var profileRuns)
         ? ResidentProfile.Run(args[1],profileRuns) : Fail("Use --resident-profile <new directory> <1–10 measured repetitions>.");

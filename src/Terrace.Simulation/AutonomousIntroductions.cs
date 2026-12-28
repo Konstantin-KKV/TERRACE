@@ -82,7 +82,8 @@ public sealed partial class CampaignSimulator
     /// - A group first continues its open introductions: fewer than <see cref="IntroductionMeetings"/> meetings, the guest is
     ///   still on no roster and has no open bid, and the original host still attended and may still recommend.
     /// - A group starts at most one new introduction per pilot season, and only while it has no open introduction that can still
-    ///   be completed. It picks the most recent arrival first, then the youngest, then the stable character ID. A newcomer that any
+    ///   be completed. Only the five latest entries in the current five-year window receive first approaches.
+    ///   The most recent arrival comes first, then the youngest, then the stable character ID. A newcomer that any
     ///   group has already met, or who arrived today, is never picked.
     /// - Only newcomers who are on no organization's roster and have no open bid are eligible. This is the same pool the ordinary
     ///   recruitment flow nominates from. Admission rules are unchanged.
@@ -110,24 +111,16 @@ public sealed partial class CampaignSimulator
 
         var career = _world.Career?.CharacterId;
         var today = _world.CurrentDate;
-        var groupIds = plans.Select(plan => plan.OrganizationId).ToHashSet();
-
-        // Preserve the recorded order within each kind of evidence.
-        var arrivals = new Dictionary<CharacterId, HistoricalEvent>();
-        var meetings = new List<NpcIntroductionMeeting>();
-        var everMet = new HashSet<CharacterId>();
-        foreach (var history in EvidenceOf(SupporterIntake.HistoryType))
-            if (TryReadArrival(history, out var newcomer))
-                arrivals.TryAdd(newcomer, history);
-        foreach (var history in EvidenceOf(NpcIntroductionType))
+        var book = _advancing?.Introductions();
+        if (book==null)
         {
-            if (TryReadNpcIntroduction(history, out var meeting))
-            {
-                everMet.Add(meeting.GuestId);
-                if (groupIds.Contains(meeting.OrganizationId)) meetings.Add(meeting);
-            }
+            book=new IntroductionBook(_world);
+            foreach (var item in _world.History) book.Read(item);
         }
-        if (arrivals.Count == 0) return;
+        var arrivals=book.At(fixture.HomeClubId);
+        if (arrivals.Count==0) return;
+        var meetings=plans.Select(p=>p.OrganizationId).Distinct().SelectMany(book.ForGroup).ToList();
+        var metHere=new HashSet<CharacterId>();
 
         var onRoster = _world.Organizations.Values.SelectMany(organization => organization.Members.Keys).ToHashSet();
         var openBids = _world.MembershipCandidacies.Where(item => item.IsOpen).Select(item => item.CharacterId).ToHashSet();
@@ -186,19 +179,66 @@ public sealed partial class CampaignSimulator
             // At most one new prospect per pilot season, and never while an earlier introduction can still be completed.
             if (stillOpen || seasonFixtures is null) continue;
             if (introductions.Any(entry => seasonFixtures.Contains(entry.First.FixtureId))) continue;
-            var pick = arrivals
-                .Where(entry => entry.Value.Date < today && !everMet.Contains(entry.Key) && GuestEligible(entry.Key, organization.ClubId))
-                .Select(entry => (Guest: entry.Key, Arrival: entry.Value, Born: _world.Characters[entry.Key].BirthDate))
-                .OrderByDescending(entry => entry.Arrival.Date)
-                .ThenByDescending(entry => entry.Born)
-                .ThenBy(entry => entry.Guest.Value)
-                .FirstOrDefault();
-            if (pick.Arrival is null) continue;
+            var guest = book.Recent(organization.ClubId,today)
+                .FirstOrDefault(id=>!book.Met(id) && !metHere.Contains(id) && GuestEligible(id,organization.ClubId));
+            if (guest==default) continue;
 
-            var meeting = MeetAfterMatch(organization, fixture, hosts[0], pick.Guest, pick.Arrival, 1);
+            var meeting = MeetAfterMatch(organization, fixture, hosts[0], guest, arrivals[guest], 1);
             meetings.Add(meeting);
-            everMet.Add(pick.Guest);
+            metHere.Add(guest);
         }
+    }
+
+    // A temporary lookup over immutable public intake records and signed meetings.
+    // No character or eligibility snapshot is cached. Bids, host attendance and
+    // career protection are checked anew at each match. Each new approach still
+    // picks a single guest. Earlier promises have priority even decades later.
+    private sealed class IntroductionBook(WorldState world)
+    {
+        private readonly Dictionary<ClubId,Dictionary<CharacterId,HistoricalEvent>> _arrivals=[];
+        private readonly Dictionary<OrganizationId,List<NpcIntroductionMeeting>> _meetings=[];
+        private readonly HashSet<CharacterId> _met=[];
+        private readonly Dictionary<ClubId,List<CharacterId>> _recent=[];
+
+        public IEnumerable<CharacterId> Recent(ClubId club,DateOnly date)
+        {
+            if (!_recent.TryGetValue(club,out var latest)) yield break;
+            foreach (var id in latest)
+            {
+                var since=_arrivals[club][id].Date;
+                if (since.Year>=ResidenceRegister.FirstWelcomeYear(date) && since<date) yield return id;
+            }
+        }
+
+        public void Read(HistoricalEvent item)
+        {
+            if (item.Type==SupporterIntake.HistoryType && TryReadArrival(item,out var newcomer)
+                && world.Characters.TryGetValue(newcomer,out var person))
+            {
+                if (!_arrivals.TryGetValue(person.ClubAffinity,out var rows))
+                    _arrivals[person.ClubAffinity]=rows=[];
+                if (!rows.TryAdd(newcomer,item) || item.Date.Year<ResidenceRegister.FirstWelcomeYear(world.CurrentDate)) return;
+                if (!_recent.TryGetValue(person.ClubAffinity,out var latest)) _recent[person.ClubAffinity]=latest=[];
+                var at=latest.FindIndex(old=>rows[old].Date<item.Date ||
+                    (rows[old].Date==item.Date && (world.Characters[old].BirthDate<person.BirthDate ||
+                     (world.Characters[old].BirthDate==person.BirthDate && old.Value.CompareTo(newcomer.Value)>0))));
+                latest.Insert(at<0 ? latest.Count : at,newcomer);
+                if (latest.Count>ResidenceRegister.WelcomeYears) latest.RemoveAt(latest.Count-1);
+            }
+            else if (item.Type==NpcIntroductionType && TryReadNpcIntroduction(item,out var meeting))
+            {
+                _met.Add(meeting.GuestId);
+                if (!_meetings.TryGetValue(meeting.OrganizationId,out var entries))
+                    _meetings[meeting.OrganizationId]=entries=[];
+                entries.Add(meeting);
+            }
+        }
+
+        public bool Met(CharacterId guest)=>_met.Contains(guest);
+        public IReadOnlyDictionary<CharacterId,HistoricalEvent> At(ClubId club) =>
+            _arrivals.TryGetValue(club,out var rows) ? rows : new Dictionary<CharacterId,HistoricalEvent>();
+        public IEnumerable<NpcIntroductionMeeting> ForGroup(OrganizationId id) =>
+            _meetings.TryGetValue(id,out var rows) ? rows : Array.Empty<NpcIntroductionMeeting>();
     }
 
     private NpcIntroductionMeeting MeetAfterMatch(Organization organization, Fixture fixture, CharacterId host, CharacterId guest,

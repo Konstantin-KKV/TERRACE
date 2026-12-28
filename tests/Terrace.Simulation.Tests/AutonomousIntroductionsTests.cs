@@ -83,6 +83,26 @@ public sealed class AutonomousIntroductionsTests
             Assert.Single(group.Select(item => item.GuestId).Distinct());
     }
 
+    [Theory]
+    [InlineData(2031,true)]
+    [InlineData(2032,false)]
+    public void A_closed_intake_keeps_the_manual_roll_but_does_not_introduce_a_stranger_as_a_newcomer_forever(int year,bool eligible)
+    {
+        var world=CampaignFactory.CreateNewCampaign();
+        Live(world,false).AdvanceTo(YearEnd2027);
+        CampaignSimulator Quiet(bool meetings)=>new(world,recurringPilotSeasons:true,autonomousMatchdayPlanning:true,
+            boundRecurringAgenda:true,generateSupporterIntake:false,autonomousMentorship:meetings);
+        Quiet(false).AdvanceTo(new DateOnly(year,1,1));
+        var sim=Quiet(true);
+        var arrival=world.History.Single(h=>h.Type==SupporterIntake.HistoryType &&
+            h.RelatedEntityIds.Contains(world.Organizations[RailwayTerrace].ClubId.Value));
+        var visitor=new CharacterId(arrival.RelatedEntityIds.First());
+        sim.AdvanceTo(new DateOnly(year,12,31));
+        Assert.Contains(sim.RecruitmentProspects(RailwayTerrace),c=>c.Id==visitor);
+        Assert.Equal(eligible,Meetings(world).Any(m=>m.GuestId==visitor));
+        Assert.Contains(arrival,world.History);
+    }
+
     [Fact]
     public void Rebuilding_the_simulator_every_day_matches_one_run()
     {

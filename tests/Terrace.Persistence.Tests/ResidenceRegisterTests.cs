@@ -41,6 +41,27 @@ public sealed class ResidenceRegisterTests
         Assert.Equal(2,back.Flows.Count);
     }
 
+    [Fact]
+    public void The_register_uses_only_distinct_public_intakes_and_keeps_their_original_year()
+    {
+        var world=CampaignFactory.CreateNewCampaign();
+        var sim=CampaignSimulator.ForLivePilot(world);
+        sim.AdvanceTo(new DateOnly(2028,10,1));
+        var arrival=world.History.First(e=>e.Type==SupporterIntake.HistoryType &&
+            e.RelatedEntityIds.Contains(DepotPlacement.Club.Value));
+        var index=world.History.IndexOf(arrival);
+        var original=Check(world);
+        Assert.Equal(2,original.NewAdults(City));
+        Assert.Equal(1,original.NewAdults(City,2027,2027));
+        Assert.Equal(0,original.NewAdults(Town));
+        world.History[index]=arrival with { RestrictedTo=[world.SelectedOrganizationId!.Value] };
+        Assert.Equal(1,Check(world).NewAdults(City));
+        world.History[index]=arrival;
+        world.History.Add(arrival);
+        Assert.Equal(2,Check(world).NewAdults(City));
+        Assert.Equal(original.Flows,Check(world).Flows);
+    }
+
     [Theory]
     [InlineData(7)]
     [InlineData(99)]
@@ -79,6 +100,11 @@ public sealed class ResidenceRegisterTests
                 Assert.Equal(years+1,world.CoastAgreements.Count);
                 var restored=Check(world);
                 Assert.Equal(measured.Flows,restored.Flows);
+                Assert.Equal(years-1,restored.NewAdults(City));
+                Assert.Equal(Math.Min(years-1,4),restored.NewAdults(City,world.CurrentDate.Year-4));
+                Assert.Equal(world.History.Count(e=>e.Type==SupporterIntake.HistoryType),
+                    world.Cities.Keys.Sum(id=>restored.NewAdults(id)));
+                Assert.Equal(measured.NewAdults(City),restored.NewAdults(City));
                 Assert.Equal(measured.Residents.OrderBy(r=>r.Key.Value),restored.Residents.OrderBy(r=>r.Key.Value));
                 Assert.True(world.Organizations.ContainsKey(group));
                 sim=CampaignSimulator.ForLivePilot(world);

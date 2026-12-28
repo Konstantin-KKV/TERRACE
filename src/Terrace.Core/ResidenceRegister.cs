@@ -6,6 +6,18 @@ public sealed record ResidenceFlow(int Year,CityId From,CityId To,int Count);
 public sealed record ResidenceRegister(IReadOnlyDictionary<CityId,int> Residents,
     IReadOnlyList<ResidenceFlow> Flows,int Unplaced)
 {
+    // A club normally welcomes one adult each season. This bounds unsolicited
+    // introductions only. A personal invitation or a second meeting never expires here.
+    public const int WelcomeYears=5;
+    public static int FirstWelcomeYear(DateOnly day)=>Math.Max(1,day.Year-WelcomeYears+1);
+
+    // Current clubs of the town, counted by the public date of entry to the adult
+    // supporter pool. These are not moves, admissions, or evidence of attendance.
+    private IReadOnlyDictionary<(CityId City,int Year),int> AdultIntakes {get;init;} =
+        new Dictionary<(CityId,int),int>();
+    public int NewAdults(CityId city,int? fromYear=null,int? throughYear=null) =>
+        AdultIntakes.Where(e=>e.Key.City==city && !(e.Key.Year<fromYear) && !(e.Key.Year>throughYear)).Sum(e=>e.Value);
+
     public (int In,int Out) Changes(CityId city,int? year=null)
     {
         int arriving=0,departing=0;
@@ -36,12 +48,20 @@ public sealed record ResidenceRegister(IReadOnlyDictionary<CityId,int> Residents
             flows[key]=flows.GetValueOrDefault(key)+1;
             changed[person]=to;
         }
-        if (world.EconomicCrises.Any(c=>c.DepotCityId==DepotPlacement.Origin))
+        var cohorts=new Dictionary<(CityId,int),int>();
+        var seen=new HashSet<Guid>();
+        var depot=world.EconomicCrises.Any(c=>c.DepotCityId==DepotPlacement.Origin);
+        foreach (var item in world.History)
         {
-            foreach (var item in world.History)
-                if (DepotPlacement.IsRecord(item.Type))
-                    Count(DepotPlacement.Worker,item.Date,new CityId(item.RelatedEntityIds.ElementAt(3)),
-                        new CityId(item.RelatedEntityIds.ElementAt(4)));
+            if (depot && DepotPlacement.IsRecord(item.Type))
+                Count(DepotPlacement.Worker,item.Date,new CityId(item.RelatedEntityIds.ElementAt(3)),
+                    new CityId(item.RelatedEntityIds.ElementAt(4)));
+            if (item.Type!=PersonalCareer.PublicArrival || item.RestrictedTo!=null || item.Date>world.CurrentDate ||
+                item.RelatedEntityIds.ToArray() is not [var person,var club,_] ||
+                !world.Characters.ContainsKey(new CharacterId(person)) ||
+                grounds.GetValueOrDefault(new ClubId(club)) is not {} ground || !seen.Add(person)) continue;
+            var key=(ground.Id,item.Date.Year);
+            cohorts[key]=cohorts.GetValueOrDefault(key)+1;
         }
         if (world.Interruption is { } pause)
             Count(PrintResidency.Guest,pause.On,PrintResidency.Port,InterruptedSeason.Town.Id);
@@ -75,6 +95,6 @@ public sealed record ResidenceRegister(IReadOnlyDictionary<CityId,int> Residents
             else residents[city.Id]=residents.GetValueOrDefault(city.Id)+1;
         }
         return new(residents,flows.Select(row=>new ResidenceFlow(row.Key.Year,row.Key.From,row.Key.To,row.Value))
-            .OrderBy(f=>f.Year).ThenBy(f=>f.From.Value).ThenBy(f=>f.To.Value).ToArray(),unknown);
+            .OrderBy(f=>f.Year).ThenBy(f=>f.From.Value).ThenBy(f=>f.To.Value).ToArray(),unknown) { AdultIntakes=cohorts };
     }
 }

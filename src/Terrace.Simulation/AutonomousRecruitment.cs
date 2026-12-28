@@ -19,6 +19,8 @@ public sealed partial class CampaignSimulator
         if (!InOpeningWindow(date) && !CountryOpening(date) && (date == DateOnly.MaxValue
             || !InOpeningWindow(date.AddDays(1)) && !CountryOpening(date.AddDays(1)))) return;
 
+        if (_advancing!=null && _advancing.On(date).Count==0 &&
+            (date==DateOnly.MaxValue || _advancing.On(date.AddDays(1)).Count==0)) return;
         var active = SupportedIntakeSeasons()
             .Where(entry => entry.Opening == date || entry.Opening.AddDays(-1) == date)
             .ToList();
@@ -82,23 +84,39 @@ public sealed partial class CampaignSimulator
             && (!retirement || id == organization.LeaderId)).ToList();
         if (recommenders.Count == 0) return null;
 
+        // A nomination needs an actual recommendation. Visit the edges once instead
+        // of crossing the entire historical population with every current sponsor.
+        var voters = recommenders.ToHashSet();
+        var liveTies = new Dictionary<(CharacterId From, CharacterId To),Relationship>();
+        var possible = new HashSet<CharacterId>();
+        foreach (var edge in _world.Relationships)
+            if (voters.Contains(edge.From) && liveTies.TryAdd((edge.From,edge.To),edge)
+                && edge.IsKnown && edge.Trust >= GovernancePolicy.RecommendationTrust)
+                possible.Add(edge.To);
+        if (!retirement)
+            foreach (var file in _world.SupporterBackgrounds)
+                if (file.Ties.Any(t=>voters.Contains(t.From) && t.To==file.CharacterId &&
+                    t.IsKnown && t.Trust>=GovernancePolicy.RecommendationTrust))
+                    possible.Add(file.CharacterId);
+
         var options = new List<(CharacterId Candidate, CharacterId Recommender, bool Live, int Trust)>();
-        foreach (var prospect in RecruitmentProspects(organization.Id))
+        foreach (var candidate in possible)
         {
-            if (prospect.Id == playerCharacter || RecruitmentBlockedReason(organization, prospect) is not null) continue;
+            if (candidate == playerCharacter || !_world.Characters.TryGetValue(candidate,out var prospect) ||
+                _world.Organizations.Values.Any(o=>o.Members.ContainsKey(candidate)) ||
+                RecruitmentBlockedReason(organization, prospect) is not null) continue;
             var background = _world.SupporterBackgrounds.FirstOrDefault(item => item.CharacterId == prospect.Id);
             foreach (var recommenderId in recommenders)
             {
                 if (recommenderId == prospect.Id) continue;
-                // The live tie is the one the recommendation will be judged on; an authored tie only enters the graph when absent.
-                if (_world.Relationships.FirstOrDefault(edge => edge.From == recommenderId && edge.To == prospect.Id) is { } live)
+                // Even a weakened or forgotten live relationship replaces the initial background.
+                if (liveTies.TryGetValue((recommenderId,prospect.Id),out var live))
                 {
                     if (live.IsKnown && live.Trust >= GovernancePolicy.RecommendationTrust
                         && (!retirement || IntroducedByLeader(organization, prospect.Id)))
                         options.Add((prospect.Id, recommenderId, true, live.Trust));
                     continue;
                 }
-
                 if (!retirement && background?.Ties.FirstOrDefault(tie => tie.From == recommenderId && tie.To == prospect.Id) is { IsKnown: true } authored
                     && authored.Trust >= GovernancePolicy.RecommendationTrust)
                     options.Add((prospect.Id, recommenderId, false, authored.Trust));

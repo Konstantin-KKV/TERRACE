@@ -209,6 +209,8 @@ public partial class MainScene
         total.Name="atlas-resident-count";
         var recent=OverviewLabel(_atlasLayerFacts,"",17,Ink);
         recent.Name="atlas-moves";
+        var intake=OverviewLabel(_atlasLayerFacts,"",17,Ink);
+        intake.Name="atlas-new-adults";
         void Show()
         {
             var city=choices[town.Selected];
@@ -221,6 +223,16 @@ public partial class MainScene
                 $"Приехали   {moves.In}    /    Уехали   {moves.Out}    /    Баланс   {delta:+0;-0;0}");
             recent.SetMeta("arrived",moves.In);
             recent.SetMeta("left",moves.Out);
+            var all=summary.NewAdults(city);
+            var from=period==0 ? ResidenceRegister.FirstWelcomeYear(_world.CurrentDate) : period;
+            var to=period==0 ? _world.CurrentDate.Year : period;
+            var adults=summary.NewAdults(city,from,to);
+            var span=from==to ? from.ToString() : $"{from}–{to}";
+            intake.Visible=all>0;
+            intake.Text=BiographyText($"Local clubs · new adult supporters    {span}   {adults}    /    All years   {all}",
+                $"Взрослые болельщики · пополнение    {span}   {adults}    /    За всё время   {all}");
+            intake.SetMeta("period_count",adults);
+            intake.SetMeta("total_count",all);
         }
         town.ItemSelected+=_=>Show();
         year.ItemSelected+=_=>Show();

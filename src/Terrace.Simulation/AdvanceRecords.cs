@@ -24,6 +24,41 @@ public sealed partial class CampaignSimulator
         };
         private readonly Dictionary<(OrganizationId Group, CharacterId Person), HistoricalEvent> _lastService = [];
         private int _historyCount;
+        private HashSet<EventId>? _seen;
+        private IntroductionBook? _book;
+        private List<(LeagueSeason Season,DateOnly Opening)>? _openings;
+        private (int Seasons,int Fixtures) _calendarSize;
+
+        // Only opening dates and participants are used, never results or final standings.
+        // Qualification, promotion and a new intake calendar can append fixtures mid-advance.
+        public List<(LeagueSeason Season,DateOnly Opening)> Openings(
+            Func<List<(LeagueSeason Season,DateOnly Opening)>> read)
+        {
+            var size=(world.Seasons.Count,world.Fixtures.Count);
+            if (_openings==null || _calendarSize!=size)
+            {
+                _openings=read();
+                _calendarSize=size;
+            }
+            return _openings;
+        }
+
+        public HashSet<EventId> HistoryKeys()
+        {
+            _seen ??= world.History.Select(h=>h.Id).ToHashSet();
+            RefreshEvidence();
+            return _seen;
+        }
+
+        public IntroductionBook Introductions()
+        {
+            RefreshEvidence();
+            if (_book!=null) return _book;
+            _book=new IntroductionBook(world);
+            foreach (var h in _evidence[SupporterIntake.HistoryType]) _book.Read(h);
+            foreach (var h in _evidence[NpcIntroductionType]) _book.Read(h);
+            return _book;
+        }
 
         private void RefreshSchedule()
         {
@@ -64,6 +99,8 @@ public sealed partial class CampaignSimulator
             while (_historyCount < world.History.Count)
             {
                 var item = world.History[_historyCount++];
+                _seen?.Add(item.Id);
+                _book?.Read(item);
                 if (_evidence.TryGetValue(item.Type, out var entries)) entries.Add(item);
                 // Review order is the order of the minutes, including two changes on one date.
                 // Keep separate roles for a person who has served more than one group.
