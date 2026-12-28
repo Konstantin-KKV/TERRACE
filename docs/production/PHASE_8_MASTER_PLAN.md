@@ -1133,3 +1133,5 @@ V392 · P8-094. [Volunteer proposals](../qa/PHASE_8_CREW_PROPOSAL.md) reuse shif
 V393 · P8-100. [Recurring trials](../qa/PHASE_8_TRIAL_HOSTING.md) link the mature council to actual paid places. Extend evidence for P8-044 and P8-120.
 
 V394 · P8-044 and P8-120. [Named sponsors](../qa/PHASE_8_SPONSOR_REGISTER.md) replace the wall of repeated requests in growing groups. Follow up with autonomous invitations.
+
+V395 · P8-041 and P8-044. [Rival offers](../qa/PHASE_8_RIVAL_INVITATIONS.md) protect existing independent councils and put the prospective member in charge of their choice.

@@ -487,3 +487,4 @@ This history records exact implementation revisions in subsequent evidence commi
 | d41a866d | [Volunteer proposals](../qa/PHASE_8_CREW_PROPOSAL.md) | 427 + 82, six native routes |
 | 8573083a | [Recurring trials](../qa/PHASE_8_TRIAL_HOSTING.md) | 427 + 64, eight native and 150 checkpoints |
 | a507d71b | [Sponsor register](../qa/PHASE_8_SPONSOR_REGISTER.md) | 427 + 73 + 1, eight native and 75 repeated saves |
+| 43fecacd | [Rival invitations](../qa/PHASE_8_RIVAL_INVITATIONS.md) | 427, 57 and 37 targeted, 12 native, two passive controls |

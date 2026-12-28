@@ -1393,3 +1393,7 @@ The registers have 169 implemented (104 scoped passes and 65 to recheck), 558 pa
 ## Through a507d71b
 
 630 implemented (610 scoped passes and 20 to recheck), 159 partial and one blocked. Next inspect rival offers at the same club and how an independent applicant chooses.
+
+## Through 43fecacd
+
+631 implemented (611 scoped passes and 20 to recheck), 158 partial and one blocked. Next exercise competing introductions without assigning any relationships in the fixture.

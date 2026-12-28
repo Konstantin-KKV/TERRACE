@@ -381,3 +381,4 @@ One fictional pilot has a fully signed cultural and civic print comparison. Othe
 - V392 · Only two non-overlapping pairs sign the same recording motion. Track how often returning pairs can work together in long campaigns.
 - V393 · The introductory season still has a shared trial route. P8-120 remains open for campaign variety. A 2040 register showed 21 sponsor buttons before the decision.
 - V394 · Large sponsor lists now support search. Shared surnames can still require the full given name. Keep a separate check for competing invitations.
+- V395 · Ordinary first introductions previously excluded anyone met by a different group. Obtain organic competing offers with at least two active autonomous councils.

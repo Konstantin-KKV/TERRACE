@@ -1352,3 +1352,7 @@ In the recurring league, nominate two people. Let a club fixture pass without a 
 ### Find someone to vouch
 
 In a group with more than four possible sponsors, select a pending application. Search a surname and inspect the known tie before asking. Check the same signer after a refusal, then use a different name. The two responses belong to the same application.
+
+### Two clubs' stands competing for a member
+
+In Kalinovka, advance from 8 to 9 July 2027 on the controlled competition fixture. Save and reopen before the next day. Inspect the two inviting groups separately. Only the group that filed the application should see the eventual admission link.
