@@ -382,12 +382,8 @@ public partial class MainScene
         stage.ClubTrim = theme.TextOnAccent;
         stage.ClubMark = ClubBadge(group.ClubId);
         stage.EndName = end.Text;
-        var profile = StandSectionProof.ForFixture(venue);
-        if (profile == null || !stage.Preview(profile))
-        {
-            stage.Preview(StandSectionProof.IllustrativeView(venue,ground));
-            end.Text += T(" · illustrative"," · условный вид");
-        }
+        if(stage.PreviewGround(venue,ground)==null)
+            end.Text+=stage.Diagram ? T(" · diagram"," · схема") : T(" · illustrative"," · условный вид");
         stage.MatchEnvironment(EndAtmosphere.ForFixture(fixture.Id,null,null,false),fixture.Date.Month,
             sparse ? T("Sparse crowd study · 22%","Разреженные трибуны · 22%") :
                 T("Illustrative crowd","Зрители показаны условно"),trip!=null);

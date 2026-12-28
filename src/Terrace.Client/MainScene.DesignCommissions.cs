@@ -227,9 +227,7 @@ public partial class MainScene
             {
                 ground = game.Id;
                 var venue = _world.GroundIdOf(game)?.Value;
-                var profile = StandSectionProof.ForFixture(venue);
-                if (profile == null || !stage.Preview(profile))
-                    stage.Preview(StandSectionProof.IllustrativeView(venue,_world.VenueOf(game).Ground));
+                stage.PreviewGround(venue,_world.VenueOf(game).Ground);
                 var theme = TerraceDesign.ResolveClubTheme(_world.Clubs[game.HomeClubId]);
                 stage.ClubInk = theme.Palette.Accent;
                 stage.ClubTrim = theme.TextOnAccent;

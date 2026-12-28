@@ -53,9 +53,7 @@ public partial class MainScene
             SizeFlagsHorizontal=SizeFlags.ExpandFill,ClubInk=TerraceDesign.ResolveClubTheme(club).Palette.Accent};
         mount.AddChild(stage);
         var venue=_world.GroundIdOf(fixture)?.Value;
-        var setting=StandSectionProof.ForFixture(venue);
-        var local=setting!=null && stage.Preview(setting);
-        if (!local) stage.Preview(StandSectionProof.IllustrativeView(venue,print.Ground));
+        var local=stage.PreviewGround(venue,print.Ground)!=null;
         ShowRecordedPattern(stage,display);
         var turnout=_world.MatchdayPlans.FirstOrDefault(p=>p.FixtureId==fixture.Id &&
             p.OrganizationId==display.OrganizationId && p.Cancellation==null)?.Outcome;
@@ -77,6 +75,7 @@ public partial class MainScene
             T("Detail of the display · performance record","Фрагмент рисунка · протокол перформанса");
         if (published) SeasonLink(paper,proof,name+"-source",()=>OpenArchiveRecord(subject.Source));
         else OverviewLabel(paper,proof,16,MutedInk);
-        if (!local) OverviewLabel(paper,T("Illustrative venue","Условный вид стадиона"),16,MutedInk);
+        if (!local) OverviewLabel(paper,stage.Diagram ? T("Stand diagram","Схема сектора") :
+            T("Illustrative venue","Условный вид стадиона"),16,MutedInk);
     }
 }

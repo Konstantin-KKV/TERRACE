@@ -505,6 +505,25 @@ public partial class StandSectionProof : Control
         TerraceKitArt.VerifiedPng("venue/" + view.Key,
             System.IO.Path.Combine(TerraceKitArt.LibraryRoot, "phase5", "06_STADIUM_RENDERER", view.Key + ".png"), view.Digest);
 
+    internal bool Diagram { get; private set; }
+
+    // The gallery may retain its previous choice on a failed manual preview.
+    // A real fixture must never inherit the last ground or a generic hillside.
+    internal Sightline PreviewGround(Guid? venue,string ground)
+    {
+        var assigned=ForFixture(venue);
+        var chosen=assigned??IllustrativeView(venue,ground);
+        if(Preview(chosen)) return assigned;
+        _stand=null;
+        _view=null;
+        Diagram=true;
+        SetMeta("diagram",true);
+        SetMeta("preview_venue","");
+        SetMeta("empty_bank_verified",false);
+        QueueRedraw();
+        return null;
+    }
+
     internal bool Preview(Sightline view)
     {
         // A future editorial photograph may still be used by GroundPhoto in the archive.
@@ -513,6 +532,8 @@ public partial class StandSectionProof : Control
         if (texture is null) return false;
         _view = view;
         _stand = texture;
+        Diagram=false;
+        SetMeta("diagram",false);
         SetMeta("preview_venue", view.Key);
         SetMeta("empty_bank_verified", view.EmptyBank);
         QueueRedraw();
@@ -1394,7 +1415,7 @@ public partial class StandSectionProof : Control
     {
         var rect = new Rect2(Vector2.Zero, Size);
         DrawRect(rect, new Color("373b36"));
-        _stand ??= TerraceKitArt.Photo("stadium_mountain_ground");
+        if(!Diagram) _stand ??= TerraceKitArt.Photo("stadium_mountain_ground");
         var source = _stand?.GetSize() ?? new Vector2(378, 250);
         var scale = Math.Max(Size.X / source.X, Size.Y / source.Y);
         if (scale <= 0) return;

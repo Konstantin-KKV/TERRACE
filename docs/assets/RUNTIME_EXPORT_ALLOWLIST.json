@@ -46,22 +46,22 @@
     {
       "path": "art/room-informal.jpg",
       "sha256": "4580b2a96c06b9deaa2f7025907c9c020ee34c6bb0084276e11a7d2854fd7ca7",
-      "review": "approved",
-      "release_allowed": true,
+      "review": "internal_only",
+      "release_allowed": false,
       "provenance": "Original fictional TERRACE production illustration, generated and visually reviewed for the internal game build."
     },
     {
       "path": "art/supporter-register.jpg",
       "sha256": "346f18ffa2fed04ee8fa603d332a57ae7674a9984ce48755be918d33bd02f9cb",
-      "review": "approved",
-      "release_allowed": true,
+      "review": "internal_only",
+      "release_allowed": false,
       "provenance": "Original fictional TERRACE production illustration, generated and visually reviewed for the internal game build."
     },
     {
       "path": "art/room-rented.jpg",
       "sha256": "450e3d0c39befeadbfa18188bf3b270cab0f6eb0033b4e8c4d491ba5b2eb3b0e",
-      "review": "approved",
-      "release_allowed": true,
+      "review": "internal_only",
+      "release_allowed": false,
       "provenance": "Original fictional TERRACE production illustration, generated and visually reviewed for the internal game build."
     },
     {

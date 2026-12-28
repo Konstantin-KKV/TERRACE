@@ -717,16 +717,16 @@ public partial class MainScene
         stage.ClubTrim = clubTheme.TextOnAccent;
         stage.EndName = away ? BiographyText("VISITING END", "ГОСТЕВОЙ СЕКТОР") : BiographyText("HOME END", "ДОМАШНИЙ СЕКТОР");
         var venue = _world.GroundIdOf(fixture)?.Value;
-        var profile = StandSectionProof.ForFixture(venue);
-        bool illustrated = profile is not null && stage.Preview(profile);
-        if (!illustrated) stage.Preview(StandSectionProof.IllustrativeView(venue,_world.VenueOf(fixture).Ground));
+        var profile = stage.PreviewGround(venue,_world.VenueOf(fixture).Ground);
+        bool illustrated = profile!=null;
         stage.SetMeta("illustrative", !illustrated);
         var sequence = personal?.Sequence ?? _simulator.StandSequence(organization.Id, fixture.Id);
         HBoxContainer broadcast = null;
         OptionButton lighting = null;
         if (personal == null)
         {
-            var viewStamp = illustrated ? BiographyText(profile.English, profile.Russian)
+            var viewStamp = stage.Diagram ? BiographyText("Stand diagram","Схема сектора")
+                : illustrated ? BiographyText(profile.English, profile.Russian)
                 : BiographyText("Illustrative view", "Условный вид");
             var phase = reading.Phase == GroundLocator.Phase.Withdrawn ? BiographyText("WITHDRAWN", "ПОКАЗ ОТМЕНЁН")
                 : fixture.Result is not null ? BiographyText("MATCH RECORD", "ИТОГ МАТЧА")

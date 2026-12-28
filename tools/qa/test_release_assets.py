@@ -4,7 +4,7 @@ from pathlib import Path
 import tempfile
 import unittest
 
-from check_release_assets import check, symbol_register, chant_register
+from check_release_assets import check, symbol_register, chant_register, runtime_register
 
 
 class PlateInventoryTests(unittest.TestCase):
@@ -73,6 +73,67 @@ class PlateInventoryTests(unittest.TestCase):
                     data["SourceDigests"]["MainScene.Symbols.cs"] = "0"*64
                 (root / filename).write_text(json.dumps(data),encoding="utf-8")
                 self.assertTrue(symbol_register(self.project, root), case)
+
+
+class RuntimeRegisterTests(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temp.cleanup)
+        assets = Path(__file__).resolve().parents[2] / "docs" / "assets"
+        self.policy = Path(self.temp.name) / "RUNTIME_EXPORT_ALLOWLIST.json"
+        self.master = self.policy.with_name("ASSET_MANIFEST.json")
+        self.allowed = json.loads((assets / self.policy.name).read_text(encoding="utf-8"))
+        self.library = json.loads((assets / self.master.name).read_text(encoding="utf-8"))
+
+    def verify(self, distribution=False):
+        self.policy.write_text(json.dumps(self.allowed), encoding="utf-8")
+        self.master.write_text(json.dumps(self.library), encoding="utf-8")
+        return runtime_register(self.policy, distribution)
+
+    def test_internal_inventory_and_external_holds(self):
+        self.assertEqual(self.verify(), [])
+        self.assertEqual(len(self.allowed["files"]), 14)
+        self.assertEqual(self.verify(True), [
+            "Distribution blocked for internal artwork: art/" + file
+            for file in ("room-informal.jpg", "room-rented.jpg", "supporter-register.jpg")])
+
+    def test_map_requires_a_source_entry_and_digest(self):
+        records = self.library["approved_files"]
+        outline = next(x for x in records if x["runtime_path"] == "art/world-land.svg")
+        records.remove(outline)
+        self.assertIn("Unpaired runtime record: art/world-land.svg", self.verify())
+        records.append(dict(outline, sha256="0" * 64))
+        self.assertIn("Missing or inconsistent source: art/world-land.svg", self.verify())
+
+    def test_neither_exact_nor_case_variant_duplicates_are_admitted(self):
+        first = self.allowed["files"][0]
+        self.allowed["files"].append(dict(first))
+        self.assertTrue(any("Duplicate" in text for text in self.verify()))
+        self.allowed["files"][-1]["path"] = first["path"].upper()
+        self.assertTrue(any("Duplicate" in text for text in self.verify()))
+
+    def test_font_must_reference_its_own_notice(self):
+        entry = next(r for r in self.library["approved_files"] if r["runtime_path"] == "fonts/IBMPlexSans.ttf")
+        entry["review_source"] = "fonts/RobotoCondensed-OFL.txt"
+        self.assertTrue(any("font notice" in error for error in self.verify()))
+        entry["credit"] = " "
+        self.assertTrue(any("inconsistent source" in error for error in self.verify()))
+
+    def test_two_matching_self_approvals_do_not_clear_a_held_image(self):
+        path = "art/room-informal.jpg"
+        next(r for r in self.allowed["files"] if r["path"] == path).update(review="approved", release_allowed=True)
+        record = next(r for r in self.library["approved_files"] if r["runtime_path"] == path)
+        record["review"] = "approved_for_release"
+        self.assertTrue(any("self-clear" in text for text in self.verify()))
+        record["review_source"] = "src/Terrace.Client/" + path
+        self.assertTrue(any("Missing review reference" in text for text in self.verify()))
+
+    def test_kit_default_and_missing_inventory_fail_closed(self):
+        self.library["pending_production_kit"]["release_allowed"] = True
+        self.assertTrue(self.verify())
+        self.library["pending_production_kit"]["release_allowed"] = False
+        self.library["approved_files"] = []
+        self.assertTrue(self.verify())
 
 
 class ReleaseAssetsTests(unittest.TestCase):

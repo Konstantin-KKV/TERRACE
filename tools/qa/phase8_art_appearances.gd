@@ -32,8 +32,11 @@ func check_showing(name:String,report:String)->bool:
     for c in stall_window.find_children("art-*","Control",true,false):
         if c.is_visible_in_tree() and not check(bounds.grow(1).encloses(c.get_global_rect()),
             "Clipped control "+str([c.name,c.get_global_rect(),bounds])):return false
+    var diagram:=OS.get_cmdline_user_args().has("--without-local-kit")
     if not check(art_part("art-deployed").get_meta("report","")==report.replace("-","") and
-        art_part("art-deployed").get_meta("preview_venue","")=="compact-english" and
+        art_part("art-deployed").get_meta("diagram",not diagram)==diagram and
+        art_part("art-deployed").get_meta("preview_venue","?")==("" if diagram else "compact-english") and
+        (choose("diagram","схема") in (art_part("art-address") as Label).text)==diagram and
         art_part("art-deployed").get_meta("revision",0)==1 and
         art_part("art-deployed").get_meta("coverage",0.0)==1.0 and
         "North Bank Ground" in (art_part("art-address") as Label).text and

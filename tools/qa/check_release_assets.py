@@ -21,13 +21,90 @@ def private_workspace_file(relative: str) -> bool:
                 re.fullmatch(r"(?:campaign-save(?:-\d+)?|first-banner-v1)\.json(?:\..*)?", name))
 
 
+def runtime_register(manifest: Path, distribution: bool = False) -> list[str]:
+    """Cross-check the packaging decision with the human-facing source register."""
+    errors = []
+    try:
+        allow = json.loads(manifest.read_text(encoding="utf-8"))
+        master = json.loads(manifest.with_name("ASSET_MANIFEST.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError) as error:
+        return [f"Runtime register unavailable: {error}"]
+    if (not isinstance(allow, dict) or not isinstance(master, dict)
+            or master.get("schema_version") != 2 or master.get("runtime_allowlist") != manifest.name
+            or allow.get("default_release_allowed") is not False
+            or master.get("release_allowed_by_default") is not False
+            or not isinstance(master.get("pending_production_kit"), dict)
+            or master["pending_production_kit"].get("release_allowed") is not False):
+        return ["Invalid runtime registry or unsafe default"]
+
+    def index(rows, field):
+        result = {}
+        if not isinstance(rows, list) or not rows:
+            errors.append(f"Missing inventory: {field}")
+            return result
+        folded = set()
+        for item in rows:
+            path = item.get(field) if isinstance(item, dict) else None
+            if (not isinstance(path, str) or not path or "\\" in path or ":" in path
+                    or any(part in {"", ".", ".."} for part in path.split("/"))):
+                errors.append(f"Invalid asset path in {field}")
+                continue
+            if path.casefold() in folded:
+                errors.append(f"Duplicate asset path: {path}")
+            folded.add(path.casefold())
+            result[path] = item
+        return result
+
+    targets = index(allow.get("files"), "path")
+    records = index(master.get("approved_files"), "runtime_path")
+    for path in sorted(records.keys() ^ targets.keys()):
+        errors.append(f"Unpaired runtime record: {path}")
+    for path in sorted(records.keys() & targets.keys()):
+        decision, source = targets[path], records[path]
+        digest = source.get("sha256")
+        if (source.get("id") != "runtime:" + path or not isinstance(digest, str)
+                or not re.fullmatch("[0-9a-f]{64}", digest) or decision.get("sha256") != digest
+                or decision.get("provenance") != source.get("provenance")
+                or not all(isinstance(source.get(k), str) and source[k].strip()
+                           for k in ("credit", "provenance", "review_source"))):
+            errors.append(f"Missing or inconsistent source: {path}")
+            continue
+        evidence = source["review_source"]
+        if path.startswith("fonts/"):
+            note = records.get(evidence, {})
+            if (not evidence.startswith("fonts/") or not evidence.endswith("-OFL.txt")
+                    or note.get("credit") != source["credit"] or note.get("review_source") != evidence
+                    or note.get("review") != "approved_for_release"):
+                errors.append(f"Missing or mismatched font notice: {path}")
+        else:
+            if path.endswith(".tscn"):
+                expected = "src/Terrace.Client/" + path
+            elif path == "art/world-land.svg":
+                expected = "tools/generate_directory_outline.py"
+            else:
+                expected = "docs/assets/LEGAL_REVIEW_STATUS.md"
+            if evidence != expected or not (Path(__file__).resolve().parents[2] / expected).is_file():
+                errors.append(f"Missing review reference: {path}")
+        private = evidence == "docs/assets/LEGAL_REVIEW_STATUS.md"
+        if private:
+            if (source.get("review") != "approved_for_development" or decision.get("review") != "internal_only"
+                    or decision.get("release_allowed") is not False):
+                errors.append(f"Internal artwork cannot self-clear: {path}")
+            if distribution:
+                errors.append(f"Distribution blocked for internal artwork: {path}")
+        elif (source.get("review") != "approved_for_release" or decision.get("review") != "approved"
+              or decision.get("release_allowed") is not True):
+            errors.append(f"Mismatched approval: {path}")
+    return sorted(errors)
+
+
 def check(project: Path, manifest: Path, qa_script: Path | None = None) -> list[str]:
     catalog = json.loads(manifest.read_text(encoding="utf-8"))
     approved = {
         record["path"]: record["sha256"]
         for record in catalog["files"]
-        if record.get("release_allowed") is True
-        and record.get("review") == "approved"
+        if (record.get("release_allowed") is True and record.get("review") == "approved")
+        or (record.get("release_allowed") is False and record.get("review") == "internal_only")
     }
     errors = []
     actual = set()
@@ -163,7 +240,12 @@ def main() -> int:
     args = parser.parse_args()
     if not args.project.is_dir():
         parser.error("project must be a directory")
-    errors = check(args.project, args.manifest, args.qa_script)
+    errors = runtime_register(args.manifest, args.distribution)
+    if any(not error.startswith("Distribution blocked for internal artwork: ") for error in errors):
+        for error in errors:
+            print(error, file=sys.stderr)
+        return 1
+    errors.extend(check(args.project, args.manifest, args.qa_script))
     core = Path(__file__).resolve().parents[2] / "src" / "Terrace.Core"
     errors.extend(symbol_register(args.project, core, args.distribution))
     errors.extend(chant_register(args.project, core, args.distribution))

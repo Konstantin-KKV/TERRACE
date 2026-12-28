@@ -81,7 +81,7 @@ public partial class MainScene
                 var score=fixture.Result.Value;
                 gameName.Text=_world.Clubs[fixture.HomeClubId].Name+"   "+score.HomeGoals+"–"+score.AwayGoals+"   "+
                     _world.Clubs[fixture.AwayClubId].Name;
-                ground.Text=place.Ground+"   /   "+place.City;
+                ground.Text=place.Ground+"   /   "+place.City+(proof.Diagram ? T(" · diagram"," · схема") : "");
             }
             else
             {

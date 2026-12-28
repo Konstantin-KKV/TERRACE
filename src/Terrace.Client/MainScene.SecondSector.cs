@@ -341,9 +341,7 @@ public partial class MainScene
         bool played,MatchdaySequence sequence)
     {
         var venue = _world.GroundIdOf(fixture)?.Value;
-        var profile = StandSectionProof.ForFixture(venue);
-        if (profile == null || !stage.Preview(profile))
-            stage.Preview(StandSectionProof.IllustrativeView(venue, _world.VenueOf(fixture).Ground));
+        stage.PreviewGround(venue,_world.VenueOf(fixture).Ground);
         if (played && fixture.Result is { } score)
             stage.RecordResult(score.HomeGoals - score.AwayGoals);
         // Preserve the match density while sampling different illustrative seats
