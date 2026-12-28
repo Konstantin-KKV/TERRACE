@@ -1560,3 +1560,7 @@ Open a dossier. Ask discreetly, wait a day and check another source. Open the ch
 ### V446 · Check a recommendation
 
 In the workshop view Fyodor's references on 16 July. Follow a shift and the story evening separately. Send the local order, advance one day and check for one debit of 35. Save, reopen and inspect the same evidence.
+
+### V447 · Return to the food drive
+
+Compare the two-interview refusal with the single-interview compromise. After July 20 select Nikita for deliveries on July 27. Try packing when he declines. Pair him with Mikhail or leave the other role open. Check the report and follow the vote link.

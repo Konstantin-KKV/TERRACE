@@ -433,3 +433,4 @@ One fictional pilot has a fully signed cultural and civic print comparison. Othe
 - V444 · Continue with the provenance of each dated relationship change. A visible report should not inherit the verdict of a later inquiry.
 - V445 · Unattributed statements retain text only. Source links require a real ID and current observer permission.
 - V446 · Volunteer evidence covers work in this group over a rolling year. The signed proof stays in its own historical context.
+- V447 · The current response concerns the original chair and aid volunteers. It expires after 56 days and cannot be claimed twice per person and vote.

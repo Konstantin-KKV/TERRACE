@@ -1601,3 +1601,7 @@ V422 · 663 implemented (646 scoped passes, 17 to recheck), 126 partial and one 
 ## Through c83469a9
 
 694 implemented (677 scoped passes and 17 to recheck), 95 partial and one blocked. Continue with the different ways small organizations earn standing and individual responses to decisions.
+
+## Through 15b82b81
+
+695 implemented (678 scoped passes and 17 to recheck), 94 partial and one blocked. Next distinguish the kinds of standing earned by small groups.
