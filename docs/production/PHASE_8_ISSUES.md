@@ -454,3 +454,4 @@ One fictional pilot has a fully signed cultural and civic print comparison. Othe
 - V465 · Keep the two existing save categories. The four kinds of terrace work are distinct projections, with no aggregate supporter rank.
 - V466 · The new opportunity uses existing return and lesson records. A group meeting and a match can still establish eligibility separately.
 - V467 · The voting window ends the day before the staffed event. Other policy motions keep their own rules and can be open ended.
+- V468 · The quote assumes no unrelated cash movements. Other spending or receipts can change the eventual result.

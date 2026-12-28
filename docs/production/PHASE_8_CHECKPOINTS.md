@@ -560,3 +560,4 @@ This history records exact implementation revisions in subsequent evidence commi
 | 4659d0ae | [Separate achievement fields](../qa/PHASE_8_ACHIEVEMENT_FIELDS.md) | 431 simulation, 209 selected persistence and two native routes with three source jumps each |
 | b05d7c39 | [Workshop partners](../qa/PHASE_8_WORKSHOP_PARTNERS.md) | 431 simulation, 163 selected persistence, ten native and five-year follow-through |
 | c0b349d1 | [Interview business](../qa/PHASE_8_INTERVIEW_BUSINESS.md) | 431 simulation, 87 selected persistence, eight native and five-year follow-through |
+| d3f040f4 | [Opening-day rent](../qa/PHASE_8_ROOM_OPENING_RENT.md) | 431 simulation, 120 selected persistence, eight native and three verified room images |

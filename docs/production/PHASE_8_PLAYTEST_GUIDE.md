@@ -1644,3 +1644,7 @@ Teach from a work sample as a veteran. Return and share a shift with the learner
 ### A council order
 
 Assign two volunteers to an evening of stories. Open Council → Minutes, choose the date, follow the request to the workshop and vote. Reopen after the event. The delivery link goes to the event report. The paid receipt points back to the original decision. Compare with a rejected larger order.
+
+### A room or an immediate upgrade
+
+Rent a room and check the remaining cash after work and the next rent. Compare 225 with 240 from the same start. With 225, also defer the work and advance one week. Inspect the room and compare the last weekly receipt with the work payment.
