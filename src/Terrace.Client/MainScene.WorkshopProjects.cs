@@ -236,6 +236,8 @@ public partial class MainScene
                 {
                     usage.Text += T($" · bookings {totals.Bookings} · runs {totals.Runs}\nReceived {totals.Received} · stock {totals.Stock} · sold {totals.Sold}",
                         $" · броней {totals.Bookings} · тиражей {totals.Runs}\nПолучено {totals.Received} · на складе {totals.Stock} · продано {totals.Sold}");
+                    int given=totals.Received-totals.Sold-totals.Stock;
+                    if (given>0) usage.Text+=T($" · gifted {given}",$" · подарено {given}");
                     usage.SetMeta("runs", totals.Runs);
                     usage.SetMeta("received", totals.Received);
                     usage.SetMeta("stock", totals.Stock);

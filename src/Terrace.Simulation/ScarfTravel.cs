@@ -16,7 +16,7 @@ public sealed partial class CampaignSimulator
         if (_world.Career is not { IsPersonalMode:true } career ||
             career.Trips.Find(t => t.FixtureId == id) is not { Result:null, Scarf:null } ticket ||
             ticket.Pledge?.Alone == false || !_world.GoodsRuns.Exists(r =>
-                r.Proof.Kind == GoodsKind.Scarf && r.Sale?.Buyer == career.CharacterId)) return [];
+                r.Proof.Kind == GoodsKind.Scarf && r.Transfer()?.Holder == career.CharacterId)) return [];
         var game = GetFixture(id);
         var today = _world.CurrentDate;
         if (game.Kind != FootballFixtureKind.Club || game.Date <= today || game.Result != null ||
@@ -31,8 +31,8 @@ public sealed partial class CampaignSimulator
         var choices = new List<ScarfOffer>();
         foreach (var job in _world.GoodsRuns)
         {
-            if (job.Proof.Kind != GoodsKind.Scarf || job.Sale is not { } sale ||
-                sale.Buyer != career.CharacterId || job.Lots.Count == 0) continue;
+            if (job.Proof.Kind != GoodsKind.Scarf || job.Transfer() is not { } sale ||
+                sale.Holder != career.CharacterId || job.Lots.Count == 0) continue;
             if (career.Trips.Exists(t => t.Scarf is { } packed && packed.Item == sale.Item &&
                 (packed.End == null || packed.MatchDay == game.Date))) continue;
             int before = ScarfTrip.Condition(career,sale.Item);

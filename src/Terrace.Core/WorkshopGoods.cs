@@ -182,6 +182,18 @@ public sealed record MemberReservation(DateOnly On, CharacterId Buyer, decimal P
     public Guid[] ReturnLinks(GoodsRun job,Guid credit) => [..Links(job),Record.Value,credit];
 }
 
+public sealed record GoodsThanks(CommunityEventId Drive, CharacterId Recipient, Guid Item, DateOnly On, EventId Record)
+{
+    public const string Evidence = "FoodDriveWorkshopGift";
+    public const int Window = 14;
+    public string Text(GoodsRun run) => FormattableString.Invariant(
+        $"Volunteer copy · {run.Proof.Kind} · {run.Proof.Revision} · {Item:N} · {On:yyyy-MM-dd}");
+    public Guid[] Sources(GoodsRun run, CommunityEvent drive) =>
+        [run.Owner.Value,run.Id,run.Receipt.Value,run.Lots[0].Record.Value,Item,run.Proof.Design.Value,
+        run.Proof.Maker.Value,run.Stall!.Artist.Value,run.Stall.Receipt.Value,run.Stall.Key("author"),
+        drive.Id.Value,drive.Outcome!.HistoryId.Value,drive.TransactionId,Recipient.Value];
+}
+
 public sealed record GoodsSale(DateOnly On, CharacterId Buyer, Guid Item, decimal Price,
     Guid PersonalDebit, Guid GroupCredit, EventId Record);
 
@@ -217,13 +229,20 @@ public sealed record GoodsRun(Guid Id, OrganizationId Owner, GoodsProof Proof, i
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public ShopMarkdown? Markdown { get; init; }
     [JsonIgnore] public int SoldCount => (Sale==null?0:1)+(Returned?.Sold??0);
-    [JsonIgnore] public int Stock => Received-SoldCount;
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public GoodsThanks? Thanks { get; init; }
+    [JsonIgnore] public int Stock => Received-SoldCount-(Thanks==null ? 0 : 1);
+    // The first serial is kept off the public shelf for a member. A gift and
+    // a purchase are exclusive paths to the same physical copy.
+    public (CharacterId Holder, Guid Item, DateOnly On, EventId Record)? Transfer() =>
+        Thanks is { } gift ? (gift.Recipient,gift.Item,gift.On,gift.Record) :
+        Sale is { } sale ? (sale.Buyer,sale.Item,sale.On,sale.Record) : null;
     public IEnumerable<Guid> OwnedCopies()
     {
         int position=0;
         foreach (var serial in Lots.SelectMany(l=>l.Items))
         {
-            if (position==0 ? Sale==null : position>(Returned?.Sold??0)) yield return serial;
+            if (position==0 ? Transfer()==null : position>(Returned?.Sold??0)) yield return serial;
             position++;
         }
     }

@@ -177,14 +177,41 @@ public sealed partial class CampaignSimulator
         return stopped;
     }
 
+    public IReadOnlyList<GoodsRun> VolunteerCopies(CommunityEventId key)
+    {
+        if (_world.CommunityEvents.Find(e=>e.Id==key) is not
+                {Kind:CommunityEventKind.Charity,Outcome.Result:CommunityEventResult.Completed} drive ||
+            !IsPlayerControlled(drive.OrganizationId) || _world.IsDissolved(drive.OrganizationId) ||
+            _world.CurrentDate.DayNumber-drive.EventDate.DayNumber is <0 or >GoodsThanks.Window ||
+            _world.GoodsRuns.Exists(r=>r.Thanks?.Drive==key)) return [];
+        return _world.GoodsRuns.Where(r=>r.Owner==drive.OrganizationId && r.PrivateUse && r.Thanks==null &&
+            r.Stall!=null && r.Returned is {Sold:>0} && r.Sale==null && r.Reservation==null)
+            .OrderByDescending(r=>r.Returned!.On).ToArray();
+    }
+
+    public GoodsThanks ThankVolunteer(CommunityEventId key, Guid run, Guid serial, CharacterId person)
+    {
+        var job=VolunteerCopies(key).FirstOrDefault(r=>r.Id==run);
+        if (job==null || job.Lots[0].Items[0]!=serial)
+            throw new InvalidOperationException("This copy is no longer available.");
+        var drive=_world.CommunityEvents.Single(e=>e.Id==key);
+        if (!drive.Outcome!.Participants.Contains(person))
+            throw new InvalidOperationException("Choose a volunteer who attended the distribution.");
+        var transfer=new GoodsThanks(key,person,serial,_world.CurrentDate,default);
+        var record=RecordInternal(GetOrganization(job.Owner),GoodsThanks.Evidence,transfer.Text(job),null,transfer.Sources(job,drive));
+        transfer=transfer with {Record=record.Id};
+        _world.GoodsRuns[_world.GoodsRuns.IndexOf(job)]=job with {Thanks=transfer};
+        return transfer;
+    }
+
     public bool CanSeeCounter(GoodsRun job) => _world.Career is { IsPersonalMode: true } career &&
-        (job.Sale?.Buyer==career.CharacterId || job.Reservation?.Buyer==career.CharacterId ||
+        (job.Transfer()?.Holder==career.CharacterId || job.Thanks==null && (job.Reservation?.Buyer==career.CharacterId ||
         (job.Stock>0 || job.Open && job.Received==0) && !_world.IsDissolved(job.Owner) &&
-        GetOrganization(job.Owner).Members.TryGetValue(career.CharacterId, out var role) && WorldState.IsCurrentMember(role));
+        GetOrganization(job.Owner).Members.TryGetValue(career.CharacterId, out var role) && WorldState.IsCurrentMember(role)));
 
     public CounterOffer? QuoteCounter(Guid run)
     {
-        if (_world.GoodsRuns.FirstOrDefault(r => r.Id == run) is not { Sale:null,Received:>0 } job ||
+        if (_world.GoodsRuns.FirstOrDefault(r => r.Id == run) is not { Sale:null,Thanks:null,Received:>0 } job ||
             _world.IsDissolved(job.Owner) || !CanSeeCounter(job) ||
             !GetOrganization(job.Owner).Members.TryGetValue(ActiveCareer().CharacterId,out var status) ||
             !WorldState.IsCurrentMember(status))

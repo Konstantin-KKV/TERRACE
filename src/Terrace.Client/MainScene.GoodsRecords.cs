@@ -10,6 +10,9 @@ public partial class MainScene
     {
         if (personal)
         {
+            if (job.Thanks is {} gift)
+                return BiographyText($"Volunteer copy received · {MatchDate(gift.On)}\nOwner · {CharacterName(gift.Recipient)}\nItem {PaperNumber(gift.Item)} · volunteer gift",
+                    $"Получено за помощь · {MatchDate(gift.On)}\nВладелец · {CharacterName(gift.Recipient)}\nНомер {PaperNumber(gift.Item)} · подарок");
             if (job.Sale is { } mine)
                 return BiographyText($"Owner · {CharacterName(mine.Buyer)}\nItem {PaperNumber(mine.Item)} · collected {MatchDate(mine.On)}\nPersonal receipt {PaperNumber(mine.PersonalDebit)} · {Money(mine.Price)}",
                     $"Владелец · {CharacterName(mine.Buyer)}\nНомер {PaperNumber(mine.Item)} · получено {MatchDate(mine.On)}\nЛичный чек {PaperNumber(mine.PersonalDebit)} · {Money(mine.Price)}");
@@ -28,6 +31,8 @@ public partial class MainScene
         var custody = BiographyText($"Owner · {OrganizationName(job.Owner)}\nNew · in stock {job.Stock} · received {job.Received}/{job.Quantity}",
             $"Владелец · {OrganizationName(job.Owner)}\nНовое · в наличии {job.Stock} · получено {job.Received}/{job.Quantity}");
         if (job.Stock > 0) custody += "\n" + string.Join(" · ",job.OwnedCopies().Select(PaperNumber));
+        if (job.Thanks is { } thanks)
+            custody+="\n"+BiographyText("Volunteer gift","Подарок за помощь")+" · "+PaperNumber(thanks.Item)+" · "+CharacterName(thanks.Recipient);
         if (job.Sale is { } sale)
             custody += "\n" + BiographyText($"Transferred {OverviewDate(sale.On)} · {PaperNumber(sale.Item)} · {CharacterName(sale.Buyer)}",
                 $"Передано {OverviewDate(sale.On)} · {PaperNumber(sale.Item)} · {CharacterName(sale.Buyer)}");

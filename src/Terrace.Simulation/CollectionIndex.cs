@@ -46,7 +46,7 @@ public sealed partial class CampaignSimulator
                 entries.Add(new(CollectionType.Photograph,negative.Id.Value,negative.Developed,
                     Title:negative.Print.Ground,Game:negative.Fixture));
         foreach (var run in _world.GoodsRuns)
-            if (run.Sale is { } sale && sale.Buyer==player)
+            if (run.Transfer() is { } sale && sale.Holder==player)
                 entries.Add(new(PrintedKind(run.Proof.Kind),sale.Item,sale.On,run.Id,run.Proof.Caption));
         return Latest(entries);
     }

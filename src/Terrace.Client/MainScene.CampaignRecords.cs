@@ -1071,6 +1071,7 @@ public partial class MainScene
         StandRelief.Opened or StandRelief.Reviewed or StandRelief.Deferred or StandRelief.Ended => DutyHeading(type),
         DebateEntry.Depot => BiographyText("Joint depot shift","Общая смена у депо"),
         DebateEntry.Kind => BiographyText("Programme byline","Подпись под отчётом"),
+        GoodsThanks.Evidence => BiographyText("Volunteer gift","Подарок добровольцу"),
         FoodCall.Opened => BiographyText("Food drive pledges","Обещанные взносы"),
         FoodCall.Closed => BiographyText("Food drive decision","Сверка взносов"),
         "FundraiserHeld" => BiographyText("Member collection","Целевой сбор"),
@@ -1327,6 +1328,8 @@ public partial class MainScene
 
     private string ArchiveText(VisibleHistoryEntry entry)
     {
+        if (entry.Type==GoodsThanks.Evidence && _world.GoodsRuns.Find(r=>r.Thanks?.Record==entry.Id) is {} volunteerRun)
+            return VolunteerCredit(volunteerRun);
         if (entry.Type is FoodCall.Opened or FoodCall.Closed &&
             _world.FoodCalls.Find(c=>c.Record==entry.Id || c.Answer?.Record==entry.Id) is {} call)
             return FoodNote(call,entry.Type==FoodCall.Closed);

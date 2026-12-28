@@ -176,12 +176,69 @@ public partial class MainScene
         }
     }
 
+    private string GiftHeading(GoodsRun run) => GoodsLabel(run)+"   ·   "+PaperNumber(run.Lots[0].Items[0]);
+
+    private string VolunteerCredit(GoodsRun run)
+    {
+        var gift=run.Thanks;
+        var source=_world.CommunityEvents.Single(e=>e.Id==gift.Drive);
+        return GiftHeading(run)+"\n"+BiographyText("Food drive · ","Раздача продуктов · ")+MatchDate(source.EventDate)+
+            "   /   "+CharacterName(gift.Recipient)+"\n"+BiographyText("Artist · ","Рисунок · ")+CharacterName(run.Stall.Artist)+
+            BiographyText("   /   Maker · ","   /   Тираж · ")+CharacterName(run.Proof.Maker);
+    }
+
+    private void DrawVolunteerGift(CommunityEvent meeting)
+    {
+        if(meeting.Kind!=CommunityEventKind.Charity || meeting.Outcome is not {Result:CommunityEventResult.Completed} outcome ||
+            !_simulator.IsPlayerControlled(meeting.OrganizationId)) return;
+        var given=_world.GoodsRuns.Find(r=>r.Thanks?.Drive==meeting.Id);
+        var stock=_simulator.VolunteerCopies(meeting.Id);
+        if(given==null && stock.Count==0) return;
+        _eventCrew.Visible=true;
+        var box=DocumentSurface(_eventCrew,"receipt",Sheet,1,16,10);
+        CareerKicker(box,BiographyText("Thank a volunteer · ","Поблагодарить добровольца · ")+MatchDate(meeting.EventDate),Burgundy);
+        if(given!=null)
+        {
+            OverviewLabel(box,VolunteerCredit(given),18,Ink).Name="drive-given";
+            SeasonLink(box,BiographyText("Handover record","Запись о передаче"),"drive-transfer",
+                ()=>OpenArchiveRecord(given.Thanks.Record));
+            SeasonLink(box,BiographyText("Shop statement","Отчёт лавки"),"drive-shop",
+                ()=>OpenArchiveRecord(given.Stall.Receipt));
+            return;
+        }
+        var picks=Columns(box,8);
+        var piece=new OptionButton {Name="drive-copy",FitToLongestItem=false,SizeFlagsHorizontal=SizeFlags.ExpandFill};
+        var name=new OptionButton {Name="drive-recipient",FitToLongestItem=false,SizeFlagsHorizontal=SizeFlags.ExpandFill};
+        picks.AddChild(piece);
+        picks.AddChild(name);
+        foreach(var run in stock) piece.AddItem(GiftHeading(run));
+        foreach(var id in outcome.Participants) name.AddItem(CharacterName(id));
+        var details=OverviewLabel(box,"",17,Ink);
+        var give=SeasonLink(box,"","drive-give",()=>RunCultureAction(()=>
+        {
+            var run=stock[piece.Selected];
+            var gift=_simulator.ThankVolunteer(meeting.Id,run.Id,run.Lots[0].Items[0],outcome.Participants[name.Selected]);
+            return BiographyText("Copy given to ","Экземпляр передан · ")+CharacterName(gift.Recipient);
+        }));
+        void Refresh()
+        {
+            var run=stock[piece.Selected];
+            details.Text=BiographyText($"The member copy leaves the counter. No sale for {Money(run.Rate.Unit)}. One gift per drive.",
+                $"Экземпляр со стойки уйдёт в подарок. Продать его за {Money(run.Rate.Unit)} уже не получится. На раздачу — один подарок.");
+            give.Text=BiographyText("Give ","Передать ")+PaperNumber(run.Lots[0].Items[0])+"   →   "+CharacterName(outcome.Participants[name.Selected]);
+        }
+        piece.ItemSelected+=_=>Refresh();
+        name.ItemSelected+=_=>Refresh();
+        Refresh();
+    }
+
     private void DrawEventCrew(CommunityEventId? selected)
     {
         ClearChildren(_eventCrew);
         _eventCrew.Visible=false;
         if(selected is not {} id || _world.CommunityEvents.Find(e=>e.Id==id &&
             e.OrganizationId==GetSelectedOrganization().Id) is not {} meeting) return;
+        DrawVolunteerGift(meeting);
         var offers=_simulator.CrewOffers(id);
         if(offers.Length==0 && meeting.Team==null) return;
         _eventCrew.Visible=true;

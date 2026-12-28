@@ -590,7 +590,8 @@ public partial class MainScene
                 origin.Text = image.Issue != null ? T("Issue","Фанзин") : T("Match","Матч");
                 receipt.Visible = !personal;
                 refund.Visible = job.Stop != null;
-                transfer.Visible = job.Sale != null;
+                transfer.Visible = job.Sale != null || job.Thanks!=null && !personal;
+                transfer.Text=job.Thanks==null ? T("Sale","Продажа") : T("Volunteer gift","Подарок");
                 if (personal)
                 {
                     var quote = _simulator.QuoteCounter(job.Id);
@@ -648,17 +649,19 @@ public partial class MainScene
                                 $"Возвращено {Money(cancelled.Price)} · {MatchDate(returned.On)}.");
                             summary.Text=T("Preorder cancelled","Предзаказ отменён");
                         }
-                        else if (job.Proof.Kind == GoodsKind.Scarf && job.Sale is { } sold &&
-                            _world.Career is { } buyer && buyer.CharacterId==sold.Buyer)
+                        else if (job.Proof.Kind == GoodsKind.Scarf && job.Transfer() is { } sold &&
+                            _world.Career is { } buyer && buyer.CharacterId==sold.Holder)
                         {
                             int left=ScarfTrip.Condition(buyer,sold.Item);
                             int count=buyer.Trips.Count(t=>t.Scarf is { End.Result:ScarfResult.Worn } cloth && cloth.Item==sold.Item);
                             details.Text=T($"Condition {left}/100 · worn to {count} matches · r{job.Proof.Revision}",
                                 $"Состояние {left}/100 · матчей с шарфом {count} · версия {job.Proof.Revision}");
                         }
+                        else if (job.Thanks!=null)
+                            details.Text=T("From the group’s own stock. No charge.","Из тиража группы. Передано без оплаты.");
                         else details.Text = T("Original condition. The print and your receipt stay in this collection.",
                             "Состояние при выдаче. Вещь и чек останутся в личной коллекции.");
-                        if (job.Sale!=null) summary.Text = T("In your collection","В вашей коллекции");
+                        if (job.Transfer()!=null) summary.Text = T("In your collection","В вашей коллекции");
                     }
                 }
                 else
@@ -855,7 +858,7 @@ public partial class MainScene
         settle.Pressed += () => { settling=true; Draw(true); back.GrabFocus(); };
         delay.Pressed += () => Archive(Job().Delay.Record);
         refund.Pressed += () => Archive(Job().Stop.Record);
-        transfer.Pressed += () => Archive(Job().Sale.Record);
+        transfer.Pressed += () => Archive(Job().Transfer().Value.Record);
         artwork.ItemSelected += _ =>
         {
             var choice = versions[artwork.Selected];

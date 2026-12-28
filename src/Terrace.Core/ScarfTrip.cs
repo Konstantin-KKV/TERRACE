@@ -46,8 +46,8 @@ public sealed record ScarfTrip(Guid Run, Guid Item, EventId Sale, EventId Receip
     public bool Matches(GoodsRun job, CharacterId person) =>
         job.PrivateUse && job.Id == Run && Run != Guid.Empty && job.Receipt == Receipt && Receipt.Value != Guid.Empty &&
         job.Proof.Kind == GoodsKind.Scarf && job.Proof.Design == Design && job.Proof.Revision == Revision &&
-        job.Sale is { } sale && sale.Buyer == person && sale.Record == Sale && Sale.Value != Guid.Empty &&
-        sale.Item == Item && Item != Guid.Empty && sale.On <= Packed && sale.Price == job.Rate.Unit &&
+        job.Transfer() is { } sale && sale.Holder == person && sale.Record == Sale && Sale.Value != Guid.Empty &&
+        sale.Item == Item && Item != Guid.Empty && sale.On <= Packed && (job.Thanks != null || job.Sale?.Price == job.Rate.Unit) &&
         job.Lots is [{ } lot, ..] && lot.Record == Delivery && Delivery.Value != Guid.Empty &&
         lot.On <= sale.On && lot.Items is [var first, ..] && first == Item;
 

@@ -4,6 +4,37 @@ namespace Terrace.Persistence;
 
 public sealed partial class JsonCampaignStore
 {
+    private static void ValidateVolunteerCopies(int version,WorldState world)
+    {
+        var papers=world.History.Count(e=>e.Type==GoodsThanks.Evidence);
+        var gifts=world.GoodsRuns.Where(r=>r.Thanks!=null).ToArray();
+        if (gifts.Length==0 && papers==0 && version!=GoodsThanksVersion) return;
+        if (version<GoodsThanksVersion || gifts.Length==0 || gifts.Length!=papers)
+            throw new InvalidDataException("A volunteer copy has lost its receipt.");
+        var used=new HashSet<CommunityEventId>();
+        var index=IndexFor(world);
+        var positions=world.History.Select((h,i)=>(h,i))
+            .Where(x=>x.h.Type is GoodsThanks.Evidence or GoodsConsignment.Closed or "CommunityEventResolved")
+            .Where(x=>index.History[x.h.Id].Count()==1).ToDictionary(x=>x.h.Id,x=>x.i);
+        foreach (var run in gifts)
+        {
+            var gift=run.Thanks!;
+            if (run.Reservation!=null || run.Sale!=null || !run.PrivateUse || run.Stall==null ||
+                run.Returned is not {Sold:>0} paid || paid.On>gift.On || run.Lots[0].Items[0]!=gift.Item ||
+                !used.Add(gift.Drive) || gift.On>world.CurrentDate ||
+                world.CommunityEvents.Find(e=>e.Id==gift.Drive) is not
+                    {Kind:CommunityEventKind.Charity,Outcome.Result:CommunityEventResult.Completed} drive ||
+                drive.OrganizationId!=run.Owner || gift.On.DayNumber-drive.EventDate.DayNumber is <0 or >GoodsThanks.Window ||
+                !drive.Outcome.Participants.Contains(gift.Recipient) ||
+                index.History[gift.Record] is not [{ RestrictedTo.Count:1,Type:GoodsThanks.Evidence } note] ||
+                note.Date!=gift.On || !note.RestrictedTo.Contains(run.Owner) ||
+                !positions.TryGetValue(run.Stall.Receipt,out var closed) ||
+                !positions.TryGetValue(drive.Outcome.HistoryId,out var held) || positions[gift.Record]<=Math.Max(closed,held) ||
+                note.Description!=gift.Text(run) || !note.RelatedEntityIds.SequenceEqual(gift.Sources(run,drive)))
+                throw new InvalidDataException("A workshop gift needs a settled shop, an unsold copy and a real participant.");
+        }
+    }
+
     // Run after regional crisis restoration so a historic rent uses its own date.
     private static void ValidateConsignments(int version,WorldState world)
     {
