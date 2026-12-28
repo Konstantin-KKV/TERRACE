@@ -462,3 +462,4 @@ This history records exact implementation revisions in subsequent evidence commi
 | 9729a0b6 | [Tri mola](../qa/PHASE_8_QUAY_SECTIONS.md) | 427 simulation, 29 selected persistence, eight native |
 | cf1a88ec | [Shared halls](../qa/PHASE_8_QUAY_FRIENDS.md) | 427 simulation, 74 targeted persistence, four live runs |
 | 0391609b | [Secondary colours by post](../qa/PHASE_8_CLUB_LETTERS.md) | 427 simulation, 28 selected persistence, six native routes |
+| c0bb78aa | [The two home ends](../qa/PHASE_8_HOME_ENDS.md) | 427 simulation, 37 selected persistence, four native routes |

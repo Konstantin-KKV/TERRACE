@@ -356,3 +356,4 @@ One fictional pilot has a fully signed cultural and civic print comparison. Othe
 - Regional sports are opt-in. The Belgrade pilot uses invented prices and traditions. Bind later packs to their own towns and freeze published fixtures for old tickets.
 - Only clubs with a shared hall profile can use this contact route. A future configuration change must preserve paid tickets and private receipts.
 - V369 · Personal letters expire after a season. A stranger never acquires an arbitrary new club. The recipient path needs an existing trusted relationship.
+- V370 · The same pilot workshop grids work on both grounds. Keep artwork capacity distinct from admission inventory. Transport and reallocation remain open.

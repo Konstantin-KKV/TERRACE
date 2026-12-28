@@ -1293,3 +1293,7 @@ The registers have 169 implemented (104 scoped passes and 65 to recheck), 558 pa
 ## Through 0391609b
 
 594 implemented (574 scoped passes and 20 to recheck), 195 partial and one blocked. Next track physical sectors at the old ground and its successor.
+
+## Through c0bb78aa
+
+596 implemented (576 scoped passes and 20 to recheck), 193 partial and one blocked. Next connect the move to personal schedules and local travel.

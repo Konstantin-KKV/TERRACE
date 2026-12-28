@@ -1252,3 +1252,7 @@ Use both Tri mola tickets at seed 99. In the first ticket book choose a supporte
 ### Following at a distance
 
 After a secondary away trip, keep the comparison appointment. The following day send notes from the passport. Pause the secondary club and save. Reload, advance to its next match against a third side and read the private reply. Trace the letter and meeting. Compare with waiting longer than 14 days to send.
+
+### Choose a section to preserve
+
+After two different home designs on different dates, visit the world rules desk. Compare the first witnesses, switch the petition to centre and check the gate conditions. With two repeated lower prints, revise the design, move, then price the earlier edition. Open the sections drawer before and after the return. Select Wharf Park and inspect the date, crew and artwork.

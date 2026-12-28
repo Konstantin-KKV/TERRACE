@@ -1083,3 +1083,5 @@ V367 · P8-748 and 753. Existing personal tickets and group print orders now sha
 V368 · P8-751. Visits in two sections can bring two football circles together without exchanging membership rights.
 
 V369 · P8-756 now follows the current declaration, actual visits and private replies across the next eligible result. Preserve the earlier multiple-club path and the national record.
+
+V370 · P8-766–767 covered for both pilot ends. Sector choice affects the external decision. Only actual returns can carry a print to the new venue. Finish P8-768–770 and P8-775 without invalidating old tickets.
