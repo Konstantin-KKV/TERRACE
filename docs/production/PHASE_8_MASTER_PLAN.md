@@ -1299,3 +1299,5 @@ V475 · 602, 603. Add historical recommendations to the existing public factions
 V476 · 591–593, 596, 598, 599. Dated decisions end or renew only future editorial work.
 
 V477 · 606. Public coverage and prior issues follow actual deployments.
+
+V478 · 610. Workshop progress while a stand mandate is pending.

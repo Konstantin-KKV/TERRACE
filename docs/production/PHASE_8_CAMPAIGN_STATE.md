@@ -1725,3 +1725,7 @@ V422 · 663 implemented (646 scoped passes, 17 to recheck), 126 partial and one 
 ## Through 2c9a0620
 
 730 implemented (726 scoped passes and 4 to recheck), 59 partial and one blocked. Next test weekly work alongside a private ballot.
+
+## Through 6a1968c1
+
+730 implemented (727 scoped passes and 3 to recheck), 59 partial and one blocked. Next distinguish sustained group abstention from a personal ticket.

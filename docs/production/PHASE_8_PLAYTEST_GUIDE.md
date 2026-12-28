@@ -1684,3 +1684,7 @@ World → Exchanges → select the other editor. Open the source of a dispute an
 ### Paper trail
 
 Under Records open the supporter newspaper for the second performance. Follow the earlier display link. Open the clipping on the first date and check that it contains only its own appeal.
+
+### The private editor
+
+Personal career → Duties → Council ballot. Leave the question open. Volunteer once in each of three weeks. Save each time. Check the original tally, then prepare and print a new signed issue on a day with enough free hours.
