@@ -1288,3 +1288,7 @@ Open campaign settings and choose Stand stories. Try the Berlin grant, then the 
 ### V378 · Continuation
 
 In 2036 check the 2026 register. Open the council and match calendar, then the museum, world, books and workshop. Book a new date and verify the same payment and event after reload.
+
+### Two seasons
+
+In a Stand Stories campaign, open headquarters and start the question above the room. Finish a first date before the end of June. After July 1 complete the return condition. Click a date to read its source and file both together. A pause does not move the deadline. The personal path has a separate offer after you choose an interest such as volunteering. Do real work in both seasons. Your group cannot read your private file.

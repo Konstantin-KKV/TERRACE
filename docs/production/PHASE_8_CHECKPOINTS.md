@@ -471,3 +471,4 @@ This history records exact implementation revisions in subsequent evidence commi
 | b169d3fe | [Volunteer continuity](../qa/PHASE_8_VOLUNTEER_CONTINUITY.md) | 427 + 63, eight native RU/EN routes |
 | e02fb187 | [Six playable openings](../qa/PHASE_8_CAMPAIGN_OPENINGS.md) | 427 + 60, 18 seed combinations, twelve native starts |
 | 926bef0e | [Decade continuation](../qa/PHASE_8_STORY_DECADE.md) | 66 focused tests, 18 reload pairs and twelve native routes |
+| 56ab4ed0 | [Two seasons](../qa/PHASE_8_TWO_SEASONS.md) | 427 simulation, 53 focused persistence, 14 native RU/EN |

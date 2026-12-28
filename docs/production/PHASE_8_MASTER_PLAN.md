@@ -1101,3 +1101,5 @@ V376 · P8-781 adds actual sponsor availability and shared volunteer history to 
 V377 · P8-786–787 move six fictional starts into ordinary campaign creation with a private register.
 
 V378 · P8-790 continues each of the new starts for ten years and resumes ordinary paid bookings.
+
+V379 · 788–789 · Accepted projects use the first and returning season’s actual turnout, hearing, work or private practice. Drummers may start with a local reading when rail is out of reach.
