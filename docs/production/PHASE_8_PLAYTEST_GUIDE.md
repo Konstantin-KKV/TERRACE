@@ -1404,3 +1404,7 @@ Choose a discipline with two earlier attendances. Compare recent workload, selec
 ### Follow the invitation trail
 
 From Sport, open invitations after a successful assessment. Compare qualification records with a player who placed fourth. Enter and withdraw, then reload the saved entry and play through the result. In the permit world, try five and four days before the international competition.
+
+### Check a shirt against the club records
+
+After a paid admission, request a manufacturer trace. If it is a player issue, inspect the return record for one private hour. Compare the guide and seller before and after the reply. Try both a verified shirt and an unused spare. Reopen the original trace from My path.

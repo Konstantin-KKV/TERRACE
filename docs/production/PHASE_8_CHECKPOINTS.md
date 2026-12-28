@@ -500,3 +500,4 @@ This history records exact implementation revisions in subsequent evidence commi
 | f7b857c2 | [Adult hall](../qa/PHASE_8_HALL.md) | 427 simulation, 105 and 42 focused, 8 Godot passes |
 | 259586d7 | [Assessment and recovery](../qa/PHASE_8_HALL_RECOVERY.md) | 427 simulation, 112 focused, 6 native and 2 tightened boundary checks |
 | 306339d2, a17f6744 | [Invitations](../qa/PHASE_8_HALL_INVITATIONS.md) | archive UID, 427 simulation, 228 focused, 18 final Godot passes |
+| 2e40a821 | [Kit return](../qa/PHASE_8_KIT_RETURN.md) | 427 simulation, 145 focused, 8 native |

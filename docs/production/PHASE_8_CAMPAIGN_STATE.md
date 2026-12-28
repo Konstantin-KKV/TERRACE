@@ -1445,3 +1445,7 @@ The registers have 169 implemented (104 scoped passes and 65 to recheck), 558 pa
 ## Through a17f6744
 
 649 implemented (630 scoped passes and 19 to recheck), 140 partial and one blocked. Next P8-054/055 player and kit evidence.
+
+## Through 2e40a821
+
+650 implemented (631 scoped passes and 19 to recheck), 139 partial and one blocked. Next P8-054, support club players in the existing sporting memory journal.
