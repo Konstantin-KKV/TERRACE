@@ -60,11 +60,15 @@ public sealed partial class PersonalCareerPersistenceTests
         {
             var store=new JsonCampaignStore();
             store.Save(world,path);
+            var restored=store.Load(path,out var times);
+            InvitationSaveChecks.Verify(world,restored,times.FormatVersion,118,path,store);
+            Assert.Equal(loan,restored.ArchiveRequest);
+            Assert.Equal(offer.TriggeringHistoryId,restored.TriggeredEvents.Single(e=>e.Id==offer.Id).TriggeringHistoryId);
             var contents=File.ReadAllText(path);
             foreach (var field in new[]{"Format","Lost","WrongGroup","Early","Late","Nominee","Public","Notice","Second","Reader"})
             {
                 var j=JsonNode.Parse(contents)!;
-                Assert.Equal(118,j["FormatVersion"]!.GetValue<int>());
+                Assert.Equal(times.FormatVersion,j["FormatVersion"]!.GetValue<int>());
                 var item=j["ArchiveRequest"]!;
                 var request=j["History"]!.AsArray().Single(t=>t!["Id"]!.GetValue<string>()==loan.Record.Value.ToString())!;
                 var lesson=j["History"]!.AsArray().Single(t=>t!["Id"]!.GetValue<string>()==offer.TriggeringHistoryId.Value.ToString())!;
