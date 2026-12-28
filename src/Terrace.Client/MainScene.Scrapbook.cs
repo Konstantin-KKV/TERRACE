@@ -674,6 +674,17 @@ public partial class MainScene
         if (view == null) return;
         var group = _world.Organizations[view.SubjectId];
         GroupColours(_contactsRecord, group, "contact-knit", TierName(view.Tier.Visible) + "   /   " + _world.Clubs[group.ClubId].Name);
+        var dates=Terrace.Application.ContactKnowledge.ContactDates(GetSelectedOrganization().Id,view);
+        var contact=dates.Length switch
+        {
+            0=>BiographyText("No meetings or shared work on record","Подтверждённых встреч и совместных дел пока нет"),
+            1=>BiographyText("First recorded contact · ","Первый подтверждённый контакт · ")+MatchDate(dates[0]),
+            _=>BiographyText("Days of direct contact · ","Дней совместной работы и встреч · ")+dates.Length+
+                "   /   "+MatchDate(dates[0])+" — "+MatchDate(dates[^1])
+        };
+        var dated=OverviewLabel(_contactsRecord,contact,17,Ink);
+        dated.Name="contact-dates";
+        dated.SetMeta("days",dates.Length);
         var o = view.Observations;
         var rows = Columns(_contactsRecord, 6);
         void Pair(string title, string a, int first, string b, int second)

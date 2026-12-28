@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using Terrace.Core;
 using Terrace.Simulation;
 using Terrace.Application;
 
@@ -68,6 +69,7 @@ public partial class MainScene
             ["entry.exchange"] = ("Supporter exchange at {0}.", "Обмен болельщиков на матче «{0}»."),
             ["entry.assessment"] = ("Our own assessment of {0}: trust {1:+0;-0;0}, affinity {2:+0;-0;0}, reliability {3:+0;-0;0}.",
                 "Наша оценка группы «{0}»: доверие {1:+0;-0;0}, близость {2:+0;-0;0}, надёжность {3:+0;-0;0}."),
+            ["basis.Programme"] = ("Signed minutes","Протокол двух групп"),
             ["basis.Cup register"] = ("Cup register","Реестр кубка"),
             ["entry.cup-hold"] = ("Two bookings. New cup entries suspended for {0}.","Две заявки на одну дату. Приём заявок на кубок от «{0}» приостановлен."),
             ["entry.cup-expiry"] = ("{0} can enter the cup again after 28 days.","Срок в 28 дней истёк. «{0}» снова может участвовать в кубке."),
@@ -99,15 +101,29 @@ public partial class MainScene
 
     private string RelationshipUi(string key, params object[] args) => LocalText(RelationshipText, key, args);
 
+    private string EvidenceResult(EvidenceMethod method,EvidenceFinding finding) =>
+        method==EvidenceMethod.Inquiry ? BiographyText("First account · unconfirmed","Первое сообщение · не проверено") :
+        RelationshipUi($"claims.finding-{finding}");
+
+    private string EvidenceCaption(VisibleClaimEvidence record)
+    {
+        var line=RelationshipUi($"claims.method-{record.Method}")+" · "+EvidenceResult(record.Method,record.Finding);
+        if (record.Source is { } source && _world.Characters.ContainsKey(source))
+            line+=" · "+CharacterName(source);
+        return line;
+    }
+
     private string ClaimEvidenceCaption(VisibleClaimEvidence record) =>
-        $"{MatchDate(record.Date)} · {RelationshipUi($"claims.method-{record.Method}")} · "
-        + $"{RelationshipUi($"claims.finding-{record.Finding}")}\n{record.Summary}";
+        MatchDate(record.Date)+" · "+EvidenceCaption(record)+(_russian ? "" : "\n"+record.Summary);
 
     private static string MeetingRu(string host,string visitor) =>
         $"Группа «{host}» пригласила «{visitor}» на открытую встречу. Обсудили совместную работу на трибуне.";
 
     private string IcebergEvidenceWording(IcebergEntry entry)
     {
+        if (entry.WordingKey=="byline" && entry.WordingValues is [StandReply reply,int people,bool local])
+            return (local && reply==StandReply.Accept ? BiographyText("Compare eyewitness letters","Сверка писем очевидцев") :
+                DebateTitle(reply))+(people>0 ? " · "+people : "");
         var wording = entry.WordingKey is { } key ? RelationshipUi("entry." + key, entry.WordingValues.ToArray()) : entry.Text;
         if (_russian && entry.Basis=="Obligation" && entry.WordingValues is
             [string debtor,string lender,decimal amount,DateOnly due,DateOnly late,DateOnly paid])

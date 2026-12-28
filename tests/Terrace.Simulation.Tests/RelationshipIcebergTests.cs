@@ -84,6 +84,65 @@ public class RelationshipIcebergTests
         Assert.Contains("nothing new", simulator.InquiryUnavailableReason(NorthStand, RailwayTerrace), StringComparison.Ordinal);
     }
 
+    [Theory]
+    [InlineData(EvidenceMethod.SecondSource, EvidenceFinding.Supports, ClaimStatus.Credible)]
+    [InlineData(EvidenceMethod.DirectQuestion, EvidenceFinding.Inconclusive, ClaimStatus.Unconfirmed)]
+    public void The_iceberg_keeps_each_source_on_its_own_day_with_the_original_audience(
+        EvidenceMethod method, EvidenceFinding finding, ClaimStatus status)
+    {
+        var (world, sim) = NewCampaign();
+        var report=sim.InquireAboutOrganization(NorthStand,RailwayTerrace);
+        var before=sim.ViewIceberg(NorthStand,RailwayTerrace);
+        var initial=Assert.Single(Assert.Single(before.Claims).EvidenceDetails);
+        Assert.Equal(report.Evidence[0].HistoryId,initial.Record);
+        Assert.Equal(report.Evidence[0].SourceId,initial.Source);
+        sim.AdvanceTo(Start.AddDays(1));
+        var answer=sim.CorroborateClaim(NorthStand,report.Id,method);
+        var a=sim.ViewIceberg(NorthStand,RailwayTerrace);
+        var b=sim.ViewIceberg(RailwayTerrace,NorthStand);
+        var seen=Assert.Single(a.Claims);
+        Assert.Equal(status,seen.Status);
+        Assert.Equal(2,seen.EvidenceDetails.Count);
+        Assert.Equal(initial,seen.EvidenceDetails[0]);
+        Assert.Equal(Start,initial.Date);
+        var check=seen.EvidenceDetails[1];
+        Assert.Equal(Start.AddDays(1),check.Date);
+        Assert.Equal((method,finding),(check.Method,check.Finding));
+        Assert.Equal(answer.Evidence[1].HistoryId,check.Record);
+        Assert.Empty(b.Claims);
+        Assert.False(sim.IsHistoryVisibleTo(world.History.Single(h=>h.Id==initial.Record),RailwayTerrace));
+        Assert.Equal(method==EvidenceMethod.DirectQuestion,
+            sim.IsHistoryVisibleTo(world.History.Single(h=>h.Id==check.Record),RailwayTerrace));
+        Assert.Equal(default,ContactKnowledge.For(RailwayTerrace,a));
+        Assert.True(ContactKnowledge.For(NorthStand,a).Unverified);
+        Assert.Equal(ContactKnowledge.For(NorthStand,before),ContactKnowledge.For(NorthStand,a));
+        Assert.Equal(method==EvidenceMethod.SecondSource ? RelationshipTier.D : RelationshipTier.C,a.Tier.Visible);
+    }
+
+    [Fact]
+    public void Contact_dates_are_independent_of_grades_and_exclude_gossip_other_files_and_duplicate_days()
+    {
+        var (_,game)=NewCampaign();
+        var claim=game.InquireAboutOrganization(NorthStand,RailwayTerrace);
+        var before=game.ViewIceberg(NorthStand,RailwayTerrace);
+        Assert.Empty(ContactKnowledge.ContactDates(NorthStand,before));
+        game.CorroborateClaim(NorthStand,claim.Id,EvidenceMethod.SecondSource);
+        var updated=game.ViewIceberg(NorthStand,RailwayTerrace);
+        Assert.NotEqual(before.Tier.Visible,updated.Tier.Visible);
+        Assert.Empty(ContactKnowledge.ContactDates(NorthStand,updated));
+        var one=game.HoldOpenMeeting(NorthStand,RailwayTerrace);
+        var oneDay=game.ViewIceberg(NorthStand,RailwayTerrace);
+        var visit=oneDay.AboveSurface.Single(x=>x.Record==one.Id);
+        Assert.Equal(new[]{Start},ContactKnowledge.ContactDates(NorthStand,oneDay with
+            {BelowSurface=[..oneDay.BelowSurface,visit]}));
+        Assert.Empty(ContactKnowledge.ContactDates(RailwayTerrace,oneDay));
+        var end=Start.AddDays(14);
+        game.AdvanceTo(end);
+        game.HoldOpenMeeting(NorthStand,RailwayTerrace);
+        Assert.Equal(new[]{Start,end},ContactKnowledge.ContactDates(RailwayTerrace,
+            game.ViewIceberg(RailwayTerrace,NorthStand)));
+    }
+
     [Fact]
     public void Second_source_corroborates_the_true_claim_and_disputes_the_unfounded_rumour()
     {

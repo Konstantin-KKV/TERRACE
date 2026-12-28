@@ -35,6 +35,9 @@ public partial class MainScene
     private const int ContactsPerRange = 12;
     private OrganizationId? _timelineObserver, _timelineSubject;
     private Label _timelineDetail = null!;
+    private Button _timelinePaper = null!;
+    private readonly Dictionary<int, EventId> _timelineRecords = new();
+    private EventId? _timelineRecord;
     private IReadOnlyList<RelationshipNetworkView.Node> _networkNodes = Array.Empty<RelationshipNetworkView.Node>();
     private string[] _networkDepthLabels = Array.Empty<string>();
 
@@ -441,7 +444,24 @@ public partial class MainScene
         RegisterEndKeys(_relationshipTimeline);
         body.AddChild(_relationshipTimeline);
         _timelineDetail = RelationshipBody(body);
-        _relationshipTimeline.ItemSelected += row => _timelineDetail.Text = _relationshipTimeline.GetItemMetadata((int)row).AsString();
+        _timelinePaper=RoomLink(body,BiographyText("Open the dated record","Открыть запись за эту дату"),()=>
+        {
+            if (_timelineObserver==GetSelectedOrganization().Id && _timelineSubject==_icebergSubjectId &&
+                _timelineRecord is { } source && _world.History.Find(h=>h.Id==source) is { } paper &&
+                _simulator.IsHistoryVisibleTo(paper,_timelineObserver.Value))
+                OpenArchiveRecord(source);
+        });
+        _timelinePaper.Name="relationship-history-source";
+        _timelinePaper.Visible=false;
+        _relationshipTimeline.ItemSelected += row => SelectTimeline((int)row);
+    }
+
+    private void SelectTimeline(int row)
+    {
+        _timelineDetail.Text=_relationshipTimeline.GetItemMetadata(row).AsString();
+        _timelineRecord=_timelineRecords.TryGetValue(row,out var source) ? source : null;
+        _timelinePaper.Visible=_timelineRecord!=null;
+        _timelinePaper.SetMeta("source",_timelineRecord?.Value.ToString("N") ?? "");
     }
 
     private void RefreshRelationshipTimeline(RelationshipIcebergView view)
@@ -460,29 +480,36 @@ public partial class MainScene
     {
         var selected = _relationshipTimeline.GetSelectedItems();
         var last = selected.Length == 0 ? null : _relationshipTimeline.GetItemMetadata(selected[0]).AsString();
+        var prior=_timelineRecord;
+        _timelineRecord=null;
+        _timelineRecords.Clear();
+        _timelinePaper.Visible=false;
         _relationshipTimeline.Clear();
         _timelineDetail.Text = string.Empty;
         if (view is null) return;
         var recorded = view.AboveSurface.Concat(view.BelowSurface).Where(entry => entry.Date.HasValue)
-            .Select(entry => (Date: entry.Date!.Value, Wording: IcebergEvidenceWording(entry) + " · " + IcebergEvidenceBasis(entry)));
-        var claims = view.Claims.Select(claim => (Date: claim.LearnedOn,
-            Wording: $"[{IcebergClaimLabel(claim.Status)}] {IcebergClaimStatement(claim.LeadId, claim.Statement)}"));
+            .Select(entry => (Date: entry.Date!.Value, Wording: IcebergEvidenceWording(entry) + " · " + IcebergEvidenceBasis(entry),entry.Record));
+        // Preserve the original report separately from each later check. The
+        // latest confidence is shown in the claim panel, never backdated.
+        var claims=view.Claims.SelectMany(claim=>claim.EvidenceDetails.Select(step=>
+            (Date:step.Date,Wording:EvidenceCaption(step)+" · "+IcebergClaimStatement(claim.LeadId,claim.Statement),step.Record)));
         var query = _timelineFilter.Text.Trim();
-        foreach (var (date, wording) in recorded.Concat(claims).OrderByDescending(entry => entry.Date))
+        foreach (var (date, wording, source) in recorded.Concat(claims).Reverse().OrderByDescending(entry => entry.Date))
         {
             if (query.Length > 0 && !$"{date:yyyy-MM-dd} {LongDate(date)} {FormatDate(date)} {wording}"
                 .Contains(query, StringComparison.OrdinalIgnoreCase)) continue;
             var row = _relationshipTimeline.AddItem($"{FormatDate(date)}    /    {wording}");
             _relationshipTimeline.SetItemMetadata(row, LongDate(date) + "   /   " + wording);
             _relationshipTimeline.SetItemTooltip(row, wording);
+            if (source is { } id) _timelineRecords[row]=id;
         }
         if (_relationshipTimeline.ItemCount > 0)
         {
             int row = Enumerable.Range(0, _relationshipTimeline.ItemCount).FirstOrDefault(i =>
-                _relationshipTimeline.GetItemMetadata(i).AsString() == last);
+                prior!=null ? _timelineRecords.TryGetValue(i,out var id) && id==prior : _relationshipTimeline.GetItemMetadata(i).AsString()==last);
             _relationshipTimeline.Select(row);
             _relationshipTimeline.EnsureCurrentIsVisible();
-            _timelineDetail.Text = _relationshipTimeline.GetItemMetadata(row).AsString();
+            SelectTimeline(row);
         }
         else
             _relationshipTimeline.SetItemSelectable(_relationshipTimeline.AddItem(query.Length == 0

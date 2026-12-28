@@ -154,6 +154,8 @@ public static class RelationshipIcebergPolicy
 /// <summary>One line of the iceberg, with the reason the observer knows it.</summary>
 public sealed record IcebergEntry(string Text, string Basis, DateOnly? Date)
 {
+    public EventId? Record { get; init; }
+    public bool Met { get; init; }
     public string? WordingKey { get; init; }
     public IReadOnlyList<object> WordingValues { get; init; } = [];
 }
@@ -163,7 +165,11 @@ public sealed record RelationshipObservations(int Accepted, int Declined, int An
 /// <summary>A check the observer could run on one of its claims, with the reason it is unavailable if it is.</summary>
 public sealed record ClaimCheckOption(EvidenceMethod Method, string Label, string? UnavailableReason);
 
-public sealed record VisibleClaimEvidence(DateOnly Date, EvidenceMethod Method, EvidenceFinding Finding, string Summary);
+public sealed record VisibleClaimEvidence(DateOnly Date, EvidenceMethod Method, EvidenceFinding Finding, string Summary)
+{
+    public EventId? Record { get; init; }
+    public CharacterId? Source { get; init; }
+}
 
 public sealed record IcebergClaimView(
     KnowledgeClaimId Id,
@@ -511,7 +517,7 @@ public sealed partial class CampaignSimulator
             var outcome = display.Outcome!;
             var both = outcome.OrganizerParticipants.Count > 0 && outcome.PartnerParticipants.Count > 0;
             above.Add(new IcebergEntry($"Joint {display.LayoutLabel} display: {HistoryTextFor(outcome.HistoryId, observerId) ?? "outcome recorded"}",
-                "Public partnership", outcome.ResolvedOn));
+                "Public partnership", outcome.ResolvedOn) {Record=outcome.HistoryId,Met=both});
             evidence++;
             if (both) partnerships++;
         }
@@ -529,7 +535,7 @@ public sealed partial class CampaignSimulator
         foreach (var meeting in _world.History.Where(item => item.Type == OpenMeetingHistoryType
                      && item.RelatedEntityIds.Contains(observerId.Value) && item.RelatedEntityIds.Contains(subjectId.Value)))
         {
-            var line=new IcebergEntry(meeting.Description, "Public meeting", meeting.Date);
+            var line=new IcebergEntry(meeting.Description, "Public meeting", meeting.Date) {Record=meeting.Id,Met=true};
             if (meeting.RelatedEntityIds.Count>=2 &&
                 _world.Organizations.TryGetValue(new(meeting.RelatedEntityIds.ElementAt(0)),out var host) &&
                 _world.Organizations.TryGetValue(new(meeting.RelatedEntityIds.ElementAt(1)),out var guest))
@@ -583,6 +589,16 @@ public sealed partial class CampaignSimulator
                 missed++;
         }
 
+        foreach (var debate in _world.StandDebates.Where(d=>
+                     d.Owner==observerId && d.Other==subjectId || d.Owner==subjectId && d.Other==observerId))
+        {
+            foreach (var step in debate.Entries)
+                below.Add(new IcebergEntry(step.Caption(),"Programme",step.On)
+                    { Record=step.Record,
+                      Met=step.Reply is StandReply.Reconciled or StandReply.JointReport or StandReply.Played or StandReply.Distributed,
+                      WordingKey="byline", WordingValues=[step.Reply,step.People.Count,debate.Column!=null] });
+        }
+
         // A shared record is evidence for its two signatories only. It never
         // changes a tier a second time or discloses a private payment.
         foreach (var file in _world.StandDebates.Where(d=>d.Ruling!=null &&
@@ -591,10 +607,10 @@ public sealed partial class CampaignSimulator
             var hold=file.Ruling!;
             string guest=GetOrganization(file.Other).Name;
             below.Add(new IcebergEntry($"Two bookings. New cup entries suspended for {guest}.","Cup register",hold.On)
-                {WordingKey="cup-hold",WordingValues=[guest]});
+                {Record=hold.Notice,WordingKey="cup-hold",WordingValues=[guest]});
             if (hold.Return is { } back)
                 below.Add(new IcebergEntry($"Cup registration reopened for {guest}.","Cup register",back.On)
-                    {WordingKey=back.Evidence==null ? "cup-expiry" : "cup-reviewed",WordingValues=[guest]});
+                    {Record=back.Record,WordingKey=back.Evidence==null ? "cup-expiry" : "cup-reviewed",WordingValues=[guest]});
         }
 
         var correspondence = MuseumCorrespondenceBetween(observerId, subjectId);
@@ -608,7 +624,7 @@ public sealed partial class CampaignSimulator
             var key=held ? "letters-done" : issue.Result==ReadingResult.Pending ? "letters-agreed" : "letters-missed";
             var title=held ? "Exchanged readings" : issue.Result==ReadingResult.Pending ? "Reading agreed" : "Incomplete exchange";
             below.Add(new IcebergEntry($"{title} · {a} / {b}","Letters",issue.Receipt==null ? issue.Booked : issue.On)
-                {WordingKey=key,WordingValues=[a,b]});
+                {Record=issue.Receipt ?? issue.Agreement,Met=held,WordingKey=key,WordingValues=[a,b]});
             if(held) evidence++;
         }
 
@@ -884,7 +900,8 @@ public sealed partial class CampaignSimulator
             })
         {
             LeadId = claim.LeadId,
-            EvidenceDetails = claim.Evidence.Select(item => new VisibleClaimEvidence(item.On, item.Method, item.Finding, item.Summary)).ToArray()
+            EvidenceDetails = claim.Evidence.Select(item => new VisibleClaimEvidence(item.On, item.Method, item.Finding, item.Summary)
+                {Record=item.HistoryId, Source=item.SourceId}).ToArray()
         };
 
     /// <summary>What the observer can see of the subject's view of it: only behaviour, never the subject's values.</summary>

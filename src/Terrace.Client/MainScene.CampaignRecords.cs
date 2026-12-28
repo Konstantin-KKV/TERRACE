@@ -1102,6 +1102,9 @@ public partial class MainScene
             BiographyText("Ground lease","Аренда поля"),
         OfficialStatement.Reply => BiographyText("Official reply", "Ответ группы"),
         OfficialStatement.Published => BiographyText("Official statement", "Заявление группы"),
+        "InquiryMade" => BiographyText("First account","Первое сообщение"),
+        "ClaimChecked" => BiographyText("Independent check","Независимая проверка"),
+        "ClaimQuestioned" => BiographyText("Direct question","Прямой вопрос"),
         "OpenMeetingHeld" => BiographyText("Open meeting held","Открытая встреча"),
         "ObligationMissed" => BiographyText("Repayment missed","Просрочка возврата"),
         "ObligationSettled" => BiographyText("Advance repaid","Аванс возвращён"),
@@ -1512,6 +1515,22 @@ public partial class MainScene
         {
             var parties=$"{OrganizationName(debt.From)} → {OrganizationName(lender)} · {Money(debt.Amount)}";
             return parties+"\n"+(entry.Type=="ObligationSettled" ? "Аванс вернули." : "В срок аванс не вернули. На эту дату долг остался открытым.");
+        }
+        if (_russian && entry.Type is "InquiryMade" or "ClaimChecked" or "ClaimQuestioned" &&
+            _world.History.Find(h=>h.Id==entry.Id) is { } claimPaper && _simulator.IsHistoryVisibleTo(claimPaper,GetSelectedOrganization().Id) &&
+            _world.KnowledgeClaims.FirstOrDefault(c=>c.Evidence.Any(e=>e.HistoryId==entry.Id)) is { } claim)
+        {
+            var checkNote=claim.Evidence.First(e=>e.HistoryId==entry.Id);
+            var statement=IcebergClaimStatement(claim.LeadId,claim.Statement);
+            var parties=OrganizationName(claim.ObserverId)+" → "+OrganizationName(claim.SubjectId);
+            var price=checkNote.Method switch
+            {
+                EvidenceMethod.Inquiry => RelationshipIcebergPolicy.InquiryCost,
+                EvidenceMethod.SecondSource => RelationshipIcebergPolicy.SecondSourceCost,
+                _ => 0m
+            };
+            return parties+"\n"+statement+"\n"+EvidenceResult(checkNote.Method,checkNote.Finding)+
+                (price>0 ? " · "+Money(price) : "");
         }
         if (_russian && entry.Type is "OpenMeetingHeld" or "CooperationRequested"
             && _world.History.FirstOrDefault(h=>h.Id==entry.Id) is {RelatedEntityIds.Count:>=2} original

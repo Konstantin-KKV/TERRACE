@@ -978,6 +978,7 @@ public partial class MainScene : Control
             var label = method == EvidenceMethod.SecondSource
                 ? Ui("iceberg-second-source", Money(RelationshipIcebergPolicy.SecondSourceCost)) : Ui("iceberg-direct-question");
             var button = AddButton(_icebergClaimButtons, label, () => CheckClaim(claimId, method));
+            button.Name="claim-check-"+method;
             SetAvailability(button, check.UnavailableReason);
             if (method == EvidenceMethod.DirectQuestion && !button.Disabled)
                 button.TooltipText = Ui("iceberg-direct-caution");
@@ -1048,7 +1049,9 @@ public partial class MainScene : Control
     private void CheckClaim(KnowledgeClaimId claimId, EvidenceMethod method) => RunIcebergAction(() =>
     {
         var updated = _simulator.CorroborateClaim(GetSelectedOrganization().Id, claimId, method);
-        return Ui("iceberg-claim-checked", IcebergClaimLabel(updated.Status), updated.Evidence[^1].Summary);
+        var response=updated.Evidence[^1];
+        return Ui("iceberg-claim-checked", IcebergClaimLabel(updated.Status),
+            _russian ? EvidenceResult(response.Method,response.Finding) : response.Summary);
     });
 
     /// <summary>All iceberg commands validate before mutating, so a rejection only needs the panel refreshed.</summary>

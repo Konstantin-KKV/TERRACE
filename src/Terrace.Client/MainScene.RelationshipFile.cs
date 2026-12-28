@@ -187,16 +187,18 @@ public partial class MainScene
                 var wording = IcebergEvidenceWording(record) + " · " + IcebergEvidenceBasis(record);
                 var target = LongDate(date) + "   /   " + wording;
                 var row = Enumerable.Range(0, _relationshipTimeline.ItemCount).FirstOrDefault(index =>
-                    _relationshipTimeline.GetItemMetadata(index).AsString() == target, -1);
+                    record.Record is { } requested ? _timelineRecords.TryGetValue(index,out var idAtRow) && idAtRow==requested
+                        : _relationshipTimeline.GetItemMetadata(index).AsString() == target, -1);
                 // Include a dated source whose translated wording differs from the index.
                 if (row < 0)
                 {
                     row = _relationshipTimeline.AddItem($"{FormatDate(date)}    /    {wording}");
                     _relationshipTimeline.SetItemMetadata(row, target);
                     _relationshipTimeline.SetItemTooltip(row, wording);
+                    if (record.Record is { } proof) _timelineRecords[row]=proof;
                 }
                 _relationshipTimeline.Select(row);
-                _timelineDetail.Text = target;
+                SelectTimeline(row);
             }
             else if (claim == null)
             {
