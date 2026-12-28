@@ -2,7 +2,7 @@ using Terrace.Core;
 
 namespace Terrace.Simulation;
 
-public enum SectionLimit { Authority, Edition, Hall, Football, Calendar, Workshop, Volunteer, Money, Vote }
+public enum SectionLimit { Authority, Edition, Hall, Football, Calendar, Workshop, Volunteer, Money, Vote, Preparation }
 public sealed record SectionAllocation(SectionPrint Terms, SectionLimit? Limit)
 {
     public SectionCircuit? ReturningCrew { get; init; }
@@ -109,6 +109,7 @@ public sealed partial class CampaignSimulator
             member,leader,group.Governance,seats,required,support,group.Cash,reserve,paper,fixture.Section.Price);
         SectionLimit? limit=!authorized ? SectionLimit.Authority
             : _world.FiledProject(design.Value) || !SectionPrint.Original(art) || paper==0 ? SectionLimit.Edition
+            : day.DayNumber-_world.CurrentDate.DayNumber<fixture.Section.PreparationDays ? SectionLimit.Preparation
             : fixture.Gate>=fixture.Section.Capacity ? SectionLimit.Hall
             : _world.FootballOn(group.ClubId,day) ? SectionLimit.Football
             : _world.CommunityEvents.Any(e=>e.OrganizationId==owner && e.EventDate==day) ? SectionLimit.Calendar

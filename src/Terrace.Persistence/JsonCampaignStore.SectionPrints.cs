@@ -36,7 +36,7 @@ public sealed partial class JsonCampaignStore
                 p.Day.DayNumber-p.Ordered.DayNumber is <2 or >SportingSociety.Window ||
                 !world.Organizations.TryGetValue(p.Owner,out var group) ||
                 SportingSociety.For(world,group.ClubId) is not { } society ||
-                !society.Sections.Any(s=>s.Game==p.Game && s.Plays(p.Day)) ||
+                !society.Sections.Any(s=>s.Game==p.Game && s.Plays(p.Day) && p.Day.DayNumber-p.Ordered.DayNumber>=s.PreparationDays) ||
                 !world.Characters.TryGetValue(p.Volunteer,out var person) || person.Age(p.Day)<18 ||
                 !world.Characters.ContainsKey(p.Signer) || !p.Approved() || p.FootballReserve<0 ||
                 !duties.Add((p.Volunteer,p.Day)))

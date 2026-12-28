@@ -1,0 +1,55 @@
+{
+  "schema": 1,
+  "societies": [
+    {
+      "circuit": "terrace-danube",
+      "code": "tri-mola",
+      "name": "Tri mola",
+      "city": "72000000-0000-0008-0001-000000000001",
+      "clubs": [
+        "10000000-0000-0008-0001-000000000001",
+        "10000000-0000-0008-0001-000000000005"
+      ],
+      "sections": [
+        {
+          "game": "Basketball",
+          "code": "mola-pet",
+          "hall": "Hala kod skele",
+          "opponent": "Južni Luk",
+          "weekday": "Wednesday",
+          "week": 2,
+          "capacity": 1450,
+          "regulars": 1210,
+          "hours": 3,
+          "price": 13,
+          "tradition": "Clappers",
+          "local": {
+            "printDays": 4,
+            "hosts": "CulturalWork",
+            "en": "Fold the ferry timetable into a fan. The top row starts the beat before the first free throw.",
+            "ru": "Расписание парома складывают гармошкой. Перед первым штрафным верхний ряд задаёт ритм."
+          }
+        },
+        {
+          "game": "Volleyball",
+          "code": "mola-sest",
+          "hall": "Mala sala na keju",
+          "opponent": "Dva Vesla",
+          "weekday": "Wednesday",
+          "week": 3,
+          "capacity": 420,
+          "regulars": 250,
+          "hours": 2,
+          "price": 5,
+          "tradition": "Ribbons",
+          "local": {
+            "printDays": 2,
+            "hosts": "CulturalWork",
+            "en": "At set point the end rows unroll two paper ribbons. Last week's ticket stubs join the strips.",
+            "ru": "На сетболе крайние ряды разворачивают две бумажные ленты. Полосы склеены корешками прошлых билетов."
+          }
+        }
+      ]
+    }
+  ]
+}

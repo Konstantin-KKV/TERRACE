@@ -82,7 +82,8 @@ public partial class MainScene
         var dates=DocumentSurface(row,"document",Sheet,1,16,12);
         var view=DocumentSurface(row,"fanzine",Newsprint,1.35f,16,12);
         CareerKicker(dates,T("SPORTING SOCIETY    /    35 DAYS","СПОРТОБЩЕСТВО    /    35 ДНЕЙ"),Burgundy);
-        EditorialLabel(dates,_world.Clubs[society.Club].Name,28,Ink);
+        var name=society.SharedName ?? _world.Clubs[society.Club].Name;
+        EditorialLabel(dates,name,28,Ink).Name="society-name";
         SocietySwitch(dates,false);
         SectionAvailability(dates,()=>
         {
@@ -156,17 +157,17 @@ public partial class MainScene
         var game=quote?.Game ?? society.Fixture(_world.RandomSeed,stub.Game,stub.Day);
         var hall=game.Section;
         CareerKicker(view,$"{SectionTitle(hall.Game).ToUpper(UiCulture)}    /    {MatchDate(game.Day)}",Burgundy);
-        EditorialLabel(view,$"{_world.Clubs[society.Club].Name} — {hall.Opponent}",25,Ink);
+        EditorialLabel(view,$"{name} — {hall.Opponent}",25,Ink);
         SectionGround(view,game,stub?.Result);
         PrintLine(view,hall.Hall,T($"Capacity {hall.Capacity}",$"Мест {hall.Capacity}"));
-        var custom=hall.Tradition switch
+        var custom=hall.Local is {} local ? T(local.En,local.Ru) : hall.Tradition switch
         {
             SectionTradition.Scarves=>T("Scarves behind the goal for the opening face-off.","Шарфы за воротами перед первым вбрасыванием."),
             SectionTradition.Clappers=>T("Folded programmes set the rhythm at free throws.","В такт штрафным хлопают сложенными программками."),
             SectionTradition.Ribbons=>T("Ribbons along the baseline for set point.","Ленты вдоль лицевой линии на сетболе."),
             _=>T("The corner drum marks each save.","Барабан в углу отмечает каждый сейв.")
         };
-        OverviewLabel(view,custom,18,Ink);
+        OverviewLabel(view,custom,18,Ink).Name="society-custom";
         Rule(view,Ink,2);
         if (stub?.Result is { } report)
         {

@@ -100,7 +100,7 @@ public partial class MainScene
             DrawCultureGrid(grid,art.Terms.Pattern,(y,x)=>art.Letters[y,x],Math.Min(40,Math.Min(550/edition.Columns,285/edition.Rows)));
             title.Text=drawing.Name+"   /   r"+edition.Number+"   /   "+MatchDate(fixture.Day);
             BoldLabel(paper,SectionTitle(section.Game)+"   /   "+section.Hall,24,Burgundy);
-            OverviewLabel(paper,_world.Clubs[group.ClubId].Name+"  –  "+section.Opponent+
+            OverviewLabel(paper,(society.SharedName ?? _world.Clubs[group.ClubId].Name)+"  –  "+section.Opponent+
                 (paid?.Result!=null ? $"    {fixture.Home}–{fixture.Away}" : ""),20,Ink);
             Rule(paper,RuleInk,1);
             var body=ColumnBody(paper);
@@ -112,6 +112,12 @@ public partial class MainScene
                 Budget(body,paid);
                 BoldLabel(body,SectionOutcome(paid),22,Burgundy).Name="project-section-record";
                 return;
+            }
+            if (section.Local is {} local)
+            {
+                var until=MatchDate(fixture.Day.AddDays(-section.PreparationDays));
+                OverviewLabel(body,T(local.En,local.Ru)+"  "+T($"Send artwork by {until}.",$"Эскиз принимают до {until}."),
+                    17,Ink).Name="project-section-deadline";
             }
             var members=_simulator.SectionVolunteers(owner,fixture.Day);
             var member=StudyOptions(body,"project-section-member",T("Delegate","Ответственный"));
@@ -135,6 +141,7 @@ public partial class MainScene
                 {
                     SectionLimit.Authority=>T("Resolve the leadership or mandate dispute first.","Сначала решите вопрос о руководстве и полномочиях."),
                     SectionLimit.Edition=>T("Choose an active original design without imported images.","Выберите активный эскиз без импортированных изображений."),
+                    SectionLimit.Preparation=>T("The hall has closed its print run.","Зал уже закрыл приём эскизов."),
                     SectionLimit.Hall=>T("Sold out.","В зале нет свободных мест."),
                     SectionLimit.Football=>T("Football has priority that day.","День уже отдан футболу."),
                     SectionLimit.Calendar=>T("The group has another commitment.","У группы уже есть обязательства."),

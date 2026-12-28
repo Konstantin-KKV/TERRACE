@@ -12,6 +12,8 @@ public sealed record SocietySection(SectionGame Game, string Code, string Hall, 
     DayOfWeek Weekday, int Week, int Capacity, int Regulars, int Hours, decimal Price,
     SectionTradition Tradition)
 {
+    public SectionCustom? Local {get;init;}
+    public int PreparationDays => Local?.PrintDays ?? 2;
     public bool Plays(DateOnly date) => date.DayOfWeek == Weekday && (date.Day-1)/7+1 == Week;
 
     // One home exhibition per month. A fifth weekday need not exist.
@@ -27,6 +29,7 @@ public sealed record SocietySection(SectionGame Game, string Code, string Hall, 
 public sealed record SportingSociety(string Code, ClubId Club, IReadOnlyList<SocietySection> Sections)
 {
     public const int Window = 35;
+    public string? SharedName {get;init;}
     public static readonly SportingSociety North = new("north-society",
         new ClubId(Guid.Parse("10000000-0000-0000-0000-000000000001")),
         [new(SectionGame.IceHockey,"north-ice","Foundry Rink","Lake Pilots",DayOfWeek.Friday,2,
@@ -38,7 +41,8 @@ public sealed record SportingSociety(string Code, ClubId Club, IReadOnlyList<Soc
          new(SectionGame.Handball,"north-seven","Station Hall","Harbour Seven",DayOfWeek.Tuesday,4,
              820,540,2,8,SectionTradition.Drums)]);
     public static SportingSociety? For(WorldState world,ClubId club) =>
-        club==North.Club && world.Clubs.ContainsKey(club) && world.Sandbox==null ? North : null;
+        world.Sandbox!=null || !world.Clubs.ContainsKey(club) ? null :
+            club==North.Club ? North : RegionalSections.Resolve(world,club);
 
     // Both the workshop and the private desk use the same order and inclusive end date.
     public IEnumerable<SectionFixture> Upcoming(int seed,DateOnly today,int minimumDays=1)
@@ -125,7 +129,7 @@ public sealed partial class WorldState
     public void SetSectionPause(DateOnly? day)
     {
         if (day is { } paused && (paused==DateOnly.MinValue || paused>CurrentDate ||
-            SportingSociety.For(this,SportingSociety.North.Club)==null ||
+            !Clubs.Keys.Any(id=>SportingSociety.For(this,id)!=null) ||
             SectionPrints.Any(p=>p.Ordered>paused) || Career?.SectionPasses?.Any(p=>p.Bought>paused)==true ||
             Career?.SectionFriends?.Any(e=>e.Day>paused)==true))
             throw new InvalidOperationException("The section calendar cannot be suspended before an existing booking or exchange.");

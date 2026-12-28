@@ -1038,9 +1038,6 @@ public sealed partial class JsonCampaignStore
         ValidateSignatures(world, snapshot.FormatVersion);
         ValidateMatchbook(world, snapshot.FormatVersion);
         ValidateAmateurSport(world, snapshot.FormatVersion);
-        ValidateSociety(world,snapshot.FormatVersion);
-        ValidateSectionContacts(world,snapshot.FormatVersion);
-        ValidateSportingMemories(world,snapshot.FormatVersion);
         ValidateTicketCharity(world, snapshot.FormatVersion);
         ValidateTicketGifts(world, snapshot.FormatVersion);
         ValidateShirtCounter(world, snapshot.FormatVersion);
@@ -1097,6 +1094,10 @@ public sealed partial class JsonCampaignStore
             || (snapshot.FormatVersion == LinkedFormatVersion && snapshot.LinkedCircuit == null))
             throw new InvalidDataException("Invalid companion country or format.");
         if (snapshot.CircuitOrigin != null) world.BindCircuit(snapshot.CircuitOrigin,snapshot.LinkedCircuit);
+        // Local hall rules depend on the bound home and companion circuits.
+        ValidateSociety(world,snapshot.FormatVersion);
+        ValidateSectionContacts(world,snapshot.FormatVersion);
+        ValidateSportingMemories(world,snapshot.FormatVersion);
         CheckRegionalTravel(snapshot.FormatVersion,world);
         ValidateHomeAppeals(world,snapshot.FormatVersion);
         ValidateHomeBooks(world,snapshot.FormatVersion);
