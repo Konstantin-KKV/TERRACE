@@ -8,8 +8,9 @@ public sealed partial class JsonCampaignStore
     {
         var index=IndexFor(w);
         var notes=new Dictionary<EventId,int>();
+        bool heard=false;
         for(int i=0;i<w.History.Count;i++)
-            if(w.History[i].Type is HomeAppeal.FiledKind or HomeAppeal.LetterKind &&
+            if(w.History[i].Type is HomeAppeal.FiledKind or HomeAppeal.LetterKind or TicketMeeting.Kind &&
                !notes.TryAdd(w.History[i].Id,i))
                 throw new InvalidDataException("Repeated price ballot or reply.");
         for(int i=0;i<w.MatchdayPlans.Count;i++)
@@ -39,9 +40,8 @@ public sealed partial class JsonCampaignStore
             bool due=p.Mandate && w.CurrentDate>=p.Due;
             if(required!=p.Required || due!=(p.Reply!=null) || due && p.Decide(game)!=p.Reply)
                 throw new InvalidDataException("Invalid home price mandate or decision.");
-            int Check(bool reply)
+            int Check(HistoricalEvent proof)
             {
-                var proof=p.Evidence(plan,game,reply);
                 if(!notes.Remove(proof.Id,out var pos) || index.History[proof.Id] is not [{ } actual] ||
                    actual.RestrictedTo is not {Count:1} scope || !scope.Contains(group) ||
                    actual.Type!=proof.Type || actual.Date!=proof.Date || actual.Description!=proof.Description ||
@@ -50,12 +50,24 @@ public sealed partial class JsonCampaignStore
                     throw new InvalidDataException("Missing price appeal record.");
                 return pos;
             }
-            int vote=Check(false);
-            if(w.History.FindIndex(h=>h.Id==plan.ConfirmationHistoryId)>=vote || due && Check(true)<=vote)
+            int vote=Check(p.Evidence(plan,game,false));
+            int letter=due ? Check(p.Evidence(plan,game,true)) : -1;
+            if(w.History.FindIndex(h=>h.Id==plan.ConfirmationHistoryId)>=vote || due && letter<=vote)
                 throw new InvalidDataException("A club answered before the home vote.");
+            if(p.Meeting is {} m)
+            {
+                if(version<TicketMeetingVersion || !due || p.Reduction!=6 ||
+                    p.Reply is not (PricingAnswer.EvidenceRequired or PricingAnswer.PrintDeadline) ||
+                    m.On<p.Due || m.On>w.CurrentDate || game.Date.DayNumber-m.On.DayNumber<2 ||
+                    !Enum.IsDefined(m.Ask) || !votes.Any(v=>v.Supports && v.Person==m.Delegate) ||
+                    TicketMeeting.Read(w,plan,game,m.On,m.Delegate,m.Ask)!=m ||
+                    Check(m.Evidence(plan,game))<=letter)
+                    throw new InvalidDataException("Invalid ticket counter meeting.");
+                heard=true;
+            }
             if(p.Mandate && !due) w.OpenHomeAppeals.Add(id);
         }
-        if(notes.Count>0 || version==HomePriceVersion && w.HomePricePlans.Count==0)
+        if(notes.Count>0 || version==TicketMeetingVersion && !heard || version==HomePriceVersion && w.HomePricePlans.Count==0)
             throw new InvalidDataException("Unclaimed price records.");
         if(w.HomePricePlans.Count==0 || w.Career==null) return;
         foreach(var t in w.Career.Trips)

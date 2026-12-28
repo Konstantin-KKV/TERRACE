@@ -29,7 +29,7 @@ public sealed partial class CampaignSimulator
         if(dates.Length<(upgrade ? HomeBook.Required(rules) : 1) || !dates.Any(p=>p.Game==id)) return null;
         var price=HomeBook.Price(_world,club,day,upgrade,dates.Length);
         var economy=_world.EconomyAt(club,day);
-        decimal Member(FixtureId game)=>economy.Quote(HomeBook.MemberPrice-_world.HomeReduction(game,day),false);
+        decimal Member(FixtureId game)=>economy.Quote(HomeBook.MemberPrice-_world.HomeReduction(game,day,member:true),false);
         var member=Member(id);
         // Accumulate in fixture order, at today's local exchange rate, including
         // all advertised concessions. Never count future speculative discounts.

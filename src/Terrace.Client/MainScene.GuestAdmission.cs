@@ -18,9 +18,70 @@ public partial class MainScene
         return p.Reply switch
         {
             PricingAnswer.Granted=>T("Club agreed · ","Клуб согласился · ")+request+T(" from "," с ")+OverviewDate(p.Due),
+            PricingAnswer.PrintDeadline when p.Reduction==6=>T("Club declined · the deadline for the larger cut has passed.",
+                "Клуб отказал · срок подачи на большую скидку истёк."),
             PricingAnswer.PrintDeadline=>T("Club declined · sales prices already printed.","Клуб отказал · тираж с ценами уже напечатан."),
             _=>T("Club declined · no recent home display with three supporters.","Клуб отказал · нет недавнего показа хотя бы с тремя участниками.")
         };
+    }
+
+    private string CounterPrice(TicketMeeting meeting,Fixture match)
+    {
+        bool card=meeting.Ask==CounterRequest.Card;
+        var rate=_world.EconomyAt(match.HomeClubId,meeting.Effective());
+        decimal price=card ? HomeBook.MemberPrice : HomeBook.Single;
+        return (card ? BiographyText("Club card","По карте") : BiographyText("All buyers","Для всех"))+
+            " · "+Money(rate.Quote(price,false))+" → "+Money(rate.Quote(price-meeting.Cut(),false));
+    }
+
+    private string MeetingText(TicketMeeting meeting,Fixture match,bool minutes)
+    {
+        string T(string en,string ru)=>BiographyText(en,ru);
+        var title=minutes ? T("Delegate · ","Делегат · ")+CharacterName(meeting.Delegate)+" · "+MatchDate(meeting.On)+"\n" : "";
+        if(minutes && meeting.Drive is {} proof && _world.CommunityEvents.Find(e=>e.Outcome?.HistoryId==proof) is {} e)
+            title+=T("Food drive · ","Раздача продуктов · ")+MatchDate(e.EventDate)+"\n";
+        return title+CounterPrice(meeting,match)+"\n"+(meeting.Result switch
+        {
+            CounterReply.PrintClosed=>T("Refused · prices have gone to print.","Отказ · цены уже ушли в печать."),
+            CounterReply.NoWitness=>T("Refused · no delegate attended a recent food drive.",
+                "Отказ · никто из делегатов не участвовал в недавней раздаче."),
+            _=>T("Agreed for new sales from ","Согласовано для новых продаж с ")+MatchDate(meeting.Effective())
+        });
+    }
+
+    private void CounterDesk(VBoxContainer ticket,Organization org,Fixture match,MatchdayPlan plan,HomeAppeal appeal)
+    {
+        string T(string en,string ru)=>BiographyText(en,ru);
+        if(appeal.Meeting is {} visit)
+        {
+            var links=new HFlowContainer();
+            OverviewLabel(ticket,MeetingText(visit,match,true),18,TerraceDesign.Text).Name="counter-ruling";
+            ticket.AddChild(links);
+            AddButton(links,T("Meeting notes","Запись о встрече"),()=>OpenArchiveRecord(visit.Evidence(plan,match).Id))
+                .Name="counter-minutes";
+            if(visit.Drive is {} proof)
+                AddButton(links,T("Food drive record","Отчёт о раздаче"),()=>OpenArchiveRecord(proof)).Name="counter-proof";
+            return;
+        }
+        if(_simulator.TicketCounter(org.Id,match.Id,CounterRequest.Community) is not {} general ||
+           _simulator.TicketCounter(org.Id,match.Id,CounterRequest.Card) is not {} members) return;
+        string witness=general.Result==CounterReply.PrintClosed ?
+            T("Prices are in print. The club can only record the request.","Цены уже напечатаны. Клуб только зафиксирует просьбу.") :
+            general.Drive!=null ? T("Food drive confirmed.","Есть отчёт о раздаче.") :
+            T("For a general cut the delegate needs a food drive in the last 90 days.",
+              "Для общей скидки нужен участник раздачи продуктов за последние 90 дней.");
+        OverviewLabel(ticket,T("One request · price deadline ","Одна просьба в кассе · срок изменения цен ")+
+            OverviewDate(match.Date.AddDays(-4))+". "+witness,17,TerraceDesign.Text).Name="counter-terms";
+        var options=new HFlowContainer();
+        ticket.AddChild(options);
+        void Ask(TicketMeeting offer,string key)
+        {
+            var button=AddButton(options,CharacterName(offer.Delegate)+" · "+CounterPrice(offer,match),
+                ()=>RunCultureAction(()=>MeetingText(_simulator.MeetTicketOffice(org.Id,match.Id,offer),match,false)));
+            button.Name=key;
+        }
+        Ask(general,"counter-all");
+        Ask(members,"counter-card");
     }
 
     private void HomePriceDesk(VBoxContainer ticket,Organization org,Fixture f)
@@ -33,7 +94,8 @@ public partial class MainScene
             var result=OverviewLabel(ticket,HomePriceText(p,f,true),18,TerraceDesign.Focus);
             result.Name="home-price-response";
             var review=p.Evidence(paid,f,p.Reply!=null);
-            AddButton(ticket,T("Open the minutes","Открыть протокол"),()=>OpenArchiveRecord(review.Id)).Name="home-price-minutes";
+            AddButton(ticket,T("Original price decision","Первоначальное решение о цене"),()=>OpenArchiveRecord(review.Id)).Name="home-price-minutes";
+            CounterDesk(ticket,org,f,paid,p);
             return;
         }
         if(_simulator.HomePriceBallot(org.Id,f.Id,2) is not { } low ||

@@ -605,7 +605,7 @@ public sealed partial class CampaignSimulator
             amount=registered.Pass is { } pass && HomeBook.Covers(pass,_world,fixture) ? 0m : HomeBook.MemberPrice;
         bool home=travel==PersonalTravel.HomeTicket;
         if(home && WharfCrossing.Applies(_world,fixture)) hours=shuttle ? WharfCrossing.Bus : WharfCrossing.Walk;
-        if(home && amount>0) amount-=_world.HomeReduction(fixture.Id,_world.CurrentDate);
+        if(home && amount>0) amount-=_world.HomeReduction(fixture.Id,_world.CurrentDate,career.CurrentCard(_world,fixture)!=null);
         var billTo=home && (career.CurrentCard(_world,fixture)!=null || _world.HomeReduction(fixture.Id,_world.CurrentDate)>0)
             ? fixture.HomeClubId : character.ClubAffinity;
         var cost = _world.EconomyAt(billTo, _world.CurrentDate).Quote(amount, side == MatchdayVenue.Away);

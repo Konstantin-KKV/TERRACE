@@ -57,6 +57,38 @@ public sealed partial class CampaignSimulator
         return proposal;
     }
 
+    public TicketMeeting? TicketCounter(OrganizationId owner,FixtureId id,CounterRequest request)
+    {
+        if(!Enum.IsDefined(request) || !IsPlayerControlled(owner) || _world.IsDissolved(owner) ||
+           _world.PriceOrder(id) is not { Outcome:null,Cancellation:null,AdmissionVote:
+                {Mandate:true,Reduction:6,Meeting:null,Reply:PricingAnswer.EvidenceRequired or PricingAnswer.PrintDeadline} vote } plan ||
+           plan.OrganizationId!=owner) return null;
+        var game=GetFixture(id);
+        var day=_world.CurrentDate;
+        if(day<vote.Due || game.Date.DayNumber-day.DayNumber<2 || game.Result!=null) return null;
+        var group=GetOrganization(owner);
+        var present=FixtureRoster(group,game).ToHashSet();
+        var voters=VotingMembers(group).ToHashSet();
+        // An instructed personal ballot is not permission to send that character
+        // to the office. Prefer the volunteer who can speak from experience.
+        return vote.Ballot.Where(v=>v.Supports && v.Person!=_world.Career?.CharacterId &&
+                present.Contains(v.Person) && voters.Contains(v.Person))
+            .Select(v=>TicketMeeting.Read(_world,plan,game,day,v.Person,request))
+            .OrderByDescending(m=>m.Drive!=null).ThenBy(m=>m.Delegate.Value).FirstOrDefault();
+    }
+
+    public TicketMeeting MeetTicketOffice(OrganizationId owner,FixtureId id,TicketMeeting offer)
+    {
+        if(offer==null || TicketCounter(owner,id,offer.Ask)!=offer)
+            throw new InvalidOperationException("The delegate, evidence or sales date changed.");
+        var i=_world.HomePricePlans[id];
+        var plan=_world.MatchdayPlans[i];
+        var paper=offer.Evidence(plan,GetFixture(id));
+        _world.MatchdayPlans[i]=plan with {AdmissionVote=plan.AdmissionVote! with { Meeting=offer }};
+        _world.History.Add(paper);
+        return offer;
+    }
+
     private void AnswerHomePrices(DateOnly day)
     {
         if(_world.OpenHomeAppeals.Count==0) return;

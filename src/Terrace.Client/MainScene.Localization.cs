@@ -406,7 +406,7 @@ public partial class MainScene
             ["matchday-bookings-link"] = ("Bookings, partners and designs for any fixture", "Бронь, партнёры и эскизы по матчам"),
             ["matchday-bookings-tip"] = ("Cross-border and national options, joint proposals, saved stand designs, and the full matchday record.", "Международные матчи, матчи сборных, совместные предложения, эскизы и полная история."),
             ["matchday-no-preparation"] = ("No choreography was prepared.", "Хореографию не готовили."),
-            ["matchday-pending"] = ("Not decided.", "Решение ещё открыто."),
+            ["matchday-pending"] = ("No choreography ordered yet.", "Хореографию пока не заказали."),
             ["matchday-no-participants"] = ("Nobody took part.", "Никто не участвовал."),
             ["matchday-nobody"] = ("nobody", "никто"),
             ["matchday-bookings-title"] = ("Bookings, partners and designs", "Бронь, партнёры и эскизы"),

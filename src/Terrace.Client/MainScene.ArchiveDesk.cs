@@ -180,7 +180,7 @@ public partial class MainScene
         }
         IEnumerable<Guid> payments = entry.Type switch
         {
-            HomeAppeal.FiledKind or HomeAppeal.LetterKind when
+            HomeAppeal.FiledKind or HomeAppeal.LetterKind or TicketMeeting.Kind when
                 _world.History.Find(h=>h.Id==entry.Id)?.RelatedEntityIds.ElementAtOrDefault(1) is { } homeKey &&
                 _world.PriceOrder(new FixtureId(homeKey)) is { } orderForHome && orderForHome.OrganizationId==owner
                 => new[]{orderForHome.TransactionId},

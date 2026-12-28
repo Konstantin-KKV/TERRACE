@@ -1239,10 +1239,11 @@ public partial class MainScene
             if (balance < 0) BoldLabel(decision, CareerUi("short-hours", -balance), 20, Burgundy);
             else FieldLine(decision, CareerUi("that-day"), CareerUi("free-with-work", balance));
             var offers = _simulator.PersonalTripOffers(match.Id);
-            if(venue==MatchdayVenue.Home && _world.PriceOrder(match.Id)?.AdmissionVote is {Reply:PricingAnswer.Granted} cut)
+            if(venue==MatchdayVenue.Home && _world.PriceOrder(match.Id)?.AdmissionVote is {} cut &&
+                (cut.Reply==PricingAnswer.Granted || cut.Meeting is {Result:CounterReply.Accepted}))
             {
-                var msg=HomePriceText(cut,match,true);
-                if(career.CurrentCard(_world,match) is { } card)
+                var msg=cut.Meeting is {} bargain ? MeetingText(bargain,match,false) : HomePriceText(cut,match,true);
+                if(career.CurrentCard(_world,match) is { } card && (cut.Meeting?.Ask!=CounterRequest.Card || card.Pass!=null))
                     msg+=card.Pass is { } pass && HomeBook.Covers(pass,_world,match)
                         ? BiographyText(" · prepaid date unchanged"," · по абонементу без изменений")
                         : BiographyText(" · extra card discount below"," · ниже цена с учётом карты");
@@ -1725,7 +1726,7 @@ public partial class MainScene
         if(offer.BreakEven>count)
             terms=T($"{count} home league games through {last}. Single tickets cost less for the dates left.",
                 $"До {last} домашних игр лиги — {count}. На оставшиеся даты разовые билеты дешевле.");
-        else if(offer.Upgrade && offer.Places.Any(p=>_world.HomeReduction(p.Game,offer.Day)>0))
+        else if(offer.Upgrade && offer.Places.Any(p=>_world.HomeReduction(p.Game,offer.Day,member:true)>0))
             terms+=T(" In date order at current prices."," По порядку матчей и текущим ценам.");
         OverviewLabel(paper,terms,18,Ink).Name="home-book-terms";
         var action=offer.Upgrade ? T("Buy season ticket","Купить абонемент") : T("Buy club card","Купить карту");
