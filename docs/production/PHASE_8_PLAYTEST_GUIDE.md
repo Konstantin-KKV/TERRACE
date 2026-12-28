@@ -1324,3 +1324,7 @@ Personal career → Work and match → an away date within 28 days. Choose a mat
 ### Follow first visits
 
 My story → choose the new ground goal → Passport. Open the suggested ticket and review the actual cost. Saving a reservation leaves the counter alone. Visit, then select an earlier ground and open its original stamp. A visit while the goal is inactive cannot be earned again.
+
+### Pay for an extra night or return the ticket
+
+After entering the first match of a linked trip, open the second paid fixture in the personal career. Compare the hours on the two dates and the price of a non-refundable room. Move the journey home, save and reload. The return date should appear once. Surrendering the second ticket keeps the room and return travel. Play through the date and compare actual passport stamps with the private match journal.

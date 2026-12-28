@@ -480,3 +480,4 @@ This history records exact implementation revisions in subsequent evidence commi
 | c3d640c8 | [Division appeals](../qa/PHASE_8_DIVISION_APPEAL.md) | 427 + 45, three adaptive 25-year runs, six native routes |
 | 83cd96a9 | [Home score desk](../qa/PHASE_8_SCORE_DESK.md) | 427 + 78, four native runs. Prior restore bb779730 2,686 passed |
 | 2659326b | [First visits](../qa/PHASE_8_GROUND_CIRCUIT.md) | 427 + 33, four native runs |
+| fa4310dc | [Morning return](../qa/PHASE_8_MORNING_RETURN.md) | 427 + 79, six final Godot runs, changed and surrendered tickets and a refused day |

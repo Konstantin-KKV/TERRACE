@@ -1365,3 +1365,7 @@ The registers have 169 implemented (104 scoped passes and 65 to recheck), 558 pa
 ## Through 2659326b
 
 621 implemented (601 scoped passes and 20 to recheck), 168 partial and one blocked. Next inspect changing the return leg of a linked two-match trip without losing the first stamp.
+
+## Through fa4310dc
+
+624 implemented (604 scoped passes and 20 to recheck), 165 partial and one blocked. Next inspect individual and small-party demand against a paid group queue.

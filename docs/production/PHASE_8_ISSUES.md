@@ -374,3 +374,4 @@ One fictional pilot has a fully signed cultural and civic print comparison. Othe
 - V385 · The three observed careers differ in dates and totals but each has five division changes. Static policy variety is still limited. No claim for unsupported league formats.
 - V386 · Desk briefs are personal editing samples for the player's club away fixtures. They cannot provide an eyewitness report, publication or attendance.
 - V387 · A legacy game with no venue identifier can only be distinguished by its original city and ground spelling.
+- V388 covers one optional extra night on existing two-game domestic trips within the eight-night cap. No wider timetable assumptions.
