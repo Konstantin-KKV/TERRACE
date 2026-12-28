@@ -309,6 +309,7 @@ public sealed partial class CampaignSimulator
                     ShareRoutineResult(resolved.AwayClubId, history, reported);
                 }
                 ResolveMatchdayPlans(resolved, history);
+                ReadClubResults(resolved,history);
                 SignDerbyCaptions(resolved);
                 RecordNpcMatchdayIntroductions(resolved);
                 AdvanceNpcMatchdayRoles(resolved);

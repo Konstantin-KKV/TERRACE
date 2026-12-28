@@ -94,6 +94,8 @@ public partial class MainScene
         else
         {
             var date = OverviewDate(side.On);
+            BoldLabel(paper,primary+"   /   "+team.Name+" · "+FollowingLabel(career.OtherInterest(item.Team)),
+                17,Burgundy).Name="other-strength";
             RoomLink(paper,BiographyText($"Diary · {date} · trips together {item.Visits}",
                 $"Дневник · {date} · выездов за клуб {item.Visits}"),()=>OpenLifeSource(side.Record)).Name="other-source";
         }
@@ -123,7 +125,11 @@ public partial class MainScene
                     return BiographyText($"Ticket paid · {cost}",$"Билет оплачен · {cost}");
                 },"other-return")).Name="other-buy";
         }
-        if (item.Visits > 0) ConversationCard(paper,career,item.Team);
+        if (item.Visits > 0)
+        {
+            ConversationCard(paper,career,item.Team);
+            ClubPost(paper,career,item.Team);
+        }
         if (item.Choice is { } action)
         {
             var label = action.Response switch

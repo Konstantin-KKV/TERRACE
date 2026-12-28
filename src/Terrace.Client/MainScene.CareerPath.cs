@@ -94,7 +94,7 @@ public partial class MainScene
             else if(editions.TryGetValue(id,out var edition))
                 entries.Add(new(record,StoryKind.Matches,PageTitle(edition.Joint)+" · "+CharacterName(edition.Reader),
                     Keepsake:files[edition.Page],Witness:edition));
-            else if (record.Type==LeavingContact.Evidence || record.Type==NationalFollowing.Evidence || PortLoyalty.Private(record.Type) || StubAuction.Private(record.Type) || record.Type is ProgrammeMove.Evidence or TicketGift.Given or ShirtSlip.Checked or ShirtSlip.Bought or ShirtTransfer.Evidence or SupporterTrust.PrivatePledge or SupporterTrust.PrivateRefund or ClubFollowing.Evidence or ClubConversation.Evidence or ClubOrigin.Evidence or ClubContinuity.Evidence or ReaderResponse.Evidence or HouseholdMove.Evidence)
+            else if (record.Type==LeavingContact.Evidence || record.Type==NationalFollowing.Evidence || PortLoyalty.Private(record.Type) || StubAuction.Private(record.Type) || record.Type is ProgrammeMove.Evidence or TicketGift.Given or ShirtSlip.Checked or ShirtSlip.Bought or ShirtTransfer.Evidence or SupporterTrust.PrivatePledge or SupporterTrust.PrivateRefund or ClubFollowing.Evidence or ClubConversation.Evidence or ClubLetter.Posted or ClubLetter.Answered or ClubOrigin.Evidence or ClubContinuity.Evidence or ReaderResponse.Evidence or HouseholdMove.Evidence)
                 entries.Add(new(record, StoryKind.Life, BiographyRecordText(record,career)));
             else if (tickets.TryGetValue(id,out var pass))
                 entries.Add(new(record, StoryKind.Matches, SectionHeading(pass,id), Hall: pass));
@@ -1039,6 +1039,9 @@ public partial class MainScene
             ContinuityStory(note,links,career,opinion);
         else if (career.Origin is { } origin && entry.Id == origin.Record)
             OriginStory(note,links,career,origin);
+        else if (entry.Event?.Type is ClubLetter.Posted or ClubLetter.Answered &&
+            career.ClubLetters?.Find(m=>m.Record==entry.Id || m.Cutting?.Record==entry.Id) is {} mail)
+            LetterDetails(note,links,mail,mail.Record!=entry.Id);
         else if (conversation != null)
             ConversationStory(note,links,career,conversation);
         else if (following != null)
@@ -1084,6 +1087,7 @@ public partial class MainScene
         if (entry.Event?.Type is StubAuction.Opened or TicketGift.Given || paperMove!=null || shirtSlip != null || sale != null || entry.Event?.Type == SupporterTrust.PrivatePledge) hours = 1;
         if (entry.Sport?.Record == entry.Id) hours = entry.Sport.ReservedHours();
         if (entry.Event?.Type==NationalFollowing.Evidence) hours=NationalFollowing.Hours;
+        if (entry.Event?.Type==ClubLetter.Posted) hours=ClubLetter.Hours;
         if (entry.Event?.Type==PortLoyalty.Remembered) hours=PortLoyalty.MeetingHours;
         if (entry.Event?.Type==PortLoyalty.Declared) hours=PortLoyalty.ChoiceHours;
         if (entry.Event?.Type == ClubOrigin.Evidence) hours=1;

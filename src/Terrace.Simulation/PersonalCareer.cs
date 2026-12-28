@@ -159,6 +159,11 @@ public sealed partial class CampaignSimulator
         foreach (var move in career.Moves ?? []) yield return move.Record;
         foreach (var item in career.Conversations ?? []) yield return item.Record;
         foreach (var item in career.OtherClubs ?? []) yield return item.Record;
+        foreach (var post in career.ClubLetters ?? [])
+        {
+            yield return post.Record;
+            if (post.Cutting is {} cutting) yield return cutting.Record;
+        }
         if (_world.ClubTrust is { Subscription: { } subscription } t && subscription.Donor == career.CharacterId)
         {
             yield return subscription.Receipt;
@@ -357,6 +362,7 @@ public sealed partial class CampaignSimulator
         + (career.SocietyDay(day) is { Result: null or { Entry:SectionEntry.Present } } pass ? pass.Hours : 0)
         + (_world.ClubTrust?.Subscription?.PaidOn == day ? 1 : 0)
         + (career.National?.Day==day ? NationalFollowing.Hours : 0)
+        + (career.ClubLetters?.Count(p=>p.Sent==day) ?? 0)*ClubLetter.Hours
         + (career.OralHistory?.Exists(p=>p.Day==day && p.Edition==OralEdition.Parallel)==true ? OralLeaf.CopyHours : 0)
         + (career.Origin?.On == day ? 1 : 0)
         + (career.Continuity is { Ticket:null } position && position.On==day ? ClubContinuity.ArchiveHours : 0)

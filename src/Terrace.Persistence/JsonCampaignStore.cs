@@ -264,7 +264,8 @@ public sealed partial class JsonCampaignStore
     internal const int CupSlotVersion = 233;
     internal const int FamilyReadingVersion = 234;
     internal const int DeskVersion = 235;
-    public const int CurrentFormatVersion = DeskVersion;
+    internal const int ClubLetterVersion = 236;
+    public const int CurrentFormatVersion = ClubLetterVersion;
 
     private static bool UsesTypefaces(WorldState world) => world.StandDesigns.Any(d =>
         d.Revisions.Any(r => r.Layers.Any(l => l.Typeface != StandTypeface.Campaign)));
@@ -281,6 +282,7 @@ public sealed partial class JsonCampaignStore
     // old saves use the lowest compatible schema until new evidence is recorded.
     private static int RequiredFormat(WorldState world)
     {
+        if (world.Career?.ClubLetters!=null) return ClubLetterVersion;
         if (world.ReadingDesk!=null) return DeskVersion;
         if (world.Career?.Descriptions?.Any(c=>c.Family!=null)==true) return FamilyReadingVersion;
         if (world.Interruption?.Saturday!=null) return CupSlotVersion;
@@ -1033,6 +1035,7 @@ public sealed partial class JsonCampaignStore
         ValidateNationalFollowing(world,snapshot.FormatVersion);
         ValidateFollowing(world,snapshot.FormatVersion);
         ValidateClubConversations(world,snapshot.FormatVersion);
+        ValidateClubLetters(world,snapshot.FormatVersion);
         ValidatePersonalItineraries(snapshot, world);
         ValidatePersonalRefunds(snapshot, world);
         ValidateSignatures(world, snapshot.FormatVersion);

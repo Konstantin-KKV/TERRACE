@@ -566,6 +566,9 @@ public partial class MainScene
             return ContinuityTitle(choice);
         if (record.Type == ClubOrigin.Evidence && career.Origin is { } start)
             return _world.Clubs[start.Primary].Name+" · "+ClubReasonText(start.Reason);
+        if (record.Type is ClubLetter.Posted or ClubLetter.Answered &&
+            career.ClubLetters?.Find(m=>m.Record==record.Id || m.Cutting?.Record==record.Id) is {} mail)
+            return LetterByline(mail,mail.Record!=record.Id);
         if (record.Type == ClubConversation.Evidence && career.Conversations?.Find(e => e.Record == record.Id) is { } talk)
             return ConversationTitle(talk);
         if (record.Type == ClubFollowing.Evidence && career.OtherClubs?.Find(e => e.Record == record.Id) is { } side)
