@@ -1397,3 +1397,7 @@ The registers have 169 implemented (104 scoped passes and 65 to recheck), 558 pa
 ## Through 43fecacd
 
 631 implemented (611 scoped passes and 20 to recheck), 158 partial and one blocked. Next exercise competing introductions without assigning any relationships in the fixture.
+
+## Through da6763ac
+
+632 implemented (612 scoped passes and 20 to recheck), 157 partial and one blocked. Next integrate replayable membership scenarios with financial, social and history checks. Retain the directional intake imbalance for P8-120.

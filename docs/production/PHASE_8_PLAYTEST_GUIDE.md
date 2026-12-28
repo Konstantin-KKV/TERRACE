@@ -1356,3 +1356,7 @@ In a group with more than four possible sponsors, select a pending application. 
 ### Two stands at the same club competing for a member
 
 In Kalinovka, advance from 8 to 9 July 2027 on the controlled competition fixture. Save and reopen before the next day. Inspect the two inviting groups separately. Only the group that filed the application should see the eventual admission link.
+
+### Follow two invitations back to their hosts
+
+From Council → Applications in a long North or Railway campaign, follow either meeting date under the last invitation. Check the host, newcomer and fixture against the other date. Search the archive for Matchday duty or New responsibility to follow actual work. The initial conversation alone earns neither attendance nor a place in the group.
