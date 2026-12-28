@@ -1552,3 +1552,7 @@ As the visiting group, check a programme date already reserved for the joint cup
 ### City correspondence
 
 Open a local rival dossier after a joint account or successful mediation. On the following day open Readings across town. Each desk funds a local reading. After successful delivery, wait 28 days and compare the signatures and terms. Reopen the original report from the score.
+
+### Relationship sources
+
+Open a dossier. Ask discreetly, wait a day and check another source. Open the chronology, search both dates, then follow each row to its original statement. Compare a report-only history with a meeting or a delivered letter. The recorded contact days stay independent of the tier.

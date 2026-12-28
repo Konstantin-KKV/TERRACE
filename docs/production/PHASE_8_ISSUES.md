@@ -431,3 +431,4 @@ One fictional pilot has a fully signed cultural and civic print comparison. Othe
 - V442 · No disciplinary finding follows merely from a missing witness, refusal or withdrawal. Continue with commitments evidenced by both parties.
 - V443 · Personal work consequences, successor continuity and public response still need their own evidence. The specific cup review stays confidential.
 - V444 · Continue with the provenance of each dated relationship change. A visible report should not inherit the verdict of a later inquiry.
+- V445 · Unattributed statements retain text only. Source links require a real ID and current observer permission.

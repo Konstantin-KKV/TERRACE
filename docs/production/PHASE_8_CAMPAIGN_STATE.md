@@ -1593,3 +1593,7 @@ V422 · 663 implemented (646 scoped passes, 17 to recheck), 126 partial and one 
 ## Through a972b66e
 
 689 implemented (672 scoped passes, 17 to recheck), 100 partial and one blocked. Next inspect dated evidence, what each observer has learned and which decisions are actually known.
+
+## Through c1b9336f
+
+693 implemented (676 scoped passes, 17 to recheck), 96 partial and one blocked. Next inspect individual and group recognition in the live job and programme calendars.

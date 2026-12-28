@@ -1233,3 +1233,5 @@ V442 · 152, 160. Extend the existing meeting, dossier and programme with club-s
 V443 · 060, 161, 162, 164, 167. Signed conflicting dates, review with verified service and bilateral record, automatic expiry and third-party privacy.
 
 V444 · 157, 175. Carry a voluntary collaboration through club rivalry, a real payment and two readings, retaining both authors and the original source.
+
+V445 · 166, 173, 174, 180. Separate source dates, access and contact history from relationship grades. Retain the graph's evidence layers.
