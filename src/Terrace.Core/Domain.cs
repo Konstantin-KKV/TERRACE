@@ -86,6 +86,8 @@ public sealed record HistoricalEvent(EventId Id, DateOnly Date, string Type, str
     /// history visibility policy decides from the record type and its related entities; records from older saves are null.
     /// </summary>
     public IReadOnlyCollection<OrganizationId>? RestrictedTo { get; init; }
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public MeetingResponse? Response { get; init; }
 }
 
 public sealed record FinancialTransaction(Guid Id, DateOnly Date, decimal Amount, string Source, string Destination, string Category);

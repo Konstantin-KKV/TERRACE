@@ -316,7 +316,8 @@ public sealed partial class JsonCampaignStore
     internal const int NamedEditorsVersion = 285;
     internal const int WorkshopRotaVersion = 286;
     internal const int DeskReturnVersion = 287;
-    public const int CurrentFormatVersion = DeskReturnVersion;
+    internal const int MeetingResponseVersion = 288;
+    public const int CurrentFormatVersion = MeetingResponseVersion;
 
     private static bool UsesTypefaces(WorldState world) => world.StandDesigns.Any(d =>
         d.Revisions.Any(r => r.Layers.Any(l => l.Typeface != StandTypeface.Campaign)));
@@ -333,6 +334,7 @@ public sealed partial class JsonCampaignStore
     // old saves use the lowest compatible schema until new evidence is recorded.
     private static int RequiredFormat(WorldState world)
     {
+        if (world.History.Exists(h=>h.Response!=null)) return MeetingResponseVersion;
         if (world.Opening?.Kind==OpeningKind.Pause || world.StandDebates.Exists(d=>d.ReturnDesk!=null)) return DeskReturnVersion;
         if (world.Career?.Postings?.Exists(p=>p.CoverProof!=null)==true) return WorkshopRotaVersion;
         if (world.StandDebates.Exists(d=>d.Entries.Any(e=>e.NamedOnly))) return NamedEditorsVersion;
@@ -696,7 +698,7 @@ public sealed partial class JsonCampaignStore
             Memories = world.Memories.Select(m => new MemorySnapshot(m.Id.Value, m.CharacterId.Value, m.Date, m.HistoricalEventId.Value,
                 m.Summary, m.Significance, m.IsKnown)).ToList(),
             History = world.History.Select(h => new HistorySnapshot(h.Id.Value, h.Date, h.Type, h.Description,
-                h.RelatedEntityIds.Select(id => id).ToList(), h.Provenance, h.RestrictedTo?.Select(id => id.Value).ToList())).ToList(),
+                h.RelatedEntityIds.Select(id => id).ToList(), h.Provenance, h.RestrictedTo?.Select(id => id.Value).ToList(),h.Response)).ToList(),
             Transactions = world.Transactions.Select(t => new TransactionSnapshot(t.Id, t.Date, t.Amount, t.Source, t.Destination, t.Category)).ToList(),
             EventDefinitions = world.EventDefinitions.Values.Select(ToSnapshot).ToList(),
             TriggeredEvents = world.TriggeredEvents.Select(e => new TriggeredEventSnapshot(e.Id.Value, e.DefinitionId.Value, e.OrganizationId.Value,
@@ -945,7 +947,8 @@ public sealed partial class JsonCampaignStore
             world.History.Add(new HistoricalEvent(new EventId(history.Id), history.Date, history.Type, history.Description, history.RelatedEntityIds)
             {
                 Provenance = history.Provenance ?? DataProvenance.Simulated,
-                RestrictedTo = history.RestrictedTo?.Select(id => new OrganizationId(id)).ToArray()
+                RestrictedTo = history.RestrictedTo?.Select(id => new OrganizationId(id)).ToArray(),
+                Response=history.Response
             });
         foreach (var transaction in snapshot.Transactions)
             world.Transactions.Add(new FinancialTransaction(transaction.Id, transaction.Date, transaction.Amount, transaction.Source, transaction.Destination, transaction.Category));
@@ -1245,6 +1248,7 @@ public sealed partial class JsonCampaignStore
         ValidateScarfUse(world,snapshot.FormatVersion);
         ValidateWharfPlan(world,snapshot.FormatVersion);
         ValidateOpening(world,snapshot.FormatVersion);
+        ValidateMeetingResponses(world,snapshot.FormatVersion);
         ReadSeasonNotes(world,snapshot.FormatVersion,snapshot.SeasonNotes);
         ValidateFoodAppeals(world,snapshot.FormatVersion);
         LoadFoodCalls(snapshot,world);
@@ -2321,7 +2325,8 @@ public sealed partial class JsonCampaignStore
     private sealed record RelationshipSnapshot(Guid From, Guid To, int Trust, int Affinity, bool IsKnown);
     private sealed record MemorySnapshot(Guid Id, Guid CharacterId, DateOnly Date, Guid HistoricalEventId, string Summary, int Significance, bool IsKnown);
     private sealed record HistorySnapshot(Guid Id, DateOnly Date, string Type, string Description, List<Guid> RelatedEntityIds,
-        DataProvenance? Provenance = null, List<Guid>? RestrictedTo = null);
+        DataProvenance? Provenance = null, List<Guid>? RestrictedTo = null,
+        [property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] MeetingResponse? Response=null);
     private sealed record TransactionSnapshot(Guid Id, DateOnly Date, decimal Amount, string Source, string Destination, string Category);
     private sealed record EventDefinitionSnapshot(string Id, string Title, EventTriggerKind Trigger, EventEligibilityKind Eligibility,
         List<EventChoiceSnapshot> Choices, bool Repeatable);

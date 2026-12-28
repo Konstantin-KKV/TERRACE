@@ -1543,7 +1543,7 @@ public partial class MainScene
             var first=new OrganizationId(original.RelatedEntityIds.ElementAt(0));
             var second=new OrganizationId(original.RelatedEntityIds.ElementAt(1));
             if (entry.Type=="CooperationRequested") return AdvanceRequestRu(first);
-            return MeetingRu(OrganizationName(first),OrganizationName(second));
+            return MeetingRu(OrganizationName(first),OrganizationName(second))+PublicProgrammeLine(original.Response);
         }
         if (_russian && entry.Type is "CommunityEventScheduled" or "CommunityCollectibleAcquired" &&
             _world.Compact(GetSelectedOrganization().Id)!=null &&

@@ -119,6 +119,14 @@ public partial class MainScene
     private static string MeetingRu(string host,string visitor) =>
         $"Группа «{host}» пригласила «{visitor}» на открытую встречу. Обсудили совместную работу на трибуне.";
 
+    private string PublicProgrammeLine(MeetingResponse note)
+    {
+        if(note==null) return "";
+        return "\n"+CommunityEventName(note.Kind)+" · "+MatchDate(note.On)+" · "+
+            (note.Repair!=null ? BiographyText("A later delivery made up for the shortfall","Позже собрали полный состав") :
+             note.Delivered ? BiographyText("Full team","Полный состав") : BiographyText("Too few volunteers","Не хватило людей"));
+    }
+
     private string IcebergEvidenceWording(IcebergEntry entry)
     {
         if (entry.WordingKey=="byline" && entry.WordingValues is [StandReply reply,int people,bool local])
@@ -134,8 +142,8 @@ public partial class MainScene
         }
         if (_russian && entry.Basis=="Grievance" && entry.WordingValues is [string creditor,string borrower,bool open])
             return $"«{borrower}» пропустили срок возврата аванса. Претензия группы «{creditor}» "+(open ? "открыта." : "закрыта.");
-        if (_russian && entry.Basis=="Public meeting" && entry.WordingValues is [string host,string visitor])
-            return MeetingRu(host,visitor);
+        if (entry.Basis=="Public meeting" && entry.WordingValues is [string host,string visitor])
+            return (_russian ? MeetingRu(host,visitor) : wording)+PublicProgrammeLine(entry.Response);
         if (_russian && entry.WordingKey == "principles" && entry.WordingValues is [string publishedPrinciples])
         {
             wording = RelationshipUi("entry.principles", RegionalPrinciples.RenderList(publishedPrinciples,true));

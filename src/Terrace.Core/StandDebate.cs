@@ -196,3 +196,36 @@ public sealed record CupReturn(DateOnly On,EventId Record,CupEvidence? Evidence)
     public Guid[] Sources(StandDebate d) => [d.Other.Value,d.Owner.Value,d.Ruling!.Notice.Value,
         ..Evidence is { } e ? new[]{e.Meeting.Value,e.Shift.Value} : Array.Empty<Guid>()];
 }
+
+// A returning audience follows the first public result posted after the
+// meeting. A later delivery in the same discipline can repair a
+// missed date. Private minutes, a volunteer's identity and injuries play no part.
+public sealed record MeetingResponse(EventId Earlier,EventId First,EventId? Repair,CommunityEventKind Kind,
+    DateOnly On,bool Delivered)
+{
+    public const string Marker=" The visitors reviewed the public programme.";
+    public int ReliabilityChange()=>Repair!=null ? 1 : Delivered ? 2 : -2;
+
+    public static MeetingResponse? Read(WorldState w,OrganizationId host,OrganizationId guest,DateOnly date,int before)
+    {
+        if(before<=0 || host==guest || w.CommunityEvents.Count==0) return null;
+        var earlier=w.History.FindLastIndex(before-1,h=>h.Type=="OpenMeetingHeld" && h.RelatedEntityIds.Count==3 &&
+            h.RelatedEntityIds.Take(2).Contains(host.Value) && h.RelatedEntityIds.Take(2).Contains(guest.Value));
+        if(earlier<0) return null;
+        var met=w.History[earlier];
+        if(date.DayNumber-met.Date.DayNumber is <14 or >90 ||
+            !(StandDebate.MeetingProof(w,met,host,guest) || StandDebate.MeetingProof(w,met,guest,host))) return null;
+
+        int At(EventId id)=>w.History.FindIndex(earlier+1,before-earlier-1,h=>h.Id==id && h.RestrictedTo==null);
+        bool Posted(CommunityEvent e)=>e.OrganizationId==host && e.EventDate>=met.Date &&
+            e.EventDate<=date && e.Outcome!=null && At(e.Outcome.HistoryId)>=0;
+        var dates=w.CommunityEvents.Where(Posted).OrderBy(e=>e.EventDate).ThenBy(e=>e.Id.Value).ToList();
+        if(dates.Count==0) return null;
+        var first=dates[0];
+        var result=first.Outcome!;
+        var delivered=result.Result==CommunityEventResult.Completed;
+        var retry=delivered ? null : dates.Find(e=>e.Kind==first.Kind && e.EventDate>first.EventDate &&
+            At(e.Outcome!.HistoryId)>At(result.HistoryId) && e.Outcome!.Result==CommunityEventResult.Completed);
+        return new(met.Id,result.HistoryId,retry?.Outcome?.HistoryId,first.Kind,first.EventDate,delivered);
+    }
+}

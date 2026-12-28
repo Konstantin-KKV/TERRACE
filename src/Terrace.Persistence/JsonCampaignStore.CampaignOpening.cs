@@ -4,6 +4,26 @@ namespace Terrace.Persistence;
 
 public sealed partial class JsonCampaignStore
 {
+    private static void ValidateMeetingResponses(WorldState world,int version)
+    {
+        bool any=false;
+        for(var i=0;i<world.History.Count;i++)
+        {
+            var h=world.History[i];
+            var marked=h.Type=="OpenMeetingHeld" && h.Description.EndsWith(MeetingResponse.Marker,StringComparison.Ordinal);
+            if(!marked && h.Response==null) continue;
+            if(version<MeetingResponseVersion || !marked || h.Response==null || h.RelatedEntityIds.Count!=3)
+                throw new InvalidDataException("A meeting response requires its public record.");
+            var host=new OrganizationId(h.RelatedEntityIds.First());
+            var guest=new OrganizationId(h.RelatedEntityIds.ElementAt(1));
+            if(!StandDebate.MeetingProof(world,h,host,guest) ||
+                h.Response!=MeetingResponse.Read(world,host,guest,h.Date,i))
+                throw new InvalidDataException("Invalid audience or result for the return meeting.");
+            any=true;
+        }
+        if(!any && version==MeetingResponseVersion) throw new InvalidDataException("The audience record is missing.");
+    }
+
     private static void ValidateDeskReturn(WorldState world,int version)
     {
         var papers=world.History.Where(h=>h.Type==DeskReturn.Evidence).ToArray();

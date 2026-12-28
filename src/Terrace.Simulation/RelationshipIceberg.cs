@@ -154,6 +154,7 @@ public static class RelationshipIcebergPolicy
 /// <summary>One line of the iceberg, with the reason the observer knows it.</summary>
 public sealed record IcebergEntry(string Text, string Basis, DateOnly? Date)
 {
+    public MeetingResponse? Response {get;init;}
     public EventId? Record { get; init; }
     public bool Met { get; init; }
     public string? WordingKey { get; init; }
@@ -353,12 +354,18 @@ public sealed partial class CampaignSimulator
         if (MeetingUnavailableReason(observerId, subjectId) is { } reason) throw new InvalidOperationException(reason);
         var observer = GetOrganization(observerId);
         var subject = GetOrganization(subjectId);
+        var response=MeetingResponse.Read(_world,observerId,subjectId,_world.CurrentDate,_world.History.Count);
         var transactionId = PayRelations(observer, RelationshipIcebergPolicy.MeetingCost, $"Open meeting with {subject.Name}");
         var history = AddHistory(_world.CurrentDate, OpenMeetingHistoryType,
             $"{observer.Name} hosted {subject.Name} at an open meeting about cooperation in the {ClubName(subject.ClubId)} stand.",
             observerId.Value, subjectId.Value, transactionId);
+        if(response!=null)
+        {
+            history=history with {Response=response,Description=history.Description+MeetingResponse.Marker};
+            _world.History[^1]=history;
+        }
         AddMemories(CurrentMembers(observer).Concat(CurrentMembers(subject)), history, "Met the other group openly.", 2, true);
-        ShiftOrganizationRelationship(subject, observer, RelationshipIcebergPolicy.MeetingGuestShift.Trust, RelationshipIcebergPolicy.MeetingGuestShift.Affinity, 0, history.Id);
+        ShiftOrganizationRelationship(subject, observer, RelationshipIcebergPolicy.MeetingGuestShift.Trust, RelationshipIcebergPolicy.MeetingGuestShift.Affinity, response?.ReliabilityChange() ?? 0, history.Id);
         ShiftOrganizationRelationship(observer, subject, RelationshipIcebergPolicy.MeetingHostShift.Trust, RelationshipIcebergPolicy.MeetingHostShift.Affinity, 0, history.Id);
         RaiseAdvanceRequestIfPressed(subject, observer, history);
         return history;
@@ -535,7 +542,7 @@ public sealed partial class CampaignSimulator
         foreach (var meeting in _world.History.Where(item => item.Type == OpenMeetingHistoryType
                      && item.RelatedEntityIds.Contains(observerId.Value) && item.RelatedEntityIds.Contains(subjectId.Value)))
         {
-            var line=new IcebergEntry(meeting.Description, "Public meeting", meeting.Date) {Record=meeting.Id,Met=true};
+            var line=new IcebergEntry(meeting.Description, "Public meeting", meeting.Date) {Record=meeting.Id,Met=true,Response=meeting.Response};
             if (meeting.RelatedEntityIds.Count>=2 &&
                 _world.Organizations.TryGetValue(new(meeting.RelatedEntityIds.ElementAt(0)),out var host) &&
                 _world.Organizations.TryGetValue(new(meeting.RelatedEntityIds.ElementAt(1)),out var guest))

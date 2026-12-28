@@ -488,8 +488,15 @@ public partial class MainScene
 
         Quote(_inquiryButton, _inquiryEffect, RelationshipIcebergPolicy.InquiryCost, RelationshipIcebergPolicy.InquiryCooldownDays,
             BiographyText("Private lead. Check it before relying on it.", "Сведения останутся у вас. Понадобится проверка."));
-        Quote(_meetingButton, _meetingEffect, RelationshipIcebergPolicy.MeetingCost, RelationshipIcebergPolicy.MeetingCooldownDays,
-            BiographyText("Public record. Builds mutual trust.", "Публичная запись. Растёт взаимное доверие."));
+        var response=_meetingButton.Disabled ? null :
+            MeetingResponse.Read(_world,view.ObserverId,view.SubjectId,_world.CurrentDate,_world.History.Count);
+        var effect=BiographyText("Public record. Builds mutual trust.", "Публичная запись. Растёт взаимное доверие.");
+        if(response!=null)
+        {
+            effect+=PublicProgrammeLine(response)+"\n"+BiographyText("Reliability in their eyes","Наша надёжность в их глазах")+
+                " "+response.ReliabilityChange().ToString("+0;-0;0",System.Globalization.CultureInfo.InvariantCulture);
+        }
+        Quote(_meetingButton, _meetingEffect, RelationshipIcebergPolicy.MeetingCost, RelationshipIcebergPolicy.MeetingCooldownDays,effect);
     }
 
     private string ContactReason(string reason, bool inquiry)
