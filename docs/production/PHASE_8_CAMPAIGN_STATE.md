@@ -1525,3 +1525,7 @@ V422 · 663 implemented (646 scoped passes, 17 to recheck), 126 partial and one 
 ## Through a082d788
 
 666 implemented (649 scoped passes and 17 to recheck), 123 partial and one blocked. Continue the relationship cases with the national friendly, diaspora and club changes. Format 272 is conditional on a meeting.
+
+## Through f13f92a9
+
+666 implemented (649 scoped passes and 17 to recheck), 123 partial and one blocked. Follow the relationship evidence through a diaspora chapter, office move and club transition.

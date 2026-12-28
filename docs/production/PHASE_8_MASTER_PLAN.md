@@ -1199,3 +1199,5 @@ V425 · P8-043 [Authored charters and playable anniversaries](../qa/PHASE_8_LOCA
 V426 · P8-065 [Local clubs and dates](../qa/PHASE_8_CITY_PROGRAMME.md). Preserve calendar and Matchday navigation for other clubs and the selected side.
 
 V427 · 058 connects independent admissions at two home grounds to a previous meeting at a shared hall. Verify the other scales before closing the row.
+
+V428 · 058 joins the paid international ticket to an existing personal memory and a later club encounter. No ticket, no page or no meeting leaves ordinary alternatives intact.

@@ -520,3 +520,4 @@ This history records exact implementation revisions in subsequent evidence commi
 | 64922ab8 | [Local founding records](../qa/PHASE_8_LOCAL_FOUNDING.md) | 427 simulation, 117 focused, 6 RU/EN native |
 | 9c46e2ec | [City programmes](../qa/PHASE_8_CITY_PROGRAMME.md) | 427 simulation, 48 focused, 6 native and 6 final RU/EN |
 | a082d788 | [Two grounds](../qa/PHASE_8_TWO_GROUNDS.md) | 427 simulation, 244 persistence, four native runs with reload |
+| f13f92a9 | [National page](../qa/PHASE_8_NATIONAL_PAGE.md) | 427 simulation, 99 selected persistence, eight native runs |

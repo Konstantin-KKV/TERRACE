@@ -1484,3 +1484,7 @@ Search for Belfast, Glasgow or Beograd in the atlas. Choose Clubs, change teams,
 ### Two different home matches
 
 In Beograd, meet a supporter of the neighbouring club at a shared basketball match. Attend separate home games on 18 July. The next day check In town for the pair of grounds. Compare the programmes, reload and follow First meeting and My visit. Check the original result, own payment and absence of an extra passport stamp.
+
+### Back at the kiosk
+
+Choose the visiting national team, pay for an independent seat and attend while a colleague travels with the home group. File a match memory. At the next paid club home game, compare an ordinary invitation with bringing that memory. Move to a different end in the second run. In My path follow the half-time outcome back to the national selection and the original note.
