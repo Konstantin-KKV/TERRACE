@@ -1697,3 +1697,7 @@ V422 · 663 implemented (646 scoped passes, 17 to recheck), 126 partial and one 
 ## Through 02dd2283
 
 715 implemented (709 scoped passes and 6 to recheck), 74 partial and one blocked. Next inspect internal leadership decisions and their historical explanations.
+
+## Through 8b22c5dd
+
+715 implemented (710 scoped passes and 5 to recheck), 74 partial and one blocked. Next connect approval and effective dates to changes of governance.

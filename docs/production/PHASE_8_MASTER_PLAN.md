@@ -1285,3 +1285,5 @@ V468 · 099. The premises decision includes the week due on completion day with 
 V469 · P8-068. Verify scored and staged public sources, then open the exact filed league table.
 
 V470 · P8-069. Identify the two finished seasons, verify eligible clubs and follow a real opener in its new division.
+
+V471 · P8-604 and partial P8-609. Preserve actual candidacy, voting authority and transitions of office across reloads.

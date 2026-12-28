@@ -563,3 +563,4 @@ This history records exact implementation revisions in subsequent evidence commi
 | d3f040f4 | [Opening-day rent](../qa/PHASE_8_ROOM_OPENING_RENT.md) | 431 simulation, 120 selected persistence, eight native and three verified room images |
 | 49e25256 | [Score clippings](../qa/PHASE_8_SCORE_CLIPPINGS.md) | 433 simulation, 13 focused storage, four native checks |
 | 02dd2283 | [Dated divisions](../qa/PHASE_8_DIVISION_FILING.md) | 433 simulation, 25 targeted storage, 8 native |
+| 8b22c5dd | [Election sheets](../qa/PHASE_8_ELECTION_SHEET.md) | 433 simulation, 156 targeted storage, 10 native |

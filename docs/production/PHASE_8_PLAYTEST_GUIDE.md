@@ -1656,3 +1656,7 @@ Open the local newspaper, select the first round, open its lead and read the cli
 ### Follow the club across divisions
 
 After a two-division season, select the outgoing table and follow your club's linked destination. Reopen the old table and choose its next first match. Check the support response and open the original decision. Repeat from the opposite division. After the opening game the table remains reachable and the offer to prepare that game disappears.
+
+### Read a leadership ballot
+
+Open Council and the leadership file. Put at least two eligible members on the ballot. The estimate can differ from the actual vote. Compare a council tie with an open members' vote. Check the original minutes and, only on a transfer, the handover. Advance several years and select the earlier count in the register.
