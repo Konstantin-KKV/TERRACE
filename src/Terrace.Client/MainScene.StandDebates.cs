@@ -146,9 +146,17 @@ public partial class MainScene
         else if(booking==null) line+=T("Group booking cancelled.","Групповая бронь отменена.");
         else if(file.ReturnDesk!=null) line+=T("Available again. Check seats separately.","Снова в составе. Наличие мест проверьте отдельно.");
         else if(review is {} ready) line+=T("Both records are in. Sign by July 17","Обе записи на месте. Подпись до 17 июля включительно")+" · "+CharacterName(ready.Signer);
+        else if(file.Latest() is {Due:null} end && !DeskReturn.Closed(end.Reply))
+            line+=T("This exchange ended without a return. Only this trip is affected.",
+                "Вопрос закрыт без возвращения. Пауза действует только на этот выезд.");
         else if(_simulator.LeadershipQuestionPending(owner) && _world.CurrentDate<=start.Day.AddDays(16))
             line+=T("The chair must be settled by July 17 to sign.","До 17 июля нужно выбрать руководителя для подписи.");
         else if(_world.CurrentDate>start.Day.AddDays(16)) line+=T("The deadline passed. Other dates remain open.","Срок прошёл. Другие даты доступны.");
+        else if(DeskReturn.Closed(file.Latest().Reply))
+            line+=T("Reply on record. Complete a new event with this volunteer and sign by July 17. Keeping the pause costs nothing.",
+                "Ответ записан. До 17 июля проведите новое событие с участником и подпишите решение. Можно бесплатно оставить паузу.");
+        else if(file.Latest() is {Due:{} due} scheduled && !scheduled.Waiting())
+            line+=T("Awaiting the result on ","Ждём результата ") + MatchDate(due);
         else line+=T("By July 17, reply to the byline question and complete a group event with this volunteer. Separate letters are fine.",
             "До 17 июля включительно ответьте по поводу подписи и проведите событие с участником. Можно писать отдельно.");
         OverviewLabel(_programmeDesk,line,17,Ink).Name="pause-terms";

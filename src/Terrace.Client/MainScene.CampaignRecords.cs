@@ -1389,6 +1389,8 @@ public partial class MainScene
 
     private string ArchiveText(VisibleHistoryEntry entry)
     {
+        if (!_russian && entry.Type=="OpenMeetingHeld" && _world.History.Find(h=>h.Id==entry.Id)?.Response is {} posted)
+            return entry.Text+PublicProgrammeLine(posted);
         if (entry.Type is AssociationUnion.Accepted or AssociationUnion.Refused &&
             _world.Unions.Find(u=>u.Paper().Id==entry.Id) is {} consolidation)
             return UnionReport(consolidation);
