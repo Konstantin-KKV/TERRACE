@@ -18,6 +18,20 @@ public partial class MainScene
 
     private List<FinancialTransaction> _ledgerEntries = [];
     private List<VisibleHistoryEntry> _archiveEntries = [];
+    private readonly Dictionary<EventId, HistoricalEvent> _archiveMemberWork = new();
+
+    // Index only records already visible to this observer. Searching long careers
+    // should not scan the full campaign again for each matchday in the results.
+    private void IndexMemberWork()
+    {
+        _archiveMemberWork.Clear();
+        var visible = _archiveEntries.Where(e => e.Type is CampaignSimulator.NpcIntroductionType
+            or CampaignSimulator.NpcSupporterDutyType or CampaignSimulator.NpcSupporterRoleType
+            || ClubInvitations.IsAnswer(e.Type)).Select(e => e.Id).ToHashSet();
+        if (visible.Count == 0) return;
+        foreach (var item in _world.History)
+            if (visible.Contains(item.Id)) _archiveMemberWork[item.Id] = item;
+    }
     private bool _archiveNeedsRefresh = true;
     private int _archivePreferredYear;
     private Guid? _ledgerEntryId;
@@ -1093,6 +1107,9 @@ public partial class MainScene
         DepotPlacement.Homeward => BiographyText("Back at the depot","Возвращение в депо"),
         LeavingContact.Thanks => BiographyText("Workshop farewell","Благодарность за смену"),
         PracticeConversation.Evidence => BiographyText("First shift review","Разбор первой смены"),
+        CampaignSimulator.NpcIntroductionType => BiographyText("Meeting after the match", "Знакомство после матча"),
+        CampaignSimulator.NpcSupporterDutyType => BiographyText("Matchday duty", "Дежурство на матче"),
+        CampaignSimulator.NpcSupporterRoleType => BiographyText("New responsibility", "Новая роль в группе"),
         ClubInvitations.Contact or ClubInvitations.Attendance or ClubInvitations.Wait =>
             BiographyText("Competing invitations", "Приглашения от разных групп"),
         IndependentRole.Chosen => BiographyText("Apprentice choice","Выбор ученика"),
@@ -1261,9 +1278,44 @@ public partial class MainScene
         _ => string.Concat(type.Select((letter, at) => at > 0 && char.IsUpper(letter) ? " " + char.ToLowerInvariant(letter) : letter.ToString()))
     };
 
+    private string MemberWorkText(VisibleHistoryEntry entry)
+    {
+        if (entry.Type is CampaignSimulator.NpcSupporterDutyType or CampaignSimulator.NpcSupporterRoleType &&
+            _archiveMemberWork.TryGetValue(entry.Id, out var shift) &&
+            shift.RelatedEntityIds.ToArray() is [var worker, var sponsor, _, var match, ..] &&
+            _world.Fixtures.FirstOrDefault(f => f.Id.Value == match) is { } dutyMatch)
+        {
+            var member = CharacterName(new CharacterId(worker));
+            var mentor = CharacterName(new CharacterId(sponsor));
+            // Use the role as recorded on this date, even if the person later left.
+            var task = entry.Type == CampaignSimulator.NpcSupporterDutyType
+                ? BiographyText("Matchday duty", "Дежурство на матче")
+                : entry.Text.Contains("an organizer's duties", StringComparison.Ordinal)
+                    ? MembershipStatusLabel(MembershipStatus.Organizer)
+                    : entry.Text.Contains("an active member's duties", StringComparison.Ordinal)
+                        ? MembershipStatusLabel(MembershipStatus.ActiveMember)
+                        : ArchiveKind(entry.Type);
+            return $"{member} · {task}\n{FixtureLabel(dutyMatch)}\n" + BiographyText("Mentor · ", "Наставник · ") + mentor;
+        }
+        if (entry.Type == CampaignSimulator.NpcIntroductionType &&
+            _archiveMemberWork.TryGetValue(entry.Id, out var meeting) &&
+            CampaignSimulator.TryReadNpcIntroduction(meeting, out var intro) &&
+            _world.Fixtures.FirstOrDefault(f => f.Id == intro.FixtureId) is { } introductionMatch)
+        {
+            var guest = CharacterName(intro.GuestId);
+            var host = CharacterName(intro.HostId);
+            return FixtureLabel(introductionMatch) + "\n" + BiographyText(
+                $"After the home match · {host} and {guest} met outside the ground. This meeting gives no admission or travel credit.",
+                $"После домашнего матча · {host} и {guest} встретились у стадиона. Знакомство не даёт членства или отметки о поездке.");
+        }
+        if (ClubInvitations.IsAnswer(entry.Type) && _archiveMemberWork.TryGetValue(entry.Id, out var invitation))
+            return InvitationText(invitation);
+        return null;
+    }
+
     private string ArchiveText(VisibleHistoryEntry entry)
     {
-        if (ClubInvitations.IsAnswer(entry.Type)) return InvitationText(_world.History.Single(h => h.Id == entry.Id));
+        if (MemberWorkText(entry) is { } memberWork) return memberWork;
         if(entry.Type==SeasonNote.Evidence) return SeasonEntry(entry.Id);
         if(entry.Type==CampaignOpening.Filed && _world.Opening is {} story && story.Group==GetSelectedOrganization().Id)
             return StoryCopy.Title(story.Kind,_russian)+"   /   "+LongDate(story.Day)+"\n"+StoryCopy.Lead(story.Kind,_russian)+

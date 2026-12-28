@@ -83,8 +83,8 @@ public sealed partial class CampaignSimulator
     ///   still on no roster and has no open bid, and the original host still attended and may still recommend.
     /// - A group starts at most one new introduction per pilot season, and only while it has no open introduction that can still
     ///   be completed. Only the five latest entries in the current five-year window receive first approaches.
-    ///   The most recent arrival comes first, then the youngest, then the stable character ID. A newcomer that any
-    ///   group has already met, or who arrived today, is never picked.
+    ///   The most recent arrival comes first, then the youngest, then the stable character ID. First meetings
+    ///   never repeat. Two eligible hosts may share the same first conversation at a paid home game.
     /// - Only newcomers who are on no organization's roster and have no open bid are eligible. This is the same pool the ordinary
     ///   recruitment flow nominates from. Admission rules are unchanged.
     /// A fixture with no qualifying plan returns before the history is read. With the option off, nothing is read, drawn or changed.
@@ -121,6 +121,9 @@ public sealed partial class CampaignSimulator
         if (arrivals.Count==0) return;
         var meetings=plans.Select(p=>p.OrganizationId).Distinct().SelectMany(book.ForGroup).ToList();
         var metHere=new HashSet<CharacterId>();
+        // Keep this match's first conversations separate from the durable
+        // introduction index. Do not book a newcomer twice at different games.
+        var openTables = new List<NpcIntroductionMeeting>();
 
         var onRoster = _world.Organizations.Values.SelectMany(organization => organization.Members.Keys).ToHashSet();
         var openBids = _world.MembershipCandidacies.Where(item => item.IsOpen).Select(item => item.CharacterId).ToHashSet();
@@ -181,12 +184,49 @@ public sealed partial class CampaignSimulator
             if (introductions.Any(entry => seasonFixtures.Contains(entry.First.FixtureId))) continue;
             var guest = book.Recent(organization.ClubId,today)
                 .FirstOrDefault(id=>!book.Met(id) && !metHere.Contains(id) && GuestEligible(id,organization.ClubId));
-            if (guest==default) continue;
+            bool shared = false;
+            if (guest == default && !retiring.Contains(organization.Id))
+            {
+                // Prefer a separate introduction when another newcomer is waiting.
+                // No common table with an estranged stand, an absent host or a third group.
+                var table = openTables.FirstOrDefault(m => m.OrganizationId != organization.Id &&
+                    m.HostId != hosts[0] && GuestEligible(m.GuestId, organization.ClubId) &&
+                    TieOf(hosts[0],m.HostId) is not { Trust: < 0 } && TieOf(m.HostId,hosts[0]) is not { Trust: < 0 } &&
+                    !_world.OrganizationRelationships.Any(r => r.Trust < 0 &&
+                        (r.From == organization.Id && r.To == m.OrganizationId ||
+                         r.To == organization.Id && r.From == m.OrganizationId)) &&
+                    OffersOtherWork(m, organization.Id, hosts[0], today));
+                if (table == null) continue;
+                openTables.Remove(table);
+                guest = table.GuestId;
+                shared = true;
+            }
+            if (guest == default) continue;
 
             var meeting = MeetAfterMatch(organization, fixture, hosts[0], guest, arrivals[guest], 1);
             meetings.Add(meeting);
             metHere.Add(guest);
+            if (!shared && !retiring.Contains(organization.Id)) openTables.Add(meeting);
         }
+    }
+
+    // A second host needs something different to show the guest: work
+    // they actually delivered that the first host cannot offer from the
+    // same year. Two identical leaflets do not justify another invitation.
+    private bool OffersOtherWork(NpcIntroductionMeeting first, OrganizationId other, CharacterId host, DateOnly day)
+    {
+        var seen = new HashSet<CommunityEventKind>();
+        var newWork = new HashSet<CommunityEventKind>();
+        foreach (var e in _world.CommunityEvents)
+        {
+            if (e.EventDate >= day || day.DayNumber - e.EventDate.DayNumber > 365 ||
+                e.Outcome is not { Result: CommunityEventResult.Completed } report) continue;
+            if (e.OrganizationId == first.OrganizationId && report.Participants.Contains(first.HostId))
+                seen.Add(e.Kind);
+            if (e.OrganizationId == other && report.Participants.Contains(host))
+                newWork.Add(e.Kind);
+        }
+        return !newWork.IsSubsetOf(seen);
     }
 
     // A temporary lookup over immutable public intake records and signed meetings.

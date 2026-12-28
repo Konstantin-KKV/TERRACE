@@ -128,7 +128,7 @@ public partial class MainScene
             ? BiographyText("Personal choice", "Личный выбор")
             : BiographyText("Sponsor attended a more recent home match", "Поручитель недавно был на домашнем матче");
         return BiographyText($"{name} accepted an invitation to apply to {selected}. {basis}. Admission is a separate decision.",
-            $"{name} · выбрана заявка в «{selected}». {basis}. Для приёма нужно отдельное решение.") +
+            $"{name} · принято приглашение от «{selected}». {basis}. Решение о приёме остаётся за группой.") +
             "\n" + BiographyText("Invitations from ", "Приглашения от групп ") + teams;
     }
 
@@ -147,6 +147,16 @@ public partial class MainScene
         var links = new HFlowContainer();
         _invitationNotice.AddChild(links);
         RoomLink(links, BiographyText("Reply","Ответ"), () => OpenArchiveRecord(paper.Id)).Name = "assembly-invitation-letter";
+        var introductions = _world.History.Where(h => h.Type == CampaignSimulator.NpcIntroductionType &&
+                h.Date < answer.On && h.RestrictedTo?.Contains(owner) == true &&
+                h.RelatedEntityIds.ElementAtOrDefault(2) == answer.Applicant.Value)
+            .Take(2).ToArray();
+        for (int i = 0; i < introductions.Length; i++)
+        {
+            var meeting = introductions[i];
+            RoomLink(links, BiographyText("Meeting ", "Встреча ") + meeting.Date.ToString("dd.MM.yyyy"),
+                () => OpenArchiveRecord(meeting.Id)).Name = "assembly-invitation-meeting-" + i;
+        }
         if (answer.Preferred == owner && answer.Nomination is { } source)
         {
             var bid = _world.MembershipCandidacies.Single(b => b.NominationHistoryId == source);

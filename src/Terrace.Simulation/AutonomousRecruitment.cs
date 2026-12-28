@@ -35,7 +35,8 @@ public sealed partial class CampaignSimulator
             .OrderBy(organization => organization.Id.Value)
             .Select(organization => organization.Id)
             .ToList();
-        var replies = CompareInvitations(recruiters, eveClubs, date);
+        var postponed = new HashSet<CharacterId>();
+        var replies = CompareInvitations(recruiters, eveClubs, date, postponed);
         foreach (var organizationId in recruiters)
         {
             var organization = GetOrganization(organizationId);
@@ -64,7 +65,7 @@ public sealed partial class CampaignSimulator
                 FileReply(reply,date);
                 continue;
             }
-            if (ChooseAutonomousNomination(organization, retirement) is not { } choice) continue;
+            if (ChooseAutonomousNomination(organization, retirement, postponed) is not { } choice) continue;
 
             NominateCandidate(organizationId, choice.Candidate, nominatedByNpc: true);
             SeekRecommendation(organizationId, choice.Candidate, choice.Recommender, allowed: true);
@@ -89,7 +90,7 @@ public sealed partial class CampaignSimulator
             .OrderBy(item => item.NominatedOn).ThenBy(item => item.Id.Value)
             .FirstOrDefault();
 
-    private (CharacterId Candidate, CharacterId Recommender)? ChooseAutonomousNomination(Organization organization, bool retirement)
+    private (CharacterId Candidate, CharacterId Recommender)? ChooseAutonomousNomination(Organization organization, bool retirement, HashSet<CharacterId> postponed)
     {
         var playerCharacter = _world.Career?.CharacterId;
         var recommenders = EligibleRecommenders(organization).Where(id => id != playerCharacter && !SponsorHasWork(id)
@@ -110,6 +111,14 @@ public sealed partial class CampaignSimulator
                 if (file.Ties.Any(t=>voters.Contains(t.From) && t.To==file.CharacterId &&
                     t.IsKnown && t.Trust>=GovernancePolicy.RecommendationTrust))
                     possible.Add(file.CharacterId);
+
+        // Respect a deferral for the following recruitment window. A pair
+        // of equal offers should not keep everyone else waiting every summer.
+        if (!retirement) possible.ExceptWith(postponed);
+        if (!retirement && possible.Count != 0)
+            foreach (var paper in _world.History.Where(h => h.Type == ClubInvitations.Wait &&
+                h.Date.Year >= _world.CurrentDate.Year - 1 && h.RestrictedTo?.Contains(organization.Id) == true))
+                possible.Remove(new CharacterId(paper.RelatedEntityIds.First()));
 
         var options = new List<(CharacterId Candidate, CharacterId Recommender, bool Live, int Trust)>();
         foreach (var candidate in possible)
