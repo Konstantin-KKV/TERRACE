@@ -1,0 +1,9 @@
+# V394 · A named sponsor in a growing council
+
+The 2040 roll in [V393](PHASE_8_TRIAL_HOSTING.md) generated 21 individual actions before the decision. In a register with more than four possible sponsors, the list now sits under the applicants. Filtering and keyboard navigation select a person. The single request uses that person's identifier. Refusal and workload keep the signer visible with a reason. No hidden relationship becomes a public promise. Smaller rolls keep direct access. Obtaining a recommendation removes the extra controls.
+
+The trial lookup previously scanned the admission history of every former applicant each time a new trial was evaluated. An earlier decision cannot have used a fixture after this nomination. Skip those decisions. Running the same harness on the same 15 combinations and comparing all 75 compressed saves in growth955 against growth953 gave byte-for-byte identity. This is a result check, not a controlled timing benchmark.
+
+- 427 simulation cases, 73 targeted persistence cases and one additional sponsor fork passed. The latter uses four recruits alongside the first two members. Mikhail refuses to back Nikita. Aida accepts, and the admitted file keeps the initial refusal.
+- Studio956 ran eight native routes in RU at 1280×720 and EN at 1920×1080. The 21-person and six-person registers handled Home, End, no matches and mixed-case searches. A refused sponsor could not be asked twice. Both a waiting application and the signed admission reloaded. Two earlier cases per language rechecked the wait and paid return.
+- Direct captures in studio954/claims-ru and studio956/big-ru show the same 2040 application before and after the change. The latter keeps the decision and the sponsor selection together at 720p. Tests used isolated files only. Rival invitations remain a separate question.

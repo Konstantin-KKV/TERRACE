@@ -1131,3 +1131,5 @@ V391 · 093. Public conflict affects one role. Work with a colleague can rebuild
 V392 · P8-094. [Volunteer proposals](../qa/PHASE_8_CREW_PROPOSAL.md) reuse shifts, the recording roll and ordinary payments. Review longer careers alongside recruitment.
 
 V393 · P8-100. [Recurring trials](../qa/PHASE_8_TRIAL_HOSTING.md) link the mature council to actual paid places. Extend evidence for P8-044 and P8-120.
+
+V394 · P8-044 and P8-120. [Named sponsors](../qa/PHASE_8_SPONSOR_REGISTER.md) replace the wall of repeated requests in growing groups. Follow up with autonomous invitations.

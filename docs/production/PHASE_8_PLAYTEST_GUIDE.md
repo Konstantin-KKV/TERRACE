@@ -1348,3 +1348,7 @@ Schedule two local evenings and two food drives. Give each pair at least seven d
 ### Try a second application
 
 In the recurring league, nominate two people. Let a club fixture pass without a booking. Attend the next home match with the group, admit one candidate and reopen the other. When a regular has missed two paid trips in the previous season, compare a real return visit with asking the leader for a waiver on a copy.
+
+### Find someone to vouch
+
+In a group with more than four possible sponsors, select a pending application. Search a surname and inspect the known tie before asking. Check the same signer after a refusal, then use a different name. The two responses belong to the same application.

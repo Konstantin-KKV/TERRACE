@@ -486,3 +486,4 @@ This history records exact implementation revisions in subsequent evidence commi
 | eb666f86 | [Declining illustration](../qa/PHASE_8_CAMERA_AGREEMENT.md) | 427 + 77, eight Godot cases, no repeated trust |
 | d41a866d | [Volunteer proposals](../qa/PHASE_8_CREW_PROPOSAL.md) | 427 + 82, six native routes |
 | 8573083a | [Recurring trials](../qa/PHASE_8_TRIAL_HOSTING.md) | 427 + 64, eight native and 150 checkpoints |
+| a507d71b | [Sponsor register](../qa/PHASE_8_SPONSOR_REGISTER.md) | 427 + 73 + 1, eight native and 75 repeated saves |
