@@ -102,10 +102,13 @@ public sealed record HeadquartersFitOutPreview(
     string? UnavailableReason)
 {
     public bool CanFitOut => Block is null;
+    // A cash comparison, not a reservation. No anticipated income or fund balances.
+    public FitOutRent? RentThroughOpening { get; init; }
 }
 
 /// <summary>What ordering a fit-out did: the dated project and the one payment made for it.</summary>
 public sealed record HeadquartersFitOutResult(HeadquartersImprovement Project, HeadquartersCharge Payment);
+public sealed record FitOutRent(DateOnly FirstDue,decimal Rent,decimal AfterRent,DateOnly? FirstShortfall);
 
 /// <summary>
 /// What the organization's headquarters is mostly occupied with today, derived only from records. Exactly one applies; when
@@ -210,20 +213,34 @@ public sealed partial class CampaignSimulator
         var capacity = IndoorEventCapacity(organizationId, today).Capacity;
         var block = FitOutBlock(organization, tenancy, tenancyId, project, cost);
 
+        // A weekly charge on the opening day settles before any use of the new seats.
+        // Never subtract a project twice once the invoice has been paid.
+        var after=project is null && tenancy is not null ? organization.Cash-cost : organization.Cash;
+        FitOutRent? projection=null;
+        if(tenancy!=null && after>=0 && readyOn>today && (block==null || block.Value.Kind==HeadquartersFitOutBlock.WorkUnderWay))
+        {
+            var weeks=UnsettledRentWeeks(tenancy,readyOn,inclusive:true);
+            if(weeks.Count>0)
+            {
+                var rent=weeks.Count*tenancy.WeeklyRent;
+                var firstShort=after<rent ? weeks[(int)decimal.Floor(after/tenancy.WeeklyRent)] : (DateOnly?)null;
+                projection=new(weeks[0],rent,after-rent,firstShort);
+            }
+        }
         return new HeadquartersFitOutPreview(
             tenancy?.Id,
             project,
             project is null ? (HeadquartersImprovementStatus?)null : _world.HeadquartersImprovementStatusOn(project, today),
             cost,
             organization.Cash,
-            project is null && tenancy is not null ? organization.Cash - cost : organization.Cash,
+            after,
             workDays,
             readyOn,
             bonus,
             capacity,
             tenancy is null ? capacity : tenancy.IndoorCapacity + bonus,
             block?.Kind,
-            block?.Reason);
+            block?.Reason) { RentThroughOpening=projection };
     }
 
     /// <summary>

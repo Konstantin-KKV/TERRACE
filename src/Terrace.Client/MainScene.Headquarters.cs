@@ -56,6 +56,12 @@ public partial class MainScene
                 () => RunCultureAction(() =>
                 {
                     var ordered = _simulator.FitOutHeadquartersRoom(organization.Id, tenancy);
+                    if (fitOut.RentThroughOpening is { FirstShortfall: { } due } risk)
+                    {
+                        var gap=Money(-risk.AfterRent);
+                        return PremisesCopy($"Fit-out paid. Still needed for rent by {MatchDate(due)} · {gap}.",
+                            $"Работы оплачены. К {MatchDate(due)} на аренду не хватает {gap}.");
+                    }
                     var ready = MatchDate(ordered.Project.ReadyOn);
                     return PremisesCopy($"Fit-out paid. The room stays open and is ready on {ready}.",
                         $"Обустройство оплачено. Комната остаётся открытой, работы закончатся {ready}.");
@@ -112,7 +118,21 @@ public partial class MainScene
     {
         var ready = MatchDate(fitOut.ReadyOn);
         string line;
-        if (fitOut.Project is not { } project)
+        if (fitOut.RentThroughOpening is { FirstShortfall: { } shortOn } risk)
+        {
+            var gap=Money(-risk.AfterRent);
+            var alreadyPaid=fitOut.Project!=null;
+            var order=alreadyPaid ? PremisesCopy("Already paid ","Уже оплачено "):PremisesCopy("Fit-out ","Обустройство ");
+            line=order+Money(fitOut.Cost)+PremisesCopy($"   /   Target {ready} · {fitOut.IndoorCapacityWhenReady} places",
+                $"   /   План на {ready} · мест {fitOut.IndoorCapacityWhenReady}");
+            var alarm=SpreadLabel(place,PremisesCopy(
+                $"Based on today's cash, rent on {MatchDate(shortOn)} falls short by {gap}. Without new funds the room and deposit are lost. Informal capacity · {HeadquartersCatalog.InformalIndoorCapacity}.",
+                $"По текущему остатку на аренду к {MatchDate(shortOn)} не хватит {gap}. Без пополнения группа потеряет комнату и залог. Останется мест · {HeadquartersCatalog.InformalIndoorCapacity}."),
+                18,TerraceDesign.Focus);
+            alarm.Name="hq-fit-rent-warning";
+            alarm.SetMeta("short_by",(double)-risk.AfterRent);
+        }
+        else if (fitOut.Project is not { } project)
             line = PremisesCopy(
                 $"Fit-out: {Money(fitOut.Cost)}, {fitOut.WorkDays} days of work. The room stays open; from {ready} it will hold "
                 + $"{fitOut.IndoorCapacityWhenReady} people until this tenancy ends.",
@@ -129,8 +149,36 @@ public partial class MainScene
                 $"Fit-out finished on {ready}: room for {fitOut.IndoorCapacityBonus} more people at indoor events until this tenancy ends.",
                 $"Обустройство завершено {ready}. Вместимость комнаты выросла на {fitOut.IndoorCapacityBonus} до конца этой аренды.");
         SpreadLabel(place, line, 18, fitOut.Project is null ? TerracePresentation.QuietText : TerracePresentation.Text).Name = "hq-fit-out-state";
+        if (fitOut.RentThroughOpening is { } projection)
+        {
+            var rent=Money(projection.Rent);
+            var cash=Money(fitOut.CashAfter);
+            var remainder=Money(projection.AfterRent);
+            var estimate=SpreadLabel(place,PremisesCopy(
+                $"After works · {cash}   −   rent through opening {rent}   =   {remainder}",
+                $"После оплаты работ · {cash}   −   аренда до открытия {rent}   =   {remainder}"),18,TerracePresentation.Text);
+            estimate.Name="hq-fit-rent";
+            estimate.SetMeta("after_rent",(double)projection.AfterRent);
+        }
         if (fitOut.Project is { } paid && _simulator.HistoryTextFor(paid.HistoryId, organization) is not null)
-            RoomLink(place, PremisesCopy("Open the receipt", "Открыть квитанцию"), () => OpenArchiveRecord(paid.HistoryId)).Name = "hq-fit-out-record";
+        {
+            var links=new HFlowContainer();
+            place.AddChild(links);
+            RoomLink(links,PremisesCopy("Work order","Акт работ"),()=>OpenArchiveRecord(paid.HistoryId)).Name="hq-fit-out-record";
+            foreach (var kind in new[]{HeadquartersChargeKind.FitOut,HeadquartersChargeKind.WeeklyRent,HeadquartersChargeKind.Deposit})
+            {
+                var charge=_world.HeadquartersCharges.FindLast(c=>c.OrganizationId==organization && c.TenancyId==paid.TenancyId && c.Kind==kind);
+                if (charge==null) continue;
+                var title=kind switch
+                {
+                    HeadquartersChargeKind.FitOut=>PremisesCopy("Works","Работы"),
+                    HeadquartersChargeKind.WeeklyRent=>PremisesCopy("Last rent","Аренда"),
+                    _=>PremisesCopy("Deposit","Залог")
+                };
+                RoomLink(links,title+" · "+Money(charge.Amount),()=>{OpenAccounts("receipts");FocusPayment(charge.TransactionId);})
+                    .Name="hq-paid-"+kind;
+            }
+        }
     }
 
     private string LocalizedFitOutBlock(HeadquartersFitOutPreview fitOut)
