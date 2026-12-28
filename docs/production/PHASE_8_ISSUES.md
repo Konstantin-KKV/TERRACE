@@ -476,3 +476,4 @@ One fictional pilot has a fully signed cultural and civic print comparison. Othe
 - V487 · Development catalog checks do not resolve missing author agreements. Keep P8-417 open and commercial use disabled.
 - V488 · Programmatic visibility cannot identify every visual flaw. The private matrix leaves source images for human review and supplements the existing screen routes.
 - V489 · Coverage samples occupations and regions. Include deliberate missing hosts and separate travel when extending regional tests.
+- V490 · The gap between new introductions now peaks at three seasons. Eight seasons between admissions remain possible despite ten actual encounters. Delegation outperforms simple expansion in these tests and three narrow strategies repeat their headline totals. Monitor richer decisions independently of reproducibility.

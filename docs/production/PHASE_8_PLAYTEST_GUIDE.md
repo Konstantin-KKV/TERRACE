@@ -1732,3 +1732,7 @@ Select larger text with reduced motion, enter the national cup at Common Field a
 ### Follow the person through a country switch
 
 Begin in Dresden or Niš with linked leagues. Enter personal mode on 10 July, buy the home ticket and attend Saturday training. Switch back to the group, observe the other country into July 2027, reload and return to the original group. Match the first biography result with its stamp and debit. Expect one entry even if the group also travelled.
+
+### Follow the volunteer after a quiet season
+
+The hostshift route opens the 2035 food drive in North's archive. Search for “No story evening in” or “вечера историй не было”. Compare the two shared matches with the later trip and both names. The hostgenerations route checks two programmes from different decades. A separate observer must not see the private booking.

@@ -1323,3 +1323,5 @@ V487 · P8-029 rechecked against project assets and private catalog. See [Illust
 V488 · P8-130 adds role, cup and historic archive checks with settings persistence and input modes. See [Presentation profiles](../qa/PHASE_8_PRESENTATION_PROFILES.md).
 
 V489 · P8-131–132. [Native outcomes](../qa/PHASE_8_PLAYABLE_SEASONS.md) after payment, a group visit, a personal itinerary and linked competitions.
+
+V490 · P8-120. [Matched opportunity, membership retention and policy comparison](../qa/PHASE_8_INTAKE_TURNS.md) using the same ten seeds. Preserve the counterexamples.
