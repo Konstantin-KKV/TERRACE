@@ -1577,3 +1577,7 @@ V422 · 663 implemented (646 scoped passes, 17 to recheck), 126 partial and one 
 ## Through 65117f8d
 
 679 implemented (662 scoped passes and 17 to recheck), 110 partial and one blocked. Next connect regional pressure and movement to travel decisions.
+
+## Through d748eead
+
+680 implemented (663 scoped passes and 17 to recheck), 109 partial and one blocked. Next extend the existing stand dispute evidence to rival clubs.

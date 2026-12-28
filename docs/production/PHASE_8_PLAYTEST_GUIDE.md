@@ -1536,3 +1536,7 @@ In World → Clubs, select Belfast and switch from home dates to Club record. Co
 ### Ground plan and ticket availability
 
 In Matchday open By stand. Compare the lower and centre sections with the workshop holder limits. Switch to wide view and floodlights. Check the same allocation after returning to fixture lighting. In the Rhine visitor example two travelling groups and the independent buyer share six entries.
+
+### Pay for rail at the depot
+
+In a fresh campaign follow the depot case and advance seven days. Check the first departure and full cash impact. Compare Rail only and Sign and buy in separate careers. At five weeks check the branch roll. At nine weeks check the outward and return records and compare the two months in the atlas.

@@ -533,3 +533,4 @@ This history records exact implementation revisions in subsequent evidence commi
 | 246df14d | [Three Nations](../qa/PHASE_8_THREE_NATIONS.md) | 427 + 111 and 8 native. Prior 04d10698 restored 2910. |
 | b9f18a87 | [Club register](../qa/PHASE_8_CLUB_REGISTER.md) | 427 + 141 and 14 native |
 | 65117f8d | [Physical stands](../qa/PHASE_8_PHYSICAL_GROUND.md) | 427 + 100 and 10 native |
+| d748eead | [Depot fare](../qa/PHASE_8_DEPOT_FARE.md) | 427 + 114 and 8 native |
