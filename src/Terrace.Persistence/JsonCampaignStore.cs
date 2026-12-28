@@ -280,7 +280,8 @@ public sealed partial class JsonCampaignStore
     internal const int CameraOnlyVersion = 249;
     internal const int CrewProposalVersion = 250;
     internal const int TrialHostingVersion = 251;
-    public const int CurrentFormatVersion = TrialHostingVersion;
+    internal const int InvitationVersion = 252;
+    public const int CurrentFormatVersion = InvitationVersion;
 
     private static bool UsesTypefaces(WorldState world) => world.StandDesigns.Any(d =>
         d.Revisions.Any(r => r.Layers.Any(l => l.Typeface != StandTypeface.Campaign)));
@@ -297,6 +298,7 @@ public sealed partial class JsonCampaignStore
     // old saves use the lowest compatible schema until new evidence is recorded.
     private static int RequiredFormat(WorldState world)
     {
+        if (world.History.Exists(h => ClubInvitations.IsAnswer(h.Type))) return InvitationVersion;
         if (world.History.Exists(IsHostedTrial)) return TrialHostingVersion;
         if (world.CommunityEvents.Exists(e=>e.Team?.Recording is {Archive:not null} or {Aid:not null})) return CrewProposalVersion;
         if (world.CommunityEvents.Exists(e=>e.Team?.Jobs.Any(j=>j.CameraOnly!=null)==true)) return CameraOnlyVersion;
@@ -1110,6 +1112,7 @@ public sealed partial class JsonCampaignStore
         ValidateAssociationMinutes(world);
         ValidateSeasonOffice(world);
         ValidateTrialHosting(world, snapshot.FormatVersion);
+        ValidateClubInvitations(world, snapshot.FormatVersion);
         ValidateNpcAwayShortages(world);
         ValidateTravelMandates(world);
         ValidateCommunityHosts(world);

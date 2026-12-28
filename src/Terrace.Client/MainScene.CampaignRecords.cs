@@ -1093,6 +1093,8 @@ public partial class MainScene
         DepotPlacement.Homeward => BiographyText("Back at the depot","Возвращение в депо"),
         LeavingContact.Thanks => BiographyText("Workshop farewell","Благодарность за смену"),
         PracticeConversation.Evidence => BiographyText("First shift review","Разбор первой смены"),
+        ClubInvitations.Contact or ClubInvitations.Attendance or ClubInvitations.Wait =>
+            BiographyText("Competing invitations", "Приглашения от разных групп"),
         IndependentRole.Chosen => BiographyText("Apprentice choice","Выбор ученика"),
         IndependentRole.Earned => BiographyText("Independent practice","Своя практика"),
         StandHandover.Proposed => BiographyText("Apprentice nomination", "Кандидатура ученика"),
@@ -1261,6 +1263,7 @@ public partial class MainScene
 
     private string ArchiveText(VisibleHistoryEntry entry)
     {
+        if (ClubInvitations.IsAnswer(entry.Type)) return InvitationText(_world.History.Single(h => h.Id == entry.Id));
         if(entry.Type==SeasonNote.Evidence) return SeasonEntry(entry.Id);
         if(entry.Type==CampaignOpening.Filed && _world.Opening is {} story && story.Group==GetSelectedOrganization().Id)
             return StoryCopy.Title(story.Kind,_russian)+"   /   "+LongDate(story.Day)+"\n"+StoryCopy.Lead(story.Kind,_russian)+

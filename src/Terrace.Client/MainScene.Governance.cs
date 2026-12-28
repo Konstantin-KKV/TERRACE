@@ -14,6 +14,7 @@ public partial class MainScene
 {
     private Label _candidateName;
     private VBoxContainer _sponsorBook;
+    private VBoxContainer _invitationNotice;
     private TextureRect _admissionPortrait;
     private Control _admissionSlip;
     private Label _recruitIntro = null!;
@@ -62,6 +63,8 @@ public partial class MainScene
     {
         section.Name = "admissions-file";
         _recruitIntro = new Label { AutowrapMode = TextServer.AutowrapMode.WordSmart };
+        _invitationNotice = new VBoxContainer { Visible = false };
+        section.AddChild(_invitationNotice);
         var admissions = Columns(section);
         var register = ColumnBody(admissions, .7f);
         register.AddChild(_recruitIntro);
@@ -112,10 +115,54 @@ public partial class MainScene
         _campaignScroll.EnsureControlVisible(_candidateList);
     }
 
+    private string InvitationText(HistoricalEvent paper)
+    {
+        var answer = ClubInvitations.Read(paper);
+        var name = CharacterName(answer.Applicant);
+        var teams = string.Join(" / ", answer.Groups.Select(id => _world.Organizations[id].Name));
+        if (answer.Preferred is not { } group)
+            return BiographyText($"{name} deferred the invitations from {teams}. No application was filed.",
+                $"{name} · выбор отложен. Приглашения от групп {teams}. Заявки пока нет.");
+        var selected = _world.Organizations[group].Name;
+        var basis = answer.Answer == ClubInvitations.Contact
+            ? BiographyText("Personal choice", "Личный выбор")
+            : BiographyText("Sponsor attended a more recent home match", "Поручитель недавно был на домашнем матче");
+        return BiographyText($"{name} accepted an invitation to apply to {selected}. {basis}. Admission is a separate decision.",
+            $"{name} · выбрана заявка в «{selected}». {basis}. Для приёма нужно отдельное решение.") +
+            "\n" + BiographyText("Invitations from ", "Приглашения от групп ") + teams;
+    }
+
+    private void ShowClubInvitation(OrganizationId owner)
+    {
+        ClearChildren(_invitationNotice);
+        _invitationNotice.Visible = false;
+        if (!_simulator.IsPlayerControlled(owner)) return;
+        var paper = _world.History.FindLast(h => ClubInvitations.IsAnswer(h.Type) &&
+            h.RestrictedTo?.Contains(owner) == true);
+        if (paper == null) return;
+        _invitationNotice.Visible = true;
+        var answer = ClubInvitations.Read(paper);
+        OverviewLabel(_invitationNotice, LongDate(paper.Date) + " · " + InvitationText(paper), 18, Ink)
+            .Name = "assembly-invitation-answer";
+        var links = new HFlowContainer();
+        _invitationNotice.AddChild(links);
+        RoomLink(links, BiographyText("Reply","Ответ"), () => OpenArchiveRecord(paper.Id)).Name = "assembly-invitation-letter";
+        if (answer.Preferred == owner && answer.Nomination is { } source)
+        {
+            var bid = _world.MembershipCandidacies.Single(b => b.NominationHistoryId == source);
+            RoomLink(links, BiographyText("Application","Заявка"), () => OpenArchiveRecord(source)).Name = "assembly-invitation-bid";
+            if (bid.ResolutionHistoryId is { } decision)
+                RoomLink(links, BiographyText("Decision","Решение"), () => OpenArchiveRecord(decision)).Name = "assembly-invitation-outcome";
+            if (answer.Welcome is { } home)
+                RoomLink(links, BiographyText("Home match","Домашний матч"), () => OpenArchiveRecord(home)).Name = "assembly-invitation-home";
+        }
+    }
+
     private void RefreshRecruitment()
     {
         _candidateList.Clear();
         var organization = GetSelectedOrganization();
+        ShowClubInvitation(organization.Id);
         var listed = _simulator.PendingCandidates(organization.Id).Select(character => (Character: character, Candidate: true))
             .Concat(_simulator.RecruitmentProspects(organization.Id).Select(character => (Character: character, Candidate: false)))
             .ToList();

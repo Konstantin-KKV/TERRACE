@@ -35,6 +35,7 @@ public sealed partial class CampaignSimulator
             .OrderBy(organization => organization.Id.Value)
             .Select(organization => organization.Id)
             .ToList();
+        var replies = CompareInvitations(recruiters, eveClubs, date);
         foreach (var organizationId in recruiters)
         {
             var organization = GetOrganization(organizationId);
@@ -49,9 +50,20 @@ public sealed partial class CampaignSimulator
                 continue; // its own bid is completed before any further nomination
             }
 
-            if (!eveClubs.Contains(organization.ClubId) || (retirement ? !NeedsRetirementTrainee(organization) : SavingForTrip(organization))) continue;
-            // One bid per organization per season eve, whoever placed it; also what makes a repeated call or reload harmless.
-            if (_world.MembershipCandidacies.Any(item => item.OrganizationId == organizationId && item.NominatedOn == date)) continue;
+            if (!eveClubs.Contains(organization.ClubId) || !CanInviteToday(organization,date,retirement)) continue;
+            if (replies.TryGetValue(organizationId, out var reply))
+            {
+                if (reply.Pick is not { } selected)
+                {
+                    if (reply.Offers[0].Group == organizationId) FileReply(reply,date);
+                    continue;
+                }
+                if (selected.Group != organizationId) continue;
+                NominateCandidate(organizationId, selected.Candidate, nominatedByNpc:true);
+                SeekRecommendation(organizationId, selected.Candidate, selected.Sponsor, allowed:true);
+                FileReply(reply,date);
+                continue;
+            }
             if (ChooseAutonomousNomination(organization, retirement) is not { } choice) continue;
 
             NominateCandidate(organizationId, choice.Candidate, nominatedByNpc: true);
