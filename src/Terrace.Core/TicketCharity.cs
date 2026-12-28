@@ -3,6 +3,7 @@ using System.Text.Json.Serialization;
 namespace Terrace.Core;
 
 public enum StubReserve { Open, Estimate, Collector }
+public enum CourtPurpose { AnyClass, Football, Fitness }
 public enum StubBlock { Transferred, InSale, Cooling, Adult, Elsewhere, NoHour, Calendar }
 
 // The physical stub belongs to one paid admission. A caption, the passport stamp and a
@@ -38,6 +39,9 @@ public sealed record StubSettlement(EventId Record, CharacterId? Buyer, int Amou
 public sealed record StubAuction(TicketStub Stub, DateOnly Listed, StubReserve Reserve, EventId Registration,
     IReadOnlyList<CharacterId> Circle, StubSettlement? Result = null)
 {
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public CourtPurpose Purpose { get; init; }
+
     public const int Days = 3;
     public const int Wait = 7;
     public const string Opened = "StubAuctionOpened";
@@ -79,21 +83,31 @@ public sealed record StubAuction(TicketStub Stub, DateOnly Listed, StubReserve R
             .OrderByDescending(b => b.Amount).ThenBy(b => b.On).ThenBy(b => b.Collector.Value).FirstOrDefault();
 
     public string Notice() => FormattableString.Invariant(
-        $"{Listed:yyyy-MM-dd} · {Reserve} · {Stub.Floor(Listed, Reserve)} · {Stub.Condition(Listed)}");
+        $"{Listed:yyyy-MM-dd} · {Reserve} · {Stub.Floor(Listed, Reserve)} · {Stub.Condition(Listed)}") + Restriction(Purpose);
     public Guid[] References(VenueId site) => [Stub.FirstOwner.Value, site.Value, Stub.Id, Stub.Admission.Value,
         Stub.Stamp.Value, Stub.Fixture.Value, Stub.Purchase, .. Circle.Select(id => id.Value)];
     public Guid[] Transfer(VenueId site, StubSettlement outcome) =>
         [Stub.FirstOwner.Value, site.Value, Stub.Id, Registration.Value, outcome.Buyer?.Value ?? Guid.Empty, outcome.Credit ?? Guid.Empty];
     public static string Summary(int amount) => FormattableString.Invariant($"Stub · {amount}");
     public static bool Private(string type) => type is Opened or Closed or Sponsored;
-    public static string Fund(VenueId site) => $"court-access/{site.Value:N}";
+    internal static string Restriction(CourtPurpose purpose) => purpose == CourtPurpose.AnyClass ? "" : $" · {purpose}";
+    public static string Fund(VenueId site, CourtPurpose purpose = CourtPurpose.AnyClass) =>
+        $"court-access/{site.Value:N}" + (purpose switch
+        {
+            CourtPurpose.AnyClass => "",
+            CourtPurpose.Football => "/football",
+            CourtPurpose.Fitness => "/fitness",
+            _ => throw new ArgumentOutOfRangeException(nameof(purpose))
+        });
     public static string Purse(CharacterId id) => $"collector/{id.Value:N}";
 }
 
 public sealed record CourtGrant(DateOnly Day, CharacterId Resident, decimal Rate, Guid Debit, EventId Record)
 {
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public CourtPurpose Purpose { get; init; }
     public decimal Paid(VenueId venue) => CourtSlot.At(venue, Day)!.Value.Fee(Rate);
-    public string Text(VenueId venue) => FormattableString.Invariant($"Place · {Rate:G29} · {Paid(venue):0.00}");
+    public string Text(VenueId venue) => FormattableString.Invariant($"Place · {Rate:G29} · {Paid(venue):0.00}") + StubAuction.Restriction(Purpose);
     public Guid[] Links(CharacterId owner, VenueId venue) => [owner.Value, venue.Value, Resident.Value, Debit];
 }
 
@@ -106,6 +120,24 @@ public sealed record CourtCharity(VenueId Venue)
     public decimal Received() => Auctions.Sum(a => (decimal)(a.Result?.Amount ?? 0));
     public decimal Spent() => Grants.Sum(g => g.Paid(Venue));
     public decimal Balance() => Received() - Spent();
+    public decimal Balance(CourtPurpose purpose) =>
+        Auctions.Where(l => l.Purpose == purpose).Sum(l => (decimal)(l.Result?.Amount ?? 0)) -
+        Grants.Where(g => g.Purpose == purpose).Sum(g => g.Paid(Venue));
+
+    // Each seat has exactly one receipt. Prefer an earmarked payment for this
+    // discipline. Never merge accounts or borrow against an open auction.
+    public static CourtPurpose? Funding(CourtClass sport, decimal fee, Func<CourtPurpose,decimal> available)
+    {
+        CourtPurpose target = sport switch
+        {
+            CourtClass.Football => CourtPurpose.Football,
+            CourtClass.Fitness => CourtPurpose.Fitness,
+            _ => CourtPurpose.AnyClass
+        };
+        if (target == CourtPurpose.AnyClass || fee <= 0m) return null;
+        if (available(target) >= fee) return target;
+        return available(CourtPurpose.AnyClass) >= fee ? CourtPurpose.AnyClass : null;
+    }
     public IEnumerable<EventId> Records()
     {
         foreach (var lot in Auctions)

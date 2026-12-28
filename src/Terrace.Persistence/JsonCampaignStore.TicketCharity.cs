@@ -13,7 +13,7 @@ public sealed partial class JsonCampaignStore
             Account(t.Source) || Account(t.Destination));
         if (world.Career is not { Charity: { } project } career)
         {
-            if (version == CharityFormatVersion || notes != 0 || postings != 0)
+            if (version is CharityFormatVersion or CourtPurposeVersion || notes != 0 || postings != 0)
                 throw new InvalidDataException("A ticket transfer or court contribution has no register.");
             return;
         }
@@ -37,10 +37,11 @@ public sealed partial class JsonCampaignStore
         var originals = career.TicketStubs(world).ToDictionary(stub => stub.Id);
         var previous = new List<StubAuction>();
         var last = new Dictionary<Guid,StubAuction>();
-        var account = StubAuction.Fund(site);
+        bool directed = false;
         foreach (var lot in project.Auctions)
         {
             if (lot?.Stub == null || !originals.TryGetValue(lot.Stub.Id,out var ticket) || ticket != lot.Stub ||
+                !Enum.IsDefined(lot.Purpose) || lot.Purpose != CourtPurpose.AnyClass && version < CourtPurposeVersion ||
                 lot.Listed < ticket.Acquired || lot.Listed > world.CurrentDate || person.Age(lot.Listed) < 18 ||
                 lot.Listed.DayNumber > DateOnly.MaxValue.DayNumber - StubAuction.Days || !Enum.IsDefined(lot.Reserve) ||
                 previous.Count != 0 && previous[^1].Ends() > lot.Listed ||
@@ -51,6 +52,7 @@ public sealed partial class JsonCampaignStore
                 !Proof(lot.Registration,StubAuction.Opened,lot.Listed,lot.Notice(),lot.References(site)))
                 throw new InvalidDataException("Missing admission, invalid eligibility or repeated transfer.");
 
+            directed |= lot.Purpose != CourtPurpose.AnyClass;
             if ((lot.Ends() <= world.CurrentDate) != (lot.Result != null))
                 throw new InvalidDataException("A ticket settlement has the wrong closing day.");
             if (lot.Result is { } result)
@@ -59,7 +61,7 @@ public sealed partial class JsonCampaignStore
                 if (win?.Collector != result.Buyer || (win?.Amount ?? 0) != result.Amount ||
                     !Proof(result.Record,StubAuction.Closed,lot.Ends(),StubAuction.Summary(result.Amount),lot.Transfer(site,result)) ||
                     (result.Credit != null) != (win != null) ||
-                    win != null && !Posting(result.Credit!.Value,lot.Ends(),win.Amount,StubAuction.Purse(win.Collector),account,StubAuction.Credit))
+                    win != null && !Posting(result.Credit!.Value,lot.Ends(),win.Amount,StubAuction.Purse(win.Collector),StubAuction.Fund(site,lot.Purpose),StubAuction.Credit))
                     throw new InvalidDataException("The winner, allowance or restricted credit does not match the bids.");
             }
             previous.Add(lot);
@@ -69,11 +71,13 @@ public sealed partial class JsonCampaignStore
         var lastVisit = new Dictionary<CharacterId,DateOnly>();
         var transactions = project.Auctions.Where(l => l.Result?.Buyer != null).ToArray();
         int received = 0;
-        decimal balance = 0;
+        if (!directed && version == CourtPurposeVersion)
+            throw new InvalidDataException("A directed auction needs a recorded beneficiary.");
+        var balances = new Dictionary<CourtPurpose,decimal>();
         DateOnly? latest = null;
         foreach (var grant in project.Grants)
         {
-            if (grant == null || grant.Day <= latest || grant.Day > world.CurrentDate ||
+            if (grant == null || !Enum.IsDefined(grant.Purpose) || grant.Day <= latest || grant.Day > world.CurrentDate ||
                 !world.Characters.TryGetValue(grant.Resident, out var attendee) ||
                 !StubAuction.Eligible(attendee,person,grant.Day) || !CourtRoster.Consents(attendee,grant.Day) ||
                 lastVisit.TryGetValue(attendee.Id, out var seen) && grant.Day.DayNumber - seen.DayNumber < 28 ||
@@ -82,12 +86,16 @@ public sealed partial class JsonCampaignStore
                 grant.Rate != world.EconomyAt(person.ClubAffinity,grant.Day).Materials ||
                 world.Fixtures.Any(f => f.Date == grant.Day && (world.GroundIdOf(f) == site || world.SupporterVenueOf(person.ClubAffinity,f) != null)) ||
                 !Proof(grant.Record,StubAuction.Sponsored,grant.Day,grant.Text(site),grant.Links(person.Id,site)) ||
-                !Posting(grant.Debit,grant.Day,-grant.Paid(site),account,CourtSession.Payment,StubAuction.Debit))
+                !Posting(grant.Debit,grant.Day,-grant.Paid(site),StubAuction.Fund(site,grant.Purpose),CourtSession.Payment,StubAuction.Debit))
                 throw new InvalidDataException("The restricted payment needs an actual eligible court place.");
             while (received < transactions.Length && transactions[received].Ends() <= grant.Day)
-                balance += transactions[received++].Result!.Amount;
-            balance -= grant.Paid(site);
-            if (balance < 0m) throw new InvalidDataException("The project spent future proceeds.");
+            {
+                var income = transactions[received++];
+                balances[income.Purpose] = balances.GetValueOrDefault(income.Purpose) + income.Result!.Amount;
+            }
+            if (CourtCharity.Funding(slot.Class,grant.Paid(site),p=>balances.GetValueOrDefault(p)) != grant.Purpose)
+                throw new InvalidDataException("The project used unavailable or differently restricted proceeds.");
+            balances[grant.Purpose] -= grant.Paid(site);
             latest = grant.Day;
             lastVisit[attendee.Id] = grant.Day;
         }

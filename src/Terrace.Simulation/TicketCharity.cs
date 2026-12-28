@@ -34,10 +34,10 @@ public sealed partial class CampaignSimulator
         }).ToArray();
     }
 
-    public StubAuction OfferTicketForCharity(Guid item, StubReserve rule)
+    public StubAuction OfferTicketForCharity(Guid item, StubReserve rule, CourtPurpose purpose = CourtPurpose.AnyClass)
     {
         var career = ActiveCareer();
-        if (!Enum.IsDefined(rule) || PersonalTickets().FirstOrDefault(t => t.Stub.Id == item)
+        if (!Enum.IsDefined(rule) || !Enum.IsDefined(purpose) || PersonalTickets().FirstOrDefault(t => t.Stub.Id == item)
             is not { Block: null } available)
             throw new InvalidOperationException("The selected ticket cannot be offered.");
         var player = GetCharacter(career.CharacterId);
@@ -46,7 +46,7 @@ public sealed partial class CampaignSimulator
         var today = _world.CurrentDate;
         var circle = _world.Characters.Values.Where(p => StubAuction.Eligible(p, player, today) &&
                 LocalityOf(p) == club.City).Select(p => p.Id).OrderBy(id => id.Value).ToArray();
-        var lot = new StubAuction(available.Stub, today, rule, default, circle);
+        var lot = new StubAuction(available.Stub, today, rule, default, circle) { Purpose = purpose };
         var record = AddPersonalHistory(StubAuction.Opened, lot.Notice(), lot.References(venue));
         lot = lot with { Registration = record.Id };
         (career.Charity ??= new(venue)).Auctions.Add(lot);
@@ -65,7 +65,7 @@ public sealed partial class CampaignSimulator
             {
                 credit = _world.NextDeterministicGuid();
                 _world.Transactions.Add(new(credit.Value, day, winner.Amount, StubAuction.Purse(winner.Collector),
-                    StubAuction.Fund(venue), StubAuction.Credit));
+                    StubAuction.Fund(venue,lot.Purpose), StubAuction.Credit));
             }
             var result = new StubSettlement(default, winner?.Collector, winner?.Amount ?? 0, credit);
             var outcome = AddPersonalHistory(StubAuction.Closed, StubAuction.Summary(result.Amount), lot.Transfer(venue, result));
@@ -80,7 +80,7 @@ public sealed partial class CampaignSimulator
         var club = _world.Clubs[player.ClubAffinity];
         var rate = _world.EconomyAt(club.Id,day).Materials;
         var fee = slot.Fee(rate);
-        if (fee <= 0m || fee > fund.Balance() || _world.Fixtures.Any(f => f.Date == day &&
+        if (CourtCharity.Funding(slot.Class,fee,fund.Balance) is not { } purpose || _world.Fixtures.Any(f => f.Date == day &&
                 (_world.GroundIdOf(f) == venue || _world.SupporterVenueOf(club.Id, f) != null))) return;
         var recent = fund.Grants.Where(g => day.DayNumber - g.Day.DayNumber < 28).Select(g => g.Resident).ToHashSet();
         // Eligibility is tied to the beneficiary's city, even if the donor has since moved.
@@ -91,8 +91,8 @@ public sealed partial class CampaignSimulator
             .OrderBy(p => p.Id.Value).FirstOrDefault();
         if (visitor == null) return;
         var debit = _world.NextDeterministicGuid();
-        _world.Transactions.Add(new(debit,day,-fee,StubAuction.Fund(venue),CourtSession.Payment,StubAuction.Debit));
-        var grant = new CourtGrant(day,visitor.Id,rate,debit,default);
+        _world.Transactions.Add(new(debit,day,-fee,StubAuction.Fund(venue,purpose),CourtSession.Payment,StubAuction.Debit));
+        var grant = new CourtGrant(day,visitor.Id,rate,debit,default) { Purpose = purpose };
         var record = AddPersonalHistory(StubAuction.Sponsored,grant.Text(venue),grant.Links(player.Id,venue));
         fund.Grants.Add(grant with { Record = record.Id });
     }

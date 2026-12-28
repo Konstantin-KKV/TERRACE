@@ -9,6 +9,8 @@ func run() -> void:
     if not check(save_path.get_base_dir().get_file() == dir and not FileAccess.file_exists(save_path), "Unsafe charity slot"): return
     russian = OS.get_cmdline_user_args().has("--language=ru")
     var high := OS.get_cmdline_user_args().has("--high")
+    var use := 1 if OS.get_cmdline_user_args().has("--football") else 2 if OS.get_cmdline_user_args().has("--fitness") else 0
+    var which := ["AnyClass","Football","Fitness"]
     if not check(change_scene_to_file("res://StartScene.tscn") == OK, "Missing main menu"): return
     await scene_changed
     await process_frame
@@ -25,10 +27,15 @@ func run() -> void:
     var origin: Dictionary = first.PersonalCareer.Trips[0]
     if not check(current_record() == origin.BookedId.Value, "Another order was opened"): return
     if not await click("read-ticket-box", true): return
+    if use and not await click("stub-use-"+str(which[use]),true):return
     if high and not await click("stub-rule-Collector", true): return
+    if not check((node("stub-use-"+str(which[use])) as Button).button_pressed,"Reserve changed beneficiary"):return
+    if use and not await capture_folio("01-terms.png",node("stub-offer")): return
     if not await click("stub-offer", true) or not await capture("02-open.png"): return
     var listed := await read_pointer_save()
     var opened: Dictionary = listed.PersonalCareer.Charity.Auctions[0]
+    if not check(int(opened.get("Purpose",0)) == use and (use==0 or listed.FormatVersion == 258)
+        and node("stub-purpose") != null,"Lost restriction at the desk"):return
     if not check(first.FormatVersion < 59 and listed.FormatVersion >= 59 and listed.Transactions == first.Transactions
         and opened.Stub.Purchase == origin.TransactionId and opened.Stub.Stamp.Value == origin.OutcomeId.Value
         and opened.Reserve == (2 if high else 0), "Wrong stub, charge, reserve or version"): return
@@ -56,6 +63,11 @@ func run() -> void:
         var final := await read_pointer_save()
         var grants: Array = final.PersonalCareer.Charity.Grants
         var spent: Array = final.Transactions.filter(func(t): return t.Category == "Court charity seat")
+        if use:
+            if not check(node("stub-accounts") != null and credits[0].Destination.ends_with("/"+str(which[use]).to_lower())
+                and grants.all(func(g): return g.Purpose == use) and spent.all(func(t): return t.Source == credits[0].Destination),
+                "Another purpose paid for the class"): return
+            print("RESTRICTED ",which[use]," ",outcome.Amount," ",grants.size()," ",grants[0].Day)
         if not check(node("stub-places") != null and grants.size() > 0 and grants.size() == spent.size() and
             credits[0].Destination == spent[0].Source, "Restricted contribution did not reach a class"): return
         if not await reload_career() or not await click("read-ticket-box", true): return

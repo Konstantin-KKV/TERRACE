@@ -8,6 +8,15 @@ public partial class MainScene
 {
     private Guid _ticketChoice;
     private StubReserve _stubRule;
+    private CourtPurpose _stubPurpose;
+    private Guid _purposeStub;
+
+    private string CourtUse(CourtPurpose choice) => choice switch
+    {
+        CourtPurpose.Football => BiographyText("Football","Футбол"),
+        CourtPurpose.Fitness => BiographyText("Fitness","ОФП"),
+        _ => BiographyText("Either","Любое")
+    };
 
     private string StubHeadline(PersonalCareer career, EventId id)
     {
@@ -27,6 +36,11 @@ public partial class MainScene
         if (index < 0) index = Math.Max(0, list.ToList().FindIndex(t => t.Latest is { Result: null }));
         var entry = list[index];
         var stub = entry.Stub;
+        if (_purposeStub != stub.Id)
+        {
+            _purposeStub = stub.Id;
+            _stubPurpose = CourtPurpose.AnyClass;
+        }
         var today = _world.CurrentDate;
         var fund = career.Charity;
         var game = _world.Fixtures.Single(f => f.Id == stub.Fixture);
@@ -103,6 +117,11 @@ public partial class MainScene
         PrintLine(book,BiographyText("Received / spent","Поступило / оплачено"),
             Money(fund?.Received() ?? 0m) + " / " + Money(fund?.Spent() ?? 0m));
         PrintLine(book,BiographyText("Restricted balance","Остаток фонда"),Money(fund?.Balance() ?? 0m),Burgundy).Name = "stub-balance";
+        if (fund != null && fund.Auctions.Exists(a => a.Purpose != CourtPurpose.AnyClass))
+        {
+            var amounts = Enum.GetValues<CourtPurpose>().Select(p => CourtUse(p) + " " + Money(fund.Balance(p)));
+            OverviewLabel(book,string.Join("    /    ",amounts),17,Ink).Name="stub-accounts";
+        }
         Rule(book,Ink,2);
         if (entry.Latest is { } lot)
         {
@@ -110,6 +129,7 @@ public partial class MainScene
             var status = lot.Result == null ? BiographyText("Closes","Торги до")
                 : lot.Result.Buyer == null ? BiographyText("Unsold","Не продан") : BiographyText("Transferred","Передан");
             BoldLabel(book,status + "   /   " + LongDate(lot.Ends()),20,Burgundy).Name = "stub-lot";
+            PrintLine(book,BiographyText("Classes funded","На какие занятия"),CourtUse(lot.Purpose)).Name="stub-purpose";
             PrintLine(book,BiographyText("Reserve","Минимум"),Money(stub.Floor(lot.Listed,lot.Reserve)));
             PrintLine(book,BiographyText("Offers / highest","Ставок / лучшая"),bids.Count == 0 ? "0 / —" : $"{bids.Count} / {Money(bids[0].Amount)}");
             if (lot.Result?.Buyer != null)
@@ -124,6 +144,22 @@ public partial class MainScene
         }
         if (entry.Block == null)
         {
+            BoldLabel(book,BiographyText("Fund a place","Оплатить место на занятии"),18,Ink);
+            var uses = Columns(book);
+            foreach (var target in Enum.GetValues<CourtPurpose>())
+            {
+                string key = "stub-use-" + target;
+                var button = RoomLink(uses,CourtUse(target),() =>
+                {
+                    _stubPurpose = target;
+                    Choose(index,_stubRule,key);
+                },arrow:false);
+                button.Name = key;
+                button.ToggleMode = true;
+                button.SetPressedNoSignal(_stubPurpose == target);
+                StyleIndexEntry(button);
+                button.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+            }
             PrintLine(book,BiographyText("Guide only","Ориентир цены"),Money(stub.Estimate(today)));
             BoldLabel(book,BiographyText("Minimum offer","Минимальная ставка"),18,Ink);
             var rules = Columns(book);
@@ -138,12 +174,13 @@ public partial class MainScene
                 button.SizeFlagsHorizontal = SizeFlags.ExpandFill;
             }
             OverviewLabel(book,BiographyText(
-                "Three days. A winning bidder takes the stub. The fund receives the full price. Your stamp stays. No sale is guaranteed.",
-                "Торги идут три дня. Покупатель получит корешок, фонд получит всю сумму. Штамп останется в паспорте. Ставок может не быть."),17,Ink);
+                "Three days. If sold, the stub goes to the buyer. All proceeds stay in the chosen account until it can pay for a place. You keep the stamp.",
+                "Торги идут три дня. При продаже корешок получит покупатель. Вся выручка останется на выбранном счёте, пока не хватит на место. Штамп останется у вас."),17,Ink);
             var submit = RoomLink(book,BiographyText("Offer from ","Выставить от ") + Money(stub.Floor(today,_stubRule)) +
                 BiographyText(" · 1 h"," · 1 ч"),() => RunCareerAction(() =>
             {
-                _simulator.OfferTicketForCharity(stub.Id,_stubRule);
+                _simulator.OfferTicketForCharity(stub.Id,_stubRule,_stubPurpose);
+                _stubPurpose = CourtPurpose.AnyClass;
                 _ticketChoice = stub.Id;
                 _stubRule = StubReserve.Open;
                 return BiographyText("Ticket listed.","Билет выставлен.");
@@ -168,7 +205,8 @@ public partial class MainScene
             foreach (var seat in fund.Grants.AsEnumerable().Reverse().Take(3))
             {
                 var slot = CourtSlot.At(fund.Venue,seat.Day)!.Value;
-                PrintLine(box,MatchDate(seat.Day) + "   /   " + CourtTitle(slot.Class),Money(seat.Paid(fund.Venue)));
+                PrintLine(box,MatchDate(seat.Day) + "   /   " + CourtTitle(slot.Class),
+                    CourtUse(seat.Purpose) + "   ·   " + Money(seat.Paid(fund.Venue)));
             }
         }
     }
