@@ -2,7 +2,7 @@ using Terrace.Core;
 
 namespace Terrace.Simulation;
 
-public enum CrewBlock { Player, AvailableElsewhere, AlreadyWorking, FullWeek, Rest, Declined, Cost }
+public enum CrewBlock { Player, AvailableElsewhere, AlreadyWorking, FullWeek, Rest, Declined, Cost, DeclinedArtwork }
 public sealed record CrewOffer(CommunityEventId Event,CharacterId Lead,DateOnly Due,CrewJob Job,int Assigned,
     int Completed,bool Keen,decimal Balance,CrewBlock? Block);
 
@@ -25,6 +25,26 @@ public sealed partial class CampaignSimulator
         return CrewCandidates(group,lead,id,e.EventDate,roster,open);
     }
 
+    // A public disagreement about the group's signature can change willingness
+    // to illustrate a programme. A camera remains a separate voluntary task.
+    private EventId? CameraInstead(OrganizationId group,CharacterId lead,CharacterId worker,
+        (int Trust,bool Known)? tie,DateOnly due)
+    {
+        if(worker==lead || tie is { Known:true, Trust:>=GovernancePolicy.RecommendationTrust } ||
+           _world.Decision(group) is not { SettledOn:{} on,SettledHistoryId:{} ruling } ||
+           due.DayNumber-on.DayNumber>90) return null;
+        var direction=StandDirection(group);
+        if(direction==0 || !OpenConcern(direction,worker) ||
+           CampaignView(lead).Statement()?.Direction!=direction) return null;
+        var shared=_world.CommunityEvents.Where(e=>e.OrganizationId==group && e.Team?.Lead==lead &&
+            e.Team.Jobs.Any(j=>j.Worker==lead) && e.Team.Jobs.Any(j=>j.Worker==worker) &&
+            e.Outcome is {Result:CommunityEventResult.Completed} report &&
+            report.Participants.Contains(lead) && report.Participants.Contains(worker));
+        if(shared.Any(e=>e.Team!.Jobs.Any(j=>j.CameraOnly==ruling && j.Worker==worker)) ||
+           shared.Count(e=>e.EventDate.DayNumber>=on.DayNumber-90)>=2) return null;
+        return ruling;
+    }
+
     private CrewOffer[] CrewCandidates(Organization group,CharacterId lead,CommunityEventId id,
         DateOnly due,IReadOnlyList<CharacterId> roster,CrewTask[] open)
     {
@@ -42,6 +62,8 @@ public sealed partial class CampaignSimulator
             var done=prior.Where(x=>x.Meeting.Outcome is {Result:CommunityEventResult.Completed} result &&
                 result.Participants.Contains(worker)).ToArray();
             var tie=TieOf(worker,lead);
+            var camera=open.Any(t=>t is CrewTask.Camera or CrewTask.Artwork)
+                ? CameraInstead(group.Id,lead,worker,tie,due) : null;
             foreach(var role in open)
             {
                 var terms=CrewJob.Terms(role);
@@ -55,8 +77,10 @@ public sealed partial class CampaignSimulator
                     load+terms.Hours>CrewJob.Limit ? CrewBlock.FullWeek :
                     worker!=lead && (tie is {Known:true,Trust:<0} || !keen && (missed>done.Length || load>0))
                         ? CrewBlock.Declined :
+                    camera!=null && role==CrewTask.Artwork ? CrewBlock.DeclinedArtwork :
                     group.Cash<terms.Materials ? CrewBlock.Cost : null;
-                var job=new CrewJob(worker,role,_world.CurrentDate,default,past,missed,skilled);
+                var job=new CrewJob(worker,role,_world.CurrentDate,default,past,missed,skilled)
+                    { CameraOnly=role==CrewTask.Camera ? camera : null };
                 offers.Add(new(id,lead,due,job,load,done.Length,keen,group.Cash,blocked));
             }
         }

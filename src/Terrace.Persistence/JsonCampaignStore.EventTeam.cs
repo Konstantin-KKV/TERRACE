@@ -7,6 +7,9 @@ public sealed partial class JsonCampaignStore
     private static void ValidateEventTeams(WorldState world,int version)
     {
         var meetings=world.CommunityEvents.Where(e=>e.Team!=null).ToArray();
+        bool cameraOnly=meetings.Any(e=>e.Team?.Jobs?.Any(j=>j?.CameraOnly!=null)==true);
+        if(cameraOnly && version<CameraOnlyVersion || !cameraOnly && version==CameraOnlyVersion)
+            throw new InvalidDataException("A camera agreement has the wrong save version.");
         int ballots=world.History.Count(h=>h.Type is RecordingMotion.Minutes or RecordingMotion.Closed);
         int invoices=world.Transactions.Count(t=>t.Category==RecordingMotion.Order);
         bool hasVotes=meetings.Any(e=>e.Team!.Recording!=null);
@@ -56,6 +59,12 @@ public sealed partial class JsonCampaignStore
                 if (signed<=after || e.Outcome is {} result &&
                     (signed>=At(result.HistoryId) || Check(job.Paper(e,team.Lead,true),e.OrganizationId)<=At(result.HistoryId)))
                     throw new InvalidDataException("Invalid order of project records.");
+                if(job.CameraOnly is {} policy &&
+                   (job.Task!=CrewTask.Camera || e.Kind!=CommunityEventKind.Culture || job.Worker==team.Lead ||
+                    world.DecisionBefore(e.OrganizationId,world.History[signed].Id) is not
+                        {SettledOn:{} settledDay, SettledHistoryId:{} ruling} || ruling!=policy ||
+                    settledDay>job.Accepted || e.EventDate.DayNumber-settledDay.DayNumber>90))
+                    throw new InvalidDataException("The photography agreement lost the original decision.");
                 if(job.Appeal is {} call && (version<DivisionAppealVersion || team.Jobs.Length!=2 ||
                     team.Jobs.Any(j=>j.Accepted!=e.ScheduledOn) || !calls.Add((e.OrganizationId,call.Decision)) ||
                     At(call.Decision)>=At(e.SchedulingHistoryId) || At(call.PriorShift)>=At(call.Decision) ||

@@ -11,6 +11,13 @@ public sealed record CrewJob(CharacterId Worker,CrewTask Task,DateOnly Accepted,
 {
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public DivisionAppeal? Appeal { get; init; }
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public EventId? CameraOnly { get; init; }
+
+    public bool KeptByBoth(CommunityEvent meeting)=>CameraOnly!=null &&
+        meeting.Team is {} team && team.Jobs.Any(j=>j.Worker==team.Lead && j.Task==CrewTask.Artwork) &&
+        meeting.Outcome is {Result:CommunityEventResult.Completed} outcome &&
+        outcome.Participants.Contains(Worker) && outcome.Participants.Contains(team.Lead);
     public decimal Cost()=>Terms(Task).Materials+(Appeal?.ExtraCost() ?? 0);
     public const string Bought="EventTeamSupplies",Assigned="EventTeamBooked",Closed="EventTeamResult";
     public const int Limit=4;
@@ -49,6 +56,11 @@ public sealed record CrewJob(CharacterId Worker,CrewTask Task,DateOnly Accepted,
             links=[..links,request.Decision.Value,request.PriorShift.Value,request.Club.Value];
             if(request.Second is {} second) links=[..links,second.Value];
             if(request.Third is {} third) links=[..links,third.Value];
+        }
+        if(CameraOnly is {} decision)
+        {
+            links=[..links,decision.Value];
+            if(close && KeptByBoth(item)) links=[..links,item.Team!.Jobs.Single(j=>j.Worker==lead).Materials];
         }
         var day=end?.Date ?? Accepted;
         var kind=close ? Closed : Assigned;

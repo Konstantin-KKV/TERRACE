@@ -367,6 +367,12 @@ public sealed partial class CampaignSimulator
                     { Lineage = lineage }
             };
             if (item.Team!=null) _world.History.AddRange(item.Team.Reports(_world.CommunityEvents[index]));
+            if (item.Team?.Jobs.FirstOrDefault(j=>j.CameraOnly!=null) is {} photographer &&
+                photographer.KeptByBoth(_world.CommunityEvents[index]) &&
+                !_world.CommunityEvents.Any(prior=>prior.Id!=item.Id && prior.OrganizationId==organization.Id &&
+                    prior.Team?.Lead==item.Team.Lead && prior.Team.Jobs.Any(j=>j.Worker==photographer.Worker &&
+                        j.CameraOnly==photographer.CameraOnly && j.KeptByBoth(prior))))
+                RecognizeCorrespondent(photographer.Worker,item.Team.Lead,2,0);
             if (item.Team?.Recording is { Payment:not null } recording)
                 _world.History.Add(recording.Paper(_world.CommunityEvents[index],true));
             ResolveReadingVisit(_world.CommunityEvents[index]);

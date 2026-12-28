@@ -8,7 +8,7 @@ namespace Terrace.Persistence.Tests;
 
 public sealed partial class PersonalCareerPersistenceTests
 {
-    private static WorldState ReopenMotion(WorldState w,Action<JsonNode>? edit=null)
+    private static WorldState ReopenMotion(WorldState w,Action<JsonNode>? edit=null,int version=248)
     {
         WorldState? restored=null;
         WithSave(path=>
@@ -18,7 +18,7 @@ public sealed partial class PersonalCareerPersistenceTests
             if(edit!=null)
             {
                 var j=JsonNode.Parse(File.ReadAllText(path))!;
-                Assert.Equal(248,j["FormatVersion"]!.GetValue<int>());
+                Assert.Equal(version,j["FormatVersion"]!.GetValue<int>());
                 edit(j);
                 File.WriteAllText(path,j.ToJsonString());
             }

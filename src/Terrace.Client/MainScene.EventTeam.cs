@@ -53,7 +53,10 @@ public partial class MainScene
             } : BiographyText("Confirmed","Смена принята");
         return $"{CrewTitle(job.Task)} · {CharacterName(job.Worker)}   /   {terms.Hours}"+
             BiographyText(" h"," ч")+$" · −{Money(job.Cost())}   /   {status}"+
-            (job.Appeal is {} request ? " · "+DivisionCallName(request) : "");
+            (job.Appeal is {} request ? " · "+DivisionCallName(request) : "")+
+            (job.CameraOnly==null ? "" : " · "+(closed && job.KeptByBoth(meeting)
+                ? BiographyText("Worked with the organiser","Общая смена с организатором")
+                : BiographyText("Photography only","Только фотосъёмка")));
     }
 
     private string DivisionCallName(DivisionAppeal request)=>request.Promoted
@@ -170,6 +173,9 @@ public partial class MainScene
         heading.AddThemeColorOverride("font_color",TerraceDesign.Text);
         foreach(var job in meeting.Team?.Jobs ?? [])
         {
+            if(job.CameraOnly is {} ruling)
+                RoomLink(_eventCrew,T("Earlier decision on signing work","Решение о подписи от имени трибуны"),
+                    ()=>OpenArchiveRecord(ruling)).Name="crew-stand-rule";
             if(job.Appeal is {} request)
             {
                 var links=Columns(_eventCrew);
@@ -220,6 +226,10 @@ public partial class MainScene
                 CrewBlock.FullWeek=>T("Weekly limit exceeded","Смена превысит недельный лимит"),
                 CrewBlock.Rest=>T("Taking a break","Отдыхает от дежурств"),
                 CrewBlock.Declined=>T("Declined this task","Отказ от задания"),
+                CrewBlock.DeclinedArtwork=>T("Declined artwork after the vote. Check the camera shift.",
+                    "После голосования не берётся за оформление. Предложите фотосъёмку."),
+                null when job.CameraOnly!=null=>T("Photography only. A shared shift with the organiser can rebuild trust.",
+                    "Только съёмка. Общая смена с организатором поможет вернуть доверие."),
                 CrewBlock.Cost=>T("Insufficient funds","В кассе не хватает денег"),
                 _=>T("If delivered · ","При выполнении · ")+ShiftOutput(meeting.Kind,job.Output())
             };
