@@ -1308,3 +1308,7 @@ In Records, open the season book and choose Review the group’s season. Select 
 ### Find two volunteers
 
 Workshop → Events and collection. Select an open reading with only two members, then find two volunteers. Compare the smaller room, date, two names and costs. Confirm the pair, save, reopen and advance. With two earlier meetings booked, check that a new tournament moves to a free day. Only the event fee can use an eligible appeal.
+
+### Compare the same part of two seasons
+
+Cash and archive → season book → group review. Pick a year after the first. Compare with the prior period. Check both dates before interpreting figures, then return to the sources. A receipt can predate the work. Look for visits after travel and for volunteer hours only after delivery.

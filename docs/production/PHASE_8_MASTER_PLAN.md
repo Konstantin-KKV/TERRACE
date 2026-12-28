@@ -1111,3 +1111,5 @@ V381 · 112 · Donor-restricted food collection and booking, disjoint commercial
 V382 · 118 · July to June group review reuses the established league book and annual membership evidence. Move either selector to inspect the corresponding competition or period.
 
 V383 · P8-116/117. Compare crew load and attendance before ordinary or restricted payment. Keep the unstaffed option and prior obligations. [Evidence](../qa/PHASE_8_PREPARED_MEETINGS.md).
+
+V384 · P8-114 scoped. P8-120 remains partial. [Five affordable strategies](../qa/PHASE_8_SEASON_DIFFERENCE.md), comparable dates, actual work and purse.

@@ -1349,3 +1349,7 @@ The registers have 169 implemented (104 scoped passes and 65 to recheck), 558 pa
 ## Through 0f3c2ef9
 
 616 implemented (596 scoped passes and 20 to recheck), 173 partial and one blocked. Next compare real season outcomes across strategies at a common starting point.
+
+## Through c2b2e717
+
+617 implemented (597 scoped passes and 20 to recheck), 172 partial and one blocked. Five viable priorities on one budget. Identical matched-seed outputs leave long-run variety open. Next address contextual costs and choices.
