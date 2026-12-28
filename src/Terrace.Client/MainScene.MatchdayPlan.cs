@@ -52,6 +52,70 @@ public partial class MainScene
         .Where(item => _world.SupporterVenueOf(organization, item) is not null)
         .OrderBy(item => item.Date).ThenBy(item => item.Id.Value).ToList();
 
+    private void ShowHarbourRound(Organization group,Fixture game)
+    {
+        if (_simulator.HarbourRound(group.Id,game.Id) is not {} cup) return;
+        var row=new HFlowContainer();
+        _matchdayGround.AddChild(row);
+        var title=BiographyText("Harbour Cup","Кубок гавани")+"   /   ";
+        if (game.Id==cup.First)
+        {
+            var next=_world.Fixtures.First(f=>f.Id==cup.Second);
+            RoomLink(row,title+BiographyText("First leg   ·   Return on ","Первый матч   ·   Ответная игра ")+MatchDate(next.Date),
+                ()=>ChoosePlanFixture(cup.Second)).Name="harbour-next";
+            return;
+        }
+        if (cup.Difference is not {} margin || cup.Report is not {} report)
+        {
+            RoomLink(row,title+BiographyText("Awaiting the first leg","Первый матч ещё впереди"),
+                ()=>ChoosePlanFixture(cup.First)).Name="harbour-pending";
+            return;
+        }
+        var score=_world.Fixtures.First(f=>f.Id==cup.First).Result.Value;
+        var link=RoomLink(row,title+BiographyText("First leg","Первый матч")+$"   {score.HomeGoals}–{score.AwayGoals}",
+            ()=>OpenArchiveRecord(report));
+        link.Name="harbour-first";
+        link.SetMeta("source",report.Value.ToString("N"));
+        if (cup.Decision is { } decision)
+        {
+            var final=RoomLink(row,cup.Shared ? BiographyText("Shared title","Кубок разделён")
+                : cup.Winner==true ? BiographyText("Cup won","Кубок выигран") : BiographyText("Runners-up","Второе место"),
+                ()=>OpenArchiveRecord(decision));
+            final.Name="harbour-table";
+            final.SetMeta("source",decision.Value.ToString("N"));
+        }
+        else
+        {
+            var target=margin switch
+            {
+                >0 => BiographyText($"A draw is enough   ·   Lose by {margin} to share",
+                    $"Ничьей достаточно   ·   При −{margin} титул общий"),
+                0 => BiographyText("Win outright or draw to share","Победа за кубок, ничья делит титул"),
+                _ => BiographyText($"Win by {1-margin} or more for the cup   ·   By {-margin} to share",
+                    $"Кубок при разнице от +{1-margin}   ·   При +{-margin} титул общий")
+            };
+            var note=OverviewLabel(row,target,17,Ink);
+            note.Name="harbour-target";
+            // A wrapped label in a flow container otherwise advertises just
+            // one glyph as its minimum width and can displace the ground.
+            note.AutowrapMode=TextServer.AutowrapMode.Off;
+            note.SizeFlagsVertical=SizeFlags.ShrinkCenter;
+            note.SetMeta("difference",margin);
+        }
+        if (_simulator.CupPrintOffer() is {} proof && proof.Return.Id==game.Id)
+        {
+            var order=RoomLink(row,BiographyText($"Print report · {proof.Copies} copies · {Money(proof.Cost)}",
+                $"Отчёт · Печатать {proof.Copies} экз. · {Money(proof.Cost)}"),
+                ()=>RunCultureAction(()=>_simulator.PrintCupReport(proof,_russian).Title));
+            order.Name="harbour-print";
+            order.TooltipText=proof.Copy(_russian)+"\n"+BiographyText(
+                "The next issue can run in seven days. Only those on the train receive copies.",
+                "Следующий выпуск через семь дней. Экземпляры получат только участники выезда.");
+        }
+        else if (_world.FanzineIssues.Find(i=>i.OrganizationId==group.Id && i.Handout==game.Id) is {} issue)
+            RoomLink(row,BiographyText("Printed issue","Печатный выпуск"),()=>OpenPrintedFanzine(issue.Id)).Name="harbour-edition";
+    }
+
     private void RefreshMatchdayGround()
     {
         if (_matchdayGround is null) return;
@@ -83,6 +147,7 @@ public partial class MainScene
         dates.ThemeTypeVariation = TerraceDesign.DeskLink;
         dates.AddThemeFontSizeOverride("font_size", 17);
 
+        ShowHarbourRound(organization,fixture);
         var outlook = _simulator.OutlookFor(organization.Id,fixture.Id);
         if (outlook?.Division is { } wave)
         {
@@ -396,8 +461,11 @@ public partial class MainScene
         };
         if (_simulator.SeasonRoundOf(fixture.Id) is { } placement)
         {
-            string round = BiographyText($"Round {placement.Round}", $"Тур {placement.Round}");
-            occasion = (occasion.Length == 0 ? "" : occasion + "   /   ") + placement.Season.CompetitionName + "   ·   " + round;
+            var label=placement.Season.CompetitionId==InterruptedSeason.Cup
+                ? BiographyText("Harbour Cup","Кубок гавани")+"   ·   "+(placement.Round==1
+                    ? BiographyText("First leg","Первый матч") : BiographyText("Return leg","Ответный матч"))
+                : placement.Season.CompetitionName+"   ·   "+BiographyText($"Round {placement.Round}", $"Тур {placement.Round}");
+            occasion = (occasion.Length == 0 ? "" : occasion + "   /   ") + label;
         }
         if (occasion.Length > 0) venueLine.Text += "  /  " + occasion.ToUpper(UiCulture);
         var title = FixtureLabel(fixture);

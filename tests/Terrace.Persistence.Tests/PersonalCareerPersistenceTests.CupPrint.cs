@@ -1,3 +1,4 @@
+using Terrace.Application;
 using Terrace.Core;
 using Terrace.Simulation;
 
@@ -5,6 +6,76 @@ namespace Terrace.Persistence.Tests;
 
 public sealed partial class PersonalCareerPersistenceTests
 {
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void HarbourRound_reads_the_stage_and_table_on_the_actual_match_dates(bool early)
+    {
+        var world=CivicPilot.Create(15,coast:CoastStart.Interrupted);
+        var sim=CampaignSimulator.ForLivePilot(world);
+        var group=HarbourLease.Assembly;
+        var first=InterruptedSeason.First;
+        var second=InterruptedSeason.Second;
+        if(early) sim.ShareYard(world.SelectedOrganizationId!.Value,world.Interruption!);
+        world.SelectOrganization(group);
+        sim.AdvanceTo(world.Interruption!.Release());
+        var opening=sim.HarbourRound(group,first)!;
+        Assert.Null(opening.Difference);
+        Assert.Equal(FixturePressure.CupOpening,sim.StandSequence(group,first).Pressure);
+        Assert.Equal(FixturePressure.CupReturn,sim.StandSequence(group,second).Pressure);
+        Assert.Null(sim.HarbourRound(group,second)!.Report);
+        sim.ConfirmMatchdayPlan(group,second,MatchdayPlanCatalog.AwayRail);
+        var start=world.Fixtures.Single(f=>f.Id==first);
+        if(!early) SavePriorities(world,"opening");
+        sim.AdvanceTo(start.Date);
+        var played=world.Fixtures.Single(f=>f.Id==first);
+        var tie=sim.HarbourRound(group,second)!;
+        var margin=played.Result!.Value.HomeGoals-played.Result.Value.AwayGoals;
+        Assert.Equal(margin,tie.Difference);
+        Assert.Equal(sim.StandSequence(group,first).ResultRecord,tie.Report);
+        Assert.Null(tie.Decision);
+        Assert.Null(tie.Winner);
+        var pressure=margin<0 ? FixturePressure.CupChase : margin>0 ? FixturePressure.CupDefence : FixturePressure.CupLevel;
+        Assert.Equal(pressure,sim.StandSequence(group,second).Pressure);
+        Assert.Equal(pressure,sim.OutlookFor(group,second)!.Stakes);
+        // Controlled projections only, before the second match. Nothing edited enters a save.
+        int index=world.Fixtures.IndexOf(played);
+        float Forecast(int h,int a,FixturePressure expected)
+        {
+            world.Fixtures[index]=played with {Result=(h,a)};
+            var stand=sim.StandSequence(group,second);
+            Assert.Equal(expected,stand.Pressure);
+            return stand.PublicStudy;
+        }
+        var behind=Forecast(1,3,FixturePressure.CupChase);
+        var level=Forecast(1,1,FixturePressure.CupLevel);
+        var ahead=Forecast(3,1,FixturePressure.CupDefence);
+        Assert.True(behind>level && level>ahead);
+        world.Fixtures[index]=played;
+        if(!early)
+        {
+            Assert.Equal(-2,margin);
+            SavePriorities(world,"chase");
+            sim.TakeSaturday(sim.SaturdayOffer()!);
+            Assert.Equal(tie,sim.HarbourRound(group,second));
+        }
+        var end=world.Fixtures.Single(f=>f.Id==second);
+        sim.AdvanceTo(end.Date);
+        var saved=CivicSave(world);
+        var post=CampaignSimulator.ForLivePilot(saved);
+        var season=saved.Seasons.Single(s=>s.Id==tie.Season);
+        var board=LeagueTable.Leaders(LeagueTable.Project(season,saved.Fixtures));
+        var after=post.HarbourRound(group,second)!;
+        Assert.Equal(season.CompletionHistoryId,after.Decision);
+        Assert.NotNull(after.Decision);
+        Assert.Equal(board.Contains(HarbourLease.Northport),after.Winner);
+        Assert.Equal(board.Count>1,after.Shared);
+        Assert.Equal(pressure,post.StandSequence(group,second).Pressure);
+        Assert.Equal(opening,post.HarbourRound(group,first));
+        if(!early) SavePriorities(saved,"final");
+        Console.WriteLine($"ROUND {end.Date} {margin} {behind} {level} {ahead} won={after.Winner} shared={after.Shared}");
+    }
+
     [Theory]
     [InlineData(false,false)]
     [InlineData(true,false)]

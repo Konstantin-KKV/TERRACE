@@ -2,6 +2,21 @@ using Terrace.Core;
 
 namespace Terrace.Simulation;
 
+// Only the Harbour Cup has this two-game table. There is no away-goal
+// tiebreaker. Two wins of equal size or two draws give a shared title.
+public sealed record HarbourTie(SeasonId Season,FixtureId First,FixtureId Second,
+    EventId? Report,int? Difference,EventId? Decision,bool? Winner,bool Shared)
+{
+    public FixturePressure Stakes(FixtureId game) => game==First ? FixturePressure.CupOpening
+        : Difference switch
+        {
+            null => FixturePressure.CupReturn,
+            <0 => FixturePressure.CupChase,
+            >0 => FixturePressure.CupDefence,
+            _ => FixturePressure.CupLevel
+        };
+}
+
 public sealed record DivisionResponse(EventId Decision,bool Promoted,int Game,EventId? Project)
 {
     public int Support => (Promoted ? 1 : -1)*(5-Game) +
@@ -27,6 +42,8 @@ public sealed record SportingOutlook(int RecentMatches, int RecentPoints, int Ex
             FixturePressure.Boycott => -4,
             FixturePressure.League => 0,
             FixturePressure.Return => 1,
+            FixturePressure.CupChase or FixturePressure.CupLevel => 4,
+            FixturePressure.CupDefence or FixturePressure.CupReturn => 3,
             FixturePressure.Promotion or FixturePressure.Title or FixturePressure.Survival => 4,
             FixturePressure.TopSix or FixturePressure.Anniversary or FixturePressure.Joint => 3,
             _ => 2
@@ -37,6 +54,29 @@ public sealed record SportingOutlook(int RecentMatches, int RecentPoints, int Ex
 
 public sealed partial class CampaignSimulator
 {
+    public HarbourTie? HarbourRound(OrganizationId id,FixtureId game)
+    {
+        if(game!=InterruptedSeason.First && game!=InterruptedSeason.Second &&
+            game!=HarbourReturn.Home && game!=HarbourReturn.Away) return null;
+        var club=GetOrganization(id).ClubId;
+        var season=_world.Seasons.FirstOrDefault(s=>s.CompetitionId==InterruptedSeason.Cup &&
+            s.Participants.Contains(club) && s.FixtureIds.Contains(game));
+        if(season is not {FixtureIds.Count:2,Participants.Count:2}) return null;
+        var first=GetFixture(season.FixtureIds[0]);
+        var second=GetFixture(season.FixtureIds[1]);
+        if(first.Date>=second.Date || first.HomeClubId!=second.AwayClubId || first.AwayClubId!=second.HomeClubId)
+            return null;
+        // No later score, including in an archived opening-leg preview.
+        var tie=new HarbourTie(season.Id,first.Id,second.Id,null,null,null,null,false);
+        if(game==first.Id || first.Result is not {} score || ResultSource(first) is not {} report)
+            return tie;
+        var margin=(score.HomeGoals-score.AwayGoals)*(first.HomeClubId==club?1:-1);
+        tie=tie with { Report=report.Id,Difference=margin };
+        if(!season.IsComplete || second.Result==null) return tie;
+        var leaders=LeagueTable.Leaders(LeagueTable.Project(season,[first,second]));
+        return tie with {Decision=season.CompletionHistoryId,Winner=leaders.Contains(club),Shared=leaders.Count>1};
+    }
+
     public SportingOutlook? OutlookFor(OrganizationId id, FixtureId match) =>
         ReadOutlook(GetOrganization(id), GetFixture(match));
 
@@ -51,7 +91,7 @@ public sealed partial class CampaignSimulator
         bool card=atHome && cut==0 && _world.HomeReduction(game.Id,asOf,true)>0;
         var division=includeDivision ? FirstWeeks(group,game) : null;
         bool trackForm=gate || cut>0 || card || _world.RegisterFor(club)?.Schedule!=null;
-        if (!trackForm && division==null) return null;
+        if (!trackForm && division==null && HarbourRound(group.Id,game.Id)==null) return null;
         var pressure=stakes ?? PressureFor(group,game,ChoreographyFor(group.Id,game.Id));
         if (LeagueCalendar.IsTurnaFinal(game) && pressure!=FixturePressure.Boycott)
             pressure=FixturePressure.Promotion;

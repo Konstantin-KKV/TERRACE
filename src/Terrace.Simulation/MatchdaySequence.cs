@@ -3,7 +3,8 @@ using Terrace.Core;
 namespace Terrace.Simulation;
 
 public enum StandMoment { Arrival, Entrance, Display, Play, Interval, Tension, OurGoals, TheirGoals, Whistle, Response }
-public enum FixturePressure { League, SharedCity, Return, Title, Promotion, Survival, International, Anniversary, Joint, Boycott, TopSix }
+public enum FixturePressure { League, SharedCity, Return, Title, Promotion, Survival, International, Anniversary, Joint, Boycott, TopSix,
+    CupOpening, CupReturn, CupChase, CupDefence, CupLevel }
 [Flags]
 public enum StandLayers { None = 0, Glow = 1, Smoke = 2, Paper = 4, Streamers = 8, Scarves = 16, Flags = 32, Lamps = 64, Haze = 128 }
 public readonly record struct StandBeat(StandMoment Moment, StandLayers Layers, int Mood, float Strength, float Seconds);
@@ -82,6 +83,7 @@ public sealed partial class CampaignSimulator
         if (_world.StadiumIdentificationOn(game)?.Boycotts.Any(b => b.Approved && b.OrganizationId == group.Id && b.FixtureId == game.Id) == true)
             return FixturePressure.Boycott;
         if (game.Kind != FootballFixtureKind.Club) return FixturePressure.International;
+        if (HarbourRound(group.Id,game.Id) is {} tie) return tie.Stakes(game.Id);
         // Never reconstruct a table from the standings at the time the archive is read.
         var season = _world.Seasons.FirstOrDefault(s => s.FixtureIds.Contains(game.Id));
         if (season != null)
@@ -203,6 +205,9 @@ public sealed partial class CampaignSimulator
             FixturePressure.Boycott => -.18f * (gate?.ProtestFraction ?? 1f),
             FixturePressure.League => 0, FixturePressure.Return => .05f,
             FixturePressure.TopSix => .17f,
+            FixturePressure.CupOpening => .10f, FixturePressure.CupReturn => .15f,
+            FixturePressure.CupChase => .21f, FixturePressure.CupDefence => .16f,
+            FixturePressure.CupLevel => .19f,
             FixturePressure.Promotion or FixturePressure.Title or FixturePressure.Survival => .21f,
             FixturePressure.Anniversary or FixturePressure.Joint => .15f, _ => .10f
         };
