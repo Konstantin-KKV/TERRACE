@@ -1245,3 +1245,5 @@ V448 · 176 makes the record of a small group matter to its own voters and the c
 V449 · 151 separates editorial consent from the group mandate, public positions, club history and sport. Carry forward audience reactions under 156.
 
 V450 · 165 connects cover to an earned work pattern, the individual clock, actual travel and weekly settlement.
+
+V451 · P8-155 and 159. The new optional opening ties a voluntary absence to the original journey and recovery to actual work, deadline and current office.

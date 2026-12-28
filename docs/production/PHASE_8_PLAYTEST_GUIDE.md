@@ -1576,3 +1576,7 @@ At the Belfast byline discussion compare the original names against the proposed
 ### V450 · Keep Friday free
 
 Start with the overlapping cup and banner. Cover the workshop on July 8, volunteer the next day and check both community desk schedules on July 10. Compare Friday capacity and the July 24 passenger list. After five weeks compare the four full payments.
+
+### After the interruption
+
+Start Stand stories → After the interruption. Open the Railway Terrace Group dossier. Choose separate letters and then hold a local story evening with Mikhail, or complete the joint cup. File by July 17 under the sitting chair. Check the original booking on July 24. Compare against keeping the pause and cancelling the train.
