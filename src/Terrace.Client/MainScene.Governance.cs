@@ -13,6 +13,7 @@ using Terrace.Simulation;
 public partial class MainScene
 {
     private Label _candidateName;
+    private VBoxContainer _sponsorBook;
     private TextureRect _admissionPortrait;
     private Control _admissionSlip;
     private Label _recruitIntro = null!;
@@ -71,6 +72,8 @@ public partial class MainScene
         _candidateList.FocusEntered += () => RevealAdmission(section);
         StyleRegisterIndex(_candidateList);
         register.AddChild(_candidateList);
+        _sponsorBook = new VBoxContainer { Name = "assembly-sponsor-book", Visible = false };
+        register.AddChild(_sponsorBook);
         var slip = DocumentSurface(admissions, "membership_card", Sheet, 1.4f, 16);
         _admissionSlip = slip.GetParent<Control>();
         var file = Columns(slip, 14);
@@ -122,6 +125,8 @@ public partial class MainScene
         if (listed.Count == 0)
         {
             _selectedSupporterId = null;
+            _sponsorBook.Visible = false;
+            ClearChildren(_sponsorBook);
             _candidateProfile.Text = string.Empty;
             ClearChildren(_recruitButtons);
             return;
@@ -197,7 +202,14 @@ public partial class MainScene
                 () => _simulator.Execute(new NominateCandidateCommand(organization.Id, characterId)),
                 BiographyText($"{view.Name} is now a candidate. The bid must qualify before it can be admitted.",
                     $"{view.Name} теперь кандидат. Для приёма в группу заявка должна отвечать её правилам."))).Name = "assembly-nominate-candidate";
-        foreach (var option in view.Recommenders)
+        ClearChildren(_sponsorBook);
+        _sponsorBook.Visible = false;
+        if (view.Recommenders.Count > 4)
+        {
+            if (_simulator.OpenCandidacy(organization.Id, characterId)?.Recommendation == null)
+                BuildSponsorBook(characterId, view.Recommenders);
+        }
+        else foreach (var option in view.Recommenders)
         {
             var memberId = option.MemberId;
             var busy=option.UnavailableReason==CampaignSimulator.BusySponsor;
@@ -205,7 +217,7 @@ public partial class MainScene
                 BiographyText($"Ask {option.Name} to vouch ({option.KnownTie})", $"Запросить поручительство · {option.Name}");
             var sponsor=AddButton(_recruitButtons,title,()=>AskToVouch(characterId,memberId));
             sponsor.Name="assembly-sponsor-"+memberId.Value;
-            SetAvailability(sponsor,busy ? CouncilCopy(option.UnavailableReason) : option.UnavailableReason);
+            SetAvailability(sponsor, CouncilCopy(option.UnavailableReason));
         }
         if (view.Routes.Count > 0)
         {
@@ -231,6 +243,71 @@ public partial class MainScene
                 () => _simulator.Execute(new DeclineCandidateCommand(organization.Id, characterId)),
                 BiographyText($"{organization.Name} declined {view.Name}'s bid. It is kept on record.", $"Группа «{organization.Name}» отклонила заявку {view.Name}. Решение записано.")));
         }
+    }
+
+    // The left column already holds the short list of bids. Keep the people
+    // who can sign this bid there too, leaving the decision beside the facts.
+    private void BuildSponsorBook(CharacterId applicant, IReadOnlyList<RecommenderOptionView> options)
+    {
+        _sponsorBook.Visible = true;
+        var search = new LineEdit
+        {
+            Name = "assembly-sponsor-search", PlaceholderText = BiographyText("Find a sponsor", "Поиск поручителя"),
+            ClearButtonEnabled = true, SizeFlagsHorizontal = SizeFlags.ExpandFill
+        };
+        search.AccessibilityName = search.PlaceholderText;
+        _sponsorBook.AddChild(search);
+        var people = NewList(101);
+        people.Name = "assembly-sponsor-list";
+        people.AccessibilityName = BiographyText("Members who can be asked", "Поручители");
+        StyleRegisterIndex(people);
+        RegisterEndKeys(people);
+        _sponsorBook.AddChild(people);
+        var hint = OverviewLabel(_sponsorBook, "", 18, Ink);
+        hint.Name = "assembly-sponsor-tie";
+        RecommenderOptionView chosen = null;
+        var ask = AddButton(_sponsorBook, BiographyText("Ask to vouch", "Запросить поручительство"), () =>
+        {
+            if (chosen is { UnavailableReason: null } person && _selectedSupporterId == applicant)
+                AskToVouch(applicant, person.MemberId);
+        });
+        ask.Name = "assembly-vouch";
+        void Choose(long row)
+        {
+            chosen = row < 0 ? null : options[people.GetItemMetadata((int)row).AsInt32()];
+            ask.Disabled = chosen?.UnavailableReason != null || chosen == null;
+            ask.TooltipText = chosen == null ? "" : chosen.Name + " · " + CouncilCopy(chosen.UnavailableReason ?? chosen.KnownTie);
+            ask.AccessibilityName = ask.Text + " " + chosen?.Name;
+            hint.Text = chosen == null ? BiographyText("No matching names", "Совпадений нет")
+                : CouncilCopy(chosen.UnavailableReason ?? chosen.KnownTie);
+        }
+        void Filter(string query)
+        {
+            var match = query.Trim();
+            people.Clear();
+            int first = -1;
+            for (int i = 0; i < options.Count; i++)
+            {
+                var person = options[i];
+                if (!person.Name.Contains(match, StringComparison.OrdinalIgnoreCase)) continue;
+                var row = people.AddItem(person.Name + (person.UnavailableReason == null ? "" :
+                    BiographyText(" · unavailable", " · недоступно")));
+                people.SetItemMetadata(row, i);
+                people.SetItemTooltip(row, person.Name + " · " + CouncilCopy(person.UnavailableReason ?? person.KnownTie));
+                if (person.UnavailableReason == null && first == -1) first = row;
+            }
+            if (first < 0 && people.ItemCount > 0) first = 0;
+            if (first >= 0)
+            {
+                people.Select(first);
+                people.EnsureCurrentIsVisible();
+            }
+            Choose(first);
+        }
+        search.TextChanged += Filter;
+        search.TextSubmitted += _ => people.GrabFocus();
+        people.ItemSelected += Choose;
+        Filter("");
     }
 
     private void AskToVouch(CharacterId characterId, CharacterId memberId)

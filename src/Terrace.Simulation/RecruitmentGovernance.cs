@@ -476,8 +476,9 @@ public sealed partial class CampaignSimulator
             .Select(plan => plan.FixtureId).ToHashSet();
         if (attended.Count == 0) return null;
         var used = new HashSet<FixtureId>();
+        // Only a later admission can consume a fixture after this nomination.
         foreach (var admitted in _world.MembershipCandidacies.Where(item => item.OrganizationId == organization.Id
-                     && item.AdmittedBy == AdmissionRoute.TrialMatchday))
+                     && item.AdmittedBy == AdmissionRoute.TrialMatchday && item.ResolvedOn > candidacy.NominatedOn))
         {
             var history = _world.History.FirstOrDefault(item => item.Id == admitted.ResolutionHistoryId);
             if (history is not null && history.RelatedEntityIds.Count > 3)

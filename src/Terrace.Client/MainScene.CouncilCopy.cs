@@ -32,6 +32,13 @@ public partial class MainScene
         {
             CampaignSimulator.BusySponsor => "У поручителя много смен на этой неделе. Обратитесь после ближайшей смены.",
             "Not nominated. Nominating opens a bid; it does not admit." => "Заявка не подана. Выдвижение открывает рассмотрение.",
+            "no known tie; may not vouch" => "Знакомство не подтверждено. Возможен отказ.",
+            "known to think well of them; likely to vouch" => "Хорошо отзывается о кандидате. Вероятно, поручится.",
+            "knows them, but not closely; may not vouch" => "Знакомы поверхностно. Возможен отказ.",
+            _ when text.Contains(" was asked on ", StringComparison.Ordinal)
+                => text.Replace(" was asked on ", " · ").Replace(" and was not prepared to vouch.", " · отказ в поручительстве."),
+            _ when text.Contains(" has already recommended ", StringComparison.Ordinal)
+                => text.Replace(" has already recommended ", " уже поручился за "),
             "How they came to us: a regular in the stand." => "Постоянно ходит на трибуну.",
             "How they came to us: through a student supporters' society." => "Из студенческого объединения болельщиков.",
             "How they came to us: a friend of a member." => "Знакомство через участника группы.",

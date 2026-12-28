@@ -29,6 +29,29 @@ public sealed partial class PersonalCareerPersistenceTests
     }
 
     [Fact]
+    public void TrialHost_the_named_sponsor_can_help_after_a_different_member_declines()
+    {
+        var world = CampaignFactory.CreateNewCampaign(99);
+        var owner = world.SelectedOrganizationId!.Value;
+        var sim = CampaignSimulator.ForLivePilot(world);
+        var aida = world.Organizations[owner].Members.Keys.Single(k => k != Mikhail);
+        foreach (var p in sim.RecruitmentProspects(owner).Where(p => p.Id != Nikita).Take(4))
+            sim.RecruitMember(owner,p.Id);
+        sim.NominateCandidate(owner,Nikita);
+        var options = sim.ViewCandidacy(owner,Nikita).Recommenders;
+        Assert.True(options.Count > 4);
+        MotionSlot(world, "sponsors");
+        Assert.False(sim.SeekRecommendation(owner,Nikita,Mikhail));
+        Assert.Throws<InvalidOperationException>(() => sim.SeekRecommendation(owner,Nikita,Mikhail));
+        Assert.True(sim.SeekRecommendation(owner,Nikita,aida));
+        sim.AdmitCandidate(owner,Nikita);
+        var bid = ReopenMotion(world).MembershipCandidacies.Single(b => b.OrganizationId == owner);
+        Assert.Equal(AdmissionRoute.Recommendation,bid.AdmittedBy);
+        Assert.Equal(Mikhail,Assert.Single(bid.Refusals).MemberId);
+        Assert.Equal(aida,bid.Recommendation!.RecommenderId);
+    }
+
+    [Fact]
     public void TrialHost_one_real_home_visit_accepts_only_one_bid_and_never_uses_an_unbooked_fixture()
     {
         var world = CampaignFactory.CreateNewCampaign(99);
