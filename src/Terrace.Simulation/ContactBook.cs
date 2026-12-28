@@ -16,7 +16,7 @@ public sealed record ContactBook(CharacterId Owner,CharacterId Peer,int? Friends
     public int Disagreements=>Sources.Count(f=>f.Differed);
 }
 
-public enum ContactSource { Ordinary, Editor, WorkshopThanks, PrivateCall, Meeting, SharedSignature, Endorsement }
+public enum ContactSource { Ordinary, Editor, WorkshopThanks, PrivateCall, Meeting, SharedSignature, Endorsement, Lesson, FirstShift, ReturnShift }
 
 public sealed record ContactFact(EventId Source,DateOnly On,bool Met=false,bool Worked=false,
     bool CreditedPeer=false,bool CreditedOwner=false,bool Differed=false,ContactSource Reason=ContactSource.Ordinary);
@@ -28,7 +28,8 @@ public sealed partial class CampaignSimulator
         if(_world.Career is not {IsPersonalMode:true} career || holder!=career.CharacterId ||
            peer==holder || !_world.Characters.ContainsKey(peer)) return null;
         var visible=PersonalHistory(holder);
-        var interactions=career.Commitments.Where(c=>c.Counterpart==peer).ToDictionary(c=>c.RecordId);
+        var interactions=career.Commitments.Where(c=>c.Counterpart==peer || c.Partner?.Pupil==peer ||
+            c.OpeningPair?.Peer==peer).ToDictionary(c=>c.RecordId);
         var exchanges=(career.SectionFriends??[]).Where(x=>x.Contact==peer).ToDictionary(x=>x.Receipt);
         var editions=(career.Folios??[]).Where(f=>f.Reader==peer).ToDictionary(f=>f.Entry(career).Id);
         var notes=new List<ContactFact>();
@@ -39,13 +40,22 @@ public sealed partial class CampaignSimulator
                     CreditedOwner:folio.Editor==holder,Reason:ContactSource.Editor));
             else if(interactions.TryGetValue(e.Id,out var role))
             {
+                // The public shift is the dated work. Its private receipt names the other
+                // worker only for the holder, and never creates a second meeting or credit.
+                if (role.Kind==CareerCommitmentKind.HelpGroup && (role.Partner!=null || role.OpeningPair!=null))
+                {
+                    notes.Add(new(e.Id,e.Date,Met:true,Worked:true,Reason:role.Partner!=null
+                        ? ContactSource.ReturnShift : ContactSource.FirstShift));
+                    continue;
+                }
                 bool worked=role.Kind is CareerCommitmentKind.Mentor or CareerCommitmentKind.MatchDebrief or CareerCommitmentKind.ShareHistory;
                 notes.Add(new(e.Id,e.Date,Met:worked || role.Kind==CareerCommitmentKind.MeetSupporter,
                     Worked:worked,CreditedPeer:role.Kind==CareerCommitmentKind.VouchForTrainee,
-                    CreditedOwner:role.Kind==CareerCommitmentKind.Mentor,Reason:role.Kind switch
+                    Reason:role.Kind switch
                     {
                         CareerCommitmentKind.VouchForTrainee=>ContactSource.Endorsement,
                         CareerCommitmentKind.MeetSupporter=>ContactSource.Meeting,
+                        CareerCommitmentKind.Mentor=>ContactSource.Lesson,
                         _=>ContactSource.Ordinary
                     }));
             }

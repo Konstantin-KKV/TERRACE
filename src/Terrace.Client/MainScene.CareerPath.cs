@@ -36,7 +36,7 @@ public partial class MainScene
         if(item.Exchange is { } city) return city.Friend;
         if(item.Witness is { } witness) return witness.Reader;
         if(item.Contact is { } exchange) return exchange.Contact;
-        if(item.Commitment?.Counterpart is { } participant) return participant;
+        if((item.Commitment?.Counterpart ?? item.Commitment?.Partner?.Pupil ?? item.Commitment?.OpeningPair?.Peer) is { } participant) return participant;
         if(item.Event?.Type == IntervalMeeting.Settlement && item.Trip?.Interval is { End.Result:IntervalResult.Met } talk)
             return talk.Peer;
         if(item.Event?.Type is PromisedAccount.Evidence or ContactRepair.Evidence or LeavingContact.Evidence)
@@ -151,6 +151,8 @@ public partial class MainScene
                     ? FolioTitle(issuePair)
                     : career.InterestSessions?.Find(s=>s.Meeting==role.RecordId) is { } gathering
                     ? ConversationSubject(gathering.Field)+" · "+CharacterName(gathering.Contact)
+                    : role.Partner is { } workshop ? BiographyText("Return shift","Смена после перерыва")+" · "+CharacterName(workshop.Pupil)
+                    : role.OpeningPair is { } first ? BiographyText("First shift","Первая смена")+" · "+CharacterName(first.Peer)
                     : role.Counterpart is { } participant
                     ? (record.Type == GuestConversation.Evidence ? BiographyText("After the trip", "После выезда")
                         : role.Kind==CareerCommitmentKind.Mentor && role.Subject!=null
@@ -443,6 +445,12 @@ public partial class MainScene
                 "Прежняя группа получила подтверждение вашей смены в мастерской."),
             ContactSource.PrivateCall=>BiographyText("You stayed in touch privately after leaving the group.",
                 "После выхода из группы вы созвонились лично."),
+            ContactSource.FirstShift=>BiographyText("You shared your first workshop shift after meeting earlier.",
+                "После знакомства вы вместе отработали первую смену в мастерской."),
+            ContactSource.ReturnShift=>BiographyText("Your former pupil shared the work when you returned.",
+                "В первую смену после перерыва вам помог человек, которого вы учили."),
+            ContactSource.Lesson=>BiographyText("You taught this session. It counts as work together.",
+                "Вы провели занятие. Оно учтено как совместная работа."),
             ContactSource.Endorsement=>BiographyText("You vouched for this person.","Вы поручились за этого человека."),
             ContactSource.SharedSignature=>BiographyText("Both signatures acknowledge the other person’s work.",
                 "Обе подписи подтверждают вклад друг друга."),
@@ -768,7 +776,8 @@ public partial class MainScene
         {
             if (role.OrganizationId is { } id && _world.Organizations.TryGetValue(id, out var organization))
                 BoldLabel(note, organization.Name, 22, Burgundy);
-            if (role.Counterpart is { } person && _world.Characters.TryGetValue(person, out var other))
+            var colleague = role.Counterpart ?? role.Partner?.Pupil ?? role.OpeningPair?.Peer;
+            if (colleague is { } person && _world.Characters.TryGetValue(person, out var other))
             {
                 var witness = Columns(note);
                 AddCareerPortrait(witness, other, 98);
@@ -790,7 +799,33 @@ public partial class MainScene
                         OverviewLabel(contact, CareerRecordText(role, career.CharacterId, entry.Event.Description), 18, Ink);
                 }
                 if (_world.Relationships.LastOrDefault(item => item.From == career.CharacterId && item.To == person && item.IsKnown) is { } tie)
-                    PrintLine(contact, BiographyText("Trust today", "Доверие сегодня"), tie.Trust.ToString(UiCulture));
+                    PrintLine(contact, BiographyText("My trust today", "Моё доверие сегодня"), tie.Trust.ToString(UiCulture));
+            }
+            if (role.Partner!=null || role.OpeningPair!=null)
+            {
+                bool returned = role.Partner!=null;
+                var shiftSource = role.Partner?.Lesson ?? role.OpeningPair.Conversation;
+                var cost = role.Partner?.Cost ?? role.OpeningPair.Cost;
+                OverviewLabel(note,BiographyText($"Shared workload   ·   health −{cost} instead of −{2*cost}",
+                    $"Смена вдвоём   ·   здоровье −{cost} вместо −{2*cost}"),18,Ink).Name="shift-colleague";
+                RoomLink(note,returned ? BiographyText("Original lesson","К занятию до смены")
+                    : BiographyText("First conversation","К знакомству"),()=>OpenLifeSource(shiftSource,StoryKind.Groups))
+                    .Name="shift-source";
+                if (returned && _simulator.CanReviewShift(role))
+                {
+                    var pupil = role.Partner.Pupil;
+                    var shiftGroup = role.OrganizationId.Value;
+                    var until = MatchDate(DateOnly.FromDayNumber(Math.Min(DateOnly.MaxValue.DayNumber,role.On.DayNumber+28)));
+                    OverviewLabel(note,BiographyText($"A follow-up with {CharacterName(pupil)} is possible through {until}.",
+                        $"До {until} можно ещё раз позаниматься с {CharacterName(pupil)}."),17,Ink);
+                    RoomLink(note,BiographyText("Review the shift together · 2h","Разобрать смену вместе · 2 ч"),
+                        ()=>RunCareerAction(()=>
+                        {
+                            if (!_simulator.CanReviewShift(role)) return BiographyText("Recheck availability.","Проверьте доступность занятия.");
+                            var summary = _simulator.DoCareerChoice(CareerCommitmentKind.Mentor,shiftGroup,pupil);
+                            return CareerRecordText(career.Commitments[^1],career.CharacterId,summary);
+                        })).Name="shift-review";
+                }
             }
             if (role.Lead is { } message)
             {
@@ -817,7 +852,7 @@ public partial class MainScene
             }
             Link("membership", "Group and people", "Группа и люди", () =>
             {
-                if (role.Counterpart is { } target && role.OrganizationId == _careerGroup)
+                if (colleague is { } target && role.OrganizationId == _careerGroup)
                     _showStoryPerson?.Invoke(target);
             });
         }

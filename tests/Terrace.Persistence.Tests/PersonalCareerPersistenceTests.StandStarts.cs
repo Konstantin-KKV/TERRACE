@@ -71,6 +71,14 @@ public sealed partial class PersonalCareerPersistenceTests
         Assert.True(copy.CollectivePaused(group));
         Assert.Empty(Assert.Single(copy.History,h=>h.Type==OpeningPartner.Evidence).RestrictedTo!);
         Assert.Equal(next.Partner,copy.Career!.Commitments.Single(a=>a.RecordId==work.RecordId).OpeningPair);
+        var play = CampaignSimulator.ForLivePilot(copy);
+        var proof = play.ReadContactBook(start.Person,next.Peer)!;
+        Assert.Single(proof.Sources,row=>row.Source==work.RecordId && row.Reason==ContactSource.FirstShift && row.Worked);
+        Assert.Equal(1,proof.Cooperation);
+        Assert.Equal(0,other.ReadContactBook(start.Person,next.Peer)!.Cooperation);
+        Assert.Null(play.ReadContactBook(next.Peer,start.Person));
+        Assert.False(play.CanReviewShift(work));
+        if(slot==311) MotionSlot(copy,"firstshift");
         Assert.DoesNotContain(copy.PassportStamps,s=>s.CharacterId==start.Person);
         if(slot==301)
         {

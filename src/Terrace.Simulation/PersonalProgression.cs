@@ -385,7 +385,37 @@ public sealed partial class CampaignSimulator
             || _world.CommunityEvents.Any(meeting => meeting.OrganizationId == group.Id
                 && meeting.Outcome is { Result: CommunityEventResult.Completed } held && held.Date > previous.On
                 && held.Participants.Contains(learner) && held.Participants.Contains(career.CharacterId));
-        return shared ? null : "Meet at another match or community event before the next session.";
+        return shared || ReturnPractice(career,group.Id,learner,previous)!=null ? null :
+            "Meet at another match or community event before the next session.";
+    }
+
+    // A verified return shift is one new opportunity for this particular learner.
+    // The next lesson replaces 'previous', so the same shift cannot qualify twice.
+    private CareerCommitment? ReturnPractice(PersonalCareer career,OrganizationId group,CharacterId learner,CareerCommitment previous)
+    {
+        if(previous.Subject==null) return null;
+        var day=_world.CurrentDate;
+        var work=career.Commitments.LastOrDefault(a=>a.OrganizationId==group && a.Kind==CareerCommitmentKind.HelpGroup &&
+            a.Partner is { } pair && pair.Pupil==learner && pair.Lesson==previous.RecordId);
+        if(work==null || day.DayNumber-work.On.DayNumber is <1 or >28 ||
+            GetCharacter(learner).SteppedBackOn!=null || LocalityOf(GetCharacter(learner))!=LocalityOf(GetOrganization(group)) ||
+            _world.PassportStamps.Any(s=>s.CharacterId==learner && s.Date==day) ||
+            _world.CommunityEvents.Any(e=>e.EventDate==day && e.Outcome?.Participants.Contains(learner)==true) ||
+            ResidentBusy(learner,day) || _world.SectionDuty(learner,day) ||
+            _world.CourtDuty(learner,day) || ItineraryAt(career,day)!=null || ContactAfterBreach(learner) is {Stance:not ContactStance.Reconnected} ||
+            TieOf(learner,career.CharacterId) is not {Known:true,Trust:>0} || TieOf(career.CharacterId,learner) is {Trust:<0} ||
+            career.Commitments.Any(a=>a.On==day && a.Counterpart==learner)) return null;
+        return work;
+    }
+
+    public bool CanReviewShift(CareerCommitment work)
+    {
+        if (_world.Career is not {IsPersonalMode:true} career || work.Partner is not { } pair ||
+            work.OrganizationId is not { } group || !career.Commitments.Contains(work)) return false;
+        var previous=career.Commitments.LastOrDefault(c=>c.Kind==CareerCommitmentKind.Mentor &&
+            c.Counterpart==pair.Pupil && c.OrganizationId==group);
+        return previous!=null && ReturnPractice(career,group,pair.Pupil,previous)==work &&
+            CareerChoiceBlockedReason(career,CareerCommitmentKind.Mentor,GetOrganization(group),pair.Pupil,null)==null;
     }
 
     private string MentorCareerSupporter(Organization organization, CharacterId supporter, CharacterId newcomer)
