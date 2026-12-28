@@ -1337,3 +1337,7 @@ The registers have 169 implemented (104 scoped passes and 65 to recheck), 558 pa
 ## Through 89d5b756
 
 612 implemented (592 scoped passes and 20 to recheck), 177 partial and one blocked. Idle reserves in both pyramid handovers reviewed. Next verify restricted donation routing across ordinary, commercial and private activity.
+
+## Through 0e0bb013
+
+613 implemented (593 scoped passes and 20 to recheck), 176 partial and one blocked. Next connect season review to attributable changes in people, visits, projects and ordinary payments.

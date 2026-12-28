@@ -473,3 +473,4 @@ This history records exact implementation revisions in subsequent evidence commi
 | 926bef0e | [Decade continuation](../qa/PHASE_8_STORY_DECADE.md) | 66 focused tests, 18 reload pairs and twelve native routes |
 | 56ab4ed0 | [Two seasons](../qa/PHASE_8_TWO_SEASONS.md) | 427 simulation, 53 focused persistence, 14 native RU/EN |
 | 89d5b756 | [Handover reserves](../qa/PHASE_8_HANDOVER_RESERVES.md) | 427 simulation, 78 focused persistence, 4 native, 12 decade branches |
+| 0e0bb013 | [Food collections](../qa/PHASE_8_FOOD_APPEALS.md) | 427 simulation, 134 focused persistence and two native RU/EN |

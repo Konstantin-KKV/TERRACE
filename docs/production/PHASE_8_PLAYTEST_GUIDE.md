@@ -1296,3 +1296,7 @@ In a Stand Stories campaign, open headquarters and start the question above the 
 ### Budget planning after three seasons
 
 As Tidegate or the Drummers, check the budget before the first of a month. While ordinary reserves cover the work and the buffer, members stop paying. Operating costs still fall due. Compare the next bill with the balance after a trip and use the two reserve levels to judge when collections will restart.
+
+### Restricted food collection
+
+Open the audit page in Records. Collect for food only. In the workshop programme, try a story evening and a tournament. Neither can use this fund. Switch to the food drive and select Food drives only. Verify its balance in Records. A second collection may have to wait for the next eligible date or use of the existing balance.
