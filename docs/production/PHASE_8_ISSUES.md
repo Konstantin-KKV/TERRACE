@@ -466,3 +466,4 @@ One fictional pilot has a fully signed cultural and civic print comparison. Othe
 - V477 · A voluntary change of wording and a private compromise must be indistinguishable to a newspaper reader.
 - V478 · A private position is compatible with ordinary duties. The shortcut gives no training credit without spending the actual time.
 - V479 · Home scope is domestic football at home. No automatic sale refund. Verify the minority and people returning after the motion separately.
+- V480 · Actual home attendance is verified separately from visual walk-up estimates. Existing group orders and personal choices remain independent.

@@ -1692,3 +1692,7 @@ Personal career → Duties → Council ballot. Leave the question open. Voluntee
 ### Time away from home games
 
 World → Club rules after the takeover. Pick the actual source and compare the two voting thresholds. If your character has a seat, try adding or withdrawing their support before the decision. Compare an already booked order and a new order. Return after a paid story evening and 28 days. Check the original minute again after several seasons.
+
+### Rebuilding the home party
+
+After a split decision to resume, inspect the number still away in club rules. Book a story evening and advance to its date. Compare prior trust against the possibility of meeting the same person twice. Check the original decision and the party at the next match.

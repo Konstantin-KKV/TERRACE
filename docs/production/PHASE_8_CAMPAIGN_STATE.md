@@ -1733,3 +1733,7 @@ V422 · 663 implemented (646 scoped passes, 17 to recheck), 126 partial and one 
 ## Through 2d55980a
 
 733 implemented (730 scoped passes and 3 to recheck), 56 partial and one blocked. Next track those who still prefer to stay away after consent is restored.
+
+## Through 9452834b
+
+736 implemented (733 scoped passes and 3 to recheck), 53 partial and one blocked. Next inspect venue-specific changes and recognition dates.

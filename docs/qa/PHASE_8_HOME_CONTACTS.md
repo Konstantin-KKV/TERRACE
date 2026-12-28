@@ -1,0 +1,9 @@
+# V480 · A majority does not fill every seat
+
+Three signed the home pause after the 4 July 2026 transfer. They shared a paid evening on 3 August. Two supported coming back on the 4th. The third is not placed on the rota by the first two. A supporter deciding to wait is neither a failed admission nor someone left behind through lack of space. The individual career keeps its own decisions. Earlier bookings retain their crew rights.
+
+All five cases reached the actual home match on 4 September. A free place and a credential were available. With no follow-up, two people came. With no prior link, a single local evening on 6 August for 35 left group attendance at two. A second night on 8 August with the same person for another 35 restored the third attendee. At trust 20 a single night worked. At −40 neither prospective host was acceptable and the shortcut did not spend the money. Merely booking never counted. A later real group visit establishes a new witness. An expired invitation, an ex-member or a new name alone cannot qualify someone. The group count and the absent member's lack of a seat refusal were checked. The records of both decisions and the paid party remain after five years.
+
+The one-game controls now assert the actual gate of one independent entry, no group record and no false signature count. Also see [repeated protests, turnover and release](PHASE_8_STAND_RETURN.md), [individual choices](PHASE_8_BOYCOTT_REPLY.md) and [introductory work after an interruption](PHASE_8_STAND_STARTS.md). No new save schema.
+
+Build clean, 433 simulation and 198 selected tests including 16 focused home cases. Studio1254 ran phase8_home_contacts.gd eight times in RU and EN. The actual controls paid for one or two nights, waited through the dates, compared actual names, counts, transactions and old minutes, checked missing contacts and read an existing second meeting. The preceding ced3b5cb Git recovery, checksums and all 3095 tests passed (433 + 2662).
