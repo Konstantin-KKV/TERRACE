@@ -1296,6 +1296,7 @@ public partial class MainScene
         "ClubOwnershipChanged" => BiographyText("Change of ownership","Смена владельца клуба"),
         "FederationReviewSubmitted" => BiographyText("Licence application","Заявка на лицензию"),
         "FederationClearanceGranted" => BiographyText("Club licence restored","Лицензия клуба восстановлена"),
+        NorhavenRegister.Evidence => BiographyText("Northport register","Реестр Нортпорта"),
         NationsCup.Evidence => NationsName(),
         InvitationShield.Evidence => ShieldTitle(),
         "InternationalProgramAgreed" => BiographyText("International invitation","Международное приглашение"),
@@ -1708,6 +1709,8 @@ public partial class MainScene
         }
         if (IndependentRole.IsRecord(entry.Type)) return IndependentRoleText(entry);
         if (PrintedLetter(entry) is { } letter) return OfficialCopy(letter);
+        if (entry.Type==NorhavenRegister.Evidence && _world.NorthernFile is {} north)
+            return NorthportRecord(north,entry);
         if (entry.Type==NationsCup.Evidence && _world.Nations is {} draw && draw.Record==entry.Id)
             return string.Join("\n",draw.Season().FixtureIds.Select(id=>
             {

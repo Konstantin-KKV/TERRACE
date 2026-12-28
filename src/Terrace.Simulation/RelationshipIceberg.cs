@@ -236,7 +236,7 @@ public sealed partial class CampaignSimulator
         PilotPyramid.DecisionHistoryType,
         OpenMeetingHistoryType, "BranchFounded", "OrganizationSplit", "ChantPerformance", "ChantTraditionEstablished", "ChantTraditionRevived",
         HarbourLease.Opened, HarbourLease.Assessed, HarbourLease.Paid, HarbourLease.Extended, HarbourLease.Closed, PortRegistration.Registered,
-        "CommunityEventResolved", "CommunityTraditionEstablished", "InternationalProgramAgreed", "InternationalProgramResolved", InvitationShield.Evidence, NationsCup.Evidence,
+        "CommunityEventResolved", "CommunityTraditionEstablished", "InternationalProgramAgreed", "InternationalProgramResolved", InvitationShield.Evidence, NationsCup.Evidence, NorhavenRegister.Evidence,
         InterruptedSeason.Halt, InterruptedSeason.Backing, InterruptedSeason.Return, CupSlot.Switch, HarbourReturn.Evidence, MillhavenLetter.Evidence, MillhavenDesk.Evidence,
         CoastAgreement.Source, NationalInstitutionalProfile.Source, AccessInquiry.Opened, AccessInquiry.Adopted, AccessInquiry.Applied,
         "ClubTransferAnnounced", "ClubOwnershipChanged", "FederationClearanceGranted", "BoycottResolved",

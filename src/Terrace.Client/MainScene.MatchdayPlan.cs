@@ -64,6 +64,11 @@ public partial class MainScene
 
     private void ShowNationsMatch(Organization group,Fixture game)
     {
+        if(_world.NorthernFile is {} office && game.AwayClubId==office.Team)
+        {
+            var date=game.Result==null ? _world.CurrentDate : game.Date;
+            OverviewLabel(_matchdayGround,NorthernStatus(office,date),19,Ink).Name="nations-authority";
+        }
         if (_world.Nations is {} cup && cup.Includes(game.Id))
         {
             var row=new HFlowContainer();

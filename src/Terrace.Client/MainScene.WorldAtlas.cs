@@ -350,6 +350,14 @@ public partial class MainScene
                 Index(place.Id, area.Cities[place.Id.Value]);
             }
         }
+        if(_world.NorthernFile is {} office)
+        {
+            foreach(var ru in new[]{true,false})
+            {
+                Index(office.City,NorhavenRegister.Area(false,ru));
+                if(_world.CurrentDate>=office.Council) Index(office.City,NorhavenRegister.Area(true,ru));
+            }
+        }
         foreach (var venue in _world.Venues.Values) Index(venue.CityId, venue.Name);
         foreach (var group in _world.Organizations.Values)
         {
@@ -544,6 +552,8 @@ public partial class MainScene
                 $"Маршрут в игре · {trip.Kilometres} км · {TravelDuration(trip.Minutes)} · бронь за {trip.BookingDays} дн."),17,MutedInk)
                 .Name = "atlas-route-distance";
         }
+        if(_world.NorthernFile is {} office && city.Ids.Contains(office.City))
+            ShowNorthportRegister(office);
         var register = new HBoxContainer { Name = "atlas-club-prints" };
         _atlasFacts.AddChild(register);
         foreach (var team in clubs.Take(5)) ClubPrint(register, team, 46);

@@ -189,6 +189,7 @@ public partial class MainScene : Control
                 CircuitStarts.Create(seed, _launchFormat == CampaignFormat.SerrandiaPyramid, group),
             CampaignFormat.Veyland => VeylandCampaign.Create(seed),
             CampaignFormat.NorthernCircuit => NorthernCircuitCampaign.Create(seed),
+            CampaignFormat.NorhavenRegister => NorthernCircuitCampaign.Charter(seed),
             CampaignFormat.RegionalCircuit => RegionalCircuitCampaign.Create(seed),
             CampaignFormat.SerrandiaPyramid => RegionalCircuitCampaign.Create(seed, includeSerrandiaPyramid: true),
             CampaignFormat.TwoDivisions => CampaignFactory.CreateTwoDivisionCampaign(seed),

@@ -16,7 +16,10 @@ public sealed record NationalFollowing(FixtureId Fixture,EventId Agreement,ClubI
         ..Team is { } team ? new[]{team.Value} : []];
     public string Caption(WorldState world)
     {
-        var title=world.Nations?.Opening==Fixture ? NationsCup.Title : "National friendly";
+        var filed=world.Nations is {} cup && cup.Opening==Fixture &&
+            (world.NorthernFile==null || Note.Value==Guid.Empty ||
+                world.History.FindIndex(e=>e.Id==cup.Record)<world.History.FindIndex(e=>e.Id==Note));
+        var title=filed ? NationsCup.Title : "National friendly";
         return title+(Team is { } team ? $" · I support {world.Clubs[team].Name}." : " · I will watch as a neutral.");
     }
 }

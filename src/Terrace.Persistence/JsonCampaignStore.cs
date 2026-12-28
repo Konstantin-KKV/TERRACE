@@ -330,7 +330,8 @@ public sealed partial class JsonCampaignStore
     internal const int TrialSiteVersion = 299;
     internal const int ReadingSeasonVersion = 300;
     internal const int GuestEditionVersion = 301;
-    public const int CurrentFormatVersion = GuestEditionVersion;
+    internal const int NorhavenRegisterVersion = 302;
+    public const int CurrentFormatVersion = NorhavenRegisterVersion;
 
     private static bool UsesTypefaces(WorldState world) => world.StandDesigns.Any(d =>
         d.Revisions.Any(r => r.Layers.Any(l => l.Typeface != StandTypeface.Campaign)));
@@ -347,6 +348,7 @@ public sealed partial class JsonCampaignStore
     // old saves use the lowest compatible schema until new evidence is recorded.
     private static int RequiredFormat(WorldState world)
     {
+        if (world.NorthernFile!=null) return NorhavenRegisterVersion;
         if (world.Career?.GuestCard!=null || world.Career?.GuestTickets!=null) return GuestEditionVersion;
         if (world.ArchiveVisits.Exists(v=>v.Answer?.Concession!=null)) return ReadingSeasonVersion;
         if (world.ClubTransitions.Any(t=>t.TrialSite!=null)) return TrialSiteVersion;
@@ -671,6 +673,7 @@ public sealed partial class JsonCampaignStore
             SectionsPausedOn = world.SectionsPausedOn,
             Interruption = world.Interruption,
             Homecoming = world.Homecoming,
+            NorthernFile = world.NorthernFile,
             Nations = world.Nations,
             MillhavenLetters = world.MillhavenLetters.Count==0 ? null : world.MillhavenLetters,
             ArchiveRequest = world.ArchiveRequest,
@@ -1009,6 +1012,7 @@ public sealed partial class JsonCampaignStore
         RecordPhase("matchday");
         // The tournament determines whether a third-country follower can
         // travel to the second game. Validate the complete draw below.
+        world.NorthernFile=snapshot.NorthernFile;
         world.Nations=snapshot.Nations;
         LoadPersonalCareer(snapshot, world);
         RecordPhase("personal");
@@ -1208,6 +1212,7 @@ public sealed partial class JsonCampaignStore
         ValidateClubOrigin(world,snapshot.FormatVersion);
         ValidateContinuity(world,snapshot.FormatVersion);
         ValidatePortLoyalty(world,snapshot.FormatVersion);
+        ValidateNorthernFile(world,snapshot.FormatVersion);
         ValidateNationsCup(world,snapshot.FormatVersion);
         ValidateNationalFollowing(world,snapshot.FormatVersion);
         ValidateFollowing(world,snapshot.FormatVersion);
@@ -2207,6 +2212,8 @@ public sealed partial class JsonCampaignStore
         public List<MillhavenLetter>? MillhavenLetters { get; init; }
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         public HarbourReturn? Homecoming { get; init; }
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public NorhavenRegister? NorthernFile { get; init; }
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         public NationsCup? Nations { get; init; }
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]

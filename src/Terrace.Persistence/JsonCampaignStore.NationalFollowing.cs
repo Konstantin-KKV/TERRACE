@@ -21,7 +21,8 @@ public sealed partial class JsonCampaignStore
             world.Fixtures.Find(f=>f.Id==choice.Fixture) is not {Kind:FootballFixtureKind.NationalFriendly} game ||
             game.Date<=choice.Day || choice.Team is { } team && (team!=game.HomeClubId && team!=game.AwayClubId &&
                 !(world.Nations?.Opening==game.Id && team==NationsCup.Veyland) || !world.Clubs.ContainsKey(team)) ||
-            world.Nations is {} cup && (choice.Day<cup.Filed || Position(cup.Record)>=Position(choice.Note)) ||
+            world.Nations is {} cup && (world.NorthernFile==null || choice.Team==NationsCup.Veyland) &&
+                (choice.Day<cup.Filed || Position(cup.Record)>=Position(choice.Note)) ||
             trail is not [var record] || record.Id!=choice.Note || choice.Note.Value==Guid.Empty ||
             Position(booking.AgreementHistoryId)>=Position(record.Id) || Position(career.StartedId)>=Position(record.Id) ||
             record.Date!=choice.Day || record.RestrictedTo is not {Count:0} || record.Provenance!=DataProvenance.Simulated ||

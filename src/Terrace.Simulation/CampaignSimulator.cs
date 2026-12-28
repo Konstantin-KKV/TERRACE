@@ -294,6 +294,7 @@ public sealed partial class CampaignSimulator
             AdvanceClubInstitutions(date);
             AdvanceRegionalEconomy(date);
             DeliverPantry(date);
+            _world.NorthernFile?.Publish(_world,date);
             AdvancePersonalCareer(date);
             if (goodsQueue is { Count: > 0 }) DeliverGoods(goodsQueue, date);
             var resolvedToday = new List<(Fixture Fixture, HistoricalEvent History)>();

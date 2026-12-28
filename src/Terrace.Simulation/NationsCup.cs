@@ -11,7 +11,8 @@ public sealed partial class CampaignSimulator
     // restricted Two Coasts worlds keep their own dated exchange calendar.
     public NationsOffer? NationsOfferFor(OrganizationId id,FixtureId opening)
     {
-        if(_world.Career?.National!=null || _world.Nations!=null || !IsPlayerControlled(id) ||
+        if(_world.NorthernFile is {} office && !office.MayEnter(_world,_world.CurrentDate)) return null;
+        if((_world.Career?.National!=null && _world.NorthernFile==null) || _world.Nations!=null || !IsPlayerControlled(id) ||
             !InternationalExchangeCatalogue.IsExpanded(_world) || _world.Interruption!=null ||
             _world.CoastAgreements.Count!=0 || _world.NorthportLease!=null ||
             _world.Clubs.ContainsKey(NationsCup.Veyland) ||

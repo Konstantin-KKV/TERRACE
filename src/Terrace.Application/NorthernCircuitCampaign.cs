@@ -5,6 +5,15 @@ namespace Terrace.Application;
 
 public static class NorthernCircuitCampaign
 {
+    public static WorldState Charter(int seed)
+    {
+        var world=Create(seed);
+        world.NorthernFile=NorhavenRegister.Opening;
+        world.NorthernFile.Publish(world,world.CurrentDate);
+        world.SelectOrganization(new OrganizationId(Guid.Parse("20000000-0000-0000-0000-000000000001")));
+        return world;
+    }
+
     public static WorldState Create(int seed = CampaignFactory.PilotRandomSeed)
     {
         var world = VeylandCampaign.Create(seed);

@@ -4,7 +4,7 @@ using System.Globalization;
 using Godot;
 using Terrace.Persistence;
 
-internal enum CampaignFormat { Classic, TwoDivisions, Veyland, NorthernCircuit, RegionalCircuit, SerrandiaPyramid, Danube, Rhine, Linked, CivicPilot, Berezina, Neretva, Ibai, Firth, Lough, Drini, Lana, Mesaoria, Turna, Vatra, Filigrana, Carmel, Varzea, Zellij, Stories }
+internal enum CampaignFormat { Classic, TwoDivisions, Veyland, NorthernCircuit, RegionalCircuit, SerrandiaPyramid, Danube, Rhine, Linked, CivicPilot, Berezina, Neretva, Ibai, Firth, Lough, Drini, Lana, Mesaoria, Turna, Vatra, Filigrana, Carmel, Varzea, Zellij, Stories, NorhavenRegister }
 
 /// <summary>
 /// Native start menu (F-001, I-003a). Offers a save-slot selector, Continue (only when the selected slot's save
@@ -57,6 +57,9 @@ public partial class StartScene : Control
             ["format-classic"] = ("Classic pilot", "Пилотная лига"),
             ["format-two-divisions"] = ("Two divisions", "Два дивизиона"),
             ["format-veyland"] = ("Veyland League", "Лига Вейланда"),
+            ["format-register"] = ("Norhaven · the national side","Норхейвен · заявка сборной"),
+            ["format-register-detail"] = ("Start in Moscow. Norhaven may play friendlies while awaiting cup clearance. Take a group to Northport before its first season ends to shorten the wait.",
+                "Старт в Москве. До допуска к кубку сборная Норхейвена играет товарищеские матчи. Привезите группу в Нортпорт до конца первого сезона, чтобы ускорить допуск."),
             ["format-northern"] = ("Northern Circuit", "Северный круг"),
             ["format-regional"] = ("Regional circuit", "Региональные лиги"),
             ["format-civic"] = ("Pilot · civic life", "Пилот · жизнь страны"),
@@ -471,6 +474,7 @@ public partial class StartScene : Control
         _format.AddItem(string.Empty, (int)CampaignFormat.Varzea);
         _format.AddItem(string.Empty, (int)CampaignFormat.Zellij);
         _format.AddItem(string.Empty,(int)CampaignFormat.Stories);
+        _format.AddItem(string.Empty,(int)CampaignFormat.NorhavenRegister);
         _format.Select(0);
         _format.ItemSelected += _ => { ShowFormatDescription(); LinkFocus(); };
         formatRow.AddChild(_format);
@@ -675,6 +679,7 @@ public partial class StartScene : Control
         _format.SetItemText((int)CampaignFormat.Carmel, T("format-carmel"));
         _format.SetItemText((int)CampaignFormat.Varzea, T("format-varzea"));
         _format.SetItemText((int)CampaignFormat.Zellij, T("format-zellij"));
+        _format.SetItemText((int)CampaignFormat.NorhavenRegister,T("format-register"));
         _format.SetItemText((int)CampaignFormat.Stories,_russian?"Истории трибун":"Stand stories");
         _coastStart.SetItemText(0,_russian ? "Норхейвен · обычные обмены" : "Norhaven · ordinary exchanges");
         _coastStart.SetItemText(1,_russian ? "Два берега · свободный обмен" : "Two Coasts · open exchange");
@@ -718,6 +723,7 @@ public partial class StartScene : Control
             CampaignFormat.TwoDivisions => "format-divisions-detail",
             CampaignFormat.Veyland => "format-veyland-detail",
             CampaignFormat.NorthernCircuit => "format-northern-detail",
+            CampaignFormat.NorhavenRegister => "format-register-detail",
             CampaignFormat.RegionalCircuit => "format-regional-detail",
             CampaignFormat.SerrandiaPyramid => "format-pyramid-detail",
             CampaignFormat.Danube => "format-danube-detail",
@@ -750,7 +756,7 @@ public partial class StartScene : Control
         {
             CampaignFormat.SerrandiaPyramid => "stadium_mountain_ground",
             CampaignFormat.RegionalCircuit => "world_station_hall",
-            CampaignFormat.Veyland or CampaignFormat.NorthernCircuit => "world_station_platform",
+            CampaignFormat.Veyland or CampaignFormat.NorthernCircuit or CampaignFormat.NorhavenRegister => "world_station_platform",
             _ => "world_ground_gate"
         });
         _formatPlate.Texture ??= GD.Load<Texture2D>("res://art/supporter-register.jpg");
