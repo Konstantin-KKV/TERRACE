@@ -1517,3 +1517,7 @@ V422 · 663 implemented (646 scoped passes, 17 to recheck), 126 partial and one 
 ## Through 64922ab8
 
 665 implemented (648 scoped passes and 17 to recheck), 124 partial and one blocked. Next connect multi-club city schedules and personal relationships.
+
+## Through 9c46e2ec
+
+666 implemented (649 scoped passes and 17 to recheck), 123 partial and one blocked. Next test an exchange following real simultaneous home dates in the same city.

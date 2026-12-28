@@ -1476,3 +1476,7 @@ Take the register in Council after Mikhail's first tournament. Choose the traini
 ### Local charter
 
 In the world editor enter 2021-07-07 and a founding purpose in both languages. In Council open the charter and the original source. Book a reading for the fifth anniversary, advance one week and reopen. A group with no supplied founding record has no such anniversary.
+
+### Two clubs on a Saturday
+
+Search for Belfast, Glasgow or Beograd in the atlas. Choose Clubs, change teams, switch layers and return. Open a home date outside your own club's calendar and check its ID. A visit to the atlas must never book a ticket.
