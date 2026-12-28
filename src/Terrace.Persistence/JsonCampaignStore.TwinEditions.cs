@@ -37,12 +37,14 @@ public sealed partial class JsonCampaignStore
         var papers=world.History.Where(h=>h.Type is TwinEdition.Opened or TwinEdition.Done or GateCollection.Record).ToArray();
         if(snapshot.TwinEditions is not {Count:>0} series)
         {
-            if(papers.Length>0 || snapshot.FormatVersion is TwinEditionVersion or EditionNetworkVersion or AwayBylineVersion or GateCollectionVersion or CoastReplyVersion)
+            if(papers.Length>0 || snapshot.FormatVersion is TwinEditionVersion or EditionNetworkVersion or AwayBylineVersion or GateCollectionVersion or CoastReplyVersion or ColumnLetterVersion)
                 throw new InvalidDataException("A paired reading is missing.");
             return;
         }
         if(snapshot.FormatVersion<TwinEditionVersion) throw new InvalidDataException("Unexpected paired readings.");
         var index=IndexFor(world);
+        if(snapshot.FormatVersion==ColumnLetterVersion && !series.Any(i=>i?.Column!=null))
+            throw new InvalidDataException("A city reading has no byline.");
         if(snapshot.FormatVersion==CoastReplyVersion && !series.Any(i=>i?.Reply!=null))
             throw new InvalidDataException("A coastal reply is missing.");
         if(snapshot.FormatVersion==EditionNetworkVersion && !series.Any(i=>i?.Origins!=null))
@@ -125,8 +127,15 @@ public sealed partial class JsonCampaignStore
                     throw new InvalidDataException("This local appeal needs two eligible signatories.");
                 localPair=true;
             }
+            if(issue.Column is { } column && (snapshot.FormatVersion<ColumnLetterVersion ||
+                pairType!=null || issue.Reply!=null || issue.Origins!=null ||
+                ColumnLetter.Source(world,issue.Home.Group,issue.Guest.Group,issue.Booked)!=column ||
+                !column.Author(world,issue.Home.Group,issue.Home.Editor) ||
+                !column.Author(world,issue.Guest.Group,issue.Guest.Editor) ||
+                issue.Credit==PressCredit.Shared && !column.Returning(world,issue.Home,issue.Guest)))
+                throw new InvalidDataException("Check the signed city account, returning authors and earlier reading.");
             if(world.CountryOf(world.Organizations[issue.Home.Group].ClubId) is not { } a ||
-                world.CountryOf(world.Organizations[issue.Guest.Group].ClubId) is not { } b || (a.Id==b.Id)!=(pairType!=null) ||
+                world.CountryOf(world.Organizations[issue.Guest.Group].ClubId) is not { } b || (a.Id==b.Id)!=(pairType!=null || issue.Column!=null) ||
                 issue.Previous!=previous.LastOrDefault()?.Receipt || link.Pending || issue.Reply==null && link.Reopen>issue.Booked ||
                 issue.On.DayNumber-issue.Booked.DayNumber<link.Lead ||
                 issue.On.DayNumber-issue.Booked.DayNumber>30)

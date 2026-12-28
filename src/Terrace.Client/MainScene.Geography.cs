@@ -36,7 +36,7 @@ public partial class MainScene
         _exchangeSection = section;
         var spread = Columns(section, 9);
         WorldPhotograph(spread, "exchange-platform", "world_station_hall", .85f, 285,
-            _world.CircuitOrigin?.Key==LeagueCalendar.Filigrana
+            _world.CircuitOrigin!=null
                 ? BiographyText("Letters between stands","Письма между трибунами")
                 : BiographyText("International desk", "Международный отдел"), ExchangeUi("heading"));
         var desk = ColumnBody(spread, 1.15f);

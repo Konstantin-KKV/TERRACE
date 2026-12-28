@@ -48,6 +48,39 @@ public sealed record CoastReply(EventId Missed,EventId Terms)
     }
 }
 
+/// <summary>Local rival editors can open an exchange after an actual joint report
+/// or successful mediation. The first reading carries separate credits. A returning
+/// pair earns a joint title only through a delivered edition and mutual consent.</summary>
+public sealed record ColumnLetter(EventId Record,FixtureId Fixture,EventId? Delivery)
+{
+    public static DateOnly Deadline(DateOnly since,bool returning) =>
+        DateOnly.FromDayNumber(Math.Min(DateOnly.MaxValue.DayNumber,since.DayNumber+(returning ? 365 : 90)));
+
+    public static ColumnLetter? Source(WorldState w,OrganizationId a,OrganizationId b,DateOnly day)
+    {
+        if (w.StandDebates.Count==0 || GateCollection.Contact(w,a,b)!=null) return null;
+        var debate=w.StandDebates.FindLast(d=>d.Column is {Exchange:null} &&
+            (d.Owner==a && d.Other==b || d.Owner==b && d.Other==a) && d.Latest().On<day);
+        if (debate?.Latest() is not {Reply:StandReply.JointReport or StandReply.Reconciled} text) return null;
+        var delivery=w.TwinEditions.FindLast(i=>i.Connects(a,b) && i.Column?.Record==text.Record &&
+            i.Result==ReadingResult.Exchanged && i.On<day);
+        if (day>Deadline(delivery?.On ?? text.On,delivery!=null)) return null;
+        return new(text.Record,debate.Column!.Fixture,delivery?.Receipt);
+    }
+
+    public bool Author(WorldState w,OrganizationId group,CharacterId writer)
+    {
+        var file=w.StandDebates.Find(d=>d.Latest().Record==Record);
+        return file!=null && (group==file.Owner || group==file.Other) && file.Latest().People.Contains(writer) &&
+            StandDebate.Reporter(w,writer,w.Organizations[group].ClubId);
+    }
+
+    public bool Returning(WorldState w,EditionDesk home,EditionDesk guest) =>
+        Delivery is { } record && w.TwinEditions.Exists(i=>i.Receipt==record &&
+            (i.Home.Editor==home.Editor && i.Guest.Editor==guest.Editor ||
+             i.Home.Editor==guest.Editor && i.Guest.Editor==home.Editor));
+}
+
 public sealed record LetterOrigins(EventId Home,EventId Guest);
 
 public sealed record TwinEdition(EditionDesk Home, EditionDesk Guest, DateOnly Booked, DateOnly On,
@@ -59,6 +92,8 @@ public sealed record TwinEdition(EditionDesk Home, EditionDesk Guest, DateOnly B
     public LetterOrigins? Origins {get;init;}
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public CoastReply? Reply {get;init;}
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public ColumnLetter? Column {get;init;}
     [System.Text.Json.Serialization.JsonIgnore]
     public bool Announced => Origins!=null && Result==ReadingResult.Exchanged && Credit==PressCredit.Shared;
     public static bool Recent(DateOnly source,DateOnly invitation) =>
@@ -81,6 +116,11 @@ public sealed record TwinEdition(EditionDesk Home, EditionDesk Guest, DateOnly B
             home.Id.Value,guest.Id.Value];
         if(Previous is { } past) refs.Add(past.Value);
         if(Reply is {} noteSource) refs.AddRange([noteSource.Missed.Value,noteSource.Terms.Value]);
+        if(Column is { } local)
+        {
+            refs.AddRange([local.Record.Value,local.Fixture.Value]);
+            if (local.Delivery is { } letter) refs.Add(letter.Value);
+        }
         if(Origins is { } source) refs.AddRange([source.Home.Value,source.Guest.Value]);
         if(outcome) refs.AddRange([Agreement.Value,home.Outcome!.HistoryId.Value,guest.Outcome!.HistoryId.Value]);
         else refs.AddRange([home.SchedulingHistoryId.Value,guest.SchedulingHistoryId.Value,

@@ -1004,6 +1004,11 @@ public partial class MainScene
     {
         string remark=TripOpinion(edition.Home)+TripOpinion(edition.Guest)+
             EditorialResponse(edition.Home)+EditorialResponse(edition.Guest);
+        if(edition.Column is { } source)
+        {
+            var game=_world.Fixtures.Single(f=>f.Id==source.Fixture);
+            remark+="\n"+MatchDate(game.Date)+" · "+SerrandiaScoreLine(game);
+        }
         if(edition.Reply!=null)
             remark+=BiographyText("\nThe editors scheduled earlier readings after the missed trip.",
                 "\nПосле сорванного выезда редакторы назначили чтения раньше обычного.");
@@ -1159,7 +1164,10 @@ public partial class MainScene
         var today=_world.CurrentDate;
         var link=PressLink.From(entries,today);
         var local=GateCollection.Contact(_world,owner.Id,other);
-        string label=local==null ? T("Exchange stories by post","Обмен историями по почте")
+        var source=ColumnLetter.Source(_world,owner.Id,other,today);
+        bool inTown=source!=null || last?.Column!=null;
+        string label=inTown ? T("Readings across town","Обмен письмами в городе")+" · "+LabelOf(other) :
+            local==null ? T("Exchange stories by post","Обмен историями по почте")
             : T("A collection in two cities","Сбор в двух городах")+" · "+LabelOf(other);
         if(last!=null) label+="   /   "+MatchDate(last.On)+" · "+ReadersResult(last,!link.Pending);
         SeasonLink(_exchangeLead,(_readingOpen ? "−  " : "+  ")+label,"readings-open",()=>
@@ -1190,6 +1198,7 @@ public partial class MainScene
             PressRhythm.InTouch=>T("In touch","На связи"),
             PressRhythm.Irregular=>T("Fewer letters","Переписка редеет"),
             PressRhythm.Dormant=>T("Correspondence paused","Перерыв в переписке"),
+            _ when inTown=>T("First reading together","Первые совместные чтения"),
             _ when local==StandContact.OldFriends=>T("Old friends","Давняя дружба"),
             _ when local==StandContact.Derby=>T("Derby neighbours","Соперники по дерби"),
             _=>T("First contact","Первое знакомство")
@@ -1198,6 +1207,22 @@ public partial class MainScene
         BoldLabel(left,$"{bond} · {link.Exchanges}   /   {state}",18,Burgundy).Name="readings-bond";
         OverviewLabel(left,T("Each group reads the other’s letter at home. No trip or common political position is required.",
             "Каждая группа читает письмо другой у себя дома. Ехать на матч или принимать общую позицию не нужно."),17,Ink);
+        if ((source ?? last?.Column) is { } account)
+        {
+            var game=_world.Fixtures.Single(f=>f.Id==account.Fixture);
+            var button=SeasonLink(left,MatchDate(game.Date)+" · "+SerrandiaScoreLine(game),
+                "readings-column",()=>OpenArchiveRecord(account.Record));
+            button.SetMeta("source",account.Record.Value.ToString("N"));
+            if (source!=null && !link.Pending)
+            {
+                var since=source.Delivery.HasValue ? entries.Last(i=>i.Receipt==source.Delivery).On :
+                    _world.StandDebates.Single(d=>d.Latest().Record==source.Record).Latest().On;
+                var end=ColumnLetter.Deadline(since,source.Delivery.HasValue);
+                BoldLabel(left,T("Write by ","Ответить до ")+MatchDate(end),17,Burgundy).Name="readings-until";
+                OverviewLabel(left,T("Only the signatories can read. A joint title needs a completed exchange, both returning editors and mutual trust.",
+                    "Читать могут только подписанты. Для общей шапки нужны состоявшийся обмен, те же редакторы и взаимное доверие."),17,Ink);
+            }
+        }
         if(local!=null)
         {
             var preface=local==StandContact.OldFriends
@@ -1263,6 +1288,8 @@ public partial class MainScene
         {
             string note=link.Pending ? T("Both evenings paid. Check the result after the reading.",
                 "Оба вечера оплачены. Итог появится после чтений.") :
+                inTown && source==null ? T("This invitation has lapsed. Another joint account or successful mediation can reopen it.",
+                    "Срок приглашения истёк. Для нового обмена нужен совместный отчёт или успешное посредничество.") :
                 link.Reopen>today ? T("Write again from ","Снова можно написать с ")+MatchDate(link.Reopen.Value) :
                 T("No agreement yet. Both groups need a free date, a reader, a second helper and funds.",
                   "Пока нет договорённости. Обеим группам нужны свободная дата, чтец, помощник и деньги.");

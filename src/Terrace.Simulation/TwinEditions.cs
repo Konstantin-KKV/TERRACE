@@ -7,6 +7,7 @@ public sealed record EditionPitch(EditionDesk Home, EditionDesk Guest, DateOnly 
     bool SharedAllowed, bool CanPay)
 {
     public CoastReply? Reply {get;init;}
+    public ColumnLetter? Column {get;init;}
 }
 
 public sealed partial class CampaignSimulator
@@ -21,7 +22,9 @@ public sealed partial class CampaignSimulator
         var candidates=_world.Organizations.Values.Where(o=>o.Id!=owner && !_world.IsDissolved(o.Id) &&
             (_world.RegisterFor(o.ClubId)!=null)==regional &&
             _world.CountryOf(o.ClubId) is { } there &&
-            (there.Id!=here.Id || GateCollection.Contact(_world,owner,o.Id)!=null)).Select(o=>o.Id).ToList();
+            (there.Id!=here.Id || GateCollection.Contact(_world,owner,o.Id)!=null ||
+             ColumnLetter.Source(_world,owner,o.Id,_world.CurrentDate)!=null ||
+             _world.StandDebates.Count>0 && _world.TwinEditions.Exists(i=>i.Column!=null && i.Connects(owner,o.Id)))).Select(o=>o.Id).ToList();
         if(_world.CoastAgreements.Count!=0 && here.Id==PilotWorldGeography.DomesticCountry &&
             !_world.Organizations.ContainsKey(HarbourLease.Assembly) && !_world.Clubs.ContainsKey(HarbourLease.Northport))
             candidates.Add(HarbourLease.Assembly);
@@ -30,7 +33,7 @@ public sealed partial class CampaignSimulator
     }
 
     private EditionDesk? ChooseDesk(Organization group,OrganizationId other,PressLink link,DateOnly on,
-        out string name)
+        out string name,ColumnLetter? column=null)
     {
         var (roster,_)=CommunityVenueRoster(group,CommunityEventKind.Culture,on,CommunityEventScale.Local,
             _world.CurrentDate,out _);
@@ -66,6 +69,7 @@ public sealed partial class CampaignSimulator
                 restricted.Add(id);
         }
         var editor=members.Where(id=>id!=_world.Career?.CharacterId && !restricted.Contains(id) &&
+                (column==null || column.Author(_world,group.Id,id)) &&
                 GetCharacter(id).Age(on)>=18 && !(GetCharacter(id).SteppedBackOn<=on))
             .OrderBy(id=>objections.Contains(id))
             .ThenByDescending(KnowsReader)
@@ -121,6 +125,13 @@ public sealed partial class CampaignSimulator
             other=new CampaignSimulator(catalogue);
         }
         var peer=other.GetOrganization(partner);
+        ColumnLetter? column=null;
+        if (_world.CountryOf(group.ClubId) is { } country && other._world.CountryOf(peer.ClubId)?.Id==country.Id &&
+            GateCollection.Contact(_world,owner,partner)==null)
+        {
+            column=ColumnLetter.Source(_world,owner,partner,day);
+            if (column==null) return null;
+        }
         var trust=_world.OrganizationRelationships.FirstOrDefault(r=>r.From==partner && r.To==owner)?.Trust ?? 0;
         if(trust < -20) return null;
         for(int d=link.Lead;d<=CommunityEventCatalog.MaximumPlanningDays && day.DayNumber<=DateOnly.MaxValue.DayNumber-d;d++)
@@ -128,19 +139,21 @@ public sealed partial class CampaignSimulator
             var date=day.AddDays(d);
             if(CommunityCalendarReason(group,CommunityEventKind.Culture,date,link.Lead)!=null ||
                 other.CommunityCalendarReason(peer,CommunityEventKind.Culture,date,link.Lead)!=null) continue;
-            var a=ChooseDesk(group,partner,link,date,out var author);
-            var b=other.ChooseDesk(peer,owner,link,date,out var correspondent);
+            var a=ChooseDesk(group,partner,link,date,out var author,column);
+            var b=other.ChooseDesk(peer,owner,link,date,out var correspondent,column);
             if(a==null || b==null) continue;
             if(reply!=null && date>=link.Reopen) return null;
             if(reply!=null && (a.Editor!=latest!.Home.Editor || b.Editor!=latest.Guest.Editor)) continue;
             var local=EditionPreview(group,date);
             var abroad=other.EditionPreview(peer,date);
             if(peer.Cash-abroad.Cost<other.ExchangeReserveThrough(peer,date)) return null;
-            bool shared=trust>=0 && a.Concern?.Neutrality==null && b.Concern?.Neutrality==null &&
+            bool friends=column==null || column.Returning(_world,a,b) &&
+                TieOf(a.Editor,b.Editor) is {Known:true,Trust:>0} && TieOf(b.Editor,a.Editor) is {Known:true,Trust:>0};
+            bool shared=friends && trust>=0 && a.Concern?.Neutrality==null && b.Concern?.Neutrality==null &&
                 a.SeparateOnly*2<a.Consulted && b.SeparateOnly*2<b.Consulted &&
                 GateCollection.Joint(GateCollection.Contact(_world,owner,partner),link);
             return new(a,b,day,date,author,correspondent,local.Cost,abroad.Cost,link,
-                latest?.Receipt,shared,group.Cash>=local.Cost){Reply=reply};
+                latest?.Receipt,shared,group.Cash>=local.Cost){Reply=reply,Column=column};
         }
         return null;
     }
@@ -166,7 +179,7 @@ public sealed partial class CampaignSimulator
         var local=Book(offer.Home.Group);
         var remote=Book(offer.Guest.Group);
         var edition=new TwinEdition(offer.Home with {Meeting=local.Id},offer.Guest with {Meeting=remote.Id},
-            offer.Booked,offer.On,credit,new EventId(_world.NextDeterministicGuid()),offer.Previous){Origins=sources,Reply=offer.Reply};
+            offer.Booked,offer.On,credit,new EventId(_world.NextDeterministicGuid()),offer.Previous){Origins=sources,Reply=offer.Reply,Column=offer.Column};
         _world.History.Add(edition.Paper(local,remote,false));
         _world.TwinEditions.Add(edition);
         return edition;

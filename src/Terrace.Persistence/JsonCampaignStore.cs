@@ -309,7 +309,8 @@ public sealed partial class JsonCampaignStore
     internal const int NationsVersion = 278;
     internal const int RivalColumnVersion = 279;
     internal const int CupRulingVersion = 280;
-    public const int CurrentFormatVersion = CupRulingVersion;
+    internal const int ColumnLetterVersion = 281;
+    public const int CurrentFormatVersion = ColumnLetterVersion;
 
     private static bool UsesTypefaces(WorldState world) => world.StandDesigns.Any(d =>
         d.Revisions.Any(r => r.Layers.Any(l => l.Typeface != StandTypeface.Campaign)));
@@ -326,6 +327,7 @@ public sealed partial class JsonCampaignStore
     // old saves use the lowest compatible schema until new evidence is recorded.
     private static int RequiredFormat(WorldState world)
     {
+        if (world.TwinEditions.Exists(i=>i.Column!=null)) return ColumnLetterVersion;
         if (world.StandDebates.Exists(d=>d.Ruling!=null)) return CupRulingVersion;
         if (world.StandDebates.Exists(d=>d.Column!=null)) return RivalColumnVersion;
         if (world.Nations!=null) return NationsVersion;

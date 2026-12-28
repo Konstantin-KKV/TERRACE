@@ -188,6 +188,24 @@ public partial class MainScene
                 RoomLink(buttons,BiographyText("Matchday","День матча"),()=>OpenMatchday(game)).Name="programme-fixture";
             RoomLink(buttons,BiographyText("Minutes","Протокол"),()=>OpenArchiveRecord(item.Record)).Name="programme-paper";
         }
+        if (debate?.Column is {Exchange:null} && _simulator.EditionPartners(owner).Contains(other) &&
+            (ColumnLetter.Source(_world,owner,other,_world.CurrentDate)!=null ||
+             _world.EditionsOf(owner,other).Any(i=>i.Column!=null)))
+        {
+            RoomLink(buttons,BiographyText("Readings across town","Обмен письмами в городе"),()=>
+            {
+                _letterDesk=other;
+                _readingOpen=true;
+                ShowWorkspace(Workspace.World);
+                OpenWorldPage(1);
+                Callable.From(()=>
+                {
+                    if (_readingOpen && _letterDesk==other &&
+                        _exchangeLead.FindChild("readings-open",true,false) is Button target && target.IsVisibleInTree())
+                        FocusIntakeTarget(target);
+                }).CallDeferred();
+            }).Name="programme-city-reading";
+        }
         if (debate?.Ruling!=null && !fresh) CupDossier(owner,debate);
         if (debate!=null && _world.StandBreaks.LastOrDefault(b=>b.Group==owner &&
             b.CupResult==debate.Latest().Record) is { } duty)
