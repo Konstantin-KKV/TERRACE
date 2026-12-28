@@ -1740,3 +1740,7 @@ The hostshift route opens the 2035 food drive in North's archive. Search for “
 ### V491 · Reading room
 
 Start the linked world from Niš (99, ordinary national reviews). On 1 October check Serbia and Germany, then price the open evening six days out. Compare the paid shortfall with the local draft on the same day. Inspect the till and archive after the 7th.
+
+### V492 · Opening fare
+
+At seed 99 compare the first away fare across Mesaoria, Rhine and Berezina. Check the difference between a missing mandate and a shortfall. After travel compare the new roster, receipt and actual stamp.

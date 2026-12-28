@@ -1327,3 +1327,5 @@ V489 · P8-131–132. [Native outcomes](../qa/PHASE_8_PLAYABLE_SEASONS.md) after
 V490 · P8-120. [Matched opportunity, membership retention and policy comparison](../qa/PHASE_8_INTAKE_TURNS.md) using the same ten seeds. Preserve the counterexamples.
 
 V491 · P8-681 connects country-specific reviews to the existing regional starts and the cost of open story evenings. Preserve the voluntary start and original receipt formats.
+
+V492 · P8-580 compares a common real spending decision in sixteen registers alongside the specialist native routes. Rerun after changing initial conditions.

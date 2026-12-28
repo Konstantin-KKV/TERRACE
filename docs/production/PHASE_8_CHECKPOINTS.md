@@ -584,3 +584,4 @@ This history records exact implementation revisions in subsequent evidence commi
 | b77f22a2 | [Playable starts and cross-season observers](../qa/PHASE_8_PLAYABLE_SEASONS.md) | 62 targeted tests, 20 Godot routes, both languages |
 | d63d1776 | [Volunteer continuity and matched strategies](../qa/PHASE_8_INTAKE_TURNS.md) | 433 simulation, 25 targeted, 29 setup with overlap, 24 Python, 18 native, 160 repeated checkpoints |
 | 8d2f5343, b8346c5c | [Regional chronicles and receipt repair](../qa/PHASE_8_REGIONAL_REVIEWS.md) | 433 simulation, 70 focused, 38 and 26 overlapping repair checks, 14 native |
+| 67762918 | [Sixteen starting paths](../qa/PHASE_8_START_COMPARISON.md) | 31 managed, 26 Python, 32 native and 485 digests |
