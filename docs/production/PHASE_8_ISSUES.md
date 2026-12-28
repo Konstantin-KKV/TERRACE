@@ -387,3 +387,4 @@ One fictional pilot has a fully signed cultural and civic print comparison. Othe
 - P8-120 · Compared with V396, admissions are closer in two of three cohorts. Railway in seed 99 now waits as long as eight seasons instead of five. Inspect actual missing opportunities before setting policy.
 - Weekly snapshots are synchronous at settled time controls. No latency guarantee for a century-long campaign or cross-device slot name sync.
 - The damaged lesson guard matches the tested Godot .NET trace. A different engine diagnostic deliberately requires review. Regional role combinations remain tracked separately.
+- Clock speeds are upper targets. No catch-up is attempted after a slow frame. Focus loss and long-running large worlds need broader platform testing. Opening prices are estimates at the current date.

@@ -1376,3 +1376,7 @@ In a private slot name the campaign, save and advance two separate weeks. Open t
 ### First day
 
 Choose an empty slot and start as a supporter. Inspect work, goals and contacts before committing. Repeat through headquarters. In Practice try activity, admission and its alternatives, a council vote, rent and the match rehearsal. Return to the ordinary slot and check the date.
+
+### Pause and price a new world
+
+Use the arrow by To decision. Run slowly, press Space, save, reload and choose the faster speed. Try resuming twice at an unpaid deadline. In the world editor compare 75% and 150% with the same 180 opening cash, then enter 115 manually and check the other country.

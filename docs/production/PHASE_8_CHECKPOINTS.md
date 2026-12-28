@@ -493,3 +493,4 @@ This history records exact implementation revisions in subsequent evidence commi
 | 87b1e2da | [Direct returns](../qa/PHASE_8_DIRECT_RETURNS.md) | 427 simulation, 22 persistence, 23 Python, 26 repeated files, 4 + 14 native |
 | f993f5bb, 80ed640a, 24918593, 3210d684 | [Named saves](../qa/PHASE_8_SLOT_RECOVERY.md) | 427 simulation, 70 storage and 11 format cases, six final native slot routes |
 | 9280a598, 7773161c, 2886968f | [First actions](../qa/PHASE_8_FIRST_ACTIONS.md) | 427 simulation, six starts, 20 final native cases, 24 runner tests |
+| 7d614263, d2611071 | [Clock and opening prices](../qa/PHASE_8_CLOCK_AND_PRICES.md) | 427 simulation, two targeted runs of 20, four corrected pace cases and two sandbox reruns |
