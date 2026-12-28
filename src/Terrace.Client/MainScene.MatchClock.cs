@@ -144,13 +144,7 @@ public partial class MainScene
         menu.Clear(true);
         _clockEntries = _simulator.DecisionJournal();
         menu.AddSeparator(BiographyText("Decision journal", "Журнал решений"));
-        for (var i = 0; i < _clockEntries.Count; i++)
-            menu.AddItem(DecisionLine(_clockEntries[i]), CampaignSimulator.DecisionWindowDays + 1 + i);
-        if (_clockEntries.Count == 0)
-        {
-            menu.AddItem(BiographyText("No known deadlines", "Известных сроков нет"), 0);
-            menu.SetItemDisabled(menu.ItemCount - 1, true);
-        }
+        AddJournalNotices(menu);
         if (_study == null && _world.CurrentDate < DateOnly.MaxValue)
         {
             menu.AddSeparator(BiographyText("Run until a decision · Space to pause", "До решения · пробел для паузы"));
@@ -172,6 +166,11 @@ public partial class MainScene
     private void SelectDecision(long id)
     {
         if (_choosingCareer || id <= 0) return;
+        if (id is QuietNotices or RestoreNotices)
+        {
+            ConfigureNotices(id);
+            return;
+        }
         if (id is RunClock or FastClock)
         {
             StartClock(id == FastClock ? 4 : 1);
