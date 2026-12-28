@@ -567,3 +567,4 @@ This history records exact implementation revisions in subsequent evidence commi
 | 77ef07c3 | [Charter votes](../qa/PHASE_8_CHARTER_VOTE.md) | 433 simulation, 187 broad storage, 14 native |
 | d79c48e2 | [Charter reconsideration](../qa/PHASE_8_CHARTER_REPLY.md) | 433 simulation, 247 storage, 15 focused, ten native |
 | 0e9029f1 | [Two addresses](../qa/PHASE_8_TWO_ADDRESSES.md) | 433 simulation, 250 storage, 16 native |
+| f35fdb8e | [Recommendations](../qa/PHASE_8_SIGNED_RECOMMENDATIONS.md) | 433 simulation, 247 storage, 16 native |

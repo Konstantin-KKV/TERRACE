@@ -1713,3 +1713,7 @@ V422 · 663 implemented (646 scoped passes, 17 to recheck), 126 partial and one 
 ## Through 0e9029f1
 
 721 implemented (717 scoped passes and 4 to recheck), 68 partial and one blocked. Next connect public opposition in leadership reviews to actual cooperation.
+
+## Through f35fdb8e
+
+723 implemented (719 scoped passes and 4 to recheck), 66 partial and one blocked. Next track dormant relationships and their decisions.

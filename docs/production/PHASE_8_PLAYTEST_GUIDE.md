@@ -1672,3 +1672,7 @@ In Council open the charter and reject a proposal for a single leader. Compare J
 ### Two addresses
 
 In the two-coast partnership arrange a Northport away exchange. Use Aida's own express ticket. Sign for a shared room on August 5. On August 12 choose the move in the day book, visit the city table and file a private shift. Compare visiting family at lease end and moving back with staying in Northport. In My path follow the preceding move to the original ticket and check the profile on that date.
+
+### Competing recommendations
+
+Under leadership select Mikhail and Nikita during a neutrality dispute following the two crews' July shifts. Compare 19 and 20 trust in Sofia. Inspect the aggregate count after the vote and open the work dates below each signature. Select Sofia as an additional candidate to see the signature withdrawn before polling.
