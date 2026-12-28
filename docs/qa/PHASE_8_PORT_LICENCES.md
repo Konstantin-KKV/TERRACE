@@ -1,0 +1,11 @@
+# V464 · Separate licences in the port
+
+P8-732, P8-743 and one part of P8-307. Tested at 69c3a5e0. The domestic ownership transfer and initial dissolution remain separate paths. This extends the two subsequent registrations at the same fictional port. The sponsor has no team selection, transfer or tactical controls.
+
+A recent pair of played exchanges with both registered clubs and no outstanding fixture are prerequisites. The sponsor can file for free in the 28-day window when one club has 40 in civic credit and the other is short. Count actual attendance at 10 for the return and 20 in port up to 40. Confirming the reports holds both clubs for seven days. The group may contribute the exact shortfall once from its ordinary account. It may also wait. Funding preserves separate licences after restructuring. Otherwise a named participant common to both reports supports a merger into the continuing club. With no common witness the insolvent club is struck off without a successor.
+
+- Checked both orders of registration, shared and absent witnesses, 20 and 40 shortfalls, paid and unpaid rulings, frozen terms, duplicate and late attempts, shortage, tampered accounts and source identities. Saved across the deadline and deferred years. The old club and both sets of supporters retain their records. Only a valid licence can take a new game.
+- Native studio1207 covered the four decisions in RU 1280×720 and EN 1920×1080 with filing, reloading, decisions, the linked archive and a legal follow-up. Previous screenshots revealed an old price and date for a disabled partner. The final checks require the offer itself to disappear during the hold and after loss of licence. The archive still links the former parties. Reviewed the RU terms and closure captures.
+- studio1208 repeated both registration orders and the original lease rescue in both languages. All 14 final native routes passed. Zero build errors or warnings, 431 simulation and 167 selected persistence checks passed. The previous checkpoint bc94c043 was restored separately with 431 + 2,598 tests and verified bundle, gallery and video checksums.
+
+Scope is the fictional port and existing ownership rules. There is no generic transaction for every league. Broader layout review remains open.

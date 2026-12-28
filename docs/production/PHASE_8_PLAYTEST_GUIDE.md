@@ -1628,3 +1628,7 @@ Compare ЩW repeated 24 times in the five samples. Check substitute markers for 
 ### V463 · Two end sizes
 
 Set the four first-league sides to Small end. Pay for the home banner, reserve a step-free place and book the July 24 train. Compare immediate guarantees with Large end. Verify the July 22 release, both scans, full reload and unchanged transport charge.
+
+### A second licence decision
+
+After registering both port successors, host one club and visit the other with the same sponsor. Take two people on the visit. File the reports in Exchanges after the second match. Compare covering the balance with waiting seven days. Try a return fixture and follow the decision back to the original records.

@@ -1271,3 +1271,5 @@ V461 · 251. Retrieve original stencil sheets and saved editions using actual sh
 V462 · 254. Check script coverage, long samples and historical cell positions.
 
 V463 · 201, 202. Per-ground allocations with actual ticket release dates, checks at entry and preserved old packages.
+
+V464 · 732,743 and part of 307. Filed attendance and a seven-day hearing determine competition eligibility while preserving club and supporter histories.

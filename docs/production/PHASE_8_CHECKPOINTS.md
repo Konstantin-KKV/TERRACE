@@ -556,3 +556,4 @@ This history records exact implementation revisions in subsequent evidence commi
 | d9d98230 | [Workshop library](../qa/PHASE_8_WORKSHOP_LIBRARY.md) | 430 simulation, 198 selected and 10 native |
 | 16307e92 | [Mixed alphabets](../qa/PHASE_8_MIXED_ALPHABETS.md) | 431 simulation, 198 selected, 6 native |
 | 600753f9 | [Local league admissions](../qa/PHASE_8_LOCAL_ALLOCATIONS.md) | 431 simulation, 358 selected, 10 native |
+| 69c3a5e0 | [Port licences](../qa/PHASE_8_PORT_LICENCES.md) | 431 simulation, 167 selected persistence, 14 native. Prior bc94c043 restored with 3,029 tests |

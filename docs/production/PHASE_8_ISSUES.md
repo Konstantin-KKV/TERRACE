@@ -450,3 +450,4 @@ One fictional pilot has a fully signed cultural and civic print comparison. Othe
 - V461 · Library acceptance covers approved existing sheets and campaign editions. No grant to ship outside designs.
 - V462 · Supplementary characters keep their old two-cell footprint. Unsupported marks remain visibly substituted, originals stored.
 - V463 · Local allocations cover authored league fixtures. The counts are an exchange pool, separate from ordinary crowd size. New fields require version 291.
+- V464 · Port outcomes apply to two separately registered clubs. Continue layout review beyond the exchange page.
