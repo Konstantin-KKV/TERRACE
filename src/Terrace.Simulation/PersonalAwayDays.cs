@@ -2,7 +2,7 @@ using Terrace.Core;
 
 namespace Terrace.Simulation;
 
-public enum AwayDayBlock { Hours, Health, Access, Deadline, SoldOut }
+public enum AwayDayBlock { Hours, Health, Access, Deadline, SoldOut, LocalBooking }
 public sealed record AwayDayOffer(AwayDayChoice Choice, OrganizationId? Group, AwayDayBlock? Block)
 {
     public GroupTravelHours? Journey { get; init; }
@@ -50,6 +50,9 @@ public sealed partial class CampaignSimulator
                 : missed ? AwayDayBlock.Deadline
                 : group is { } groupId && GuestTickets(fixture.Id, groupId) is { Allocated: 0 } blockSeats
                     && blockSeats.Remaining <= blockSeats.TotalWaiting ? AwayDayBlock.SoldOut
+                : journey != null && journey.Stages(fixture.Date).Any(s => s.Day != fixture.Date &&
+                    (SportingCommitment(career,s.Day) || career.CityVisits?.Any(v => v.On == s.Day) == true ||
+                        career.SocietyDay(s.Day) != null || InTransit(career,s.Day))) ? AwayDayBlock.LocalBooking
                 : !time ? AwayDayBlock.Hours
                 : career.Health < PersonalAwayDay.MinimumHealth(choice) ? AwayDayBlock.Health : null;
             var shift = block == AwayDayBlock.Hours && journey != null

@@ -44,7 +44,7 @@ public sealed partial class CampaignSimulator
                 : LocalityOf(actor)!=club.City ? SectionBlock.Location
                 : career.Trips.Any(t=>!PersonalRefund.Closed(t) && GetFixture(t.FixtureId).Date==day)
                     || career.AwayDays?.Any(d=>d.Day==day)==true ? SectionBlock.Football
-                : ItineraryAt(career,day)!=null || JourneyHomeHours(day)>0 ? SectionBlock.Away
+                : ItineraryAt(career,day)!=null || InTransit(career,day) ? SectionBlock.Away
                 : career.CourtHours(day)>0 || _world.CommunityEvents.Any(e=>e.EventDate==day &&
                     _world.Organizations[e.OrganizationId].Members.TryGetValue(actor.Id,out var role)
                     && WorldState.IsCurrentMember(role)) ? SectionBlock.Busy

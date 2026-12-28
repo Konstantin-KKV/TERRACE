@@ -2,7 +2,7 @@ using Terrace.Core;
 
 namespace Terrace.Simulation;
 
-public enum CourtBlock { Adults, Location, Staff, Full, Fixture, Busy, Booked, Closed, Time, Health, Fatigue, Money, Qualify, NoSemi, Team, Weather, HostExperience, CoachExperience, Volunteers, HallExperience, Recovering, Border, Departure }
+public enum CourtBlock { Adults, Location, Staff, Full, Fixture, Busy, Booked, Closed, Time, Health, Fatigue, Money, Qualify, NoSemi, Team, Weather, HostExperience, CoachExperience, Volunteers, HallExperience, Recovering, Border, Departure, CityVisit, Travelling }
 public sealed record CourtOffer(CourtSlot Slot, decimal Rate, CourtBlock? Block, CupPartners? Partners = null, CourtShift? Shift = null, HallAgreement? Hall = null)
 {
     public decimal Fee => Slot.Fee(Rate);
@@ -81,6 +81,9 @@ public sealed partial class CampaignSimulator
         if (slot.Taken + career.GrantSeats(day) >= slot.Places) return CourtBlock.Full;
         if (_world.Fixtures.Any(f => f.Date == day && (_world.GroundIdOf(f) == slot.Venue ||
             _world.SupporterVenueOf(player.ClubAffinity, f) != null))) return CourtBlock.Fixture;
+        if (InTransit(career,day)) return CourtBlock.Travelling;
+        if (career.CityVisits?.Any(v => v.On == day && v.Activity == CityActivity.Training) == true)
+            return CourtBlock.CityVisit;
         if (_world.CommunityEvents.Any(e => e.EventDate == day &&
             _world.Organizations[e.OrganizationId].Members.TryGetValue(player.Id, out var role) && WorldState.IsCurrentMember(role)))
             return CourtBlock.Busy;
@@ -169,7 +172,7 @@ public sealed partial class CampaignSimulator
         var result = CourtBlocked(career, slot, session.Rate, true, team) switch
         {
             null => CourtResult.Completed,
-            CourtBlock.Time => CourtResult.NoTime,
+            CourtBlock.Time or CourtBlock.CityVisit or CourtBlock.Travelling => CourtResult.NoTime,
             CourtBlock.Health or CourtBlock.Fatigue => CourtResult.RestNeeded,
             CourtBlock.Money => CourtResult.InsufficientFunds,
             CourtBlock.Border => CourtResult.BorderClosed,

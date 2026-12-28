@@ -46,6 +46,7 @@ public partial class MainScene
         var chosen = invites.FirstOrDefault(o => o.Slot.Day == _courtSelection && o.Slot.Class == _meetDiscipline)
             ?? invites.FirstOrDefault(o => o.Slot.Day == held?.Day && o.Slot.Class == held.Meet.Sport)
             ?? invites.FirstOrDefault(o => o.Block == null) ?? invites.FirstOrDefault();
+        if (chosen != null) CityTrainingLink(book,chosen.Slot.Day);
         foreach (var offer in invites)
         {
             var slot = offer.Slot;

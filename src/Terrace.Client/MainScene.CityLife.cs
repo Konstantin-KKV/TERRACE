@@ -25,6 +25,10 @@ public partial class MainScene
         CityBlock.MembersOnly => BiographyText("Only members can visit the group collection.","В коллекцию допускают только участников группы."),
         CityBlock.NoExhibition => BiographyText("The group has no open exhibition.","У группы сейчас нет открытой выставки."),
         CityBlock.Fixture => BiographyText("Matchday. The hosts are unavailable.","День матча. Организаторы заняты."),
+        CityBlock.SportsBooking => BiographyText("Your sports booking overlaps with supporters’ training.",
+            "Спортивная запись и тренировка болельщиков идут одновременно."),
+        CityBlock.Travelling => BiographyText("You are on the road. Choose a date back in town.",
+            "В этот день вы в дороге. Выберите встречу после возвращения."),
         CityBlock.Recovery => BiographyText("Sports break. See Sport for your return date.", "Перерыв в занятиях. Дата возвращения в разделе «Спорт»."),
         CityBlock.Reserved => BiographyText("Another gathering is already scheduled.","На этот день уже назначена встреча."),
         CityBlock.Stocktake => BiographyText("Inventory after the takeover. No workshops this week.",
@@ -704,6 +708,46 @@ public partial class MainScene
         Rule(calendar,Burgundy,1);
     }
 
+    private void CitySportLink(Container desk, PersonalCareer career, CitySession date)
+    {
+        if (!career.IsPersonalMode || date.Activity != CityActivity.Training || date.Day.DayOfWeek != DayOfWeek.Saturday) return;
+        var booked = career.Sport?.FindLast(s => s.Day == date.Day);
+        var offer = booked == null ? _simulator.CourtCalendar(hall:true).FirstOrDefault(o =>
+            o.Slot.Day == date.Day && o.Block == null) : null;
+        if (booked == null && offer == null) return;
+        var slot = booked?.Slot() ?? offer.Slot;
+        var description = booked == null
+            ? BiographyText($"Same time · {slot.Hours}h · {Money(offer.Fee)}", $"В то же время · {slot.Hours} ч · {Money(offer.Fee)}")
+            : CourtNotice(booked);
+        SeasonLink(desk, $"{CourtTitle(slot.Class)}   /   {description}", "city-sport", () =>
+        {
+            _cityHost = date.Group;
+            _visitDate = date.Day;
+            if (slot.Meet != null) SelectMeet(slot.Class,slot.Day);
+            else SelectCourtPage(slot.IsShift,slot.Day,hall:slot.IsHall);
+            ReadPaper(_journalDesk,"sport");
+            FocusCareer(slot.Meet != null ? "meet-return" : $"sport-date-{slot.Day:yyyyMMdd}");
+        });
+    }
+
+    private void CityTrainingLink(Container paper, DateOnly day)
+    {
+        if (day.DayOfWeek != DayOfWeek.Saturday || day < _world.CurrentDate ||
+            _world.Career is not { IsPersonalMode: true } career) return;
+        var person = _world.Characters[career.CharacterId];
+        var hosts = _simulator.LocalHosts(person.Locality ?? _world.Clubs[person.ClubAffinity].City);
+        var host = hosts.FirstOrDefault(g => g.Id == (_cityHost ?? _careerGroup)) ?? hosts.FirstOrDefault();
+        if (host == null) return;
+        SeasonLink(paper,$"{day:dd.MM}   /   {ActivityTitle(CityActivity.Training)}","sport-city",() =>
+        {
+            _cityHost = host.Id;
+            _townFilter = CityActivity.Training;
+            _visitDate = day;
+            ReadPaper(_journalDesk,"city-life");
+            FocusCareer("city-calendar");
+        });
+    }
+
     private void BuildCityLife(VBoxContainer page,PersonalCareer career,Character supporter)
     {
         if (_personalReport is { } number)
@@ -793,7 +837,7 @@ public partial class MainScene
             available.TooltipText = BiographyText("Hide unavailable meetings. Fixtures are listed separately.",
                 "Скрыть недоступные встречи. Матчи показаны отдельно.");
             seek.AddChild(available);
-            var list = NewList(Math.Max(92,dates.Count * 39 + 10));
+            var list = NewList(Math.Clamp(dates.Count * 39 + 10,92,244));
             StyleRegisterIndex(list);
             list.Name = "city-calendar";
             calendar.AddChild(list);
@@ -847,6 +891,7 @@ public partial class MainScene
                     photo.AddChild(example);
                     photo.MoveChild(example,0);
                 }
+                CitySportLink(desk,career,date);
                 if (recent != null) ShowCityEncounter(desk,recent);
                 else
                 {
@@ -1042,9 +1087,10 @@ public partial class MainScene
                     EditorialLabel(desk,hint,24,Ink).Name = "city-no-results";
                     return;
                 }
-                list.CustomMinimumSize = new Vector2(list.CustomMinimumSize.X, Math.Max(58,dates.Count * 39 + 10));
+                list.CustomMinimumSize = new Vector2(list.CustomMinimumSize.X, Math.Clamp(dates.Count * 39 + 10,58,244));
                 int selected = Math.Max(0,dates.FindIndex(d => d.Day == _visitDate));
                 list.Select(selected);
+                list.EnsureCurrentIsVisible();
                 if (shown != dates[selected])
                 {
                     shown = dates[selected];

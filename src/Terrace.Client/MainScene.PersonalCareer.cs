@@ -1364,6 +1364,7 @@ public partial class MainScene
             {
                 AwayDayBlock.SoldOut => BiographyText("No places for this group", "Для этой группы мест нет"),
                 AwayDayBlock.Deadline => BiographyText("Group booking closed", "Срок бронирования истёк"),
+                AwayDayBlock.LocalBooking => BiographyText("Another commitment on a travel day", "День в пути уже занят"),
                 AwayDayBlock.Hours => BiographyText("Too few free hours", "Не хватает времени"),
                 AwayDayBlock.Health => BiographyText("Rest first", "Сначала нужен отдых"),
                 AwayDayBlock.Access => BiographyText("Entry unavailable", "Нет допуска"),

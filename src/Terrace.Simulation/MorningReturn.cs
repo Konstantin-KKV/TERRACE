@@ -23,7 +23,7 @@ public sealed partial class CampaignSimulator
         var atHome=PersonalHoursBalance(day)-moved;
         var price=MorningReturn.Room(_world.EconomyAt(GetCharacter(career.CharacterId).ClubAffinity,_world.CurrentDate),route.Last.Date);
         var cash=_world.PersonalBalance(career.CharacterId);
-        bool occupied=ItineraryAt(career,day)!=null || JourneyHomeHours(day)>0 ||
+        bool occupied=ItineraryAt(career,day)!=null || JourneyHomeHours(day)>0 || SportingCommitment(career,day) ||
             career.ReservedAtHomeOrCollege(day)>0 || career.SundayBooking(day)!=null || career.SocietyDay(day)!=null ||
             career.MovedHours(day)<0 || career.Trips.Any(t=>!PersonalRefund.Closed(t) && GetFixture(t.FixtureId).Date==day) ||
             career.AwayDays?.Any(d=>d.ScheduleDates().Contains(day))==true;

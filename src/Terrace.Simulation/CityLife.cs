@@ -11,7 +11,7 @@ public sealed record CityPlaceFile(CitySession Session, CityPlaceKind Kind, Date
 }
 
 public enum CityBlock { Closed, WrongCity, MembersOnly, NoExhibition, Fixture, Reserved, Renovation,
-    Full, NoHost, Hours, Funds, AlreadyVisited, AlreadyMet, Dissolved, Stocktake, Recovery }
+    Full, NoHost, Hours, Funds, AlreadyVisited, AlreadyMet, Dissolved, Stocktake, Recovery, SportsBooking, Travelling }
 
 public sealed record CitySession(DateOnly Day,CityActivity Activity,OrganizationId Group,string City,string Place,
     int Capacity,HeadquartersDecisionId? Tenancy,Guid? Venue,decimal Rate,IReadOnlyList<CharacterId> Crew,CityBlock? Block)
@@ -30,6 +30,16 @@ public sealed partial class CampaignSimulator
         if (_world.Career is not { } career || LocalityOf(GetCharacter(career.CharacterId)) != town) return [];
         return OrganizationsOf(career).Where(group => LocalityOf(group) == town && !_world.IsDissolved(group.Id)).ToList();
     }
+
+    // A group journey spans real dates. Spare hours on a coach or between
+    // fixtures cannot be spent at the home ground. Keep the fixture's own
+    // closure reason on matchday and release legs when a trip falls through.
+    private bool InTransit(PersonalCareer career, DateOnly day) =>
+        career.AwayDays?.Any(d => d.Choice == AwayDayChoice.WithGroup && d.Day != day && d.ReservedOn(day) > 0) == true ||
+        JourneyHomeHours(day) > 0 || StopoverHours(day) > 0;
+
+    private static bool SportingCommitment(PersonalCareer career, DateOnly day) =>
+        career.Sport?.Any(s => s.Day == day && s.Result is null or CourtResult.Completed) == true;
 
     /// <summary>A dated preview, never a reservation. The door rechecks the whole offer.</summary>
     public IReadOnlyList<CitySession> CityCalendar(OrganizationId group,int days = 7,bool includePublic = false)
@@ -90,7 +100,8 @@ public sealed partial class CampaignSimulator
             closed.Day < _world.CurrentDate || closed.Day.DayNumber - _world.CurrentDate.DayNumber > 13) return [];
         var session = PreviewCitySession(closed.Group,closed.Activity,closed.Day);
         if (session.Block is not (CityBlock.Full or CityBlock.Reserved or CityBlock.Renovation or
-            CityBlock.Fixture or CityBlock.NoHost or CityBlock.Stocktake)) return [];
+            CityBlock.Fixture or CityBlock.NoHost or CityBlock.Stocktake or CityBlock.Recovery or
+            CityBlock.SportsBooking or CityBlock.Travelling)) return [];
 
         var hosts = LocalHosts(session.City).Where(o => session.Activity != CityActivity.Exhibition || o.Id == session.Group)
             .OrderByDescending(o => o.Id == session.Group).ToArray();
@@ -159,6 +170,9 @@ public sealed partial class CampaignSimulator
         if (inside == null && career.CityVisits?.Any(v => v.On == day) == true) return Return(CityBlock.AlreadyVisited);
         if (_world.Fixtures.Any(f => f.Date == day && _world.SupporterVenueOf(owner.ClubId,f) != null))
             return Return(CityBlock.Fixture);
+        if (inside == null && InTransit(career,day)) return Return(CityBlock.Travelling);
+        if (inside == null && activity == CityActivity.Training && SportingCommitment(career,day))
+            return Return(CityBlock.SportsBooking);
         if (CivicPlace.Inventory(_world,activity,day)) return Return(CityBlock.Stocktake);
         if (tenancy is { } rent && _world.HeadquartersImprovementOf(rent) is { } work &&
             work.StartedOn <= day && day < work.ReadyOn) return Return(CityBlock.Renovation);

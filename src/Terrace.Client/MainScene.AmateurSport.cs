@@ -61,6 +61,10 @@ public partial class MainScene
         CourtBlock.Location => BiographyText("Only open to local residents.", "Запись для жителей этого города."),
         CourtBlock.Staff => BiographyText("Instructor off duty. Pick another week.", "Тренер не работает. Выберите другую неделю."),
         CourtBlock.Full => BiographyText("Class full. Choose another date.", "Мест нет. Выберите другую дату."),
+        CourtBlock.CityVisit => BiographyText("You already trained with the supporters today.",
+            "Сегодня вы уже тренировались с болельщиками."),
+        CourtBlock.Travelling => BiographyText("You are on the road. Choose another date.",
+            "В этот день вы в дороге. Выберите другую дату."),
         CourtBlock.Fixture => BiographyText("Matchday. Choose a free date.", "День матча. Выберите свободную дату."),
         CourtBlock.Busy => BiographyText("Your group has an event then.", "На этот день назначена встреча группы."),
         CourtBlock.Booked => BiographyText("Use or withdraw the current reservation first.", "Сначала посетите или отмените текущее занятие."),
@@ -226,6 +230,7 @@ public partial class MainScene
         }
 
         var slot = chosen.Slot;
+        CityTrainingLink(dates,slot.Day);
         var current = career.Sport?.FindLast(s => s.Day == slot.Day && s.Meet == null);
         var site = _world.Venues[slot.Venue].Name;
         MemberPrint(pitch, "sport-header", StandSectionProof.GroundPhoto(StandSectionProof.ForFixture(slot.Venue.Value)),
