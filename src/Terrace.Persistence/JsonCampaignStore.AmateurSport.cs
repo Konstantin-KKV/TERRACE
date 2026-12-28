@@ -6,6 +6,9 @@ public sealed partial class JsonCampaignStore
 {
     private static void ValidateAmateurSport(WorldState world, int version)
     {
+        bool travelling = world.Career?.Sport?.Exists(s => s?.Meet != null) == true;
+        if (travelling && version < HallInvitationVersion || !travelling && version == HallInvitationVersion)
+            throw new InvalidDataException("Incompatible sports invitation format.");
         bool assessed = world.Career?.Sport?.Exists(s => s?.Assessment != null) == true;
         if (assessed && version < HallAssessmentVersion || !assessed && version == HallAssessmentVersion)
             throw new InvalidDataException("Incompatible hall assessment format.");
@@ -43,16 +46,29 @@ public sealed partial class JsonCampaignStore
             var s = sessions[i];
             if (s == null || s.BookedOn < available || s.BookedOn > world.CurrentDate ||
                 s.Day.DayNumber - s.BookedOn.DayNumber is < 0 or >= CourtSlot.Window ||
-                s.Venue != club.HomeVenueId || !world.Venues.ContainsKey(s.Venue) ||
+                (s.Meet == null && s.Venue != club.HomeVenueId) || !world.Venues.ContainsKey(s.Venue) ||
                 player.Age(s.Day) < CourtSlot.MinimumAge || !sessionsByDay.Add(s.Day) ||
-                (CourtSlot.At(s.Venue, s.Day) ?? CourtSlot.HallAt(s.Venue, s.Day)) is not { } slot || !slot.Instructor.Present || slot.Taken >= slot.Places ||
+                (s.Meet?.Slot(s.Day) ?? CourtSlot.At(s.Venue, s.Day) ?? CourtSlot.HallAt(s.Venue, s.Day)) is not { } slot || !slot.Instructor.Present || slot.Taken >= slot.Places ||
                 s.Rate is <= 0m or > 10m || slot.Fee(s.Rate) <= 0m ||
                 slot.IsShift != (s.Shift != null) || s.Shift is { Volunteers: null } ||
                 !slot.IsShift && s.Result == CourtResult.ParticipantUnavailable ||
                 !Receipt(s.Reservation, s.BookedOn, CourtSession.Booked, CourtSession.BookingText(slot, s.Rate, s.Shift, s.Hall, s.Assessment),
-                    CourtSession.BookingLinks(player.Id, s.Venue, s.Entered, s.Shift)))
+                    CourtSession.BookingLinks(player.Id, s.Venue, s.Entered, s.Shift, s.Meet)))
                 throw new InvalidDataException("Invalid court registration, site or schedule.");
 
+            if (s.Meet is { } entry)
+            {
+                if (s.Venue != entry.Host ||
+                    HallInvitation.Offer(world,player,s.BookedOn,s.Day,entry.Sport,sessions,i) != entry ||
+                    s.Day.DayNumber - s.BookedOn.DayNumber < entry.LeadDays ||
+                    entry.BlockedCrossing(world,s.BookedOn,s.Day) ||
+                    s.Result == CourtResult.BorderClosed && !entry.ClosedOnArrival(world,s.Day) ||
+                    s.Result == CourtResult.Completed && entry.ClosedOnArrival(world,s.Day) ||
+                    s.Placement != (s.Result == CourtResult.Completed ? entry.Judge(world.RandomSeed,s.Day) : null))
+                    throw new InvalidDataException("Invalid invitation, route or tournament standings.");
+            }
+            else if (s.Placement != null || s.Result == CourtResult.BorderClosed)
+                throw new InvalidDataException("A placement or border decision needs an entry.");
             if (s.Day < resume)
                 throw new InvalidDataException("Court activity during a sports recovery period.");
             if (s.Assessment is { } test)

@@ -2,7 +2,7 @@ using Terrace.Core;
 
 namespace Terrace.Simulation;
 
-public enum CourtBlock { Adults, Location, Staff, Full, Fixture, Busy, Booked, Closed, Time, Health, Fatigue, Money, Qualify, NoSemi, Team, Weather, HostExperience, CoachExperience, Volunteers, HallExperience, Recovering }
+public enum CourtBlock { Adults, Location, Staff, Full, Fixture, Busy, Booked, Closed, Time, Health, Fatigue, Money, Qualify, NoSemi, Team, Weather, HostExperience, CoachExperience, Volunteers, HallExperience, Recovering, Border, Departure }
 public sealed record CourtOffer(CourtSlot Slot, decimal Rate, CourtBlock? Block, CupPartners? Partners = null, CourtShift? Shift = null, HallAgreement? Hall = null)
 {
     public decimal Fee => Slot.Fee(Rate);
@@ -64,8 +64,14 @@ public sealed partial class CampaignSimulator
         if (career.SocietyDay(day)!=null) return CourtBlock.Busy;
         if (player.Age(day) < CourtSlot.MinimumAge) return CourtBlock.Adults;
         var club = _world.Clubs[player.ClubAffinity];
-        if (club.HomeVenueId != slot.Venue || !_world.Venues.ContainsKey(slot.Venue) || LocalityOf(player) != club.City)
+        if ((slot.Meet == null && club.HomeVenueId != slot.Venue) || !_world.Venues.ContainsKey(slot.Venue) || LocalityOf(player) != club.City)
             return CourtBlock.Location;
+        if (slot.Meet is { } meet)
+        {
+            if (settling ? meet.ClosedOnArrival(_world, day) : meet.BlockedCrossing(_world,_world.CurrentDate,day))
+                return CourtBlock.Border;
+            if (!settling && day.DayNumber - _world.CurrentDate.DayNumber < meet.LeadDays) return CourtBlock.Departure;
+        }
         if (slot.IsShift && !settling && career.CourtGrade(slot.Class, _world.CurrentDate) == 0)
             return slot.Class == CourtClass.Organize ? CourtBlock.HostExperience : CourtBlock.CoachExperience;
         if (!slot.Instructor.Present || slot.IsHall && (slot.Instructor.Specialty != slot.Class || slot.Instructor.Grade < 2))
@@ -94,6 +100,28 @@ public sealed partial class CampaignSimulator
         return _world.PersonalBalance(player.Id) < slot.Fee(rate) ? CourtBlock.Money : null;
     }
 
+    public IReadOnlyList<CourtOffer> HallInvitations()
+    {
+        var career = ActiveCareer();
+        if (career.Sport == null) return [];
+        var person = GetCharacter(career.CharacterId);
+        var today = _world.CurrentDate;
+        var rate = _world.EconomyAt(person.ClubAffinity, today).Materials;
+        var list = new List<CourtOffer>();
+        foreach (var sport in career.Sport.Where(s => s.Assessment?.Decision == AssessmentResult.Qualified)
+                     .Select(s => s.Hall!.Sport).Distinct().Order())
+        {
+            for (int i = 0; i < CourtSlot.Window && today.DayNumber + i <= DateOnly.MaxValue.DayNumber; ++i)
+            {
+                var day = today.AddDays(i);
+                if (HallInvitation.Offer(_world,person,today,day,sport,career.Sport,career.Sport.Count) is not { } entry) continue;
+                var slot = entry.Slot(day);
+                list.Add(new(slot,rate,CourtBlocked(career,slot,rate,false,null)));
+            }
+        }
+        return list;
+    }
+
     public HallAssessment? AssessmentFor(CourtOffer offer)
     {
         if (offer.Block != null || !offer.Slot.IsHall ||
@@ -107,18 +135,19 @@ public sealed partial class CampaignSimulator
     public CourtSession RegisterForCourt(CourtOffer offer, bool acceptHallRules = false, HallAssessment? assessment = null)
     {
         var career = ActiveCareer();
-        if (offer.Slot.IsHall && !acceptHallRules)
+        if ((offer.Slot.IsHall || offer.Slot.Meet != null) && !acceptHallRules)
             throw new InvalidOperationException("Review and accept the hall rules for this date.");
-        if (offer.Block != null || !CourtCalendar(offer.Slot.IsShift, offer.Slot.Day,
-                offer.Shift?.Volunteers?.First, offer.Slot.IsHall).Contains(offer) ||
+        var current = offer.Slot.Meet != null ? HallInvitations() : CourtCalendar(offer.Slot.IsShift,
+            offer.Slot.Day, offer.Shift?.Volunteers?.First, offer.Slot.IsHall);
+        if (offer.Block != null || !current.Contains(offer) ||
             assessment != null && assessment != AssessmentFor(offer))
             throw new InvalidOperationException("The selected court session is unavailable.");
         var day = _world.CurrentDate;
         var slot = offer.Slot;
         var receipt = AddPersonalHistory(CourtSession.Booked, CourtSession.BookingText(slot, offer.Rate, offer.Shift, offer.Hall, assessment),
-            CourtSession.BookingLinks(career.CharacterId, slot.Venue, offer.Partners, offer.Shift));
+            CourtSession.BookingLinks(career.CharacterId, slot.Venue, offer.Partners, offer.Shift, slot.Meet));
         var session = new CourtSession(slot.Venue, slot.Day, day, offer.Rate, receipt.Id)
-            { Entered = offer.Partners, Shift = offer.Shift, Hall = offer.Hall, Assessment = assessment };
+            { Entered = offer.Partners, Shift = offer.Shift, Hall = offer.Hall, Assessment = assessment, Meet = slot.Meet };
         (career.Sport ??= []).Add(session);
         return slot.Day == day ? SettleCourt(career, session) : session;
     }
@@ -143,6 +172,7 @@ public sealed partial class CampaignSimulator
             CourtBlock.Time => CourtResult.NoTime,
             CourtBlock.Health or CourtBlock.Fatigue => CourtResult.RestNeeded,
             CourtBlock.Money => CourtResult.InsufficientFunds,
+            CourtBlock.Border => CourtResult.BorderClosed,
             CourtBlock.Team => CourtResult.TeamUnavailable,
             CourtBlock.Weather => CourtResult.Weather,
             _ => CourtResult.VenueClosed
@@ -167,6 +197,8 @@ public sealed partial class CampaignSimulator
             var slot = session.Slot();
             session = session with { Charge = PersonalPayment(career.CharacterId, -slot.Fee(session.Rate), CourtSession.Payment) };
             career.Health -= slot.HealthCost;
+            if (session.Meet is { } entry)
+                session = session with { Placement = entry.Judge(_world.RandomSeed, slot.Day) };
             if (session.Assessment is { } test)
                 session = session with { Assessment = test with { Decision = test.Resolve(_world.RandomSeed, slot) } };
         }

@@ -552,7 +552,8 @@ public partial class MainScene
                     SelectReporter(career);
                     _pressFixture = entry.Report.Fixture;
                 }
-                if (key == "sport" && entry.Sport != null) SelectCourtPage(entry.Sport.Slot().IsShift, entry.Sport.Day, hall: entry.Sport.Hall != null);
+                if (key == "sport" && entry.Sport?.Meet is { } meet) SelectMeet(meet.Sport,entry.Sport.Day);
+                else if (key == "sport" && entry.Sport != null) SelectCourtPage(entry.Sport.Slot().IsShift, entry.Sport.Day, hall: entry.Sport.Hall != null);
                 if (key == "shirt-counter" && career.ShirtSlips?.Find(s => s.Record == entry.Id) is { } shirt)
                 {
                     _shirtClaim = shirt.Piece.Claim;
@@ -827,8 +828,9 @@ public partial class MainScene
         {
             PrintLine(note, MatchDate(session.Day), _world.Venues[session.Venue].Name);
             var slot = session.Slot();
-            PrintLine(note, slot.IsCup ? BiographyText("Referee", "Судья") : BiographyText("Instructor", "Тренер"),
+            PrintLine(note, slot.IsCup || session.Meet != null ? BiographyText("Referee", "Судья") : BiographyText("Instructor", "Тренер"),
                 slot.Instructor.Badge);
+            if (session.Meet != null) ReadMeet(note,session,entry.Id == session.Record);
             if (session.Assessment != null) HallDecision(note, session, entry.Id == session.Record);
             if (session.Hall is { } hall) HallTerms(note, hall, entry.Id == session.Record ? session.Result : null);
             if (session.Shift != null) CourtAttendance(note, session.Shift,

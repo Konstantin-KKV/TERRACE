@@ -23,6 +23,7 @@ public partial class MainScene
 
     private string CourtDecision(CourtResult? result, bool cup = false) => result switch
     {
+        CourtResult.BorderClosed => BiographyText("Entry suspended · no charge","Въезд приостановлен · без оплаты"),
         CourtResult.ParticipantUnavailable => BiographyText("Cancelled · guest unavailable", "Отмена · участник выбыл"),
         CourtResult.Weather => BiographyText("Court closed · weather", "Площадка закрыта из-за погоды"),
         CourtResult.TeamUnavailable => BiographyText("Team unavailable", "Не хватило игроков"),
@@ -38,6 +39,10 @@ public partial class MainScene
 
     private string CourtBlockText(CourtBlock? reason) => reason switch
     {
+        CourtBlock.Border => BiographyText("The host cannot accept this trip under current entry or association rules. No charge.",
+            "По условиям въезда или решению ассоциации поездка сейчас недоступна. Взнос не списан."),
+        CourtBlock.Departure => BiographyText("Too late to arrange travel. Choose the next tournament.",
+            "Срок оформления поездки истёк. Выберите следующий турнир."),
         CourtBlock.Recovering => BiographyText("Sports break. Choose a date after recovery.",
             "Перерыв в занятиях. Выберите дату после восстановления."),
         CourtBlock.HallExperience => BiographyText("Attend two open sessions in this sport first.",
@@ -73,11 +78,20 @@ public partial class MainScene
         if (record == session.Record && session.Round?.Ours is { } tie)
             return $"{CourtTitle(session.Slot().Class)} · {tie.HomeGoals}–{tie.AwayGoals}";
         var status = record == session.Record ? CourtNotice(session) : CourtDecision(null);
+        if (session.Meet is { } meet)
+            return $"{CourtTitle(meet.Sport)} · {MeetName(meet.Tier)} · {status}";
         return $"{CourtTitle(session.Slot().Class)} · {status}";
     }
 
     private void BuildAmateurSport(VBoxContainer page, PersonalCareer career, Character supporter)
     {
+        bool certified = career.Sport?.Any(s => s.Assessment?.Decision == AssessmentResult.Qualified) == true;
+        if (_hallCircuit && certified && _sportBook == null)
+        {
+            BuildMeetCalendar(page,career);
+            return;
+        }
+        _hallCircuit = false;
         var society=SportingSociety.For(_world,supporter.ClubAffinity);
         if (_sectionsOpen && _sportBook==null && society!=null)
         {
@@ -105,6 +119,17 @@ public partial class MainScene
         CareerKicker(dates, BiographyText("SPORT   /   NEXT 14 DAYS", "СПОРТ   /   БЛИЖАЙШИЕ 14 ДНЕЙ"), Burgundy);
         EditorialLabel(dates, supporter.Name, 28, Ink);
         CourtRoleSwitch(dates, last);
+        if (certified)
+        {
+            var title = BiographyText("Tournament invitations", "Приглашения на турниры");
+            if (last is { Result: null, Meet: not null }) title += "   /   " + OverviewDate(last.Day);
+            SeasonLink(dates,title,"sport-circuit",() =>
+            {
+                SelectMeet();
+                ReadPaper(_journalDesk,"sport");
+                FocusCareer("meet-return");
+            });
+        }
         if (career.Sport?.Any(s => SportingFigure.Played(s).Any()) == true)
             SeasonLink(dates,BiographyText($"Teammates and coaches · {followed.Count} favourites",
                 $"Игроки и тренеры · в избранном {followed.Count}"),"sport-book",() =>
@@ -152,7 +177,7 @@ public partial class MainScene
         foreach (var offer in calendar)
         {
             var day = offer.Slot.Day;
-            var booking = career.Sport?.FindLast(s => s.Day == day);
+            var booking = career.Sport?.FindLast(s => s.Day == day && s.Meet == null);
             var mark = booking != null ? "   ·   " + CourtNotice(booking) : "";
             if (followed.Count>0 && booking?.Result == null && (booking != null || offer.Block == null))
             {
@@ -201,7 +226,7 @@ public partial class MainScene
         }
 
         var slot = chosen.Slot;
-        var current = career.Sport?.FindLast(s => s.Day == slot.Day);
+        var current = career.Sport?.FindLast(s => s.Day == slot.Day && s.Meet == null);
         var site = _world.Venues[slot.Venue].Name;
         MemberPrint(pitch, "sport-header", StandSectionProof.GroundPhoto(StandSectionProof.ForFixture(slot.Venue.Value)),
             $"{MatchDate(slot.Day)}   /   {site}", CourtTitle(slot.Class), 142, 31);

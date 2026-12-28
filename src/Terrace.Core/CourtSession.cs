@@ -3,7 +3,7 @@ using System.Text.Json.Serialization;
 namespace Terrace.Core;
 
 public enum CourtClass { Football, Fitness, CupSemi, CupPlaces, Organize, Coach, Boxing, Wrestling, Judo }
-public enum CourtResult { Completed, Withdrawn, VenueClosed, NoTime, RestNeeded, InsufficientFunds, TeamUnavailable, Weather, ParticipantUnavailable }
+public enum CourtResult { Completed, Withdrawn, VenueClosed, NoTime, RestNeeded, InsufficientFunds, TeamUnavailable, Weather, ParticipantUnavailable, BorderClosed }
 
 /// <summary>Fictional municipal staff rotate independently of a supporter's club and its elected officers.
 /// Instructor codes are local to the venue. A specialist can supervise a smaller class.</summary>
@@ -18,13 +18,13 @@ public readonly partial record struct CourtSlot(VenueId Venue, DateOnly Day, Cou
 
     public bool IsCup => Class is CourtClass.CupSemi or CourtClass.CupPlaces;
     public bool IsShift => Class is CourtClass.Organize or CourtClass.Coach;
-    public int Hours => Class is CourtClass.Fitness or CourtClass.Coach or CourtClass.Boxing or CourtClass.Judo ? 2 : 3;
-    public int Load => IsHall ? (Class == CourtClass.Wrestling ? 20 : Class == CourtClass.Boxing ? 16 : 14) : IsShift ? 6 : IsCup ? 22 : Class == CourtClass.Football ? 18 : 12;
-    public int HealthCost => IsHall ? (Class == CourtClass.Wrestling ? 6 : 4) : IsShift ? 2 : IsCup ? 7 : Class == CourtClass.Football ? 5 : 3;
+    public int Hours => Meet != null ? 4 + (int)Meet.Tier : Class is CourtClass.Fitness or CourtClass.Coach or CourtClass.Boxing or CourtClass.Judo ? 2 : 3;
+    public int Load => Meet != null ? 22 : IsHall ? (Class == CourtClass.Wrestling ? 20 : Class == CourtClass.Boxing ? 16 : 14) : IsShift ? 6 : IsCup ? 22 : Class == CourtClass.Football ? 18 : 12;
+    public int HealthCost => Meet != null ? 7 : IsHall ? (Class == CourtClass.Wrestling ? 6 : 4) : IsShift ? 2 : IsCup ? 7 : Class == CourtClass.Football ? 5 : 3;
     public int Tuition(CourtClass? interest, int motivation) =>
         (Instructor.Specialty == Class ? Instructor.Grade + 1 : 1) +
         (interest == Class ? 1 : 0) + (motivation >= 3 ? 1 : 0);
-    public decimal Fee(decimal rate) => Cost(Class,rate);
+    public decimal Fee(decimal rate) => Meet != null ? Meet.Entry(rate) + Meet.Fare : Cost(Class,rate);
     public static decimal Cost(CourtClass kind, decimal rate) => decimal.Round(rate * (kind switch
     {
         CourtClass.Boxing => 7m,
@@ -83,11 +83,11 @@ public sealed partial record CourtSession(VenueId Venue, DateOnly Day, DateOnly 
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public LocalCupRound? Round { get; init; }
 
-    public string OutcomeText() => Assessment?.Decision is { } verdict ? $"{Result} · {verdict}"
+    public string OutcomeText() => Placement != null ? Placement.Summary() : Assessment?.Decision is { } verdict ? $"{Result} · {verdict}"
         : Round is null ? Result.ToString()! : FormattableString.Invariant(
         $"{Result} · {Round.Partners.First.Value:N} · {Round.Partners.Second.Value:N} · {Round.Place}");
 
-    public CourtSlot Slot() => CourtSlot.At(Venue, Day) ?? CourtSlot.HallAt(Venue, Day) ?? throw new InvalidDataException("Unknown court session.");
+    public CourtSlot Slot() => Meet?.Slot(Day) ?? CourtSlot.At(Venue, Day) ?? CourtSlot.HallAt(Venue, Day) ?? throw new InvalidDataException("Unknown court session.");
     public int ReservedHours() => Result is null or CourtResult.Completed ? Slot().Hours + (Assessment == null ? 0 : HallAssessment.ExtraHours) : 0;
     public Guid[] References(CharacterId player) => Charge is { } id
         ? [player.Value, Venue.Value, Reservation.Value, id] : [player.Value, Venue.Value, Reservation.Value];

@@ -14,7 +14,7 @@ public readonly record struct SportingFigure(Guid Id,string? Badge)
             yield return new(players.First.Value,null);
             yield return new(players.Second.Value,null);
         }
-        else if (!slot.IsCup && !slot.IsShift && slot.Instructor.Present)
+        else if (!slot.IsCup && slot.Meet == null && !slot.IsShift && slot.Instructor.Present)
             yield return new(slot.Venue.Value,slot.Instructor.Badge);
     }
 

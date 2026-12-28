@@ -4,7 +4,7 @@ namespace Terrace.Core;
 
 public readonly partial record struct CourtSlot
 {
-    public bool IsHall => Class is CourtClass.Boxing or CourtClass.Wrestling or CourtClass.Judo;
+    public bool IsHall => Meet == null && Class is CourtClass.Boxing or CourtClass.Wrestling or CourtClass.Judo;
     public bool ReturningOnly => IsHall && Day.DayOfWeek == DayOfWeek.Friday && Instructor.Grade == 3;
 
     // Separate from the pitch catalogue used for donated football and fitness places.

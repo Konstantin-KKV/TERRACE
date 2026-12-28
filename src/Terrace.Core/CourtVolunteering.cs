@@ -35,11 +35,13 @@ public sealed partial record CourtSession
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public CourtShift? Shift { get; init; }
 
-    public static Guid[] BookingLinks(CharacterId owner, VenueId venue, CupPartners? partners, CourtShift? shift) =>
+    public static Guid[] BookingLinks(CharacterId owner, VenueId venue, CupPartners? partners, CourtShift? shift, HallInvitation? meet = null) =>
+        meet != null ? [owner.Value, venue.Value, meet.Source.Value] :
         shift == null ? CupPartners.Booking(owner, venue, partners)
             : [owner.Value, venue.Value, .. shift.Volunteers.People().Select(id => id.Value)];
 
     public static string BookingText(CourtSlot slot, decimal rate, CourtShift? shift, HallAgreement? hall = null, HallAssessment? assessment = null) =>
+        slot.Meet != null ? slot.Summary(rate) + " · " + slot.Meet.Summary() :
         hall != null ? slot.Summary(rate) + " · " + hall.Terms() + (assessment == null ? "" : " · " + assessment.Summary()) :
         shift == null ? slot.Summary(rate) : slot.Summary(rate) + FormattableString.Invariant($" · grade {shift.Grade}");
 }

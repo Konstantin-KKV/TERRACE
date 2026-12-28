@@ -13,6 +13,8 @@ public partial class MainScene
     private void SelectCourtPage(bool helping, DateOnly? day = null, CharacterId? preferred = null, bool hall = false)
     {
         _sectionsOpen=false;
+        _hallCircuit = false;
+        _meetDiscipline = null;
         _courtHelper = helping;
         _courtHall = hall;
         _courtSelection = day;
@@ -23,7 +25,7 @@ public partial class MainScene
     {
         var title = _courtHelper ? BiographyText("Training and cup", "Занятия и кубок")
             : BiographyText("Organize or coach", "Организовать или тренировать");
-        bool held = last is { Result: null, Hall: null } && last.Slot().IsShift != _courtHelper;
+        bool held = last is { Result: null, Hall: null, Meet: null } && last.Slot().IsShift != _courtHelper;
         if (held) title += "   ·   " + OverviewDate(last.Day);
         var change = RoomLink(dates, title, () =>
         {
@@ -34,7 +36,7 @@ public partial class MainScene
         change.Name = "sport-roles";
         string other = _courtHall ? BiographyText("Training and cup", "Занятия и кубок")
             : BiographyText("Boxing, wrestling and judo", "Бокс, борьба и дзюдо");
-        bool pending = last is { Result: null } && !last.Slot().IsShift && (last.Hall != null) != _courtHall;
+        bool pending = last is { Result: null, Meet: null } && !last.Slot().IsShift && (last.Hall != null) != _courtHall;
         if (pending) other += "   ·   " + OverviewDate(last.Day);
         SeasonLink(dates, other, "sport-hall", () =>
         {
