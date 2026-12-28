@@ -112,7 +112,7 @@ public partial class StartScene
             _pendingText=focus.OfType<LineEdit>().Select(field=>field.Text).ToArray();
             _pendingRule=focus.OfType<OptionButton>().Single(field=>field.Name=="sandbox-rule").Selected;
             _pendingPlay=focus.OfType<OptionButton>().Where(field=>field.Name.ToString() is
-                "sandbox-interval" or "sandbox-intake" or "sandbox-automatic").Select(field=>field.Selected).ToArray();
+                "sandbox-interval" or "sandbox-intake" or "sandbox-automatic" or "sandbox-allocation").Select(field=>field.Selected).ToArray();
             _editor=null;
             shade.QueueFree();
             _sandboxOpen.GrabFocus();
@@ -174,6 +174,24 @@ public partial class StartScene
         governance.AddItem(L("Council","Совет"));
         governance.AddItem(L("Member vote","Голосование"));
         var cash=Entry(rules,"cash",L("Group funds  /  0–5000","Касса группы  /  0–5000"),4);
+        var seats=Picker(rules,"allocation",L("League tickets","Билеты лиги"));
+        seats.AddItem(L("Standard terms","Обычные правила"));
+        seats.AddItem(L("Small end · 2 away","Малая · гостей 2"));
+        seats.AddItem(L("Large end · 8 away","Большая · гостей 8"));
+        LocalAllocation ChosenSeats()=>seats.Selected switch
+        {
+            1=>LocalAllocation.Small,2=>LocalAllocation.Expanded,
+            3=>project.Countries[index].Ends[rowIndex].Allocation,_=>null
+        };
+        void SeatHint()
+        {
+            var a=ChosenSeats();
+            seats.TooltipText=seats.AccessibilityDescription=a==null
+                ? L("No special exchanges or visitors’ queue at this ground.",
+                    "На этом стадионе нет особого обмена и гостевой очереди.")
+                : L($"Home swaps · public {a.Public}, gallery {a.Gallery}, step-free {a.Level}. Visitors {a.Visitors}. One individual place held until {a.ReleaseDays} days before the game.",
+                    $"Обмен дома · обычные {a.Public}, галерея {a.Gallery}, без ступеней {a.Level}. Гостям {a.Visitors}. Личная бронь на одно место снимается за {a.ReleaseDays} дн. до игры.");
+        }
         var files=Picker(rules,"file",L("Local files  /  user://worlds","Пакеты  /  user://worlds"));
         var note=Line(body,"",17,true);
         note.Name="sandbox-note";
@@ -207,6 +225,12 @@ public partial class StartScene
             foreach (var side in c.Ends) end.AddItem($"{side.Number}   {side.Club}");
             end.Select(rowIndex);
             var t=c.Ends[rowIndex];
+            if (seats.ItemCount>3) seats.RemoveItem(3);
+            if(t.Allocation is {} a && a!=LocalAllocation.Small && a!=LocalAllocation.Expanded)
+                seats.AddItem(L($"Custom · {a.Visitors} away",$"Из пакета · гостей {a.Visitors}"));
+            seats.Select(t.Allocation==null ? 0 : t.Allocation==LocalAllocation.Small ? 1 :
+                t.Allocation==LocalAllocation.Expanded ? 2 : 3);
+            SeatHint();
             countryName.Text=c.Name;league.Text=c.League;costs.Text=c.CostPercent.ToString(CultureInfo.InvariantCulture);
             city.Text=t.City;venue.Text=t.Ground;club.Text=t.Club;group.Text=t.Group;
             founder.Text=t.Founder;partner.Text=t.Partner;cash.Text=t.Treasury.ToString("0",CultureInfo.InvariantCulture);
@@ -242,6 +266,7 @@ public partial class StartScene
             costs.Text=levels[(int)i-1].ToString(CultureInfo.InvariantCulture);
             Changed();
         };
+        seats.ItemSelected+=_=>{ SeatHint();Changed(); };
         governance.ItemSelected+=_=>Changed();
         gatherings.ItemSelected+=_=>Changed();
         intake.ItemSelected+=_=>Changed();
@@ -268,7 +293,7 @@ public partial class StartScene
                 charter = new(founded, aimEn.Text.Trim(), aimRu.Text.Trim());
             }
             teams[rowIndex]=new SandboxEnd(teams[rowIndex].Number,city.Text.Trim(),venue.Text.Trim(),club.Text.Trim(),
-                group.Text.Trim(),founder.Text.Trim(),partner.Text.Trim(),Number(cash,"Treasury"),(GovernanceKind)governance.Selected) { Charter = charter };
+                group.Text.Trim(),founder.Text.Trim(),partner.Text.Trim(),Number(cash,"Treasury"),(GovernanceKind)governance.Selected) { Charter = charter, Allocation=ChosenSeats() };
             LocalPublication paper=null;
             if (english.Text.Trim().Length+russian.Text.Trim().Length+author.Text.Trim().Length>0)
             {
@@ -287,6 +312,8 @@ public partial class StartScene
             {
                 region.Select(index); end.Select(rowIndex);
                 note.Text=ex.Message switch {
+                    "Allocation"=>L("Check the league ticket allocation in this pack.",
+                        "Проверьте квоты лиги в пакете."),
                     "Charter" => L("Enter a founding date through 2026-07-01 and both purposes, or leave all three fields blank.",
                         "Укажите дату не позднее 2026-07-01 и цель на двух языках или оставьте все три поля пустыми."),
                     "Seed"=>L("Back out and enter a valid campaign seed.","Вернитесь в меню и проверьте сид кампании."),
@@ -331,6 +358,9 @@ public partial class StartScene
                 var sim=CampaignSimulator.ForLivePilot(world);
                 var home=world.Fixtures.Where(f=>f.HomeClubId==g.ClubId).MinBy(f=>f.Date);
                 var away=world.Fixtures.Where(f=>f.AwayClubId==g.ClubId).MinBy(f=>f.Date);
+                if (world.LocalGate(home) is {} terms)
+                    note.Text+=L($"   ·   Home swaps {terms.Public}/{terms.Gallery}/{terms.Level}   ·   Visitors {terms.Visitors}",
+                        $"   ·   Обмен дома {terms.Public}/{terms.Gallery}/{terms.Level}   ·   Гостям {terms.Visitors}");
                 var banner=sim.PreviewMatchdayOptions(g.Id,home.Id).FirstOrDefault(p=>p.Option.Id==MatchdayPlanCatalog.HomeBanner);
                 var rail=sim.PreviewMatchdayOptions(g.Id,away.Id).FirstOrDefault(p=>p.Option.Id==MatchdayPlanCatalog.AwayRail);
                 if (banner!=null && rail!=null)
@@ -430,11 +460,13 @@ public partial class StartScene
             for(var i=0;i<fields.Length;i++) fields[i].Text=_pendingText[i];
             SyncLevel();
             governance.Select(_pendingRule);
-            if (_pendingPlay is { Length: 3 })
+            if (_pendingPlay is { Length: 4 })
             {
                 gatherings.Select(_pendingPlay[0]);
                 intake.Select(_pendingPlay[1]);
                 planning.Select(_pendingPlay[2]);
+                seats.Select(_pendingPlay[3]);
+                SeatHint();
             }
             note.Text=L("Draft restored. Check the starting slot before playing.",
                 "Черновик восстановлен. Перед стартом проверьте номер слота.");

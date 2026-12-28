@@ -49,6 +49,8 @@ public sealed record GuestSector(FixtureId Match, VenueId Ground, int Capacity, 
 
     public static GuestSector? For(WorldState world, Fixture match)
     {
+        if(world.LocalGate(match) is {} local && world.GroundIdOf(match) is {} id)
+            return new(match.Id,id,local.Visitors,match.Date.AddDays(-local.ReleaseDays),[]);
         if (match.Date.DayNumber < 3 || CityJourneyRegistry.ForVisitor(world, match.AwayClubId, match) is not { } trip ||
             world.GroundIdOf(match) is not { } venue) return null;
         // Authored supporter-block sizes. The locality comes from the effective ground, including venue changes.

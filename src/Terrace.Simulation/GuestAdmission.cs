@@ -9,13 +9,14 @@ public sealed partial class CampaignSimulator
 
     public GuestAvailability? GuestTickets(FixtureId id, OrganizationId? group = null)
     {
-        if (!CityJourneyRegistry.Covers(_world)) return null;
+        if (!_world.HasLocalGates && !CityJourneyRegistry.Covers(_world)) return null;
         return GuestWindow(GetFixture(id))?.Availability(_world.CurrentDate, group);
     }
 
     private GuestSector? GuestWindow(Fixture fixture)
     {
-        if (!CityJourneyRegistry.Covers(_world) || fixture.Kind != FootballFixtureKind.Club) return null;
+        if (fixture.Kind != FootballFixtureKind.Club ||
+            !_world.HasLocalGates && !CityJourneyRegistry.Covers(_world)) return null;
         if (_world.GuestSectors.TryGetValue(fixture.Id, out var saved)) return saved;
         if (fixture.Result != null || GuestSector.For(_world, fixture) is not { } pool) return null;
         // Never reinterpret a pre-inventory promise or debit, even when a later campaign uses the new format.

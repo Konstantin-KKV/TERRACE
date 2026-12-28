@@ -11,6 +11,9 @@ public sealed record SandboxEnd(int Number, string City, string Ground, string C
 {
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public LocalCharter? Charter { get; init; }
+
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public LocalAllocation? Allocation { get; init; }
 }
 public sealed record SandboxRules(int Version,int GatheringInterval,
     [property:JsonRequired] bool AnnualIntake,[property:JsonRequired] bool AutomaticMatchdays)
@@ -128,6 +131,8 @@ public sealed partial record SupporterSandbox(int Version, string Parent, string
                     (Version != 2 || charter.Founded == default || charter.Founded > new DateOnly(2026, 7, 1) ||
                      !ValidName(charter.English) || !ValidName(charter.Russian)))
                     throw new InvalidDataException("Charter");
+                if (team.Allocation is {} allocation && (Version!=2 || !allocation.Valid))
+                    throw new InvalidDataException("Allocation");
                 if (!Enum.IsDefined(team.Governance)) throw new InvalidDataException("Governance");
                 if (team.Treasury < 0 || team.Treasury > 5000 || decimal.Truncate(team.Treasury)!=team.Treasury)
                     throw new InvalidDataException("Treasury");
@@ -141,8 +146,63 @@ public sealed partial record SupporterSandbox(int Version, string Parent, string
     }
 }
 
+/// <summary>Exchanges within existing paid home bookings, plus the visiting
+/// party pool. Individual protection lasts until ReleaseDays before kickoff.
+/// These small allocations do not describe the whole crowd or add seats.</summary>
+public sealed record LocalAllocation([property:JsonRequired] int Public,[property:JsonRequired] int Gallery,
+    [property:JsonRequired] int Level,[property:JsonRequired] int Visitors,[property:JsonRequired] int ReleaseDays)
+{
+    public const string HistoryType="LocalTicketAllocation";
+    public static readonly LocalAllocation Small=new(2,1,1,2,2);
+    public static readonly LocalAllocation Expanded=new(5,2,2,8,5);
+
+    [JsonIgnore]
+    public bool Valid=>Public is >=1 and <=30 && Gallery is >=0 and <=8 && Level is >=1 and <=8 &&
+        Visitors is >=2 and <=32 && ReleaseDays is >=1 and <=10;
+
+    public bool Fits(StadiumPlan plan)=>Public<=plan.Side.Seats && Gallery<=plan.Centre.Seats &&
+        Level<=plan.Lower.Seats && Visitors+2<=plan.Visiting.Seats;
+
+    public HistoricalEvent Paper(SandboxCountry c,SandboxEnd end)
+    {
+        Guid Key(string k)=>c.Key(k,end.Number);
+        var text=FormattableString.Invariant($"{end.Ground} / {Public} / {Gallery} / {Level} / {Visitors} / {ReleaseDays}");
+        return new HistoricalEvent(new(Key("allocation")),new DateOnly(2026,7,1),HistoryType,text,
+            [Key("ground"),Key("club"),c.Key("competition")]) {Provenance=DataProvenance.Fictional};
+    }
+}
+
 public sealed partial class WorldState
 {
+    private readonly Dictionary<VenueId,(ClubId Club,CompetitionId League,LocalAllocation Pool)> _localGates=new();
+    public bool HasLocalGates=>_localGates.Count>0;
+    public LocalAllocation? LocalGate(VenueId ground)=>_localGates.TryGetValue(ground,out var gate) ? gate.Pool : null;
+    public LocalAllocation? LocalGate(Fixture game)
+    {
+        if(!HasLocalGates || game.Kind!=FootballFixtureKind.Club || this.GroundIdOf(game) is not {} id ||
+            !_localGates.TryGetValue(id,out var gate) || game.HomeClubId!=gate.Club) return null;
+        return Seasons.Any(s=>s.CompetitionId==gate.League && s.FixtureIds.Contains(game.Id)) ? gate.Pool : null;
+    }
+
+    private void BindLocalAllocations(SupporterSandbox project)
+    {
+        var papers=History.Where(h=>h.Type==LocalAllocation.HistoryType).ToLookup(h=>h.Id);
+        foreach(var country in project.Countries)
+        foreach(var team in country.Ends)
+        {
+            if(team.Allocation is not {} pool) continue;
+            var ground=new VenueId(country.Key("ground",team.Number));
+            var expected=pool.Paper(country,team);
+            if(StadiumPlan.At(this,ground) is not {} plan || !pool.Fits(plan) ||
+                papers[expected.Id].ToArray() is not [var actual] || actual.RestrictedTo!=null ||
+                actual.Provenance!=expected.Provenance || actual.Date!=expected.Date ||
+                actual.Description!=expected.Description || !actual.RelatedEntityIds.SequenceEqual(expected.RelatedEntityIds))
+                throw new InvalidDataException("Invalid ticket allocation or ground.");
+            _localGates.Add(ground,(new(country.Key("club",team.Number)),new(country.Key("competition")),pool));
+        }
+        if(_localGates.Count!=papers.Count) throw new InvalidDataException("Unattached ticket allocation.");
+    }
+
     public SupporterSandbox? Sandbox { get; private set; }
 
     public void BindSandbox(SupporterSandbox project)
@@ -185,6 +245,7 @@ public sealed partial class WorldState
             }
         }
         BindLocalCharters(frozen);
+        BindLocalAllocations(frozen);
         Sandbox=frozen;
     }
 }

@@ -1210,6 +1210,7 @@ public partial class MainScene
         "OrganizationRelationshipChanged" => BiographyText("Group relations","Отношения групп"),
         "ChoreographyProposalAccepted" => BiographyText("Joint display agreed","Совместный показ согласован"),
         "ChoreographyProposalDeclined" => BiographyText("Joint display declined","Отказ от совместного показа"),
+        LocalAllocation.HistoryType => BiographyText("League ticket allocation","Билетные квоты лиги"),
         LocalCharter.HistoryType => BiographyText("Founding charter", "Учредительная запись"),
         StandSchool.HistoryType => BiographyText("Organizer training", "Подготовка организатора"),
         "FinancialReview" => BiographyText("Financial review", "Акт ревизии"),
@@ -1458,6 +1459,12 @@ public partial class MainScene
                 (jointResult.OrganizerParticipants.Count>0 && jointResult.PartnerParticipants.Count>0?
                     "Общая работа укрепила доверие.":"Неявка подорвала доверие.");
         }
+        if (entry.Type==LocalAllocation.HistoryType &&
+            _world.History.Find(h=>h.Id==entry.Id)?.RelatedEntityIds.FirstOrDefault() is {} groundKey &&
+            _world.LocalGate(new VenueId(groundKey)) is {} localSeats)
+            return _world.Venues[new(groundKey)].Name+" · "+BiographyText(
+                $"Public {localSeats.Public}, gallery {localSeats.Gallery}, step-free {localSeats.Level}. Guests {localSeats.Visitors}. Individual protection ends {localSeats.ReleaseDays} days before kickoff.",
+                $"Обычные {localSeats.Public}, галерея {localSeats.Gallery}, без ступеней {localSeats.Level}. Гостям {localSeats.Visitors}. Личная бронь снимается за {localSeats.ReleaseDays} дн. до игры.");
         if (entry.Type == LocalCharter.HistoryType &&
             _world.History.Find(h => h.Id == entry.Id)?.RelatedEntityIds.FirstOrDefault() is { } charterGroup &&
             _world.LocalCharterOf(new(charterGroup)) is { } localCharter)

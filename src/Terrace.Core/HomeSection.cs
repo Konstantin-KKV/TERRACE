@@ -11,6 +11,8 @@ public sealed record HomeExchange(VenueId Venue,int Public,int Gallery,int Level
 {
     public static HomeExchange? For(WorldState w,Fixture game)
     {
+        if(w.LocalGate(game) is {} pool && w.GroundIdOf(game) is {} venue)
+            return new(venue,pool.Public,pool.Gallery,pool.Level);
         if(!GroundTransfer.Home(game) || !GroundTransfer.Pilot(w)) return null;
         var ground=w.GroundIdOf(game);
         if(ground==GroundTransfer.Bank) return new(GroundTransfer.Bank,2,1,1);

@@ -55,6 +55,9 @@ public static class SandboxFactory
         var papers = project.Countries.SelectMany(c => c.Ends.Where(t => t.Charter != null)
             .Select(t => t.Charter!.Paper(c, t))).OrderBy(h => h.Date).ThenBy(h => h.Id.Value);
         world.History.InsertRange(0, papers);
+        foreach(var country in project.Countries)
+        foreach(var team in country.Ends)
+            if(team.Allocation is {} gate) world.History.Add(gate.Paper(country,team));
         world.BindSandbox(project);
         var start=project.Countries.Single(c=>c.Number==project.StartCountry);
         world.SelectOrganization(new OrganizationId(start.Key("group",project.StartEnd)));

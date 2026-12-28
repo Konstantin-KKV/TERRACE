@@ -319,7 +319,8 @@ public sealed partial class JsonCampaignStore
     internal const int MeetingResponseVersion = 288;
     internal const int VoiceChoiceVersion = 289;
     internal const int ClubPrintVersion = 290;
-    public const int CurrentFormatVersion = ClubPrintVersion;
+    internal const int LocalAllocationVersion = 291;
+    public const int CurrentFormatVersion = LocalAllocationVersion;
 
     private static bool UsesTypefaces(WorldState world) => world.StandDesigns.Any(d =>
         d.Revisions.Any(r => r.Layers.Any(l => l.Typeface != StandTypeface.Campaign)));
@@ -336,6 +337,7 @@ public sealed partial class JsonCampaignStore
     // old saves use the lowest compatible schema until new evidence is recorded.
     private static int RequiredFormat(WorldState world)
     {
+        if (world.HasLocalGates) return LocalAllocationVersion;
         if (world.GroupMarks.Exists(m=>m.ClubPrint!=null)) return ClubPrintVersion;
         if (world.Career?.Trips.Exists(t=>t.Voice!=null)==true) return VoiceChoiceVersion;
         if (world.History.Exists(h=>h.Response!=null)) return MeetingResponseVersion;
@@ -989,7 +991,13 @@ public sealed partial class JsonCampaignStore
         RecordPhase("personal");
         LoadTerraceCulture(snapshot, world);
         ValidatePersonalAttendance(world);
-        LoadGuestSectors(snapshot, world);
+        // Only a locally authored gate needs the season membership and venue
+        // register before replaying the guest queue. Leave other formats alone.
+        var hasLocalGates=snapshot.Sandbox?.Countries?.Any(c=>c?.Ends?.Any(e=>e?.Allocation!=null)==true)==true;
+        if ((hasLocalGates ? snapshot.FormatVersion<LocalAllocationVersion : snapshot.FormatVersion==LocalAllocationVersion)
+            || !hasLocalGates && world.History.Any(h=>h.Type==LocalAllocation.HistoryType))
+            throw new InvalidDataException("Missing local ticket terms or incompatible version.");
+        if (!hasLocalGates) LoadGuestSectors(snapshot, world);
         ValidatePress(world, snapshot.FormatVersion);
         ValidateResponses(world, snapshot.FormatVersion);
         ValidateFeaturedColumn(world, snapshot.FormatVersion);
@@ -1018,6 +1026,21 @@ public sealed partial class JsonCampaignStore
                 || snapshot.OrganizationRelationships is { Count: > 0 }))
             throw new InvalidDataException(
                 $"Format version {snapshot.FormatVersion} cannot contain choreographies, proposals, or organization relationships.");
+        if (hasLocalGates)
+        {
+            if(snapshot.CircuitOrigin!=null || snapshot.LinkedCircuit!=null)
+                throw new InvalidDataException("Conflicting local and circuit origins.");
+            world.BindSandbox(snapshot.Sandbox!);
+            LoadGuestSectors(snapshot,world);
+            // Every away purchase in an opted-in league began with inventory.
+            // Legacy games can have earlier bookings without an order.
+            var booked=world.MatchdayPlans.Where(p=>p.Venue==MatchdayVenue.Away).Select(p=>p.FixtureId)
+                .Concat((world.Career?.Trips??[]).Where(t=>t.Venue==MatchdayVenue.Away).Select(t=>t.FixtureId));
+            var matches=IndexFor(world).Fixtures;
+            foreach(var id in booked.Distinct())
+                if(!world.GuestSectors.ContainsKey(id) && matches[id] is [var match] && world.LocalGate(match)!=null)
+                    throw new InvalidDataException("A local away purchase is missing its visitor inventory.");
+        }
         RecordPhase("seasons");
         foreach (var proposal in snapshot.ChoreographyProposals ?? new())
             world.ChoreographyProposals.Add(FromProposalSnapshot(proposal, world));
@@ -1281,7 +1304,7 @@ public sealed partial class JsonCampaignStore
         if ((snapshot.Sandbox != null ? snapshot.FormatVersion < SandboxFormatVersion : snapshot.FormatVersion == SandboxFormatVersion) ||
             snapshot.Sandbox == null && world.Seasons.Any(SandboxCountry.IsLocal))
             throw new InvalidDataException("Missing local world or incompatible version.");
-        if (snapshot.Sandbox != null) world.BindSandbox(snapshot.Sandbox);
+        if (snapshot.Sandbox != null && !hasLocalGates) world.BindSandbox(snapshot.Sandbox);
         var hasCharter = world.Sandbox?.Countries.Any(c => c.Ends.Any(t => t.Charter != null)) == true;
         if ((hasCharter ? snapshot.FormatVersion < LocalCharterVersion : snapshot.FormatVersion == LocalCharterVersion) ||
             (!hasCharter && world.History.Any(e => e.Type == LocalCharter.HistoryType)))
