@@ -459,3 +459,4 @@ One fictional pilot has a fully signed cultural and civic print comparison. Othe
 - V470 · Division movement uses the original eligibility records. No synthetic transfers between national federations were introduced.
 - V471 · A prior unmarked vote has the original wording only. Do not invent its shortlist or recover authority from today's members.
 - V472 · The seven-day period and narrow unanimous exceptions are pilot balance choices. An old pre-vote charter retains its original history only.
+- V473 · Only the most recent rejected charter can be reconsidered. No guessed claims about ideological conversion or other kinds of disagreement.

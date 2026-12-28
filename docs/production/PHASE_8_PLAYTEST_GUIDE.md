@@ -1664,3 +1664,7 @@ Open Council and the leadership file. Put at least two eligible members on the b
 ### Try a change of government
 
 In Council open Charter and roll. Select a different form of government in a four-member group after the first day. Compare the votes needed with support and review the date before submitting. Retain the old charter through day six. On day seven check the implementation or its recorded reason for lapse. After a later change open the earlier hearing and its separate decision.
+
+### Charter reconsideration
+
+In Council open the charter and reject a proposal for a single leader. Compare July 9 before the show with July 11 after everyone helped. Keep 280 available, then compare a separate save one cent short. Follow the earlier roll, the display and the party from the second hearing. Reopen the accepted roll in 2031.

@@ -1289,3 +1289,5 @@ V470 · P8-069. Identify the two finished seasons, verify eligible clubs and fol
 V471 · P8-604 and partial P8-609. Preserve actual candidacy, voting authority and transitions of office across reloads.
 
 V472 · P8-605 and P8-609. Approve a dated change under the old charter, check the handover and preserve links to closed mandates.
+
+V473 · 601, 607, 608. Link returning votes to paid attendance, the crew and the reserve, and distinguish unresolved concerns from diverse positions.
