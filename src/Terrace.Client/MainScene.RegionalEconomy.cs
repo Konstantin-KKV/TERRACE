@@ -102,7 +102,37 @@ public partial class MainScene
 
         PrintDepotPlacement(notices,crisis);
         PrintPantry(tariffs,crisis,id);
-        if (crisis.Response is { } response && (crisis.OrganizerId == id || response.PartnerId == id))
+        if (crisis.OrganizerId == id && _simulator.IsPlayerControlled(id) &&
+            crisis.Response?.Kind != CrisisResponseKind.MutualAid &&
+            (crisis.Hearing == null || crisis.Response != null))
+        {
+            if (_simulator.CrisisHearingDelivery(id) is { } delivery)
+            {
+                var slip = RoomLink(notices, MatchDate(delivery.Date) +
+                    BiographyText($" · Food parcels delivered · {delivery.Impact}", $" · Выдано наборов · {delivery.Impact}"),
+                    () => OpenArchiveRecord(delivery.HistoryId));
+                slip.Name = "depot-food-receipt";
+            }
+            else if (crisis.Hearing == null)
+            {
+                var deadline = MatchDate(crisis.HearingOn.AddDays(-1));
+                OverviewLabel(notices, BiographyText(
+                    $"Deliver food parcels by {deadline} to add one endorsement. Booking alone earns none.",
+                    $"Раздайте наборы до {deadline} включительно, чтобы получить один голос поддержки. Одной оплаты мало."),
+                    17, Ink).Name = "depot-food-deadline";
+            }
+            if (crisis.Hearing == null)
+            {
+                var count = _simulator.CrisisHearingEndorsements(id);
+                var estimate = BoldLabel(notices, BiographyText(
+                    $"Hearing · {MatchDate(crisis.HearingOn)} · support today {count}/3",
+                    $"Слушания · {MatchDate(crisis.HearingOn)} · поддержка сегодня {count}/3"), 18, Burgundy);
+                estimate.Name = "depot-support";
+                estimate.SetMeta("support", count);
+            }
+        }
+        if (crisis.Response is { } response && (crisis.OrganizerId == id || response.PartnerId == id) &&
+            (response.Kind == CrisisResponseKind.MutualAid || crisis.Hearing == null))
         {
             CultureLabel(_regionalEconomy).Text = response.Kind == CrisisResponseKind.MutualAid
                 ? BiographyText("Shared transport contract secured. Participating groups can book at ordinary rates.", "Договор подписан. Группам доступны обычные тарифы.")
@@ -110,9 +140,9 @@ public partial class MainScene
         }
         if (crisis.Hearing is { } hearing)
         {
-            CultureLabel(_regionalEconomy).Text = hearing.Accepted
-                ? BiographyText($"The authority accelerated recovery after receiving {hearing.Endorsements} endorsements.", $"Срок восстановления сокращён. Получено подтверждений · {hearing.Endorsements}.")
-                : BiographyText("The authority kept the original timetable.", "Сроки восстановления оставлены без изменений.");
+            OverviewLabel(notices, DepotRuling(crisis, hearing), 17, Ink).Name = "depot-ruling";
+            RoomLink(notices, BiographyText("Hearing minutes", "Протокол слушаний") + " · " + MatchDate(crisis.HearingOn),
+                () => OpenArchiveRecord(hearing.RecordId)).Name = "depot-hearing-record";
         }
         if (crisis.OrganizerId != id || crisis.Response is not null || crisis.Hearing is not null || stage is EconomicStage.Recovering or EconomicStage.Stable) return;
 
@@ -123,10 +153,20 @@ public partial class MainScene
                 $"Совместный транспорт · {partner.Name} · {Money(EconomicCrisis.MutualAidCost)}");
             AddCrisisResponse(id, CrisisResponseKind.MutualAid, label, BiographyText("The groups' shared travel contract is now active.", "Договор на совместные поездки заключён."));
         }
-        var count = _simulator.CrisisHearingEndorsements(id);
-        CultureLabel(_regionalEconomy).Text = BiographyText($"Hearing on {FormatDate(crisis.HearingOn)} | {count} of 3 endorsements currently available.",
-            $"Слушания · {MatchDate(crisis.HearingOn)} · получено подтверждений поддержки {count} из 3.");
         AddCrisisResponse(id, CrisisResponseKind.PublicHearing, BiographyText("Request a regional hearing", "Запросить слушания"), BiographyText("The authority will consider endorsements on the hearing date.", "Поддержку рассмотрят в день слушаний."));
+    }
+
+    private string DepotRuling(EconomicCrisis crisis, CrisisHearing ruling)
+    {
+        var date = MatchDate(crisis.RecoversOn);
+        var votes = crisis.Response?.Kind == CrisisResponseKind.PublicHearing
+            ? BiographyText($"Support at the hearing · {ruling.Endorsements}/3. ", $"Поддержка на слушаниях · {ruling.Endorsements}/3. ")
+            : "";
+        return votes + (ruling.Accepted
+            ? BiographyText($"An earlier return to limited service was approved for {date}.",
+                $"Одобрено досрочное возобновление движения · {date}.")
+            : BiographyText($"The original date for limited service stands · {date}.",
+                $"Частичное движение по прежнему графику · {date}."));
     }
 
     private string PantryTitle(string type) => type==DepotPantry.Delivered

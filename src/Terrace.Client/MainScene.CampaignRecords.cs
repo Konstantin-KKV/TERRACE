@@ -1105,6 +1105,13 @@ public partial class MainScene
         FoodCall.Opened => BiographyText("Food drive pledges","Обещанные взносы"),
         FoodCall.Closed => BiographyText("Food drive decision","Сверка взносов"),
         "FundraiserHeld" => BiographyText("Member collection","Целевой сбор"),
+        "DepotCrisisAnnounced" => BiographyText("Depot funding dispute", "Спор о финансировании депо"),
+        "DepotServiceDisrupted" => BiographyText("Depot closure", "Закрытие депо"),
+        "DepotHearingRequested" => BiographyText("Hearing request", "Заявка на слушания"),
+        "DepotMutualAidAgreed" => BiographyText("Shared travel contract", "Совместный проезд"),
+        "DepotRecoveryStarted" => BiographyText("Limited service", "Частичное движение"),
+        "DepotServiceStabilized" => BiographyText("Full service", "Движение восстановлено"),
+        "DepotHearingHeld" => BiographyText("Depot hearing minutes", "Протокол слушаний по депо"),
         DepotPantry.Booked or DepotPantry.Delivered => PantryTitle(type),
         GateCollection.Record => BiographyText("A collection in two cities","Сбор в двух городах"),
         TwinEdition.Opened or TwinEdition.Done => BiographyText("Letters between stands","Письма между трибунами"),
@@ -1554,6 +1561,26 @@ public partial class MainScene
                         "Пожертвования можно потратить только на указанную цель.");
             }
         }
+        if (_russian && entry.Type.StartsWith("Depot", System.StringComparison.Ordinal) &&
+            _world.EconomicCrises.FirstOrDefault(c => c.AnnouncementId == entry.Id || c.DisruptionId == entry.Id ||
+                c.Response?.RecordId == entry.Id || c.RecoveryId == entry.Id || c.StabilizationId == entry.Id) is { } dispute)
+        {
+            var initiator = OrganizationName(dispute.OrganizerId);
+            return entry.Type switch
+            {
+                "DepotCrisisAnnounced" => $"Из-за спора о финансировании депо приостановит работу {MatchDate(dispute.StartsOn)}. Слушания назначены на {MatchDate(dispute.HearingOn)}.",
+                "DepotServiceDisrupted" => "Депо приостановило работу. Проезд и материалы подорожали, доходы и взносы снизились.",
+                "DepotHearingRequested" => $"Группа «{initiator}» попросила ускорить восстановление движения. Слушания пройдут {MatchDate(dispute.HearingOn)}.",
+                "DepotMutualAidAgreed" when dispute.Response?.PartnerId is { } otherGroup =>
+                    $"Группа «{initiator}» заплатила {Money(EconomicCrisis.MutualAidCost)} за совместный проезд с «{OrganizationName(otherGroup)}». Обеим группам доступны обычные тарифы.",
+                "DepotRecoveryStarted" => "Движение частично восстановлено. Цены снижаются, доходы постепенно растут.",
+                "DepotServiceStabilized" => "Депо вернулось к полному расписанию. Цены, доходы и взносы вернулись к обычному уровню.",
+                _ => entry.Text
+            };
+        }
+        if (entry.Type == "DepotHearingHeld" &&
+            _world.EconomicCrises.FirstOrDefault(c => c.Hearing?.RecordId == entry.Id) is { Hearing: { } depotMinutes } depot)
+            return DepotRuling(depot, depotMinutes);
         if (entry.Type is DepotPantry.Booked or DepotPantry.Delivered) return PantryText(entry.Type);
         if (entry.Type==GateCollection.Record &&
             _world.History.FirstOrDefault(h=>h.Id==entry.Id) is { } collectionRecord &&

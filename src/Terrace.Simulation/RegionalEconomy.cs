@@ -40,13 +40,27 @@ public sealed partial class CampaignSimulator
                 && _world.CountryOf(item.ClubId)?.Id == PilotWorldGeography.DomesticCountry && MatchdayRoster(item).Count >= 2)
             .OrderBy(item => item.Id.Value).FirstOrDefault();
 
+    // The hearing opens before same-day community events are resolved. Carry
+    // one delivery forward even when a later collection was understaffed.
+    public CommunityEventOutcome? CrisisHearingDelivery(OrganizationId id)
+    {
+        var hearing = RegionalCrisisOf(id)?.HearingOn;
+        return _world.CommunityEvents.Where(e => e.OrganizationId == id &&
+                e.Kind == CommunityEventKind.Charity &&
+                e.Outcome is { Result: CommunityEventResult.Completed, Impact: > 0, Participants.Count: > 0 } delivery &&
+                (hearing == null || delivery.Date < hearing))
+            .OrderByDescending(e => e.EventDate).FirstOrDefault()?.Outcome;
+    }
+
     public int CrisisHearingEndorsements(OrganizationId id)
     {
+        // Historical rulings keep the count actually recorded in their save.
+        if (RegionalCrisisOf(id) is { Hearing: { } ruling } crisis && crisis.OrganizerId == id)
+            return ruling.Endorsements;
         var organization = GetOrganization(id);
         var participation = MatchdayRoster(organization).Count;
-        var civicWork = _world.CommunityEvents.Any(item => item.OrganizationId == id &&
-            item.Kind == CommunityEventKind.Charity && item.Outcome is { Participants.Count: > 0 });
-        return participation + (civicWork ? 1 : 0) + (_world.AdministrationStanding(id, organization.ClubId) > 0 ? 1 : 0);
+        return participation + (CrisisHearingDelivery(id) != null ? 1 : 0) +
+            (_world.AdministrationStanding(id, organization.ClubId) > 0 ? 1 : 0);
     }
 
     public string? RegionalCrisisResponseUnavailableReason(OrganizationId id, CrisisResponseKind kind)
