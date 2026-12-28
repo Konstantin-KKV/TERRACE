@@ -475,3 +475,4 @@ This history records exact implementation revisions in subsequent evidence commi
 | 89d5b756 | [Handover reserves](../qa/PHASE_8_HANDOVER_RESERVES.md) | 427 simulation, 78 focused persistence, 4 native, 12 decade branches |
 | 0e0bb013 | [Food collections](../qa/PHASE_8_FOOD_APPEALS.md) | 427 simulation, 134 focused persistence and two native RU/EN |
 | 75aa109d | [Season book](../qa/PHASE_8_SEASON_STATEMENT.md) | 427 simulation, 33 focused persistence and two native RU/EN reviews with four exact links each |
+| 0f3c2ef9 | [Staffed meetings](../qa/PHASE_8_PREPARED_MEETINGS.md) | 427 + 46, six native paths and two appeal retests |

@@ -1304,3 +1304,7 @@ Open the audit page in Records. Collect for food only. In the workshop programme
 ### Follow the season’s records
 
 In Records, open the season book and choose Review the group’s season. Select the earlier period. Pick a line under people, matches, finished work or cash, then open its source. A ticket order is spending now. A visit appears only after attendance. Restricted expenses are visible in their own accounts.
+
+### Find two volunteers
+
+Workshop → Events and collection. Select an open reading with only two members, then find two volunteers. Compare the smaller room, date, two names and costs. Confirm the pair, save, reopen and advance. With two earlier meetings booked, check that a new tournament moves to a free day. Only the event fee can use an eligible appeal.

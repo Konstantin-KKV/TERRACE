@@ -1109,3 +1109,5 @@ V380 · 113, 114, 120 · The two pyramid handovers retain actual expenses during
 V381 · 112 · Donor-restricted food collection and booking, disjoint commercial, collective and personal funds, load-time source and settlement checks.
 
 V382 · 118 · July to June group review reuses the established league book and annual membership evidence. Move either selector to inspect the corresponding competition or period.
+
+V383 · P8-116/117. Compare crew load and attendance before ordinary or restricted payment. Keep the unstaffed option and prior obligations. [Evidence](../qa/PHASE_8_PREPARED_MEETINGS.md).
