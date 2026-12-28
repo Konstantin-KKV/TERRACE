@@ -1704,3 +1704,7 @@ In the classic pilot file an end preservation plan with a completed home design.
 ### Public readings
 
 In civic seed 0 open the programme on 1 October 2026. Choose the open evening four days away. Compare the filing notice and the two-person option on the same day. Inspect the October source and confirm that the desk has spent nothing until a booking is made.
+
+### Reading room fare
+
+After a shared visit book the Berlin evening with ordinary cash and ensure both travellers attend. In January compare a regular invitation with the earlier one. Spend 60 on a food drive with 108 available and try paying for the two travellers. Follow both receipts after the journey.

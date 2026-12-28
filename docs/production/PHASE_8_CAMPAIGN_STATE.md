@@ -1745,3 +1745,7 @@ V422 · 663 implemented (646 scoped passes, 17 to recheck), 126 partial and one 
 ## Through c991c078
 
 739 implemented (736 scoped passes and 3 to recheck), 50 partial and one blocked. Next test how a diaspora desk earns and loses a travel opportunity, then historical admission.
+
+## Through af299dac
+
+740 implemented (737 scoped passes and 3 to recheck), 49 partial and one blocked. Next map the separate historical admission cases, preserving fictional decisions.

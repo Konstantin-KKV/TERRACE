@@ -469,3 +469,4 @@ One fictional pilot has a fully signed cultural and civic print comparison. Othe
 - V480 · Actual home attendance is verified separately from visual walk-up estimates. Existing group orders and personal choices remain independent.
 - V481 · The original local order remains in the historical register. A move alone cannot broaden its scope. The historical Russian start uses separate evidence.
 - V482 · The independent Berlin desk has its own invitation calendar. Check actual travel terms against prior joint activity under 614.
+- V483 · Scenario fare only. A past concession stays in the archive and never qualifies the following season by itself.

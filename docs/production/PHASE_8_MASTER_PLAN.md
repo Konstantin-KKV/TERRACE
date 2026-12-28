@@ -1309,3 +1309,5 @@ V480 · 618–620. Attendance after a decision now depends on real contact, prio
 V481 · 611 and 613. Issued venue and current ground separately govern admission and registration.
 
 V482 · 612. Country publications change new open reading dates while paid dates hold.
+
+V483 · 614. The prior season determines the Berlin branch’s next fare, travel date and ability to run another project.
