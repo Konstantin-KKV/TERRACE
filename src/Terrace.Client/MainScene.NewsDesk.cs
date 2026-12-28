@@ -486,6 +486,12 @@ public partial class MainScene
             {
                 var testimony = RoomLink(body,ArchiveText(stand),()=>OpenArchiveRecord(id));
                 testimony.Name = "wire-context";
+                if(_simulator.PublishedArtwork(observer,id) is {} credit)
+                {
+                    var line=OverviewLabel(body,credit.Title+"   /   r1   ·   "+DisplaySignature(credit),19,Ink);
+                    line.Name="wire-art-credit";
+                    line.SetMeta("source",credit.Report.Value.ToString("N"));
+                }
                 testimony.SizeFlagsHorizontal = SizeFlags.ExpandFill;
                 testimony.Alignment = HorizontalAlignment.Left;
                 testimony.AutowrapMode = TextServer.AutowrapMode.WordSmart;

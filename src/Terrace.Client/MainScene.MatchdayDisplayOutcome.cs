@@ -5,11 +5,18 @@ using Terrace.Simulation;
 
 public partial class MainScene
 {
+    private string DisplaySignature(DisplayByline credit) =>
+        BiographyText("Design · ","Эскиз · ")+CharacterName(credit.Artist)+
+        (credit.Stripe is {} by ? BiographyText("   /   Stripe · ","   /   Полоса · ")+CharacterName(by) : "");
+
     private ReceiptPaper FiledDesignedDisplay(OrganizationId observer, VisibleHistoryEntry record)
     {
         var order = _world.Choreographies.FirstOrDefault(d => d.Involves(observer) && d.Design is not null
             && (d.ConfirmationHistoryId == record.Id || d.Outcome?.HistoryId == record.Id));
-        if (order?.Design is not { } terms) return null;
+        var byline=record.Type=="ChoreographyOutcome" ? _simulator.PublishedArtwork(observer,record.Id) : null;
+        if (order?.Design is not { } terms)
+            return byline==null ? null : new ReceiptPaper("art-credit",
+                BiographyText("Stand artwork","Оформление трибуны"),byline.Title+"   /   r1\n"+DisplaySignature(byline));
         var design = _simulator.GetStandDesign(terms.DesignId);
         var revision = design.Revisions.Single(r => r.Number == terms.Revision);
         var sector = StandDesignCatalog.FindSector(terms.SectorId);
@@ -25,6 +32,7 @@ public partial class MainScene
                 $"Оплачено {Money(paid)} · нужно держателей: {order.MinimumParticipants}");
             return new ReceiptPaper("order", BiographyText("Paid workshop order", "Оплаченный заказ мастерской"), heading + "\n" + termsLine);
         }
+        if(byline!=null) heading+="\n"+DisplaySignature(byline);
         var actual = order.Outcome!;
         var attendance = BiographyText($"{actual.Participants} took part · {order.MinimumParticipants} needed",
             $"Участвовали: {actual.Participants} · по плану: {order.MinimumParticipants}");
@@ -61,6 +69,8 @@ public partial class MainScene
         EditorialLabel(proof, design.Name, 33, Sheet).Name = "home-display-design";
         var edition = BiographyText($"Revision {terms.Revision}  ·  {sectorName}", $"Версия {terms.Revision}  ·  {sectorName}");
         OverviewLabel(proof, edition, 18, Sheet).Name = "home-display-revision";
+        if(_simulator.PublishedArtwork(observer,outcome.HistoryId) is {} byline)
+            OverviewLabel(proof,DisplaySignature(byline),17,Sheet).Name="display-signature";
         var print = new StandSectionProof { Name = "home-display-approved-proof", Palette = CultureCellColour, PrintFont = _displayFont,
             SizeFlagsHorizontal = SizeFlags.ExpandFill, MouseFilter = MouseFilterEnum.Ignore };
         proof.AddChild(print);

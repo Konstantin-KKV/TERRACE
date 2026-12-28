@@ -289,12 +289,17 @@ public partial class MainScene
                 break;
 
             case "ChoreographyOutcome":
-                var display = _world.Choreographies.FirstOrDefault(d => d.Involves(group) && d.Outcome?.HistoryId == entry.Id);
+                // This is the already-visible public result. Observers outside
+                // the performing group receive the same localized facts.
+                var display = _world.Choreographies.FirstOrDefault(d => d.Outcome?.HistoryId == entry.Id);
                 if (display?.Outcome is not { } result) break;
                 var home = _world.Fixtures.FirstOrDefault(f => f.Id == display.FixtureId);
                 if (home is null) break;
-                return $"{FixtureLabel(home)} · {MatchDate(result.ResolvedOn)}. «{LayoutName(display.LayoutId, display.LayoutLabel)}». "
-                    + $"{ResultLabel(result.Result)}. Участвовали: {result.Participants}, требовалось: {display.MinimumParticipants}.";
+                var groups=OrganizationName(display.OrganizationId)+(display.Partner is {} otherGroup ?
+                    " и "+OrganizationName(otherGroup.OrganizationId) : "");
+                var grade=result.Quality is {} achieved ? $" Оценка показа: {achieved}/100." : "";
+                return $"{groups} · {FixtureLabel(home)} · {MatchDate(result.ResolvedOn)}. «{LayoutName(display.LayoutId, display.LayoutLabel)}». "
+                    + $"{ResultLabel(result.Result)}. Участвовали: {result.Participants}, требовалось: {display.MinimumParticipants}."+grade;
 
             case "MatchdayOutcome":
                 var plan = _world.MatchdayPlans.FirstOrDefault(p => p.OrganizationId == group && p.Outcome?.HistoryId == entry.Id);

@@ -80,9 +80,16 @@ public sealed partial class ArchiveTimeline
             if(affiliations[key] is {} country) Country(id,country.Id);
         }
 
+        var artists=DisplayByline.Released(world);
         foreach(var e in world.History)
         {
             if(!visible(e,viewer)) continue;
+            if(e is {Type:"ChoreographyOutcome",RestrictedTo:null} && artists.TryGetValue(e.Id,out var credit))
+            {
+                Link(e.Id,new(TimelineDomain.Person,credit.Artist.Value,world.Characters[credit.Artist].Name));
+                if(credit.Stripe is {} collaborator)
+                    Link(e.Id,new(TimelineDomain.Person,collaborator.Value,world.Characters[collaborator].Name));
+            }
             if(e.Type=="OrganizationRelationshipChanged") continue;
             if(e.Type==CampaignSimulator.MuseumExhibitionClosedHistoryType &&
                 openShows.TryGetValue(e.RelatedEntityIds.ElementAtOrDefault(1),out var shown))
