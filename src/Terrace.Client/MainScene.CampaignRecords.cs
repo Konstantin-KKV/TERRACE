@@ -1188,6 +1188,7 @@ public partial class MainScene
         "OrganizationRelationshipChanged" => BiographyText("Group relations","Отношения групп"),
         "ChoreographyProposalAccepted" => BiographyText("Joint display agreed","Совместный показ согласован"),
         "ChoreographyProposalDeclined" => BiographyText("Joint display declined","Отказ от совместного показа"),
+        StandSchool.HistoryType => BiographyText("Organizer training", "Подготовка организатора"),
         "FinancialReview" => BiographyText("Financial review", "Акт ревизии"),
         "FinancialReviewFinding" => BiographyText("Review finding", "Нецелевой расход"),
         "BranchBudgetAllocated" => BiographyText("Branch funding","Финансирование отделения"),
@@ -1425,6 +1426,11 @@ public partial class MainScene
                 (jointResult.OrganizerParticipants.Count>0 && jointResult.PartnerParticipants.Count>0?
                     "Общая работа укрепила доверие.":"Неявка подорвала доверие.");
         }
+        if (entry.Type == StandSchool.HistoryType && _world.StandSchools.Find(s => s.Minute == entry.Id) is { } school)
+            return $"{CharacterName(school.Tutor)} → {CharacterName(school.Learner)} · " + CommunityEventName(school.Kind) +
+                " · " + CrewTitle(school.Task) + " · " + MatchDate(school.Started) + "\n" +
+                BiographyText("Repeat from ", "Повторить с ") + MatchDate(school.Earliest()) +
+                BiographyText(" through ", " до ") + MatchDate(school.Until());
         if(_russian && BranchArchiveNote(entry) is { } branchNote) return branchNote;
         if(entry.Type is AnniversaryEdition.Shown or AnniversaryEdition.Missed)
             return EditionArchiveNote(entry)??entry.Text;

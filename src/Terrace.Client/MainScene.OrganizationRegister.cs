@@ -173,6 +173,7 @@ public partial class MainScene
             OverviewLabel(sheet, goal + " · " + MatchDate(order.Day) + " · " + CommunityEventName(order.Kind), 18, Burgundy)
                 .Name = outside ? "career-programme-goal" : "register-programme-goal";
         }
+        if (row.Form != StandForm.Closed) StandingGoal(sheet, group, outside);
         if (!outside || row.Form == StandForm.Closed) return;
         var source = group.Governance switch
         {
@@ -186,6 +187,68 @@ public partial class MainScene
             : T("See the current terms below.", "Условия приёма ниже.");
         OverviewLabel(sheet, T("Meet a member before joining · 2h. ", "Можно познакомиться до вступления · 2 ч. ") + ask, 18, Ink)
             .Name = "career-group-contact";
+    }
+
+    private void StandingGoal(VBoxContainer sheet, Organization group, bool outside)
+    {
+        string T(string en, string ru) => BiographyText(en, ru);
+        var today = _world.CurrentDate;
+        var school = _world.SchoolAt(group.Id, today);
+        if (school != null)
+        {
+            var next = school.FollowUp(_world, today);
+            var project = CommunityEventName(school.Kind);
+            var heading = next == null
+                ? T("Year goal · train another organizer", "Цель на год · подготовить второго организатора")
+                : T("Year goal met · second organizer trained", "Цель года выполнена · подготовлен второй организатор");
+            var report = heading + "\n" + project + " · " + T("through ", "до ") + MatchDate(school.Until());
+            if (!outside && _simulator.IsPlayerControlled(group.Id))
+            {
+                report += "\n" + CharacterName(school.Tutor) + " → " + CharacterName(school.Learner) +
+                    " · " + CrewTitle(school.Task) + " · " + MatchDate(school.Started);
+                if (next != null)
+                    report += " / " + MatchDate(next.Meeting.EventDate) + "\n" +
+                        T("The learner can now be considered for a booking in this programme.",
+                            "Участнику можно поручить бронь для этой программы при наличии свободного времени.");
+                else
+                    report += "\n" + T("Repeat from ", "Повторить с ") + MatchDate(school.Earliest()) + " · " +
+                        T("same duty for the tutor, learner attending without a shift.",
+                            "наставник на той же смене, ученик присутствует без отдельного поручения.");
+            }
+            OverviewLabel(sheet, report, 18, Burgundy).Name = outside ? "career-school" : "register-school";
+            return;
+        }
+
+        if (outside || !_simulator.IsPlayerControlled(group.Id)) return;
+        var offers = _simulator.SchoolOffers(group.Id);
+        if (offers.Count == 0) return;
+        var choose = new OptionButton { Name = "school-pair", FitToLongestItem = false, ClipText = true };
+        foreach (var o in offers)
+            choose.AddItem($"{CharacterName(o.Tutor)} → {CharacterName(o.Learner)} · {CrewTitle(o.Task)}");
+        sheet.AddChild(choose);
+        choose.Visible = offers.Count > 1;
+        var detail = OverviewLabel(sheet, string.Empty, 18, Ink);
+        detail.Name = "school-terms";
+        void Terms(long choice)
+        {
+            var o = offers[(int)choice];
+            detail.Text = CommunityEventName(o.Kind) + " · " + MatchDate(o.Started) + "\n" +
+                CharacterName(o.Tutor) + " → " + CharacterName(o.Learner) + " · " + CrewTitle(o.Task) + "\n" +
+                T("Repeat from ", "Повторить с ") + MatchDate(o.Earliest()) + T(" through ", " до ") + MatchDate(o.Until()) +
+                T(". Same tutor on duty, learner attending without a shift. The learner can then take booking requests for this programme until the deadline. No automatic charge.",
+                    ". Наставник на той же смене, ученик присутствует без поручения. До конца срока ученику можно будет поручать бронь этой программы. Деньги не списываются.");
+        }
+        choose.ItemSelected += Terms;
+        Terms(0);
+        RoomLink(sheet, T("Adopt a year goal · train an organizer", "Цель на год · подготовить организатора"), () =>
+        {
+            var pair = offers[choose.Selected];
+            RunCultureAction(() =>
+            {
+                _simulator.StartSchool(pair);
+                return T("Goal entered in the register", "Цель внесена в книгу группы");
+            });
+        }).Name = "school-choose";
     }
 
     private void RegisterMembership(Organization group)

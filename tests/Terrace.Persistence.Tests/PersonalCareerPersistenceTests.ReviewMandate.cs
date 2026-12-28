@@ -7,7 +7,7 @@ namespace Terrace.Persistence.Tests;
 
 public sealed partial class PersonalCareerPersistenceTests
 {
-    private static (WorldState World, OrganizationId Owner, OrganizationId Branch, CharacterId Clerk) ReviewDesk()
+    private static (WorldState World, OrganizationId Owner, CharacterId Clerk) TournamentSide()
     {
         var world = CampaignFactory.CreateNewCampaign(2026);
         var game = new CampaignSimulator(world);
@@ -22,6 +22,14 @@ public sealed partial class PersonalCareerPersistenceTests
             Assert.True(game.SeekRecommendation(owner, member, clerk));
             game.Execute(new AdmitCandidateCommand(owner, member));
         }
+        return (world, owner, clerk);
+    }
+
+    private static (WorldState World, OrganizationId Owner, OrganizationId Branch, CharacterId Clerk) ReviewDesk()
+    {
+        var (world, owner, clerk) = TournamentSide();
+        var game = new CampaignSimulator(world);
+        var vera = CampaignFactory.PilotVeraId;
         foreach (var day in new[] {6, 15})
         {
             var date = new DateOnly(2026, 7, day);

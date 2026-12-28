@@ -26,7 +26,9 @@ public sealed partial class CampaignSimulator
     {
         if (!CanTakeOfficeHour(group, member, at)) return false;
         return GetCharacter(member).Skills.Contains(CommunityEventCatalog.Find(kind).Skill) ||
-            EventTeam.Credits(_world,group.Id,at).Any(c => c.Job.Worker == member && c.Meeting.Kind == kind);
+            EventTeam.Credits(_world,group.Id,at).Any(c => c.Job.Worker == member && c.Meeting.Kind == kind) ||
+            _world.SchoolAt(group.Id, at) is { } school && school.Learner == member && school.Kind == kind &&
+            school.FollowUp(_world, _world.CurrentDate) != null;
     }
 
     public IReadOnlyList<BookingOffer> ProgrammeOffers(OrganizationId owner, CommunityEventKind kind,
