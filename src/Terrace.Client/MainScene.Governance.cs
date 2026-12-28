@@ -691,11 +691,12 @@ public partial class MainScene
         BuildCouncilTable(organization, view, view.Dispute is null ? null : _simulator.OpenDispute(organization.Id), view.Dispute);
         if (view.Dispute is { } dispute)
             _assemblyStanceText.Text = string.Join("\n", dispute.Stances);
-        if (view.Dispute is not null && view.Factions.Count == 0) lines.Add(view.FactionSummary);
+        if (view.Dispute is not null && view.Factions.Count == 0)
+            lines.Add(BiographyText(view.FactionSummary,"Для фракции нужны два участника с общей заявленной позицией или один с четвертью общего авторитета."));
         if (view.WorkingGroups.Count > 0)
         {
             _authorityLabel.Text += "\n\n" + BiographyText("Working groups", "Рабочие группы") + "\n" + string.Join("\n",
-                view.WorkingGroups.Select(group => $"{group.Label}: {string.Join(", ", group.Members.Select(CharacterName))}. {group.PoliticalNote}"));
+                view.WorkingGroups.Select(group=>CouncilWork(group,_simulator.OpenDispute(organization.Id))));
         }
         var settled = _world.PolicyDisputes.Where(item => item.OrganizationId == organization.Id
                 && item.Status == PolicyDisputeStatus.Settled && item.SettledPosition is not null && item.SettledOn is not null)
@@ -927,8 +928,105 @@ public partial class MainScene
         _votePreview = new Label { AutowrapMode = TextServer.AutowrapMode.WordSmart };
         _leadershipControls.AddChild(_votePreview);
         _voteButton = AddButton(_leadershipControls, BiographyText("Hold the vote", "Провести голосование"), HoldLeadershipVote);
+        _voteButton.Name = "election-hold";
         _voteButton.SizeFlagsHorizontal = SizeFlags.ShrinkBegin;
         _leadershipError = NewErrorLabel(section);
+    }
+
+    // A private register. Show the roll and aggregate count, never an
+    // individual member's choice or today's influence in an old ballot.
+    private void PrintElectionBook(Organization group, IReadOnlyList<string> oldRecord)
+    {
+        var votes = _world.LeadershipDecisions.Where(d=>d.OrganizationId==group.Id && d.Outcome!=null)
+            .OrderByDescending(d=>d.Outcome.ConcludedOn).ThenByDescending(d=>d.Id.Value).ToList();
+        if (votes.Count==0) return;
+        var body = _leadershipCandidates;
+        var binder = new OptionButton { Name="election-register", SizeFlagsHorizontal=SizeFlags.ExpandFill };
+        var spread = new VBoxContainer { Name="election-sheet" };
+        body.AddChild(binder);
+        body.AddChild(spread);
+        foreach (var vote in votes)
+        {
+            var result = vote.Outcome;
+            binder.AddItem(MatchDate(result.ConcludedOn)+"   /   "+GovernanceLabel(result.Governance)+"   ·   "+CharacterName(result.LeaderId));
+            binder.SetItemMetadata(binder.ItemCount-1,vote.Id.Value.ToString());
+        }
+        void ShowCount(int index)
+        {
+            ClearChildren(spread);
+            var choice = votes[index];
+            var result = choice.Outcome;
+            if (result.Election is {} sheet)
+            {
+                var rows = sheet.Rank(result.Ballots);
+                var reason = sheet.Rule(rows) switch
+                {
+                    ElectionRule.Authority => BiographyText("Tied vote. Decided by the authority of the supporters at the vote.",
+                        "Голоса поровну. Решил авторитет сторонников на день выборов."),
+                    ElectionRule.Incumbent => BiographyText("Votes and authority tied. The incumbent stayed.",
+                        "Равны голоса и авторитет. Полномочия сохранил действующий руководитель."),
+                    ElectionRule.RegisterOrder => BiographyText("Votes and authority tied. Decided by register order.",
+                        "Равны голоса и авторитет. Решил порядок в реестре."),
+                    _ => BiographyText("Most votes","Больше всего голосов")
+                };
+                var ruling = BoldLabel(spread,CharacterName(result.LeaderId)+"   /   "+reason,20,Burgundy);
+                ruling.Name="election-rule";
+                ruling.SetMeta("criterion",sheet.Rule(rows).ToString());
+                foreach (var row in rows)
+                {
+                    var summary = CharacterName(row.Candidate)+"   ·   "+BiographyText("Votes ","Голосов ")+row.Votes+
+                        BiographyText("   /   Authority ","   /   Авторитет сторонников ")+row.Authority;
+                    OverviewLabel(spread,summary,18,Ink).Name="election-count-"+row.Candidate.Value.ToString("N");
+                }
+                var electors = result.Ballots.Select(b=>CharacterName(b.VoterId)+(b.Weight==1 ? "" : " × "+b.Weight));
+                OverviewLabel(spread,BiographyText("Voters   /   ","Голосовали   /   ")+string.Join(", ",electors),17,MutedInk)
+                    .Name="election-roll";
+            }
+            else if (index<oldRecord.Count) OverviewLabel(spread,oldRecord[index],18,Ink);
+            var links = new HFlowContainer();
+            spread.AddChild(links);
+            void Source(EventId id,string name,string en,string ru)
+            {
+                var source = RoomLink(links,BiographyText(en,ru),()=>OpenArchiveRecord(id));
+                source.Name="election-"+name;
+                source.SetMeta("record",id.Value.ToString());
+            }
+            Source(choice.OpenedHistoryId,"opened","Opening","Открытие");
+            Source(result.HistoryId,"minutes","Minutes","Протокол");
+            if (result.SuccessionHistoryId is {} transfer) Source(transfer,"handover","Handover","Передача полномочий");
+        }
+        binder.ItemSelected+=index=>ShowCount((int)index);
+        ShowCount(0);
+    }
+
+    private string CouncilWork(WorkingGroupView group, PolicyDispute dispute)
+    {
+        if (!_russian) return $"{group.Label}: {string.Join(", ",group.Members.Select(CharacterName))}. {group.PoliticalNote}";
+        var heading = group.Skill is {} skill ? LocalizedSkill(skill) :
+            group.Kind==OrganizationFactionKind.Organizers ? "Организаторы" : "Ветераны";
+        var line = heading+"   /   "+string.Join(", ",group.Members.Select(CharacterName));
+        if (dispute==null) return line;
+        var positions = group.Members.Select(id=>dispute.DeclaredStances.FirstOrDefault(x=>x.CharacterId==id)?.Position).ToList();
+        return line+"   ·   за "+positions.Count(x=>x==PolicyPosition.For)+", против "+positions.Count(x=>x==PolicyPosition.Against)+
+            ", не определились "+positions.Count(x=>x==PolicyPosition.Uncommitted)+", без заявления "+positions.Count(x=>x==null);
+    }
+
+    private string CandidateStatement(LeadershipCandidateView candidate, PolicyDispute dispute)
+    {
+        if (!_russian) return candidate.Platform+" "+string.Join(" ",candidate.Grounds);
+        var position = dispute?.DeclaredStances.FirstOrDefault(x=>x.CharacterId==candidate.Id)?.Position;
+        var platform = position switch
+        {
+            null => CouncilCopy(candidate.Platform),
+            PolicyPosition.Uncommitted => "Позиция ещё не определена.",
+            _ => PolicyPositionTitle(dispute.PolicyId,position.Value,dispute.Label(position.Value))+"."
+        };
+        var grounds = candidate.Regard.Select(edge=>CharacterName(edge.From)+(edge.Trust switch
+        {
+            >=40 => " доверяет", >=20 => " относится положительно", >-20 => " — знакомство", _ => " относится настороженно"
+        })).ToArray();
+        return platform+" "+(grounds.Length==0 ? "Отношение других участников неизвестно." :
+            "Известные связи   /   "+string.Join(", ",grounds)+".")+(candidate.Challenger ? " Инициатор пересмотра." : "");
     }
 
     private void RefreshLeadership()
@@ -964,6 +1062,7 @@ public partial class MainScene
             opening.TooltipText = open.Summary;
             var candidatesRow = new HFlowContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
             _leadershipCandidates.AddChild(candidatesRow);
+            var dispute = _simulator.OpenDispute(organization.Id);
             foreach (var candidate in open.Candidates)
             {
                 var candidateSheet = new VBoxContainer { CustomMinimumSize = new Vector2(280, 0), SizeFlagsHorizontal = SizeFlags.ExpandFill };
@@ -975,7 +1074,7 @@ public partial class MainScene
                 Rule(candidateSheet, RuleInk, 1);
                 OverviewLabel(identity, BiographyText("Authority ", "Авторитет ") + candidate.Authority
                     + (candidate.IsIncumbent ? BiographyText(" · in office", " · руководитель") : ""), 18, MutedInk);
-                OverviewLabel(candidateSheet, CouncilCopy(candidate.Platform) + " " + string.Join(" ", candidate.Grounds.Select(CouncilCopy)), 19, Ink);
+                OverviewLabel(candidateSheet, CandidateStatement(candidate,dispute), 19, Ink);
             }
             foreach (var approach in open.Approaches)
                 OverviewLabel(_leadershipCandidates, ApproachCaption(approach), 18, Ink);
@@ -999,7 +1098,6 @@ public partial class MainScene
             _ballot.IntersectWith(candidates);
 
             Fill(_termsLeaderSelector, open.Candidates.Select(candidate => (candidate.Name, candidate.Id.Value.ToString())), _termsLeaderId?.Value.ToString());
-            var dispute = _simulator.OpenDispute(organization.Id);
             var positions = new List<(string, string)> { (BiographyText("None", "Без обязательств"), string.Empty) };
             if (open.PolicyCommitmentAvailable && dispute is not null)
             {
@@ -1014,7 +1112,7 @@ public partial class MainScene
             foreach (var candidate in open.Candidates)
             {
                 var id = candidate.Id;
-                var box = new CheckBox { Text = candidate.Name, ButtonPressed = _ballot.Contains(id) };
+                var box = new CheckBox { Name="election-name-"+id.Value.ToString("N"), Text = candidate.Name, ButtonPressed = _ballot.Contains(id) };
                 box.Toggled += pressed =>
                 {
                     if (pressed) _ballot.Add(id); else _ballot.Remove(id);
@@ -1026,11 +1124,10 @@ public partial class MainScene
         }
         else _shownDecisionId = null;
 
-        if (view.Record.Count > 0)
-        {
-            lines.Add(BiographyText("Record of leadership decisions:", "Протоколы решений"));
-            lines.AddRange(view.Record.Select(line => $"- {line}"));
-        }
+        if (view.Open!=null && organization.LeaderId==null)
+            lines.Add(BiographyText("Office vacant. Only this review can fill it. No unilateral appointment.",
+                "Должность свободна. Пока идёт рассмотрение, единоличное назначение закрыто."));
+        PrintElectionBook(organization,view.Record);
         _leadershipLabel.Text = string.Join("\n", lines);
     }
 
@@ -1096,7 +1193,7 @@ public partial class MainScene
     {
         var organization = GetSelectedOrganization();
         _simulator.Execute(new HoldLeadershipVoteCommand(organization.Id, CurrentBallot()));
-        return $"The vote was held. {LastLeadershipRecord(organization.Id)}";
+        return BiographyText("Votes counted. See the filed result.","Голоса подсчитаны. Итог внесён в протокол.");
     });
 
     private string LastLeadershipRecord(OrganizationId organizationId) =>

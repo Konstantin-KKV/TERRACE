@@ -108,7 +108,11 @@ public sealed record AuthorityAssessment(CharacterId CharacterId, string Name, M
 public sealed record PoliticalFactionView(PolicyPosition Position, string Label, IReadOnlyList<CharacterId> Members, int AuthorityWeight, CharacterId Figurehead, bool IncludesLeader);
 
 /// <summary>An existing skill or role grouping. It is a way of working together, never a political position.</summary>
-public sealed record WorkingGroupView(string Label, IReadOnlyList<CharacterId> Members, string PoliticalNote);
+public sealed record WorkingGroupView(string Label, IReadOnlyList<CharacterId> Members, string PoliticalNote)
+{
+    public CharacterSkill? Skill { get; init; }
+    public OrganizationFactionKind Kind { get; init; }
+}
 
 public sealed record PolicyOptionView(string PolicyId, string Title, string Summary, string? UnavailableReason);
 
@@ -154,7 +158,11 @@ public sealed record CandidacyView(
     string? AdmitUnavailableReason,
     string? DeclineUnavailableReason);
 
-public sealed record LeadershipCandidateView(CharacterId Id, string Name, bool IsIncumbent, int Authority, string Platform, IReadOnlyList<string> Grounds);
+public sealed record LeadershipCandidateView(CharacterId Id, string Name, bool IsIncumbent, int Authority, string Platform, IReadOnlyList<string> Grounds)
+{
+    public IReadOnlyList<(CharacterId From,int Trust)> Regard { get; init; } = [];
+    public bool Challenger { get; init; }
+}
 
 public sealed record LeadershipApproachView(LeadershipApproach Approach, string Label, string Tradeoff, string? UnavailableReason);
 
@@ -972,7 +980,7 @@ public sealed partial class CampaignSimulator
                     + $"{positions.Count(p => p == PolicyPosition.Uncommitted)} undecided, {positions.Count(p => p is null)} not said";
                 note = $"Not a bloc. On the open question its members stand: {counts}.";
             }
-            return new WorkingGroupView(label, group.Members, note);
+            return new WorkingGroupView(label, group.Members, note) { Skill=group.Skill, Kind=group.Kind };
         }).ToList();
 
         var context = new PoliticalContext(organization, dispute, weights, authority.Select(seat => seat.CharacterId).ToArray());
@@ -1364,13 +1372,12 @@ public sealed partial class CampaignSimulator
         return Vote(GetOrganization(organizationId), ballot);
     }
 
+    private static ElectionSheet ElectionAtClose(PoliticalContext context, IReadOnlyList<CharacterId> candidates,
+        IReadOnlyList<LeadershipBallot> ballots) => new(candidates.Select(c=>c.Value).ToArray(),
+            ballots.Select(b=>context.Weights[b.VoterId]).ToArray(),context.Organization.LeaderId?.Value);
+
     private static CharacterId VoteWinner(PoliticalContext context, IReadOnlyList<CharacterId> ballot,
-        IReadOnlyList<LeadershipBallot> ballots) =>
-        ballot.OrderByDescending(candidate => ballots.Where(cast => cast.ChoiceId == candidate).Sum(cast => cast.Weight))
-            .ThenByDescending(candidate => ballots.Where(cast => cast.ChoiceId == candidate).Sum(cast => context.Weights[cast.VoterId]))
-            .ThenByDescending(candidate => candidate == context.Organization.LeaderId)
-            .ThenBy(candidate => candidate.Value)
-            .First();
+        IReadOnlyList<LeadershipBallot> ballots) => ElectionAtClose(context,ballot,ballots).Rank(ballots)[0].Candidate;
 
     private static List<CharacterId> ChallengerBallot(IReadOnlyList<CharacterId> candidates, CharacterId challenger) =>
         new[] { challenger }.Concat(candidates.Where(id => id != challenger)).Take(3).ToList();
@@ -1381,7 +1388,8 @@ public sealed partial class CampaignSimulator
         var context = Politics(organization);
         var electorate = Electorate(context);
         var ballots = electorate.Select(entry => new LeadershipBallot(entry.Id, VoteOf(context, entry.Id, ballot, knownOnly: false), entry.Weight)).ToList();
-        var winner = VoteWinner(context, ballot, ballots);
+        var sheet = ElectionAtClose(context,ballot,ballots);
+        var winner = sheet.Rank(ballots)[0].Candidate;
         var voted = ballots.ToDictionary(cast => cast.VoterId, cast => cast.ChoiceId);
         var stands = context.Voting.ToDictionary(id => id, id => voted.TryGetValue(id, out var choice)
             ? (Backs: choice == winner, Voiced: choice != winner)
@@ -1392,7 +1400,7 @@ public sealed partial class CampaignSimulator
             .Select(entry => $"{Name(entry.Candidate)} {entry.Votes}"));
         var method = VoteLabel(organization);
         return Conclude(context, decision, LeadershipApproach.Vote, winner, ballots, null, stands,
-            $"{organization.Name} put its leadership to {method}: {tally}.", $"after {method}", "Voted for another candidate");
+            $"{organization.Name} put its leadership to {method}: {tally}.", $"after {method}", "Voted for another candidate",sheet);
     }
 
     /// <summary>
@@ -1409,7 +1417,7 @@ public sealed partial class CampaignSimulator
         IReadOnlyDictionary<CharacterId, (bool Backs, bool Voiced)> stands,
         string how,
         string methodPhrase,
-        string dissentReason)
+        string dissentReason, ElectionSheet? sheet=null)
     {
         var organization = context.Organization;
         var previous = organization.LeaderId;
@@ -1472,6 +1480,11 @@ public sealed partial class CampaignSimulator
         var voiced = disagreements.Where(item => item.Voiced).Select(item => item.CharacterId).Distinct().ToList();
         var related = new List<Guid> { decision.Id.Value, organization.Id.Value, winner.Value, decision.OpenedHistoryId.Value };
         if (successionId is { } appointed) related.Add(appointed.Value);
+        if (sheet != null)
+        {
+            related.Add(ElectionSheet.Marker);
+            related.Add(sheet.Receipt(decision,_world.CurrentDate,organization.Governance,ballots));
+        }
         var history = AddRestrictedHistory(kind == LeadershipOutcomeKind.Retained ? "LeadershipRetained" : "LeadershipDecisionConcluded",
             $"{how} {result} Legitimacy {legitimacy} of 100; leadership confidence is now {confidence}."
             + (voiced.Count > 0 ? $" Openly opposed: {string.Join(", ", voiced.Select(Name))}." : " Nobody is openly opposed."),
@@ -1505,7 +1518,7 @@ public sealed partial class CampaignSimulator
             DisputeId = terms?.PolicyCommitment != null && dispute?.PolicyId == TerraceMandate.Id
                 ? dispute.Id : decision.DisputeId,
             Outcome = new LeadershipOutcome(kind, winner, approach, organization.Governance, legitimacy, ballots, terms, disagreements,
-                _world.CurrentDate, history.Id, successionId)
+                _world.CurrentDate, history.Id, successionId) { Election=sheet }
         };
         _world.LeadershipDecisions[_world.LeadershipDecisions.FindIndex(item => item.Id == decision.Id)] = concluded;
         return concluded;
@@ -1650,13 +1663,15 @@ public sealed partial class CampaignSimulator
             var candidates = LeadershipCandidates(organization).Select(id =>
             {
                 var grounds = new List<string>();
-                var known = _world.Relationships.Where(edge => edge.IsKnown && edge.To == id && edge.From != id && context.Voting.Contains(edge.From))
-                    .OrderBy(edge => edge.From.Value).Select(edge => $"{Name(edge.From)} {TieText(edge.Trust)} them").ToList();
+                var regard = _world.Relationships.Where(edge => edge.IsKnown && edge.To == id && edge.From != id && context.Voting.Contains(edge.From))
+                    .OrderBy(edge => edge.From.Value).Select(edge=>(edge.From,edge.Trust)).ToArray();
+                var known = regard.Select(edge => $"{Name(edge.From)} {TieText(edge.Trust)} them").ToList();
                 grounds.Add(known.Count > 0 ? $"Known regard: {string.Join("; ", known)}." : "No member's regard for them is known.");
                 if (decision.ChallengerId == id) grounds.Add("Raised the challenge.");
                 var platform = dispute is null ? "No policy question is open."
                     : DeclaredStanceOf(dispute, id) is { } position ? $"Stands for: {dispute.Label(position)}." : "Has not said where they stand on the open question.";
-                return new LeadershipCandidateView(id, Name(id), id == organization.LeaderId, context.Weights[id] - GovernancePolicy.BaseVoiceWeight, platform, grounds);
+                return new LeadershipCandidateView(id, Name(id), id == organization.LeaderId, context.Weights[id] - GovernancePolicy.BaseVoiceWeight, platform, grounds)
+                    { Regard=regard, Challenger=decision.ChallengerId==id };
             }).ToList();
             var approaches = new[]
             {

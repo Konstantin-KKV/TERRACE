@@ -4,6 +4,41 @@ namespace Terrace.Persistence;
 
 public sealed partial class JsonCampaignStore
 {
+    private static void ValidateElectionSheets(WorldState world)
+    {
+        var papers = world.History.Where(h=>h.Type is "LeadershipDecisionConcluded" or "LeadershipRetained" &&
+            h.RelatedEntityIds.Contains(ElectionSheet.Marker)).ToLookup(h=>h.Id);
+        var used = new HashSet<EventId>();
+        foreach (var decision in world.LeadershipDecisions)
+        {
+            if (decision.Outcome is not { Election:{} sheet } vote) continue;
+            var roll = vote.Ballots;
+            if (vote.Approach!=LeadershipApproach.Vote || vote.ConcludedOn<decision.OpenedOn ||
+                vote.ConcludedOn>world.CurrentDate || roll.Count==0 ||
+                sheet.Candidates is not {Length:>=2} || sheet.Authority==null || sheet.Authority.Length!=roll.Count ||
+                sheet.Candidates.Distinct().Count()!=sheet.Candidates.Length ||
+                sheet.Candidates.Any(c=>!world.Characters.ContainsKey(new(c))) ||
+                sheet.InOffice is {} prior && !world.Characters.ContainsKey(new(prior)) ||
+                (sheet.InOffice==vote.LeaderId.Value)!=(vote.Kind==LeadershipOutcomeKind.Retained) ||
+                roll.Select(b=>b.VoterId).Distinct().Count()!=roll.Count ||
+                sheet.Authority.Any(v=>v<1 || v>int.MaxValue/roll.Count) ||
+                roll.Where((b,i)=>b.ChoiceId is not {} choice || !sheet.Candidates.Contains(choice.Value) ||
+                    b.Weight!=(vote.Governance==GovernanceKind.SingleLeader ? sheet.Authority[i] : 1)).Any() ||
+                sheet.Rank(roll)[0].Candidate!=vote.LeaderId)
+                throw new InvalidDataException("Election roster, voting rules or winner do not match.");
+            var refs = new List<Guid> {decision.Id.Value,decision.OrganizationId.Value,vote.LeaderId.Value,decision.OpenedHistoryId.Value};
+            if (vote.SuccessionHistoryId is {} appointment) refs.Add(appointment.Value);
+            refs.Add(ElectionSheet.Marker);
+            refs.Add(sheet.Receipt(decision,vote.ConcludedOn,vote.Governance,roll));
+            if (papers[vote.HistoryId].ToArray() is not [var report] || !used.Add(report.Id) ||
+                report.Date!=vote.ConcludedOn || report.Type!=(vote.SuccessionHistoryId!=null ? "LeadershipDecisionConcluded" : "LeadershipRetained") ||
+                report.RestrictedTo is not {Count:1} || !report.RestrictedTo.Contains(decision.OrganizationId) ||
+                !report.RelatedEntityIds.SequenceEqual(refs))
+                throw new InvalidDataException("A vote needs its original private count sheet.");
+        }
+        if (used.Count!=papers.Count) throw new InvalidDataException("A recorded election has lost its count.");
+    }
+
     private static void ValidateVacancyBallots(WorldState world)
     {
         // A traditional review has at most an incumbent and a challenger.

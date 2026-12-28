@@ -778,7 +778,7 @@ public sealed partial class JsonCampaignStore
                         o.Ballots.Select(b => new LeadershipBallotSnapshot(b.VoterId.Value, b.ChoiceId?.Value, b.Weight)).ToList(),
                         o.Terms is null ? null : ToSnapshot(o.Terms),
                         o.Disagreements.Select(x => new LeadershipDisagreementSnapshot(x.CharacterId.Value, x.Reason, x.Voiced)).ToList(),
-                        o.ConcludedOn, o.HistoryId.Value, o.SuccessionHistoryId?.Value))).ToList(),
+                        o.ConcludedOn, o.HistoryId.Value, o.SuccessionHistoryId?.Value) { Election=o.Election })).ToList(),
             RegionalBranches = world.RegionalBranches.Select(b => new RegionalBranchSnapshot(b.Id.Value, b.ParentId.Value, b.BranchOrganizationId.Value,
                 b.SiteId, b.Locality, b.Venue, b.FoundedOn, b.FoundingHistoryId.Value, b.Autonomy,
                 b.AutonomyChanges.Select(c => new AutonomyChangeSnapshot(c.On, c.From, c.To, c.HistoryId.Value)).ToList(),
@@ -1302,6 +1302,7 @@ public sealed partial class JsonCampaignStore
         ValidateWitnessPages(world,snapshot.FormatVersion);
         ValidateWitnessFolios(world,snapshot.FormatVersion);
         ValidateVacancyBallots(world);
+        ValidateElectionSheets(world);
         ValidateCityOutings(world,snapshot.FormatVersion);
         ValidateRelief(world);
         if ((snapshot.Sandbox != null ? snapshot.FormatVersion < SandboxFormatVersion : snapshot.FormatVersion == SandboxFormatVersion) ||
@@ -1664,7 +1665,7 @@ public sealed partial class JsonCampaignStore
                 saved.Ballots.Select(ballot => new LeadershipBallot(new CharacterId(ballot.VoterId), ballot.ChoiceId is { } choice ? new CharacterId(choice) : null, ballot.Weight)).ToList(),
                 saved.Terms is null ? null : Terms(saved.Terms),
                 saved.Disagreements.Select(item => new LeadershipDisagreement(new CharacterId(item.CharacterId), item.Reason, item.Voiced)).ToList(),
-                saved.ConcludedOn, new EventId(saved.HistoryId), saved.SuccessionHistoryId is { } succession ? new EventId(succession) : null);
+                saved.ConcludedOn, new EventId(saved.HistoryId), saved.SuccessionHistoryId is { } succession ? new EventId(succession) : null) { Election=saved.Election };
         }
 
         if (!Known(decision.IncumbentAtOpening) || !Known(decision.ChallengerId))
@@ -2307,7 +2308,11 @@ public sealed partial class JsonCampaignStore
     private sealed record LeadershipDisagreementSnapshot(Guid CharacterId, string Reason, bool Voiced);
     private sealed record LeadershipOutcomeSnapshot(LeadershipOutcomeKind Kind, Guid LeaderId, LeadershipApproach Approach, GovernanceKind Governance,
         int Legitimacy, List<LeadershipBallotSnapshot> Ballots, LeadershipTermsSnapshot? Terms, List<LeadershipDisagreementSnapshot> Disagreements,
-        DateOnly ConcludedOn, Guid HistoryId, Guid? SuccessionHistoryId);
+        DateOnly ConcludedOn, Guid HistoryId, Guid? SuccessionHistoryId)
+    {
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public ElectionSheet? Election { get; init; }
+    }
     private sealed record LeadershipDecisionSnapshot(Guid Id, Guid OrganizationId, DateOnly OpenedOn, LeadershipDecisionCause Cause, Guid OpenedHistoryId,
         Guid? IncumbentAtOpening, Guid? ChallengerId, Guid? DisputeId, List<LeadershipAttemptSnapshot> FailedAttempts, LeadershipOutcomeSnapshot? Outcome);
 

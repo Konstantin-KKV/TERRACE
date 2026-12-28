@@ -211,7 +211,10 @@ public sealed record LeadershipOutcome(
     IReadOnlyList<LeadershipDisagreement> Disagreements,
     DateOnly ConcludedOn,
     EventId HistoryId,
-    EventId? SuccessionHistoryId);
+    EventId? SuccessionHistoryId)
+{
+    public ElectionSheet? Election { get; init; }
+}
 
 /// <summary>
 /// A leadership question that is open until it ends in a succession or a completed decision to retain the leader. At most one
