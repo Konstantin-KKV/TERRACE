@@ -1344,3 +1344,7 @@ On a story evening with a recent disputed stand rule, compare the same volunteer
 ### Two crews at one meeting
 
 Schedule two local evenings and two food drives. Give each pair at least seven days between shifts. After the second drive, assign the evening volunteers again. Read both requests before voting. Compare the next evening and follow the first shift back to the archive on a retained copy.
+
+### Try a second application
+
+In the recurring league, nominate two people. Let a club fixture pass without a booking. Attend the next home match with the group, admit one candidate and reopen the other. When a regular has missed two paid trips in the previous season, compare a real return visit with asking the leader for a waiver on a copy.

@@ -1129,3 +1129,5 @@ V390 · 092. A delivered crew project can change support for a proposal. A valid
 V391 · 093. Public conflict affects one role. Work with a colleague can rebuild trust without converting a belief.
 
 V392 · P8-094. [Volunteer proposals](../qa/PHASE_8_CREW_PROPOSAL.md) reuse shifts, the recording roll and ordinary payments. Review longer careers alongside recruitment.
+
+V393 · P8-100. [Recurring trials](../qa/PHASE_8_TRIAL_HOSTING.md) link the mature council to actual paid places. Extend evidence for P8-044 and P8-120.

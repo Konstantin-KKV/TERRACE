@@ -485,3 +485,4 @@ This history records exact implementation revisions in subsequent evidence commi
 | eced696d | [Interview authority](../qa/PHASE_8_RECORDING_VOTE.md) | 427 + 38, twelve native checks including four decision routes |
 | eb666f86 | [Declining illustration](../qa/PHASE_8_CAMERA_AGREEMENT.md) | 427 + 77, eight Godot cases, no repeated trust |
 | d41a866d | [Volunteer proposals](../qa/PHASE_8_CREW_PROPOSAL.md) | 427 + 82, six native routes |
+| 8573083a | [Recurring trials](../qa/PHASE_8_TRIAL_HOSTING.md) | 427 + 64, eight native and 150 checkpoints |

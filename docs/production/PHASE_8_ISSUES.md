@@ -379,3 +379,4 @@ One fictional pilot has a fully signed cultural and civic print comparison. Othe
 - V390 formalizes voluntary consensus for optional recording work. The three controlled forms share one founding roster. The trust route follows a live transfer.
 - V391 limits the new task objection to signed programme work under an actual stand ruling. Other duties still follow their own consent rules.
 - V392 · Only two non-overlapping pairs sign the same recording motion. Track how often returning pairs can work together in long campaigns.
+- V393 · The introductory season still has a shared trial route. P8-120 remains open for campaign variety. A 2040 register showed 21 sponsor buttons before the decision.

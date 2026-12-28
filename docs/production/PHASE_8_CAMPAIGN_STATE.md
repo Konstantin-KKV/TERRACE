@@ -1385,3 +1385,7 @@ The registers have 169 implemented (104 scoped passes and 65 to recheck), 558 pa
 ## Through d41a866d
 
 629 implemented (609 scoped passes and 20 to recheck), 160 partial and one blocked. Next compare actual council growth with available capacity.
+
+## Through 8573083a
+
+630 implemented (610 scoped passes and 20 to recheck), 159 partial and one blocked. Next shorten oversized sponsorship controls, profile repeated trials and rerun matched careers.
