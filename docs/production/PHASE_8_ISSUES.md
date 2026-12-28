@@ -484,3 +484,4 @@ One fictional pilot has a fully signed cultural and civic print comparison. Othe
 - V495 · All 401 opening links were tested. One charter-eligible home stand per pack went through payment, match resolution and reload. Country research and further expansion remain separate.
 - V496 · The earlier invitation is optional and limited to the proven pair. Ordinary scheduling remains available. Historical alliances still need separate sourcing.
 - V497 · Remain internal. P8-420, Apple Silicon execution, independent listening, rights clearance, regional breadth and final full retest remain open.
+- V498 · Several regions intentionally have text-only issuer labels. Adding approved national art or commercial permissions is separate.

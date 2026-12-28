@@ -1805,3 +1805,7 @@ V422 · 663 implemented (646 scoped passes, 17 to recheck), 126 partial and one 
 ## Through d800cccc
 
 757 implemented (757 scoped passes), 32 partial and one blocked. No recheck outstanding. Internal only. Verify explicit text-only navigation where an issuer lacks a drawing.
+
+## Through 2de51da6
+
+759 implemented (759 scoped passes), 30 partial and one blocked. Next compare birthplace, mixed ancestry, residence, languages and a separately edited legal entry through a paid move.

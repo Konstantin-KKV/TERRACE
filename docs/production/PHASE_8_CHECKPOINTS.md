@@ -590,3 +590,4 @@ This history records exact implementation revisions in subsequent evidence commi
 | a430f420 | [First home match](../qa/PHASE_8_FIRST_HOME.md) | 401 starting groups, 16 paid and completed displays, 16 tests, V492/V494 native evidence |
 | 1cde88b8 | [Earlier two-desk invitation](../qa/PHASE_8_EDITORS_RETURN.md) | 433 simulation, 135 focused persistence, 8 plus 6 repeat Godot routes |
 | 24776c1a, d800cccc | [Private build report](../qa/PHASE_8_INTERNAL_READY.md) | 3,195 restored on 24776c1a, two Intel save and reload cycles per Mac build, external gates open |
+| 2de51da6 | [Registers and text fallback](../qa/PHASE_8_UNILLUSTRATED_NAMES.md) | 121 persistence, overlapping 8 controls, 6 circuit and 4 private Godot routes |

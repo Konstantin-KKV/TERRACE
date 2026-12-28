@@ -1764,3 +1764,7 @@ Load the Aug 22 correspondent case. Open the earlier issue, compare both desk po
 ### Internal Mac repeat
 
 Match source.txt against the intended commit. Run the internal verifier with an isolated slot. Confirm two save and reload cycles. File machine architecture and any failed route separately. No invitations or uploads.
+
+### Missing plates
+
+Run phase8_circuit_route.gd with --rhine and --danube and again with no circuit argument. Empty the results and select again. Open phase8_citizenship_route.gd on first and later profiles. Compare both official captions and the free text entry against the earlier diary.
