@@ -4,6 +4,47 @@ namespace Terrace.Persistence;
 
 public sealed partial class JsonCampaignStore
 {
+    private static void LoadLetterVotes(CampaignSnapshot snapshot, WorldState world)
+    {
+        var papers=world.History.Where(h=>h.Type==LetterVote.Evidence).ToArray();
+        if (snapshot.LetterVotes is not {Count:>0} votes)
+        {
+            if (papers.Length!=0 || snapshot.LetterVotes!=null || snapshot.FormatVersion==LetterVoteVersion)
+                throw new InvalidDataException("A correspondence decision is missing.");
+            return;
+        }
+        if (snapshot.FormatVersion<LetterVoteVersion || votes.Count!=papers.Length)
+            throw new InvalidDataException("The correspondence register has lost its decisions.");
+        var order=world.History.Select((h,i)=>(h.Id,i)).ToLookup(x=>x.Id,x=>x.i);
+        int At(EventId id)=>order[id].Count()==1 ? order[id].First() : -1;
+        int n=0;
+        var agreements=world.TwinEditions.ToDictionary(e=>e.Agreement);
+        foreach (var h in world.History)
+        {
+            if (agreements.TryGetValue(h.Id,out var booking) &&
+                world.SeriesClosedBy(booking.Home.Group,booking.Guest.Group)!=null)
+                throw new InvalidDataException("A new reading needs restored editorial consent.");
+            if (h.Type!=LetterVote.Evidence) continue;
+            var vote=votes[n++];
+            int at=At(h.Id);
+            if (vote?.Agenda is not {} a || !world.Organizations.ContainsKey(a.Owner) ||
+                !world.Organizations.ContainsKey(a.Partner) || at<0 || vote.On!=h.Date || vote.On>world.CurrentDate ||
+                !Enum.IsDefined(vote.Rule) || vote.Seats<1 || vote.Seats>world.Characters.Count ||
+                vote.Busy<0 || vote.Busy>vote.Seats || vote.Contacts<0 || vote.Contacts>vote.Seats ||
+                vote.Concerns<0 || vote.Concerns>vote.Seats ||
+                (a.Question==LetterQuestion.PublicAppeal ? vote.For>vote.Concerns : vote.Concerns!=0) ||
+                vote.For<0 || vote.For>vote.Seats || vote.Rule==GovernanceKind.SingleLeader && vote.Seats!=1 ||
+                LetterAgenda.At(world,a.Owner,a.Partner,vote.On,id=>At(id)>=0 && At(id)<at)!=a)
+                throw new InvalidDataException("The correspondence decision has lost its deadline, project or electorate.");
+            var proof=vote.Paper();
+            if (h.Id!=proof.Id || h.Description!=proof.Description || h.RestrictedTo==null ||
+                !h.RestrictedTo.ToHashSet().SetEquals(proof.RestrictedTo!) ||
+                !h.RelatedEntityIds.SequenceEqual(proof.RelatedEntityIds))
+                throw new InvalidDataException("The correspondence minutes disagree with their receipt.");
+            world.LetterVotes.Add(vote);
+        }
+    }
+
     private static void ValidatePrintConcerns(WorldState world,int version)
     {
         bool any=false;

@@ -1143,6 +1143,7 @@ public partial class MainScene
         "DepotHearingHeld" => BiographyText("Depot hearing minutes", "Протокол слушаний по депо"),
         DepotPantry.Booked or DepotPantry.Delivered => PantryTitle(type),
         GateCollection.Record => BiographyText("A collection in two cities","Сбор в двух городах"),
+        LetterVote.Evidence => BiographyText("Decision on future readings","Решение о совместных чтениях"),
         TwinEdition.Opened or TwinEdition.Done => BiographyText("Letters between stands","Письма между трибунами"),
         PrintLesson.Type => BiographyText("Print credits","Редакторы выпуска"),
         GuestShow.Permit or GuestShow.Published or GuestShow.Missed => GuestPrintTitle(type),
@@ -1668,6 +1669,8 @@ public partial class MainScene
             _world.CommunityEvents.FirstOrDefault(e=>e.Id.Value==collectionRecord.RelatedEntityIds.FirstOrDefault()) is { } collectionDrive &&
             GateCollection.At(_world,collectionDrive) is { } sheet)
             return CollectionLine(sheet);
+        if (entry.Type==LetterVote.Evidence && _world.LetterVotes.FirstOrDefault(v=>v.Paper().Id==entry.Id) is {} letterVote)
+            return LetterCaption(letterVote,true);
         if (entry.Type is TwinEdition.Opened or TwinEdition.Done &&
             _world.TwinEditions.FirstOrDefault(e=>e.Agreement==entry.Id || e.Receipt==entry.Id) is { } reading)
             return EditionArchive(reading,reading.Receipt==entry.Id);

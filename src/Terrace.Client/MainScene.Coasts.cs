@@ -138,7 +138,9 @@ public partial class MainScene
                 "coast-last-letter",()=>OpenArchiveRecord(receipt));
         if(report.Record!=_world.CoastAgreements.Last().Record) return;
         var live=PressLink.From(_world.EditionsOf(owner,peer),_world.CurrentDate);
-        var bond=live.Friends ? T("Friends by post","Друзья по переписке") : T("Correspondence","Переписка");
+        var closed=_world.SeriesClosedBy(owner,peer)!=null;
+        var bond=closed ? T("Series ended","Переписка завершена") :
+            live.Friends ? T("Friends by post","Друзья по переписке") : T("Correspondence","Переписка");
         var name=_world.Organizations.TryGetValue(peer,out var group) ? group.Name : InternationalExchangeCatalogue.NorthportAssemblyName;
         var action=SeasonLink(desk,bond+T(" today · "," сейчас · ")+name,"coast-letters",()=>
         {
@@ -153,7 +155,7 @@ public partial class MainScene
                     FocusIntakeTarget(target);
             }).CallDeferred();
         });
-        action.SetMeta("friends",live.Friends);
+        action.SetMeta("friends",live.Friends && !closed);
     }
 
     private string PrintStayTitle(string kind) => kind switch
@@ -1151,6 +1153,72 @@ public partial class MainScene
                 $" · с чтения {sheet.Returning}, нужно {sheet.Needed} · наборы +{sheet.Parcels}");
     }
 
+    private string LetterCaption(LetterVote vote,bool filed)
+    {
+        string T(string en,string ru)=>BiographyText(en,ru);
+        var a=vote.Agenda;
+        var why=a.Question switch
+        {
+            LetterQuestion.LongSilence=>T("A year without a reading","Год без совместных чтений"),
+            LetterQuestion.Missed=>T("Missed delivery","Обмен не состоялся"),
+            LetterQuestion.PublicAppeal=>T("Objections after a public appeal","Возражения после публичного обращения"),
+            _=>T("A new local reading","Новые чтения у себя дома")
+        };
+        var task=vote.Ends()?T("End the series","Завершить переписку"):T("Restore consent","Возобновить переписку");
+        var count=T($"For {vote.For} of {vote.Seats} · need {vote.Needed()}",$"За {vote.For} из {vote.Seats} · нужно {vote.Needed()}");
+        if (!filed || _world.SelectedOrganizationId==a.Owner)
+        {
+            count+="\n"+T($"Trusted contact · {vote.Contacts}   /   Full rota · {vote.Busy}",
+                $"Доверяют редактору · {vote.Contacts}   /   Заняты на сменах · {vote.Busy}");
+            if (a.Question==LetterQuestion.PublicAppeal)
+                count+=T($"   /   Public objections · {vote.Concerns}",$"   /   Возражают открыто · {vote.Concerns}");
+        }
+        if (!filed) return why+"   /   "+T("Vote by ","Решить до ")+LongDate(a.Until)+"\n"+task+" · "+count;
+        return _world.Organizations[a.Owner].Name+" · "+why+"\n"+task+" · "+count+" · "+
+            (vote.Passed()?T("passed","принято"):T("rejected","отклонено"));
+    }
+
+    private void LetterDecisions(VBoxContainer panel,OrganizationId owner,OrganizationId partner)
+    {
+        var old=_world.LetterVotes.LastOrDefault(v=>v.Agenda.Pair(owner,partner) &&
+            (v.Passed() || v.Agenda.Owner==owner));
+        var review=_simulator.PreviewLetterVote(owner,partner);
+        if (old==null && review==null) return;
+        string T(string en,string ru)=>BiographyText(en,ru);
+        if (old!=null)
+        {
+            var result=OverviewLabel(panel,LetterCaption(old,true),17,Ink);
+            result.Name="letters-filed";
+            result.SetMeta("passed",old.Passed());
+            var links=new HFlowContainer();
+            panel.AddChild(links);
+            SeasonLink(links,T("Minutes","Протокол"),"letters-minutes",()=>OpenArchiveRecord(old.Paper().Id));
+            SeasonLink(links,T("Issue","Выпуск"),"letters-issue",()=>OpenArchiveRecord(old.Agenda.Last));
+            var first=_world.EditionsOf(owner,partner).First();
+            if (first.Receipt!=old.Agenda.Last)
+                SeasonLink(links,T("First agreement","Начало обмена"),"letters-first",()=>OpenArchiveRecord(first.Agreement));
+            if (old.Agenda.Source!=old.Agenda.Last)
+                SeasonLink(links,T("Source","Основание"),"letters-proof",()=>OpenArchiveRecord(old.Agenda.Source));
+        }
+        if (review==null) return;
+        var text=OverviewLabel(panel,LetterCaption(review,false),17,Burgundy);
+        text.Name="letters-motion";
+        text.SetMeta("support",review.For);
+        OverviewLabel(panel,review.Ends()
+            ? T("This ends future readings for both desks. Busy staff and lost contact count. Other projects stay open.",
+                "Новые чтения прекратятся у обеих редакций. Важны нагрузка и связи с редактором. Другие проекты продолжатся.")
+            : T("The meeting can reopen correspondence. Each room still needs its own booking.",
+                "Голосование может открыть переписку. Для чтений ещё нужно оплатить оба зала."),17,Ink);
+        SeasonLink(panel,T("Review evidence","Основание для решения"),"letters-evidence",()=>OpenArchiveRecord(review.Agenda.Source));
+        AddButton(panel,T("Put to a vote","Поставить на голосование"),()=>RunCultureAction(()=>
+        {
+            if (_simulator.PreviewLetterVote(owner,partner)!=review)
+                return T("The terms changed. Check the electorate again.","Условия изменились. Проверьте состав голосующих.");
+            var filed=_simulator.DecideLetters(review);
+            return filed.Passed()?T("Decision adopted","Решение принято"):T("Motion rejected","Предложение отклонено");
+        })).Name="letters-vote";
+    }
+
     private void ShowTwinEditions(Organization owner)
     {
         var peers=_simulator.EditionPartners(owner.Id);
@@ -1203,7 +1271,9 @@ public partial class MainScene
             _ when local==StandContact.Derby=>T("Derby neighbours","Соперники по дерби"),
             _=>T("First contact","Первое знакомство")
         };
-        var bond=link.Friends ? T("Friends by post","Друзья по переписке") : T("Readings","Совместные чтения");
+        var closed=_world.SeriesClosedBy(owner.Id,other);
+        if (closed!=null) state=T("Editorial partnership ended","Переписка завершена");
+        var bond=link.Friends && closed==null ? T("Friends by post","Друзья по переписке") : T("Readings","Совместные чтения");
         BoldLabel(left,$"{bond} · {link.Exchanges}   /   {state}",18,Burgundy).Name="readings-bond";
         OverviewLabel(left,T("Each group reads the other’s letter at home. No trip or common political position is required.",
             "Каждая группа читает письмо другой у себя дома. Ехать на матч или принимать общую позицию не нужно."),17,Ink);
@@ -1239,6 +1309,7 @@ public partial class MainScene
             OverviewLabel(left,EditionArchive(last,!link.Pending),17,Ink).Name="readings-receipt";
             SeasonLink(left,T("Relationship history","История отношений"),"readings-contacts",()=>OpenRelationshipsFor(other));
         }
+        LetterDecisions(right,owner.Id,other);
         if(_simulator.EditionOffer(owner.Id,other) is { } offer)
         {
             EditorialLabel(right,MatchDate(offer.On)+"   /   "+Money(offer.HomeCost),24,Burgundy).Name="readings-price";
@@ -1286,7 +1357,11 @@ public partial class MainScene
         }
         else
         {
-            string note=link.Pending ? T("Both evenings paid. Check the result after the reading.",
+            string note=closed!=null ? closed.Agenda.Owner==owner.Id ?
+                T("Hold a paid local story evening with at least two people. A new vote opens the following day for four weeks.",
+                    "Проведите оплаченный вечер историй с двумя участниками или больше. Со следующего дня на голосование будет четыре недели.") :
+                T("Only the other desk can restore its consent.","Только другая редакция может вернуть своё согласие.") :
+                link.Pending ? T("Both evenings paid. Check the result after the reading.",
                 "Оба вечера оплачены. Итог появится после чтений.") :
                 inTown && source==null ? T("This invitation has lapsed. Another joint account or successful mediation can reopen it.",
                     "Срок приглашения истёк. Для нового обмена нужен совместный отчёт или успешное посредничество.") :

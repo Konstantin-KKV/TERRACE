@@ -623,6 +623,14 @@ public sealed partial class CampaignSimulator
         var correspondence = MuseumCorrespondenceBetween(observerId, subjectId);
         below.AddRange(correspondence.Entries);
         evidence += correspondence.Contacts;
+        foreach(var vote in _world.LetterVotes.Where(v=>v.Agenda.Pair(observerId,subjectId) &&
+            (v.Passed() || v.Agenda.Owner==observerId)))
+        {
+            var key=!vote.Passed()?"letters-vote-lost":vote.Ends()?"letters-end":"letters-reopen";
+            var name=GetOrganization(vote.Agenda.Owner).Name;
+            below.Add(new IcebergEntry($"{name} · {vote.Agenda.Question} · {vote.For}/{vote.Seats}","Letters",vote.On)
+                {Record=vote.Paper().Id,WordingKey=key,WordingValues=[name,$"{vote.For}/{vote.Seats}"]});
+        }
         foreach(var issue in _world.EditionsOf(observerId,subjectId))
         {
             // Only parties to the agreement can see submissions or a missed delivery.

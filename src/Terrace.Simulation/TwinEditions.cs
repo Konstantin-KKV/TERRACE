@@ -94,13 +94,67 @@ public sealed partial class CampaignSimulator
     public EditionPitch? EditionOffer(OrganizationId owner,OrganizationId partner) =>
         EditionPartners(owner).Contains(partner) ? ReadingPitch(owner,partner) : null;
 
+    // The vote governs only future letters. The named contacts and the two
+    // local events have their own receipts and cannot be undone by this vote.
+    public LetterVote? PreviewLetterVote(OrganizationId owner,OrganizationId peer)
+    {
+        if (!IsPlayerControlled(owner) || _world.IsDissolved(owner) || _world.IsDissolved(peer) ||
+            OpenLeadershipDecision(owner)!=null || !_world.Organizations.ContainsKey(peer) ||
+            LetterAgenda.At(_world,owner,peer,_world.CurrentDate,_=>true) is not {} agenda) return null;
+        var group=GetOrganization(owner);
+        if (group.LeaderId is not {} chair || !IsEligibleLeader(group,chair)) return null;
+        var voters=group.Governance==GovernanceKind.SingleLeader ? [chair] :
+            Electorate(Politics(group)).Select(s=>s.Id).ToArray();
+        if (voters.Length==0) return null;
+        var last=_world.TwinEditions.Last(e=>e.Receipt==agenda.Last);
+        var other=last.Home.Group==peer ? last.Home.Editor : last.Guest.Editor;
+        var meeting=agenda.Question==LetterQuestion.Resume?
+            _world.CommunityEvents.Single(e=>e.Outcome?.HistoryId==agenda.Source).Outcome:null;
+        var today=_world.CurrentDate;
+        var jobs=_world.CommunityEvents.Where(e=>e.Team!=null && Math.Abs(e.EventDate.DayNumber-today.DayNumber)<7)
+            .SelectMany(e=>e.Team!.Jobs.Where(j=>e.Outcome==null || e.Outcome.Participants.Contains(j.Worker))
+                .Select(j=>(Day:e.EventDate,Job:j))).ToLookup(j=>j.Job.Worker);
+        var misses=PressLink.From(_world.EditionsOf(owner,peer),today).Missed;
+        int contacts=0,occupied=0,concerns=0;
+        bool Supports(CharacterId voter)
+        {
+            var tie=TieOf(voter,other);
+            var friend=tie is {Known:true,Trust:>0};
+            var busy=EventTeam.Load(jobs[voter],today,_world.ProgrammeHours(voter))>=4;
+            if (friend) contacts++;
+            if (busy) occupied++;
+            if (meeting!=null)
+                return !busy && (friend || meeting.Participants.Contains(voter) && tie is not {Known:true,Trust:<0});
+            if (agenda.Question==LetterQuestion.PublicAppeal)
+            {
+                if (!OpenConcern(1,voter)) return false;
+                concerns++;
+                return !friend || busy;
+            }
+            if (busy || tie is {Known:true,Trust:<0}) return true;
+            return !friend || misses>=2 && tie is not {Known:true,Trust:>=GovernancePolicy.RecommendationTrust};
+        }
+        int yes=voters.Count(Supports);
+        return new(agenda,today,group.Governance,voters.Length,yes,contacts,occupied,concerns);
+    }
+
+    public LetterVote DecideLetters(LetterVote offer)
+    {
+        ArgumentNullException.ThrowIfNull(offer);
+        if (PreviewLetterVote(offer.Agenda.Owner,offer.Agenda.Partner)!=offer)
+            throw new InvalidOperationException("The readings or their electorate changed.");
+        _world.LetterVotes.Add(offer);
+        _world.History.Add(offer.Paper());
+        return offer;
+    }
+
     private EditionPitch? ReadingPitch(OrganizationId owner,OrganizationId partner)
     {
         var group=GetOrganization(owner);
         var day=_world.CurrentDate;
         var history=_world.EditionsOf(owner,partner).ToArray();
         var link=PressLink.From(history,day);
-        if(link.Pending ||
+        if(link.Pending || _world.SeriesClosedBy(owner,partner)!=null ||
             _world.RelationshipFacts.Any(f=>f.Kind==RelationshipFactKind.Grievance && f.IsOpen &&
             (f.From==owner && f.To==partner || f.From==partner && f.To==owner))) return null;
         var latest=history.LastOrDefault();

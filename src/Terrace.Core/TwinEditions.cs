@@ -183,3 +183,71 @@ public sealed partial class WorldState
     public IEnumerable<TwinEdition> EditionsOf(OrganizationId a,OrganizationId b) =>
         TwinEditions.Where(i=>i.Connects(a,b));
 }
+
+public enum LetterQuestion { Missed, LongSilence, PublicAppeal, Resume }
+
+/// <summary>One vote about future editions. It cannot cancel an order already paid for.
+/// Only the desk that ended the series can restore its consent.</summary>
+public sealed record LetterAgenda(OrganizationId Owner, OrganizationId Partner, LetterQuestion Question,
+    EventId Last, EventId Source, EventId? Previous, DateOnly From, DateOnly Until)
+{
+    public const int Days=28;
+    public bool Pair(OrganizationId a,OrganizationId b)=>(Owner==a && Partner==b) || (Owner==b && Partner==a);
+
+    public static LetterAgenda? At(WorldState w,OrganizationId owner,OrganizationId peer,DateOnly today,
+        Func<EventId,bool> earlier)
+    {
+        if (owner==peer || w.EditionsOf(owner,peer).LastOrDefault(e=>earlier(e.Agreement)) is not
+            { Receipt:{} report } last || !earlier(report) || last.On>=today) return null;
+        var prior=w.LetterVotes.LastOrDefault(v=>v.Agenda.Owner==owner && v.Agenda.Partner==peer);
+        var closed=w.SeriesClosedBy(owner,peer);
+        LetterAgenda? Window(LetterQuestion question,EventId source,DateOnly from)
+        {
+            if (prior?.Agenda is {} old && old.Last==report && old.Question==question && old.Source==source ||
+                from>today || today.DayNumber-from.DayNumber>=Days) return null;
+            return new(owner,peer,question,report,source,prior?.Paper().Id,from,
+                from.AddDays(Math.Min(Days-1,DateOnly.MaxValue.DayNumber-from.DayNumber)));
+        }
+        if (closed!=null)
+        {
+            if (closed.Agenda.Owner!=owner) return null;
+            var session=w.CommunityEvents.Where(e=>e.OrganizationId==owner && e.Kind==CommunityEventKind.Culture &&
+                e.EventDate>closed.On && e.EventDate<today && e.Cost>0 &&
+                e.Outcome is {Result:CommunityEventResult.Completed,Participants.Count:>=2} result &&
+                earlier(result.HistoryId)).OrderByDescending(e=>e.EventDate).FirstOrDefault();
+            return session==null ? null : Window(LetterQuestion.Resume,session.Outcome!.HistoryId,session.EventDate.AddDays(1));
+        }
+        if (prior is {Agenda.Question:LetterQuestion.Resume} && prior.Agenda.Last==report) return null;
+        var elapsed=today.DayNumber-last.On.DayNumber;
+        if (elapsed>=365) return Window(LetterQuestion.LongSilence,report,last.On.AddDays(365));
+        if (last.Result!=ReadingResult.Exchanged) return Window(LetterQuestion.Missed,report,last.On.AddDays(1));
+        var desk=last.Home.Group==owner ? last.Home : last.Guest;
+        return desk.Concern is {} concern ? Window(LetterQuestion.PublicAppeal,concern.Display,last.On.AddDays(1)) : null;
+    }
+}
+
+public sealed record LetterVote(LetterAgenda Agenda, DateOnly On, GovernanceKind Rule, int Seats, int For,
+    int Contacts, int Busy, int Concerns)
+{
+    public const string Evidence="CorrespondenceDecision";
+    public int Needed()=>Rule==GovernanceKind.CollectiveCouncil?(2*Seats+2)/3:Seats/2+1;
+    public bool Passed()=>For>=Needed();
+    public bool Ends()=>Agenda.Question!=LetterQuestion.Resume;
+    public HistoricalEvent Paper()
+    {
+        var a=Agenda;
+        var key=FormattableString.Invariant($"terrace/letters/1/{a.Owner.Value:N}/{a.Partner.Value:N}/{a.Question}/{a.Last.Value:N}/{a.Source.Value:N}/{a.Previous?.Value:N}/{a.From.DayNumber}/{a.Until.DayNumber}/{On.DayNumber}/{Rule}/{Seats}/{For}/{Contacts}/{Busy}/{Concerns}");
+        var refs=new List<Guid>{a.Owner.Value,a.Partner.Value,a.Last.Value};
+        if (a.Source!=a.Last) refs.Add(a.Source.Value);
+        return new HistoricalEvent(new(new Guid(CupPartners.Draw(key).AsSpan(0,16))),On,Evidence,
+            string.Create(CultureInfo.InvariantCulture,$"Editorial vote · {a.Question} · {For}/{Seats} · {Needed()} needed."),refs)
+            { RestrictedTo=Passed() ? [a.Owner,a.Partner] : [a.Owner],Provenance=DataProvenance.Simulated };
+    }
+}
+
+public sealed partial class WorldState
+{
+    public List<LetterVote> LetterVotes {get;} = [];
+    public LetterVote? SeriesClosedBy(OrganizationId a,OrganizationId b) =>
+        LetterVotes.LastOrDefault(v=>v.Agenda.Pair(a,b) && v.Passed()) is {} last && last.Ends()?last:null;
+}
