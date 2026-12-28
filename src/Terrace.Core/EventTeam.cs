@@ -1,0 +1,69 @@
+using System.Security.Cryptography;
+using System.Text.Json;
+
+namespace Terrace.Core;
+
+public enum CrewTask { Artwork, Camera, Dispatch, Table, Host, Accounts }
+public enum TaskResult { Delivered, Absent, ShortCrew }
+public sealed record CrewTerms(int Hours,decimal Materials,int Yield,CharacterSkill Skill);
+public sealed record CrewJob(CharacterId Worker,CrewTask Task,DateOnly Accepted,Guid Materials,int Experience,
+    int Missed,bool Skilled)
+{
+    public const string Bought="EventTeamSupplies",Assigned="EventTeamBooked",Closed="EventTeamResult";
+    public const int Limit=4;
+    public static CrewTask[] Roles(CommunityEventKind kind)=>kind switch
+    {
+        CommunityEventKind.Culture=>[CrewTask.Artwork,CrewTask.Camera],
+        CommunityEventKind.Charity=>[CrewTask.Dispatch,CrewTask.Table],
+        CommunityEventKind.Tournament=>[CrewTask.Host,CrewTask.Accounts],
+        _=>[]
+    };
+
+    public static CrewTerms Terms(CrewTask task)=>task switch
+    {
+        CrewTask.Artwork=>new(3,5,2,CharacterSkill.CulturalWork),
+        CrewTask.Camera=>new(2,4,1,CharacterSkill.CulturalWork),
+        CrewTask.Dispatch=>new(3,6,4,CharacterSkill.Logistics),
+        CrewTask.Table=>new(2,3,2,CharacterSkill.CommunityWork),
+        CrewTask.Host=>new(3,5,2,CharacterSkill.Strategy),
+        CrewTask.Accounts=>new(2,2,1,CharacterSkill.Finance),
+        _=>throw new ArgumentOutOfRangeException(nameof(task))
+    };
+    public int Output()=>Terms(Task).Yield+(Skilled || Experience>=2 ? 1 : 0);
+    public TaskResult Status(IReadOnlyCollection<CharacterId> people,bool completed)=>
+        !people.Contains(Worker) ? TaskResult.Absent : !completed ? TaskResult.ShortCrew : TaskResult.Delivered;
+
+    public FinancialTransaction Invoice(OrganizationId owner)=>new(Materials,Accepted,-Terms(Task).Materials,
+        owner.Value.ToString(),"Community supplies · "+Task,Bought);
+
+    public HistoricalEvent Paper(CommunityEvent item,CharacterId lead,bool close)
+    {
+        var end=close ? item.Outcome ?? throw new InvalidOperationException("The team is still at work.") : null;
+        Guid[] links=[item.OrganizationId.Value,item.Id.Value,lead.Value,Worker.Value,item.SchedulingHistoryId.Value,
+            Materials,..end!=null ? new[]{end.HistoryId.Value} : Array.Empty<Guid>()];
+        var day=end?.Date ?? Accepted;
+        var kind=close ? Closed : Assigned;
+        var state=end==null ? "Accepted" : Status(end.Participants,end.Result==CommunityEventResult.Completed).ToString();
+        var body=JsonSerializer.SerializeToUtf8Bytes(new {kind,links,day,item.EventDate,state,Task,Accepted,Experience,Missed,Skilled,Total=end?.Impact});
+        var id=new EventId(new Guid(SHA256.HashData(body).AsSpan(0,16)));
+        return new HistoricalEvent(id,day,kind,FormattableString.Invariant(
+            $"Event crew · {Task} · {state} · {item.EventDate:yyyy-MM-dd} · {Terms(Task).Hours} h"),links)
+            { RestrictedTo=[item.OrganizationId] };
+    }
+}
+
+public sealed record EventTeam(CharacterId Lead,CrewJob[] Jobs)
+{
+    // A project cannot avoid the weekly cap by signing a later job first.
+    public static int Load(IEnumerable<(DateOnly Day,CrewJob Job)> jobs,DateOnly day)
+    {
+        var near=jobs.Where(j=>Math.Abs(day.DayNumber-j.Day.DayNumber)<7).ToArray();
+        return Enumerable.Range(0,7).Max(i=>near.Where(j=>j.Day.DayNumber>=day.DayNumber-i &&
+            j.Day.DayNumber<=day.DayNumber+6-i).Sum(j=>CrewJob.Terms(j.Job.Task).Hours));
+    }
+
+    public int Extra(IReadOnlyCollection<CharacterId> roster)=>
+        Jobs.Where(job=>roster.Contains(job.Worker)).Sum(job=>job.Output());
+    public IEnumerable<HistoricalEvent> Reports(CommunityEvent item)=>
+        Jobs.Select(job=>job.Paper(item,Lead,true));
+}

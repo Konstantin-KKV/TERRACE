@@ -268,7 +268,8 @@ public sealed partial class JsonCampaignStore
     internal const int CrossingVersion = 237;
     internal const int WharfPlanVersion = 238;
     internal const int WharfQueueVersion = 239;
-    public const int CurrentFormatVersion = WharfQueueVersion;
+    internal const int EventTeamVersion = 240;
+    public const int CurrentFormatVersion = EventTeamVersion;
 
     private static bool UsesTypefaces(WorldState world) => world.StandDesigns.Any(d =>
         d.Revisions.Any(r => r.Layers.Any(l => l.Typeface != StandTypeface.Campaign)));
@@ -285,6 +286,7 @@ public sealed partial class JsonCampaignStore
     // old saves use the lowest compatible schema until new evidence is recorded.
     private static int RequiredFormat(WorldState world)
     {
+        if (world.CommunityEvents.Exists(e=>e.Team!=null)) return EventTeamVersion;
         if (world.Career?.Trips.Exists(t=>t.StepFree!=null)==true) return WharfQueueVersion;
         if (world.OldEnd?.Hearing!=null) return WharfPlanVersion;
         if (world.Career?.Trips.Exists(t=>t.Crossing!=null)==true) return CrossingVersion;
@@ -1085,6 +1087,7 @@ public sealed partial class JsonCampaignStore
         ValidateNpcAwayShortages(world);
         ValidateTravelMandates(world);
         ValidateCommunityHosts(world);
+        ValidateEventTeams(world,snapshot.FormatVersion);
         ValidateProgrammeReturns(world);
         var hasPyramid = world.Seasons.Any(s => s.CompetitionId.Value.ToString("D").StartsWith("77000000-0000-0008-",StringComparison.Ordinal));
         if (hasPyramid && snapshot.FormatVersion < CountryFormatVersion

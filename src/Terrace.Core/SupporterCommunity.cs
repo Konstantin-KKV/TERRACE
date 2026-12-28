@@ -26,6 +26,8 @@ public sealed record CommunityEvent(
     EventId SchedulingHistoryId)
 {
     public CommunityEventOutcome? Outcome { get; init; }
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public EventTeam? Team { get; init; }
 }
 
 public sealed record CommunityEventOutcome(

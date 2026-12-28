@@ -103,6 +103,7 @@ public partial class MainScene
         calendar.AddChild(_communityArchive);
         _communityArtifact = RoomLink(calendar, CommunityUi("open-artifact"), OpenCommunityArtifact);
         _communityArtifact.Name = "community-event-artifact";
+        calendar.AddChild(_eventCrew);
 
         var registers = Columns(right, 9);
         var collection = DocumentSurface(registers, "archive_folder", Sheet, .83f, 15, 13);
@@ -186,13 +187,16 @@ public partial class MainScene
         var funding = preview.Funding.Single(option => (option.FundId?.Value.ToString() ?? string.Empty) == paidFrom);
         var description = _russian ? CommunityUi($"description-{preview.Template.Kind}") : preview.Template.Description;
         var impact = CommunityImpact(preview.Template.Kind, preview.EstimatedImpact);
+        var bookedTeam=_world.CommunityEvents.Exists(e=>e.OrganizationId==GetSelectedOrganization().Id &&
+            e.Team!=null && e.Outcome==null && e.EventDate==preview.Date && e.Kind==preview.Template.Kind);
         _eventTitle.Text = preview.Template.Kind==CommunityEventKind.Tournament
             ? BiographyText("Five-a-side cup","Кубок по мини-футболу") : CommunityEventName(preview.Template.Kind);
         _eventDate.Text = LongDate(preview.Date);
         _eventPlace.Text = FiledPlace(preview.Venue);
         _communityQuote.Text = description + "\n" + BiographyText("Cost", "Цена") + "   " + Money(preview.Cost)
             + "     /     " + BiographyText("Expected / required", "Ожидается / нужно") + $"   {preview.ExpectedParticipants} / {preview.Required}"
-            + "\n" + BiographyText("Projection", "Прогноз") + "   ·   " + impact;
+            + "\n" + (bookedTeam ? BiographyText("Before volunteer work","Без вклада волонтёров") :
+                BiographyText("Projection", "Прогноз")) + "   ·   " + impact;
         if(preview.Voices is { } voices)
         {
             var project=CommunityEventName(voices.Learned);
@@ -353,6 +357,7 @@ public partial class MainScene
         _communityEventSelection = row > 0 && row < _communityArchive.ItemCount
             && Guid.TryParse(_communityArchive.GetItemMetadata(row).AsString(), out var id) ? new CommunityEventId(id) : null;
         _communityArtifact.Visible = SelectedCommunityArtifact() is not null;
+        DrawEventCrew(_communityEventSelection);
     }
 
     private CollectibleId? SelectedCommunityArtifact() => _communityEventSelection is { } selected

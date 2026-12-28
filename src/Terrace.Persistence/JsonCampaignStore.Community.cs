@@ -9,7 +9,7 @@ public sealed partial class JsonCampaignStore
         item.Cost, item.FundId?.Value, item.TransactionId, item.SchedulingHistoryId.Value,
         item.Outcome is { } outcome ? new CommunityOutcomeSnapshot(outcome.Date, outcome.Result, outcome.Participants.Select(id => id.Value).ToList(),
             outcome.Impact, outcome.TournamentPlace, outcome.HistoryId.Value, outcome.CollectibleId?.Value, outcome.TraditionHistoryId?.Value)
-            { Lineage = outcome.Lineage } : null);
+            { Lineage = outcome.Lineage } : null) { Team=item.Team };
 
     private static void LoadCommunityState(CampaignSnapshot snapshot, WorldState world)
     {
@@ -128,7 +128,7 @@ public sealed partial class JsonCampaignStore
 
         return new CommunityEvent(new CommunityEventId(saved.Id), organization, saved.Kind, saved.Scale, saved.Name, saved.Locality,
             saved.Venue, saved.ScheduledOn, saved.EventDate, saved.RequiredParticipants, saved.Cost, fundId, saved.TransactionId,
-            new EventId(saved.SchedulingHistoryId)) { Outcome = outcome };
+            new EventId(saved.SchedulingHistoryId)) { Outcome = outcome, Team=saved.Team };
     }
 
     private static bool KnownRankingTarget(WorldState world, OrganizationId owner, PlayerRankingKind kind, string target)
@@ -152,7 +152,11 @@ public sealed partial class JsonCampaignStore
 
     private sealed record CommunityEventSnapshot(Guid Id, Guid OrganizationId, CommunityEventKind Kind, CommunityEventScale Scale,
         string Name, string Locality, string Venue, DateOnly ScheduledOn, DateOnly EventDate, int RequiredParticipants,
-        decimal Cost, Guid? FundId, Guid TransactionId, Guid SchedulingHistoryId, CommunityOutcomeSnapshot? Outcome);
+        decimal Cost, Guid? FundId, Guid TransactionId, Guid SchedulingHistoryId, CommunityOutcomeSnapshot? Outcome)
+    {
+        [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+        public EventTeam? Team { get; init; }
+    }
     private sealed record CommunityOutcomeSnapshot(DateOnly Date, CommunityEventResult Result, List<Guid> Participants, int Impact,
         int? TournamentPlace, Guid HistoryId, Guid? CollectibleId, Guid? TraditionHistoryId)
     {

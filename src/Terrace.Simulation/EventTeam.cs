@@ -1,0 +1,75 @@
+using Terrace.Core;
+
+namespace Terrace.Simulation;
+
+public enum CrewBlock { Player, AvailableElsewhere, AlreadyWorking, FullWeek, Rest, Declined, Cost }
+public sealed record CrewOffer(CommunityEventId Event,CharacterId Lead,DateOnly Due,CrewJob Job,int Assigned,
+    int Completed,bool Keen,decimal Balance,CrewBlock? Block);
+
+public sealed partial class CampaignSimulator
+{
+    // One named person per role, one role per person at this event. A busy
+    // organiser cannot be replaced with unnamed labour. No personal time is
+    // allocated by a group on the player's behalf.
+    public CrewOffer[] CrewOffers(CommunityEventId id)
+    {
+        var e=_world.CommunityEvents.Find(t=>t.Id==id);
+        if(e==null || e.Outcome!=null || e.EventDate<=_world.CurrentDate || !IsPlayerControlled(e.OrganizationId)) return [];
+        var group=GetOrganization(e.OrganizationId);
+        if(group.LeaderId is not {} lead || e.Team!=null && e.Team.Lead!=lead) return [];
+        var open=CrewJob.Roles(e.Kind).Where(role=>e.Team?.Jobs.Any(j=>j.Task==role)!=true).ToArray();
+        if(open.Length==0) return [];
+        var (roster,_)=CommunityVenueRoster(group,e.Kind,e.EventDate,e.Scale,e.ScheduledOn,out _);
+        if (_world.NorthRoom?.Nights.Contains(e.Id)==true) roster=ReadingRoster(group);
+        if (DebateEventRoster(e) is {} teams) roster=teams;
+        var assignments=_world.CommunityEvents.Where(p=>p.Team!=null)
+            .SelectMany(p=>p.Team!.Jobs.Select(job=>(Meeting:p,Job:job))).ToLookup(j=>j.Job.Worker);
+        var offers=new List<CrewOffer>();
+        foreach(var worker in MatchdayRoster(group).Distinct().OrderBy(x=>x.Value))
+        {
+            var person=GetCharacter(worker);
+            if(person.Age(_world.CurrentDate)<18) continue;
+            var work=assignments[worker].ToArray();
+            var load=EventTeam.Load(work.Select(x=>(x.Meeting.EventDate,x.Job)),e.EventDate);
+            var prior=work.Where(x=>x.Meeting.Outcome!=null).ToArray();
+            int missed=prior.Count(x=>!x.Meeting.Outcome!.Participants.Contains(worker));
+            var done=prior.Where(x=>x.Meeting.Outcome is {Result:CommunityEventResult.Completed} result &&
+                result.Participants.Contains(worker)).ToArray();
+            var tie=TieOf(worker,lead);
+            foreach(var role in open)
+            {
+                var terms=CrewJob.Terms(role);
+                int past=done.Count(x=>x.Job.Task==role);
+                bool skilled=person.Skills.Contains(terms.Skill);
+                bool keen=skilled || past>0 || worker!=lead && tie is {Known:true,Trust:>=40};
+                CrewBlock? blocked=_world.Career?.CharacterId==worker ? CrewBlock.Player :
+                    work.Any(x=>x.Meeting.EventDate==e.EventDate) ? CrewBlock.AlreadyWorking :
+                    !roster.Contains(worker) ? CrewBlock.AvailableElsewhere :
+                    _world.OutOfStandDuty(group.Id,worker,e.EventDate) ? CrewBlock.Rest :
+                    load+terms.Hours>CrewJob.Limit ? CrewBlock.FullWeek :
+                    worker!=lead && (tie is {Known:true,Trust:<0} || !keen && (missed>done.Length || load>0))
+                        ? CrewBlock.Declined :
+                    group.Cash<terms.Materials ? CrewBlock.Cost : null;
+                var job=new CrewJob(worker,role,_world.CurrentDate,default,past,missed,skilled);
+                offers.Add(new(id,lead,e.EventDate,job,load,done.Length,keen,group.Cash,blocked));
+            }
+        }
+        return offers.ToArray();
+    }
+
+    public CrewJob AssignCrew(CrewOffer offer)
+    {
+        if (offer==null || offer.Block!=null || !CrewOffers(offer.Event).Contains(offer))
+            throw new InvalidOperationException("Recheck this assignment, availability and material cost.");
+        var index=_world.CommunityEvents.FindIndex(e=>e.Id==offer.Event);
+        var item=_world.CommunityEvents[index];
+        var job=offer.Job with {Materials=_world.NextDeterministicGuid()};
+        var group=GetOrganization(item.OrganizationId);
+        var invoice=job.Invoice(group.Id);
+        _world.Transactions.Add(invoice);
+        _world.Organizations[group.Id]=group with {Cash=group.Cash+invoice.Amount};
+        _world.History.Add(job.Paper(item,offer.Lead,false));
+        _world.CommunityEvents[index]=item with { Team=new(offer.Lead,[..item.Team?.Jobs ?? [],job]) };
+        return job;
+    }
+}
