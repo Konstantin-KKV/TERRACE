@@ -19,10 +19,7 @@ public partial class StandSectionProof
     // ticket and camera. This has no authority over the venue or its capacity.
     internal static Sightline IllustrativeView(Guid? venue, string ground)
     {
-        uint code = 2166136261;
-        foreach (var c in venue?.ToString("N") ?? ground ?? string.Empty)
-            code = unchecked((code ^ c) * 16777619u);
-        return Venues[(int)(code % (uint)Venues.Length)];
+        return CameraFor(StadiumPlan.Illustrative(venue?.ToString("N") ?? ground ?? string.Empty));
     }
 
     internal const int FixtureLight = 6;

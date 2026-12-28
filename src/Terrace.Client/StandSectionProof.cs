@@ -10,16 +10,11 @@ public partial class StandSectionProof : Control
     internal Func<char, Color> Palette { get; set; }
     // Stable art direction for fictional sites. Never derive architecture from a translated name.
     // An unassigned venue uses the labelled fallback, irrespective of the workshop preview.
-    internal static Sightline ForFixture(Guid? id) => id?.ToString("D") switch
-    {
-        "73000000-0000-0000-0000-000000000001" => Venues[0], // North Bank
-        "73000000-0000-0000-0000-000000000002" => Venues[4], // White Borough
-        "73000000-0000-0000-0000-000000000003" => Venues[2], // River Meadow
-        "73000000-0000-0000-0000-000000000004" => Venues[1], // Foundry Park
-        "73000000-0000-0000-0000-000000000006" => Venues[3], // Harbour Field
-        "73000000-0000-0000-0000-000000000007" => Venues[5], // Common Field
-        _ => null
-    };
+    internal static Sightline ForFixture(Guid? id) =>
+        id is { } key && StadiumPlan.Assigned(new VenueId(key)) is { } plan ? CameraFor(plan) : null;
+
+    private static Sightline CameraFor(StadiumPlan plan) =>
+        Array.Find(Venues, plate => plate.Key == plan.Plate);
 
     internal sealed record Sightline(string Key, string English, string Russian, string Digest,
         float LeftTop, float RightTop, float Top, float LeftBottom, float RightBottom, float Bottom, float Sag = 0, bool EmptyBank = false);

@@ -59,6 +59,8 @@ public sealed record GuestSector(FixtureId Match, VenueId Ground, int Capacity, 
             785285 or 788452 or 784795 or 3196153 or 2831872 or 2830452 or 2894003 => 4,
             _ => 6
         };
+        if (StadiumPlan.At(world, venue) is { } ground)
+            places = Math.Min(places, ground.Visiting.Seats);
         return new(match.Id, venue, places, match.Date.AddDays(-Math.Max(2, trip.Journey.BookingDays)), []);
     }
 

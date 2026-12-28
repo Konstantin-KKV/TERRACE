@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using Godot;
 using Terrace.Simulation;
+using Terrace.Core;
 
 /// <summary>
 /// The project's own drawing of a ground, seen from above with the home end nearest the reader and the visiting end at the top.
@@ -49,7 +50,8 @@ public partial class GroundLocator : Control
     public bool Away { get; set; }
     /// <summary>Which of the two fictional plan shapes is drawn: open corners, or a bowl with a running track.</summary>
     public bool Oval { get; set; }
-    public string Archetype { get; set; }
+    public StadiumPlan Layout { get; set; }
+    private string Archetype => Layout?.Plate;
     public Phase State { get; set; }
     /// <summary>People counted for the state: projected while open, expected once paid, present once played.</summary>
     public int People { get; set; }
@@ -118,13 +120,16 @@ public partial class GroundLocator : Control
     private Rect2 Area(string id)
     {
         var end = Away ? NorthEnd : SouthEnd;
-        // Front rows face the pitch; the centre section sits behind them. Both are the workshop's grid, not blocks of a ground.
-        var front = Away ? end.End.Y - 34 : end.Position.Y + 4;
-        var back = Away ? end.Position.Y + 4 : end.Position.Y + 40;
+        // Preserve the inset and aisle. A narrow front must still be pressable.
+        const float span = 70;
+        var lower = !Away && Layout is { } plan
+            ? Math.Clamp(MathF.Round(span * plan.Lower.Seats / plan.HomeSeats), 24, 46) : 30;
+        var front = Away ? end.End.Y - 4 - lower : end.Position.Y + 4;
+        var back = Away ? end.Position.Y + 4 : end.Position.Y + 10 + lower;
         return id switch
         {
-            StandDesignCatalog.LowerBlock => new Rect2(end.Position.X + 4, front, end.Size.X - 8, 30),
-            StandDesignCatalog.CentreSection => new Rect2(end.Position.X + 24, back, end.Size.X - 48, 40),
+            StandDesignCatalog.LowerBlock => new Rect2(end.Position.X + 4, front, end.Size.X - 8, lower),
+            StandDesignCatalog.CentreSection => new Rect2(end.Position.X + 24, back, end.Size.X - 48, span - lower),
             _ => end
         };
     }
@@ -157,12 +162,7 @@ public partial class GroundLocator : Control
         DrawSetTransform(offset, 0, Vector2.One * scale);
         var font = GetThemeDefaultFont();
 
-        bool curved = Archetype switch
-        {
-            "compact-english" or "balkan-terrace" => false,
-            "italian-curved" or "modern-arena" or "eastern-europe" or "south-american" => true,
-            _ => Oval
-        };
+        bool curved = Layout?.Bowl ?? Oval;
         if (curved) DrawBowl();
         foreach (var stand in new[] { NorthEnd, SouthEnd, WestSide, EastSide }) DrawRect(stand, Concrete);
         DrawSteps();
@@ -249,9 +249,8 @@ public partial class GroundLocator : Control
     // The opening into each access lane ends short of the front rows.
     private void DrawDecks(bool curved)
     {
-        int decks = Archetype switch { "modern-arena" => 2, "south-american" => 3, _ => 1 };
-        int bays = Archetype switch { "compact-english" => 3, "balkan-terrace" => 4,
-            "italian-curved" => 6, "modern-arena" => 7, _ => 5 };
+        int decks = Layout?.Decks ?? 1;
+        int bays = Layout?.Bays ?? 5;
         var cut = Shade.Darkened(.27f);
         foreach (var side in new[] { WestSide, EastSide })
         {

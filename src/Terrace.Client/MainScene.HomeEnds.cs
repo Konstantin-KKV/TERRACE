@@ -67,7 +67,7 @@ public partial class MainScene
             var s=line.Surface;
             var dates=line.LastDay is {} end ? T("Through ","По ")+OverviewDate(end) :
                 line.Opens is {} start ? T("From ","С ")+OverviewDate(start) : T("In use","Действует");
-            PrintLine(details,dates,T($"{s.Columns} × {s.Rows} · {s.Capacity} places",$"{s.Columns} × {s.Rows} · мест {s.Capacity}"));
+            PrintLine(details,dates,T($"{s.Columns} × {s.Rows} · {s.Capacity} display positions",$"{s.Columns} × {s.Rows} · мест для показа {s.Capacity}"));
             if (line.Shows.Length==0)
             {
                 MemberPrint(proof,"end-address",StandSectionProof.GroundPhoto(StandSectionProof.ForFixture(line.Address.Venue.Value)),

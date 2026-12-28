@@ -944,6 +944,50 @@ public partial class MainScene
         + BiographyText($"   ·   Voices {result.Voices.Count}   ·   Intensity {result.CrowdIntensity}/100",
             $"   ·   Голосов {result.Voices.Count}   ·   Интенсивность {result.CrowdIntensity}/100");
 
+    private void PrintStadiumPlan(VBoxContainer ground, Fixture fixture, StadiumPlan form, OrganizationId group, bool away)
+    {
+        if (form == null) return;
+        string T(string en, string ru) => BiographyText(en, ru);
+        var row = Columns(ground, 10);
+        var label = BoldLabel(row, T($"Capacity  {form.Capacity.ToString("N0", UiCulture)}", $"Вместимость  {form.Capacity.ToString("N0", UiCulture)}"), 18, TerracePlanView.Stock);
+        label.Name = "ground-capacity";
+        label.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+        label.SetMeta("capacity", form.Capacity);
+        label.SetMeta("plate", form.Plate);
+        label.SetMeta("ground", _world.GroundIdOf(fixture).Value.Value.ToString());
+        var sheet = new VBoxContainer { Name = "ground-seating-list", Visible = false };
+        var show = RosterSwitch(row, "ground-seating", T("By stand", "По секторам"), false);
+        ground.AddChild(sheet);
+        show.Toggled += visible => sheet.Visible = visible;
+        void Line(string name, string text)
+        {
+            var note = OverviewLabel(sheet, text, 17, TerracePlanView.Stock);
+            note.Name = name;
+            note.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+        }
+        string Block(SeatingBlock block) => $"{block.Rows} × {block.Columns} = {block.Seats.ToString("N0", UiCulture)}";
+        Line("ground-home-seats", T("Home · lower ", "Дома · низ ") + Block(form.Lower)
+            + T("    /    centre ", "    /    центр ") + Block(form.Centre));
+        Line("ground-away-seats", T("Visiting end ", "Гости ") + Block(form.Visiting)
+            + T("    /    each side ", "    /    каждая боковая ") + Block(form.Side));
+        if (away && _simulator.GuestTickets(fixture.Id, group) is { } pool)
+        {
+            var quota = fixture.Result != null
+                ? T($"Visiting allocation at kickoff {pool.Capacity}", $"Гостевая квота к началу матча {pool.Capacity}")
+                : T($"Visiting allocation {pool.Capacity} · open to groups {pool.ForGroups}",
+                    $"Гостевая квота {pool.Capacity} · доступно группам {pool.ForGroups}");
+            Line("ground-allocation", quota);
+            label.SetMeta("quota", pool.Capacity);
+        }
+        else if (!away && _simulator.HomePlaces(fixture.Id, group) is { } exchange)
+        {
+            int total = exchange.Inventory.Sum(s => s.Places);
+            int taken = exchange.Inventory.Sum(s => s.Issued);
+            Line("ground-allocation", T($"Ticket exchange · {taken} of {total} issued", $"Обмен билетов · выдано {taken} из {total}"));
+            label.SetMeta("quota", total);
+        }
+    }
+
     private void BuildGroundSurvey(VBoxContainer parent, Organization organization, Fixture fixture, GroundReading reading, AwayForecast forecast)
     {
         var (groundName, _) = _world.VenueOf(fixture);
@@ -960,12 +1004,14 @@ public partial class MainScene
         caption.AutowrapMode = TextServer.AutowrapMode.Off;
         caption.VerticalAlignment = VerticalAlignment.Center;
         Rule(ground, TerraceDesign.Rule, 1);
+        var plan = StadiumPlan.At(_world, _world.GroundIdOf(fixture));
+        PrintStadiumPlan(ground, fixture, plan, organization.Id, away);
         var locator = new GroundLocator
         {
             Name = "matchday-ground-locator",
             Away = away,
-            Oval = OvalGroundPlan(groundName),
-            Archetype = StandSectionProof.ForFixture(_world.GroundIdOf(fixture)?.Value)?.Key,
+            Oval = plan?.Bowl ?? OvalGroundPlan(groundName),
+            Layout = plan,
             State = reading.Phase,
             People = reading.People,
             Expected = reading.Expected,
@@ -1036,9 +1082,11 @@ public partial class MainScene
 
         if(away) GuestAllocationChart(ground,organization.Id,fixture);
         else HomeExchangeDesk(ground,fixture,organization.Id);
-        var note = SpreadLabel(ground, BiographyText(
+        var note = SpreadLabel(ground, plan == null ? BiographyText(
             "Illustrative plan. Dots show people. Seat numbers and ground capacity are unknown.",
-            "Условная схема. Точками показаны люди. Номера мест и вместимость стадиона неизвестны."),
+            "Условная схема. Точками показаны люди. Номера мест и вместимость стадиона неизвестны.") : BiographyText(
+            "Dots represent supporters. The ticket allocation is part of the simulated ground capacity.",
+            "Точки обозначают болельщиков. Билетная квота входит в общую вместимость стадиона в игре."),
             17, TerracePlanView.Pencil);
         note.Name = "matchday-ground-note";
     }
