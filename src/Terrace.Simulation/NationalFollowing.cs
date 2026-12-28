@@ -8,10 +8,11 @@ public sealed partial class CampaignSimulator
     {
         if (_world.Career is not {IsPersonalMode:true,National:null} person ||
             _world.InternationalPrograms.FirstOrDefault(p=>p.Kind==InternationalProgramKind.NationalMatch && p.Outcome==null) is not { } agreed ||
-            person.Trips.Any(t=>t.FixtureId==agreed.FixtureId)) return null;
+            person.Trips.Any(t=>t.FixtureId==agreed.FixtureId || _world.Nations?.Includes(t.FixtureId)==true)) return null;
         var game=GetFixture(agreed.FixtureId);
         if (game.Date<=_world.CurrentDate || game.Result!=null ||
-            team!=null && team!=game.HomeClubId && team!=game.AwayClubId) return null;
+            team!=null && team!=game.HomeClubId && team!=game.AwayClubId &&
+            !(_world.Nations?.Opening==game.Id && team==NationsCup.Veyland)) return null;
         return new(game.Id,agreed.AgreementHistoryId,team,_world.CurrentDate,default);
     }
 

@@ -4,7 +4,7 @@ namespace Terrace.Simulation;
 
 public enum StandMoment { Arrival, Entrance, Display, Play, Interval, Tension, OurGoals, TheirGoals, Whistle, Response }
 public enum FixturePressure { League, SharedCity, Return, Title, Promotion, Survival, International, Anniversary, Joint, Boycott, TopSix,
-    CupOpening, CupReturn, CupChase, CupDefence, CupLevel, Shield }
+    CupOpening, CupReturn, CupChase, CupDefence, CupLevel, Shield, Nations, NationsFinal }
 [Flags]
 public enum StandLayers { None = 0, Glow = 1, Smoke = 2, Paper = 4, Streamers = 8, Scarves = 16, Flags = 32, Lamps = 64, Haze = 128 }
 public readonly record struct StandBeat(StandMoment Moment, StandLayers Layers, int Mood, float Strength, float Seconds);
@@ -85,6 +85,8 @@ public sealed partial class CampaignSimulator
         if (game.Kind==FootballFixtureKind.InternationalClubFriendly &&
             _world.InternationalPrograms.Exists(p=>p.FixtureId==game.Id && p.Shield!=null))
             return FixturePressure.Shield;
+        if (_world.Nations?.Includes(game.Id)==true)
+            return game.Id==NationsCup.Third ? FixturePressure.NationsFinal : FixturePressure.Nations;
         if (game.Kind != FootballFixtureKind.Club) return FixturePressure.International;
         if (HarbourRound(group.Id,game.Id) is {} tie) return tie.Stakes(game.Id);
         // Never reconstruct a table from the standings at the time the archive is read.
@@ -207,7 +209,8 @@ public sealed partial class CampaignSimulator
             // fraction who actually took part, including a complete lapse.
             FixturePressure.Boycott => -.18f * (gate?.ProtestFraction ?? 1f),
             FixturePressure.League => 0, FixturePressure.Return => .05f,
-            FixturePressure.TopSix => .17f,
+            FixturePressure.TopSix or FixturePressure.Nations => .17f,
+            FixturePressure.NationsFinal => .21f,
             FixturePressure.CupOpening => .10f, FixturePressure.CupReturn => .15f,
             FixturePressure.CupChase => .21f, FixturePressure.CupDefence => .16f,
             FixturePressure.CupLevel => .19f,

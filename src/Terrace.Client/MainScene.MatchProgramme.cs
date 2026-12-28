@@ -188,6 +188,8 @@ public partial class MainScene
             });
         }
         if (played && plan != null) ProgrammePayment(right, plan);
+        if (_world.Nations is {} series && series.Opening==game.Id && series.Organizer==group.Id)
+            OrderReceipt(right,"programme-nations",NationsName(),series.Filed,NationsCup.Cost,series.Transfer,NationsName());
         if (_world.InternationalPrograms.Find(p=>p.FixtureId==game.Id && p.OrganizerId==group.Id)?.Shield is {} shield)
             OrderReceipt(right,"programme-shield",ShieldTitle(),shield.Filed,InvitationShield.Cost,shield.Payment,ShieldTitle());
         if (played && _simulator.ExchangeStatement(group.Id,game.Id) is { Result:{ } source } bill)

@@ -838,6 +838,8 @@ public partial class MainScene
         if (organizedHere)
             lines.Add(ExchangeUi("receipt-fee", Money(statement.Agreement), MatchDate(program.AgreedOn)));
         else lines.Add(ExchangeUi("arranged-by", OrganizationName(program.OrganizerId)));
+        if(organizedHere && _world.Nations is {} series && series.Opening==fixture.Id)
+            lines.Add(NationsName()+" · "+Money(statement.Entry)+"   /   "+MatchDate(series.Filed));
         if(organizedHere && program.Shield is {} title)
             lines.Add(ShieldTitle()+" · "+Money(statement.Entry)+"   /   "+MatchDate(title.Filed));
 

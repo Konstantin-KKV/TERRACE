@@ -9,12 +9,16 @@ public sealed record NationalFollowing(FixtureId Fixture,EventId Agreement,ClubI
     public const string Evidence="PrivateNationalFollowing";
     public const int Hours=1;
     public bool SharesAllocation(Fixture fixture,MatchdayVenue? end) =>
-        fixture.Id!=Fixture || end==MatchdayVenue.Home && Team==fixture.HomeClubId ||
+        fixture.Id!=Fixture && fixture.Id!=NationsCup.Second && fixture.Id!=NationsCup.Third ||
+        end==MatchdayVenue.Home && Team==fixture.HomeClubId ||
         end==MatchdayVenue.Away && Team==fixture.AwayClubId;
     public Guid[] Sources(CharacterId fan)=>[fan.Value,Fixture.Value,Agreement.Value,
         ..Team is { } team ? new[]{team.Value} : []];
-    public string Caption(WorldState world)=>Team is { } team
-        ? $"National friendly · I support {world.Clubs[team].Name}." : "National friendly · I will watch as a neutral.";
+    public string Caption(WorldState world)
+    {
+        var title=world.Nations?.Opening==Fixture ? NationsCup.Title : "National friendly";
+        return title+(Team is { } team ? $" · I support {world.Clubs[team].Name}." : " · I will watch as a neutral.");
+    }
 }
 
 public sealed partial record PersonalCareer
@@ -29,6 +33,8 @@ public sealed partial class WorldState
     // basis. A third-country observer can opt in and travel independently.
     public MatchdayVenue? PersonalTravelSide(PersonalCareer career,Fixture fixture,ClubId origin) =>
         SupporterVenueOf(origin,fixture) ??
-        (fixture.Kind==FootballFixtureKind.NationalFriendly && career.National?.Fixture==fixture.Id
+        (fixture.Kind==FootballFixtureKind.NationalFriendly && career.National is {} side &&
+            FollowingDate(side,fixture) && (fixture.Id==side.Fixture || side.Team==null ||
+                side.Team==fixture.HomeClubId || side.Team==fixture.AwayClubId)
             ? MatchdayVenue.Away : null);
 }

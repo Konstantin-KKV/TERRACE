@@ -364,7 +364,7 @@ public partial class MainScene
         }
         var matches = _atlasCities.Concat(_atlasDirectoryCities)
             .Select(city => (City: city, Clubs: _world.Clubs.Values.Where(club => ClubIsIn(club, city)
-                && club.Id != PilotWorldGeography.DomesticSelect && club.Id != PilotWorldGeography.NorhavenSelect)
+                && !NationsCup.IsSelect(club.Id))
                 .Select(club => club.Name).OrderBy(n => n, StringComparer.Ordinal).ToList()))
             .Where(item => Match(item.City.Name) || Match(AtlasCityLabel(item.City.Name)) || item.Clubs.Any(Match)
                 || item.City.Ids.Any(id => otherNames.TryGetValue(id, out var names) && names.Any(Match)))
@@ -494,7 +494,7 @@ public partial class MainScene
         ShowAtlasLayer(city, organization);
 
         var clubs = _world.Clubs.Values
-            .Where(club => club.Id != PilotWorldGeography.DomesticSelect && club.Id != PilotWorldGeography.NorhavenSelect && ClubIsIn(club, city))
+            .Where(club => !NationsCup.IsSelect(club.Id) && ClubIsIn(club, city))
             .OrderBy(club => club.Name, StringComparer.Ordinal)
             .ToList();
         if (_world.CircuitOrigin != null && clubs.Count > 0 && city.Ids.Count == 1

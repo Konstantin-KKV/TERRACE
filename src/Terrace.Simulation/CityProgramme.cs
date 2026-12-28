@@ -14,7 +14,7 @@ public sealed partial class CampaignSimulator
         if (!_world.Cities.TryGetValue(city, out var where)) return [];
         var venues = _world.Venues.Values.Where(v => v.CityId == city).ToDictionary(v => v.Id);
         var teams = _world.Clubs.Values.Where(c => c.HomeVenueId is { } id && venues.ContainsKey(id) &&
-            c.Id != PilotWorldGeography.DomesticSelect && c.Id != PilotWorldGeography.NorhavenSelect &&
+            !NationsCup.IsSelect(c.Id) &&
             !_world.ClubDissolved(c.Id, _world.CurrentDate)).OrderBy(c => c.Name, StringComparer.Ordinal)
             .ThenBy(c => c.Id.Value).ToArray();
         if (teams.Length == 0) return [];

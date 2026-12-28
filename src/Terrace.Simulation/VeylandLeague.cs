@@ -105,6 +105,7 @@ public sealed partial class CampaignSimulator
     private static void OpenFourClubLeague(WorldState world, IReadOnlyList<ClubId> clubs, FourClubLeague league)
     {
         if (league.IsEnrolled(world) || clubs.Count != 4 || clubs.Distinct().Count() != 4
+            || clubs.Any(NationsCup.IsSelect)
             || clubs.Any(id => !world.Clubs.TryGetValue(id, out var club) || club.HomeVenueId is not { } venueId
                 || !world.Venues.TryGetValue(venueId, out var venue) || !world.Cities.TryGetValue(venue.CityId, out var city)
                 || city.CountryId != league.Country))

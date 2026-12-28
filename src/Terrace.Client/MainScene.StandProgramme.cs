@@ -58,6 +58,8 @@ public partial class MainScene
         FixturePressure.Anniversary => BiographyText("ANNIVERSARY", "ГОДОВЩИНА"),
         FixturePressure.International => BiographyText("INTERNATIONAL", "МЕЖДУНАРОДНЫЙ МАТЧ"),
         FixturePressure.Return => BiographyText("CLOSE LAST MEETING", "УПОРНАЯ ПРОШЛАЯ ВСТРЕЧА"),
+        FixturePressure.Nations => BiographyText("THREE NATIONS CUP","КУБОК ТРЁХ СБОРНЫХ"),
+        FixturePressure.NationsFinal => BiographyText("LAST ROUND","ПОСЛЕДНИЙ ТУР"),
         FixturePressure.Shield => BiographyText("INVITATION SHIELD","МЕЖДУНАРОДНЫЙ СУПЕРКУБОК"),
         FixturePressure.CupOpening => BiographyText("CUP · FIRST LEG","КУБОК · ПЕРВЫЙ МАТЧ"),
         FixturePressure.CupReturn => BiographyText("CUP · RETURN LEG","КУБОК · ОТВЕТНЫЙ МАТЧ"),

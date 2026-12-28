@@ -57,7 +57,7 @@ public partial class MainScene
     {
         if (_atlasLayer == AtlasLayer.Cities) return Array.Empty<string>();
         if (_atlasRecords.TryGetValue(city.Name, out var cached)) return cached;
-        var clubs = _world.Clubs.Values.Where(club => club.Id != PilotWorldGeography.DomesticSelect && club.Id != PilotWorldGeography.NorhavenSelect && ClubIsIn(club, city)).ToArray();
+        var clubs = _world.Clubs.Values.Where(club => !NationsCup.IsSelect(club.Id) && ClubIsIn(club, city)).ToArray();
         var clubIds = clubs.Select(club => club.Id).ToHashSet();
         var organizations = _world.Organizations.Values.Where(item => item.Locality == city.Name || (item.Locality is null && clubIds.Contains(item.ClubId))).ToArray();
         var needsFixtures = _atlasLayer is AtlasLayer.Planned or AtlasLayer.Visited or AtlasLayer.Competitions or AtlasLayer.History;
@@ -121,8 +121,7 @@ public partial class MainScene
                     && p.Cancellation == null && p.Venue == MatchdayVenue.Away);
                 links.Add(new PilotAtlasView.Link(home.Name, city.Name, paid ? PilotAtlasView.LinkKind.Booked : PilotAtlasView.LinkKind.Open));
             }
-            var residents = _world.Clubs.Values.Where(c => c.Id != PilotWorldGeography.DomesticSelect
-                && c.Id != PilotWorldGeography.NorhavenSelect && ClubIsIn(c, city)).Take(2).ToArray();
+            var residents = _world.Clubs.Values.Where(c => !NationsCup.IsSelect(c.Id) && ClubIsIn(c, city)).Take(2).ToArray();
             places.Add(new PilotAtlasView.Place(city.Name, AtlasCityLabel(city.Name), city.Point)
             {
                 Club = residents.Length == 1 && _atlasLayer is AtlasLayer.Cities or AtlasLayer.Clubs ? ClubBadge(residents[0].Id) : null,

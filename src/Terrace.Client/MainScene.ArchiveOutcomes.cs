@@ -328,6 +328,9 @@ public partial class MainScene
                 var leaders = _simulator.SeasonStatus(season.Id).Standings.Where(row => row.Position == 1).ToArray();
                 if (leaders.Length == 0) break;
                 var clubs = string.Join(", ", leaders.Select(row => _world.Clubs[row.ClubId].Name));
+                if(season.CompetitionId==NationsCup.Competition)
+                    return NationsName()+"   /   "+MatchDate(entry.Date)+"   ·   "+
+                        (leaders.Length>1 ? "Общий титул — " : "Победитель — ")+clubs+"\n"+NationsTable();
                 if(season.CompetitionId==InvitationShield.Competition)
                     return ShieldTitle()+"   /   "+MatchDate(entry.Date)+"   ·   "+
                         (leaders.Length>1 ? "Общий титул — " : "Победитель — ")+clubs;

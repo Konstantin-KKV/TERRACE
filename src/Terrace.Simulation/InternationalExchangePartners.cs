@@ -14,7 +14,7 @@ public static class InternationalExchangeCatalogue
 {
     public static readonly CountryId VeylandCountry = new(Guid.Parse("71000000-0000-0001-0000-000000000001"));
     public static readonly CityId BreakwaterCity = new(Guid.Parse("72000000-0000-0001-0000-000000000001"));
-    public static readonly VenueId BreakwaterVenue = new(Guid.Parse("73000000-0000-0001-0000-000000000001"));
+    public static readonly VenueId BreakwaterVenue = NationsCup.MainEnd;
     public static readonly ClubId BreakwaterClub = new(Guid.Parse("10000000-0000-0001-0000-000000000001"));
     public static readonly OrganizationId BreakwaterUnion = new(Guid.Parse("20000000-0000-0002-0000-000000000001"));
     public const string BreakwaterUnionName = "Breakwater Supporters' Union";

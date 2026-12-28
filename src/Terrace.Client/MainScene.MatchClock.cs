@@ -537,6 +537,7 @@ public partial class MainScene
 
         var competition = _simulator.SeasonRoundOf(fixture.Id) is { } placement
             ? placement.Season.CompetitionId==InvitationShield.Competition ? ShieldTitle()
+                : placement.Season.CompetitionId==NationsCup.Competition ? NationsName()
                 : ClockUi("round", placement.Season.CompetitionName, placement.Round)
             : fixture.Kind switch
             {

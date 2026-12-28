@@ -306,7 +306,8 @@ public sealed partial class JsonCampaignStore
     internal const int SeasonSheetVersion = 275;
     internal const int CoastTicketVersion = 276;
     internal const int ShieldVersion = 277;
-    public const int CurrentFormatVersion = ShieldVersion;
+    internal const int NationsVersion = 278;
+    public const int CurrentFormatVersion = NationsVersion;
 
     private static bool UsesTypefaces(WorldState world) => world.StandDesigns.Any(d =>
         d.Revisions.Any(r => r.Layers.Any(l => l.Typeface != StandTypeface.Campaign)));
@@ -323,6 +324,7 @@ public sealed partial class JsonCampaignStore
     // old saves use the lowest compatible schema until new evidence is recorded.
     private static int RequiredFormat(WorldState world)
     {
+        if (world.Nations!=null) return NationsVersion;
         if (world.InternationalPrograms.Exists(p=>p.Shield!=null)) return ShieldVersion;
         if (world.Career?.Trips.Exists(t=>t.Passage!=null)==true) return CoastTicketVersion;
         if (world.CommunityEvents.Exists(e=>e.Team?.Jobs.Any(j=>j.Supplement!=null)==true)) return SeasonSheetVersion;
@@ -623,6 +625,7 @@ public sealed partial class JsonCampaignStore
             SectionsPausedOn = world.SectionsPausedOn,
             Interruption = world.Interruption,
             Homecoming = world.Homecoming,
+            Nations = world.Nations,
             MillhavenLetters = world.MillhavenLetters.Count==0 ? null : world.MillhavenLetters,
             ArchiveRequest = world.ArchiveRequest,
             ReadingDesk = world.ReadingDesk,
@@ -954,6 +957,9 @@ public sealed partial class JsonCampaignStore
             world.MatchdayPlans.Add(FromPlanSnapshot(plan, world, snapshot.FormatVersion));
         ValidateAwayTravelCancellations(world);
         RecordPhase("matchday");
+        // The tournament determines whether a third-country follower can
+        // travel to the second game. Validate the complete draw below.
+        world.Nations=snapshot.Nations;
         LoadPersonalCareer(snapshot, world);
         RecordPhase("personal");
         LoadTerraceCulture(snapshot, world);
@@ -1123,6 +1129,7 @@ public sealed partial class JsonCampaignStore
         ValidateClubOrigin(world,snapshot.FormatVersion);
         ValidateContinuity(world,snapshot.FormatVersion);
         ValidatePortLoyalty(world,snapshot.FormatVersion);
+        ValidateNationsCup(world,snapshot.FormatVersion);
         ValidateNationalFollowing(world,snapshot.FormatVersion);
         ValidateFollowing(world,snapshot.FormatVersion);
         ValidateClubConversations(world,snapshot.FormatVersion);
@@ -2115,6 +2122,8 @@ public sealed partial class JsonCampaignStore
         public List<MillhavenLetter>? MillhavenLetters { get; init; }
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         public HarbourReturn? Homecoming { get; init; }
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public NationsCup? Nations { get; init; }
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         public InterruptedSeason? Interruption { get; init; }
         public List<StandMinute>? StandMinutes { get; init; }

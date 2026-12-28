@@ -269,6 +269,11 @@ public static class FootballContentImporter
             [PilotWorldGeography.NorthportClub.Value] = "club (Northport Athletic)",
             [PilotWorldGeography.DomesticSelect.Value] = "club (Domestic Select)",
             [PilotWorldGeography.NorhavenSelect.Value] = "club (Norhaven Select)",
+            [NationsCup.Veyland.Value] = "club (Veyland Select)",
+            [NationsCup.Second.Value] = "fixture (Northport)",
+            [NationsCup.Third.Value] = "fixture (Breakwater)",
+            [NationsCup.Competition.Value] = "competition (Three Nations Cup)",
+            [NationsCup.Edition.Value] = "season (Three Nations Cup)",
             [PilotWorldGeography.NorthportAssembly.Value] = "organization (Northport Stand Assembly)",
             // Northport invitation characters (PilotWorldGeography.InviteNorthport).
             [Guid.Parse("30000000-0000-0000-0000-00000000000c")] = "character (Northport)",

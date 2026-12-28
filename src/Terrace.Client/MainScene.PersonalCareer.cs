@@ -1158,6 +1158,7 @@ public partial class MainScene
             AtlasCityLabel(city), FixtureLabel(match), 135);
         var kind = match.Kind switch
         {
+            FootballFixtureKind.NationalFriendly when _world.Nations?.Includes(match.Id)==true => " · " + NationsName(),
             FootballFixtureKind.NationalFriendly => " · " + CareerUi("national-friendly"),
             FootballFixtureKind.InternationalClubFriendly => " · " + CareerUi("club-exchange"),
             _ => string.Empty

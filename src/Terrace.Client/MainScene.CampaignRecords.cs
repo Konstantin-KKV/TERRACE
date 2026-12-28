@@ -233,6 +233,7 @@ public partial class MainScene
                 DepotPantry.Account => BiographyText("Grocery delivery","Доставка продуктов"),
                 PrintResidency.Account => BiographyText("Guest lodging","Жильё для гостя"),
                 SupporterFestival.Category => BiographyText("Supporter festival","Встреча трибун"),
+                NationsCup.Account => NationsName(),
                 InvitationShield.Account => ShieldTitle(),
                 "International program" => BiographyText("Exchange", "Обмен групп"),
                 "Organizational expense" => LedgerCounterparty(entry, owner),
@@ -751,6 +752,7 @@ public partial class MainScene
             var receipt = new EventId(edition.Receipt);
             return _simulator.HistoryTextFor(receipt, group) != null ? receipt : null;
         }
+        if (_world.Nations is {} series && series.Organizer==group && series.Transfer==entry.Id) return series.Record;
         var filed = move?.Movement.HistoryId
             ?? _world.ClubTransitions.FirstOrDefault(t=>t.Federation?.TransactionId==entry.Id &&
                 entry.Source==group.Value.ToString())?.Federation?.SubmissionId
@@ -843,6 +845,7 @@ public partial class MainScene
         DepotPantry.Account => BiographyText("Grocery delivery","Доставка продуктов"),
         PrintResidency.Account => BiographyText("Guest lodging","Жильё для гостя"),
         SupporterFestival.Category => BiographyText("Festival venue hire","Аренда площадки для встречи"),
+        NationsCup.Account => NationsName(),
         InvitationShield.Account => ShieldTitle(),
         "International program" => Ui("matchday-exchange-arrangement"),
         HeadquartersCatalog.LedgerCategory => PremisesCopy("Headquarters", "Помещение штаба"),
@@ -948,6 +951,7 @@ public partial class MainScene
         if (transaction.Category == PrintResidency.Account) return "Жильё для печатника из Нортпорта";
         if (transaction.Category == SupporterFestival.Category) return "Площадка у стадиона";
         if (transaction.Category == "Federation licensing review") return "Комиссия по лицензированию";
+        if (transaction.Category == NationsCup.Account) return "Заявка на Кубок трёх сборных";
         if (transaction.Category == InvitationShield.Account) return "Заявка на суперкубок";
         if (transaction.Category == "International program" && _world.InternationalPrograms.FirstOrDefault(item =>
                 item.OrganizerId == organization && item.TransactionId == transaction.Id) is { } program)
@@ -1260,6 +1264,7 @@ public partial class MainScene
         "ClubOwnershipChanged" => BiographyText("Change of ownership","Смена владельца клуба"),
         "FederationReviewSubmitted" => BiographyText("Licence application","Заявка на лицензию"),
         "FederationClearanceGranted" => BiographyText("Club licence restored","Лицензия клуба восстановлена"),
+        NationsCup.Evidence => NationsName(),
         InvitationShield.Evidence => ShieldTitle(),
         "InternationalProgramAgreed" => BiographyText("International invitation","Международное приглашение"),
         "InternationalProgramResolved" => BiographyText("International attendance","Участие в международном матче"),
@@ -1627,6 +1632,12 @@ public partial class MainScene
         }
         if (IndependentRole.IsRecord(entry.Type)) return IndependentRoleText(entry);
         if (PrintedLetter(entry) is { } letter) return OfficialCopy(letter);
+        if (entry.Type==NationsCup.Evidence && _world.Nations is {} draw && draw.Record==entry.Id)
+            return string.Join("\n",draw.Season().FixtureIds.Select(id=>
+            {
+                var fixture=_world.Fixtures.Single(f=>f.Id==id);
+                return MatchDate(fixture.Date)+"   /   "+FixtureLabel(fixture)+"   ·   "+AtlasCityLabel(_world.VenueOf(fixture).City);
+            }));
         if (entry.Type==InvitationShield.Evidence &&
             _world.InternationalPrograms.Find(p=>p.Shield?.Entry==entry.Id) is {} registered &&
             _world.Fixtures.FirstOrDefault(f=>f.Id==registered.FixtureId) is {} finalGame)

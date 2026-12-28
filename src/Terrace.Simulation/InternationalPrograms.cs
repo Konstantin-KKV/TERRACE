@@ -7,8 +7,8 @@ public static class PilotWorldGeography
     public static readonly CountryId DomesticCountry = new(Guid.Parse("71000000-0000-0000-0000-000000000001"));
     public static readonly CountryId Norhaven = HarbourLease.Norhaven;
     public static readonly ClubId NorthportClub = HarbourLease.Northport;
-    public static readonly ClubId DomesticSelect = new(Guid.Parse("10000000-0000-0000-0000-000000000006"));
-    public static readonly ClubId NorhavenSelect = new(Guid.Parse("10000000-0000-0000-0000-000000000007"));
+    public static readonly ClubId DomesticSelect = NationsCup.Domestic;
+    public static readonly ClubId NorhavenSelect = NationsCup.Norhaven;
     public static readonly OrganizationId NorthportAssembly = HarbourLease.Assembly;
     public static readonly CityId Kalinovka = CityIdFor(5);
     private static readonly VenueId NorthportGround = VenueIdFor(6);

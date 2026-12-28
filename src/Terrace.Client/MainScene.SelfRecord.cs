@@ -144,10 +144,46 @@ public partial class MainScene
         string T(string en,string ru)=>BiographyText(en,ru);
         var key=profile ? "profile-side" : "fixture-side";
         var sheet=DocumentSurface(page,"ticket",Sheet,1,14,9);
-        BoldLabel(sheet,T("NATIONAL FRIENDLY","МАТЧ СБОРНЫХ")+"   /   "+MatchDate(fixture.Date),18,Burgundy).Name=key;
+        var series=_world.Nations?.Includes(fixture.Id)==true;
+        BoldLabel(sheet,(series ? NationsName() : T("NATIONAL FRIENDLY","МАТЧ СБОРНЫХ"))+"   /   "+MatchDate(fixture.Date)
+            +(series && profile ? " – "+MatchDate(_world.Nations.Breakwater) : ""),18,Burgundy).Name=key;
+        if(series)
+        {
+            var table=OverviewLabel(sheet,NationsTable(),17,Ink);
+            table.Name=key+"-table";
+            table.AutowrapMode=TextServer.AutowrapMode.WordSmart;
+        }
         if (selection!=null)
         {
             RoomLink(sheet,NationalTitle(selection),()=>OpenLifeSource(selection.Note)).Name=key+"-source";
+            if (series && profile)
+            {
+                var dates=new HFlowContainer { SizeFlagsHorizontal=Control.SizeFlags.ExpandFill };
+                sheet.AddChild(dates);
+                foreach(var id in _world.Nations.Season().FixtureIds)
+                {
+                    var game=_world.Fixtures.First(f=>f.Id==id);
+                    var day=MatchDate(game.Date)+" · "+AtlasCityLabel(_world.VenueOf(game).City);
+                    var visit=_world.PassportStamps.FirstOrDefault(s=>s.FixtureId==id && s.CharacterId==career.CharacterId);
+                    if (visit!=null)
+                    {
+                        var mark=RoomLink(dates,day+(visit.PersonalTripId.HasValue
+                            ? T(" · Personal ticket"," · Личный билет") : T(" · With the group"," · С группой")),()=>
+                        {
+                            VisitStorySource("travel-book");
+                            _showStoryStamp?.Invoke(id);
+                        });
+                        mark.Name="nations-stamp-"+id.Value.ToString("N");
+                        continue;
+                    }
+                    var trip=career.Trips.FirstOrDefault(t=>t.FixtureId==id && t.Result==null);
+                    var status=game.Result!=null ? T("Missed","Пропущен")
+                        : trip!=null ? T("Ticket paid","Билет оплачен") : T("Upcoming","Впереди");
+                    var note=OverviewLabel(dates,day+" · "+status,17,MutedInk);
+                    note.AutowrapMode=TextServer.AutowrapMode.Off;
+                }
+                return;
+            }
             var group=_world.Organizations.Values.FirstOrDefault(g=>g.Members.TryGetValue(career.CharacterId,out var role) &&
                 WorldState.IsCurrentMember(role) && _simulator.MatchdayPlanFor(g.Id,fixture.Id)!=null);
             if (fixture.Result!=null)
@@ -181,8 +217,9 @@ public partial class MainScene
             SetAvailability(button,_simulator.PersonalFreeHours(_world.CurrentDate)>=NationalFollowing.Hours ? null :
                 T("Free an hour first.","Нужен свободный час."));
         }
-        Option("home",fixture.HomeClubId);
-        Option("away",fixture.AwayClubId);
+        Option("home",series ? NationsCup.Domestic : fixture.HomeClubId);
+        Option("away",series ? NationsCup.Norhaven : fixture.AwayClubId);
+        if(series) Option("veyland",NationsCup.Veyland);
         Option("neutral",null);
         OverviewLabel(sheet,T("Optional diary entry · 1 h · choose once before buying a ticket.",
             "Запись по желанию · 1 ч · выбрать можно один раз до покупки билета."),16,MutedInk);

@@ -26,6 +26,7 @@ public sealed partial class CampaignSimulator
             ? (owner ? outcome.Hosts : outcome.Guests).Length : 0;
         return new(owner ? program.Cost : 0m,owner ? program.Festival?.Fee ?? 0m : 0m,
             plan?.Cost ?? 0m,plan?.Cancellation?.Refund ?? 0m,visiting,attended,outcome?.Record)
-            {Entry=owner && program.Shield!=null ? InvitationShield.Cost : 0m};
+            {Entry=!owner ? 0m : program.Shield!=null ? InvitationShield.Cost :
+                _world.Nations?.Opening==fixture ? NationsCup.Cost : 0m};
     }
 }

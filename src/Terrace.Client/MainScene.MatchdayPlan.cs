@@ -52,6 +52,70 @@ public partial class MainScene
         .Where(item => _world.SupporterVenueOf(organization, item) is not null)
         .OrderBy(item => item.Date).ThenBy(item => item.Id.Value).ToList();
 
+    private string NationsName()=>BiographyText("Three Nations Cup","Кубок трёх сборных");
+
+    private string NationsTable()
+    {
+        var table=_simulator.SeasonStatus(NationsCup.Edition).Standings;
+        // An unopened table has no leader. Only show earned points and games.
+        return string.Join("    /    ",table.Select(r=>_world.Clubs[r.ClubId].Name+"  "+
+            BiographyText($"{r.Points} pts in {r.Played}",$"очков {r.Points} · игр {r.Played}")));
+    }
+
+    private void ShowNationsMatch(Organization group,Fixture game)
+    {
+        if (_world.Nations is {} cup && cup.Includes(game.Id))
+        {
+            var row=new HFlowContainer();
+            row.AddThemeConstantOverride("h_separation",12);
+            _matchdayGround.AddChild(row);
+            var paper=RoomLink(row,NationsName(),()=>OpenArchiveRecord(cup.Record));
+            paper.Name="nations-calendar";
+            paper.SetMeta("source",cup.Record.Value.ToString("N"));
+            var standings=OverviewLabel(row,NationsTable(),18,Ink);
+            standings.Name="nations-table";
+            standings.AutowrapMode=TextServer.AutowrapMode.Off;
+            standings.SizeFlagsVertical=SizeFlags.ShrinkCenter;
+            var season=_world.Seasons.Single(s=>s.Id==NationsCup.Edition);
+            if(season.CompletionHistoryId is {} end)
+            {
+                var final=RoomLink(row,BiographyText("Final table","Итоги турнира"),()=>OpenArchiveRecord(end));
+                final.Name="nations-result";
+                final.SetMeta("source",end.Value.ToString("N"));
+            }
+            else
+            {
+                var other=_world.Fixtures.Where(f=>f.Id!=game.Id && f.Result==null && cup.Includes(f.Id) &&
+                    _world.SupporterVenueOf(group,f)!=null).OrderBy(f=>f.Date).FirstOrDefault();
+                if (other!=null)
+                    RoomLink(row,MatchDate(other.Date)+"   ·   "+AtlasCityLabel(_world.VenueOf(other).City),
+                        ()=>ChoosePlanFixture(other.Id)).Name="nations-next";
+            }
+        }
+        else if(_simulator.NationsOfferFor(group.Id,game.Id) is {} quote)
+        {
+            var row=new HFlowContainer();
+            row.AddThemeConstantOverride("h_separation",14);
+            _matchdayGround.AddChild(row);
+            var choices=RoomLink(row,NationsName()+"   /   "+BiographyText("Enter for ","Заявиться за ")+Money(NationsCup.Cost),
+                ()=>RunCultureAction(()=>
+                {
+                    _simulator.OpenNationsCup(quote);
+                    return BiographyText("Dates agreed. Travel is booked separately.","Даты согласованы. Выезд оформляется отдельно.");
+                }));
+            choices.Name="nations-enter";
+            choices.Disabled=quote.Cash<NationsCup.Cost;
+            var terms=OverviewLabel(row,"Northport  "+MatchDate(quote.Northport)+"   /   Breakwater  "+
+                MatchDate(quote.Breakwater)+BiographyText("   ·   Travel extra","   ·   Проезд отдельно"),18,Ink);
+            terms.Name="nations-dates";
+            terms.SizeFlagsVertical=SizeFlags.ShrinkCenter;
+            terms.AutowrapMode=TextServer.AutowrapMode.Off;
+            choices.TooltipText=BiographyText(
+                "Keep the opening game. Three teams play once against each other. Most points wins. Leave unsigned to play only the friendly.",
+                "Сохраняем первый матч. Три команды сыграют между собой по разу. Победителя определит таблица. Без заявки останется товарищеская игра.");
+        }
+    }
+
     private string ShieldTitle()=>BiographyText("International Invitation Shield","Международный суперкубок");
 
     private void ShowInvitationShield(Organization group,Fixture game)
@@ -199,6 +263,7 @@ public partial class MainScene
         dates.AddThemeFontSizeOverride("font_size", 17);
 
         ShowHarbourRound(organization,fixture);
+        if(fixture.Kind==FootballFixtureKind.NationalFriendly) ShowNationsMatch(organization,fixture);
         if(fixture.Kind==FootballFixtureKind.InternationalClubFriendly) ShowInvitationShield(organization,fixture);
         var outlook = _simulator.OutlookFor(organization.Id,fixture.Id);
         if (outlook?.Division is { } wave)
@@ -513,8 +578,9 @@ public partial class MainScene
         };
         if (_simulator.SeasonRoundOf(fixture.Id) is { } placement)
         {
-            if (placement.Season.CompetitionId==InvitationShield.Competition) occasion="";
+            if (placement.Season.CompetitionId==InvitationShield.Competition || placement.Season.CompetitionId==NationsCup.Competition) occasion="";
             var label=placement.Season.CompetitionId==InvitationShield.Competition ? ShieldTitle()
+                : placement.Season.CompetitionId==NationsCup.Competition ? NationsName()+"   ·   "+placement.Round+"/3"
                 : placement.Season.CompetitionId==InterruptedSeason.Cup
                 ? BiographyText("Harbour Cup","Кубок гавани")+"   ·   "+(placement.Round==1
                     ? BiographyText("First leg","Первый матч") : BiographyText("Return leg","Ответный матч"))
@@ -1252,6 +1318,8 @@ public partial class MainScene
             payments.Add((Ui("matchday-exchange-arrangement"), bill.Agreement, exchange.AgreedOn));
             if(exchange.Shield is {} title)
                 payments.Add((ShieldTitle(),bill.Entry,title.Filed));
+            if(_world.Nations is {} series && series.Opening==fixture.Id)
+                payments.Add((NationsName(),bill.Entry,series.Filed));
             if (exchange.Festival is { } festival)
                 payments.Add((FestivalTitle(festival.Kind)+BiographyText(" · room hire"," · аренда"),bill.Room,festival.Booked));
         }
