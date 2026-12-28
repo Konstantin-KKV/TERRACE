@@ -1241,6 +1241,7 @@ public partial class MainScene
         GateRefit.Work => BiographyText("Gate renovation","Ремонт ворот"),
         GateRefit.Open => BiographyText("Gate reopening","Открытие ворот"),
         SeasonNote.Evidence => BiographyText("Two seasons","Два сезона"),
+        DeskReturn.Evidence => BiographyText("Group trip review","Пересмотр состава на выезд"),
         CampaignOpening.Filed => BiographyText("Opening register","В начале сезона"),
         RecordingMotion.Minutes => BiographyText("Interview vote","Голосование по интервью"),
         RecordingMotion.Closed => BiographyText("Interview report","Отчёт об интервью"),
@@ -1398,6 +1399,9 @@ public partial class MainScene
             return FoodNote(call,entry.Type==FoodCall.Closed);
         if (MemberWorkText(entry) is { } memberWork) return memberWork;
         if(entry.Type==SeasonNote.Evidence) return SeasonEntry(entry.Id);
+        if(entry.Type==DeskReturn.Evidence && _world.PauseCase()?.ReturnDesk is {} reviewedTrip)
+            return CharacterName(reviewedTrip.Signer)+" · "+LongDate(reviewedTrip.Filed)+"\n"+
+                BiographyText("Cleared for group duties · ","Возвращение в состав · ")+CharacterName(reviewedTrip.Returning);
         if(entry.Type==CampaignOpening.Filed && _world.Opening is {} story && story.Group==GetSelectedOrganization().Id)
             return StoryCopy.Title(story.Kind,_russian)+"   /   "+LongDate(story.Day)+"\n"+StoryCopy.Lead(story.Kind,_russian)+
                 "\n"+BiographyText("Active ","Активны ")+story.Active+BiographyText("   ·   On leave ","   ·   На паузе ")+story.Inactive+

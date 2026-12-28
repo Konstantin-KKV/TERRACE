@@ -184,6 +184,7 @@ public sealed partial class CampaignSimulator
         !_world.RequiresIdentification(fixture, member) && !BoycottsFixture(organization, fixture, member);
 
     private bool AvailableBeforeGate(Organization organization,Fixture fixture,CharacterId member) =>
+        !_world.SitsOut(organization.Id,fixture,member) &&
         _world.TakesGroupPlace(organization.Id,member) && !WaitingForReturn(organization,fixture,member) &&
         (fixture.Kind != FootballFixtureKind.InternationalClubFriendly || !_world.ClubCompetitionSuspended(organization.ClubId, fixture.Date))
         && !(_world.Career is { } actor && actor.CharacterId==member && actor.SocietyDay(fixture.Date)!=null)

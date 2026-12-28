@@ -96,6 +96,8 @@ public sealed record StandDebate(OrganizationId Owner, OrganizationId Other, Eve
     public RivalColumn? Column { get; init; }
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public CupRuling? Ruling { get; init; }
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public DeskReturn? ReturnDesk { get; init; }
 
     public DebateEntry Latest() => Entries[^1];
     public static bool Pair(WorldState w,OrganizationId owner,OrganizationId other) =>

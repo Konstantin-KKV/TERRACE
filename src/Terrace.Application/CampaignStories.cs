@@ -37,6 +37,16 @@ public static class CampaignStories
                 world.SelectOrganization(branch.BranchOrganizationId);
                 source=branch.FoundingHistoryId;
                 break;
+            case OpeningKind.Pause:
+                world=CampaignFactory.CreateNewCampaign(seed);
+                var room=CampaignSimulator.ForLivePilot(world);
+                var owner=world.SelectedOrganizationId!.Value;
+                var neighbour=new OrganizationId(Guid.Parse("20000000-0000-0000-0000-000000000002"));
+                var road=room.UpcomingMatchdays(owner).First(f=>f.AwayClubId==world.Organizations[owner].ClubId);
+                room.ConfirmMatchdayPlan(owner,road.Id,MatchdayPlanCatalog.AwayRail);
+                room.HoldOpenMeeting(owner,neighbour);
+                source=room.ReplyToProgramme(room.ProgrammeReplies(owner,neighbour).Single(r=>r.Reply==StandReply.Invite)).Latest().Record;
+                break;
             case OpeningKind.NorthBank:
                 world=CampaignFactory.CreateNewCampaign(seed);
                 var desk=CampaignSimulator.ForLivePilot(world);

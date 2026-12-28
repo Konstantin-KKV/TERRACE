@@ -126,6 +126,55 @@ public partial class MainScene
             RoomLink(buttons,BiographyText("Return to the cup","Допуск к кубку"),()=>OpenArchiveRecord(end.Record)).Name="cup-return";
     }
 
+    private void ShowTripPause(OrganizationId owner,StandDebate file)
+    {
+        if(_world.Opening is not {Kind:OpeningKind.Pause} start || start.Group!=owner ||
+            file!=_world.PauseCase()) return;
+        string T(string en,string ru)=>BiographyText(en,ru);
+        var name=CharacterName(start.Recorder);
+        var day=start.Day.AddDays(23);
+        var trip=_world.Fixtures.Single(f=>f.Kind==FootballFixtureKind.Club && f.Date==day && f.AwayClubId==start.Club);
+        var booking=_simulator.MatchdayPlanFor(owner,trip.Id);
+        var review=_simulator.ReviewTrip(owner);
+        var line=PresentationSettingsDialog.BriefNotices
+            ? T("One group trip on hold","Пауза на один выезд")
+            : T("After a reported disturbance the volunteer took a break. No one was named responsible.",
+                "После сообщения о беспорядках участник взял паузу. Виновных не называли.");
+        line+="\n"+name+" · "+MatchDate(day)+" · ";
+        if(day<=_world.CurrentDate)
+            line+=booking?.Outcome?.Attendees.Contains(start.Recorder)==true ? T("Travelled","Поехал с группой") : T("Did not travel with the group","Без выезда с группой");
+        else if(booking==null) line+=T("Group booking cancelled.","Групповая бронь отменена.");
+        else if(file.ReturnDesk!=null) line+=T("Available again. Check seats separately.","Снова в составе. Наличие мест проверьте отдельно.");
+        else if(review is {} ready) line+=T("Both records are in. Sign by July 17","Обе записи на месте. Подпись до 17 июля включительно")+" · "+CharacterName(ready.Signer);
+        else if(_simulator.LeadershipQuestionPending(owner) && _world.CurrentDate<=start.Day.AddDays(16))
+            line+=T("The chair must be settled by July 17 to sign.","До 17 июля нужно выбрать руководителя для подписи.");
+        else if(_world.CurrentDate>start.Day.AddDays(16)) line+=T("The deadline passed. Other dates remain open.","Срок прошёл. Другие даты доступны.");
+        else line+=T("By July 17, reply to the byline question and complete a group event with this volunteer. Separate letters are fine.",
+            "До 17 июля включительно ответьте по поводу подписи и проведите событие с участником. Можно писать отдельно.");
+        OverviewLabel(_programmeDesk,line,17,Ink).Name="pause-terms";
+        var links=new HFlowContainer();
+        _programmeDesk.AddChild(links);
+        if(file.ReturnDesk is {} filed)
+        {
+            RoomLink(links,T("Trip review","Решение по выезду"),()=>OpenArchiveRecord(filed.Paper(owner).Id)).Name="pause-paper";
+            RoomLink(links,T("Completed event","Проведённая встреча"),()=>OpenArchiveRecord(filed.Service)).Name="pause-source";
+        }
+        else if(review is {} quote)
+            RoomLink(links,T("Confirm the return","Подтвердить возвращение"),()=>RunIcebergAction(()=>
+            {
+                _simulator.FileTripReview(owner,quote);
+                return T("Group duty resumed","Участник вернулся");
+            })).Name="pause-return";
+        else if(DeskReturn.Closed(file.Latest().Reply) && _world.CurrentDate<=start.Day.AddDays(16) &&
+            booking!=null && !_simulator.LeadershipQuestionPending(owner))
+            RoomLink(links,T("Plan a group event","Выбрать событие"),()=>
+            {
+                ShowWorkspace(Workspace.Culture);
+                ReadPaper(_workshopBook,"programme");
+            }).Name="pause-plan";
+        RoomLink(links,T("July 24 trip","Выезд 24 июля"),()=>OpenMatchday(trip.Id)).Name="pause-trip";
+    }
+
     private void RefreshProgrammeDesk(OrganizationId owner,OrganizationId? subject)
     {
         ClearChildren(_programmeDesk);
@@ -230,6 +279,7 @@ public partial class MainScene
                 }).CallDeferred();
             }).Name="programme-city-reading";
         }
+        if (debate!=null && !fresh) ShowTripPause(owner,debate);
         if (debate?.Ruling!=null && !fresh) CupDossier(owner,debate);
         if (debate!=null && _world.StandBreaks.LastOrDefault(b=>b.Group==owner &&
             b.CupResult==debate.Latest().Record) is { } duty)

@@ -52,7 +52,7 @@ public sealed record SeasonProject(bool Personal,Guid Owner,SeasonPath Path,Care
         var deadline=new DateOnly(LifeChapter.Season(began)+2,6,30);
         var path=personal ? SeasonPath.Personal : start.Kind switch
         {
-            OpeningKind.Lock=>SeasonPath.Readers,OpeningKind.Drummers=>SeasonPath.Road,
+            OpeningKind.Lock or OpeningKind.Pause=>SeasonPath.Readers,OpeningKind.Drummers=>SeasonPath.Road,
             OpeningKind.Berlin=>SeasonPath.Letters,OpeningKind.NorthBank=>SeasonPath.Gate,
             OpeningKind.FirstSeason=>SeasonPath.End,_=>SeasonPath.Rotation
         };

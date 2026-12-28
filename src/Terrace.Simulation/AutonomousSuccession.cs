@@ -29,7 +29,7 @@ public sealed partial class CampaignSimulator
             && GetCharacter(first).Age(date) < RetirementCrisisAge ? first : null;
     }
 
-    private bool LeadershipQuestionPending(OrganizationId group) =>
+    public bool LeadershipQuestionPending(OrganizationId group) =>
         OpenLeadershipDecision(group) is not null || _world.TriggeredEvents.Any(item =>
             item.OrganizationId == group && item.ResolvedOn is null
             && _world.EventDefinitions.TryGetValue(item.DefinitionId, out var definition)

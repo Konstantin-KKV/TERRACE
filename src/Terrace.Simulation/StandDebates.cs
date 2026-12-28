@@ -262,6 +262,38 @@ public sealed partial class CampaignSimulator
             session.EventDate,false,session.Id)).ToArray();
     }
 
+    // A reply closes the editorial question. A paid and staffed public activity
+    // provides the separate evidence for returning to this particular party.
+    public DeskReturn? ReviewTrip(OrganizationId group)
+    {
+        if(!IsPlayerControlled(group) || _world.Opening is not {Kind:OpeningKind.Pause} start ||
+            group!=start.Group || _world.CurrentDate>start.Day.AddDays(16) ||
+            _world.PauseCase() is not {ReturnDesk:null} file || !DeskReturn.Closed(file.Latest().Reply) ||
+            LeadershipQuestionPending(group) || _world.IsDissolved(group) ||
+            GetOrganization(group) is not { LeaderId:{} signer } organization ||
+            !MatchdayRoster(organization).Contains(start.Recorder)) return null;
+        var reply=file.Latest();
+        var job=_world.CommunityEvents.Where(e=>DeskReturn.Worked(e,start,reply,_world.CurrentDate) &&
+            (e.Id==reply.Cup || e.ScheduledOn>reply.On ||
+                _world.History.FindIndex(h=>h.Id==e.SchedulingHistoryId)>_world.History.FindIndex(h=>h.Id==reply.Record)))
+            .OrderBy(e=>e.EventDate).ThenBy(e=>e.Id.Value).FirstOrDefault();
+        if(job==null) return null;
+        var away=_world.Fixtures.Single(f=>f.Kind==FootballFixtureKind.Club && f.Date==start.Day.AddDays(23) && f.AwayClubId==start.Club);
+        if(MatchdayPlanFor(group,away.Id) is not {Cancellation:null,Outcome:null} paid) return null;
+        return new(_world.CurrentDate,start.Paper().Id,reply.Record,job.Outcome!.HistoryId,
+            paid.ConfirmationHistoryId,away.Id,signer,start.Recorder);
+    }
+
+    public HistoricalEvent FileTripReview(OrganizationId group,DeskReturn review)
+    {
+        if(review==null || review!=ReviewTrip(group)) throw new InvalidOperationException("Recheck this trip and the two records.");
+        var file=_world.PauseCase()!;
+        var paper=review.Paper(group);
+        _world.StandDebates[_world.StandDebates.IndexOf(file)]=file with {ReturnDesk=review};
+        _world.History.Add(paper);
+        return paper;
+    }
+
     private void CheckCupOverlap(StandDebate d)
     {
         if (DateOnly.MaxValue.DayNumber-_world.CurrentDate.DayNumber<28 ||

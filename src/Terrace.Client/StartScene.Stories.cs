@@ -6,6 +6,7 @@ internal static class StoryCopy
 {
     internal static string Title(OpeningKind kind,bool ru)=>kind switch
     {
+        OpeningKind.Pause=>ru?"После перерыва":"After the interruption",
         OpeningKind.Lock=>ru?"За шлюзам · пауза":"За шлюзам · dormant",
         OpeningKind.Drummers=>ru?"Любительский клуб":"An amateur club",
         OpeningKind.NorthBank=>ru?"Последний сезон North Bank":"North Bank farewell",
@@ -16,6 +17,8 @@ internal static class StoryCopy
 
     internal static string Lead(OpeningKind kind,bool ru)=>kind switch
     {
+        OpeningKind.Pause=>ru?"Поезд на 24 июля оплачен. Один человек взял паузу. До 17 июля откройте досье Railway Terrace Group и решите, как продолжить."
+            :"The July 24 train is paid for. One member has stepped back. Read the Railway Terrace Group dossier by July 17 to decide how to proceed.",
         OpeningKind.Lock=>ru?"Участники встречаются у канала. На трибуну вместе пока не ходят. Соберите истории и обсудите возвращение."
             :"The canal library still opens. The group has no mandate to attend together. Record memories and discuss a return.",
         OpeningKind.Drummers=>ru?"Три человека и 64 в кассе у барабанщиков любительского Kettle Hill. На общий выезд пока не хватает."

@@ -1509,6 +1509,13 @@ public partial class MainScene
         (string, Action) bookingAction = quote.Count > 0 && venue == MatchdayVenue.Away && !closedAway
             ? (Ui("matchday-compare"), () => OpenRoomFor(fixture.Id)) : default;
         TicketItem(ticket, bookingLabel, bookingStatus, bookingAction);
+        if (!played && booking!=null && _world.Opening is {Kind:OpeningKind.Pause} start &&
+            _world.SitsOut(organization.Id,fixture,start.Recorder) && _world.PauseCase() is {} file)
+            RoomLink(ticket,CharacterName(start.Recorder)+BiographyText(" · Sitting out this trip"," · Пауза на этот выезд"),()=>
+            {
+                OpenRelationshipsFor(file.Other);
+                ReadPaper(_relationshipDesk,"dossier");
+            }).Name="ticket-pause";
         if (!played && booking!=null) ShowCarrierShortage(ticket,organization,fixture);
         if (_simulator.RegionalJourneyFor(organization.Id, fixture.Id) is { } journey)
         {

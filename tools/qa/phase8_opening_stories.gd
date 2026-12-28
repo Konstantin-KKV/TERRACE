@@ -8,14 +8,14 @@ func run()->void:
     if not check(save_path.get_base_dir().get_file()==isolated and not FileAccess.file_exists(save_path),"Unsafe story slot"):return
     russian=OS.get_cmdline_user_args().has("--language=ru")
     var which:=-1
-    for i in 6:
+    for i in 7:
         if OS.get_cmdline_user_args().has("--story-"+str(i)):which=i
     if not check(which>=0 and change_scene_to_file("res://StartScene.tscn")==OK,"Missing story option"):return
     await scene_changed
     (node("start-setup") as FoldableContainer).folded=false
     var format:=node("start-format") as OptionButton
     var stories:=node("start-story") as OptionButton
-    if not check(stories!=null and not stories.visible and stories.item_count==6,"Unexpected ordinary menu"):return
+    if not check(stories!=null and not stories.visible and stories.item_count==7,"Unexpected ordinary menu"):return
     for i in format.item_count:
         if format.get_item_text(i)==choose("Stand stories","Истории трибун"):
             format.select(i)

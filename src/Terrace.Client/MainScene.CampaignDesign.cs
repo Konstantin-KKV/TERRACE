@@ -187,6 +187,8 @@ public partial class MainScene
                 UpdateChantVolume();
                 ShowChantAudioButton();
                 if (FindChild("matchday-replay", true, false) is Button replay) SetReplayAccess(replay);
+                if (briefBefore!=PresentationSettingsDialog.BriefNotices && _world.Opening?.Kind==OpeningKind.Pause)
+                    RefreshIceberg();
                 if (briefBefore!=PresentationSettingsDialog.BriefNotices && _world.Career is {IsPersonalMode:true})
                     RefreshPersonalCareer();
             });
