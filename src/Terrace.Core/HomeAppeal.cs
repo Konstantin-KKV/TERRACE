@@ -49,6 +49,8 @@ public sealed record HomeAppeal(DateOnly Filed,int Reduction,GovernanceKind Rule
     public const string FiledKind="HomePriceBallot", LetterKind="HomePriceReply";
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)]
     public TicketMeeting? Meeting {get;init;}
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)]
+    public PricePartnership? Partnership { get; init; }
     [JsonIgnore] public int Yes=>Ballot.Where(v=>v.Supports).Sum(v=>v.Weight);
     [JsonIgnore] public bool Mandate=>Required>0 && Yes>=Required;
     [JsonIgnore] public DateOnly Due=>Filed.AddDays(1);
@@ -59,7 +61,7 @@ public sealed record HomeAppeal(DateOnly Filed,int Reduction,GovernanceKind Rule
     public PricingAnswer Decide(Fixture game)
     {
         if(game.Date.DayNumber-Due.DayNumber<(Reduction==6 ? 7 : 3)) return PricingAnswer.PrintDeadline;
-        return Reduction==6 && Previous==null ? PricingAnswer.EvidenceRequired : PricingAnswer.Granted;
+        return Reduction==6 && Previous==null && Partnership==null ? PricingAnswer.EvidenceRequired : PricingAnswer.Granted;
     }
 
     public static EventId? Precedent(WorldState w,OrganizationId group,DateOnly day) =>
@@ -76,7 +78,11 @@ public sealed record HomeAppeal(DateOnly Filed,int Reduction,GovernanceKind Rule
             game.HomeClubId,game.Date,item});
         var id=new EventId(new Guid(SHA256.HashData(body).AsSpan(0,16)));
         Guid[] links=[plan.OrganizationId.Value,game.Id.Value,plan.TransactionId,game.HomeClubId.Value,
-            ..Previous is { } past ? new[]{past.Value} : Array.Empty<Guid>()];
+            ..Previous is { } past ? new[]{past.Value} : Array.Empty<Guid>(),
+            ..Partnership is { } link
+                ? new[]{link.PriorReply.Value,link.FirstDrive.Value,link.Renewal.Value,link.Witness.Value}
+                : Array.Empty<Guid>(),
+            ..Partnership?.Transfer is { } transfer ? new[]{transfer.Value} : Array.Empty<Guid>()];
         var text=letter ? $"Home price · {Reduction} · {Reply}" : $"Home ballot · {Yes}/{Required} · {Reduction}";
         return new HistoricalEvent(id,letter ? Due : Filed,letter ? LetterKind : FiledKind,text,links)
             { RestrictedTo=[plan.OrganizationId] };

@@ -291,7 +291,8 @@ public sealed partial class JsonCampaignStore
     internal const int GoodsThanksVersion = 260;
     internal const int TicketMeetingVersion = 261;
     internal const int AssemblyUnionVersion = 262;
-    public const int CurrentFormatVersion = AssemblyUnionVersion;
+    internal const int PricePartnershipVersion = 263;
+    public const int CurrentFormatVersion = PricePartnershipVersion;
 
     private static bool UsesTypefaces(WorldState world) => world.StandDesigns.Any(d =>
         d.Revisions.Any(r => r.Layers.Any(l => l.Typeface != StandTypeface.Campaign)));
@@ -308,6 +309,7 @@ public sealed partial class JsonCampaignStore
     // old saves use the lowest compatible schema until new evidence is recorded.
     private static int RequiredFormat(WorldState world)
     {
+        if (world.HomePricePlans.Values.Any(i=>world.MatchdayPlans[i].AdmissionVote?.Partnership!=null)) return PricePartnershipVersion;
         if (world.Unions.Count>0) return AssemblyUnionVersion;
         if (world.HomePricePlans.Values.Any(i=>world.MatchdayPlans[i].AdmissionVote?.Meeting!=null)) return TicketMeetingVersion;
         if (world.GoodsRuns.Exists(r=>r.Thanks!=null)) return GoodsThanksVersion;

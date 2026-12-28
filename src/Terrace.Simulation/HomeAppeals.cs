@@ -6,6 +6,7 @@ public sealed record HomePriceMotion(OrganizationId Group,FixtureId Game,Guid Bo
     int Reduction,decimal Standard,decimal Proposed,EventId? Reference)
 {
     public bool? InstructedSupport {get;init;}
+    public PricePartnership? Partnership { get; init; }
 }
 
 public sealed partial class CampaignSimulator
@@ -26,9 +27,14 @@ public sealed partial class CampaignSimulator
             ConsentRule(Politics(group)).Deciders.Any(v=>v.Id==career.CharacterId) &&
             FixtureRoster(group,game).Contains(career.CharacterId))
             instruction=support>=(reduction==6 ? 60 : 1);
+        var previous=HomeAppeal.Precedent(_world,owner,now);
+        var link=reduction==6 && previous==null ? PricePartnership.Read(_world,owner,game,now) : null;
+        if(link!=null && _world.HomePricePlans.Values.Any(i =>
+                _world.MatchdayPlans[i].AdmissionVote?.Partnership?.Renewal==link.Renewal))
+            link=null;
         return new(owner,id,paid.TransactionId,now,reduction,rate.Quote(HomeBook.Single,false),
-            rate.Quote(HomeBook.Single-reduction,false),HomeAppeal.Precedent(_world,owner,now))
-            { InstructedSupport=instruction };
+            rate.Quote(HomeBook.Single-reduction,false),previous)
+            { InstructedSupport=instruction, Partnership=link };
     }
 
     public HomeAppeal SubmitHomePrice(HomePriceMotion motion)
@@ -48,7 +54,8 @@ public sealed partial class CampaignSimulator
                 {IsDeclared:true,Value: <= -GovernancePolicy.StanceThreshold};
         }
         var votes=deciders.Select(seat=>new GuestVote(seat.Id,seat.Weight,Backs(seat.Id))).ToArray();
-        var proposal=new HomeAppeal(motion.On,motion.Reduction,group.Governance,votes,required,motion.Reference);
+        var proposal=new HomeAppeal(motion.On,motion.Reduction,group.Governance,votes,required,motion.Reference)
+            { Partnership=motion.Partnership };
         var (plan,index)=IndexedPlans(game.Id).Single(p=>p.Plan.OrganizationId==group.Id);
         _world.MatchdayPlans[index]=plan with {AdmissionVote=proposal};
         _world.HomePricePlans.Add(game.Id,index);

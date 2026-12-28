@@ -9,6 +9,7 @@ public sealed partial class JsonCampaignStore
         var index=IndexFor(w);
         var notes=new Dictionary<EventId,int>();
         bool heard=false;
+        var renewals=new HashSet<EventId>();
         for(int i=0;i<w.History.Count;i++)
             if(w.History[i].Type is HomeAppeal.FiledKind or HomeAppeal.LetterKind or TicketMeeting.Kind &&
                !notes.TryAdd(w.History[i].Id,i))
@@ -31,6 +32,10 @@ public sealed partial class JsonCampaignStore
                votes.DistinctBy(v=>v.Person).Count()!=votes.Length ||
                HomeAppeal.Precedent(w,group,p.Filed)!=p.Previous)
                 throw new InvalidDataException("Invalid home price proposal.");
+            if (p.Partnership is { } link &&
+                (version<PricePartnershipVersion || p.Previous!=null || p.Reduction!=6 ||
+                 !renewals.Add(link.Renewal) || PricePartnership.Read(w,group,game,p.Filed)!=link))
+                throw new InvalidDataException("Invalid or repeated community price evidence.");
             var required=p.Rule switch
             {
                 GovernanceKind.Democratic=>votes.Length/2+1,
@@ -67,6 +72,8 @@ public sealed partial class JsonCampaignStore
             }
             if(p.Mandate && !due) w.OpenHomeAppeals.Add(id);
         }
+        if(version==PricePartnershipVersion && renewals.Count==0)
+            throw new InvalidDataException("Missing community price evidence.");
         if(notes.Count>0 || version==TicketMeetingVersion && !heard || version==HomePriceVersion && w.HomePricePlans.Count==0)
             throw new InvalidDataException("Unclaimed price records.");
         if(w.HomePricePlans.Count==0 || w.Career==null) return;

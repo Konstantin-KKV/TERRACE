@@ -4,6 +4,15 @@ using Terrace.Core;
 
 public partial class MainScene
 {
+    private string PriceEvidenceText(PricePartnership proof)
+    {
+        string Date(EventId record) => MatchDate(_world.CommunityEvents.First(e => e.Outcome?.HistoryId==record).EventDate);
+        var title=BiographyText("Food drives · ","Раздачи продуктов · ")+CharacterName(proof.Witness);
+        var dates=Date(proof.FirstDrive)+" / "+Date(proof.Renewal);
+        return title+" · "+dates+(proof.Transfer==null ? "" :
+            BiographyText(" · renewed under the new owner"," · подтверждено при новом владельце"));
+    }
+
     private string HomePriceText(HomeAppeal p,Fixture f,bool reply)
     {
         string T(string en,string ru)=>BiographyText(en,ru);
@@ -93,6 +102,8 @@ public partial class MainScene
             Rule(ticket,RuleInk,1);
             var result=OverviewLabel(ticket,HomePriceText(p,f,true),18,TerraceDesign.Focus);
             result.Name="home-price-response";
+            if(p.Partnership is {} renewal)
+                OverviewLabel(ticket,PriceEvidenceText(renewal),17,TerraceDesign.Text).Name="price-proof";
             var review=p.Evidence(paid,f,p.Reply!=null);
             AddButton(ticket,T("Original price decision","Первоначальное решение о цене"),()=>OpenArchiveRecord(review.Id)).Name="home-price-minutes";
             CounterDesk(ticket,org,f,paid,p);
@@ -103,11 +114,30 @@ public partial class MainScene
         Rule(ticket,RuleInk,1);
         var terms=T("Home price · one vote. The club answers tomorrow. Only new sales change.",
             "Домашний билет · одно голосование. Клуб ответит завтра. Цена изменится для новых покупок.");
-        terms+=high.Reference!=null ?
+        terms+=high.Partnership!=null ?
+            T(" The larger cut uses this season’s food drive once, even if the vote fails.",
+                " При голосовании за большую скидку раздачу зачтут один раз, даже при отказе.") :
+            high.Reference!=null ?
             T(" A previous display qualifies for the larger cut."," Есть прошлый показ для большой скидки.") :
             T(" The larger cut needs a display with three attendees in the previous 90 days.",
                 " Для большой скидки нужен показ с тремя участниками за последние 90 дней.");
         OverviewLabel(ticket,terms,17,TerraceDesign.Text).Name="home-price-terms";
+        if(high.Partnership is {} link)
+            OverviewLabel(ticket,PriceEvidenceText(link),17,TerraceDesign.Text).Name="price-proof";
+        else if(high.Reference==null && _world.MatchdayPlans.Any(p => p.OrganizationId==org.Id &&
+                p.AdmissionVote is { Mandate:true } && p.Outcome is {Attendance:>0}))
+        {
+            OverviewLabel(ticket,T("Another route · a supporter who backed last season’s vote and went to the game must attend both food drives. Hold the second after the season and any takeover, at least 28 days later and within 90 days of filing.",
+                "Другой путь · сторонник прошлой заявки должен побывать на матче и обеих раздачах. Вторую проведите после сезона и смены владельца, с интервалом от 28 дней, за 1–90 дней до заявки."),17,TerraceDesign.Text).Name="price-renewal-hint";
+            AddButton(ticket,T("Plan a food drive","Запланировать раздачу"),() =>
+            {
+                ShowWorkspace(Workspace.Culture);
+                ReadPaper(_workshopBook,"programme");
+                SetDraftField(_communityKind,CommunityEventKind.Charity.ToString());
+                ShowCommunityPreview();
+                FocusIntakeTarget(_scheduleCommunity);
+            }).Name="price-drive-draft";
+        }
         var row=new HFlowContainer();
         ticket.AddChild(row);
         void Vote(Terrace.Simulation.HomePriceMotion motion,int days)

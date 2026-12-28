@@ -107,6 +107,17 @@ public partial class MainScene
                 SeasonLink(_archivePaymentLinks,text,key,()=>OpenArchiveRecord(record));
         }
         PortSources(entry,Cite);
+        if(entry.Type is HomeAppeal.FiledKind or HomeAppeal.LetterKind &&
+           _world.History.Find(e=>e.Id==entry.Id)?.RelatedEntityIds.ElementAtOrDefault(1) is {} matchKey &&
+           _world.PriceOrder(new FixtureId(matchKey)) is { AdmissionVote.Partnership:{} proof } priorOrder &&
+           priorOrder.OrganizationId==GetSelectedOrganization().Id)
+        {
+            Cite(proof.PriorReply,"price-earlier",BiographyText("Previous season’s reply","Ответ за прошлый сезон"));
+            Cite(proof.FirstDrive,"price-first",BiographyText("First food drive","Первая раздача"));
+            Cite(proof.Renewal,"price-second",BiographyText("Return of the volunteers","Повторная раздача"));
+            if(proof.Transfer is {} transferId)
+                Cite(transferId,"price-owner",BiographyText("Change of owner","Смена владельца"));
+        }
         if (entry.Type is MillhavenDesk.Evidence or MillhavenDesk.Reply && _world.ReadingDesk is {} issueDesk)
         {
             var night=_world.CommunityEvents.Single(e=>e.Id==issueDesk.Evening);

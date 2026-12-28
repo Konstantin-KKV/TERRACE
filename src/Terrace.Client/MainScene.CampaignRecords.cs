@@ -1610,7 +1610,8 @@ public partial class MainScene
         {
             var match=_world.Fixtures.First(f=>f.Id.Value==homeKey);
             return entry.Type==TicketMeeting.Kind && homeRequest.Meeting is {} visit ?
-                MeetingText(visit,match,true) : HomePriceText(homeRequest,match,entry.Type==HomeAppeal.LetterKind);
+                MeetingText(visit,match,true) : HomePriceText(homeRequest,match,entry.Type==HomeAppeal.LetterKind)+
+                    (homeRequest.Partnership is {} proof ? "\n"+PriceEvidenceText(proof) : "");
         }
         if (entry.Type is GuestPetition.FiledType or GuestPetition.DecisionType &&
             _world.History.Find(e=>e.Id==entry.Id)?.RelatedEntityIds.ElementAtOrDefault(1) is { } matchKey &&
