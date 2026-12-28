@@ -7,6 +7,12 @@ public sealed partial class JsonCampaignStore
     private static void ValidateEventTeams(WorldState world,int version)
     {
         var meetings=world.CommunityEvents.Where(e=>e.Team!=null).ToArray();
+        int ballots=world.History.Count(h=>h.Type is RecordingMotion.Minutes or RecordingMotion.Closed);
+        int invoices=world.Transactions.Count(t=>t.Category==RecordingMotion.Order);
+        bool hasVotes=meetings.Any(e=>e.Team!.Recording!=null);
+        if (hasVotes && version<RecordingVoteVersion ||
+            !hasVotes && (version==RecordingVoteVersion || ballots!=0 || invoices!=0))
+            throw new InvalidDataException("A story recording lost its supplies motion.");
         int receipts=world.Transactions.Count(t=>t.Category==CrewJob.Bought);
         int minutes=world.History.Count(h=>h.Type is CrewJob.Assigned or CrewJob.Closed);
         if(meetings.Length==0 && version!=EventTeamVersion && version!=DivisionAppealVersion && receipts==0 && minutes==0) return;
@@ -24,7 +30,8 @@ public sealed partial class JsonCampaignStore
                 h.Description!=paper.Description || h.RestrictedTo is not {Count:1} ||
                 !h.RestrictedTo.Contains(owner) || !h.RelatedEntityIds.SequenceEqual(paper.RelatedEntityIds))
                 throw new InvalidDataException("A task lost its original terms.");
-            minutes--;
+            if (paper.Type is RecordingMotion.Minutes or RecordingMotion.Closed) ballots--;
+            else minutes--;
             return n;
         }
         var calls=new HashSet<(OrganizationId,EventId)>();
@@ -59,7 +66,45 @@ public sealed partial class JsonCampaignStore
                 after=signed;
                 duties.Add((e,job,signed));
             }
+            if(team.Recording is not {} vote) continue;
+            if(team.Jobs.Length!=2 || e.Kind!=CommunityEventKind.Culture || team.Lead!=vote.Chair ||
+               vote.On>=e.EventDate || vote.On>world.CurrentDate || team.Jobs.Any(j=>j.Accepted>vote.On) ||
+               !Enum.IsDefined(vote.Rule) || vote.Roll is not {Length:>=2} ||
+               vote.Roll.Any(v=>v==null || !Enum.IsDefined(v.Vote) || !world.Characters.ContainsKey(v.Person)) ||
+               !vote.Roll.Select(v=>v.Person).SequenceEqual(vote.Roll.Select(v=>v.Person).Distinct().OrderBy(id=>id.Value)) ||
+               !vote.Roll.Any(v=>v.Person==vote.Delegate) ||
+               (vote.Result()==RecordingResult.Carried)!=vote.Payment.HasValue)
+                throw new InvalidDataException("Invalid recording electorate or result.");
+            if(vote.Rule==RecordingRule.Trust)
+            {
+                if(world.ClubTrust is not {Ruling.Decision:TrustDecision.Seated} trust ||
+                   trust.Founder!=e.OrganizationId || vote.Seat!=trust.Ruling.Record ||
+                   trust.Delegate!=vote.Delegate || trust.Hearing()>vote.On ||
+                   !vote.Roll.Select(v=>v.Person).SequenceEqual(trust.Members().OrderBy(id=>id.Value)))
+                    throw new InvalidDataException("No cooperative mandate for this project.");
+            }
+            else if(vote.Seat!=null || vote.Delegate!=team.Lead ||
+                    vote.Rule==RecordingRule.Circle &&
+                    !vote.Roll.Select(v=>v.Person).ToHashSet().SetEquals(team.Jobs.Select(j=>j.Worker).Append(team.Lead)))
+                throw new InvalidDataException("Invalid signatories for stand interviews.");
+            int filed=Check(vote.Paper(e,false),e.OrganizationId);
+            if(filed<=after || e.Outcome is {} outcome && filed>=At(outcome.HistoryId))
+                throw new InvalidDataException("The recording vote must follow both assignments and precede delivery.");
+            if(vote.Payment is {} payment)
+            {
+                if(payment==Guid.Empty || !charges.Add(payment) || index.Transactions[payment] is not [var supplies] ||
+                   supplies!=vote.Invoice(e.OrganizationId)) throw new InvalidDataException("Incorrect recording costs.");
+                invoices--;
+                if(e.Outcome is {} report)
+                {
+                    if(Check(vote.Paper(e,true),e.OrganizationId)<=At(report.HistoryId) ||
+                       report.Result==CommunityEventResult.Completed &&
+                       report.Impact<team.Extra(report.Participants)+vote.Delivered(team,report.Participants))
+                        throw new InvalidDataException("Invalid stand interview delivery.");
+                }
+            }
         }
+        if(ballots!=0 || invoices!=0) throw new InvalidDataException("Orphan interview minutes or supplies.");
         if(version==DivisionAppealVersion && calls.Count==0) throw new InvalidDataException("No division appeal.");
         if(receipts!=0 || minutes!=0) throw new InvalidDataException("Orphan task entry.");
         foreach(var employee in duties.GroupBy(d=>d.Job.Worker))

@@ -328,7 +328,8 @@ public sealed partial class CampaignSimulator
             var collection=result==CommunityEventResult.Completed
                 ? GateCollection.For(_world,organization.Id,item.Kind,item.Scale,item.ScheduledOn,date,roster) : null;
             impact+=collection?.Parcels ?? 0;
-            if (item.Team!=null && result==CommunityEventResult.Completed) impact+=item.Team.Extra(roster);
+            if (item.Team is {} crew && result==CommunityEventResult.Completed)
+                impact+=crew.Extra(roster)+(crew.Recording?.Delivered(crew,roster) ?? 0);
             if (place.HasValue) place=CupPlace(impact);
             var description = result == CommunityEventResult.Understaffed
                 ? $"{item.Name} at {item.Venue} was understaffed. {roster.Count} of {item.RequiredParticipants} participants arrived."
@@ -366,6 +367,8 @@ public sealed partial class CampaignSimulator
                     { Lineage = lineage }
             };
             if (item.Team!=null) _world.History.AddRange(item.Team.Reports(_world.CommunityEvents[index]));
+            if (item.Team?.Recording is { Payment:not null } recording)
+                _world.History.Add(recording.Paper(_world.CommunityEvents[index],true));
             ResolveReadingVisit(_world.CommunityEvents[index]);
             ResolveGuestShow(_world.CommunityEvents[index]);
             ResolveAnniversaryEdition(_world.CommunityEvents[index]);

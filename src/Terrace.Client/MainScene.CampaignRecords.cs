@@ -766,6 +766,7 @@ public partial class MainScene
         "Federation licensing review" => BiographyText("Federation review","Заявка в федерацию"),
         SupporterTrust.Licence => BiographyText("Club licence","Лицензия клуба"),
         SupporterTrust.Equity => BiographyText("Cooperative share","Пай кооператива"),
+        RecordingMotion.Order => BiographyText("Interview supplies","Материалы для интервью"),
         CrewJob.Bought => BiographyText("Event supplies","Материалы для встречи"),
         GroundTransfer.Filing => BiographyText("Heritage application","Заявка на сохранение трибуны"),
         GroundTransfer.Transfer => BiographyText("Archive plate","Выкуп таблички"),
@@ -835,6 +836,12 @@ public partial class MainScene
             return SectionTitle(section.Game)+"   /   "+MatchDate(section.Day);
         if (transaction.Category is GoodsRun.Cost or GoodsRun.Refund or GoodsRun.Income or GoodsConsignment.Rent or GoodsConsignment.Income)
             return GoodsPayment(organization,transaction.Id) is { } product ? GoodsLabel(product) : LedgerCategoryText(transaction.Category);
+        if (transaction.Category==RecordingMotion.Order)
+        {
+            var night=_world.CommunityEvents.Find(e=>e.OrganizationId==organization && e.Team?.Recording?.Payment==transaction.Id);
+            return night==null ? LedgerCategoryText(transaction.Category) :
+                CommunityEventName(night.Kind)+" · "+MatchDate(night.EventDate);
+        }
         if (transaction.Category==CrewJob.Bought)
         {
             var job=_world.CommunityEvents.Where(e=>e.OrganizationId==organization && e.Team!=null)
@@ -1147,6 +1154,8 @@ public partial class MainScene
         GateRefit.Open => BiographyText("Gate reopening","Открытие ворот"),
         SeasonNote.Evidence => BiographyText("Two seasons","Два сезона"),
         CampaignOpening.Filed => BiographyText("Opening register","В начале сезона"),
+        RecordingMotion.Minutes => BiographyText("Interview vote","Голосование по интервью"),
+        RecordingMotion.Closed => BiographyText("Interview report","Отчёт об интервью"),
         CrewJob.Assigned => BiographyText("Volunteer shift","Смена волонтёра"),
         CrewJob.Closed => BiographyText("Shift report","Итог смены"),
         WharfHearing.Decision => BiographyText("Opening layout","Трибуна к открытию"),
@@ -1257,6 +1266,8 @@ public partial class MainScene
             return StoryCopy.Title(story.Kind,_russian)+"   /   "+LongDate(story.Day)+"\n"+StoryCopy.Lead(story.Kind,_russian)+
                 "\n"+BiographyText("Active ","Активны ")+story.Active+BiographyText("   ·   On leave ","   ·   На паузе ")+story.Inactive+
                 BiographyText("   /   Group cash ","   /   Касса ")+Money(story.Cash);
+        if(entry.Type is RecordingMotion.Minutes or RecordingMotion.Closed)
+            return RecordingRecord(entry) ?? entry.Text;
         if(entry.Type is CrewJob.Assigned or CrewJob.Closed) return CrewRecord(entry) ?? entry.Text;
         if (entry.Type == "MembershipChanged" && RosterTransition.ReadBody(entry.Text) is { } movement)
             return $"{movement.Person}   ·   {movement.Group}\n{MembershipStatusLabel(movement.Change.From)}  →  {MembershipStatusLabel(movement.Change.To)}";

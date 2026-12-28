@@ -69,6 +69,9 @@ public sealed record FinishedShift(CommunityEvent Meeting,CrewJob Job,EventId Re
 
 public sealed record EventTeam(CharacterId Lead,CrewJob[] Jobs)
 {
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public RecordingMotion? Recording { get; init; }
+
     // Private group attribution. A booking, a missed day or even attendance
     // at a cancelled event is not evidence that the worker produced anything.
     public static IEnumerable<FinishedShift> Credits(WorldState world,OrganizationId group,DateOnly through)

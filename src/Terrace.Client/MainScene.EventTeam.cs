@@ -68,6 +68,90 @@ public partial class MainScene
         return job==null ? null : MatchDate(meeting!.EventDate)+"   /   "+CrewLine(meeting,job,paper.Type==CrewJob.Closed);
     }
 
+    private string RecordingRecord(VisibleHistoryEntry entry)
+    {
+        if(_world.History.Find(h=>h.Id==entry.Id) is not {} paper ||
+            _world.CommunityEvents.Find(e=>e.Id.Value==paper.RelatedEntityIds.ElementAt(1)) is not {} meeting ||
+            meeting.Team?.Recording is not {} vote) return null;
+        return RecordingStatement(vote)+"   /   "+RecordingReceipt(meeting,entry.Type==RecordingMotion.Closed);
+    }
+
+    private string RecordingReceipt(CommunityEvent meeting,bool closing)
+    {
+        var vote=meeting.Team.Recording;
+        var line=MatchDate(vote.On)+BiographyText($" · For {vote.Yes()} · ",$" · За {vote.Yes()} · ")+RecordingVerdict(vote);
+        if(closing && meeting.Outcome is {} held)
+        {
+            var count=held.Result==CommunityEventResult.Completed ? vote.Delivered(meeting.Team,held.Participants) : 0;
+            return line+BiographyText($" · Recorded {count}/{vote.Stories()}",$" · Записано {count}/{vote.Stories()}");
+        }
+        return line+BiographyText($" · Requested {vote.Stories()}",$" · Заявка на {vote.Stories()}");
+    }
+
+    private string RecordingStatement(RecordingMotion vote)
+    {
+        string T(string en,string ru)=>BiographyText(en,ru);
+        var rule=vote.Rule switch
+        {
+            RecordingRule.Circle=>T("Organiser and crew · unanimous","Организатор и волонтёры · единогласно"),
+            RecordingRule.Members=>T("All members · majority","Общее собрание · большинство"),
+            RecordingRule.Council=>T("Council · two thirds","Совет · две трети"),
+            _=>T("Trust · majority and delegate","Попечители · большинство и делегат")
+        };
+        return rule+" · "+CharacterName(vote.Delegate)+
+            T($"   /   Present {vote.Present()}/{vote.Roll.Length} · required {vote.Quorum()}",
+                $"   /   Явка {vote.Present()}/{vote.Roll.Length} · нужно {vote.Quorum()}");
+    }
+
+    private string RecordingVerdict(RecordingMotion vote)=>vote.Result() switch
+    {
+        RecordingResult.NoQuorum=>BiographyText("No quorum · no charge","Нет кворума · без списания"),
+        RecordingResult.Declined=>BiographyText("Declined · no charge","Отклонено · без списания"),
+        _=>BiographyText("Approved · paid ","Одобрено · оплачено ")+Money(vote.Cost())
+    };
+
+    private void RecordingDecision(CommunityEvent meeting)
+    {
+        string T(string en,string ru)=>BiographyText(en,ru);
+        var decided=meeting.Team?.Recording;
+        var one=decided==null ? _simulator.PreviewRecording(meeting.Id,false) : null;
+        if(decided==null && one==null) return;
+        var motion=decided ?? one.Motion;
+        var terms=CultureLabel(_eventCrew);
+        terms.Name="recording-terms";
+        terms.AddThemeColorOverride("font_color",TerraceDesign.Text);
+        terms.Text=T("Extra interviews · ","Дополнительные интервью · ")+RecordingStatement(motion);
+        if(decided!=null)
+        {
+            var result=CultureLabel(_eventCrew);
+            result.Name="recording-outcome";
+            result.Text=RecordingReceipt(meeting,decided.Payment!=null && meeting.Outcome!=null);
+            var records=Columns(_eventCrew);
+            RoomLink(records,T("Minutes","Протокол"),()=>OpenArchiveRecord(decided.Paper(meeting,false).Id))
+                .Name="recording-minutes";
+            if(decided.Payment!=null && meeting.Outcome!=null)
+                RoomLink(records,T("Delivery","Отчёт"),()=>OpenArchiveRecord(decided.Paper(meeting,true).Id))
+                    .Name="recording-result-link";
+            result.AddThemeColorOverride("font_color",TerraceDesign.Focus);
+            return;
+        }
+        terms.Text+=T("\nOne vote. Approval spends group cash now. Both volunteers must turn up. No refunds.",
+            "\nОдно голосование. При одобрении платим из кассы сразу. Нужны оба волонтёра. Возврата нет.");
+        var line=Columns(_eventCrew);
+        foreach(var offer in new[]{one,_simulator.PreviewRecording(meeting.Id,true)})
+        {
+            if(offer==null) continue;
+            var proposal=offer.Motion;
+            var caption=T($"Vote · {proposal.Stories()} {(proposal.Both ? "interviews" : "interview")} · {Money(proposal.Cost())} · {proposal.Yes()} in favour",
+                $"Голосовать · {proposal.Stories()} интервью · цена {Money(proposal.Cost())} · за {proposal.Yes()}");
+            var action=RoomLink(line,caption,()=>RunCultureAction(()=>RecordingVerdict(_simulator.DecideRecording(offer))));
+            action.Name="recording-call-"+proposal.Stories();
+            if(proposal.Both) action.TooltipText=T("The larger order needs prior work, cultural experience or trust in the organiser to win support.",
+                "Для второй записи важны опыт прошлых смен, работа с культурой или доверие к организатору.");
+            if(!offer.Affordable) SetAvailability(action,T("Not enough group cash","Недостаточно денег в кассе"));
+        }
+    }
+
     private void DrawEventCrew(CommunityEventId? selected)
     {
         ClearChildren(_eventCrew);
@@ -102,6 +186,7 @@ public partial class MainScene
             RoomLink(line,T("Record","Запись"),()=>OpenArchiveRecord(job.Paper(meeting,lead,closed).Id))
                 .Name="crew-paper-"+job.Task;
         }
+        RecordingDecision(meeting);
         if(offers.Length==0) return;
         var row=Columns(_eventCrew);
         var roles=offers.Select(o=>o.Job.Task).Distinct().ToArray();

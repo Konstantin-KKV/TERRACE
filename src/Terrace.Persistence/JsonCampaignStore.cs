@@ -276,7 +276,8 @@ public sealed partial class JsonCampaignStore
     internal const int ScoreDeskVersion = 245;
     internal const int MorningReturnVersion = 246;
     internal const int RailPairVersion = 247;
-    public const int CurrentFormatVersion = RailPairVersion;
+    internal const int RecordingVoteVersion = 248;
+    public const int CurrentFormatVersion = RecordingVoteVersion;
 
     private static bool UsesTypefaces(WorldState world) => world.StandDesigns.Any(d =>
         d.Revisions.Any(r => r.Layers.Any(l => l.Typeface != StandTypeface.Campaign)));
@@ -293,6 +294,7 @@ public sealed partial class JsonCampaignStore
     // old saves use the lowest compatible schema until new evidence is recorded.
     private static int RequiredFormat(WorldState world)
     {
+        if (world.CommunityEvents.Exists(e=>e.Team?.Recording!=null)) return RecordingVoteVersion;
         if (world.MatchdayPlans.Exists(p=>p.OptionId==RailPair.Id)) return RailPairVersion;
         if (world.Career?.Trips.Exists(t=>t.Morning!=null)==true) return MorningReturnVersion;
         if (world.Career?.AwayDays?.Exists(d=>d.Choice==AwayDayChoice.ScoreDesk)==true) return ScoreDeskVersion;
