@@ -181,6 +181,38 @@ public partial class MainScene
                 var dues = entry.Text[..^ending.Length].Split(" received ", 2);
                 if (dues.Length == 2) return $"Группа «{dues[0]}» получила членские взносы на сумму {dues[1]}.";
                 break;
+            case PilotPyramid.DecisionHistoryType:
+            case SerrandiaPyramid.DecisionHistoryType:
+            case LeagueCalendar.MoveRecord:
+                if (_world.History.FirstOrDefault(e=>e.Id==entry.Id) is not { } movement) break;
+                var links=movement.RelatedEntityIds.ToArray();
+                if (links.Length<2 || _world.Seasons.FirstOrDefault(s=>s.Id.Value==links[0]) is not { } finished) break;
+                var promoted=new System.Collections.Generic.List<string>();
+                var relegated=new System.Collections.Generic.List<string>();
+                foreach(var id in links.Skip(entry.Type==LeagueCalendar.MoveRecord ? 2 : 8))
+                {
+                    if (!_world.Clubs.TryGetValue(new ClubId(id),out var side) ||
+                        DivisionAppeal.Direction(_world,movement,side.Id) is not { } up) break;
+                    (up ? promoted : relegated).Add(side.Name);
+                }
+                if(promoted.Count>0 && relegated.Count>0)
+                    return $"Итоги сезона {finished.Name}   /   Повышение — {string.Join(", ",promoted)}. " +
+                        $"Вылет — {string.Join(", ",relegated)}.";
+                if(links.Length==8 && entry.Type!=LeagueCalendar.MoveRecord)
+                    return $"Сезон {finished.Name} · Спорное место в таблице. Состав дивизионов остался прежним.";
+                break;
+            case "CommunityEventScheduled":
+                if (_world.CommunityEvents.Find(e=>e.OrganizationId==group && e.SchedulingHistoryId==entry.Id) is not { } booking) break;
+                var host=entry.Text.Split($" scheduled {booking.Name} for ",2);
+                if (host.Length!=2) break;
+                return $"{host[0]} · {CommunityEventName(booking.Kind)} · {booking.EventDate:dd.MM.yyyy}. Оплачено {Money(booking.Cost)}.";
+            case "CommunityTraditionEstablished":
+                if (_world.CommunityEvents.Find(e=>e.Outcome?.TraditionHistoryId==entry.Id) is not { } custom) break;
+                var phrase=$"{custom.Name} became a tradition of ";
+                if (!entry.Text.StartsWith(phrase,StringComparison.Ordinal)) break;
+                var signed=entry.Text[phrase.Length..].Split(". Repeat gatherings",2);
+                if(signed.Length!=2) break;
+                return $"{signed[0]} · {CommunityEventName(custom.Kind)}. Новая традиция позволит записывать ещё три истории при следующей встрече.";
             case "CommunityEventResolved":
                 var meeting = _world.CommunityEvents.FirstOrDefault(e => e.Outcome?.HistoryId == entry.Id);
                 if (meeting?.Outcome is not { } meetingResult) break;

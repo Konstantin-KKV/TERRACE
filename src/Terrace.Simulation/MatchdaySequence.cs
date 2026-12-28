@@ -207,7 +207,7 @@ public sealed partial class CampaignSimulator
             FixturePressure.Anniversary or FixturePressure.Joint => .15f, _ => .10f
         };
         var outlook=ReadOutlook(group,fixture,pressure);
-        support += (outlook?.InterestChange ?? 0) * .01f;
+        support += ((outlook?.InterestChange ?? 0) + (outlook?.Division?.Support ?? 0)) * .01f;
         // Cheaper public tickets affect the estimated walk-up audience. A card
         // concession changes individual charges only. Neither creates entries.
         float walkUp = (outlook?.PriceResponse ?? 0) * .01f;

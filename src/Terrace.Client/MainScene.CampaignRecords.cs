@@ -1328,7 +1328,8 @@ public partial class MainScene
         BannerRestoration.HistoryType => FanzineCopy("Banner restored", "Баннер восстановлен"),
         FanzineCatalog.HistoryType => FanzineCopy("Fanzine printed", "Фанзин напечатан"),
         FanzineCatalog.DistributionHistory => FanzineCopy("Fanzine circulation", "Раздача фанзина"),
-        PilotPyramid.DecisionHistoryType => Ui("archive-division-decision"),
+        PilotPyramid.DecisionHistoryType or SerrandiaPyramid.DecisionHistoryType or LeagueCalendar.MoveRecord
+            => Ui("archive-division-decision"),
         CampaignSimulator.MuseumExhibitionOpenedHistoryType => Ui("archive-exhibition-opened"),
         CampaignSimulator.MuseumExhibitionClosedHistoryType => Ui("archive-exhibition-closed"),
         CampaignSimulator.OperatingCostHistoryType => Ui("ledger-operations"),

@@ -83,12 +83,34 @@ public partial class MainScene
         dates.ThemeTypeVariation = TerraceDesign.DeskLink;
         dates.AddThemeFontSizeOverride("font_size", 17);
 
+        var outlook = _simulator.OutlookFor(organization.Id,fixture.Id);
+        if (outlook?.Division is { } wave)
+        {
+            var line=Columns(_matchdayGround,16);
+            var heading=wave.Promoted ? BiographyText("After promotion","После повышения")
+                : BiographyText("After relegation","После вылета");
+            var change=wave.Support.ToString("+0;-0;0",System.Globalization.CultureInfo.InvariantCulture);
+            var source=RoomLink(line,heading+"   ·   "+BiographyText(
+                $"Game {wave.Game} of 3   ·   Support {change}",
+                $"Игра {wave.Game} из 3   ·   Поддержка {change}"),()=>OpenArchiveRecord(wave.Decision));
+            source.Name="matchday-division";
+            source.SetMeta("source",wave.Decision.Value.ToString("N"));
+            source.SetMeta("support",wave.Support);
+            source.SetMeta("fixture",fixture.Id.Value.ToString("N"));
+            if(wave.Project is { } report)
+            {
+                var job=RoomLink(line,wave.Promoted ? BiographyText("Includes +1 from the photo edition","В том числе +1 за фотовыпуск")
+                    : BiographyText("Includes +2 from the food drive","В том числе +2 за сбор продуктов"),()=>OpenArchiveRecord(report));
+                job.Name="matchday-division-work";
+                job.SetMeta("source",report.Value.ToString("N"));
+            }
+        }
         var filedDisplay = _simulator.ChoreographyFor(organization.Id, fixture.Id);
         var reading = ReadGround(organization, fixture, out var offers);
         var forecast = offers.Length > 0 ? new AwayForecast() : null;
         var ground = forecast != null
             ? BuildTravelFares(_matchdayGround, organization, fixture, reading, offers, forecast)
-            : BuildMatchdaySpread(organization, fixture, reading);
+            : BuildMatchdaySpread(organization, fixture, reading, outlook);
         if (fixture.Kind != FootballFixtureKind.NationalFriendly)
         {
             // Previous meetings only. A scheduled match cannot contribute to this strip.
@@ -125,7 +147,7 @@ public partial class MainScene
         BindProgramme(header, organization, fixture, reading);
     }
 
-    private VBoxContainer BuildMatchdaySpread(Organization organization, Fixture fixture, GroundReading reading)
+    private VBoxContainer BuildMatchdaySpread(Organization organization, Fixture fixture, GroundReading reading, SportingOutlook outlook)
     {
         var spread = new HBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
         spread.AddThemeConstantOverride("separation", 10);
@@ -150,7 +172,7 @@ public partial class MainScene
             stub.DrawDashedLine(new Vector2(11, 2), new Vector2(11, size.Y), new Color("765733"), 1, 6);
         };
         ground.AddThemeConstantOverride("separation", 6);
-        BuildGroundLocator(ground, organization, fixture, reading);
+        BuildGroundLocator(ground, organization, fixture, reading, outlook);
         BuildTicket(ticket, organization, fixture);
         if (_world.StadiumIdentificationOn(fixture)?.Credentials.Find(c =>
                 c.TrialMatch==fixture.Id && c.SponsorId==organization.Id) is {} visit)
@@ -312,7 +334,7 @@ public partial class MainScene
     /// end is the group's (home or visiting allocation) and draws the day's state there. No block, row, seat or capacity of the
     /// ground is known, and the caption says so. Which of the two plan shapes a ground gets is fixed by its name.
     /// </summary>
-    private void BuildGroundLocator(VBoxContainer ground, Organization organization, Fixture fixture, GroundReading reading)
+    private void BuildGroundLocator(VBoxContainer ground, Organization organization, Fixture fixture, GroundReading reading, SportingOutlook outlook)
     {
         var (groundName, city) = _world.VenueOf(fixture);
         var away = _simulator.MatchdayVenueFor(organization.Id, fixture.Id) == MatchdayVenue.Away;
@@ -385,7 +407,7 @@ public partial class MainScene
         tie.AddThemeColorOverride("font_shadow_color", Colors.Black);
         tie.AddThemeConstantOverride("shadow_offset_y", 2);
         tie.Name = "matchday-ticket-title";
-        if (_simulator.OutlookFor(organization.Id,fixture.Id) is { } prior)
+        if (outlook is { } prior)
         {
             var form = prior.RecentMatches == 0 ? BiographyText("Season opener","Начало сезона")
                 : BiographyText($"Last {prior.RecentMatches} · {prior.RecentPoints} pts / expected {prior.ExpectedPoints}",

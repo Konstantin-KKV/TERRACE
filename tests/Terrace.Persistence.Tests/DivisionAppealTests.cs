@@ -7,6 +7,41 @@ namespace Terrace.Persistence.Tests;
 
 public sealed partial class GroundHeritageTests
 {
+    [Theory]
+    [InlineData(CircuitStarts.Serbia)]
+    [InlineData(CircuitStarts.Germany)]
+    public void DivisionResponse_follows_the_actual_local_register_and_excludes_staying_clubs(string key)
+    {
+        var world=CircuitStarts.CreateCountry(key,99,null);
+        var sim=CampaignSimulator.ForLivePilot(world);
+        sim.AdvanceTo(new DateOnly(2027,7,1));
+        var move=world.History.Single(e=>e.Type==LeagueCalendar.MoveRecord);
+        int ups=0,drops=0,stays=0;
+        foreach(var oldId in move.RelatedEntityIds.Take(2))
+        {
+            var old=world.Seasons.Single(s=>s.Id.Value==oldId);
+            foreach(var club in old.Participants)
+            {
+                var next=world.Seasons.Last(s=>s.Participants.Contains(club));
+                var owner=world.Organizations.Values.First(o=>o.ClubId==club).Id;
+                var first=world.Fixtures.Where(f=>next.FixtureIds.Contains(f.Id) &&
+                    (f.HomeClubId==club || f.AwayClubId==club)).MinBy(f=>f.Date)!;
+                var response=sim.OutlookFor(owner,first.Id)?.Division;
+                if(old.CompetitionId==next.CompetitionId)
+                {
+                    stays++;
+                    Assert.Null(response);
+                    continue;
+                }
+                bool up=old.CompetitionId==world.Calendars.Single().Second;
+                if(up) ups++; else drops++;
+                Assert.Equal(new DivisionResponse(move.Id,up,1,null),response);
+            }
+        }
+        Assert.True(ups>0 && drops>0 && stays>0);
+        Assert.Equal(move.RelatedEntityIds.Count-2,ups+drops);
+    }
+
     [Fact]
     public void DivisionAppeal_reserves_each_week_already_due_without_charging_the_rent_early()
     {
@@ -81,7 +116,18 @@ public sealed partial class GroundHeritageTests
                 Assert.Throws<InvalidOperationException>(()=>sim.BookPreparedMeeting(forged));
                 Assert.Equal(before,(w.IdentifierSequence,w.History.Count,w.Transactions.Count));
             }
+            var club=w.Opening.Club;
+            var next=w.Seasons.Last(s=>s.Participants.Contains(club));
+            Assert.NotEqual(season.CompetitionId,next.CompetitionId);
+            var games=w.Fixtures.Where(f=>next.FixtureIds.Contains(f.Id) &&
+                (f.HomeClubId==club || f.AwayClubId==club)).OrderBy(f=>f.Date).Take(4).ToArray();
+            Assert.Equal(4,games.Length);
+            var opener=games[0];
+            var prior=sim.OutlookFor(owner,opener.Id)!.Division!;
+            Assert.Equal(new DivisionResponse(call.Decision,lower,1,null),prior);
+            Assert.Equal(lower?4:-4,prior.Support);
             int baseline=0;
+            float density=0;
             Saved(w,(p,store)=>
             {
                 var copy=store.Load(p);
@@ -89,6 +135,8 @@ public sealed partial class GroundHeritageTests
                 var basic=other.BookPreparedMeeting(normal);
                 other.AdvanceTo(basic.EventDate);
                 baseline=copy.CommunityEvents.Single(m=>m.Id==basic.Id).Outcome!.Impact;
+                Assert.Equal(prior,other.OutlookFor(owner,opener.Id)!.Division);
+                density=other.StandSequence(owner,opener.Id).PublicStudy;
                 Assert.Equal(normal.OrdinaryAfter,copy.Organizations[owner].Cash);
                 // Force just the edge of affordability on a disposable copy.
                 // No synthetic cash enters the campaign or any saved fixture.
@@ -107,6 +155,7 @@ public sealed partial class GroundHeritageTests
             });
             var accepted=sim.BookPreparedMeeting(revised);
             Assert.Equal(revised.OrdinaryAfter,w.Organizations[owner].Cash);
+            Assert.Equal(prior,sim.OutlookFor(owner,opener.Id)!.Division);
             Assert.Throws<InvalidOperationException>(()=>sim.BookPreparedMeeting(revised));
             Saved(w,(p,store)=>
             {
@@ -124,6 +173,41 @@ public sealed partial class GroundHeritageTests
             sim.AdvanceTo(accepted.EventDate);
             var result=w.CommunityEvents.Single(m=>m.Id==accepted.Id).Outcome!;
             Assert.Equal(baseline+call.ExtraUnits(),result.Impact);
+            for(int i=0;i<3;i++)
+            {
+                var response=sim.OutlookFor(owner,games[i].Id)!.Division!;
+                Assert.Equal(new DivisionResponse(call.Decision,lower,i+1,result.HistoryId),response);
+                Assert.Equal(lower?5-i:-2+i,response.Support);
+            }
+            Assert.Null(sim.OutlookFor(owner,games[3].Id)?.Division);
+            var actual=sim.StandSequence(owner,opener.Id).PublicStudy;
+            Assert.Equal(density+(lower ? .01f : .02f),actual,.00001f);
+            // Even a completed team cannot claim credit for an absent specialist.
+            // Suppress a single name on a disposable projection, then restore it.
+            var index=w.CommunityEvents.FindIndex(e=>e.Id==accepted.Id);
+            var completed=w.CommunityEvents[index];
+            w.CommunityEvents[index]=completed with {Outcome=result with {
+                Participants=result.Participants.Where(p=>p!=worker.Worker).ToArray()}};
+            Assert.Equal(prior,sim.OutlookFor(owner,opener.Id)!.Division);
+            w.CommunityEvents[index]=completed;
+            if((lower ? promotions : drops)==0 && seed==99)
+            {
+                Saved(w,(p,store)=>
+                {
+                    var played=store.Load(p);
+                    var replay=CampaignSimulator.ForLivePilot(played);
+                    replay.AdvanceTo(opener.Date.AddDays(-1));
+                    EndSlot(played,lower?"rise":"fall");
+                    var before=replay.OutlookFor(owner,opener.Id)!.Division;
+                    Assert.Equal(prior with {Project=result.HistoryId},before);
+                    replay.AdvanceTo(opener.Date);
+                    Assert.True(played.Fixtures.Single(f=>f.Id==opener.Id).Result.HasValue);
+                    Assert.Equal(before,replay.OutlookFor(owner,opener.Id)!.Division);
+                    replay.AdvanceTo(opener.Date.AddYears(5));
+                    Saved(played,(path,loader)=>Assert.Equal(before,CampaignSimulator.ForLivePilot(
+                        loader.Load(path)).OutlookFor(owner,opener.Id)!.Division));
+                });
+            }
             if(Search() is {} again) Assert.Null(sim.WithDivisionAppeal(again));
             changes.Add(year+(lower?"+":"-"));
             if(lower){promotions++;stories+=call.ExtraUnits();}
