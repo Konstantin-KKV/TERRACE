@@ -27,6 +27,13 @@ public partial class MainScene
     private VBoxContainer _atlasTrips = null!;
     private Label _atlasFactTitle;
     private const int AtlasTripLimit = 5;
+    private const int PlacePageSize = 6;
+    private int _atlasPage;
+    private string _atlasQuery = "";
+    private Button _atlasReturn;
+    private (string Query, int Page, string City)? _atlasPrevious;
+    private WeakReference<WorldState> _atlasSearchWorld;
+    private OrganizationId? _atlasSearchOwner;
     private Label _atlasRegistration;
     private Label _atlasFixtureDate = null!;
     private Label _atlasFixturePlace = null!;
@@ -87,6 +94,9 @@ public partial class MainScene
         };
         _atlasFind.AccessibilityName = _atlasFind.PlaceholderText;
         directory.AddChild(_atlasFind);
+        _atlasReturn = RoomLink(directory, BiographyText("← Results", "← К поиску"), ReturnToAtlasSearch, arrow:false);
+        _atlasReturn.Name = "atlas-search-return";
+        _atlasReturn.Hide();
         _atlasMatches = new VBoxContainer { Name = "atlas-matches", Visible = false };
         atlasMast.AddChild(_atlasMatches);
         _atlasFind.TextChanged += FindAtlasPlaces;
@@ -238,6 +248,15 @@ public partial class MainScene
 
     private void RefreshWorldAtlas()
     {
+        var owner = GetSelectedOrganization().Id;
+        if (_atlasSearchWorld == null || !_atlasSearchWorld.TryGetTarget(out var prior) ||
+            !ReferenceEquals(prior, _world) || _atlasSearchOwner != owner)
+        {
+            _atlasFind.Text = "";
+            _atlasPrevious = null;
+            _atlasSearchOwner = owner;
+            _atlasSearchWorld = new WeakReference<WorldState>(_world);
+        }
         _atlasFixtureId = null;
         _atlasAwayFixture = null;
         _atlasAwayButton.Hide();
@@ -281,10 +300,28 @@ public partial class MainScene
         ShowAtlasCity();
     }
 
+    private void ReturnToAtlasSearch()
+    {
+        if (_atlasPrevious is not { } last) return;
+        _atlasPrevious = null;
+        _atlasFind.Text = _atlasQuery = last.Query;
+        _atlasPage = last.Page;
+        FindAtlasPlaces(last.Query);
+        var target = _atlasMatches.GetChildren().OfType<Button>()
+            .FirstOrDefault(b => b.HasMeta("city") && b.GetMeta("city").AsString() == last.City);
+        Control next = (Control)target ?? _atlasFind;
+        next.GrabFocus();
+        _campaignScroll.EnsureControlVisible(next);
+    }
+
     private void FindAtlasPlaces(string text)
     {
         ClearChildren(_atlasMatches);
         var query = text.Trim();
+        if (query != _atlasQuery) _atlasPage = 0;
+        _atlasQuery = query;
+        _atlasReturn.Visible = _atlasPrevious.HasValue && query.Length == 0;
+        _atlasReturn.TooltipText = _atlasPrevious?.Query ?? "";
         _atlasMatches.Visible = query.Length > 0;
         if (!_atlasMatches.Visible) return;
         const System.Globalization.CompareOptions fold = System.Globalization.CompareOptions.IgnoreCase
@@ -335,12 +372,15 @@ public partial class MainScene
         var sheets = ReportSearch(Match);
         if (matches.Count == 0 && sheets.Length == 0)
             OverviewLabel(_atlasMatches, BiographyText("No matching places", "Мест не найдено"), 18, TerraceDesign.Text);
-        foreach (var item in matches.Take(6))
+        int lastPage = Math.Max(0, matches.Count - 1) / PlacePageSize;
+        _atlasPage = Math.Clamp(_atlasPage, 0, lastPage);
+        foreach (var item in matches.Skip(_atlasPage * PlacePageSize).Take(PlacePageSize))
         {
             var title = AtlasCityLabel(item.City.Name);
             if (item.Clubs.Count != 0) title += "   /   " + string.Join(", ", item.Clubs);
             var pick = RoomLink(_atlasMatches, title, () =>
             {
+                _atlasPrevious = (query, _atlasPage, item.City.Name);
                 ChooseAtlasCity(item.City.Name);
                 _atlasFind.Text = "";
                 FindAtlasPlaces("");
@@ -348,14 +388,37 @@ public partial class MainScene
             });
             pick.SetMeta("city", item.City.Name);
         }
-        foreach (var sheet in sheets)
+        if (_atlasPage == 0)
         {
-            var title = BiographyText("Report", "Протокол") + $"   {sheet.On:dd.MM.yyyy}   /   " + BookCaption(sheet);
-            RoomLink(_atlasMatches,title,() => OpenMatchbook(sheet.Number)).Name = "atlas-report-"+sheet.Number;
+            foreach (var sheet in sheets)
+            {
+                var title = BiographyText("Report", "Протокол") + $"   {sheet.On:dd.MM.yyyy}   /   " + BookCaption(sheet);
+                RoomLink(_atlasMatches,title,() => OpenMatchbook(sheet.Number)).Name = "atlas-report-"+sheet.Number;
+            }
         }
-        if (matches.Count > 6)
-            OverviewLabel(_atlasMatches, BiographyText($"6 of {matches.Count} · Narrow your search",
-                $"6 из {matches.Count} · Уточните запрос"), 18, TerraceDesign.Text);
+        if (lastPage > 0)
+        {
+            var pages = Columns(_atlasMatches, 10);
+            void Page(int direction)
+            {
+                _atlasPage += direction;
+                FindAtlasPlaces(query);
+                if (_atlasMatches.GetChildren().OfType<Button>().FirstOrDefault() is { } first)
+                {
+                    first.GrabFocus();
+                    _campaignScroll.EnsureControlVisible(first);
+                }
+            }
+            if (_atlasPage > 0)
+                RoomLink(pages, BiographyText("← Previous", "← Назад"), () => Page(-1), arrow:false).Name = "atlas-search-previous";
+            var start = _atlasPage * PlacePageSize;
+            var count = OverviewLabel(pages, $"{start + 1}–{Math.Min(start + PlacePageSize, matches.Count)}   /   {matches.Count}", 18, TerraceDesign.Text);
+            count.Name = "atlas-search-count";
+            count.AutowrapMode = TextServer.AutowrapMode.Off;
+            count.SizeFlagsVertical = SizeFlags.ShrinkCenter;
+            if (_atlasPage < lastPage)
+                RoomLink(pages, BiographyText("Next", "Далее"), () => Page(1)).Name = "atlas-search-next";
+        }
     }
 
     private void ShowSeasonColumn()
