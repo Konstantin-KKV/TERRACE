@@ -1,0 +1,240 @@
+{
+  "schema": 2,
+  "from": 1,
+  "retain": ["station-v1", "floodlights-v1"],
+  "editions": [
+    {
+      "id": "cut-barge-v1",
+      "circuit": "terrace-rhine",
+      "en": "Paper barge",
+      "ru": "Бумажная баржа",
+      "ink": "Blue",
+      "search": "river ferry Elbe река паром Эльба",
+      "cuts": [
+        {"en":"Cargo","ru":"Груз","box":[3,1,4,1],"form":"Cards","stock":"Card","tone":"Ink"},
+        {"en":"Cabin","ru":"Рубка","box":[8,0,2,2],"form":"Rectangle","stock":"Paper","tone":"Ink"},
+        {"en":"Porthole","ru":"Иллюминатор","box":[8,1,1,1],"form":"Rectangle","stock":"Foil","tone":"Light"},
+        {"en":"Hull","ru":"Корпус","box":[1,2,10,1],"form":"Banner","stock":"Cloth","tone":"Ink"},
+        {"en":"Wake","ru":"След на воде","box":[0,3,8,1],"form":"Flags","stock":"Paper","tone":"Paper"}
+      ]
+    },
+    {
+      "id": "cut-platform-clock-v1",
+      "circuit": "terrace-danube",
+      "en": "Platform clock",
+      "ru": "Часы на перроне",
+      "ink": "Red",
+      "search": "station rail train вокзал поезд платформа",
+      "cuts": [
+        {"en":"Dial","ru":"Циферблат","box":[4,0,4,4],"form":"Ellipse","stock":"Card","tone":"Ink"},
+        {"en":"Minute hand","ru":"Минутная стрелка","box":[5,0,1,2],"form":"Rectangle","stock":"Paper","tone":"Paper"},
+        {"en":"Hour hand","ru":"Часовая стрелка","box":[5,2,2,1],"form":"Rectangle","stock":"Foil","tone":"Light"},
+        {"en":"Departures","ru":"Отправление","box":[0,2,4,1],"form":"Cards","stock":"Paper","tone":"Ink"},
+        {"en":"Arrivals","ru":"Прибытие","box":[8,2,4,1],"form":"Cards","stock":"Paper","tone":"Paper"}
+      ]
+    },
+    {
+      "id": "cut-derrick-v1",
+      "circuit": "terrace-firth",
+      "en": "Yard crane",
+      "ru": "Верфь",
+      "ink": "Orange",
+      "search": "shipyard docks rivets порт кран клёпки",
+      "cuts": [
+        {"en":"Jib","ru":"Стрела","box":[1,0,9,1],"form":"Rectangle","stock":"Card","tone":"Ink"},
+        {"en":"Mast","ru":"Опора","box":[2,1,2,3],"form":"Rectangle","stock":"Card","tone":"Ink"},
+        {"en":"Cable","ru":"Трос","box":[8,1,1,2],"form":"Rectangle","stock":"Paper","tone":"Ink"},
+        {"en":"Steel","ru":"Балка","box":[6,3,5,1],"form":"Banner","stock":"Cloth","tone":"Ink"},
+        {"en":"Signal","ru":"Сигнал","box":[10,0,1,1],"form":"Rectangle","stock":"Foil","tone":"Light"}
+      ]
+    },
+    {
+      "id": "cut-shuttle-v1",
+      "circuit": "terrace-lough",
+      "en": "Loom shuttle",
+      "ru": "Челнок",
+      "ink": "Purple",
+      "search": "weaving linen thread лён ткань нить",
+      "cuts": [
+        {"en":"Warp","ru":"Основа","box":[1,0,10,1],"form":"Cards","stock":"Paper","tone":"Ink"},
+        {"en":"Shuttle","ru":"Челнок","box":[0,1,12,2],"form":"Diamond","stock":"Cloth","tone":"Ink"},
+        {"en":"Bobbin","ru":"Шпуля","box":[4,1,4,2],"form":"Rectangle","stock":"Paper","tone":"Paper"},
+        {"en":"Weft","ru":"Уток","box":[1,3,10,1],"form":"Cards","stock":"Foil","tone":"Paper"}
+      ]
+    },
+    {
+      "id": "cut-open-book-v1",
+      "circuit": "terrace-berezina",
+      "en": "Open copybook",
+      "ru": "Раскрытая тетрадь",
+      "ink": "Green",
+      "search": "pages ledger notebook страницы журнал архив",
+      "cuts": [
+        {"en":"Left page","ru":"Левая страница","box":[1,0,4,3],"form":"Rectangle","stock":"Paper","tone":"Ink"},
+        {"en":"Right page","ru":"Правая страница","box":[6,0,5,3],"form":"Rectangle","stock":"Paper","tone":"Ink"},
+        {"en":"Line","ru":"Строка","box":[2,1,3,1],"form":"Rectangle","stock":"Paper","tone":"Paper"},
+        {"en":"Bookmark","ru":"Закладка","box":[9,0,1,2],"form":"Rectangle","stock":"Cloth","tone":"Light"},
+        {"en":"Spine","ru":"Корешок","box":[4,3,3,1],"form":"Banner","stock":"Cloth","tone":"Ink"}
+      ]
+    },
+    {
+      "id": "cut-two-banks-v1",
+      "circuit": "terrace-neretva",
+      "en": "Two banks",
+      "ru": "Два берега",
+      "ink": "Blue",
+      "search": "river bridge water мост река вода",
+      "cuts": [
+        {"en":"Span","ru":"Пролёт","box":[1,0,10,1],"form":"Banner","stock":"Cloth","tone":"Ink"},
+        {"en":"Left pier","ru":"Левая опора","box":[1,1,2,2],"form":"Rectangle","stock":"Card","tone":"Ink"},
+        {"en":"Right pier","ru":"Правая опора","box":[9,1,2,2],"form":"Rectangle","stock":"Card","tone":"Ink"},
+        {"en":"Boat","ru":"Лодка","box":[5,2,3,1],"form":"Diamond","stock":"Foil","tone":"Light"},
+        {"en":"River","ru":"Река","box":[0,3,12,1],"form":"Flags","stock":"Paper","tone":"Ink"}
+      ]
+    },
+    {
+      "id": "cut-printer-v1",
+      "circuit": "terrace-ibai",
+      "en": "Ink roller",
+      "ru": "Печатный валик",
+      "ink": "Black",
+      "search": "press paper plate печать бумага форма",
+      "cuts": [
+        {"en":"Roller","ru":"Валик","box":[1,0,7,2],"form":"Rectangle","stock":"Cloth","tone":"Ink"},
+        {"en":"Grip","ru":"Ручка","box":[8,1,4,1],"form":"Rectangle","stock":"Card","tone":"Ink"},
+        {"en":"Highlight","ru":"Блик","box":[2,0,3,1],"form":"Rectangle","stock":"Foil","tone":"Light"},
+        {"en":"First print","ru":"Первый оттиск","box":[1,3,7,1],"form":"Cards","stock":"Paper","tone":"Ink"}
+      ]
+    },
+    {
+      "id": "cut-pavilion-v1",
+      "circuit": "terrace-drini",
+      "en": "Reading pavilion",
+      "ru": "Павильон чтений",
+      "ink": "Green",
+      "search": "roof library hall крыша зал библиотека",
+      "cuts": [
+        {"en":"Roof","ru":"Крыша","box":[1,0,10,2],"form":"Triangle","stock":"Paper","tone":"Ink"},
+        {"en":"Doorway","ru":"Вход","box":[5,2,2,2],"form":"Rectangle","stock":"Foil","tone":"Light"},
+        {"en":"West wall","ru":"Левая стена","box":[2,2,3,2],"form":"Cards","stock":"Card","tone":"Ink"},
+        {"en":"East wall","ru":"Правая стена","box":[7,2,3,2],"form":"Cards","stock":"Card","tone":"Ink"}
+      ]
+    },
+    {
+      "id": "cut-letter-v1",
+      "circuit": "terrace-lana",
+      "en": "Evening post",
+      "ru": "Вечерняя почта",
+      "ink": "Red",
+      "search": "mail letters stamp письма марка почта",
+      "cuts": [
+        {"en":"Envelope","ru":"Конверт","box":[3,0,8,4],"form":"Rectangle","stock":"Paper","tone":"Ink"},
+        {"en":"Stamp","ru":"Марка","box":[9,0,2,2],"form":"Diamond","stock":"Foil","tone":"Light"},
+        {"en":"Address","ru":"Адрес","box":[4,2,4,1],"form":"Rectangle","stock":"Paper","tone":"Paper"},
+        {"en":"Postmark","ru":"Штемпель","box":[0,1,3,2],"form":"Flags","stock":"Paper","tone":"Ink"}
+      ]
+    },
+    {
+      "id": "cut-tables-v1",
+      "circuit": "terrace-mesaoria",
+      "en": "Two tables",
+      "ru": "Два стола",
+      "ink": "Orange",
+      "search": "meeting readers зал встреча читатели",
+      "cuts": [
+        {"en":"First table","ru":"Первый стол","box":[0,1,5,1],"form":"Banner","stock":"Cloth","tone":"Ink"},
+        {"en":"Second table","ru":"Второй стол","box":[7,1,5,1],"form":"Banner","stock":"Cloth","tone":"Ink"},
+        {"en":"West legs","ru":"Левые ножки","box":[2,2,1,2],"form":"Rectangle","stock":"Card","tone":"Ink"},
+        {"en":"East legs","ru":"Правые ножки","box":[9,2,1,2],"form":"Rectangle","stock":"Card","tone":"Ink"},
+        {"en":"Pages","ru":"Листы","box":[3,0,6,1],"form":"Cards","stock":"Paper","tone":"Paper"}
+      ]
+    },
+    {
+      "id": "cut-ferry-v1",
+      "circuit": "terrace-turna",
+      "en": "Night crossing",
+      "ru": "Ночная переправа",
+      "ink": "Purple",
+      "search": "boat pier night ferry паром ночь причал",
+      "cuts": [
+        {"en":"Cabins","ru":"Каюты","box":[3,1,6,1],"form":"Cards","stock":"Foil","tone":"Light"},
+        {"en":"Funnels","ru":"Трубы","box":[4,0,3,1],"form":"Flags","stock":"Cloth","tone":"Ink"},
+        {"en":"Stern","ru":"Корма","box":[1,2,8,1],"form":"Banner","stock":"Cloth","tone":"Ink"},
+        {"en":"Bow","ru":"Нос","box":[9,2,2,1],"form":"Triangle","stock":"Card","tone":"Ink"},
+        {"en":"Foam","ru":"Пена","box":[0,3,5,1],"form":"Flags","stock":"Paper","tone":"Paper"}
+      ]
+    },
+    {
+      "id": "cut-laces-v1",
+      "circuit": "terrace-vatra",
+      "en": "A pair of boots",
+      "ru": "Пара бутс",
+      "ink": "Blue",
+      "search": "football kit boots игра форма шнурки",
+      "cuts": [
+        {"en":"Left upper","ru":"Левое голенище","box":[3,0,2,3],"form":"Rectangle","stock":"Cloth","tone":"Ink"},
+        {"en":"Right upper","ru":"Правое голенище","box":[7,0,2,3],"form":"Rectangle","stock":"Cloth","tone":"Ink"},
+        {"en":"Left sole","ru":"Левая подошва","box":[0,3,5,1],"form":"Rectangle","stock":"Card","tone":"Ink"},
+        {"en":"Right sole","ru":"Правая подошва","box":[7,3,5,1],"form":"Rectangle","stock":"Card","tone":"Ink"},
+        {"en":"Laces","ru":"Шнурки","box":[3,1,6,1],"form":"Flags","stock":"Paper","tone":"Paper"}
+      ]
+    },
+    {
+      "id": "cut-parcel-v1",
+      "circuit": "terrace-filigrana",
+      "en": "Tied parcel",
+      "ru": "Перевязанная посылка",
+      "ink": "Red",
+      "search": "pantry collection food помощь продукты сбор",
+      "cuts": [
+        {"en":"Parcel","ru":"Посылка","box":[2,1,8,3],"form":"Rectangle","stock":"Paper","tone":"Ink"},
+        {"en":"String","ru":"Бечёвка","box":[5,1,1,3],"form":"Rectangle","stock":"Cloth","tone":"Paper"},
+        {"en":"First loop","ru":"Первая петля","box":[3,0,3,1],"form":"Diamond","stock":"Foil","tone":"Light"},
+        {"en":"Second loop","ru":"Вторая петля","box":[6,0,3,1],"form":"Diamond","stock":"Foil","tone":"Light"},
+        {"en":"Tag","ru":"Бирка","box":[7,2,2,1],"form":"Rectangle","stock":"Paper","tone":"Paper"}
+      ]
+    },
+    {
+      "id": "cut-passing-v1",
+      "circuit": "terrace-carmel",
+      "en": "Across the pitch",
+      "ru": "Через всё поле",
+      "ink": "Green",
+      "search": "ball passes drill мяч пас тренировка",
+      "cuts": [
+        {"en":"West cone","ru":"Первая фишка","box":[0,1,3,3],"form":"Triangle","stock":"Card","tone":"Ink"},
+        {"en":"East cone","ru":"Вторая фишка","box":[9,1,3,3],"form":"Triangle","stock":"Card","tone":"Ink"},
+        {"en":"Pass","ru":"Передача","box":[3,2,5,1],"form":"Cards","stock":"Paper","tone":"Paper"},
+        {"en":"Ball","ru":"Мяч","box":[6,0,2,2],"form":"Ellipse","stock":"Foil","tone":"Light"}
+      ]
+    },
+    {
+      "id": "cut-lamps-v1",
+      "circuit": "terrace-varzea",
+      "en": "Last light",
+      "ru": "Последний луч",
+      "ink": "Orange",
+      "search": "evening dusk river закат река вечер",
+      "cuts": [
+        {"en":"Sun","ru":"Солнце","box":[4,0,4,3],"form":"Ellipse","stock":"Foil","tone":"Light"},
+        {"en":"Horizon","ru":"Горизонт","box":[0,2,12,1],"form":"Banner","stock":"Cloth","tone":"Ink"},
+        {"en":"Reflections","ru":"Отражения","box":[3,3,6,1],"form":"Flags","stock":"Paper","tone":"Ink"},
+        {"en":"Cloud","ru":"Облако","box":[0,0,3,1],"form":"Rectangle","stock":"Paper","tone":"Paper"}
+      ]
+    },
+    {
+      "id": "cut-tiles-v1",
+      "circuit": "terrace-zellij",
+      "en": "Courtyard tiles",
+      "ru": "Плитка во дворе",
+      "ink": "Blue",
+      "search": "tiles pavement square плитка двор площадь",
+      "cuts": [
+        {"en":"West tile","ru":"Первая плитка","box":[0,0,4,4],"form":"Diamond","stock":"Paper","tone":"Ink"},
+        {"en":"Centre tile","ru":"Средняя плитка","box":[4,0,4,4],"form":"Diamond","stock":"Card","tone":"Ink"},
+        {"en":"East tile","ru":"Последняя плитка","box":[8,0,4,4],"form":"Diamond","stock":"Paper","tone":"Ink"},
+        {"en":"Centre inset","ru":"Вставка","box":[5,1,2,2],"form":"Diamond","stock":"Foil","tone":"Light"}
+      ]
+    }
+  ]
+}

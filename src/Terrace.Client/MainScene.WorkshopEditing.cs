@@ -769,13 +769,19 @@ public partial class MainScene
         }
         var sheets = Columns(board, 4);
         sheets.Name = "design-template-rack";
-        foreach (var id in new[] { StandPrintTemplates.Station, StandPrintTemplates.Floodlights })
+        // The third slot follows the current club in a linked career. A saved
+        // drawing continues to display its own source after a change of desk.
+        string LocalSheet() => RegionalCutSheets.Installed.ForCircuit(
+            _world.RegisterFor(GetSelectedOrganization().ClubId)?.Key);
+        foreach (var source in new[] { StandPrintTemplates.Station, StandPrintTemplates.Floodlights, string.Empty })
         {
-            bool railway = id == StandPrintTemplates.Station;
-            string title = StandPrintTemplates.Title(id, _russian);
+            bool regional = source.Length == 0;
+            bool railway = source == StandPrintTemplates.Station;
+            var id = source;
             var original = railway ? DesignColour.Blue : DesignColour.Green;
-            var button = AddButton(sheets, title, () =>
+            var button = AddButton(sheets, "", () =>
             {
+                if (regional && (string.IsNullOrEmpty(id) || id != LocalSheet())) return;
                 if (_draftLayers.Count != 0 || DesignSector() is not { } target ||
                     !StandPrintTemplates.Fits(target.Rows, target.Columns)) return;
                 var layers = StandPrintTemplates.Create(id, target.Rows, target.Columns,
@@ -786,22 +792,38 @@ public partial class MainScene
                 ShowDesign();
                 _designCanvas.GrabFocus();
             });
-            button.Name = railway ? "design-template-station" : "design-template-floodlights";
-            button.AccessibilityName = title;
-            button.SetMeta("stencil_id", id);
+            button.Name = regional ? "design-template-local" : railway ? "design-template-station" : "design-template-floodlights";
+            button.Hide();
             button.SizeFlagsHorizontal = SizeFlags.ExpandFill;
             button.CustomMinimumSize = new Vector2(105, 50);
             StyleWorkshopTool(button);
-            (int, int, DesignColour, bool)? rendered = null;
+            (int, int, DesignColour, bool, string)? rendered = null;
             variants.Add((words, family, club, clubInk, full) =>
             {
+                if (regional)
+                {
+                    id = LocalSheet();
+                    if (id == null)
+                    {
+                        button.Hide();
+                        if (button.HasMeta("stencil_id")) button.RemoveMeta("stencil_id");
+                        return;
+                    }
+                    original = RegionalCutSheets.Installed.Ink(id);
+                }
+                string title = StandPrintTemplates.Title(id, _russian);
+                button.AccessibilityName = title;
+                button.SetMeta("stencil_id", id);
                 bool blank = _draftLayers.Count == 0;
                 var sector = DesignSector();
                 bool fits = sector != null && StandPrintTemplates.Fits(sector.Rows, sector.Columns);
                 var ink = club.Length == 0 ? original : clubInk;
-                string motif = railway ? "station train railway away cab станция поезд выезд вокзал"
-                    : "floodlights lamps lights home towers прожекторы свет дом мачты";
-                var terms = $"{motif} {club} {WorkshopColour(ink)} {ink} TERRACE {id} templates text cloth cards foil flags шаблоны текст ткань фольга карточки флаги "
+                string motif = regional
+                    ? RegionalCutSheets.Installed.Search(id) + " " + StandPrintTemplates.Title(id,!_russian)
+                    : (railway ? "station train railway away cab станция поезд выезд вокзал"
+                        : "floodlights lamps lights home towers прожекторы свет дом мачты")
+                        + " text cloth cards foil flags текст ткань фольга карточки флаги";
+                var terms = $"{title} {motif} {club} {WorkshopColour(ink)} {ink} TERRACE {id} templates шаблоны "
                     + (blank && fits ? "available доступно" : "busy занято");
                 button.Visible = (family == 4 || family == 0 && (blank || words.Length > 0)) &&
                     words.All(w => terms.Contains(w, StringComparison.OrdinalIgnoreCase));
@@ -810,12 +832,13 @@ public partial class MainScene
                     "Откройте новый эскиз, чтобы сохранить текущие слои.") : !fits
                     ? BiographyText("Requires a 12 × 4 sector or larger.", "Нужен сектор от 12 × 4.") : null;
                 SetAvailability(button, reason);
+                int count = regional ? RegionalCutSheets.Installed.Count(id) : railway ? 8 : 7;
                 button.TooltipText = button.AccessibilityDescription = $"{title} · TERRACE · {id}\n"
-                    + (reason ?? BiographyText($"Insert { (railway ? 8 : 7) } editable layers", $"Добавить слои для правки · { (railway ? 8 : 7) }"))
+                    + (reason ?? BiographyText($"Insert {count} editable layers", $"Добавить слои для правки · {count}"))
                     + (club.Length == 0 ? "" : "\n" + club);
                 if (!fits) { button.Icon = null; button.Text = title; rendered = null; return; }
                 bool ru = _stencilLanguage.Selected == 0;
-                var key = (sector.Rows, sector.Columns, ink, ru);
+                var key = (sector.Rows, sector.Columns, ink, ru, id);
                 if (rendered == key) return;
                 var cuts = StandPrintTemplates.Create(id, sector.Rows, sector.Columns, ink, ru);
                 button.Icon = PrintSwatch(sector, cuts);
@@ -837,16 +860,28 @@ public partial class MainScene
         offer.ClipText=true;
         StyleWorkshopTool(offer);
         empty.Hide();
-        (string,int,string,DesignColour,int,string,int)? shown = null;
+        (string,int,string,DesignColour,int,string,int,ClubId)? shown = null;
+        // A query for one stand's local sheet would otherwise hide the next
+        // stand's only new design. These filters are for this workshop session.
+        var queries = new Dictionary<OrganizationId,string>();
+        OrganizationId? desk = null;
         void Refresh()
         {
             if (!IsInstanceValid(row) || !row.IsVisibleInTree() || _designQuote == null) return;
-            var club = _world.Clubs[GetSelectedOrganization().ClubId];
+            var group = GetSelectedOrganization();
+            if (desk != group.Id)
+            {
+                if (desk is { } previous) queries[previous] = search.Text;
+                desk = group.Id;
+                search.Text = queries.GetValueOrDefault(group.Id, string.Empty);
+                shown = null;
+            }
+            var club = _world.Clubs[group.ClubId];
             if (colours.GetItemText(1) != club.Name) colours.SetItemText(1,club.Name);
             var active = colours.Selected == 1 ? club.Name : string.Empty;
             var ink = WorkshopClubInk();
             var full = _draftLayers.Count >= StandDesignCatalog.MaximumLayers;
-            var key = (search.Text, shape.Selected, active.Length==0 ? "0"+club.Name : "1"+club.Name, ink, _draftLayers.Count, DraftField(_designSector), _stencilLanguage.Selected);
+            var key = (search.Text, shape.Selected, active.Length==0 ? "0"+club.Name : "1"+club.Name, ink, _draftLayers.Count, DraftField(_designSector), _stencilLanguage.Selected, club.Id);
             if (shown == key) return;
             shown = key;
             var words = search.Text.Split(' ',StringSplitOptions.RemoveEmptyEntries);

@@ -7,13 +7,15 @@ public static class StandPrintTemplates
     public const string Station = "station-v1";
     public const string Floodlights = "floodlights-v1";
 
-    public static bool IsTemplate(string? id) => id is Station or Floodlights;
+    public static bool IsTemplate(string? id) => id is Station or Floodlights ||
+        (id?.StartsWith("cut-",StringComparison.Ordinal) == true && RegionalCutSheets.Installed.Contains(id));
     public static bool Fits(int rows, int columns) => rows >= 4 && columns >= 12 &&
         (long)rows * columns <= StandDesignGeometry.MaximumSectorCells;
     public static string Title(string id, bool russian) => id switch
     {
         Station => russian ? "Станция" : "Station",
         Floodlights => russian ? "Прожекторы" : "Floodlights",
+        _ when IsTemplate(id) => RegionalCutSheets.Installed.Title(id,russian),
         _ => throw new ArgumentException("Unknown print template.", nameof(id))
     };
 
@@ -26,6 +28,9 @@ public static class StandPrintTemplates
         if (!Enum.IsDefined(ink)) throw new ArgumentOutOfRangeException(nameof(ink));
         var paper = ink is DesignColour.White or DesignColour.Yellow or DesignColour.Orange
             ? DesignColour.Black : DesignColour.White;
+
+        if (id is not (Station or Floodlights))
+            return RegionalCutSheets.Installed.Build(id,rows,columns,ink,paper,russian);
 
         DesignElement Cut(string en, string ru, DesignElementKind kind, int y, int x, int h, int w,
             DesignColour colour, DesignMaterial stock) =>
