@@ -61,9 +61,12 @@ public static class MatchdayPlanCatalog
     public static MatchdayPlanOption SharedBus { get; } = new(LeagueCalendar.LocalBus,LeagueCalendar.BusFare,
         MatchdayVenue.Away,60m,LeagueCalendar.BusSeats,"A block of four places on a regular bus.");
 
+    public static MatchdayPlanOption Pair { get; } = new(RailPair.Id, RailPair.Label, MatchdayVenue.Away,
+        RailPair.Fare(0), 2, "Two visitors on the scheduled train. No claim to a third place at release.");
+
     public static MatchdayPlanOption? Find(string optionId) =>
         PilotOptions.Concat(CrossBorderOptions).Append(NationalOption).Append(Fleet).Append(ForeignFleet)
-            .Append(Combined).Append(ForeignCombined).Append(SharedBus).Append(Representative).SingleOrDefault(option => string.Equals(option.Id, optionId, StringComparison.Ordinal));
+            .Append(Combined).Append(ForeignCombined).Append(SharedBus).Append(Representative).Append(Pair).SingleOrDefault(option => string.Equals(option.Id, optionId, StringComparison.Ordinal));
 }
 
 /// <summary>
@@ -404,7 +407,7 @@ public sealed partial class CampaignSimulator
             MatchdayPlanCatalog.InternationalRail => 2,
             _ => 1
         };
-        if (option.Id is LeagueCalendar.LocalBus or LeagueCalendar.PlayoffSeat or MatchdayPlanCatalog.AwayRail or MatchdayPlanCatalog.AwayCharter or MatchdayPlanCatalog.AwayFleet or CombinedTravel.Domestic
+        if (option.Id is RailPair.Id or LeagueCalendar.LocalBus or LeagueCalendar.PlayoffSeat or MatchdayPlanCatalog.AwayRail or MatchdayPlanCatalog.AwayCharter or MatchdayPlanCatalog.AwayFleet or CombinedTravel.Domestic
             && RegionalJourneyFor(owner, fixture) is { } route)
             return route.BookingDays;
         return option.Venue == MatchdayVenue.Away ? Math.Max(transport, InternationalVisitBookingDays(fixture, owner)) : transport;
@@ -542,6 +545,17 @@ public sealed partial class CampaignSimulator
         // a single representative can take a bus seat instead of a block.
         if (byRoad) return LeagueCalendar.IsPlayoffGame(fixture) && _world.CircuitOrigin?.Key==LeagueCalendar.Turna
             ? offers.Append(MatchdayPlanCatalog.Representative) : offers;
+        // The small fare needs two actual visitors and two issued places. A regular
+        // block can still wait for another place. Waiving its queue is an explicit
+        // group decision. Never apply the discount to an automatic reservation.
+        if (filed?.OptionId == RailPair.Id || filed == null && IsPlayerControlled(organization.Id) &&
+            !foreign && fixture.Result == null && !LeagueCalendar.IsTurnaFinal(fixture) &&
+            GroupWindow(organization, fixture) is { ForGroups: >= 2 } pool &&
+            CityJourneyRegistry.ForVisitor(_world, organization.ClubId, fixture) is { } corridor &&
+            corridor.Origin.CountryId == corridor.Destination.CountryId &&
+            FixtureRoster(organization, fixture) is { Count: >= 2 } ready &&
+            (pool.ForGroups == 2 || ready.Count == 2) && RotaFor(organization, fixture, ready).Places >= 2)
+            offers = offers.Append(MatchdayPlanCatalog.Pair);
         if (filed is not null) return filed.OptionId == mixed.Id ? offers.Append(mixed) : offers;
         if (CombinedTravel.ForRoster(mixed.Id, count) is null) return offers;
         var bundle = QuoteMatchdayOption(organization, mixed, fixture);
@@ -584,7 +598,7 @@ public sealed partial class CampaignSimulator
             int units = Math.Max(1, (count + seats - 1) / seats);
             return option with { Capacity = units * seats, Cost = rates.Quote(each * units, true) };
         }
-        var price = fixture is not null && option.Id is LeagueCalendar.LocalBus or LeagueCalendar.PlayoffSeat or MatchdayPlanCatalog.AwayRail or MatchdayPlanCatalog.AwayCharter
+        var price = fixture is not null && option.Id is RailPair.Id or LeagueCalendar.LocalBus or LeagueCalendar.PlayoffSeat or MatchdayPlanCatalog.AwayRail or MatchdayPlanCatalog.AwayCharter
             && RegionalJourneyFor(organization.Id, fixture.Id) is { } route ? route.Fare(option.Id) : option.Cost;
         return option with { Cost = rates.Quote(price, option.Id != MatchdayPlanCatalog.HomeBanner) };
     }

@@ -50,7 +50,7 @@ public partial class MainScene
         var played = game.Result != null;
         var passport = played ? _simulator.OrganizationPassport(group.Id) : null;
         var mark = passport?.Entries.FirstOrDefault(e => e.FixtureId == game.Id);
-        var rail = plan?.OptionId is MatchdayPlanCatalog.AwayRail or MatchdayPlanCatalog.InternationalRail;
+        var rail = plan?.OptionId is MatchdayPlanCatalog.AwayRail or RailPair.Id or MatchdayPlanCatalog.InternationalRail;
         _journeyRail = rail && plan.Cancellation == null && !played;
         var shortPage = GetWindow().Size.Y < 650 * GetWindow().ContentScaleFactor;
         var issue = DocumentSurface(page, "fanzine", Sheet, 1, 21, shortPage ? 10 : 14);
@@ -403,7 +403,7 @@ public partial class MainScene
                 {
                     MatchdayPlanCatalog.HomeBanner => BiographyText("The group banner went up. On the home terrace: ",
                         "Над сектором подняли наш баннер. На домашней трибуне — "),
-                    MatchdayPlanCatalog.AwayRail or MatchdayPlanCatalog.InternationalRail =>
+                    MatchdayPlanCatalog.AwayRail or RailPair.Id or MatchdayPlanCatalog.InternationalRail =>
                         BiographyText("On the train to the away end: ", "В гостевом секторе — "),
                     LeagueCalendar.PlayoffSeat => BiographyText("Representing the group: ", "От группы приехал один человек — "),
                     LeagueCalendar.LocalBus => BiographyText("On the scheduled bus: ", "Рейсовым автобусом приехали — "),
@@ -432,7 +432,7 @@ public partial class MainScene
                         Copy(BiographyText($"That makes {visits} visits to this ground.",
                             $"Билетов с этого стадиона в альбоме — {visits}."));
                     var cost = Money(decimal.Round(plan.Cost / party.Attendance, 2));
-                    var transport = plan.OptionId is MatchdayPlanCatalog.AwayRail or MatchdayPlanCatalog.InternationalRail
+                    var transport = plan.OptionId is MatchdayPlanCatalog.AwayRail or RailPair.Id or MatchdayPlanCatalog.InternationalRail
                         ? BiographyText("Rail", "Поезд") : BiographyText("Coach", "Автобус");
                     var origin = AtlasCityLabel(_world.Clubs[group.ClubId].City);
                     var destination = AtlasCityLabel(mark.City);

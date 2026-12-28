@@ -160,7 +160,13 @@ public partial class MainScene
             var limitation = MatchdayBookingReason(quote.UnavailableReason, fixture, quote);
             var simpler = fares.Where(q => q.UnavailableReason == null && q.ProjectedAttendance == count && q.Option.Cost < quote.Option.Cost)
                 .OrderBy(q => q.Option.Cost).FirstOrDefault();
-            note.Text = limitation ?? (quote.Option.Id == LeagueCalendar.PlayoffSeat
+            note.Text = limitation ?? (quote.Option.Id == RailPair.Id
+                ? BiographyText("Two places only. You give up the queue for a third.",
+                    "Едут двое. На третье место в очередь не встать.")
+                : quote.Option.Id == MatchdayPlanCatalog.AwayRail && quote.GuestLimit == 2 && quote.EligibleRoster > 2
+                ? BiographyText("Two tickets now. The third stays on the waiting list with no guarantee of entry.",
+                    "Два билета сразу. Третий в очереди без гарантии входа.")
+                : quote.Option.Id == LeagueCalendar.PlayoffSeat
                 ? BiographyText("Only one travels. The group cannot add more places later.",
                     "Едет один человек. Докупить места для группы потом нельзя.")
                 : simpler != null
@@ -183,6 +189,7 @@ public partial class MainScene
                 LeagueCalendar.PlayoffSeat => BiographyText("One seat", "Одно место"),
                 LeagueCalendar.LocalBus => BiographyText("Bus", "Рейсовый"),
                 MatchdayPlanCatalog.AwayRail => BiographyText("Train", "Поезд"),
+                RailPair.Id => OptionLabel(option.Id),
                 MatchdayPlanCatalog.AwayCharter => BiographyText("Minibus", "Микроавтобус"),
                 MatchdayPlanCatalog.InternationalRail => BiographyText("Intl. train", "Поезд"),
                 MatchdayPlanCatalog.InternationalCoach => BiographyText("Intl. coach", "Автобус"),
@@ -211,7 +218,7 @@ public partial class MainScene
                 key.AddThemeColorOverride(state == "normal" ? "font_color" : "font_" + state + "_color",
                     down ? livery.TextOnDeep : TerraceDesign.Text);
             }
-            var rail = option.Id is MatchdayPlanCatalog.AwayRail or MatchdayPlanCatalog.InternationalRail;
+            var rail = option.Id is MatchdayPlanCatalog.AwayRail or RailPair.Id or MatchdayPlanCatalog.InternationalRail;
             var allocation = CombinedTravel.FromReceipt(option.Id, option.Capacity);
             key.Draw += () =>
             {
@@ -447,7 +454,7 @@ public partial class MainScene
         }
         return quote =>
         {
-            byTrain = quote.Option.Id is MatchdayPlanCatalog.AwayRail or MatchdayPlanCatalog.InternationalRail;
+            byTrain = quote.Option.Id is MatchdayPlanCatalog.AwayRail or RailPair.Id or MatchdayPlanCatalog.InternationalRail;
             departurePhoto = byTrain ? station : coach;
             departureCaption.Text = BiographyText("FROM", "ОТПРАВЛЕНИЕ") + "   /   "
                 + TravelOrStandName(quote.Option.Id).ToUpper(UiCulture);
@@ -486,6 +493,7 @@ public partial class MainScene
     {
         LeagueCalendar.PlayoffSeat => BiographyText("1 bus seat", "1 место"),
         LeagueCalendar.LocalBus => BiographyText("Local bus", "Рейсовый автобус"),
+        RailPair.Id => OptionLabel(optionId),
         MatchdayPlanCatalog.AwayRail or MatchdayPlanCatalog.InternationalRail => BiographyText("Train", "Поезд"),
         CombinedTravel.Domestic or CombinedTravel.International => BiographyText("Combined fare", "Сборный тариф"),
         MatchdayPlanCatalog.AwayCharter or MatchdayPlanCatalog.InternationalCoach or MatchdayPlanCatalog.AwayFleet or MatchdayPlanCatalog.InternationalFleet => BiographyText("Coach", "Автобус"),
@@ -552,7 +560,7 @@ public partial class MainScene
     {
         var booking = _simulator.CancelledMatchdayPlanFor(group.Id, fixture.Id) ?? _simulator.MatchdayPlanFor(group.Id, fixture.Id);
         var cancelled = booking?.Cancellation;
-        var rail = booking?.OptionId is MatchdayPlanCatalog.AwayRail or MatchdayPlanCatalog.InternationalRail;
+        var rail = booking?.OptionId is MatchdayPlanCatalog.AwayRail or RailPair.Id or MatchdayPlanCatalog.InternationalRail;
         var key = cancelled is not null ? "world_station_hall"
             : fixture.Result is not null || booking is not null && !rail ? "world_ground_gate"
             : booking is not null ? "world_station_platform" : "world_station_hall";

@@ -1223,6 +1223,7 @@ public partial class MainScene : Control
         LeagueCalendar.PlayoffSeat => BiographyText("One bus seat for the stand","Одно место для представителя"),
         LeagueCalendar.LocalBus => BiographyText("Reserved bus seats","Места в рейсовом автобусе"),
         MatchdayPlanCatalog.AwayRail => Ui("rail"),
+        RailPair.Id => BiographyText("Train for two", "Поезд на двоих"),
         MatchdayPlanCatalog.AwayCharter => Ui("coach"),
         MatchdayPlanCatalog.AwayFleet => BiographyText("Group charter", "На всю группу"),
         MatchdayPlanCatalog.InternationalFleet => BiographyText("International fleet", "Автоколонна"),

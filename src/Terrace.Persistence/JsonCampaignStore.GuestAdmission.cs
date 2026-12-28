@@ -6,6 +6,10 @@ public sealed partial class JsonCampaignStore
 {
     private static void LoadGuestSectors(CampaignSnapshot snapshot, WorldState world)
     {
+        var pairs = world.MatchdayPlans.Where(p=>p.OptionId==RailPair.Id).ToHashSet();
+        if (pairs.Count>0 && (snapshot.FormatVersion<RailPairVersion || snapshot.GuestSectors==null) ||
+            pairs.Count==0 && snapshot.FormatVersion==RailPairVersion)
+            throw new InvalidDataException("A rail pair requires its guest order and matching save version.");
         bool platforms=snapshot.GuestSectors?.Any(p=>p?.Orders?.Exists(o=>o?.Platform!=null)==true)==true;
         if(platforms && snapshot.FormatVersion<StepFreeVersion || !platforms && snapshot.FormatVersion==StepFreeVersion)
             throw new InvalidDataException("Level-access places do not match the campaign format.");
@@ -93,6 +97,21 @@ public sealed partial class JsonCampaignStore
                         booking.Cancellation?.CancelledOn != order.ReturnedOn ||
                         (booking.Outcome != null) != (fixture.Result != null && booking.Cancellation == null))
                         throw new InvalidDataException("Invalid travelling group or original payment.");
+                    if (booking.OptionId == RailPair.Id)
+                    {
+                        if (!pairs.Remove(booking) || booking.Capacity!=2 || order.Requested!=2 || order.Guaranteed!=2 ||
+                            payment.Destination!=RailPair.Label || LeagueCalendar.IsTurnaFinal(fixture) ||
+                            !world.Organizations.TryGetValue(group,out var partyOwner) ||
+                            CityJourneyRegistry.RegularBus(world,partyOwner.ClubId,fixture) ||
+                            CityJourneyRegistry.ForVisitor(world,partyOwner.ClubId,fixture) is not { } pair ||
+                            pair.Origin.CountryId!=pair.Destination.CountryId ||
+                            fixture.Date.DayNumber-booking.ConfirmedOn.DayNumber<pair.Journey.BookingDays ||
+                            world.EconomyAt(partyOwner.ClubId,booking.ConfirmedOn,group)
+                                .Quote(RailPair.Fare(pair.Journey.Kilometres),true)!=booking.Cost)
+                            throw new InvalidDataException("Invalid route, price or places for a rail pair.");
+                    }
+                    else if (payment.Destination==RailPair.Label)
+                        throw new InvalidDataException("A paid pair cannot change fare.");
                     if (booking.Cancellation is { } refund)
                     {
                         if (!cancelled.TryGetValue(refund.HistoryId, out var when))
@@ -147,6 +166,7 @@ public sealed partial class JsonCampaignStore
                 LoadGuestMotion(world,pool,fixture,motion,stamps!,returns,charges,minutes);
             if(renamed) ValidateGuestReissues(world,pool,fixture,stamps!,returns,changes);
         }
+        if (pairs.Count!=0) throw new InvalidDataException("Missing two-person admission.");
         if (charges.Count!=0 || minutes.Count!=0) throw new InvalidDataException("Unmatched guest motion.");
         if (changes.Count!=0) throw new InvalidDataException("Unmatched change of name.");
         if (passes.Count!=0) throw new InvalidDataException("Unmatched step-free exchange.");

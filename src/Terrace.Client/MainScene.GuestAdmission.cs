@@ -152,8 +152,7 @@ public partial class MainScene
         else if(pool.Capacity==4) terms+=BiographyText(" This ground can spare one place with four days left at review.",
             " Здесь возможен один дополнительный билет, если на момент ответа до игры есть четыре дня.");
         if(pool.Availability(ask.Day).Protected>0)
-            terms+=BiographyText($" An unsold ticket goes to the queue on {OverviewDate(pool.Release)}.",
-                $" Если личный билет не купят, {OverviewDate(pool.Release)} он перейдёт в очередь.");
+            terms+=" "+GuestReleaseLine(pool,group.Id);
         OverviewLabel(sheet,terms,17,TerraceDesign.Text).Name="guest-review-terms";
         var row=Columns(sheet,8);
         void Offer(Terrace.Simulation.GuestMotion offer)
@@ -336,6 +335,18 @@ public partial class MainScene
             "Один обмен на заказ до дня матча. Вернуться на обычное место можно один раз. Цена и очередь сохраняются.");
     }
 
+    private string GuestReleaseLine(GuestSector sector, OrganizationId owner)
+    {
+        var current = sector.Availability(_world.CurrentDate, owner);
+        var next = sector.Availability(sector.Release, owner);
+        var day = OverviewDate(sector.Release);
+        return next.Allocated > current.Allocated
+            ? BiographyText($"If the private ticket stays unsold, your group gets one more place on {day}.",
+                $"Если личный билет не купят, {day} группа получит ещё одно место.")
+            : BiographyText($"Another group is ahead of you for any unsold ticket on {day}.",
+                $"Если личный билет не купят, {day} его предложат другой группе раньше вашей.");
+    }
+
     private void GuestPlaces(VBoxContainer paper, Fixture fixture, OrganizationId? group = null)
     {
         if (_simulator.GuestTickets(fixture.Id, group) is not { } pool) return;
@@ -361,6 +372,10 @@ public partial class MainScene
             line += BiographyText(" · entry included", " · вход включён");
         OverviewLabel(paper, line, 17, pool.OpenTo(group) == 0 && pool.Allocated == 0 && !pool.Personal ? Burgundy : Ink)
             .Name = group.HasValue ? "guest-group-places" : "guest-individual-places";
+        if (group is { } owner && pool.Waiting > 0 && pool.Protected > 0 && fixture.Result == null &&
+            _world.GuestSectors.TryGetValue(fixture.Id, out var sector) &&
+            _simulator.PreviewGuestMotion(owner,fixture.Id,1)==null)
+            OverviewLabel(paper,GuestReleaseLine(sector,owner),17,Ink).Name="guest-release-forecast";
         GuestPlatformLine(paper,fixture,group);
     }
 }

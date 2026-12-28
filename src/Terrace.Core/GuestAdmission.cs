@@ -3,6 +3,16 @@ using System.Text;
 
 namespace Terrace.Core;
 
+/// <summary>The minimum rail block is still three people. A separate two-person
+/// ticket keeps the departure charge and has a higher per-person distance rate.</summary>
+public static class RailPair
+{
+    public const string Id = "away-rail-pair";
+    public const string Label = "Rail tickets for two";
+    public static decimal Block(int kilometres) => 45m + kilometres * 0.42m;
+    public static decimal Fare(int kilometres) => 45m + kilometres * 0.32m;
+}
+
 /// <summary>One paid order in the simulated visitors' allocation. Null group means the private career account.</summary>
 public sealed record GuestOrder(Guid Payment, OrganizationId? Group, DateOnly PaidOn, int Requested, int Guaranteed)
 {

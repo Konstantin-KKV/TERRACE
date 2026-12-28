@@ -106,7 +106,7 @@ public partial class MainScene
     /// <summary>The railway stub for a paid rail booking; null for every other plan or when its payment is not on file.</summary>
     private PaymentPaperSheet RailTicketSheet(OrganizationId owner, MatchdayPlan plan, Fixture fixture)
     {
-        if (plan.OptionId is not (MatchdayPlanCatalog.AwayRail or MatchdayPlanCatalog.InternationalRail)) return null;
+        if (plan.OptionId is not (MatchdayPlanCatalog.AwayRail or RailPair.Id or MatchdayPlanCatalog.InternationalRail)) return null;
         if (_world.Transactions.FirstOrDefault(item => item.Id == plan.TransactionId) is not { } payment) return null;
         var (route, departure) = PaperJourney(owner, plan, fixture);
         var lines = new List<PaymentPaperLine>

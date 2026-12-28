@@ -9,7 +9,8 @@ public sealed record RegionalAwayJourney(string Origin, string Destination, int 
     {
         LeagueCalendar.LocalBus => LeagueCalendar.BusBlock(Kilometres),
         LeagueCalendar.PlayoffSeat => LeagueCalendar.SingleSeat(Kilometres),
-        MatchdayPlanCatalog.AwayRail => 45m + Kilometres * 0.42m,
+        MatchdayPlanCatalog.AwayRail => RailPair.Block(Kilometres),
+        RailPair.Id => RailPair.Fare(Kilometres),
         MatchdayPlanCatalog.AwayCharter => 130m + Kilometres * 0.95m,
         _ => throw new ArgumentOutOfRangeException(nameof(option))
     };

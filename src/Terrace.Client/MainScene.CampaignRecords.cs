@@ -186,7 +186,7 @@ public partial class MainScene
         foreach (var order in _world.MatchdayPlans.Where(p => p.OrganizationId == owner))
             purposes[order.TransactionId] = order.OptionId switch
             {
-                MatchdayPlanCatalog.AwayRail or MatchdayPlanCatalog.InternationalRail => BiographyText("Away · Rail", "Выезд · Поезд"),
+                MatchdayPlanCatalog.AwayRail or RailPair.Id or MatchdayPlanCatalog.InternationalRail => BiographyText("Away · Rail", "Выезд · Поезд"),
                 CombinedTravel.Domestic or CombinedTravel.International => TravelContract(order.OptionId, order.Capacity),
                 MatchdayPlanCatalog.AwayCharter or MatchdayPlanCatalog.InternationalCoach or MatchdayPlanCatalog.AwayFleet or MatchdayPlanCatalog.InternationalFleet => BiographyText("Away · Coach", "Выезд · Автобус"),
                 MatchdayPlanCatalog.HomeBanner => BiographyText("Home banner", "Баннер на матч"),

@@ -34,7 +34,7 @@ public readonly record struct HistoricalPrint(PrintSubject Subject, int Frame)
         if (units is { RailSeats: > 0 })
             return [PrintSubject.Coach, PrintSubject.Station, PrintSubject.Platform,
                 PrintSubject.Turnstiles, PrintSubject.Ground];
-        if (option is MatchdayPlanCatalog.AwayRail or MatchdayPlanCatalog.InternationalRail)
+        if (option is MatchdayPlanCatalog.AwayRail or RailPair.Id or MatchdayPlanCatalog.InternationalRail)
             return [PrintSubject.Platform, PrintSubject.Station, PrintSubject.Ground, PrintSubject.Turnstiles];
         if (units is not null || option is MatchdayPlanCatalog.AwayCharter or MatchdayPlanCatalog.InternationalCoach
             or MatchdayPlanCatalog.AwayFleet or MatchdayPlanCatalog.InternationalFleet)

@@ -186,7 +186,7 @@ public partial class MainScene
             return (CancelledTravelText(cancellation), false);
         var travel = _simulator.PreviewMatchdayOptions(organization.Id, nextAway.Id);
         var usable = travel.Where(item => item.UnavailableReason is null || IsShortfallOnly(item.UnavailableReason, item.Option.Cost, organization.Cash)).ToList();
-        var rail = usable.FirstOrDefault(item => item.Option.Id is MatchdayPlanCatalog.AwayRail or MatchdayPlanCatalog.InternationalRail)
+        var rail = usable.FirstOrDefault(item => item.Option.Id is MatchdayPlanCatalog.AwayRail or RailPair.Id or MatchdayPlanCatalog.InternationalRail)
             ?? usable.OrderBy(item => item.Option.Cost).FirstOrDefault();
         if (rail is null) return (string.Empty, false);
         var fare = rail.Option.Cost;

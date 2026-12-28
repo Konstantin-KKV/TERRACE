@@ -364,7 +364,7 @@ public partial class MainScene
         var withdrawn = _simulator.CancelledMatchdayPlanFor(group.Id, fixture.Id)?.Cancellation;
         var options = _simulator.PreviewMatchdayOptions(group.Id, fixture.Id).ToList();
         var available = options.Where(option => option.UnavailableReason is null).ToList();
-        var booking = available.FirstOrDefault(p => p.Option.Id is MatchdayPlanCatalog.AwayRail or MatchdayPlanCatalog.InternationalRail)
+        var booking = available.FirstOrDefault(p => p.Option.Id is MatchdayPlanCatalog.AwayRail or RailPair.Id or MatchdayPlanCatalog.InternationalRail)
             ?? available.FirstOrDefault() ?? options.FirstOrDefault();
         var open = withdrawn is null && payment is null && available.Count > 0;
         string status;
