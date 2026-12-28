@@ -48,6 +48,9 @@ public partial class MainScene
         _roomFocusRoot = null;
         _roomTitleSize = 38;
         var organization = GetSelectedOrganization();
+        if (_world.Opening?.Group == organization.Id && _world.Career?.IsPersonalMode != true &&
+            _simulator.StoryProject() is {} arc)
+            SeasonDesk(Panel(RoomBand(),PaperStyle(TerraceDesign.Panel,TerraceDesign.Rule,10,6),1f),arc);
         var upcoming = _simulator.UpcomingMatchdays(organization.Id);
         var item = OpenAgendaItem(organization, upcoming);
         if (item is null) _roomFixtureId = null;
@@ -144,7 +147,7 @@ public partial class MainScene
                     ? () => ProposeRoomDisplay(fixtureId, layoutId, target)
                     : () => ConfirmRoomDisplay(fixtureId, layoutId, displayName);
                 rows.Add(new RoomOption(key, label, need, preview.OrganizerCost, preview.BalanceAfter, followUp, atRisk,
-                    preview.UnavailableReason, new TerracePlanView.Sketch(layout.Pattern, layout.MinimumParticipants, preview.ProjectedParticipants,
+                    MatchdayBookingReason(preview.UnavailableReason), new TerracePlanView.Sketch(layout.Pattern, layout.MinimumParticipants, preview.ProjectedParticipants,
                         TerracePlanView.Mark.Projected, preview.ProjectedResult == ChoreographyResult.Complete), fixture.Date.AddDays(-Math.Max(1, layout.Design?.PreparationDays ?? 1)), confirm, choose));
             }
             return rows;
@@ -161,7 +164,9 @@ public partial class MainScene
             var optionId = option.Id;
             var travelName = OptionLabel(option.Id);
             var fixtureId = fixture.Id;
-            rows.Add(new RoomOption(optionId, travelName, need, option.Cost, preview.BalanceAfter, string.Empty, false, preview.UnavailableReason,
+            rows.Add(new RoomOption(optionId, travelName, need, option.Cost, preview.BalanceAfter, string.Empty, false,
+                preview.UnavailableReason is {} reason && !IsShortfallOnly(reason,option.Cost,organization.Cash)
+                    ? MatchdayBookingReason(reason,fixture,preview) : preview.UnavailableReason,
                 new TerracePlanView.Sketch(Array.Empty<string>(), option.Capacity ?? preview.EligibleRoster, preview.ProjectedAttendance,
                     TerracePlanView.Mark.Projected, true), fixture.Date.AddDays(-Math.Max(1, preview.BookingDays)),
                 RoomText("confirm.travel", Money(option.Cost), travelName),
@@ -570,7 +575,7 @@ public partial class MainScene
         {
             if (option.FollowUp.Length != 0)
                 BoldLabel(text, option.FollowUp, 21, option.AtRisk ? Burgundy : Ink);
-            else if (shape != RoomOptionShape.Entry) OverviewLabel(text, RoomText("row.left_after", Money(option.After)), 19, MutedInk);
+            else if (shape != RoomOptionShape.Entry && option.Reason is null) OverviewLabel(text, RoomText("row.left_after", Money(option.After)), 19, MutedInk);
             if (option.Reason is { } other) BoldLabel(text, other, 19, Burgundy);
         }
 

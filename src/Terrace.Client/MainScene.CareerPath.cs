@@ -147,7 +147,7 @@ public partial class MainScene
                         ? BiographyText("Practice","Занятие") : PersonActionLabel(role.Kind)) + " · " + CharacterName(participant)
                     : CareerRecordText(role, career.CharacterId, record.Description), Commitment: role));
             else
-                entries.Add(new(record, id == career.StartedId || record.Type is "PersonalShiftChanged" or CivilPosting.Evidence or ContactRepair.Evidence or PromisedAccount.Evidence or ParcelNotice.Evidence or OfficePreference.Evidence or PersonalCareer.CoverStarted or RoomLease.Evidence or CareerAimEntry.Evidence or Nameplate.Evidence or CareerPortrait.Evidence or SelfRecord.Evidence or SymbolChoice.Evidence or SportingMemory.Evidence || LifeChapter.IsRecord(record.Type) ? StoryKind.Life : StoryKind.Groups,
+                entries.Add(new(record, id == career.StartedId || record.Type is "PersonalShiftChanged" or CivilPosting.Evidence or ContactRepair.Evidence or PromisedAccount.Evidence or ParcelNotice.Evidence or OfficePreference.Evidence or PersonalCareer.CoverStarted or RoomLease.Evidence or CareerAimEntry.Evidence or Nameplate.Evidence or CareerPortrait.Evidence or SelfRecord.Evidence or SymbolChoice.Evidence or SportingMemory.Evidence or SeasonNote.Evidence || LifeChapter.IsRecord(record.Type) ? StoryKind.Life : StoryKind.Groups,
                     BiographyRecordText(record, career)));
         }
         // Group arrivals have passport stamps even without a personal booking. Only show this

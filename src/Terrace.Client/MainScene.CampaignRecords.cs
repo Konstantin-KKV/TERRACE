@@ -1143,6 +1143,7 @@ public partial class MainScene
         SeasonAlbum.CelebrationBound=>AlbumHeading(true),
         GateRefit.Work => BiographyText("Gate renovation","Ремонт ворот"),
         GateRefit.Open => BiographyText("Gate reopening","Открытие ворот"),
+        SeasonNote.Evidence => BiographyText("Two seasons","Два сезона"),
         CampaignOpening.Filed => BiographyText("Opening register","В начале сезона"),
         CrewJob.Assigned => BiographyText("Volunteer shift","Смена волонтёра"),
         CrewJob.Closed => BiographyText("Shift report","Итог смены"),
@@ -1249,6 +1250,7 @@ public partial class MainScene
 
     private string ArchiveText(VisibleHistoryEntry entry)
     {
+        if(entry.Type==SeasonNote.Evidence) return SeasonEntry(entry.Id);
         if(entry.Type==CampaignOpening.Filed && _world.Opening is {} story && story.Group==GetSelectedOrganization().Id)
             return StoryCopy.Title(story.Kind,_russian)+"   /   "+LongDate(story.Day)+"\n"+StoryCopy.Lead(story.Kind,_russian)+
                 "\n"+BiographyText("Active ","Активны ")+story.Active+BiographyText("   ·   On leave ","   ·   На паузе ")+story.Inactive+

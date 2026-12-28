@@ -454,6 +454,7 @@ public partial class MainScene
         picker.ItemSelected += _ => Preview();
         Preview();
         PersonalInterests(file,c,picker);
+        if (_simulator.StoryProject() is {Personal:true} arc) SeasonDesk(file,arc);
         BuildAlbumProject(file);
         var r = c.Recognition(_world);
         var title = BiographyText($"Recognition · {r.Total}    /    What people remember",

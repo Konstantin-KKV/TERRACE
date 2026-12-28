@@ -120,7 +120,7 @@ public sealed partial class CampaignSimulator
                 || (record.RestrictedTo is null && publicAppearances.Contains(record.Id)));
         // A pause and a return can share their date. Keep the actual order of
         // decisions, including correspondence written after a missed deadline, newest first.
-        return projects.Length == 0 && career.LettersHome==null && !career.Trips.Exists(t=>t.Welcome!=null || t.Interval!=null || t.Scarf!=null)
+        return projects.Length == 0 && !_world.SeasonNotes.Any(n=>n.Personal) && career.LettersHome==null && !career.Trips.Exists(t=>t.Welcome!=null || t.Interval!=null || t.Scarf!=null)
             ? history.OrderByDescending(record => record.Date).ThenByDescending(record => record.Id.Value).ToList()
             : history.Reverse().OrderByDescending(record => record.Date).ToList();
     }
@@ -142,6 +142,8 @@ public sealed partial class CampaignSimulator
     private IEnumerable<EventId> PersonalRecordIds(PersonalCareer career)
     {
         yield return career.StartedId;
+        foreach(var note in _world.SeasonNotes.Where(n=>n.Personal && n.Owner==career.CharacterId.Value))
+            yield return note.Paper().Id;
         foreach (var run in _world.GoodsRuns)
             if (run.Reservation is { } held && held.Buyer==career.CharacterId)
             {

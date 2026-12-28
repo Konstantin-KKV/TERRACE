@@ -544,6 +544,7 @@ public partial class MainScene
         if (record.Type is WelcomeShift.Signup or WelcomeShift.Settlement &&
             career.Trips.Find(t => t.Welcome != null && record.RelatedEntityIds.Contains(t.Id.Value))?.Welcome is { } welcome)
             return WelcomeText(record.Type == WelcomeShift.Signup ? null : welcome.End?.Result);
+        if (record.Type==SeasonNote.Evidence) return SeasonEntry(record.Id);
         if (LifeChapter.IsRecord(record.Type)) return ChapterText(record.Type);
         if (record.Type is SectionPass.Ordered or SectionPass.Played &&
             career.SectionPasses?.Find(p=>p.Receipt==record.Id || p.Result?.Record==record.Id) is { } ticket)
