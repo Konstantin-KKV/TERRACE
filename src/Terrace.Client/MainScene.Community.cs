@@ -108,6 +108,8 @@ public partial class MainScene
         calendar.AddChild(_communityArchive);
         _communityArtifact = RoomLink(calendar, CommunityUi("open-artifact"), OpenCommunityArtifact);
         _communityArtifact.Name = "community-event-artifact";
+        // The entire page is rebuilt when the interface language changes.
+        _eventCrew = new VBoxContainer { Name = "event-crew" };
         calendar.AddChild(_eventCrew);
 
         var registers = Columns(right, 9);

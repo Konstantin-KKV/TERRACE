@@ -6,7 +6,7 @@ using Terrace.Simulation;
 
 public partial class MainScene
 {
-    private readonly VBoxContainer _eventCrew=new(){Name="event-crew"};
+    private VBoxContainer _eventCrew = null!;
 
     private (string Text,EventId Source)? MemberShift(OrganizationId owner,CharacterId member)
     {

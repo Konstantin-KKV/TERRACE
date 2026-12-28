@@ -75,6 +75,8 @@ func slot_survives_language_change(number: int) -> bool:
     picker.item_selected.emit(other)
     await process_frame
     await process_frame
+    if not check(current_scene.find_children("event-crew","VBoxContainer",true,false).size()==1,
+        "Expected exactly one event crew after the first language change."):return false
     var preferences := ConfigFile.new()
     if not check(preferences.load("user://interface.cfg") == OK and preferences.get_value("campaign", "slot", 0) == number,
         "Changing language overwrote the last selected save slot."):
@@ -84,7 +86,8 @@ func slot_survives_language_change(number: int) -> bool:
     picker.item_selected.emit(1 - other)
     await process_frame
     await process_frame
-    return true
+    return check(current_scene.find_children("event-crew","VBoxContainer",true,false).size()==1,
+        "Expected exactly one event crew after returning to the original language.")
 
 func run() -> void:
     var isolated := "terrace-codex-save-slots-" + str(OS.get_process_id())
