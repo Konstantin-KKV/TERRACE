@@ -24,7 +24,7 @@ public sealed class StandReliefTests
         finally { File.Delete(path); }
     }
 
-    private static WorldState Start(int width=6,bool schedule=true)
+    internal static WorldState Start(int width=6,bool schedule=true)
     {
         var w=CampaignFactory.CreateNewCampaign();
         var sim=CampaignSimulator.ForLivePilot(w);

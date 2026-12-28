@@ -737,6 +737,7 @@ public partial class MainScene
             CivilJob.ArchiveRoom=>BiographyText("Collection records","Записи в коллекции"),
             _=>BiographyText("Published pieces","Публикации")
         };
+        if(post.CoverProof!=null) subject=BiographyText("Workshop cover · Wednesday only","Подмена в мастерской · только по средам");
         return subject+" · "+OverviewDate(post.Work.First.Day)+" / "+OverviewDate(post.Work.Latest.Day);
     }
 
@@ -752,7 +753,7 @@ public partial class MainScene
     private string PostingCaption(CivilPosting post)
     {
         var end=_world.Career?.PostingEnd(post) ?? post.End;
-        return CivilJobLabel(post.Job)+"   /   "+(end<=post.First
+        return CivilJobLabel(post.Job)+(post.CoverProof!=null ? BiographyText(" · Wed"," · ср") : "")+"   /   "+(end<=post.First
             ? BiographyText("Cancelled before the first shift","Отменено до первой смены")
             : OverviewDate(post.First)+" — "+OverviewDate(end.AddDays(-1)));
     }
@@ -799,8 +800,8 @@ public partial class MainScene
         foreach(var offer in new[]{first,_simulator.PreviewCivilPost(CivilJob.LibraryDesk)}.Concat(_simulator.EarnedPostings()))
         {
             var post=offer.Post;
-            var key="civil-"+post.Job;
-            var line=CivilJobLabel(post.Job)+"\n"+(offer.Block==PostBlock.Depot ? BiographyText("Intake paused","Набор приостановлен")
+            var key="civil-"+post.Job+(post.CoverProof!=null ? "-Wednesday" : "");
+            var line=(post.CoverProof!=null ? BiographyText("Both hours on Wednesday","Оба часа в среду") : CivilJobLabel(post.Job))+"\n"+(offer.Block==PostBlock.Depot ? BiographyText("Intake paused","Набор приостановлен")
                 : Money(offer.Pay)+"   /   "+offer.HoursWed+" · "+offer.HoursFri);
             var row=jobs;
             if(post.Work!=null)

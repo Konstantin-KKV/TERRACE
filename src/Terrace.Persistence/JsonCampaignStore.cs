@@ -314,7 +314,8 @@ public sealed partial class JsonCampaignStore
     internal const int AidReturnVersion = 283;
     internal const int GroupReadingVersion = 284;
     internal const int NamedEditorsVersion = 285;
-    public const int CurrentFormatVersion = NamedEditorsVersion;
+    internal const int WorkshopRotaVersion = 286;
+    public const int CurrentFormatVersion = WorkshopRotaVersion;
 
     private static bool UsesTypefaces(WorldState world) => world.StandDesigns.Any(d =>
         d.Revisions.Any(r => r.Layers.Any(l => l.Typeface != StandTypeface.Campaign)));
@@ -331,6 +332,7 @@ public sealed partial class JsonCampaignStore
     // old saves use the lowest compatible schema until new evidence is recorded.
     private static int RequiredFormat(WorldState world)
     {
+        if (world.Career?.Postings?.Exists(p=>p.CoverProof!=null)==true) return WorkshopRotaVersion;
         if (world.StandDebates.Exists(d=>d.Entries.Any(e=>e.NamedOnly))) return NamedEditorsVersion;
         if (world.CommunityEvents.Exists(e=>e.Team?.Recording?.Reading!=null)) return GroupReadingVersion;
         if (world.CommunityEvents.Exists(e=>e.Team?.Jobs.Any(j=>j.FollowUp!=null)==true)) return AidReturnVersion;
@@ -1137,6 +1139,13 @@ public sealed partial class JsonCampaignStore
         LoadPantry(snapshot,world);
         LoadStandDebates(snapshot,world);
         LoadStandRelief(snapshot,world);
+        // Both the original private volunteer activity and the signed posting
+        // have been verified at this point. Link the two on the date of hire.
+        var swaps=world.Career?.Postings?.Where(p=>p.CoverProof!=null).ToArray() ?? [];
+        if(swaps.Length==0 && snapshot.FormatVersion==WorkshopRotaVersion ||
+            swaps.Length>0 && snapshot.FormatVersion<WorkshopRotaVersion ||
+            swaps.Any(p=>p.RotaReference(world)!=p.CoverProof))
+            throw new InvalidDataException("A combined shift requires a recent workshop cover in the signed portfolio.");
         ValidateMemberContributions(world);
         ValidateAwayDays(snapshot, world);
         ValidateSelfRecords(world, snapshot.FormatVersion);

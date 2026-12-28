@@ -25,7 +25,10 @@ public sealed partial class CampaignSimulator
         {
             if(CivilPosting.EvidenceFor(job)==null) continue;
             var pair=CivilPosting.Qualify(job,_world.CurrentDate,examples,c.Postings??[]);
-            if(pair!=null) yield return PreviewCivilPost(job,pair);
+            if(pair==null) continue;
+            var regular=PreviewCivilPost(job,pair);
+            yield return regular;
+            if(regular.Post.RotaReference(_world) is {} source) yield return PreviewCivilPost(job,pair,source);
         }
     }
 
@@ -35,12 +38,12 @@ public sealed partial class CampaignSimulator
         return PreviewCivilPost(job,CivilPosting.Qualify(job,_world.CurrentDate,c.InterestExamples(),c.Postings??[]));
     }
 
-    private PostingOffer PreviewCivilPost(CivilJob job,InterestPair? work)
+    private PostingOffer PreviewCivilPost(CivilJob job,InterestPair? work,EventId? source=null)
     {
         var career=ActiveCareer();
         if(!Enum.IsDefined(job)) throw new ArgumentOutOfRangeException(nameof(job));
         var on=_world.CurrentDate;
-        var post=new CivilPosting(job,on,career.ContractOn(on)) {Work=work};
+        var post=new CivilPosting(job,on,career.ContractOn(on)) {Work=work,CoverProof=source};
         var wed=post.First.AddDays(2);
         var fri=post.First.AddDays(4);
         var end=post.First.AddDays(7);
@@ -73,7 +76,8 @@ public sealed partial class CampaignSimulator
 
     public CivilPosting SignCivilPost(PostingOffer offer)
     {
-        if(offer==null || offer.Block!=null || PreviewCivilPost(offer.Post.Job)!=offer)
+        if(offer==null || offer.Block!=null || (offer.Post.CoverProof==null
+            ? PreviewCivilPost(offer.Post.Job)!=offer : !EarnedPostings().Contains(offer)))
             throw new InvalidOperationException("Recheck this assignment against current work and calendar commitments.");
         var person=ActiveCareer();
         var entry=offer.Post.Entry(person);

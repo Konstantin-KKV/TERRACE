@@ -16,6 +16,20 @@ public sealed record CivilPosting(CivilJob Job,DateOnly Signed,EventId Contract)
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)]
     public InterestPair? Work { get; init; }
 
+    // A real handover lets the temporary community desk combine its two
+    // extra hours on Wednesday. The usual pattern stays available as well.
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)]
+    public EventId? CoverProof { get; init; }
+
+    public EventId? RotaReference(WorldState world)
+    {
+        if(Job!=CivilJob.CommunityDesk || Work==null || world.Career==null) return null;
+        return world.StandBreaks.Select(d=>d.Cover).OfType<ReliefShift>()
+            .Where(s=>s.Helper==world.Career.CharacterId && Signed.DayNumber-s.Day.DayNumber is >0 and <=Days &&
+                (Work.First.Source==s.Activity || Work.Latest.Source==s.Activity))
+            .OrderByDescending(s=>s.Day).FirstOrDefault()?.Proof;
+    }
+
     public static CareerAim? EvidenceFor(CivilJob job)=>job switch
     {
         CivilJob.SportsHall=>CareerAim.LocalSport,
@@ -45,6 +59,8 @@ public sealed record CivilPosting(CivilJob Job,DateOnly Signed,EventId Contract)
         (CivilJob.LibraryDesk,DayOfWeek.Friday)=>-1,
         (CivilJob.SportsHall,DayOfWeek.Wednesday)=>2,
         (CivilJob.SportsHall,DayOfWeek.Friday)=>-1,
+        (CivilJob.CommunityDesk,DayOfWeek.Wednesday) when CoverProof!=null=>2,
+        (CivilJob.CommunityDesk,DayOfWeek.Friday) when CoverProof!=null=>0,
         (CivilJob.CommunityDesk,DayOfWeek.Wednesday or DayOfWeek.Friday)=>1,
         (CivilJob.ArchiveRoom,DayOfWeek.Wednesday)=>-1,
         (CivilJob.ArchiveRoom,DayOfWeek.Friday)=>2,
@@ -58,7 +74,8 @@ public sealed record CivilPosting(CivilJob Job,DateOnly Signed,EventId Contract)
         var hash=SHA256.HashData([..career.StartedId.Value.ToByteArray(),..bytes]);
         return new(new EventId(new Guid(hash.AsSpan(0,16))),Signed,Evidence,Job.ToString(),
             Work==null ? [career.CharacterId.Value,Contract.Value] :
-                [career.CharacterId.Value,Contract.Value,Work.First.Source.Value,Work.Latest.Source.Value])
+                [career.CharacterId.Value,Contract.Value,Work.First.Source.Value,Work.Latest.Source.Value,
+                    ..CoverProof is {} receipt ? new[]{receipt.Value} : Array.Empty<Guid>()])
             {RestrictedTo=[],Provenance=DataProvenance.Simulated};
     }
 }
