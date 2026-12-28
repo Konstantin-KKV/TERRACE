@@ -11,6 +11,12 @@ func contribution(before:Dictionary)->bool:
         second.get_meta("plate")=="symbol/lorvenne-01" and free!=null and free.get_meta("plate")=="" and
         "Old quay" in (node("citizenship-official-2-caption") as Label).text,
         "An artwork replaced a country or an earlier plate is still shown"):return false
+    var free_name:=node("citizenship-official-2-caption") as Label
+    var source:=node("citizenship-official-2-info") as Button
+    if not check(not free.visible and free.texture==null and free.tooltip_text.is_empty() and source!=null and
+        not source.visible and free_name.is_visible_in_tree() and
+        ("текстовая запись" if russian else "text only") in free_name.text,
+        "An unregistered label must stay readable without a drawing or source"):return false
     if not await capture_folio("01-current.png",first):return false
     if not await click("read-career-path",true) or not await click("biography-toggle",true):return false
     var rows:=node("career-path-events") as ItemList

@@ -20,6 +20,17 @@ func type_query(panel: Window, text: String) -> void:
         panel.push_input(event,true)
         await process_frame
 
+# The register has no approved flag or seal for several playable countries.
+# Also check the transition from a known issuer to an empty search result.
+func cleared_issuers() -> bool:
+    for key in ["directory-official","directory-union"]:
+        var box:=named_control(key) as TextureRect
+        var info:=named_control(key+"-info") as Button
+        if not check(box!=null and not box.visible and box.texture==null and box.get_meta("plate","?")=="" and
+            box.tooltip_text.is_empty() and info!=null and not info.visible and info.tooltip_text.is_empty(),
+            "A missing issuer retained a drawing or its source: "+key):return false
+    return true
+
 func run() -> void:
     var profile := "terrace-circuit-" + Crypto.new().generate_random_bytes(12).hex_encode()
     ProjectSettings.set_setting("application/config/use_custom_user_dir", true)
@@ -130,6 +141,7 @@ func run() -> void:
     await type_query(panel,"zzzz")
     await process_frame
     if not check(rows.item_count == 0 and submit.disabled,"An invalid city can be selected"):return
+    if not cleared_issuers():return
     query.select_all()
     await type_query(panel,choose(("الرباط" if lower or capital else "أكادير" if other else "الدار البيضاء") if morocco else ("الناصرة" if lower else "سخنين" if other else "חיפה") if carmel else ("Київ" if lower else "Львів") if vatra else ("Wan" if lower else "Trebizond" if other else "Amed") if turna else ("Πύλα" if lower else "Λευκωσία" if other else "Lefkoşa") if island else "Nis" if rs and not proofreading else "Tiranë" if alb and not lower else "Priština" if kos and not lower else target,alias))
     for tick in 4: await process_frame
@@ -175,6 +187,16 @@ func run() -> void:
         if not check(rows.item_count == 2, "Two supported groups must be distinguishable in this city "+query.text+" / "+str(rows.item_count)):return
         await type_query(panel, " Papierkahn" if de else " Rani")
     if not check(rows.item_count == 1 and not submit.disabled,"Alias does not resolve"):return
+    var text_map:=(de or rs) and not linked and not lower and press.is_empty() and not proofreading
+    if text_map:
+        if not cleared_issuers():return
+        var line:=named_control("directory-official").get_parent()
+        var place:=line.get_child(-1) as Label
+        var venue:=named_control("directory-union").get_parent().get_child(-1) as Label
+        var country:=choose("Germany","Германия") if de else choose("Serbia","Сербия")
+        if not check(place!=null and place.is_visible_in_tree() and country in place.text and choose(target,alias) in place.text
+            and venue!=null and venue.is_visible_in_tree() and venue.text.get_slice("\n",2).strip_edges()!="",
+            "Unillustrated country, city or association lost its name"):return
     if not await capture("02-choice.png"):return
     submit.grab_focus()
     await key_in(panel,KEY_ENTER)
@@ -262,6 +284,10 @@ func run() -> void:
         var still:=find_button("season-away-action",true)
         if not check(not before_city.is_empty() and still!=null and still.get_meta("fixture_id","")==before_city and
             named_control("regional-journeys").is_ancestor_of(still),"City switch lost the club ticket"):return
+    if text_map:
+        if not check(named_control("atlas-official")==null and named_control("atlas-association")==null,
+            "An absent issuer borrowed another territory's plate"):return
+        print("GODOT TEXT MAP PASS ",choose("EN","RU")," ",target," -> ",address)
     if not await capture("06-atlas.png"):return
     if morocco:
         var actor:="Salim Rahali" if lower else "Sara Bennani" if capital else "Nadia Amrane" if other else "Lina Berrada"
