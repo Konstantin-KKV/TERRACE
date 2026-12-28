@@ -52,6 +52,11 @@ func run() -> void:
     create.pressed.emit()
     if not require(error.visible and error.text.contains("2147483647"), "An out-of-range seed was accepted."):
         return
+    var personal := current_scene.find_child("start-supporter", true, false) as Button
+    seed.text = "invalid"
+    personal.pressed.emit()
+    if not require(error.visible and not FileAccess.file_exists(snapshot_path), "Personal start bypassed seed validation."):
+        return
     seed.text = "-72"
     create.pressed.emit()
     await scene_changed

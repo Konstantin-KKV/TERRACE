@@ -48,7 +48,9 @@ public partial class StartScene : Control
             ["summary-missing"] = ("Campaign details available after loading.", "Подробности кампании появятся после загрузки."),
             ["summary-personal"] = ("Personal career · {0}", "Личная карьера · {0}"),
             ["slot-used"] = ("A new campaign asks before replacing this save.", "Перед заменой записи игра запросит подтверждение."),
-            ["slot-empty"] = ("This slot is ready for its first season.", "Здесь можно начать первый сезон."),
+            ["slot-empty"] = (
+                "Lead a group in a new campaign or start as one supporter.\nPractice saves lessons separately. Build a sandbox in World editor.\nTo continue, choose a slot with a save.",
+                "В новой кампании вы ведёте группу. Можно начать и за одного болельщика.\nПрактика сохраняет уроки отдельно. В редакторе мира можно собрать свою лигу.\nЧтобы продолжить, выберите ячейку с записью."),
             ["summary-unsupported"] = ("This save is from a newer version.", "Сохранение из более новой версии игры."),
             ["new"] = ("New campaign", "Новая кампания"),
             ["format"] = ("Campaign format", "Формат кампании"),
@@ -158,6 +160,7 @@ public partial class StartScene : Control
         else FailedLoads.Remove(key);
     }
     private Button _new = null!;
+    private Button _supporterStart = null!;
     private FoldableContainer _setup = null!;
     private Label _formatLabel = null!;
     private TextureRect _formatPlate;
@@ -519,7 +522,15 @@ public partial class StartScene : Control
         // The format, seed and command belong to a single sheet. The separate register
         // is the only place where the player resumes an existing career.
         dossier.AddChild(Gap(6));
-        dossier.AddChild(_new);
+        var starts = new HBoxContainer();
+        starts.AddThemeConstantOverride("separation", 14);
+        dossier.AddChild(starts);
+        _new.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+        starts.AddChild(_new);
+        _supporterStart = new Button { Name = "start-supporter", SizeFlagsHorizontal = SizeFlags.ExpandFill };
+        StyleAction(_supporterStart, primary: false);
+        _supporterStart.Pressed += () => StartNewCampaign(true);
+        starts.AddChild(_supporterStart);
         _error = new Label
         {
             Name = "start-error",
@@ -625,6 +636,19 @@ public partial class StartScene : Control
         _slotPicker.AccessibilityDescription = _slotPicker.GetPopup().GetItemTooltip(_slotPicker.Selected);
 
         _new.Text = T("new");
+        _new.AccessibilityDescription = _new.TooltipText = _russian
+            ? "Открыть штаб группы и подготовиться к первому матчу."
+            : "Open group headquarters and prepare for the first match.";
+        _supporterStart.Text = _russian ? "Начать за болельщика" : "Start as a supporter";
+        _supporterStart.AccessibilityDescription = _supporterStart.TooltipText = _russian
+            ? "Выберите человека, работу и личную цель в том же мире."
+            : "Choose a person, a job and a personal goal in the same world.";
+        _studyOpen.AccessibilityDescription = _studyOpen.TooltipText = _russian
+            ? "Попробуйте выезд, голосование или вступление в группу. Уроки не меняют кампанию."
+            : "Try an away trip, a vote or joining a group. Lessons leave your campaign untouched.";
+        _sandboxOpen.AccessibilityDescription = _sandboxOpen.TooltipText = _russian
+            ? "Соберите свою лигу и сыграйте в ней. Такие записи отмечены как песочница."
+            : "Build your own league and play it. Its saves carry a sandbox label.";
         _setup.Title = _russian ? "Настроить новую кампанию" : "Set up a new campaign";
         _setup.AccessibilityName = _setup.Title;
         _formatLabel.Text = T("format");
@@ -749,6 +773,7 @@ public partial class StartScene : Control
             chain.Add(_seed);
         }
         chain.Add(_new);
+        chain.Add(_supporterStart);
         chain.Add(_sandboxOpen);
         chain.Add(_studyOpen);
         chain.Add(_presentationSettings);
@@ -783,7 +808,9 @@ public partial class StartScene : Control
         Launch(seed: null, resume: true, CampaignFormat.Classic);
     }
 
-    private void StartNewCampaign()
+    private void StartNewCampaign() => StartNewCampaign(false);
+
+    private void StartNewCampaign(bool asSupporter)
     {
         if (_launching) return;
         if (!TryParseSeed(_seed.Text, out var seed))
@@ -795,10 +822,11 @@ public partial class StartScene : Control
             return;
         }
 
-        Launch(seed, resume: false, (CampaignFormat)_format.GetSelectedId());
+        Launch(seed, resume: false, (CampaignFormat)_format.GetSelectedId(), asSupporter: asSupporter);
     }
 
-    private void Launch(int? seed, bool resume, CampaignFormat format, string study = null, Terrace.Core.WorldState sandbox = null, int checkpoint = 0)
+    private void Launch(int? seed, bool resume, CampaignFormat format, string study = null, Terrace.Core.WorldState sandbox = null,
+        int checkpoint = 0, bool asSupporter = false)
     {
         if (GD.Load<PackedScene>(MainScenePath)?.Instantiate() is not MainScene main)
         {
@@ -814,6 +842,7 @@ public partial class StartScene : Control
         if (sandbox != null) main.UseSandbox(sandbox);
         if (study != null) main.ConfigureStudy(study);
         if (checkpoint != 0) main.ResumeCheckpoint(checkpoint);
+        main.StartWithSupporter = asSupporter;
 
         var tree = GetTree();
         var replacingSelf = tree.CurrentScene == this;

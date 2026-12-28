@@ -8,14 +8,27 @@ func run() -> void:
     if not check(save_path.get_base_dir().get_file()==dir and not FileAccess.file_exists(save_path),"Private slot missing"):return
     russian=OS.get_cmdline_user_args().has("--language=ru")
     change_scene_to_file("res://StartScene.tscn")
-    if not await wait_for("start-new") or not await click("start-new",true) or not await click("campaign-career-mode",true):return
+    if not await wait_for("start-new"):return
     var flags:=OS.get_cmdline_user_args()
+    if "--direct" in flags:
+        var note:=node("start-slot-state") as Label
+        var button:=node("start-supporter") as Button
+        if not check(note!=null and button!=null and note.text.contains(choose("Practice","Практика")) and
+            note.text.contains(choose("World editor","редакторе мира")) and note.text.contains(choose("continue","продолжить")) and
+            button.accessibility_description.length()>15 and button.is_visible_in_tree(),"Missing first actions"):return
+        for frame in 6:await process_frame
+        if not await capture("00-menu.png"):return
+        if not await click("start-supporter",true) or not await wait_for("career-route"):return
+    else:
+        if not await click("start-new",true) or not await click("campaign-career-mode",true):return
+    if not check(not FileAccess.file_exists(save_path),"Career selection already wrote a save"):return
     var id:=0
     var names:=["Nikita Lebedev","Aida Karimova","Vera Antonova","Yuri Gromov","Pavel Morozov"]
     var roles:=["--casual","--active","--volunteer","--artist","--organizer"]
     for i in roles.size():
         if roles[i] in flags:id=i
     var unchanged:=await read_pointer_save()
+    if not check(unchanged.get("PersonalCareer")==null and unchanged.CurrentDate=="2026-07-01","An opening chose a person or spent time"):return
     if not await option("career-route",id+1):return
     for frame in 6:await process_frame
     if not await applicant(names[id]) or not await edit():return

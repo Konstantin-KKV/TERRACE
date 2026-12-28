@@ -141,6 +141,8 @@ public partial class MainScene : Control
         _saveSlot = Math.Clamp(saveSlot, 1, SaveSlotCount);
     }
 
+    internal bool StartWithSupporter { get; set; }
+
     public override void _Ready()
     {
         // Deserialize large resumes while the main thread builds the UI. PrepareCampaign uses only
@@ -207,6 +209,7 @@ public partial class MainScene : Control
         ArmCheckpoints(resume);
         if (_pendingCampaign is not null) ShowLoadingOverlay();
         else if (resume) LoadCampaign();
+        else if (StartWithSupporter && _study == null && _world.Career == null) ToggleCareerMode();
         GD.Print($"TERRACE interactive client ready: {_world.CurrentDate:yyyy-MM-dd}");
     }
 
