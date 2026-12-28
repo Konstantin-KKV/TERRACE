@@ -9,6 +9,7 @@ public sealed record CampaignSaveSummary(DateOnly Date, int FormatVersion, strin
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
     public bool Modified { get; init; }
     public CampaignFixtureSummary? NextMatch { get; init; }
+    public string? Location { get; init; }
 }
 
 public sealed record CampaignFixtureSummary(DateOnly Date, string Home, string Away);
@@ -45,10 +46,15 @@ public sealed partial class JsonCampaignStore
             .MinBy(f => (f.Date, f.Id.Value));
         CampaignFixtureSummary? match = next is not null && world.Clubs.TryGetValue(next.HomeClubId, out var home)
             && world.Clubs.TryGetValue(next.AwayClubId, out var away) ? new(next.Date, home.Name, away.Name) : null;
-        var supporter = world.Career is { } career && world.Characters.TryGetValue(career.CharacterId, out var character)
-            ? character.Name : null;
+        var person = world.Career is { } career && world.Characters.TryGetValue(career.CharacterId, out var character)
+            ? character : null;
+        string? Locality(string? place, ClubId club) => place ?? world.Clubs.GetValueOrDefault(club)?.City;
+        var location = world.Career is { IsPersonalMode: true } && person != null
+            ? Locality(person.Locality, person.ClubAffinity)
+            : organization == null ? null : Locality(organization.Locality, organization.ClubId);
         var summary = new SummarySidecar(length, lastWriteTicks, new CampaignSaveSummary(snapshot.CurrentDate,
-            snapshot.FormatVersion, organization?.Name, supporter) { NextMatch = match, Modified = world.Sandbox != null });
+            snapshot.FormatVersion, organization?.Name, person?.Name)
+            { NextMatch = match, Location = location, Modified = world.Sandbox != null });
         try
         {
             File.WriteAllBytes(path + ".summary", JsonSerializer.SerializeToUtf8Bytes(summary, Options));

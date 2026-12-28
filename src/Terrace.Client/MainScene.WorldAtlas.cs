@@ -1272,11 +1272,15 @@ public partial class MainScene
         club.HomeVenueId is { } id && _world.Venues.TryGetValue(id, out var venue) ? venue.Name
             : string.IsNullOrWhiteSpace(club.Ground) ? null : club.Ground;
 
+    internal static string KnownCityLabel(string name, bool russian) =>
+        russian && AtlasText.TryGetValue("city." + name, out var alias) && !string.IsNullOrEmpty(alias.Russian)
+            ? alias.Russian : name;
+
     private string AtlasCityLabel(string name)
     {
         if (!_russian) return name;
-        if (AtlasText.TryGetValue("city." + name, out var alias) && !string.IsNullOrEmpty(alias.Russian))
-            return alias.Russian;
+        var known = KnownCityLabel(name, true);
+        if (known != name) return known;
         if (_world.Cities.Values.FirstOrDefault(c => c.Name == name) is { } place)
         {
             if (_world.RegionFor(place.Id) is { } region) return region.Cities[place.Id.Value];

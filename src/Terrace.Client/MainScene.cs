@@ -147,7 +147,7 @@ public partial class MainScene : Control
         // the independent save and simulation data. Scene nodes and Godot paths stay on this thread.
         if (_launchResume)
         {
-            var path = SessionSavePath();
+            var path = CampaignReadPath();
             try
             {
                 var file = new FileInfo(path);
@@ -204,6 +204,7 @@ public partial class MainScene : Control
         // saved club's preview, even when it uses a different palette.
         var resume = _launchResume;
         _launchResume = false;
+        ArmCheckpoints(resume);
         if (_pendingCampaign is not null) ShowLoadingOverlay();
         else if (resume) LoadCampaign();
         GD.Print($"TERRACE interactive client ready: {_world.CurrentDate:yyyy-MM-dd}");
@@ -1884,6 +1885,7 @@ public partial class MainScene : Control
             && _simulator.IsHistoryVisibleTo(item, observer));
         var relationChangesBefore = RelationRecords();
         var result = protectDecisions ? _simulator.AdvanceToDecision(target) : _simulator.AdvanceTo(target);
+        if (result.DaysAdvanced > 0) SaveWeekIfDue();
         if (protectDecisions && result.DaysAdvanced == 0)
         {
             ShowDecisionStop(result);
@@ -2008,6 +2010,8 @@ public partial class MainScene : Control
             {
                 _campaignStore.Save(_world, path, writeSummary: true, compress: compress);
                 StartScene.RecordSlotCheck(_saveSlot, false);
+                _suspendCheckpoints = false;
+                _checkpointDate = _world.CurrentDate;
             }
             _statusLabel.Text = Ui("saved");
             return true;
@@ -2024,7 +2028,7 @@ public partial class MainScene : Control
     private void LoadCampaign()
     {
         if (_pendingCampaign is not null) return;
-        var path = SessionSavePath();
+        var path = CampaignReadPath();
         PreparedCampaign prepared;
         try
         {
@@ -2183,6 +2187,23 @@ public partial class MainScene : Control
 
     private void ReportCampaignLoadFailure(Exception exception)
     {
+        if (_restoreCopy != 0)
+        {
+            StartScene.RecordFailedCopy(_saveSlot, _restoreCopy);
+            _restoreCopy = 0;
+            _suspendCheckpoints = true;
+            _statusLabel.Text = BiographyText("Could not open this autosave. Your manual save is unchanged.",
+                "Не удалось открыть автосохранение. Ручная запись сохранена.");
+            // The startup world is temporary. Do not let a failed recovery
+            // present a fresh campaign as the user's restored season.
+            Callable.From(() =>
+            {
+                if (IsInsideTree() && GetTree().ChangeSceneToFile(ProjectSettings.GetSetting(
+                    "application/run/main_scene").AsString()) != Error.Ok)
+                    _statusLabel.Text = Ui("menu-open-failed");
+            }).CallDeferred();
+            return;
+        }
         if (_study == null) StartScene.RecordSlotCheck(_saveSlot, true);
         _statusLabel.Text = Ui("load-failed");
         _statusLabel.Text += _study == null
@@ -2237,7 +2258,21 @@ public partial class MainScene : Control
 
     private void ReportCampaignLoaded(PreparedCampaign campaign)
     {
-        if (_study == null) StartScene.RecordSlotCheck(_saveSlot, false);
+        _checkpointDate = _world.CurrentDate;
+        if (_restoreCopy != 0)
+        {
+            _restoreCopy = 0;
+            _suspendCheckpoints = true;
+            _confirmBeforeReplacingSave = true;
+            _statusLabel.Text = BiographyText("Autosave opened. Save manually to resume weekly copies.",
+                "Открыта автокопия. Сохраните вручную, чтобы возобновить еженедельные копии.");
+            return;
+        }
+        if (_study == null)
+        {
+            StartScene.RecordSlotCheck(_saveSlot, false);
+            _suspendCheckpoints = false;
+        }
         else RestoreStudy();
         _statusLabel.Text = Ui(campaign.ExchangeWarning is null ? "loaded" : "loaded-with-exchange-warning");
         if (campaign.ExchangeWarning is not null) GD.PushWarning(campaign.ExchangeWarning);

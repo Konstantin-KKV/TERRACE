@@ -141,7 +141,7 @@ public partial class StartScene : Control
     private Font _serif = null!;
     private Font _sans = null!;
     private Label _registrationTitle;
-    private Label _slotLabel = null!;
+    private Button _slotLabel = null!;
     private Button _presentationSettings = null!;
     private OptionButton _slotPicker = null!;
     private Button _continue = null!;
@@ -395,10 +395,9 @@ public partial class StartScene : Control
         var slotRow = new HBoxContainer();
         slotRow.AddThemeConstantOverride("separation", 16);
         content.AddChild(slotRow);
-        _slotLabel = new Label { SizeFlagsHorizontal = SizeFlags.ExpandFill, VerticalAlignment = VerticalAlignment.Center };
-        _slotLabel.AddThemeColorOverride("font_color", TerracePresentation.Text);
-        _slotLabel.AddThemeFontSizeOverride("font_size", 20);
-        _slotLabel.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+        _slotLabel = new Button { Name = "start-slot-details", SizeFlagsHorizontal = SizeFlags.ExpandFill };
+        TerraceDesign.Command(_slotLabel, "secondary", 10, 7);
+        _slotLabel.Pressed += OpenSlotDetails;
         slotRow.AddChild(_slotLabel);
         _slotPicker = new OptionButton { Name = "start-save-slot", CustomMinimumSize = new Vector2(337, 0), FitToLongestItem = false };
         StyleField(_slotPicker);
@@ -553,7 +552,9 @@ public partial class StartScene : Control
         _sandboxOpen.Text = _russian ? "Редактор мира" : "World editor";
         _studyOpen.Text = _russian ? "Практика" : "Practice";
         _presentationSettings.Text = T("settings");
-        _slotLabel.Text = T("slot");
+        _slotLabel.Text = _russian ? "Имя и копии" : "Name & copies";
+        _slotLabel.TooltipText = _russian ? "Название ячейки и автосохранения" : "Name this slot or open an autosave";
+        _slotLabel.AccessibilityDescription = _slotLabel.TooltipText;
         var store = new JsonCampaignStore();
         CampaignSaveSummary selected = null;
         string Describe(CampaignSaveSummary summary)
@@ -574,8 +575,10 @@ public partial class StartScene : Control
             var file = MainScene.SavePathFor(slot);
             var occupied = FileAccess.FileExists(file);
             var changed = occupied ? FileAccess.GetModifiedTime(file) : 0;
-            var caption = occupied ? T("slot-item", label) : T("slot-item-empty", label);
-            if (changed > 0) caption += "   /   " + DateTimeOffset.FromUnixTimeSeconds((long)changed)
+            var title = ReadSlotName(slot);
+            var caption = title.Length == 0 ? (occupied ? T("slot-item", label) : T("slot-item-empty", label))
+                : label + " · " + title + (occupied ? "" : (_russian ? " · пусто" : " · empty"));
+            if (title.Length == 0 && changed > 0) caption += "   /   " + DateTimeOffset.FromUnixTimeSeconds((long)changed)
                 .LocalDateTime.ToString("dd.MM.yy HH:mm", UiCulture);
             _slotPicker.SetItemText(index, caption);
             // Read only validated, bounded sidecars. Show the organization and
@@ -584,10 +587,13 @@ public partial class StartScene : Control
                 ? T("saved", DateTimeOffset.FromUnixTimeSeconds((long)changed).LocalDateTime.ToString("d MMMM yyyy, HH:mm", UiCulture))
                 : occupied ? T("slot-item", label) : T("slot-item-empty", label);
             var path = ProjectSettings.GlobalizePath(file);
+            if (title.Length > 0) hint = title + "\n" + hint;
+            if (JsonCampaignStore.HasCheckpoint(path))
+                hint += _russian ? "\nЕсть автокопия · Имя и копии" : "\nAutosave available · Name & copies";
             if (occupied && store.ReadSummary(path) is { } summary)
             {
                 if (summary.Modified) _slotPicker.SetItemText(index, caption + (_russian ? "  ·  Песочница" : "  ·  Sandbox"));
-                hint += "\n" + Describe(summary);
+                hint += "\n" + Describe(summary) + "\n" + SlotMetadata(summary);
                 if (slot == _slot) selected = summary;
             }
             if (occupied && FailedLoads.TryGetValue(path, out var stamp) && stamp == changed)
@@ -599,7 +605,14 @@ public partial class StartScene : Control
         var failed = _continue.Visible && FailedLoads.TryGetValue(ProjectSettings.GlobalizePath(SelectedSavePath), out var stampOfFailure)
             && stampOfFailure == FileAccess.GetModifiedTime(SelectedSavePath);
         _slotNotice.Text = T(failed ? "slot-retry" : _continue.Visible ? "slot-used" : "slot-empty");
-        _slotNotice.AddThemeColorOverride("font_color", failed ? new Color("ffac8d") : TerracePresentation.QuietText);
+        if ((failed || !_continue.Visible) && JsonCampaignStore.HasCheckpoint(ProjectSettings.GlobalizePath(SelectedSavePath)))
+            _slotNotice.Text = _russian ? "Автосохранения доступны в разделе «Имя и копии»."
+                : "Open Name & copies to recover an autosave.";
+        bool damagedCopy = NeedsRecovery(ProjectSettings.GlobalizePath(SelectedSavePath));
+        if (damagedCopy) _slotNotice.Text = _russian
+            ? "Копия не открылась. Выберите другую в разделе «Имя и копии»."
+            : "Autosave failed to open. Try another under Name & copies.";
+        _slotNotice.AddThemeColorOverride("font_color", failed || damagedCopy ? new Color("ffac8d") : TerracePresentation.QuietText);
         _savedDetail.Text = string.Empty;
         if (_savedDetail.Visible && selected != null) _savedDetail.Text = Describe(selected);
         else if (_savedDetail.Visible)
@@ -740,6 +753,7 @@ public partial class StartScene : Control
         chain.Add(_studyOpen);
         chain.Add(_presentationSettings);
         chain.Add(_language);
+        chain.Add(_slotLabel);
 
         for (var index = 0; index < chain.Count; index++)
         {
@@ -784,7 +798,7 @@ public partial class StartScene : Control
         Launch(seed, resume: false, (CampaignFormat)_format.GetSelectedId());
     }
 
-    private void Launch(int? seed, bool resume, CampaignFormat format, string study = null, Terrace.Core.WorldState sandbox = null)
+    private void Launch(int? seed, bool resume, CampaignFormat format, string study = null, Terrace.Core.WorldState sandbox = null, int checkpoint = 0)
     {
         if (GD.Load<PackedScene>(MainScenePath)?.Instantiate() is not MainScene main)
         {
@@ -799,6 +813,7 @@ public partial class StartScene : Control
         if(format==CampaignFormat.Stories) main.StartingStory=(Terrace.Core.OpeningKind)_storyChoice.GetSelectedId();
         if (sandbox != null) main.UseSandbox(sandbox);
         if (study != null) main.ConfigureStudy(study);
+        if (checkpoint != 0) main.ResumeCheckpoint(checkpoint);
 
         var tree = GetTree();
         var replacingSelf = tree.CurrentScene == this;
