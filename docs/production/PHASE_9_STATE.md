@@ -257,3 +257,7 @@ The [private Mac gate](../qa/PHASE_9_MAC.md) exercised the current changes in tw
 ## Following 2183ffd8 · Checked saves on long archives
 
 [Slot study](../qa/PHASE_9_SLOT_COST.md) retains complete conflict protection and lowers the cost of the large uncompressed case. The controlled compact change was small. Reopened the 2076 diary through the actual native list in RU and EN. Next compare the distinct personal paths and opportunities using the existing harness and actual social outcomes.
+
+## Following e5ec2f12 · Personal copies and real return visits
+
+[Editor paths](../qa/PHASE_9_READERS.md) now link a particular supporter to one printed issue. Reusing the same notice fell from 36 private appointments to one in the decade. A new article after a new visit permits renewed contact. Four native RU/EN runs reopened the exact edition and the dated match. Six decade campaigns repeated with matching bytes at every checkpoint. The preceding e5ec2f12 bundle passed all 3,325 tests on restoration. Continue D05 with the other personal paths, recurring contacts and what the player can do during quiet weeks.

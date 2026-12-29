@@ -224,6 +224,9 @@ public sealed partial class CampaignSimulator
         // when it is initiated from a skill example or a match report.
         bool conversation = kind is CareerCommitmentKind.MeetSupporter or CareerCommitmentKind.Mentor
             or CareerCommitmentKind.MatchDebrief or CareerCommitmentKind.ShareHistory;
+        if (conversation && other is { } readerToday && career.Commitments.Any(c =>
+            c.On == _world.CurrentDate && c.Copy != null && c.Counterpart == readerToday))
+            return "This is already on today's record.";
         if (conversation && other is { } worker && WorkingExtra(worker,_world.CurrentDate))
             return "They're working an extra shift today.";
         if (conversation && other is { } neighbour && AtCityOuting(neighbour,_world.CurrentDate))

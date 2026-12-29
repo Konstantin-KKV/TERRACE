@@ -1,8 +1,8 @@
 # Phase 9 · Source history
 
-Through `468734f893fc627d8f2e1b2ddbb00c1ac6718b58`
+Through `e5ec2f1234d39f5104722d3819220311732c3652`
 
-Base `c223eb4e1efe0185d6c57711572fbfb2a28cf52c`. 61 commits and 323 paths with a net change. [Files](PHASE_9_FILES.csv) · [Evidence and current state](PHASE_9_STATE.md) · [Restore points](PHASE_9_RECOVERY_POINTS.md).
+Base `c223eb4e1efe0185d6c57711572fbfb2a28cf52c`. 64 commits and 332 paths with a net change. [Files](PHASE_9_FILES.csv) · [Evidence and current state](PHASE_9_STATE.md) · [Restore points](PHASE_9_RECOVERY_POINTS.md).
 
 Snapshot of committed source through the printed revision. The index commit itself and any subsequent work are outside this range. Check git log for later changes. Commit existence alone does not establish verification or publication.
 
@@ -69,3 +69,6 @@ Snapshot of committed source through the printed revision. The index commit itse
 | `74825c6f3879e4cf529608bddb10383a292da71b` | Respect the travel pause and land on the dated council decision |
 | `ef784b337c39a73b915e2a3b6ae414d1dc2043b0` | Carry the ground plan and local route through booking and recovery |
 | `468734f893fc627d8f2e1b2ddbb00c1ac6718b58` | Verify relocated Mac builds through routed input and packed asset inventories |
+| `c2ecc2245e580d67c838d19319d49a6c3fa5cd83` | Record the exact Intel Mac archive and six relocated launches |
+| `2183ffd836c817013c15469ef7b34fcbc7bee624` | Preserve external manual edits and expose recoverable write failures |
+| `e5ec2f1234d39f5104722d3819220311732c3652` | Overlap independent file checks on large saves and test intact histories |

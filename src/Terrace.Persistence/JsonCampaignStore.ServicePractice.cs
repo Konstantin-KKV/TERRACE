@@ -26,6 +26,10 @@ public sealed partial class JsonCampaignStore
         foreach (var swap in world.Career?.CityExchanges ?? [])
             if (swap == null || !readers.Add(swap.Action))
                 throw new InvalidDataException("A city exchange cannot reuse a private appointment.");
+        // A signed copy is checked against its own editor, stock and day.
+        foreach (var visit in world.Career?.Commitments ?? [])
+            if (visit?.Copy != null && !readers.Add(visit.RecordId))
+                throw new InvalidDataException("A reader cannot reuse another private appointment.");
         var meetings = (world.Career?.Commitments ?? []).Where(c => c.Kind == CareerCommitmentKind.MeetSupporter
             && c.Subject == null && !readers.Contains(c.RecordId) && index.History[c.RecordId] is [{ RestrictedTo.Count: 0 }]).ToArray();
         if (meetings.Length != lessons.Length)

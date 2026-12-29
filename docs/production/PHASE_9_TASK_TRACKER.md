@@ -3,7 +3,7 @@
 Generated from [acceptance](PHASE_9_ACCEPTANCE.csv) with `python3 -B tools/qa/phase9_ledger.py --write`.
 See [plan](PHASE_9_MASTER_PLAN.md) for gates and [state](PHASE_9_STATE.md) for the next run.
 
-122 Planned · 87 Implemented-Unverified · 35 Verified-Scenario · 1 Visual-Review-Pending · 8 Human-Review-Pending · 1 Blocked · 0 Deferred-with-reason
+119 Planned · 90 Implemented-Unverified · 35 Verified-Scenario · 1 Visual-Review-Pending · 8 Human-Review-Pending · 1 Blocked · 0 Deferred-with-reason
 
 | ID | Deliverable | Needs | Status | Evidence or open scope |
 |---|---|---|---|---|
@@ -70,10 +70,10 @@ See [plan](PHASE_9_MASTER_PLAN.md) for gates and [state](PHASE_9_STATE.md) for t
 | P9-D01.05 | Life changes | C01 | Planned | evidence/P9-D01.05/ |
 | P9-D01.06 | Consequences | C01 | Implemented-Unverified | [Proof](../qa/PHASE_9_LEARNER_DATES.md) · The live week links a real lesson, pupil, decision window, hours and actual-work result. Audit remaining commitment types. |
 | P9-D02.01 | Contact memory | D01 | Implemented-Unverified | [Proof](../qa/PHASE_9_RETURN.md) · Recurring hosts can be chosen from real prior work. Availability, one-week expiry, normal introductions and private memory checked. Broader lifecycle and reconciliation remain. |
-| P9-D02.02 | Local stories | D01 | Planned | evidence/P9-D02.02/ |
+| P9-D02.02 | Local stories | D01 | Implemented-Unverified | [Proof](../qa/PHASE_9_READERS.md) · A real signed issue and reader support private handoff and a return after attending another match. Broader city, sport and archive stories remain open. |
 | P9-D02.03 | Promises and trust | D01 | Implemented-Unverified | [Proof](../qa/PHASE_9_MENTOR.md) · City follow-up and a broken private promise now exercise waiting, reply, call, shared match and subsequent practice. Other commitments remain. |
 | P9-D02.04 | Authority and consent | D01 | Implemented-Unverified | [Proof](../qa/PHASE_9_MENTOR.md) · A learner can withhold consent across activity entry points. Stale lesson denied without a charge. Broader role and autonomy coverage remains. |
-| P9-D02.05 | Variety and cooldown | D01 | Planned | evidence/P9-D02.05/ |
+| P9-D02.05 | Variety and cooldown | D01 | Implemented-Unverified | [Proof](../qa/PHASE_9_READERS.md) · One eligible run per appointment, 90-day reader pause, a fresh article, actual new stamp and origin links. More contexts and variety remain to test. |
 | P9-D02.06 | Safe resolution | D01 | Planned | evidence/P9-D02.06/ |
 | P9-D02.07 | Known evidence | D01 | Planned | evidence/P9-D02.07/ |
 | P9-D03.01 | Place model | D01 D02 | Planned | evidence/P9-D03.01/ |
@@ -86,7 +86,7 @@ See [plan](PHASE_9_MASTER_PLAN.md) for gates and [state](PHASE_9_STATE.md) for t
 | P9-D04.03 | Recovery | D01 | Implemented-Unverified | [Proof](../qa/PHASE_9_COURT_CLOCK.md) · Last-day health and fee warning, rest option, break and return date. Exercise rest control natively and simultaneous deadlines across longer careers. |
 | P9-D04.04 | Mediation | D01 | Planned | evidence/P9-D04.04/ |
 | P9-D04.05 | Late career | D01 | Implemented-Unverified | [Proof](../qa/PHASE_9_MENTOR.md) · A voluntary break can include teaching, repairing contact and a first joint shift on return. Late succession, optional next generation and closing records remain. |
-| P9-D05 | Career comparison | D02 D03 D04 | Planned | evidence/P9-D05/ |
+| P9-D05 | Career comparison | D02 D03 D04 | Implemented-Unverified | [Proof](../qa/PHASE_9_READERS.md) · Two seeds and three paired editor strategies through 1/5/10 seasons. Slots restored and private visits traced in native play. Compare travel and family, distinct social loops and human weekday and matchday review. |
 | P9-D10.01 | Mandate handover | D02 | Implemented-Unverified | [Proof](../qa/PHASE_9_CHAIR.md) · A chair can no longer double as their own travel delegate. Keep other duties and negotiated handovers open. |
 | P9-D10.02 | Agenda and ballot | D02 | Planned | evidence/P9-D10.02/ |
 | P9-D10.03 | Plural opinions | D02 | Planned | evidence/P9-D10.03/ |

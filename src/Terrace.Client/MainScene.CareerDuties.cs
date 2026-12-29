@@ -88,6 +88,67 @@ public partial class MainScene
         }
     }
 
+    private string CopyTopic(ReaderCopy copy)
+    {
+        if (copy.Visit is { } source && _world.PassportStamps.FirstOrDefault(s =>
+            s.CharacterId == _world.Career?.CharacterId && s.HistoryId == source) is { } stamp)
+            return BiographyText("Back from ", "После матча · ") + stamp.Ground + " · " + MatchDate(stamp.Date);
+        return copy.Interest == CareerAim.Press
+            ? BiographyText("Discuss the article", "Обсудить статью")
+            : BiographyText("For a private collection", "Для личной коллекции");
+    }
+
+    private string CopyReceipt(CareerCommitment visit)
+    {
+        var issue = _world.FanzineIssues.First(i => i.Id == visit.Copy.Issue);
+        return BiographyText("Personal copy", "Личный экземпляр") + " · " +
+            CharacterName(visit.Counterpart.Value) + " · «" + issue.Title + "» · " + MatchDate(visit.On) +
+            " · " + CareerUi("hours-short", visit.Hours);
+    }
+
+    private Button ReaderCopyDesk(VBoxContainer paper, PersonalCareer career, OrganizationId group)
+    {
+        var offers = _simulator.ReaderCopyOffers(group);
+        var previous = career.Commitments.LastOrDefault(v => v.OrganizationId == group && v.Copy != null);
+        if (previous == null && offers.Count == 0) return null;
+        Rule(paper, Burgundy, 1);
+        if (previous != null)
+            OverviewLabel(paper, CopyReceipt(previous), 17, Ink).Name = "career-copy-receipt";
+        if (offers.Count == 0)
+        {
+            var next = DateOnly.FromDayNumber(Math.Min(DateOnly.MaxValue.DayNumber, previous.On.DayNumber + ReaderCopy.Interval));
+            OverviewLabel(paper, BiographyText(
+                $"Another conversation with this reader from {MatchDate(next)}. Attend another game and publish new material within 28 days of it.",
+                $"Следующая встреча с этим читателем возможна с {MatchDate(next)}. Сходите ещё на матч и за 28 дней после него выпустите номер с новым текстом."), 17, MutedInk);
+            return null;
+        }
+        OptionButton who = null;
+        if (offers.Count > 1)
+        {
+            who = new OptionButton { Name = "career-copy-reader", FitToLongestItem = false };
+            foreach (var o in offers) who.AddItem(CharacterName(o.Reader));
+            paper.AddChild(who);
+        }
+        else BoldLabel(paper, CharacterName(offers[0].Reader), 19, Burgundy);
+        var preview = OverviewLabel(paper, "", 17, Ink);
+        preview.Name = "career-copy-preview";
+        var choice = offers[0];
+        var share = RoomLink(paper, BiographyText("Give one copy · 2 h", "Передать экземпляр · 2 ч"),
+            () => RunCareerAction(() => CopyReceipt(_simulator.DiscussReaderCopy(choice)), "career-duty-kind"));
+        share.Name = "career-copy-give";
+        void ShowOffer(long index)
+        {
+            choice = offers[(int)index];
+            var issue = _world.FanzineIssues.First(i => i.Id == choice.Copy.Issue);
+            preview.Text = CopyTopic(choice.Copy) + " · «" + issue.Title + "»\n" +
+                BiographyText($"Until {MatchDate(choice.Until)} · {choice.Remaining} left · no charge · {choice.HoursLeft} h free afterwards",
+                    $"До {MatchDate(choice.Until)} · в остатке {choice.Remaining} · без оплаты · останется {choice.HoursLeft} ч");
+        }
+        if (who != null) who.ItemSelected += ShowOffer;
+        ShowOffer(0);
+        return share;
+    }
+
     private void BuildPersonalDuties(VBoxContainer journal, PersonalCareer career)
     {
         _showStoryDuty = null;
@@ -145,6 +206,8 @@ public partial class MainScene
                 _world.FanzineIssues.Find(i => i.Id.Value == previous.Subject && i.OrganizationId == group.Id &&
                     i.EditorId == career.CharacterId) is { Handout: not null } signed)
                 OverviewLabel(stub, ReadershipText(signed), 17, Ink).Name = "career-duty-readership";
+            var share = kind == CareerDutyKind.EditIssue && previous != null
+                ? ReaderCopyDesk(stub, career, group.Id) : null;
             var header = Columns(details, 14);
             ClubPrint(header, _world.Clubs[group.ClubId], 49);
             var signer = ColumnBody(header);
@@ -218,6 +281,9 @@ public partial class MainScene
                 var balance = OverviewLabel(details, "", 18, MutedInk);
                 void Quote()
                 {
+                    if (share != null)
+                        SetAvailability(share, title.Text.Length + body.Text.Length == 0 ? null :
+                            BiographyText("Finish the draft before leaving.", "Сначала закончите рукопись."));
                     var quote = _simulator.PersonalPrintQuote(group.Id, title.Text, body.Text, run.GetSelectedId());
                     print.Text = BiographyText("Print from the group account", "Оплатить из кассы группы") + $" · {Money(quote.Cost)} · " + CareerUi("hours-short",dutyHours);
                     SetAvailability(print, FanzineReason(group, quote));

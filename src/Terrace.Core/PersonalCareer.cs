@@ -179,6 +179,8 @@ public sealed record CareerCommitment(CareerCommitmentKind Kind, DateOnly On, in
     public DepartureReason? Reason { get; init; }
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public OutingLead? Lead { get; init; }
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public ReaderCopy? Copy { get; init; }
 }
 
 public sealed record PersonalTrip(PersonalTripId Id, FixtureId FixtureId, PersonalTravel Travel, DateOnly BookedOn,

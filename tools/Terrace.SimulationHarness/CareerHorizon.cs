@@ -58,7 +58,7 @@ internal static class CareerHorizon
         else
             game.BeginPersonalCareer(Actor, route switch
             {
-                "press" => CareerOpening.Trainee,
+                "press" or "press-reader" or "press-notes" => CareerOpening.Trainee,
                 "recovery" => CareerOpening.Carer,
                 _ => CareerOpening.Regular
             });
@@ -66,7 +66,7 @@ internal static class CareerHorizon
         {
             "specialist" => CareerAim.Specialist,
             "historian" => CareerAim.Archive,
-            "press" => CareerAim.Press,
+            "press" or "press-reader" or "press-notes" => CareerAim.Press,
             "regular" => CareerAim.Grounds,
             "comeback" or "return-sponsor" => CareerAim.Return,
             "household" or "recovery" => CareerAim.Home,
@@ -238,6 +238,9 @@ internal static class CareerHorizon
         CadenceProbe? probe = null, bool execute = true)
     {
         var career = world.Career!;
+        var notes = path == "press-notes";
+        var readership = notes || path == "press-reader";
+        if (readership) path = "press";
         bool travel = path is "travel" or "crew";
         bool plansAway = path is "crew" or "household";
         bool passive = path == "passive";
@@ -296,7 +299,10 @@ internal static class CareerHorizon
                 break;
             }
         var title = $"Railway dispatch {world.CurrentDate:yyyy-MM-dd}";
-        const string body = "Members are collecting memories of the latest season. Bring your notes to the station cafe.";
+        var body = "Members are collecting memories of the latest season. Bring your notes to the station cafe.";
+        if (notes && world.PassportStamps.LastOrDefault(s => s.CharacterId == Actor &&
+            world.CurrentDate.DayNumber - s.Date.DayNumber is > 0 and <= FanzineCatalog.DistributionDays) is { } stamp)
+            body = $"I was at {stamp.Ground} in {stamp.City} on {stamp.Date:yyyy-MM-dd}. What do you remember from that day?";
         if (game.PersonalPrintQuote(Group, title, body, 20).UnavailableReason == null)
             options.Add("Issue", () => game.EditPersonalIssue(Group, title, body, 20));
         if (game.OpenDispute(Group) is { } dispute && game.PersonalBallotBlock(Group) == null)
@@ -363,6 +369,12 @@ internal static class CareerHorizon
             _ => priority
         };
         if (afterReturn) priority = ["VouchForTrainee", .. priority];
+        // Replace a primary visit. The reader path never gets an extra turn.
+        if (readership && game.ReaderCopyOffers(Group).FirstOrDefault() is { } copy)
+        {
+            options.Add("ReaderCopy", () => game.DiscussReaderCopy(copy));
+            priority = ["ReaderCopy", .. priority];
+        }
         // Hold employment, lease and family priorities fixed. In an accepting
         // fork just the primary activity competes with the optional lesson.
         if (trace is "observe" or "accept")

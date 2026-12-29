@@ -151,6 +151,7 @@ public partial class MainScene
             else if (commitments[id].FirstOrDefault() is { } role)
                 entries.Add(new(record, StoryKind.Groups, boundIssues.TryGetValue(id,out var issuePair)
                     ? FolioTitle(issuePair)
+                    : role.Copy != null ? BiographyText("Personal copy · ", "Личный экземпляр · ") + CharacterName(role.Counterpart.Value)
                     : career.InterestSessions?.Find(s=>s.Meeting==role.RecordId) is { } gathering
                     ? ConversationSubject(gathering.Field)+" · "+CharacterName(gathering.Contact)
                     : role.Partner is { } workshop ? BiographyText("Return shift","Смена после перерыва")+" · "+CharacterName(workshop.Pupil)
@@ -885,6 +886,20 @@ public partial class MainScene
                             var summary = _simulator.DoCareerChoice(CareerCommitmentKind.Mentor,shiftGroup,pupil);
                             return CareerRecordText(career.Commitments[^1],career.CharacterId,summary);
                         })).Name="shift-review";
+                }
+            }
+            if (role.Copy is { } copy)
+            {
+                RoomLink(note, BiographyText("Signed issue", "Подписанный номер"),
+                    () => OpenLifeSource(copy.Duty, StoryKind.Groups)).Name = "copy-source-issue";
+                if (copy.Visit is { } stampId && _world.PassportStamps.FirstOrDefault(s =>
+                    s.HistoryId == stampId && s.CharacterId == career.CharacterId) is { } sourceStamp)
+                {
+                    var game = sourceStamp.FixtureId;
+                    var matchRecord = career.Trips.Find(t => t.FixtureId == game && t.OutcomeId != null)?.OutcomeId
+                        ?? career.AwayDays?.Find(t => t.Fixture == game && t.Outcome != null)?.Outcome ?? stampId;
+                    RoomLink(note, BiographyText("My visit", "Моё посещение") + " · " + MatchDate(sourceStamp.Date),
+                        () => OpenLifeSource(matchRecord, StoryKind.Matches)).Name = "copy-source-stamp";
                 }
             }
             if (role.Lead is { } message)
