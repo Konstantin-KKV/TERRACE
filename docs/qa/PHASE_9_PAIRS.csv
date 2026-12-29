@@ -1,0 +1,9 @@
+left,right,route,cadence,years,days,changedDays,available,preferred,selection,balance,paired,unpaired,bothPlayed,changedScore,changedResolution
+99,2026,travel,fortnight,25,9131,0,0,0,0,0,312,0,300,283,0
+99,2026,travel,week,25,9131,0,0,0,0,0,312,0,300,283,0
+99,2026,travel,offset,25,9131,0,0,0,0,0,312,0,300,283,0
+99,2026,travel,fixture,25,9131,0,0,0,0,0,312,0,300,283,0
+99,2026,crew,fortnight,25,9131,0,0,0,0,0,312,0,300,283,0
+99,2026,crew,week,25,9131,0,0,0,0,0,312,0,300,283,0
+99,2026,crew,offset,25,9131,0,0,0,0,0,312,0,300,283,0
+99,2026,crew,fixture,25,9131,0,0,0,0,0,312,0,300,283,0

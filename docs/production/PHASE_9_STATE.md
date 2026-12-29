@@ -53,3 +53,7 @@ GitHub confirmed a900f77f. [Native rehearsal](../qa/PHASE_9_TYPE.md) and [produc
 ## C01 · Reversible group selection after 8a199478
 
 Added a transient suggestion history within the live directory. The two São Paulo starts produce distinct previews, cancel leaves the menu intact and both locales reproduced the same day-two slot. 25 tests passed and the Niš and Dresden regression routes still pass. See [shortlist](../qa/PHASE_9_SHORTLIST.md).
+
+## F11 · Daily observations and paired outcomes after 05ae2d5c
+
+Twenty runs through 10, 25 or 50 years. [Daily measurements and paired controls](../qa/PHASE_9_CADENCE.md) distinguish policy skips, fixed schedules and different scores. Retain the failed council control. No changes to the calendar or seeded match results.
