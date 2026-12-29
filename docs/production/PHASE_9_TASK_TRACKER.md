@@ -3,7 +3,7 @@
 Generated from [acceptance](PHASE_9_ACCEPTANCE.csv) with `python3 -B tools/qa/phase9_ledger.py --write`.
 See [plan](PHASE_9_MASTER_PLAN.md) for gates and [state](PHASE_9_STATE.md) for the next run.
 
-90 Planned · 113 Implemented-Unverified · 41 Verified-Scenario · 1 Visual-Review-Pending · 8 Human-Review-Pending · 1 Blocked · 0 Deferred-with-reason
+88 Planned · 115 Implemented-Unverified · 41 Verified-Scenario · 1 Visual-Review-Pending · 8 Human-Review-Pending · 1 Blocked · 0 Deferred-with-reason
 
 | ID | Deliverable | Needs | Status | Evidence or open scope |
 |---|---|---|---|---|
@@ -89,7 +89,7 @@ See [plan](PHASE_9_MASTER_PLAN.md) for gates and [state](PHASE_9_STATE.md) for t
 | P9-D05 | Career comparison | D02 D03 D04 | Implemented-Unverified | [Proof](../qa/PHASE_9_NEIGHBOURS.md) · Three playable paths, eight strategies, 48 restored snapshots. Actual duties, pupils and paid repeat hosts linked. More agency around recurring contacts and independent diary review open. |
 | P9-D10.01 | Mandate handover | D02 | Implemented-Unverified | [Proof](../qa/PHASE_9_SENIORS.md) · A sponsored mentor and pupil hand over once. Native journal shows service and officeholder. Earlier ballots retained. Remaining delegation and property continuity cases open. |
 | P9-D10.02 | Agenda and ballot | D02 | Implemented-Unverified | [Proof](../qa/PHASE_9_MATERIALS.md) · Real negotiated concession to conditional reimbursement, initial tie and settlement paths, prospective invoice and private minutes. Compare chapter powers and regional decisions next. |
-| P9-D10.03 | Plural opinions | D02 | Planned | evidence/P9-D10.03/ |
+| P9-D10.03 | Plural opinions | D02 | Implemented-Unverified | [Proof](../qa/PHASE_9_CARRIED_PRINT.md) · Individual materials reserve and football priorities turn a 1/2 disagreement into a signed 2/2 on the same display. Other political, tradition and travel disputes need broader coverage. |
 | P9-D10.04 | Recruitment and chapters | D02 | Implemented-Unverified | [Proof](../qa/PHASE_9_LATER_VOLUNTEER.md) · Later admission now has a separate, voluntary dated route into an unrestricted party. Both replies and monthly funds checked. Earlier recruitment evidence in SENIORS. Chapter and reunification cases remain. |
 | P9-D10.05 | Finite workload | D02 | Verified-Scenario | [Proof](../qa/PHASE_9_DELEGATION.md) · Scoped to paid trip coordination, prior calls and concurrent community work. Two seeds, 40 matched horizon states, 78 paired shift forks, reload and bilingual handover. |
 | P9-D10.06 | Commemoration | D02 | Implemented-Unverified | [Proof](../qa/PHASE_9_REUNION.md) · First stamped party match, last joint game, grounds, scores, contact and private chronology. Historical premises, custody and conflicting testimony still need separate coverage. |
@@ -101,7 +101,7 @@ See [plan](PHASE_9_MASTER_PLAN.md) for gates and [state](PHASE_9_STATE.md) for t
 | P9-E01.04 | Selection and inspector | B02 | Planned | evidence/P9-E01.04/ |
 | P9-E01.05 | Type and local art | B02 | Implemented-Unverified | [Proof](../qa/PHASE_9_IMPORT.md) · Identity, trace and storage of local PNG tested, including changing source. Typography and distance review remain. |
 | P9-E01.06 | Physical scale | B02 | Planned | evidence/P9-E01.06/ |
-| P9-E02.01 | Object lifecycle | E01 D10 | Planned | evidence/P9-E02.01/ |
+| P9-E02.01 | Object lifecycle | E01 D10 | Implemented-Unverified | [Proof](../qa/PHASE_9_CARRIED_PRINT.md) · Dated single-use custody of a shown set, one protected artwork, prior debit retained, no duplicate, separate return receipt, setup failure caught. Other object lifecycle states remain. |
 | P9-E02.02 | Quote and settlement | E01 D10 | Implemented-Unverified | [Proof](../qa/PHASE_9_ORDER.md) · Payable order forecast, no charge on defer, one debit, short crew and actual result verified. Cost breakdown, stock and refund cases open. |
 | P9-E02.03 | Sector binding | E01 D10 | Implemented-Unverified | [Proof](../qa/PHASE_9_SECTORS.md) · Pinned fixture and older-version defaults corrected. Single and paired outcomes verified. Broader seating strategies and fallback plans open. |
 | P9-E02.04 | Collaborators and credits | E01 D10 | Planned | evidence/P9-E02.04/ |

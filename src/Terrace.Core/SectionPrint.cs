@@ -15,7 +15,9 @@ public sealed record SectionPrint(OrganizationId Owner,Guid Match,SectionGame Ga
     public const string OrderedType="GroupSectionOrder", SettledType="GroupSectionResult", DebitType="Section display";
     public const int Gap=7;
     // The pilot reproduces a single copy in paper, one unit per visible card.
-    [JsonIgnore] public decimal Cost => Cells + Ticket;
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)]
+    public CarriedPrint? Carry { get; init; }
+    [JsonIgnore] public decimal Cost => (Carry == null ? Cells : 0) + Ticket;
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)]
     public SectionDisplay? Result { get; init; }
 
@@ -42,6 +44,7 @@ public sealed record SectionPrint(OrganizationId Owner,Guid Match,SectionGame Ga
             ? FormattableString.Invariant($"{fixture.Section.Code} · {fixture.Section.Hall} · {fixture.Home}–{fixture.Away} · {Result}")
             : FormattableString.Invariant($"{fixture.Section.Code} · {Day:yyyy-MM-dd} · r{Revision} · {Support}/{Seats} · {Cost:G29}");
         Guid[] links = [Owner.Value,Match,Design.Value,Artwork.Value,Volunteer.Value,Signer.Value,Payment().Id];
+        if (Carry is { } saved) links = [..links,saved.Original.Value];
         if (settled) links = [..links,Key(OrderedType)];
         return new(new EventId(Key(settled ? type+"/"+Result : type)),settled ? Day : Ordered,type,description,links)
             { RestrictedTo = [Owner], Provenance = DataProvenance.Simulated };

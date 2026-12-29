@@ -391,3 +391,7 @@ A named coordinator's volunteer hours now affect the live list. [Work, paired at
 ## After 291ae954 · Workshop programme
 
 Restored 283f6c4a from the private bundle and ran 453 + 2,979 tests without skips or failures. Indexed changes through 291ae954. See [events and objects](../qa/PHASE_9_PROGRAMME.md) for active shift focus, 276 → 89 logical units on one booking, the 40-event End and Home path, tournament placings and bilingual exhibition replay. No campaign model change. Continue the split section budget decision.
+
+## After 98697b4c · One set at two halls
+
+The private restoration of 291ae954 passed 453 + 2,983 tests. [Section sheets](../qa/PHASE_9_CARRIED_PRINT.md) connect custody, vote, archive, scheduled display and actual payment. Four new bilingual native branches and two legacy paths. The optional schema 315 links the sheets back to the original purchase while preserving historical order identities. Next, return to practice and the workshop controls.

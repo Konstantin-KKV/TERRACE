@@ -7,6 +7,11 @@ public sealed partial class JsonCampaignStore
     private static void RestoreSectionPrints(WorldState world,CampaignSnapshot snapshot)
     {
         var orders=snapshot.SectionPrints;
+        bool carried=orders?.Any(o=>o?.Carry!=null)==true;
+        if (snapshot.FormatVersion<CarriedPrintVersion && carried || snapshot.FormatVersion==CarriedPrintVersion && !carried)
+            throw new InvalidDataException("Section copies need a matching carry register.");
+        var used=new HashSet<EventId>();
+        var originals=new Dictionary<EventId,SectionPrint>();
         var debits=world.Transactions.Where(t=>t.Category==SectionPrint.DebitType ||
             t.Destination?.StartsWith("Section/",StringComparison.Ordinal)==true).ToArray();
         var receipts=world.History.Where(h=>h.Type is SectionPrint.OrderedType or SectionPrint.SettledType).ToArray();
@@ -55,7 +60,19 @@ public sealed partial class JsonCampaignStore
                 fixture.Id!=p.Match || fixture.Gate>=fixture.Section.Capacity ||
                 (p.Result!=null)!=(p.Day<=world.CurrentDate) || p.Result is { } result && !Enum.IsDefined(result))
                 throw new InvalidDataException("Invalid section print, date or charge.");
+            if (p.Carry is { } copy)
+            {
+                if (!originals.TryGetValue(copy.Original,out var first) || !used.Add(copy.Original) ||
+                    !CarriedPrint.Available(first,p) || copy.Ballot==null || copy.Ballot.Count!=p.Seats ||
+                    copy.Ballot.Any(b=>b==null || !world.Characters.ContainsKey(b.Voter) || b.Remake<0) ||
+                    copy.Ballot.Select(b=>b.Voter).Distinct().Count()!=p.Seats ||
+                    copy.Ballot.Count(b=>b.Supports(p,p.Cost))!=p.Support ||
+                    p.Rule==GovernanceKind.SingleLeader && copy.Ballot[0].Voter!=p.Signer)
+                    throw new InvalidDataException("Invalid section copy, custody or vote.");
+            }
             var proof=p.Evidence(fixture,false);
+            if (p.Carry==null && carried && !originals.TryAdd(proof.Id,p))
+                throw new InvalidDataException("Duplicate section copy.");
             if (p.Payment()!=debits[i] || index.Transactions[debits[i].Id].Count!=1 || booked[i].Id!=proof.Id ||
                 !Signed(proof,p.Owner) || p.Result!=null && !Signed(p.Evidence(fixture,true),p.Owner))
                 throw new InvalidDataException("Missing, altered or duplicated section receipt.");

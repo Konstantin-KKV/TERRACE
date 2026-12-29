@@ -62,7 +62,16 @@ public sealed partial class CampaignSimulator
         return reserve;
     }
 
-    public SectionAllocation ReviewSectionPrint(OrganizationId owner,Guid match,StandDesignId design,int revision,CharacterId member)
+    public SectionPrint? SectionCopy(SectionPrint request)
+    {
+        if (!IsPlayerControlled(request.Owner)) return null;
+        var used = _world.SectionPrints.Where(p => p.Carry != null).Select(p => p.Carry!.Original).ToHashSet();
+        return _world.SectionPrints.Where(p => CarriedPrint.Available(p,request) && !used.Contains(p.OrderId()))
+            .OrderBy(p => p.Day).FirstOrDefault();
+    }
+
+    public SectionAllocation ReviewSectionPrint(OrganizationId owner,Guid match,StandDesignId design,int revision,
+        CharacterId member, EventId? bring = null)
     {
         var group=GetOrganization(owner);
         var fixture=GroupSectionCalendar(owner).FirstOrDefault(f=>f.Id==match) ??
@@ -72,7 +81,8 @@ public sealed partial class CampaignSimulator
         var art=GetRevision(drawing,revision);
         var day=fixture.Day;
         var paper=SectionPrint.Paper(art);
-        var left=group.Cash-paper-fixture.Section.Price;
+        var left=group.Cash-(bring==null ? paper : 0)-fixture.Section.Price;
+        var voices=new List<HallVoice>();
         var leader=group.LeaderId.GetValueOrDefault();
         var reserve=SectionFootballReserve(group);
         var returning=SectionCircuit.ReturnVisit(_world,owner,art.HistoryId,member,fixture.Section.Game,day);
@@ -83,7 +93,10 @@ public sealed partial class CampaignSimulator
             bool cautious=person.Skills.Any(s=>s is CharacterSkill.Finance or CharacterSkill.Strategy);
             // For a proven repeat, the extra provision for a remake is unnecessary.
             // Neither the football reserve nor the ticket and paper charge is discounted.
-            return left>=reserve+(cautious && returning==null ? QuoteMatchdayOption(group,GetOption(MatchdayPlanCatalog.HomeBanner)).Cost : 0m);
+            var remake = cautious && returning == null
+                ? QuoteMatchdayOption(group,GetOption(MatchdayPlanCatalog.HomeBanner)).Cost : 0m;
+            if (bring != null) voices.Add(new(voter,remake));
+            return left - reserve >= remake;
         }
         var seats=0;
         var required=1;
@@ -107,6 +120,12 @@ public sealed partial class CampaignSimulator
         }
         var terms=new SectionPrint(owner,match,fixture.Section.Game,day,_world.CurrentDate,design,revision,art.HistoryId,
             member,leader,group.Governance,seats,required,support,group.Cash,reserve,paper,fixture.Section.Price);
+        if (bring is { } source)
+        {
+            if (SectionCopy(terms)?.OrderId() != source)
+                throw new InvalidOperationException("Review the original sheets and delegate.");
+            terms=terms with { Carry=new(source,voices.OrderBy(v=>v.Voter.Value).ToArray()) };
+        }
         SectionLimit? limit=!authorized ? SectionLimit.Authority
             : _world.FiledProject(design.Value) || !SectionPrint.Original(art) || paper==0 ? SectionLimit.Edition
             : day.DayNumber-_world.CurrentDate.DayNumber<fixture.Section.PreparationDays ? SectionLimit.Preparation
@@ -123,7 +142,7 @@ public sealed partial class CampaignSimulator
     public SectionPrint CommissionSectionPrint(SectionAllocation reviewed)
     {
         var order=reviewed.Terms;
-        if (reviewed.Limit!=null || reviewed!=ReviewSectionPrint(order.Owner,order.Match,order.Design,order.Revision,order.Volunteer))
+        if (reviewed.Limit!=null || reviewed!=ReviewSectionPrint(order.Owner,order.Match,order.Design,order.Revision,order.Volunteer,order.Carry?.Original))
             throw new InvalidOperationException("Review the current section budget and decision.");
         var group=GetOrganization(order.Owner);
         var game=SportingSociety.For(_world,group.ClubId)!.Fixture(_world.RandomSeed,order.Game,order.Day);
