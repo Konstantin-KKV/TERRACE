@@ -273,3 +273,7 @@ The [private Mac gate](../qa/PHASE_9_MAC.md) exercised the current changes in tw
 ## City introductions after ba3710c1
 
 The restored source passed 3,346 tests in 764.80 seconds without skips. The [city consent](../qa/PHASE_9_CONSENT.md) change then closed a visible quote and permission mismatch. Ten native routes passed, including leaving the request alone and returning after a shared match. Continue with the paired household and teaching comparison. No change to the save schema.
+
+## Three careers after 6d34a6a9
+
+[NEIGHBOURS](../qa/PHASE_9_NEIGHBOURS.md) adds eight ten-year comparisons on each of two seeds. The 48 interval saves restore identically. All 51 Phase 9 Python checks passed. The two seeds yield identical headline counts. Investigate actual agency around meeting a former pupil and preserve the original source through diary and reload. D05 and S16 remain open.

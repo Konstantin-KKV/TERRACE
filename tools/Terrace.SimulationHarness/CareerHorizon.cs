@@ -11,7 +11,7 @@ namespace Terrace.SimulationHarness;
 /// A playable longitudinal sample. Only the player uses the personal action API.
 /// Never resolves events as a committee, injects cash, or creates fictional participants.
 /// </summary>
-internal static class CareerHorizon
+internal static partial class CareerHorizon
 {
     private static readonly CharacterId Actor = new(Guid.Parse("30000000-0000-0000-0000-000000000004"));
     private static readonly OrganizationId Group = new(Guid.Parse("20000000-0000-0000-0000-000000000002"));
@@ -47,7 +47,9 @@ internal static class CareerHorizon
         world.SelectOrganization(Group);
         var game = CampaignSimulator.ForLivePilot(world);
         bool identity = route == "identity";
-        bool crewDeadline = route is "crew-watch" or "crew-cover";
+        bool city = IsCityPath(route);
+        bool crewDeadline = route is "crew-watch" or "crew-cover" or "crew-city";
+        bool payFare = route is "crew-cover" or "crew-city";
         var holder = world.Characters[Actor];
         if (identity)
         {
@@ -57,13 +59,13 @@ internal static class CareerHorizon
             game.SetProfileSharing(new(["French"], []));
         }
         else
-            game.BeginPersonalCareer(Actor, route switch
+            game.BeginPersonalCareer(Actor, BasePath(route) switch
             {
                 "press" or "press-reader" or "press-notes" => CareerOpening.Trainee,
                 "recovery" => CareerOpening.Carer,
                 _ => CareerOpening.Regular
             });
-        var aim = route switch
+        var aim = BasePath(route) switch
         {
             "specialist" => CareerAim.Specialist,
             "historian" => CareerAim.Archive,
@@ -96,8 +98,9 @@ internal static class CareerHorizon
             {
                 if (probe != null)
                     Act(world, game, route, probe.Visits, samples, null, firstSeen, null, probe, probe.Due(day, world, game));
-                else if (day % 14 == 0) Act(world, game, identity ? "handover" : crewDeadline ? "crew" : route, day / 14, samples,
+                else if (day % 14 == 0) Act(world, game, identity ? "handover" : route, day / 14, samples,
                     world.CurrentDate >= recent ? trace : null,firstSeen,teaching);
+                if (city && day % 14 == 7) ReturnToHost(world, game, samples);
                 // The original fortnightly route is identical in both arms. Record
                 // extra decisions and the actual time charged separately.
                 if (crewDeadline && world.Career!.AwayDays?.Any(d => d.Group == Group && d.Result == null &&
@@ -108,8 +111,8 @@ internal static class CareerHorizon
                     if (stop?.Crew is { } fare)
                     {
                         Console.WriteLine($"CREW DESK {world.CurrentDate:yyyy-MM-dd} {fare.Fixture.Value} " +
-                            $"fare={fare.Fare} remaining={fare.Remaining} hours={fare.Hours} paid={route == "crew-cover"}");
-                        if (route == "crew-cover")
+                            $"fare={fare.Fare} remaining={fare.Remaining} hours={fare.Hours} paid={payFare}");
+                        if (payFare)
                         {
                             var quote = game.PersonalGroupTravelOffers(Group, fare.Fixture).Single(o => o.Option.Id == fare.Option);
                             game.ArrangeFromQuote(new(Group, fare.Fixture, world.CurrentDate, fare.Hours, quote));
@@ -117,7 +120,8 @@ internal static class CareerHorizon
                         }
                     }
                 }
-                int span = probe != null || crewDeadline ? 1 : Math.Min(14 - day % 14, end.DayNumber - world.CurrentDate.DayNumber);
+                int step = city ? 7 : 14;
+                int span = probe != null || crewDeadline ? 1 : Math.Min(step - day % step, end.DayNumber - world.CurrentDate.DayNumber);
                 game.AdvanceTo(world.CurrentDate.AddDays(span));
                 day += span;
                 samples.Low = Math.Min(samples.Low, world.PersonalBalance(Actor));
@@ -258,6 +262,9 @@ internal static class CareerHorizon
         CadenceProbe? probe = null, bool execute = true)
     {
         var career = world.Career!;
+        var city = IsCityPath(path);
+        var calendar = path is "family-calendar" or "family-city";
+        path = BasePath(path);
         var notes = path == "press-notes";
         var readership = notes || path == "press-reader";
         if (readership) path = "press";
@@ -412,6 +419,8 @@ internal static class CareerHorizon
             }
             if (options.ContainsKey("Contribute")) priority = ["Contribute", ..priority];
         }
+        if (city || calendar)
+            priority = NeighbourChoices(world, game, s, calendar, city, priority, options);
         // Preserve the choice for a native user at year 50. It still counts as offered.
         var selected = priority.FirstOrDefault(kind => options.ContainsKey(kind)
             && (kind != "ShareHistory" || path != "defer") && (kind != "Issue" || tick % 3 == 0));
