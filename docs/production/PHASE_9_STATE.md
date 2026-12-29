@@ -479,3 +479,7 @@ The old free-running loop could land over five seconds away from the resumed rec
 ## Listening packet after 82bd23c5
 
 Verified the two 11-track packages in mix361, including six fresh room and travel recordings plus four loop sources across the two languages and the actual stand reviews from studio359. No external delivery. A clean recovery at d6c17357 passed 494 + 3028 with no skips. Next, isolate the independent playtest starts and verify a fresh Intel build.
+
+## Synthetic review starts after 8257fb2b
+
+Three independent 22-case runs (start362–364) agreed on all twelve templates. Internal build passed, 100 Phase 9 utility checks. Verify the app, both languages, actual routed save and reload and the private observation kit before crediting setup. P8-420 remains blocked.

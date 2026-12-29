@@ -3,7 +3,7 @@
 Generated from [acceptance](PHASE_9_ACCEPTANCE.csv) with `python3 -B tools/qa/phase9_ledger.py --write`.
 See [plan](PHASE_9_MASTER_PLAN.md) for gates and [state](PHASE_9_STATE.md) for the next run.
 
-59 Planned · 131 Implemented-Unverified · 54 Verified-Scenario · 1 Visual-Review-Pending · 8 Human-Review-Pending · 1 Blocked · 0 Deferred-with-reason
+58 Planned · 132 Implemented-Unverified · 54 Verified-Scenario · 1 Visual-Review-Pending · 8 Human-Review-Pending · 1 Blocked · 0 Deferred-with-reason
 
 | ID | Deliverable | Needs | Status | Evidence or open scope |
 |---|---|---|---|---|
@@ -196,7 +196,7 @@ See [plan](PHASE_9_MASTER_PLAN.md) for gates and [state](PHASE_9_STATE.md) for t
 | P9-H02.01 | Rights register | A01 | Planned | evidence/P9-H02.01/ |
 | P9-H02.02 | Package hashes | A01 | Implemented-Unverified | [Proof](../qa/PHASE_9_MAC.md) · 867c9a6c checks 387 restored app files, 269 pack entries, 14 source mappings plus internal library. External platforms and rights remain. |
 | P9-H02.03 | Local creations | A01 | Implemented-Unverified | [Proof](../qa/PHASE_9_IMPORT.md) · No player PNG in game catalog. Explicit private project path checks cover staging and world packages. Other export types and final payload audit remain. |
-| P9-H03.01 | Test protocol | C02 | Planned | evidence/P9-H03.01/ |
+| P9-H03.01 | Test protocol | C02 | Implemented-Unverified | [Proof](../qa/PHASE_9_PRIVATE_START.md) · Fresh profile and twelve synthetic save templates pinned. Pending real export, spoiler-free guide, observation sheets and independent sessions. |
 | P9-H03.02 | New supporter | C02 | Human-Review-Pending | Independent observation required |
 | P9-H03.03 | Management newcomer | C02 | Human-Review-Pending | Independent observation required |
 | P9-H03.04 | Regional reviewer | C02 | Human-Review-Pending | Independent observation required |
