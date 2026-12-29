@@ -241,3 +241,7 @@ Verified the full restore of 48f3d51d with 3,305 passing tests. [Trip on hold](.
 ## Following 74825c6f · Ground studies with real trip terms
 
 [Native study matrix](../qa/PHASE_9_STADIUM_STUDIES.md) includes the missing-kit control and both halves of paid journeys. The register identifies repeated plates explicitly. Keep the existing fictional layouts. Next verify the standalone Intel Mac export on the current tree with a clean asset path and actual routed window input.
+
+## Following ef784b33 · Standalone verification
+
+The [private Mac gate](../qa/PHASE_9_MAC.md) exercised the current changes in two complete instrumented trials. Keep the clean-revision package separate from the instrumented trials. Record the clean artifact hash and recheck all paths before accepting S21. Investigate same-length manual save conflicts and I/O error privacy next.

@@ -3,7 +3,7 @@
 Generated from [acceptance](PHASE_9_ACCEPTANCE.csv) with `python3 -B tools/qa/phase9_ledger.py --write`.
 See [plan](PHASE_9_MASTER_PLAN.md) for gates and [state](PHASE_9_STATE.md) for the next run.
 
-127 Planned · 85 Implemented-Unverified · 32 Verified-Scenario · 1 Visual-Review-Pending · 8 Human-Review-Pending · 1 Blocked · 0 Deferred-with-reason
+124 Planned · 88 Implemented-Unverified · 32 Verified-Scenario · 1 Visual-Review-Pending · 8 Human-Review-Pending · 1 Blocked · 0 Deferred-with-reason
 
 | ID | Deliverable | Needs | Status | Evidence or open scope |
 |---|---|---|---|---|
@@ -191,10 +191,10 @@ See [plan](PHASE_9_MASTER_PLAN.md) for gates and [state](PHASE_9_STATE.md) for t
 | P9-H01.02 | Native campaigns | AG | Planned | evidence/P9-H01.02/ |
 | P9-H01.03 | Reproducibility | AG | Planned | evidence/P9-H01.03/ |
 | P9-H01.04 | Accessibility | AG | Planned | evidence/P9-H01.04/ |
-| P9-H01.05 | Platform builds | AG | Planned | evidence/P9-H01.05/ |
+| P9-H01.05 | Platform builds | AG | Implemented-Unverified | [Proof](../qa/PHASE_9_MAC.md) · Local ad-hoc, two runtime folders, native routed input, save and reload. Exact revision package forthcoming. Windows and Apple Silicon runtime pending. |
 | P9-H01.06 | Failure handling | AG | Implemented-Unverified | [Proof](../qa/PHASE_9_BALLOT.md) · Real earlier file recovered unchanged, seven bad provenance cases rejected, plus backup tests. Additional fault and recovery scenarios remain. |
 | P9-H02.01 | Rights register | A01 | Planned | evidence/P9-H02.01/ |
-| P9-H02.02 | Package hashes | A01 | Planned | evidence/P9-H02.02/ |
+| P9-H02.02 | Package hashes | A01 | Implemented-Unverified | [Proof](../qa/PHASE_9_MAC.md) · Source and transformed asset digests in private Mac trial. Ordinary controls, metadata and C# stubs enumerated. Platform breadth and independent clearance remain. |
 | P9-H02.03 | Local creations | A01 | Implemented-Unverified | [Proof](../qa/PHASE_9_IMPORT.md) · No player PNG in game catalog. Explicit private project path checks cover staging and world packages. Other export types and final payload audit remain. |
 | P9-H03.01 | Test protocol | C02 | Planned | evidence/P9-H03.01/ |
 | P9-H03.02 | New supporter | C02 | Human-Review-Pending | Independent observation required |
@@ -230,7 +230,7 @@ See [plan](PHASE_9_MASTER_PLAN.md) for gates and [state](PHASE_9_STATE.md) for t
 | P9-S18 | Accessibility | B05 | Implemented-Unverified | [Proof](../qa/PHASE_9_BETWEEN.md) · Between fixtures and active clock tested in both languages and both scales through live window changes. Full route and focus matrix open. |
 | P9-S19 | Performance | E13 | Verified-Scenario | [Proof](../qa/PHASE_9_PAIR_NATIVE.md) · Crowded and sparse sectors, presets, two-sector archive, 40 resize checks and 96 warm opens on one Intel Mac. p95 passed the reference criterion. p99 reached 31.436 ms in fallback. |
 | P9-S20 | Recovery | A07 | Verified-Scenario | [Proof](../qa/PHASE_9_RECOVERY.md) · Historical charter, cash, exact files, cancel, current record and two weekly banks on Intel Mac |
-| P9-S21 | Export | H01 | Planned | evidence/P9-S21/ |
+| P9-S21 | Export | H01 | Implemented-Unverified | [Proof](../qa/PHASE_9_MAC.md) · Relocated instrumented build exercised in six Intel Mac launches. Clean revision run and external systems pending. |
 | P9-S22 | Rights & human QA | H02 | Planned | evidence/P9-S22/ |
 | P9-R002 | P8-002 Use stable immutable entity IDs. display names, localization and affiliation can change without altering references. | F01 | Planned | Regression required · V001 · f2bef78, 419a9d6 |
 | P9-R004 | P8-004 Initialize the 2026–27 era with date-aware data, including calendar-year competitions and appropriate season boundaries. | F01 | Planned | Regression required · V001 · f2bef78, 3ab41f8, 0c03afb |

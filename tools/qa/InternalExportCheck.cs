@@ -85,13 +85,79 @@ public partial class StartScene
         return false;
     }
 
+    // Only the exported QA app can reach this path. Exercise routed Godot input
+    // inside its window without operating the desktop or changing user settings.
+    internal static void ActivateExportButton(SceneTree tree, Button button, bool pointer)
+    {
+        if (button == null || !button.IsVisibleInTree() || button.Disabled ||
+            !tree.Root.GetVisibleRect().Encloses(button.GetGlobalRect()))
+            throw new InvalidOperationException("Export control unavailable: " + button?.Name);
+        var fired = false;
+        void Observe() => fired = true;
+        var name = button.Name;
+        button.Pressed += Observe;
+        try
+        {
+            if (pointer)
+            {
+                var point = button.GetGlobalRect().GetCenter();
+                using var motion = new InputEventMouseMotion { Position = point, GlobalPosition = point };
+                tree.Root.PushInput(motion, true);
+                foreach (var down in new[] { true, false })
+                {
+                    using var click = new InputEventMouseButton { Position = point, GlobalPosition = point,
+                        ButtonIndex = MouseButton.Left, Pressed = down, ButtonMask = down ? MouseButtonMask.Left : 0 };
+                    tree.Root.PushInput(click, true);
+                }
+            }
+            else
+            {
+                if (!button.HasFocus()) throw new InvalidOperationException("Unexpected launch focus.");
+                foreach (var down in new[] { true, false })
+                {
+                    using var key = new InputEventKey { Keycode = Key.Enter, PhysicalKeycode = Key.Enter, Pressed = down };
+                    tree.Root.PushInput(key, true);
+                }
+            }
+        }
+        finally
+        {
+            if (GodotObject.IsInstanceValid(button)) button.Pressed -= Observe;
+        }
+        if (!fired) throw new InvalidOperationException("No routed press for " + name);
+        GD.Print($"EXPORTED INPUT {(pointer ? "pointer" : "enter")} {name}");
+    }
+
+    private static void InventoryExport(string folder)
+    {
+        using var root = DirAccess.Open(folder) ?? throw new InvalidOperationException("Missing pack directory");
+        root.IncludeHidden = true;
+        foreach (var file in root.GetFiles())
+        {
+            var path = folder + file;
+            var digest = FileAccess.GetSha256(path);
+            if (digest.Length != 64) throw new InvalidOperationException("Cannot verify " + path);
+            GD.Print($"EXPORTED PACK {digest} {path}");
+        }
+        foreach (var child in root.GetDirectories())
+            if (child != "." && child != "..") InventoryExport(folder + child + "/");
+    }
+
     private static async void CheckExport(SceneTree tree, Button command, bool resume)
     {
         try
         {
             await tree.ToSignal(tree, SceneTree.SignalName.ProcessFrame);
             if (!command.IsVisibleInTree() || command.Disabled) throw new InvalidOperationException("Startup action unavailable.");
-            command.EmitSignal(BaseButton.SignalName.Pressed);
+            var routed = _playtestCase == null && OS.GetEnvironment("TERRACE_QA_WINDOW") == "1";
+            if (routed)
+            {
+                InventoryExport("res://");
+                for (int frames = 0; frames < 3; frames++)
+                    await tree.ToSignal(tree, SceneTree.SignalName.ProcessFrame);
+                ActivateExportButton(tree, command, false);
+            }
+            else command.EmitSignal(BaseButton.SignalName.Pressed);
             await tree.ToSignal(tree, SceneTree.SignalName.SceneChanged);
             var scene = (MainScene)tree.CurrentScene;
             await tree.ToSignal(tree, SceneTree.SignalName.ProcessFrame);
@@ -102,7 +168,13 @@ public partial class StartScene
                 if (!scene.PlaytestLoaded) throw new InvalidOperationException("Scenario did not finish loading.");
                 GD.Print($"INTERNAL PLAYTEST PASS {_playtestCase} {scene.PlaytestDate}");
             }
-            else scene.CheckExportCampaign(resume);
+            else
+            {
+                for (int frames = 0; frames < 600 && !scene.PlaytestLoaded; frames++)
+                    await tree.ToSignal(tree, SceneTree.SignalName.ProcessFrame);
+                if (!scene.PlaytestLoaded) throw new InvalidOperationException("The private profile did not load.");
+                await scene.CheckExportCampaign(resume, routed);
+            }
             await tree.ToSignal(tree, SceneTree.SignalName.ProcessFrame);
             await tree.ToSignal(RenderingServer.Singleton, RenderingServer.SignalName.FramePostDraw);
             using var frame = tree.Root.GetTexture().GetImage();
@@ -125,7 +197,7 @@ public partial class MainScene
 {
     internal bool PlaytestLoaded => _saveSlot == 1 && _pendingCampaign == null && _world != null;
     internal string PlaytestDate => _world.CurrentDate.ToString("yyyy-MM-dd");
-    internal void CheckExportCampaign(bool resume)
+    internal async System.Threading.Tasks.Task CheckExportCampaign(bool resume, bool routed)
     {
         var opening = new DateOnly(2026, 7, 1);
         if (_saveSlot != 1 || _pendingCampaign != null || _world.CurrentDate != opening.AddDays(resume ? 1 : 0))
@@ -133,9 +205,23 @@ public partial class MainScene
         if (!resume)
         {
             if (Godot.FileAccess.FileExists(SavePath)) throw new InvalidOperationException("Slot already occupied.");
-            AdvanceTime(1);
-            SaveCampaign();
+            if (routed)
+            {
+                var tree = GetTree();
+                foreach (var name in new[] { "campaign-advance-day", "campaign-save-command" })
+                {
+                    for (int frames = 0; frames < 4; frames++)
+                        await ToSignal(tree, SceneTree.SignalName.ProcessFrame);
+                    StartScene.ActivateExportButton(tree, FindChild(name, true, false) as Button, true);
+                }
+            }
+            else
+            {
+                AdvanceTime(1);
+                SaveCampaign();
+            }
         }
+        if (routed) GD.Print($"EXPORTED LOCALE {(_russian ? "ru" : "en")} kit={TerraceKitArt.Active}");
         var digest = Godot.FileAccess.GetSha256(SavePath);
         if (_world.CurrentDate != opening.AddDays(1) || digest.Length != 64 ||
             resume && digest != OS.GetEnvironment("TERRACE_CHECK_DIGEST"))
