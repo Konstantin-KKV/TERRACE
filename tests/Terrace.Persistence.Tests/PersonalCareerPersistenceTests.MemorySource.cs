@@ -31,6 +31,15 @@ public sealed partial class PersonalCareerPersistenceTests
             Assert.Contains(choices,c=>c.Kind==MatchMemoryKind.Interval);
         }
         var source=Assert.Single(choices,c=>c.Kind==kind);
+        var beat = kind switch
+        {
+            MatchMemoryKind.Welcome => StandMoment.Arrival,
+            MatchMemoryKind.Interval => StandMoment.Interval,
+            MatchMemoryKind.Display => StandMoment.Display,
+            _ => StandMoment.Play
+        };
+        Assert.Equal(source,play.RememberedBeat(Mikhail,peer.Ticket,beat));
+        Assert.Null(play.RememberedBeat(peer.Peer,peer.Ticket,beat));
         var record=kind switch
         {
             MatchMemoryKind.Welcome=>world.History.Single(e=>e.Type==WelcomeShift.Settlement).Id,

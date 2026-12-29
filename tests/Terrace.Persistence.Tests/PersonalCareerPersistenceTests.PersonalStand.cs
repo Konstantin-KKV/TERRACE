@@ -16,6 +16,7 @@ public sealed partial class PersonalCareerPersistenceTests
         sim.ArrangeInterval(terms);
         var id=terms.Ticket;
         Assert.Null(sim.ReadPersonalStand(Mikhail,id));
+        Assert.Null(sim.RememberedBeat(Mikhail,id,StandMoment.Arrival));
         sim.AdvanceTo(f.Date.AddDays(28));
         var state=CoastsLoad(w);
         var play=CampaignSimulator.ForLivePilot(state);
@@ -30,7 +31,15 @@ public sealed partial class PersonalCareerPersistenceTests
         Assert.Null(play.ReadPersonalStand(Mikhail,default));
         play.SetPersonalMode(false);
         Assert.Null(play.ReadPersonalStand(Mikhail,id));
+        Assert.Null(play.RememberedBeat(Mikhail,id,StandMoment.Interval));
         play.SetPersonalMode(true);
+        Assert.Null(play.RememberedBeat(terms.Peer,id,StandMoment.Interval));
+        Assert.Null(play.RememberedBeat(Mikhail,id,StandMoment.OurGoals));
+        var encounter = Assert.IsType<MatchMemorySource>(play.RememberedBeat(Mikhail,id,StandMoment.Interval));
+        Assert.Equal(MatchMemoryKind.Interval,encounter.Kind);
+        Assert.Equal(f.Id,encounter.Fixture);
+        Assert.Equal(volunteer ? MatchMemoryKind.Welcome : (MatchMemoryKind?)null,
+            play.RememberedBeat(Mikhail,id,StandMoment.Arrival)?.Kind);
         for (int i=0;i<3;i++)
         {
             var review=Assert.IsType<PersonalStand>(play.ReadPersonalStand(Mikhail,id));

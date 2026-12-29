@@ -309,9 +309,10 @@ public partial class MainScene
         CareerKicker(paper,BiographyText("My private note","Моя личная заметка"),MutedInk);
     }
 
-    private async void OpenTicketNotebook(FixtureId match)
+    private async void OpenTicketNotebook(FixtureId match,
+        PassportKeepsakeKind target = PassportKeepsakeKind.TicketCollection, EventId? source = null)
     {
-        ReadPaper(_journalDesk,"travel-book");
+        if (_reading != _journalDesk || _readingKey != "travel-book") ReadPaper(_journalDesk,"travel-book");
         if (_careerMode.FindChild("passport-keepsakes",true,false) is not FoldableContainer fold) return;
         fold.Folded = false;
         // The album populates lazily when the container reveals its body.
@@ -338,9 +339,20 @@ public partial class MainScene
             if (fixture.GetItemMetadata(i).AsString()!=match.Value.ToString()) continue;
             fixture.Select(i);
             fixture.EmitSignal(OptionButton.SignalName.ItemSelected,i);
-            var position=Array.IndexOf(Enum.GetValues<PassportKeepsakeKind>(),PassportKeepsakeKind.TicketCollection);
+            var position=Array.IndexOf(Enum.GetValues<PassportKeepsakeKind>(),target);
             kind.Select(position);
             kind.EmitSignal(OptionButton.SignalName.ItemSelected,position);
+            if (target == PassportKeepsakeKind.MatchMemory &&
+                fold.FindChild("passport-moment",true,false) is OptionButton facts && facts.Visible)
+            {
+                facts.Select(0);
+                if (source is { } record && facts.HasMeta("sources"))
+                {
+                    var records = facts.GetMeta("sources").AsStringArray();
+                    var row = Array.IndexOf(records,record.Value.ToString());
+                    if (row >= 0) facts.Select(row + 1);
+                }
+            }
             caption.GrabFocus();
             await ToSignal(tree, SceneTree.SignalName.ProcessFrame);
             if (IsInstanceValid(caption) && caption.IsVisibleInTree() && caption.HasFocus())
@@ -410,6 +422,7 @@ public partial class MainScene
             {
                 listed=selected.FixtureId;
                 choices=MatchMemorySource.Available(_world,career.CharacterId,selected.FixtureId);
+                moment.SetMeta("sources", choices.Select(c => c.Record.Value.ToString()).ToArray());
                 moment.Clear();
                 moment.AddItem(BiographyText("Just my note","Только моя заметка"));
                 foreach (var fact in choices)
@@ -442,8 +455,32 @@ public partial class MainScene
                 : _simulator.PersonalFreeHours(_world.CurrentDate) < 1 ? BiographyText("One free hour is needed.", "Требуется один свободный час.") : null;
             SetAvailability(action, reason);
         }
-        fixture.ItemSelected += index => { _scrapbookFixture = entries[(int)index].FixtureId; Refresh(); };
-        kind.ItemSelected += index => { _scrapbookKind = kinds[(int)index]; Refresh(); };
+        // The text belongs to this visit and this kind. Changing an option
+        // with a draft must not silently file it against another ticket.
+        int ticketRow = fixture.Selected, kindRow = kind.Selected;
+        bool HoldDraft(OptionButton list, int previous)
+        {
+            if (caption.Text.Length == 0 || list.Selected == previous) return false;
+            list.Select(previous);
+            _statusLabel.Text = BiographyText("File or clear this note before changing its match or type.",
+                "Вклейте запись или очистите текст, прежде чем менять матч или вид заметки.");
+            caption.GrabFocus();
+            return true;
+        }
+        fixture.ItemSelected += index =>
+        {
+            if (HoldDraft(fixture,ticketRow)) return;
+            ticketRow = (int)index;
+            _scrapbookFixture = entries[ticketRow].FixtureId;
+            Refresh();
+        };
+        kind.ItemSelected += index =>
+        {
+            if (HoldDraft(kind,kindRow)) return;
+            kindRow = (int)index;
+            _scrapbookKind = kinds[kindRow];
+            Refresh();
+        };
         caption.TextChanged += _ => Refresh();
         Refresh();
     }

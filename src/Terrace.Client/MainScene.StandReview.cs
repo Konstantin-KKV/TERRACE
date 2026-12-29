@@ -161,7 +161,35 @@ public partial class MainScene
             : BiographyText("Rehearsal · attendance and permission can change", "Репетиция · явка и допуск могут измениться"),16,TerraceDesign.Muted);
         legend.SizeFlagsHorizontal = SizeFlags.ExpandFill;
         legend.VerticalAlignment = VerticalAlignment.Center;
-        var back = AddButton(controls, BiographyText("Return", "К матчу") + "   Esc", Close);
+        if (personal != null)
+        {
+            var owner = _world.Career.CharacterId;
+            var page = _world.Career.Keepsakes?.Find(k => k.FixtureId == game.Id && k.Kind == PassportKeepsakeKind.MatchMemory);
+            var note = AddButton(controls, page == null ? BiographyText("Make a note","Записать")
+                : BiographyText("My note","Моя запись"), () =>
+            {
+                if (window.IsQueuedForDeletion() || _world.Career is not { IsPersonalMode: true } active ||
+                    active.CharacterId != owner) return;
+                var source = page == null
+                    ? _simulator.RememberedBeat(owner, personal.Ticket.Id, beats[index].Moment) : null;
+                Close();
+                // Let the embedded window release its keyboard grab first.
+                Callable.From(() =>
+                {
+                    if (!IsInsideTree() || !ReferenceEquals(_world.Career,active)) return;
+                    if (page != null) OpenLifeSource(page.HistoryId,StoryKind.Matches);
+                    else OpenTicketNotebook(game.Id,PassportKeepsakeKind.MatchMemory,source?.Record);
+                }).CallDeferred();
+            });
+            note.Name = "review-memory";
+            note.SetMeta("fixture_id",game.Id.Value.ToString());
+            note.AccessibilityDescription = note.TooltipText = page == null
+                ? BiographyText("Private match note. Only filing costs one hour.",
+                    "Личная заметка о матче. На вклейку в паспорт уйдёт один час.")
+                : BiographyText("Read this match in my diary","Читать об этом матче в дневнике");
+        }
+        var back = AddButton(controls, (personal == null ? BiographyText("Return", "К матчу")
+            : BiographyText("Back", "Назад")) + "   Esc", Close);
         back.Name = "review-close";
         // An embedded viewport can receive keyboard input directly through the GUI chain.
         back.Shortcut = new Shortcut { Events = new Godot.Collections.Array { new InputEventKey { Keycode=Key.Escape } } };

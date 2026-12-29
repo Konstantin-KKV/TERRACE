@@ -205,3 +205,7 @@ D01. [Planner](../qa/PHASE_9_PLANNER.md). 78 focused, 436 simulation, eight nati
 ## Following e30c02f4 · the learner's week
 
 [Private review and expiry](../qa/PHASE_9_LEARNER_DATES.md). Both choices remain optional. Next exercise the ordinary matchday from independent admission through a private record and a replay, preserving the separate human requirement.
+
+## Following a2dd48f1 · ordinary matchday
+
+[Personal stand to a private page](../qa/PHASE_9_SPECTATOR.md). Independent admission, linked and missed episodes checked in both languages. [Observation brief](../qa/PHASE_9_SPECTATOR_RU.md) still open. Source index refreshed through a2dd48f1. Next test selection of the actual match record at a protected stop.

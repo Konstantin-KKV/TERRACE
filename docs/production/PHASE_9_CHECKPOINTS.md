@@ -1,8 +1,8 @@
 # Phase 9 · Source history
 
-Through `13411f63dd30292fefc3e1a724f968b0b418cf9f`
+Through `a2dd48f158180eff92e67982825f5d78961ac11e`
 
-Base `c223eb4e1efe0185d6c57711572fbfb2a28cf52c`. 47 commits and 248 paths with a net change. [Files](PHASE_9_FILES.csv) · [Evidence and current state](PHASE_9_STATE.md) · [Restore points](PHASE_9_RECOVERY_POINTS.md).
+Base `c223eb4e1efe0185d6c57711572fbfb2a28cf52c`. 51 commits and 273 paths with a net change. [Files](PHASE_9_FILES.csv) · [Evidence and current state](PHASE_9_STATE.md) · [Restore points](PHASE_9_RECOVERY_POINTS.md).
 
 Snapshot of committed source through the printed revision. The index commit itself and any subsequent work are outside this range. Check git log for later changes. Commit existence alone does not establish verification or publication.
 
@@ -55,3 +55,7 @@ Snapshot of committed source through the printed revision. The index commit itse
 | `2eac1ddaf86ab0e012858d1399fe969977e03756` | Keep the week and pending council decisions reachable between fixtures |
 | `9c089bf0ff93cd1d946155c1838f932ff8c5dd93` | Link dated print returns to the credited loan without reviving display rights |
 | `13411f63dd30292fefc3e1a724f968b0b418cf9f` | Protect the last home ticket refund day when admission terms change |
+| `7f2595dc2e8e55d44278fc462249dbb63205b031` | Distinguish historical entry terms from current eligibility and trace 54 live policy pairs |
+| `eb6da432d2879846f3220aded331cca84120d8d0` | Respect a pupil’s refusal across teaching and private conversations |
+| `e30c02f48070b746d12be9b0e28d8e5034edaab2` | Compare fifty years of voluntary returns with and without trainee sponsorship |
+| `a2dd48f158180eff92e67982825f5d78961ac11e` | Offer live pupil references and shared work in the personal week without committing time |

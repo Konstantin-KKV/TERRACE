@@ -8,6 +8,37 @@ public sealed record PersonalStand(PersonalTrip Ticket, PassportStamp Stamp, Org
 
 public sealed partial class CampaignSimulator
 {
+    // A replay can point at an existing witness record. It cannot confer
+    // attendance, turn an observer into a performer or create a new event.
+    public MatchMemorySource? RememberedBeat(CharacterId reader, PersonalTripId ticketId, StandMoment phase)
+    {
+        if (ReadPersonalStand(reader, ticketId) is not { } review ||
+            !review.Sequence.Beats.Any(b => b.Moment == phase)) return null;
+        var id = review.Ticket.FixtureId;
+        MatchMemoryKind? kind = phase switch
+        {
+            StandMoment.Arrival => MatchMemoryKind.Welcome,
+            StandMoment.Interval => MatchMemoryKind.Interval,
+            StandMoment.Display => MatchMemoryKind.Display,
+            StandMoment.Play => MatchMemoryKind.Voices,
+            _ => null
+        };
+        if (kind == null) return null;
+        // A public show can belong to another end. Only suggest the exact
+        // stand being replayed. Leave ambiguous episodes to manual selection.
+        var candidates = MatchMemorySource.Available(_world,reader,id)
+            .Where(s => s.Kind == kind && s.Stamp == review.Stamp.HistoryId)
+            .Where(s => kind switch
+            {
+                MatchMemoryKind.Display => _world.Choreographies.Any(c => c.FixtureId == id &&
+                    c.OrganizationId == review.Stand && c.Outcome?.HistoryId == s.Record),
+                MatchMemoryKind.Voices => _world.ChantPlans.Any(c => c.FixtureId == id &&
+                    c.OrganizationId == review.Stand && c.Outcome?.HistoryId == s.Record),
+                _ => true
+            }).Take(2).ToArray();
+        return candidates.Length == 1 ? candidates[0] : null;
+    }
+
     public PersonalStand? ReadPersonalStand(CharacterId reader, PersonalTripId ticketId)
     {
         if (_world.Career is not { IsPersonalMode:true } career || reader != career.CharacterId ||

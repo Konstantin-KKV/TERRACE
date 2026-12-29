@@ -3,7 +3,7 @@
 Generated from [acceptance](PHASE_9_ACCEPTANCE.csv) with `python3 -B tools/qa/phase9_ledger.py --write`.
 See [plan](PHASE_9_MASTER_PLAN.md) for gates and [state](PHASE_9_STATE.md) for the next run.
 
-140 Planned · 73 Implemented-Unverified · 32 Verified-Scenario · 1 Visual-Review-Pending · 7 Human-Review-Pending · 1 Blocked · 0 Deferred-with-reason
+136 Planned · 76 Implemented-Unverified · 32 Verified-Scenario · 1 Visual-Review-Pending · 8 Human-Review-Pending · 1 Blocked · 0 Deferred-with-reason
 
 | ID | Deliverable | Needs | Status | Evidence or open scope |
 |---|---|---|---|---|
@@ -122,10 +122,10 @@ See [plan](PHASE_9_MASTER_PLAN.md) for gates and [state](PHASE_9_STATE.md) for t
 | P9-E10.07 | Bounded spectacle | A05 E01 | Planned | evidence/P9-E10.07/ |
 | P9-E10.08 | Light and weather | A05 E01 | Implemented-Unverified | [Proof](../qa/PHASE_9_ROOF.md) · Roof beam geometry retained across draws. Compared three actual output sizes and preserved the settings gate. Evening and adverse weather need renewed review. |
 | P9-E10.09 | Camera and replay | A05 E01 | Implemented-Unverified | [Proof](../qa/PHASE_9_HEM.md) · Checked existing manual lenses, wide and sector plus progressive replay on paid versions. Camera registry and independent visual review remain. |
-| P9-E11.01 | Match state | E02 E10 | Planned | evidence/P9-E11.01/ |
+| P9-E11.01 | Match state | E02 E10 | Implemented-Unverified | [Proof](../qa/PHASE_9_SPECTATOR.md) · Real ticket, exact stamp, eight retrospective beats, return focus and unchanged money for an ordinary spectator. Test remaining participation routes. |
 | P9-E11.02 | Reaction cause | E02 E10 | Planned | evidence/P9-E11.02/ |
-| P9-E11.03 | Ordinary fan | E02 E10 | Planned | evidence/P9-E11.03/ |
-| P9-E11.04 | Recap and next plan | E02 E10 | Planned | evidence/P9-E11.04/ |
+| P9-E11.03 | Ordinary fan | E02 E10 | Implemented-Unverified | [Proof](../qa/PHASE_9_SPECTATOR.md) · Voluntary notes from a verified welcome, meeting, display or voices, or unlinked observation. More reactions and human validation remain. |
+| P9-E11.04 | Recap and next plan | E02 E10 | Implemented-Unverified | [Proof](../qa/PHASE_9_SPECTATOR.md) · Direct replay to an hour of filing or to an existing diary entry. Verify broader recap including automatic result navigation. |
 | P9-E12.01 | Source review | A03 | Planned | evidence/P9-E12.01/ |
 | P9-E12.02 | Buses and settings | A03 | Planned | evidence/P9-E12.02/ |
 | P9-E12.03 | Contextual layers | A03 | Planned | evidence/P9-E12.03/ |
@@ -218,7 +218,7 @@ See [plan](PHASE_9_MASTER_PLAN.md) for gates and [state](PHASE_9_STATE.md) for t
 | P9-S06 | City | D03 | Verified-Scenario | [Proof](../qa/PHASE_9_RETURN.md) · Notice board, agenda, restricted exhibition, open court, print table, separate fee and class, accept or leave, back to daily plan and reload. |
 | P9-S07 | Workshop | E03 | Verified-Scenario | [Proof](../qa/PHASE_9_IMPORT.md) · Same career through interrupted lesson, simple and advanced changes, saved r1/r2, deliberate earlier payment, restart lesson and load. Both locales. |
 | P9-S08 | Display outcomes | E10 | Implemented-Unverified | [Proof](../qa/PHASE_9_SECTORS.md) · Full, partial, no holders and withdrawn orders. Weather, capacity and refund variants pending. |
-| P9-S09 | Ordinary matchday | E11 | Planned | evidence/P9-S09/ |
+| P9-S09 | Ordinary matchday | E11 | Human-Review-Pending | [Proof](../qa/PHASE_9_SPECTATOR.md) · Independent home ticket, read-only reconstruction, private page and linked episodes passed in both languages. Russian task prepared. Enjoyment requires independent players. |
 | P9-S10 | Away | E20 | Implemented-Unverified | [Proof](../qa/PHASE_9_EMPTY_TRAVEL.md) · Personal and group timelines, rail, minibus, fleet, combinations, access changes, actual attendance and three refund amounts checked. More incidents and moved matches pending. |
 | P9-S11 | Cultural exchange | E21 | Verified-Scenario | [Proof](../qa/PHASE_9_RENEWAL.md) · Northern Circuit. Refusal in 2026, no new letter without another attended visit, 2029 renewal, both histories and actual programmes. Alternate payment and refusal in EVENING. |
 | P9-S12 | Regional start | F03 | Planned | evidence/P9-S12/ |
