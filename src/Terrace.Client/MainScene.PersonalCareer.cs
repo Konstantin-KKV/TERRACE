@@ -268,6 +268,8 @@ public partial class MainScene
         BuildPersonalSchedule(day, career, payments);
         RecordCost("PersonalSchedule");
         BuildPersonalFixtures(match, career);
+        KeepDayInView(day);
+        KeepDayInView(match);
         RecordCost("PersonalFixtures");
 
         BuildPersonalDuties(_careerMode, career);
@@ -883,6 +885,75 @@ public partial class MainScene
         }
         OverviewLabel(body,BiographyText("Long shifts cost one recovery point each. Two different days of sport, volunteering, collecting or published work can open a job in that field.",
             "Каждый длинный день отнимает балл восстановления. Два занятия, смены, предмета коллекции или публикации в разные дни открывают подработку по профилю."),17,MutedInk);
+    }
+
+    // The two papers share a single wheel and reading order. Move only the
+    // contents inside the shorter sheet. Leave the skin, layout and scrollbar
+    // extent fixed so that neither page can resize the other as it moves.
+    private void KeepDayInView(VBoxContainer sheet)
+    {
+        var panel=(PanelContainer)sheet.GetParent();
+        var scroll=_campaignScroll;
+        var bar=scroll.GetVScrollBar();
+        var content=scroll.GetChild<Control>(0);
+        var viewport=GetViewport();
+        sheet.SizeFlagsVertical=SizeFlags.ShrinkBegin;
+        var paper=panel.GetThemeStylebox("panel");
+        float top=paper.ContentMarginTop;
+        float padding=top+paper.ContentMarginBottom;
+        float Origin() => panel.GlobalPosition.Y-content.GlobalPosition.Y;
+        void Follow()
+        {
+            if (!sheet.IsVisibleInTree()) return;
+            var extra=Mathf.Max(0,panel.Size.Y-padding-sheet.Size.Y);
+            var own=Mathf.Max(0,sheet.Size.Y+padding-scroll.Size.Y);
+            var offset=Mathf.Clamp((float)bar.Value-Origin()-own,0,extra);
+            var y=Mathf.Round(top+offset);
+            if (!Mathf.IsEqualApprox(sheet.Position.Y,y)) sheet.Position=new(sheet.Position.X,y);
+        }
+        void Scroll(double _) => Follow();
+        void Focus(Control control)
+        {
+            if (!scroll.FollowFocus || !sheet.IsVisibleInTree() || !sheet.IsAncestorOf(control)) return;
+            // Native follow-focus can move the wheel by less than the pinned
+            // distance. Restore the actual document coordinate when tabbing back.
+            Callable.From(() =>
+            {
+                if (!IsInstanceValid(sheet) || !sheet.IsVisibleInTree() || !IsInstanceValid(control) ||
+                    viewport.GuiGetFocusOwner()!=control || !sheet.IsAncestorOf(control)) return;
+                var screen=scroll.GetGlobalRect();
+                var rect=control.GetGlobalRect();
+                if (rect.Position.Y<screen.Position.Y)
+                    scroll.ScrollVertical=Mathf.FloorToInt(Origin()+top+rect.Position.Y-sheet.GlobalPosition.Y)-4;
+                else if (rect.End.Y>screen.End.Y)
+                    scroll.ScrollVertical+=Mathf.CeilToInt(rect.End.Y-screen.End.Y)+4;
+            }).CallDeferred();
+        }
+        // PlacePaper moves the existing spread into the open journal, then
+        // puts it back. Each such move sends an exit and a fresh entry.
+        var connected=false;
+        void Attach()
+        {
+            if (connected) return;
+            connected=true;
+            bar.ValueChanged+=Scroll;
+            scroll.Resized+=Follow;
+            viewport.GuiFocusChanged+=Focus;
+            Follow();
+        }
+        panel.SortChildren+=Follow;
+        sheet.SortChildren+=Follow;
+        sheet.VisibilityChanged+=Follow;
+        sheet.TreeEntered+=Attach;
+        sheet.TreeExiting+=()=>
+        {
+            if (!connected) return;
+            connected=false;
+            viewport.GuiFocusChanged-=Focus;
+            scroll.Resized-=Follow;
+            bar.ValueChanged-=Scroll;
+        };
+        if (sheet.IsInsideTree()) Attach();
     }
 
     private void BuildPersonalSchedule(VBoxContainer page, PersonalCareer career, FinancialTransaction[] payments)

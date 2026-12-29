@@ -347,3 +347,7 @@ Reserved a single Sunday without locking the next three, including two booking o
 ## F11 · Regional office histories and household control after a83bd79b
 
 [Second seed and causal replay](../qa/PHASE_9_OFFICE.md). The first decade now includes both founding roles in all 16 standalone circuits. Reconstructed office histories and the shared household schedule independently of the simulator. No tuning to increase the observed turnover. Continue beyond the founding generation and verify the player still controls personal commitments.
+
+## B02 and D01 · Personal day after 4067c7ff
+
+[Day and match on facing sheets](../qa/PHASE_9_DAY_SPREAD.md). Kept the shared wheel and unmodified gameplay. Tested 26 distinct personal routes, including 240 scroll samples and 96 focus requests. Continue with the lone wrapping Profile tab and long regional careers.
