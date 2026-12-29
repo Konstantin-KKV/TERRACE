@@ -3,7 +3,7 @@
 Generated from [acceptance](PHASE_9_ACCEPTANCE.csv) with `python3 -B tools/qa/phase9_ledger.py --write`.
 See [plan](PHASE_9_MASTER_PLAN.md) for gates and [state](PHASE_9_STATE.md) for the next run.
 
-123 Planned · 87 Implemented-Unverified · 34 Verified-Scenario · 1 Visual-Review-Pending · 8 Human-Review-Pending · 1 Blocked · 0 Deferred-with-reason
+122 Planned · 87 Implemented-Unverified · 35 Verified-Scenario · 1 Visual-Review-Pending · 8 Human-Review-Pending · 1 Blocked · 0 Deferred-with-reason
 
 | ID | Deliverable | Needs | Status | Evidence or open scope |
 |---|---|---|---|---|
@@ -11,7 +11,7 @@ See [plan](PHASE_9_MASTER_PLAN.md) for gates and [state](PHASE_9_STATE.md) for t
 | P9-A02 | Clean runtime | A01 | Verified-Scenario | [Proof](../qa/PHASE_9_CONTROL.md) · c223eb4e · 433 + 2783 passed, 0 skipped · two Dresden starts and 36 profiles |
 | P9-A03 | P8 crosswalk | A01 | Verified-Scenario | [Proof](../qa/PHASE_9_CONTROL.md) · 790 historical rows, 29 linked open cases, current route sampling tracked in A04 |
 | P9-A04 | Route census | A02 | Implemented-Unverified | [Proof](../qa/PHASE_9_ROUTES.md) · 148 captures across three sources and both languages. Conditional forms, local content and clipping review continue. |
-| P9-A05 | Measurement | A02 | Implemented-Unverified | [Proof](../qa/PHASE_9_REOPEN.md) · Paired first use, returns, raw intervals, source and memory, plus route census and cadence. Separate stand sampling open. |
+| P9-A05 | Measurement | A02 | Verified-Scenario | [Proof](../qa/PHASE_9_SLOT_COST.md) · Intel Mac only. Raw duration, memory, first use, returns, 96 save/load cycles. Further frame, campaign and cadence controls indexed under E13, S17 and S19. No FPS inferred from video. |
 | P9-A06 | Reproducibility | A02 | Implemented-Unverified | [Proof](../qa/PHASE_9_ROUTES.md) · Three byte-exact next days across locales, reading, reduced motion and reload. Broader stream isolation remains. |
 | P9-A07 | Recovery | A02 | Verified-Scenario | [Proof](../qa/PHASE_9_RECOVERY.md) · Intel Mac. Native v16 to v293 plus plain and compact v11, future refusal and safe retry |
 | P9-A08 | Evidence manifest | A01 | Verified-Scenario | [Proof](../qa/PHASE_9_CONTROL.md) · Relative capture, report and log index on Dresden controls and negative tests |
@@ -178,7 +178,7 @@ See [plan](PHASE_9_MASTER_PLAN.md) for gates and [state](PHASE_9_STATE.md) for t
 | P9-F11.08 | Calendar versus samples | A05 D05 F02 F10 | Verified-Scenario | [Proof](../qa/PHASE_9_CADENCE.md) · Travel and crew at two seeds and four cadences plus regular and council. Daily availability and policy skips separated. 87 checked intervals. |
 | P9-F11.09 | Quiet periods | A05 D05 F02 F10 | Implemented-Unverified | [Proof](../qa/PHASE_9_CADENCE.md) · Active season and explanation review rule defined. Regional evaluation and player comprehension open. |
 | P9-F11.10 | Life arcs | A05 D05 F02 F10 | Implemented-Unverified | [Proof](../qa/PHASE_9_LIFETIME.md) · Two controlled returns and late handovers to a prior founder at age 75. Younger chair, dissolution and broader careers remain. |
-| P9-F11.11 | Large archives | A05 D05 F02 F10 | Planned | evidence/P9-F11.11/ |
+| P9-F11.11 | Large archives | A05 D05 F02 F10 | Implemented-Unverified | [Proof](../qa/PHASE_9_SLOT_COST.md) · 96 deterministic save/load cycles, plain and compact over one and 50 years. Every transaction and byte, 2,291 ordered pages' entries. Larger multi-region cases pending. |
 | P9-F12 | Balance review | F11 | Planned | evidence/P9-F12/ |
 | P9-G01.01 | Possessions | E11 E21 | Implemented-Unverified | [Proof](../qa/PHASE_9_PRINT_FILING.md) · Dated search, ownership, active display, early recall, last lawful day and expired record of a credited copy. Other possession types and condition chain open. |
 | P9-G01.02 | Yearbook | E11 E21 | Planned | evidence/P9-G01.02/ |

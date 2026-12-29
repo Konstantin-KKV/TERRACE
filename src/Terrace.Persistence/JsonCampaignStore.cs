@@ -859,8 +859,7 @@ public sealed partial class JsonCampaignStore
             var lastWriteTicks = stamp?.LastWriteTimeUtc.Ticks ?? 0;
             // The staged bytes have already been flushed. Check for an intervening save
             // before publishing. Retain the exact previous bytes on a format transition.
-            var digest = manual ? SlotDigest(temporary) : null;
-            if (source != null) CheckSource(target, source);
+            var digest = manual ? CheckManualWrite(temporary, length, target, source) : null;
             if (source != null && snapshot.FormatVersion != source.Format)
             {
                 var old = CheckpointPath(target, FormatCopy);

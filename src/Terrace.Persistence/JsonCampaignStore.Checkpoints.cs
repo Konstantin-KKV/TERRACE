@@ -41,12 +41,39 @@ public sealed partial class JsonCampaignStore
         return SlotDigest(stream);
     }
 
-    private static void CheckSource(string path, SlotEdition source)
+    private static void CheckStamp(string path, SlotEdition source)
     {
         var file = new FileInfo(path);
         if (file.FullName != source.Path || !file.Exists || file.Length != source.Bytes ||
-            file.LastWriteTimeUtc.Ticks != source.Modified || source.ContentDigest != SlotDigest(path))
+            file.LastWriteTimeUtc.Ticks != source.Modified)
             throw new SlotChangedException();
+    }
+
+    private static void CheckSource(string path, SlotEdition source)
+    {
+        CheckStamp(path, source);
+        if (source.ContentDigest != SlotDigest(path)) throw new SlotChangedException();
+        CheckStamp(path, source);
+    }
+
+    private static string CheckManualWrite(string staged, long length, string target, SlotEdition? source)
+    {
+        const int large = 1024 * 1024;
+        if (length < large || source is not { Bytes: >= large } || Environment.ProcessorCount < 2)
+        {
+            var next = SlotDigest(staged);
+            if (source != null) CheckSource(target, source);
+            return next;
+        }
+
+        // Two independent, already flushed files. Never read world data on
+        // the worker. Join even on conflict before the caller rolls back.
+        var stagedRead = Task.Run(() => SlotDigest(staged));
+        string digest;
+        try { CheckSource(target, source); }
+        finally { digest = stagedRead.GetAwaiter().GetResult(); }
+        CheckStamp(target, source);
+        return digest;
     }
 
     public SlotEdition SaveManual(WorldState world, string path, SlotEdition? source, bool compress = false)

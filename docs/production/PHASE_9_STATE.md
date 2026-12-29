@@ -253,3 +253,7 @@ The [private Mac gate](../qa/PHASE_9_MAC.md) exercised the current changes in tw
 ## Following c2ecc224 · Protect an outside manual edit
 
 [Manual writes](../qa/PHASE_9_WRITERS.md) now preserve changed bytes even with the original size and timestamp. Step 114 passed eight native routes, 436 simulation tests and 45 persistence checks. Assess long-file cost and slot summary freshness. Prior internal Mac archive predates this guard.
+
+## Following 2183ffd8 · Checked saves on long archives
+
+[Slot study](../qa/PHASE_9_SLOT_COST.md) retains complete conflict protection and lowers the cost of the large uncompressed case. The controlled compact change was small. Reopened the 2076 diary through the actual native list in RU and EN. Next compare the distinct personal paths and opportunities using the existing harness and actual social outcomes.
