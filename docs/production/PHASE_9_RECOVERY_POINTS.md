@@ -1,0 +1,33 @@
+# Phase 9 · Verified local restore points
+
+Local private source bundles under Local-TERRACE/p9/checkpoint/<short>/TERRACE-<short>.bundle contain mac/phase-9 history. For the Phase 8 base use Local-TERRACE/p8/checkpoint/c223eb4e and mac/phase-8. Each listed archive passed Git bundle verification and a clean clone with matching HEAD and full Git object check. The hashes identify the local files, not a hosted attachment. The repository excludes local assets, private evidence and real game profiles.
+
+| Short ID | SHA-256 | Simulation + persistence tests on restored source | Whole test step in seconds |
+|---|---|---|---:|
+| c223eb4e | ab646ddd9842c72715dd55601727309ac75cb06d8bc83c92d07f53d0485632a8 | 433 + 2783 | 765.85 |
+| e5cdf558 | caa0b19436c676559f08aaaaf37a78ed30fe6131e8fbd1a408297d0d19a1475b | 433 + 2799 | 773.21 |
+| a900f77f | 993ac751cbb052c73b8d6c951cdeef491e651756a699a46f7c23c6cb21a37ffa | 433 + 2805 | 754.51 |
+| 3899f94a | c8964ef2a6bd6614d5154c8edc9d376cd4bd1349667be4dd7b4ae141d6696aa0 | 433 + 2809 | 769.44 |
+| 47a6f295 | 655cece4b47064a6d0e8385b338e0ff25a7ec9b9b273628c0b7a4e53ab610276 | 434 + 2809 | 760.17 |
+| 1994d4fb | af3713f51ecf5cecd66bde509558d51a5e807c2397168fdbb39983055a151e1c | Clean build and native stand profiles only | — |
+
+The five complete runs had zero failures and zero skipped tests. Do not extrapolate their counts to later revisions. For local recovery use the installed .NET SDK, Godot .NET and approved internal library described in [control](../qa/PHASE_9_CONTROL.md). Never use a user's slot as an input to QA.
+
+```sh
+set -eu
+h=1994d4fb
+d="$PWD/Local-TERRACE/p9/checkpoint/$h"
+bundle="$d/TERRACE-$h.bundle"
+(cd "$d" && shasum -a 256 -c sha256.txt)
+git bundle verify "$bundle"
+target=$(mktemp -d "$d/verify.XXXXXX")
+git clone -b mac/phase-9 "$bundle" "$target/tree"
+cd "$target/tree"
+git fsck --full
+test "$(git rev-parse --short=8 HEAD)" = "$h"
+dotnet restore --ignore-failed-sources Terrace.sln
+dotnet build Terrace.sln --no-restore
+dotnet test Terrace.sln --no-restore --no-build
+```
+
+Generate the [source index](PHASE_9_CHECKPOINTS.md) and its CSV after committing source with python3 -B tools/qa/phase9_checkpoints.py --write. Run without --write to verify the indexed range and report later commits. The range excludes later edits, including updates to the index itself.

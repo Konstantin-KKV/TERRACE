@@ -1,0 +1,32 @@
+# Phase 9 · Source history
+
+Through `1994d4fb5030bd051d38dc07fc8620e23a7a1ae2`
+
+Base `c223eb4e1efe0185d6c57711572fbfb2a28cf52c`. 22 commits and 118 paths with a net change. [Files](PHASE_9_FILES.csv) · [Evidence and current state](PHASE_9_STATE.md) · [Restore points](PHASE_9_RECOVERY_POINTS.md).
+
+Snapshot of committed source through the printed revision. The index commit itself and any subsequent work are outside this range. Check git log for later changes. Commit existence alone does not establish verification or publication.
+
+| Commit | Subject |
+|---|---|
+| `e2172e62c8959c7121606b79f45def0e4e16e6b1` | Map Phase 9 delivery gates, 22 scenarios and unresolved Phase 8 obligations |
+| `8b59fdb838bcd528d14e04ff01ce5124f9aef6b1` | Restore Phase 8 control and verify portable native evidence and carryovers |
+| `bd8314fd64782840d0dc30046012aaa7a69d80ce` | Fit the personal fixture to the clock and expose full details without leaving the diary |
+| `4af94b37e9b42738e430a98eb2be7e0832588c82` | Record clean 3216-test Phase 8 control and 36 native presentation cases |
+| `ecc4fad56dbae09e7e2ba00788fe3107ed5bcc72` | Render verified regional portraits consistently and trace the Niš register across saves |
+| `88f318e64b655a0f966303be0553ae2b5dcc8ca7` | Read historic recruitment outcomes in Russian without altering the source or revealing private ties |
+| `e5cdf558c36ab44a1f46868fc6d814271ace86bb` | Keep an exact pre-transition save and offer safe recovery beside weekly copies |
+| `c33c65e0de120b5a6f6c23f704a573276bfc3d51` | Separate personal career decision cadence from daily opportunities and verify control saves |
+| `36f9d6fd93ff526b7314fe07ec4369b6758a8131` | Check native reading routes against deterministic next-day saves and capture frame intervals |
+| `3ce28a54d9de768e1c8659238b00852078fb3d53` | Offer an affordable local meeting from today's diary and distinguish lifetime experience from requirements |
+| `a900f77f285e8ec9276c8e16d001278915d488a4` | Load admission rules enacted by personal ballots and verify the deciding record |
+| `8a199478f0d036edf27ecb246cb7c398d3eb48bf` | Check real type and button wrapping across native scales and document visual direction |
+| `05ae2d5cb7ee2fb2296472610d63d12f0c09899e` | Offer reversible suggestions within the filtered start directory |
+| `d877d8c4d2bce985356172218b002c9a21be3bb4` | Verify calendar exposure and paired outcomes across twenty pilot careers |
+| `3899f94a9cd82add62f68b52dc9167f638623a24` | Bound native diary rows while retaining cross-page evidence and keyboard selection |
+| `46313cd1519a6a7cb16fd5248fe1cd37c9c1d35d` | Guide practice without acting for the player and verify local lesson observations |
+| `fdb2ccd378d871592656a3d097ccfdaf6907fe93` | Isolate artwork checkout and preview the exact unpaid revision in the stand |
+| `47a6f295c00d1f9996e52176317418a12172714f` | Offer a reversible smaller print from a short-crew order and expose its cutoff |
+| `ab4f1cee86467221db9a222b5877df2240a39131` | Use the paid artwork and pinned fixture when proposing a second stand order |
+| `5114b2da37905803874f1a27e7d6711915c9f961` | Keep the chosen PNG on refresh and protect staged player content from packaging |
+| `acc61e0b243169f0c196ff055d2ed8b679e8d66b` | Batch stadium roof lighting and verify native replay frame distributions |
+| `1994d4fb5030bd051d38dc07fc8620e23a7a1ae2` | Tie deployed cloth to the terrace at each actual upper seam |
