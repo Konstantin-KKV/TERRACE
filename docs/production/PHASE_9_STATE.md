@@ -415,3 +415,7 @@ Restored 854de4ec cleanly with 3,440 tests and no skips. [Working from the actua
 ## Headquarters after 9739dd62
 
 [HQ and time](../qa/PHASE_9_HQ_DAY.md) connects actual staff and deadline forecasts to the current player. Nine direct native scenarios, one shared treasury preparation and six branches, seven room tests. Both modes keep explicit manual time control. The clean recovery for e2c49089 passed 3,449 tests. Next inspect dated museum custody and the use of physical objects.
+
+## Exhibition custody after 6cb0e302
+
+Recorded the old conflicting cloth assignments before changing either entry point. New bookings and repairs respect the case, while the original save still resolves. PHASE_9_HANGINGS records the two same-day openings, dated ticket wear and 21 native routes. Build, 453 simulation and 213 selected persistence tests passed. Next connect actual exhibition volunteers to a specific item's restoration.

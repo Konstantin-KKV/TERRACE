@@ -9,7 +9,7 @@ public sealed record BannerStorageQuote(int Used,int Capacity)
     public int Free=>Math.Max(0,Capacity-Used);
 }
 
-public enum BannerRestorationBlock { ForeignOwner, Retired, Booked, Intact, Cash }
+public enum BannerRestorationBlock { ForeignOwner, Retired, Booked, Intact, Cash, Exhibition }
 public sealed record BannerRestorationQuote(decimal Cost, BannerRestorationBlock? Block);
 
 /// <summary>What the player chooses when a banner is made.</summary>
@@ -201,6 +201,7 @@ public sealed partial class CampaignSimulator
             return $"{banner.Name} belongs to another organization.";
         if (banner.Status == BannerStatus.Retired)
             return $"{banner.Name} has been retired and is kept in the archive.";
+        if (HangingInMuseum(banner)) return ClothOnShow;
         if (handFlag && (!banner.FlagSize || banner.Condition < BannerBooking.FlagMinimum))
             return BannerBooking.Unsuitable;
         if (VenueOf(organization, fixture) is null)
@@ -282,6 +283,8 @@ public sealed partial class CampaignSimulator
             return new BannerRestorationQuote(0, BannerRestorationBlock.Booked);
         if (banner.Condition >= 100)
             return new BannerRestorationQuote(0, BannerRestorationBlock.Intact);
+        if (HangingInMuseum(banner))
+            return new BannerRestorationQuote(0, BannerRestorationBlock.Exhibition);
         // Two units of bench time plus the worn share of this particular cloth.
         // Price only a new repair. Historic invoices retain their actual debits.
         var patch = decimal.Ceiling(banner.Cost * (100 - banner.Condition) / 100m);

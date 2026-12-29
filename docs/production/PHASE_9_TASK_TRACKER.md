@@ -3,7 +3,7 @@
 Generated from [acceptance](PHASE_9_ACCEPTANCE.csv) with `python3 -B tools/qa/phase9_ledger.py --write`.
 See [plan](PHASE_9_MASTER_PLAN.md) for gates and [state](PHASE_9_STATE.md) for the next run.
 
-77 Planned · 121 Implemented-Unverified · 46 Verified-Scenario · 1 Visual-Review-Pending · 8 Human-Review-Pending · 1 Blocked · 0 Deferred-with-reason
+75 Planned · 122 Implemented-Unverified · 47 Verified-Scenario · 1 Visual-Review-Pending · 8 Human-Review-Pending · 1 Blocked · 0 Deferred-with-reason
 
 | ID | Deliverable | Needs | Status | Evidence or open scope |
 |---|---|---|---|---|
@@ -44,7 +44,7 @@ See [plan](PHASE_9_MASTER_PLAN.md) for gates and [state](PHASE_9_STATE.md) for t
 | P9-B04.05 | Career | B02 B03 | Implemented-Unverified | [Proof](../qa/PHASE_9_REUNION.md) · Personal week, event, alternatives, private diary and actual contact dates linked. Two-line links measured on real 5/10 year returns. Broader screen states and human composition review open. |
 | P9-B04.06 | Map | B02 B03 | Planned | evidence/P9-B04.06/ |
 | P9-B04.07 | Finance | B02 B03 | Verified-Scenario | [Proof](../qa/PHASE_9_DAILY_CASH.md) · Bounded finance scenario. Cash, next bill, match estimate, day breakdown, shortfall, receipts, typed expense, search over 69 items and reload in two languages. Other funds and visual signoff remain. |
-| P9-B04.08 | Museum | B02 B03 | Planned | evidence/P9-B04.08/ |
+| P9-B04.08 | Museum | B02 B03 | Verified-Scenario | [Proof](../qa/PHASE_9_HANGINGS.md) · Actual show labels follow entry, maker, display, condition and same-day repair. Pending commitments cannot be doubled. 21 native runs include old saves, ticket gifts and return letters. |
 | P9-B04.09 | Newspaper | B02 B03 | Verified-Scenario | [Proof](../qa/PHASE_9_NEWSROOM.md) · Typed public contribution, one fee, a dated correction, a late reader thread, source and staff in historical and new editions, keyboard and pointer in RU and EN. |
 | P9-B04.10 | State samples | B02 B03 | Implemented-Unverified | [Proof](../qa/PHASE_9_PROGRAMME.md) · Before/after on first visit, single booking, two cups and a decade of programmes, plus cashbook live states. Continue other families. |
 | P9-B05.01 | Native controls | B01 B02 | Verified-Scenario | [Proof](../qa/PHASE_9_COMPONENTS.md) · The extended native lab spans both tabs and the named specimens, including real confirmation, tooltip and paged cash. Visual judgement separate. |
@@ -182,7 +182,7 @@ See [plan](PHASE_9_MASTER_PLAN.md) for gates and [state](PHASE_9_STATE.md) for t
 | P9-F12 | Balance review | F11 | Planned | evidence/P9-F12/ |
 | P9-G01.01 | Possessions | E11 E21 | Implemented-Unverified | [Proof](../qa/PHASE_9_PRINT_FILING.md) · Dated search, ownership, active display, early recall, last lawful day and expired record of a credited copy. Other possession types and condition chain open. |
 | P9-G01.02 | Yearbook | E11 E21 | Planned | evidence/P9-G01.02/ |
-| P9-G01.03 | Exhibitions | E11 E21 | Planned | evidence/P9-G01.03/ |
+| P9-G01.03 | Exhibitions | E11 E21 | Implemented-Unverified | [Proof](../qa/PHASE_9_HANGINGS.md) · Dated labels, source links, item and place search, protected bookings, compatible old slots. See PRINT_FILING for loans. Wider search, cultural visits and audience outcomes remain open. |
 | P9-G01.04 | Press history | E11 E21 | Planned | evidence/P9-G01.04/ |
 | P9-G01.05 | Passport | E11 E21 | Planned | evidence/P9-G01.05/ |
 | P9-G02 | Local data | A07 F01 | Planned | evidence/P9-G02/ |

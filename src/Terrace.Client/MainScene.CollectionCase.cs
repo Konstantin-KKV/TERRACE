@@ -20,8 +20,9 @@ public partial class MainScene
         _museumQuery = new LineEdit
         {
             Name = "museum-query",MaxLength = 100,ClearButtonEnabled = true,Text = _museumTerm,
-            PlaceholderText = BiographyText("Find by title or #","Название или №"),
-            TooltipText = BiographyText("Title, inventory number, date, place or opponent","Название, номер, дата, место или соперник"),
+            PlaceholderText = BiographyText("Title, maker or #","Название, автор или №"),
+            TooltipText = BiographyText("Title, number, maker, date, venue or opponent. Gift donors stay private.",
+                "Название, номер, автор, дата, место или соперник. Имена дарителей скрыты."),
             SizeFlagsHorizontal = SizeFlags.ExpandFill
         };
         tools.AddChild(_museumQuery);
@@ -80,6 +81,16 @@ public partial class MainScene
                 Has(entry.AccessionedOn.ToString("yyyy-MM-dd")) || Has(MatchDate(entry.AccessionedOn)) ||
                 Has(entry.Banner?.Slogan) || Has(entry.Souvenir?.Name) || Has(entry.Source?.Name) ||
                 Has(entry.Source?.Venue) || Has(entry.Source?.Locality)) return true;
+            if (entry.Banner is { } cloth)
+            {
+                if (Has(CharacterName(cloth.CreatorId))) return true;
+                if (cloth.Cut is { } cut && _world.Banners.FirstOrDefault(b=>b.OwnerId==owner &&
+                    b.Cut is { Revision:1, Parent:null } edition && edition.Design==cut.Design) is { } original &&
+                    Has(CharacterName(original.CreatorId))) return true;
+                return cloth.Appearances.Any(a=>Has(a.City) || Has(a.Ground) || Has(AtlasCityLabel(a.City)) ||
+                    Has(a.Date.ToString("yyyy-MM-dd")) || Has(MatchDate(a.Date)) ||
+                    _world.Fixtures.Find(f=>f.Id==a.FixtureId) is { } fixture && Has(FixtureLabel(fixture)));
+            }
             if (entry.Gift is not { } ticket) return false;
             var game = _world.Fixtures.Single(f => f.Id == ticket.Fixture);
             var (ground,city) = _world.VenueOf(game);

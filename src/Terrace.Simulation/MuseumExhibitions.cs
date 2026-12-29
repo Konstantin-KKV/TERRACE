@@ -75,6 +75,8 @@ public sealed partial class CampaignSimulator
             return "Each object can be shown only once in an exhibition.";
         if (CurrentHeadquartersCase(organization.Id) is { } shelf && artifactIds.Contains(shelf.Item))
             return "Return the headquarters display to storage before exhibiting that object.";
+        if (_world.Banners.Any(b => b.OwnerId == organization.Id && b.Bookings.Count > 0 && artifactIds.Contains(b.Id.Value)))
+            return ClothOnDuty;
         if (!artifactIds.All(id => OwnsExhibitableArtifact(organization.Id, id)))
             return "Every object in an exhibition must be a banner or souvenir in the organization's own collection.";
         return null;

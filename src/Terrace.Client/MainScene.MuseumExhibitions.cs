@@ -152,10 +152,10 @@ public partial class MainScene
         }
 
         Fill(_exhibitionRegister, new[] { (ExhibitionUi("current"), string.Empty) }
-            .Concat(exhibitions.Where(entry => entry.ClosedOn is not null)
-                .OrderByDescending(entry => entry.OpenedOn)
-                .Select(entry => (RegisterDate(entry.OpenedOn, entry.ClosedOn!.Value),
-                    entry.Id.Value.ToString()))), shown?.Id.Value.ToString() ?? string.Empty);
+            .Concat(exhibitions.Select((entry,index)=>(entry,number:index+1)).Reverse()
+                .Where(e=>e.entry.ClosedOn!=null)
+                .Select(e=>($"№ {e.number}   /   "+RegisterDate(e.entry.OpenedOn,e.entry.ClosedOn!.Value),
+                    e.entry.Id.Value.ToString()))), shown?.Id.Value.ToString() ?? string.Empty);
         _exhibitionRegister.Visible = _exhibitionRegister.ItemCount > 1;
         shown ??= active;
         ShowExhibitionLetter(owner,shown);
@@ -163,10 +163,17 @@ public partial class MainScene
         var remove = _museumSelection is { } selected && _exhibitionDraft.Contains(selected);
         _exhibitionPick.Visible = drafting && collection.Count > 0;
         _exhibitionPick.Text = ExhibitionUi(remove ? "remove" : "add");
-        _exhibitionPick.Disabled = _museumSelection is null || caseItem == _museumSelection
+        bool Promised(Guid item) => entries.GetValueOrDefault(item)?.Banner?.Bookings.Count > 0;
+        var reserved = !remove && _museumSelection is { } pick && Promised(pick);
+        var conflict = _exhibitionDraft.Any(Promised);
+        var reservedNote = BiographyText("This cloth is promised for matchday. Hang it after the game.",
+            "Полотно заявлено на матч. Его можно выставить после игры.");
+        _exhibitionPick.Disabled = _museumSelection is null || caseItem == _museumSelection || reserved
             || (!remove && _exhibitionDraft.Count == CampaignSimulator.MaximumExhibitionArtifacts);
+        _exhibitionPick.TooltipText = reserved ? reservedNote : string.Empty;
         _exhibitionOpen.Visible = drafting && collection.Count > 0;
-        _exhibitionOpen.Disabled = _exhibitionDraft.Count == 0;
+        _exhibitionOpen.Disabled = _exhibitionDraft.Count == 0 || conflict;
+        _exhibitionOpen.TooltipText = conflict ? reservedNote : string.Empty;
         _exhibitionClose.Visible = shown is { ClosedOn: null };
         _exhibitionCaption.Text = shown is null ? ExhibitionUi(collection.Count == 0 ? "empty" : "draft", _exhibitionDraft.Count,
                 CampaignSimulator.MaximumExhibitionArtifacts)
@@ -174,6 +181,10 @@ public partial class MainScene
                 ? shown.OpenedOn == closed ? ExhibitionUi("one-day", MatchDate(closed))
                     : ExhibitionUi("closed-date", MatchDate(shown.OpenedOn), MatchDate(closed))
                 : ExhibitionUi("open-date", MatchDate(shown.OpenedOn));
+        if (drafting && (reserved || conflict)) _exhibitionCaption.Text += "\n" + reservedNote;
+        else if (drafting && _exhibitionDraft.Any(id=>entries[id].IsBanner))
+            _exhibitionCaption.Text += "\n" + BiographyText("Cloth on display cannot travel or be restored until the show closes.",
+                "Пока идёт выставка, полотно нельзя взять на матч или отдать на реставрацию.");
         _exhibitionObjects.Text = string.Join("\n", (shown?.ArtifactIds ?? _exhibitionDraft)
             .Select(id => entries.TryGetValue(id, out var item)
                 ? ExhibitionUi("object", item.Name, MatchDate(item.AccessionedOn))
@@ -182,6 +193,7 @@ public partial class MainScene
         _exhibitionState.Text = drafting ? BiographyText("Hanging plan", "План развески")
             : shown.ClosedOn is null ? BiographyText("On display", "В зале") : BiographyText("Past exhibition", "Прошедшая выставка");
         ClearChildren(_exhibitionLabels);
+        var receipts = shown == null ? null : _simulator.ExhibitionLabelsOf(owner,shown.Id).ToDictionary(r=>r.Item);
         var order = 0;
         foreach (var id in objects)
         {
@@ -214,9 +226,37 @@ public partial class MainScene
             stamp.AutowrapMode = TextServer.AutowrapMode.Off;
             stamp.AddThemeFontOverride("font", _figureFont);
             stamp.SizeFlagsVertical = SizeFlags.ShrinkCenter;
+            if (receipts?.GetValueOrDefault(id) is { } record)
+                AddExhibitReceipt(label,item,record);
         }
         _exhibitionObjects.Visible = false;
         _exhibitionLabels.AccessibilityDescription = _exhibitionObjects.Text;
+    }
+
+    private void AddExhibitReceipt(VBoxContainer card, MuseumEntry item, ExhibitRecord record)
+    {
+        string T(string en,string ru)=>BiographyText(en,ru);
+        var state = record.Condition is { } grade
+            ? T($"At opening   {grade}/100",$"При открытии   {grade}/100")
+            : T("Condition not recorded","Оценки состояния нет");
+        var now = item.Banner?.Condition ?? item.Gift?.Condition(_world.CurrentDate);
+        if (now is { } current && record.Condition.HasValue && current != record.Condition)
+            state += "   ·   " + T($"Now {current}/100",$"Сейчас {current}/100");
+        if (item.Banner is { } cloth) state += "   ·   "+T("Made by ","Изготовитель · ")+CharacterName(cloth.CreatorId);
+        // A ticket already carries its original match date in the object title.
+        var receipt = OverviewLabel(card,state,17,Ink);
+        receipt.Name = $"exhibition-grade-{item.Id:N}";
+        var actions = Columns(card,10);
+        void Source(EventId source,string key,string text)
+        {
+            var link = RoomLink(actions,text,()=>OpenArchiveRecord(source,museumObject:item.Id));
+            link.Name = $"exhibition-{key}-{item.Id:N}";
+            link.SetMeta("source",source.Value.ToString("N"));
+            link.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+            link.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+        }
+        Source(record.Acquisition,"origin",T("Accession record","Как поступил в музей"));
+        if (record.PreviousUse is { } match) Source(match,"use",T("Last display before opening","Последний показ до выставки"));
     }
 
     private void EditMuseumExhibitionDraft()

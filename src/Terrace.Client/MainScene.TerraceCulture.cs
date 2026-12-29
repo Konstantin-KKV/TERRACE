@@ -1343,6 +1343,7 @@ public partial class MainScene
         if (_russian && reason!=null && fixtureId!=null)
             reason=reason switch
             {
+                CampaignSimulator.ClothOnShow => "Сначала закройте выставку в музее. Это полотно сейчас в зале.",
                 "A banner travels with a confirmed matchday plan. Confirm a plan for this fixture first." =>
                     "Сначала подтвердите план группы на этот матч.",
                 "A banner must be booked before matchday." => "Заявить баннер нужно до дня матча.",
@@ -1745,6 +1746,7 @@ public partial class MainScene
             ["banner-restore-block-Retired"] = ("This banner has been retired.", "Баннер передан в архив."),
             ["banner-restore-block-Booked"] = ("Wait until its booked fixture has been played.", "Баннер уже забронирован. Дождитесь матча."),
             ["banner-restore-block-Intact"] = ("The banner is in full condition.", "Баннер в полном порядке."),
+            ["banner-restore-block-Exhibition"] = (CampaignSimulator.ClothOnShow, "Полотно в зале. Перед реставрацией закройте выставку."),
             ["banner-restore-block-Cash"] = ("The group cannot afford restoration.", "В кассе группы не хватает на реставрацию."),
             ["retire-banner"] = ("Retire banner", "Передать баннер в архив"),
             ["open-booking"] = ("Open matchday booking", "Открыть бронь на день матча"),
