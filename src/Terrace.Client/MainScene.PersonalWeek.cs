@@ -245,6 +245,28 @@ public partial class MainScene
         OverviewLabel(body,statement,17,Ink).Name="week-income";
         if (week.Household is { Shortfall:>0 } shortfall)
             BoldLabel(body,T("Household shortfall · ","На быт не хватает · ")+Money(shortfall.Shortfall),17,Burgundy);
+        // Only quote a dated requirement the player can still act on. Reuse
+        // the ticket query so a boycott or an existing booking takes priority.
+        if (day > today && _world.ClubTransitions.Count > 0)
+        {
+            foreach (var fixture in _simulator.UpcomingPersonalFixtures().Where(f => f.Date == day))
+            {
+                if (!_world.RequiresIdentification(fixture, career.CharacterId) ||
+                    !_simulator.PersonalTripOffers(fixture.Id).Any(t => t.UnavailableReason == CampaignSimulator.CredentialRequired))
+                    continue;
+                var terms = T("Fan ID required · check ticket", "На входе нужен Fan ID · условия билета") +
+                    " · " + FixtureLabel(fixture);
+                var check = SeasonLink(body, terms, "week-admission-" + fixture.Id.Value, () =>
+                {
+                    _personalFixture = fixture.Id;
+                    RefreshPersonalCareer();
+                    ReadPaper(_journalDesk, "day");
+                    FocusCareer("fan-id-match");
+                });
+                check.TooltipText = check.AccessibilityDescription = terms + T(
+                    " · Review only. Registration and ticket are separate.", " · Только просмотр. Регистрация и билет оплачиваются отдельно.");
+            }
+        }
         WeekAnniversary(body,career,slot,first);
         int index=0;
         foreach (var decision in slot.Decisions)

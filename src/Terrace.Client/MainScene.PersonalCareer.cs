@@ -1354,6 +1354,7 @@ public partial class MainScene
         }
         if (venue == MatchdayVenue.Away) GuestPlaces(decision, match);
         var trip = career.Trips.SingleOrDefault(item => item.FixtureId == match.Id);
+        var credentialAtQuote = false;
         var balance = _simulator.PersonalHoursBalance(match.Date);
         var returned = trip != null && PersonalRefund.Closed(trip);
         if (returned) ReturnedTicket(decision, trip);
@@ -1423,6 +1424,17 @@ public partial class MainScene
             if (balance < 0) BoldLabel(decision, CareerUi("short-hours", -balance), 20, Burgundy);
             else FieldLine(decision, CareerUi("that-day"), CareerUi("free-with-work", balance));
             var offers = _simulator.PersonalTripOffers(match.Id);
+            if (offers.Any(o => o.UnavailableReason == CampaignSimulator.CredentialRequired))
+            {
+                credentialAtQuote = true;
+                var date = match.Date.ToString("dd.MM.yyyy", UiCulture);
+                var warning = BoldLabel(decision, BiographyText($"Fan ID required · {date} · {ground}",
+                    $"На входе нужен Fan ID · {date} · {ground}"), 18, Burgundy);
+                warning.Name = "fan-id-match";
+                warning.FocusMode = FocusModeEnum.All;
+                warning.AccessibilityName = warning.Text;
+                AddCredentialLine(decision, true);
+            }
             if(venue==MatchdayVenue.Home && _world.PriceOrder(match.Id)?.AdmissionVote is {} cut &&
                 (cut.Reply==PricingAnswer.Granted || cut.Meeting is {Result:CounterReply.Accepted}))
             {
@@ -1480,7 +1492,7 @@ public partial class MainScene
                     ? BiographyText($"{group.Name} booked separately. Your place is not included.",
                         $"{group.Name} оформили бронь отдельно. Ваше место в неё не входит.")
                     : CareerUi("group-booked", group.Name, OptionLabel(plan.OptionId), OverviewDate(plan.ConfirmedOn)));
-        AddCredentialLine(page);
+        if (!credentialAtQuote) AddCredentialLine(page);
     }
 
     private string AwayDayLabel(AwayDayChoice choice, AwayDayResult? result = null) => result switch
@@ -2105,8 +2117,20 @@ public partial class MainScene
         }
 
         bool longTrip = offer.Hours>10 && offer.Kilometres.HasValue && _world.CircuitOrigin!=null;
-        var leftFunds = funds - offer.Cost;
-        if (!longTrip) OverviewLabel(text, leftFunds < 0
+        var needsId = offer.UnavailableReason == CampaignSimulator.CredentialRequired;
+        var totalOutlay = offer.Cost + (needsId ? ClubTransition.CredentialPrice : 0);
+        var leftFunds = funds - totalOutlay;
+        if (needsId && !longTrip)
+        {
+            var combined = Money(totalOutlay);
+            var outcome = leftFunds < 0
+                ? BiographyText("short by ", "не хватает ") + Money(-leftFunds)
+                : BiographyText("left ", "останется ") + Money(leftFunds);
+            OverviewLabel(text, BiographyText($"Fan ID + ticket · {combined} · {outcome}",
+                $"Fan ID и билет · {combined} · {outcome}"), 19, leftFunds < 0 ? Burgundy : Ink)
+                .Name = "fan-id-total-" + offer.Travel;
+        }
+        else if (!longTrip) OverviewLabel(text, leftFunds < 0
             ? CareerUi("trade-funds-short", Money(funds), Money(-leftFunds))
             : CareerUi("trade-funds", Money(funds), Money(leftFunds)), 19, leftFunds < 0 ? Burgundy : Ink);
         var leftHours = freeOnMatchday - offer.Hours;
@@ -2122,10 +2146,11 @@ public partial class MainScene
             blocked = CareerUi("trade-funds-short", Money(funds), Money(-leftFunds));
         else if (offer.UnavailableReason?.StartsWith("Your current schedule cannot spare", StringComparison.Ordinal) == true)
             blocked = CareerUi("trade-hours-short", freeOnMatchday, -leftHours);
-        else if (blocked is not null) BoldLabel(text, blocked, 18, Burgundy);
-        if ((blocked == null || offer.Shift != null) && budget is not null && budget.Remaining < offer.Cost)
+        else if (blocked is not null && !needsId) BoldLabel(text, blocked, 18, Burgundy);
+        if ((blocked == null || offer.Shift != null || (needsId && !longTrip)) &&
+            budget is not null && budget.Remaining < totalOutlay)
         {
-            var gap = Money(budget.Shortfall + offer.Cost - budget.Remaining);
+            var gap = Money(budget.Shortfall + totalOutlay - budget.Remaining);
             var date = OverviewDate(budget.Due);
             OverviewLabel(text, BiographyText($"After booking, household funds on {date} would fall short by {gap}.",
                 $"После покупки на хозяйство {date} не хватит {gap} ед."), 18, Burgundy);
@@ -2208,7 +2233,7 @@ public partial class MainScene
     }
 
     /// <summary>Fan ID is an access condition for matches, so it sits on the match page. Shown only once registration exists.</summary>
-    private void AddCredentialLine(VBoxContainer page)
+    private void AddCredentialLine(VBoxContainer page, bool atQuote = false)
     {
         if (_world.ClubTransitions.Count == 0) return;
         var actor=_world.Career.CharacterId;
@@ -2221,12 +2246,19 @@ public partial class MainScene
             return;
         }
         var reason = _simulator.PersonalRegistrationBlockedReason();
+        var terms = BiographyText("1h today · no extra ticket","1 ч сегодня · без покупки билета");
+        if (atQuote && reason == null)
+        {
+            var funds = _world.PersonalBalance(actor);
+            terms += "\n" + BiographyText("Personal funds ", "Личные средства ") + Money(funds) + " → " +
+                Money(funds - ClubTransition.CredentialPrice);
+        }
         var grid = ActionGrid(page);
         CareerActionRow(grid,"fan-id",CareerUi("fan-id",Money(ClubTransition.CredentialPrice)),reason,()=>
         {
             _simulator.RegisterPersonalCredential();
             return BiographyText("Personal Fan ID issued.","Личный Fan ID оформлен.");
-        },BiographyText("1h today · no extra ticket","1 ч сегодня · без покупки билета"));
+        },terms).Name = "fan-id-terms";
     }
 
     /// <summary>The supporter's standing in one group of their club, what they can commit to there, and the dated record.</summary>
@@ -3303,8 +3335,10 @@ public partial class MainScene
             "You need to rest before taking this trip." => "Перед поездкой нужно отдохнуть.",
             "This ticket does not serve the upcoming fixture." => "Этот билет не подходит для выбранного матча.",
             ClubContinuity.Absent => "После смены владельца вы решили пропустить этот домашний матч.",
-            "Stadium admission, club licensing or the group's boycott prevents entry." =>
-                "Попасть на матч мешают правила допуска, лицензия клуба или бойкот группы.",
+            CampaignSimulator.CredentialRequired => "Для входа на этот матч нужен личный Fan ID.",
+            CampaignSimulator.ForeignCredential => "На этом стадионе нужен другой Fan ID. Регистрация в своём клубе здесь не действует.",
+            CampaignSimulator.ClubSuspended => "На дату матча клуб отстранён от международных товарищеских встреч.",
+            CampaignSimulator.PledgedBoycott => "Вы поддержали бойкот этого матча вместе со своей группой.",
             _ => reason
         };
     }

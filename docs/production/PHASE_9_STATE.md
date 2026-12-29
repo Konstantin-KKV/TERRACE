@@ -363,3 +363,7 @@ Reserved a single Sunday without locking the next three, including two booking o
 ## Voluntary service after a late admission
 
 Reconciled the 89b90b19 restore, 3,420 tests. The 301 road case now permits a later, separate opt-in while preserving the original decision and dissenters. See PHASE_9_LATER_VOLUNTEER. Three paired native routes in both languages, 449 simulation and 133 focused tests. Follow up on the long gap in home stamps for 101. Do not prescribe registration or waive entry requirements.
+
+## Serbia entry, 2032 to 2076
+
+Reproduced the home attendance gap. Kept all admission rules and the player's choice to stay out. Two identical careers up to the first relevant offer diverged on registration. Distinguish fee, fare and blocked entry. See PHASE_9_DATED_ENTRY. Fourteen native cases including the 2026 return paths, 449 simulation, 423 persistence and 80 Python checks passed. Additional verification is correcting actual UI scale logging for isolated saves.

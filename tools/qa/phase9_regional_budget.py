@@ -89,6 +89,29 @@ def verify_rest(state, row, commands):
     return done
 
 
+def verify_registration(state, row, member, pay, commands, charges):
+    """Match the player's action to one hour, one private debit and the dated card."""
+    commits = [a for a in state["PersonalCareer"].get("Commitments", []) if a["Kind"] == 10]
+    records = [h for h in state["History"] if h["Type"] == "PersonalCredentialIssued"
+               and h["RelatedEntityIds"][0] == member]
+    cards = [(p["Id"]["Value"], c) for p in state.get("ClubTransitions", []) for c in p["Credentials"]
+             if c["CharacterId"]["Value"] == member and c["SponsorId"] is None]
+    fees = [p for p in pay.values() if p["Category"] == "Personal: Fan ID registration"]
+    require(len(commits) == len(records) == len(cards) == len(fees) <= 1, "wrong registration count")
+    if not commits:
+        return 0
+    policy, card = cards[0]
+    note, action, fee = records[0], commits[0], fees[0]
+    on = action["On"]
+    require(row["route"] == "registered-road" and note["Id"] == action["Subject"] == card["RecordId"]["Value"]
+            and note["RelatedEntityIds"] == [member, policy, fee["Id"]] and action["Hours"] == 1
+            and note["Date"] == on == card["IssuedOn"] == fee["Date"] and on <= row["date"]
+            and fee["Amount"] == -8 and fee["Source"] == member, "unmatched personal registration")
+    commands[on, "Register"] += 1
+    charges[on] += 8
+    return 1
+
+
 def verify(root, year):
     row = read((root / f"summary-{year}.json").read_bytes())
     raw = (root / f"year-{year}.json").read_bytes()
@@ -105,6 +128,7 @@ def verify(root, year):
     family = household(career, member, pay, date.fromisoformat(end))
     commands, charges = Counter(), Counter()
     planned = verify_rest(state, row, commands)
+    registration = verify_registration(state, row, member, pay, commands, charges)
     for a in career["Activities"]:
         if a["Kind"] == 1 or a["RecordId"]["Value"] in planned:
             continue
@@ -139,7 +163,7 @@ def verify(root, year):
             (row["periods"], row["visits"], row["notices"]), "wrong sample totals")
     actual = sum(t["Result"] in (0, 1) for t in career["Trips"])
     require(actual == row["admitted"] and family["plans"] == row["sundays"]
-            and sum(a["Hours"] for a in career["Activities"] if a["Kind"] != 1) == row["activityHours"]+2*len(planned),
+            and sum(a["Hours"] for a in career["Activities"] if a["Kind"] != 1) + registration == row["activityHours"]+2*len(planned),
             "wrong attendance or activity hours")
     return dict(**row, completed_sundays=family["prepaid_done"], pending_sundays=family["pending"],
                 other_stamps=len(games)-actual, shared=sum(t["Result"] == 1 for t in career["Trips"]),

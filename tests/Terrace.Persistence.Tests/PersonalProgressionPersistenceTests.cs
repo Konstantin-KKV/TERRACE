@@ -173,8 +173,13 @@ public sealed class PersonalProgressionPersistenceTests
         simulator.DoCareerChoice(CareerCommitmentKind.Apply, Railway);
         simulator.DoCareerChoice(CareerCommitmentKind.SeekSponsor, Railway, Pavel);
         var home = simulator.UpcomingPersonalFixtures().First();
-        Assert.NotNull(Assert.Single(simulator.PersonalTripOffers(home.Id)).UnavailableReason);
+        Assert.Equal(CampaignSimulator.CredentialRequired, Assert.Single(simulator.PersonalTripOffers(home.Id)).UnavailableReason);
+        var before = (world.History.Count, world.Transactions.Count, simulator.PersonalFreeHours(world.CurrentDate));
+        Assert.Throws<InvalidOperationException>(() => simulator.BookPersonalTrip(home.Id, PersonalTravel.HomeTicket));
+        Assert.Equal(before, (world.History.Count, world.Transactions.Count, simulator.PersonalFreeHours(world.CurrentDate)));
         simulator.RegisterPersonalCredential();
+        Assert.Throws<InvalidOperationException>(() => simulator.RegisterPersonalCredential());
+        Assert.Equal(before.Item3 - 1, simulator.PersonalFreeHours(world.CurrentDate));
         Assert.Equal(122m, world.PersonalBalance(Dmitri));
         Assert.Null(Assert.Single(world.ClubTransitions).Credentials.Single().SponsorId);
         Assert.Null(Assert.Single(simulator.PersonalTripOffers(home.Id)).UnavailableReason);

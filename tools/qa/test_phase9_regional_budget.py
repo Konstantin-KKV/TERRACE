@@ -1,10 +1,30 @@
 import unittest
 from collections import Counter
 
-from phase9_regional_budget import verify_cash, verify_trace, verify_stay, verify_rest
+from phase9_regional_budget import verify_cash, verify_trace, verify_stay, verify_rest, verify_registration
 
 
 class RegionalBudgetTests(unittest.TestCase):
+    def test_registration_matches_one_person_one_hour_one_payment(self):
+        day = "2032-09-29"
+        card = dict(CharacterId=dict(Value="me"), SponsorId=None, IssuedOn=day, RecordId=dict(Value=2))
+        note = dict(Type="PersonalCredentialIssued", Id=2, Date=day, RelatedEntityIds=["me", 1, 3])
+        action = dict(Kind=10, Hours=1, Subject=2, On=day)
+        state = dict(History=[note], ClubTransitions=[dict(Id=dict(Value=1), Credentials=[card])],
+                     PersonalCareer=dict(Commitments=[action]))
+        fee = dict(Id=3, Source="me", Category="Personal: Fan ID registration", Date=day, Amount=-8)
+        row = dict(date="2036-07-01", route="registered-road")
+        commands, charges = Counter(), Counter()
+        self.assertEqual(1, verify_registration(state, row, "me", {3: fee}, commands, charges))
+        self.assertEqual({(day, "Register"): 1}, commands)
+        self.assertEqual({day: 8}, charges)
+        for obj, key, wrong in ((action, "Hours", 0), (fee, "Amount", -9), (card, "IssuedOn", "2032-09-30"),
+                                (row, "route", "road"), (fee, "Source", "group"), (card, "SponsorId", "group")):
+            old, obj[key] = obj[key], wrong
+            with self.assertRaisesRegex(ValueError, "registration"):
+                verify_registration(state, row, "me", {3: fee}, Counter(), Counter())
+            obj[key] = old
+
     def test_planned_time_requires_private_activity_after_reservation(self):
         plan = dict(Number=1, Booked="2026-09-02", On="2026-09-03", Closed="2026-09-03",
                     Result=0, Before=8, After=26)

@@ -18,9 +18,9 @@ internal static partial class CareerHorizon
         if (args.Length != 6 || !int.TryParse(args[1],out var years) || years is not (1 or 5 or 10 or 25 or 50) ||
             !int.TryParse(args[2],out var slot) || slot is not (101 or 201 or 301 or 1501 or 1521) ||
             !int.TryParse(args[3],out var seed) ||
-            args[4] is not ("quiet" or "notice" or "family" or "sunday" or "road" or "work" or "local" or "work-rest" or "work-first") || Path.Exists(args[5]))
+            args[4] is not ("quiet" or "notice" or "family" or "sunday" or "road" or "registered-road" or "work" or "local" or "work-rest" or "work-first") || Path.Exists(args[5]))
         {
-            Console.Error.WriteLine("--regional-budget years slot seed quiet|notice|family|sunday|road|work|local|work-rest|work-first new-directory");
+            Console.Error.WriteLine("--regional-budget years slot seed quiet|notice|family|sunday|road|registered-road|work|local|work-rest|work-first new-directory");
             return 2;
         }
         try
@@ -79,6 +79,8 @@ internal static partial class CareerHorizon
         int visits=0, periods=0, lowHealth=0, unsupported=0, activityHours=0;
         var next=start;
         using var log=new StreamWriter(Path.Combine(directory,"decisions.jsonl"));
+        using var gate = slot == 101 && circuit == null && route is "road" or "registered-road"
+            ? new StreamWriter(Path.Combine(directory,"gates.jsonl")) : null;
         foreach (var target in new[]{1,5,10,25,50}.Where(y=>y<=years))
         {
             var end=start.AddYears(target);
@@ -135,8 +137,35 @@ internal static partial class CareerHorizon
                     if (match!=null)
                     {
                         considered++;
+                        bool identification = world.RequiresIdentification(match, who);
+                        var registration = identification ? game.PersonalRegistrationBlockedReason() : null;
+                        bool applied = false;
+                        var firstGate = Path.Combine(directory,"first-gate.json");
+                        if (gate != null && identification && registration == null && !File.Exists(firstGate))
+                            store.Save(world, firstGate, compress:true);
+                        if (route == "registered-road" && identification && registration == null &&
+                            Math.Min(world.PersonalBalance(who),game.PreviewHousehold()?.Remaining??0) >=
+                                ClubTransition.CredentialPrice + PersonalCareer.WeeklyEssentials)
+                        {
+                            var hours = game.PersonalFreeHours(next);
+                            var funds = world.PersonalBalance(who);
+                            game.RegisterPersonalCredential();
+                            if (world.RequiresIdentification(match,who) || game.PersonalFreeHours(next) != hours-1 ||
+                                world.PersonalBalance(who) != funds-ClubTransition.CredentialPrice)
+                                throw new InvalidDataException("Incorrect personal registration");
+                            actions.Add("Register");
+                            activityHours++;
+                            applied = true;
+                        }
+                        var terms = game.PersonalTripOffers(match.Id);
+                        if (gate != null) gate.WriteLine(JsonSerializer.Serialize(new
+                        {
+                            on=next, match=match.Id.Value, date=match.Date, home=match.HomeClubId==team.ClubId,
+                            identification, registration, applied, after=world.RequiresIdentification(match,who),
+                            reasons=terms.Select(t=>t.UnavailableReason)
+                        }));
                         var offers=new List<(decimal Price,PersonalTravel Mode,AwayStayOffer? Stay)>();
-                        foreach (var t in game.PersonalTripOffers(match.Id))
+                        foreach (var t in terms)
                         {
                             if (t.UnavailableReason==null) offers.Add((t.Cost,t.Travel,null));
                             else if (t.Hours>10 && game.PreviewAwayStay(match.Id,t.Travel) is {Block:null} option)

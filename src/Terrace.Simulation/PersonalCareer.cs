@@ -681,8 +681,7 @@ public sealed partial class CampaignSimulator
         else if (_world.CoastTravelBlock(character.ClubAffinity,fixture,_world.CurrentDate) is { } border) reason = border;
         else if (passage!=null && _world.CurrentDate>passage.Deadline) reason=passage.Permit ? CoastAgreement.TooLate : CoastTicket.Late;
         else if (passage!=null && PersonalFreeHours(_world.CurrentDate)<passage.BookingHours) reason=CoastTicket.Busy;
-        else if (career.Continuity?.SitsOut(fixture.Id)==true) reason=ClubContinuity.Absent;
-        else if (!PersonalAccess(career, fixture)) reason = "Stadium admission, club licensing or the group's boycott prevents entry.";
+        else if (PersonalAccessBlock(career, fixture) is { } admission) reason = admission;
         else if (side == MatchdayVenue.Away && GuestWindow(fixture)?.Availability(_world.CurrentDate).Remaining == 0)
             reason = SoldOut;
         else if (PersonalFreeHours(fixture.Date) < hours)
@@ -697,15 +696,27 @@ public sealed partial class CampaignSimulator
         return new PersonalTripOffer(fixture.Id, travel, label, cost, hours, reason) { Kilometres = journey?.Kilometres, Shift = shift, Passage=passage, LocalFare=shuttle ? WharfCrossing.Fare : 0 };
     }
 
-    private bool PersonalAccess(PersonalCareer career, Fixture fixture)
+    public const string CredentialRequired = "You need a personal Fan ID for this fixture.";
+    public const string ForeignCredential = "The host stadium requires a different Fan ID. Registration at your club will not cover this match.";
+    public const string ClubSuspended = "Your club is suspended from international club friendlies on the match date.";
+    public const string PledgedBoycott = "You pledged to observe your group's boycott of this fixture.";
+
+    private bool PersonalAccess(PersonalCareer career, Fixture fixture) => PersonalAccessBlock(career, fixture) is null;
+
+    // A card cannot override a personal commitment or reinstate a club. Do not
+    // suggest paying for it first if either of these prevents this admission.
+    private string? PersonalAccessBlock(PersonalCareer career, Fixture fixture)
     {
         var id = career.CharacterId;
-        var club = _world.PrimaryClub(id);
-        return career.Continuity?.SitsOut(fixture.Id)!=true && !_world.RequiresIdentification(fixture, id)
-            && (fixture.Kind != FootballFixtureKind.InternationalClubFriendly || !_world.ClubCompetitionSuspended(club, fixture.Date))
-            && (career.Trips.Exists(t=>t.FixtureId==fixture.Id && t.Pledge?.Alone==true) ||
-                !_world.Organizations.Values.Any(organization => organization.Members.TryGetValue(id, out var status)
-                && WorldState.IsCurrentMember(status) && BoycottsFixture(organization, fixture, id)));
+        if (career.Continuity?.SitsOut(fixture.Id) == true) return ClubContinuity.Absent;
+        if (fixture.Kind == FootballFixtureKind.InternationalClubFriendly &&
+            _world.ClubCompetitionSuspended(_world.PrimaryClub(id), fixture.Date)) return ClubSuspended;
+        if (!career.Trips.Exists(t => t.FixtureId == fixture.Id && t.Pledge?.Alone == true) &&
+            _world.Organizations.Values.Any(group => group.Members.TryGetValue(id, out var status)
+                && WorldState.IsCurrentMember(status) && BoycottsFixture(group, fixture, id))) return PledgedBoycott;
+        if (!_world.RequiresIdentification(fixture, id)) return null;
+        return _world.CountryOf(_world.PrimaryClub(id))?.Id == _world.StadiumIdentificationOn(fixture)?.CountryId
+            ? CredentialRequired : ForeignCredential;
     }
 
     public static int MinimumTripHealth(PersonalTravel travel) => travel is PersonalTravel.AwayRail or PersonalTravel.AwayBus || PersonalItinerary.IsLinked(travel) ? 40 : 25;
