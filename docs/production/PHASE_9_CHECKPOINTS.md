@@ -1,8 +1,8 @@
 # Phase 9 · Source history
 
-Through `972065ad6d4d08ade17a768855e26b974ff3f74a`
+Through `434ab20fe8affaec86f00c1bd7a64e461a169418`
 
-Base `c223eb4e1efe0185d6c57711572fbfb2a28cf52c`. 30 commits and 153 paths with a net change. [Files](PHASE_9_FILES.csv) · [Evidence and current state](PHASE_9_STATE.md) · [Restore points](PHASE_9_RECOVERY_POINTS.md).
+Base `c223eb4e1efe0185d6c57711572fbfb2a28cf52c`. 33 commits and 165 paths with a net change. [Files](PHASE_9_FILES.csv) · [Evidence and current state](PHASE_9_STATE.md) · [Restore points](PHASE_9_RECOVERY_POINTS.md).
 
 Snapshot of committed source through the printed revision. The index commit itself and any subsequent work are outside this range. Check git log for later changes. Commit existence alone does not establish verification or publication.
 
@@ -38,3 +38,6 @@ Snapshot of committed source through the printed revision. The index commit itse
 | `78923f6312539f5590808cf702f1ae0fa1cc3d0b` | Record 76 validated one-sector cases and retain the rejected control separately |
 | `d35621a89650ebafa7f49a882ff35dcdad55e467` | Plan seven real career days around care, meetings and protected deadlines |
 | `972065ad6d4d08ade17a768855e26b974ff3f74a` | Verify a continuous native paid stand replay against the original clock |
+| `48bc9a1ee45f7a6e2e2d82e6b5aba009b098225c` | Align dated entries with passport evidence and follow an unaffiliated first season opening |
+| `3734bb82f209cab8f83f3009a4b4fd2f23fc2029` | Trace the first council settlement through payment and restart in both languages |
+| `434ab20fe8affaec86f00c1bd7a64e461a169418` | Reuse fallback crowd sheets and verify paired replay ownership across reopen and resize |
