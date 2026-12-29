@@ -3,7 +3,7 @@
 Generated from [acceptance](PHASE_9_ACCEPTANCE.csv) with `python3 -B tools/qa/phase9_ledger.py --write`.
 See [plan](PHASE_9_MASTER_PLAN.md) for gates and [state](PHASE_9_STATE.md) for the next run.
 
-112 Planned · 97 Implemented-Unverified · 35 Verified-Scenario · 1 Visual-Review-Pending · 8 Human-Review-Pending · 1 Blocked · 0 Deferred-with-reason
+110 Planned · 98 Implemented-Unverified · 36 Verified-Scenario · 1 Visual-Review-Pending · 8 Human-Review-Pending · 1 Blocked · 0 Deferred-with-reason
 
 | ID | Deliverable | Needs | Status | Evidence or open scope |
 |---|---|---|---|---|
@@ -80,7 +80,7 @@ See [plan](PHASE_9_MASTER_PLAN.md) for gates and [state](PHASE_9_STATE.md) for t
 | P9-D03.02 | Spatial agenda | D01 D02 | Planned | evidence/P9-D03.02/ |
 | P9-D03.03 | Stay or leave | D01 D02 | Verified-Scenario | [Proof](../qa/PHASE_9_RETURN.md) · Court and print sessions with real host, price and hours. Optional shift or class, decline, future availability, diary evidence, day and reload checked in both languages. |
 | P9-D03.04 | Local customs | D01 D02 | Implemented-Unverified | [Proof](../qa/PHASE_9_FRIDAY.md) · Different club schedules, local prices and existing duties change training outcomes in four campaigns. Wider civic and household variants remain. |
-| P9-D03.05 | Five playable weeks | D01 D02 | Implemented-Unverified | [Proof](../qa/PHASE_9_REUNION.md) · Ordinary non-leaders compare two real visits in four regional five-year paths. Shared time, solo notes, consent, missing contact, expiry and decade renewal. Regional home / creative / road / quiet native comparison ongoing. |
+| P9-D03.05 | Five playable weeks | D01 D02 | Verified-Scenario | [Proof](../qa/PHASE_9_REGIONAL_WEEKS.md) · Five playable weeks in two country paths, actual fees and time, no change of mode or role. Two further comparisons cover absent group, blocked intercity fare and real later anniversaries. Scoped to one seed. |
 | P9-D04.01 | Practice paths | D01 | Implemented-Unverified | [Proof](../qa/PHASE_9_FORMER_PUPILS.md) · Different logistics and editorial work underpin separate lessons and host returns. A completed training course grants no extra class. Other disciplines remain. |
 | P9-D04.02 | Regulated sports | D01 | Implemented-Unverified | [Proof](../qa/PHASE_9_COURT_CLOCK.md) · Weekly plan connects real commitments, deadlines and charges. Cup, hall and assessment evidence covers S14. Wider team and campaign variety open. |
 | P9-D04.03 | Recovery | D01 | Implemented-Unverified | [Proof](../qa/PHASE_9_COURT_CLOCK.md) · Last-day health and fee warning, rest option, break and return date. Exercise rest control natively and simultaneous deadlines across longer careers. |
@@ -135,7 +135,7 @@ See [plan](PHASE_9_MASTER_PLAN.md) for gates and [state](PHASE_9_STATE.md) for t
 | P9-E13.02 | Target device | E10 E11 E12 | Implemented-Unverified | [Proof](../qa/PHASE_9_PAIR_NATIVE.md) · Paired replay p95 up to 15.788 ms. Single-sector p95 up to 14.723 ms. Outliers, perceptual review and additional targets remain open. |
 | P9-E13.03 | Invariant replay and memory | E10 E11 E12 | Implemented-Unverified | [Proof](../qa/PHASE_9_PAIR_NATIVE.md) · Ten equal gameplay hashes including fallback. Stable textures in 96 warm reopens. See PAIR and ONE_SECTOR for matched cache controls and single-sector samples. Seek and wider stress remain open. |
 | P9-E13.04 | Continuous capture | E10 E11 E12 | Verified-Scenario | [Proof](../qa/PHASE_9_LIVE_TAKE.md) · 61.21s continuous native RU VFR, actual 2/3 outcome, day/night replay with crowd, archive reload, all 1626 timestamps verified. Silent. Human acceptance separate. |
-| P9-E20.01 | Network and mode | D01 | Planned | evidence/P9-E20.01/ |
+| P9-E20.01 | Network and mode | D01 | Implemented-Unverified | [Proof](../qa/PHASE_9_REGIONAL_WEEKS.md) · Verified three personal rail bookings and a distinct blocked intercity bus. The long-distance single-day presentation remains an issue. |
 | P9-E20.02 | Booking terms | D01 | Implemented-Unverified | [Proof](../qa/PHASE_9_CREW.md) · Unpaid sign-up now protects an actionable last fare. See also EMPTY_TRAVEL for the paid refund window, CONNECTION for transfers and PASSAGE for credentials. Broader disruption coverage remains. |
 | P9-E20.03 | Arrival and memories | D01 | Planned | evidence/P9-E20.03/ |
 | P9-E21.01 | Iceberg and sources | D10 E20 | Implemented-Unverified | [Proof](../qa/PHASE_9_RENEWAL.md) · Shared exhibition mail has dated record links and local wording. Separate host payment. Broader evidence classes, geography and filtering remain. |
@@ -164,7 +164,7 @@ See [plan](PHASE_9_MASTER_PLAN.md) for gates and [state](PHASE_9_STATE.md) for t
 | P9-F03.03 | Language coverage | F01 B01 | Implemented-Unverified | [Proof](../qa/PHASE_9_ADMISSIONS.md) · Native bilingual charter records and localized search passed, wider event coverage remains |
 | P9-F03.04 | Paired starts | F01 B01 | Implemented-Unverified | [Proof](../qa/PHASE_9_STADIUM_STUDIES.md) · Four matched starts show the actual transport, layout, club identifiers and dated fare. Three share an archetype. Location-specific artwork remains open. |
 | P9-F10.01 | Financial flows | D10 E02 E20 | Planned | evidence/P9-F10.01/ |
-| P9-F10.02 | Price drivers | D10 E02 E20 | Planned | evidence/P9-F10.02/ |
+| P9-F10.02 | Price drivers | D10 E02 E20 | Implemented-Unverified | [Proof](../qa/PHASE_9_REGIONAL_WEEKS.md) · Observed country costs and 5-year cash gaps under sparse intervention. Need active household controls and route access, no balance claim. |
 | P9-F10.03 | Policy comparison | D10 E02 E20 | Planned | evidence/P9-F10.03/ |
 | P9-F10.04 | Workload and growth | D10 E02 E20 | Planned | evidence/P9-F10.04/ |
 | P9-F10.05 | Forecast and settlement | D10 E02 E20 | Planned | evidence/P9-F10.05/ |
