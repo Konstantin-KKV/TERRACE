@@ -102,6 +102,10 @@ public partial class MainScene
         ConditionFigure(figures, $"{passport.AwayMatches}", CareerUi("away"), wrap: false);
         ConditionFigure(figures, $"{passport.Grounds.Count}", CareerUi("figure-grounds"), wrap: false);
 
+        var pocket = new VBoxContainer {Name="stamp-pocket",Visible=false};
+        holder.AddChild(pocket);
+        PersonalJourneyBook journeys = null;
+        void Inspect(FixtureId id) => ReadStampFare(pocket,journeys ??= _simulator.PersonalJourneys(),id);
         var firsts = new List<string>();
         if (passport.FirstMatch is { } first)
             firsts.Add(BiographyText($"First stamp {LongDate(first)}", $"Первый штамп: {LongDate(first)}"));
@@ -134,7 +138,9 @@ public partial class MainScene
             if (upcoming != null)
             {
                 var preview = StandSectionProof.GroundPhoto(StandSectionProof.ForFixture(_world.GroundIdOf(upcoming)?.Value));
-                PhotoLink(stamps, "passport-next-fixture", preview, BiographyText("Next fixture", "Ближайший матч"),
+                PhotoLink(stamps, "passport-next-fixture", preview, preview==null
+                    ? BiographyText("Next fixture", "Ближайший матч")
+                    : BiographyText("Next fixture · illustration", "Ближайший матч · иллюстрация"),
                     MatchDate(upcoming.Date) + "   /   " + FixtureLabel(upcoming), () => OpenGroundTicket(upcoming.Id));
             }
             var leaves = new HBoxContainer { Name = "passport-blank-positions", MouseFilter = MouseFilterEnum.Ignore };
@@ -190,13 +196,14 @@ public partial class MainScene
         void Turn(int direction, int highlighted = -1)
         {
             _passportPage = Math.Clamp(_passportPage + direction, 0, lastPage);
+            pocket.Visible=false;
             ClearChildren(sheet);
             ClearChildren(film);
             var firstIndex = _passportPage * PassportStampLimit;
             for (var index = firstIndex; index < Math.Min(ordered.Count, firstIndex + PassportStampLimit); index++)
             {
                 var stamp=ordered[index];
-                PassportStamp(sheet,stamp,index,highlighted:index==highlighted);
+                PassportStamp(sheet,stamp,index,highlighted:index==highlighted,inspect:career.IsPersonalMode ? Inspect : null);
                 if (!career.IsPersonalMode) continue;
                 var shot=prints?.GetValueOrDefault(stamp.FixtureId);
                 if (shot==null && (_world.CurrentDate<stamp.Date || _world.CurrentDate.DayNumber-stamp.Date.DayNumber>2 ||
@@ -485,8 +492,82 @@ public partial class MainScene
         Refresh();
     }
 
+    private void ReadStampFare(VBoxContainer pocket, PersonalJourneyBook book, FixtureId id)
+    {
+        if (!_world.Career.IsPersonalMode || book?.Stamps.GetValueOrDefault(id) is not { } entry) return;
+        ClearChildren(pocket);
+        pocket.Visible=true;
+        var stamp=entry.Stamp;
+        string T(string en,string ru)=>BiographyText(en,ru);
+        var face = DocumentSurface(pocket,"receipt",Sheet,1,13,9);
+        var head = Columns(face,8);
+        var date = BoldLabel(head,MatchDate(stamp.Date)+"   /   "+stamp.Ground,19,Burgundy);
+        date.SizeFlagsHorizontal=SizeFlags.ExpandFill;
+        var back=RoomLink(head,T("Back to stamp","К штампу"),()=>
+        {
+            pocket.Visible=false;
+            _showStoryStamp?.Invoke(id);
+        });
+        back.Name="stamp-return";
+        var line = OverviewLabel(face,T($"Away journeys {book.AwayJourneys} · away matches {book.AwayMatches}",
+            $"Выездов {book.AwayJourneys} · матчей в гостях {book.AwayMatches}"),17,Ink);
+        line.Name="stamp-route";
+        line.SetMeta("source",stamp.HistoryId.Value.ToString());
+        line.SetMeta("fixture",id.Value.ToString());
+        line.SetMeta("journeys",book.AwayJourneys);
+        line.SetMeta("matches",book.AwayMatches);
+        var debits=book.DistinctReceipts.Count();
+        line.SetMeta("debits",debits);
+        if (debits>0)
+            line.Text+=T($" · linked payments {debits}",$" · связанных платежей {debits}");
+        if (entry.LinkedVisit is { } linked)
+        {
+            var other=book.Stamps[linked].Stamp;
+            var caption=T("Same journey","Тот же выезд")+"   /   "+MatchDate(other.Date)+"   /   "+other.Ground;
+            SeasonLink(face,caption,"stamp-journey-other",()=>_showStoryStamp?.Invoke(linked));
+        }
+        if (stamp.OrganizationId!=null)
+            OverviewLabel(face,entry.AlsoBooked ?
+                T("Entered with the group. A separate personal booking is on file. One visit.",
+                    "Вход с группой. Личная бронь оплачена отдельно. Засчитан один визит.") :
+                T("Entered with the group. Its costs are kept in the group accounts.",
+                    "Вход с группой. Расходы группы учтены в её кассе."),17,Ink).Name="stamp-party";
+        foreach (var receipt in entry.Receipts)
+        {
+            var title = receipt.Kind switch
+            {
+                StampCharge.SeasonBook => T("Season book · original purchase","Абонемент · покупка целиком"),
+                StampCharge.Shuttle => T("Shuttle","Автобус до стадиона"),
+                StampCharge.ExtraNight => T("Extra night","Дополнительная ночь"),
+                _ => T("Personal booking","Личная бронь")
+            };
+            var source=SeasonLink(face,$"{MatchDate(receipt.PaidOn)}   /   {title}   −{Money(receipt.Amount)}",
+                "stamp-debit-"+receipt.Kind,()=>
+                {
+                    ReadPaper(_journalDesk,"personal-money");
+                    _showStoryPayment?.Invoke(receipt.Id);
+                });
+            source.SetMeta("transaction_id",receipt.Id.ToString());
+        }
+        if (entry.Receipts.Any(r=>r.Kind==StampCharge.SeasonBook))
+            OverviewLabel(face,T("Covered by the book. No new gate charge.",
+                "Вход по абонементу. Второго списания за вход нет."),17,MutedInk).Name="stamp-prepaid";
+        if (entry.MissingReceipt)
+            OverviewLabel(face,T("Original payment unavailable. Amount unknown.",
+                "Исходный платёж не найден. Сумма неизвестна."),17,Burgundy).Name="stamp-missing";
+        if (book.WithoutCountry>0)
+            OverviewLabel(face,T($"Stamps without a country · {book.WithoutCountry}. Country list incomplete.",
+                $"Без страны · {book.WithoutCountry}. Список стран неполный."),17,MutedInk).Name="stamp-unplaced";
+        Callable.From(()=>
+        {
+            if (!IsInstanceValid(back) || !back.IsVisibleInTree()) return;
+            back.GrabFocus();
+            _campaignScroll.EnsureControlVisible(face);
+        }).CallDeferred();
+    }
+
     /// <summary>One stamp: date and side in stamp violet, the match, the ground and city, and with whom the supporter went.</summary>
-    private void PassportStamp(HFlowContainer sheet, PassportEntry entry, int index, string scope = "career", bool highlighted = false)
+    private void PassportStamp(HFlowContainer sheet, PassportEntry entry, int index, string scope = "career", bool highlighted = false, Action<FixtureId> inspect = null)
     {
         var stamp = new PanelContainer { Name = $"{scope}-passport-stamp-{index}", CustomMinimumSize = new Vector2(250, 0) };
         var border = new StyleBoxFlat
@@ -526,6 +607,9 @@ public partial class MainScene
             SectionSwap.Active(trip))
             company+=" · "+HomeEndName(trip.Place!.Section)+" / "+trip.Place.Number;
         OverviewLabel(body, company, 17, MutedInk);
+        if (inspect!=null)
+            SeasonLink(body,BiographyText("Entry and fare","Проезд и вход"),
+                $"stamp-read-{entry.FixtureId.Value:N}",()=>inspect(entry.FixtureId));
     }
 
     /// <summary>

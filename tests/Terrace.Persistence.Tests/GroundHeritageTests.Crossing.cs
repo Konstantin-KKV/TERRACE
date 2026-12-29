@@ -110,6 +110,13 @@ public sealed partial class GroundHeritageTests
             var finished=store.Load(path);
             var ticket=finished.Career!.Trips.Last();
             Assert.Equal(IntervalResult.Met,ticket.Interval!.End!.Result);
+            var passport=CampaignSimulator.ForLivePilot(finished).PersonalJourneys()!;
+            var visit=passport.Stamps[next.Id];
+            Assert.Equal(ticket.TransactionId,visit.Receipts.Single(r=>r.Kind==StampCharge.SeasonBook).Id);
+            Assert.Equal(1,passport.DistinctReceipts.Count(r=>r.Kind==StampCharge.SeasonBook));
+            Assert.Equal(bus,visit.Receipts.Any(r=>r.Kind==StampCharge.Shuttle));
+            Assert.NotEqual(passport.Stamps[move.Farewell].Stamp.Ground,visit.Stamp.Ground);
+            if (farewell && bus) EndSlot(finished,"shuttle");
             Assert.Equal(prior+(!bus && farewell?2:0),Trust(finished));
             Assert.Equal(3,finished.Career.Trips.Count);
             Assert.Equal(1,finished.Transactions.Count(t=>t.Id==ticket.TransactionId));

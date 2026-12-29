@@ -71,6 +71,15 @@ public sealed partial class ItineraryTests
         Assert.Equal(order,tickets[1].Morning);
         Assert.Equal(surrender?PersonalTripResult.Cancelled:PersonalTripResult.Attended,tickets[1].Result);
         Assert.Equal(surrender?1:2,final.PassportStamps.Count(s=>s.CharacterId==owner));
+        var ledger=CampaignSimulator.ForLivePilot(final).PersonalJourneys()!;
+        Assert.Equal(1,ledger.AwayJourneys);
+        Assert.Equal(surrender?1:2,ledger.AwayMatches);
+        Assert.Equal(surrender?1:3,ledger.DistinctReceipts.Count());
+        if (!surrender)
+        {
+            Assert.Equal(order.Payment,ledger.Stamps[last.Id].Receipts.Single(r=>r.Kind==StampCharge.ExtraNight).Id);
+            JourneySlot(final,"night");
+        }
         Assert.Equal(initial[0].TransactionId,tickets[0].TransactionId);
         Assert.Equal(initial[1].TransactionId,tickets[1].TransactionId);
         Assert.Equal(1,CampaignSimulator.ForLivePilot(final).JourneyHomeHours(end));

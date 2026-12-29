@@ -435,3 +435,7 @@ Godot generated the missing resource UID for MainScene.ClubMaterials.cs during t
 ## Internal Mac 867c9a6c
 
 PHASE_9_MAC records the SHA-256, internal-only scope and relocated app evidence. Earlier 468734f8 wrote a new July 2 slot twice, each continued by the new build on the same Intel machine. Both preserved the known bytes. No change to distribution, listening or hardware gates. The package precedes the passport work.
+
+## Passport after 3e46e536
+
+The interactive personal passport now follows a stamped visit to its journey and original payments. PHASE_9_STAMP_LEDGER records the warning-free solution build, 453 simulation, 235 focused persistence and 14 native runs. The group map separately reduces 57 real visits to 23 in both locales. Repair its record keys and link the group's archive and cashbook next.
