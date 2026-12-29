@@ -407,7 +407,18 @@ public partial class MainScene : Control
         matchday.MoveChild(matchdaySection.GetParent(), 0);
         _legacyMatchday = (Control)matchdaySection.GetParent();
         _legacyMatchday.Visible = false;
-        RoomLink(matchdaySection, Ui("matchday-back"), LeaveLegacyMatchday);
+        _bookingTitle = matchdaySection.GetChild<Label>(0);
+        var orderNav = new HFlowContainer();
+        matchdaySection.AddChild(orderNav);
+        RoomLink(orderNav, Ui("matchday-back"), LeaveLegacyMatchday).Name = "matchday-return-ground";
+        _allBookingTerms = RoomLink(orderNav, BiographyText("All bookings for this match", "Все заявки на этот матч"), () =>
+        {
+            _reviewedStandFixture = null;
+            SetRevisionReview(false);
+            _matchdayPicker.GrabFocus();
+        });
+        _allBookingTerms.Name = "order-all-bookings";
+        _allBookingTerms.Visible = false;
         _matchdayPicker = new OptionButton { Name = "matchday-fixture-picker", ClipText = true, FitToLongestItem = false };
         _matchdayPicker.ItemSelected += OnMatchdaySelected;
         matchdaySection.AddChild(_matchdayPicker);
@@ -439,6 +450,9 @@ public partial class MainScene : Control
         _choreoPartnerSelector = new OptionButton { Name = "matchday-display-partner-picker" };
         _choreoPartnerSelector.ItemSelected += OnChoreographyPartnerSelected;
         _choreoChoiceRow.AddChild(_choreoPartnerSelector);
+        _quoteStudy = RoomLink(_choreoChoiceRow, BiographyText("Preview in the stand", "Примерить на трибуне"), OpenQuotedRun);
+        _quoteStudy.Name = "order-crew-preview";
+        _quoteStudy.Hide();
         _choreoGrid = new GridContainer();
         _choreoGrid.AddThemeConstantOverride("h_separation", 2);
         _choreoGrid.AddThemeConstantOverride("v_separation", 2);
@@ -577,6 +591,8 @@ public partial class MainScene : Control
         var confirmed = isHome ? _simulator.ChoreographyFor(organization.Id, fixture!.Id) : null;
         RefreshHomeOrder(organization, fixture, null);
         _footballOption.Visible = false;
+        _quoteStudy.Hide();
+        SetRevisionReview(isHome && confirmed == null && _reviewedStandFixture == fixture.Id);
         _choreographySection.Visible = isHome;
         if (!isHome) return;
         _choreoChoiceRow.Visible = confirmed is null;
@@ -639,6 +655,7 @@ public partial class MainScene : Control
 
         _choreoDetails.Text = Ui("matchday-display-preview", LayoutName(selected.Layout.Id, selected.Layout.Label), MatchDate(fixture.Date));
         RefreshHomeOrder(organization, fixture, selected);
+        _quoteStudy.Visible = selected.Layout.Design != null && selected.UnavailableReason == null;
         var notes = new List<string>(exchanged);
         if (selected.PartnerId is { } guest)
         {

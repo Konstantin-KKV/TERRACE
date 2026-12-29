@@ -3,7 +3,7 @@ using Terrace.Simulation;
 
 namespace Terrace.Application;
 
-public enum RunOption { Original, Economy, Reduced, Reserved, Centred }
+public enum RunOption { Original, Economy, Reduced, Reserved, Centred, Quoted }
 
 /// <summary>Visible positions on one layer. A fractional cloth seam is neither fully lifted nor absent.</summary>
 public sealed record LayerLift(int Full, int Partial, int Missing)
@@ -92,6 +92,23 @@ public sealed record WorkshopRun(RunOption Option, int Rows, int Columns, IReadO
         }
         if (selected != null && chosen != null) runs.Add(Run(RunOption.Reduced,selected,chosen));
         return runs;
+    }
+
+    /// <summary>Read the selected, still payable revision from the current quote. Never use the editor draft.</summary>
+    public static WorkshopRun? Quoted(CampaignSimulator simulation, OrganizationId owner, FixtureId fixture,
+        string layout, OrganizationId? partner = null)
+    {
+        if (simulation.ChoreographyFor(owner, fixture) != null ||
+            !StandDesignCatalog.TryParseLayoutId(layout, out var design, out var revision)) return null;
+        var quote = simulation.PreviewChoreographyOptions(owner, fixture, layout)
+            .SingleOrDefault(p => p.Layout.Id == layout && p.PartnerId == partner);
+        if (quote is not { UnavailableReason: null, Layout.Design: { } terms } ||
+            terms.DesignId != design || terms.Revision != revision) return null;
+        var saved = simulation.GetStandDesign(design).Revisions.Single(r => r.Number == revision);
+        return Make(RunOption.Quoted, saved.Rows, saved.Columns, saved.Layers, quote.Layout.Pattern,
+            quote.OrganizerCost + quote.PartnerCost, Math.Clamp(quote.ProjectedParticipants, 0, terms.Capacity),
+            quote.Layout.MinimumParticipants, terms.PreparationDays, terms.EstimatedQuality, true, true)
+            with { DesignId = design, Revision = revision };
     }
 
     /// <summary>Only the receipted, currently reserved lot authorizes a paid forecast.

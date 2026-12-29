@@ -140,6 +140,34 @@ public sealed class WorkshopRunTests
     }
 
     [Fact]
+    public void Unpaid_review_preserves_the_selected_revision_and_spends_nothing()
+    {
+        var world = CampaignFactory.CreateNewCampaign();
+        var sim = CampaignSimulator.ForLivePilot(world);
+        var original = sim.SaveStandDesign(Owner,null,"Top three",Sector.Id,[Row(0),Row(1),Row(2)]);
+        sim.SaveStandDesign(Owner,original.Id,original.Name,Sector.Id,[Row(0)]);
+        var before = (world.Transactions.Count,world.Organizations[Owner].Cash,world.History.Count);
+        string Layout(int revision) => StandDesignCatalog.LayoutIdFor(original.Id,revision);
+        Assert.Null(WorkshopRun.Quoted(sim,Owner,Home,"unknown"));
+        Assert.Null(WorkshopRun.Quoted(sim,Owner,Home,Layout(3)));
+        Assert.Null(WorkshopRun.Quoted(sim,Owner,Home,Layout(1),Owner));
+        var run = Assert.IsType<WorkshopRun>(WorkshopRun.Quoted(sim,Owner,Home,Layout(1)));
+        Assert.Equal(RunOption.Quoted,run.Option);
+        Assert.Equal(original.Id,run.DesignId);
+        Assert.Equal(1,run.Revision);
+        Assert.Null(run.OrderId);
+        Assert.Equal((72m,3,2,24,12),(run.Cost,run.Minimum,run.Hands,run.Full,run.Missing));
+        Assert.Equal(24m,WorkshopRun.Quoted(sim,Owner,Home,Layout(2))!.Cost);
+        Assert.Null(WorkshopRun.Reserved(sim,Owner,Home));
+        Assert.Equal(before,(world.Transactions.Count,world.Organizations[Owner].Cash,world.History.Count));
+        var order = sim.ConfirmChoreography(Owner,Home,Layout(1));
+        Assert.Null(WorkshopRun.Quoted(sim,Owner,Home,Layout(1)));
+        var paid = Assert.IsType<WorkshopRun>(WorkshopRun.Reserved(sim,Owner,Home));
+        Assert.Equal(order.Id,paid.OrderId);
+        Assert.Equal((run.Minimum,run.Cost,run.Hands,run.Full),(paid.Minimum,paid.Cost,paid.Hands,paid.Full));
+    }
+
+    [Fact]
     public void Reserved_order_keeps_its_original_revision_and_disappears_on_cancellation()
     {
         var world = CampaignFactory.CreateNewCampaign();

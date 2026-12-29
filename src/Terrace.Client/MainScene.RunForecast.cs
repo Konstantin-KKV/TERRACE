@@ -204,6 +204,26 @@ public partial class MainScene
         ShowRunStudy(away==null ? _runStudy : _awayStudy,group,fixture,sector.Id,runs,Apply,fares,fareIndex,sparse,adapt);
     }
 
+    private Button _quoteStudy;
+
+    private void OpenQuotedRun()
+    {
+        var group = GetSelectedOrganization();
+        var fixture = SelectedMatchdayFixture();
+        if (fixture == null || fixture.Id != _homeOrderFixtureId || _quoteStudy.Disabled ||
+            _homeOrderSheet.GetMeta("layout_id", "").AsString() != _choreoLayoutId) return;
+        var quote = WorkshopRun.Quoted(_simulator, group.Id, fixture.Id, _choreoLayoutId, _choreoPartnerId);
+        if (quote?.DesignId is not { } design)
+        {
+            ShowChoreography(fixture);
+            _statusLabel.Text = BiographyText("The terms changed. Check the order again.",
+                "Условия изменились. Проверьте заказ ещё раз.");
+            return;
+        }
+        var revision = _simulator.GetStandDesign(design).Revisions.Single(r => r.Number == quote.Revision);
+        ShowRunStudy(_quoteStudy,group,fixture,revision.SectorId,new[]{quote},null);
+    }
+
     private void ReservedStudy(Container ticket,Organization group,Fixture fixture,PrintMaterialLot lot)
     {
         if (lot.Custody!=PrintCustody.Reserved) return;
@@ -230,6 +250,8 @@ public partial class MainScene
         var record = runs[0];
         var trip = fares?.ElementAtOrDefault(fareIndex);
         bool paid = record.Option==RunOption.Reserved;
+        bool quoted = record.Option==RunOption.Quoted;
+        bool readOnly = paid || quoted;
         var window = new Window { Name = "run-desk", Title = source.Text, Transient = true, Exclusive = true,
             Theme = _campaignFrame, Borderless = true, Visible = false };
         AddChild(window);
@@ -291,7 +313,7 @@ public partial class MainScene
         close.Pressed += Close;
         var strip = Columns(sheet,8);
         var choices = new Dictionary<RunOption,Button>();
-        if (!paid)
+        if (!readOnly)
         {
             foreach (var mode in new[]{RunOption.Original,RunOption.Economy,RunOption.Reduced,RunOption.Centred})
             {
@@ -318,15 +340,23 @@ public partial class MainScene
         meta.Name = "run-source";
         meta.SizeFlagsHorizontal = SizeFlags.ExpandFill;
         meta.VerticalAlignment = VerticalAlignment.Center;
-        if (paid)
+        if (readOnly)
         {
             var sourceDesign = _simulator.GetStandDesign(record.DesignId.Value);
             meta.Text = T($"Reserved · {sourceDesign.Name} · revision {record.Revision}",
                 $"В резерве · {sourceDesign.Name} · версия {record.Revision}");
-            meta.TooltipText = $"{sourceDesign.Id.Value} / {record.OrderId.Value.Value}";
+            if (quoted)
+                meta.Text = T($"Before payment · {sourceDesign.Name} · revision {record.Revision}",
+                    $"До оплаты · {sourceDesign.Name} · версия {record.Revision}");
+            meta.TooltipText = meta.Text;
             meta.SetMeta("revision",record.Revision.Value);
             meta.SetMeta("design",sourceDesign.Id.Value.ToString());
-            meta.SetMeta("order",record.OrderId.Value.Value.ToString());
+            if (paid)
+            {
+                meta.TooltipText = $"{sourceDesign.Id.Value} / {record.OrderId.Value.Value}";
+                meta.SetMeta("order",record.OrderId.Value.Value.ToString());
+            }
+            else meta.SetMeta("quoted",true);
         }
         else
         {
@@ -452,10 +482,10 @@ public partial class MainScene
                 button.Disabled = confirm || runs.All(r=>r.Option!=mode);
             }
             back.Visible = confirm;
-            accept.Visible = confirm && run.Option!=RunOption.Original;
+            accept.Visible = !readOnly && confirm && run.Option!=RunOption.Original;
             copyName.Visible = file.Visible = confirm && adapt!=null;
             caution.Visible = !copyName.Visible;
-            review.Visible = !paid && !confirm && (adapt!=null || run.Option!=RunOption.Original);
+            review.Visible = !readOnly && !confirm && (adapt!=null || run.Option!=RunOption.Original);
             review.Text = run.Option==RunOption.Original ? T("Review venue copy →","Проверить копию →") :
                 T("Review changes →","Проверить изменения →");
             var top = StandDesignGeometry.Compose(run.Rows,run.Columns,run.Layers);
@@ -471,7 +501,7 @@ public partial class MainScene
             if (hold != null) outcome.Text = MotifReason(hold);
             grid.QueueRedraw();
             grid.AccessibilityName = stage.AccessibilityName = outcome.Text;
-            var price = paid ? T("Paid","Оплачено") : T("Cost","Смета");
+            var price = paid ? T("Paid","Оплачено") : quoted ? T("Total","Всего") : T("Cost","Смета");
             summary.Text = T($"Holders {run.Hands} / {run.Minimum}   ·   {price} {Money(run.Cost)}",
                 $"Держатели {run.Hands} / {run.Minimum}   ·   {price} {Money(run.Cost)}");
             details.Text = T($"Preparation {PreparationTime(run.PreparationDays)}\nExpected quality {run.ProjectedQuality}/100 · Full crew {run.Quality}/100",
@@ -495,7 +525,7 @@ public partial class MainScene
                     state += $" · ({before.Column+1},{before.Row+1}) → ({layer.Column+1},{layer.Row+1})";
                 if (lift.Partial>0) state += T($" · partial {lift.Partial}",$" · частично {lift.Partial}");
                 lines[i].Text = $"{i+1}  {tag} · {ink} · {state}";
-                if (!paid && CutLocked(i)) lines[i].Text += T(" · locked"," · замок");
+                if (!readOnly && CutLocked(i)) lines[i].Text += T(" · locked"," · замок");
                 lines[i].AddThemeColorOverride("font_color",before!=layer ? Burgundy : Ink);
             }
             ObservePrintFit(stage,sight,run,top,lines);
@@ -509,6 +539,8 @@ public partial class MainScene
                         "Чтобы уложиться в состав, сроки и бюджет, часть слоёв скроется. В приоритете надписи, затем видимые места."),
                     RunOption.Centred => T("Move the feasible print as one piece. Cut dimensions stay fixed. Check changes to materials or visibility.",
                         "Сдвиг всех открытых слоёв без изменения размера. Проверьте замену материалов и скрытые слои."),
+                    RunOption.Quoted => T("Estimated total for this revision. Attendance may change. No materials reserved or money spent.",
+                        "Общая смета этой версии. Явка ещё может измениться. Материалы не забронированы, деньги не списаны."),
                     RunOption.Reserved => T("This projection uses the reserved print and expected holders. The paid order stays unchanged.",
                         "Прогноз по оплаченному раскрою и ожидаемому составу. Заказ останется без изменений."),
                     _ when trip!=null => T("Compare the guest end before travel. A seat in the vehicle does not guarantee entry.",
@@ -522,7 +554,7 @@ public partial class MainScene
         }
         file.Pressed += () =>
         {
-            if (!reviewing || paid || adapt==null || !file.Visible) return;
+            if (!reviewing || readOnly || adapt==null || !file.Visible) return;
             if (adapt(current,copyName.Text.Trim())) Close();
             else
             {
@@ -533,11 +565,11 @@ public partial class MainScene
         };
         foreach (var (mode,button) in choices)
             button.Pressed += () => Draw(runs.Single(r=>r.Option==mode),false);
-        review.Pressed += () => { Draw(current,true); back.GrabFocus(); };
+        review.Pressed += () => { if (readOnly) return; Draw(current,true); back.GrabFocus(); };
         back.Pressed += () => { Draw(current,false); review.GrabFocus(); };
         accept.Pressed += () =>
         {
-            if (!reviewing || paid) return;
+            if (!reviewing || readOnly || apply==null) return;
             if (apply(current)) Close();
             else note.Text = T("The draft or fixture changed. Close and reopen the forecast.",
                 "Эскиз или матч изменился. Откройте прогноз заново.");

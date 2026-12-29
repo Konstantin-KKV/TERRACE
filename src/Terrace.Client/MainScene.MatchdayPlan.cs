@@ -1155,6 +1155,7 @@ public partial class MainScene
 
     private void ChoosePlanFixture(FixtureId id)
     {
+        if (_reviewedStandFixture != id) _reviewedStandFixture = null;
         _planFixtureId = id;
         ShowMatchdayError(string.Empty);
         ShowChoreographyError(string.Empty);
@@ -1923,6 +1924,11 @@ public partial class MainScene
     private async void FocusBookingTerms(string optionId)
     {
         var fixture = _planFixtureId;
+        if (optionId != null)
+        {
+            _reviewedStandFixture = null;
+            SetRevisionReview(false);
+        }
         _legacyMatchday.Visible = true;
         await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
         if (!IsInsideTree() || !_legacyMatchday.IsVisibleInTree()) return;
@@ -1945,6 +1951,8 @@ public partial class MainScene
 
     private void LeaveLegacyMatchday()
     {
+        _reviewedStandFixture = null;
+        SetRevisionReview(false);
         _legacyMatchday.Visible = false;
         _campaignScroll.ScrollVertical = 0;
         Callable.From(() =>

@@ -22,6 +22,19 @@ public partial class MainScene
 
     private Button _designReview = null!;
     private FixtureId? _reviewedStandFixture;
+    private Label _bookingTitle;
+    private Button _allBookingTerms;
+
+    // Workshop review has a single payable order. The ordinary banner or fare is a separate purchase.
+    private void SetRevisionReview(bool reviewing)
+    {
+        _bookingTitle.Text = reviewing
+            ? BiographyText("Workshop order", "Заказ из мастерской")
+            : Ui("matchday-bookings-title");
+        _allBookingTerms.Visible = reviewing;
+        _matchdayDetails.Visible = _matchdayButtons.Visible = _matchdayOutcomes.Visible = !reviewing;
+        _choreoRecord.Visible = !reviewing;
+    }
 
     private bool SavedStandMatchesDraft(StandDesign design) => design.Name == _designName.Text.Trim()
         && design.Latest.SectorId == DraftField(_designSector) && StandDesignGeometry.SameArtwork(design.Latest.Layers, _draftLayers);

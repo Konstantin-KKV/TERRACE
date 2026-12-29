@@ -3,7 +3,7 @@
 Generated from [acceptance](PHASE_9_ACCEPTANCE.csv) with `python3 -B tools/qa/phase9_ledger.py --write`.
 See [plan](PHASE_9_MASTER_PLAN.md) for gates and [state](PHASE_9_STATE.md) for the next run.
 
-208 Planned · 27 Implemented-Unverified · 10 Verified-Scenario · 1 Visual-Review-Pending · 7 Human-Review-Pending · 1 Blocked · 0 Deferred-with-reason
+204 Planned · 31 Implemented-Unverified · 10 Verified-Scenario · 1 Visual-Review-Pending · 7 Human-Review-Pending · 1 Blocked · 0 Deferred-with-reason
 
 | ID | Deliverable | Needs | Status | Evidence or open scope |
 |---|---|---|---|---|
@@ -25,7 +25,7 @@ See [plan](PHASE_9_MASTER_PLAN.md) for gates and [state](PHASE_9_STATE.md) for t
 | P9-B01.07 | Spatial tokens | AG | Planned | evidence/P9-B01.07/ |
 | P9-B02.01 | Identity and clock | AG | Planned | evidence/P9-B02.01/ |
 | P9-B02.02 | Context return | AG | Planned | evidence/P9-B02.02/ |
-| P9-B02.03 | Command semantics | AG | Planned | evidence/P9-B02.03/ |
+| P9-B02.03 | Command semantics | AG | Implemented-Unverified | [Proof](../qa/PHASE_9_ORDER.md) · Workshop revision checkout isolates unrelated purchases. Defer, all bookings, forecast, payment and restoration verified. Other rooms open. |
 | P9-B02.04 | Scroll and action bar | AG | Planned | evidence/P9-B02.04/ |
 | P9-B02.05 | Keyboard and focus | AG | Implemented-Unverified | [Proof](../qa/PHASE_9_REOPEN.md) · Long career keyboard seams, Home, End, filter and exact selection. All focus and exit paths across rooms outstanding. |
 | P9-B02.06 | Compact match and deadline | AG | Implemented-Unverified | [Proof](../qa/PHASE_9_CLOCK.md) · Nikita, four native configurations passed. Long names, empty calendar and live resize pending |
@@ -102,14 +102,14 @@ See [plan](PHASE_9_MASTER_PLAN.md) for gates and [state](PHASE_9_STATE.md) for t
 | P9-E01.05 | Type and local art | B02 | Planned | evidence/P9-E01.05/ |
 | P9-E01.06 | Physical scale | B02 | Planned | evidence/P9-E01.06/ |
 | P9-E02.01 | Object lifecycle | E01 D10 | Planned | evidence/P9-E02.01/ |
-| P9-E02.02 | Quote and settlement | E01 D10 | Planned | evidence/P9-E02.02/ |
+| P9-E02.02 | Quote and settlement | E01 D10 | Implemented-Unverified | [Proof](../qa/PHASE_9_ORDER.md) · Payable order forecast, no charge on defer, one debit, short crew and actual result verified. Cost breakdown, stock and refund cases open. |
 | P9-E02.03 | Sector binding | E01 D10 | Planned | evidence/P9-E02.03/ |
 | P9-E02.04 | Collaborators and credits | E01 D10 | Planned | evidence/P9-E02.04/ |
 | P9-E02.05 | Real categories | E01 D10 | Planned | evidence/P9-E02.05/ |
-| P9-E02.06 | Version fidelity | E01 D10 | Planned | evidence/P9-E02.06/ |
+| P9-E02.06 | Version fidelity | E01 D10 | Implemented-Unverified | [Proof](../qa/PHASE_9_ORDER.md) · Original revision, preview, quote, order and actual partial outcome exercised. Programme and museum comparison pending. |
 | P9-E03.01 | First order | E02 | Planned | evidence/P9-E03.01/ |
 | P9-E03.02 | Older revision | E02 | Planned | evidence/P9-E03.02/ |
-| P9-E03.03 | Shortage and deadline | E02 | Planned | evidence/P9-E03.03/ |
+| P9-E03.03 | Shortage and deadline | E02 | Implemented-Unverified | [Proof](../qa/PHASE_9_ORDER.md) · Real holder shortage through payment, partial result and history. Smaller options in the draft tested separately. Connect to order. |
 | P9-E03.04 | Distinct venue | E02 | Planned | evidence/P9-E03.04/ |
 | P9-E03.05 | Cancel and replay | E02 | Planned | evidence/P9-E03.05/ |
 | P9-E03.06 | Import limits | E02 | Planned | evidence/P9-E03.06/ |

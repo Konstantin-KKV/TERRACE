@@ -65,3 +65,7 @@ All 2,291 original entries preserved through 29 pages. Two native 50-year scenar
 ## C02 · Guided practice after 3899f94a
 
 Added optional focus-only guidance and opt-in aggregate test counters. The [practice checks](../qa/PHASE_9_LESSONS.md) include seven traced runs and an untraced control. A Russian first-session brief is ready. The workshop terms screen offers two different payments at once. Isolate revision review from ordinary bookings next.
+
+## E02 · A payable revision after 46313cd1
+
+One intended payment and an exact, unpaid stand preview now share the selected revision. [Order checks](../qa/PHASE_9_ORDER.md) cover 434 simulation tests, 33 save cases and three native runs. Next close the gap between a short-crew quote and the existing draft comparison.
