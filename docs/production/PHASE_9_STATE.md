@@ -121,3 +121,7 @@ D01. [Planner](../qa/PHASE_9_PLANNER.md). 78 focused, 436 simulation, eight nati
 ## Uncut replay after d35621a8
 
 [Paid partial display](../qa/PHASE_9_LIVE_TAKE.md) from the shipped controls in the development client. Local silent clip and timing trace verified. Continue with resize and resource lifetime on actual paid paired displays.
+
+## Personal opening after 972065ad
+
+[First visit](../qa/PHASE_9_FIRST_VISIT.md) resolved chronological navigation below variable-height goals, with 3 new career runs and 3 regression launches. Refreshed the file index through the preceding commit. The recovered d35621a8 test suite completed, 3,266 passed without skips. Next work covers the group journey, two paid sectors and guided goal changes.

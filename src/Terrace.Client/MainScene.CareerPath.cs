@@ -232,12 +232,6 @@ public partial class MainScene
         }
         Rule(owner, TerraceDesign.ResolveClubTheme(club).Palette.Deep, 4);
         BoldLabel(owner, BiographyText("Since ", "Ведётся с ") + LongDate(career.StartedOn), 17, Ink);
-        var direction=new VBoxContainer();
-        file.AddChild(direction);
-        BuildPersonalDirection(direction,career,entries);
-        timing.Mark("direction");
-        var biography=new VBoxContainer {Name="biography-moment",Visible=false};
-        file.AddChild(biography);
         IReadOnlyDictionary<EventId,BiographyMoment> moments=null;
         var years=new OptionButton {Name="biography-year",FitToLongestItem=false,Visible=false,
             SizeFlagsHorizontal=SizeFlags.ExpandFill,AccessibilityName=BiographyText("Year of entry","Год записи")};
@@ -245,6 +239,8 @@ public partial class MainScene
         var toggle=RoomLink(toolbar,BiographyText("Biography","Биография"),()=>{},arrow:false);
         toggle.Name="biography-toggle";
         toggle.ToggleMode=true;
+        var goals=RoomLink(toolbar,BiographyText("Goals","Цели"),()=>FocusCareer("career-direction-picker"),arrow:false);
+        goals.Name="career-path-goals";
         toolbar.AddChild(years);
         var year=0;
         var tabs = new HFlowContainer { Name = "career-path-filters" };
@@ -268,6 +264,14 @@ public partial class MainScene
         count.SizeFlagsHorizontal = SizeFlags.ExpandFill;
         var next = RoomLink(position, BiographyText("Next →", "Дальше →"), () => {}, arrow: false);
         next.Name = "career-path-next";
+        // Keep dates alongside their evidence. Projects, contacts and recognition
+        // can grow independently of the currently selected page of the diary.
+        var direction=new VBoxContainer();
+        file.AddChild(direction);
+        BuildPersonalDirection(direction,career,entries);
+        timing.Mark("direction");
+        var biography=new VBoxContainer {Name="biography-moment",Visible=false};
+        file.AddChild(biography);
         Rule(file, Ink, 2);
         var practice = _simulator.CareerPractice();
         var summary = Columns(file, 8);
@@ -439,6 +443,7 @@ public partial class MainScene
                     years.AddItem(y.ToString(UiCulture),y);
             }
             years.Visible=enabled;
+            goals.Visible=!enabled;
             direction.Visible=!enabled;
             biography.Visible=enabled;
             toggle.Text=enabled ? BiographyText("Back to goals","К целям") : BiographyText("Biography","Биография");

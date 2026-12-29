@@ -1,8 +1,8 @@
 # Phase 9 · Source history
 
-Through `7547eadaf6c7c02b95973ddee6028c98570d1a76`
+Through `972065ad6d4d08ade17a768855e26b974ff3f74a`
 
-Base `c223eb4e1efe0185d6c57711572fbfb2a28cf52c`. 25 commits and 134 paths with a net change. [Files](PHASE_9_FILES.csv) · [Evidence and current state](PHASE_9_STATE.md) · [Restore points](PHASE_9_RECOVERY_POINTS.md).
+Base `c223eb4e1efe0185d6c57711572fbfb2a28cf52c`. 30 commits and 153 paths with a net change. [Files](PHASE_9_FILES.csv) · [Evidence and current state](PHASE_9_STATE.md) · [Restore points](PHASE_9_RECOVERY_POINTS.md).
 
 Snapshot of committed source through the printed revision. The index commit itself and any subsequent work are outside this range. Check git log for later changes. Commit existence alone does not establish verification or publication.
 
@@ -33,3 +33,8 @@ Snapshot of committed source through the printed revision. The index commit itse
 | `e12dee9dceaf1c3939074fff4eac5b49a722e836` | Record restore checks and generate a reproducible Phase 9 source inventory |
 | `0786d49a5e2b95a4670ec9df607b1a97190f0d0d` | Preview the first week and chargeable memberships before a supporter starts |
 | `7547eadaf6c7c02b95973ddee6028c98570d1a76` | Stop the personal clock before an available fare or visitor permit expires |
+| `7ea996bd84d6445645837c837a908ed55175a04e` | Expose group booking and agenda details from the date stub at compact widths |
+| `eee59d80bff0aaa7958ed204a64e42d6be63d4a4` | Protect through-ticket connections before the separate match fares close |
+| `78923f6312539f5590808cf702f1ae0fa1cc3d0b` | Record 76 validated one-sector cases and retain the rejected control separately |
+| `d35621a89650ebafa7f49a882ff35dcdad55e467` | Plan seven real career days around care, meetings and protected deadlines |
+| `972065ad6d4d08ade17a768855e26b974ff3f74a` | Verify a continuous native paid stand replay against the original clock |

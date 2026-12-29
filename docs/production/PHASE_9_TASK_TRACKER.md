@@ -3,7 +3,7 @@
 Generated from [acceptance](PHASE_9_ACCEPTANCE.csv) with `python3 -B tools/qa/phase9_ledger.py --write`.
 See [plan](PHASE_9_MASTER_PLAN.md) for gates and [state](PHASE_9_STATE.md) for the next run.
 
-179 Planned · 50 Implemented-Unverified · 16 Verified-Scenario · 1 Visual-Review-Pending · 7 Human-Review-Pending · 1 Blocked · 0 Deferred-with-reason
+177 Planned · 51 Implemented-Unverified · 17 Verified-Scenario · 1 Visual-Review-Pending · 7 Human-Review-Pending · 1 Blocked · 0 Deferred-with-reason
 
 | ID | Deliverable | Needs | Status | Evidence or open scope |
 |---|---|---|---|---|
@@ -26,7 +26,7 @@ See [plan](PHASE_9_MASTER_PLAN.md) for gates and [state](PHASE_9_STATE.md) for t
 | P9-B02.01 | Identity and clock | AG | Implemented-Unverified | [Proof](../qa/PHASE_9_GROUP_CLOCK.md) · Group date disclosure, source routing, post-payment update, Escape and mode switch verified in four native runs. Additional states pending. |
 | P9-B02.02 | Context return | AG | Planned | evidence/P9-B02.02/ |
 | P9-B02.03 | Command semantics | AG | Implemented-Unverified | [Proof](../qa/PHASE_9_ORDER.md) · Workshop revision checkout isolates unrelated purchases. Defer, all bookings, forecast, payment and restoration verified. Other rooms open. |
-| P9-B02.04 | Scroll and action bar | AG | Planned | evidence/P9-B02.04/ |
+| P9-B02.04 | Scroll and action bar | AG | Implemented-Unverified | [Proof](../qa/PHASE_9_FIRST_VISIT.md) · Dated entries and stamp together at 720p 125%, focus link to the goal editor. General scroll and layout coverage remains open. |
 | P9-B02.05 | Keyboard and focus | AG | Implemented-Unverified | [Proof](../qa/PHASE_9_REOPEN.md) · Long career keyboard seams, Home, End, filter and exact selection. All focus and exit paths across rooms outstanding. |
 | P9-B02.06 | Compact match and deadline | AG | Implemented-Unverified | [Proof](../qa/PHASE_9_GROUP_CLOCK.md) · Personal summary in CLOCK and group disclosure in GROUP_CLOCK. Live resize and RU/EN widths, event, match and order states. Long rivals, no games and year change open. |
 | P9-B03.01 | Family contracts | B01 | Planned | evidence/P9-B03.01/ |
@@ -52,7 +52,7 @@ See [plan](PHASE_9_MASTER_PLAN.md) for gates and [state](PHASE_9_STATE.md) for t
 | P9-C01.01 | Campaign selection | B02 | Implemented-Unverified | [Proof](../qa/PHASE_9_SHORTLIST.md) · Filtered random group, undo, cancel and confirm verified in RU/EN through next day and resume. Check introductory context and goals separately. |
 | P9-C01.02 | Personal circumstances | B02 | Implemented-Unverified | [Proof](../qa/PHASE_9_WEEK.md) · Real opening week, household dates, conditional dues, contacts, home, job, language and aim. 12 profiles and five roles. Missing full identity provenance and multi-club long text review. |
 | P9-C02.01 | Group opening | C01 | Implemented-Unverified | [Proof](../qa/PHASE_9_LESSONS.md) · Existing workshop to partial display and exact outcome, two routes. Need combined HQ and council entry, player-created design and general alternatives. |
-| P9-C02.02 | Personal opening | C01 | Implemented-Unverified | [Proof](../qa/PHASE_9_LESSONS.md) · Guided personal choice to attendance and passport through resume. Free choice of character and next goal still separate. |
+| P9-C02.02 | Personal opening | C01 | Implemented-Unverified | [Proof](../qa/PHASE_9_FIRST_VISIT.md) · Free-choice route through next goal passed in three sizes. Guided stamp in LESSONS. Teaching the next goal in the guided path and indefinite nonmember play remain separate. |
 | P9-C02.03 | Lesson continuity | C01 | Implemented-Unverified | [Proof](../qa/PHASE_9_LESSONS.md) · Two contextual locators, isolated copies, hiding hints, replay and corruption protection. Other modules and working drafts need coverage. |
 | P9-C02.04 | Context help | C01 | Planned | evidence/P9-C02.04/ |
 | P9-C02.05 | Private traces | C01 | Implemented-Unverified | [Proof](../qa/PHASE_9_LESSONS.md) · Opt-in local observations verified across 23 visits. Missed cutoff tracked for print exercise only. Need other commitments and interruption cases. |
@@ -211,7 +211,7 @@ See [plan](PHASE_9_MASTER_PLAN.md) for gates and [state](PHASE_9_STATE.md) for t
 | P9-H04.05 | Recovery and build | G03 H01 H02 F12 E13 | Planned | evidence/P9-H04.05/ |
 | P9-H04.06 | Russian report | G03 H01 H02 F12 E13 | Planned | evidence/P9-H04.06/ |
 | P9-S01 | First group hour | C02 | Planned | evidence/P9-S01/ |
-| P9-S02 | First personal hour | C02 | Planned | evidence/P9-S02/ |
+| P9-S02 | First personal hour | C02 | Verified-Scenario | [Proof](../qa/PHASE_9_FIRST_VISIT.md) · Unaffiliated applicant, paid city visit and study, personal booking, scan, diary, passport and new goal across reloads. 3 native launches. |
 | P9-S03 | Portrait persistence | C03 | Planned | evidence/P9-S03/ |
 | P9-S04 | Council change | D10 | Planned | evidence/P9-S04/ |
 | P9-S05 | Relationship | D02 | Planned | evidence/P9-S05/ |
