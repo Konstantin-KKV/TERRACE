@@ -9,7 +9,10 @@ public partial class PresentationAudio
 {
     internal enum Reaction { Attendance, Anticipation, Cheering, Applause, Scarves, Flags, Disappointment, Quiet, Celebration, FullTime }
     internal readonly record struct Stand(int Cues, Reaction Mood, float Progress, float Intensity, bool Away,
-        int Participants, bool Echo, float SongLevel);
+        int Participants, bool Echo, float SongLevel)
+    {
+        internal Guid? PlayFixture { get; init; }
+    }
 
     private enum Stem { Home, Visitors, Pulse, Echo, Drums, Applause, Air, Paper, Cloth, Whistle }
     private sealed class Track(Stem stem, Channel channel, AudioStreamPlayer player)
@@ -26,6 +29,7 @@ public partial class PresentationAudio
     private readonly List<Track> _tracks = new();
     private Stand _stand;
     private double _pulseClock;
+    private Guid? _clockFixture;
     private bool _whistled, _standPlaying;
     private const int BeatSamples = 7938; // 0.36 s at 22050 Hz
     private const int Bar = BeatSamples * 8;
@@ -109,10 +113,13 @@ public partial class PresentationAudio
     private void MixStand(float delta)
     {
         var active = _context == Context.Stadium && !PresentationSettingsDialog.MuteAmbience;
+        var enteringPlay = _stand.PlayFixture.HasValue && _clockFixture != _stand.PlayFixture;
+        _clockFixture = _stand.PlayFixture;
         if (!active && !_standPlaying) return;
-        var level = _stand.Intensity;
-        var tempo = .81f + .33f * level;
-        _pulseClock += delta * tempo;
+        var tempo = Terrace.Application.StandChorus.Rate(_stand.Intensity);
+        _pulseClock = _clockFixture.HasValue
+            ? Terrace.Application.StandChorus.PlayPosition(_stand.Progress, _stand.Intensity)
+            : _pulseClock + delta * tempo;
         bool final = active && _stand.Mood == Reaction.FullTime;
         if (!final) _whistled = false;
         _standPlaying = active;
@@ -130,7 +137,13 @@ public partial class PresentationAudio
                 continue;
             }
             if (!Prepare(track)) continue;
-            if (beat) player.PitchScale = tempo;
+            if (beat)
+            {
+                player.PitchScale = tempo;
+                // The entrance or a quick return from pause can leave the
+                // same performer running. Align once, never on every frame.
+                if (enteringPlay && player.Playing && target > 0) player.Seek((float)_pulseClock);
+            }
             if (!player.Playing && target > 0f)
             {
                 if (track.Stem == Stem.Whistle)

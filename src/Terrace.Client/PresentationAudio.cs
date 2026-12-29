@@ -257,10 +257,17 @@ public partial class PresentationAudio : Node
         _context = Context.Silence;
     }
 
+    internal static bool TraceReview => TraceMix;
+
+    internal static void ReviewChanged()
+    {
+        if (IsInstanceValid(_host)) _host._pollClock = PollSeconds;
+    }
+
     public override void _Process(double delta)
     {
         _pollClock += delta;
-        if (FollowScreens && _pollClock >= (_context == Context.Stadium ? 0.08 : PollSeconds))
+        if (FollowScreens && (_stand.PlayFixture.HasValue || _pollClock >= (_context == Context.Stadium ? 0.08 : PollSeconds)))
         {
             _pollClock = 0;
             FollowCurrentScene();

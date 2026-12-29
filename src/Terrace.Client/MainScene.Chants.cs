@@ -60,6 +60,7 @@ public partial class MainScene
     {
         _liveSound = null;
         _reviewPaused = false;
+        PresentationAudio.ReviewChanged();
     }
 
     private void SelectMatchdayAmbience(Fixture fixture) =>

@@ -468,13 +468,16 @@ public partial class StandSectionProof : Control
         SetMeta("review_chant", caption);
     }
 
+    internal float ReleaseBy(float intensity) => StandChorus.ReleaseBy(intensity,
+        _line is { Echo: true, Count: > 0 } ? _chantPulses.Length / 2 : 0, PresentationAudio.StandBeatSeconds);
+
     private float Response(int rank, float grain, ref int parts)
     {
         if (_line == null || _airQuality == 0) return 0;
         double beat;
         if (_replayTime >= 0) beat = _replayTime / _beatTime;
         else if (_inReview && _mood == Mood.Cheering && _cueProgress >= 0)
-            beat = _cueProgress * Terrace.Simulation.MatchdaySequence.PlaySeconds / PresentationAudio.StandBeatSeconds;
+            beat = StandChorus.PlayPosition(_cueProgress, _intensity) / PresentationAudio.StandBeatSeconds;
         else return 0;
         var lift = _line.Lift(rank,beat,grain,_chantPulses);
         if (lift > 0) parts |= 1 << (_line.VoiceAt(rank) & 1);

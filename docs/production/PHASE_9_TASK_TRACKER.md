@@ -3,7 +3,7 @@
 Generated from [acceptance](PHASE_9_ACCEPTANCE.csv) with `python3 -B tools/qa/phase9_ledger.py --write`.
 See [plan](PHASE_9_MASTER_PLAN.md) for gates and [state](PHASE_9_STATE.md) for the next run.
 
-60 Planned · 132 Implemented-Unverified · 52 Verified-Scenario · 1 Visual-Review-Pending · 8 Human-Review-Pending · 1 Blocked · 0 Deferred-with-reason
+59 Planned · 132 Implemented-Unverified · 53 Verified-Scenario · 1 Visual-Review-Pending · 8 Human-Review-Pending · 1 Blocked · 0 Deferred-with-reason
 
 | ID | Deliverable | Needs | Status | Evidence or open scope |
 |---|---|---|---|---|
@@ -130,7 +130,7 @@ See [plan](PHASE_9_MASTER_PLAN.md) for gates and [state](PHASE_9_STATE.md) for t
 | P9-E12.02 | Buses and settings | A03 | Verified-Scenario | [Proof](../qa/PHASE_9_AUDIO_BUSES.md) · Native Music and Reactions, 8 settings profiles, start, pay, input, mute, cancellation, migration, reload and independent levels verified RU/EN. 10 PCM feeds unchanged. Hardware, listening and broader scene coverage open. |
 | P9-E12.03 | Contextual layers | A03 | Implemented-Unverified | [Proof](../qa/PHASE_9_VEHICLES.md) · 12 restored RU and EN launches. Paid rail and road differ, no vehicle on expired, cancelled or unpaid trips or a map link. Generated stereo road loop and cross-scene mix measured. Broader venues and weather remain open. |
 | P9-E12.04 | Listening kit | A03 | Implemented-Unverified | [Proof](../qa/PHASE_9_VEHICLES.md) · Two procedural loops, four private transport mix recordings, measured signal. Compile a source-identified kit across gameplay scenarios. No listening verdict. |
-| P9-E12.05 | Event synchronization | A03 | Planned | evidence/P9-E12.05/ |
+| P9-E12.05 | Event synchronization | A03 | Verified-Scenario | [Proof](../qa/PHASE_9_REVIEW_CLOCK.md) · Full review anchored to fixture Play, source speed and gestures. 12 paid and silent paths including cloth, partial voice, seek, pause, lower motion and procedural fallback. Separate independent mute tests in AUDIO_BUSES. 3,943 samples. Physical latency remains open. |
 | P9-E13.01 | Frame distributions | E10 E11 E12 | Implemented-Unverified | [Proof](../qa/PHASE_9_SPECTACLE.md) · Earlier 44,795 intervals in ONE_SECTOR retained. New 6,413 before and 6,775 after night intervals plus 2,127 repeat. All new p95 under 16.67, tail misses persist. Cross-platform, resize and overhead coverage incomplete. |
 | P9-E13.02 | Target device | E10 E11 E12 | Implemented-Unverified | [Proof](../qa/PHASE_9_PAIR_NATIVE.md) · Paired replay p95 up to 15.788 ms. Single-sector p95 up to 14.723 ms. Outliers, perceptual review and additional targets remain open. |
 | P9-E13.03 | Invariant replay and memory | E10 E11 E12 | Implemented-Unverified | [Proof](../qa/PHASE_9_PAIR_NATIVE.md) · Ten equal gameplay hashes including fallback. Stable textures in 96 warm reopens. See PAIR and ONE_SECTOR for matched cache controls and single-sector samples. Seek and wider stress remain open. |

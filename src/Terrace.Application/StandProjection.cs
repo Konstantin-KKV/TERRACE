@@ -112,8 +112,23 @@ public sealed class StandChorus
 
     public int VoiceAt(int rank) => (uint)rank < (uint)_voice.Length ? _voice[rank] : -1;
 
-    // Pattern and rests belong to the existing commissioned motif. The
-    // phase below is a visual reconstruction, independent of the audio clock.
+    // The full review and the mixer use the same source position, including
+    // when an audio channel is muted. Free-running ambience has no fixture.
+    public static float Rate(float intensity) => .81f + .33f * Math.Clamp(intensity, 0, 1);
+
+    // A holder must finish lowering the cloth before the call changes sides.
+    // Leave three quarters of its last beat free. A slower or absent call
+    // keeps the original fold duration.
+    public static float ReleaseBy(float intensity, int callBeats, double beatSeconds)
+    {
+        const float standard = .42f;
+        if (callBeats <= 0 || beatSeconds <= 0) return standard;
+        return Math.Min(standard, (float)((callBeats-.75) * beatSeconds / PlayPosition(1, intensity)));
+    }
+
+    public static double PlayPosition(float progress, float intensity) =>
+        Math.Clamp(progress, 0, 1) * Terrace.Simulation.MatchdaySequence.PlaySeconds * Rate(intensity);
+
     public float Lift(int rank, double beat, double grain, ReadOnlySpan<double> accents)
     {
         int voice = VoiceAt(rank);
