@@ -343,3 +343,7 @@ The standalone census reconciles the earlier geographic work and carries forward
 ## One family Sunday after d4012502
 
 Reserved a single Sunday without locking the next three, including two booking orders around a return journey. Format 311 only when used. Thirty controls and alternatives checked at years one and five. The restored 42d0d774 suite passed 3,408 tests. The native visit screenshots also expose a large blank on the facing match page at the bottom of the work schedule. Fix and test the shared scroll, resize and focus next.
+
+## F11 · Regional office histories and household control after a83bd79b
+
+[Second seed and causal replay](../qa/PHASE_9_OFFICE.md). The first decade now includes both founding roles in all 16 standalone circuits. Reconstructed office histories and the shared household schedule independently of the simulator. No tuning to increase the observed turnover. Continue beyond the founding generation and verify the player still controls personal commitments.
