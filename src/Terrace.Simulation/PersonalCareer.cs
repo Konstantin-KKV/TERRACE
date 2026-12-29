@@ -15,6 +15,10 @@ public sealed record HouseholdForecast(DateOnly Due, decimal Cost, decimal Remai
 {
     public decimal PantryEstimate { get; init; }
     public decimal PantryLastWeek { get; init; }
+
+    // Bill reduction only. Cash available can still depend on aid, dues and shifts.
+    public decimal CookingSaving(PersonalCareer career) =>
+        HouseworkDone ? 0m : Cost - PersonalCareer.HouseholdBill(true) - career.RentDelta(Due);
 }
 
 public sealed record PersonalPractice(int CompletedAwayTrips, int WorkshopWeeks)

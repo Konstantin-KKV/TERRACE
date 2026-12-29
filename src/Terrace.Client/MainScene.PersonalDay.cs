@@ -39,7 +39,26 @@ public partial class MainScene
         });
         link.ThemeTypeVariation = TerraceDesign.PaperLink;
         var forecast = DayForecast(free-option.Hours,balance-option.Cost);
-        OverviewLabel(page,forecast,17,MutedInk).Name="day-option-forecast";
+        var notice = OverviewLabel(page, forecast, 17, MutedInk);
+        notice.Name = "day-option-forecast";
+        if (option.Reserve is { } reserve)
+        {
+            var other = reserve.Activity is { } task ? CareerUi("activity-" + task) : ActivityTitle(reserve.Meeting.Value);
+            var due = OverviewDate(reserve.Due);
+            var priceLine = other + " · " + Money(reserve.Price);
+            var warning = BiographyText(
+                $"After bills on {due} · {Money(reserve.Margin)}. {priceLine}.",
+                $"После счетов {due} · {Money(reserve.Margin)}. {priceLine}.");
+            if (reserve.BillReduction > 0)
+                warning += BiographyText($" Cooking saves {Money(reserve.BillReduction)}.",
+                    $" Помощь дома сэкономит {Money(reserve.BillReduction)}.");
+            var note = OverviewLabel(page, warning, 17, Burgundy);
+            note.Name = "day-protected-funds";
+            note.SetMeta("margin", (double)reserve.Margin);
+            note.SetMeta("price", (double)reserve.Price);
+            note.SetMeta("saving", (double)reserve.BillReduction);
+            forecast = warning + " " + forecast;
+        }
         link.TooltipText = link.AccessibilityDescription = (visit == null ? "" : FiledPlace(visit.Place)+" · ") +
             forecast + BiographyText(". Review only. Nothing reserved.",". Сначала откроются условия. Время и деньги не списаны.");
     }

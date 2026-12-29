@@ -53,7 +53,7 @@ public partial class MainScene
             ["all-clubs"] = ("All clubs", "Все клубы"),
             ["supports"] = ("Supports", "Болеет за"),
             ["age"] = ("Age", "Возраст"),
-            ["lives-in"] = ("Lives in", "Живёт в"),
+            ["lives-in"] = ("Home city", "Город проживания"),
             ["groups"] = ("Groups", "Группы"),
             ["no-groups"] = ("Not on any group's register", "Не числится ни в одной группе"),
             ["begin-as"] = ("Begin as {0}", "Начать за: {0}"),
@@ -1213,8 +1213,8 @@ public partial class MainScene
                     $"Оплатить 4 воскресенья с {OverviewDate(sunday)} · по 3 ч, поддержка +15 за встречу"),
                 PersonalActionKind.Family => career.FamilySupport >= 100 ? BiographyText("Support at maximum", "Поддержка на максимуме")
                     : BiographyText("Strengthen family support", "Укрепить поддержку семьи"),
-                PersonalActionKind.Housework => BiographyText($"Save {Money(budget.Cost - PersonalCareer.HouseholdBill(true) - career.RentDelta(budget.Due))} · family +{Math.Min(5, 100 - career.FamilySupport)}",
-                    $"Экономия {Money(budget.Cost - PersonalCareer.HouseholdBill(true) - career.RentDelta(budget.Due))} · семья +{Math.Min(5, 100 - career.FamilySupport)}"),
+                PersonalActionKind.Housework => BiographyText($"Save {Money(budget.CookingSaving(career))} · family +{Math.Min(5, 100 - career.FamilySupport)}",
+                    $"Экономия {Money(budget.CookingSaving(career))} · семья +{Math.Min(5, 100 - career.FamilySupport)}"),
                 PersonalActionKind.Study => BiographyText("Logistics", "Логистика")
                     + $" {Math.Min(career.EducationSessions + 1, PersonalCareer.EducationTarget)}/{PersonalCareer.EducationTarget}",
                 _ => BiographyText("Workshop practice, fatigue", "Практика в мастерской, усталость")
@@ -1226,7 +1226,7 @@ public partial class MainScene
                 blocked = BiographyText($"Family visits paid · {dates} · 3 h each · support +15",
                     $"Встречи с семьёй оплачены · {dates} · по 3 ч, поддержка +15");
             }
-            else if (PersonalCareer.FamilyVisits(kind)>0 && blocked is null && budget.Remaining < cost)
+            else if (cost > 0 && blocked is null && budget != null && budget.Remaining < cost)
                 effect += BiographyText(" · check household costs", " · проверьте расходы на хозяйство");
             var balance = blocked is not null ? null : BiographyText(
                 $"Afterwards {free-duration} h free", $"Останется {free-duration} ч")

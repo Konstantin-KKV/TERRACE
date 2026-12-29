@@ -25,7 +25,7 @@ public sealed partial class CampaignSimulator
             if (on==today && PersonalActivityUnavailableReason(PersonalActionKind.Housework)!=null) continue;
             // Cooking supplies a meal and counts as help under both the
             // carer contract and the monthly rule. Reprice in-kind aid too.
-            var saving=bill.Cost-PersonalCareer.HouseholdBill(true)-career.RentDelta(bill.Due);
+            var saving=bill.CookingSaving(career);
             var gap=bill.Shortfall+bill.PantryEstimate-bill.Remaining-saving;
             decimal food=_world.Pantry?.InKind(_world,career,bill.Due,gap)??0m;
             return new(on,bill.Due,saving,Math.Max(0,gap-food),cover);

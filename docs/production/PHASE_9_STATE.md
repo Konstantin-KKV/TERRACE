@@ -491,3 +491,7 @@ Verified the local review archive through 26 isolated native save/load runs and 
 ## Source inventory after 0274a62b
 
 Two identical private registers for e302f2f3 tied 4,590 records to the archive and source evidence. Found six WOFF files beyond the existing 688-item inventory. Verify both compiled copies of 98 campaign payloads in addition to the direct asset map. The distribution dry check refused the expected 24 items. Acquisition requests and scope limits are in RIGHTS. No public release.
+
+## Personal budget after 3c030b6d
+
+The 34-unit Thursday now exposes the real tradeoff between six hours of cooking plus study and three hours of study alone. Four new tests, 501 simulation and 249 focused persistence passes. Native study and competing goals verified in 12 runs. Restored clean 0274a62b passed 3,529. Carry the cost warning to the optional week and city routes next.

@@ -3,7 +3,13 @@ using Terrace.Core;
 namespace Terrace.Simulation;
 
 /// <summary>A current offer to inspect. The activity or host checks the price and calendar again at acceptance.</summary>
-public sealed record PersonalDayOption(CitySession? Visit, PersonalActionKind? Activity, int Hours, decimal Cost);
+public sealed record PersonalDayOption(CitySession? Visit, PersonalActionKind? Activity, int Hours, decimal Cost)
+{
+    public DailyReserve? Reserve { get; init; }
+}
+
+public sealed record DailyReserve(DateOnly Due, decimal Margin, decimal Price, PersonalActionKind? Activity,
+    CityActivity? Meeting, decimal BillReduction);
 
 public sealed partial class CampaignSimulator
 {
@@ -35,22 +41,39 @@ public sealed partial class CampaignSimulator
             return new(null,kind,hours,cost);
         }
 
-        // Do not suggest spending the household reserve while the player can still reduce a shortfall.
+        // Only the suggested shortcut protects the current household estimate.
+        // Leave the full calendar and every individually affordable action available.
         var budget = PreviewHousehold();
-        if (budget != null && (budget.Shortfall>0 || aim==CareerAim.Home && career.NeedsCover(budget.Due))
+        if (budget != null && (budget.Shortfall > 0 || aim == CareerAim.Home && career.NeedsCover(budget.Due))
             && Offer(PersonalActionKind.Housework) is { } help) return help;
         if (career.Health < 50 && Offer(PersonalActionKind.Rest) is { } rest) return rest;
-        if (aim == CareerAim.Home && career.FamilySupport < 100 &&
-            Offer(PersonalActionKind.Family) is { } family) return family;
 
-        var session = LocalChoices(career,aim,1).FirstOrDefault();
-        if (session != null) return new(session,null,CityVisit.Hours,session.Cost);
+        var sessions = LocalChoices(career, aim, 1).ToArray();
+        PersonalDayOption Meeting(CitySession meeting) => new(meeting, null, CityVisit.Hours, meeting.Cost);
+        var preferred = aim switch
+        {
+            CareerAim.Specialist => Offer(PersonalActionKind.Study),
+            CareerAim.Home when career.FamilySupport < 100 => Offer(PersonalActionKind.Family),
+            CareerAim.Artwork or CareerAim.Press when !sessions.Any(s => InterestFits(aim, s.Activity)) =>
+                Offer(PersonalActionKind.Volunteer),
+            _ => null
+        };
+        var first = preferred ?? (sessions.Length == 0 ? null : Meeting(sessions[0]));
+        if (first == null && career.Health < 100) first = Offer(PersonalActionKind.Rest);
+        if (first == null && career.FamilySupport < 100) first = Offer(PersonalActionKind.Family);
+        if (first == null || budget == null || first.Cost <= budget.Remaining) return first;
 
-        if (aim == CareerAim.Specialist && Offer(PersonalActionKind.Study) is { } study) return study;
-        if (aim is CareerAim.Artwork or CareerAim.Press && Offer(PersonalActionKind.Volunteer) is { } workshop)
-            return workshop;
-        if (career.Health < 100 && Offer(PersonalActionKind.Rest) is { } recovery) return recovery;
-        if (career.FamilySupport < 100 && Offer(PersonalActionKind.Family) is { } together) return together;
-        return null;
+        // A bill may be covered today, yet a paid course or meeting would
+        // consume more than the current margin. Do not promise future income,
+        // relief, or a place at this meeting after another action.
+        var alternative = Offer(PersonalActionKind.Housework);
+        if (alternative == null && sessions.FirstOrDefault(s => s.Cost <= budget.Remaining) is { } local)
+            alternative = Meeting(local);
+        if (alternative == null && career.Health < 100) alternative = Offer(PersonalActionKind.Rest);
+        return alternative == null ? null : alternative with
+        {
+            Reserve = new(budget.Due, budget.Remaining, first.Cost, first.Activity, first.Visit?.Activity,
+                alternative.Activity == PersonalActionKind.Housework ? budget.CookingSaving(career) : 0m)
+        };
     }
 }

@@ -28,11 +28,33 @@ public partial class MainScene
             PrintLine(paper, BiographyText("Recognition", "Известность"), career.Reputation.ToString(UiCulture));
             PrintLine(paper, BiographyText("Away trips", "Посещено выездов"), practice.CompletedAwayTrips.ToString(UiCulture));
             PrintLine(paper, BiographyText("Workshop weeks", "Недель практики"), practice.WorkshopWeeks.ToString(UiCulture));
-            var recent = _simulator.PersonalHistory(career.CharacterId).FirstOrDefault();
-            if (recent != null && recent.Id != career.StartedId)
-                OverviewLabel(paper, OverviewDate(recent.Date) + "   /   " + BiographyRecordText(recent, career), 18, Ink);
+            // The diary retains dated decisions. A months-old household rule is
+            // not a current demand. Use the same estimate as this week's planner.
+            if (_simulator.PreviewHousehold() is { } bill)
+            {
+                var day = OverviewDate(bill.Due);
+                var estimate = bill.Shortfall > 0
+                    ? BiographyText($"{day} · short by {Money(bill.Shortfall)}", $"{day} · не хватит {Money(bill.Shortfall)}")
+                    : BiographyText($"{day} · after bills {Money(bill.Remaining)}", $"{day} · после счетов {Money(bill.Remaining)}");
+                var amount = OverviewLabel(paper, estimate, 18, bill.Shortfall > 0 ? Burgundy : Ink);
+                amount.Name = "career-next-payday";
+                amount.SetMeta("due", bill.Due.ToString("yyyy-MM-dd"));
+                amount.SetMeta("margin", (double)(bill.Remaining - bill.Shortfall));
+            }
             else if (_simulator.UpcomingPersonalFixtures().FirstOrDefault() is { } match)
                 OverviewLabel(paper, OverviewDate(match.Date) + "   /   " + FixtureLabel(match), 18, Ink);
+            var aim = career.Aims?.LastOrDefault()?.Aim ?? CareerAim.None;
+            var direction = RoomLink(paper, aim == CareerAim.None ? BiographyText("Choose a goal", "Выбрать цель") : AimTitle(aim),
+                () =>
+                {
+                    ReadPaper(_journalDesk, "career-path");
+                    FocusCareer("career-direction-picker");
+                });
+            direction.ThemeTypeVariation = TerraceDesign.PaperLink;
+            direction.Name = "career-current-direction";
+            direction.SetMeta("aim", (int)aim);
+            direction.TooltipText = direction.AccessibilityDescription =
+                BiographyText("Review, change or pause a personal goal", "Посмотреть, сменить или отложить личную цель");
             var action = RoomLink(paper, BiographyText("Plan my day", "Распланировать день"), () => ReadPaper(_journalDesk, "day"));
             action.ThemeTypeVariation = TerraceDesign.PaperLink;
             action.Name = "career-plan-day";
