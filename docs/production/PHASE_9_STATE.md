@@ -1,0 +1,7 @@
+# Phase 9 · Continuation
+
+Read the [plan](PHASE_9_MASTER_PLAN.md) and [register](PHASE_9_TASK_TRACKER.md). Branch mac/phase-9 was created from clean mac/phase-8 at c223eb4e1efe0185d6c57711572fbfb2a28cf52c. The unmodified control is in the ignored Local-TERRACE/p9/control workspace. Earlier control bundle is under Local-TERRACE/p8/checkpoint/c223eb4e. Work only with QA profiles.
+
+## Intake
+
+Full restore, build, both native Dresden starts and the simulation suite have passed on the control. Persistence and 36 presentation profiles in progress at intake. Next record the exact control, index its evidence, link P8 scopes and address the clipped header observed in career-1280x720-125-ru/02-proof.png. Run python3 -B tools/qa/phase8_ledger.py and python3 -B tools/qa/phase9_ledger.py. No commercial release, independent user results, listening signoff or extra hardware claims.

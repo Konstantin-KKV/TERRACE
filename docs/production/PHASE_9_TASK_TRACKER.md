@@ -1,0 +1,263 @@
+# Phase 9 · Task register
+
+Generated from [acceptance](PHASE_9_ACCEPTANCE.csv) with `python3 -B tools/qa/phase9_ledger.py --write`.
+See [plan](PHASE_9_MASTER_PLAN.md) for gates and [state](PHASE_9_STATE.md) for the next run.
+
+247 Planned · 0 Implemented-Unverified · 0 Verified-Scenario · 0 Visual-Review-Pending · 6 Human-Review-Pending · 1 Blocked · 0 Deferred-with-reason
+
+| ID | Deliverable | Needs | Status | Evidence or open scope |
+|---|---|---|---|---|
+| P9-A01 | Source, platform, recovery and art | - | Planned | evidence/P9-A01/ |
+| P9-A02 | Clean runtime | A01 | Planned | evidence/P9-A02/ |
+| P9-A03 | P8 crosswalk | A01 | Planned | evidence/P9-A03/ |
+| P9-A04 | Route census | A02 | Planned | evidence/P9-A04/ |
+| P9-A05 | Measurement | A02 | Planned | evidence/P9-A05/ |
+| P9-A06 | Reproducibility | A02 | Planned | evidence/P9-A06/ |
+| P9-A07 | Recovery | A02 | Planned | evidence/P9-A07/ |
+| P9-A08 | Evidence manifest | A01 | Planned | evidence/P9-A08/ |
+| P9-AG | Baseline gate | A01 A02 A03 A08 | Planned | evidence/P9-AG/ |
+| P9-B01.01 | Reference crosscheck | AG | Planned | evidence/P9-B01.01/ |
+| P9-B01.02 | Editorial character | AG | Planned | evidence/P9-B01.02/ |
+| P9-B01.03 | Material use | AG | Planned | evidence/P9-B01.03/ |
+| P9-B01.04 | Optical hierarchy | AG | Planned | evidence/P9-B01.04/ |
+| P9-B01.05 | Font coverage | AG | Planned | evidence/P9-B01.05/ |
+| P9-B01.06 | Semantic inks | AG | Planned | evidence/P9-B01.06/ |
+| P9-B01.07 | Spatial tokens | AG | Planned | evidence/P9-B01.07/ |
+| P9-B02.01 | Identity and clock | AG | Planned | evidence/P9-B02.01/ |
+| P9-B02.02 | Context return | AG | Planned | evidence/P9-B02.02/ |
+| P9-B02.03 | Command semantics | AG | Planned | evidence/P9-B02.03/ |
+| P9-B02.04 | Scroll and action bar | AG | Planned | evidence/P9-B02.04/ |
+| P9-B02.05 | Keyboard and focus | AG | Planned | evidence/P9-B02.05/ |
+| P9-B02.06 | Compact match and deadline | AG | Planned | evidence/P9-B02.06/ |
+| P9-B03.01 | Family contracts | B01 | Planned | evidence/P9-B03.01/ |
+| P9-B03.02 | Spatial room | B01 | Planned | evidence/P9-B03.02/ |
+| P9-B03.03 | Working canvas | B01 | Planned | evidence/P9-B03.03/ |
+| P9-B03.04 | Match scene | B01 | Planned | evidence/P9-B03.04/ |
+| P9-B03.05 | Personal story | B01 | Planned | evidence/P9-B03.05/ |
+| P9-B03.06 | Financial record | B01 | Planned | evidence/P9-B03.06/ |
+| P9-B03.07 | Atlas and knowledge | B01 | Planned | evidence/P9-B03.07/ |
+| P9-B03.08 | Density and sparse state | B01 | Planned | evidence/P9-B03.08/ |
+| P9-B04.01 | HQ | B02 B03 | Planned | evidence/P9-B04.01/ |
+| P9-B04.02 | Council | B02 B03 | Planned | evidence/P9-B04.02/ |
+| P9-B04.03 | Recruitment | B02 B03 | Planned | evidence/P9-B04.03/ |
+| P9-B04.04 | City | B02 B03 | Planned | evidence/P9-B04.04/ |
+| P9-B04.05 | Career | B02 B03 | Planned | evidence/P9-B04.05/ |
+| P9-B04.06 | Map | B02 B03 | Planned | evidence/P9-B04.06/ |
+| P9-B04.07 | Finance | B02 B03 | Planned | evidence/P9-B04.07/ |
+| P9-B04.08 | Museum | B02 B03 | Planned | evidence/P9-B04.08/ |
+| P9-B04.09 | Newspaper | B02 B03 | Planned | evidence/P9-B04.09/ |
+| P9-B04.10 | State samples | B02 B03 | Planned | evidence/P9-B04.10/ |
+| P9-B05.01 | Native controls | B01 B02 | Planned | evidence/P9-B05.01/ |
+| P9-B05.02 | Input and comparison matrix | B01 B02 | Planned | evidence/P9-B05.02/ |
+| P9-C01.01 | Campaign selection | B02 | Planned | evidence/P9-C01.01/ |
+| P9-C01.02 | Personal circumstances | B02 | Planned | evidence/P9-C01.02/ |
+| P9-C02.01 | Group opening | C01 | Planned | evidence/P9-C02.01/ |
+| P9-C02.02 | Personal opening | C01 | Planned | evidence/P9-C02.02/ |
+| P9-C02.03 | Lesson continuity | C01 | Planned | evidence/P9-C02.03/ |
+| P9-C02.04 | Context help | C01 | Planned | evidence/P9-C02.04/ |
+| P9-C02.05 | Private traces | C01 | Planned | evidence/P9-C02.05/ |
+| P9-C02.06 | Blind test brief | C01 | Planned | evidence/P9-C02.06/ |
+| P9-C03.01 | Register and rights | A03 | Planned | evidence/P9-C03.01/ |
+| P9-C03.02 | Selection and fallback | A03 | Planned | evidence/P9-C03.02/ |
+| P9-C03.03 | Style and repeats | A03 | Planned | evidence/P9-C03.03/ |
+| P9-C03.04 | Persistent identity | A03 | Planned | evidence/P9-C03.04/ |
+| P9-C03.05 | Regional gaps | A03 | Planned | evidence/P9-C03.05/ |
+| P9-CG | Opening gate | C01 C02 C03 | Planned | evidence/P9-CG/ |
+| P9-D01.01 | Daily hub | C01 | Planned | evidence/P9-D01.01/ |
+| P9-D01.02 | Time conflicts | C01 | Planned | evidence/P9-D01.02/ |
+| P9-D01.03 | Routines | C01 | Planned | evidence/P9-D01.03/ |
+| P9-D01.04 | Goal horizon | C01 | Planned | evidence/P9-D01.04/ |
+| P9-D01.05 | Life changes | C01 | Planned | evidence/P9-D01.05/ |
+| P9-D01.06 | Consequences | C01 | Planned | evidence/P9-D01.06/ |
+| P9-D02.01 | Contact memory | D01 | Planned | evidence/P9-D02.01/ |
+| P9-D02.02 | Local stories | D01 | Planned | evidence/P9-D02.02/ |
+| P9-D02.03 | Promises and trust | D01 | Planned | evidence/P9-D02.03/ |
+| P9-D02.04 | Authority and consent | D01 | Planned | evidence/P9-D02.04/ |
+| P9-D02.05 | Variety and cooldown | D01 | Planned | evidence/P9-D02.05/ |
+| P9-D02.06 | Safe resolution | D01 | Planned | evidence/P9-D02.06/ |
+| P9-D02.07 | Known evidence | D01 | Planned | evidence/P9-D02.07/ |
+| P9-D03.01 | Place model | D01 D02 | Planned | evidence/P9-D03.01/ |
+| P9-D03.02 | Spatial agenda | D01 D02 | Planned | evidence/P9-D03.02/ |
+| P9-D03.03 | Stay or leave | D01 D02 | Planned | evidence/P9-D03.03/ |
+| P9-D03.04 | Local customs | D01 D02 | Planned | evidence/P9-D03.04/ |
+| P9-D03.05 | Five playable weeks | D01 D02 | Planned | evidence/P9-D03.05/ |
+| P9-D04.01 | Practice paths | D01 | Planned | evidence/P9-D04.01/ |
+| P9-D04.02 | Regulated sports | D01 | Planned | evidence/P9-D04.02/ |
+| P9-D04.03 | Recovery | D01 | Planned | evidence/P9-D04.03/ |
+| P9-D04.04 | Mediation | D01 | Planned | evidence/P9-D04.04/ |
+| P9-D04.05 | Late career | D01 | Planned | evidence/P9-D04.05/ |
+| P9-D05 | Career comparison | D02 D03 D04 | Planned | evidence/P9-D05/ |
+| P9-D10.01 | Mandate handover | D02 | Planned | evidence/P9-D10.01/ |
+| P9-D10.02 | Agenda and ballot | D02 | Planned | evidence/P9-D10.02/ |
+| P9-D10.03 | Plural opinions | D02 | Planned | evidence/P9-D10.03/ |
+| P9-D10.04 | Recruitment and chapters | D02 | Planned | evidence/P9-D10.04/ |
+| P9-D10.05 | Finite workload | D02 | Planned | evidence/P9-D10.05/ |
+| P9-D10.06 | Commemoration | D02 | Planned | evidence/P9-D10.06/ |
+| P9-D10.07 | Cultural work | D02 | Planned | evidence/P9-D10.07/ |
+| P9-D10.08 | Collective scenarios | D02 | Planned | evidence/P9-D10.08/ |
+| P9-E01.01 | Existing lifecycle | B02 | Planned | evidence/P9-E01.01/ |
+| P9-E01.02 | Lesson and recovery | B02 | Planned | evidence/P9-E01.02/ |
+| P9-E01.03 | Bounded editor modes | B02 | Planned | evidence/P9-E01.03/ |
+| P9-E01.04 | Selection and inspector | B02 | Planned | evidence/P9-E01.04/ |
+| P9-E01.05 | Type and local art | B02 | Planned | evidence/P9-E01.05/ |
+| P9-E01.06 | Physical scale | B02 | Planned | evidence/P9-E01.06/ |
+| P9-E02.01 | Object lifecycle | E01 D10 | Planned | evidence/P9-E02.01/ |
+| P9-E02.02 | Quote and settlement | E01 D10 | Planned | evidence/P9-E02.02/ |
+| P9-E02.03 | Sector binding | E01 D10 | Planned | evidence/P9-E02.03/ |
+| P9-E02.04 | Collaborators and credits | E01 D10 | Planned | evidence/P9-E02.04/ |
+| P9-E02.05 | Real categories | E01 D10 | Planned | evidence/P9-E02.05/ |
+| P9-E02.06 | Version fidelity | E01 D10 | Planned | evidence/P9-E02.06/ |
+| P9-E03.01 | First order | E02 | Planned | evidence/P9-E03.01/ |
+| P9-E03.02 | Older revision | E02 | Planned | evidence/P9-E03.02/ |
+| P9-E03.03 | Shortage and deadline | E02 | Planned | evidence/P9-E03.03/ |
+| P9-E03.04 | Distinct venue | E02 | Planned | evidence/P9-E03.04/ |
+| P9-E03.05 | Cancel and replay | E02 | Planned | evidence/P9-E03.05/ |
+| P9-E03.06 | Import limits | E02 | Planned | evidence/P9-E03.06/ |
+| P9-E10.01 | Renderer audit | A05 E01 | Planned | evidence/P9-E10.01/ |
+| P9-E10.02 | Ground geometry | A05 E01 | Planned | evidence/P9-E10.02/ |
+| P9-E10.03 | Attendance sampling | A05 E01 | Planned | evidence/P9-E10.03/ |
+| P9-E10.04 | Depth and clothing | A05 E01 | Planned | evidence/P9-E10.04/ |
+| P9-E10.05 | Reaction timing | A05 E01 | Planned | evidence/P9-E10.05/ |
+| P9-E10.06 | Fabric supports | A05 E01 | Planned | evidence/P9-E10.06/ |
+| P9-E10.07 | Bounded spectacle | A05 E01 | Planned | evidence/P9-E10.07/ |
+| P9-E10.08 | Light and weather | A05 E01 | Planned | evidence/P9-E10.08/ |
+| P9-E10.09 | Camera and replay | A05 E01 | Planned | evidence/P9-E10.09/ |
+| P9-E11.01 | Match state | E02 E10 | Planned | evidence/P9-E11.01/ |
+| P9-E11.02 | Reaction cause | E02 E10 | Planned | evidence/P9-E11.02/ |
+| P9-E11.03 | Ordinary fan | E02 E10 | Planned | evidence/P9-E11.03/ |
+| P9-E11.04 | Recap and next plan | E02 E10 | Planned | evidence/P9-E11.04/ |
+| P9-E12.01 | Source review | A03 | Planned | evidence/P9-E12.01/ |
+| P9-E12.02 | Buses and settings | A03 | Planned | evidence/P9-E12.02/ |
+| P9-E12.03 | Contextual layers | A03 | Planned | evidence/P9-E12.03/ |
+| P9-E12.04 | Listening kit | A03 | Planned | evidence/P9-E12.04/ |
+| P9-E12.05 | Event synchronization | A03 | Planned | evidence/P9-E12.05/ |
+| P9-E13.01 | Frame distributions | E10 E11 E12 | Planned | evidence/P9-E13.01/ |
+| P9-E13.02 | Target device | E10 E11 E12 | Planned | evidence/P9-E13.02/ |
+| P9-E13.03 | Invariant replay and memory | E10 E11 E12 | Planned | evidence/P9-E13.03/ |
+| P9-E13.04 | Continuous capture | E10 E11 E12 | Planned | evidence/P9-E13.04/ |
+| P9-E20.01 | Network and mode | D01 | Planned | evidence/P9-E20.01/ |
+| P9-E20.02 | Booking terms | D01 | Planned | evidence/P9-E20.02/ |
+| P9-E20.03 | Arrival and memories | D01 | Planned | evidence/P9-E20.03/ |
+| P9-E21.01 | Iceberg and sources | D10 E20 | Planned | evidence/P9-E21.01/ |
+| P9-E21.02 | Changing ties | D10 E20 | Planned | evidence/P9-E21.02/ |
+| P9-E21.03 | Exchange lifecycle | D10 E20 | Planned | evidence/P9-E21.03/ |
+| P9-E21.04 | Mediation | D10 E20 | Planned | evidence/P9-E21.04/ |
+| P9-E21.05 | Travel and exchange cases | D10 E20 | Planned | evidence/P9-E21.05/ |
+| P9-F01.01 | Readiness census | A03 | Planned | evidence/P9-F01.01/ |
+| P9-F01.02 | Pilot priorities | A03 | Planned | evidence/P9-F01.02/ |
+| P9-F01.03 | Independent identities | A03 | Planned | evidence/P9-F01.03/ |
+| P9-F01.04 | Flag history | A03 | Planned | evidence/P9-F01.04/ |
+| P9-F01.05 | Sensitive artwork | A03 | Planned | evidence/P9-F01.05/ |
+| P9-F01.06 | Plural perspectives | A03 | Planned | evidence/P9-F01.06/ |
+| P9-F01.07 | Playable local distinctions | A03 | Planned | evidence/P9-F01.07/ |
+| P9-F02.01 | Dated policies | F01 D10 | Planned | evidence/P9-F02.01/ |
+| P9-F02.02 | Access lifecycle | F01 D10 | Planned | evidence/P9-F02.02/ |
+| P9-F02.03 | Diverging paths | F01 D10 | Planned | evidence/P9-F02.03/ |
+| P9-F02.04 | Rule consequences | F01 D10 | Planned | evidence/P9-F02.04/ |
+| P9-F02.05 | Private positions | F01 D10 | Planned | evidence/P9-F02.05/ |
+| P9-F02.06 | Voluntary cooperation | F01 D10 | Planned | evidence/P9-F02.06/ |
+| P9-F02.07 | Paid transition | F01 D10 | Planned | evidence/P9-F02.07/ |
+| P9-F02.08 | Source-linked news | F01 D10 | Planned | evidence/P9-F02.08/ |
+| P9-F02.09 | Seed frequencies | F01 D10 | Planned | evidence/P9-F02.09/ |
+| P9-F03.01 | Regional sheets | F01 B01 | Planned | evidence/P9-F03.01/ |
+| P9-F03.02 | Scene registry | F01 B01 | Planned | evidence/P9-F03.02/ |
+| P9-F03.03 | Language coverage | F01 B01 | Planned | evidence/P9-F03.03/ |
+| P9-F03.04 | Paired starts | F01 B01 | Planned | evidence/P9-F03.04/ |
+| P9-F10.01 | Financial flows | D10 E02 E20 | Planned | evidence/P9-F10.01/ |
+| P9-F10.02 | Price drivers | D10 E02 E20 | Planned | evidence/P9-F10.02/ |
+| P9-F10.03 | Policy comparison | D10 E02 E20 | Planned | evidence/P9-F10.03/ |
+| P9-F10.04 | Workload and growth | D10 E02 E20 | Planned | evidence/P9-F10.04/ |
+| P9-F10.05 | Forecast and settlement | D10 E02 E20 | Planned | evidence/P9-F10.05/ |
+| P9-F11.01 | Run matrix | A05 D05 F02 F10 | Planned | evidence/P9-F11.01/ |
+| P9-F11.02 | Action droughts | A05 D05 F02 F10 | Planned | evidence/P9-F11.02/ |
+| P9-F11.03 | Unique social history | A05 D05 F02 F10 | Planned | evidence/P9-F11.03/ |
+| P9-F11.04 | Attendance and paths | A05 D05 F02 F10 | Planned | evidence/P9-F11.04/ |
+| P9-F11.05 | Solvency and succession | A05 D05 F02 F10 | Planned | evidence/P9-F11.05/ |
+| P9-F11.06 | Rule and save trails | A05 D05 F02 F10 | Planned | evidence/P9-F11.06/ |
+| P9-F11.07 | Seed attribution | A05 D05 F02 F10 | Planned | evidence/P9-F11.07/ |
+| P9-F11.08 | Calendar versus samples | A05 D05 F02 F10 | Planned | evidence/P9-F11.08/ |
+| P9-F11.09 | Quiet periods | A05 D05 F02 F10 | Planned | evidence/P9-F11.09/ |
+| P9-F11.10 | Life arcs | A05 D05 F02 F10 | Planned | evidence/P9-F11.10/ |
+| P9-F11.11 | Large archives | A05 D05 F02 F10 | Planned | evidence/P9-F11.11/ |
+| P9-F12 | Balance review | F11 | Planned | evidence/P9-F12/ |
+| P9-G01.01 | Possessions | E11 E21 | Planned | evidence/P9-G01.01/ |
+| P9-G01.02 | Yearbook | E11 E21 | Planned | evidence/P9-G01.02/ |
+| P9-G01.03 | Exhibitions | E11 E21 | Planned | evidence/P9-G01.03/ |
+| P9-G01.04 | Press history | E11 E21 | Planned | evidence/P9-G01.04/ |
+| P9-G01.05 | Passport | E11 E21 | Planned | evidence/P9-G01.05/ |
+| P9-G02 | Local data | A07 F01 | Planned | evidence/P9-G02/ |
+| P9-G03 | Route completeness | B04 D05 E03 G01 | Planned | evidence/P9-G03/ |
+| P9-H01.01 | Full regression | AG | Planned | evidence/P9-H01.01/ |
+| P9-H01.02 | Native campaigns | AG | Planned | evidence/P9-H01.02/ |
+| P9-H01.03 | Reproducibility | AG | Planned | evidence/P9-H01.03/ |
+| P9-H01.04 | Accessibility | AG | Planned | evidence/P9-H01.04/ |
+| P9-H01.05 | Platform builds | AG | Planned | evidence/P9-H01.05/ |
+| P9-H01.06 | Failure handling | AG | Planned | evidence/P9-H01.06/ |
+| P9-H02.01 | Rights register | A01 | Planned | evidence/P9-H02.01/ |
+| P9-H02.02 | Package hashes | A01 | Planned | evidence/P9-H02.02/ |
+| P9-H02.03 | Local creations | A01 | Planned | evidence/P9-H02.03/ |
+| P9-H03.01 | Test protocol | C02 | Planned | evidence/P9-H03.01/ |
+| P9-H03.02 | New supporter | C02 | Human-Review-Pending | Independent observation required |
+| P9-H03.03 | Management newcomer | C02 | Human-Review-Pending | Independent observation required |
+| P9-H03.04 | Regional reviewer | C02 | Human-Review-Pending | Independent observation required |
+| P9-H03.05 | Long session | C02 | Human-Review-Pending | Independent observation required |
+| P9-H03.06 | Visual and audio | C02 | Human-Review-Pending | Independent observation required |
+| P9-H03.07 | Windows and Apple Silicon | C02 | Human-Review-Pending | Independent observation required |
+| P9-H03.08 | Observation and privacy | C02 | Planned | evidence/P9-H03.08/ |
+| P9-H04.01 | Campaign ledger | G03 H01 H02 F12 E13 | Planned | evidence/P9-H04.01/ |
+| P9-H04.02 | Raw results | G03 H01 H02 F12 E13 | Planned | evidence/P9-H04.02/ |
+| P9-H04.03 | Art and coverage | G03 H01 H02 F12 E13 | Planned | evidence/P9-H04.03/ |
+| P9-H04.04 | Native media | G03 H01 H02 F12 E13 | Planned | evidence/P9-H04.04/ |
+| P9-H04.05 | Recovery and build | G03 H01 H02 F12 E13 | Planned | evidence/P9-H04.05/ |
+| P9-H04.06 | Russian report | G03 H01 H02 F12 E13 | Planned | evidence/P9-H04.06/ |
+| P9-S01 | First group hour | C02 | Planned | evidence/P9-S01/ |
+| P9-S02 | First personal hour | C02 | Planned | evidence/P9-S02/ |
+| P9-S03 | Portrait persistence | C03 | Planned | evidence/P9-S03/ |
+| P9-S04 | Council change | D10 | Planned | evidence/P9-S04/ |
+| P9-S05 | Relationship | D02 | Planned | evidence/P9-S05/ |
+| P9-S06 | City | D03 | Planned | evidence/P9-S06/ |
+| P9-S07 | Workshop | E03 | Planned | evidence/P9-S07/ |
+| P9-S08 | Display outcomes | E10 | Planned | evidence/P9-S08/ |
+| P9-S09 | Ordinary matchday | E11 | Planned | evidence/P9-S09/ |
+| P9-S10 | Away | E20 | Planned | evidence/P9-S10/ |
+| P9-S11 | Cultural exchange | E21 | Planned | evidence/P9-S11/ |
+| P9-S12 | Regional start | F03 | Planned | evidence/P9-S12/ |
+| P9-S13 | Institutional evolution | F02 | Planned | evidence/P9-S13/ |
+| P9-S14 | Sports path | D04 | Planned | evidence/P9-S14/ |
+| P9-S15 | Heritage | G01 | Planned | evidence/P9-S15/ |
+| P9-S16 | Quiet season | D05 | Planned | evidence/P9-S16/ |
+| P9-S17 | Long horizon | F11 | Planned | evidence/P9-S17/ |
+| P9-S18 | Accessibility | B05 | Planned | evidence/P9-S18/ |
+| P9-S19 | Performance | E13 | Planned | evidence/P9-S19/ |
+| P9-S20 | Recovery | A07 | Planned | evidence/P9-S20/ |
+| P9-S21 | Export | H01 | Planned | evidence/P9-S21/ |
+| P9-S22 | Rights & human QA | H02 | Planned | evidence/P9-S22/ |
+| P9-R002 | P8-002 Use stable immutable entity IDs. display names, localization and affiliation can change without altering references. | F01 | Planned | Regression required · V001 · f2bef78, 419a9d6 |
+| P9-R004 | P8-004 Initialize the 2026–27 era with date-aware data, including calendar-year competitions and appropriate season boundaries. | F01 | Planned | Regression required · V001 · f2bef78, 3ab41f8, 0c03afb |
+| P9-R005 | P8-005 Separate active playable world simulation from lower-detail background regions. promote background entities without losing their history. | F11 | Planned | Incomplete · V001 · 0c03afb |
+| P9-R006 | P8-006 Define regional pack versioning, schema validation, deterministic generation and documented data sources. | G02 | Planned | Incomplete · V001 · f2bef78, 3ab41f8, 0c03afb |
+| P9-R008 | P8-008 Keep clubs, organizations and people persistent across promotion, relegation, opening and closure of competitions. | F01 | Planned | Regression required · V001 · 3ab41f8, 0c03afb |
+| P9-R009 | P8-009 Maintain a searchable world directory with meaningful locations, club identities and regional context. | F01 | Planned | Incomplete · V001 · f2bef78, b6e9658, 72db665, 0c03afb |
+| P9-R010 | P8-010 Preserve the existing four-club and early-campaign functionality as the first regression baseline. | A02 | Planned | Regression required · V001 · e207e86 |
+| P9-R011 | P8-011 Wave A: prioritize Russia, Serbia, Bosnia and Herzegovina, Croatia, Slovenia, Montenegro and North Macedonia. | F01 | Planned | Incomplete · V011 · 3ab41f8, 37e7bbc |
+| P9-R012 | P8-012 Complete Wave A coverage of Poland, Czechia, Slovakia, Germany, Italy and England with verified available information. | F01 | Planned | Incomplete · V011 · 8ab1502, 3ab41f8, 6807043, 3f6bcae, 7ea511f |
+| P9-R013 | P8-013 Wave B: Spain, Portugal, France, Netherlands, Belgium, Austria, Switzerland, Greece and Türkiye. | F01 | Planned | Incomplete · V011 · 35b6bb0, ac94863, 026845d, c79b08a |
+| P9-R014 | P8-014 Complete Wave B coverage of Hungary, Romania, Bulgaria, Ukraine, Belarus, Armenia, Azerbaijan, Georgia and Kazakhstan. | F01 | Planned | Incomplete · V011 · 999716f, 1491996, 88e7b8b, 2c1e86d |
+| P9-R015 | P8-015 Wave C: Brazil, Argentina, Uruguay, additional South America, Scandinavia, Baltic countries and additional European regions. | F01 | Planned | Incomplete · V011 · 4117235, abf1ae5, e4c3910 |
+| P9-R016 | P8-016 Expand selected North African and other global football regions using research-backed content rather than uniform stereotypes. | F03 | Planned | Incomplete · V011 · 8a5b444, 135ddc1 |
+| P9-R017 | P8-017 Provide two or three divisions for major priority football countries where appropriate, and at least an authentic top-tier ecosystem for smaller supported countries. | F01 | Planned | Incomplete · V011 · 3ab41f8, 37e7bbc, e78d0ce, 4117235, 8a5b444 |
+| P9-R018 | P8-018 Keep each expansion wave independently playable, validated and performance-tested before treating coverage as complete. | F11 | Planned | Incomplete · V011 · 3ab41f8, d9ff18b, 86baf2d, e78d0ce, 4117235, 8a5b444 |
+| P9-R019 | P8-019 Clearly label playable, background-only, partially researched and planned regions. do not misrepresent unfinished packs. | C01 | Planned | Regression required · V011 · f2bef78, 3ab41f8, 4117235, 8a5b444 |
+| P9-R020 | P8-020 Choose actual starting club and city data from verified season records. do not presume current divisional membership from older lists. | F01 | Planned | Incomplete · V011 · c2a5954 |
+| P9-R021 | P8-021 Maintain real city and country geography where verified. use an original map style with labels and appropriate flags beside cities. | F01 | Planned | Incomplete · V021 · b4a056f |
+| P9-R027 | P8-027 Use regionally diverse portrait assets, including broad variation within every country and people with mixed origins. never make appearance determine citizenship or behavior. | C03 | Planned | Incomplete · V021 · 5ec905d, 02073ca, 2ce5b6d, fd6d0b6, 3cae87d |
+| P9-R028 | P8-028 Provide localized city and person names, alternative spellings and transliteration with safe fallback. | F03 | Planned | Regression required · V021 · f2bef78 |
+| P9-R307 | P8-307 Avoid generic nested cards and repetitive labels. prioritize content, action and decision clarity. | B04 | Planned | Incomplete · V301 · 6f4565e, 69c3a5e0 |
+| P9-R348 | P8-348 Make cities culturally distinct through original architecture, identity, population characteristics and football traditions. | D03 | Planned | Incomplete · V338 · 94d2482, 56466c8, ba10b80 |
+| P9-R417 | P8-417 Prioritize original, legally cleared visual and audio material. | H02 | Planned | Incomplete · V405 · ab31dc20 |
+| P9-R420 | P8-420 Verify every supported matchday lifestyle remains enjoyable independently of organizational leadership through actual playtesting. | H03 | Blocked | External blocker · V405 · e207e86 |
+| P9-R572 | P8-572 Implement Russia with varied attitudes toward governance, supporter identification requirements, boycotts, institutional authority and politics. | F02 | Planned | Regression required · V563 · e207e86 |
+| P9-R576 | P8-576 Research analogous distinctions in France, Belgium, Switzerland, Greece, the Balkans, Caucasus, Central Asia, South America and other supported regions. | F01 | Planned | Incomplete · V563 · 4117235, abf1ae5, e4c3910 |
+| P9-R577 | P8-577 Introduce regional content only after documenting relevant historical context and uncertainty. | F01 | Planned | Incomplete · V563 · f8dac33, 9f89d87, c79b08a, 361b4bd, 1491996, 88e7b8b, 6807043, 3f6bcae, 7ea511f, bae09c9, 87aa46f, 71f8528, 4117235, abf1ae5, e4c3910, 8a5b444, 135ddc1 |
+| P9-R583 | P8-583 Introduce historical international connections with documented origins and evolving significance. fictional ties are clearly distinguished. | E21 | Planned | Incomplete · V581 · 4e35553, 168b2db |
+| P9-R589 | P8-589 Implement shared cultural exhibitions, charity initiatives, creative projects and amateur sporting events. | E21 | Planned | Regression required · V581 · 4e35553, 168b2db, f2dc108, b8b25967 |
