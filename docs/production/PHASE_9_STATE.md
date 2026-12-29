@@ -33,3 +33,7 @@ Control A02 completed. 3,216 passed with zero failures and skips. The isolated I
 ## Calendar controls after e5cdf558
 
 GitHub confirmed e5cdf558. A verified bundle restored this revision into a separate QA tree. [Daily measurements](../qa/PHASE_9_CADENCE.md) reproduce the old travel ratio and isolate 408 calendar misses. Continue the extended matrix, route comparison and playable quiet-season decisions. Never equate the priority rule with all playable opportunities.
+
+## Native sweeps after c33c65e0
+
+[Route evidence](../qa/PHASE_9_ROUTES.md) covers 30 group transitions on two worlds and 14 personal pages in both languages. Raw intervals identify Matchday and My story as candidates for profiling. The 50-year reader overstates a practice fraction. Continue targeted UI fixes and test playable quiet days.

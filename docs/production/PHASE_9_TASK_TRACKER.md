@@ -3,16 +3,16 @@
 Generated from [acceptance](PHASE_9_ACCEPTANCE.csv) with `python3 -B tools/qa/phase9_ledger.py --write`.
 See [plan](PHASE_9_MASTER_PLAN.md) for gates and [state](PHASE_9_STATE.md) for the next run.
 
-232 Planned · 7 Implemented-Unverified · 7 Verified-Scenario · 1 Visual-Review-Pending · 6 Human-Review-Pending · 1 Blocked · 0 Deferred-with-reason
+230 Planned · 9 Implemented-Unverified · 7 Verified-Scenario · 1 Visual-Review-Pending · 6 Human-Review-Pending · 1 Blocked · 0 Deferred-with-reason
 
 | ID | Deliverable | Needs | Status | Evidence or open scope |
 |---|---|---|---|---|
 | P9-A01 | Source, platform, recovery and art | - | Verified-Scenario | [Proof](../qa/PHASE_9_CONTROL.md) · Restored source and checked internal library on Intel macOS |
 | P9-A02 | Clean runtime | A01 | Verified-Scenario | [Proof](../qa/PHASE_9_CONTROL.md) · c223eb4e · 433 + 2783 passed, 0 skipped · two Dresden starts and 36 profiles |
 | P9-A03 | P8 crosswalk | A01 | Verified-Scenario | [Proof](../qa/PHASE_9_CONTROL.md) · 790 historical rows, 29 linked open cases, current route sampling tracked in A04 |
-| P9-A04 | Route census | A02 | Planned | evidence/P9-A04/ |
-| P9-A05 | Measurement | A02 | Implemented-Unverified | [Proof](../qa/PHASE_9_CADENCE.md) · Daily observations, load phases, save size, memory, throughput and event recurrence in pilot. Native first-use and other profiles pending. |
-| P9-A06 | Reproducibility | A02 | Planned | evidence/P9-A06/ |
+| P9-A04 | Route census | A02 | Implemented-Unverified | [Proof](../qa/PHASE_9_ROUTES.md) · 148 captures across three sources and both languages. Conditional forms, local content and clipping review continue. |
+| P9-A05 | Measurement | A02 | Implemented-Unverified | [Proof](../qa/PHASE_9_ROUTES.md) · Native first use, resource and frame intervals plus cadence report. Need isolated stand and opening measurements. |
+| P9-A06 | Reproducibility | A02 | Implemented-Unverified | [Proof](../qa/PHASE_9_ROUTES.md) · Three byte-exact next days across locales, reading, reduced motion and reload. Broader stream isolation remains. |
 | P9-A07 | Recovery | A02 | Verified-Scenario | [Proof](../qa/PHASE_9_RECOVERY.md) · Intel Mac. Native v16 to v293 plus plain and compact v11, future refusal and safe retry |
 | P9-A08 | Evidence manifest | A01 | Verified-Scenario | [Proof](../qa/PHASE_9_CONTROL.md) · Relative capture, report and log index on Dresden controls and negative tests |
 | P9-AG | Baseline gate | A01 A02 A03 A08 | Verified-Scenario | [Proof](../qa/PHASE_9_CONTROL.md) · Restored full history, crosswalk and clean regression. A04–07 still open. |
