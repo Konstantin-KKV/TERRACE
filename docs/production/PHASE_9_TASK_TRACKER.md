@@ -3,7 +3,7 @@
 Generated from [acceptance](PHASE_9_ACCEPTANCE.csv) with `python3 -B tools/qa/phase9_ledger.py --write`.
 See [plan](PHASE_9_MASTER_PLAN.md) for gates and [state](PHASE_9_STATE.md) for the next run.
 
-43 Planned · 142 Implemented-Unverified · 59 Verified-Scenario · 1 Visual-Review-Pending · 8 Human-Review-Pending · 1 Blocked · 0 Deferred-with-reason
+42 Planned · 143 Implemented-Unverified · 59 Verified-Scenario · 1 Visual-Review-Pending · 8 Human-Review-Pending · 1 Blocked · 0 Deferred-with-reason
 
 | ID | Deliverable | Needs | Status | Evidence or open scope |
 |---|---|---|---|---|
@@ -208,7 +208,7 @@ See [plan](PHASE_9_MASTER_PLAN.md) for gates and [state](PHASE_9_STATE.md) for t
 | P9-H04.02 | Raw results | G03 H01 H02 F12 E13 | Planned | evidence/P9-H04.02/ |
 | P9-H04.03 | Art and coverage | G03 H01 H02 F12 E13 | Planned | evidence/P9-H04.03/ |
 | P9-H04.04 | Native media | G03 H01 H02 F12 E13 | Implemented-Unverified | [Proof](../qa/PHASE_9_CONTACT.md) · 48 original PNGs, 24 labelled pairs, offline contact sheets checked in WebKit. 44 prior indices, four earlier trial files. See LIVE_TAKE for the continuous stand replay. Wider continuous route still needed. |
-| P9-H04.05 | Recovery and build | G03 H01 H02 F12 E13 | Planned | evidence/P9-H04.05/ |
+| P9-H04.05 | Recovery and build | G03 H01 H02 F12 E13 | Implemented-Unverified | [Proof](../qa/PHASE_9_PRIVATE_REFRESH.md) · Internal d7abcdf5 Mac build, backward handoff, isolated 26-launch kit, rejection cases and 46008248 full source recovery checked on Intel. Update on final handoff. Independent hardware and humans pending. |
 | P9-H04.06 | Russian report | G03 H01 H02 F12 E13 | Planned | evidence/P9-H04.06/ |
 | P9-S01 | First group hour | C02 | Verified-Scenario | [Proof](../qa/PHASE_9_FIRST_GROUP.md) · Two fresh HQ to council to order to partial match and archive routes plus two restarts. One debit and both real outcomes compared. |
 | P9-S02 | First personal hour | C02 | Verified-Scenario | [Proof](../qa/PHASE_9_TICKET_GOALS.md) · First independent supporter, original artwork choice plus collecting and diary revisits. Group practice does not create a saleable stub. See FIRST_VISIT for the first three runs. |

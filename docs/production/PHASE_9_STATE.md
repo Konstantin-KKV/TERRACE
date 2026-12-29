@@ -552,3 +552,7 @@ The editor generated a unique StartScene.Regions.cs.uid during export. The asset
 
 - [24 pairs](../qa/PHASE_9_CONTACT.md) across seven topics. Private contact430 ZIP, 40,263,306 bytes. Verified all originals and extracted payloads, seven filters and keyboard swap in isolated WebKit at two sizes. Four historical files lack contemporaneous indices.
 - Clean d7abcdf5 export and six runs succeeded. A separate old-save handover check also passed. Full restored suite on 46008248 and review kit validation are separate from the gallery.
+
+## Internal Mac kit d7abcdf5 after 46008248
+
+The 35th complete restore passed 501 + 3,092 tests in 827.82 s with zero skips. See PHASE_9_RECOVERY_POINTS.md. [PRIVATE_REFRESH](../qa/PHASE_9_PRIVATE_REFRESH.md) records both private ZIPs, inventory, zero independent testers, the successful older-build handoff and 26 clean routed starts. The refreshed commit table covers through 08c77195. Complete the uninterrupted first-month route next and preserve the first attempts for QA. Keep the final build and report gates open.
