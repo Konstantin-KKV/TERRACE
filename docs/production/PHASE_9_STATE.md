@@ -245,3 +245,7 @@ Verified the full restore of 48f3d51d with 3,305 passing tests. [Trip on hold](.
 ## Following ef784b33 · Standalone verification
 
 The [private Mac gate](../qa/PHASE_9_MAC.md) exercised the current changes in two complete instrumented trials. Keep the clean-revision package separate from the instrumented trials. Record the clean artifact hash and recheck all paths before accepting S21. Investigate same-length manual save conflicts and I/O error privacy next.
+
+## Following 468734f8 · Internal Mac package
+
+[Private evidence](../qa/PHASE_9_MAC.md) records the verified source, app archive, hardware boundary, gameplay fingerprint and outputs. No distribution. A replacement with the same byte count and filesystem time reproduced on all four disposable manual-slot inputs. Continue that defect separately.

@@ -1,8 +1,8 @@
 # Phase 9 · Source history
 
-Through `48f3d51d065864a98453adac057219ac9a94ed16`
+Through `468734f893fc627d8f2e1b2ddbb00c1ac6718b58`
 
-Base `c223eb4e1efe0185d6c57711572fbfb2a28cf52c`. 57 commits and 295 paths with a net change. [Files](PHASE_9_FILES.csv) · [Evidence and current state](PHASE_9_STATE.md) · [Restore points](PHASE_9_RECOVERY_POINTS.md).
+Base `c223eb4e1efe0185d6c57711572fbfb2a28cf52c`. 61 commits and 323 paths with a net change. [Files](PHASE_9_FILES.csv) · [Evidence and current state](PHASE_9_STATE.md) · [Restore points](PHASE_9_RECOVERY_POINTS.md).
 
 Snapshot of committed source through the printed revision. The index commit itself and any subsequent work are outside this range. Check git log for later changes. Commit existence alone does not establish verification or publication.
 
@@ -65,3 +65,7 @@ Snapshot of committed source through the printed revision. The index commit itse
 | `c4e528e314a0d3b2b5fc341559c0dae0e741cbca` | Keep seasonal spectators in place when studying night lighting |
 | `2e527ef70ba343b5237a83faeae920e60e9407cf` | Seat small supporter parties on surveyed treads across all five camera views |
 | `48f3d51d065864a98453adac057219ac9a94ed16` | Mount actual group cloths without duplicating stadium barriers |
+| `2c3536a6cde7ed34bf02d6f6b62ad9105a4076f2` | Show the first actual away journey or council hold before a regional start |
+| `74825c6f3879e4cf529608bddb10383a292da71b` | Respect the travel pause and land on the dated council decision |
+| `ef784b337c39a73b915e2a3b6ae414d1dc2043b0` | Carry the ground plan and local route through booking and recovery |
+| `468734f893fc627d8f2e1b2ddbb00c1ac6718b58` | Verify relocated Mac builds through routed input and packed asset inventories |
