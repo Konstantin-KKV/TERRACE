@@ -1,6 +1,11 @@
 namespace Terrace.Core;
 
-public enum BookingReply { Placed, Smaller, OfficeChanged, Unavailable, TooLate, NoCrew, Unfunded }
+public enum BookingReply { Placed, Smaller, OfficeChanged, Unavailable, TooLate, NoCrew, Unfunded, Moved }
+
+public sealed record ReadingReserve(DateOnly Day, EventId Notice)
+{
+    public const int LastDay = NationalInstitutionalProfile.LongestReading + 6;
+}
 
 public sealed record BookingAnswer(DateOnly On, BookingReply Reply, EventId Minute, CommunityEventId? Booking);
 
@@ -12,12 +17,19 @@ public sealed record ProgrammeOrder(OrganizationId Group, CharacterId Chair, Cha
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public BookingReferences? References { get; init; }
 
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public ReadingReserve? Reserve { get; init; }
+
+    public DateOnly ProgrammeDay() => Answer?.Reply == BookingReply.Moved && Reserve is { } back ? back.Day : Day;
+
     public const string Signed = "ProgrammeOrder";
     public const string Returned = "ProgrammeReply";
 
     public string OrderText() => FormattableString.Invariant(
-        $"{Kind} / {Scale} / {Day:yyyy-MM-dd} / {Limit:G29} / {(AllowLocal ? "Local" : "Exact")}");
+        $"{Kind} / {Scale} / {Day:yyyy-MM-dd} / {Limit:G29} / {(AllowLocal ? "Local" : "Exact")}") +
+        (Reserve is {} back ? FormattableString.Invariant($" / Filing only / {back.Day:yyyy-MM-dd}") : "");
     public Guid[] Parties() => [Group.Value, Chair.Value, Worker.Value,
+        ..Reserve is { } back ? new[]{back.Notice.Value} : Array.Empty<Guid>(),
         ..References is { } refs ? new[]{refs.First.Value,refs.Last.Value,refs.Practice.Value} : Array.Empty<Guid>()];
     public Guid[] Sources(CommunityEvent? meeting) => meeting == null ? [.. Parties(), Minute.Value] :
         [.. Parties(), Minute.Value, meeting.Id.Value, meeting.SchedulingHistoryId.Value, meeting.TransactionId];
@@ -26,6 +38,27 @@ public sealed record ProgrammeOrder(OrganizationId Group, CharacterId Chair, Cha
 public sealed partial class WorldState
 {
     public List<ProgrammeOrder> ProgrammeOrders { get; } = [];
+
+    // Only the bulletin already in circulation may inform the offer. An announcement
+    // on filing day can narrow the window but never gives a blank cheque to reschedule.
+    public NationalInstitutionalProfile? ReadingAtRisk(ProgrammeOrder order)
+    {
+        if (order is not { Kind: CommunityEventKind.Culture, Scale: CommunityEventScale.Open,
+                Issued: { Month: 9, Day: 30 } } || CivicLife.Count == 0 ||
+            !Organizations.TryGetValue(order.Group, out var group) || CountryOf(group.ClubId) is not {} country ||
+            CivicOn(country.Id,order.Issued) is not {} current) return null;
+        int available = order.Day.DayNumber - order.Issued.DayNumber - 1;
+        return available >= current.ReadingDays() && available < NationalInstitutionalProfile.LongestReading
+            ? current : null;
+    }
+
+    public NationalInstitutionalProfile? MissedReadingDeadline(ProgrammeOrder order)
+    {
+        if (ReadingAtRisk(order) is not {} current) return null;
+        var filed = order.Issued.AddDays(1);
+        return filed <= CurrentDate && CivicOn(current.Country,filed) is {} next && next.Previous == current.Record &&
+            order.Day.DayNumber - filed.DayNumber < next.ReadingDays() ? next : null;
+    }
 
     // A reply takes one hour even if the room cannot be booked. Never move it
     // to the event date or make it vanish when the volunteer changes groups.

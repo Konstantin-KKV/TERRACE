@@ -7,6 +7,8 @@ public sealed partial class JsonCampaignStore
     private static void LoadProgrammeOrders(CampaignSnapshot snapshot, WorldState world)
     {
         var count = world.History.Count(h => h.Type is ProgrammeOrder.Signed or ProgrammeOrder.Returned);
+        if (snapshot.FormatVersion == ReadingReserveVersion && snapshot.ProgrammeOrders?.Any(o=>o?.Reserve!=null)!=true)
+            throw new InvalidDataException("A programme order lost its reserve date.");
         if (snapshot.FormatVersion==BookingReferencesVersion && snapshot.ProgrammeOrders?.Any(o=>o?.References!=null)!=true)
             throw new InvalidDataException("A programme order lost its references.");
         if (snapshot.ProgrammeOrders == null && snapshot.FormatVersion != ProgrammeOrderVersion && count == 0) return;
@@ -27,6 +29,10 @@ public sealed partial class JsonCampaignStore
                 o.Limit <= 0 || o.AllowLocal && o.Scale != CommunityEventScale.Open ||
                 !rooms.Add((o.Group, o.Issued)) || !workers.Add((o.Worker, o.Issued)))
                 throw new InvalidDataException("Invalid volunteer, scope or date for a programme order.");
+            if (o.Reserve is {} back && (snapshot.FormatVersion < ReadingReserveVersion || o.AllowLocal ||
+                world.ReadingAtRisk(o)?.Record != back.Notice ||
+                back.Day.DayNumber - o.Issued.DayNumber - 1 is < NationalInstitutionalProfile.LongestReading or > ReadingReserve.LastDay))
+                throw new InvalidDataException("The second reading date exceeds its mandate.");
             last = o.Issued;
             bool Proof(EventId id, DateOnly day, string type, string text, Guid[] sources) =>
                 used.Add(id) && index.History[id] is [{ RestrictedTo.Count: 1 } note] &&
@@ -47,13 +53,15 @@ public sealed partial class JsonCampaignStore
 
             CommunityEvent? meeting = null;
             if (a.On.DayNumber - o.Issued.DayNumber != 1 || a.On > world.CurrentDate || !Enum.IsDefined(a.Reply) ||
-                (a.Reply is BookingReply.Placed or BookingReply.Smaller) != a.Booking.HasValue)
+                (a.Reply is BookingReply.Placed or BookingReply.Smaller or BookingReply.Moved) != a.Booking.HasValue)
                 throw new InvalidDataException("The booking reply disagrees with the order.");
             if (a.Booking is { } booking)
             {
+                if ((a.Reply == BookingReply.Moved) != (o.Reserve != null && world.MissedReadingDeadline(o) != null))
+                    throw new InvalidDataException("Only a new filing deadline can move a reading.");
                 meeting = world.CommunityEvents.FirstOrDefault(e => e.Id == booking);
                 if (meeting == null || !projects.Add(booking) || meeting.OrganizationId != o.Group ||
-                    meeting.Kind != o.Kind || meeting.EventDate != o.Day || meeting.ScheduledOn != a.On ||
+                    meeting.Kind != o.Kind || meeting.EventDate != o.ProgrammeDay() || meeting.ScheduledOn != a.On ||
                     meeting.Cost <= 0 || meeting.Cost > o.Limit || meeting.FundId != null ||
                     (a.Reply == BookingReply.Smaller ? !o.AllowLocal || meeting.Scale != CommunityEventScale.Local
                         : meeting.Scale != o.Scale) ||

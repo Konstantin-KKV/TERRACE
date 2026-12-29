@@ -33,10 +33,15 @@ public sealed record NationalInstitutionalProfile(CountryId Country,DateOnly On,
 
     // The opening cabinet has not issued a filing rule yet. Each October
     // publication replaces the previous notice for new public readings only.
+    public const int LocalReadingDays = 2;
+    public const int OpenPreparation = 2;
+    public const int LongestExtension = 3;
+    public const int LongestReading = LocalReadingDays + OpenPreparation + LongestExtension;
+    public int ReadingDays() => LocalReadingDays + OpenPreparation + ReadingExtension();
     public int ReadingExtension() => Change == PublicChange.Opening ? 0 : Priority() switch
     {
         PublicPriority.Oversight => 2,
-        PublicPriority.Interim => 3,
+        PublicPriority.Interim => LongestExtension,
         _ => 0
     };
 

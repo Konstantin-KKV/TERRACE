@@ -14,14 +14,14 @@ public static class CommunityEventCatalog
     public const string SchoolCourt = "school five-a-side pitch";
     public const string LedgerCategory = "Community event";
     public const int MaximumPlanningDays = 30;
-    public const int OpenPreparation = 2;
+    public const int OpenPreparation = NationalInstitutionalProfile.OpenPreparation;
 
     public static int OpenReadingDays(NationalInstitutionalProfile? paper) =>
         Find(CommunityEventKind.Culture).LeadDays + OpenPreparation + (paper?.ReadingExtension() ?? 0);
 
     public static IReadOnlyList<CommunityEventTemplate> Events { get; } = new[]
     {
-        new CommunityEventTemplate(CommunityEventKind.Culture, "Stand story evening", CharacterSkill.CulturalWork, 2, 2, FleetbogenPress.StoryCost,
+        new CommunityEventTemplate(CommunityEventKind.Culture, "Stand story evening", CharacterSkill.CulturalWork, NationalInstitutionalProfile.LocalReadingDays, 2, FleetbogenPress.StoryCost,
             "stories archived", "Stand story programme", "Members share and document stories for a local audience."),
         new CommunityEventTemplate(CommunityEventKind.Charity, "Rail depot food drive", CharacterSkill.CommunityWork, 3, 3, 2 * DepotPantry.Cost,
             "food parcels distributed", "Food drive thank-you card", "Members sort and distribute donated food through a fictional neighbourhood group."),

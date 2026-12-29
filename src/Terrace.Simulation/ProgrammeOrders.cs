@@ -6,7 +6,7 @@ public sealed record BookingOffer(ProgrammeOrder Order, int Expected, int Requir
 
 public sealed partial class CampaignSimulator
 {
-    // One ordinary account, one meeting, one day. An organizer may have done
+    // One ordinary account, one meeting, one charge. An organizer may have done
     // this work before without holding the office or having the formal skill.
     private bool CanTakeOfficeHour(Organization group, CharacterId member, DateOnly at)
     {
@@ -67,13 +67,32 @@ public sealed partial class CampaignSimulator
         return offers;
     }
 
-    public ProgrammeOrder DelegateProgramme(BookingOffer offer, bool allowLocal)
+    // Check a single named worker against the same rules as a fresh open meeting.
+    // The later date is quoted, never held. Do not sample tomorrow's government.
+    public ReadingReserve? ProgrammeReserve(BookingOffer offer)
+    {
+        var order = offer.Order;
+        if (order.Issued != _world.CurrentDate || _world.ReadingAtRisk(order) is not {} notice ||
+            order.AllowLocal || order.Reserve != null || order.Answer != null ||
+            !ProgrammeOffers(order.Group,order.Kind,order.Scale,order.Day).Contains(offer)) return null;
+        for (int i = NationalInstitutionalProfile.LongestReading; i <= ReadingReserve.LastDay; i++)
+        {
+            var day = order.Issued.AddDays(1+i);
+            if (ProgrammeOffers(order.Group,order.Kind,order.Scale,day).Any(o => o.Order.Worker == order.Worker &&
+                o.Order.Limit <= order.Limit && o.Expected >= o.Required))
+                return new(day,notice.Record);
+        }
+        return null;
+    }
+
+    public ProgrammeOrder DelegateProgramme(BookingOffer offer, bool allowLocal, ReadingReserve? reserve = null)
     {
         var request = offer.Order;
-        if ((allowLocal && request.Scale != CommunityEventScale.Open) ||
+        if (allowLocal && request.Scale != CommunityEventScale.Open ||
+            reserve != null && (allowLocal || reserve != ProgrammeReserve(offer)) ||
             !ProgrammeOffers(request.Group,request.Kind,request.Scale,request.Day).Contains(offer))
             throw new InvalidOperationException("Check the date, volunteer and spending limit again.");
-        var order = request with { AllowLocal = allowLocal };
+        var order = request with { AllowLocal = allowLocal, Reserve = reserve };
         var note = AddRestrictedHistory(ProgrammeOrder.Signed,order.OrderText(),[order.Group],order.Parties());
         var filed = order with { Minute = note.Id };
         _world.ProgrammeOrders.Add(filed);
@@ -105,32 +124,34 @@ public sealed partial class CampaignSimulator
         if (order.Kind == CommunityEventKind.Charity && _world.FoodCalls.FindLast(c=>c.Owner==owner) is { Answer:null })
             return (BookingReply.TooLate, null);
 
+        var moved = order.Reserve != null && _world.MissedReadingDeadline(order) != null;
+        var day = moved ? order.Reserve!.Day : order.Day;
         var template = CommunityEventCatalog.Find(order.Kind);
         var failure = BookingReply.TooLate;
         foreach (var scale in order.AllowLocal ? new[] { order.Scale, CommunityEventScale.Local } : new[] { order.Scale })
         {
-            var (lead, required, cost) = CommunityTerms(template,scale,owner,order.Day);
-            if (CommunityCalendarReason(group,order.Kind,order.Day,lead) != null) continue;
+            var (lead, required, cost) = CommunityTerms(template,scale,owner,day);
+            if (CommunityCalendarReason(group,order.Kind,day,lead) != null) continue;
             if (cost > order.Limit || cost > group.Cash - TravelReserve(group))
             {
                 failure = BookingReply.Unfunded;
                 continue;
             }
-            var roster = CommunityVenueRoster(group,order.Kind,order.Day,scale,date,out _).Roster;
+            var roster = CommunityVenueRoster(group,order.Kind,day,scale,date,out _).Roster;
             if (roster.Count < required || !roster.Contains(order.Worker))
             {
                 failure = BookingReply.NoCrew;
                 continue;
             }
             var cash = new CommunityFundingOption(null, "Ordinary cash", null);
-            var quote = CommunityPreviewFor(group,template,scale,order.Day,[cash]);
+            var quote = CommunityPreviewFor(group,template,scale,day,[cash]);
             if (quote.ExpectedParticipants < required)
             {
                 failure = BookingReply.NoCrew;
                 continue;
             }
             var meeting = WriteCommunityEvent(group,scale,quote,cash,null);
-            return (scale == order.Scale ? BookingReply.Placed : BookingReply.Smaller,meeting);
+            return (moved ? BookingReply.Moved : scale == order.Scale ? BookingReply.Placed : BookingReply.Smaller,meeting);
         }
         return (failure, null);
     }

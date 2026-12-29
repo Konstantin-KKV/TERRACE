@@ -3,7 +3,7 @@
 Generated from [acceptance](PHASE_9_ACCEPTANCE.csv) with `python3 -B tools/qa/phase9_ledger.py --write`.
 See [plan](PHASE_9_MASTER_PLAN.md) for gates and [state](PHASE_9_STATE.md) for the next run.
 
-48 Planned · 138 Implemented-Unverified · 58 Verified-Scenario · 1 Visual-Review-Pending · 8 Human-Review-Pending · 1 Blocked · 0 Deferred-with-reason
+47 Planned · 139 Implemented-Unverified · 58 Verified-Scenario · 1 Visual-Review-Pending · 8 Human-Review-Pending · 1 Blocked · 0 Deferred-with-reason
 
 | ID | Deliverable | Needs | Status | Evidence or open scope |
 |---|---|---|---|---|
@@ -153,7 +153,7 @@ See [plan](PHASE_9_MASTER_PLAN.md) for gates and [state](PHASE_9_STATE.md) for t
 | P9-F02.01 | Dated policies | F01 D10 | Implemented-Unverified | [Proof](../qa/PHASE_9_RULINGS.md) · Domestic pilot case and inquiry sources, paired choices, multiple dates, save replay. Other institutions still need separate proofs. |
 | P9-F02.02 | Access lifecycle | F01 D10 | Implemented-Unverified | [Proof](../qa/PHASE_9_DATED_ENTRY.md) · Dated application, individual ticket, combined budget, weekly warning, signed terms and real attendance compared. See RULINGS and HOME_CLOCK. Stakeholder coverage and other countries remain. |
 | P9-F02.03 | Diverging paths | F01 D10 | Verified-Scenario | [Proof](../qa/PHASE_9_RULINGS.md) · 54 pairs, 18 seeds in three settings, different durations including unchanged, suspended, repealed and restored. Calibrated access, no permanent rule. |
-| P9-F02.04 | Rule consequences | F01 D10 | Planned | evidence/P9-F02.04/ |
+| P9-F02.04 | Rule consequences | F01 D10 | Implemented-Unverified | [Proof](../qa/PHASE_9_FILING.md) · Existing dated rules now support a conditional one-date public reading order. Four campaign variants, paired permissions and ten native runs. See also RULINGS and DATED_ENTRY. Other institutional domains remain open. |
 | P9-F02.05 | Private positions | F01 D10 | Implemented-Unverified | [Proof](../qa/PHASE_9_STAND_BALLOT.md) · See also SHARED_PRINT. A signed meeting response changes one count independently of private marks and personal ticketing. Broader opinion evolution remains open. |
 | P9-F02.06 | Voluntary cooperation | F01 D10 | Implemented-Unverified | [Proof](../qa/PHASE_9_SHARED_PRINT.md) · Cooperation after two shared shows changes an actual vote, deadline and performance. See also REVIEW_DAY for mediation. Wider membership and leadership effects remain open. |
 | P9-F02.07 | Paid transition | F01 D10 | Implemented-Unverified | [Proof](../qa/PHASE_9_HOME_CLOCK.md) · Dated personal seat recovery for direct, member and pass bookings, registration or deliberate miss. Group paid travel separately exercised. Wider jurisdictions and obligations open. |

@@ -519,3 +519,7 @@ A changed world file with the same name could discard someone’s unsaved draft.
 ## Printed credits after 578f2f45
 
 P9-G01.04 continues the existing print and consent systems. [Printed name](../qa/PHASE_9_PRINTED_NAME.md) records the sealed duty, the paired ordinary print and the museum checks. Checkpoint and changed-file indexes now include 128 prior commits. Next follow the civic handover on a real delegated evening.
+
+## Conditional public readings after 9e88119a
+
+[October filings](../qa/PHASE_9_FILING.md) ties the actual new bulletin to one volunteer's paid event. Earlier dates and private terms remain identifiable after restoration. Ten bilingual runs checked the receipt, calendar and dated rule. The next route follows repeat away visits and separate personal and group spending.

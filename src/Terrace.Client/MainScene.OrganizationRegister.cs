@@ -197,10 +197,10 @@ public partial class MainScene
         if (work.Count > 0) OverviewLabel(sheet, string.Join("   /   ", work), 18, Ink)
             .Name = outside ? "career-group-work" : "register-group-work";
         if (row.Form != StandForm.Closed && _world.LatestProgrammeOrder(group.Id) is { } order &&
-            (order.Answer == null || order.Answer.Booking != null && order.Day >= _world.CurrentDate))
+            (order.Answer == null || order.Answer.Booking != null && order.ProgrammeDay() >= _world.CurrentDate))
         {
             var goal = order.Answer == null ? T("Proposed", "Предложение") : T("On the programme", "В программе");
-            OverviewLabel(sheet, goal + " · " + MatchDate(order.Day) + " · " + CommunityEventName(order.Kind), 18, Burgundy)
+            OverviewLabel(sheet, goal + " · " + MatchDate(order.ProgrammeDay()) + " · " + CommunityEventName(order.Kind), 18, Burgundy)
                 .Name = outside ? "career-programme-goal" : "register-programme-goal";
         }
         if (row.Form != StandForm.Closed) StandingGoal(sheet, group, outside);

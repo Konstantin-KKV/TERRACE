@@ -20,6 +20,7 @@ public partial class MainScene
     private Button _otherCommunityDate = null!;
     private Button _smallerReading = null!;
     private Button _readingBulletin = null!;
+    private Label _readingRisk = null!;
     private Button _communityPantry = null!;
     private Label _communityQuote = null!;
     private VBoxContainer _foodCallDesk;
@@ -119,6 +120,9 @@ public partial class MainScene
         Rule(counter, Burgundy, 1);
         _communityQuote = OverviewLabel(counter, "", 19, Ink);
         _communityQuote.Name="community-forecast";
+        _readingRisk = OverviewLabel(counter, "", 18, Burgundy);
+        _readingRisk.Name = "programme-filing-risk";
+        _readingRisk.Visible = false;
         _readingBulletin=RoomLink(counter,"",() =>
         {
             if (_simulator.ReadingAuthority(GetSelectedOrganization().Id) is {} paper) SeeCivicPaper(paper);
@@ -305,7 +309,7 @@ public partial class MainScene
             _communityQuote.Text+=BiographyText("\nIncludes joint readings if both speakers attend · ",
                 "\nВ том числе от совместных чтений при явке обоих · ")+preview.StoriesFromInterviews;
         var owner=GetSelectedOrganization().Id;
-        _readingBulletin.Visible=false;
+        _readingRisk.Visible = _readingBulletin.Visible = false;
         if(preview.Template.Kind==CommunityEventKind.Culture && DraftEnum<CommunityEventScale>(_communityScale)==CommunityEventScale.Open &&
            _simulator.ReadingAuthority(owner) is {} notice)
         {
@@ -436,11 +440,14 @@ public partial class MainScene
         {
             BookingReply.OfficeChanged => BiographyText("Mandate ended · no payment", "Полномочия отозваны · без оплаты"),
             BookingReply.Unavailable => BiographyText("Volunteer unavailable · no payment", "Исполнитель недоступен · без оплаты"),
+            BookingReply.TooLate when order.Reserve == null && !order.AllowLocal && _world.MissedReadingDeadline(order)!=null
+                => BiographyText("Filing closed · no payment", "Срок подачи истёк · без оплаты"),
             BookingReply.TooLate => BiographyText("Date no longer available · no payment", "Дата занята · без оплаты"),
             BookingReply.NoCrew => BiographyText("Too few volunteers · no payment", "Не хватило людей · без оплаты"),
             BookingReply.Unfunded => BiographyText("Over budget · no payment", "Не хватило средств · без оплаты"),
             _ => BiographyText("Reply tomorrow · ceiling ", "Ответ завтра · лимит ") + Money(order.Limit) +
-                 (order.AllowLocal ? BiographyText(" · local allowed", " · можно уменьшить") : BiographyText(" · exact", " · строго по заявке"))
+                 (order.Reserve != null ? BiographyText(" · open reading", " · открытая встреча") :
+                     order.AllowLocal ? BiographyText(" · local allowed", " · можно уменьшить") : BiographyText(" · exact", " · строго по заявке"))
         };
     }
 
@@ -509,31 +516,51 @@ public partial class MainScene
         {
             desk.Visible = true;
             if (_programmeRecord == last.Minute || _programmePlanner != last.Minute &&
-                _world.CurrentDate.DayNumber - last.Day.DayNumber <= 1)
+                _world.CurrentDate.DayNumber - last.ProgrammeDay().DayNumber <= 1)
             {
                 _driveFields.Visible = _driveBookings.Visible = _foodCallDesk.Visible = false;
                 _driveReturn.Visible = true;
                 _communityConflict.Visible = _otherCommunityDate.Visible = _communityPantry.Visible = false;
+                _readingBulletin.Visible = false;
                 ResetTeamQuote();
                 _eventTitle.Text = CommunityEventName(last.Kind);
-                _eventDate.Text = LongDate(last.Day);
+                _eventDate.Text = LongDate(last.ProgrammeDay());
                 var actual = _world.CommunityEvents.Find(e => e.Id == last.Answer?.Booking);
                 _eventPlace.Text = actual != null ? FiledPlace(actual.Venue) :
                     BiographyText("No confirmed booking", "Бронь не оформлена");
                 OverviewLabel(desk, CharacterName(last.Worker) + "   /   " + ProgrammeReply(last), 18, Burgundy)
                     .Name = "programme-answer";
+                if (_world.MissedReadingDeadline(last) is {} paper)
+                {
+                    int days = paper.ReadingDays();
+                    var line = BiographyText($"Open readings now need {days} days’ notice. ", $"Теперь заявку подают за {days} дн. ") +
+                        (last.Answer?.Reply == BookingReply.Moved
+                            ? MatchDate(last.Day) + " → " + MatchDate(last.ProgrammeDay())
+                            : BiographyText("Open reading unavailable on ", "Открытый вечер уже нельзя оформить на ") + MatchDate(last.Day));
+                    OverviewLabel(desk, line, 17, Ink).Name = "programme-filing-result";
+                    RoomLink(desk, BiographyText("Filing rules · ","Сроки подачи · ") + MatchDate(paper.On) + " →",
+                        () => SeeCivicPaper(paper)).Name = "programme-ruling";
+                }
+                else if (last.Reserve is {} second)
+                {
+                    string label = last.Answer == null
+                        ? BiographyText("Only if filing closes early · ", "Только если срок истечёт · ")
+                        : BiographyText("Reserve date unused · ", "Запасная дата не понадобилась · ");
+                    OverviewLabel(desk, label + MatchDate(second.Day), 17, Ink).Name = "programme-filing-result";
+                }
                 BookingHistory(desk,owner,last.Worker,last.Issued,last.References,"filed");
                 _communityQuote.Text = BiographyText("Booking authority · 1h · ", "Поручение · 1 ч · ") +
                     CharacterName(last.Chair) + " → " + CharacterName(last.Worker) + "\n" +
                     MatchDate(last.Issued) + "   /   " + BiographyText("Ceiling ", "Лимит ") + Money(last.Limit) +
-                    (last.AllowLocal ? BiographyText(" · local allowed", " · можно уменьшить") :
+                    (last.Reserve != null ? BiographyText(" · open, one reserve date", " · открытая встреча, одна запасная дата") :
+                        last.AllowLocal ? BiographyText(" · local allowed", " · можно уменьшить") :
                         BiographyText(" · exact scale", " · строго по заявке"));
                 if (actual != null)
                     _communityQuote.Text += "\n" + BiographyText("Paid from ordinary cash · ", "Из кассы оплачено · ") +
                         MatchDate(actual.ScheduledOn) + "   /   " + Money(actual.Cost);
                 return true;
             }
-            RoomLink(desk, BiographyText("Last instruction · ", "Последнее поручение · ") + OverviewDate(last.Day), () =>
+            RoomLink(desk, BiographyText("Last instruction · ", "Последнее поручение · ") + OverviewDate(last.ProgrammeDay()), () =>
             {
                 _programmeRecord = last.Minute;
                 ShowCommunityPreview();
@@ -562,12 +589,12 @@ public partial class MainScene
         Explain();
         var links = new HFlowContainer();
         desk.AddChild(links);
-        void Ask(bool local)
+        void Ask(bool local, ReadingReserve reserve = null)
         {
             var proposal = offers[chosen.Selected];
             RunCultureAction(() =>
             {
-                var job = _simulator.DelegateProgramme(proposal,local);
+                var job = _simulator.DelegateProgramme(proposal,local,reserve);
                 _programmeRecord = job.Minute;
                 return CharacterName(job.Worker) + " · " + ProgrammeReply(job);
             });
@@ -577,6 +604,25 @@ public partial class MainScene
         if (scale == CommunityEventScale.Open)
             RoomLink(links, BiographyText("Delegate with local fallback", "Поручить с правом уменьшить"), () => Ask(true))
                 .Name = "programme-smaller";
+        if (_world.ReadingAtRisk(offers[0].Order) != null)
+        {
+            int remaining = preview.Date.DayNumber - _world.CurrentDate.DayNumber - 1;
+            _readingRisk.Visible = true;
+            _readingRisk.Text = BiographyText(
+                $"Tomorrow’s review could require up to {NationalInstitutionalProfile.LongestReading} days’ notice. You’ll have {remaining}. Pay today to keep the date.",
+                $"Завтра срок подачи могут увеличить до {NationalInstitutionalProfile.LongestReading} дн. Останется {remaining}. Оплата сегодня закрепит дату.");
+            var fallback = new VBoxContainer();
+            desk.AddChild(fallback);
+            void Later()
+            {
+                ClearChildren(fallback);
+                if (_simulator.ProgrammeReserve(offers[chosen.Selected]) is not {} second) return;
+                RoomLink(fallback, BiographyText("If filing closes, move to ", "Если срок истечёт, перенести на ") +
+                    MatchDate(second.Day), () => Ask(false,second)).Name = "programme-reserve";
+            }
+            chosen.ItemSelected += _ => Later();
+            Later();
+        }
         return false;
     }
 

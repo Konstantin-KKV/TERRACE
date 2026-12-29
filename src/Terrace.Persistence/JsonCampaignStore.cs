@@ -349,7 +349,8 @@ public sealed partial class JsonCampaignStore
     internal const int ReprintVersion = 318;
     internal const int StandBallotVersion = 319;
     internal const int PrintedBylineVersion = 320;
-    public const int CurrentFormatVersion = PrintedBylineVersion;
+    internal const int ReadingReserveVersion = 321;
+    public const int CurrentFormatVersion = ReadingReserveVersion;
 
     private static bool UsesTypefaces(WorldState world) => world.StandDesigns.Any(d =>
         d.Revisions.Any(r => r.Layers.Any(l => l.Typeface != StandTypeface.Campaign)));
@@ -366,6 +367,7 @@ public sealed partial class JsonCampaignStore
     // old saves use the lowest compatible schema until new evidence is recorded.
     private static int RequiredFormat(WorldState world)
     {
+        if (world.ProgrammeOrders.Exists(o => o.Reserve != null)) return ReadingReserveVersion;
         if (world.FanzineIssues.Exists(issue => issue.Byline != null)) return PrintedBylineVersion;
         if (world.Career?.StandBallots is { Count: > 0 }) return StandBallotVersion;
         if (world.MotifReviews.Exists(m => m.Reprint != null)) return ReprintVersion;
