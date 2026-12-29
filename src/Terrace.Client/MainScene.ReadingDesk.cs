@@ -31,20 +31,46 @@ public partial class MainScene
         rail.AddChild(index);
     }
 
-    private void StyleIndexEntry(Button link, bool back = false)
+    private void StyleIndexEntry(Button link, bool back = false, int inset = 16)
     {
         link.ThemeTypeVariation = "";
         link.AddThemeFontOverride("font", _displayFont ?? _labelFont);
         link.AddThemeFontSizeOverride("font_size", 20);
-        TerraceDesign.Command(link, "tab", 16, 6);
+        TerraceDesign.Command(link, "tab", inset, 6);
         foreach (var state in new[] { "normal", "hover", "pressed", "hover_pressed" })
         {
             bool selected = state is "pressed" or "hover_pressed";
             bool hover = state is "hover" or "hover_pressed";
-            TerracePresentation.UseStyle(link, state, TerraceDesign.ChapterTab(selected, hover, 16, 6));
+            TerracePresentation.UseStyle(link, state, TerraceDesign.ChapterTab(selected, hover, inset, 6));
             link.AddThemeColorOverride(state == "normal" ? "font_color" : "font_" + state + "_color",
                 selected ? Ink : back || hover ? new Color("ffcf80") : TerraceDesign.Text);
         }
+    }
+
+    // Reserve the Back slot even on the cover. The same row should stay
+    // under the pointer as the player opens a chapter or returns to the cover.
+    private void FitJournalIndex(ReadingDesk desk)
+    {
+        var index = desk.Index;
+        var tabs = desk.Pages.Values.Select(page => page.Button).Prepend(desk.Back).ToArray();
+        const int standard = 16, minimum = 5;
+        int padding = standard;
+        void Fit()
+        {
+            if (index.Size.X <= 0) return;
+            var textWidth = tabs.Sum(tab => tab.GetCombinedMinimumSize().X - 2 * padding);
+            var room = index.Size.X - textWidth;
+            int gap = room < 2 * minimum * tabs.Length + 3 * (tabs.Length - 1) ? 2 : 3;
+            int inset = Mathf.Clamp(Mathf.FloorToInt((room - gap * (tabs.Length - 1)) / (2 * tabs.Length)),
+                minimum, standard);
+            if (index.GetThemeConstant("h_separation") != gap)
+                index.AddThemeConstantOverride("h_separation", gap);
+            if (inset == padding) return;
+            padding = inset;
+            foreach (var button in tabs) StyleIndexEntry(button, button == desk.Back, padding);
+        }
+        index.Resized += Fit;
+        Fit();
     }
 
     private Tween _sheetTurn;

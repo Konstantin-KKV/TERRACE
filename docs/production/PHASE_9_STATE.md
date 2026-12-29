@@ -351,3 +351,7 @@ Reserved a single Sunday without locking the next three, including two booking o
 ## B02 and D01 · Personal day after 4067c7ff
 
 [Day and match on facing sheets](../qa/PHASE_9_DAY_SPREAD.md). Kept the shared wheel and unmodified gameplay. Tested 26 distinct personal routes, including 240 scroll samples and 96 focus requests. Continue with the lone wrapping Profile tab and long regional careers.
+
+## B02 · Journal navigation after 51341fef
+
+[Native chapter checks](../qa/PHASE_9_JOURNAL_INDEX.md) in both languages with duties and/or ticket collections. The compact layout restores 46 logical units to reading at 125% without shrinking the letters. [Full restore](PHASE_9_RECOVERY_POINTS.md) at a83bd79b, 3,414 passed. The file and commit lists cover through 51341fef.

@@ -1,8 +1,8 @@
 # Phase 9 · Source history
 
-Through `d4012502522395bdabd89d471b09b2988ee4d280`
+Through `51341feff4d7e234fdf5ef34739de5789c327737`
 
-Base `c223eb4e1efe0185d6c57711572fbfb2a28cf52c`. 84 commits and 448 paths with a net change. [Files](PHASE_9_FILES.csv) · [Evidence and current state](PHASE_9_STATE.md) · [Restore points](PHASE_9_RECOVERY_POINTS.md).
+Base `c223eb4e1efe0185d6c57711572fbfb2a28cf52c`. 87 commits and 461 paths with a net change. [Files](PHASE_9_FILES.csv) · [Evidence and current state](PHASE_9_STATE.md) · [Restore points](PHASE_9_RECOVERY_POINTS.md).
 
 Snapshot of committed source through the printed revision. The index commit itself and any subsequent work are outside this range. Check git log for later changes. Commit existence alone does not establish verification or publication.
 
@@ -92,3 +92,6 @@ Snapshot of committed source through the printed revision. The index commit itse
 | `db330b25e74b9c960431e74542aadcdbc267ef94` | Assign recorded singers to their actual foreground roles during replay |
 | `42d0d77444edb42b29e71c32690e064227580d19` | Anchor the group banner to the surveyed front rail even with a separate display |
 | `d4012502522395bdabd89d471b09b2988ee4d280` | Find local interviews and editorial records at regional starts and verify two founder paths across 16 circuits |
+| `a83bd79bb62258c5da4866fddb8f86c5f81b6b0c` | Reserve one family Sunday without giving up a later away journey |
+| `4067c7ff930f4cb96c982bc7cfbad9ed799acdfe` | Trace regional succession and the cause of identical household outcomes across two seeds |
+| `51341feff4d7e234fdf5ef34739de5789c327737` | Keep work and travel terms together while scrolling the personal journal |

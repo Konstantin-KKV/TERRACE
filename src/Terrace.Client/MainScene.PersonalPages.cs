@@ -171,6 +171,7 @@ public partial class MainScene
         PaperLink(desk, "annual", "Yearbook", "Ежегодник", page =>
             BuildYearbook(page,SupporterYearbook.ForCareer(_world,career.CharacterId)));
         PaperLink(desk, "personal-profile", "Profile", "Профиль", page => BuildSelfNotebook(page,identity,career));
+        FitJournalIndex(desk);
         if (reopen != null) ReadPaper(desk, reopen);
     }
 }
