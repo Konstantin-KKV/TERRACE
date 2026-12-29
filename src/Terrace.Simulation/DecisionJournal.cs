@@ -13,7 +13,11 @@ public enum DecisionPriority { Deadline, Result, Commitment, Opportunity }
 /// <summary>On is the day to act or inspect. Due is the associated settlement or match date.</summary>
 public sealed record DecisionEntry(DecisionTopic Topic, DecisionPriority Priority, DateOnly On,
     DateOnly? Due = null, FixtureId? Fixture = null, OrganizationId? Group = null,
-    TriggeredEventId? Event = null, decimal Amount = 0);
+    TriggeredEventId? Event = null, decimal Amount = 0)
+{
+    // Requoted on each read and checked again by the booking command.
+    public PersonalTripOffer? Crossing { get; init; }
+}
 
 public sealed partial class CampaignSimulator
 {
@@ -88,7 +92,8 @@ public sealed partial class CampaignSimulator
             }
 
         var club = _world.PrimaryClub(career.CharacterId);
-        foreach (var game in _world.Fixtures.Where(f => f.Date >= today && f.Date.DayNumber <= end.DayNumber + 4
+        foreach (var game in _world.Fixtures.Where(f => f.Date >= today && f.Date.DayNumber <= end.DayNumber +
+                     (f.Kind == FootballFixtureKind.InternationalClubFriendly ? CoastAgreement.PermitDays : 4)
                      && _world.PersonalTravelSide(career,f,club) != null))
         {
             if (career.Trips.Any(t => t.FixtureId == game.Id && (!PersonalRefund.Closed(t) || JourneyHomeHours(game.Date) > 0))
@@ -100,7 +105,22 @@ public sealed partial class CampaignSimulator
             }
             if (game.Date <= today || game.Result != null) continue;
             var away = PersonalAwayOffers(game.Id).Where(o => o.Block == null).ToArray();
-            if (away.Length == 0 && !PersonalTripOffers(game.Id).Any(t => t.UnavailableReason == null)) continue;
+            if (away.Length == 0)
+            {
+                var tickets = PersonalTripOffers(game.Id).Where(t => t.UnavailableReason == null).ToArray();
+                if (tickets.Length == 0) continue;
+                // Rail can close before express. A permit can close both at once.
+                // Keep one actionable stop and allow a deliberate day step to
+                // reveal the remaining fare, if any, on the following day.
+                var crossing = tickets.Where(t => t.Passage != null)
+                    .OrderBy(t => t.Passage!.Deadline).ThenBy(t => t.Cost).ThenBy(t => t.Travel).FirstOrDefault();
+                if (crossing?.Passage is { } passage)
+                {
+                    yield return new DecisionEntry(DecisionTopic.PersonalTicket,DecisionPriority.Deadline,
+                        passage.Deadline,game.Date,game.Id) { Crossing = crossing };
+                    continue;
+                }
+            }
             // NPCs allocate seats at the end of their booking day. Protect the
             // preceding day, without exposing a group's cash or private plan.
             var lead = _autonomousMatchdayPlanning ? away.Where(o => o.Group.HasValue)

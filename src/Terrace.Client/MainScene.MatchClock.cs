@@ -234,6 +234,9 @@ public partial class MainScene
             DecisionTopic.HomeBudget => BiographyText("Household", "Домашние расходы"),
             DecisionTopic.GroupBudget => BiographyText("Group payments", "Платежи группы"),
             DecisionTopic.TravelResponse => BiographyText("Away day", "Выезд или личные дела"),
+            DecisionTopic.PersonalTicket when entry.Crossing is { Passage: { } rule } offer =>
+                CareerUi($"travel-{offer.Travel}") + " · " + Money(offer.Cost) + " · " +
+                PassageName(rule) + " " + CareerUi("hours-short",rule.BookingHours),
             DecisionTopic.PersonalTicket => BiographyText("Personal ticket", "Личный билет"),
             DecisionTopic.GroupBooking => BiographyText("Group booking", "Бронь группы"),
             DecisionTopic.StandOrder => BiographyText("Stand artwork", "Оформление трибуны"),

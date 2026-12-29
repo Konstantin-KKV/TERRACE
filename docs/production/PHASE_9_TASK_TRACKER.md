@@ -3,7 +3,7 @@
 Generated from [acceptance](PHASE_9_ACCEPTANCE.csv) with `python3 -B tools/qa/phase9_ledger.py --write`.
 See [plan](PHASE_9_MASTER_PLAN.md) for gates and [state](PHASE_9_STATE.md) for the next run.
 
-186 Planned · 44 Implemented-Unverified · 15 Verified-Scenario · 1 Visual-Review-Pending · 7 Human-Review-Pending · 1 Blocked · 0 Deferred-with-reason
+185 Planned · 45 Implemented-Unverified · 15 Verified-Scenario · 1 Visual-Review-Pending · 7 Human-Review-Pending · 1 Blocked · 0 Deferred-with-reason
 
 | ID | Deliverable | Needs | Status | Evidence or open scope |
 |---|---|---|---|---|
@@ -64,7 +64,7 @@ See [plan](PHASE_9_MASTER_PLAN.md) for gates and [state](PHASE_9_STATE.md) for t
 | P9-C03.05 | Regional gaps | A03 | Planned | evidence/P9-C03.05/ |
 | P9-CG | Opening gate | C01 C02 C03 | Planned | evidence/P9-CG/ |
 | P9-D01.01 | Daily hub | C01 | Implemented-Unverified | [Proof](../qa/PHASE_9_DAY.md) · Personal means, health, work, local option, price, forecast and return tested. Day planning and priority management remain. |
-| P9-D01.02 | Time conflicts | C01 | Planned | evidence/P9-D01.02/ |
+| P9-D01.02 | Time conflicts | C01 | Implemented-Unverified | [Proof](../qa/PHASE_9_PASSAGE.md) · Protected advance now honours the earliest affordable crossing, permit and later express. Two languages, settlement and reload. Paired journeys and manual advance warnings remain. |
 | P9-D01.03 | Routines | C01 | Implemented-Unverified | [Proof](../qa/PHASE_9_DAY.md) · Optional host or activity with existing booking checks. No forced task. More routine and weekly planning coverage pending. |
 | P9-D01.04 | Goal horizon | C01 | Planned | evidence/P9-D01.04/ |
 | P9-D01.05 | Life changes | C01 | Planned | evidence/P9-D01.05/ |

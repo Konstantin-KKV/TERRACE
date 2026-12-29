@@ -97,3 +97,7 @@ GitHub confirmed acc61e0b. [Five native runs](../qa/PHASE_9_HEM.md) covered the 
 ## Opening week after e12dee9d
 
 C01.02. See [Week](../qa/PHASE_9_WEEK.md). Conditional forecasts share career rules. 44 focused persistence tests, 436 simulation tests, seven playthroughs and twelve profile cases passed. While checking travel commitments, two new fare deadline tests reproduced a late stop. Next isolate and fix the international filing window, then test stop, deliberate decline and settlement.
+
+## Personal crossings after 0786d49a
+
+D01.02. [Passage](../qa/PHASE_9_PASSAGE.md). Reproduced and closed two late reminders. Six native routes, 436 simulation and 21 focused persistence cases passed. Next measure group header widths at actual zoom and check the remaining multi-stop booking conflicts.
