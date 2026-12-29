@@ -488,6 +488,12 @@ func club_print() -> void:
     if not need(count > 0 and stage.get_meta("positioned_holders",0) == count, "Holders missing from deployed cloth edge"):return
     if not need(stage.get_meta("cloth_supports",-1)==count and stage.get_meta("suspended_panels",-1)==0
         and stage.get_meta("fixed_flag_sockets",-1)==0, "Cloth did not use the paid hands"):return
+    var lines:=int(stage.get_meta("cloth_top_lines",-1))
+    var sockets:=int(stage.get_meta("cloth_top_sockets",-1))
+    var eyes:=int(stage.get_meta("cloth_top_eyes",-1))
+    if not need(lines==1 and sockets==2 and eyes>=2,
+        "Expected a supported sewn run, found lines=%s sockets=%s eyes=%s" % [lines,sockets,eyes]):return
+    print("GODOT FABRIC SUPPORT ",lines," runs / ",sockets," sockets / ",eyes," eyes / ",count," holders")
     if not await shot("03-match", stage,.18):return
     if profile:
         var extent := float(stage.get_meta("coverage"))
@@ -510,13 +516,15 @@ func club_print() -> void:
         await present_frame()
         var partial: float = stage.get_meta("visible_extent")
         if not need(partial > 0 and partial < fixed and stage.get_meta("rendered_people") == count, "Replay changed attendance or failed to animate"): return
-        if not need(stage.get_meta("holder_feet") == feet, "Holders moved across the stand with the opening cloth"): return
+        if not need(stage.get_meta("holder_feet") == feet and stage.get_meta("cloth_top_sockets")==sockets,
+            "Holders or fixtures moved with the opening cloth"): return
         if not await shot("replay", stage,.05):return
         await create_timer(3.0).timeout
         await present_frame()
         if not need(not stage.get_meta("playing") and is_equal_approx(stage.get_meta("visible_extent"), fixed)
             and stage.get_meta("deployed_cells") == original_cells and stage.get_meta("positioned_holders") == count
-            and stage.get_meta("holder_feet") == feet, "Replay did not restore the recorded display"): return
+            and stage.get_meta("holder_feet") == feet and stage.get_meta("cloth_top_lines")==lines
+            and stage.get_meta("cloth_top_eyes")==eyes, "Replay did not restore the recorded display"): return
         var after := await snapshot()
         if not need(after == result, "The replay modified the save"): return
     print("GODOT CLUB PRINT PASS ", order.Cost, " paid, holders ",count, "/", order.MinimumParticipants)

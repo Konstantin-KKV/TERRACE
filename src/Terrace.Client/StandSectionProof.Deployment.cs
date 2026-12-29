@@ -412,6 +412,7 @@ public partial class StandSectionProof
         {
             ObservePrint?.Invoke(0,0,0,0);
             StampPanelFrame(0,0);
+            StampClothFrame(0,0,0);
             StampMaterials(0);
             StampRigging(0,0,0,0);
             if (_paintedHands != 0) SetMeta("visible_gripping_hands", _paintedHands = 0);
@@ -430,6 +431,8 @@ public partial class StandSectionProof
         int clipped = 0, minPitch = int.MaxValue;
         int sockets = 0, handheld = 0, suspended = 0, fabric = 0;
         DrawPanelLines(columns,rows,project);
+        var (lines, posts) = DrawClothLines(columns,rows,project);
+        int eyes = 0;
         _lastSocketRow = -1;
         for (int row = 0; row < rows; row++)
             for (int col = 0; col < columns; col++)
@@ -502,7 +505,7 @@ public partial class StandSectionProof
                         minPitch = Math.Min(minPitch,(int)(pitch*printScale));
                     }
                 }
-                bool bottom = !cloth || !Open(row + 1, col);
+                bool bottom = !cloth || !_sheet.Sewn(row + 1, col);
                 if (bottom)
                 {
                     var shade = new Vector2(.8f, Math.Max(1f, Size.Y * (cloth ? .016f : .008f)));
@@ -588,11 +591,15 @@ public partial class StandSectionProof
                     _tones.AsSpan(0,length).CopyTo(batch.Colours.AsSpan(start));
                     for (int j = 0; j < steps*6; j++) batch.Triangles[batch.Indices++] = start + ClothTriangles[j];
                     batch.Vertices += length;
-                    bool topEdge = !Open(row-1,col), rightEdge = !Open(row,col+1);
+                    bool topEdge = _sheet.UpperHem(row,col);
+                    bool rightEdge = !_sheet.Sewn(row,col+1) || !Open(row,col+1);
+                    bool leftEye = topEdge && (!_sheet.UpperHem(row,col-1) || col%4 == 0);
+                    bool rightEye = topEdge && (rightEdge || !_sheet.UpperHem(row,col+1));
+                    eyes += (leftEye ? 1 : 0) + (rightEye ? 1 : 0);
                     bool rolling = _coverage < 1 && rightEdge && (portion < 1 || col+1 < columns && _pattern[row][col+1] != '.');
                     batch.Edges[batch.Count++] = (start,start+length-2,topEdge,
-                        topEdge && (!Open(row,col-1) || col%4 == 0) ? project(u-.016f,v-.11f) : null,
-                        topEdge && rightEdge ? project(end+.016f,v-.11f) : null,
+                        leftEye ? ClothEye(u,v,project) : null,
+                        rightEye ? ClothEye(end,v,project) : null,
                         bottom,glyph,colour,rolling ? ink : null,proofIndex);
                     continue;
                 }
@@ -621,6 +628,7 @@ public partial class StandSectionProof
         for (int i = 0; i < _gripCount; i++)
             if (_supports[i].Cloth && _grips[i].Engaged) fabric++;
         StampRigging(sockets,handheld,suspended,fabric);
+        StampClothFrame(lines,posts,eyes);
         if (_drawnPieces != pieces) SetMeta("deployed_cells", _drawnPieces = pieces);
         // The same grip places the photographed supporter and the fastener.
         // Composite only the knuckles over the finished print and the pole.

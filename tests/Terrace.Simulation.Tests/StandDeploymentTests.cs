@@ -6,6 +6,35 @@ namespace Terrace.Simulation.Tests;
 public sealed class StandDeploymentTests
 {
     [Fact]
+    public void Cloth_supports_split_at_holes_and_steps_and_never_hang_from_a_flag_or_card()
+    {
+        var sheet = new StandDeployment(["RYY.WW", "RRR.WW", "R..WWW"],
+            (r,c) => r == 0 && c == 1 ? DesignMaterial.Card : DesignMaterial.Cloth,
+            (r,c) => r == 0 && c == 2 ? DesignElementKind.Flags : null);
+        Assert.Equal(new StandDeployment.ClothLine[] { new(0,0,0), new(0,4,5), new(1,1,2), new(2,3,3) },
+            sheet.ClothLines.ToArray());
+        Assert.False(sheet.UpperHem(2,4));
+        Assert.False(sheet.Sewn(0,1));
+        Assert.False(sheet.Sewn(0,2));
+        Assert.True(sheet.Sewn(1,1));
+        Assert.True(sheet.Sewn(1,2));
+        Assert.Empty(new StandDeployment(["RR"], (_,_)=>DesignMaterial.Foil, null).ClothLines.ToArray());
+    }
+
+    [Fact]
+    public void A_partial_cloth_run_stops_at_its_recorded_roll_with_no_support_over_the_gap()
+    {
+        var sheet = new StandDeployment([".RRR.R", ".RRR.R"], (_,_)=>DesignMaterial.HeavyFabric, null);
+        var first = sheet.ClothLines[0];
+        var second = sheet.ClothLines[1];
+        Assert.Equal(1, sheet.LineEnd(first,0));
+        Assert.Equal(2.5f, sheet.LineEnd(first,.375f));
+        Assert.Equal(4, sheet.LineEnd(first,1));
+        Assert.Equal(5, sheet.LineEnd(second,.75f));
+        Assert.Equal(5.5f, sheet.LineEnd(second,.875f));
+    }
+
+    [Fact]
     public void Flag_follows_a_straight_pole_while_its_free_corner_moves()
     {
         var top = StandDeployment.Piece(DesignMaterial.Cloth,true,0,0,.4f,1);

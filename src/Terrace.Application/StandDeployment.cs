@@ -67,8 +67,56 @@ public sealed class StandDeployment
                             if (_cells[j,i].Weight > 0) seams++;
                     _weight[r,c] = (byte)(_weight[r,c]*12/seams);
                 }
+        _lines = CollectLines();
         pieces.Sort();
         foreach (var (_, row, col) in pieces) _cells[row, col] = new Cell(_pieces++, 1, true);
+    }
+
+    // A sewn run may be below a separate flag or a card. Neither can
+    // suspend the print. Split the support line at every open seat or step.
+    public readonly record struct ClothLine(int Row, int First, int Last);
+    private readonly ClothLine[] _lines;
+    public ReadOnlySpan<ClothLine> ClothLines => _lines;
+
+    public bool Sewn(int row, int column) =>
+        (uint)row < (uint)_rows && (uint)column < (uint)_columns &&
+        _cells[row,column] is { Weight: > 0, Discrete: false };
+
+    public bool UpperHem(int row, int column) => Sewn(row,column) && !Sewn(row-1,column);
+
+    private ClothLine[] CollectLines()
+    {
+        if (_fabricArea == 0) return [];
+        var lines = new List<ClothLine>();
+        for (int r = 0; r < _rows; r++)
+        {
+            int first = -1;
+            for (int c = 0; c <= _columns; c++)
+            {
+                if (UpperHem(r,c))
+                {
+                    if (first < 0) first = c;
+                }
+                else if (first >= 0)
+                {
+                    lines.Add(new(r,first,c-1));
+                    first = -1;
+                }
+            }
+        }
+        return lines.ToArray();
+    }
+
+    // Only the recorded extent gets rigging. Keep the two end sockets
+    // stationary as the moving edge approaches them during a replay.
+    public float LineEnd(ClothLine line, float extent)
+    {
+        for (int c = line.Last; c >= line.First; c--)
+        {
+            float open = Fraction(line.Row,c,extent);
+            if (open > .0001f) return c + open;
+        }
+        return line.First;
     }
 
     public float Fraction(int row, int column, float extent)

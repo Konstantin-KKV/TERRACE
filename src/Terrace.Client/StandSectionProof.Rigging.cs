@@ -4,6 +4,62 @@ using Terrace.Core;
 
 public partial class StandSectionProof
 {
+    private (int Lines, int Sockets, int Eyes) _clothFrame = (-1,-1,-1);
+
+    private void StampClothFrame(int lines, int sockets, int eyes)
+    {
+        if (_clothFrame == (lines,sockets,eyes)) return;
+        _clothFrame = (lines,sockets,eyes);
+        SetMeta("cloth_top_lines",lines);
+        SetMeta("cloth_top_sockets",sockets);
+        SetMeta("cloth_top_eyes",eyes);
+    }
+
+    private static Vector2 ClothEye(float x, float depth, Func<float,float,Vector2> project)
+        => project(x,depth-.11f);
+
+    // Behind the textile, a fixed cable joins two sockets on a surveyed tread.
+    // The top eyelets use these same projected coordinates. No extra holders.
+    private (int Lines, int Sockets) DrawClothLines(int columns, int rows, Func<float,float,Vector2> project)
+    {
+        int lines = 0, sockets = 0;
+        var shade = new Color("261d18");
+        var braid = new Color("bba584");
+        float radius = Math.Clamp(Size.Y*.0028f,.8f,1.8f);
+        foreach (var run in _sheet.ClothLines)
+        {
+            float end = _sheet.LineEnd(run,CrewExtent);
+            if (end <= run.First) continue;
+            float depth = (float)run.Row / rows;
+            float tread = SocketTread(depth-_rigClearance)+_rigClearance;
+            var left = ClothEye((float)run.First/columns,depth,project);
+            var right = ClothEye(end/columns,depth,project);
+            void Socket(Vector2 eye, float x)
+            {
+                var basePoint = new Vector2(eye.X, Math.Max(eye.Y + 3*radius, project(x,tread).Y));
+                var half = Vector2.Right * (2.6f*radius);
+                DrawLine(basePoint-half,basePoint+half,shade,2*radius,true);
+                DrawLine(eye,basePoint,shade,2.4f*radius,true);
+                DrawLine(eye,basePoint,braid,.8f*radius,true);
+                DrawCircle(eye,1.65f*radius,shade);
+                DrawCircle(eye,.85f*radius,braid);
+                sockets++;
+            }
+            var prev = left;
+            for (int c = run.First; c < end; c++)
+            {
+                var next = ClothEye(Math.Min(c+1,end)/columns,depth,project);
+                DrawLine(prev,next,shade,1.9f*radius,true);
+                DrawLine(prev,next,braid,.72f*radius,true);
+                prev = next;
+            }
+            Socket(left,(float)run.First/columns);
+            if (right.DistanceTo(left) > radius*3f) Socket(right,end/columns);
+            lines++;
+        }
+        return (lines,sockets);
+    }
+
     private int[] _drops = Array.Empty<int>();
     private int _panelPosts = -1, _panelBays = -1;
     private (int Lines, int Cuts, int Grips) _panelHem = (-1,-1,-1);

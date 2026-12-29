@@ -85,3 +85,7 @@ Fixed file selection on refresh and extended private-path protection. [Import, s
 ## E10 / E13 · Night projection after 5114b2da
 
 GitHub confirmed 5114b2da and the restored 47a6f295 passed all 3,243 tests. [Roof measurements](../qa/PHASE_9_ROOF.md) record the rejected counter series, before and after runs and retained external gates. Next address free upper ties on sewn runs and refresh the full one-sector matrix.
+
+## E10 · Upper textile supports after acc61e0b
+
+GitHub confirmed acc61e0b. [Five native runs](../qa/PHASE_9_HEM.md) covered the two actual partial results, paired sectors, cancellation and missing crew. Continue stand intervals and C01 personal terms.

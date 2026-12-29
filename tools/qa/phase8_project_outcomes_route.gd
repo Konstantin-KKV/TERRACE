@@ -132,7 +132,8 @@ func project_outcome(withdrawn: bool) -> bool:
         and reason_line != null and reason_line.get_meta("issue") == reason and
         (withdrawn or "Fan ID" in reason_line.text), "Missing recorded cause or false deployment"): return false
     if not await shot("05-ground", named("stand-camera-bar"), 0.02): return false
-    if not need(stage.get_meta("deployed_cells", 0) == 0 and stage.get_meta("visible_gripping_hands", 0) == 0,
+    if not need(stage.get_meta("deployed_cells", 0) == 0 and stage.get_meta("visible_gripping_hands", 0) == 0
+        and stage.get_meta("cloth_top_lines",0)==0 and stage.get_meta("cloth_top_eyes",0)==0 and stage.get_meta("cloth_top_sockets",0)==0,
         "The stand shows material or hands after a setback"): return false
     if not await shot("06-reason", reason_line): return false
     if not await check_material_lot(restored, "07-lot-retained"): return false
