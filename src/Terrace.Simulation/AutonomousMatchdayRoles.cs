@@ -32,7 +32,7 @@ public sealed partial class CampaignSimulator
                     continue;
                 if (retirement && (sponsor.RecommenderId != organization.LeaderId
                     || organization.Members.GetValueOrDefault(bid.CharacterId) != MembershipStatus.RegularMember
-                    || EventSuccessors(organization, organization.LeaderId).Any(id => id != bid.CharacterId)
+                    || HasYoungerSuccessor(organization, bid.CharacterId)
                     || !IntroducedByLeader(organization, bid.CharacterId))) continue;
                 if (!EvidenceOf(SupporterIntake.HistoryType).Any(item => item.RelatedEntityIds.Contains(bid.CharacterId.Value)))
                     continue;

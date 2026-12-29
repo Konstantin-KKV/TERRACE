@@ -45,7 +45,7 @@ public sealed partial class CampaignSimulator
             {
                 if (retirement && (own.Recommendation?.RecommenderId != organization.LeaderId
                     || own.CharacterId == _world.Career?.CharacterId || !IntroducedByLeader(organization, own.CharacterId)
-                    || EventSuccessors(organization, organization.LeaderId).Count > 0)) continue;
+                    || HasYoungerSuccessor(organization))) continue;
                 if (own.NominatedOn < date && AdmissionUnavailableReason(organizationId, own.CharacterId, allowed: true) is null)
                     AdmitCandidate(organizationId, own.CharacterId, allowed: true);
                 continue; // its own bid is completed before any further nomination

@@ -355,3 +355,7 @@ Reserved a single Sunday without locking the next three, including two booking o
 ## B02 · Journal navigation after 51341fef
 
 [Native chapter checks](../qa/PHASE_9_JOURNAL_INDEX.md) in both languages with duties and/or ticket collections. The compact layout restores 46 logical units to reading at 125% without shrinking the letters. [Full restore](PHASE_9_RECOVERY_POINTS.md) at a83bd79b, 3,414 passed. The file and commit lists cover through 51341fef.
+
+## D10 and F11 · Handover after 98bcd2eb
+
+[Two generations](../qa/PHASE_9_SENIORS.md). A long career exposes a loop among founding members. A retiring chair can now train the only willing younger successor using real introductions, nomination and paid service. The existing journal explains it in both languages. Continue with the 2027 volunteer list in Belarus and Serbia's later home dates.

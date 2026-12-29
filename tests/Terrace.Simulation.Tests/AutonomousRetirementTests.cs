@@ -101,6 +101,63 @@ public sealed class AutonomousRetirementTests
         Assert.Null(world.Characters[Pavel].SteppedBackOn);
     }
 
+    [Theory]
+    [InlineData(71, true)]
+    [InlineData(40, false)]
+    public void The_personal_group_can_train_a_new_generation_after_an_older_regular_takes_over(int age, bool needsTrainee)
+    {
+        var world = Career();
+        var game = CampaignSimulator.ForLivePilot(world);
+        var other = new CharacterId(Guid.Parse("30000000-0000-0000-0000-000000000007"));
+        game.SetPersonalMode(false);
+        world.Characters[other] = world.Characters[other] with { BirthDate = world.CurrentDate.AddYears(-age) };
+        game.NominateCandidate(Railway, other);
+        Assert.True(game.SeekRecommendation(Railway, other, Pavel));
+        game.AdmitCandidate(Railway, other);
+        game.SetPersonalMode(true);
+        var firstDay = world.CurrentDate.AddDays(1);
+        game.AdvanceTo(firstDay);
+        Assert.Equal(other, world.Organizations[Railway].LeaderId);
+        Assert.Equal(MembershipStatus.RegularMember, world.Organizations[Railway].Members[other]);
+        game.AdvanceTo(End);
+        var team = world.Organizations[Railway];
+        Assert.Equal(MembershipStatus.ActiveMember, team.Members[Elena]);
+        Assert.Empty(world.Career!.Commitments);
+        Assert.NotEqual(Elena, team.LeaderId);
+        var training = world.MembershipCandidacies.Where(c => c.NominatedByNpc && c.OrganizationId == Railway).ToList();
+        if (!needsTrainee)
+        {
+            Assert.Equal(other, team.LeaderId);
+            Assert.Empty(training);
+            Assert.Empty(Records(world, CampaignSimulator.NpcIntroductionType));
+            return;
+        }
+
+        var pupil = Assert.Single(training);
+        Assert.Equal(other, pupil.Recommendation!.RecommenderId);
+        Assert.Equal(AdmissionRoute.Recommendation, pupil.AdmittedBy);
+        Assert.Equal(pupil.CharacterId, team.LeaderId);
+        Assert.Equal(MembershipStatus.Veteran, team.Members[other]);
+        Assert.Null(world.Characters[Pavel].SteppedBackOn);
+        var handover = Assert.Single(Records(world, "NpcLeaderSteppedBack"));
+        Assert.Equal(other.Value, handover.RelatedEntityIds.First());
+        var contacts = Records(world, CampaignSimulator.NpcIntroductionType).ToList();
+        Assert.Equal(2, contacts.Select(c => c.Date).Distinct().Count());
+        Assert.True(contacts.Last().Date < pupil.NominatedOn);
+        var service = Records(world, CampaignSimulator.NpcSupporterDutyType).ToList();
+        Assert.Equal(CampaignSimulator.DutiesPerRole, service.Count);
+        Assert.Equal(service.Last().Date, handover.Date);
+        Assert.Equal(2, Records(world, "LeadershipSuccession").Count());
+        Assert.All(service, row =>
+        {
+            var paid = Assert.Single(world.MatchdayPlans, p => p.OrganizationId == Railway
+                && row.RelatedEntityIds.Contains(p.FixtureId.Value));
+            Assert.True(paid.Cost > 0 && row.Date > pupil.ResolvedOn);
+            Assert.Contains(other, paid.Outcome!.Attendees);
+            Assert.Contains(pupil.CharacterId, paid.Outcome.Attendees);
+        });
+    }
+
     [Fact]
     public void An_existing_committee_nomination_is_neither_replaced_nor_admitted_by_retirement()
     {

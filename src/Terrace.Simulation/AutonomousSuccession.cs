@@ -15,8 +15,37 @@ public sealed partial class CampaignSimulator
     private bool CanAssumeOfficeAutomatically(CharacterId member) =>
         _world.Career is not { IsPersonalMode: true } career || career.CharacterId != member;
 
-    private IReadOnlyList<CharacterId> EventSuccessors(Organization organization, CharacterId? incumbent) =>
-        SuccessionCandidates(organization, incumbent).Where(CanAssumeOfficeAutomatically).ToList();
+    private IReadOnlyList<CharacterId> EventSuccessors(Organization organization, CharacterId? incumbent)
+    {
+        var order = SuccessionCandidates(organization, incumbent).Where(CanAssumeOfficeAutomatically).ToList();
+        // Keep the ordinary order for crises and elections. On a sponsored
+        // handover, a former chair's old rank must not send the post straight
+        // back round a committee in which every other volunteer is already 65.
+        if (order.Count < 2 || !_autonomousSuccession || _world.Career is not { IsPersonalMode: true } career
+            || !organization.Members.TryGetValue(career.CharacterId, out var role) || !WorldState.IsCurrentMember(role)
+            || GetCharacter(order[0]).Age(_world.CurrentDate) < RetirementCrisisAge) return order;
+        var younger = order.Where(id => GetCharacter(id).Age(_world.CurrentDate) < RetirementCrisisAge).Take(2).ToArray();
+        if (younger.Length != 1 || organization.Members[younger[0]] != MembershipStatus.ActiveMember) return order;
+        CharacterId sponsor;
+        if (incumbent is { } held)
+        {
+            if (held != organization.LeaderId || !PersonalGroupRetirement(organization)) return order;
+            sponsor = held;
+        }
+        else
+        {
+            // Vacancy preview and application must use the same sponsor as
+            // the step-back check, including after a store round trip.
+            var step = _world.History.FindLast(h => h.Date == _world.CurrentDate && h.Type == "NpcLeaderSteppedBack"
+                && h.RelatedEntityIds.ElementAt(1) == organization.Id.Value);
+            if (step == null || organization.LeaderId != null) return order;
+            sponsor = new CharacterId(step.RelatedEntityIds.First());
+        }
+        if (!SponsoredForOffice(organization, sponsor, younger[0])) return order;
+        order.Remove(younger[0]);
+        order.Insert(0, younger[0]);
+        return order;
+    }
 
     // Eligibility to fill an empty office is broader than readiness to take
     // over from a sitting leader. Never skip the ordinary first successor.
@@ -103,21 +132,31 @@ public sealed partial class CampaignSimulator
         && _world.Career is { IsPersonalMode: true } career
         && group.LeaderId is { } leader && leader != career.CharacterId
         && group.Members.TryGetValue(career.CharacterId, out var status) && WorldState.IsCurrentMember(status)
-        && group.Members.GetValueOrDefault(leader) is MembershipStatus.ActiveMember or MembershipStatus.Organizer
+        // A regular member can legally succeed to the chair. Holding that
+        // office also authorizes recommendations, without a rank promotion.
+        && group.Members.GetValueOrDefault(leader) is MembershipStatus.RegularMember
+            or MembershipStatus.ActiveMember or MembershipStatus.Organizer
         && GetCharacter(leader).Age(_world.CurrentDate) >= RetirementCrisisAge
         && !_world.IsDissolved(group.Id) && !LeadershipQuestionPending(group.Id) && OpenDispute(group.Id) is null
         && !_world.RegionalBranches.Any(branch => branch.IsAffiliated && branch.BranchOrganizationId == group.Id
             && branch.ParentId == _world.SelectedOrganizationId);
 
+    private bool HasYoungerSuccessor(Organization group, CharacterId? except = null) =>
+        SuccessionCandidates(group).Any(id => id != except && CanAssumeOfficeAutomatically(id)
+            && GetCharacter(id).Age(_world.CurrentDate) < RetirementCrisisAge);
+
     private bool NeedsRetirementTrainee(Organization group) =>
-        PersonalGroupRetirement(group) && EventSuccessors(group, group.LeaderId).Count == 0
+        PersonalGroupRetirement(group) && !HasYoungerSuccessor(group)
         && !_world.MembershipCandidacies.Any(bid => bid.OrganizationId == group.Id && bid.IsOpen);
 
     // Require two actual introductions by this leader. A scripted background
     // tie or an unrelated NPC recommendation cannot fill this place.
-    private bool IntroducedByLeader(Organization group, CharacterId guest)
+    private bool IntroducedByLeader(Organization group, CharacterId guest) =>
+        group.LeaderId is { } leader && IntroducedBySponsor(group, leader, guest);
+
+    private bool IntroducedBySponsor(Organization group, CharacterId leader, CharacterId guest)
     {
-        if (group.LeaderId is not { } leader || GetCharacter(guest).Age(_world.CurrentDate) >= RetirementCrisisAge)
+        if (GetCharacter(guest).Age(_world.CurrentDate) >= RetirementCrisisAge)
             return false;
         var matches = new HashSet<FixtureId>();
         foreach (var record in _world.History)
@@ -136,12 +175,15 @@ public sealed partial class CampaignSimulator
 
     private bool TrainedReplacement(Organization group, DateOnly date) =>
         PersonalGroupRetirement(group) && group.LeaderId is { } leader && PreparedSuccessor(group, date) is { } next
-        && _world.MembershipCandidacies.Any(bid => bid.OrganizationId == group.Id && bid.CharacterId == next
+        && SponsoredForOffice(group, leader, next);
+
+    private bool SponsoredForOffice(Organization group, CharacterId leader, CharacterId next) =>
+        _world.MembershipCandidacies.Any(bid => bid.OrganizationId == group.Id && bid.CharacterId == next
             && bid.NominatedByNpc && bid.AdmittedBy == AdmissionRoute.Recommendation
             && bid.Recommendation?.RecommenderId == leader)
         && _world.History.Any(h => h.Type == NpcSupporterRoleType && h.RelatedEntityIds.FirstOrDefault() == next.Value
             && h.RelatedEntityIds.Contains(group.Id.Value) && h.RelatedEntityIds.Contains(leader.Value))
-        && IntroducedByLeader(group, next);
+        && IntroducedBySponsor(group, leader, next);
 
     // A scheduled handover never borrows the player's consent or the time
     // of a member already promised to a workshop, a visitor or a local group.
@@ -195,22 +237,21 @@ public sealed partial class CampaignSimulator
     private bool TryStepBackNpcLeader(Organization organization, Character leader, DateOnly date)
     {
         if (!_autonomousSuccession || date.Year < SupporterIntake.FirstIntakeYear
-            || leader.Age(date) < RetirementCrisisAge
-            || organization.Members[leader.Id] is not (MembershipStatus.ActiveMember or MembershipStatus.Organizer)
-            || (!CanSimulateMembershipFor(organization) && !ContinuesAfterHandover(organization, leader, date)
-                && !TrainedReplacement(organization, date)
-                && !(ManagementSeason(organization) && HasIntake(organization))))
-            return false;
+            || leader.Age(date) < RetirementCrisisAge) return false;
+        var standing = organization.Members[leader.Id];
+        var usualRoute = standing is MembershipStatus.ActiveMember or MembershipStatus.Organizer
+            && (CanSimulateMembershipFor(organization) || ContinuesAfterHandover(organization, leader, date)
+                || ManagementSeason(organization) && HasIntake(organization));
+        if (!usualRoute && !TrainedReplacement(organization, date)) return false;
 
         // Use the same enrolment and generated-season checks as recruitment,
         // including both divisions, foreign leagues and regional pyramids.
         if (LeadershipQuestionPending(organization.Id) || OpenDispute(organization.Id) is not null
-            || PreparedSuccessor(organization, date) is null
+            || PreparedSuccessor(organization, date) is not { } successor
             || !SupportedIntakeSeasons().Any(entry => entry.Season.Participants.Contains(organization.ClubId)))
             return false;
 
-        var eligible=EventSuccessors(organization,leader.Id);
-        if(!FreeToTakeOffice(eligible[0],date)) return false;
+        if (!FreeToTakeOffice(successor, date)) return false;
         var shortlist=Shortlist(organization,leader.Id,date);
         if(shortlist.Length>1 && (IsPlayerControlled(organization.Id) || LeadershipReviewBlockedReason(organization)!=null))
             return false;
@@ -218,7 +259,7 @@ public sealed partial class CampaignSimulator
         RecordInternal(organization, "NpcLeaderSteppedBack",
             $"{leader.Name} stepped back from leading {organization.Name} and stays on as a veteran.",
             new[] { leader.Id }, leader.Id.Value, organization.Id.Value);
-        ChangeMembershipStatus(organization.Id, leader.Id, MembershipStatus.Veteran);
+        ChangeMembershipStatus(organization.Id, leader.Id, MembershipStatus.Veteran, retirement: true);
         return true;
     }
 }

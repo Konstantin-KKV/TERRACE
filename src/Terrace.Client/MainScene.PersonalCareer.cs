@@ -2369,6 +2369,26 @@ public partial class MainScene
                     $"Заявка от {MatchDate(submitted.On)} · ждём решения"));
 
         var choices = _simulator.PersonalProgressionChoices(organization.Id);
+        if (_simulator.CareerSuccessionAt(organization.Id) is { } training)
+        {
+            var pupil = CharacterName(training.Pupil);
+            var sponsor = CharacterName(training.Sponsor);
+            var since = training.Joined.ToString("dd.MM.yyyy", UiCulture);
+            var service = string.Join(" · ", training.Service.Select(day => day.ToString("dd.MM.yyyy", UiCulture)));
+            var caption = training.TookOffice is { } on
+                ? BiographyText($"{MatchDate(on)} · {pupil} took over from {sponsor}.", $"{MatchDate(on)} · {sponsor} передаёт пост. Новый руководитель — {pupil}.")
+                : BiographyText($"Since {since} · {pupil} is learning the role with {sponsor}.", $"С {since} · {pupil} осваивает обязанности вместе с {sponsor}.");
+            var shifts = training.Service.Count == 0 ? BiographyText("No shared duties yet.", "Совместных дежурств пока нет.")
+                : BiographyText($"Match duties together · {service}", $"Вместе дежурили на матчах · {service}");
+            OverviewLabel(left, caption + "\n" + shifts, 18, Ink).Name = "career-chair-service";
+            if (choices.Any(c => c.Kind == CareerCommitmentKind.MeetSupporter && c.Counterpart == training.Pupil))
+            {
+                var open = RoomLink(left, BiographyText("Find in People", "Найти в списке группы"),
+                    () => _showStoryPerson?.Invoke(training.Pupil));
+                open.Name = "career-chair-contact";
+                open.AccessibilityName = open.TooltipText = open.Text + " " + pupil;
+            }
+        }
         if (_simulator.PreviewOfficeReply(organization.Id) is { } reply)
         {
             var title=reply.Decline ? BiographyText("Decline leadership","Отказаться от руководства")
