@@ -47,8 +47,7 @@ public partial class MainScene
         new Dictionary<string, (string English, string Russian)>(StringComparer.Ordinal)
         {
             ["chooser-title"] = ("Begin a personal career", "Начать личную карьеру"),
-            ["chooser-intro"] = ("Choose one supporter from this campaign. The book opens on {0} with {1} units of personal savings.",
-                "Выберите одного болельщика из этой кампании. Книга откроется {0}, личные сбережения — {1} ед."),
+            ["chooser-intro"] = ("Choose a supporter · savings {0}", "Выберите болельщика · сбережения {0} ед."),
             ["begin-career"] = ("Begin personal career", "Начать личную карьеру"),
             ["no-eligible"] = ("This campaign has no eligible supporter.", "В этой кампании нет подходящего болельщика."),
             ["all-clubs"] = ("All clubs", "Все клубы"),
@@ -358,15 +357,71 @@ public partial class MainScene
             "В будни свободно 7 ч. Можно купить билет самому или записаться на выезд с группой.")
     };
 
+    // The local timetable is a projection. The application remains reversible
+    // until the player chooses the named start command.
+    private void OpeningTimetable(VBoxContainer heading, OpeningWeek week)
+    {
+        string T(string en,string ru) => BiographyText(en,ru);
+        var date = _world.CurrentDate;
+        var accent = new Color("f6ce8e");
+        var cap = BoldLabel(heading,T("FREE HOURS  ·  ","СВОБОДНЫЕ ЧАСЫ  ·  ") +
+            OverviewDate(date) + " – " + OverviewDate(date.AddDays(6)),18,accent);
+        cap.Name = "opening-week";
+        var times = Columns(heading,4);
+        for (int i=0;i<7;i++)
+        {
+            var day = date.AddDays(i);
+            var col = ColumnBody(times);
+            col.AddThemeConstantOverride("separation",0);
+            var colour = i == 0 ? accent : Sheet;
+            var name = OverviewLabel(col,day.ToString("ddd",UiCulture).TrimEnd('.').ToUpper(UiCulture),16,colour);
+            name.HorizontalAlignment = HorizontalAlignment.Center;
+            var hours = BoldLabel(col,week.AvailableHours[i].ToString(UiCulture),21,colour);
+            hours.HorizontalAlignment = HorizontalAlignment.Center;
+            hours.Name = "opening-hours-" + i;
+            hours.AddThemeFontOverride("font",_figureFont);
+            hours.AccessibilityName = MatchDate(day) + " · " + CareerUi("hours-short",week.AvailableHours[i]);
+        }
+        Rule(heading,accent,1);
+        var payday = OverviewDate(week.Payday);
+        var pay = Money(week.ExpectedPay);
+        var wage = week.ExpectedPay > 0
+            ? T($"Expected pay on {payday} · {pay}",$"Ожидаемая зарплата {payday} · {pay}")
+            : T($"No shifts before {payday}. No pay due.",$"До {payday} смен нет. Зарплаты в этот раз не будет.");
+        OverviewLabel(heading,wage,18,Sheet).Name = "opening-pay";
+        if (week.FirstHouseholdBill is { } bill)
+            OverviewLabel(heading,T("First household bill · ","Первый платёж за быт · ")+OverviewDate(bill),17,Sheet)
+                .Name = "opening-household";
+        if (week.Dues is { } dues)
+        {
+            var day = OverviewDate(dues.Day);
+            var paid = Money(dues.Paid);
+            var message = dues.AllPaused
+                ? T($"Dues paused on {day}", $"Сбор взносов {day} приостановлен")
+                : T($"Estimated dues on {day} · {paid} above the weekly reserve",
+                    $"Прогноз взносов {day} · {paid} сверх недельного запаса");
+            OverviewLabel(heading,message,17,Sheet).Name = "opening-dues";
+        }
+    }
+
+    private void OpeningConnections(VBoxContainer pass, OpeningWeek week)
+    {
+        var known = week.Known.Select(id => _world.Characters[id].Name).ToArray();
+        int remaining = Math.Max(0,known.Length-3);
+        var sample = known.Length == 0 ? BiographyText("No introductions yet","Пока никого") :
+            string.Join(", ",known.Take(3)) + (remaining > 0 ? BiographyText($" and {remaining} more",$" и ещё {remaining}") : "");
+        FieldLine(pass,BiographyText("Knows","Знакомые"),sample,"opening-contacts");
+    }
+
     /// <summary>The selection previews the terms. Only starting the career commits them.</summary>
     private void BuildCareerChooser()
     {
         var application = Columns(_careerMode, 10);
         var gate = (Texture2D)TerraceKitArt.Crop("ref13", new Rect2(484, 200, 866, 332));
         var heading = MemberPrint(application, "career-chooser-jacket", gate,
-            MatchDate(_world.CurrentDate), CareerUi("chooser-title").ToUpper(UiCulture), 576, 48, .93f);
+            MatchDate(_world.CurrentDate), BiographyText("FIRST WEEK", "ПЕРВАЯ НЕДЕЛЯ"), 576, 34, .93f);
         Rule(heading, Burgundy, 5);
-        OverviewLabel(heading, CareerUi("chooser-intro", LongDate(_world.CurrentDate), Money(PersonalCareer.SavingsFor(_careerOpening))),
+        OverviewLabel(heading, CareerUi("chooser-intro", Money(PersonalCareer.SavingsFor(_careerOpening))),
             20, Sheet);
 
         var contract = new OptionButton { Name = "career-opening", SizeFlagsHorizontal = SizeFlags.ExpandFill };
@@ -379,11 +434,7 @@ public partial class MainScene
             RefreshPersonalCareer();
             FocusCareer("career-opening");
         };
-        var terms = OpeningTerms(_careerOpening);
-        if (_careerOpening != CareerOpening.Regular)
-            terms += BiographyText(" Monthly dues come from savings above a week's reserve.",
-                " Членские взносы платите сами, если хватает сверх недельного запаса.");
-        OverviewLabel(heading, terms, 18, Sheet).Name = "career-opening-terms";
+        OverviewLabel(heading, OpeningTerms(_careerOpening), 18, Sheet).Name = "career-opening-terms";
 
         var sheet = DocumentSurface(application, "membership_card", Sheet, 1.5f, 20, 17);
         var eligible = _simulator.CareerChoices();
@@ -475,12 +526,9 @@ public partial class MainScene
 
         var origin=proposed.GetValueOrDefault(chosen.Id);
         if(origin!=null)
-        {
-            BoldLabel(heading,StartTitle(origin.Route),21,Sheet).Name="career-route-title";
-            OverviewLabel(heading,StartDescription(origin.Route),18,Sheet);
-            OverviewLabel(heading,BiographyText("Known contacts at the start · ","Знакомых на старте · ")+origin.Known+
-                BiographyText("   /   Suggested goal · ","   /   Предложенная цель · ")+AimTitle(SupporterStart.Aim(origin.Route)),17,Sheet);
-        }
+            OverviewLabel(heading,StartDescription(origin.Route),18,Sheet).Name="career-route-title";
+        var week = _simulator.PreviewOpeningWeek(chosen.Id,_careerOpening);
+        OpeningTimetable(heading,week);
         var club = _world.Clubs[chosen.ClubAffinity];
         var card = new HBoxContainer { Name = "career-candidate-identity" };
         card.AddThemeConstantOverride("separation", 20);
@@ -502,7 +550,7 @@ public partial class MainScene
         EditorialLabel(details, chosen.Name, 33, Ink);
         FieldLine(details, CareerUi("supports"), $"{club.Name}, {AtlasCityLabel(club.City)}");
         FieldLine(details, CareerUi("age"), chosen.Age(_world.CurrentDate).ToString(CultureInfo.InvariantCulture));
-        if (chosen.Locality is { } locality) FieldLine(details, CareerUi("lives-in"), AtlasCityLabel(locality));
+        FieldLine(details, CareerUi("lives-in"), AtlasCityLabel(week.Residence), "opening-residence");
         if (chosen.Skills.Count > 0)
             FieldLine(details, BiographyText("Skills", "Навыки"), string.Join(", ", chosen.Skills.OrderBy(skill => skill).Select(LocalizedSkill)));
         var groups = _world.Organizations.Values.Where(item => item.Members.TryGetValue(chosen.Id, out var status) && WorldState.IsCurrentMember(status))
@@ -511,6 +559,7 @@ public partial class MainScene
         FieldLine(pass, CareerUi("groups"), groups.Count == 0 ? CareerUi("no-groups") : string.Join(", ", groups));
 
         Rule(pass, RuleInk, 1);
+        OpeningConnections(pass,week);
         var draft=CareerApplicationForm(pass,chosen);
         var start = AddButton(pass, CareerUi("begin-as", _applicationDraft.Preview), () =>
         {

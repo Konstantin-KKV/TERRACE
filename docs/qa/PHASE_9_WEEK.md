@@ -1,0 +1,13 @@
+# C01 · Before choosing a life
+
+The first page now shows the seven days starting on the current campaign date, hours available per day, expected local payroll, first household date, applicable dues and opening savings. The member card shows residence separately from the supported club, the first known introductions, current goal and languages declared in the optional application. Changing the person, job, start, languages or goal updates the preview. No profile is assumed from a name, portrait or location. The start command alone records the career.
+
+The old hint assumed every carer and trainee paid dues. A nonmember saw a payment warning. The chooser and the active career now use the same forecast with their own balance. Both follow current eligible memberships and skip dissolved groups. Cash, roster, pauses and commitments can still change before assessment. The preview creates no identifier, contact, receipt or simulation day. Existing format and active careers are preserved.
+
+## Checks
+
+- Solution build with no warnings. All 436 simulation tests and 44 focused persistence tests passed. Eight new opening cases cover three contracts before and after reload, zero pay after a weekend start, a different residence, hidden and incoming ties, duplicate contacts, eligibility and actual payment.
+- Wednesday 1 July 2026 pilot. Monday 6 July pays 30 / 22 / 52 under regular, trainee and carer terms. Aida's trainee forecast of 10 matched collection on 1 August. Vera had no dues in the carer start. The regular terms keep the existing legacy contributions rule.
+- Private fit37 contains five role runs, two edited applications, two completed home matches. The 1440p organizer bought one personal ticket for 22 and authorized a separate group order for 80. The artist bought only a personal ticket. One passport scan each and two reloads each.
+- `python3 -B tools/qa/phase8_profiles.py --godot "$GODOT_BIN" --out "$OUT/proof37" --no-build --only career` passed 12/12 native processes, 36 distinct-within-case captures. RU and EN at 1280×720, 1920×1080 and 2560×1440, 100% keyboard and 125% pointer with reduced motion. The bounds check now includes the selector, seven days, pay, household, goal, languages and start command on a folded application. Optional expanded details and subsequent fixtures may scroll.
+- Remaining work includes the identity fields and provenance audit, long names and several clubs on one page, weekly schedule changes after starting, keyboard disclosure and independent visual review. The controlled role checks do not certify every location or all possible backgrounds.

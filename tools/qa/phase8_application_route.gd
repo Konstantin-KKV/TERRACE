@@ -44,6 +44,11 @@ func run() -> void:
     if not await edit() or not check((node("application-given") as LineEdit).text=="Alex" and
         (node("application-portrait") as OptionButton).get_selected_id()==267,"Terms erased private draft"):return
     if not check("Alex Mora" in (node("application-start") as Button).text,"Start button lost the private name"):return
+    var current:=node("application-goal") as OptionButton
+    if not check(current.get_item_text(current.selected) in (node("opening-goal") as Label).text and
+        "French, Italian" in (node("opening-languages") as Label).text and
+        (node("opening-hours-1") as Label).text=="5" and "22" in (node("opening-pay") as Label).text,
+        "Editing identity or contract left a stale first week"):return
     if not await capture_folio("01-register.png",node("application-details")):return
     if not await click("application-start",true):return
     var data:=await read_pointer_save()

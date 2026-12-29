@@ -15,7 +15,9 @@ from phase8_membership import clean_environment
 ROOT = Path(__file__).resolve().parents[2]
 SIZES = ("1280x720", "1920x1080", "2560x1440")
 PROOFS = {
-    "career": (("career-route-title","story-start-route"), ("00-menu","01-route","02-proof")),
+    "career": (("career-route-title", *(f"opening-hours-{i}" for i in range(7)), "career-candidate",
+                "opening-goal", "opening-languages", "opening-pay", "opening-household",
+                "application-start", "story-start-route"), ("00-menu","01-route","02-proof")),
     "admission": (("nations-authority","stand-view-phase","stand-camera-actions","nations-table"),
                   ("01-notice","02-entry")),
     "archive": (("atlas-registration","archive-selected-detail"), ("02-facts","03-record")),

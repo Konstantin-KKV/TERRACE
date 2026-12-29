@@ -32,13 +32,17 @@ public sealed partial class CampaignSimulator
     public ContributionForecast? PreviewMemberDues()
     {
         var career = ActiveCareer();
+        return ForecastMemberDues(career, _world.PersonalBalance(career.CharacterId));
+    }
+
+    private ContributionForecast? ForecastMemberDues(PersonalCareer career, decimal cash)
+    {
         if (career.Opening == null) return null;
         var today = _world.CurrentDate;
         var day = new DateOnly(today.Year, today.Month, 1).AddMonths(1);
         var groups = _world.Organizations.Values.Where(g =>
-            WorldState.OwesDues(g.Members.GetValueOrDefault(career.CharacterId))).OrderBy(g => g.Id.Value).ToArray();
+            !_world.IsDissolved(g.Id) && WorldState.OwesDues(g.Members.GetValueOrDefault(career.CharacterId))).OrderBy(g => g.Id.Value).ToArray();
         if (groups.Length == 0) return null;
-        var cash = _world.PersonalBalance(career.CharacterId);
         for (var monday = PersonalCareer.NextPayDay(today); monday <= day; monday = monday.AddDays(7))
         {
             var rate = _world.EconomyAt(GetCharacter(career.CharacterId).ClubAffinity, monday).HouseholdIncome;

@@ -28,8 +28,11 @@ public sealed record PersonalPractice(int CompletedAwayTrips, int WorkshopWeeks)
 
 public sealed partial class CampaignSimulator
 {
+    private bool CanStartCareer(Character person) =>
+        _world.Clubs.ContainsKey(person.ClubAffinity) && person.Age(_world.CurrentDate) >= 16;
+
     public IReadOnlyList<Character> CareerChoices() => _world.Characters.Values
-        .Where(character => _world.Clubs.ContainsKey(character.ClubAffinity) && character.Age(_world.CurrentDate) >= 16)
+        .Where(CanStartCareer)
         .OrderBy(character => character.Name, StringComparer.Ordinal).ToList();
 
     public void BeginPersonalCareer(CharacterId id, CareerOpening opening = CareerOpening.Regular)
@@ -40,13 +43,7 @@ public sealed partial class CampaignSimulator
         var date = _world.CurrentDate;
         var balance = PersonalCareer.SavingsFor(opening);
         var history = AddPersonalHistory("PersonalCareerStarted", $"{character.Name} began a personal career with savings of {balance:0.00} units.", id.Value);
-        _world.StartPersonalCareer(new PersonalCareer(id, date, history.Id)
-        {
-            IsPersonalMode = true,
-            StandingVersion = 1,
-            Opening = opening == CareerOpening.Regular ? null : opening,
-            Employment = PersonalCareer.OpeningJob(opening)
-        });
+        _world.StartPersonalCareer(OpeningPlan(id, date, history.Id, opening));
         PersonalPayment(id, balance, "Starting savings");
     }
 

@@ -28,6 +28,10 @@ public partial class MainScene
             _applicationDraft=new ApplicantDraft(_world,chosen.Id)
                 {Aim=_startRoute is { } suggested ? SupporterStart.Aim(suggested) : CareerAim.None};
         var draft=_applicationDraft;
+        var goalLine=BoldLabel(sheet,"",19,Burgundy);
+        goalLine.Name="opening-goal";
+        var languageLine=OverviewLabel(sheet,"",18,Ink);
+        languageLine.Name="opening-languages";
         Label warning=null;
         var fold=new FoldableContainer {Name="application-details",Folded=!draft.Open,
             Title=T("Personal details and first goal · optional","Анкета и первая цель · по желанию")};
@@ -82,7 +86,22 @@ public partial class MainScene
         right.AddChild(goal);
         foreach (CareerAim aim in Enum.GetValues<CareerAim>()) goal.AddItem(AimTitle(aim),(int)aim);
         goal.Select((int)draft.Aim);
-        goal.ItemSelected+=_=>draft.Aim=(CareerAim)goal.GetSelectedId();
+        void DescribeGoal()
+        {
+            draft.Aim=(CareerAim)goal.GetSelectedId();
+            goalLine.Text=T("First goal · ","Первая цель · ")+AimTitle(draft.Aim);
+        }
+        void DescribeLanguages(string raw)
+        {
+            var values=raw.Split(';',StringSplitOptions.RemoveEmptyEntries|StringSplitOptions.TrimEntries);
+            var shown=values.Length==0 ? T("Not specified","Не указаны") : string.Join(", ",values.Take(2));
+            if (values.Length>2) shown+=T($" and {values.Length-2} more",$" и ещё {values.Length-2}");
+            languageLine.Text=T("Languages · ","Языки · ")+shown;
+        }
+        goal.ItemSelected+=_=>DescribeGoal();
+        languages.TextChanged+=DescribeLanguages;
+        DescribeGoal();
+        DescribeLanguages(languages.Text);
         var key=CircuitPortraitChoices.Subject(_world,chosen.Id);
         var plates=CareerPortrait.Available(chosen)?CircuitPortraits.Available(key):[];
         if (plates.Length>0)

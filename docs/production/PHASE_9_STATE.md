@@ -93,3 +93,7 @@ GitHub confirmed 5114b2da and the restored 47a6f295 passed all 3,243 tests. [Roo
 ## E10 · Upper textile supports after acc61e0b
 
 GitHub confirmed acc61e0b. [Five native runs](../qa/PHASE_9_HEM.md) covered the two actual partial results, paired sectors, cancellation and missing crew. Continue stand intervals and C01 personal terms.
+
+## Opening week after e12dee9d
+
+C01.02. See [Week](../qa/PHASE_9_WEEK.md). Conditional forecasts share career rules. 44 focused persistence tests, 436 simulation tests, seven playthroughs and twelve profile cases passed. While checking travel commitments, two new fare deadline tests reproduced a late stop. Next isolate and fix the international filing window, then test stop, deliberate decline and settlement.

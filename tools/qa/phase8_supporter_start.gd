@@ -39,8 +39,9 @@ func run() -> void:
         (node("application-goal") as OptionButton).get_selected_id()==goal,"Wrong opening or goal"):return
     (node("application-details") as FoldableContainer).folded=true
     for frame in 4:await process_frame
-    if not await capture_folio("01-route.png",node("career-route-title")):return
+    if not await capture_folio("01-route.png",node("career-chooser-jacket")):return
     if not acceptance_bounds(node("career-route-title")):return
+    if not await check_opening_week(job):return
     if not await click("application-start",true):return
     var data:=await read_pointer_save()
     if not check(data.FormatVersion==205 and data.PersonalCareer!=null,"Missing start"):return
@@ -64,6 +65,29 @@ func run() -> void:
     if "--play-role" in flags and not await play_first_date(data,id):return
     print("GODOT ROLE PASS ",root.size," ",choose("EN","RU")," ",names[id]," contacts ",c.StartAs.Known)
     root.close_requested.emit()
+
+func check_opening_week(job:int)->bool:
+    var hours:Array=[[7,7,7,10,6,7,7],[7,5,7,10,6,7,5],[4,4,4,7,6,4,4]][job]
+    for i in 7:
+        var marker:=node("opening-hours-"+str(i)) as Label
+        if not check(marker and marker.text==str(hours[i]) and marker.accessibility_name.length()>8,
+            "Wrong opening time for day "+str(i)):return false
+        if not acceptance_bounds(marker):return false
+    var pay:=node("opening-pay") as Label
+    if not check(pay and str([30,22,52][job]) in pay.text and node("opening-household")!=null,
+        "Expected local payroll and first household date"):return false
+    var goal:=node("application-goal") as OptionButton
+    if not check(goal.get_item_text(goal.selected) in (node("opening-goal") as Label).text and
+        choose("Not specified","Не указаны") in (node("opening-languages") as Label).text and
+        node("opening-residence")!=null and node("opening-contacts")!=null,
+        "Missing selected goal, residence or blank language"):return false
+    var dues:=node("opening-dues") as Label
+    if not check((dues!=null)==(job==1),"Monthly dues do not reflect the chosen membership"):return false
+    if dues and not acceptance_bounds(dues):return false
+    for part in ["career-candidate","opening-goal","opening-languages","opening-pay","opening-household","application-start"]:
+        if not acceptance_bounds(node(part)):return false
+    print("GODOT OPENING WEEK ",hours," ",pay.text)
+    return true
 
 func inspect_opening(_data:Dictionary)->bool:
     return true

@@ -3,7 +3,7 @@
 Generated from [acceptance](PHASE_9_ACCEPTANCE.csv) with `python3 -B tools/qa/phase9_ledger.py --write`.
 See [plan](PHASE_9_MASTER_PLAN.md) for gates and [state](PHASE_9_STATE.md) for the next run.
 
-187 Planned · 43 Implemented-Unverified · 15 Verified-Scenario · 1 Visual-Review-Pending · 7 Human-Review-Pending · 1 Blocked · 0 Deferred-with-reason
+186 Planned · 44 Implemented-Unverified · 15 Verified-Scenario · 1 Visual-Review-Pending · 7 Human-Review-Pending · 1 Blocked · 0 Deferred-with-reason
 
 | ID | Deliverable | Needs | Status | Evidence or open scope |
 |---|---|---|---|---|
@@ -50,7 +50,7 @@ See [plan](PHASE_9_MASTER_PLAN.md) for gates and [state](PHASE_9_STATE.md) for t
 | P9-B05.01 | Native controls | B01 B02 | Planned | evidence/P9-B05.01/ |
 | P9-B05.02 | Input and comparison matrix | B01 B02 | Implemented-Unverified | [Proof](../qa/PHASE_9_TYPE.md) · Seventeen states, two inputs, 12 profile runs with live resize, plus one fallback. Further specimens and scene comparisons remain. |
 | P9-C01.01 | Campaign selection | B02 | Implemented-Unverified | [Proof](../qa/PHASE_9_SHORTLIST.md) · Filtered random group, undo, cancel and confirm verified in RU/EN through next day and resume. Check introductory context and goals separately. |
-| P9-C01.02 | Personal circumstances | B02 | Planned | evidence/P9-C01.02/ |
+| P9-C01.02 | Personal circumstances | B02 | Implemented-Unverified | [Proof](../qa/PHASE_9_WEEK.md) · Real opening week, household dates, conditional dues, contacts, home, job, language and aim. 12 profiles and five roles. Missing full identity provenance and multi-club long text review. |
 | P9-C02.01 | Group opening | C01 | Implemented-Unverified | [Proof](../qa/PHASE_9_LESSONS.md) · Existing workshop to partial display and exact outcome, two routes. Need combined HQ and council entry, player-created design and general alternatives. |
 | P9-C02.02 | Personal opening | C01 | Implemented-Unverified | [Proof](../qa/PHASE_9_LESSONS.md) · Guided personal choice to attendance and passport through resume. Free choice of character and next goal still separate. |
 | P9-C02.03 | Lesson continuity | C01 | Implemented-Unverified | [Proof](../qa/PHASE_9_LESSONS.md) · Two contextual locators, isolated copies, hiding hints, replay and corruption protection. Other modules and working drafts need coverage. |
