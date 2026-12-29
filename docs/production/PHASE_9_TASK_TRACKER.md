@@ -3,7 +3,7 @@
 Generated from [acceptance](PHASE_9_ACCEPTANCE.csv) with `python3 -B tools/qa/phase9_ledger.py --write`.
 See [plan](PHASE_9_MASTER_PLAN.md) for gates and [state](PHASE_9_STATE.md) for the next run.
 
-108 Planned · 100 Implemented-Unverified · 36 Verified-Scenario · 1 Visual-Review-Pending · 8 Human-Review-Pending · 1 Blocked · 0 Deferred-with-reason
+107 Planned · 101 Implemented-Unverified · 36 Verified-Scenario · 1 Visual-Review-Pending · 8 Human-Review-Pending · 1 Blocked · 0 Deferred-with-reason
 
 | ID | Deliverable | Needs | Status | Evidence or open scope |
 |---|---|---|---|---|
@@ -164,17 +164,17 @@ See [plan](PHASE_9_MASTER_PLAN.md) for gates and [state](PHASE_9_STATE.md) for t
 | P9-F03.03 | Language coverage | F01 B01 | Implemented-Unverified | [Proof](../qa/PHASE_9_ADMISSIONS.md) · Native bilingual charter records and localized search passed, wider event coverage remains |
 | P9-F03.04 | Paired starts | F01 B01 | Implemented-Unverified | [Proof](../qa/PHASE_9_STADIUM_STUDIES.md) · Four matched starts show the actual transport, layout, club identifiers and dated fare. Three share an archetype. Location-specific artwork remains open. |
 | P9-F10.01 | Financial flows | D10 E02 E20 | Planned | evidence/P9-F10.01/ |
-| P9-F10.02 | Price drivers | D10 E02 E20 | Implemented-Unverified | [Proof](../qa/PHASE_9_REGIONAL_WEEKS.md) · Observed country costs and 5-year cash gaps under sparse intervention. Need active household controls and route access, no balance claim. |
-| P9-F10.03 | Policy comparison | D10 E02 E20 | Planned | evidence/P9-F10.03/ |
+| P9-F10.02 | Price drivers | D10 E02 E20 | Implemented-Unverified | [Proof](../qa/PHASE_9_REGIONAL_BUDGET.md) · 30 matched personal paths across five starts, from 0 to 39 underpaid weeks, 19 overnight orders. Geographic reach and cost of access differ. Wider economic review open. |
+| P9-F10.03 | Policy comparison | D10 E02 E20 | Implemented-Unverified | [Proof](../qa/PHASE_9_REGIONAL_BUDGET.md) · Six matched personal policies in four countries. Full-time Wednesday sample accumulates cash but often misses rest. Organization strategies, timing and further seeds remain. |
 | P9-F10.04 | Workload and growth | D10 E02 E20 | Planned | evidence/P9-F10.04/ |
 | P9-F10.05 | Forecast and settlement | D10 E02 E20 | Implemented-Unverified | [Proof](../qa/PHASE_9_LAST_DAY.md) · OVERNIGHT covers paid terms and returns. Two dated forecasts reconcile to the exact shortfall, with a separate monthly cost avoided or paid. Wider commitments and rollover open. |
 | P9-F11.01 | Run matrix | A05 D05 F02 F10 | Implemented-Unverified | [Proof](../qa/PHASE_9_CADENCE.md) · 20 pilot runs covering 1/5/10/25/50 years with reloads. Additional regional careers required. |
 | P9-F11.02 | Action droughts | A05 D05 F02 F10 | Implemented-Unverified | [Proof](../qa/PHASE_9_CADENCE.md) · Daily gaps and ticket reasons for actual calendar days in two travel paths. Need other profiles and cause attribution. |
 | P9-F11.03 | Unique social history | A05 D05 F02 F10 | Implemented-Unverified | [Proof](../qa/PHASE_9_NEIGHBOURS.md) · LIFETIME with named learners, plus 48 checked snapshots for accepted/declined shifts, return contacts, proposals versus requests and later pupil hosts. Regional and event mix open. |
 | P9-F11.04 | Attendance and paths | A05 D05 F02 F10 | Implemented-Unverified | [Proof](../qa/PHASE_9_LIFETIME.md) · Pilot visits, away stamps, unique grounds, teaching and nonleadership trajectories. Regional costs and qualitative success remain. |
-| P9-F11.05 | Solvency and succession | A05 D05 F02 F10 | Implemented-Unverified | [Proof](../qa/PHASE_9_LIFETIME.md) · Paired volunteering and leadership histories with group balances and attendance. Regional variations, assets and debt remain. |
+| P9-F11.05 | Solvency and succession | A05 D05 F02 F10 | Implemented-Unverified | [Proof](../qa/PHASE_9_REGIONAL_BUDGET.md) · 60 checked endpoints with private accounts, weekly shortfalls and time use. Also see CREW and LIFETIME for group balances and leadership. Asset and institutional coverage open. |
 | P9-F11.06 | Rule and save trails | A05 D05 F02 F10 | Implemented-Unverified | [Proof](../qa/PHASE_9_BALLOT.md) · Corrected the 2030 assembly settlement blocking 2031 legacy load. Exact votes and nomination survive decisions across reloads. Other rule changes remain. |
-| P9-F11.07 | Seed attribution | A05 D05 F02 F10 | Implemented-Unverified | [Proof](../qa/PHASE_9_CADENCE.md) · Eight matched pilot pairs. 283 of 300 played scorelines differ while 9,131 daily records match in each. Regional comparisons remain. |
+| P9-F11.07 | Seed attribution | A05 D05 F02 F10 | Implemented-Unverified | [Proof](../qa/PHASE_9_REGIONAL_BUDGET.md) · CADENCE covers paired pilot seeds. Five regional origins, one seed each, six strategies, near-identical Brazil household trajectories but very different away access. Multi-seed regional replay remains. |
 | P9-F11.08 | Calendar versus samples | A05 D05 F02 F10 | Verified-Scenario | [Proof](../qa/PHASE_9_CADENCE.md) · Travel and crew at two seeds and four cadences plus regular and council. Daily availability and policy skips separated. 87 checked intervals. |
 | P9-F11.09 | Quiet periods | A05 D05 F02 F10 | Implemented-Unverified | [Proof](../qa/PHASE_9_CADENCE.md) · Active season and explanation review rule defined. Regional evaluation and player comprehension open. |
 | P9-F11.10 | Life arcs | A05 D05 F02 F10 | Implemented-Unverified | [Proof](../qa/PHASE_9_LIFETIME.md) · Two controlled returns and late handovers to a prior founder at age 75. Younger chair, dissolution and broader careers remain. |

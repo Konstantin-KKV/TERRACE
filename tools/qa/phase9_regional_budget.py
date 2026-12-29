@@ -1,0 +1,141 @@
+"""Cross-check matched weekly career runs against dated saves and the decision trace."""
+import argparse
+import csv
+import gzip
+import json
+from collections import Counter
+from datetime import date, timedelta
+from decimal import Decimal
+from hashlib import sha256
+from pathlib import Path
+
+from phase9_neighbours import household, require
+
+ROUTES = ("quiet", "notice", "family", "local", "road", "work")
+MODES = ("HomeTicket", "AwayRail", "AwayExpress", "AwayFirst", "AwayReturn", "AwayBus")
+ACTION = {0: "Rest", 4: "Housework", 5: "FamilySundays"}
+
+
+def read(text):
+    return json.loads(text, parse_float=Decimal)
+
+
+def verify_stay(ticket, proof, member, day):
+    stay = ticket["Stay"]
+    clock = stay["Schedule"]
+    route = [clock[k]["Value"] for k in ("Origin", "Destination")]
+    refs = [member, ticket["Id"]["Value"], ticket["FixtureId"]["Value"],
+            ticket["TransactionId"], ticket["BookedId"]["Value"], *route]
+    require(proof["RelatedEntityIds"] == refs and proof["RestrictedTo"] == []
+            and ticket["BookedOn"] == proof["Date"] <= stay["Deadline"] < day == stay["Match"]
+            and ticket["Cost"] == stay["Rooms"] + stay["Fare"] and stay["Rooms"] > 0
+            and min(clock["Outward"], clock["Return"]) > 0 and clock["Matchday"] == ticket["Hours"]
+            and sum(clock[k] for k in ("Outward", "Matchday", "Return")) > 10, "room or travel mismatch")
+
+
+def verify_trace(events, first, end, recorded, debits):
+    days = [e for e in events if e["on"] < end]
+    a = date.fromisoformat(first)
+    span = (date.fromisoformat(end) - a).days
+    require([e["on"] for e in days] == [(a + timedelta(days=d)).isoformat() for d in range(0, span, 7)],
+            "missing weekly observation")
+    require(Counter((e["on"], k) for e in days for k in e["actions"]) == recorded, "commands differ from diary")
+    for e in days:
+        require(e["before"] - e["after"] == debits[e["on"]], "unexplained decision debit")
+    return len(days), sum(bool(e["actions"]) for e in days), sum(e["home"] is not None for e in days)
+
+
+def verify_cash(payments, owner, row):
+    private = [t for t in payments if owner in (t["Source"], t["Destination"])]
+    index = {t["Id"]: t for t in private}
+    require(len(index) == len(private), "duplicate personal payment")
+    opening = [t["Amount"] for t in private if t["Category"] == "Personal: Starting savings"]
+    require(opening == [row["opening"]] and sum(t["Amount"] for t in private) == row["cashEnd"] >= 0
+            and -sum(t["Amount"] for t in private if t["Amount"] < 0) == row["spent"]
+            and row["income"] + row["opening"] == row["spent"] + row["cashEnd"], "unbalanced personal cash")
+    return index
+
+
+def verify(root, year):
+    row = read((root / f"summary-{year}.json").read_bytes())
+    raw = (root / f"year-{year}.json").read_bytes()
+    require(raw == (root / f"reload-{year}.json").read_bytes() and sha256(raw).hexdigest() == row["digest"],
+            "different bytes on reload")
+    state = read(gzip.decompress(raw))
+    end = row["date"]
+    career = state["PersonalCareer"]
+    member = career["CharacterId"]["Value"]
+    require(end == state["CurrentDate"] and year == row["target"] and member == row["person"]
+            and row["health"] == career["Health"] and row["support"] == career["FamilySupport"],
+            "wrong career or checkpoint")
+    pay = verify_cash(state["Transactions"], member, row)
+    family = household(career, member, pay, date.fromisoformat(end))
+    commands, charges = Counter(), Counter()
+    for a in career["Activities"]:
+        if a["Kind"] == 1:
+            continue
+        commands[a["On"], ACTION[a["Kind"]]] += 1
+        if a["TransactionId"]:
+            charges[a["On"]] -= pay[a["TransactionId"]]["Amount"]
+    stamps = [s for s in state["PassportStamps"] if s["CharacterId"] == member]
+    games = {s["FixtureId"]: s for s in stamps}
+    require(len(games) == len(stamps) == row["home"] + row["away"]
+            and sum(s["Venue"] == 1 for s in stamps) == row["away"], "passport mismatch")
+    dates = {f["Id"]: f["Date"] for f in state["Fixtures"]}
+    receipts = [h for h in state["History"] if h["Type"] == "PrivateAwayStay"]
+    stays = {h["RelatedEntityIds"][1]: h for h in receipts}
+    require(len(stays) == len(receipts) == row["stays"], "duplicate or missing room receipt")
+    used = set()
+    for t in career["Trips"]:
+        game, key = t["FixtureId"]["Value"], t["TransactionId"]
+        require(key not in used and pay[key]["Amount"] == -t["Cost"] and pay[key]["Date"] == t["BookedOn"]
+                and pay[key]["Source"] == member, "unpaid or reused fare")
+        used.add(key)
+        charges[t["BookedOn"]] += t["Cost"]
+        commands[t["BookedOn"], MODES[t["Travel"]] + ("+rooms" if t.get("Stay") else "")] += 1
+        require((t["Result"] is None) == (dates[game] > end), "wrong settlement date")
+        if t["Result"] in (0, 1):
+            require(game in games and games[game]["Date"] == dates[game], "admission lacks stamp")
+        if t.get("Stay"):
+            verify_stay(t, stays.pop(t["Id"]["Value"]), member, dates[game])
+    require(not stays and len(used) == row["tickets"] and
+            row["considered"] == row["unavailable"] + row["unaffordable"] + row["tickets"], "wrong route totals")
+    trace = [read(line) for line in (root / "decisions.jsonl").read_text().splitlines()]
+    require(verify_trace(trace, career["StartedOn"], end, commands, charges) ==
+            (row["periods"], row["visits"], row["notices"]), "wrong sample totals")
+    actual = sum(t["Result"] in (0, 1) for t in career["Trips"])
+    require(actual == row["admitted"] and family["plans"] == row["sundays"]
+            and sum(a["Hours"] for a in career["Activities"] if a["Kind"] != 1) == row["activityHours"],
+            "wrong attendance or activity hours")
+    return dict(**row, completed_sundays=family["prepaid_done"], pending_sundays=family["pending"],
+                other_stamps=len(games)-actual, shared=sum(t["Result"] == 1 for t in career["Trips"]),
+                trip_cost=sum(-pay[k]["Amount"] for k in used))
+
+
+def compare(directory, slots, seed, years):
+    for slot in slots:
+        for y in years:
+            rows = []
+            for policy in ROUTES:
+                row = verify(directory / f"{slot}-{seed}-{policy}", y)
+                require((slot, seed, policy) == (row["slot"], row["seed"], row["route"]), "mismatched path")
+                rows.append(row)
+            require(len({(r["country"], r["person"], r["opening"], r["periods"], r["date"]) for r in rows}) == 1,
+                    "different actor or observation horizon")
+            yield from rows
+
+
+if __name__ == "__main__":
+    cli = argparse.ArgumentParser(description=__doc__)
+    cli.add_argument("directory", type=Path)
+    cli.add_argument("csv", type=Path)
+    cli.add_argument("--slots", nargs="+", type=int, default=[101, 201, 301, 1501, 1521])
+    cli.add_argument("--years", nargs="+", type=int, default=[1, 5])
+    cli.add_argument("--seed", type=int, default=99)
+    args = cli.parse_args()
+    checked = list(compare(args.directory, args.slots, args.seed, args.years))
+    with args.csv.open("x") as f:
+        writer = csv.DictWriter(f, fieldnames=checked[0], lineterminator="\n")
+        writer.writeheader()
+        writer.writerows(checked)
+    print(f"{len(checked)} restored regional checkpoints")

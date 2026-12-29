@@ -301,3 +301,7 @@ Four non-leader saves from new starts were restored through the anniversary. Two
 ## Home before departure after e5551e53
 
 [Last day at home](../qa/PHASE_9_LAST_DAY.md) fixes two warnings that used to arrive two days late. The Home aim protects an avoidable monthly charge without turning each payday into a hard stop. Four cases in both native languages passed with correct amounts through reload. No format change. Compare multi-year regional strategies next.
+
+## Matched regional budgets after 8c56d970
+
+[Six policies](../qa/PHASE_9_REGIONAL_BUDGET.md) show different access to away grounds under identical household incomes and a strong full-time scheduling effect. All 60 checkpoints reconciled to their private records. Investigate deliberate advance recovery in the weekly planner, then rerun the same career, timing and match choices. Do not silently restore health or reprice wages.
