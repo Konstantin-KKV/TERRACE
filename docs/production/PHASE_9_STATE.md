@@ -495,3 +495,7 @@ Two identical private registers for e302f2f3 tied 4,590 records to the archive a
 ## Personal budget after 3c030b6d
 
 The 34-unit Thursday now exposes the real tradeoff between six hours of cooking plus study and three hours of study alone. Four new tests, 501 simulation and 249 focused persistence passes. Native study and competing goals verified in 12 runs. Restored clean 0274a62b passed 3,529. Carry the cost warning to the optional week and city routes next.
+
+## Court before Monday after 7c15d77d
+
+Studio374 exposed missing guidance on two direct routes. Corrected both and replayed the actual cost 5 with 2 spare, 3 short. Studio375 and studio376 passed 14 routes, 480 positions and 192 focus checks. Next audit individual participation in a standing group decision.

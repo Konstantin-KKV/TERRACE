@@ -1244,6 +1244,8 @@ public partial class MainScene
                     },"read-city-life"));
                     visit.Name = "city-attend";
                     SetAvailability(visit,reason);
+                    if (reason == null && career.IsPersonalMode && date.Day == _world.CurrentDate && date.Cost > 0)
+                        CityVisitMargin(desk, "city-visit-reserve", visit, date, _simulator.PreviewHousehold());
                     if (date.Block != null && career.IsPersonalMode && preferred == null)
                     {
                         var options = _simulator.CityAlternatives(date);

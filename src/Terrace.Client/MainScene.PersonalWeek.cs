@@ -304,8 +304,11 @@ public partial class MainScene
             link.TooltipText = link.AccessibilityDescription = T("Review only. Availability checked on arrival.",
                 "Посмотреть условия. Доступность проверяется в день встречи.");
             if (day==today)
+            {
+                CityVisitMargin(body, "week-visit-reserve", link, visit, week.Household);
                 OverviewLabel(body,DayForecast(slot.HoursLeft-CityVisit.Hours,
                     _world.PersonalBalance(career.CharacterId)-visit.Cost),17,MutedInk).Name="week-visit-forecast";
+            }
         }
         WeekRest(body,career,day);
         if (day==today) WeekRoutine(body);

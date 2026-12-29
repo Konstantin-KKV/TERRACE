@@ -13,6 +13,28 @@ public partial class MainScene
         BiographyText($"Afterwards · {free} h free today · personal funds {Money(remaining)}",
             $"После занятия · свободно {free} ч · на личном счёте {Money(remaining)}");
 
+    private void CityVisitMargin(Container parent, string name, Button command, CitySession session, HouseholdForecast bill)
+    {
+        if (bill == null || session.Day != _world.CurrentDate || session.Block != null ||
+            session.Cost <= bill.Remaining || command.Disabled) return;
+        // An opportunity remains affordable now, though it competes with the
+        // next payment. Do not promise or pre-charge any future pantry support.
+        var due = OverviewDate(bill.Due);
+        var text = bill.Shortfall > 0
+            ? BiographyText($"Before this visit · already short by {Money(bill.Shortfall)} on {due}.",
+                $"К {due} уже не хватает {Money(bill.Shortfall)} без учёта встречи.")
+            : BiographyText($"After bills on {due} · {Money(bill.Remaining)} left for a {Money(session.Cost)} visit.",
+                $"После счетов {due} останется {Money(bill.Remaining)}. Встреча стоит {Money(session.Cost)}.");
+        var line = OverviewLabel(parent, text, 17, Burgundy);
+        line.Name = name;
+        if (command.GetParent() == parent) parent.MoveChild(line, command.GetIndex());
+        line.SetMeta("price", (double)session.Cost);
+        line.SetMeta("margin", (double)bill.Remaining);
+        line.SetMeta("due", bill.Due.ToString("yyyy-MM-dd"));
+        command.AccessibilityDescription = command.TooltipText =
+            string.IsNullOrEmpty(command.TooltipText) ? text : command.TooltipText + " " + text;
+    }
+
     private void TodayOption(VBoxContainer page,PersonalCareer career,int free,PersonalDayOption option)
     {
         var visit = option.Visit;
