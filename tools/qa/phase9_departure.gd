@@ -58,11 +58,36 @@ func run()->void:
     var action:=find_button("season-away-action",true)
     if not check(action and action.get_meta("fixture_id","")==fixture and action.get_meta("booking_open",false)!=held,"Wrong season fixture"):return
     if held:
+        var status:=named_control("season-away-status") as Label
+        var reason:=choose("no mandate","приостановил")
+        if not check(status and reason in status.text,"No explanation on the calendar"):return
         if not await capture_folio("03-atlas.png",action) or not await click_button(action):return
         for i in 6:await process_frame
         if not await capture("04-hold.png"):return
         if not check(not current_scene.find_children("travel-pay-*","Button",true,false).any(
             func(b):return b.is_visible_in_tree() and not b.disabled) and await read_pointer_save()==start,"A mandate was bypassed"):return
+        var when:=named_control("travel-booking-date") as Label
+        var detail:=named_control("travel-fare-detail") as Label
+        var warning:=named_control("travel-fare-warning") as Label
+        if not check(when and when.text==choose("Group travel on hold","Выезды на паузе") and
+            detail and not detail.is_visible_in_tree() and warning and reason in warning.text and
+            not find_button("travel-focus-fare",true),"A paused route promised seats or payment"):return
+        if not await click("travel-read-compact",true):return
+        for i in 9:await process_frame
+        var minutes:=named_control("stand-current") as Label
+        var accounts:=named_control("stand-testimonies")
+        if not check(minutes and "2020" in minutes.text and accounts and accounts.is_visible_in_tree(),
+            "No original decision behind the pause"):return
+        if not await capture("05-minute.png"):return
+        var clip:=minutes.get_parent()
+        while clip and not clip is ScrollContainer:clip=clip.get_parent()
+        var decision:=named_control("stand-verdict")
+        print("MINUTES clip=",clip.get_global_rect()," decision=",decision.get_global_rect(),
+            " current=",minutes.get_global_rect()," voices=",accounts.get_global_rect()," focus=",root.gui_get_focus_owner())
+        if not check(clip and decision and accounts.has_focus() and clip.get_global_rect().encloses(decision.get_global_rect()) and
+            clip.get_global_rect().encloses(minutes.get_global_rect()) and clip.get_global_rect().encloses(accounts.get_global_rect()),
+            "Opening decision outside the viewport"):return
+        if not check(await read_pointer_save()==start,"Reading minutes changed the slot"):return
         change_scene_to_file(menu)
         await scene_changed
         for i in 5:await process_frame

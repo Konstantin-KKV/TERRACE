@@ -54,6 +54,7 @@ public partial class MainScene
         GroundReading reading, MatchdayPlanPreview[] fares, AwayForecast forecast)
     {
         var roster = _simulator.ProjectedMatchdayMembers(group.Id, fixture.Id);
+        bool paused = fares.All(f => f.UnavailableReason == StandCompact.Blocked);
         var board = Panel(parent, TerraceDesign.FlatStyle(TerraceDesign.Base, TerraceDesign.Rule, 5, 5), 1);
         board.Name = "travel-departure-board";
         board.SetMeta("phase", reading.Phase.ToString());
@@ -126,7 +127,10 @@ public partial class MainScene
             charges.Add(fare.Option.Id, pay);
         }
         // A large party must not push the fare warning and the review action off the page.
-        if (roster.Count > 4)
+        if (paused && _world.Compact(group.Id) != null)
+            RoomLink(summary, BiographyText("Council minutes","Протокол совета"),OpenStandMinutes)
+                .Name = "travel-read-compact";
+        if (!paused && roster.Count > 4)
         {
             var more = RosterSwitch(summary, "travel-roster", BiographyText($"Group list ({roster.Count})",
                 $"Состав группы ({roster.Count})"), true);
@@ -150,13 +154,15 @@ public partial class MainScene
             foreach (var (id, stripe) in strips) stripe.Color = id == quote.Option.Id ? livery.Palette.Deep : RuleInk;
             var count = quote.ProjectedAttendance;
             var deadline = fixture.Date.AddDays(-quote.BookingDays);
-            dates.Text = (deadline < _world.CurrentDate ? BiographyText("Closed ", "Закрыта ")
+            dates.Text = paused ? BiographyText("Group travel on hold","Выезды на паузе")
+                : (deadline < _world.CurrentDate ? BiographyText("Closed ", "Закрыта ")
                 : BiographyText("Book through ", "Бронь по ")) + MatchDate(deadline) + "   /   " + ProductionBalance(quote.BalanceAfter);
-            detail.Text = TravelShortfall(quote);
+            detail.Visible = !paused;
+            detail.Text = paused ? string.Empty : TravelShortfall(quote);
             if (CombinedTravel.FromReceipt(quote.Option.Id, quote.Option.Capacity) is { } units)
                 detail.Text += "\n" + TravelAllocation(units);
             names.Text = TravelNames(roster.Take(count), roster.Skip(count), true);
-            if (roster.Count <= 4) names.Visible = names.Text.Length > 0;
+            if (paused || roster.Count <= 4) names.Visible = !paused && names.Text.Length > 0;
             var limitation = MatchdayBookingReason(quote.UnavailableReason, fixture, quote);
             var simpler = fares.Where(q => q.UnavailableReason == null && q.ProjectedAttendance == count && q.Option.Cost < quote.Option.Cost)
                 .OrderBy(q => q.Option.Cost).FirstOrDefault();
@@ -245,6 +251,12 @@ public partial class MainScene
                 figure.AddThemeFontOverride("font", large ? TerraceDesign.BoldCondensed(_displayFont) : _figureFont);
                 figure.VerticalAlignment = VerticalAlignment.Center;
             }
+            if (paused)
+            {
+                Figure(BiographyText("Guide fare", "Ориентир"), Money(option.Cost), "price", true);
+                Figure(BiographyText("Seat limit", "Мест"), option.Capacity?.ToString(UiCulture) ?? BiographyText("No limit", "Без лимита"), "seats");
+                continue;
+            }
             Figure(BiographyText("Group fare", "За группу"), Money(option.Cost), "price", true);
             Figure(compact ? BiographyText("Each", "На чел.") : BiographyText("Per person", "На человека"), fare.ProjectedAttendance > 0
                 ? "≈ " + Money(decimal.Round(option.Cost / fare.ProjectedAttendance, 2)) : "—", "unit");
@@ -267,7 +279,7 @@ public partial class MainScene
         var links = new HFlowContainer { Name = "travel-file-links" };
         links.AddThemeConstantOverride("h_separation", 28);
         board.AddChild(links);
-        if (fares.Any(f => fixture.Date.AddDays(-f.BookingDays) >= _world.CurrentDate))
+        if (!paused && fares.Any(f => fixture.Date.AddDays(-f.BookingDays) >= _world.CurrentDate))
             RoomLink(links, Ui("matchday-compare"), () => OpenRoomFor(fixture.Id)).Name = "ticket-compare";
         RoomLink(links, Ui("matchday-bookings-link"), FocusLegacyMatchday).TooltipText = Ui("matchday-bookings-tip");
         if (_simulator.InternationalProgramsOf(group.Id).FirstOrDefault(x => x.FixtureId == fixture.Id) is { } exchange)
@@ -504,6 +516,8 @@ public partial class MainScene
 
     private string TravelShortfall(MatchdayPlanPreview offer)
     {
+        if (offer.EligibleRoster == 0)
+            return BiographyText("No eligible passengers","Нет участников с допуском");
         var held = Math.Min(offer.Option.Capacity ?? offer.EligibleRoster, offer.EligibleRoster);
         if (offer.GuestLimit is { } quota && quota < held)
         {

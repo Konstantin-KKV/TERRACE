@@ -372,6 +372,8 @@ public partial class MainScene
             status = FanzineCopy("Withdrawn", "Бронь снята") + "   ·   " + MatchDate(withdrawn.CancelledOn) + "   ·   " + Money(withdrawn.Refund);
         else if (payment is not null)
             status = OptionLabel(payment.OptionId) + "   ·   " + FanzineCopy("Paid", "Оплачено") + " " + Money(payment.Cost);
+        else if (booking?.UnavailableReason == StandCompact.Blocked)
+            status = MatchdayBookingReason(booking.UnavailableReason, fixture, booking);
         else if (booking is not null)
         {
             var deadline = fixture.Date.AddDays(-booking.BookingDays);

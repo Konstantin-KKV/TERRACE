@@ -209,10 +209,25 @@ public partial class MainScene
         Callable.From(FocusStandMinutes).CallDeferred();
     }
 
-    private void FocusStandMinutes()
+    private async void FocusStandMinutes()
     {
-        if(_assemblyRoll.FindChild("stand-minutes",true,false) is Control slip && slip.IsVisibleInTree())
-            _campaignScroll.EnsureControlVisible(slip);
+        if (!IsInsideTree() || _assemblyRoll.FindChild("stand-minutes",true,false) is not Control slip) return;
+        // The entire roll can be taller than the viewport. Anchor its decision
+        // after the foldout has reflowed, unless the reader has moved on.
+        var tree = GetTree();
+        var previous = GetViewport().GuiGetFocusOwner();
+        for (var frame = 0; frame < 3; frame++)
+        {
+            await ToSignal(tree, SceneTree.SignalName.ProcessFrame);
+            if (!GodotObject.IsInstanceValid(slip) || !slip.IsVisibleInTree() ||
+                !IsInsideTree() || GetViewport().GuiGetFocusOwner() != previous) return;
+        }
+        if (slip.FindChild("stand-testimonies",true,false) is Control accounts && accounts.IsVisibleInTree())
+            accounts.GrabFocus();
+        // FollowFocus may already have changed the bar while the content still
+        // has its previous transform. Measure both points in the same frame.
+        var paper = _campaignScroll.GetChild<Control>(0);
+        _campaignScroll.ScrollVertical = Mathf.RoundToInt(slip.GlobalPosition.Y - paper.GlobalPosition.Y) - 8;
     }
 
     private string StandMinuteText(StandMinute m)

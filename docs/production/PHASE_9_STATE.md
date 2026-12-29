@@ -233,3 +233,7 @@ Fixed protected match navigation to the settled record. Tested the [shift and tr
 ## Following 48f3d51d · first away day in the directory
 
 [Regional departures](../qa/PHASE_9_DEPARTURES.md) tested against 401 groups in 16 standalone campaigns and eight native walkthroughs in four regions. Two full directory sweeps and the original draw/undo passed. The Minsk group has no mandate. Fix the contradictory quote and link the actual minute next.
+
+## Following 2c3536a6 · Council restrictions on the calendar
+
+Verified the full restore of 48f3d51d with 3,305 passing tests. [Trip on hold](../qa/PHASE_9_HOLD.md) preserves local fares, protects the personal ticket distinction and places the opening verdict in the reader's viewport. Step 107 bilingual mandate and return scenarios pass. Continue the regional comparison using the stadium layout already attached to the fixture and keep illustrative material explicit.
