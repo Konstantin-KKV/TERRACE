@@ -49,3 +49,7 @@ GitHub confirmed e5cdf558. A verified bundle restored this revision into a separ
 ## Type and signals after a900f77f
 
 GitHub confirmed a900f77f. [Native rehearsal](../qa/PHASE_9_TYPE.md) and [production art direction](PHASE_9_ART_DIRECTION.md) preserve actual visual sources. Continue C01 and the horizon report. The clean a900f77f control is running independently.
+
+## C01 · Reversible group selection after 8a199478
+
+Added a transient suggestion history within the live directory. The two São Paulo starts produce distinct previews, cancel leaves the menu intact and both locales reproduced the same day-two slot. 25 tests passed and the Niš and Dresden regression routes still pass. See [shortlist](../qa/PHASE_9_SHORTLIST.md).

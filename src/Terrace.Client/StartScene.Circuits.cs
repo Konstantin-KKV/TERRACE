@@ -110,6 +110,19 @@ public partial class StartScene
         var top = new HBoxContainer();
         page.AddChild(top);
         Heading(top, Local("HOME STAND   /   2026","СВОЯ ТРИБУНА   /   2026"),32,ink);
+        Button PreviewButton(string name,string label,string explanation)
+        {
+            var button = new Button { Name = name, Text = label, TooltipText = explanation,
+                AccessibilityDescription = explanation };
+            TerraceDesign.Command(button,"secondary",14,6);
+            top.AddChild(button);
+            return button;
+        }
+        var suggest = PreviewButton("directory-suggest",Local("Random group","Случайная группа"),
+            Local("Preview another group in these results. Your campaign seed stays the same.",
+                "Показать другую группу из найденных. Начальное число кампании сохранится."));
+        var undo = PreviewButton("directory-undo",Local("Undo","Вернуть выбор"),
+            Local("Return to the previous group in this search.","Вернуться к предыдущей группе в этом поиске."));
         var close = new Button { Name = "directory-close", Text = Local("Back   Esc","Назад   Esc") };
         TerraceDesign.Command(close,"secondary",14,6);
         top.AddChild(close);
@@ -146,6 +159,7 @@ public partial class StartScene
         var ground = Heading(venueRow,"",18,ink);
         body.AddChild(RuleLine(GroundRule,1));
         var group = Heading(body,"",26,ink);
+        group.Name = "directory-group";
         var register = Heading(body,"",18,ink);
         var next = Heading(body,"",20,wheat);
         body.AddChild(new Control { SizeFlagsVertical = SizeFlags.ExpandFill });
@@ -153,14 +167,14 @@ public partial class StartScene
         TerraceDesign.Command(confirm,"primary",14,10);
         body.AddChild(confirm);
         var count = Heading(page,"",17, TerracePresentation.QuietText);
-        var candidates = new List<CircuitStart>();
-        int selected = -1;
-
-        void Select(int index)
+        CircuitShortlist options = null;
+        void ShowSelection()
         {
-            selected = index;
-            confirm.Disabled = index < 0;
-            if (index < 0)
+            var item = options.Current;
+            suggest.Disabled = !options.CanSuggest;
+            undo.Disabled = !options.CanUndo;
+            confirm.Disabled = item == null;
+            if (item == null)
             {
                 title.Text = Local("No matching groups","Группы не найдены");
                 location.Text = ground.Text = group.Text = register.Text = next.Text = "";
@@ -169,7 +183,8 @@ public partial class StartScene
                 SymbolBlock.Set(seal,null,_russian);
                 return;
             }
-            var item = candidates[index];
+            list.Select(options.Position);
+            list.EnsureCurrentIsVisible();
             location.Text = item.Location(_russian);
             var opening = CircuitRegister.Current.Epoch;
             SymbolBlock.Set(flag,SymbolRegistry.Official(item.Country.Id,opening),_russian,opening);
@@ -194,8 +209,8 @@ public partial class StartScene
         }
         void Refresh(string query)
         {
-            var retain = selected >= 0 ? candidates[selected] : ChosenStand;
-            candidates = CircuitStarts.FindStarts(all,query);
+            options = new CircuitShortlist(all,query,options?.Current?.Group ?? ChosenStand?.Group);
+            var candidates = options.Entries;
             list.Clear();
             foreach (var item in candidates)
             {
@@ -207,9 +222,7 @@ public partial class StartScene
                 ? $"{candidates.Count} / {all.Count}    ·    " + Local("Switch groups to follow another league in detail", "Смените группу, чтобы следить за другой лигой подробно")
                 : $"{candidates.Count} / {all.Count}    ·    " + Local("Playable fictional groups   /   regional calendar",
                 "Доступные вымышленные группы   /   календарь лиг");
-            var index = candidates.Count == 0 ? -1 : Math.Max(0, candidates.FindIndex(item => item.Group == retain?.Group));
-            if (index >= 0) { list.Select(index); list.EnsureCurrentIsVisible(); }
-            Select(index);
+            ShowSelection();
         }
         void Resize()
         {
@@ -223,20 +236,29 @@ public partial class StartScene
             panel.QueueFree();
             _homeEnd.GrabFocus();
         }
+        // This generator belongs only to the menu. A preview must not reroll the selected world.
+        var menu = new System.Random();
+        suggest.Pressed += () => { options.Suggest(menu); ShowSelection(); };
+        undo.Pressed += () =>
+        {
+            options.Undo();
+            ShowSelection();
+            if (undo.Disabled) suggest.GrabFocus();
+        };
         close.Pressed += Return;
         panel.CloseRequested += Return;
         panel.WindowInput += input => { if (input.IsActionPressed("ui_cancel")) Return(); };
         confirm.Pressed += () =>
         {
-            if (selected < 0) return;
-            _chosen[format] = candidates[selected];
+            if (options.Current == null) return;
+            _chosen[format] = options.Current;
             ShowFormatDescription();
             Return();
         };
         search.TextChanged += Refresh;
         search.TextSubmitted += _ => list.GrabFocus();
-        list.ItemSelected += index => Select((int)index);
-        list.ItemActivated += index => { Select((int)index); confirm.GrabFocus(); };
+        list.ItemSelected += index => { options.Browse((int)index); ShowSelection(); };
+        list.ItemActivated += index => { options.Browse((int)index); ShowSelection(); confirm.GrabFocus(); };
         view.SizeChanged += Resize;
         panel.TreeExiting += () => view.SizeChanged -= Resize;
         Refresh("");
