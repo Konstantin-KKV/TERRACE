@@ -104,6 +104,9 @@ public sealed partial class CampaignSimulator
             case DecideGovernanceCommand governance:
                 DecideGovernance(governance.OrganizationId, governance.Governance);
                 break;
+            case FileMaterialsCommand invoice:
+                FileMaterials(invoice);
+                break;
             case SpendCommand spend:
                 Spend(spend.OrganizationId, spend.Amount, spend.Purpose);
                 break;

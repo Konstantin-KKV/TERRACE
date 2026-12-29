@@ -220,6 +220,7 @@ public partial class MainScene
         string Purpose(FinancialTransaction entry) => purposes.TryGetValue(entry.Id, out var label) ? label :
             entry.Category switch
             {
+                ClubMaterials.Category => LedgerCategoryText(entry.Category),
                 ChoreographyCatalog.LedgerCategory => BiographyText("Stand display", "Хореография"),
                 CampaignSimulator.OperatingCostLedgerCategory => BiographyText("Running costs", "Содержание группы"),
                 BannerCatalog.LedgerCategory => BiographyText("Banner making", "Пошив баннера"),
@@ -524,7 +525,14 @@ public partial class MainScene
             var journey = _world.MatchdayPlans.FirstOrDefault(plan => plan.OrganizationId == group
                 && (plan.TransactionId == entry.Id || plan.Cancellation?.RefundTransactionId == entry.Id));
             var stand = StandPayment(group, entry.Id);
-            if (stand?.SecondSector is { } segment && (entry.Id == segment.Payment || stand.Edition == null))
+            if (stand?.ClubPayment is { } subsidy && (entry.Id == subsidy.Transfer || stand.Edition == null && stand.SecondSector == null))
+            {
+                var viewingCredit = entry.Id == subsidy.Transfer;
+                _relatedCashId = viewingCredit ? stand.TransactionId : subsidy.Transfer;
+                _relatedCashMovement.SetMeta("transaction_id",_relatedCashId.Value.ToString("N"));
+                _relatedCashMovement.Text = viewingCredit ? BiographyText("Original expense", "Оплата показа") : LedgerCategoryText(ClubMaterials.Category);
+            }
+            else if (stand?.SecondSector is { } segment && (entry.Id == segment.Payment || stand.Edition == null))
             {
                 bool viewingSide = entry.Id == segment.Payment;
                 var counterpart = viewingSide ? stand.TransactionId : segment.Payment;
@@ -639,9 +647,14 @@ public partial class MainScene
         _standPapers.Clear();
         foreach (var order in _world.Choreographies)
         {
-            if (order.OrganizationId != organization.Id || order.Edition == null && order.SecondSector == null) continue;
+            if (order.OrganizationId != organization.Id || order.Edition == null && order.SecondSector == null && order.ClubPayment == null) continue;
             _standPayments[order.TransactionId] = order;
             _standPapers[order.ConfirmationHistoryId] = order;
+            if (order.ClubPayment is { } subsidy)
+            {
+                _standPayments[subsidy.Transfer] = order;
+                _standPapers[subsidy.Receipt] = order;
+            }
             if (order.SecondSector is { } side)
             {
                 _standPayments[side.Payment] = order;
@@ -736,6 +749,8 @@ public partial class MainScene
     /// </summary>
     private EventId? LedgerRecordOf(FinancialTransaction entry, OrganizationId group, LedgerFundMove move)
     {
+        if (entry.Category == ClubMaterials.Category && StandPayment(group,entry.Id)?.ClubPayment is {} compensation &&
+            _simulator.HistoryTextFor(compensation.Receipt,group) != null) return compensation.Receipt;
         if (entry.Category==RecordingMotion.Order && _world.CommunityEvents.Find(e=>
             e.OrganizationId==group && e.Team?.Recording?.Payment==entry.Id) is {} night)
             return _simulator.InterviewFor(group,night.Id)?.Minutes;
@@ -839,6 +854,7 @@ public partial class MainScene
         GoodsConsignment.ArtistPay=>BiographyText("Artist royalty","Доля автора"),
         GoodsConsignment.ShopPay=>BiographyText("Shop commission","Доля лавки"),
         SecondSectorPrint.Category => BiographyText("Second sector", "Второй сектор"),
+        ClubMaterials.Category => BiographyText("Club reimbursement", "Возмещение от клуба"),
         StandEdition.Category => BiographyText("Stand programme", "Программа показа"),
         ChoreographyCatalog.LedgerCategory => Ui("ledger-display"),
         HarbourReturn.Account => BiographyText("Return to Harbour Field","Возвращение на Harbour Field"),
@@ -889,6 +905,8 @@ public partial class MainScene
 
     private string LedgerCounterparty(FinancialTransaction transaction, OrganizationId organization)
     {
+        if (transaction.Category == ClubMaterials.Category && StandPayment(organization, transaction.Id) is {} covered)
+            return _world.Clubs[_world.Organizations[organization].ClubId].Name+" · "+PaidPrintSubject(covered);
         if(transaction.Category is PortTerms.Purpose or HarbourLease.Purpose &&
             Guid.TryParse(transaction.Destination,out var portClub) && _world.Clubs.TryGetValue(new(portClub),out var local))
             return local.Name;
@@ -1345,6 +1363,7 @@ public partial class MainScene
         SupporterFestival.Answered => BiographyText("Delegation reply","Ответ делегации"),
         SupporterFestival.Finished => BiographyText("Supporter festival","Встреча трибун"),
         CampaignSimulator.ExchangeTravelWithdrawalHistoryType => ExchangeUi("withdrawal-record"),
+        ClubMaterials.Settled => LedgerCategoryText(ClubMaterials.Category),
         MatchGrant.Evidence => LedgerCategoryText(MatchGrant.Account),
         PortDistrict.Evidence => BiographyText("Port district review","Полномочия портового округа"),
         HarbourCharter.Evidence => BiographyText("Port programme register","Реестр программок порта"),
@@ -1468,6 +1487,8 @@ public partial class MainScene
 
     private string ArchiveText(VisibleHistoryEntry entry)
     {
+        if (entry.Type == ClubMaterials.Settled && StandRecord(GetSelectedOrganization().Id, entry.Id) is { } covered)
+            return MaterialsProof(covered);
         if (entry.Type is CharterMotion.Adopted or CharterMotion.Declined or CharterMotion.Lapsed or CharterMotion.Applied &&
             _world.CharterMotions.FirstOrDefault(m=>m.Owner==GetSelectedOrganization().Id &&
                 (m.Closed?.Record==entry.Id || m.Paper().Id==entry.Id)) is {} vote)

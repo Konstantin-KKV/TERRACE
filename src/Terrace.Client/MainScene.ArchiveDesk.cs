@@ -200,6 +200,8 @@ public partial class MainScene
                 _world.History.Find(h=>h.Id==entry.Id)?.RelatedEntityIds.ElementAtOrDefault(1) is { } homeKey &&
                 _world.PriceOrder(new FixtureId(homeKey)) is { } orderForHome && orderForHome.OrganizationId==owner
                 => new[]{orderForHome.TransactionId},
+            ClubMaterials.Settled when StandRecord(owner,entry.Id) is { ClubPayment: { } compensation } covered
+                => new[] { compensation.Transfer, covered.TransactionId },
             GuestPetition.FiledType or GuestPetition.DecisionType when
                 _world.History.Find(e=>e.Id==entry.Id)?.RelatedEntityIds.ElementAtOrDefault(1) is { } key &&
                 _world.GuestSectors.TryGetValue(new FixtureId(key),out var guest) && guest.Petition is { } request &&
@@ -445,6 +447,17 @@ public partial class MainScene
                 Form = rail
             };
         }
+        if (StandPayment(owner, transaction) is { ClubPayment: { } subsidy } covered)
+        {
+            if (transaction == subsidy.Transfer)
+                return new ReceiptPaper("stand-print",LedgerCategoryText(ClubMaterials.Category),
+                    BiographyText("Council decision of ", "Решение совета от ") +
+                    MatchDate(_world.PolicyDisputes.First(q => q.Id == subsidy.Agreement).SettledOn!.Value));
+            if (transaction == covered.TransactionId && covered.Edition == null && covered.SecondSector == null)
+                return new ReceiptPaper("stand-print",PaidPrintSubject(covered),
+                    MatchDate(covered.ConfirmedOn)+"   ·   −"+Money(covered.Cost)+"\n"+
+                    BiographyText("Club reimbursement","Возмещение от клуба")+"   /   "+MatchDate(subsidy.PaidOn));
+        }
         if (StandPayment(owner, transaction) is { SecondSector: not null } paired)
             return SectorPayment(paired, transaction);
         if (StandPayment(owner, transaction) is { Edition: { } paid } order &&
@@ -584,6 +597,7 @@ public partial class MainScene
                 => SectorReport(side),
             StandEdition.Ordered when StandRecord(owner, entry.Id)?.Edition is { } edition
                 => PaymentPaper(owner, edition.Payment),
+            ClubMaterials.Settled when StandRecord(owner,entry.Id)?.ClubPayment is { } subsidy => PaymentPaper(owner,subsidy.Transfer),
             "PolicySettled" => FiledBallotMinutes(owner, entry),
             "ChoreographyConfirmed" or "ChoreographyOutcome" => FiledDesignedDisplay(owner, entry),
             "MatchdayPlanConfirmed" when _world.MatchdayPlans.FirstOrDefault(p => p.OrganizationId == owner && p.ConfirmationHistoryId == entry.Id) is { } plan

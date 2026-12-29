@@ -10,7 +10,7 @@ namespace Terrace.Simulation;
 public static class ChoreographyCatalog
 {
     public const string CoordinatedFlags = StandWork.Flags;
-    public const string CardStripes = "card-stripes";
+    public const string CardStripes = ClubMaterials.Cards;
     public const string LedgerCategory = "Choreography";
 
     /// <summary>Ordinary notice. A proven flag team can request the short window.</summary>
@@ -34,7 +34,7 @@ public static class ChoreographyCatalog
 
     public static IReadOnlyList<ChoreographyLayout> PilotLayouts { get; } = new[]
     {
-        new ChoreographyLayout(CoordinatedFlags, "Coordinated flags", 60m, 40m, 20m, 2,
+        new ChoreographyLayout(CoordinatedFlags, "Coordinated flags", ClubMaterials.FlagsCost, 40m, 20m, ClubMaterials.FlagCrew,
             new[]
             {
                 "R.W.R.W.R.W.",
@@ -43,7 +43,7 @@ public static class ChoreographyCatalog
                 ".W.R.W.R.W.R"
             },
             "Flags in two colours waved in time. Cheap and forgiving: two people are enough for it to read as a display."),
-        new ChoreographyLayout(CardStripes, "Card stripes", 140m, 90m, 50m, 4,
+        new ChoreographyLayout(CardStripes, "Card stripes", ClubMaterials.CardsCost, 90m, 50m, ClubMaterials.CardCrew,
             new[]
             {
                 "RRRRRRRRRRRR",

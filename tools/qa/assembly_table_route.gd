@@ -513,6 +513,19 @@ func run() -> void:
     var readers := named("assembly-participants") as FoldableContainer
     check(readers.folded, "Detailed participants sheet began open")
     await shot("03-candidate" if nonvoter else "01-no-question")
+    if "--compare-terms" in OS.get_cmdline_user_args():
+        var margin:=named("council-settlement-margin") as Label
+        for policy in ["open-terrace-admission","terrace-neutrality","club-funded-materials"]:
+            var motion:=named("assembly-raise-"+policy) as Button
+            if not check(motion and margin,"Missing motion "+policy):return
+            motion.grab_focus()
+            for tick in 5:await process_frame
+            var words:String=motion.tooltip_text
+            if not check(margin.text==words and motion.accessibility_description==words and
+                (("о" in words) if ru else (" " in words)) and motion.has_focus(),"Inaccessible terms "+policy):return
+            if policy=="club-funded-materials" and not check("60" in words and "140" in words and "28" in words,"No quote"):return
+            if not first_view("council-settlement-margin"):return
+            await shot("preview-"+policy)
     await activate("assembly-raise-club-funded-materials")
     first_view("council-question")
     var known := 0

@@ -48,7 +48,7 @@ public static class GovernancePolicy
     public const int BackingTrustShift = 4;
     public const int RoleOfferSupport = 40;
 
-    public const string ClubFundedMaterials = "club-funded-materials";
+    public const string ClubFundedMaterials = ClubMaterials.Policy;
     public const string OpenTerraceAdmission = AdmissionArticle.Policy;
 
     public static IReadOnlyList<PolicyQuestion> PilotPolicies { get; } = new[]

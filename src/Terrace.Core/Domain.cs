@@ -326,6 +326,8 @@ public sealed record Choreography(
     public ChoreographyOutcome? Outcome { get; init; }
     /// <summary>A withdrawn solo print retains its payment and can never receive an outcome.</summary>
     public ChoreographyCancellation? Cancellation { get; init; }
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public ClubMaterials? ClubPayment { get; init; }
     public StandEdition? Edition { get; init; }
     public SecondSectorPrint? SecondSector { get; init; }
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]

@@ -788,17 +788,20 @@ public partial class MainScene
         if (settled.PolicyId == GovernancePolicy.ClubFundedMaterials)
         {
             var terms = position == PolicyPosition.For
-                ? BiographyText("Club help allowed. No funds received by this vote.", "Помощь клуба разрешена. Голосование не пополняет кассу.")
+                ? BiographyText($"No cash on a vote. Pay for a new solo home display first. One complete set of flags or cards can be reimbursed within {ClubMaterials.Days} days of the match.",
+                    $"Решение не пополняет кассу. Сначала оплатите новый домашний показ своей группы. Один полный показ флагов или карточек возместят в течение {ClubMaterials.Days} дней с матча.")
                 : BiographyText("Self-funded. The group pays when it orders.", "За свой счёт. Группа платит при заказе.");
+            var fulfilled = _world.Choreographies.Any(c => c.ClubPayment?.Agreement == settled.Id);
+            if (fulfilled) terms = BiographyText("One invoice settled. The offer is closed.", "Расход возмещён. Предложение закрыто.");
             var effect = OverviewLabel(_decisionReceipt, terms, 18, Ink);
             effect.Name = "council-materials-terms";
             effect.SetMeta("history_id", record.Value.ToString("N"));
             var home = _simulator.UpcomingMatchdays(organization.Id).FirstOrDefault(f =>
                 f.Kind == FootballFixtureKind.Club && f.HomeClubId == organization.ClubId
                 && _simulator.ChoreographyFor(organization.Id, f.Id) is null);
-            if (home is not null)
+            if (!fulfilled && home is not null)
                 RoomLink(_decisionReceipt, BiographyText("Estimate materials", "Рассчитать материалы") +
-                    " · " + OverviewDate(home.Date) + "  →", () => OpenStandWorkshopForFixture(home.Id)).Name = "council-cost-stand";
+                    " · " + OverviewDate(home.Date), () => OpenStandWorkshopForFixture(home.Id)).Name = "council-cost-stand";
         }
         var career = _world.Career;
         if (career?.Duties?.Any(d => d.Kind == CareerDutyKind.TableQuestion && d.Group == organization.Id && d.Subject == settled.Id.Value) == true)
@@ -868,12 +871,7 @@ public partial class MainScene
         if (policy != null)
         {
             _councilMarginTitle.Text = BiographyText("EFFECT OF THE DECISION", "ЧТО ИЗМЕНИТСЯ");
-            _councilMargin.Text = policy.PolicyId == TerraceMandate.Id ? MandateTerms()
-                : policy.PolicyId == GovernancePolicy.ClubFundedMaterials
-                ? BiographyText("A funding agreement records your position. A payment must still be made separately.",
-                    "Соглашение закрепит позицию группы. Материалы оплачиваются отдельно.")
-                : BiographyText("A policy commitment takes effect only if the settlement is accepted.",
-                    "Обязательство по приёму вступит в силу только после принятия соглашения.");
+            _councilMargin.Text = MotionTerms(policy.PolicyId);
             return;
         }
         var leadership = _simulator.ViewLeadership(organization.Id);
@@ -924,6 +922,7 @@ public partial class MainScene
         _assemblyRecordDate.Visible = dispute is not null;
         if (dispute is not null) _assemblyRecordDate.Text = BiographyText($"Raised {MatchDate(dispute.RaisedOn)} · No deadline", $"Внесено {MatchDate(dispute.RaisedOn)} · Без срока");
         ShowLastCouncilDecision(organization, dispute is null);
+        ShowMaterialsOffer(organization);
         _assemblyRollHeading.Text = GovernanceLabel(organization.Governance);
         if (dispute is not null && view.SettlementVotesRequired is { } required)
             _assemblyRollHeading.Text += BiographyText($" · Needs {required} of {view.BallotSeats.Count} votes", $" · Нужно голосов — {required} из {view.BallotSeats.Count}");

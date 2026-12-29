@@ -1,8 +1,8 @@
 # Phase 9 · Source history
 
-Through `c409710da284133fe87225b570f662912ccf0845`
+Through `0518be6ab70217d1766229922eb3c81259c4671d`
 
-Base `c223eb4e1efe0185d6c57711572fbfb2a28cf52c`. 92 commits and 495 paths with a net change. [Files](PHASE_9_FILES.csv) · [Evidence and current state](PHASE_9_STATE.md) · [Restore points](PHASE_9_RECOVERY_POINTS.md).
+Base `c223eb4e1efe0185d6c57711572fbfb2a28cf52c`. 94 commits and 505 paths with a net change. [Files](PHASE_9_FILES.csv) · [Evidence and current state](PHASE_9_STATE.md) · [Restore points](PHASE_9_RECOVERY_POINTS.md).
 
 Snapshot of committed source through the printed revision. The index commit itself and any subsequent work are outside this range. Check git log for later changes. Commit existence alone does not establish verification or publication.
 
@@ -100,3 +100,5 @@ Snapshot of committed source through the printed revision. The index commit itse
 | `de054a6500f1df4643d818d5fabfe86f7caa057d` | Allow a later recruit to sign separately at a paid story evening and keep the original roll intact |
 | `c0986af42df294e7723eab1930579ce78d63b22b` | Explain dated entry restrictions and separate Fan ID from the personal ticket and its budget |
 | `c409710da284133fe87225b570f662912ccf0845` | Apply and verify requested zoom for isolated career and council checks |
+| `c19bd0183ea28ee4482b657205c8b6643ed5ad41` | Reconcile daily cash and keep the typed amount exact through preview and payment |
+| `0518be6ab70217d1766229922eb3c81259c4671d` | Drive the native component lab through meeting, atlas, ticket, cash and safe exit |

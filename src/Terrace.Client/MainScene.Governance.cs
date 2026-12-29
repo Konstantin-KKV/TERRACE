@@ -745,7 +745,7 @@ public partial class MainScene
                 return BiographyText("The assembly has the question. Members' declared positions are on record.",
                     "Вопрос вынесен на собрание. Заявленные позиции участников записаны.");
             }));
-            button.TooltipText = policyId == TerraceMandate.Id ? MandateTerms() : policy.Summary;
+            PreviewMotion(button, policyId, organization, view);
         }
         if (view.Dispute is not null && view.ConsultUnavailableReason is null)
             DocketAction(Ui("assembly-consult"), "assembly-consult-action", () => RunGovernance(() =>

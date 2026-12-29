@@ -3,7 +3,7 @@
 Generated from [acceptance](PHASE_9_ACCEPTANCE.csv) with `python3 -B tools/qa/phase9_ledger.py --write`.
 See [plan](PHASE_9_MASTER_PLAN.md) for gates and [state](PHASE_9_STATE.md) for the next run.
 
-94 Planned · 111 Implemented-Unverified · 39 Verified-Scenario · 1 Visual-Review-Pending · 8 Human-Review-Pending · 1 Blocked · 0 Deferred-with-reason
+92 Planned · 112 Implemented-Unverified · 40 Verified-Scenario · 1 Visual-Review-Pending · 8 Human-Review-Pending · 1 Blocked · 0 Deferred-with-reason
 
 | ID | Deliverable | Needs | Status | Evidence or open scope |
 |---|---|---|---|---|
@@ -38,7 +38,7 @@ See [plan](PHASE_9_MASTER_PLAN.md) for gates and [state](PHASE_9_STATE.md) for t
 | P9-B03.07 | Atlas and knowledge | B01 | Planned | evidence/P9-B03.07/ |
 | P9-B03.08 | Density and sparse state | B01 | Implemented-Unverified | [Proof](../qa/PHASE_9_CITY_ROOM.md) · Scene-led city volunteer work, actionable no-result state and measured billing controls. Sparse layouts elsewhere and more long histories still open. |
 | P9-B04.01 | HQ | B02 B03 | Planned | evidence/P9-B04.01/ |
-| P9-B04.02 | Council | B02 B03 | Planned | evidence/P9-B04.02/ |
+| P9-B04.02 | Council | B02 B03 | Verified-Scenario | [Proof](../qa/PHASE_9_MATERIALS.md) · Dated assembly with seats and declared positions, previews of three motions, prior decision, payment record and reload in two languages. |
 | P9-B04.03 | Recruitment | B02 B03 | Planned | evidence/P9-B04.03/ |
 | P9-B04.04 | City | B02 B03 | Implemented-Unverified | [Proof](../qa/PHASE_9_CITY_ROOM.md) · Six meeting dates, public notices, paid attendance, alternate host and linked receipts. Further civic venues and transport links open. |
 | P9-B04.05 | Career | B02 B03 | Implemented-Unverified | [Proof](../qa/PHASE_9_REUNION.md) · Personal week, event, alternatives, private diary and actual contact dates linked. Two-line links measured on real 5/10 year returns. Broader screen states and human composition review open. |
@@ -88,7 +88,7 @@ See [plan](PHASE_9_MASTER_PLAN.md) for gates and [state](PHASE_9_STATE.md) for t
 | P9-D04.05 | Late career | D01 | Implemented-Unverified | [Proof](../qa/PHASE_9_MENTOR.md) · A voluntary break can include teaching, repairing contact and a first joint shift on return. Late succession, optional next generation and closing records remain. |
 | P9-D05 | Career comparison | D02 D03 D04 | Implemented-Unverified | [Proof](../qa/PHASE_9_NEIGHBOURS.md) · Three playable paths, eight strategies, 48 restored snapshots. Actual duties, pupils and paid repeat hosts linked. More agency around recurring contacts and independent diary review open. |
 | P9-D10.01 | Mandate handover | D02 | Implemented-Unverified | [Proof](../qa/PHASE_9_SENIORS.md) · A sponsored mentor and pupil hand over once. Native journal shows service and officeholder. Earlier ballots retained. Remaining delegation and property continuity cases open. |
-| P9-D10.02 | Agenda and ballot | D02 | Planned | evidence/P9-D10.02/ |
+| P9-D10.02 | Agenda and ballot | D02 | Implemented-Unverified | [Proof](../qa/PHASE_9_MATERIALS.md) · Real negotiated concession to conditional reimbursement, initial tie and settlement paths, prospective invoice and private minutes. Compare chapter powers and regional decisions next. |
 | P9-D10.03 | Plural opinions | D02 | Planned | evidence/P9-D10.03/ |
 | P9-D10.04 | Recruitment and chapters | D02 | Implemented-Unverified | [Proof](../qa/PHASE_9_LATER_VOLUNTEER.md) · Later admission now has a separate, voluntary dated route into an unrestricted party. Both replies and monthly funds checked. Earlier recruitment evidence in SENIORS. Chapter and reunification cases remain. |
 | P9-D10.05 | Finite workload | D02 | Planned | evidence/P9-D10.05/ |

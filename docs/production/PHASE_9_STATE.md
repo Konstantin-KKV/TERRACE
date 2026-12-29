@@ -379,3 +379,7 @@ Reconciled the 23rd clean restore at de054a65. The cashbook now separates actual
 ## Native component comparison after c19bd018
 
 B05 now opens the real pilot through the same component lab. Paired 12-profile passes, 780 geometry probes and two native dialogs are covered in [the lab record](../qa/PHASE_9_COMPONENTS.md). A low-contrast specimen was corrected. S18 and independent visual review remain open. Next connect the existing club offer to actual paid display invoices.
+
+## Implementing the club agreement after 0518be6a
+
+The group's existing club motion now supports one voluntary reimbursement tied to an actual completed display. See [production choices, receipts and checks](../qa/PHASE_9_MATERIALS.md). No debit is rewritten and the 313 format is selected only on filing. Five new persistence cases and 11 native scenarios passed. The c19bd018 recovery is independently confirmed. Continue with the delegation workload and checking which competing commitments actually change a travel list.

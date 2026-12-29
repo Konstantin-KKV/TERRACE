@@ -17,6 +17,7 @@ public partial class MainScene
     private Label _homeOrderHeading;
     private Label _homeOrderPrice;
     private Label _homeOrderBalance;
+    private Label _homeOrderOffer;
     private Label _homeOrderRent;
     private Label _homeOrderRoster;
     private Button _homeOrderDefer;
@@ -55,6 +56,7 @@ public partial class MainScene
         _homeOrderPrice = EditorialLabel(order, string.Empty, 24, Ink);
         _homeOrderPrice.Name = "home-order-price";
         _homeOrderBalance = HomeOrderLine(order, "home-order-balance", 19, Ink);
+        _homeOrderOffer = HomeOrderLine(order, "home-order-offer", 17, Burgundy);
         ledger.AddChild(new VSeparator());
         var rent = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
         ledger.AddChild(rent);
@@ -150,6 +152,17 @@ public partial class MainScene
             price = BiographyText($"{layout} · {Money(selected.OrganizerCost)}\nPayer: {org.Name}",
                 $"{layout} · {Money(selected.OrganizerCost)}\nПлательщик: {org.Name}");
         _homeOrderPrice.Text = price;
+        _homeOrderOffer.Visible = _simulator.AvailableClubOffer(org.Id) != null;
+        if (_homeOrderOffer.Visible)
+        {
+            var until = OverviewDate(fixture.Date.AddDays(ClubMaterials.Days - 1));
+            _homeOrderOffer.Text = selected.PartnerId == null && selected.Layout.Id is StandWork.Flags or ClubMaterials.Cards &&
+                fixture.Kind == FootballFixtureKind.Club && fixture.HomeClubId == org.ClubId
+                ? BiographyText($"Pay now. If the full crew performs, claim {Money(selected.OrganizerCost)} in Council by {until}. One claim in all.",
+                    $"Оплата сейчас. При полном показе до {until} включительно можно вернуть {Money(selected.OrganizerCost)} в совете. Только один возврат.")
+                : BiographyText("Outside the offer. Only a solo home league display of flags or cards qualifies.",
+                    "Клуб этот заказ не оплатит. Только флаги или карточки своей группы на домашнем матче лиги.");
+        }
 
         // Ordinary cash only: restricted funds are held outside Organization.Cash and are not counted here.
         var after = selected.BalanceAfter;
