@@ -30,11 +30,27 @@ public partial class StandSectionProof
         int count = SmallGroup && _view != null ? _people : 0;
         bool changed = _frontSites.Length != count;
         if (changed) _frontSites = new Vector2[count];
+        float pixels = 0;
+        // The cloth remains on the physical barrier even when performers
+        // are holding a sheet higher up or a large party fills several rows.
+        // Seat() extrapolates the printed deck and can reach the pitch.
+        if (_view != null && (count > 0 || GroupBanner && _people > 0))
+        {
+            var bay = FrontBay;
+            const float edge = .966f;
+            float left = Mathf.Lerp(_view.LeftTop,_view.LeftBottom,edge);
+            float width = Mathf.Lerp(_view.RightTop,_view.RightBottom,edge) - left;
+            _railCentre = project((bay.Centre-left)/width,edge);
+            pixels = (project(1,edge).X-project(0,edge).X) / width;
+            _frontScale = bay.Height * pixels;
+            _frontWidth = bay.Width * pixels;
+        }
         if (count > 0)
         {
             var bay = FrontBay;
             float spacing = count <= 4 ? .61f : .53f;
             float height = Math.Min(bay.Height, bay.Width / (Math.Min(8,count)*spacing));
+            _frontScale = pixels * height;
             float pitch = height*spacing;
             for (int first = 0; first < count; first += 8)
             {
@@ -42,13 +58,6 @@ public partial class StandSectionProof
                 float depth = first == 0 ? .966f : .734f;
                 float left = Mathf.Lerp(_view.LeftTop,_view.LeftBottom,depth);
                 float width = Mathf.Lerp(_view.RightTop,_view.RightBottom,depth) - left;
-                if (first == 0)
-                {
-                    _railCentre = project((bay.Centre-left)/width,depth);
-                    float pixels = (project(1,depth).X-project(0,depth).X) / width;
-                    _frontScale = height * pixels;
-                    _frontWidth = bay.Width * pixels;
-                }
                 for (int i = 0; i < row; i++)
                 {
                     float offset = (i%2 == 0 ? -1 : 1) * (i/2+.5f) + (row%2)*.5f;

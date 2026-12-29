@@ -331,3 +331,7 @@ Verified the entire restored 86c50949 suite (436 simulation and 2956 persistence
 ## E10 · E11 · Recorded voices after 037a2958
 
 [Chorus](../qa/PHASE_9_CHORUS.md) connects actual voice order to the full match and protects held positions. The 10d5b788 recovery passed 3392 tests after a fresh restore. Both evidence manifests for 037a2958 were reverified. Next reproduce the misplaced group rail when an order is present or a larger party bypasses the small front bay.
+
+## Stadium follow-up after db330b25
+
+Reproduced the extra NSC bar over the pitch. Corrected its support plane and tested the ordinary build again with and without paid fabric. See GROUP_RAIL for the 100 failures before, 240 clean measurements after, and ten gameplay checks. Next audit regional career depth against the actual starts and carry forward missing art and unresolved regional requirements.

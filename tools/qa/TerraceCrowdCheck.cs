@@ -23,9 +23,23 @@ public partial class StandSectionProof
         return true;
     }
 
+    internal void StudyGroupRail(bool enabled)
+    {
+        if (!_study) return;
+        GroupBanner=enabled;
+        if (!enabled && HasMeta("audit_anchor")) RemoveMeta("audit_anchor");
+        QueueRedraw();
+    }
+
+    partial void StudyAnchor(Vector2 post)
+    {
+        if (_study) SetMeta("audit_anchor",post/_cropScale+_cropOrigin);
+    }
+
     internal void EndAudienceStudy()
     {
         if (!_study) return;
+        StudyGroupRail(false);
         _study=_during=IsResult=false;
         _audience=null;
         RemoveMeta("audit_markers");

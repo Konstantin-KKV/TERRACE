@@ -311,15 +311,18 @@ public partial class StandSectionProof : Control
         PaintGroupCloth(seat);
     }
 
+    partial void StudyAnchor(Vector2 post);
+
     private void PaintClothSupport(Vector2 post, float span)
     {
+        StudyAnchor(post);
         float gauge = Math.Max(1f,span * .011f);
         var bar = new Vector2(span*.54f,0);
         var metal = new Color("292b29");
         var lip = Vector2.Up * gauge*.43f;
         DrawLine(post-bar,post+bar,metal,gauge*1.35f,true);
         DrawLine(post-bar+lip,post+bar+lip,new Color("afa79a"),Math.Max(1f,gauge*.33f),true);
-        var leg = Vector2.Down * (_frontSites.Length > 0 ? _frontScale*.53f : span*.19f);
+        var leg = Vector2.Down * (_view != null ? _frontScale*.53f : span*.19f);
         for (int side = -1; side <= 1; side += 2)
         {
             var top = post + bar*side;
@@ -332,11 +335,11 @@ public partial class StandSectionProof : Control
     private void PaintGroupCloth(Func<float, float, Vector2> at)
     {
         if (!GroupBanner || _people < 1) return;
-        var near = _frontSites.Length > 0;
+        var near = _view != null;
         var post = near ? _railCentre - Vector2.Down * _frontScale * .48f : at(.5f, 1);
         var width = near ? _frontScale * 2.64f : Math.Min(Size.X * .32f, at(.58f, 1).DistanceTo(at(.42f, 1)));
         width = Math.Min(width, Math.Min(Size.X * .55f, Math.Max(0, Size.Y - post.Y - 9) * 4.5f));
-        float available = near ? Math.Min(Size.X*.86f,_frontWidth) : Size.X*.86f;
+        float available = near ? Math.Min(Size.X*.86f,_frontWidth/1.08f) : Size.X*.86f;
         width = Math.Min(width,available);
         if (width < 3) return;
         if (_cloths.Length==0)

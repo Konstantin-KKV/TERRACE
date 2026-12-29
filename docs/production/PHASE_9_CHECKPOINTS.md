@@ -1,8 +1,8 @@
 # Phase 9 · Source history
 
-Through `037a2958f405f8af966c9861a38cf7370832c0e1`
+Through `db330b25e74b9c960431e74542aadcdbc267ef94`
 
-Base `c223eb4e1efe0185d6c57711572fbfb2a28cf52c`. 81 commits and 431 paths with a net change. [Files](PHASE_9_FILES.csv) · [Evidence and current state](PHASE_9_STATE.md) · [Restore points](PHASE_9_RECOVERY_POINTS.md).
+Base `c223eb4e1efe0185d6c57711572fbfb2a28cf52c`. 82 commits and 436 paths with a net change. [Files](PHASE_9_FILES.csv) · [Evidence and current state](PHASE_9_STATE.md) · [Restore points](PHASE_9_RECOVERY_POINTS.md).
 
 Snapshot of committed source through the printed revision. The index commit itself and any subsequent work are outside this range. Check git log for later changes. Commit existence alone does not establish verification or publication.
 
@@ -89,3 +89,4 @@ Snapshot of committed source through the printed revision. The index commit itse
 | `34026494cf5ad577abf3b42b4ef92db08feac168` | Keep ordinary spectators on surveyed terraces and out of stairs and tunnels |
 | `10d5b7885b156a48daa94c68a3c19161572ce64f` | Place organized supporters on surveyed rows and clear the full workshop concourse |
 | `037a2958f405f8af966c9861a38cf7370832c0e1` | Separate attendance records from sampled figures in live and personal replays |
+| `db330b25e74b9c960431e74542aadcdbc267ef94` | Assign recorded singers to their actual foreground roles during replay |
