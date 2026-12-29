@@ -13,6 +13,11 @@ using Terrace.Simulation;
 public partial class MainScene
 {
     private Label _candidateName;
+    private Label _admissionStage;
+    private Label _admissionNext;
+    private ScrollContainer _applicationNotes;
+    private VBoxContainer _admissionRecord;
+    private HFlowContainer _admissionSources;
     private VBoxContainer _sponsorBook;
     private VBoxContainer _invitationNotice;
     private TextureRect _admissionPortrait;
@@ -73,10 +78,13 @@ public partial class MainScene
         _candidateList.FixedIconSize = new Vector2I(52, 52);
         _candidateList.ItemSelected += OnSupporterSelected;
         _candidateList.FocusEntered += () => RevealAdmission(section);
+        RegisterEndKeys(_candidateList);
         StyleRegisterIndex(_candidateList);
         register.AddChild(_candidateList);
         _sponsorBook = new VBoxContainer { Name = "assembly-sponsor-book", Visible = false };
         register.AddChild(_sponsorBook);
+        _admissionRecord = new VBoxContainer { Name = "assembly-last-decision", Visible = false };
+        register.AddChild(_admissionRecord);
         var slip = DocumentSurface(admissions, "membership_card", Sheet, 1.4f, 16);
         _admissionSlip = slip.GetParent<Control>();
         var file = Columns(slip, 14);
@@ -92,9 +100,45 @@ public partial class MainScene
         frame.AddChild(_admissionPortrait);
         var facts = ColumnBody(file);
         _candidateName = EditorialLabel(facts, "", 27, Burgundy);
-        Rule(facts, Burgundy, 2);
-        _candidateProfile = OverviewLabel(facts, "", 19, Ink);
+        _candidateName.Name = "admission-name";
+        _admissionStage = OverviewLabel(facts, "", 18, Ink);
+        _admissionStage.Name = "admission-stage";
+        _admissionNext = BoldLabel(facts, "", 19, Burgundy);
+        _admissionNext.Name = "admission-next";
+        _admissionNext.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+        _admissionSources = new HFlowContainer { Name = "admission-sources" };
+        facts.AddChild(_admissionSources);
+        Rule(slip, Burgundy, 2);
+        var heading = Columns(slip);
+        var sectionTitle = BoldLabel(heading, BiographyText("What the group knows", "Что известно группе"), 19, Ink);
+        sectionTitle.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+        _applicationNotes = new ScrollContainer
+        {
+            Name = "application-notes", CustomMinimumSize = new Vector2(0, 222),
+            HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled,
+            VerticalScrollMode = ScrollContainer.ScrollMode.Auto, FocusMode = FocusModeEnum.All,
+            SizeFlagsVertical = SizeFlags.ExpandFill, AccessibilityName = sectionTitle.Text
+        };
+        slip.AddChild(_applicationNotes);
+        var notes = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
+        _applicationNotes.AddChild(notes);
+        _candidateProfile = OverviewLabel(notes, "", 19, Ink);
         _candidateProfile.Name = "assembly-candidate-grounds";
+        _applicationNotes.GuiInput += input =>
+        {
+            if (input is not InputEventKey { Pressed: true } key || key.AltPressed || key.MetaPressed || key.CtrlPressed) return;
+            int page = Mathf.Max(30, Mathf.FloorToInt(_applicationNotes.Size.Y) - 30);
+            int top = _applicationNotes.ScrollVertical;
+            int? to = key.Keycode switch
+            {
+                Key.Home => 0, Key.End => Mathf.CeilToInt(_candidateProfile.Size.Y),
+                Key.Pageup => top - page, Key.Pagedown => top + page,
+                Key.Up => top - 30, Key.Down => top + 30, _ => null
+            };
+            if (to == null) return;
+            _applicationNotes.AcceptEvent();
+            _applicationNotes.ScrollVertical = to.Value;
+        };
         Rule(slip, RuleInk, 1);
         _recruitButtons = new HFlowContainer();
         slip.AddChild(_recruitButtons);
@@ -174,6 +218,70 @@ public partial class MainScene
         }
     }
 
+    private void LastAdmissionRecord(OrganizationId owner)
+    {
+        ClearChildren(_admissionRecord);
+        _admissionRecord.Visible = false;
+        if (!_simulator.IsPlayerControlled(owner)) return;
+        var latest = _world.History.FindLast(h => h.Type is "CandidateAdmitted" or "CandidateDeclined"
+            && h.RestrictedTo?.Contains(owner) == true && h.RelatedEntityIds.ElementAtOrDefault(1) == owner.Value);
+        if (latest == null || AdmissionReceipt.Read(latest.Type, latest.Description) is not { } entry) return;
+        Rule(_admissionRecord, RuleInk, 1);
+        var title = entry.Kind == AdmissionNote.Refused ? BiographyText("Declined", "Отказ") : BiographyText("Admitted", "Приём");
+        var link = RoomLink(_admissionRecord, $"{title}   /   {entry.Candidate}   /   {MatchDate(latest.Date)}",
+            () => OpenArchiveRecord(latest.Id));
+        link.Name = "admission-last-record";
+        link.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+        link.Alignment = HorizontalAlignment.Left;
+        link.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+        link.TooltipText = _russian ? AdmissionArchive(entry, latest.Description) : latest.Description;
+        _admissionRecord.Visible = true;
+    }
+
+    private void DescribeApplication(Organization group, CandidacyView view, MembershipCandidacy pending, Character person)
+    {
+        string T(string en, string ru) => BiographyText(en, ru);
+        var role = pending != null || view.DeclineUnavailableReason == null
+            ? MembershipStatusLabel(MembershipStatus.Candidate) : T("Supporter", "Болельщик");
+        _candidateName.Text = $"{view.Name}    /    {person.Age(_world.CurrentDate)}    /    {role}";
+        _admissionStage.Text = pending == null ? CouncilCopy(view.Stage)
+            : MatchDate(pending.NominatedOn) + T("   /   Awaiting a decision", "   /   На рассмотрении");
+        var next = T("Check the record before nominating. Admission needs a separate decision.",
+            "Проверьте сведения перед выдвижением. Приём решается отдельно.");
+        if (view.AdmitUnavailableReason == null)
+        {
+            var route = view.Routes.FirstOrDefault(r => r.Satisfied);
+            next = route?.Route == AdmissionRoute.Recommendation
+                ? T("Admitting this member leaves them in their sponsor’s debt.",
+                    "Можно принять в основной состав. У новичка останется долг перед поручителем.")
+                : (route == null ? T("Earlier registration", "По прежней записи") : CouncilCopy(route.Status))
+                    + T("   Can join as a regular member.", "   Можно принять в основной состав.");
+        }
+        else if (pending != null)
+        {
+            bool trial = view.Routes.Any(r => r.Route == AdmissionRoute.TrialMatchday);
+            bool sign = view.Recommenders.Any(r => r.UnavailableReason == null);
+            next = (sign, trial) switch
+            {
+                (true, true) => T("Seek a recommendation or check the trial match below.", "Запросите поручительство или проверьте условия пробного матча."),
+                (true, false) => T("Seek a recommendation. A match does not count.", "Нужен поручитель. Матч не засчитывается."),
+                (false, true) => T("No signature available. Check the trial match below.", "Пока никто не может подписать. Проверьте условия пробного матча."),
+                _ => T("No signature available. Review the rule below.", "Пока никто не может подписать. Проверьте правило приёма.")
+            };
+        }
+        if (view.SponsorAffectedByRefusal != null)
+            next += T(" Refusal weakens the sponsor’s trust in the leader.", " Отказ снизит доверие поручителя к руководителю.");
+        _admissionNext.Text = next;
+        ClearChildren(_admissionSources);
+        _admissionSources.Visible = pending != null && _simulator.IsPlayerControlled(group.Id);
+        if (!_admissionSources.Visible) return;
+        RoomLink(_admissionSources, T("Nomination", "Выдвижение") + "   /   " + OverviewDate(pending.NominatedOn),
+            () => OpenArchiveRecord(pending.NominationHistoryId)).Name = "admission-nomination-record";
+        if (pending.Recommendation is { } word)
+            RoomLink(_admissionSources, T("Signature", "Подпись") + "   /   " + CharacterName(word.RecommenderId),
+                () => OpenArchiveRecord(word.HistoryId)).Name = "admission-signature-record";
+    }
+
     private void RefreshRecruitment()
     {
         _candidateList.Clear();
@@ -184,13 +292,19 @@ public partial class MainScene
             .ToList();
         _candidateList.Visible = listed.Count > 0;
         _admissionSlip.Visible = listed.Count > 0;
-        _recruitIntro.Text = Ui(listed.Count == 0 ? "assembly-no-bids" : "assembly-bid-help");
+        int open = listed.Count(x => x.Candidate);
+        _recruitIntro.Text = listed.Count == 0 ? Ui("assembly-no-bids") : BiographyText(
+            $"Applications {open}    /    Supporters {listed.Count-open}", $"Заявки {open}    /    Болельщики {listed.Count-open}");
+        _recruitIntro.TooltipText = Ui("assembly-bid-help");
+        LastAdmissionRecord(organization.Id);
         if (listed.Count == 0)
         {
             _selectedSupporterId = null;
             _sponsorBook.Visible = false;
             ClearChildren(_sponsorBook);
-            _candidateProfile.Text = string.Empty;
+            _candidateProfile.Text = _candidateName.Text = _admissionStage.Text = _admissionNext.Text = "";
+            _admissionPortrait.Texture = null;
+            ClearChildren(_admissionSources);
             ClearChildren(_recruitButtons);
             return;
         }
@@ -226,23 +340,20 @@ public partial class MainScene
         var character = _world.Characters[characterId];
         _admissionPortrait.Texture = SupporterMark(characterId);
         _admissionPortrait.AccessibilityName = view.Name;
-        _candidateName.Text = view.Name + "    /    " + character.Age(_world.CurrentDate);
-        var lines = new List<string>
-        {
-            CouncilCopy(view.Stage),
-            AdmissionTerms(organization.Governance, article),
-            BiographyText("What the group knows", "Что известно группе")
-        };
-        lines.AddRange(view.Grounds.Select(line => $"— {CouncilCopy(line)}"));
+        DescribeApplication(organization, view, pending, character);
+        var links = view.PublicTies.ToHashSet(StringComparer.Ordinal);
+        var lines = view.Grounds.Where(line => !links.Contains(line))
+            .Select(line => "— " + CouncilCopy(line)).ToList();
         if (_simulator.PublicDifference(organization.Id, characterId))
             lines.Add(BiographyText("The applicant spoke against our approach to campaigning. A sponsor can still vouch.",
                 "Позиция кандидата по обращениям расходится с практикой группы. Поручительство по-прежнему возможно."));
+        lines.Add(AdmissionTerms(organization.Governance, article));
         if (view.Routes.Count > 0)
         {
             lines.Add(BiographyText("Application status", "Состояние заявки"));
             lines.AddRange(view.Routes.Select(route => $"- {(route.Satisfied ? BiographyText("[met]", "[выполнено]") : BiographyText("[not met]", "[не выполнено]"))} {(_russian ? route.Route switch { AdmissionRoute.Recommendation => "Рекомендация", AdmissionRoute.TrialMatchday => "Пробный матч", _ => "Исключение" } : route.Label)} · {CouncilCopy(route.Status)}"));
         }
-        var hosting = _simulator.OpenCandidacy(organization.Id, characterId) is { } bid
+        var hosting = pending is { } bid
             ? _simulator.HostingDuty(bid) : null;
         if (hosting != null)
         {
@@ -260,7 +371,10 @@ public partial class MainScene
                         $"Для зачёта пробы нужен выезд для {names}. Остаются поручительство и исключение."));
             }
         }
+        lines.AddRange(view.PublicTies
+            .Select(line => "— " + CouncilCopy(line)));
         _candidateProfile.Text = string.Join("\n", lines);
+        _applicationNotes.ScrollVertical = 0;
 
         if (view.NominateUnavailableReason is null)
             AddButton(_recruitButtons, BiographyText("Nominate as candidate", "Выдвинуть в кандидаты"), () => RunRecruitment(
@@ -271,18 +385,20 @@ public partial class MainScene
         _sponsorBook.Visible = false;
         if (view.Recommenders.Count > 4)
         {
-            if (_simulator.OpenCandidacy(organization.Id, characterId)?.Recommendation == null)
+            if (pending?.Recommendation == null)
                 BuildSponsorBook(characterId, view.Recommenders);
         }
-        else foreach (var option in view.Recommenders)
+        else if (pending?.Recommendation == null) foreach (var option in view.Recommenders)
         {
             var memberId = option.MemberId;
             var busy=option.UnavailableReason==CampaignSimulator.BusySponsor;
             var title=busy ? BiographyText($"{option.Name} · on volunteer duty",$"{option.Name} · занят на сменах") :
-                BiographyText($"Ask {option.Name} to vouch ({option.KnownTie})", $"Запросить поручительство · {option.Name}");
+                BiographyText($"Ask {option.Name} to vouch", $"Запросить поручительство · {option.Name}");
             var sponsor=AddButton(_recruitButtons,title,()=>AskToVouch(characterId,memberId));
             sponsor.Name="assembly-sponsor-"+memberId.Value;
             SetAvailability(sponsor, CouncilCopy(option.UnavailableReason));
+            if (option.UnavailableReason == null)
+                sponsor.TooltipText = sponsor.AccessibilityDescription = CouncilCopy(option.KnownTie);
         }
         if (view.Routes.Count > 0)
         {
@@ -308,7 +424,7 @@ public partial class MainScene
                 : view.AdmitUnavailableReason);
             AddButton(_recruitButtons, BiographyText("Decline the bid", "Отклонить заявку"), () => RunRecruitment(
                 () => _simulator.Execute(new DeclineCandidateCommand(organization.Id, characterId)),
-                BiographyText($"{organization.Name} declined {view.Name}'s bid. It is kept on record.", $"Группа «{organization.Name}» отклонила заявку {view.Name}. Решение записано.")));
+                BiographyText($"{organization.Name} declined {view.Name}'s bid. It is kept on record.", $"Группа «{organization.Name}» отклонила заявку {view.Name}. Решение записано."))).Name = "assembly-decline-member";
         }
     }
 
@@ -324,7 +440,7 @@ public partial class MainScene
         };
         search.AccessibilityName = search.PlaceholderText;
         _sponsorBook.AddChild(search);
-        var people = NewList(101);
+        var people = NewList(114);
         people.Name = "assembly-sponsor-list";
         people.AccessibilityName = BiographyText("Members who can be asked", "Поручители");
         StyleRegisterIndex(people);

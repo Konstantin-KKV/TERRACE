@@ -3,7 +3,7 @@
 Generated from [acceptance](PHASE_9_ACCEPTANCE.csv) with `python3 -B tools/qa/phase9_ledger.py --write`.
 See [plan](PHASE_9_MASTER_PLAN.md) for gates and [state](PHASE_9_STATE.md) for the next run.
 
-84 Planned · 118 Implemented-Unverified · 42 Verified-Scenario · 1 Visual-Review-Pending · 8 Human-Review-Pending · 1 Blocked · 0 Deferred-with-reason
+83 Planned · 118 Implemented-Unverified · 43 Verified-Scenario · 1 Visual-Review-Pending · 8 Human-Review-Pending · 1 Blocked · 0 Deferred-with-reason
 
 | ID | Deliverable | Needs | Status | Evidence or open scope |
 |---|---|---|---|---|
@@ -39,7 +39,7 @@ See [plan](PHASE_9_MASTER_PLAN.md) for gates and [state](PHASE_9_STATE.md) for t
 | P9-B03.08 | Density and sparse state | B01 | Implemented-Unverified | [Proof](../qa/PHASE_9_PROGRAMME.md) · City room plus 0/1/3/40 workshop events. Matching type and row height, dated focus, restored museum handoff. Other sparse and large workloads remain. |
 | P9-B04.01 | HQ | B02 B03 | Planned | evidence/P9-B04.01/ |
 | P9-B04.02 | Council | B02 B03 | Verified-Scenario | [Proof](../qa/PHASE_9_MATERIALS.md) · Dated assembly with seats and declared positions, previews of three motions, prior decision, payment record and reload in two languages. |
-| P9-B04.03 | Recruitment | B02 B03 | Planned | evidence/P9-B04.03/ |
+| P9-B04.03 | Recruitment | B02 B03 | Verified-Scenario | [Proof](../qa/PHASE_9_APPLICATION.md) · Applications and invitations, known background and ties, actual signature decision and refusal impact, archive, empty state and keyboard access through a 200-member case. RU and EN. |
 | P9-B04.04 | City | B02 B03 | Implemented-Unverified | [Proof](../qa/PHASE_9_CITY_ROOM.md) · Six meeting dates, public notices, paid attendance, alternate host and linked receipts. Further civic venues and transport links open. |
 | P9-B04.05 | Career | B02 B03 | Implemented-Unverified | [Proof](../qa/PHASE_9_REUNION.md) · Personal week, event, alternatives, private diary and actual contact dates linked. Two-line links measured on real 5/10 year returns. Broader screen states and human composition review open. |
 | P9-B04.06 | Map | B02 B03 | Planned | evidence/P9-B04.06/ |
@@ -90,7 +90,7 @@ See [plan](PHASE_9_MASTER_PLAN.md) for gates and [state](PHASE_9_STATE.md) for t
 | P9-D10.01 | Mandate handover | D02 | Implemented-Unverified | [Proof](../qa/PHASE_9_SENIORS.md) · A sponsored mentor and pupil hand over once. Native journal shows service and officeholder. Earlier ballots retained. Remaining delegation and property continuity cases open. |
 | P9-D10.02 | Agenda and ballot | D02 | Implemented-Unverified | [Proof](../qa/PHASE_9_MATERIALS.md) · Real negotiated concession to conditional reimbursement, initial tie and settlement paths, prospective invoice and private minutes. Compare chapter powers and regional decisions next. |
 | P9-D10.03 | Plural opinions | D02 | Implemented-Unverified | [Proof](../qa/PHASE_9_CARRIED_PRINT.md) · Individual materials reserve and football priorities turn a 1/2 disagreement into a signed 2/2 on the same display. Other political, tradition and travel disputes need broader coverage. |
-| P9-D10.04 | Recruitment and chapters | D02 | Implemented-Unverified | [Proof](../qa/PHASE_9_LATER_VOLUNTEER.md) · Later admission now has a separate, voluntary dated route into an unrestricted party. Both replies and monthly funds checked. Earlier recruitment evidence in SENIORS. Chapter and reunification cases remain. |
+| P9-D10.04 | Recruitment and chapters | D02 | Implemented-Unverified | [Proof](../qa/PHASE_9_APPLICATION.md) · Retains the SENIORS and LATER_VOLUNTEER scenarios. Tested intake, contribution conflicts, private opinions, two-sided invitations and a later apprentice. Remaining chapter, reunification and reversal cases require separate evidence. |
 | P9-D10.05 | Finite workload | D02 | Verified-Scenario | [Proof](../qa/PHASE_9_DELEGATION.md) · Scoped to paid trip coordination, prior calls and concurrent community work. Two seeds, 40 matched horizon states, 78 paired shift forks, reload and bilingual handover. |
 | P9-D10.06 | Commemoration | D02 | Implemented-Unverified | [Proof](../qa/PHASE_9_REUNION.md) · First stamped party match, last joint game, grounds, scores, contact and private chronology. Historical premises, custody and conflicting testimony still need separate coverage. |
 | P9-D10.07 | Cultural work | D02 | Implemented-Unverified | [Proof](../qa/PHASE_9_EVENING.md) · International exhibition letter leads to a dated evening, two funding sources, real programme and accession. Wider media and rights work remains. |

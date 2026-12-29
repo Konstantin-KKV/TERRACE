@@ -41,10 +41,11 @@ public partial class MainScene
         });
         PaperLink(desk, "admissions", "Applications", "Заявки", page =>
         {
-            MemberPrint(page, "admissions-print", TerraceKitArt.Photo("world_ground_gate"),
-                Ui("assembly-recruitment"), GetSelectedOrganization().Name, 170);
+            if (!_candidateList.Visible)
+                MemberPrint(page, "admissions-print", TerraceKitArt.Photo("world_ground_gate"),
+                    Ui("assembly-recruitment"), GetSelectedOrganization().Name, 170);
             PlacePaper(page, recruitment);
-            ExtendList(_candidateList, 312);
+            ExtendList(_candidateList, 190);
         });
         PaperLink(desk, "branches", "Branches", "Отделения", page =>
         {

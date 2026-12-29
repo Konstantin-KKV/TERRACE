@@ -27,7 +27,7 @@ public sealed partial class CampaignSimulator
             return "The calendar cannot hold a full review.";
         if (career.Commitments.Any(c => c.Kind == CareerCommitmentKind.Mentor && c.Counterpart == guest && c.On == _world.CurrentDate))
             return "Give the newcomer a day after the lesson.";
-        if (!EligibleRecommenders(group).Contains(career.CharacterId))
+        if (!CanRecommend(group, career.CharacterId))
             return "Your position does not carry a recommendation under these rules.";
         if (!KnownSupport(career.CharacterId, guest) || !KnownSupport(guest, career.CharacterId))
             return "Both supporters must trust each other before sponsorship.";

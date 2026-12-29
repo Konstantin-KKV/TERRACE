@@ -156,7 +156,12 @@ public sealed record CandidacyView(
     string? NominateUnavailableReason,
     string? WaiverUnavailableReason,
     string? AdmitUnavailableReason,
-    string? DeclineUnavailableReason);
+    string? DeclineUnavailableReason)
+{
+    // A public procedural consequence. No personal trust level is exposed.
+    public CharacterId? SponsorAffectedByRefusal { get; init; }
+    public IReadOnlyList<string> PublicTies { get; init; } = Array.Empty<string>();
+}
 
 public sealed record LeadershipCandidateView(CharacterId Id, string Name, bool IsIncumbent, int Authority, string Platform, IReadOnlyList<string> Grounds)
 {
@@ -245,19 +250,19 @@ public sealed partial class CampaignSimulator
                 _world.Relationships.Add(new Relationship(tie.From, tie.To, tie.Trust, tie.Affinity, tie.IsKnown));
     }
 
-    /// <summary>Members the organization's governance allows to recommend a candidate, in stable ID order.</summary>
-    private IReadOnlyList<CharacterId> EligibleRecommenders(Organization organization) =>
-        organization.Members
-            .Where(entry => organization.Governance switch
-            {
-                GovernanceKind.SingleLeader => entry.Key == organization.LeaderId && CanLead(entry.Value),
-                GovernanceKind.CollectiveCouncil => entry.Value is MembershipStatus.Organizer or MembershipStatus.Veteran
-                    || (entry.Key == organization.LeaderId && CanLead(entry.Value)),
-                _ => CanLead(entry.Value)
-            })
-            .Select(entry => entry.Key)
-            .OrderBy(id => id.Value)
-            .ToList();
+    // Use the identical rule for one signature and for the complete roll. Checking a
+    // single signature must not sort the whole organization again for every member.
+    private static bool CanRecommend(Organization organization, CharacterId id) =>
+        organization.Members.TryGetValue(id, out var role) && (organization.Governance switch
+        {
+            GovernanceKind.SingleLeader => id == organization.LeaderId && CanLead(role),
+            GovernanceKind.CollectiveCouncil => role is MembershipStatus.Organizer or MembershipStatus.Veteran
+                || (id == organization.LeaderId && CanLead(role)),
+            _ => CanLead(role)
+        });
+
+    private static IReadOnlyList<CharacterId> EligibleRecommenders(Organization organization) =>
+        organization.Members.Keys.Where(id => CanRecommend(organization, id)).OrderBy(id => id.Value).ToList();
 
     public string? RecommendationUnavailableReason(OrganizationId organizationId, CharacterId characterId, CharacterId memberId) =>
         RecommendationUnavailableReason(organizationId, characterId, memberId, IsPlayerControlled(organizationId));
@@ -272,7 +277,7 @@ public sealed partial class CampaignSimulator
             return $"{character.Name} has no open bid for membership of {organization.Name}.";
         if (candidacy.Recommendation is { } recorded)
             return $"{Name(recorded.RecommenderId)} has already recommended {character.Name}.";
-        if (!EligibleRecommenders(organization).Contains(memberId))
+        if (!CanRecommend(organization, memberId))
             return $"{member.Name} cannot recommend a candidate under {organization.Name}'s rules.";
         if (candidacy.Refusals.FirstOrDefault(item => item.MemberId == memberId) is { } refusal)
             return $"{member.Name} was asked on {refusal.On:yyyy-MM-dd} and was not prepared to vouch.";
@@ -462,9 +467,13 @@ public sealed partial class CampaignSimulator
             + (sponsor is { } vouched ? $", although {Name(vouched)} had vouched for it." : "."),
             new[] { characterId }, candidacy.Id.Value, organizationId.Value, characterId.Value);
         CloseCandidacyAsDeclined(candidacy, history);
-        if (sponsor is { } slighted && organization.LeaderId is { } leaderId && leaderId != slighted)
+        if (SponsorAtRisk(organization, candidacy) is { } slighted && organization.LeaderId is { } leaderId)
             ShiftPersonalTie(slighted, leaderId, GovernancePolicy.DeclinedSponsorTrustShift, 0, knownIfNew: true);
     }
+
+    private static CharacterId? SponsorAtRisk(Organization group, MembershipCandidacy? bid)
+        => bid?.Recommendation is { } word && group.LeaderId is { } leader && word.RecommenderId != leader
+            ? word.RecommenderId : null;
 
     private void CloseCandidacyAsDeclined(MembershipCandidacy candidacy, HistoricalEvent history) =>
         _world.MembershipCandidacies[_world.MembershipCandidacies.IndexOf(candidacy)] = candidacy with
@@ -478,7 +487,7 @@ public sealed partial class CampaignSimulator
     private AdmissionRoute? QualifiedRoute(Organization organization, MembershipCandidacy candidacy)
     {
         // A recommendation counts only while the rules still accept that member's word (governance or roles may have changed).
-        if (candidacy.Recommendation is { } recommendation && EligibleRecommenders(organization).Contains(recommendation.RecommenderId))
+        if (candidacy.Recommendation is { } recommendation && CanRecommend(organization, recommendation.RecommenderId))
             return AdmissionRoute.Recommendation;
         if (TrialFixture(organization, candidacy) is not null) return AdmissionRoute.TrialMatchday;
         return candidacy.Waiver is not null ? AdmissionRoute.Waiver : null;
@@ -574,7 +583,7 @@ public sealed partial class CampaignSimulator
         if (candidacy is not null)
         {
             stage = $"Candidate since {candidacy.NominatedOn:yyyy-MM-dd}; the bid is undecided.";
-            var recommended = candidacy.Recommendation is { } given && EligibleRecommenders(organization).Contains(given.RecommenderId);
+            var recommended = candidacy.Recommendation is { } given && CanRecommend(organization, given.RecommenderId);
             routes.Add(new AdmissionRouteView(AdmissionRoute.Recommendation, RouteLabel(AdmissionRoute.Recommendation), recommended,
                 candidacy.Recommendation is { } recommendation
                     ? recommended
@@ -602,9 +611,15 @@ public sealed partial class CampaignSimulator
                 candidacy.Waiver is { } waiver
                     ? $"Set aside by {Name(waiver.LeaderId)} on {waiver.On:yyyy-MM-dd}."
                     : $"Immediate, but costs {GovernancePolicy.WaiverConfidenceCost} leadership confidence and is held against the leader's authority."));
+            // Personal confidence is private. Only the first known, directed edge informs the hint.
+            var known = new Dictionary<CharacterId, int>();
+            foreach (var edge in _world.Relationships)
+                if (edge.IsKnown && edge.To == characterId) known.TryAdd(edge.From, edge.Trust);
+            var allowed = IsPlayerControlled(organizationId);
             foreach (var memberId in EligibleRecommenders(organization))
-                recommenders.Add(new RecommenderOptionView(memberId, Name(memberId), KnownVouchText(memberId, characterId),
-                    RecommendationUnavailableReason(organizationId, characterId, memberId)));
+                recommenders.Add(new RecommenderOptionView(memberId, Name(memberId),
+                    KnownVouchText(known.TryGetValue(memberId, out var trust) ? trust : null),
+                    RecommendationUnavailableReason(organizationId, characterId, memberId, allowed)));
         }
         else if (isCandidate)
             stage = "Candidate recorded before bids were tracked: it can be admitted or declined directly, as before.";
@@ -618,7 +633,11 @@ public sealed partial class CampaignSimulator
             isCandidate ? $"{character.Name} is already a candidate." : NominationUnavailableReason(organizationId, characterId),
             candidacy is null ? "There is no open bid to set the rule aside for." : WaiverUnavailableReason(organizationId, characterId),
             AdmissionUnavailableReason(organizationId, characterId),
-            DeclineUnavailableReason(organizationId, characterId));
+            DeclineUnavailableReason(organizationId, characterId))
+        {
+            PublicTies = ties,
+            SponsorAffectedByRefusal = IsPlayerControlled(organizationId) ? SponsorAtRisk(organization, candidacy) : null
+        };
     }
 
     /// <summary>Known ties between the supporter and the organization's current members, from the graph or the public background.</summary>
@@ -637,11 +656,10 @@ public sealed partial class CampaignSimulator
             .ToList();
     }
 
-    private string KnownVouchText(CharacterId memberId, CharacterId characterId)
+    private static string KnownVouchText(int? trust)
     {
-        var known = _world.Relationships.FirstOrDefault(edge => edge.IsKnown && edge.From == memberId && edge.To == characterId);
-        return known is null ? "no known tie; may not vouch"
-            : known.Trust >= GovernancePolicy.RecommendationTrust ? "known to think well of them; likely to vouch"
+        return trust is null ? "no known tie; may not vouch"
+            : trust >= GovernancePolicy.RecommendationTrust ? "known to think well of them; likely to vouch"
             : "knows them, but not closely; may not vouch";
     }
 

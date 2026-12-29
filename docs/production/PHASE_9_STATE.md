@@ -399,3 +399,7 @@ The private restoration of 291ae954 passed 453 + 2,983 tests. [Section sheets](.
 ## Workshop after 854de4ec
 
 Restored 854de4ec cleanly with 3,440 tests and no skips. [Working from the actual print](../qa/PHASE_9_CUT_HELP.md) covers the lesson, first stroke, inspector, and a live F1 quote. Fifteen passing native runs across the four transformation, seven existing and four contextual scenarios. Retain the earlier clip measurements. Next, exercise recruitment at ordinary and large rolls and preserve public-only evidence.
+
+## Applications after b6e0f967
+
+[Admission record](../qa/PHASE_9_APPLICATION.md) tracks real applications from nomination to refusal and admission, including documented risks to the sponsor. 42 route cases including 200 members, five prospects with earlier records, and a closed register. No new save fields. Keep disagreements and mediation separate from the admission rule.
