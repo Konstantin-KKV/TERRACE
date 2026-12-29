@@ -3,7 +3,7 @@
 Generated from [acceptance](PHASE_9_ACCEPTANCE.csv) with `python3 -B tools/qa/phase9_ledger.py --write`.
 See [plan](PHASE_9_MASTER_PLAN.md) for gates and [state](PHASE_9_STATE.md) for the next run.
 
-107 Planned · 101 Implemented-Unverified · 36 Verified-Scenario · 1 Visual-Review-Pending · 8 Human-Review-Pending · 1 Blocked · 0 Deferred-with-reason
+103 Planned · 105 Implemented-Unverified · 36 Verified-Scenario · 1 Visual-Review-Pending · 8 Human-Review-Pending · 1 Blocked · 0 Deferred-with-reason
 
 | ID | Deliverable | Needs | Status | Evidence or open scope |
 |---|---|---|---|---|
@@ -30,17 +30,17 @@ See [plan](PHASE_9_MASTER_PLAN.md) for gates and [state](PHASE_9_STATE.md) for t
 | P9-B02.05 | Keyboard and focus | AG | Implemented-Unverified | [Proof](../qa/PHASE_9_REOPEN.md) · Long career keyboard seams, Home, End, filter and exact selection. All focus and exit paths across rooms outstanding. |
 | P9-B02.06 | Compact match and deadline | AG | Implemented-Unverified | [Proof](../qa/PHASE_9_BETWEEN.md) · Personal and group summary, date, week, fixture and decisions, including an empty match list and reload. Long names and year boundaries open. |
 | P9-B03.01 | Family contracts | B01 | Planned | evidence/P9-B03.01/ |
-| P9-B03.02 | Spatial room | B01 | Planned | evidence/P9-B03.02/ |
+| P9-B03.02 | Spatial room | B01 | Implemented-Unverified | [Proof](../qa/PHASE_9_CITY_ROOM.md) · Native visit with a real notice board, venue, host and live terms. Remaining spatial compositions and visual review open. |
 | P9-B03.03 | Working canvas | B01 | Planned | evidence/P9-B03.03/ |
 | P9-B03.04 | Match scene | B01 | Planned | evidence/P9-B03.04/ |
 | P9-B03.05 | Personal story | B01 | Implemented-Unverified | [Proof](../qa/PHASE_9_REOPEN.md) · Bounded story pages and next opportunity on the personal schedule. Other personal compositions, density and human review remain. |
 | P9-B03.06 | Financial record | B01 | Planned | evidence/P9-B03.06/ |
 | P9-B03.07 | Atlas and knowledge | B01 | Planned | evidence/P9-B03.07/ |
-| P9-B03.08 | Density and sparse state | B01 | Planned | evidence/P9-B03.08/ |
+| P9-B03.08 | Density and sparse state | B01 | Implemented-Unverified | [Proof](../qa/PHASE_9_CITY_ROOM.md) · Scene-led city volunteer work, actionable no-result state and measured billing controls. Sparse layouts elsewhere and more long histories still open. |
 | P9-B04.01 | HQ | B02 B03 | Planned | evidence/P9-B04.01/ |
 | P9-B04.02 | Council | B02 B03 | Planned | evidence/P9-B04.02/ |
 | P9-B04.03 | Recruitment | B02 B03 | Planned | evidence/P9-B04.03/ |
-| P9-B04.04 | City | B02 B03 | Planned | evidence/P9-B04.04/ |
+| P9-B04.04 | City | B02 B03 | Implemented-Unverified | [Proof](../qa/PHASE_9_CITY_ROOM.md) · Six meeting dates, public notices, paid attendance, alternate host and linked receipts. Further civic venues and transport links open. |
 | P9-B04.05 | Career | B02 B03 | Implemented-Unverified | [Proof](../qa/PHASE_9_REUNION.md) · Personal week, event, alternatives, private diary and actual contact dates linked. Two-line links measured on real 5/10 year returns. Broader screen states and human composition review open. |
 | P9-B04.06 | Map | B02 B03 | Planned | evidence/P9-B04.06/ |
 | P9-B04.07 | Finance | B02 B03 | Planned | evidence/P9-B04.07/ |
@@ -77,7 +77,7 @@ See [plan](PHASE_9_MASTER_PLAN.md) for gates and [state](PHASE_9_STATE.md) for t
 | P9-D02.06 | Safe resolution | D01 | Planned | evidence/P9-D02.06/ |
 | P9-D02.07 | Known evidence | D01 | Implemented-Unverified | [Proof](../qa/PHASE_9_FORMER_PUPILS.md) · Private contact timeline with source descriptions, work, directed trust and unknown vs neutral. Teacher and former pupil tested across groups and source filters. Wider confidence and opinion coverage open. |
 | P9-D03.01 | Place model | D01 D02 | Implemented-Unverified | [Proof](../qa/PHASE_9_FRIDAY.md) · Court tied to a registered ground, calendar, staffed capacity, bills and availability. Full range of venues and neighbourhood navigation remains open. |
-| P9-D03.02 | Spatial agenda | D01 D02 | Planned | evidence/P9-D03.02/ |
+| P9-D03.02 | Spatial agenda | D01 D02 | Implemented-Unverified | [Proof](../qa/PHASE_9_CITY_ROOM.md) · Current group calendar, local place, actual speakers, filtered scheduled alternatives and return from empty search. Full neighbourhood and day browsing still open. |
 | P9-D03.03 | Stay or leave | D01 D02 | Verified-Scenario | [Proof](../qa/PHASE_9_RETURN.md) · Court and print sessions with real host, price and hours. Optional shift or class, decline, future availability, diary evidence, day and reload checked in both languages. |
 | P9-D03.04 | Local customs | D01 D02 | Implemented-Unverified | [Proof](../qa/PHASE_9_FRIDAY.md) · Different club schedules, local prices and existing duties change training outcomes in four campaigns. Wider civic and household variants remain. |
 | P9-D03.05 | Five playable weeks | D01 D02 | Verified-Scenario | [Proof](../qa/PHASE_9_REGIONAL_WEEKS.md) · Five playable weeks in two country paths, actual fees and time, no change of mode or role. Two further comparisons cover absent group, blocked intercity fare and real later anniversaries. Scoped to one seed. |

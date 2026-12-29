@@ -1,8 +1,8 @@
 # Phase 9 · Source history
 
-Through `5940d3f8972f234213d6b58579e5ddf174ca3e6a`
+Through `86c509492eb72c2d6e8c1315f1570a79733fdf11`
 
-Base `c223eb4e1efe0185d6c57711572fbfb2a28cf52c`. 76 commits and 400 paths with a net change. [Files](PHASE_9_FILES.csv) · [Evidence and current state](PHASE_9_STATE.md) · [Restore points](PHASE_9_RECOVERY_POINTS.md).
+Base `c223eb4e1efe0185d6c57711572fbfb2a28cf52c`. 77 commits and 408 paths with a net change. [Files](PHASE_9_FILES.csv) · [Evidence and current state](PHASE_9_STATE.md) · [Restore points](PHASE_9_RECOVERY_POINTS.md).
 
 Snapshot of committed source through the printed revision. The index commit itself and any subsequent work are outside this range. Check git log for later changes. Commit existence alone does not establish verification or publication.
 
@@ -84,3 +84,4 @@ Snapshot of committed source through the printed revision. The index commit itse
 | `e5551e531b3527c1c62f9e4de24dc600c2b7f9ba` | Reserve a long away ticket across three actual dates with two paid nights |
 | `8c56d97039e49e50303d684094c786b4940447cd` | Stop before the last free household slot and reconcile the remaining cost |
 | `5940d3f8972f234213d6b58579e5ddf174ca3e6a` | Compare six weekly policies in five regional supporter careers |
+| `86c509492eb72c2d6e8c1315f1570a79733fdf11` | Reserve recovery in the personal week and check deliveries against two working schedules |

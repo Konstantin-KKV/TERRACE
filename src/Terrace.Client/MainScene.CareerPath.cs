@@ -584,6 +584,9 @@ public partial class MainScene
                 CityActivity.Square => TerraceKitArt.Photo("world_station_hall"),
                 CityActivity.Training => StandSectionProof.GroundPhoto(StandSectionProof.ForFixture(visit.Venue)),
                 CityActivity.Exhibition => PhaseSixArt.Environment("gallery"),
+                CityActivity.PrintTable when visit.Tenancy==null =>
+                    visit.Place=="a back room of the station cafe" ? TerraceKitArt.Photo("world_station_hall")
+                        : BorrowedPrintTable(visit.Place) ?? TerraceKitArt.Photo("hq_native"),
                 _ => visit.Tenancy == null ? TerraceKitArt.Photo("hq_native") : PhaseSixArt.Environment("meeting-room")
             };
         }

@@ -35,7 +35,7 @@ public partial class MainScene
             "Идёт инвентаризация после смены владельца. На этой неделе занятий нет."),
         CityBlock.Renovation => BiographyText("The work tables are being refitted.","Идёт переоборудование рабочих мест."),
         CityBlock.Full => BiographyText("All places are taken.","Мест не осталось."),
-        CityBlock.NoHost => BiographyText("No local host is available.","Сегодня некому провести встречу."),
+        CityBlock.NoHost => BiographyText("No local host is available.","В этот день некому провести встречу."),
         CityBlock.Contact => BiographyText("The host is unavailable to meet you. Check another date.",
             "Ведущий пока не готов к встрече с вами. Выберите другую дату."),
         CityBlock.Hours => BiographyText("Two free hours are needed.","Нужны два свободных часа."),
@@ -854,6 +854,71 @@ public partial class MainScene
         SeasonLink(links, T("My visit", "Моё посещение"), "two-grounds-own", () => SectionJournal(source));
     }
 
+    // This illustration also appears in the diary. Leave the identifiable
+    // skyline out of borrowed workshops, including the archived view.
+    private static Texture2D BorrowedPrintTable(string place)
+    {
+        if (place=="a back room of the station cafe" ||
+            PhaseSixArt.Environment("print-workshop") is not { } photo) return null;
+        var size=photo.GetSize();
+        var top=Mathf.Ceil(size.Y*.325f);
+        return new AtlasTexture { Atlas=photo,Region=new Rect2(0,top,size.X,size.Y-top),FilterClip=true };
+    }
+
+    // The room can take unused space beside the calendar, but the live
+    // invitation, quote and a long conversation keep their minimum sizes.
+    private VBoxContainer CityRoom(VBoxContainer desk,Texture2D scene,string caption,string title,
+        string place,bool printDetail,bool compact)
+    {
+        var lettering=Panel(desk,PaperStyle(Ink,Ink,18,14),1);
+        var frame=lettering.GetParent<Control>();
+        frame.Name="local-activity";
+        frame.SetMeta("printed_paper",false);
+        if (scene==null && TerraceKitArt.Photo("world_ground_gate") is { } generic)
+        {
+            scene=generic;
+            caption+=BiographyText("   /   Illustration","   /   Иллюстрация");
+            frame.SetMeta("illustration","world_ground_gate");
+        }
+        frame.CustomMinimumSize=new Vector2(0,scene==null ? 132 : compact ? 210 : 285);
+        frame.AccessibilityName=title+" · "+place;
+        frame.Resized+=frame.QueueRedraw;
+        if (scene!=null)
+        {
+            frame.SizeFlagsVertical=SizeFlags.ExpandFill;
+            frame.SetMeta("workbench_detail",printDetail);
+            frame.Draw+=()=>
+            {
+                var bounds=frame.Size;
+                if (bounds.X<1 || bounds.Y<1) return;
+                var area=scene.GetSize();
+                var crop=bounds/Mathf.Max(bounds.X/area.X,bounds.Y/area.Y);
+                var offset=(area-crop)*new Vector2(.5f,printDetail ? .26f : .45f);
+                frame.DrawTextureRectRegion(scene,new Rect2(Vector2.Zero,bounds),
+                    new Rect2(offset,crop),new Color(.94f,.94f,.94f));
+                float shoulder=Math.Max(0,bounds.Y-202);
+                var shade=new Color(.025f,.034f,.038f,.97f);
+                var clear=new Color(shade,0);
+                frame.DrawPolygon([new(0,shoulder),new(bounds.X,shoulder),bounds,new(0,bounds.Y)],
+                    [clear,clear,shade,shade]);
+            };
+        }
+        lettering.AddThemeConstantOverride("separation",1);
+        lettering.AddChild(new Control { MouseFilter=MouseFilterEnum.Ignore,SizeFlagsVertical=SizeFlags.ExpandFill });
+        var day=BoldLabel(lettering,caption.ToUpper(UiCulture),16,new Color("f6ce8e"));
+        day.AddThemeFontOverride("font",_figureFont);
+        var activity=EditorialLabel(lettering,title,35,Sheet);
+        if (_displayFont!=null) activity.AddThemeFontOverride("font",TerraceDesign.BoldCondensed(_displayFont));
+        var address=OverviewLabel(lettering,place,19,Sheet);
+        address.Name="city-visit-place";
+        foreach (var label in new[]{day,activity,address})
+        {
+            label.AddThemeColorOverride("font_shadow_color",Ink);
+            label.AddThemeConstantOverride("shadow_offset_y",2);
+        }
+        return lettering;
+    }
+
     private void BuildCityLife(VBoxContainer page,PersonalCareer career,Character supporter)
     {
         if (_personalReport is { } number)
@@ -865,8 +930,28 @@ public partial class MainScene
         var city = supporter.Locality ?? _world.Clubs[supporter.ClubAffinity].City;
         var hosts = _simulator.LocalHosts(city).ToList();
         var spread = Columns(page,9);
+        // Only this reading needs the remaining height of the campaign.
+        // Return each parent's original layout when leaving the room.
+        for (Control current=page;current!=null && current!=_campaignScroll;current=current.GetParent() as Control)
+        {
+            var control=current;
+            var flags=control.SizeFlagsVertical;
+            control.SizeFlagsVertical=SizeFlags.ExpandFill;
+            _putBack.Push(()=>control.SizeFlagsVertical=flags);
+        }
         var calendar = DocumentSurface(spread,"document",Sheet,1,16,14);
-        var desk = DocumentSurface(spread,"fanzine",Newsprint,1.53f,17,14);
+        var desk = Panel(spread,PaperStyle(Sheet,RuleInk,12,10),1.68f);
+        desk.Name="city-room";
+        // A fresh notice initially wraps at its minimum width. Once the
+        // width is known, refit both the page (the taller calendar can mask
+        // a minimum change) and the enclosing scroll panel (a new chapter).
+        desk.MinimumSizeChanged+=()=>
+        {
+            page.QueueSort();
+            _campaignScroll.QueueSort();
+        };
+        desk.GetParent<Control>().SetMeta("printed_paper",true);
+        desk.AddThemeConstantOverride("separation",7);
         var cash = _world.PersonalBalance(supporter.Id);
         var hours = _simulator.PersonalFreeHours(_world.CurrentDate);
         CareerKicker(calendar,BiographyText($"MY TOWN   /   {hours}h FREE   ·   {Money(cash)} IN HAND",
@@ -932,16 +1017,17 @@ public partial class MainScene
                 ReadPaper(_journalDesk,"city-life");
             };
             bool publicOnly = _townFilter is { } selectedActivity && Terrace.Core.CivicPlace.For(selectedActivity) != null;
-            var dates = _simulator.CityCalendar(owner.Id,14,publicOnly).Where(d => _townFilter == null || d.Activity == _townFilter).ToList();
+            var programme=_simulator.CityCalendar(owner.Id,14,publicOnly);
+            var dates = programme.Where(d => _townFilter == null || d.Activity == _townFilter).ToList();
             var allDates = dates.ToArray();
             var seek = Columns(calendar,8);
             var search = new LineEdit
             {
                 Name = "city-search", ClearButtonEnabled = true, MaxLength = 90,
-                PlaceholderText = BiographyText("Place, host, date or club","Место, ведущий, дата или клуб"),
+                PlaceholderText = BiographyText("Place, name, date, club","Место, имя, дата, клуб"),
                 SizeFlagsHorizontal = SizeFlags.ExpandFill
             };
-            search.AccessibilityName = search.PlaceholderText;
+            search.TooltipText = search.AccessibilityName = BiographyText("Place, host, date or club","Место, ведущий, дата или клуб");
             seek.AddChild(search);
             var available = new CheckButton { Name = "city-open-only",
                 Text = BiographyText("Open dates","Есть места") };
@@ -975,6 +1061,8 @@ public partial class MainScene
                 var fit = tenancy is { } lease ? _world.HeadquartersImprovementOf(lease) : null;
                 var ground = date.Activity == CityActivity.Training
                     ? VarzeaPrints.FirstOrDefault(p=>p.Venue == (recent?.Venue ?? date.Venue)) : null;
+                var place=recent?.Place ?? date.Place;
+                var table=date.Activity==CityActivity.PrintTable && tenancy==null ? BorrowedPrintTable(place) : null;
                 var art = date.Activity switch
                 {
                     CityActivity.SupportersPub => PhaseSixArt.Environment("meeting-room"),
@@ -986,14 +1074,15 @@ public partial class MainScene
                     _ when fit != null && fit.ReadyOn <= date.Day => PhaseSixArt.Environment("print-workshop"),
                     _ when fit != null && fit.StartedOn <= date.Day => PhaseSixArt.Environment("workshop-threshold"),
                     _ when tenancy != null => PhaseSixArt.Environment("02-established"),
-                    _ when date.Place == "a back room of the station cafe" => TerraceKitArt.Photo("world_station_hall"),
-                    _ => TerraceKitArt.Photo("hq_native")
+                    _ when place == "a back room of the station cafe" => TerraceKitArt.Photo("world_station_hall"),
+                    _ => table ?? TerraceKitArt.Photo("hq_native")
                 };
+                spread.SizeFlagsVertical=art!=null ? SizeFlags.ExpandFill : SizeFlags.Fill;
                 var groundCaption = LongDate(date.Day) + "    /    " + owner.Name;
                 if (ground != null && art != null) groundCaption += BiographyText("    /    Club print","    /    Клубная графика");
-                var photo = MemberPrint(desk,"local-activity",art,groundCaption,SessionName(date),212,34);
+                var photo=CityRoom(desk,art,groundCaption,SessionName(date),FiledPlace(place),
+                    table!=null,date.Block!=null && recent==null);
                 if (ground != null) MountLocalPrint(photo.GetParent<Control>(),ground);
-                EditorialLabel(desk,FiledPlace(recent?.Place ?? date.Place),25,Ink).Name="city-visit-place";
                 PlaceBoard(desk,photo,date,recent);
                 if (date.Activity == CityActivity.ClubShop && TerraceKitArt.Active &&
                     TerraceKitArt.VerifiedPng("city/sample-scarf",System.IO.Path.Combine(TerraceKitArt.LibraryRoot,"1.0","scarf_01.png"),
@@ -1088,7 +1177,17 @@ public partial class MainScene
                             pick.ItemSelected += n => Show(index,n == 0 ? null : choices[(int)n]);
                             hostsRow.AddChild(pick);
                         }
-                        else PrintLine(desk,BiographyText("Host","Ведущий"),_world.Characters[person].Name);
+                        else
+                        {
+                            var welcome=Columns(desk,12);
+                            AddCareerPortrait(welcome,_world.Characters[person],64);
+                            var who=ColumnBody(welcome);
+                            who.SizeFlagsVertical=SizeFlags.ShrinkCenter;
+                            BoldLabel(who,_world.Characters[person].Name,20,Burgundy).Name="city-host-name";
+                            var left=date.Capacity-date.Crew.Count;
+                            OverviewLabel(who,BiographyText("Host   /   Places remaining ","Ведущий   /   Свободно мест ")+
+                                $"{left} / {date.Capacity}",17,Ink);
+                        }
                         if (pupils.FirstOrDefault(p => p.Host == person) is { } past)
                             CityLessonLink(desk, past);
                         if (colleague!=null && colleague.Visit.Host==person) SharedWorkLink(desk,colleague);
@@ -1099,8 +1198,9 @@ public partial class MainScene
                                 MatchDate(regular.LastTogether.On);
                             SeasonLink(desk,text,"city-last-together",() => ReadLocalMeeting(regular.LastTogether));
                         }
-                        PrintLine(desk,BiographyText("Places remaining","Свободно мест"),
-                            $"{date.Capacity - date.Crew.Count} / {date.Capacity}");
+                        if (choices.Count>0 && date.Day==_world.CurrentDate && slot.Host!=null)
+                            PrintLine(desk,BiographyText("Places remaining","Свободно мест"),
+                                $"{date.Capacity - date.Crew.Count} / {date.Capacity}");
                     }
                     var reason = date.Block is { } blocked ? CityReason(blocked) :
                         date.Day > _world.CurrentDate ? BiographyText("Come back on the day.","Приходите в день встречи.") : null;
@@ -1213,6 +1313,7 @@ public partial class MainScene
                 if (dates.Count == 0)
                 {
                     shown = null;
+                    spread.SizeFlagsVertical=SizeFlags.Fill;
                     ClearChildren(desk);
                     var hint = matches.Visible
                         ? BiographyText("A club fixture matches. Open its date to plan attendance.",
@@ -1220,9 +1321,34 @@ public partial class MainScene
                         : BiographyText("No meetings match these filters in the next two weeks. Try another date or group.",
                             "За ближайшие две недели подходящих встреч нет. Попробуйте другую дату или группу.");
                     EditorialLabel(desk,hint,24,Ink).Name = "city-no-results";
+                    if (!string.IsNullOrEmpty(search.Text) || available.ButtonPressed || _townFilter!=null)
+                    {
+                        void Open(CitySession session)
+                        {
+                            _townFilter=session?.Activity;
+                            _visitDate=session?.Day;
+                            _cityHost=owner.Id;
+                            ReadPaper(_journalDesk,"city-life");
+                            FocusCareer("city-calendar");
+                        }
+                        SeasonLink(desk,BiographyText("Show all group dates","Все встречи группы"),"city-reset",()=>Open(null));
+                        if (!matches.Visible && programme.FirstOrDefault(d=>d.Block==null && d.Host!=null) is { } next)
+                        {
+                            Rule(desk,Burgundy,1);
+                            CareerKicker(desk,BiographyText("NEXT OPEN DATE OUTSIDE THIS SEARCH",
+                                "БЛИЖАЙШАЯ ВСТРЕЧА ВНЕ ПОИСКА"),Burgundy);
+                            var meet=Columns(desk,12);
+                            var speaker=_world.Characters[next.Host!.Value];
+                            AddCareerPortrait(meet,speaker,64);
+                            var invitation=ColumnBody(meet);
+                            BoldLabel(invitation,speaker.Name+"   /   "+FiledPlace(next.Place),19,Ink);
+                            OverviewLabel(invitation,BiographyText("2h   ·   Your share ","2 ч   ·   С вас ")+Money(next.Cost),18,Ink);
+                            SeasonLink(desk,LongDate(next.Day)+"   /   "+SessionName(next),"city-outside",()=>Open(next));
+                        }
+                    }
                     return;
                 }
-                list.CustomMinimumSize = new Vector2(list.CustomMinimumSize.X, Math.Clamp(dates.Count * 39 + 10,58,244));
+                list.CustomMinimumSize = new Vector2(list.CustomMinimumSize.X, Math.Clamp(dates.Count * 35 + 14,58,238));
                 int selected = Math.Max(0,dates.FindIndex(d => d.Day == _visitDate));
                 list.Select(selected);
                 list.EnsureCurrentIsVisible();

@@ -309,3 +309,9 @@ Four non-leader saves from new starts were restored through the anniversary. Two
 ## Weekly rest after 5940d3f8
 
 [Planned recovery](../qa/PHASE_9_RECOVERY_WEEK.md) reserves time in the existing week, survives a mode change, releases on request and records actual recovery in the private diary. Real home gate in both languages and 414 Thursday recoveries across five starts. The separate rest-first control explains most of the match count difference. v310 only on booking. The restored e5551e53 suite passed 3382 tests. Next check the living spaces, crowded guidance and visual routes still open in B03/B04.
+
+## B03 · B04 · D03 · A place to meet after 86c50949
+
+[City room](../qa/PHASE_9_CITY_ROOM.md) covers the dated room, real volunteer, notice board, first reachable alternative and private visit. The first prototypes clipped a decision and stale wrapping hid whole civic visits. Regression checks now include paid public activities, training without a host, calendar reset, empty-search recommendation and reversible keyboard selection. The private evidence is in studio170g. The geographic cues and sparse layouts on other routes remain open.
+
+Verified the entire restored 86c50949 suite (436 simulation and 2956 persistence tests, 774.78 s) and refreshed the index through that source. Next check the apparent ordinary spectators on concrete and through exits in wide shots independently of the 1–16 ticketed party test.
