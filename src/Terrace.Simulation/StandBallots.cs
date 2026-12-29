@@ -30,6 +30,22 @@ public sealed partial class CampaignSimulator
         return opportunities;
     }
 
+    // The diary may follow a later ruling only while the original signed page
+    // and the council's group-restricted record are both still accessible.
+    public StandMinute? ReviewOfMyAnswer(EventId signature)
+    {
+        if (_world.Career is not { IsPersonalMode: true, StandBallots: { } ballots } career ||
+            ballots.Find(b => b.Evidence().Id == signature) is not { } ballot ||
+            _world.History.Find(h => h.Id == signature) is not { } entry ||
+            entry.Type != StandBallot.Record || entry.RestrictedTo?.SequenceEqual([ballot.Group]) != true ||
+            !CanReadPersonalRecord(entry, career.CharacterId)) return null;
+        var minute = _world.StandMinutes.FirstOrDefault(m => m.Reply == signature && m.Group == ballot.Group &&
+            m.Source == ballot.Meeting && m.On >= ballot.Signed && m.On <= _world.CurrentDate);
+        if (minute == null) return null;
+        var id = minute.Evidence().Id;
+        return _world.History.Find(h => h.Id == id) is { } proof && minute.MatchesRecord(proof) ? minute : null;
+    }
+
     public StandBallot FileStandBallot(StandBallotPrompt question, StandOpinion answer)
     {
         var career = ActiveCareer();

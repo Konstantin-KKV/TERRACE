@@ -427,6 +427,15 @@ public sealed partial class SupporterYearbook
             foreach(var edition in world.Imprints.Where(v=>v.Owner==id && v.Accepted() && v.Payment.HasValue))
                 if(Valid(edition.Entry().Id,edition.Day,YearbookImprint.Evidence,edition.Source.Value,false))
                     At(edition.Day).Publications++;
+            // An opening declaration is not a decision for this season. Count the
+            // hearing once, never a second time for a signature or later outcome.
+            foreach (var review in world.StandMinutes)
+            {
+                if (review.Group != id || review.Source == null || review.Motion == StandMotion.Opening) continue;
+                var source = review.Evidence().Id;
+                if (events.TryGetValue(source, out var minute) && review.MatchesRecord(minute))
+                    AddChange(new(review.On, source, AnnualChangeKind.Control) { Hearing = review });
+            }
             var issues = world.FanzineIssues.Where(i => i.OrganizationId == id).ToDictionary(i => i.Id.Value);
             foreach (var row in events.Values)
             {

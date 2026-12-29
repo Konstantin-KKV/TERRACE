@@ -4,7 +4,10 @@ namespace Terrace.Application;
 
 public enum AnnualChangeKind { Entry, Exit, Role, Control, Artwork, Unclassified }
 
-public sealed record AnnualChange(DateOnly Day,EventId Record,AnnualChangeKind Kind,CharacterId? Person = null,int Count = 1);
+public sealed record AnnualChange(DateOnly Day,EventId Record,AnnualChangeKind Kind,CharacterId? Person = null,int Count = 1)
+{
+    public StandMinute? Hearing { get; init; }
+}
 
 public sealed partial class SupporterYearbook
 {

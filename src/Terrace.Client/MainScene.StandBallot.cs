@@ -16,6 +16,25 @@ public partial class MainScene
     private string StandSignature(StandBallot record) =>
         CharacterName(record.Member) + " · " + StandAnswerText(record.Answer) + " · " + OverviewDate(record.Signed);
 
+    private string HearingSummary(StandMinute verdict)
+    {
+        var minimum = verdict.Restricted ? 3 : 2;
+        var basis = verdict.Motion == StandMotion.Archive
+            ? BiographyText("Recorded without changing the decision.", "Позиции записаны. Решение оставлено в силе.")
+            : verdict.For == verdict.Against
+            ? BiographyText("Tied. The earlier decision stands.", "Поровну. Прежнее решение остаётся в силе.")
+            : verdict.For < verdict.Against
+            ? BiographyText("The call lacked a majority.", "Большинство против.")
+            : verdict.For < minimum
+            ? BiographyText($"At least {minimum} supporters needed.", $"Нужно не меньше {minimum} голосов за.")
+            : verdict.Permits()
+            ? BiographyText("Orders can resume. Each person still decides whether to go.",
+                "Общие заказы возобновлены. Каждый решает сам, идти ли на матч.")
+            : BiographyText("Another meeting is needed before orders resume.",
+                "До возобновления общих заказов нужна ещё одна встреча.");
+        return StandMinuteText(verdict) + "   /   " + basis;
+    }
+
     private string StandPicker(OrganizationId group) => "stand-response-" + group.Value;
 
     private void PersonalStandQuestions(Container page)

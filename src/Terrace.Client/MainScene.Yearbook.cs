@@ -331,6 +331,8 @@ public partial class MainScene
                 AnnualChangeKind.Entry => BiographyText("Joined","Приём"),
                 AnnualChangeKind.Exit => BiographyText("Left","Уход"),
                 AnnualChangeKind.Role => BiographyText("New role","Смена роли"),
+                AnnualChangeKind.Control when item.Hearing is { } hearing =>
+                    BiographyText("Group orders","Общие заказы") + $" · {hearing.For} / {hearing.Against}",
                 AnnualChangeKind.Control => BiographyText("Decision","Решение"),
                 AnnualChangeKind.Artwork => BiographyText("On the stand","На трибуне"),
                 _ => BiographyText("Unclassified change","Неизвестная смена статуса")
@@ -345,10 +347,17 @@ public partial class MainScene
         link.AutowrapMode = TextServer.AutowrapMode.Off;
         link.CustomMinimumSize = new Vector2(100,32);
         link.SizeFlagsHorizontal = SizeFlags.ShrinkEnd;
+        var result = entries.Any(e => e.Hearing != null) ? OverviewLabel(parent, "", 17, Ink) : null;
+        if (result != null) result.Name = "annual-hearing";
         void SetRow(int i)
         {
             index.TooltipText = index.GetItemText(i);
             link.SetMeta("source",entries[i].Record.Value.ToString("N"));
+            if (result != null)
+            {
+                result.Visible = entries[i].Hearing != null;
+                result.Text = entries[i].Hearing is { } reading ? HearingSummary(reading) : "";
+            }
         }
         index.ItemSelected += i => SetRow((int)i);
         SetRow(0);
@@ -360,6 +369,7 @@ public partial class MainScene
 
     private static JournalMoment YearMoment(StoryEntry e)
     {
+        if (e.Event?.Type == StandBallot.Record) return new("Group",5,e);
         if (e.Event?.Type == "PersonalShiftChanged") return new("Work",4,e);
         if (e.Event?.Type is PromisedAccount.Evidence or ContactRepair.Evidence or LeavingContact.Evidence)
             return new("People",5,e);

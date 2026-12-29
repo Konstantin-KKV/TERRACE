@@ -507,3 +507,7 @@ A participating member can now sign a group-only answer in the personal week. Th
 ## Civic aliases after 89b4daf8
 
 Two country prints for a single declared country reproduced in studio383. A consent warning now accompanies spelling changes and the private diary compares consecutive opt-in entries. The old text and plate remain independent of today's. Passed 501 simulation, 120 selected persistence tests, then three filing repeats and eight RU/EN native runs with 26 images, including text preference across reload. See [country labels](../qa/PHASE_9_COUNTRY_LABELS.md). Continue with source-linked council decisions in both yearbooks.
+
+## Year of a difficult vote after ecda7398
+
+Two perspectives on the same recorded decision. Members can trace the reply to its consequence. The group index and July-to-June statement cite the actual minute once. The opening declaration awards nothing. Twelve native RU/EN comparisons passed, 24 captures, 501 simulation and 81 selected persistence tests. See [the annual hearing](../qa/PHASE_9_ANNUAL_HEARING.md). Next focus on local world file integrity and retaining a draft if a selection changes.

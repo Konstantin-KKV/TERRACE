@@ -1118,6 +1118,12 @@ public partial class MainScene
             PrintPostingWork(note,post);
             Link("day","Work schedule","График работы",()=>FocusCareer("work-"+career.Employment));
         }
+        else if (entry.Event?.Type == StandBallot.Record && _simulator.ReviewOfMyAnswer(entry.Id) is { } verdict)
+        {
+            var line = OverviewLabel(note, HearingSummary(verdict), 18, Burgundy);
+            line.Name = "stand-personal-verdict";
+            line.SetMeta("source", verdict.Evidence().Id.Value.ToString());
+        }
         else if (entry.Event?.Type == "PersonalShiftChanged"
             && career.WorkChanges?.FirstOrDefault(change => change.RecordId == entry.Id) is { } shift)
         {

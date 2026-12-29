@@ -1697,7 +1697,7 @@ public partial class MainScene
         if (entry.Type == StandBallot.Record && _world.Career?.StandBallots?.Find(b => b.Evidence().Id == entry.Id) is { } ballot)
             return StandSignature(ballot);
         if(entry.Type==StandMinute.Record && _world.StandMinutes.FirstOrDefault(m=>m.Evidence().Id==entry.Id) is { } compact)
-            return StandMinuteText(compact);
+            return compact.Motion == StandMotion.Opening ? StandMinuteText(compact) : HearingSummary(compact);
         if (StandRelief.IsRecord(entry.Type) && _world.StandBreaks.FirstOrDefault(b=>
             b.Notice==entry.Id || b.Move?.Record==entry.Id || b.Review==entry.Id || b.Closed==entry.Id) is { } duty)
             return DutyText(duty,entry.Type);

@@ -3,7 +3,7 @@
 Generated from [acceptance](PHASE_9_ACCEPTANCE.csv) with `python3 -B tools/qa/phase9_ledger.py --write`.
 See [plan](PHASE_9_MASTER_PLAN.md) for gates and [state](PHASE_9_STATE.md) for the next run.
 
-51 Planned · 136 Implemented-Unverified · 57 Verified-Scenario · 1 Visual-Review-Pending · 8 Human-Review-Pending · 1 Blocked · 0 Deferred-with-reason
+50 Planned · 137 Implemented-Unverified · 57 Verified-Scenario · 1 Visual-Review-Pending · 8 Human-Review-Pending · 1 Blocked · 0 Deferred-with-reason
 
 | ID | Deliverable | Needs | Status | Evidence or open scope |
 |---|---|---|---|---|
@@ -181,7 +181,7 @@ See [plan](PHASE_9_MASTER_PLAN.md) for gates and [state](PHASE_9_STATE.md) for t
 | P9-F11.11 | Large archives | A05 D05 F02 F10 | Implemented-Unverified | [Proof](../qa/PHASE_9_SLOT_COST.md) · 96 deterministic save/load cycles, plain and compact over one and 50 years. Every transaction and byte, 2,291 ordered pages' entries. Larger multi-region cases pending. |
 | P9-F12 | Balance review | F11 | Planned | evidence/P9-F12/ |
 | P9-G01.01 | Possessions | E11 E21 | Implemented-Unverified | [Proof](../qa/PHASE_9_PRINT_FILING.md) · Dated search, ownership, active display, early recall, last lawful day and expired record of a credited copy. Other possession types and condition chain open. |
-| P9-G01.02 | Yearbook | E11 E21 | Planned | evidence/P9-G01.02/ |
+| P9-G01.02 | Yearbook | E11 E21 | Implemented-Unverified | [Proof](../qa/PHASE_9_ANNUAL_HEARING.md) · A signed reply and the later hearing appear in the proper personal and group editions. Three outcomes, identical citation sources, no duplicate prizes or charges. Other historic changes and editorial review still open. |
 | P9-G01.03 | Exhibitions | E11 E21 | Implemented-Unverified | [Proof](../qa/PHASE_9_LININGS.md) · See HANGINGS and PRINT_FILING for labels, origin, wear and loans. A real exhibition visit can cut a lining, lowering the next repair for one displayed cloth. Broader search and audience outcomes pending. |
 | P9-G01.04 | Press history | E11 E21 | Planned | evidence/P9-G01.04/ |
 | P9-G01.05 | Passport | E11 E21 | Implemented-Unverified | [Proof](../qa/PHASE_9_ATLAS_VISITS.md) · See also STAMP_LEDGER for the personal branch. Group layer restored 23 to 57 actual fixtures, historical place and own payment. Incomplete histories, illustration provenance and coverage outside the plotted pilot remain. |

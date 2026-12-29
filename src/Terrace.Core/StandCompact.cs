@@ -55,6 +55,15 @@ public sealed partial record StandMinute(OrganizationId Group,DateOnly On,StandM
         return new(Group,on,motion,result,meeting.Id,yes,no,restricted) { Reply = reply?.Evidence().Id };
     }
 
+    public bool MatchesRecord(HistoricalEvent paper)
+    {
+        if (paper.Type != Record || paper.Date != On || paper.Provenance != DataProvenance.Simulated ||
+            paper.RestrictedTo?.SequenceEqual([Group]) != true) return false;
+        var proof = Evidence();
+        return paper.Id == proof.Id && paper.Description == proof.Description &&
+            paper.RelatedEntityIds.SequenceEqual(proof.RelatedEntityIds);
+    }
+
     public HistoricalEvent Evidence()
     {
         var c=StandCompact.Charters[Group];

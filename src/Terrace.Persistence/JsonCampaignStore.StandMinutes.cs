@@ -44,11 +44,7 @@ public sealed partial class JsonCampaignStore
                     ? prior.ReviewWithPair(world,session,m.On,world.ThirdWitness(m.Group,m.On))
                     : prior.Review(session,m.On,m.Motion,world.ThirdWitness(m.Group,m.On),world.StandBallotFor(session.Id)))!=m)
                 throw new InvalidDataException("Unsubstantiated council review.");
-            var proof=m.Evidence();
-            var paper=papers[i];
-            if(paper.Id!=proof.Id || paper.Date!=m.On || paper.Description!=proof.Description ||
-                paper.Provenance!=DataProvenance.Simulated || paper.RestrictedTo?.SequenceEqual([m.Group])!=true ||
-                !paper.RelatedEntityIds.SequenceEqual(proof.RelatedEntityIds))
+            if (!m.MatchesRecord(papers[i]))
                 throw new InvalidDataException("Missing or altered council record.");
             world.FileMinute(m,true);
         }
