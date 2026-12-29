@@ -3,7 +3,7 @@
 Generated from [acceptance](PHASE_9_ACCEPTANCE.csv) with `python3 -B tools/qa/phase9_ledger.py --write`.
 See [plan](PHASE_9_MASTER_PLAN.md) for gates and [state](PHASE_9_STATE.md) for the next run.
 
-176 Planned · 48 Implemented-Unverified · 21 Verified-Scenario · 1 Visual-Review-Pending · 7 Human-Review-Pending · 1 Blocked · 0 Deferred-with-reason
+171 Planned · 50 Implemented-Unverified · 24 Verified-Scenario · 1 Visual-Review-Pending · 7 Human-Review-Pending · 1 Blocked · 0 Deferred-with-reason
 
 | ID | Deliverable | Needs | Status | Evidence or open scope |
 |---|---|---|---|---|
@@ -69,16 +69,16 @@ See [plan](PHASE_9_MASTER_PLAN.md) for gates and [state](PHASE_9_STATE.md) for t
 | P9-D01.04 | Goal horizon | C01 | Implemented-Unverified | [Proof](../qa/PHASE_9_TICKET_GOALS.md) · Planner and first stamp connect with voluntary goals. Owned ticket or group memory, two distinct examples and private follow-up. Review longer paths and multiple priorities. |
 | P9-D01.05 | Life changes | C01 | Planned | evidence/P9-D01.05/ |
 | P9-D01.06 | Consequences | C01 | Planned | evidence/P9-D01.06/ |
-| P9-D02.01 | Contact memory | D01 | Planned | evidence/P9-D02.01/ |
+| P9-D02.01 | Contact memory | D01 | Implemented-Unverified | [Proof](../qa/PHASE_9_RETURN.md) · Recurring hosts can be chosen from real prior work. Availability, one-week expiry, normal introductions and private memory checked. Broader lifecycle and reconciliation remain. |
 | P9-D02.02 | Local stories | D01 | Planned | evidence/P9-D02.02/ |
-| P9-D02.03 | Promises and trust | D01 | Planned | evidence/P9-D02.03/ |
+| P9-D02.03 | Promises and trust | D01 | Implemented-Unverified | [Proof](../qa/PHASE_9_RETURN.md) · A dated invitation, actual work, voluntary second meeting and a missed opportunity carry different outcomes. Promises and other types remain. |
 | P9-D02.04 | Authority and consent | D01 | Planned | evidence/P9-D02.04/ |
 | P9-D02.05 | Variety and cooldown | D01 | Planned | evidence/P9-D02.05/ |
 | P9-D02.06 | Safe resolution | D01 | Planned | evidence/P9-D02.06/ |
 | P9-D02.07 | Known evidence | D01 | Planned | evidence/P9-D02.07/ |
 | P9-D03.01 | Place model | D01 D02 | Planned | evidence/P9-D03.01/ |
 | P9-D03.02 | Spatial agenda | D01 D02 | Planned | evidence/P9-D03.02/ |
-| P9-D03.03 | Stay or leave | D01 D02 | Planned | evidence/P9-D03.03/ |
+| P9-D03.03 | Stay or leave | D01 D02 | Verified-Scenario | [Proof](../qa/PHASE_9_RETURN.md) · Court and print sessions with real host, price and hours. Optional shift or class, decline, future availability, diary evidence, day and reload checked in both languages. |
 | P9-D03.04 | Local customs | D01 D02 | Planned | evidence/P9-D03.04/ |
 | P9-D03.05 | Five playable weeks | D01 D02 | Planned | evidence/P9-D03.05/ |
 | P9-D04.01 | Practice paths | D01 | Planned | evidence/P9-D04.01/ |
@@ -214,8 +214,8 @@ See [plan](PHASE_9_MASTER_PLAN.md) for gates and [state](PHASE_9_STATE.md) for t
 | P9-S02 | First personal hour | C02 | Verified-Scenario | [Proof](../qa/PHASE_9_TICKET_GOALS.md) · First independent supporter, original artwork choice plus collecting and diary revisits. Group practice does not create a saleable stub. See FIRST_VISIT for the first three runs. |
 | P9-S03 | Portrait persistence | C03 | Planned | evidence/P9-S03/ |
 | P9-S04 | Council change | D10 | Planned | evidence/P9-S04/ |
-| P9-S05 | Relationship | D02 | Planned | evidence/P9-S05/ |
-| P9-S06 | City | D03 | Planned | evidence/P9-S06/ |
+| P9-S05 | Relationship | D02 | Verified-Scenario | [Proof](../qa/PHASE_9_RETURN.md) · Private earned return, alternate host, decline, missed week, shared work source and save recovery in both languages. |
+| P9-S06 | City | D03 | Verified-Scenario | [Proof](../qa/PHASE_9_RETURN.md) · Notice board, agenda, restricted exhibition, open court, print table, separate fee and class, accept or leave, back to daily plan and reload. |
 | P9-S07 | Workshop | E03 | Verified-Scenario | [Proof](../qa/PHASE_9_IMPORT.md) · Same career through interrupted lesson, simple and advanced changes, saved r1/r2, deliberate earlier payment, restart lesson and load. Both locales. |
 | P9-S08 | Display outcomes | E10 | Implemented-Unverified | [Proof](../qa/PHASE_9_SECTORS.md) · Full, partial, no holders and withdrawn orders. Weather, capacity and refund variants pending. |
 | P9-S09 | Ordinary matchday | E11 | Planned | evidence/P9-S09/ |

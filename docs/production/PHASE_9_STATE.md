@@ -145,3 +145,7 @@ D01. [Planner](../qa/PHASE_9_PLANNER.md). 78 focused, 436 simulation, eight nati
 ## Weekly routine after d3657e2f
 
 [Repeat a weekday](../qa/PHASE_9_ROUTINE.md) closes D01.03 for ordinary personal activities in this scenario. 436 simulation, 25 targeted persistence tests and 12 final Godot runs passed. The clean backup of d3657e2f is under full regression. The next social scenario covers an earned return to the same host, refusal and a missed opportunity.
+
+## Shared work after be42caca
+
+[Returning to a host](../qa/PHASE_9_RETURN.md) links actual work to the next roster. 436 simulation and 101 focused persistence tests, 12 final native routes. The two initial NoHost failures are covered. Continue by bringing time, payment and the withdrawal window for a sports reservation into the personal calendar.

@@ -585,6 +585,8 @@ public partial class MainScene
             OverviewLabel(note,BiographyText("Also there   ·   ","Также на встрече   ·   ") + string.Join(", ",others),18,Ink)
                 .Name = "city-others";
         }
+        if (visit != null && _simulator.PreviousWorkWithHost(visit.Meeting) is { } priorWork)
+            SharedWorkLink(links,priorWork);
         if (visit != null && _simulator.CityReply(visit) is { } reply)
         {
             OverviewLabel(note,CityReplyText(visit,reply),19,Burgundy);

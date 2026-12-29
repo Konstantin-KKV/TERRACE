@@ -357,7 +357,11 @@ public partial class MainScene
         if (reply != null)
         {
             OverviewLabel(desk,CityReplyText(visit,reply),20,Burgundy).Name = "city-answer";
-            if (reply.Type==CityVisit.FollowUp) ShowShiftReflection(desk,visit);
+            if (reply.Type==CityVisit.FollowUp)
+            {
+                NextWorkingDay(desk,visit);
+                ShowShiftReflection(desk,visit);
+            }
             if(_world.Career?.OralHistory?.Find(leaf=>leaf.Visit==visit.Receipt) is { } page)
                 PrintTestimony(desk,page,"oral-desk");
             return;
@@ -383,6 +387,15 @@ public partial class MainScene
             _ => BiographyText("“We need a hand with the display mounts. Can you work a group shift?”",
                 "«Надо помочь с креплениями для экспонатов. Выйдешь на смену в мастерской?»")
         };
+        if (_simulator.PreviousWorkWithHost(visit.Meeting) is { } previous)
+        {
+            SharedWorkLink(desk,previous);
+            question=visit.Activity==CityActivity.PrintTable
+                ? BiographyText("“Last week we folded the sheets together. Can you help with this batch too?”",
+                    "«На прошлой неделе мы вместе складывали листы. Поможешь и с этой стопкой?»")
+                : BiographyText("“You stayed for logistics last Saturday. Shall we go to class together again?”",
+                    "«В прошлую субботу мы остались на логистику. Пойдём снова?»");
+        }
         var exchange = Columns(desk,12);
         AddCareerPortrait(exchange,_world.Characters[visit.Host],100);
         var voice = ColumnBody(exchange);
@@ -1016,6 +1029,11 @@ public partial class MainScene
                         var regulars = date.Block == null && career.CityVisits is { Count: >= 2 }
                             ? _simulator.CityCircle(owner.Id,date.Activity,date.Day) : [];
                         var choices = regulars.Where(r => r.Person != slot.Host).Select(r => r.Person).ToList();
+                        var colleague = date.Block==null && career.CityVisits is {Count:>0} &&
+                            date.Activity is CityActivity.PrintTable or CityActivity.Training
+                            ? _simulator.AvailableWorkmate(owner.Id,date.Activity,date.Day) : null;
+                        if (colleague!=null && colleague.Visit.Host!=slot.Host && !choices.Contains(colleague.Visit.Host))
+                            choices.Add(colleague.Visit.Host);
                         if (choices.Count > 0 && date.Day == _world.CurrentDate && slot.Host is { } firstHost)
                         {
                             choices.Insert(0,firstHost);
@@ -1027,12 +1045,15 @@ public partial class MainScene
                                 SizeFlagsHorizontal = SizeFlags.ExpandFill };
                             foreach (var candidate in choices)
                                 pick.AddItem(_world.Characters[candidate].Name + (candidate == firstHost
-                                    ? BiographyText("   ·   on duty","   ·   дежурит") : ""));
+                                    ? BiographyText("   ·   on duty","   ·   дежурит")
+                                    : candidate==colleague?.Visit.Host
+                                        ? BiographyText("   ·   last week","   ·   на прошлой неделе") : ""));
                             pick.Select(choices.IndexOf(person));
                             pick.ItemSelected += n => Show(index,n == 0 ? null : choices[(int)n]);
                             hostsRow.AddChild(pick);
                         }
                         else PrintLine(desk,BiographyText("Host","Ведущий"),_world.Characters[person].Name);
+                        if (colleague!=null && colleague.Visit.Host==person) SharedWorkLink(desk,colleague);
                         if (regulars.FirstOrDefault(r => r.Person == person) is { } regular)
                         {
                             var text = BiographyText($"Together {regular.Visits} times · Hosted {regular.Hosted} · Last on ",

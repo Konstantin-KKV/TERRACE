@@ -215,7 +215,9 @@ public sealed partial class CampaignSimulator
         if (inside != null) return Return(crew.Contains(inside.Host) ? null : CityBlock.NoHost);
         if (preferred is { } known)
         {
-            if (!RegularsAt(career,Return(null)).Any(r => r.Person == known)) return Return(CityBlock.NoHost);
+            var here=Return(null);
+            if (!RegularsAt(career,here).Any(r => r.Person == known) && WorkmateInCrew(here)?.Visit.Host!=known)
+                return Return(CityBlock.NoHost);
             crew.Remove(known);
             crew.Insert(0,known);
         }
