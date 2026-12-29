@@ -5,7 +5,7 @@ namespace Terrace.Simulation;
 public enum DecisionTopic
 {
     HomeBudget, GroupBudget, TravelResponse, PersonalTicket, GroupBooking, StandOrder,
-    Recommendation, MembershipReview, Admission, Refusal, Debrief, Leadership, Council, Match, ArchiveLesson, StandPartners
+    Recommendation, MembershipReview, Admission, Refusal, Debrief, Leadership, Council, Match, ArchiveLesson, StandPartners, Court
 }
 
 public enum DecisionPriority { Deadline, Result, Commitment, Opportunity }
@@ -19,6 +19,8 @@ public sealed record DecisionEntry(DecisionTopic Topic, DecisionPriority Priorit
     public PersonalTripOffer? Crossing { get; init; }
     public FixtureId? Connection { get; init; }
     public decimal ThroughFare { get; init; }
+    public CourtSession? Court { get; init; }
+    public bool BelowCondition { get; init; }
 }
 
 public sealed partial class CampaignSimulator
@@ -55,8 +57,41 @@ public sealed partial class CampaignSimulator
             .ThenBy(item => item.Fixture?.Value).ThenBy(item => item.Group?.Value).ThenBy(item => item.Event?.Value);
     }
 
+    public DecisionEntry? CourtDeadline()
+    {
+        if (_world.Career is not {IsPersonalMode:true} career ||
+            career.Sport?.LastOrDefault() is not {Result:null} sport ||
+            sport.Day.DayNumber-_world.CurrentDate.DayNumber!=1) return null;
+        var fee=sport.Slot().Fee(sport.Rate);
+        var shortfall=Math.Max(0,fee-_world.PersonalBalance(career.CharacterId));
+        bool below=career.Health<CourtSlot.MinimumCondition;
+        return shortfall>0 || below
+            ? new(DecisionTopic.Court,DecisionPriority.Deadline,_world.CurrentDate,sport.Day,Amount:shortfall)
+                {Court=sport,BelowCondition=below}
+            : null;
+    }
+
     private IEnumerable<DecisionEntry> PersonalJournal(PersonalCareer career, DateOnly today, DateOnly end)
     {
+        // Sports settle before Monday pay. An ordinary booking is a plan.
+        // On the last day to withdraw only stop for an observed shortfall.
+        // Do not assume pay, future weather or undisclosed roster changes.
+        if (career.Sport?.LastOrDefault() is { } sport)
+        {
+            var fee=sport.Slot().Fee(sport.Rate);
+            if (sport.Result==null && sport.Day>today)
+            {
+                if (CourtDeadline() is { } warning) yield return warning;
+                if (sport.Day<=end)
+                    yield return new(DecisionTopic.Court,DecisionPriority.Commitment,sport.Day,sport.Day,Amount:fee)
+                        {Court=sport};
+            }
+            else if (sport.ClosedOn==today && sport.Record!=null && sport.BookedOn<today &&
+                sport.Result!=CourtResult.Withdrawn)
+                yield return new(DecisionTopic.Court,DecisionPriority.Result,today,today,Amount:sport.Charge.HasValue ? fee : 0)
+                    {Court=sport};
+        }
+
         // Payroll is settled before essentials. Only a net shortfall interrupts, on
         // the last available day to do housework. Never stop for an ordinary payday.
         if ((end > today || today.DayOfWeek == DayOfWeek.Sunday) && today.DayNumber < DateOnly.MaxValue.DayNumber - 7 &&

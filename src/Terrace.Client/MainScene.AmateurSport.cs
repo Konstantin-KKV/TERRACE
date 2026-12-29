@@ -298,6 +298,7 @@ public partial class MainScene
                     "При допуске придёте автоматически. Оплата на месте. Накануне можно отказаться бесплатно, без повторной записи."), 18, MutedInk);
             if (current != null)
             {
+                CourtWithdrawalTerms(pitch,current);
                 var cancel = RoomLink(pitch, BiographyText("Withdraw", "Отменить запись"), () =>
                     RunCareerAction(() => CourtDecision(_simulator.WithdrawFromCourt(current.Reservation).Result), $"sport-date-{slot.Day:yyyyMMdd}"));
                 cancel.Name = "sport-withdraw";

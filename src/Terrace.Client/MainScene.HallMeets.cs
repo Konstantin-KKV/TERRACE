@@ -118,6 +118,7 @@ public partial class MainScene
         if (current != null) ReadMeet(detail,current,true);
         if (current is { Result:null })
         {
+            CourtWithdrawalTerms(detail,current);
             SeasonLink(detail,BiographyText("Withdraw without charge","Отозвать заявку бесплатно"),"meet-withdraw",() =>
                 RunCareerAction(() => CourtDecision(_simulator.WithdrawFromCourt(current.Reservation).Result),"meet-return"));
         }

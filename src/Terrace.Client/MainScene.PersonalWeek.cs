@@ -149,11 +149,19 @@ public partial class MainScene
         {
             if (decision.Topic==DecisionTopic.HomeBudget && decision.Priority!=DecisionPriority.Deadline) continue;
             var notice = DecisionLine(decision);
-            if (decision.On==today || decision.Fixture.HasValue)
-                SeasonLink(body,notice,"week-decision-"+index++,() =>
+            if (decision.On==today || decision.Fixture.HasValue || decision.Court!=null)
+            {
+                var key=decision.Court!=null ? "week-court" : "week-decision-"+index++;
+                var link=SeasonLink(body,notice,key,() =>
                 {
                     if (_simulator.DecisionJournal().Contains(decision)) OpenDecision(decision);
                 });
+                if (decision.Court!=null)
+                {
+                    link.SetMeta("reservation",decision.Court.Reservation.Value.ToString());
+                    link.AccessibilityDescription=link.TooltipText=notice;
+                }
+            }
             else OverviewLabel(body,notice,17,Ink);
         }
         if (slot.Local is { } visit)

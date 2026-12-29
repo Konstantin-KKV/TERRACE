@@ -1,8 +1,8 @@
 # Phase 9 · Source history
 
-Through `434ab20fe8affaec86f00c1bd7a64e461a169418`
+Through `7fed450da900cf8b3ee488ad7288bd9391604be7`
 
-Base `c223eb4e1efe0185d6c57711572fbfb2a28cf52c`. 33 commits and 165 paths with a net change. [Files](PHASE_9_FILES.csv) · [Evidence and current state](PHASE_9_STATE.md) · [Restore points](PHASE_9_RECOVERY_POINTS.md).
+Base `c223eb4e1efe0185d6c57711572fbfb2a28cf52c`. 37 commits and 188 paths with a net change. [Files](PHASE_9_FILES.csv) · [Evidence and current state](PHASE_9_STATE.md) · [Restore points](PHASE_9_RECOVERY_POINTS.md).
 
 Snapshot of committed source through the printed revision. The index commit itself and any subsequent work are outside this range. Check git log for later changes. Commit existence alone does not establish verification or publication.
 
@@ -41,3 +41,7 @@ Snapshot of committed source through the printed revision. The index commit itse
 | `48bc9a1ee45f7a6e2e2d82e6b5aba009b098225c` | Align dated entries with passport evidence and follow an unaffiliated first season opening |
 | `3734bb82f209cab8f83f3009a4b4fd2f23fc2029` | Trace the first council settlement through payment and restart in both languages |
 | `434ab20fe8affaec86f00c1bd7a64e461a169418` | Reuse fallback crowd sheets and verify paired replay ownership across reopen and resize |
+| `4f50e68780f197f7c58f80f325ddd34ad0595842` | Verify paid paired-sector replays and resource limits under normal frame scheduling |
+| `d3657e2fbd3eb1fe873f9574ee9704baa4604c2d` | Carry the first stamp into personal goals and match distinct examples entered on the same day |
+| `be42cacac844cc7b02d57c47d828c16b44466ed4` | Repeat an ordinary weekday with current costs and let players reopen the exact receipts |
+| `7fed450da900cf8b3ee488ad7288bd9391604be7` | Let a shared print shift or class introduce the same host at the next local meeting |

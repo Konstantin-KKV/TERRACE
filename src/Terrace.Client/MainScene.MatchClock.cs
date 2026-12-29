@@ -252,6 +252,7 @@ public partial class MainScene
         };
         var title = entry.Topic switch
         {
+            DecisionTopic.Court when entry.Court is { } session => CourtPlanText(entry,session),
             DecisionTopic.HomeBudget => BiographyText("Household", "Домашние расходы"),
             DecisionTopic.GroupBudget => BiographyText("Group payments", "Платежи группы"),
             DecisionTopic.TravelResponse => BiographyText("Away day", "Выезд или личные дела"),
@@ -275,7 +276,7 @@ public partial class MainScene
                 ? EventTitle(pending) : Ui("nav-assembly"),
             _ => Ui("nav-matchday")
         };
-        if (entry.Amount > 0) title += (entry.Priority == DecisionPriority.Deadline
+        if (entry.Amount > 0 && entry.Topic!=DecisionTopic.Court) title += (entry.Priority == DecisionPriority.Deadline
             ? BiographyText(" · short ", " · не хватает ") : " · ") + Money(entry.Amount);
         if (entry.Fixture is { } fixture && _world.Fixtures.FirstOrDefault(f => f.Id == fixture) is { } game)
             title += " · " + FixtureLabel(game);
@@ -291,7 +292,9 @@ public partial class MainScene
         if (_world.Career?.IsPersonalMode == true)
         {
             CloseReading();
-            if (entry.Priority == DecisionPriority.Result && entry.Topic == DecisionTopic.Match)
+            if (entry.Topic==DecisionTopic.Court && entry.Court is { } session)
+                ReviewCourtPlan(session);
+            else if (entry.Priority == DecisionPriority.Result && entry.Topic == DecisionTopic.Match)
                 ReadPaper(_journalDesk, "career-path");
             else
             {

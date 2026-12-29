@@ -3,7 +3,7 @@
 Generated from [acceptance](PHASE_9_ACCEPTANCE.csv) with `python3 -B tools/qa/phase9_ledger.py --write`.
 See [plan](PHASE_9_MASTER_PLAN.md) for gates and [state](PHASE_9_STATE.md) for the next run.
 
-171 Planned · 50 Implemented-Unverified · 24 Verified-Scenario · 1 Visual-Review-Pending · 7 Human-Review-Pending · 1 Blocked · 0 Deferred-with-reason
+168 Planned · 52 Implemented-Unverified · 25 Verified-Scenario · 1 Visual-Review-Pending · 7 Human-Review-Pending · 1 Blocked · 0 Deferred-with-reason
 
 | ID | Deliverable | Needs | Status | Evidence or open scope |
 |---|---|---|---|---|
@@ -82,8 +82,8 @@ See [plan](PHASE_9_MASTER_PLAN.md) for gates and [state](PHASE_9_STATE.md) for t
 | P9-D03.04 | Local customs | D01 D02 | Planned | evidence/P9-D03.04/ |
 | P9-D03.05 | Five playable weeks | D01 D02 | Planned | evidence/P9-D03.05/ |
 | P9-D04.01 | Practice paths | D01 | Planned | evidence/P9-D04.01/ |
-| P9-D04.02 | Regulated sports | D01 | Planned | evidence/P9-D04.02/ |
-| P9-D04.03 | Recovery | D01 | Planned | evidence/P9-D04.03/ |
+| P9-D04.02 | Regulated sports | D01 | Implemented-Unverified | [Proof](../qa/PHASE_9_COURT_CLOCK.md) · Weekly plan connects real commitments, deadlines and charges. Cup, hall and assessment evidence covers S14. Wider team and campaign variety open. |
+| P9-D04.03 | Recovery | D01 | Implemented-Unverified | [Proof](../qa/PHASE_9_COURT_CLOCK.md) · Last-day health and fee warning, rest option, break and return date. Exercise rest control natively and simultaneous deadlines across longer careers. |
 | P9-D04.04 | Mediation | D01 | Planned | evidence/P9-D04.04/ |
 | P9-D04.05 | Late career | D01 | Planned | evidence/P9-D04.05/ |
 | P9-D05 | Career comparison | D02 D03 D04 | Planned | evidence/P9-D05/ |
@@ -223,7 +223,7 @@ See [plan](PHASE_9_MASTER_PLAN.md) for gates and [state](PHASE_9_STATE.md) for t
 | P9-S11 | Cultural exchange | E21 | Planned | evidence/P9-S11/ |
 | P9-S12 | Regional start | F03 | Planned | evidence/P9-S12/ |
 | P9-S13 | Institutional evolution | F02 | Planned | evidence/P9-S13/ |
-| P9-S14 | Sports path | D04 | Planned | evidence/P9-S14/ |
+| P9-S14 | Sports path | D04 | Verified-Scenario | [Proof](../qa/PHASE_9_COURT_CLOCK.md) · RU/EN cup and hall paths, new terms require consent, fee timing, withdrawal, result, recovery date, saved hours and history. |
 | P9-S15 | Heritage | G01 | Planned | evidence/P9-S15/ |
 | P9-S16 | Quiet season | D05 | Implemented-Unverified | [Proof](../qa/PHASE_9_DAY.md) · Two seeds in November, meeting in a 248-day interval, charge and time after replay in both languages. Human review still open. |
 | P9-S17 | Long horizon | F11 | Implemented-Unverified | [Proof](../qa/PHASE_9_CADENCE.md) · Measured pilot choices and persistence. Retirement, succession, interpretation and regional histories still to test. |
