@@ -543,3 +543,7 @@ P9-G01.04 continues the existing print and consent systems. [Printed name](../qa
 
 - [Two sides and a three-year gap](../qa/PHASE_9_RECOLLECTION.md) with one public reference, 12 paid once, smaller speaker parties and separately settled match plans. Format 323 only on opt-in. The original snapshots before and after the ordinary meeting are byte-identical across the change. Six rejected save edits. No simulated consent.
 - RU and EN at 125%, 12 passes through the native register. 501 simulation checks, 235 focused persistence checks. Next refresh the restored suite and private Mac checkpoint. Keep the hardware, independent review and rights boundaries.
+
+## First regional export after 46008248
+
+The editor generated a unique StartScene.Regions.cs.uid during export. The asset gate passed and the internal universal app was made, then the clean source check stopped the package before acceptance. Keep the editor identity in version control and rerun the same package check from clean sources. No accepted archive from private428.
