@@ -439,3 +439,7 @@ PHASE_9_MAC records the SHA-256, internal-only scope and relocated app evidence.
 ## Passport after 3e46e536
 
 The interactive personal passport now follows a stamped visit to its journey and original payments. PHASE_9_STAMP_LEDGER records the warning-free solution build, 453 simulation, 235 focused persistence and 14 native runs. The group map separately reduces 57 real visits to 23 in both locales. Repair its record keys and link the group's archive and cashbook next.
+
+## Group register after 1e0e4757
+
+[Atlas and group receipts](../qa/PHASE_9_ATLAS_VISITS.md) preserves 57 dated matches and traces old bookings without changing the campaign. Ten successful native routes. Investigate intermittent ObjectDB warnings on two legacy exits. The e6cad52d restored regression passed all 3465 tests. Next measure the campaign theme on real native controls and consolidate shared spacing.

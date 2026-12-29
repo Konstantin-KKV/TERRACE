@@ -47,13 +47,13 @@ public partial class PilotAtlasView : Control
     public static readonly Color Selection = new("8a3d35");
 
     private const float Padding = 30f;
-    private const float MarkerInset = 13f;
-    private const int TagFontSize = 16;
-    private const float TagLine = 20f;
+    private const float MarkerInset = 23f;
+    private const int TagFontSize = 17;
+    private const float TagLine = 22f;
     /// <summary>Half the side of the square kept clear around every point when labels are placed.</summary>
-    private const float PointClearance = 10f;
+    private const float PointClearance = 20f;
     /// <summary>Distance between a point and a label that has been moved above or below it.</summary>
-    private const float LabelLift = 12f;
+    private const float LabelLift = 23f;
     /// <summary>Links stop short of the points they join, so the marks stay readable.</summary>
     private const float LinkGap = 15f;
 
@@ -169,10 +169,12 @@ public partial class PilotAtlasView : Control
                 _buttons.Add(key, button);
             }
             button.Text = place.Label;
+            button.SetMeta("printed_tag",place.Tag);
             button.Icon = place.Club;
             button.AddThemeConstantOverride("icon_max_width", 37);
             button.AddThemeConstantOverride("h_separation", 6);
             button.TooltipText = string.IsNullOrEmpty(place.Tip) ? ChooseTip(place.Label) : place.Tip;
+            button.AccessibilityDescription = button.TooltipText;
             _buttonLayer.MoveChild(button, index);
         }
         Select(selected);
@@ -424,6 +426,20 @@ public partial class PilotAtlasView : Control
         {
             var point = points[place.Key];
             var selected = place.Key == _selected;
+            if (_buttons.TryGetValue(place.Key,out var button) && button.Visible)
+            {
+                // In a tight cluster the label can sit above or below the pin.
+                // Keep its stem attached to the marker rather than a route.
+                var box = button.GetRect();
+                var edge = new Vector2(Mathf.Clamp(point.X,box.Position.X,box.End.X),
+                    Mathf.Clamp(point.Y,box.Position.Y,box.End.Y));
+                if (point.DistanceTo(edge)>14)
+                {
+                    var start = point + point.DirectionTo(edge)*13;
+                    _markLayer.DrawLine(start,edge,Sea,4,true);
+                    _markLayer.DrawLine(start,edge,selected ? TerraceDesign.Focus : DimPaper,1.5f,true);
+                }
+            }
             if (selected)
             {
                 _markLayer.DrawArc(point, 19, 0, Mathf.Tau, 48, TerraceDesign.Focus, 2, true);

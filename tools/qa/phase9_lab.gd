@@ -154,9 +154,16 @@ func visit()->bool:
     var picker:=find("world-atlas-layer") as OptionButton
     await reveal(picker)
     if not bounded(picker,"map-layers"):return false
-    var legend:=picker.get_parent().get_child(picker.get_index()+1) as Label
+    var legend:=find("atlas-key")
     if not bounded(legend,"map-legend"):return false
-    expect(not legend.text.is_empty(),"Empty key")
+    for mark in ["Home","Open","Booked"]:
+        var row:=find("atlas-key-"+mark)
+        if not row or row.get_child_count()!=2:
+            expect(false,"Missing mark "+mark)
+            return false
+        var caption:=row.get_child(1) as Label
+        expect(caption and not caption.text.is_empty() and row.get_child(0).size.x>0 and
+            legend.get_global_rect().grow(1).encloses(row.get_global_rect()),"Empty or clipped mark "+mark)
     if not await use_control("atlas-zoom-in") or not await use_control("atlas-zoom-reset",true):return false
     await shot("04-map")
     phase="ticket"

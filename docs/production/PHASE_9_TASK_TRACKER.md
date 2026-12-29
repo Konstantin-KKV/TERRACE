@@ -3,7 +3,7 @@
 Generated from [acceptance](PHASE_9_ACCEPTANCE.csv) with `python3 -B tools/qa/phase9_ledger.py --write`.
 See [plan](PHASE_9_MASTER_PLAN.md) for gates and [state](PHASE_9_STATE.md) for the next run.
 
-74 Planned · 123 Implemented-Unverified · 47 Verified-Scenario · 1 Visual-Review-Pending · 8 Human-Review-Pending · 1 Blocked · 0 Deferred-with-reason
+72 Planned · 125 Implemented-Unverified · 47 Verified-Scenario · 1 Visual-Review-Pending · 8 Human-Review-Pending · 1 Blocked · 0 Deferred-with-reason
 
 | ID | Deliverable | Needs | Status | Evidence or open scope |
 |---|---|---|---|---|
@@ -35,14 +35,14 @@ See [plan](PHASE_9_MASTER_PLAN.md) for gates and [state](PHASE_9_STATE.md) for t
 | P9-B03.04 | Match scene | B01 | Planned | evidence/P9-B03.04/ |
 | P9-B03.05 | Personal story | B01 | Implemented-Unverified | [Proof](../qa/PHASE_9_REOPEN.md) · Bounded story pages and next opportunity on the personal schedule. Other personal compositions, density and human review remain. |
 | P9-B03.06 | Financial record | B01 | Implemented-Unverified | [Proof](../qa/PHASE_9_DAILY_CASH.md) · Real month and day, statement, linked rent, ticket, expense receipts and long filtered book. Archive and official records have other probes. Broader material review pending. |
-| P9-B03.07 | Atlas and knowledge | B01 | Planned | evidence/P9-B03.07/ |
+| P9-B03.07 | Atlas and knowledge | B01 | Implemented-Unverified | [Proof](../qa/PHASE_9_ATLAS_VISITS.md) · Map first, collision checks for four selected cities in two profiles, year selection and dated source detail. Relationship graph and cross-view context still open. |
 | P9-B03.08 | Density and sparse state | B01 | Implemented-Unverified | [Proof](../qa/PHASE_9_PROGRAMME.md) · City room plus 0/1/3/40 workshop events. Matching type and row height, dated focus, restored museum handoff. Other sparse and large workloads remain. |
 | P9-B04.01 | HQ | B02 B03 | Verified-Scenario | [Proof](../qa/PHASE_9_HQ_DAY.md) · Actual interior progression, clickable objects, agenda, current balance and expected crew. Deadline before a direct step, protected last day and explicit payment in both languages and both roles. Forecast limited to the known decision journal. |
 | P9-B04.02 | Council | B02 B03 | Verified-Scenario | [Proof](../qa/PHASE_9_MATERIALS.md) · Dated assembly with seats and declared positions, previews of three motions, prior decision, payment record and reload in two languages. |
 | P9-B04.03 | Recruitment | B02 B03 | Verified-Scenario | [Proof](../qa/PHASE_9_APPLICATION.md) · Applications and invitations, known background and ties, actual signature decision and refusal impact, archive, empty state and keyboard access through a 200-member case. RU and EN. |
 | P9-B04.04 | City | B02 B03 | Implemented-Unverified | [Proof](../qa/PHASE_9_CITY_ROOM.md) · Six meeting dates, public notices, paid attendance, alternate host and linked receipts. Further civic venues and transport links open. |
 | P9-B04.05 | Career | B02 B03 | Implemented-Unverified | [Proof](../qa/PHASE_9_REUNION.md) · Personal week, event, alternatives, private diary and actual contact dates linked. Two-line links measured on real 5/10 year returns. Broader screen states and human composition review open. |
-| P9-B04.06 | Map | B02 B03 | Planned | evidence/P9-B04.06/ |
+| P9-B04.06 | Map | B02 B03 | Implemented-Unverified | [Proof](../qa/PHASE_9_ATLAS_VISITS.md) · Pilot city selection, live date, source-linked archived visits and layered key verified. Broader country hierarchy, boundary policy and data review remain. |
 | P9-B04.07 | Finance | B02 B03 | Verified-Scenario | [Proof](../qa/PHASE_9_DAILY_CASH.md) · Bounded finance scenario. Cash, next bill, match estimate, day breakdown, shortfall, receipts, typed expense, search over 69 items and reload in two languages. Other funds and visual signoff remain. |
 | P9-B04.08 | Museum | B02 B03 | Verified-Scenario | [Proof](../qa/PHASE_9_HANGINGS.md) · Actual show labels follow entry, maker, display, condition and same-day repair. Pending commitments cannot be doubled. 21 native runs include old saves, ticket gifts and return letters. |
 | P9-B04.09 | Newspaper | B02 B03 | Verified-Scenario | [Proof](../qa/PHASE_9_NEWSROOM.md) · Typed public contribution, one fee, a dated correction, a late reader thread, source and staff in historical and new editions, keyboard and pointer in RU and EN. |
@@ -184,7 +184,7 @@ See [plan](PHASE_9_MASTER_PLAN.md) for gates and [state](PHASE_9_STATE.md) for t
 | P9-G01.02 | Yearbook | E11 E21 | Planned | evidence/P9-G01.02/ |
 | P9-G01.03 | Exhibitions | E11 E21 | Implemented-Unverified | [Proof](../qa/PHASE_9_LININGS.md) · See HANGINGS and PRINT_FILING for labels, origin, wear and loans. A real exhibition visit can cut a lining, lowering the next repair for one displayed cloth. Broader search and audience outcomes pending. |
 | P9-G01.04 | Press history | E11 E21 | Planned | evidence/P9-G01.04/ |
-| P9-G01.05 | Passport | E11 E21 | Implemented-Unverified | [Proof](../qa/PHASE_9_STAMP_LEDGER.md) · Paired attendance, unique ground and payment counts, season ticket reuse, extra night, shuttle, moved ground, party and private branches. Group map still collapses annual repeats. |
+| P9-G01.05 | Passport | E11 E21 | Implemented-Unverified | [Proof](../qa/PHASE_9_ATLAS_VISITS.md) · See also STAMP_LEDGER for the personal branch. Group layer restored 23 to 57 actual fixtures, historical place and own payment. Incomplete histories, illustration provenance and coverage outside the plotted pilot remain. |
 | P9-G02 | Local data | A07 F01 | Planned | evidence/P9-G02/ |
 | P9-G03 | Route completeness | B04 D05 E03 G01 | Planned | evidence/P9-G03/ |
 | P9-H01.01 | Full regression | AG | Implemented-Unverified | [Proof](../qa/PHASE_9_REOPEN.md) · Independent restores through 3899f94a, 3,242 tests passed there. Repeat at later checkpoints, extend platform coverage. |

@@ -9,7 +9,8 @@ public partial class MainScene
 {
     private enum AtlasLayer { Cities, Clubs, Groups, Grounds, Planned, Visited, Relationships, Competitions, History }
     private AtlasLayer _atlasLayer;
-    private Label _atlasLayerLegend;
+    private HFlowContainer _atlasLayerLegend;
+    private ILookup<string,AtlasVisit> _atlasVisitBook;
     private VBoxContainer _atlasLayerFacts;
     private readonly Dictionary<string, IReadOnlyList<string>> _atlasRecords = new(StringComparer.Ordinal);
 
@@ -31,7 +32,10 @@ public partial class MainScene
         foreach (var layer in Enum.GetValues<AtlasLayer>()) selector.AddItem(AtlasLayerName(layer), (int)layer);
         selector.Select((int)_atlasLayer);
         tools.AddChild(selector);
-        _atlasLayerLegend = OverviewLabel(tools, string.Empty, 17, MutedInk);
+        _atlasLayerLegend = new HFlowContainer { Name="atlas-key" };
+        tools.AddChild(_atlasLayerLegend);
+        _atlasLayerLegend.AddThemeConstantOverride("h_separation",10);
+        _atlasLayerLegend.AddThemeConstantOverride("v_separation",1);
         _atlasLayerLegend.SizeFlagsHorizontal = SizeFlags.ExpandFill;
         _atlasLayerLegend.SizeFlagsVertical = SizeFlags.ShrinkCenter;
         var zoom = new HBoxContainer { Name = "atlas-zoom" };
@@ -60,7 +64,7 @@ public partial class MainScene
         var clubs = _world.Clubs.Values.Where(club => !NationsCup.IsSelect(club.Id) && ClubIsIn(club, city)).ToArray();
         var clubIds = clubs.Select(club => club.Id).ToHashSet();
         var organizations = _world.Organizations.Values.Where(item => item.Locality == city.Name || (item.Locality is null && clubIds.Contains(item.ClubId))).ToArray();
-        var needsFixtures = _atlasLayer is AtlasLayer.Planned or AtlasLayer.Visited or AtlasLayer.Competitions or AtlasLayer.History;
+        var needsFixtures = _atlasLayer is AtlasLayer.Planned or AtlasLayer.Competitions or AtlasLayer.History;
         var fixtures = needsFixtures ? _world.Fixtures.Where(fixture => FixtureIsIn(fixture, city)).ToArray() : [];
         var fixtureIds = fixtures.Select(fixture => fixture.Id).ToHashSet();
         IEnumerable<string> values = _atlasLayer switch
@@ -71,8 +75,6 @@ public partial class MainScene
             AtlasLayer.Planned => _world.MatchdayPlans.Where(plan => plan.OrganizationId == group.Id && plan.Cancellation is null &&
                 plan.Venue == MatchdayVenue.Away && fixtures.Any(f => f.Id == plan.FixtureId && f.Result is null && f.Date >= _world.CurrentDate))
                 .Select(plan => fixtures.First(item => item.Id == plan.FixtureId)).Select(item => $"{OverviewDate(item.Date)} · {FixtureLabel(item)}"),
-            AtlasLayer.Visited => _world.PassportStamps.Where(stamp => stamp.OrganizationId == group.Id && fixtureIds.Contains(stamp.FixtureId))
-                .Select(stamp => $"{OverviewDate(stamp.Date)} · {stamp.Ground}"),
             AtlasLayer.Relationships => organizations.Where(item => item.Id != group.Id)
                 .Select(item => RelationshipMapNode(_simulator.ViewIceberg(group.Id, item.Id))).OfType<RelationshipNetworkView.Node>()
                 .Select(item => $"{item.Title} · {item.TierLabel}"),
@@ -95,6 +97,8 @@ public partial class MainScene
     {
         _atlasRecords.Clear();
         var group = GetSelectedOrganization();
+        _atlasVisitBook = _atlasLayer==AtlasLayer.Visited
+            ? _simulator.AtlasVisits(group.Id).ToLookup(v=>v.City,StringComparer.Ordinal) : null;
         var home = _atlasCities.FirstOrDefault(city => group.Locality is { } seat ? seat == city.Name
             : _world.Clubs.TryGetValue(group.ClubId, out var club) && ClubIsIn(club, city));
         var links = new List<PilotAtlasView.Link>();
@@ -110,8 +114,8 @@ public partial class MainScene
         foreach (var city in _atlasCities)
         {
             var next = Array.Find(upcoming, item => FixtureIsIn(item, city));
-            var entries = AtlasLayerItems(city, group);
-            var active = entries.Count > 0;
+            var total = _atlasLayer==AtlasLayer.Visited ? _atlasVisitBook[city.Name].Count() : AtlasLayerItems(city, group).Count;
+            var active = total > 0;
             if (home is not null && home != city && active && _atlasLayer is AtlasLayer.Planned or AtlasLayer.Visited)
                 links.Add(new PilotAtlasView.Link(home.Name, city.Name, _atlasLayer == AtlasLayer.Planned
                     ? PilotAtlasView.LinkKind.Booked : PilotAtlasView.LinkKind.Played));
@@ -127,9 +131,9 @@ public partial class MainScene
                 Club = residents.Length == 1 && _atlasLayer is AtlasLayer.Cities or AtlasLayer.Clubs ? ClubBadge(residents[0].Id) : null,
                 Home = city == home, Visited = _atlasLayer == AtlasLayer.Visited && active,
                 Visits = visits?[city.Name].Count() ?? 0,
-                Tag = _atlasLayer == AtlasLayer.Cities && next is not null ? next.Date.ToString("dd.MM", UiCulture) : !active ? "" : entries.Count.ToString(UiCulture),
+                Tag = _atlasLayer == AtlasLayer.Cities && next is not null ? next.Date.ToString("dd.MM", UiCulture) : !active ? "" : total.ToString(UiCulture),
                 Tip = _atlasLayer == AtlasLayer.Cities && next is not null ? $"{AtlasCityLabel(city.Name)} · {MatchDate(next.Date)}\n{FixtureLabel(next)}"
-                    : _atlasLayer == AtlasLayer.Cities ? null : $"{AtlasCityLabel(city.Name)} · {AtlasLayerName(_atlasLayer)}: {entries.Count}"
+                    : _atlasLayer == AtlasLayer.Cities ? null : $"{AtlasCityLabel(city.Name)} · {AtlasLayerName(_atlasLayer)}: {total}"
             });
         }
         ClearChildren(_atlasDepartures);
@@ -171,13 +175,111 @@ public partial class MainScene
         }
         _atlasView.SetPlaces(places, _atlasCity);
         _atlasView.SetLinks(links);
-        _atlasLayerLegend.Text = _atlasLayer switch
+        AtlasKey();
+    }
+
+    private void AtlasKey()
+    {
+        ClearChildren(_atlasLayerLegend);
+        string T(string en,string ru)=>BiographyText(en,ru);
+        void Key(PilotAtlasView.Swatch mark,string caption)
         {
-            AtlasLayer.Cities => BiographyText("Square · base   /   Date · next match here   /   Solid · booked   /   Dotted · unbooked",
-                "Квадрат · база   /   Дата · ближайший матч здесь   /   Сплошная · бронь   /   Пунктир · без брони"),
-            AtlasLayer.Planned or AtlasLayer.Visited => BiographyText("Lines join matchday cities · square marks home", "Линии связывают города матчей · квадрат обозначает базу"),
-            _ => BiographyText("Figures count records in each city", "Числа показывают количество записей в городе")
-        };
+            var sample=Columns(_atlasLayerLegend,2);
+            sample.Name="atlas-key-"+mark;
+            sample.SizeFlagsHorizontal=SizeFlags.ShrinkBegin;
+            sample.AddChild(_atlasView.Sample(mark));
+            var text=OverviewLabel(sample,caption,17,new Color("dfd6bf"));
+            text.AutowrapMode=TextServer.AutowrapMode.Off;
+            text.SizeFlagsVertical=SizeFlags.ShrinkCenter;
+        }
+        Key(PilotAtlasView.Swatch.Home,T("Base","База"));
+        if (_atlasLayer==AtlasLayer.Visited)
+        {
+            Key(PilotAtlasView.Swatch.Visited,T("Matches attended","Матчей с группой"));
+            Key(PilotAtlasView.Swatch.Played,T("From base","От базы"));
+        }
+        else if (_atlasLayer==AtlasLayer.Planned)
+            Key(PilotAtlasView.Swatch.Booked,T("Paid trips","Оплаченные выезды"));
+        else if (_atlasLayer==AtlasLayer.Cities)
+        {
+            Key(PilotAtlasView.Swatch.Open,T("Open","Без брони"));
+            Key(PilotAtlasView.Swatch.Booked,T("Booked","Бронь"));
+            OverviewLabel(_atlasLayerLegend,T("Date · next match","Дата · ближайший матч"),17,new Color("dfd6bf"))
+                .AutowrapMode=TextServer.AutowrapMode.Off;
+        }
+        else OverviewLabel(_atlasLayerLegend,T("Number of records here","Число записей в городе"),17,new Color("dfd6bf"))
+            .AutowrapMode=TextServer.AutowrapMode.Off;
+    }
+
+    private void AtlasVisitSheet(AtlasVisit[] records)
+    {
+        string T(string en,string ru)=>BiographyText(en,ru);
+        var count=records.Length;
+        _atlasLayerFacts.SetMeta("visits",count);
+        if (count==0)
+        {
+            OverviewLabel(_atlasLayerFacts,T("No visits with this group here.","Группа здесь ещё не была."),18,MutedInk);
+            return;
+        }
+        var years=records.GroupBy(v=>v.Date.Year).ToArray();
+        var index=Columns(_atlasLayerFacts,6);
+        var year=new OptionButton{Name="atlas-inspect-year",AccessibilityName=T("Year of visit","Год посещения")};
+        index.AddChild(year);
+        foreach (var list in years) year.AddItem(list.Key.ToString(UiCulture),list.Key);
+        var fixture=new OptionButton{Name="atlas-inspect-game",AccessibilityName=T("Date of visit","Дата посещения"),
+            FitToLongestItem=false,SizeFlagsHorizontal=SizeFlags.ExpandFill};
+        index.AddChild(fixture);
+        var record=new VBoxContainer{Name="atlas-inspect-sheet"};
+        _atlasLayerFacts.AddChild(record);
+        AtlasVisit[] page=[];
+        void Read(int position)
+        {
+            ClearChildren(record);
+            if ((uint)position>=(uint)page.Length) return;
+            var visit=page[position];
+            var people=visit.People;
+            record.SetMeta("fixture",visit.Fixture.Value.ToString());
+            record.SetMeta("people",people);
+            var ground=OverviewLabel(record,visit.Ground+"  /  "+T($"Attended {people}",$"От группы {people}"),18,Ink);
+            ground.Name="atlas-inspect-ground";
+            if (_world.Fixtures.FirstOrDefault(f=>f.Id==visit.Fixture) is { } match)
+            {
+                var score=match.Result is { } result ? $"   {result.HomeGoals}–{result.AwayGoals}" : "";
+                SeasonLink(record,FixtureLabel(match)+score,"atlas-inspect-match",()=>OpenAtlasFixture(visit.Fixture));
+            }
+            var sources=Columns(record,6);
+            var report=SeasonLink(sources,T("Group report","Отчёт группы"),"atlas-inspect-report",
+                ()=>OpenArchiveRecord(visit.Attendance));
+            report.SetMeta("history_id",visit.Attendance.Value.ToString("N"));
+            if (visit.Payment is { } payment && visit.Cost is { } cost)
+            {
+                var bill=SeasonLink(sources,T("Booking","По плану")+"   −"+Money(cost),"atlas-inspect-payment",()=>
+                {
+                    OpenAccounts("receipts");
+                    FocusPayment(payment);
+                });
+                bill.SetMeta("transaction_id",payment.ToString("N"));
+            }
+        }
+        void SelectYear(int position)
+        {
+            if ((uint)position>=(uint)years.Length) return;
+            page=years[position].ToArray();
+            fixture.Clear();
+            for(int i=0;i<page.Length;i++)
+            {
+                var visit=page[i];
+                fixture.AddItem($"{MatchDate(visit.Date)}   ·   {i+1}/{page.Length}");
+                fixture.SetItemMetadata(i,visit.Fixture.Value.ToString());
+                fixture.SetItemTooltip(i,visit.Ground);
+            }
+            fixture.Select(0);
+            Read(0);
+        }
+        year.ItemSelected+=p=>SelectYear((int)p);
+        fixture.ItemSelected+=p=>Read((int)p);
+        year.Select(0);
+        SelectYear(0);
     }
 
     private void ShowLocalRegister(CityId place)
@@ -409,6 +511,13 @@ public partial class MainScene
         ClearChildren(_atlasLayerFacts);
         _atlasLayerFacts.Visible = _atlasLayer != AtlasLayer.Cities;
         if (!_atlasLayerFacts.Visible) return;
+        if (_atlasLayer==AtlasLayer.Visited)
+        {
+            var places=_atlasVisitBook[city.Name].ToArray();
+            BoldLabel(_atlasLayerFacts,BiographyText($"Group visits   /   {places.Length}",$"Матчи группы   /   {places.Length}"),18,Burgundy);
+            AtlasVisitSheet(places);
+            return;
+        }
         BoldLabel(_atlasLayerFacts, AtlasLayerName(_atlasLayer), 18, Burgundy);
         var items = AtlasLayerItems(city, group);
         if (items.Count == 0) OverviewLabel(_atlasLayerFacts, BiographyText("No matching records here.", "Для этого города записей нет."), 17, MutedInk);

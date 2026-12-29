@@ -80,7 +80,6 @@ public partial class MainScene
         var layers = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill, SizeFlagsVertical = SizeFlags.ShrinkCenter };
         mast.AddChild(layers);
         BuildAtlasLayers(layers);
-        _atlasLayerLegend.AddThemeColorOverride("font_color", new Color("dfd6bf"));
         // The week book lives lower on the page; the mast opens it on the current week without scanning the sections between.
         var weekBook = RoomLink(mast, AtlasUi("week-book"), OpenWeekBook);
         weekBook.Name = "world-atlas-week-book";
@@ -1170,8 +1169,8 @@ public partial class MainScene
                 && (shown is null || s.City == shown.Name))
             .GroupBy(s => s.FixtureId).Select(g => (Mark: g.First(), Visitors: g.Count()))
             .OrderByDescending(v => v.Mark.Date).ToArray();
-        _atlasTrips.GetParent<Control>().Visible = trips.Count > 0 || visits.Length > 0;
-        if (visits.Length > 0)
+        _atlasTrips.GetParent<Control>().Visible = trips.Count > 0 || visits.Length > 0 && _atlasLayer!=AtlasLayer.Visited;
+        if (visits.Length > 0 && _atlasLayer!=AtlasLayer.Visited)
         {
             Rule(_atlasTrips, RuleInk, 1);
             var years = new OptionButton { Name = "atlas-visit-year", FitToLongestItem = true };
