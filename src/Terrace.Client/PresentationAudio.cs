@@ -36,6 +36,8 @@ public partial class PresentationAudio : Node
 
     private const float SilentDb = -80f;
     private const int MixRate = 22050;
+    // The foreground animation reads this clock without changing the registered stand mixer.
+    internal const double StandBeatSeconds = (double)BeatSamples / MixRate;
     private const int LoopSeconds = 12;
     private const float FadeSeconds = 1.6f;
     private const double PollSeconds = 0.35;

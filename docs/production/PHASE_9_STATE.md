@@ -423,3 +423,7 @@ Recorded the old conflicting cloth assignments before changing either entry poin
 ## Exhibition work after ed07a5b3
 
 Format 317 only after an actual cut. One invitation connects a personal shift, the condition of an original, group evidence and a single reduced invoice. An ordinary visit or a later stand display does not earn that price. The 19 July family branch changes which work is possible. PHASE_9_LININGS covers the warning-free build, 453 simulation and 495 selected persistence tests, six focused cases and 12 native runs. Next reconcile actual journeys, linked debits and visited grounds on the private passport.
+
+## Internal package preflight after e6cad52d
+
+The registered mixer hash blocked export. Restored the exact mixer with the same visual clock exposed by its existing partial class, retaining all original asset checks. See PHASE_9_CHORUS for four repeat native runs and the 688-file check. Rebuild and verify an extracted copy on the available Mac before replacing the older evidence.

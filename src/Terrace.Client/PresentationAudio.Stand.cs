@@ -28,7 +28,6 @@ public partial class PresentationAudio
     private double _pulseClock;
     private bool _whistled, _standPlaying;
     private const int BeatSamples = 7938; // 0.36 s at 22050 Hz
-    internal const double StandBeatSeconds = (double)BeatSamples / MixRate;
     private const int Bar = BeatSamples * 8;
 
     private void InstallStand()
