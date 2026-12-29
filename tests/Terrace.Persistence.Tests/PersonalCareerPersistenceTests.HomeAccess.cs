@@ -29,6 +29,44 @@ public sealed partial class PersonalCareerPersistenceTests
     }
 
     [Theory]
+    [InlineData(0, 22)]
+    [InlineData(1, 20)]
+    [InlineData(2, 13)]
+    public void Home_access_changed_notice_protects_the_last_day_of_the_reserved_seat(int level, int cost)
+    {
+        var (world, sim, first, group) = AtHomeAccess(level);
+        var cutoff = first.Date.AddDays(-1);
+        var warning = Assert.Single(sim.DecisionJournal(), d => d.Fixture == first.Id && d.Priority == DecisionPriority.Deadline);
+        Assert.Equal(cutoff, warning.On);
+        Assert.Equal(first.Date, warning.Due);
+        Assert.Equal(cost, warning.Recoverable);
+        Assert.Null(sim.DecisionStop());
+        sim.SetPersonalMode(false);
+        Assert.DoesNotContain(sim.DecisionJournal(), d => d == warning);
+        sim.SetPersonalMode(true);
+        sim.AdvanceTo(world.ClubTransitions.Single().TransferOn);
+        Assert.Equal(DecisionTopic.HomeAccess, warning.Topic);
+        Assert.Equal(world.ClubTransitions.Single().AnnouncementId, warning.Admission!.Notice);
+        var control = CoastsLoad(world);
+        CampaignSimulator.ForLivePilot(control).AdvanceTo(cutoff);
+        var cash = control.Organizations[group].Cash;
+        var person = control.PersonalBalance(Mikhail);
+        sim.AdvanceToDecision();
+        Assert.Equal(cutoff, world.CurrentDate);
+        Assert.Equal(warning, sim.DecisionStop());
+        Assert.Equal(cash, world.Organizations[group].Cash);
+        Assert.Equal(person, world.PersonalBalance(Mikhail));
+        var again = CoastsLoad(world);
+        sim = CampaignSimulator.ForLivePilot(again);
+        sim.AdvanceToDecision();
+        Assert.Equal(cutoff, again.CurrentDate);
+        Assert.Equal(warning, sim.DecisionStop());
+        sim.ReturnPersonalTicket(first.Id, sim.PreviewTicketReturn(first.Id)!);
+        Assert.Equal(person + cost, again.PersonalBalance(Mikhail));
+        Assert.DoesNotContain(sim.DecisionJournal(), d => d.Fixture == first.Id);
+    }
+
+    [Theory]
     [InlineData(0,22)]
     [InlineData(1,20)]
     [InlineData(2,13)]
@@ -107,6 +145,7 @@ public sealed partial class PersonalCareerPersistenceTests
         }
         Assert.Equal(balance-(personal ? ClubTransition.CredentialPrice : 0m),w.PersonalBalance(Mikhail));
         Assert.Null(sim.PreviewTicketReturn(first.Id));
+        Assert.DoesNotContain(sim.DecisionJournal(), d => d.Topic == DecisionTopic.HomeAccess);
         Assert.Throws<InvalidOperationException>(()=>sim.ReturnPersonalTicket(first.Id,old));
         sim.AdvanceTo(first.Date);
         var final=CoastsLoad(w);

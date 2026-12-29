@@ -3,7 +3,7 @@
 Generated from [acceptance](PHASE_9_ACCEPTANCE.csv) with `python3 -B tools/qa/phase9_ledger.py --write`.
 See [plan](PHASE_9_MASTER_PLAN.md) for gates and [state](PHASE_9_STATE.md) for the next run.
 
-155 Planned · 61 Implemented-Unverified · 29 Verified-Scenario · 1 Visual-Review-Pending · 7 Human-Review-Pending · 1 Blocked · 0 Deferred-with-reason
+154 Planned · 62 Implemented-Unverified · 29 Verified-Scenario · 1 Visual-Review-Pending · 7 Human-Review-Pending · 1 Blocked · 0 Deferred-with-reason
 
 | ID | Deliverable | Needs | Status | Evidence or open scope |
 |---|---|---|---|---|
@@ -156,7 +156,7 @@ See [plan](PHASE_9_MASTER_PLAN.md) for gates and [state](PHASE_9_STATE.md) for t
 | P9-F02.04 | Rule consequences | F01 D10 | Planned | evidence/P9-F02.04/ |
 | P9-F02.05 | Private positions | F01 D10 | Planned | evidence/P9-F02.05/ |
 | P9-F02.06 | Voluntary cooperation | F01 D10 | Planned | evidence/P9-F02.06/ |
-| P9-F02.07 | Paid transition | F01 D10 | Planned | evidence/P9-F02.07/ |
+| P9-F02.07 | Paid transition | F01 D10 | Implemented-Unverified | [Proof](../qa/PHASE_9_HOME_CLOCK.md) · Dated personal seat recovery for direct, member and pass bookings, registration or deliberate miss. Group paid travel separately exercised. Wider jurisdictions and obligations open. |
 | P9-F02.08 | Source-linked news | F01 D10 | Planned | evidence/P9-F02.08/ |
 | P9-F02.09 | Seed frequencies | F01 D10 | Planned | evidence/P9-F02.09/ |
 | P9-F03.01 | Regional sheets | F01 B01 | Planned | evidence/P9-F03.01/ |

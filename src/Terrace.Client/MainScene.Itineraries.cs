@@ -179,8 +179,13 @@ public partial class MainScene
                 BiographyText("Only this date will be removed. Other season places stay paid.",
                     "Возврат за одну игру. Остальные места по абонементу сохранятся.") :
                 BiographyText("Full refund for this game.","Полный возврат за эту игру.");
-            OverviewLabel(paper,BiographyText($"Fan ID required from {day}. Register personally or through the group, or return this ticket. ",
-                $"С {day} нужен Fan ID. Оформите его лично или через группу либо сдайте билет. ")+terms,18,Burgundy).Name="home-access-changed";
+            var last = OverviewDate(quote.Departure.AddDays(-1));
+            var notice = OverviewLabel(paper, BiographyText(
+                $"Fan ID required from {day}. Register privately or through your group. Return the ticket by {last}. ",
+                $"С {day} нужен Fan ID. Оформите его лично или через группу. Сдать билет можно до {last} включительно. ") + terms, 18, Burgundy);
+            notice.Name = "home-access-changed";
+            notice.FocusMode = Control.FocusModeEnum.All;
+            notice.AccessibilityName = notice.Text;
         }
         var scope = quote.OnRoad ? BiographyText("Return second admission · lodging and return travel stay booked",
                 "Сдать второй билет на матч · ночлег и обратная дорога останутся")

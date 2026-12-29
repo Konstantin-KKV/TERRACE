@@ -262,6 +262,7 @@ public partial class MainScene
                 CareerUi($"travel-{offer.Travel}") + " · " + Money(offer.Cost) + " · " +
                 PassageName(rule) + " " + CareerUi("hours-short",rule.BookingHours),
             DecisionTopic.PersonalTicket => BiographyText("Personal ticket", "Личный билет"),
+            DecisionTopic.HomeAccess => BiographyText("Fan ID or refund · ", "Fan ID или возврат · ") + Money(entry.Recoverable),
             DecisionTopic.EmptyTravel => BiographyText("No travellers forecast · refund ", "По прогнозу никто не едет · возврат ") +
                 Money(entry.Recoverable),
             DecisionTopic.GroupBooking => BiographyText("Group booking", "Бронь группы"),
@@ -289,6 +290,29 @@ public partial class MainScene
         return kind + " " + OverviewDate(entry.On) + "   /   " + title;
     }
 
+    private async void FocusAdmissionTerms()
+    {
+        FocusCareer("home-access-changed");
+        // The journal may wrap onto two lines at 125%. Use the final layout and
+        // keep both alternatives in view without focusing a money action.
+        for (int i = 0; i < 3; i++)
+        {
+            await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+            if (!IsInstanceValid(this) || !IsInsideTree() || _reading != _journalDesk || _readingKey != "day") return;
+        }
+        if (_careerMode.FindChild("home-access-changed", true, false) is not Control notice || !notice.HasFocus()) return;
+        var bounds = _campaignScroll.GetGlobalRect();
+        var block = notice.GetGlobalRect();
+        foreach (var key in new[] { "ticket-return", "fan-id" })
+        {
+            if (_careerMode.FindChild(key, true, false) is not Control control || !control.IsVisibleInTree()) continue;
+            var combined = block.Merge(control.GetGlobalRect());
+            if (combined.Size.Y + 16 <= bounds.Size.Y) block = combined;
+        }
+        var inset = Math.Min(bounds.Size.Y * 0.46f, Math.Max(0, bounds.Size.Y - block.Size.Y - 16f));
+        _campaignScroll.ScrollVertical += (int)Math.Floor(block.Position.Y - bounds.Position.Y - inset);
+    }
+
     private void OpenDecision(DecisionEntry entry)
     {
         if (_world.Career?.IsPersonalMode == true)
@@ -304,7 +328,8 @@ public partial class MainScene
                 if (entry.Fixture is { } game) _personalFixture = game;
                 RefreshPersonalCareer();
                 ReadPaper(_journalDesk, entry.Group.HasValue ? "membership" : "day");
-                if (entry.Connection is { } destination) FocusCareer("itinerary-terms-" + destination.Value);
+                if (entry.Topic == DecisionTopic.HomeAccess) FocusAdmissionTerms();
+                else if (entry.Connection is { } destination) FocusCareer("itinerary-terms-" + destination.Value);
                 else if (entry.Fixture is { } fixture) FocusCareer("post-" + fixture.Value);
             }
         }

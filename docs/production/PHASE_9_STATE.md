@@ -185,3 +185,7 @@ D01. [Planner](../qa/PHASE_9_PLANNER.md). 78 focused, 436 simulation, eight nati
 ## Host inventory after 2eac1dda
 
 [Credited copies](../qa/PHASE_9_PRINT_FILING.md) ties the physical source and licensed display to a dated recall on both desks. Six native routes, 436 simulation and five targeted tests passed. The active agreement, expiry and immutable papers require no migration. Investigating the last day to recover a personal home ticket after an access change.
+
+## Home gate after 9c089bf0
+
+[Last personal refund day](../qa/PHASE_9_HOME_CLOCK.md) closes a missed stop on tickets sold before a registration change. Ten native settlement paths, 61 focused and 436 simulation tests passed. The wider 103 cases from the previous block passed. Next trace the effective rules and the separate decisions that amend them.

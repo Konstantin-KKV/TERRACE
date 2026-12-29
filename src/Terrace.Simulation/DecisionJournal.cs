@@ -5,7 +5,7 @@ namespace Terrace.Simulation;
 public enum DecisionTopic
 {
     HomeBudget, GroupBudget, TravelResponse, PersonalTicket, GroupBooking, StandOrder,
-    Recommendation, MembershipReview, Admission, Refusal, Debrief, Leadership, Council, Match, ArchiveLesson, StandPartners, Court, EmptyTravel
+    Recommendation, MembershipReview, Admission, Refusal, Debrief, Leadership, Council, Match, ArchiveLesson, StandPartners, Court, EmptyTravel, HomeAccess
 }
 
 public enum DecisionPriority { Deadline, Result, Commitment, Opportunity }
@@ -20,6 +20,7 @@ public sealed record DecisionEntry(DecisionTopic Topic, DecisionPriority Priorit
     public FixtureId? Connection { get; init; }
     public decimal ThroughFare { get; init; }
     public decimal Recoverable { get; init; }
+    public PersonalRefund.Change? Admission { get; init; }
     public CourtSession? Court { get; init; }
     public bool BelowCondition { get; init; }
 }
@@ -137,6 +138,13 @@ public sealed partial class CampaignSimulator
             if (career.Trips.Any(t => t.FixtureId == game.Id && (!PersonalRefund.Closed(t) || JourneyHomeHours(game.Date) > 0))
                 || career.AwayDays?.Any(d => d.Fixture == game.Id) == true)
             {
+                // Only an already reserved home seat whose admission terms have actually
+                // changed. A pass returns its share for this date. Requote on every step.
+                if (game.Date > today && game.Date.DayNumber - 1 <= end.DayNumber &&
+                    career.Trips.Any(t => t.FixtureId == game.Id && t.Travel == PersonalTravel.HomeTicket && t.Result == null) &&
+                    PreviewTicketReturn(game.Id) is { Refund: > 0 } offer && offer.Tickets[0].Home is { } notice)
+                    yield return new DecisionEntry(DecisionTopic.HomeAccess, DecisionPriority.Deadline,
+                        game.Date.AddDays(-1), game.Date, game.Id) { Recoverable = offer.Refund, Admission = notice };
                 yield return new(DecisionTopic.Match, game.Result == null ? DecisionPriority.Commitment : DecisionPriority.Result,
                     game.Date, Fixture: game.Id);
                 continue;
