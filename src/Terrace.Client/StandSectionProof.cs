@@ -140,14 +140,37 @@ public partial class StandSectionProof : Control
         QueueRedraw();
     }
 
-    // One small mipmapped sheet per club colour, shared by all the people in this view.
+    // Paired views and subsequent visits share only immutable prints. Keep at most
+    // two fallback liveries in the shared cache. Live stages keep their own handle.
+    private sealed class FallbackPrint
+    {
+        internal Texture2D Gestures;
+        internal Texture2D Rail;
+    }
+
+    private static readonly Dictionary<uint, FallbackPrint> FallbackLibrary = new();
+    private FallbackPrint _fallback;
+    private Color _fallbackInk;
+
+    private FallbackPrint FallbackForClub()
+    {
+        if (_fallback != null && _fallbackInk == ClubInk) return _fallback;
+        RegisterPrintCleanup();
+        _fallbackInk = ClubInk;
+        var dye = ClubInk.ToRgba32();
+        if (!FallbackLibrary.TryGetValue(dye, out _fallback))
+        {
+            if (FallbackLibrary.Count >= 2) FallbackLibrary.Clear();
+            FallbackLibrary[dye] = _fallback = new FallbackPrint();
+        }
+        return _fallback;
+    }
+
     // Arms meet at shoulders, elbows and wrists. Hands anchor scarves above the heads.
-    private Texture2D _gestures;
-    private Color _dye;
     private Texture2D Gestures()
     {
-        if (_gestures != null && _dye == ClubInk) return _gestures;
-        _dye = ClubInk;
+        var prints = FallbackForClub();
+        if (prints.Gestures != null) return prints.Gestures;
         string club = "#" + ClubInk.ToHtml(false);
         var svg = new System.Text.StringBuilder("<svg xmlns='http://www.w3.org/2000/svg' width='320' height='320'>");
         string[] coats = { "#222929", "#44474a", club, "#544941", "#ad9980", "#1a1e21" };
@@ -170,18 +193,15 @@ public partial class StandSectionProof : Control
         using var image = new Image();
         if (image.LoadSvgFromString(svg.Append("</svg>").ToString()) != Error.Ok) return null;
         image.GenerateMipmaps();
-        _gestures = ImageTexture.CreateFromImage(image);
-        return _gestures;
+        return prints.Gestures = ImageTexture.CreateFromImage(image);
     }
 
     // The full bank is read at icon scale. At the rail a separate sheet has legs, shoes,
     // jackets, knit caps and hand poses. One row is at rest, one holds a scarf aloft.
-    private Texture2D _railPrint;
-    private Color _railDye;
     private Texture2D RailPrint()
     {
-        if (_railPrint != null && _railDye == ClubInk) return _railPrint;
-        _railDye = ClubInk;
+        var prints = FallbackForClub();
+        if (prints.Rail != null) return prints.Rail;
         string dye = "#" + ClubInk.ToHtml(false);
         var svg = new System.Text.StringBuilder("<svg xmlns='http://www.w3.org/2000/svg' width='1536' height='640'>");
         string[] coats = { "#2b3036", "#625345", "#464c46", "#22252b", "#393e47", "#685f4c", "#2a3835", "#2c2d2e" };
@@ -255,7 +275,7 @@ public partial class StandSectionProof : Control
         using var paint = new Image();
         if (paint.LoadSvgFromString(svg.Append("</svg>").ToString()) != Error.Ok) return null;
         paint.GenerateMipmaps();
-        return _railPrint = ImageTexture.CreateFromImage(paint);
+        return prints.Rail = ImageTexture.CreateFromImage(paint);
     }
 
     private Vector2 _railCentre;
@@ -644,7 +664,7 @@ public partial class StandSectionProof : Control
     private const int DeckRows = 18, SeatsPerRow = 56;
     private readonly (Vector2 Feet, float Height, int Pose, float Shade, bool Mirror)[] _rowFigures =
         new (Vector2, float, int, float, bool)[SeatsPerRow];
-    private Texture2D _contact;
+    private static Texture2D _contact;
     private static readonly Color ContactInk = new(0, 0, 0, .26f);
 
     // One immutable alpha mask of the original twelve-sided footprint. Only
@@ -652,6 +672,7 @@ public partial class StandSectionProof : Control
     // its own figures and in front of the previous row.
     private static Texture2D ContactMask()
     {
+        RegisterPrintCleanup();
         const int edge = 96;
         var pixels = new byte[edge * edge * 4];
         for (int y = 0; y < edge; ++y)

@@ -32,11 +32,7 @@ public partial class StandSectionProof
         if (!TerraceKitArt.Active || DisplayServer.GetName() == "headless") return;
         var dye = ink.ToRgba32();
         if (EndLibrary.ContainsKey(dye) || (_preparing != null && _preparingInk == dye)) return;
-        if (!_cleanupRegistered && Engine.GetMainLoop() is SceneTree tree)
-        {
-            tree.Root.TreeExiting += ReleaseStudies;
-            _cleanupRegistered = true;
-        }
+        RegisterPrintCleanup();
         var first = StudyPath("v1");
         var second = StudyPath("v2");
         // The temporary starting world can have different colours from a
@@ -54,11 +50,20 @@ public partial class StandSectionProof
         });
     }
 
+    private static void RegisterPrintCleanup()
+    {
+        if (_cleanupRegistered || Engine.GetMainLoop() is not SceneTree tree) return;
+        tree.Root.TreeExiting += ReleaseStudies;
+        _cleanupRegistered = true;
+    }
+
     private static void ReleaseStudies()
     {
         // Finish CPU work before the engine tears down the image decoder.
         FinishPreparation();
         EndLibrary.Clear();
+        FallbackLibrary.Clear();
+        _contact = null;
         _cleanupRegistered = false;
     }
 
@@ -84,6 +89,7 @@ public partial class StandSectionProof
         var prepared = _preparing != null && _preparingInk == dye
             ? FinishPreparation() : PrepareStudy(StudyPath("v1"), StudyPath("v2"), ink);
         if (prepared == null) return null;
+        RegisterPrintCleanup();
         using var print = Image.CreateFromData(1536, prepared.Height, true, Image.Format.Rgba8, prepared.Mips);
         if (EndLibrary.Count >= 4) EndLibrary.Clear();
         var texture = EndLibrary[dye] = ImageTexture.CreateFromImage(print);

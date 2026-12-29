@@ -129,3 +129,7 @@ D01. [Planner](../qa/PHASE_9_PLANNER.md). 78 focused, 436 simulation, eight nati
 ## Group opening after 48bc9a1e
 
 [Council through restart](../qa/PHASE_9_FIRST_GROUP.md) ties the 66 payment to the same decision and two actual holders in RU and EN. All saved fields compared with only the test-authored title and new layer keys aliased. The next performance trial measures the embedded paid pair, isolated from the earlier single-sector projection.
+
+## Paired-sector resource control after 3734bb82
+
+[Native replay study](../qa/PHASE_9_PAIR.md) located repeat rasterization in the fallback and separate contact masks in each stage. Shared colour-bounded prints and root cleanup. Repeated the six control images, measured two 24-cycle runs and kept the 75 FPS harness results separate. Follow with the complete native window matrix without the test limiter and personal goal work.

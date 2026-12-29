@@ -133,7 +133,7 @@ See [plan](PHASE_9_MASTER_PLAN.md) for gates and [state](PHASE_9_STATE.md) for t
 | P9-E12.05 | Event synchronization | A03 | Planned | evidence/P9-E12.05/ |
 | P9-E13.01 | Frame distributions | E10 E11 E12 | Implemented-Unverified | [Proof](../qa/PHASE_9_ONE_SECTOR.md) · One-sector grid validated, 76 cases across 19 real launches. 1 rejected control logged. Paired sectors, resize and overhead still pending. |
 | P9-E13.02 | Target device | E10 E11 E12 | Implemented-Unverified | [Proof](../qa/PHASE_9_ONE_SECTOR.md) · Intel Mac AC, p95 <=14.723 ms in 76 cases. 157/44795 intervals above 1/60s and p99 up to 25.56ms. Further interaction and hardware review pending. |
-| P9-E13.03 | Invariant replay and memory | E10 E11 E12 | Implemented-Unverified | [Proof](../qa/PHASE_9_ROOF.md) · No change to the original paid match through each projection and replay. Allocation comparison complete for two configurations. Repeated-open soak pending. |
+| P9-E13.03 | Invariant replay and memory | E10 E11 E12 | Implemented-Unverified | [Proof](../qa/PHASE_9_PAIR.md) · Paid pair checks with and without local assets, saves after restart, six equal PNGs, 48 post-change reopen samples, no retained nodes. Single-sector long soak and broader resource checks open. |
 | P9-E13.04 | Continuous capture | E10 E11 E12 | Verified-Scenario | [Proof](../qa/PHASE_9_LIVE_TAKE.md) · 61.21s continuous native RU VFR, actual 2/3 outcome, day/night replay with crowd, archive reload, all 1626 timestamps verified. Silent. Human acceptance separate. |
 | P9-E20.01 | Network and mode | D01 | Planned | evidence/P9-E20.01/ |
 | P9-E20.02 | Booking terms | D01 | Implemented-Unverified | [Proof](../qa/PHASE_9_CONNECTION.md) · Two domestic stops and a cross-border service, costs, usable hours, attendance versus booking, expiry and reload. Group capacity changes, cancellation and disruption still open. |
@@ -228,7 +228,7 @@ See [plan](PHASE_9_MASTER_PLAN.md) for gates and [state](PHASE_9_STATE.md) for t
 | P9-S16 | Quiet season | D05 | Implemented-Unverified | [Proof](../qa/PHASE_9_DAY.md) · Two seeds in November, meeting in a 248-day interval, charge and time after replay in both languages. Human review still open. |
 | P9-S17 | Long horizon | F11 | Implemented-Unverified | [Proof](../qa/PHASE_9_CADENCE.md) · Measured pilot choices and persistence. Retirement, succession, interpretation and regional histories still to test. |
 | P9-S18 | Accessibility | B05 | Planned | evidence/P9-S18/ |
-| P9-S19 | Performance | E13 | Implemented-Unverified | [Proof](../qa/PHASE_9_ONE_SECTOR.md) · Frame interval sources, warm playback, back-to-back replays and first draw documented. Stress projections only. Need resizing and repeated opens with two sectors. |
+| P9-S19 | Performance | E13 | Implemented-Unverified | [Proof](../qa/PHASE_9_PAIR.md) · Pair overlay, resize and repeat samples complement ONE_SECTOR. Observed capped frame pacing. Uncapped full comparison, wider stress and target acceptance still open. |
 | P9-S20 | Recovery | A07 | Verified-Scenario | [Proof](../qa/PHASE_9_RECOVERY.md) · Historical charter, cash, exact files, cancel, current record and two weekly banks on Intel Mac |
 | P9-S21 | Export | H01 | Planned | evidence/P9-S21/ |
 | P9-S22 | Rights & human QA | H02 | Planned | evidence/P9-S22/ |
