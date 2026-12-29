@@ -306,6 +306,8 @@ public sealed partial class CampaignSimulator
                 && item.Date == _world.CurrentDate && item.RelatedEntityIds.Contains(career.CharacterId.Value))))
             return "You can change your work schedule once a day.";
         var today = _world.CurrentDate;
+        if (career.PendingRest() is { } rest && ProposedHours(career,rest.On,employment)<0)
+            return PlannedRest.JobConflict;
         foreach (var t in career.Trips)
             if (t.Stay is { } stay && stay.ReturnOn() >= today && !PersonalRefund.Closed(t))
                 foreach (var (date,_) in stay.Schedule.Stages(stay.Match))
@@ -329,7 +331,8 @@ public sealed partial class CampaignSimulator
         var guests=(career.GuestTickets??[]).Where(g=>g.Result==null).Select(g=>GuestMatch.Find(g.Number)!.Day);
         var nights = career.Trips.Where(t => t.Stay != null && !PersonalRefund.Closed(t))
             .SelectMany(t => new[] { t.Stay!.Departure(),t.Stay.ReturnOn() }).Where(d => d>=today);
-        return booked.Concat(other).Concat(shifts).Concat(guests).Concat(nights).Distinct().Order();
+        var dates=booked.Concat(other).Concat(shifts).Concat(guests).Concat(nights);
+        return (career.PendingRest() is { } rest ? dates.Append(rest.On) : dates).Distinct().Order();
     }
 
     public WorkScheduleOffer PreviewPersonalEmployment(PersonalEmployment employment)
@@ -399,7 +402,8 @@ public sealed partial class CampaignSimulator
     }
 
     private int PersonalNonTripHours(PersonalCareer career, DateOnly day) =>
-        career.GuestHours(day) + career.CourtHours(day) + (career.Port?.Hours(day) ?? 0)
+        (career.PendingRest()?.On==day ? PlannedRest.Hours : 0)
+        + career.GuestHours(day) + career.CourtHours(day) + (career.Port?.Hours(day) ?? 0)
         + career.Trips.Where(t => t.BookedOn == day).Sum(t => t.Passage?.BookingHours ?? 0)
         + (career.SocietyDay(day) is { Result: null or { Entry:SectionEntry.Present } } pass ? pass.Hours : 0)
         + (_world.ClubTrust?.Subscription?.PaidOn == day ? 1 : 0)
@@ -524,7 +528,7 @@ public sealed partial class CampaignSimulator
     /// <summary>The time and personal funds checked and charged for one activity.</summary>
     public static (int Hours, decimal Cost) ActivityTerms(PersonalActionKind kind) => kind switch
     {
-        PersonalActionKind.Rest => (2, 0m),
+        PersonalActionKind.Rest => (PlannedRest.Hours, 0m),
         PersonalActionKind.Family => (PersonalCareer.VisitHours, PersonalCareer.VisitCost),
         PersonalActionKind.FamilySundays => (1, PersonalCareer.SundayCount * PersonalCareer.VisitCost),
         PersonalActionKind.Housework => (PersonalCareer.HouseworkHours, 0m),

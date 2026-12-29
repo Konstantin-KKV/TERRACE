@@ -18,9 +18,9 @@ internal static partial class CareerHorizon
         if (args.Length != 6 || !int.TryParse(args[1],out var years) || years is not (1 or 5 or 10 or 25 or 50) ||
             !int.TryParse(args[2],out var slot) || slot is not (101 or 201 or 301 or 1501 or 1521) ||
             !int.TryParse(args[3],out var seed) ||
-            args[4] is not ("quiet" or "notice" or "family" or "road" or "work" or "local") || Path.Exists(args[5]))
+            args[4] is not ("quiet" or "notice" or "family" or "road" or "work" or "local" or "work-rest" or "work-first") || Path.Exists(args[5]))
         {
-            Console.Error.WriteLine("--regional-budget years slot seed quiet|notice|family|road|work|local new-directory");
+            Console.Error.WriteLine("--regional-budget years slot seed quiet|notice|family|road|work|local|work-rest|work-first new-directory");
             return 2;
         }
         try
@@ -56,7 +56,7 @@ internal static partial class CareerHorizon
         var opening=world.PersonalBalance(who);
         var floor=opening;
         var store=new JsonCampaignStore();
-        if (route=="work") game.ChangePersonalEmployment(PersonalEmployment.FullTime);
+        if (route is "work" or "work-rest" or "work-first") game.ChangePersonalEmployment(PersonalEmployment.FullTime);
         int notices=0, cooked=0, sundays=0, rests=0, considered=0, unaffordable=0, unavailable=0, tickets=0;
         int visits=0, periods=0, lowHealth=0, unsupported=0, activityHours=0;
         var next=start;
@@ -83,6 +83,11 @@ internal static partial class CareerHorizon
                     activityHours+=CampaignSimulator.ActivityTerms(kind).Hours;
                     actions.Add(kind.ToString());
                 }
+                if (route=="work-first" && career.Health<70 && Can(PersonalActionKind.Rest))
+                {
+                    Act(PersonalActionKind.Rest);
+                    rests++;
+                }
                 var home=game.PreviewHouseholdSlot();
                 if (home!=null) notices++;
                 if (route!="quiet" && (home!=null || route!="notice" && periods%2==0) && Can(PersonalActionKind.Housework))
@@ -93,6 +98,12 @@ internal static partial class CareerHorizon
                 if (route is not ("quiet" or "notice"))
                 {
                     if (career.Health<70 && Can(PersonalActionKind.Rest)) { Act(PersonalActionKind.Rest); rests++; }
+                    else if (route=="work-rest" && career.Health<70 && next.AddDays(1)<start.AddYears(years) &&
+                        game.PreviewRest(next.AddDays(1)) is { } plan)
+                    {
+                        game.ReserveRest(plan);
+                        actions.Add("PlanRest");
+                    }
                     if (route=="family" && career.FamilySupport<55 && Can(PersonalActionKind.FamilySundays) &&
                         game.PreviewHousehold()?.Remaining>=PersonalCareer.WeeklyEssentials+CampaignSimulator.ActivityTerms(PersonalActionKind.FamilySundays).Cost)
                     {
@@ -175,9 +186,11 @@ internal static partial class CareerHorizon
             if (Digest(copy)!=digest || world.CurrentDate!=end || world.Career?.CharacterId!=who ||
                 world.PersonalBalance(who)!=cashEnd || game.IndividualPassport(who).Matches!=passport.Matches)
                 throw new InvalidDataException("Round trip diverged.");
+            var plans=careerAtEnd.RestPlans?.Count??0;
+            var recovered=careerAtEnd.RestPlans?.Count(p=>p.Result==RestOutcome.Taken)??0;
             var record=new{country,slot,seed,route,target,date,person=who.Value,opening,cashEnd,income,spent,floor,
                 weeks,underpaid,gap,services,periods,notices,cooked,sundays,rests,visits,activityHours,
-                lowHealth,unsupported,health=careerAtEnd.Health,support=careerAtEnd.FamilySupport,
+                lowHealth,unsupported,plans,recovered,health=careerAtEnd.Health,support=careerAtEnd.FamilySupport,
                 considered,unavailable,unaffordable,tickets,stays,admitted,pending,home=passport.HomeMatches,away=passport.AwayMatches,
                 grounds=passport.Grounds.Count,history=world.History.Count,digest};
             log.Flush();

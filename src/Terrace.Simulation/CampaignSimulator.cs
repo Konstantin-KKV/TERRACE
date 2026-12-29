@@ -296,6 +296,7 @@ public sealed partial class CampaignSimulator
             DeliverPantry(date);
             _world.NorthernFile?.Publish(_world,date);
             AdvancePersonalCareer(date);
+            TakePlannedRest(date);
             if (goodsQueue is { Count: > 0 }) DeliverGoods(goodsQueue, date);
             var resolvedToday = new List<(Fixture Fixture, HistoricalEvent History)>();
             foreach (var (index,fixture) in FixturesDue(date))

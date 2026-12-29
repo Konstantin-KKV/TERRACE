@@ -338,7 +338,8 @@ public sealed partial class JsonCampaignStore
     internal const int CourtMoveVersion = 307;
     internal const int ReunionVersion = 308;
     internal const int AwayStayVersion = 309;
-    public const int CurrentFormatVersion = AwayStayVersion;
+    internal const int PlannedRestVersion = 310;
+    public const int CurrentFormatVersion = PlannedRestVersion;
 
     private static bool UsesTypefaces(WorldState world) => world.StandDesigns.Any(d =>
         d.Revisions.Any(r => r.Layers.Any(l => l.Typeface != StandTypeface.Campaign)));
@@ -355,6 +356,7 @@ public sealed partial class JsonCampaignStore
     // old saves use the lowest compatible schema until new evidence is recorded.
     private static int RequiredFormat(WorldState world)
     {
+        if (world.Career?.RestPlans!=null) return PlannedRestVersion;
         if (world.Career?.Trips.Exists(t => t.Stay != null) == true) return AwayStayVersion;
         if (world.Career?.Commitments.Any(c => c.Reunion != null) == true) return ReunionVersion;
         if (world.Career?.CityVisits?.Exists(v => v?.SaturdayFixture != null) == true) return CourtMoveVersion;
@@ -1313,6 +1315,7 @@ public sealed partial class JsonCampaignStore
         if (snapshot.CircuitOrigin != null) CheckLinks(CampaignReference.Association,()=>world.BindCircuit(snapshot.CircuitOrigin,snapshot.LinkedCircuit));
         ValidateCourtDates(world);
         ValidateAwayStays(world,snapshot.FormatVersion);
+        ValidateRestPlans(world,snapshot.FormatVersion);
         // Local hall rules depend on the bound home and companion circuits.
         ValidateSociety(world,snapshot.FormatVersion);
         ValidateGuestEdition(world,snapshot.FormatVersion);

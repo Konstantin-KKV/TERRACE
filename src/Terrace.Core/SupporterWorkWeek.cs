@@ -49,7 +49,9 @@ public sealed partial record PersonalCareer
 
     public int ShiftFatigue(DateOnly monday, int age, (DateOnly Day, PersonalEmployment Job)? proposed = null)
     {
-        if (!WorkedAfterShift(monday, proposed) || Activities.Any(a => a.Kind == PersonalActionKind.Rest
+        if (!WorkedAfterShift(monday, proposed) ||
+            PendingRest() is { } plan && monday.DayNumber-plan.On.DayNumber is >= 1 and <= 7 ||
+            Activities.Any(a => a.Kind == PersonalActionKind.Rest
                 && monday.DayNumber - a.On.DayNumber is >= 1 and <= 7)) return 0;
         return age switch { >= 60 => 8, >= 45 => 6, _ => 4 };
     }

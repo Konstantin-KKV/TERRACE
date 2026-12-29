@@ -1,10 +1,30 @@
 import unittest
 from collections import Counter
 
-from phase9_regional_budget import verify_cash, verify_trace, verify_stay
+from phase9_regional_budget import verify_cash, verify_trace, verify_stay, verify_rest
 
 
 class RegionalBudgetTests(unittest.TestCase):
+    def test_planned_time_requires_private_activity_after_reservation(self):
+        plan = dict(Number=1, Booked="2026-09-02", On="2026-09-03", Closed="2026-09-03",
+                    Result=0, Before=8, After=26)
+        study = dict(person=1, plans=1, recovered=1, date="2026-09-03")
+        note = dict(Type="PersonalRestReserved", Id=2, Date=plan["Booked"], RelatedEntityIds=[1], RestrictedTo=[])
+        done = dict(Type="PersonalActivity", Id=3, Date=plan["On"], RelatedEntityIds=[1, 2], RestrictedTo=[])
+        activity = dict(Kind=0, RecordId={"Value": 3}, On=plan["On"], Hours=2, TransactionId=None)
+        world = dict(History=[note, done], PersonalCareer=dict(RestPlans=[plan], Activities=[activity]))
+        commands = Counter()
+        self.assertEqual({3}, verify_rest(world, study, commands))
+        self.assertEqual({("2026-09-02", "PlanRest"): 1}, commands)
+        with self.assertRaisesRegex(ValueError, "early recovery"):
+            verify_rest(world, dict(study, date="2026-09-02"), Counter())
+        done["RelatedEntityIds"] = [1, 4]
+        with self.assertRaisesRegex(ValueError, "paid rest"):
+            verify_rest(world, study, Counter())
+        plan["After"] = 100
+        with self.assertRaisesRegex(ValueError, "wrong recovery"):
+            verify_rest(world, study, Counter())
+
     def test_trace_separates_a_review_and_a_debit(self):
         rows = [dict(on="2026-07-01", before=91, after=91, actions=[], home={}),
                 dict(on="2026-07-08", before=91, after=71, actions=["HomeTicket"], home=None)]

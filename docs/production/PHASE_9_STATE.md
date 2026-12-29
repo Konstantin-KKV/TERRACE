@@ -305,3 +305,7 @@ Four non-leader saves from new starts were restored through the anniversary. Two
 ## Matched regional budgets after 8c56d970
 
 [Six policies](../qa/PHASE_9_REGIONAL_BUDGET.md) show different access to away grounds under identical household incomes and a strong full-time scheduling effect. All 60 checkpoints reconciled to their private records. Investigate deliberate advance recovery in the weekly planner, then rerun the same career, timing and match choices. Do not silently restore health or reprice wages.
+
+## Weekly rest after 5940d3f8
+
+[Planned recovery](../qa/PHASE_9_RECOVERY_WEEK.md) reserves time in the existing week, survives a mode change, releases on request and records actual recovery in the private diary. Real home gate in both languages and 414 Thursday recoveries across five starts. The separate rest-first control explains most of the match count difference. v310 only on booking. The restored e5551e53 suite passed 3382 tests. Next check the living spaces, crowded guidance and visual routes still open in B03/B04.

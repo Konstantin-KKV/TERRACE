@@ -56,6 +56,39 @@ def verify_cash(payments, owner, row):
     return index
 
 
+def verify_rest(state, row, commands):
+    # This experiment expects one night between planning and delivery.
+    # The game also permits later dates, release and displacement.
+    career = state["PersonalCareer"]
+    member = row["person"]
+    plans = career.get("RestPlans", [])
+    notes = [h for h in state["History"] if h["Type"] == "PersonalRestReserved"]
+    items = {a["RecordId"]["Value"]: a for a in career["Activities"] if a["Kind"] == 0}
+    history = {h["Id"]: h for h in state["History"] if h["Type"] == "PersonalActivity"}
+    require(len(plans) == row.get("plans", 0) == len(notes), "reservation count")
+    done = set()
+    for i, (p, h) in enumerate(zip(plans, notes), 1):
+        day = p["On"]
+        require(p["Number"] == i and p["Booked"] == h["Date"]
+                and (date.fromisoformat(h["Date"]) + timedelta(days=1)).isoformat() == day
+                and h["RestrictedTo"] == [] and h["RelatedEntityIds"] == [member], "private rest terms")
+        commands[p["Booked"], "PlanRest"] += 1
+        if day > row["date"]:
+            require(p["Closed"] is None and p["Result"] is None and p["After"] is None, "early recovery")
+            continue
+        rest = [(k, a) for k, a in items.items() if a["On"] == day]
+        require(p["Result"] == 0 and p["Closed"] == day and len(rest) == 1
+                and 0 <= p["Before"] <= 100 and p["After"] == min(100, p["Before"]+18), "wrong recovery")
+        key, a = rest[0]
+        record = history[key]
+        require(a["TransactionId"] is None and a["Hours"] == 2 and key not in done and record["Date"] == day
+                and record["RestrictedTo"] == [] and record["RelatedEntityIds"] == [member, h["Id"]],
+                "reused, public or paid rest")
+        done.add(key)
+    require(len(done) == row.get("recovered", 0), "recovery count")
+    return done
+
+
 def verify(root, year):
     row = read((root / f"summary-{year}.json").read_bytes())
     raw = (root / f"year-{year}.json").read_bytes()
@@ -71,8 +104,9 @@ def verify(root, year):
     pay = verify_cash(state["Transactions"], member, row)
     family = household(career, member, pay, date.fromisoformat(end))
     commands, charges = Counter(), Counter()
+    planned = verify_rest(state, row, commands)
     for a in career["Activities"]:
-        if a["Kind"] == 1:
+        if a["Kind"] == 1 or a["RecordId"]["Value"] in planned:
             continue
         commands[a["On"], ACTION[a["Kind"]]] += 1
         if a["TransactionId"]:
@@ -105,20 +139,23 @@ def verify(root, year):
             (row["periods"], row["visits"], row["notices"]), "wrong sample totals")
     actual = sum(t["Result"] in (0, 1) for t in career["Trips"])
     require(actual == row["admitted"] and family["plans"] == row["sundays"]
-            and sum(a["Hours"] for a in career["Activities"] if a["Kind"] != 1) == row["activityHours"],
+            and sum(a["Hours"] for a in career["Activities"] if a["Kind"] != 1) == row["activityHours"]+2*len(planned),
             "wrong attendance or activity hours")
     return dict(**row, completed_sundays=family["prepaid_done"], pending_sundays=family["pending"],
                 other_stamps=len(games)-actual, shared=sum(t["Result"] == 1 for t in career["Trips"]),
                 trip_cost=sum(-pay[k]["Amount"] for k in used))
 
 
-def compare(directory, slots, seed, years):
+def compare(directory, slots, seed, years, baseline=None):
     for slot in slots:
         for y in years:
             rows = []
-            for policy in ROUTES:
+            for policy in (("work", "work-first", "work-rest") if baseline else ROUTES):
                 row = verify(directory / f"{slot}-{seed}-{policy}", y)
                 require((slot, seed, policy) == (row["slot"], row["seed"], row["route"]), "mismatched path")
+                if baseline and policy == "work":
+                    prior = baseline / f"{slot}-{seed}-work" / f"year-{y}.json"
+                    require(row["digest"] == sha256(prior.read_bytes()).hexdigest(), "base career changed")
                 rows.append(row)
             require(len({(r["country"], r["person"], r["opening"], r["periods"], r["date"]) for r in rows}) == 1,
                     "different actor or observation horizon")
@@ -132,8 +169,9 @@ if __name__ == "__main__":
     cli.add_argument("--slots", nargs="+", type=int, default=[101, 201, 301, 1501, 1521])
     cli.add_argument("--years", nargs="+", type=int, default=[1, 5])
     cli.add_argument("--seed", type=int, default=99)
+    cli.add_argument("--against", type=Path, help="verify three full-time recovery policies against old controls")
     args = cli.parse_args()
-    checked = list(compare(args.directory, args.slots, args.seed, args.years))
+    checked = list(compare(args.directory, args.slots, args.seed, args.years, args.against))
     with args.csv.open("x") as f:
         writer = csv.DictWriter(f, fieldnames=checked[0], lineterminator="\n")
         writer.writeheader()

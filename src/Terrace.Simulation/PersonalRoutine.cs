@@ -13,7 +13,7 @@ public sealed partial class CampaignSimulator
     // Identical limits and ordering when previewing and doing the work.
     private (int Health,int Support) ActivityEffects(PersonalActionKind kind,int health,int support) => kind switch
     {
-        PersonalActionKind.Rest => (Math.Min(100,health+18), support),
+        PersonalActionKind.Rest => (PlannedRest.Recover(health), support),
         PersonalActionKind.Family => (health, Math.Min(100,support+PersonalCareer.VisitSupport)),
         PersonalActionKind.Housework => (health, Math.Min(100,support+5)),
         PersonalActionKind.Volunteer => (Math.Max(0,health-WorkshopShiftHealth()), support),

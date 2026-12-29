@@ -1054,6 +1054,12 @@ public partial class MainScene
         }
         else if (entry.Activity is { } activity)
         {
+            if (activity.Kind==PersonalActionKind.Rest &&
+                career.RestPlans?.Find(p=>p.On==activity.On && p.Result==RestOutcome.Taken) is { } planned)
+            {
+                PrintLine(note,BiographyText("Set aside on","Запланировано"),OverviewDate(planned.Booked));
+                PrintLine(note,BiographyText("Condition","Здоровье"),$"{planned.Before} → {planned.After}");
+            }
             if (activity.Kind == PersonalActionKind.Study)
                 PrintLine(note, BiographyText("Logistics sessions to date", "Занятий по логистике на сегодня"),
                     $"{career.EducationSessions} / {PersonalCareer.EducationTarget}");

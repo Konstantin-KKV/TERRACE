@@ -178,6 +178,45 @@ public partial class MainScene
         Prepare();
     }
 
+    private void WeekRest(VBoxContainer body,PersonalCareer career,DateOnly day)
+    {
+        string T(string en,string ru)=>BiographyText(en,ru);
+        var today=_world.CurrentDate;
+        if (day==today && career.RestPlans?.LastOrDefault(r=>r.On==day && r.Closed==day &&
+            r.Result!=RestOutcome.Released) is { } past)
+        {
+            if (past.Result==RestOutcome.Taken)
+                SeasonLink(body,T($"Planned rest · condition {past.Before} → {past.After}",
+                    $"Отдых по плану · здоровье {past.Before} → {past.After}"),"week-rest-diary",()=>
+                        OpenLifeSource(past.Receipt(career).Id,StoryKind.Life));
+            else OverviewLabel(body,T("Rest missed · two hours were no longer free.",
+                "Отдых не состоялся · не осталось двух свободных часов."),17,Burgundy).Name="week-rest-missed";
+        }
+        if (career.PendingRest() is { } booked)
+        {
+            if (day!=booked.On && day!=today) return;
+            var stamp=OverviewDate(booked.On);
+            SeasonLink(body,T($"Rest on {stamp} · release 2 h",$"Отдых {stamp} · освободить 2 ч"),
+                "week-rest-release",()=>RunCareerAction(()=>
+                {
+                    _simulator.ReleaseRest(booked);
+                    return T("Two hours released.","Два часа снова свободны.");
+                },"week-date-"+(day.DayNumber-today.DayNumber)));
+            return;
+        }
+        if (day<=today || _simulator.PreviewRest(day) is not { } offer) return;
+        var left=offer.HoursAvailable-PlannedRest.Hours;
+        var title=T($"Set aside 2 h to rest · {left} h left",$"Выделить 2 ч на отдых · останется {left} ч");
+        var link=SeasonLink(body,title,"week-rest-plan",()=>RunCareerAction(()=>
+        {
+            _simulator.ReserveRest(offer);
+            return T("Rest scheduled for ","Отдых запланирован на ")+OverviewDate(day);
+        },"week-date-"+(day.DayNumber-today.DayNumber)));
+        link.TooltipText=link.AccessibilityDescription=T(
+            "Recover up to 18 on that day. Release the time before then if your plans change.",
+            "В этот день восстановится до 18 здоровья. До наступления даты бронь можно снять.");
+    }
+
     private void WeekDetails(VBoxContainer body,PersonalCareer career,PersonalDatePlan slot,PersonalWeek week,PassportStamp first)
     {
         string T(string en,string ru) => BiographyText(en,ru);
@@ -192,6 +231,7 @@ public partial class MainScene
         if (slot.HomeOrClass>0)
             parts.Add((career.Opening==CareerOpening.Trainee ? T("Class ","Занятия ") : T("Care ","Уход ")) + H(slot.HomeOrClass));
         if (slot.Travelling) parts.Add(T("Away from home","В дороге"));
+        if (career.PendingRest()?.On==day) parts.Add(T("Rest ","Отдых ")+H(PlannedRest.Hours));
         if (slot.FamilyVisit) parts.Add(T("Family visit ","Семейная встреча ")+H(PersonalCareer.VisitHours));
         if (slot.Reserved>(slot.FamilyVisit ? PersonalCareer.VisitHours : 0)) parts.Add(T("Booked in total ","Всего занято ")+H(slot.Reserved));
         parts.Add(slot.HoursLeft<0 ? T("Short ","Не хватает ")+H(-slot.HoursLeft) : T("Free ","Свободно ")+H(slot.HoursLeft));
@@ -245,6 +285,7 @@ public partial class MainScene
                 OverviewLabel(body,DayForecast(slot.HoursLeft-CityVisit.Hours,
                     _world.PersonalBalance(career.CharacterId)-visit.Cost),17,MutedInk).Name="week-visit-forecast";
         }
+        WeekRest(body,career,day);
         if (day==today) WeekRoutine(body);
         if (day>today)
         {
