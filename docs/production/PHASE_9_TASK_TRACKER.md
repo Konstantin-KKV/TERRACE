@@ -3,7 +3,7 @@
 Generated from [acceptance](PHASE_9_ACCEPTANCE.csv) with `python3 -B tools/qa/phase9_ledger.py --write`.
 See [plan](PHASE_9_MASTER_PLAN.md) for gates and [state](PHASE_9_STATE.md) for the next run.
 
-114 Planned · 95 Implemented-Unverified · 35 Verified-Scenario · 1 Visual-Review-Pending · 8 Human-Review-Pending · 1 Blocked · 0 Deferred-with-reason
+112 Planned · 97 Implemented-Unverified · 35 Verified-Scenario · 1 Visual-Review-Pending · 8 Human-Review-Pending · 1 Blocked · 0 Deferred-with-reason
 
 | ID | Deliverable | Needs | Status | Evidence or open scope |
 |---|---|---|---|---|
@@ -41,7 +41,7 @@ See [plan](PHASE_9_MASTER_PLAN.md) for gates and [state](PHASE_9_STATE.md) for t
 | P9-B04.02 | Council | B02 B03 | Planned | evidence/P9-B04.02/ |
 | P9-B04.03 | Recruitment | B02 B03 | Planned | evidence/P9-B04.03/ |
 | P9-B04.04 | City | B02 B03 | Planned | evidence/P9-B04.04/ |
-| P9-B04.05 | Career | B02 B03 | Planned | evidence/P9-B04.05/ |
+| P9-B04.05 | Career | B02 B03 | Implemented-Unverified | [Proof](../qa/PHASE_9_REUNION.md) · Personal week, event, alternatives, private diary and actual contact dates linked. Two-line links measured on real 5/10 year returns. Broader screen states and human composition review open. |
 | P9-B04.06 | Map | B02 B03 | Planned | evidence/P9-B04.06/ |
 | P9-B04.07 | Finance | B02 B03 | Planned | evidence/P9-B04.07/ |
 | P9-B04.08 | Museum | B02 B03 | Planned | evidence/P9-B04.08/ |
@@ -73,14 +73,14 @@ See [plan](PHASE_9_MASTER_PLAN.md) for gates and [state](PHASE_9_STATE.md) for t
 | P9-D02.02 | Local stories | D01 | Implemented-Unverified | [Proof](../qa/PHASE_9_READERS.md) · A real signed issue and reader support private handoff and a return after attending another match. Broader city, sport and archive stories remain open. |
 | P9-D02.03 | Promises and trust | D01 | Implemented-Unverified | [Proof](../qa/PHASE_9_CONSENT.md) · Late private letter, call and joint attendance are separate commitments. Confirmed refusal and actual return in both languages. Further obligations remain. |
 | P9-D02.04 | Authority and consent | D01 | Implemented-Unverified | [Proof](../qa/PHASE_9_CONSENT.md) · Shared permission checks for teaching, city host, regular and workmate. A colleague may cover, never impersonate a requested host. Other paths remain. |
-| P9-D02.05 | Variety and cooldown | D01 | Implemented-Unverified | [Proof](../qa/PHASE_9_FORMER_PUPILS.md) · Earned introductions across groups in the same city require skill-specific lessons, a roster and a six-week gap. READERS covers stock and 90-day contact limit. More variation needed. |
+| P9-D02.05 | Variety and cooldown | D01 | Implemented-Unverified | [Proof](../qa/PHASE_9_REUNION.md) · Time-limited remembrance needs a known original companion, renewed joint visits and current consent. Former pupils and signed copy work retained. Extend variety and compare active profiles. |
 | P9-D02.06 | Safe resolution | D01 | Planned | evidence/P9-D02.06/ |
 | P9-D02.07 | Known evidence | D01 | Implemented-Unverified | [Proof](../qa/PHASE_9_FORMER_PUPILS.md) · Private contact timeline with source descriptions, work, directed trust and unknown vs neutral. Teacher and former pupil tested across groups and source filters. Wider confidence and opinion coverage open. |
 | P9-D03.01 | Place model | D01 D02 | Implemented-Unverified | [Proof](../qa/PHASE_9_FRIDAY.md) · Court tied to a registered ground, calendar, staffed capacity, bills and availability. Full range of venues and neighbourhood navigation remains open. |
 | P9-D03.02 | Spatial agenda | D01 D02 | Planned | evidence/P9-D03.02/ |
 | P9-D03.03 | Stay or leave | D01 D02 | Verified-Scenario | [Proof](../qa/PHASE_9_RETURN.md) · Court and print sessions with real host, price and hours. Optional shift or class, decline, future availability, diary evidence, day and reload checked in both languages. |
 | P9-D03.04 | Local customs | D01 D02 | Implemented-Unverified | [Proof](../qa/PHASE_9_FRIDAY.md) · Different club schedules, local prices and existing duties change training outcomes in four campaigns. Wider civic and household variants remain. |
-| P9-D03.05 | Five playable weeks | D01 D02 | Implemented-Unverified | [Proof](../qa/PHASE_9_FRIDAY.md) · A paid pre-match or blocked evening from four non-leader saves. Still need connected comparisons including winter and major anniversaries. |
+| P9-D03.05 | Five playable weeks | D01 D02 | Implemented-Unverified | [Proof](../qa/PHASE_9_REUNION.md) · Ordinary non-leaders compare two real visits in four regional five-year paths. Shared time, solo notes, consent, missing contact, expiry and decade renewal. Regional home / creative / road / quiet native comparison ongoing. |
 | P9-D04.01 | Practice paths | D01 | Implemented-Unverified | [Proof](../qa/PHASE_9_FORMER_PUPILS.md) · Different logistics and editorial work underpin separate lessons and host returns. A completed training course grants no extra class. Other disciplines remain. |
 | P9-D04.02 | Regulated sports | D01 | Implemented-Unverified | [Proof](../qa/PHASE_9_COURT_CLOCK.md) · Weekly plan connects real commitments, deadlines and charges. Cup, hall and assessment evidence covers S14. Wider team and campaign variety open. |
 | P9-D04.03 | Recovery | D01 | Implemented-Unverified | [Proof](../qa/PHASE_9_COURT_CLOCK.md) · Last-day health and fee warning, rest option, break and return date. Exercise rest control natively and simultaneous deadlines across longer careers. |
@@ -92,7 +92,7 @@ See [plan](PHASE_9_MASTER_PLAN.md) for gates and [state](PHASE_9_STATE.md) for t
 | P9-D10.03 | Plural opinions | D02 | Planned | evidence/P9-D10.03/ |
 | P9-D10.04 | Recruitment and chapters | D02 | Implemented-Unverified | [Proof](../qa/PHASE_9_LEARNER_DATES.md) · Sponsoring a taught newcomer now opens the real review, with eligibility, clock, admission and deliberate expiry. Recruitment outside this path, branches and reunification remain. |
 | P9-D10.05 | Finite workload | D02 | Planned | evidence/P9-D10.05/ |
-| P9-D10.06 | Commemoration | D02 | Planned | evidence/P9-D10.06/ |
+| P9-D10.06 | Commemoration | D02 | Implemented-Unverified | [Proof](../qa/PHASE_9_REUNION.md) · First stamped party match, last joint game, grounds, scores, contact and private chronology. Historical premises, custody and conflicting testimony still need separate coverage. |
 | P9-D10.07 | Cultural work | D02 | Implemented-Unverified | [Proof](../qa/PHASE_9_EVENING.md) · International exhibition letter leads to a dated evening, two funding sources, real programme and accession. Wider media and rights work remains. |
 | P9-D10.08 | Collective scenarios | D02 | Implemented-Unverified | [Proof](../qa/PHASE_9_CHAIR.md) · S04 election, paid travel and group property verified. More admission, chapter, exchange and growth scenarios remain. |
 | P9-E01.01 | Existing lifecycle | B02 | Implemented-Unverified | [Proof](../qa/PHASE_9_IMPORT.md) · Replayed original and older orders after practice, prior lifecycle cases in ORDER and SECTORS. Additional materials and custody open. |

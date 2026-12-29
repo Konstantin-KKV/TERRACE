@@ -336,7 +336,8 @@ public sealed partial class JsonCampaignStore
     internal const int EditorsReturnVersion = 305;
     internal const int ReaderCopyVersion = 306;
     internal const int CourtMoveVersion = 307;
-    public const int CurrentFormatVersion = CourtMoveVersion;
+    internal const int ReunionVersion = 308;
+    public const int CurrentFormatVersion = ReunionVersion;
 
     private static bool UsesTypefaces(WorldState world) => world.StandDesigns.Any(d =>
         d.Revisions.Any(r => r.Layers.Any(l => l.Typeface != StandTypeface.Campaign)));
@@ -353,6 +354,7 @@ public sealed partial class JsonCampaignStore
     // old saves use the lowest compatible schema until new evidence is recorded.
     private static int RequiredFormat(WorldState world)
     {
+        if (world.Career?.Commitments.Any(c => c.Reunion != null) == true) return ReunionVersion;
         if (world.Career?.CityVisits?.Exists(v => v?.SaturdayFixture != null) == true) return CourtMoveVersion;
         if (world.Career?.Commitments.Any(a=>a.Copy!=null)==true) return ReaderCopyVersion;
         if (world.TwinEditions.Exists(i=>i.Return!=null)) return EditorsReturnVersion;
@@ -1370,6 +1372,7 @@ public sealed partial class JsonCampaignStore
         ValidateAnniversaries(world);
         ValidateStandInterviews(world);
         ValidateReaderCopies(world,snapshot.FormatVersion);
+        ValidateStandReunions(world,snapshot.FormatVersion);
         ValidateIntroductions(world,snapshot.FormatVersion);
         ValidateDepartures(world,snapshot.FormatVersion);
         ValidateLeavingContacts(world,snapshot.FormatVersion);

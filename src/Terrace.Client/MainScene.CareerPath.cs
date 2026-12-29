@@ -15,6 +15,10 @@ public partial class MainScene
         ReadPaper(_journalDesk,"career-path");
     }
 
+    private static EventId PersonalVisitRecord(PersonalCareer career, PassportStamp stamp) =>
+        career.Trips.Find(t => t.FixtureId == stamp.FixtureId && t.OutcomeId != null)?.OutcomeId
+        ?? career.AwayDays?.Find(t => t.Fixture == stamp.FixtureId && t.Outcome != null)?.Outcome ?? stamp.HistoryId;
+
     private enum StoryKind { All, Life, Matches, Groups }
     private sealed record StoryEntry(HistoricalEvent Event, StoryKind Kind, string Heading,
         PersonalActivity Activity = null, PersonalTrip Trip = null, CareerDuty Duty = null,
@@ -151,6 +155,7 @@ public partial class MainScene
             else if (commitments[id].FirstOrDefault() is { } role)
                 entries.Add(new(record, StoryKind.Groups, boundIssues.TryGetValue(id,out var issuePair)
                     ? FolioTitle(issuePair)
+                    : role.Reunion != null ? BiographyText("Match anniversary · ","Годовщина матча · ") + CharacterName(role.Counterpart.Value)
                     : role.Copy != null ? BiographyText("Personal copy · ", "Личный экземпляр · ") + CharacterName(role.Counterpart.Value)
                     : career.InterestSessions?.Find(s=>s.Meeting==role.RecordId) is { } gathering
                     ? ConversationSubject(gathering.Field)+" · "+CharacterName(gathering.Contact)
@@ -908,6 +913,23 @@ public partial class MainScene
                         })).Name="shift-review";
                 }
             }
+            if (role.Reunion is { } reunion)
+            {
+                void Source(EventId id,string key)
+                {
+                    var stamp = _world.PassportStamps.First(s => s.HistoryId == id && s.CharacterId == career.CharacterId);
+                    var fixture = _world.Fixtures.First(f => f.Id == stamp.FixtureId);
+                    var score = fixture.Result is { } result ? $"  {result.HomeGoals}–{result.AwayGoals}" : "";
+                    var line = MatchDate(stamp.Date) + " · " + stamp.Ground + "\n" + FixtureLabel(fixture) + score;
+                    var link = SeasonLink(note,line,key,() => OpenLifeSource(PersonalVisitRecord(career,stamp),StoryKind.Matches));
+                    link.Alignment = HorizontalAlignment.Left;
+                    link.SetMeta("stamp",id.Value.ToString());
+                }
+                Source(reunion.First,"reunion-first");
+                Source(reunion.Later,"reunion-later");
+                RoomLink(note,BiographyText("Earlier conversation","Предыдущий разговор"),
+                    () => OpenLifeSource(reunion.Contact,StoryKind.Groups)).Name = "reunion-contact";
+            }
             if (role.Copy is { } copy)
             {
                 RoomLink(note, BiographyText("Signed issue", "Подписанный номер"),
@@ -915,9 +937,7 @@ public partial class MainScene
                 if (copy.Visit is { } stampId && _world.PassportStamps.FirstOrDefault(s =>
                     s.HistoryId == stampId && s.CharacterId == career.CharacterId) is { } sourceStamp)
                 {
-                    var game = sourceStamp.FixtureId;
-                    var matchRecord = career.Trips.Find(t => t.FixtureId == game && t.OutcomeId != null)?.OutcomeId
-                        ?? career.AwayDays?.Find(t => t.Fixture == game && t.Outcome != null)?.Outcome ?? stampId;
+                    var matchRecord = PersonalVisitRecord(career,sourceStamp);
                     RoomLink(note, BiographyText("My visit", "Моё посещение") + " · " + MatchDate(sourceStamp.Date),
                         () => OpenLifeSource(matchRecord, StoryKind.Matches)).Name = "copy-source-stamp";
                 }

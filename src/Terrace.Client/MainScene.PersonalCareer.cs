@@ -3158,6 +3158,7 @@ public partial class MainScene
             return LessonLine(work,pupil);
         if (_world.Career?.Folios?.Find(f=>f.Entry(_world.Career).Id==commitment.RecordId) is { } bound)
             return FolioTitle(bound);
+        if (commitment.Reunion != null) return ReunionText(commitment);
         if (commitment.Copy != null) return CopyReceipt(commitment) + " · " + CopyTopic(commitment.Copy);
         if (_world.Career?.InterestSessions?.Find(s=>s.Meeting==commitment.RecordId) is { } gathering)
             return ConversationSubject(gathering.Field)+"   /   "+CharacterName(gathering.Contact);

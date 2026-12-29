@@ -1,8 +1,8 @@
 # Phase 9 · Source history
 
-Through `f7c789abac6c2a0d2f20f50d4791acefd1bdefe4`
+Through `59de65f570021578a5abaa987673a43aa7d05d5b`
 
-Base `c223eb4e1efe0185d6c57711572fbfb2a28cf52c`. 70 commits and 368 paths with a net change. [Files](PHASE_9_FILES.csv) · [Evidence and current state](PHASE_9_STATE.md) · [Restore points](PHASE_9_RECOVERY_POINTS.md).
+Base `c223eb4e1efe0185d6c57711572fbfb2a28cf52c`. 71 commits and 373 paths with a net change. [Files](PHASE_9_FILES.csv) · [Evidence and current state](PHASE_9_STATE.md) · [Restore points](PHASE_9_RECOVERY_POINTS.md).
 
 Snapshot of committed source through the printed revision. The index commit itself and any subsequent work are outside this range. Check git log for later changes. Commit existence alone does not establish verification or publication.
 
@@ -78,3 +78,4 @@ Snapshot of committed source through the printed revision. The index commit itse
 | `6d34a6a90fa352e5e1e2442fc08037c2b5874eb4` | Respect a host's refusal and reopen the city meeting after a shared match |
 | `565104cb483643733a4a4aa6627f8bdfbfc861e2` | Compare household schedules, returning coworkers and former pupils over ten seasons |
 | `f7c789abac6c2a0d2f20f50d4791acefd1bdefe4` | Reunite teachers with working pupils and preserve the original duty in contact history |
+| `59de65f570021578a5abaa987673a43aa7d05d5b` | Offer a regional court session before Saturday home matches and retain the actual bill |

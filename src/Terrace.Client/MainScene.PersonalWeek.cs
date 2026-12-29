@@ -19,6 +19,63 @@ public partial class MainScene
         if (visit.Day == _world.CurrentDate) FocusCareer("city-attend");
     }
 
+    private string ReunionText(CareerCommitment meeting) =>
+        BiographyText("Compared match stamps", "Сверили отметки в паспортах") + " · " +
+        CharacterName(meeting.Counterpart.Value) + " · " + MatchDate(meeting.On) + " · " +
+        CareerUi("hours-short",meeting.Hours);
+
+    private void WeekAnniversary(VBoxContainer body,PersonalCareer career,PersonalDatePlan slot,PassportStamp first)
+    {
+        if (first == null || StandReunion.Window(first.Date,slot.Day) is not { } birthday) return;
+        string T(string en,string ru) => BiographyText(en,ru);
+        var years = birthday.Year - first.Date.Year;
+        var until = DateOnly.FromDayNumber(Math.Min(birthday.DayNumber + 6,DateOnly.MaxValue.DayNumber));
+        var headline = T("First group outing", "Первый матч с группой") + " · " + first.Ground + " · " +
+            MatchDate(first.Date) + T($" · {years} years", $" · {years} лет");
+        var caption = BoldLabel(body,headline,18,Burgundy);
+        caption.Name = "week-anniversary";
+        caption.SetMeta("opening",first.HistoryId.Value.ToString());
+        if (career.Commitments.FindLast(c => c.Reunion?.Anniversary == birthday) is { } past)
+        {
+            SeasonLink(body,ReunionText(past),"week-reunion-diary",() => OpenLifeSource(past.RecordId,StoryKind.Groups));
+            return;
+        }
+        var span = OverviewDate(birthday) + " – " + OverviewDate(until);
+        if (slot.Day != _world.CurrentDate)
+        {
+            OverviewLabel(body,span + T(" · Check who's free on the day.", " · В день встречи проверьте, кто свободен."),17,MutedInk);
+            return;
+        }
+        var offers = _simulator.StandReunions();
+        if (offers.Count == 0)
+            OverviewLabel(body,span + T(" · No shared visit available today.", " · Сегодня встретиться не получится."),17,MutedInk);
+        else
+        {
+            OverviewLabel(body,span + T(" · One private meeting. Free of charge.", " · Одна личная встреча. Бесплатно."),17,MutedInk);
+            foreach (var offer in offers)
+            {
+                var later = _world.PassportStamps.First(s => s.CharacterId == career.CharacterId &&
+                    s.HistoryId == offer.Proof.Later);
+                var peer = CharacterName(offer.Peer);
+                var line = later.Ground + " · " + MatchDate(later.Date);
+                var label = T($"Meet {peer} to compare stamps", $"Сверить отметки вместе · {peer}") +
+                    " · " + CareerUi("hours-short",StandReunion.Hours) + "\n" + line + T(" · left ", " · останется ") +
+                    CareerUi("hours-short",offer.HoursLeft);
+                var action = SeasonLink(body,label,"week-reunion-" + offer.Peer.Value, () =>
+                    RunCareerAction(() => ReunionText(_simulator.CompareStandVisits(offer)),"week-reunion-diary"));
+                action.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+                action.SetMeta("later",offer.Proof.Later.Value.ToString());
+            }
+        }
+        var page = career.Keepsakes?.Find(k => k.FixtureId == first.FixtureId && k.Kind == PassportKeepsakeKind.MatchMemory);
+        if (page != null)
+            SeasonLink(body,T("Read my own note","Прочитать мою запись"),"week-alone",() =>
+                OpenLifeSource(page.HistoryId,StoryKind.Matches));
+        else if (slot.HoursLeft > 0)
+            SeasonLink(body,T("Write my own note","Сделать запись для себя") + " · " + CareerUi("hours-short",1),
+                "week-alone",() => OpenTicketNotebook(first.FixtureId,PassportKeepsakeKind.MatchMemory));
+    }
+
     private void PersonalWeekFold(VBoxContainer page,PersonalCareer career,int position,
         Control suggestion,CitySession todayVisit)
     {
@@ -32,6 +89,10 @@ public partial class MainScene
         var aim = career.Aims?.LastOrDefault()?.Aim ?? CareerAim.None;
         var title = T("My week","Моя неделя");
         if (aim != CareerAim.None) title += " · " + AimTitle(aim);
+        var first = career.StartedOn.Year + 5 <= _world.CurrentDate.Year + 1
+            ? StandReunion.Opening(_world,career) : null;
+        if (first != null && StandReunion.Window(first.Date,_world.CurrentDate) != null)
+            title = T("My week · match anniversary", "Моя неделя · годовщина матча");
         var fold = new FoldableContainer { Name="personal-week", Title=title,
             Folded=!_weekSelection.HasValue, SizeFlagsHorizontal=SizeFlags.ExpandFill,
             FocusMode=Control.FocusModeEnum.All, AccessibilityName=title };
@@ -62,7 +123,7 @@ public partial class MainScene
             {
                 _weekSelection = weekDate = choice.Day;
                 ClearChildren(selection);
-                WeekDetails(selection,career,choice,week);
+                WeekDetails(selection,career,choice,week,first);
                 repeatsToday=todayVisit!=null && choice.Local is { } local && todayVisit.Day==local.Day &&
                     todayVisit.Group==local.Group && todayVisit.Activity==local.Activity &&
                     todayVisit.Host==local.Host && todayVisit.Cost==local.Cost;
@@ -117,7 +178,7 @@ public partial class MainScene
         Prepare();
     }
 
-    private void WeekDetails(VBoxContainer body,PersonalCareer career,PersonalDatePlan slot,PersonalWeek week)
+    private void WeekDetails(VBoxContainer body,PersonalCareer career,PersonalDatePlan slot,PersonalWeek week,PassportStamp first)
     {
         string T(string en,string ru) => BiographyText(en,ru);
         string H(int h) => CareerUi("hours-short",h);
@@ -144,6 +205,7 @@ public partial class MainScene
         OverviewLabel(body,statement,17,Ink).Name="week-income";
         if (week.Household is { Shortfall:>0 } shortfall)
             BoldLabel(body,T("Household shortfall · ","На быт не хватает · ")+Money(shortfall.Shortfall),17,Burgundy);
+        WeekAnniversary(body,career,slot,first);
         int index=0;
         foreach (var decision in slot.Decisions)
         {
