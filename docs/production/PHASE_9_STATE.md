@@ -9,3 +9,7 @@ Full restore, build, both native Dresden starts and the simulation suite have pa
 ## Control after e2172e62
 
 [Source and evidence](../qa/PHASE_9_CONTROL.md) cover A01, A03 and A08. Finish A02 results, then recheck personal fixture text and actual expansion at 720p. Pilot, independent, rights and device limits remain.
+
+## Personal clock after 8b59fdb8
+
+[Control](../qa/PHASE_9_CONTROL.md) presentation run completed 36/36. Verified all 84 native captures and 36 log hashes. [Clock](../qa/PHASE_9_CLOCK.md) covers the compact header correction. Next trace Niš and English recruitment bodies from the governance ballot while A02 finishes.

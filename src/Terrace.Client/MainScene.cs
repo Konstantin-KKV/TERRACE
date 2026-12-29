@@ -2185,6 +2185,12 @@ public partial class MainScene : Control
             GetViewport().SetInputAsHandled();
             OpenHandbook();
         }
+        else if (input is InputEventKey { Pressed: true, Echo: false, Keycode: Key.Escape }
+            && _personalMatchDetail?.IsVisibleInTree() == true && _personalMatchButton?.HasFocus() == true)
+        {
+            GetViewport().SetInputAsHandled();
+            _personalMatchButton.ButtonPressed = false;
+        }
         else if (input is InputEventKey { Pressed: true, Echo: false, Keycode: Key.Escape } && _toolSwitch?.ButtonPressed == true)
         {
             GetViewport().SetInputAsHandled();

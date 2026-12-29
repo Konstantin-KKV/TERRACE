@@ -150,6 +150,10 @@ public partial class MainScene
         bands.AddChild(_masthead);
         BuildCampaignIdentity(_masthead);
         BuildMatchClock(_masthead);
+        _personalMatchDetail = OverviewLabel(bands, string.Empty, 18, TerracePresentation.Text);
+        _personalMatchDetail.Name = "clock-personal-detail";
+        _personalMatchDetail.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+        _personalMatchDetail.Visible = false;
 
         _fileBar = new HBoxContainer { Name = "campaign-files", SizeFlagsVertical = SizeFlags.ShrinkCenter };
         _fileBar.AddThemeConstantOverride("separation", 0);
@@ -285,6 +289,7 @@ public partial class MainScene
         _campaignPersona.Name = "campaign-persona";
         _campaignPersona.AutowrapMode = TextServer.AutowrapMode.Off;
         _campaignPersona.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
+        _campaignPersona.ClipText = true;
         _campaignPersona.Visible = false;
         _careerModeButton = AddButton(identity, Ui("career"), ToggleCareerMode);
         _careerModeButton.Name = "campaign-career-mode";
@@ -301,6 +306,15 @@ public partial class MainScene
         var actual = GetWindow().Size.X;
         var logical = GetViewport().GetVisibleRect().Size.X;
         return actual > 0 ? Math.Clamp(Mathf.CeilToInt(12 * logical / actual), 16, 18) : 16;
+    }
+
+    private void FitIdentityWidth()
+    {
+        var narrow = GetViewport().GetVisibleRect().Size.X < 1700;
+        var width = narrow ? 470 : 520 + (MastheadType() - 16) * 10;
+        // Personal mode shares this row with the file controls. The group picker is absent.
+        if (narrow && _campaignPersona.Visible && !_choosingCareer) width = 374;
+        _campaignIdentity.CustomMinimumSize = new Vector2(width, 0);
     }
 
     private static void FitType(Control control, int size)
@@ -718,6 +732,7 @@ public partial class MainScene
         if (_world is null || _campaignIdentity is null || !IsInstanceValid(_campaignIdentity) || !_campaignIdentity.IsInsideTree()) return;
         var personal = _world.Career?.IsPersonalMode ?? _choosingCareer;
         _campaignPersona.Visible = personal;
+        FitIdentityWidth();
         FootballClub club;
         if (personal)
         {
@@ -725,7 +740,7 @@ public partial class MainScene
             {
                 club = _world.Clubs[_world.PrimaryClub(supporter.Id)];
                 _campaignPersona.Text = supporter.Name;
-                _campaignAllegiance.Text = ClockUi("supports", club.Name, AtlasCityLabel(club.City));
+                _campaignAllegiance.Text = club.Name;
             }
             else
             {
@@ -746,7 +761,8 @@ public partial class MainScene
         }
         _careerModeButton.TooltipText = personal ? Ui("organization-mode") : Ui("career");
         _campaignAllegiance.Visible = _campaignAllegiance.Text.Length > 0;
-        _campaignAllegiance.TooltipText = _campaignAllegiance.Text;
+        _campaignAllegiance.AccessibilityName = _campaignAllegiance.TooltipText = personal && club != null
+            ? ClockUi("supports", club.Name, AtlasCityLabel(club.City)) : _campaignAllegiance.Text;
         _campaignAccent.SetClubTheme(TerraceDesign.ResolveClubTheme(club));
         var badge = club is null ? null : ClubBadge(club.Id);
         _clubBadge.Texture = badge;
@@ -868,7 +884,7 @@ public partial class MainScene
             heading.Visible = width >= 1460;
             heading.CustomMinimumSize = new Vector2(narrow ? 108 : 144, 46);
             int caption = MastheadType();
-            _campaignIdentity.CustomMinimumSize = new Vector2(narrow ? 470 : 520 + (caption - 16) * 10, 0);
+            FitIdentityWidth();
             FitType(_careerModeButton, narrow ? 16 : caption + 1);
             foreach (var command in files.GetChildren().OfType<Button>())
                 FitType(command, narrow ? 17 : caption + 1);

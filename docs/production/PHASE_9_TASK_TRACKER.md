@@ -3,7 +3,7 @@
 Generated from [acceptance](PHASE_9_ACCEPTANCE.csv) with `python3 -B tools/qa/phase9_ledger.py --write`.
 See [plan](PHASE_9_MASTER_PLAN.md) for gates and [state](PHASE_9_STATE.md) for the next run.
 
-244 Planned · 0 Implemented-Unverified · 3 Verified-Scenario · 0 Visual-Review-Pending · 6 Human-Review-Pending · 1 Blocked · 0 Deferred-with-reason
+243 Planned · 1 Implemented-Unverified · 3 Verified-Scenario · 0 Visual-Review-Pending · 6 Human-Review-Pending · 1 Blocked · 0 Deferred-with-reason
 
 | ID | Deliverable | Needs | Status | Evidence or open scope |
 |---|---|---|---|---|
@@ -28,7 +28,7 @@ See [plan](PHASE_9_MASTER_PLAN.md) for gates and [state](PHASE_9_STATE.md) for t
 | P9-B02.03 | Command semantics | AG | Planned | evidence/P9-B02.03/ |
 | P9-B02.04 | Scroll and action bar | AG | Planned | evidence/P9-B02.04/ |
 | P9-B02.05 | Keyboard and focus | AG | Planned | evidence/P9-B02.05/ |
-| P9-B02.06 | Compact match and deadline | AG | Planned | evidence/P9-B02.06/ |
+| P9-B02.06 | Compact match and deadline | AG | Implemented-Unverified | [Proof](../qa/PHASE_9_CLOCK.md) · Nikita, four native configurations passed. Long names, empty calendar and live resize pending |
 | P9-B03.01 | Family contracts | B01 | Planned | evidence/P9-B03.01/ |
 | P9-B03.02 | Spatial room | B01 | Planned | evidence/P9-B03.02/ |
 | P9-B03.03 | Working canvas | B01 | Planned | evidence/P9-B03.03/ |

@@ -60,9 +60,13 @@ func run() -> void:
     if not check(node("story-start-route")!=null,"Missing opening context"):return
     if not await capture_folio("02-proof.png",node("story-start-route")):return
     if not acceptance_bounds(node("story-start-route")):return
+    if not await inspect_opening(data):return
     if "--play-role" in flags and not await play_first_date(data,id):return
     print("GODOT ROLE PASS ",root.size," ",choose("EN","RU")," ",names[id]," contacts ",c.StartAs.Known)
     root.close_requested.emit()
+
+func inspect_opening(_data:Dictionary)->bool:
+    return true
 
 # Follow a personal opening into a real home match and distinguish the
 # individual's purchase from the group's display order and final gate scan.

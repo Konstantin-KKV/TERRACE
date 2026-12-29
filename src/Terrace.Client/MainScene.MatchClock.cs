@@ -16,6 +16,8 @@ using Terrace.Simulation;
 public partial class MainScene
 {
     private PanelContainer _clockPanel;
+    private Label _personalMatchDetail;
+    private Button _personalMatchButton;
     private Label _clockWeekday;
     private Label _clockDate;
     private HBoxContainer _clockStrip;
@@ -465,6 +467,9 @@ public partial class MainScene
         _nextFixtureButton.TooltipText = nextWorldMatch.HasValue ? ClockUi("advance-league", ClockFixtureDate(nextWorldMatch.Value)) : Ui("no-next-fixture");
         _nextFixtureButton.AccessibilityDescription = _nextFixtureButton.TooltipText;
         _fitClockCaptions.Clear();
+        _personalMatchButton = null;
+        _personalMatchDetail.Visible = false;
+        _personalMatchDetail.Text = string.Empty;
         ClearChildren(_clockStrip);
 
         var personal = _world.Career?.IsPersonalMode ?? _choosingCareer;
@@ -478,7 +483,11 @@ public partial class MainScene
                 return;
             }
             var fixtures = _simulator.UpcomingPersonalFixtures();
-            summary += " " + AddFixtureSegments(fixtures.FirstOrDefault(), _world.PrimaryClub(supporter.Id));
+            var upcoming = fixtures.FirstOrDefault();
+            var club = _world.PrimaryClub(supporter.Id);
+            var report = AddFixtureSegments(upcoming, club, personal: true);
+            summary += " " + report;
+            BuildPersonalMatchSummary(upcoming, club, report);
             SetClockSummary(summary);
             return;
         }
@@ -497,6 +506,50 @@ public partial class MainScene
         SetClockSummary(summary);
     }
 
+    // A personal diary has no group navigation bar. Give its fixture the whole
+    // remaining column. The expanded line always reads the same dated fixture.
+    private void BuildPersonalMatchSummary(Fixture fixture, ClubId club, string report)
+    {
+        var detail = _personalMatchDetail;
+        detail.Text = report;
+        var open = _personalMatchButton = new Button
+        {
+            Name = "clock-personal-summary", ToggleMode = true, ClipText = true,
+            SizeFlagsHorizontal = SizeFlags.ExpandFill, Alignment = HorizontalAlignment.Left,
+            AccessibilityName = ClockUi("next-match"), AccessibilityDescription = report, TooltipText = report
+        };
+        _clockStrip.AddChild(open);
+        QuietSystemControl(open);
+        var pair = fixture == null ? string.Empty : FixtureLabel(fixture);
+        var opponent = fixture == null ? string.Empty :
+            fixture.HomeClubId == club && _world.Clubs.TryGetValue(fixture.AwayClubId, out var away) ? away.Name :
+            fixture.AwayClubId == club && _world.Clubs.TryGetValue(fixture.HomeClubId, out var home) ? home.Name : pair;
+        var date = fixture == null ? string.Empty : BriefFixtureDate(fixture.Date);
+        var countdown = fixture == null ? string.Empty : DaysAway(fixture.Date);
+        var numeric = fixture == null ? string.Empty : NumericFixtureDate(fixture.Date);
+        void Fit()
+        {
+            var room = open.Size.X - open.GetThemeStylebox("normal").GetMinimumSize().X - 4;
+            if (room <= 0) return;
+            var face = open.GetThemeFont("font");
+            bool Fits(string text) => face.GetStringSize(text, fontSize: open.GetThemeFontSize("font_size")).X <= room;
+            var mark = open.ButtonPressed ? "  ▴" : "  ▾";
+            var top = fixture == null ? ClockUi("next-match") : date + " · " + countdown;
+            if (fixture != null && !Fits(top + mark)) top = Fits(date + mark) ? date : numeric;
+            var bottom = fixture == null ? BiographyText("None scheduled", "Матчей нет")
+                : Fits(pair) ? pair : Fits(opponent) ? opponent : BiographyText("Details", "Подробнее");
+            var text = top + mark + "\n" + bottom;
+            if (text != open.Text) open.Text = text;
+        }
+        open.Resized += Fit;
+        _fitClockCaptions.Add(size => { FitType(open, size + 1); Fit(); });
+        open.Toggled += expanded =>
+        {
+            detail.Visible = expanded;
+            Fit();
+        };
+    }
+
     private void SetClockSummary(string summary)
     {
         FitMatchClock();
@@ -506,23 +559,26 @@ public partial class MainScene
     }
 
     /// <summary>Adds the next-match, fixture and competition entries; returns a sentence for tooltips and assistive technology.</summary>
-    private string AddFixtureSegments(Fixture fixture, ClubId club)
+    private string AddFixtureSegments(Fixture fixture, ClubId club, bool personal = false)
     {
         if (fixture is null)
         {
             var none = ClockUi("no-match", _world.Clubs[club].Name);
-            ClockSegment("clock-next-match", ClockUi("next-match"), none, TerracePresentation.QuietText);
+            if (!personal) ClockSegment("clock-next-match", ClockUi("next-match"), none, TerracePresentation.QuietText);
             return none;
         }
 
         var when = DaysAway(fixture.Date);
-        ClockSegment("clock-next-match", when, BriefFixtureDate(fixture.Date),
-            shortKicker: BiographyText("Match", "Матч"), shortValue: NumericFixtureDate(fixture.Date));
-        ClockLink("clock-open-week", BiographyText("Open calendar", "Открыть календарь"), () =>
+        if (!personal)
         {
-            ShowWorkspace(Workspace.World);
-            OpenWeekBook();
-        });
+            ClockSegment("clock-next-match", when, BriefFixtureDate(fixture.Date),
+                shortKicker: BiographyText("Match", "Матч"), shortValue: NumericFixtureDate(fixture.Date));
+            ClockLink("clock-open-week", BiographyText("Open calendar", "Открыть календарь"), () =>
+            {
+                ShowWorkspace(Workspace.World);
+                OpenWeekBook();
+            });
+        }
         var city = AtlasCityLabel(_world.VenueOf(fixture).City);
         var venue = _world.SupporterVenueOf(club, fixture);
         var place = venue switch
@@ -531,14 +587,16 @@ public partial class MainScene
             MatchdayVenue.Away => ClockUi("away-at", city),
             _ => city
         };
-        var opponent = fixture.HomeClubId == club ? fixture.AwayClubId : fixture.HomeClubId;
-        // In a narrow column the crest at the left already identifies our side.
-        var rival = (fixture.HomeClubId == club || fixture.AwayClubId == club)
-            && _world.Clubs.TryGetValue(opponent, out var other) ? other.Name : null;
-        ClockSegment("clock-fixture", place, FixtureLabel(fixture), shortKicker: city, shortValue: rival);
-        ClockLink("clock-open-match", BiographyText("Open matchday", "Открыть день матча"),
-            () => OpenMatchday(fixture.Id));
-
+        if (!personal)
+        {
+            var opponent = fixture.HomeClubId == club ? fixture.AwayClubId : fixture.HomeClubId;
+            // In a narrow column the crest at the left already identifies our side.
+            var rival = (fixture.HomeClubId == club || fixture.AwayClubId == club)
+                && _world.Clubs.TryGetValue(opponent, out var other) ? other.Name : null;
+            ClockSegment("clock-fixture", place, FixtureLabel(fixture), shortKicker: city, shortValue: rival);
+            ClockLink("clock-open-match", BiographyText("Open matchday", "Открыть день матча"),
+                () => OpenMatchday(fixture.Id));
+        }
         var competition = _simulator.SeasonRoundOf(fixture.Id) is { } placement
             ? placement.Season.CompetitionId==InvitationShield.Competition ? ShieldTitle()
                 : placement.Season.CompetitionId==NationsCup.Competition ? NationsName()
@@ -549,7 +607,7 @@ public partial class MainScene
                 FootballFixtureKind.InternationalClubFriendly => ClockUi("club-exchange"),
                 _ => string.Empty
             };
-        if (competition.Length > 0) ClockSegment("clock-competition", ClockUi("competition"), competition, TerracePresentation.QuietText);
+        if (!personal && competition.Length > 0) ClockSegment("clock-competition", ClockUi("competition"), competition, TerracePresentation.QuietText);
         return ClockUi("summary-next", ClockFixtureDate(fixture.Date), when, FixtureLabel(fixture), place)
             + (competition.Length > 0 ? $" {competition}." : string.Empty);
     }
