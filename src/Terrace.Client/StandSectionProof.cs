@@ -1563,6 +1563,7 @@ public partial class StandSectionProof : Control
         if (close) centre = _view.Bottom + _view.Sag - .014f * (_view.Bottom - _view.Top)
             - (_people > 8 ? .25f : .184f) * visible.Y / source.Y;
         var origin = new Vector2(Mathf.Clamp(source.X * centreX - visible.X / 2, 0, Math.Max(0, source.X - visible.X)), Mathf.Clamp(source.Y * centre - visible.Y / 2, 0, Math.Max(0, source.Y - visible.Y)));
+        StudyProjection(origin,scale);
         // A drawn fallback uses a canvas transform. Photographic views already
         // include their lens in the projected positions, so never zoom them twice.
         float printZoom = 1f;

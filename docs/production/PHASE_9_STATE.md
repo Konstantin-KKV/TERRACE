@@ -315,3 +315,7 @@ Four non-leader saves from new starts were restored through the anniversary. Two
 [City room](../qa/PHASE_9_CITY_ROOM.md) covers the dated room, real volunteer, notice board, first reachable alternative and private visit. The first prototypes clipped a decision and stale wrapping hid whole civic visits. Regression checks now include paid public activities, training without a host, calendar reset, empty-search recommendation and reversible keyboard selection. The private evidence is in studio170g. The geographic cues and sparse layouts on other routes remain open.
 
 Verified the entire restored 86c50949 suite (436 simulation and 2956 persistence tests, 774.78 s) and refreshed the index through that source. Next check the apparent ordinary spectators on concrete and through exits in wide shots independently of the 1–16 ticketed party test.
+
+## E10 · Upper and lower gangways after dd9ca1b3
+
+[Gangways](../qa/PHASE_9_GANGWAYS.md) covers the probe, six surveyed sources, failure reproduction, two independently checked corrected registers and nine ordinary-client routes. Scope is ordinary foot placement and the previously checked small parties. Next measure organized positions beyond 16, including the switch from gathered to batched poses and every lens. The 166 entries for the city checkpoint have been reverified against Local-TERRACE/p9/studio170g/proof-dd9ca1b3.csv.

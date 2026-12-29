@@ -9,6 +9,9 @@
   <ItemGroup Condition="'$(TerraceInternalQa)' == '1'">
     <Compile Include="../../tools/qa/InternalExportCheck.cs" Link="InternalExportCheck.cs" />
   </ItemGroup>
+  <ItemGroup Condition="'$(TerraceCrowdQa)' == '1'">
+    <Compile Include="../../tools/qa/TerraceCrowdCheck.cs" Link="TerraceCrowdCheck.cs" />
+  </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="../Terrace.Application/Terrace.Application.csproj" />
     <ProjectReference Include="../Terrace.Core/Terrace.Core.csproj" />

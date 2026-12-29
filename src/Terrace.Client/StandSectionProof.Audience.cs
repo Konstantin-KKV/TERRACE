@@ -6,6 +6,12 @@ using Terrace.Simulation;
 
 public partial class StandSectionProof
 {
+    // Optional source coordinates for the internal geometry study. Calls
+    // are elided by C# when the study is absent.
+    partial void StudyProjection(Vector2 origin,float scale);
+    partial void StudySpectator(Vector2 feet);
+    partial void StudyBoundary(bool gallery);
+
     private Texture2D _cutouts;
     private int _cutoutCount;
     private ulong _seenPoses;
@@ -144,6 +150,7 @@ public partial class StandSectionProof
 
     private void Spectator(Vector2 feet,float scale,int pose,float shade,bool mirror=false)
     {
+        StudySpectator(feet);
         int garment = pose - 36;
         if (garment >= 0)
         {
@@ -176,31 +183,66 @@ public partial class StandSectionProof
         DrawTextureRectRegion(_cutouts,dst,uv,light.Darkened(Math.Clamp(shade,0,.78f)));
     }
 
-    // Coordinates in the six source plates. Test against the aisle at the
-    // current tread rather than leaving a vertical cut through a raked stair.
+    // The survey uses the six verified 1672 by 941 sources. Convert the
+    // actual projected foot to source units before testing stair runs. The
+    // curve is not symmetric about the photograph's centre line.
     private bool OpenTread(float x, float depth)
     {
         float s = Mathf.Lerp(_view.LeftTop, _view.LeftBottom, depth);
         float e = Mathf.Lerp(_view.RightTop, _view.RightBottom, depth);
-        float plateX = Mathf.Lerp(s,e,x);
-        float d = MathF.Abs(plateX - .5f);
-        float t = Mathf.Clamp(depth,0,1);
-        return _view.Key switch
+        float u = 1672 * Mathf.Lerp(s,e,x);
+        float y = 941 * (Mathf.Lerp(_view.Top,_view.Bottom,depth) + _view.Sag*4*x*(1-x));
+        float d = MathF.Abs(u-836);
+        switch (_view.Key)
         {
-            "compact-english" => d < .24f + t * .035f || d > .285f + t * .035f,
-            "balkan-terrace" => d < .26f + t * .056f,
-            "modern-arena" => depth > -.035f && d > .014f && d < .404f &&
-                MathF.Abs(d - (.19f + .055f*t)) > .014f && MathF.Abs(d - (.35f + .08f*t)) > .014f,
-            "eastern-europe" => depth > -.055f && MathF.Abs(d - (.161f + t * .04f)) > .016f &&
-                (d < .245f || depth > .69f && d < .35f),
-            // The curve's centre steps run through column 842 of 1672.
-            // Exclude the rail below the last tread as well as both side stairs.
-            "italian-curved" => depth is > -.021f and <= 1.015f && MathF.Abs(plateX-.504f) > .016f &&
-                d < .395f - t * .055f && MathF.Abs(d - (.152f - .028f*t)) > .019f &&
-                MathF.Abs(d - (.304f - .050f*t)) > .019f,
-            _ => depth > -.05f && d > .011f && d < .326f + .033f*t &&
-                MathF.Abs(d - (.173f + t * .054f)) > .012f
-        };
+            case "compact-english":
+                return y is >= 423 and <= 601 &&
+                    MathF.Abs(u-(405-.37f*(y-416)))>48 && MathF.Abs(u-(1280+.38f*(y-416)))>48;
+            case "balkan-terrace":
+                return y is >= 423 and <= 693 &&
+                    u>322-.30f*(y-415) && u<1229+.37f*(y-415);
+            case "eastern-europe":
+                return y is >= 455 and <= 687 && (d<401 || y>=608 && d<571) &&
+                    MathF.Abs(d-(265+.316f*(y-450)))>27;
+            case "modern-arena":
+                return y is >= 481 and <= 628 && d is > 24 and < 673 &&
+                    MathF.Abs(d-(326+.47f*(y-480)))>29 && MathF.Abs(d-(572+.83f*(y-480)))>27;
+            case "south-american":
+                return y is >= 479 and <= 648 && d>23 && d<462+.80f*(y-470) &&
+                    MathF.Abs(d-(295+.47f*(y-470)))>26;
+            case "italian-curved":
+                d=MathF.Abs(u-842);
+                return y>=524-.000064f*d*d && y<=654 && d>22 && d<720-1.10f*(y-480) &&
+                    MathF.Abs(d-(260-.34f*(y-518)))>23 && MathF.Abs(d-(516-.59f*(y-506)))>25;
+            default:
+                return false;
+        }
+    }
+
+    // Coordinates for the upper deck come from its own rake, independent
+    // of the camera's lower end. A staircase widens at a tunnel mouth.
+    private bool GalleryTread(float offset,float t,out float y)
+    {
+        var d=MathF.Abs(offset*1672);
+        switch (_view.Key)
+        {
+            case "modern-arena":
+                y=Mathf.Lerp(308,394,t);
+                if (y>=345 && (d<41 || d is > 220 and < 319 || d is > 516 and < 633)) return false;
+                return d>21 && MathF.Abs(d-(236+.46f*(y-302)))>20 && MathF.Abs(d-(507+.88f*(y-302)))>21;
+            case "south-american":
+                y=Mathf.Lerp(181,320,t);
+                if (y is >= 235 and <= 291 && (d<43 || d is > 220 and < 312 || d is > 434 and < 531)) return false;
+                return d>19 && MathF.Abs(d-(239+.29f*(y-175)))>18 && MathF.Abs(d-(441+.43f*(y-172)))>18;
+            case "italian-curved":
+                d=MathF.Abs(offset*1672-5);
+                y=Mathf.Lerp(381,457,t)-.000095f*d*d;
+                if (y>=431 && d<48 || y>=408 && d is > 343 and < 440 || y>=370 && d>563) return false;
+                return d>21 && MathF.Abs(d-(207-.27f*(y-370)))>19 && MathF.Abs(d-(433-.49f*(y-350)))>22;
+            default:
+                y=0;
+                return false;
+        }
     }
 
     private void PaintGallery(Func<float,float,Vector2> project, EndAtmosphere house, float density, ref int painted)
@@ -208,36 +250,33 @@ public partial class StandSectionProof
         if (!_wide) return;
         // Only these plates contain a separate, visible upper ring. Keep the
         // access tunnels, advertising boards and roof out of the seat bands.
-        var (top, bottom, span, rows, seats) = _view.Key switch
+        var (span, rows, seats) = _view.Key switch
         {
-            "modern-arena" => (.327f,.427f,.351f,8,105),
-            "italian-curved" => (.371f,.487f,.364f,8,98),
-            "south-american" => (.196f,.337f,.30f,10,89),
-            _ => (0f,0f,0f,0,0)
+            "modern-arena" => (.351f,8,105),
+            "italian-curved" => (.364f,8,98),
+            "south-american" => (.30f,10,89),
+            _ => (0f,0,0)
         };
+        if (rows==0) return;
+        // Project two sides of the plate once. Extending the lower curve
+        // through the upper deck put supporters onto the concrete fascia.
+        var back=project(0,0);
+        float width=(project(1,0).X-back.X)/(_view.RightTop-_view.LeftTop);
+        float height=(project(0,1).Y-back.Y)/(_view.Bottom-_view.Top);
+        float middle=back.X+width*(.5f-_view.LeftTop);
+        float top=back.Y-height*_view.Top;
+        float pitch=width*2*span/seats;
         var array = Season;
         for (int r = 0; r < rows; r++)
         {
             StartRow(r);
             float t = (r+.5f)/rows;
-            float depth = (Mathf.Lerp(top,bottom,t) - _view.Top) / (_view.Bottom - _view.Top);
-            float left = Mathf.Lerp(_view.LeftTop,_view.LeftBottom,depth);
-            float width = Mathf.Lerp(_view.RightTop,_view.RightBottom,depth) - left;
-            if (width <= .04f) continue;
-            float pitch = project(0,depth).DistanceTo(project(1,depth)) / width * 2 * span / seats;
             for (int c = 0; c < seats; c++)
             {
                 uint bits = house.Site(r+70,c);
                 float offset = (2 * (c+.29f+(bits&31)/85f)/seats-1)*span*(.94f + t*.06f);
-                float gap = Math.Abs(offset);
-                if (gap < .018f || Math.Abs(gap - .16f)<.021f || Math.Abs(gap - .31f)<.017f) continue;
-                float arch = _view.Sag * (1f - 4*offset*offset);
-                float y = depth + arch / (_view.Bottom - _view.Top);
-                // The lower deck curve cannot be extrapolated past the facade.
-                float x = (.5f+offset-left)/width;
-                var feet = project(x,depth);
-                if (_view.Sag != 0)
-                    feet.Y = project(0,y).Y;
+                if (!GalleryTread(offset,t,out var y)) continue;
+                var feet=new Vector2(middle+offset*width,top+y*height/941);
                 var pose = Remember(r,c,ChooseFigure(array,bits,Nearby(r,c)));
                 if (!house.Occupied(r+70,c,EndAtmosphere.BankDensity(density*.77f,(float)c/seats,t))) continue;
                 if (feet.Y < 0 || feet.Y > Size.Y || feet.X < 0 || feet.X > Size.X) continue;
@@ -358,6 +397,7 @@ public partial class StandSectionProof
         filled.Clear();
         var bounds = Size;
         PaintGallery(project,publicView,density,ref painted);
+        StudyBoundary(true);
         float course = (1.17f + rise) / rows;
         for (int r = 0; r < rows; ++r)
         {
@@ -442,6 +482,7 @@ public partial class StandSectionProof
             if (gather && queued>0) bystanders+=GatherByPanels(project,queued,depth,height,filled);
             if (queued != 0) PaintRank(queued);
         }
+        StudyBoundary(false);
         if (_lastBystanders!=bystanders) SetMeta("panel_bystanders",_lastBystanders=bystanders);
         if (_lastOrdinaryRow!=ordinaryRow) SetMeta("ordinary_row",_lastOrdinaryRow=ordinaryRow);
         if (_lastPaidSpot!=marked) SetMeta("ordinary_place",_lastPaidSpot=marked);
