@@ -3,7 +3,7 @@
 Generated from [acceptance](PHASE_9_ACCEPTANCE.csv) with `python3 -B tools/qa/phase9_ledger.py --write`.
 See [plan](PHASE_9_MASTER_PLAN.md) for gates and [state](PHASE_9_STATE.md) for the next run.
 
-216 Planned · 20 Implemented-Unverified · 10 Verified-Scenario · 1 Visual-Review-Pending · 6 Human-Review-Pending · 1 Blocked · 0 Deferred-with-reason
+213 Planned · 23 Implemented-Unverified · 10 Verified-Scenario · 1 Visual-Review-Pending · 6 Human-Review-Pending · 1 Blocked · 0 Deferred-with-reason
 
 | ID | Deliverable | Needs | Status | Evidence or open scope |
 |---|---|---|---|---|
@@ -11,7 +11,7 @@ See [plan](PHASE_9_MASTER_PLAN.md) for gates and [state](PHASE_9_STATE.md) for t
 | P9-A02 | Clean runtime | A01 | Verified-Scenario | [Proof](../qa/PHASE_9_CONTROL.md) · c223eb4e · 433 + 2783 passed, 0 skipped · two Dresden starts and 36 profiles |
 | P9-A03 | P8 crosswalk | A01 | Verified-Scenario | [Proof](../qa/PHASE_9_CONTROL.md) · 790 historical rows, 29 linked open cases, current route sampling tracked in A04 |
 | P9-A04 | Route census | A02 | Implemented-Unverified | [Proof](../qa/PHASE_9_ROUTES.md) · 148 captures across three sources and both languages. Conditional forms, local content and clipping review continue. |
-| P9-A05 | Measurement | A02 | Implemented-Unverified | [Proof](../qa/PHASE_9_ROUTES.md) · Native first use, resource and frame intervals plus cadence report. Need isolated stand and opening measurements. |
+| P9-A05 | Measurement | A02 | Implemented-Unverified | [Proof](../qa/PHASE_9_REOPEN.md) · Paired first use, returns, raw intervals, source and memory, plus route census and cadence. Separate stand sampling open. |
 | P9-A06 | Reproducibility | A02 | Implemented-Unverified | [Proof](../qa/PHASE_9_ROUTES.md) · Three byte-exact next days across locales, reading, reduced motion and reload. Broader stream isolation remains. |
 | P9-A07 | Recovery | A02 | Verified-Scenario | [Proof](../qa/PHASE_9_RECOVERY.md) · Intel Mac. Native v16 to v293 plus plain and compact v11, future refusal and safe retry |
 | P9-A08 | Evidence manifest | A01 | Verified-Scenario | [Proof](../qa/PHASE_9_CONTROL.md) · Relative capture, report and log index on Dresden controls and negative tests |
@@ -27,13 +27,13 @@ See [plan](PHASE_9_MASTER_PLAN.md) for gates and [state](PHASE_9_STATE.md) for t
 | P9-B02.02 | Context return | AG | Planned | evidence/P9-B02.02/ |
 | P9-B02.03 | Command semantics | AG | Planned | evidence/P9-B02.03/ |
 | P9-B02.04 | Scroll and action bar | AG | Planned | evidence/P9-B02.04/ |
-| P9-B02.05 | Keyboard and focus | AG | Planned | evidence/P9-B02.05/ |
+| P9-B02.05 | Keyboard and focus | AG | Implemented-Unverified | [Proof](../qa/PHASE_9_REOPEN.md) · Long career keyboard seams, Home, End, filter and exact selection. All focus and exit paths across rooms outstanding. |
 | P9-B02.06 | Compact match and deadline | AG | Implemented-Unverified | [Proof](../qa/PHASE_9_CLOCK.md) · Nikita, four native configurations passed. Long names, empty calendar and live resize pending |
 | P9-B03.01 | Family contracts | B01 | Planned | evidence/P9-B03.01/ |
 | P9-B03.02 | Spatial room | B01 | Planned | evidence/P9-B03.02/ |
 | P9-B03.03 | Working canvas | B01 | Planned | evidence/P9-B03.03/ |
 | P9-B03.04 | Match scene | B01 | Planned | evidence/P9-B03.04/ |
-| P9-B03.05 | Personal story | B01 | Planned | evidence/P9-B03.05/ |
+| P9-B03.05 | Personal story | B01 | Implemented-Unverified | [Proof](../qa/PHASE_9_REOPEN.md) · Bounded story pages and next opportunity on the personal schedule. Other personal compositions, density and human review remain. |
 | P9-B03.06 | Financial record | B01 | Planned | evidence/P9-B03.06/ |
 | P9-B03.07 | Atlas and knowledge | B01 | Planned | evidence/P9-B03.07/ |
 | P9-B03.08 | Density and sparse state | B01 | Planned | evidence/P9-B03.08/ |
@@ -187,7 +187,7 @@ See [plan](PHASE_9_MASTER_PLAN.md) for gates and [state](PHASE_9_STATE.md) for t
 | P9-G01.05 | Passport | E11 E21 | Planned | evidence/P9-G01.05/ |
 | P9-G02 | Local data | A07 F01 | Planned | evidence/P9-G02/ |
 | P9-G03 | Route completeness | B04 D05 E03 G01 | Planned | evidence/P9-G03/ |
-| P9-H01.01 | Full regression | AG | Planned | evidence/P9-H01.01/ |
+| P9-H01.01 | Full regression | AG | Implemented-Unverified | [Proof](../qa/PHASE_9_REOPEN.md) · Independent restores passed at control, e5cdf558 and a900f77f. Repeat at subsequent staged commits and check platform coverage. |
 | P9-H01.02 | Native campaigns | AG | Planned | evidence/P9-H01.02/ |
 | P9-H01.03 | Reproducibility | AG | Planned | evidence/P9-H01.03/ |
 | P9-H01.04 | Accessibility | AG | Planned | evidence/P9-H01.04/ |

@@ -199,7 +199,9 @@ public partial class MainScene
             _storyFilter = StoryKind.All;
             _storySelection = null;
         }
+        var timing = new RouteTiming("story");
         var entries = PersonalStory(career);
+        timing.Mark("history", entries.Count);
         var spread = Columns(page, 12);
         spread.Name = "career-path";
         var file = DocumentSurface(spread, "archive_folder", Newsprint, .9f, 20, 16);
@@ -233,6 +235,7 @@ public partial class MainScene
         var direction=new VBoxContainer();
         file.AddChild(direction);
         BuildPersonalDirection(direction,career,entries);
+        timing.Mark("direction");
         var biography=new VBoxContainer {Name="biography-moment",Visible=false};
         file.AddChild(biography);
         IReadOnlyDictionary<EventId,BiographyMoment> moments=null;
@@ -256,7 +259,15 @@ public partial class MainScene
         list.AddThemeFontSizeOverride("font_size", 19);
         list.AddThemeConstantOverride("v_separation", 13);
         file.AddChild(list);
-        var count = BoldLabel(file, "", 17, MutedInk);
+        // The diary remains one chronological sequence. Bound the text shaping work in ItemList
+        // while keeping the selection and evidence links keyed by the original history IDs.
+        var position = Columns(file, 8);
+        var previous = RoomLink(position, BiographyText("← Previous", "← Назад"), () => {}, arrow: false);
+        previous.Name = "career-path-previous";
+        var count = BoldLabel(position, "", 17, MutedInk);
+        count.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+        var next = RoomLink(position, BiographyText("Next →", "Дальше →"), () => {}, arrow: false);
+        next.Name = "career-path-next";
         Rule(file, Ink, 2);
         var practice = _simulator.CareerPractice();
         var summary = Columns(file, 8);
@@ -332,6 +343,28 @@ public partial class MainScene
             StoryKind.Groups => BiographyText("Groups", "Группы"),
             _ => BiographyText("All", "Все")
         };
+        int first = 0;
+        void OpenRow(int index, bool focus = false)
+        {
+            if ((uint)index >= (uint)visible.Count) return;
+            first = index / ArchivePageSize * ArchivePageSize;
+            int end = Math.Min(visible.Count, first + ArchivePageSize);
+            list.Clear();
+            for (int i = first; i < end; i++)
+            {
+                var item = visible[i];
+                var text = item.Date.ToString("dd.MM.yy", UiCulture) + "     " + item.Heading;
+                var row = list.AddItem(text);
+                list.SetItemTooltip(row, text);
+                list.SetItemMetadata(row, item.Id.Value.ToString());
+            }
+            previous.Disabled = first == 0;
+            next.Disabled = end == visible.Count;
+            list.Select(index - first);
+            list.EnsureCurrentIsVisible();
+            SelectEntry(index);
+            if (focus) list.GrabFocus();
+        }
         void Filter(StoryKind filter)
         {
             _storyFilter = filter;
@@ -352,11 +385,13 @@ public partial class MainScene
             visible=pool.Where(item => (filter == StoryKind.All || item.Kind == filter) &&
                 (!conversation.HasValue || StoryContact(item)==conversation)).ToList();
             list.SetMeta("contact_count",conversation.HasValue?visible.Count:0);
-            list.Clear();
+            previous.Visible = next.Visible = visible.Count > ArchivePageSize;
             list.Visible = visible.Count != 0;
             list.CustomMinimumSize = new Vector2(0, Math.Clamp(visible.Count, 2, 6) * 43 + 12);
             if (visible.Count == 0)
             {
+                first = 0;
+                list.Clear();
                 ClearChildren(detail);
                 SetCover(null);
                 if (toggle.ButtonPressed) ShowBiographyMoment(biography,null);
@@ -365,20 +400,27 @@ public partial class MainScene
                 MemberPrint(detail, "career-path-waiting", TerraceKitArt.Photo("world_ground_gate"), club.Name, supporter.Name, 208);
                 return;
             }
-            foreach (var item in visible)
-            {
-                var text = item.Date.ToString("dd.MM.yy", UiCulture) + "     " + item.Heading;
-                var row = list.AddItem(text);
-                list.SetItemTooltip(row, text);
-                list.SetItemMetadata(row,item.Id.Value.ToString());
-            }
-            var selected = Math.Max(0, visible.FindIndex(item => item.Id == _storySelection));
-            list.Select(selected);
-            list.EnsureCurrentIsVisible();
-            SelectEntry(selected);
+            OpenRow(Math.Max(0, visible.FindIndex(item => item.Id == _storySelection)));
         }
-        RegisterEndKeys(list);
-        list.ItemSelected += index => SelectEntry((int)index);
+        previous.Pressed += () => OpenRow(first - ArchivePageSize, true);
+        next.Pressed += () => OpenRow(first + ArchivePageSize, true);
+        list.ItemSelected += index => SelectEntry(first + (int)index);
+        list.GuiInput += input =>
+        {
+            if (input is not InputEventKey { Pressed: true } key || key.AltPressed || key.MetaPressed ||
+                key.CtrlPressed || list.ItemCount == 0) return;
+            int target = key.Keycode switch
+            {
+                Key.Home when !key.Echo => 0,
+                Key.End when !key.Echo => visible.Count - 1,
+                Key.Up when list.IsSelected(0) => first - 1,
+                Key.Down when list.IsSelected(list.ItemCount - 1) => first + list.ItemCount,
+                _ => -1
+            };
+            if ((uint)target >= (uint)visible.Count) return;
+            list.AcceptEvent();
+            OpenRow(target, true);
+        };
         foreach (var kind in Enum.GetValues<StoryKind>())
         {
             var button = RoomLink(tabs, Caption(kind), () => { conversation=null; contactBook=null; Filter(kind); }, arrow: false);
@@ -407,7 +449,9 @@ public partial class MainScene
             year=years.GetSelectedId();
             Filter(_storyFilter);
         };
+        timing.Mark("summary");
         Filter(_storyFilter);
+        timing.Mark("filter", list.ItemCount);
     }
 
     private void BuildContactBook(VBoxContainer detail,ContactBook book,EventId selected)

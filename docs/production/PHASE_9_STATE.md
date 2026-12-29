@@ -57,3 +57,7 @@ Added a transient suggestion history within the live directory. The two São Pau
 ## F11 · Daily observations and paired outcomes after 05ae2d5c
 
 Twenty runs through 10, 25 or 50 years. [Daily measurements and paired controls](../qa/PHASE_9_CADENCE.md) distinguish policy skips, fixed schedules and different scores. Retain the failed council control. No changes to the calendar or seeded match results.
+
+## A05 / B03 · Bounded diary after d877d8c4
+
+All 2,291 original entries preserved through 29 pages. Two native 50-year scenarios, eight repeated-opening runs across two versions and the original RU career and EN signed issue tests passed. Median return stall 130.01 → 56.14 ms. [Observations](../qa/PHASE_9_REOPEN.md). Full regression on the earlier a900f77f recovery copy passed 3,238 tests.

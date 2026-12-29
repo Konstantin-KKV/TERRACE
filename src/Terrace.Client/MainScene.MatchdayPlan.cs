@@ -239,6 +239,7 @@ public partial class MainScene
     private void RefreshMatchdayGround()
     {
         if (_matchdayGround is null) return;
+        var timing = new RouteTiming("match");
         _journeyPrint = null;
         _journeySwitch = null;
         ClearChildren(_matchdayGround);
@@ -267,6 +268,7 @@ public partial class MainScene
         dates.ThemeTypeVariation = TerraceDesign.DeskLink;
         dates.AddThemeFontSizeOverride("font_size", 17);
 
+        timing.Mark("rail");
         ShowHarbourRound(organization,fixture);
         if(fixture.Kind==FootballFixtureKind.NationalFriendly) ShowNationsMatch(organization,fixture);
         if(fixture.Kind==FootballFixtureKind.InternationalClubFriendly) ShowInvitationShield(organization,fixture);
@@ -294,10 +296,12 @@ public partial class MainScene
         }
         var filedDisplay = _simulator.ChoreographyFor(organization.Id, fixture.Id);
         var reading = ReadGround(organization, fixture, out var offers);
+        timing.Mark("outlook");
         var forecast = offers.Length > 0 ? new AwayForecast() : null;
         var ground = forecast != null
             ? BuildTravelFares(_matchdayGround, organization, fixture, reading, offers, forecast)
             : BuildMatchdaySpread(organization, fixture, reading, outlook);
+        timing.Mark("spread");
         if (fixture.Kind != FootballFixtureKind.NationalFriendly)
         {
             // Previous meetings only. A scheduled match cannot contribute to this strip.
@@ -331,7 +335,9 @@ public partial class MainScene
         BuildGroundSurvey(_matchdayGround, organization, fixture, reading, forecast);
         if (filedDisplay?.Design is { } design && filedDisplay.Outcome is { } result)
             BuildPlayedDisplay(_matchdayGround, organization.Id, fixture, filedDisplay, design, result);
+        timing.Mark("survey");
         BindProgramme(header, organization, fixture, reading);
+        timing.Mark("programme");
     }
 
     private VBoxContainer BuildMatchdaySpread(Organization organization, Fixture fixture, GroundReading reading, SportingOutlook outlook)
