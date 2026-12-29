@@ -43,9 +43,11 @@ public partial class MainScene
                 DialogText = BiographyText(
                     "The automatic copy could not be written. Check free space and save manually to try again.",
                     "Не удалось записать копию. Проверьте свободное место и сохраните игру вручную.") };
+            NoticePaper(notice, false);
             AddChild(notice);
             notice.VisibilityChanged += () => { if (!notice.Visible) notice.QueueFree(); };
             notice.PopupCentered();
+            notice.GetOkButton().GrabFocus();
         }
     }
 }

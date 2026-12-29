@@ -83,6 +83,37 @@ public sealed partial class PersonalCareerPersistenceTests
         });
     }
 
+    [Theory]
+    [InlineData(true, false)]
+    [InlineData(false, false)]
+    [InlineData(false, true)]
+    [InlineData(true, true)]
+    public void ManualEdition_same_length_and_timestamp_do_not_authorize_replacement(bool gzip, bool afterSave)
+    {
+        WithSave(path =>
+        {
+            var store = new JsonCampaignStore();
+            var initial = PreviousSlot(store, path, gzip);
+            var world = store.LoadForPlay(path, out var source);
+            var old = JsonCampaignStore.CheckpointPath(path, JsonCampaignStore.FormatCopy);
+            if (afterSave) source = store.SaveManual(world, path, source, gzip);
+            var other = File.ReadAllBytes(path);
+            // Change gzip's optional timestamp, or replace a single character
+            // in the first JSON key. Never change file length or filesystem time.
+            if (gzip) other[4] ^= 1;
+            else other[Array.IndexOf(other, (byte)'"') + 1] = (byte)'X';
+            File.WriteAllBytes(path, other);
+            File.SetLastWriteTimeUtc(path, new DateTime(source.Modified, DateTimeKind.Utc));
+            Assert.Equal(source.Modified, File.GetLastWriteTimeUtc(path).Ticks);
+            Assert.Equal(source.Bytes, new FileInfo(path).Length);
+            Assert.Throws<JsonCampaignStore.SlotChangedException>(() => store.SaveManual(world, path, source));
+            Assert.Equal(other, File.ReadAllBytes(path));
+            if (afterSave) Assert.Equal(initial, File.ReadAllBytes(old));
+            else Assert.False(File.Exists(old));
+            Assert.Empty(Directory.GetFiles(Path.GetDirectoryName(path)!, ".terrace-save-*.tmp"));
+        });
+    }
+
     [Fact]
     public void FormatCopies_future_source_is_never_translated_or_rotated()
     {

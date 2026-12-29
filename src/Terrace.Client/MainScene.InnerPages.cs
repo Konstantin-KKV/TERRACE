@@ -66,7 +66,13 @@ public partial class MainScene
 
     private void DecisionPaper(ConfirmationDialog dialog, string subject)
     {
-        TerraceDesign.BindWindow(dialog, _labelFont, true);
+        dialog.DialogText = subject + "\n\n" + dialog.DialogText;
+        NoticePaper(dialog, true);
+    }
+
+    private void NoticePaper(AcceptDialog dialog, bool destructive)
+    {
+        TerraceDesign.BindWindow(dialog, _labelFont, destructive);
         dialog.AddThemeStyleboxOverride("panel", TerraceDesign.Binding("modal", 24, 22, TerraceDesign.Panel, Burgundy));
         var message = dialog.GetLabel();
         message.AddThemeFontOverride("font", _editorialFont);
@@ -74,15 +80,15 @@ public partial class MainScene
         message.AddThemeColorOverride("font_color", Sheet);
         message.AddThemeConstantOverride("line_spacing", 4);
         dialog.DialogAutowrap = true;
-        dialog.DialogText = subject + "\n\n" + dialog.DialogText;
         dialog.MinSize = new Vector2I(548, 216);
-        var ok = dialog.GetOkButton();
-        var cancel = dialog.GetCancelButton();
-        foreach (var button in new[] { ok, cancel })
+        Style(dialog.GetOkButton(), destructive ? "danger" : "primary");
+        if (dialog is ConfirmationDialog question) Style(question.GetCancelButton(), "secondary");
+
+        void Style(Button button, string family)
         {
             button.AddThemeFontOverride("font", _labelFont);
             button.AddThemeFontSizeOverride("font_size", 18);
-            TerraceDesign.Command(button, button == ok ? "danger" : "secondary", 17, 9);
+            TerraceDesign.Command(button, family, 17, 9);
         }
     }
 

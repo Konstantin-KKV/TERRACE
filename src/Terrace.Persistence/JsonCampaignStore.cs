@@ -659,7 +659,7 @@ public sealed partial class JsonCampaignStore
     public void Save(WorldState world, string path, bool writeSummary = false, bool compress = false)
         => WriteSave(world, path, writeSummary, compress, null);
 
-    private SlotEdition WriteSave(WorldState world, string path, bool writeSummary, bool compress, SlotEdition? source)
+    private SlotEdition WriteSave(WorldState world, string path, bool writeSummary, bool compress, SlotEdition? source, bool manual = false)
     {
         var snapshot = new CampaignSnapshot
         {
@@ -859,6 +859,7 @@ public sealed partial class JsonCampaignStore
             var lastWriteTicks = stamp?.LastWriteTimeUtc.Ticks ?? 0;
             // The staged bytes have already been flushed. Check for an intervening save
             // before publishing. Retain the exact previous bytes on a format transition.
+            var digest = manual ? SlotDigest(temporary) : null;
             if (source != null) CheckSource(target, source);
             if (source != null && snapshot.FormatVersion != source.Format)
             {
@@ -872,7 +873,7 @@ public sealed partial class JsonCampaignStore
                 File.Move(temporary, target, overwrite: true);
             var preview = writeSummary ? DescribeSlot(world, snapshot.FormatVersion, includeFixture: true) : null;
             if (preview != null) TryWriteSummary(target, length, lastWriteTicks, preview);
-            return new SlotEdition(target, length, lastWriteTicks, snapshot.FormatVersion) { Preview = preview };
+            return new SlotEdition(target, length, lastWriteTicks, snapshot.FormatVersion) { Preview = preview, ContentDigest = digest };
         }
         catch
         {

@@ -249,3 +249,7 @@ The [private Mac gate](../qa/PHASE_9_MAC.md) exercised the current changes in tw
 ## Following 468734f8 · Internal Mac package
 
 [Private evidence](../qa/PHASE_9_MAC.md) records the verified source, app archive, hardware boundary, gameplay fingerprint and outputs. No distribution. A replacement with the same byte count and filesystem time reproduced on all four disposable manual-slot inputs. Continue that defect separately.
+
+## Following c2ecc224 · Protect an outside manual edit
+
+[Manual writes](../qa/PHASE_9_WRITERS.md) now preserve changed bytes even with the original size and timestamp. Step 114 passed eight native routes, 436 simulation tests and 45 persistence checks. Assess long-file cost and slot summary freshness. Prior internal Mac archive predates this guard.

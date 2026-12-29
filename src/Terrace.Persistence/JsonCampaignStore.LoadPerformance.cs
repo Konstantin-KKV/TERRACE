@@ -47,10 +47,13 @@ public sealed partial class JsonCampaignStore
     /// a rejected file throws exactly as <see cref="Load(string)"/> does and leaves no timings and no campaign behind.
     /// </summary>
     public WorldState Load(string path, out CampaignLoadTimings timings)
+        => LoadMeasured(path, out timings, false, out _);
+
+    private WorldState LoadMeasured(string path, out CampaignLoadTimings timings, bool manual, out string? digest)
     {
         var clock = new LoadClock();
         var started = Stopwatch.GetTimestamp();
-        var snapshot = ReadSnapshot(path, clock)
+        var snapshot = ReadSnapshot(path, clock, manual, out digest)
             ?? throw new InvalidDataException("Campaign save could not be read.");
         var parsed = Stopwatch.GetTimestamp();
         var world = Materialize(snapshot);
@@ -93,11 +96,14 @@ public sealed partial class JsonCampaignStore
     /// Reads plain or gzip JSON exactly as before, through a stream that only adds up the time and bytes of each read.
     /// The snapshot is still deserialized as it streams, so a large save is never held in memory twice.
     /// </summary>
-    private static CampaignSnapshot? ReadSnapshot(string path, LoadClock clock)
+    private static CampaignSnapshot? ReadSnapshot(string path, LoadClock clock, bool manual, out string? digest)
     {
         var opened = Stopwatch.GetTimestamp();
         using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read | FileShare.Delete);
         clock.StoredBytes = stream.Length;
+        // Hash this handle, not a second file that might replace it during load.
+        digest = manual ? SlotDigest(stream) : null;
+        if (manual) stream.Position = 0;
         Span<byte> signature = stackalloc byte[4];
         var length = stream.ReadAtLeast(signature, signature.Length, throwOnEndOfStream: false);
         var prefix = signature[..length];

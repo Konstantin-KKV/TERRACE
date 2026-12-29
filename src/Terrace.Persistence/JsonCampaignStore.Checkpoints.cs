@@ -1,3 +1,4 @@
+using System.Security.Cryptography;
 using Terrace.Core;
 
 namespace Terrace.Persistence;
@@ -6,6 +7,7 @@ namespace Terrace.Persistence;
 public sealed record SlotEdition(string Path, long Bytes, long Modified, int Format)
 {
     internal CampaignSaveSummary? Preview { get; init; }
+    internal string? ContentDigest { get; init; }
 }
 
 public sealed partial class JsonCampaignStore
@@ -19,25 +21,36 @@ public sealed partial class JsonCampaignStore
         var before = new FileInfo(path);
         var length = before.Length;
         var modified = before.LastWriteTimeUtc.Ticks;
-        var world = Load(path, out var reading);
+        var world = LoadMeasured(path, out var reading, true, out var digest);
         source = new SlotEdition(before.FullName, length, modified, reading.FormatVersion)
         {
+            ContentDigest = digest,
             Preview = DescribeSlot(world, reading.FormatVersion, includeFixture: false)
         };
         CheckSource(before.FullName, source);
         return world;
     }
 
+    // Manual saves only. Synchronizers can preserve both file size and
+    // modification time. Compare the stored bytes, including any gzip header.
+    private static string SlotDigest(Stream stream) => Convert.ToHexString(SHA256.HashData(stream));
+
+    private static string SlotDigest(string path)
+    {
+        using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read | FileShare.Delete);
+        return SlotDigest(stream);
+    }
+
     private static void CheckSource(string path, SlotEdition source)
     {
         var file = new FileInfo(path);
         if (file.FullName != source.Path || !file.Exists || file.Length != source.Bytes ||
-            file.LastWriteTimeUtc.Ticks != source.Modified)
+            file.LastWriteTimeUtc.Ticks != source.Modified || source.ContentDigest != SlotDigest(path))
             throw new SlotChangedException();
     }
 
     public SlotEdition SaveManual(WorldState world, string path, SlotEdition? source, bool compress = false)
-        => WriteSave(world, path, true, compress, source);
+        => WriteSave(world, path, true, compress, source, manual: true);
 
     public sealed class SlotChangedException : IOException
     {

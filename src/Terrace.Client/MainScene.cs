@@ -2154,7 +2154,7 @@ public partial class MainScene : Control
         {
             _statusLabel.Text = BiographyText("Could not save. Check free space and write access.",
                 "Не удалось сохранить. Проверьте свободное место и права на запись.");
-            GD.PushWarning(exception.Message);
+            GD.PushWarning($"Campaign save failed ({exception.GetType().Name}).");
         }
         return false;
     }
@@ -2370,7 +2370,7 @@ public partial class MainScene : Control
         _statusLabel.Text += _study == null
             ? BiographyText(" Check slot ", " Проверьте ячейку ") + _saveSlot + "."
             : BiographyText(" Check the practice save.", " Проверьте учебное сохранение.");
-        GD.PushWarning(exception.Message);
+        GD.PushWarning($"Campaign load failed ({exception.GetType().Name}).");
     }
 
     private void UsePreparedCampaign(PreparedCampaign campaign)
