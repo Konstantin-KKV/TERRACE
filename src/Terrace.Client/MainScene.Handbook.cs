@@ -1,6 +1,7 @@
 using System;
 using System.Linq;
 using Godot;
+using Terrace.Core;
 
 public partial class MainScene
 {
@@ -72,12 +73,12 @@ public partial class MainScene
                 T("Change the size of the lettering and check the new cost before ordering. Expected attendance may still fall before kick-off.",
                   "Измените размер надписи и сверьте новую цену перед заказом. До начала матча часть участников ещё может отказаться."),
                 "order","quote estimate price material cost смета расчёт цена стоимость материал"),
-            new("order",2,Workspace.Matchday,"print-workshop",T("Paid order","Оплаченный заказ"),
+            new("order",2,Workspace.Matchday,"print-workshop",T("Order and payment","Заказ и оплата"),
                 T("Choose a saved revision and an eligible fixture. Check the deadline, available funds and quoted amount. Confirming pays for that revision from the group account.",
                   "Выберите сохранённую версию и подходящий матч. Проверьте срок, остаток в кассе и сумму. При подтверждении группа оплачивает выбранную версию."),
                 T("Look up the payment in the cashbook and the print lot under that fixture. Before cancelling, check the refund offered today.",
                   "Платёж ищите в кассе, партию материалов — в записи матча. Перед отменой проверьте, сколько вернут сегодня."),
-                "stock","order debit refund booking заказ платёж возврат отмена"),
+                "stock","paid order debit refund booking оплаченный заказ платёж возврат отмена"),
             new("stock",2,Workspace.Matchday,"workshop-threshold",T("Material inventory","Учёт материалов"),
                 T("Open the fixture with a paid display. The lot lists cells by material and the revision they belong to. Check whether they are reserved, used or retained.",
                   "Откройте матч с оплаченным перформансом. В партии указаны версия и число ячеек каждого материала. Проверьте, что в резерве, что израсходовано и что осталось на хранении."),
@@ -225,6 +226,93 @@ public partial class MainScene
         };
     }
 
+    private sealed record BenchExample(string Description, DesignMaterial? Alternative = null);
+
+    // Keep contextual data outside the searchable article text. A switch of person or
+    // group must never turn last week's private budget into a search result.
+    private BenchExample WorkbenchExample(string topic)
+    {
+        if (topic is not ("draft" or "quote" or "order") || !_organizationMode.Visible ||
+            _careerPanel.Visible || _world.SelectedOrganizationId is not { } id || !_simulator.IsPlayerControlled(id) ||
+            _designSector.ItemCount == 0 || DesignSector() is not { } sector) return null;
+        var group = GetSelectedOrganization();
+        var draft = _editedDesign is { } design ? _world.StandDesigns.FirstOrDefault(d => d.Id == design && d.OwnerId == id) : null;
+        if (_editedDesign != null && draft == null) return null;
+        string T(string en, string ru) => BiographyText(en, ru);
+        var label = group.Name + "   /   " + SectorShortName(sector);
+        if (topic == "order")
+        {
+            // Matchday can be reviewing an earlier paid revision or a shared proposal.
+            // Never substitute the next unbooked home game for the open payment slip.
+            var onMatchday = _workspaces[Workspace.Matchday].IsVisibleInTree();
+            var match = onMatchday ? SelectedMatchdayFixture() : WorkshopEstimateFixture(group);
+            if (match == null) return null;
+            var date = MatchDate(match.Date) + "   /   " + FixtureLabel(match);
+            if (onMatchday && _homeOrderFixtureId == match.Id && _homeOrderSheet.IsVisibleInTree())
+                return new(date + "\n" + _homeOrderPrice.Text);
+            if (_simulator.ChoreographyFor(id, match.Id) is { } paid)
+            {
+                if (paid.Cancellation != null)
+                    return new(date + "\n" + T("Order cancelled. Look up the refund in the cashbook.",
+                        "Заказ отменён. Проверьте сумму возврата в кассе."));
+                if (paid.Partner != null || paid.OrganizationId != id || paid.SecondSector != null) return null;
+                return new(date + "\n" + (paid.Design == null ? paid.LayoutLabel : "r" + paid.Design.Revision)
+                    + T(" · paid ", " · оплачено ") + Money(paid.Cost) + T(". Editing keeps this order intact.",
+                        ". Правки эскиза не изменят заказ."));
+            }
+            if (onMatchday) return null;
+            if (draft == null || !SavedStandMatchesDraft(draft))
+                return new(date + "\n" + T("Save the current artwork before reviewing a new order.",
+                    "Чтобы проверить заказ для текущего эскиза, сначала сохраните его."));
+            var cost = _simulator.EstimateStandDesign(draft.Id, draft.Latest.Number);
+            if (!cost.IsValid) return null;
+            return new(date + "\n" + "r" + draft.Latest.Number + "   /   " +
+                (match.Date.DayNumber - _world.CurrentDate.DayNumber < cost.PreparationDays
+                    ? T("Too late to prepare this revision. Try a later fixture.", "Сделать эту версию уже не успеют. Выберите более поздний матч.")
+                    : T("Start by ", "Начать до ") + MatchDate(match.Date.AddDays(-cost.PreparationDays))));
+        }
+        if (_draftLayers.Count == 0)
+            return new(label + "\n" + T("The sheet is blank. Try First banner or place a stencil to see the cost.",
+                "Холст пуст. Попробуйте «Первый баннер» или возьмите трафарет, чтобы увидеть цену."));
+        if (topic == "draft")
+        {
+            var state = draft == null ? T("Unsaved", "Не сохранён")
+                : SavedStandMatchesDraft(draft) ? T("Saved", "Сохранён") + " · r" + draft.Latest.Number
+                : T("Changed since r", "Есть изменения после r") + draft.Latest.Number;
+            return new(label + "\n" + state + T($"   /   Layers · {_draftLayers.Count}. Move with arrows, resize with Shift + arrows.",
+                $"   /   Слоёв · {_draftLayers.Count}. Стрелки сдвигают слой, Shift со стрелками меняет размер."));
+        }
+        var quote = _simulator.EstimateStandDesign(id, sector.Id, _draftLayers);
+        if (!quote.IsValid) return new(label + "\n" + WorkshopDesignReason(quote.Problems.First()));
+        var line = label + T(" · solo ", " · без партнёра ") + Money(quote.Budget) + "   /   " + ProductionBalance(group.Cash - quote.Budget);
+        var other = OtherCutQuotes(group).Where(q => q.Quote.IsValid && q.Quote.Budget != quote.Budget)
+            .OrderBy(q => q.Quote.Budget).FirstOrDefault();
+        if (other.Quote == null) return new(line + "\n" + T("Holders needed · ", "Нужно держателей · ") + quote.MinimumParticipants
+            + "   /   " + PreparationTime(quote.PreparationDays));
+        return new(line + "\n" + WorkshopDesignMaterial(_draftLayers[_selectedLayer].Material) + " → " +
+            WorkshopDesignMaterial(other.Material) + T(" · total ", " · всего ") + Money(other.Quote.Budget)
+            + T(" · quality ", " · качество ") + quote.EstimatedQuality + " → " + other.Quote.EstimatedQuality + "/100", other.Material);
+    }
+
+    private async void ShowQuotedCut(DesignMaterial material)
+    {
+        if (!_materialComparison.IsVisibleInTree()) return;
+        _materialComparison.Folded = false;
+        RefreshMaterialComparison();
+        var choice = _alternativeCuts[material];
+        for (int pass=0; pass<3; pass++) await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+        if (!IsInstanceValid(choice) || !choice.IsVisibleInTree() || choice.Disabled) return;
+        choice.GrabFocus();
+        // Focus initially scrolls to the foldout, whose title and quote can wrap.
+        // Centre the actual line after the automatic reveal has settled.
+        if (_materialComparison.GetParent().GetParent() is not ScrollContainer well) return;
+        var tree = GetTree();
+        for (int pass=0; pass<2; pass++) await ToSignal(tree, SceneTree.SignalName.ProcessFrame);
+        if (!IsInstanceValid(choice) || !choice.HasFocus() || !choice.IsVisibleInTree() || !IsInstanceValid(well)) return;
+        well.ScrollVertical += Mathf.RoundToInt(choice.GetGlobalRect().GetCenter().Y - well.GetGlobalRect().GetCenter().Y);
+        _campaignScroll.EnsureControlVisible(well);
+    }
+
     private string HandbookSubject(Control source)
     {
         for (Node owner = source; owner is Control; owner = owner.GetParent())
@@ -256,10 +344,11 @@ public partial class MainScene
         {
             var key = node.Name.ToString();
             if (key is "design-save" or "hq-work-bench" or "hq-workshop-order") return "draft";
-            if (key is "workshop-review-saved-design" or "matchday-choreography-commit"
+            if (key is "workshop-review-saved-design" or "matchday-choreography-commit" or "home-order-defer" or "home-order-sheet"
                 or "matchday-cancel-display" or "stand-edition-order") return "order";
             if (key is "workshop-materials" or "order-material-lot") return "stock";
-            if (key is "workshop-cut-price" or "design-order-summary" or "stand-edition-quote") return "quote";
+            if (key is "workshop-cut-price" or "design-order-summary" or "stand-edition-quote" or "workshop-alternatives"
+                || key.StartsWith("workshop-compare-",StringComparison.Ordinal)) return "quote";
             if (key is "hq-meeting-table" or "nav-group") return "council";
             if (key is "hq-archive-cabinet") return "archive";
             if (key is "hq-banner-shelf") return "banner";
@@ -408,7 +497,12 @@ public partial class MainScene
             if (active?.Page is not { } target || !_organizationMode.Visible ||
                 !_navigationButtons.TryGetValue(target,out var tab) || tab.Disabled) return;
             Close();
-            if (active.Id is "draft" or "quote") OpenWorkBench();
+            if (active.Id is "draft" or "quote")
+            {
+                var compare = WorkbenchExample(active.Id)?.Alternative;
+                OpenWorkBench();
+                if (compare is { } material) ShowQuotedCut(material);
+            }
             else if (active.Id == "banner") OpenBannerShelf();
             else if (active.Id == "archive") OpenArchiveCabinet();
             else if (active.Id == "council") OpenMeetingTable();
@@ -434,7 +528,10 @@ public partial class MainScene
             block.Visible = item?.Id == context && !string.IsNullOrWhiteSpace(reason);
             block.Text = block.Visible ? T("This action is unavailable. ","Действие недоступно. ") + reason : "";
             expand.Visible = item != null;
-            note.Text = item?.Example ?? "";
+            var example = item == null ? null : WorkbenchExample(item.Id);
+            note.Text = example?.Description ?? item?.Example ?? "";
+            expand.Text = example == null ? T("Practical example","Пример")
+                : item.Id == "order" ? T("For this fixture","К этому матчу") : T("At your workbench","На вашем верстаке");
             related = item?.Related;
             actions.Visible = item != null;
             if (item == null) return;
@@ -442,7 +539,9 @@ public partial class MainScene
             jump.Visible = false;
             if (item.Page is { } target && _organizationMode.Visible && _navigationButtons.TryGetValue(target,out var tab))
             {
-                jump.Text = T("Open","Открыть") + "   →   " + tab.Text;
+                jump.Text = example?.Alternative is { } material
+                    ? T("Compare","Сравнить") + "   →   " + WorkshopDesignMaterial(material)
+                    : T("Open","Открыть") + "   →   " + tab.Text;
                 jump.Visible = true;
                 jump.Disabled = tab.Disabled;
                 jump.TooltipText = tab.Disabled ? tab.TooltipText : "";

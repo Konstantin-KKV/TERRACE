@@ -128,11 +128,12 @@ func find_button(label: String) -> Button:
 func draw_three_cards() -> bool:
     var canvas := named("design-canvas")
     var scroll := named("campaign-scroll") as ScrollContainer
-    canvas.grab_focus()
+    var pointer_only := "--from-pointer" in OS.get_cmdline_user_args()
+    if not pointer_only: canvas.grab_focus()
     # The first edit relays out both the virtual print ruler and the button flow.
     # Measure after layout settles, before replaying real mouse input.
     for i in 4: await process_frame
-    scroll.ensure_control_visible(canvas)
+    if not pointer_only: scroll.ensure_control_visible(canvas)
     for i in 2: await process_frame
     # In the pilot's lower block the ruler spans twelve supporter positions.
     var bounds: Rect2 = canvas.get_meta("print_rect")
@@ -151,6 +152,7 @@ func draw_three_cards() -> bool:
     press.button_mask = MOUSE_BUTTON_MASK_LEFT
     press.position = initial
     press.pressed = true
+    var position := canvas.global_position
     root.push_input(press, true)
     await process_frame
     motion = InputEventMouseMotion.new()
@@ -159,6 +161,7 @@ func draw_three_cards() -> bool:
     motion.button_mask = MOUSE_BUTTON_MASK_LEFT
     root.push_input(motion, true)
     await process_frame
+    if not expect(position == canvas.global_position, "Work surface moved mid-drag"): return false
     var release := InputEventMouseButton.new()
     release.button_index = MOUSE_BUTTON_LEFT
     release.position = end
@@ -227,6 +230,10 @@ func inspect_sheet() -> bool:
         var drawer := named(pair[0]) as FoldableContainer
         rack.ensure_control_visible(drawer)
         for frame in 3: await process_frame
+        print("INSPECT ",pair[0]," work ",bounds," page ",scroll.get_global_rect()," pan ",before,
+            " well ",rack.get_global_rect()," target ",drawer.get_global_rect()," screen ",root.get_visible_rect())
+        if not expect(scroll.get_global_rect().encloses(drawer.get_global_rect()),
+            "Inspector is below the campaign viewport "+pair[0]):return false
         await click_centre(drawer)
         if not expect(not drawer.folded, "Unable to open " + pair[0]): return false
         if not await desk_photo(pair[1]): return false
@@ -253,6 +260,7 @@ func inspect_sheet() -> bool:
     var initial: Rect2 = canvas.get_meta("print_rect")
     for step in 3: await key_input(KEY_EQUAL)
     var magnified: Rect2 = canvas.get_meta("print_rect")
+    print("ZOOM ", initial, magnified, " WORK ", bounds, canvas.get_global_rect(), " pan ", before, " ", scroll.scroll_vertical, " bench ", named("design-bench").get_global_rect(), " job ", named("design-job-strip").get_global_rect())
     if not expect(magnified.size.x > initial.size.x * 1.8 and canvas.get_global_rect() == bounds,
         "Zoom should magnify the print, not enlarge the page"): return false
     var start := bounds.get_center()

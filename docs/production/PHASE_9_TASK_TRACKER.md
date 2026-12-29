@@ -3,7 +3,7 @@
 Generated from [acceptance](PHASE_9_ACCEPTANCE.csv) with `python3 -B tools/qa/phase9_ledger.py --write`.
 See [plan](PHASE_9_MASTER_PLAN.md) for gates and [state](PHASE_9_STATE.md) for the next run.
 
-88 Planned · 115 Implemented-Unverified · 41 Verified-Scenario · 1 Visual-Review-Pending · 8 Human-Review-Pending · 1 Blocked · 0 Deferred-with-reason
+84 Planned · 118 Implemented-Unverified · 42 Verified-Scenario · 1 Visual-Review-Pending · 8 Human-Review-Pending · 1 Blocked · 0 Deferred-with-reason
 
 | ID | Deliverable | Needs | Status | Evidence or open scope |
 |---|---|---|---|---|
@@ -31,7 +31,7 @@ See [plan](PHASE_9_MASTER_PLAN.md) for gates and [state](PHASE_9_STATE.md) for t
 | P9-B02.06 | Compact match and deadline | AG | Implemented-Unverified | [Proof](../qa/PHASE_9_BETWEEN.md) · Personal and group summary, date, week, fixture and decisions, including an empty match list and reload. Long names and year boundaries open. |
 | P9-B03.01 | Family contracts | B01 | Planned | evidence/P9-B03.01/ |
 | P9-B03.02 | Spatial room | B01 | Implemented-Unverified | [Proof](../qa/PHASE_9_CITY_ROOM.md) · Native visit with a real notice board, venue, host and live terms. Remaining spatial compositions and visual review open. |
-| P9-B03.03 | Working canvas | B01 | Planned | evidence/P9-B03.03/ |
+| P9-B03.03 | Working canvas | B01 | Implemented-Unverified | [Proof](../qa/PHASE_9_CUT_HELP.md) · Whole workbench and technical drawers fit enlarged input routes after first stroke. Additional aspect ratios and visual signoff remain. |
 | P9-B03.04 | Match scene | B01 | Planned | evidence/P9-B03.04/ |
 | P9-B03.05 | Personal story | B01 | Implemented-Unverified | [Proof](../qa/PHASE_9_REOPEN.md) · Bounded story pages and next opportunity on the personal schedule. Other personal compositions, density and human review remain. |
 | P9-B03.06 | Financial record | B01 | Implemented-Unverified | [Proof](../qa/PHASE_9_DAILY_CASH.md) · Real month and day, statement, linked rent, ticket, expense receipts and long filtered book. Archive and official records have other probes. Broader material review pending. |
@@ -54,7 +54,7 @@ See [plan](PHASE_9_MASTER_PLAN.md) for gates and [state](PHASE_9_STATE.md) for t
 | P9-C02.01 | Group opening | C01 | Implemented-Unverified | [Proof](../qa/PHASE_9_FIRST_GROUP.md) · Free group route with live council and paid artwork verified. Guided workshop and restart in LESSONS. Teaching council alternatives in context still open. |
 | P9-C02.02 | Personal opening | C01 | Verified-Scenario | [Proof](../qa/PHASE_9_TICKET_GOALS.md) · Personal tutorial through a voluntary next goal, interrupted twice. Nonmember live route with meeting, study, ticket, diary, passport and one-hour note. Indefinite play still under long horizon review. |
 | P9-C02.03 | Lesson continuity | C01 | Implemented-Unverified | [Proof](../qa/PHASE_9_LESSONS.md) · Two contextual locators, isolated copies, hiding hints, replay and corruption protection. Other modules and working drafts need coverage. |
-| P9-C02.04 | Context help | C01 | Planned | evidence/P9-C02.04/ |
+| P9-C02.04 | Context help | C01 | Implemented-Unverified | [Proof](../qa/PHASE_9_CUT_HELP.md) · Current sector, quote, layer change and real match deadline in F1 with isolated personal mode. More fields and onboarding contexts remain. |
 | P9-C02.05 | Private traces | C01 | Implemented-Unverified | [Proof](../qa/PHASE_9_LESSONS.md) · Opt-in local observations verified across 23 visits. Missed cutoff tracked for print exercise only. Need other commitments and interruption cases. |
 | P9-C02.06 | Blind test brief | C01 | Human-Review-Pending | [Proof](../qa/PHASE_9_LESSONS.md) · Blind Russian session script and recording sheet ready. Independent play and baseline observation absent. |
 | P9-C03.01 | Register and rights | A03 | Implemented-Unverified | [Proof](../qa/PHASE_9_FOUNDERS.md) · 505 single prints checked against source. Legacy sheets and missing source metadata remain. |
@@ -96,9 +96,9 @@ See [plan](PHASE_9_MASTER_PLAN.md) for gates and [state](PHASE_9_STATE.md) for t
 | P9-D10.07 | Cultural work | D02 | Implemented-Unverified | [Proof](../qa/PHASE_9_EVENING.md) · International exhibition letter leads to a dated evening, two funding sources, real programme and accession. Wider media and rights work remains. |
 | P9-D10.08 | Collective scenarios | D02 | Implemented-Unverified | [Proof](../qa/PHASE_9_CHAIR.md) · S04 election, paid travel and group property verified. More admission, chapter, exchange and growth scenarios remain. |
 | P9-E01.01 | Existing lifecycle | B02 | Implemented-Unverified | [Proof](../qa/PHASE_9_IMPORT.md) · Replayed original and older orders after practice, prior lifecycle cases in ORDER and SECTORS. Additional materials and custody open. |
-| P9-E01.02 | Lesson and recovery | B02 | Implemented-Unverified | [Proof](../qa/PHASE_9_IMPORT.md) · Skip, restart, interruption during undo, resume, edit, transfer and payment isolation passed. Read-only and blank guidance checks remain. |
-| P9-E01.03 | Bounded editor modes | B02 | Planned | evidence/P9-E01.03/ |
-| P9-E01.04 | Selection and inspector | B02 | Planned | evidence/P9-E01.04/ |
+| P9-E01.02 | Lesson and recovery | B02 | Verified-Scenario | [Proof](../qa/PHASE_9_CUT_HELP.md) · RU and EN lesson through skip, interruption, recovery, blank instruction, read-only stand and transfer. Preserved campaign and older-order payment. |
+| P9-E01.03 | Bounded editor modes | B02 | Implemented-Unverified | [Proof](../qa/PHASE_9_CUT_HELP.md) · Simple and advanced interchange, ordering, rotation, visibility, undo and pan/zoom exercised. Group editing and named reusable templates need separate coverage. |
+| P9-E01.04 | Selection and inspector | B02 | Implemented-Unverified | [Proof](../qa/PHASE_9_CUT_HELP.md) · Compact drawer reach, comparison, active material and r1 versus r2 covered. More selection and thumbnail cases remain. |
 | P9-E01.05 | Type and local art | B02 | Implemented-Unverified | [Proof](../qa/PHASE_9_IMPORT.md) · Identity, trace and storage of local PNG tested, including changing source. Typography and distance review remain. |
 | P9-E01.06 | Physical scale | B02 | Planned | evidence/P9-E01.06/ |
 | P9-E02.01 | Object lifecycle | E01 D10 | Implemented-Unverified | [Proof](../qa/PHASE_9_CARRIED_PRINT.md) · Dated single-use custody of a shown set, one protected artwork, prior debit retained, no duplicate, separate return receipt, setup failure caught. Other object lifecycle states remain. |

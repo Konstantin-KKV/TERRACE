@@ -60,6 +60,8 @@ public partial class StandDesignCanvas : Control
     private Vector2 _pan;
     private Vector2? _zoomAnchor;
     private bool _panning;
+    internal bool InGesture => _panning || _gesture != Gesture.None;
+    internal event Action PointerReleased;
     public Action<int> ZoomStep { get; set; }
     internal string Metres { get; set; } = "m";
     // A seat diagram is a grid of blocks. The physical print still uses the
@@ -275,6 +277,8 @@ public partial class StandDesignCanvas : Control
             default:
                 return;
         }
+        if (@event is InputEventMouseButton { Pressed: false, ButtonIndex: MouseButton.Left or MouseButton.Middle })
+            PointerReleased?.Invoke();
         AcceptEvent();
     }
 

@@ -395,3 +395,7 @@ Restored 283f6c4a from the private bundle and ran 453 + 2,979 tests without skip
 ## After 98697b4c · One set at two halls
 
 The private restoration of 291ae954 passed 453 + 2,983 tests. [Section sheets](../qa/PHASE_9_CARRIED_PRINT.md) connect custody, vote, archive, scheduled display and actual payment. Four new bilingual native branches and two legacy paths. The optional schema 315 links the sheets back to the original purchase while preserving historical order identities. Next, return to practice and the workshop controls.
+
+## Workshop after 854de4ec
+
+Restored 854de4ec cleanly with 3,440 tests and no skips. [Working from the actual print](../qa/PHASE_9_CUT_HELP.md) covers the lesson, first stroke, inspector, and a live F1 quote. Fifteen passing native runs across the four transformation, seven existing and four contextual scenarios. Retain the earlier clip measurements. Next, exercise recruitment at ordinary and large rolls and preserve public-only evidence.

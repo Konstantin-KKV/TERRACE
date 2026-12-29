@@ -426,20 +426,30 @@ public partial class MainScene
         _materialComparison.FoldingChanged += folded => { if (!folded) RefreshMaterialComparison(); };
     }
 
+    // The F1 example and the inspector use precisely the same temporary edits.
+    private IEnumerable<(DesignMaterial Material, StandDesignEstimate Quote)> OtherCutQuotes(Organization group)
+    {
+        if (!HasSelectedLayer || CutLocked(_selectedLayer) || _draftLayers[_selectedLayer].Hidden) yield break;
+        var current = _draftLayers[_selectedLayer];
+        var trial = _draftLayers.ToArray();
+        var sector = DraftField(_designSector);
+        foreach (var material in StandDesignCatalog.MaterialsFor(current.Kind))
+        {
+            if (material == current.Material) continue;
+            trial[_selectedLayer] = current with { Material = material };
+            yield return (material, _simulator.EstimateStandDesign(group.Id, sector, trial));
+        }
+    }
+
     private void RefreshMaterialComparison()
     {
         if (!_materialComparison.Visible || _materialComparison.Folded || !HasSelectedLayer) return;
-        var current = _draftLayers[_selectedLayer];
-        var allowed = StandDesignCatalog.MaterialsFor(current.Kind);
-        var trial = _draftLayers.ToArray();
         var group = GetSelectedOrganization();
-        var sector = DraftField(_designSector);
+        var alternatives = OtherCutQuotes(group).ToDictionary(p => p.Material, p => p.Quote);
         foreach (var (material, choice) in _alternativeCuts)
         {
-            choice.Visible = allowed.Contains(material) && material != current.Material;
+            choice.Visible = alternatives.TryGetValue(material, out var quote);
             if (!choice.Visible) continue;
-            trial[_selectedLayer] = current with { Material = material };
-            var quote = _simulator.EstimateStandDesign(group.Id, sector, trial);
             choice.Text = WorkshopDesignMaterial(material) + " → " + Money(quote.Budget) + $"  /  {quote.MinimumParticipants}  /  "
                 + PreparationTime(quote.PreparationDays) + $"  /  {quote.EstimatedQuality}/100";
             var issue = quote.Problems.FirstOrDefault();

@@ -54,6 +54,31 @@ func tap(name: String, keyboard := false) -> bool:
 func setup() -> bool:
     return step("Format") and await tap("lower") and step("Shape") and await tap("pennant") and step("Ink") and await tap("ink") and step("Text")
 
+func review_only(amount:float) -> bool:
+    var layers := named("sketch-layers") as ItemList
+    var preview := named("sketch-stand")
+    if not need(preview.is_visible_in_tree() and not named("sketch-canvas").is_visible_in_tree()
+            and layers.item_count==2 and not layers.is_item_selectable(0) and not layers.is_item_selectable(1),
+            "Lesson leaves editable art under the quote"):return false
+    for cmd in ["undo","redo","up","down","ink","disc"]:
+        var edit := named("sketch-"+cmd) as Button
+        if not need(edit and (not edit.is_visible_in_tree() or edit.disabled),"Editing available after review "+cmd):return false
+    var selected:=layers.get_selected_items()
+    var centre:=preview.get_global_rect().get_center()+Vector2(sheet.position)
+    for down in [true,false]:
+        var event:=InputEventMouseButton.new()
+        event.position=centre
+        event.button_index=MOUSE_BUTTON_LEFT
+        event.button_mask=MOUSE_BUTTON_MASK_LEFT if down else 0
+        event.pressed=down
+        root.push_input(event,true)
+        await process_frame
+    layers.grab_focus()
+    await press(KEY_DOWN)
+    await press(KEY_DELETE)
+    return need(step("Finished") and layers.item_count==2 and layers.get_selected_items()==selected
+        and float(sheet.get_meta("estimate"))==amount,"Finished sample changed while reading")
+
 func exercise() -> void:
     if not await activate(button("New campaign","Новая кампания")):return
     if current_scene.find_child("nav-culture",true,false)==null:await scene_changed
@@ -84,7 +109,8 @@ func exercise() -> void:
     if not await shot("06-sector") or not await tap("quote") or not step("Review") or not await shot("07-no-charge"):return
     var amount := float(sheet.get_meta("estimate"))
     if not need(amount>0 and amount<=300,"Missing material estimate"):return
-    if not await tap("finish",true) or not step("Finished") or not await tap("close"):return
+    if not await tap("finish",true) or not step("Finished") or not await review_only(amount):return
+    if not await shot("07b-finished") or not await tap("close"):return
     if not need(await snapshot()==baseline,"Practice changed the campaign"):return
     if not await open_sheet() or not step("Finished") or not await tap("apply"):return
     var layers := named("design-layers") as ItemList

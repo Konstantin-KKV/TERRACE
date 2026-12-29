@@ -33,8 +33,9 @@ Local private source bundles under Local-TERRACE/p9/checkpoint/<short>/TERRACE-<
 | c19bd018 | ed7e9181262a0171b753ca6c1fc204504b2629b46151b6bb6c15d41cff506f79 | 453 + 2974 | 847.74 |
 | 283f6c4a | f70107c23a4d3bb37ba8aae69a1028290e95cfd12129e1b280cb119c6ee0745c | 453 + 2979 | 880.83 |
 | 291ae954 | d99a958ff090346bfe6d88618d875fe84644f5877766bb5ca0f4c74d4bc15e92 | 453 + 2983 | 863.90 |
+| 854de4ec | f01f97c8ad0ce6e1af61f5dca01b604b3afdbc06dadf3d07f16042fc27c95bea | 453 + 2987 | 828.04 |
 
-The twenty-six complete runs had zero failures and zero skipped tests. Do not extrapolate their counts to later revisions. For local recovery use the installed .NET SDK, Godot .NET and approved internal library described in [control](../qa/PHASE_9_CONTROL.md). Never use a user's slot as an input to QA.
+The twenty-seven complete runs had zero failures and zero skipped tests. Do not extrapolate their counts to later revisions. For local recovery use the installed .NET SDK, Godot .NET and approved internal library described in [control](../qa/PHASE_9_CONTROL.md). Never use a user's slot as an input to QA.
 
 ```sh
 set -eu

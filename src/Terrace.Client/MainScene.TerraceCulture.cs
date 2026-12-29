@@ -205,9 +205,27 @@ public partial class MainScene
     {
         var viewport = GetViewport();
         var following = false;
+        var canvas = _designCanvas;
+        async void RevealBench()
+        {
+            // The first stroke changes the order strip's minimum height on the next layout.
+            var tree = GetTree();
+            await ToSignal(tree, SceneTree.SignalName.ProcessFrame);
+            await ToSignal(tree, SceneTree.SignalName.ProcessFrame);
+            if (!following || !IsInstanceValid(canvas) || !canvas.HasFocus() || canvas.InGesture
+                || !bench.IsVisibleInTree()) return;
+            _campaignScroll.EnsureControlVisible(bench.Size.Y + strip.Size.Y <= _campaignScroll.Size.Y
+                ? bench : canvas);
+        }
+        canvas.PointerReleased += RevealBench;
         void Follow(Control field)
         {
             if (!following || field is null || !_campaignScroll.IsAncestorOf(field)) return;
+            if (field == canvas)
+            {
+                RevealBench();
+                return;
+            }
             foreach (var drawer in drawers)
             {
                 if (!drawer.IsAncestorOf(field)) continue;
@@ -394,12 +412,13 @@ public partial class MainScene
         swatchTitle.VerticalAlignment = VerticalAlignment.Center;
         BuildSwatches(supplies);
         BuildLetteringProof(supplies);
+        int SupplyHeight(bool opened) => opened || GetViewportRect().Size.Y < 900 ? 116 : 130;
         void SetStage(bool opened)
         {
             _campaignScroll.ScrollVertical = 0;
             if (board.GetParent<Control>().Visible == !opened) return;
             var well = supplies.GetParent<ScrollContainer>();
-            well.CustomMinimumSize = new Vector2(0, opened ? 116 : 130);
+            well.CustomMinimumSize = new Vector2(0, SupplyHeight(opened));
             supplies.MoveChild(proofExtras, opened ? 0 : supplies.GetChildCount() - 1);
             well.ScrollVertical = 0;
             board.GetParent<Control>().Visible = !opened;
@@ -664,6 +683,7 @@ public partial class MainScene
             // Reserve room for the shell, binding, tabs and job line in logical pixels.
             // Every drawer scrolls independently without changing the printable area.
             var space = Mathf.Clamp(GetViewportRect().Size.Y - 323f, 541f, 745f);
+            supplies.GetParent<ScrollContainer>().CustomMinimumSize = new Vector2(0, SupplyHeight(!board.GetParent<Control>().Visible));
             bench.CustomMinimumSize = new Vector2(0, space);
             worktop.CustomMinimumSize = new Vector2(0, Mathf.Round(space * .53f));
             _designCanvas.SizeFlagsVertical = SizeFlags.Fill;
