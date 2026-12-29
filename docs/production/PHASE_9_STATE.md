@@ -117,3 +117,7 @@ E13.01–02 and S19. [Live intervals](../qa/PHASE_9_ONE_SECTOR.md) from clean 19
 ## Seven days after 78923f63
 
 D01. [Planner](../qa/PHASE_9_PLANNER.md). 78 focused, 436 simulation, eight native cases passed. Next restore a fresh commit, run the full regression, capture uninterrupted real playback and exercise multiple sectors. Remaining review tasks retain their external status.
+
+## Uncut replay after d35621a8
+
+[Paid partial display](../qa/PHASE_9_LIVE_TAKE.md) from the shipped controls in the development client. Local silent clip and timing trace verified. Continue with resize and resource lifetime on actual paid paired displays.

@@ -3,7 +3,7 @@
 Generated from [acceptance](PHASE_9_ACCEPTANCE.csv) with `python3 -B tools/qa/phase9_ledger.py --write`.
 See [plan](PHASE_9_MASTER_PLAN.md) for gates and [state](PHASE_9_STATE.md) for the next run.
 
-180 Planned · 50 Implemented-Unverified · 15 Verified-Scenario · 1 Visual-Review-Pending · 7 Human-Review-Pending · 1 Blocked · 0 Deferred-with-reason
+179 Planned · 50 Implemented-Unverified · 16 Verified-Scenario · 1 Visual-Review-Pending · 7 Human-Review-Pending · 1 Blocked · 0 Deferred-with-reason
 
 | ID | Deliverable | Needs | Status | Evidence or open scope |
 |---|---|---|---|---|
@@ -134,7 +134,7 @@ See [plan](PHASE_9_MASTER_PLAN.md) for gates and [state](PHASE_9_STATE.md) for t
 | P9-E13.01 | Frame distributions | E10 E11 E12 | Implemented-Unverified | [Proof](../qa/PHASE_9_ONE_SECTOR.md) · One-sector grid validated, 76 cases across 19 real launches. 1 rejected control logged. Paired sectors, resize and overhead still pending. |
 | P9-E13.02 | Target device | E10 E11 E12 | Implemented-Unverified | [Proof](../qa/PHASE_9_ONE_SECTOR.md) · Intel Mac AC, p95 <=14.723 ms in 76 cases. 157/44795 intervals above 1/60s and p99 up to 25.56ms. Further interaction and hardware review pending. |
 | P9-E13.03 | Invariant replay and memory | E10 E11 E12 | Implemented-Unverified | [Proof](../qa/PHASE_9_ROOF.md) · No change to the original paid match through each projection and replay. Allocation comparison complete for two configurations. Repeated-open soak pending. |
-| P9-E13.04 | Continuous capture | E10 E11 E12 | Planned | evidence/P9-E13.04/ |
+| P9-E13.04 | Continuous capture | E10 E11 E12 | Verified-Scenario | [Proof](../qa/PHASE_9_LIVE_TAKE.md) · 61.21s continuous native RU VFR, actual 2/3 outcome, day/night replay with crowd, archive reload, all 1626 timestamps verified. Silent. Human acceptance separate. |
 | P9-E20.01 | Network and mode | D01 | Planned | evidence/P9-E20.01/ |
 | P9-E20.02 | Booking terms | D01 | Implemented-Unverified | [Proof](../qa/PHASE_9_CONNECTION.md) · Two domestic stops and a cross-border service, costs, usable hours, attendance versus booking, expiry and reload. Group capacity changes, cancellation and disruption still open. |
 | P9-E20.03 | Arrival and memories | D01 | Planned | evidence/P9-E20.03/ |
