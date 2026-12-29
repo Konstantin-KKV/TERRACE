@@ -459,3 +459,7 @@ The interactive personal passport now follows a stamped visit to its journey and
 ## Rehearsal after c388a775
 
 [On the actual home date](../qa/PHASE_9_WORKSHOP_GROUND.md) fixes two reproduced wrong grounds, preserves the six other studies and adds a direct return. A visibility command no longer removes the size and holder warning. Ten native workshop cases plus focus, drag, guide and full-window controls. The empty page makes no demand on the crew. Restored bundle c388a775 passed fsck. Next inspect live lighting and the end of replay, including reduced crowd motion.
+
+## End of a show after dbab3e59
+
+Reproduced glow restarting at rest, including after reload. Separated cue lifetime from pose. Full and cloth-only routes, quiet modes and review playback passed in two languages, no second payment or change to a recorded match. The [night performance comparison](../qa/PHASE_9_SPECTACLE.md) retains the 720p outlier and its repeat. Next verify vehicle audio against actual orders and distinguish trip offers from booked travel.

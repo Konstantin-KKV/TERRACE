@@ -445,6 +445,7 @@ public partial class StandSectionProof : Control
     private int _wardrobeCount;
     private float _wind;
     private double _replayTime = -1;
+    private bool _deploymentFinished;
     private float _recordedExtent;
     internal string PrintCaption { get; set; }
     internal bool IsResult { get; set; }
@@ -488,6 +489,7 @@ public partial class StandSectionProof : Control
         if (_people <= 0 || (_recordedExtent <= 0 && _voices <= 0 && _outcome == null && _cues == 0 && _mood == Mood.Ordinary) || PresentationSettingsDialog.ReducedMotion) return;
         _elapsed = _wind = 0;
         _replayTime = 0;
+        _deploymentFinished = false;
         _sampling.Reset();
         _coverage = 0;
         SetMeta("playing", true);
@@ -498,6 +500,7 @@ public partial class StandSectionProof : Control
     private void EndDeployment()
     {
         _replayTime = -1;
+        _deploymentFinished = true;
         _coverage = _recordedExtent;
         _wind = 0;
         SetMeta("playing", false);
@@ -701,6 +704,7 @@ public partial class StandSectionProof : Control
         _recordedExtent = _coverage;
         SetProcess(people < 0 || AwaitingKickoff);
         _replayTime = -1;
+        _deploymentFinished = false;
         _night = night;
         SetMeta("coverage", _coverage);
         SetMeta("night", night);

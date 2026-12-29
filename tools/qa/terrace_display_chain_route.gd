@@ -78,17 +78,31 @@ func shot(key: String, anchor: Control = null, offset := 0.1) -> bool:
 func pointer_action(target: Button) -> bool:
     var area := named("campaign-scroll") as ScrollContainer
     area.ensure_control_visible(target)
-    for i in 3: await process_frame
+    for i in 5: await process_frame
     var centre := target.get_global_rect().get_center()
+    var strip:=named("design-job-strip")
+    if strip and strip.is_visible_in_tree() and not strip.is_ancestor_of(target) and strip.get_global_rect().has_point(centre):
+        area.scroll_vertical-=ceili(strip.get_global_rect().end.y-target.get_global_rect().position.y+4)
+        for i in 4:await process_frame
+        centre=target.get_global_rect().get_center()
     var called := [false]
     target.pressed.connect(func(): called[0] = true, CONNECT_ONE_SHOT)
     var motion := InputEventMouseMotion.new()
     motion.position = centre
+    motion.global_position = centre
     root.push_input(motion, true)
+    await process_frame
+    var hit:=root.gui_get_hovered_control()
+    print("ORDER POINTER ",target.name," ",centre," hit=",hit.name if hit else "<none>"," bounds=",target.get_global_rect())
+    if not need(hit==target and target.get_global_rect().has_point(centre),"Pointer missed "+target.name):
+        await shot("miss-"+str(target.name))
+        return false
     for down in [true,false]:
         var event := InputEventMouseButton.new()
         event.position = centre
+        event.global_position = centre
         event.button_index = MOUSE_BUTTON_LEFT
+        event.button_mask = MOUSE_BUTTON_MASK_LEFT if down else 0
         event.pressed = down
         root.push_input(event,true)
         await process_frame

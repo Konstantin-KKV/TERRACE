@@ -3,7 +3,7 @@
 Generated from [acceptance](PHASE_9_ACCEPTANCE.csv) with `python3 -B tools/qa/phase9_ledger.py --write`.
 See [plan](PHASE_9_MASTER_PLAN.md) for gates and [state](PHASE_9_STATE.md) for the next run.
 
-65 Planned · 130 Implemented-Unverified · 49 Verified-Scenario · 1 Visual-Review-Pending · 8 Human-Review-Pending · 1 Blocked · 0 Deferred-with-reason
+64 Planned · 130 Implemented-Unverified · 50 Verified-Scenario · 1 Visual-Review-Pending · 8 Human-Review-Pending · 1 Blocked · 0 Deferred-with-reason
 
 | ID | Deliverable | Needs | Status | Evidence or open scope |
 |---|---|---|---|---|
@@ -119,7 +119,7 @@ See [plan](PHASE_9_MASTER_PLAN.md) for gates and [state](PHASE_9_STATE.md) for t
 | P9-E10.04 | Depth and clothing | A05 E01 | Implemented-Unverified | [Proof](../qa/PHASE_9_PARTY_ROWS.md) · Shared raked courses and curved side runs measured with 77095 and 77087 ordinary origins. Seasonal clothing evidence in PHASE_9_LIGHT.md. Silhouette and movement review open. |
 | P9-E10.05 | Reaction timing | A05 E01 | Implemented-Unverified | [Proof](../qa/PHASE_9_CHORUS.md) · Commissioned calls, joint movement, silent and reduced controls. No hand displacement while cloth held. Further body variety and departures open. |
 | P9-E10.06 | Fabric supports | A05 E01 | Implemented-Unverified | [Proof](../qa/PHASE_9_GROUP_RAIL.md) · RAILS and HEM retained. Separate group cloth no longer projects onto grass with main sheet or large party. 240/240 support centres passed. Mixed-material occlusion still needs review. |
-| P9-E10.07 | Bounded spectacle | A05 E01 | Planned | evidence/P9-E10.07/ |
+| P9-E10.07 | Bounded spectacle | A05 E01 | Verified-Scenario | [Proof](../qa/PHASE_9_SPECTACLE.md) · Full and cloth-only paid show, still, reduced, disabled bright effects, seek, close and reload tested RU/EN. A completed replay now goes dark. Maximum 4 marks per occupied site and 10 sites. Human comfort and occlusion review open. |
 | P9-E10.08 | Light and weather | A05 E01 | Implemented-Unverified | [Proof](../qa/PHASE_9_LIGHT.md) · Clear, rain and cloud from day to dusk to lamps in both languages and seven studies per case. Independent night contrast and mixed materials pending. |
 | P9-E10.09 | Camera and replay | A05 E01 | Implemented-Unverified | [Proof](../qa/PHASE_9_HEM.md) · Checked existing manual lenses, wide and sector plus progressive replay on paid versions. Camera registry and independent visual review remain. |
 | P9-E11.01 | Match state | E02 E10 | Implemented-Unverified | [Proof](../qa/PHASE_9_SPECTATOR.md) · Real ticket, exact stamp, eight retrospective beats, return focus and unchanged money for an ordinary spectator. Test remaining participation routes. |
@@ -131,7 +131,7 @@ See [plan](PHASE_9_MASTER_PLAN.md) for gates and [state](PHASE_9_STATE.md) for t
 | P9-E12.03 | Contextual layers | A03 | Planned | evidence/P9-E12.03/ |
 | P9-E12.04 | Listening kit | A03 | Planned | evidence/P9-E12.04/ |
 | P9-E12.05 | Event synchronization | A03 | Planned | evidence/P9-E12.05/ |
-| P9-E13.01 | Frame distributions | E10 E11 E12 | Implemented-Unverified | [Proof](../qa/PHASE_9_ONE_SECTOR.md) · One-sector grid validated, 76 cases across 19 real launches. 1 rejected control logged. Paired sectors, resize and overhead still pending. |
+| P9-E13.01 | Frame distributions | E10 E11 E12 | Implemented-Unverified | [Proof](../qa/PHASE_9_SPECTACLE.md) · Earlier 44,795 intervals in ONE_SECTOR retained. New 6,413 before and 6,775 after night intervals plus 2,127 repeat. All new p95 under 16.67, tail misses persist. Cross-platform, resize and overhead coverage incomplete. |
 | P9-E13.02 | Target device | E10 E11 E12 | Implemented-Unverified | [Proof](../qa/PHASE_9_PAIR_NATIVE.md) · Paired replay p95 up to 15.788 ms. Single-sector p95 up to 14.723 ms. Outliers, perceptual review and additional targets remain open. |
 | P9-E13.03 | Invariant replay and memory | E10 E11 E12 | Implemented-Unverified | [Proof](../qa/PHASE_9_PAIR_NATIVE.md) · Ten equal gameplay hashes including fallback. Stable textures in 96 warm reopens. See PAIR and ONE_SECTOR for matched cache controls and single-sector samples. Seek and wider stress remain open. |
 | P9-E13.04 | Continuous capture | E10 E11 E12 | Verified-Scenario | [Proof](../qa/PHASE_9_LIVE_TAKE.md) · 61.21s continuous native RU VFR, actual 2/3 outcome, day/night replay with crowd, archive reload, all 1626 timestamps verified. Silent. Human acceptance separate. |

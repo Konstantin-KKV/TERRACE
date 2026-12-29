@@ -141,7 +141,8 @@ public partial class StandSectionProof
     }
 
     private readonly record struct SiteLight(Vector2 Point, float Scale, float Distance);
-    private readonly SiteLight[] _stations = new SiteLight[10];
+    private readonly SiteLight[] _stations = new SiteLight[StandCueFrame.MaxSites];
+    private int _motes;
     private int _stationCount, _flags, _scarves, _airQuality;
     private float _stageTime, _strength;
     private bool _timedCue;
@@ -155,15 +156,17 @@ public partial class StandSectionProof
         _flags = _scarves = 0;
         _airQuality = PresentationSettingsDialog.ReducedMotion ? 0 :
             _replayTime >= 0 ? _sampling.Effects(_quality) : _quality;
-        _timedCue = _airQuality > 0 && (_cueProgress >= 0 || _replayTime >= 0 || _people < 0);
-        _stageTime = !_timedCue ? .52f : _cueProgress >= 0 ? _cueProgress :
-            _replayTime >= 0 ? (float)_replayTime / (UnfurlSeconds + .7f) : _wind / Mathf.Tau;
-        _strength = _intensity * Mathf.SmoothStep(0,.12f,_stageTime) * (1 - Mathf.SmoothStep(.78f,1,_stageTime));
-        // Rehearsal has no stamped participants. The ordinary audience cannot
-        // supply a group effect when no occupied group place exists.
-        _stationCount = count == 0 || _strength <= 0 ||
-            !Has(Cue.Glow | Cue.Smoke | Cue.Lamps | Cue.Haze | Cue.Paper | Cue.Streamers) ? 0 :
-            Math.Min(_stations.Length, 1 + (int)(MathF.Sqrt(count)*.32f));
+        // Keep the lifetime of a cue independent of crowd animation.
+        // Matchday stills use a fixed pose until the reader plays the display.
+        float? progress = _cueProgress >= 0 ? _cueProgress :
+            _replayTime >= 0 ? (float)_replayTime / (UnfurlSeconds + .7f) :
+            _people < 0 && _airQuality > 0 ? _wind / Mathf.Tau :
+            _deploymentFinished && !_inReview ? 1f : null;
+        var cue = StandCueFrame.At(progress, _intensity, _airQuality > 0);
+        (_stageTime, _strength, _timedCue) = cue;
+        _motes = 0;
+        _stationCount = Has(Cue.Glow | Cue.Smoke | Cue.Lamps | Cue.Haze | Cue.Paper | Cue.Streamers)
+            ? cue.Sites(count) : 0;
         Array.Clear(_stations, 0, _stationCount);
     }
 
@@ -243,6 +246,33 @@ public partial class StandSectionProof
             dye with { A = Math.Min(1,alpha) });
     }
 
+    // A few dull embers behind the artwork. Use the same occupied bank,
+    // fixture seed, scale and clock as the glow. No independent scene timer.
+    private void PaintMotes(in SiteLight site, int index, Color tint)
+    {
+        if (_airQuality != 2 || !_timedCue || site.Scale < 4) return;
+        var seed = _audience ?? default;
+        float breeze = _weather == 2 ? .48f : .22f;
+        for (int i = 0; i < StandCueFrame.MaxMotesPerSite; i++)
+        {
+            uint bit = seed.Site(index, i, 57);
+            float across = (bit & 255) / 255f - .5f;
+            float drift = ((bit >> 8) & 255) / 255f;
+            float age = _stageTime * (1.38f + .19f*drift) - .21f*i + .12f*across;
+            if (age <= 0 || age >= 1) continue;
+            float fade = Mathf.SmoothStep(0,.22f,age) * (1 - Mathf.SmoothStep(.50f,1,age));
+            float alpha = .51f * _strength * fade;
+            if (alpha < .01f) continue;
+            float dx = age*(across + breeze*age);
+            float dy = .10f + age*(1.55f + .36f*drift - 1.05f*age);
+            var p = site.Point + new Vector2(dx,-dy)*site.Scale;
+            float radius = Math.Clamp(.048f*site.Scale, 1.35f, 4.5f);
+            var ink = tint.Lerp(new Color(.925f,.678f,.388f),.54f + .31f*age);
+            Stamp(p, radius*2.7f, radius*4, ink, alpha);
+            _motes++;
+        }
+    }
+
     private void PaintMist(in SiteLight site, int index, Color colour, float light)
     {
         bool glow = Has(Cue.Glow) && _airQuality > 0;
@@ -283,6 +313,7 @@ public partial class StandSectionProof
         }
         if (glow)
         {
+            PaintMotes(site, index, colourLight);
             float hot = _strength*pulse*light;
             Stamp(p,scale*7,scale*5.7f,colour,.56f*hot);
             Stamp(p,scale*2.8f,scale*3.1f,colour,.95f*hot);
@@ -427,7 +458,7 @@ public partial class StandSectionProof
         }
     }
 
-    private (int Sources, int Scarves, int Flags) _lastCues = (-1,-1,-1);
+    private (int Sources, int Scarves, int Flags, int Motes) _lastCues = (-1,-1,-1,-1);
     private void PaintAtmosphere(bool foreground)
     {
         int visible = 0;
@@ -455,8 +486,9 @@ public partial class StandSectionProof
         }
         if (!foreground) return;
         _ribbon?.Flush(GetCanvasItem());
-        if (_lastCues == (visible,_scarves,_flags)) return;
-        _lastCues = (visible,_scarves,_flags);
+        if (_lastCues == (visible,_scarves,_flags,_motes)) return;
+        _lastCues = (visible,_scarves,_flags,_motes);
+        SetMeta("light_motes", _motes);
         SetMeta("atmosphere_sources",visible);
         SetMeta("atmosphere_scarves",_scarves);
         SetMeta("atmosphere_flags",_flags);
