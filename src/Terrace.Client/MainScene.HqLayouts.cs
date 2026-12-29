@@ -61,6 +61,26 @@ public partial class MainScene
             Edge(0,2,1600,Dust,4);
         }
 
+        private string CrewLine(RoomOption offer)
+        {
+            var crew = offer.Sketch;
+            if (!display) return T($"Expect {crew.Filled}",$"Ждём {crew.Filled} чел.");
+            return crew.Filled <= crew.Places
+                ? T($"Crew {crew.Filled} of {crew.Places}",$"Ждём {crew.Filled} из {crew.Places}")
+                : T($"Crew {crew.Filled} (min {crew.Places})",$"Ждём {crew.Filled} (мин. {crew.Places})");
+        }
+
+        private string QuoteDetails(RoomOption quote)
+        {
+            var date = T("Book by ","Оформить до ") + game.LongDate(quote.Cutoff);
+            var cost = quote.Label + "   ·   " + game.Money(quote.Price);
+            if (quote.Reason != null || quote.Cutoff < World.CurrentDate)
+                return cost + "\n" + date + "\n" + T("Unavailable. Check the journal.", "Недоступно. Условия в журнале.");
+            var consequence = quote.AtRisk && quote.FollowUp.Length > 0 ? "\n" + quote.FollowUp : "";
+            return cost + T("   ·   Left ", "   ·   Останется ") + game.Money(quote.After)
+                + "\n" + date + "\n" + quote.Need + consequence;
+        }
+
         // A single, dated decision. Amounts are quotes, never receipts. Rent enters
         // this page only for an existing tenancy with a real collection date.
         private void ClubDayBook()
@@ -129,11 +149,16 @@ public partial class MainScene
                     Rule(1210,y,364,new Color("a99d81"));
                     Text(quote.Label,1210,y+26,273,23,enabled ? Soot : MutedInk);
                     Text(amount,1485,y+26,92,23,Burgundy,Mono,true);
-                    Text(estimate,1210,y+51,222,19,enabled ? Ink : Burgundy,Body);
-                    var next = quote.Cutoff != deadline ? T("By ", "До ") + Dated(quote.Cutoff)
-                        : enabled ? T("Review  →", "Сверить  →") : T("Why?  →", "Почему?  →");
-                    Text(next,1435,y+51,139,19,Burgundy,Body,true);
-                    Hit("quote"+i,quote.Label+" · "+amount+" · "+estimate,1199,y,393,58,() => read(quote));
+                    var separateDate = quote.Cutoff != deadline;
+                    var warning = enabled && display && !quote.Sketch.Complete;
+                    // The date on the masthead only applies to the lead quote.
+                    // Give a different deadline precedence over the residual balance.
+                    var left = separateDate && enabled ? T("By ", "До ") + Dated(quote.Cutoff) : estimate;
+                    var right = enabled ? CrewLine(quote) + "  →" : T("Why?  →", "Почему?  →");
+                    Text(left,1210,y+51,191,19,!enabled || quote.AtRisk ? Burgundy : Ink,Body);
+                    if (warning) Fill(1411,y+29,166,28,Burgundy);
+                    Text(right,1414,y+51,157,19,warning ? Chalk : Burgundy,Body,true);
+                    Hit("quote"+i,QuoteDetails(quote),1199,y,393,58,() => read(quote));
                 }
             }
             else
@@ -315,10 +340,14 @@ public partial class MainScene
                 Rule(x,top,width,line);
                 var amount = game.Money(quote.Price);
                 var cost = quote.Reason != null ? "×  " + amount : amount;
-                Text(quote.Label,x+6,top+height/2+9,width-(balance ? 224 : 95),26,ink);
+                var available = quote.Reason == null && quote.Cutoff >= World.CurrentDate;
+                Text(quote.Label,x+6,top+(available ? 25 : height/2+9),width-(balance ? 224 : 95),26,ink);
+                if (available)
+                    Text(CrewLine(quote)+"   ·   "+quote.Cutoff.ToString("dd.MM"),x+6,top+height-8,
+                        width-(balance ? 224 : 95),19,display && !quote.Sketch.Complete ? figure : ink,Body);
                 Text(cost,x+width-(balance ? 211 : 90),top+height/2+9,82,25,figure,Mono,true);
                 if (balance) Text(game.Money(quote.After),x+width-117,top+height/2+9,105,25,ink,Mono,true);
-                Hit("quote"+i,quote.Reason ?? quote.Label+"   /   "+amount,x,top,width,height,() => read(quote));
+                Hit("quote"+i,QuoteDetails(quote),x,top,width,height,() => read(quote));
             }
         }
 

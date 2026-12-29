@@ -529,6 +529,10 @@ public partial class MainScene : Control
         _statusLabel = new Label { Name = "campaign-status", AutowrapMode = TextServer.AutowrapMode.WordSmart };
         _statusLabel.AddThemeColorOverride("font_color", TerracePresentation.QuietText);
         page.AddChild(_statusLabel);
+        _stepWarning = new Label { Name = "clock-step-warning", Visible = false, ClipText = true,
+            TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis };
+        _stepWarning.AddThemeColorOverride("font_color",TerracePresentation.Focus);
+        page.AddChild(_stepWarning);
         ShowWorkspace(Workspace.Overview);
     }
 
@@ -1794,9 +1798,7 @@ public partial class MainScene : Control
 
         var next = _simulator.NextFixtureDate();
         _nextFixtureButton.Disabled = next is null;
-        _nextFixtureButton.TooltipText = next is { } date
-            ? $"Advance to {FormatDate(date)}, processing every day on the way."
-            : "No unplayed fixtures remain in the calendar.";
+        _nextFixtureButton.TooltipText = _nextFixtureButton.AccessibilityDescription = StepDescription(_nextFixtureButton,next);
     }
 
     private void RefreshSeason()

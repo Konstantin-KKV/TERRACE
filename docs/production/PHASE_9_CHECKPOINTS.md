@@ -1,8 +1,8 @@
 # Phase 9 · Source history
 
-Through `d668967e8ae420bfabf837730c745a17ef1bdcdc`
+Through `9739dd6268641fe4dcf2cdf53941d226d8c79209`
 
-Base `c223eb4e1efe0185d6c57711572fbfb2a28cf52c`. 100 commits and 555 paths with a net change. [Files](PHASE_9_FILES.csv) · [Evidence and current state](PHASE_9_STATE.md) · [Restore points](PHASE_9_RECOVERY_POINTS.md).
+Base `c223eb4e1efe0185d6c57711572fbfb2a28cf52c`. 102 commits and 570 paths with a net change. [Files](PHASE_9_FILES.csv) · [Evidence and current state](PHASE_9_STATE.md) · [Restore points](PHASE_9_RECOVERY_POINTS.md).
 
 Snapshot of committed source through the printed revision. The index commit itself and any subsequent work are outside this range. Check git log for later changes. Commit existence alone does not establish verification or publication.
 
@@ -108,3 +108,5 @@ Snapshot of committed source through the printed revision. The index commit itse
 | `854de4ec527276ed7372fbacf97ac1dae1126c04` | Let a split assembly carry the original sheets once and preserve each vote and ticket |
 | `b6e0f9673b078a4604d1b8ae41b30659f1d2cdb3` | Use live material quotes in context help and reveal clipped workshop controls |
 | `d668967e8ae420bfabf837730c745a17ef1bdcdc` | Keep decisions beside the application and show consequences for the actual sponsor |
+| `e2c49089e8f4a0f2a7f828cab2a5ca683b091060` | Let the original delegates move a review once for a paid calendar clash |
+| `9739dd6268641fe4dcf2cdf53941d226d8c79209` | Restore dated reader correspondence in earlier newspaper issues |

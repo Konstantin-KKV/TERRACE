@@ -133,8 +133,8 @@ public partial class MainScene
         week.Name = "campaign-advance-week";
         QuietSystemControl(day);
         QuietSystemControl(week);
-        day.AccessibilityDescription = day.TooltipText = BiographyText("Advance the campaign by one day.", "Перейти на следующий день.");
-        week.AccessibilityDescription = week.TooltipText = BiographyText("Advance the campaign by seven days.", "Перейти на семь дней вперёд.");
+        day.AccessibilityDescription = day.TooltipText = StepDescription(day,null);
+        week.AccessibilityDescription = week.TooltipText = StepDescription(week,null);
         _decisionAdvance = AddButton(advance, BiographyText("To decision", "К решению"),
             OnDecisionAdvance);
         _decisionAdvance.Name = "campaign-advance-decision";
@@ -156,6 +156,73 @@ public partial class MainScene
         _nextFixtureButton = AddButton(advance, Ui("next-fixture"), AdvanceToNextFixture);
         _nextFixtureButton.Name = "campaign-advance-fixture";
         StylePrimaryAdvance(_nextFixtureButton);
+        WatchManualStep(day);
+        WatchManualStep(week);
+        WatchManualStep(_nextFixtureButton);
+    }
+
+    // Manual steps deliberately keep their original one-click behavior. Read
+    // the same deadlines as the protected clock only while inspecting a step.
+    private Label _stepWarning;
+    private Button _stepOwner;
+    private Action _refreshStep;
+
+    private void WatchManualStep(Button button)
+    {
+        void Show()
+        {
+            HideStepWarning();
+            if (_world == null || _stepWarning == null || _choosingCareer || button.Disabled || !button.IsVisibleInTree()) return;
+            _stepOwner = button;
+            _refreshStep = Show;
+            var today = _world.CurrentDate;
+            var target = button == _nextFixtureButton ? _simulator.NextFixtureDate()
+                : DateOnly.FromDayNumber(Math.Min(DateOnly.MaxValue.DayNumber,
+                    today.DayNumber + (button == _advanceDay ? 1 : 7)));
+            if (target is not { } end || end <= today) return;
+            var notices = _simulator.DeadlinesBefore(end);
+            var baseline = StepDescription(button,end);
+            if (end.DayNumber - today.DayNumber > CampaignSimulator.DecisionWindowDays)
+                baseline += BiographyText(" Forecast covers the next 28 days."," Прогноз охватывает ближайшие 28 дней.");
+            button.TooltipText = button.AccessibilityDescription = baseline;
+            if (notices.Count == 0) return;
+            var label = BiographyText("This step skips a deadline","При перемотке истечёт срок");
+            var help = BiographyText("Use “To decision” to stop in time.","Чтобы остановиться вовремя, нажмите «К решению».");
+            var extra = notices.Count > 3 ? BiographyText($"\n{notices.Count-3} more in the journal.",
+                $"\nЕщё в журнале — {notices.Count-3}.") : "";
+            var caption = baseline + "\n" + label + "\n" +
+                string.Join("\n",notices.Take(3).Select(DecisionLine)) + extra + "\n" + help;
+            button.TooltipText = button.AccessibilityDescription = caption;
+            _stepWarning.Text = label + "   /   " + DecisionLine(notices[0]);
+            _stepWarning.TooltipText = caption;
+            _statusLabel.Hide();
+            _stepWarning.Show();
+        }
+        void Clear()
+        {
+            if (_stepOwner == button) HideStepWarning();
+        }
+        button.FocusEntered += Show;
+        button.MouseEntered += Show;
+        button.MouseExited += Clear;
+        button.FocusExited += Clear;
+    }
+
+    private string StepDescription(Button button, DateOnly? next) =>
+        button == _advanceDay ? BiographyText("Advance the campaign by one day.", "Перейти на следующий день.") :
+        button == _advanceWeek ? BiographyText("Advance the campaign by seven days.", "Перейти на семь дней вперёд.") :
+        next is { } date ? ClockUi("advance-league", ClockFixtureDate(date)) : Ui("no-next-fixture");
+
+    private void HideStepWarning()
+    {
+        if (_stepOwner == null) return;
+        _stepOwner.TooltipText = _stepOwner.AccessibilityDescription = StepDescription(_stepOwner,
+            _stepOwner == _nextFixtureButton ? _simulator.NextFixtureDate() : null);
+        _stepOwner = null;
+        _refreshStep = null;
+        _stepWarning.Hide();
+        _stepWarning.Text = _stepWarning.TooltipText = string.Empty;
+        _statusLabel.Show();
     }
 
     // Popup indices are only for display. Recheck the actor's current journal
@@ -585,8 +652,11 @@ public partial class MainScene
         SetDateKicker();
         _clockDate.Text = today.ToString("d MMMM", UiCulture);
         var nextWorldMatch = _simulator.NextFixtureDate();
-        _nextFixtureButton.TooltipText = nextWorldMatch.HasValue ? ClockUi("advance-league", ClockFixtureDate(nextWorldMatch.Value)) : Ui("no-next-fixture");
+        _nextFixtureButton.TooltipText = StepDescription(_nextFixtureButton,nextWorldMatch);
         _nextFixtureButton.AccessibilityDescription = _nextFixtureButton.TooltipText;
+        // A second click or keypress can skip a different deadline without
+        // ever leaving this button. Re-evaluate the open preview after refresh.
+        _refreshStep?.Invoke();
         _fitClockCaptions.Clear();
         _summaryToggle = null;
         _clockDetail.Visible = false;

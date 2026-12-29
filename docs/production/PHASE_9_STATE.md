@@ -411,3 +411,7 @@ Restored 854de4ec cleanly with 3,440 tests and no skips. [Working from the actua
 ## Newspaper after e2c49089
 
 [Older editions](../qa/PHASE_9_NEWSROOM.md) reconnect to their own public reader correspondence after the board changes. The first failing Russian large-text route and both later-year readings now pass. Twelve native routes, including old and new issues, subscriptions and contested accounts. Next make roster shortfalls and pending deadlines apparent at headquarters before spending or skipping a date.
+
+## Headquarters after 9739dd62
+
+[HQ and time](../qa/PHASE_9_HQ_DAY.md) connects actual staff and deadline forecasts to the current player. Nine direct native scenarios, one shared treasury preparation and six branches, seven room tests. Both modes keep explicit manual time control. The clean recovery for e2c49089 passed 3,449 tests. Next inspect dated museum custody and the use of physical objects.

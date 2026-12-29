@@ -53,6 +53,18 @@ public sealed partial class CampaignSimulator
 
     public IReadOnlyList<DecisionEntry> DecisionJournal() => JournalThrough(DecisionLimit()).ToArray();
 
+    /// <summary>Known decision windows crossed by an explicit step. Landing on
+    /// the last actionable day still leaves the decision open. A forecast does
+    /// not run the clock or try to predict new events beyond the live journal.</summary>
+    public IReadOnlyList<DecisionEntry> DeadlinesBefore(DateOnly destination)
+    {
+        if (destination <= _world.CurrentDate) return [];
+        var limit = DecisionLimit();
+        return JournalThrough(destination > limit ? limit : destination)
+            .Where(item => item.Priority == DecisionPriority.Deadline && item.On < destination)
+            .ToArray();
+    }
+
     private IEnumerable<DecisionEntry> JournalThrough(DateOnly end)
     {
         var today = _world.CurrentDate;

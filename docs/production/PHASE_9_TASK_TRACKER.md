@@ -3,7 +3,7 @@
 Generated from [acceptance](PHASE_9_ACCEPTANCE.csv) with `python3 -B tools/qa/phase9_ledger.py --write`.
 See [plan](PHASE_9_MASTER_PLAN.md) for gates and [state](PHASE_9_STATE.md) for the next run.
 
-78 Planned · 121 Implemented-Unverified · 45 Verified-Scenario · 1 Visual-Review-Pending · 8 Human-Review-Pending · 1 Blocked · 0 Deferred-with-reason
+77 Planned · 121 Implemented-Unverified · 46 Verified-Scenario · 1 Visual-Review-Pending · 8 Human-Review-Pending · 1 Blocked · 0 Deferred-with-reason
 
 | ID | Deliverable | Needs | Status | Evidence or open scope |
 |---|---|---|---|---|
@@ -30,14 +30,14 @@ See [plan](PHASE_9_MASTER_PLAN.md) for gates and [state](PHASE_9_STATE.md) for t
 | P9-B02.05 | Keyboard and focus | AG | Implemented-Unverified | [Proof](../qa/PHASE_9_JOURNAL_INDEX.md) · Profile by Enter, Escape and pointer return. 396 button checks, plus long archive navigation. Remaining departments and input states need coverage. |
 | P9-B02.06 | Compact match and deadline | AG | Implemented-Unverified | [Proof](../qa/PHASE_9_BETWEEN.md) · Personal and group summary, date, week, fixture and decisions, including an empty match list and reload. Long names and year boundaries open. |
 | P9-B03.01 | Family contracts | B01 | Planned | evidence/P9-B03.01/ |
-| P9-B03.02 | Spatial room | B01 | Implemented-Unverified | [Proof](../qa/PHASE_9_CITY_ROOM.md) · Native visit with a real notice board, venue, host and live terms. Remaining spatial compositions and visual review open. |
+| P9-B03.02 | Spatial room | B01 | Implemented-Unverified | [Proof](../qa/PHASE_9_HQ_DAY.md) · Headquarters progression, council, venue and city room have native paths. The exhibition still needs dated object checks and review across spaces. |
 | P9-B03.03 | Working canvas | B01 | Implemented-Unverified | [Proof](../qa/PHASE_9_CUT_HELP.md) · Whole workbench and technical drawers fit enlarged input routes after first stroke. Additional aspect ratios and visual signoff remain. |
 | P9-B03.04 | Match scene | B01 | Planned | evidence/P9-B03.04/ |
 | P9-B03.05 | Personal story | B01 | Implemented-Unverified | [Proof](../qa/PHASE_9_REOPEN.md) · Bounded story pages and next opportunity on the personal schedule. Other personal compositions, density and human review remain. |
 | P9-B03.06 | Financial record | B01 | Implemented-Unverified | [Proof](../qa/PHASE_9_DAILY_CASH.md) · Real month and day, statement, linked rent, ticket, expense receipts and long filtered book. Archive and official records have other probes. Broader material review pending. |
 | P9-B03.07 | Atlas and knowledge | B01 | Planned | evidence/P9-B03.07/ |
 | P9-B03.08 | Density and sparse state | B01 | Implemented-Unverified | [Proof](../qa/PHASE_9_PROGRAMME.md) · City room plus 0/1/3/40 workshop events. Matching type and row height, dated focus, restored museum handoff. Other sparse and large workloads remain. |
-| P9-B04.01 | HQ | B02 B03 | Planned | evidence/P9-B04.01/ |
+| P9-B04.01 | HQ | B02 B03 | Verified-Scenario | [Proof](../qa/PHASE_9_HQ_DAY.md) · Actual interior progression, clickable objects, agenda, current balance and expected crew. Deadline before a direct step, protected last day and explicit payment in both languages and both roles. Forecast limited to the known decision journal. |
 | P9-B04.02 | Council | B02 B03 | Verified-Scenario | [Proof](../qa/PHASE_9_MATERIALS.md) · Dated assembly with seats and declared positions, previews of three motions, prior decision, payment record and reload in two languages. |
 | P9-B04.03 | Recruitment | B02 B03 | Verified-Scenario | [Proof](../qa/PHASE_9_APPLICATION.md) · Applications and invitations, known background and ties, actual signature decision and refusal impact, archive, empty state and keyboard access through a 200-member case. RU and EN. |
 | P9-B04.04 | City | B02 B03 | Implemented-Unverified | [Proof](../qa/PHASE_9_CITY_ROOM.md) · Six meeting dates, public notices, paid attendance, alternate host and linked receipts. Further civic venues and transport links open. |
