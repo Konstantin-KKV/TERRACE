@@ -271,6 +271,12 @@ public partial class MainScene
             DecisionTopic.MembershipReview => BiographyText("Application review closes", "Конец рассмотрения заявки"),
             DecisionTopic.Admission => BiographyText("Application accepted", "Заявка одобрена"),
             DecisionTopic.Refusal => BiographyText("Application declined", "Заявка отклонена"),
+            DecisionTopic.TraineeReference when entry.Learner is { } applicant =>
+                BiographyText($"Reference for {CharacterName(applicant.Person)} · {applicant.Hours}h",
+                    $"Поручиться за {CharacterName(applicant.Person)} · {applicant.Hours}\u00a0ч"),
+            DecisionTopic.ReturnShift when entry.Learner is { } pupil =>
+                BiographyText($"Shared shift · {CharacterName(pupil.Person)} · {pupil.Hours}h",
+                    $"Общая смена · {CharacterName(pupil.Person)} · {pupil.Hours}\u00a0ч"),
             DecisionTopic.Debrief => BiographyText("Review match with trainee", "Разобрать матч с новичком"),
             DecisionTopic.Leadership => BiographyText("Leadership", "Руководство группы"),
             DecisionTopic.StandPartners => BiographyText("Joint assignment", "Общее дело"),
@@ -284,7 +290,10 @@ public partial class MainScene
         if (entry.Fixture is { } fixture && _world.Fixtures.FirstOrDefault(f => f.Id == fixture) is { } game)
             title += " · " + FixtureLabel(game);
         else if (entry.Group is { } group && _world.Career?.IsPersonalMode == true) title += " · " + OrganizationName(group);
-        if (entry.Due is { } due && due != entry.On) title += " · " + OverviewDate(due);
+        if (entry.Learner != null && entry.Due is { } lastDay)
+            title += lastDay == entry.On ? BiographyText(" · last day"," · последний день")
+                : BiographyText(" · through "," · до ") + OverviewDate(lastDay);
+        else if (entry.Due is { } due && due != entry.On) title += " · " + OverviewDate(due);
         if (entry.Connection is { } last && _world.Fixtures.FirstOrDefault(f => f.Id == last) is { } next)
             title += " → " + AtlasCityLabel(_world.VenueOf(next).City) + " · " + OverviewDate(next.Date);
         return kind + " " + OverviewDate(entry.On) + "   /   " + title;
@@ -328,7 +337,9 @@ public partial class MainScene
                 if (entry.Fixture is { } game) _personalFixture = game;
                 RefreshPersonalCareer();
                 ReadPaper(_journalDesk, entry.Group.HasValue ? "membership" : "day");
-                if (entry.Topic == DecisionTopic.HomeAccess) FocusAdmissionTerms();
+                if (entry.Topic == DecisionTopic.ReturnShift) FocusCareer("role-return-terms");
+                else if (entry.Learner is { } learner) _showStoryPerson?.Invoke(learner.Person);
+                else if (entry.Topic == DecisionTopic.HomeAccess) FocusAdmissionTerms();
                 else if (entry.Connection is { } destination) FocusCareer("itinerary-terms-" + destination.Value);
                 else if (entry.Fixture is { } fixture) FocusCareer("post-" + fixture.Value);
             }

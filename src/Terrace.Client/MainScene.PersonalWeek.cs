@@ -151,11 +151,17 @@ public partial class MainScene
             var notice = DecisionLine(decision);
             if (decision.On==today || decision.Fixture.HasValue || decision.Court!=null)
             {
-                var key=decision.Court!=null ? "week-court" : "week-decision-"+index++;
+                var key = decision.Learner is { } invitation ? $"week-{decision.Topic}-{invitation.Person.Value}"
+                    : decision.Court!=null ? "week-court" : "week-decision-"+index++;
                 var link=SeasonLink(body,notice,key,() =>
                 {
                     if (_simulator.DecisionJournal().Contains(decision)) OpenDecision(decision);
                 });
+                if (decision.Learner is { } contact)
+                {
+                    link.SetMeta("lesson",contact.Lesson.Value.ToString());
+                    link.AccessibilityDescription=link.TooltipText=notice;
+                }
                 if (decision.Court!=null)
                 {
                     link.SetMeta("reservation",decision.Court.Reservation.Value.ToString());

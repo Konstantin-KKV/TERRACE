@@ -13,7 +13,7 @@ public sealed record CareerChoice(string Label, string? UnavailableReason, Caree
 
 public sealed partial class CampaignSimulator
 {
-    private const int EarliestCareerReview = 2;
+    public const int EarliestCareerReview = 2;
     public const int CareerReviewDeadline = 7;
 
     public IReadOnlyList<Organization> CareerOrganizations()

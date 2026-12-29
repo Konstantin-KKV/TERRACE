@@ -37,6 +37,8 @@ public sealed partial class PersonalCareerPersistenceTests
         game.DoCareerChoice(CareerCommitmentKind.Mentor, group, guest);
         Assert.Throws<InvalidOperationException>(() => game.DoCareerChoice(sponsor, group, guest));
         Assert.Null(game.OpenCandidacy(group, guest));
+        var lesson = world.Career!.Commitments.Last();
+        Assert.DoesNotContain(game.DecisionJournal(), d => d.Topic == DecisionTopic.TraineeReference);
         game.AdvanceTo(world.CurrentDate.AddDays(1));
         if (unbookedGame)
         {
@@ -47,7 +49,31 @@ public sealed partial class PersonalCareerPersistenceTests
         var cash = world.Organizations[group].Cash;
         var offer = Assert.Single(game.PersonalProgressionChoices(group), c => c.Kind == sponsor);
         Assert.Null(offer.UnavailableReason);
+        var offerDay = world.CurrentDate;
+        var opportunity = Assert.Single(game.PreviewPersonalWeek().Dates[0].Decisions, d => d.Topic == DecisionTopic.TraineeReference);
+        Assert.Equal(DecisionPriority.Opportunity, opportunity.Priority);
+        Assert.Equal(new LearnerInvitation(guest, lesson.RecordId, 1), opportunity.Learner);
+        Assert.Equal(group, opportunity.Group);
+        Assert.Equal(offerDay, opportunity.On);
+        Assert.Equal(lesson.On.AddDays(PersonalCareer.SponsorWindowDays), opportunity.Due);
+        Assert.Contains(opportunity, game.DecisionJournal());
+        Assert.NotEqual(opportunity, game.DecisionStop());
+        if (!sponsorLeaves)
+        {
+            SavePriorities(world, "reference");
+            var passed = CoastsLoad(world);
+            var expired = CampaignSimulator.ForLivePilot(passed);
+            expired.AdvanceTo(opportunity.Due!.Value);
+            var closing = Assert.Single(expired.DecisionJournal(), d => d.Topic == DecisionTopic.TraineeReference);
+            Assert.Equal(closing.On, closing.Due);
+            SavePriorities(passed, "reference-last");
+            expired.AdvanceTo(closing.On.AddDays(1));
+            Assert.DoesNotContain(expired.DecisionJournal(), d => d.Topic == DecisionTopic.TraineeReference);
+            Assert.Throws<InvalidOperationException>(() => expired.DoCareerChoice(sponsor, group, guest));
+            Assert.Null(expired.OpenCandidacy(group, guest));
+        }
         game.DoCareerChoice(sponsor, group, guest);
+        Assert.DoesNotContain(game.DecisionJournal(), d => d.Topic == DecisionTopic.TraineeReference);
         Assert.Equal(free - 1, game.PersonalFreeHours(world.CurrentDate));
         Assert.Equal(cash, world.Organizations[group].Cash);
         Assert.Equal(MembershipStatus.Candidate, world.Organizations[group].Members[guest]);

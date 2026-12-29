@@ -201,3 +201,7 @@ D01. [Planner](../qa/PHASE_9_PLANNER.md). 78 focused, 436 simulation, eight nati
 ## Following eb6da432 · long careers
 
 [Matched late careers](../qa/PHASE_9_LIFETIME.md) cover ten saved histories and two native 2076 continuations. The returning player rarely notices a new teaching route in this control. Check discoverability without forced promises. The age of the replacement chair and long intervals between new learners need separate investigation.
+
+## Following e30c02f4 · the learner's week
+
+[Private review and expiry](../qa/PHASE_9_LEARNER_DATES.md). Both choices remain optional. Next exercise the ordinary matchday from independent admission through a private record and a replay, preserving the separate human requirement.

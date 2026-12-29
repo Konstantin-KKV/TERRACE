@@ -5,7 +5,7 @@ namespace Terrace.Simulation;
 public enum DecisionTopic
 {
     HomeBudget, GroupBudget, TravelResponse, PersonalTicket, GroupBooking, StandOrder,
-    Recommendation, MembershipReview, Admission, Refusal, Debrief, Leadership, Council, Match, ArchiveLesson, StandPartners, Court, EmptyTravel, HomeAccess
+    Recommendation, MembershipReview, Admission, Refusal, Debrief, Leadership, Council, Match, ArchiveLesson, StandPartners, Court, EmptyTravel, HomeAccess, TraineeReference, ReturnShift
 }
 
 public enum DecisionPriority { Deadline, Result, Commitment, Opportunity }
@@ -23,6 +23,7 @@ public sealed record DecisionEntry(DecisionTopic Topic, DecisionPriority Priorit
     public PersonalRefund.Change? Admission { get; init; }
     public CourtSession? Court { get; init; }
     public bool BelowCondition { get; init; }
+    public LearnerInvitation? Learner { get; init; }
 }
 
 public sealed partial class CampaignSimulator
@@ -75,6 +76,11 @@ public sealed partial class CampaignSimulator
 
     private IEnumerable<DecisionEntry> PersonalJournal(PersonalCareer career, DateOnly today, DateOnly end)
     {
+        // Voluntary contacts must never interrupt a time jump. Only compute
+        // them for a displayed plan, with today's time and willingness.
+        if (end > today)
+            foreach (var invitation in LearnerDates(career, today)) yield return invitation;
+
         // Sports settle before Monday pay. An ordinary booking is a plan.
         // On the last day to withdraw only stop for an observed shortfall.
         // Do not assume pay, future weather or undisclosed roster changes.

@@ -2224,6 +2224,18 @@ public partial class MainScene
                         "Повторную заявку в эту группу подать нельзя.") };
                 var warning = choice.Kind == CareerCommitmentKind.Resign && application != null
                     ? BiographyText("You cannot reapply after withdrawing.", "После отзыва подать заявку снова нельзя.") : null;
+                if (choice.Kind == CareerCommitmentKind.Retire)
+                {
+                    var days = PersonalCareer.RetirementBreakDays;
+                    warning = BiographyText($"1h · at least {days} days away from active duties.",
+                        $"1 ч · перерыв в обязанностях минимум на {days} дн.");
+                    if (organization.LeaderId == career.CharacterId)
+                        warning += BiographyText(" You give up the chair. Returning will not restore it.",
+                            " Вы сложите полномочия. После перерыва должность не восстановится.");
+                }
+                if (choice.Kind == CareerCommitmentKind.ReturnToActivity)
+                    warning = BiographyText("1h · resume duties. Teaching from your portfolio ends with this break.",
+                        "1 ч · снова можно брать смены. Занятия по своим работам закончатся.");
                 if(choice.Kind==CareerCommitmentKind.Resign && status!=MembershipStatus.Candidate)
                 {
                     var reason=new OptionButton{Name="private-departure",FitToLongestItem=false,ClipText=true,
@@ -2261,10 +2273,12 @@ public partial class MainScene
                 if(choice.Kind==CareerCommitmentKind.HelpGroup && _simulator.SharedReturn(organization.Id) is { } shift)
                 {
                     var pupil=CharacterName(shift.Partner.Pupil);
-                    CareerActionRow(grid,"role-shared-return",BiographyText("Work together · 3h","Вместе в мастерской · 3 ч"),
+                    var offerNote = CareerActionRow(grid,"role-shared-return",BiographyText("Work together · 3h","Вместе в мастерской · 3 ч"),
                         null,()=>OwnRecordText(_simulator.WorkWithPupil(shift),career.CharacterId),
                         BiographyText($"{pupil} offers to help after your lesson. Health −{shift.Partner.Cost} together, −{shift.SoloCost} alone.",
                             $"{pupil} предлагает помощь после вашего урока. Здоровье −{shift.Partner.Cost} вдвоём, −{shift.SoloCost} в одиночку."));
+                    offerNote.Name = "role-return-terms";
+                    offerNote.FocusMode = FocusModeEnum.All;
                 }
             }
         }
@@ -2481,9 +2495,17 @@ public partial class MainScene
                 {
                     var lesson = career.Commitments.Last(c => c.Kind == CareerCommitmentKind.Mentor
                         && c.OrganizationId == organization.Id && c.Counterpart == person);
-                    string until = OverviewDate(lesson.On.AddDays(PersonalCareer.SponsorWindowDays));
-                    OverviewLabel(contact, BiographyText($"Until {until} · group review in 2 days",
-                        $"До {until} · группа рассмотрит через 2 дня"), 17, Burgundy);
+                    string until = OverviewDate(DateOnly.FromDayNumber(Math.Min(DateOnly.MaxValue.DayNumber,
+                        lesson.On.DayNumber + PersonalCareer.SponsorWindowDays)));
+                    var notice = BiographyText($"Sign by {until}.", $"Поручиться до {until}.");
+                    if (choice.UnavailableReason == null)
+                    {
+                        string first = OverviewDate(_world.CurrentDate.AddDays(CampaignSimulator.EarliestCareerReview));
+                        string last = OverviewDate(_world.CurrentDate.AddDays(CampaignSimulator.CareerReviewDeadline));
+                        notice += BiographyText($" Sign today for a decision from {first} to {last}.",
+                            $" Подпись сегодня — решение с {first} по {last}.");
+                    }
+                    OverviewLabel(contact, notice, 17, Burgundy).Name="reference-terms-"+person.Value;
                 }
                 var button = AddButton(actions, caption, () => RunCareerAction(() =>
                 {

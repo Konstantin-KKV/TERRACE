@@ -18,9 +18,16 @@ public sealed partial class PersonalCareerPersistenceTests
         sim.AdvanceTo(world.CurrentDate.AddDays(7));
         sim.DoCareerChoice(CareerCommitmentKind.ReturnToActivity,group);
         var offer=Assert.IsType<ReturnOffer>(sim.SharedReturn(group));
+        var available = Assert.Single(sim.PreviewPersonalWeek().Dates[0].Decisions, d => d.Topic == DecisionTopic.ReturnShift);
+        Assert.Equal(DecisionPriority.Opportunity,available.Priority);
+        Assert.Equal(new LearnerInvitation(pupil,offer.Partner.Lesson,3),available.Learner);
+        Assert.Equal(offer.Day.AddDays(ReturnPartner.Window-1),available.Due);
+        Assert.NotEqual(available,sim.DecisionStop());
+        if (archive) SavePriorities(world, "return-work");
         var independent=CoastsLoad(world);
         var alone=CampaignSimulator.ForLivePilot(independent);
         Assert.Equal(offer,alone.SharedReturn(group));
+        Assert.Contains(available,alone.DecisionJournal());
         var before=world.Career!.Health;
         var hours=sim.PersonalFreeHours(world.CurrentDate);
         var events=world.History.Count;
@@ -30,9 +37,11 @@ public sealed partial class PersonalCareerPersistenceTests
         Assert.Equal(hours,sim.PersonalFreeHours(world.CurrentDate));
         alone.DoCareerChoice(CareerCommitmentKind.HelpGroup,group);
         Assert.Null(alone.SharedReturn(group));
+        Assert.DoesNotContain(available,alone.DecisionJournal());
         Assert.Equal(before-offer.SoloCost,independent.Career!.Health);
         var work=sim.WorkWithPupil(offer);
         Assert.Equal(offer.Partner,work.Partner);
+        Assert.DoesNotContain(available,sim.DecisionJournal());
         Assert.Equal(hours-3,sim.PersonalFreeHours(world.CurrentDate));
         Assert.Equal(independent.Career.Reputation,world.Career.Reputation);
         Assert.Throws<InvalidOperationException>(()=>sim.WorkWithPupil(offer));
@@ -49,6 +58,23 @@ public sealed partial class PersonalCareerPersistenceTests
     }
 
     [Fact]
+    public void Shared_return_has_a_last_optional_day_when_the_pupil_is_free()
+    {
+        var (world, sim, group, pupil) = MentorStart(true);
+        sim.TeachFromPortfolio(sim.PortfolioLessons(group).Single());
+        sim.AdvanceTo(world.CurrentDate.AddDays(7));
+        sim.DoCareerChoice(CareerCommitmentKind.ReturnToActivity, group);
+        sim.AdvanceTo(world.CurrentDate.AddDays(ReturnPartner.Window - 1));
+        var last = Assert.Single(sim.DecisionJournal(), d => d.Topic == DecisionTopic.ReturnShift);
+        Assert.Equal(pupil, last.Learner!.Person);
+        Assert.Equal(last.On,last.Due);
+        Assert.NotEqual(last, sim.DecisionStop());
+        sim.AdvanceTo(world.CurrentDate.AddDays(1));
+        Assert.Null(sim.SharedReturn(group));
+        Assert.DoesNotContain(sim.DecisionJournal(),d=>d.Topic==DecisionTopic.ReturnShift);
+    }
+
+    [Fact]
     public void Shared_return_refuses_expired_untrusted_or_already_busy_pupils()
     {
         var (world,sim,group,pupil)=MentorStart(false);
@@ -60,14 +86,21 @@ public sealed partial class PersonalCareerPersistenceTests
         var cancelled=CampaignSimulator.ForLivePilot(other);
         cancelled.SetRelationship(new(pupil,Mikhail,-10,0,true));
         Assert.Null(cancelled.SharedReturn(group));
+        Assert.DoesNotContain(cancelled.DecisionJournal(),d=>d.Topic==DecisionTopic.ReturnShift);
         Assert.Throws<InvalidOperationException>(()=>cancelled.WorkWithPupil(offer));
         sim.DoCareerChoice(CareerCommitmentKind.MeetSupporter,group,pupil);
         Assert.Null(sim.SharedReturn(group));
         sim.AdvanceTo(world.CurrentDate.AddDays(1));
         Assert.NotNull(sim.SharedReturn(group));
         Assert.Throws<InvalidOperationException>(()=>sim.WorkWithPupil(offer));
+        sim.AdvanceTo(offer.Day.AddDays(ReturnPartner.Window-1));
+        // The last day of this particular window falls on an away fixture.
+        Assert.Contains(world.PassportStamps, stamp => stamp.CharacterId == pupil && stamp.Date == world.CurrentDate);
+        Assert.Null(sim.SharedReturn(group));
+        Assert.DoesNotContain(sim.DecisionJournal(),d=>d.Topic==DecisionTopic.ReturnShift);
         sim.AdvanceTo(offer.Day.AddDays(ReturnPartner.Window));
         Assert.Null(sim.SharedReturn(group));
+        Assert.DoesNotContain(sim.DecisionJournal(),d=>d.Topic==DecisionTopic.ReturnShift);
     }
 
     [Fact]

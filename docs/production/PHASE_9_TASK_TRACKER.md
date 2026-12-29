@@ -3,7 +3,7 @@
 Generated from [acceptance](PHASE_9_ACCEPTANCE.csv) with `python3 -B tools/qa/phase9_ledger.py --write`.
 See [plan](PHASE_9_MASTER_PLAN.md) for gates and [state](PHASE_9_STATE.md) for the next run.
 
-142 Planned · 71 Implemented-Unverified · 32 Verified-Scenario · 1 Visual-Review-Pending · 7 Human-Review-Pending · 1 Blocked · 0 Deferred-with-reason
+140 Planned · 73 Implemented-Unverified · 32 Verified-Scenario · 1 Visual-Review-Pending · 7 Human-Review-Pending · 1 Blocked · 0 Deferred-with-reason
 
 | ID | Deliverable | Needs | Status | Evidence or open scope |
 |---|---|---|---|---|
@@ -68,7 +68,7 @@ See [plan](PHASE_9_MASTER_PLAN.md) for gates and [state](PHASE_9_STATE.md) for t
 | P9-D01.03 | Routines | C01 | Verified-Scenario | [Proof](../qa/PHASE_9_ROUTINE.md) · Manual optional weekly repeat with price, time and impact preview, blocked and individual choices, private diary links, decline by advancing, duplicate daily meeting removed. Quiet visits covered by DAY and PLANNER. |
 | P9-D01.04 | Goal horizon | C01 | Implemented-Unverified | [Proof](../qa/PHASE_9_TICKET_GOALS.md) · Planner and first stamp connect with voluntary goals. Owned ticket or group memory, two distinct examples and private follow-up. Review longer paths and multiple priorities. |
 | P9-D01.05 | Life changes | C01 | Planned | evidence/P9-D01.05/ |
-| P9-D01.06 | Consequences | C01 | Planned | evidence/P9-D01.06/ |
+| P9-D01.06 | Consequences | C01 | Implemented-Unverified | [Proof](../qa/PHASE_9_LEARNER_DATES.md) · The live week links a real lesson, pupil, decision window, hours and actual-work result. Audit remaining commitment types. |
 | P9-D02.01 | Contact memory | D01 | Implemented-Unverified | [Proof](../qa/PHASE_9_RETURN.md) · Recurring hosts can be chosen from real prior work. Availability, one-week expiry, normal introductions and private memory checked. Broader lifecycle and reconciliation remain. |
 | P9-D02.02 | Local stories | D01 | Planned | evidence/P9-D02.02/ |
 | P9-D02.03 | Promises and trust | D01 | Implemented-Unverified | [Proof](../qa/PHASE_9_MENTOR.md) · City follow-up and a broken private promise now exercise waiting, reply, call, shared match and subsequent practice. Other commitments remain. |
@@ -90,7 +90,7 @@ See [plan](PHASE_9_MASTER_PLAN.md) for gates and [state](PHASE_9_STATE.md) for t
 | P9-D10.01 | Mandate handover | D02 | Implemented-Unverified | [Proof](../qa/PHASE_9_CHAIR.md) · A chair can no longer double as their own travel delegate. Keep other duties and negotiated handovers open. |
 | P9-D10.02 | Agenda and ballot | D02 | Planned | evidence/P9-D10.02/ |
 | P9-D10.03 | Plural opinions | D02 | Planned | evidence/P9-D10.03/ |
-| P9-D10.04 | Recruitment and chapters | D02 | Planned | evidence/P9-D10.04/ |
+| P9-D10.04 | Recruitment and chapters | D02 | Implemented-Unverified | [Proof](../qa/PHASE_9_LEARNER_DATES.md) · Sponsoring a taught newcomer now opens the real review, with eligibility, clock, admission and deliberate expiry. Recruitment outside this path, branches and reunification remain. |
 | P9-D10.05 | Finite workload | D02 | Planned | evidence/P9-D10.05/ |
 | P9-D10.06 | Commemoration | D02 | Planned | evidence/P9-D10.06/ |
 | P9-D10.07 | Cultural work | D02 | Implemented-Unverified | [Proof](../qa/PHASE_9_EVENING.md) · International exhibition letter leads to a dated evening, two funding sources, real programme and accession. Wider media and rights work remains. |
