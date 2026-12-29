@@ -92,7 +92,20 @@ def ibai_plates():
     return local_plates("ibai", 64, 420, "CC00B2E50D89555D8767BFA6F32B967AD3669CC3A581950CDF59772EEE9C9369")
 
 
-def selections(kit, circuit=False, choices=False, berezina=False, readers=False, neretva=False, ibai=False):
+def founding_chairs():
+    source = INDEX.with_name("regional-founding-chairs.json").read_text(encoding="utf-8")
+    if hashlib.sha256(source.encode()).hexdigest().upper() != "AD21E2325E41488BB0FBAF7C3C59258A0FCBE66C8D0298EFD8817A124DBD3A39":
+        raise ValueError("Unexpected founding chair illustration assignments.")
+    plates = json.loads(source)
+    slots = [602,703,802,902,1002,1102,1204,1301,1403,1503,1604]
+    expected = [(f"30000000-0000-0005-0000-{group*100:012x}",number)
+                for number,group in enumerate(slots,484)]
+    if [(p["Founder"],p["Number"]) for p in plates] != expected:
+        raise ValueError("Incorrect opening chair or illustration number.")
+    return plates
+
+
+def selections(kit, circuit=False, choices=False, berezina=False, readers=False, neretva=False, ibai=False, chairs=False):
     with ZipFile(kit) as source:
         entry = source.getinfo(LIBRARY)
         if entry.file_size != 151922351:
@@ -105,7 +118,8 @@ def selections(kit, circuit=False, choices=False, berezina=False, readers=False,
     # Load earlier books in their original numbering order. No later assignment
     # may claim a source cell already held by a founder or an optional retake.
     books = [(circuit, circuit_plates), (choices, portrait_options), (berezina, berezina_plates),
-             (readers, reading_plates), (neretva, neretva_plates), (ibai, ibai_plates)]
+             (readers, reading_plates), (neretva, neretva_plates), (ibai, ibai_plates),
+             (chairs, founding_chairs)]
     selected_books = [read for enabled, read in books if enabled]
     if len(selected_books) > 1:
         raise ValueError("Select one illustration book.")
@@ -146,15 +160,15 @@ def selections(kit, circuit=False, choices=False, berezina=False, readers=False,
     return selected
 
 
-def install(kit, library, circuit=False, choices=False, berezina=False, readers=False, neretva=False, ibai=False):
+def install(kit, library, circuit=False, choices=False, berezina=False, readers=False, neretva=False, ibai=False, chairs=False):
     library = library.resolve(strict=True)
     client = (REPO / "src/Terrace.Client").resolve()
     if library.is_relative_to(client) or not (library / "interface-v2/index.json").is_file():
         raise ValueError("Supply the external development library containing interface-v2.")
-    target = library / "portraits" / ("circuit" if circuit or choices or berezina or readers or neretva or ibai else "founders")
+    target = library / "portraits" / ("circuit" if circuit or choices or berezina or readers or neretva or ibai or chairs else "founders")
     if target.resolve() != target:
         raise ValueError("Refusing to follow a linked portrait folder.")
-    images = selections(kit, circuit, choices, berezina, readers, neretva, ibai)
+    images = selections(kit, circuit, choices, berezina, readers, neretva, ibai, chairs)
     for name, data in images.items():
         path = target / name
         if path.is_symlink() or (path.exists() and path.read_bytes() != data):
@@ -183,5 +197,6 @@ if __name__ == "__main__":
     mode.add_argument("--readers", action="store_true", help="Stage only the three Berlin reading room illustrations.")
     mode.add_argument("--neretva", action="store_true", help="Stage only the 56 Neretva illustrations.")
     mode.add_argument("--ibai", action="store_true", help="Stage only the 64 Ibai illustrations.")
+    mode.add_argument("--chairs", action="store_true", help="Stage eleven founding chair illustrations.")
     args = parser.parse_args()
-    install(args.kit, args.library, args.circuit, args.choices, args.berezina, args.readers, args.neretva, args.ibai)
+    install(args.kit, args.library, args.circuit, args.choices, args.berezina, args.readers, args.neretva, args.ibai, args.chairs)

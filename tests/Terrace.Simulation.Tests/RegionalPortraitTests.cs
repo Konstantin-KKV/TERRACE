@@ -97,7 +97,8 @@ public sealed class RegionalPortraitTests
         Assert.True(choices.TrySet(first.Founder(0),original!.Number));
         Assert.Equal(original,choices.Resolve(first.Founder(0)));
         Assert.Equal(ArchiveLetter.Curator.Value,new SupporterRegister(17,361).Illustration!.Founder);
-        Assert.Null(new SupporterRegister(17,484).Illustration);
+        Assert.NotNull(new SupporterRegister(17,484).Illustration);
+        Assert.Null(new SupporterRegister(17,495).Illustration);
     }
 
     [Theory]

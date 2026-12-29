@@ -104,20 +104,25 @@ public readonly record struct SupporterRegister(int Sheet, int Cell)
         CharacterId[] crew=[ArchiveLetter.Curator,ArchiveLetter.Printer,ArchiveLetter.Reader];
         if(overseas.Length!=crew.Length || overseas.Where((p,i)=>p.Number!=361+i || p.Founder!=crew[i].Value).Any())
             throw new InvalidDataException("The readers do not match their assigned prints.");
-        CircuitPrint[] ReadBook(string name,int size,int first,int group)
+        CircuitPrint[] ReadBook(string name,int size,int first,Func<int,int> founder)
         {
             using var book=typeof(SupporterRegister).Assembly
-                .GetManifestResourceStream($"Terrace.Content.regional-{name}-portraits.json")
+                .GetManifestResourceStream($"Terrace.Content.regional-{name}.json")
                 ?? throw new InvalidDataException($"Missing {name} illustration index.");
             var rows=JsonSerializer.Deserialize<CircuitPrint[]>(book)
                 ?? throw new InvalidDataException($"Invalid {name} illustration index.");
             if(rows.Length!=size || rows.Where((p,i)=>p.Number!=first+i ||
-                p.Founder!=Guid.Parse($"30000000-0000-0005-0000-{(group+i/4)*100+i%4:x12}")).Any())
+                p.Founder!=Guid.Parse($"30000000-0000-0005-0000-{founder(i):x12}")).Any())
                 throw new InvalidDataException($"The {name} register and portrait numbers do not match.");
             return rows;
         }
+        // The extra files belong to these particular founders. Do not follow
+        // their office after a vote, or pick a new face when the roster sorts.
+        int[] chairs=[602,703,802,902,1002,1102,1204,1301,1403,1503,1604];
         var assigned=files.Concat(additional).Concat(overseas)
-            .Concat(ReadBook("neretva",56,364,401)).Concat(ReadBook("ibai",64,420,501)).ToArray();
+            .Concat(ReadBook("neretva-portraits",56,364,i=>(401+i/4)*100+i%4))
+            .Concat(ReadBook("ibai-portraits",64,420,i=>(501+i/4)*100+i%4))
+            .Concat(ReadBook("founding-chairs",chairs.Length,484,i=>chairs[i]*100)).ToArray();
         if (assigned.Any(f => f.ReleaseAllowed is not false ||
                 f.Number<361 && !f.Founder.ToString().StartsWith("30000000-0000-0005-0000-", StringComparison.Ordinal) ||
                 string.IsNullOrEmpty(f.Artwork) || f.Artwork.StartsWith("global_", StringComparison.OrdinalIgnoreCase) ||

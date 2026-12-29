@@ -17,3 +17,5 @@ A saved P-267 was silently replaced with a different photograph when only that P
 Run Country_starts_keep_their_founding_register with TERRACE_QA_FOUNDER_OUT set to an empty absolute folder. Compare seed 99, its compressed reload and seed 2026. Run python3 -B tools/qa/phase9_country_prints.py REGISTER.json PRINTS.csv NEW_FOLDER with its register.json and the verified supplier register. Local evidence is in register68, nis2 and printcounts68. Identifiers refer to fictional defaults. Requests count subjects without a dedicated illustration, with no inference about how a person should look.
 
 There are only 253 further unassigned non-global source cells with pending review metadata, before checking composition and duplicates. Keep global and undocumented originals reserved. Further visual review, later intakes and retirements, assignment, legal clearance and commercial use remain open.
+
+These counts describe f139f518. The two linked tables now track the [next eleven permanent assignments](PHASE_9_FOUNDERS.md).

@@ -12,11 +12,16 @@ class ArtReferences(unittest.TestCase):
     def test_source_only_build_does_not_claim_installed_media_or_clearance(self):
         with tempfile.TemporaryDirectory() as folder:
             index = Path(folder) / "media.csv"
-            self.assertEqual(677, art.review(output=index))
+            self.assertEqual(688, art.review(output=index))
             with index.open() as stream:
                 rows = list(csv.DictReader(stream))
-            self.assertEqual(494, sum(row["source"] == art.books.LIBRARY for row in rows))
+            self.assertEqual(505, sum(row["source"] == art.books.LIBRARY for row in rows))
             self.assertEqual(48, sum(row["use"] == "optional private portrait" for row in rows))
+            chairs = [r for r in rows if r["register"] == "regional-founding-chairs.json"]
+            self.assertEqual(len(chairs),11)
+            self.assertEqual(len({r["use"] for r in chairs}),11)
+            self.assertEqual([r["library_path"] for r in chairs],
+                             [f"portraits/circuit/P-{n}.png" for n in range(484,495)])
             self.assertTrue(all(row["release"] == row["installed_checked"] == "False"
                                 and row["commercial_clearance"] == "pending" for row in rows))
             with self.assertRaises(FileExistsError):

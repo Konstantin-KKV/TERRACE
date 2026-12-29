@@ -1,0 +1,79 @@
+[
+  {
+    "Founder": "30000000-0000-0005-0000-00000000eb28",
+    "Number": 484,
+    "Artwork": "france_benelux_008",
+    "Sha256": "17ACAE56FFA2E4F16A1317F90BDBC9E3EA3C5128C94BBE5FB6E9EB1A7CD2A8AC",
+    "ReleaseAllowed": false
+  },
+  {
+    "Founder": "30000000-0000-0005-0000-00000001129c",
+    "Number": 485,
+    "Artwork": "france_benelux_015",
+    "Sha256": "29BB85F3161681686C28D1C75A3C36F5CEA18C29163D289B03A53B0AE957957F",
+    "ReleaseAllowed": false
+  },
+  {
+    "Founder": "30000000-0000-0005-0000-000000013948",
+    "Number": 486,
+    "Artwork": "greece_turkey_cyprus_031",
+    "Sha256": "A60E581AC208431848CA07CBDE3FB9E22BE67D648D6B836595621FE94290C454",
+    "ReleaseAllowed": false
+  },
+  {
+    "Founder": "30000000-0000-0005-0000-000000016058",
+    "Number": 487,
+    "Artwork": "italy_005",
+    "Sha256": "1AA92250CD66F56C7272E9160B06923462DB6C061DE3AF771188327F8A01E4BC",
+    "ReleaseAllowed": false
+  },
+  {
+    "Founder": "30000000-0000-0005-0000-000000018768",
+    "Number": 488,
+    "Artwork": "other_south_america_027",
+    "Sha256": "A430FA13C424640F2A7889BF48C89EC6C830C007D2C4C370EBEAFBB1845D71A8",
+    "ReleaseAllowed": false
+  },
+  {
+    "Founder": "30000000-0000-0005-0000-00000001ae78",
+    "Number": 489,
+    "Artwork": "mexico_central_america_010",
+    "Sha256": "D5A2017FC30FA46FF0CFCE2F343867F172DD24123E52B6C2304EB4A253D05202",
+    "ReleaseAllowed": false
+  },
+  {
+    "Founder": "30000000-0000-0005-0000-00000001d650",
+    "Number": 490,
+    "Artwork": "uk_ireland_023",
+    "Sha256": "71F3D06CDAC1C172180AAF9EDB0365BC1B27AFD4D61D35DCD434F02B6F10F7DF",
+    "ReleaseAllowed": false
+  },
+  {
+    "Founder": "30000000-0000-0005-0000-00000001fc34",
+    "Number": 491,
+    "Artwork": "other_south_america_031",
+    "Sha256": "BC40E1014835D718CB252BAD69B5C8933188D8008DFF996CEE2C054509F5329A",
+    "ReleaseAllowed": false
+  },
+  {
+    "Founder": "30000000-0000-0005-0000-00000002240c",
+    "Number": 492,
+    "Artwork": "russia_belarus_010",
+    "Sha256": "86DA63D7BFF85136A21F8AD6655E159ABA239BDB4A6EE5B49495CFC03A475D2E",
+    "ReleaseAllowed": false
+  },
+  {
+    "Founder": "30000000-0000-0005-0000-000000024b1c",
+    "Number": 493,
+    "Artwork": "sub_saharan_africa_005",
+    "Sha256": "5C801A6803717CEB314E524AB7F46006581DC4A7AE7D14E33A91F8BC1437E1D6",
+    "ReleaseAllowed": false
+  },
+  {
+    "Founder": "30000000-0000-0005-0000-000000027290",
+    "Number": 494,
+    "Artwork": "other_south_america_010",
+    "Sha256": "54E84E3424D6CAFB6078F190E25820C92A00D4BC0E4B2FEC360319CCD05B40AF",
+    "ReleaseAllowed": false
+  }
+]

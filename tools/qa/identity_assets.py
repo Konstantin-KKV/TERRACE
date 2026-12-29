@@ -56,6 +56,7 @@ def library_entries():
         ("regional-reading-room-portraits", books.reading_plates()),
         ("regional-neretva-portraits", books.neretva_plates()),
         ("regional-ibai-portraits", books.ibai_plates()),
+        ("regional-founding-chairs", books.founding_chairs()),
     )
     assigned = set()
     for book, pictures in selections:
@@ -99,7 +100,7 @@ def check_entries(entries, library=None):
 def review(library=None, output=None):
     entries = list(library_entries())
     check_entries(entries, library.resolve(strict=True) if library is not None else None)
-    if len(entries) != 677:
+    if len(entries) != 688:
         raise ValueError("Review the number of development illustration and reference records.")
     if output is not None:
         with output.open("x", encoding="utf-8", newline="") as stream:

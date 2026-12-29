@@ -18,6 +18,8 @@ public sealed partial class PersonalCareerPersistenceTests
         Assert.Contains(CircuitStarts.Germany,countries);
         Assert.Contains(CircuitStarts.Morocco,countries);
         var rows=new List<object>();
+        var newDefaults=new Dictionary<string,int>();
+        var choices=new CircuitPortraitChoices();
         var subjects=new HashSet<CharacterId>();
         var catalog=new HashSet<SupporterRegister>();
         foreach (var key in countries)
@@ -41,12 +43,25 @@ public sealed partial class PersonalCareerPersistenceTests
                     Assert.Equal(file,SupporterRegister.FilePhoto(id,other));
                     Assert.Equal(CircuitPortraitChoices.Subject(first,id),CircuitPortraitChoices.Subject(loaded,id));
                     if (file is {} position) Assert.True(catalog.Add(position),$"Repeated print at {key} {position}");
+                    if (file?.Illustration is { Number: >=484 } plate)
+                    {
+                        Assert.Equal(group.LeaderId,id);
+                        Assert.Equal(id.Value,plate.Founder);
+                        Assert.Equal(id,CircuitPortraitChoices.Subject(loaded,id));
+                        Assert.False(plate.ReleaseAllowed);
+                        Assert.Equal(plate,choices.Resolve(id));
+                        Assert.True(choices.TrySet(id,267));
+                        Assert.Equal(267,choices.Resolve(id)!.Number);
+                        Assert.True(choices.TrySet(id,plate.Number));
+                        Assert.Equal(plate,choices.Resolve(id));
+                        newDefaults.Add(key,plate.Number);
+                    }
                     rows.Add(new { circuit=key, region=start.Region.Id, group=group.Id.Value, id=id.Value,
                         chair=id==group.LeaderId, sheet=file?.Sheet, cell=file?.Cell });
                 }
             }
         }
-        Assert.NotEmpty(catalog);
+        Assert.Equal(Enumerable.Range(484,11),newDefaults.Values.Order());
         Console.WriteLine($"COUNTRY REGISTER {countries.Length} people {rows.Count} prints {catalog.Count}");
         if (Environment.GetEnvironmentVariable("TERRACE_QA_FOUNDER_OUT") is {Length:>0} folder)
         {

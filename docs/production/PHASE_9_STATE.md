@@ -161,3 +161,7 @@ D01. [Planner](../qa/PHASE_9_PLANNER.md). 78 focused, 436 simulation, eight nati
 ## Portable choices after d9143e03
 
 [Filed plates](../qa/PHASE_9_FILED_PLATE.md) covers S03, two installations, the existing cast and the true scope of missing art. [Checkpoint register](PHASE_9_CHECKPOINTS.md) indexed through d9143e03. The previous clean clone at 7a154334 passed 3,287 tests. Next preserve the reserved historical and personal pools while reviewing original unused source cells.
+
+## Eleven founding chairs after f139f518
+
+[Regional register](../qa/PHASE_9_FOUNDERS.md) reconciles all 16 starts and both installation variants. Twelve native passes. The first 11 new illustrations are optional internal content. Preserve the remaining gaps in the request list. Continue with the group travel decision window and its consequences.
