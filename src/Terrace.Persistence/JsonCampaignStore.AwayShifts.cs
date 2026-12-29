@@ -19,7 +19,7 @@ public sealed partial class JsonCampaignStore
             if (trip.Shift == null)
             {
                 // Second-club receipts use the fifth reference for their validated declaration.
-                if (trip.OtherSide == null && trip.Travel is PersonalTravel.AwayRail or PersonalTravel.AwayBus or PersonalTravel.AwayExpress &&
+                if (trip.OtherSide == null && trip.Stay == null && trip.Travel is PersonalTravel.AwayRail or PersonalTravel.AwayBus or PersonalTravel.AwayExpress &&
                     index.History[trip.BookedId].Any(h => h.RelatedEntityIds.Count > 4))
                     throw new InvalidDataException("A private ticket is missing its work agreement.");
                 continue;

@@ -1002,7 +1002,8 @@ public partial class MainScene
                 TerracePresentation.UseStyle(shift, "disabled", held);
                 shift.AddThemeColorOverride("font_disabled_color", Sheet);
             }
-            var reason = CareerRestrictionText(_simulator.PersonalEmploymentUnavailableReason(employment));
+            var block = _simulator.PersonalEmploymentUnavailableReason(employment);
+            var reason = CareerRestrictionText(block);
             SetAvailability(shift, reason);
             var breakdown = BiographyText($"This week · full shifts {week.FullDays}, part shifts {week.PartDays} of {week.Weekdays} weekdays",
                 $"На этой неделе · полных смен {week.FullDays}, неполных {week.PartDays}. Будних дней {week.Weekdays}");
@@ -1010,7 +1011,7 @@ public partial class MainScene
                 breakdown += BiographyText($" · prepared meal {Money(PersonalCareer.PreparedMeal)} unless you cook",
                     $" · готовый ужин {Money(PersonalCareer.PreparedMeal)}, если не приготовить дома");
             shift.TooltipText = reason is null ? breakdown : reason + "\n" + breakdown;
-            if (offer.ConflictDay is { } conflict && (current || reason is null))
+            if (offer.ConflictDay is { } conflict && (current || reason is null || block == AwayStay.ShiftConflict))
                 conflicts.Add($"{label} · {OverviewDate(conflict)} · {CareerUi("short-hours", offer.Shortfall)}");
             if (!current && reason is not null) blockedChange = reason;
         }
@@ -1253,6 +1254,8 @@ public partial class MainScene
         var returned = trip != null && PersonalRefund.Closed(trip);
         if (returned) ReturnedTicket(decision, trip);
         if (trip?.Shift is { } ticketShift) ShowAwayShift(decision,career,ticketShift);
+        if (!returned && trip?.Stay is { } stay)
+            StayTerms(decision,stay,"stay-booked");
         if (career.AwayDays?.FirstOrDefault(d => d.Day == match.Date) is { } planForDay)
             AwayDayReceipt(decision, planForDay, balance, career);
         else if (returned)
@@ -1273,7 +1276,7 @@ public partial class MainScene
             row.AddThemeConstantOverride("separation", 16);
             decision.AddChild(row);
             var registered=trip.Pledge?.Alone==false ? BiographyText("Ticket left unused · no refund","Билет останется неиспользованным · возврата нет")
-                : CareerUi("trip-confirmed", label, trip.Hours);
+                : CareerUi("trip-confirmed", label, trip.Stay?.Schedule.TotalHours() ?? trip.Hours);
             OverviewLabel(row,registered,19,Ink).SizeFlagsHorizontal=SizeFlags.ExpandFill;
             AddStamp(row, (trip.ClubCard!=null && trip.Cost==0 ? BiographyText("Season ticket","Абонемент") :
                 CareerUi("trip-paid", Money(trip.Cost))) + "\n" + OverviewDate(trip.BookedOn));
@@ -1902,6 +1905,73 @@ public partial class MainScene
         ? BiographyText("Visitor permit","Разрешение на въезд")
         : BiographyText("Express clearance","Упрощённый въезд");
 
+    private void StayTerms(VBoxContainer paper,AwayStay stay,string name)
+    {
+        string H(int h) => CareerUi("hours-short",h);
+        var s = stay.Schedule;
+        var line = OverviewDate(stay.Departure()) + " · " + H(s.Outward) + "   /   " +
+            OverviewDate(stay.Match) + " · " + H(s.Matchday) + "   /   " + OverviewDate(stay.ReturnOn()) + " · " + H(s.Return);
+        var terms = OverviewLabel(paper,line,18,Ink);
+        terms.Name = name;
+        if (name != "stay-history") terms.FocusMode = Control.FocusModeEnum.All;
+        terms.AccessibilityName = terms.TooltipText = line + BiographyText(" · ticket and two nights "," · билет и две ночи ") + Money(stay.Total());
+        terms.SetMeta("total_hours",s.TotalHours());
+        terms.SetMeta("total",(double)stay.Total());
+        terms.SetMeta("departure",stay.Departure().ToString("yyyy-MM-dd",System.Globalization.CultureInfo.InvariantCulture));
+        OverviewLabel(paper,BiographyText("Ticket ","Билет ") + Money(stay.Fare) +
+            BiographyText(" + two nights "," + две ночи ") + Money(stay.Rooms) + " = " + Money(stay.Total()),18,Ink);
+    }
+
+    private void OfferAwayStay(VBoxContainer paper,AwayStayOffer offer,HouseholdForecast budget)
+    {
+        var stay = offer.Stay;
+        string T(string en,string ru) => BiographyText(en,ru);
+        var close = OverviewDate(stay.Deadline);
+        BoldLabel(paper,T("Two nights · book by ","Две ночи · оформить до ") + close,19,Burgundy);
+        StayTerms(paper,stay,"stay-terms-" + offer.Travel);
+        var when = offer.ConflictDay is { } date ? OverviewDate(date) : "";
+        var leg = offer.ConflictDay == stay.Departure() ? (offer.Before,stay.Schedule.Outward) :
+            offer.ConflictDay == stay.Match ? (offer.During,stay.Schedule.Matchday) : (offer.After,stay.Schedule.Return);
+        var gap = Money(Math.Max(0,stay.Total()-offer.Funds));
+        var reason = offer.Block switch
+        {
+            StayBlock.Money => T($"Short by {gap} in personal funds.",$"В личной кассе не хватает {gap} ед."),
+            StayBlock.Time => when + T($" · {leg.Item1} h free, need {leg.Item2} h.",$" · свободно {leg.Item1} ч, нужно {leg.Item2} ч."),
+            StayBlock.LocalCommitment => when + T(" · already committed."," · на этот день уже есть планы."),
+            StayBlock.Deadline => T("Reservations closed on ","Бронь закрыта ") + close,
+            StayBlock.Health => T("Rest before making this trip.","Сначала отдохните."),
+            StayBlock.Admission => T("Check match access and remaining places.","Проверьте допуск и свободные места."),
+            _ => null
+        };
+        if (reason != null)
+        {
+            OverviewLabel(paper,reason,18,Burgundy).Name = "stay-block-" + offer.Travel;
+            return;
+        }
+        var total = Money(stay.Total());
+        var left = Money(offer.Funds-stay.Total());
+        var depart = OverviewDate(stay.Departure());
+        OverviewLabel(paper,T($"Personal balance after payment {left}. Refunds end before departure on {depart}.",
+            $"В личной кассе останется {left}. Сдать можно до дня отправления, выезд {depart}."),17,Ink);
+        if (budget != null && budget.Remaining < stay.Total())
+        {
+            var shortage = Money(budget.Shortfall + stay.Total() - budget.Remaining);
+            OverviewLabel(paper,T("Household shortfall ","На хозяйство не хватит ") + shortage + " · " +
+                OverviewDate(budget.Due),18,Burgundy);
+        }
+        var book = AddButton(paper,T("Book ticket and two nights · ","Оплатить билет и две ночи · ") + total,
+            () => RunCareerAction(() =>
+            {
+                _simulator.BookAwayStay(offer);
+                _personalFixture = offer.Fixture;
+                return T("Ticket and two nights paid · ","Билет и две ночи оплачены · ") + total;
+            },"stay-booked"));
+        book.Name = "stay-pay-" + offer.Travel;
+        book.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+        book.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+        PrimaryStyle(book);
+    }
+
     private void AddTripOffer(VBoxContainer decision, Fixture match, PersonalTripOffer offer, decimal funds, int freeOnMatchday,
         HouseholdForecast budget)
     {
@@ -1930,12 +2000,17 @@ public partial class MainScene
             line.SetMeta("hours", passage.BookingHours);
         }
 
+        bool longTrip = offer.Hours>10 && offer.Kilometres.HasValue && _world.CircuitOrigin!=null;
         var leftFunds = funds - offer.Cost;
-        OverviewLabel(text, leftFunds < 0
+        if (!longTrip) OverviewLabel(text, leftFunds < 0
             ? CareerUi("trade-funds-short", Money(funds), Money(-leftFunds))
             : CareerUi("trade-funds", Money(funds), Money(leftFunds)), 19, leftFunds < 0 ? Burgundy : Ink);
         var leftHours = freeOnMatchday - offer.Hours;
-        OverviewLabel(text, leftHours < 0
+        var extended = longTrip ? _simulator.PreviewAwayStay(match.Id,offer.Travel) : null;
+        if (longTrip && extended == null)
+            OverviewLabel(text,BiographyText("Too far for a day trip. No two-night connection on this route.",
+                "За день не успеть. Маршрута с двумя ночёвками нет."),18,Burgundy).Name = "long-route-" + offer.Travel;
+        if (!longTrip) OverviewLabel(text, leftHours < 0
             ? CareerUi("trade-hours-short", freeOnMatchday, -leftHours)
             : CareerUi("trade-hours", freeOnMatchday, leftHours), 19, leftHours < 0 ? Burgundy : Ink);
         var blocked = CareerRestrictionText(offer.UnavailableReason);
@@ -1970,6 +2045,14 @@ public partial class MainScene
         book.SizeFlagsHorizontal = SizeFlags.ShrinkBegin;
         PrimaryStyle(book);
         SetAvailability(book, blocked);
+        if (longTrip && book.Disabled)
+        {
+            book.Text = BiographyText("Day return unavailable", "Без ночёвки не успеть");
+            if (offer.UnavailableReason?.StartsWith("Your current schedule cannot spare", StringComparison.Ordinal) == true)
+                book.TooltipText = BiographyText("The total includes travel both ways and the match.",
+                    "Время включает дорогу туда и обратно и сам матч.");
+            if (extended != null) OfferAwayStay(text,extended,budget);
+        }
         if (shuttle!=null)
         {
             var total=shuttle.Cost+shuttle.LocalFare;
@@ -2010,7 +2093,11 @@ public partial class MainScene
             buy.SizeFlagsHorizontal = SizeFlags.ShrinkBegin;
         }
 
-        var price = EditorialLabel(row, Money(offer.Cost), 38, offer.UnavailableReason is null ? Ink : MutedInk);
+        var amount = extended?.Stay.Total() ?? offer.Cost;
+        var price = EditorialLabel(row, Money(amount), 38,
+            offer.UnavailableReason is null || extended is { Block:null } ? Ink : MutedInk);
+        price.Name = "trip-price-" + offer.Travel;
+        price.SetMeta("cents",(long)(amount*100m));
         price.AutowrapMode = TextServer.AutowrapMode.Off;
         price.HorizontalAlignment = HorizontalAlignment.Right;
         price.SizeFlagsVertical = SizeFlags.ShrinkBegin;
@@ -3072,6 +3159,7 @@ public partial class MainScene
                 "Для организатора нужны две смены, два матча, 15 очков репутации и пройденный курс логистики.",
             "That work schedule is already in effect." => "Этот график уже действует.",
             "You can change your work schedule once a day." => "График работы можно менять раз в день.",
+            AwayStay.ShiftConflict => "Смена пересекается с оплаченным выездом. Смените график после возвращения или сдайте билет до отправления.",
             AwayShift.Locked => "Смена уже началась. Изменить график можно на следующий день после матча.",
             "Today's commitments leave too little time for this shift." => "На эту смену уже не хватает времени из-за сегодняшних дел.",
             "This week's household costs are already reduced." => "На этой неделе вы уже помогли по дому.",

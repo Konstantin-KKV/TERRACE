@@ -293,3 +293,7 @@ Restored 59de65f5 from the checked source bundle. All 3357 tests passed on that 
 ## Matched weeks on 36bc685a
 
 Four non-leader saves from new starts were restored through the anniversary. Two offer the complete sequence including volunteer work, home attendance, private outward travel, a winter break and reunion. The additional comparisons include a genuine missing party and two refused fares. Sixteen local Godot runs passed in addition to the earlier anniversary checks. See [episodes and measured differences](../qa/PHASE_9_REGIONAL_WEEKS.md). Next, address travel hours that cannot be spent on a single date, keeping time, access, cash and individual/group plans separate.
+
+## Three dates on one away ticket after 39e7a03e
+
+[Overnight](../qa/PHASE_9_OVERNIGHT.md) adds a separate dated service for long personal trips. Three actual orders, conflicting shifts, family plans, term expiry, a same-day alternative and a refund checked in both languages. v309 only for a stay. Eighteen native routes passed. Next address the household cash warning that still points to Sunday when the traveller leaves on Saturday.

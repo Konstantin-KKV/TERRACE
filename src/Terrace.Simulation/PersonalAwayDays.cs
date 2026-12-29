@@ -21,7 +21,7 @@ public sealed partial class CampaignSimulator
         var actor = GetCharacter(career.CharacterId);
         if (fixture.Kind != FootballFixtureKind.Club || fixture.AwayClubId != actor.ClubAffinity ||
             fixture.Result is not null || fixture.Date.DayNumber - _world.CurrentDate.DayNumber is < 1 or > PersonalAwayDay.NoticeDays
-            || career.Trips.Any(t=>t.Morning?.TravelOn==fixture.Date)
+            || JourneyHomeHours(fixture.Date)>0
             || career.OtherSportDay(fixture.Date) || ItineraryAt(career, fixture.Date) != null
             || career.AwayDays?.Any(d => d.Day == fixture.Date) == true)
             return [];

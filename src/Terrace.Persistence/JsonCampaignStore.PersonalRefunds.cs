@@ -28,6 +28,11 @@ public sealed partial class JsonCampaignStore
             var ticket = trips[i];
             if (!PersonalRefund.Closed(ticket)) continue;
             var date = index.Fixtures[ticket.FixtureId].Single().Date;
+            if (ticket.Stay != null)
+            {
+                if (date == DateOnly.MinValue) throw new InvalidDataException("A stay requires an outward date.");
+                date = date.AddDays(-1);
+            }
             if (stamps.Contains(ticket.FixtureId)
                 || ticket.OutcomeId is not { } receipt || index.History[receipt] is not [{ RestrictedTo.Count: 0 } note]
                 || note.Type != PersonalRefund.Evidence || note.Date < ticket.BookedOn || note.Date >= date || note.Date > world.CurrentDate)

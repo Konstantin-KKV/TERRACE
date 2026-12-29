@@ -18,6 +18,7 @@ public sealed record DecisionEntry(DecisionTopic Topic, DecisionPriority Priorit
     // Requoted on each read and checked again by the booking command.
     public PersonalTripOffer? Crossing { get; init; }
     public FixtureId? Connection { get; init; }
+    public AwayStayOffer? Stay { get; init; }
     public decimal ThroughFare { get; init; }
     public decimal Recoverable { get; init; }
     public PersonalRefund.Change? Admission { get; init; }
@@ -173,12 +174,31 @@ public sealed partial class CampaignSimulator
             if (game.Date <= today || game.Result != null) continue;
             // The transfer, rather than the outbound leg, can set the booking
             // cutoff. Keep ordinary single fares available after it closes.
-            if (game.AwayClubId == club && CityJourneyRegistry.ForVisitor(_world,club,game) != null)
+            DateOnly? stayDeadline = null;
+            if (game.AwayClubId == club && CityJourneyRegistry.ForVisitor(_world,club,game) is { } road)
+            {
                 foreach (var route in ItineraryConnections(game.Id))
                     if (route.Block == null)
                         yield return new DecisionEntry(DecisionTopic.PersonalTicket,DecisionPriority.Deadline,
                             route.Journey.Deadline,game.Date,game.Id)
                             { Connection = route.Journey.Last.Id, ThroughFare = route.Total };
+                // The last evening to reserve the rooms may fall between
+                // group sign-up and the last day for an express ticket.
+                int roomDay = game.Date.DayNumber - AwayStay.LeadDays(road.Journey);
+                if (roomDay >= today.DayNumber && roomDay <= end.DayNumber)
+                {
+                    var window = PersonalTripOffers(game.Id).Where(t => t.Hours>10 && t.Kilometres.HasValue)
+                        .Select(t => PreviewAwayStay(game.Id,t.Travel)).OfType<AwayStayOffer>()
+                        .Where(t => t.Block == null).OrderBy(t => t.Stay.Deadline)
+                        .ThenBy(t => t.Stay.Total()).ThenBy(t => t.Travel).FirstOrDefault();
+                    if (window != null)
+                    {
+                        stayDeadline = window.Stay.Deadline;
+                        yield return new DecisionEntry(DecisionTopic.PersonalTicket,DecisionPriority.Deadline,
+                            window.Stay.Deadline,game.Date,game.Id) { Stay = window };
+                    }
+                }
+            }
             var away = PersonalAwayOffers(game.Id).Where(o => o.Block == null).ToArray();
             if (away.Length == 0)
             {
@@ -203,6 +223,7 @@ public sealed partial class CampaignSimulator
                 .DefaultIfEmpty(0).Max() : 0;
             var deadline = game.Date.AddDays(-1 - lead);
             if (deadline < today) deadline = game.Date.AddDays(-1);
+            if (deadline == stayDeadline) continue;
             yield return new(away.Length > 0 ? DecisionTopic.TravelResponse : DecisionTopic.PersonalTicket,
                 DecisionPriority.Deadline, deadline, game.Date, game.Id);
         }

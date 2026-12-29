@@ -794,6 +794,8 @@ public partial class MainScene
                 else if (entry.Event.Type != WelcomeShift.Signup)
                     PrintLine(note,BiographyText("Welcome desk","Встреча зрителей"),WelcomeText(shift.End?.Result));
             }
+            if (entry.Trip?.Stay is { } stay && entry.Trip.BookedId==entry.Id)
+                StayTerms(note,stay,"stay-history");
             if(entry.Trip?.Morning is {} later && later.Entry==entry.Id)
                 BoldLabel(note,MorningTerms(later),18,Burgundy).Name="morning-change-record";
             else if (entry.Trip is { } returned && PersonalRefund.Closed(returned))

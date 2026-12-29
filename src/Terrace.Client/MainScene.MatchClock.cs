@@ -256,6 +256,8 @@ public partial class MainScene
             DecisionTopic.HomeBudget => BiographyText("Household", "Домашние расходы"),
             DecisionTopic.GroupBudget => BiographyText("Group payments", "Платежи группы"),
             DecisionTopic.TravelResponse => BiographyText("Away day", "Выезд или личные дела"),
+            DecisionTopic.PersonalTicket when entry.Stay is { } stay =>
+                CareerUi($"travel-{stay.Travel}") + BiographyText(" + two nights · "," + две ночи · ") + Money(stay.Stay.Total()),
             DecisionTopic.PersonalTicket when entry.Connection != null =>
                 BiographyText("Two matches by rail", "Два матча на поезде") + " · " + Money(entry.ThroughFare),
             DecisionTopic.PersonalTicket when entry.Crossing is { Passage: { } rule } offer =>
@@ -352,6 +354,7 @@ public partial class MainScene
                 if (entry.Topic == DecisionTopic.ReturnShift) FocusCareer("role-return-terms");
                 else if (entry.Learner is { } learner) _showStoryPerson?.Invoke(learner.Person);
                 else if (entry.Topic == DecisionTopic.HomeAccess) FocusAdmissionTerms();
+                else if (entry.Stay is { } window) FocusCareer("stay-terms-" + window.Travel);
                 else if (entry.Connection is { } destination) FocusCareer("itinerary-terms-" + destination.Value);
                 else if (entry.Fixture is { } fixture) FocusCareer("post-" + fixture.Value);
             }

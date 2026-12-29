@@ -14,6 +14,12 @@ public sealed partial class CampaignSimulator
     public int JourneyHomeHours(DateOnly day)
     {
         if (_world.Career is not { } career) return 0;
+        foreach (var ticket in career.Trips)
+            if (ticket.Stay is { } stay && !PersonalRefund.Closed(ticket))
+            {
+                if (stay.Departure() == day) return stay.Schedule.Outward;
+                if (stay.ReturnOn() == day) return stay.Schedule.Return;
+            }
         if(career.Trips.Find(t=>t.Morning?.TravelOn==day)?.Morning is {} later) return later.Moved;
         var leg = career.Trips.FindIndex(t => t.Travel == PersonalTravel.AwayReturn &&
             t.Result == PersonalTripResult.Cancelled && GetFixture(t.FixtureId).Date == day);
@@ -32,6 +38,8 @@ public sealed partial class CampaignSimulator
             var game=GetFixture(id);
             return _world.HomeAccessReturn(trip,game,day) is { } changed ? new(game.Date,[changed]) : null;
         }
+        if (trip.Stay is { } stay)
+            return day >= stay.Departure() ? null : new(stay.Departure(),[new(trip,day,false,false)]);
         if (!PersonalItinerary.IsLinked(trip.Travel))
             return new(GetFixture(id).Date, [new(trip, day, false, false)]);
         if (trip.Travel == PersonalTravel.AwayReturn) i--;

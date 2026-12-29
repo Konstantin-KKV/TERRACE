@@ -337,7 +337,8 @@ public sealed partial class JsonCampaignStore
     internal const int ReaderCopyVersion = 306;
     internal const int CourtMoveVersion = 307;
     internal const int ReunionVersion = 308;
-    public const int CurrentFormatVersion = ReunionVersion;
+    internal const int AwayStayVersion = 309;
+    public const int CurrentFormatVersion = AwayStayVersion;
 
     private static bool UsesTypefaces(WorldState world) => world.StandDesigns.Any(d =>
         d.Revisions.Any(r => r.Layers.Any(l => l.Typeface != StandTypeface.Campaign)));
@@ -354,6 +355,7 @@ public sealed partial class JsonCampaignStore
     // old saves use the lowest compatible schema until new evidence is recorded.
     private static int RequiredFormat(WorldState world)
     {
+        if (world.Career?.Trips.Exists(t => t.Stay != null) == true) return AwayStayVersion;
         if (world.Career?.Commitments.Any(c => c.Reunion != null) == true) return ReunionVersion;
         if (world.Career?.CityVisits?.Exists(v => v?.SaturdayFixture != null) == true) return CourtMoveVersion;
         if (world.Career?.Commitments.Any(a=>a.Copy!=null)==true) return ReaderCopyVersion;
@@ -1310,6 +1312,7 @@ public sealed partial class JsonCampaignStore
             throw BrokenLink(CampaignReference.Country,"Invalid companion country or format.");
         if (snapshot.CircuitOrigin != null) CheckLinks(CampaignReference.Association,()=>world.BindCircuit(snapshot.CircuitOrigin,snapshot.LinkedCircuit));
         ValidateCourtDates(world);
+        ValidateAwayStays(world,snapshot.FormatVersion);
         // Local hall rules depend on the bound home and companion circuits.
         ValidateSociety(world,snapshot.FormatVersion);
         ValidateGuestEdition(world,snapshot.FormatVersion);

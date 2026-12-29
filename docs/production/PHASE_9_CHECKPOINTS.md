@@ -1,8 +1,8 @@
 # Phase 9 · Source history
 
-Through `36bc685ae3f6d2407a4d9bd278d05877b928d6cf`
+Through `39e7a03e1fcc12bf1a38af79cdfc91cb5a661aa3`
 
-Base `c223eb4e1efe0185d6c57711572fbfb2a28cf52c`. 72 commits and 380 paths with a net change. [Files](PHASE_9_FILES.csv) · [Evidence and current state](PHASE_9_STATE.md) · [Restore points](PHASE_9_RECOVERY_POINTS.md).
+Base `c223eb4e1efe0185d6c57711572fbfb2a28cf52c`. 73 commits and 382 paths with a net change. [Files](PHASE_9_FILES.csv) · [Evidence and current state](PHASE_9_STATE.md) · [Restore points](PHASE_9_RECOVERY_POINTS.md).
 
 Snapshot of committed source through the printed revision. The index commit itself and any subsequent work are outside this range. Check git log for later changes. Commit existence alone does not establish verification or publication.
 
@@ -80,3 +80,4 @@ Snapshot of committed source through the printed revision. The index commit itse
 | `f7c789abac6c2a0d2f20f50d4791acefd1bdefe4` | Reunite teachers with working pupils and preserve the original duty in contact history |
 | `59de65f570021578a5abaa987673a43aa7d05d5b` | Offer a regional court session before Saturday home matches and retain the actual bill |
 | `36bc685ae3f6d2407a4d9bd278d05877b928d6cf` | Remember the first group match with a willing companion and two actual passport records |
+| `39e7a03e1fcc12bf1a38af79cdfc91cb5a661aa3` | Verify personal weeks from the print table to a fifth anniversary in four regional careers |

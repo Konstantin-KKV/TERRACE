@@ -41,7 +41,8 @@ public sealed partial class CampaignSimulator
     // closure reason on matchday and release legs when a trip falls through.
     private bool InTransit(PersonalCareer career, DateOnly day) =>
         career.AwayDays?.Any(d => d.Choice == AwayDayChoice.WithGroup && d.Day != day && d.ReservedOn(day) > 0) == true ||
-        JourneyHomeHours(day) > 0 || StopoverHours(day) > 0;
+        JourneyHomeHours(day) > 0 || StopoverHours(day) > 0 ||
+        career.Trips.Exists(t=>t.Stay?.Match==day && !PersonalRefund.Closed(t));
 
     private static bool SportingCommitment(PersonalCareer career, DateOnly day) =>
         career.Sport?.Any(s => s.Day == day && s.Result is null or CourtResult.Completed) == true;

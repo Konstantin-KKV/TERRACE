@@ -3,7 +3,7 @@
 Generated from [acceptance](PHASE_9_ACCEPTANCE.csv) with `python3 -B tools/qa/phase9_ledger.py --write`.
 See [plan](PHASE_9_MASTER_PLAN.md) for gates and [state](PHASE_9_STATE.md) for the next run.
 
-110 Planned · 98 Implemented-Unverified · 36 Verified-Scenario · 1 Visual-Review-Pending · 8 Human-Review-Pending · 1 Blocked · 0 Deferred-with-reason
+109 Planned · 99 Implemented-Unverified · 36 Verified-Scenario · 1 Visual-Review-Pending · 8 Human-Review-Pending · 1 Blocked · 0 Deferred-with-reason
 
 | ID | Deliverable | Needs | Status | Evidence or open scope |
 |---|---|---|---|---|
@@ -64,7 +64,7 @@ See [plan](PHASE_9_MASTER_PLAN.md) for gates and [state](PHASE_9_STATE.md) for t
 | P9-C03.05 | Regional gaps | A03 | Implemented-Unverified | [Proof](../qa/PHASE_9_FOUNDERS.md) · 16 starts across seeds and reload. 443 assigned founders. 281 missing chair requests and broader generation gaps remain. |
 | P9-CG | Opening gate | C01 C02 C03 | Planned | evidence/P9-CG/ |
 | P9-D01.01 | Daily hub | C01 | Implemented-Unverified | [Proof](../qa/PHASE_9_PLANNER.md) · Current day and week link to actual deadlines, hours, income, family, local meetings and goal. Check remaining obligation and high-density days. |
-| P9-D01.02 | Time conflicts | C01 | Implemented-Unverified | [Proof](../qa/PHASE_9_HOME_ROAD.md) · Planner, permit and fare deadlines now include signed group departures and location conflicts in both booking orders. See PLANNER, PASSAGE, CONNECTION, CREW and HOME_ROAD. Other commitments remain under test. |
+| P9-D01.02 | Time conflicts | C01 | Implemented-Unverified | [Proof](../qa/PHASE_9_OVERNIGHT.md) · Three dates reserved with separate full-shift, family and deadline checks. See PLANNER, PASSAGE, CONNECTION, CREW and HOME_ROAD. Household stops on travel weekends still open. |
 | P9-D01.03 | Routines | C01 | Verified-Scenario | [Proof](../qa/PHASE_9_ROUTINE.md) · Manual optional weekly repeat with price, time and impact preview, blocked and individual choices, private diary links, decline by advancing, duplicate daily meeting removed. Quiet visits covered by DAY and PLANNER. |
 | P9-D01.04 | Goal horizon | C01 | Implemented-Unverified | [Proof](../qa/PHASE_9_TICKET_GOALS.md) · Planner and first stamp connect with voluntary goals. Owned ticket or group memory, two distinct examples and private follow-up. Review longer paths and multiple priorities. |
 | P9-D01.05 | Life changes | C01 | Planned | evidence/P9-D01.05/ |
@@ -135,8 +135,8 @@ See [plan](PHASE_9_MASTER_PLAN.md) for gates and [state](PHASE_9_STATE.md) for t
 | P9-E13.02 | Target device | E10 E11 E12 | Implemented-Unverified | [Proof](../qa/PHASE_9_PAIR_NATIVE.md) · Paired replay p95 up to 15.788 ms. Single-sector p95 up to 14.723 ms. Outliers, perceptual review and additional targets remain open. |
 | P9-E13.03 | Invariant replay and memory | E10 E11 E12 | Implemented-Unverified | [Proof](../qa/PHASE_9_PAIR_NATIVE.md) · Ten equal gameplay hashes including fallback. Stable textures in 96 warm reopens. See PAIR and ONE_SECTOR for matched cache controls and single-sector samples. Seek and wider stress remain open. |
 | P9-E13.04 | Continuous capture | E10 E11 E12 | Verified-Scenario | [Proof](../qa/PHASE_9_LIVE_TAKE.md) · 61.21s continuous native RU VFR, actual 2/3 outcome, day/night replay with crowd, archive reload, all 1626 timestamps verified. Silent. Human acceptance separate. |
-| P9-E20.01 | Network and mode | D01 | Implemented-Unverified | [Proof](../qa/PHASE_9_REGIONAL_WEEKS.md) · Verified three personal rail bookings and a distinct blocked intercity bus. The long-distance single-day presentation remains an issue. |
-| P9-E20.02 | Booking terms | D01 | Implemented-Unverified | [Proof](../qa/PHASE_9_CREW.md) · Unpaid sign-up now protects an actionable last fare. See also EMPTY_TRAVEL for the paid refund window, CONNECTION for transfers and PASSAGE for credentials. Broader disruption coverage remains. |
+| P9-E20.01 | Network and mode | D01 | Implemented-Unverified | [Proof](../qa/PHASE_9_OVERNIGHT.md) · Regional rail, bus and express now use actual fares and split time when a two-night service fits. See REGIONAL_WEEKS and DEPARTURES for other routes. Wider mode coverage open. |
+| P9-E20.02 | Booking terms | D01 | Implemented-Unverified | [Proof](../qa/PHASE_9_OVERNIGHT.md) · Personal lodging, dated cuts, party separation, advance returns, no false stamps and refusal on the road. See CREW and EMPTY_TRAVEL for group decisions. Incidents, alternative access and group comparisons open. |
 | P9-E20.03 | Arrival and memories | D01 | Planned | evidence/P9-E20.03/ |
 | P9-E21.01 | Iceberg and sources | D10 E20 | Implemented-Unverified | [Proof](../qa/PHASE_9_RENEWAL.md) · Shared exhibition mail has dated record links and local wording. Separate host payment. Broader evidence classes, geography and filtering remain. |
 | P9-E21.02 | Changing ties | D10 E20 | Planned | evidence/P9-E21.02/ |
@@ -167,7 +167,7 @@ See [plan](PHASE_9_MASTER_PLAN.md) for gates and [state](PHASE_9_STATE.md) for t
 | P9-F10.02 | Price drivers | D10 E02 E20 | Implemented-Unverified | [Proof](../qa/PHASE_9_REGIONAL_WEEKS.md) · Observed country costs and 5-year cash gaps under sparse intervention. Need active household controls and route access, no balance claim. |
 | P9-F10.03 | Policy comparison | D10 E02 E20 | Planned | evidence/P9-F10.03/ |
 | P9-F10.04 | Workload and growth | D10 E02 E20 | Planned | evidence/P9-F10.04/ |
-| P9-F10.05 | Forecast and settlement | D10 E02 E20 | Planned | evidence/P9-F10.05/ |
+| P9-F10.05 | Forecast and settlement | D10 E02 E20 | Implemented-Unverified | [Proof](../qa/PHASE_9_OVERNIGHT.md) · Fare and two nights priced once, quote rechecked, receipt and paid terms linked, 80/40 returns based on departure. Other categories, combined commitments and rollover still need review. |
 | P9-F11.01 | Run matrix | A05 D05 F02 F10 | Implemented-Unverified | [Proof](../qa/PHASE_9_CADENCE.md) · 20 pilot runs covering 1/5/10/25/50 years with reloads. Additional regional careers required. |
 | P9-F11.02 | Action droughts | A05 D05 F02 F10 | Implemented-Unverified | [Proof](../qa/PHASE_9_CADENCE.md) · Daily gaps and ticket reasons for actual calendar days in two travel paths. Need other profiles and cause attribution. |
 | P9-F11.03 | Unique social history | A05 D05 F02 F10 | Implemented-Unverified | [Proof](../qa/PHASE_9_NEIGHBOURS.md) · LIFETIME with named learners, plus 48 checked snapshots for accepted/declined shifts, return contacts, proposals versus requests and later pupil hosts. Regional and event mix open. |
