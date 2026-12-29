@@ -178,7 +178,13 @@ public sealed partial class PersonalCareerPersistenceTests
             if (returned) sim.ReturnPersonalTicket(away.Id,sim.PreviewTicketReturn(away.Id)!);
             else sim.ChangePersonalEmployment(PersonalEmployment.FullTime);
             sim.AdvanceTo(away.Date.AddDays(1));
+            Assert.Null(sim.GroupAlbumLead());
+            sim.SetPersonalAim(CareerAim.Collecting);
+            Assert.Null(sim.CollectionLead());
+            Assert.Equal(home.Id,sim.GroupAlbumLead()!.FixtureId);
             sim.FilePassportKeepsake(home.Id,PassportKeepsakeKind.TicketCollection,"Group album");
+            Assert.Null(sim.GroupAlbumLead());
+            Assert.Single(world.Career!.PracticeSamples(),w=>w.Field==PracticeField.TicketArchive);
             Assert.Equal(PersonalTripResult.AttendedWithGroup,world.Career!.Trips[0].Result);
             Assert.Equal(returned ? PersonalTripResult.Cancelled : PersonalTripResult.TimeConflict,world.Career.Trips[1].Result);
             Assert.Empty(sim.PersonalTickets());

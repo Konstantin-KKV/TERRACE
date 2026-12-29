@@ -248,8 +248,7 @@ public partial class MainScene
         _studyReturn.Text = BiographyText("Save & exit practice","Сохранить и выйти");
         _studyHint.SetMeta("step",_studyStep);
         _studyHint.SetMeta("complete",_studyComplete);
-        _studyHint.Text = _studyComplete ? BiographyText("Practice complete. You can keep playing in this copy.",
-            "Занятие пройдено. Можно продолжать в учебной копии.") :
+        _studyHint.Text = _studyComplete ? CompletedStudyHint() :
             BiographyText("PRACTICE","ПРАКТИКА") + "   /   " + (_studyHints && cue != null
                 ? $"{_studyStep+1}   {cue.Text}" : BiographyText("Separate save","Отдельное сохранение"));
     }

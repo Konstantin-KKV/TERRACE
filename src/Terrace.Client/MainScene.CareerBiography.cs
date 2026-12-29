@@ -247,6 +247,18 @@ public partial class MainScene
                 () => ReadPaper(_journalDesk,"ticket-box")).Name = "passport-auction";
         ContinuityCard(ordered.Count<=3 ? stamps : holder,career);
         BuildOtherClubs(stamps,career);
+        if (career.IsPersonalMode)
+        {
+            var next = RoomLink(stamps, BiographyText("Plan my next goal","Выбрать следующую цель"), () =>
+            {
+                ReadPaper(_journalDesk,"career-path");
+                FocusCareer("career-direction-picker");
+            });
+            next.Name = "passport-next-goal";
+            next.TooltipText = next.AccessibilityDescription = BiographyText(
+                "Review or pause a goal. Your passport and membership stay unchanged.",
+                "Можно выбрать или отложить цель. Штампы и членство сохранятся.");
+        }
         BuildPassportKeepsakes(binding, career, ordered);
     }
 
@@ -297,6 +309,49 @@ public partial class MainScene
         CareerKicker(paper,BiographyText("My private note","Моя личная заметка"),MutedInk);
     }
 
+    private async void OpenTicketNotebook(FixtureId match)
+    {
+        ReadPaper(_journalDesk,"travel-book");
+        if (_careerMode.FindChild("passport-keepsakes",true,false) is not FoldableContainer fold) return;
+        fold.Folded = false;
+        // The album populates lazily when the container reveals its body.
+        // Leave focus alone if the reader has already turned the page.
+        var tree=GetTree();
+        for (int frame=0;frame<2;frame++)
+        {
+            await ToSignal(tree, SceneTree.SignalName.ProcessFrame);
+            if (!IsInstanceValid(fold) || !fold.IsVisibleInTree() || fold.Folded) return;
+        }
+        if (fold.FindChild("passport-scrapbook-caption",true,false) is not LineEdit caption ||
+            fold.FindChild("passport-scrapbook-fixture",true,false) is not OptionButton fixture ||
+            fold.FindChild("passport-scrapbook-kind",true,false) is not OptionButton kind) return;
+        // Never reassign a partly written caption to another trip or kind.
+        if (caption.Text.Length>0)
+        {
+            _statusLabel.Text = BiographyText("Finish the open note before changing tickets.",
+                "Сначала закончите открытую запись.");
+            FocusCareer(caption.IsVisibleInTree() ? caption.Name.ToString() : fixture.Name.ToString());
+            return;
+        }
+        for (int i=0;i<fixture.ItemCount;i++)
+        {
+            if (fixture.GetItemMetadata(i).AsString()!=match.Value.ToString()) continue;
+            fixture.Select(i);
+            fixture.EmitSignal(OptionButton.SignalName.ItemSelected,i);
+            var position=Array.IndexOf(Enum.GetValues<PassportKeepsakeKind>(),PassportKeepsakeKind.TicketCollection);
+            kind.Select(position);
+            kind.EmitSignal(OptionButton.SignalName.ItemSelected,position);
+            caption.GrabFocus();
+            await ToSignal(tree, SceneTree.SignalName.ProcessFrame);
+            if (IsInstanceValid(caption) && caption.IsVisibleInTree() && caption.HasFocus())
+            {
+                var submit=fold.FindChild("passport-scrapbook-file",true,false) as Control;
+                _campaignScroll.EnsureControlVisible(submit ?? caption);
+            }
+            return;
+        }
+    }
+
     private void BuildPassportKeepsakes(VBoxContainer stamps, PersonalCareer career, IReadOnlyList<PassportEntry> entries)
     {
         var fold = new FoldableContainer { Name = "passport-keepsakes", Title = BiographyText("Personal scrapbooks", "Личные альбомы"), Folded = true };
@@ -314,7 +369,11 @@ public partial class MainScene
     private void FillPassportKeepsakes(VBoxContainer contents, PersonalCareer career, IReadOnlyList<PassportEntry> entries)
     {
         var fixture = new OptionButton { FitToLongestItem = false, Name = "passport-scrapbook-fixture" };
-        foreach (var entry in entries) fixture.AddItem($"{OverviewDate(entry.Date)} · {entry.Ground}");
+        foreach (var entry in entries)
+        {
+            fixture.AddItem($"{OverviewDate(entry.Date)} · {entry.Ground}");
+            fixture.SetItemMetadata(fixture.ItemCount-1,entry.FixtureId.Value.ToString());
+        }
         contents.AddChild(fixture);
         var matchIndex = entries.ToList().FindIndex(entry => entry.FixtureId == _scrapbookFixture);
         fixture.Select(Math.Max(0, matchIndex));

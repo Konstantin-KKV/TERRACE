@@ -27,8 +27,8 @@ public partial class MainScene
         var work=career.InterestExamples().Where(s=>s.Aim==field && !used.Contains(s.Source)).ToArray();
         if (work.Length==0) return field switch
         {
-            CareerAim.Collecting=>T("Collect programmes from two matches or file two paid ticket stubs.",
-                "Соберите программки с двух матчей или внесите два оплаченных билета в паспорт."),
+            CareerAim.Collecting=>T("Two matches, two different days. Collect a programme or write about a paid visit.",
+                "Два матча в разные дни. Найдите программку или запишите визит по оплаченному билету."),
             CareerAim.Photography=>T("Develop photographs from two displays you saw at the ground.",
                 "Проявите кадры с двух матчей, на которых вы видели перформанс."),
             CareerAim.Community=>T("Volunteer on two different days. Your shifts can lead to a local introduction.",
@@ -40,14 +40,17 @@ public partial class MainScene
         if (_world.CurrentDate.DayNumber-recent.DayNumber>InterestSession.FreshDays)
             return T("Bring a recent example. The last one is over six weeks old.",
                      "Нужен свежий пример. С последнего прошло больше шести недель.");
+        if (PersonalCareer.PairFor(field,_world.CurrentDate,work,[])!=null)
+            return T("Two examples ready. A private meeting takes two hours.",
+                "Оба примера готовы. Для личной встречи нужны два часа.");
+        if (work.Length>1 && work.Select(s=>s.Subject).Distinct().Count()==1 && field==CareerAim.Collecting)
+            return T("Both items are from the same match. Add a different fixture on another day.",
+                "Материалы относятся к одному матчу. Добавьте другой матч в другой день.");
         if (work.Select(s=>s.Subject).Distinct().Count()<2 || work.Select(s=>s.Day).Distinct().Count()<2)
             return T("One example so far. Add a different one on another day.",
                      "Первый пример уже есть. Добавьте второй в другой день.");
-        return recent==_world.CurrentDate
-            ? T("The second example is in. Ask about a meeting tomorrow.",
-                "Второй пример записан. Вернитесь за приглашением завтра.")
-            : T("Two examples ready. A private meeting takes two hours.",
-                "Оба примера готовы. Для личной встречи нужны два часа.");
+        return T("The second example is in. Ask about a meeting tomorrow.",
+            "Второй пример записан. Вернитесь за приглашением завтра.");
     }
 
     private void OpenInterestSource(InterestExample source)
@@ -104,7 +107,28 @@ public partial class MainScene
                 ()=>OpenLifeSource(past.Meeting,StoryKind.Groups)).Name="interest-history";
             return;
         }
-        if (_simulator.InterestWork(last.Aim) is not { } pair) return;
+        if (_simulator.InterestWork(last.Aim) is not { } pair)
+        {
+            if (last.Aim!=CareerAim.Collecting || !career.IsPersonalMode) return;
+            var ticket=_simulator.CollectionLead();
+            if ((ticket?.Fixture ?? _simulator.GroupAlbumLead()?.FixtureId) is { } fixture)
+            {
+                var stamp=_world.PassportStamps.Single(s=>s.CharacterId==career.CharacterId && s.FixtureId==fixture);
+                if (ticket==null)
+                    OverviewLabel(file,T("You entered with the group. You can record the visit, but there is no separate ticket to sell.",
+                        "Вы вошли с группой. Визит можно записать, отдельного билета для продажи нет."),17,Ink);
+                var action=ticket==null ? T("Group visit note · 1 h","Запись о группе · 1 ч")
+                    : T("Add ticket note · 1 h","Запись о билете · 1 ч");
+                var title=MatchDate(stamp.Date)+" · "+stamp.Ground+"   /   "+action;
+                var open=RoomLink(file,title,()=>OpenTicketNotebook(fixture));
+                open.Name="interest-ticket";
+                open.SetMeta("group_visit",ticket==null);
+                open.SetMeta("fixture_id",fixture.Value.ToString());
+                open.TooltipText=open.AccessibilityDescription=T("Check the visit. Only filing a note costs time.",
+                    "Проверьте визит. Час спишется при добавлении записи.");
+            }
+            return;
+        }
         var who=_simulator.InterestInvitations();
         if (who.Count==0)
         {

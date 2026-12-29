@@ -55,6 +55,35 @@ public sealed partial class CampaignSimulator
         return PersonalCareer.PairFor(aim,_world.CurrentDate,career.InterestExamples(),career.InterestSessions??[]);
     }
 
+    // Suggest a private notebook entry from a real attended, paid fixture.
+    // An auction, a transfer or a previous entry is never a fresh stub.
+    // A personal purchase can still end in a group admission. The visit
+    // qualifies for a private album entry, never for a transferable stub.
+    public PersonalTrip? GroupAlbumLead()
+    {
+        var career=ActiveCareer();
+        if (career.Aims?.LastOrDefault() is not {Aim: CareerAim.Collecting} plan ||
+            career.InterestSessions?.Any(s=>s.Plan==plan.Record)==true) return null;
+        return career.Trips.Where(t=>t.Result==PersonalTripResult.AttendedWithGroup && t.Cost>0 &&
+                career.Keepsakes?.Any(k=>k.Kind==PassportKeepsakeKind.TicketCollection && k.FixtureId==t.FixtureId)!=true)
+            .LastOrDefault();
+    }
+
+    public TicketStub? CollectionLead()
+    {
+        var career=ActiveCareer();
+        if (career.Aims?.LastOrDefault() is not {Aim: CareerAim.Collecting} plan ||
+            career.InterestSessions?.Any(s=>s.Plan==plan.Record)==true) return null;
+        var recorded=(career.Keepsakes??[]).Where(k=>k.Kind==PassportKeepsakeKind.TicketCollection)
+            .Select(k=>k.FixtureId).ToHashSet();
+        var seen=career.InterestExamples().Where(w=>w.Aim==CareerAim.Collecting)
+            .Select(w=>w.Subject).ToHashSet();
+        return PersonalTickets().Where(t=>t.Owner==career.CharacterId && t.Latest is not {Result:null}
+                && !recorded.Contains(t.Stub.Fixture))
+            .OrderBy(t=>seen.Contains(t.Stub.Fixture.Value)).ThenByDescending(t=>t.Stub.Acquired)
+            .ThenBy(t=>t.Stub.Id).Select(t=>t.Stub).FirstOrDefault();
+    }
+
     public IReadOnlyList<InterestInvitation> InterestInvitations()
     {
         var career=ActiveCareer();

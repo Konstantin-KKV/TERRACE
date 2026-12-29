@@ -3,7 +3,7 @@
 Generated from [acceptance](PHASE_9_ACCEPTANCE.csv) with `python3 -B tools/qa/phase9_ledger.py --write`.
 See [plan](PHASE_9_MASTER_PLAN.md) for gates and [state](PHASE_9_STATE.md) for the next run.
 
-176 Planned · 50 Implemented-Unverified · 19 Verified-Scenario · 1 Visual-Review-Pending · 7 Human-Review-Pending · 1 Blocked · 0 Deferred-with-reason
+176 Planned · 49 Implemented-Unverified · 20 Verified-Scenario · 1 Visual-Review-Pending · 7 Human-Review-Pending · 1 Blocked · 0 Deferred-with-reason
 
 | ID | Deliverable | Needs | Status | Evidence or open scope |
 |---|---|---|---|---|
@@ -52,7 +52,7 @@ See [plan](PHASE_9_MASTER_PLAN.md) for gates and [state](PHASE_9_STATE.md) for t
 | P9-C01.01 | Campaign selection | B02 | Implemented-Unverified | [Proof](../qa/PHASE_9_SHORTLIST.md) · Filtered random group, undo, cancel and confirm verified in RU/EN through next day and resume. Check introductory context and goals separately. |
 | P9-C01.02 | Personal circumstances | B02 | Implemented-Unverified | [Proof](../qa/PHASE_9_WEEK.md) · Real opening week, household dates, conditional dues, contacts, home, job, language and aim. 12 profiles and five roles. Missing full identity provenance and multi-club long text review. |
 | P9-C02.01 | Group opening | C01 | Implemented-Unverified | [Proof](../qa/PHASE_9_FIRST_GROUP.md) · Free group route with live council and paid artwork verified. Guided workshop and restart in LESSONS. Teaching council alternatives in context still open. |
-| P9-C02.02 | Personal opening | C01 | Implemented-Unverified | [Proof](../qa/PHASE_9_FIRST_VISIT.md) · Free-choice route through next goal passed in three sizes. Guided stamp in LESSONS. Teaching the next goal in the guided path and indefinite nonmember play remain separate. |
+| P9-C02.02 | Personal opening | C01 | Verified-Scenario | [Proof](../qa/PHASE_9_TICKET_GOALS.md) · Personal tutorial through a voluntary next goal, interrupted twice. Nonmember live route with meeting, study, ticket, diary, passport and one-hour note. Indefinite play still under long horizon review. |
 | P9-C02.03 | Lesson continuity | C01 | Implemented-Unverified | [Proof](../qa/PHASE_9_LESSONS.md) · Two contextual locators, isolated copies, hiding hints, replay and corruption protection. Other modules and working drafts need coverage. |
 | P9-C02.04 | Context help | C01 | Planned | evidence/P9-C02.04/ |
 | P9-C02.05 | Private traces | C01 | Implemented-Unverified | [Proof](../qa/PHASE_9_LESSONS.md) · Opt-in local observations verified across 23 visits. Missed cutoff tracked for print exercise only. Need other commitments and interruption cases. |
@@ -66,7 +66,7 @@ See [plan](PHASE_9_MASTER_PLAN.md) for gates and [state](PHASE_9_STATE.md) for t
 | P9-D01.01 | Daily hub | C01 | Implemented-Unverified | [Proof](../qa/PHASE_9_PLANNER.md) · Current day and week link to actual deadlines, hours, income, family, local meetings and goal. Check remaining obligation and high-density days. |
 | P9-D01.02 | Time conflicts | C01 | Implemented-Unverified | [Proof](../qa/PHASE_9_PLANNER.md) · See PLANNER, CONNECTION and PASSAGE. Week checks an early permit deadline and a prepaid family visit. Longer horizon and explicit skips pending. |
 | P9-D01.03 | Routines | C01 | Implemented-Unverified | [Proof](../qa/PHASE_9_DAY.md) · Optional host or activity with existing booking checks. No forced task. More routine and weekly planning coverage pending. |
-| P9-D01.04 | Goal horizon | C01 | Implemented-Unverified | [Proof](../qa/PHASE_9_PLANNER.md) · Progress, editorial prerequisites and changing or pausing the existing goal integrated into the week. Longer-term milestones and multiple priorities remain. |
+| P9-D01.04 | Goal horizon | C01 | Implemented-Unverified | [Proof](../qa/PHASE_9_TICKET_GOALS.md) · Planner and first stamp connect with voluntary goals. Owned ticket or group memory, two distinct examples and private follow-up. Review longer paths and multiple priorities. |
 | P9-D01.05 | Life changes | C01 | Planned | evidence/P9-D01.05/ |
 | P9-D01.06 | Consequences | C01 | Planned | evidence/P9-D01.06/ |
 | P9-D02.01 | Contact memory | D01 | Planned | evidence/P9-D02.01/ |
@@ -211,7 +211,7 @@ See [plan](PHASE_9_MASTER_PLAN.md) for gates and [state](PHASE_9_STATE.md) for t
 | P9-H04.05 | Recovery and build | G03 H01 H02 F12 E13 | Planned | evidence/P9-H04.05/ |
 | P9-H04.06 | Russian report | G03 H01 H02 F12 E13 | Planned | evidence/P9-H04.06/ |
 | P9-S01 | First group hour | C02 | Verified-Scenario | [Proof](../qa/PHASE_9_FIRST_GROUP.md) · Two fresh HQ to council to order to partial match and archive routes plus two restarts. One debit and both real outcomes compared. |
-| P9-S02 | First personal hour | C02 | Verified-Scenario | [Proof](../qa/PHASE_9_FIRST_VISIT.md) · Unaffiliated applicant, paid city visit and study, personal booking, scan, diary, passport and new goal across reloads. 3 native launches. |
+| P9-S02 | First personal hour | C02 | Verified-Scenario | [Proof](../qa/PHASE_9_TICKET_GOALS.md) · First independent supporter, original artwork choice plus collecting and diary revisits. Group practice does not create a saleable stub. See FIRST_VISIT for the first three runs. |
 | P9-S03 | Portrait persistence | C03 | Planned | evidence/P9-S03/ |
 | P9-S04 | Council change | D10 | Planned | evidence/P9-S04/ |
 | P9-S05 | Relationship | D02 | Planned | evidence/P9-S05/ |

@@ -137,3 +137,7 @@ D01. [Planner](../qa/PHASE_9_PLANNER.md). 78 focused, 436 simulation, eight nati
 ## Uncapped replay after 434ab20f
 
 [Native pair grid](../qa/PHASE_9_PAIR_NATIVE.md) passes S19 on this machine. The paid result is invariant across ten processes including the missing asset fallback. The timing tails and external hardware remain visible in E13. Continue with the personal goal handoff, private practice and D01.
+
+## Personal goals after 4f50e687
+
+[Ticket goals](../qa/PHASE_9_TICKET_GOALS.md) connects private practice and the live career to optional plans. Corrected matching of two subjects entered together and album navigation. 436 simulation, 39 persistence and eight final Godot runs passed. Continue D01 with a voluntary repeat of prior individual work and an explicit time and cost review.

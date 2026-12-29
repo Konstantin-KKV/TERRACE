@@ -87,6 +87,14 @@ public sealed partial record PersonalCareer
         if (pool.Length<2 || day.DayNumber-pool[0].Day.DayNumber>InterestSession.FreshDays) return null;
         var last=pool[0];
         var first=pool.FirstOrDefault(e=>e.Day<last.Day && e.Subject!=last.Subject);
-        return first==null ? null : new(first,last);
+        if (first!=null) return new(first,last);
+
+        // A ticket and a programme can refer to the same fixture. If every
+        // earlier example has that subject, try another item from the newest
+        // day before rejecting the pair. Keep every previously valid pairing.
+        var older=pool.FirstOrDefault(e=>e.Day<last.Day);
+        if (older==null) return null;
+        var alternate=pool.FirstOrDefault(e=>e.Day==last.Day && e.Subject!=older.Subject);
+        return alternate==null ? null : new(older,alternate);
     }
 }

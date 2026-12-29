@@ -27,6 +27,24 @@ public partial class MainScene
         "Switch back to Personal career. Only your own choices count here.",
         "Вернитесь в «Личную карьеру». Здесь учитываются только личные решения."), false);
 
+    private string CompletedStudyHint()
+    {
+        if (_studyHints && _study=="career" && _world.Career is {IsPersonalMode:true} career)
+        {
+            if (career.Aims?.LastOrDefault() is { } choice)
+                return BiographyText("Practice complete. Your plan in this copy · ","Практика пройдена. План в учебной копии · ")
+                    + AimTitle(choice.Aim);
+            if (StudyPaper("travel-book"))
+                return BiographyText("Practice complete. Try Plan my next goal under your stamps.",
+                    "Практика пройдена. Под штампами можно выбрать следующую цель.");
+            if (StudyPaper("career-path"))
+                return BiographyText("Optional · Choose a goal and record it in this practice copy.",
+                    "По желанию выберите цель и запишите её в учебной копии.");
+        }
+        return BiographyText("Practice complete. You can keep playing in this copy.",
+            "Занятие пройдено. Можно продолжать в учебной копии.");
+    }
+
     private void StudyCareer(ref StudyCue cue)
     {
         if (_world.Career is not { IsPersonalMode: true } career)
