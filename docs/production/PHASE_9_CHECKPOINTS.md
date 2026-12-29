@@ -1,8 +1,8 @@
 # Phase 9 · Source history
 
-Through `86c509492eb72c2d6e8c1315f1570a79733fdf11`
+Through `34026494cf5ad577abf3b42b4ef92db08feac168`
 
-Base `c223eb4e1efe0185d6c57711572fbfb2a28cf52c`. 77 commits and 408 paths with a net change. [Files](PHASE_9_FILES.csv) · [Evidence and current state](PHASE_9_STATE.md) · [Restore points](PHASE_9_RECOVERY_POINTS.md).
+Base `c223eb4e1efe0185d6c57711572fbfb2a28cf52c`. 79 commits and 416 paths with a net change. [Files](PHASE_9_FILES.csv) · [Evidence and current state](PHASE_9_STATE.md) · [Restore points](PHASE_9_RECOVERY_POINTS.md).
 
 Snapshot of committed source through the printed revision. The index commit itself and any subsequent work are outside this range. Check git log for later changes. Commit existence alone does not establish verification or publication.
 
@@ -85,3 +85,5 @@ Snapshot of committed source through the printed revision. The index commit itse
 | `8c56d97039e49e50303d684094c786b4940447cd` | Stop before the last free household slot and reconcile the remaining cost |
 | `5940d3f8972f234213d6b58579e5ddf174ca3e6a` | Compare six weekly policies in five regional supporter careers |
 | `86c509492eb72c2d6e8c1315f1570a79733fdf11` | Reserve recovery in the personal week and check deliveries against two working schedules |
+| `dd9ca1b3fe09963cf58739c87b341570b456f169` | Stage dated city invitations with real hosts and keep the terms within reach |
+| `34026494cf5ad577abf3b42b4ef92db08feac168` | Keep ordinary spectators on surveyed terraces and out of stairs and tunnels |

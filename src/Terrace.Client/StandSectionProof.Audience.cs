@@ -297,8 +297,8 @@ public partial class StandSectionProof
         _ => (14,52,.16f,13,.01f)
     };
 
-    private static float PublicDepth(float t, float rise, bool share) => share
-        ? (DeckDepth(t)+.53f*DeckPitch(t))*1.38f-.22f
+    private float PublicDepth(float t, float rise, bool share) => share
+        ? BankDepth(t)
         : -rise + t * (1.17f + rise) - .18f * t * (1 - t);
 
     private float SocketTread(float start)
@@ -404,7 +404,7 @@ public partial class StandSectionProof
             StartRow(r);
             float t = (r+.5f)/rows;
             float depth = PublicDepth(t,rise,share);
-            float advance = share ? DeckPitch(t)*1.38f : course*(.86f+.28f*t);
+            float advance = share ? DeckPitch(t)*BankExtent.Span : course*(.86f+.28f*t);
             float rowPitch = project(.5f,depth).DistanceTo(project(.5f,depth + advance));
             float step = project(0,depth).DistanceTo(project(1,depth))/seats;
             float height = share ? Math.Max(3,Math.Min(step*1.13f*2.42f,rowPitch*2.23f))
@@ -425,7 +425,7 @@ public partial class StandSectionProof
                 if (share)
                 {
                     if (c >= 0 && c < seats && TicketRank(r,c,groupFront,16,_people<=96)<_people) continue;
-                    x = .5f + (DeckSlot(c)-.5f)*1.13f + (variation-.5f)*.35f/seats;
+                    x=BankSlot(c,(variation-.5f)*.35f,depth);
                 }
                 if (_view.Key is "balkan-terrace" or "compact-english" && (x is > -.11f and < .01f || x is > .99f and < 1.12f)) continue;
                 float limit = _view.Key switch { "balkan-terrace" => .18f, "compact-english" => .30f, _ => .51f };

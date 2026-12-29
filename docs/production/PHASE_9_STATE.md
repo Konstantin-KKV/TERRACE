@@ -319,3 +319,7 @@ Verified the entire restored 86c50949 suite (436 simulation and 2956 persistence
 ## E10 · Upper and lower gangways after dd9ca1b3
 
 [Gangways](../qa/PHASE_9_GANGWAYS.md) covers the probe, six surveyed sources, failure reproduction, two independently checked corrected registers and nine ordinary-client routes. Scope is ordinary foot placement and the previously checked small parties. Next measure organized positions beyond 16, including the switch from gathered to batched poses and every lens. The 166 entries for the city checkpoint have been reverified against Local-TERRACE/p9/studio170g/proof-dd9ca1b3.csv.
+
+## E10 · Organized rows after 34026494
+
+[Organized seats](../qa/PHASE_9_PARTY_ROWS.md) covers parties of 17–1008, two corrected ticket registers, an upper concourse obstruction at full occupancy, 9 ordinary native routes and 4555 live night intervals. Screened 24 full-window rehearsals through the selector and keyboard return. Next distinguish the ground, end capacity, independent tickets and actual people in a display from sampled background figures. Previous gangway evidence reverified in fit174.

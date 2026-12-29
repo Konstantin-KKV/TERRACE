@@ -1,4 +1,4 @@
-"""Audit actual ordinary spectator draw calls against surveyed empty plates."""
+"""Audit ordinary spectator and supporter positions against surveyed empty plates."""
 
 import argparse
 import csv
@@ -84,10 +84,55 @@ def audit(path):
     return counts
 
 
+def audit_party(path):
+    counts = {key: Counter() for key in PLATES}
+    required = set(itertools.product(PLATES, (11, 72), (17, 96, 97, 200, 600, 1008)))
+    with Path(path).open(encoding="utf-8", newline="") as source:
+        for row in csv.DictReader(source):
+            plate = row["plate"]
+            n = int(row["people"])
+            case = plate, int(row["seed"]), n
+            if case not in required:
+                raise ValueError(f"Unknown or duplicate party {case}")
+            required.remove(case)
+            points = row["feet"].split()
+            if len(set(points)) != n or len(points) != n:
+                raise ValueError(f"Missing or shared ticket position {case}")
+            # Guard against stacking origins so closely that a nominally
+            # distinct second person disappears behind the first one.
+            grid = {}
+            for point in points:
+                x, y = map(float, point.split(":"))
+                if not isfinite(x) or not isfinite(y) or not (0 <= x < 1672 and 0 <= y < 941):
+                    raise ValueError(f"Off plate {case} {x} {y}")
+                ix, iy = int(x / 3), int(y / 3)
+                for a in range(ix - 1, ix + 2):
+                    for b in range(iy - 1, iy + 2):
+                        for u, v in grid.get((a, b), ()):
+                            if (u-x)**2 + (v-y)**2 < 9:
+                                counts[plate]["overlap"] += 1
+                grid.setdefault((ix, iy), []).append((x, y))
+                counts[plate]["tickets"] += 1
+                if bad_lower(plate, x, y):
+                    counts[plate]["outside"] += 1
+    if required:
+        raise ValueError(f"Missing {len(required)} parties")
+    return counts
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("register", type=Path)
+    parser.add_argument("--party", action="store_true", help="Inspect tickets ahead of camera clipping")
     args = parser.parse_args()
+    if args.party:
+        bad = 0
+        for key, n in audit_party(args.register).items():
+            bad += n["outside"] + n["overlap"]
+            print(key, n["outside"], "/", n["tickets"], "overlaps", n["overlap"])
+        if bad:
+            raise SystemExit(f"{bad} invalid positions or pairs")
+        return
     counts = audit(args.register)
     bad = 0
     for plate, c in counts.items():

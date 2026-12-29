@@ -8,6 +8,7 @@ public partial class StandSectionProof
 {
     private bool _study, _during;
     private readonly List<Vector2> _marks=new(2500);
+    private readonly Dictionary<int,Vector2> _party=new();
     private Vector2 _cropOrigin;
     private float _cropScale;
 
@@ -29,6 +30,7 @@ public partial class StandSectionProof
         _audience=null;
         RemoveMeta("audit_markers");
         RemoveMeta("audit_gallery");
+        if (HasMeta("audit_party")) RemoveMeta("audit_party");
         QueueRedraw();
     }
 
@@ -39,11 +41,25 @@ public partial class StandSectionProof
         _cropScale=scale;
         _during=true;
         _marks.Clear();
+        _party.Clear();
     }
 
     partial void StudySpectator(Vector2 feet)
     {
         if (_during) _marks.Add(feet/_cropScale+_cropOrigin);
+    }
+
+    partial void StudyTicket(Vector2 feet,int rank)
+    {
+        if (_study && _people>0 && _gripCount==0) _party.Add(rank,feet/_cropScale+_cropOrigin);
+    }
+
+    partial void StudyParty()
+    {
+        if (!_study) return;
+        var seats=new Vector2[_party.Count];
+        for (int i=0;i<seats.Length;i++) seats[i]=_party[i];
+        SetMeta("audit_party",seats);
     }
 
     partial void StudyBoundary(bool gallery)

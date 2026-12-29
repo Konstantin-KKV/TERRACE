@@ -758,6 +758,8 @@ public partial class StandSectionProof : Control
     private BankKey _bankKey;
     private BankSeat[] _bankSeats;
 
+    partial void StudyTicket(Vector2 feet,int rank);
+    partial void StudyParty();
     private int[] _arrival;
     private int _arrivalSeed;
 
@@ -800,6 +802,51 @@ public partial class StandSectionProof : Control
         return slot;
     }
 
+    // The logical 18 x 56 grid is also used to sample a much larger end.
+    // Its rows need to fit between the back wall and the barrier. A camera
+    // change must not change this mapping. The bottom of a display has its
+    // own holders and stays in the design projection.
+    private (float Back,float Span) BankExtent => _view.Key switch
+    {
+        "compact-english" => (0,.982f),
+        "balkan-terrace" => (.125f,.958f),
+        "italian-curved" => (.178f,.816f),
+        "south-american" => (.053f,.935f),
+        _ => (0,1)
+    };
+
+    private float BankDepth(float course)
+    {
+        var (back,span)=BankExtent;
+        return back+span*DeckDepth(course);
+    }
+
+    // Column runs end at gangways. On the curve even the centre of the
+    // staircase is offset, so map four blocks in plate units on each tread.
+    private float BankSlot(int column,float jitter,float depth)
+    {
+        float seat=(column+.5f+jitter)/SeatsPerRow;
+        if (column is < 0 or >= SeatsPerRow) return .5f+(seat-.5f)*1.13f;
+        switch (_view.Key)
+        {
+            case "modern-arena":
+            case "south-american":
+                float margin=_view.Key=="modern-arena" ? .012f : .047f;
+                return seat<.5f ? Mathf.Lerp(margin,.452f,seat*2)
+                    : Mathf.Lerp(.548f,1-margin,seat*2-1);
+            case "italian-curved":
+                float q=2*MathF.Abs(seat-.5f);
+                float fromCentre=q<.5f ? Mathf.Lerp(27,222-39*depth,q*2)
+                    : Mathf.Lerp(301-40*depth,455-61*depth,q*2-1);
+                float target=(842+(seat<.5f ? -fromCentre : fromCentre))/1672;
+                float left=Mathf.Lerp(_view.LeftTop,_view.LeftBottom,depth);
+                return (target-left)/(Mathf.Lerp(_view.RightTop,_view.RightBottom,depth)-left);
+            case "eastern-europe": return .023f+.932f*seat;
+            case "compact-english": return .012f+.976f*seat;
+            default: return seat;
+        }
+    }
+
     private int TicketRank(int row, int column, int front, int perRow, bool gathered)
     {
         if (!gathered) return _arrival[row*SeatsPerRow+column];
@@ -838,17 +885,8 @@ public partial class StandSectionProof : Control
         var gestures = count > 0 && _cutouts == null ? Gestures() : null;
         int marks = count > 0 && _cutouts != null ? _cutoutCount : gestures == null ? 0 : 16;
         if (_markCount != marks) SetMeta("gesture_count", _markCount = marks);
-        // The printed distant bank belongs only to a full illustrative rehearsal.
-        // Recorded matches keep their own independently seeded ordinary audience.
-        if (_people < 0 && _density == 100 && _view != null && TerraceKitArt.VerifiedPng("venue/distant-crowd",
-            System.IO.Path.Combine(TerraceKitArt.LibraryRoot, "phase5", "06_STADIUM_RENDERER", "distant-crowd.png"),
-            "c1b8b91047e9962e0109f35682e260918d6581882ab92c3d1a7a7a9182970fba") is { } bank)
-        {
-            var top = at(0, -.22f);
-            var extent = new Vector2(at(1, -.22f).X - top.X, at(0,.04f).Y - top.Y);
-            DrawTextureRectRegion(bank, new Rect2(top, extent), new Rect2(new Vector2(0, .80f) * bank.GetSize(),
-                new Vector2(1,.20f) * bank.GetSize()), new Color(.67f,.66f,.64f));
-        }
+        // A full rehearsal fills the same treads as a partial one. An extra
+        // strip of distant spectators would cover the concourse and tunnels.
         var atlas = _wardrobe;
         bool occupied = count > 0 && _view != null;
         if (occupied && _wardrobeInk != ClubInk)
@@ -885,6 +923,7 @@ public partial class StandSectionProof : Control
         int alongHem = _gripCount;
         int positioned = 0;
         bool gathered = count <= 96;
+        bool mapped=_view!=null && (_people>16 || _people<0);
         int perRow = atRail ? 8 : 16;
         int drawn = 0;
         var season = Season;
@@ -914,14 +953,18 @@ public partial class StandSectionProof : Control
             StartRow(r,r == first);
             float course = (r + .5f) / rows;
             float y = DeckDepth(course);
-            var pitch = at(.5f,y).DistanceTo(at(.5f,y + DeckPitch(course)));
-            var width = at(0,y).DistanceTo(at(1,y)) / seats;
+            float depth = mapped ? BankDepth(course) : y;
             // Keep soles on the tread even when the stand bows out in the
             // middle. The projection is linear in x with a quadratic arch.
-            float tread = y + .53f * DeckPitch(course);
-            var leftTread = at(0,tread);
-            var rightTread = at(1,tread);
-            float arch = at(.5f,tread).Y - (leftTread.Y+rightTread.Y)*.5f;
+            var surface = mapped ? project : at;
+            float tread = mapped ? depth : y + .53f * DeckPitch(course);
+            var leftTread = surface(0,tread);
+            var rightTread = surface(1,tread);
+            var middle = surface(.5f,tread);
+            float arch = middle.Y - (leftTread.Y+rightTread.Y)*.5f;
+            float pitch = mapped ? middle.DistanceTo(project(.5f,depth+DeckPitch(course)*BankExtent.Span))
+                : at(.5f,y).DistanceTo(at(.5f,y + DeckPitch(course)));
+            float width = mapped ? leftTread.DistanceTo(rightTread)/seats : at(0,y).DistanceTo(at(1,y))/seats;
             if (_view is null)
             {
                 var rail = new Vector2[17];
@@ -963,7 +1006,7 @@ public partial class StandSectionProof : Control
                 else
                 {
                     float slot = DeckSlot(c);
-                    var p = gathered || _view == null ? at(slot, y) : Vector2.Zero;
+                    var p = gathered && !mapped || _view == null ? at(slot, y) : Vector2.Zero;
                     grain = (index * 7919 % 101) / 100f;
                     if (_view is null)
                     {
@@ -971,17 +1014,18 @@ public partial class StandSectionProof : Control
                         DrawLine(p, p + Vector2.Down * pitch * .53f, seat, width * (aisle ? 1.03f : .89f));
                     }
                     if (absent) continue;
-                    if (!gathered)
+                    if (!gathered || mapped)
                     {
                         uint position = house.Site(r, c, 5);
-                        grain = (position & 255) / 255f;
-                        float lateral = slot + ((grain-.5f)*.26f + (r%2-.5f)*.34f)/seats;
+                        if (!gathered) grain = (position & 255) / 255f;
+                        float jitter=(grain-.5f)*.26f + (r%2-.5f)*.34f;
+                        float lateral = mapped ? BankSlot(c,jitter,depth) : slot+jitter/seats;
                         p = leftTread.Lerp(rightTread,lateral);
                         p.Y += 4*arch*lateral*(1-lateral) + ((position>>8 & 255)/255f-.5f)*pitch*.13f;
                     }
                     drawn++;
                     height = Math.Max(4, Math.Min(width * (expanded ? 2.42f : 1.75f), pitch * (gathered ? 2.45f : expanded ? 2.23f : 1.73f))) * (.92f + .15f*grain);
-                    feet = gathered ? p + Vector2.Down * pitch * .53f : p;
+                    feet = gathered && !mapped ? p + Vector2.Down * pitch * .53f : p;
                     if (atRail)
                     {
                         feet = _frontFeet[rank];
@@ -1033,10 +1077,11 @@ public partial class StandSectionProof : Control
                     pocket = (house.Site(r/3,c/5,20) & 255)/255f;
                     if (batch) _bankSeats[index] = new(feet,height,grain,delay,style,facing,carries,pocket);
                 }
+                StudyTicket(feet,rank);
                 float response = _replayTime >= 0 ? Response(rank, delay) : 0;
                 float reaction = CueReaction(delay);
                 if (_stationCount > 0 && rank >= alongHem)
-                    NoteStation(DeckSlot(c), y, feet, height, grain);
+                    NoteStation(mapped ? BankSlot(c,0,depth) : DeckSlot(c), depth, feet, height, grain);
                 else if (_stationCount > 0 && _cutouts == null && count == alongHem)
                     NoteStation((rank+.5f)/alongHem,.5f,feet,height,.5f,holder:true);
                 bool singing = (_people < 0 && _gestureStudy == 1) || response > .32f || reaction > .48f;
@@ -1619,6 +1664,7 @@ public partial class StandSectionProof : Control
         ulong bench = _traceStage || sampling ? Time.GetTicksUsec() : 0;
         StartAtmosphere(_people < 0 ? DeckRows*SeatsPerRow*_density/100 : _people);
         DrawDeck(Seat, PositionOnStand, Rig);
+        StudyParty();
         ulong airStart = _traceStage ? Time.GetTicksUsec() : 0;
         PaintAtmosphere(foreground:false);
         ulong bankDone = _traceStage ? Time.GetTicksUsec() : 0;

@@ -54,3 +54,35 @@ class GangwayStudy(unittest.TestCase):
             counts = rows.audit(path)
             self.assertEqual(counts["italian-curved"]["outside_upper"], 12)
             self.assertEqual(counts["compact-english"]["outside_lower"], 0)
+
+    def test_party_register_counts_and_proximity(self):
+        with tempfile.TemporaryDirectory() as temp:
+            path = Path(temp) / "party.csv"
+            with path.open("w", newline="") as output:
+                writer = csv.writer(output)
+                writer.writerow(("plate", "seed", "people", "feet"))
+                for key, seed, n in itertools.product(rows.PLATES, (11, 72), (17, 96, 97, 200, 600, 1008)):
+                    points = [f"{650 + (i % 44) * 3.75}:{517 + (i // 44) * 3.75}" for i in range(n)]
+                    if key == "modern-arena" and seed == 11 and n == 17:
+                        points[0] = "836:559"   # centre stair
+                        points[1] = "655:517"   # nearly coincident with 657.5
+                    writer.writerow([key, seed, n, " ".join(points)])
+            counts = rows.audit_party(path)
+            self.assertEqual(sum(c["tickets"] for c in counts.values()), 24216)
+            self.assertEqual(sum(c["outside"] for c in counts.values()), 1)
+            self.assertEqual(sum(c["overlap"] for c in counts.values()), 1)
+            with path.open("a", newline="") as output:
+                csv.writer(output).writerow([key, seed, n, " ".join(points)])
+            with self.assertRaisesRegex(ValueError, "duplicate"):
+                rows.audit_party(path)
+
+    def test_incomplete_party(self):
+        with tempfile.TemporaryDirectory() as temp:
+            path = Path(temp) / "party.csv"
+            header = "plate,seed,people,feet\n"
+            path.write_text(header)
+            with self.assertRaisesRegex(ValueError, "Missing 72"):
+                rows.audit_party(path)
+            path.write_text(header + "eastern-europe,11,17," + "650:565 " * 17 + "\n")
+            with self.assertRaisesRegex(ValueError, "shared"):
+                rows.audit_party(path)
