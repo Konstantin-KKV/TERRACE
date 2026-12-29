@@ -145,6 +145,11 @@ public sealed partial class JsonCampaignStore
 
     private static void LoadPersonalCareer(CampaignSnapshot snapshot, WorldState world)
     {
+        var single=snapshot.PersonalCareer?.Activities?.Any(a=>a?.Kind==PersonalActionKind.SingleSunday)==true;
+        if (single ? snapshot.FormatVersion<SingleSundayVersion :
+            snapshot.FormatVersion==SingleSundayVersion ||
+            world.Transactions.Any(t=>t.Category=="Personal: "+PersonalCareer.SingleSundayPlan))
+            throw new InvalidDataException("A single family Sunday requires a matching activity and version.");
         if (snapshot.FormatVersion < 15 && (snapshot.PersonalCareer is not null || snapshot.PassportStamps?.Any(item => item.PersonalTripId is not null) == true))
             throw new InvalidDataException($"Format version {snapshot.FormatVersion} cannot contain a personal career.");
         if (snapshot.FormatVersion == OpeningFormatVersion && snapshot.PersonalCareer?.Opening == null
@@ -193,7 +198,7 @@ public sealed partial class JsonCampaignStore
                     || !PrivateActivity(world, action, id, booking.Value))
                     throw new InvalidDataException("Invalid prepaid family visit.");
             }
-            else if (action.Kind != PersonalActionKind.FamilySundays &&
+            else if (PersonalCareer.FamilyVisits(action.Kind) == 0 &&
                 ((action.TransactionId is not null) != (action.Kind is PersonalActionKind.Family or PersonalActionKind.Study)
                 || (action.TransactionId is { } payment && !PersonalDebit(world, id, action.On, payment,
                     action.Kind == PersonalActionKind.Family ? PersonalCareer.VisitCost : 12m))))
@@ -365,26 +370,31 @@ public sealed partial class JsonCampaignStore
 
     private static Dictionary<DateOnly, EventId> ValidateFamilySundays(WorldState world, PersonalCareer career)
     {
-        const string category = "Personal: " + PersonalCareer.SundayPlan;
         var days = new Dictionary<DateOnly, EventId>();
         var debits = new HashSet<Guid>();
-        foreach (var action in career.Activities.Where(a => a.Kind == PersonalActionKind.FamilySundays))
+        foreach (var action in career.Activities.Where(a => PersonalCareer.FamilyVisits(a.Kind) > 0))
         {
+            var count = PersonalCareer.FamilyVisits(action.Kind);
+            var name = count == 1 ? PersonalCareer.SingleSundayPlan : PersonalCareer.SundayPlan;
             if (career.FirstHouseholdBill is not { } first || action.On < first || action.Hours != 1
-                || DateOnly.MaxValue.DayNumber - action.On.DayNumber < 7 * PersonalCareer.SundayCount
+                || DateOnly.MaxValue.DayNumber - action.On.DayNumber < 7 * count
                 || action.TransactionId is not { } id || !debits.Add(id)
                 || !PrivateActivity(world, action, career.CharacterId, id)
                 || IndexFor(world).Transactions[id].ToArray() is not [var charge]
-                || charge.Date != action.On || charge.Amount != -PersonalCareer.VisitCost * PersonalCareer.SundayCount
+                || charge.Date != action.On || charge.Amount != -PersonalCareer.VisitCost * count
                 || charge.Source != career.CharacterId.Value.ToString()
-                || charge.Category != category || charge.Destination != PersonalCareer.SundayPlan)
+                || charge.Category != "Personal: " + name || charge.Destination != name)
                 throw new InvalidDataException("Invalid family booking or private payment.");
             var sunday = PersonalCareer.NextSunday(action.On);
-            for (int i = 0; i < PersonalCareer.SundayCount; i++)
+            for (int i = 0; i < count; i++)
                 if (!days.TryAdd(sunday.AddDays(7 * i), action.RecordId))
                     throw new InvalidDataException("Overlapping family bookings.");
         }
-        if (world.Transactions.Count(t => t.Category == category) != debits.Count)
+        if (career.Activities.Any(a => PersonalCareer.FamilyVisits(a.Kind)==0 &&
+            a.TransactionId is {} reused && debits.Contains(reused)))
+            throw new InvalidDataException("A prepaid receipt cannot cover a separate activity.");
+        if (world.Transactions.Count(t => t.Category=="Personal: "+PersonalCareer.SundayPlan ||
+            t.Category=="Personal: "+PersonalCareer.SingleSundayPlan) != debits.Count)
             throw new InvalidDataException("Unmatched family payment.");
         return days;
     }

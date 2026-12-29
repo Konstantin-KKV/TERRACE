@@ -339,7 +339,8 @@ public sealed partial class JsonCampaignStore
     internal const int ReunionVersion = 308;
     internal const int AwayStayVersion = 309;
     internal const int PlannedRestVersion = 310;
-    public const int CurrentFormatVersion = PlannedRestVersion;
+    internal const int SingleSundayVersion = 311;
+    public const int CurrentFormatVersion = SingleSundayVersion;
 
     private static bool UsesTypefaces(WorldState world) => world.StandDesigns.Any(d =>
         d.Revisions.Any(r => r.Layers.Any(l => l.Typeface != StandTypeface.Campaign)));
@@ -356,6 +357,7 @@ public sealed partial class JsonCampaignStore
     // old saves use the lowest compatible schema until new evidence is recorded.
     private static int RequiredFormat(WorldState world)
     {
+        if (world.Career?.Activities.Any(a=>a.Kind==PersonalActionKind.SingleSunday)==true) return SingleSundayVersion;
         if (world.Career?.RestPlans!=null) return PlannedRestVersion;
         if (world.Career?.Trips.Exists(t => t.Stay != null) == true) return AwayStayVersion;
         if (world.Career?.Commitments.Any(c => c.Reunion != null) == true) return ReunionVersion;

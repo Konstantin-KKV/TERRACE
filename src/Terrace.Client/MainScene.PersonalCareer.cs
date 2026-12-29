@@ -77,6 +77,7 @@ public partial class MainScene
             ["activity-Rest"] = ("Rest", "Отдохнуть"),
             ["activity-Family"] = ("Spend time with family", "Побыть с семьёй"),
             ["activity-FamilySundays"] = (PersonalCareer.SundayPlan, "Семейные воскресенья"),
+            ["activity-SingleSunday"] = (PersonalCareer.SingleSundayPlan, "Одно воскресенье с семьёй"),
             ["activity-Housework"] = ("Cook and help at home", "Помочь по дому"),
             ["activity-Study"] = ("Study logistics", "Учиться логистике"),
             ["activity-Volunteer"] = ("Volunteer at the terrace workshop", "Помочь в мастерской"),
@@ -1121,7 +1122,8 @@ public partial class MainScene
         foreach (var kind in Enum.GetValues<PersonalActionKind>())
         {
             if (kind == PersonalActionKind.Housework && budget is null) continue;
-            if (kind == PersonalActionKind.FamilySundays &&
+            if (kind==PersonalActionKind.SingleSunday && plan!=null) continue;
+            if (PersonalCareer.FamilyVisits(kind)>0 &&
                 (career.FirstHouseholdBill is not { } firstBill || firstBill > today)) continue;
             var label = CareerUi($"activity-{kind}");
             var blocked = _simulator.PersonalActivityUnavailableReason(kind);
@@ -1132,6 +1134,9 @@ public partial class MainScene
                     => BiographyText("Offset extra fatigue", "Снять усталость после смены"),
                 PersonalActionKind.Rest => career.Health >= 100 ? BiographyText("Already rested", "Здоровье на максимуме")
                     : BiographyText("Recover health", "Восстановить здоровье"),
+                PersonalActionKind.SingleSunday => BiographyText(
+                    $"Only {OverviewDate(sunday)} · 3 h, up to +15 support. Other Sundays unchanged.",
+                    $"Только {OverviewDate(sunday)} · 3 ч, до +15 поддержки. Остальные воскресенья без изменений."),
                 PersonalActionKind.FamilySundays => BiographyText(
                     $"Prepay 4 Sundays from {OverviewDate(sunday)} · 3 h, support +15 each",
                     $"Оплатить 4 воскресенья с {OverviewDate(sunday)} · по 3 ч, поддержка +15 за встречу"),
@@ -1145,12 +1150,12 @@ public partial class MainScene
             };
             if (kind == PersonalActionKind.FamilySundays && plan != null)
             {
-                var end = PersonalCareer.NextSunday(plan.On).AddDays(7 * (PersonalCareer.SundayCount - 1));
+                var end = PersonalCareer.NextSunday(plan.On).AddDays(7 * (PersonalCareer.FamilyVisits(plan.Kind) - 1));
                 var dates = OverviewDate(sunday) + (end == sunday ? "" : " – " + OverviewDate(end));
                 blocked = BiographyText($"Family visits paid · {dates} · 3 h each · support +15",
                     $"Встречи с семьёй оплачены · {dates} · по 3 ч, поддержка +15");
             }
-            else if (kind == PersonalActionKind.FamilySundays && blocked is null && budget.Remaining < cost)
+            else if (PersonalCareer.FamilyVisits(kind)>0 && blocked is null && budget.Remaining < cost)
                 effect += BiographyText(" · check household costs", " · проверьте расходы на хозяйство");
             var balance = blocked is not null ? null : BiographyText(
                 $"Afterwards {free-duration} h free", $"Останется {free-duration} ч")
@@ -1166,6 +1171,11 @@ public partial class MainScene
                     ? BiographyText("still short ","всё ещё не хватит ") + Money(window.ShortfallAfter)
                     : BiographyText("bill covered","на счёт хватит");
                 effect = last + " · " + effect + "\n" + OverviewDate(window.Due) + " · " + outcome;
+            }
+            if (kind==PersonalActionKind.FamilySundays && plan?.Kind==PersonalActionKind.SingleSunday)
+            {
+                label=CareerUi("activity-SingleSunday");
+                terms=OverviewDate(sunday)+BiographyText(" · paid"," · оплачено");
             }
             var note = CareerActionRow(activities, $"act-{kind}", label + "   /   " + terms, blocked, () =>
             {
@@ -3189,6 +3199,7 @@ public partial class MainScene
             "This week's household costs are already reduced." => "На этой неделе вы уже помогли по дому.",
             "The first household bill has not settled yet." => "Сначала дождитесь первого расчёта за хозяйство.",
             "In transit. This activity takes place back home." => "Вы в дороге. Это занятие доступно в родном городе.",
+            "There is less than a week left on the calendar." => "В календаре осталось меньше недели.",
             "There are fewer than four weeks left on the calendar." => "В календаре осталось меньше четырёх недель.",
             "Family Sundays are already booked." => "Встречи с семьёй уже оплачены.",
             "No household bill this week." => "На этой неделе нет расходов на хозяйство.",
@@ -3436,6 +3447,7 @@ public partial class MainScene
             "Study logistics" => CareerUi("activity-Study"),
             "Spend time with family" => CareerUi("activity-Family"),
             PersonalCareer.SundayPlan => CareerUi("activity-FamilySundays"),
+            PersonalCareer.SingleSundayPlan => CareerUi("activity-SingleSunday"),
             _ => label
         };
     }

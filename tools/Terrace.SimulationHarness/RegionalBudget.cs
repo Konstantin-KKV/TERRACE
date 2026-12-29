@@ -18,9 +18,9 @@ internal static partial class CareerHorizon
         if (args.Length != 6 || !int.TryParse(args[1],out var years) || years is not (1 or 5 or 10 or 25 or 50) ||
             !int.TryParse(args[2],out var slot) || slot is not (101 or 201 or 301 or 1501 or 1521) ||
             !int.TryParse(args[3],out var seed) ||
-            args[4] is not ("quiet" or "notice" or "family" or "road" or "work" or "local" or "work-rest" or "work-first") || Path.Exists(args[5]))
+            args[4] is not ("quiet" or "notice" or "family" or "sunday" or "road" or "work" or "local" or "work-rest" or "work-first") || Path.Exists(args[5]))
         {
-            Console.Error.WriteLine("--regional-budget years slot seed quiet|notice|family|road|work|local|work-rest|work-first new-directory");
+            Console.Error.WriteLine("--regional-budget years slot seed quiet|notice|family|sunday|road|work|local|work-rest|work-first new-directory");
             return 2;
         }
         try
@@ -122,10 +122,11 @@ internal static partial class CareerHorizon
                         game.ReserveRest(plan);
                         actions.Add("PlanRest");
                     }
-                    if (route=="family" && career.FamilySupport<55 && Can(PersonalActionKind.FamilySundays) &&
-                        game.PreviewHousehold()?.Remaining>=PersonalCareer.WeeklyEssentials+CampaignSimulator.ActivityTerms(PersonalActionKind.FamilySundays).Cost)
+                    var family=route=="sunday" ? PersonalActionKind.SingleSunday : PersonalActionKind.FamilySundays;
+                    if (route is "family" or "sunday" && career.FamilySupport<55 && Can(family) &&
+                        game.PreviewHousehold()?.Remaining>=PersonalCareer.WeeklyEssentials+CampaignSimulator.ActivityTerms(family).Cost)
                     {
-                        Act(PersonalActionKind.FamilySundays);
+                        Act(family);
                         sundays++;
                     }
                     var match=game.UpcomingPersonalFixtures()

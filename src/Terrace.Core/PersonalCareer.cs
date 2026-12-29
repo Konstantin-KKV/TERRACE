@@ -7,7 +7,7 @@ public readonly record struct PersonalPayWeek(DateOnly PayDay, int Weekdays, int
 {
     public int LongDays {get;init;}
 }
-public enum PersonalActionKind { Rest, Family, Study, Volunteer, Housework, FamilySundays }
+public enum PersonalActionKind { Rest, Family, Study, Volunteer, Housework, FamilySundays, SingleSunday }
 public enum CareerCommitmentKind { MeetSupporter, Apply, SeekSponsor, HelpGroup, Promote, Resign, StandForOffice, SpeakAtAssembly, Retire, Mentor, Register, ReturnToActivity, VouchForTrainee, MatchDebrief, ShareHistory, Contribute, FoundBranch, Introduction }
 public enum PassportKeepsakeKind { MatchMemory, TravelNotes, TicketCollection, MatchReport }
 public sealed record PassportKeepsake(FixtureId FixtureId, PassportKeepsakeKind Kind, string Caption, DateOnly FiledOn, EventId HistoryId)
@@ -69,13 +69,19 @@ public sealed partial record PersonalCareer(CharacterId CharacterId, DateOnly St
     public const decimal VisitCost = 5m;
     public const int SundayCount = 4;
     public const string SundayPlan = "Four family Sundays";
+    public const string SingleSundayPlan = "One family Sunday";
+    public static int FamilyVisits(PersonalActionKind kind) => kind switch
+    {
+        PersonalActionKind.FamilySundays => SundayCount,
+        PersonalActionKind.SingleSunday => 1,
+        _ => 0
+    };
     public static DateOnly NextSunday(DateOnly day) => day.AddDays(7 - (int)day.DayOfWeek);
 
     // Book today, start on the next Sunday. An existing booking is itself
     // the reservation, so a save needs no second copy of the upcoming dates.
     public PersonalActivity? SundayBooking(DateOnly day) => day.DayOfWeek != DayOfWeek.Sunday ? null :
-        Activities.LastOrDefault(a => a.Kind == PersonalActionKind.FamilySundays
-            && day.DayNumber - a.On.DayNumber is > 0 and <= 7 * SundayCount);
+        Activities.LastOrDefault(a => day > a.On && day.DayNumber - a.On.DayNumber <= 7 * FamilyVisits(a.Kind));
 
     // A prepaid visit is a private dated consequence. It must not consume
     // another draw from the public season when the player opens a different desk.

@@ -1,8 +1,8 @@
 # Phase 9 · Source history
 
-Through `db330b25e74b9c960431e74542aadcdbc267ef94`
+Through `d4012502522395bdabd89d471b09b2988ee4d280`
 
-Base `c223eb4e1efe0185d6c57711572fbfb2a28cf52c`. 82 commits and 436 paths with a net change. [Files](PHASE_9_FILES.csv) · [Evidence and current state](PHASE_9_STATE.md) · [Restore points](PHASE_9_RECOVERY_POINTS.md).
+Base `c223eb4e1efe0185d6c57711572fbfb2a28cf52c`. 84 commits and 448 paths with a net change. [Files](PHASE_9_FILES.csv) · [Evidence and current state](PHASE_9_STATE.md) · [Restore points](PHASE_9_RECOVERY_POINTS.md).
 
 Snapshot of committed source through the printed revision. The index commit itself and any subsequent work are outside this range. Check git log for later changes. Commit existence alone does not establish verification or publication.
 
@@ -90,3 +90,5 @@ Snapshot of committed source through the printed revision. The index commit itse
 | `10d5b7885b156a48daa94c68a3c19161572ce64f` | Place organized supporters on surveyed rows and clear the full workshop concourse |
 | `037a2958f405f8af966c9861a38cf7370832c0e1` | Separate attendance records from sampled figures in live and personal replays |
 | `db330b25e74b9c960431e74542aadcdbc267ef94` | Assign recorded singers to their actual foreground roles during replay |
+| `42d0d77444edb42b29e71c32690e064227580d19` | Anchor the group banner to the surveyed front rail even with a separate display |
+| `d4012502522395bdabd89d471b09b2988ee4d280` | Find local interviews and editorial records at regional starts and verify two founder paths across 16 circuits |

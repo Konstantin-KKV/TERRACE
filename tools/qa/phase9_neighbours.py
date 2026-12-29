@@ -16,22 +16,24 @@ PATHS = ("household", "family-calendar", "family-city", "press-notes", "press-ci
 
 def household(career, member, bills, end):
     actions = career["Activities"]
-    plans = [a for a in actions if a["Kind"] == 5]
+    plans = [a for a in actions if a["Kind"] in (5, 6)]
+    require(len({a['TransactionId'] for a in plans}) == len(plans), 'family payment reused')
     prepaid = [a for a in actions if a["Kind"] == 1 and not a["TransactionId"]]
     booked = set()
     for plan in plans:
         bill = bills[plan["TransactionId"]]
-        require(plan["Hours"] == 1 and bill["Amount"] == -20 and bill["Source"] == member
+        count = 4 if plan["Kind"] == 5 else 1
+        require(plan["Hours"] == 1 and bill["Amount"] == -5*count and bill["Source"] == member
                 and bill["Date"] == plan["On"], "missing household debit")
         paid = date.fromisoformat(plan["On"])
         first = paid + timedelta(days=7 - (paid.weekday() + 1) % 7)
-        for week in range(4):
+        for week in range(count):
             day = first + timedelta(weeks=week)
             require(day not in booked, "double booking")
             booked.add(day)
     dates = {date.fromisoformat(a["On"]) for a in prepaid if a["Hours"] == 3}
-    require(len(prepaid) == len(dates) and dates == {d for d in booked if d < end}, "missing family activity")
-    return dict(plans=len(plans), prepaid_cost=20*len(plans), prepaid_done=len(dates),
+    require(len(prepaid) == len(dates) and dates == {d for d in booked if d <= end}, "missing family activity")
+    return dict(plans=len(plans), prepaid_cost=5*len(booked), prepaid_done=len(dates),
                 pending=len(booked)-len(dates), prepaid_hours=len(plans)+3*len(dates),
                 individual_family=sum(a["Kind"] == 1 and bool(a["TransactionId"]) for a in actions))
 

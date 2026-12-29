@@ -19,6 +19,19 @@ class NeighboursTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             household(career, "me", bills, date(2036, 7, 1))
 
+    def test_one_family_sunday_settles_on_the_day_without_claiming_an_entire_month(self):
+        plan = dict(Kind=6, On="2036-06-18", Hours=1, TransactionId="payment")
+        bills = {"payment": dict(Amount=-5, Date=plan["On"], Source="me")}
+        career = dict(Activities=[plan])
+        with self.assertRaises(ValueError):
+            household(career, "me", bills, date(2036, 6, 22))
+        career["Activities"].append(dict(Kind=1, On="2036-06-22", TransactionId=None, Hours=3))
+        one = household(career, "me", bills, date(2036, 7, 23))
+        self.assertEqual((one["pending"], one["prepaid_cost"], one["prepaid_hours"]), (0, 5, 4))
+        bills["payment"]["Amount"] = -20
+        with self.assertRaises(ValueError):
+            household(career, "me", bills, date(2036, 7, 23))
+
     def test_workmate_requires_last_week_same_host_not_simply_another_payment(self):
         charges, history, meetings = {}, {}, {}
         work = dict(RecordId=dict(Value="shift"), Kind=3, On="2026-10-07", Hours=3, TransactionId=None)

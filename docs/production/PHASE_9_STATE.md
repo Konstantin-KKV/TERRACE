@@ -339,3 +339,7 @@ Reproduced the extra NSC bar over the pitch. Corrected its support plane and tes
 ## Regional register and two founding roles after 42d0d774
 
 The standalone census reconciles the earlier geographic work and carries forward regional partials. Filter for actual interview topics and editorial records on the start screen. All 401 menu entries matched live group readings. Two linked careers opened the selected group and held a local evening with one council debit after confirmation. The weekly campaign study covers 32 five-year paths, 64 byte-checked restores and the low-support case. See READINESS, REGIONAL_ROLES and earlier REGIONAL_BUDGET. Compare another seed, the leadership history and family choices before altering outcomes.
+
+## One family Sunday after d4012502
+
+Reserved a single Sunday without locking the next three, including two booking orders around a return journey. Format 311 only when used. Thirty controls and alternatives checked at years one and five. The restored 42d0d774 suite passed 3,408 tests. The native visit screenshots also expose a large blank on the facing match page at the bottom of the work schedule. Fix and test the shared scroll, resize and focus next.

@@ -445,15 +445,17 @@ public sealed partial class CampaignSimulator
         var (hours, cost) = ActivityTerms(kind);
         if (RequiresLocalDay(kind) && InTransit(career, _world.CurrentDate))
             return "In transit. This activity takes place back home.";
-        if (kind == PersonalActionKind.FamilySundays)
+        var visits = PersonalCareer.FamilyVisits(kind);
+        if (visits > 0)
         {
             if (career.FirstHouseholdBill is not { } first || first > _world.CurrentDate)
                 return "The first household bill has not settled yet.";
-            if (DateOnly.MaxValue.DayNumber - _world.CurrentDate.DayNumber < 7 * PersonalCareer.SundayCount)
-                return "There are fewer than four weeks left on the calendar.";
+            if (DateOnly.MaxValue.DayNumber - _world.CurrentDate.DayNumber < 7 * visits)
+                return visits == 1 ? "There is less than a week left on the calendar." :
+                    "There are fewer than four weeks left on the calendar.";
             var sunday = PersonalCareer.NextSunday(_world.CurrentDate);
             if (career.SundayBooking(sunday) != null) return "Family Sundays are already booked.";
-            for (int i = 0; i < PersonalCareer.SundayCount; i++)
+            for (int i = 0; i < visits; i++)
             {
                 var day = sunday.AddDays(7 * i);
                 if (InTransit(career, day))
@@ -519,6 +521,7 @@ public sealed partial class CampaignSimulator
         PersonalActionKind.Rest => "Rest",
         PersonalActionKind.Family => "Spend time with family",
         PersonalActionKind.FamilySundays => PersonalCareer.SundayPlan,
+        PersonalActionKind.SingleSunday => PersonalCareer.SingleSundayPlan,
         PersonalActionKind.Housework => "Cook and help at home",
         PersonalActionKind.Study => "Study logistics",
         PersonalActionKind.Volunteer => "Volunteer at the terrace workshop",
@@ -531,6 +534,7 @@ public sealed partial class CampaignSimulator
         PersonalActionKind.Rest => (PlannedRest.Hours, 0m),
         PersonalActionKind.Family => (PersonalCareer.VisitHours, PersonalCareer.VisitCost),
         PersonalActionKind.FamilySundays => (1, PersonalCareer.SundayCount * PersonalCareer.VisitCost),
+        PersonalActionKind.SingleSunday => (1, PersonalCareer.VisitCost),
         PersonalActionKind.Housework => (PersonalCareer.HouseworkHours, 0m),
         PersonalActionKind.Study => (3, 12m),
         PersonalActionKind.Volunteer => (3, 0m),

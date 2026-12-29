@@ -13,7 +13,7 @@ from phase9_neighbours import household, require
 
 ROUTES = ("quiet", "notice", "family", "local", "road", "work")
 MODES = ("HomeTicket", "AwayRail", "AwayExpress", "AwayFirst", "AwayReturn", "AwayBus")
-ACTION = {0: "Rest", 4: "Housework", 5: "FamilySundays"}
+ACTION = {0: "Rest", 4: "Housework", 5: "FamilySundays", 6: "SingleSunday"}
 
 
 def read(text):
@@ -146,15 +146,16 @@ def verify(root, year):
                 trip_cost=sum(-pay[k]["Amount"] for k in used))
 
 
-def compare(directory, slots, seed, years, baseline=None):
+def compare(directory, slots, seed, years, baseline=None, family=False):
     for slot in slots:
         for y in years:
             rows = []
-            for policy in (("work", "work-first", "work-rest") if baseline else ROUTES):
+            routes = ("road", "family", "sunday") if family else (("work", "work-first", "work-rest") if baseline else ROUTES)
+            for policy in routes:
                 row = verify(directory / f"{slot}-{seed}-{policy}", y)
                 require((slot, seed, policy) == (row["slot"], row["seed"], row["route"]), "mismatched path")
-                if baseline and policy == "work":
-                    prior = baseline / f"{slot}-{seed}-work" / f"year-{y}.json"
+                if baseline and policy in ("work", "road", "family"):
+                    prior = baseline / f"{slot}-{seed}-{policy}" / f"year-{y}.json"
                     require(row["digest"] == sha256(prior.read_bytes()).hexdigest(), "base career changed")
                 rows.append(row)
             require(len({(r["country"], r["person"], r["opening"], r["periods"], r["date"]) for r in rows}) == 1,
@@ -169,9 +170,10 @@ if __name__ == "__main__":
     cli.add_argument("--slots", nargs="+", type=int, default=[101, 201, 301, 1501, 1521])
     cli.add_argument("--years", nargs="+", type=int, default=[1, 5])
     cli.add_argument("--seed", type=int, default=99)
-    cli.add_argument("--against", type=Path, help="verify three full-time recovery policies against old controls")
+    cli.add_argument("--against", type=Path, help="replay prior controls for recovery or Sunday choices")
+    cli.add_argument("--family", action="store_true", help="compare road, four prepaid Sundays and one")
     args = cli.parse_args()
-    checked = list(compare(args.directory, args.slots, args.seed, args.years, args.against))
+    checked = list(compare(args.directory, args.slots, args.seed, args.years, args.against, args.family))
     with args.csv.open("x") as f:
         writer = csv.DictWriter(f, fieldnames=checked[0], lineterminator="\n")
         writer.writeheader()
