@@ -1,8 +1,8 @@
 # Phase 9 · Source history
 
-Through `dbab3e59afd208086e1447f1a34a4f2ae3a1c7e2`
+Through `82bd23c5d1425f6b2611e01b884b6899d3ffd816`
 
-Base `c223eb4e1efe0185d6c57711572fbfb2a28cf52c`. 114 commits and 632 paths with a net change. [Files](PHASE_9_FILES.csv) · [Evidence and current state](PHASE_9_STATE.md) · [Restore points](PHASE_9_RECOVERY_POINTS.md).
+Base `c223eb4e1efe0185d6c57711572fbfb2a28cf52c`. 118 commits and 660 paths with a net change. [Files](PHASE_9_FILES.csv) · [Evidence and current state](PHASE_9_STATE.md) · [Restore points](PHASE_9_RECOVERY_POINTS.md).
 
 Snapshot of committed source through the printed revision. The index commit itself and any subsequent work are outside this range. Check git log for later changes. Commit existence alone does not establish verification or publication.
 
@@ -122,3 +122,7 @@ Snapshot of committed source through the printed revision. The index commit itse
 | `1f2d8fd30c248ed4d56564f3f406de4b129797db` | Guard entered expense amounts against evaluation, repeated activation and payer changes |
 | `c388a775c858cea941a77e6e2493abe47361006e` | Carry shared print experience into a later vote without assigning political beliefs |
 | `dbab3e59afd208086e1447f1a34a4f2ae3a1c7e2` | Follow the dated home ground through workshop edits and keep sector warnings visible |
+| `23f0771e8cdec7c58eba0627ce598019bb7f2e72` | End display effects with the recorded cue and bound glow on occupied stands |
+| `7e23684aba0530de3bc9ce72fbd825cce472a837` | Follow booked vehicles in match programmes and keep train noise off the atlas |
+| `d6c17357624c65eeae4e8000e2ec69cc369a02a7` | Separate match reactions from music and effects on native buses |
+| `82bd23c5d1425f6b2611e01b884b6899d3ffd816` | Anchor stand voices and the cloth handoff to the saved playhead |

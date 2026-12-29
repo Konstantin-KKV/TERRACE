@@ -475,3 +475,7 @@ Preserved ten native [mixer feeds](../qa/PHASE_9_AUDIO_BUSES.md) while separatin
 ## Review clock after d6c17357
 
 The old free-running loop could land over five seconds away from the resumed recorded performance. [Measured the fixture-bound replacement](../qa/PHASE_9_REVIEW_CLOCK.md) across six RU and six EN launches. Fast cloth handoffs now release both voices in sequence. No ledger, save format or asset rights change. Listening packet and real-time human check remain separate.
+
+## Listening packet after 82bd23c5
+
+Verified the two 11-track packages in mix361, including six fresh room and travel recordings plus four loop sources across the two languages and the actual stand reviews from studio359. No external delivery. A clean recovery at d6c17357 passed 494 + 3028 with no skips. Next, isolate the independent playtest starts and verify a fresh Intel build.
