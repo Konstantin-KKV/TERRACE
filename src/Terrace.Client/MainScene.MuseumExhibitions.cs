@@ -14,6 +14,8 @@ public partial class MainScene
     private Label _exhibitionCaption = null!;
     private Label _exhibitionObjects = null!;
     private Label _exhibitionContact = null!;
+    private Button _exhibitionProgramme = null!;
+    private CollectibleId? _replyProgramme;
     private Button _exhibitionPick = null!;
     private Button _exhibitionOpen = null!;
     private Button _exhibitionClose = null!;
@@ -31,6 +33,16 @@ public partial class MainScene
         _exhibitionObjects.Name = "museum-exhibition-objects";
         _exhibitionContact = OverviewLabel(caseFile, string.Empty, 18, MutedInk);
         _exhibitionContact.Name = "museum-exhibition-contact";
+        _exhibitionProgramme=RoomLink(caseFile,BiographyText("Open the shared evening programme","Открыть программку вечера"),()=>
+        {
+            if (_replyProgramme is not {} id) return;
+            _museumShelf=MuseumShelf.All;
+            OpenMuseumCollectible(id);
+            FocusIntakeTarget(_museumTitle);
+        });
+        _exhibitionProgramme.Name="museum-letter-programme";
+        _exhibitionProgramme.AutowrapMode=TextServer.AutowrapMode.WordSmart;
+        _exhibitionProgramme.SizeFlagsHorizontal=SizeFlags.ExpandFill;
 
         var actions = new HFlowContainer();
         caseFile.AddChild(actions);
@@ -58,26 +70,51 @@ public partial class MainScene
         _shownExhibitionId = null;
     }
 
+    private void ShowExhibitionLetter(OrganizationId owner,MuseumExhibition shown)
+    {
+        var letters=_simulator.MuseumExhibitionContactsOf(owner);
+        var contact=shown==null ? letters.LastOrDefault() :
+            letters.LastOrDefault(letter=>letter.OwnerId==owner && letter.ExhibitionId==shown.Id);
+        _exhibitionContact.Visible=contact!=null;
+        _exhibitionProgramme.Visible=false;
+        _replyProgramme=null;
+        if (contact==null) return;
+        string T(string en,string ru)=>BiographyText(en,ru);
+        var other=contact.OwnerId==owner ? contact.PartnerId : contact.OwnerId;
+        var reply=contact.InvitationId is {} id ? _world.TriggeredEvents.FirstOrDefault(e=>e.Id==id) : null;
+        var meeting=contact.CommunityEventId is {} date ?
+            _world.CommunityEvents.FirstOrDefault(e=>e.Id==date && e.OrganizationId==contact.OwnerId) : null;
+        var on=contact.Status switch
+        {
+            MuseumContactStatus.Held or MuseumContactStatus.Missed or MuseumContactStatus.Agreed=>meeting?.EventDate,
+            MuseumContactStatus.Invited=>reply?.TriggeredOn,
+            MuseumContactStatus.Declined=>reply?.ResolvedOn,
+            MuseumContactStatus.NoReply=>contact.ReplyDueOn,
+            _=>(DateOnly?)null
+        };
+        var status=contact.Status switch
+        {
+            MuseumContactStatus.AwaitingReply=>T("awaiting reply","ждём ответа"),
+            MuseumContactStatus.NoReply=>T("no reply","ответа нет"),
+            MuseumContactStatus.Invited=>T("invitation","приглашение"),
+            MuseumContactStatus.Declined=>T("invitation declined","от приглашения отказались"),
+            MuseumContactStatus.Agreed=>T("evening agreed","вечер согласован"),
+            MuseumContactStatus.Held=>T("evening held","вечер состоялся"),
+            _=>T("evening missed","вечер не состоялся")
+        };
+        _exhibitionContact.Text=OrganizationName(other)+" · "+CharacterName(contact.ContactId)+"\n"+
+            T("Letter of ","Письмо от ")+MatchDate(contact.On)+"\n"+
+            (on.HasValue ? MatchDate(on.Value)+" · " : "")+status;
+        if (contact.OwnerId!=owner || contact.Status!=MuseumContactStatus.Held ||
+            meeting?.Outcome?.CollectibleId is not {} programme ||
+            !_world.Collectibles.Any(c=>c.Id==programme && c.OwnerId==owner && c.SourceEventId==meeting.Id)) return;
+        _replyProgramme=programme;
+        _exhibitionProgramme.Visible=true;
+    }
+
     private void RefreshMuseumExhibition(IReadOnlyList<MuseumEntry> collection)
     {
         var owner = GetSelectedOrganization().Id;
-        var contact = _simulator.MuseumExhibitionContactsOf(owner).LastOrDefault();
-        _exhibitionContact.Visible = contact is not null;
-        if (contact is not null)
-        {
-            var other = _world.Organizations[contact.OwnerId == owner ? contact.PartnerId : contact.OwnerId];
-            var status = contact.Status switch
-            {
-                MuseumContactStatus.AwaitingReply => _russian ? "письмо отправлено" : "letter sent",
-                MuseumContactStatus.NoReply => _russian ? "ответа нет" : "no reply",
-                MuseumContactStatus.Invited => _russian ? "приглашение получено" : "invitation received",
-                MuseumContactStatus.Declined => _russian ? "от приглашения отказались" : "invitation declined",
-                MuseumContactStatus.Agreed => _russian ? "вечер согласован" : "evening agreed",
-                MuseumContactStatus.Held => _russian ? "вечер состоялся" : "evening held",
-                _ => _russian ? "вечер не состоялся" : "evening missed"
-            };
-            _exhibitionContact.Text = $"{MatchDate(contact.On)} · {other.Name} · {status}";
-        }
         var exhibitions = _simulator.MuseumExhibitionsOf(owner);
         var active = exhibitions.FirstOrDefault(entry => entry.ClosedOn is null);
         var shown = exhibitions.FirstOrDefault(entry => entry.Id == _shownExhibitionId);
@@ -100,6 +137,7 @@ public partial class MainScene
                     entry.Id.Value.ToString()))), shown?.Id.Value.ToString() ?? string.Empty);
         _exhibitionRegister.Visible = _exhibitionRegister.ItemCount > 1;
         shown ??= active;
+        ShowExhibitionLetter(owner,shown);
         var drafting = shown is null;
         var remove = _museumSelection is { } selected && _exhibitionDraft.Contains(selected);
         _exhibitionPick.Visible = drafting && collection.Count > 0;

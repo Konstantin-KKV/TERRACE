@@ -1347,9 +1347,9 @@ public partial class MainScene : Control
         if (pending.Count == 0)
         {
             _selectedPendingEventId = null;
-            var emptyIndex = _pendingEventList.AddItem("No decisions are waiting for this organization.");
+            var emptyIndex = _pendingEventList.AddItem(BiographyText("No decisions are waiting for this organization.", "У группы нет открытых вопросов."));
             _pendingEventList.SetItemSelectable(emptyIndex, false);
-            _pendingEventDetails.Text = "Events for other organizations are decided automatically when time advances.";
+            _pendingEventDetails.Text = BiographyText("Other groups decide when time advances.", "Другие группы примут свои решения с ходом времени.");
             ClearChoiceButtons();
             return;
         }
@@ -1372,16 +1372,30 @@ public partial class MainScene : Control
     // keyboard focus in the list while bringing the actual decision into view.
     private async void RevealAgendaChoices()
     {
-        await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
-        if (!IsInsideTree() || !_pendingEventList.HasFocus() || !_choiceButtons.IsVisibleInTree()
-            || !_campaignScroll.IsAncestorOf(_choiceButtons)) return;
-        _campaignScroll.EnsureControlVisible(_choiceButtons);
-        _campaignScroll.EnsureControlVisible(_pendingEventList);
+        for (int i=0;i<3;i++)
+        {
+            await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+            if (!IsInstanceValid(this) || !IsInsideTree() || !_pendingEventList.HasFocus() ||
+                !_choiceButtons.IsVisibleInTree() || !_campaignScroll.IsAncestorOf(_choiceButtons)) return;
+        }
+        var bounds=_campaignScroll.GetGlobalRect();
+        var block=_pendingEventList.GetGlobalRect().Merge(_choiceButtons.GetGlobalRect());
+        if (block.Size.Y>bounds.Size.Y-16)
+            _campaignScroll.EnsureControlVisible(_pendingEventList);
+        else if (block.Position.Y<bounds.Position.Y+8)
+            _campaignScroll.ScrollVertical+=(int)Math.Floor(block.Position.Y-bounds.Position.Y-8);
+        else if (block.End.Y>bounds.End.Y-8)
+            _campaignScroll.ScrollVertical+=(int)Math.Ceiling(block.End.Y-bounds.End.Y+8);
     }
 
     private void ShowPendingEvent(TriggeredEvent triggered)
     {
         _selectedPendingEventId = triggered.Id;
+        if (triggered.DefinitionId==MuseumCollaborationPolicy.Invitation)
+        {
+            ShowEveningProposal(triggered);
+            return;
+        }
         var participants = triggered.EligibleCharacters
             .Select(id => _world.Characters.TryGetValue(id, out var character) ? character.Name : id.Value.ToString());
         var leadership = triggered.DefinitionId.Value == "leadership-crisis";
@@ -1463,9 +1477,10 @@ public partial class MainScene : Control
         if (triggered is null) return;
         ClearDecisionError();
         ShowPendingEvent(triggered);
+        RevealAgendaChoices();
     }
 
-    private void SubmitEventChoice(TriggeredEventId eventId, string choiceId)
+    private void SubmitEventChoice(TriggeredEventId eventId, string choiceId, MuseumEveningQuote quote=null)
     {
         var triggered = _world.TriggeredEvents.SingleOrDefault(item => item.Id == eventId);
         var title = triggered is null ? "Event" : EventTitle(triggered);
@@ -1474,7 +1489,9 @@ public partial class MainScene : Control
             : choiceId;
         try
         {
-            _simulator.Execute(new ResolveEventCommand(eventId, choiceId));
+            if (triggered?.DefinitionId==MuseumCollaborationPolicy.Invitation && choiceId!=MuseumCollaborationPolicy.Decline)
+                _simulator.ConfirmMuseumEvening(quote);
+            else _simulator.Execute(new ResolveEventCommand(eventId, choiceId));
             var apprentice = triggered?.DefinitionId == StandHandover.Review && choiceId == StandHandover.Bid;
             if (apprentice) _selectedSupporterId = triggered.EligibleCharacters[1];
             RefreshAll();
@@ -1485,7 +1502,8 @@ public partial class MainScene : Control
                 _candidateList.EnsureCurrentIsVisible();
                 _campaignScroll.EnsureControlVisible(_candidateList);
             }
-            _statusLabel.Text = _russian && triggered?.DefinitionId==RelationshipIcebergPolicy.AdvanceRequest
+            _statusLabel.Text = triggered?.DefinitionId==MuseumCollaborationPolicy.Invitation ? EveningAnswer(quote)
+                : _russian && triggered?.DefinitionId==RelationshipIcebergPolicy.AdvanceRequest
                 ? "Решение по авансу записано"
                 : triggered != null && StandHandover.Applies(triggered.DefinitionId)
                 ? BiographyText("Decision recorded", "Решение принято") + " · " + HandoverLabel(choiceId)
@@ -1506,6 +1524,13 @@ public partial class MainScene : Control
         {
             // The simulation validates before mutating, so the event remains pending; refresh only the decision view.
             RefreshPendingEvents();
+            if (triggered?.DefinitionId==MuseumCollaborationPolicy.Invitation)
+            {
+                _statusLabel.Text=BiographyText("Review the current invitation, date and budget.",
+                    "Проверьте приглашение, дату и источник оплаты.");
+                ShowDecisionError(_statusLabel.Text);
+                return;
+            }
             if (triggered != null && (StandHandover.Applies(triggered.DefinitionId) || triggered.DefinitionId == GroupService.Key || StandReturn.Applies(triggered.DefinitionId) || triggered.DefinitionId == TraditionProject.Key || triggered.DefinitionId == ArchiveCustody.Key))
             {
                 _statusLabel.Text = StandHandover.Applies(triggered.DefinitionId) ? HandoverProblemLabel(exception.Message) : ProjectProblem(exception.Message);
@@ -1540,6 +1565,7 @@ public partial class MainScene : Control
     };
 
     private string EventTitle(TriggeredEvent triggered) =>
+        triggered.DefinitionId==MuseumCollaborationPolicy.Invitation && _russian ? EveningInvitationRu :
         triggered.DefinitionId.Value=="fixture-reflection" && _russian ? "Встреча после матча" :
         triggered.DefinitionId.Value=="dues-review" && _russian ? "Обсуждение ежемесячных взносов" :
         triggered.DefinitionId==RelationshipIcebergPolicy.AdvanceRequest && _russian ? "Просьба об авансе" :

@@ -598,6 +598,8 @@ public sealed partial class CampaignSimulator
         if ((StandHandover.Applies(triggered.DefinitionId) || StandReturn.Applies(triggered.DefinitionId) || triggered.DefinitionId == GroupService.Key)
             && !IsPlayerControlled(triggered.OrganizationId))
             return "This decision belongs to another council.";
+        if (triggered.DefinitionId == MuseumCollaborationPolicy.Invitation && !IsPlayerControlled(triggered.OrganizationId))
+            return OnlySelected;
         if (triggered.DefinitionId == ArchiveCustody.Key && !IsPlayerControlled(triggered.OrganizationId))
             return "This archive decision belongs to another council.";
         if (triggered.ResolvedOn is not null) return "This event has already been resolved.";
@@ -749,6 +751,8 @@ public sealed partial class CampaignSimulator
         if (index < 0) throw new KeyNotFoundException($"Triggered event {eventId.Value} does not exist.");
         var triggered = _world.TriggeredEvents[index];
         if (triggered.ResolvedOn is not null) throw new InvalidOperationException("This event has already been resolved.");
+        if (triggered.DefinitionId == MuseumCollaborationPolicy.Invitation && !automatic && !IsPlayerControlled(triggered.OrganizationId))
+            throw new InvalidOperationException(OnlySelected);
         if (StandReturn.Applies(triggered.DefinitionId) && (StandExpired(triggered) || !automatic && !IsPlayerControlled(triggered.OrganizationId)))
             throw new InvalidOperationException("This decision needs an open invitation in the selected council.");
         if (triggered.DefinitionId == ArchiveCustody.Key && (ArchiveExpired(triggered) ||

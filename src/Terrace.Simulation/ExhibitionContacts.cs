@@ -56,6 +56,8 @@ public static class MuseumCollaborationPolicy
     /// <summary>An agreed evening that was understaffed: the inviting group's reliability assessment of the host.</summary>
     public const int MissedReliabilityShift = -4;
 
+    public const string Title = "An invitation to a shared story evening";
+    public const string Acceptance = "The host accepted the invitation";
     public static readonly EventDefinitionId Invitation = new("museum-collaboration");
     public const string Decline = "decline-collaboration";
     public const string FundFromCash = "fund-collaboration";
@@ -70,7 +72,7 @@ public static class MuseumCollaborationPolicy
     {
         var evening = CommunityEventCatalog.Find(EveningKind);
         var cost = EveningScale == CommunityEventScale.Open ? evening.Cost * 1.5m : evening.Cost;
-        return new EventDefinition(Invitation, "An invitation to a shared story evening", EventTriggerKind.CooperationRequest,
+        return new EventDefinition(Invitation, Title, EventTriggerKind.CooperationRequest,
             EventEligibilityKind.OrganizationMembers,
             new[]
             {
@@ -347,7 +349,7 @@ public sealed partial class CampaignSimulator
             return Unavailable("This invitation has no documented exhibition contact.");
 
         var template = CommunityEventCatalog.Find(MuseumCollaborationPolicy.EveningKind);
-        var (leadDays, _, _) = CommunityTerms(template, MuseumCollaborationPolicy.EveningScale);
+        var leadDays = CommunityLeadDays(owner.Id,template.Kind,MuseumCollaborationPolicy.EveningScale);
         if (_world.CurrentDate.DayNumber > DateOnly.MaxValue.DayNumber - CommunityEventCatalog.MaximumPlanningDays
             || FirstCommunityEventDate(owner, template.Kind, leadDays) is not { } date)
             return Unavailable($"{owner.Name} has no free date for a {template.Name.ToLowerInvariant()} in the next "

@@ -286,6 +286,13 @@ public sealed partial class CampaignSimulator
     /// </summary>
     private string HistoryTextFor(HistoricalEvent history, OrganizationId observerId)
     {
+        // A correspondent gets the answer. The host's payment source and amount
+        // stay in its own records, including for previously filed decisions.
+        if (history.Type=="EventResolved" && history.RelatedEntityIds.Count==4 &&
+            history.RelatedEntityIds.ElementAt(1)!=observerId.Value &&
+            history.Description.StartsWith(MuseumCollaborationPolicy.Title+": ",StringComparison.Ordinal) &&
+            !history.Description.EndsWith(": Decline with thanks.",StringComparison.Ordinal))
+            return MuseumCollaborationPolicy.Title+": "+MuseumCollaborationPolicy.Acceptance+".";
         if (history.Type != "OrganizationRelationshipChanged") return history.Description;
         var separator = history.Description.IndexOf(": ", StringComparison.Ordinal);
         var cause = separator > 0 ? history.Description[..separator] : "After dealings between the organizations";

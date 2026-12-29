@@ -7,8 +7,7 @@ namespace Terrace.Persistence.Tests;
 
 public sealed class ExhibitionExchangeTests
 {
-    [Fact]
-    public void A_shared_exchange_and_a_closed_exhibition_can_pay_for_a_second_evening_with_its_own_receipt()
+    internal static WorldState ClosedShow()
     {
         var world = NorthernCircuitCampaign.Create();
         var owner = InternationalExchangeCatalogue.NorthStandCollective;
@@ -34,7 +33,17 @@ public sealed class ExhibitionExchangeTests
         Assert.Equal(partner, letter.PartnerId);
         Assert.Empty(sim.MuseumExhibitionContactsOf(InternationalExchangeCatalogue.TidegateRopeCrew));
         Assert.Contains(letter.ContactId, sim.MatchdayPlanFor(partner, journey.FixtureId)!.Outcome!.Attendees);
+        return world;
+    }
 
+    [Fact]
+    public void A_shared_exchange_and_a_closed_exhibition_can_pay_for_a_second_evening_with_its_own_receipt()
+    {
+        var world = ClosedShow();
+        var owner = world.SelectedOrganizationId!.Value;
+        var partner = PilotWorldGeography.NorthportAssembly;
+        var sim = new CampaignSimulator(world);
+        var letter = Assert.Single(sim.MuseumExhibitionContactsOf(owner));
         var directory = Directory.CreateTempSubdirectory("terrace-exhibition-exchange-");
         try
         {

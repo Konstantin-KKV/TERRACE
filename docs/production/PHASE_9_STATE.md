@@ -169,3 +169,7 @@ D01. [Planner](../qa/PHASE_9_PLANNER.md). 78 focused, 436 simulation, eight nati
 ## Paid travel after 96f91479
 
 [Last recoverable day](../qa/PHASE_9_EMPTY_TRAVEL.md) covers the protected calendar, choice of registration, cancellation or explicit skip, exact party and receipts, nine party sizes and 125% control visibility. No new save fields. Follow the actual international contacts into the exhibition correspondence.
+
+## Exhibition exchange after 0bd1dfd9
+
+[An invitation to a shared evening](../qa/PHASE_9_EVENING.md) fixes cross-council refusal, exposure of a partner's budget, missing quotes, translation, clipped decisions and a misleading museum date. Six final native routes passed with the real accession or its absence. The clean restore of 96f91479 passed 3,290 tests. Next follow the same pair across years and back into the relationship evidence.

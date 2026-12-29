@@ -3,7 +3,7 @@
 Generated from [acceptance](PHASE_9_ACCEPTANCE.csv) with `python3 -B tools/qa/phase9_ledger.py --write`.
 See [plan](PHASE_9_MASTER_PLAN.md) for gates and [state](PHASE_9_STATE.md) for the next run.
 
-162 Planned · 56 Implemented-Unverified · 27 Verified-Scenario · 1 Visual-Review-Pending · 7 Human-Review-Pending · 1 Blocked · 0 Deferred-with-reason
+159 Planned · 59 Implemented-Unverified · 27 Verified-Scenario · 1 Visual-Review-Pending · 7 Human-Review-Pending · 1 Blocked · 0 Deferred-with-reason
 
 | ID | Deliverable | Needs | Status | Evidence or open scope |
 |---|---|---|---|---|
@@ -93,7 +93,7 @@ See [plan](PHASE_9_MASTER_PLAN.md) for gates and [state](PHASE_9_STATE.md) for t
 | P9-D10.04 | Recruitment and chapters | D02 | Planned | evidence/P9-D10.04/ |
 | P9-D10.05 | Finite workload | D02 | Planned | evidence/P9-D10.05/ |
 | P9-D10.06 | Commemoration | D02 | Planned | evidence/P9-D10.06/ |
-| P9-D10.07 | Cultural work | D02 | Planned | evidence/P9-D10.07/ |
+| P9-D10.07 | Cultural work | D02 | Implemented-Unverified | [Proof](../qa/PHASE_9_EVENING.md) · International exhibition letter leads to a dated evening, two funding sources, real programme and accession. Wider media and rights work remains. |
 | P9-D10.08 | Collective scenarios | D02 | Implemented-Unverified | [Proof](../qa/PHASE_9_CHAIR.md) · S04 election, paid travel and group property verified. More admission, chapter, exchange and growth scenarios remain. |
 | P9-E01.01 | Existing lifecycle | B02 | Implemented-Unverified | [Proof](../qa/PHASE_9_IMPORT.md) · Replayed original and older orders after practice, prior lifecycle cases in ORDER and SECTORS. Additional materials and custody open. |
 | P9-E01.02 | Lesson and recovery | B02 | Implemented-Unverified | [Proof](../qa/PHASE_9_IMPORT.md) · Skip, restart, interruption during undo, resume, edit, transfer and payment isolation passed. Read-only and blank guidance checks remain. |
@@ -140,7 +140,7 @@ See [plan](PHASE_9_MASTER_PLAN.md) for gates and [state](PHASE_9_STATE.md) for t
 | P9-E20.03 | Arrival and memories | D01 | Planned | evidence/P9-E20.03/ |
 | P9-E21.01 | Iceberg and sources | D10 E20 | Planned | evidence/P9-E21.01/ |
 | P9-E21.02 | Changing ties | D10 E20 | Planned | evidence/P9-E21.02/ |
-| P9-E21.03 | Exchange lifecycle | D10 E20 | Planned | evidence/P9-E21.03/ |
+| P9-E21.03 | Exchange lifecycle | D10 E20 | Implemented-Unverified | [Proof](../qa/PHASE_9_EVENING.md) · Both councils share the invitation and outcome. Private funding, stale terms, refusal and delivery verified. Extend renewal and disclosure. |
 | P9-E21.04 | Mediation | D10 E20 | Planned | evidence/P9-E21.04/ |
 | P9-E21.05 | Travel and exchange cases | D10 E20 | Planned | evidence/P9-E21.05/ |
 | P9-F01.01 | Readiness census | A03 | Planned | evidence/P9-F01.01/ |
@@ -220,7 +220,7 @@ See [plan](PHASE_9_MASTER_PLAN.md) for gates and [state](PHASE_9_STATE.md) for t
 | P9-S08 | Display outcomes | E10 | Implemented-Unverified | [Proof](../qa/PHASE_9_SECTORS.md) · Full, partial, no holders and withdrawn orders. Weather, capacity and refund variants pending. |
 | P9-S09 | Ordinary matchday | E11 | Planned | evidence/P9-S09/ |
 | P9-S10 | Away | E20 | Implemented-Unverified | [Proof](../qa/PHASE_9_EMPTY_TRAVEL.md) · Personal and group timelines, rail, minibus, fleet, combinations, access changes, actual attendance and three refund amounts checked. More incidents and moved matches pending. |
-| P9-S11 | Cultural exchange | E21 | Planned | evidence/P9-S11/ |
+| P9-S11 | Cultural exchange | E21 | Implemented-Unverified | [Proof](../qa/PHASE_9_EVENING.md) · Actual two-party visit, invitation, decline, ordinary cash and restricted payment through native delivery. Multi-year return still needed. |
 | P9-S12 | Regional start | F03 | Planned | evidence/P9-S12/ |
 | P9-S13 | Institutional evolution | F02 | Planned | evidence/P9-S13/ |
 | P9-S14 | Sports path | D04 | Verified-Scenario | [Proof](../qa/PHASE_9_COURT_CLOCK.md) · RU/EN cup and hall paths, new terms require consent, fee timing, withdrawal, result, recovery date, saved hours and history. |

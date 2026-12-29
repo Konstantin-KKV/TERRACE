@@ -408,11 +408,18 @@ public partial class MainScene
             "Members discuss the monthly contribution" => "Обсуждение ежемесячных взносов",
             "The organization considers its leadership" => "Вопрос о руководстве группы",
             "A request for an advance" => "Просьба об авансе",
-            "An invitation to a shared story evening" => "Приглашение на совместный вечер историй",
+            MuseumCollaborationPolicy.Title => EveningInvitationRu,
             _ => null
         };
         if (subject == null) return null;
         if (entry.Type == "EventTriggered") return $"Группа «{parts[1]}» · {subject}.";
+        if (parts[0]==MuseumCollaborationPolicy.Title)
+        {
+            if (parts[1]==MuseumCollaborationPolicy.Acceptance) return $"{subject}. Приглашение принято.";
+            var offer=MuseumCollaborationPolicy.InvitationDefinition().Choices.FirstOrDefault(c=>c.Label==parts[1]);
+            if (offer?.Id==MuseumCollaborationPolicy.FundFromCash) return $"{subject}. Принято, оплата из кассы.";
+            if (offer?.Id==MuseumCollaborationPolicy.FundFromCommunityFund) return $"{subject}. Принято, оплата из целевого фонда.";
+        }
         var decision = parts[1] switch
         {
             "Share the experience" => "Поделиться впечатлениями",
