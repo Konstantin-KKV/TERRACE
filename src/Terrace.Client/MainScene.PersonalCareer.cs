@@ -904,6 +904,7 @@ public partial class MainScene
         dayHealth.SizeFlagsHorizontal = SizeFlags.ExpandFill;
         dayHealth.HorizontalAlignment = HorizontalAlignment.Right;
         HourStrip(page, booked, free);
+        PersonalWeekFold(page,career);
         var festival=PersonalFestivalCalls(page,career);
         BuildPersonalShare(page,career);
         BuildPersonalLetter(page,career);

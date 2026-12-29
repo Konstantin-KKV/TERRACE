@@ -113,3 +113,7 @@ D01.02 / E20.02 / S10. [Connection](../qa/PHASE_9_CONNECTION.md). Five new tests
 ## One-sector grid after eee59d80
 
 E13.01–02 and S19. [Live intervals](../qa/PHASE_9_ONE_SECTOR.md) from clean 1994d4fb. 19 complete launch logs passed the strict validator. One initial no-cue control failed draw accounting and remains outside the grid. No acceptance claim for two sectors or repeated navigation.
+
+## Seven days after 78923f63
+
+D01. [Planner](../qa/PHASE_9_PLANNER.md). 78 focused, 436 simulation, eight native cases passed. Next restore a fresh commit, run the full regression, capture uninterrupted real playback and exercise multiple sectors. Remaining review tasks retain their external status.

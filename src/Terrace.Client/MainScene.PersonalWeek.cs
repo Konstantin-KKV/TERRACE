@@ -1,0 +1,174 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using Godot;
+using Terrace.Core;
+using Terrace.Simulation;
+
+public partial class MainScene
+{
+    private PersonalCareer _weekOwner;
+    private DateOnly? _weekSelection;
+
+    private void ReviewWeekVisit(CitySession visit)
+    {
+        _cityHost = visit.Group;
+        _townFilter = visit.Activity;
+        _visitDate = visit.Day;
+        ReadPaper(_journalDesk,"city-life");
+        if (visit.Day == _world.CurrentDate) FocusCareer("city-attend");
+    }
+
+    private void PersonalWeekFold(VBoxContainer page,PersonalCareer career)
+    {
+        if (_world.CurrentDate.DayNumber > DateOnly.MaxValue.DayNumber-7) return;
+        string T(string en,string ru) => BiographyText(en,ru);
+        if (!ReferenceEquals(_weekOwner,career))
+        {
+            _weekOwner = career;
+            _weekSelection = null;
+        }
+        var aim = career.Aims?.LastOrDefault()?.Aim ?? CareerAim.None;
+        var title = T("My week","Моя неделя");
+        if (aim != CareerAim.None) title += " · " + AimTitle(aim);
+        var fold = new FoldableContainer { Name="personal-week", Title=title,
+            Folded=!_weekSelection.HasValue, SizeFlagsHorizontal=SizeFlags.ExpandFill,
+            FocusMode=Control.FocusModeEnum.All, AccessibilityName=title };
+        page.AddChild(fold);
+        var body = new VBoxContainer { Name="personal-week-book" };
+        fold.AddChild(body);
+
+        // Only prepare a week when this page is actually opened. Rebuild on
+        // campaign changes so a released seat or paid booking cannot linger.
+        void Prepare()
+        {
+            if (fold.Folded || !body.IsVisibleInTree() || body.GetChildCount()>0 ||
+                !ReferenceEquals(_world.Career,career) || !career.IsPersonalMode) return;
+            var week = _simulator.PreviewPersonalWeek();
+            var active = week.Dates.FirstOrDefault(d=>d.Day==_weekSelection) ?? week.Dates[0];
+            _weekSelection = active.Day;
+            var heading = T("Free hours after commitments","Свободные часы с учётом планов");
+            OverviewLabel(body,heading,17,MutedInk);
+            var rail = Columns(body,3);
+            var buttons = new List<Button>();
+            var group = new ButtonGroup();
+            var selection = new VBoxContainer { Name="week-date-detail" };
+            body.AddChild(selection);
+            void Show(PersonalDatePlan choice)
+            {
+                _weekSelection = choice.Day;
+                ClearChildren(selection);
+                WeekDetails(selection,career,choice,week);
+            }
+            foreach (var choice in week.Dates)
+            {
+                var day = choice.Day;
+                var label = day.ToString("ddd d",UiCulture).Replace(".","").ToUpper(UiCulture);
+                var value = CareerUi("hours-short",choice.HoursLeft);
+                var deadline = choice.Decisions.Any(d=>d.Priority==DecisionPriority.Deadline);
+                var button = new Button
+                {
+                    Name="week-date-"+buttons.Count,
+                    Text=label+"\n"+value+(deadline ? " !" : ""),
+                    ToggleMode=true, ButtonGroup=group, SizeFlagsHorizontal=SizeFlags.ExpandFill,
+                    TooltipText=MatchDate(day)+" · "+heading+" · "+value+
+                        (deadline ? T(" · decision due"," · срок решения") : "")
+                };
+                button.AccessibilityName = button.TooltipText;
+                button.SetMeta("free",choice.HoursLeft);
+                button.SetMeta("deadline",deadline);
+                rail.AddChild(button);
+                QuietSystemControl(button);
+                foreach (var state in new[] { "normal", "hover", "pressed", "hover_pressed" })
+                {
+                    bool picked = state.Contains("pressed",StringComparison.Ordinal);
+                    var ink = picked ? Burgundy : state == "hover" ? TerraceDesign.PanelHover : Ink;
+                    TerracePresentation.UseStyle(button,state,TerraceDesign.WayfindingStyle(ink,
+                        picked ? TerraceDesign.Focus : RuleInk,1,picked ? 2 : 0,3,3));
+                }
+                button.AddThemeColorOverride("font_pressed_color",Sheet);
+                button.AddThemeColorOverride("font_hover_pressed_color",Sheet);
+                button.SetPressedNoSignal(choice==active);
+                buttons.Add(button);
+                button.Pressed += () => Show(choice);
+            }
+            Show(active);
+        }
+        body.VisibilityChanged += Prepare;
+        fold.FoldingChanged += closed =>
+        {
+            if (closed) _weekSelection = null;
+            else Prepare();
+        };
+        Prepare();
+    }
+
+    private void WeekDetails(VBoxContainer body,PersonalCareer career,PersonalDatePlan slot,PersonalWeek week)
+    {
+        string T(string en,string ru) => BiographyText(en,ru);
+        string H(int h) => CareerUi("hours-short",h);
+        var day = slot.Day;
+        var today = _world.CurrentDate;
+        var date = OverviewDate(day);
+        string work = day.DayOfWeek is DayOfWeek.Saturday or DayOfWeek.Sunday
+            ? T("Weekend","Выходной") : CareerUi("job-"+slot.Work);
+        BoldLabel(body,date+" · "+work,19,Burgundy).Name = "week-selected";
+        var parts = new List<string>();
+        if (slot.HomeOrClass>0)
+            parts.Add((career.Opening==CareerOpening.Trainee ? T("Class ","Занятия ") : T("Care ","Уход ")) + H(slot.HomeOrClass));
+        if (slot.Travelling) parts.Add(T("Away from home","В дороге"));
+        if (slot.FamilyVisit) parts.Add(T("Family visit ","Семейная встреча ")+H(PersonalCareer.VisitHours));
+        if (slot.Reserved>(slot.FamilyVisit ? PersonalCareer.VisitHours : 0)) parts.Add(T("Booked in total ","Всего занято ")+H(slot.Reserved));
+        parts.Add(slot.HoursLeft<0 ? T("Short ","Не хватает ")+H(-slot.HoursLeft) : T("Free ","Свободно ")+H(slot.HoursLeft));
+        OverviewLabel(body,string.Join(" · ",parts),17,slot.HoursLeft<0 ? Burgundy : Ink).Name="week-time";
+        var pay = week.Pay;
+        var statement = T("Expected pay ","Прогноз зарплаты ")+OverviewDate(pay.PayDay)+" +"+Money(pay.Amount);
+        if (week.Household is { } bill)
+            statement += T(" · household −"," · быт −")+Money(bill.Cost);
+        if (week.Dues is { AllPaused:false } fees && fees.Day<=pay.PayDay)
+            statement += T(" · dues "," · взносы ")+OverviewDate(fees.Day)+" −"+Money(fees.Paid);
+        OverviewLabel(body,statement,17,Ink).Name="week-income";
+        if (week.Household is { Shortfall:>0 } shortfall)
+            BoldLabel(body,T("Household shortfall · ","На быт не хватает · ")+Money(shortfall.Shortfall),17,Burgundy);
+        int index=0;
+        foreach (var decision in slot.Decisions)
+        {
+            if (decision.Topic==DecisionTopic.HomeBudget && decision.Priority!=DecisionPriority.Deadline) continue;
+            var notice = DecisionLine(decision);
+            if (decision.On==today || decision.Fixture.HasValue)
+                SeasonLink(body,notice,"week-decision-"+index++,() =>
+                {
+                    if (_simulator.DecisionJournal().Contains(decision)) OpenDecision(decision);
+                });
+            else OverviewLabel(body,notice,17,Ink);
+        }
+        if (slot.Local is { } visit)
+        {
+            var price = Money(visit.Cost)+T(" units"," ед.");
+            var invitation = ActivityTitle(visit.Activity)+" · "+CharacterName(visit.Host.Value)+" · "+H(CityVisit.Hours)+" · "+price;
+            var link = SeasonLink(body,invitation,"week-review-visit",()=>ReviewWeekVisit(visit));
+            link.TooltipText = link.AccessibilityDescription = T("Review only. Availability checked on arrival.",
+                "Посмотреть условия. Доступность проверяется в день встречи.");
+        }
+        if (day>today)
+        {
+            var stop = week.Dates.TakeWhile(d=>d.Day<day).SelectMany(d=>d.Decisions)
+                .FirstOrDefault(d=>d.Priority==DecisionPriority.Deadline);
+            if (stop!=null)
+                OverviewLabel(body,T("First stop · ","Первая остановка · ")+DecisionLine(stop),17,Burgundy).Name="week-earlier";
+            var jump = SeasonLink(body,T("Advance up to ","До ")+date+
+                T(" · stop for decisions and results"," · с остановками на решениях и итогах"),
+                "week-advance",()=>ProtectedAdvance(day.DayNumber-_world.CurrentDate.DayNumber));
+            jump.AccessibilityDescription = jump.TooltipText = T("No tickets or meetings booked automatically.",
+                "Билеты и встречи автоматически не оформляются.");
+        }
+        Rule(body,RuleInk,1);
+        if (week.Aim!=CareerAim.None)
+            OverviewLabel(body,PersonalDirection(career,week.Aim),17,MutedInk).Name="week-progress";
+        SeasonLink(body,T("Choose, change or pause a goal","Выбрать, изменить или отложить цель"),"week-goal",() =>
+        {
+            ReadPaper(_journalDesk,"career-path");
+            FocusCareer("career-direction-picker");
+        });
+    }
+}

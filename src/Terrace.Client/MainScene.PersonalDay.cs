@@ -32,11 +32,7 @@ public partial class MainScene
                 FocusCareer("act-"+option.Activity);
                 return;
             }
-            _cityHost = visit.Group;
-            _townFilter = visit.Activity;
-            _visitDate = visit.Day;
-            ReadPaper(_journalDesk,"city-life");
-            FocusCareer("city-attend");
+            ReviewWeekVisit(visit);
         });
         link.ThemeTypeVariation = TerraceDesign.PaperLink;
         var after = Money(balance-option.Cost);

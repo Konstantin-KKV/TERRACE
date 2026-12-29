@@ -379,9 +379,24 @@ public partial class MainScene
                     $"Авторских баннеров · {banners.Length}. Показов · {raised}. Договоритесь о показе с группой.");
             case CareerAim.Press:
                 var issues = _world.FanzineIssues.Where(i => i.EditorId == person && i.PublishedOn >= c.StartedOn).ToArray();
-                return issues.Length == 0 ? BiographyText("Take the editing duty. Workshop practice can open it.",
-                    "Возьмитесь за выпуск в поручениях группы. Пригодится практика в мастерской.")
-                    : BiographyText($"Signed issues · {issues.Length}. Last print run · {issues[^1].Copies} copies.",
+                if (issues.Length==0 && c.IsPersonalMode)
+                {
+                    var desk = _simulator.CareerOrganizations().FirstOrDefault(g =>
+                        _simulator.PersonalDutyBlock(g.Id,CareerDutyKind.EditIssue)==null);
+                    if (desk!=null)
+                        return BiographyText($"Editing duty available today · {desk.Name}.",
+                            $"Сегодня можно взять выпуск фанзина · {desk.Name}.");
+                    var weeks = _simulator.CareerPractice().WorkshopWeeks;
+                    var progress = PracticeTotal(weeks,PersonalPractice.WorkshopWeekTarget);
+                    var ready = _world.Characters[person].Skills.Contains(CharacterSkill.CulturalWork)
+                        || weeks>=PersonalPractice.WorkshopWeekTarget;
+                    var note = ready ? BiographyText("Editorial experience confirmed.","Опыта для выпуска хватает.")
+                        : BiographyText($"Workshop weeks · {progress}.",$"Недели в мастерской · {progress}.");
+                    return note + BiographyText(" Editing for a group takes a voting role and free time.",
+                        " Для выпуска от группы нужны право голоса и свободное время.");
+                }
+                if (issues.Length==0) return BiographyText("No signed issues yet.","Пока нет выпусков с подписью.");
+                return BiographyText($"Signed issues · {issues.Length}. Last print run · {issues[^1].Copies} copies.",
                         $"Выпусков с подписью · {issues.Length}. Последний тираж · {issues[^1].Copies} экз.");
             case CareerAim.Mentor:
                 var pupils = c.Commitments.Where(t => t.Kind is CareerCommitmentKind.Mentor or CareerCommitmentKind.ShareHistory

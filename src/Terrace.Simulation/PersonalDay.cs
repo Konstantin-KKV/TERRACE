@@ -7,6 +7,21 @@ public sealed record PersonalDayOption(CitySession? Visit, PersonalActionKind? A
 
 public sealed partial class CampaignSimulator
 {
+    private static bool InterestFits(CareerAim aim,CityActivity activity) => aim switch
+    {
+        CareerAim.Press or CareerAim.Artwork => activity is CityActivity.PrintTable or CityActivity.Square,
+        CareerAim.LocalSport => activity == CityActivity.Training,
+        CareerAim.Archive or CareerAim.Collecting => activity is CityActivity.Exhibition or CityActivity.ClubShop,
+        CareerAim.Community or CareerAim.Mentor => true,
+        _ => false
+    };
+
+    private IEnumerable<CitySession> LocalChoices(PersonalCareer career,CareerAim aim,int days) =>
+        LocalHosts(LocalityOf(GetCharacter(career.CharacterId))).SelectMany(o => CityCalendar(o.Id,days,true))
+            .Where(s => s.Block == null && s.Host.HasValue)
+            .OrderByDescending(s => InterestFits(aim,s.Activity)).ThenBy(s => s.Cost)
+            .ThenBy(s => s.Group.Value).ThenBy(s => s.Activity);
+
     public PersonalDayOption? PersonalDayAlternative()
     {
         var career = ActiveCareer();
@@ -27,19 +42,7 @@ public sealed partial class CampaignSimulator
         if (aim == CareerAim.Home && career.FamilySupport < 100 &&
             Offer(PersonalActionKind.Family) is { } family) return family;
 
-        var local = LocalityOf(GetCharacter(career.CharacterId));
-        bool Fits(CityActivity activity) => aim switch
-        {
-            CareerAim.Press or CareerAim.Artwork => activity is CityActivity.PrintTable or CityActivity.Square,
-            CareerAim.LocalSport => activity == CityActivity.Training,
-            CareerAim.Archive or CareerAim.Collecting => activity is CityActivity.Exhibition or CityActivity.ClubShop,
-            CareerAim.Community or CareerAim.Mentor => true,
-            _ => false
-        };
-        var session = LocalHosts(local).SelectMany(o => CityCalendar(o.Id,1,true))
-            .Where(s => s.Block == null && s.Host != null)
-            .OrderByDescending(s => Fits(s.Activity)).ThenBy(s => s.Cost)
-            .ThenBy(s => s.Group.Value).ThenBy(s => s.Activity).FirstOrDefault();
+        var session = LocalChoices(career,aim,1).FirstOrDefault();
         if (session != null) return new(session,null,CityVisit.Hours,session.Cost);
 
         if (aim == CareerAim.Specialist && Offer(PersonalActionKind.Study) is { } study) return study;

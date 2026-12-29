@@ -3,7 +3,7 @@
 Generated from [acceptance](PHASE_9_ACCEPTANCE.csv) with `python3 -B tools/qa/phase9_ledger.py --write`.
 See [plan](PHASE_9_MASTER_PLAN.md) for gates and [state](PHASE_9_STATE.md) for the next run.
 
-181 Planned · 49 Implemented-Unverified · 15 Verified-Scenario · 1 Visual-Review-Pending · 7 Human-Review-Pending · 1 Blocked · 0 Deferred-with-reason
+180 Planned · 50 Implemented-Unverified · 15 Verified-Scenario · 1 Visual-Review-Pending · 7 Human-Review-Pending · 1 Blocked · 0 Deferred-with-reason
 
 | ID | Deliverable | Needs | Status | Evidence or open scope |
 |---|---|---|---|---|
@@ -63,10 +63,10 @@ See [plan](PHASE_9_MASTER_PLAN.md) for gates and [state](PHASE_9_STATE.md) for t
 | P9-C03.04 | Persistent identity | A03 | Planned | evidence/P9-C03.04/ |
 | P9-C03.05 | Regional gaps | A03 | Planned | evidence/P9-C03.05/ |
 | P9-CG | Opening gate | C01 C02 C03 | Planned | evidence/P9-CG/ |
-| P9-D01.01 | Daily hub | C01 | Implemented-Unverified | [Proof](../qa/PHASE_9_DAY.md) · Personal means, health, work, local option, price, forecast and return tested. Day planning and priority management remain. |
-| P9-D01.02 | Time conflicts | C01 | Implemented-Unverified | [Proof](../qa/PHASE_9_CONNECTION.md) · Two-fare transfer and international permit windows now protected. See linked PASSAGE tests. Longer scheduling and explicit skip warnings remain. |
+| P9-D01.01 | Daily hub | C01 | Implemented-Unverified | [Proof](../qa/PHASE_9_PLANNER.md) · Current day and week link to actual deadlines, hours, income, family, local meetings and goal. Check remaining obligation and high-density days. |
+| P9-D01.02 | Time conflicts | C01 | Implemented-Unverified | [Proof](../qa/PHASE_9_PLANNER.md) · See PLANNER, CONNECTION and PASSAGE. Week checks an early permit deadline and a prepaid family visit. Longer horizon and explicit skips pending. |
 | P9-D01.03 | Routines | C01 | Implemented-Unverified | [Proof](../qa/PHASE_9_DAY.md) · Optional host or activity with existing booking checks. No forced task. More routine and weekly planning coverage pending. |
-| P9-D01.04 | Goal horizon | C01 | Planned | evidence/P9-D01.04/ |
+| P9-D01.04 | Goal horizon | C01 | Implemented-Unverified | [Proof](../qa/PHASE_9_PLANNER.md) · Progress, editorial prerequisites and changing or pausing the existing goal integrated into the week. Longer-term milestones and multiple priorities remain. |
 | P9-D01.05 | Life changes | C01 | Planned | evidence/P9-D01.05/ |
 | P9-D01.06 | Consequences | C01 | Planned | evidence/P9-D01.06/ |
 | P9-D02.01 | Contact memory | D01 | Planned | evidence/P9-D02.01/ |
