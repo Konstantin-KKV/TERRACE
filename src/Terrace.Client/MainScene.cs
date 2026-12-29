@@ -512,11 +512,9 @@ public partial class MainScene : Control
         _spendingSubmit.Name = "cashbook-spend";
         _spendingForecast = OverviewLabel(financeSection, "", 18, Ink);
         _spendingForecast.Name = "cashbook-expense-preview";
-        _spendingAmount.ValueChanged += _ => PreviewExpense();
+        BindExpenseAmount();
         _spendingSubmit.FocusEntered += RevealExpenseTerms;
         _spendingPurpose.FocusEntered += RevealExpenseTerms;
-        _spendingAmount.GetLineEdit().FocusEntered += RevealExpenseTerms;
-        _spendingAmount.GetLineEdit().TextChanged += EditExpense;
         var budget = AddSection(records, Ui("budget"));
         BuildBudgetSection(budget);
         CouncilPages(group, SectionFrame(organizationSection), SectionFrame(membersSection),
@@ -1945,7 +1943,9 @@ public partial class MainScene : Control
     {
         CloseReading();
         var id = Guid.Parse(_organizationSelector.GetItemMetadata((int)index).AsString());
+        var changed = _world.SelectedOrganizationId != new OrganizationId(id);
         _world.SelectOrganization(new OrganizationId(id));
+        if (changed) ResetExpenseEntry();
         _workshopFixture = null;
         ResetDossierFilters();
         ResetMemberFilters();
@@ -2089,38 +2089,81 @@ public partial class MainScene : Control
         }
     }
 
-    private void EditExpense(string text)
+    // Null means the stepper owns the quote. Even an empty typed string
+    // remains authoritative until the player supplies a valid amount.
+    private string _expenseEdit;
+
+    private void ResetExpenseEntry()
     {
-        // SpinBox accepts mathematical expressions. In particular "17,35" can
-        // be evaluated as 17. Normalize the decimal separator before it parses.
-        var line = _spendingAmount.GetLineEdit();
-        var numeric = text.Trim().Replace(',', '.');
-        if (numeric != text && numeric.Count(c => c == '.') <= 1)
+        _expenseEdit = null;
+        _spendingPurpose.Clear();
+        _spendingAmount.Value = 100;
+        // A rejected draft may have evaluated to the same numeric default.
+        // In that case the range emits no change to repaint the text.
+        _spendingAmount.GetLineEdit().Text = "100";
+    }
+
+    private void BindExpenseAmount()
+    {
+        var spin = _spendingAmount;
+        var line = spin.GetLineEdit();
+        line.FocusEntered += RevealExpenseTerms;
+        line.TextChanged += entered =>
         {
-            var caret = line.CaretColumn;
-            line.Text = numeric;
-            line.CaretColumn = Math.Min(caret, numeric.Length);
+            // Godot treats a comma as an expression delimiter.
+            var numeric = entered.Replace(',', '.');
+            if (numeric != entered && numeric.Count(c => c == '.') == 1)
+            {
+                var caret = line.CaretColumn;
+                line.Text = numeric;
+                line.CaretColumn = Math.Min(caret, numeric.Length);
+            }
+            _expenseEdit = line.Text;
+            PreviewExpense();
+        };
+        spin.ValueChanged += _ =>
+        {
+            if (spin != _spendingAmount) return;
+            PreviewExpense();
+            if (_expenseEdit != null) Finish();
+        };
+        line.TextSubmitted += _ => Finish();
+        line.FocusExited += Finish;
+
+        // SpinBox runs its own evaluator on Enter and focus loss. Restore
+        // invalid input after that pass, including when its value did not
+        // change. Never apply a callback from a retired language tree.
+        void Finish()
+        {
+            var pending = _expenseEdit;
+            if (pending == null) return;
+            Callable.From(() =>
+            {
+                if (spin != _spendingAmount || !IsInstanceValid(spin) || !spin.IsInsideTree() ||
+                    _expenseEdit != pending) return;
+                if (ExpenseAmount() is { } literal)
+                {
+                    _expenseEdit = null;
+                    spin.Value = (double)literal;
+                }
+                else line.Text = pending;
+                PreviewExpense();
+            }).CallDeferred();
         }
-        var valid = decimal.TryParse(numeric, NumberStyles.AllowDecimalPoint | NumberStyles.AllowLeadingSign,
-            CultureInfo.InvariantCulture, out var draft) && draft > 0 && decimal.Round(draft, 2) == draft;
-        PreviewExpense(valid ? draft : 0m);
     }
 
-    private decimal ExpenseAmount()
-    {
-        var amount = _spendingAmount.Value;
-        return double.IsFinite(amount) && amount > 0 && amount < (double)decimal.MaxValue
-            ? decimal.Round((decimal)amount, 2) : 0;
-    }
+    private decimal? ExpenseAmount() => ExpenseEntry.Amount(_expenseEdit, _spendingAmount.Value);
 
-    private void PreviewExpense(decimal? draft = null)
+    private void PreviewExpense()
     {
         var group = GetSelectedOrganization();
-        var amount = draft ?? ExpenseAmount();
+        var entered = ExpenseAmount();
+        var amount = entered ?? 0m;
         var remaining = group.Cash - amount;
         var bills = _simulator.CashbookPaymentsOf(group.Id).Sum(p => p.Amount);
         var issue = _world.IsDissolved(group.Id) ? BiographyText("The association has dissolved.", "Объединение распущено.")
-            : amount <= 0 ? BiographyText("Enter a positive amount.", "Введите сумму больше нуля.")
+            : entered == null ? BiographyText("Enter a positive amount with up to two decimal places.",
+                "Введите сумму больше нуля, до двух знаков после запятой.")
             : remaining < 0 ? CashbookRemainder(remaining) : null;
         var text = issue ?? BiographyText("After expense  ", "После расхода  ") + Money(remaining);
         if (issue == null && bills > 0)
@@ -2148,6 +2191,12 @@ public partial class MainScene : Control
     private void SpendFunds()
     {
         var organization = GetSelectedOrganization();
+        if (ExpenseAmount() is not { } amount)
+        {
+            PreviewExpense();
+            _spendingAmount.GetLineEdit().GrabFocus();
+            return;
+        }
         if (string.IsNullOrWhiteSpace(_spendingPurpose.Text))
         {
             _statusLabel.Text = BiographyText("Enter the spending purpose first.", "Укажите назначение расхода.");
@@ -2156,7 +2205,10 @@ public partial class MainScene : Control
         }
         try
         {
-            _simulator.Execute(new SpendCommand(organization.Id, ExpenseAmount(), _spendingPurpose.Text));
+            _simulator.Execute(new SpendCommand(organization.Id, amount, _spendingPurpose.Text));
+            // Consume only the accepted instruction. A second key press or
+            // queued click must not issue it again.
+            _spendingPurpose.Clear();
             RefreshAll();
             _statusLabel.Text = Ui("expense-recorded", organization.Name);
         }
@@ -2478,6 +2530,7 @@ public partial class MainScene : Control
         ResetDossierFilters();
         ResetMemberFilters();
         _simulator = campaign.Simulator;
+        ResetExpenseEntry();
         _lastAdvanceFrom = null;
         _calendarFixtureId = null;
         _ledgerEntryId = null;

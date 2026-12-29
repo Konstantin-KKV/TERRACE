@@ -75,6 +75,8 @@ public partial class MainScene
         _archiveSearch.Text = search;
         if (workspace == Workspace.Records) ApplyArchiveFilter();
         _spendingAmount.Value = expense;
+        if (_expenseEdit != null) _spendingAmount.GetLineEdit().Text = _expenseEdit;
+        PreviewExpense();
         _spendingPurpose.Text = purpose;
         _workshopTabs.CurrentTab = workshopTab;
         _fanzineTitle.Text = zineTitle;

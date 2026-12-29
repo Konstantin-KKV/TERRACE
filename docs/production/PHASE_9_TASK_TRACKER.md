@@ -3,7 +3,7 @@
 Generated from [acceptance](PHASE_9_ACCEPTANCE.csv) with `python3 -B tools/qa/phase9_ledger.py --write`.
 See [plan](PHASE_9_MASTER_PLAN.md) for gates and [state](PHASE_9_STATE.md) for the next run.
 
-71 Planned · 125 Implemented-Unverified · 48 Verified-Scenario · 1 Visual-Review-Pending · 8 Human-Review-Pending · 1 Blocked · 0 Deferred-with-reason
+70 Planned · 126 Implemented-Unverified · 48 Verified-Scenario · 1 Visual-Review-Pending · 8 Human-Review-Pending · 1 Blocked · 0 Deferred-with-reason
 
 | ID | Deliverable | Needs | Status | Evidence or open scope |
 |---|---|---|---|---|
@@ -25,7 +25,7 @@ See [plan](PHASE_9_MASTER_PLAN.md) for gates and [state](PHASE_9_STATE.md) for t
 | P9-B01.07 | Spatial tokens | AG | Verified-Scenario | [Proof](../qa/PHASE_9_SPACING.md) · Campaign and frame theme variations, common columns and documents, 12 paired profiles. 960 bounds, 336 captures and hashes. Optical exceptions remain subject to visual review. |
 | P9-B02.01 | Identity and clock | AG | Implemented-Unverified | [Proof](../qa/PHASE_9_GROUP_CLOCK.md) · Group date disclosure, source routing, post-payment update, Escape and mode switch verified in four native runs. Additional states pending. |
 | P9-B02.02 | Context return | AG | Implemented-Unverified | [Proof](../qa/PHASE_9_MATCH_STOP.md) · Two protected date changes now supersede stale group selection with the exact trip or shift. Other workspaces and back navigation pending. |
-| P9-B02.03 | Command semantics | AG | Implemented-Unverified | [Proof](../qa/PHASE_9_ORDER.md) · Workshop revision checkout isolates unrelated purchases. Defer, all bookings, forecast, payment and restoration verified. Other rooms open. |
+| P9-B02.03 | Command semantics | AG | Implemented-Unverified | [Proof](../qa/PHASE_9_EXPENSE_ENTRY.md) · See ORDER and EXPENSE_ENTRY. Correctable reasons, amount and purpose guards, keyboard repeats and switches verified. Remaining command families and destructive actions open. |
 | P9-B02.04 | Scroll and action bar | AG | Implemented-Unverified | [Proof](../qa/PHASE_9_JOURNAL_INDEX.md) · Preserved the two sheets with 240 samples, 96 focus requests. All four chapter sets on one line at both zooms in both languages. Continue with other departments. |
 | P9-B02.05 | Keyboard and focus | AG | Implemented-Unverified | [Proof](../qa/PHASE_9_JOURNAL_INDEX.md) · Profile by Enter, Escape and pointer return. 396 button checks, plus long archive navigation. Remaining departments and input states need coverage. |
 | P9-B02.06 | Compact match and deadline | AG | Implemented-Unverified | [Proof](../qa/PHASE_9_BETWEEN.md) · Personal and group summary, date, week, fixture and decisions, including an empty match list and reload. Long names and year boundaries open. |
@@ -43,7 +43,7 @@ See [plan](PHASE_9_MASTER_PLAN.md) for gates and [state](PHASE_9_STATE.md) for t
 | P9-B04.04 | City | B02 B03 | Implemented-Unverified | [Proof](../qa/PHASE_9_CITY_ROOM.md) · Six meeting dates, public notices, paid attendance, alternate host and linked receipts. Further civic venues and transport links open. |
 | P9-B04.05 | Career | B02 B03 | Implemented-Unverified | [Proof](../qa/PHASE_9_REUNION.md) · Personal week, event, alternatives, private diary and actual contact dates linked. Two-line links measured on real 5/10 year returns. Broader screen states and human composition review open. |
 | P9-B04.06 | Map | B02 B03 | Implemented-Unverified | [Proof](../qa/PHASE_9_ATLAS_VISITS.md) · Pilot city selection, live date, source-linked archived visits and layered key verified. Broader country hierarchy, boundary policy and data review remain. |
-| P9-B04.07 | Finance | B02 B03 | Verified-Scenario | [Proof](../qa/PHASE_9_DAILY_CASH.md) · Bounded finance scenario. Cash, next bill, match estimate, day breakdown, shortfall, receipts, typed expense, search over 69 items and reload in two languages. Other funds and visual signoff remain. |
+| P9-B04.07 | Finance | B02 B03 | Verified-Scenario | [Proof](../qa/PHASE_9_EXPENSE_ENTRY.md) · See DAILY_CASH for the daybook, filters, obligations and reload. Six invalid literal cases blocked, group and load isolated, repeat activation consumed, one exact debit restored. Restricted flows separate. |
 | P9-B04.08 | Museum | B02 B03 | Verified-Scenario | [Proof](../qa/PHASE_9_HANGINGS.md) · Actual show labels follow entry, maker, display, condition and same-day repair. Pending commitments cannot be doubled. 21 native runs include old saves, ticket gifts and return letters. |
 | P9-B04.09 | Newspaper | B02 B03 | Verified-Scenario | [Proof](../qa/PHASE_9_NEWSROOM.md) · Typed public contribution, one fee, a dated correction, a late reader thread, source and staff in historical and new editions, keyboard and pointer in RU and EN. |
 | P9-B04.10 | State samples | B02 B03 | Implemented-Unverified | [Proof](../qa/PHASE_9_PROGRAMME.md) · Before/after on first visit, single booking, two cups and a decade of programmes, plus cashbook live states. Continue other families. |
@@ -163,7 +163,7 @@ See [plan](PHASE_9_MASTER_PLAN.md) for gates and [state](PHASE_9_STATE.md) for t
 | P9-F03.02 | Scene registry | F01 B01 | Implemented-Unverified | [Proof](../qa/PHASE_9_STADIUM_STUDIES.md) · Six registered empty-bank studies keyed to the plan in trip and receipt. Missing-art fallbacks exercised. Broader scene coverage and local art review needed. |
 | P9-F03.03 | Language coverage | F01 B01 | Implemented-Unverified | [Proof](../qa/PHASE_9_ADMISSIONS.md) · Native bilingual charter records and localized search passed, wider event coverage remains |
 | P9-F03.04 | Paired starts | F01 B01 | Implemented-Unverified | [Proof](../qa/PHASE_9_STADIUM_STUDIES.md) · Four matched starts show the actual transport, layout, club identifiers and dated fare. Three share an archetype. Location-specific artwork remains open. |
-| P9-F10.01 | Financial flows | D10 E02 E20 | Planned | evidence/P9-F10.01/ |
+| P9-F10.01 | Financial flows | D10 E02 E20 | Implemented-Unverified | [Proof](../qa/PHASE_9_EXPENSE_ENTRY.md) · Same draft cannot post twice or change payer. One exact debit and restored balances in two locales. Full flow map, restricted and cross-account cases pending. |
 | P9-F10.02 | Price drivers | D10 E02 E20 | Implemented-Unverified | [Proof](../qa/PHASE_9_REGIONAL_BUDGET.md) · 30 matched personal paths across five starts, from 0 to 39 underpaid weeks, 19 overnight orders. Geographic reach and cost of access differ. Wider economic review open. |
 | P9-F10.03 | Policy comparison | D10 E02 E20 | Implemented-Unverified | [Proof](../qa/PHASE_9_DELEGATION.md) · Four management policies over two seeds compared in addition to the prior personal controls. Other strategies remain. |
 | P9-F10.04 | Workload and growth | D10 E02 E20 | Implemented-Unverified | [Proof](../qa/PHASE_9_DELEGATION.md) · Real duty hours, restricted records and handover controls affect seats without duplicate spending. Mixed long-run commitments and broader passive-income review still needed. |

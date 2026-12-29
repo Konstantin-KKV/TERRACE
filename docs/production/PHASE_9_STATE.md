@@ -447,3 +447,7 @@ The interactive personal passport now follows a stamped visit to its journey and
 ## Shared scale after 103568e9
 
 [Spacing](../qa/PHASE_9_SPACING.md) and its paired measurements cover both native themes. 24 matched runs across languages, sizes and zoom, 336 captures, 648 inputs and 960 bounds. 85 Python QA tests passed. The two verbose map reruns completed without reproducing the earlier ObjectDB warning. Its cause is still open. Next protect cash entry on Enter, focus loss and repeated submission. Both languages reproduced silent reinterpretation of all six invalid drafts in separate controls.
+
+## Ordinary expense after 4a8cbfeb
+
+[The native cash entry](../qa/PHASE_9_EXPENSE_ENTRY.md) fixes silent rounding, mathematical expression evaluation at authorization, double payment, cross-group and cross-load drafts. Validation before preview and command, with the original simulation posting and native arrow control. Build and 476 simulation plus 526 focused persistence tests. Reproduced the four defects, then 21 distinct finance runs passed. Keep the original daybook checks. Next test how actual work together can change a later vote without assigning beliefs.
