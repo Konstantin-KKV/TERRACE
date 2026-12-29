@@ -2188,6 +2188,7 @@ public partial class MainScene : Control
 
     public override void _Input(InputEvent input)
     {
+        _observation?.Input(input);
         if (input is InputEventMouse pointer) _layerPointer = pointer.Position;
         if (_clockThrough.HasValue && PauseForInput(input)) return;
         if (_pendingCampaign is not null) GetViewport().SetInputAsHandled();

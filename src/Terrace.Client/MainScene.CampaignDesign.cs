@@ -30,6 +30,7 @@ public partial class MainScene
 
     public override void _ExitTree()
     {
+        _observation?.Record(StudyObservation.Action.Interrupted, _studyStep);
         if (_study != null) GetTree().NodeAdded -= ObserveStudyButton;
         _campaignFrame?.Dispose();
         _campaignFrame = null;

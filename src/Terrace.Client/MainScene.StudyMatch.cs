@@ -19,7 +19,7 @@ public partial class MainScene
 
     private void StudyMatch(ref StudyCue cue)
     {
-        StudyCue Hint(string en, string ru, bool met = false) => new(BiographyText(en, ru), met);
+        StudyCue Hint(string en, string ru, bool met = false, string target = null) => new(BiographyText(en, ru), met, Target: target);
         // The first saved design belongs to this lesson even after the player changes
         // language, adds a revision or creates a second design.
         var design = _world.StandDesigns.FirstOrDefault();
@@ -37,6 +37,8 @@ public partial class MainScene
         var order = _simulator.ChoreographyFor(owner.Id, fixture.Id);
         var lot = order == null ? null : _simulator.PrintMaterialsFor(owner.Id, fixture.Id);
         const int revision = 1;
+        if (order == null && fixture.Result != null)
+            _observation?.Record(StudyObservation.Action.MissedPrint, _studyStep);
         if ((order != null && (order.Cancellation != null || order.Partner != null ||
                 lot?.DesignId != design.Id || lot.Revision != revision)) ||
             (order == null && (design.Latest.Number != revision || fixture.Result != null)) ||
@@ -52,6 +54,7 @@ public partial class MainScene
             var estimate = _simulator.EstimateStandDesign(design.Id, revision);
             if (fixture.Date.DayNumber - _world.CurrentDate.DayNumber < estimate.PreparationDays)
             {
+                _observation?.Record(StudyObservation.Action.MissedPrint, _studyStep);
                 cue = Hint("The print deadline has passed. Save & exit practice and start the lesson over.",
                     "Печать уже не успеют закончить. Сохраните и выйдите, затем начните занятие сначала.");
                 return;
@@ -63,19 +66,20 @@ public partial class MainScene
             var selected = editing && _editedDesign == design.Id && SavedStandMatchesDraft(design);
             if (_studyStep == 0 || !editing && !reviewing)
                 cue = Hint("Open Workshop to find the artwork for our first home match.",
-                    "Откройте мастерскую. Там хранится эскиз к первому домашнему матчу.", editing || reviewing);
+                    "Откройте мастерскую. Там хранится эскиз к первому домашнему матчу.", editing || reviewing, "nav-culture");
             else if (editing && _editedDesign == design.Id && !selected)
                 cue = Hint("Undo your changes to try the original print. Saving a revision changes this exercise.",
                     "Отмените правки, чтобы попробовать исходный рисунок. Новая версия изменит задание.");
             else if (_studyStep == 1 || editing && !selected)
                 cue = Hint($"Under Layers, choose “{design.Name}” from the design list. Printing is still unpaid.",
-                    $"В разделе «Слои» выберите в списке эскизов «{design.Name}». Печать ещё не оплачена.", selected || reviewing);
+                    $"В разделе «Слои» выберите в списке эскизов «{design.Name}». Печать ещё не оплачена.", selected || reviewing, "saved-study-design");
             else if (_studyStep == 2 || !reviewing)
                 cue = Hint($"Choose Review revision 1. Check today's crew against the {estimate.MinimumParticipants} holders needed.",
-                    $"Нажмите «К матчу» у эскиза. Проверьте, хватит ли людей. Нужно держателей — {estimate.MinimumParticipants}.", reviewing);
+                    $"Нажмите «К матчу» у эскиза. Проверьте, хватит ли людей. Нужно держателей — {estimate.MinimumParticipants}.", reviewing, "workshop-review-saved-design");
             else
                 cue = Hint($"Pay {Money(estimate.Budget)} for “{design.Name}”. Payment is final, even if the crew falls short.",
-                    $"Оплатите «{design.Name}» за {Money(estimate.Budget)}. Деньги не вернутся даже при нехватке людей.");
+                    $"Оплатите «{design.Name}» за {Money(estimate.Budget)}. Деньги не вернутся даже при нехватке людей.",
+                    target: "matchday-choreography-commit");
             return;
         }
 
@@ -103,11 +107,13 @@ public partial class MainScene
                         sheet.Position = new Vector2I(sheet.Position.X, top);
                 }
                 cue = Hint($"Matchday · {date}. Find the {lot.Total} reserved cells on the ticket and open Forecast this print.",
-                    $"День матча · {date}. Найдите резерв на билете ({lot.Total} яч.) и нажмите «Прогноз показа».", inspected);
+                    $"День матча · {date}. Найдите резерв на билете ({lot.Total} яч.) и нажмите «Прогноз показа».", inspected,
+                    StudyVisible("matchday-paid-materials") ? "matchday-run-study" : "nav-matchday");
             }
             else
                 cue = Hint("Turnout can change. Choose To next fixture to see who actually takes part.",
-                    "Прогноз может измениться. Нажмите «К матчу», чтобы проверить явку.");
+                    "Прогноз может измениться. Нажмите «К матчу», чтобы проверить явку.",
+                    target: "campaign-advance-fixture");
             return;
         }
 
@@ -118,7 +124,7 @@ public partial class MainScene
         {
             cue = Hint($"Matchday · {date}. The {lot.Total} cells are used. Open the paid order below the stand.",
                 $"День матча · {date}. Израсходовано {lot.Total} яч. Под трибуной откройте оплаченный заказ.",
-                _archiveShownId == order.ConfirmationHistoryId && _archiveFile.IsVisibleInTree());
+                _archiveShownId == order.ConfirmationHistoryId && _archiveFile.IsVisibleInTree(), "home-display-original-order");
             return;
         }
         if (_studyStep <= 6)
@@ -133,7 +139,7 @@ public partial class MainScene
                 cue = Hint("Choose Replay display below the stand. Watch for gaps in the stripes.",
                     "Нажмите «Повтор показа» под трибуной. Посмотрите, где остались пробелы.",
                     StudyTapped("matchday-replay") && FindChild("matchday-stand-stage", true, false) is StandSectionProof stage &&
-                    stage.GetMeta("playing", false).AsBool());
+                    stage.GetMeta("playing", false).AsBool(), "matchday-replay");
             return;
         }
         // The direct report link and an explicit selection of this exact record
@@ -143,6 +149,6 @@ public partial class MainScene
         cue = new StudyCue(BiographyText(
             $"Matchday · {date}. Only {actual.Participants} of {order.MinimumParticipants} holders came. Under the stand, open the match report.",
             $"День матча · {date}. Пришли {actual.Participants} из {order.MinimumParticipants} держателей. Под трибуной нажмите «Открыть запись матча»."),
-            filed, Last: true);
+            filed, Last: true, Target: "home-display-outcome-record");
     }
 }

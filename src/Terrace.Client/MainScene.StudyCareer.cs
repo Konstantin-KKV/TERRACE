@@ -51,6 +51,11 @@ public partial class MainScene
         }
 
         var day = StudyPaper("day");
+        string OpenMatch(string action) => !day ? "read-day"
+            : _personalFixture != match.Id ? $"post-{match.Id.Value}" : action;
+        string ReadMatch(string action) => !StudyPaper("career-path") ? "read-career-path"
+            : _storyFilter != StoryKind.Matches ? "career-path-Matches"
+            : _storySelection != ticket?.OutcomeId ? "career-path-events" : action;
         var date = MatchDate(match.Date);
         var funds = Money(_world.PersonalBalance(career.CharacterId));
         var hours = _simulator.PersonalFreeHours(_world.CurrentDate);
@@ -61,17 +66,17 @@ public partial class MainScene
             case 0:
                 cue = new(BiographyText($"Work and match → find the home fixture on {date}.",
                     $"«Работа и матч» → найдите домашний матч {date}."),
-                    day && _personalFixture == match.Id && StudyVisible("career-fixture-page"));
+                    day && _personalFixture == match.Id && StudyVisible("career-fixture-page"), Target: OpenMatch(null));
                 break;
             case 1:
                 cue = new(BiographyText($"Open Personal cashbook. {funds} is yours to spend. The group pays separately.",
                     $"Откройте «Личную кассу». Ваши средства — {funds}. У группы свой счёт."),
-                    StudyPaper("personal-money") && StudyVisible("career-cashbook-lines"));
+                    StudyPaper("personal-money") && StudyVisible("career-cashbook-lines"), Target: "read-personal-money");
                 break;
             case 2:
                 cue = new(BiographyText($"Work and match → check your shift. You have {hours} h free today.",
                     $"«Работа и матч» → сверьтесь с графиком смен. Свободно сегодня — {hours} ч."),
-                    day && StudyVisible("career-work-register"));
+                    day && StudyVisible("career-work-register"), Target: "read-day");
                 break;
             case 3:
                 cue = new(hours < length
@@ -80,24 +85,26 @@ public partial class MainScene
                     : BiographyText($"Work and match → Study logistics. Allow {length} h and {Money(fee)} from your own cash.",
                         $"«Работа и матч» → «Учиться логистике». Заложите {length} ч и {Money(fee)} из личной кассы."),
                     career.EducationSessions > 0 && career.Activities.Any(a => a.Kind == PersonalActionKind.Study &&
-                        a.Hours == length && Paid(a.TransactionId, fee)));
+                        a.Hours == length && Paid(a.TransactionId, fee)),
+                    Target: hours < length ? "campaign-advance-day" : day ? "act-Study" : "read-day");
                 break;
             case 4:
                 var price = ticket?.Cost ?? _simulator.PersonalTripOffers(match.Id)
                     .First(o => o.Travel == PersonalTravel.HomeTicket).Cost;
                 cue = new(BiographyText($"Work and match → {date} → Home ticket. Price {Money(price)}, balance {funds}.",
                     $"«Работа и матч» → {date} → «Домашний билет». Цена {Money(price)}, у вас {funds}."),
-                    ticket != null);
+                    ticket != null, Target: OpenMatch("trip-HomeTicket"));
                 break;
             case 5:
                 cue = new(BiographyText($"To match → {date}. Payment reserves a place. Health and free time still matter.",
                     $"«К матчу» → {date}. Билет оплачен. Чтобы попасть на стадион, нужны время и здоровье."),
-                    ticket?.OutcomeId != null && ticket.Result != null && match.Result != null && _world.CurrentDate >= match.Date);
+                    ticket?.OutcomeId != null && ticket.Result != null && match.Result != null && _world.CurrentDate >= match.Date,
+                    Target: "campaign-advance-fixture");
                 break;
             case 6:
                 cue = new(BiographyText($"My story → Matches. Select the outcome on {date} and compare it with the booking.",
                     $"«Мой путь» → «Матчи». Выберите итог за {date} и сравните с покупкой билета."),
-                    StudyStory(StoryKind.Matches, ticket?.OutcomeId), !attended);
+                    StudyStory(StoryKind.Matches, ticket?.OutcomeId), !attended, ReadMatch(null));
                 break;
             case 7:
                 var focus = GetViewport().GuiGetFocusOwner();
@@ -105,7 +112,8 @@ public partial class MainScene
                     $"«Мой путь» → «Матчи» → {date} → «Найти штамп». Сверьте посещение в паспорте."),
                     StudyPaper("travel-book") && StudyTapped("career-source-travel-book") && attended &&
                     focus?.GetMeta("fixture_id", "").AsString() == match.Id.Value.ToString() &&
-                    _world.PassportStamps.Any(s => s.CharacterId == career.CharacterId && s.FixtureId == match.Id), true);
+                    _world.PassportStamps.Any(s => s.CharacterId == career.CharacterId && s.FixtureId == match.Id), true,
+                    ReadMatch("career-source-travel-book"));
                 break;
         }
     }

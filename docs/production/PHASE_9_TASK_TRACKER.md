@@ -3,7 +3,7 @@
 Generated from [acceptance](PHASE_9_ACCEPTANCE.csv) with `python3 -B tools/qa/phase9_ledger.py --write`.
 See [plan](PHASE_9_MASTER_PLAN.md) for gates and [state](PHASE_9_STATE.md) for the next run.
 
-213 Planned · 23 Implemented-Unverified · 10 Verified-Scenario · 1 Visual-Review-Pending · 6 Human-Review-Pending · 1 Blocked · 0 Deferred-with-reason
+208 Planned · 27 Implemented-Unverified · 10 Verified-Scenario · 1 Visual-Review-Pending · 7 Human-Review-Pending · 1 Blocked · 0 Deferred-with-reason
 
 | ID | Deliverable | Needs | Status | Evidence or open scope |
 |---|---|---|---|---|
@@ -51,12 +51,12 @@ See [plan](PHASE_9_MASTER_PLAN.md) for gates and [state](PHASE_9_STATE.md) for t
 | P9-B05.02 | Input and comparison matrix | B01 B02 | Implemented-Unverified | [Proof](../qa/PHASE_9_TYPE.md) · Seventeen states, two inputs, 12 profile runs with live resize, plus one fallback. Further specimens and scene comparisons remain. |
 | P9-C01.01 | Campaign selection | B02 | Implemented-Unverified | [Proof](../qa/PHASE_9_SHORTLIST.md) · Filtered random group, undo, cancel and confirm verified in RU/EN through next day and resume. Check introductory context and goals separately. |
 | P9-C01.02 | Personal circumstances | B02 | Planned | evidence/P9-C01.02/ |
-| P9-C02.01 | Group opening | C01 | Planned | evidence/P9-C02.01/ |
-| P9-C02.02 | Personal opening | C01 | Planned | evidence/P9-C02.02/ |
-| P9-C02.03 | Lesson continuity | C01 | Planned | evidence/P9-C02.03/ |
+| P9-C02.01 | Group opening | C01 | Implemented-Unverified | [Proof](../qa/PHASE_9_LESSONS.md) · Existing workshop to partial display and exact outcome, two routes. Need combined HQ and council entry, player-created design and general alternatives. |
+| P9-C02.02 | Personal opening | C01 | Implemented-Unverified | [Proof](../qa/PHASE_9_LESSONS.md) · Guided personal choice to attendance and passport through resume. Free choice of character and next goal still separate. |
+| P9-C02.03 | Lesson continuity | C01 | Implemented-Unverified | [Proof](../qa/PHASE_9_LESSONS.md) · Two contextual locators, isolated copies, hiding hints, replay and corruption protection. Other modules and working drafts need coverage. |
 | P9-C02.04 | Context help | C01 | Planned | evidence/P9-C02.04/ |
-| P9-C02.05 | Private traces | C01 | Planned | evidence/P9-C02.05/ |
-| P9-C02.06 | Blind test brief | C01 | Planned | evidence/P9-C02.06/ |
+| P9-C02.05 | Private traces | C01 | Implemented-Unverified | [Proof](../qa/PHASE_9_LESSONS.md) · Opt-in local observations verified across 23 visits. Missed cutoff tracked for print exercise only. Need other commitments and interruption cases. |
+| P9-C02.06 | Blind test brief | C01 | Human-Review-Pending | [Proof](../qa/PHASE_9_LESSONS.md) · Blind Russian session script and recording sheet ready. Independent play and baseline observation absent. |
 | P9-C03.01 | Register and rights | A03 | Implemented-Unverified | [Proof](../qa/PHASE_9_PRINTS.md) · 494 single prints checked. Legacy sheets and missing source metadata remain |
 | P9-C03.02 | Selection and fallback | A03 | Implemented-Unverified | [Proof](../qa/PHASE_9_PRINTS.md) · P-007 mapping confirmed. Safe explicitly labelled fallback remains when developer art is disabled. |
 | P9-C03.03 | Style and repeats | A03 | Visual-Review-Pending | [Proof](../qa/PHASE_9_PRINTS.md) · Monochrome runtime proof in Niš, linked and Berezina. Framing and human review outstanding |

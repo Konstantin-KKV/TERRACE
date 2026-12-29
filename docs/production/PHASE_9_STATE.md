@@ -61,3 +61,7 @@ Twenty runs through 10, 25 or 50 years. [Daily measurements and paired controls]
 ## A05 / B03 · Bounded diary after d877d8c4
 
 All 2,291 original entries preserved through 29 pages. Two native 50-year scenarios, eight repeated-opening runs across two versions and the original RU career and EN signed issue tests passed. Median return stall 130.01 → 56.14 ms. [Observations](../qa/PHASE_9_REOPEN.md). Full regression on the earlier a900f77f recovery copy passed 3,238 tests.
+
+## C02 · Guided practice after 3899f94a
+
+Added optional focus-only guidance and opt-in aggregate test counters. The [practice checks](../qa/PHASE_9_LESSONS.md) include seven traced runs and an untraced control. A Russian first-session brief is ready. The workshop terms screen offers two different payments at once. Isolate revision review from ordinary bookings next.

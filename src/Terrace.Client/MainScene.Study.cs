@@ -54,7 +54,30 @@ internal sealed record StudyBookmark(int Bank, int Step, bool Complete, Guid Att
 
 public partial class MainScene
 {
-    private sealed record StudyCue(string Text, bool ObjectiveMet, bool Last = false);
+    private sealed record StudyCue(string Text, bool ObjectiveMet, bool Last = false, string Target = null);
+    private StudyObservation _observation;
+    private Button _studyLocate;
+    private string _studyTarget;
+
+    private Control StudyControl(string key)
+    {
+        if (key == null) return null;
+        var target = key == "saved-study-design" ? _designPicker : FindChild(key, true, false) as Control;
+        return IsInstanceValid(target) && IsUsable(target) && target.GetWindow() == GetWindow() ? target : null;
+    }
+
+    private void LocateStudyControl()
+    {
+        if (!_studyReady || _pendingCampaign != null || _studyComplete || !_studyHints) return;
+        var expected = _studyTarget;
+        TickStudy(1);
+        // An input on the old hint cannot follow a newly displayed prompt or activate a command.
+        if (expected != _studyTarget || StudyControl(expected) is not { } target) return;
+        target.GrabFocus();
+        for (var node = target.GetParent(); node != null && node != this; node = node.GetParent())
+            if (node is ScrollContainer scroll) scroll.EnsureControlVisible(target);
+        _observation?.Record(StudyObservation.Action.Locate, _studyStep);
+    }
     private static readonly Terrace.Core.OrganizationId StudyNorth = new(Guid.Parse("20000000-0000-0000-0000-000000000001"));
 
     private string _study;
@@ -84,6 +107,7 @@ public partial class MainScene
     private void StartStudy()
     {
         if (_study == null) return;
+        _observation = StudyObservation.Start(_study, !_studyReady);
         GetTree().NodeAdded += ObserveStudyButton;
         if (!_studyReady) return;
         switch (_study)
@@ -102,7 +126,9 @@ public partial class MainScene
         button.Pressed += () =>
         {
             if (_studyComplete || !IsInstanceValid(button) || button.Disabled) return;
-            _studyActions.Add(button.Name.ToString());
+            var control = button.Name.ToString();
+            _observation?.Press(control);
+            _studyActions.Add(control);
             _studyWait = 0;
         };
     }
@@ -120,9 +146,11 @@ public partial class MainScene
         _studyHint.AddThemeColorOverride("font_color",new Color("f1cf98"));
         _studyHint.AddThemeFontSizeOverride("font_size",17);
         line.AddChild(_studyHint);
+        _studyLocate = new Button { Name = "study-locate", Visible = false };
+        _studyLocate.Pressed += LocateStudyControl;
         _studyGuidance = new Button { Name = "study-guidance" };
         _studyReturn = new Button { Name = "study-return" };
-        foreach (var b in new[] { _studyGuidance,_studyReturn })
+        foreach (var b in new[] { _studyLocate,_studyGuidance,_studyReturn })
         {
             TerraceDesign.Command(b,"secondary",16,6);
             line.AddChild(b);
@@ -134,9 +162,22 @@ public partial class MainScene
         };
         _studyReturn.Pressed += () =>
         {
-            if (_pendingCampaign != null || (_studyReady && !WriteCampaignSave(SessionSavePath()))) return;
+            if (_pendingCampaign != null) return;
+            if (_studyReady && !WriteCampaignSave(SessionSavePath()))
+            {
+                _observation?.Record(StudyObservation.Action.SaveFailed, _studyStep);
+                return;
+            }
+            var trace = _observation;
             var menu = ProjectSettings.GetSetting("application/run/main_scene").AsString();
-            if (GetTree().ChangeSceneToFile(menu) != Error.Ok) _statusLabel.Text = Ui("menu-open-failed");
+            _observation = null;
+            if (GetTree().ChangeSceneToFile(menu) == Error.Ok)
+                trace?.Record(_studyComplete ? StudyObservation.Action.ExitComplete : StudyObservation.Action.ExitIncomplete, _studyStep);
+            else
+            {
+                _observation = trace;
+                _statusLabel.Text = Ui("menu-open-failed");
+            }
         };
     }
 
@@ -150,6 +191,7 @@ public partial class MainScene
         _campaignStore.Save(_world,next.Slot(_study),writeSummary:false,compress:true);
         next.Publish(_study);
         _bookmark = next;
+        _observation?.Record(StudyObservation.Action.Saved, _studyStep);
     }
 
     private void RestoreStudy()
@@ -157,6 +199,7 @@ public partial class MainScene
         _studyReady = true;
         _studyStep = _bookmark.Step;
         _studyComplete = _bookmark.Complete;
+        _observation?.Record(StudyObservation.Action.Restored, _studyStep);
         _studyActions.Clear();
         _studyWait = 0;
     }
@@ -171,6 +214,8 @@ public partial class MainScene
             _studyHint.Text = BiographyText("Practice could not be restored. Your last save is unchanged. Choose Start over from Practice.",
                 "Не удалось открыть занятие. Сохранение не изменено. В меню практики выберите «Сначала».");
             _studyReturn.Text = BiographyText("Exit without saving","Выйти без сохранения");
+            _studyLocate.Hide();
+            _observation?.Record(StudyObservation.Action.Unavailable, _studyStep);
             return;
         }
         StudyCue cue = null;
@@ -191,9 +236,14 @@ public partial class MainScene
                 _studyActions.Clear();
                 if (cue.Last) _studyComplete = true;
                 else { ++_studyStep; _studyWait = 0; }
+                _observation?.Record(_studyComplete ? StudyObservation.Action.Complete : StudyObservation.Action.Progress, _studyStep);
             }
             else break;
         }
+        _studyTarget = _studyHints && !_studyComplete && cue is { ObjectiveMet: false } ? cue.Target : null;
+        _studyLocate.Text = BiographyText("Show me","Показать");
+        _studyLocate.TooltipText = BiographyText("Focus the control without using it.", "Перейти к кнопке без нажатия.");
+        _studyLocate.Visible = StudyControl(_studyTarget) != null;
         _studyGuidance.Text = _studyHints ? BiographyText("Hide hints","Без подсказок") : BiographyText("Show hints","Подсказки");
         _studyReturn.Text = BiographyText("Save & exit practice","Сохранить и выйти");
         _studyHint.SetMeta("step",_studyStep);
