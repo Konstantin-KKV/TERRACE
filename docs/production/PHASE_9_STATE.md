@@ -407,3 +407,7 @@ Restored 854de4ec cleanly with 3,440 tests and no skips. [Working from the actua
 ## Disputed credit after d668967e
 
 [Rescheduling a review](../qa/PHASE_9_REVIEW_DAY.md) adds one conditional week to the existing joint review. Both names and the paid event survive. Tested three outcomes, direct purchase and a second collision across ten isolated native slots plus two older debate scenarios. Next follow the public paper to its own discussion after newer issues arrive.
+
+## Newspaper after e2c49089
+
+[Older editions](../qa/PHASE_9_NEWSROOM.md) reconnect to their own public reader correspondence after the board changes. The first failing Russian large-text route and both later-year readings now pass. Twelve native routes, including old and new issues, subscriptions and contested accounts. Next make roster shortfalls and pending deadlines apparent at headquarters before spending or skipping a date.

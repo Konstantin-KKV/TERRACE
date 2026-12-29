@@ -3,7 +3,7 @@
 Generated from [acceptance](PHASE_9_ACCEPTANCE.csv) with `python3 -B tools/qa/phase9_ledger.py --write`.
 See [plan](PHASE_9_MASTER_PLAN.md) for gates and [state](PHASE_9_STATE.md) for the next run.
 
-79 Planned · 121 Implemented-Unverified · 44 Verified-Scenario · 1 Visual-Review-Pending · 8 Human-Review-Pending · 1 Blocked · 0 Deferred-with-reason
+78 Planned · 121 Implemented-Unverified · 45 Verified-Scenario · 1 Visual-Review-Pending · 8 Human-Review-Pending · 1 Blocked · 0 Deferred-with-reason
 
 | ID | Deliverable | Needs | Status | Evidence or open scope |
 |---|---|---|---|---|
@@ -45,7 +45,7 @@ See [plan](PHASE_9_MASTER_PLAN.md) for gates and [state](PHASE_9_STATE.md) for t
 | P9-B04.06 | Map | B02 B03 | Planned | evidence/P9-B04.06/ |
 | P9-B04.07 | Finance | B02 B03 | Verified-Scenario | [Proof](../qa/PHASE_9_DAILY_CASH.md) · Bounded finance scenario. Cash, next bill, match estimate, day breakdown, shortfall, receipts, typed expense, search over 69 items and reload in two languages. Other funds and visual signoff remain. |
 | P9-B04.08 | Museum | B02 B03 | Planned | evidence/P9-B04.08/ |
-| P9-B04.09 | Newspaper | B02 B03 | Planned | evidence/P9-B04.09/ |
+| P9-B04.09 | Newspaper | B02 B03 | Verified-Scenario | [Proof](../qa/PHASE_9_NEWSROOM.md) · Typed public contribution, one fee, a dated correction, a late reader thread, source and staff in historical and new editions, keyboard and pointer in RU and EN. |
 | P9-B04.10 | State samples | B02 B03 | Implemented-Unverified | [Proof](../qa/PHASE_9_PROGRAMME.md) · Before/after on first visit, single booking, two cups and a decade of programmes, plus cashbook live states. Continue other families. |
 | P9-B05.01 | Native controls | B01 B02 | Verified-Scenario | [Proof](../qa/PHASE_9_COMPONENTS.md) · The extended native lab spans both tabs and the named specimens, including real confirmation, tooltip and paged cash. Visual judgement separate. |
 | P9-B05.02 | Input and comparison matrix | B01 B02 | Verified-Scenario | [Proof](../qa/PHASE_9_COMPONENTS.md) · 12 paired native configurations, 288 captures, real resizes, focus, empty/one/35 rows. Scroll assistance documented. Reviewer signoff pending separately. |
@@ -157,7 +157,7 @@ See [plan](PHASE_9_MASTER_PLAN.md) for gates and [state](PHASE_9_STATE.md) for t
 | P9-F02.05 | Private positions | F01 D10 | Planned | evidence/P9-F02.05/ |
 | P9-F02.06 | Voluntary cooperation | F01 D10 | Planned | evidence/P9-F02.06/ |
 | P9-F02.07 | Paid transition | F01 D10 | Implemented-Unverified | [Proof](../qa/PHASE_9_HOME_CLOCK.md) · Dated personal seat recovery for direct, member and pass bookings, registration or deliberate miss. Group paid travel separately exercised. Wider jurisdictions and obligations open. |
-| P9-F02.08 | Source-linked news | F01 D10 | Implemented-Unverified | [Proof](../qa/PHASE_9_RULINGS.md) · Correct old rules and dated changes in the register, archive and commentary. Need full news and civic comparison. |
+| P9-F02.08 | Source-linked news | F01 D10 | Implemented-Unverified | [Proof](../qa/PHASE_9_NEWSROOM.md) · Frozen paper and separate dated public discussion. The source and archive target survive later issues. Also see RULINGS for policy records. Broader institutional comparison still open. |
 | P9-F02.09 | Seed frequencies | F01 D10 | Verified-Scenario | [Proof](../qa/PHASE_9_RULINGS.md) · 1,817 decisions, 540 paired checkpoints, seven outcomes, transition and eligibility controls, preserved payments and 14 native runs. |
 | P9-F03.01 | Regional sheets | F01 B01 | Implemented-Unverified | [Proof](../qa/PHASE_9_STADIUM_STUDIES.md) · 16 circuit opening layout inventories and 6 measured templates. Transit, venue, culture, environment, palette and language sheets remain incomplete. |
 | P9-F03.02 | Scene registry | F01 B01 | Implemented-Unverified | [Proof](../qa/PHASE_9_STADIUM_STUDIES.md) · Six registered empty-bank studies keyed to the plan in trip and receipt. Missing-art fallbacks exercised. Broader scene coverage and local art review needed. |

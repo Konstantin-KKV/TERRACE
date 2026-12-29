@@ -44,41 +44,43 @@ public partial class MainScene
         Action<EventId?> sync = null;
         foreach (var report in _simulator.SignedReports(true,limit: 3))
         {
-            var paper = page;
-            if (_world.Wire?.Staffed != null && report.Post is { } post)
-            {
-                var column = new VBoxContainer();
-                var expand = RoomLink(page,BiographyText("Original and reader letters","Оригинал и письма читателей") +
-                    "   /   " + report.Byline, () => column.Visible = !column.Visible, false);
-                expand.ToggleMode = true;
-                expand.SizeFlagsHorizontal = SizeFlags.ExpandFill;
-                expand.Alignment = HorizontalAlignment.Left;
-                expand.AutowrapMode = TextServer.AutowrapMode.WordSmart;
-                expand.Name = $"wire-discussion-{post.Id.Value:N}";
-                page.AddChild(column);
-                sync += selected =>
-                {
-                    bool duplicate = selected == post.Id;
-                    expand.Visible = duplicate;
-                    expand.SetPressedNoSignal(false);
-                    column.Visible = !duplicate;
-                };
-                paper = column;
-            }
-            BoldLabel(paper, PaperName(report.Desk).ToUpper(UiCulture) + "   /   " + report.Byline + "   /   " +
-                LongDate(report.Published),17,Burgundy).AddThemeFontOverride("font",_figureFont);
-            var source = RoomLink(paper, report.Citation, () => OpenArchiveRecord(report.Result));
-            source.Name = "paper-source-" + report.Result.Value.ToString("N");
-            source.AutowrapMode = TextServer.AutowrapMode.WordSmart;
-            source.Alignment = HorizontalAlignment.Left;
-            source.SizeFlagsHorizontal = SizeFlags.ExpandFill;
-            EditorialLabel(paper,BiographyText("Opinion · ","Мнение · ") + report.Observation,22,Ink);
-            if (report.Post?.Photo is { } image)
-                PrintExposure(paper,image,"paper-photo-"+report.Result.Value.ToString("N"),true);
-            PrintLetters(paper,report.Correction,report.Post);
-            Rule(paper,Ink,2);
+            var paper = new VBoxContainer();
+            page.AddChild(paper);
+            PrintPublicCopy(paper,report);
+            sync += selected => paper.Visible = selected != report.Post.Id;
         }
         return sync;
+    }
+
+    private void PrintCorrespondence(Container parent, SignedReport report)
+    {
+        var letters = new VBoxContainer();
+        var expand = RoomLink(parent,BiographyText("Original and reader letters","Оригинал и письма читателей") +
+            "   /   " + report.Byline, () => letters.Visible = !letters.Visible, false);
+        expand.ToggleMode = true;
+        expand.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+        expand.Alignment = HorizontalAlignment.Left;
+        expand.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+        expand.Name = $"wire-discussion-{report.Post.Id.Value:N}";
+        parent.AddChild(letters);
+        letters.Hide();
+        PrintPublicCopy(letters,report);
+    }
+
+    private void PrintPublicCopy(VBoxContainer paper, SignedReport report)
+    {
+        BoldLabel(paper, PaperName(report.Desk).ToUpper(UiCulture) + "   /   " + report.Byline + "   /   " +
+            LongDate(report.Published),17,Burgundy).AddThemeFontOverride("font",_figureFont);
+        var source = RoomLink(paper, report.Citation, () => OpenArchiveRecord(report.Result));
+        source.Name = "paper-source-" + report.Result.Value.ToString("N");
+        source.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+        source.Alignment = HorizontalAlignment.Left;
+        source.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+        EditorialLabel(paper,BiographyText("Opinion · ","Мнение · ") + report.Observation,22,Ink);
+        if (report.Post?.Photo is { } image)
+            PrintExposure(paper,image,"paper-photo-"+report.Result.Value.ToString("N"),true);
+        PrintLetters(paper,report.Correction,report.Post);
+        Rule(paper,Ink,2);
     }
 
     private void PrintWitnessQuestion(VBoxContainer page,StandQuestion question,DispatchCorrection correction,

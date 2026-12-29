@@ -103,11 +103,14 @@ public sealed partial class CampaignSimulator
         return item.Description==line ? game : null;
     }
 
+    public Fixture? PublishedScore(OrganizationId observer, EventId id) =>
+        _world.Organizations.ContainsKey(observer) &&
+        _world.History.Find(h=>h.Id==id) is { Type:"FixtureResult" } record &&
+        PublicCandidate(record) ? ConfirmedScore(record) : null;
+
     public LeagueSeason? PublishedScoreSeason(OrganizationId observer, EventId id)
     {
-        if (!_world.Organizations.ContainsKey(observer) ||
-            _world.History.Find(h=>h.Id==id) is not { Type:"FixtureResult" } record ||
-            !PublicCandidate(record) || ConfirmedScore(record) is not {} game) return null;
+        if (PublishedScore(observer,id) is not {} game) return null;
         return _world.Seasons.FirstOrDefault(s=>s.FixtureIds.Contains(game.Id));
     }
 

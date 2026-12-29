@@ -16,8 +16,30 @@ public sealed partial class CampaignSimulator
         return book.Reports.Where(r => r.Published != null && r.Circle==null && (!sharedOnly || r.Post != null))
             .OrderByDescending(r => sharedOnly ? r.Post!.Day : r.Published!.Day)
             .ThenByDescending(r => r.Played).Skip(Math.Max(0,offset)).Take(Math.Clamp(limit,0,20))
-            .Select(r => new SignedReport(r.Fixture,r.Result,r.Byline,r.Citation,r.Copy,r.Published!.Day,
-                r.Desk,r.Correction,r.Post)).ToArray();
+            .Select(PublicCopy).ToArray();
+    }
+
+    private static SignedReport PublicCopy(Dispatch r) => new(r.Fixture,r.Result,r.Byline,r.Citation,
+        r.Copy,r.Published!.Day,r.Desk,r.Correction,r.Post);
+
+    // Keep the original edition frozen. Resolve its live correspondence by the
+    // actual public post, even when it has fallen off the most recent page.
+    public SignedReport? ReportBehindIssue(OrganizationId observer, WireIssue issue)
+    {
+        if (issue.Credits?.Letter is not { } letter || _world.Wire is not { Staffed: { } since } wire ||
+            issue.Published > _world.CurrentDate || letter.Shared <= since || letter.Shared >= issue.Published ||
+            !wire.Issues.Contains(issue) || _world.Career?.Press is not { } book ||
+            PublishedNewsItem(observer,issue.Source) is not { Type: "FixtureResult" }) return null;
+        var r = book.Reports.Find(x => x.Post?.Id == letter.Post);
+        if (r is not { Circle: null, Published: { } published, Post: { } post } ||
+            published.Day > post.Day || post.Day != letter.Shared || r.Reporter != letter.Reporter ||
+            r.Fixture != issue.Fixture || r.Result != issue.Source || r.Byline != letter.Byline ||
+            r.Copy != letter.Copy || issue.Scope != (r.Desk == PressDesk.FinalScore ? WireScope.National : WireScope.Independent))
+            return null;
+        var note = r.Correction is { } update && update.Day < issue.Published ? update : null;
+        if (note?.Id != letter.Correction || note?.Day != letter.Updated || note?.Copy != letter.Clarification)
+            return null;
+        return PublicCopy(r);
     }
 
     public PressBrief PreviewDispatch(FixtureId fixtureId, PressDesk desk)

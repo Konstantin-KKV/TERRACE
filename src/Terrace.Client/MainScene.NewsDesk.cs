@@ -203,7 +203,7 @@ public partial class MainScene
                 OverviewLabel(_newsColumns,BiographyText("Editorial comment · ","Мнение редакции · ")+note,18,Ink)
                     .Name="gate-editorial-"+article.Id.Value.ToString("N");
             var letter = PrintedLetter(article);
-            var title = letter is null ? ArchiveText(article) : OfficialHeading(letter);
+            var title = letter is null ? NewspaperText(observer,article) : OfficialHeading(letter);
             var headline = RoomLink(_newsColumns, title, () => OpenArchiveRecord(article.Id));
             headline.AddThemeFontOverride("font", _editorialFont);
             headline.AddThemeFontSizeOverride("font_size", lead ? 32 : 22);
@@ -388,7 +388,16 @@ public partial class MainScene
                 .Name="inquiry-unconfirmed";
     }
 
-    private void PrintWireStaff(Container parent, WireIssue issue, WireCredits staff)
+    private string NewspaperText(OrganizationId observer, VisibleHistoryEntry article)
+    {
+        if (_russian && article.Type == "FixtureResult" &&
+            _simulator.PublishedScore(observer,article.Id) is { Result: { } score } match &&
+            _world.Clubs.TryGetValue(match.HomeClubId,out var home) && _world.Clubs.TryGetValue(match.AwayClubId,out var away))
+            return $"{home.Name} — {away.Name}   {score.HomeGoals}–{score.AwayGoals}";
+        return ArchiveText(article);
+    }
+
+    private void PrintWireStaff(Container parent, WireIssue issue, WireCredits staff, SignedReport original)
     {
         string T(string en,string ru) => BiographyText(en,ru);
         if (staff.Letter is { } letter)
@@ -410,10 +419,14 @@ public partial class MainScene
             WireBeat.CloseGames => T("Close games","Упорные матчи"),
             _ => T("Terraces","Трибуны")
         };
-        var desk = T($"Editor {staff.Editor.Name}   /   {beat}   ·   Reporter {staff.Reporter.Name}   ·   Photo desk {staff.Photographer.Name}",
-            $"Редактор {staff.Editor.Name}   /   {beat}   ·   Корреспондент {staff.Reporter.Name}   ·   Фотослужба {staff.Photographer.Name}");
+        string Credit(string role, WireMember member) => (role + " " + member.Name).Replace(' ', '\u00a0');
+        var editor = Credit(T("Editor","Редактор"),staff.Editor);
+        var reporter = Credit(T("Reporter","Корреспондент"),staff.Reporter);
+        var photo = Credit(T("Photo","Фото"),staff.Photographer);
+        var desk = $"{editor} / {beat}   ·   {reporter}   ·   {photo}";
         var credits = OverviewLabel(parent,desk,17,Ink);
         credits.Name = "wire-credits";
+        if (original != null) PrintCorrespondence(parent,original);
         var staffIndex = new[] { staff.Editor, staff.Reporter, staff.Photographer };
         var past = _world.Wire.Issues.Where(i => i.Scope == issue.Scope && i.Number <= issue.Number && i.Credits != null).ToArray();
         credits.TooltipText = string.Join("\n",staffIndex.Select(person =>
@@ -484,8 +497,13 @@ public partial class MainScene
                 return;
             }
             var issue = archive[index];
-            viewing(issue.Credits?.Letter?.Post);
-            if (_simulator.PublishedNewsItem(observer,issue.Source) is not { } source) return;
+            if (_simulator.PublishedNewsItem(observer,issue.Source) is not { } source)
+            {
+                viewing(null);
+                return;
+            }
+            var original = _simulator.ReportBehindIssue(observer,issue);
+            viewing(original?.Post.Id);
             var related = _simulator.ParallelEditions(observer,issue);
             if (related.Count > 0)
             {
@@ -506,7 +524,7 @@ public partial class MainScene
                     EditorialLabel(alternate,WireComment(other),19,Ink);
                 }
             }
-            var text = EditorialLabel(body, MatchDate(source.Date) + "   /   " + ArchiveText(source), 24, Ink);
+            var text = EditorialLabel(body, MatchDate(source.Date) + "   /   " + NewspaperText(observer,source), 24, Ink);
             text.Name = "wire-report";
             text.SetMeta("source",issue.Source.Value.ToString("N"));
             if (issue.Context is { } id && _simulator.PublishedNewsItem(observer,id) is { } stand)
@@ -524,7 +542,7 @@ public partial class MainScene
                 testimony.AutowrapMode = TextServer.AutowrapMode.WordSmart;
             }
             OverviewLabel(body,T("OPINION   /   ","МНЕНИЕ   /   ")+WireComment(issue),19,Burgundy).Name = "wire-opinion";
-            if (issue.Credits is { } staff) PrintWireStaff(body,issue,staff);
+            if (issue.Credits is { } staff) PrintWireStaff(body,issue,staff,original);
             PrintChallenge(body,_simulator.AssessPaper(observer,issue));
             var proof = Columns(body,16);
             var metrics = ColumnBody(proof);
