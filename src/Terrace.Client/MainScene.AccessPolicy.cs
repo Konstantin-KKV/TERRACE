@@ -86,6 +86,21 @@ public partial class MainScene
         AccessRulingLabel(decision.Ruling) + "   /   " + MatchDate(decision.EffectiveOn) + "   ·   " +
         AccessScopeLabel(decision.After, policy);
 
+    // The paper of record is unchanged. Read it against decisions known on
+    // this campaign date, including an announced change that has not begun.
+    private string AccessAsOf(ClubTransition policy, AccessDecision selected)
+    {
+        var today = _world.CurrentDate;
+        var current = AccessScopeLabel(_world.AccessOn(policy, today), policy);
+        var now = BiographyText("Today · ", "Сегодня · ") + MatchDate(today) + "   /   " + current;
+        if (selected.Implemented == null) return now;
+        var next = AccessContext.At(policy, selected.Record, today)?.NextChange;
+        if (next == null) return BiographyText("Still applies on ", "Без изменений на ") + MatchDate(today);
+        var line = (next.Implemented == null ? BiographyText("Will change on ", "Изменится с ") :
+            BiographyText("Changed on ", "Изменено с ")) + MatchDate(next.EffectiveOn) + "   /   " + AccessRulingLabel(next.Ruling);
+        return line + "\n" + now;
+    }
+
     private string AccessRecord(EventId record)
     {
         foreach (var policy in _world.ClubTransitions)
@@ -106,9 +121,11 @@ public partial class MainScene
                     "   ·   " + MatchDate(plan.Outcome.ResolvedOn) + "   ·   " + Money(plan.Cost);
             }
             if (entry.Decision is not { } ruling) continue;
-            if (ruling.Record == record) return heading + RulingText(policy, ruling) + "\n" + AttendanceBrief(policy,entry,ruling.Indicators);
+            if (ruling.Record == record) return heading + RulingText(policy, ruling) + "\n" +
+                AccessAsOf(policy, ruling) + "\n" + AttendanceBrief(policy,entry,ruling.Indicators);
             if (ruling.Implemented == record)
-                return heading + BiographyText("In force · ", "Действует · ") + AccessScopeLabel(ruling.After, policy);
+                return heading + BiographyText("From ", "С ") + MatchDate(ruling.EffectiveOn) + "   /   " +
+                    AccessScopeLabel(ruling.After, policy) + "\n" + AccessAsOf(policy, ruling);
         }
         return string.Empty;
     }
@@ -171,6 +188,9 @@ public partial class MainScene
             var name=_world.Clubs[policy.ClubId].Name;
             if(item.Record==article.Id)
             {
+                if (item.Decision is { } known)
+                    return name + " · " + T("Hearing concluded ", "Слушания завершены ") + MatchDate(known.AdoptedOn) +
+                        " · " + RulingText(policy, known) + "\n" + AccessAsOf(policy, known);
                 var day=MatchDate(item.DecisionOn);
                 return T($"{name} · The hearing is open. No result has been announced. Check the decision on {day} before changing plans.",
                     $"{name} · Слушания открыты. Итог пока неизвестен. Перед сменой планов проверьте решение {day}.");
@@ -189,8 +209,8 @@ public partial class MainScene
                         $"{name} · Для матчей с {day} сверьте новые условия со стадионом и турниром в билете.");
             }
             if(ruling.Implemented==article.Id)
-                return T($"{name} · The published terms now apply. Payment alone does not establish who attended.",
-                    $"{name} · Новые условия действуют. По оплате билетов ещё нельзя судить о явке.");
+                return name + " · " + RulingText(policy, ruling) + "\n" + AccessAsOf(policy, ruling) +
+                    T("\nPayment alone does not establish who attended.", "\nПо оплате билетов ещё нельзя судить о явке.");
         }
         return null;
     }

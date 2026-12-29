@@ -33,6 +33,23 @@ public partial class MainScene
         var active=SeasonLink(view,T("Implemented","Введено"),"gate-live-source",()=>OpenArchiveRecord(Current().Decision.Implemented.Value));
         var predecessor=SeasonLink(view,T("Earlier rule","Прежнее правило"),"gate-earlier-source",
             ()=>OpenArchiveRecord(Current().Decision.Predecessor));
+        AccessContext Context() => Current().Decision is { } selected
+            ? AccessContext.At(policy, selected.Record, _world.CurrentDate) : null;
+        void Follow(AccessDecision change)
+        {
+            if (change != null) OpenArchiveRecord(change.Implemented ?? change.Record);
+        }
+        var previous = SeasonLink(view, T("Previous change", "Предыдущее изменение"), "gate-previous-change",
+            () => Follow(Context()?.PreviousChange));
+        var following = SeasonLink(view, T("Next change", "Следующее изменение"), "gate-next-change",
+            () => Follow(Context()?.NextChange));
+        void Point(Button button, AccessDecision change, string title)
+        {
+            button.Visible = change != null;
+            if (change == null) return;
+            button.Text = title + "   /   " + MatchDate(change.EffectiveOn) + " · " + AccessRulingLabel(change.Ruling);
+            button.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+        }
         AccessSubmission Filed()=>Current().Submissions.FirstOrDefault(s=>s.Testimony!=null);
         var report=SeasonLink(view,T("Cooperative report","Отчёт через совет"),"gate-seat-report",
             ()=>OpenArchiveRecord(Filed().Record));
@@ -46,11 +63,16 @@ public partial class MainScene
                 report.Text=T("Cooperative report · ","Отчёт через совет · ")+MatchDate(filing.On);
             source.Text=T("Consultation · ","Обсуждение · ")+MatchDate(h.OpenedOn);
             var decision=h.Decision;
+            var context = Context();
+            Point(previous, context?.PreviousChange, T("Previous change", "Предыдущее изменение"));
+            Point(following, context?.NextChange, T("Next change", "Следующее изменение"));
             ruling.Visible=decision!=null;
             active.Visible=decision?.Implemented!=null;
             predecessor.Visible=decision!=null && decision.PolicyId!=decision.Predecessor;
             if(decision==null)
             {
+                if (scope.HasMeta("record")) scope.RemoveMeta("record");
+                scope.SetMeta("effective", false);
                 scope.Text=(_world.CurrentDate<policy.TransferOn
                     ? T("Trial announced","Объявлен пробный режим")
                     : AccessScopeLabel(_world.AccessOn(policy,_world.CurrentDate),policy))+"\n"+
@@ -59,13 +81,14 @@ public partial class MainScene
             }
             var date=MatchDate(decision.EffectiveOn);
             scope.Text=AccessScopeLabel(decision.Before,policy)+"\n"+
-                (active.Visible ? T("From ","С ") : T("Due ","Вступит с "))+date+"   /   "+AccessScopeLabel(decision.After,policy);
+                (active.Visible ? T("From ","С ") : T("Due ","Вступит с "))+date+"   /   "+AccessScopeLabel(decision.After,policy)+
+                "\n"+AccessAsOf(policy,decision);
             ruling.Text=T("Adopted · ","Принято · ")+MatchDate(decision.AdoptedOn);
             active.Text=T("Implementation record · ","Запись о введении · ")+date;
             if(predecessor.Visible)
             {
                 var old=hearings.FirstOrDefault(prior=>prior.Decision?.Record==decision.Predecessor)?.Decision;
-                predecessor.Text=T("Replaces the rule of ","Заменяет правило от ")+MatchDate(old?.EffectiveOn ?? policy.TransferOn);
+                predecessor.Text=T("Original terms dated ","Основание прежних правил от ")+MatchDate(old?.EffectiveOn ?? policy.TransferOn);
             }
             scope.SetMeta("effective",active.Visible);
             scope.SetMeta("record",decision.Record.Value.ToString("N"));

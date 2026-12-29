@@ -189,3 +189,7 @@ D01. [Planner](../qa/PHASE_9_PLANNER.md). 78 focused, 436 simulation, eight nati
 ## Home gate after 9c089bf0
 
 [Last personal refund day](../qa/PHASE_9_HOME_CLOCK.md) closes a missed stop on tickets sold before a registration change. Ten native settlement paths, 61 focused and 436 simulation tests passed. The wider 103 cases from the previous block passed. Next trace the effective rules and the separate decisions that amend them.
+
+## Effective terms after 13411f63
+
+[Changes and sources](../qa/PHASE_9_RULINGS.md) separates past decisions, their original legal basis and present scope. 14 native passes and 540 paired checkpoints. First decision differed in 4 of 54 pairs. No scope difference between paired endpoints after 50 years in this sample. The clean restore of 2eac1dda passed 436 + 2,861 with zero failures or skips in 910.00 seconds. The recovery list and commit index were refreshed. Next inspect personal breaks, optional return and retained memories.

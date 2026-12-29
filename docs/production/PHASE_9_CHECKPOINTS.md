@@ -1,8 +1,8 @@
 # Phase 9 · Source history
 
-Through `5fe40a22687c274e5858242df6bed4a8a5b02c2c`
+Through `13411f63dd30292fefc3e1a724f968b0b418cf9f`
 
-Base `c223eb4e1efe0185d6c57711572fbfb2a28cf52c`. 44 commits and 238 paths with a net change. [Files](PHASE_9_FILES.csv) · [Evidence and current state](PHASE_9_STATE.md) · [Restore points](PHASE_9_RECOVERY_POINTS.md).
+Base `c223eb4e1efe0185d6c57711572fbfb2a28cf52c`. 47 commits and 248 paths with a net change. [Files](PHASE_9_FILES.csv) · [Evidence and current state](PHASE_9_STATE.md) · [Restore points](PHASE_9_RECOVERY_POINTS.md).
 
 Snapshot of committed source through the printed revision. The index commit itself and any subsequent work are outside this range. Check git log for later changes. Commit existence alone does not establish verification or publication.
 
@@ -52,3 +52,6 @@ Snapshot of committed source through the printed revision. The index commit itse
 | `0bd1dfd96486be8187457c3ea39946d01855f30c` | Protect the last refundable day when a paid away party loses everyone |
 | `3246f6330390089a72f61078fce41dd3201e6c9a` | Bind exhibition invitations to their council, budget, outcome and programme |
 | `5fe40a22687c274e5858242df6bed4a8a5b02c2c` | Reconnect returning exhibition partners to the right council decision and dated letters |
+| `2eac1ddaf86ab0e012858d1399fe969977e03756` | Keep the week and pending council decisions reachable between fixtures |
+| `9c089bf0ff93cd1d946155c1838f932ff8c5dd93` | Link dated print returns to the credited loan without reviving display rights |
+| `13411f63dd30292fefc3e1a724f968b0b418cf9f` | Protect the last home ticket refund day when admission terms change |

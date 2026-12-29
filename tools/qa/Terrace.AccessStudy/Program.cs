@@ -5,6 +5,12 @@ using Terrace.Core;
 using Terrace.Persistence;
 using Terrace.Simulation;
 
+if (args is ["--rulings", var policies])
+{
+    RulingCampaign.Run(policies);
+    return;
+}
+
 if(args is ["--countries",var horizons])
 {
     CountryCampaign.Run(horizons);

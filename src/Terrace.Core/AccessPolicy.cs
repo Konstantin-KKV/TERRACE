@@ -40,6 +40,31 @@ public sealed record AccessDecision(AccessScope Before, AccessScope After, Acces
     public EventId? Implemented { get; init; }
 }
 
+/// <summary>Changes to the requirement around a selected ruling. A confirmation
+/// of the same terms does not reset them. PolicyId identifies a legal basis,
+/// which can survive amendment or repeal, not the preceding change of scope.</summary>
+public sealed record AccessContext(AccessDecision? PreviousChange, AccessDecision? NextChange)
+{
+    public static AccessContext? At(ClubTransition policy, EventId ruling, DateOnly asOf)
+    {
+        AccessDecision? prior = null;
+        bool found = false;
+        foreach (var hearing in policy.AccessReviews ?? [])
+        {
+            if (hearing.Decision is not { } entry || entry.AdoptedOn > asOf) break;
+            if (entry.Record == ruling)
+            {
+                found = true;
+                continue;
+            }
+            if (entry.After == entry.Before) continue;
+            if (found) return new(prior, entry);
+            if (entry.EffectiveOn <= asOf) prior = entry;
+        }
+        return found ? new(prior, null) : null;
+    }
+}
+
 public sealed record AccessInquiry(DateOnly OpenedOn, EventId Record, AccessClimate Climate)
 {
     public const string Opened = "StadiumConsultation";

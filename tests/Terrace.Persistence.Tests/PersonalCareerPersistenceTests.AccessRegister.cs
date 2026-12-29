@@ -8,6 +8,48 @@ namespace Terrace.Persistence.Tests;
 public sealed partial class PersonalCareerPersistenceTests
 {
     [Fact]
+    public void AccessRegister_follows_changes_of_scope_separately_from_the_original_policy()
+    {
+        var w = CampaignFactory.CreateNewCampaign(83);
+        var group = w.SelectedOrganizationId!.Value;
+        var sim = CampaignSimulator.ForLivePilot(w);
+        var home = sim.UpcomingMatchdays(group).First();
+        var ticket = sim.ConfirmMatchdayPlan(group, home.Id, MatchdayPlanCatalog.HomeBanner);
+        sim.FollowClubTransition(group, AccessClimate.Volatile);
+        sim.AdvanceTo(home.Date);
+        sim.SubmitAccessEvidence(group, ticket.Id);
+        sim.AdvanceTo(new DateOnly(2031, 10, 22));
+        SavePriorities(w, "discussion");
+        sim.AdvanceTo(new DateOnly(2031, 11, 24));
+        var pending = CoastsLoad(w);
+        var policy = pending.ClubTransitions.Single();
+        var decisions = policy.AccessReviews!.Select(h => h.Decision!).ToArray();
+        Assert.Equal(new[] {AccessRuling.Repeal, AccessRuling.Restore, AccessRuling.Retain, AccessRuling.Repeal},
+            decisions.Select(d => d.Ruling));
+        var restored = decisions[1];
+        var gone = decisions[3];
+        Assert.Equal(AccessScope.HomeLeague, pending.AccessOn(policy, pending.CurrentDate));
+        Assert.Null(AccessContext.At(policy, restored.Record, restored.AdoptedOn.AddDays(-1)));
+        Assert.Null(AccessContext.At(policy, restored.Record, gone.AdoptedOn.AddDays(-1))!.NextChange);
+        Assert.Null(AccessContext.At(policy, policy.AnnouncementId, pending.CurrentDate));
+        var trace = AccessContext.At(policy, restored.Record, pending.CurrentDate)!;
+        Assert.Equal(decisions[0].Record, trace.PreviousChange!.Record);
+        Assert.NotEqual(restored.Predecessor, trace.PreviousChange.Record);
+        Assert.Equal(gone.Record, trace.NextChange!.Record);
+        Assert.Null(trace.NextChange.Implemented);
+        SavePriorities(pending, "announced");
+        sim.AdvanceTo(gone.EffectiveOn);
+        var final = CoastsLoad(w);
+        policy = final.ClubTransitions.Single();
+        Assert.Equal(AccessScope.Repealed, final.AccessOn(policy, final.CurrentDate));
+        var applied = AccessContext.At(policy, restored.Record, final.CurrentDate)!.NextChange!;
+        Assert.NotNull(applied.Implemented);
+        Assert.Equal(gone.Record, applied.Record);
+        Assert.Equal(restored.Record, AccessContext.At(policy, applied.Record, final.CurrentDate)!.PreviousChange!.Record);
+        SavePriorities(final, "implemented");
+    }
+
+    [Fact]
     public void AccessRegister_the_offer_uses_the_same_facts_as_a_filed_report_and_no_redraw()
     {
         var world=CampaignFactory.CreateNewCampaign(99);

@@ -1,0 +1,16 @@
+climate,years,pairs,firstChange,differentScope,noReport_unchanged,noReport_continuous,noReport_suspended,noReport_repealed,noReport_reinstated,report_unchanged,report_continuous,report_suspended,report_repealed,report_reinstated
+Deliberate,1,18,0,0,13,17,1,0,0,13,17,1,0,0
+Deliberate,5,18,0,0,13,17,1,1,0,13,17,1,1,0
+Deliberate,10,18,0,0,12,16,1,2,0,12,16,1,2,0
+Deliberate,25,18,0,0,8,11,4,4,1,8,11,4,4,1
+Deliberate,50,18,0,0,4,7,7,7,2,4,7,7,7,2
+Standard,1,18,1,1,7,12,5,1,0,7,12,4,2,0
+Standard,5,18,1,0,2,10,6,4,0,2,10,5,4,0
+Standard,10,18,1,0,0,7,9,5,0,0,7,8,5,0
+Standard,25,18,1,0,0,4,12,11,0,0,4,11,11,0
+Standard,50,18,1,0,0,1,13,17,3,0,1,12,17,3
+Volatile,1,18,3,2,4,12,2,5,0,3,11,4,4,0
+Volatile,5,18,3,2,0,1,8,12,1,0,2,9,10,1
+Volatile,10,18,3,1,0,0,9,15,6,0,0,10,15,5
+Volatile,25,18,3,1,0,0,11,17,11,0,0,13,17,12
+Volatile,50,18,3,0,0,0,15,18,12,0,0,17,18,13

@@ -3,7 +3,7 @@
 Generated from [acceptance](PHASE_9_ACCEPTANCE.csv) with `python3 -B tools/qa/phase9_ledger.py --write`.
 See [plan](PHASE_9_MASTER_PLAN.md) for gates and [state](PHASE_9_STATE.md) for the next run.
 
-154 Planned · 62 Implemented-Unverified · 29 Verified-Scenario · 1 Visual-Review-Pending · 7 Human-Review-Pending · 1 Blocked · 0 Deferred-with-reason
+148 Planned · 65 Implemented-Unverified · 32 Verified-Scenario · 1 Visual-Review-Pending · 7 Human-Review-Pending · 1 Blocked · 0 Deferred-with-reason
 
 | ID | Deliverable | Needs | Status | Evidence or open scope |
 |---|---|---|---|---|
@@ -150,15 +150,15 @@ See [plan](PHASE_9_MASTER_PLAN.md) for gates and [state](PHASE_9_STATE.md) for t
 | P9-F01.05 | Sensitive artwork | A03 | Planned | evidence/P9-F01.05/ |
 | P9-F01.06 | Plural perspectives | A03 | Planned | evidence/P9-F01.06/ |
 | P9-F01.07 | Playable local distinctions | A03 | Planned | evidence/P9-F01.07/ |
-| P9-F02.01 | Dated policies | F01 D10 | Planned | evidence/P9-F02.01/ |
-| P9-F02.02 | Access lifecycle | F01 D10 | Planned | evidence/P9-F02.02/ |
-| P9-F02.03 | Diverging paths | F01 D10 | Planned | evidence/P9-F02.03/ |
+| P9-F02.01 | Dated policies | F01 D10 | Implemented-Unverified | [Proof](../qa/PHASE_9_RULINGS.md) · Domestic pilot case and inquiry sources, paired choices, multiple dates, save replay. Other institutions still need separate proofs. |
+| P9-F02.02 | Access lifecycle | F01 D10 | Implemented-Unverified | [Proof](../qa/PHASE_9_RULINGS.md) · Dated status and navigation between actual changes, independent legal basis, consultation and effective dates. Further stakeholder and review paths open. |
+| P9-F02.03 | Diverging paths | F01 D10 | Verified-Scenario | [Proof](../qa/PHASE_9_RULINGS.md) · 54 pairs, 18 seeds in three settings, different durations including unchanged, suspended, repealed and restored. Calibrated access, no permanent rule. |
 | P9-F02.04 | Rule consequences | F01 D10 | Planned | evidence/P9-F02.04/ |
 | P9-F02.05 | Private positions | F01 D10 | Planned | evidence/P9-F02.05/ |
 | P9-F02.06 | Voluntary cooperation | F01 D10 | Planned | evidence/P9-F02.06/ |
 | P9-F02.07 | Paid transition | F01 D10 | Implemented-Unverified | [Proof](../qa/PHASE_9_HOME_CLOCK.md) · Dated personal seat recovery for direct, member and pass bookings, registration or deliberate miss. Group paid travel separately exercised. Wider jurisdictions and obligations open. |
-| P9-F02.08 | Source-linked news | F01 D10 | Planned | evidence/P9-F02.08/ |
-| P9-F02.09 | Seed frequencies | F01 D10 | Planned | evidence/P9-F02.09/ |
+| P9-F02.08 | Source-linked news | F01 D10 | Implemented-Unverified | [Proof](../qa/PHASE_9_RULINGS.md) · Correct old rules and dated changes in the register, archive and commentary. Need full news and civic comparison. |
+| P9-F02.09 | Seed frequencies | F01 D10 | Verified-Scenario | [Proof](../qa/PHASE_9_RULINGS.md) · 1,817 decisions, 540 paired checkpoints, seven outcomes, transition and eligibility controls, preserved payments and 14 native runs. |
 | P9-F03.01 | Regional sheets | F01 B01 | Planned | evidence/P9-F03.01/ |
 | P9-F03.02 | Scene registry | F01 B01 | Planned | evidence/P9-F03.02/ |
 | P9-F03.03 | Language coverage | F01 B01 | Implemented-Unverified | [Proof](../qa/PHASE_9_ADMISSIONS.md) · Native bilingual charter records and localized search passed, wider event coverage remains |
@@ -222,7 +222,7 @@ See [plan](PHASE_9_MASTER_PLAN.md) for gates and [state](PHASE_9_STATE.md) for t
 | P9-S10 | Away | E20 | Implemented-Unverified | [Proof](../qa/PHASE_9_EMPTY_TRAVEL.md) · Personal and group timelines, rail, minibus, fleet, combinations, access changes, actual attendance and three refund amounts checked. More incidents and moved matches pending. |
 | P9-S11 | Cultural exchange | E21 | Verified-Scenario | [Proof](../qa/PHASE_9_RENEWAL.md) · Northern Circuit. Refusal in 2026, no new letter without another attended visit, 2029 renewal, both histories and actual programmes. Alternate payment and refusal in EVENING. |
 | P9-S12 | Regional start | F03 | Planned | evidence/P9-S12/ |
-| P9-S13 | Institutional evolution | F02 | Planned | evidence/P9-S13/ |
+| P9-S13 | Institutional evolution | F02 | Verified-Scenario | [Proof](../qa/PHASE_9_RULINGS.md) · Domestic association. October hearing, November announcement and implementation, prior repeal and supersession with dates. All 54 pairs checked. |
 | P9-S14 | Sports path | D04 | Verified-Scenario | [Proof](../qa/PHASE_9_COURT_CLOCK.md) · RU/EN cup and hall paths, new terms require consent, fee timing, withdrawal, result, recovery date, saved hours and history. |
 | P9-S15 | Heritage | G01 | Verified-Scenario | [Proof](../qa/PHASE_9_PRINT_FILING.md) · Member grant, restricted host display, early return linked to exact accession and independent photographer day 30/31, save and reload in two locales. |
 | P9-S16 | Quiet season | D05 | Implemented-Unverified | [Proof](../qa/PHASE_9_DAY.md) · Two seeds in November, meeting in a 248-day interval, charge and time after replay in both languages. Human review still open. |
